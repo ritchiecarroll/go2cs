@@ -9,7 +9,6 @@ using Δsync = sync_package;
 using @unsafe = unsafe_package;
 using @internal;
 using static global::go.reflect_package;
-using static reflect_internal_test_package;
 
 partial class reflect_internal_test_package {
 
@@ -66,7 +65,7 @@ public static (global::go.reflect_package.Type frametype, uintptr argSize, uintp
     }
 
     // Expand register pointer bitmaps into byte-maps.
-    byte bool2byte(bool b) {
+    [GoFunc("FuncLayout.func1")] byte bool2byte(bool b) {
         if (b) {
             return 1;
         }
@@ -86,10 +85,10 @@ public static (global::go.reflect_package.Type frametype, uintptr argSize, uintp
             gc = append(gcᴷ, gc, (byte)(gcdata[i / 8] >> (int)(i % 8) & 1));
         }
     }
-    stack = move2heap(stackᴷ, stack);
-    inReg = move2heap(inRegᴷ, inReg);
-    outReg = move2heap(outRegᴷ, outReg);
-    gc = move2heap(gcᴷ, gc);
+    stack = builtin.move2heap(stackᴷ, stack);
+    inReg = builtin.move2heap(inRegᴷ, inReg);
+    outReg = builtin.move2heap(outRegᴷ, outReg);
+    gc = builtin.move2heap(gcᴷ, gc);
     return (frametype, argSize, retOffset, stack, gc, inReg, outReg, ptrs);
 }
 
@@ -105,7 +104,7 @@ public static slice<@string> TypeLinks() {
             r = append(rᴷ, r, typ.String());
         }
     }
-    r = move2heap(rᴷ, r);
+    r = builtin.move2heap(rᴷ, r);
     return r;
 }
 
@@ -118,11 +117,7 @@ public static ref Func<any, slice<byte>> GCBits => ref ((StaticBox<Func<any, sli
 public partial struct EmbedWithUnexpMeth {
 }
 
-} partial class reflect_internal_testᴛEmbedWithUnexpMeth {
-
-internal static void f(this EmbedWithUnexpMeth _) { }
-
-} partial class reflect_internal_test_package {
+internal static void f⁔(/*this*/ EmbedWithUnexpMeth _) { }
 
 internal partial interface pinUnexpMeth {
     void f();

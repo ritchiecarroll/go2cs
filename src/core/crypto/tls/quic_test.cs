@@ -12,7 +12,6 @@ using strings = strings_package;
 using sync = sync_package;
 using testing = testing_package;
 using static go.crypto.tls_package;
-using static tls_internal_test_package;
 
 partial class tls_internal_test_package {
 
@@ -35,7 +34,7 @@ internal static ж<testQUICConn> newTestQUICClient(ж<testing.T> t, ж<global::g
         conn: QUICClient(config)
     ));
     var qʗ1 = q;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("newTestQUICClient.func1")] () => {
         qʗ1.conn.Close();
     });
     return q;
@@ -47,7 +46,7 @@ internal static ж<testQUICConn> newTestQUICServer(ж<testing.T> t, ж<global::g
         conn: QUICServer(config)
     ));
     var qʗ1 = q;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("newTestQUICServer.func1")] () => {
         qʗ1.conn.Close();
     });
     return q;
@@ -58,9 +57,7 @@ internal partial struct suiteSecret {
     internal slice<byte> secret;
 }
 
-} partial class tls_internal_testᴛtestQUICConn {
-
-internal static void setReadSecret(this ref testQUICConn q, global::go.crypto.tls_package.QUICEncryptionLevel level, uint16 suite, slice<byte> secret) {
+internal static void setReadSecret⁔(/*this*/ ref testQUICConn q, global::go.crypto.tls_package.QUICEncryptionLevel level, uint16 suite, slice<byte> secret) {
     var (_, ok) = q.writeSecret[level, ꟷ]; if (!ok && level != QUICEncryptionLevelEarly) {
         q.t.Errorf("SetReadSecret for level %v called before SetWriteSecret", level);
     }
@@ -84,7 +81,7 @@ internal static void setReadSecret(this ref testQUICConn q, global::go.crypto.tl
     }}
 }
 
-internal static void setWriteSecret(this ref testQUICConn q, global::go.crypto.tls_package.QUICEncryptionLevel level, uint16 suite, slice<byte> secret) {
+internal static void setWriteSecret⁔(/*this*/ ref testQUICConn q, global::go.crypto.tls_package.QUICEncryptionLevel level, uint16 suite, slice<byte> secret) {
     var (_, ok) = q.writeSecret[level, ꟷ]; if (ok) {
         q.t.Errorf("SetWriteSecret for level %v called twice", level);
     }
@@ -101,8 +98,6 @@ internal static void setWriteSecret(this ref testQUICConn q, global::go.crypto.t
         break;
     }}
 }
-
-} partial class tls_internal_test_package {
 
 internal static error errTransportParametersRequired = errors.New("transport parameters required");
 
@@ -260,7 +255,8 @@ private static readonly @string exampleGoDevˢᵇ = "example.go.dev"u8;
 public static void TestQUICSessionResumption(ж<testing.T> t) {
     var clientConfig = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
     clientConfig.TLSConfig.MinVersion = VersionTLS13;
-    clientConfig.TLSConfig.ClientSessionCache = NewLRUClientSessionCache(1);
+    var evalᴛ1 = NewLRUClientSessionCache(1);
+    clientConfig.TLSConfig.ClientSessionCache = evalᴛ1;
     clientConfig.TLSConfig.ServerName = exampleGoDevˢ;
 
     var serverConfig = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
@@ -310,7 +306,8 @@ public static void TestQUICSessionResumption(ж<testing.T> t) {
 public static void TestQUICFragmentaryData(ж<testing.T> t) {
     var clientConfig = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
     clientConfig.TLSConfig.MinVersion = VersionTLS13;
-    clientConfig.TLSConfig.ClientSessionCache = NewLRUClientSessionCache(1);
+    var evalᴛ1 = NewLRUClientSessionCache(1);
+    clientConfig.TLSConfig.ClientSessionCache = evalᴛ1;
     clientConfig.TLSConfig.ServerName = exampleGoDevˢ;
 
     var serverConfig = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
@@ -320,7 +317,7 @@ public static void TestQUICFragmentaryData(ж<testing.T> t) {
     cli.conn.SetTransportParameters(default);
     var srv = newTestQUICServer(t, serverConfig);
     srv.conn.SetTransportParameters(default);
-    var onEvent = (global::go.crypto.tls_package.QUICEvent e, ж<testQUICConn> src, ж<testQUICConn> dst) => {
+    var onEvent = [GoFunc("TestQUICFragmentaryData.func1")] (global::go.crypto.tls_package.QUICEvent e, ж<testQUICConn> src, ж<testQUICConn> dst) => {
         if (e.Kind == QUICWriteData) {
             // Provide the data one byte at a time.
             foreach (var i in range(len(e.Data))) {
@@ -468,7 +465,7 @@ public static void TestQUICECHKeyError(ж<testing.T> t) {
     config.TLSConfig.MinVersion = VersionTLS13;
     config.TLSConfig.NextProtos = ["h3"];
     var getECHKeysErrorʗ1 = getECHKeysError;
-    config.TLSConfig.GetEncryptedClientHelloKeys = (slice<global::go.crypto.tls_package.EncryptedClientHelloKey>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> _Δp0) => (default, getECHKeysErrorʗ1);
+    config.TLSConfig.GetEncryptedClientHelloKeys = [GoFunc("TestQUICECHKeyError.func1")] (slice<global::go.crypto.tls_package.EncryptedClientHelloKey>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> _Δp0) => (default, getECHKeysErrorʗ1);
     var cli = newTestQUICClient(t, config);
     cli.conn.SetTransportParameters(default);
     var srv = newTestQUICServer(t, config);
@@ -508,7 +505,7 @@ public static void TestQUICConnectionState(ж<testing.T> t) {
     srv.conn.SetTransportParameters(default);
     var cliʗ1 = cli;
     var srvʗ1 = srv;
-    var onEvent = (global::go.crypto.tls_package.QUICEvent e, ж<testQUICConn> src, ж<testQUICConn> dst) => {
+    var onEvent = [GoFunc("TestQUICConnectionState.func1")] (global::go.crypto.tls_package.QUICEvent e, ж<testQUICConn> src, ж<testQUICConn> dst) => {
         var cliCS = cliʗ1.conn.ConnectionState();
         if (cliʗ1.readSecret[QUICEncryptionLevelApplication, ꟷ] is (_, true)) {
             @string want = cliCS.NegotiatedProtocol;
@@ -545,7 +542,7 @@ public static void TestQUICStartContextPropagation(ж<testing.T> t) {
     var config = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
     config.TLSConfig.MinVersion = VersionTLS13;
     nint calls = 0;
-    config.TLSConfig.GetConfigForClient = (ж<global::go.crypto.tls_package.Config>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> info) => {
+    config.TLSConfig.GetConfigForClient = [GoFunc("TestQUICStartContextPropagation.func1")] (ж<global::go.crypto.tls_package.Config>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> info) => {
         calls++;
         var (got, _) = info.Context().Value(key)._<@string>(ᐧ);
         if (got != value) {
@@ -579,10 +576,10 @@ public static void TestQUICContextCancelation(ж<testing.T> t) {
     var cliʗ1 = cli;
     var ctxʗ1 = ctx;
     var srvʗ1 = srv;
-    Ꮡwg.Go(() => {
+    Ꮡwg.Go([GoFunc("TestQUICContextCancelation.func1")] () => {
         _ = runTestQUICConnection(ctxʗ1, cliʗ1, srvʗ1, default);
     });
-    Ꮡwg.Go(cancel);
+    Ꮡwg.Go(builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancel));
     Ꮡwg.Wait();
 }
 
@@ -595,7 +592,8 @@ private static readonly @string serverParamsˢᵇ = "server params"u8;
 public static void TestQUICDelayedTransportParameters(ж<testing.T> t) {
     var clientConfig = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
     clientConfig.TLSConfig.MinVersion = VersionTLS13;
-    clientConfig.TLSConfig.ClientSessionCache = NewLRUClientSessionCache(1);
+    var evalᴛ1 = NewLRUClientSessionCache(1);
+    clientConfig.TLSConfig.ClientSessionCache = evalᴛ1;
     clientConfig.TLSConfig.ServerName = exampleGoDevˢ;
 
     var serverConfig = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
@@ -669,7 +667,8 @@ public static void TestQUICCanceledWaitingForData(ж<testing.T> t) {
     config.TLSConfig.MinVersion = VersionTLS13;
     var cli = newTestQUICClient(t, config);
     cli.conn.SetTransportParameters(default);
-    cli.conn.Start(context.Background());
+    var evalᴛ1 = context.Background();
+    cli.conn.Start(evalᴛ1);
     while (cli.conn.NextEvent().Kind != QUICNoEvent) {
     }
     var err = cli.conn.Close();
@@ -682,7 +681,8 @@ public static void TestQUICCanceledWaitingForTransportParams(ж<testing.T> t) {
     var config = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
     config.TLSConfig.MinVersion = VersionTLS13;
     var cli = newTestQUICClient(t, config);
-    cli.conn.Start(context.Background());
+    var evalᴛ1 = context.Background();
+    cli.conn.Start(evalᴛ1);
     while (cli.conn.NextEvent().Kind != QUICTransportParametersRequired) {
     }
     var err = cli.conn.Close();
@@ -694,7 +694,8 @@ public static void TestQUICCanceledWaitingForTransportParams(ж<testing.T> t) {
 public static void TestQUICEarlyData(ж<testing.T> t) {
     var clientConfig = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
     clientConfig.TLSConfig.MinVersion = VersionTLS13;
-    clientConfig.TLSConfig.ClientSessionCache = NewLRUClientSessionCache(1);
+    var evalᴛ1 = NewLRUClientSessionCache(1);
+    clientConfig.TLSConfig.ClientSessionCache = evalᴛ1;
     clientConfig.TLSConfig.ServerName = exampleGoDevˢ;
     clientConfig.TLSConfig.NextProtos = ["h3"];
 
@@ -720,7 +721,7 @@ public static void TestQUICEarlyData(ж<testing.T> t) {
     cli2.conn.SetTransportParameters(default);
     var srv2 = newTestQUICServer(t, serverConfig);
     srv2.conn.SetTransportParameters(default);
-    var onEvent = (global::go.crypto.tls_package.QUICEvent e, ж<testQUICConn> src, ж<testQUICConn> dst) => {
+    var onEvent = [GoFunc("TestQUICEarlyData.func1")] (global::go.crypto.tls_package.QUICEvent e, ж<testQUICConn> src, ж<testQUICConn> dst) => {
         switch (e.Kind) {
         case var ᴛ when ᴛ == QUICStoreSession || ᴛ == QUICResumeSession: {
             t.Errorf("with EnableSessionEvents=false, got unexpected event %v", e.Kind);
@@ -750,10 +751,10 @@ public static void TestQUICEarlyData(ж<testing.T> t) {
 }
 
 public static void TestQUICEarlyDataDeclined(ж<testing.T> t) {
-    t.Run(serverˢ, (ж<testing.T> tΔ1) => {
+    t.Run(serverˢ, [GoFunc("TestQUICEarlyDataDeclined.func1")] (ж<testing.T> tΔ1) => {
         testQUICEarlyDataDeclined(tΔ1, true);
     });
-    t.Run(clientˢ, (ж<testing.T> tΔ2) => {
+    t.Run(clientˢ, [GoFunc("TestQUICEarlyDataDeclined.func2")] (ж<testing.T> tΔ2) => {
         testQUICEarlyDataDeclined(tΔ2, false);
     });
 }
@@ -762,7 +763,8 @@ internal static void testQUICEarlyDataDeclined(ж<testing.T> t, bool server) {
     var clientConfig = Ꮡ(new QUICConfig(TLSConfig: testConfig.Clone()));
     clientConfig.EnableSessionEvents = true;
     clientConfig.TLSConfig.MinVersion = VersionTLS13;
-    clientConfig.TLSConfig.ClientSessionCache = NewLRUClientSessionCache(1);
+    var evalᴛ1 = NewLRUClientSessionCache(1);
+    clientConfig.TLSConfig.ClientSessionCache = evalᴛ1;
     clientConfig.TLSConfig.ServerName = exampleGoDevˢ;
     clientConfig.TLSConfig.NextProtos = ["h3"];
 
@@ -789,7 +791,7 @@ internal static void testQUICEarlyDataDeclined(ж<testing.T> t, bool server) {
     cli2.conn.SetTransportParameters(default);
     var srv2 = newTestQUICServer(t, serverConfig);
     srv2.conn.SetTransportParameters(default);
-    var declineEarlyData = (ж<global::go.crypto.tls_package.SessionState> state) => {
+    var declineEarlyData = [GoFunc("testQUICEarlyDataDeclined.func1")] (ж<global::go.crypto.tls_package.SessionState> state) => {
         state.EarlyData = false;
     };
     if (server) {

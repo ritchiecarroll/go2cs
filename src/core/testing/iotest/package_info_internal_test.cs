@@ -10,6 +10,9 @@
 using go;
 using static go.testing.iotest_package;
 using static go.testing.iotest_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b696e20737472696e673b2077616e7420737472696e673b207472756e6320696e7436343b206e20696e747d", "truncateWriterTestsᴛ1")]
@@ -30,12 +33,15 @@ using static go.testing.iotest_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("testing/iotest/logger_test.go", "logger_test.cs", "ABcoggAKBqKCgqaSgoKmgoKClIKCgqaAkqSCgJLE5KKCgqaSgoKmgoKClIKCgqaCkrTkooKCppKCgqaCgoKUgoKClIKCpoCCtoKAksQACASigoKmkoKCpoKCgpSClIKCgoKmgpK0", "30-34:1;62-66:1;91-95:1;128-132:1", "", "", "", "45:21,46:13,93:21,94:13,133:21,134:13,187:21,188:13")]
+[assembly: GoPositionMap("testing/iotest/logger_test.go", "logger_test.cs", "ABQoggAIBoKCgqaSgoKmgoKClIKCgqaAkqSCgJKk1IKCgqaSgoKmgoKClIKCgqaCkpTUgoKCppKCgqaCgoKUgoKClIKCpoCCtoKAkqT0goKCppKCgqaCgoKUgpSCgoKCpoKSlA==", "30-34:1;62-66:1;91-95:1;128-132:1", "", "", "", "38:51,39:9,81:64,82:9,116:50,117:9,165:62,166:9")]
 [assembly: GoPositionMap("testing/iotest/reader_test.go", "reader_test.cs", "AA4egoKClIKCgoKmlIKCgoKUkpSUgIKkgJLIgpSCgoKmgoKAgqSAksiCgoKUgoKCgqaCgoKCgpSSlJSAgqSAksiClIKCgqaCgoCCpICSyIKCgpSCgoKCpoKAgqSAkraCgoKmgoCCpICSyIKUgoKCpoKAgqSAkraCgoKmgoCCpICSyIKCgpSUgoKCgoKCgoKmgpSSuIKUgoKCpoKCgIKkgJIACQiCAAUSspKCgpSCAAkMgpSCgg==", "241-249:1", "", "284=New/1/1/5")]
 [assembly: GoPositionMap("testing/iotest/writer_test.go", "writer_test.cs", "ABIYAAYYgoKCgoKClICSpICS")]
 // </GoSourcePositionMaps>
 
 namespace go.testing;
+
+using static go.testing.iotest_package;
+using static go.testing.iotest_internal_test_package;
 
 [GoPackage("iotest")]
 public static partial class iotest_internal_test_package
@@ -73,5 +79,15 @@ public static partial class iotest_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(iotest_internal_test_package.errWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class iotest_internal_testᴛerrWriter;
+[GoMethodHost(typeof(iotest_internal_test_package.errWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iotest_internal_testᴛerrWriter;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class iotest_internal_testᴛerrWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this errWriter w, slice<byte> _) => iotest_internal_test_package.Write⁔(w, _);
+}
+// </MethodForwarders>

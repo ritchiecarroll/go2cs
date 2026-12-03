@@ -11,6 +11,9 @@
 using go;
 using static go.text.tabwriter_package;
 using static go.text.tabwriter_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b746573746e616d6520737472696e673b206d696e776964746820696e743b20746162776964746820696e743b2070616464696e6720696e743b207061646368617220627974653b20666c6167732075696e743b2073726320737472696e673b20657870656374656420737472696e677d", "testsᴛ1")]
@@ -35,6 +38,9 @@ using static go.text.tabwriter_test_package;
 // </GoSourcePositionMaps>
 
 namespace go.text;
+
+using static go.text.tabwriter_package;
+using static go.text.tabwriter_test_package;
 
 public static partial class tabwriter_test_package
 {
@@ -71,6 +77,22 @@ public static partial class tabwriter_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(tabwriter_test_package.buffer)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class tabwriter_testᴛbuffer;
-[GoMethodHost(typeof(tabwriter_test_package.panicWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class tabwriter_testᴛpanicWriter;
+[GoMethodHost(typeof(tabwriter_test_package.buffer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class tabwriter_testᴛbuffer;
+[GoMethodHost(typeof(tabwriter_test_package.panicWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class tabwriter_testᴛpanicWriter;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class tabwriter_testᴛbuffer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void init(this ref buffer b, nint n) => tabwriter_test_package.init⁔(ref b, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void clear(this ref buffer b) => tabwriter_test_package.clear⁔(ref b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint written, error err) Write(this ref buffer b, slice<byte> buf) => tabwriter_test_package.Write⁔(ref b, buf);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this ref buffer b) => tabwriter_test_package.String⁔(ref b);
+}
+partial class tabwriter_testᴛpanicWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this panicWriter _Δp0, slice<byte> _Δp1) => tabwriter_test_package.Write⁔(_Δp0, _Δp1);
+}
+// </MethodForwarders>

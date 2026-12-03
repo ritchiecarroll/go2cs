@@ -30,8 +30,7 @@ public static void TestMillerRabin(ж<testing.T> t) {
     }
 
     bool expected = default;
-    @string W = default;
-    @string B = default;
+    @string W = default, B = default;
     nint lineNum = default;
     var scanner = bufio.NewScanner(new rsa_internal_test_package.os_FileжReader(f));
     while (scanner.Scan()) {
@@ -66,7 +65,7 @@ public static void TestMillerRabin(ж<testing.T> t) {
         case {} when k == "B"u8: {
             B = v;
 
-            t.Run(fmt.Sprintf("line %d"u8, lineNum), (ж<testing.T> tΔ2) => {
+            t.Run(fmt.Sprintf("line %d"u8, lineNum), [GoFunc("TestMillerRabin.func1")] (ж<testing.T> tΔ2) => {
                 if (len(W) % 2 != 0) {
                     W = "0"u8 + W;
                 }
@@ -119,10 +118,7 @@ public static void TestTotient(ж<testing.T> t) {
         t.Fatal(err);
     }
 
-    @string GCD = default;
-    @string A = default;
-    @string B = default;
-    @string LCM = default;
+    @string GCD = default, A = default, B = default, LCM = default;
     nint lineNum = default;
     var scanner = bufio.NewScanner(new rsa_internal_test_package.os_FileжReader(f));
     while (scanner.Scan()) {
@@ -149,7 +145,7 @@ public static void TestTotient(ж<testing.T> t) {
         case {} when k == "LCM"u8: {
             LCM = v;
 
-            t.Run(fmt.Sprintf("line %d"u8, lineNum), (ж<testing.T> tΔ2) => {
+            t.Run(fmt.Sprintf("line %d"u8, lineNum), [GoFunc("TestTotient.func1")] (ж<testing.T> tΔ2) => {
                 if (A == "0"u8 || B == "0"u8) {
                     tΔ2.Skip(skippingTestWithZeroˢ);
                 }

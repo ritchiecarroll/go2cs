@@ -16,8 +16,6 @@ using testing = testing_package;
 using crypto;
 using global::go.net.http.@internal;
 using static global::go.net.http_package;
-using time = time_package;
-using static http_internal_test_package;
 
 partial class http_internal_test_package {
 
@@ -26,65 +24,55 @@ internal static ref readonly @string testOverˢ => ref testOverˢᵇ;
 private static readonly @string testOverˢᵇ = "test over"u8;
 
 // Issue 15446: incorrect wrapping of errors when server closes an idle connection.
-public static partial void TestTransportPersistConnReadLoopEOF(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ln = newLocalListener(t);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+public static partial void TestTransportPersistConnReadLoopEOF(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ln = newLocalListener(t);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
 
-        var connc = new channel<net.Conn>(1);
-        var conncʗ1 = connc;
-        var lnʗ2 = ln;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), conncʗ1, ref ᒐ);
-                var (c, errΔ1) = lnʗ2.Accept();
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-                conncʗ1.ᐸꟷ(c);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        var tr = @new<global::go.net.http_package.Transport>();
-        var (req, _) = NewRequest(getˢ, "http://"u8 + ln.Addr().String(), default);
-        req = req.WithT(t);
-        var (ctx, cancel) = context.WithCancelCause(context.Background());
-        var treq = Ꮡ(new transportRequest(Request: req, ctx: ctx, cancel: cancel));
-        var cm = new connectMethod(targetScheme: "http", targetAddr: ln.Addr().String());
-        var (pc, err) = tr.getConn(treq, cm);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var pcʗ1 = pc;
-        defer(pcʗ1.close, errors.New(testOverˢ), ref ᒐ);
-
-        var conn = ᐸꟷ(connc);
-        if (conn == nil) {
-            // Already called t.Error in the accept goroutine.
+    var connc = new channel<net.Conn>(1);
+    var conncʗ1 = connc;
+    var lnʗ2 = ln;
+    goǃ([GoFunc("TestTransportPersistConnReadLoopEOF.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), conncʗ1, ref ᒐ);
+        var (c, errΔ1) = lnʗ2.Accept();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
             return;
         }
-        conn.Close(); // simulate the server hanging up on the client
+        conncʗ1.ᐸꟷ(c);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
-        (_, err) = pc.roundTrip(treq);
-        if (!isNothingWrittenError(err) && !isTransportReadFromServerError(err) && !AreEqual(err, errServerClosedIdle)) {
-            t.Errorf("roundTrip = %#v, %v; want errServerClosedIdle, transportReadFromServerError, or nothingWrittenError", err, err);
-        }
-
-        ᐸꟷ(pc.closech);
-        err = pc.closed;
-        if (!isNothingWrittenError(err) && !isTransportReadFromServerError(err) && !AreEqual(err, errServerClosedIdle)) {
-            t.Errorf("pc.closed = %#v, %v; want errServerClosedIdle or transportReadFromServerError, or nothingWrittenError", err, err);
-        }
+    var tr = @new<global::go.net.http_package.Transport>();
+    var (req, _) = NewRequest(getˢ, "http://"u8 + ln.Addr().String(), default);
+    req = req.WithT(t);
+    var (ctx, cancel) = context.WithCancelCause(context.Background());
+    var treq = Ꮡ(new transportRequest(Request: req, ctx: ctx, cancel: cancel));
+    var cm = new connectMethod(targetScheme: "http", targetAddr: ln.Addr().String());
+    var (pc, err) = tr.getConn(treq, cm);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var pcʗ1 = pc;
+    defer(pcʗ1.close, errors.New(testOverˢ), ref ᒐ);
+
+    var conn = ᐸꟷ(connc);
+    if (conn == nil) {
+        // Already called t.Error in the accept goroutine.
+        return;
+    }
+    conn.Close(); // simulate the server hanging up on the client
+
+    (_, err) = pc.roundTrip(treq);
+    if (!isNothingWrittenError(err) && !isTransportReadFromServerError(err) && !AreEqual(err, errServerClosedIdle)) {
+        t.Errorf("roundTrip = %#v, %v; want errServerClosedIdle, transportReadFromServerError, or nothingWrittenError", err, err);
+    }
+
+    ᐸꟷ(pc.closech);
+    err = pc.closed;
+    if (!isNothingWrittenError(err) && !isTransportReadFromServerError(err) && !AreEqual(err, errServerClosedIdle)) {
+        t.Errorf("pc.closed = %#v, %v; want errServerClosedIdle or transportReadFromServerError, or nothingWrittenError", err, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool isNothingWrittenError(error err) {
     var (_, ok) = err._<nothingWrittenError>(ᐧ);
@@ -97,8 +85,6 @@ internal static bool isTransportReadFromServerError(error err) {
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string tcpˢ => ref tcpˢᵇ;
-private static readonly @string tcpˢᵇ = "tcp"u8;
 internal static ref readonly @string tcp6ˢ => ref tcp6ˢᵇ;
 private static readonly @string tcp6ˢᵇ = "tcp6"u8;
 
@@ -142,16 +128,12 @@ internal static ж<global::go.net.http_package.Request> dummyRequestWithBodyNoGe
 internal partial struct issue22091Error {
 }
 
-} partial class http_internal_testᴛissue22091Error {
-
-internal static void IsHTTP2NoCachedConnError(this issue22091Error _) { }
+internal static void IsHTTP2NoCachedConnError⁔(/*this*/ issue22091Error _) { }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string issue22091Errorˢ => ref issue22091Errorˢᵇ;
 private static readonly @string issue22091Errorˢᵇ = "issue22091Error"u8;
 
-internal static @string Error(this issue22091Error _) { return issue22091Errorˢ; }
-
-} partial class http_internal_test_package {
+internal static @string Error⁔(/*this*/ issue22091Error _) { return issue22091Errorˢ; }
 
 internal partial struct TestTransportShouldRetryRequest_tests /*dyn*/ {
     internal ж<global::go.net.http_package.persistConn> pc;
@@ -161,64 +143,79 @@ internal partial struct TestTransportShouldRetryRequest_tests /*dyn*/ {
 }
 
 public static void TestTransportShouldRetryRequest(ж<testing.T> t) {
+    var evalᴛ1 = dummyRequest(postˢ);
+    var evalᴛ2 = new nothingWrittenError();
+    var evalᴛ3 = dummyRequest(postˢ);
+    var evalᴛ4 = new nothingWrittenError();
+    var evalᴛ5 = dummyRequest(postˢ);
+    var evalᴛ6 = new issue22091Error();
+    var evalᴛ7 = dummyRequest(postˢ);
+    var evalᴛ8 = dummyRequest(postˢ);
+    var evalᴛ9 = new transportReadFromServerError();
+    var evalᴛ10 = dummyRequest(getˢ);
+    var evalᴛ11 = new transportReadFromServerError();
+    var evalᴛ12 = dummyRequest(getˢ);
+    var evalᴛ13 = dummyRequestWithBody(postˢ);
+    var evalᴛ14 = new nothingWrittenError();
+    var evalᴛ15 = dummyRequestWithBodyNoGetBody(postˢ);
     var tests = new slice<TestTransportShouldRetryRequest_tests>(10){
         [0] = new(
             pc: Ꮡ(new persistConn(reused: false)),
-            req: dummyRequest(postˢ),
-            err: new nothingWrittenError(),
+            req: evalᴛ1,
+            err: evalᴛ2,
             want: false
         ),
         [1] = new(
             pc: Ꮡ(new persistConn(reused: true)),
-            req: dummyRequest(postˢ),
-            err: new nothingWrittenError(),
+            req: evalᴛ3,
+            err: evalᴛ4,
             want: true
         ),
         [2] = new(
             pc: Ꮡ(new persistConn(reused: true)),
-            req: dummyRequest(postˢ),
+            req: evalᴛ5,
             err: http2ErrNoCachedConn,
             want: true
         ),
         [3] = new(
             pc: nil,
             req: nil,
-            err: new issue22091Error(), // like an external http2ErrNoCachedConn
+            err: evalᴛ6, // like an external http2ErrNoCachedConn
             want: true
         ),
         [4] = new(
             pc: Ꮡ(new persistConn(reused: true)),
-            req: dummyRequest(postˢ),
+            req: evalᴛ7,
             err: errMissingHost,
             want: false
         ),
         [5] = new(
             pc: Ꮡ(new persistConn(reused: true)),
-            req: dummyRequest(postˢ),
-            err: new transportReadFromServerError(),
+            req: evalᴛ8,
+            err: evalᴛ9,
             want: false
         ),
         [6] = new(
             pc: Ꮡ(new persistConn(reused: true)),
-            req: dummyRequest(getˢ),
-            err: new transportReadFromServerError(),
+            req: evalᴛ10,
+            err: evalᴛ11,
             want: true
         ),
         [7] = new(
             pc: Ꮡ(new persistConn(reused: true)),
-            req: dummyRequest(getˢ),
+            req: evalᴛ12,
             err: errServerClosedIdle,
             want: true
         ),
         [8] = new(
             pc: Ꮡ(new persistConn(reused: true)),
-            req: dummyRequestWithBody(postˢ),
-            err: new nothingWrittenError(),
+            req: evalᴛ13,
+            err: evalᴛ14,
             want: true
         ),
         [9] = new(
             pc: Ꮡ(new persistConn(reused: true)),
-            req: dummyRequestWithBodyNoGetBody(postˢ),
+            req: evalᴛ15,
             err: new nothingWrittenError(),
             want: false
         )
@@ -233,13 +230,9 @@ public static void TestTransportShouldRetryRequest(ж<testing.T> t) {
 
 internal delegate (ж<global::go.net.http_package.Response>, error) roundTripFunc(ж<global::go.net.http_package.Request> r);
 
-} partial class http_internal_testᴛroundTripFunc {
-
-internal static partial (ж<global::go.net.http_package.Response>, error) RoundTrip(this roundTripFunc f, ж<global::go.net.http_package.Request> r) {
+internal static partial (ж<global::go.net.http_package.Response>, error) RoundTrip⁔(/*this*/ roundTripFunc f, ж<global::go.net.http_package.Request> r) {
     return f(r);
 }
-
-} partial class http_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpsExampleOrgˢ => ref httpsExampleOrgˢᵇ;
@@ -249,83 +242,78 @@ private static readonly @string requestˢᵇ = "request"u8;
 internal static readonly object bodyLengthIsZeroˢ = (@string)"body length is zero"u8;
 
 // Issue 25009
-public static partial void TestTransportBodyAltRewind(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var cert = ref heap<tls.Certificate>(out var Ꮡcert);
-        (cert, var err) = tls.X509KeyPair(testcert.LocalhostCert, testcert.LocalhostKey);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var ln = newLocalListener(t);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-
-        var certʗ1 = cert;
-        var lnʗ2 = ln;
-        goǃ(() => {
-            var tln = tls.NewListener(lnʗ2, Ꮡ(new tls.Config(
-                NextProtos: ["foo"],
-                Certificates: [certʗ1]
-            )));
-            for (nint i = 0; i < 2; i++) {
-                var (sc, errΔ1) = tln.Accept();
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-                var errΔ2 = sc._<ж<tls.Conn>>().Handshake(); if (errΔ2 != nil) {
-                    t.Error(errΔ2);
-                    return;
-                }
-                sc.Close();
-            }
-        });
-
-        @string addr = ln.Addr().String();
-        var (req, _) = NewRequest(postˢ, httpsExampleOrgˢ, new http_test_package.bytes_BufferжReader(bytes.NewBufferString(requestˢ)));
-        var roundTripped = false;
-
-        var tr = Ꮡ(new Transport(
-            DisableKeepAlives: true,
-            TLSNextProto: new map<@string, Func<@string, ж<tls.Conn>, global::go.net.http_package.RoundTripper>>{
-                ["foo"] = (@string authority, ж<tls.Conn> cΔ1) => new http_internal_test_package.roundTripFuncᴠRoundTripper(new roundTripFunc((ж<global::go.net.http_package.Request> r) => {
-                        var (n, _) = io.Copy(io.Discard, r.Body);
-                        if (n == 0) {
-                            t.Error(bodyLengthIsZeroˢ);
-                        }
-                        if (roundTripped) {
-                            return (Ꮡ(new Response(
-                                Body: NoBody,
-                                StatusCode: 200
-                            )), default);
-                        }
-                        roundTripped = true;
-                        return (default, new http2noCachedConnError());
-                    }))
-            },
-            DialTLS: (@string _Δp0, @string _Δp1) => {
-                var (tc, errΔ3) = tls.Dial(tcpˢ, addr, Ꮡ(new tls.Config(
-                    InsecureSkipVerify: true,
-                    NextProtos: ["foo"]
-                )));
-                if (errΔ3 != nil) {
-                    return (default, errΔ3);
-                }
-                var errΔ4 = tc.Handshake(); if (errΔ4 != nil) {
-                    return (default, errΔ4);
-                }
-                return (new tls.ConnжConn(tc), default);
-            }
-        ));
-        var c = Ꮡ(new Client(Transport: new global::go.net.http_package.TransportжRoundTripper(tr)));
-        (_, err) = c.Do(req);
-        if (err != nil) {
-            t.Error(err);
-        }
+public static partial void TestTransportBodyAltRewind(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var cert = ref heap<tls.Certificate>(out var Ꮡcert);
+    (cert, var err) = tls.X509KeyPair(testcert.LocalhostCert, testcert.LocalhostKey);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var ln = newLocalListener(t);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    var certʗ1 = cert;
+    var lnʗ2 = ln;
+    goǃ([GoFunc("TestTransportBodyAltRewind.func1")] () => {
+        var tln = tls.NewListener(lnʗ2, Ꮡ(new tls.Config(
+            NextProtos: ["foo"],
+            Certificates: [certʗ1]
+        )));
+        for (nint i = 0; i < 2; i++) {
+            var (sc, errΔ1) = tln.Accept();
+            if (errΔ1 != nil) {
+                t.Error(errΔ1);
+                return;
+            }
+            var errΔ2 = sc._<ж<tls.Conn>>().Handshake(); if (errΔ2 != nil) {
+                t.Error(errΔ2);
+                return;
+            }
+            sc.Close();
+        }
+    });
+
+    @string addr = ln.Addr().String();
+    var (req, _) = NewRequest(postˢ, httpsExampleOrgˢ, new http_test_package.bytes_BufferжReader(bytes.NewBufferString(requestˢ)));
+    var roundTripped = false;
+
+    var tr = Ꮡ(new Transport(
+        DisableKeepAlives: true,
+        TLSNextProto: new map<@string, Func<@string, ж<tls.Conn>, global::go.net.http_package.RoundTripper>>{
+            ["foo"] = [GoFunc("TestTransportBodyAltRewind.func2")] (@string authority, ж<tls.Conn> cΔ1) => new http_internal_test_package.roundTripFuncᴠRoundTripper(new roundTripFunc([GoFunc("TestTransportBodyAltRewind.func2.1")] (ж<global::go.net.http_package.Request> r) => {
+                    var (n, _) = io.Copy(io.Discard, r.Body);
+                    if (n == 0) {
+                        t.Error(bodyLengthIsZeroˢ);
+                    }
+                    if (roundTripped) {
+                        return (Ꮡ(new Response(
+                            Body: NoBody,
+                            StatusCode: 200
+                        )), default);
+                    }
+                    roundTripped = true;
+                    return (default, new http2noCachedConnError());
+                }))
+        },
+        DialTLS: [GoFunc("TestTransportBodyAltRewind.func3")] (@string _Δp0, @string _Δp1) => {
+            var (tc, errΔ3) = tls.Dial(tcpˢ, addr, Ꮡ(new tls.Config(
+                InsecureSkipVerify: true,
+                NextProtos: ["foo"]
+            )));
+            if (errΔ3 != nil) {
+                return (default, errΔ3);
+            }
+            var errΔ4 = tc.Handshake(); if (errΔ4 != nil) {
+                return (default, errΔ4);
+            }
+            return (new tls.ConnжConn(tc), default);
+        }
+    ));
+    var c = Ꮡ(new Client(Transport: new global::go.net.http_package.TransportжRoundTripper(tr)));
+    (_, err) = c.Do(req);
+    if (err != nil) {
+        t.Error(err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end http_internal_test_package

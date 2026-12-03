@@ -20,7 +20,7 @@ public static void BenchmarkComplex128DivNormal(ж<testing.B> Ꮡb) {
     var res = 0D.i();
     for (nint i = 0; i < b.N; i++) {
         n += 0.1D.i();
-        res += n / d;
+        res += quo(n, d);
     }
     result = res;
 }
@@ -33,7 +33,7 @@ public static void BenchmarkComplex128DivNisNaN(ж<testing.B> Ꮡb) {
     var res = 0D.i();
     for (nint i = 0; i < b.N; i++) {
         n += 0.1D.i();
-        res += n / d;
+        res += quo(n, d);
     }
     result = res;
 }
@@ -46,7 +46,7 @@ public static void BenchmarkComplex128DivDisNaN(ж<testing.B> Ꮡb) {
     var res = 0D.i();
     for (nint i = 0; i < b.N; i++) {
         d += 0.1D.i();
-        res += n / d;
+        res += quo(n, d);
     }
     result = res;
 }
@@ -59,7 +59,7 @@ public static void BenchmarkComplex128DivNisInf(ж<testing.B> Ꮡb) {
     var res = 0D.i();
     for (nint i = 0; i < b.N; i++) {
         d += 0.1D.i();
-        res += n / d;
+        res += quo(n, d);
     }
     result = res;
 }
@@ -72,7 +72,7 @@ public static void BenchmarkComplex128DivDisInf(ж<testing.B> Ꮡb) {
     var res = 0D.i();
     for (nint i = 0; i < b.N; i++) {
         n += 0.1D.i();
-        res += n / d;
+        res += quo(n, d);
     }
     result = res;
 }

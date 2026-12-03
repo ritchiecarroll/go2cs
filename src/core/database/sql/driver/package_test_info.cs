@@ -11,6 +11,9 @@ global using static global::go.database.sql.driver_package;
 
 using go;
 using static global::go.database.sql.driver_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -37,10 +40,12 @@ using static global::go.database.sql.driver_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("database/sql/driver/types_test.go", "types_test.cs", "ABQoABMaAB4+goKCgoKUgqaClIIADhqigoI=")]
+[assembly: GoPositionMap("database/sql/driver/types_test.go", "types_test.cs", "ABMoABMaAB4+goKCgoKUgqaClIIADBqigoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.database.sql;
+
+using static global::go.database.sql.driver_internal_test_package;
 
 [GoPackage("driver")]
 public static partial class driver_internal_test_package
@@ -82,5 +87,15 @@ public static partial class driver_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(driver_internal_test_package.dec)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class driver_internal_testᴛdec;
+[GoMethodHost(typeof(driver_internal_test_package.dec)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class driver_internal_testᴛdec;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class driver_internal_testᴛdec {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (byte form, bool negative, slice<byte> coefficient, int32 exponent) Decompose(this dec d, slice<byte> buf) => driver_internal_test_package.Decompose⁔(d, buf);
+}
+// </MethodForwarders>

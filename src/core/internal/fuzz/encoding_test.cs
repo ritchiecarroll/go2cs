@@ -35,7 +35,7 @@ internal partial struct TestUnmarshalMarshal_type /*dyn*/ {
 }
 
 public static void TestUnmarshalMarshal(ж<testing.T> t) {
-    slice<TestUnmarshalMarshal_type> tests = slice<TestUnmarshalMarshal_type>([
+    slice<TestUnmarshalMarshal_type> tests = new TestUnmarshalMarshal_type[]{
         new(
             desc: "missing version",
             @in: "int(1234)",
@@ -259,7 +259,7 @@ go test fuzz v1
 int(0x7fffffffffffffff)
 uint(0xffffffffffffffff)
 """u8.Raw(),
-            want: func(@string () => {
+            want: func([GoFunc("TestUnmarshalMarshal.func1")] @string () => {
                 switch (strconv.IntSize) {
                 case var ᴛ when ᴛ == 32: {
                     return goTestFuzzV1Int1Uintˢ;
@@ -278,13 +278,13 @@ uint(0xffffffffffffffff)
             @in: "go test fuzz v1\r\nint(0)\r\n",
             want: "go test fuzz v1\nint(0)"
         )
-    ]);
+    }.slice();
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var test = ref heap(new TestUnmarshalMarshal_type(), out var Ꮡtest);
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.desc, (ж<testing.T> tΔ1) => {
+        t.Run(test.desc, [GoFunc("TestUnmarshalMarshal.func2")] (ж<testing.T> tΔ1) => {
             var (vals, err) = unmarshalCorpusFile(slice<byte>(testʗ1.@in));
             if (testʗ1.reject) {
                 if (err == nil) {
@@ -325,7 +325,7 @@ public static void BenchmarkMarshalCorpusFile(ж<testing.B> b) {
     for (nint szᴛ1 = 1; szᴛ1 <= len(buf); szᴛ1 <<= 1) {
         var sz = szᴛ1;
         var bufʗ1 = buf;
-        b.Run(strconv.Itoa(sz), (ж<testing.B> bΔ1) => {
+        b.Run(strconv.Itoa(sz), [GoFunc("BenchmarkMarshalCorpusFile.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 bΔ1.SetBytes((int64)sz);
                 marshalCorpusFile(bufʗ1.slice(0, sz));
@@ -347,7 +347,7 @@ public static void BenchmarkUnmarshalCorpusFile(ж<testing.B> b) {
         var sz = szᴛ1;
         var data = marshalCorpusFile(buf.slice(0, sz));
         var dataʗ1 = data;
-        b.Run(strconv.Itoa(sz), (ж<testing.B> bΔ1) => {
+        b.Run(strconv.Itoa(sz), [GoFunc("BenchmarkUnmarshalCorpusFile.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 bΔ1.SetBytes((int64)sz);
                 unmarshalCorpusFile(dataʗ1);
@@ -398,7 +398,7 @@ public static void FuzzFloat64RoundTrip(ж<testing.F> Ꮡf) {
     f.Add(math.Float64bits(math.Inf(1)));
     f.Add(math.Float64bits(math.Inf(-1)));
 
-    Ꮡf.Fuzz((ж<testing.T> t, uint64 u1) => {
+    Ꮡf.Fuzz([GoFunc("FuzzFloat64RoundTrip.func1")] (ж<testing.T> t, uint64 u1) => {
         var x1 = math.Float64frombits(u1);
 
         var b = marshalCorpusFile(x1);
@@ -433,7 +433,7 @@ public static void FuzzRuneRoundTrip(ж<testing.F> Ꮡf) {
     f.Add((rune)(-2147483648));
     f.Add((rune)0x7fffffff);
 
-    Ꮡf.Fuzz((ж<testing.T> t, rune r1) => {
+    Ꮡf.Fuzz([GoFunc("FuzzRuneRoundTrip.func1")] (ж<testing.T> t, rune r1) => {
         var b = marshalCorpusFile(r1);
         t.Logf("marshaled rune(0x%x):\n%s", r1, b);
 
@@ -458,7 +458,7 @@ public static void FuzzStringRoundTrip(ж<testing.F> Ꮡf) {
     f.Add("\x00");
     f.Add((@string)slice<rune>([unicode.ReplacementChar]));
 
-    Ꮡf.Fuzz((ж<testing.T> t, @string s1) => {
+    Ꮡf.Fuzz([GoFunc("FuzzStringRoundTrip.func1")] (ж<testing.T> t, @string s1) => {
         var b = marshalCorpusFile(s1);
         t.Logf("marshaled %q:\n%s", s1, b);
 

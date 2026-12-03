@@ -346,48 +346,43 @@ internal static map<@string, any> builtins = new map<@string, any>{
     ["contains"] = strings.Contains
 };
 
-internal static void testParse(bool doCopy, ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        textFormat = "%q";
-        defer(() => {
-            textFormat = "%s";
-        }, ref ᒐ);
-        foreach (var (_, test) in range(parseTests)) {
-            var (tmpl, err) = New(test.name).Parse(test.input, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>(), builtins);
-            switch (ᐧ) {
-            case {} when err == nil && !test.ok: {
-                t.Errorf("%q: expected error; got none", test.name);
-                continue;
-                break;
+internal static void testParse(bool doCopy, ж<testing.T> t) { GoFrame ᒐ = default; try {
+    textFormat = "%q";
+    defer([GoFunc("testParse.func1")] () => {
+        textFormat = "%s";
+    }, ref ᒐ);
+    foreach (var (_, test) in range(parseTests)) {
+        var (tmpl, err) = New(test.name).Parse(test.input, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>(), builtins);
+        switch (ᐧ) {
+        case {} when err == nil && !test.ok: {
+            t.Errorf("%q: expected error; got none", test.name);
+            continue;
+            break;
+        }
+        case {} when err != nil && test.ok: {
+            t.Errorf("%q: unexpected error: %v", test.name, err);
+            continue;
+            break;
+        }
+        case {} when err != nil && !test.ok: {
+            // expected error, got one
+            if (debug.Value) {
+                fmt.Printf("%s: %s\n\t%s\n"u8, test.name, test.input, err);
             }
-            case {} when err != nil && test.ok: {
-                t.Errorf("%q: unexpected error: %v", test.name, err);
-                continue;
-                break;
-            }
-            case {} when err != nil && !test.ok: {
-                // expected error, got one
-                if (debug.Value) {
-                    fmt.Printf("%s: %s\n\t%s\n"u8, test.name, test.input, err);
-                }
-                continue;
-                break;
-            }}
-            @string result = default;
-            if (doCopy) {
-                result = tmpl.Root.Copy().String();
-            } else {
-                result = tmpl.Root.String();
-            }
-            if (result != test.result) {
-                t.Errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", test.name, test.input, result, test.result);
-            }
+            continue;
+            break;
+        }}
+        @string result = default;
+        if (doCopy) {
+            result = tmpl.Root.Copy().String();
+        } else {
+            result = tmpl.Root.String();
+        }
+        if (result != test.result) {
+            t.Errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", test.name, test.input, result, test.result);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestParse(ж<testing.T> t) {
     testParse(false, t);
@@ -398,81 +393,71 @@ public static void TestParseCopy(ж<testing.T> t) {
     testParse(true, t);
 }
 
-public static void TestParseWithComments(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        textFormat = "%q";
-        defer(() => {
-            textFormat = "%s";
-        }, ref ᒐ);
-        var tests = new parseTest[]{
-            new("comment", "{{/*\n\n\n*/}}", noError, "{{/*\n\n\n*/}}"),
-            new("comment trim left", "x \r\n\t{{- /* hi */}}", noError, @"""x""{{/* hi */}}"),
-            new("comment trim right", "{{/* hi */ -}}\n\n\ty", noError, @"{{/* hi */}}""y"""),
-            new("comment trim left and right", "x \r\n\t{{- /* */ -}}\n\n\ty", noError, @"""x""{{/* */}}""y""")
-        }.array();
-        foreach (var (_, vᴛ1) in range(tests.ΔRangeSnapshot())) {
-            ref var test = ref heap(new parseTest(), out var Ꮡtest);
-            test = vᴛ1;
+public static void TestParseWithComments(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    textFormat = "%q";
+    defer([GoFunc("TestParseWithComments.func1")] () => {
+        textFormat = "%s";
+    }, ref ᒐ);
+    var tests = array<parseTest>([
+        new("comment", "{{/*\n\n\n*/}}", noError, "{{/*\n\n\n*/}}"),
+        new("comment trim left", "x \r\n\t{{- /* hi */}}", noError, @"""x""{{/* hi */}}"),
+        new("comment trim right", "{{/* hi */ -}}\n\n\ty", noError, @"{{/* hi */}}""y"""),
+        new("comment trim left and right", "x \r\n\t{{- /* */ -}}\n\n\ty", noError, @"""x""{{/* */}}""y""")
+    ]);
+    foreach (var (_, vᴛ1) in range(tests.ΔRangeSnapshot())) {
+        ref var test = ref heap(new parseTest(), out var Ꮡtest);
+        test = vᴛ1;
 
-            var testʗ1 = test;
-            t.Run(test.name, (ж<testing.T> tΔ1) => {
-                var tr = New(testʗ1.name);
-                tr.Mode = ParseComments;
-                var (tmpl, err) = tr.Parse(testʗ1.input, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>());
-                if (err != nil) {
-                    tΔ1.Errorf("%q: expected error; got none", testʗ1.name);
-                }
-                @string result = tmpl.Root.String(); if (result != testʗ1.result) {
-                    tΔ1.Errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", testʗ1.name, testʗ1.input, result, testʗ1.result);
-                }
-            });
-        }
+        var testʗ1 = test;
+        t.Run(test.name, [GoFunc("TestParseWithComments.func2")] (ж<testing.T> tΔ1) => {
+            var tr = New(testʗ1.name);
+            tr.Mode = ParseComments;
+            var (tmpl, err) = tr.Parse(testʗ1.input, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>());
+            if (err != nil) {
+                tΔ1.Errorf("%q: expected error; got none", testʗ1.name);
+            }
+            @string result = tmpl.Root.String(); if (result != testʗ1.result) {
+                tΔ1.Errorf("%s=(%q): got\n\t%v\nexpected\n\t%v", testʗ1.name, testʗ1.input, result, testʗ1.result);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string rangeXBreak20Endˢ => ref rangeXBreak20Endˢᵇ;
 private static readonly @string rangeXBreak20Endˢᵇ = @"{{range .X}}{{break 20}}{{end}}"u8;
 
-public static void TestKeywordsAndFuncs(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Check collisions between functions and new keywords like 'break'. When a
-        // break function is provided, the parser should treat 'break' as a function,
-        // not a keyword.
-        textFormat = "%q";
-        defer(() => {
-            textFormat = "%s";
-        }, ref ᒐ);
+public static void TestKeywordsAndFuncs(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Check collisions between functions and new keywords like 'break'. When a
+    // break function is provided, the parser should treat 'break' as a function,
+    // not a keyword.
+    textFormat = "%q";
+    defer([GoFunc("TestKeywordsAndFuncs.func1")] () => {
+        textFormat = "%s";
+    }, ref ᒐ);
 
-        @string inp = rangeXBreak20Endˢ;
-        {
-            // 'break' is a defined function, don't treat it as a keyword: it should
-            // accept an argument successfully.
-            map<@string, any> funcsWithKeywordFunc = new map<@string, any>{
-                ["break"] = any (any @in) => @in
-            };
-            var (tmpl, err) = New(""u8).Parse(inp, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>(), funcsWithKeywordFunc);
-            if (err != nil || tmpl == nil) {
-                t.Errorf("with break func: unexpected error: %v", err);
-            }
-        }
-
-        {
-            // No function called 'break'; treat it as a keyword. Results in a parse
-            // error.
-            var (tmpl, err) = New(""u8).Parse(inp, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>(), new map<@string, any>());
-            if (err == nil || tmpl != nil) {
-                t.Errorf("without break func: expected error; got none");
-            }
+    @string inp = rangeXBreak20Endˢ;
+    {
+        // 'break' is a defined function, don't treat it as a keyword: it should
+        // accept an argument successfully.
+        map<@string, any> funcsWithKeywordFunc = new map<@string, any>{
+            ["break"] = [GoFunc("TestKeywordsAndFuncs.func2")] any (any @in) => @in
+        };
+        var (tmpl, err) = New(""u8).Parse(inp, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>(), funcsWithKeywordFunc);
+        if (err != nil || tmpl == nil) {
+            t.Errorf("with break func: unexpected error: %v", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    {
+        // No function called 'break'; treat it as a keyword. Results in a parse
+        // error.
+        var (tmpl, err) = New(""u8).Parse(inp, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>(), new map<@string, any>());
+        if (err == nil || tmpl != nil) {
+            t.Errorf("without break func: expected error; got none");
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string skipFuncCheckˢ => ref skipFuncCheckˢᵇ;
@@ -480,28 +465,23 @@ private static readonly @string skipFuncCheckˢᵇ = "skip func check"u8;
 internal static ref readonly @string fn12ˢ => ref fn12ˢᵇ;
 private static readonly @string fn12ˢᵇ = "{{fn 1 2}}"u8;
 
-public static void TestSkipFuncCheck(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string oldTextFormat = textFormat;
-        textFormat = "%q";
-        defer(() => {
-            textFormat = oldTextFormat;
-        }, ref ᒐ);
-        var tr = New(skipFuncCheckˢ);
-        tr.Mode = SkipFuncCheck;
-        var (tmpl, err) = tr.Parse(fn12ˢ, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>());
-        if (err != nil) {
-            t.Fatalf("unexpected error: %v", err);
-        }
-        @string expected = fn12ˢ;
-        @string result = tmpl.Root.String(); if (result != expected) {
-            t.Errorf("got\n\t%v\nexpected\n\t%v", result, expected);
-        }
+public static void TestSkipFuncCheck(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string oldTextFormat = textFormat;
+    textFormat = "%q";
+    defer([GoFunc("TestSkipFuncCheck.func1")] () => {
+        textFormat = oldTextFormat;
+    }, ref ᒐ);
+    var tr = New(skipFuncCheckˢ);
+    tr.Mode = SkipFuncCheck;
+    var (tmpl, err) = tr.Parse(fn12ˢ, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>());
+    if (err != nil) {
+        t.Fatalf("unexpected error: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string expected = fn12ˢ;
+    @string result = tmpl.Root.String(); if (result != expected) {
+        t.Errorf("got\n\t%v\nexpected\n\t%v", result, expected);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct isEmptyTest {
     internal @string name;
@@ -669,7 +649,7 @@ public static void TestErrors(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestErrors.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = New(testʗ1.name).Parse(testʗ1.input, ""u8, ""u8, new map<@string, ж<global::go.text.template.parse_package.Tree>>());
             if (err == nil) {
                 tΔ1.Fatalf("expected error %q, got nil", testʗ1.result);
@@ -770,8 +750,7 @@ public static void BenchmarkParseLarge(ж<testing.B> Ꮡb) {
     }
 }
 
-internal static @string sinkv;
-internal static @string sinkl;
+internal static @string sinkv, sinkl;
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object benchmarkWasNotRunˢ = (@string)"Benchmark was not run"u8;

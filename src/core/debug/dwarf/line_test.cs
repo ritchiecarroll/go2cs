@@ -100,7 +100,7 @@ public static void TestLineGCCWindows(ж<testing.T> t) {
     //   gcc (tdm64-1) 4.9.2
     //   > gcc -g -o line-gcc-win.bin line1.c C:\workdir\go\src\debug\dwarf\testdata\line2.c
 
-    ж<dwarf.LineFile> toWindows(ж<dwarf.LineFile> lf) {
+    [GoFunc("TestLineGCCWindows.func1")] ж<dwarf.LineFile> toWindows(ж<dwarf.LineFile> lf) {
         ref var lf2 = ref heap<dwarf.LineFile>(lf.Value, out var Ꮡlf2);
         lf2.Name = strings.ReplaceAll(lf2.Name, homeAustinGoDevˢ, cWorkdirGoˢ);
         lf2.Name = strings.ReplaceAll(lf2.Name, "/", "\\");
@@ -335,7 +335,8 @@ internal static void testLineTable(ж<testing.T> t, slice<dwarf.LineEntry> want,
 
         // Check file table.
         if (!ignore) {
-            if (!compareFiles(files[0], lr.Files())) {
+            var evalᴛ1 = lr.Files();
+            if (!compareFiles(files[0], evalᴛ1)) {
                 t.Log(fileTablesDoNotMatchGotˢ);
                 dumpFiles(t, lr.Files());
                 t.Log(wantˢ);
@@ -472,11 +473,7 @@ public static void TestPathLineReaderMalformed(ж<testing.T> t) {
     // This test case drawn from issue #52354. What's happening
     // here is that the stmtList attribute in the compilation
     // unit is malformed (negative).
-    slice<byte> aranges = default;
-    slice<byte> frame = default;
-    slice<byte> pubnames = default;
-    slice<byte> ranges = default;
-    slice<byte> str = default;
+    slice<byte> aranges = default, frame = default, pubnames = default, ranges = default, str = default;
     var abbrev = slice<byte>([0x10, 0x20, 0x20, 0x20, 0x21, 0x20, 0x10, 0x21, 0x61,
         0x0, 0x0, 0xff, 0x20, 0xff, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
         0x20, 0x20, 0x20, 0x20, 0x20, 0x20]);

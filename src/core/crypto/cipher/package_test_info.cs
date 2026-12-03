@@ -7,10 +7,14 @@
 global using static global::go.crypto.cipher_package;
 
 // <ImportedTypeAliases>
+using cipher = go.crypto.cipher_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.crypto.cipher_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6b657920737472696e673b20697620737472696e673b20706c61696e7465787420737472696e673b206369706865727465787420737472696e677d", "cfbTestsᴛ1")]
@@ -61,15 +65,18 @@ using static global::go.crypto.cipher_test_package;
 [assembly: GoPositionMap("crypto/cipher/cbc_test.go", "cbc_test.cs", "ABgokoKCgpSClIKCpsqClIKUgoKm+IKCgoKUgqaCgoI=", "21-37:1;23-35:1.1;39-51:2")]
 [assembly: GoPositionMap("crypto/cipher/cfb_test.go", "cfb_test.cs", "ABssABo6goKCgpSCgpSCgpSCgqaCgqaCgpSCpoKClILKgoKCgqaCgoKCgoKUgoKClIIACQiEhIKUgpSCgqaSlJLKgpSClIKCppKUkg==", "122-139:1;133-135:1.1;136-138:1.2;142-159:2;153-155:2.1;156-158:2.2")]
 [assembly: GoPositionMap("crypto/cipher/common_test.go", "common_test.cs", "AAgS7pTKyg==")]
-[assembly: GoPositionMap("crypto/cipher/ctr_aes_test.go", "ctr_aes_test.cs", "AB46pAAnXIKmgoKUgoKCpoKCgoKCgriCgoKCgoK4gsqCAAsMsoKCgpSCppQABhaysoKClJSClIKUggALGoKCgoKClIKUAAsYsoKClIKigoKClJSmgsqSwpLCgoKCgoKCAAkUgoKClAAWDLKUgpQADBqCsoKCgoKmsoKypoKUgoKCggAMFpKCpoKClIKygpSCgpSCpoKUhJKCgpSCgpSCgoLegtyCgoKClA==", "148-171:1;203-236:1;221-234:1.1;223-232:1.1.1;271-298:1;279-296:1.1;281-294:1.1.1;313-352:1", "", "170=extractCounters/1/2/6,extractCounters/2/2/7;299=parseHex/1/10/1,parseHex/2/10/2,parseHex/3/10/3,parseHex/4/10/4,parseHex/5/10/5,parseHex/6/10/6,parseHex/7/10/7,parseHex/8/10/8,parseHex/9/10/9,parseHex/10/10/10")]
-[assembly: GoPositionMap("crypto/cipher/ctr_test.go", "ctr_test.cs", "ABcmgoK0goKCgsqCgriCgoKCgoKUgoKCgoKUgoKCyoKCgoKUgpSCgqbKgpSClIKCpriCgoKC", "62-78:1;64-76:1.1;80-92:2")]
-[assembly: GoPositionMap("crypto/cipher/gcm_fips140v1.26_test.go", "gcm_fips140v1.26_test.cs", "ACQqgoKCgoKCgoKUpoKCgpSSgoKmsoKSgoKmoqSigoKCgpSCgoKCgpSmypSCgoKCgoKCgpSCgoKCgoKUgoKCgg==", "34-38:1;39-44:2;45-54:3;47-52:3.1;56-104:4;57-62:4.1;63-71:4.2", "", "", "", "68:25,69:17")]
-[assembly: GoPositionMap("crypto/cipher/gcm_test.go", "gcm_test.cs", "ACI0/IKCtpIACAaCgoKCgpSmgoKCgpT6AOACxgWC1oKCgpSCgoKUgoKmgoLagoKUyIKCyIKCyIKCgqaCgoKmgoKmgoKClKaCgpSUgoKUuIKmgoKUgoKCyoL23IKClIKUgoKmgoKmgqaCgsqC5pQACBaCgoKCgoKClIKClIKCABEKxrKCgpSCgpSCgpSokoKClIKYhIKCgoKUgoKCgpTKkoKClIKClIKUgpSCgpSCgoKUgoKUgpSUgoKCgoKCgoKCgoKCggAGEJIACQaClJSClIKUuLaSyIKS2pKClAAQDIKCgpKUgpKUgpKUgoKClJIADAqCgoKCgoKCgpSmgoKClJKCgqaygpKCgqaipKKCgoKCpoKCgoKCgoKCgoKUlIKUlIKClJSCgpSClJSClKaigoKCgqaCgoKCyoKCgoKCgoKCpoKCgoKCgoKClIKCgoKCgoKCgoKCgriCgoKClA==", "42-50:1;43-49:1.1;51-59:2;52-58:2.1;596-610:1;642-674:2;705-736:1;715-715:1.1;718-720:1.2;719-719:1.2.1;724-726:1.3;725-725:1.3.1;730-735:1.4;734-734:1.4.1;741-762:1;742-745:1.1;746-749:1.2;750-753:1.3;754-761:1.4;778-782:1;783-788:2;789-798:3;791-796:3.1;800-846:4;801-806:4.1;848-899:5;849-854:5.1;856-863:5.2", "", "", "", "882:25,883:17")]
-[assembly: GoPositionMap("crypto/cipher/modes_test.go", "modes_test.cs", "ABcsggAKDoLGgoKCggAJEIKmgsaCgoKClIKCAAkQgsaCgoKClIK8oqaClIKCgIK2goKAgqSCgIK2goKAgsiigoKCgqY=")]
+[assembly: GoPositionMap("crypto/cipher/ctr_aes_test.go", "ctr_aes_test.cs", "AB46pAAnXIKmgoKUgoKCpoKCgoKCgriCgoKCgoK4gsqCAAsMsoKCgpSCppQABhaysoKClJSClIKUggANGoKCgoKClIKUAAsYsoKClIKigoKClJSmgsqSwpLCgoKCgoKCAAkUgoKClAAWDLKUgpQADBqCsoKCgoKmsoKypoKUgoKCggAMFpKCpoKClIKygpSCgpSCpoKUhJKCgpSCgpSCgoLegtyCgoKClA==", "148-171:1;203-236:1;221-234:1.1;223-232:1.1.1;271-298:1;279-296:1.1;281-294:1.1.1;313-352:1", "", "170=extractCounters/1/2/6,extractCounters/2/2/7;301=parseHex/1/10/1,parseHex/2/10/2,parseHex/3/10/3,parseHex/4/10/4,parseHex/5/10/5,parseHex/6/10/6,parseHex/7/10/7,parseHex/8/10/8,parseHex/9/10/9,parseHex/10/10/10")]
+[assembly: GoPositionMap("crypto/cipher/ctr_test.go", "ctr_test.cs", "ABQmgoKUgoKCgsqCgriCgoKCgoKUgoKCgoKUgoKCyoKCgoKUgpSCgqbKgpSClIKCpriCgoKC", "62-78:1;64-76:1.1;80-92:2")]
+[assembly: GoPositionMap("crypto/cipher/gcm_fips140v1.26_test.go", "gcm_fips140v1.26_test.cs", "ACQqgoKCgoKCgoKUpoKCgpSSgoKmkoKSgoKmgpSigoKCgpSCgoKCgpSmypSCgoKCgoKCgpSCgoKCgoKUgoKCgg==", "34-38:1;39-44:2;45-54:3;47-52:3.1;56-104:4;57-62:4.1;63-71:4.2", "", "", "", "66:63,67:13")]
+[assembly: GoPositionMap("crypto/cipher/gcm_test.go", "gcm_test.cs", "ACE03IKClpIACAaCgoKCgpSmgoKCgpT6AOACxgWC1oKCgpSCgoKUgoKmgoLagoKUyIKCyIKCyIKCgqaCgoKmgoKmgoKClKaCgpSUgoKUuIKmgoKUgoKCyoL23IKClIKUgoKmgoKmgqaCgsqC5pQACBaCgoKCgoKClIKClIKCABEKxrKCgpSCgpSCgpSokoKClIKYhIKCgoKUgoKCgpTKkoKClIKClIKUgpSCgpSCgoKUgoKUgpSUgoKCgoKCgoKCgoKCggAGEJIACQaClJSClIKUuLaSyIKS2pKClAAQDIKCgpKUgpKUgpKUgoKClJIADAqCgoKCgoKCgpSmgoKClJKCgqaSgpKCgqaClKKCgoKCpoKCgoKCgoKCgoKUlIKUlIKClJSCgpSClJSClKaigoKCgqaCgoKCyoKCgoKCgoKCpoKCgoKCgoKClIKCgoKCgoKCgoKCgriCgoKClA==", "42-50:1;43-49:1.1;51-59:2;52-58:2.1;596-610:1;642-674:2;705-736:1;715-715:1.1;718-720:1.2;719-719:1.2.1;724-726:1.3;725-725:1.3.1;730-735:1.4;734-734:1.4.1;741-762:1;742-745:1.1;746-749:1.2;750-753:1.3;754-761:1.4;778-782:1;783-788:2;789-798:3;791-796:3.1;800-846:4;801-806:4.1;848-899:5;849-854:5.1;856-863:5.2", "", "", "", "875:61,876:13")]
+[assembly: GoPositionMap("crypto/cipher/modes_test.go", "modes_test.cs", "ABQsgu6CpoKCgoIABxCCpoKmgoKCgpSCggAHEIKmgoKCgpSCvKKmgpSCgoCCtoKCgIKkgoCCtoKCgILIooKCgoKm")]
 [assembly: GoPositionMap("crypto/cipher/ofb_test.go", "ofb_test.cs", "AB8+ACdQgoKUgoKCpoKCgoKCgriCgoKCgoK4gsqEhIKUgpSCgqa4gpSClIKCpg==", "111-123:1;126-138:2")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;
+
+using static global::go.crypto.cipher_test_package;
+using cipher = go.crypto.cipher_package;
 
 [GoPackage("cipher_test")]
 public static partial class cipher_test_package
@@ -145,7 +152,31 @@ public static partial class cipher_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(cipher_test_package.block)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class cipher_testᴛblock;
-[GoMethodHost(typeof(cipher_test_package.noopBlock)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class cipher_testᴛnoopBlock;
-[GoMethodHost(typeof(cipher_test_package.wrapper)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class cipher_testᴛwrapper;
+[GoMethodHost(typeof(cipher_test_package.block)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cipher_testᴛblock;
+[GoMethodHost(typeof(cipher_test_package.noopBlock)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cipher_testᴛnoopBlock;
+[GoMethodHost(typeof(cipher_test_package.wrapper)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cipher_testᴛwrapper;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class cipher_testᴛblock {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint BlockSize(this block _) => cipher_test_package.BlockSize⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static cipher.Stream NewCTR(this block _, slice<byte> iv) => cipher_test_package.NewCTR⁔(_, iv);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static cipher.BlockMode NewCBCEncrypter(this block _, slice<byte> iv) => cipher_test_package.NewCBCEncrypter⁔(_, iv);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static cipher.BlockMode NewCBCDecrypter(this block _, slice<byte> iv) => cipher_test_package.NewCBCDecrypter⁔(_, iv);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (cipher.AEAD, error) NewGCM(this block _, nint nonceSize, nint tagSize) => cipher_test_package.NewGCM⁔(_, nonceSize, tagSize);
+}
+partial class cipher_testᴛnoopBlock {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint BlockSize(this noopBlock b) => cipher_test_package.BlockSize⁔(b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Encrypt(this noopBlock _, slice<byte> dst, slice<byte> src) => cipher_test_package.Encrypt⁔(_, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Decrypt(this noopBlock _, slice<byte> dst, slice<byte> src) => cipher_test_package.Decrypt⁔(_, dst, src);
+}
+partial class cipher_testᴛwrapper {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint BlockSize(this ref wrapper w) => cipher_test_package.BlockSize⁔(ref w);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Encrypt(this ref wrapper w, slice<byte> dst, slice<byte> src) => cipher_test_package.Encrypt⁔(ref w, dst, src);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Decrypt(this ref wrapper w, slice<byte> dst, slice<byte> src) => cipher_test_package.Decrypt⁔(ref w, dst, src);
+}
+// </MethodForwarders>

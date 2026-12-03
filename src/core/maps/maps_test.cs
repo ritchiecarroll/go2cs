@@ -47,7 +47,9 @@ internal static bool equal<T>(T v1, T v2) {
 
 // equalNaN is like == except that all NaNs are equal.
 internal static bool equalNaN<T>(T v1, T v2) {
-    bool isNaN(T f) => !AreEqual(f, f);
+    v2 = v2.ΔCopy();
+
+    [GoFunc("equalNaN[...].func1")] bool isNaN(T f) => !AreEqual(f, f);
     return AreEqual(v1, v2) || (isNaN(v1) && isNaN(v2));
 }
 
@@ -130,11 +132,11 @@ public static void TestCopy(ж<testing.T> t) {
 
 public static void TestDeleteFunc(ж<testing.T> t) {
     var mc = Clone<map<nint, nint>, nint, nint>(m1);
-    DeleteFunc(mc, (nint _Δp0, nint _Δp1) => false);
+    DeleteFunc(mc, [GoFunc("TestDeleteFunc.func1")] (nint _Δp0, nint _Δp1) => false);
     if (!Equal<map<nint, nint>, map<nint, nint>, nint, nint>(mc, m1)) {
         t.Errorf("DeleteFunc(%v, true) = %v, want %v", m1, mc, m1);
     }
-    DeleteFunc(mc, (nint k, nint v) => k > 3);
+    DeleteFunc(mc, [GoFunc("TestDeleteFunc.func2")] (nint k, nint v) => k > 3);
     var want = new map<nint, nint>{[1] = 2, [2] = 4};
     if (!Equal<map<nint, nint>, map<nint, nint>, nint, nint>(mc, want)) {
         t.Errorf("DeleteFunc result = %v, want %v", mc, want);
@@ -250,10 +252,10 @@ public static void TestCloneLarge(ж<testing.T> t) {
             var v = vᴛ1.Clone();
 
             if (Δmath.Signbit(k[0])) {
-                t.Errorf("tst%d: sign bit of key changed; got %v want %v", tst, k, k1);
+                t.Errorf("tst%d: sign bit of key changed; got %v want %v", tst, k.Clone(), k1.Clone());
             }
             if (v != v1) {
-                t.Errorf("tst%d: value changed; got %v want %v", tst, v, v1);
+                t.Errorf("tst%d: value changed; got %v want %v", tst, v.Clone(), v1.Clone());
             }
         }
     }

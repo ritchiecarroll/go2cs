@@ -19,7 +19,7 @@ using metrics = global::go.runtime.metrics_package;
 using slices = slices_package;
 using strings = strings_package;
 using testing = testing_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using @internal;
 using fs = io.fs_package;
 using global::go.go;

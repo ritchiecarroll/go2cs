@@ -7,10 +7,15 @@
 global using static global::go.io.fs_package;
 
 // <ImportedTypeAliases>
+using fs = go.io.fs_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.io.fs_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b667320696f2f66732e46533b207061747465726e20737472696e673b20726573756c7420737472696e677d", "globTestsᴛ1")]
@@ -66,18 +71,22 @@ using static global::go.io.fs_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("io/fs/format_test.go", "format_test.cs", "ABougqaCpoKmgqaCpoKmgqaCAAkGAC5mgrKCgsqCsoKC", "", "", "66=Date/1/4/10,Date/2/4/21,Date/3/4/32,Date/4/4/43")]
+[assembly: GoPositionMap("io/fs/format_test.go", "format_test.cs", "ABcugqaCpoKmgqaCpoKmgqaC9gAuZoKygoLKgrKCgg==", "", "", "61=Date/1/4/10,Date/2/4/21,Date/3/4/32,Date/4/4/43")]
 [assembly: GoPositionMap("io/fs/fs_test.go", "fs_test.cs", "AA4YABo8goKCgg==")]
-[assembly: GoPositionMap("io/fs/glob_test.go", "glob_test.cs", "ABQgAAcWgoKCgoKUgqaCgoKClILKgoKCgoLKpoKCAAkMAAsEgoKCgsqCpoI=", "74-79:1", "", "21=DirFS/1/5/4,DirFS/2/5/5,DirFS/3/5/6,DirFS/4/5/7,DirFS/5/5/8")]
-[assembly: GoPositionMap("io/fs/readdir_test.go", "readdir_test.cs", "ABgk9IKCgoKCgpTKgqaCpoKClIIACAaCAAweAAQSsqKCgqaCgIKkgJKkgILsgoKClAAKBoKCgoKS", "21-30:1;75-91:1", "", "69=Now/1/2/4,Now/2/2/10")]
-[assembly: GoPositionMap("io/fs/readfile_test.go", "readfile_test.cs", "ABEeABUmAAwIlIKCuIKCuIKClIKCuIKCgoKS", "", "", "18=Now/1/2/4,Now/2/2/10")]
+[assembly: GoPositionMap("io/fs/glob_test.go", "glob_test.cs", "ABMgAAcWgoKCgoKUgqaCgoKClILKgoKCgoLKpoKC/AAJBIKCgoLKgqaC", "74-79:1", "", "20=DirFS/1/5/4,DirFS/2/5/5,DirFS/3/5/6,DirFS/4/5/7,DirFS/5/5/8")]
+[assembly: GoPositionMap("io/fs/readdir_test.go", "readdir_test.cs", "ABUk1IKCgoKCgpTKgqaCpoKClIIACAaCAAweAAQSsqKCgqaCgIKkgJKkgILsgoKClAAKBoKCgoKS", "21-30:1;75-91:1", "", "64=Now/1/2/4,Now/2/2/10")]
+[assembly: GoPositionMap("io/fs/readfile_test.go", "readfile_test.cs", "ABAeABMmAAoIlIKCuIKCuIKClIKCuIKCgoKS", "", "", "17=Now/1/2/4,Now/2/2/10")]
 [assembly: GoPositionMap("io/fs/readlink_test.go", "readlink_test.cs", "ACIaggASMIKCgoK4goKmgoKmgqaCABIwgoKCgoKUgriCpoKClA==", "38-44:1;85-95:1")]
-[assembly: GoPositionMap("io/fs/stat_test.go", "stat_test.cs", "ABQeAAkEgoKCgoKClMqCpoI=", "18-27:1")]
-[assembly: GoPositionMap("io/fs/sub_test.go", "sub_test.cs", "ABQeAA8EgoKCgoKUgoKmgoKCgpTKgqaClIKClIKClIKmgoI=", "18-37:1")]
-[assembly: GoPositionMap("io/fs/walk_test.go", "walk_test.cs", "ABkuABc0ooKCuIKCkoKUpqzSgoKCpoKCgpSUpoKUgoKCmIKClIKUgoKUuILu7oKigoKCgpSClLiCgpSCggAKCqKCgoKmgoKUgoKCgpSClJSClIKCtA==", "58-64:1;73-77:1;94-96:1;105-110:2;129-140:1;167-175:1")]
+[assembly: GoPositionMap("io/fs/stat_test.go", "stat_test.cs", "ABEe9IKCgoKCgpTKgqaC", "18-27:1")]
+[assembly: GoPositionMap("io/fs/sub_test.go", "sub_test.cs", "ABEeAA0EgoKCgoKUgoKmgoKCgpTKgqaClIKClIKClIKmgoI=", "18-37:1")]
+[assembly: GoPositionMap("io/fs/walk_test.go", "walk_test.cs", "ABkuABc0ooKCuIKCkoKUpqzSgoKCpoKCgpSUpoKkgoKCmIKClIKUgoKUuILu7oKigoKCgpSClLiCgpSCggAKCoKCgoKmgoKUgoKCgpSClJSClIKClA==", "58-64:1;73-77:1;94-96:1;105-110:2;129-140:1;167-175:1")]
 // </GoSourcePositionMaps>
 
 namespace go.io;
+
+using static global::go.io.fs_test_package;
+using fs = go.io.fs_package;
+using time = go.time_package;
 
 [GoPackage("fs_test")]
 public static partial class fs_test_package
@@ -139,10 +148,42 @@ public static partial class fs_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(fs_test_package.formatTest)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class fs_testᴛformatTest;
-[GoMethodHost(typeof(fs_test_package.globOnly)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class fs_testᴛglobOnly;
-[GoMethodHost(typeof(fs_test_package.readDirOnly)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class fs_testᴛreadDirOnly;
-[GoMethodHost(typeof(fs_test_package.readFileOnly)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class fs_testᴛreadFileOnly;
-[GoMethodHost(typeof(fs_test_package.statOnly)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class fs_testᴛstatOnly;
-[GoMethodHost(typeof(fs_test_package.subOnly)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class fs_testᴛsubOnly;
+[GoMethodHost(typeof(fs_test_package.formatTest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fs_testᴛformatTest;
+[GoMethodHost(typeof(fs_test_package.globOnly)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fs_testᴛglobOnly;
+[GoMethodHost(typeof(fs_test_package.readDirOnly)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fs_testᴛreadDirOnly;
+[GoMethodHost(typeof(fs_test_package.readFileOnly)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fs_testᴛreadFileOnly;
+[GoMethodHost(typeof(fs_test_package.statOnly)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fs_testᴛstatOnly;
+[GoMethodHost(typeof(fs_test_package.subOnly)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fs_testᴛsubOnly;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class fs_testᴛformatTest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Name(this ref formatTest fs) => fs_test_package.Name⁔(ref fs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static int64 Size(this ref formatTest fs) => fs_test_package.Size⁔(ref fs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static fs.FileMode Mode(this ref formatTest fs) => fs_test_package.Mode⁔(ref fs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static time.Time ModTime(this ref formatTest fs) => fs_test_package.ModTime⁔(ref fs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool IsDir(this ref formatTest fs) => fs_test_package.IsDir⁔(ref fs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Sys(this ref formatTest fs) => fs_test_package.Sys⁔(ref fs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static fs.FileMode Type(this ref formatTest fs) => fs_test_package.Type⁔(ref fs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (fs.FileInfo, error) Info(this ж<formatTest> Ꮡfs) => fs_test_package.Info⁔(Ꮡfs);
+}
+partial class fs_testᴛglobOnly {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (fs.File, error) Open(this globOnly _, @string name) => fs_test_package.Open⁔(_, name);
+}
+partial class fs_testᴛreadDirOnly {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (fs.File, error) Open(this readDirOnly _, @string name) => fs_test_package.Open⁔(_, name);
+}
+partial class fs_testᴛreadFileOnly {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (fs.File, error) Open(this readFileOnly _, @string name) => fs_test_package.Open⁔(_, name);
+}
+partial class fs_testᴛstatOnly {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (fs.File, error) Open(this statOnly _, @string name) => fs_test_package.Open⁔(_, name);
+}
+partial class fs_testᴛsubOnly {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (fs.File, error) Open(this subOnly _, @string name) => fs_test_package.Open⁔(_, name);
+}
+// </MethodForwarders>

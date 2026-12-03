@@ -8,10 +8,15 @@ global using static global::go.@internal.reflectlite_package;
 global using static global::go.@internal.reflectlite_internal_test_package;
 
 // <ImportedTypeAliases>
+using ast = go.go.ast_package;
+using token = go.go.token_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.@internal.reflectlite_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4628297d", "Δtypeᴛ30")]
@@ -95,13 +100,18 @@ using static global::go.@internal.reflectlite_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/reflectlite/all_test.go", "all_test.cs", "ABomgqaCAA8ggoKCAJoBCAA/+gEAJWCCgoK4goKCuIKC6IKCgpS0tLS0tLS0tLS0tLS0tLSkgoIAMAqCACaAAbKSgoKCgpSUggAJEgAMGoKCgoLKgpKCgoKCuIKCgoKCAAsIgoKUiIKCAAsGgoaCgpSClIKC+IKSgoKU1s6CgpSCgqbmgoKChoIABxCCgoKCggASKIAAEBaCgpSCpgBBhAGUgIKkgoKClIKCyoKCgriCgoIAKwimAAgSgoKCqJaCgpSGgoKUhoKClIaCgpSGgoKUhoKCrLKClNaCgoIACRKSqKSokoKoyrKCgoKClgAQFKIAHkSCggAICoKClIKUgoKClIK4goKClIKCgqaCgpSCgoIAHAqCgJKCgJQAATKCkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkLaCkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkLaigoKmov6CgoKCgoIACQqEhoKUgoIAExwADiKCgoKCAAgU0oKGgoKiABgqgoKCgoKmgoKCgg==", "350-363:1;441-441:1;798-801:1;808-817:1;818-827:2;822-822:2.1;831-831:1;833-833:2;861-861:3;862-862:4;863-863:5;864-864:6;865-865:7;866-866:8;867-867:9;868-868:10;869-869:11;870-870:12;871-871:13;872-872:14;873-873:15;874-874:16;875-875:17;876-876:18;877-877:19;878-878:20;879-879:21;880-880:22;881-881:23;882-882:24;883-883:25;884-884:26;885-885:27;889-889:28;890-890:29;891-891:30;892-892:31;893-893:32;894-894:33;895-895:34;896-896:35;897-897:36;898-898:37;899-899:38;900-900:39;901-901:40;902-902:41;903-903:42;904-904:43;905-905:44;906-906:45;907-907:46;908-908:47;909-909:48;910-910:49;911-911:50;912-912:51;913-913:52;917-921:1;1003-1005:1", "", "700=NaN/1/10/34,NaN/2/10/34,NaN/3/10/35,NaN/4/10/35,NaN/5/10/36,NaN/6/10/37,NaN/7/10/37,NaN/8/10/38,NaN/9/10/39,NaN/10/10/40;967=TypeOf/1/29/4,Elem/1/4/4,TypeOf/2/29/5,TypeOf/3/29/6,TypeOf/4/29/7,TypeOf/5/29/8,TypeOf/6/29/9,TypeOf/7/29/10,TypeOf/8/29/11,TypeOf/9/29/12,TypeOf/10/29/13,TypeOf/11/29/14,TypeOf/12/29/15,TypeOf/13/29/16,TypeOf/14/29/17,TypeOf/15/29/18,TypeOf/16/29/19,TypeOf/17/29/20,TypeOf/18/29/21,TypeOf/19/29/22,TypeOf/20/29/23,TypeOf/21/29/24,TypeOf/22/29/25,Elem/2/4/25,TypeOf/23/29/26,TypeOf/24/29/27,TypeOf/25/29/28,TypeOf/26/29/29,TypeOf/27/29/30,Elem/3/4/30,TypeOf/28/29/31,TypeOf/29/29/32,Elem/4/4/32", "", "1292:21,1293:13")]
-[assembly: GoPositionMap("internal/reflectlite/reflect_mirror_test.go", "reflect_mirror_test.cs", "ABosAA4egoKUxIKmgpSCgoKCgoKU2saClIaCgqaUggAOCJSCgqamgpTugrKCoqSUgqaCgoKUgoI=", "69-71:1;105-108:1")]
-[assembly: GoPositionMap("internal/reflectlite/set_test.go", "set_test.cs", "ABMghqKCgoKCAAgIABIogoIAERS0gpSigoKCgsoADSSigoKCgg==")]
+[assembly: GoPositionMap("internal/reflectlite/all_test.go", "all_test.cs", "ABkmgqaCAA8ggoKCAJoBCAA/+gEAJWCCgoK4goKCuIKC6IKCgpS0tLS0tLS0tLS0tLS0tLSkgoIAMAqCACaAAbKSgoKCgpSUggAJEgAMGoKCgoLKgpKCgoKCuIKCgoKCAAsIgoKUiIKCAAsGgoaCgpSClIKC+IKSgoKU1s6CgpSCgqbmgoKChoIABxCCgoKCggASKIAAEBaCgpSCpgBBhAGUgIKkgoKClIKCyoKCgriCgoIAKwimAAgSgoKCqJaCgpSGgoKUhoKClIaCgpSGgoKUhoKCrLKClNaCgoIABxKSqKSokoKoyrKCgoKClgAOFKIAHkSCggAICoKClIKUgoKClIK4goKClIKCgqaCgpSCgoIAHAqCgJKCgJQAATKCkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkLaCkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkJKQkpCSkLaCgoKmgu6CgoKCgoIACQqEhoKUgoIAExwADiKCgoKCAAgU0oKGgoKiABgqgoKCgoKmgoKCgg==", "350-363:1;441-441:1;798-801:1;808-817:1;818-827:2;822-822:2.1;831-831:1;833-833:2;861-861:3;862-862:4;863-863:5;864-864:6;865-865:7;866-866:8;867-867:9;868-868:10;869-869:11;870-870:12;871-871:13;872-872:14;873-873:15;874-874:16;875-875:17;876-876:18;877-877:19;878-878:20;879-879:21;880-880:22;881-881:23;882-882:24;883-883:25;884-884:26;885-885:27;889-889:28;890-890:29;891-891:30;892-892:31;893-893:32;894-894:33;895-895:34;896-896:35;897-897:36;898-898:37;899-899:38;900-900:39;901-901:40;902-902:41;903-903:42;904-904:43;905-905:44;906-906:45;907-907:46;908-908:47;909-909:48;910-910:49;911-911:50;912-912:51;913-913:52;917-921:1;1003-1005:1", "", "699=NaN/1/10/34,NaN/2/10/34,NaN/3/10/35,NaN/4/10/35,NaN/5/10/36,NaN/6/10/37,NaN/7/10/37,NaN/8/10/38,NaN/9/10/39,NaN/10/10/40;962=TypeOf/1/29/4,Elem/1/4/4,TypeOf/2/29/5,TypeOf/3/29/6,TypeOf/4/29/7,TypeOf/5/29/8,TypeOf/6/29/9,TypeOf/7/29/10,TypeOf/8/29/11,TypeOf/9/29/12,TypeOf/10/29/13,TypeOf/11/29/14,TypeOf/12/29/15,TypeOf/13/29/16,TypeOf/14/29/17,TypeOf/15/29/18,TypeOf/16/29/19,TypeOf/17/29/20,TypeOf/18/29/21,TypeOf/19/29/22,TypeOf/20/29/23,TypeOf/21/29/24,TypeOf/22/29/25,Elem/2/4/25,TypeOf/23/29/26,TypeOf/24/29/27,TypeOf/25/29/28,TypeOf/26/29/29,TypeOf/27/29/30,Elem/3/4/30,TypeOf/28/29/31,TypeOf/29/29/32,Elem/4/4/32", "", "1285:47,1286:9")]
+[assembly: GoPositionMap("internal/reflectlite/reflect_mirror_test.go", "reflect_mirror_test.cs", "ABksAA4egoKUlIKmgpSCgoKCgoKU2qaClIaCgqaUggAOCJSCgqamgpTugpKCgpSUgqaCgoKUgoI=", "69-71:1;105-108:1")]
+[assembly: GoPositionMap("internal/reflectlite/set_test.go", "set_test.cs", "ABIghqKCgoKCAAgIABAogoIADRSUgpSigoKCgsoADSSigoKCgg==")]
 [assembly: GoPositionMap("internal/reflectlite/tostring_test.go", "tostring_test.cs", "ABEmogAKBoKCgpSClKSkpIKkpIKUxoKCgpSUgqSCgoKCgpSUgqSCgoKCpIKkgoKCgoKClJSCpKSk")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
+
+using static global::go.@internal.reflectlite_test_package;
+using ast = global::go.go.ast_package;
+using token = global::go.go.token_package;
+using ꓸꓸꓸPoint = variadic<reflectlite_test_package.Point>;
 
 [GoPackage("reflectlite_test")]
 public static partial class reflectlite_test_package
@@ -259,8 +269,34 @@ public static partial class reflectlite_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(reflectlite_test_package.Point)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class reflectlite_testᴛPoint;
-[GoMethodHost(typeof(reflectlite_test_package.mapError)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class reflectlite_testᴛmapError;
-[GoMethodHost(typeof(reflectlite_test_package.notAnExpr)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class reflectlite_testᴛnotAnExpr;
-[GoMethodHost(typeof(reflectlite_test_package.visitor)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class reflectlite_testᴛvisitor;
+[GoMethodHost(typeof(reflectlite_test_package.Point)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectlite_testᴛPoint;
+[GoMethodHost(typeof(reflectlite_test_package.mapError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectlite_testᴛmapError;
+[GoMethodHost(typeof(reflectlite_test_package.notAnExpr)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectlite_testᴛnotAnExpr;
+[GoMethodHost(typeof(reflectlite_test_package.visitor)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectlite_testᴛvisitor;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class reflectlite_testᴛPoint {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint AnotherMethod(this Point p, nint scale) => reflectlite_test_package.AnotherMethod⁔(p, scale);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Dist(this Point p, nint scale) => reflectlite_test_package.Dist⁔(p, scale);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint GCMethod(this Point p, nint k) => reflectlite_test_package.GCMethod⁔(p, k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void NoArgs(this Point p) => reflectlite_test_package.NoArgs⁔(p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint TotalDist(this Point p, params ꓸꓸꓸPoint pointsʗp) => reflectlite_test_package.TotalDist⁔(p, pointsʗp);
+}
+partial class reflectlite_testᴛmapError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this mapError _) => reflectlite_test_package.Error⁔(_);
+}
+partial class reflectlite_testᴛnotAnExpr {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static token.Pos Pos(this notAnExpr _) => reflectlite_test_package.Pos⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static token.Pos End(this notAnExpr _) => reflectlite_test_package.End⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void exprNode(this notAnExpr _) => reflectlite_test_package.exprNode⁔(_);
+}
+partial class reflectlite_testᴛvisitor {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool filter(this visitor v, @string name) => reflectlite_test_package.filter⁔(v, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ast.Visitor Visit(this visitor v, ast.Node n) => reflectlite_test_package.Visit⁔(v, n);
+}
+// </MethodForwarders>

@@ -13,7 +13,7 @@ using static go.sync_internal_test_package;
 partial class sync_test_package {
 
 internal static readonly ж<Δsync.Pool> ᏑbufPool = new StaticBox<Δsync.Pool>(new Δsync.Pool(
-    New: () => {
+    New: [GoFunc("init.func1")] () => {
         // The Pool's New function should generally only return pointer
         // types, since a pointer can be put into the return interface
         // value without an allocation:

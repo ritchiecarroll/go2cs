@@ -376,7 +376,7 @@ internal static void initᴛverifyTests() { verifyTests = slice<verifyTest>([
 ]); }
 
 internal static Action<ж<testing.T>, error> expectHostnameError(@string msg) {
-    return (ж<testing.T> t, error err) => {
+    return [GoFunc("expectHostnameError.func1")] (ж<testing.T> t, error err) => {
         var (_, ok) = err._<HostnameError>(ᐧ); if (!ok) {
             t.Fatalf("error was not a HostnameError: %v", err);
         }
@@ -495,7 +495,7 @@ internal static void testVerify(ж<testing.T> t, verifyTest test, bool useSystem
         }
     }
 
-    bool doesMatch(slice<@string> expectedChain, slice<ж<global::go.crypto.x509_package.Certificate>> chain) {
+    [GoFunc("testVerify.func1")] bool doesMatch(slice<@string> expectedChain, slice<ж<global::go.crypto.x509_package.Certificate>> chain) {
         if (len(chain) != len(expectedChain)) {
             return false;
         }
@@ -552,7 +552,7 @@ public static void TestGoVerify(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestGoVerify.func1")] (ж<testing.T> tΔ1) => {
             testVerify(tΔ1, testʗ1, false);
         });
     }
@@ -568,7 +568,7 @@ public static void TestSystemVerify(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestSystemVerify.func1")] (ж<testing.T> tΔ1) => {
             if (testʗ1.systemSkip) {
                 tΔ1.SkipNow();
             }
@@ -1473,7 +1473,7 @@ public static void TestUnknownAuthorityError(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestUnknownAuthorityError.func1")] (ж<testing.T> tΔ1) => {
             var (der, _) = pem.Decode(slice<byte>(ttʗ1.cert));
             if (der == nil) {
                 tΔ1.Fatalf("#%d: Unable to decode PEM block", i);
@@ -1763,7 +1763,7 @@ public static void TestPathologicalChains(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(fmt.Sprintf("sameSubject=%t,sameKey=%t"u8, test.sameSubject, test.sameKey), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("sameSubject=%t,sameKey=%t"u8, test.sameSubject, test.sameKey), [GoFunc("TestPathologicalChains.func1")] (ж<testing.T> tΔ1) => {
             var intermediates = NewCertPool();
 
             cryptoꓸPrivateKey intermediateKey = default;
@@ -1808,42 +1808,37 @@ public static void TestPathologicalChains(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object windowsAndDarwinDoNotUseˢ = (@string)"Windows and darwin do not use (or support) systemRoots"u8;
 
-public static void TestSystemRootsError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (runtime.GOOS == "windows"u8 || runtime.GOOS == "darwin"u8 || runtime.GOOS == "ios"u8) {
-            t.Skip(windowsAndDarwinDoNotUseˢ);
-        }
-
-        defer((ж<global::go.crypto.x509_package.CertPool> oldSystemRoots) => {
-            systemRoots = oldSystemRoots;
-        }, systemRootsPool(), ref ᒐ);
-
-        var opts = new VerifyOptions(
-            Intermediates: NewCertPool(),
-            DNSName: "www.google.com",
-            CurrentTime: time.Unix(1677615892, 0)
-        );
-
-        var ok = opts.Intermediates.AppendCertsFromPEM(slice<byte>(gtsIntermediate)); if (!ok) {
-            t.Fatalf("failed to parse intermediate");
-        }
-
-        var (leaf, err) = certificateFromPEM(googleLeaf);
-        if (err != nil) {
-            t.Fatalf("failed to parse leaf: %v", err);
-        }
-
-        systemRoots = default;
-
-        (_, err) = leaf.Verify(opts);
-        if (!err._<SystemRootsError>(out _)) {
-            t.Errorf("error was not SystemRootsError: %v", err);
-        }
+public static void TestSystemRootsError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (runtime.GOOS == "windows"u8 || runtime.GOOS == "darwin"u8 || runtime.GOOS == "ios"u8) {
+        t.Skip(windowsAndDarwinDoNotUseˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    defer([GoFunc("TestSystemRootsError.func1")] (ж<global::go.crypto.x509_package.CertPool> oldSystemRoots) => {
+        systemRoots = oldSystemRoots;
+    }, systemRootsPool(), ref ᒐ);
+
+    var opts = new VerifyOptions(
+        Intermediates: NewCertPool(),
+        DNSName: "www.google.com",
+        CurrentTime: time.Unix(1677615892, 0)
+    );
+
+    var ok = opts.Intermediates.AppendCertsFromPEM(slice<byte>(gtsIntermediate)); if (!ok) {
+        t.Fatalf("failed to parse intermediate");
+    }
+
+    var (leaf, err) = certificateFromPEM(googleLeaf);
+    if (err != nil) {
+        t.Fatalf("failed to parse leaf: %v", err);
+    }
+
+    systemRoots = default;
+
+    (_, err) = leaf.Verify(opts);
+    if (!err._<SystemRootsError>(out _)) {
+        t.Errorf("error was not SystemRootsError: %v", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string err1ˢ => ref err1ˢᵇ;
@@ -1923,7 +1918,7 @@ public static void TestIssue51759(ж<testing.T> t) {
     }
 
     var badCertʗ1 = badCert;
-    t.Run(leafˢ2, (ж<testing.T> tΔ1) => {
+    t.Run(leafˢ2, [GoFunc("TestIssue51759.func1")] (ж<testing.T> tΔ1) => {
         var opts = new VerifyOptions();
         @string expectedErr = invalidLeafCertificateˢ;
         (_, Ꮡerr.ValueSlot) = badCertʗ1.Verify(opts);
@@ -1939,7 +1934,7 @@ public static void TestIssue51759(ж<testing.T> t) {
 
     var badCertʗ2 = badCert;
     var goodCertʗ1 = goodCert;
-    t.Run(intermediateˢ, (ж<testing.T> tΔ2) => {
+    t.Run(intermediateˢ, [GoFunc("TestIssue51759.func2")] (ж<testing.T> tΔ2) => {
         var opts = new VerifyOptions(
             Intermediates: NewCertPool()
         );
@@ -2130,7 +2125,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
             graph: new trustGraphDescription(
                 Roots: [new(Subject: "root")],
                 Leaf: "leaf",
-                Graph: [
+                Graph: new trustGraphEdge[]{
                     new(
                         Issuer: "root",
                         Subject: "inter a",
@@ -2155,7 +2150,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
                         Issuer: "inter c",
                         Subject: "inter b",
                         Type: intermediateCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ1) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func1")] (ж<global::go.crypto.x509_package.Certificate> tΔ1) => {
                             tΔ1.ExtKeyUsage = [ExtKeyUsageCodeSigning];
                         }
                     ),
@@ -2169,7 +2164,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
                         Subject: "leaf",
                         Type: leafCertificate
                     )
-                ]
+                }.slice()
             ),
             expectedChains: [
                 "CN=leaf -> CN=inter b -> CN=inter a -> CN=inter c -> CN=root",
@@ -2206,7 +2201,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
             graph: new trustGraphDescription(
                 Roots: [new(Subject: "root")],
                 Leaf: "leaf",
-                Graph: [
+                Graph: new trustGraphEdge[]{
                     new(
                         Issuer: "root",
                         Subject: "inter a",
@@ -2231,7 +2226,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
                         Issuer: "inter c",
                         Subject: "inter b",
                         Type: intermediateCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ2) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func2")] (ж<global::go.crypto.x509_package.Certificate> tΔ2) => {
                             tΔ2.PermittedDNSDomains = ["good"];
                             tΔ2.DNSNames = ["bad"];
                         }
@@ -2246,7 +2241,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
                         Subject: "leaf",
                         Type: leafCertificate
                     )
-                ]
+                }.slice()
             ),
             expectedChains: [
                 "CN=leaf -> CN=inter b -> CN=inter a -> CN=inter c -> CN=root",
@@ -2405,16 +2400,16 @@ public static void TestPathBuilding(ж<testing.T> t) {
             graph: new trustGraphDescription(
                 Roots: [new(Subject: "root")],
                 Leaf: "root",
-                Graph: [
+                Graph: new trustGraphEdge[]{
                     new(
                         Issuer: "root",
                         Subject: "root",
                         Type: leafCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> c) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func3")] (ж<global::go.crypto.x509_package.Certificate> c) => {
                             c.DNSNames = ["localhost"];
                         }
                     )
-                ]
+                }.slice()
             ),
             expectedChains: [
                 "CN=root -> CN=root"
@@ -2427,7 +2422,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
             graph: new trustGraphDescription(
                 Roots: [new(Subject: "root")],
                 Leaf: "leaf",
-                Graph: [
+                Graph: new trustGraphEdge[]{
                     new(
                         Issuer: "root",
                         Subject: "inter a",
@@ -2442,7 +2437,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
                         Issuer: "inter c",
                         Subject: "inter b",
                         Type: intermediateCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ3) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func4")] (ж<global::go.crypto.x509_package.Certificate> tΔ3) => {
                             tΔ3.ExtKeyUsage = [ExtKeyUsageCodeSigning];
                         }
                     ),
@@ -2450,7 +2445,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
                         Issuer: "inter a",
                         Subject: "inter b",
                         Type: intermediateCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ4) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func5")] (ж<global::go.crypto.x509_package.Certificate> tΔ4) => {
                             tΔ4.ExtKeyUsage = [ExtKeyUsageServerAuth];
                         }
                     ),
@@ -2458,11 +2453,11 @@ public static void TestPathBuilding(ж<testing.T> t) {
                         Issuer: "inter b",
                         Subject: "leaf",
                         Type: leafCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ5) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func6")] (ж<global::go.crypto.x509_package.Certificate> tΔ5) => {
                             tΔ5.ExtKeyUsage = [ExtKeyUsageServerAuth];
                         }
                     )
-                ]
+                }.slice()
             ),
             expectedChains: [
                 "CN=leaf -> CN=inter b -> CN=inter a -> CN=root"
@@ -2473,21 +2468,21 @@ public static void TestPathBuilding(ж<testing.T> t) {
             // on the intermediate, meaning there is no valid chain.
             name: "constrained root, invalid intermediate",
             graph: new trustGraphDescription(
-                Roots: [
+                Roots: new rootDescription[]{
                     new(
                         Subject: "root",
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ6) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func7")] (ж<global::go.crypto.x509_package.Certificate> tΔ6) => {
                             tΔ6.PermittedDNSDomains = ["example.com"];
                         }
                     )
-                ],
+                }.slice(),
                 Leaf: "leaf",
-                Graph: [
+                Graph: new trustGraphEdge[]{
                     new(
                         Issuer: "root",
                         Subject: "inter",
                         Type: intermediateCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ7) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func8")] (ж<global::go.crypto.x509_package.Certificate> tΔ7) => {
                             tΔ7.DNSNames = ["beep.com"];
                         }
                     ),
@@ -2495,11 +2490,11 @@ public static void TestPathBuilding(ж<testing.T> t) {
                         Issuer: "inter",
                         Subject: "leaf",
                         Type: leafCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ8) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func9")] (ж<global::go.crypto.x509_package.Certificate> tΔ8) => {
                             tΔ8.DNSNames = ["www.example.com"];
                         }
                     )
-                ]
+                }.slice()
             ),
             expectedErr: "x509: a root or intermediate certificate is not authorized to sign for this name: DNS name \"beep.com\" is not permitted by any constraint"
         ),
@@ -2510,12 +2505,12 @@ public static void TestPathBuilding(ж<testing.T> t) {
             graph: new trustGraphDescription(
                 Roots: [new(Subject: "root")],
                 Leaf: "leaf",
-                Graph: [
+                Graph: new trustGraphEdge[]{
                     new(
                         Issuer: "root",
                         Subject: "inter",
                         Type: intermediateCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ9) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func10")] (ж<global::go.crypto.x509_package.Certificate> tΔ9) => {
                             tΔ9.DNSNames = ["beep.com"];
                             tΔ9.PermittedDNSDomains = ["example.com"];
                         }
@@ -2524,11 +2519,11 @@ public static void TestPathBuilding(ж<testing.T> t) {
                         Issuer: "inter",
                         Subject: "leaf",
                         Type: leafCertificate,
-                        MutateTemplate: (ж<global::go.crypto.x509_package.Certificate> tΔ10) => {
+                        MutateTemplate: [GoFunc("TestPathBuilding.func11")] (ж<global::go.crypto.x509_package.Certificate> tΔ10) => {
                             tΔ10.DNSNames = ["www.example.com"];
                         }
                     )
-                ]
+                }.slice()
             ),
             expectedChains: ["CN=leaf -> CN=inter -> CN=root"]
         ),
@@ -2537,7 +2532,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
             // result in only one valid chain.
             name: "code constrained root, two paths, one valid",
             graph: new trustGraphDescription(
-                Roots: [new(Subject: "root", Constraint: error (slice<ж<global::go.crypto.x509_package.Certificate>> chain) => {
+                Roots: new rootDescription[]{new(Subject: "root", Constraint: [GoFunc("TestPathBuilding.func12")] error (slice<ж<global::go.crypto.x509_package.Certificate>> chain) => {
                     foreach (var (_, c) in range(chain)) {
                         if (c.Subject.CommonName == "inter a"u8) {
                             return errors.New(badˢ);
@@ -2545,7 +2540,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
                     }
                     return default;
                 })
-                ],
+                }.slice(),
                 Leaf: "leaf",
                 Graph: [
                     new(
@@ -2581,7 +2576,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
             // A code constraint on the root, applying to the only path, should result in an error.
             name: "code constrained root, one invalid path",
             graph: new trustGraphDescription(
-                Roots: [new(Subject: "root", Constraint: error (slice<ж<global::go.crypto.x509_package.Certificate>> chain) => {
+                Roots: new rootDescription[]{new(Subject: "root", Constraint: [GoFunc("TestPathBuilding.func13")] error (slice<ж<global::go.crypto.x509_package.Certificate>> chain) => {
                     foreach (var (_, c) in range(chain)) {
                         if (c.Subject.CommonName == "leaf"u8) {
                             return errors.New(badˢ);
@@ -2589,7 +2584,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
                     }
                     return default;
                 })
-                ],
+                }.slice(),
                 Leaf: "leaf",
                 Graph: [
                     new(
@@ -2613,7 +2608,7 @@ public static void TestPathBuilding(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ11) => {
+        t.Run(tc.name, [GoFunc("TestPathBuilding.func14")] (ж<testing.T> tΔ11) => {
             var (roots, intermediates, leaf) = buildTrustGraph(tΔ11, tcʗ1.graph);
             var (chains, err) = leaf.Verify(new VerifyOptions(
                 Roots: roots,
@@ -2731,10 +2726,10 @@ public static void TestEKUEnforcement(ж<testing.T> t) {
 
         var kʗ1 = k;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestEKUEnforcement.func1")] (ж<testing.T> tΔ1) => {
             var rootPool = NewCertPool();
             var tcʗ2 = tcʗ1;
-            var root = genCertEdge(tΔ1, rootˢ, new x509_test_package.ecdsa_PrivateKeyжSigner(kʗ1), (ж<global::go.crypto.x509_package.Certificate> c) => {
+            var root = genCertEdge(tΔ1, rootˢ, new x509_test_package.ecdsa_PrivateKeyжSigner(kʗ1), [GoFunc("TestEKUEnforcement.func1.1")] (ж<global::go.crypto.x509_package.Certificate> c) => {
                 c.ExtKeyUsage = tcʗ2.root.EKUs;
                 c.UnknownExtKeyUsage = tcʗ2.root.Unknown;
             }, rootCertificate, nil, new x509_test_package.ecdsa_PrivateKeyжSigner(kʗ1));
@@ -2747,7 +2742,7 @@ public static void TestEKUEnforcement(ж<testing.T> t) {
                 interEKUs = vᴛ2;
 
                 var interEKUsʗ1 = interEKUs;
-                var inter = genCertEdge(tΔ1, fmt.Sprintf("inter %d"u8, i), new x509_test_package.ecdsa_PrivateKeyжSigner(kʗ1), (ж<global::go.crypto.x509_package.Certificate> c) => {
+                var inter = genCertEdge(tΔ1, fmt.Sprintf("inter %d"u8, i), new x509_test_package.ecdsa_PrivateKeyжSigner(kʗ1), [GoFunc("TestEKUEnforcement.func1.2")] (ж<global::go.crypto.x509_package.Certificate> c) => {
                     c.ExtKeyUsage = interEKUsʗ1.EKUs;
                     c.UnknownExtKeyUsage = interEKUsʗ1.Unknown;
                 }, intermediateCertificate, parent, new x509_test_package.ecdsa_PrivateKeyжSigner(kʗ1));
@@ -2756,7 +2751,7 @@ public static void TestEKUEnforcement(ж<testing.T> t) {
             }
 
             var tcʗ3 = tcʗ1;
-            var leaf = genCertEdge(tΔ1, leafˢ2, new x509_test_package.ecdsa_PrivateKeyжSigner(kʗ1), (ж<global::go.crypto.x509_package.Certificate> c) => {
+            var leaf = genCertEdge(tΔ1, leafˢ2, new x509_test_package.ecdsa_PrivateKeyжSigner(kʗ1), [GoFunc("TestEKUEnforcement.func1.3")] (ж<global::go.crypto.x509_package.Certificate> c) => {
                 c.ExtKeyUsage = tcʗ3.leaf.EKUs;
                 c.UnknownExtKeyUsage = tcʗ3.leaf.Unknown;
             }, intermediateCertificate, parent, new x509_test_package.ecdsa_PrivateKeyжSigner(kʗ1));
@@ -2821,7 +2816,7 @@ public static void TestVerifyEKURootAsLeaf(ж<testing.T> t) {
 
         var kʗ1 = k;
         var tcʗ1 = tc;
-        t.Run(fmt.Sprintf("root EKUs %#v, verify EKUs %#v"u8, tc.rootEKUs, tc.verifyEKUs), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("root EKUs %#v, verify EKUs %#v"u8, tc.rootEKUs, tc.verifyEKUs), [GoFunc("TestVerifyEKURootAsLeaf.func1")] (ж<testing.T> tΔ1) => {
             var tmpl = Ꮡ(new Certificate(
                 SerialNumber: big.NewInt(1),
                 Subject: new pkix.Name(CommonName: "root"),
@@ -2969,7 +2964,7 @@ public static void TestPoliciesValid(ж<testing.T> t) {
     var testOID4 = mustNewOIDFromInts([1, 2, 840, 113554, 4, 1, 72585, 2, 4]);
     var testOID5 = mustNewOIDFromInts([1, 2, 840, 113554, 4, 1, 72585, 2, 5]);
 
-    ж<global::go.crypto.x509_package.Certificate> loadTestCert(ж<testing.T> tΔ1, @string path) {
+    [GoFunc("TestPoliciesValid.func1")] ж<global::go.crypto.x509_package.Certificate> loadTestCert(ж<testing.T> tΔ1, @string path) {
         var (b, err) = os.ReadFile(path);
         if (err != nil) {
             tΔ1.Fatal(err);
@@ -3308,7 +3303,7 @@ public static void TestPoliciesValid(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ2) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestPoliciesValid.func2")] (ж<testing.T> tΔ2) => {
             var valid = policiesValid(tcʗ1.chain, new VerifyOptions(
                 CertificatePolicies: tcʗ1.policies,
                 requireExplicitPolicy: tcʗ1.requireExplicitPolicy,
@@ -3328,7 +3323,7 @@ private static readonly @string x509NoValidChainsBuilt1ˢᵇ = "x509: no valid c
 internal static readonly object unexpectedSuccessInvalidˢ = (@string)"unexpected success, invalid policy shouldn't be bypassed by passing VerifyOptions.KeyUsages with ExtKeyUsageAny"u8;
 
 public static void TestInvalidPolicyWithAnyKeyUsage(ж<testing.T> t) {
-    ж<global::go.crypto.x509_package.Certificate> loadTestCert(ж<testing.T> tΔ1, @string path) {
+    [GoFunc("TestInvalidPolicyWithAnyKeyUsage.func1")] ж<global::go.crypto.x509_package.Certificate> loadTestCert(ж<testing.T> tΔ1, @string path) {
         var (b, errΔ1) = os.ReadFile(path);
         if (errΔ1 != nil) {
             tΔ1.Fatal(errΔ1);

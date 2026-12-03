@@ -11,7 +11,6 @@ using mlkem = crypto.mlkem_package;
 using rand = crypto.rand_package;
 using hex = encoding.hex_package;
 using testing = testing_package;
-using big = math.big_package;
 using crypto;
 using crypto = crypto_package;
 using encoding;
@@ -45,12 +44,12 @@ public static void TestSetGlobalRandom(ж<testing.T> t) {
     var (seed1, _) = hex.DecodeString("6ae6783f4fbde91b6eb88b73a48ed247dbe5882e2579683432c1bfc525454add"u8 + "0cd87274d67084caaf0e0d36c8496db7fef55fe0e125750aa608d5e20ffc2d12"u8);
 
     var seed1ʗ1 = seed1;
-    t.Run(randReadˢ, (ж<testing.T> tΔ1) => {
+    t.Run(randReadˢ, [GoFunc("TestSetGlobalRandom.func1")] (ж<testing.T> tΔ1) => {
         var buf = new slice<byte>(64);
 
         var bufʗ1 = buf;
         var seed1ʗ2 = seed1ʗ1;
-        tΔ1.Run(seed1ˢ, (ж<testing.T> tΔ2) => {
+        tΔ1.Run(seed1ˢ, [GoFunc("TestSetGlobalRandom.func1.1")] (ж<testing.T> tΔ2) => {
             SetGlobalRandom(tΔ2, 1);
             rand.Read(bufʗ1);
             if (!bytes.Equal(bufʗ1, seed1ʗ2)) {
@@ -78,7 +77,7 @@ public static void TestSetGlobalRandom(ж<testing.T> t) {
 
         var bufʗ2 = buf;
         var seed1ʗ3 = seed1ʗ1;
-        tΔ1.Run(seed2ˢ, (ж<testing.T> tΔ3) => {
+        tΔ1.Run(seed2ˢ, [GoFunc("TestSetGlobalRandom.func1.2")] (ж<testing.T> tΔ3) => {
             SetGlobalRandom(tΔ3, 2);
             rand.Read(bufʗ2);
             if (bytes.Equal(bufʗ2, seed1ʗ3)) {
@@ -88,12 +87,12 @@ public static void TestSetGlobalRandom(ж<testing.T> t) {
     });
 
     var seed1ʗ4 = seed1;
-    t.Run(randReaderˢ, (ж<testing.T> tΔ4) => {
+    t.Run(randReaderˢ, [GoFunc("TestSetGlobalRandom.func2")] (ж<testing.T> tΔ4) => {
         var buf = new slice<byte>(64);
 
         var bufʗ3 = buf;
         var seed1ʗ5 = seed1ʗ4;
-        tΔ4.Run(seed1ˢ, (ж<testing.T> tΔ5) => {
+        tΔ4.Run(seed1ˢ, [GoFunc("TestSetGlobalRandom.func2.1")] (ж<testing.T> tΔ5) => {
             SetGlobalRandom(tΔ5, 1);
             rand.Reader.Read(bufʗ3);
             if (!bytes.Equal(bufʗ3, seed1ʗ5)) {
@@ -110,14 +109,14 @@ public static void TestSetGlobalRandom(ж<testing.T> t) {
 
         var oldReader = rand.Reader;
         var oldReaderʗ1 = oldReader;
-        tΔ4.Cleanup(() => {
+        tΔ4.Cleanup([GoFunc("TestSetGlobalRandom.func2.2")] () => {
             rand.Reader = oldReaderʗ1;
         });
         rand.Reader = new cryptotest_internal_test_package.bytes_ReaderжReader(bytes.NewReader(bytes.Repeat([5], 64)));
 
         var bufʗ4 = buf;
         var seed1ʗ6 = seed1ʗ4;
-        tΔ4.Run(seed1Againˢ, (ж<testing.T> tΔ6) => {
+        tΔ4.Run(seed1Againˢ, [GoFunc("TestSetGlobalRandom.func2.3")] (ж<testing.T> tΔ6) => {
             SetGlobalRandom(tΔ6, 1);
             rand.Reader.Read(bufʗ4);
             if (!bytes.Equal(bufʗ4, seed1ʗ6)) {
@@ -126,14 +125,15 @@ public static void TestSetGlobalRandom(ж<testing.T> t) {
         });
 
         rand.Reader.Read(buf);
-        if (!bytes.Equal(buf, bytes.Repeat([5], 64))) {
+        var evalᴛ1 = bytes.Repeat([5], 64);
+        if (!bytes.Equal(buf, evalᴛ1)) {
             tΔ4.Errorf("rand.Reader not restored");
         }
     });
 
     // A direct internal use of drbg.Read.
     var seed1ʗ7 = seed1;
-    t.Run(mlkemGenerateKey768ˢ, (ж<testing.T> tΔ7) => {
+    t.Run(mlkemGenerateKey768ˢ, [GoFunc("TestSetGlobalRandom.func3")] (ж<testing.T> tΔ7) => {
         var (exp, err) = mlkem.NewDecapsulationKey768(seed1ʗ7);
         if (err != nil) {
             tΔ7.Fatalf("mlkem.NewDecapsulationKey768: %v", err);
@@ -152,7 +152,7 @@ public static void TestSetGlobalRandom(ж<testing.T> t) {
 
     // An ignored passed-in Reader.
     var seed1ʗ8 = seed1;
-    t.Run(ecdsaGenerateKeyˢ, (ж<testing.T> tΔ8) => {
+    t.Run(ecdsaGenerateKeyˢ, [GoFunc("TestSetGlobalRandom.func4")] (ж<testing.T> tΔ8) => {
         var (exp, err) = ecdsa.ParseRawPrivateKey(elliptic.P384(), seed1ʗ8[..48]);
         if (err != nil) {
             tΔ8.Fatalf("ecdsa.ParseRawPrivateKey: %v", err);
@@ -171,7 +171,7 @@ public static void TestSetGlobalRandom(ж<testing.T> t) {
 
     // The passed-in Reader is used if cryptocustomrand=1 is set,
     // and MaybeReadByte is called on it.
-    t.Run(cryptocustomrand1ˢ, (ж<testing.T> tΔ9) => {
+    t.Run(cryptocustomrand1ˢ, [GoFunc("TestSetGlobalRandom.func5")] (ж<testing.T> tΔ9) => {
         tΔ9.Setenv(godebugˢ, cryptocustomrand1ˢ);
 
         var buf = new slice<byte>(49);

@@ -200,7 +200,7 @@ internal static slice<slice<byte>> createMetaDataBlobs(ж<testing.T> t, nint nb)
     for (nint i = 0; i < nb; i++) {
         res = append(resᴷ, res, createBlob(t, i));
     }
-    res = move2heap(resᴷ, res);
+    res = builtin.move2heap(resᴷ, res);
     return res;
 }
 
@@ -221,7 +221,7 @@ public static void TestMetaDataWriterReader(ж<testing.T> t) {
     var blobs = createMetaDataBlobs(t, 7);
     var gran = coverage.CtrGranularityPerBlock;
     var mfw = encodemeta.NewCoverageMetaFileWriter(mfpath, new os.FileжWriter(of));
-    var finalHash = new byte[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15}.array();
+    var finalHash = array<byte>([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     err = mfw.Write(finalHash, blobs, coverage.CtrModeAtomic, gran);
     if (err != nil) {
         t.Fatalf("writing meta-file: %v", err);

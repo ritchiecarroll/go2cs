@@ -159,7 +159,7 @@ public static void TestNISTPKITSPolicy(ж<testing.T> t) {
         }
         var errʗ1 = err;
         var tcʗ1 = tc;
-        t.Run(tc.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.Name, [GoFunc("TestNISTPKITSPolicy.func1")] (ж<testing.T> tΔ1) => {
             var chainᴷ = new stackAppend<ж<global::go.crypto.x509_package.Certificate>>();
             var initialPoliciesᴷ = new stackAppend<global::go.crypto.x509_package.OID>();
             slice<ж<global::go.crypto.x509_package.Certificate>> chain = default;

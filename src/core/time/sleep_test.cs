@@ -13,7 +13,7 @@ using Δsync = sync_package;
 using atomic = go.sync.atomic_package;
 using Δtesting = testing_package;
 using static time_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // for go:linkname
 using @internal;
 using MethodImplAttribute = global::System.Runtime.CompilerServices.MethodImplAttribute;
 using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOptions;
@@ -31,8 +31,9 @@ partial class time_test_package {
 internal static ж<Δtime.Timer> newTimerFunc(Δtime.Duration d) {
     var c = new channel<Δtime.Time>(1);
     var cʗ1 = c;
-    var t = AfterFunc(d, () => {
-        cʗ1.ᐸꟷ(Now());
+    var t = AfterFunc(d, [GoFunc("newTimerFunc.func1")] () => {
+        var evalᴛ1 = Now();
+        cʗ1.ᐸꟷ(evalᴛ1);
     });
     t.C = c.AsRecvOnly();
     return t;
@@ -70,7 +71,7 @@ internal static Δtime.Duration adjustDelay(ж<Δtesting.T> t, Δtime.Duration d
 
 public static partial void TestSleep(ж<Δtesting.T> t) {
     Δtime.Duration delay = /* 100 * Millisecond */ 100000000;
-    goǃ(() => {
+    goǃ([GoFunc("TestSleep.func1")] () => {
         Sleep(delay / 2);
         time_internal_test_package.Interrupt();
     });
@@ -91,7 +92,7 @@ public static void TestAfterFunc(ж<Δtesting.T> t) {
     var c = new channel<bool>(0);
     ref var f = ref heap<Action>(out var Ꮡf);
     var cʗ1 = c;
-    f = () => {
+    f = [GoFunc("TestAfterFunc.func1")] () => {
         i--;
         if (i >= 0) {
             AfterFunc(0, Ꮡf.ValueSlot);
@@ -107,7 +108,7 @@ public static void TestAfterFunc(ж<Δtesting.T> t) {
 
 public static partial void TestTickerStress(ж<Δtesting.T> t) {
     ref var stop = ref heap(new atomic.Bool(), out var Ꮡstop);
-    goǃ(() => {
+    goǃ([GoFunc("TestTickerStress.func1")] () => {
         while (!Ꮡstop.Load()) {
             Δruntime.GC();
             // Yield so that the OS can wake up the timer thread,
@@ -126,7 +127,7 @@ public static partial void TestTickerStress(ж<Δtesting.T> t) {
 
 public static partial void TestTickerConcurrentStress(ж<Δtesting.T> t) {
     ref var stop = ref heap(new atomic.Bool(), out var Ꮡstop);
-    goǃ(() => {
+    goǃ([GoFunc("TestTickerConcurrentStress.func1")] () => {
         while (!Ꮡstop.Load()) {
             Δruntime.GC();
             // Yield so that the OS can wake up the timer thread,
@@ -140,68 +141,58 @@ public static partial void TestTickerConcurrentStress(ж<Δtesting.T> t) {
     for (nint i = 0; i < 10; i++) {
         Ꮡwg.Add(1);
         var tickerʗ1 = ticker;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint iΔ1 = 0; iΔ1 < 100; iΔ1++) {
-                    ᐸꟷ(tickerʗ1.C);
-                }
+        goǃ([GoFunc("TestTickerConcurrentStress.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint iΔ1 = 0; iΔ1 < 100; iΔ1++) {
+                ᐸꟷ(tickerʗ1.C);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
     ticker.Stop();
     Ꮡstop.Store(true);
 }
 
-public static partial void TestAfterFuncStarvation(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Start two goroutines ping-ponging on a channel send.
-        // At any given time, at least one of these goroutines is runnable:
-        // if the channel buffer is full, the receiver is runnable,
-        // and if it is not full, the sender is runnable.
-        //
-        // In addition, the AfterFunc callback should become runnable after
-        // the indicated delay.
-        //
-        // Even if GOMAXPROCS=1, we expect the runtime to eventually schedule
-        // the AfterFunc goroutine instead of the runnable channel goroutine.
-        // However, in https://go.dev/issue/65178 this was observed to live-lock
-        // on wasip1/wasm and js/wasm after <10000 runs.
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(1), ref ᒐ);
+public static partial void TestAfterFuncStarvation(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // Start two goroutines ping-ponging on a channel send.
+    // At any given time, at least one of these goroutines is runnable:
+    // if the channel buffer is full, the receiver is runnable,
+    // and if it is not full, the sender is runnable.
+    //
+    // In addition, the AfterFunc callback should become runnable after
+    // the indicated delay.
+    //
+    // Even if GOMAXPROCS=1, we expect the runtime to eventually schedule
+    // the AfterFunc goroutine instead of the runnable channel goroutine.
+    // However, in https://go.dev/issue/65178 this was observed to live-lock
+    // on wasip1/wasm and js/wasm after <10000 runs.
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(1), ref ᒐ);
 
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        ref var stop = ref heap(new atomic.Bool(), out var Ꮡstop);
-        channel<bool> c = new channel<bool>(1);
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    ref var stop = ref heap(new atomic.Bool(), out var Ꮡstop);
+    channel<bool> c = new channel<bool>(1);
 
-        Ꮡwg.Add(2);
-        var cʗ1 = c;
-        goǃ(() => {
-            while (!Ꮡstop.Load()) {
-                cʗ1.ᐸꟷ(true);
-            }
-            close(cʗ1);
-            Ꮡwg.Done();
-        });
-        var cʗ2 = c;
-        goǃ(() => {
-            foreach (var _ᴛ1 in cʗ2) {
-            }
-            Ꮡwg.Done();
-        });
+    Ꮡwg.Add(2);
+    var cʗ1 = c;
+    goǃ([GoFunc("TestAfterFuncStarvation.func1")] () => {
+        while (!Ꮡstop.Load()) {
+            cʗ1.ᐸꟷ(true);
+        }
+        close(cʗ1);
+        Ꮡwg.Done();
+    });
+    var cʗ2 = c;
+    goǃ([GoFunc("TestAfterFuncStarvation.func2")] () => {
+        foreach (var _ᴛ1 in cʗ2) {
+        }
+        Ꮡwg.Done();
+    });
 
-        AfterFunc(1 * Microsecond, () => {
-            Ꮡstop.Store(true);
-        });
-        Ꮡwg.Wait();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    AfterFunc(1 * Microsecond, [GoFunc("TestAfterFuncStarvation.func3")] () => {
+        Ꮡstop.Store(true);
+    });
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void benchmark(ж<Δtesting.B> Ꮡb, Action<ж<Δtesting.PB>> bench) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -213,19 +204,14 @@ internal static partial void benchmark(ж<Δtesting.B> Ꮡb, Action<ж<Δtesting
     foreach (var i in range(len(garbageAll))) {
         Ꮡwg.Add(1);
         var garbageAllʗ1 = garbageAll;
-        goǃ((nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var garbage = new slice<ж<Δtime.Timer>>((1 << 15));
-                foreach (var j in range(len(garbage))) {
-                    garbage[j] = AfterFunc(Hour, default);
-                }
-                garbageAllʗ1[iΔ1] = garbage;
+        goǃ([GoFunc("benchmark.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var garbage = new slice<ж<Δtime.Timer>>((1 << 15));
+            foreach (var j in range(len(garbage))) {
+                garbage[j] = AfterFunc(Hour, default);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+            garbageAllʗ1[iΔ1] = garbage;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
     Ꮡwg.Wait();
 
@@ -241,13 +227,13 @@ internal static partial void benchmark(ж<Δtesting.B> Ꮡb, Action<ж<Δtesting
 }
 
 public static void BenchmarkAfterFunc1000(ж<Δtesting.B> b) {
-    benchmark(b, (ж<Δtesting.PB> pb) => {
+    benchmark(b, [GoFunc("BenchmarkAfterFunc1000.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             nint n = 1000;
             var c = new channel<bool>(0);
             ref var f = ref heap<Action>(out var Ꮡf);
             var cʗ1 = c;
-            Ꮡf.ValueSlot = () => {
+            Ꮡf.ValueSlot = [GoFunc("BenchmarkAfterFunc1000.func1.1")] () => {
                 n--;
                 if (n >= 0) {
                     AfterFunc(0, Ꮡf.ValueSlot);
@@ -262,7 +248,7 @@ public static void BenchmarkAfterFunc1000(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkAfter(ж<Δtesting.B> b) {
-    benchmark(b, (ж<Δtesting.PB> pb) => {
+    benchmark(b, [GoFunc("BenchmarkAfter.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             ᐸꟷ(After(1));
         }
@@ -276,15 +262,15 @@ internal static ref readonly @string implFuncˢ => ref implFuncˢᵇ;
 private static readonly @string implFuncˢᵇ = "impl=func"u8;
 
 public static void BenchmarkStop(ж<Δtesting.B> b) {
-    b.Run(implChanˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.B> bΔ1) => {
-        benchmark(bΔ1, (ж<Δtesting.PB> pb) => {
+    b.Run(implChanˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkStop.func1")] (ж<Δtesting.B> bΔ1) => {
+        benchmark(bΔ1, [GoFunc("BenchmarkStop.func1.1")] (ж<Δtesting.PB> pb) => {
             while (pb.Next()) {
                 NewTimer(1 * Second).Stop();
             }
         });
     });
-    b.Run(implFuncˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.B> bΔ2) => {
-        benchmark(bΔ2, (ж<Δtesting.PB> pb) => {
+    b.Run(implFuncˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkStop.func2")] (ж<Δtesting.B> bΔ2) => {
+        benchmark(bΔ2, [GoFunc("BenchmarkStop.func2.1")] (ж<Δtesting.PB> pb) => {
             while (pb.Next()) {
                 newTimerFunc(1 * Second).Stop();
             }
@@ -293,7 +279,7 @@ public static void BenchmarkStop(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSimultaneousAfterFunc1000(ж<Δtesting.B> b) {
-    benchmark(b, (ж<Δtesting.PB> pb) => {
+    benchmark(b, [GoFunc("BenchmarkSimultaneousAfterFunc1000.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             nint n = 1000;
             ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
@@ -307,7 +293,7 @@ public static void BenchmarkSimultaneousAfterFunc1000(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkStartStop1000(ж<Δtesting.B> b) {
-    benchmark(b, (ж<Δtesting.PB> pb) => {
+    benchmark(b, [GoFunc("BenchmarkStartStop1000.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             const nint N = 1000;
             var timers = new slice<ж<Δtime.Timer>>(N);
@@ -323,8 +309,8 @@ public static void BenchmarkStartStop1000(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkReset(ж<Δtesting.B> b) {
-    b.Run(implChanˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.B> bΔ1) => {
-        benchmark(bΔ1, (ж<Δtesting.PB> pb) => {
+    b.Run(implChanˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkReset.func1")] (ж<Δtesting.B> bΔ1) => {
+        benchmark(bΔ1, [GoFunc("BenchmarkReset.func1.1")] (ж<Δtesting.PB> pb) => {
             var t = NewTimer(Hour);
             while (pb.Next()) {
                 t.Reset(Hour);
@@ -332,8 +318,8 @@ public static void BenchmarkReset(ж<Δtesting.B> b) {
             t.Stop();
         });
     });
-    b.Run(implFuncˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.B> bΔ2) => {
-        benchmark(bΔ2, (ж<Δtesting.PB> pb) => {
+    b.Run(implFuncˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkReset.func2")] (ж<Δtesting.B> bΔ2) => {
+        benchmark(bΔ2, [GoFunc("BenchmarkReset.func2.1")] (ж<Δtesting.PB> pb) => {
             var t = newTimerFunc(Hour);
             while (pb.Next()) {
                 t.Reset(Hour);
@@ -344,13 +330,13 @@ public static void BenchmarkReset(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSleep1000(ж<Δtesting.B> b) {
-    benchmark(b, [MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.PB> pb) => {
+    benchmark(b, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkSleep1000.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             const nint N = 1000;
             ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
             Ꮡwg.Add(N);
             foreach (var _ᴛ1 in range(N)) {
-                goǃ(() => {
+                goǃ([GoFunc("BenchmarkSleep1000.func1.1")] () => {
                     Sleep(Nanosecond);
                     Ꮡwg.Done();
                 });
@@ -396,10 +382,10 @@ public static void TestAfterTick(ж<Δtesting.T> t) {
 }
 
 public static void TestAfterStop(ж<Δtesting.T> t) {
-    t.Run(implChanˢ, (ж<Δtesting.T> tΔ1) => {
+    t.Run(implChanˢ, [GoFunc("TestAfterStop.func1")] (ж<Δtesting.T> tΔ1) => {
         testAfterStop(tΔ1, NewTimer);
     });
-    t.Run(implFuncˢ, (ж<Δtesting.T> tΔ2) => {
+    t.Run(implFuncˢ, [GoFunc("TestAfterStop.func2")] (ж<Δtesting.T> tΔ2) => {
         testAfterStop(tΔ2, newTimerFunc);
     });
 }
@@ -414,19 +400,19 @@ internal static void testAfterStop(ж<Δtesting.T> t, Func<Δtime.Duration, ж<�
     // So only report an error if it fails five times in a row.
 
     ref var errs = ref heap<slice<@string>>(out var Ꮡerrs);
-    void logErrs() {
+    [GoFunc("testAfterStop.func1")] void logErrs() {
         foreach (var (_, e) in range(Ꮡerrs.ValueSlot)) {
             t.Log(e);
         }
     }
 
     for (nint i = 0; i < 5; i++) {
-        AfterFunc(100 * Millisecond, () => {
+        AfterFunc(100 * Millisecond, [GoFunc("testAfterStop.func2")] () => {
         });
         var t0 = newTimer(50 * Millisecond);
         var c1 = new channel<bool>(1);
         var c1ʗ1 = c1;
-        var t1 = AfterFunc(150 * Millisecond, () => {
+        var t1 = AfterFunc(150 * Millisecond, [GoFunc("testAfterStop.func3")] () => {
             c1ʗ1.ᐸꟷ(true);
         });
         var c2 = After(200 * Millisecond);
@@ -441,7 +427,7 @@ internal static void testAfterStop(ж<Δtesting.T> t, Func<Δtime.Duration, ж<�
         ᐸꟷ(c2);
         var selᴛ5 = t0.C;
         var c1ᴛ1 = c1;
-        switch (trySelect(ᐸꟷ(selᴛ5, ꓸꓸꓸ), ᐸꟷ(c1ᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ5, ꓸꓸꓸ), ᐸꟷ(c1ᴛ1, ꓸꓸꓸ))) {
         case 0 when selᴛ5.ꟷᐳ(out _): {
             errs = append(errs, (@string)"event 0 was not stopped");
             continue;
@@ -474,11 +460,11 @@ internal static void testAfterStop(ж<Δtesting.T> t, Func<Δtime.Duration, ж<�
 }
 
 public static void TestAfterQueuing(ж<Δtesting.T> t) {
-    t.Run(implChanˢ, (ж<Δtesting.T> tΔ1) => {
+    t.Run(implChanˢ, [GoFunc("TestAfterQueuing.func1")] (ж<Δtesting.T> tΔ1) => {
         testAfterQueuing(tΔ1, After);
     });
-    t.Run(implFuncˢ, (ж<Δtesting.T> tΔ2) => {
-        testAfterQueuing(tΔ2, (Δtime.Duration d) => newTimerFunc(d).C);
+    t.Run(implFuncˢ, [GoFunc("TestAfterQueuing.func2")] (ж<Δtesting.T> tΔ2) => {
+        testAfterQueuing(tΔ2, [GoFunc("TestAfterQueuing.func2.1")] (Δtime.Duration d) => newTimerFunc(d).C);
     });
 }
 
@@ -537,7 +523,7 @@ internal static partial error testAfterQueuing1(Δtime.Duration delta, Func<Δti
             return fmt.Errorf("After calls returned out of order: %v"u8, order);
         }
     }
-    times = move2heap(timesᴷ, times);
+    times = builtin.move2heap(timesᴷ, times);
     foreach (var (i, t) in range(times)) {
         var dt = t.Sub(t0);
         var target = ((Δtime.Duration)(int64)order[i]) * delta;
@@ -554,8 +540,8 @@ public static partial void TestTimerStopStress(ж<Δtesting.T> t) {
     }
     t.Parallel();
     for (nint i = 0; i < 100; i++) {
-        goǃ((nint iΔ1) => {
-            var timer = AfterFunc(2 * Second, () => {
+        goǃ([GoFunc("TestTimerStopStress.func1")] (nint iΔ1) => {
+            var timer = AfterFunc(2 * Second, [GoFunc("TestTimerStopStress.func1.1")] () => {
                 t.Errorf("timer %d was not stopped", iΔ1);
             });
             Sleep(1 * Second);
@@ -565,33 +551,28 @@ public static partial void TestTimerStopStress(ж<Δtesting.T> t) {
     Sleep((Δtime.Duration)(3000000000L));
 }
 
-public static partial void TestSleepZeroDeadlock(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Sleep(0) used to hang, the sequence of events was as follows.
-        // Sleep(0) sets G's status to Gwaiting, but then immediately returns leaving the status.
-        // Then the goroutine calls e.g. new and falls down into the scheduler due to pending GC.
-        // After the GC nobody wakes up the goroutine from Gwaiting status.
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(4), ref ᒐ);
-        var c = new channel<bool>(0);
-        var cʗ1 = c;
-        goǃ(() => {
-            for (nint i = 0; i < 100; i++) {
-                Δruntime.GC();
-            }
-            cʗ1.ᐸꟷ(true);
-        });
+public static partial void TestSleepZeroDeadlock(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // Sleep(0) used to hang, the sequence of events was as follows.
+    // Sleep(0) sets G's status to Gwaiting, but then immediately returns leaving the status.
+    // Then the goroutine calls e.g. new and falls down into the scheduler due to pending GC.
+    // After the GC nobody wakes up the goroutine from Gwaiting status.
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(4), ref ᒐ);
+    var c = new channel<bool>(0);
+    var cʗ1 = c;
+    goǃ([GoFunc("TestSleepZeroDeadlock.func1")] () => {
         for (nint i = 0; i < 100; i++) {
-            Sleep(0);
-            var tmp = new channel<bool>(1);
-            tmp.ᐸꟷ(true);
-            ᐸꟷ(tmp);
+            Δruntime.GC();
         }
-        ᐸꟷ(c);
+        cʗ1.ᐸꟷ(true);
+    });
+    for (nint i = 0; i < 100; i++) {
+        Sleep(0);
+        var tmp = new channel<bool>(1);
+        tmp.ᐸꟷ(true);
+        ᐸꟷ(tmp);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    ᐸꟷ(c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string resettingUnfiredTimerˢ => ref resettingUnfiredTimerˢᵇ;
@@ -611,7 +592,7 @@ internal static error testReset(Δtime.Duration d) {
     }
     Sleep(2 * d);
     var selᴛ7 = t0.C;
-    switch (trySelect(ᐸꟷ(selᴛ7, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ7, ꓸꓸꓸ))) {
     case 0 when selᴛ7.ꟷᐳ(out _): {
         return errors.New(timerFiredEarlyˢ);
     }
@@ -620,7 +601,7 @@ internal static error testReset(Δtime.Duration d) {
     }}
     Sleep(2 * d);
     var selᴛ8 = t0.C;
-    switch (trySelect(ᐸꟷ(selᴛ8, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ8, ꓸꓸꓸ))) {
     case 0 when selᴛ8.ꟷᐳ(out _): {
         break;
     }
@@ -663,7 +644,7 @@ public static void TestReset(ж<Δtesting.T> t) {
 public static partial void TestOverflowSleep(ж<Δtesting.T> t) {
     Δtime.Duration big = /* Duration(int64(1<<63 - 1)) */ 9223372036854775807;
 
-    goǃ(() => {
+    goǃ([GoFunc("TestOverflowSleep.func1")] () => {
         Sleep(big);
         // On failure, this may return after the test has completed, so
         // we need to panic instead.
@@ -703,29 +684,24 @@ internal static readonly object shouldBeUnreachableˢ = (@string)"Should be unre
 
 // Test that a panic while deleting a timer does not leave
 // the timers mutex held, deadlocking a ticker.Stop in a defer.
-public static void TestIssue5745(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ticker = NewTicker(Hour);
-        var tickerʗ1 = ticker;
-        defer(() => {
-            // would deadlock here before the fix due to
-            // lock taken before the segfault.
-            tickerʗ1.Stop();
+public static void TestIssue5745(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var ticker = NewTicker(Hour);
+    var tickerʗ1 = ticker;
+    defer([GoFunc("TestIssue5745.func1")] () => {
+        // would deadlock here before the fix due to
+        // lock taken before the segfault.
+        tickerʗ1.Stop();
 
-            var r = recover(); if (r == nil) {
-                t.Error(expectedPanicButNoneˢ);
-            }
-        }, ref ᒐ);
+        var r = recover(); if (r == nil) {
+            t.Error(expectedPanicButNoneˢ);
+        }
+    }, ref ᒐ);
 
-        // cause a panic due to a segfault
-        ж<Δtime.Timer> timer = default;
-        timer.Stop();
-        t.Error(shouldBeUnreachableˢ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // cause a panic due to a segfault
+    ж<Δtime.Timer> timer = default;
+    timer.Stop();
+    t.Error(shouldBeUnreachableˢ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestOverflowPeriodRuntimeTimer(ж<Δtesting.T> t) {
     // This may hang forever if timers are broken. See comment near
@@ -737,42 +713,27 @@ public static void TestOverflowPeriodRuntimeTimer(ж<Δtesting.T> t) {
 internal static ref readonly @string calledOnUninitializedˢ => ref calledOnUninitializedˢᵇ;
 private static readonly @string calledOnUninitializedˢᵇ = "called on uninitialized Timer"u8;
 
-internal static void checkZeroPanicString(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+internal static void checkZeroPanicString(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-        var e = recover(calledByDefer);
-        var (s, _) = e._<@string>(ᐧ);
-        @string want = calledOnUninitializedˢ; if (!strings.Contains(s, want)) {
-            t.Errorf("panic = %v; want substring %q", e, want);
-        }
+    var e = recover(calledByDefer);
+    var (s, _) = e._<@string>(ᐧ);
+    @string want = calledOnUninitializedˢ; if (!strings.Contains(s, want)) {
+        t.Errorf("panic = %v; want substring %q", e, want);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestZeroTimerResetPanics(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(checkZeroPanicString, t, ref ᒐ, recovers: true);
-        ref var tr = ref heap(new Δtime.Timer(), out var Ꮡtr);
-        Ꮡtr.Reset(1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestZeroTimerResetPanics(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    defer(checkZeroPanicString, t, ref ᒐ, recovers: true);
+    ref var tr = ref heap(new Δtime.Timer(), out var Ꮡtr);
+    Ꮡtr.Reset(1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestZeroTimerStopPanics(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(checkZeroPanicString, t, ref ᒐ, recovers: true);
-        ref var tr = ref heap(new Δtime.Timer(), out var Ꮡtr);
-        Ꮡtr.Stop();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestZeroTimerStopPanics(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    defer(checkZeroPanicString, t, ref ᒐ, recovers: true);
+    ref var tr = ref heap(new Δtime.Timer(), out var Ꮡtr);
+    Ꮡtr.Stop();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string implCacheˢ => ref implCacheˢᵇ;
@@ -780,16 +741,16 @@ private static readonly @string implCacheˢᵇ = "impl=cache"u8;
 
 // Test that zero duration timers aren't missed by the scheduler. Regression test for issue 44868.
 public static void TestZeroTimer(ж<Δtesting.T> t) {
-    t.Run(implChanˢ, (ж<Δtesting.T> tΔ1) => {
+    t.Run(implChanˢ, [GoFunc("TestZeroTimer.func1")] (ж<Δtesting.T> tΔ1) => {
         testZeroTimer(tΔ1, NewTimer);
     });
-    t.Run(implFuncˢ, (ж<Δtesting.T> tΔ2) => {
+    t.Run(implFuncˢ, [GoFunc("TestZeroTimer.func2")] (ж<Δtesting.T> tΔ2) => {
         testZeroTimer(tΔ2, newTimerFunc);
     });
-    t.Run(implCacheˢ, (ж<Δtesting.T> tΔ3) => {
+    t.Run(implCacheˢ, [GoFunc("TestZeroTimer.func3")] (ж<Δtesting.T> tΔ3) => {
         var timer = newTimerFunc(Hour);
         var timerʗ1 = timer;
-        testZeroTimer(tΔ3, (Δtime.Duration d) => {
+        testZeroTimer(tΔ3, [GoFunc("TestZeroTimer.func3.1")] (Δtime.Duration d) => {
             timerʗ1.Reset(d);
             return timerʗ1;
         });
@@ -819,52 +780,47 @@ internal static readonly object deadlineExpiredˢ = (@string)"deadline expired"u
 
 // Test that rapidly moving a timer earlier doesn't cause it to get dropped.
 // Issue 47329.
-public static void TestTimerModifiedEarlier(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOOS == "plan9"u8 && Δruntime.GOARCH == "arm"u8) {
-            testenv.SkipFlaky(new time_test_package.testing_TжTB(t), 50470);
-        }
-
-        var past = Until(Unix(0, 0));
-        nint count = 1000;
-        nint fail = 0;
-        for (nint i = 0; i < count; i++) {
-            var timer = newTimerFunc(Hour);
-            for (nint j = 0; j < 10; j++) {
-                if (!timer.Stop()) {
-                    ᐸꟷ(timer.C);
-                }
-                timer.Reset(past);
-            }
-
-            var deadline = NewTimer((Δtime.Duration)(10000000000L));
-            var deadlineʗ1 = deadline;
-            defer(() => deadlineʗ1.Stop(), ref ᒐ);
-            var now = Now();
-            var selᴛ13 = timer.C;
-            var selᴛ14 = deadline.C;
-            switch (select(ᐸꟷ(selᴛ13, ꓸꓸꓸ), ᐸꟷ(selᴛ14, ꓸꓸꓸ))) {
-            case 0 when selᴛ13.ꟷᐳ(out _): {
-                var since = Since(now); if (since > (Δtime.Duration)(8000000000L)) {
-                    t.Errorf("timer took too long (%v)", since);
-                    fail++;
-                }
-                break;
-            }
-            case 1 when selᴛ14.ꟷᐳ(out _): {
-                t.Error(deadlineExpiredˢ);
-                break;
-            }}
-        }
-
-        if (fail > 0) {
-            t.Errorf("%d failures", fail);
-        }
+public static void TestTimerModifiedEarlier(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOOS == "plan9"u8 && Δruntime.GOARCH == "arm"u8) {
+        testenv.SkipFlaky(new time_test_package.testing_TжTB(t), 50470);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var past = Until(Unix(0, 0));
+    nint count = 1000;
+    nint fail = 0;
+    for (nint i = 0; i < count; i++) {
+        var timer = newTimerFunc(Hour);
+        for (nint j = 0; j < 10; j++) {
+            if (!timer.Stop()) {
+                ᐸꟷ(timer.C);
+            }
+            timer.Reset(past);
+        }
+
+        var deadline = NewTimer((Δtime.Duration)(10000000000L));
+        var deadlineʗ1 = deadline;
+        defer(() => deadlineʗ1.Stop(), ref ᒐ);
+        var now = Now();
+        var selᴛ13 = timer.C;
+        var selᴛ14 = deadline.C;
+        switch (select(ᐸꟷ(selᴛ13, ꓸꓸꓸ), ᐸꟷ(selᴛ14, ꓸꓸꓸ))) {
+        case 0 when selᴛ13.ꟷᐳ(out _): {
+            var since = Since(now); if (since > (Δtime.Duration)(8000000000L)) {
+                t.Errorf("timer took too long (%v)", since);
+                fail++;
+            }
+            break;
+        }
+        case 1 when selᴛ14.ꟷᐳ(out _): {
+            t.Error(deadlineExpiredˢ);
+            break;
+        }}
+    }
+
+    if (fail > 0) {
+        t.Errorf("%d failures", fail);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object timerResetReturnedTrueˢ = (@string)"timer.Reset returned true"u8;
@@ -961,7 +917,7 @@ public static void TestResetResult(ж<Δtesting.T> t) {
 // Issue #69312.
 internal static void testStopResetResult(ж<Δtesting.T> t, bool testStop) {
     foreach (var (_, name) in range(slice<@string>(["0", "1", "2"]))) {
-        t.Run("asynctimerchan="u8 + name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.T> tΔ1) => {
+        t.Run("asynctimerchan="u8 + name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testStopResetResult.func1")] (ж<Δtesting.T> tΔ1) => {
             testStopResetResultGODEBUG(tΔ1, testStop, name);
         });
     }
@@ -974,7 +930,7 @@ private static readonly @string godebugˢᵇ = "GODEBUG"u8;
 internal static partial void testStopResetResultGODEBUG(ж<Δtesting.T> t, bool testStop, @string godebug) {
     t.Setenv(godebugˢ, "asynctimerchan="u8 + godebug);
 
-    bool stopOrReset(ж<Δtime.Timer> timer) {
+    [GoFunc("testStopResetResultGODEBUG.func1")] bool stopOrReset(ж<Δtime.Timer> timer) {
         if (testStop) {
             return timer.Stop();
         } else {
@@ -989,38 +945,33 @@ internal static partial void testStopResetResultGODEBUG(ж<Δtesting.T> t, bool 
     foreach (var _ᴛ1 in range(N)) {
         var startʗ1 = start;
         var stopOrResetʗ1 = stopOrReset;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ᐸꟷ(startʗ1);
-                for (nint j = 0; j < 100; j++) {
-                    var timer1 = NewTimer(1 * Millisecond);
-                    var timer2 = NewTimer(1 * Millisecond);
-                    var selᴛ15 = timer1.C;
-                    var selᴛ16 = timer2.C;
-                    switch (select(ᐸꟷ(selᴛ15, ꓸꓸꓸ), ᐸꟷ(selᴛ16, ꓸꓸꓸ))) {
-                    case 0 when selᴛ15.ꟷᐳ(out _): {
-                        if (!stopOrResetʗ1(timer2)) {
-                            // The test fails if this
-                            // channel read times out.
-                            ᐸꟷ(timer2.C);
-                        }
-                        break;
+        goǃ([GoFunc("testStopResetResultGODEBUG.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ᐸꟷ(startʗ1);
+            for (nint j = 0; j < 100; j++) {
+                var timer1 = NewTimer(1 * Millisecond);
+                var timer2 = NewTimer(1 * Millisecond);
+                var selᴛ15 = timer1.C;
+                var selᴛ16 = timer2.C;
+                switch (select(ᐸꟷ(selᴛ15, ꓸꓸꓸ), ᐸꟷ(selᴛ16, ꓸꓸꓸ))) {
+                case 0 when selᴛ15.ꟷᐳ(out _): {
+                    if (!stopOrResetʗ1(timer2)) {
+                        // The test fails if this
+                        // channel read times out.
+                        ᐸꟷ(timer2.C);
                     }
-                    case 1 when selᴛ16.ꟷᐳ(out _): {
-                        if (!stopOrResetʗ1(timer1)) {
-                            // The test fails if this
-                            // channel read times out.
-                            ᐸꟷ(timer1.C);
-                        }
-                        break;
-                    }}
+                    break;
                 }
+                case 1 when selᴛ16.ꟷᐳ(out _): {
+                    if (!stopOrResetʗ1(timer1)) {
+                        // The test fails if this
+                        // channel read times out.
+                        ᐸꟷ(timer1.C);
+                    }
+                    break;
+                }}
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     close(start);
     Ꮡwg.Wait();
@@ -1039,25 +990,20 @@ public static partial void TestMultiWakeupTicker(ж<Δtesting.T> t) {
     Ꮡwg.Add(goroutines);
     foreach (var _ᴛ1 in range(goroutines)) {
         var timerʗ1 = timer;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                foreach (var _ᴛ2 in range(100000)) {
-                    var selᴛ17 = timerʗ1.C;
-                    var selᴛ18 = After(Millisecond);
-                    switch (select(ᐸꟷ(selᴛ17, ꓸꓸꓸ), ᐸꟷ(selᴛ18, ꓸꓸꓸ))) {
-                    case 0 when selᴛ17.ꟷᐳ(out _): {
-                        break;
-                    }
-                    case 1 when selᴛ18.ꟷᐳ(out _): {
-                        break;
-                    }}
+        goǃ([GoFunc("TestMultiWakeupTicker.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            foreach (var _ᴛ2 in range(100000)) {
+                var selᴛ17 = timerʗ1.C;
+                var selᴛ18 = After(Millisecond);
+                switch (select(ᐸꟷ(selᴛ17, ꓸꓸꓸ), ᐸꟷ(selᴛ18, ꓸꓸꓸ))) {
+                case 0 when selᴛ17.ꟷᐳ(out _): {
+                    break;
                 }
+                case 1 when selᴛ18.ꟷᐳ(out _): {
+                    break;
+                }}
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -1075,25 +1021,20 @@ public static partial void TestMultiWakeupTimer(ж<Δtesting.T> t) {
     Ꮡwg.Add(goroutines);
     foreach (var _ᴛ1 in range(goroutines)) {
         var timerʗ1 = timer;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                foreach (var _ᴛ2 in range(10000)) {
-                    var selᴛ19 = timerʗ1.C;
-                    switch (trySelect(ᐸꟷ(selᴛ19, ꓸꓸꓸ))) {
-                    case 0 when selᴛ19.ꟷᐳ(out _): {
-                        break;
-                    }
-                    default: {
-                        break;
-                    }}
-                    timerʗ1.Reset(Nanosecond);
+        goǃ([GoFunc("TestMultiWakeupTimer.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            foreach (var _ᴛ2 in range(10000)) {
+                var selᴛ19 = timerʗ1.C;
+                switch (builtin.trySelect(ᐸꟷ(selᴛ19, ꓸꓸꓸ))) {
+                case 0 when selᴛ19.ꟷᐳ(out _): {
+                    break;
                 }
+                default: {
+                    break;
+                }}
+                timerʗ1.Reset(Nanosecond);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -1154,13 +1095,14 @@ public static void BenchmarkParallelTimerLatency(ж<Δtesting.B> Ꮡb) {
             ref var expectedWakeup = ref heap<Δtime.Time>(Now().Add(delay), out var ᏑexpectedWakeup);
             var expectedWakeupʗ1 = expectedWakeup;
             var statsʗ1 = stats;
-            AfterFunc(delay, () => {
+            AfterFunc(delay, [GoFunc("BenchmarkParallelTimerLatency.func1")] () => {
                 var late = Since(expectedWakeupʗ1);
                 if (late < 0) {
                     late = 0;
                 }
                 statsʗ1[j].count++;
-                statsʗ1[j].sum += (float64)late.Nanoseconds();
+                var evalᴛ1 = late.Nanoseconds();
+                statsʗ1[j].sum += (float64)evalᴛ1;
                 if (late > statsʗ1[j].max) {
                     statsʗ1[j].max = late;
                 }
@@ -1205,10 +1147,10 @@ public static void BenchmarkStaggeredTickerLatency(ж<Δtesting.B> b) {
     Δtime.Duration delay = /* 3 * Millisecond */ 3000000;
 
     foreach (var (_, dur) in range(slice<Δtime.Duration>([300 * Microsecond, 2 * Millisecond]))) {
-        b.Run(fmt.Sprintf("work-dur=%s"u8, dur), (ж<Δtesting.B> bΔ1) => {
+        b.Run(fmt.Sprintf("work-dur=%s"u8, dur), [GoFunc("BenchmarkStaggeredTickerLatency.func1")] (ж<Δtesting.B> bΔ1) => {
             for (nint tickersPerP = 1; tickersPerP < (nint)(delay / dur) + 1; tickersPerP++) {
                 nint tickerCount = gmp * tickersPerP;
-                bΔ1.Run(fmt.Sprintf("tickers-per-P=%d"u8, tickersPerP), [MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.B> bΔ2) => {
+                bΔ1.Run(fmt.Sprintf("tickers-per-P=%d"u8, tickersPerP), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkStaggeredTickerLatency.func1.1")] (ж<Δtesting.B> bΔ2) => {
                     // allocate memory now to avoid GC interference later.
                     var stats = new slice<BenchmarkParallelTimerLatency_type>(tickerCount);
 
@@ -1226,30 +1168,26 @@ public static void BenchmarkStaggeredTickerLatency(ж<Δtesting.B> b) {
                         ref var expectedWakeup = ref heap<Δtime.Time>(Now().Add(delay), out var ᏑexpectedWakeup);
                         var ticker = NewTicker(delay);
                         var statsʗ1 = stats;
-                        goǃ((nint c, ж<Δtime.Ticker> tickerΔ1, Δtime.Time firstWake) => {
-                            GoFrame ᒐ = default;
-                            try {
-                                defer(tickerΔ1.Stop, ref ᒐ);
+                        goǃ([GoFunc("BenchmarkStaggeredTickerLatency.func1.1.1")] (nint c, ж<Δtime.Ticker> tickerΔ1, Δtime.Time firstWake) => { GoFrame ᒐ = default; try {
+                            defer(tickerΔ1.Stop, ref ᒐ);
 
-                                for (; c > 0; c--) {
-                                    ᐸꟷ(tickerΔ1.C);
-                                    var late = Since(ᏑexpectedWakeup.Value);
-                                    if (late < 0) {
-                                        late = 0;
-                                    }
-                                    statsʗ1[j].count++;
-                                    statsʗ1[j].sum += (float64)late.Nanoseconds();
-                                    if (late > statsʗ1[j].max) {
-                                        statsʗ1[j].max = late;
-                                    }
-                                    ᏑexpectedWakeup.Value = ᏑexpectedWakeup.Value.Add(delay);
-                                    doWork(dur);
+                            for (; c > 0; c--) {
+                                ᐸꟷ(tickerΔ1.C);
+                                var late = Since(ᏑexpectedWakeup.Value);
+                                if (late < 0) {
+                                    late = 0;
                                 }
-                                Ꮡwg.Done();
+                                statsʗ1[j].count++;
+                                var evalᴛ1 = late.Nanoseconds();
+                                statsʗ1[j].sum += (float64)evalᴛ1;
+                                if (late > statsʗ1[j].max) {
+                                    statsʗ1[j].max = late;
+                                }
+                                ᏑexpectedWakeup.Value = ᏑexpectedWakeup.Value.Add(delay);
+                                doWork(dur);
                             }
-                            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                            finally { ᒐ.Run(); }
-                        }, (~bΔ2).N, ticker, ᏑexpectedWakeup.Value);
+                            Ꮡwg.Done();
+                        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, (~bΔ2).N, ticker, ᏑexpectedWakeup.Value);
                     }
                     Ꮡwg.Wait();
 
@@ -1279,7 +1217,7 @@ internal static partial void warmupScheduler(nint targetThreadCount) {
     ref var count = ref heap(new int32(), out var Ꮡcount);
     for (nint i = 0; i < targetThreadCount; i++) {
         Ꮡwg.Add(1);
-        goǃ(() => {
+        goǃ([GoFunc("warmupScheduler.func1")] () => {
             atomic.AddInt32(Ꮡcount, 1);
             while (atomic.LoadInt32(Ꮡcount) < (int32)targetThreadCount) {
                 // spin until all threads started
@@ -1300,13 +1238,13 @@ internal static void doWork(Δtime.Duration dur) {
 }
 
 public static void BenchmarkAdjustTimers10000(ж<Δtesting.B> b) {
-    benchmark(b, (ж<Δtesting.PB> pb) => {
+    benchmark(b, [GoFunc("BenchmarkAdjustTimers10000.func1")] (ж<Δtesting.PB> pb) => {
         var timersᴷ = new stackAppend<ж<Δtime.Timer>>();
         while (pb.Next()) {
             UntypedInt n = 10000;
             var timers = new slice<ж<Δtime.Timer>>(0, n);
             foreach (var _ᴛ1 in range(n)) {
-                var t = AfterFunc(Hour, () => {
+                var t = AfterFunc(Hour, [GoFunc("BenchmarkAdjustTimers10000.func1.1")] () => {
                 });
                 timers = append(timersᴷ, timers, t);
             }

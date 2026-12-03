@@ -22,7 +22,7 @@ using @internal;
 using go.encoding;
 using go.net;
 using netip = go.net.netip_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class netip_test_package {
 
@@ -150,7 +150,7 @@ public static void TestParseAddr(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.@in, (ж<testing.T> tΔ1) => {
+        t.Run(test.@in, [GoFunc("TestParseAddr.func1")] (ж<testing.T> tΔ1) => {
             var (got, err) = ParseAddr(testʗ1.@in);
             if (err != nil) {
                 if (err.Error() == testʗ1.wantErr) {
@@ -295,7 +295,7 @@ public static void TestParseAddr(ж<testing.T> t) {
     ]);
 
     foreach (var (_, s) in range(invalidIPs)) {
-        t.Run(s, (ж<testing.T> tΔ2) => {
+        t.Run(s, [GoFunc("TestParseAddr.func2")] (ж<testing.T> tΔ2) => {
             var (got, err) = ParseAddr(s);
             if (err == nil) {
                 tΔ2.Errorf("ParseAddr(%q) = %#v, want error", s, got);
@@ -367,7 +367,7 @@ public static void TestAddrFromSlice(ж<testing.T> t) {
 }
 
 public static partial void TestIPv4Constructors(ж<testing.T> t) {
-    if (AddrFrom4(new byte[]{1, 2, 3, 4}.array()) != MustParseAddr("1.2.3.4")) {
+    if (AddrFrom4(array<byte>([1, 2, 3, 4])) != MustParseAddr("1.2.3.4")) {
         t.Errorf("don't match");
     }
 }
@@ -638,9 +638,13 @@ public static void TestPrefixMarshalUnmarshalBinary(ж<testing.T> t) {
         new(mustPrefix(ffffC000028096ˢ), 16 + 1),
         new(PrefixFrom(mustIP(ffffC0000280ˢ).WithZone(eth0ˢ), 37), 16 + 1) // Zone should be stripped
     ]);
+    var evalᴛ1 = tests[0].prefix.Addr();
+    var evalᴛ2 = PrefixFrom(evalᴛ1, 33);
+    var evalᴛ3 = tests[1].prefix.Addr();
+    var evalᴛ4 = PrefixFrom(evalᴛ3, 129);
     tests = append(tests,
-        new TestPrefixMarshalUnmarshalBinary_testCase(PrefixFrom(tests[0].prefix.Addr(), 33), tests[0].wantSize),
-        new TestPrefixMarshalUnmarshalBinary_testCase(PrefixFrom(tests[1].prefix.Addr(), 129), tests[1].wantSize));
+        new TestPrefixMarshalUnmarshalBinary_testCase(evalᴛ2, tests[0].wantSize),
+        new TestPrefixMarshalUnmarshalBinary_testCase(evalᴛ4, tests[1].wantSize));
     foreach (var (_, tc) in range(tests)) {
         var prefix = tc.prefix;
         var (b, err) = prefix.MarshalBinary();
@@ -732,7 +736,7 @@ public static void TestAddrFrom16(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestAddrFrom16.func1")] (ж<testing.T> tΔ1) => {
             var got = AddrFrom16(ttʗ1.@in);
             if (got != ttʗ1.want) {
                 tΔ1.Errorf("got %#v; want %#v", got, ttʗ1.want);
@@ -977,7 +981,7 @@ public static void TestIPProperties(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestIPProperties.func1")] (ж<testing.T> tΔ1) => {
             var gu = ttʗ1.ip.IsGlobalUnicast();
             if (gu != ttʗ1.globalUnicast) {
                 tΔ1.Errorf("IsGlobalUnicast(%v) = %v; want %v", ttʗ1.ip, gu, ttʗ1.globalUnicast);
@@ -1028,30 +1032,35 @@ internal partial struct TestAddrWellKnown_tests /*dyn*/ {
 }
 
 public static void TestAddrWellKnown(ж<testing.T> t) {
+    var evalᴛ1 = IPv4Unspecified();
+    var evalᴛ2 = IPv6LinkLocalAllNodes();
+    var evalᴛ3 = IPv6LinkLocalAllRouters();
+    var evalᴛ4 = IPv6Loopback();
+    var evalᴛ5 = IPv6Unspecified();
     var tests = slice<TestAddrWellKnown_tests>([
         new(
             name: "IPv4 unspecified",
-            ip: IPv4Unspecified(),
+            ip: evalᴛ1,
             std: net.IPv4zero
         ),
         new(
             name: "IPv6 link-local all nodes",
-            ip: IPv6LinkLocalAllNodes(),
+            ip: evalᴛ2,
             std: net.IPv6linklocalallnodes
         ),
         new(
             name: "IPv6 link-local all routers",
-            ip: IPv6LinkLocalAllRouters(),
+            ip: evalᴛ3,
             std: net.IPv6linklocalallrouters
         ),
         new(
             name: "IPv6 loopback",
-            ip: IPv6Loopback(),
+            ip: evalᴛ4,
             std: net.IPv6loopback
         ),
         new(
             name: "IPv6 unspecified",
-            ip: IPv6Unspecified(),
+            ip: evalᴛ5,
             std: net.IPv6unspecified
         )
     ]);
@@ -1061,7 +1070,7 @@ public static void TestAddrWellKnown(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestAddrWellKnown.func1")] (ж<testing.T> tΔ1) => {
             @string want = ttʗ1.std.String();
             @string got = ttʗ1.ip.String();
 
@@ -1369,7 +1378,7 @@ public static void TestPrefixCompare(ж<testing.T> t) {
         mustPrefix(f0005ˢ),
         mustPrefix("2000::/3")
     ]);
-    slices.SortFunc(values, (netip.Prefix a, netip.Prefix b) => a.Compare(b));
+    slices.SortFunc(values, [GoFunc("TestPrefixCompare.func1")] (netip.Prefix a, netip.Prefix b) => a.Compare(b));
     got = fmt.Sprintf("%s"u8, values);
     want = a0003C0003E0004F0005F800ˢ;
     if (got != want) {
@@ -1415,7 +1424,7 @@ public static void TestIPStringExpanded(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.ip.String(), (ж<testing.T> tΔ1) => {
+        t.Run(tt.ip.String(), [GoFunc("TestIPStringExpanded.func1")] (ж<testing.T> tΔ1) => {
             @string want = ttʗ1.s;
             @string got = ttʗ1.ip.StringExpanded();
 
@@ -1449,7 +1458,7 @@ internal partial struct TestPrefixMasking_tests /*dyn*/ {
 
 public static void TestPrefixMasking(ж<testing.T> t) {
     // makeIPv6 produces a set of IPv6 subtests with an optional zone identifier.
-    slice<TestPrefixMasking_subtest> makeIPv6(@string zone) {
+    [GoFunc("TestPrefixMasking.func1")] slice<TestPrefixMasking_subtest> makeIPv6(@string zone) {
         if (zone != ""u8) {
             zone = "%"u8 + zone;
         }
@@ -1544,13 +1553,13 @@ public static void TestPrefixMasking(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.family, (ж<testing.T> tΔ1) => {
+        t.Run(tt.family, [GoFunc("TestPrefixMasking.func2")] (ж<testing.T> tΔ1) => {
             foreach (var (_, vᴛ2) in range(ttʗ1.subtests)) {
                 ref var st = ref heap(new TestPrefixMasking_subtest(), out var Ꮡst);
                 st = vᴛ2;
 
                 var stʗ1 = st;
-                tΔ1.Run(st.p.String(), (ж<testing.T> tΔ2) => {
+                tΔ1.Run(st.p.String(), [GoFunc("TestPrefixMasking.func2.1")] (ж<testing.T> tΔ2) => {
                     // Ensure st.ip is not mutated.
                     @string orig = stʗ1.ip.String();
 
@@ -1590,7 +1599,7 @@ public static void TestPrefixMarshalUnmarshal(ж<testing.T> t) {
     ]);
 
     foreach (var (_, s) in range(tests)) {
-        t.Run(s, (ж<testing.T> tΔ1) => {
+        t.Run(s, [GoFunc("TestPrefixMarshalUnmarshal.func1")] (ж<testing.T> tΔ1) => {
             // Ensure that JSON  (and by extension, text) marshaling is
             // sane by entering quoted input.
             @string orig = @""""u8 + s + @""""u8;
@@ -1733,7 +1742,7 @@ public static void TestPrefixMasked(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.prefix.String(), (ж<testing.T> tΔ1) => {
+        t.Run(test.prefix.String(), [GoFunc("TestPrefixMasked.func1")] (ж<testing.T> tΔ1) => {
             var got = testʗ1.prefix.Masked();
             if (got != testʗ1.masked) {
                 tΔ1.Errorf("Masked=%s, want %s", got, testʗ1.masked);
@@ -1818,7 +1827,7 @@ public static void TestPrefix(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.prefix, (ж<testing.T> tΔ1) => {
+        t.Run(test.prefix, [GoFunc("TestPrefix.func1")] (ж<testing.T> tΔ1) => {
             var (prefix, err) = ParsePrefix(testʗ1.prefix);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -1899,12 +1908,12 @@ public static void TestParsePrefixAllocs(ж<testing.T> t) {
 
         @string prefix = test.ip + test.slash;
         var testʗ1 = test;
-        t.Run(prefix, (ж<testing.T> tΔ1) => {
+        t.Run(prefix, [GoFunc("TestParsePrefixAllocs.func1")] (ж<testing.T> tΔ1) => {
             var testʗ2 = testʗ1;
-            nint ipAllocs = (nint)testing.AllocsPerRun(5, () => {
+            nint ipAllocs = (nint)testing.AllocsPerRun(5, [GoFunc("TestParsePrefixAllocs.func1.1")] () => {
                 ParseAddr(testʗ2.ip);
             });
-            nint prefixAllocs = (nint)testing.AllocsPerRun(5, () => {
+            nint prefixAllocs = (nint)testing.AllocsPerRun(5, [GoFunc("TestParsePrefixAllocs.func1.2")] () => {
                 ParsePrefix(prefix);
             });
             nint got = prefixAllocs - ipAllocs; if (got != 0) {
@@ -1979,7 +1988,7 @@ public static void TestParsePrefixError(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.prefix, (ж<testing.T> tΔ1) => {
+        t.Run(test.prefix, [GoFunc("TestParsePrefixError.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = ParsePrefix(testʗ1.prefix);
             if (err == nil) {
                 tΔ1.Fatal(noErrorˢ);
@@ -2043,7 +2052,7 @@ public static void BenchmarkBinaryMarshalRoundTrip(ж<testing.B> Ꮡb) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        Ꮡb.Run(tc.name, (ж<testing.B> bΔ1) => {
+        Ꮡb.Run(tc.name, [GoFunc("BenchmarkBinaryMarshalRoundTrip.func1")] (ж<testing.B> bΔ1) => {
             var ip = mustIP(tcʗ1.ip);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var (bt, err) = ip.MarshalBinary();
@@ -2102,7 +2111,7 @@ partial struct ip4i {
 }
 
 internal static ip4i newip4i_v4(byte a, byte b, byte c, byte d) {
-    return new ip4i(ip4: new byte[]{a, b, c, d}.array());
+    return new ip4i(ip4: array<byte>([a, b, c, d]));
 }
 
 // BenchmarkIPv4_inline benchmarks the candidate representation, ip4i.
@@ -2192,7 +2201,7 @@ public static void BenchmarkParseAddr(ж<testing.B> b) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkParseAddr.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 (sinkIP, _) = ParseAddr(testʗ1.ip);
@@ -2207,7 +2216,7 @@ public static void BenchmarkStdParseIP(ж<testing.B> b) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkStdParseIP.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 sinkStdIP = net.ParseIP(testʗ1.ip);
@@ -2220,7 +2229,7 @@ public static void BenchmarkAddrString(ж<testing.B> b) {
     foreach (var (_, test) in range(parseBenchInputs)) {
         ref var ip = ref heap<netip.Addr>(MustParseAddr(test.ip), out var Ꮡip);
         var ipʗ1 = ip;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkAddrString.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 sinkString = ipʗ1.String();
@@ -2233,7 +2242,7 @@ public static void BenchmarkIPStringExpanded(ж<testing.B> b) {
     foreach (var (_, test) in range(parseBenchInputs)) {
         ref var ip = ref heap<netip.Addr>(MustParseAddr(test.ip), out var Ꮡip);
         var ipʗ1 = ip;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkIPStringExpanded.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 sinkString = ipʗ1.StringExpanded();
@@ -2246,7 +2255,7 @@ public static void BenchmarkAddrMarshalText(ж<testing.B> b) {
     foreach (var (_, test) in range(parseBenchInputs)) {
         ref var ip = ref heap<netip.Addr>(MustParseAddr(test.ip), out var Ꮡip);
         var ipʗ1 = ip;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkAddrMarshalText.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 (sinkBytes, _) = ipʗ1.MarshalText();
@@ -2260,7 +2269,7 @@ public static void BenchmarkAddrPortString(ж<testing.B> b) {
         var ip = MustParseAddr(test.ip);
         ref var ipp = ref heap<netip.AddrPort>(AddrPortFrom(ip, 60000), out var Ꮡipp);
         var ippʗ1 = ipp;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkAddrPortString.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 sinkString = ippʗ1.String();
@@ -2274,7 +2283,7 @@ public static void BenchmarkAddrPortMarshalText(ж<testing.B> b) {
         var ip = MustParseAddr(test.ip);
         ref var ipp = ref heap<netip.AddrPort>(AddrPortFrom(ip, 60000), out var Ꮡipp);
         var ippʗ1 = ipp;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkAddrPortMarshalText.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 (sinkBytes, _) = ippʗ1.MarshalText();
@@ -2343,7 +2352,7 @@ public static void BenchmarkPrefixMasking(ж<testing.B> b) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        b.Run(tt.name, (ж<testing.B> bΔ1) => {
+        b.Run(tt.name, [GoFunc("BenchmarkPrefixMasking.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
 
             for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -2371,7 +2380,7 @@ public static void BenchmarkParseAddrPort(ж<testing.B> b) {
         } else {
             ipp = fmt.Sprintf("%s:1234"u8, test.ip);
         }
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkParseAddrPort.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
 
             for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -2391,15 +2400,15 @@ public static void TestAs4(ж<testing.T> t) {
     var tests = slice<TestAs4_tests>([
         new(
             ip: mustIP("1.2.3.4"),
-            want: new byte[]{1, 2, 3, 4}.array()
+            want: array<byte>([1, 2, 3, 4])
         ),
         new(
             ip: AddrFrom16(mustIP("1.2.3.4").As16()), // IPv4-in-IPv6
-            want: new byte[]{1, 2, 3, 4}.array()
+            want: array<byte>([1, 2, 3, 4])
         ),
         new(
             ip: mustIP("0.0.0.0"),
-            want: new byte[]{0, 0, 0, 0}.array()
+            want: array<byte>([0, 0, 0, 0])
         ),
         new(
             ip: new Addr(),
@@ -2410,24 +2419,16 @@ public static void TestAs4(ж<testing.T> t) {
             wantPanic: true
         )
     ]);
-    (array<byte> v, bool gotPanic) as4(netip.Addr ip) {
-        array<byte> v = new(4);
-        bool gotPanic = default;
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                if (recover() != nil) {
-                    gotPanic = true;
-                    return;
-                }
-            }, ref ᒐ);
-            v.Assign(ip.As4());
-            goto ᒐdone;
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-        ᒐdone: return (v, gotPanic);
-    }
+    [GoFunc("TestAs4.func1")] (array<byte> v, bool gotPanic) as4(netip.Addr ip) { array<byte> v = new(4); bool gotPanic = default; GoFrame ᒐ = default; try {
+        defer([GoFunc("TestAs4.func1.1")] () => {
+            if (recover() != nil) {
+                gotPanic = true;
+                return;
+            }
+        }, ref ᒐ);
+        v.Assign(ip.As4());
+        goto ᒐdone;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (v, gotPanic); }
     foreach (var (i, vᴛ1) in range(tests)) {
         var tt = vᴛ1.ΔClone();
 
@@ -2437,7 +2438,7 @@ public static void TestAs4(ж<testing.T> t) {
             continue;
         }
         if (got != tt.want) {
-            t.Errorf("%d. %v = %v; want %v", i, tt.ip, got, tt.want);
+            t.Errorf("%d. %v = %v; want %v", i, tt.ip, got.Clone(), tt.want.Clone());
         }
     }
 }
@@ -2629,26 +2630,26 @@ public static void TestNoAllocs(ж<testing.T> t) {
 
     // Wrappers that panic on error, to prove that our alloc-free
     // methods are returning successfully.
-    netip.Addr panicIP(netip.Addr ip, error err) {
+    [GoFunc("TestNoAllocs.func1")] netip.Addr panicIP(netip.Addr ip, error err) {
         if (err != nil) {
             throw panic(err);
         }
         return ip;
     }
-    netip.Prefix panicPfx(netip.Prefix pfx, error err) {
+    [GoFunc("TestNoAllocs.func2")] netip.Prefix panicPfx(netip.Prefix pfx, error err) {
         if (err != nil) {
             throw panic(err);
         }
         return pfx;
     }
-    netip.AddrPort panicIPP(netip.AddrPort ipp, error err) {
+    [GoFunc("TestNoAllocs.func3")] netip.AddrPort panicIPP(netip.AddrPort ipp, error err) {
         if (err != nil) {
             throw panic(err);
         }
         return ipp;
     }
-    void test(@string name, Action f) {
-        t.Run(name, (ж<testing.T> tΔ1) => {
+    [GoFunc("TestNoAllocs.func4")] void test(@string name, Action f) {
+        t.Run(name, [GoFunc("TestNoAllocs.func4.1")] (ж<testing.T> tΔ1) => {
             var n = testing.AllocsPerRun(1000, f);
             if (n != 0D) {
                 tΔ1.Fatalf("allocs = %d; want 0", (nint)n);
@@ -2657,175 +2658,175 @@ public static void TestNoAllocs(ж<testing.T> t) {
     }
 
     // Addr constructors
-    test(iPv4ˢ, () => {
+    test(iPv4ˢ, [GoFunc("TestNoAllocs.func5")] () => {
         sinkIP = IPv4(1, 2, 3, 4);
     });
-    test(addrFrom4ˢ, () => {
-        sinkIP = AddrFrom4(new byte[]{1, 2, 3, 4}.array());
+    test(addrFrom4ˢ, [GoFunc("TestNoAllocs.func6")] () => {
+        sinkIP = AddrFrom4(array<byte>([1, 2, 3, 4]));
     });
-    test(addrFrom16ˢ, () => {
+    test(addrFrom16ˢ, [GoFunc("TestNoAllocs.func7")] () => {
         sinkIP = AddrFrom16(new byte[]{}.array(16));
     });
     var panicIPʗ1 = panicIP;
-    test(parseAddr4ˢ, () => {
+    test(parseAddr4ˢ, [GoFunc("TestNoAllocs.func8")] () => {
         var (ᴛ1, ᴛ2) = ParseAddr("1.2.3.4");
         sinkIP = panicIPʗ1(ᴛ1, ᴛ2);
     });
     var panicIPʗ2 = panicIP;
-    test(parseAddr6ˢ, () => {
+    test(parseAddr6ˢ, [GoFunc("TestNoAllocs.func9")] () => {
         var (ᴛ3, ᴛ4) = ParseAddr("::1");
         sinkIP = panicIPʗ2(ᴛ3, ᴛ4);
     });
-    test(mustParseAddrˢ, () => {
+    test(mustParseAddrˢ, [GoFunc("TestNoAllocs.func10")] () => {
         sinkIP = MustParseAddr("1.2.3.4");
     });
-    test(iPv6LinkLocalAllNodesˢ, () => {
+    test(iPv6LinkLocalAllNodesˢ, [GoFunc("TestNoAllocs.func11")] () => {
         sinkIP = IPv6LinkLocalAllNodes();
     });
-    test(iPv6LinkLocalAllRoutersˢ, () => {
+    test(iPv6LinkLocalAllRoutersˢ, [GoFunc("TestNoAllocs.func12")] () => {
         sinkIP = IPv6LinkLocalAllRouters();
     });
-    test(iPv6Loopbackˢ, () => {
+    test(iPv6Loopbackˢ, [GoFunc("TestNoAllocs.func13")] () => {
         sinkIP = IPv6Loopback();
     });
-    test(iPv6Unspecifiedˢ, () => {
+    test(iPv6Unspecifiedˢ, [GoFunc("TestNoAllocs.func14")] () => {
         sinkIP = IPv6Unspecified();
     });
 
     // Addr methods
-    test(addrIsZeroˢ, () => {
+    test(addrIsZeroˢ, [GoFunc("TestNoAllocs.func15")] () => {
         sinkBool = MustParseAddr("1.2.3.4").IsZero();
     });
-    test(addrBitLenˢ, () => {
+    test(addrBitLenˢ, [GoFunc("TestNoAllocs.func16")] () => {
         sinkBool = MustParseAddr("1.2.3.4").BitLen() == 8;
     });
-    test(addrZone4ˢ, () => {
+    test(addrZone4ˢ, [GoFunc("TestNoAllocs.func17")] () => {
         sinkBool = MustParseAddr("1.2.3.4").Zone() == ""u8;
     });
-    test(addrZone6ˢ, () => {
+    test(addrZone6ˢ, [GoFunc("TestNoAllocs.func18")] () => {
         sinkBool = MustParseAddr(fe801ˢ).Zone() == ""u8;
     });
-    test(addrZone6zoneˢ, () => {
+    test(addrZone6zoneˢ, [GoFunc("TestNoAllocs.func19")] () => {
         sinkBool = MustParseAddr(fe801Zoneˢ).Zone() == ""u8;
     });
-    test(addrCompareˢ, () => {
+    test(addrCompareˢ, [GoFunc("TestNoAllocs.func20")] () => {
         var a = MustParseAddr("1.2.3.4");
         var b = MustParseAddr("2.3.4.5");
         sinkBool = a.Compare(b) == 0;
     });
-    test(addrLessˢ, () => {
+    test(addrLessˢ, [GoFunc("TestNoAllocs.func21")] () => {
         var a = MustParseAddr("1.2.3.4");
         var b = MustParseAddr("2.3.4.5");
         sinkBool = a.Less(b);
     });
-    test(addrIs4ˢ, () => {
+    test(addrIs4ˢ, [GoFunc("TestNoAllocs.func22")] () => {
         sinkBool = MustParseAddr("1.2.3.4").Is4();
     });
-    test(addrIs6ˢ, () => {
+    test(addrIs6ˢ, [GoFunc("TestNoAllocs.func23")] () => {
         sinkBool = MustParseAddr(fe801ˢ).Is6();
     });
-    test(addrIs4In6ˢ, () => {
+    test(addrIs4In6ˢ, [GoFunc("TestNoAllocs.func24")] () => {
         sinkBool = MustParseAddr(fe801ˢ).Is4In6();
     });
-    test(addrUnmapˢ, () => {
+    test(addrUnmapˢ, [GoFunc("TestNoAllocs.func25")] () => {
         sinkIP = MustParseAddr(ffff2345ˢ).Unmap();
     });
-    test(addrWithZoneˢ, () => {
+    test(addrWithZoneˢ, [GoFunc("TestNoAllocs.func26")] () => {
         sinkIP = MustParseAddr(fe801ˢ).WithZone(""u8);
     });
-    test(addrIsGlobalUnicastˢ, () => {
+    test(addrIsGlobalUnicastˢ, [GoFunc("TestNoAllocs.func27")] () => {
         sinkBool = MustParseAddr(db81ˢ).IsGlobalUnicast();
     });
-    test(addrˢ, () => {
+    test(addrˢ, [GoFunc("TestNoAllocs.func28")] () => {
         sinkBool = MustParseAddr(fe801ˢ).IsInterfaceLocalMulticast();
     });
-    test(addrIsLinkLocalMulticastˢ, () => {
+    test(addrIsLinkLocalMulticastˢ, [GoFunc("TestNoAllocs.func29")] () => {
         sinkBool = MustParseAddr(fe801ˢ).IsLinkLocalMulticast();
     });
-    test(addrIsLinkLocalUnicastˢ, () => {
+    test(addrIsLinkLocalUnicastˢ, [GoFunc("TestNoAllocs.func30")] () => {
         sinkBool = MustParseAddr(fe801ˢ).IsLinkLocalUnicast();
     });
-    test(addrIsLoopbackˢ, () => {
+    test(addrIsLoopbackˢ, [GoFunc("TestNoAllocs.func31")] () => {
         sinkBool = MustParseAddr(fe801ˢ).IsLoopback();
     });
-    test(addrIsMulticastˢ, () => {
+    test(addrIsMulticastˢ, [GoFunc("TestNoAllocs.func32")] () => {
         sinkBool = MustParseAddr(fe801ˢ).IsMulticast();
     });
-    test(addrIsPrivateˢ, () => {
+    test(addrIsPrivateˢ, [GoFunc("TestNoAllocs.func33")] () => {
         sinkBool = MustParseAddr(fd001ˢ).IsPrivate();
     });
-    test(addrIsUnspecifiedˢ, () => {
+    test(addrIsUnspecifiedˢ, [GoFunc("TestNoAllocs.func34")] () => {
         sinkBool = IPv6Unspecified().IsUnspecified();
     });
     var panicPfxʗ1 = panicPfx;
-    test(addrPrefix4ˢ, () => {
+    test(addrPrefix4ˢ, [GoFunc("TestNoAllocs.func35")] () => {
         var (ᴛ5, ᴛ6) = MustParseAddr("1.2.3.4").Prefix(20);
         sinkPrefix = panicPfxʗ1(ᴛ5, ᴛ6);
     });
     var panicPfxʗ2 = panicPfx;
-    test(addrPrefix6ˢ, () => {
+    test(addrPrefix6ˢ, [GoFunc("TestNoAllocs.func36")] () => {
         var (ᴛ7, ᴛ8) = MustParseAddr(fe801ˢ).Prefix(64);
         sinkPrefix = panicPfxʗ2(ᴛ7, ᴛ8);
     });
-    test(addrAs16ˢ, () => {
+    test(addrAs16ˢ, [GoFunc("TestNoAllocs.func37")] () => {
         sinkIP16.Assign(MustParseAddr("1.2.3.4").As16());
     });
-    test(addrAs4ˢ, () => {
+    test(addrAs4ˢ, [GoFunc("TestNoAllocs.func38")] () => {
         sinkIP4.Assign(MustParseAddr("1.2.3.4").As4());
     });
-    test(addrNextˢ, () => {
+    test(addrNextˢ, [GoFunc("TestNoAllocs.func39")] () => {
         sinkIP = MustParseAddr("1.2.3.4").Next();
     });
-    test(addrPrevˢ, () => {
+    test(addrPrevˢ, [GoFunc("TestNoAllocs.func40")] () => {
         sinkIP = MustParseAddr("1.2.3.4").Prev();
     });
 
     // AddrPort constructors
-    test(addrPortFromˢ, () => {
+    test(addrPortFromˢ, [GoFunc("TestNoAllocs.func41")] () => {
         sinkAddrPort = AddrPortFrom(IPv4(1, 2, 3, 4), 22);
     });
     var panicIPPʗ1 = panicIPP;
-    test(parseAddrPortˢ, () => {
+    test(parseAddrPortˢ, [GoFunc("TestNoAllocs.func42")] () => {
         var (ᴛ9, ᴛ10) = ParseAddrPort("[::1]:1234");
         sinkAddrPort = panicIPPʗ1(ᴛ9, ᴛ10);
     });
-    test(mustParseAddrPortˢ, () => {
+    test(mustParseAddrPortˢ, [GoFunc("TestNoAllocs.func43")] () => {
         sinkAddrPort = MustParseAddrPort("[::1]:1234");
     });
 
     // Prefix constructors
-    test(prefixFromˢ, () => {
+    test(prefixFromˢ, [GoFunc("TestNoAllocs.func44")] () => {
         sinkPrefix = PrefixFrom(IPv4(1, 2, 3, 4), 32);
     });
     var panicPfxʗ3 = panicPfx;
-    test(parsePrefix4ˢ, () => {
+    test(parsePrefix4ˢ, [GoFunc("TestNoAllocs.func45")] () => {
         var (ᴛ11, ᴛ12) = ParsePrefix("1.2.3.4/20");
         sinkPrefix = panicPfxʗ3(ᴛ11, ᴛ12);
     });
     var panicPfxʗ4 = panicPfx;
-    test(parsePrefix6ˢ, () => {
+    test(parsePrefix6ˢ, [GoFunc("TestNoAllocs.func46")] () => {
         var (ᴛ13, ᴛ14) = ParsePrefix(fe80164ˢ);
         sinkPrefix = panicPfxʗ4(ᴛ13, ᴛ14);
     });
-    test(mustParsePrefixˢ, () => {
+    test(mustParsePrefixˢ, [GoFunc("TestNoAllocs.func47")] () => {
         sinkPrefix = MustParsePrefix("1.2.3.4/20");
     });
 
     // Prefix methods
-    test(prefixContainsˢ, () => {
+    test(prefixContainsˢ, [GoFunc("TestNoAllocs.func48")] () => {
         sinkBool = MustParsePrefix("1.2.3.0/24").Contains(MustParseAddr("1.2.3.4"));
     });
-    test(prefixOverlapsˢ, () => {
+    test(prefixOverlapsˢ, [GoFunc("TestNoAllocs.func49")] () => {
         var (a, b) = (MustParsePrefix("1.2.3.0/24"), MustParsePrefix("1.2.0.0/16"));
         sinkBool = a.Overlaps(b);
     });
-    test(prefixIsZeroˢ, () => {
+    test(prefixIsZeroˢ, [GoFunc("TestNoAllocs.func50")] () => {
         sinkBool = MustParsePrefix("1.2.0.0/16").IsZero();
     });
-    test(prefixIsSingleIPˢ, () => {
+    test(prefixIsSingleIPˢ, [GoFunc("TestNoAllocs.func51")] () => {
         sinkBool = MustParsePrefix("1.2.3.4/32").IsSingleIP();
     });
-    test(prefixMaskedˢ, () => {
+    test(prefixMaskedˢ, [GoFunc("TestNoAllocs.func52")] () => {
         sinkPrefix = MustParsePrefix("1.2.3.4/16").Masked();
     });
 }
@@ -2857,13 +2858,13 @@ public static void TestAddrStringAllocs(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestAddrStringAllocs.func1")] (ж<testing.T> tΔ1) => {
             if (optimizationOff && strings.HasPrefix(tcʗ1.name, ipv4InIpv6ˢ)) {
                 // Optimizations are required to remove some allocs.
                 tΔ1.Skipf("skipping on %v", testenv.Builder());
             }
             var tcʗ2 = tcʗ1;
-            nint allocs = (nint)testing.AllocsPerRun(1000, () => {
+            nint allocs = (nint)testing.AllocsPerRun(1000, [GoFunc("TestAddrStringAllocs.func1.1")] () => {
                 sinkString = tcʗ2.ip.String();
             });
             if (allocs != tcʗ1.wantAllocs) {

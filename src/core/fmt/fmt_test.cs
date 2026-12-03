@@ -16,8 +16,7 @@ using Δunicode = unicode_package;
 using @internal;
 using fmt = fmt_package;
 using static go.fmt_internal_test_package;
-using ꓸꓸꓸany = Span<any>;
-using static fmt_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class fmt_test_package {
 
@@ -74,9 +73,9 @@ internal static float64 negInf = Δmath.Inf(-1);
 internal static readonly ж<nint> ᏑintVar = new StaticBox<nint>(0);
 internal static ref nint intVar => ref ((StaticBox<nint>)ᏑintVar).ValueSlot;
 
-internal static readonly ж<array<nint>> ᏑΔarray = new StaticBox<array<nint>>(new nint[]{1, 2, 3, 4, 5}.array());
+internal static readonly ж<array<nint>> ᏑΔarray = new StaticBox<array<nint>>(array<nint>([1, 2, 3, 4, 5]));
 internal static ref array<nint> Δarray => ref ((StaticBox<array<nint>>)ᏑΔarray).ValueSlot;
-internal static readonly ж<array<any>> Ꮡiarray = new StaticBox<array<any>>(new any[]{(nint)1, (@string)"hello", 2.5D, default}.array());
+internal static readonly ж<array<any>> Ꮡiarray = new StaticBox<array<any>>(array<any>([(nint)1, (@string)"hello", 2.5D, default]));
 internal static ref array<any> iarray => ref ((StaticBox<array<any>>)Ꮡiarray).ValueSlot;
 internal static readonly ж<slice<nint>> ᏑΔslice = new StaticBox<slice<nint>>(Δarray[..]);
 internal static ref slice<nint> Δslice => ref ((StaticBox<slice<nint>>)ᏑΔslice).ValueSlot;
@@ -92,11 +91,7 @@ partial struct A {
 
 partial struct I /*num:nint*/;
 
-} partial class fmt_testᴛI {
-
-public static @string String(this I i) { return Sprintf("<%d>"u8, (nint)i); }
-
-} partial class fmt_test_package {
+internal static @string String⁔(/*this*/ I i) { return Sprintf("<%d>"u8, (nint)i); }
 
 partial struct B {
     public I I;
@@ -110,23 +105,15 @@ partial struct C {
 
 partial struct F /*num:nint*/;
 
-} partial class fmt_testᴛF {
-
-public static void Format(this F f, fmt.State s, rune c) {
+internal static void Format⁔(/*this*/ F f, fmt.State s, rune c) {
     Fprintf(new fmt_test_package.fmt_StateᴠWriter(s), "<%c=F(%d)>"u8, c, (nint)f);
 }
 
-} partial class fmt_test_package {
-
 partial struct G /*num:nint*/;
 
-} partial class fmt_testᴛG {
-
-public static @string GoString(this G g) {
+internal static @string GoString⁔(/*this*/ G g) {
     return Sprintf("GoString(%d)"u8, (nint)g);
 }
-
-} partial class fmt_test_package {
 
 partial struct S {
     public F F; // a struct field that Formats
@@ -143,26 +130,18 @@ partial struct P /*num:nint*/;
 internal static readonly ж<P> ᏑpValue = new StaticBox<P>(default(P));
 internal static ref P pValue => ref ((StaticBox<P>)ᏑpValue).ValueSlot;
 
-} partial class fmt_testᴛP {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string stringPˢ => ref stringPˢᵇ;
 private static readonly @string stringPˢᵇ = "String(p)"u8;
 
-public static @string String(this ref P p) {
+internal static @string String⁔(/*this*/ ref P p) {
     return stringPˢ;
 }
-
-} partial class fmt_test_package {
 
 // Fn is a function type with a String method.
 public delegate nint Fn();
 
-} partial class fmt_testᴛFn {
-
-public static @string String(this Fn fn) { return "String(fn)"; }
-
-} partial class fmt_test_package {
+internal static @string String⁔(/*this*/ Fn fn) { return "String(fn)"; }
 
 internal static Fn fnValue;
 
@@ -172,52 +151,204 @@ partial struct U {
     internal Fn fn;
 }
 
-internal static readonly ж<array<renamedUint8>> Ꮡbarray = new StaticBox<array<renamedUint8>>(new renamedUint8[]{1, 2, 3, 4, 5}.array());
+internal static readonly ж<array<renamedUint8>> Ꮡbarray = new StaticBox<array<renamedUint8>>(array<renamedUint8>([1, 2, 3, 4, 5]));
 internal static ref array<renamedUint8> barray => ref ((StaticBox<array<renamedUint8>>)Ꮡbarray).ValueSlot;
 internal static readonly ж<slice<renamedUint8>> Ꮡbslice = new StaticBox<slice<renamedUint8>>(barray[..]);
 internal static ref slice<renamedUint8> bslice => ref ((StaticBox<slice<renamedUint8>>)Ꮡbslice).ValueSlot;
 
 partial struct byteStringer /*num:byte*/;
 
-} partial class fmt_testᴛbyteStringer {
-
-internal static @string String(this byteStringer _) {
+internal static @string String⁔(/*this*/ byteStringer _) {
     return "X";
 }
-
-} partial class fmt_test_package {
 
 internal static slice<byteStringer> byteStringerSlice = [(rune)'h', (rune)'e', (rune)'l', (rune)'l', (rune)'o'];
 
 partial struct byteFormatter /*num:byte*/;
 
-} partial class fmt_testᴛbyteFormatter {
-
-internal static void Format(this byteFormatter _Δp0, fmt.State f, rune _Δp2) {
+internal static void Format⁔(/*this*/ byteFormatter _Δp0, fmt.State f, rune _Δp2) {
     Fprint(new fmt_test_package.fmt_StateᴠWriter(f), "X");
 }
-
-} partial class fmt_test_package {
 
 internal static slice<byteFormatter> byteFormatterSlice = [(rune)'h', (rune)'e', (rune)'l', (rune)'l', (rune)'o'];
 
 partial struct writeStringFormatter /*@string*/;
 
-} partial class fmt_testᴛwriteStringFormatter {
-
-internal static void Format(this writeStringFormatter sf, fmt.State f, rune c) {
+internal static void Format⁔(/*this*/ writeStringFormatter sf, fmt.State f, rune c) {
     var (sw, ok) = f._<Δio.StringWriter>(ᐧ); if (ok) {
         sw.WriteString("***"u8 + ((@string)sf) + "***"u8);
     }
 }
-
-} partial class fmt_test_package {
 
 partial struct fmtTestsᴛ1 /*dyn*/ {
     internal @string fmt;
     internal any val;
     internal @string @out;
 }
+internal static slice<byte> evalᴛ1ʗ = slice<byte>("abc"u8);
+internal static array<byte> evalᴛ2ʗ = array<byte>([(byte)'a', (byte)'b', (byte)'c']);
+internal static ж<array<byte>> evalᴛ3ʗ = Ꮡ(array<byte>([(byte)'a', (byte)'b', (byte)'c']));
+internal static slice<byte> evalᴛ4ʗ = slice<byte>("abc"u8);
+internal static slice<byte> evalᴛ5ʗ = slice<byte>("abc"u8);
+internal static slice<byte> evalᴛ6ʗ = slice<byte>(((@string)(new byte[]{0xff, 0xf0, 0x0f, 0xff})));
+internal static slice<byte> evalᴛ7ʗ = slice<byte>(((@string)(new byte[]{0xff, 0xf0, 0x0f, 0xff})));
+internal static slice<byte> evalᴛ8ʗ = slice<byte>(""u8);
+internal static slice<byte> evalᴛ9ʗ = slice<byte>(""u8);
+internal static slice<byte> evalᴛ10ʗ = slice<byte>(""u8);
+internal static slice<byte> evalᴛ11ʗ = slice<byte>(""u8);
+internal static slice<byte> evalᴛ12ʗ = slice<byte>("xyz"u8);
+internal static slice<byte> evalᴛ13ʗ = slice<byte>("xyz"u8);
+internal static slice<byte> evalᴛ14ʗ = slice<byte>("xyz"u8);
+internal static slice<byte> evalᴛ15ʗ = slice<byte>("xyz"u8);
+internal static slice<byte> evalᴛ16ʗ = slice<byte>("xyz"u8);
+internal static slice<byte> evalᴛ17ʗ = slice<byte>("xyz"u8);
+internal static slice<byte> evalᴛ18ʗ = slice<byte>("xyz"u8);
+internal static slice<byte> evalᴛ19ʗ = slice<byte>("xyz"u8);
+internal static slice<byte> evalᴛ20ʗ = slice<byte>("abc"u8);
+internal static slice<byte> evalᴛ21ʗ = slice<byte>("\u263a"u8);
+internal static slice<byte> evalᴛ22ʗ = slice<byte>("abc"u8);
+internal static slice<byte> evalᴛ23ʗ = slice<byte>("abc"u8);
+internal static slice<byte> evalᴛ24ʗ = slice<byte>("abcdefghijklmnopqrstuvwxyz"u8);
+internal static slice<byte> evalᴛ25ʗ = slice<byte>("abcdefghijklmnopqrstuvwxyz"u8);
+internal static slice<byte> evalᴛ26ʗ = slice<byte>("日本語日本語"u8);
+internal static slice<byte> evalᴛ27ʗ = slice<byte>("日本語日本語"u8);
+internal static slice<byte> evalᴛ28ʗ = slice<byte>("日本語日本語"u8);
+internal static slice<byte> evalᴛ29ʗ = slice<byte>("abc"u8);
+internal static slice<byte> evalᴛ30ʗ = slice<byte>("abc"u8);
+internal static slice<byte> evalᴛ31ʗ = slice<byte>("abcdefghijklmnopqrstuvwxyz"u8);
+internal static slice<byte> evalᴛ32ʗ = slice<byte>("abcdefghijklmnopqrstuvwxyz"u8);
+internal static slice<byte> evalᴛ33ʗ = slice<byte>("日本語日本語"u8);
+internal static slice<byte> evalᴛ34ʗ = slice<byte>("日本語"u8);
+internal static slice<byte> evalᴛ35ʗ = slice<byte>("日本語"u8);
+internal static slice<byte> evalᴛ36ʗ = slice<byte>("日本語日本語"u8);
+internal static @string evalᴛ37ʗ = zeroFill("-1", 63, "");
+internal static @string evalᴛ38ʗ = zeroFill("", 68, "1");
+internal static @string evalᴛ39ʗ = zeroFill("-", 67, "1");
+internal static @string evalᴛ40ʗ = zeroFill("0x", 68, "2a");
+internal static @string evalᴛ41ʗ = zeroFill("-", 68, "42");
+internal static @string evalᴛ42ʗ = zeroFill("+", 68, "42");
+internal static @string evalᴛ43ʗ = zeroFill(" ", 68, "42");
+internal static @string evalᴛ44ʗ = zeroFill("+", 68, "42");
+internal static @string evalᴛ45ʗ = zeroFill("U+", 68, "2A");
+internal static @string evalᴛ46ʗ = zeroFill("U+", 68, "65E5");
+internal static @string evalᴛ47ʗ = zeroFill("1.", 68, "");
+internal static @string evalᴛ48ʗ = zeroFill("-1.", 68, "");
+internal static complex128 evalᴛ49ʗ = complex(posInf, posInf);
+internal static complex128 evalᴛ50ʗ = complex(negInf, negInf);
+internal static complex128 evalᴛ51ʗ = complex(NaN, NaN);
+internal static complex128 evalᴛ52ʗ = complex(posInf, posInf);
+internal static complex128 evalᴛ53ʗ = complex(posInf, posInf);
+internal static complex128 evalᴛ54ʗ = complex(negInf, negInf);
+internal static complex128 evalᴛ55ʗ = complex(NaN, NaN);
+internal static complex128 evalᴛ56ʗ = complex(posInf, posInf);
+internal static complex128 evalᴛ57ʗ = complex(posInf, posInf);
+internal static complex128 evalᴛ58ʗ = complex(posInf, posInf);
+internal static complex128 evalᴛ59ʗ = complex(posInf, posInf);
+internal static complex128 evalᴛ60ʗ = complex(negInf, negInf);
+internal static complex128 evalᴛ61ʗ = complex(negInf, negInf);
+internal static complex128 evalᴛ62ʗ = complex(NaN, NaN);
+internal static complex128 evalᴛ63ʗ = complex(NaN, NaN);
+internal static complex128 evalᴛ64ʗ = complex(posInf, posInf);
+internal static complex128 evalᴛ65ʗ = complex(negInf, negInf);
+internal static complex128 evalᴛ66ʗ = complex(NaN, NaN);
+internal static array<byte> evalᴛ67ʗ = array<byte>([65, 66, 67]);
+internal static array<byte> evalᴛ68ʗ = array<byte>([65, 66, 67]);
+internal static array<byte> evalᴛ69ʗ = array<byte>([65, 66, 67]);
+internal static array<byte> evalᴛ70ʗ = array<byte>([65, 66, 67]);
+internal static array<byte> evalᴛ71ʗ = array<byte>([65, 66, 67]);
+internal static array<byte> evalᴛ72ʗ = array<byte>([65, 66, 67]);
+internal static array<byte> evalᴛ73ʗ = array<byte>([123]);
+internal static array<byte> evalᴛ74ʗ = array<byte>([1, 11, 111]);
+internal static array<byte> evalᴛ75ʗ = array<byte>([1, 11, 111]);
+internal static array<byte> evalᴛ76ʗ = array<byte>([1, 11, 111]);
+internal static array<byte> evalᴛ77ʗ = array<byte>([1, 11, 111]);
+internal static A evalᴛ78ʗ = new A(1, 2, "a", [1, 2]);
+internal static A evalᴛ79ʗ = new A(1, 2, "a", [1, 2]);
+internal static B evalᴛ80ʗ = new B(1, 2);
+internal static C evalᴛ81ʗ = new C(1, new B(2, 3));
+internal static reflect.Value evalᴛ82ʗ = reflect.ValueOf((I)23);
+internal static A evalᴛ83ʗ = new A(1, 2, "a", [1, 2]);
+internal static channel<nint> evalᴛ84ʗ = new channel<nint>(0);
+internal static SI evalᴛ85ʗ = new SI();
+internal static reflect.Value evalᴛ86ʗ = reflect.ValueOf(TestFmtInterface);
+internal static reflect.Value evalᴛ87ʗ = reflect.ValueOf(((Func<G, @string>)(fmt_test_package.GoString⁔)));
+internal static reflect.Value evalᴛ88ʗ = reflect.ValueOf(() => ((G)23).GoString());
+internal static reflect.Value evalᴛ89ʗ = reflect.ValueOf((G)23);
+internal static reflect.Value evalᴛ90ʗ = evalᴛ89ʗ.Method(0);
+internal static reflect.Value evalᴛ91ʗ = reflect.ValueOf(((Func<Fn, @string>)(fmt_test_package.String⁔)));
+internal static reflect.Value evalᴛ92ʗ = reflect.ValueOf((fnValue).OrTypedNilFunc());
+internal static array<Fn> evalᴛ93ʗ = array<Fn>([fnValue]);
+internal static array<Fn> evalᴛ94ʗ = array<Fn>([fnValue]);
+internal static reflect.Value evalᴛ95ʗ = reflect.ValueOf(evalᴛ94ʗ);
+internal static Fn recvᴛ1ʗ = fnValue;
+internal static reflect.Value evalᴛ96ʗ = reflect.ValueOf(() => recvᴛ1ʗ.String());
+internal static reflect.Value evalᴛ97ʗ = reflect.ValueOf((fnValue).OrTypedNilFunc());
+internal static reflect.Value evalᴛ98ʗ = evalᴛ97ʗ.Method(0);
+internal static reflect.Value evalᴛ99ʗ = reflect.ValueOf((new U().u).OrTypedNilFunc());
+internal static U evalᴛ100ʗ = new U();
+internal static reflect.Value evalᴛ101ʗ = reflect.ValueOf(evalᴛ100ʗ);
+internal static reflect.Value evalᴛ102ʗ = evalᴛ101ʗ.Field(0);
+internal static reflect.Value evalᴛ103ʗ = reflect.ValueOf((new U(fn: fnValue).fn).OrTypedNilFunc());
+internal static U evalᴛ104ʗ = new U(fn: fnValue);
+internal static reflect.Value evalᴛ105ʗ = reflect.ValueOf(evalᴛ104ʗ);
+internal static reflect.Value evalᴛ106ʗ = evalᴛ105ʗ.Field(1);
+internal static reflect.Value evalᴛ107ʗ = reflect.ValueOf(TestFmtInterface);
+internal static reflect.Value evalᴛ108ʗ = reflect.ValueOf(((Func<G, @string>)(fmt_test_package.GoString⁔)));
+internal static reflect.Value evalᴛ109ʗ = reflect.ValueOf(() => ((G)23).GoString());
+internal static reflect.Value evalᴛ110ʗ = reflect.ValueOf((G)23);
+internal static reflect.Value evalᴛ111ʗ = evalᴛ110ʗ.Method(0);
+internal static reflect.Value evalᴛ112ʗ = reflect.ValueOf(((Func<Fn, @string>)(fmt_test_package.String⁔)));
+internal static reflect.Value evalᴛ113ʗ = reflect.ValueOf((fnValue).OrTypedNilFunc());
+internal static array<Fn> evalᴛ114ʗ = array<Fn>([fnValue]);
+internal static array<Fn> evalᴛ115ʗ = array<Fn>([fnValue]);
+internal static reflect.Value evalᴛ116ʗ = reflect.ValueOf(evalᴛ115ʗ);
+internal static Fn recvᴛ2ʗ = fnValue;
+internal static reflect.Value evalᴛ117ʗ = reflect.ValueOf(() => recvᴛ2ʗ.String());
+internal static reflect.Value evalᴛ118ʗ = reflect.ValueOf((fnValue).OrTypedNilFunc());
+internal static reflect.Value evalᴛ119ʗ = evalᴛ118ʗ.Method(0);
+internal static reflect.Value evalᴛ120ʗ = reflect.ValueOf((new U().u).OrTypedNilFunc());
+internal static U evalᴛ121ʗ = new U();
+internal static reflect.Value evalᴛ122ʗ = reflect.ValueOf(evalᴛ121ʗ);
+internal static reflect.Value evalᴛ123ʗ = evalᴛ122ʗ.Field(0);
+internal static reflect.Value evalᴛ124ʗ = reflect.ValueOf((new U(fn: fnValue).fn).OrTypedNilFunc());
+internal static U evalᴛ125ʗ = new U(fn: fnValue);
+internal static reflect.Value evalᴛ126ʗ = reflect.ValueOf(evalᴛ125ʗ);
+internal static reflect.Value evalᴛ127ʗ = evalᴛ126ʗ.Field(1);
+internal static reflect.Value evalᴛ128ʗ = reflect.ValueOf(slice<byte>([]));
+internal static reflect.Value evalᴛ129ʗ = reflect.ValueOf(slice<uint8>([]));
+internal static ж<slice<byte>> evalᴛ130ʗ = Ꮡ(slice<byte>([]));
+internal static ж<slice<byte>> evalᴛ131ʗ = Ꮡ(slice<byte>([]));
+internal static array<byte> evalᴛ132ʗ = new byte[]{}.array(3);
+internal static array<uint8> evalᴛ133ʗ = new uint8[]{}.array(3);
+internal static slice<byte> evalᴛ134ʗ = slice<byte>("hello"u8);
+internal static S evalᴛ135ʗ = new S((F)4, (G)5);
+internal static S evalᴛ136ʗ = new S((F)7, (G)8);
+internal static reflect.Value evalᴛ137ʗ = reflect.ValueOf(default);
+internal static channel<nint> evalᴛ138ʗ = new channel<nint>(0);
+internal static map<nint, nint> evalᴛ139ʗ = new map<nint, nint>();
+internal static time.Month evalᴛ140ʗ = new time.Time().Month();
+internal static time.Month evalᴛ141ʗ = new time.Time().Month();
+internal static map<float64, nint> evalᴛ142ʗ = new map<float64, nint>{[NaN] = 1, [NaN] = 1};
+internal static A evalᴛ143ʗ = new A();
+internal static reflect.Value evalᴛ144ʗ = reflect.ValueOf(evalᴛ143ʗ);
+internal static reflect.Value evalᴛ145ʗ = evalᴛ144ʗ.Field(0);
+internal static @string evalᴛ146ʗ = evalᴛ145ʗ.String();
+internal static A evalᴛ147ʗ = new A();
+internal static reflect.Value evalᴛ148ʗ = reflect.ValueOf(evalᴛ147ʗ);
+internal static reflect.Value evalᴛ149ʗ = evalᴛ148ʗ.Field(0);
+internal static reflect.Value evalᴛ150ʗ = reflect.ValueOf("hello");
+internal static reflect.Value evalᴛ151ʗ = reflect.ValueOf("hello");
+internal static reflect.Value evalᴛ152ʗ = reflect.ValueOf((nint)256);
+internal static reflect.Value evalᴛ153ʗ = new reflect.Value();
+internal static ж<reflect.Value> evalᴛ154ʗ = Ꮡ(new reflect.Value());
+internal static reflect.Value evalᴛ155ʗ = new reflect.Value();
+internal static SI evalᴛ156ʗ = new SI(evalᴛ155ʗ);
+internal static array<byte> evalᴛ157ʗ = array<byte>([0]);
+internal static array<uint8> evalᴛ158ʗ = array<uint8>([0]);
+internal static channel<nint> evalᴛ159ʗ = new channel<nint>(0);
+internal static reflect.Value evalᴛ160ʗ = reflect.ValueOf((renamedInt)0);
+internal static Fn recvᴛ3ʗ = fnValue;
+internal static Fn recvᴛ4ʗ = fnValue;
 internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%d", (nint)12345, "12345"),
     new("%v", (nint)12345, "12345"),
@@ -243,25 +374,25 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%# X", (@string)"xyz", "0X78 0X79 0X7A"),
 
     // basic bytes
-    new("%s", slice<byte>("abc"u8), "abc"),
-    new("%s", new byte[]{(byte)'a', (byte)'b', (byte)'c'}.array(), "abc"),
-    new("%s", Ꮡ(new byte[]{(byte)'a', (byte)'b', (byte)'c'}.array()), "&abc"),
-    new("%q", slice<byte>("abc"u8), @"""abc"""),
-    new("%x", slice<byte>("abc"u8), "616263"),
-    new("%x", slice<byte>(((@string)(new byte[]{0xff, 0xf0, 0x0f, 0xff}))), "fff00fff"),
-    new("%X", slice<byte>(((@string)(new byte[]{0xff, 0xf0, 0x0f, 0xff}))), "FFF00FFF"),
-    new("%x", slice<byte>(""u8), ""),
-    new("% x", slice<byte>(""u8), ""),
-    new("%#x", slice<byte>(""u8), ""),
-    new("%# x", slice<byte>(""u8), ""),
-    new("%x", slice<byte>("xyz"u8), "78797a"),
-    new("%X", slice<byte>("xyz"u8), "78797A"),
-    new("% x", slice<byte>("xyz"u8), "78 79 7a"),
-    new("% X", slice<byte>("xyz"u8), "78 79 7A"),
-    new("%#x", slice<byte>("xyz"u8), "0x78797a"),
-    new("%#X", slice<byte>("xyz"u8), "0X78797A"),
-    new("%# x", slice<byte>("xyz"u8), "0x78 0x79 0x7a"),
-    new("%# X", slice<byte>("xyz"u8), "0X78 0X79 0X7A"),
+    new("%s", evalᴛ1ʗ, "abc"),
+    new("%s", evalᴛ2ʗ, "abc"),
+    new("%s", evalᴛ3ʗ, "&abc"),
+    new("%q", evalᴛ4ʗ, @"""abc"""),
+    new("%x", evalᴛ5ʗ, "616263"),
+    new("%x", evalᴛ6ʗ, "fff00fff"),
+    new("%X", evalᴛ7ʗ, "FFF00FFF"),
+    new("%x", evalᴛ8ʗ, ""),
+    new("% x", evalᴛ9ʗ, ""),
+    new("%#x", evalᴛ10ʗ, ""),
+    new("%# x", evalᴛ11ʗ, ""),
+    new("%x", evalᴛ12ʗ, "78797a"),
+    new("%X", evalᴛ13ʗ, "78797A"),
+    new("% x", evalᴛ14ʗ, "78 79 7a"),
+    new("% X", evalᴛ15ʗ, "78 79 7A"),
+    new("%#x", evalᴛ16ʗ, "0x78797a"),
+    new("%#X", evalᴛ17ʗ, "0X78797A"),
+    new("%# x", evalᴛ18ʗ, "0x78 0x79 0x7a"),
+    new("%# X", evalᴛ19ʗ, "0X78 0X79 0X7A"),
 
     // escaped strings
     new("%q", (@string)""u8, @""""""),
@@ -374,39 +505,39 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
 
     // width
     new("%5s", (@string)"abc", "  abc"),
-    new("%5s", slice<byte>("abc"u8), "  abc"),
+    new("%5s", evalᴛ20ʗ, "  abc"),
     new("%2s", (@string)"\u263a", " ☺"),
-    new("%2s", slice<byte>("\u263a"u8), " ☺"),
+    new("%2s", evalᴛ21ʗ, " ☺"),
     new("%-5s", (@string)"abc", "abc  "),
-    new("%-5s", slice<byte>("abc"u8), "abc  "),
+    new("%-5s", evalᴛ22ʗ, "abc  "),
     new("%05s", (@string)"abc", "00abc"),
-    new("%05s", slice<byte>("abc"u8), "00abc"),
+    new("%05s", evalᴛ23ʗ, "00abc"),
     new("%5s", (@string)"abcdefghijklmnopqrstuvwxyz", "abcdefghijklmnopqrstuvwxyz"),
-    new("%5s", slice<byte>("abcdefghijklmnopqrstuvwxyz"u8), "abcdefghijklmnopqrstuvwxyz"),
+    new("%5s", evalᴛ24ʗ, "abcdefghijklmnopqrstuvwxyz"),
     new("%.5s", (@string)"abcdefghijklmnopqrstuvwxyz", "abcde"),
-    new("%.5s", slice<byte>("abcdefghijklmnopqrstuvwxyz"u8), "abcde"),
+    new("%.5s", evalᴛ25ʗ, "abcde"),
     new("%.0s", (@string)"日本語日本語", ""),
-    new("%.0s", slice<byte>("日本語日本語"u8), ""),
+    new("%.0s", evalᴛ26ʗ, ""),
     new("%.5s", (@string)"日本語日本語", "日本語日本"),
-    new("%.5s", slice<byte>("日本語日本語"u8), "日本語日本"),
+    new("%.5s", evalᴛ27ʗ, "日本語日本"),
     new("%.10s", (@string)"日本語日本語", "日本語日本語"),
-    new("%.10s", slice<byte>("日本語日本語"u8), "日本語日本語"),
+    new("%.10s", evalᴛ28ʗ, "日本語日本語"),
     new("%08q", (@string)"abc", @"000""abc"""),
-    new("%08q", slice<byte>("abc"u8), @"000""abc"""),
+    new("%08q", evalᴛ29ʗ, @"000""abc"""),
     new("%-8q", (@string)"abc", @"""abc""   "),
-    new("%-8q", slice<byte>("abc"u8), @"""abc""   "),
+    new("%-8q", evalᴛ30ʗ, @"""abc""   "),
     new("%.5q", (@string)"abcdefghijklmnopqrstuvwxyz", @"""abcde"""),
-    new("%.5q", slice<byte>("abcdefghijklmnopqrstuvwxyz"u8), @"""abcde"""),
+    new("%.5q", evalᴛ31ʗ, @"""abcde"""),
     new("%.5x", (@string)"abcdefghijklmnopqrstuvwxyz", "6162636465"),
-    new("%.5x", slice<byte>("abcdefghijklmnopqrstuvwxyz"u8), "6162636465"),
+    new("%.5x", evalᴛ32ʗ, "6162636465"),
     new("%.3q", (@string)"日本語日本語", @"""日本語"""),
-    new("%.3q", slice<byte>("日本語日本語"u8), @"""日本語"""),
+    new("%.3q", evalᴛ33ʗ, @"""日本語"""),
     new("%.1q", (@string)"日本語", @"""日"""),
-    new("%.1q", slice<byte>("日本語"u8), @"""日"""),
+    new("%.1q", evalᴛ34ʗ, @"""日"""),
     new("%.1x", (@string)"日本語", "e6"),
-    new("%.1X", slice<byte>("日本語"u8), "E6"),
+    new("%.1X", evalᴛ35ʗ, "E6"),
     new("%10.1q", (@string)"日本語日本語", @"       ""日"""),
-    new("%10.1q", slice<byte>("日本語日本語"u8), @"       ""日"""),
+    new("%10.1q", evalᴛ36ʗ, @"       ""日"""),
     new("%10v", default, "     <nil>"),
     new("%-10v", default, "<nil>     "),
 
@@ -434,7 +565,7 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%#b", (nint)(-6), "-0b110"),
     new("%b", ~(uint32)0, "11111111111111111111111111111111"),
     new("%b", ~(uint64)0, "1111111111111111111111111111111111111111111111111111111111111111"),
-    new("%b", (int64)(-9223372036854775808L), zeroFill("-1", 63, "")),
+    new("%b", (int64)(-9223372036854775808L), evalᴛ37ʗ),
     new("%o", (nint)668, "1234"),
     new("%o", (nint)(-668), "-1234"),
     new("%#o", (nint)668, "01234"),
@@ -465,13 +596,13 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%-#20.8o", (nint)668, "00001234            "),
 
     // Test correct f.intbuf overflow checks.
-    new("%068d", (nint)1, zeroFill("", 68, "1")),
-    new("%068d", (nint)(-1), zeroFill("-", 67, "1")),
-    new("%#.68x", (nint)42, zeroFill("0x", 68, "2a")),
-    new("%.68d", (nint)(-42), zeroFill("-", 68, "42")),
-    new("%+.68d", (nint)42, zeroFill("+", 68, "42")),
-    new("% .68d", (nint)42, zeroFill(" ", 68, "42")),
-    new("% +.68d", (nint)42, zeroFill("+", 68, "42")),
+    new("%068d", (nint)1, evalᴛ38ʗ),
+    new("%068d", (nint)(-1), evalᴛ39ʗ),
+    new("%#.68x", (nint)42, evalᴛ40ʗ),
+    new("%.68d", (nint)(-42), evalᴛ41ʗ),
+    new("%+.68d", (nint)42, evalᴛ42ʗ),
+    new("% .68d", (nint)42, evalᴛ43ʗ),
+    new("% +.68d", (nint)42, evalᴛ44ʗ),
 
     // unicode format
     new("%U", (nint)0, "U+0000"),
@@ -489,8 +620,8 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%#-14.6U", (rune)'⌘', "U+002318 '⌘'  "),
     new("%#014.6U", (rune)'⌘', "  U+002318 '⌘'"),
     new("%#-014.6U", (rune)'⌘', "U+002318 '⌘'  "),
-    new("%.68U", (nuint)42, zeroFill("U+", 68, "2A")),
-    new("%#.68U", (rune)'日', zeroFill("U+", 68, "65E5") + " '日'"u8),
+    new("%.68U", (nuint)42, evalᴛ45ʗ),
+    new("%#.68U", (rune)'日', evalᴛ46ʗ + " '日'"u8),
 
     // floats
     new("%+.3e", 0.0D, "+0.000e+00"),
@@ -564,8 +695,8 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%.4b", (float32)1.0F, "8388608p-23"),
     new("%.4b", -1.0D, "-4503599627370496p-52"),
     // Test correct f.intbuf boundary checks.
-    new("%.68f", 1.0D, zeroFill("1.", 68, "")),
-    new("%.68f", -1.0D, zeroFill("-1.", 68, "")),
+    new("%.68f", 1.0D, evalᴛ47ʗ),
+    new("%.68f", -1.0D, evalᴛ48ʗ),
     // float infinites and NaNs
     new("%f", posInf, "+Inf"),
     new("%.1f", negInf, "-Inf"),
@@ -646,25 +777,25 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%.4b", 1D + 2D.i(), "(4503599627370496p-52+4503599627370496p-51i)"),
     new("%.4b", (complex64)(1F + 2F.i()), "(8388608p-23+8388608p-22i)"),
     // complex infinites and NaNs
-    new("%f", complex(posInf, posInf), "(+Inf+Infi)"),
-    new("%f", complex(negInf, negInf), "(-Inf-Infi)"),
-    new("%f", complex(NaN, NaN), "(NaN+NaNi)"),
-    new("%.1f", complex(posInf, posInf), "(+Inf+Infi)"),
-    new("% f", complex(posInf, posInf), "( Inf+Infi)"),
-    new("% f", complex(negInf, negInf), "(-Inf-Infi)"),
-    new("% f", complex(NaN, NaN), "( NaN+NaNi)"),
-    new("%8e", complex(posInf, posInf), "(    +Inf    +Infi)"),
-    new("%8x", complex(posInf, posInf), "(    +Inf    +Infi)"),
-    new("% 8E", complex(posInf, posInf), "(     Inf    +Infi)"),
-    new("% 8X", complex(posInf, posInf), "(     Inf    +Infi)"),
-    new("%+8f", complex(negInf, negInf), "(    -Inf    -Infi)"),
-    new("% +8g", complex(negInf, negInf), "(    -Inf    -Infi)"),
-    new("% -8G", complex(NaN, NaN), "( NaN    +NaN    i)"),
-    new("%+-8b", complex(NaN, NaN), "(+NaN    +NaN    i)"),
+    new("%f", evalᴛ49ʗ, "(+Inf+Infi)"),
+    new("%f", evalᴛ50ʗ, "(-Inf-Infi)"),
+    new("%f", evalᴛ51ʗ, "(NaN+NaNi)"),
+    new("%.1f", evalᴛ52ʗ, "(+Inf+Infi)"),
+    new("% f", evalᴛ53ʗ, "( Inf+Infi)"),
+    new("% f", evalᴛ54ʗ, "(-Inf-Infi)"),
+    new("% f", evalᴛ55ʗ, "( NaN+NaNi)"),
+    new("%8e", evalᴛ56ʗ, "(    +Inf    +Infi)"),
+    new("%8x", evalᴛ57ʗ, "(    +Inf    +Infi)"),
+    new("% 8E", evalᴛ58ʗ, "(     Inf    +Infi)"),
+    new("% 8X", evalᴛ59ʗ, "(     Inf    +Infi)"),
+    new("%+8f", evalᴛ60ʗ, "(    -Inf    -Infi)"),
+    new("% +8g", evalᴛ61ʗ, "(    -Inf    -Infi)"),
+    new("% -8G", evalᴛ62ʗ, "( NaN    +NaN    i)"),
+    new("%+-8b", evalᴛ63ʗ, "(+NaN    +NaN    i)"),
     // Zero padding does not apply to infinities and NaN.
-    new("%08f", complex(posInf, posInf), "(    +Inf    +Infi)"),
-    new("%-08g", complex(negInf, negInf), "(-Inf    -Inf    i)"),
-    new("%-08G", complex(NaN, NaN), "(NaN     +NaN    i)"),
+    new("%08f", evalᴛ64ʗ, "(    +Inf    +Infi)"),
+    new("%-08g", evalᴛ65ʗ, "(-Inf    -Inf    i)"),
+    new("%-08G", evalᴛ66ʗ, "(NaN     +NaN    i)"),
 
     // old test/fmt_test.go
     new("%e", 1.0D, "1.000000e+00"),
@@ -730,13 +861,13 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%v", Ꮡbslice, "&[1 2 3 4 5]"),
 
     // byte arrays and slices with %b,%c,%d,%o,%U and %v
-    new("%b", new byte[]{65, 66, 67}.array(), "[1000001 1000010 1000011]"),
-    new("%c", new byte[]{65, 66, 67}.array(), "[A B C]"),
-    new("%d", new byte[]{65, 66, 67}.array(), "[65 66 67]"),
-    new("%o", new byte[]{65, 66, 67}.array(), "[101 102 103]"),
-    new("%U", new byte[]{65, 66, 67}.array(), "[U+0041 U+0042 U+0043]"),
-    new("%v", new byte[]{65, 66, 67}.array(), "[65 66 67]"),
-    new("%v", new byte[]{123}.array(), "[123]"),
+    new("%b", evalᴛ67ʗ, "[1000001 1000010 1000011]"),
+    new("%c", evalᴛ68ʗ, "[A B C]"),
+    new("%d", evalᴛ69ʗ, "[65 66 67]"),
+    new("%o", evalᴛ70ʗ, "[101 102 103]"),
+    new("%U", evalᴛ71ʗ, "[U+0041 U+0042 U+0043]"),
+    new("%v", evalᴛ72ʗ, "[65 66 67]"),
+    new("%v", evalᴛ73ʗ, "[123]"),
     new("%012v", slice<byte>([]), "[]"),
     new("%#012v", slice<byte>([]), "[]byte{}"),
     new("%6v", slice<byte>([1, 11, 111]), "[     1     11    111]"),
@@ -750,14 +881,14 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%#-06v", slice<byte>([1, 11, 111]), "[]byte{0x1   , 0xb   , 0x6f  }"),
     // f.space should and f.plus should not have an effect with %v.
     new("% v", slice<byte>([1, 11, 111]), "[ 1  11  111]"),
-    new("%+v", new byte[]{1, 11, 111}.array(), "[1 11 111]"),
+    new("%+v", evalᴛ74ʗ, "[1 11 111]"),
     new("%# -6v", slice<byte>([1, 11, 111]), "[]byte{ 0x1  ,  0xb  ,  0x6f }"),
-    new("%#+-6v", new byte[]{1, 11, 111}.array(), "[3]uint8{0x1   , 0xb   , 0x6f  }"),
+    new("%#+-6v", evalᴛ75ʗ, "[3]uint8{0x1   , 0xb   , 0x6f  }"),
     // f.space and f.plus should have an effect with %d.
     new("% d", slice<byte>([1, 11, 111]), "[ 1  11  111]"),
-    new("%+d", new byte[]{1, 11, 111}.array(), "[+1 +11 +111]"),
+    new("%+d", evalᴛ76ʗ, "[+1 +11 +111]"),
     new("%# -6d", slice<byte>([1, 11, 111]), "[ 1      11     111  ]"),
-    new("%#+-6d", new byte[]{1, 11, 111}.array(), "[+1     +11    +111  ]"),
+    new("%#+-6d", evalᴛ77ʗ, "[+1     +11    +111  ]"),
 
     // floates with %v
     new("%v", 1.2345678D, "1.2345678"),
@@ -768,12 +899,12 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%v", (complex64)(1F + 2F.i()), "(1+2i)"),
 
     // structs
-    new("%v", new A(1, 2, "a", [1, 2]), @"{1 2 a [1 2]}"),
-    new("%+v", new A(1, 2, "a", [1, 2]), @"{i:1 j:2 s:a x:[1 2]}"),
+    new("%v", evalᴛ78ʗ, @"{1 2 a [1 2]}"),
+    new("%+v", evalᴛ79ʗ, @"{i:1 j:2 s:a x:[1 2]}"),
 
     // +v on structs with Stringable items
-    new("%+v", new B(1, 2), @"{I:<1> j:2}"),
-    new("%+v", new C(1, new B(2, 3)), @"{i:1 B:{I:<2> j:3}}"),
+    new("%+v", evalᴛ80ʗ, @"{I:<1> j:2}"),
+    new("%+v", evalᴛ81ʗ, @"{i:1 B:{I:<2> j:3}}"),
 
     // other formats on Stringable items
     new("%s", (I)23, @"<23>"),
@@ -784,18 +915,18 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     // Stringer applies only to string formats.
     new("%d", (I)23, @"23"),
     // Stringer applies to the extracted value.
-    new("%s", reflect.ValueOf((I)23), @"<23>"),
+    new("%s", evalᴛ82ʗ, @"<23>"),
 
     // go syntax
-    new("%#v", new A(1, 2, "a", [1, 2]), @"fmt_test.A{i:1, j:0x2, s:""a"", x:[]int{1, 2}}"),
+    new("%#v", evalᴛ83ʗ, @"fmt_test.A{i:1, j:0x2, s:""a"", x:[]int{1, 2}}"),
     new("%#v", @new<byte>(), "(*uint8)(0xPTR)"),
-    new("%#v", new channel<nint>(0), "(chan int)(0xPTR)"),
+    new("%#v", evalᴛ84ʗ, "(chan int)(0xPTR)"),
     new("%#v", (uint64)(18446744073709551615UL), "0xffffffffffffffff"),
     new("%#v", (nint)1000000000, "1000000000"),
     new("%#v", new map<@string, nint>{["a"] = 1}, @"map[string]int{""a"":1}"),
     new("%#v", new map<@string, B>{["a"] = new(1, 2)}, @"map[string]fmt_test.B{""a"":fmt_test.B{I:1, j:2}}"),
     new("%#v", slice<@string>(["a", "b"]), @"[]string{""a"", ""b""}"),
-    new("%#v", new SI(), @"fmt_test.SI{I:interface {}(nil)}"),
+    new("%#v", evalᴛ85ʗ, @"fmt_test.SI{I:interface {}(nil)}"),
     new("%#v", slice<nint>(default), @"[]int(nil)"),
     new("%#v", slice<nint>([]), @"[]int{}"),
     new("%#v", Δarray.Clone(), @"[5]int{1, 2, 3, 4, 5}"),
@@ -813,51 +944,51 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
 
     // functions
     new("%v", TestFmtInterface, "0xPTR"), // simple function
-    new("%v", reflect.ValueOf(TestFmtInterface), "0xPTR"),
-    new("%v", ((Func<G, @string>)(fmt_testᴛG.GoString)), "0xPTR"), // method expression
-    new("%v", reflect.ValueOf(((Func<G, @string>)(fmt_testᴛG.GoString))), "0xPTR"),
+    new("%v", evalᴛ86ʗ, "0xPTR"),
+    new("%v", ((Func<G, @string>)(fmt_test_package.GoString⁔)), "0xPTR"), // method expression
+    new("%v", evalᴛ87ʗ, "0xPTR"),
     new("%v", () => ((G)23).GoString(), "0xPTR"), // method value
-    new("%v", reflect.ValueOf(() => ((G)23).GoString()), "0xPTR"),
-    new("%v", reflect.ValueOf((G)23).Method(0), "0xPTR"),
-    new("%v", ((Func<Fn, @string>)(fmt_testᴛFn.String)), "0xPTR"), // method of function type
-    new("%v", reflect.ValueOf(((Func<Fn, @string>)(fmt_testᴛFn.String))), "0xPTR"),
+    new("%v", evalᴛ88ʗ, "0xPTR"),
+    new("%v", evalᴛ90ʗ, "0xPTR"),
+    new("%v", ((Func<Fn, @string>)(fmt_test_package.String⁔)), "0xPTR"), // method of function type
+    new("%v", evalᴛ91ʗ, "0xPTR"),
     new("%v", (fnValue).OrTypedNilFunc(), "String(fn)"), // variable of function type with String method
-    new("%v", reflect.ValueOf((fnValue).OrTypedNilFunc()), "String(fn)"),
-    new("%v", new Fn[]{fnValue}.array(), "[String(fn)]"), // array of function type with String method
-    new("%v", reflect.ValueOf(new Fn[]{fnValue}.array()), "[String(fn)]"),
-    new("%v", () => fnValue.String(), "0xPTR"), // method value from function type
-    new("%v", reflect.ValueOf(() => fnValue.String()), "0xPTR"),
-    new("%v", reflect.ValueOf((fnValue).OrTypedNilFunc()).Method(0), "0xPTR"),
+    new("%v", evalᴛ92ʗ, "String(fn)"),
+    new("%v", evalᴛ93ʗ, "[String(fn)]"), // array of function type with String method
+    new("%v", evalᴛ95ʗ, "[String(fn)]"),
+    new("%v", () => recvᴛ3ʗ.String(), "0xPTR"), // method value from function type
+    new("%v", evalᴛ96ʗ, "0xPTR"),
+    new("%v", evalᴛ98ʗ, "0xPTR"),
     new("%v", (new U().u).OrTypedNilFunc(), "<nil>"), // unexported function field
-    new("%v", reflect.ValueOf((new U().u).OrTypedNilFunc()), "<nil>"),
-    new("%v", reflect.ValueOf(new U()).Field(0), "<nil>"),
+    new("%v", evalᴛ99ʗ, "<nil>"),
+    new("%v", evalᴛ102ʗ, "<nil>"),
     new("%v", (new U(fn: fnValue).fn).OrTypedNilFunc(), "String(fn)"), // unexported field of function type with String method
-    new("%v", reflect.ValueOf((new U(fn: fnValue).fn).OrTypedNilFunc()), "String(fn)"),
-    new("%v", reflect.ValueOf(new U(fn: fnValue)).Field(1), "<nil>"),
+    new("%v", evalᴛ103ʗ, "String(fn)"),
+    new("%v", evalᴛ106ʗ, "<nil>"),
 
     // functions with go syntax
     new("%#v", TestFmtInterface, "(func(*testing.T))(0xPTR)"), // simple function
-    new("%#v", reflect.ValueOf(TestFmtInterface), "(func(*testing.T))(0xPTR)"),
-    new("%#v", ((Func<G, @string>)(fmt_testᴛG.GoString)), "(func(fmt_test.G) string)(0xPTR)"), // method expression
-    new("%#v", reflect.ValueOf(((Func<G, @string>)(fmt_testᴛG.GoString))), "(func(fmt_test.G) string)(0xPTR)"),
+    new("%#v", evalᴛ107ʗ, "(func(*testing.T))(0xPTR)"),
+    new("%#v", ((Func<G, @string>)(fmt_test_package.GoString⁔)), "(func(fmt_test.G) string)(0xPTR)"), // method expression
+    new("%#v", evalᴛ108ʗ, "(func(fmt_test.G) string)(0xPTR)"),
     new("%#v", () => ((G)23).GoString(), "(func() string)(0xPTR)"), // method value
-    new("%#v", reflect.ValueOf(() => ((G)23).GoString()), "(func() string)(0xPTR)"),
-    new("%#v", reflect.ValueOf((G)23).Method(0), "(func() string)(0xPTR)"),
-    new("%#v", ((Func<Fn, @string>)(fmt_testᴛFn.String)), "(func(fmt_test.Fn) string)(0xPTR)"), // method of function type
-    new("%#v", reflect.ValueOf(((Func<Fn, @string>)(fmt_testᴛFn.String))), "(func(fmt_test.Fn) string)(0xPTR)"),
+    new("%#v", evalᴛ109ʗ, "(func() string)(0xPTR)"),
+    new("%#v", evalᴛ111ʗ, "(func() string)(0xPTR)"),
+    new("%#v", ((Func<Fn, @string>)(fmt_test_package.String⁔)), "(func(fmt_test.Fn) string)(0xPTR)"), // method of function type
+    new("%#v", evalᴛ112ʗ, "(func(fmt_test.Fn) string)(0xPTR)"),
     new("%#v", (fnValue).OrTypedNilFunc(), "(fmt_test.Fn)(nil)"), // variable of function type with String method
-    new("%#v", reflect.ValueOf((fnValue).OrTypedNilFunc()), "(fmt_test.Fn)(nil)"),
-    new("%#v", new Fn[]{fnValue}.array(), "[1]fmt_test.Fn{(fmt_test.Fn)(nil)}"), // array of function type with String method
-    new("%#v", reflect.ValueOf(new Fn[]{fnValue}.array()), "[1]fmt_test.Fn{(fmt_test.Fn)(nil)}"),
-    new("%#v", () => fnValue.String(), "(func() string)(0xPTR)"), // method value from function type
-    new("%#v", reflect.ValueOf(() => fnValue.String()), "(func() string)(0xPTR)"),
-    new("%#v", reflect.ValueOf((fnValue).OrTypedNilFunc()).Method(0), "(func() string)(0xPTR)"),
+    new("%#v", evalᴛ113ʗ, "(fmt_test.Fn)(nil)"),
+    new("%#v", evalᴛ114ʗ, "[1]fmt_test.Fn{(fmt_test.Fn)(nil)}"), // array of function type with String method
+    new("%#v", evalᴛ116ʗ, "[1]fmt_test.Fn{(fmt_test.Fn)(nil)}"),
+    new("%#v", () => recvᴛ4ʗ.String(), "(func() string)(0xPTR)"), // method value from function type
+    new("%#v", evalᴛ117ʗ, "(func() string)(0xPTR)"),
+    new("%#v", evalᴛ119ʗ, "(func() string)(0xPTR)"),
     new("%#v", (new U().u).OrTypedNilFunc(), "(func() string)(nil)"), // unexported function field
-    new("%#v", reflect.ValueOf((new U().u).OrTypedNilFunc()), "(func() string)(nil)"),
-    new("%#v", reflect.ValueOf(new U()).Field(0), "(func() string)(nil)"),
+    new("%#v", evalᴛ120ʗ, "(func() string)(nil)"),
+    new("%#v", evalᴛ123ʗ, "(func() string)(nil)"),
     new("%#v", (new U(fn: fnValue).fn).OrTypedNilFunc(), "(fmt_test.Fn)(nil)"), // unexported field of function type with String method
-    new("%#v", reflect.ValueOf((new U(fn: fnValue).fn).OrTypedNilFunc()), "(fmt_test.Fn)(nil)"),
-    new("%#v", reflect.ValueOf(new U(fn: fnValue)).Field(1), "(fmt_test.Fn)(nil)"),
+    new("%#v", evalᴛ124ʗ, "(fmt_test.Fn)(nil)"),
+    new("%#v", evalᴛ127ʗ, "(fmt_test.Fn)(nil)"),
 
     // Whole number floats are printed without decimals. See Issue 27634.
     new("%#v", 1.0D, "1"),
@@ -870,12 +1001,12 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%#v", slice<uint8>(default), "[]byte(nil)"),
     new("%#v", slice<byte>([]), "[]byte{}"),
     new("%#v", slice<uint8>([]), "[]byte{}"),
-    new("%#v", reflect.ValueOf(slice<byte>([])), "[]uint8{}"),
-    new("%#v", reflect.ValueOf(slice<uint8>([])), "[]uint8{}"),
-    new("%#v", Ꮡ(slice<byte>([])), "&[]uint8{}"),
-    new("%#v", Ꮡ(slice<byte>([])), "&[]uint8{}"),
-    new("%#v", new byte[]{}.array(3), "[3]uint8{0x0, 0x0, 0x0}"),
-    new("%#v", new uint8[]{}.array(3), "[3]uint8{0x0, 0x0, 0x0}"),
+    new("%#v", evalᴛ128ʗ, "[]uint8{}"),
+    new("%#v", evalᴛ129ʗ, "[]uint8{}"),
+    new("%#v", evalᴛ130ʗ, "&[]uint8{}"),
+    new("%#v", evalᴛ131ʗ, "&[]uint8{}"),
+    new("%#v", evalᴛ132ʗ, "[3]uint8{0x0, 0x0, 0x0}"),
+    new("%#v", evalᴛ133ʗ, "[3]uint8{0x0, 0x0, 0x0}"),
 
     // slices with other formats
     new("%#x", slice<nint>([1, 2, 15]), @"[0x1 0x2 0xf]"),
@@ -957,7 +1088,7 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%o", (renamedUintptr)18, "22"),
     new("%x", (renamedString)(@string)"thing", "7468696e67"),
     new("%d", (renamedBytes)slice<byte>([1, 2, 15]), @"[1 2 15]"),
-    new("%q", (renamedBytes)slice<byte>("hello"u8), @"""hello"""),
+    new("%q", (renamedBytes)evalᴛ134ʗ, @"""hello"""),
     new("%x", slice<renamedUint8>([(rune)'h', (rune)'e', (rune)'l', (rune)'l', (rune)'o']), "68656c6c6f"),
     new("%X", slice<renamedUint8>([(rune)'h', (rune)'e', (rune)'l', (rune)'l', (rune)'o']), "68656C6C6F"),
     new("%s", slice<renamedUint8>([(rune)'h', (rune)'e', (rune)'l', (rune)'l', (rune)'o']), "hello"),
@@ -970,15 +1101,15 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     // Formatter
     new("%x", (F)1, "<x=F(1)>"),
     new("%x", (G)2, "2"),
-    new("%+v", new S((F)4, (G)5), "{F:<v=F(4)> G:5}"),
+    new("%+v", evalᴛ135ʗ, "{F:<v=F(4)> G:5}"),
 
     // GoStringer
     new("%#v", (G)6, "GoString(6)"),
-    new("%#v", new S((F)7, (G)8), "fmt_test.S{F:<v=F(7)>, G:GoString(8)}"),
+    new("%#v", evalᴛ136ʗ, "fmt_test.S{F:<v=F(7)>, G:GoString(8)}"),
 
     // %T
     new("%T", (byte)0, "uint8"),
-    new("%T", reflect.ValueOf(default), "reflect.Value"),
+    new("%T", evalᴛ137ʗ, "reflect.Value"),
     new("%T", (4D + -3D.i()), "complex128"),
     new("%T", (renamedComplex128)(4D + -3D.i()), "fmt_test.renamedComplex128"),
     new("%T", intVar, "int"),
@@ -996,9 +1127,9 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%8.2p", (ж<nint>)nil, "    0x00"),
     new("%-20.16p", ᏑintVar, "0xPTR  "),
     // %p on non-pointers
-    new("%p", new channel<nint>(0), "0xPTR"),
-    new("%p", new map<nint, nint>(), "0xPTR"),
-    new("%p", () => {
+    new("%p", evalᴛ138ʗ, "0xPTR"),
+    new("%p", evalᴛ139ʗ, "0xPTR"),
+    new("%p", [GoFunc("init.func1")] () => {
     }, "0xPTR"),
     new("%p", (nint)27, "%!p(int=27)"), // not a pointer at all
     new("%p", default, "%!p(<nil>)"),   // nil on its own has no type ...
@@ -1023,8 +1154,8 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%p", ᏑpValue, "0xPTR"),     // ... is not called with %p.
 
     // %d on Stringer should give integer if possible
-    new("%s", new time.Time().Month(), "January"),
-    new("%d", new time.Time().Month(), "1"),
+    new("%s", evalᴛ140ʗ, "January"),
+    new("%d", evalᴛ141ʗ, "1"),
 
     // erroneous things
     new("", default, "%!(EXTRA <nil>)"),
@@ -1038,7 +1169,7 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%010.2", (@string)"12345", "%!(NOVERB)%!(EXTRA string=12345)"),
 
     // Test that maps with non-reflexive keys print all keys and values.
-    new("%v", new map<float64, nint>{[NaN] = 1, [NaN] = 1}, "map[NaN:1 NaN:1]"),
+    new("%v", evalᴛ142ʗ, "map[NaN:1 NaN:1]"),
 
     // Comparison of padding rules with C printf.
     /*
@@ -1169,18 +1300,18 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     // reflect.Value handled specially in Go 1.5, making it possible to
     // see inside non-exported fields (which cannot be accessed with Interface()).
     // Issue 8965.
-    new("%v", reflect.ValueOf(new A()).Field(0).String(), "<int Value>"), // Equivalent to the old way.
-    new("%v", reflect.ValueOf(new A()).Field(0), "0"),                    // Sees inside the field.
+    new("%v", evalᴛ146ʗ, "<int Value>"), // Equivalent to the old way.
+    new("%v", evalᴛ149ʗ, "0"),           // Sees inside the field.
 
     // verbs apply to the extracted value too.
-    new("%s", reflect.ValueOf("hello"), "hello"),
-    new("%q", reflect.ValueOf("hello"), @"""hello"""),
-    new("%#04x", reflect.ValueOf((nint)256), "0x0100"),
+    new("%s", evalᴛ150ʗ, "hello"),
+    new("%q", evalᴛ151ʗ, @"""hello"""),
+    new("%#04x", evalᴛ152ʗ, "0x0100"),
 
     // invalid reflect.Value doesn't crash.
-    new("%v", new reflect.Value(), "<invalid reflect.Value>"),
-    new("%v", Ꮡ(new reflect.Value()), "<invalid Value>"),
-    new("%v", new SI(new reflect.Value()), "{<invalid Value>}"),
+    new("%v", evalᴛ153ʗ, "<invalid reflect.Value>"),
+    new("%v", evalᴛ154ʗ, "<invalid Value>"),
+    new("%v", evalᴛ156ʗ, "{<invalid Value>}"),
 
     // Tests to check that not supported verbs generate an error string.
     new("%☠", default, "%!☠(<nil>)"),
@@ -1189,18 +1320,18 @@ internal static slice<fmtTestsᴛ1> fmtTests = slice<fmtTestsᴛ1>([
     new("%☠", (nuint)0, "%!☠(uint=0)"),
     new("%☠", slice<byte>([0, 1]), "[%!☠(uint8=0) %!☠(uint8=1)]"),
     new("%☠", slice<uint8>([0, 1]), "[%!☠(uint8=0) %!☠(uint8=1)]"),
-    new("%☠", new byte[]{0}.array(), "[%!☠(uint8=0)]"),
-    new("%☠", new uint8[]{0}.array(), "[%!☠(uint8=0)]"),
+    new("%☠", evalᴛ157ʗ, "[%!☠(uint8=0)]"),
+    new("%☠", evalᴛ158ʗ, "[%!☠(uint8=0)]"),
     new("%☠", (@string)"hello", "%!☠(string=hello)"),
     new("%☠", 1.2345678D, "%!☠(float64=1.2345678)"),
     new("%☠", (float32)1.2345678F, "%!☠(float32=1.2345678)"),
     new("%☠", 1.2345678D + 1.2345678D.i(), "%!☠(complex128=(1.2345678+1.2345678i))"),
     new("%☠", (complex64)(1.2345678F + 1.2345678F.i()), "%!☠(complex64=(1.2345678+1.2345678i))"),
     new("%☠", ᏑintVar, "%!☠(*int=0xPTR)"),
-    new("%☠", new channel<nint>(0), "%!☠(chan int=0xPTR)"),
-    new("%☠", () => {
+    new("%☠", evalᴛ159ʗ, "%!☠(chan int=0xPTR)"),
+    new("%☠", [GoFunc("init.func2")] () => {
     }, "%!☠(func()=0xPTR)"),
-    new("%☠", reflect.ValueOf((renamedInt)0), "%!☠(fmt_test.renamedInt=0)"),
+    new("%☠", evalᴛ160ʗ, "%!☠(fmt_test.renamedInt=0)"),
     new("%☠", new SI((renamedInt)0), "{%!☠(fmt_test.renamedInt=0)}"),
     new("%☠", Ꮡ(slice<any>([(I)1, (G)2])), "&[%!☠(fmt_test.I=1) %!☠(fmt_test.G=2)]"),
     new("%☠", new SI(Ꮡ(slice<any>([(I)1, (G)2]))), "{%!☠(*[]interface {}=&[1 2])}"),
@@ -1233,8 +1364,7 @@ public static void TestSprintf(ж<Δtesting.T> t) {
         @string s = Sprintf(tt.fmt, tt.val);
         nint i = strings.Index(tt.@out, ptrˢ);
         if (i >= 0 && i < len(s)) {
-            @string pattern = default;
-            @string chars = default;
+            @string pattern = default, chars = default;
             switch (ᐧ) {
             case {} when strings.HasPrefix(tt.@out.slice(i), ptrBˢ): {
                 pattern = ptrBˢ;
@@ -1386,7 +1516,7 @@ public static void TestReorder(ж<Δtesting.T> t) {
 }
 
 public static void BenchmarkSprintfPadding(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfPadding.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%16f"u8, 1.0D);
         }
@@ -1394,7 +1524,7 @@ public static void BenchmarkSprintfPadding(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfEmpty(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfEmpty.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf(""u8);
         }
@@ -1405,7 +1535,7 @@ public static void BenchmarkSprintfEmpty(ж<Δtesting.B> b) {
 internal static readonly object helloˢ = (@string)"hello"u8;
 
 public static void BenchmarkSprintfString(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfString.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%s"u8, helloˢ);
         }
@@ -1413,7 +1543,7 @@ public static void BenchmarkSprintfString(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfTruncateString(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfTruncateString.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%.3s"u8, "日本語日本語日本語日本語");
         }
@@ -1423,7 +1553,7 @@ public static void BenchmarkSprintfTruncateString(ж<Δtesting.B> b) {
 public static void BenchmarkSprintfTruncateBytes(ж<Δtesting.B> b) {
     any bytes = slice<byte>("日本語日本語日本語日本語"u8);
     var bytesʗ1 = bytes;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfTruncateBytes.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%.3s"u8, bytesʗ1);
         }
@@ -1431,7 +1561,7 @@ public static void BenchmarkSprintfTruncateBytes(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfSlowParsingPath(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfSlowParsingPath.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%.v"u8, (any)(default));
         }
@@ -1439,7 +1569,7 @@ public static void BenchmarkSprintfSlowParsingPath(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfQuoteString(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfQuoteString.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%q"u8, "日本語日本語日本語");
         }
@@ -1447,7 +1577,7 @@ public static void BenchmarkSprintfQuoteString(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfInt(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfInt.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%d"u8, (nint)5);
         }
@@ -1455,7 +1585,7 @@ public static void BenchmarkSprintfInt(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfIntInt(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfIntInt.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%d %d"u8, (nint)5, (nint)6);
         }
@@ -1463,7 +1593,7 @@ public static void BenchmarkSprintfIntInt(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfPrefixedInt(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfPrefixedInt.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("This is some meaningless prefix text that needs to be scanned %d"u8, (nint)6);
         }
@@ -1471,7 +1601,7 @@ public static void BenchmarkSprintfPrefixedInt(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfFloat(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfFloat.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%g"u8, 5.23184D);
         }
@@ -1479,7 +1609,7 @@ public static void BenchmarkSprintfFloat(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfComplex(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfComplex.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%f"u8, 5.23184D + 5.23184D.i());
         }
@@ -1487,7 +1617,7 @@ public static void BenchmarkSprintfComplex(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfBoolean(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfBoolean.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%t"u8, true);
         }
@@ -1495,7 +1625,7 @@ public static void BenchmarkSprintfBoolean(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkSprintfHexString(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfHexString.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("% #x"u8, "0123456789abcdef");
         }
@@ -1505,7 +1635,7 @@ public static void BenchmarkSprintfHexString(ж<Δtesting.B> b) {
 public static void BenchmarkSprintfHexBytes(ж<Δtesting.B> b) {
     var data = slice<byte>("0123456789abcdef"u8);
     var dataʗ1 = data;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfHexBytes.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("% #x"u8, dataʗ1);
         }
@@ -1515,7 +1645,7 @@ public static void BenchmarkSprintfHexBytes(ж<Δtesting.B> b) {
 public static void BenchmarkSprintfBytes(ж<Δtesting.B> b) {
     var data = slice<byte>("0123456789abcdef"u8);
     var dataʗ1 = data;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfBytes.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%v"u8, dataʗ1);
         }
@@ -1524,7 +1654,7 @@ public static void BenchmarkSprintfBytes(ж<Δtesting.B> b) {
 
 public static void BenchmarkSprintfStringer(ж<Δtesting.B> b) {
     I stringer = (I)12345;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfStringer.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%v"u8, stringer);
         }
@@ -1534,7 +1664,7 @@ public static void BenchmarkSprintfStringer(ж<Δtesting.B> b) {
 public static void BenchmarkSprintfStructure(ж<Δtesting.B> b) {
     var s = Ꮡ(slice<any>([new SI((nint)12345), new map<nint, @string>{[0] = "hello"}]));
     var sʗ1 = s;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSprintfStructure.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             _ = Sprintf("%#v"u8, sʗ1.OrTypedNil());
         }
@@ -1545,7 +1675,7 @@ public static void BenchmarkSprintfStructure(ж<Δtesting.B> b) {
 internal static readonly object worldˢ = (@string)"world"u8;
 
 public static void BenchmarkManyArgs(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkManyArgs.func1")] (ж<Δtesting.PB> pb) => {
         ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
         while (pb.Next()) {
             buf.Reset();
@@ -1604,98 +1734,98 @@ internal partial struct mallocTest_P /*dyn*/ {
 internal partial struct mallocTest_Pᴛ1 /*dyn*/ {
     internal nint x, y;
 }
-internal static slice<mallocTestᴛ1> mallocTest = [
-    new(0, @"Sprintf("""")", () => {
+internal static slice<mallocTestᴛ1> mallocTest = new mallocTestᴛ1[]{
+    new(0, @"Sprintf("""")", [GoFunc("init.func3")] () => {
         _ = Sprintf(""u8);
     }),
-    new(1, @"Sprintf(""xxx"")", () => {
+    new(1, @"Sprintf(""xxx"")", [GoFunc("init.func4")] () => {
         _ = Sprintf("xxx"u8);
     }),
-    new(0, @"Sprintf(""%x"")", () => {
+    new(0, @"Sprintf(""%x"")", [GoFunc("init.func5")] () => {
         _ = Sprintf("%x"u8, (nint)7);
     }),
-    new(1, @"Sprintf(""%x"")", () => {
+    new(1, @"Sprintf(""%x"")", [GoFunc("init.func6")] () => {
         _ = Sprintf("%x"u8, (nint)(1 << 16));
     }),
-    new(3, @"Sprintf(""%80000s"")", () => {
+    new(3, @"Sprintf(""%80000s"")", [GoFunc("init.func7")] () => {
         _ = Sprintf("%80000s"u8, "hello");
     }), // large buffer (>64KB)
-    new(1, @"Sprintf(""%s"")", () => {
+    new(1, @"Sprintf(""%s"")", [GoFunc("init.func8")] () => {
         _ = Sprintf("%s"u8, "hello");
     }),
-    new(1, @"Sprintf(""%x %x"")", () => {
+    new(1, @"Sprintf(""%x %x"")", [GoFunc("init.func9")] () => {
         _ = Sprintf("%x %x"u8, (nint)7, (nint)112);
     }),
-    new(1, @"Sprintf(""%g"")", () => {
+    new(1, @"Sprintf(""%g"")", [GoFunc("init.func10")] () => {
         _ = Sprintf("%g"u8, (float32)3.14159F);
     }),
-    new(0, @"Fprintf(buf, ""%s"")", () => {
+    new(0, @"Fprintf(buf, ""%s"")", [GoFunc("init.func11")] () => {
         mallocBuf.Reset();
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%s"u8, "hello");
     }),
-    new(0, @"Fprintf(buf, ""%s"")", () => {
+    new(0, @"Fprintf(buf, ""%s"")", [GoFunc("init.func12")] () => {
         mallocBuf.Reset();
         @string s = "hello";
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%s"u8, s);
     }),
-    new(1, @"Fprintf(buf, ""%s"")", () => {
+    new(1, @"Fprintf(buf, ""%s"")", [GoFunc("init.func13")] () => {
         mallocBuf.Reset();
         @string s = "hello";
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%s"u8, noliteral(s));
     }),
-    new(0, @"Fprintf(buf, ""%x"")", () => {
+    new(0, @"Fprintf(buf, ""%x"")", [GoFunc("init.func14")] () => {
         mallocBuf.Reset();
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%x"u8, (nint)7);
     }),
-    new(0, @"Fprintf(buf, ""%x"")", () => {
+    new(0, @"Fprintf(buf, ""%x"")", [GoFunc("init.func15")] () => {
         mallocBuf.Reset();
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%x"u8, (nint)(1 << 16));
     }),
-    new(0, @"Fprintf(buf, ""%x"")", () => {
+    new(0, @"Fprintf(buf, ""%x"")", [GoFunc("init.func16")] () => {
         mallocBuf.Reset();
         nint i = 1 << 16;
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%x"u8, i);
     }),
-    new(1, @"Fprintf(buf, ""%x"")", () => {
+    new(1, @"Fprintf(buf, ""%x"")", [GoFunc("init.func17")] () => {
         mallocBuf.Reset();
         nint i = 1 << 16;
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%x"u8, noliteral(i));
     }),
-    new(4, @"Fprintf(buf, ""%v"")", () => {
+    new(4, @"Fprintf(buf, ""%v"")", [GoFunc("init.func18")] () => {
         mallocBuf.Reset();
         var s = slice<nint>([1, 2]);
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%v"u8, s);
     }),
-    new(0, @"Fprintf(buf, ""%v"")", () => {
+    new(0, @"Fprintf(buf, ""%v"")", [GoFunc("init.func19")] () => {
         mallocBuf.Reset();
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%v"u8, new mallocTest_P(1, 2));
     }),
-    new(1, @"Fprintf(buf, ""%v"")", () => {
+    new(1, @"Fprintf(buf, ""%v"")", [GoFunc("init.func20")] () => {
         mallocBuf.Reset();
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%v"u8, noliteral(new mallocTest_Pᴛ1(1, 2)));
     }),
-    new(2, @"Fprintf(buf, ""%80000s"")", () => {
+    new(2, @"Fprintf(buf, ""%80000s"")", [GoFunc("init.func21")] () => {
         mallocBuf.Reset();
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%80000s"u8, "hello");
     }), // large buffer (>64KB)
     // If the interface value doesn't need to allocate, amortized allocation overhead should be zero.
-    new(0, @"Fprintf(buf, ""%x %x %x"")", () => {
+    new(0, @"Fprintf(buf, ""%x %x %x"")", [GoFunc("init.func22")] () => {
         mallocBuf.Reset();
         Fprintf(new fmt_test_package.bytes_BufferжWriter(ᏑmallocBuf), "%x %x %x"u8, mallocPointer.OrTypedNil(), mallocPointer.OrTypedNil(), mallocPointer.OrTypedNil());
     }),
-    new(0, @"Errorf(""hello"")", () => {
+    new(0, @"Errorf(""hello"")", [GoFunc("init.func23")] () => {
         _ = Errorf("hello"u8);
     }),
-    new(2, @"Errorf(""hello: %x"")", () => {
+    new(2, @"Errorf(""hello: %x"")", [GoFunc("init.func24")] () => {
         _ = Errorf("hello: %x"u8, mallocPointer.OrTypedNil());
     }),
-    new(1, @"sink = Errorf(""hello"")", () => {
+    new(1, @"sink = Errorf(""hello"")", [GoFunc("init.func25")] () => {
         sink = Errorf("hello"u8);
     }),
-    new(2, @"sink = Errorf(""hello: %x"")", () => {
+    new(2, @"sink = Errorf(""hello: %x"")", [GoFunc("init.func26")] () => {
         sink = Errorf("hello: %x"u8, mallocPointer.OrTypedNil());
     })
-];
+}.slice();
 
 internal static bytes.Buffer _ᴛ1ʗ;
 
@@ -1724,9 +1854,7 @@ public static void TestCountMallocs(ж<Δtesting.T> t) {
 partial struct flagPrinter {
 }
 
-} partial class fmt_testᴛflagPrinter {
-
-internal static void Format(this flagPrinter _, fmt.State f, rune c) {
+internal static void Format⁔(/*this*/ flagPrinter _, fmt.State f, rune c) {
     @string s = "%";
     for (nint i = 0; i < 128; i++) {
         if (f.Flag(i)) {
@@ -1746,8 +1874,6 @@ internal static void Format(this flagPrinter _, fmt.State f, rune c) {
     s += ((@string)c);
     Δio.WriteString(new fmt_test_package.fmt_StateᴠWriter(f), "["u8 + s + "]"u8);
 }
-
-} partial class fmt_test_package {
 
 partial struct flagtestsᴛ1 /*dyn*/ {
     internal @string @in;
@@ -1987,42 +2113,30 @@ partial struct PanicS {
     internal any message;
 }
 
-} partial class fmt_testᴛPanicS {
-
 // Value receiver.
-public static @string String(this PanicS p) {
+internal static @string String⁔(/*this*/ PanicS p) {
     throw panic(p.message);
 }
-
-} partial class fmt_test_package {
 
 // PanicGo is a type that panics in GoString.
 partial struct PanicGo {
     internal any message;
 }
 
-} partial class fmt_testᴛPanicGo {
-
 // Value receiver.
-public static @string GoString(this PanicGo p) {
+internal static @string GoString⁔(/*this*/ PanicGo p) {
     throw panic(p.message);
 }
-
-} partial class fmt_test_package {
 
 // PanicF is a type that panics in Format.
 partial struct PanicF {
     internal any message;
 }
 
-} partial class fmt_testᴛPanicF {
-
 // Value receiver.
-public static void Format(this PanicF p, fmt.State f, rune c) {
+internal static void Format⁔(/*this*/ PanicF p, fmt.State f, rune c) {
     throw panic(p.message);
 }
-
-} partial class fmt_test_package {
 
 partial struct panictestsᴛ1 /*dyn*/ {
     internal @string fmt;
@@ -2063,13 +2177,11 @@ partial struct Recur {
     internal ж<bool> failed;
 }
 
-} partial class fmt_testᴛRecur {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string failˢ => ref failˢᵇ;
 private static readonly @string failˢᵇ = "FAIL"u8;
 
-public static @string String(this ж<Recur> Ꮡr) {
+internal static @string String⁔(/*this*/ ж<Recur> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     fmt_test_package.recurCount++; if (fmt_test_package.recurCount > 10) {
@@ -2081,8 +2193,6 @@ public static @string String(this ж<Recur> Ꮡr) {
     // during an error.
     return Sprintf("recur@%p value: %d"u8, Ꮡr.OrTypedNil(), r.i);
 }
-
-} partial class fmt_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object failWithPointerˢ = (@string)"fail with pointer"u8;
@@ -2290,6 +2400,8 @@ public static void TestAppendln(ж<Δtesting.T> t) {
 //
 //go:noinline
 internal static partial T noliteral<T>(T t) {
+    t = t.ΔCopy();
+
     return t;
 }
 

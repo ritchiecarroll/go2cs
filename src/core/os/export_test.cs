@@ -34,7 +34,7 @@ public partial interface cleanuper {
 public static void SetStatHook(cleanuper t, Func<ж<global::go.os_package.File>, @string, (fs.FileInfo, error)> f) {
     var oldstathook = stathook;
     var oldstathookʗ1 = oldstathook;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("SetStatHook.func1")] () => {
         stathook = oldstathookʗ1;
     });
     stathook = f;

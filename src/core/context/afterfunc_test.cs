@@ -8,7 +8,6 @@ using Δsync = sync_package;
 using testing = testing_package;
 using time = time_package;
 using static go.context_internal_test_package;
-using static context_test_package;
 
 partial class context_test_package {
 
@@ -23,146 +22,99 @@ partial struct afterFuncContext {
 
 internal static context.Context _ᴛ1ʗ = new context_test_package.afterFuncContextжContext(((ж<afterFuncContext>)nil));
 
-} partial class context_testᴛafterFuncContext {
-
-internal static (time.Time, bool) Deadline(this ref afterFuncContext c) {
+internal static (time.Time, bool) Deadline⁔(/*this*/ ref afterFuncContext c) {
     return (new time.Time(), false);
 }
 
-internal static /*<-*/channel<EmptyStruct> Done(this ж<afterFuncContext> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ж<afterFuncContext> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.mu.Lock();
-        ᒐd1 = true;
-        if (c.done == nil) {
-            c.done = new channel<EmptyStruct>(0);
-        }
-        return c.done.AsRecvOnly();
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    if (c.done == nil) {
+        c.done = new channel<EmptyStruct>(0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return c.done.AsRecvOnly();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static error Err(this ж<afterFuncContext> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error Err⁔(/*this*/ ж<afterFuncContext> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.mu.Lock();
-        ᒐd1 = true;
-        return c.err;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    return c.err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static any Value(this ref afterFuncContext c, any key) {
+internal static any Value⁔(/*this*/ ref afterFuncContext c, any key) {
     return default;
 }
 
-internal static Func<bool> AfterFunc(this ж<afterFuncContext> Ꮡc, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static Func<bool> AfterFunc⁔(/*this*/ ж<afterFuncContext> Ꮡc, Action f) { GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.mu.Lock();
+    c.mu.Lock();
+    defer(Ꮡc.Ꮡmu.Unlock, ref ᒐ);
+    var k = @new<byte>();
+    if (c.afterFuncs == nil) {
+        c.afterFuncs = new map<ж<byte>, Action>();
+    }
+    c.afterFuncs[k] = f;
+    var kʗ1 = k;
+    return [GoFunc("(*afterFuncContext).AfterFunc.func1")] () => { GoFrame ᒐ = default; try {
+        Ꮡc.Value.mu.Lock();
         defer(Ꮡc.Ꮡmu.Unlock, ref ᒐ);
-        var k = @new<byte>();
-        if (c.afterFuncs == nil) {
-            c.afterFuncs = new map<ж<byte>, Action>();
-        }
-        c.afterFuncs[k] = f;
-        var kʗ1 = k;
-        return () => {
-            GoFrame ᒐ = default;
-            try {
-                Ꮡc.Value.mu.Lock();
-                defer(Ꮡc.Ꮡmu.Unlock, ref ᒐ);
-                var (_, ok) = Ꮡc.Value.afterFuncs[kʗ1, ꟷ];
-                delete(Ꮡc.Value.afterFuncs, kʗ1);
-                return ok;
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
-        };
+        var (_, ok) = Ꮡc.Value.afterFuncs[kʗ1, ꟷ];
+        delete(Ꮡc.Value.afterFuncs, kʗ1);
+        return ok;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } };
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
+
+internal static partial void cancel⁔(/*this*/ ж<afterFuncContext> Ꮡc, error err) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
+
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    if (c.err != nil) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
-
-internal static partial void cancel(this ж<afterFuncContext> Ꮡc, error err) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
-
-        c.mu.Lock();
-        ᒐd1 = true;
-        if (c.err != nil) {
-            return;
-        }
-        c.err = err;
-        foreach (var (_, f) in c.afterFuncs) {
-            var fʗ1 = f;
-            goǃ(fʗ1);
-        }
-        c.afterFuncs = default;
+    c.err = err;
+    foreach (var (_, f) in c.afterFuncs) {
+        var fʗ1 = f;
+        goǃ(fʗ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    c.afterFuncs = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-} partial class context_test_package {
+public static void TestCustomContextAfterFuncCancel(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ctx0 = Ꮡ(new afterFuncContext());
+    var (ctx1, cancel) = context.WithCancel(new context_test_package.afterFuncContextжContext(ctx0));
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    ctx0.cancel(context.Canceled);
+    ᐸꟷ(ctx1.Done());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestCustomContextAfterFuncCancel(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ctx0 = Ꮡ(new afterFuncContext());
-        var (ctx1, cancel) = context.WithCancel(new context_test_package.afterFuncContextжContext(ctx0));
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        ctx0.cancel(context.Canceled);
-        ᐸꟷ(ctx1.Done());
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestCustomContextAfterFuncTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ctx0 = Ꮡ(new afterFuncContext());
+    var (ctx1, cancel) = context.WithTimeout(new context_test_package.afterFuncContextжContext(ctx0), veryLongDuration);
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    ctx0.cancel(context.Canceled);
+    ᐸꟷ(ctx1.Done());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestCustomContextAfterFuncTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ctx0 = Ꮡ(new afterFuncContext());
-        var (ctx1, cancel) = context.WithTimeout(new context_test_package.afterFuncContextжContext(ctx0), veryLongDuration);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        ctx0.cancel(context.Canceled);
-        ᐸꟷ(ctx1.Done());
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestCustomContextAfterFuncAfterFunc(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ctx0 = Ꮡ(new afterFuncContext());
-        var donec = new channel<EmptyStruct>(0);
-        var donecʗ1 = donec;
-        var stop = context.AfterFunc(new context_test_package.afterFuncContextжContext(ctx0), () => {
-            close(donecʗ1);
-        });
-        var stopʗ1 = stop;
-        defer(() => stopʗ1(), ref ᒐ);
-        ctx0.cancel(context.Canceled);
-        ᐸꟷ(donec);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestCustomContextAfterFuncAfterFunc(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ctx0 = Ꮡ(new afterFuncContext());
+    var donec = new channel<EmptyStruct>(0);
+    var donecʗ1 = donec;
+    var stop = context.AfterFunc(new context_test_package.afterFuncContextжContext(ctx0), [GoFunc("TestCustomContextAfterFuncAfterFunc.func1")] () => {
+        close(donecʗ1);
+    });
+    var stopʗ1 = stop;
+    defer(() => stopʗ1(), ref ᒐ);
+    ctx0.cancel(context.Canceled);
+    ᐸꟷ(donec);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestCustomContextAfterFuncUnregisterCancel(ж<testing.T> t) {
     var ctx0 = Ꮡ(new afterFuncContext());
@@ -204,7 +156,7 @@ public static void TestCustomContextAfterFuncUnregisterTimeout(ж<testing.T> t) 
 
 public static void TestCustomContextAfterFuncUnregisterAfterFunc(ж<testing.T> t) {
     var ctx0 = Ꮡ(new afterFuncContext());
-    var stop = context.AfterFunc(new context_test_package.afterFuncContextжContext(ctx0), () => {
+    var stop = context.AfterFunc(new context_test_package.afterFuncContextжContext(ctx0), [GoFunc("TestCustomContextAfterFuncUnregisterAfterFunc.func1")] () => {
     });
     {
         nint got = len(ctx0.afterFuncs);

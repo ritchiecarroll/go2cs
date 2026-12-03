@@ -11,28 +11,23 @@ using static global::go.runtime_internal_test_package;
 
 partial class runtime_test_package {
 
-public static partial void TestCaller(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        nint procs = Δruntime.GOMAXPROCS(-1);
-        var c = new channel<bool>(procs);
-        for (nint p = 0; p < procs; p++) {
-            var cʗ1 = c;
-            goǃ(() => {
-                for (nint i = 0; i < 1000; i++) {
-                    testCallerFoo(t);
-                }
-                cʗ1.ᐸꟷ(true);
-            });
-            var cʗ2 = c;
-            defer(() => {
-                ᐸꟷ(cʗ2);
-            }, ref ᒐ);
-        }
+public static partial void TestCaller(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    nint procs = Δruntime.GOMAXPROCS(-1);
+    var c = new channel<bool>(procs);
+    for (nint p = 0; p < procs; p++) {
+        var cʗ1 = c;
+        goǃ([GoFunc("TestCaller.func1")] () => {
+            for (nint i = 0; i < 1000; i++) {
+                testCallerFoo(t);
+            }
+            cʗ1.ᐸꟷ(true);
+        });
+        var cʗ2 = c;
+        defer([GoFunc("TestCaller.func2")] () => {
+            ᐸꟷ(cʗ2);
+        }, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // These are marked noinline so that we can use FuncForPC
 // in testCallerBar.
@@ -95,10 +90,10 @@ internal static slice<compLitᴛ1> compLit = slice<compLitᴛ1>([ // 7
 
     ) // 18
 ]);
-internal static array<nint> arrayLit = new nint[]{lineNumber(), // 20
+internal static array<nint> arrayLit = array<nint>([lineNumber(), // 20
     lineNumber(), lineNumber(), // 21
     lineNumber() // 22
-}.array();                                                        // 23
+]);                                                               // 23
 internal static slice<nint> sliceLit = slice<nint>([lineNumber(), // 24
     lineNumber(), lineNumber(), // 25
     lineNumber() // 26
@@ -120,9 +115,7 @@ internal static void trythis() {
 }
 
 // Modifications below this line are okay.
-internal static nint l38;
-internal static nint l39;
-internal static nint l40;
+internal static nint l38, l39, l40;
 
 internal static void recordLines(nint a, nint b, nint c) {
     l38 = a;
@@ -178,21 +171,16 @@ public static void TestLineNumber(ж<testing.T> t) {
     }
 }
 
-public static void TestNilName(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var ex = recover(); if (ex != nil) {
-                t.Fatalf("expected no nil panic, got=%v", ex);
-            }
-        }, ref ᒐ);
-        @string got = (((ж<Δruntime.Func>)nil)).Name(); if (got != ""u8) {
-            t.Errorf("Name() = %q, want %q", got, (@string)""u8);
+public static void TestNilName(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestNilName.func1")] () => {
+        var ex = recover(); if (ex != nil) {
+            t.Fatalf("expected no nil panic, got=%v", ex);
         }
+    }, ref ᒐ);
+    @string got = (((ж<Δruntime.Func>)nil)).Name(); if (got != ""u8) {
+        t.Errorf("Name() = %q, want %q", got, (@string)""u8);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static nint dummy;
 
@@ -299,7 +287,7 @@ public static partial void BenchmarkFunc(ж<testing.B> b) {
     }
     var f = Δruntime.FuncForPC(pc);
     var fʗ1 = f;
-    b.Run(nameˢ, (ж<testing.B> bΔ1) => {
+    b.Run(nameˢ, [GoFunc("BenchmarkFunc.func1")] (ж<testing.B> bΔ1) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             @string name = fʗ1.Name();
             if (name != "runtime_test.BenchmarkFunc"u8) {
@@ -308,7 +296,7 @@ public static partial void BenchmarkFunc(ж<testing.B> b) {
         }
     });
     var fʗ2 = f;
-    b.Run(entryˢ, (ж<testing.B> bΔ2) => {
+    b.Run(entryˢ, [GoFunc("BenchmarkFunc.func2")] (ж<testing.B> bΔ2) => {
         for (nint i = 0; i < (~bΔ2).N; i++) {
             var pcΔ1 = fʗ2.Entry();
             if (pcΔ1 == 0) {
@@ -317,7 +305,7 @@ public static partial void BenchmarkFunc(ж<testing.B> b) {
         }
     });
     var fʗ3 = f;
-    b.Run(fileLineˢ, (ж<testing.B> bΔ3) => {
+    b.Run(fileLineˢ, [GoFunc("BenchmarkFunc.func3")] (ж<testing.B> bΔ3) => {
         for (nint i = 0; i < (~bΔ3).N; i++) {
             var (@file, line) = fʗ3.FileLine(pc);
             if (!strings.HasSuffix(@file, symtabTestGoˢ) || line == 0) {

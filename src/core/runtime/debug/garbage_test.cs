@@ -14,86 +14,80 @@ using debug = go.runtime.debug_package;
 
 partial class debug_test_package {
 
-public static void TestReadGCStats(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(SetGCPercent, SetGCPercent(-1), ref ᒐ);
+public static void TestReadGCStats(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(SetGCPercent, SetGCPercent(-1), ref ᒐ);
 
-        ref var stats = ref heap(new debug.GCStats(), out var Ꮡstats);
-        ref var mstats = ref heap(new runtime.MemStats(), out var Ꮡmstats);
-        time.Duration minimum = default;
-        time.Duration maximum = default;
+    ref var stats = ref heap(new debug.GCStats(), out var Ꮡstats);
+    ref var mstats = ref heap(new runtime.MemStats(), out var Ꮡmstats);
+    time.Duration minimum = default, maximum = default;
 
-        // First ReadGCStats will allocate, second should not,
-        // especially if we follow up with an explicit garbage collection.
-        stats.PauseQuantiles = new slice<time.Duration>(10);
-        ReadGCStats(Ꮡstats);
-        runtime.GC();
+    // First ReadGCStats will allocate, second should not,
+    // especially if we follow up with an explicit garbage collection.
+    stats.PauseQuantiles = new slice<time.Duration>(10);
+    ReadGCStats(Ꮡstats);
+    runtime.GC();
 
-        // Assume these will return same data: no GC during ReadGCStats.
-        ReadGCStats(Ꮡstats);
-        runtime.ReadMemStats(Ꮡmstats);
+    // Assume these will return same data: no GC during ReadGCStats.
+    ReadGCStats(Ꮡstats);
+    runtime.ReadMemStats(Ꮡmstats);
 
-        if (stats.NumGC != (int64)mstats.NumGC) {
-            t.Errorf("stats.NumGC = %d, but mstats.NumGC = %d", stats.NumGC, mstats.NumGC);
-        }
-        if (stats.PauseTotal != ((time.Duration)(int64)mstats.PauseTotalNs)) {
-            t.Errorf("stats.PauseTotal = %d, but mstats.PauseTotalNs = %d", stats.PauseTotal, mstats.PauseTotalNs);
-        }
-        if (stats.LastGC.UnixNano() != (int64)mstats.LastGC) {
-            t.Errorf("stats.LastGC.UnixNano = %d, but mstats.LastGC = %d", stats.LastGC.UnixNano(), mstats.LastGC);
-        }
-        nint n = (nint)mstats.NumGC;
-        if (n > len(mstats.PauseNs)) {
-            n = len(mstats.PauseNs);
-        }
-        if (len(stats.Pause) != n) {
-            t.Errorf("len(stats.Pause) = %d, want %d", len(stats.Pause), n);
-        } else {
-            nint offΔ1 = ((nint)mstats.NumGC + len(mstats.PauseNs) - 1) % len(mstats.PauseNs);
-            for (nint i = 0; i < n; i++) {
-                var dt = stats.Pause[i];
-                if (dt != ((time.Duration)(int64)mstats.PauseNs[offΔ1])) {
-                    t.Errorf("stats.Pause[%d] = %d, want %d", i, dt, mstats.PauseNs[offΔ1]);
-                }
-                maximum = max(maximum, dt);
-                if (i == 0) {
-                    minimum = dt;
-                } else {
-                    minimum = min(minimum, dt);
-                }
-                offΔ1 = (offΔ1 + len(mstats.PauseNs) - 1) % len(mstats.PauseNs);
-            }
-        }
-
-        var q = stats.PauseQuantiles;
-        nint nq = len(q);
-        if (q[0] != minimum || q[nq - 1] != maximum) {
-            t.Errorf("stats.PauseQuantiles = [%d, ..., %d], want [%d, ..., %d]", q[0], q[nq - 1], minimum, maximum);
-        }
-
-        for (nint i = 0; i < nq - 1; i++) {
-            if (q[i] > q[i + 1]) {
-                t.Errorf("stats.PauseQuantiles[%d]=%d > stats.PauseQuantiles[%d]=%d", i, q[i], i + 1, q[i + 1]);
-            }
-        }
-
-        // compare memory stats with gc stats:
-        if (len(stats.PauseEnd) != n) {
-            t.Fatalf("len(stats.PauseEnd) = %d, want %d", len(stats.PauseEnd), n);
-        }
-        nint off = ((nint)mstats.NumGC + len(mstats.PauseEnd) - 1) % len(mstats.PauseEnd);
+    if (stats.NumGC != (int64)mstats.NumGC) {
+        t.Errorf("stats.NumGC = %d, but mstats.NumGC = %d", stats.NumGC, mstats.NumGC);
+    }
+    if (stats.PauseTotal != ((time.Duration)(int64)mstats.PauseTotalNs)) {
+        t.Errorf("stats.PauseTotal = %d, but mstats.PauseTotalNs = %d", stats.PauseTotal, mstats.PauseTotalNs);
+    }
+    if (stats.LastGC.UnixNano() != (int64)mstats.LastGC) {
+        t.Errorf("stats.LastGC.UnixNano = %d, but mstats.LastGC = %d", stats.LastGC.UnixNano(), mstats.LastGC);
+    }
+    nint n = (nint)mstats.NumGC;
+    if (n > len(mstats.PauseNs)) {
+        n = len(mstats.PauseNs);
+    }
+    if (len(stats.Pause) != n) {
+        t.Errorf("len(stats.Pause) = %d, want %d", len(stats.Pause), n);
+    } else {
+        nint offΔ1 = ((nint)mstats.NumGC + len(mstats.PauseNs) - 1) % len(mstats.PauseNs);
         for (nint i = 0; i < n; i++) {
-            var dt = stats.PauseEnd[i];
-            if (dt.UnixNano() != (int64)mstats.PauseEnd[off]) {
-                t.Errorf("stats.PauseEnd[%d] = %d, want %d", i, dt.UnixNano(), mstats.PauseEnd[off]);
+            var dt = stats.Pause[i];
+            if (dt != ((time.Duration)(int64)mstats.PauseNs[offΔ1])) {
+                t.Errorf("stats.Pause[%d] = %d, want %d", i, dt, mstats.PauseNs[offΔ1]);
             }
-            off = (off + len(mstats.PauseEnd) - 1) % len(mstats.PauseEnd);
+            maximum = max(maximum, dt);
+            if (i == 0) {
+                minimum = dt;
+            } else {
+                minimum = min(minimum, dt);
+            }
+            offΔ1 = (offΔ1 + len(mstats.PauseNs) - 1) % len(mstats.PauseNs);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var q = stats.PauseQuantiles;
+    nint nq = len(q);
+    if (q[0] != minimum || q[nq - 1] != maximum) {
+        t.Errorf("stats.PauseQuantiles = [%d, ..., %d], want [%d, ..., %d]", q[0], q[nq - 1], minimum, maximum);
+    }
+
+    for (nint i = 0; i < nq - 1; i++) {
+        if (q[i] > q[i + 1]) {
+            t.Errorf("stats.PauseQuantiles[%d]=%d > stats.PauseQuantiles[%d]=%d", i, q[i], i + 1, q[i + 1]);
+        }
+    }
+
+    // compare memory stats with gc stats:
+    if (len(stats.PauseEnd) != n) {
+        t.Fatalf("len(stats.PauseEnd) = %d, want %d", len(stats.PauseEnd), n);
+    }
+    nint off = ((nint)mstats.NumGC + len(mstats.PauseEnd) - 1) % len(mstats.PauseEnd);
+    for (nint i = 0; i < n; i++) {
+        var dt = stats.PauseEnd[i];
+        if (dt.UnixNano() != (int64)mstats.PauseEnd[off]) {
+            t.Errorf("stats.PauseEnd[%d] = %d, want %d", i, dt.UnixNano(), mstats.PauseEnd[off]);
+        }
+        off = (off + len(mstats.PauseEnd) - 1) % len(mstats.PauseEnd);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<byte> big;
 
@@ -160,76 +154,71 @@ public static void TestFreeOSMemory(ж<testing.T> t) {
 internal static any setGCPercentBallast;
 internal static any setGCPercentSink;
 
-public static void TestSetGCPercent(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.SkipFlaky(new testing_TжTB(t), 20076);
+public static void TestSetGCPercent(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.SkipFlaky(new testing_TжTB(t), 20076);
 
-        // Test that the variable is being set and returned correctly.
-        nint old = SetGCPercent(123);
-        nint @new = SetGCPercent(old);
-        if (@new != 123) {
-            t.Errorf("SetGCPercent(123); SetGCPercent(x) = %d, want 123", @new);
-        }
+    // Test that the variable is being set and returned correctly.
+    nint old = SetGCPercent(123);
+    nint @new = SetGCPercent(old);
+    if (@new != 123) {
+        t.Errorf("SetGCPercent(123); SetGCPercent(x) = %d, want 123", @new);
+    }
 
-        // Test that the percentage is implemented correctly.
-        defer(() => {
-            SetGCPercent(old);
-            (setGCPercentBallast, setGCPercentSink) = (default, default);
-        }, ref ᒐ);
-        SetGCPercent(100);
-        runtime.GC();
-        // Create 100 MB of live heap as a baseline.
-        UntypedInt baseline = /* 100 << 20 */ 104857600;
-        ref var ms = ref heap(new runtime.MemStats(), out var Ꮡms);
-        runtime.ReadMemStats(Ꮡms);
-        setGCPercentBallast = new slice<byte>((nint)((uint64)baseline - ms.Alloc));
-        runtime.GC();
-        runtime.ReadMemStats(Ꮡms);
-        if (abs64((int64)baseline - (int64)ms.Alloc) > (int64)10 << 20) {
-            t.Fatalf("failed to set up baseline live heap; got %d MB, want %d MB", ms.Alloc >> 20, (nint)(baseline >> 20));
-        }
-        // NextGC should be ~200 MB.
-        UntypedInt thresh = /* 20 << 20 */ 20971520; // TODO: Figure out why this is so noisy on some builders
-        {
-            var want = (int64)(2 * baseline); if (abs64(want - (int64)ms.NextGC) > thresh) {
-                t.Errorf("NextGC = %d MB, want %d±%d MB", ms.NextGC >> 20, want >> 20, (nint)(thresh >> 20));
-            }
-        }
-        // Create some garbage, but not enough to trigger another GC.
-        for (nint i = 0; i < (nint)((nint)(/* 1.2 * baseline */ 125829120L)); i += (1 << 10)) {
-            setGCPercentSink = new slice<byte>((1 << 10));
-        }
-        setGCPercentSink = default;
-        // Adjust GOGC to 50. NextGC should be ~150 MB.
-        SetGCPercent(50);
-        runtime.ReadMemStats(Ꮡms);
-        {
-            var want = (int64)(/* 1.5 * baseline */ 157286400L); if (abs64(want - (int64)ms.NextGC) > thresh) {
-                t.Errorf("NextGC = %d MB, want %d±%d MB", ms.NextGC >> 20, want >> 20, (nint)(thresh >> 20));
-            }
-        }
-
-        // Trigger a GC and get back to 100 MB live with GOGC=100.
-        SetGCPercent(100);
-        runtime.GC();
-        // Raise live to 120 MB.
-        setGCPercentSink = new slice<byte>((nint)((nint)(/* 0.2 * baseline */ 20971520L)));
-        // Lower GOGC to 10. This must force a GC.
-        runtime.ReadMemStats(Ꮡms);
-        var ngc1 = ms.NumGC;
-        SetGCPercent(10);
-        // It may require an allocation to actually force the GC.
-        setGCPercentSink = new slice<byte>((1 << 20));
-        runtime.ReadMemStats(Ꮡms);
-        var ngc2 = ms.NumGC;
-        if (ngc1 == ngc2) {
-            t.Errorf("expected GC to run but it did not");
+    // Test that the percentage is implemented correctly.
+    defer([GoFunc("TestSetGCPercent.func1")] () => {
+        SetGCPercent(old);
+        (setGCPercentBallast, setGCPercentSink) = (default, default);
+    }, ref ᒐ);
+    SetGCPercent(100);
+    runtime.GC();
+    // Create 100 MB of live heap as a baseline.
+    UntypedInt baseline = /* 100 << 20 */ 104857600;
+    ref var ms = ref heap(new runtime.MemStats(), out var Ꮡms);
+    runtime.ReadMemStats(Ꮡms);
+    setGCPercentBallast = new slice<byte>((nint)((uint64)baseline - ms.Alloc));
+    runtime.GC();
+    runtime.ReadMemStats(Ꮡms);
+    if (abs64((int64)baseline - (int64)ms.Alloc) > (int64)10 << 20) {
+        t.Fatalf("failed to set up baseline live heap; got %d MB, want %d MB", ms.Alloc >> 20, (nint)(baseline >> 20));
+    }
+    // NextGC should be ~200 MB.
+    UntypedInt thresh = /* 20 << 20 */ 20971520; // TODO: Figure out why this is so noisy on some builders
+    {
+        var want = (int64)(2 * baseline); if (abs64(want - (int64)ms.NextGC) > thresh) {
+            t.Errorf("NextGC = %d MB, want %d±%d MB", ms.NextGC >> 20, want >> 20, (nint)(thresh >> 20));
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // Create some garbage, but not enough to trigger another GC.
+    for (nint i = 0; i < (nint)((nint)(/* 1.2 * baseline */ 125829120L)); i += (1 << 10)) {
+        setGCPercentSink = new slice<byte>((1 << 10));
+    }
+    setGCPercentSink = default;
+    // Adjust GOGC to 50. NextGC should be ~150 MB.
+    SetGCPercent(50);
+    runtime.ReadMemStats(Ꮡms);
+    {
+        var want = (int64)(/* 1.5 * baseline */ 157286400L); if (abs64(want - (int64)ms.NextGC) > thresh) {
+            t.Errorf("NextGC = %d MB, want %d±%d MB", ms.NextGC >> 20, want >> 20, (nint)(thresh >> 20));
+        }
+    }
+
+    // Trigger a GC and get back to 100 MB live with GOGC=100.
+    SetGCPercent(100);
+    runtime.GC();
+    // Raise live to 120 MB.
+    setGCPercentSink = new slice<byte>((nint)((nint)(/* 0.2 * baseline */ 20971520L)));
+    // Lower GOGC to 10. This must force a GC.
+    runtime.ReadMemStats(Ꮡms);
+    var ngc1 = ms.NumGC;
+    SetGCPercent(10);
+    // It may require an allocation to actually force the GC.
+    setGCPercentSink = new slice<byte>((1 << 20));
+    runtime.ReadMemStats(Ꮡms);
+    var ngc2 = ms.NumGC;
+    if (ngc1 == ngc2) {
+        t.Errorf("expected GC to run but it did not");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static int64 abs64(int64 a) {
     if (a < 0) {

@@ -5,11 +5,15 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using testing = go.testing_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.net.http.cookiejar_package;
 using static go.net.http.cookiejar_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b686f737420737472696e673b20646f6d61696e20737472696e673b2077616e74446f6d61696e20737472696e673b2077616e74486f73744f6e6c7920626f6f6c3b2077616e74457272206572726f727d", "domainAndTypeTestsᴛ1")]
@@ -32,11 +36,15 @@ using static go.net.http.cookiejar_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/http/cookiejar/jar_test.go", "jar_test.cs", "ABMkABAUggAJBIKClIKUgpTIkoKClNYAPYABgoKCgoLKABgygoKCgoKUlIKClIKCygAIEoKCgsoAFzCCgoLKABUsgoKCygAKFoKCgsoADh6CgoIADAoAG0SCgoKCgpSUgpSCAAYQkoKokoKClAAaNNKmgoKCgpSUgpaSgoKCpoKClKaCpoLKgoKCgpSCAAgOAJoCtgSCgoLcAIsBmAKCgoK4goIAH0IAxAGKA4KCgtwAM2iCgoLMADp2goKC3ACkAcoCgoKCuIKCsoKCgIKkgoCC", "", "", "761=expiresIn/1/3/43,expiresIn/2/3/44,expiresIn/3/3/45;910=expiresIn/1/2/6,expiresIn/2/2/8,run/1/1/19;1208=expiresIn/1/2/25,expiresIn/2/2/53")]
+[assembly: GoPositionMap("net/http/cookiejar/jar_test.go", "jar_test.cs", "ABIkAA4UggAJBIKClIKUgpSokoKClNYAPYABgoKCgoLKABgygoKCgoKUlIKClIKCygAIEoKCgsoAFzCCgoLKABUsgoKCygAKFoKCgsoADh6CgoIADAoAG0SCgoKCgpSUgpSCAAYQkoKokoKClAAYNNKmgoKCgpSUgpaSgoKCpoKClKaCpoLKgoKCgpSC7gCaArYEgoKC3ACLAZgCgoKCuIKCAB9CAMQBigOCgoLcADNogoKCzAA6doKCgtwApAHKAoKCgriCgrKCgoCCpIKAgg==", "", "", "752=expiresIn/1/3/43,expiresIn/2/3/44,expiresIn/3/3/45;901=expiresIn/1/2/6,expiresIn/2/2/8,run/1/1/19;1199=expiresIn/1/2/25,expiresIn/2/2/53")]
 [assembly: GoPositionMap("net/http/cookiejar/punycode_test.go", "punycode_test.cs", "AA0WAG+cAoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go.net.http;
+
+using static go.net.http.cookiejar_package;
+using static go.net.http.cookiejar_internal_test_package;
+using testing = go.testing_package;
 
 [GoPackage("cookiejar")]
 public static partial class cookiejar_internal_test_package
@@ -75,6 +83,20 @@ public static partial class cookiejar_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(cookiejar_internal_test_package.jarTest)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class cookiejar_internal_testᴛjarTest;
-[GoMethodHost(typeof(cookiejar_internal_test_package.testPSL)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class cookiejar_internal_testᴛtestPSL;
+[GoMethodHost(typeof(cookiejar_internal_test_package.jarTest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cookiejar_internal_testᴛjarTest;
+[GoMethodHost(typeof(cookiejar_internal_test_package.testPSL)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cookiejar_internal_testᴛtestPSL;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class cookiejar_internal_testᴛjarTest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void run(this jarTest test, ж<testing.T> Ꮡt, ж<global::go.net.http.cookiejar_package.Jar> Ꮡjar) => cookiejar_internal_test_package.run⁔(test, Ꮡt, Ꮡjar);
+}
+partial class cookiejar_internal_testᴛtestPSL {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this testPSL _) => cookiejar_internal_test_package.String⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string PublicSuffix(this testPSL _, @string d) => cookiejar_internal_test_package.PublicSuffix⁔(_, d);
+}
+// </MethodForwarders>

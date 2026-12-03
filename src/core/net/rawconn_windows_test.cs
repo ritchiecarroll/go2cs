@@ -14,7 +14,7 @@ internal static (nint, error) readRawConn(syscall.RawConn c, slice<byte> b) {
     ref var operr = ref heap<error>(out var Ꮡoperr);
     nint n = default;
     var bʗ1 = b;
-    var err = c.Read((uintptr s) => {
+    var err = c.Read([GoFunc("readRawConn.func1")] (uintptr s) => {
         ref var read = ref heap(new uint32(), out var Ꮡread);
         ref var flags = ref heap(new uint32(), out var Ꮡflags);
         ref var buf = ref heap(new syscall.WSABuf(), out var Ꮡbuf);
@@ -33,7 +33,7 @@ internal static (nint, error) readRawConn(syscall.RawConn c, slice<byte> b) {
 internal static error writeRawConn(syscall.RawConn c, slice<byte> b) {
     ref var operr = ref heap<error>(out var Ꮡoperr);
     var bʗ1 = b;
-    var err = c.Write((uintptr s) => {
+    var err = c.Write([GoFunc("writeRawConn.func1")] (uintptr s) => {
         ref var written = ref heap(new uint32(), out var Ꮡwritten);
         ref var buf = ref heap(new syscall.WSABuf(), out var Ꮡbuf);
         buf.Buf = Ꮡ(bʗ1, 0);
@@ -49,7 +49,7 @@ internal static error writeRawConn(syscall.RawConn c, slice<byte> b) {
 
 internal static error controlRawConn(syscall.RawConn c, global::go.net_package.Addr addr) {
     ref var operr = ref heap<error>(out var Ꮡoperr);
-    var fn = (uintptr s) => {
+    var fn = [GoFunc("controlRawConn.func1")] (uintptr s) => {
         ref var v = ref heap(new int32(), out var Ꮡv);
         ref var l = ref heap(new int32(), out var Ꮡl);
         l = (int32)/* unsafe.Sizeof(v) */ (uintptr)4;
@@ -101,7 +101,7 @@ internal static error controlOnConnSetup(@string network, @string address, sysca
         return errors.New("ambiguous network: "u8 + network);
     }
     case {} when network == "unix"u8 || network == "unixpacket"u8 || network == "unixgram"u8: {
-        fn = (uintptr s) => {
+        fn = [GoFunc("controlOnConnSetup.func1")] (uintptr s) => {
             const nint SO_ERROR = 0x1007;
             (_, Ꮡoperr.ValueSlot) = syscall.GetsockoptInt((syscall.Handle)s, syscall.SOL_SOCKET, SO_ERROR);
         };
@@ -110,13 +110,13 @@ internal static error controlOnConnSetup(@string network, @string address, sysca
     default: {
         switch (network[len(network) - 1]) {
         case (byte)'4': {
-            fn = (uintptr s) => {
+            fn = [GoFunc("controlOnConnSetup.func2")] (uintptr s) => {
                 Ꮡoperr.ValueSlot = syscall.SetsockoptInt((syscall.Handle)s, syscall.IPPROTO_IP, syscall.IP_TTL, 1);
             };
             break;
         }
         case (byte)'6': {
-            fn = (uintptr s) => {
+            fn = [GoFunc("controlOnConnSetup.func3")] (uintptr s) => {
                 Ꮡoperr.ValueSlot = syscall.SetsockoptInt((syscall.Handle)s, syscall.IPPROTO_IPV6, syscall.IPV6_UNICAST_HOPS, 1);
             };
             break;

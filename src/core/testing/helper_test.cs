@@ -106,10 +106,10 @@ public static void TestTBHelperParallel(ж<testing.T> t) {
 public static void BenchmarkTBHelper(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    void f1() {
+    [GoFunc("BenchmarkTBHelper.func1")] void f1() {
         Ꮡb.Helper();
     }
-    void f2() {
+    [GoFunc("BenchmarkTBHelper.func2")] void f2() {
         Ꮡb.Helper();
     }
     b.ResetTimer();

@@ -12,7 +12,6 @@ using testing = testing_package;
 using utf8 = go.unicode.utf8_package;
 using go.unicode;
 using static go.encoding.xml_package;
-using static xml_internal_test_package;
 
 partial class xml_internal_test_package {
 
@@ -21,9 +20,7 @@ internal partial struct toks {
     internal slice<Token> t;
 }
 
-} partial class xml_internal_testᴛtoks {
-
-internal static (Token, error) Token(this ref toks t) {
+internal static (Token, error) Token⁔(/*this*/ ref toks t) {
     if (len(t.t) == 0) {
         return (default, io.EOF);
     }
@@ -34,8 +31,6 @@ internal static (Token, error) Token(this ref toks t) {
     }
     return (tok, default);
 }
-
-} partial class xml_internal_test_package {
 
 internal partial struct TestDecodeEOF_tests /*dyn*/ {
     internal @string name;
@@ -79,7 +74,7 @@ public static void TestDecodeEOF(ж<testing.T> t) {
             @string name = fmt.Sprintf("%s/earlyEOF=%v"u8, tc.name, eof);
             var eofʗ1 = eof;
             var tcʗ1 = tc;
-            t.Run(name, (ж<testing.T> tΔ1) => {
+            t.Run(name, [GoFunc("TestDecodeEOF.func1")] (ж<testing.T> tΔ1) => {
                 var d = NewTokenDecoder(new xml_internal_test_package.toksжTokenReader(Ꮡ(new toks(
                     earlyEOF: eofʗ1,
                     t: tcʗ1.tokens
@@ -101,9 +96,7 @@ internal partial struct toksNil {
     internal slice<Token> t;
 }
 
-} partial class xml_internal_testᴛtoksNil {
-
-internal static (Token, error) Token(this ref toksNil t) {
+internal static (Token, error) Token⁔(/*this*/ ref toksNil t) {
     if (len(t.t) == 0) {
         if (!t.returnEOF) {
             // Return nil, nil before returning an EOF. It's legal, but
@@ -118,8 +111,6 @@ internal static (Token, error) Token(this ref toksNil t) {
     return (tok, default);
 }
 
-} partial class xml_internal_test_package {
-
 internal partial struct TestDecodeNilToken_type /*dyn*/ {
     public global::go.encoding.xml_package.Name XMLName; /*`xml:"test"`*/
 }
@@ -127,7 +118,7 @@ internal partial struct TestDecodeNilToken_type /*dyn*/ {
 public static void TestDecodeNilToken(ж<testing.T> t) {
     foreach (var (_, strict) in range(slice<bool>([true, false]))) {
         @string name = fmt.Sprintf("Strict=%v"u8, strict);
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestDecodeNilToken.func1")] (ж<testing.T> tΔ1) => {
             var start = new StartElement(Name: new Name(Local: "test"));
             var bad = new StartElement(Name: new Name(Local: "bad"));
             var d = NewTokenDecoder(new xml_internal_test_package.toksNilжTokenReader(Ꮡ(new toksNil(
@@ -356,9 +347,7 @@ internal partial struct downCaser {
     internal io.ByteReader r;
 }
 
-} partial class xml_internal_testᴛdownCaser {
-
-internal static (byte c, error err) ReadByte(this ref downCaser d) {
+internal static (byte c, error err) ReadByte⁔(/*this*/ ref downCaser d) {
     byte c = default;
     error err = default;
 
@@ -369,16 +358,14 @@ internal static (byte c, error err) ReadByte(this ref downCaser d) {
     return (c, err);
 }
 
-internal static partial (nint, error) Read(this ref downCaser d, slice<byte> p) {
+internal static partial (nint, error) Read⁔(/*this*/ ref downCaser d, slice<byte> p) {
     d.t.Fatalf("unexpected Read call on downCaser reader");
     throw panic("unreachable");
 }
 
-} partial class xml_internal_test_package {
-
 public static void TestRawTokenAltEncoding(ж<testing.T> t) {
     var d = NewDecoder(new xml_test_package.strings_ReaderжReader(strings.NewReader(testInputAltEncoding)));
-    d.CharsetReader = (io.Reader, error) (@string charset, io.Reader input) => {
+    d.CharsetReader = [GoFunc("TestRawTokenAltEncoding.func1")] (io.Reader, error) (@string charset, io.Reader input) => {
         if (charset != "x-testing-uppercase"u8) {
             t.Fatalf("unexpected charset %q", charset);
         }
@@ -426,8 +413,7 @@ internal static void testRawToken(ж<testing.T> t, ж<global::go.encoding.xml_pa
             t.Fatalf("token %d: unexpected error: %s", i, err);
         }
         if (!reflect.DeepEqual(have, want)) {
-            @string shave = default;
-            @string swant = default;
+            @string shave = default, swant = default;
             if (have._<CharData>(out _)) {
                 shave = fmt.Sprintf("CharData(%q)"u8, have);
             } else {
@@ -688,9 +674,7 @@ internal static readonly object wrongEndElementˢ = (@string)"Wrong end element"
 public static void TestIssue68387(ж<testing.T> t) {
     @string data = itemBˢ;
     var dec = NewDecoder(new xml_test_package.strings_ReaderжReader(strings.NewReader(data)));
-    Token tok1 = default;
-    Token tok2 = default;
-    Token tok3 = default;
+    Token tok1 = default, tok2 = default, tok3 = default;
     error err = default;
     (tok1, err) = dec.RawToken(); if (err != nil) {
         t.Fatalf("RawToken() failed: %v", err);
@@ -752,10 +736,10 @@ public static void TestUnquotedAttrs(ж<testing.T> t) {
 
 public static void TestValuelessAttrs(ж<testing.T> t) {
     var tests = GoReflect.WithElemDims(new array<@string>[]{
-        new @string[]{"<p nowrap>", "p", "nowrap"}.array(),
-        new @string[]{"<p nowrap >", "p", "nowrap"}.array(),
-        new @string[]{"<input checked/>", "input", "checked"}.array(),
-        new @string[]{"<input checked />", "input", "checked"}.array()
+        array<@string>(["<p nowrap>", "p", "nowrap"]),
+        array<@string>(["<p nowrap >", "p", "nowrap"]),
+        array<@string>(["<input checked/>", "input", "checked"]),
+        array<@string>(["<input checked />", "input", "checked"])
     }.slice(), 3);
     foreach (var (_, vᴛ1) in range(tests)) {
         var test = vᴛ1.Clone();
@@ -948,25 +932,19 @@ partial struct procInstTestsᴛ1 /*dyn*/ {
     internal array<@string> expect = new(2);
 }
 internal static slice<procInstTestsᴛ1> procInstTests = [
-    new(@"version=""1.0"" encoding=""utf-8""", new @string[]{"1.0", "utf-8"}.array()),
-    new(@"version=""1.0"" encoding='utf-8'", new @string[]{"1.0", "utf-8"}.array()),
-    new(@"version=""1.0"" encoding='utf-8' ", new @string[]{"1.0", "utf-8"}.array()),
-    new(@"version=""1.0"" encoding=utf-8", new @string[]{"1.0", ""}.array()),
-    new(@"encoding=""FOO"" ", new @string[]{"", "FOO"}.array()),
-    new(@"version=2.0 version=""1.0"" encoding=utf-7 encoding='utf-8'", new @string[]{"1.0", "utf-8"}.array()),
-    new(@"version= encoding=", new @string[]{"", ""}.array()),
-    new(@"encoding=""version=1.0""", new @string[]{"", "version=1.0"}.array()),
-    new(@"", new @string[]{"", ""}.array()),
+    new(@"version=""1.0"" encoding=""utf-8""", array<@string>(["1.0", "utf-8"])),
+    new(@"version=""1.0"" encoding='utf-8'", array<@string>(["1.0", "utf-8"])),
+    new(@"version=""1.0"" encoding='utf-8' ", array<@string>(["1.0", "utf-8"])),
+    new(@"version=""1.0"" encoding=utf-8", array<@string>(["1.0", ""])),
+    new(@"encoding=""FOO"" ", array<@string>(["", "FOO"])),
+    new(@"version=2.0 version=""1.0"" encoding=utf-7 encoding='utf-8'", array<@string>(["1.0", "utf-8"])),
+    new(@"version= encoding=", array<@string>(["", ""])),
+    new(@"encoding=""version=1.0""", array<@string>(["", "version=1.0"])),
+    new(@"", array<@string>(["", ""])),
     // TODO: what's the right approach to handle these nested cases?
-    new(@"encoding=""version='1.0'""", new @string[]{"1.0", "version='1.0'"}.array()),
-    new(@"version=""encoding='utf-8'""", new @string[]{"encoding='utf-8'", "utf-8"}.array())
+    new(@"encoding=""version='1.0'""", array<@string>(["1.0", "version='1.0'"])),
+    new(@"version=""encoding='utf-8'""", array<@string>(["encoding='utf-8'", "utf-8"]))
 ];
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string versionˢ => ref versionˢᵇ;
-private static readonly @string versionˢᵇ = "version"u8;
-internal static ref readonly @string encodingˢ => ref encodingˢᵇ;
-private static readonly @string encodingˢᵇ = "encoding"u8;
 
 public static void TestProcInstEncoding(ж<testing.T> t) {
     foreach (var (_, vᴛ1) in range(procInstTests)) {
@@ -1023,11 +1001,7 @@ public static void TestDirectivesWithComments(ж<testing.T> t) {
 internal partial struct errWriter {
 }
 
-} partial class xml_internal_testᴛerrWriter {
-
-internal static (nint n, error err) Write(this errWriter _, slice<byte> p) { return (0, fmt.Errorf("unwritable"u8)); }
-
-} partial class xml_internal_test_package {
+internal static (nint n, error err) Write⁔(/*this*/ errWriter _, slice<byte> p) { return (0, fmt.Errorf("unwritable"u8)); }
 
 public static void TestEscapeTextIOErrors(ж<testing.T> t) {
     @string expectErr = unwritableˢ;
@@ -1353,7 +1327,7 @@ public static void TestIssue20685(ж<testing.T> t) {
 }
 
 internal static Func<global::go.encoding.xml_package.TokenReader, global::go.encoding.xml_package.TokenReader> tokenMap(Func<Token, Token> mapping) {
-    return (global::go.encoding.xml_package.TokenReader src) => new mapper(
+    return [GoFunc("tokenMap.func1")] (global::go.encoding.xml_package.TokenReader src) => new mapper(
             t: src,
             f: mapping
         );
@@ -1364,17 +1338,13 @@ internal partial struct mapper {
     internal Func<Token, Token> f;
 }
 
-} partial class xml_internal_testᴛmapper {
-
-internal static (Token, error) Token(this mapper m) {
+internal static (Token, error) Token⁔(/*this*/ mapper m) {
     var (tok, err) = m.t.Token();
     if (err != nil) {
         return (default, err);
     }
     return (m.f(tok), default);
 }
-
-} partial class xml_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object newTokenDecoderDidNotˢ = (@string)"NewTokenDecoder did not detect underlying Decoder"u8;
@@ -1401,7 +1371,7 @@ internal partial struct TestWrapDecoder_o /*dyn*/ {
 
 public static void TestWrapDecoder(ж<testing.T> t) {
     var d = NewDecoder(new xml_test_package.strings_ReaderжReader(strings.NewReader(quoteReEnterClownWithAˢ)));
-    var m = tokenMap((Token tΔ1) => {
+    var m = tokenMap([GoFunc("TestWrapDecoder.func1")] (Token tΔ1) => {
         switch (tΔ1.type()) {
         case StartElement tok: {
             if (tok.Name.Local == "quote"u8) {
@@ -1436,43 +1406,30 @@ public static void TestWrapDecoder(ж<testing.T> t) {
 internal partial struct tokReader {
 }
 
-} partial class xml_internal_testᴛtokReader {
-
-internal static (Token, error) Token(this tokReader _) {
+internal static (Token, error) Token⁔(/*this*/ tokReader _) {
     return (new StartElement(), default);
 }
-
-} partial class xml_internal_test_package {
 
 public partial struct Failure {
 }
 
-} partial class xml_internal_testᴛFailure {
-
-public static error UnmarshalXML(this Failure _Δp0, ж<global::go.encoding.xml_package.Decoder> _Δp1, global::go.encoding.xml_package.StartElement _Δp2) {
+internal static error UnmarshalXML⁔(/*this*/ Failure _Δp0, ж<global::go.encoding.xml_package.Decoder> _Δp1, global::go.encoding.xml_package.StartElement _Δp2) {
     return default;
 }
-
-} partial class xml_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object unexpectedPanicUsingˢ = (@string)"Unexpected panic using custom token unmarshaler"u8;
 
-public static void TestTokenUnmarshaler(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                t.Error(unexpectedPanicUsingˢ);
-            }
-        }, ref ᒐ);
+public static void TestTokenUnmarshaler(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestTokenUnmarshaler.func1")] () => {
+        var r = recover(); if (r != nil) {
+            t.Error(unexpectedPanicUsingˢ);
+        }
+    }, ref ᒐ);
 
-        var d = NewTokenDecoder(new tokReader());
-        d.Decode(Ꮡ(new Failure()));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var d = NewTokenDecoder(new tokReader());
+    d.Decode(Ꮡ(new Failure()));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void testRoundTrip(ж<testing.T> t, @string input) {
     var d = NewDecoder(new xml_test_package.strings_ReaderжReader(strings.NewReader(input)));
@@ -1527,7 +1484,7 @@ public static void TestRoundTrip(ж<testing.T> t) {
         ["comments in directives"] = @"<!ENTITY x<!<!-- c1 [ "" -->--x --> > <e></e> <!DOCTYPE xxx [ x<!-- c2 "" -->--x ]>"
     };
     foreach (var (name, input) in tests) {
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestRoundTrip.func1")] (ж<testing.T> tΔ1) => {
             testRoundTrip(tΔ1, input);
         });
     }
@@ -1557,7 +1514,7 @@ internal partial struct TestParseErrors_tests /*dyn*/ {
 }
 
 public static void TestParseErrors(ж<testing.T> t) {
-    @string withDefaultHeader(@string s) => @"<?xml version=""1.0"" encoding=""UTF-8""?>"u8 + s;
+    [GoFunc("TestParseErrors.func1")] @string withDefaultHeader(@string s) => @"<?xml version=""1.0"" encoding=""UTF-8""?>"u8 + s;
     var tests = slice<TestParseErrors_tests>([
         new(withDefaultHeader(fooˢ), @"unexpected end element </foo>"),
         new(withDefaultHeader(xFooYFooˢ), @"element <foo> in space x closed by </foo> in space y"),
@@ -1618,7 +1575,7 @@ private static readonly @string testInputHTMLAutoCloseᵇ = """
 """u8.Raw();
 
 public static void BenchmarkHTMLAutoClose(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> p) => {
+    b.RunParallel([GoFunc("BenchmarkHTMLAutoClose.func1")] (ж<testing.PB> p) => {
         while (p.Next()) {
             var d = NewDecoder(new xml_test_package.strings_ReaderжReader(strings.NewReader(testInputHTMLAutoClose)));
             d.Strict = false;

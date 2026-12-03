@@ -280,11 +280,11 @@ public partial struct ReplaceFuncTest {
     internal @string input, output;
 }
 
-internal static slice<ReplaceFuncTest> replaceFuncTests = [
-    new("[a-c]", (@string s) => "x"u8 + s + "y"u8, "defabcdef", "defxayxbyxcydef"),
-    new("[a-c]+", (@string s) => "x"u8 + s + "y"u8, "defabcdef", "defxabcydef"),
-    new("[a-c]*", (@string s) => "x"u8 + s + "y"u8, "defabcdef", "xydxyexyfxabcydxyexyfxy")
-];
+internal static slice<ReplaceFuncTest> replaceFuncTests = new ReplaceFuncTest[]{
+    new("[a-c]", [GoFunc("init.func1")] (@string s) => "x"u8 + s + "y"u8, "defabcdef", "defxayxbyxcydef"),
+    new("[a-c]+", [GoFunc("init.func2")] (@string s) => "x"u8 + s + "y"u8, "defabcdef", "defxabcydef"),
+    new("[a-c]*", [GoFunc("init.func3")] (@string s) => "x"u8 + s + "y"u8, "defabcdef", "xydxyexyfxabcydxyexyfxy")
+}.slice();
 
 public static void TestReplaceAll(ж<testing.T> t) {
     foreach (var (_, tc) in range(replaceTests)) {
@@ -369,7 +369,7 @@ public static void TestReplaceAllFunc(ж<testing.T> t) {
         }
         // now try bytes
         var tcʗ1 = tc;
-        actual = (@string)re.ReplaceAllFunc(slice<byte>(tc.input), (slice<byte> s) => slice<byte>(tcʗ1.replacement((@string)s)));
+        actual = (@string)re.ReplaceAllFunc(slice<byte>(tc.input), [GoFunc("TestReplaceAllFunc.func1")] (slice<byte> s) => slice<byte>(tcʗ1.replacement((@string)s)));
         if (actual != tc.output) {
             t.Errorf("%q.ReplaceFunc(%q,fn) = %q; want %q",
                 tc.pattern, tc.input, actual, tc.output);
@@ -970,7 +970,7 @@ public static void BenchmarkMatchParallelShared(ж<testing.B> Ꮡb) {
     b.ResetTimer();
     var reʗ1 = re;
     var xʗ1 = x;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkMatchParallelShared.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             reʗ1.Match(xʗ1);
         }
@@ -985,7 +985,7 @@ public static void BenchmarkMatchParallelCopied(ж<testing.B> Ꮡb) {
     b.ResetTimer();
     var reʗ1 = re;
     var xʗ1 = x;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkMatchParallelCopied.func1")] (ж<testing.PB> pb) => {
         var reΔ1 = reʗ1.Copy();
         while (pb.Next()) {
             reΔ1.Match(xʗ1);
@@ -1039,7 +1039,7 @@ public static void BenchmarkCompile(ж<testing.B> b) {
         data = vᴛ1;
 
         var dataʗ1 = data;
-        b.Run(data.name, (ж<testing.B> bΔ1) => {
+        b.Run(data.name, [GoFunc("BenchmarkCompile.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var (_, err) = Compile(dataʗ1.re); if (err != nil) {
@@ -1145,7 +1145,7 @@ public static void TestUnmarshalText(ж<testing.T> t) {
             t.Errorf("UnmarshalText returned unexpected value: %s", unmarshaled.String());
         }
     }
-    t.Run(invalidPatternˢ, (ж<testing.T> tΔ1) => {
+    t.Run(invalidPatternˢ, [GoFunc("TestUnmarshalText.func1")] (ж<testing.T> tΔ1) => {
         var re = @new<global::go.regexp_package.Regexp>();
         var err = re.UnmarshalText(slice<byte>(@"\"u8));
         if (err == nil) {

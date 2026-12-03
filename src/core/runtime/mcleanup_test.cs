@@ -28,11 +28,11 @@ public static partial void TestCleanup(ж<testing.T> t) {
     nint want = 97531;
     var chʗ1 = ch;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestCleanup.func1")] () => {
         var v = @new<TestCleanup_T>().Ꮡv;
         v.Value = 97531;
         var chʗ2 = chʗ1;
-        var cleanup = (nint x) => {
+        var cleanup = [GoFunc("TestCleanup.func1.1")] (nint x) => {
             if (x != want) {
                 t.Errorf("cleanup %d, want %d", x, want);
             }
@@ -61,11 +61,11 @@ public static partial void TestCleanupMultiple(ж<testing.T> t) {
     nint want = 97531;
     var chʗ1 = ch;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestCleanupMultiple.func1")] () => {
         var v = @new<TestCleanupMultiple_T>().Ꮡv;
         v.Value = 97531;
         var chʗ2 = chʗ1;
-        var cleanup = (nint x) => {
+        var cleanup = [GoFunc("TestCleanupMultiple.func1.1")] (nint x) => {
             if (x != want) {
                 t.Errorf("cleanup %d, want %d", x, want);
             }
@@ -89,7 +89,7 @@ internal partial struct TestCleanupZeroSizedStruct_Z /*dyn*/ {
 
 public static void TestCleanupZeroSizedStruct(ж<testing.T> t) {
     var z = @new<TestCleanupZeroSizedStruct_Z>();
-    Δruntime.AddCleanup(z, (@string s) => {
+    Δruntime.AddCleanup(z, [GoFunc("TestCleanupZeroSizedStruct.func1")] (@string s) => {
     }, fooˢ2);
 }
 
@@ -107,15 +107,15 @@ public static partial void TestCleanupAfterFinalizer(ж<testing.T> t) {
     nint want = 97531;
     var chʗ1 = ch;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestCleanupAfterFinalizer.func1")] () => {
         var v = @new<TestCleanupAfterFinalizer_T>().Ꮡv;
         v.Value = 97531;
         var chʗ2 = chʗ1;
-        var finalizer = (ж<nint> x) => {
+        var finalizer = [GoFunc("TestCleanupAfterFinalizer.func1.1")] (ж<nint> x) => {
             chʗ2.ᐸꟷ(1);
         };
         var chʗ3 = chʗ1;
-        var cleanup = (nint x) => {
+        var cleanup = [GoFunc("TestCleanupAfterFinalizer.func1.2")] (nint x) => {
             if (x != want) {
                 t.Errorf("cleanup %d, want %d", x, want);
             }
@@ -157,13 +157,13 @@ public static partial void TestCleanupInteriorPointer(ж<testing.T> t) {
     nint want = 97531;
     var chʗ1 = ch;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestCleanupInteriorPointer.func1")] () => {
         var ts = @new<TestCleanupInteriorPointer_T>();
         ts.a = 97531;
         ts.b = 97531;
         ts.c = 97531;
         var chʗ2 = chʗ1;
-        var cleanup = (nint x) => {
+        var cleanup = [GoFunc("TestCleanupInteriorPointer.func1.1")] (nint x) => {
             if (x != want) {
                 t.Errorf("cleanup %d, want %d", x, want);
             }
@@ -196,10 +196,10 @@ internal partial struct TestCleanupStop_T /*dyn*/ {
 public static partial void TestCleanupStop(ж<testing.T> t) {
     var done = new channel<bool>(1);
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestCleanupStop.func1")] () => {
         var v = @new<TestCleanupStop_T>().Ꮡv;
         v.Value = 97531;
-        var cleanup = (nint x) => {
+        var cleanup = [GoFunc("TestCleanupStop.func1.1")] (nint x) => {
             t.Error(cleanupCalledWantNoˢ);
         };
         ref var c = ref heap<Δruntime.Cleanup>(Δruntime.AddCleanup(v, cleanup, 97531, new object?[] { t.Value }), out var Ꮡc);
@@ -222,10 +222,10 @@ internal partial struct TestCleanupStopMultiple_T /*dyn*/ {
 public static partial void TestCleanupStopMultiple(ж<testing.T> t) {
     var done = new channel<bool>(1);
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestCleanupStopMultiple.func1")] () => {
         var v = @new<TestCleanupStopMultiple_T>().Ꮡv;
         v.Value = 97531;
-        var cleanup = (nint x) => {
+        var cleanup = [GoFunc("TestCleanupStopMultiple.func1.1")] (nint x) => {
             t.Error(cleanupCalledWantNoˢ);
         };
         ref var c = ref heap<Δruntime.Cleanup>(Δruntime.AddCleanup(v, cleanup, 97531, new object?[] { t.Value }), out var Ꮡc);
@@ -252,11 +252,11 @@ public static partial void TestCleanupStopinterleavedMultiple(ж<testing.T> t) {
     var done = new channel<bool>(1);
     var chʗ1 = ch;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestCleanupStopinterleavedMultiple.func1")] () => {
         var v = @new<TestCleanupStopinterleavedMultiple_T>().Ꮡv;
         v.Value = 97531;
         var chʗ2 = chʗ1;
-        var cleanup = (nint x) => {
+        var cleanup = [GoFunc("TestCleanupStopinterleavedMultiple.func1.1")] (nint x) => {
             if (x != 1) {
                 t.Error(cleanupCalledWantNoˢ);
             }
@@ -291,11 +291,11 @@ public static partial void TestCleanupStopAfterCleanupRuns(ж<testing.T> t) {
     ref var stop = ref heap<Action>(out var Ꮡstop);
     var chʗ1 = ch;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestCleanupStopAfterCleanupRuns.func1")] () => {
         var v = @new<TestCleanupStopAfterCleanupRuns_T>().Ꮡv;
         v.Value = 97531;
         var chʗ2 = chʗ1;
-        var cleanup = (nint x) => {
+        var cleanup = [GoFunc("TestCleanupStopAfterCleanupRuns.func1.1")] (nint x) => {
             chʗ2.ᐸꟷ(true);
         };
         ref var cl = ref heap<Δruntime.Cleanup>(Δruntime.AddCleanup(v, cleanup, 97531), out var Ꮡcl);
@@ -323,30 +323,25 @@ internal partial struct TestCleanupPointerEqualsArg_T /*dyn*/ {
     internal @unsafe.Pointer p;
 }
 
-public static void TestCleanupPointerEqualsArg(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // See go.dev/issue/71316
-        defer(() => {
-            @string want = runtimeAddCleanupPtrIsˢ;
-            var r = recover(); if (r == nil) {
-                t.Error(wantPanicTestDidNotPanicˢ);
-            } else if (AreEqual(r, want)) {
-                // do nothing
-            } else {
-                t.Errorf("wrong panic: want=%q, got=%q", want, r);
-            }
-        }, ref ᒐ);
-        var v = @new<TestCleanupPointerEqualsArg_T>().Ꮡv;
-        v.Value = 97531;
-        Δruntime.AddCleanup(v, (ж<nint> x) => {
-        }, v);
-        v = default;
-        Δruntime.GC();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestCleanupPointerEqualsArg(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // See go.dev/issue/71316
+    defer([GoFunc("TestCleanupPointerEqualsArg.func1")] () => {
+        @string want = runtimeAddCleanupPtrIsˢ;
+        var r = recover(); if (r == nil) {
+            t.Error(wantPanicTestDidNotPanicˢ);
+        } else if (AreEqual(r, want)) {
+            // do nothing
+        } else {
+            t.Errorf("wrong panic: want=%q, got=%q", want, r);
+        }
+    }, ref ᒐ);
+    var v = @new<TestCleanupPointerEqualsArg_T>().Ꮡv;
+    v.Value = 97531;
+    Δruntime.AddCleanup(v, [GoFunc("TestCleanupPointerEqualsArg.func2")] (ж<nint> x) => {
+    }, v);
+    v = default;
+    Δruntime.GC();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestCleanupLost_T /*dyn*/ {
     internal nint v;
@@ -365,22 +360,17 @@ public static partial void TestCleanupLost(ж<testing.T> t) {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     foreach (var i in range(n)) {
         Ꮡwg.Add(1);
-        goǃ((nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
+        goǃ([GoFunc("TestCleanupLost.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
 
-                foreach (var _ᴛ1 in range(cleanups)) {
-                    var v = @new<TestCleanupLost_T>().Ꮡv;
-                    v.Value = 97531;
-                    Δruntime.AddCleanup(v, (nint _) => {
-                        Ꮡgot.Add(1);
-                    }, 97531);
-                }
+            foreach (var _ᴛ1 in range(cleanups)) {
+                var v = @new<TestCleanupLost_T>().Ꮡv;
+                v.Value = 97531;
+                Δruntime.AddCleanup(v, [GoFunc("TestCleanupLost.func1.1")] (nint _) => {
+                    Ꮡgot.Add(1);
+                }, 97531);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
     Ꮡwg.Wait();
     Δruntime.GC();
@@ -404,24 +394,19 @@ internal partial struct TestCleanupUnreachablePointer_T /*dyn*/ {
     internal nint f;
 }
 
-public static void TestCleanupUnreachablePointer(ж<testing.T> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+public static void TestCleanupUnreachablePointer(ж<testing.T> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        defer(() => {
-            if (recover() == nil) {
-                Ꮡt.Error(addCleanupFailedToDetectˢ);
-            }
-        }, ref ᒐ);
-        var v = Ꮡ(new TestCleanupUnreachablePointer_T());
-        Δruntime.AddCleanup(v, (ж<nint> _) => {
-            Ꮡt.Error(cleanupRanUnexpectedlyˢ);
-        }, v.Ꮡf, new object?[] { t });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("TestCleanupUnreachablePointer.func1")] () => {
+        if (recover() == nil) {
+            Ꮡt.Error(addCleanupFailedToDetectˢ);
+        }
+    }, ref ᒐ);
+    var v = Ꮡ(new TestCleanupUnreachablePointer_T());
+    Δruntime.AddCleanup(v, [GoFunc("TestCleanupUnreachablePointer.func2")] (ж<nint> _) => {
+        Ꮡt.Error(cleanupRanUnexpectedlyˢ);
+    }, v.Ꮡf, new object?[] { t });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object addCleanupFailedToDetectˢ2 = (@string)"AddCleanup failed to detect closure pointer"u8;
@@ -431,26 +416,21 @@ internal partial struct TestCleanupUnreachableClosure_T /*dyn*/ {
     internal nint f;
 }
 
-public static void TestCleanupUnreachableClosure(ж<testing.T> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+public static void TestCleanupUnreachableClosure(ж<testing.T> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        defer(() => {
-            if (recover() == nil) {
-                Ꮡt.Error(addCleanupFailedToDetectˢ2);
-            }
-        }, ref ᒐ);
-        var v = Ꮡ(new TestCleanupUnreachableClosure_T());
-        var vʗ1 = v;
-        Δruntime.AddCleanup(v, (nint _) => {
-            Ꮡt.Log(vʗ1.f);
-            Ꮡt.Error(cleanupRanUnexpectedlyˢ);
-        }, 0, new object?[] { t, v });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("TestCleanupUnreachableClosure.func1")] () => {
+        if (recover() == nil) {
+            Ꮡt.Error(addCleanupFailedToDetectˢ2);
+        }
+    }, ref ᒐ);
+    var v = Ꮡ(new TestCleanupUnreachableClosure_T());
+    var vʗ1 = v;
+    Δruntime.AddCleanup(v, [GoFunc("TestCleanupUnreachableClosure.func2")] (nint _) => {
+        Ꮡt.Log(vʗ1.f);
+        Ꮡt.Error(cleanupRanUnexpectedlyˢ);
+    }, 0, new object?[] { t, v });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct BenchmarkAddCleanupAndStop_T /*dyn*/ {
     internal nint v;
@@ -478,7 +458,7 @@ public static void BenchmarkAddCleanupAndStop(ж<testing.B> Ꮡb) {
     b.ReportAllocs();
     var x = @new<BenchmarkAddCleanupAndStop_T>();
     while (Ꮡb.Loop()) {
-        Δruntime.AddCleanup(x, (nint _) => {
+        Δruntime.AddCleanup(x, [GoFunc("BenchmarkAddCleanupAndStop.func1")] (nint _) => {
         }, 14).Stop();
     }
 }

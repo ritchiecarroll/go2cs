@@ -151,7 +151,7 @@ public static void TestPointerFinalizer(ж<testing.T> t) {
     var done = new channel<EmptyStruct>(1);
     var doneʗ1 = done;
     var wtʗ1 = wt;
-    Δruntime.SetFinalizer(bt.OrTypedNil(), (ж<T> btΔ1) => {
+    Δruntime.SetFinalizer(bt.OrTypedNil(), [GoFunc("TestPointerFinalizer.func1")] (ж<T> btΔ1) => {
         if (wtʗ1.Value() != nil) {
             t.Errorf("weak pointer did not go nil before finalizer ran");
         }
@@ -191,7 +191,7 @@ public static void TestPointerCleanup(ж<testing.T> Ꮡt) {
     var done = new channel<EmptyStruct>(1);
     var doneʗ1 = done;
     var wtʗ1 = wt;
-    Δruntime.AddCleanup(bt, (bool _) => {
+    Δruntime.AddCleanup(bt, [GoFunc("TestPointerCleanup.func1")] (bool _) => {
         if (wtʗ1.Value() != nil) {
             Ꮡt.Errorf("weak pointer did not go nil before cleanup was executed");
         }
@@ -241,103 +241,88 @@ private static readonly object thisIsAStressTestThatˢ = (@string)"this is a str
 // is hidden in a blackened stack.
 //
 // Never fails if correct, fails with some high probability if incorrect.
-public static partial void TestIssue69210(ж<testing.T> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+public static partial void TestIssue69210(ж<testing.T> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        if (testing.Short()) {
-            Ꮡt.Skip(thisIsAStressTestThatˢ);
-        }
-        var (ctx, cancel) = context.WithTimeout(context.Background(), 1 * time.Second);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-
-        // What we're trying to do is manufacture the conditions under which this
-        // bug happens. Specifically, we want:
-        //
-        // 1. To create a whole bunch of objects that are only weakly-pointed-to,
-        // 2. To call Value while the GC is in the mark phase,
-        // 3. The new strong pointer to be missed by the GC,
-        // 4. The following GC cycle to mark a free object.
-        //
-        // Unfortunately, (2) and (3) are hard to control, but we can increase
-        // the likelihood by having several goroutines do (1) at once while
-        // another goroutine constantly keeps us in the GC with runtime.GC.
-        // Like throwing darts at a dart board until they land just right.
-        // We can increase the likelihood of (4) by adding some delay after
-        // creating the strong pointer, but only if it's non-nil. If it's nil,
-        // that means it was already collected in which case there's no chance
-        // of triggering the bug, so we want to retry as fast as possible.
-        // Our heap here is tiny, so the GCs will go by fast.
-        //
-        // As of 2024-09-03, removing the line that shades pointers during
-        // the weak-to-strong conversion causes this test to fail about 50%
-        // of the time.
-
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(1);
-        var ctxʗ1 = ctx;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (;;) {
-                    Δruntime.GC();
-
-                    var selᴛ1 = ctxʗ1.Done();
-                    switch (trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
-                    case 0 when selᴛ1.ꟷᐳ(out _): {
-                        return;
-                    }
-                    default: {
-                        break;
-                    }}
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        foreach (var _ᴛ1 in range(max(Δruntime.GOMAXPROCS(-1) - 1, 1))) {
-            Ꮡwg.Add(1);
-            var ctxʗ2 = ctx;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    for (;;) {
-                        foreach (var _ᴛ2 in range(5)) {
-                            var bt = @new<T>();
-                            ref var wt = ref heap<weak.Pointer<T>>(weak.Make<T>(bt), out var Ꮡwt);
-                            bt = default;
-                            time.Sleep(1 * time.Millisecond);
-                            bt = wt.Value();
-                            if (bt != nil) {
-                                time.Sleep(4 * time.Millisecond);
-                                bt.t = bt;
-                                bt.a = 12;
-                            }
-                            Δruntime.KeepAlive(bt.OrTypedNil());
-                        }
-                        var selᴛ2 = ctxʗ2.Done();
-                        switch (trySelect(ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-                        case 0 when selᴛ2.ꟷᐳ(out _): {
-                            return;
-                        }
-                        default: {
-                            break;
-                        }}
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
-        Ꮡwg.Wait();
+    if (testing.Short()) {
+        Ꮡt.Skip(thisIsAStressTestThatˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var (ctx, cancel) = context.WithTimeout(context.Background(), 1 * time.Second);
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+
+    // What we're trying to do is manufacture the conditions under which this
+    // bug happens. Specifically, we want:
+    //
+    // 1. To create a whole bunch of objects that are only weakly-pointed-to,
+    // 2. To call Value while the GC is in the mark phase,
+    // 3. The new strong pointer to be missed by the GC,
+    // 4. The following GC cycle to mark a free object.
+    //
+    // Unfortunately, (2) and (3) are hard to control, but we can increase
+    // the likelihood by having several goroutines do (1) at once while
+    // another goroutine constantly keeps us in the GC with runtime.GC.
+    // Like throwing darts at a dart board until they land just right.
+    // We can increase the likelihood of (4) by adding some delay after
+    // creating the strong pointer, but only if it's non-nil. If it's nil,
+    // that means it was already collected in which case there's no chance
+    // of triggering the bug, so we want to retry as fast as possible.
+    // Our heap here is tiny, so the GCs will go by fast.
+    //
+    // As of 2024-09-03, removing the line that shades pointers during
+    // the weak-to-strong conversion causes this test to fail about 50%
+    // of the time.
+
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(1);
+    var ctxʗ1 = ctx;
+    goǃ([GoFunc("TestIssue69210.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        for (;;) {
+            Δruntime.GC();
+
+            var selᴛ1 = ctxʗ1.Done();
+            switch (builtin.trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
+            case 0 when selᴛ1.ꟷᐳ(out _): {
+                return;
+            }
+            default: {
+                break;
+            }}
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    foreach (var _ᴛ1 in range(max(Δruntime.GOMAXPROCS(-1) - 1, 1))) {
+        Ꮡwg.Add(1);
+        var ctxʗ2 = ctx;
+        goǃ([GoFunc("TestIssue69210.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (;;) {
+                foreach (var _ᴛ2 in range(5)) {
+                    var bt = @new<T>();
+                    ref var wt = ref heap<weak.Pointer<T>>(weak.Make<T>(bt), out var Ꮡwt);
+                    bt = default;
+                    time.Sleep(1 * time.Millisecond);
+                    bt = wt.Value();
+                    if (bt != nil) {
+                        time.Sleep(4 * time.Millisecond);
+                        bt.t = bt;
+                        bt.a = 12;
+                    }
+                    Δruntime.KeepAlive(bt.OrTypedNil());
+                }
+                var selᴛ2 = ctxʗ2.Done();
+                switch (builtin.trySelect(ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+                case 0 when selᴛ2.ꟷᐳ(out _): {
+                    return;
+                }
+                default: {
+                    break;
+                }}
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object failedToLookUpSpecialAndˢ = (@string)"failed to look up special and made duplicate weak handle; see issue #70739"u8;

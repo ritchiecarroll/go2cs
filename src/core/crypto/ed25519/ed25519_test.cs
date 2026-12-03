@@ -21,7 +21,6 @@ using go.crypto;
 using go.crypto.@internal;
 using io = io_package;
 using static go.crypto.ed25519_package;
-using static ed25519_internal_test_package;
 
 partial class ed25519_internal_test_package {
 
@@ -103,14 +102,10 @@ public static void TestGenerateKey(ж<testing.T> t) {
 internal partial struct zeroReader {
 }
 
-} partial class ed25519_internal_testᴛzeroReader {
-
-internal static (nint, error) Read(this zeroReader _, slice<byte> buf) {
+internal static (nint, error) Read⁔(/*this*/ zeroReader _, slice<byte> buf) {
     clear(buf);
     return (len(buf), default);
 }
-
-} partial class ed25519_internal_test_package {
 
 public static void TestSignVerify(ж<testing.T> t) {
     zeroReader zero = default;
@@ -298,82 +293,77 @@ public static void TestEqual(ж<testing.T> t) {
 internal static ref readonly @string testdataSignInputGzˢ => ref testdataSignInputGzˢᵇ;
 private static readonly @string testdataSignInputGzˢᵇ = "testdata/sign.input.gz"u8;
 
-public static void TestGolden(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // sign.input.gz is a selection of test cases from
-        // https://ed25519.cr.yp.to/python/sign.input
-        var (testDataZ, err) = os.Open(testdataSignInputGzˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var testDataZʗ1 = testDataZ;
-        defer(() => testDataZʗ1.Close(), ref ᒐ);
-        (var testData, err) = gzip.NewReader(new ed25519_test_package.os_FileжReader(testDataZ));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var testDataʗ1 = testData;
-        defer(() => testDataʗ1.Close(), ref ᒐ);
+public static void TestGolden(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // sign.input.gz is a selection of test cases from
+    // https://ed25519.cr.yp.to/python/sign.input
+    var (testDataZ, err) = os.Open(testdataSignInputGzˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var testDataZʗ1 = testDataZ;
+    defer(() => testDataZʗ1.Close(), ref ᒐ);
+    (var testData, err) = gzip.NewReader(new ed25519_test_package.os_FileжReader(testDataZ));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var testDataʗ1 = testData;
+    defer(() => testDataʗ1.Close(), ref ᒐ);
 
-        var scanner = bufio.NewScanner(new ed25519_test_package.gzip_ReaderжReader(testData));
-        nint lineNo = 0;
+    var scanner = bufio.NewScanner(new ed25519_test_package.gzip_ReaderжReader(testData));
+    nint lineNo = 0;
 
-        while (scanner.Scan()) {
-            lineNo++;
+    while (scanner.Scan()) {
+        lineNo++;
 
-            @string line = scanner.Text();
-            var parts = strings.Split(line, ":");
-            if (len(parts) != 5) {
-                t.Fatalf("bad number of parts on line %d", lineNo);
-            }
-
-            var (privBytes, _) = hex.DecodeString(parts[0]);
-            var (pubKey, _) = hex.DecodeString(parts[1]);
-            var (msg, _) = hex.DecodeString(parts[2]);
-            var (sig, _) = hex.DecodeString(parts[3]);
-            // The signatures in the test vectors also include the message
-            // at the end, but we just want R and S.
-            sig = sig[..(int)(SignatureSize)];
-
-            nint l = len(pubKey); if (l != PublicKeySize) {
-                t.Fatalf("bad public key length on line %d: got %d bytes", lineNo, l);
-            }
-
-            array<byte> priv = new(64); /* PrivateKeySize */
-            copy(priv[..], privBytes);
-            copy(priv[32..], pubKey);
-
-            var sig2 = Sign(priv[..], msg);
-            if (!bytes.Equal(sig, sig2[..])) {
-                t.Errorf("different signature result on line %d: %x vs %x", lineNo, sig, sig2);
-            }
-
-            if (!Verify(pubKey, msg, sig2)) {
-                t.Errorf("signature failed to verify on line %d", lineNo);
-            }
-
-            var priv2 = NewKeyFromSeed(priv[..32]);
-            if (!bytes.Equal(priv[..], priv2)) {
-                t.Errorf("recreating key pair gave different private key on line %d: %x vs %x", lineNo, priv[..], priv2);
-            }
-
-            var pubKey2 = priv2.Public()._<PublicKey>(); if (!bytes.Equal(pubKey, pubKey2)) {
-                t.Errorf("recreating key pair gave different public key on line %d: %x vs %x", lineNo, pubKey, pubKey2);
-            }
-
-            var seed = priv2.Seed(); if (!bytes.Equal(priv[..32], seed)) {
-                t.Errorf("recreating key pair gave different seed on line %d: %x vs %x", lineNo, priv[..32], seed);
-            }
+        @string line = scanner.Text();
+        var parts = strings.Split(line, ":");
+        if (len(parts) != 5) {
+            t.Fatalf("bad number of parts on line %d", lineNo);
         }
 
-        var errΔ1 = scanner.Err(); if (errΔ1 != nil) {
-            t.Fatalf("error reading test data: %s", errΔ1);
+        var (privBytes, _) = hex.DecodeString(parts[0]);
+        var (pubKey, _) = hex.DecodeString(parts[1]);
+        var (msg, _) = hex.DecodeString(parts[2]);
+        var (sig, _) = hex.DecodeString(parts[3]);
+        // The signatures in the test vectors also include the message
+        // at the end, but we just want R and S.
+        sig = sig[..(int)(SignatureSize)];
+
+        nint l = len(pubKey); if (l != PublicKeySize) {
+            t.Fatalf("bad public key length on line %d: got %d bytes", lineNo, l);
+        }
+
+        array<byte> priv = new(64); /* PrivateKeySize */
+        copy(priv[..], privBytes);
+        copy(priv[32..], pubKey);
+
+        var sig2 = Sign(priv[..], msg);
+        if (!bytes.Equal(sig, sig2[..])) {
+            t.Errorf("different signature result on line %d: %x vs %x", lineNo, sig, sig2);
+        }
+
+        if (!Verify(pubKey, msg, sig2)) {
+            t.Errorf("signature failed to verify on line %d", lineNo);
+        }
+
+        var priv2 = NewKeyFromSeed(priv[..32]);
+        if (!bytes.Equal(priv[..], priv2)) {
+            t.Errorf("recreating key pair gave different private key on line %d: %x vs %x", lineNo, priv[..], priv2);
+        }
+
+        var pubKey2 = priv2.Public()._<PublicKey>(); if (!bytes.Equal(pubKey, pubKey2)) {
+            t.Errorf("recreating key pair gave different public key on line %d: %x vs %x", lineNo, pubKey, pubKey2);
+        }
+
+        var seed = priv2.Seed(); if (!bytes.Equal(priv[..32], seed)) {
+            t.Errorf("recreating key pair gave different seed on line %d: %x vs %x", lineNo, priv[..32], seed);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var errΔ1 = scanner.Err(); if (errΔ1 != nil) {
+        t.Fatalf("error reading test data: %s", errΔ1);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object nonCanonicalSignatureˢ = (@string)"non-canonical signature accepted"u8;
@@ -411,7 +401,7 @@ public static void TestAllocations(ж<testing.T> t) {
     var priv = NewKeyFromSeed(seed);
     {
         var privʗ1 = priv;
-        var allocs = testing.AllocsPerRun(100, () => {
+        var allocs = testing.AllocsPerRun(100, [GoFunc("TestAllocations.func1")] () => {
             var message = slice<byte>("Hello, world!"u8);
             var pub = privʗ1.Public()._<PublicKey>();
             var signature = Sign(privʗ1, message);

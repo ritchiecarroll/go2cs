@@ -46,9 +46,10 @@ public static void TestResolution(ж<testing.T> t) {
 
     foreach (var (_, fi) in range(fis)) {
         var fiʗ1 = fi;
-        t.Run(fi.Name(), (ж<testing.T> tΔ1) => {
+        t.Run(fi.Name(), [GoFunc("TestResolution.func1")] (ж<testing.T> tΔ1) => {
             var fset = token.NewFileSet();
-            @string path = filepath.Join(dir, fiʗ1.Name());
+            var evalᴛ1 = fiʗ1.Name();
+            @string path = filepath.Join(dir, evalᴛ1);
             var src = readFile(path); // panics on failure
             global::go.go.parser_package.Mode mode = default;
             var (@file, errΔ1) = ParseFile(fset, path, src, mode);
@@ -64,7 +65,7 @@ public static void TestResolution(ж<testing.T> t) {
             var fromComments = declsFromComments(handle, src);
 
             var handleʗ1 = handle;
-            token.Position pos(token.Pos posΔ1) {
+            [GoFunc("TestResolution.func1.1")] token.Position pos(token.Pos posΔ1) {
                 var p = handleʗ1.Position(posΔ1);
                 // The file name is implied by the subtest, so remove it to avoid
                 // clutter in error messages.
@@ -90,10 +91,12 @@ public static void TestResolution(ж<testing.T> t) {
 internal static map<token.Pos, token.Pos> declsFromParser(ж<ast.File> @file) {
     var objmap = new map<token.Pos, token.Pos>{};
     var objmapʗ1 = objmap;
-    ast.Inspect(new ast.FileжNode(@file), (ast.Node node) => {
+    ast.Inspect(new ast.FileжNode(@file), [GoFunc("declsFromParser.func1")] (ast.Node node) => {
         // Ignore blank identifiers to reduce noise.
         var (ident, _) = node._<ж<ast.Ident>>(ᐧ); if (ident != nil && ident.Obj != nil && ident.Name != "_"u8) {
-            objmapʗ1[ident.Pos()] = ident.Obj.Pos();
+            var evalᴛ1 = ident.Pos();
+            var evalᴛ2 = ident.Obj.Pos();
+            objmapʗ1[evalᴛ1] = evalᴛ2;
         }
         return true;
     });

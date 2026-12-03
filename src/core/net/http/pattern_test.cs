@@ -7,13 +7,10 @@ using slices = slices_package;
 using strings = strings_package;
 using testing = testing_package;
 using static global::go.net.http_package;
-using static http_internal_test_package;
 
 partial class http_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string pathˢ => ref pathˢᵇ;
-private static readonly @string pathˢᵇ = "path"u8;
 internal static ref readonly @string somethingˢ => ref somethingˢᵇ;
 private static readonly @string somethingˢᵇ = "something"u8;
 internal static ref readonly @string litˢ => ref litˢᵇ;
@@ -33,12 +30,12 @@ internal partial struct TestParsePattern_type /*dyn*/ {
 }
 
 public static void TestParsePattern(ж<testing.T> t) {
-    global::go.net.http_package.segment lit(@string name) => new segment(s: name);
+    [GoFunc("TestParsePattern.func1")] global::go.net.http_package.segment lit(@string name) => new segment(s: name);
 
-    global::go.net.http_package.segment wild(@string name) => new segment(s: name, wild: true);
+    [GoFunc("TestParsePattern.func2")] global::go.net.http_package.segment wild(@string name) => new segment(s: name, wild: true);
 
     var wildʗ1 = wild;
-    global::go.net.http_package.segment multi(@string name) {
+    [GoFunc("TestParsePattern.func3")] global::go.net.http_package.segment multi(@string name) {
         var s = wildʗ1(name);
         s.multi = true;
         return s;
@@ -52,7 +49,7 @@ public static void TestParsePattern(ж<testing.T> t) {
             new pattern(segments: slice<global::go.net.http_package.segment>([lit("a"), multi(""u8)]))
         ),
         new("/path/to/something", new pattern(segments: slice<global::go.net.http_package.segment>([
-            lit(pathˢ), lit("to"), lit(somethingˢ)
+            lit(pathˢ2), lit("to"), lit(somethingˢ)
         ])
         )),
         new(
@@ -179,15 +176,11 @@ public static void TestParsePatternError(ж<testing.T> t) {
     }
 }
 
-} partial class http_internal_testᴛpattern {
-
-internal static bool equal(this ref global::go.net.http_package.pattern p1, ж<global::go.net.http_package.pattern> Ꮡp2) {
+internal static bool equal⁔(/*this*/ ref global::go.net.http_package.pattern p1, ж<global::go.net.http_package.pattern> Ꮡp2) {
     ref var p2 = ref Ꮡp2.DerefOrNull();
 
     return p1.method == p2.method && p1.host == p2.host && slices.Equal<slice<global::go.net.http_package.segment>, global::go.net.http_package.segment>(p1.segments, p2.segments);
 }
-
-} partial class http_internal_test_package {
 
 internal static ж<global::go.net.http_package.pattern> mustParsePattern(testing.TB tb, @string s) {
     tb.Helper();
@@ -438,8 +431,6 @@ public static void TestConflictsWith(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string aYZˢ => ref aYZˢᵇ;
 private static readonly @string aYZˢᵇ = "/a/{y}/{z...}"u8;
-internal static ref readonly @string nilˢ => ref nilˢᵇ;
-private static readonly @string nilˢᵇ = "<nil>"u8;
 internal static ref readonly @string matchesTheSameRequestsAsˢ => ref matchesTheSameRequestsAsˢᵇ;
 private static readonly @string matchesTheSameRequestsAsˢᵇ = "matches the same requests as"u8;
 

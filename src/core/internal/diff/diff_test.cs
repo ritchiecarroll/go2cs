@@ -34,7 +34,7 @@ public static void Test(ж<testing.T> t) {
     }
 
     foreach (var (_, @file) in range(files)) {
-        t.Run(filepath.Base(@file), (ж<testing.T> tΔ1) => {
+        t.Run(filepath.Base(@file), [GoFunc("Test.func1")] (ж<testing.T> tΔ1) => {
             var (a, err) = txtar.ParseFile(@file);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -42,11 +42,14 @@ public static void Test(ж<testing.T> t) {
             if (len(a.Files) != 3 || a.Files[2].Name != "diff"u8) {
                 tΔ1.Fatalf("%s: want three files, third named \"diff\"", @file);
             }
-            var diffs = Diff(a.Files[0].Name, clean(a.Files[0].Data), a.Files[1].Name, clean(a.Files[1].Data));
+            var evalᴛ1 = clean(a.Files[0].Data);
+            var evalᴛ2 = clean(a.Files[1].Data);
+            var diffs = Diff(a.Files[0].Name, evalᴛ1, a.Files[1].Name, evalᴛ2);
             var want = clean(a.Files[2].Data);
             if (!bytes.Equal(diffs, want)) {
+                var evalᴛ3 = Diff(haveˢ, diffs, wantˢ, want);
                 tΔ1.Fatalf("%s: have:\n%s\nwant:\n%s\n%s", @file,
-                    diffs, want, Diff(haveˢ, diffs, wantˢ, want));
+                    diffs, want, evalᴛ3);
             }
         });
     }

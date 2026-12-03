@@ -7,10 +7,14 @@
 global using static global::go.go.@internal.gcimporter_package;
 
 // <ImportedTypeAliases>
+using types = go.go.types_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.go.@internal.gcimporter_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6e616d6520737472696e673b2077616e7420737472696e677d", "importedObjectTestsᴛ1")]
@@ -43,10 +47,13 @@ using static global::go.go.@internal.gcimporter_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("go/internal/gcimporter/gcimporter_test.go", "gcimporter_test.cs", "ACQ+goIADAzkgoKUgpSCgoKmgoKCgoKClKaCgoKCgoKUgqbkgoKClIKClOa0gqaUuJSCgpSClLiCgoLqAAoEooK4gtyCgoK4lIK4goKCpoKUppKCgoKUuMqCgoKUgoKClJSCgpSCgpSClIK4goKU2KrSgoKClJSmgoKCgpSmgoKUABQGoqaCpoKCgqaCgoKCppSCgoKUgpSUgriClIKW2oIAARLagpTIgsqCgqamgoKmgqaCgqaCgoKAgtYADQSCgpSmgqiSgoKCgpSUgoKCgriCgqbmABcwgqaCpoKCgoKUgpSCgoKmgoKCpoKCpoLOtIKCpoKCuIKCgoKClILKlIIACAqCpoKmlIKCgoKUgoKCgoIAEBCSpoKmgoKCgqaCgoKCkgANCKKmgqaCgsqCgqaCpqaCgsYACASipoKmgoKUpqIACwSCpoK4goKCgqiSgoKCpoK4goKCuIKCuIIACQiipoKmgpQADRyCgoKCxuSCpoKm5oKmgriCgoLmgqaCpuaCpoKm5oKmgqamgoKCgoKUpqKCgoKC1qKClIKC/AAWBIKmgqaCgoKmlJSCgqaSgoKUpqoAAhCmgoKCwoKCtKQ=", "165-214:1;380-384:1;794-803:1;821-826:2", "", "286=Default/1/1/1")]
+[assembly: GoPositionMap("go/internal/gcimporter/gcimporter_test.go", "gcimporter_test.cs", "ACM+goIADAzkgoKUgpSCgoKmgoKCgoKClKaCgoKCgoKUgqbkgoKClIKClOaUgqaUuJSCgpSClLiCgoLKAAkEgoK4gtyCgoK4lIK4goKCpoKUppKSgoKUuMqigoKUgoKClJSCgpSCgpSClIK4goKUuJrSgoKClJSmgoKCgpSmgoKUABQGgqaCpoKCgqaCgoKCppSCgoKUgpSUgriClIKW2oIAARLagpTIgsqCgqamgoKmgqaCgqaCgoKAgrYADASCgpSmgqiSgoKCgpSUgoKCsriCgqbmABcwgqaCpoKCgoKUgpSCgoKmgoKCpoKCpoLOtIKCpoKCuIKCgoKClILKlIIACAqCpoKmlIKCgoKUgoKCgoIAEBCSpoKmgoKCgqaCgoKCkgANCIKmgqaCgsqCgqaCpqaCgqb0gqaCpoKClKaCAAoEgqaCuIKCgoKokoKCgqaCuIKCgriCgriCAAkIgqaCpoKUAA0cgoKCgqbUgqaCpuaCpoK4goKC5oKmgqbmgqaCpuaCpoKmpoKCgoKClKaCgoKCgqaigpSCgtwAFASCpoKmgoKCppSUgoKmkoKClKaqAAIQpoKCgqKCgpSU", "165-214:1;380-384:1;794-803:1;821-826:2", "", "278=Default/1/1/1")]
 // </GoSourcePositionMaps>
 
 namespace go.go.@internal;
+
+using static global::go.go.@internal.gcimporter_test_package;
+using types = global::go.go.types_package;
 
 [GoPackage("gcimporter_test")]
 public static partial class gcimporter_test_package
@@ -105,5 +112,15 @@ public static partial class gcimporter_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(gcimporter_test_package.importMap)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class gcimporter_testᴛimportMap;
+[GoMethodHost(typeof(gcimporter_test_package.importMap)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gcimporter_testᴛimportMap;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class gcimporter_testᴛimportMap {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (ж<types.Package>, error) Import(this importMap m, @string path) => gcimporter_test_package.Import⁔(m, path);
+}
+// </MethodForwarders>

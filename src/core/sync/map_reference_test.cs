@@ -8,7 +8,6 @@ using Δsync = sync_package;
 using atomic = go.sync.atomic_package;
 using go.sync;
 using static go.sync_internal_test_package;
-using static sync_test_package;
 
 partial class sync_test_package {
 
@@ -38,9 +37,7 @@ partial struct RWMutexMap {
     internal map<any, any> dirty;
 }
 
-} partial class sync_testᴛRWMutexMap {
-
-public static (any value, bool ok) Load(this ж<RWMutexMap> Ꮡm, any key) {
+internal static (any value, bool ok) Load⁔(/*this*/ ж<RWMutexMap> Ꮡm, any key) {
     any value = default;
     bool ok = default;
     ref var m = ref Ꮡm.DerefOrNull();
@@ -51,7 +48,7 @@ public static (any value, bool ok) Load(this ж<RWMutexMap> Ꮡm, any key) {
     return (value, ok);
 }
 
-public static void Store(this ж<RWMutexMap> Ꮡm, any key, any value) {
+internal static void Store⁔(/*this*/ ж<RWMutexMap> Ꮡm, any key, any value) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     Ꮡm.Ꮡmu.Lock();
@@ -62,7 +59,7 @@ public static void Store(this ж<RWMutexMap> Ꮡm, any key, any value) {
     Ꮡm.Ꮡmu.Unlock();
 }
 
-public static (any actual, bool loaded) LoadOrStore(this ж<RWMutexMap> Ꮡm, any key, any value) {
+internal static (any actual, bool loaded) LoadOrStore⁔(/*this*/ ж<RWMutexMap> Ꮡm, any key, any value) {
     any actual = default;
     bool loaded = default;
     ref var m = ref Ꮡm.DerefOrNull();
@@ -80,7 +77,7 @@ public static (any actual, bool loaded) LoadOrStore(this ж<RWMutexMap> Ꮡm, an
     return (actual, loaded);
 }
 
-public static (any previous, bool loaded) Swap(this ж<RWMutexMap> Ꮡm, any key, any value) {
+internal static (any previous, bool loaded) Swap⁔(/*this*/ ж<RWMutexMap> Ꮡm, any key, any value) {
     any previous = default;
     bool loaded = default;
     ref var m = ref Ꮡm.DerefOrNull();
@@ -96,7 +93,7 @@ public static (any previous, bool loaded) Swap(this ж<RWMutexMap> Ꮡm, any key
     return (previous, loaded);
 }
 
-public static (any value, bool loaded) LoadAndDelete(this ж<RWMutexMap> Ꮡm, any key) {
+internal static (any value, bool loaded) LoadAndDelete⁔(/*this*/ ж<RWMutexMap> Ꮡm, any key) {
     any value = default;
     bool loaded = default;
     ref var m = ref Ꮡm.DerefOrNull();
@@ -112,7 +109,7 @@ public static (any value, bool loaded) LoadAndDelete(this ж<RWMutexMap> Ꮡm, a
     return (value, loaded);
 }
 
-public static void Delete(this ж<RWMutexMap> Ꮡm, any key) {
+internal static void Delete⁔(/*this*/ ж<RWMutexMap> Ꮡm, any key) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     Ꮡm.Ꮡmu.Lock();
@@ -120,55 +117,41 @@ public static void Delete(this ж<RWMutexMap> Ꮡm, any key) {
     Ꮡm.Ꮡmu.Unlock();
 }
 
-public static bool /*swapped*/ CompareAndSwap(this ж<RWMutexMap> Ꮡm, any key, any old, any @new) {
-    bool swapped = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
+internal static bool /*swapped*/ CompareAndSwap⁔(/*this*/ ж<RWMutexMap> Ꮡm, any key, any old, any @new) { bool swapped = default; GoFrame ᒐ = default; try {
+    ref var m = ref Ꮡm.DerefOrNull();
 
-        Ꮡm.Ꮡmu.Lock();
-        defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
-        if (m.dirty == nil) {
-            swapped = false; goto ᒐdone;
-        }
-
-        var (value, loaded) = m.dirty[key, ꟷ];
-        if (loaded && AreEqual(value, old)) {
-            m.dirty[key] = @new;
-            swapped = true; goto ᒐdone;
-        }
-        swapped = false;
+    Ꮡm.Ꮡmu.Lock();
+    defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
+    if (m.dirty == nil) {
+        swapped = false; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return swapped;
-}
 
-public static bool /*deleted*/ CompareAndDelete(this ж<RWMutexMap> Ꮡm, any key, any old) {
-    bool deleted = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
-
-        Ꮡm.Ꮡmu.Lock();
-        defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
-        if (m.dirty == nil) {
-            deleted = false; goto ᒐdone;
-        }
-
-        var (value, loaded) = m.dirty[key, ꟷ];
-        if (loaded && AreEqual(value, old)) {
-            delete(m.dirty, key);
-            deleted = true; goto ᒐdone;
-        }
-        deleted = false;
+    var (value, loaded) = m.dirty[key, ꟷ];
+    if (loaded && AreEqual(value, old)) {
+        m.dirty[key] = @new;
+        swapped = true; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return deleted;
-}
+    swapped = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return swapped; }
 
-public static void Range(this ж<RWMutexMap> Ꮡm, Func<any, any, bool> f) {
+internal static bool /*deleted*/ CompareAndDelete⁔(/*this*/ ж<RWMutexMap> Ꮡm, any key, any old) { bool deleted = default; GoFrame ᒐ = default; try {
+    ref var m = ref Ꮡm.DerefOrNull();
+
+    Ꮡm.Ꮡmu.Lock();
+    defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
+    if (m.dirty == nil) {
+        deleted = false; goto ᒐdone;
+    }
+
+    var (value, loaded) = m.dirty[key, ꟷ];
+    if (loaded && AreEqual(value, old)) {
+        delete(m.dirty, key);
+        deleted = true; goto ᒐdone;
+    }
+    deleted = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return deleted; }
+
+internal static void Range⁔(/*this*/ ж<RWMutexMap> Ꮡm, Func<any, any, bool> f) {
     ref var m = ref Ꮡm.DerefOrNull();
     var keysᴷ = new stackAppend<any>();
 
@@ -190,22 +173,14 @@ public static void Range(this ж<RWMutexMap> Ꮡm, Func<any, any, bool> f) {
     }
 }
 
-public static void Clear(this ж<RWMutexMap> Ꮡm) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
+internal static void Clear⁔(/*this*/ ж<RWMutexMap> Ꮡm) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var m = ref Ꮡm.DerefOrNull();
 
-        Ꮡm.Ꮡmu.Lock();
-        ᒐd1 = true;
+    Ꮡm.Ꮡmu.Lock();
+    /* defer m.mu.Unlock() */ ᒐd1 = true;
 
-        clear(m.dirty);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡm.Ꮡmu.Unlock(); ᒐ.Run(); }
-}
-
-} partial class sync_test_package {
+    clear(m.dirty);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡm.Ꮡmu.Unlock(); ᒐ.Run(); } }
 
 // DeepCopyMap is an implementation of mapInterface using a Mutex and
 // atomic.Value.  It makes deep copies of the map on every write to avoid
@@ -215,9 +190,7 @@ partial struct DeepCopyMap {
     internal atomic.Value clean;
 }
 
-} partial class sync_testᴛDeepCopyMap {
-
-public static (any value, bool ok) Load(this ж<DeepCopyMap> Ꮡm, any key) {
+internal static (any value, bool ok) Load⁔(/*this*/ ж<DeepCopyMap> Ꮡm, any key) {
     any value = default;
     bool ok = default;
 
@@ -226,7 +199,7 @@ public static (any value, bool ok) Load(this ж<DeepCopyMap> Ꮡm, any key) {
     return (value, ok);
 }
 
-public static void Store(this ж<DeepCopyMap> Ꮡm, any key, any value) {
+internal static void Store⁔(/*this*/ ж<DeepCopyMap> Ꮡm, any key, any value) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     m.mu.Lock();
@@ -236,7 +209,7 @@ public static void Store(this ж<DeepCopyMap> Ꮡm, any key, any value) {
     m.mu.Unlock();
 }
 
-public static (any actual, bool loaded) LoadOrStore(this ж<DeepCopyMap> Ꮡm, any key, any value) {
+internal static (any actual, bool loaded) LoadOrStore⁔(/*this*/ ж<DeepCopyMap> Ꮡm, any key, any value) {
     any actual = default;
     bool loaded = default;
     ref var m = ref Ꮡm.DerefOrNull();
@@ -261,7 +234,7 @@ public static (any actual, bool loaded) LoadOrStore(this ж<DeepCopyMap> Ꮡm, a
     return (actual, loaded);
 }
 
-public static (any previous, bool loaded) Swap(this ж<DeepCopyMap> Ꮡm, any key, any value) {
+internal static (any previous, bool loaded) Swap⁔(/*this*/ ж<DeepCopyMap> Ꮡm, any key, any value) {
     any previous = default;
     bool loaded = default;
     ref var m = ref Ꮡm.DerefOrNull();
@@ -275,7 +248,7 @@ public static (any previous, bool loaded) Swap(this ж<DeepCopyMap> Ꮡm, any ke
     return (previous, loaded);
 }
 
-public static (any value, bool loaded) LoadAndDelete(this ж<DeepCopyMap> Ꮡm, any key) {
+internal static (any value, bool loaded) LoadAndDelete⁔(/*this*/ ж<DeepCopyMap> Ꮡm, any key) {
     any value = default;
     bool loaded = default;
     ref var m = ref Ꮡm.DerefOrNull();
@@ -289,7 +262,7 @@ public static (any value, bool loaded) LoadAndDelete(this ж<DeepCopyMap> Ꮡm, 
     return (value, loaded);
 }
 
-public static void Delete(this ж<DeepCopyMap> Ꮡm, any key) {
+internal static void Delete⁔(/*this*/ ж<DeepCopyMap> Ꮡm, any key) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     m.mu.Lock();
@@ -299,62 +272,48 @@ public static void Delete(this ж<DeepCopyMap> Ꮡm, any key) {
     m.mu.Unlock();
 }
 
-public static bool /*swapped*/ CompareAndSwap(this ж<DeepCopyMap> Ꮡm, any key, any old, any @new) {
-    bool swapped = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
+internal static bool /*swapped*/ CompareAndSwap⁔(/*this*/ ж<DeepCopyMap> Ꮡm, any key, any old, any @new) { bool swapped = default; GoFrame ᒐ = default; try {
+    ref var m = ref Ꮡm.DerefOrNull();
 
-        var (clean, _) = Ꮡm.Ꮡclean.Load()._<map<any, any>>(ᐧ);
-        var (previous, ok) = clean[key, ꟷ]; if (!ok || !AreEqual(previous, old)) {
-            swapped = false; goto ᒐdone;
-        }
-
-        m.mu.Lock();
-        defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
-        var dirty = Ꮡm.dirty();
-        var (value, loaded) = dirty[key, ꟷ];
-        if (loaded && AreEqual(value, old)) {
-            dirty[key] = @new;
-            Ꮡm.Ꮡclean.Store(dirty);
-            swapped = true; goto ᒐdone;
-        }
-        swapped = false;
+    var (clean, _) = Ꮡm.Ꮡclean.Load()._<map<any, any>>(ᐧ);
+    var (previous, ok) = clean[key, ꟷ]; if (!ok || !AreEqual(previous, old)) {
+        swapped = false; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return swapped;
-}
 
-public static bool /*deleted*/ CompareAndDelete(this ж<DeepCopyMap> Ꮡm, any key, any old) {
-    bool deleted = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
-
-        var (clean, _) = Ꮡm.Ꮡclean.Load()._<map<any, any>>(ᐧ);
-        var (previous, ok) = clean[key, ꟷ]; if (!ok || !AreEqual(previous, old)) {
-            deleted = false; goto ᒐdone;
-        }
-
-        m.mu.Lock();
-        defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
-
-        var dirty = Ꮡm.dirty();
-        var (value, loaded) = dirty[key, ꟷ];
-        if (loaded && AreEqual(value, old)) {
-            delete(dirty, key);
-            Ꮡm.Ꮡclean.Store(dirty);
-            deleted = true; goto ᒐdone;
-        }
-        deleted = false;
+    m.mu.Lock();
+    defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
+    var dirty = Ꮡm.dirty();
+    var (value, loaded) = dirty[key, ꟷ];
+    if (loaded && AreEqual(value, old)) {
+        dirty[key] = @new;
+        Ꮡm.Ꮡclean.Store(dirty);
+        swapped = true; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return deleted;
-}
+    swapped = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return swapped; }
 
-public static void Range(this ж<DeepCopyMap> Ꮡm, Func<any, any, bool> f) {
+internal static bool /*deleted*/ CompareAndDelete⁔(/*this*/ ж<DeepCopyMap> Ꮡm, any key, any old) { bool deleted = default; GoFrame ᒐ = default; try {
+    ref var m = ref Ꮡm.DerefOrNull();
+
+    var (clean, _) = Ꮡm.Ꮡclean.Load()._<map<any, any>>(ᐧ);
+    var (previous, ok) = clean[key, ꟷ]; if (!ok || !AreEqual(previous, old)) {
+        deleted = false; goto ᒐdone;
+    }
+
+    m.mu.Lock();
+    defer(Ꮡm.Ꮡmu.Unlock, ref ᒐ);
+
+    var dirty = Ꮡm.dirty();
+    var (value, loaded) = dirty[key, ꟷ];
+    if (loaded && AreEqual(value, old)) {
+        delete(dirty, key);
+        Ꮡm.Ꮡclean.Store(dirty);
+        deleted = true; goto ᒐdone;
+    }
+    deleted = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return deleted; }
+
+internal static void Range⁔(/*this*/ ж<DeepCopyMap> Ꮡm, Func<any, any, bool> f) {
     var (clean, _) = Ꮡm.Ꮡclean.Load()._<map<any, any>>(ᐧ);
     foreach (var (k, v) in clean) {
         if (!f(k, v)) {
@@ -363,7 +322,7 @@ public static void Range(this ж<DeepCopyMap> Ꮡm, Func<any, any, bool> f) {
     }
 }
 
-internal static map<any, any> dirty(this ж<DeepCopyMap> Ꮡm) {
+internal static map<any, any> dirty⁔(/*this*/ ж<DeepCopyMap> Ꮡm) {
     var (clean, _) = Ꮡm.Ꮡclean.Load()._<map<any, any>>(ᐧ);
     var dirty = new map<any, any>(len(clean) + 1);
     foreach (var (k, v) in clean) {
@@ -372,19 +331,13 @@ internal static map<any, any> dirty(this ж<DeepCopyMap> Ꮡm) {
     return dirty;
 }
 
-public static void Clear(this ж<DeepCopyMap> Ꮡm) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var m = ref Ꮡm.DerefOrNull();
+internal static void Clear⁔(/*this*/ ж<DeepCopyMap> Ꮡm) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var m = ref Ꮡm.DerefOrNull();
 
-        m.mu.Lock();
-        ᒐd1 = true;
+    m.mu.Lock();
+    /* defer m.mu.Unlock() */ ᒐd1 = true;
 
-        Ꮡm.Ꮡclean.Store((map<any, any>)default);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡm.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    Ꮡm.Ꮡclean.Store((map<any, any>)default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡm.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-} // end sync_testᴛDeepCopyMap
+} // end sync_test_package

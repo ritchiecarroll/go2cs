@@ -35,7 +35,7 @@ using static global::go.@internal.gover_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/gover/gover_test.go", "gover_test.cs", "AA8YlAAfOJQAEyCUAAsQlAAQGpQAIkaCgoKCyoKCgoI=")]
+[assembly: GoPositionMap("internal/gover/gover_test.go", "gover_test.cs", "AA8YlAAfOJQAEyCUAAsQlAAQGpQAIkaCgqKCyoKCooI=")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
@@ -50,6 +50,9 @@ public static partial class gover_internal_test_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("@in", "@out")] partial struct testCase1<In, Out> {}
+    [GoValueClone("in1", "in2", "@out")] partial struct testCase2<In1, In2, Out> {}
+    [GoValueClone("in1", "in2", "in3", "@out")] partial struct testCase3<In1, In2, In3, Out> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

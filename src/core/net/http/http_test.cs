@@ -44,7 +44,7 @@ public static void TestForeachHeaderElement(ж<testing.T> t) {
     ]);
     foreach (var (_, tt) in range(tests)) {
         ref var got = ref heap<slice<@string>>(out var Ꮡgot);
-        foreachHeaderElement(tt.@in, (@string v) => {
+        foreachHeaderElement(tt.@in, [GoFunc("TestForeachHeaderElement.func1")] (@string v) => {
             Ꮡgot.ValueSlot = append(Ꮡgot.ValueSlot, v);
         });
         if (!slices.Equal<slice<@string>, @string>(got, tt.want)) {
@@ -192,7 +192,7 @@ public static void TestNoUnicodeStrings(ж<testing.T> t) {
     var re = regexp.MustCompile(stringsBytesAZaZˢ);
     {
         var reʗ1 = re;
-        var err = fs.WalkDir(os.DirFS("."), ".", error (@string path, fs.DirEntry d, error errΔ1) => {
+        var err = fs.WalkDir(os.DirFS("."), ".", [GoFunc("TestNoUnicodeStrings.func1")] error (@string path, fs.DirEntry d, error errΔ1) => {
             if (errΔ1 != nil) {
                 t.Fatal(errΔ1);
             }

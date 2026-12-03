@@ -9,7 +9,6 @@ using fs = io.fs_package;
 using os = os_package;
 using time = time_package;
 using io;
-using static errors_test_package;
 
 partial class errors_test_package {
 
@@ -19,13 +18,9 @@ partial struct MyError {
     public @string What;
 }
 
-} partial class errors_testᴛMyError {
-
-public static @string Error(this MyError e) {
+internal static @string Error⁔(/*this*/ MyError e) {
     return fmt.Sprintf("%v: %v"u8, e.When, e.What);
 }
-
-} partial class errors_test_package {
 
 internal static error oops() {
     return new MyError(
@@ -164,16 +159,12 @@ partial struct MyIsError {
     internal @string err;
 }
 
-} partial class errors_testᴛMyIsError {
-
-public static @string Error(this MyIsError e) {
+internal static @string Error⁔(/*this*/ MyIsError e) {
     return e.err;
 }
-public static bool Is(this MyIsError e, error err) {
+internal static bool Is⁔(/*this*/ MyIsError e, error err) {
     return AreEqual(err, fs.ErrPermission);
 }
-
-} partial class errors_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object errorEqualsFsˢ = (@string)"Error equals fs.ErrPermission:"u8;
@@ -224,12 +215,10 @@ partial struct MyAsError {
     internal @string err;
 }
 
-} partial class errors_testᴛMyAsError {
-
-public static @string Error(this MyAsError e) {
+internal static @string Error⁔(/*this*/ MyAsError e) {
     return e.err;
 }
-public static bool As(this MyAsError e, any target) {
+internal static bool As⁔(/*this*/ MyAsError e, any target) {
     var (pe, ok) = target._<ж<ж<fs.PathError>>>(ᐧ);
     if (!ok) {
         return false;
@@ -241,8 +230,6 @@ public static bool As(this MyAsError e, any target) {
     ));
     return true;
 }
-
-} partial class errors_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object errorˢ = (@string)"Error:"u8;

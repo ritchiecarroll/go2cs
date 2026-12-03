@@ -15,7 +15,6 @@ using go.testing;
 using math;
 using rand = math.rand_package;
 using static go.crypto.@internal.fips140.edwards25519_package;
-using static edwards25519_internal_test_package;
 
 partial class edwards25519_internal_test_package {
 
@@ -29,18 +28,15 @@ internal static ж<quick.Config> quickCheckConfig(nint slowScale) {
     return cfg;
 }
 
-internal static array<byte> scOneBytes = new byte[]{1}.array(32);
+internal static array<byte> scOneBytes = array<byte>(32, [1]);
 internal static ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> scOne;
-internal static error _ᴛ1ʗ;
 internal static void initᴛscOne() { scOne = @new<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>().SetCanonicalBytes(scOneBytes[..]).Item1; }
 internal static ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> scMinusOne;
 internal static void initᴛscMinusOne() { scMinusOne = @new<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>().Subtract(@new<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>(), scOne); }
 
-} partial class edwards25519_internal_testᴛScalar {
-
 // Generate returns a valid (reduced modulo l) Scalar with a distribution
 // weighted towards high, low, and edge values.
-internal static reflect.Value Generate(this global::go.crypto.@internal.fips140.edwards25519_package.Scalar _, ж<mathrand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ global::go.crypto.@internal.fips140.edwards25519_package.Scalar _, ж<mathrand.Rand> Ꮡrand, nint size) {
     ref var rand = ref Ꮡrand.DerefOrNull();
 
     ref var s = ref heap(new array<byte>(32), out var Ꮡs);
@@ -85,13 +81,11 @@ internal static reflect.Value Generate(this global::go.crypto.@internal.fips140.
     var ᴛ2 = (global::go.crypto.@internal.fips140.edwards25519_package.fiatScalarNonMontgomeryDomainFieldElement)((val.s).Value);
     fiatScalarToMontgomery(ref val.s, ref ᴛ2);
 
-    return reflect.ValueOf(val);
+    return reflect.ValueOf(val.ΔClone());
 }
 
-} partial class edwards25519_internal_test_package {
-
 public static void TestScalarGenerate(ж<testing.T> t) {
-    var f = (global::go.crypto.@internal.fips140.edwards25519_package.Scalar scʗp) => {
+    var f = [GoFunc("TestScalarGenerate.func1")] (global::go.crypto.@internal.fips140.edwards25519_package.Scalar scʗp) => {
         ref var sc = ref heap(scʗp.ΔClone(), out var Ꮡsc);
         return isReduced(Ꮡsc.Bytes());
     };
@@ -101,7 +95,7 @@ public static void TestScalarGenerate(ж<testing.T> t) {
 }
 
 public static partial void TestScalarSetCanonicalBytes(ж<testing.T> t) {
-    var f1 = ([GoArrayDims(32)] array<byte> @in, global::go.crypto.@internal.fips140.edwards25519_package.Scalar scʗp) => {
+    var f1 = [GoFunc("TestScalarSetCanonicalBytes.func1")] ([GoArrayDims(32)] array<byte> @in, global::go.crypto.@internal.fips140.edwards25519_package.Scalar scʗp) => {
         @in = @in.Clone();
         ref var sc = ref heap(scʗp.ΔClone(), out var Ꮡsc);
         // Mask out top 4 bits to guarantee value falls in [0, l).
@@ -118,7 +112,7 @@ public static partial void TestScalarSetCanonicalBytes(ж<testing.T> t) {
         }
     }
 
-    var f2 = (global::go.crypto.@internal.fips140.edwards25519_package.Scalar sc1ʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar sc2ʗp) => {
+    var f2 = [GoFunc("TestScalarSetCanonicalBytes.func2")] (global::go.crypto.@internal.fips140.edwards25519_package.Scalar sc1ʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar sc2ʗp) => {
         ref var sc1 = ref heap(sc1ʗp.ΔClone(), out var Ꮡsc1);
         ref var sc2 = ref heap(sc2ʗp.ΔClone(), out var Ꮡsc2);
         var (_, err) = Ꮡsc2.SetCanonicalBytes(Ꮡsc1.Bytes()); if (err != nil) {
@@ -132,7 +126,7 @@ public static partial void TestScalarSetCanonicalBytes(ж<testing.T> t) {
         }
     }
 
-    void expectReject(slice<byte> bΔ1) {
+    [GoFunc("TestScalarSetCanonicalBytes.func3")] void expectReject(slice<byte> bΔ1) {
         t.Helper();
         var s = scOne;
         var (@out, err) = s.SetCanonicalBytes(bΔ1[..]); if (err == nil) {
@@ -159,9 +153,11 @@ public static partial void TestScalarSetCanonicalBytes(ж<testing.T> t) {
 
 public static void TestScalarSetUniformBytes(ж<testing.T> t) {
     var (mod, _) = @new<big.Int>().SetString("27742317777372353535851937790883648493", 10);
-    mod.Add(mod, @new<big.Int>().Lsh(big.NewInt(1), 252));
+    var evalᴛ1 = big.NewInt(1);
+    var evalᴛ2 = @new<big.Int>().Lsh(evalᴛ1, 252);
+    mod.Add(mod, evalᴛ2);
     var modʗ1 = mod;
-    var f = ([GoArrayDims(64)] array<byte> @in, global::go.crypto.@internal.fips140.edwards25519_package.Scalar scʗp) => {
+    var f = [GoFunc("TestScalarSetUniformBytes.func1")] ([GoArrayDims(64)] array<byte> @in, global::go.crypto.@internal.fips140.edwards25519_package.Scalar scʗp) => {
         @in = @in.Clone();
         ref var sc = ref heap(scʗp.ΔClone(), out var Ꮡsc);
         Ꮡsc.SetUniformBytes(@in[..]);
@@ -221,7 +217,7 @@ internal static ж<big.Int> bigIntFromLittleEndianBytes(slice<byte> b) {
 }
 
 public static void TestScalarMultiplyDistributesOverAdd(ж<testing.T> t) {
-    var multiplyDistributesOverAdd = (global::go.crypto.@internal.fips140.edwards25519_package.Scalar xʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar yʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar zʗp) => {
+    var multiplyDistributesOverAdd = [GoFunc("TestScalarMultiplyDistributesOverAdd.func1")] (global::go.crypto.@internal.fips140.edwards25519_package.Scalar xʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar yʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar zʗp) => {
         ref var x = ref heap(xʗp.ΔClone(), out var Ꮡx);
         ref var y = ref heap(yʗp.ΔClone(), out var Ꮡy);
         ref var z = ref heap(zʗp.ΔClone(), out var Ꮡz);
@@ -248,7 +244,7 @@ public static void TestScalarMultiplyDistributesOverAdd(ж<testing.T> t) {
 }
 
 public static void TestScalarAddLikeSubNeg(ж<testing.T> t) {
-    var addLikeSubNeg = (global::go.crypto.@internal.fips140.edwards25519_package.Scalar xʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar yʗp) => {
+    var addLikeSubNeg = [GoFunc("TestScalarAddLikeSubNeg.func1")] (global::go.crypto.@internal.fips140.edwards25519_package.Scalar xʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar yʗp) => {
         ref var x = ref heap(xʗp.ΔClone(), out var Ꮡx);
         ref var y = ref heap(yʗp.ΔClone(), out var Ꮡy);
         // Compute t1 = x - y
@@ -276,7 +272,7 @@ public static void TestScalarNonAdjacentForm(ж<testing.T> t) {
         0x58, 0x9e, 0x7b, 0x7f, 0x23, 0x76, 0xef, 0x09
     ]);
 
-    var expectedNaf = new int8[]{
+    var expectedNaf = array<int8>([
         0, 13, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, (int8)(-9), 0, 0, 0, 0, (int8)(-11), 0, 0, 0, 0, 3, 0, 0, 0, 0, 1,
         0, 0, 0, 0, 9, 0, 0, 0, 0, (int8)(-5), 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 11, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0,
         (int8)(-9), 0, 0, 0, 0, 0, (int8)(-3), 0, 0, 0, 0, 9, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, (int8)(-1), 0, 0, 0, 0, 0, 9, 0,
@@ -285,7 +281,7 @@ public static void TestScalarNonAdjacentForm(ж<testing.T> t) {
         0, 0, 0, (int8)(-15), 0, 0, 0, 0, 1, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 13, 0, 0, 0,
         0, 0, 0, 11, 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, (int8)(-9), 0, 0, 0, 0, 0, 0, 0, (int8)(-1), 0, 0, 0, 0, 0, 0, 0, 7,
         0, 0, 0, 0, 0, (int8)(-15), 0, 0, 0, 0, 0, 15, 0, 0, 0, 0, 15, 0, 0, 0, 0, 15, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0
-    }.array();
+    ]);
 
     var sNaf = s.nonAdjacentForm(5);
 
@@ -298,9 +294,7 @@ public static void TestScalarNonAdjacentForm(ж<testing.T> t) {
 
 internal partial struct notZeroScalar /*global::go.crypto.@internal.fips140.edwards25519_package.Scalar*/;
 
-} partial class edwards25519_internal_testᴛnotZeroScalar {
-
-internal static reflect.Value Generate(this notZeroScalar _, ж<mathrand.Rand> rand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ notZeroScalar _, ж<mathrand.Rand> rand, nint size) {
     ref var s = ref heap(new global::go.crypto.@internal.fips140.edwards25519_package.Scalar(), out var Ꮡs);
     ref var isNonZero = ref heap(new uint64(), out var ᏑisNonZero);
     while (isNonZero == 0) {
@@ -310,8 +304,6 @@ internal static reflect.Value Generate(this notZeroScalar _, ж<mathrand.Rand> r
     }
     return reflect.ValueOf((notZeroScalar)s);
 }
-
-} partial class edwards25519_internal_test_package {
 
 public static void TestScalarEqual(ж<testing.T> t) {
     if (scOne.Equal(scMinusOne) == 1) {

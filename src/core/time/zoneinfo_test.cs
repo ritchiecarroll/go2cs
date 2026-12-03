@@ -33,27 +33,22 @@ private static readonly @string testZoneinfoᶜᵇ = "foo.zip"u8;
 internal static ref readonly @string envᶜ => ref envᶜᵇ;
 private static readonly @string envᶜᵇ = "ZONEINFO"u8;
 
-public static void TestEnvVarUsage(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        time_internal_test_package.ResetZoneinfoForTesting();
+public static void TestEnvVarUsage(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    time_internal_test_package.ResetZoneinfoForTesting();
 
-        @string testZoneinfo = testZoneinfoᶜ;
-        @string env = envᶜ;
+    @string testZoneinfo = testZoneinfoᶜ;
+    @string env = envᶜ;
 
-        t.Setenv(env, testZoneinfo);
+    t.Setenv(env, testZoneinfo);
 
-        // Result isn't important, we're testing the side effect of this command
-        Δtime.LoadLocation(asiaJerusalemˢ);
-        defer(time_internal_test_package.ResetZoneinfoForTesting, ref ᒐ);
+    // Result isn't important, we're testing the side effect of this command
+    Δtime.LoadLocation(asiaJerusalemˢ);
+    defer(time_internal_test_package.ResetZoneinfoForTesting, ref ᒐ);
 
-        var zoneinfo = time_internal_test_package.ZoneinfoForTesting(); if (testZoneinfo != zoneinfo.Value) {
-            t.Errorf("zoneinfo does not match env variable: got %q want %q", zoneinfo.Value, testZoneinfo);
-        }
+    var zoneinfo = time_internal_test_package.ZoneinfoForTesting(); if (testZoneinfo != zoneinfo.Value) {
+        t.Errorf("zoneinfo does not match env variable: got %q want %q", zoneinfo.Value, testZoneinfo);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string asiaSomethingNotExistˢ => ref asiaSomethingNotExistˢᵇ;
@@ -92,20 +87,15 @@ public static void TestLoadLocationValidatesNames(ж<Δtesting.T> t) {
     }
 }
 
-public static void TestVersion3(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var undo = time_internal_test_package.DisablePlatformSources();
-        var undoʗ1 = undo;
-        defer(undoʗ1, ref ᒐ);
-        var (_, err) = Δtime.LoadLocation(asiaJerusalemˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
+public static void TestVersion3(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var undo = time_internal_test_package.DisablePlatformSources();
+    var undoʗ1 = undo;
+    defer(undoʗ1, ref ᒐ);
+    var (_, err) = Δtime.LoadLocation(asiaJerusalemˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string formatᶜ => ref formatᶜᵇ;
@@ -121,47 +111,42 @@ internal partial struct TestFirstZone_type /*dyn*/ {
 // Test that we get the correct results for times before the first
 // transition time. To do this we explicitly check early dates in a
 // couple of specific timezones.
-public static void TestFirstZone(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var undo = time_internal_test_package.DisablePlatformSources();
-        var undoʗ1 = undo;
-        defer(undoʗ1, ref ᒐ);
+public static void TestFirstZone(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var undo = time_internal_test_package.DisablePlatformSources();
+    var undoʗ1 = undo;
+    defer(undoʗ1, ref ᒐ);
 
-        @string format = formatᶜ;
-        slice<TestFirstZone_type> tests = slice<TestFirstZone_type>([
-            new(
-                "PST8PDT",
-                -1633269601,
-                "Sun, 31 Mar 1918 01:59:59 -0800 (PST)",
-                "Sun, 31 Mar 1918 03:00:00 -0700 (PDT)"
-            ),
-            new(
-                "Pacific/Fakaofo",
-                1325242799,
-                "Thu, 29 Dec 2011 23:59:59 -1100 (-11)",
-                "Sat, 31 Dec 2011 00:00:00 +1300 (+13)"
-            )
-        ]);
+    @string format = formatᶜ;
+    slice<TestFirstZone_type> tests = slice<TestFirstZone_type>([
+        new(
+            "PST8PDT",
+            -1633269601,
+            "Sun, 31 Mar 1918 01:59:59 -0800 (PST)",
+            "Sun, 31 Mar 1918 03:00:00 -0700 (PDT)"
+        ),
+        new(
+            "Pacific/Fakaofo",
+            1325242799,
+            "Thu, 29 Dec 2011 23:59:59 -1100 (-11)",
+            "Sat, 31 Dec 2011 00:00:00 +1300 (+13)"
+        )
+    ]);
 
-        foreach (var (_, test) in range(tests)) {
-            var (z, err) = Δtime.LoadLocation(test.zone);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            @string s = Δtime.Unix(test.unix, 0).In(z).Format(format);
-            if (s != test.want1) {
-                t.Errorf("for %s %d got %q want %q", test.zone, test.unix, s, test.want1);
-            }
-            s = Δtime.Unix(test.unix + 1, 0).In(z).Format(format);
-            if (s != test.want2) {
-                t.Errorf("for %s %d got %q want %q", test.zone, test.unix, s, test.want2);
-            }
+    foreach (var (_, test) in range(tests)) {
+        var (z, err) = Δtime.LoadLocation(test.zone);
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        @string s = Δtime.Unix(test.unix, 0).In(z).Format(format);
+        if (s != test.want1) {
+            t.Errorf("for %s %d got %q want %q", test.zone, test.unix, s, test.want1);
+        }
+        s = Δtime.Unix(test.unix + 1, 0).In(z).Format(format);
+        if (s != test.want2) {
+            t.Errorf("for %s %d got %q want %q", test.zone, test.unix, s, test.want2);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestLocationNames(ж<Δtesting.T> t) {
     if (Δtime.Local.String() != "Local"u8) {
@@ -179,39 +164,34 @@ internal static readonly object failedToLocateTzinfoˢ = (@string)"Failed to loc
 internal static ref readonly @string locationNameᶜ => ref locationNameᶜᵇ;
 private static readonly @string locationNameᶜᵇ = "Asia/Jerusalem"u8;
 
-public static void TestLoadLocationFromTZData(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var undo = time_internal_test_package.DisablePlatformSources();
-        var undoʗ1 = undo;
-        defer(undoʗ1, ref ᒐ);
+public static void TestLoadLocationFromTZData(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var undo = time_internal_test_package.DisablePlatformSources();
+    var undoʗ1 = undo;
+    defer(undoʗ1, ref ᒐ);
 
-        @string locationName = locationNameᶜ;
-        var (reference, err) = Δtime.LoadLocation(locationName);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        var (gorootSource, ok) = time_internal_test_package.GorootZoneSource(testenv.GOROOT(new time_test_package.testing_TжTB(t)));
-        if (!ok) {
-            t.Fatal(failedToLocateTzinfoˢ);
-        }
-        (var tzinfo, err) = time_internal_test_package.LoadTzinfo(locationName, gorootSource);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var sample, err) = Δtime.LoadLocationFromTZData(locationName, tzinfo);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        if (!reflect.DeepEqual(reference.OrTypedNil(), sample.OrTypedNil())) {
-            t.Errorf("return values of LoadLocationFromTZData and LoadLocation don't match");
-        }
+    @string locationName = locationNameᶜ;
+    var (reference, err) = Δtime.LoadLocation(locationName);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var (gorootSource, ok) = time_internal_test_package.GorootZoneSource(testenv.GOROOT(new time_test_package.testing_TжTB(t)));
+    if (!ok) {
+        t.Fatal(failedToLocateTzinfoˢ);
+    }
+    (var tzinfo, err) = time_internal_test_package.LoadTzinfo(locationName, gorootSource);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var sample, err) = Δtime.LoadLocationFromTZData(locationName, tzinfo);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    if (!reflect.DeepEqual(reference.OrTypedNil(), sample.OrTypedNil())) {
+        t.Errorf("return values of LoadLocationFromTZData and LoadLocation don't match");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string estˢ => ref estˢᵇ;
@@ -222,35 +202,30 @@ internal static ref readonly @string locNameᶜ => ref locNameᶜᵇ;
 private static readonly @string locNameᶜᵇ = "America/New_York"u8;
 
 // Issue 30099.
-public static void TestEarlyLocation(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var undo = time_internal_test_package.DisablePlatformSources();
-        var undoʗ1 = undo;
-        defer(undoʗ1, ref ᒐ);
+public static void TestEarlyLocation(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var undo = time_internal_test_package.DisablePlatformSources();
+    var undoʗ1 = undo;
+    defer(undoʗ1, ref ᒐ);
 
-        @string locName = locNameᶜ;
-        var (loc, err) = Δtime.LoadLocation(locName);
-        if (err != nil) {
-            t.Fatal(err);
-        }
+    @string locName = locNameᶜ;
+    var (loc, err) = Δtime.LoadLocation(locName);
+    if (err != nil) {
+        t.Fatal(err);
+    }
 
-        var d = Δtime.Date(1900, Δtime.January, 1, 0, 0, 0, 0, loc);
-        var (tzName, tzOffset) = d.Zone();
-        {
-            @string want = estˢ; if (tzName != want) {
-                t.Errorf("Zone name == %s, want %s", tzName, want);
-            }
-        }
-        {
-            nint want = -18000; if (tzOffset != want) {
-                t.Errorf("Zone offset == %d, want %d", tzOffset, want);
-            }
+    var d = Δtime.Date(1900, Δtime.January, 1, 0, 0, 0, 0, loc);
+    var (tzName, tzOffset) = d.Zone();
+    {
+        @string want = estˢ; if (tzName != want) {
+            t.Errorf("Zone name == %s, want %s", tzName, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        nint want = -18000; if (tzOffset != want) {
+            t.Errorf("Zone offset == %d, want %d", tzOffset, want);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string abcˢ => ref abcˢᵇ;
@@ -273,12 +248,12 @@ partial struct slimTestsᴛ1 /*dyn*/ {
     internal @string wantName;
     internal nint wantOffset;
 }
-internal static slice<slimTestsᴛ1> slimTests = [
+internal static slice<slimTestsᴛ1> slimTests = new slimTestsᴛ1[]{
     new(
         // 2020b slim tzdata for Europe/Berlin.
         zoneName: "Europe/Berlin",
         fileName: "2020b_Europe_Berlin",
-        date: (ж<Δtime.Location> loc) => Δtime.Date(2020, Δtime.October, 29, 15, 30, 0, 0, loc),
+        date: [GoFunc("init.func43")] (ж<Δtime.Location> loc) => Δtime.Date(2020, Δtime.October, 29, 15, 30, 0, 0, loc),
         wantName: "CET",
         wantOffset: 3600
     ),
@@ -286,7 +261,7 @@ internal static slice<slimTestsᴛ1> slimTests = [
         // 2021a slim tzdata for America/Nuuk.
         zoneName: "America/Nuuk",
         fileName: "2021a_America_Nuuk",
-        date: (ж<Δtime.Location> loc) => Δtime.Date(2020, Δtime.October, 29, 15, 30, 0, 0, loc),
+        date: [GoFunc("init.func44")] (ж<Δtime.Location> loc) => Δtime.Date(2020, Δtime.October, 29, 15, 30, 0, 0, loc),
         wantName: "-03",
         wantOffset: -10800
     ),
@@ -294,7 +269,7 @@ internal static slice<slimTestsᴛ1> slimTests = [
         // 2021a slim tzdata for Asia/Gaza.
         zoneName: "Asia/Gaza",
         fileName: "2021a_Asia_Gaza",
-        date: (ж<Δtime.Location> loc) => Δtime.Date(2020, Δtime.October, 29, 15, 30, 0, 0, loc),
+        date: [GoFunc("init.func45")] (ж<Δtime.Location> loc) => Δtime.Date(2020, Δtime.October, 29, 15, 30, 0, 0, loc),
         wantName: "EET",
         wantOffset: 7200
     ),
@@ -302,11 +277,11 @@ internal static slice<slimTestsᴛ1> slimTests = [
         // 2021a slim tzdata for Europe/Dublin.
         zoneName: "Europe/Dublin",
         fileName: "2021a_Europe_Dublin",
-        date: (ж<Δtime.Location> loc) => Δtime.Date(2021, Δtime.April, 2, 11, 12, 13, 0, loc),
+        date: [GoFunc("init.func46")] (ж<Δtime.Location> loc) => Δtime.Date(2021, Δtime.April, 2, 11, 12, 13, 0, loc),
         wantName: "IST",
         wantOffset: 3600
     )
-];
+}.slice();
 
 public static void TestLoadLocationFromTZDataSlim(ж<Δtesting.T> t) {
     foreach (var (_, test) in range(slimTests)) {

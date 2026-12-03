@@ -18,11 +18,11 @@ partial class slogtest_test_package {
 public static void TestRun(ж<testing.T> t) {
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
 
-    var newHandler = (ж<testing.T> _) => {
+    var newHandler = [GoFunc("TestRun.func1")] (ж<testing.T> _) => {
         Ꮡbuf.Value.Reset();
         return new slog.JSONHandlerжHandler(slog.NewJSONHandler(new bytes_BufferжWriter(Ꮡbuf), nil));
     };
-    var result = (ж<testing.T> tΔ1) => {
+    var result = [GoFunc("TestRun.func2")] (ж<testing.T> tΔ1) => {
         ref var m = ref heap<map<@string, any>>(new map<@string, any>{}, out var Ꮡm);
         var err = json.Unmarshal(Ꮡbuf.Value.Bytes(), Ꮡm); if (err != nil) {
             tΔ1.Fatal(err);

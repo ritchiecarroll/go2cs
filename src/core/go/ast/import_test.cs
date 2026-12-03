@@ -52,7 +52,7 @@ import (
 """u8.Raw();
 
 public static void TestSortImportsUpdatesFileImportsField(ж<testing.T> t) {
-    t.Run(oneImportStatementˢ, (ж<testing.T> tΔ1) => {
+    t.Run(oneImportStatementˢ, [GoFunc("TestSortImportsUpdatesFileImportsField.func1")] (ж<testing.T> tΔ1) => {
         @string src = srcᶜ;
 
         var fset = token.NewFileSet();
@@ -75,7 +75,7 @@ public static void TestSortImportsUpdatesFileImportsField(ж<testing.T> t) {
         }
     });
 
-    t.Run(multipleImportStatementsˢ, (ж<testing.T> tΔ2) => {
+    t.Run(multipleImportStatementsˢ, [GoFunc("TestSortImportsUpdatesFileImportsField.func2")] (ж<testing.T> tΔ2) => {
         @string src = srcᶜ1;
 
         var fset = token.NewFileSet();

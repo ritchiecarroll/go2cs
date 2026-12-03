@@ -10,6 +10,9 @@
 using go;
 using static go.image.png_package;
 using static go.image.png_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b66696c6520737472696e673b2065727220737472696e677d", "readerErrorsᴛ1")]
@@ -31,12 +34,15 @@ using static go.image.png_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("image/png/fuzz_test.go", "fuzz_test.cs", "ABogooKmgoKUgoKUgoKUpoKCgpSClIKClNyygoKCgoKUgoKClIKCgg==", "36-73:1")]
-[assembly: GoPositionMap("image/png/paeth_test.go", "paeth_test.cs", "AA0agoKUqqKCgoKCgoKClKiSgpSCuIKCgoKCgoLuooK4goKCgoKCgoKCgoKClIKCgoKCgoKC")]
-[assembly: GoPositionMap("image/png/reader_test.go", "reader_test.cs", "ABQoACVMAAcQ3KKCgpSSAAgMABAiAA0cAB0WsoKCgoKUtKSCgoKUtLS0pLiCgoCClJS0tLS0xsqAgpTIgoKCgoKylLTEpIKUlIKClIKCgoKClJSCgriUgoKCuLSkxoKCgri0pOyCgpSCgsaCgsaCgsaCgsaCgpS0gpT6goKUtIKU+pKCgoKCgoKmgoKClLaUouSigoKUlIKCgqamgoKUpoKCgraCgoKUkqaCgoKClIKClIIACRSCgriCgqaClILG5AAGFIKCgoKClIKUgsqigoKCgpSSgoKClIKCgpSCgsYACASCgoKUgoKUggASCIjagoIAGgiG3IKCqrSCgpSCABcIAAAaABAOgoKCgoKClIKUgoKUgoKUtIKClLSClKSCyoLKgoL4lIKCgriCggALCJQADh6CpoKCgoKCgszepgABGoIADQiCgpQAQpABgoKCgoKClIKCgoKCgoKCgqbcgu64griCuAAKFgAaNoKCgoKmgoKCgriigoKUgoKUgoKCgviC5oLmguaC5oLmgg==", "", "", "", "81:21,156:21,456:25,465:25,550:25")]
-[assembly: GoPositionMap("image/png/writer_test.go", "writer_test.cs", "ABYmgoKClIKCgoKCgoKCgrimgoKCgpSmgoKCgqaUgoKUgpSCgoKmgoKClIKCgqaCgoIACgqCpAAfSrKkgoLulIKCgoK6koCCgqSCgpSCgpSUgoLYgoKClIKClILIAAoOgpSSgIKkgoCCtoKUgIKkgILIgoKCgqaCgoKClIKCggAICIKSgoKCgoKCgoKCgoLKAAYUspKCgoKUgoLcooKCgoKCAAkQgqaixqKCpoKCgoLoopSCgoKmgpSCgoKC6KKCgpSCgoKCuKKYgoKCgriilIKCgqaClIKCgoK4opKCgoKClLS0yIKUgoKCgg==", "131-190:1;267-277:1")]
+[assembly: GoPositionMap("image/png/paeth_test.go", "paeth_test.cs", "AA0agoKUqqKCgoKCgoKClKiSgqSCyIKCgoKCgoLuooK4goKCgoKCgoKCgoKClIKCgoKCgoKC")]
+[assembly: GoPositionMap("image/png/reader_test.go", "reader_test.cs", "ABQoACVMAAcQ3IKCgpSS3AAQIgANHAAdFpKCgoKClLSkgoKClLS0tKS4goKAgpSUtLS0tMbKgIKUyIKCgoKCgpS0xKSClJSCgpSCgoKCgpSUgoK4lIKCgri0pMaCgoK4tKTsgoKUgoLGgoLGgoLGgoLGgoKUtIKU+oKClLSClPqCgoKCgoKCpoKCgpS2lILUgoKClJSCgoKmpoKClKaCgoK2goKClJKmgoKCgpSCgpSCAAkUgoK4goKmgpSCptQABhSCgoKCgpSClILKgoKCgoKUkoKCgpSCgoKUgoKm9IKCgpSCgpSCABIIiNqCggAaCIbcgoKqtIKClIIAFwgAABoAEA6CgoKCgoKUgpSCgpSCgpS0goKUtIKUpILKgsqCgviUgoKCuIKCAAsIlAAOHoKmgoKCgoKCzN6mAAEaggANCIKClABCkAGCgoKCgoKUgoKCgoKCgoKCptyC7riCuIK4AAoWABo2goKCgqaCgoKCuKKCgpSCgpSCgoKC+ILmguaC5oLmguaC", "", "", "", "79:17,149:17,440:21,449:21,529:21")]
+[assembly: GoPositionMap("image/png/writer_test.go", "writer_test.cs", "ABUmgoKClIKCgoKCgoKCgrimgoKCgpSmgoKCgqaUgoKUgpSCgoKmgoKClIKCgqaCgoIACgqCpAAfSrKkgoLulIKCgoK6koCCgqSCgpSCgpSUgoLYgoKClIKClILIAAoOgpSSgIKkgoCCtoKUgIKkgILIgoKCgqaCgoKClIKCggAICIKSgoKCgoKCgoKCgoLKAAYUspKCgoKUgoLcooKCgoKCAAcQgqaipqKCpoKCgoLoopSCgoKmgpSCgoKC6KKCgpSCgoKCuKKYgoKCgriilIKCgqaClIKCgoK4opKCgoKClLS0yIKUgoKCgg==", "131-190:1;267-277:1")]
 // </GoSourcePositionMaps>
 
 namespace go.image;
+
+using static go.image.png_package;
+using static go.image.png_internal_test_package;
 
 [GoPackage("png")]
 public static partial class png_internal_test_package
@@ -85,5 +91,16 @@ public static partial class png_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(png_internal_test_package.pool)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class png_internal_testᴛpool;
+[GoMethodHost(typeof(png_internal_test_package.pool)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class png_internal_testᴛpool;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class png_internal_testᴛpool {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.image.png_package.EncoderBuffer> Get(this ref pool p) => png_internal_test_package.Get⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Put(this ref pool p, ж<global::go.image.png_package.EncoderBuffer> Ꮡb) => png_internal_test_package.Put⁔(ref p, Ꮡb);
+}
+// </MethodForwarders>

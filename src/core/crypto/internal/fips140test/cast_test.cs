@@ -15,21 +15,21 @@ using slices = slices_package;
 using strings = strings_package;
 using testing = testing_package;
 using cryptotest = go.crypto.@internal.cryptotest_package;
-// blank import: go.crypto.@internal.fips140.aes_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.@internal.fips140.aes.gcm_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.@internal.fips140.drbg_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/aes" (init forced in ImportInitializers)
+// import _ "crypto/internal/fips140/aes/gcm" (init forced in ImportInitializers)
+// import _ "crypto/internal/fips140/drbg" (init forced in ImportInitializers)
 using ecdh = go.crypto.@internal.fips140.ecdh_package;
 using ecdsa = go.crypto.@internal.fips140.ecdsa_package;
 using ed25519 = go.crypto.@internal.fips140.ed25519_package;
-// blank import: go.crypto.@internal.fips140.hkdf_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.@internal.fips140.hmac_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/hkdf" (init forced in ImportInitializers)
+// import _ "crypto/internal/fips140/hmac" (init forced in ImportInitializers)
 using mlkem = go.crypto.@internal.fips140.mlkem_package;
 using rsa = go.crypto.@internal.fips140.rsa_package;
 using sha256 = go.crypto.@internal.fips140.sha256_package;
-// blank import: go.crypto.@internal.fips140.sha3_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.@internal.fips140.sha512_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.@internal.fips140.tls12_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.@internal.fips140.tls13_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/internal/fips140/sha3" (init forced in ImportInitializers)
+// import _ "crypto/internal/fips140/sha512" (init forced in ImportInitializers)
+// import _ "crypto/internal/fips140/tls12" (init forced in ImportInitializers)
+// import _ "crypto/internal/fips140/tls13" (init forced in ImportInitializers)
 using exec = go.os.exec_package;
 using go.@internal;
 using go.crypto;
@@ -73,7 +73,7 @@ internal static slice<@string> allCASTs = [
 
 [GoInit] internal static void initΔ1() {
     if (fips140.Version() == "v1.0.0"u8) {
-        allCASTs = slices.DeleteFunc(allCASTs, (@string s) => strings.HasPrefix(s, "ML-DSA"));
+        allCASTs = slices.DeleteFunc(allCASTs, [GoFunc("init.1.func1")] (@string s) => strings.HasPrefix(s, "ML-DSA"));
     }
 }
 
@@ -105,7 +105,7 @@ public static void TestAllCASTs(ж<testing.T> t) {
     var castRe = regexp.MustCompile(fips140CastPctˢ);
     {
         var castReʗ1 = castRe;
-        var errΔ1 = fs.WalkDir(os.DirFS(fipsDir), ".", error (@string path, fs.DirEntry d, error errΔ2) => {
+        var errΔ1 = fs.WalkDir(os.DirFS(fipsDir), ".", [GoFunc("TestAllCASTs.func1")] error (@string path, fs.DirEntry d, error errΔ2) => {
             if (errΔ2 != nil) {
                 return errΔ2;
             }
@@ -160,7 +160,7 @@ public static void TestConditionals(ж<testing.T> t) {
         t.Error(err);
     } else {
         // ECDSA P-256 SHA2-512 sign and verify
-        ecdsa.SignDeterministic<ecdsa.P256PointжPoint, hash.Hash>(ecdsa.P256(), widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ1 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ1)), kDSA, new slice<byte>(32));
+        ecdsa.SignDeterministic<ecdsa.P256PointжPoint, hash.Hash>(ecdsa.P256(), builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ1 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ1)), kDSA, new slice<byte>(32));
     }
     // Ed25519 sign and verify PCT
     (var k25519, err) = ed25519.GenerateKey();
@@ -201,8 +201,9 @@ public static void TestCASTPasses(ж<testing.T> t) {
 
     foreach (var (_, name) in range(allCASTs)) {
         var outʗ1 = @out;
-        t.Run(name, (ж<testing.T> tΔ1) => {
-            if (!strings.Contains((@string)outʗ1, fmt.Sprintf("passed: %s\n"u8, name))) {
+        t.Run(name, [GoFunc("TestCASTPasses.func1")] (ж<testing.T> tΔ1) => {
+            var evalᴛ1 = fmt.Sprintf("passed: %s\n"u8, name);
+            if (!strings.Contains((@string)outʗ1, evalᴛ1)) {
                 tΔ1.Errorf("CAST/PCT %s success was not logged", name);
             } else {
                 tΔ1.Logf("CAST/PCT succeeded: %s", name);
@@ -219,7 +220,7 @@ public static void TestCASTFailures(ж<testing.T> t) {
     cryptotest.MustSupportFIPS140(t);
 
     foreach (var (_, name) in range(allCASTs)) {
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestCASTFailures.func1")] (ж<testing.T> tΔ1) => {
             // Don't parallelize if running in verbose mode, to produce a less
             // confusing recoding for the validation lab.
             if (!testing.Verbose()) {

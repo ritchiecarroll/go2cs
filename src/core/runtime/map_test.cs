@@ -23,7 +23,6 @@ using @internal.runtime;
 using exec = global::go.os.exec_package;
 using global::go.os;
 using static global::go.runtime_internal_test_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
@@ -340,78 +339,58 @@ public static void TestIterGrowWithGC(ж<testing.T> t) {
     }
 }
 
-internal static partial void testConcurrentReadsAfterGrowth(ж<testing.T> t, bool useReflect) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-        if (Δruntime.GOMAXPROCS(-1) == 1) {
-            defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(16), ref ᒐ);
-        }
-        nint numLoop = 10;
-        nint numGrowStep = 250;
-        nint numReader = 16;
-        if (testing.Short()) {
-            (numLoop, numGrowStep) = (2, 100);
-        }
-        for (nint i = 0; i < numLoop; i++) {
-            var m = new map<nint, nint>(0);
-            for (nint gsᴛ1 = 0; gsᴛ1 < numGrowStep; gsᴛ1++) {
-                var gs = gsᴛ1;
-                m[gs] = gs;
-                ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-                Ꮡwg.Add(numReader * 2);
-                for (nint nr = 0; nr < numReader; nr++) {
-                    var mʗ1 = m;
-                    goǃ(() => {
-                        GoFrame ᒐ = default;
-                        try {
-                            defer(Ꮡwg.Done, ref ᒐ);
-                            foreach ((_, _) in mʗ1) {
-                            }
-                        }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    });
-                    var mʗ2 = m;
-                    goǃ(() => {
-                        GoFrame ᒐ = default;
-                        try {
-                            defer(Ꮡwg.Done, ref ᒐ);
-                            for (nint key = 0; key < gs; key++) {
-                                _ = mʗ2[key];
-                            }
-                        }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    });
-                    if (useReflect) {
-                        Ꮡwg.Add(1);
-                        var mʗ3 = m;
-                        goǃ(() => {
-                            GoFrame ᒐ = default;
-                            try {
-                                defer(Ꮡwg.Done, ref ᒐ);
-                                ref var mv = ref heap<reflect.Value>(reflect.ValueOf(mʗ3), out var Ꮡmv);
-                                var keys = mv.MapKeys();
-                                foreach (var (_, vᴛ1) in range(keys)) {
-                                    ref var k = ref heap(new reflect.Value(), out var Ꮡk);
-                                    k = vᴛ1;
-
-                                    mv.MapIndex(k);
-                                }
-                            }
-                            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                            finally { ᒐ.Run(); }
-                        });
+internal static partial void testConcurrentReadsAfterGrowth(ж<testing.T> t, bool useReflect) { GoFrame ᒐ = default; try {
+    t.Parallel();
+    if (Δruntime.GOMAXPROCS(-1) == 1) {
+        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(16), ref ᒐ);
+    }
+    nint numLoop = 10;
+    nint numGrowStep = 250;
+    nint numReader = 16;
+    if (testing.Short()) {
+        (numLoop, numGrowStep) = (2, 100);
+    }
+    for (nint i = 0; i < numLoop; i++) {
+        var m = new map<nint, nint>(0);
+        for (nint gsᴛ1 = 0; gsᴛ1 < numGrowStep; gsᴛ1++) {
+            var gs = gsᴛ1;
+            m[gs] = gs;
+            ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+            Ꮡwg.Add(numReader * 2);
+            for (nint nr = 0; nr < numReader; nr++) {
+                var mʗ1 = m;
+                goǃ([GoFunc("testConcurrentReadsAfterGrowth.func1")] () => { GoFrame ᒐ = default; try {
+                    defer(Ꮡwg.Done, ref ᒐ);
+                    foreach ((_, _) in mʗ1) {
                     }
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+                var mʗ2 = m;
+                goǃ([GoFunc("testConcurrentReadsAfterGrowth.func2")] () => { GoFrame ᒐ = default; try {
+                    defer(Ꮡwg.Done, ref ᒐ);
+                    for (nint key = 0; key < gs; key++) {
+                        _ = mʗ2[key];
+                    }
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+                if (useReflect) {
+                    Ꮡwg.Add(1);
+                    var mʗ3 = m;
+                    goǃ([GoFunc("testConcurrentReadsAfterGrowth.func3")] () => { GoFrame ᒐ = default; try {
+                        defer(Ꮡwg.Done, ref ᒐ);
+                        ref var mv = ref heap<reflect.Value>(reflect.ValueOf(mʗ3), out var Ꮡmv);
+                        var keys = mv.MapKeys();
+                        foreach (var (_, vᴛ1) in range(keys)) {
+                            ref var k = ref heap(new reflect.Value(), out var Ꮡk);
+                            k = vᴛ1;
+
+                            mv.MapIndex(k);
+                        }
+                    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
                 }
-                Ꮡwg.Wait();
             }
+            Ꮡwg.Wait();
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestConcurrentReadsAfterGrowth(ж<testing.T> t) {
     testConcurrentReadsAfterGrowth(t, false);
@@ -445,10 +424,12 @@ public static void TestBigItems(ж<testing.T> t) {
     slices.Sort<slice<@string>, @string>(keys[..]);
     slices.Sort<slice<@string>, @string>(values[..]);
     for (nint iΔ3 = 0; iΔ3 < 100; iΔ3++) {
-        if (keys[iΔ3] != fmt.Sprintf("string%02d"u8, iΔ3)) {
+        var evalᴛ1 = fmt.Sprintf("string%02d"u8, iΔ3);
+        if (keys[iΔ3] != evalᴛ1) {
             t.Errorf("#%d: missing key: %v", iΔ3, keys[iΔ3]);
         }
-        if (values[iΔ3] != fmt.Sprintf("string%02d"u8, iΔ3)) {
+        var evalᴛ2 = fmt.Sprintf("string%02d"u8, iΔ3);
+        if (values[iΔ3] != evalᴛ2) {
             t.Errorf("#%d: missing value: %v", iΔ3, values[iΔ3]);
         }
     }
@@ -648,19 +629,19 @@ public static void TestMapStringBytesLookup(ж<testing.T> t) {
         ["2000000000000000000000000000000000000000000000000"] = 2
     };
     var buf = slice<byte>("1000000000000000000000000000000000000000000000000"u8);
-    nint xΔ1 = m[tmpstring(buf)]; if (xΔ1 != 1) {
+    nint xΔ1 = m[builtin.tmpstring(buf)]; if (xΔ1 != 1) {
         t.Errorf(@"m[string([]byte(""1""))] = %d, want 1", xΔ1);
     }
     buf[0] = (byte)'2';
-    nint xΔ2 = m[tmpstring(buf)]; if (xΔ2 != 2) {
+    nint xΔ2 = m[builtin.tmpstring(buf)]; if (xΔ2 != 2) {
         t.Errorf(@"m[string([]byte(""2""))] = %d, want 2", xΔ2);
     }
 
     nint x = default;
     var bufʗ1 = buf;
     var mʗ1 = m;
-    var n = testing.AllocsPerRun(100, () => {
-        x += mʗ1[tmpstring(bufʗ1)];
+    var n = testing.AllocsPerRun(100, [GoFunc("TestMapStringBytesLookup.func1")] () => {
+        x += mʗ1[builtin.tmpstring(bufʗ1)];
     });
     if (n != 0D) {
         t.Errorf("AllocsPerRun for m[string(buf)] = %v, want 0", n);
@@ -669,8 +650,8 @@ public static void TestMapStringBytesLookup(ж<testing.T> t) {
     x = 0;
     var bufʗ2 = buf;
     var mʗ2 = m;
-    n = testing.AllocsPerRun(100, () => {
-        var (y, ok) = mʗ2[tmpstring(bufʗ2), ꟷ];
+    n = testing.AllocsPerRun(100, [GoFunc("TestMapStringBytesLookup.func2")] () => {
+        var (y, ok) = mʗ2[builtin.tmpstring(bufʗ2), ꟷ];
         if (!ok) {
             throw panic("!ok");
         }
@@ -730,7 +711,7 @@ public static void TestMapLargeValNoPointer(ж<testing.T> t) {
         var v1 = m[i].Clone();
         for (nint j = 0; j < N; j++) {
             if (v1[j] != v[j]) {
-                t.Fatalf("corrupted map: want %+v, got %+v", v, v1);
+                t.Fatalf("corrupted map: want %+v, got %+v", v.Clone(), v1.Clone());
             }
         }
     }
@@ -747,28 +728,28 @@ public static void TestIgnoreBogusMapHint(ж<testing.T> t) {
 internal static nint testNonEscapingMapVariable = 8;
 
 public static void TestNonEscapingMap(ж<testing.T> t) {
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestNonEscapingMap.func1")] () => {
         var m = new map<nint, nint>{};
         m[0] = 0;
     });
     if (n != 0D) {
         t.Errorf("mapliteral: want 0 allocs, got %v", n);
     }
-    n = testing.AllocsPerRun(1000, () => {
+    n = testing.AllocsPerRun(1000, [GoFunc("TestNonEscapingMap.func2")] () => {
         var m = new map<nint, nint>();
         m[0] = 0;
     });
     if (n != 0D) {
         t.Errorf("no hint: want 0 allocs, got %v", n);
     }
-    n = testing.AllocsPerRun(1000, () => {
+    n = testing.AllocsPerRun(1000, [GoFunc("TestNonEscapingMap.func3")] () => {
         var m = new map<nint, nint>(8);
         m[0] = 0;
     });
     if (n != 0D) {
         t.Errorf("with small hint: want 0 allocs, got %v", n);
     }
-    n = testing.AllocsPerRun(1000, () => {
+    n = testing.AllocsPerRun(1000, [GoFunc("TestNonEscapingMap.func4")] () => {
         var m = new map<nint, nint>(testNonEscapingMapVariable);
         m[0] = 0;
     });
@@ -790,16 +771,11 @@ public static void TestDeferDeleteSlow(ж<testing.T> t) {
 
     var ksʗ1 = ks;
     var mʗ1 = m;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            foreach (var (_, k) in range(ksʗ1)) {
-                defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), mʗ1, k, ref ᒐ);
-            }
+    func([GoFunc("TestDeferDeleteSlow.func1")] () => { GoFrame ᒐ = default; try {
+        foreach (var (_, k) in range(ksʗ1)) {
+            defer((ᴛ1, ᴛ2) => delete(ᴛ1, ᴛ2), mʗ1, k, ref ᒐ);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     if (len(m) != 0) {
         t.Errorf("want 0 elements, got %d", len(m));
     }
@@ -905,13 +881,9 @@ public static void TestIncrementAfterBulkClearKeyStringValueInt(ж<testing.T> t)
 
 partial struct canString /*num:nint*/;
 
-} partial class runtime_testᴛcanString {
-
-internal static @string String(this canString c) {
+internal static @string String⁔(/*this*/ canString c) {
     return fmt.Sprintf("%d"u8, (nint)c);
 }
-
-} partial class runtime_test_package {
 
 internal partial interface TestMapInterfaceKey_GrabBag_i1 /*dyn*/ {
     @string String();
@@ -964,8 +936,8 @@ public static void TestMapInterfaceKey(ж<testing.T> t) {
     if (!m[new TestMapInterfaceKey_GrabBag(i1: ((canString)5))]) {
         throw panic("interface{String() string} not found");
     }
-    m[new TestMapInterfaceKey_GrabBag(a: new @string[]{"foo", "bar", "baz", "bop"}.array())] = true;
-    if (!m[new TestMapInterfaceKey_GrabBag(a: new @string[]{"foo", "bar", "baz", "bop"}.array())]) {
+    m[new TestMapInterfaceKey_GrabBag(a: array<@string>(["foo", "bar", "baz", "bop"]))] = true;
+    if (!m[new TestMapInterfaceKey_GrabBag(a: array<@string>(["foo", "bar", "baz", "bop"]))]) {
         throw panic("array not found");
     }
 }
@@ -974,32 +946,24 @@ partial struct panicStructKey {
     internal slice<nint> sli;
 }
 
-} partial class runtime_testᴛpanicStructKey {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string panicˢ2 => ref panicˢ2ᵇ;
 private static readonly @string panicˢ2ᵇ = "panic"u8;
 
-internal static @string String(this panicStructKey p) {
+internal static @string String⁔(/*this*/ panicStructKey p) {
     return panicˢ2;
 }
 
-} partial class runtime_test_package {
-
 partial struct structKey {
 }
-
-} partial class runtime_testᴛstructKey {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string structKeyˢ => ref structKeyˢᵇ;
 private static readonly @string structKeyˢᵇ = "structKey"u8;
 
-internal static @string String(this structKey _) {
+internal static @string String⁔(/*this*/ structKey _) {
     return structKeyˢ;
 }
-
-} partial class runtime_test_package {
 
 public static void TestEmptyMapWithInterfaceKey(ж<testing.T> t) {
     bool b = default;
@@ -1034,158 +998,153 @@ public static void TestEmptyMapWithInterfaceKey(ж<testing.T> t) {
     slice<nint> sli = default;
     map<any, EmptyStruct> me = new map<any, EmptyStruct>{};
     map<TestMapInterfaceKey_GrabBag_i1, EmptyStruct> mi = new map<TestMapInterfaceKey_GrabBag_i1, EmptyStruct>{};
-    void mustNotPanic(Action f) {
+    [GoFunc("TestEmptyMapWithInterfaceKey.func1")] void mustNotPanic(Action f) {
         f();
     }
-    void mustPanic(Action f) {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var r = recover();
-                if (r == nil) {
-                    t.Errorf("didn't panic");
-                }
-            }, ref ᒐ);
-            f();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    [GoFunc("TestEmptyMapWithInterfaceKey.func2")] void mustPanic(Action f) { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestEmptyMapWithInterfaceKey.func2.1")] () => {
+            var r = recover();
+            if (r == nil) {
+                t.Errorf("didn't panic");
+            }
+        }, ref ᒐ);
+        f();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var meʗ1 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func3")] () => {
         _ = meʗ1[b];
     });
     var meʗ2 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func4")] () => {
         _ = meʗ2[i];
     });
     var meʗ3 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func5")] () => {
         _ = meʗ3[i8];
     });
     var meʗ4 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func6")] () => {
         _ = meʗ4[i16];
     });
     var meʗ5 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func7")] () => {
         _ = meʗ5[i32];
     });
     var meʗ6 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func8")] () => {
         _ = meʗ6[i64];
     });
     var meʗ7 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func9")] () => {
         _ = meʗ7[ui];
     });
     var meʗ8 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func10")] () => {
         _ = meʗ8[ui8];
     });
     var meʗ9 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func11")] () => {
         _ = meʗ9[ui16];
     });
     var meʗ10 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func12")] () => {
         _ = meʗ10[ui32];
     });
     var meʗ11 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func13")] () => {
         _ = meʗ11[ui64];
     });
     var meʗ12 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func14")] () => {
         _ = meʗ12[uipt];
     });
     var meʗ13 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func15")] () => {
         _ = meʗ13[f32];
     });
     var meʗ14 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func16")] () => {
         _ = meʗ14[f64];
     });
     var meʗ15 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func17")] () => {
         _ = meʗ15[c64];
     });
     var meʗ16 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func18")] () => {
         _ = meʗ16[c128];
     });
     var aʗ1 = a;
     var meʗ17 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func19")] () => {
         _ = meʗ17[aʗ1];
     });
     var meʗ18 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func20")] () => {
         _ = meʗ18[s];
     });
     var meʗ19 = me;
     var pʗ1 = p;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func21")] () => {
         _ = meʗ19[pʗ1.OrTypedNil()];
     });
     var meʗ20 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func22")] () => {
         _ = meʗ20[@unsafe.Pointer.OrTypedNil(up)];
     });
     var chʗ1 = ch;
     var meʗ21 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func23")] () => {
         _ = meʗ21[chʗ1];
     });
     var i0ʗ1 = i0;
     var meʗ22 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func24")] () => {
         _ = meʗ22[i0ʗ1];
     });
     var i1ʗ1 = i1;
     var meʗ23 = me;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func25")] () => {
         _ = meʗ23[i1ʗ1];
     });
     var meʗ24 = me;
     var structKeyʗ1 = structKey;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func26")] () => {
         _ = meʗ24[structKeyʗ1];
     });
     var i0Panicʗ1 = i0Panic;
     var meʗ25 = me;
-    mustPanic(() => {
+    mustPanic([GoFunc("TestEmptyMapWithInterfaceKey.func27")] () => {
         _ = meʗ25[i0Panicʗ1];
     });
     var i1Panicʗ1 = i1Panic;
     var meʗ26 = me;
-    mustPanic(() => {
+    mustPanic([GoFunc("TestEmptyMapWithInterfaceKey.func28")] () => {
         _ = meʗ26[i1Panicʗ1];
     });
     var meʗ27 = me;
     var panicStructKeyʗ1 = panicStructKey;
-    mustPanic(() => {
+    mustPanic([GoFunc("TestEmptyMapWithInterfaceKey.func29")] () => {
         _ = meʗ27[panicStructKeyʗ1];
     });
     var meʗ28 = me;
     var sliʗ1 = sli;
-    mustPanic(() => {
+    mustPanic([GoFunc("TestEmptyMapWithInterfaceKey.func30")] () => {
         _ = meʗ28[sliʗ1];
     });
     var meʗ29 = me;
-    mustPanic(() => {
+    mustPanic([GoFunc("TestEmptyMapWithInterfaceKey.func31")] () => {
         _ = meʗ29[meʗ29];
     });
 
     var miʗ1 = mi;
     var structKeyʗ2 = structKey;
-    mustNotPanic(() => {
+    mustNotPanic([GoFunc("TestEmptyMapWithInterfaceKey.func32")] () => {
         _ = miʗ1[structKeyʗ2];
     });
     var miʗ2 = mi;
     var panicStructKeyʗ2 = panicStructKey;
-    mustPanic(() => {
+    mustPanic([GoFunc("TestEmptyMapWithInterfaceKey.func33")] () => {
         _ = miʗ2[panicStructKeyʗ2];
     });
 }
@@ -1247,7 +1206,7 @@ public static void TestMemHashGlobalSeed(ж<testing.T> t) {
 
     // aeshash and memhashFallback use separate per-process seeds, so test
     // both.
-    t.Run(aesˢ, (ж<testing.T> tΔ1) => {
+    t.Run(aesˢ, [GoFunc("TestMemHashGlobalSeed.func1")] (ж<testing.T> tΔ1) => {
         if (!runtime_internal_test_package.UseAeshash.Value) {
             tΔ1.Skip(noAesˢ);
         }
@@ -1264,7 +1223,7 @@ public static void TestMemHashGlobalSeed(ж<testing.T> t) {
         }
     });
 
-    t.Run(noaesˢ, (ж<testing.T> tΔ2) => {
+    t.Run(noaesˢ, [GoFunc("TestMemHashGlobalSeed.func2")] (ж<testing.T> tΔ2) => {
         @string env = ""u8;
         if (runtime_internal_test_package.UseAeshash.Value) {
             env = godebugCpuAesOffˢ;
@@ -1290,7 +1249,7 @@ public static void TestMapIterDeleteReplace(ж<testing.T> t) {
     }
     for (nint iᴛ1 = 0; iᴛ1 < 10000; iᴛ1 += inc) {
         var i = iᴛ1;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestMapIterDeleteReplace.func1")] (ж<testing.T> tΔ1) => {
             var m = new map<nint, bool>();
             foreach (var j in range(i)) {
                 m[j] = false;
@@ -1348,7 +1307,7 @@ public static void TestMapIterOrder(ж<testing.T> t) {
             }
             // Check that iterating over the map produces at least two different orderings.
             var mʗ1 = m;
-            slice<nint> ord() {
+            [GoFunc("TestMapIterOrder.func1")] slice<nint> ord() {
                 slice<nint> s = default;
                 foreach (var (key, _) in mʗ1) {
                     s = append(s, key);

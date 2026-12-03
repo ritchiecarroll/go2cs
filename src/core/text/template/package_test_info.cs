@@ -41,7 +41,7 @@ using static global::go.text.template_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("text/template/examplefiles_test.go", "examplefiles_test.cs", "ABoqooKClIKCgpSSgoKmAAkI6AAIEqbKpIKC2AAOCgAICO6muKSCgqaCgriCgpSCguoADwj47qa47IKCpoKCyoKCpoKCyoKClIKC/A==", "", "", "", "40:25")]
+[assembly: GoPositionMap("text/template/examplefiles_test.go", "examplefiles_test.cs", "ABoqgoKClIKCgpSSgoKm6MgACBKmyqSCgrgADQro7qa4pIKCpoKCuIKClIKCygAOCNjuprjsgoKmgoLKgoKmgoLKgoKUgoLc", "", "", "", "38:21")]
 [assembly: GoPositionMap("text/template/link_test.go", "link_test.cs", "ADUkooKUggAAJpSClIKCgpSCgpSC")]
 // </GoSourcePositionMaps>
 

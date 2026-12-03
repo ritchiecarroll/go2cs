@@ -26,7 +26,7 @@ public static partial void TestCondSignal(ж<Δtesting.T> t) {
         var awakeʗ1 = awake;
         var cʗ1 = c;
         var runningʗ1 = running;
-        goǃ(() => {
+        goǃ([GoFunc("TestCondSignal.func1")] () => {
             Ꮡm.Lock();
             runningʗ1.ᐸꟷ(true);
             cʗ1.Wait();
@@ -39,7 +39,7 @@ public static partial void TestCondSignal(ж<Δtesting.T> t) {
     }
     while (n > 0) {
         var awakeᴛ1 = awake;
-        switch (trySelect(ᐸꟷ(awakeᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(awakeᴛ1, ꓸꓸꓸ))) {
         case 0 when awakeᴛ1.ꟷᐳ(out _): {
             t.Fatal(goroutineNotAsleepˢ);
             break;
@@ -52,7 +52,7 @@ public static partial void TestCondSignal(ж<Δtesting.T> t) {
         Ꮡm.Unlock();
         ᐸꟷ(awake); // Will deadlock if no goroutine wakes up
         var awakeᴛ2 = awake;
-        switch (trySelect(ᐸꟷ(awakeᴛ2, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(awakeᴛ2, ꓸꓸꓸ))) {
         case 0 when awakeᴛ2.ꟷᐳ(out _): {
             t.Fatal(tooManyGoroutinesAwakeˢ);
             break;
@@ -75,7 +75,7 @@ public static partial void TestCondSignalGenerations(ж<Δtesting.T> t) {
         var awakeʗ1 = awake;
         var cʗ1 = c;
         var runningʗ1 = running;
-        goǃ((nint iΔ1) => {
+        goǃ([GoFunc("TestCondSignalGenerations.func1")] (nint iΔ1) => {
             Ꮡm.Lock();
             runningʗ1.ᐸꟷ(true);
             cʗ1.Wait();
@@ -110,7 +110,7 @@ public static partial void TestCondBroadcast(ж<Δtesting.T> t) {
         var awakeʗ1 = awake;
         var cʗ1 = c;
         var runningʗ1 = running;
-        goǃ((nint g) => {
+        goǃ([GoFunc("TestCondBroadcast.func1")] (nint g) => {
             Ꮡm.Lock();
             while (!exit) {
                 runningʗ1.ᐸꟷ(g);
@@ -130,7 +130,7 @@ public static partial void TestCondBroadcast(ж<Δtesting.T> t) {
             Ꮡm.Unlock();
         }
         var awakeᴛ1 = awake;
-        switch (trySelect(ᐸꟷ(awakeᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(awakeᴛ1, ꓸꓸꓸ))) {
         case 0 when awakeᴛ1.ꟷᐳ(out _): {
             t.Fatal(goroutineNotAsleepˢ);
             break;
@@ -151,7 +151,7 @@ public static partial void TestCondBroadcast(ж<Δtesting.T> t) {
         }
     }
     var runningᴛ1 = running;
-    switch (trySelect(ᐸꟷ(runningᴛ1, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(runningᴛ1, ꓸꓸꓸ))) {
     case 0 when runningᴛ1.ꟷᐳ(out _): {
         t.Fatal(goroutineDidNotExitˢ);
         break;
@@ -172,7 +172,7 @@ public static partial void TestRace(ж<Δtesting.T> t) {
     var done = new channel<bool>(0);
     var cʗ1 = c;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestRace.func1")] () => {
         cʗ1.L.Lock();
         x = 1;
         cʗ1.Wait();
@@ -186,7 +186,7 @@ public static partial void TestRace(ж<Δtesting.T> t) {
     });
     var cʗ2 = c;
     var doneʗ2 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestRace.func2")] () => {
         cʗ2.L.Lock();
         for (;;) {
             if (x == 1) {
@@ -203,7 +203,7 @@ public static partial void TestRace(ж<Δtesting.T> t) {
     });
     var cʗ3 = c;
     var doneʗ3 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestRace.func3")] () => {
         cʗ3.L.Lock();
         for (;;) {
             if (x == 2) {
@@ -237,7 +237,7 @@ public static partial void TestCondSignalStealing(ж<Δtesting.T> t) {
         var ch = new channel<EmptyStruct>(0);
         var chʗ1 = ch;
         var condʗ1 = cond;
-        goǃ(() => {
+        goǃ([GoFunc("TestCondSignalStealing.func1")] () => {
             Ꮡm.Lock();
             chʗ1.ᐸꟷ(new EmptyStruct());
             condʗ1.Wait();
@@ -261,12 +261,12 @@ public static partial void TestCondSignalStealing(ж<Δtesting.T> t) {
         // has to be notified.
         var done = false;
         var condʗ2 = cond;
-        goǃ(() => {
+        goǃ([GoFunc("TestCondSignalStealing.func2")] () => {
             condʗ2.Broadcast();
         });
 
         var condʗ3 = cond;
-        goǃ(() => {
+        goǃ([GoFunc("TestCondSignalStealing.func3")] () => {
             Ꮡm.Lock();
             while (!done) {
                 condʗ3.Wait();
@@ -286,24 +286,19 @@ public static partial void TestCondSignalStealing(ж<Δtesting.T> t) {
     }
 }
 
-public static void TestCondCopy(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var err = recover();
-            if (err == nil || err._<@string>() != "sync.Cond is copied"u8) {
-                t.Fatalf("got %v, expect sync.Cond is copied", err);
-            }
-        }, ref ᒐ);
-        ref var c = ref heap<Δsync.Cond>(new Cond(L: new Δsync.MutexжLocker(Ꮡ(new Mutex()))), out var Ꮡc);
-        Ꮡc.Signal();
-        ref var c2 = ref heap(new Δsync.Cond(), out var Ꮡc2);
-        reflect.ValueOf(Ꮡc2).Elem().Set(reflect.ValueOf(Ꮡc).Elem()); // c2 := c, hidden from vet
-        Ꮡc2.Signal();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestCondCopy(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestCondCopy.func1")] () => {
+        var err = recover();
+        if (err == nil || err._<@string>() != "sync.Cond is copied"u8) {
+            t.Fatalf("got %v, expect sync.Cond is copied", err);
+        }
+    }, ref ᒐ);
+    ref var c = ref heap<Δsync.Cond>(new Cond(L: new Δsync.MutexжLocker(Ꮡ(new Mutex()))), out var Ꮡc);
+    Ꮡc.Signal();
+    ref var c2 = ref heap(new Δsync.Cond(), out var Ꮡc2);
+    reflect.ValueOf(Ꮡc2).Elem().Set(reflect.ValueOf(Ꮡc).Elem()); // c2 := c, hidden from vet
+    Ꮡc2.Signal();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkCond1(ж<Δtesting.B> b) {
     benchmarkCond(b, 1);
@@ -337,7 +332,7 @@ internal static partial void benchmarkCond(ж<Δtesting.B> b, nint waiters) {
     for (nint routine = 0; routine < waiters + 1; routine++) {
         var cʗ1 = c;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("benchmarkCond.func1")] () => {
             for (nint i = 0; i < b.Value.N; i++) {
                 cʗ1.L.Lock();
                 if (id == -1) {

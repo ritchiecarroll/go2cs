@@ -148,7 +148,7 @@ public static void TestAtomicAlign(ж<testing.T> t) {
     var want = slice<int64>([0, 8, 16]);
     foreach (var (_, arch) in range(slice<@string>(["386", "amd64"]))) {
         var wantʗ1 = want;
-        t.Run(arch, (ж<testing.T> tΔ1) => {
+        t.Run(arch, [GoFunc("TestAtomicAlign.func1")] (ж<testing.T> tΔ1) => {
             ref var conf = ref heap<types.Config>(new types.Config(
                 // TODO(adonovan): use same FileSet as findStructTypeConfig.
                 Importer: defaultImporter(token.NewFileSet()),
@@ -231,7 +231,7 @@ public static void TestGCSizes(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestGCSizes.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             ref var conf = ref heap<types.Config>(new types.Config(
                 // TODO(adonovan): use same FileSet as mustTypecheck.

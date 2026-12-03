@@ -24,105 +24,100 @@ partial struct testStatAndLstatParams {
 }
 
 // testStatAndLstat verifies that all os.Stat, os.Lstat os.File.Stat and os.Readdir work.
-internal static void testStatAndLstat(ж<Δtesting.T> t, @string path, testStatAndLstatParams @params) {
-    GoFrame ᒐ = default;
-    try {
-        // test os.Stat
-        var (sfi, err) = Δos.Stat(path);
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-        @params.statCheck(t, path, sfi);
+internal static void testStatAndLstat(ж<Δtesting.T> t, @string path, testStatAndLstatParams @params) { GoFrame ᒐ = default; try {
+    // test os.Stat
+    var (sfi, err) = Δos.Stat(path);
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+    @params.statCheck(t, path, sfi);
 
-        // test os.Lstat
-        (var lsfi, err) = Δos.Lstat(path);
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-        @params.lstatCheck(t, path, lsfi);
+    // test os.Lstat
+    (var lsfi, err) = Δos.Lstat(path);
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+    @params.lstatCheck(t, path, lsfi);
 
-        if (@params.isLink) {
-            if (Δos.SameFile(sfi, lsfi)) {
-                t.Errorf("stat and lstat of %q should not be the same", path);
-            }
-        } else {
-            if (!Δos.SameFile(sfi, lsfi)) {
-                t.Errorf("stat and lstat of %q should be the same", path);
-            }
+    if (@params.isLink) {
+        if (Δos.SameFile(sfi, lsfi)) {
+            t.Errorf("stat and lstat of %q should not be the same", path);
         }
-
-        // test os.File.Stat
-        (var f, err) = Δos.Open(path);
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (var sfi2, err) = f.Stat();
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-        @params.statCheck(t, path, sfi2);
-
-        if (!Δos.SameFile(sfi, sfi2)) {
-            t.Errorf("stat of open %q file and stat of %q should be the same", path, path);
-        }
-
-        if (@params.isLink) {
-            if (Δos.SameFile(sfi2, lsfi)) {
-                t.Errorf("stat of opened %q file and lstat of %q should not be the same", path, path);
-            }
-        } else {
-            if (!Δos.SameFile(sfi2, lsfi)) {
-                t.Errorf("stat of opened %q file and lstat of %q should be the same", path, path);
-            }
-        }
-
-        var (parentdir, @base) = filepath.Split(path);
-        if (parentdir == ""u8 || @base == ""u8) {
-            // skip os.Readdir test of files without directory or file name component,
-            // such as directories with slash at the end or Windows device names.
-            return;
-        }
-
-        (var parent, err) = Δos.Open(parentdir);
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-        var parentʗ1 = parent;
-        defer(() => parentʗ1.Close(), ref ᒐ);
-
-        (var fis, err) = parent.Readdir(-1);
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-        fs.FileInfo lsfi2 = default;
-        foreach (var (_, fi2) in range(fis)) {
-            if (fi2.Name() == @base) {
-                lsfi2 = fi2;
-                break;
-            }
-        }
-        if (lsfi2 == nil) {
-            t.Errorf("failed to find %q in its parent", path);
-            return;
-        }
-        @params.lstatCheck(t, path, lsfi2);
-
-        if (!Δos.SameFile(lsfi, lsfi2)) {
-            t.Errorf("lstat of %q file in %q directory and %q should be the same", lsfi2.Name(), parentdir, path);
+    } else {
+        if (!Δos.SameFile(sfi, lsfi)) {
+            t.Errorf("stat and lstat of %q should be the same", path);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // test os.File.Stat
+    (var f, err) = Δos.Open(path);
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (var sfi2, err) = f.Stat();
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+    @params.statCheck(t, path, sfi2);
+
+    if (!Δos.SameFile(sfi, sfi2)) {
+        t.Errorf("stat of open %q file and stat of %q should be the same", path, path);
+    }
+
+    if (@params.isLink) {
+        if (Δos.SameFile(sfi2, lsfi)) {
+            t.Errorf("stat of opened %q file and lstat of %q should not be the same", path, path);
+        }
+    } else {
+        if (!Δos.SameFile(sfi2, lsfi)) {
+            t.Errorf("stat of opened %q file and lstat of %q should be the same", path, path);
+        }
+    }
+
+    var (parentdir, @base) = filepath.Split(path);
+    if (parentdir == ""u8 || @base == ""u8) {
+        // skip os.Readdir test of files without directory or file name component,
+        // such as directories with slash at the end or Windows device names.
+        return;
+    }
+
+    (var parent, err) = Δos.Open(parentdir);
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+    var parentʗ1 = parent;
+    defer(() => parentʗ1.Close(), ref ᒐ);
+
+    (var fis, err) = parent.Readdir(-1);
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+    fs.FileInfo lsfi2 = default;
+    foreach (var (_, fi2) in range(fis)) {
+        if (fi2.Name() == @base) {
+            lsfi2 = fi2;
+            break;
+        }
+    }
+    if (lsfi2 == nil) {
+        t.Errorf("failed to find %q in its parent", path);
+        return;
+    }
+    @params.lstatCheck(t, path, lsfi2);
+
+    if (!Δos.SameFile(lsfi, lsfi2)) {
+        t.Errorf("lstat of %q file in %q directory and %q should be the same", lsfi2.Name(), parentdir, path);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // testIsDir verifies that fi refers to directory.
 internal static void testIsDir(ж<Δtesting.T> t, @string path, fs.FileInfo fi) {
@@ -214,36 +209,31 @@ internal static void testSymlinkSameFile(ж<Δtesting.T> t, @string path, @strin
     }
 }
 
-internal static void testSymlinkSameFileOpen(ж<Δtesting.T> t, @string link) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = Δos.Open(link);
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (var fi, err) = f.Stat();
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-
-        (var fi2, err) = Δos.Stat(link);
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-
-        if (!Δos.SameFile(fi, fi2)) {
-            t.Errorf("os.Open(%q).Stat() and os.Stat(%q) are not the same file", link, link);
-        }
+internal static void testSymlinkSameFileOpen(ж<Δtesting.T> t, @string link) { GoFrame ᒐ = default; try {
+    var (f, err) = Δos.Open(link);
+    if (err != nil) {
+        t.Error(err);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (var fi, err) = f.Stat();
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+
+    (var fi2, err) = Δos.Stat(link);
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+
+    if (!Δos.SameFile(fi, fi2)) {
+        t.Errorf("os.Open(%q).Stat() and os.Stat(%q) are not the same file", link, link);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string linklinkˢ => ref linklinkˢᵇ;

@@ -172,7 +172,7 @@ public static partial void TestWriterBoundaryGoroutines(ж<testing.T> t) {
     var done = new channel<nint>(0);
     var doneʗ1 = done;
     var wʗ1 = w;
-    goǃ(() => {
+    goǃ([GoFunc("TestWriterBoundaryGoroutines.func1")] () => {
         wʗ1.CreateFormField(fooˢ);
         doneʗ1.ᐸꟷ(1);
     });

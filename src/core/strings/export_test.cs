@@ -4,20 +4,17 @@
 namespace go;
 
 using static go.strings_package;
-using static strings_internal_test_package;
 
 partial class strings_internal_test_package {
 
-} partial class strings_internal_testᴛReplacer {
-
-internal static any Replacer(this ж<global::go.strings_package.Replacer> Ꮡr) {
+internal static any Replacer⁔(/*this*/ ж<global::go.strings_package.Replacer> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     Ꮡr.Ꮡonce.Do(Ꮡr.buildOnce);
     return r.r;
 }
 
-internal static @string PrintTrie(this ж<global::go.strings_package.Replacer> Ꮡr) {
+internal static @string PrintTrie⁔(/*this*/ ж<global::go.strings_package.Replacer> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     Ꮡr.Ꮡonce.Do(Ꮡr.buildOnce);
@@ -25,9 +22,7 @@ internal static @string PrintTrie(this ж<global::go.strings_package.Replacer> �
     return gen.printNode(gen.Ꮡroot, 0);
 }
 
-} partial class strings_internal_testᴛgenericReplacer {
-
-internal static @string /*s*/ printNode(this ref global::go.strings_package.genericReplacer r, ж<global::go.strings_package.trieNode> Ꮡt, nint depth) {
+internal static @string /*s*/ printNode⁔(/*this*/ ref global::go.strings_package.genericReplacer r, ж<global::go.strings_package.trieNode> Ꮡt, nint depth) {
     @string s = default;
     ref var t = ref Ꮡt.DerefOrNull();
 
@@ -51,8 +46,6 @@ internal static @string /*s*/ printNode(this ref global::go.strings_package.gene
     }
     return s;
 }
-
-} partial class strings_internal_test_package {
 
 public static nint StringFind(@string pattern, @string text) {
     return makeStringFinder(pattern).next(text);

@@ -10,6 +10,9 @@
 using go;
 using static go.crypto.rand_package;
 using static go.crypto.rand_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -29,10 +32,13 @@ using static go.crypto.rand_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/rand/rand_test.go", "rand_test.cs", "AB4usoKUgriCpoKCgpSCgoKmgoKCgoK4gqaCgoKCgoKUgoLKgqaUgoKCgriCpoKCgpSCgvyC9qKCgJKCgpSCgpSCtKSC1oKClIKCgoKCooKCgoKCxqTKgoKCgoKUggASCKKCuIKAkoaCgqaCgoKClIKCtKSCgpSClIK4ooKCgoI=", "24-26:1;27-29:2;112-112:1;113-116:2;139-148:1;157-161:1;174-174:1;175-177:2;196-198:1;199-201:2;202-204:3", "", "", "", "132:32,133:13,224:36,225:17")]
+[assembly: GoPositionMap("crypto/rand/rand_test.go", "rand_test.cs", "AB0usoKUgriCpoKCgpSCgoKmgoKCgoK4gqaCgoKCgoKUgoLKgqaUgoKCgriCpoKCgpSCgtyC1oKCgJKCgpSCgpSClJSC1oKClIKCgoKCgoKCgoKCppTKgoKCgoKUggASCIKCuIKAkoaCgqaCgoKClIKClJSCgpSClIK4ooKCgoI=", "24-26:1;27-29:2;112-112:1;113-116:2;139-148:1;157-161:1;174-174:1;175-177:2;196-198:1;199-201:2;202-204:3", "", "", "", "125:65,126:9,207:64,208:13")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;
+
+using static go.crypto.rand_package;
+using static go.crypto.rand_internal_test_package;
 
 [GoPackage("rand")]
 public static partial class rand_internal_test_package
@@ -77,5 +83,15 @@ public static partial class rand_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(rand_internal_test_package.readerFunc)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rand_internal_testᴛreaderFunc;
+[GoMethodHost(typeof(rand_internal_test_package.readerFunc)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rand_internal_testᴛreaderFunc;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class rand_internal_testᴛreaderFunc {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this readerFunc f, slice<byte> b) => rand_internal_test_package.Read⁔(f, b);
+}
+// </MethodForwarders>

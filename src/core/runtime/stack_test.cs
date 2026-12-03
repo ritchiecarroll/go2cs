@@ -14,7 +14,7 @@ using Δsync = sync_package;
 using atomic = global::go.sync.atomic_package;
 using testing = testing_package;
 using time = time_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // for go:linkname
 using @internal;
 using MethodImplAttribute = global::System.Runtime.CompilerServices.MethodImplAttribute;
 using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOptions;
@@ -22,166 +22,140 @@ using global::go.sync;
 using static global::go.runtime_internal_test_package;
 using Δio = io_package;
 using Δruntime = runtime_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
 // TestStackMem measures per-thread stack segment cache behavior.
 // The test consumed up to 500MB in the past.
-public static partial void TestStackMem(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        UntypedInt BatchSize = 32;
-        const nint BatchCount = 256;
-        UntypedInt ArraySize = 1024;
-        UntypedInt RecursionDepth = 128;
-        if (testing.Short()) {
-            return;
-        }
-        defer(GOMAXPROCS, GOMAXPROCS(BatchSize), ref ᒐ);
-        var s0 = @new<Δruntime.MemStats>();
-        ReadMemStats(s0);
-        for (nint b = 0; b < BatchCount; b++) {
-            var c = new channel<bool>(BatchSize);
-            for (nint i = 0; i < BatchSize; i++) {
-                var cʗ1 = c;
-                goǃ(() => {
-                    ref var f = ref heap<Action<nint, array<byte>>>(out var Ꮡf);
-                    Ꮡf.ValueSlot = (nint k, [GoArrayDims(1024)] array<byte> a) => {
-                        a = a.Clone();
-                        if (k == 0) {
-                            time.Sleep(time.Millisecond);
-                            return;
-                        }
-                        Ꮡf.ValueSlot(k - 1, a);
-                    };
-                    Ꮡf.ValueSlot(RecursionDepth, new byte[]{}.array(1024));
-                    cʗ1.ᐸꟷ(true);
-                });
-            }
-            for (nint i = 0; i < BatchSize; i++) {
-                ᐸꟷ(c);
-            }
-
-            // The goroutines have signaled via c that they are ready to exit.
-            // Give them a chance to exit by sleeping. If we don't wait, we
-            // might not reuse them on the next batch.
-            time.Sleep(10 * time.Millisecond);
-        }
-        var s1 = @new<Δruntime.MemStats>();
-        ReadMemStats(s1);
-        var consumed = (int64)(s1.StackSys - s0.StackSys);
-        t.Logf("Consumed %vMB for stack mem", consumed >> 20);
-        var estimate = (int64)(8 * BatchSize * ArraySize * RecursionDepth); // 8 is to reduce flakiness.
-        if (consumed > estimate) {
-            t.Fatalf("Stack mem: want %v, got %v", estimate, consumed);
-        }
-        // Due to broken stack memory accounting (https://golang.org/issue/7468),
-        // StackInuse can decrease during function execution, so we cast the values to int64.
-        var inuse = (int64)s1.StackInuse - (int64)s0.StackInuse;
-        t.Logf("Inuse %vMB for stack mem", inuse >> 20);
-        if (inuse > (int64)4 << 20) {
-            t.Fatalf("Stack inuse: want %v, got %v", (nint)(4 << 20), inuse);
-        }
+public static partial void TestStackMem(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    UntypedInt BatchSize = 32;
+    const nint BatchCount = 256;
+    UntypedInt ArraySize = 1024;
+    UntypedInt RecursionDepth = 128;
+    if (testing.Short()) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(GOMAXPROCS, GOMAXPROCS(BatchSize), ref ᒐ);
+    var s0 = @new<Δruntime.MemStats>();
+    ReadMemStats(s0);
+    for (nint b = 0; b < BatchCount; b++) {
+        var c = new channel<bool>(BatchSize);
+        for (nint i = 0; i < BatchSize; i++) {
+            var cʗ1 = c;
+            goǃ([GoFunc("TestStackMem.func1")] () => {
+                ref var f = ref heap<Action<nint, array<byte>>>(out var Ꮡf);
+                Ꮡf.ValueSlot = [GoFunc("TestStackMem.func1.1")] (nint k, [GoArrayDims(1024)] array<byte> a) => {
+                    a = a.Clone();
+                    if (k == 0) {
+                        time.Sleep(time.Millisecond);
+                        return;
+                    }
+                    Ꮡf.ValueSlot(k - 1, a);
+                };
+                Ꮡf.ValueSlot(RecursionDepth, new byte[]{}.array(1024));
+                cʗ1.ᐸꟷ(true);
+            });
+        }
+        for (nint i = 0; i < BatchSize; i++) {
+            ᐸꟷ(c);
+        }
+
+        // The goroutines have signaled via c that they are ready to exit.
+        // Give them a chance to exit by sleeping. If we don't wait, we
+        // might not reuse them on the next batch.
+        time.Sleep(10 * time.Millisecond);
+    }
+    var s1 = @new<Δruntime.MemStats>();
+    ReadMemStats(s1);
+    var consumed = (int64)(s1.StackSys - s0.StackSys);
+    t.Logf("Consumed %vMB for stack mem", consumed >> 20);
+    var estimate = (int64)(8 * BatchSize * ArraySize * RecursionDepth); // 8 is to reduce flakiness.
+    if (consumed > estimate) {
+        t.Fatalf("Stack mem: want %v, got %v", estimate, consumed);
+    }
+    // Due to broken stack memory accounting (https://golang.org/issue/7468),
+    // StackInuse can decrease during function execution, so we cast the values to int64.
+    var inuse = (int64)s1.StackInuse - (int64)s0.StackInuse;
+    t.Logf("Inuse %vMB for stack mem", inuse >> 20);
+    if (inuse > (int64)4 << 20) {
+        t.Fatalf("Stack inuse: want %v, got %v", (nint)(4 << 20), inuse);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object firstGrowStackTookˢ = (@string)"first growStack took"u8;
 
 // Test stack growing in different contexts.
-public static partial void TestStackGrowth(ж<testing.T> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+public static partial void TestStackGrowth(ж<testing.T> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        if (flagQuick.Value) {
-            Ꮡt.Skip(quickˢ);
-        }
-
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-
-        // in a normal goroutine
-        time.Duration growDuration = default; // For debugging failures
-        Ꮡwg.Add(1);
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var start = ref heap<time.Time>(time.Now(), out var Ꮡstart);
-                growStack(nil);
-                growDuration = time.Since(start);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        Ꮡwg.Wait();
-        Ꮡt.Log(firstGrowStackTookˢ, growDuration);
-
-        // in locked goroutine
-        Ꮡwg.Add(1);
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                LockOSThread();
-                growStack(nil);
-                UnlockOSThread();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        Ꮡwg.Wait();
-
-        // in finalizer
-        ref var finalizerStart = ref heap(new time.Time(), out var ᏑfinalizerStart);
-        ref var started = ref heap(new atomic.Bool(), out var Ꮡstarted);
-        ref var progress = ref heap(new atomic.Uint32(), out var Ꮡprogress);
-        Ꮡwg.Add(1);
-        var s = @new<@string>(); // Must be of a type that avoids the tiny allocator, or else the finalizer might not run.
-        SetFinalizer(s.OrTypedNil(), (ж<@string> ss) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ᏑfinalizerStart.Value = time.Now();
-                Ꮡstarted.Store(true);
-                growStack(Ꮡprogress);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        ref var setFinalizerTime = ref heap<time.Time>(time.Now(), out var ᏑsetFinalizerTime);
-        s = default;
-
-        {
-            var (d, ok) = t.Deadline(); if (ok) {
-                // Pad the timeout by an arbitrary 5% to give the AfterFunc time to run.
-                var timeout = time.Until(d) * 19 / 20;
-                var setFinalizerTimeʗ1 = setFinalizerTime;
-                var timer = time.AfterFunc(timeout, () => {
-                    // Panic — instead of calling t.Error and returning from the test — so
-                    // that we get a useful goroutine dump if the test times out, especially
-                    // if GOTRACEBACK=system or GOTRACEBACK=crash is set.
-                    if (!Ꮡstarted.Load()) {
-                        throw panic("finalizer did not start");
-                    } else {
-                        throw panic(fmt.Sprintf("finalizer started %s ago (%s after registration) and ran %d iterations, but did not return"u8, time.Since(ᏑfinalizerStart.Value), ᏑfinalizerStart.Value.Sub(setFinalizerTimeʗ1), Ꮡprogress.Load()));
-                    }
-                });
-                var timerʗ1 = timer;
-                defer(() => timerʗ1.Stop(), ref ᒐ);
-            }
-        }
-
-        GC();
-        Ꮡwg.Wait();
-        Ꮡt.Logf("finalizer started after %s and ran %d iterations in %v", finalizerStart.Sub(setFinalizerTime), Ꮡprogress.Load(), time.Since(finalizerStart));
+    if (flagQuick.Value) {
+        Ꮡt.Skip(quickˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+
+    // in a normal goroutine
+    time.Duration growDuration = default; // For debugging failures
+    Ꮡwg.Add(1);
+    goǃ([GoFunc("TestStackGrowth.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        ref var start = ref heap<time.Time>(time.Now(), out var Ꮡstart);
+        growStack(nil);
+        growDuration = time.Since(start);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    Ꮡwg.Wait();
+    Ꮡt.Log(firstGrowStackTookˢ, growDuration);
+
+    // in locked goroutine
+    Ꮡwg.Add(1);
+    goǃ([GoFunc("TestStackGrowth.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        LockOSThread();
+        growStack(nil);
+        UnlockOSThread();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    Ꮡwg.Wait();
+
+    // in finalizer
+    ref var finalizerStart = ref heap(new time.Time(), out var ᏑfinalizerStart);
+    ref var started = ref heap(new atomic.Bool(), out var Ꮡstarted);
+    ref var progress = ref heap(new atomic.Uint32(), out var Ꮡprogress);
+    Ꮡwg.Add(1);
+    var s = @new<@string>(); // Must be of a type that avoids the tiny allocator, or else the finalizer might not run.
+    SetFinalizer(s.OrTypedNil(), [GoFunc("TestStackGrowth.func3")] (ж<@string> ss) => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        ᏑfinalizerStart.Value = time.Now();
+        Ꮡstarted.Store(true);
+        growStack(Ꮡprogress);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    ref var setFinalizerTime = ref heap<time.Time>(time.Now(), out var ᏑsetFinalizerTime);
+    s = default;
+
+    {
+        var (d, ok) = t.Deadline(); if (ok) {
+            // Pad the timeout by an arbitrary 5% to give the AfterFunc time to run.
+            var timeout = time.Until(d) * 19 / 20;
+            var setFinalizerTimeʗ1 = setFinalizerTime;
+            var timer = time.AfterFunc(timeout, [GoFunc("TestStackGrowth.func4")] () => {
+                // Panic — instead of calling t.Error and returning from the test — so
+                // that we get a useful goroutine dump if the test times out, especially
+                // if GOTRACEBACK=system or GOTRACEBACK=crash is set.
+                if (!Ꮡstarted.Load()) {
+                    throw panic("finalizer did not start");
+                } else {
+                    throw panic(fmt.Sprintf("finalizer started %s ago (%s after registration) and ran %d iterations, but did not return"u8, time.Since(ᏑfinalizerStart.Value), ᏑfinalizerStart.Value.Sub(setFinalizerTimeʗ1), Ꮡprogress.Load()));
+                }
+            });
+            var timerʗ1 = timer;
+            defer(() => timerʗ1.Stop(), ref ᒐ);
+        }
+    }
+
+    GC();
+    Ꮡwg.Wait();
+    Ꮡt.Logf("finalizer started after %s and ran %d iterations in %v", finalizerStart.Sub(setFinalizerTime), Ꮡprogress.Load(), time.Since(finalizerStart));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // ... and in init
 //func init() {
@@ -229,62 +203,47 @@ public static partial void TestStackGrowthCallback(ж<testing.T> t) {
 
     // test stack growth at chan op
     Ꮡwg.Add(1);
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            var c = new channel<nint>(1);
-            var cʗ1 = c;
-            growStackWithCallback(() => {
-                cʗ1.ᐸꟷ(1);
-                ᐸꟷ(cʗ1);
-            });
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("TestStackGrowthCallback.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var c = new channel<nint>(1);
+        var cʗ1 = c;
+        growStackWithCallback([GoFunc("TestStackGrowthCallback.func1.1")] () => {
+            cʗ1.ᐸꟷ(1);
+            ᐸꟷ(cʗ1);
+        });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // test stack growth at map op
     Ꮡwg.Add(1);
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            var m = new map<nint, nint>();
-            var mʗ1 = m;
-            growStackWithCallback(() => {
-                (_, _) = mʗ1[1, ꟷ];
-                mʗ1[1] = 1;
-            });
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("TestStackGrowthCallback.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var m = new map<nint, nint>();
+        var mʗ1 = m;
+        growStackWithCallback([GoFunc("TestStackGrowthCallback.func2.1")] () => {
+            (_, _) = mʗ1[1, ꟷ];
+            mʗ1[1] = 1;
+        });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // test stack growth at goroutine creation
     Ꮡwg.Add(1);
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            growStackWithCallback([MethodImpl(MethodImplOptions.NoInlining)] () => {
-                var done = new channel<bool>(0);
-                var doneʗ1 = done;
-                goǃ(() => {
-                    doneʗ1.ᐸꟷ(true);
-                });
-                ᐸꟷ(done);
+    goǃ([GoFunc("TestStackGrowthCallback.func3")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        growStackWithCallback([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestStackGrowthCallback.func3.1")] () => {
+            var done = new channel<bool>(0);
+            var doneʗ1 = done;
+            goǃ([GoFunc("TestStackGrowthCallback.func3.1.1")] () => {
+                doneʗ1.ᐸꟷ(true);
             });
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+            ᐸꟷ(done);
+        });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     Ꮡwg.Wait();
 }
 
 internal static void growStackWithCallback(Action cb) {
     ref var f = ref heap<Action<nint>>(out var Ꮡf);
-    f = (nint n) => {
+    f = [GoFunc("growStackWithCallback.func1")] (nint n) => {
         if (n == 0) {
             cb();
             return;
@@ -303,22 +262,17 @@ internal static void set(ж<nint> Ꮡp, nint x) {
 
     p = x;
 }
-public static void TestDeferPtrs(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var y = ref heap(new nint(), out var Ꮡy);
+public static void TestDeferPtrs(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var y = ref heap(new nint(), out var Ꮡy);
 
-        defer(() => {
-            if (Ꮡy.Value != 42) {
-                t.Errorf("defer's stack references were not adjusted appropriately");
-            }
-        }, ref ᒐ);
-        defer(set, Ꮡy, (nint)42, ref ᒐ);
-        growStack(nil);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("TestDeferPtrs.func1")] () => {
+        if (Ꮡy.Value != 42) {
+            t.Errorf("defer's stack references were not adjusted appropriately");
+        }
+    }, ref ᒐ);
+    defer(set, Ꮡy, (nint)42, ref ᒐ);
+    growStack(nil);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 /* [4 * 1024]byte */
 partial struct bigBuf /*[4096]byte*/;
@@ -339,20 +293,15 @@ public static partial void TestDeferPtrsGoexit(ж<testing.T> t) {
     }
 }
 
-internal static void testDeferPtrsGoexit(channel<nint> c, nint i) {
-    GoFrame ᒐ = default;
-    try {
-        ref var y = ref heap(new nint(), out var Ꮡy);
-        var cʗ1 = c;
-        defer(() => {
-            cʗ1.ᐸꟷ(Ꮡy.Value);
-        }, ref ᒐ);
-        defer(setBig, Ꮡy, (nint)42, new bigBuf(new byte[4096].array()), ref ᒐ);
-        useStackAndCall(i, Goexit);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void testDeferPtrsGoexit(channel<nint> c, nint i) { GoFrame ᒐ = default; try {
+    ref var y = ref heap(new nint(), out var Ꮡy);
+    var cʗ1 = c;
+    defer([GoFunc("testDeferPtrsGoexit.func1")] () => {
+        cʗ1.ᐸꟷ(Ꮡy.Value);
+    }, ref ᒐ);
+    defer(setBig, Ꮡy, (nint)42, new bigBuf(new byte[4096].array()), ref ᒐ);
+    useStackAndCall(i, Goexit);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void setBig(ж<nint> Ꮡp, nint x, bigBuf b) {
     b = b.Clone();
@@ -374,26 +323,21 @@ public static partial void TestDeferPtrsPanic(ж<testing.T> t) {
     }
 }
 
-internal static void testDeferPtrsPanic(channel<nint> c, nint i) {
-    GoFrame ᒐ = default;
-    try {
-        ref var y = ref heap(new nint(), out var Ꮡy);
-        var cʗ1 = c;
-        defer(() => {
-            if (recover() == nil) {
-                cʗ1.ᐸꟷ(-1);
-                return;
-            }
-            cʗ1.ᐸꟷ(Ꮡy.Value);
-        }, ref ᒐ);
-        defer(setBig, Ꮡy, (nint)42, new bigBuf(new byte[4096].array()), ref ᒐ);
-        useStackAndCall(i, () => {
-            throw panic((nint)1);
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void testDeferPtrsPanic(channel<nint> c, nint i) { GoFrame ᒐ = default; try {
+    ref var y = ref heap(new nint(), out var Ꮡy);
+    var cʗ1 = c;
+    defer([GoFunc("testDeferPtrsPanic.func1")] () => {
+        if (recover() == nil) {
+            cʗ1.ᐸꟷ(-1);
+            return;
+        }
+        cʗ1.ᐸꟷ(Ꮡy.Value);
+    }, ref ᒐ);
+    defer(setBig, Ꮡy, (nint)42, new bigBuf(new byte[4096].array()), ref ᒐ);
+    useStackAndCall(i, [GoFunc("testDeferPtrsPanic.func2")] () => {
+        throw panic((nint)1);
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 //go:noinline
 internal static partial void testDeferLeafSigpanic1() {
@@ -414,102 +358,77 @@ internal static readonly object expectedPanicFromNilˢ = (@string)"expected pani
 // function and the inner function have the same SP, but it's critical
 // that we match up the defer correctly to get the right liveness map.
 // See issue #25499.
-public static void TestDeferLeafSigpanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Push a defer that will walk the stack.
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Fatal(expectedPanicFromNilˢ);
-            }
-            GC();
-        }, ref ᒐ);
-        // Call a leaf function. We must set up the exact call stack:
-        //
-        //  deferring function -> leaf function -> sigpanic
-        //
-        // On LR machines, the leaf function will have the same SP as
-        // the SP pushed for the defer frame.
-        testDeferLeafSigpanic1();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestDeferLeafSigpanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Push a defer that will walk the stack.
+    defer([GoFunc("TestDeferLeafSigpanic.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Fatal(expectedPanicFromNilˢ);
+        }
+        GC();
+    }, ref ᒐ);
+    // Call a leaf function. We must set up the exact call stack:
+    //
+    //  deferring function -> leaf function -> sigpanic
+    //
+    // On LR machines, the leaf function will have the same SP as
+    // the SP pushed for the defer frame.
+    testDeferLeafSigpanic1();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // TestPanicUseStack checks that a chain of Panic structs on the stack are
 // updated correctly if the stack grows during the deferred execution that
 // happens as a result of the panic.
-public static void TestPanicUseStack(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var pc = new slice<uintptr>(10000);
-        var pcʗ1 = pc;
-        defer(() => {
-            recover();
-            Callers(0, pcʗ1); // force stack walk
-            var pcʗ2 = pcʗ1;
-            useStackAndCall(100, () => {
-                GoFrame ᒐ = default;
-                try {
-                    var pcʗ3 = pcʗ2;
-                    defer(() => {
+public static void TestPanicUseStack(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var pc = new slice<uintptr>(10000);
+    var pcʗ1 = pc;
+    defer([GoFunc("TestPanicUseStack.func1")] () => {
+        recover();
+        Callers(0, pcʗ1); // force stack walk
+        var pcʗ2 = pcʗ1;
+        useStackAndCall(100, [GoFunc("TestPanicUseStack.func1.1")] () => { GoFrame ᒐ = default; try {
+            var pcʗ3 = pcʗ2;
+            defer([GoFunc("TestPanicUseStack.func1.1.1")] () => {
+                recover();
+                Callers(0, pcʗ3); // force stack walk
+                var pcʗ4 = pcʗ3;
+                useStackAndCall(200, [GoFunc("TestPanicUseStack.func1.1.1.1")] () => { GoFrame ᒐ = default; try {
+                    var pcʗ5 = pcʗ4;
+                    defer([GoFunc("TestPanicUseStack.func1.1.1.1.1")] () => {
                         recover();
-                        Callers(0, pcʗ3); // force stack walk
-                        var pcʗ4 = pcʗ3;
-                        useStackAndCall(200, () => {
-                            GoFrame ᒐ = default;
-                            try {
-                                var pcʗ5 = pcʗ4;
-                                defer(() => {
-                                    recover();
-                                    Callers(0, pcʗ5); // force stack walk
-                                }, ref ᒐ);
-                                throw panic((nint)3);
-                            }
-                            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                            finally { ᒐ.Run(); }
-                        });
+                        Callers(0, pcʗ5); // force stack walk
                     }, ref ᒐ);
-                    throw panic((nint)2);
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }, ref ᒐ);
-        throw panic((nint)1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+                    throw panic((nint)3);
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+            }, ref ᒐ);
+            throw panic((nint)2);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }, ref ᒐ);
+    throw panic((nint)1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestPanicFar(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var xtree = ref heap<ж<xtreeNode>>(out var Ꮡxtree);
-        var pc = new slice<uintptr>(10000);
-        var pcʗ1 = pc;
-        defer(() => {
-            // At this point we created a large stack and unwound
-            // it via recovery. Force a stack walk, which will
-            // check the stack's consistency.
-            Callers(0, pcʗ1);
-        }, ref ᒐ);
-        defer(() => {
-            recover();
-        }, ref ᒐ);
-        useStackAndCall(100, () => {
-            // Kick off the GC and make it do something nontrivial.
-            // (This used to force stack barriers to stick around.)
-            Ꮡxtree.ValueSlot = makeTree(18);
-            // Give the GC time to start scanning stacks.
-            time.Sleep(time.Millisecond);
-            throw panic((nint)1);
-        });
-        _ = xtree;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPanicFar(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var xtree = ref heap<ж<xtreeNode>>(out var Ꮡxtree);
+    var pc = new slice<uintptr>(10000);
+    var pcʗ1 = pc;
+    defer([GoFunc("TestPanicFar.func1")] () => {
+        // At this point we created a large stack and unwound
+        // it via recovery. Force a stack walk, which will
+        // check the stack's consistency.
+        Callers(0, pcʗ1);
+    }, ref ᒐ);
+    defer([GoFunc("TestPanicFar.func2")] () => {
+        recover();
+    }, ref ᒐ);
+    useStackAndCall(100, [GoFunc("TestPanicFar.func3")] () => {
+        // Kick off the GC and make it do something nontrivial.
+        // (This used to force stack barriers to stick around.)
+        Ꮡxtree.ValueSlot = makeTree(18);
+        // Give the GC time to start scanning stacks.
+        time.Sleep(time.Millisecond);
+        throw panic((nint)1);
+    });
+    _ = xtree;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct xtreeNode {
     internal ж<xtreeNode> l, r;
@@ -533,7 +452,7 @@ internal static void useStackAndCall(nint n, Action f) {
 }
 
 internal static void useStack(nint n) {
-    useStackAndCall(n, () => {
+    useStackAndCall(n, [GoFunc("useStack.func1")] () => {
     });
 }
 
@@ -593,25 +512,20 @@ public static partial void TestStackAllOutput(ж<testing.T> t) {
     }
 }
 
-public static void TestStackPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that stack copying copies panics correctly. This is difficult
-        // to test because it is very unlikely that the stack will be copied
-        // in the middle of gopanic. But it can happen.
-        // To make this test effective, edit panic.go:gopanic and uncomment
-        // the GC() call just before freedefer(d).
-        defer(() => {
-            var x = recover(); if (x == nil) {
-                t.Errorf("recover failed");
-            }
-        }, ref ᒐ);
-        useStack(32);
-        throw panic("test panic");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestStackPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Test that stack copying copies panics correctly. This is difficult
+    // to test because it is very unlikely that the stack will be copied
+    // in the middle of gopanic. But it can happen.
+    // To make this test effective, edit panic.go:gopanic and uncomment
+    // the GC() call just before freedefer(d).
+    defer([GoFunc("TestStackPanic.func1")] () => {
+        var x = recover(); if (x == nil) {
+            t.Errorf("recover failed");
+        }
+    }, ref ᒐ);
+    useStack(32);
+    throw panic("test panic");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static partial void BenchmarkStackCopyPtr(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -619,7 +533,7 @@ public static partial void BenchmarkStackCopyPtr(ж<testing.B> Ꮡb) {
     var c = new channel<bool>(0);
     for (nint i = 0; i < b.N; i++) {
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkStackCopyPtr.func1")] () => {
             ref var iΔ1 = ref heap<nint>(1000000, out var ᏑiΔ1);
             countp(ᏑiΔ1);
             cʗ1.ᐸꟷ(true);
@@ -644,7 +558,7 @@ public static partial void BenchmarkStackCopy(ж<testing.B> Ꮡb) {
     var c = new channel<bool>(0);
     for (nint i = 0; i < b.N; i++) {
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkStackCopy.func1")] () => {
             count(1000000);
             cʗ1.ᐸꟷ(true);
         });
@@ -665,7 +579,7 @@ public static partial void BenchmarkStackCopyNoCache(ж<testing.B> Ꮡb) {
     var c = new channel<bool>(0);
     for (nint i = 0; i < b.N; i++) {
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkStackCopyNoCache.func1")] () => {
             count1(1000000);
             cʗ1.ᐸꟷ(true);
         });
@@ -727,7 +641,7 @@ public static partial void BenchmarkStackCopyWithStkobj(ж<testing.B> Ꮡb) {
     var c = new channel<bool>(0);
     for (nint i = 0; i < b.N; i++) {
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkStackCopyWithStkobj.func1")] () => {
             ref var s = ref heap(new stkobjT(), out var Ꮡs);
             Sum(100000, Ꮡs);
             cʗ1.ᐸꟷ(true);
@@ -749,7 +663,7 @@ public static partial void BenchmarkIssue18138(ж<testing.B> Ꮡb) {
     for (nint i = 0; i < b.N; i++) {
         ᐸꟷ(c); // get token
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkIssue18138.func1")] () => {
             useStackPtrs(1000, false);     // uses ~1MB max
             var m = new slice<byte>(8192); // make GC trigger occasionally
             cʗ1.ᐸꟷ(m);                     // return token
@@ -777,9 +691,7 @@ internal static void useStackPtrs(nint nʗp, bool b) {
 partial struct structWithMethod {
 }
 
-} partial class runtime_testᴛstructWithMethod {
-
-internal static @string caller(this structWithMethod s) {
+internal static @string caller⁔(/*this*/ structWithMethod s) {
     var (_, @file, line, ok) = Caller(1);
     if (!ok) {
         throw panic("Caller failed");
@@ -787,26 +699,24 @@ internal static @string caller(this structWithMethod s) {
     return fmt.Sprintf("%s:%d"u8, @file, line);
 }
 
-internal static slice<uintptr> callers(this structWithMethod s) {
+internal static slice<uintptr> callers⁔(/*this*/ structWithMethod s) {
     var pc = new slice<uintptr>(16);
     return pc.slice(0, Callers(0, pc));
 }
 
-internal static partial @string stack(this structWithMethod s) {
+internal static partial @string stack⁔(/*this*/ structWithMethod s) {
     var buf = new slice<byte>((4 << 10));
     return (@string)(buf.slice(0, Stack(buf, false)));
 }
 
-internal static void nop(this structWithMethod s) { }
+internal static void nop⁔(/*this*/ structWithMethod s) { }
 
-internal static void inlinablePanic(this structWithMethod s) { throw panic("panic"); }
-
-} partial class runtime_test_package {
+internal static void inlinablePanic⁔(/*this*/ structWithMethod s) { throw panic("panic"); }
 
 public static void TestStackWrapperCaller(ж<testing.T> t) {
     ref var d = ref heap(new structWithMethod(), out var Ꮡd);
     // Force the compiler to construct a wrapper method.
-    var wrapper = ((Func<ж<structWithMethod>, @string>)([GoWrapper("(*structWithMethod).caller")] (p0) => runtime_testᴛstructWithMethod.caller(panicwrapRecv(p0, "value method runtime_test.structWithMethod.caller called using nil *structWithMethod pointer").Value)));
+    var wrapper = ((Func<ж<structWithMethod>, @string>)([GoWrapper("(*structWithMethod).caller")] (p0) => runtime_test_package.caller⁔(builtin.panicwrapRecv(p0, "value method runtime_test.structWithMethod.caller called using nil *structWithMethod pointer").Value)));
     // Check that the wrapper doesn't affect the stack trace.
     @string dc = d.caller();
     @string ic = wrapper(Ꮡd); if (dc != ic) {
@@ -816,7 +726,7 @@ public static void TestStackWrapperCaller(ж<testing.T> t) {
 
 public static void TestStackWrapperCallers(ж<testing.T> t) {
     ref var d = ref heap(new structWithMethod(), out var Ꮡd);
-    var wrapper = ((Func<ж<structWithMethod>, slice<uintptr>>)([GoWrapper("(*structWithMethod).callers")] (p0) => runtime_testᴛstructWithMethod.callers(panicwrapRecv(p0, "value method runtime_test.structWithMethod.callers called using nil *structWithMethod pointer").Value)));
+    var wrapper = ((Func<ж<structWithMethod>, slice<uintptr>>)([GoWrapper("(*structWithMethod).callers")] (p0) => runtime_test_package.callers⁔(builtin.panicwrapRecv(p0, "value method runtime_test.structWithMethod.callers called using nil *structWithMethod pointer").Value)));
     // Check that <autogenerated> doesn't appear in the stack trace.
     var pcs = wrapper(Ꮡd);
     var frames = CallersFrames(pcs);
@@ -837,7 +747,7 @@ private static readonly @string autogeneratedˢᵇ = "<autogenerated>"u8;
 
 public static void TestStackWrapperStack(ж<testing.T> t) {
     ref var d = ref heap(new structWithMethod(), out var Ꮡd);
-    var wrapper = ((Func<ж<structWithMethod>, @string>)([GoWrapper("(*structWithMethod).stack")] (p0) => runtime_testᴛstructWithMethod.stack(panicwrapRecv(p0, "value method runtime_test.structWithMethod.stack called using nil *structWithMethod pointer").Value)));
+    var wrapper = ((Func<ж<structWithMethod>, @string>)([GoWrapper("(*structWithMethod).stack")] (p0) => runtime_test_package.stack⁔(builtin.panicwrapRecv(p0, "value method runtime_test.structWithMethod.stack called using nil *structWithMethod pointer").Value)));
     // Check that <autogenerated> doesn't appear in the stack trace.
     @string stk = wrapper(Ꮡd);
     if (strings.Contains(stk, autogeneratedˢ)) {
@@ -849,37 +759,32 @@ public static void TestStackWrapperStack(ж<testing.T> t) {
 internal static ref readonly @string inlinablePanicˢ => ref inlinablePanicˢᵇ;
 private static readonly @string inlinablePanicˢᵇ = "inlinablePanic(...)"u8;
 
-public static void TestStackWrapperStackInlinePanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that inline unwinding correctly tracks the callee by creating a
-        // stack of the form wrapper -> inlined function -> panic. If we mess up
-        // callee tracking, it will look like the wrapper called panic and we'll see
-        // the wrapper in the stack trace.
-        ref var d = ref heap(new structWithMethod(), out var Ꮡd);
-        var wrapper = ((Action<ж<structWithMethod>>)([GoWrapper("(*structWithMethod).inlinablePanic")] (p0) => runtime_testᴛstructWithMethod.inlinablePanic(panicwrapRecv(p0, "value method runtime_test.structWithMethod.inlinablePanic called using nil *structWithMethod pointer").Value)));
-        defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
-            var err = recover();
-            if (err == nil) {
-                t.Fatalf("expected panic");
+public static void TestStackWrapperStackInlinePanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Test that inline unwinding correctly tracks the callee by creating a
+    // stack of the form wrapper -> inlined function -> panic. If we mess up
+    // callee tracking, it will look like the wrapper called panic and we'll see
+    // the wrapper in the stack trace.
+    ref var d = ref heap(new structWithMethod(), out var Ꮡd);
+    var wrapper = ((Action<ж<structWithMethod>>)([GoWrapper("(*structWithMethod).inlinablePanic")] (p0) => runtime_test_package.inlinablePanic⁔(builtin.panicwrapRecv(p0, "value method runtime_test.structWithMethod.inlinablePanic called using nil *structWithMethod pointer").Value)));
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestStackWrapperStackInlinePanic.func1")] () => {
+        var err = recover();
+        if (err == nil) {
+            t.Fatalf("expected panic");
+        }
+        var buf = new slice<byte>((4 << 10));
+        @string stk = (@string)(buf.slice(0, Stack(buf, false)));
+        if (strings.Contains(stk, autogeneratedˢ)) {
+            t.Fatalf("<autogenerated> appears in stack trace:\n%s", stk);
+        }
+        // Self-check: make sure inlinablePanic got inlined.
+        if (!testenv.OptimizationOff()) {
+            if (!strings.Contains(stk, inlinablePanicˢ)) {
+                t.Fatalf("inlinablePanic not inlined");
             }
-            var buf = new slice<byte>((4 << 10));
-            @string stk = (@string)(buf.slice(0, Stack(buf, false)));
-            if (strings.Contains(stk, autogeneratedˢ)) {
-                t.Fatalf("<autogenerated> appears in stack trace:\n%s", stk);
-            }
-            // Self-check: make sure inlinablePanic got inlined.
-            if (!testenv.OptimizationOff()) {
-                if (!strings.Contains(stk, inlinablePanicˢ)) {
-                    t.Fatalf("inlinablePanic not inlined");
-                }
-            }
-        }, ref ᒐ);
-        wrapper(Ꮡd);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        }
+    }, ref ᒐ);
+    wrapper(Ꮡd);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial interface I {
     void M();
@@ -896,17 +801,17 @@ internal static ref readonly @string runtimeTestˢ3 => ref runtimeTestˢ3ᵇ;
 private static readonly @string runtimeTestˢ3ᵇ = "runtime_test.(*structWithMethod).nop"u8;
 
 public static void TestStackWrapperStackPanic(ж<testing.T> t) {
-    t.Run(sigpanicˢ, (ж<testing.T> tΔ1) => {
+    t.Run(sigpanicˢ, [GoFunc("TestStackWrapperStackPanic.func1")] (ж<testing.T> tΔ1) => {
         // nil calls to interface methods cause a sigpanic.
-        testStackWrapperPanic(tΔ1, () => {
-            ((Action<I>)([GoWrapper("I.M")] (p0) => wrapperRecv(p0).M()))(default);
+        testStackWrapperPanic(tΔ1, [GoFunc("TestStackWrapperStackPanic.func1.1")] () => {
+            ((Action<I>)([GoWrapper("I.M")] (p0) => builtin.wrapperRecv(p0).M()))(default);
         }, runtimeTestIMˢ);
     });
-    t.Run(panicwrapˢ, (ж<testing.T> tΔ2) => {
+    t.Run(panicwrapˢ, [GoFunc("TestStackWrapperStackPanic.func2")] (ж<testing.T> tΔ2) => {
         // Nil calls to value method wrappers call panicwrap.
-        var wrapper = ((Action<ж<structWithMethod>>)([GoWrapper("(*structWithMethod).nop")] (p0) => runtime_testᴛstructWithMethod.nop(panicwrapRecv(p0, "value method runtime_test.structWithMethod.nop called using nil *structWithMethod pointer").Value)));
+        var wrapper = ((Action<ж<structWithMethod>>)([GoWrapper("(*structWithMethod).nop")] (p0) => runtime_test_package.nop⁔(builtin.panicwrapRecv(p0, "value method runtime_test.structWithMethod.nop called using nil *structWithMethod pointer").Value)));
         var wrapperʗ1 = wrapper;
-        testStackWrapperPanic(tΔ2, () => {
+        testStackWrapperPanic(tΔ2, [GoFunc("TestStackWrapperStackPanic.func2.1")] () => {
             wrapperʗ1(nil);
         }, runtimeTestˢ3);
     });
@@ -919,54 +824,44 @@ private static readonly @string callersFramesˢᵇ = "CallersFrames"u8;
 internal static void testStackWrapperPanic(ж<testing.T> t, Action cb, @string expect) {
     // Test that the stack trace from a panicking wrapper includes
     // the wrapper, even though elide these when they don't panic.
-    t.Run(callersFramesˢ, (ж<testing.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var err = recover();
-                if (err == nil) {
-                    tΔ1.Fatalf("expected panic");
+    t.Run(callersFramesˢ, [GoFunc("testStackWrapperPanic.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+        defer([GoFunc("testStackWrapperPanic.func1.1")] () => {
+            var err = recover();
+            if (err == nil) {
+                tΔ1.Fatalf("expected panic");
+            }
+            var pcs = new slice<uintptr>(10);
+            nint n = Callers(0, pcs);
+            var frames = CallersFrames(pcs.slice(0, n));
+            for (;;) {
+                ref var frame = ref heap<Δruntime.Frame>(out var Ꮡframe);
+                (frame, var more) = frames.Next();
+                tΔ1.Log(frame.Function);
+                if (frame.Function == expect) {
+                    return;
                 }
-                var pcs = new slice<uintptr>(10);
-                nint n = Callers(0, pcs);
-                var frames = CallersFrames(pcs.slice(0, n));
-                for (;;) {
-                    ref var frame = ref heap<Δruntime.Frame>(out var Ꮡframe);
-                    (frame, var more) = frames.Next();
-                    tΔ1.Log(frame.Function);
-                    if (frame.Function == expect) {
-                        return;
-                    }
-                    if (!more) {
-                        break;
-                    }
+                if (!more) {
+                    break;
                 }
-                tΔ1.Fatalf("panicking wrapper %s missing from stack trace", expect);
-            }, ref ᒐ);
-            cb();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
-    t.Run(stackˢ, (ж<testing.T> tΔ2) => {
-        GoFrame ᒐ = default;
-        try {
-            defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
-                var err = recover();
-                if (err == nil) {
-                    tΔ2.Fatalf("expected panic");
-                }
-                var buf = new slice<byte>((4 << 10));
-                @string stk = (@string)(buf.slice(0, Stack(buf, false)));
-                if (!strings.Contains(stk, "\n"u8 + expect)) {
-                    tΔ2.Fatalf("panicking wrapper %s missing from stack trace:\n%s", expect, stk);
-                }
-            }, ref ᒐ);
-            cb();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+            }
+            tΔ1.Fatalf("panicking wrapper %s missing from stack trace", expect);
+        }, ref ᒐ);
+        cb();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    t.Run(stackˢ, [GoFunc("testStackWrapperPanic.func2")] (ж<testing.T> tΔ2) => { GoFrame ᒐ = default; try {
+        defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testStackWrapperPanic.func2.1")] () => {
+            var err = recover();
+            if (err == nil) {
+                tΔ2.Fatalf("expected panic");
+            }
+            var buf = new slice<byte>((4 << 10));
+            @string stk = (@string)(buf.slice(0, Stack(buf, false)));
+            if (!strings.Contains(stk, "\n"u8 + expect)) {
+                tΔ2.Fatalf("panicking wrapper %s missing from stack trace:\n%s", expect, stk);
+            }
+        }, ref ᒐ);
+        cb();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 public static void TestCallersFromWrapper(ж<testing.T> t) {
@@ -975,7 +870,7 @@ public static void TestCallersFromWrapper(ж<testing.T> t) {
     // trace. Normally we elide these, assuming that the wrapper
     // calls the thing you actually wanted to see, but in this
     // case we need to keep it.
-    var pc = reflect.ValueOf(((Action<I>)([GoWrapper("I.M")] (p0) => wrapperRecv(p0).M()))).Pointer();
+    var pc = reflect.ValueOf(((Action<I>)([GoWrapper("I.M")] (p0) => builtin.wrapperRecv(p0).M()))).Pointer();
     var frames = CallersFrames([pc]);
     var (frame, more) = frames.Next();
     if (frame.Function != "runtime_test.I.M"u8) {
@@ -1109,7 +1004,7 @@ public static partial void TestDeferHeapAndStack(ж<testing.T> t) {
     var c = new channel<bool>(0);
     for (nint p = 0; p < P; p++) {
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("TestDeferHeapAndStack.func1")] () => {
             for (nint i = 0; i < N; i++) {
                 if (deferHeapAndStack(D) != 2 * D) {
                     throw panic("bad result");
@@ -1124,39 +1019,32 @@ public static partial void TestDeferHeapAndStack(ж<testing.T> t) {
 }
 
 // deferHeapAndStack(n) computes 2*n
-internal static nint /*r*/ deferHeapAndStack(nint n) {
-    nint r = default;
-    GoFrame ᒐ = default;
-    try {
-        if (n == 0) {
-            r = 0; goto ᒐdone;
-        }
-        if (n % 2 == 0) {
-            // heap-allocated defers
-            for (nint i = 0; i < 2; i++) {
-                defer(() => {
-                    r++;
-                }, ref ᒐ);
-            }
-        } else {
-            // stack-allocated defers
-            defer(() => {
-                r++;
-            }, ref ᒐ);
-            defer(() => {
-                r++;
-            }, ref ᒐ);
-        }
-        r = deferHeapAndStack(n - 1);
-        escapeMe(Ꮡ(new array<byte>(1024))); // force some GCs
+internal static nint /*r*/ deferHeapAndStack(nint n) { nint r = default; GoFrame ᒐ = default; try {
+    if (n == 0) {
+        r = 0; goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return r;
-}
+    if (n % 2 == 0) {
+        // heap-allocated defers
+        for (nint i = 0; i < 2; i++) {
+            defer([GoFunc("deferHeapAndStack.func1")] () => {
+                r++;
+            }, ref ᒐ);
+        }
+    } else {
+        // stack-allocated defers
+        defer([GoFunc("deferHeapAndStack.func2")] () => {
+            r++;
+        }, ref ᒐ);
+        defer([GoFunc("deferHeapAndStack.func3")] () => {
+            r++;
+        }, ref ᒐ);
+    }
+    r = deferHeapAndStack(n - 1);
+    escapeMe(Ꮡ(new array<byte>(1024))); // force some GCs
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return r; }
 
 // Pass a value to escapeMe to force it to escape.
-internal static Action<any> escapeMe = (any x) => {
+internal static Action<any> escapeMe = [GoFunc("init.func4")] (any x) => {
 };
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

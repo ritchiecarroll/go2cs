@@ -10,6 +10,9 @@
 using go;
 using static go.crypto.ed25519_package;
 using static go.crypto.ed25519_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -29,10 +32,13 @@ using static go.crypto.ed25519_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/ed25519/ed25519_test.go", "ed25519_test.cs", "AB4sgoKCppSmgqamuJSCgqaClIKUgpSCgqaCgpSCpoKClIK4goKCgpSCggAIDIKCxoKClIKCgqaCguiUgoKUgoKCgoKUgpSCgpSClIKmgqaCgqaCgpSCgoLKgoKUgpSClIL4lIKCgpSCgoKClIKUgqaClIKmgoKUgoKCuIKClJSCgoKmgqaCgoKCpoKClIKmgriClIKUgpSCpoKClIL4xoKClJKCgpSkgpSClIKCgqaCgoKmlIKmgoKUgoKmgqaCgqaCpoK4grTUuIIABxDcguiCgoKCgJKCgoKCpsiigoKCyqKCgriigoKClIKCgriigoKClIKCgoI=", "374-381:1", "", "", "311:21,317:21")]
+[assembly: GoPositionMap("crypto/ed25519/ed25519_test.go", "ed25519_test.cs", "AB0sgoKCppSmgqamuJSCgqaClIKUgpSCgqaCgpSCpoKClIK4goKCgpSCguyCgqaCgpSCgoKmgoLolIKClIKCgoKClIKUgoKUgpSCpoKmgoKmgoKUgoKCyoKClIKUgpSC+JSCgoKUgoKCgpSClIKmgpSCpoKClIKCgriCgpSUgoKCpoKmgoKCgqaCgpSCpoK4gpSClIKUgqaCgpSC+KaCgpSSgoKUpIKUgpSCgoKmgoKCppSCpoKClIKCpoKmgoKmgqaCuIKUxLiCAAcQ3ILogoKCgoCSgoKCgqbIooKCgsqigoK4ooKCgpSCgoK4ooKCgpSCgoKC", "374-381:1", "", "", "304:17,310:17")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;
+
+using static go.crypto.ed25519_package;
+using static go.crypto.ed25519_internal_test_package;
 
 [GoPackage("ed25519")]
 public static partial class ed25519_internal_test_package
@@ -78,5 +84,15 @@ public static partial class ed25519_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(ed25519_internal_test_package.zeroReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class ed25519_internal_testᴛzeroReader;
+[GoMethodHost(typeof(ed25519_internal_test_package.zeroReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ed25519_internal_testᴛzeroReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class ed25519_internal_testᴛzeroReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this zeroReader _, slice<byte> buf) => ed25519_internal_test_package.Read⁔(_, buf);
+}
+// </MethodForwarders>

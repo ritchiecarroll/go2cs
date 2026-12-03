@@ -16,7 +16,7 @@ partial class gccgoimporter_internal_test_package {
 // versions of gccgo. Note that since gccgo follows a different release
 // cycle, and since different systems have different versions installed,
 // we can't use the last-two-versions rule of the gc toolchain.
-internal static array<@string> importablePackages = new @string[]{
+internal static array<@string> importablePackages = array<@string>([
     "archive/tar",
     "archive/zip",
     "bufio",
@@ -147,7 +147,7 @@ internal static array<@string> importablePackages = new @string[]{
     "unicode",
     "unicode/utf16",
     "unicode/utf8"
-}.array();
+]);
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object thisTestNeedsGccgoˢ = (@string)"This test needs gccgo"u8;
@@ -184,14 +184,14 @@ public static void TestInstallationImporter(ж<testing.T> t) {
     }
 
     // Test for certain specific entities in the imported data.
-    foreach (var (_, vᴛ1) in range(new importerTest[]{
+    foreach (var (_, vᴛ1) in range(array<importerTest>([
         new(pkgpath: "io", name: "Reader", want: "type Reader interface{Read(p []byte) (n int, err error)}"),
         new(pkgpath: "io", name: "ReadWriter", want: "type ReadWriter interface{Reader; Writer}"),
         new(pkgpath: "math", name: "Pi", want: "const Pi untyped float"),
         new(pkgpath: "math", name: "Sin", want: "func Sin(x float64) float64"),
         new(pkgpath: "sort", name: "Search", want: "func Search(n int, f func(int) bool) int"),
         new(pkgpath: "unsafe", name: "Pointer", want: "type Pointer")
-    }.array())) {
+    ]))) {
         ref var test = ref heap(new importerTest(), out var Ꮡtest);
         test = vᴛ1;
 

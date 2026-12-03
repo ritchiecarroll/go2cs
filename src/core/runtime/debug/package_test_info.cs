@@ -11,6 +11,9 @@ global using static global::go.runtime.debug_package;
 
 using go;
 using static global::go.runtime.debug_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -45,13 +48,15 @@ using static global::go.runtime.debug_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("runtime/debug/example_monitor_test.go", "example_monitor_test.cs", "AA8mwgAOIJKmggAOEuKClIKUgoKUlLiCgpSClIKUyoKClLiCgoKCgpSCgg==")]
-[assembly: GoPositionMap("runtime/debug/garbage_test.go", "garbage_test.cs", "ABAgopSCgsiCgqaClIKUgpSClIKClIKUgoKCgpSCgpSUuIKCgqaCgsqClIKCgoKUtMjKgqaUgrgACRSUgsqCAAoWgoKClJSUggAGEqKmgoKCuIKClIKEkoKCgoKCgpaSgIK2gpSUgoKAgsiClJSCgpSCgoKCtKSCgpSmAAgSgg==", "169-172:1", "", "", "", "176:21,177:13")]
-[assembly: GoPositionMap("runtime/debug/heapdump_test.go", "heapdump_test.cs", "ABMcooKUgoKUgpKCgoKUgoK07LiigpSCgpSCtoKCgoKmgqaCgqIAChDEgpSigpSCgpSCkoKCog==", "", "", "", "32:21,67:21,117:21")]
+[assembly: GoPositionMap("runtime/debug/garbage_test.go", "garbage_test.cs", "ABAggpSCgriCgqaClIKUgpSClIKClIKUgoKCgpSCgpSUuIKCgqaCgsqClIKCgoKUlLjKgqaUgrgACRSUgsqCAAoWgoKClJSUggAGEoKmgoKCuIKClIKEkoKCgoKCgpaSgIK2gpSUgoKAgsiClJSCgpSCgoKClJSCgpSmAAgSgg==", "169-172:1", "", "", "", "168:52,169:9")]
+[assembly: GoPositionMap("runtime/debug/heapdump_test.go", "heapdump_test.cs", "ABIcgoKUgoKUgpKCgoKUgoKU3LiCgpSCgpSCtoKCgoKmgqaCgoIABxCkgpSCgpSCgpSCkoKCgg==", "", "", "", "29:17,59:17,100:17")]
 [assembly: GoPositionMap("runtime/debug/mod_test.go", "mod_test.cs", "AA0ekoKClAAlBrSspgACEK6cgoKUgsqCgoKmgg==", "55-74:1")]
-[assembly: GoPositionMap("runtime/debug/stack_test.go", "stack_test.cs", "AB8sgqSCtoKClIKUgsjqgpSCABcqABICgoKC7oLcgoKCgoKUuJSCgqaCkpSCgpSUlIKClJSUgoKCggAIBoKUgoKCgoKClAALGIKClIKCpsqClILKgoKUgg==", "108-124:1")]
+[assembly: GoPositionMap("runtime/debug/stack_test.go", "stack_test.cs", "AB4sgqSCtoKClIKUgsjKgpSCABUqABICgoKC7oLcgoKCgoKUuJSCgqaCkpSCgpSUlIKClJSUgoKCggAIBoKUgoKCgoKClAALGIKClIKCpsqClILKgoKUgg==", "108-124:1")]
 // </GoSourcePositionMaps>
 
 namespace go.runtime;
+
+using static global::go.runtime.debug_test_package;
 
 [GoPackage("debug_test")]
 public static partial class debug_test_package
@@ -107,6 +112,20 @@ public static partial class debug_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(debug_test_package.G<>)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class debug_testᴛG;
-[GoMethodHost(typeof(debug_test_package.T)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class debug_testᴛT;
+[GoMethodHost(typeof(debug_test_package.G<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class debug_testᴛG;
+[GoMethodHost(typeof(debug_test_package.T)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class debug_testᴛT;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class debug_testᴛG {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void M<T>(this G<T> g) => debug_test_package.M⁔<T>(g);
+}
+partial class debug_testᴛT {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> ptrmethod(this ref T t) => debug_test_package.ptrmethod⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> method(this T t) => debug_test_package.method⁔(t);
+}
+// </MethodForwarders>

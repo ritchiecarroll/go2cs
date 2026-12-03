@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 namespace go;
 
-// blank import: plugin_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "plugin" (init forced in ImportInitializers)
 using testing = testing_package;
 
 partial class plugin_test_package {

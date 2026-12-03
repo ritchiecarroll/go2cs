@@ -14,47 +14,42 @@ partial class runtime_test_package {
 
 public static void BenchmarkTraceStack(ж<testing.B> b) {
     foreach (var (_, stackDepth) in range(slice<nint>([1, 10, 100]))) {
-        b.Run("stackDepth="u8 + strconv.Itoa(stackDepth), [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ1) => {
+        b.Run("stackDepth="u8 + strconv.Itoa(stackDepth), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkTraceStack.func1")] (ж<testing.B> bΔ1) => {
             benchmarkTraceStack(bΔ1, stackDepth);
         });
     }
 }
 
-internal static partial void benchmarkTraceStack(ж<testing.B> b, nint stackDepth) {
-    GoFrame ᒐ = default;
-    try {
-        ref var tab = ref heap(new global::go.runtime_internal_test_package.TraceStackTable(), out var Ꮡtab);
-        defer(Ꮡtab.Reset, ref ᒐ);
+internal static partial void benchmarkTraceStack(ж<testing.B> b, nint stackDepth) { GoFrame ᒐ = default; try {
+    ref var tab = ref heap(new global::go.runtime_internal_test_package.TraceStackTable(), out var Ꮡtab);
+    defer(Ꮡtab.Reset, ref ᒐ);
 
-        var wait = new channel<EmptyStruct>(0);
-        var ready = new channel<EmptyStruct>(0);
-        var done = new channel<EmptyStruct>(0);
-        ref var gp = ref heap<ж<G>>(out var Ꮡgp);
-        var doneʗ1 = done;
-        var readyʗ1 = ready;
-        var waitʗ1 = wait;
-        goǃ(() => {
-            Ꮡgp.ValueSlot = runtime_internal_test_package.Getg();
-            var readyʗ2 = readyʗ1;
-            var waitʗ2 = waitʗ1;
-            useStackAndCall(stackDepth, () => {
-                readyʗ2.ᐸꟷ(new EmptyStruct());
-                ᐸꟷ(waitʗ2);
-            });
-            doneʗ1.ᐸꟷ(new EmptyStruct());
+    var wait = new channel<EmptyStruct>(0);
+    var ready = new channel<EmptyStruct>(0);
+    var done = new channel<EmptyStruct>(0);
+    ref var gp = ref heap<ж<G>>(out var Ꮡgp);
+    var doneʗ1 = done;
+    var readyʗ1 = ready;
+    var waitʗ1 = wait;
+    goǃ([GoFunc("benchmarkTraceStack.func1")] () => {
+        Ꮡgp.ValueSlot = runtime_internal_test_package.Getg();
+        var readyʗ2 = readyʗ1;
+        var waitʗ2 = waitʗ1;
+        useStackAndCall(stackDepth, [GoFunc("benchmarkTraceStack.func1.1")] () => {
+            readyʗ2.ᐸꟷ(new EmptyStruct());
+            ᐸꟷ(waitʗ2);
         });
-        ᐸꟷ(ready);
+        doneʗ1.ᐸꟷ(new EmptyStruct());
+    });
+    ᐸꟷ(ready);
 
-        while (b.Loop()) {
-            runtime_internal_test_package.TraceStack(gp, Ꮡtab);
-        }
-
-        // Clean up.
-        wait.ᐸꟷ(new EmptyStruct());
-        ᐸꟷ(done);
+    while (b.Loop()) {
+        runtime_internal_test_package.TraceStack(gp, Ꮡtab);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Clean up.
+    wait.ᐸꟷ(new EmptyStruct());
+    ᐸꟷ(done);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end runtime_test_package

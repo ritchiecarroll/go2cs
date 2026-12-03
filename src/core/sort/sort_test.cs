@@ -17,21 +17,20 @@ using @internal;
 using go.math.rand;
 using sort = sort_package;
 using static go.sort_internal_test_package;
-using static sort_test_package;
 
 partial class sort_test_package {
 
-internal static array<nint> ints = new nint[]{74, 59, 238, -784, 9845, 959, 905, 0, 0, 42, 7586, -5467984, 7586}.array();
-internal static array<float64> float64s = new float64[]{74.3D, 59.0D, Δmath.Inf(1), 238.2D, -784.0D, 2.3D, Δmath.NaN(), Δmath.NaN(), Δmath.Inf(-1), 9845.768D, -959.7485D, 905D, 7.8D, 7.8D}.array();
-internal static array<@string> stringsData = new @string[]{"", "Hello", "foo", "bar", "foo", "f00", "%*&^*&^&", "***"}.array();
+internal static array<nint> ints = array<nint>([74, 59, 238, -784, 9845, 959, 905, 0, 0, 42, 7586, -5467984, 7586]);
+internal static array<float64> float64s = array<float64>([74.3D, 59.0D, Δmath.Inf(1), 238.2D, -784.0D, 2.3D, Δmath.NaN(), Δmath.NaN(), Δmath.Inf(-1), 9845.768D, -959.7485D, 905D, 7.8D, 7.8D]);
+internal static array<@string> stringsData = array<@string>(["", "Hello", "foo", "bar", "foo", "f00", "%*&^*&^&", "***"]);
 
 public static void TestSortIntSlice(ж<testing.T> t) {
     var data = ints.Clone();
     var a = (sort.IntSlice)(data[0..]);
     Sort(a);
     if (!IsSorted(a)) {
-        t.Errorf("sorted %v", ints);
-        t.Errorf("   got %v", data);
+        t.Errorf("sorted %v", ints.Clone());
+        t.Errorf("   got %v", data.Clone());
     }
 }
 
@@ -40,8 +39,8 @@ public static void TestSortFloat64Slice(ж<testing.T> t) {
     var a = (sort.Float64Slice)(data[0..]);
     Sort(a);
     if (!IsSorted(a)) {
-        t.Errorf("sorted %v", float64s);
-        t.Errorf("   got %v", data);
+        t.Errorf("sorted %v", float64s.Clone());
+        t.Errorf("   got %v", data.Clone());
     }
 }
 
@@ -54,7 +53,7 @@ public static void TestSortFloat64sCompareSlicesSort(ж<testing.T> t) {
     slices.Sort<slice<float64>, float64>(slice2);
 
     // Compare for equality using cmp.Compare, which considers NaNs equal.
-    if (!slices.EqualFunc(slice1, slice2, (float64 a, float64 b) => cmp.Compare(a, b) == 0)) {
+    if (!slices.EqualFunc(slice1, slice2, [GoFunc("TestSortFloat64sCompareSlicesSort.func1")] (float64 a, float64 b) => cmp.Compare(a, b) == 0)) {
         t.Errorf("mismatch between Sort and slices.Sort: got %v, want %v", slice1, slice2);
     }
 }
@@ -64,8 +63,8 @@ public static void TestSortStringSlice(ж<testing.T> t) {
     var a = (sort.StringSlice)(data[0..]);
     Sort(a);
     if (!IsSorted(a)) {
-        t.Errorf("sorted %v", stringsData);
-        t.Errorf("   got %v", data);
+        t.Errorf("sorted %v", stringsData.Clone());
+        t.Errorf("   got %v", data.Clone());
     }
 }
 
@@ -73,8 +72,8 @@ public static void TestInts(ж<testing.T> t) {
     var data = ints.Clone();
     Ints(data[0..]);
     if (!IntsAreSorted(data[0..])) {
-        t.Errorf("sorted %v", ints);
-        t.Errorf("   got %v", data);
+        t.Errorf("sorted %v", ints.Clone());
+        t.Errorf("   got %v", data.Clone());
     }
 }
 
@@ -82,8 +81,8 @@ public static void TestFloat64s(ж<testing.T> t) {
     var data = float64s.Clone();
     Float64s(data[0..]);
     if (!Float64sAreSorted(data[0..])) {
-        t.Errorf("sorted %v", float64s);
-        t.Errorf("   got %v", data);
+        t.Errorf("sorted %v", float64s.Clone());
+        t.Errorf("   got %v", data.Clone());
     }
 }
 
@@ -91,19 +90,19 @@ public static void TestStrings(ж<testing.T> t) {
     var data = stringsData.Clone();
     Strings(data[0..]);
     if (!StringsAreSorted(data[0..])) {
-        t.Errorf("sorted %v", stringsData);
-        t.Errorf("   got %v", data);
+        t.Errorf("sorted %v", stringsData.Clone());
+        t.Errorf("   got %v", data.Clone());
     }
 }
 
 public static void TestSlice(ж<testing.T> t) {
     ref var data = ref heap<array<@string>>(stringsData.Clone(), out var Ꮡdata);
     var dataʗ1 = data;
-    Slice(data[..], (nint i, nint j) => dataʗ1[i] < dataʗ1[j]);
+    Slice(data[..], [GoFunc("TestSlice.func1")] (nint i, nint j) => dataʗ1[i] < dataʗ1[j]);
     var dataʗ2 = data;
-    if (!SliceIsSorted(data[..], (nint i, nint j) => dataʗ2[i] < dataʗ2[j])) {
-        t.Errorf("sorted %v", stringsData);
-        t.Errorf("   got %v", data);
+    if (!SliceIsSorted(data[..], [GoFunc("TestSlice.func2")] (nint i, nint j) => dataʗ2[i] < dataʗ2[j])) {
+        t.Errorf("sorted %v", stringsData.Clone());
+        t.Errorf("   got %v", data.Clone());
     }
 }
 
@@ -177,47 +176,38 @@ partial struct nonDeterministicTestingData {
     internal ж<rand.Rand> r;
 }
 
-} partial class sort_testᴛnonDeterministicTestingData {
-
-internal static nint Len(this ref nonDeterministicTestingData t) {
+internal static nint Len⁔(/*this*/ ref nonDeterministicTestingData t) {
     return 500;
 }
-internal static bool Less(this ref nonDeterministicTestingData t, nint i, nint j) {
+internal static bool Less⁔(/*this*/ ref nonDeterministicTestingData t, nint i, nint j) {
     if (i < 0 || j < 0 || i >= t.Len() || j >= t.Len()) {
         throw panic("nondeterministic comparison out of bounds");
     }
     return t.r.Float32() < 0.5F;
 }
-internal static void Swap(this ref nonDeterministicTestingData t, nint i, nint j) {
+internal static void Swap⁔(/*this*/ ref nonDeterministicTestingData t, nint i, nint j) {
     if (i < 0 || j < 0 || i >= t.Len() || j >= t.Len()) {
         throw panic("nondeterministic comparison out of bounds");
     }
 }
 
-} partial class sort_test_package {
-
-public static void TestNonDeterministicComparison(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Ensure that sort.Sort does not panic when Less returns inconsistent results.
-        // See https://golang.org/issue/14377.
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                t.Error(r);
-            }
-        }, ref ᒐ);
-
-        var td = Ꮡ(new nonDeterministicTestingData(
-            r: rand.New(new rand.PCGжSource(rand.NewPCG(0, 0)))
-        ));
-
-        for (nint i = 0; i < 10; i++) {
-            Sort(new sort_test_package.nonDeterministicTestingDataжInterface(td));
+public static void TestNonDeterministicComparison(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Ensure that sort.Sort does not panic when Less returns inconsistent results.
+    // See https://golang.org/issue/14377.
+    defer([GoFunc("TestNonDeterministicComparison.func1")] () => {
+        var r = recover(); if (r != nil) {
+            t.Error(r);
         }
+    }, ref ᒐ);
+
+    var td = Ꮡ(new nonDeterministicTestingData(
+        r: rand.New(new rand.PCGжSource(rand.NewPCG(0, 0)))
+    ));
+
+    for (nint i = 0; i < 10; i++) {
+        Sort(new sort_test_package.nonDeterministicTestingDataжInterface(td));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkSortString1K(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -251,7 +241,7 @@ public static void BenchmarkSortString1K_Slice(ж<testing.B> Ꮡb) {
         copy(data, unsorted);
         b.StartTimer();
         var dataʗ1 = data;
-        Slice(data, (nint iΔ1, nint j) => dataʗ1[iΔ1] < dataʗ1[j]);
+        Slice(data, [GoFunc("BenchmarkSortString1K_Slice.func1")] (nint iΔ1, nint j) => dataʗ1[iΔ1] < dataʗ1[j]);
         b.StopTimer();
     }
 }
@@ -364,7 +354,7 @@ public static void BenchmarkStableInt1K_Slice(ж<testing.B> Ꮡb) {
         copy(data, unsorted);
         b.StartTimer();
         var dataʗ1 = data;
-        SliceStable(data, (nint iΔ1, nint j) => dataʗ1[iΔ1] < dataʗ1[j]);
+        SliceStable(data, [GoFunc("BenchmarkStableInt1K_Slice.func1")] (nint iΔ1, nint j) => dataʗ1[iΔ1] < dataʗ1[j]);
         b.StopTimer();
     }
 }
@@ -395,7 +385,7 @@ public static void BenchmarkSortInt64K_Slice(ж<testing.B> Ꮡb) {
         }
         b.StartTimer();
         var dataʗ1 = data;
-        Slice(data, (nint iΔ2, nint j) => dataʗ1[iΔ2] < dataʗ1[j]);
+        Slice(data, [GoFunc("BenchmarkSortInt64K_Slice.func1")] (nint iΔ2, nint j) => dataʗ1[iΔ2] < dataʗ1[j]);
         b.StopTimer();
     }
 }
@@ -438,22 +428,18 @@ partial struct testingData {
     internal nint ncmp, nswap;
 }
 
-} partial class sort_testᴛtestingData {
-
-internal static nint Len(this ref testingData d) { return len(d.data); }
-internal static bool Less(this ref testingData d, nint i, nint j) {
+internal static nint Len⁔(/*this*/ ref testingData d) { return len(d.data); }
+internal static bool Less⁔(/*this*/ ref testingData d, nint i, nint j) {
     d.ncmp++;
     return d.data[i] < d.data[j];
 }
-internal static void Swap(this ref testingData d, nint i, nint j) {
+internal static void Swap⁔(/*this*/ ref testingData d, nint i, nint j) {
     if (d.nswap >= d.maxswap) {
         d.t.Fatalf("%s: used %d swaps sorting slice of %d", d.desc, d.nswap, len(d.data));
     }
     d.nswap++;
     (d.data[i], d.data[j]) = (d.data[j], d.data[i]);
 }
-
-} partial class sort_test_package {
 
 internal static nint lg(nint n) {
     nint i = 0;
@@ -470,8 +456,7 @@ internal static void testBentleyMcIlroy(ж<testing.T> t, Action<sort.Interface> 
     }
     var dists = slice<@string>(["sawtooth", "rand", "stagger", "plateau", "shuffle"]);
     var modes = slice<@string>(["copy", "reverse", "reverse1", "reverse2", "sort", "dither"]);
-    array<nint> tmp1 = new(1025);
-    array<nint> tmp2 = new(1025);
+    array<nint> tmp1 = new(1025), tmp2 = new(1025);
     foreach (var (_, n) in range(sizes)) {
         for (nint m = 1; m < 2 * n; m *= 2) {
             for (nint dist = 0; dist < _NDist; dist++) {
@@ -581,15 +566,15 @@ internal static void testBentleyMcIlroy(ж<testing.T> t, Action<sort.Interface> 
 }
 
 public static void TestSortBM(ж<testing.T> t) {
-    testBentleyMcIlroy(t, Sort, (nint n) => n * lg(n) * 12 / 10);
+    testBentleyMcIlroy(t, Sort, [GoFunc("TestSortBM.func1")] (nint n) => n * lg(n) * 12 / 10);
 }
 
 public static void TestHeapsortBM(ж<testing.T> t) {
-    testBentleyMcIlroy(t, sort_internal_test_package.Heapsort, (nint n) => n * lg(n) * 12 / 10);
+    testBentleyMcIlroy(t, sort_internal_test_package.Heapsort, [GoFunc("TestHeapsortBM.func1")] (nint n) => n * lg(n) * 12 / 10);
 }
 
 public static void TestStableBM(ж<testing.T> t) {
-    testBentleyMcIlroy(t, Stable, (nint n) => n * lg(n) * lg(n) / 3);
+    testBentleyMcIlroy(t, Stable, [GoFunc("TestStableBM.func1")] (nint n) => n * lg(n) * lg(n) / 3);
 }
 
 // This is based on the "antiquicksort" implementation by M. Douglas McIlroy.
@@ -604,11 +589,9 @@ partial struct adversaryTestingData {
     internal nint gas;         // special value for unset elements, higher than everything else
 }
 
-} partial class sort_testᴛadversaryTestingData {
+internal static nint Len⁔(/*this*/ ref adversaryTestingData d) { return len(d.data); }
 
-internal static nint Len(this ref adversaryTestingData d) { return len(d.data); }
-
-internal static bool Less(this ref adversaryTestingData d, nint i, nint j) {
+internal static bool Less⁔(/*this*/ ref adversaryTestingData d, nint i, nint j) {
     if (d.ncmp >= d.maxcmp) {
         d.t.Fatalf("used %d comparisons sorting adversary data with size %d", d.ncmp, len(d.data));
     }
@@ -635,11 +618,9 @@ internal static bool Less(this ref adversaryTestingData d, nint i, nint j) {
     return d.data[i] < d.data[j];
 }
 
-internal static void Swap(this ref adversaryTestingData d, nint i, nint j) {
+internal static void Swap⁔(/*this*/ ref adversaryTestingData d, nint i, nint j) {
     (d.data[i], d.data[j]) = (d.data[j], d.data[i]);
 }
-
-} partial class sort_test_package {
 
 internal static ж<adversaryTestingData> newAdversaryTestingData(ж<testing.T> t, nint size, nint maxcmp) {
     ref var gas = ref heap<nint>(size - 1, out var Ꮡgas);
@@ -667,7 +648,7 @@ public static void TestStableInts(ж<testing.T> t) {
     var data = ints.Clone();
     Stable((sort.IntSlice)(data[0..]));
     if (!IntsAreSorted(data[0..])) {
-        t.Errorf("nsorted %v\n   got %v", ints, data);
+        t.Errorf("nsorted %v\n   got %v", ints.Clone(), data.Clone());
     }
 }
 
@@ -677,22 +658,20 @@ partial struct intPairsᴛ1 /*dyn*/ {
 
 partial struct intPairs /*[]intPairsᴛ1*/;
 
-} partial class sort_testᴛintPairs {
-
 // IntPairs compare on a only.
-internal static nint Len(this intPairs d) { return len(d); }
-internal static bool Less(this intPairs d, nint i, nint j) { return d[i].a < d[j].a; }
-internal static void Swap(this intPairs d, nint i, nint j) { (d[i], d[j]) = (d[j], d[i]); }
+internal static nint Len⁔(/*this*/ intPairs d) { return len(d); }
+internal static bool Less⁔(/*this*/ intPairs d, nint i, nint j) { return d[i].a < d[j].a; }
+internal static void Swap⁔(/*this*/ intPairs d, nint i, nint j) { (d[i], d[j]) = (d[j], d[i]); }
 
 // Record initial order in B.
-internal static void initB(this intPairs d) {
+internal static void initB⁔(/*this*/ intPairs d) {
     foreach (var i in range(len(d))) {
         d[i].b = i;
     }
 }
 
 // InOrder checks if a-equal elements were not reordered.
-internal static bool inOrder(this intPairs d) {
+internal static bool inOrder⁔(/*this*/ intPairs d) {
     nint lastA = -1;
     nint lastB = 0;
     for (nint i = 0; i < len(d); i++) {
@@ -708,8 +687,6 @@ internal static bool inOrder(this intPairs d) {
     }
     return true;
 }
-
-} partial class sort_test_package {
 
 public static void TestStability(ж<testing.T> t) {
     nint n = 100000;
@@ -780,7 +757,8 @@ internal static void countOps(ж<testing.T> t, Action<sort.Interface> algo, @str
             maxswap: (nint)(2147483648L - 1)
         ), out var Ꮡtd);
         for (nint i = 0; i < n; i++) {
-            td.data[i] = rand.IntN(n / 5);
+            var evalᴛ1 = rand.IntN(n / 5);
+            td.data[i] = evalᴛ1;
         }
         algo(new sort_test_package.testingDataжInterface(Ꮡtd));
         t.Logf("%s %8d elements: %11d Swap, %10d Less", name, n, td.nswap, td.ncmp);

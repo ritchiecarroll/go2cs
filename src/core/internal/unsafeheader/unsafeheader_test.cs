@@ -22,11 +22,11 @@ private static readonly @string stringˢᵇ = "String"u8;
 // unsafeheader types matches the corresponding Header types in the reflect
 // package.
 public static void TestTypeMatchesReflectType(ж<testing.T> t) {
-    t.Run(sliceˢ, (ж<testing.T> tΔ1) => {
+    t.Run(sliceˢ, [GoFunc("TestTypeMatchesReflectType.func1")] (ж<testing.T> tΔ1) => {
         testHeaderMatchesReflect(tΔ1, new unsafeheader.Slice(), new reflect.SliceHeader());
     });
 
-    t.Run(stringˢ, (ж<testing.T> tΔ2) => {
+    t.Run(stringˢ, [GoFunc("TestTypeMatchesReflectType.func2")] (ж<testing.T> tΔ2) => {
         testHeaderMatchesReflect(tΔ2, new unsafeheader.String(), new reflect.StringHeader());
     });
 }
@@ -76,7 +76,7 @@ private static readonly @string helloCheckptrˢᵇ = "Hello, checkptr!"u8;
 // -d=checkptr) if the runtime views the header types as incompatible with the
 // underlying built-in types.
 public static void TestWriteThroughHeader(ж<testing.T> t) {
-    t.Run(sliceˢ, (ж<testing.T> tΔ1) => {
+    t.Run(sliceˢ, [GoFunc("TestWriteThroughHeader.func1")] (ж<testing.T> tΔ1) => {
         var s = slice<byte>("Hello, checkptr!"u8)[..5];
 
         ref var alias = ref heap<slice<byte>>(out var Ꮡalias);
@@ -93,7 +93,7 @@ public static void TestWriteThroughHeader(ж<testing.T> t) {
         }
     });
 
-    t.Run(stringˢ, (ж<testing.T> tΔ2) => {
+    t.Run(stringˢ, [GoFunc("TestWriteThroughHeader.func2")] (ж<testing.T> tΔ2) => {
         ref var s = ref heap<@string>(helloCheckptrˢ, out var Ꮡs);
 
         ref var alias = ref heap(new @string(), out var Ꮡalias);

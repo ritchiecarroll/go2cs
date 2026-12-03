@@ -72,19 +72,19 @@ public static void TestWithoutEnforcement(ж<testing.T> t) {
         return;
     }
 
-    t.Run(disabledˢ, (ж<testing.T> tΔ1) => {
+    t.Run(disabledˢ, [GoFunc("TestWithoutEnforcement.func1")] (ж<testing.T> tΔ1) => {
         expectAllowed(tΔ1, beforeEnforcementˢ, false);
-        fips140.WithoutEnforcement(() => {
+        fips140.WithoutEnforcement([GoFunc("TestWithoutEnforcement.func1.1")] () => {
             expectAllowed(tΔ1, insideWithoutEnforcementˢ, true);
         });
         // make sure that bypass doesn't live on after returning
         expectAllowed(tΔ1, afterWithoutEnforcementˢ, false);
     });
 
-    t.Run(nestedˢ, (ж<testing.T> tΔ2) => {
+    t.Run(nestedˢ, [GoFunc("TestWithoutEnforcement.func2")] (ж<testing.T> tΔ2) => {
         expectAllowed(tΔ2, beforeEnforcementBypassˢ, false);
-        fips140.WithoutEnforcement(() => {
-            fips140.WithoutEnforcement(() => {
+        fips140.WithoutEnforcement([GoFunc("TestWithoutEnforcement.func2.1")] () => {
+            fips140.WithoutEnforcement([GoFunc("TestWithoutEnforcement.func2.1.1")] () => {
                 expectAllowed(tΔ2, insideNestedˢ, true);
             });
             expectAllowed(tΔ2, insideNestedˢ, true);
@@ -92,14 +92,15 @@ public static void TestWithoutEnforcement(ж<testing.T> t) {
         expectAllowed(tΔ2, afterEnforcementBypassˢ, false);
     });
 
-    t.Run(goroutineInheritˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ3) => {
+    t.Run(goroutineInheritˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestWithoutEnforcement.func3")] (ж<testing.T> tΔ3) => {
         var ch = new channel<bool>(2);
         expectAllowed(tΔ3, beforeEnforcementBypassˢ, false);
         var chʗ1 = ch;
-        fips140.WithoutEnforcement([MethodImpl(MethodImplOptions.NoInlining)] () => {
+        fips140.WithoutEnforcement([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestWithoutEnforcement.func3.1")] () => {
             var chʗ2 = chʗ1;
-            goǃ(() => {
-                chʗ2.ᐸꟷ(isAllowed());
+            goǃ([GoFunc("TestWithoutEnforcement.func3.1.1")] () => {
+                var evalᴛ1 = isAllowed();
+                chʗ2.ᐸꟷ(evalᴛ1);
             });
         });
         var allowed = ᐸꟷ(ch);
@@ -107,8 +108,9 @@ public static void TestWithoutEnforcement(ж<testing.T> t) {
             tΔ3.Fatal(goroutineDidnTInheritˢ);
         }
         var chʗ3 = ch;
-        goǃ(() => {
-            chʗ3.ᐸꟷ(isAllowed());
+        goǃ([GoFunc("TestWithoutEnforcement.func3.2")] () => {
+            var evalᴛ2 = isAllowed();
+            chʗ3.ᐸꟷ(evalᴛ2);
         });
         allowed = ᐸꟷ(ch);
         if (allowed) {

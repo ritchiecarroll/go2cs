@@ -19,7 +19,6 @@ using @internal;
 using @internal.runtime;
 using global::go.os;
 using static global::go.runtime_internal_test_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
@@ -31,13 +30,13 @@ internal static (nint, float32, array<byte>) regFinalizerPointer(ж<TintPointer>
     ref var v = ref Ꮡv.DerefOrNull();
 
     ᏑregConfirmRun.Store((int32)(~v.p.Reinterpret<Tint, nint>()));
-    return (5151, 4.0F, new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.array());
+    return (5151, 4.0F, array<byte>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
 }
 
 //go:registerparams
 internal static (nint, float32, array<byte>) regFinalizerIface(Tinter v) {
     ᏑregConfirmRun.Store((int32)(~v._<ж<TintPointer>>().p.Reinterpret<Tint, nint>()));
-    return (5151, 4.0F, new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.array());
+    return (5151, 4.0F, array<byte>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
 }
 
 // TintPointer has a pointer member to make sure that it isn't allocated by the
@@ -46,11 +45,7 @@ partial struct TintPointer {
     internal ж<Tint> p;
 }
 
-} partial class runtime_testᴛTintPointer {
-
-internal static void m(this ref TintPointer _) { }
-
-} partial class runtime_test_package {
+internal static void m⁔(/*this*/ ref TintPointer _) { }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testFinalizerRegabiˢ => ref testFinalizerRegabiˢᵇ;
@@ -70,81 +65,76 @@ internal partial struct TestFinalizerRegisterABI_tests /*dyn*/ {
     internal nint confirmValue;
 }
 
-public static void TestFinalizerRegisterABI(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Actually run the test in a subprocess because we don't want
-        // finalizers from other tests interfering.
-        if (Δos.Getenv(testFinalizerRegabiˢ) != "1"u8) {
-            var cmd = testenv.CleanCmdEnv(exec.Command(testenv.Executable(new runtime_test_package.testing_TжTB(t)), testRunˢ, testVˢ));
-            cmd.Env = append(cmd.Env, (@string)"TEST_FINALIZER_REGABI=1");
-            var (@out, err) = cmd.CombinedOutput();
-            if (!strings.Contains((@string)@out, passˢ) || err != nil) {
-                t.Fatalf("%s\n(exit status %v)", (@string)@out, err);
-            }
-            return;
+public static void TestFinalizerRegisterABI(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Actually run the test in a subprocess because we don't want
+    // finalizers from other tests interfering.
+    if (Δos.Getenv(testFinalizerRegabiˢ) != "1"u8) {
+        var cmd = testenv.CleanCmdEnv(exec.Command(testenv.Executable(new runtime_test_package.testing_TжTB(t)), testRunˢ, testVˢ));
+        cmd.Env = append(cmd.Env, (@string)"TEST_FINALIZER_REGABI=1");
+        var (@out, err) = cmd.CombinedOutput();
+        if (!strings.Contains((@string)@out, passˢ) || err != nil) {
+            t.Fatalf("%s\n(exit status %v)", (@string)@out, err);
         }
-
-        // Optimistically clear any latent finalizers from e.g. the testing
-        // package before continuing.
-        //
-        // It's possible that a finalizer only becomes available to run
-        // after this point, which would interfere with the test and could
-        // cause a crash, but because we're running in a separate process
-        // it's extremely unlikely.
-        Δruntime.GC();
-        Δruntime.GC();
-
-        // Make sure the finalizer goroutine is running.
-        Δruntime.SetFinalizer(@new<TintPointer>(), (ж<TintPointer> _) => {
-        });
-
-        // fing will only pick the new IntRegArgs up if it's currently
-        // sleeping and wakes up, so wait for it to go to sleep.
-        var success = false;
-        for (nint i = 0; i < 100; i++) {
-            if (runtime_internal_test_package.FinalizerGAsleep()) {
-                success = true;
-                break;
-            }
-            time.Sleep(20 * time.Millisecond);
-        }
-        if (!success) {
-            t.Fatal(finalizerNotAsleepˢ);
-        }
-
-        nint argRegsBefore = runtime_internal_test_package.SetIntArgRegs(abi.IntArgRegs);
-        defer(runtime_internal_test_package.SetIntArgRegs, argRegsBefore, ref ᒐ);
-
-        var tests = slice<TestFinalizerRegisterABI_tests>([
-            new("Pointer", regFinalizerPointer, -1),
-            new("Interface", regFinalizerIface, -2)
-        ]);
-        foreach (var i in range(len(tests))) {
-            var test = Ꮡ(tests, i);
-            var testʗ1 = test;
-            t.Run((~test).name, (ж<testing.T> tΔ1) => {
-                var x = Ꮡ(new TintPointer(p: @new<Tint>()));
-                x.p.Value = (Tint)(~testʗ1).confirmValue;
-                Δruntime.SetFinalizer(x.OrTypedNil(), (~testʗ1).fin);
-
-                Δruntime.KeepAlive(x.OrTypedNil());
-
-                // Queue the finalizer.
-                Δruntime.GC();
-                Δruntime.GC();
-
-                if (!runtime_internal_test_package.BlockUntilEmptyFinalizerQueue((int64)time.Second)) {
-                    tΔ1.Fatal(finalizerFailedToExecuteˢ);
-                }
-                nint got = (nint)ᏑregConfirmRun.Load(); if (got != (~testʗ1).confirmValue) {
-                    tΔ1.Fatalf("wrong finalizer executed? got %d, want %d", got, (~testʗ1).confirmValue);
-                }
-            });
-        }
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Optimistically clear any latent finalizers from e.g. the testing
+    // package before continuing.
+    //
+    // It's possible that a finalizer only becomes available to run
+    // after this point, which would interfere with the test and could
+    // cause a crash, but because we're running in a separate process
+    // it's extremely unlikely.
+    Δruntime.GC();
+    Δruntime.GC();
+
+    // Make sure the finalizer goroutine is running.
+    Δruntime.SetFinalizer(@new<TintPointer>(), [GoFunc("TestFinalizerRegisterABI.func1")] (ж<TintPointer> _) => {
+    });
+
+    // fing will only pick the new IntRegArgs up if it's currently
+    // sleeping and wakes up, so wait for it to go to sleep.
+    var success = false;
+    for (nint i = 0; i < 100; i++) {
+        if (runtime_internal_test_package.FinalizerGAsleep()) {
+            success = true;
+            break;
+        }
+        time.Sleep(20 * time.Millisecond);
+    }
+    if (!success) {
+        t.Fatal(finalizerNotAsleepˢ);
+    }
+
+    nint argRegsBefore = runtime_internal_test_package.SetIntArgRegs(abi.IntArgRegs);
+    defer(runtime_internal_test_package.SetIntArgRegs, argRegsBefore, ref ᒐ);
+
+    var tests = slice<TestFinalizerRegisterABI_tests>([
+        new("Pointer", regFinalizerPointer, -1),
+        new("Interface", regFinalizerIface, -2)
+    ]);
+    foreach (var i in range(len(tests))) {
+        var test = Ꮡ(tests, i);
+        var testʗ1 = test;
+        t.Run((~test).name, [GoFunc("TestFinalizerRegisterABI.func2")] (ж<testing.T> tΔ1) => {
+            var x = Ꮡ(new TintPointer(p: @new<Tint>()));
+            x.p.Value = (Tint)(~testʗ1).confirmValue;
+            Δruntime.SetFinalizer(x.OrTypedNil(), (~testʗ1).fin);
+
+            Δruntime.KeepAlive(x.OrTypedNil());
+
+            // Queue the finalizer.
+            Δruntime.GC();
+            Δruntime.GC();
+
+            if (!runtime_internal_test_package.BlockUntilEmptyFinalizerQueue((int64)time.Second)) {
+                tΔ1.Fatal(finalizerFailedToExecuteˢ);
+            }
+            nint got = (nint)ᏑregConfirmRun.Load(); if (got != (~testʗ1).confirmValue) {
+                tΔ1.Fatalf("wrong finalizer executed? got %d, want %d", got, (~testʗ1).confirmValue);
+            }
+        });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end runtime_test_package

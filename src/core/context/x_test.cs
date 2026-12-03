@@ -17,8 +17,7 @@ using @internal;
 using context = context_package;
 using math;
 using static go.context_internal_test_package;
-using ꓸꓸꓸany = Span<any>;
-using static context_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class context_test_package {
 
@@ -71,7 +70,7 @@ public static void TestBackground(ж<testing.T> t) {
         t.Fatalf("Background returned nil");
     }
     var selᴛ9 = c.Done();
-    switch (trySelect(ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ9, ꓸꓸꓸ))) {
     case 0 when selᴛ9.ꟷᐳ(out var x): {
         t.Errorf("<-c.Done() == %v want nothing (it should block)", x);
         break;
@@ -95,7 +94,7 @@ public static void TestTODO(ж<testing.T> t) {
         t.Fatalf("TODO returned nil");
     }
     var selᴛ10 = c.Done();
-    switch (trySelect(ᐸꟷ(selᴛ10, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ10, ꓸꓸꓸ))) {
     case 0 when selᴛ10.ꟷᐳ(out var x): {
         t.Errorf("<-c.Done() == %v want nothing (it should block)", x);
         break;
@@ -134,7 +133,7 @@ public static void TestWithCancel(ж<testing.T> t) {
         }
 
         var selᴛ11 = c.Done();
-        switch (trySelect(ᐸꟷ(selᴛ11, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ11, ꓸꓸꓸ))) {
         case 0 when selᴛ11.ꟷᐳ(out var x): {
             t.Errorf("<-c.Done() == %v want nothing (it should block)", x);
             break;
@@ -147,7 +146,7 @@ public static void TestWithCancel(ж<testing.T> t) {
     cancel(); // Should propagate synchronously.
     foreach (var (i, c) in range(contexts)) {
         var selᴛ12 = c.Done();
-        switch (trySelect(ᐸꟷ(selᴛ12, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ12, ꓸꓸꓸ))) {
         case 0 when selᴛ12.ꟷᐳ(out _): {
             break;
         }
@@ -161,31 +160,26 @@ public static void TestWithCancel(ж<testing.T> t) {
     }
 }
 
-internal static void testDeadline(context.Context c, @string name, ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Helper();
-        var d = quiescent(t);
-        var timer = time.NewTimer(d);
-        var timerʗ1 = timer;
-        defer(() => timerʗ1.Stop(), ref ᒐ);
-        var selᴛ13 = timer.C;
-        var selᴛ14 = c.Done();
-        switch (select(ᐸꟷ(selᴛ13, ꓸꓸꓸ), ᐸꟷ(selᴛ14, ꓸꓸꓸ))) {
-        case 0 when selᴛ13.ꟷᐳ(out _): {
-            t.Fatalf("%s: context not timed out after %v", name, d);
-            break;
-        }
-        case 1 when selᴛ14.ꟷᐳ(out _): {
-            break;
-        }}
-        var e = c.Err(); if (!AreEqual(e, DeadlineExceeded)) {
-            t.Errorf("%s: c.Err() == %v; want %v", name, e, DeadlineExceeded);
-        }
+internal static void testDeadline(context.Context c, @string name, ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Helper();
+    var d = quiescent(t);
+    var timer = time.NewTimer(d);
+    var timerʗ1 = timer;
+    defer(() => timerʗ1.Stop(), ref ᒐ);
+    var selᴛ13 = timer.C;
+    var selᴛ14 = c.Done();
+    switch (select(ᐸꟷ(selᴛ13, ꓸꓸꓸ), ᐸꟷ(selᴛ14, ꓸꓸꓸ))) {
+    case 0 when selᴛ13.ꟷᐳ(out _): {
+        t.Fatalf("%s: context not timed out after %v", name, d);
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case 1 when selᴛ14.ꟷᐳ(out _): {
+        break;
+    }}
+    var e = c.Err(); if (!AreEqual(e, DeadlineExceeded)) {
+        t.Errorf("%s: c.Err() == %v; want %v", name, e, DeadlineExceeded);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string contextBackgroundˢ3 => ref contextBackgroundˢ3ᵇ;
@@ -261,7 +255,7 @@ public static void TestCanceledTimeout(ж<testing.T> t) {
     (c, var cancel) = WithTimeout(o, veryLongDuration);
     cancel(); // Should propagate synchronously.
     var selᴛ15 = c.Done();
-    switch (trySelect(ᐸꟷ(selᴛ15, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ15, ꓸꓸꓸ))) {
     case 0 when selᴛ15.ꟷᐳ(out _): {
         break;
     }
@@ -277,11 +271,7 @@ public static void TestCanceledTimeout(ж<testing.T> t) {
 partial struct key1 /*num:nint*/;
 partial struct key2 /*num:nint*/;
 
-} partial class context_testᴛkey2 {
-
-internal static @string String(this key2 k) { return fmt.Sprintf("%[1]T(%[1]d)"u8, k); }
-
-} partial class context_test_package {
+internal static @string String⁔(/*this*/ key2 k) { return fmt.Sprintf("%[1]T(%[1]d)"u8, k); }
 
 internal static key1 k1 = ((key1)1);
 internal static key2 k2 = ((key2)1); // same int as k1, different type
@@ -304,7 +294,7 @@ internal static ref readonly @string o2k2ˢ => ref o2k2ˢᵇ;
 private static readonly @string o2k2ˢᵇ = "o2k2"u8;
 
 public static void TestValues(ж<testing.T> t) {
-    void check(context.Context c, @string nm, @string v1, @string v2, @string v3) {
+    [GoFunc("TestValues.func1")] void check(context.Context c, @string nm, @string v1, @string v2, @string v3) {
         {
             var (v, ok) = c.Value(k1)._<@string>(ᐧ); if (ok == (len(v1) == 0) || v != v1) {
                 t.Errorf(@"%s.Value(k1).(string) = %q, %t want %q, %t", nm, v, ok, v1, len(v1) != 0);
@@ -396,10 +386,10 @@ public static void TestAllocs(ж<testing.T> t) {
             var bgʗ3 = bg;
 
             var bgʗ4 = bg;
-    foreach (var (_, test) in range(slice<TestAllocs_type>([
+    foreach (var (_, test) in range(new TestAllocs_type[]{
         new(
             desc: "Background()",
-            f: () => {
+            f: [GoFunc("TestAllocs.func1")] () => {
                 Background();
             },
             limit: 0D,
@@ -407,7 +397,7 @@ public static void TestAllocs(ж<testing.T> t) {
         ),
         new(
             desc: fmt.Sprintf("WithValue(bg, %v, nil)"u8, k1),
-            f: () => {
+            f: [GoFunc("TestAllocs.func2")] () => {
                 var c = WithValue(bgʗ1, k1, default);
                 c.Value(k1);
             },
@@ -416,7 +406,7 @@ public static void TestAllocs(ж<testing.T> t) {
         ),
         new(
             desc: "WithTimeout(bg, 1*time.Nanosecond)",
-            f: () => {
+            f: [GoFunc("TestAllocs.func3")] () => {
                 var (c, _) = WithTimeout(bgʗ2, 1 * time.Nanosecond);
                 ᐸꟷ(c.Done());
             },
@@ -425,7 +415,7 @@ public static void TestAllocs(ж<testing.T> t) {
         ),
         new(
             desc: "WithCancel(bg)",
-            f: () => {
+            f: [GoFunc("TestAllocs.func4")] () => {
                 var (c, cancel) = WithCancel(bgʗ3);
                 cancel();
                 ᐸꟷ(c.Done());
@@ -435,7 +425,7 @@ public static void TestAllocs(ж<testing.T> t) {
         ),
         new(
             desc: "WithTimeout(bg, 5*time.Millisecond)",
-            f: () => {
+            f: [GoFunc("TestAllocs.func5")] () => {
                 var (c, cancel) = WithTimeout(bgʗ4, 5 * time.Millisecond);
                 cancel();
                 ᐸꟷ(c.Done());
@@ -443,7 +433,7 @@ public static void TestAllocs(ж<testing.T> t) {
             limit: 8D,
             gccgoLimit: 25D
         )
-    ]))) {
+    }.slice())) {
         var limit = test.limit;
         if (Δruntime.Compiler == "gccgo") {
             // gccgo does not yet do escape analysis.
@@ -460,114 +450,104 @@ public static void TestAllocs(ж<testing.T> t) {
     }
 }
 
-public static partial void TestSimultaneousCancels(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var qᴷ = new stackAppend<context.Context>();
+public static partial void TestSimultaneousCancels(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var qᴷ = new stackAppend<context.Context>();
 
-        var (root, cancel) = WithCancel(Background());
-        var m = new map<context.Context, Action>{[root] = cancel};
-        var q = slice<context.Context>([root]);
-        // Create a tree of contexts.
-        while (len(q) != 0 && len(m) < 100) {
-            var parent = q[0];
-            q = q[1..];
-            for (nint i = 0; i < 4; i++) {
-                var (ctx, cancelΔ1) = WithCancel(parent);
-                m[ctx] = cancelΔ1;
-                q = append(qᴷ, q, ctx);
-            }
+    var (root, cancel) = WithCancel(Background());
+    var m = new map<context.Context, context.CancelFunc>{[root] = cancel};
+    var q = slice<context.Context>([root]);
+    // Create a tree of contexts.
+    while (len(q) != 0 && len(m) < 100) {
+        var parent = q[0];
+        q = q[1..];
+        for (nint i = 0; i < 4; i++) {
+            var (ctx, cancelΔ1) = WithCancel(parent);
+            m[ctx] = cancelΔ1;
+            q = append(qᴷ, q, ctx);
         }
-        // Start all the cancels in a random order.
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(len(m));
-        foreach (var (_, cancelΔ2) in m) {
-            goǃ((Action cancelΔ3) => {
-                cancelΔ3();
-                Ꮡwg.Done();
-            }, cancelΔ2);
-        }
+    }
+    // Start all the cancels in a random order.
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(len(m));
+    foreach (var (_, cancelΔ2) in m) {
+        goǃ([GoFunc("TestSimultaneousCancels.func1")] (context.CancelFunc cancelΔ3) => {
+            cancelΔ3();
+            Ꮡwg.Done();
+        }, cancelΔ2);
+    }
 
-        var d = quiescent(t);
-        var stuck = new channel<EmptyStruct>(0);
-        var stuckʗ1 = stuck;
-        var timer = time.AfterFunc(d, () => {
-            close(stuckʗ1);
-        });
-        var timerʗ1 = timer;
-        defer(() => timerʗ1.Stop(), ref ᒐ);
+    var d = quiescent(t);
+    var stuck = new channel<EmptyStruct>(0);
+    var stuckʗ1 = stuck;
+    var timer = time.AfterFunc(d, [GoFunc("TestSimultaneousCancels.func2")] () => {
+        close(stuckʗ1);
+    });
+    var timerʗ1 = timer;
+    defer(() => timerʗ1.Stop(), ref ᒐ);
 
-        // Wait on all the contexts in a random order.
-        foreach (var (ctx, _) in m) {
-            var selᴛ16 = ctx.Done();
-            var stuckᴛ1 = stuck;
-            switch (select(ᐸꟷ(selᴛ16, ꓸꓸꓸ), ᐸꟷ(stuckᴛ1, ꓸꓸꓸ))) {
-            case 0 when selᴛ16.ꟷᐳ(out _): {
-                break;
-            }
-            case 1 when stuckᴛ1.ꟷᐳ(out _): {
-                var buf = new slice<byte>((10 << 10));
-                nint n = Δruntime.Stack(buf, true);
-                t.Fatalf("timed out after %v waiting for <-ctx.Done(); stacks:\n%s", d, buf.slice(0, n));
-                break;
-            }}
-        }
-        // Wait for all the cancel functions to return.
-        var done = new channel<EmptyStruct>(0);
-        var doneʗ1 = done;
-        goǃ(() => {
-            Ꮡwg.Wait();
-            close(doneʗ1);
-        });
-        var doneᴛ1 = done;
-        var stuckᴛ2 = stuck;
-        switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(stuckᴛ2, ꓸꓸꓸ))) {
-        case 0 when doneᴛ1.ꟷᐳ(out _): {
+    // Wait on all the contexts in a random order.
+    foreach (var (ctx, _) in m) {
+        var selᴛ16 = ctx.Done();
+        var stuckᴛ1 = stuck;
+        switch (select(ᐸꟷ(selᴛ16, ꓸꓸꓸ), ᐸꟷ(stuckᴛ1, ꓸꓸꓸ))) {
+        case 0 when selᴛ16.ꟷᐳ(out _): {
             break;
         }
-        case 1 when stuckᴛ2.ꟷᐳ(out _): {
+        case 1 when stuckᴛ1.ꟷᐳ(out _): {
             var buf = new slice<byte>((10 << 10));
             nint n = Δruntime.Stack(buf, true);
-            t.Fatalf("timed out after %v waiting for cancel functions; stacks:\n%s", d, buf.slice(0, n));
+            t.Fatalf("timed out after %v waiting for <-ctx.Done(); stacks:\n%s", d, buf.slice(0, n));
             break;
         }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static partial void TestInterlockedCancels(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (parent, cancelParent) = WithCancel(Background());
-        var (child, cancelChild) = WithCancel(parent);
-        var cancelChildʗ1 = cancelChild;
-        var parentʗ1 = parent;
-        goǃ(() => {
-            ᐸꟷ(parentʗ1.Done());
-            cancelChildʗ1();
-        });
-        cancelParent();
-        var d = quiescent(t);
-        var timer = time.NewTimer(d);
-        var timerʗ1 = timer;
-        defer(() => timerʗ1.Stop(), ref ᒐ);
-        var selᴛ20 = child.Done();
-        var selᴛ21 = timer.C;
-        switch (select(ᐸꟷ(selᴛ20, ꓸꓸꓸ), ᐸꟷ(selᴛ21, ꓸꓸꓸ))) {
-        case 0 when selᴛ20.ꟷᐳ(out _): {
-            break;
-        }
-        case 1 when selᴛ21.ꟷᐳ(out _): {
-            var buf = new slice<byte>((10 << 10));
-            nint n = Δruntime.Stack(buf, true);
-            t.Fatalf("timed out after %v waiting for child.Done(); stacks:\n%s", d, buf.slice(0, n));
-            break;
-        }}
+    // Wait for all the cancel functions to return.
+    var done = new channel<EmptyStruct>(0);
+    var doneʗ1 = done;
+    goǃ([GoFunc("TestSimultaneousCancels.func3")] () => {
+        Ꮡwg.Wait();
+        close(doneʗ1);
+    });
+    var doneᴛ1 = done;
+    var stuckᴛ2 = stuck;
+    switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(stuckᴛ2, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out _): {
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case 1 when stuckᴛ2.ꟷᐳ(out _): {
+        var buf = new slice<byte>((10 << 10));
+        nint n = Δruntime.Stack(buf, true);
+        t.Fatalf("timed out after %v waiting for cancel functions; stacks:\n%s", d, buf.slice(0, n));
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static partial void TestInterlockedCancels(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (parent, cancelParent) = WithCancel(Background());
+    var (child, cancelChild) = WithCancel(parent);
+    var cancelChildʗ1 = cancelChild;
+    var parentʗ1 = parent;
+    goǃ([GoFunc("TestInterlockedCancels.func1")] () => {
+        ᐸꟷ(parentʗ1.Done());
+        cancelChildʗ1();
+    });
+    cancelParent();
+    var d = quiescent(t);
+    var timer = time.NewTimer(d);
+    var timerʗ1 = timer;
+    defer(() => timerʗ1.Stop(), ref ᒐ);
+    var selᴛ20 = child.Done();
+    var selᴛ21 = timer.C;
+    switch (select(ᐸꟷ(selᴛ20, ꓸꓸꓸ), ᐸꟷ(selᴛ21, ꓸꓸꓸ))) {
+    case 0 when selᴛ20.ꟷᐳ(out _): {
+        break;
+    }
+    case 1 when selᴛ21.ꟷᐳ(out _): {
+        var buf = new slice<byte>((10 << 10));
+        nint n = Δruntime.Stack(buf, true);
+        t.Fatalf("timed out after %v waiting for child.Done(); stacks:\n%s", d, buf.slice(0, n));
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestLayersCancel(ж<testing.T> t) {
     testLayers(t, time.Now().UnixNano(), false);
@@ -589,112 +569,107 @@ private static readonly @string afterCancelˢᵇ = "after cancel"u8;
 
 internal partial struct testLayers_value /*num:nint*/;
 
-internal static void testLayers(ж<testing.T> t, int64 seed, bool testTimeout) {
-    GoFrame ᒐ = default;
-    try {
-        var valsᴷ = new stackAppend<ж<testLayers_value>>();
-        var cancelsᴷ = new stackAppend<Action>();
+internal static void testLayers(ж<testing.T> t, int64 seed, bool testTimeout) { GoFrame ᒐ = default; try {
+    var valsᴷ = new stackAppend<ж<testLayers_value>>();
+    var cancelsᴷ = new stackAppend<context.CancelFunc>();
 
-        t.Parallel();
+    t.Parallel();
 
-        var r = rand.New(rand.NewSource(seed));
-        @string prefix = fmt.Sprintf("seed=%d"u8, seed);
-        void errorf(@string format, params ꓸꓸꓸany aʗp) {
-            var a = aʗp.sslice();
-            t.Errorf(prefix + format, a.ꓸꓸꓸ);
+    var r = rand.New(rand.NewSource(seed));
+    @string prefix = fmt.Sprintf("seed=%d"u8, seed);
+    [GoFunc("testLayers.func1")] void errorf(@string format, params ꓸꓸꓸany aʗp) {
+        var a = aʗp;
+        t.Errorf(prefix + format, a.ꓸꓸꓸ);
+    }
+    const nint minLayers = 30;
+    slice<ж<testLayers_value>> vals = default;
+    slice<context.CancelFunc> cancels = default;
+    nint numTimers = default;
+    context.Context ctx = Background();
+    for (nint i = 0; i < minLayers || numTimers == 0 || len(cancels) == 0 || len(vals) == 0; i++) {
+        switch (r.Intn(3)) {
+        case 0: {
+            var v = @new<testLayers_value>();
+            ctx = WithValue(ctx, v.OrTypedNil(), v.OrTypedNil());
+            vals = append(valsᴷ, vals, v);
+            break;
         }
-        const nint minLayers = 30;
-        slice<ж<testLayers_value>> vals = default;
-        slice<Action> cancels = default;
-        nint numTimers = default;
-        context.Context ctx = Background();
-        for (nint i = 0; i < minLayers || numTimers == 0 || len(cancels) == 0 || len(vals) == 0; i++) {
-            switch (r.Intn(3)) {
-            case 0: {
-                var v = @new<testLayers_value>();
-                ctx = WithValue(ctx, v.OrTypedNil(), v.OrTypedNil());
-                vals = append(valsᴷ, vals, v);
-                break;
-            }
-            case 1: {
-                Action cancel = default;
-                (ctx, cancel) = WithCancel(ctx);
-                cancels = append(cancelsᴷ, cancels, cancel);
-                break;
-            }
-            case 2: {
-                Action cancel = default;
-                var d = veryLongDuration;
-                if (testTimeout) {
-                    d = shortDuration;
-                }
-                (ctx, cancel) = WithTimeout(ctx, d);
-                cancels = append(cancels, cancel);
-                numTimers++;
-                break;
-            }}
+        case 1: {
+            context.CancelFunc cancel = default;
+            (ctx, cancel) = WithCancel(ctx);
+            cancels = append(cancelsᴷ, cancels, cancel);
+            break;
         }
-        var ctxʗ1 = ctx;
-        var errorfʗ1 = errorf;
-        var valsʗ1 = vals;
-        void checkValues(@string when) {
-            foreach (var (_, key) in range(valsʗ1)) {
-                var val = ctxʗ1.Value(key.OrTypedNil())._<ж<testLayers_value>>(); if (key != val) {
-                    errorfʗ1("%s: ctx.Value(%p) = %p want %p", when, key.OrTypedNil(), val.OrTypedNil(), key.OrTypedNil());
-                }
+        case 2: {
+            context.CancelFunc cancel = default;
+            var d = veryLongDuration;
+            if (testTimeout) {
+                d = shortDuration;
             }
-        }
-        if (!testTimeout) {
-            var selᴛ22 = ctx.Done();
-            switch (trySelect(ᐸꟷ(selᴛ22, ꓸꓸꓸ))) {
-            case 0 when selᴛ22.ꟷᐳ(out _): {
-                errorf("ctx should not be canceled yet");
-                break;
+            (ctx, cancel) = WithTimeout(ctx, d);
+            cancels = append(cancels, cancel);
+            numTimers++;
+            break;
+        }}
+    }
+    var ctxʗ1 = ctx;
+    var errorfʗ1 = errorf;
+    var valsʗ1 = vals;
+    [GoFunc("testLayers.func2")] void checkValues(@string when) {
+        foreach (var (_, key) in range(valsʗ1)) {
+            var val = ctxʗ1.Value(key.OrTypedNil())._<ж<testLayers_value>>(); if (key != val) {
+                errorfʗ1("%s: ctx.Value(%p) = %p want %p", when, key.OrTypedNil(), val.OrTypedNil(), key.OrTypedNil());
             }
-            default: {
-                break;
-            }}
-        }
-        @string s = fmt.Sprint(ctx);
-        @string prefixΔ1 = contextBackgroundˢ7; if (!strings.HasPrefix(s, prefixΔ1)) {
-            t.Errorf("ctx.String() = %q want prefix %q", s, prefixΔ1);
-        }
-        t.Log(ctx);
-        checkValues(beforeCancelˢ);
-        if (testTimeout) {
-            var d = quiescent(t);
-            var timer = time.NewTimer(d);
-            var timerʗ1 = timer;
-            defer(() => timerʗ1.Stop(), ref ᒐ);
-            var selᴛ23 = ctx.Done();
-            var selᴛ24 = timer.C;
-            switch (select(ᐸꟷ(selᴛ23, ꓸꓸꓸ), ᐸꟷ(selᴛ24, ꓸꓸꓸ))) {
-            case 0 when selᴛ23.ꟷᐳ(out _): {
-                break;
-            }
-            case 1 when selᴛ24.ꟷᐳ(out _): {
-                errorf("ctx should have timed out after %v", d);
-                break;
-            }}
-            checkValues(afterTimeoutˢ);
-        } else {
-            var cancel = cancels[r.Intn(len(cancels))];
-            cancel();
-            var selᴛ25 = ctx.Done();
-            switch (trySelect(ᐸꟷ(selᴛ25, ꓸꓸꓸ))) {
-            case 0 when selᴛ25.ꟷᐳ(out _): {
-                break;
-            }
-            default: {
-                errorf("ctx should be canceled");
-                break;
-            }}
-            checkValues(afterCancelˢ);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!testTimeout) {
+        var selᴛ22 = ctx.Done();
+        switch (builtin.trySelect(ᐸꟷ(selᴛ22, ꓸꓸꓸ))) {
+        case 0 when selᴛ22.ꟷᐳ(out _): {
+            errorf("ctx should not be canceled yet");
+            break;
+        }
+        default: {
+            break;
+        }}
+    }
+    @string s = fmt.Sprint(ctx);
+    @string prefixΔ1 = contextBackgroundˢ7; if (!strings.HasPrefix(s, prefixΔ1)) {
+        t.Errorf("ctx.String() = %q want prefix %q", s, prefixΔ1);
+    }
+    t.Log(ctx);
+    checkValues(beforeCancelˢ);
+    if (testTimeout) {
+        var d = quiescent(t);
+        var timer = time.NewTimer(d);
+        var timerʗ1 = timer;
+        defer(() => timerʗ1.Stop(), ref ᒐ);
+        var selᴛ23 = ctx.Done();
+        var selᴛ24 = timer.C;
+        switch (select(ᐸꟷ(selᴛ23, ꓸꓸꓸ), ᐸꟷ(selᴛ24, ꓸꓸꓸ))) {
+        case 0 when selᴛ23.ꟷᐳ(out _): {
+            break;
+        }
+        case 1 when selᴛ24.ꟷᐳ(out _): {
+            errorf("ctx should have timed out after %v", d);
+            break;
+        }}
+        checkValues(afterTimeoutˢ);
+    } else {
+        var cancel = cancels[r.Intn(len(cancels))];
+        cancel();
+        var selᴛ25 = ctx.Done();
+        switch (builtin.trySelect(ᐸꟷ(selᴛ25, ꓸꓸꓸ))) {
+        case 0 when selᴛ25.ꟷᐳ(out _): {
+            break;
+        }
+        default: {
+            errorf("ctx should be canceled");
+            break;
+        }}
+        checkValues(afterCancelˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestWithCancelCanceledParent(ж<testing.T> t) {
     var (parent, pcancel) = WithCancelCause(Background());
@@ -703,7 +678,7 @@ public static void TestWithCancelCanceledParent(ж<testing.T> t) {
 
     var (c, _) = WithCancel(parent);
     var selᴛ26 = c.Done();
-    switch (trySelect(ᐸꟷ(selᴛ26, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ26, ꓸꓸꓸ))) {
     case 0 when selᴛ26.ꟷᐳ(out _): {
         break;
     }
@@ -729,7 +704,7 @@ public static partial void TestWithCancelSimultaneouslyCanceledParent(ж<testing
         var (parent, pcancel) = WithCancelCause(Background());
         var cause = fmt.Errorf("Because!"u8);
         var pcancelʗ1 = pcancel;
-        goǃ(pcancelʗ1, cause);
+        goǃ(builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(pcancelʗ1), cause);
 
         var (c, _) = WithCancel(parent);
         ᐸꟷ(c.Done());
@@ -753,13 +728,13 @@ internal static ref readonly @string nilKeyˢ => ref nilKeyˢᵇ;
 private static readonly @string nilKeyˢᵇ = "nil key"u8;
 
 public static void TestWithValueChecksKey(ж<testing.T> t) {
-    var panicVal = recoveredValue(() => {
+    var panicVal = recoveredValue([GoFunc("TestWithValueChecksKey.func1")] () => {
         _ = WithValue(Background(), slice<byte>("foo"u8), barˢ);
     });
     if (panicVal == nil) {
         t.Error(expectedPanicˢ);
     }
-    panicVal = recoveredValue(() => {
+    panicVal = recoveredValue([GoFunc("TestWithValueChecksKey.func2")] () => {
         _ = WithValue(Background(), default, barˢ);
     });
     @string got = fmt.Sprint(panicVal);
@@ -772,19 +747,19 @@ public static void TestWithValueChecksKey(ж<testing.T> t) {
 internal static readonly object fooˢ = (@string)"foo"u8;
 
 public static void TestInvalidDerivedFail(ж<testing.T> t) {
-    var panicVal = recoveredValue(() => {
+    var panicVal = recoveredValue([GoFunc("TestInvalidDerivedFail.func1")] () => {
         (_, _) = WithCancel(default);
     });
     if (panicVal == nil) {
         t.Error(expectedPanicˢ);
     }
-    panicVal = recoveredValue(() => {
+    panicVal = recoveredValue([GoFunc("TestInvalidDerivedFail.func2")] () => {
         (_, _) = WithDeadline(default, time.Now().Add(shortDuration));
     });
     if (panicVal == nil) {
         t.Error(expectedPanicˢ);
     }
-    panicVal = recoveredValue(() => {
+    panicVal = recoveredValue([GoFunc("TestInvalidDerivedFail.func3")] () => {
         _ = WithValue(default, fooˢ, barˢ);
     });
     if (panicVal == nil) {
@@ -792,19 +767,12 @@ public static void TestInvalidDerivedFail(ж<testing.T> t) {
     }
 }
 
-internal static any /*v*/ recoveredValue(Action fn) {
-    any v = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            v = recover();
-        }, ref ᒐ);
-        fn();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return v;
-}
+internal static any /*v*/ recoveredValue(Action fn) { any v = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("recoveredValue.func1")] () => {
+        v = recover();
+    }, ref ᒐ);
+    fn();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return v; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object deadlineExceededDoesNotˢ2 = (@string)"DeadlineExceeded does not support Timeout interface"u8;
@@ -874,7 +842,7 @@ public static void TestCause(ж<testing.T> t) {
             var parentCauseʗ6 = parentCause;
 
             var parentCauseʗ7 = parentCause;
-    foreach (var (_, vᴛ1) in range(slice<TestCause_type>([
+    foreach (var (_, vᴛ1) in range(new TestCause_type[]{
         new(
             name: "Background",
             ctx: Background,
@@ -889,7 +857,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithCancel",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func1")] () => {
                 var (ctx, cancel) = WithCancel(Background());
                 cancel();
                 return ctx;
@@ -899,7 +867,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithCancelCause",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func2")] () => {
                 var (ctx, cancel) = WithCancelCause(Background());
                 cancel(parentCauseʗ1);
                 return ctx;
@@ -909,7 +877,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithCancelCause nil",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func3")] () => {
                 var (ctx, cancel) = WithCancelCause(Background());
                 cancel(default);
                 return ctx;
@@ -919,7 +887,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithCancelCause: parent cause before child",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func4")] () => {
                 var (ctx, cancelParent) = WithCancelCause(Background());
                 (ctx, var cancelChild) = WithCancelCause(ctx);
                 cancelParent(parentCauseʗ2);
@@ -931,7 +899,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithCancelCause: parent cause after child",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func5")] () => {
                 var (ctx, cancelParent) = WithCancelCause(Background());
                 (ctx, var cancelChild) = WithCancelCause(ctx);
                 cancelChild(childCauseʗ2);
@@ -943,7 +911,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithCancelCause: parent cause before nil",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func6")] () => {
                 var (ctx, cancelParent) = WithCancelCause(Background());
                 (ctx, var cancelChild) = WithCancel(ctx);
                 cancelParent(parentCauseʗ4);
@@ -955,7 +923,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithCancelCause: parent cause after nil",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func7")] () => {
                 var (ctx, cancelParent) = WithCancelCause(Background());
                 (ctx, var cancelChild) = WithCancel(ctx);
                 cancelChild();
@@ -967,7 +935,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithCancelCause: child cause after nil",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func8")] () => {
                 var (ctx, cancelParent) = WithCancel(Background());
                 (ctx, var cancelChild) = WithCancelCause(ctx);
                 cancelParent();
@@ -979,7 +947,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithCancelCause: child cause before nil",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func9")] () => {
                 var (ctx, cancelParent) = WithCancel(Background());
                 (ctx, var cancelChild) = WithCancelCause(ctx);
                 cancelChild(childCauseʗ4);
@@ -991,7 +959,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithTimeout",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func10")] () => {
                 var (ctx, cancel) = WithTimeout(Background(), 0);
                 cancel();
                 return ctx;
@@ -1001,7 +969,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithTimeout canceled",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func11")] () => {
                 var (ctx, cancel) = WithTimeout(Background(), forever);
                 cancel();
                 return ctx;
@@ -1011,7 +979,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithTimeoutCause",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func12")] () => {
                 var (ctx, cancel) = WithTimeoutCause(Background(), 0, tooSlowʗ1);
                 cancel();
                 return ctx;
@@ -1021,7 +989,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithTimeoutCause canceled",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func13")] () => {
                 var (ctx, cancel) = WithTimeoutCause(Background(), forever, tooSlowʗ2);
                 cancel();
                 return ctx;
@@ -1031,7 +999,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithTimeoutCause stacked",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func14")] () => {
                 var (ctx, cancel) = WithCancelCause(Background());
                 (ctx, _) = WithTimeoutCause(ctx, 0, tooSlowʗ3);
                 cancel(finishedEarlyʗ1);
@@ -1042,7 +1010,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithTimeoutCause stacked canceled",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func15")] () => {
                 var (ctx, cancel) = WithCancelCause(Background());
                 (ctx, _) = WithTimeoutCause(ctx, forever, tooSlowʗ4);
                 cancel(finishedEarlyʗ2);
@@ -1053,13 +1021,13 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithoutCancel",
-            ctx: () => WithoutCancel(Background()),
+            ctx: [GoFunc("TestCause.func16")] () => WithoutCancel(Background()),
             err: default,
             cause: default
         ),
         new(
             name: "WithoutCancel canceled",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func17")] () => {
                 var (ctx, cancel) = WithCancelCause(Background());
                 ctx = WithoutCancel(ctx);
                 cancel(finishedEarlyʗ3);
@@ -1070,7 +1038,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "WithoutCancel timeout",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func18")] () => {
                 var (ctx, cancel) = WithTimeoutCause(Background(), 0, tooSlowʗ5);
                 ctx = WithoutCancel(ctx);
                 cancel();
@@ -1081,7 +1049,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "parent of custom context not canceled",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func19")] () => {
                 var (ctx, _) = WithCancelCause(Background());
                 (ctx, var cancel2) = newCustomContext(ctx);
                 cancel2();
@@ -1092,7 +1060,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "parent of custom context is canceled before",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func20")] () => {
                 var (ctx, cancel1) = WithCancelCause(Background());
                 (ctx, var cancel2) = newCustomContext(ctx);
                 cancel1(parentCauseʗ6);
@@ -1104,7 +1072,7 @@ public static void TestCause(ж<testing.T> t) {
         ),
         new(
             name: "parent of custom context is canceled after",
-            ctx: () => {
+            ctx: [GoFunc("TestCause.func21")] () => {
                 var (ctx, cancel1) = WithCancelCause(Background());
                 (ctx, var cancel2) = newCustomContext(ctx);
                 cancel2();
@@ -1118,12 +1086,12 @@ public static void TestCause(ж<testing.T> t) {
             // to tell which was canceled first and returns the parent's cause.
             cause: parentCause
         )
-    ]))) {
+    }.slice())) {
         ref var test = ref heap(new TestCause_type(), out var Ꮡtest);
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestCause.func22")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             var ctx = testʗ1.ctx();
             {
@@ -1149,7 +1117,7 @@ public static partial void TestCauseRace(ж<testing.T> t) {
     var (ctx, cancel) = WithCancelCause(Background());
     var cancelʗ1 = cancel;
     var causeʗ1 = cause;
-    goǃ(() => {
+    goǃ([GoFunc("TestCauseRace.func1")] () => {
         cancelʗ1(causeʗ1);
     });
     for (;;) {
@@ -1189,109 +1157,86 @@ partial struct customDoneContext {
     internal channel<EmptyStruct> donec;
 }
 
-} partial class context_testᴛcustomDoneContext {
-
 // Go method set entry for the promoted 'Context.Deadline()' - provided ONLY by the embedded
 // interface field in *customDoneContext's method set; see the pointer-only satisfaction record.
-internal static (time.Time, bool) Deadline(this customDoneContext recvᴛ) => recvᴛ.Context.Deadline();
+internal static (time.Time, bool) Deadline⁔(/*this*/ customDoneContext recvᴛ) => recvᴛ.Context.Deadline();
 
 // Go method set entry for the promoted 'Context.Err()' - provided ONLY by the embedded
 // interface field in *customDoneContext's method set; see the pointer-only satisfaction record.
-internal static error Err(this customDoneContext recvᴛ) => recvᴛ.Context.Err();
+internal static error Err⁔(/*this*/ customDoneContext recvᴛ) => recvᴛ.Context.Err();
 
 // Go method set entry for the promoted 'Context.Value()' - provided ONLY by the embedded
 // interface field in *customDoneContext's method set; see the pointer-only satisfaction record.
-internal static any Value(this customDoneContext recvᴛ, any key) => recvᴛ.Context.Value(key);
+internal static any Value⁔(/*this*/ customDoneContext recvᴛ, any key) => recvᴛ.Context.Value(key);
 
-internal static /*<-*/channel<EmptyStruct> Done(this ref customDoneContext c) {
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ref customDoneContext c) {
     return c.donec.AsRecvOnly();
 }
 
-} partial class context_test_package {
+public static void TestCustomContextPropagation(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var cause = errors.New("TestCustomContextPropagation");
+    var donec = new channel<EmptyStruct>(0);
+    var (ctx1, cancel1) = WithCancelCause(Background());
+    var ctx2 = Ꮡ(new customDoneContext(
+        Context: ctx1,
+        donec: donec
+    ));
+    var (ctx3, cancel3) = WithCancel(new context_test_package.customDoneContextжContext(ctx2));
+    var cancel3ʗ1 = cancel3;
+    defer(() => cancel3ʗ1(), ref ᒐ);
 
-public static void TestCustomContextPropagation(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var cause = errors.New("TestCustomContextPropagation");
-        var donec = new channel<EmptyStruct>(0);
-        var (ctx1, cancel1) = WithCancelCause(Background());
-        var ctx2 = Ꮡ(new customDoneContext(
-            Context: ctx1,
-            donec: donec
-        ));
-        var (ctx3, cancel3) = WithCancel(new context_test_package.customDoneContextжContext(ctx2));
-        var cancel3ʗ1 = cancel3;
-        defer(() => cancel3ʗ1(), ref ᒐ);
+    cancel1(cause);
+    close(donec);
 
-        cancel1(cause);
-        close(donec);
-
-        ᐸꟷ(ctx3.Done());
-        {
-            var (got, want) = (ctx3.Err(), Canceled); if (!AreEqual(got, want)) {
-                t.Errorf("child not canceled; got = %v, want = %v", got, want);
-            }
-        }
-        {
-            var (got, want) = (Cause(ctx3), cause); if (!AreEqual(got, want)) {
-                t.Errorf("child has wrong cause; got = %v, want = %v", got, want);
-            }
+    ᐸꟷ(ctx3.Done());
+    {
+        var (got, want) = (ctx3.Err(), Canceled); if (!AreEqual(got, want)) {
+            t.Errorf("child not canceled; got = %v, want = %v", got, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        var (got, want) = (Cause(ctx3), cause); if (!AreEqual(got, want)) {
+            t.Errorf("child has wrong cause; got = %v, want = %v", got, want);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // customCauseContext is a custom Context used to test context.Cause.
 partial struct customCauseContext {
     internal Δsync.Mutex mu;
     internal channel<EmptyStruct> done;
     internal error err;
-    internal Action cancelChild;
+    internal context.CancelFunc cancelChild;
 }
 
-} partial class context_testᴛcustomCauseContext {
-
-internal static (time.Time deadline, bool ok) Deadline(this ref customCauseContext ccc) {
+internal static (time.Time deadline, bool ok) Deadline⁔(/*this*/ ref customCauseContext ccc) {
     time.Time deadline = default;
     bool ok = default;
 
     return (deadline, ok);
 }
 
-internal static /*<-*/channel<EmptyStruct> Done(this ж<customCauseContext> Ꮡccc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var ccc = ref Ꮡccc.DerefOrNull();
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ж<customCauseContext> Ꮡccc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var ccc = ref Ꮡccc.DerefOrNull();
 
-        ccc.mu.Lock();
-        ᒐd1 = true;
-        return ccc.done.AsRecvOnly();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡccc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    ccc.mu.Lock();
+    /* defer ccc.mu.Unlock() */ ᒐd1 = true;
+    return ccc.done.AsRecvOnly();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡccc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static error Err(this ж<customCauseContext> Ꮡccc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var ccc = ref Ꮡccc.DerefOrNull();
+internal static error Err⁔(/*this*/ ж<customCauseContext> Ꮡccc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var ccc = ref Ꮡccc.DerefOrNull();
 
-        ccc.mu.Lock();
-        ᒐd1 = true;
-        return ccc.err;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡccc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    ccc.mu.Lock();
+    /* defer ccc.mu.Unlock() */ ᒐd1 = true;
+    return ccc.err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡccc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static any Value(this ref customCauseContext ccc, any key) {
+internal static any Value⁔(/*this*/ ref customCauseContext ccc, any key) {
     return default;
 }
 
-internal static void cancel(this ж<customCauseContext> Ꮡccc) {
+internal static void cancel⁔(/*this*/ ж<customCauseContext> Ꮡccc) {
     ref var ccc = ref Ꮡccc.DerefOrNull();
 
     ccc.mu.Lock();
@@ -1305,11 +1250,9 @@ internal static void cancel(this ж<customCauseContext> Ꮡccc) {
     }
 }
 
-internal static void setCancelChild(this ref customCauseContext ccc, Action cancelChild) {
+internal static void setCancelChild⁔(/*this*/ ref customCauseContext ccc, context.CancelFunc cancelChild) {
     ccc.cancelChild = cancelChild;
 }
-
-} partial class context_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testCustomContextCauseˢ => ref testCustomContextCauseˢᵇ;
@@ -1422,7 +1365,7 @@ public static void TestAfterFuncCalledAfterCancel(ж<testing.T> t) {
     var (ctx, cancel) = WithCancel(Background());
     var donec = new channel<EmptyStruct>(0);
     var donecʗ1 = donec;
-    var stop = AfterFunc(ctx, () => {
+    var stop = AfterFunc(ctx, [GoFunc("TestAfterFuncCalledAfterCancel.func1")] () => {
         close(donecʗ1);
     });
     var donecᴛ1 = donec;
@@ -1451,38 +1394,33 @@ public static void TestAfterFuncCalledAfterCancel(ж<testing.T> t) {
     }
 }
 
-public static void TestAfterFuncCalledAfterTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (ctx, cancel) = WithTimeout(Background(), shortDuration);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        var donec = new channel<EmptyStruct>(0);
-        var donecʗ1 = donec;
-        AfterFunc(ctx, () => {
-            close(donecʗ1);
-        });
-        var donecᴛ1 = donec;
-        var selᴛ32 = time.After(veryLongDuration);
-        switch (select(ᐸꟷ(donecᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ32, ꓸꓸꓸ))) {
-        case 0 when donecᴛ1.ꟷᐳ(out _): {
-            break;
-        }
-        case 1 when selᴛ32.ꟷᐳ(out _): {
-            t.Fatalf("AfterFunc not called after context is canceled");
-            break;
-        }}
+public static void TestAfterFuncCalledAfterTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (ctx, cancel) = WithTimeout(Background(), shortDuration);
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    var donec = new channel<EmptyStruct>(0);
+    var donecʗ1 = donec;
+    AfterFunc(ctx, [GoFunc("TestAfterFuncCalledAfterTimeout.func1")] () => {
+        close(donecʗ1);
+    });
+    var donecᴛ1 = donec;
+    var selᴛ32 = time.After(veryLongDuration);
+    switch (select(ᐸꟷ(donecᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ32, ꓸꓸꓸ))) {
+    case 0 when donecᴛ1.ꟷᐳ(out _): {
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case 1 when selᴛ32.ꟷᐳ(out _): {
+        t.Fatalf("AfterFunc not called after context is canceled");
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestAfterFuncCalledImmediately(ж<testing.T> t) {
     var (ctx, cancel) = WithCancel(Background());
     cancel();
     var donec = new channel<EmptyStruct>(0);
     var donecʗ1 = donec;
-    AfterFunc(ctx, () => {
+    AfterFunc(ctx, [GoFunc("TestAfterFuncCalledImmediately.func1")] () => {
         close(donecʗ1);
     });
     var donecᴛ1 = donec;
@@ -1501,7 +1439,7 @@ public static void TestAfterFuncNotCalledAfterStop(ж<testing.T> t) {
     var (ctx, cancel) = WithCancel(Background());
     var donec = new channel<EmptyStruct>(0);
     var donecʗ1 = donec;
-    var stop = AfterFunc(ctx, () => {
+    var stop = AfterFunc(ctx, [GoFunc("TestAfterFuncNotCalledAfterStop.func1")] () => {
         close(donecʗ1);
     });
     if (!stop()) {
@@ -1524,34 +1462,29 @@ public static void TestAfterFuncNotCalledAfterStop(ж<testing.T> t) {
 }
 
 // This test verifies that canceling a context does not block waiting for AfterFuncs to finish.
-public static void TestAfterFuncCalledAsynchronously(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (ctx, cancel) = WithCancel(Background());
-        var donec = new channel<EmptyStruct>(0);
-        var donecʗ1 = donec;
-        var stop = AfterFunc(ctx, () => {
-            // The channel send blocks until donec is read from.
-            donecʗ1.ᐸꟷ(new EmptyStruct());
-        });
-        var stopʗ1 = stop;
-        defer(() => stopʗ1(), ref ᒐ);
-        cancel();
-        // After cancel returns, read from donec and unblock the AfterFunc.
-        var donecᴛ1 = donec;
-        var selᴛ38 = time.After(veryLongDuration);
-        switch (select(ᐸꟷ(donecᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ38, ꓸꓸꓸ))) {
-        case 0 when donecᴛ1.ꟷᐳ(out _): {
-            break;
-        }
-        case 1 when selᴛ38.ꟷᐳ(out _): {
-            t.Fatalf("AfterFunc not called after context is canceled");
-            break;
-        }}
+public static void TestAfterFuncCalledAsynchronously(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (ctx, cancel) = WithCancel(Background());
+    var donec = new channel<EmptyStruct>(0);
+    var donecʗ1 = donec;
+    var stop = AfterFunc(ctx, [GoFunc("TestAfterFuncCalledAsynchronously.func1")] () => {
+        // The channel send blocks until donec is read from.
+        donecʗ1.ᐸꟷ(new EmptyStruct());
+    });
+    var stopʗ1 = stop;
+    defer(() => stopʗ1(), ref ᒐ);
+    cancel();
+    // After cancel returns, read from donec and unblock the AfterFunc.
+    var donecᴛ1 = donec;
+    var selᴛ38 = time.After(veryLongDuration);
+    switch (select(ᐸꟷ(donecᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ38, ꓸꓸꓸ))) {
+    case 0 when donecᴛ1.ꟷᐳ(out _): {
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case 1 when selᴛ38.ꟷᐳ(out _): {
+        t.Fatalf("AfterFunc not called after context is canceled");
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // customContext is a custom Context implementation.
 partial struct customContext {
@@ -1561,42 +1494,41 @@ partial struct customContext {
     internal error err;
 }
 
-internal static (context.Context, Action) newCustomContext(context.Context parent) {
+internal static (context.Context, context.CancelFunc) newCustomContext(context.Context parent) {
     var c = Ꮡ(new customContext(
         parent: parent,
         donec: new channel<EmptyStruct>(0)
     ));
     var cʗ1 = c;
-    AfterFunc(parent, () => {
+    AfterFunc(parent, [GoFunc("newCustomContext.func1")] () => {
         var cʗ2 = cʗ1;
-        cʗ1.ᏑdoneOnce.Do(() => {
-            cʗ2.err = parent.Err();
+        cʗ1.ᏑdoneOnce.Do([GoFunc("newCustomContext.func1.1")] () => {
+            var evalᴛ1 = parent.Err();
+            cʗ2.err = evalᴛ1;
             close(cʗ2.donec);
         });
     });
     var cʗ3 = c;
-    return (new context_test_package.customContextжContext(c), () => {
+    return (new context_test_package.customContextжContext(c), [GoFunc("newCustomContext.func2")] () => {
         var cʗ4 = cʗ3;
-        cʗ3.ᏑdoneOnce.Do(() => {
+        cʗ3.ᏑdoneOnce.Do([GoFunc("newCustomContext.func2.1")] () => {
             cʗ4.err = Canceled;
             close(cʗ4.donec);
         });
     });
 }
 
-} partial class context_testᴛcustomContext {
-
-internal static (time.Time, bool) Deadline(this ref customContext c) {
+internal static (time.Time, bool) Deadline⁔(/*this*/ ref customContext c) {
     return c.parent.Deadline();
 }
 
-internal static /*<-*/channel<EmptyStruct> Done(this ref customContext c) {
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ ref customContext c) {
     return c.donec.AsRecvOnly();
 }
 
-internal static error Err(this ref customContext c) {
+internal static error Err⁔(/*this*/ ref customContext c) {
     var selᴛ39 = c.donec;
-    switch (trySelect(ᐸꟷ(selᴛ39, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ39, ꓸꓸꓸ))) {
     case 0 when selᴛ39.ꟷᐳ(out _): {
         return c.err;
     }
@@ -1605,11 +1537,9 @@ internal static error Err(this ref customContext c) {
     }}
 }
 
-internal static any Value(this ref customContext c, any key) {
+internal static any Value⁔(/*this*/ ref customContext c, any key) {
     return c.parent.Value(key);
 }
-
-} partial class context_test_package {
 
 // Issue #75533.
 public static partial void TestContextErrDoneRace(ж<testing.T> t) {
@@ -1625,7 +1555,7 @@ public static partial void TestContextErrDoneRace(ж<testing.T> t) {
             }
         }
         var donecᴛ1 = donec;
-        switch (trySelect(ᐸꟷ(donecᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(donecᴛ1, ꓸꓸꓸ))) {
         case 0 when donecᴛ1.ꟷᐳ(out _): {
             break;
         }

@@ -40,13 +40,13 @@ public static void TestMemStats(ж<testing.T> t) {
     var st = @new<Δruntime.MemStats>();
     ReadMemStats(st);
 
-    var nz = error (any x) => {
+    var nz = [GoFunc("TestMemStats.func1")] error (any x) => {
         if (!AreEqual(x, reflect.Zero(reflect.TypeOf(x)).Interface())) {
             return default;
         }
         return fmt.Errorf("zero value"u8);
     };
-    Func<any, error> le(float64 thresh) => error (any x) => {
+    [GoFunc("TestMemStats.func2")] Func<any, error> le(float64 thresh) => [GoFunc("TestMemStats.func2.1")] error (any x) => {
             // These sanity tests aren't necessarily valid
             // with high -test.count values, so only run
             // them once.
@@ -59,7 +59,7 @@ public static void TestMemStats(ж<testing.T> t) {
             }
             return fmt.Errorf("insanely high value (overflow?); want <= %v"u8, thresh);
         };
-    Func<any, error> eq(any x) => error (any y) => {
+    [GoFunc("TestMemStats.func3")] Func<any, error> eq(any x) => [GoFunc("TestMemStats.func3.1")] error (any y) => {
             if (AreEqual(x, y)) {
                 return default;
             }
@@ -100,7 +100,7 @@ public static void TestMemStats(ж<testing.T> t) {
     }
 
     if (st.Sys != st.HeapSys + st.StackSys + st.MSpanSys + st.MCacheSys + st.BuckHashSys + st.GCSys + st.OtherSys) {
-        t.Fatalf("Bad sys value: %+v", st.Value);
+        t.Fatalf("Bad sys value: %+v", st.Value.ΔClone());
     }
 
     if (st.HeapIdle + st.HeapInuse != st.HeapSys) {
@@ -144,7 +144,7 @@ internal static ref readonly @string foo0123456789ˢ => ref foo0123456789ˢᵇ;
 private static readonly @string foo0123456789ˢᵇ = "foo0123456789"u8;
 
 public static void TestStringConcatenationAllocs(ж<testing.T> t) {
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestStringConcatenationAllocs.func1")] () => {
         var b = new slice<byte>(10);
         for (nint i = 0; i < 10; i++) {
             b[i] = (byte)((byte)i + '0');
@@ -329,30 +329,30 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
         stressMultiple = 1;
     }
 
-    return (ж<testing.T> t) => {
-        ж<T> alloc() {
+    return [GoFunc("testFreegc[...].func1")] (ж<testing.T> t) => {
+        [GoFunc("testFreegc[...].func1.1")] ж<T> alloc() {
             // Force heap alloc, plus some light validation of zeroed memory.
             t.Helper();
             var p = runtime_internal_test_package.Escape(GoArrayZero.New<T, Tᴀ>());
             T zero = GoArrayZero.Of<T, Tᴀ>();
             if (!AreEqual(p.ValueSlot, zero)) {
-                t.Fatalf("allocator returned non-zero memory: %v", (p.ValueSlot).OrTypedNilOf());
+                t.Fatalf("allocator returned non-zero memory: %v", (p.ValueSlot.ΔCopy()).OrTypedNilOf());
             }
             return p;
         }
 
-        void free(ж<T> p) {
+        [GoFunc("testFreegc[...].func1.2")] void free(ж<T> p) {
             t.Helper();
             T zero = GoArrayZero.Of<T, Tᴀ>();
             if (!AreEqual(p.ValueSlot, zero)) {
-                t.Fatalf("found non-zero memory before freegc (tests do not modify memory): %v", (p.ValueSlot).OrTypedNilOf());
+                t.Fatalf("found non-zero memory before freegc (tests do not modify memory): %v", (p.ValueSlot.ΔCopy()).OrTypedNilOf());
             }
             runtime_internal_test_package.Freegc(@unsafe.Pointer.FromPinnedBox(p), @unsafe.Sizeof(p.ValueSlot), noscan);
         }
 
         var allocʗ1 = alloc;
         var freeʗ1 = free;
-        t.Run(basicFreeˢ, (ж<testing.T> tΔ1) => {
+        t.Run(basicFreeˢ, [GoFunc("testFreegc[...].func1.3")] (ж<testing.T> tΔ1) => {
             // Test that freeing a live heap object doesn't crash.
             foreach (var _ᴛ1 in range(100)) {
                 var p = allocʗ1();
@@ -360,7 +360,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
             }
         });
 
-        t.Run(stackFreeˢ, (ж<testing.T> tΔ2) => {
+        t.Run(stackFreeˢ, [GoFunc("testFreegc[...].func1.4")] (ж<testing.T> tΔ2) => {
             // Test that freeing a stack object doesn't crash.
             foreach (var _ᴛ2 in range(100)) {
                 ref var x = ref heap(new array<byte>(32), out var Ꮡx);
@@ -378,10 +378,10 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
         // makes these tests convenient).
 
         var allocʗ2 = alloc;
-        t.Run(allocsBaselineˢ, (ж<testing.T> tΔ3) => {
+        t.Run(allocsBaselineˢ, [GoFunc("testFreegc[...].func1.5")] (ж<testing.T> tΔ3) => {
             // Baseline result without any explicit free.
             var allocʗ3 = allocʗ2;
-            var allocs = testing.AllocsPerRun(100, () => {
+            var allocs = testing.AllocsPerRun(100, [GoFunc("testFreegc[...].func1.5.1")] () => {
                 foreach (var _ᴛ3 in range(100)) {
                     var p = allocʗ3();
                     _ = p;
@@ -396,7 +396,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
 
         var allocʗ4 = alloc;
         var freeʗ2 = free;
-        t.Run(allocsWithFreeˢ, (ж<testing.T> tΔ4) => {
+        t.Run(allocsWithFreeˢ, [GoFunc("testFreegc[...].func1.6")] (ж<testing.T> tΔ4) => {
             // Same allocations, but now using explicit free so that
             // no allocs get reported. (Again, not the desired long-term behavior).
             if (runtime_internal_test_package.SizeSpecializedMallocEnabled && !noscan) {
@@ -409,7 +409,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
             }
             var allocʗ5 = allocʗ4;
             var freeʗ3 = freeʗ2;
-            var allocs = testing.AllocsPerRun(100, () => {
+            var allocs = testing.AllocsPerRun(100, [GoFunc("testFreegc[...].func1.6.1")] () => {
                 foreach (var _ᴛ4 in range(100)) {
                     var p = allocʗ5();
                     freeʗ3(p);
@@ -422,7 +422,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
 
         var allocʗ6 = alloc;
         var freeʗ4 = free;
-        t.Run(freeMultipleˢ, (ж<testing.T> tΔ5) => {
+        t.Run(freeMultipleˢ, [GoFunc("testFreegc[...].func1.7")] (ж<testing.T> tΔ5) => {
             // Multiple allocations outstanding before explicitly freeing,
             // but still within the limit of our smallest free list size
             // so that no allocs are reported. (Again, not long-term behavior).
@@ -438,7 +438,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
             ref var s = ref heap<slice<ж<T>>>(new slice<ж<T>>(0, maxOutstanding), out var Ꮡs);
             var allocʗ7 = allocʗ6;
             var freeʗ5 = freeʗ4;
-            var allocs = testing.AllocsPerRun(100 * stressMultiple, () => {
+            var allocs = testing.AllocsPerRun(100 * stressMultiple, [GoFunc("testFreegc[...].func1.7.1")] () => {
                 Ꮡs.ValueSlot = Ꮡs.ValueSlot[..0];
                 foreach (var _ᴛ5 in range(maxOutstanding)) {
                     var p = allocʗ7();
@@ -464,7 +464,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
 
         var allocʗ8 = alloc;
         var freeʗ6 = free;
-        t.Run(freeManyˢ, (ж<testing.T> tΔ6) => {
+        t.Run(freeManyˢ, [GoFunc("testFreegc[...].func1.8")] (ж<testing.T> tΔ6) => {
             var sᴷ = new stackAppend<ж<T>>();
             // Confirm we are graceful if we have more freed elements at once
             // than the max free list size.
@@ -484,7 +484,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
 
         var allocʗ9 = alloc;
         var freeʗ7 = free;
-        t.Run(duplicateCheckˢ, (ж<testing.T> tΔ7) => {
+        t.Run(duplicateCheckˢ, [GoFunc("testFreegc[...].func1.9")] (ж<testing.T> tΔ7) => {
             var sᴷ = new stackAppend<ж<T>>(moves: true);
             // A simple duplicate allocation test. We track what should be the set
             // of live pointers in a map across a series of allocs and frees,
@@ -504,7 +504,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
                     s = append(sᴷ, s, p);
                 }
                 // Explicitly free those pointers, removing them from the live map.
-                s = move2heap(sᴷ, s);
+                s = builtin.move2heap(sᴷ, s);
                 foreach (var k in range(len(s))) {
                     var p = s[k];
                     s[k] = default;
@@ -517,7 +517,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
 
         var allocʗ10 = alloc;
         var freeʗ8 = free;
-        t.Run(freeOtherGoroutineˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ8) => {
+        t.Run(freeOtherGoroutineˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testFreegc[...].func1.10")] (ж<testing.T> tΔ8) => {
             // Use explicit free, but the free happens on a different goroutine than the alloc.
             // This also lightly simulates how the free code sees P migration or flushing
             // the mcache, assuming we have > 1 P. (Not using testing.AllocsPerRun here).
@@ -530,17 +530,12 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
                         Ꮡwg.Add(1);
                         var chʗ1 = ch;
                         var freeʗ9 = freeʗ8;
-                        goǃ(() => {
-                            GoFrame ᒐ = default;
-                            try {
-                                defer(Ꮡwg.Done, ref ᒐ);
-                                foreach (var p in chʗ1) {
-                                    freeʗ9(p);
-                                }
+                        goǃ([GoFunc("testFreegc[...].func1.10.1")] () => { GoFrame ᒐ = default; try {
+                            defer(Ꮡwg.Done, ref ᒐ);
+                            foreach (var p in chʗ1) {
+                                freeʗ9(p);
                             }
-                            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                            finally { ᒐ.Run(); }
-                        });
+                        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
                     }
                     foreach (var _ᴛ10 in range(100)) {
                         var p = allocʗ10();
@@ -554,7 +549,7 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
 
         var allocʗ11 = alloc;
         var freeʗ10 = free;
-        t.Run(manyGoroutinesˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ9) => {
+        t.Run(manyGoroutinesˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testFreegc[...].func1.11")] (ж<testing.T> tΔ9) => {
             // Allocate across multiple goroutines, freeing on the same goroutine.
             // TODO: probably remove the duplicate checking here; not that useful.
             var counts = slice<nint>([1, 2, 4, 8, 10 * stressMultiple]);
@@ -564,25 +559,20 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
                     Ꮡwg.Add(1);
                     var allocʗ12 = allocʗ11;
                     var freeʗ11 = freeʗ10;
-                    goǃ(() => {
-                        GoFrame ᒐ = default;
-                        try {
-                            defer(Ꮡwg.Done, ref ᒐ);
-                            var live = new map<uintptr, bool>();
-                            foreach (var _ᴛ12 in range(100 * stressMultiple)) {
-                                var p = allocʗ12();
-                                var uptr = (uintptr)p;
-                                if (live[uptr]) {
-                                    throw panic("TestFreeLive: found duplicate pointer");
-                                }
-                                live[uptr] = true;
-                                freeʗ11(p);
-                                delete(live, uptr);
+                    goǃ([GoFunc("testFreegc[...].func1.11.1")] () => { GoFrame ᒐ = default; try {
+                        defer(Ꮡwg.Done, ref ᒐ);
+                        var live = new map<uintptr, bool>();
+                        foreach (var _ᴛ12 in range(100 * stressMultiple)) {
+                            var p = allocʗ12();
+                            var uptr = (uintptr)p;
+                            if (live[uptr]) {
+                                throw panic("TestFreeLive: found duplicate pointer");
                             }
+                            live[uptr] = true;
+                            freeʗ11(p);
+                            delete(live, uptr);
                         }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    });
+                    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
                 }
                 Ꮡwg.Wait();
             }
@@ -590,98 +580,93 @@ internal static Action<ж<testing.T>> testFreegc<T, Tᴀ>(bool noscan)
 
         var allocʗ13 = alloc;
         var freeʗ12 = free;
-        t.Run(assistCreditˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ10) => {
-            GoFrame ᒐ = default;
-            try {
-                // Allocate and free using the same span class repeatedly while
-                // verifying it results in a net zero change in assist credit.
-                // This helps double-check our manipulation of the assist credit
-                // during mallocgc/freegc, including in cases when there is
-                // internal fragmentation when the requested mallocgc size is
-                // smaller than the size class.
-                //
-                // See https://go.dev/cl/717520 for some additional discussion,
-                // including how we can deliberately cause the test to fail currently
-                // if we purposefully introduce some assist credit bugs.
-                if (runtime_internal_test_package.SizeSpecializedMallocEnabled && !noscan) {
-                    // TODO(thepudds): skip this test at this point in the stack; later CL has
-                    // integration with sizespecializedmalloc.
-                    tΔ10.Skip(temporarilySkipAssistˢ);
-                }
-                if (!runtime_internal_test_package.RuntimeFreegcEnabled) {
-                    tΔ10.Skip(skippingAssistCreditTestˢ);
-                }
+        t.Run(assistCreditˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testFreegc[...].func1.12")] (ж<testing.T> tΔ10) => { GoFrame ᒐ = default; try {
+            // Allocate and free using the same span class repeatedly while
+            // verifying it results in a net zero change in assist credit.
+            // This helps double-check our manipulation of the assist credit
+            // during mallocgc/freegc, including in cases when there is
+            // internal fragmentation when the requested mallocgc size is
+            // smaller than the size class.
+            //
+            // See https://go.dev/cl/717520 for some additional discussion,
+            // including how we can deliberately cause the test to fail currently
+            // if we purposefully introduce some assist credit bugs.
+            if (runtime_internal_test_package.SizeSpecializedMallocEnabled && !noscan) {
+                // TODO(thepudds): skip this test at this point in the stack; later CL has
+                // integration with sizespecializedmalloc.
+                tΔ10.Skip(temporarilySkipAssistˢ);
+            }
+            if (!runtime_internal_test_package.RuntimeFreegcEnabled) {
+                tΔ10.Skip(skippingAssistCreditTestˢ);
+            }
 
-                // Use a background goroutine to continuously run the GC.
-                var done = new channel<EmptyStruct>(0);
-                defer(ᴛ1 => close(ᴛ1), done, ref ᒐ);
-                var doneʗ1 = done;
-                goǃ(() => {
-                    for (;;) {
-                        var doneᴛ1 = doneʗ1;
-                        switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                        case 0 when doneᴛ1.ꟷᐳ(out _): {
-                            return;
-                        }
-                        default: {
-                            Δruntime.GC();
-                            break;
-                        }}
+            // Use a background goroutine to continuously run the GC.
+            var done = new channel<EmptyStruct>(0);
+            defer(ᴛ1 => close(ᴛ1), done, ref ᒐ);
+            var doneʗ1 = done;
+            goǃ([GoFunc("testFreegc[...].func1.12.1")] () => {
+                for (;;) {
+                    var doneᴛ1 = doneʗ1;
+                    switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+                    case 0 when doneᴛ1.ꟷᐳ(out _): {
+                        return;
                     }
-                });
+                    default: {
+                        Δruntime.GC();
+                        break;
+                    }}
+                }
+            });
 
-                // If making changes related to this test, consider testing locally with
-                // larger counts, like 100K or 1M.
-                var counts = slice<nint>([1, 2, 10, 100 * stressMultiple]);
-                // Dropping down to GOMAXPROCS=1 might help reduce noise.
-                defer(GOMAXPROCS, GOMAXPROCS(1), ref ᒐ);
-                var size = (int64)@unsafe.Sizeof(GoArrayZero.New<T, Tᴀ>().ValueSlot);
-                foreach (var (_, count) in range(counts)) {
-                    // Start by forcing a GC to reset this g's assist credit
-                    // and perhaps help us get a cleaner measurement of GC cycle count.
-                    Δruntime.GC();
-                    foreach (var i in range(count)) {
-                        // We disable preemption to reduce other code's ability to adjust this g's
-                        // assist credit or otherwise change things while we are measuring.
-                        runtime_internal_test_package.Acquirem();
+            // If making changes related to this test, consider testing locally with
+            // larger counts, like 100K or 1M.
+            var counts = slice<nint>([1, 2, 10, 100 * stressMultiple]);
+            // Dropping down to GOMAXPROCS=1 might help reduce noise.
+            defer(GOMAXPROCS, GOMAXPROCS(1), ref ᒐ);
+            var size = (int64)@unsafe.Sizeof(GoArrayZero.New<T, Tᴀ>().ValueSlot);
+            foreach (var (_, count) in range(counts)) {
+                // Start by forcing a GC to reset this g's assist credit
+                // and perhaps help us get a cleaner measurement of GC cycle count.
+                Δruntime.GC();
+                foreach (var i in range(count)) {
+                    // We disable preemption to reduce other code's ability to adjust this g's
+                    // assist credit or otherwise change things while we are measuring.
+                    runtime_internal_test_package.Acquirem();
 
-                        // We do two allocations per loop, with the second allocation being
-                        // the one we measure. The first allocation tries to ensure at least one
-                        // reusable object on the mspan's free list when we do our measured allocation.
-                        var p = allocʗ13();
-                        freeʗ12(p);
+                    // We do two allocations per loop, with the second allocation being
+                    // the one we measure. The first allocation tries to ensure at least one
+                    // reusable object on the mspan's free list when we do our measured allocation.
+                    var p = allocʗ13();
+                    freeʗ12(p);
 
-                        // Now do our primary allocation of interest, bracketed by measurements.
-                        // We measure more than we strictly need (to log details in case of a failure).
-                        var creditStart = runtime_internal_test_package.AssistCredit();
-                        var blackenStart = runtime_internal_test_package.GcBlackenEnable();
-                        p = allocʗ13();
-                        var blackenAfterAlloc = runtime_internal_test_package.GcBlackenEnable();
-                        var creditAfterAlloc = runtime_internal_test_package.AssistCredit();
-                        freeʗ12(p);
-                        var blackenEnd = runtime_internal_test_package.GcBlackenEnable();
-                        var creditEnd = runtime_internal_test_package.AssistCredit();
+                    // Now do our primary allocation of interest, bracketed by measurements.
+                    // We measure more than we strictly need (to log details in case of a failure).
+                    var creditStart = runtime_internal_test_package.AssistCredit();
+                    var blackenStart = runtime_internal_test_package.GcBlackenEnable();
+                    p = allocʗ13();
+                    var blackenAfterAlloc = runtime_internal_test_package.GcBlackenEnable();
+                    var creditAfterAlloc = runtime_internal_test_package.AssistCredit();
+                    freeʗ12(p);
+                    var blackenEnd = runtime_internal_test_package.GcBlackenEnable();
+                    var creditEnd = runtime_internal_test_package.AssistCredit();
 
-                        runtime_internal_test_package.Releasem();
-                        runtime_internal_test_package.GoschedIfBusy();
+                    runtime_internal_test_package.Releasem();
+                    runtime_internal_test_package.GoschedIfBusy();
 
-                        var delta = creditEnd - creditStart;
-                        if (delta != 0) {
-                            tΔ10.Logf("assist credit non-zero delta: %d", delta);
-                            tΔ10.Logf("\t| size: %d i: %d count: %d", size, i, count);
-                            tΔ10.Logf("\t| credit before: %d credit after: %d", creditStart, creditEnd);
-                            tΔ10.Logf("\t| alloc delta: %d free delta: %d",
-                                creditAfterAlloc - creditStart, creditEnd - creditAfterAlloc);
-                            tΔ10.Logf("\t| gcBlackenEnable (start / after alloc / end): %v/%v/%v",
-                                blackenStart, blackenAfterAlloc, blackenEnd);
-                            tΔ10.FailNow();
-                        }
+                    var delta = creditEnd - creditStart;
+                    if (delta != 0) {
+                        tΔ10.Logf("assist credit non-zero delta: %d", delta);
+                        tΔ10.Logf("\t| size: %d i: %d count: %d", size, i, count);
+                        tΔ10.Logf("\t| credit before: %d credit after: %d", creditStart, creditEnd);
+                        tΔ10.Logf("\t| alloc delta: %d free delta: %d",
+                            creditAfterAlloc - creditStart, creditEnd - creditAfterAlloc);
+                        tΔ10.Logf("\t| gcBlackenEnable (start / after alloc / end): %v/%v/%v",
+                            blackenStart, blackenAfterAlloc, blackenEnd);
+                        tΔ10.FailNow();
                     }
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     };
 }
 
@@ -694,18 +679,13 @@ private sealed class ᴀ500 : IGoArrayDims { public static nint[] Dims { get; } 
 private sealed class ᴀ512 : IGoArrayDims { public static nint[] Dims { get; } = [512]; }
 private sealed class ᴀ64 : IGoArrayDims { public static nint[] Dims { get; } = [64]; }
 
-public static void TestPageCacheLeak(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(GOMAXPROCS, GOMAXPROCS(1), ref ᒐ);
-        var leaked = runtime_internal_test_package.PageCachePagesLeaked();
-        if (leaked != 0) {
-            t.Fatalf("found %d leaked pages in page caches", leaked);
-        }
+public static void TestPageCacheLeak(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(GOMAXPROCS, GOMAXPROCS(1), ref ᒐ);
+    var leaked = runtime_internal_test_package.PageCachePagesLeaked();
+    if (leaked != 0) {
+        t.Fatalf("found %d leaked pages in page caches", leaked);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string gcPhysˢ => ref gcPhysˢᵇ;
@@ -784,7 +764,7 @@ public static void TestArenaCollision(ж<testing.T> t) {
             t.Skipf("failed to reserve memory at next arena hint [%#x, %#x)", start, end);
         }
         t.Logf("reserved [%#x, %#x)", start, end);
-        disallowed = append(disallowedᴷ, disallowed, new uintptr[]{start, end}.array());
+        disallowed = append(disallowedᴷ, disallowed, array<uintptr>([start, end]));
 
         (var hint, ok) = runtime_internal_test_package.NextArenaHint();
         if (!ok) {
@@ -903,7 +883,7 @@ internal static ж<nint> n = flag.Int("n", 1000, "number of goroutines");
 public static void BenchmarkGoroutineSelect(ж<testing.B> b) {
     var quit = new channel<EmptyStruct>(0);
     var quitʗ1 = quit;
-    var read = (channel<EmptyStruct> ch) => {
+    var read = [GoFunc("BenchmarkGoroutineSelect.func1")] (channel<EmptyStruct> ch) => {
         for (;;) {
             var chᴛ1 = ch;
             var quitᴛ1 = quitʗ1;
@@ -923,7 +903,7 @@ public static void BenchmarkGoroutineSelect(ж<testing.B> b) {
 }
 
 public static void BenchmarkGoroutineBlocking(ж<testing.B> b) {
-    var read = (channel<EmptyStruct> ch) => {
+    var read = [GoFunc("BenchmarkGoroutineBlocking.func1")] (channel<EmptyStruct> ch) => {
         for (;;) {
             var (_, ok) = ᐸꟷ(ch, ꟷ); if (!ok) {
                 return;
@@ -934,7 +914,7 @@ public static void BenchmarkGoroutineBlocking(ж<testing.B> b) {
 }
 
 public static void BenchmarkGoroutineForRange(ж<testing.B> b) {
-    var read = (channel<EmptyStruct> ch) => {
+    var read = [GoFunc("BenchmarkGoroutineForRange.func1")] (channel<EmptyStruct> ch) => {
         foreach (var _ᴛ1 in ch) {
         }
     };
@@ -976,7 +956,7 @@ public static partial void BenchmarkGoroutineIdle(ж<testing.B> Ꮡb) {
 
     var quit = new channel<EmptyStruct>(0);
     var quitʗ1 = quit;
-    void fn() {
+    [GoFunc("BenchmarkGoroutineIdle.func1")] void fn() {
         ᐸꟷ(quitʗ1);
     }
     for (nint i = 0; i < n.Value; i++) {

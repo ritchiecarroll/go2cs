@@ -72,7 +72,7 @@ public static void TestSamples(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestSamples.func1")] (ж<testing.T> tΔ1) => {
             var r = NewReader(new zstd_internal_test_package.strings_ReaderжReader(strings.NewReader(testʗ1.compressed)));
             var (got, err) = io.ReadAll(new zstd_internal_test_package.zstd_ReaderжReader(r));
             if (err != nil) {
@@ -96,7 +96,7 @@ public static void TestReset(ж<testing.T> t) {
         var inputʗ1 = input;
         var rʗ1 = r;
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestReset.func1")] (ж<testing.T> tΔ1) => {
             inputʗ1.Reset(testʗ1.compressed);
             rʗ1.Reset(new zstd_internal_test_package.strings_ReaderжReader(inputʗ1));
             var (got, err) = io.ReadAll(new zstd_internal_test_package.zstd_ReaderжReader(rʗ1));
@@ -118,7 +118,7 @@ internal static error bigDataErr;
 
 // bigData returns the contents of our large test file repeated multiple times.
 internal static slice<byte> bigData(testing.TB t) {
-    ᏑbigDataOnce.Do(() => {
+    ᏑbigDataOnce.Do([GoFunc("bigData.func1")] () => {
         (bigDataBytes, bigDataErr) = os.ReadFile(testdataIsaacNewtonˢ);
         if (bigDataErr == nil) {
             bigDataBytes = bytes.Repeat(bigDataBytes, 20);
@@ -157,7 +157,7 @@ internal static slice<byte> zstdBigData(testing.TB t) {
     @string zstd = findZstd(t);
 
     var inputʗ1 = input;
-    ᏑzstdBigOnce.Do(() => {
+    ᏑzstdBigOnce.Do([GoFunc("zstdBigData.func1")] () => {
         var cmd = exec.Command(zstd, "-z");
         cmd.Stdin = new zstd_internal_test_package.bytes_ReaderжReader(bytes.NewReader(inputʗ1));
         ref var compressed = ref heap(new bytes.Buffer(), out var Ꮡcompressed);
@@ -238,7 +238,7 @@ public static void TestAlloc(ж<testing.T> t) {
     var compressedʗ1 = compressed;
     var inputʗ1 = input;
     var rʗ1 = r;
-    var c = testing.AllocsPerRun(10, () => {
+    var c = testing.AllocsPerRun(10, [GoFunc("TestAlloc.func1")] () => {
         inputʗ1.Reset(compressedʗ1);
         rʗ1.Reset(new zstd_internal_test_package.bytes_ReaderжReader(inputʗ1));
         io.Copy(io.Discard, new zstd_internal_test_package.zstd_ReaderжReader(rʗ1));
@@ -266,7 +266,7 @@ public static void TestFileSamples(ж<testing.T> t) {
             continue;
         }
 
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestFileSamples.func1")] (ж<testing.T> tΔ1) => {
             var (f, errΔ1) = os.Open(filepath.Join(testdataˢ, name));
             if (errΔ1 != nil) {
                 tΔ1.Fatal(errΔ1);
@@ -292,7 +292,7 @@ internal static readonly object expectedErrorˢ = (@string)"expected error"u8;
 
 public static void TestReaderBad(ж<testing.T> t) {
     foreach (var (i, s) in range(badStrings)) {
-        t.Run(fmt.Sprintf("badStrings#%d"u8, i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("badStrings#%d"u8, i), [GoFunc("TestReaderBad.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = io.Copy(io.Discard, new zstd_internal_test_package.zstd_ReaderжReader(NewReader(new zstd_internal_test_package.strings_ReaderжReader(strings.NewReader(s)))));
             if (err == nil) {
                 tΔ1.Error(expectedErrorˢ);

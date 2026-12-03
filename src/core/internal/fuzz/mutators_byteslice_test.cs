@@ -7,7 +7,6 @@ using bytes = bytes_package;
 using fmt = fmt_package;
 using testing = testing_package;
 using static global::go.@internal.fuzz_package;
-using static fuzz_internal_test_package;
 
 partial class fuzz_internal_test_package {
 
@@ -17,41 +16,37 @@ internal partial struct mockRand {
     internal bool b;
 }
 
-} partial class fuzz_internal_testᴛmockRand {
-
-internal static uint32 uint32(this ref mockRand mr) {
+internal static uint32 uint32⁔(/*this*/ ref mockRand mr) {
     nint c = mr.values[mr.counter];
     mr.counter++;
     return (uint32)c;
 }
 
-internal static nint intn(this ref mockRand mr, nint n) {
+internal static nint intn⁔(/*this*/ ref mockRand mr, nint n) {
     nint c = mr.values[mr.counter];
     mr.counter++;
     return rem(c, n);
 }
 
-internal static uint32 uint32n(this ref mockRand mr, uint32 n) {
+internal static uint32 uint32n⁔(/*this*/ ref mockRand mr, uint32 n) {
     nint c = mr.values[mr.counter];
     mr.counter++;
     return (uint32)c % n;
 }
 
-internal static bool @bool(this ref mockRand mr) {
+internal static bool bool⁔(/*this*/ ref mockRand mr) {
     var b = mr.b;
     mr.b = !mr.b;
     return b;
 }
 
-internal static void save(this ref mockRand mr, ж<uint64> _Δp1, ж<uint64> _Δp2) {
+internal static void save⁔(/*this*/ ref mockRand mr, ж<uint64> _Δp1, ж<uint64> _Δp2) {
     throw panic("unimplemented");
 }
 
-internal static void restore(this ref mockRand mr, uint64 _Δp1, uint64 _Δp2) {
+internal static void restore⁔(/*this*/ ref mockRand mr, uint64 _Δp1, uint64 _Δp2) {
     throw panic("unimplemented");
 }
-
-} partial class fuzz_internal_test_package {
 
 internal partial struct TestByteSliceMutators_type /*dyn*/ {
     internal @string name;
@@ -177,7 +172,7 @@ public static void TestByteSliceMutators(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestByteSliceMutators.func1")] (ж<testing.T> tΔ1) => {
             var r = Ꮡ(new mockRand(values: [0, 1, 2, 3, 4, 5]));
             if (tcʗ1.randVals != nil) {
                 r.values = tcʗ1.randVals;
@@ -197,7 +192,7 @@ internal partial struct BenchmarkByteSliceMutators_tests /*dyn*/ {
 }
 
 public static void BenchmarkByteSliceMutators(ж<testing.B> b) {
-    var tests = new BenchmarkByteSliceMutators_tests[]{
+    var tests = array<BenchmarkByteSliceMutators_tests>([
         new("RemoveBytes", byteSliceRemoveBytes),
         new("InsertRandomBytes", byteSliceInsertRandomBytes),
         new("DuplicateBytes", byteSliceDuplicateBytes),
@@ -216,18 +211,18 @@ public static void BenchmarkByteSliceMutators(ж<testing.B> b) {
         new("OverwriteConstantBytes", byteSliceOverwriteConstantBytes),
         new("ShuffleBytes", byteSliceShuffleBytes),
         new("SwapBytes", byteSliceSwapBytes)
-    }.array();
+    ]);
 
     foreach (var (_, vᴛ1) in range(tests.ΔRangeSnapshot())) {
         ref var tc = ref heap(new BenchmarkByteSliceMutators_tests(), out var Ꮡtc);
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        b.Run(tc.name, (ж<testing.B> bΔ1) => {
+        b.Run(tc.name, [GoFunc("BenchmarkByteSliceMutators.func1")] (ж<testing.B> bΔ1) => {
             for (nint sizeᴛ1 = 64; sizeᴛ1 <= 1024; sizeᴛ1 *= 2) {
                 var size = sizeᴛ1;
                 var tcʗ2 = tcʗ1;
-                bΔ1.Run(fmt.Sprintf("%d"u8, size), (ж<testing.B> bΔ2) => {
+                bΔ1.Run(fmt.Sprintf("%d"u8, size), [GoFunc("BenchmarkByteSliceMutators.func1.1")] (ж<testing.B> bΔ2) => {
                     var m = Ꮡ(new mutator(r: new global::go.@internal.fuzz_package.pcgRandжmutatorRand(newPcgRand())));
                     var input = new slice<byte>(size);
                     for (nint i = 0; i < (~bΔ2).N; i++) {

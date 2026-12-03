@@ -12,8 +12,6 @@ using static go.mime_package;
 partial class mime_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string iso88591ˢ => ref iso88591ˢᵇ;
-private static readonly @string iso88591ˢᵇ = "iso-8859-1"u8;
 internal static ref readonly @string c3A9ˢ => ref c3A9ˢᵇ;
 private static readonly @string c3A9ˢᵇ = "=C3=A9"u8;
 internal static ref readonly @string gICAˢ => ref gICAˢᵇ;
@@ -204,7 +202,7 @@ public static void TestCharsetDecoder(ж<testing.T> t) {
         nint i = 0;
             var testʗ1 = test;
         var dec = Ꮡ(new WordDecoder(
-            CharsetReader: (@string charset, Δio.Reader input) => {
+            CharsetReader: [GoFunc("TestCharsetDecoder.func1")] (@string charset, Δio.Reader input) => {
                 if (charset != testʗ1.charsets[i]) {
                     t.Errorf("DecodeHeader(%q), got charset %q, want %q", testʗ1.src, charset, testʗ1.charsets[i]);
                 }
@@ -240,7 +238,7 @@ internal static readonly object decodeHeaderShouldReturnˢ = (@string)"DecodeHea
 
 public static void TestCharsetDecoderError(ж<testing.T> t) {
     var dec = Ꮡ(new WordDecoder(
-        CharsetReader: (@string charset, Δio.Reader input) => (default, errors.New(testErrorˢ))
+        CharsetReader: [GoFunc("TestCharsetDecoderError.func1")] (@string charset, Δio.Reader input) => (default, errors.New(testErrorˢ))
     ));
 
     var (_, err) = dec.DecodeHeader(charsetQFooˢ); if (err == nil) {

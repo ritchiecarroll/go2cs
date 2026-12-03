@@ -19,8 +19,7 @@ using encoding;
 using global::go.@internal;
 using reflectlite = global::go.@internal.reflectlite_package;
 using static global::go.@internal.reflectlite_internal_test_package;
-using ꓸꓸꓸPoint = Span<reflectlite_test_package.Point>;
-using static reflectlite_test_package;
+using ꓸꓸꓸPoint = variadic<reflectlite_test_package.Point>;
 
 partial class reflectlite_test_package {
 
@@ -492,7 +491,7 @@ public static void TestCanSetField(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.val.Type().Name(), (ж<testing.T> tΔ1) => {
+        t.Run(tt.val.Type().Name(), [GoFunc("TestCanSetField.func1")] (ж<testing.T> tΔ1) => {
             foreach (var (_, tc) in range(ttʗ1.cases)) {
                 var f = ttʗ1.val;
                 foreach (var (_, i) in range(tc.index)) {
@@ -519,8 +518,8 @@ internal static slice<pair> valueToStringTests = slice<pair>([
     new((@string)"abc", "abc"),
     new(new T(123, 456.75D, "hello", Ꮡ_i), "reflectlite_test.T{123, 456.75, hello, *int(&7)}"),
     new(@new<channel<ж<T>>>(), "*chan *reflectlite_test.T(&chan *reflectlite_test.T)"),
-    new(new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.array(), "[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}"),
-    new(Ꮡ(new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.array()), "*[10]int(&[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})"),
+    new(array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), "[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}"),
+    new(Ꮡ(array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])), "*[10]int(&[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})"),
     new(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), "[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}"),
     new(Ꮡ(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])), "*[]int(&[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})")
 ]);
@@ -601,7 +600,7 @@ internal static ref readonly @string funcˢ => ref funcˢᵇ;
 private static readonly @string funcˢᵇ = "func()"u8;
 
 public static void TestFunctionValue(ж<testing.T> t) {
-    any x = () => {
+    any x = [GoFunc("TestFunctionValue.func1")] () => {
     };
     var v = ValueOf(x);
     if (fmt.Sprint(reflectlite_internal_test_package.ToInterface(v)) != fmt.Sprint(x)) {
@@ -671,7 +670,7 @@ partial struct DeepEqualTest {
 // Simple functions for DeepEqual tests.
 internal static Action fn1; // nil.
 internal static Action fn2; // nil.
-internal static Action fn3 = () => {
+internal static Action fn3 = [GoFunc("init.func1")] () => {
     fn1();
 };                          // Not nil.
 
@@ -706,7 +705,7 @@ internal static slice<DeepEqualTest> typeOfTests = slice<DeepEqualTest>([
     new((float32)0.5F, (float32)0.5F, true),
     new((@string)"hello", (@string)"hello", true),
     new(new slice<nint>(10), new slice<nint>(10), true),
-    new(Ꮡ(new nint[]{1, 2, 3}.array()), Ꮡ(new nint[]{1, 2, 3}.array()), true),
+    new(Ꮡ(array<nint>([1, 2, 3])), Ꮡ(array<nint>([1, 2, 3])), true),
     new(new Basic(1, 0.5F), new Basic(1, 0.5F), true),
     new((error)default, (error)default, true),
     new(new map<nint, @string>{[1] = "one", [2] = "two"}, new map<nint, @string>{[2] = "two", [1] = "one"}, true),
@@ -719,7 +718,7 @@ internal static slice<DeepEqualTest> typeOfTests = slice<DeepEqualTest>([
     new((float32)0.5F, (float32)0.6F, false),
     new((@string)"hello", (@string)"hey", false),
     new(new slice<nint>(10), new slice<nint>(11), false),
-    new(Ꮡ(new nint[]{1, 2, 3}.array()), Ꮡ(new nint[]{1, 2, 4}.array()), false),
+    new(Ꮡ(array<nint>([1, 2, 3])), Ꮡ(array<nint>([1, 2, 4])), false),
     new(new Basic(1, 0.5F), new Basic(1, 0.6F), false),
     new(new Basic(1, 0F), new Basic(2, 0F), false),
     new(new map<nint, @string>{[1] = "one", [3] = "two"}, new map<nint, @string>{[2] = "two", [1] = "one"}, false),
@@ -732,8 +731,8 @@ internal static slice<DeepEqualTest> typeOfTests = slice<DeepEqualTest>([
     new((fn3).OrTypedNilFunc(), (fn3).OrTypedNilFunc(), false),
     new(slice<slice<nint>>([[1]]), slice<slice<nint>>([[2]]), false),
     new(math.NaN(), math.NaN(), false),
-    new(Ꮡ(new float64[]{math.NaN()}.array()), Ꮡ(new float64[]{math.NaN()}.array()), false),
-    new(Ꮡ(new float64[]{math.NaN()}.array()), new self(), true),
+    new(Ꮡ(array<float64>([math.NaN()])), Ꮡ(array<float64>([math.NaN()])), false),
+    new(Ꮡ(array<float64>([math.NaN()])), new self(), true),
     new(slice<float64>([math.NaN()]), slice<float64>([math.NaN()]), false),
     new(slice<float64>([math.NaN()]), new self(), true),
     new(new map<float64, float64>{[math.NaN()] = 1D}, new map<float64, float64>{[1D] = 2D}, false),
@@ -751,8 +750,8 @@ internal static slice<DeepEqualTest> typeOfTests = slice<DeepEqualTest>([
     new((nint)1, 1.0D, false),
     new((int32)1, (int64)1, false),
     new(0.5D, (@string)"hello", false),
-    new(slice<nint>([1, 2, 3]), new nint[]{1, 2, 3}.array(), false),
-    new(Ꮡ(new any[]{(nint)1, (nint)2, (nint)4}.array()), Ꮡ(new any[]{(nint)1, (nint)2, (@string)"s"}.array()), false),
+    new(slice<nint>([1, 2, 3]), array<nint>([1, 2, 3]), false),
+    new(Ꮡ(array<any>([(nint)1, (nint)2, (nint)4])), Ꮡ(array<any>([(nint)1, (nint)2, (@string)"s"])), false),
     new(new Basic(1, 0.5F), new NotBasic(new Basic(1, 0.5F)), false),
     new(new map<nuint, @string>{[1] = "one", [2] = "two"}, new map<nint, @string>{[2] = "two", [1] = "one"}, false),
 
@@ -910,32 +909,30 @@ partial struct Point {
     internal nint x, y;
 }
 
-} partial class reflectlite_testᴛPoint {
-
 // This will be index 0.
-public static nint AnotherMethod(this Point p, nint scale) {
+internal static nint AnotherMethod⁔(/*this*/ Point p, nint scale) {
     return -1;
 }
 
 // This will be index 1.
-public static nint Dist(this Point p, nint scale) {
+internal static nint Dist⁔(/*this*/ Point p, nint scale) {
     //println("Point.Dist", p.x, p.y, scale)
     return p.x * p.x * scale + p.y * p.y * scale;
 }
 
 // This will be index 2.
-public static nint GCMethod(this Point p, nint k) {
+internal static nint GCMethod⁔(/*this*/ Point p, nint k) {
     Δruntime.GC();
     return k + p.x;
 }
 
 // This will be index 3.
-public static void NoArgs(this Point p) {
+internal static void NoArgs⁔(/*this*/ Point p) {
     // Exercise no-argument/no-result paths.
 }
 
 // This will be index 4.
-public static nint TotalDist(this Point p, params ꓸꓸꓸPoint pointsʗp) {
+internal static nint TotalDist⁔(/*this*/ Point p, params ꓸꓸꓸPoint pointsʗp) {
     var points = pointsʗp.sslice();
 
     nint tot = 0;
@@ -946,8 +943,6 @@ public static nint TotalDist(this Point p, params ꓸꓸꓸPoint pointsʗp) {
     }
     return tot;
 }
-
-} partial class reflectlite_test_package {
 
 partial struct D1 {
     internal nint d;
@@ -1014,7 +1009,7 @@ internal static void noAlloc(ж<testing.T> t, nint n, Action<nint> f) {
         t.Skip(skippingGomaxprocs1ˢ);
     }
     nint i = -1;
-    var allocs = testing.AllocsPerRun(n, () => {
+    var allocs = testing.AllocsPerRun(n, [GoFunc("noAlloc.func1")] () => {
         f(i);
         i++;
     });
@@ -1024,7 +1019,7 @@ internal static void noAlloc(ж<testing.T> t, nint n, Action<nint> f) {
 }
 
 public static void TestAllocations(ж<testing.T> t) {
-    noAlloc(t, 100, (nint j) => {
+    noAlloc(t, 100, [GoFunc("TestAllocations.func1")] (nint j) => {
         any i = default;
         reflectlite.Value v = new(nil);
 
@@ -1034,13 +1029,13 @@ public static void TestAllocations(ж<testing.T> t) {
             throw panic("wrong length");
         }
     });
-    noAlloc(t, 100, (nint j) => {
+    noAlloc(t, 100, [GoFunc("TestAllocations.func2")] (nint j) => {
         any i = default;
         reflectlite.Value v = new(nil);
 
-        i = nint (nint jΔ1) => jΔ1;
+        i = [GoFunc("TestAllocations.func2.1")] nint (nint jΔ1) => jΔ1;
         v = ValueOf(i);
-        if (reflectlite_internal_test_package.ToInterface(v)._<Func<nint, nint>>()(j) != j) {
+        if (reflectlite_internal_test_package.ToInterface(v)._ᶠ<Func<nint, nint>>()(j) != j) {
             throw panic("wrong result");
         }
     });
@@ -1071,234 +1066,229 @@ internal partial struct TestSetPanic_T /*dyn*/ {
 }
 
 public static void TestSetPanic(ж<testing.T> t) {
-    void ok(Action f) {
+    [GoFunc("TestSetPanic.func1")] void ok(Action f) {
         f();
     }
     var bad = shouldPanic;
-    void clear(reflectlite.Value vΔ1) {
+    [GoFunc("TestSetPanic.func2")] void clear(reflectlite.Value vΔ1) {
         vΔ1.Set(reflectlite_internal_test_package.Zero(vΔ1.Type()));
     }
 
     // not addressable
     ref var v = ref heap<reflectlite.Value>(ValueOf(new TestSetPanic_T()), out var Ꮡv);
     var clearʗ1 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func3")] () => {
         clearʗ1(reflectlite_internal_test_package.Field(Ꮡv.Value, 0));
     }); // .X
     var clearʗ2 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func4")] () => {
         clearʗ2(reflectlite_internal_test_package.Field(Ꮡv.Value, 1));
     }); // .t1
     var clearʗ3 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func5")] () => {
         clearʗ3(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 1), 0));
     }); // .t1.Y
     var clearʗ4 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func6")] () => {
         clearʗ4(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 1), 1));
     }); // .t1.t0
     var clearʗ5 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func7")] () => {
         clearʗ5(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 1), 1), 0));
     }); // .t1.t0.W
     var clearʗ6 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func8")] () => {
         clearʗ6(reflectlite_internal_test_package.Field(Ꮡv.Value, 2));
     }); // .T2
     var clearʗ7 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func9")] () => {
         clearʗ7(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 2), 0));
     }); // .T2.Z
     var clearʗ8 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func10")] () => {
         clearʗ8(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 2), 1));
     }); // .T2.namedT0
     var clearʗ9 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func11")] () => {
         clearʗ9(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 2), 1), 0));
     }); // .T2.namedT0.W
     var clearʗ10 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func12")] () => {
         clearʗ10(reflectlite_internal_test_package.Field(Ꮡv.Value, 3));
     }); // .NamedT1
     var clearʗ11 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func13")] () => {
         clearʗ11(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 3), 0));
     }); // .NamedT1.Y
     var clearʗ12 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func14")] () => {
         clearʗ12(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 3), 1));
     }); // .NamedT1.t0
     var clearʗ13 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func15")] () => {
         clearʗ13(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 3), 1), 0));
     }); // .NamedT1.t0.W
     var clearʗ14 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func16")] () => {
         clearʗ14(reflectlite_internal_test_package.Field(Ꮡv.Value, 4));
     }); // .NamedT2
     var clearʗ15 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func17")] () => {
         clearʗ15(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 4), 0));
     }); // .NamedT2.Z
     var clearʗ16 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func18")] () => {
         clearʗ16(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 4), 1));
     }); // .NamedT2.namedT0
     var clearʗ17 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func19")] () => {
         clearʗ17(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 4), 1), 0));
     }); // .NamedT2.namedT0.W
     var clearʗ18 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func20")] () => {
         clearʗ18(reflectlite_internal_test_package.Field(Ꮡv.Value, 5));
     }); // .namedT1
     var clearʗ19 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func21")] () => {
         clearʗ19(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 5), 0));
     }); // .namedT1.Y
     var clearʗ20 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func22")] () => {
         clearʗ20(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 5), 1));
     }); // .namedT1.t0
     var clearʗ21 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func23")] () => {
         clearʗ21(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 5), 1), 0));
     }); // .namedT1.t0.W
     var clearʗ22 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func24")] () => {
         clearʗ22(reflectlite_internal_test_package.Field(Ꮡv.Value, 6));
     }); // .namedT2
     var clearʗ23 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func25")] () => {
         clearʗ23(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 6), 0));
     }); // .namedT2.Z
     var clearʗ24 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func26")] () => {
         clearʗ24(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 6), 1));
     }); // .namedT2.namedT0
     var clearʗ25 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func27")] () => {
         clearʗ25(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 6), 1), 0));
     }); // .namedT2.namedT0.W
 
     // addressable
     v = ValueOf(Ꮡ(new TestSetPanic_T())).Elem();
     var clearʗ26 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func28")] () => {
         clearʗ26(reflectlite_internal_test_package.Field(Ꮡv.Value, 0));
     }); // .X
     var clearʗ27 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func29")] () => {
         clearʗ27(reflectlite_internal_test_package.Field(Ꮡv.Value, 1));
     }); // .t1
     var clearʗ28 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func30")] () => {
         clearʗ28(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 1), 0));
     }); // .t1.Y
     var clearʗ29 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func31")] () => {
         clearʗ29(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 1), 1));
     }); // .t1.t0
     var clearʗ30 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func32")] () => {
         clearʗ30(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 1), 1), 0));
     }); // .t1.t0.W
     var clearʗ31 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func33")] () => {
         clearʗ31(reflectlite_internal_test_package.Field(Ꮡv.Value, 2));
     }); // .T2
     var clearʗ32 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func34")] () => {
         clearʗ32(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 2), 0));
     }); // .T2.Z
     var clearʗ33 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func35")] () => {
         clearʗ33(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 2), 1));
     }); // .T2.namedT0
     var clearʗ34 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func36")] () => {
         clearʗ34(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 2), 1), 0));
     }); // .T2.namedT0.W
     var clearʗ35 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func37")] () => {
         clearʗ35(reflectlite_internal_test_package.Field(Ꮡv.Value, 3));
     }); // .NamedT1
     var clearʗ36 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func38")] () => {
         clearʗ36(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 3), 0));
     }); // .NamedT1.Y
     var clearʗ37 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func39")] () => {
         clearʗ37(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 3), 1));
     }); // .NamedT1.t0
     var clearʗ38 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func40")] () => {
         clearʗ38(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 3), 1), 0));
     }); // .NamedT1.t0.W
     var clearʗ39 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func41")] () => {
         clearʗ39(reflectlite_internal_test_package.Field(Ꮡv.Value, 4));
     }); // .NamedT2
     var clearʗ40 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func42")] () => {
         clearʗ40(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 4), 0));
     }); // .NamedT2.Z
     var clearʗ41 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func43")] () => {
         clearʗ41(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 4), 1));
     }); // .NamedT2.namedT0
     var clearʗ42 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func44")] () => {
         clearʗ42(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 4), 1), 0));
     }); // .NamedT2.namedT0.W
     var clearʗ43 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func45")] () => {
         clearʗ43(reflectlite_internal_test_package.Field(Ꮡv.Value, 5));
     }); // .namedT1
     var clearʗ44 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func46")] () => {
         clearʗ44(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 5), 0));
     }); // .namedT1.Y
     var clearʗ45 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func47")] () => {
         clearʗ45(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 5), 1));
     }); // .namedT1.t0
     var clearʗ46 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func48")] () => {
         clearʗ46(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 5), 1), 0));
     }); // .namedT1.t0.W
     var clearʗ47 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func49")] () => {
         clearʗ47(reflectlite_internal_test_package.Field(Ꮡv.Value, 6));
     }); // .namedT2
     var clearʗ48 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func50")] () => {
         clearʗ48(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 6), 0));
     }); // .namedT2.Z
     var clearʗ49 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func51")] () => {
         clearʗ49(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 6), 1));
     }); // .namedT2.namedT0
     var clearʗ50 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func52")] () => {
         clearʗ50(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(reflectlite_internal_test_package.Field(Ꮡv.Value, 6), 1), 0));
     }); // .namedT2.namedT0.W
 }
 
-internal static void shouldPanic(Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            if (recover() == nil) {
-                throw panic("did not panic");
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void shouldPanic(Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("shouldPanic.func1")] () => {
+        if (recover() == nil) {
+            throw panic("did not panic");
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct S {
     internal int64 i1;
@@ -1308,7 +1298,7 @@ partial struct S {
 public static void TestBigZero(ж<testing.T> t) {
     UntypedInt size = /* 1 << 10 */ 1024;
     array<byte> v = new(1024); /* size */
-    var z = reflectlite_internal_test_package.ToInterface(reflectlite_internal_test_package.Zero(ValueOf(v).Type()))._<array<byte>>();
+    var z = reflectlite_internal_test_package.ToInterface(reflectlite_internal_test_package.Zero(ValueOf(v.Clone()).Type()))._<array<byte>>();
     for (nint i = 0; i < size; i++) {
         if (z[i] != 0) {
             t.Fatalf("Zero object not all zero, index %d", i);
@@ -1388,7 +1378,7 @@ public static void TestUnaddressableField(ж<testing.T> t) {
     ref var rv = ref heap<reflectlite.Value>(ValueOf(b), out var Ꮡrv);
     var lvʗ1 = lv;
     var rvʗ1 = rv;
-    shouldPanic(() => {
+    shouldPanic([GoFunc("TestUnaddressableField.func1")] () => {
         lvʗ1.Set(rvʗ1);
     });
 }

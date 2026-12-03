@@ -138,7 +138,7 @@ public static void TestDirFSWalkDir(ж<Δtesting.T> t) {
     var fsys = DirFS(root);
 
     var fsysʗ1 = fsys;
-    t.Run(symlinkRootˢ, (ж<Δtesting.T> tΔ1) => {
+    t.Run(symlinkRootˢ, [GoFunc("TestDirFSWalkDir.func1")] (ж<Δtesting.T> tΔ1) => {
         var wantTypes = new map<@string, fs.FileMode>{
             ["link"] = fs.ModeDir,
             ["link/a"] = 0
@@ -146,7 +146,7 @@ public static void TestDirFSWalkDir(ж<Δtesting.T> t) {
         var marks = new map<@string, nint>();
         var marksʗ1 = marks;
         var wantTypesʗ1 = wantTypes;
-        var err = fs.WalkDir(fsysʗ1, linkˢ, (@string path, fs.DirEntry entry, error errΔ1) => {
+        var err = fs.WalkDir(fsysʗ1, linkˢ, [GoFunc("TestDirFSWalkDir.func1.1")] (@string path, fs.DirEntry entry, error errΔ1) => {
             marksʗ1[path]++;
             var (want, ok) = wantTypesʗ1[path, ꟷ]; if (!ok) {
                 tΔ1.Errorf("Unexpected path %q in walk", path);
@@ -169,7 +169,7 @@ public static void TestDirFSWalkDir(ж<Δtesting.T> t) {
     });
 
     var fsysʗ2 = fsys;
-    t.Run(symlinkPresentˢ, (ж<Δtesting.T> tΔ2) => {
+    t.Run(symlinkPresentˢ, [GoFunc("TestDirFSWalkDir.func2")] (ж<Δtesting.T> tΔ2) => {
         var wantTypes = new map<@string, fs.FileMode>{
             ["."] = fs.ModeDir,
             ["dir"] = fs.ModeDir,
@@ -179,7 +179,7 @@ public static void TestDirFSWalkDir(ж<Δtesting.T> t) {
         var marks = new map<@string, nint>();
         var marksʗ2 = marks;
         var wantTypesʗ2 = wantTypes;
-        var err = fs.WalkDir(fsysʗ2, ".", (@string path, fs.DirEntry entry, error errΔ1) => {
+        var err = fs.WalkDir(fsysʗ2, ".", [GoFunc("TestDirFSWalkDir.func2.1")] (@string path, fs.DirEntry entry, error errΔ1) => {
             marksʗ2[path]++;
             var (want, ok) = wantTypesʗ2[path, ꟷ]; if (!ok) {
                 tΔ2.Errorf("Unexpected path %q in walk", path);

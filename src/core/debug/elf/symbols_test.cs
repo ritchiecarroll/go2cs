@@ -13,51 +13,46 @@ partial class elf_internal_test_package {
 
 // TODO: remove duplicate code
 public static void TestSymbols(ж<testing.T> t) {
-    void @do(@string @file, slice<global::go.debug.elf_package.Symbol> ts, Func<ж<global::go.debug.elf_package.File>, (slice<global::go.debug.elf_package.Symbol>, error)> getfunc) {
-        GoFrame ᒐ = default;
-        try {
-            ж<global::go.debug.elf_package.File> f = default;
-            error err = default;
-            if (path.Ext(@file) == ".gz"u8) {
-                io.ReaderAt r = default;
-                (r, err) = decompress(@file); if (err == nil) {
-                    (f, err) = NewFile(r);
-                }
-            } else {
-                (f, err) = Open(@file);
+    [GoFunc("TestSymbols.func1")] void @do(@string @file, slice<global::go.debug.elf_package.Symbol> ts, Func<ж<global::go.debug.elf_package.File>, (slice<global::go.debug.elf_package.Symbol>, error)> getfunc) { GoFrame ᒐ = default; try {
+        ж<global::go.debug.elf_package.File> f = default;
+        error err = default;
+        if (path.Ext(@file) == ".gz"u8) {
+            io.ReaderAt r = default;
+            (r, err) = decompress(@file); if (err == nil) {
+                (f, err) = NewFile(r);
             }
-            if (err != nil) {
-                t.Errorf("TestSymbols: cannot open file %s: %v", @file, err);
-                return;
-            }
-            var fʗ1 = f;
-            defer(() => fʗ1.Close(), ref ᒐ);
-            (var fs, err) = getfunc(f);
-            if (err != nil && !AreEqual(err, ErrNoSymbols)) {
-                t.Error(err);
-                return;
-            } else if (AreEqual(err, ErrNoSymbols)) {
-                fs = [];
-            }
-            if (!reflect.DeepEqual(ts, fs)) {
-                t.Errorf("%s: Symbols = %v, want %v", @file, fs, ts);
-            }
+        } else {
+            (f, err) = Open(@file);
+        }
+        if (err != nil) {
+            t.Errorf("TestSymbols: cannot open file %s: %v", @file, err);
+            return;
+        }
+        var fʗ1 = f;
+        defer(() => fʗ1.Close(), ref ᒐ);
+        (var fs, err) = getfunc(f);
+        if (err != nil && !AreEqual(err, ErrNoSymbols)) {
+            t.Error(err);
+            return;
+        } else if (AreEqual(err, ErrNoSymbols)) {
+            fs = [];
+        }
+        if (!reflect.DeepEqual(ts, fs)) {
+            t.Errorf("%s: Symbols = %v, want %v", @file, fs, ts);
+        }
 
-            foreach (var (i, s) in range(fs)) {
-                if (s.HasVersion) {
-                    // No hidden versions here.
-                    if (s.VersionIndex.IsHidden()) {
-                        t.Errorf("%s: symbol %d: unexpected hidden version", @file, i);
-                    }
-                    var (got, want) = (s.VersionIndex.Index(), (uint16)s.VersionIndex); if (got != want) {
-                        t.Errorf("%s: symbol %d: VersionIndex.Index() == %d, want %d", @file, i, got, want);
-                    }
+        foreach (var (i, s) in range(fs)) {
+            if (s.HasVersion) {
+                // No hidden versions here.
+                if (s.VersionIndex.IsHidden()) {
+                    t.Errorf("%s: symbol %d: unexpected hidden version", @file, i);
+                }
+                var (got, want) = (s.VersionIndex.Index(), (uint16)s.VersionIndex); if (got != want) {
+                    t.Errorf("%s: symbol %d: VersionIndex.Index() == %d, want %d", @file, i, got, want);
                 }
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     foreach (var (@file, ts) in symbolsGolden) {
         @do(@file, ts, ((Func<ж<global::go.debug.elf_package.File>, (slice<global::go.debug.elf_package.Symbol>, error)>)(global::go.debug.elfᴛFile.Symbols)));
     }

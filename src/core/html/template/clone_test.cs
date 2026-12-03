@@ -312,7 +312,7 @@ private static readonly @string customFuncˢᵇ = "{{customFunc}}"u8;
 
 // https://golang.org/issue/5980
 public static void TestFuncMapWorksAfterClone(ж<testing.T> t) {
-    var funcs = new FuncMap(new map<@string, any>{["customFunc"] = (@string, error) () => ("", errors.New(issue5980ˢ))
+    var funcs = new FuncMap(new map<@string, any>{["customFunc"] = [GoFunc("TestFuncMapWorksAfterClone.func1")] (@string, error) () => ("", errors.New(issue5980ˢ))
     });
 
     // get the expected error output (no clone)
@@ -361,19 +361,14 @@ public static partial void TestTemplateCloneExecuteRace(ж<testing.T> t) {
     for (nint i = 0; i < 10; i++) {
         Ꮡwg.Add(1);
         var tmplʗ1 = tmpl;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint iΔ1 = 0; iΔ1 < 100; iΔ1++) {
-                    var err = tmplʗ1.Execute(io.Discard, dataˢ); if (err != nil) {
-                        throw panic(err);
-                    }
+        goǃ([GoFunc("TestTemplateCloneExecuteRace.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint iΔ1 = 0; iΔ1 < 100; iΔ1++) {
+                var err = tmplʗ1.Execute(io.Discard, dataˢ); if (err != nil) {
+                    throw panic(err);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }

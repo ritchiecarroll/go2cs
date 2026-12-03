@@ -10,7 +10,6 @@ using testing = testing_package;
 using static go.text.tabwriter_package;
 using go.text;
 using tabwriter = go.text.tabwriter_package;
-using static tabwriter_test_package;
 
 partial class tabwriter_test_package {
 
@@ -18,13 +17,11 @@ partial struct buffer {
     internal slice<byte> a;
 }
 
-} partial class tabwriter_testᴛbuffer {
+internal static void init⁔(/*this*/ ref buffer b, nint n) { b.a = new slice<byte>(0, n); }
 
-internal static void init(this ref buffer b, nint n) { b.a = new slice<byte>(0, n); }
+internal static void clear⁔(/*this*/ ref buffer b) { b.a = b.a[0..0]; }
 
-internal static void clear(this ref buffer b) { b.a = b.a[0..0]; }
-
-internal static (nint written, error err) Write(this ref buffer b, slice<byte> buf) {
+internal static (nint written, error err) Write⁔(/*this*/ ref buffer b, slice<byte> buf) {
     nint n = len(b.a);
     nint m = len(buf);
     if (n + m <= cap(b.a)) {
@@ -38,9 +35,7 @@ internal static (nint written, error err) Write(this ref buffer b, slice<byte> b
     return (len(buf), default);
 }
 
-internal static @string String(this ref buffer b) { return (@string)b.a; }
-
-} partial class tabwriter_test_package {
+internal static @string String⁔(/*this*/ ref buffer b) { return (@string)b.a; }
 
 internal static void write(ж<testing.T> t, @string testname, ж<tabwriter.Writer> w, @string src) {
     var (written, err) = io.WriteString(new tabwriter.WriterжWriter(w), src);
@@ -512,72 +507,53 @@ public static void Test(ж<testing.T> t) {
 partial struct panicWriter {
 }
 
-} partial class tabwriter_testᴛpanicWriter {
-
-internal static (nint, error) Write(this panicWriter _Δp0, slice<byte> _Δp1) {
+internal static (nint, error) Write⁔(/*this*/ panicWriter _Δp0, slice<byte> _Δp1) {
     throw panic("cannot write");
 }
 
-} partial class tabwriter_test_package {
+internal static void wantPanicString(ж<testing.T> t, @string want) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-internal static void wantPanicString(ж<testing.T> t, @string want) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
-
-        var e = recover(calledByDefer); if (e != nil) {
-            var (got, ok) = e._<@string>(ᐧ);
-            switch (ᐧ) {
-            case {} when !ok: {
-                t.Errorf("got %v (%T), want panic string", e, e);
-                break;
-            }
-            case {} when got != want: {
-                t.Errorf("wrong panic message: got %q, want %q", got, want);
-                break;
-            }}
+    var e = recover(calledByDefer); if (e != nil) {
+        var (got, ok) = e._<@string>(ᐧ);
+        switch (ᐧ) {
+        case {} when !ok: {
+            t.Errorf("got %v (%T), want panic string", e, e);
+            break;
         }
+        case {} when got != want: {
+            t.Errorf("wrong panic message: got %q, want %q", got, want);
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string tabwriterPanicDuringˢ => ref tabwriterPanicDuringˢᵇ;
 private static readonly @string tabwriterPanicDuringˢᵇ = "tabwriter: panic during Flush (cannot write)"u8;
 
-public static void TestPanicDuringFlush(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(wantPanicString, t, tabwriterPanicDuringˢ, ref ᒐ, recovers: true);
-        panicWriter p = default;
-        var w = @new<tabwriter.Writer>();
-        w.Init(p, 0, 0, 5, (byte)' ', 0);
-        io.WriteString(new tabwriter.WriterжWriter(w), "a");
-        w.Flush();
-        t.Errorf("failed to panic during Flush");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPanicDuringFlush(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(wantPanicString, t, tabwriterPanicDuringˢ, ref ᒐ, recovers: true);
+    panicWriter p = default;
+    var w = @new<tabwriter.Writer>();
+    w.Init(p, 0, 0, 5, (byte)' ', 0);
+    io.WriteString(new tabwriter.WriterжWriter(w), "a");
+    w.Flush();
+    t.Errorf("failed to panic during Flush");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string tabwriterPanicDuringˢ2 => ref tabwriterPanicDuringˢ2ᵇ;
 private static readonly @string tabwriterPanicDuringˢ2ᵇ = "tabwriter: panic during Write (cannot write)"u8;
 
-public static void TestPanicDuringWrite(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(wantPanicString, t, tabwriterPanicDuringˢ2, ref ᒐ, recovers: true);
-        panicWriter p = default;
-        var w = @new<tabwriter.Writer>();
-        w.Init(p, 0, 0, 5, (byte)' ', 0);
-        io.WriteString(new tabwriter.WriterжWriter(w), "a\n\n"); // the second \n triggers a call to w.Write and thus a panic
-        t.Errorf("failed to panic during Write");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPanicDuringWrite(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(wantPanicString, t, tabwriterPanicDuringˢ2, ref ᒐ, recovers: true);
+    panicWriter p = default;
+    var w = @new<tabwriter.Writer>();
+    w.Init(p, 0, 0, 5, (byte)' ', 0);
+    io.WriteString(new tabwriter.WriterжWriter(w), "a\n\n"); // the second \n triggers a call to w.Write and thus a panic
+    t.Errorf("failed to panic during Write");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string newˢ => ref newˢᵇ;
@@ -586,13 +562,13 @@ private static ref readonly @string reuseˢ => ref reuseˢᵇ;
 private static readonly @string reuseˢᵇ = "reuse"u8;
 
 public static void BenchmarkTable(ж<testing.B> b) {
-    foreach (var (_, w) in range(new nint[]{1, 10, 100}.array())) {
+    foreach (var (_, w) in range(array<nint>([1, 10, 100]))) {
         // Build a line with w cells.
         ref var line = ref heap<slice<byte>>(bytes.Repeat(slice<byte>("a\t"u8), w), out var Ꮡline);
         line = append(line, (byte)'\n');
-        foreach (var (_, h) in range(new nint[]{10, 1000, 100000}.array())) {
-            b.Run(fmt.Sprintf("%dx%d"u8, w, h), (ж<testing.B> bΔ1) => {
-                bΔ1.Run(newˢ, (ж<testing.B> bΔ2) => {
+        foreach (var (_, h) in range(array<nint>([10, 1000, 100000]))) {
+            b.Run(fmt.Sprintf("%dx%d"u8, w, h), [GoFunc("BenchmarkTable.func1")] (ж<testing.B> bΔ1) => {
+                bΔ1.Run(newˢ, [GoFunc("BenchmarkTable.func1.1")] (ж<testing.B> bΔ2) => {
                     bΔ2.ReportAllocs();
                     for (nint i = 0; i < (~bΔ2).N; i++) {
                         var wΔ1 = NewWriter(io.Discard, 4, 4, 1, (byte)' ', 0); // no particular reason for these settings
@@ -604,7 +580,7 @@ public static void BenchmarkTable(ж<testing.B> b) {
                     }
                 });
 
-                bΔ1.Run(reuseˢ, (ж<testing.B> bΔ3) => {
+                bΔ1.Run(reuseˢ, [GoFunc("BenchmarkTable.func1.2")] (ж<testing.B> bΔ3) => {
                     bΔ3.ReportAllocs();
                     var wΔ2 = NewWriter(io.Discard, 4, 4, 1, (byte)' ', 0); // no particular reason for these settings
                     for (nint i = 0; i < (~bΔ3).N; i++) {
@@ -621,11 +597,11 @@ public static void BenchmarkTable(ж<testing.B> b) {
 }
 
 public static void BenchmarkPyramid(ж<testing.B> b) {
-    foreach (var (_, x) in range(new nint[]{10, 100, 1000}.array())) {
+    foreach (var (_, x) in range(array<nint>([10, 100, 1000]))) {
         // Build a line with x cells.
         var line = bytes.Repeat(slice<byte>("a\t"u8), x);
         var lineʗ1 = line;
-        b.Run(fmt.Sprintf("%d"u8, x), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%d"u8, x), [GoFunc("BenchmarkPyramid.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var w = NewWriter(io.Discard, 4, 4, 1, (byte)' ', 0); // no particular reason for these settings
@@ -642,13 +618,13 @@ public static void BenchmarkPyramid(ж<testing.B> b) {
 
 public static void BenchmarkRagged(ж<testing.B> b) {
     ref var lines = ref heap(new array<slice<byte>>(8), out var Ꮡlines);
-    foreach (var (i, w) in range(new nint[]{6, 2, 9, 5, 5, 7, 3, 8}.array())) {
+    foreach (var (i, w) in range(array<nint>([6, 2, 9, 5, 5, 7, 3, 8]))) {
         // Build a line with w cells.
         lines[i] = bytes.Repeat(slice<byte>("a\t"u8), w);
     }
-    foreach (var (_, h) in range(new nint[]{10, 100, 1000}.array())) {
+    foreach (var (_, h) in range(array<nint>([10, 100, 1000]))) {
         var linesʗ1 = lines;
-        b.Run(fmt.Sprintf("%d"u8, h), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%d"u8, h), [GoFunc("BenchmarkRagged.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var w = NewWriter(io.Discard, 4, 4, 1, (byte)' ', 0); // no particular reason for these settings

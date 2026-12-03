@@ -10,6 +10,9 @@ global using static global::go.crypto.x509_internal_test_package;
 // <ImportedTypeAliases>
 global using cryptoꓸPrivateKey = object;
 global using cryptoꓸPublicKey = object;
+using crypto = go.crypto_package;
+using io = go.io_package;
+using testing = go.testing_package;
 // </ImportedTypeAliases>
 
 using go;

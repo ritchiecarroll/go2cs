@@ -7,7 +7,6 @@
 namespace go.@internal;
 
 using static go.@internal.poll_package;
-using static poll_internal_test_package;
 
 partial class poll_internal_test_package {
 
@@ -18,26 +17,24 @@ public partial struct XFDMutex {
     /*embed*/ internal global::go.@internal.poll_package.fdMutex fdMutex;
 }
 
-} partial class poll_internal_testᴛXFDMutex {
-
-public static bool Incref(this ж<XFDMutex> Ꮡmu) {
+internal static bool Incref⁔(/*this*/ ж<XFDMutex> Ꮡmu) {
     return Ꮡmu.of(XFDMutex.ᏑfdMutex).incref();
 }
 
-public static bool IncrefAndClose(this ж<XFDMutex> Ꮡmu) {
+internal static bool IncrefAndClose⁔(/*this*/ ж<XFDMutex> Ꮡmu) {
     return Ꮡmu.of(XFDMutex.ᏑfdMutex).increfAndClose();
 }
 
-public static bool Decref(this ж<XFDMutex> Ꮡmu) {
+internal static bool Decref⁔(/*this*/ ж<XFDMutex> Ꮡmu) {
     return Ꮡmu.of(XFDMutex.ᏑfdMutex).decref();
 }
 
-public static bool RWLock(this ж<XFDMutex> Ꮡmu, bool read) {
+internal static bool RWLock⁔(/*this*/ ж<XFDMutex> Ꮡmu, bool read) {
     return Ꮡmu.of(XFDMutex.ᏑfdMutex).rwlock(read);
 }
 
-public static bool RWUnlock(this ж<XFDMutex> Ꮡmu, bool read) {
+internal static bool RWUnlock⁔(/*this*/ ж<XFDMutex> Ꮡmu, bool read) {
     return Ꮡmu.of(XFDMutex.ᏑfdMutex).rwunlock(read);
 }
 
-} // end poll_internal_testᴛXFDMutex
+} // end poll_internal_test_package

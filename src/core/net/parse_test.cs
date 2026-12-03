@@ -16,56 +16,51 @@ partial class net_internal_test_package {
 internal static ref readonly @string etcServicesˢ => ref etcServicesˢᵇ;
 private static readonly @string etcServicesˢᵇ = "/etc/services"u8;
 
-public static void TestReadLine(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // /etc/services file does not exist on android, plan9, windows, or wasip1
-        // where it would be required to be mounted from the host file system.
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "android"u8 || exprᴛ1 == "plan9"u8 || exprᴛ1 == "windows"u8 || exprᴛ1 == "wasip1"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
-        @string filename = etcServicesˢ; // a nice big file
+public static void TestReadLine(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // /etc/services file does not exist on android, plan9, windows, or wasip1
+    // where it would be required to be mounted from the host file system.
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "android"u8 || exprᴛ1 == "plan9"u8 || exprᴛ1 == "windows"u8 || exprᴛ1 == "wasip1"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
+    @string filename = etcServicesˢ; // a nice big file
 
-        var (fd, err) = Δos.Open(filename);
-        if (err != nil) {
-            // The file is missing even on some Unix systems.
-            t.Skipf("skipping because failed to open /etc/services: %v", err);
-        }
-        var fdʗ1 = fd;
-        defer(() => fdʗ1.Close(), ref ᒐ);
-        var br = bufio.NewReader(new net_test_package.os_FileжReader(fd));
-
-        (var @file, err) = open(filename);
-        if (@file == nil) {
-            t.Fatal(err);
-        }
-        var fileʗ1 = @file;
-        defer(fileʗ1.close, ref ᒐ);
-
-        nint lineno = 1;
-        nint byteno = 0;
-        for (;;) {
-            var (bline, berr) = br.ReadString((byte)'\n');
-            nint n = len(bline); if (n > 0) {
-                bline = bline.slice(0, n - 1);
-            }
-            var (line, ok) = @file.readLine();
-            if ((berr != nil) != !ok || bline != line) {
-                t.Fatalf("%s:%d (#%d)\nbufio => %q, %v\nnet => %q, %v", filename, lineno, byteno, bline, berr, line, ok);
-            }
-            if (!ok) {
-                break;
-            }
-            lineno++;
-            byteno += len(line) + 1;
-        }
+    var (fd, err) = Δos.Open(filename);
+    if (err != nil) {
+        // The file is missing even on some Unix systems.
+        t.Skipf("skipping because failed to open /etc/services: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fdʗ1 = fd;
+    defer(() => fdʗ1.Close(), ref ᒐ);
+    var br = bufio.NewReader(new net_test_package.os_FileжReader(fd));
+
+    (var @file, err) = open(filename);
+    if (@file == nil) {
+        t.Fatal(err);
+    }
+    var fileʗ1 = @file;
+    defer(fileʗ1.close, ref ᒐ);
+
+    nint lineno = 1;
+    nint byteno = 0;
+    for (;;) {
+        var (bline, berr) = br.ReadString((byte)'\n');
+        nint n = len(bline); if (n > 0) {
+            bline = bline.slice(0, n - 1);
+        }
+        var (line, ok) = @file.readLine();
+        if ((berr != nil) != !ok || bline != line) {
+            t.Fatalf("%s:%d (#%d)\nbufio => %q, %v\nnet => %q, %v", filename, lineno, byteno, bline, berr, line, ok);
+        }
+        if (!ok) {
+            break;
+        }
+        lineno++;
+        byteno += len(line) + 1;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestDtoi_type /*dyn*/ {
     internal @string @in;

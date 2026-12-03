@@ -95,7 +95,7 @@ private static readonly @string bA98FEDC0123456789abcdefˢ3ᵇ = """
 public static void TestHexdumper(ж<testing.T> t) {
     var partialsᴷ = new stackAppend<slice<byte>>();
 
-    void check(@string label, @string got, @string want) {
+    [GoFunc("TestHexdumper.func1")] void check(@string label, @string got, @string want) {
         got = strings.TrimRight(got, "\n");
         want = strings.TrimPrefix(want, "\n");
         want = strings.TrimRight(want, "\n");
@@ -132,14 +132,14 @@ public static void TestHexdumper(ж<testing.T> t) {
     check(partialsˢ, runtime_internal_test_package.Hexdumper(1, 1, default, partials.ꓸꓸꓸ), aBCDEF0123456789abcdefˢ2);
 
     // Marks.
-    check(marksˢ, runtime_internal_test_package.Hexdumper(0, 1, (uintptr addr, Action start) => {
+    check(marksˢ, runtime_internal_test_package.Hexdumper(0, 1, [GoFunc("TestHexdumper.func2")] (uintptr addr, Action start) => {
         if (addr % 7 == 0) {
             start();
             println((@string)"mark");
         }
     }, data), aBCDEF0123456789abcdefˢ3);
     if (!goarch.BigEndian) {
-        check(marksAndWord4ˢ, runtime_internal_test_package.Hexdumper(0, 4, (uintptr addr, Action start) => {
+        check(marksAndWord4ˢ, runtime_internal_test_package.Hexdumper(0, 4, [GoFunc("TestHexdumper.func3")] (uintptr addr, Action start) => {
             if (addr % 7 == 0) {
                 start();
                 println((@string)"mark");
@@ -151,43 +151,41 @@ public static void TestHexdumper(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object requires64BitLittleˢ = (@string)"requires 64-bit little endian"u8;
 
-public static void TestHexdumpWords(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (goarch.BigEndian || goarch.PtrSize != 8) {
-            // We could support these, but it's kind of a pain.
-            t.Skip(requires64BitLittleˢ);
+public static void TestHexdumpWords(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (goarch.BigEndian || goarch.PtrSize != 8) {
+        // We could support these, but it's kind of a pain.
+        t.Skip(requires64BitLittleˢ);
+    }
+
+    // Most of this is in hexdumper. Here we just test the symbolizer.
+
+    var pc = abi.FuncPCABIInternal(TestHexdumpWords);
+    var pcs = slices.Repeat<slice<uintptr>, uintptr>(slice<uintptr>([pc]), 3);
+
+    // Make sure pcs doesn't move around on us.
+    ref var p = ref heap(new Δruntime.Pinner(), out var Ꮡp);
+    defer(Ꮡp.Unpin, ref ᒐ);
+    p.Pin(Ꮡ(pcs, 0));
+    // Get a 16 byte, 16-byte-aligned chunk of pcs so the hexdump is simple.
+    var start = (uintptr)@unsafe.Pointer.FromBox(Ꮡ(pcs, 0));
+    start = (uintptr)((start + 15) & ~(uintptr)(uintptr)15);
+
+    // Do the hex dump.
+    @string got = runtime_internal_test_package.HexdumpWords(start, 16);
+
+    // Construct the expected output.
+    @string pcStr = fmt.Sprintf("%016x"u8, pc);
+    pcStr = pcStr[..8] + " " + pcStr[8..]; // Add middle space
+    var ascii = new slice<byte>(8);
+    foreach (var i in range(len(ascii))) {
+        var b = (byte)(pc.Rsh((int64)(8 * i)));
+        if (b >= ' ' && b <= '~') {
+            ascii[i] = b;
+        } else {
+            ascii[i] = (byte)'.';
         }
-
-        // Most of this is in hexdumper. Here we just test the symbolizer.
-
-        var pc = abi.FuncPCABIInternal(TestHexdumpWords);
-        var pcs = slices.Repeat<slice<uintptr>, uintptr>(slice<uintptr>([pc]), 3);
-
-        // Make sure pcs doesn't move around on us.
-        ref var p = ref heap(new Δruntime.Pinner(), out var Ꮡp);
-        defer(Ꮡp.Unpin, ref ᒐ);
-        p.Pin(Ꮡ(pcs, 0));
-        // Get a 16 byte, 16-byte-aligned chunk of pcs so the hexdump is simple.
-        var start = (uintptr)@unsafe.Pointer.FromBox(Ꮡ(pcs, 0));
-        start = (uintptr)((start + 15) & ~(uintptr)(uintptr)15);
-
-        // Do the hex dump.
-        @string got = runtime_internal_test_package.HexdumpWords(start, 16);
-
-        // Construct the expected output.
-        @string pcStr = fmt.Sprintf("%016x"u8, pc);
-        pcStr = pcStr[..8] + " " + pcStr[8..]; // Add middle space
-        var ascii = new slice<byte>(8);
-        foreach (var i in range(len(ascii))) {
-            var b = (byte)(pc.Rsh((int64)(8 * i)));
-            if (b >= ' ' && b <= '~') {
-                ascii[i] = b;
-            } else {
-                ascii[i] = (byte)'.';
-            }
-        }
-        @string want = fmt.Sprintf("""
+    }
+    @string want = fmt.Sprintf("""
 
                    7 6 5 4  3 2 1 0   f e d c  b a 9 8  0123456789abcdef
 %016x: %s  %s  %s%s
@@ -195,14 +193,11 @@ public static void TestHexdumpWords(ж<testing.T> t) {
                                      ^ <runtime_test.TestHexdumpWords+0x0>
 
 """u8.Raw(), start, pcStr, pcStr, ascii, ascii);
-        want = strings.TrimPrefix(want, "\n");
+    want = strings.TrimPrefix(want, "\n");
 
-        if (got != want) {
-            t.Errorf("got\n%s\nwant\n%s", got, want);
-        }
+    if (got != want) {
+        t.Errorf("got\n%s\nwant\n%s", got, want);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end runtime_test_package

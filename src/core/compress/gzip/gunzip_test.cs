@@ -367,112 +367,102 @@ internal static void initᴛgunzipTests() { gunzipTests = [
     )
 ]; }
 
-public static void TestDecompressor(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Keep resetting this reader.
-        // It is intended behavior that Reader.Reset can be called on a zero-value
-        // Reader and be the equivalent as if NewReader was used instead.
-        var r1 = @new<global::go.compress.gzip_package.Reader>();
+public static void TestDecompressor(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Keep resetting this reader.
+    // It is intended behavior that Reader.Reset can be called on a zero-value
+    // Reader and be the equivalent as if NewReader was used instead.
+    var r1 = @new<global::go.compress.gzip_package.Reader>();
 
-        var b = @new<bytes.Buffer>();
-        foreach (var (_, tt) in range(gunzipTests)) {
-            // Test NewReader.
-            var @in = bytes.NewReader(tt.gzip);
-            var (r2, err) = NewReader(new gzip_test_package.bytes_ReaderжReader(@in));
-            if (err != nil) {
-                t.Errorf("%s: NewReader: %s", tt.desc, err);
-                continue;
-            }
-            var r2ʗ1 = r2;
-            defer(() => r2ʗ1.Close(), ref ᒐ);
-            if (tt.name != r2.Name) {
-                t.Errorf("%s: got name %s", tt.desc, r2.Name);
-            }
-            b.Reset();
-            (var n, err) = io.Copy(new gzip_test_package.bytes_BufferжWriter(b), new gzip_test_package.gzip_ReaderжReader(r2));
-            if (!AreEqual(err, tt.err)) {
-                t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err);
-            }
-            @string s = b.String();
-            if (s != tt.raw) {
-                t.Errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, len(tt.raw), tt.raw);
-            }
+    var b = @new<bytes.Buffer>();
+    foreach (var (_, tt) in range(gunzipTests)) {
+        // Test NewReader.
+        var @in = bytes.NewReader(tt.gzip);
+        var (r2, err) = NewReader(new gzip_test_package.bytes_ReaderжReader(@in));
+        if (err != nil) {
+            t.Errorf("%s: NewReader: %s", tt.desc, err);
+            continue;
+        }
+        var r2ʗ1 = r2;
+        defer(() => r2ʗ1.Close(), ref ᒐ);
+        if (tt.name != r2.Name) {
+            t.Errorf("%s: got name %s", tt.desc, r2.Name);
+        }
+        b.Reset();
+        (var n, err) = io.Copy(new gzip_test_package.bytes_BufferжWriter(b), new gzip_test_package.gzip_ReaderжReader(r2));
+        if (!AreEqual(err, tt.err)) {
+            t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err);
+        }
+        @string s = b.String();
+        if (s != tt.raw) {
+            t.Errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, len(tt.raw), tt.raw);
+        }
 
-            // Test Reader.Reset.
-            @in = bytes.NewReader(tt.gzip);
-            err = r1.Reset(new gzip_test_package.bytes_ReaderжReader(@in));
-            if (err != nil) {
-                t.Errorf("%s: Reset: %s", tt.desc, err);
-                continue;
-            }
-            if (tt.name != r1.Name) {
-                t.Errorf("%s: got name %s", tt.desc, r1.Name);
-            }
-            b.Reset();
-            (n, err) = io.Copy(new gzip_test_package.bytes_BufferжWriter(b), new gzip_test_package.gzip_ReaderжReader(r1));
-            if (!AreEqual(err, tt.err)) {
-                t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err);
-            }
-            s = b.String();
-            if (s != tt.raw) {
-                t.Errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, len(tt.raw), tt.raw);
-            }
+        // Test Reader.Reset.
+        @in = bytes.NewReader(tt.gzip);
+        err = r1.Reset(new gzip_test_package.bytes_ReaderжReader(@in));
+        if (err != nil) {
+            t.Errorf("%s: Reset: %s", tt.desc, err);
+            continue;
+        }
+        if (tt.name != r1.Name) {
+            t.Errorf("%s: got name %s", tt.desc, r1.Name);
+        }
+        b.Reset();
+        (n, err) = io.Copy(new gzip_test_package.bytes_BufferжWriter(b), new gzip_test_package.gzip_ReaderжReader(r1));
+        if (!AreEqual(err, tt.err)) {
+            t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err);
+        }
+        s = b.String();
+        if (s != tt.raw) {
+            t.Errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, len(tt.raw), tt.raw);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testdataIssue6550Gzˢ => ref testdataIssue6550Gzˢᵇ;
 private static readonly @string testdataIssue6550Gzˢᵇ = "testdata/issue6550.gz.base64"u8;
 
-public static partial void TestIssue6550(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Apple’s notarization service will recursively attempt to decompress
-        // files in order to find binaries to notarize. Since the service is
-        // unable to decompress this file, it may reject the entire toolchain. Use a
-        // base64-encoded version to avoid this.
-        // See golang.org/issue/34986
-        var (f, err) = os.Open(testdataIssue6550Gzˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var gzip, err) = NewReader(base64.NewDecoder(base64.StdEncoding, new gzip_test_package.os_FileжReader(f)));
-        if (err != nil) {
-            t.Fatalf("NewReader(testdata/issue6550.gz): %v", err);
-        }
-        var gzipʗ1 = gzip;
-        defer(() => gzipʗ1.Close(), ref ᒐ);
-        var done = new channel<bool>(1);
-        var doneʗ1 = done;
-        var gzipʗ2 = gzip;
-        goǃ(() => {
-            var (_, errΔ1) = io.Copy(io.Discard, new gzip_test_package.gzip_ReaderжReader(gzipʗ2));
-            if (errΔ1 == nil) {
-                t.Errorf("Copy succeeded");
-            } else {
-                t.Logf("Copy failed (correctly): %v", errΔ1);
-            }
-            doneʗ1.ᐸꟷ(true);
-        });
-        var selᴛ1 = time.After(1 * time.Second);
-        var doneᴛ1 = done;
-        switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-        case 0 when selᴛ1.ꟷᐳ(out _): {
-            t.Errorf("Copy hung");
-            break;
-        }
-        case 1 when doneᴛ1.ꟷᐳ(out _): {
-            // ok
-            break;
-        }}
+public static partial void TestIssue6550(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Apple’s notarization service will recursively attempt to decompress
+    // files in order to find binaries to notarize. Since the service is
+    // unable to decompress this file, it may reject the entire toolchain. Use a
+    // base64-encoded version to avoid this.
+    // See golang.org/issue/34986
+    var (f, err) = os.Open(testdataIssue6550Gzˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (var gzip, err) = NewReader(base64.NewDecoder(base64.StdEncoding, new gzip_test_package.os_FileжReader(f)));
+    if (err != nil) {
+        t.Fatalf("NewReader(testdata/issue6550.gz): %v", err);
+    }
+    var gzipʗ1 = gzip;
+    defer(() => gzipʗ1.Close(), ref ᒐ);
+    var done = new channel<bool>(1);
+    var doneʗ1 = done;
+    var gzipʗ2 = gzip;
+    goǃ([GoFunc("TestIssue6550.func1")] () => {
+        var (_, errΔ1) = io.Copy(io.Discard, new gzip_test_package.gzip_ReaderжReader(gzipʗ2));
+        if (errΔ1 == nil) {
+            t.Errorf("Copy succeeded");
+        } else {
+            t.Logf("Copy failed (correctly): %v", errΔ1);
+        }
+        doneʗ1.ᐸꟷ(true);
+    });
+    var selᴛ1 = time.After(1 * time.Second);
+    var doneᴛ1 = done;
+    switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+    case 0 when selᴛ1.ꟷᐳ(out _): {
+        t.Errorf("Copy hung");
+        break;
+    }
+    case 1 when doneᴛ1.ꟷᐳ(out _): {
+        // ok
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object cannotFindHelloTxtX2Inˢ = (@string)"cannot find hello.txt x2 in gunzip tests"u8;

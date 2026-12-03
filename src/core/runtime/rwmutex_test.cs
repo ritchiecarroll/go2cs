@@ -51,29 +51,24 @@ internal static partial void doTestParallelReaders(nint numReaders) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object wasmHasNoThreadsYetˢ = (@string)"wasm has no threads yet"u8;
 
-public static void TestParallelRWMutexReaders(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (GOARCH == "wasm"u8) {
-            t.Skip(wasmHasNoThreadsYetˢ);
-        }
-        defer(GOMAXPROCS, GOMAXPROCS(-1), ref ᒐ);
-        // If runtime triggers a forced GC during this test then it will deadlock,
-        // since the goroutines can't be stopped/preempted.
-        // Disable GC for this test (see issue #10958).
-        defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
-        // SetGCPercent waits until the mark phase is over, but the runtime
-        // also preempts at the start of the sweep phase, so make sure that's
-        // done too.
-        GC();
-
-        doTestParallelReaders(1);
-        doTestParallelReaders(3);
-        doTestParallelReaders(4);
+public static void TestParallelRWMutexReaders(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (GOARCH == "wasm"u8) {
+        t.Skip(wasmHasNoThreadsYetˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(GOMAXPROCS, GOMAXPROCS(-1), ref ᒐ);
+    // If runtime triggers a forced GC during this test then it will deadlock,
+    // since the goroutines can't be stopped/preempted.
+    // Disable GC for this test (see issue #10958).
+    defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
+    // SetGCPercent waits until the mark phase is over, but the runtime
+    // also preempts at the start of the sweep phase, so make sure that's
+    // done too.
+    GC();
+
+    doTestParallelReaders(1);
+    doTestParallelReaders(3);
+    doTestParallelReaders(4);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void reader(ж<global::go.runtime_internal_test_package.RWMutex> rwm, nint num_iterations, ж<int32> activity, channel<bool> cdone) {
     for (nint i = 0; i < num_iterations; i++) {
@@ -127,28 +122,23 @@ public static partial void HammerRWMutex(nint gomaxprocs, nint numReaders, nint 
     }
 }
 
-public static void TestRWMutex(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(GOMAXPROCS, GOMAXPROCS(-1), ref ᒐ);
-        nint n = 1000;
-        if (testing.Short()) {
-            n = 5;
-        }
-        HammerRWMutex(1, 1, n);
-        HammerRWMutex(1, 3, n);
-        HammerRWMutex(1, 10, n);
-        HammerRWMutex(4, 1, n);
-        HammerRWMutex(4, 3, n);
-        HammerRWMutex(4, 10, n);
-        HammerRWMutex(10, 1, n);
-        HammerRWMutex(10, 3, n);
-        HammerRWMutex(10, 10, n);
-        HammerRWMutex(10, 5, n);
+public static void TestRWMutex(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(GOMAXPROCS, GOMAXPROCS(-1), ref ᒐ);
+    nint n = 1000;
+    if (testing.Short()) {
+        n = 5;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    HammerRWMutex(1, 1, n);
+    HammerRWMutex(1, 3, n);
+    HammerRWMutex(1, 10, n);
+    HammerRWMutex(4, 1, n);
+    HammerRWMutex(4, 3, n);
+    HammerRWMutex(4, 10, n);
+    HammerRWMutex(10, 1, n);
+    HammerRWMutex(10, 3, n);
+    HammerRWMutex(10, 10, n);
+    HammerRWMutex(10, 5, n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct BenchmarkRWMutexUncontended_PaddedRWMutex /*dyn*/ {
     /*embed*/ public global::go.runtime_internal_test_package.RWMutex RWMutex;
@@ -156,7 +146,7 @@ internal partial struct BenchmarkRWMutexUncontended_PaddedRWMutex /*dyn*/ {
 }
 
 public static void BenchmarkRWMutexUncontended(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkRWMutexUncontended.func1")] (ж<testing.PB> pb) => {
         ref var rwm = ref heap(new BenchmarkRWMutexUncontended_PaddedRWMutex(), out var Ꮡrwm);
         Ꮡrwm.of(BenchmarkRWMutexUncontended_PaddedRWMutex.ᏑRWMutex).Init();
         while (pb.Next()) {
@@ -173,7 +163,7 @@ public static void BenchmarkRWMutexUncontended(ж<testing.B> b) {
 internal static void benchmarkRWMutex(ж<testing.B> b, nint localWork, nint writeRatio) {
     ref var rwm = ref heap(new global::go.runtime_internal_test_package.RWMutex(), out var Ꮡrwm);
     Ꮡrwm.Init();
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("benchmarkRWMutex.func1")] (ж<testing.PB> pb) => {
         nint foo = 0;
         while (pb.Next()) {
             foo++;

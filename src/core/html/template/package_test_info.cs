@@ -13,6 +13,9 @@ global using FuncMap = go.text.template_package.FuncMap;
 
 using go;
 using static global::go.html.template_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6120696e743b206220737472696e677d", "Δtype")]
@@ -47,11 +50,13 @@ using static global::go.html.template_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("html/template/examplefiles_test.go", "examplefiles_test.cs", "ABsqooKClIKCgpSSgoKmAAkMAAgIAAgSpsqkgoLYAAgG6MrckoLcuKSCgtgADg4ACgjuprikgoKmgoK4goKUgoLqAA8MAAkI7qa47IKCpoKCyoKCpoKCyoKClIKC/A==", "90-94:1", "", "130=Join/1/2/1,Join/2/2/2", "41:25,121:27")]
-[assembly: GoPositionMap("html/template/template_test.go", "template_test.cs", "AB0glIKCgpSCpoKSgoKClIIACwiCgoKCpoKCgoKCAAoGgoKCgoLmgoKCgoLmgoKCgoKmgoKCgoIACgaCgoK4ggAIBoKCgoKCAAoGgoKCgoCCpICCpICCAAgIgoKCABYGlAALGKqSsqKCgIKkgoKAgqSCAAsMgoKCgoKClIKClAAHEIL8gqaigoK4ooKCuKKCgoKUgg==", "147-160:1", "", "290=New/1/1/2")]
+[assembly: GoPositionMap("html/template/examplefiles_test.go", "examplefiles_test.cs", "ABsqgoKClIKCgpSSgoKm7OgACBKmyqSCgrj2yMrckoLcuKSCgrgADQ4ACAjuprikgoKmgoK4goKUgoLKAA4M+O6muOyCgqaCgsqCgqaCgsqCgpSCgtw=", "90-94:1", "", "118=Join/1/2/1,Join/2/2/2", "39:21,109:23")]
+[assembly: GoPositionMap("html/template/template_test.go", "template_test.cs", "ABwglIKCgpSCpoKSgoKClIIACwiCgoKCpoKCgoKCAAoGgoKCgoLmgoKCgoLmgoKCgoKmgoKCgoIACgaCgoK4ggAIBoKCgoKCAAoGgoKCgoCCpICCpICCAAgIgoKCABYGlAALGKqSsqKCgIKkgoKAgqSCAAsMgoKCgoKClIKClAAHEILcgqaigoK4ooKCuKKCgoKUgg==", "147-160:1", "", "289=New/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go.html;
+
+using static global::go.html.template_test_package;
 
 [GoPackage("template_test")]
 public static partial class template_test_package
@@ -112,5 +117,18 @@ public static partial class template_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(template_test_package.testCase)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class template_testᴛtestCase;
+[GoMethodHost(typeof(template_test_package.testCase)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class template_testᴛtestCase;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class template_testᴛtestCase {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.html.template_package.Template> lookup(this ref testCase c, @string name) => template_test_package.lookup⁔(ref c, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mustParse(this ref testCase c, ж<global::go.html.template_package.Template> Ꮡt, @string text) => template_test_package.mustParse⁔(ref c, Ꮡt, text);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mustNotParse(this ref testCase c, ж<global::go.html.template_package.Template> Ꮡt, @string text) => template_test_package.mustNotParse⁔(ref c, Ꮡt, text);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void mustExecute(this ref testCase c, ж<global::go.html.template_package.Template> Ꮡt, any val, @string want) => template_test_package.mustExecute⁔(ref c, Ꮡt, val, want);
+}
+// </MethodForwarders>

@@ -62,14 +62,14 @@ internal static slice<DecryptPKCS1v15Test> decryptPKCS1v15Tests = [
 public static void TestDecryptPKCS1v15(ж<testing.T> t) {
     t.Setenv(godebugˢ, rsa1024min0ˢ);
 
-    var decryptionFuncs = slice<Func<slice<byte>, (slice<byte>, error)>>([
-        (slice<byte> ciphertext) => {
+    var decryptionFuncs = new Func<slice<byte>, (slice<byte>, error)>[]{
+        [GoFunc("TestDecryptPKCS1v15.func1")] (slice<byte> ciphertext) => {
             return DecryptPKCS1v15(default, test512Key, ciphertext);
         },
-        (slice<byte> ciphertext) => {
+        [GoFunc("TestDecryptPKCS1v15.func2")] (slice<byte> ciphertext) => {
             return test512Key.Decrypt(default, ciphertext, default);
         }
-    ]);
+    }.slice();
 
     foreach (var (_, decryptFunc) in range(decryptionFuncs)) {
         foreach (var (i, test) in range(decryptPKCS1v15Tests)) {
@@ -90,7 +90,7 @@ public static void TestEncryptPKCS1v15(ж<testing.T> t) {
     nint k = (rsaPrivateKey.N.BitLen() + 7) / 8;
 
     var randomʗ1 = random;
-    var tryEncryptDecrypt = (slice<byte> @in, bool blind) => {
+    var tryEncryptDecrypt = [GoFunc("TestEncryptPKCS1v15.func1")] (slice<byte> @in, bool blind) => {
         if (len(@in) > k - 11) {
             @in = @in.slice(0, k - 11);
         }
@@ -151,7 +151,8 @@ public static void TestEncryptPKCS1v15SessionKey(ж<testing.T> t) {
     t.Setenv(godebugˢ, rsa1024min0ˢ);
     foreach (var (i, test) in range(decryptPKCS1v15SessionKeyTests)) {
         var key = slice<byte>("FAIL"u8);
-        var err = DecryptPKCS1v15SessionKey(default, test512Key, decodeBase64(test.@in), key);
+        var evalᴛ1 = decodeBase64(test.@in);
+        var err = DecryptPKCS1v15SessionKey(default, test512Key, evalᴛ1, key);
         if (err != nil) {
             t.Errorf("#%d error decrypting", i);
         }

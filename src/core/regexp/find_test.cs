@@ -8,8 +8,7 @@ using strings = strings_package;
 using testing = testing_package;
 using static go.regexp_package;
 using Δio = io_package;
-using ꓸꓸꓸnint = Span<nint>;
-using static regexp_internal_test_package;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class regexp_internal_test_package {
 
@@ -24,13 +23,9 @@ public partial struct FindTest {
     internal slice<slice<nint>> matches;
 }
 
-} partial class regexp_internal_testᴛFindTest {
-
-public static @string String(this FindTest t) {
+internal static @string String⁔(/*this*/ FindTest t) {
     return fmt.Sprintf("pat: %#q text: %#q"u8, t.pat, t.text);
 }
-
-} partial class regexp_internal_test_package {
 
 internal static slice<FindTest> findTests = slice<FindTest>([
     new(@"", @"", build(1, 0, 0)),

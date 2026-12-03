@@ -40,68 +40,63 @@ internal static readonly object errorExpectedˢ = (@string)"error expected"u8;
 internal static ref readonly @string threadˢ => ref threadˢᵇ;
 private static readonly @string threadˢᵇ = "thread"u8;
 
-public static void TestVectoredHandlerExceptionInNonGoThread(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (flagQuick.Value) {
-            t.Skip(quickˢ);
-        }
-        if (strings.HasPrefix(testenv.Builder(), windowsAmd642012ˢ)) {
-            testenv.SkipFlaky(new runtime_test_package.testing_TжTB(t), 49681);
-        }
-        testenv.MustHaveGoBuild(new runtime_test_package.testing_TжTB(t));
-        testenv.MustHaveCGO(new runtime_test_package.testing_TжTB(t));
-        testenv.MustHaveExecPath(new runtime_test_package.testing_TжTB(t), gccˢ);
-        Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Lock();
-        defer(Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Unlock, ref ᒐ);
-        @string dir = t.TempDir();
-
-        // build c program
-        @string dll = filepath.Join(dir, vehDllˢ);
-        var cmd = exec.Command(gccˢ, sharedˢ, "-o", dll, testdataTestwinlibthrowˢ);
-        var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build c exe: %s\n%s", err, @out);
-        }
-
-        // build go exe
-        @string exe = filepath.Join(dir, testExeˢ);
-        cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", exe, testdataTestwinlibthrowˢ2);
-        (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build go library: %s\n%s", err, @out);
-        }
-
-        // run test program in same thread
-        cmd = exec.Command(exe);
-        (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err == nil) {
-            t.Fatal(errorExpectedˢ);
-        }
-        var (_, ok) = err._<ж<exec.ExitError>>(ᐧ); if (ok && len(@out) > 0) {
-            if (!bytes.Contains(@out, slice<byte>("Exception 0x2a"u8))) {
-                t.Fatalf("unexpected failure while running executable: %s\n%s", err, @out);
-            }
-        } else {
-            t.Fatalf("unexpected error while running executable: %s\n%s", err, @out);
-        }
-        // run test program in a new thread
-        cmd = exec.Command(exe, threadˢ);
-        (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err == nil) {
-            t.Fatal(errorExpectedˢ);
-        }
-        if (err._<ж<exec.ExitError>>(out var errΔ1)) {
-            if (errΔ1.Value.ProcessState.ExitCode() != 42) {
-                t.Fatalf("unexpected failure while running executable: %s\n%s", errΔ1.OrTypedNil(), @out);
-            }
-        } else {
-            t.Fatalf("unexpected error while running executable: %s\n%s", errΔ1.OrTypedNil(), @out);
-        }
+public static void TestVectoredHandlerExceptionInNonGoThread(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (flagQuick.Value) {
+        t.Skip(quickˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (strings.HasPrefix(testenv.Builder(), windowsAmd642012ˢ)) {
+        testenv.SkipFlaky(new runtime_test_package.testing_TжTB(t), 49681);
+    }
+    testenv.MustHaveGoBuild(new runtime_test_package.testing_TжTB(t));
+    testenv.MustHaveCGO(new runtime_test_package.testing_TжTB(t));
+    testenv.MustHaveExecPath(new runtime_test_package.testing_TжTB(t), gccˢ);
+    Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Lock();
+    defer(Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Unlock, ref ᒐ);
+    @string dir = t.TempDir();
+
+    // build c program
+    @string dll = filepath.Join(dir, vehDllˢ);
+    var cmd = exec.Command(gccˢ, sharedˢ, "-o", dll, testdataTestwinlibthrowˢ);
+    var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build c exe: %s\n%s", err, @out);
+    }
+
+    // build go exe
+    @string exe = filepath.Join(dir, testExeˢ);
+    cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", exe, testdataTestwinlibthrowˢ2);
+    (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build go library: %s\n%s", err, @out);
+    }
+
+    // run test program in same thread
+    cmd = exec.Command(exe);
+    (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err == nil) {
+        t.Fatal(errorExpectedˢ);
+    }
+    var (_, ok) = err._<ж<exec.ExitError>>(ᐧ); if (ok && len(@out) > 0) {
+        if (!bytes.Contains(@out, slice<byte>("Exception 0x2a"u8))) {
+            t.Fatalf("unexpected failure while running executable: %s\n%s", err, @out);
+        }
+    } else {
+        t.Fatalf("unexpected error while running executable: %s\n%s", err, @out);
+    }
+    // run test program in a new thread
+    cmd = exec.Command(exe, threadˢ);
+    (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err == nil) {
+        t.Fatal(errorExpectedˢ);
+    }
+    if (err._<ж<exec.ExitError>>(out var errΔ1)) {
+        if (errΔ1.Value.ProcessState.ExitCode() != 42) {
+            t.Fatalf("unexpected failure while running executable: %s\n%s", errΔ1.OrTypedNil(), @out);
+        }
+    } else {
+        t.Fatalf("unexpected error while running executable: %s\n%s", errΔ1.OrTypedNil(), @out);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testwinlibDllˢ => ref testwinlibDllˢᵇ;
@@ -121,58 +116,53 @@ private static readonly @string exceptionCount1ˢᵇ = "exceptionCount: 1\nconti
 internal static ref readonly @string exceptionCount1ˢ2 => ref exceptionCount1ˢ2ᵇ;
 private static readonly @string exceptionCount1ˢ2ᵇ = "exceptionCount: 1\ncontinueCount: 1\nunhandledCount: 1\n"u8;
 
-public static void TestVectoredHandlerDontCrashOnLibrary(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (flagQuick.Value) {
-            t.Skip(quickˢ);
-        }
-
-        testenv.MustHaveGoBuild(new runtime_test_package.testing_TжTB(t));
-        testenv.MustHaveCGO(new runtime_test_package.testing_TжTB(t));
-        testenv.MustHaveExecPath(new runtime_test_package.testing_TжTB(t), gccˢ);
-        Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Lock();
-        defer(Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Unlock, ref ᒐ);
-        @string dir = t.TempDir();
-
-        // build go dll
-        @string dll = filepath.Join(dir, testwinlibDllˢ);
-        var cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", dll, buildmodeˢ, cSharedˢ, testdataTestwinlibMainGoˢ);
-        var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build go library: %s\n%s", err, @out);
-        }
-
-        // build c program
-        @string exe = filepath.Join(dir, testExeˢ);
-        cmd = exec.Command(gccˢ, "-L"u8 + dir, "-I" + dir, ltestwinlibˢ, "-o", exe, testdataTestwinlibMainCˢ);
-        (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build c exe: %s\n%s", err, @out);
-        }
-
-        // run test program
-        cmd = exec.Command(exe);
-        (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failure while running executable: %s\n%s", err, @out);
-        }
-        @string expectedOutput = default;
-        if (Δruntime.GOARCH == "arm64"u8) {
-            // TODO: remove when windows/arm64 support SEH stack unwinding.
-            expectedOutput = exceptionCount1ˢ;
-        } else {
-            expectedOutput = exceptionCount1ˢ2;
-        }
-        // cleaning output
-        @string cleanedOut = strings.ReplaceAll((@string)@out, "\r\n", "\n");
-        if (cleanedOut != expectedOutput) {
-            t.Errorf("expected output %q, got %q", expectedOutput, cleanedOut);
-        }
+public static void TestVectoredHandlerDontCrashOnLibrary(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (flagQuick.Value) {
+        t.Skip(quickˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    testenv.MustHaveGoBuild(new runtime_test_package.testing_TжTB(t));
+    testenv.MustHaveCGO(new runtime_test_package.testing_TжTB(t));
+    testenv.MustHaveExecPath(new runtime_test_package.testing_TжTB(t), gccˢ);
+    Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Lock();
+    defer(Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Unlock, ref ᒐ);
+    @string dir = t.TempDir();
+
+    // build go dll
+    @string dll = filepath.Join(dir, testwinlibDllˢ);
+    var cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", dll, buildmodeˢ, cSharedˢ, testdataTestwinlibMainGoˢ);
+    var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build go library: %s\n%s", err, @out);
+    }
+
+    // build c program
+    @string exe = filepath.Join(dir, testExeˢ);
+    cmd = exec.Command(gccˢ, "-L"u8 + dir, "-I" + dir, ltestwinlibˢ, "-o", exe, testdataTestwinlibMainCˢ);
+    (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build c exe: %s\n%s", err, @out);
+    }
+
+    // run test program
+    cmd = exec.Command(exe);
+    (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failure while running executable: %s\n%s", err, @out);
+    }
+    @string expectedOutput = default;
+    if (Δruntime.GOARCH == "arm64"u8) {
+        // TODO: remove when windows/arm64 support SEH stack unwinding.
+        expectedOutput = exceptionCount1ˢ;
+    } else {
+        expectedOutput = exceptionCount1ˢ2;
+    }
+    // cleaning output
+    @string cleanedOut = strings.ReplaceAll((@string)@out, "\r\n", "\n");
+    if (cleanedOut != expectedOutput) {
+        t.Errorf("expected output %q, got %q", expectedOutput, cleanedOut);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string kernel32Dllˢ => ref kernel32Dllˢᵇ;
@@ -202,63 +192,58 @@ private static readonly @string testdataTestwinsignalˢᵇ = "testdata/testwinsi
 
 // TestCtrlHandler tests that Go can gracefully handle closing the console window.
 // See https://golang.org/issues/41884.
-public static void TestCtrlHandler(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveGoBuild(new runtime_test_package.testing_TжTB(t));
-        t.Parallel();
+public static void TestCtrlHandler(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveGoBuild(new runtime_test_package.testing_TжTB(t));
+    t.Parallel();
 
-        // build go program
-        @string exe = filepath.Join(t.TempDir(), testExeˢ);
-        var cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", exe, testdataTestwinsignalˢ);
-        var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build go exe: %v\n%s", err, @out);
-        }
-
-        // run test program
-        cmd = exec.Command(exe);
-        ref var stdout = ref heap(new strings.Builder(), out var Ꮡstdout);
-        ref var stderr = ref heap(new strings.Builder(), out var Ꮡstderr);
-        cmd.Stdout = new runtime_test_package.strings_BuilderжWriter(Ꮡstdout);
-        cmd.Stderr = new runtime_test_package.strings_BuilderжWriter(Ꮡstderr);
-        (var inPipe, err) = cmd.StdinPipe();
-        if (err != nil) {
-            t.Fatalf("Failed to create stdin pipe: %v", err);
-        }
-        // keep inPipe alive until the end of the test
-        var inPipeʗ1 = inPipe;
-        defer(() => inPipeʗ1.Close(), ref ᒐ);
-
-        // in a new command window
-        const uint32 _CREATE_NEW_CONSOLE = 0x00000010;
-        cmd.SysProcAttr = Ꮡ(new syscall.SysProcAttr(
-            CreationFlags: _CREATE_NEW_CONSOLE,
-            HideWindow: true
-        ));
-        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-            t.Fatalf("Start failed: %v", errΔ1);
-        }
-        var cmdʗ1 = cmd;
-        defer(() => {
-            cmdʗ1.Process.Kill();
-            cmdʗ1.Wait();
-        }, ref ᒐ);
-
-        // check child exited gracefully, did not timeout
-        var errΔ2 = cmd.Wait(); if (errΔ2 != nil) {
-            t.Fatalf("Program exited with error: %v\n%s", errΔ2, Ꮡstderr);
-        }
-
-        // check child received, handled SIGTERM
-        @string expected = syscall.SIGTERM.String();
-        @string got = strings.TrimSpace(stdout.String()); if (expected != got) {
-            t.Fatalf("Expected '%s' got: %s", expected, got);
-        }
+    // build go program
+    @string exe = filepath.Join(t.TempDir(), testExeˢ);
+    var cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", exe, testdataTestwinsignalˢ);
+    var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build go exe: %v\n%s", err, @out);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // run test program
+    cmd = exec.Command(exe);
+    ref var stdout = ref heap(new strings.Builder(), out var Ꮡstdout);
+    ref var stderr = ref heap(new strings.Builder(), out var Ꮡstderr);
+    cmd.Stdout = new runtime_test_package.strings_BuilderжWriter(Ꮡstdout);
+    cmd.Stderr = new runtime_test_package.strings_BuilderжWriter(Ꮡstderr);
+    (var inPipe, err) = cmd.StdinPipe();
+    if (err != nil) {
+        t.Fatalf("Failed to create stdin pipe: %v", err);
+    }
+    // keep inPipe alive until the end of the test
+    var inPipeʗ1 = inPipe;
+    defer(() => inPipeʗ1.Close(), ref ᒐ);
+
+    // in a new command window
+    const uint32 _CREATE_NEW_CONSOLE = 0x00000010;
+    cmd.SysProcAttr = Ꮡ(new syscall.SysProcAttr(
+        CreationFlags: _CREATE_NEW_CONSOLE,
+        HideWindow: true
+    ));
+    var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+        t.Fatalf("Start failed: %v", errΔ1);
+    }
+    var cmdʗ1 = cmd;
+    defer([GoFunc("TestCtrlHandler.func1")] () => {
+        cmdʗ1.Process.Kill();
+        cmdʗ1.Wait();
+    }, ref ᒐ);
+
+    // check child exited gracefully, did not timeout
+    var errΔ2 = cmd.Wait(); if (errΔ2 != nil) {
+        t.Fatalf("Program exited with error: %v\n%s", errΔ2, Ꮡstderr);
+    }
+
+    // check child received, handled SIGTERM
+    @string expected = syscall.SIGTERM.String();
+    @string got = strings.TrimSpace(stdout.String()); if (expected != got) {
+        t.Fatalf("Expected '%s' got: %s", expected, got);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object thisTestCanOnlyRunOnˢ = (@string)"this test can only run on windows/amd64"u8;
@@ -271,79 +256,77 @@ private static readonly @string testdataTestwinlibsignalˢ2ᵇ = "testdata/testw
 
 // TestLibraryCtrlHandler tests that Go DLL allows calling program to handle console control events.
 // See https://golang.org/issues/35965.
-public static partial void TestLibraryCtrlHandler(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (flagQuick.Value) {
-            t.Skip(quickˢ);
-        }
-        if (Δruntime.GOARCH != "amd64"u8) {
-            t.Skip(thisTestCanOnlyRunOnˢ);
-        }
-        testenv.MustHaveGoBuild(new runtime_test_package.testing_TжTB(t));
-        testenv.MustHaveCGO(new runtime_test_package.testing_TжTB(t));
-        testenv.MustHaveExecPath(new runtime_test_package.testing_TжTB(t), gccˢ);
-        Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Lock();
-        defer(Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Unlock, ref ᒐ);
-        @string dir = t.TempDir();
-
-        // build go dll
-        @string dll = filepath.Join(dir, dummyDllˢ);
-        var cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", dll, buildmodeˢ, cSharedˢ, testdataTestwinlibsignalˢ);
-        var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build go library: %s\n%s", err, @out);
-        }
-
-        // build c program
-        @string exe = filepath.Join(dir, testExeˢ);
-        cmd = exec.Command(gccˢ, "-o", exe, testdataTestwinlibsignalˢ2);
-        (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build c exe: %s\n%s", err, @out);
-        }
-
-        // run test program
-        cmd = exec.Command(exe);
-        ref var stderr = ref heap(new bytes.Buffer(), out var Ꮡstderr);
-        cmd.Stderr = new runtime_test_package.bytes_BufferжWriter(Ꮡstderr);
-        (var outPipe, err) = cmd.StdoutPipe();
-        if (err != nil) {
-            t.Fatalf("Failed to create stdout pipe: %v", err);
-        }
-        var outReader = bufio.NewReader(outPipe);
-
-        cmd.SysProcAttr = Ꮡ(new syscall.SysProcAttr(
-            CreationFlags: syscall.CREATE_NEW_PROCESS_GROUP
-        ));
-        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-            t.Fatalf("Start failed: %v", errΔ1);
-        }
-
-        var errCh = new channel<error>(1);
-        var cmdʗ1 = cmd;
-        var errChʗ1 = errCh;
-        var outReaderʗ1 = outReader;
-        goǃ(() => {
-            var (line, errΔ2) = outReaderʗ1.ReadString((byte)'\n'); if (errΔ2 != nil) {
-                errChʗ1.ᐸꟷ(fmt.Errorf("could not read stdout: %v"u8, errΔ2));
-            } else if (strings.TrimSpace(line) != "ready"u8) {
-                errChʗ1.ᐸꟷ(fmt.Errorf("unexpected message: %v"u8, line));
-            } else {
-                errChʗ1.ᐸꟷ(sendCtrlBreak(cmdʗ1.Process.Pid));
-            }
-        });
-
-        var errΔ3 = ᐸꟷ(errCh); if (errΔ3 != nil) {
-            t.Fatal(errΔ3);
-        }
-        var errΔ4 = cmd.Wait(); if (errΔ4 != nil) {
-            t.Fatalf("Program exited with error: %v\n%s", errΔ4, Ꮡstderr);
-        }
+public static partial void TestLibraryCtrlHandler(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (flagQuick.Value) {
+        t.Skip(quickˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (Δruntime.GOARCH != "amd64"u8) {
+        t.Skip(thisTestCanOnlyRunOnˢ);
+    }
+    testenv.MustHaveGoBuild(new runtime_test_package.testing_TжTB(t));
+    testenv.MustHaveCGO(new runtime_test_package.testing_TжTB(t));
+    testenv.MustHaveExecPath(new runtime_test_package.testing_TжTB(t), gccˢ);
+    Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Lock();
+    defer(Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Unlock, ref ᒐ);
+    @string dir = t.TempDir();
+
+    // build go dll
+    @string dll = filepath.Join(dir, dummyDllˢ);
+    var cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", dll, buildmodeˢ, cSharedˢ, testdataTestwinlibsignalˢ);
+    var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build go library: %s\n%s", err, @out);
+    }
+
+    // build c program
+    @string exe = filepath.Join(dir, testExeˢ);
+    cmd = exec.Command(gccˢ, "-o", exe, testdataTestwinlibsignalˢ2);
+    (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build c exe: %s\n%s", err, @out);
+    }
+
+    // run test program
+    cmd = exec.Command(exe);
+    ref var stderr = ref heap(new bytes.Buffer(), out var Ꮡstderr);
+    cmd.Stderr = new runtime_test_package.bytes_BufferжWriter(Ꮡstderr);
+    (var outPipe, err) = cmd.StdoutPipe();
+    if (err != nil) {
+        t.Fatalf("Failed to create stdout pipe: %v", err);
+    }
+    var outReader = bufio.NewReader(outPipe);
+
+    cmd.SysProcAttr = Ꮡ(new syscall.SysProcAttr(
+        CreationFlags: syscall.CREATE_NEW_PROCESS_GROUP
+    ));
+    var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+        t.Fatalf("Start failed: %v", errΔ1);
+    }
+
+    var errCh = new channel<error>(1);
+    var cmdʗ1 = cmd;
+    var errChʗ1 = errCh;
+    var outReaderʗ1 = outReader;
+    goǃ([GoFunc("TestLibraryCtrlHandler.func1")] () => {
+        var (line, errΔ2) = outReaderʗ1.ReadString((byte)'\n'); if (errΔ2 != nil) {
+            var evalᴛ1 = fmt.Errorf("could not read stdout: %v"u8, errΔ2);
+            errChʗ1.ᐸꟷ(evalᴛ1);
+        } else if (strings.TrimSpace(line) != "ready"u8) {
+            var evalᴛ2 = fmt.Errorf("unexpected message: %v"u8, line);
+            errChʗ1.ᐸꟷ(evalᴛ2);
+        } else {
+            var evalᴛ3 = sendCtrlBreak(cmdʗ1.Process.Pid);
+            errChʗ1.ᐸꟷ(evalᴛ3);
+        }
+    });
+
+    var errΔ3 = ᐸꟷ(errCh); if (errΔ3 != nil) {
+        t.Fatal(errΔ3);
+    }
+    var errΔ4 = cmd.Wait(); if (errΔ4 != nil) {
+        t.Fatalf("Program exited with error: %v\n%s", errΔ4, Ꮡstderr);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingWindowsOnlyTestˢ = (@string)"skipping windows only test"u8;
@@ -372,8 +355,9 @@ public static void TestIssue59213(ж<testing.T> t) {
     testenv.MustHaveGoBuild(new runtime_test_package.testing_TжTB(t));
     testenv.MustHaveCGO(new runtime_test_package.testing_TжTB(t));
 
-    @string goEnv(@string arg) {
-        var cmdΔ1 = testenv.Command(new runtime_test_package.testing_TжTB(t), testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), envˢ, arg);
+    [GoFunc("TestIssue59213.func1")] @string goEnv(@string arg) {
+        var evalᴛ1 = testenv.GoToolPath(new runtime_test_package.testing_TжTB(t));
+        var cmdΔ1 = testenv.Command(new runtime_test_package.testing_TжTB(t), evalᴛ1, envˢ, arg);
         cmdΔ1.Stderr = new runtime_test_package.bytes_BufferжWriter(@new<bytes.Buffer>());
 
         var (line, errΔ1) = cmdΔ1.Output();
@@ -395,7 +379,8 @@ public static void TestIssue59213(ж<testing.T> t) {
     @string exefile = filepath.Join(tmpdir, gotestExeˢ);
 
     // build go dll
-    var cmd = testenv.Command(new runtime_test_package.testing_TжTB(t), testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), buildˢ, "-o", dllfile, buildmodeˢ, cSharedˢ, testdataTestwintlsMainGoˢ);
+    var evalᴛ2 = testenv.GoToolPath(new runtime_test_package.testing_TжTB(t));
+    var cmd = testenv.Command(new runtime_test_package.testing_TжTB(t), evalᴛ2, buildˢ, "-o", dllfile, buildmodeˢ, cSharedˢ, testdataTestwintlsMainGoˢ);
     var (@out, err) = testenv.CleanCmdEnv(cmd).CombinedOutput();
     if (err != nil) {
         t.Fatalf("failed to build go library: %s\n%s", err, @out);

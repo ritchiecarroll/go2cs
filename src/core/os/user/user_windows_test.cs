@@ -51,7 +51,7 @@ internal static (@string name, @string password) addUserAccount(ж<testing.T> t)
     UntypedInt suffixLen = 4;
     pattern = pattern.slice(0, min(len(pattern), (nint)(maxNameLen - suffixLen)));
     // Drop unusual characters from the account name.
-    var mapper = (rune r) => {
+    var mapper = [GoFunc("addUserAccount.func1")] (rune r) => {
         if (r < utf8.RuneSelf) {
             if ('0' <= r && r <= '9' || 'a' <= r && r <= 'z' || 'A' <= r && r <= 'Z') {
                 return r;
@@ -106,7 +106,7 @@ internal static (@string name, @string password) addUserAccount(ж<testing.T> t)
         }
         // Delete the user when the test is done.
         var name16ʗ1 = name16;
-        t.Cleanup(() => {
+        t.Cleanup([GoFunc("addUserAccount.func2")] () => {
             var errΔ2 = windows.NetUserDel(nil, name16ʗ1); if (errΔ2 != nil) {
                 if (!errors.Is(errΔ2, windows.NERR_UserNotFound)) {
                     t.Fatal(errΔ2);
@@ -150,7 +150,7 @@ internal static (syscall.Token, ж<global::go.os.user_package.User>) windowsTest
     err = windows.LogonUser(name16, domain, pwd16, LOGON32_LOGON_INTERACTIVE, LOGON32_PROVIDER_DEFAULT, Ꮡtoken); if (err != nil) {
         t.Fatal(err);
     }
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("windowsTestAccount.func1")] () => {
         Ꮡtoken.Value.Close();
     });
     (var usr, err) = Lookup(name);
@@ -163,93 +163,78 @@ internal static (syscall.Token, ж<global::go.os.user_package.User>) windowsTest
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedErrorˢ = (@string)"expected error"u8;
 
-public static void TestImpersonatedSelf(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        runtime.LockOSThread();
-        defer(runtime.UnlockOSThread, ref ᒐ);
+public static void TestImpersonatedSelf(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    runtime.LockOSThread();
+    defer(runtime.UnlockOSThread, ref ᒐ);
 
-        ref var err = ref heap<error>(out var Ꮡerr);
-        (var want, err) = current();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        var levels = slice<uint32>([
-            windows.SecurityAnonymous,
-            windows.SecurityIdentification,
-            windows.SecurityImpersonation,
-            windows.SecurityDelegation
-        ]);
-        foreach (var (_, level) in range(levels)) {
-            var wantʗ1 = want;
-            t.Run(strconv.Itoa((nint)level), (ж<testing.T> tΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    Ꮡerr.ValueSlot = windows.ImpersonateSelf(level); if (Ꮡerr.ValueSlot != nil) {
-                        tΔ1.Fatal(Ꮡerr.ValueSlot);
-                    }
-                    defer(() => windows.RevertToSelf(), ref ᒐ);
-
-                    var (got, errΔ1) = current();
-                    if (level == windows.SecurityAnonymous) {
-                        // We can't get the process token when using an anonymous token,
-                        // so we expect an error here.
-                        if (errΔ1 == nil) {
-                            tΔ1.Fatal(expectedErrorˢ);
-                        }
-                        return;
-                    }
-                    if (errΔ1 != nil) {
-                        tΔ1.Fatal(errΔ1);
-                    }
-                    compare(tΔ1, wantʗ1, got);
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
+    ref var err = ref heap<error>(out var Ꮡerr);
+    (var want, err) = current();
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-public static void TestImpersonated(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        runtime.LockOSThread();
-        defer(runtime.UnlockOSThread, ref ᒐ);
-
-        ref var err = ref heap<error>(out var Ꮡerr);
-        (var want, err) = current();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        // Create a test user and log in as that user.
-        var (token, _) = windowsTestAccount(t);
-
-        // Impersonate the test user.
-        err = windows.ImpersonateLoggedOnUser(token); if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(() => {
-            Ꮡerr.ValueSlot = windows.RevertToSelf();
-            if (Ꮡerr.ValueSlot != nil) {
-                // If we can't revert to self, we can't continue testing.
-                throw panic(Ꮡerr.ValueSlot);
+    var levels = slice<uint32>([
+        windows.SecurityAnonymous,
+        windows.SecurityIdentification,
+        windows.SecurityImpersonation,
+        windows.SecurityDelegation
+    ]);
+    foreach (var (_, level) in range(levels)) {
+        var wantʗ1 = want;
+        t.Run(strconv.Itoa((nint)level), [GoFunc("TestImpersonatedSelf.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            Ꮡerr.ValueSlot = windows.ImpersonateSelf(level); if (Ꮡerr.ValueSlot != nil) {
+                tΔ1.Fatal(Ꮡerr.ValueSlot);
             }
-        }, ref ᒐ);
+            defer(() => windows.RevertToSelf(), ref ᒐ);
 
-        (var got, err) = current();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        compare(t, want, got);
+            var (got, errΔ1) = current();
+            if (level == windows.SecurityAnonymous) {
+                // We can't get the process token when using an anonymous token,
+                // so we expect an error here.
+                if (errΔ1 == nil) {
+                    tΔ1.Fatal(expectedErrorˢ);
+                }
+                return;
+            }
+            if (errΔ1 != nil) {
+                tΔ1.Fatal(errΔ1);
+            }
+            compare(tΔ1, wantʗ1, got);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestImpersonated(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    runtime.LockOSThread();
+    defer(runtime.UnlockOSThread, ref ᒐ);
+
+    ref var err = ref heap<error>(out var Ꮡerr);
+    (var want, err) = current();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    // Create a test user and log in as that user.
+    var (token, _) = windowsTestAccount(t);
+
+    // Impersonate the test user.
+    err = windows.ImpersonateLoggedOnUser(token); if (err != nil) {
+        t.Fatal(err);
+    }
+    defer([GoFunc("TestImpersonated.func1")] () => {
+        Ꮡerr.ValueSlot = windows.RevertToSelf();
+        if (Ꮡerr.ValueSlot != nil) {
+            // If we can't revert to self, we can't continue testing.
+            throw panic(Ꮡerr.ValueSlot);
+        }
+    }, ref ᒐ);
+
+    (var got, err) = current();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    compare(t, want, got);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string goWantHelperProcessˢ => ref goWantHelperProcessˢᵇ;
@@ -268,7 +253,8 @@ public static void TestCurrentNetapi32(ж<testing.T> t) {
         // Then check if netapi32.dll is loaded.
         var (netapi32, errΔ1) = syscall.UTF16PtrFromString(netapi32Dllˢ);
         if (errΔ1 != nil) {
-            fmt.Fprintf(new os.FileжWriter(os.Stderr), "error: %s\n"u8, errΔ1.Error());
+            var evalᴛ1 = errΔ1.Error();
+            fmt.Fprintf(new os.FileжWriter(os.Stderr), "error: %s\n"u8, evalᴛ1);
             os.Exit(9);
             return;
         }
@@ -307,7 +293,7 @@ public static void TestGroupIdsTestUser(ж<testing.T> t) {
     }
 }
 
-internal static Func<bool> isSystemDefaultLCIDEnglish = sync.OnceValue(bool () => {
+internal static Func<bool> isSystemDefaultLCIDEnglish = sync.OnceValue([GoFunc("init.func1")] bool () => {
     // GetSystemDefaultLCID()
     // https://learn.microsoft.com/en-us/windows/win32/api/winnls/nf-winnls-getsystemdefaultlcid
     var (r, _, _) = syscall.MustLoadDLL("kernel32.dll").MustFindProc("GetSystemDefaultLCID").Call();
@@ -336,7 +322,7 @@ public static void TestLookupServiceAccount(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestLookupServiceAccount.func1")] (ж<testing.T> tΔ1) => {
             var (u, err) = Lookup(ttʗ1.name);
             if (err != nil) {
                 tΔ1.Logf("Lookup(%q): %v", ttʗ1.name, err);
@@ -382,7 +368,7 @@ public static void TestLookupGroupServiceAccount(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestLookupGroupServiceAccount.func1")] (ж<testing.T> tΔ1) => {
             var (g, err) = LookupGroup(ttʗ1.name);
             if (err != nil) {
                 tΔ1.Logf("LookupGroup(%q): %v", ttʗ1.name, err);

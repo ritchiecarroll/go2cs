@@ -23,7 +23,6 @@ using go.sync;
 using net;
 using static go.net_package;
 using Δio = io_package;
-using static net_internal_test_package;
 
 partial class net_internal_test_package {
 
@@ -78,7 +77,7 @@ internal static slice<lookupGoogleSRVTestsᴛ1> lookupGoogleSRVTests = [
     )
 ];
 
-internal static array<time.Duration> backoffDuration = new time.Duration[]{time.Second, (time.Duration)(5000000000L), (time.Duration)(30000000000L)}.array();
+internal static array<time.Duration> backoffDuration = array<time.Duration>([time.Second, (time.Duration)(5000000000L), (time.Duration)(30000000000L)]);
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object noResolvConfOnIOSˢ = (@string)"no resolv.conf on iOS"u8;
@@ -265,7 +264,7 @@ public static void TestLookupGmailTXT(ж<testing.T> t) {
         }
 
         var ttʗ1 = tt;
-        if (!slices.ContainsFunc(txts, (@string txt) => strings.Contains(txt, ttʗ1.txt) && (strings.HasSuffix(txt, ttʗ1.host) || strings.HasSuffix(txt, ttʗ1.host + "."u8)))) {
+        if (!slices.ContainsFunc(txts, [GoFunc("TestLookupGmailTXT.func1")] (@string txt) => strings.Contains(txt, ttʗ1.txt) && (strings.HasSuffix(txt, ttʗ1.host) || strings.HasSuffix(txt, ttʗ1.host + "."u8)))) {
             t.Errorf("got %v; want a record containing %s, %s", txts, tt.txt, tt.host);
         }
     }
@@ -284,64 +283,54 @@ private static readonly @string googleComˢᵇ = ".google.com."u8;
 internal static ref readonly @string googleˢ => ref googleˢᵇ;
 private static readonly @string googleˢᵇ = ".google."u8;
 
-public static void TestLookupGooglePublicDNSAddr(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        mustHaveExternalNetwork(t);
+public static void TestLookupGooglePublicDNSAddr(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    mustHaveExternalNetwork(t);
 
-        if (!supportsIPv4() || !supportsIPv6() || !testIPv4.Value || !testIPv6.Value) {
-            t.Skip(bothIPv4AndIPv6Areˢ);
+    if (!supportsIPv4() || !supportsIPv6() || !testIPv4.Value || !testIPv6.Value) {
+        t.Skip(bothIPv4AndIPv6Areˢ);
+    }
+
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+
+    foreach (var (_, ip) in range(lookupGooglePublicDNSAddrTests)) {
+        var (names, err) = LookupAddr(ip);
+        if (err != nil) {
+            t.Fatal(err);
         }
-
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
-
-        foreach (var (_, ip) in range(lookupGooglePublicDNSAddrTests)) {
-            var (names, err) = LookupAddr(ip);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            if (len(names) == 0) {
-                t.Error(gotNoRecordˢ);
-            }
-            foreach (var (_, name) in range(names)) {
-                if (!hasSuffixFold(name, googleComˢ) && !hasSuffixFold(name, googleˢ)) {
-                    t.Errorf("got %q; want a record ending in .google.com. or .google.", name);
-                }
+        if (len(names) == 0) {
+            t.Error(gotNoRecordˢ);
+        }
+        foreach (var (_, name) in range(names)) {
+            if (!hasSuffixFold(name, googleComˢ) && !hasSuffixFold(name, googleˢ)) {
+                t.Errorf("got %q; want a record ending in .google.com. or .google.", name);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object iPv6IsRequiredˢ = (@string)"IPv6 is required"u8;
 internal static ref readonly @string fe801Lo0ˢ => ref fe801Lo0ˢᵇ;
 private static readonly @string fe801Lo0ˢᵇ = "fe80::1%lo0"u8;
 
-public static void TestLookupIPv6LinkLocalAddr(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (!supportsIPv6() || !testIPv6.Value) {
-            t.Skip(iPv6IsRequiredˢ);
-        }
-
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
-
-        var (addrs, err) = LookupHost(localhostˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (!slices.Contains(addrs, fe801Lo0ˢ)) {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-        }
-        var (_, errΔ1) = LookupAddr(fe801Lo0ˢ); if (errΔ1 != nil) {
-            t.Error(errΔ1);
-        }
+public static void TestLookupIPv6LinkLocalAddr(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (!supportsIPv6() || !testIPv6.Value) {
+        t.Skip(iPv6IsRequiredˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+
+    var (addrs, err) = LookupHost(localhostˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (!slices.Contains(addrs, fe801Lo0ˢ)) {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+    }
+    var (_, errΔ1) = LookupAddr(fe801Lo0ˢ); if (errΔ1 != nil) {
+        t.Error(errΔ1);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string lo0ˢ => ref lo0ˢᵇ;
@@ -386,42 +375,37 @@ internal static slice<lookupCNAMETestsᴛ1> lookupCNAMETests = [
     new("cname-to-txt.go4.org", "test-txt-record.go4.org.")
 ];
 
-public static void TestLookupCNAME(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        mustHaveExternalNetwork(t);
-        testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
+public static void TestLookupCNAME(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    mustHaveExternalNetwork(t);
+    testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
 
-        if (!supportsIPv4() || !testIPv4.Value) {
-            t.Skip(iPv4IsRequiredˢ);
+    if (!supportsIPv4() || !testIPv4.Value) {
+        t.Skip(iPv4IsRequiredˢ);
+    }
+
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+
+    nint attempts = 0;
+    for (nint i = 0; i < len(lookupCNAMETests); i++) {
+        var tt = lookupCNAMETests[i];
+        var (cname, err) = LookupCNAME(tt.name);
+        if (err != nil) {
+            testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
+            if (attempts < len(backoffDuration)) {
+                var dur = backoffDuration[attempts];
+                t.Logf("backoff %v after failure %v\n", dur, err);
+                time.Sleep(dur);
+                attempts++;
+                i--;
+                continue;
+            }
+            t.Fatal(err);
         }
-
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
-
-        nint attempts = 0;
-        for (nint i = 0; i < len(lookupCNAMETests); i++) {
-            var tt = lookupCNAMETests[i];
-            var (cname, err) = LookupCNAME(tt.name);
-            if (err != nil) {
-                testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
-                if (attempts < len(backoffDuration)) {
-                    var dur = backoffDuration[attempts];
-                    t.Logf("backoff %v after failure %v\n", dur, err);
-                    time.Sleep(dur);
-                    attempts++;
-                    i--;
-                    continue;
-                }
-                t.Fatal(err);
-            }
-            if (!hasSuffixFold(cname, tt.cname)) {
-                t.Errorf("got %s; want a record containing %s", cname, tt.cname);
-            }
+        if (!hasSuffixFold(cname, tt.cname)) {
+            t.Errorf("got %s; want a record containing %s", cname, tt.cname);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct lookupGoogleHostTestsᴛ1 /*dyn*/ {
     internal @string name;
@@ -431,101 +415,86 @@ internal static slice<lookupGoogleHostTestsᴛ1> lookupGoogleHostTests = [
     new("google.com.")
 ];
 
-public static void TestLookupGoogleHost(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        mustHaveExternalNetwork(t);
-        testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
+public static void TestLookupGoogleHost(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    mustHaveExternalNetwork(t);
+    testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
 
-        if (!supportsIPv4() || !testIPv4.Value) {
-            t.Skip(iPv4IsRequiredˢ);
+    if (!supportsIPv4() || !testIPv4.Value) {
+        t.Skip(iPv4IsRequiredˢ);
+    }
+
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+
+    foreach (var (_, tt) in range(lookupGoogleHostTests)) {
+        var (addrs, err) = LookupHost(tt.name);
+        if (err != nil) {
+            t.Fatal(err);
         }
-
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
-
-        foreach (var (_, tt) in range(lookupGoogleHostTests)) {
-            var (addrs, err) = LookupHost(tt.name);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            if (len(addrs) == 0) {
-                t.Error(gotNoRecordˢ);
-            }
-            foreach (var (_, addr) in range(addrs)) {
-                if (ParseIP(addr) == nil) {
-                    t.Errorf("got %q; want a literal IP address", addr);
-                }
+        if (len(addrs) == 0) {
+            t.Error(gotNoRecordˢ);
+        }
+        foreach (var (_, addr) in range(addrs)) {
+            if (ParseIP(addr) == nil) {
+                t.Errorf("got %q; want a literal IP address", addr);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string golangRscIoˢ => ref golangRscIoˢᵇ;
 private static readonly @string golangRscIoˢᵇ = "golang.rsc.io"u8;
 
-public static void TestLookupLongTXT(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.SkipFlaky(new net_test_package.testing_TжTB(t), 22857);
-        mustHaveExternalNetwork(t);
+public static void TestLookupLongTXT(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.SkipFlaky(new net_test_package.testing_TжTB(t), 22857);
+    mustHaveExternalNetwork(t);
 
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
 
-        var (txts, err) = LookupTXT(golangRscIoˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        slices.Sort<slice<@string>, @string>(txts);
-        var want = slice<@string>([
-            strings.Repeat("abcdefghijklmnopqrstuvwxyABCDEFGHJIKLMNOPQRSTUVWXY", 10),
-            "gophers rule"
-        ]);
-        if (!slices.Equal<slice<@string>, @string>(txts, want)) {
-            t.Fatalf("LookupTXT golang.rsc.io incorrect\nhave %q\nwant %q", txts, want);
-        }
+    var (txts, err) = LookupTXT(golangRscIoˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    slices.Sort<slice<@string>, @string>(txts);
+    var want = slice<@string>([
+        strings.Repeat("abcdefghijklmnopqrstuvwxyABCDEFGHJIKLMNOPQRSTUVWXY", 10),
+        "gophers rule"
+    ]);
+    if (!slices.Equal<slice<@string>, @string>(txts, want)) {
+        t.Fatalf("LookupTXT golang.rsc.io incorrect\nhave %q\nwant %q", txts, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<lookupGoogleHostTestsᴛ1> lookupGoogleIPTests = [
     new("google.com"),
     new("google.com.")
 ];
 
-public static void TestLookupGoogleIP(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        mustHaveExternalNetwork(t);
-        testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
+public static void TestLookupGoogleIP(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    mustHaveExternalNetwork(t);
+    testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
 
-        if (!supportsIPv4() || !testIPv4.Value) {
-            t.Skip(iPv4IsRequiredˢ);
+    if (!supportsIPv4() || !testIPv4.Value) {
+        t.Skip(iPv4IsRequiredˢ);
+    }
+
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+
+    foreach (var (_, tt) in range(lookupGoogleIPTests)) {
+        var (ips, err) = LookupIP(tt.name);
+        if (err != nil) {
+            t.Fatal(err);
         }
-
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
-
-        foreach (var (_, tt) in range(lookupGoogleIPTests)) {
-            var (ips, err) = LookupIP(tt.name);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            if (len(ips) == 0) {
-                t.Error(gotNoRecordˢ);
-            }
-            foreach (var (_, ip) in range(ips)) {
-                if (ip.To4() == nil && ip.To16() == nil) {
-                    t.Errorf("got %v; want an IP address", ip);
-                }
+        if (len(ips) == 0) {
+            t.Error(gotNoRecordˢ);
+        }
+        foreach (var (_, ip) in range(ips)) {
+            if (ip.To4() == nil && ip.To16() == nil) {
+                t.Errorf("got %v; want an IP address", ip);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct revAddrTestsᴛ1 /*dyn*/ {
     public @string Addr;
@@ -546,30 +515,25 @@ internal static slice<revAddrTestsᴛ1> revAddrTests = [
     new("1234:567::bcbc:adad::89a:bcde", "", "unrecognized address")
 ];
 
-public static void TestReverseAddress(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
-        foreach (var (i, tt) in range(revAddrTests)) {
-            var (a, err) = reverseaddr(tt.Addr);
-            if (len(tt.ErrPrefix) > 0 && err == nil) {
-                t.Errorf("#%d: expected %q, got <nil> (error)", i, tt.ErrPrefix);
-                continue;
-            }
-            if (len(tt.ErrPrefix) == 0 && err != nil) {
-                t.Errorf("#%d: expected <nil>, got %q (error)", i, err);
-            }
-            if (err != nil && err._<ж<global::go.net_package.DNSError>>().Err != tt.ErrPrefix) {
-                t.Errorf("#%d: expected %q, got %q (mismatched error)", i, tt.ErrPrefix, err._<ж<global::go.net_package.DNSError>>().Err);
-            }
-            if (a != tt.Reverse) {
-                t.Errorf("#%d: expected %q, got %q (reverse address)", i, tt.Reverse, a);
-            }
+public static void TestReverseAddress(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+    foreach (var (i, tt) in range(revAddrTests)) {
+        var (a, err) = reverseaddr(tt.Addr);
+        if (len(tt.ErrPrefix) > 0 && err == nil) {
+            t.Errorf("#%d: expected %q, got <nil> (error)", i, tt.ErrPrefix);
+            continue;
+        }
+        if (len(tt.ErrPrefix) == 0 && err != nil) {
+            t.Errorf("#%d: expected <nil>, got %q (error)", i, err);
+        }
+        if (err != nil && err._<ж<global::go.net_package.DNSError>>().Err != tt.ErrPrefix) {
+            t.Errorf("#%d: expected %q, got %q (mismatched error)", i, tt.ErrPrefix, err._<ж<global::go.net_package.DNSError>>().Err);
+        }
+        if (a != tt.Reverse) {
+            t.Errorf("#%d: expected %q, got %q (reverse address)", i, tt.Reverse, a);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object testDisabledUseDnsfloodˢ = (@string)"test disabled; use -dnsflood to enable"u8;
@@ -581,102 +545,97 @@ internal partial struct TestDNSFlood_qstats /*dyn*/ {
     internal nint unknown;
 }
 
-public static partial void TestDNSFlood(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (!testDNSFlood.Value) {
-            t.Skip(testDisabledUseDnsfloodˢ);
+public static partial void TestDNSFlood(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (!testDNSFlood.Value) {
+        t.Skip(testDisabledUseDnsfloodˢ);
+    }
+
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+
+    nint N = 5000;
+    if (Δruntime.GOOS == "darwin"u8 || Δruntime.GOOS == "ios"u8) {
+        // On Darwin this test consumes kernel threads much
+        // than other platforms for some reason.
+        // When we monitor the number of allocated Ms by
+        // observing on runtime.newm calls, we can see that it
+        // easily reaches the per process ceiling
+        // kern.num_threads when CGO_ENABLED=1 and
+        // GODEBUG=netdns=go.
+        N = 500;
+    }
+
+    time.Duration timeout = /* 3 * time.Second */ 3000000000;
+    var (ctxHalfTimeout, cancel) = context.WithTimeout(context.Background(), timeout / 2);
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    (var ctxTimeout, cancel) = context.WithTimeout(context.Background(), timeout);
+    var cancelʗ2 = cancel;
+    defer(() => cancelʗ2(), ref ᒐ);
+
+    var c = new channel<error>(2 * N);
+    for (nint i = 0; i < N; i++) {
+        @string name = fmt.Sprintf("%d.net-test.golang.org"u8, i);
+        var cʗ1 = c;
+        var ctxHalfTimeoutʗ1 = ctxHalfTimeout;
+        goǃ([GoFunc("TestDNSFlood.func1")] () => {
+            var (_, err) = DefaultResolver.LookupIPAddr(ctxHalfTimeoutʗ1, name);
+            cʗ1.ᐸꟷ(err);
+        });
+        var cʗ2 = c;
+        var ctxTimeoutʗ1 = ctxTimeout;
+        goǃ([GoFunc("TestDNSFlood.func2")] () => {
+            var (_, err) = DefaultResolver.LookupIPAddr(ctxTimeoutʗ1, name);
+            cʗ2.ᐸꟷ(err);
+        });
+    }
+    var qstats = new TestDNSFlood_qstats();
+    var deadline = time.After((time.Duration)(4000000000L));
+    for (nint i = 0; i < 2 * N; i++) {
+        var deadlineᴛ1 = deadline;
+        var cᴛ1 = c;
+        switch (select(ᐸꟷ(deadlineᴛ1, ꓸꓸꓸ), ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+        case 0 when deadlineᴛ1.ꟷᐳ(out _): {
+            t.Fatal(deadlineExceededˢ);
+            break;
         }
-
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
-
-        nint N = 5000;
-        if (Δruntime.GOOS == "darwin"u8 || Δruntime.GOOS == "ios"u8) {
-            // On Darwin this test consumes kernel threads much
-            // than other platforms for some reason.
-            // When we monitor the number of allocated Ms by
-            // observing on runtime.newm calls, we can see that it
-            // easily reaches the per process ceiling
-            // kern.num_threads when CGO_ENABLED=1 and
-            // GODEBUG=netdns=go.
-            N = 500;
-        }
-
-        time.Duration timeout = /* 3 * time.Second */ 3000000000;
-        var (ctxHalfTimeout, cancel) = context.WithTimeout(context.Background(), timeout / 2);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        (var ctxTimeout, cancel) = context.WithTimeout(context.Background(), timeout);
-        var cancelʗ2 = cancel;
-        defer(() => cancelʗ2(), ref ᒐ);
-
-        var c = new channel<error>(2 * N);
-        for (nint i = 0; i < N; i++) {
-            @string name = fmt.Sprintf("%d.net-test.golang.org"u8, i);
-            var cʗ1 = c;
-            var ctxHalfTimeoutʗ1 = ctxHalfTimeout;
-            goǃ(() => {
-                var (_, err) = DefaultResolver.LookupIPAddr(ctxHalfTimeoutʗ1, name);
-                cʗ1.ᐸꟷ(err);
-            });
-            var cʗ2 = c;
-            var ctxTimeoutʗ1 = ctxTimeout;
-            goǃ(() => {
-                var (_, err) = DefaultResolver.LookupIPAddr(ctxTimeoutʗ1, name);
-                cʗ2.ᐸꟷ(err);
-            });
-        }
-        var qstats = new TestDNSFlood_qstats();
-        var deadline = time.After((time.Duration)(4000000000L));
-        for (nint i = 0; i < 2 * N; i++) {
-            var deadlineᴛ1 = deadline;
-            var cᴛ1 = c;
-            switch (select(ᐸꟷ(deadlineᴛ1, ꓸꓸꓸ), ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
-            case 0 when deadlineᴛ1.ꟷᐳ(out _): {
-                t.Fatal(deadlineExceededˢ);
+        case 1 when cᴛ1.ꟷᐳ(out var err): {
+            switch (err.type()) {
+            case null: {
+                qstats.succeeded++;
                 break;
             }
-            case 1 when cᴛ1.ꟷᐳ(out var err): {
-                switch (err.type()) {
-                case null: {
-                    qstats.succeeded++;
-                    break;
+            case {} ΔerrΔ1 when ΔerrΔ1._<Error>(out var errΔ1): {
+                qstats.failed++;
+                if (errΔ1.Timeout()) {
+                    qstats.timeout++;
                 }
-                case {} ΔerrΔ1 when ΔerrΔ1._<Error>(out var errΔ1): {
-                    qstats.failed++;
-                    if (errΔ1.Timeout()) {
-                        qstats.timeout++;
-                    }
-                    if (errΔ1.Temporary()) {
-                        qstats.temporary++;
-                    }
-                    if (!errΔ1.Timeout() && !errΔ1.Temporary()) {
-                        qstats.other++;
-                    }
-                    break;
+                if (errΔ1.Temporary()) {
+                    qstats.temporary++;
                 }
-                default: {
-                    var errΔ1 = err;
-                    qstats.failed++;
-                    qstats.unknown++;
-                    break;
-                }}
+                if (!errΔ1.Timeout() && !errΔ1.Temporary()) {
+                    qstats.other++;
+                }
+                break;
+            }
+            default: {
+                var errΔ1 = err;
+                qstats.failed++;
+                qstats.unknown++;
                 break;
             }}
-        }
-
-        // A high volume of DNS queries for sub-domain of golang.org
-        // would be coordinated by authoritative or recursive server,
-        // or stub resolver which implements query-response rate
-        // limitation, so we can expect some query successes and more
-        // failures including timeout, temporary and other here.
-        // As a rule, unknown must not be shown but it might possibly
-        // happen due to issue 4856 for now.
-        t.Logf("%v succeeded, %v failed (%v timeout, %v temporary, %v other, %v unknown)", qstats.succeeded, qstats.failed, qstats.timeout, qstats.temporary, qstats.other, qstats.unknown);
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // A high volume of DNS queries for sub-domain of golang.org
+    // would be coordinated by authoritative or recursive server,
+    // or stub resolver which implements query-response rate
+    // limitation, so we can expect some query successes and more
+    // failures including timeout, temporary and other here.
+    // As a rule, unknown must not be shown but it might possibly
+    // happen due to issue 4856 for now.
+    t.Logf("%v succeeded, %v failed (%v timeout, %v temporary, %v other, %v unknown)", qstats.succeeded, qstats.failed, qstats.timeout, qstats.temporary, qstats.other, qstats.unknown);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string netgoˢ => ref netgoˢᵇ;
@@ -684,97 +643,87 @@ private static readonly @string netgoˢᵇ = "netgo"u8;
 internal static ref readonly @string netcgoˢ => ref netcgoˢᵇ;
 private static readonly @string netcgoˢᵇ = "netcgo"u8;
 
-public static void TestLookupDotsWithLocalSource(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (!supportsIPv4() || !testIPv4.Value) {
-            t.Skip(iPv4IsRequiredˢ);
-        }
-
-        mustHaveExternalNetwork(t);
-
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
-
-        foreach (var (i, fn) in range(slice<Func<Action>>([forceGoDNS, forceCgoDNS]))) {
-            var fixup = fn();
-            if (fixup == nil) {
-                continue;
-            }
-            var (names, err) = LookupAddr("127.0.0.1");
-            fixup();
-            if (err != nil) {
-                t.Logf("#%d: %v", i, err);
-                continue;
-            }
-            @string mode = netgoˢ;
-            if (i == 1) {
-                mode = netcgoˢ;
-            }
-loop:
-            foreach (var (iΔ1, name) in range(names)) {
-                if (strings.Index(name, ".") == len(name) - 1) { // "localhost" not "localhost."
-                    foreach (var j in range(len(names))) {
-                        if (j == iΔ1) {
-                            continue;
-                        }
-                        if (names[j] == name.slice(0, len(name) - 1)) {
-                            // It's OK if we find the name without the dot,
-                            // as some systems say 127.0.0.1 localhost localhost.
-                            goto continue_loop;
-                        }
-                    }
-                    t.Errorf("%s: got %s; want %s", mode, name, name.slice(0, len(name) - 1));
-                } else if (strings.Contains(name, ".") && !strings.HasSuffix(name, ".")) { // "localhost.localdomain." not "localhost.localdomain"
-                    t.Errorf("%s: got %s; want name ending with trailing dot", mode, name);
-                }
-continue_loop:;
-            }
-break_loop:;
-        }
+public static void TestLookupDotsWithLocalSource(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (!supportsIPv4() || !testIPv4.Value) {
+        t.Skip(iPv4IsRequiredˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    mustHaveExternalNetwork(t);
+
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+
+    foreach (var (i, fn) in range(slice<Func<Action>>([forceGoDNS, forceCgoDNS]))) {
+        var fixup = fn();
+        if (fixup == nil) {
+            continue;
+        }
+        var (names, err) = LookupAddr("127.0.0.1");
+        fixup();
+        if (err != nil) {
+            t.Logf("#%d: %v", i, err);
+            continue;
+        }
+        @string mode = netgoˢ;
+        if (i == 1) {
+            mode = netcgoˢ;
+        }
+loop:
+        foreach (var (iΔ1, name) in range(names)) {
+            if (strings.Index(name, ".") == len(name) - 1) { // "localhost" not "localhost."
+                foreach (var j in range(len(names))) {
+                    if (j == iΔ1) {
+                        continue;
+                    }
+                    if (names[j] == name.slice(0, len(name) - 1)) {
+                        // It's OK if we find the name without the dot,
+                        // as some systems say 127.0.0.1 localhost localhost.
+                        goto continue_loop;
+                    }
+                }
+                t.Errorf("%s: got %s; want %s", mode, name, name.slice(0, len(name) - 1));
+            } else if (strings.Contains(name, ".") && !strings.HasSuffix(name, ".")) { // "localhost.localdomain." not "localhost.localdomain"
+                t.Errorf("%s: got %s; want name ending with trailing dot", mode, name);
+            }
+continue_loop:;
+        }
+break_loop:;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string cgoˢ => ref cgoˢᵇ;
 private static readonly @string cgoˢᵇ = "cgo"u8;
 
-public static void TestLookupDotsWithRemoteSource(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOOS == "darwin"u8 || Δruntime.GOOS == "ios"u8) {
-            testenv.SkipFlaky(new net_test_package.testing_TжTB(t), 27992);
-        }
-        mustHaveExternalNetwork(t);
-        testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
+public static void TestLookupDotsWithRemoteSource(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOOS == "darwin"u8 || Δruntime.GOOS == "ios"u8) {
+        testenv.SkipFlaky(new net_test_package.testing_TжTB(t), 27992);
+    }
+    mustHaveExternalNetwork(t);
+    testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
 
-        if (!supportsIPv4() || !testIPv4.Value) {
-            t.Skip(iPv4IsRequiredˢ);
-        }
+    if (!supportsIPv4() || !testIPv4.Value) {
+        t.Skip(iPv4IsRequiredˢ);
+    }
 
-        if (Δruntime.GOOS == "ios"u8) {
-            t.Skip(noResolvConfOnIOSˢ);
-        }
+    if (Δruntime.GOOS == "ios"u8) {
+        t.Skip(noResolvConfOnIOSˢ);
+    }
 
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
 
-        {
-            var fixup = forceGoDNS(); if (fixup != nil) {
-                testDots(t, "go");
-                fixup();
-            }
-        }
-        {
-            var fixup = forceCgoDNS(); if (fixup != nil) {
-                testDots(t, cgoˢ);
-                fixup();
-            }
+    {
+        var fixup = forceGoDNS(); if (fixup != nil) {
+            testDots(t, "go");
+            fixup();
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        var fixup = forceCgoDNS(); if (fixup != nil) {
+            testDots(t, cgoˢ);
+            fixup();
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string wwwMitEduˢ => ref wwwMitEduˢᵇ;
@@ -996,112 +945,97 @@ public static void TestLookupProtocol_Minimal(ж<testing.T> t) {
 internal static ref readonly @string bogusDomainˢ => ref bogusDomainˢᵇ;
 private static readonly @string bogusDomainˢᵇ = "!!!.###.bogus..domain."u8;
 
-public static void TestLookupNonLDH(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+public static void TestLookupNonLDH(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
 
-        {
-            var fixup = forceGoDNS(); if (fixup != nil) {
-                var fixupʗ1 = fixup;
-                defer(fixupʗ1, ref ᒐ);
-            }
-        }
-
-        // "LDH" stands for letters, digits, and hyphens and is the usual
-        // description of standard DNS names.
-        // This test is checking that other kinds of names are reported
-        // as not found, not reported as invalid names.
-        var (addrs, err) = LookupHost(bogusDomainˢ);
-        if (err == nil) {
-            t.Fatalf("lookup succeeded: %v", addrs);
-        }
-        if (!strings.HasSuffix(err.Error(), errNoSuchHost.Error())) {
-            t.Fatalf("lookup error = %v, want %v", err, errNoSuchHost.OrTypedNil());
-        }
-        if (!err._<ж<global::go.net_package.DNSError>>().IsNotFound) {
-            t.Fatalf("lookup error = %v, want true", err._<ж<global::go.net_package.DNSError>>().IsNotFound);
+    {
+        var fixup = forceGoDNS(); if (fixup != nil) {
+            var fixupʗ1 = fixup;
+            defer(fixupʗ1, ref ᒐ);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-public static void TestLookupContextCancel(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        mustHaveExternalNetwork(t);
-        testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
-
-        var origTestHookLookupIP = testHookLookupIP;
-        var origTestHookLookupIPʗ1 = origTestHookLookupIP;
-        defer(() => {
-            ᏑdnsWaitGroup.Wait();
-            testHookLookupIP = origTestHookLookupIPʗ1;
-        }, ref ᒐ);
-
-        var (lookupCtx, cancelLookup) = context.WithCancel(context.Background());
-        var unblockLookup = new channel<EmptyStruct>(0);
-
-        // Set testHookLookupIP to start a new, concurrent call to LookupIPAddr
-        // and cancel the original one, then block until the canceled call has returned
-        // (ensuring that it has performed any synchronous cleanup).
-        var cancelLookupʗ1 = cancelLookup;
-        var unblockLookupʗ1 = unblockLookup;
-        testHookLookupIP = [MethodImpl(MethodImplOptions.NoInlining)] (slice<global::go.net_package.IPAddr>, error) (context.Context ctx, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => {
-            var unblockLookupᴛ1 = unblockLookupʗ1;
-            switch (trySelect(ᐸꟷ(unblockLookupᴛ1, ꓸꓸꓸ))) {
-            case 0 when unblockLookupᴛ1.ꟷᐳ(out _): {
-                break;
-            }
-            default: {
-                // Start a concurrent LookupIPAddr for the same host while the caller is
-                // still blocked, and sleep a little to give it time to be deduplicated
-                // before we cancel (and unblock) the caller.
-                // (If the timing doesn't quite work out, we'll end up testing sequential
-                // calls instead of concurrent ones, but the test should still pass.)
-                t.Logf("starting concurrent LookupIPAddr");
-                ᏑdnsWaitGroup.Add(1);
-                goǃ(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(ᏑdnsWaitGroup.Done, ref ᒐ);
-                        var (_, errΔ1) = DefaultResolver.LookupIPAddr(context.Background(), host);
-                        if (errΔ1 != nil) {
-                            t.Error(errΔ1);
-                        }
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-                time.Sleep(1 * time.Millisecond);
-                break;
-            }}
-
-            cancelLookupʗ1();
-            ᐸꟷ(unblockLookupʗ1);
-            // If the concurrent lookup above is deduplicated to this one
-            // (as we expect to happen most of the time), it is important
-            // that the original call does not cancel the shared Context.
-            // (See https://go.dev/issue/22724.) Explicitly check for
-            // cancellation now, just in case fn itself doesn't notice it.
-            var errΔ2 = ctx.Err(); if (errΔ2 != nil) {
-                t.Logf("testHookLookupIP canceled");
-                return (default, errΔ2);
-            }
-            t.Logf("testHookLookupIP performing lookup");
-            return fn(ctx, network, host);
-        };
-
-        var (_, err) = DefaultResolver.LookupIPAddr(lookupCtx, googleComˢ2);
-        var (dnsErr, ok) = err._<ж<global::go.net_package.DNSError>>(ᐧ); if (!ok || dnsErr.Err != errCanceled.Error()) {
-            t.Errorf("unexpected error from canceled, blocked LookupIPAddr: %v", err);
-        }
-        close(unblockLookup);
+    // "LDH" stands for letters, digits, and hyphens and is the usual
+    // description of standard DNS names.
+    // This test is checking that other kinds of names are reported
+    // as not found, not reported as invalid names.
+    var (addrs, err) = LookupHost(bogusDomainˢ);
+    if (err == nil) {
+        t.Fatalf("lookup succeeded: %v", addrs);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!strings.HasSuffix(err.Error(), errNoSuchHost.Error())) {
+        t.Fatalf("lookup error = %v, want %v", err, errNoSuchHost.OrTypedNil());
+    }
+    if (!err._<ж<global::go.net_package.DNSError>>().IsNotFound) {
+        t.Fatalf("lookup error = %v, want true", err._<ж<global::go.net_package.DNSError>>().IsNotFound);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestLookupContextCancel(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    mustHaveExternalNetwork(t);
+    testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
+
+    var origTestHookLookupIP = testHookLookupIP;
+    var origTestHookLookupIPʗ1 = origTestHookLookupIP;
+    defer([GoFunc("TestLookupContextCancel.func1")] () => {
+        ᏑdnsWaitGroup.Wait();
+        testHookLookupIP = origTestHookLookupIPʗ1;
+    }, ref ᒐ);
+
+    var (lookupCtx, cancelLookup) = context.WithCancel(context.Background());
+    var unblockLookup = new channel<EmptyStruct>(0);
+
+    // Set testHookLookupIP to start a new, concurrent call to LookupIPAddr
+    // and cancel the original one, then block until the canceled call has returned
+    // (ensuring that it has performed any synchronous cleanup).
+    var cancelLookupʗ1 = cancelLookup;
+    var unblockLookupʗ1 = unblockLookup;
+    testHookLookupIP = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestLookupContextCancel.func2")] (slice<global::go.net_package.IPAddr>, error) (context.Context ctx, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => {
+        var unblockLookupᴛ1 = unblockLookupʗ1;
+        switch (builtin.trySelect(ᐸꟷ(unblockLookupᴛ1, ꓸꓸꓸ))) {
+        case 0 when unblockLookupᴛ1.ꟷᐳ(out _): {
+            break;
+        }
+        default: {
+            // Start a concurrent LookupIPAddr for the same host while the caller is
+            // still blocked, and sleep a little to give it time to be deduplicated
+            // before we cancel (and unblock) the caller.
+            // (If the timing doesn't quite work out, we'll end up testing sequential
+            // calls instead of concurrent ones, but the test should still pass.)
+            t.Logf("starting concurrent LookupIPAddr");
+            ᏑdnsWaitGroup.Add(1);
+            goǃ([GoFunc("TestLookupContextCancel.func2.1")] () => { GoFrame ᒐ = default; try {
+                defer(ᏑdnsWaitGroup.Done, ref ᒐ);
+                var (_, errΔ1) = DefaultResolver.LookupIPAddr(context.Background(), host);
+                if (errΔ1 != nil) {
+                    t.Error(errΔ1);
+                }
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+            time.Sleep(1 * time.Millisecond);
+            break;
+        }}
+
+        cancelLookupʗ1();
+        ᐸꟷ(unblockLookupʗ1);
+        // If the concurrent lookup above is deduplicated to this one
+        // (as we expect to happen most of the time), it is important
+        // that the original call does not cancel the shared Context.
+        // (See https://go.dev/issue/22724.) Explicitly check for
+        // cancellation now, just in case fn itself doesn't notice it.
+        var errΔ2 = ctx.Err(); if (errΔ2 != nil) {
+            t.Logf("testHookLookupIP canceled");
+            return (default, errΔ2);
+        }
+        t.Logf("testHookLookupIP performing lookup");
+        return fn(ctx, network, host);
+    };
+
+    var (_, err) = DefaultResolver.LookupIPAddr(lookupCtx, googleComˢ2);
+    var (dnsErr, ok) = err._<ж<global::go.net_package.DNSError>>(ᐧ); if (!ok || dnsErr.Err != errCanceled.Error()) {
+        t.Errorf("unexpected error from canceled, blocked LookupIPAddr: %v", err);
+    }
+    close(unblockLookup);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string gmailComˢ => ref gmailComˢᵇ;
@@ -1190,10 +1124,8 @@ internal partial struct lookupCustomResolver {
     internal bool dialed;
 }
 
-} partial class net_internal_testᴛlookupCustomResolver {
-
-internal static Func<context.Context, @string, @string, (global::go.net_package.Conn, error)> dial(this ж<lookupCustomResolver> Ꮡlcr) {
-    return (context.Context ctx, @string network, @string address) => {
+internal static Func<context.Context, @string, @string, (global::go.net_package.Conn, error)> dial⁔(/*this*/ ж<lookupCustomResolver> Ꮡlcr) {
+    return [GoFunc("(*lookupCustomResolver).dial.func1")] (context.Context ctx, @string network, @string address) => {
         Ꮡlcr.Ꮡmu.Lock();
         Ꮡlcr.Value.dialed = true;
         Ꮡlcr.Ꮡmu.Unlock();
@@ -1201,65 +1133,53 @@ internal static Func<context.Context, @string, @string, (global::go.net_package.
     };
 }
 
-} partial class net_internal_test_package {
-
 // TestConcurrentPreferGoResolversDial tests that multiple resolvers with the
 // PreferGo option used concurrently are all dialed properly.
-public static partial void TestConcurrentPreferGoResolversDial(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            // TODO: plan9 implementation of the resolver uses the Dial function since
-            // https://go.dev/cl/409234, this test could probably be reenabled.
-            t.Skipf("skip on %v", Δruntime.GOOS);
-            break;
-        }}
+public static partial void TestConcurrentPreferGoResolversDial(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        // TODO: plan9 implementation of the resolver uses the Dial function since
+        // https://go.dev/cl/409234, this test could probably be reenabled.
+        t.Skipf("skip on %v", Δruntime.GOOS);
+        break;
+    }}
 
-        testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
-        testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
+    testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
+    testenv.SkipFlakyNet(new net_test_package.testing_TжTB(t));
 
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
 
-        var resolvers = new slice<ж<lookupCustomResolver>>(2);
-        foreach (var i in range(len(resolvers))) {
-            ref var cs = ref heap<lookupCustomResolver>(new lookupCustomResolver(Resolver: Ꮡ(new Resolver(PreferGo: true))), out var Ꮡcs);
-            cs.Dial = Ꮡcs.dial();
-            resolvers[i] = Ꮡcs;
-        }
+    var resolvers = new slice<ж<lookupCustomResolver>>(2);
+    foreach (var i in range(len(resolvers))) {
+        ref var cs = ref heap<lookupCustomResolver>(new lookupCustomResolver(Resolver: Ꮡ(new Resolver(PreferGo: true))), out var Ꮡcs);
+        cs.Dial = Ꮡcs.dial();
+        resolvers[i] = Ꮡcs;
+    }
 
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(len(resolvers));
-        foreach (var (i, resolver) in range(resolvers)) {
-            goǃ((ж<global::go.net_package.Resolver> r, nint index) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    var (_, err) = r.LookupIPAddr(context.Background(), googleComˢ2);
-                    if (err != nil) {
-                        t.Errorf("lookup failed for resolver %d: %q", index, err);
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, resolver.Resolver, i);
-        }
-        Ꮡwg.Wait();
-
-        if (t.Failed()) {
-            t.FailNow();
-        }
-
-        foreach (var (i, resolver) in range(resolvers)) {
-            if (!resolver.dialed) {
-                t.Errorf("custom resolver %d not dialed during lookup", i);
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(len(resolvers));
+    foreach (var (i, resolver) in range(resolvers)) {
+        goǃ([GoFunc("TestConcurrentPreferGoResolversDial.func1")] (ж<global::go.net_package.Resolver> r, nint index) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var (_, err) = r.LookupIPAddr(context.Background(), googleComˢ2);
+            if (err != nil) {
+                t.Errorf("lookup failed for resolver %d: %q", index, err);
             }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, resolver.Resolver, i);
+    }
+    Ꮡwg.Wait();
+
+    if (t.Failed()) {
+        t.FailNow();
+    }
+
+    foreach (var (i, resolver) in range(resolvers)) {
+        if (!resolver.dialed) {
+            t.Errorf("custom resolver %d not dialed during lookup", i);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct ipVersionTestsᴛ1 /*dyn*/ {
     internal @string network;
@@ -1301,143 +1221,128 @@ internal partial struct TestLookupIPAddrPreservesContextValues_keyValues /*dyn*/
 
 // Issue 28600: The context that is used to lookup ips should always
 // preserve the values from the context that was passed into LookupIPAddr.
-public static void TestLookupIPAddrPreservesContextValues(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var origTestHookLookupIP = testHookLookupIP;
-        var origTestHookLookupIPʗ1 = origTestHookLookupIP;
-        defer(() => {
-            testHookLookupIP = origTestHookLookupIPʗ1;
-        }, ref ᒐ);
+public static void TestLookupIPAddrPreservesContextValues(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var origTestHookLookupIP = testHookLookupIP;
+    var origTestHookLookupIPʗ1 = origTestHookLookupIP;
+    defer([GoFunc("TestLookupIPAddrPreservesContextValues.func1")] () => {
+        testHookLookupIP = origTestHookLookupIPʗ1;
+    }, ref ᒐ);
 
-        var keyValues = slice<TestLookupIPAddrPreservesContextValues_keyValues>([
-            new(key1ˢ, (nint)12),
-            new((nint)384, value2ˢ),
-            new(@new<float64>(), (nint)137)
-        ]);
-        var ctx = context.Background();
-        foreach (var (_, kv) in range(keyValues)) {
-            ctx = context.WithValue(ctx, kv.key, kv.value);
+    var keyValues = slice<TestLookupIPAddrPreservesContextValues_keyValues>([
+        new(key1ˢ, (nint)12),
+        new((nint)384, value2ˢ),
+        new(@new<float64>(), (nint)137)
+    ]);
+    var ctx = context.Background();
+    foreach (var (_, kv) in range(keyValues)) {
+        ctx = context.WithValue(ctx, kv.key, kv.value);
+    }
+
+    var wantIPs = slice<global::go.net_package.IPAddr>([
+        new(IP: IPv4(127, 0, 0, 1)),
+        new(IP: IPv6loopback)
+    ]);
+
+    var keyValuesʗ1 = keyValues;
+    var wantIPsʗ1 = wantIPs;
+    var checkCtxValues = [GoFunc("TestLookupIPAddrPreservesContextValues.func2")] (slice<global::go.net_package.IPAddr>, error) (context.Context ctx_, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => {
+        foreach (var (_, kv) in range(keyValuesʗ1)) {
+            var (g, w) = (ctx_.Value(kv.key), kv.value);
+            if (!reflect.DeepEqual(g, w)) {
+                t.Errorf("Value lookup:\n\tGot:  %v\n\tWant: %v", g, w);
+            }
         }
+        return (wantIPsʗ1, default);
+    };
+    testHookLookupIP = checkCtxValues;
 
-        var wantIPs = slice<global::go.net_package.IPAddr>([
-            new(IP: IPv4(127, 0, 0, 1)),
-            new(IP: IPv6loopback)
-        ]);
+    var resolvers = slice<ж<global::go.net_package.Resolver>>([
+        default,
+        @new<global::go.net_package.Resolver>()
+    ]);
 
-        var keyValuesʗ1 = keyValues;
-        var wantIPsʗ1 = wantIPs;
-        var checkCtxValues = (slice<global::go.net_package.IPAddr>, error) (context.Context ctx_, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => {
-            foreach (var (_, kv) in range(keyValuesʗ1)) {
-                var (g, w) = (ctx_.Value(kv.key), kv.value);
-                if (!reflect.DeepEqual(g, w)) {
-                    t.Errorf("Value lookup:\n\tGot:  %v\n\tWant: %v", g, w);
-                }
-            }
-            return (wantIPsʗ1, default);
-        };
-        testHookLookupIP = checkCtxValues;
-
-        var resolvers = slice<ж<global::go.net_package.Resolver>>([
-            default,
-            @new<global::go.net_package.Resolver>()
-        ]);
-
-        foreach (var (i, resolver) in range(resolvers)) {
-            var (gotIPs, err) = resolver.LookupIPAddr(ctx, golangOrgˢ);
-            if (err != nil) {
-                t.Errorf("Resolver #%d: unexpected error: %v", i, err);
-            }
-            if (!reflect.DeepEqual(gotIPs, wantIPs)) {
-                t.Errorf("#%d: mismatched IPAddr results\n\tGot: %v\n\tWant: %v", i, gotIPs, wantIPs);
-            }
+    foreach (var (i, resolver) in range(resolvers)) {
+        var (gotIPs, err) = resolver.LookupIPAddr(ctx, golangOrgˢ);
+        if (err != nil) {
+            t.Errorf("Resolver #%d: unexpected error: %v", i, err);
+        }
+        if (!reflect.DeepEqual(gotIPs, wantIPs)) {
+            t.Errorf("#%d: mismatched IPAddr results\n\tGot: %v\n\tWant: %v", i, gotIPs, wantIPs);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 30521: The lookup group should call the resolver for each network.
-public static partial void TestLookupIPAddrConcurrentCallsForNetworks(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var origTestHookLookupIP = testHookLookupIP;
-        var origTestHookLookupIPʗ1 = origTestHookLookupIP;
-        defer(() => {
-            testHookLookupIP = origTestHookLookupIPʗ1;
-        }, ref ᒐ);
+public static partial void TestLookupIPAddrConcurrentCallsForNetworks(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var origTestHookLookupIP = testHookLookupIP;
+    var origTestHookLookupIPʗ1 = origTestHookLookupIP;
+    defer([GoFunc("TestLookupIPAddrConcurrentCallsForNetworks.func1")] () => {
+        testHookLookupIP = origTestHookLookupIPʗ1;
+    }, ref ᒐ);
 
-        var queries = slice<slice<@string>>([
-            ["udp", "golang.org"],
-            ["udp4", "golang.org"],
-            ["udp6", "golang.org"],
-            ["udp", "golang.org"],
-            ["udp", "golang.org"]
-        ]);
-        var results = new map<array<@string>, slice<global::go.net_package.IPAddr>>{
-            [new @string[]{"udp", "golang.org"}.array()] = slice<global::go.net_package.IPAddr>([
-                new(IP: IPv4(127, 0, 0, 1)),
-                new(IP: IPv6loopback)]),
-            [new @string[]{"udp4", "golang.org"}.array()] = slice<global::go.net_package.IPAddr>([
-                new(IP: IPv4(127, 0, 0, 1))]),
-            [new @string[]{"udp6", "golang.org"}.array()] = [
-                new(IP: IPv6loopback)]
-        };
-        ref var calls = ref heap<int32>((int32)0, out var Ꮡcalls);
-        var waitCh = new channel<EmptyStruct>(0);
-        var resultsʗ1 = results;
-        var waitChʗ1 = waitCh;
-        testHookLookupIP = (slice<global::go.net_package.IPAddr>, error) (context.Context ctxΔ1, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => {
-            // We'll block until this is called one time for each different
-            // expected result. This will ensure that the lookup group would wait
-            // for the existing call if it was to be reused.
-            if (atomic.AddInt32(Ꮡcalls, 1) == (int32)len(resultsʗ1)) {
-                close(waitChʗ1);
-            }
-            var waitChᴛ1 = waitChʗ1;
-            var selᴛ8 = ctxΔ1.Done();
-            switch (select(ᐸꟷ(waitChᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ8, ꓸꓸꓸ))) {
-            case 0 when waitChᴛ1.ꟷᐳ(out _): {
-                break;
-            }
-            case 1 when selᴛ8.ꟷᐳ(out _): {
-                return (default, ctxΔ1.Err());
-            }}
-            return (resultsʗ1[new @string[]{network, host}.array()], default);
-        };
-
-        var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(10000000000L));
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        ref var wg = ref heap<Δsync.WaitGroup>(new Δsync.WaitGroup(), out var Ꮡwg);
-        foreach (var (_, q) in range(queries)) {
-            @string network = q[0];
-            @string host = q[1];
-            Ꮡwg.Add(1);
-            var ctxʗ1 = ctx;
-            var resultsʗ2 = results;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    var (gotIPs, err) = DefaultResolver.lookupIPAddr(ctxʗ1, network, host);
-                    if (err != nil) {
-                        t.Errorf("lookupIPAddr(%v, %v): unexpected error: %v", network, host, err);
-                    }
-                    var wantIPs = resultsʗ2[new @string[]{network, host}.array()];
-                    if (!reflect.DeepEqual(gotIPs, wantIPs)) {
-                        t.Errorf("lookupIPAddr(%v, %v): mismatched IPAddr results\n\tGot: %v\n\tWant: %v", network, host, gotIPs, wantIPs);
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+    var queries = slice<slice<@string>>([
+        ["udp", "golang.org"],
+        ["udp4", "golang.org"],
+        ["udp6", "golang.org"],
+        ["udp", "golang.org"],
+        ["udp", "golang.org"]
+    ]);
+    var results = new map<array<@string>, slice<global::go.net_package.IPAddr>>{
+        [array<@string>(["udp", "golang.org"])] = slice<global::go.net_package.IPAddr>([
+            new(IP: IPv4(127, 0, 0, 1)),
+            new(IP: IPv6loopback)]),
+        [array<@string>(["udp4", "golang.org"])] = slice<global::go.net_package.IPAddr>([
+            new(IP: IPv4(127, 0, 0, 1))]),
+        [array<@string>(["udp6", "golang.org"])] = [
+            new(IP: IPv6loopback)]
+    };
+    ref var calls = ref heap<int32>((int32)0, out var Ꮡcalls);
+    var waitCh = new channel<EmptyStruct>(0);
+    var resultsʗ1 = results;
+    var waitChʗ1 = waitCh;
+    testHookLookupIP = [GoFunc("TestLookupIPAddrConcurrentCallsForNetworks.func2")] (slice<global::go.net_package.IPAddr>, error) (context.Context ctxΔ1, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => {
+        // We'll block until this is called one time for each different
+        // expected result. This will ensure that the lookup group would wait
+        // for the existing call if it was to be reused.
+        if (atomic.AddInt32(Ꮡcalls, 1) == (int32)len(resultsʗ1)) {
+            close(waitChʗ1);
         }
-        Ꮡwg.Wait();
+        var waitChᴛ1 = waitChʗ1;
+        var selᴛ8 = ctxΔ1.Done();
+        switch (select(ᐸꟷ(waitChᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ8, ꓸꓸꓸ))) {
+        case 0 when waitChᴛ1.ꟷᐳ(out _): {
+            break;
+        }
+        case 1 when selᴛ8.ꟷᐳ(out _): {
+            return (default, ctxΔ1.Err());
+        }}
+        return (resultsʗ1[array<@string>([network, host])], default);
+    };
+
+    var (ctx, cancel) = context.WithTimeout(context.Background(), (time.Duration)(10000000000L));
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    ref var wg = ref heap<Δsync.WaitGroup>(new Δsync.WaitGroup(), out var Ꮡwg);
+    foreach (var (_, q) in range(queries)) {
+        @string network = q[0];
+        @string host = q[1];
+        Ꮡwg.Add(1);
+        var ctxʗ1 = ctx;
+        var resultsʗ2 = results;
+        goǃ([GoFunc("TestLookupIPAddrConcurrentCallsForNetworks.func3")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var (gotIPs, err) = DefaultResolver.lookupIPAddr(ctxʗ1, network, host);
+            if (err != nil) {
+                t.Errorf("lookupIPAddr(%v, %v): unexpected error: %v", network, host, err);
+            }
+            var wantIPs = resultsʗ2[array<@string>([network, host])];
+            if (!reflect.DeepEqual(gotIPs, wantIPs)) {
+                t.Errorf("lookupIPAddr(%v, %v): mismatched IPAddr results\n\tGot: %v\n\tWant: %v", network, host, gotIPs, wantIPs);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object defaultResolverLookupIPˢ = (@string)"DefaultResolver.LookupIP for empty host success, want no host error"u8;
@@ -1503,98 +1408,88 @@ internal partial struct TestResolverLookupIP_type /*dyn*/ {
 internal static ref readonly @string hostᶜ => ref hostᶜᵇ;
 private static readonly @string hostᶜᵇ = "google.com"u8;
 
-public static void TestResolverLookupIP(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
+public static void TestResolverLookupIP(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
 
-        var v4Ok = supportsIPv4() && testIPv4.Value;
-        var v6Ok = supportsIPv6() && testIPv6.Value;
+    var v4Ok = supportsIPv4() && testIPv4.Value;
+    var v6Ok = supportsIPv6() && testIPv6.Value;
 
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
 
-        foreach (var (_, vᴛ1) in range(slice<TestResolverLookupIP_type>([
-            new("go", forceGoDNS),
-            new("cgo", forceCgoDNS)
-        ]))) {
-            ref var impl = ref heap(new TestResolverLookupIP_type(), out var Ꮡimpl);
-            impl = vᴛ1;
+    foreach (var (_, vᴛ1) in range(slice<TestResolverLookupIP_type>([
+        new("go", forceGoDNS),
+        new("cgo", forceCgoDNS)
+    ]))) {
+        ref var impl = ref heap(new TestResolverLookupIP_type(), out var Ꮡimpl);
+        impl = vᴛ1;
 
-            var implʗ1 = impl;
-            t.Run("implementation: "u8 + impl.name, (ж<testing.T> tΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    var fixup = implʗ1.fn();
-                    if (fixup == nil) {
-                        tΔ1.Skip(notSupportedˢ);
+        var implʗ1 = impl;
+        t.Run("implementation: "u8 + impl.name, [GoFunc("TestResolverLookupIP.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var fixup = implʗ1.fn();
+            if (fixup == nil) {
+                tΔ1.Skip(notSupportedˢ);
+            }
+            var fixupʗ1 = fixup;
+            defer(fixupʗ1, ref ᒐ);
+
+            foreach (var (_, network) in range(slice<@string>(["ip", "ip4", "ip6"]))) {
+                tΔ1.Run("network: "u8 + network, [GoFunc("TestResolverLookupIP.func1.1")] (ж<testing.T> tΔ2) => {
+                    switch (ᐧ) {
+                    case {} when network == "ip4"u8 && !v4Ok: {
+                        tΔ2.Skip(iPv4IsNotSupportedˢ);
+                        break;
                     }
-                    var fixupʗ1 = fixup;
-                    defer(fixupʗ1, ref ᒐ);
+                    case {} when network == "ip6"u8 && !v6Ok: {
+                        tΔ2.Skip(iPv6IsNotSupportedˢ);
+                        break;
+                    }}
 
-                    foreach (var (_, network) in range(slice<@string>(["ip", "ip4", "ip6"]))) {
-                        tΔ1.Run("network: "u8 + network, (ж<testing.T> tΔ2) => {
-                            switch (ᐧ) {
-                            case {} when network == "ip4"u8 && !v4Ok: {
-                                tΔ2.Skip(iPv4IsNotSupportedˢ);
-                                break;
-                            }
-                            case {} when network == "ip6"u8 && !v6Ok: {
-                                tΔ2.Skip(iPv6IsNotSupportedˢ);
-                                break;
-                            }}
-
-                            // google.com has both A and AAAA records.
-                            @string host = hostᶜ;
-                            var (ips, err) = DefaultResolver.LookupIP(context.Background(), network, host);
-                            if (err != nil) {
-                                testenv.SkipFlakyNet(new net_test_package.testing_TжTB(tΔ2));
-                                tΔ2.Fatalf("DefaultResolver.LookupIP(%q, %q): failed with unexpected error: %v", network, host, err);
-                            }
-
-                            slice<netip.Addr> v4Addrs = default;
-                            slice<netip.Addr> v6Addrs = default;
-                            foreach (var (_, ip) in range(ips)) {
-                                var (addr, ok) = netip.AddrFromSlice(ip); if (ok) {
-                                    if (addr.Is4()) {
-                                        v4Addrs = append(v4Addrs, addr);
-                                    } else {
-                                        v6Addrs = append(v6Addrs, addr);
-                                    }
-                                } else {
-                                    tΔ2.Fatalf("IP=%q is neither IPv4 nor IPv6", ip);
-                                }
-                            }
-
-                            // Check that we got the expected addresses.
-                            if (network == "ip4"u8 || network == "ip"u8 && v4Ok) {
-                                if (len(v4Addrs) == 0) {
-                                    tΔ2.Errorf("DefaultResolver.LookupIP(%q, %q): no IPv4 addresses", network, host);
-                                }
-                            }
-                            if (network == "ip6"u8 || network == "ip"u8 && v6Ok) {
-                                if (len(v6Addrs) == 0) {
-                                    tΔ2.Errorf("DefaultResolver.LookupIP(%q, %q): no IPv6 addresses", network, host);
-                                }
-                            }
-
-                            // Check that we didn't get any unexpected addresses.
-                            if (network == "ip6"u8 && len(v4Addrs) > 0) {
-                                tΔ2.Errorf("DefaultResolver.LookupIP(%q, %q): unexpected IPv4 addresses: %v", network, host, v4Addrs);
-                            }
-                            if (network == "ip4"u8 && len(v6Addrs) > 0) {
-                                tΔ2.Errorf("DefaultResolver.LookupIP(%q, %q): unexpected IPv6 or IPv4-mapped IPv6 addresses: %v", network, host, v6Addrs);
-                            }
-                        });
+                    // google.com has both A and AAAA records.
+                    @string host = hostᶜ;
+                    var (ips, err) = DefaultResolver.LookupIP(context.Background(), network, host);
+                    if (err != nil) {
+                        testenv.SkipFlakyNet(new net_test_package.testing_TжTB(tΔ2));
+                        tΔ2.Fatalf("DefaultResolver.LookupIP(%q, %q): failed with unexpected error: %v", network, host, err);
                     }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
+
+                    slice<netip.Addr> v4Addrs = default;
+                    slice<netip.Addr> v6Addrs = default;
+                    foreach (var (_, ip) in range(ips)) {
+                        var (addr, ok) = netip.AddrFromSlice(ip); if (ok) {
+                            if (addr.Is4()) {
+                                v4Addrs = append(v4Addrs, addr);
+                            } else {
+                                v6Addrs = append(v6Addrs, addr);
+                            }
+                        } else {
+                            tΔ2.Fatalf("IP=%q is neither IPv4 nor IPv6", ip);
+                        }
+                    }
+
+                    // Check that we got the expected addresses.
+                    if (network == "ip4"u8 || network == "ip"u8 && v4Ok) {
+                        if (len(v4Addrs) == 0) {
+                            tΔ2.Errorf("DefaultResolver.LookupIP(%q, %q): no IPv4 addresses", network, host);
+                        }
+                    }
+                    if (network == "ip6"u8 || network == "ip"u8 && v6Ok) {
+                        if (len(v6Addrs) == 0) {
+                            tΔ2.Errorf("DefaultResolver.LookupIP(%q, %q): no IPv6 addresses", network, host);
+                        }
+                    }
+
+                    // Check that we didn't get any unexpected addresses.
+                    if (network == "ip6"u8 && len(v4Addrs) > 0) {
+                        tΔ2.Errorf("DefaultResolver.LookupIP(%q, %q): unexpected IPv4 addresses: %v", network, host, v4Addrs);
+                    }
+                    if (network == "ip4"u8 && len(v6Addrs) > 0) {
+                        tΔ2.Errorf("DefaultResolver.LookupIP(%q, %q): unexpected IPv6 or IPv4-mapped IPv6 addresses: %v", network, host, v6Addrs);
+                    }
+                });
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedAnErrorˢ = (@string)"expected an error"u8;
@@ -1604,103 +1499,78 @@ internal static ref readonly @string golang2Orgˢ => ref golang2Orgˢᵇ;
 private static readonly @string golang2Orgˢᵇ = "golang2.org"u8;
 
 // A context timeout should still return a DNSError.
-public static partial void TestDNSTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var origTestHookLookupIP = testHookLookupIP;
-        var origTestHookLookupIPʗ1 = origTestHookLookupIP;
-        defer(() => {
-            testHookLookupIP = origTestHookLookupIPʗ1;
-        }, ref ᒐ);
-        defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
+public static partial void TestDNSTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var origTestHookLookupIP = testHookLookupIP;
+    var origTestHookLookupIPʗ1 = origTestHookLookupIP;
+    defer([GoFunc("TestDNSTimeout.func1")] () => {
+        testHookLookupIP = origTestHookLookupIPʗ1;
+    }, ref ᒐ);
+    defer(ᏑdnsWaitGroup.Wait, ref ᒐ);
 
-        ref var timeoutHookGo = ref heap<channel<bool>>(new channel<bool>(1), out var ᏑtimeoutHookGo);
-        var timeoutHook = (slice<global::go.net_package.IPAddr>, error) (context.Context ctxΔ1, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => {
-            ᐸꟷ(ᏑtimeoutHookGo.ValueSlot);
-            return (default, context.DeadlineExceeded);
-        };
-        testHookLookupIP = timeoutHook;
+    ref var timeoutHookGo = ref heap<channel<bool>>(new channel<bool>(1), out var ᏑtimeoutHookGo);
+    var timeoutHook = [GoFunc("TestDNSTimeout.func2")] (slice<global::go.net_package.IPAddr>, error) (context.Context ctxΔ1, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => {
+        ᐸꟷ(ᏑtimeoutHookGo.ValueSlot);
+        return (default, context.DeadlineExceeded);
+    };
+    testHookLookupIP = timeoutHook;
 
-        void checkErr(error errΔ1) {
-            t.Helper();
-            if (errΔ1 == nil) {
-                t.Error(expectedAnErrorˢ);
-            } else if (!errΔ1._<ж<global::go.net_package.DNSError>>(out var dnserr)) {
-                t.Errorf("got error type %T, want %T", errΔ1, (ж<global::go.net_package.DNSError>)nil);
-            } else if (!dnserr.IsTimeout) {
-                t.Errorf("got error %#v, want IsTimeout == true", dnserr.OrTypedNil());
-            } else if (dnserr.Timeout() is var isTimeout && !isTimeout) {
-                t.Errorf("got err.Timeout() == %t, want true", isTimeout);
-            }
+    [GoFunc("TestDNSTimeout.func3")] void checkErr(error errΔ1) {
+        t.Helper();
+        if (errΔ1 == nil) {
+            t.Error(expectedAnErrorˢ);
+        } else if (!errΔ1._<ж<global::go.net_package.DNSError>>(out var dnserr)) {
+            t.Errorf("got error type %T, want %T", errΔ1, (ж<global::go.net_package.DNSError>)nil);
+        } else if (!dnserr.IsTimeout) {
+            t.Errorf("got error %#v, want IsTimeout == true", dnserr.OrTypedNil());
+        } else if (dnserr.Timeout() is var isTimeout && !isTimeout) {
+            t.Errorf("got err.Timeout() == %t, want true", isTimeout);
         }
-
-        // Single lookup.
-        timeoutHookGo.ᐸꟷ(true);
-        var (_, err) = LookupIP(golangOrgˢ);
-        checkErr(err);
-
-        // Double lookup.
-        ref var err1 = ref heap<error>(out var Ꮡerr1);
-        ref var err2 = ref heap<error>(out var Ꮡerr2);
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(2);
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                (_, Ꮡerr1.ValueSlot) = LookupIP(golang1Orgˢ);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                (_, Ꮡerr2.ValueSlot) = LookupIP(golang1Orgˢ);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        close(timeoutHookGo);
-        Ꮡwg.Wait();
-        checkErr(err1);
-        checkErr(err2);
-
-        // Double lookup with context.
-        timeoutHookGo = new channel<bool>(0);
-        var (ctx, cancel) = context.WithTimeout(context.Background(), time.Nanosecond);
-        Ꮡwg.Add(2);
-        var ctxʗ1 = ctx;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                (_, Ꮡerr1.ValueSlot) = DefaultResolver.LookupIPAddr(ctxʗ1, golang2Orgˢ);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var ctxʗ2 = ctx;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                (_, Ꮡerr2.ValueSlot) = DefaultResolver.LookupIPAddr(ctxʗ2, golang2Orgˢ);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        time.Sleep(10 * time.Nanosecond);
-        close(timeoutHookGo);
-        Ꮡwg.Wait();
-        checkErr(err1);
-        checkErr(err2);
-        cancel();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Single lookup.
+    timeoutHookGo.ᐸꟷ(true);
+    var (_, err) = LookupIP(golangOrgˢ);
+    checkErr(err);
+
+    // Double lookup.
+    ref var err1 = ref heap<error>(out var Ꮡerr1);
+    ref var err2 = ref heap<error>(out var Ꮡerr2);
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(2);
+    goǃ([GoFunc("TestDNSTimeout.func4")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        (_, Ꮡerr1.ValueSlot) = LookupIP(golang1Orgˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    goǃ([GoFunc("TestDNSTimeout.func5")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        (_, Ꮡerr2.ValueSlot) = LookupIP(golang1Orgˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    close(timeoutHookGo);
+    Ꮡwg.Wait();
+    checkErr(err1);
+    checkErr(err2);
+
+    // Double lookup with context.
+    timeoutHookGo = new channel<bool>(0);
+    var (ctx, cancel) = context.WithTimeout(context.Background(), time.Nanosecond);
+    Ꮡwg.Add(2);
+    var ctxʗ1 = ctx;
+    goǃ([GoFunc("TestDNSTimeout.func6")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        (_, Ꮡerr1.ValueSlot) = DefaultResolver.LookupIPAddr(ctxʗ1, golang2Orgˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var ctxʗ2 = ctx;
+    goǃ([GoFunc("TestDNSTimeout.func7")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        (_, Ꮡerr2.ValueSlot) = DefaultResolver.LookupIPAddr(ctxʗ2, golang2Orgˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    time.Sleep(10 * time.Nanosecond);
+    close(timeoutHookGo);
+    Ꮡwg.Wait();
+    checkErr(err1);
+    checkErr(err2);
+    cancel();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object notSupportedOnPlan9ˢ = (@string)"not supported on plan9"u8;
@@ -1720,25 +1590,15 @@ public static void TestLookupNoData(ж<testing.T> t) {
 
     testLookupNoData(t, defaultResolverˢ);
 
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(forceGoDNS(), ref ᒐ);
-            testLookupNoData(t, forcedGoResolverˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestLookupNoData.func1")] () => { GoFrame ᒐ = default; try {
+        defer(forceGoDNS(), ref ᒐ);
+        testLookupNoData(t, forcedGoResolverˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(forceCgoDNS(), ref ᒐ);
-            testLookupNoData(t, forcedCgoResolverˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestLookupNoData.func2")] () => { GoFrame ᒐ = default; try {
+        defer(forceCgoDNS(), ref ᒐ);
+        testLookupNoData(t, forcedCgoResolverˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -1764,7 +1624,8 @@ internal static void testLookupNoData(ж<testing.T> t, @string prefix) {
                 t.Logf("%v: IsNotFound is set to false", prefix);
             }
 
-            if (dnsErr.Err != errNoSuchHost.Error()) {
+            var evalᴛ1 = errNoSuchHost.Error();
+            if (dnsErr.Err != evalᴛ1) {
                 succeeded = false;
                 t.Logf("%v: error message is not equal to: %v", prefix, errNoSuchHost.Error());
             }
@@ -1793,7 +1654,7 @@ internal static ref readonly @string unknownServiceˢ => ref unknownServiceˢᵇ
 private static readonly @string unknownServiceˢᵇ = "_-unknown-service-"u8;
 
 public static void TestLookupPortNotFound(ж<testing.T> t) {
-    allResolvers(t, (ж<testing.T> tΔ1) => {
+    allResolvers(t, [GoFunc("TestLookupPortNotFound.func1")] (ж<testing.T> tΔ1) => {
         var (_, err) = LookupPort(udpˢ, unknownServiceˢ);
         var (dnsErr, ok) = errors.AsType<ж<global::go.net_package.DNSError>>(err); if (!ok || !dnsErr.IsNotFound) {
             tΔ1.Fatalf("unexpected error: %v", err);
@@ -1803,7 +1664,7 @@ public static void TestLookupPortNotFound(ж<testing.T> t) {
 
 // submissions service is only available through a tcp network, see:
 // https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?search=submissions
-internal static @string tcpOnlyService = func(@string () => {
+internal static @string tcpOnlyService = func([GoFunc("init.func7")] @string () => {
     // plan9 does not have submissions service defined in the service database.
     if (Δruntime.GOOS == "plan9"u8) {
         return "https";
@@ -1812,7 +1673,7 @@ internal static @string tcpOnlyService = func(@string () => {
 })();
 
 public static void TestLookupPortDifferentNetwork(ж<testing.T> t) {
-    allResolvers(t, (ж<testing.T> tΔ1) => {
+    allResolvers(t, [GoFunc("TestLookupPortDifferentNetwork.func1")] (ж<testing.T> tΔ1) => {
         var (_, err) = LookupPort(udpˢ, tcpOnlyService);
         var (dnsErr, ok) = errors.AsType<ж<global::go.net_package.DNSError>>(err); if (!ok || !dnsErr.IsNotFound) {
             tΔ1.Fatalf("unexpected error: %v", err);
@@ -1821,7 +1682,7 @@ public static void TestLookupPortDifferentNetwork(ж<testing.T> t) {
 }
 
 public static void TestLookupPortEmptyNetworkString(ж<testing.T> t) {
-    allResolvers(t, (ж<testing.T> tΔ1) => {
+    allResolvers(t, [GoFunc("TestLookupPortEmptyNetworkString.func1")] (ж<testing.T> tΔ1) => {
         var (_, err) = LookupPort(""u8, tcpOnlyService);
         if (err != nil) {
             tΔ1.Fatalf("unexpected error: %v", err);
@@ -1830,7 +1691,7 @@ public static void TestLookupPortEmptyNetworkString(ж<testing.T> t) {
 }
 
 public static void TestLookupPortIPNetworkString(ж<testing.T> t) {
-    allResolvers(t, (ж<testing.T> tΔ1) => {
+    allResolvers(t, [GoFunc("TestLookupPortIPNetworkString.func1")] (ж<testing.T> tΔ1) => {
         var (_, err) = LookupPort("ip", tcpOnlyService);
         if (err != nil) {
             tΔ1.Fatalf("unexpected error: %v", err);
@@ -1862,87 +1723,87 @@ public static void TestLookupNoSuchHost(ж<testing.T> t) {
     @string testNXDOMAIN = testNXDOMAINᶜ;
     @string testNODATA = testNODATAᶜ;
 
-    var tests = slice<TestLookupNoSuchHost_tests>([
+    var tests = new TestLookupNoSuchHost_tests[]{
         new(
             name: "LookupCNAME NXDOMAIN",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func1")] () => {
                 var (_, err) = LookupCNAME(testNXDOMAIN);
                 return err;
             }
         ),
         new(
             name: "LookupHost NXDOMAIN",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func2")] () => {
                 var (_, err) = LookupHost(testNXDOMAIN);
                 return err;
             }
         ),
         new(
             name: "LookupHost NODATA",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func3")] () => {
                 var (_, err) = LookupHost(testNODATA);
                 return err;
             }
         ),
         new(
             name: "LookupMX NXDOMAIN",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func4")] () => {
                 var (_, err) = LookupMX(testNXDOMAIN);
                 return err;
             }
         ),
         new(
             name: "LookupMX NODATA",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func5")] () => {
                 var (_, err) = LookupMX(testNODATA);
                 return err;
             }
         ),
         new(
             name: "LookupNS NXDOMAIN",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func6")] () => {
                 var (_, err) = LookupNS(testNXDOMAIN);
                 return err;
             }
         ),
         new(
             name: "LookupNS NODATA",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func7")] () => {
                 var (_, err) = LookupNS(testNODATA);
                 return err;
             }
         ),
         new(
             name: "LookupSRV NXDOMAIN",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func8")] () => {
                 var (_, _, err) = LookupSRV(unknownˢ, tcpˢ, testNXDOMAIN);
                 return err;
             }
         ),
         new(
             name: "LookupTXT NXDOMAIN",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func9")] () => {
                 var (_, err) = LookupTXT(testNXDOMAIN);
                 return err;
             }
         ),
         new(
             name: "LookupTXT NODATA",
-            query: () => {
+            query: [GoFunc("TestLookupNoSuchHost.func10")] () => {
                 var (_, err) = LookupTXT(testNODATA);
                 return err;
             }
         )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var v = ref heap(new TestLookupNoSuchHost_tests(), out var Ꮡv);
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(v.name, (ж<testing.T> tΔ1) => {
+        t.Run(v.name, [GoFunc("TestLookupNoSuchHost.func11")] (ж<testing.T> tΔ1) => {
             var vʗ2 = vʗ1;
-            allResolvers(tΔ1, (ж<testing.T> tΔ2) => {
+            allResolvers(tΔ1, [GoFunc("TestLookupNoSuchHost.func11.1")] (ж<testing.T> tΔ2) => {
                 nint attempts = 0;
                 for (;;) {
                     var err = vʗ2.query();
@@ -1956,7 +1817,8 @@ public static void TestLookupNoSuchHost(ж<testing.T> t) {
                             succeeded = false;
                             tΔ2.Log(isNotFoundIsSetToFalseˢ);
                         }
-                        if (dnsErr.Err != errNoSuchHost.Error()) {
+                        var evalᴛ1 = errNoSuchHost.Error();
+                        if (dnsErr.Err != evalᴛ1) {
                             succeeded = false;
                             tΔ2.Logf("error message is not equal to: %v", errNoSuchHost.Error());
                         }
@@ -1992,9 +1854,9 @@ public static void TestDNSErrorUnwrap(ж<testing.T> t) {
         // The Plan 9 implementation of the resolver doesn't use the Dial function yet. See https://go.dev/cl/409234
         t.Skip(skippingOnPlan9ˢ);
     }
-    var rDeadlineExcceeded = Ꮡ(new Resolver(PreferGo: true, Dial: (context.Context ctxΔ1, @string network, @string address) => (default, context.DeadlineExceeded)
+    var rDeadlineExcceeded = Ꮡ(new Resolver(PreferGo: true, Dial: [GoFunc("TestDNSErrorUnwrap.func1")] (context.Context ctxΔ1, @string network, @string address) => (default, context.DeadlineExceeded)
     ));
-    var rCancelled = Ꮡ(new Resolver(PreferGo: true, Dial: (context.Context ctxΔ2, @string network, @string address) => (default, context.Canceled)
+    var rCancelled = Ꮡ(new Resolver(PreferGo: true, Dial: [GoFunc("TestDNSErrorUnwrap.func2")] (context.Context ctxΔ2, @string network, @string address) => (default, context.Canceled)
     ));
 
     var (_, err) = rDeadlineExcceeded.LookupHost(context.Background(), testGoDevˢ);

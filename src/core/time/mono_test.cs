@@ -58,13 +58,13 @@ internal static ref readonly @string tmTruncate2ˢ => ref tmTruncate2ˢᵇ;
 private static readonly @string tmTruncate2ˢᵇ = "tm.Truncate(2)"u8;
 
 public static void TestHasMonotonicClock(ж<Δtesting.T> t) {
-    void yes(@string expr, Δtime.Time ttʗp) {
+    [GoFunc("TestHasMonotonicClock.func1")] void yes(@string expr, Δtime.Time ttʗp) {
         ref var tt = ref heap(ttʗp, out var Ꮡtt);
         if (time_internal_test_package.GetMono(Ꮡtt) == 0) {
             t.Errorf("%s: missing monotonic clock reading", expr);
         }
     }
-    void no(@string expr, Δtime.Time ttʗp) {
+    [GoFunc("TestHasMonotonicClock.func2")] void no(@string expr, Δtime.Time ttʗp) {
         ref var tt = ref heap(ttʗp, out var Ꮡtt);
         if (time_internal_test_package.GetMono(Ꮡtt) != 0) {
             t.Errorf("%s: unexpected monotonic clock reading", expr);
@@ -192,8 +192,8 @@ public static void TestMonotonicSub(ж<Δtesting.T> t) {
         t.Fatalf("AddDate didn't strip monotonic clock reading");
     }
 
-    void sub(@string txs, @string tys, Δtime.Time tx, Δtime.Time txw, Δtime.Time ty, Δtime.Time tyw, Δtime.Duration d, Δtime.Duration dw) {
-        void check(@string expr, Δtime.Duration dΔ1, Δtime.Duration want) {
+    [GoFunc("TestMonotonicSub.func1")] void sub(@string txs, @string tys, Δtime.Time tx, Δtime.Time txw, Δtime.Time ty, Δtime.Time tyw, Δtime.Duration d, Δtime.Duration dw) {
+        [GoFunc("TestMonotonicSub.func1.1")] void check(@string expr, Δtime.Duration dΔ1, Δtime.Duration want) {
             if (dΔ1 != want) {
                 t.Errorf("%s = %v, want %v", expr, dΔ1, want);
             }
@@ -215,8 +215,8 @@ public static void TestMonotonicSub(ж<Δtesting.T> t) {
     sub("t3", "t2", t3, t3w, t2, t2w, 990 * Millisecond, 990 * Millisecond);
     sub("t3", "t3", t3, t3w, t3, t3w, 0, 0);
 
-    void cmp(@string txs, @string tys, Δtime.Time tx, Δtime.Time txw, Δtime.Time ty, Δtime.Time tyw, nint c, nint cw) {
-        void check(@string expr, any b, any want) {
+    [GoFunc("TestMonotonicSub.func2")] void cmp(@string txs, @string tys, Δtime.Time tx, Δtime.Time txw, Δtime.Time ty, Δtime.Time tyw, nint c, nint cw) {
+        [GoFunc("TestMonotonicSub.func2.1")] void check(@string expr, any b, any want) {
             if (!AreEqual(b, want)) {
                 t.Errorf("%s = %v, want %v", expr, b, want);
             }

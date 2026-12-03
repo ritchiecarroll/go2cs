@@ -107,6 +107,12 @@ partial struct atocTest {
 }
 
 public static void TestParseComplex(ж<testing.T> t) {
+    var evalᴛ1 = Δmath.NaN();
+    var evalᴛ2 = complex(evalᴛ1, 0D);
+    var evalᴛ3 = Δmath.NaN();
+    var evalᴛ4 = complex(0D, evalᴛ3);
+    var evalᴛ5 = Δmath.NaN();
+    var evalᴛ6 = Δmath.NaN();
     var tests = slice<atocTest>([
         // Clearly invalid
         new("", 0D, ErrSyntax),
@@ -133,9 +139,9 @@ public static void TestParseComplex(ж<testing.T> t) {
         new("3.0+5.5i)", 0D, ErrSyntax),
 
         // NaNs
-        new("NaN", complex(Δmath.NaN(), 0D), default),
-        new("NANi", complex(0D, Δmath.NaN()), default),
-        new("nan+nAni", complex(Δmath.NaN(), Δmath.NaN()), default),
+        new("NaN", evalᴛ2, default),
+        new("NANi", evalᴛ4, default),
+        new("nan+nAni", complex(evalᴛ5, evalᴛ6), default),
         new("+NaN", 0D, ErrSyntax),
         new("-NaN", 0D, ErrSyntax),
         new("NaN-NaNi", 0D, ErrSyntax),
@@ -179,7 +185,7 @@ public static void TestParseComplex(ж<testing.T> t) {
         new("+99", 99D, default),
         new("-99", -99D, default),
         new("+1i", 1D.i(), default),
-        new("-1i", -1D.i(), default),
+        new("-1i", /* -1i */ (-1D).i(), default),
         new("+3+1i", 3D + 1D.i(), default),
         new("30+3i", 30D + 3D.i(), default),
         new("+3e+3-3e+3i", 3000D + -3000D.i(), default),
@@ -303,7 +309,7 @@ public static void TestParseComplexIncorrectBitSize(ж<testing.T> t) {
             t.Fatalf("ParseComplex(%q, %d) gave error %s", s, bitSize, err);
         }
         if (c != want) {
-            t.Fatalf("ParseComplex(%q, %d) = %g (expected %g)", s, bitSize, c, want);
+            t.Fatalf("ParseComplex(%q, %d) = %g (expected %g)", s, bitSize, c, (complex128)(want));
         }
     }
 }
@@ -859,19 +865,14 @@ public static void TestFormatComplex(ж<testing.T> t) {
     }
 }
 
-public static void TestFormatComplexInvalidBitSize(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r == nil) {
-                t.Fatalf("expected panic due to invalid bitSize");
-            }
-        }, ref ᒐ);
-        _ = FormatComplex(1D + 2D.i(), (byte)'g', -1, 100);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestFormatComplexInvalidBitSize(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestFormatComplexInvalidBitSize.func1")] () => {
+        var r = recover(); if (r == nil) {
+            t.Fatalf("expected panic due to invalid bitSize");
+        }
+    }, ref ᒐ);
+    _ = FormatComplex(1D + 2D.i(), (byte)'g', -1, 100);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct itob64Test {
     internal int64 @in;
@@ -893,54 +894,49 @@ internal static slice<itob64Test> itob64tests = [
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object abcˢ = (@string)"abc"u8;
 
-public static void TestItoa(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        foreach (var (_, test) in range(itob64tests)) {
-            @string s = FormatInt(test.@in, test.@base);
-            if (s != test.@out) {
-                t.Errorf("FormatInt(%v, %v) = %v want %v",
-                    test.@in, test.@base, s, test.@out);
-            }
-            var x = AppendInt(slice<byte>("abc"u8), test.@in, test.@base);
-            if (((@string)x) != "abc"u8 + test.@out) {
-                t.Errorf("AppendInt(%q, %v, %v) = %q want %v",
-                    abcˢ, test.@in, test.@base, x, test.@out);
-            }
+public static void TestItoa(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    foreach (var (_, test) in range(itob64tests)) {
+        @string s = FormatInt(test.@in, test.@base);
+        if (s != test.@out) {
+            t.Errorf("FormatInt(%v, %v) = %v want %v",
+                test.@in, test.@base, s, test.@out);
+        }
+        var x = AppendInt(slice<byte>("abc"u8), test.@in, test.@base);
+        if (((@string)x) != "abc"u8 + test.@out) {
+            t.Errorf("AppendInt(%q, %v, %v) = %q want %v",
+                abcˢ, test.@in, test.@base, x, test.@out);
+        }
 
-            if (test.@in >= 0) {
-                @string sΔ1 = FormatUint((uint64)test.@in, test.@base);
-                if (sΔ1 != test.@out) {
-                    t.Errorf("FormatUint(%v, %v) = %v want %v",
-                        test.@in, test.@base, sΔ1, test.@out);
-                }
-                var xΔ1 = AppendUint(default, (uint64)test.@in, test.@base);
-                if (((sstring)xΔ1) != test.@out) {
-                    t.Errorf("AppendUint(%q, %v, %v) = %q want %v",
-                        abcˢ, (uint64)test.@in, test.@base, xΔ1, test.@out);
-                }
+        if (test.@in >= 0) {
+            @string sΔ1 = FormatUint((uint64)test.@in, test.@base);
+            if (sΔ1 != test.@out) {
+                t.Errorf("FormatUint(%v, %v) = %v want %v",
+                    test.@in, test.@base, sΔ1, test.@out);
             }
-
-            if (test.@base == 10 && (int64)(nint)test.@in == test.@in) {
-                @string sΔ2 = Itoa((nint)test.@in);
-                if (sΔ2 != test.@out) {
-                    t.Errorf("Itoa(%v) = %v want %v",
-                        test.@in, sΔ2, test.@out);
-                }
+            var xΔ1 = AppendUint(default, (uint64)test.@in, test.@base);
+            if (((sstring)xΔ1) != test.@out) {
+                t.Errorf("AppendUint(%q, %v, %v) = %q want %v",
+                    abcˢ, (uint64)test.@in, test.@base, xΔ1, test.@out);
             }
         }
 
-        // Override when base is illegal
-        defer(() => {
-            var r = recover(); if (r == nil) {
-                t.Fatalf("expected panic due to illegal base");
+        if (test.@base == 10 && (int64)(nint)test.@in == test.@in) {
+            @string sΔ2 = Itoa((nint)test.@in);
+            if (sΔ2 != test.@out) {
+                t.Errorf("Itoa(%v) = %v want %v",
+                    test.@in, sΔ2, test.@out);
             }
-        }, ref ᒐ);
-        FormatUint(12345678, 1);
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Override when base is illegal
+    defer([GoFunc("TestItoa.func1")] () => {
+        var r = recover(); if (r == nil) {
+            t.Fatalf("expected panic due to illegal base");
+        }
+    }, ref ᒐ);
+    FormatUint(12345678, 1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct uitob64Test {
     internal uint64 @in;

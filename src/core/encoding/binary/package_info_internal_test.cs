@@ -10,6 +10,9 @@
 using go;
 using static go.encoding.binary_package;
 using static go.encoding.binary_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("656e636f64696e672f62696e6172792e627974654f72646572", "TestByteOrder_byteOrder")]
@@ -43,11 +46,14 @@ using static go.encoding.binary_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("encoding/binary/binary_test.go", "binary_test.cs", "AC5aABk2ABQqABQqgoKUgoKCgpSCAAgIvoKC3JSCgqaCgpQADBQABxqCgpTKgoKyooKCyoKCsqKCyoKClIKCAAkEgoKCgqaCgoK4gqaCspKCgoKCgoKCgoLMgrKSgoLcAAoWgrKyooKCsoKUpIKClKaCgoKUgoKCgpSCggAMEoKykoKAgraCgoKClIKCggAiPoKykoKCgqiSgriCuIKCqJKClIIAGAyUlIKCgoKUpoKSgoKWAAAUAAsegoKmgsqCABcwgoIADhqCgoKCprKygoKmgqLKgrKSkoKCgoKUgqaCgoKCAA4KgpSinIKClLS0toCCpICC2rKClIKC5rKClIKCAA4GgoqCggAIEoKCgIKkgoCCpIKmgoKAgqSCgIKkgqaCgoCCpIKAgqSC3IKClIK4goKmggANHIKCgoIACgqCAAUYspKCgpSCggAJDIKClIKCkpSClIK4ABQqgoKUgsiSlIIACxSCgoLGooKCgoKCgoK4ooKCgoKCgoKClIKCuKKCgoK4ooKClIK4ooKCgoKCgoKUpqKCgoKCgpSmooKCgoKCgoK4ooKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoK4ooKCgoKCgoKCgoKCgoKUgoK4ooKCgoKCgoKCgoKCgpSCgriigoKCgoKCgpSmooKCgoKClKaigoK4ooKCuKKCgriigoK4ooKCuKKCgriigoK4ooKCuKKCgriigoK4ooKCuKKCgriigoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgriigoKCgoKCgpSCgriigoKCgoKCgriigoKCgoKCgpSmooKCgoKCgoK4ooKCgoKCgoK4goKSgtyCgoKCgg==", "190-194:1;201-204:1;217-221:1;223-227:2;236-247:1;254-258:1;277-310:1;280-308:1.1;317-335:1;365-397:1;405-412:1;407-410:1.1;415-419:2;505-513:1;506-510:1.1;520-537:1;521-531:1.1;572-574:1;581-583:1;700-709:1;719-721:1;756-766:1;760-762:1.1;1143-1147:1", "", "47=Float32frombits/1/3/10,Float64frombits/1/3/11,Float32frombits/2/3/13,Float32frombits/3/3/14,Float64frombits/2/3/17,Float64frombits/3/3/18", "", "577:29,578:21,670:21,671:13,686:21,687:13")]
-[assembly: GoPositionMap("encoding/binary/varint_test.go", "varint_test.cs", "AA0cgoKCgriCgoKmgoKCgoKUgqaCgoKmgoKUgriCgoKCgpSCpoKCgqaCgpSCuAAUKoKCgpSCgriCgpSCuIKCgoKCgqaCgoKUggALDqIAAxKCgpSCABgyspKCgJKkgILsgoKCpoKCgoKUgriCgoKmgoKCgrqigoKCgsqigoKCgg==", "152-159:1;184-192:2")]
+[assembly: GoPositionMap("encoding/binary/binary_test.go", "binary_test.cs", "AC1aABk2ABQqABQqgoKUgoKCgpSCAAgIvoKC3JSCgqaCgpQADBQABxqCgpTKgoKyooKCyoKCsqKCyoKClIKCAAkEgoKCgqaCgoK4gqaCspKCgoKCgoKCgoLMgrKSgoLcAAoWgrKyooKCsoKUpIKClKaSgoKUgoKSgpSCggAMEoKykoKAgraCgoKClIKCggAiPoKykoKCgqiSgriCuIKCqJKClIIAGAyUlIKCgoKUpoKSgoKWAAAUAAsegoKmgsqCABcwgoIADhqCgoKCprKSgoKmgpK6grKSkoKigoKUgqaCgoKCAA4KgpSinIKClLS0toCCpICC2oKClIKCpoKClIKCAAoGgoqCggAIEoKCgIKkgoCCpIKmgoKAgqSCgIKkgqaCgoCCpIKAgqSC3IKClIK4goKmggANHIKCgoIACgqCAAUYspKCgpSCggAJDIKClIKCkpSClIK4ABQqgoKUgsiSlIIACRSCgoKmooKCgoKCgoK4ooKCgoKCgoKClIKCuKKCgoK4ooKClIK4ooKCgoKCgoKUpqKCgoKCgpSmooKCgoKCgoK4ooKCgoKCgoKCgoKCgoKClIKCgoKCgoKCgoK4ooKCgoKCgoKCgoKCgoKUgoK4ooKCgoKCgoKCgoKCgpSCgriigoKCgoKCgpSmooKCgoKClKaigoK4ooKCuKKCgriigoK4ooKCuKKCgriigoK4ooKCuKKCgriigoK4ooKCuKKCgriigoKCgoKCgoKUgoKCgoKCgoKCgoKCgoKCgriigoKCgoKCgpSCgriigoKCgoKCgriigoKCgoKCgpSmooKCgoKCgoK4ooKCgoKCgoK4goKSgtyCgoKCgg==", "190-194:1;201-204:1;217-221:1;223-227:2;236-247:1;254-258:1;277-310:1;280-308:1.1;317-335:1;365-397:1;405-412:1;407-410:1.1;415-419:2;505-513:1;506-510:1.1;520-537:1;521-531:1.1;572-574:1;581-583:1;700-709:1;719-721:1;756-766:1;760-762:1.1;1143-1147:1", "", "46=Float32frombits/1/3/10,Float64frombits/1/3/11,Float32frombits/2/3/13,Float32frombits/3/3/14,Float64frombits/2/3/17,Float64frombits/3/3/18", "", "576:64,577:17,666:68,667:9,675:71,676:9")]
+[assembly: GoPositionMap("encoding/binary/varint_test.go", "varint_test.cs", "AA0cgoKCgriCgoKmgoKCgoKUgqaCgoKmgoKUgriCgoKCgpSCpoKCgqaCgpSCuAAUKoKCgpSCgriCgpSCuIKCgoKCgqaCgoKUggALDqIAAxKCgpSCABgyspKCgJKkgILsgoKCpoKCgoKUgriCgoKmgoKCgrqigoKCgsqigoKCgg==", "152-159:1;184-192:2", "", "151=Invoke/1/1/15")]
 // </GoSourcePositionMaps>
 
 namespace go.encoding;
+
+using static go.encoding.binary_package;
+using static go.encoding.binary_internal_test_package;
 
 [GoPackage("binary")]
 public static partial class binary_internal_test_package
@@ -96,5 +102,15 @@ public static partial class binary_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(binary_internal_test_package.byteSliceReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class binary_internal_testᴛbyteSliceReader;
+[GoMethodHost(typeof(binary_internal_test_package.byteSliceReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class binary_internal_testᴛbyteSliceReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class binary_internal_testᴛbyteSliceReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref byteSliceReader br, slice<byte> p) => binary_internal_test_package.Read⁔(ref br, p);
+}
+// </MethodForwarders>

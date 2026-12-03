@@ -82,7 +82,7 @@ public static void BenchmarkFormat(ж<testing.B> b) {
         }
 
         var dataʗ1 = data;
-        b.Run(fmt.Sprintf("%s-%d"u8, t.name, t.n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%s-%d"u8, t.name, t.n), [GoFunc("BenchmarkFormat.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)len(dataʗ1));
             bΔ1.ReportAllocs();
             bΔ1.ResetTimer();

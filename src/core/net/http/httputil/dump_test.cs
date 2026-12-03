@@ -20,20 +20,15 @@ using go.net;
 using go.runtime;
 using math;
 using static go.net.http.httputil_package;
-using static httputil_internal_test_package;
 
 partial class httputil_internal_test_package {
 
 internal partial struct eofReader {
 }
 
-} partial class httputil_internal_testᴛeofReader {
+internal static error Close⁔(/*this*/ eofReader n) { return default; }
 
-internal static error Close(this eofReader n) { return default; }
-
-internal static (nint, error) Read(this eofReader n, slice<byte> _) { return (0, io.EOF); }
-
-} partial class httputil_internal_test_package {
+internal static (nint, error) Read⁔(/*this*/ eofReader n, slice<byte> _) { return (0, io.EOF); }
 
 internal partial struct dumpTest {
     // Either Req or GetReq can be set/nil but not both.
@@ -142,25 +137,25 @@ internal static slice<dumpTest> dumpTests = slice<dumpTest>([
     ),
 
     new(
-        GetReq: () => mustReadRequest("GET http://foo.com/ HTTP/1.1\r\n"u8 + "User-Agent: blah\r\n\r\n"u8),
+        GetReq: [GoFunc("init.func1")] () => mustReadRequest("GET http://foo.com/ HTTP/1.1\r\n"u8 + "User-Agent: blah\r\n\r\n"u8),
         NoBody: true,
         WantDump: "GET http://foo.com/ HTTP/1.1\r\n"u8 + "User-Agent: blah\r\n\r\n"u8
     ),
 
     // Issue #7215. DumpRequest should return the "Content-Length" when set
     new(
-        GetReq: () => mustReadRequest("POST /v2/api/?login HTTP/1.1\r\n"u8 + "Host: passport.myhost.com\r\n"u8 + "Content-Length: 3\r\n"u8 + "\r\nkey1=name1&key2=name2"u8),
+        GetReq: [GoFunc("init.func2")] () => mustReadRequest("POST /v2/api/?login HTTP/1.1\r\n"u8 + "Host: passport.myhost.com\r\n"u8 + "Content-Length: 3\r\n"u8 + "\r\nkey1=name1&key2=name2"u8),
         WantDump: "POST /v2/api/?login HTTP/1.1\r\n"u8 + "Host: passport.myhost.com\r\n"u8 + "Content-Length: 3\r\n"u8 + "\r\nkey"u8
     ),
     // Issue #7215. DumpRequest should return the "Content-Length" in ReadRequest
     new(
-        GetReq: () => mustReadRequest("POST /v2/api/?login HTTP/1.1\r\n"u8 + "Host: passport.myhost.com\r\n"u8 + "Content-Length: 0\r\n"u8 + "\r\nkey1=name1&key2=name2"u8),
+        GetReq: [GoFunc("init.func3")] () => mustReadRequest("POST /v2/api/?login HTTP/1.1\r\n"u8 + "Host: passport.myhost.com\r\n"u8 + "Content-Length: 0\r\n"u8 + "\r\nkey1=name1&key2=name2"u8),
         WantDump: "POST /v2/api/?login HTTP/1.1\r\n"u8 + "Host: passport.myhost.com\r\n"u8 + "Content-Length: 0\r\n\r\n"u8
     ),
 
     // Issue #7215. DumpRequest should not return the "Content-Length" if unset
     new(
-        GetReq: () => mustReadRequest("POST /v2/api/?login HTTP/1.1\r\n"u8 + "Host: passport.myhost.com\r\n"u8 + "\r\nkey1=name1&key2=name2"u8),
+        GetReq: [GoFunc("init.func4")] () => mustReadRequest("POST /v2/api/?login HTTP/1.1\r\n"u8 + "Host: passport.myhost.com\r\n"u8 + "\r\nkey1=name1&key2=name2"u8),
         WantDump: "POST /v2/api/?login HTTP/1.1\r\n"u8 + "Host: passport.myhost.com\r\n\r\n"u8
     ),
 
@@ -192,7 +187,7 @@ internal static slice<dumpTest> dumpTests = slice<dumpTest>([
 
     // Issue 54616: request with Connection header doesn't result in duplicate header.
     new(
-        GetReq: () => mustReadRequest("GET / HTTP/1.1\r\n"u8 + "Host: example.com\r\n"u8 + "Connection: close\r\n\r\n"u8),
+        GetReq: [GoFunc("init.func5")] () => mustReadRequest("GET / HTTP/1.1\r\n"u8 + "Host: example.com\r\n"u8 + "Connection: close\r\n\r\n"u8),
         NoBody: true,
         WantDump: "GET / HTTP/1.1\r\n"u8 + "Host: example.com\r\n"u8 + "Connection: close\r\n\r\n"u8
     )
@@ -216,7 +211,7 @@ public static partial void TestDumpRequest(ж<testing.T> t) {
             continue;
         }
 
-        ж<http.Request> freshReq(dumpTest ti) {
+        [GoFunc("TestDumpRequest.func1")] ж<http.Request> freshReq(dumpTest ti) {
             var req = ti.Req;
             if (req == nil) {
                 req = ti.GetReq();
@@ -234,7 +229,7 @@ public static partial void TestDumpRequest(ж<testing.T> t) {
                 req.Body = io.NopCloser(new httputil_test_package.bytes_ReaderжReader(bytes.NewReader(b)));
                 break;
             }
-            case {} Δb when Δb._<Func<io.ReadCloser>>(out var b): {
+            case {} Δb when Δb._ᶠ<Func<io.ReadCloser>>(out var b): {
                 req.Body = b();
                 break;
             }
@@ -462,59 +457,54 @@ internal static ref readonly @string goroutineˢ => ref goroutineˢᵇ;
 private static readonly @string goroutineˢᵇ = "goroutine"u8;
 
 // Issue 38352: Check for deadlock on canceled requests.
-public static partial void TestDumpRequestOutIssue38352(ж<testing.T> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+public static partial void TestDumpRequestOutIssue38352(ж<testing.T> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        if (testing.Short()) {
-            return;
-        }
-        Ꮡt.Parallel();
-
-        var timeout = (time.Duration)(10000000000L);
-        var (deadline, ok) = t.Deadline(); if (ok) {
-            timeout = time.Until(deadline);
-            timeout -= time.Second * 2; // Leave 2 seconds to report failures.
-        }
-        for (nint i = 0; i < 1000; i++) {
-            var delay = ((time.Duration)(int64)rand.Intn(5)) * time.Millisecond;
-            var (ctx, cancel) = context.WithTimeout(context.Background(), delay);
-            var cancelʗ1 = cancel;
-            defer(() => cancelʗ1(), ref ᒐ);
-
-            var r = bytes.NewBuffer(new slice<byte>(10000));
-            ref var err = ref heap<error>(out var Ꮡerr);
-            (var req, err) = http.NewRequestWithContext(ctx, http.MethodPost, httpExampleComˢ, new httputil_test_package.bytes_BufferжReader(r));
-            if (err != nil) {
-                Ꮡt.Fatal(err);
-            }
-
-            var @out = new channel<error>(0);
-            var outʗ1 = @out;
-            var reqʗ1 = req;
-            goǃ(() => {
-                (_, Ꮡerr.ValueSlot) = DumpRequestOut(reqʗ1, true);
-                outʗ1.ᐸꟷ(Ꮡerr.ValueSlot);
-            });
-
-            var outᴛ1 = @out;
-            var selᴛ2 = time.After(timeout);
-            switch (select(ᐸꟷ(outᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-            case 0 when outᴛ1.ꟷᐳ(out _): {
-                break;
-            }
-            case 1 when selᴛ2.ꟷᐳ(out _): {
-                var b = Ꮡ(new strings.Builder());
-                fmt.Fprintf(new httputil_test_package.strings_BuilderжWriter(b), "deadlock detected on iteration %d after %s with delay: %v\n"u8, i, timeout, delay);
-                pprof.Lookup(goroutineˢ).WriteTo(new httputil_test_package.strings_BuilderжWriter(b), 1);
-                Ꮡt.Fatal(b.String());
-                break;
-            }}
-        }
+    if (testing.Short()) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    Ꮡt.Parallel();
+
+    var timeout = (time.Duration)(10000000000L);
+    var (deadline, ok) = t.Deadline(); if (ok) {
+        timeout = time.Until(deadline);
+        timeout -= time.Second * 2; // Leave 2 seconds to report failures.
+    }
+    for (nint i = 0; i < 1000; i++) {
+        var delay = ((time.Duration)(int64)rand.Intn(5)) * time.Millisecond;
+        var (ctx, cancel) = context.WithTimeout(context.Background(), delay);
+        var cancelʗ1 = cancel;
+        defer(() => cancelʗ1(), ref ᒐ);
+
+        var r = bytes.NewBuffer(new slice<byte>(10000));
+        ref var err = ref heap<error>(out var Ꮡerr);
+        (var req, err) = http.NewRequestWithContext(ctx, http.MethodPost, httpExampleComˢ, new httputil_test_package.bytes_BufferжReader(r));
+        if (err != nil) {
+            Ꮡt.Fatal(err);
+        }
+
+        var @out = new channel<error>(0);
+        var outʗ1 = @out;
+        var reqʗ1 = req;
+        goǃ([GoFunc("TestDumpRequestOutIssue38352.func1")] () => {
+            (_, Ꮡerr.ValueSlot) = DumpRequestOut(reqʗ1, true);
+            outʗ1.ᐸꟷ(Ꮡerr.ValueSlot);
+        });
+
+        var outᴛ1 = @out;
+        var selᴛ2 = time.After(timeout);
+        switch (select(ᐸꟷ(outᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+        case 0 when outᴛ1.ꟷᐳ(out _): {
+            break;
+        }
+        case 1 when selᴛ2.ꟷᐳ(out _): {
+            var b = Ꮡ(new strings.Builder());
+            fmt.Fprintf(new httputil_test_package.strings_BuilderжWriter(b), "deadlock detected on iteration %d after %s with delay: %v\n"u8, i, timeout, delay);
+            pprof.Lookup(goroutineˢ).WriteTo(new httputil_test_package.strings_BuilderжWriter(b), 1);
+            Ꮡt.Fatal(b.String());
+            break;
+        }}
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end httputil_internal_test_package

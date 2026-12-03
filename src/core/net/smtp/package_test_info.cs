@@ -8,6 +8,8 @@ global using static global::go.net.smtp_package;
 global using static global::go.net.smtp_internal_test_package;
 
 // <ImportedTypeAliases>
+using net = go.net_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;

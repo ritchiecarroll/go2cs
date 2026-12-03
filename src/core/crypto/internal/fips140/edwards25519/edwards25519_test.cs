@@ -18,7 +18,7 @@ internal static void initᴛB() { B = NewGeneratorPoint(); }
 public static ж<global::go.crypto.@internal.fips140.edwards25519_package.Point> I;
 internal static void initᴛI() { I = NewIdentityPoint(); }
 
-internal static void checkOnCurve(ж<testing.T> t, params Span<ж<global::go.crypto.@internal.fips140.edwards25519_package.Point>> pointsʗp) {
+internal static void checkOnCurve(ж<testing.T> t, params variadic<ж<global::go.crypto.@internal.fips140.edwards25519_package.Point>> pointsʗp) {
     var points = pointsʗp.sslice();
 
     t.Helper();
@@ -289,7 +289,7 @@ public static void TestNonCanonicalPoints(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestNonCanonicalPoints.func1")] (ж<testing.T> tΔ1) => {
             var (p1, err) = @new<global::go.crypto.@internal.fips140.edwards25519_package.Point>().SetBytes(decodeHex(ttʗ1.encoding));
             if (err != nil) {
                 tΔ1.Fatalf("error decoding non-canonical point: %v", err);

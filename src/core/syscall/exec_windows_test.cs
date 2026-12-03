@@ -99,79 +99,75 @@ private static readonly @string testRunˢᵇ = "-test.run=^TestChangingProcessPa
 internal static ref readonly @string ppidTxtˢ => ref ppidTxtˢᵇ;
 private static readonly @string ppidTxtˢᵇ = "ppid.txt"u8;
 
-public static void TestChangingProcessParent(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δos.Getenv(goWantHelperProcessˢ) == "parent"u8) {
-            // in parent process
+public static void TestChangingProcessParent(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δos.Getenv(goWantHelperProcessˢ) == "parent"u8) {
+        // in parent process
 
-            // Parent does nothing. It is just used as a parent of a child process.
-            time.Sleep(time.Minute);
-            Δos.Exit(0);
-        }
-
-        if (Δos.Getenv(goWantHelperProcessˢ) == "child"u8) {
-            // in child process
-            @string dumpPath = Δos.Getenv(goWantHelperProcessFileˢ);
-            if (dumpPath == ""u8) {
-                fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "Dump file path cannot be blank."u8);
-                Δos.Exit(1);
-            }
-            var errΔ1 = Δos.WriteFile(dumpPath, slice<byte>(fmt.Sprintf("%d"u8, Δos.Getppid())), 420);
-            if (errΔ1 != nil) {
-                fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "Error writing dump file: %v"u8, errΔ1);
-                Δos.Exit(2);
-            }
-            Δos.Exit(0);
-        }
-
-        // run parent process
-
-        var parent = exec.Command(testenv.Executable(new syscall_test_package.testing_TжTB(t)), testRunˢ);
-        parent.Env = append(Δos.Environ(), (@string)"GO_WANT_HELPER_PROCESS=parent");
-        var err = parent.Start();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var parentʗ1 = parent;
-        defer(() => {
-            parentʗ1.Process.Kill();
-            parentʗ1.Wait();
-        }, ref ᒐ);
-
-        // run child process
-
-        UntypedInt _PROCESS_CREATE_PROCESS = 0x0080;
-        UntypedInt _PROCESS_DUP_HANDLE = 0x0040;
-        @string childDumpPath = filepath.Join(t.TempDir(), ppidTxtˢ);
-        ref var ph = ref heap<syscall.Handle>(out var Ꮡph);
-        (ph, err) = syscall.OpenProcess((uint32)((UntypedInt)(_PROCESS_CREATE_PROCESS | _PROCESS_DUP_HANDLE) | (uint32)syscall.PROCESS_QUERY_INFORMATION),
-            false, (uint32)parent.Process.Pid);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(syscall.CloseHandle, ph, ref ᒐ);
-
-        var child = exec.Command(testenv.Executable(new syscall_test_package.testing_TжTB(t)), testRunˢ);
-        child.Env = append(Δos.Environ(),
-            (@string)"GO_WANT_HELPER_PROCESS=child",
-            "GO_WANT_HELPER_PROCESS_FILE=" + childDumpPath);
-        child.SysProcAttr = Ꮡ(new syscall.SysProcAttr(ParentProcess: ph));
-        (var childOutput, err) = child.CombinedOutput();
-        if (err != nil) {
-            t.Errorf("child failed: %v: %v", err, (@string)childOutput);
-        }
-        (childOutput, err) = Δos.ReadFile(childDumpPath);
-        if (err != nil) {
-            t.Fatalf("reading child output failed: %v", err);
-        }
-        @string got = (@string)childOutput;
-        @string want = fmt.Sprintf("%d"u8, parent.Process.Pid); if (got != want) {
-            t.Fatalf("child output: want %q, got %q", want, got);
-        }
+        // Parent does nothing. It is just used as a parent of a child process.
+        time.Sleep(time.Minute);
+        Δos.Exit(0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    if (Δos.Getenv(goWantHelperProcessˢ) == "child"u8) {
+        // in child process
+        @string dumpPath = Δos.Getenv(goWantHelperProcessFileˢ);
+        if (dumpPath == ""u8) {
+            fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "Dump file path cannot be blank."u8);
+            Δos.Exit(1);
+        }
+        var errΔ1 = Δos.WriteFile(dumpPath, slice<byte>(fmt.Sprintf("%d"u8, Δos.Getppid())), 420);
+        if (errΔ1 != nil) {
+            fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "Error writing dump file: %v"u8, errΔ1);
+            Δos.Exit(2);
+        }
+        Δos.Exit(0);
+    }
+
+    // run parent process
+
+    var parent = exec.Command(testenv.Executable(new syscall_test_package.testing_TжTB(t)), testRunˢ);
+    var evalᴛ1 = Δos.Environ();
+    parent.Env = append(evalᴛ1, (@string)"GO_WANT_HELPER_PROCESS=parent");
+    var err = parent.Start();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var parentʗ1 = parent;
+    defer([GoFunc("TestChangingProcessParent.func1")] () => {
+        parentʗ1.Process.Kill();
+        parentʗ1.Wait();
+    }, ref ᒐ);
+
+    // run child process
+
+    UntypedInt _PROCESS_CREATE_PROCESS = 0x0080;
+    UntypedInt _PROCESS_DUP_HANDLE = 0x0040;
+    @string childDumpPath = filepath.Join(t.TempDir(), ppidTxtˢ);
+    ref var ph = ref heap<syscall.Handle>(out var Ꮡph);
+    (ph, err) = syscall.OpenProcess((uint32)((UntypedInt)(_PROCESS_CREATE_PROCESS | _PROCESS_DUP_HANDLE) | (uint32)syscall.PROCESS_QUERY_INFORMATION),
+        false, (uint32)parent.Process.Pid);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    defer(syscall.CloseHandle, ph, ref ᒐ);
+
+    var child = exec.Command(testenv.Executable(new syscall_test_package.testing_TжTB(t)), testRunˢ);
+    child.Env = append(Δos.Environ(),
+        (@string)"GO_WANT_HELPER_PROCESS=child",
+        "GO_WANT_HELPER_PROCESS_FILE=" + childDumpPath);
+    child.SysProcAttr = Ꮡ(new syscall.SysProcAttr(ParentProcess: ph));
+    (var childOutput, err) = child.CombinedOutput();
+    if (err != nil) {
+        t.Errorf("child failed: %v: %v", err, (@string)childOutput);
+    }
+    (childOutput, err) = Δos.ReadFile(childDumpPath);
+    if (err != nil) {
+        t.Fatalf("reading child output failed: %v", err);
+    }
+    @string got = (@string)childOutput;
+    @string want = fmt.Sprintf("%d"u8, parent.Process.Pid); if (got != want) {
+        t.Fatalf("child output: want %q, got %q", want, got);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end syscall_test_package

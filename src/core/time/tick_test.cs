@@ -11,7 +11,6 @@ using static time_package;
 using @internal;
 using static go.time_internal_test_package;
 using Δtime = time_package;
-using static time_test_package;
 
 partial class time_test_package {
 
@@ -46,7 +45,7 @@ public static void TestTicker(ж<Δtesting.T> t) {
     }
 
     ref var errs = ref heap<slice<@string>>(out var Ꮡerrs);
-    void logErrs() {
+    [GoFunc("TestTicker.func1")] void logErrs() {
         foreach (var (_, e) in range(Ꮡerrs.ValueSlot)) {
             t.Log(e);
         }
@@ -77,7 +76,8 @@ public static void TestTicker(ж<Δtesting.T> t) {
         var target = 3 * delta * ((Δtime.Duration)(int64)(count / 2));
         var slop = target * 3 / 10;
         if (dt < target - slop || dt > target + slop) {
-            errs = append(errsᴷ, errs, fmt.Sprintf("%d %s ticks then %d %s ticks took %s, expected [%s,%s]"u8, count / 2, delta, count / 2, delta * 2, dt, target - slop, target + slop));
+            var evalᴛ1 = fmt.Sprintf("%d %s ticks then %d %s ticks took %s, expected [%s,%s]"u8, count / 2, delta, count / 2, delta * 2, dt, target - slop, target + slop);
+            errs = append(errsᴷ, errs, evalᴛ1);
             if (dt > target + slop) {
                 // System may be overloaded; sleep a bit
                 // in the hopes it will recover.
@@ -88,7 +88,7 @@ public static void TestTicker(ж<Δtesting.T> t) {
         // Now test that the ticker stopped.
         Sleep(2 * delta);
         var selᴛ20 = ticker.C;
-        switch (trySelect(ᐸꟷ(selᴛ20, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(selᴛ20, ꓸꓸꓸ))) {
         case 0 when selᴛ20.ꟷᐳ(out _): {
             errs = append(errs, (@string)"Ticker did not shut down");
             continue;
@@ -143,164 +143,139 @@ public static partial void TestTick(ж<Δtesting.T> t) {
 }
 
 // Test that NewTicker panics when given a duration less than zero.
-public static void TestNewTickerLtZeroDuration(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Errorf("NewTicker(-1) should have panicked");
-            }
-        }, ref ᒐ);
-        NewTicker(-1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestNewTickerLtZeroDuration(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestNewTickerLtZeroDuration.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Errorf("NewTicker(-1) should have panicked");
+        }
+    }, ref ᒐ);
+    NewTicker(-1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Test that Ticker.Reset panics when given a duration less than zero.
-public static void TestTickerResetLtZeroDuration(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Errorf("Ticker.Reset(0) should have panicked");
-            }
-        }, ref ᒐ);
-        var tk = NewTicker(Second);
-        tk.Reset(0);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestTickerResetLtZeroDuration(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestTickerResetLtZeroDuration.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Errorf("Ticker.Reset(0) should have panicked");
+        }
+    }, ref ᒐ);
+    var tk = NewTicker(Second);
+    tk.Reset(0);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object outputChannelIsClosedˢ = (@string)"output channel is closed"u8;
 internal static readonly object timerExpiredˢ = (@string)"timer expired"u8;
 
-public static partial void TestLongAdjustTimers(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOOS == "android"u8 || Δruntime.GOOS == "ios"u8 || Δruntime.GOOS == "plan9"u8) {
-            t.Skipf("skipping on %s - too slow", Δruntime.GOOS);
-        }
-        if (Δtesting.Short() && Δruntime.NumCPU() < 2) {
-            t.Skipf("skipping in short mode, insufficient CPUs");
-        }
+public static partial void TestLongAdjustTimers(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOOS == "android"u8 || Δruntime.GOOS == "ios"u8 || Δruntime.GOOS == "plan9"u8) {
+        t.Skipf("skipping on %s - too slow", Δruntime.GOOS);
+    }
+    if (Δtesting.Short() && Δruntime.NumCPU() < 2) {
+        t.Skipf("skipping in short mode, insufficient CPUs");
+    }
 
-        t.Parallel();
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        defer(Ꮡwg.Wait, ref ᒐ);
+    t.Parallel();
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    defer(Ꮡwg.Wait, ref ᒐ);
 
-        // Build up the timer heap.
-        const nint count = 5000;
-        Ꮡwg.Add(count);
-        foreach (var _ᴛ1 in range(count)) {
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    Sleep(10 * Microsecond);
+    // Build up the timer heap.
+    const nint count = 5000;
+    Ꮡwg.Add(count);
+    foreach (var _ᴛ1 in range(count)) {
+        goǃ([GoFunc("TestLongAdjustTimers.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            Sleep(10 * Microsecond);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+    foreach (var _ᴛ2 in range(count)) {
+        Sleep(1 * Microsecond);
+    }
+
+    // Give ourselves 60 seconds to complete.
+    // This used to reliably fail on a Mac M3 laptop,
+    // which needed 77 seconds.
+    // Trybots are slower, so it will fail even more reliably there.
+    // With the fix, the code runs in under a second.
+    var done = new channel<bool>(0);
+    var doneʗ1 = done;
+    AfterFunc((Δtime.Duration)(60000000000L), [GoFunc("TestLongAdjustTimers.func2")] () => {
+        close(doneʗ1);
+    });
+
+    // Set up a queuing goroutine to ping pong through the scheduler.
+    var inQ = new channel<Action>(0);
+    var outQ = new channel<Action>(0);
+
+    defer(ᴛ1 => close(ᴛ1), inQ, ref ᒐ);
+
+    Ꮡwg.Add(1);
+    var doneʗ2 = done;
+    var inQʗ1 = inQ;
+    var outQʗ1 = outQ;
+    goǃ([GoFunc("TestLongAdjustTimers.func3")] () => { GoFrame ᒐ = default; try {
+        var qᴷ = new stackAppend<Action>();
+        defer(Ꮡwg.Done, ref ᒐ);
+        defer(ᴛ1 => close(ᴛ1), outQʗ1, ref ᒐ);
+        slice<Action> q = default;
+        for (;;) {
+            channel<Action> sendTo = default;
+            Action send = default;
+            if (len(q) > 0) {
+                sendTo = outQʗ1;
+                send = q[0];
+            }
+            var sendToᴛ1 = sendTo.ᐸꟷ(send, ꓸꓸꓸ);
+            var inQᴛ1 = inQʗ1;
+            var doneᴛ1 = doneʗ2;
+            switch (select(sendToᴛ1, ᐸꟷ(inQᴛ1, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+            case 0: {
+                q = q[1..];
+                break;
+            }
+            case 1 when inQᴛ1.ꟷᐳ(out var f, out var ok): {
+                if (!ok) {
+                    return;
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
+                q = append(qᴷ, q, f);
+                break;
+            }
+            case 2 when doneᴛ1.ꟷᐳ(out _): {
+                return;
+            }}
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    foreach (var i in range(50000)) {
+        const nint @try = 20;
+        foreach (var _ᴛ3 in range(@try)) {
+            inQ.ᐸꟷ([GoFunc("TestLongAdjustTimers.func4")] () => {
             });
         }
-        foreach (var _ᴛ2 in range(count)) {
-            Sleep(1 * Microsecond);
-        }
-
-        // Give ourselves 60 seconds to complete.
-        // This used to reliably fail on a Mac M3 laptop,
-        // which needed 77 seconds.
-        // Trybots are slower, so it will fail even more reliably there.
-        // With the fix, the code runs in under a second.
-        var done = new channel<bool>(0);
-        var doneʗ1 = done;
-        AfterFunc((Δtime.Duration)(60000000000L), () => {
-            close(doneʗ1);
-        });
-
-        // Set up a queuing goroutine to ping pong through the scheduler.
-        var inQ = new channel<Action>(0);
-        var outQ = new channel<Action>(0);
-
-        defer(ᴛ1 => close(ᴛ1), inQ, ref ᒐ);
-
-        Ꮡwg.Add(1);
-        var doneʗ2 = done;
-        var inQʗ1 = inQ;
-        var outQʗ1 = outQ;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                var qᴷ = new stackAppend<Action>();
-                defer(Ꮡwg.Done, ref ᒐ);
-                defer(ᴛ1 => close(ᴛ1), outQʗ1, ref ᒐ);
-                slice<Action> q = default;
-                for (;;) {
-                    channel<Action> sendTo = default;
-                    Action send = default;
-                    if (len(q) > 0) {
-                        sendTo = outQʗ1;
-                        send = q[0];
-                    }
-                    var sendToᴛ1 = sendTo.ᐸꟷ(send, ꓸꓸꓸ);
-                    var inQᴛ1 = inQʗ1;
-                    var doneᴛ1 = doneʗ2;
-                    switch (select(sendToᴛ1, ᐸꟷ(inQᴛ1, ꓸꓸꓸ), ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                    case 0: {
-                        q = q[1..];
-                        break;
-                    }
-                    case 1 when inQᴛ1.ꟷᐳ(out var f, out var ok): {
-                        if (!ok) {
-                            return;
-                        }
-                        q = append(qᴷ, q, f);
-                        break;
-                    }
-                    case 2 when doneᴛ1.ꟷᐳ(out _): {
-                        return;
-                    }}
+        foreach (var _ᴛ4 in range(@try)) {
+            var outQᴛ1 = outQ;
+            var selᴛ25 = After((Δtime.Duration)(5000000000L));
+            var doneᴛ2 = done;
+            switch (select(ᐸꟷ(outQᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ25, ꓸꓸꓸ), ᐸꟷ(doneᴛ2, ꓸꓸꓸ))) {
+            case 0 when outQᴛ1.ꟷᐳ(out var _, out var ok): {
+                if (!ok) {
+                    t.Fatal(outputChannelIsClosedˢ);
                 }
+                break;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        foreach (var i in range(50000)) {
-            const nint @try = 20;
-            foreach (var _ᴛ3 in range(@try)) {
-                inQ.ᐸꟷ(() => {
-                });
+            case 1 when selᴛ25.ꟷᐳ(out _): {
+                t.Fatalf("failed to read work, iteration %d", i);
+                break;
             }
-            foreach (var _ᴛ4 in range(@try)) {
-                var outQᴛ1 = outQ;
-                var selᴛ25 = After((Δtime.Duration)(5000000000L));
-                var doneᴛ2 = done;
-                switch (select(ᐸꟷ(outQᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ25, ꓸꓸꓸ), ᐸꟷ(doneᴛ2, ꓸꓸꓸ))) {
-                case 0 when outQᴛ1.ꟷᐳ(out var _, out var ok): {
-                    if (!ok) {
-                        t.Fatal(outputChannelIsClosedˢ);
-                    }
-                    break;
-                }
-                case 1 when selᴛ25.ꟷᐳ(out _): {
-                    t.Fatalf("failed to read work, iteration %d", i);
-                    break;
-                }
-                case 2 when doneᴛ2.ꟷᐳ(out _): {
-                    t.Fatal(timerExpiredˢ);
-                    break;
-                }}
-            }
+            case 2 when doneᴛ2.ꟷᐳ(out _): {
+                t.Fatal(timerExpiredˢ);
+                break;
+            }}
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 public static void BenchmarkTicker(ж<Δtesting.B> b) {
-    benchmark(b, (ж<Δtesting.PB> pb) => {
+    benchmark(b, [GoFunc("BenchmarkTicker.func1")] (ж<Δtesting.PB> pb) => {
         var ticker = NewTicker(Nanosecond);
         while (pb.Next()) {
             ᐸꟷ(ticker.C);
@@ -310,7 +285,7 @@ public static void BenchmarkTicker(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkTickerReset(ж<Δtesting.B> b) {
-    benchmark(b, (ж<Δtesting.PB> pb) => {
+    benchmark(b, [GoFunc("BenchmarkTickerReset.func1")] (ж<Δtesting.PB> pb) => {
         var ticker = NewTicker(Nanosecond);
         while (pb.Next()) {
             ticker.Reset(Nanosecond * 2);
@@ -320,7 +295,7 @@ public static void BenchmarkTickerReset(ж<Δtesting.B> b) {
 }
 
 public static void BenchmarkTickerResetNaive(ж<Δtesting.B> b) {
-    benchmark(b, (ж<Δtesting.PB> pb) => {
+    benchmark(b, [GoFunc("BenchmarkTickerResetNaive.func1")] (ж<Δtesting.PB> pb) => {
         var ticker = NewTicker(Nanosecond);
         while (pb.Next()) {
             ticker.Stop();
@@ -350,9 +325,9 @@ public static partial void TestTimerGC(ж<Δtesting.T> t) {
         t.Skip(skippingTestTimerGCWithˢ);
     }
 
-    void run(ж<Δtesting.T> tΔ1, @string what, Action f) {
+    [GoFunc("TestTimerGC.func1")] void run(ж<Δtesting.T> tΔ1, @string what, Action f) {
         tΔ1.Helper();
-        tΔ1.Run(what, (ж<Δtesting.T> tΔ2) => {
+        tΔ1.Run(what, [GoFunc("TestTimerGC.func1.1")] (ж<Δtesting.T> tΔ2) => {
             tΔ2.Helper();
             UntypedFloat N = 1e4;
             ref var stats = ref heap(new Δruntime.MemStats(), out var Ꮡstats);
@@ -386,22 +361,22 @@ public static partial void TestTimerGC(ж<Δtesting.T> t) {
         });
     }
 
-    run(t, afterˢ, () => {
+    run(t, afterˢ, [GoFunc("TestTimerGC.func2")] () => {
         After(Hour);
     });
-    run(t, tickˢ, () => {
+    run(t, tickˢ, [GoFunc("TestTimerGC.func3")] () => {
         Tick(Hour);
     });
-    run(t, newTimerˢ, () => {
+    run(t, newTimerˢ, [GoFunc("TestTimerGC.func4")] () => {
         NewTimer(Hour);
     });
-    run(t, newTickerˢ, () => {
+    run(t, newTickerˢ, [GoFunc("TestTimerGC.func5")] () => {
         NewTicker(Hour);
     });
-    run(t, newTimerStopˢ, () => {
+    run(t, newTimerStopˢ, [GoFunc("TestTimerGC.func6")] () => {
         NewTimer(Hour).Stop();
     });
-    run(t, newTickerStopˢ, () => {
+    run(t, newTickerStopˢ, [GoFunc("TestTimerGC.func7")] () => {
         NewTicker(Hour).Stop();
     });
 }
@@ -414,13 +389,13 @@ private static readonly @string tickerˢᵇ = "Ticker"u8;
 
 public static void TestChan(ж<Δtesting.T> t) {
     foreach (var (_, name) in range(slice<@string>(["0", "1", "2"]))) {
-        t.Run("asynctimerchan="u8 + name, (ж<Δtesting.T> tΔ1) => {
+        t.Run("asynctimerchan="u8 + name, [GoFunc("TestChan.func1")] (ж<Δtesting.T> tΔ1) => {
             tΔ1.Setenv(godebugˢ, "asynctimerchan="u8 + name);
-            tΔ1.Run(timerˢ, (ж<Δtesting.T> tΔ2) => {
+            tΔ1.Run(timerˢ, [GoFunc("TestChan.func1.1")] (ж<Δtesting.T> tΔ2) => {
                 var tim = NewTimer((Δtime.Duration)(10000000000000L));
                 testTimerChan(tΔ2, new time_test_package.time_Timerжtimer(tim), tim.C, name == "0"u8);
             });
-            tΔ1.Run(tickerˢ, (ж<Δtesting.T> tΔ3) => {
+            tΔ1.Run(tickerˢ, [GoFunc("TestChan.func1.2")] (ж<Δtesting.T> tΔ3) => {
                 var tim = Ꮡ(new tickerTimer(Ticker: NewTicker((Δtime.Duration)(10000000000000L))));
                 testTimerChan(tΔ3, new time_test_package.tickerTimerжtimer(tim), tim.C, name == "0"u8);
             });
@@ -440,23 +415,19 @@ partial struct tickerTimer {
     internal bool stopped;
 }
 
-} partial class time_testᴛtickerTimer {
-
-internal static bool Stop(this ref tickerTimer t) {
+internal static bool Stop⁔(/*this*/ ref tickerTimer t) {
     var pending = !t.stopped;
     t.stopped = true;
     t.Ticker.Stop();
     return pending;
 }
 
-internal static bool Reset(this ref tickerTimer t, Δtime.Duration d) {
+internal static bool Reset⁔(/*this*/ ref tickerTimer t, Δtime.Duration d) {
     var pending = !t.stopped;
     t.stopped = false;
     t.Ticker.Reset(d);
     return pending;
 }
-
-} partial class time_test_package {
 
 internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/channel<Δtime.Time> C, bool synctimerchan) {
     var (_, isTimer) = tim._<ж<Δtime.Timer>>(ᐧ);
@@ -474,10 +445,10 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
     // When using Go 1.23 sync timers/tickers, draining is never needed
     // (that's the whole point of the sync timer/ticker change).
     var Cʗ1 = C;
-    void drain1() {
+    [GoFunc("testTimerChan.func1")] void drain1() {
         foreach (var _ᴛ1 in range(drainTries)) {
             var Cᴛ1 = Cʗ1;
-            switch (trySelect(ᐸꟷ(Cᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(Cᴛ1, ꓸꓸꓸ))) {
             case 0 when Cᴛ1.ꟷᐳ(out _): {
                 return;
             }
@@ -492,7 +463,7 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
     // When using Go 1 async timers, draining one or two values
     // may be needed after Reset or Stop (see comments in body for details).
     var drain1ʗ1 = drain1;
-    void drainAsync() {
+    [GoFunc("testTimerChan.func2")] void drainAsync() {
         if (synctimerchan) {
             // sync timers must have the right semantics without draining:
             // there are no stale values.
@@ -517,10 +488,10 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
         }
     }
     var Cʗ2 = C;
-    void noTick() {
+    [GoFunc("testTimerChan.func3")] void noTick() {
         t.Helper();
         var Cᴛ2 = Cʗ2;
-        switch (trySelect(ᐸꟷ(Cᴛ2, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(Cᴛ2, ꓸꓸꓸ))) {
         case 0 when Cᴛ2.ꟷᐳ(out _): {
             t.Errorf("extra tick");
             break;
@@ -530,10 +501,10 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
         }}
     }
     var Cʗ3 = C;
-    void assertTick() {
+    [GoFunc("testTimerChan.func4")] void assertTick() {
         t.Helper();
         var Cᴛ3 = Cʗ3;
-        switch (trySelect(ᐸꟷ(Cᴛ3, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(Cᴛ3, ꓸꓸꓸ))) {
         case 0 when Cᴛ3.ꟷᐳ(out _): {
             return;
         }
@@ -543,7 +514,7 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
         foreach (var _ᴛ2 in range(tries)) {
             Sleep(sched);
             var Cᴛ4 = Cʗ3;
-            switch (trySelect(ᐸꟷ(Cᴛ4, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(Cᴛ4, ꓸꓸꓸ))) {
             case 0 when Cᴛ4.ꟷᐳ(out _): {
                 return;
             }
@@ -554,7 +525,7 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
         t.Errorf("missing tick");
     }
     var Cʗ4 = C;
-    void assertLen() {
+    [GoFunc("testTimerChan.func5")] void assertLen() {
         t.Helper();
         if (synctimerchan) {
             nint nΔ1 = len(Cʗ4); if (nΔ1 != 0) {
@@ -623,10 +594,10 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
     drainAsync();
     noTick();
 
-    void notDone(channel<bool> doneΔ1) {
+    [GoFunc("testTimerChan.func6")] void notDone(channel<bool> doneΔ1) {
         t.Helper();
         var doneᴛ1 = doneΔ1;
-        switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
         case 0 when doneᴛ1.ꟷᐳ(out _): {
             t.Fatalf("early done");
             break;
@@ -636,12 +607,12 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
         }}
     }
 
-    void waitDone(channel<bool> doneΔ2) {
+    [GoFunc("testTimerChan.func7")] void waitDone(channel<bool> doneΔ2) {
         t.Helper();
         foreach (var _ᴛ4 in range(tries)) {
             Sleep(sched);
             var doneᴛ2 = doneΔ2;
-            switch (trySelect(ᐸꟷ(doneᴛ2, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(doneᴛ2, ꓸꓸꓸ))) {
             case 0 when doneᴛ2.ꟷᐳ(out _): {
                 return;
             }
@@ -660,7 +631,7 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
     ref var done = ref heap<channel<bool>>(new channel<bool>(0), out var Ꮡdone);
     notDone(done);
     var Cʗ5 = C;
-    goǃ(() => {
+    goǃ([GoFunc("testTimerChan.func8")] () => {
         ᐸꟷ(Cʗ5);
         close(Ꮡdone.ValueSlot);
     });
@@ -697,7 +668,7 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
     ref var stop = ref heap<channel<bool>>(new channel<bool>(0), out var Ꮡstop);
     var Cʗ6 = C;
     var done1ʗ1 = done1;
-    goǃ(() => {
+    goǃ([GoFunc("testTimerChan.func9")] () => {
         var Cᴛ5 = Cʗ6;
         var stopᴛ1 = Ꮡstop.ValueSlot;
         switch (select(ᐸꟷ(Cᴛ5, ꓸꓸꓸ), ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
@@ -712,7 +683,7 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
     });
     var Cʗ7 = C;
     var done2ʗ1 = done2;
-    goǃ(() => {
+    goǃ([GoFunc("testTimerChan.func10")] () => {
         var Cᴛ6 = Cʗ7;
         var stopᴛ2 = Ꮡstop.ValueSlot;
         switch (select(ᐸꟷ(Cᴛ6, ꓸꓸꓸ), ᐸꟷ(stopᴛ2, ꓸꓸꓸ))) {
@@ -738,7 +709,7 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
         // extra send might have sent done again
         // (handled by buffering done above).
         var doneᴛ3 = done;
-        switch (trySelect(ᐸꟷ(doneᴛ3, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(doneᴛ3, ꓸꓸꓸ))) {
         case 0 when doneᴛ3.ꟷᐳ(out _): {
             break;
         }
@@ -747,7 +718,7 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
         }}
         // extra send after that might have filled C.
         var Cᴛ7 = C;
-        switch (trySelect(ᐸꟷ(Cᴛ7, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(Cᴛ7, ꓸꓸꓸ))) {
         case 0 when Cᴛ7.ꟷᐳ(out _): {
             break;
         }
@@ -762,7 +733,7 @@ internal static partial void testTimerChan(ж<Δtesting.T> t, timer tim, /*<-*/c
     done = new channel<bool>(2);
     foreach (var _ᴛ5 in range(2)) {
         var Cʗ8 = C;
-        goǃ(() => {
+        goǃ([GoFunc("testTimerChan.func11")] () => {
             var Cᴛ8 = Cʗ8;
             var stopᴛ3 = Ꮡstop.ValueSlot;
             switch (select(ᐸꟷ(Cᴛ8, ꓸꓸꓸ), ᐸꟷ(stopᴛ3, ꓸꓸꓸ))) {

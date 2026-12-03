@@ -50,26 +50,21 @@ public static void BenchmarkUncontendedSemaphore(ж<Δtesting.B> Ꮡb) {
     HammerSemaphore(s, b.N, new channel<bool>(2));
 }
 
-public static partial void BenchmarkContendedSemaphore(ж<Δtesting.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+public static partial void BenchmarkContendedSemaphore(ж<Δtesting.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        b.StopTimer();
-        var s = @new<uint32>();
-        s.Value = 1;
-        var c = new channel<bool>(0);
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
-        b.StartTimer();
+    b.StopTimer();
+    var s = @new<uint32>();
+    s.Value = 1;
+    var c = new channel<bool>(0);
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
+    b.StartTimer();
 
-        goǃ(HammerSemaphore, s, Ꮡb.Value.N / 2, c);
-        goǃ(HammerSemaphore, s, Ꮡb.Value.N / 2, c);
-        ᐸꟷ(c);
-        ᐸꟷ(c);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    goǃ(HammerSemaphore, s, Ꮡb.Value.N / 2, c);
+    goǃ(HammerSemaphore, s, Ꮡb.Value.N / 2, c);
+    ᐸꟷ(c);
+    ᐸꟷ(c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void HammerMutex(ж<Δsync.Mutex> m, nint loops, channel<bool> cdone) {
     for (nint i = 0; i < loops; i++) {
@@ -85,53 +80,48 @@ public static void HammerMutex(ж<Δsync.Mutex> m, nint loops, channel<bool> cdo
     cdone.ᐸꟷ(true);
 }
 
-public static partial void TestMutex(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        nint n = Δruntime.SetMutexProfileFraction(1); if (n != 0) {
-            t.Logf("got mutexrate %d expected 0", n);
-        }
-        defer(Δruntime.SetMutexProfileFraction, (nint)0, ref ᒐ);
-
-        var m = @new<Δsync.Mutex>();
-
-        m.Lock();
-        if (m.TryLock()) {
-            t.Fatalf("TryLock succeeded with mutex locked");
-        }
-        m.Unlock();
-        if (!m.TryLock()) {
-            t.Fatalf("TryLock failed with mutex unlocked");
-        }
-        m.Unlock();
-
-        var c = new channel<bool>(0);
-        for (nint i = 0; i < 10; i++) {
-            goǃ(HammerMutex, m, (nint)1000, c);
-        }
-        for (nint i = 0; i < 10; i++) {
-            ᐸꟷ(c);
-        }
+public static partial void TestMutex(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    nint n = Δruntime.SetMutexProfileFraction(1); if (n != 0) {
+        t.Logf("got mutexrate %d expected 0", n);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Δruntime.SetMutexProfileFraction, (nint)0, ref ᒐ);
+
+    var m = @new<Δsync.Mutex>();
+
+    m.Lock();
+    if (m.TryLock()) {
+        t.Fatalf("TryLock succeeded with mutex locked");
+    }
+    m.Unlock();
+    if (!m.TryLock()) {
+        t.Fatalf("TryLock failed with mutex unlocked");
+    }
+    m.Unlock();
+
+    var c = new channel<bool>(0);
+    for (nint i = 0; i < 10; i++) {
+        goǃ(HammerMutex, m, (nint)1000, c);
+    }
+    for (nint i = 0; i < 10; i++) {
+        ᐸꟷ(c);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct misuseTestsᴛ1 /*dyn*/ {
     internal @string name;
     internal Action f;
 }
-internal static slice<misuseTestsᴛ1> misuseTests = [
+internal static slice<misuseTestsᴛ1> misuseTests = new misuseTestsᴛ1[]{
     new(
         "Mutex.Unlock",
-        () => {
+        [GoFunc("init.func2")] () => {
             ref var mu = ref heap(new Δsync.Mutex(), out var Ꮡmu);
             Ꮡmu.Unlock();
         }
     ),
     new(
         "Mutex.Unlock2",
-        () => {
+        [GoFunc("init.func3")] () => {
             ref var mu = ref heap(new Δsync.Mutex(), out var Ꮡmu);
             Ꮡmu.Lock();
             Ꮡmu.Unlock();
@@ -140,14 +130,14 @@ internal static slice<misuseTestsᴛ1> misuseTests = [
     ),
     new(
         "RWMutex.Unlock",
-        () => {
+        [GoFunc("init.func4")] () => {
             ref var mu = ref heap(new Δsync.RWMutex(), out var Ꮡmu);
             Ꮡmu.Unlock();
         }
     ),
     new(
         "RWMutex.Unlock2",
-        () => {
+        [GoFunc("init.func5")] () => {
             ref var mu = ref heap(new Δsync.RWMutex(), out var Ꮡmu);
             Ꮡmu.RLock();
             Ꮡmu.Unlock();
@@ -155,7 +145,7 @@ internal static slice<misuseTestsᴛ1> misuseTests = [
     ),
     new(
         "RWMutex.Unlock3",
-        () => {
+        [GoFunc("init.func6")] () => {
             ref var mu = ref heap(new Δsync.RWMutex(), out var Ꮡmu);
             Ꮡmu.Lock();
             Ꮡmu.Unlock();
@@ -164,14 +154,14 @@ internal static slice<misuseTestsᴛ1> misuseTests = [
     ),
     new(
         "RWMutex.RUnlock",
-        () => {
+        [GoFunc("init.func7")] () => {
             ref var mu = ref heap(new Δsync.RWMutex(), out var Ꮡmu);
             Ꮡmu.RUnlock();
         }
     ),
     new(
         "RWMutex.RUnlock2",
-        () => {
+        [GoFunc("init.func8")] () => {
             ref var mu = ref heap(new Δsync.RWMutex(), out var Ꮡmu);
             Ꮡmu.Lock();
             Ꮡmu.RUnlock();
@@ -179,14 +169,14 @@ internal static slice<misuseTestsᴛ1> misuseTests = [
     ),
     new(
         "RWMutex.RUnlock3",
-        () => {
+        [GoFunc("init.func9")] () => {
             ref var mu = ref heap(new Δsync.RWMutex(), out var Ꮡmu);
             Ꮡmu.RLock();
             Ꮡmu.RUnlock();
             Ꮡmu.RUnlock();
         }
     )
-];
+}.slice();
 
 [GoInit] internal static void init() {
     if (len(Δos.Args) == 3 && Δos.Args[1] == "TESTMISUSE") {
@@ -196,17 +186,12 @@ internal static slice<misuseTestsᴛ1> misuseTests = [
 
             if (test.name == Δos.Args[2]) {
                 var testʗ1 = test;
-                func(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(() => {
-                            recover();
-                        }, ref ᒐ);
-                        testʗ1.f();
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                })();
+                func([GoFunc("init.0.func1")] () => { GoFrame ᒐ = default; try {
+                    defer([GoFunc("init.0.func1.1")] () => {
+                        recover();
+                    }, ref ᒐ);
+                    testʗ1.f();
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
                 fmt.Printf("test completed\n"u8);
                 Δos.Exit(0);
             }
@@ -231,52 +216,47 @@ public static void TestMutexMisuse(ж<Δtesting.T> t) {
     }
 }
 
-public static partial void TestMutexFairness(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var mu = ref heap(new Δsync.Mutex(), out var Ꮡmu);
-        var stop = new channel<bool>(0);
-        defer(ᴛ1 => close(ᴛ1), stop, ref ᒐ);
-        var stopʗ1 = stop;
-        goǃ(() => {
-            for (;;) {
-                Ꮡmu.Lock();
-                time.Sleep(100 * time.Microsecond);
-                Ꮡmu.Unlock();
-                var stopᴛ1 = stopʗ1;
-                switch (trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
-                case 0 when stopᴛ1.ꟷᐳ(out _): {
-                    return;
-                }
-                default: {
-                    break;
-                }}
+public static partial void TestMutexFairness(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    ref var mu = ref heap(new Δsync.Mutex(), out var Ꮡmu);
+    var stop = new channel<bool>(0);
+    defer(ᴛ1 => close(ᴛ1), stop, ref ᒐ);
+    var stopʗ1 = stop;
+    goǃ([GoFunc("TestMutexFairness.func1")] () => {
+        for (;;) {
+            Ꮡmu.Lock();
+            time.Sleep(100 * time.Microsecond);
+            Ꮡmu.Unlock();
+            var stopᴛ1 = stopʗ1;
+            switch (builtin.trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
+            case 0 when stopᴛ1.ꟷᐳ(out _): {
+                return;
             }
-        });
-        var done = new channel<bool>(1);
-        var doneʗ1 = done;
-        goǃ(() => {
-            for (nint i = 0; i < 10; i++) {
-                time.Sleep(100 * time.Microsecond);
-                Ꮡmu.Lock();
-                Ꮡmu.Unlock();
-            }
-            doneʗ1.ᐸꟷ(true);
-        });
-        var doneᴛ1 = done;
-        var selᴛ8 = time.After((time.Duration)(10000000000L));
-        switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ8, ꓸꓸꓸ))) {
-        case 0 when doneᴛ1.ꟷᐳ(out _): {
-            break;
+            default: {
+                break;
+            }}
         }
-        case 1 when selᴛ8.ꟷᐳ(out _): {
-            t.Fatalf("can't acquire Mutex in 10 seconds");
-            break;
-        }}
+    });
+    var done = new channel<bool>(1);
+    var doneʗ1 = done;
+    goǃ([GoFunc("TestMutexFairness.func2")] () => {
+        for (nint i = 0; i < 10; i++) {
+            time.Sleep(100 * time.Microsecond);
+            Ꮡmu.Lock();
+            Ꮡmu.Unlock();
+        }
+        doneʗ1.ᐸꟷ(true);
+    });
+    var doneᴛ1 = done;
+    var selᴛ8 = time.After((time.Duration)(10000000000L));
+    switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ8, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out _): {
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case 1 when selᴛ8.ꟷᐳ(out _): {
+        t.Fatalf("can't acquire Mutex in 10 seconds");
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct BenchmarkMutexUncontended_PaddedMutex /*dyn*/ {
     /*embed*/ public sync_package.Mutex Mutex;
@@ -284,7 +264,7 @@ internal partial struct BenchmarkMutexUncontended_PaddedMutex /*dyn*/ {
 }
 
 public static void BenchmarkMutexUncontended(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkMutexUncontended.func1")] (ж<Δtesting.PB> pb) => {
         ref var mu = ref heap(new BenchmarkMutexUncontended_PaddedMutex(), out var Ꮡmu);
         while (pb.Next()) {
             Ꮡmu.of(BenchmarkMutexUncontended_PaddedMutex.ᏑMutex).Lock();
@@ -300,7 +280,7 @@ internal static void benchmarkMutex(ж<Δtesting.B> Ꮡb, bool slack, bool work)
     if (slack) {
         b.SetParallelism(10);
     }
-    Ꮡb.RunParallel((ж<Δtesting.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("benchmarkMutex.func1")] (ж<Δtesting.PB> pb) => {
         nint foo = 0;
         while (pb.Next()) {
             Ꮡmu.Lock();
@@ -342,10 +322,9 @@ public static void BenchmarkMutexNoSpin(ж<Δtesting.B> Ꮡb) {
     // a blocked goroutine to other goroutines is profitable.
     // As a matter of fact, this benchmark still triggers some spinning in the mutex.
     ref var m = ref heap(new Δsync.Mutex(), out var Ꮡm);
-    uint64 acc0 = default;
-    uint64 acc1 = default;
+    uint64 acc0 = default, acc1 = default;
     b.SetParallelism(4);
-    Ꮡb.RunParallel([MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.PB> pb) => {
+    Ꮡb.RunParallel([MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkMutexNoSpin.func1")] (ж<Δtesting.PB> pb) => {
         var c = new channel<bool>(0);
         array<uint64> data = new(4096); /* (4 << 10) */
         for (nint i = 0; pb.Next(); i++) {
@@ -361,7 +340,7 @@ public static void BenchmarkMutexNoSpin(ж<Δtesting.B> Ꮡb) {
                 // Elaborate way to say runtime.Gosched
                 // that does not put the goroutine onto global runq.
                 var cʗ1 = c;
-                goǃ(() => {
+                goǃ([GoFunc("BenchmarkMutexNoSpin.func1.1")] () => {
                     cʗ1.ᐸꟷ(true);
                 });
                 ᐸꟷ(c);
@@ -376,9 +355,8 @@ public static void BenchmarkMutexSpin(ж<Δtesting.B> b) {
     // These goroutines access considerable amount of local data so that
     // unnecessary rescheduling is penalized by cache misses.
     ref var m = ref heap(new Δsync.Mutex(), out var Ꮡm);
-    uint64 acc0 = default;
-    uint64 acc1 = default;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    uint64 acc0 = default, acc1 = default;
+    b.RunParallel([GoFunc("BenchmarkMutexSpin.func1")] (ж<Δtesting.PB> pb) => {
         array<uint64> data = new(16384); /* (16 << 10) */
         for (nint i = 0; pb.Next(); i++) {
             Ꮡm.Lock();

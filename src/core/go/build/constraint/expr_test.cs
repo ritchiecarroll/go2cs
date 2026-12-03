@@ -46,7 +46,7 @@ public static void TestExprString(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestExprString.func1")] (ж<testing.T> tΔ1) => {
             @string s = ttʗ1.x.String();
             if (s != ttʗ1.@out) {
                 tΔ1.Errorf("String() mismatch:\nhave %s\nwant %s", s, ttʗ1.@out);
@@ -82,7 +82,7 @@ public static void TestLex(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestLex.func1")] (ж<testing.T> tΔ1) => {
             var p = Ꮡ(new exprParser(s: ttʗ1.@in));
             @string @out = ""u8;
             for (;;) {
@@ -106,30 +106,22 @@ public static void TestLex(ж<testing.T> t) {
     }
 }
 
-internal static (@string tok, error err) lexHelp(ж<global::go.go.build.constraint_package.exprParser> Ꮡp) {
-    @string tok = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var p = ref Ꮡp.DerefOrNull();
+internal static (@string tok, error err) lexHelp(ж<global::go.go.build.constraint_package.exprParser> Ꮡp) { @string tok = default; error err = default; GoFrame ᒐ = default; try {
+    ref var p = ref Ꮡp.DerefOrNull();
 
-        defer(() => {
-            var e = recover(); if (e != nil) {
-                var (eΔ1, ok) = e._<ж<global::go.go.build.constraint_package.SyntaxError>>(ᐧ); if (ok) {
-                    err = new global::go.go.build.constraint_package.SyntaxErrorжerror(eΔ1);
-                    return;
-                }
-                throw panic(e);
+    defer([GoFunc("lexHelp.func1")] () => {
+        var e = recover(); if (e != nil) {
+            var (eΔ1, ok) = e._<ж<global::go.go.build.constraint_package.SyntaxError>>(ᐧ); if (ok) {
+                err = new global::go.go.build.constraint_package.SyntaxErrorжerror(eΔ1);
+                return;
             }
-        }, ref ᒐ);
+            throw panic(e);
+        }
+    }, ref ᒐ);
 
-        p.lex();
-        (tok, err) = (p.tok, default);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (tok, err);
-}
+    p.lex();
+    (tok, err) = (p.tok, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (tok, err); }
 
 partial struct parseExprTestsᴛ1 /*dyn*/ {
     internal @string @in;
@@ -153,7 +145,7 @@ public static void TestParseExpr(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestParseExpr.func1")] (ж<testing.T> tΔ1) => {
             var (x, err) = parseExpr(ttʗ1.@in);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -185,7 +177,7 @@ public static void TestParseError(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestParseError.func1")] (ж<testing.T> tΔ1) => {
             var (x, err) = parseExpr(ttʗ1.@in);
             if (err == nil) {
                 tΔ1.Fatalf("parseExpr(%q) = %v, want error", ttʗ1.@in, x);
@@ -216,7 +208,7 @@ public static void TestExprEval(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestExprEval.func1")] (ж<testing.T> tΔ1) => {
             var (x, err) = parseExpr(ttʗ1.@in);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -227,7 +219,7 @@ public static void TestExprEval(ж<testing.T> t) {
                 wantTags[tag] = true;
             }
             var tagsʗ1 = tags;
-            var hasTag = (@string tag) => {
+            var hasTag = [GoFunc("TestExprEval.func1.1")] (@string tag) => {
                 tagsʗ1[tag] = true;
                 return tag == "yes"u8;
             };
@@ -260,7 +252,7 @@ public static void TestParsePlusBuildExpr(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestParsePlusBuildExpr.func1")] (ж<testing.T> tΔ1) => {
             var (x, _) = parsePlusBuildExpr(ttʗ1.@in);
             if (x.String() != ttʗ1.x.String()) {
                 tΔ1.Errorf("parsePlusBuildExpr(%q):\nhave %v\nwant %v", ttʗ1.@in, x, ttʗ1.x);
@@ -297,7 +289,7 @@ public static void TestParse(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestParse.func1")] (ж<testing.T> tΔ1) => {
             var (x, err) = Parse(ttʗ1.@in);
             if (err != nil) {
                 if (ttʗ1.err == ""u8) {
@@ -341,7 +333,7 @@ public static void TestPlusBuildLines(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(i), [GoFunc("TestPlusBuildLines.func1")] (ж<testing.T> tΔ1) => {
             var (x, err) = parseExpr(ttʗ1.@in);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -401,7 +393,7 @@ public static void TestSizeLimits(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestSizeLimits.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = Parse(tcʗ1.expr);
             if (err == nil) {
                 tΔ1.Error(expressionDidNotTriggerˢ);
@@ -437,7 +429,7 @@ public static void TestPlusSizeLimits(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestPlusSizeLimits.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = Parse(tcʗ1.expr);
             if (err == nil) {
                 tΔ1.Error(expressionDidNotTriggerˢ);

@@ -9,7 +9,6 @@ using os = os_package;
 using go.log;
 using io = io_package;
 using static go.log.slog_internal_test_package;
-using static slog_test_package;
 
 partial class slog_test_package {
 
@@ -30,37 +29,35 @@ public static ж<LevelHandler> NewLevelHandler(Δslog.Leveler level, Δslog.Hand
     return Ꮡ(new LevelHandler(level, h));
 }
 
-} partial class slog_testᴛLevelHandler {
-
 // Enabled implements Handler.Enabled by reporting whether
 // level is at least as large as h's level.
-public static bool Enabled(this ref LevelHandler h, context.Context _, Δslog.Level level) {
+internal static bool Enabled⁔(/*this*/ ref LevelHandler h, context.Context _, Δslog.Level level) {
     return level >= h.level.Level();
 }
 
 // Handle implements Handler.Handle.
-public static error Handle(this ref LevelHandler h, context.Context ctx, Δslog.Record r) {
+internal static error Handle⁔(/*this*/ ref LevelHandler h, context.Context ctx, Δslog.Record r) {
     r = r.ΔClone();
 
     return h.handler.Handle(ctx, r);
 }
 
 // WithAttrs implements Handler.WithAttrs.
-public static Δslog.Handler WithAttrs(this ref LevelHandler h, slice<Δslog.Attr> attrs) {
-    return new slog_test_package.LevelHandlerжHandler(NewLevelHandler(h.level, h.handler.WithAttrs(attrs)));
+internal static Δslog.Handler WithAttrs⁔(/*this*/ ref LevelHandler h, slice<Δslog.Attr> attrs) {
+    var evalᴛ1 = h.handler.WithAttrs(attrs);
+    return new slog_test_package.LevelHandlerжHandler(NewLevelHandler(h.level, evalᴛ1));
 }
 
 // WithGroup implements Handler.WithGroup.
-public static Δslog.Handler WithGroup(this ref LevelHandler h, @string name) {
-    return new slog_test_package.LevelHandlerжHandler(NewLevelHandler(h.level, h.handler.WithGroup(name)));
+internal static Δslog.Handler WithGroup⁔(/*this*/ ref LevelHandler h, @string name) {
+    var evalᴛ1 = h.handler.WithGroup(name);
+    return new slog_test_package.LevelHandlerжHandler(NewLevelHandler(h.level, evalᴛ1));
 }
 
 // Handler returns the Handler wrapped by h.
-public static Δslog.Handler Handler(this ref LevelHandler h) {
+internal static Δslog.Handler Handler⁔(/*this*/ ref LevelHandler h) {
     return h.handler;
 }
-
-} partial class slog_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string notPrintedˢ => ref notPrintedˢᵇ;
@@ -77,7 +74,7 @@ private static readonly @string printedˢᵇ = "printed"u8;
 // Another typical use would be to decrease the log level (to LevelDebug, say)
 // during a part of the program that was suspected of containing a bug.
 public static void ExampleHandler_levelHandler() {
-    var removeTime = (slice<@string> groups, Δslog.Attr a) => {
+    var removeTime = [GoFunc("ExampleHandler_levelHandler.func1")] (slice<@string> groups, Δslog.Attr a) => {
         if (a.Key == Δslog.TimeKey && len(groups) == 0) {
             return new Δslog.Attr();
         }

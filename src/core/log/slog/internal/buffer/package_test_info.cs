@@ -36,7 +36,7 @@ using static global::go.log.slog.@internal.buffer_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("log/slog/internal/buffer/buffer_test.go", "buffer_test.cs", "ABMaooKSgoKUgoKCtPSCgpSCooKSopKC", "32-36:1")]
+[assembly: GoPositionMap("log/slog/internal/buffer/buffer_test.go", "buffer_test.cs", "ABMagoKSgoKUgoKClOSCgpSCgoKSgoKC", "32-36:1")]
 // </GoSourcePositionMaps>
 
 namespace go.log.slog.@internal;

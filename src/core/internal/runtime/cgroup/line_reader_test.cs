@@ -140,7 +140,7 @@ public static void TestLineReader(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestLineReader.func1")] (ж<testing.T> tΔ1) => {
             array<byte> scratch = new(8); /* scratchSize */
             var l = cgroup_internal_test_package.NewLineReader(0, scratch[..], readString(tcʗ1.contents));
 
@@ -182,13 +182,17 @@ public static void FuzzLineReader(ж<testing.F> Ꮡf) {
     foreach (var (_, tc) in range(readerTests)) {
         f.Add(tc.contents);
     }
-    Ꮡf.Fuzz((ж<testing.T> t, @string input) => {
+    Ꮡf.Fuzz([GoFunc("FuzzLineReader.func1")] (ж<testing.T> t, @string input) => {
         var scratch = new slice<byte>(scratchSize);
         var reader = cgroup_internal_test_package.NewLineReader(0, scratch, readString(input));
-        foreach (var iᴛ1 in range<@string>(strings.Lines(input).Invoke)) {
-            var expected = iᴛ1;
-            var errΔ1 = reader.Next();
-            var line = reader.Line();
+        // for expected := range strings.Lines(input)
+        var seqᴛ1 = strings.Lines(input);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var readerʗ1 = reader;
+        seqᴛ1([GoFunc("FuzzLineReader.func1-range1")] (@string expected) => {
+            rangeᴛ1.Enter();
+            var errΔ1 = readerʗ1.Next();
+            var line = readerʗ1.Line();
 
             error expectedErr = default;
             if (len(expected) > scratchSize) {
@@ -207,7 +211,9 @@ public static void FuzzLineReader(ж<testing.F> Ꮡf) {
             if (((sstring)line) != expected) {
                 t.Fatalf("got %q, want %q", (@string)line, expected);
             }
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         var err = reader.Next();
         if (!AreEqual(err, cgroup_internal_test_package.ErrEOF)) {
             t.Fatalf("got %v, want EOF", err);

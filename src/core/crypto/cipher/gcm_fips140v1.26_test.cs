@@ -47,46 +47,41 @@ public static void TestGCMNoncesFIPSV126(ж<testing.T> t) {
         return;
     }
 
-    bool tryNonce(cipher.AEAD aead, slice<byte> nonce) {
+    [GoFunc("TestGCMNoncesFIPSV126.func1")] bool tryNonce(cipher.AEAD aead, slice<byte> nonce) {
         fips140.ResetServiceIndicator();
         aead.Seal(default, nonce, slice<byte>("x"u8), default);
         return fips140.ServiceIndicator();
     }
     var tryNonceʗ1 = tryNonce;
-    void expectOK(ж<testing.T> tΔ1, cipher.AEAD aead, slice<byte> nonce) {
+    [GoFunc("TestGCMNoncesFIPSV126.func2")] void expectOK(ж<testing.T> tΔ1, cipher.AEAD aead, slice<byte> nonce) {
         tΔ1.Helper();
         if (!tryNonceʗ1(aead, nonce)) {
             tΔ1.Errorf("expected service indicator true for %x", nonce);
         }
     }
     var tryNonceʗ2 = tryNonce;
-    void expectPanic(ж<testing.T> tΔ2, cipher.AEAD aead, slice<byte> nonce) {
-        GoFrame ᒐ = default;
-        try {
+    [GoFunc("TestGCMNoncesFIPSV126.func3")] void expectPanic(ж<testing.T> tΔ2, cipher.AEAD aead, slice<byte> nonce) { GoFrame ᒐ = default; try {
+        tΔ2.Helper();
+        var nonceʗ1 = nonce;
+        defer([GoFunc("TestGCMNoncesFIPSV126.func3.1")] () => {
             tΔ2.Helper();
-            var nonceʗ1 = nonce;
-            defer(() => {
-                tΔ2.Helper();
-                if (recover() == nil) {
-                    tΔ2.Errorf("expected panic for %x", nonceʗ1);
-                }
-            }, ref ᒐ);
-            tryNonceʗ2(aead, nonce);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+            if (recover() == nil) {
+                tΔ2.Errorf("expected panic for %x", nonceʗ1);
+            }
+        }, ref ᒐ);
+        tryNonceʗ2(aead, nonce);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     var expectOKʗ1 = expectOK;
     var expectPanicʗ1 = expectPanic;
-    t.Run("NewGCMWithXORCounterNonce", (ж<testing.T> tΔ3) => {
-        ж<gcm.GCMWithXORCounterNonce> newGCM() {
+    t.Run("NewGCMWithXORCounterNonce", [GoFunc("TestGCMNoncesFIPSV126.func4")] (ж<testing.T> tΔ3) => {
+        [GoFunc("TestGCMNoncesFIPSV126.func4.1")] ж<gcm.GCMWithXORCounterNonce> newGCM() {
             var key = new slice<byte>(16);
             var (block, _) = fipsaes.New(key);
             var (aead, _) = gcm.NewGCMWithXORCounterNonce(block);
             return aead;
         }
-        slice<byte> nonce(slice<byte> mask, uint64 counter) {
+        [GoFunc("TestGCMNoncesFIPSV126.func4.2")] slice<byte> nonce(slice<byte> mask, uint64 counter) {
             var nonceΔ1 = new slice<byte>(12);
             copy(nonceΔ1, mask);
             var n = binary.BigEndian.AppendUint64(default, counter);

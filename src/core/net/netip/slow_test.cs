@@ -188,7 +188,7 @@ internal static (netip.Addr, error) parseIPv4Slow(@string s) {
         }
         ret[i] = (uint8)val;
     }
-    return (AddrFrom4(new byte[]{ret[0], ret[1], ret[2], ret[3]}.array()), default);
+    return (AddrFrom4(array<byte>([ret[0], ret[1], ret[2], ret[3]])), default);
 }
 
 // parseWord converts a 16-bit hex string into its corresponding

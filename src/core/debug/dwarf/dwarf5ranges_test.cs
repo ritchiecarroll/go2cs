@@ -40,7 +40,7 @@ public static void TestDwarf5Ranges(ж<testing.T> t) {
     }
     t.Logf("%#v", ret);
 
-    var tgt = GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0000000000006712, 0x000000000000679f}.array(), new uint64[]{0x00000000000067af}.array(2), new uint64[]{0x00000000000067b3}.array(2)}.slice(), 2);
+    var tgt = GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0000000000006712, 0x000000000000679f]), array<uint64>(2, [0x00000000000067af]), array<uint64>(2, [0x00000000000067b3])}.slice(), 2);
 
     if (reflect.DeepEqual(ret, tgt)) {
         t.Errorf("expected %#v got %#x", tgt, ret);

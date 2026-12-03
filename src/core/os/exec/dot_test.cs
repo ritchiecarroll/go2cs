@@ -20,7 +20,7 @@ using Δexec = go.os.exec_package;
 
 partial class exec_test_package {
 
-internal static @string pathVar = func(@string () => {
+internal static @string pathVar = func([GoFunc("init.func1")] @string () => {
     if (runtime.GOOS == "plan9"u8) {
         return "path";
     }
@@ -75,10 +75,10 @@ public static void TestLookPath(ж<testing.T> t) {
     // Add "." to PATH so that exec.LookPath looks in the current directory on all systems.
     // And try to trick it with "../testdir" too.
     foreach (var (_, errdot) in range(slice<@string>(["1", "0"]))) {
-        t.Run("GODEBUG=execerrdot="u8 + errdot, (ж<testing.T> tΔ1) => {
+        t.Run("GODEBUG=execerrdot="u8 + errdot, [GoFunc("TestLookPath.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Setenv(godebugˢ, "execerrdot="u8 + errdot + ",execwait=2"u8);
             foreach (var (_, dir) in range(slice<@string>([".", "../testdir"]))) {
-                tΔ1.Run(pathVar + "="u8 + dir, (ж<testing.T> tΔ2) => {
+                tΔ1.Run(pathVar + "="u8 + dir, [GoFunc("TestLookPath.func1.1")] (ж<testing.T> tΔ2) => {
                     tΔ2.Setenv(pathVar, dir + ((@string)(rune)filepath.ListSeparator) + origPath);
                     @string good = dir + "/execabs-test"u8;
                     {
@@ -150,7 +150,7 @@ public static void TestLookPath(ж<testing.T> t) {
     // Windows configured with NoDefaultCurrentDirectoryInExePath), then this
     // lookup should succeed regardless of the behavior for ".", so it may be
     // useful to run as a control case even on those platforms.
-    t.Run(pathVar + "=$PWD"u8, (ж<testing.T> tΔ3) => {
+    t.Run(pathVar + "=$PWD"u8, [GoFunc("TestLookPath.func2")] (ж<testing.T> tΔ3) => {
         tΔ3.Setenv(pathVar, tmpDir + ((@string)(rune)filepath.ListSeparator) + origPath);
         @string good = filepath.Join(tmpDir, execabsTestˢ);
         {
@@ -171,7 +171,7 @@ public static void TestLookPath(ж<testing.T> t) {
         }
     });
 
-    t.Run(pathVar + "=$OTHER"u8, (ж<testing.T> tΔ4) => {
+    t.Run(pathVar + "=$OTHER"u8, [GoFunc("TestLookPath.func3")] (ж<testing.T> tΔ4) => {
         // Control case: if the lookup returns ErrDot when PATH is empty, then we
         // know that PATH implicitly includes ".". If it does not, then we don't
         // expect to see ErrDot at all in this test (because the path will be
@@ -215,7 +215,7 @@ public static void TestLookPath(ж<testing.T> t) {
         }
     });
 
-    Action<ж<testing.T>> checker(@string test) => (ж<testing.T> tΔ5) => {
+    [GoFunc("TestLookPath.func4")] Action<ж<testing.T>> checker(@string test) => [GoFunc("TestLookPath.func4.1")] (ж<testing.T> tΔ5) => {
             tΔ5.Helper();
             tΔ5.Logf("PATH=%s", os.Getenv(pathˢ));
             var (p, err) = LookPath(test);
@@ -229,7 +229,7 @@ public static void TestLookPath(ж<testing.T> t) {
 
     // Reference behavior for the next test
     var checkerʗ1 = checker;
-    t.Run(pathVar + "=$OTHER2"u8, (ж<testing.T> tΔ6) => {
+    t.Run(pathVar + "=$OTHER2"u8, [GoFunc("TestLookPath.func5")] (ж<testing.T> tΔ6) => {
         tΔ6.Run(emptyˢ, checkerʗ1(""u8));
         tΔ6.Run(dotˢ, checkerʗ1("."));
         tΔ6.Run(dotdot1ˢ, checkerʗ1(abcˢ));
@@ -238,10 +238,11 @@ public static void TestLookPath(ж<testing.T> t) {
 
     // Test the behavior when PATH contains an executable file which is not a directory
     var checkerʗ2 = checker;
-    t.Run(pathVar + "=exe"u8, (ж<testing.T> tΔ7) => {
+    t.Run(pathVar + "=exe"u8, [GoFunc("TestLookPath.func6")] (ж<testing.T> tΔ7) => {
         // Inject an executable file (not a directory) in PATH.
         // Use our own binary os.Args[0].
-        tΔ7.Setenv(pathVar, testenv.Executable(new exec_test_package.testing_TжTB(tΔ7)));
+        var evalᴛ1 = testenv.Executable(new exec_test_package.testing_TжTB(tΔ7));
+        tΔ7.Setenv(pathVar, evalᴛ1);
         tΔ7.Run(emptyˢ, checkerʗ2(""u8));
         tΔ7.Run(dotˢ, checkerʗ2("."));
         tΔ7.Run(dotdot1ˢ, checkerʗ2(abcˢ));
@@ -250,10 +251,12 @@ public static void TestLookPath(ж<testing.T> t) {
 
     // Test the behavior when PATH contains an executable file which is not a directory
     var checkerʗ3 = checker;
-    t.Run(pathVar + "=exe/xx"u8, (ж<testing.T> tΔ8) => {
+    t.Run(pathVar + "=exe/xx"u8, [GoFunc("TestLookPath.func7")] (ж<testing.T> tΔ8) => {
         // Inject an executable file (not a directory) in PATH.
         // Use our own binary os.Args[0].
-        tΔ8.Setenv(pathVar, filepath.Join(testenv.Executable(new exec_test_package.testing_TжTB(tΔ8)), "xx"));
+        var evalᴛ2 = testenv.Executable(new exec_test_package.testing_TжTB(tΔ8));
+        var evalᴛ3 = filepath.Join(evalᴛ2, "xx");
+        tΔ8.Setenv(pathVar, evalᴛ3);
         tΔ8.Run(emptyˢ, checkerʗ3(""u8));
         tΔ8.Run(dotˢ, checkerʗ3("."));
         tΔ8.Run(dotdot1ˢ, checkerʗ3(abcˢ));

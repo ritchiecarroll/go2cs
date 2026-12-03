@@ -10,7 +10,6 @@ using slices = slices_package;
 using strings = strings_package;
 using testing = testing_package;
 using fs = go.io.fs_package;
-using static fs_test_package;
 
 partial class fs_test_package {
 
@@ -72,11 +71,7 @@ partial struct globOnly {
     /*embed*/ public go.io.fs_package.GlobFS GlobFS;
 }
 
-} partial class fs_testᴛglobOnly {
-
-internal static (fs.File, error) Open(this globOnly _, @string name) { return (default, ErrNotExist); }
-
-} partial class fs_test_package {
+internal static (fs.File, error) Open⁔(/*this*/ globOnly _, @string name) { return (default, ErrNotExist); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string txtˢ => ref txtˢᵇ;
@@ -87,7 +82,7 @@ private static ref readonly @string openOnlyˢ => ref openOnlyˢᵇ;
 private static readonly @string openOnlyˢᵇ = "openOnly"u8;
 
 public static partial void TestGlobMethod(ж<testing.T> t) {
-    void check(@string desc, slice<@string> namesΔ1, error errΔ1) {
+    [GoFunc("TestGlobMethod.func1")] void check(@string desc, slice<@string> namesΔ1, error errΔ1) {
         t.Helper();
         if (errΔ1 != nil || len(namesΔ1) != 1 || namesΔ1[0] != "hello.txt") {
             t.Errorf("Glob(%s) = %v, %v, want %v, nil", desc, namesΔ1, errΔ1, slice<@string>(["hello.txt"]));

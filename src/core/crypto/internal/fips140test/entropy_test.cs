@@ -70,8 +70,10 @@ public static void TestEntropySamples(ж<testing.T> t) {
     }
     var seqSamples = new slice<uint8>(seqSampleCount);
     samplesOrTryAgain(t, seqSamples);
-    @string seqSamplesName = fmt.Sprintf("entropy_samples_sequential_%s_%s_%s_%s_%s.bin"u8, entropy.Version(),
-        runtime.GOOS, runtime.GOARCH, flagEntropySamples.Value, now.Format("20060102T150405Z"));
+    var evalᴛ1 = entropy.Version();
+    var evalᴛ2 = now.Format("20060102T150405Z");
+    @string seqSamplesName = fmt.Sprintf("entropy_samples_sequential_%s_%s_%s_%s_%s.bin"u8, evalᴛ1,
+        runtime.GOOS, runtime.GOARCH, flagEntropySamples.Value, evalᴛ2);
     if (flagEntropySamples.Value != ""u8) {
         var err = os.WriteFile(seqSamplesName, seqSamples, 420); if (err != nil) {
             t.Fatalf("failed to write samples to %q: %v", seqSamplesName, err);
@@ -85,8 +87,10 @@ public static void TestEntropySamples(ж<testing.T> t) {
         samplesOrTryAgain(t, samples[..]);
         copy(restartSamples[i][..], samples[..]);
     }
-    @string restartSamplesName = fmt.Sprintf("entropy_samples_restart_%s_%s_%s_%s_%s.bin"u8, entropy.Version(),
-        runtime.GOOS, runtime.GOARCH, flagEntropySamples.Value, now.Format("20060102T150405Z"));
+    var evalᴛ3 = entropy.Version();
+    var evalᴛ4 = now.Format("20060102T150405Z");
+    @string restartSamplesName = fmt.Sprintf("entropy_samples_restart_%s_%s_%s_%s_%s.bin"u8, evalᴛ3,
+        runtime.GOOS, runtime.GOARCH, flagEntropySamples.Value, evalᴛ4);
     if (flagEntropySamples.Value != ""u8) {
         var (f, err) = os.Create(restartSamplesName);
         if (err != nil) {
@@ -195,7 +199,7 @@ public static void TestEntropySHA384(ж<testing.T> t) {
     var want = sha512.Sum384(input[..]);
     var got = entropy.SHA384(Ꮡinput);
     if (got != want) {
-        t.Errorf("SHA384() = %x, want %x", got, want);
+        t.Errorf("SHA384() = %x, want %x", got.Clone(), want.Clone());
     }
 
     foreach (var l in range(1024 * 3 + 1)) {
@@ -204,7 +208,7 @@ public static void TestEntropySHA384(ж<testing.T> t) {
         var wantΔ1 = sha512.Sum384(inputΔ1);
         var gotΔ1 = entropy.TestingOnlySHA384(inputΔ1);
         if (gotΔ1 != wantΔ1) {
-            t.Errorf("TestingOnlySHA384(%d bytes) = %x, want %x", l, gotΔ1, wantΔ1);
+            t.Errorf("TestingOnlySHA384(%d bytes) = %x, want %x", l, gotΔ1.Clone(), wantΔ1.Clone());
         }
     }
 }
@@ -280,7 +284,7 @@ public static void TestEntropyUnchanged(ж<testing.T> t) {
     {
         var hʗ1 = h;
         var rootʗ1 = root;
-        var err = fs.WalkDir(root, ".", error (@string path, fs.DirEntry d, error errΔ1) => {
+        var err = fs.WalkDir(root, ".", [GoFunc("TestEntropyUnchanged.func1")] error (@string path, fs.DirEntry d, error errΔ1) => {
             if (errΔ1 != nil) {
                 return errΔ1;
             }
@@ -313,13 +317,13 @@ public static void TestEntropyUnchanged(ж<testing.T> t) {
 public static partial void TestEntropyRace(ж<testing.T> t) {
     // Check that concurrent calls to Seed don't trigger the race detector.
     foreach (var _ᴛ1 in range(16)) {
-        goǃ(() => {
+        goǃ([GoFunc("TestEntropyRace.func1")] () => {
             (_, _) = entropy.Seed(Ꮡmemory);
         });
     }
     // Same, with the higher-level DRBG.
     foreach (var _ᴛ2 in range(16)) {
-        goǃ(() => {
+        goǃ([GoFunc("TestEntropyRace.func2")] () => {
             ref var b = ref heap(new array<byte>(64), out var Ꮡb);
             drbg.Read(b[..]);
         });

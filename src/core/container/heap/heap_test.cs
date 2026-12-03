@@ -7,38 +7,38 @@ using rand = math.rand_package;
 using testing = testing_package;
 using math;
 using static go.container.heap_package;
-using static heap_internal_test_package;
 
 partial class heap_internal_test_package {
 
 internal partial struct myHeap /*[]nint*/;
 
-} partial class heap_internal_testᴛmyHeap {
-
-internal static bool Less(this ref myHeap h, nint i, nint j) {
+internal static bool Less⁔(/*this*/ ref myHeap h, nint i, nint j) {
     return (h)[i] < (h)[j];
 }
 
-internal static void Swap(this ref myHeap h, nint i, nint j) {
+internal static void Swap⁔(/*this*/ ref myHeap h, nint i, nint j) {
     ((h)[i], (h)[j]) = ((h)[j], (h)[i]);
 }
 
-internal static nint Len(this ref myHeap h) {
+internal static nint Len⁔(/*this*/ ref myHeap h) {
     return len(h);
 }
 
-internal static any /*v*/ Pop(this ref myHeap h) {
+internal static any /*v*/ Pop⁔(/*this*/ ref myHeap h) {
     any v = default;
 
-    (h, v) = ((h).slice(0, h.Len() - 1), (h)[h.Len() - 1]);
+    var evalᴛ1 = h.Len();
+    var evalᴛ2 = (h).slice(0, evalᴛ1 - 1);
+    var evalᴛ3 = h.Len();
+    (h, v) = (evalᴛ2, (h)[evalᴛ3 - 1]);
     return v;
 }
 
-internal static void Push(this ref myHeap h, any v) {
+internal static void Push⁔(/*this*/ ref myHeap h, any v) {
     h = append(h, v._<nint>());
 }
 
-internal static void verify(this myHeap h, ж<testing.T> t, nint i) {
+internal static void verify⁔(/*this*/ myHeap h, ж<testing.T> t, nint i) {
     t.Helper();
     nint n = h.Len();
     nint j1 = 2 * i + 1;
@@ -58,8 +58,6 @@ internal static void verify(this myHeap h, ж<testing.T> t, nint i) {
         h.verify(t, j2);
     }
 }
-
-} partial class heap_internal_test_package {
 
 public static void TestInit0(ж<testing.T> t) {
     var h = @new<myHeap>();

@@ -18,17 +18,12 @@ using go.crypto;
 using go.testing;
 using math;
 using static go.crypto.@internal.fips140.edwards25519.field_package;
-using static field_internal_test_package;
 
 partial class field_internal_test_package {
 
-} partial class field_internal_testᴛElement {
-
-internal static @string String(this global::go.crypto.@internal.fips140.edwards25519.field_package.Element v) {
+internal static @string String⁔(/*this*/ global::go.crypto.@internal.fips140.edwards25519.field_package.Element v) {
     return hex.EncodeToString(v.Bytes());
 }
-
-} partial class field_internal_test_package {
 
 // quickCheckConfig returns a quick.Config that scales the max count by the
 // given factor if the -short flag is not set.
@@ -88,18 +83,26 @@ internal static slice<uint64> weirdLimbs52 = [
 internal static global::go.crypto.@internal.fips140.edwards25519.field_package.Element generateWeirdFieldElement(ж<mathrand.Rand> Ꮡrand) {
     ref var rand = ref Ꮡrand.DerefOrNull();
 
+    var evalᴛ1 = len(weirdLimbs52);
+    var evalᴛ2 = rand.Intn(evalᴛ1);
+    var evalᴛ3 = len(weirdLimbs51);
+    var evalᴛ4 = rand.Intn(evalᴛ3);
+    var evalᴛ5 = len(weirdLimbs51);
+    var evalᴛ6 = rand.Intn(evalᴛ5);
+    var evalᴛ7 = len(weirdLimbs51);
+    var evalᴛ8 = rand.Intn(evalᴛ7);
+    var evalᴛ9 = len(weirdLimbs51);
+    var evalᴛ10 = rand.Intn(evalᴛ9);
     return new Element(
-        weirdLimbs52[rand.Intn(len(weirdLimbs52))],
-        weirdLimbs51[rand.Intn(len(weirdLimbs51))],
-        weirdLimbs51[rand.Intn(len(weirdLimbs51))],
-        weirdLimbs51[rand.Intn(len(weirdLimbs51))],
-        weirdLimbs51[rand.Intn(len(weirdLimbs51))]
+        weirdLimbs52[evalᴛ2],
+        weirdLimbs51[evalᴛ4],
+        weirdLimbs51[evalᴛ6],
+        weirdLimbs51[evalᴛ8],
+        weirdLimbs51[evalᴛ10]
     );
 }
 
-} partial class field_internal_testᴛElement {
-
-internal static reflect.Value Generate(this global::go.crypto.@internal.fips140.edwards25519.field_package.Element _, ж<mathrand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ global::go.crypto.@internal.fips140.edwards25519.field_package.Element _, ж<mathrand.Rand> Ꮡrand, nint size) {
     ref var rand = ref Ꮡrand.DerefOrNull();
 
     if (rand.Intn(2) == 0) {
@@ -107,8 +110,6 @@ internal static reflect.Value Generate(this global::go.crypto.@internal.fips140.
     }
     return reflect.ValueOf(generateFieldElement(Ꮡrand));
 }
-
-} partial class field_internal_test_package {
 
 // isInBounds returns whether the element is within the expected bit size bounds
 // after a light reduction.
@@ -119,7 +120,7 @@ internal static bool isInBounds(ж<global::go.crypto.@internal.fips140.edwards25
 }
 
 public static void TestMultiplyDistributesOverAdd(ж<testing.T> t) {
-    var multiplyDistributesOverAdd = (global::go.crypto.@internal.fips140.edwards25519.field_package.Element xʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element yʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element zʗp) => {
+    var multiplyDistributesOverAdd = [GoFunc("TestMultiplyDistributesOverAdd.func1")] (global::go.crypto.@internal.fips140.edwards25519.field_package.Element xʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element yʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element zʗp) => {
         ref var x = ref heap(xʗp, out var Ꮡx);
         ref var y = ref heap(yʗp, out var Ꮡy);
         ref var z = ref heap(zʗp, out var Ꮡz);
@@ -177,7 +178,7 @@ internal partial struct TestSetBytesRoundTrip_feRTTest /*dyn*/ {
 }
 
 public static void TestSetBytesRoundTrip(ж<testing.T> t) {
-    var f1 = ([GoArrayDims(32)] array<byte> @in, global::go.crypto.@internal.fips140.edwards25519.field_package.Element feʗp) => {
+    var f1 = [GoFunc("TestSetBytesRoundTrip.func1")] ([GoArrayDims(32)] array<byte> @in, global::go.crypto.@internal.fips140.edwards25519.field_package.Element feʗp) => {
         @in = @in.Clone();
         ref var fe = ref heap(feʗp, out var Ꮡfe);
         Ꮡfe.SetBytes(@in[..]);
@@ -194,7 +195,7 @@ public static void TestSetBytesRoundTrip(ж<testing.T> t) {
         }
     }
 
-    var f2 = (global::go.crypto.@internal.fips140.edwards25519.field_package.Element feʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element rʗp) => {
+    var f2 = [GoFunc("TestSetBytesRoundTrip.func2")] (global::go.crypto.@internal.fips140.edwards25519.field_package.Element feʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element rʗp) => {
         ref var fe = ref heap(feʗp, out var Ꮡfe);
         ref var r = ref heap(rʗp, out var Ꮡr);
         Ꮡr.SetBytes(fe.Bytes());
@@ -242,7 +243,7 @@ internal static slice<byte> swapEndianness(slice<byte> buf) {
 }
 
 public static void TestBytesBigEquivalence(ж<testing.T> t) {
-    var f1 = ([GoArrayDims(32)] array<byte> @in, global::go.crypto.@internal.fips140.edwards25519.field_package.Element feʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element fe1ʗp) => {
+    var f1 = [GoFunc("TestBytesBigEquivalence.func1")] ([GoArrayDims(32)] array<byte> @in, global::go.crypto.@internal.fips140.edwards25519.field_package.Element feʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element fe1ʗp) => {
         @in = @in.Clone();
         ref var fe = ref heap(feʗp, out var Ꮡfe);
         ref var fe1 = ref heap(fe1ʗp, out var Ꮡfe1);
@@ -266,10 +267,8 @@ public static void TestBytesBigEquivalence(ж<testing.T> t) {
     }
 }
 
-} partial class field_internal_testᴛElement {
-
 // fromBig sets v = n, and returns v. The bit length of n must not exceed 256.
-internal static ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> fromBig(this ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> Ꮡv, ж<big.Int> Ꮡn) {
+internal static ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> fromBig⁔(/*this*/ ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> Ꮡv, ж<big.Int> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
     var bufᴷ = new stackAppend<byte>();
 
@@ -294,7 +293,7 @@ internal static ж<global::go.crypto.@internal.fips140.edwards25519.field_packag
     return Ꮡv;
 }
 
-internal static ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> fromDecimal(this ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> Ꮡv, @string s) {
+internal static ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> fromDecimal⁔(/*this*/ ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> Ꮡv, @string s) {
     var (n, ok) = @new<big.Int>().SetString(s, 10);
     if (!ok) {
         throw panic("not a valid decimal: " + s);
@@ -303,7 +302,7 @@ internal static ж<global::go.crypto.@internal.fips140.edwards25519.field_packag
 }
 
 // toBig returns v as a big.Int.
-internal static ж<big.Int> toBig(this ref global::go.crypto.@internal.fips140.edwards25519.field_package.Element v) {
+internal static ж<big.Int> toBig⁔(/*this*/ ref global::go.crypto.@internal.fips140.edwards25519.field_package.Element v) {
     var buf = v.Bytes();
 
     var words = new slice<big.Word>(32 * 8 / bits.UintSize);
@@ -319,8 +318,6 @@ internal static ж<big.Int> toBig(this ref global::go.crypto.@internal.fips140.e
 
     return @new<big.Int>().SetBits(words);
 }
-
-} partial class field_internal_test_package {
 
 public static void TestDecimalConstants(ж<testing.T> t) {
     @string sqrtM1String = "19681161376707505956807079304988542015446066515923890162744021073123829784752";
@@ -452,7 +449,7 @@ public static void TestSelectSwap(ж<testing.T> t) {
 }
 
 public static void TestMult32(ж<testing.T> t) {
-    var mult32EquivalentToMul = (global::go.crypto.@internal.fips140.edwards25519.field_package.Element xʗp, uint32 y) => {
+    var mult32EquivalentToMul = [GoFunc("TestMult32.func1")] (global::go.crypto.@internal.fips140.edwards25519.field_package.Element xʗp, uint32 y) => {
         ref var x = ref heap(xʗp, out var Ꮡx);
         var t1 = @new<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>();
         for (nint i = 0; i < 100; i++) {
@@ -536,7 +533,7 @@ public static void TestSqrtRatio(ж<testing.T> t) {
 }
 
 public static void TestFeSquare(ж<testing.T> t) {
-    var asmLikeGeneric = (global::go.crypto.@internal.fips140.edwards25519.field_package.Element a) => {
+    var asmLikeGeneric = [GoFunc("TestFeSquare.func1")] (global::go.crypto.@internal.fips140.edwards25519.field_package.Element a) => {
         ref var t1 = ref heap<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>(a, out var Ꮡt1);
         ref var t2 = ref heap<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>(a, out var Ꮡt2);
 
@@ -556,7 +553,7 @@ public static void TestFeSquare(ж<testing.T> t) {
 }
 
 public static void TestFeMul(ж<testing.T> t) {
-    var asmLikeGeneric = (global::go.crypto.@internal.fips140.edwards25519.field_package.Element a, global::go.crypto.@internal.fips140.edwards25519.field_package.Element b) => {
+    var asmLikeGeneric = [GoFunc("TestFeMul.func1")] (global::go.crypto.@internal.fips140.edwards25519.field_package.Element a, global::go.crypto.@internal.fips140.edwards25519.field_package.Element b) => {
         ref var a1 = ref heap<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>(a, out var Ꮡa1);
         ref var a2 = ref heap<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>(a, out var Ꮡa2);
         ref var b1 = ref heap<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>(b, out var Ꮡb1);

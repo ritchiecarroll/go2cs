@@ -25,7 +25,6 @@ using global::go.io;
 using hash = hash_package;
 using iter = iter_package;
 using path;
-using static crypto_test_package;
 
 partial class crypto_test_package {
 
@@ -33,9 +32,7 @@ partial struct messageSignerOnly {
     internal ж<rsa.PrivateKey> k;
 }
 
-} partial class crypto_testᴛmessageSignerOnly {
-
-internal static cryptoꓸPublicKey Public(this ref messageSignerOnly s) {
+internal static cryptoꓸPublicKey Public⁔(/*this*/ ref messageSignerOnly s) {
     return s.k.Public();
 }
 
@@ -43,18 +40,16 @@ internal static cryptoꓸPublicKey Public(this ref messageSignerOnly s) {
 private static ref readonly @string unimplementedˢ => ref unimplementedˢᵇ;
 private static readonly @string unimplementedˢᵇ = "unimplemented"u8;
 
-internal static (slice<byte>, error) Sign(this ref messageSignerOnly s, Δio.Reader _Δp1, slice<byte> _Δp2, Δcrypto.SignerOpts _Δp3) {
+internal static (slice<byte>, error) Sign⁔(/*this*/ ref messageSignerOnly s, Δio.Reader _Δp1, slice<byte> _Δp2, Δcrypto.SignerOpts _Δp3) {
     return (default, errors.New(unimplementedˢ));
 }
 
-internal static (slice<byte>, error) SignMessage(this ref messageSignerOnly s, Δio.Reader rand, slice<byte> msg, Δcrypto.SignerOpts opts) {
+internal static (slice<byte>, error) SignMessage⁔(/*this*/ ref messageSignerOnly s, Δio.Reader rand, slice<byte> msg, Δcrypto.SignerOpts opts) {
     var h = opts.HashFunc().New();
     h.Write(msg);
     var digest = h.Sum(default);
     return s.k.Sign(rand, digest, opts);
 }
-
-} partial class crypto_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string beginRsaTestingKeyˢ => ref beginRsaTestingKeyˢᵇ;
@@ -151,7 +146,7 @@ public static void TestDisallowedAssemblyInstructions(ж<testing.T> t) {
     }
     {
         var matcherʗ1 = matcher;
-        var errΔ1 = filepath.WalkDir(filepath.Join(testenv.GOROOT(new testing_TжTB(t)), srcCryptoˢ), (@string path, fs.DirEntry d, error errΔ2) => {
+        var errΔ1 = filepath.WalkDir(filepath.Join(testenv.GOROOT(new testing_TжTB(t)), srcCryptoˢ), [GoFunc("TestDisallowedAssemblyInstructions.func1")] (@string path, fs.DirEntry d, error errΔ2) => {
             if (errΔ2 != nil) {
                 t.Fatal(errΔ2);
             }
@@ -168,12 +163,19 @@ public static void TestDisallowedAssemblyInstructions(ж<testing.T> t) {
             }
 
             nint i = 1;
-            foreach (var line in range<slice<byte>>(bytes.Lines(f).Invoke)) {
-                if (matcherʗ1.Match(line)) {
+            // for line := range bytes.Lines(f)
+            var seqᴛ1 = bytes.Lines(f);
+            var rangeᴛ1 = new golib.RangeFuncState();
+            var matcherʗ2 = matcherʗ1;
+            seqᴛ1([GoFunc("TestDisallowedAssemblyInstructions.func1-range1")] (slice<byte> line) => {
+                rangeᴛ1.Enter();
+                if (matcherʗ2.Match(line)) {
                     t.Errorf("%s:%d assembly contains BYTE or WORD instruction (%q)", path, i, (@string)line);
                 }
                 i++;
-            }
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
 
             return default;
         }); if (errΔ1 != nil) {

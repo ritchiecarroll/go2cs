@@ -54,19 +54,19 @@ public static void TestHashGrouping(ж<testing.T> t) {
     hh[0].Write(b);
     hh[1].WriteString((@string)b);
 
-    void writeByte(ж<global::go.hash.maphash_package.Hash> h, byte bΔ1) {
+    [GoFunc("TestHashGrouping.func1")] void writeByte(ж<global::go.hash.maphash_package.Hash> h, byte bΔ1) {
         var err = h.WriteByte(bΔ1);
         if (err != nil) {
             t.Fatalf("WriteByte: %v", err);
         }
     }
-    void writeSingleByte(ж<global::go.hash.maphash_package.Hash> h, byte bΔ2) {
+    [GoFunc("TestHashGrouping.func2")] void writeSingleByte(ж<global::go.hash.maphash_package.Hash> h, byte bΔ2) {
         var (_, err) = h.Write([bΔ2]);
         if (err != nil) {
             t.Fatalf("Write single byte: %v", err);
         }
     }
-    void writeStringSingleByte(ж<global::go.hash.maphash_package.Hash> h, byte bΔ3) {
+    [GoFunc("TestHashGrouping.func3")] void writeStringSingleByte(ж<global::go.hash.maphash_package.Hash> h, byte bΔ3) {
         var (_, err) = h.WriteString((@string)slice<byte>([bΔ3]));
         if (err != nil) {
             t.Fatalf("WriteString single byte: %v", err);
@@ -232,7 +232,7 @@ public static void TestSeedFromReset(ж<testing.T> t) {
 internal static T negativeZero<T>()
     where T : /* float32 | float64 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
-    T f = GoZero<T>();
+    T f = builtin.GoZero<T>();
     f = -f;
     return f;
 }
@@ -287,13 +287,16 @@ public static void TestComparable(ж<testing.T> t) {
     testComparable<float32, float32>(t, (float32)0F, negativeZero<float32>());
     testComparable<float64, float64>(t, (float64)0D, negativeZero<float64>());
     testComparableNoEqual(t, math.NaN(), math.NaN());
-    testComparableNoEqual(t, new @string[]{"a", ""}.array(), new @string[]{"", "a"}.array());
+    testComparableNoEqual(t, array<@string>(["a", ""]), array<@string>(["", "a"]));
     testComparableNoEqual(t, new TestComparable_v1("foo", ""), new TestComparable_v1("", "foo"));
     testComparableNoEqual(t, new TestComparable_v1ᴛ1((nint)0, new EmptyStruct()), new TestComparable_v1ᴛ1(new EmptyStruct(), (nint)0));
     testComparableNoEqual(t, c1, c2);
 }
 
 internal static partial void testComparableNoEqual<T>(ж<testing.T> t, T v1, T v2) {
+    v1 = v1.ΔCopy();
+    v2 = v2.ΔCopy();
+
     var seed = MakeSeed();
     if (Comparable(seed, v1) == Comparable(seed, v2)) {
         t.Fatalf("Comparable(seed, %v) == Comparable(seed, %v)", (v1).OrTypedNilOf(), (v2).OrTypedNilOf());
@@ -309,22 +312,23 @@ internal static @string heapStr(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object comparableSeedPtrˢ = (@string)"Comparable(seed, ptr) != Comparable(seed, ptr)"u8;
 
-internal static void testComparable<T, Tᴺ>(ж<testing.T> t, T v, params Span<T> v2ʗp) {
+internal static void testComparable<T, Tᴺ>(ж<testing.T> t, T v, params variadic<T> v2ʗp) {
     var v2 = v2ʗp.slice();
+    v = v.ΔCopy();
 
     var v2ʗ1 = v2;
-    t.Run(reflect.TypeFor<Tᴺ>().String(), (ж<testing.T> tΔ1) => {
-        ref var a = ref heap<T>(out var Ꮡa);
+    t.Run(reflect.TypeFor<Tᴺ>().String(), [GoFunc("testComparable[...].func1")] (ж<testing.T> tΔ1) => {
+        ref var a = ref heap(builtin.GoZero<T>(), out var Ꮡa);
 
-        a = v;
-        T b = v;
+        a = v.ΔCopy();
+        T b = v.ΔCopy();
         if (len(v2ʗ1) != 0) {
-            b = v2ʗ1[0];
+            b = v2ʗ1[0].ΔCopy();
         }
         ж<T> pa = Ꮡa;
         var seed = MakeSeed();
         if (Comparable(seed, a) != Comparable(seed, b)) {
-            tΔ1.Fatalf("Comparable(seed, %v) != Comparable(seed, %v)", (a).OrTypedNilOf(), (b).OrTypedNilOf());
+            tΔ1.Fatalf("Comparable(seed, %v) != Comparable(seed, %v)", (a.ΔCopy()).OrTypedNilOf(), (b).OrTypedNilOf());
         }
         var old = Comparable(seed, pa);
         stackGrow(8192);
@@ -378,12 +382,15 @@ public static void TestWriteComparable(ж<testing.T> t) {
     testWriteComparable<float32, float32>(t, (float32)0F, negativeZero<float32>());
     testWriteComparable<float64, float64>(t, (float64)0D, negativeZero<float64>());
     testWriteComparableNoEqual(t, math.NaN(), math.NaN());
-    testWriteComparableNoEqual(t, new @string[]{"a", ""}.array(), new @string[]{"", "a"}.array());
+    testWriteComparableNoEqual(t, array<@string>(["a", ""]), array<@string>(["", "a"]));
     testWriteComparableNoEqual(t, new TestComparable_v1("foo", ""), new TestComparable_v1("", "foo"));
     testWriteComparableNoEqual(t, new TestComparable_v1ᴛ1((nint)0, new EmptyStruct()), new TestComparable_v1ᴛ1(new EmptyStruct(), (nint)0));
 }
 
 internal static void testWriteComparableNoEqual<T>(ж<testing.T> t, T v1, T v2) {
+    v1 = v1.ΔCopy();
+    v2 = v2.ΔCopy();
+
     var seed = MakeSeed();
     ref var h1 = ref heap<global::go.hash.maphash_package.Hash>(new Hash(), out var Ꮡh1);
     ref var h2 = ref heap<global::go.hash.maphash_package.Hash>(new Hash(), out var Ꮡh2);
@@ -398,17 +405,18 @@ internal static void testWriteComparableNoEqual<T>(ж<testing.T> t, T v1, T v2) 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object writeComparableSeedPtrˢ = (@string)"WriteComparable(seed, ptr) != WriteComparable(seed, ptr)"u8;
 
-internal static void testWriteComparable<T, Tᴺ>(ж<testing.T> t, T v, params Span<T> v2ʗp) {
+internal static void testWriteComparable<T, Tᴺ>(ж<testing.T> t, T v, params variadic<T> v2ʗp) {
     var v2 = v2ʗp.slice();
+    v = v.ΔCopy();
 
     var v2ʗ1 = v2;
-    t.Run(reflect.TypeFor<Tᴺ>().String(), (ж<testing.T> tΔ1) => {
-        ref var a = ref heap<T>(out var Ꮡa);
+    t.Run(reflect.TypeFor<Tᴺ>().String(), [GoFunc("testWriteComparable[...].func1")] (ж<testing.T> tΔ1) => {
+        ref var a = ref heap(builtin.GoZero<T>(), out var Ꮡa);
 
-        a = v;
-        T b = v;
+        a = v.ΔCopy();
+        T b = v.ΔCopy();
         if (len(v2ʗ1) != 0) {
-            b = v2ʗ1[0];
+            b = v2ʗ1[0].ΔCopy();
         }
         ж<T> pa = Ꮡa;
         ref var h1 = ref heap<global::go.hash.maphash_package.Hash>(new Hash(), out var Ꮡh1);
@@ -418,7 +426,7 @@ internal static void testWriteComparable<T, Tᴺ>(ж<testing.T> t, T v, params S
         WriteComparable(Ꮡh1, a);
         WriteComparable(Ꮡh2, b);
         if (h1.Sum64() != h2.Sum64()) {
-            tΔ1.Fatalf("WriteComparable(h, %v) != WriteComparable(h, %v)", (a).OrTypedNilOf(), (b).OrTypedNilOf());
+            tΔ1.Fatalf("WriteComparable(h, %v) != WriteComparable(h, %v)", (a.ΔCopy()).OrTypedNilOf(), (b).OrTypedNilOf());
         }
         WriteComparable(Ꮡh1, pa);
         var old = h1.Sum64();
@@ -435,27 +443,22 @@ internal static void testWriteComparable<T, Tᴺ>(ж<testing.T> t, T v, params S
 internal static ref readonly @string hashOfUnhashableTypeˢ => ref hashOfUnhashableTypeˢᵇ;
 private static readonly @string hashOfUnhashableTypeˢᵇ = "hash of unhashable type []uint8"u8;
 
-public static void TestComparableShouldPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var s = slice<byte>("s"u8);
-        var a = (any)s;
-        defer(() => {
-            var e = recover();
-            var (err, ok) = e._<error>(ᐧ);
-            if (!ok) {
-                t.Fatalf("Comaparable(any([]byte)) should panic");
-            }
-            @string want = hashOfUnhashableTypeˢ;
-            @string sΔ1 = err.Error(); if (!strings.Contains(sΔ1, want)) {
-                t.Fatalf("want %s, got %s", want, sΔ1);
-            }
-        }, ref ᒐ);
-        Comparable(MakeSeed(), a);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestComparableShouldPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var s = slice<byte>("s"u8);
+    var a = (any)s;
+    defer([GoFunc("TestComparableShouldPanic.func1")] () => {
+        var e = recover();
+        var (err, ok) = e._<error>(ᐧ);
+        if (!ok) {
+            t.Fatalf("Comaparable(any([]byte)) should panic");
+        }
+        @string want = hashOfUnhashableTypeˢ;
+        @string sΔ1 = err.Error(); if (!strings.Contains(sΔ1, want)) {
+            t.Fatalf("want %s, got %s", want, sΔ1);
+        }
+    }, ref ᒐ);
+    Comparable(MakeSeed(), a);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string abcˢ => ref abcˢᵇ;
@@ -497,7 +500,7 @@ public static void TestComparableAllocations(ж<testing.T> t) {
     ref var seed = ref heap<global::go.hash.maphash_package.Seed>(MakeSeed(), out var Ꮡseed);
     @string x = heapStr(t);
     var seedʗ1 = seed;
-    var allocs = testing.AllocsPerRun(10, () => {
+    var allocs = testing.AllocsPerRun(10, [GoFunc("TestComparableAllocations.func1")] () => {
         @string s = "s"u8 + x;
         Comparable(seedʗ1, s);
     });
@@ -505,7 +508,7 @@ public static void TestComparableAllocations(ж<testing.T> t) {
         t.Errorf("got %v allocs, want 0", allocs);
     }
     var seedʗ2 = seed;
-    allocs = testing.AllocsPerRun(10, () => {
+    allocs = testing.AllocsPerRun(10, [GoFunc("TestComparableAllocations.func2")] () => {
         var s = new TestComparableAllocations_S(123, "s"u8 + x);
         Comparable(seedʗ2, s);
     });
@@ -519,7 +522,7 @@ internal static hash.Hash _ᴛ1ʗ = new maphash_test_package.maphash_HashжHash(
 internal static hash.Hash64 _ᴛ2ʗ = new maphash_test_package.maphash_HashжHash64(Ꮡ(new Hash()));
 
 public static void TestHashInterface(ж<testing.T> t) {
-    testhash.TestHash(t, () => new maphash_test_package.maphash_HashжHash(@new<global::go.hash.maphash_package.Hash>()));
+    testhash.TestHash(t, [GoFunc("TestHashInterface.func1")] () => new maphash_test_package.maphash_HashжHash(@new<global::go.hash.maphash_package.Hash>()));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -537,7 +540,7 @@ internal static void benchmarkSize(ж<testing.B> b, nint size) {
 
     var bufʗ1 = buf;
     var hʗ1 = h;
-    b.Run(writeˢ, (ж<testing.B> bΔ1) => {
+    b.Run(writeˢ, [GoFunc("benchmarkSize.func1")] (ж<testing.B> bΔ1) => {
         bΔ1.SetBytes((int64)size);
         for (nint i = 0; i < (~bΔ1).N; i++) {
             hʗ1.Reset();
@@ -548,7 +551,7 @@ internal static void benchmarkSize(ж<testing.B> b, nint size) {
 
     var bufʗ2 = buf;
     var hʗ2 = h;
-    b.Run(bytesˢ, (ж<testing.B> bΔ2) => {
+    b.Run(bytesˢ, [GoFunc("benchmarkSize.func2")] (ж<testing.B> bΔ2) => {
         bΔ2.SetBytes((int64)size);
         var seed = hʗ2.Seed();
         for (nint i = 0; i < (~bΔ2).N; i++) {
@@ -557,7 +560,7 @@ internal static void benchmarkSize(ж<testing.B> b, nint size) {
     });
 
     var hʗ3 = h;
-    b.Run(stringˢ, (ж<testing.B> bΔ3) => {
+    b.Run(stringˢ, [GoFunc("benchmarkSize.func3")] (ж<testing.B> bΔ3) => {
         bΔ3.SetBytes((int64)size);
         var seed = hʗ3.Seed();
         for (nint i = 0; i < (~bΔ3).N; i++) {
@@ -569,14 +572,16 @@ internal static void benchmarkSize(ж<testing.B> b, nint size) {
 public static void BenchmarkHash(ж<testing.B> b) {
     var sizes = slice<nint>([4, 8, 16, 32, 64, 256, 320, 1024, 4096, 16384]);
     foreach (var (_, size) in range(sizes)) {
-        b.Run(fmt.Sprint("n=", size), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint("n=", size), [GoFunc("BenchmarkHash.func1")] (ж<testing.B> bΔ1) => {
             benchmarkSize(bΔ1, size);
         });
     }
 }
 
 internal static void benchmarkComparable<T, Tᴺ>(ж<testing.B> b, T v) {
-    b.Run(reflect.TypeFor<Tᴺ>().String(), (ж<testing.B> bΔ1) => {
+    v = v.ΔCopy();
+
+    b.Run(reflect.TypeFor<Tᴺ>().String(), [GoFunc("benchmarkComparable[...].func1")] (ж<testing.B> bΔ1) => {
         var seed = MakeSeed();
         for (nint i = 0; i < (~bΔ1).N; i++) {
             Comparable(seed, v);

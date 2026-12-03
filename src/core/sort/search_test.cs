@@ -16,7 +16,7 @@ partial class sort_test_package {
 
 internal static Func<nint, bool> f(slice<nint> a, nint x) {
     var aʗ1 = a;
-    return (nint i) => aʗ1[i] >= x;
+    return [GoFunc("f.func1")] (nint i) => aʗ1[i] >= x;
 }
 
 internal static slice<nint> data = new slice<nint>(14){[0] = -10, [1] = -5, [2] = 0, [3] = 1, [4] = 2, [5] = 3, [6] = 5, [7] = 7, [8] = 11, [9] = 100, [10] = 100, [11] = 100, [12] = 1000, [13] = 10000};
@@ -27,14 +27,14 @@ partial struct testsᴛ1 /*dyn*/ {
     internal Func<nint, bool> f;
     internal nint i;
 }
-internal static slice<testsᴛ1> tests = slice<testsᴛ1>([
+internal static slice<testsᴛ1> tests = new testsᴛ1[]{
     new("empty", 0, default, 0),
-    new("1 1", 1, (nint i) => i >= 1, 1),
-    new("1 true", 1, (nint i) => true, 0),
-    new("1 false", 1, (nint i) => false, 1),
-    new("1e9 991", 1000000000, (nint i) => i >= 991, 991),
-    new("1e9 true", 1000000000, (nint i) => true, 0),
-    new("1e9 false", 1000000000, (nint i) => false, 1000000000),
+    new("1 1", 1, [GoFunc("init.func1")] (nint i) => i >= 1, 1),
+    new("1 true", 1, [GoFunc("init.func2")] (nint i) => true, 0),
+    new("1 false", 1, [GoFunc("init.func3")] (nint i) => false, 1),
+    new("1e9 991", 1000000000, [GoFunc("init.func4")] (nint i) => i >= 991, 991),
+    new("1e9 true", 1000000000, [GoFunc("init.func5")] (nint i) => true, 0),
+    new("1e9 false", 1000000000, [GoFunc("init.func6")] (nint i) => false, 1000000000),
     new("data -20", len(data), f(data, -20), 0),
     new("data -10", len(data), f(data, -10), 0),
     new("data -9", len(data), f(data, -9), 1),
@@ -47,10 +47,10 @@ internal static slice<testsᴛ1> tests = slice<testsᴛ1>([
     new("data 101", len(data), f(data, 101), 12),
     new("data 10000", len(data), f(data, 10000), 13),
     new("data 10001", len(data), f(data, 10001), 14),
-    new("descending a", 7, (nint i) => slice<nint>([99, 99, 59, 42, 7, 0, -1, -1])[i] <= 7, 4),
-    new("descending 7", 1000000000, (nint i) => 1000000000 - i <= 7, 1000000000 - 7),
-    new("overflow", 2000000000, (nint i) => false, 2000000000)
-]);
+    new("descending a", 7, [GoFunc("init.func7")] (nint i) => slice<nint>([99, 99, 59, 42, 7, 0, -1, -1])[i] <= 7, 4),
+    new("descending 7", 1000000000, [GoFunc("init.func8")] (nint i) => 1000000000 - i <= 7, 1000000000 - 7),
+    new("overflow", 2000000000, [GoFunc("init.func9")] (nint i) => false, 2000000000)
+}.slice();
 
 public static void TestSearch(ж<testing.T> t) {
     foreach (var (_, e) in range(tests)) {
@@ -128,9 +128,9 @@ public static void TestFind(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.target, (ж<testing.T> tΔ1) => {
+        t.Run(tt.target, [GoFunc("TestFind.func1")] (ж<testing.T> tΔ1) => {
             var ttʗ2 = ttʗ1;
-            var cmp = (nint i) => stringspkg.Compare(ttʗ2.target, ttʗ2.data[i]);
+            var cmp = [GoFunc("TestFind.func1.1")] (nint i) => stringspkg.Compare(ttʗ2.target, ttʗ2.data[i]);
 
             var (pos, found) = Find(len(ttʗ1.data), cmp);
             if (pos != ttʗ1.wantPos || found != ttʗ1.wantFound) {
@@ -159,7 +159,7 @@ public static void TestSearchEfficiency(ж<testing.T> t) {
         for (nint xᴛ1 = 0; xᴛ1 < n; xᴛ1 += step) {
             var x = xᴛ1;
             nint count = 0;
-            nint i = Search(n, (nint iΔ1) => {
+            nint i = Search(n, [GoFunc("TestSearchEfficiency.func1")] (nint iΔ1) => {
                 count++;
                 return iΔ1 >= x;
             });
@@ -242,7 +242,7 @@ public static void TestSearchExhaustive(ж<testing.T> t) {
     for (nint size = 0; size <= 100; size++) {
         for (nint targᴛ1 = 0; targᴛ1 <= size; targᴛ1++) {
             var targ = targᴛ1;
-            nint i = Search(size, (nint iΔ1) => iΔ1 >= targ);
+            nint i = Search(size, [GoFunc("TestSearchExhaustive.func1")] (nint iΔ1) => iΔ1 >= targ);
             if (i != targ) {
                 t.Errorf("Search(%d, %d) = %d", size, targ, i);
             }
@@ -262,7 +262,7 @@ public static void TestFindExhaustive(ж<testing.T> t) {
             bool wantFound = default;
             nint wantPos = default;
 
-            var cmp = (nint i) => {
+            var cmp = [GoFunc("TestFindExhaustive.func1")] (nint i) => {
                 // Encodes the unmaterialized sequence with elem[i] == (i+1)*2
                 return x - (i + 1) * 2;
             };

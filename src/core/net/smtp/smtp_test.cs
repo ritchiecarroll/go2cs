@@ -20,7 +20,6 @@ using @internal;
 using crypto;
 using go.net;
 using static go.net.smtp_package;
-using static smtp_internal_test_package;
 
 partial class smtp_internal_test_package {
 
@@ -165,36 +164,28 @@ public static void TestClientAuthTrimSpace(ж<testing.T> t) {
 internal partial struct toServerEmptyAuth {
 }
 
-} partial class smtp_internal_testᴛtoServerEmptyAuth {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooauthˢ => ref fooauthˢᵇ;
 private static readonly @string fooauthˢᵇ = "FOOAUTH"u8;
 
-internal static (@string proto, slice<byte> toServer, error err) Start(this toServerEmptyAuth _, ж<global::go.net.smtp_package.ServerInfo> server) {
+internal static (@string proto, slice<byte> toServer, error err) Start⁔(/*this*/ toServerEmptyAuth _, ж<global::go.net.smtp_package.ServerInfo> server) {
     return (fooauthˢ, default, default);
 }
 
-internal static (slice<byte> toServer, error err) Next(this toServerEmptyAuth _, slice<byte> fromServer, bool more) {
+internal static (slice<byte> toServer, error err) Next⁔(/*this*/ toServerEmptyAuth _, slice<byte> fromServer, bool more) {
     throw panic("unexpected call");
 }
-
-} partial class smtp_internal_test_package {
 
 internal partial struct faker {
     /*embed*/ public io_package.ReadWriter ReadWriter;
 }
 
-} partial class smtp_internal_testᴛfaker {
-
-internal static error Close(this faker f) { return default; }
-internal static net.Addr LocalAddr(this faker f) { return default; }
-internal static net.Addr RemoteAddr(this faker f) { return default; }
-internal static error SetDeadline(this faker f, time.Time _) { return default; }
-internal static error SetReadDeadline(this faker f, time.Time _) { return default; }
-internal static error SetWriteDeadline(this faker f, time.Time _) { return default; }
-
-} partial class smtp_internal_test_package {
+internal static error Close⁔(/*this*/ faker f) { return default; }
+internal static net.Addr LocalAddr⁔(/*this*/ faker f) { return default; }
+internal static net.Addr RemoteAddr⁔(/*this*/ faker f) { return default; }
+internal static error SetDeadline⁔(/*this*/ faker f, time.Time _) { return default; }
+internal static error SetReadDeadline⁔(/*this*/ faker f, time.Time _) { return default; }
+internal static error SetWriteDeadline⁔(/*this*/ faker f, time.Time _) { return default; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string aUtHˢ => ref aUtHˢᵇ;
@@ -415,8 +406,6 @@ internal static ref readonly @string heloˢ => ref heloˢᵇ;
 private static readonly @string heloˢᵇ = "helo"u8;
 internal static ref readonly @string ehloˢ => ref ehloˢᵇ;
 private static readonly @string ehloˢᵇ = "ehlo"u8;
-internal static ref readonly @string smtputf8ˢ => ref smtputf8ˢᵇ;
-private static readonly @string smtputf8ˢᵇ = "SMTPUTF8"u8;
 internal static ref readonly @string ehlo8bitmimeˢ => ref ehlo8bitmimeˢᵇ;
 private static readonly @string ehlo8bitmimeˢᵇ = "ehlo 8bitmime"u8;
 internal static ref readonly @string ehloSmtputf8ˢ => ref ehloSmtputf8ˢᵇ;
@@ -525,7 +514,7 @@ QUIT
 """u8.Raw();
 
 public static void TestExtensions(ж<testing.T> t) {
-    (ж<global::go.net.smtp_package.Client> c, ж<bufio.Writer> bcmdbuf, ж<strings.Builder> cmdbuf) fake(@string server) {
+    [GoFunc("TestExtensions.func1")] (ж<global::go.net.smtp_package.Client> c, ж<bufio.Writer> bcmdbuf, ж<strings.Builder> cmdbuf) fake(@string server) {
         ж<global::go.net.smtp_package.Client> c = default;
         ж<bufio.Writer> bcmdbuf = default;
         ж<strings.Builder> cmdbuf = default;
@@ -541,7 +530,7 @@ public static void TestExtensions(ж<testing.T> t) {
     }
 
     var fakeʗ1 = fake;
-    t.Run(heloˢ, (ж<testing.T> tΔ1) => {
+    t.Run(heloˢ, [GoFunc("TestExtensions.func2")] (ж<testing.T> tΔ1) => {
         @string basicServer = basicServerᶜ;
 
         @string basicClient = basicClientᶜ;
@@ -574,7 +563,7 @@ public static void TestExtensions(ж<testing.T> t) {
     });
 
     var fakeʗ2 = fake;
-    t.Run(ehloˢ, (ж<testing.T> tΔ2) => {
+    t.Run(ehloˢ, [GoFunc("TestExtensions.func3")] (ж<testing.T> tΔ2) => {
         @string basicServer = basicServerᶜ1;
 
         @string basicClient = basicClientᶜ1;
@@ -616,7 +605,7 @@ public static void TestExtensions(ж<testing.T> t) {
     });
 
     var fakeʗ3 = fake;
-    t.Run(ehlo8bitmimeˢ, (ж<testing.T> tΔ3) => {
+    t.Run(ehlo8bitmimeˢ, [GoFunc("TestExtensions.func4")] (ж<testing.T> tΔ3) => {
         @string basicServer = basicServerᶜ2;
 
         @string basicClient = basicClientᶜ2;
@@ -658,7 +647,7 @@ public static void TestExtensions(ж<testing.T> t) {
     });
 
     var fakeʗ4 = fake;
-    t.Run(ehloSmtputf8ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(ehloSmtputf8ˢ, [GoFunc("TestExtensions.func5")] (ж<testing.T> tΔ4) => {
         @string basicServer = basicServerᶜ3;
 
         @string basicClient = basicClientᶜ3;
@@ -700,7 +689,7 @@ public static void TestExtensions(ж<testing.T> t) {
     });
 
     var fakeʗ5 = fake;
-    t.Run(ehlo8bitmimeSmtputf8ˢ, (ж<testing.T> tΔ5) => {
+    t.Run(ehlo8bitmimeSmtputf8ˢ, [GoFunc("TestExtensions.func6")] (ж<testing.T> tΔ5) => {
         @string basicServer = basicServerᶜ4;
 
         @string basicClient = basicClientᶜ4;
@@ -743,49 +732,44 @@ public static void TestExtensions(ж<testing.T> t) {
     });
 }
 
-public static void TestNewClient(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string server = strings.Join(strings.Split(newClientServer, "\n"), "\r\n");
-        @string client = strings.Join(strings.Split(newClientClient, "\n"), "\r\n");
+public static void TestNewClient(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string server = strings.Join(strings.Split(newClientServer, "\n"), "\r\n");
+    @string client = strings.Join(strings.Split(newClientClient, "\n"), "\r\n");
 
-        ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
-        var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
-        var bcmdbufʗ1 = bcmdbuf;
-        @string @out() {
-            bcmdbufʗ1.Flush();
-            return Ꮡcmdbuf.Value.String();
-        }
-        faker fake = new(nil);
-        fake.ReadWriter = new smtp_test_package.bufio_ReadWriterжReadWriter(bufio.NewReadWriter(bufio.NewReader(new smtp_test_package.strings_ReaderжReader(strings.NewReader(server))), bcmdbuf));
-        var (c, err) = NewClient(fake, fakeHostˢ);
-        if (err != nil) {
-            t.Fatalf("NewClient: %v\n(after %v)", err, @out());
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-        {
-            var (ok, args) = c.Extension(aUtHˢ); if (!ok || args != "LOGIN PLAIN"u8) {
-                t.Fatalf("Expected AUTH supported");
-            }
-        }
-        {
-            var (ok, _) = c.Extension(dsnˢ); if (ok) {
-                t.Fatalf("Shouldn't support DSN");
-            }
-        }
-        var errΔ1 = c.Quit(); if (errΔ1 != nil) {
-            t.Fatalf("QUIT failed: %s", errΔ1);
-        }
-
-        @string actualcmds = @out();
-        if (client != actualcmds) {
-            t.Fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client);
+    ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
+    var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
+    var bcmdbufʗ1 = bcmdbuf;
+    [GoFunc("TestNewClient.func1")] @string @out() {
+        bcmdbufʗ1.Flush();
+        return Ꮡcmdbuf.Value.String();
+    }
+    faker fake = new(nil);
+    fake.ReadWriter = new smtp_test_package.bufio_ReadWriterжReadWriter(bufio.NewReadWriter(bufio.NewReader(new smtp_test_package.strings_ReaderжReader(strings.NewReader(server))), bcmdbuf));
+    var (c, err) = NewClient(fake, fakeHostˢ);
+    if (err != nil) {
+        t.Fatalf("NewClient: %v\n(after %v)", err, @out());
+    }
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+    {
+        var (ok, args) = c.Extension(aUtHˢ); if (!ok || args != "LOGIN PLAIN"u8) {
+            t.Fatalf("Expected AUTH supported");
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        var (ok, _) = c.Extension(dsnˢ); if (ok) {
+            t.Fatalf("Shouldn't support DSN");
+        }
+    }
+    var errΔ1 = c.Quit(); if (errΔ1 != nil) {
+        t.Fatalf("QUIT failed: %s", errΔ1);
+    }
+
+    @string actualcmds = @out();
+    if (client != actualcmds) {
+        t.Fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static @string newClientServer = """
 220 hello world
@@ -803,38 +787,33 @@ QUIT
 
 """u8.Raw();
 
-public static void TestNewClient2(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string server = strings.Join(strings.Split(newClient2Server, "\n"), "\r\n");
-        @string client = strings.Join(strings.Split(newClient2Client, "\n"), "\r\n");
+public static void TestNewClient2(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string server = strings.Join(strings.Split(newClient2Server, "\n"), "\r\n");
+    @string client = strings.Join(strings.Split(newClient2Client, "\n"), "\r\n");
 
-        ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
-        var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
-        faker fake = new(nil);
-        fake.ReadWriter = new smtp_test_package.bufio_ReadWriterжReadWriter(bufio.NewReadWriter(bufio.NewReader(new smtp_test_package.strings_ReaderжReader(strings.NewReader(server))), bcmdbuf));
-        var (c, err) = NewClient(fake, fakeHostˢ);
-        if (err != nil) {
-            t.Fatalf("NewClient: %v", err);
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-        var (ok, _) = c.Extension(dsnˢ); if (ok) {
-            t.Fatalf("Shouldn't support DSN");
-        }
-        var errΔ1 = c.Quit(); if (errΔ1 != nil) {
-            t.Fatalf("QUIT failed: %s", errΔ1);
-        }
-
-        bcmdbuf.Flush();
-        @string actualcmds = cmdbuf.String();
-        if (client != actualcmds) {
-            t.Fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client);
-        }
+    ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
+    var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
+    faker fake = new(nil);
+    fake.ReadWriter = new smtp_test_package.bufio_ReadWriterжReadWriter(bufio.NewReadWriter(bufio.NewReader(new smtp_test_package.strings_ReaderжReader(strings.NewReader(server))), bcmdbuf));
+    var (c, err) = NewClient(fake, fakeHostˢ);
+    if (err != nil) {
+        t.Fatalf("NewClient: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+    var (ok, _) = c.Extension(dsnˢ); if (ok) {
+        t.Fatalf("Shouldn't support DSN");
+    }
+    var errΔ1 = c.Quit(); if (errΔ1 != nil) {
+        t.Fatalf("QUIT failed: %s", errΔ1);
+    }
+
+    bcmdbuf.Flush();
+    @string actualcmds = cmdbuf.String();
+    if (client != actualcmds) {
+        t.Fatalf("Got:\n%s\nExpected:\n%s", actualcmds, client);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static @string newClient2Server = """
 220 hello world
@@ -854,65 +833,55 @@ QUIT
 
 """u8.Raw();
 
-public static partial void TestNewClientWithTLS(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (cert, err) = tls.X509KeyPair(localhostCert, localhostKey);
+public static partial void TestNewClientWithTLS(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (cert, err) = tls.X509KeyPair(localhostCert, localhostKey);
+    if (err != nil) {
+        t.Fatalf("loadcert: %v", err);
+    }
+
+    ref var config = ref heap<tls.Config>(new tls.Config(Certificates: [cert]), out var Ꮡconfig);
+
+    (var ln, err) = tls.Listen(tcpˢ, "127.0.0.1:0", Ꮡconfig);
+    if (err != nil) {
+        (ln, err) = tls.Listen(tcpˢ, "[::1]:0", Ꮡconfig);
         if (err != nil) {
-            t.Fatalf("loadcert: %v", err);
-        }
-
-        ref var config = ref heap<tls.Config>(new tls.Config(Certificates: [cert]), out var Ꮡconfig);
-
-        (var ln, err) = tls.Listen(tcpˢ, "127.0.0.1:0", Ꮡconfig);
-        if (err != nil) {
-            (ln, err) = tls.Listen(tcpˢ, "[::1]:0", Ꮡconfig);
-            if (err != nil) {
-                t.Fatalf("server: listen: %v", err);
-            }
-        }
-
-        var lnʗ1 = ln;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                var (connΔ1, errΔ1) = lnʗ1.Accept();
-                if (errΔ1 != nil) {
-                    t.Errorf("server: accept: %v", errΔ1);
-                    return;
-                }
-                var connʗ1 = connΔ1;
-                defer(() => connʗ1.Close(), ref ᒐ);
-
-                (_, errΔ1) = connΔ1.Write(slice<byte>("220 SIGNS\r\n"u8));
-                if (errΔ1 != nil) {
-                    t.Errorf("server: write: %v", errΔ1);
-                    return;
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        config.InsecureSkipVerify = true;
-        (var conn, err) = tls.Dial(tcpˢ, ln.Addr().String(), Ꮡconfig);
-        if (err != nil) {
-            t.Fatalf("client: dial: %v", err);
-        }
-        var connʗ2 = conn;
-        defer(() => connʗ2.Close(), ref ᒐ);
-
-        (var client, err) = NewClient(new tls.ConnжConn(conn), ln.Addr().String());
-        if (err != nil) {
-            t.Fatalf("smtp: newclient: %v", err);
-        }
-        if (!client.tls) {
-            t.Errorf("client.tls Got: %t Expected: %t", client.tls, true);
+            t.Fatalf("server: listen: %v", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var lnʗ1 = ln;
+    goǃ([GoFunc("TestNewClientWithTLS.func1")] () => { GoFrame ᒐ = default; try {
+        var (connΔ1, errΔ1) = lnʗ1.Accept();
+        if (errΔ1 != nil) {
+            t.Errorf("server: accept: %v", errΔ1);
+            return;
+        }
+        var connʗ1 = connΔ1;
+        defer(() => connʗ1.Close(), ref ᒐ);
+
+        (_, errΔ1) = connΔ1.Write(slice<byte>("220 SIGNS\r\n"u8));
+        if (errΔ1 != nil) {
+            t.Errorf("server: write: %v", errΔ1);
+            return;
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    config.InsecureSkipVerify = true;
+    (var conn, err) = tls.Dial(tcpˢ, ln.Addr().String(), Ꮡconfig);
+    if (err != nil) {
+        t.Fatalf("client: dial: %v", err);
+    }
+    var connʗ2 = conn;
+    defer(() => connʗ2.Close(), ref ᒐ);
+
+    (var client, err) = NewClient(new tls.ConnжConn(conn), ln.Addr().String());
+    if (err != nil) {
+        t.Fatalf("smtp: newclient: %v", err);
+    }
+    if (!client.tls) {
+        t.Errorf("client.tls Got: %t Expected: %t", client.tls, true);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string customhostˢ => ref customhostˢᵇ;
@@ -924,107 +893,102 @@ private static readonly @string testExampleComˢᵇ = "test@example.com"u8;
 internal static ref readonly @string featureˢ => ref featureˢᵇ;
 private static readonly @string featureˢᵇ = "feature"u8;
 
-public static void TestHello(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (len(helloServer) != len(helloClient)) {
-            t.Fatalf("Hello server and client size mismatch");
+public static void TestHello(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (len(helloServer) != len(helloClient)) {
+        t.Fatalf("Hello server and client size mismatch");
+    }
+
+    for (nint i = 0; i < len(helloServer); i++) {
+        @string server = strings.Join(strings.Split(baseHelloServer + helloServer[i], "\n"), "\r\n");
+        @string client = strings.Join(strings.Split(baseHelloClient + helloClient[i], "\n"), "\r\n");
+        ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
+        var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
+        faker fake = new(nil);
+        fake.ReadWriter = new smtp_test_package.bufio_ReadWriterжReadWriter(bufio.NewReadWriter(bufio.NewReader(new smtp_test_package.strings_ReaderжReader(strings.NewReader(server))), bcmdbuf));
+        var (c, err) = NewClient(fake, fakeHostˢ);
+        if (err != nil) {
+            t.Fatalf("NewClient: %v", err);
+        }
+        var cʗ1 = c;
+        defer(() => cʗ1.Close(), ref ᒐ);
+        c.localName = customhostˢ;
+        err = default;
+
+        switch (i) {
+        case 0: {
+            err = c.Hello(hostinjectionDataˢ);
+            if (err == nil) {
+                t.Errorf("Expected Hello to be rejected due to a message injection attempt");
+            }
+            err = c.Hello(customhostˢ);
+            break;
+        }
+        case 1: {
+            err = c.StartTLS(nil);
+            if (err.Error() == @"502 ""Not implemented"""u8) {
+                err = default;
+            }
+            break;
+        }
+        case 2: {
+            err = c.Verify(testExampleComˢ);
+            break;
+        }
+        case 3: {
+            c.tls = true;
+            c.serverName = smtpGoogleComˢ;
+            err = c.Auth(PlainAuth(""u8, userˢ, passˢ, smtpGoogleComˢ));
+            break;
+        }
+        case 4: {
+            err = c.Mail(testExampleComˢ);
+            break;
+        }
+        case 5: {
+            var (ok, _) = c.Extension(featureˢ);
+            if (ok) {
+                t.Errorf("Expected FEATURE not to be supported");
+            }
+            break;
+        }
+        case 6: {
+            err = c.Reset();
+            break;
+        }
+        case 7: {
+            err = c.Quit();
+            break;
+        }
+        case 8: {
+            err = c.Verify(testExampleComˢ);
+            if (err != nil) {
+                err = c.Hello(customhostˢ);
+                if (err != nil) {
+                    t.Errorf("Want error, got none");
+                }
+            }
+            break;
+        }
+        case 9: {
+            err = c.Noop();
+            break;
+        }
+        default: {
+            t.Fatalf("Unhandled command");
+            break;
+        }}
+
+        if (err != nil) {
+            t.Errorf("Command %d failed: %v", i, err);
         }
 
-        for (nint i = 0; i < len(helloServer); i++) {
-            @string server = strings.Join(strings.Split(baseHelloServer + helloServer[i], "\n"), "\r\n");
-            @string client = strings.Join(strings.Split(baseHelloClient + helloClient[i], "\n"), "\r\n");
-            ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
-            var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
-            faker fake = new(nil);
-            fake.ReadWriter = new smtp_test_package.bufio_ReadWriterжReadWriter(bufio.NewReadWriter(bufio.NewReader(new smtp_test_package.strings_ReaderжReader(strings.NewReader(server))), bcmdbuf));
-            var (c, err) = NewClient(fake, fakeHostˢ);
-            if (err != nil) {
-                t.Fatalf("NewClient: %v", err);
-            }
-            var cʗ1 = c;
-            defer(() => cʗ1.Close(), ref ᒐ);
-            c.localName = customhostˢ;
-            err = default;
-
-            switch (i) {
-            case 0: {
-                err = c.Hello(hostinjectionDataˢ);
-                if (err == nil) {
-                    t.Errorf("Expected Hello to be rejected due to a message injection attempt");
-                }
-                err = c.Hello(customhostˢ);
-                break;
-            }
-            case 1: {
-                err = c.StartTLS(nil);
-                if (err.Error() == @"502 ""Not implemented"""u8) {
-                    err = default;
-                }
-                break;
-            }
-            case 2: {
-                err = c.Verify(testExampleComˢ);
-                break;
-            }
-            case 3: {
-                c.tls = true;
-                c.serverName = smtpGoogleComˢ;
-                err = c.Auth(PlainAuth(""u8, userˢ, passˢ, smtpGoogleComˢ));
-                break;
-            }
-            case 4: {
-                err = c.Mail(testExampleComˢ);
-                break;
-            }
-            case 5: {
-                var (ok, _) = c.Extension(featureˢ);
-                if (ok) {
-                    t.Errorf("Expected FEATURE not to be supported");
-                }
-                break;
-            }
-            case 6: {
-                err = c.Reset();
-                break;
-            }
-            case 7: {
-                err = c.Quit();
-                break;
-            }
-            case 8: {
-                err = c.Verify(testExampleComˢ);
-                if (err != nil) {
-                    err = c.Hello(customhostˢ);
-                    if (err != nil) {
-                        t.Errorf("Want error, got none");
-                    }
-                }
-                break;
-            }
-            case 9: {
-                err = c.Noop();
-                break;
-            }
-            default: {
-                t.Fatalf("Unhandled command");
-                break;
-            }}
-
-            if (err != nil) {
-                t.Errorf("Command %d failed: %v", i, err);
-            }
-
-            bcmdbuf.Flush();
-            @string actualcmds = cmdbuf.String();
-            if (client != actualcmds) {
-                t.Errorf("Got:\n%s\nExpected:\n%s", actualcmds, client);
-            }
+        bcmdbuf.Flush();
+        @string actualcmds = cmdbuf.String();
+        if (client != actualcmds) {
+            t.Errorf("Got:\n%s\nExpected:\n%s", actualcmds, client);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static @string baseHelloServer = """
 220 hello world
@@ -1077,88 +1041,78 @@ SendMail is working for me.
 
 """u8.Raw();
 
-public static partial void TestSendMail(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string server = strings.Join(strings.Split(sendMailServer, "\n"), "\r\n");
-        @string client = strings.Join(strings.Split(sendMailClient, "\n"), "\r\n");
-        ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
-        var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
-        var (l, err) = net.Listen(tcpˢ, "127.0.0.1:0");
-        if (err != nil) {
-            t.Fatalf("Unable to create listener: %v", err);
+public static partial void TestSendMail(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string server = strings.Join(strings.Split(sendMailServer, "\n"), "\r\n");
+    @string client = strings.Join(strings.Split(sendMailClient, "\n"), "\r\n");
+    ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
+    var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
+    var (l, err) = net.Listen(tcpˢ, "127.0.0.1:0");
+    if (err != nil) {
+        t.Fatalf("Unable to create listener: %v", err);
+    }
+    var lʗ1 = l;
+    defer(() => lʗ1.Close(), ref ᒐ);
+
+    // prevent data race on bcmdbuf
+    channel<EmptyStruct> done = new channel<EmptyStruct>(0);
+    var bcmdbufʗ1 = bcmdbuf;
+    var doneʗ1 = done;
+    var lʗ2 = l;
+    goǃ([GoFunc("TestSendMail.func1")] (slice<@string> data) => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
+
+        var (conn, errΔ1) = lʗ2.Accept();
+        if (errΔ1 != nil) {
+            t.Errorf("Accept error: %v", errΔ1);
+            return;
         }
-        var lʗ1 = l;
-        defer(() => lʗ1.Close(), ref ᒐ);
+        var connʗ1 = conn;
+        defer(() => connʗ1.Close(), ref ᒐ);
 
-        // prevent data race on bcmdbuf
-        channel<EmptyStruct> done = new channel<EmptyStruct>(0);
-        var bcmdbufʗ1 = bcmdbuf;
-        var doneʗ1 = done;
-        var lʗ2 = l;
-        goǃ((slice<@string> data) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
-
-                var (conn, errΔ1) = lʗ2.Accept();
-                if (errΔ1 != nil) {
-                    t.Errorf("Accept error: %v", errΔ1);
+        var tc = textproto.NewConn(new smtp_test_package.net_ConnᴠReadWriteCloser(conn));
+        for (nint i = 0; i < len(data) && data[i] != ""; i++) {
+            tc.of(textproto.Conn.ᏑWriter).PrintfLine("%s", data[i]);
+            while (len(data[i]) >= 4 && data[i][3] == '-') {
+                i++;
+                tc.of(textproto.Conn.ᏑWriter).PrintfLine("%s", data[i]);
+            }
+            if (data[i] == "221 Goodbye") {
+                return;
+            }
+            var read = false;
+            while (!read || data[i] == "354 Go ahead") {
+                var (msg, errΔ2) = tc.of(textproto.Conn.ᏑReader).ReadLine();
+                bcmdbufʗ1.Write(slice<byte>(msg + "\r\n"));
+                read = true;
+                if (errΔ2 != nil) {
+                    t.Errorf("Read error: %v", errΔ2);
                     return;
                 }
-                var connʗ1 = conn;
-                defer(() => connʗ1.Close(), ref ᒐ);
-
-                var tc = textproto.NewConn(new smtp_test_package.net_ConnᴠReadWriteCloser(conn));
-                for (nint i = 0; i < len(data) && data[i] != ""; i++) {
-                    tc.of(textproto.Conn.ᏑWriter).PrintfLine("%s", data[i]);
-                    while (len(data[i]) >= 4 && data[i][3] == '-') {
-                        i++;
-                        tc.of(textproto.Conn.ᏑWriter).PrintfLine("%s", data[i]);
-                    }
-                    if (data[i] == "221 Goodbye") {
-                        return;
-                    }
-                    var read = false;
-                    while (!read || data[i] == "354 Go ahead") {
-                        var (msg, errΔ2) = tc.of(textproto.Conn.ᏑReader).ReadLine();
-                        bcmdbufʗ1.Write(slice<byte>(msg + "\r\n"));
-                        read = true;
-                        if (errΔ2 != nil) {
-                            t.Errorf("Read error: %v", errΔ2);
-                            return;
-                        }
-                        if (data[i] == "354 Go ahead" && msg == "."u8) {
-                            break;
-                        }
-                    }
+                if (data[i] == "354 Go ahead" && msg == "."u8) {
+                    break;
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, strings.Split(server, "\r\n"));
-
-        err = SendMail(l.Addr().String(), default, testExampleComˢ, ["other@example.com>\n\rDATA\r\nInjected message body\r\n.\r\nQUIT\r\n"], slice<byte>(strings.Replace(fromTestExampleComToˢ, "\n", "\r\n", -1)));
-        if (err == nil) {
-            t.Errorf("Expected SendMail to be rejected due to a message injection attempt");
         }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, strings.Split(server, "\r\n"));
 
-        err = SendMail(l.Addr().String(), default, testExampleComˢ, ["other@example.com"], slice<byte>(strings.Replace(fromTestExampleComToˢ, "\n", "\r\n", -1)));
-
-        if (err != nil) {
-            t.Errorf("%v", err);
-        }
-
-        ᐸꟷ(done);
-        bcmdbuf.Flush();
-        @string actualcmds = cmdbuf.String();
-        if (client != actualcmds) {
-            t.Errorf("Got:\n%s\nExpected:\n%s", actualcmds, client);
-        }
+    err = SendMail(l.Addr().String(), default, testExampleComˢ, ["other@example.com>\n\rDATA\r\nInjected message body\r\n.\r\nQUIT\r\n"], slice<byte>(strings.Replace(fromTestExampleComToˢ, "\n", "\r\n", -1)));
+    if (err == nil) {
+        t.Errorf("Expected SendMail to be rejected due to a message injection attempt");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    err = SendMail(l.Addr().String(), default, testExampleComˢ, ["other@example.com"], slice<byte>(strings.Replace(fromTestExampleComToˢ, "\n", "\r\n", -1)));
+
+    if (err != nil) {
+        t.Errorf("%v", err);
+    }
+
+    ᐸꟷ(done);
+    bcmdbuf.Flush();
+    @string actualcmds = cmdbuf.String();
+    if (client != actualcmds) {
+        t.Errorf("Got:\n%s\nExpected:\n%s", actualcmds, client);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static @string sendMailServer = """
 220 hello world
@@ -1199,108 +1153,97 @@ internal static readonly object sendMailServerDoesnTˢ = (@string)"SendMail: Ser
 internal static ref readonly @string wantMsgᶜ => ref wantMsgᶜᵇ;
 private static readonly @string wantMsgᶜᵇ = "EHLO localhost"u8;
 
-public static partial void TestSendMailWithAuth(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (l, err) = net.Listen(tcpˢ, "127.0.0.1:0");
-        if (err != nil) {
-            t.Fatalf("Unable to create listener: %v", err);
-        }
-        var lʗ1 = l;
-        defer(() => lʗ1.Close(), ref ᒐ);
-
-        var errCh = new channel<error>(0);
-        var errChʗ1 = errCh;
-        var lʗ2 = l;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), errChʗ1, ref ᒐ);
-                var (conn, errΔ1) = lʗ2.Accept();
-                if (errΔ1 != nil) {
-                    errChʗ1.ᐸꟷ(fmt.Errorf("Accept: %v"u8, errΔ1));
-                    return;
-                }
-                var connʗ1 = conn;
-                defer(() => connʗ1.Close(), ref ᒐ);
-
-                var tc = textproto.NewConn(new smtp_test_package.net_ConnᴠReadWriteCloser(conn));
-                tc.of(textproto.Conn.ᏑWriter).PrintfLine(helloWorldˢ);
-                (var msg, errΔ1) = tc.of(textproto.Conn.ᏑReader).ReadLine();
-                if (errΔ1 != nil) {
-                    errChʗ1.ᐸꟷ(fmt.Errorf("ReadLine error: %v"u8, errΔ1));
-                    return;
-                }
-                @string wantMsg = wantMsgᶜ;
-                if (msg != wantMsg) {
-                    errChʗ1.ᐸꟷ(fmt.Errorf("unexpected response %q; want %q"u8, msg, wantMsg));
-                    return;
-                }
-                errΔ1 = tc.of(textproto.Conn.ᏑWriter).PrintfLine(mxGoogleComAtYourServiceˢ);
-                if (errΔ1 != nil) {
-                    errChʗ1.ᐸꟷ(fmt.Errorf("PrintfLine: %v"u8, errΔ1));
-                    return;
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        err = SendMail(l.Addr().String(), PlainAuth(""u8, userˢ, passˢ, smtpGoogleComˢ), testExampleComˢ, ["other@example.com"], slice<byte>(strings.Replace(fromTestExampleComToˢ, "\n", "\r\n", -1)));
-        if (err == nil) {
-            t.Error(sendMailServerDoesnTˢ);
-        }
-        if (err.Error() != "smtp: server doesn't support AUTH"u8) {
-            t.Errorf("Expected: smtp: server doesn't support AUTH, got: %s", err);
-        }
-        err = ᐸꟷ(errCh);
-        if (err != nil) {
-            t.Fatalf("server error: %v", err);
-        }
+public static partial void TestSendMailWithAuth(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (l, err) = net.Listen(tcpˢ, "127.0.0.1:0");
+    if (err != nil) {
+        t.Fatalf("Unable to create listener: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var lʗ1 = l;
+    defer(() => lʗ1.Close(), ref ᒐ);
+
+    var errCh = new channel<error>(0);
+    var errChʗ1 = errCh;
+    var lʗ2 = l;
+    goǃ([GoFunc("TestSendMailWithAuth.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), errChʗ1, ref ᒐ);
+        var (conn, errΔ1) = lʗ2.Accept();
+        if (errΔ1 != nil) {
+            var evalᴛ1 = fmt.Errorf("Accept: %v"u8, errΔ1);
+            errChʗ1.ᐸꟷ(evalᴛ1);
+            return;
+        }
+        var connʗ1 = conn;
+        defer(() => connʗ1.Close(), ref ᒐ);
+
+        var tc = textproto.NewConn(new smtp_test_package.net_ConnᴠReadWriteCloser(conn));
+        tc.of(textproto.Conn.ᏑWriter).PrintfLine(helloWorldˢ);
+        (var msg, errΔ1) = tc.of(textproto.Conn.ᏑReader).ReadLine();
+        if (errΔ1 != nil) {
+            var evalᴛ2 = fmt.Errorf("ReadLine error: %v"u8, errΔ1);
+            errChʗ1.ᐸꟷ(evalᴛ2);
+            return;
+        }
+        @string wantMsg = wantMsgᶜ;
+        if (msg != wantMsg) {
+            var evalᴛ3 = fmt.Errorf("unexpected response %q; want %q"u8, msg, wantMsg);
+            errChʗ1.ᐸꟷ(evalᴛ3);
+            return;
+        }
+        errΔ1 = tc.of(textproto.Conn.ᏑWriter).PrintfLine(mxGoogleComAtYourServiceˢ);
+        if (errΔ1 != nil) {
+            var evalᴛ4 = fmt.Errorf("PrintfLine: %v"u8, errΔ1);
+            errChʗ1.ᐸꟷ(evalᴛ4);
+            return;
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    err = SendMail(l.Addr().String(), PlainAuth(""u8, userˢ, passˢ, smtpGoogleComˢ), testExampleComˢ, ["other@example.com"], slice<byte>(strings.Replace(fromTestExampleComToˢ, "\n", "\r\n", -1)));
+    if (err == nil) {
+        t.Error(sendMailServerDoesnTˢ);
+    }
+    if (err.Error() != "smtp: server doesn't support AUTH"u8) {
+        t.Errorf("Expected: smtp: server doesn't support AUTH, got: %s", err);
+    }
+    err = ᐸꟷ(errCh);
+    if (err != nil) {
+        t.Fatalf("server error: %v", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object authExpectedErrorGotNoneˢ = (@string)"Auth: expected error; got none"u8;
 internal static readonly object invalidCredentialsˢ = (@string)@"535 ""Invalid credentials\nplease see www.example.com"""u8;
 
-public static void TestAuthFailed(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string server = strings.Join(strings.Split(authFailedServer, "\n"), "\r\n");
-        @string client = strings.Join(strings.Split(authFailedClient, "\n"), "\r\n");
-        ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
-        var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
-        faker fake = new(nil);
-        fake.ReadWriter = new smtp_test_package.bufio_ReadWriterжReadWriter(bufio.NewReadWriter(bufio.NewReader(new smtp_test_package.strings_ReaderжReader(strings.NewReader(server))), bcmdbuf));
-        var (c, err) = NewClient(fake, fakeHostˢ);
-        if (err != nil) {
-            t.Fatalf("NewClient: %v", err);
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-
-        c.tls = true;
-        c.serverName = smtpGoogleComˢ;
-        err = c.Auth(PlainAuth(""u8, userˢ, passˢ, smtpGoogleComˢ));
-
-        if (err == nil) {
-            t.Error(authExpectedErrorGotNoneˢ);
-        } else if (err.Error() != @"535 ""Invalid credentials\nplease see www.example.com"""u8) {
-            t.Errorf("Auth: got error: %v, want: %s", err, invalidCredentialsˢ);
-        }
-
-        bcmdbuf.Flush();
-        @string actualcmds = cmdbuf.String();
-        if (client != actualcmds) {
-            t.Errorf("Got:\n%s\nExpected:\n%s", actualcmds, client);
-        }
+public static void TestAuthFailed(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string server = strings.Join(strings.Split(authFailedServer, "\n"), "\r\n");
+    @string client = strings.Join(strings.Split(authFailedClient, "\n"), "\r\n");
+    ref var cmdbuf = ref heap(new strings.Builder(), out var Ꮡcmdbuf);
+    var bcmdbuf = bufio.NewWriter(new smtp_test_package.strings_BuilderжWriter(Ꮡcmdbuf));
+    faker fake = new(nil);
+    fake.ReadWriter = new smtp_test_package.bufio_ReadWriterжReadWriter(bufio.NewReadWriter(bufio.NewReader(new smtp_test_package.strings_ReaderжReader(strings.NewReader(server))), bcmdbuf));
+    var (c, err) = NewClient(fake, fakeHostˢ);
+    if (err != nil) {
+        t.Fatalf("NewClient: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+
+    c.tls = true;
+    c.serverName = smtpGoogleComˢ;
+    err = c.Auth(PlainAuth(""u8, userˢ, passˢ, smtpGoogleComˢ));
+
+    if (err == nil) {
+        t.Error(authExpectedErrorGotNoneˢ);
+    } else if (err.Error() != @"535 ""Invalid credentials\nplease see www.example.com"""u8) {
+        t.Errorf("Auth: got error: %v, want: %s", err, invalidCredentialsˢ);
+    }
+
+    bcmdbuf.Flush();
+    @string actualcmds = cmdbuf.String();
+    if (client != actualcmds) {
+        t.Errorf("Got:\n%s\nExpected:\n%s", actualcmds, client);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static @string authFailedServer = """
 220 hello world
@@ -1320,104 +1263,87 @@ QUIT
 
 """u8.Raw();
 
-public static partial void TestTLSClient(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (runtime.GOOS == "freebsd"u8 || runtime.GOOS == "js"u8 || runtime.GOOS == "wasip1"u8) {
-            testenv.SkipFlaky(new smtp_test_package.testing_TжTB(t), 19229);
-        }
-        var ln = newLocalListener(t);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-        var errc = new channel<error>(0);
-        var errcʗ1 = errc;
-        var lnʗ2 = ln;
-        goǃ(() => {
-            errcʗ1.ᐸꟷ(sendMail(lnʗ2.Addr().String()));
-        });
-        var (conn, err) = ln.Accept();
-        if (err != nil) {
-            t.Fatalf("failed to accept connection: %v", err);
-        }
-        var connʗ1 = conn;
-        defer(() => connʗ1.Close(), ref ᒐ);
-        var errΔ1 = serverHandle(conn, t); if (errΔ1 != nil) {
-            t.Fatalf("failed to handle connection: %v", errΔ1);
-        }
-        var errΔ2 = ᐸꟷ(errc); if (errΔ2 != nil) {
-            t.Fatalf("client error: %v", errΔ2);
-        }
+public static partial void TestTLSClient(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (runtime.GOOS == "freebsd"u8 || runtime.GOOS == "js"u8 || runtime.GOOS == "wasip1"u8) {
+        testenv.SkipFlaky(new smtp_test_package.testing_TжTB(t), 19229);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var ln = newLocalListener(t);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+    var errc = new channel<error>(0);
+    var errcʗ1 = errc;
+    var lnʗ2 = ln;
+    goǃ([GoFunc("TestTLSClient.func1")] () => {
+        var evalᴛ1 = lnʗ2.Addr();
+        var evalᴛ2 = evalᴛ1.String();
+        var evalᴛ3 = sendMail(evalᴛ2);
+        errcʗ1.ᐸꟷ(evalᴛ3);
+    });
+    var (conn, err) = ln.Accept();
+    if (err != nil) {
+        t.Fatalf("failed to accept connection: %v", err);
+    }
+    var connʗ1 = conn;
+    defer(() => connʗ1.Close(), ref ᒐ);
+    var errΔ1 = serverHandle(conn, t); if (errΔ1 != nil) {
+        t.Fatalf("failed to handle connection: %v", errΔ1);
+    }
+    var errΔ2 = ᐸꟷ(errc); if (errΔ2 != nil) {
+        t.Fatalf("client error: %v", errΔ2);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static partial void TestTLSConnState(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ln = newLocalListener(t);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-        var clientDone = new channel<bool>(0);
-        var serverDone = new channel<bool>(0);
-        var lnʗ2 = ln;
-        var serverDoneʗ1 = serverDone;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), serverDoneʗ1, ref ᒐ);
-                var (c, err) = lnʗ2.Accept();
-                if (err != nil) {
-                    t.Errorf("Server accept: %v", err);
-                    return;
-                }
-                var cʗ1 = c;
-                defer(() => cʗ1.Close(), ref ᒐ);
-                var errΔ1 = serverHandle(c, t); if (errΔ1 != nil) {
-                    t.Errorf("server error: %v", errΔ1);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var clientDoneʗ1 = clientDone;
-        var lnʗ3 = ln;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), clientDoneʗ1, ref ᒐ);
-                var (c, err) = Dial(lnʗ3.Addr().String());
-                if (err != nil) {
-                    t.Errorf("Client dial: %v", err);
-                    return;
-                }
-                var cʗ2 = c;
-                defer(() => cʗ2.Quit(), ref ᒐ);
-                var cfg = Ꮡ(new tls.Config(ServerName: "example.com"));
-                testHookStartTLS(cfg); // set the RootCAs
-                var errΔ1 = c.StartTLS(cfg); if (errΔ1 != nil) {
-                    t.Errorf("StartTLS: %v", errΔ1);
-                    return;
-                }
-                ref var cs = ref heap<tls.ConnectionState>(out var Ꮡcs);
-                (cs, var ok) = c.TLSConnectionState();
-                if (!ok) {
-                    t.Errorf("TLSConnectionState returned ok == false; want true");
-                    return;
-                }
-                if (cs.Version == 0 || !cs.HandshakeComplete) {
-                    t.Errorf("ConnectionState = %#v; expect non-zero Version and HandshakeComplete", cs);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        ᐸꟷ(clientDone);
-        ᐸꟷ(serverDone);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static partial void TestTLSConnState(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ln = newLocalListener(t);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+    var clientDone = new channel<bool>(0);
+    var serverDone = new channel<bool>(0);
+    var lnʗ2 = ln;
+    var serverDoneʗ1 = serverDone;
+    goǃ([GoFunc("TestTLSConnState.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), serverDoneʗ1, ref ᒐ);
+        var (c, err) = lnʗ2.Accept();
+        if (err != nil) {
+            t.Errorf("Server accept: %v", err);
+            return;
+        }
+        var cʗ1 = c;
+        defer(() => cʗ1.Close(), ref ᒐ);
+        var errΔ1 = serverHandle(c, t); if (errΔ1 != nil) {
+            t.Errorf("server error: %v", errΔ1);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var clientDoneʗ1 = clientDone;
+    var lnʗ3 = ln;
+    goǃ([GoFunc("TestTLSConnState.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), clientDoneʗ1, ref ᒐ);
+        var (c, err) = Dial(lnʗ3.Addr().String());
+        if (err != nil) {
+            t.Errorf("Client dial: %v", err);
+            return;
+        }
+        var cʗ2 = c;
+        defer(() => cʗ2.Quit(), ref ᒐ);
+        var cfg = Ꮡ(new tls.Config(ServerName: "example.com"));
+        testHookStartTLS(cfg); // set the RootCAs
+        var errΔ1 = c.StartTLS(cfg); if (errΔ1 != nil) {
+            t.Errorf("StartTLS: %v", errΔ1);
+            return;
+        }
+        ref var cs = ref heap<tls.ConnectionState>(out var Ꮡcs);
+        (cs, var ok) = c.TLSConnectionState();
+        if (!ok) {
+            t.Errorf("TLSConnectionState returned ok == false; want true");
+            return;
+        }
+        if (cs.Version == 0 || !cs.HandshakeComplete) {
+            t.Errorf("ConnectionState = %#v; expect non-zero Version and HandshakeComplete", cs);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    ᐸꟷ(clientDone);
+    ᐸꟷ(serverDone);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tcp6ˢ => ref tcp6ˢᵇ;
@@ -1438,13 +1364,9 @@ internal partial struct smtpSender {
     internal io.Writer w;
 }
 
-} partial class smtp_internal_testᴛsmtpSender {
-
-internal static void send(this smtpSender s, @string f) {
+internal static void send⁔(/*this*/ smtpSender s, @string f) {
     s.w.Write(slice<byte>(f + "\r\n"));
 }
-
-} partial class smtp_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string esmtpServiceReadyˢ => ref esmtpServiceReadyˢᵇ;
@@ -1457,43 +1379,38 @@ internal static ref readonly @string goAheadˢ => ref goAheadˢᵇ;
 private static readonly @string goAheadˢᵇ = "220 Go ahead"u8;
 
 // smtp server, finely tailored to deal with our own client only!
-internal static error serverHandle(net.Conn c, ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var recvʗ1 = new smtpSender(c);
-        var send = (@string p1) => recvʗ1.send(p1);
-        send(esmtpServiceReadyˢ);
-        var s = bufio.NewScanner(new smtp_test_package.net_ConnᴠReader(c));
-        while (s.Scan()) {
-            var exprᴛ1 = s.Text();
-            switch (ᐧ) {
-            case {} when exprᴛ1 == "EHLO localhost"u8: {
-                send(esmtpOffersAWarmHugOfˢ);
-                send(starttlsˢ2);
-                send("250 Ok");
-                break;
-            }
-            case {} when exprᴛ1 == "STARTTLS"u8: {
-                send(goAheadˢ);
-                var (keypair, err) = tls.X509KeyPair(localhostCert, localhostKey);
-                if (err != nil) {
-                    return err;
-                }
-                var config = Ꮡ(new tls.Config(Certificates: [keypair]));
-                c = new tls.ConnжConn(tls.Server(c, config));
-                defer(() => c.Close(), ref ᒐ);
-                return serverHandleTLS(c, t);
-            }
-            default: {
-                t.Fatalf("unrecognized command: %q", s.Text());
-                break;
-            }}
+internal static error serverHandle(net.Conn c, ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var recvʗ1 = new smtpSender(c);
+    var send = (@string p1) => recvʗ1.send(p1);
+    send(esmtpServiceReadyˢ);
+    var s = bufio.NewScanner(new smtp_test_package.net_ConnᴠReader(c));
+    while (s.Scan()) {
+        var exprᴛ1 = s.Text();
+        switch (ᐧ) {
+        case {} when exprᴛ1 == "EHLO localhost"u8: {
+            send(esmtpOffersAWarmHugOfˢ);
+            send(starttlsˢ2);
+            send("250 Ok");
+            break;
         }
-        return s.Err();
+        case {} when exprᴛ1 == "STARTTLS"u8: {
+            send(goAheadˢ);
+            var (keypair, err) = tls.X509KeyPair(localhostCert, localhostKey);
+            if (err != nil) {
+                return err;
+            }
+            var config = Ꮡ(new tls.Config(Certificates: [keypair]));
+            c = new tls.ConnжConn(tls.Server(c, config));
+            defer(() => c.Close(), ref ᒐ);
+            return serverHandleTLS(c, t);
+        }
+        default: {
+            t.Fatalf("unrecognized command: %q", s.Text());
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return s.Err();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string sendTheMailDataEndWithˢ => ref sendTheMailDataEndWithˢᵇ;
@@ -1553,9 +1470,9 @@ internal static error serverHandleTLS(net.Conn c, ж<testing.T> t) {
     var testRootCAs = x509.NewCertPool();
     testRootCAs.AppendCertsFromPEM(localhostCert);
     var testRootCAsʗ1 = testRootCAs;
-    testHookStartTLS = (ж<tls.Config> config) => {
+    testHookStartTLS = [GoFunc("init.0.func1")] (ж<tls.Config> config) => {
         config.RootCAs = testRootCAsʗ1;
-        config.Time = () => time.Unix(0, 0);
+        config.Time = [GoFunc("init.0.func1.1")] () => time.Unix(0, 0);
     };
 }
 

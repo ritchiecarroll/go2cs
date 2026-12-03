@@ -103,8 +103,8 @@ internal static ref readonly @string supportedVersionsˢ => ref supportedVersion
 private static readonly @string supportedVersionsˢᵇ = "supported versions"u8;
 
 public static void TestFIPSServerProtocolVersion(ж<testing.T> t) {
-    void test(ж<testing.T> tΔ1, @string name, uint16 v, @string msg) {
-        tΔ1.Run(name, (ж<testing.T> tΔ2) => {
+    [GoFunc("TestFIPSServerProtocolVersion.func1")] void test(ж<testing.T> tΔ1, @string name, uint16 v, @string msg) {
+        tΔ1.Run(name, [GoFunc("TestFIPSServerProtocolVersion.func1.1")] (ж<testing.T> tΔ2) => {
             var serverConfig = testConfigFIPS140.Clone();
             serverConfig.MinVersion = VersionSSL30;
             var clientConfig = testConfigFIPS140.Clone();
@@ -127,7 +127,7 @@ public static void TestFIPSServerProtocolVersion(ж<testing.T> t) {
     }
 
     var testʗ1 = test;
-    runWithFIPSDisabled(t, (ж<testing.T> tΔ3) => {
+    runWithFIPSDisabled(t, [GoFunc("TestFIPSServerProtocolVersion.func2")] (ж<testing.T> tΔ3) => {
         testʗ1(tΔ3, versionTLS10ˢ, VersionTLS10, ""u8);
         testʗ1(tΔ3, versionTLS11ˢ, VersionTLS11, ""u8);
         testʗ1(tΔ3, versionTLS12ˢ, VersionTLS12, ""u8);
@@ -135,7 +135,7 @@ public static void TestFIPSServerProtocolVersion(ж<testing.T> t) {
     });
 
     var testʗ2 = test;
-    runWithFIPSEnabled(t, (ж<testing.T> tΔ4) => {
+    runWithFIPSEnabled(t, [GoFunc("TestFIPSServerProtocolVersion.func3")] (ж<testing.T> tΔ4) => {
         testʗ2(tΔ4, versionTLS10ˢ, VersionTLS10, supportedVersionsˢ);
         testʗ2(tΔ4, versionTLS11ˢ, VersionTLS11, supportedVersionsˢ);
         testʗ2(tΔ4, versionTLS12ˢ, VersionTLS12, ""u8);
@@ -261,14 +261,17 @@ public static void TestFIPSServerCipherSuites(ж<testing.T> t) {
         }
         serverConfig.BuildNameToCertificate();
         var serverConfigʗ1 = serverConfig;
-        t.Run(fmt.Sprintf("suite=%s"u8, CipherSuiteName(id)), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("suite=%s"u8, CipherSuiteName(id)), [GoFunc("TestFIPSServerCipherSuites.func1")] (ж<testing.T> tΔ1) => {
+            var evalᴛ1 = new slice<byte>(32);
+            var evalᴛ2 = defaultCurvePreferences();
+            var evalᴛ3 = generateKeyShare(CurveP256);
             var clientHello = Ꮡ(new clientHelloMsg(
                 vers: VersionTLS12,
-                random: new slice<byte>(32),
+                random: evalᴛ1,
                 cipherSuites: [id],
                 compressionMethods: [compressionNone],
-                supportedCurves: defaultCurvePreferences(),
-                keyShares: slice<global::go.crypto.tls_package.keyShare>([generateKeyShare(CurveP256)]),
+                supportedCurves: evalᴛ2,
+                keyShares: slice<global::go.crypto.tls_package.keyShare>([evalᴛ3]),
                 supportedPoints: [pointFormatUncompressed],
                 supportedVersions: [VersionTLS12],
                 supportedSignatureAlgorithms: allowedSignatureAlgorithmsFIPS
@@ -279,13 +282,13 @@ public static void TestFIPSServerCipherSuites(ж<testing.T> t) {
 
             var clientHelloʗ1 = clientHello;
             var serverConfigʗ2 = serverConfigʗ1;
-            runWithFIPSDisabled(tΔ1, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
+            runWithFIPSDisabled(tΔ1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestFIPSServerCipherSuites.func1.1")] (ж<testing.T> tΔ2) => {
                 testClientHello(tΔ2, serverConfigʗ2, new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(clientHelloʗ1));
             });
 
             var clientHelloʗ2 = clientHello;
             var serverConfigʗ3 = serverConfigʗ1;
-            runWithFIPSEnabled(tΔ1, (ж<testing.T> tΔ3) => {
+            runWithFIPSEnabled(tΔ1, [GoFunc("TestFIPSServerCipherSuites.func1.2")] (ж<testing.T> tΔ3) => {
                 @string msg = ""u8;
                 if (!isFIPSCipherSuite(id)) {
                     msg = noCipherSuiteSupportedByˢ;
@@ -307,13 +310,13 @@ public static void TestFIPSServerCurves(ж<testing.T> t) {
 
     foreach (var (_, curveid) in range(defaultCurvePreferences())) {
         var serverConfigʗ1 = serverConfig;
-        t.Run(fmt.Sprintf("curve=%v"u8, curveid), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("curve=%v"u8, curveid), [GoFunc("TestFIPSServerCurves.func1")] (ж<testing.T> tΔ1) => {
             var clientConfig = testConfigFIPS140.Clone();
             clientConfig.CurvePreferences = [curveid];
 
             var clientConfigʗ1 = clientConfig;
             var serverConfigʗ2 = serverConfigʗ1;
-            runWithFIPSDisabled(tΔ1, (ж<testing.T> tΔ2) => {
+            runWithFIPSDisabled(tΔ1, [GoFunc("TestFIPSServerCurves.func1.1")] (ж<testing.T> tΔ2) => {
                 var (_, _, err) = testHandshake(tΔ2, clientConfigʗ1, serverConfigʗ2); if (err != nil) {
                     tΔ2.Fatalf("got error: %v, expected success", err);
                 }
@@ -322,7 +325,7 @@ public static void TestFIPSServerCurves(ж<testing.T> t) {
             // With fipstls forced, bad curves should be rejected.
             var clientConfigʗ2 = clientConfig;
             var serverConfigʗ3 = serverConfigʗ1;
-            runWithFIPSEnabled(tΔ1, (ж<testing.T> tΔ3) => {
+            runWithFIPSEnabled(tΔ1, [GoFunc("TestFIPSServerCurves.func1.2")] (ж<testing.T> tΔ3) => {
                 var (_, _, err) = testHandshake(tΔ3, clientConfigʗ2, serverConfigʗ3);
                 if (err != nil && isFIPSCurve(curveid)) {
                     tΔ3.Fatalf("got error: %v, expected success", err);
@@ -349,8 +352,9 @@ internal static partial (error clientErr, error serverErr) fipsHandshake(ж<test
     var cʗ1 = c;
     var clientʗ1 = client;
     var doneʗ1 = done;
-    goǃ(() => {
-        doneʗ1.ᐸꟷ(clientʗ1.Handshake());
+    goǃ([GoFunc("fipsHandshake.func1")] () => {
+        var evalᴛ1 = clientʗ1.Handshake();
+        doneʗ1.ᐸꟷ(evalᴛ1);
         cʗ1.Close();
     });
     serverErr = server.Handshake();
@@ -363,145 +367,135 @@ internal static partial (error clientErr, error serverErr) fipsHandshake(ж<test
 internal static ref readonly @string tlssha11ˢ => ref tlssha11ˢᵇ;
 private static readonly @string tlssha11ˢᵇ = "tlssha1=1"u8;
 
-public static void TestFIPSServerSignatureAndHash(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            testingOnlySupportedSignatureAlgorithms = default;
-        }, ref ᒐ);
-        defer((@string godebug) => {
-            os.Setenv(godebugˢ, godebug);
-        }, os.Getenv(godebugˢ), ref ᒐ);
-        os.Setenv(godebugˢ, tlssha11ˢ);
+public static void TestFIPSServerSignatureAndHash(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestFIPSServerSignatureAndHash.func1")] () => {
+        testingOnlySupportedSignatureAlgorithms = default;
+    }, ref ᒐ);
+    defer([GoFunc("TestFIPSServerSignatureAndHash.func2")] (@string godebug) => {
+        os.Setenv(godebugˢ, godebug);
+    }, os.Getenv(godebugˢ), ref ᒐ);
+    os.Setenv(godebugˢ, tlssha11ˢ);
 
-        foreach (var (_, sigHash) in range(defaultSupportedSignatureAlgorithms())) {
-            t.Run(fmt.Sprintf("%v"u8, sigHash), (ж<testing.T> tΔ1) => {
-                var serverConfig = testConfigFIPS140.Clone();
-                serverConfig.Certificates = new slice<global::go.crypto.tls_package.Certificate>(1);
+    foreach (var (_, sigHash) in range(defaultSupportedSignatureAlgorithms())) {
+        t.Run(fmt.Sprintf("%v"u8, sigHash), [GoFunc("TestFIPSServerSignatureAndHash.func3")] (ж<testing.T> tΔ1) => {
+            var serverConfig = testConfigFIPS140.Clone();
+            serverConfig.Certificates = new slice<global::go.crypto.tls_package.Certificate>(1);
 
-                testingOnlySupportedSignatureAlgorithms = [sigHash];
+            testingOnlySupportedSignatureAlgorithms = [sigHash];
 
-                var (sigType, _, _) = typeAndHashFromSignatureScheme(sigHash);
-                switch (sigType) {
-                case signaturePKCS1v15 or signatureRSAPSS: {
-                    serverConfig.CipherSuites = [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256];
-                    serverConfig.Certificates[0].ΔCertificate = [testRSAPSS2048Certificate];
-                    serverConfig.Certificates[0].PrivateKey = testRSAPSS2048PrivateKey.OrTypedNil();
-                    break;
+            var (sigType, _, _) = typeAndHashFromSignatureScheme(sigHash);
+            switch (sigType) {
+            case signaturePKCS1v15 or signatureRSAPSS: {
+                serverConfig.CipherSuites = [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256];
+                serverConfig.Certificates[0].ΔCertificate = [testRSAPSS2048Certificate];
+                serverConfig.Certificates[0].PrivateKey = testRSAPSS2048PrivateKey.OrTypedNil();
+                break;
+            }
+            case signatureEd25519: {
+                serverConfig.CipherSuites = [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256];
+                serverConfig.Certificates[0].ΔCertificate = [testEd25519Certificate];
+                serverConfig.Certificates[0].PrivateKey = testEd25519PrivateKey;
+                break;
+            }
+            case signatureECDSA: {
+                serverConfig.CipherSuites = [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256];
+                serverConfig.Certificates[0].ΔCertificate = [testECDSACertificate];
+                serverConfig.Certificates[0].PrivateKey = testECDSAPrivateKey.OrTypedNil();
+                break;
+            }}
+            serverConfig.BuildNameToCertificate();
+            // PKCS#1 v1.5 signature algorithms can't be used standalone in TLS
+            // 1.3, and the ECDSA ones bind to the curve used.
+            serverConfig.MaxVersion = VersionTLS12;
+
+            var serverConfigʗ1 = serverConfig;
+            runWithFIPSDisabled(tΔ1, [GoFunc("TestFIPSServerSignatureAndHash.func3.1")] (ж<testing.T> tΔ2) => {
+                var (clientErr, serverErr) = fipsHandshake(tΔ2, testConfigFIPS140, serverConfigʗ1);
+                if (clientErr != nil) {
+                    tΔ2.Fatalf("expected handshake with %v to succeed; client error: %v; server error: %v", sigHash, clientErr, serverErr);
                 }
-                case signatureEd25519: {
-                    serverConfig.CipherSuites = [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256];
-                    serverConfig.Certificates[0].ΔCertificate = [testEd25519Certificate];
-                    serverConfig.Certificates[0].PrivateKey = testEd25519PrivateKey;
-                    break;
-                }
-                case signatureECDSA: {
-                    serverConfig.CipherSuites = [TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256];
-                    serverConfig.Certificates[0].ΔCertificate = [testECDSACertificate];
-                    serverConfig.Certificates[0].PrivateKey = testECDSAPrivateKey.OrTypedNil();
-                    break;
-                }}
-                serverConfig.BuildNameToCertificate();
-                // PKCS#1 v1.5 signature algorithms can't be used standalone in TLS
-                // 1.3, and the ECDSA ones bind to the curve used.
-                serverConfig.MaxVersion = VersionTLS12;
-
-                var serverConfigʗ1 = serverConfig;
-                runWithFIPSDisabled(tΔ1, (ж<testing.T> tΔ2) => {
-                    var (clientErr, serverErr) = fipsHandshake(tΔ2, testConfigFIPS140, serverConfigʗ1);
-                    if (clientErr != nil) {
-                        tΔ2.Fatalf("expected handshake with %v to succeed; client error: %v; server error: %v", sigHash, clientErr, serverErr);
-                    }
-                });
-
-                // With fipstls forced, bad curves should be rejected.
-                var serverConfigʗ2 = serverConfig;
-                runWithFIPSEnabled(tΔ1, (ж<testing.T> tΔ3) => {
-                    var (clientErr, _) = fipsHandshake(tΔ3, testConfigFIPS140, serverConfigʗ2);
-                    if (isFIPSSignatureScheme(sigHash)) {
-                        if (clientErr != nil) {
-                            tΔ3.Fatalf("expected handshake with %v to succeed; err=%v", sigHash, clientErr);
-                        }
-                    } else {
-                        if (clientErr == nil) {
-                            tΔ3.Fatalf("expected handshake with %v to fail, but it succeeded", sigHash);
-                        }
-                    }
-                });
             });
-        }
 
-        if (!fips140.Enforced()) {
-            rerunWithFIPS140Enforced(t);
-        }
+            // With fipstls forced, bad curves should be rejected.
+            var serverConfigʗ2 = serverConfig;
+            runWithFIPSEnabled(tΔ1, [GoFunc("TestFIPSServerSignatureAndHash.func3.2")] (ж<testing.T> tΔ3) => {
+                var (clientErr, _) = fipsHandshake(tΔ3, testConfigFIPS140, serverConfigʗ2);
+                if (isFIPSSignatureScheme(sigHash)) {
+                    if (clientErr != nil) {
+                        tΔ3.Fatalf("expected handshake with %v to succeed; err=%v", sigHash, clientErr);
+                    }
+                } else {
+                    if (clientErr == nil) {
+                        tΔ3.Fatalf("expected handshake with %v to fail, but it succeeded", sigHash);
+                    }
+                }
+            });
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    if (!fips140.Enforced()) {
+        rerunWithFIPS140Enforced(t);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestFIPSClientHello(ж<testing.T> t) {
     runWithFIPSEnabled(t, testFIPSClientHello);
 }
 
-internal static partial void testFIPSClientHello(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that no matter what we put in the client config,
-        // the client does not offer non-FIPS configurations.
+internal static partial void testFIPSClientHello(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Test that no matter what we put in the client config,
+    // the client does not offer non-FIPS configurations.
 
-        var (c, s) = net.Pipe();
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-        var sʗ1 = s;
-        defer(() => sʗ1.Close(), ref ᒐ);
+    var (c, s) = net.Pipe();
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+    var sʗ1 = s;
+    defer(() => sʗ1.Close(), ref ᒐ);
 
-        var clientConfig = testConfigFIPS140.Clone();
-        // All sorts of traps for the client to avoid.
-        clientConfig.MinVersion = VersionSSL30;
-        clientConfig.MaxVersion = VersionTLS13;
-        clientConfig.CipherSuites = allCipherSuites();
-        clientConfig.CurvePreferences = defaultCurvePreferences();
+    var clientConfig = testConfigFIPS140.Clone();
+    // All sorts of traps for the client to avoid.
+    clientConfig.MinVersion = VersionSSL30;
+    clientConfig.MaxVersion = VersionTLS13;
+    clientConfig.CipherSuites = allCipherSuites();
+    clientConfig.CurvePreferences = defaultCurvePreferences();
 
-        var cʗ2 = c;
-        var clientConfigʗ1 = clientConfig;
-        goǃ(ᴛ0 => ᴛ0.Handshake(), Client(cʗ2, clientConfigʗ1));
-        var srv = Server(s, testConfigFIPS140);
-        var (msg, err) = srv.readHandshake(default);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var (hello, ok) = msg._<ж<global::go.crypto.tls_package.clientHelloMsg>>(ᐧ);
-        if (!ok) {
-            t.Fatalf("unexpected message type %T", msg);
-        }
+    var cʗ2 = c;
+    var clientConfigʗ1 = clientConfig;
+    goǃ(ᴛ0 => ᴛ0.Handshake(), Client(cʗ2, clientConfigʗ1));
+    var srv = Server(s, testConfigFIPS140);
+    var (msg, err) = srv.readHandshake(default);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var (hello, ok) = msg._<ж<global::go.crypto.tls_package.clientHelloMsg>>(ᐧ);
+    if (!ok) {
+        t.Fatalf("unexpected message type %T", msg);
+    }
 
-        if (!isFIPSVersion(hello.vers)) {
-            t.Errorf("client vers=%#x", hello.vers);
-        }
-        foreach (var (_, v) in range(hello.supportedVersions)) {
-            if (!isFIPSVersion(v)) {
-                t.Errorf("client offered disallowed version %#x", v);
-            }
-        }
-        foreach (var (_, id) in range(hello.cipherSuites)) {
-            if (!isFIPSCipherSuite(id)) {
-                t.Errorf("client offered disallowed suite %v", CipherSuiteName(id));
-            }
-        }
-        foreach (var (_, id) in range(hello.supportedCurves)) {
-            if (!isFIPSCurve(id)) {
-                t.Errorf("client offered disallowed curve %v", id);
-            }
-        }
-        foreach (var (_, sigHash) in range(hello.supportedSignatureAlgorithms)) {
-            if (!isFIPSSignatureScheme(sigHash)) {
-                t.Errorf("client offered disallowed signature-and-hash %v", sigHash);
-            }
+    if (!isFIPSVersion(hello.vers)) {
+        t.Errorf("client vers=%#x", hello.vers);
+    }
+    foreach (var (_, v) in range(hello.supportedVersions)) {
+        if (!isFIPSVersion(v)) {
+            t.Errorf("client offered disallowed version %#x", v);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    foreach (var (_, id) in range(hello.cipherSuites)) {
+        if (!isFIPSCipherSuite(id)) {
+            t.Errorf("client offered disallowed suite %v", CipherSuiteName(id));
+        }
+    }
+    foreach (var (_, id) in range(hello.supportedCurves)) {
+        if (!isFIPSCurve(id)) {
+            t.Errorf("client offered disallowed curve %v", id);
+        }
+    }
+    foreach (var (_, sigHash) in range(hello.supportedSignatureAlgorithms)) {
+        if (!isFIPSSignatureScheme(sigHash)) {
+            t.Errorf("client offered disallowed signature-and-hash %v", sigHash);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string m1R1ˢ => ref m1R1ˢᵇ;
@@ -560,7 +554,7 @@ public static void TestFIPSCertAlgs(ж<testing.T> t) {
     var L2_I = fipsCert(t, l2Iˢ, fipsRSAKey(t, 1024).OrTypedNil(), I_R1, fipsCertLeaf);
 
     // client verifying server cert
-    void testServerCert(ж<testing.T> tΔ1, @string desc, ж<Δx509.CertPool> pool, any key, slice<slice<byte>> list, bool ok) {
+    [GoFunc("TestFIPSCertAlgs.func1")] void testServerCert(ж<testing.T> tΔ1, @string desc, ж<Δx509.CertPool> pool, any key, slice<slice<byte>> list, bool ok) {
         var clientConfig = testConfigFIPS140.Clone();
         clientConfig.RootCAs = pool;
         clientConfig.InsecureSkipVerify = false;
@@ -588,7 +582,7 @@ public static void TestFIPSCertAlgs(ж<testing.T> t) {
     }
 
     // server verifying client cert
-    void testClientCert(ж<testing.T> tΔ2, @string desc, ж<Δx509.CertPool> pool, any key, slice<slice<byte>> list, bool ok) {
+    [GoFunc("TestFIPSCertAlgs.func2")] void testClientCert(ж<testing.T> tΔ2, @string desc, ж<Δx509.CertPool> pool, any key, slice<slice<byte>> list, bool ok) {
         var clientConfig = testConfigFIPS140.Clone();
         clientConfig.ServerName = exampleComˢ;
         clientConfig.Certificates = [new(ΔCertificate: list, PrivateKey: key)];
@@ -624,7 +618,7 @@ public static void TestFIPSCertAlgs(ж<testing.T> t) {
     var r1poolʗ1 = r1pool;
     var testClientCertʗ1 = testClientCert;
     var testServerCertʗ1 = testServerCert;
-    runWithFIPSDisabled(t, (ж<testing.T> tΔ3) => {
+    runWithFIPSDisabled(t, [GoFunc("TestFIPSCertAlgs.func3")] (ж<testing.T> tΔ3) => {
         testServerCertʗ1(tΔ3, basicˢ, r1poolʗ1, L2_Iʗ1.key, [L2_Iʗ1.der, I_R1ʗ1.der], true);
         testClientCertʗ1(tΔ3, basicClientCertˢ, r1poolʗ1, L2_Iʗ1.key, [L2_Iʗ1.der, I_R1ʗ1.der], true);
     });
@@ -634,7 +628,7 @@ public static void TestFIPSCertAlgs(ж<testing.T> t) {
     var r1poolʗ2 = r1pool;
     var testClientCertʗ2 = testClientCert;
     var testServerCertʗ2 = testServerCert;
-    runWithFIPSEnabled(t, (ж<testing.T> tΔ4) => {
+    runWithFIPSEnabled(t, [GoFunc("TestFIPSCertAlgs.func4")] (ж<testing.T> tΔ4) => {
         testServerCertʗ2(tΔ4, basicFipsˢ, r1poolʗ2, L2_Iʗ2.key, [L2_Iʗ2.der, I_R1ʗ2.der], false);
         testClientCertʗ2(tΔ4, basicFipsClientCertˢ, r1poolʗ2, L2_Iʗ2.key, [L2_Iʗ2.der, I_R1ʗ2.der], false);
     });
@@ -660,7 +654,7 @@ public static void TestFIPSCertAlgs(ж<testing.T> t) {
             @string listName = leaf.name;
             var reachableʗ1 = reachable;
             var reachableFIPSʗ1 = reachableFIPS;
-            void addList(nint cond, ж<fipsCertificate> c) {
+            [GoFunc("TestFIPSCertAlgs.func5")] void addList(nint cond, ж<fipsCertificate> c) {
                 if (cond != 0) {
                     Ꮡlist.ValueSlot = append(Ꮡlist.ValueSlot, c.der);
                     listName += ","u8 + c.name;
@@ -687,7 +681,7 @@ public static void TestFIPSCertAlgs(ж<testing.T> t) {
                 var poolʗ1 = pool;
                 var reachableʗ2 = reachable;
                 var reachableFIPSʗ2 = reachableFIPS;
-                void addRoot(nint cond, ж<fipsCertificate> c) {
+                [GoFunc("TestFIPSCertAlgs.func6")] void addRoot(nint cond, ж<fipsCertificate> c) {
                     if (cond != 0) {
                         rootName += ","u8 + c.name;
                         poolʗ1.AddCert(c.cert);
@@ -706,7 +700,7 @@ public static void TestFIPSCertAlgs(ж<testing.T> t) {
                 var poolʗ2 = pool;
                 var testClientCertʗ3 = testClientCert;
                 var testServerCertʗ3 = testServerCert;
-                runWithFIPSDisabled(t, (ж<testing.T> tΔ5) => {
+                runWithFIPSDisabled(t, [GoFunc("TestFIPSCertAlgs.func7")] (ж<testing.T> tΔ5) => {
                     testServerCertʗ3(tΔ5, listName + "->" + rootName[1..], poolʗ2, Ꮡleaf.ValueSlot.key, Ꮡlist.ValueSlot, shouldVerify);
                     testClientCertʗ3(tΔ5, listName + "->" + rootName[1..] + "(client cert)", poolʗ2, Ꮡleaf.ValueSlot.key, Ꮡlist.ValueSlot, shouldVerify);
                 });
@@ -714,7 +708,7 @@ public static void TestFIPSCertAlgs(ж<testing.T> t) {
                 var poolʗ3 = pool;
                 var testClientCertʗ4 = testClientCert;
                 var testServerCertʗ4 = testServerCert;
-                runWithFIPSEnabled(t, (ж<testing.T> tΔ6) => {
+                runWithFIPSEnabled(t, [GoFunc("TestFIPSCertAlgs.func8")] (ж<testing.T> tΔ6) => {
                     testServerCertʗ4(tΔ6, listName + "->" + rootName[1..] + " (fips)", poolʗ3, Ꮡleaf.ValueSlot.key, Ꮡlist.ValueSlot, shouldVerifyFIPS);
                     testClientCertʗ4(tΔ6, listName + "->" + rootName[1..] + " (fips, client cert)", poolʗ3, Ꮡleaf.ValueSlot.key, Ꮡlist.ValueSlot, shouldVerifyFIPS);
                 });
@@ -822,7 +816,7 @@ internal static ж<fipsCertificate> fipsCert(ж<testing.T> t, @string name, any 
     ref var fipsOK = ref heap<bool>((mode & (nint)fipsCertFIPSOK) != 0, out var ᏑfipsOK);
     var certʗ1 = cert;
     var fipsOKʗ1 = fipsOK;
-    runWithFIPSEnabled(t, (ж<testing.T> tΔ1) => {
+    runWithFIPSEnabled(t, [GoFunc("fipsCert.func1")] (ж<testing.T> tΔ1) => {
         if (isCertificateAllowedFIPS(ref (certʗ1).DerefOrNull()) != fipsOKʗ1) {
             tΔ1.Errorf("fipsAllowCert(cert with %s key) = %v, want %v", desc, !fipsOKʗ1, fipsOKʗ1);
         }

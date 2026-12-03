@@ -23,7 +23,6 @@ using go.net;
 using go.net.http;
 using go.runtime;
 using static go.encoding.json_package;
-using static json_internal_test_package;
 
 partial class json_internal_test_package {
 
@@ -49,17 +48,13 @@ public partial struct CasePos {
     internal array<uintptr> pc = new(1);
 }
 
-} partial class json_internal_testᴛCasePos {
-
-public static @string String(this CasePos pos) {
+internal static @string String⁔(/*this*/ CasePos pos) {
     pos = pos.ΔClone();
 
     var frames = runtime.CallersFrames(pos.pc[..]);
     var (frame, _) = frames.Next();
     return fmt.Sprintf("%s:%d"u8, path.Base(frame.File), frame.Line);
 }
-
-} partial class json_internal_test_package {
 
 // Test values for the stream test.
 // One of each JSON kind.
@@ -118,42 +113,37 @@ internal partial struct TestEncoderErrorAndReuseEncodeState_Data /*dyn*/ {
     public nint I;
 }
 
-public static void TestEncoderErrorAndReuseEncodeState(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Disable the GC temporarily to prevent encodeState's in Pool being cleaned away during the test.
-        nint percent = debug.SetGCPercent(-1);
-        defer(debug.SetGCPercent, percent, ref ᒐ);
-        ref var dummy = ref heap<TestEncoderErrorAndReuseEncodeState_Dummy>(new TestEncoderErrorAndReuseEncodeState_Dummy(Name: "Dummy"), out var Ꮡdummy);
-        dummy.Next = Ꮡdummy;
+public static void TestEncoderErrorAndReuseEncodeState(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Disable the GC temporarily to prevent encodeState's in Pool being cleaned away during the test.
+    nint percent = debug.SetGCPercent(-1);
+    defer(debug.SetGCPercent, percent, ref ᒐ);
+    ref var dummy = ref heap<TestEncoderErrorAndReuseEncodeState_Dummy>(new TestEncoderErrorAndReuseEncodeState_Dummy(Name: "Dummy"), out var Ꮡdummy);
+    dummy.Next = Ꮡdummy;
 
-        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-        var enc = NewEncoder(new json_test_package.bytes_BufferжWriter(Ꮡbuf));
-        {
-            var err = enc.Encode(dummy); if (err == nil) {
-                t.Errorf("Encode(dummy) error: got nil, want non-nil");
-            }
-        }
-        var want = new TestEncoderErrorAndReuseEncodeState_Data(A: "a", I: 1);
-        {
-            var err = enc.Encode(want); if (err != nil) {
-                t.Errorf("Marshal error: %v", err);
-            }
-        }
-
-        ref var got = ref heap(new TestEncoderErrorAndReuseEncodeState_Data(), out var Ꮡgot);
-        {
-            var err = Unmarshal(buf.Bytes(), Ꮡgot); if (err != nil) {
-                t.Errorf("Unmarshal error: %v", err);
-            }
-        }
-        if (got != want) {
-            t.Errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %v\n\twant: %v", got, want);
+    ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+    var enc = NewEncoder(new json_test_package.bytes_BufferжWriter(Ꮡbuf));
+    {
+        var err = enc.Encode(dummy); if (err == nil) {
+            t.Errorf("Encode(dummy) error: got nil, want non-nil");
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var want = new TestEncoderErrorAndReuseEncodeState_Data(A: "a", I: 1);
+    {
+        var err = enc.Encode(want); if (err != nil) {
+            t.Errorf("Marshal error: %v", err);
+        }
+    }
+
+    ref var got = ref heap(new TestEncoderErrorAndReuseEncodeState_Data(), out var Ꮡgot);
+    {
+        var err = Unmarshal(buf.Bytes(), Ꮡgot); if (err != nil) {
+            t.Errorf("Unmarshal error: %v", err);
+        }
+    }
+    if (got != want) {
+        t.Errorf("Marshal/Unmarshal roundtrip:\n\tgot:  %v\n\twant: %v", got, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static @string streamEncodedIndent = """
 0.1
@@ -190,23 +180,15 @@ public static void TestEncoderIndent(ж<testing.T> t) {
 
 internal partial struct strMarshaler /*@string*/;
 
-} partial class json_internal_testᴛstrMarshaler {
-
-internal static (slice<byte>, error) MarshalJSON(this strMarshaler s) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ strMarshaler s) {
     return (slice<byte>((@string)s), default);
 }
-
-} partial class json_internal_test_package {
 
 internal partial struct strPtrMarshaler /*@string*/;
 
-} partial class json_internal_testᴛstrPtrMarshaler {
-
-internal static (slice<byte>, error) MarshalJSON(this ref strPtrMarshaler s) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ ref strPtrMarshaler s) {
     return (slice<byte>((@string)s), default);
 }
-
-} partial class json_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tagStructˢ => ref tagStructˢᵇ;
@@ -275,30 +257,30 @@ public static void TestEncoderSetEscapeHTML(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestEncoderSetEscapeHTML.func1")] (ж<testing.T> tΔ1) => {
             ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
             var enc = NewEncoder(new json_test_package.strings_BuilderжWriter(Ꮡbuf));
             {
                 var err = enc.Encode(ttʗ1.v); if (err != nil) {
-                    tΔ1.Fatalf("%s: Encode(%s) error: %s", ttʗ1.Where, ttʗ1.Name, err);
+                    tΔ1.Fatalf("%s: Encode(%s) error: %s", ttʗ1.Where.ΔClone(), ttʗ1.Name, err);
                 }
             }
             {
                 @string got = strings.TrimSpace(buf.String()); if (got != ttʗ1.wantEscape) {
-                    tΔ1.Errorf("%s: Encode(%s):\n\tgot:  %s\n\twant: %s", ttʗ1.Where, ttʗ1.Name, got, ttʗ1.wantEscape);
+                    tΔ1.Errorf("%s: Encode(%s):\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), ttʗ1.Name, got, ttʗ1.wantEscape);
                 }
             }
             buf.Reset();
             enc.SetEscapeHTML(false);
             {
                 var err = enc.Encode(ttʗ1.v); if (err != nil) {
-                    tΔ1.Fatalf("%s: SetEscapeHTML(false) Encode(%s) error: %s", ttʗ1.Where, ttʗ1.Name, err);
+                    tΔ1.Fatalf("%s: SetEscapeHTML(false) Encode(%s) error: %s", ttʗ1.Where.ΔClone(), ttʗ1.Name, err);
                 }
             }
             {
                 @string got = strings.TrimSpace(buf.String()); if (got != ttʗ1.want) {
                     tΔ1.Errorf("%s: SetEscapeHTML(false) Encode(%s):\n\tgot:  %s\n\twant: %s",
-                        ttʗ1.Where, ttʗ1.Name, got, ttʗ1.want);
+                        ttʗ1.Where.ΔClone(), ttʗ1.Name, got, ttʗ1.want);
                 }
             }
         });
@@ -465,7 +447,7 @@ public static void TestBlocking(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestBlocking.func1")] (ж<testing.T> tΔ1) => {
             var (r, w) = net.Pipe();
             var wʗ1 = w;
             goǃ(ᴛ1 => wʗ1.Write(ᴛ1), slice<byte>(ttʗ1.@in));
@@ -474,7 +456,7 @@ public static void TestBlocking(ж<testing.T> t) {
             // If Decode reads beyond what w.Write writes above,
             // it will block, and the test will deadlock.
             var err = NewDecoder(new json_test_package.net_ConnᴠReader(r)).Decode(Ꮡval); if (err != nil) {
-                tΔ1.Errorf("%s: NewDecoder(%s).Decode error: %v", ttʗ1.Where, ttʗ1.@in, err);
+                tΔ1.Errorf("%s: NewDecoder(%s).Decode error: %v", ttʗ1.Where.ΔClone(), ttʗ1.@in, err);
             }
             r.Close();
             w.Close();
@@ -575,7 +557,7 @@ public static void TestDecodeInStream(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestDecodeInStream.func1")] (ж<testing.T> tΔ1) => {
             var dec = NewDecoder(new json_test_package.strings_ReaderжReader(strings.NewReader(ttʗ1.json)));
             foreach (var (i, vᴛ2) in range(ttʗ1.expTokens)) {
                 var want = vᴛ2;
@@ -590,7 +572,7 @@ public static void TestDecodeInStream(ж<testing.T> t) {
                     break;
                 }}
                 var gotΔ1 = dec.More(); if (gotΔ1 != wantMore) {
-                    tΔ1.Fatalf("%s:\n\tinput: %s\n\tdec.More() = %v, want %v (next token: %T(%v))", ttʗ1.Where, ttʗ1.json, gotΔ1, wantMore, want, want);
+                    tΔ1.Fatalf("%s:\n\tinput: %s\n\tdec.More() = %v, want %v (next token: %T(%v))", ttʗ1.Where.ΔClone(), ttʗ1.json, gotΔ1, wantMore, want, want);
                 }
 
                 if (want._<decodeThis>(out var dt)) {
@@ -601,14 +583,14 @@ public static void TestDecodeInStream(ж<testing.T> t) {
                 }
                 if (want._<error>(out var errWant)) {
                     if (err == nil || !reflect.DeepEqual(err, errWant)) {
-                        tΔ1.Fatalf("%s:\n\tinput: %s\n\tgot error:  %v\n\twant error: %v", ttʗ1.Where, ttʗ1.json, err, errWant);
+                        tΔ1.Fatalf("%s:\n\tinput: %s\n\tgot error:  %v\n\twant error: %v", ttʗ1.Where.ΔClone(), ttʗ1.json, err, errWant);
                     }
                     break;
                 } else if (err != nil) {
-                    tΔ1.Fatalf("%s:\n\tinput: %s\n\tgot error:  %v\n\twant error: nil", ttʗ1.Where, ttʗ1.json, err);
+                    tΔ1.Fatalf("%s:\n\tinput: %s\n\tgot error:  %v\n\twant error: nil", ttʗ1.Where.ΔClone(), ttʗ1.json, err);
                 }
                 if (!reflect.DeepEqual(got, want)) {
-                    tΔ1.Fatalf("%s: token %d:\n\tinput: %s\n\tgot:  %T(%v)\n\twant: %T(%v)", ttʗ1.Where, i, ttʗ1.json, got, got, want, want);
+                    tΔ1.Fatalf("%s: token %d:\n\tinput: %s\n\tgot:  %T(%v)\n\twant: %T(%v)", ttʗ1.Where.ΔClone(), i, ttʗ1.json, got, got, want, want);
                 }
             }
         });
@@ -624,43 +606,38 @@ internal partial struct TestHTTPDecoding_foo /*dyn*/ {
 }
 
 // Test from golang.org/issue/11893
-public static void TestHTTPDecoding(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string raw = rawᶜ1;
+public static void TestHTTPDecoding(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string raw = rawᶜ1;
 
-        var ts = httptest.NewServer(new json_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc((http.ResponseWriter w, ж<http.Request> r) => {
-            w.Write(slice<byte>(raw));
-        })));
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
-        var (res, err) = http.Get(ts.URL);
-        if (err != nil) {
-            log.Fatalf("http.Get error: %v", err);
-        }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-
-        ref var foo = ref heap<TestHTTPDecoding_foo>(new TestHTTPDecoding_foo(), out var Ꮡfoo);
-
-        var d = NewDecoder(new json_test_package.io_ReadCloserᴠReader(res.Body));
-        err = d.Decode(Ꮡfoo);
-        if (err != nil) {
-            t.Fatalf("Decode error: %v", err);
-        }
-        if (foo.Foo != "bar"u8) {
-            t.Errorf(@"Decode: got %q, want ""bar""", foo.Foo);
-        }
-
-        // make sure we get the EOF the second time
-        err = d.Decode(Ꮡfoo);
-        if (!AreEqual(err, io.EOF)) {
-            t.Errorf("Decode error:\n\tgot:  %v\n\twant: io.EOF", err);
-        }
+    var ts = httptest.NewServer(new json_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("TestHTTPDecoding.func1")] (http.ResponseWriter w, ж<http.Request> r) => {
+        w.Write(slice<byte>(raw));
+    })));
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
+    var (res, err) = http.Get(ts.URL);
+    if (err != nil) {
+        log.Fatalf("http.Get error: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+
+    ref var foo = ref heap<TestHTTPDecoding_foo>(new TestHTTPDecoding_foo(), out var Ꮡfoo);
+
+    var d = NewDecoder(new json_test_package.io_ReadCloserᴠReader(res.Body));
+    err = d.Decode(Ꮡfoo);
+    if (err != nil) {
+        t.Fatalf("Decode error: %v", err);
+    }
+    if (foo.Foo != "bar"u8) {
+        t.Errorf(@"Decode: got %q, want ""bar""", foo.Foo);
+    }
+
+    // make sure we get the EOF the second time
+    err = d.Decode(Ꮡfoo);
+    if (!AreEqual(err, io.EOF)) {
+        t.Errorf("Decode error:\n\tgot:  %v\n\twant: io.EOF", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestTokenTruncation_tests /*dyn*/ {
     internal @string @in;
@@ -727,7 +704,7 @@ public static void TestDecoderInputOffset(ж<testing.T> t) {
 
     var d = NewDecoder(new json_test_package.strings_ReaderжReader(strings.NewReader(input)));
     var dʗ1 = d;
-    void checkOffset() {
+    [GoFunc("TestDecoderInputOffset.func1")] void checkOffset() {
         t.Helper();
         var got = dʗ1.InputOffset();
         if (len(ᏑwantOffsets.ValueSlot) == 0) {
@@ -740,7 +717,7 @@ public static void TestDecoderInputOffset(ж<testing.T> t) {
         ᏑwantOffsets.ValueSlot = ᏑwantOffsets.ValueSlot[1..];
     }
     var dʗ2 = d;
-    void checkMore() {
+    [GoFunc("TestDecoderInputOffset.func2")] void checkMore() {
         t.Helper();
         var got = dʗ2.More();
         if (len(ᏑwantMores.ValueSlot) == 0) {

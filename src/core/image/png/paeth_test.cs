@@ -36,10 +36,12 @@ internal static uint8 slowPaeth(uint8 a, uint8 b, uint8 c) {
 // slowFilterPaeth is a slow but simple implementation of func filterPaeth.
 internal static void slowFilterPaeth(slice<byte> cdat, slice<byte> pdat, nint bytesPerPixel) {
     for (nint i = 0; i < bytesPerPixel; i++) {
-        cdat[i] += paeth(0, pdat[i], 0);
+        var evalᴛ1 = paeth(0, pdat[i], 0);
+        cdat[i] += evalᴛ1;
     }
     for (nint i = bytesPerPixel; i < len(cdat); i++) {
-        cdat[i] += paeth(cdat[i - bytesPerPixel], pdat[i], pdat[i - bytesPerPixel]);
+        var evalᴛ2 = paeth(cdat[i - bytesPerPixel], pdat[i], pdat[i - bytesPerPixel]);
+        cdat[i] += evalᴛ2;
     }
 }
 

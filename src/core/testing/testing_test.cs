@@ -27,7 +27,7 @@ using go.os;
 using io;
 using iter = iter_package;
 using path;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class testing_test_package {
 
@@ -64,8 +64,8 @@ private static readonly @string testˢᵇ = "test"u8;
 public static void TestTempDirInCleanup(ж<testing.T> t) {
     @string dir = default;
 
-    t.Run(testˢ, (ж<testing.T> tΔ1) => {
-        tΔ1.Cleanup(() => {
+    t.Run(testˢ, [GoFunc("TestTempDirInCleanup.func1")] (ж<testing.T> tΔ1) => {
+        tΔ1.Cleanup([GoFunc("TestTempDirInCleanup.func1.1")] () => {
             dir = tΔ1.TempDir();
         });
         _ = tΔ1.TempDir();
@@ -84,8 +84,8 @@ public static void TestTempDirInCleanup(ж<testing.T> t) {
 private static readonly object subTestFailureInAˢ = (@string)"Sub test failure in a benchmark"u8;
 
 public static void TestTempDirInBenchmark(ж<testing.T> t) {
-    testing.Benchmark((ж<testing.B> b) => {
-        if (!b.Run(testˢ, (ж<testing.B> bΔ1) => {
+    testing.Benchmark([GoFunc("TestTempDirInBenchmark.func1")] (ж<testing.B> b) => {
+        if (!b.Run(testˢ, [GoFunc("TestTempDirInBenchmark.func1.1")] (ж<testing.B> bΔ1) => {
             // Add a loop so that the test won't fail. See issue 38677.
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 _ = bΔ1.TempDir();
@@ -138,10 +138,10 @@ private static readonly @string txtˢᵇ = "*.txt"u8;
 internal static void testTempDir(ж<testing.T> t) {
     var dirCh = new channel<@string>(1);
     var dirChʗ1 = dirCh;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("testTempDir.func1")] () => {
         // Verify directory has been removed.
         var dirChᴛ1 = dirChʗ1;
-        switch (trySelect(ᐸꟷ(dirChᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(dirChᴛ1, ꓸꓸꓸ))) {
         case 0 when dirChᴛ1.ꟷᐳ(out var dirΔ1): {
             var (fiΔ1, errΔ1) = Δos.Stat(dirΔ1);
             if (Δos.IsNotExist(errΔ1)) {
@@ -151,7 +151,8 @@ internal static void testTempDir(ж<testing.T> t) {
             if (errΔ1 != nil) {
                 t.Fatal(errΔ1);
             }
-            t.Errorf("directory %q still exists: %v, isDir=%v", dirΔ1, fiΔ1, fiΔ1.IsDir());
+            var evalᴛ1 = fiΔ1.IsDir();
+            t.Errorf("directory %q still exists: %v, isDir=%v", dirΔ1, fiΔ1, evalᴛ1);
             break;
         }
         default: {
@@ -201,43 +202,38 @@ private static readonly @string customGotmpdirTestˢᵇ = "custom-gotmpdir-test"
 private static ref readonly @string gotmpdirˢ => ref gotmpdirˢᵇ;
 private static readonly @string gotmpdirˢᵇ = "GOTMPDIR"u8;
 
-public static void TestTempDirGOTMPDIR(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // The first call to t.TempDir will create a parent temporary directory
-        // that will contain all temporary directories created by TempDir.
-        //
-        // Use os.TempDir (not t.TempDir) to get a temporary directory,
-        // set GOTMPDIR to that directory,
-        // and then verify that t.TempDir creates a directory in GOTMPDIR.
-        @string customTmpDir = filepath.Join(Δos.TempDir(), customGotmpdirTestˢ);
-        var errΔ1 = Δos.MkdirAll(customTmpDir, 511); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        defer(Δos.RemoveAll, customTmpDir, ref ᒐ);
-
-        t.Setenv(gotmpdirˢ, customTmpDir);
-
-        @string dir = t.TempDir();
-        if (dir == ""u8) {
-            t.Fatal(expectedDirˢ);
-        }
-
-        if (!strings.HasPrefix(dir, customTmpDir)) {
-            t.Errorf("TempDir did not use GOTMPDIR: got %q, want prefix %q", dir, customTmpDir);
-        }
-
-        var (fi, err) = Δos.Stat(dir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (!fi.IsDir()) {
-            t.Errorf("dir %q is not a dir", dir);
-        }
+public static void TestTempDirGOTMPDIR(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // The first call to t.TempDir will create a parent temporary directory
+    // that will contain all temporary directories created by TempDir.
+    //
+    // Use os.TempDir (not t.TempDir) to get a temporary directory,
+    // set GOTMPDIR to that directory,
+    // and then verify that t.TempDir creates a directory in GOTMPDIR.
+    @string customTmpDir = filepath.Join(Δos.TempDir(), customGotmpdirTestˢ);
+    var errΔ1 = Δos.MkdirAll(customTmpDir, 511); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Δos.RemoveAll, customTmpDir, ref ᒐ);
+
+    t.Setenv(gotmpdirˢ, customTmpDir);
+
+    @string dir = t.TempDir();
+    if (dir == ""u8) {
+        t.Fatal(expectedDirˢ);
+    }
+
+    if (!strings.HasPrefix(dir, customTmpDir)) {
+        t.Errorf("TempDir did not use GOTMPDIR: got %q, want prefix %q", dir, customTmpDir);
+    }
+
+    var (fi, err) = Δos.Stat(dir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (!fi.IsDir()) {
+        t.Errorf("dir %q is not a dir", dir);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestSetenv_tests /*dyn*/ {
     internal @string name;
@@ -285,7 +281,7 @@ public static void TestSetenv(ж<testing.T> t) {
         }
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestSetenv.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Setenv(testʗ1.key, testʗ1.newValue);
             if (Δos.Getenv(testʗ1.key) != testʗ1.newValue) {
                 tΔ1.Fatalf("unexpected value after t.Setenv: got %s, want %s", Δos.Getenv(testʗ1.key), testʗ1.newValue);
@@ -302,43 +298,28 @@ public static void TestSetenv(ж<testing.T> t) {
     }
 }
 
-internal static void expectParallelConflict(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+internal static void expectParallelConflict(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-        @string want = testing.ParallelConflict;
-        var got = recover(calledByDefer); if (!AreEqual(got, want)) {
-            t.Fatalf("expected panic; got %#v want %q", got, want);
-        }
+    @string want = testing.ParallelConflict;
+    var got = recover(calledByDefer); if (!AreEqual(got, want)) {
+        t.Fatalf("expected panic; got %#v want %q", got, want);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void testWithParallelAfter(ж<testing.T> t, Action<ж<testing.T>> fn) {
-    GoFrame ᒐ = default;
-    try {
-        defer(expectParallelConflict, t, ref ᒐ, recovers: true);
+internal static void testWithParallelAfter(ж<testing.T> t, Action<ж<testing.T>> fn) { GoFrame ᒐ = default; try {
+    defer(expectParallelConflict, t, ref ᒐ, recovers: true);
 
-        fn(t);
-        t.Parallel();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    fn(t);
+    t.Parallel();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void testWithParallelBefore(ж<testing.T> t, Action<ж<testing.T>> fn) {
-    GoFrame ᒐ = default;
-    try {
-        defer(expectParallelConflict, t, ref ᒐ, recovers: true);
+internal static void testWithParallelBefore(ж<testing.T> t, Action<ж<testing.T>> fn) { GoFrame ᒐ = default; try {
+    defer(expectParallelConflict, t, ref ᒐ, recovers: true);
 
-        t.Parallel();
-        fn(t);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    t.Parallel();
+    fn(t);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string childˢ => ref childˢᵇ;
@@ -347,16 +328,11 @@ private static readonly @string childˢᵇ = "child"u8;
 internal static void testWithParallelParentBefore(ж<testing.T> t, Action<ж<testing.T>> fn) {
     t.Parallel();
 
-    t.Run(childˢ, (ж<testing.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            defer(expectParallelConflict, tΔ1, ref ᒐ, recovers: true);
+    t.Run(childˢ, [GoFunc("testWithParallelParentBefore.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+        defer(expectParallelConflict, tΔ1, ref ᒐ, recovers: true);
 
-            fn(tΔ1);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        fn(tΔ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -366,17 +342,12 @@ private static readonly @string grandChildˢᵇ = "grand-child"u8;
 internal static void testWithParallelGrandParentBefore(ж<testing.T> t, Action<ж<testing.T>> fn) {
     t.Parallel();
 
-    t.Run(childˢ, (ж<testing.T> tΔ1) => {
-        tΔ1.Run(grandChildˢ, (ж<testing.T> tΔ2) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(expectParallelConflict, tΔ2, ref ᒐ, recovers: true);
+    t.Run(childˢ, [GoFunc("testWithParallelGrandParentBefore.func1")] (ж<testing.T> tΔ1) => {
+        tΔ1.Run(grandChildˢ, [GoFunc("testWithParallelGrandParentBefore.func1.1")] (ж<testing.T> tΔ2) => { GoFrame ᒐ = default; try {
+            defer(expectParallelConflict, tΔ2, ref ᒐ, recovers: true);
 
-                fn(tΔ2);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            fn(tΔ2);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     });
 }
 
@@ -437,103 +408,98 @@ internal partial struct TestChdir_type /*dyn*/ {
     internal bool extraChdir;
 }
 
-public static void TestChdir(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (oldDir, err) = Δos.Getwd();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(Δos.Chdir, oldDir, ref ᒐ);
+public static void TestChdir(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (oldDir, err) = Δos.Getwd();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    defer(Δos.Chdir, oldDir, ref ᒐ);
 
-        // The "relative" test case relies on tmp not being a symlink.
-        (var tmp, err) = filepath.EvalSymlinks(t.TempDir());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var rel, err) = filepath.Rel(oldDir, tmp);
-        if (err != nil) {
-            // If GOROOT is on C: volume and tmp is on the D: volume, there
-            // is no relative path between them, so skip that test case.
-            rel = skipˢ;
-        }
+    // The "relative" test case relies on tmp not being a symlink.
+    (var tmp, err) = filepath.EvalSymlinks(t.TempDir());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var rel, err) = filepath.Rel(oldDir, tmp);
+    if (err != nil) {
+        // If GOROOT is on C: volume and tmp is on the D: volume, there
+        // is no relative path between them, so skip that test case.
+        rel = skipˢ;
+    }
 
-        foreach (var (_, vᴛ1) in range(slice<TestChdir_type>([
-            new(
-                name: "absolute",
-                dir: tmp,
-                pwd: tmp
-            ),
-            new(
-                name: "relative",
-                dir: rel,
-                pwd: tmp
-            ),
-            new(
-                name: "current (absolute)",
-                dir: oldDir,
-                pwd: oldDir
-            ),
-            new(
-                name: "current (relative) with extra os.Chdir",
-                dir: ".",
-                pwd: oldDir,
+    foreach (var (_, vᴛ1) in range(slice<TestChdir_type>([
+        new(
+            name: "absolute",
+            dir: tmp,
+            pwd: tmp
+        ),
+        new(
+            name: "relative",
+            dir: rel,
+            pwd: tmp
+        ),
+        new(
+            name: "current (absolute)",
+            dir: oldDir,
+            pwd: oldDir
+        ),
+        new(
+            name: "current (relative) with extra os.Chdir",
+            dir: ".",
+            pwd: oldDir,
 
-                extraChdir: true
-            )
-        ]))) {
-            ref var tc = ref heap(new TestChdir_type(), out var Ꮡtc);
-            tc = vᴛ1;
+            extraChdir: true
+        )
+    ]))) {
+        ref var tc = ref heap(new TestChdir_type(), out var Ꮡtc);
+        tc = vᴛ1;
 
-            var tcʗ1 = tc;
-            t.Run(tc.name, (ж<testing.T> tΔ1) => {
-                if (tcʗ1.dir == "skip"u8) {
-                    tΔ1.Skipf("skipping test because there is no relative path between %s and %s", oldDir, tmp);
-                }
-                if (!filepath.IsAbs(tcʗ1.pwd)) {
-                    tΔ1.Fatalf("Bad tc.pwd: %q (must be absolute)", tcʗ1.pwd);
-                }
-
-                tΔ1.Chdir(tcʗ1.dir);
-
-                var (newDirΔ1, errΔ1) = Δos.Getwd();
-                if (errΔ1 != nil) {
-                    tΔ1.Fatal(errΔ1);
-                }
-                if (newDirΔ1 != tcʗ1.pwd) {
-                    tΔ1.Fatalf("failed to chdir to %q: getwd: got %q, want %q", tcʗ1.dir, newDirΔ1, tcʗ1.pwd);
-                }
-
-                var exprᴛ1 = Δruntime.GOOS;
-                switch (ᐧ) {
-                case {} when exprᴛ1 == "windows"u8 || exprᴛ1 == "plan9"u8: {
-                    // Windows and Plan 9 do not use the PWD variable.
-                    break;
-                }
-                default: {
-                    @string pwd = Δos.Getenv(pwdˢ); if (pwd != tcʗ1.pwd) {
-                        tΔ1.Fatalf("PWD: got %q, want %q", pwd, tcʗ1.pwd);
-                    }
-                    break;
-                }}
-
-                if (tcʗ1.extraChdir) {
-                    Δos.Chdir("..");
-                }
-            });
-
-            var (newDir, errΔ2) = Δos.Getwd();
-            if (errΔ2 != nil) {
-                t.Fatal(errΔ2);
+        var tcʗ1 = tc;
+        t.Run(tc.name, [GoFunc("TestChdir.func1")] (ж<testing.T> tΔ1) => {
+            if (tcʗ1.dir == "skip"u8) {
+                tΔ1.Skipf("skipping test because there is no relative path between %s and %s", oldDir, tmp);
             }
-            if (newDir != oldDir) {
-                t.Fatalf("failed to restore wd to %s: getwd: %s", oldDir, newDir);
+            if (!filepath.IsAbs(tcʗ1.pwd)) {
+                tΔ1.Fatalf("Bad tc.pwd: %q (must be absolute)", tcʗ1.pwd);
             }
+
+            tΔ1.Chdir(tcʗ1.dir);
+
+            var (newDirΔ1, errΔ1) = Δos.Getwd();
+            if (errΔ1 != nil) {
+                tΔ1.Fatal(errΔ1);
+            }
+            if (newDirΔ1 != tcʗ1.pwd) {
+                tΔ1.Fatalf("failed to chdir to %q: getwd: got %q, want %q", tcʗ1.dir, newDirΔ1, tcʗ1.pwd);
+            }
+
+            var exprᴛ1 = Δruntime.GOOS;
+            switch (ᐧ) {
+            case {} when exprᴛ1 == "windows"u8 || exprᴛ1 == "plan9"u8: {
+                // Windows and Plan 9 do not use the PWD variable.
+                break;
+            }
+            default: {
+                @string pwd = Δos.Getenv(pwdˢ); if (pwd != tcʗ1.pwd) {
+                    tΔ1.Fatalf("PWD: got %q, want %q", pwd, tcʗ1.pwd);
+                }
+                break;
+            }}
+
+            if (tcʗ1.extraChdir) {
+                Δos.Chdir("..");
+            }
+        });
+
+        var (newDir, errΔ2) = Δos.Getwd();
+        if (errΔ2 != nil) {
+            t.Fatal(errΔ2);
+        }
+        if (newDir != oldDir) {
+            t.Fatalf("failed to restore wd to %s: getwd: %s", oldDir, newDir);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // testingTrueInInit is part of TestTesting.
 internal static bool testingTrueInInit = false;
@@ -637,7 +603,7 @@ internal static partial void doRace() {
     nint x = default;
     var c1 = new channel<bool>(0);
     var c1ʗ1 = c1;
-    goǃ(() => {
+    goǃ([GoFunc("doRace.func1")] () => {
         x = 1; // racy write
         c1ʗ1.ᐸꟷ(true);
     });
@@ -654,7 +620,7 @@ private static readonly @string testRaceReportsˢᵇ = "TestRaceReports"u8;
 public static void TestRaceReports(ж<testing.T> t) {
     if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
         // Generate a race detector report in a sub test.
-        t.Run(subˢ2, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+        t.Run(subˢ2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestRaceReports.func1")] (ж<testing.T> tΔ1) => {
             doRace();
         });
         return;
@@ -706,15 +672,15 @@ public static void TestRaceSubReports(ж<testing.T> t) {
         t.Parallel();
         var c1 = new channel<bool>(1);
         var c1ʗ1 = c1;
-        t.Run(subˢ, (ж<testing.T> tΔ1) => {
+        t.Run(subˢ, [GoFunc("TestRaceSubReports.func1")] (ж<testing.T> tΔ1) => {
             var c1ʗ2 = c1ʗ1;
-            tΔ1.Run(subsub1ˢ, (ж<testing.T> tΔ2) => {
+            tΔ1.Run(subsub1ˢ, [GoFunc("TestRaceSubReports.func1.1")] (ж<testing.T> tΔ2) => {
                 tΔ2.Parallel();
                 doRace();
                 c1ʗ2.ᐸꟷ(true);
             });
             var c1ʗ3 = c1ʗ1;
-            tΔ1.Run(subsub2ˢ, (ж<testing.T> tΔ3) => {
+            tΔ1.Run(subsub2ˢ, [GoFunc("TestRaceSubReports.func1.2")] (ж<testing.T> tΔ3) => {
                 tΔ3.Parallel();
                 doRace();
                 ᐸꟷ(c1ʗ3);
@@ -759,7 +725,7 @@ public static void TestRaceInCleanup(ж<testing.T> t) {
     if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
         t.Cleanup(doRace);
         t.Parallel();
-        t.Run(subˢ, (ж<testing.T> tΔ1) => {
+        t.Run(subˢ, [GoFunc("TestRaceInCleanup.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             // No race should be reported for sub.
         });
@@ -800,9 +766,9 @@ private static readonly @string testDeepSubtestRaceˢᵇ = "TestDeepSubtestRace"
 
 public static void TestDeepSubtestRace(ж<testing.T> t) {
     if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
-        t.Run(subˢ, (ж<testing.T> tΔ1) => {
-            tΔ1.Run(subsubˢ, (ж<testing.T> tΔ2) => {
-                tΔ2.Run(subsubsubˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ3) => {
+        t.Run(subˢ, [GoFunc("TestDeepSubtestRace.func1")] (ж<testing.T> tΔ1) => {
+            tΔ1.Run(subsubˢ, [GoFunc("TestDeepSubtestRace.func1.1")] (ж<testing.T> tΔ2) => {
+                tΔ2.Run(subsubsubˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestDeepSubtestRace.func1.1.1")] (ж<testing.T> tΔ3) => {
                     doRace();
                 });
             });
@@ -830,22 +796,22 @@ public static partial void TestRaceDuringParallelFailsAllSubtests(ж<testing.T> 
         Ꮡready.Add(2);
         var done = new channel<EmptyStruct>(0);
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestRaceDuringParallelFailsAllSubtests.func1")] () => {
             Ꮡready.Wait();
             doRace(); // This race happens while both subtests are running.
             close(doneʗ1);
         });
 
         var doneʗ2 = done;
-        t.Run(subˢ, (ж<testing.T> tΔ1) => {
+        t.Run(subˢ, [GoFunc("TestRaceDuringParallelFailsAllSubtests.func2")] (ж<testing.T> tΔ1) => {
             var doneʗ3 = doneʗ2;
-            tΔ1.Run(subsub1ˢ, (ж<testing.T> tΔ2) => {
+            tΔ1.Run(subsub1ˢ, [GoFunc("TestRaceDuringParallelFailsAllSubtests.func2.1")] (ж<testing.T> tΔ2) => {
                 tΔ2.Parallel();
                 Ꮡready.Done();
                 ᐸꟷ(doneʗ3);
             });
             var doneʗ4 = doneʗ2;
-            tΔ1.Run(subsub2ˢ, (ж<testing.T> tΔ3) => {
+            tΔ1.Run(subsub2ˢ, [GoFunc("TestRaceDuringParallelFailsAllSubtests.func2.2")] (ж<testing.T> tΔ3) => {
                 tΔ3.Parallel();
                 Ꮡready.Done();
                 ᐸꟷ(doneʗ4);
@@ -874,7 +840,7 @@ private static readonly @string testRaceBeforeParallelˢᵇ = "TestRaceBeforePar
 
 public static void TestRaceBeforeParallel(ж<testing.T> t) {
     if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
-        t.Run(subˢ, (ж<testing.T> tΔ1) => {
+        t.Run(subˢ, [GoFunc("TestRaceBeforeParallel.func1")] (ж<testing.T> tΔ1) => {
             doRace();
             tΔ1.Parallel();
         });
@@ -1005,7 +971,7 @@ public static void BenchmarkSubRacy(ж<testing.B> b) {
         b.Skipf("skipping intentionally-racy benchmark");
     }
 
-    b.Run(nonRacyˢ, (ж<testing.B> bΔ1) => {
+    b.Run(nonRacyˢ, [GoFunc("BenchmarkSubRacy.func1")] (ж<testing.B> bΔ1) => {
         nint tot = 0;
         for (nint i = 0; i < (~bΔ1).N; i++) {
             tot++;
@@ -1013,13 +979,13 @@ public static void BenchmarkSubRacy(ж<testing.B> b) {
         _ = tot;
     });
 
-    b.Run(racyˢ, (ж<testing.B> bΔ2) => {
+    b.Run(racyˢ, [GoFunc("BenchmarkSubRacy.func2")] (ж<testing.B> bΔ2) => {
         for (nint i = 0; i < (~bΔ2).N; i++) {
             doRace();
         }
     });
 
-    b.Run(racyBLoopˢ, (ж<testing.B> bΔ3) => {
+    b.Run(racyBLoopˢ, [GoFunc("BenchmarkSubRacy.func3")] (ж<testing.B> bΔ3) => {
         while (bΔ3.Loop()) {
             doRace();
         }
@@ -1041,10 +1007,10 @@ public static void TestRunningTests(ж<testing.T> t) {
 
     if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
         for (nint i = 0; i < 2; i++) {
-            t.Run(fmt.Sprintf("outer%d"u8, i), (ж<testing.T> tΔ1) => {
+            t.Run(fmt.Sprintf("outer%d"u8, i), [GoFunc("TestRunningTests.func1")] (ж<testing.T> tΔ1) => {
                 tΔ1.Parallel();
                 for (nint j = 0; j < 2; j++) {
-                    tΔ1.Run(fmt.Sprintf("inner%d"u8, j), (ж<testing.T> tΔ2) => {
+                    tΔ1.Run(fmt.Sprintf("inner%d"u8, j), [GoFunc("TestRunningTests.func1.1")] (ж<testing.T> tΔ2) => {
                         tΔ2.Parallel();
                         for (;;) {
                             time.Sleep(1 * time.Millisecond);
@@ -1095,18 +1061,18 @@ public static void TestRunningTestsInCleanup(ж<testing.T> t) {
 
     if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
         for (nint i = 0; i < 2; i++) {
-            t.Run(fmt.Sprintf("outer%d"u8, i), (ж<testing.T> tΔ1) => {
+            t.Run(fmt.Sprintf("outer%d"u8, i), [GoFunc("TestRunningTestsInCleanup.func1")] (ж<testing.T> tΔ1) => {
                 // Not parallel: we expect to see only one outer test,
                 // stuck in cleanup after its subtest finishes.
 
-                tΔ1.Cleanup(() => {
+                tΔ1.Cleanup([GoFunc("TestRunningTestsInCleanup.func1.1")] () => {
                     for (;;) {
                         time.Sleep(1 * time.Millisecond);
                     }
                 });
 
                 for (nint j = 0; j < 2; j++) {
-                    tΔ1.Run(fmt.Sprintf("inner%d"u8, j), (ж<testing.T> tΔ2) => {
+                    tΔ1.Run(fmt.Sprintf("inner%d"u8, j), [GoFunc("TestRunningTestsInCleanup.func1.2")] (ж<testing.T> tΔ2) => {
                         tΔ2.Parallel();
                     });
                 }
@@ -1150,25 +1116,38 @@ public static void TestRunningTestsInCleanup(ж<testing.T> t) {
 
 internal static (slice<@string> runningTests, bool ok) parseRunningTests(slice<byte> @out) {
     slice<@string> runningTests = default;
+    bool ok = default;
 
     var inRunningTests = false;
-    foreach (var line in range<@string>(strings.SplitSeq((@string)@out, "\n").Invoke)) {
+    // for line := range strings.SplitSeq(string(out), "\n")
+    var seqᴛ1 = strings.SplitSeq((@string)@out, "\n");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("parseRunningTests-range1")] (@string line) => {
+        rangeᴛ1.Enter();
         if (inRunningTests) {
             // Package testing adds one tab, the panic printer adds another.
             var (trimmed, okΔ1) = strings.CutPrefix(line, "\t\t"); if (okΔ1) {
                 var (name, _, okΔ2) = strings.Cut(trimmed, " "); if (okΔ2) {
                     runningTests = append(runningTests, name);
-                    continue;
+                    return rangeᴛ1.Continue();
                 }
             }
 
             // This line is not the name of a running test.
-            return (runningTests, true);
+            (runningTests, ok) = (runningTests, true);
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
 
         if (strings.TrimSpace(line) == "running tests:"u8) {
             inRunningTests = true;
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (runningTests, ok);
     }
 
     return (default, false);
@@ -1185,7 +1164,7 @@ public static partial void TestConcurrentRun(ж<testing.T> t) {
         Ꮡready.Add(1);
         Ꮡdone.Add(1);
         var blockʗ1 = block;
-        goǃ((ᴛ1, ᴛ2) => t.Run(ᴛ1, ᴛ2), (@string)"", (ж<testing.T> _) => {
+        goǃ((ᴛ1, ᴛ2) => t.Run(ᴛ1, ᴛ2), (@string)"", [GoFunc("TestConcurrentRun.func1")] (ж<testing.T> _) => {
             Ꮡready.Done();
             ᐸꟷ(blockʗ1);
             Ꮡdone.Done();
@@ -1208,9 +1187,9 @@ public static void TestParentRun(ж<testing.T> t1) {
     // Regression test for https://go.dev/issue/64402:
     // this deadlocked after https://go.dev/cl/506755.
 
-    t1.Run(outerˢ, (ж<testing.T> t2) => {
+    t1.Run(outerˢ, [GoFunc("TestParentRun.func1")] (ж<testing.T> t2) => {
         t2.Log(helloOuterˢ);
-        t1.Run(notInnerˢ, (ж<testing.T> t3) => { // Note: this is t1.Run, not t2.Run.
+        t1.Run(notInnerˢ, [GoFunc("TestParentRun.func1.1")] (ж<testing.T> t3) => { // Note: this is t1.Run, not t2.Run.
             t3.Log(helloInnerˢ);
         });
     });
@@ -1233,20 +1212,20 @@ public static void TestContext(ж<testing.T> t) {
     }
 
     ref var innerCtx = ref heap<context.Context>(out var ᏑinnerCtx);
-    t.Run(innerˢ, (ж<testing.T> tΔ1) => {
+    t.Run(innerˢ, [GoFunc("TestContext.func1")] (ж<testing.T> tΔ1) => {
         ᏑinnerCtx.ValueSlot = tΔ1.Context();
         var err = ᏑinnerCtx.ValueSlot.Err(); if (err != nil) {
             tΔ1.Fatalf("expected inner test to not inherit canceled context, got %v", err);
         }
     });
-    t.Run(inner2ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(inner2ˢ, [GoFunc("TestContext.func2")] (ж<testing.T> tΔ2) => {
         if (!errors.Is(ᏑinnerCtx.ValueSlot.Err(), context.Canceled)) {
             tΔ2.Fatal(expectedContextOfSiblingˢ);
         }
     });
 
     var ctxʗ1 = ctx;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestContext.func3")] () => {
         if (!errors.Is(ctxʗ1.Err(), context.Canceled)) {
             t.Fatal(expectedContextCanceledˢ);
         }
@@ -1303,7 +1282,7 @@ public static void TestAttrInvalid(ж<testing.T> t) {
             test = vᴛ1;
 
             var testʗ1 = test;
-            t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
+            t.Run(fmt.Sprint(i), [GoFunc("TestAttrInvalid.func1")] (ж<testing.T> tΔ1) => {
                 tΔ1.Attr(testʗ1.key, testʗ1.value);
             });
         }
@@ -1374,7 +1353,7 @@ private static ref readonly @string subtestˢ => ref subtestˢᵇ;
 private static readonly @string subtestˢᵇ = "Subtest"u8;
 
 public static void TestArtifactDirSubtestExample(ж<testing.T> t) {
-    t.Run(subtestˢ, (ж<testing.T> tΔ1) => {
+    t.Run(subtestˢ, [GoFunc("TestArtifactDirSubtestExample.func1")] (ж<testing.T> tΔ1) => {
         Δos.WriteFile(filepath.Join(tΔ1.ArtifactDir(), artifactˢ), slice<byte>(artifactContent), 438);
     });
 }
@@ -1387,7 +1366,7 @@ public static void TestArtifactDirInSubtest(ж<testing.T> t) {
 
 public static void TestArtifactDirLongTestNameExample(ж<testing.T> t) {
     @string name = strings.Repeat("x", 256);
-    t.Run(name, (ж<testing.T> tΔ1) => {
+    t.Run(name, [GoFunc("TestArtifactDirLongTestNameExample.func1")] (ж<testing.T> tΔ1) => {
         Δos.WriteFile(filepath.Join(tΔ1.ArtifactDir(), artifactˢ), slice<byte>(artifactContent), 438);
     });
 }

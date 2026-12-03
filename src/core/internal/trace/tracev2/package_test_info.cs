@@ -39,7 +39,7 @@ using static global::go.@internal.trace.tracev2_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/trace/tracev2/events_test.go", "events_test.cs", "AA8g9IKClIKUgoKCgoKUgpSClIKUgpSCuIKCgsqCgqaCgpSCyoKCpoKClILcgoKCgqaCgg==", "89-100:1")]
+[assembly: GoPositionMap("internal/trace/tracev2/events_test.go", "events_test.cs", "AA8g9IKClIKUgoCAgJCCgoKClIKUgpSClIKUgriCgoLKgoKmgoKUgsqCgqaCgpSCppCmgoKCgqaCgg==", "26-85:1;89-100:1")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.trace;

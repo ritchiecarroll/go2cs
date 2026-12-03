@@ -11,6 +11,9 @@ global using static global::go.@internal.profile_package;
 
 using go;
 using static global::go.@internal.profile_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -40,10 +43,12 @@ using static global::go.@internal.profile_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/profile/proto_test.go", "proto_test.cs", "ABIYhAAQLIKAgraCgoKUgIKkgIIADBSC7oKC", "63-63:1;64-64:2")]
+[assembly: GoPositionMap("internal/profile/proto_test.go", "proto_test.cs", "ABEYhAAQLIKAgraCgoKUgIKkgIIAChSC7oKC", "63-63:1;64-64:2")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
+
+using static global::go.@internal.profile_internal_test_package;
 
 [GoPackage("profile")]
 public static partial class profile_internal_test_package
@@ -84,5 +89,16 @@ public static partial class profile_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(profile_internal_test_package.packedInts)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class profile_internal_testᴛpackedInts;
+[GoMethodHost(typeof(profile_internal_test_package.packedInts)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class profile_internal_testᴛpackedInts;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class profile_internal_testᴛpackedInts {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<global::go.@internal.profile_package.decoder> decoder(this ref packedInts u) => profile_internal_test_package.decoder⁔(ref u);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void encode(this ref packedInts u, ж<global::go.@internal.profile_package.buffer> Ꮡb) => profile_internal_test_package.encode⁔(ref u, Ꮡb);
+}
+// </MethodForwarders>

@@ -119,33 +119,28 @@ public static partial void TestDebugLogInterleaving(ж<testing.T> t) {
         chans[gid] = new channel<bool>(0);
         Ꮡwg.Add(1);
         var chansʗ1 = chans;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ж<Dlogger> log = default;
-                for (;;) {
-                    ᐸꟷ(chansʗ1[gid]);
-                    if (log != nil) {
-                        log.End();
-                    }
-                    var next = chansʗ1[(gid + 1) % len(chansʗ1)];
-                    if (i >= limit) {
-                        close(next);
-                        break;
-                    }
-                    // Log an entry, but *don't* release the log shard until its our
-                    // turn again. This should result in at least n=concurrency log
-                    // shards.
-                    log = runtime_internal_test_package.Dlog().I(i);
-                    i++;
-                    // Wake up the next logger goroutine.
-                    next.ᐸꟷ(true);
+        goǃ([GoFunc("TestDebugLogInterleaving.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ж<Dlogger> log = default;
+            for (;;) {
+                ᐸꟷ(chansʗ1[gid]);
+                if (log != nil) {
+                    log.End();
                 }
+                var next = chansʗ1[(gid + 1) % len(chansʗ1)];
+                if (i >= limit) {
+                    close(next);
+                    break;
+                }
+                // Log an entry, but *don't* release the log shard until its our
+                // turn again. This should result in at least n=concurrency log
+                // shards.
+                log = runtime_internal_test_package.Dlog().I(i);
+                i++;
+                // Wake up the next logger goroutine.
+                next.ᐸꟷ(true);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     // Start the chain reaction.
     chans[0].ᐸꟷ(true);
@@ -179,41 +174,36 @@ public static partial void TestDebugLogInterleaving(ж<testing.T> t) {
 internal static ref readonly @string beginLogDLostFirstDKbNˢ => ref beginLogDLostFirstDKbNˢᵇ;
 private static readonly @string beginLogDLostFirstDKbNˢᵇ = @"^>> begin log \d+; lost first \d+KB <<\n"u8;
 
-public static void TestDebugLogWraparound(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        skipDebugLog(t);
+public static void TestDebugLogWraparound(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    skipDebugLog(t);
 
-        // Make sure we don't switch logs so it's easier to fill one up.
-        Δruntime.LockOSThread();
-        defer(Δruntime.UnlockOSThread, ref ᒐ);
+    // Make sure we don't switch logs so it's easier to fill one up.
+    Δruntime.LockOSThread();
+    defer(Δruntime.UnlockOSThread, ref ᒐ);
 
-        runtime_internal_test_package.ResetDebugLog();
-        @string longString = strings.Repeat("a", 128);
-        ref var want = ref heap(new strings.Builder(), out var Ꮡwant);
-        for ((nint i, nint j) = (0, 0); j < (nint)(2 * runtime_internal_test_package.DebugLogBytes); (i, j) = (i + 1, j + len(longString))) {
-            runtime_internal_test_package.Dlog().I(i).S(longString).End();
-            fmt.Fprintf(new runtime_test_package.strings_BuilderжWriter(Ꮡwant), "[] %d %s\n"u8, i, longString);
-        }
-        @string log = runtime_internal_test_package.DumpDebugLog();
-
-        // Check for "lost" message.
-        var lost = Δregexp.MustCompile(beginLogDLostFirstDKbNˢ);
-        if (!lost.MatchString(log)) {
-            t.Fatalf("want matching %s, got %q", lost.OrTypedNil(), log);
-        }
-        var idx = lost.FindStringIndex(log);
-        // Strip lost message.
-        log = dlogCanonicalize(log.slice(idx[1]));
-
-        // Check log.
-        if (!strings.HasSuffix(want.String(), log)) {
-            t.Fatalf("wrong suffix:\n%s", log);
-        }
+    runtime_internal_test_package.ResetDebugLog();
+    @string longString = strings.Repeat("a", 128);
+    ref var want = ref heap(new strings.Builder(), out var Ꮡwant);
+    for ((nint i, nint j) = (0, 0); j < (nint)(2 * runtime_internal_test_package.DebugLogBytes); (i, j) = (i + 1, j + len(longString))) {
+        runtime_internal_test_package.Dlog().I(i).S(longString).End();
+        fmt.Fprintf(new runtime_test_package.strings_BuilderжWriter(Ꮡwant), "[] %d %s\n"u8, i, longString);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string log = runtime_internal_test_package.DumpDebugLog();
+
+    // Check for "lost" message.
+    var lost = Δregexp.MustCompile(beginLogDLostFirstDKbNˢ);
+    if (!lost.MatchString(log)) {
+        t.Fatalf("want matching %s, got %q", lost.OrTypedNil(), log);
+    }
+    var idx = lost.FindStringIndex(log);
+    // Strip lost message.
+    log = dlogCanonicalize(log.slice(idx[1]));
+
+    // Check log.
+    if (!strings.HasSuffix(want.String(), log)) {
+        t.Fatalf("wrong suffix:\n%s", log);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestDebugLogLongString(ж<testing.T> t) {
     skipDebugLog(t);

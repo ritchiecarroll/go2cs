@@ -8,7 +8,7 @@ using io = io_package;
 using strings = strings_package;
 using testing = testing_package;
 using static go.encoding.ascii85_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class ascii85_internal_test_package {
 
@@ -37,7 +37,7 @@ internal static slice<testpair> pairs = [
 ];
 
 internal static bool testEqual(ж<testing.T> t, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp.slice();
 
     t.Helper();
     if (!AreEqual(args[len(args) - 2], args[len(args) - 1])) {
@@ -109,7 +109,10 @@ public static void TestEncoderBuffering(ж<testing.T> t) {
         }
         var err = encoder.Close();
         testEqual(t, closeGaveErrorVWantVˢ, err, (error)default);
-        testEqual(t, encodingDOfQQWantQˢ, bs, bigtest.decoded, strip85(bb.String()), strip85(bigtest.encoded));
+        var evalᴛ1 = bb.String();
+        var evalᴛ2 = strip85(evalᴛ1);
+        var evalᴛ3 = strip85(bigtest.encoded);
+        testEqual(t, encodingDOfQQWantQˢ, bs, bigtest.decoded, evalᴛ2, evalᴛ3);
     }
 }
 

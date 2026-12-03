@@ -9,13 +9,13 @@ using static runtime_package;
 using testing = testing_package;
 using global::go.math;
 using static global::go.runtime_internal_test_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class runtime_test_package {
 
 // turn uint64 op into float64 op
 internal static Func<float64, float64, float64> fop(Func<uint64, uint64, uint64> f) {
-    return (float64 x, float64 y) => {
+    return [GoFunc("fop.func1")] (float64 x, float64 y) => {
         var bx = Δmath.Float64bits(x);
         var by = Δmath.Float64bits(y);
         return Δmath.Float64frombits(f(bx, by));
@@ -133,7 +133,7 @@ internal static nint nerr;
 internal static readonly object tooManyErrorsˢ = (@string)"too many errors"u8;
 
 internal static void err(ж<testing.T> t, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     t.Errorf(format, args.ꓸꓸꓸ);
 

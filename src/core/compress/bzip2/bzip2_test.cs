@@ -71,7 +71,7 @@ internal partial struct TestReader_type /*dyn*/ {
 }
 
 public static void TestReader(ж<testing.T> t) {
-    slice<TestReader_type> vectors = slice<TestReader_type>([new(
+    slice<TestReader_type> vectors = new TestReader_type[]{new(
         desc: "hello world",
         input: mustDecodeHex(""u8 + "425a68393141592653594eece83600000251800010400006449080200031064c"u8 + "4101a7a9a580bb9431f8bb9229c28482776741b0"u8),
         output: slice<byte>("hello world\n"u8)
@@ -102,7 +102,7 @@ public static void TestReader(ж<testing.T> t) {
     ), new(
         desc: "1MiB sawtooth",
         input: mustLoadFile(testdataPassSawtoothBz2ˢ),
-        output: func(slice<byte> () => {
+        output: func([GoFunc("TestReader.func1")] slice<byte> () => {
             var b = new slice<byte>((1 << 20));
             foreach (var i in range(len(b))) {
                 b[i] = (byte)i;
@@ -126,7 +126,7 @@ public static void TestReader(ж<testing.T> t) {
         input: mustDecodeHex(""u8 + "425a6836314159265359b1f7404b000000400040002000217d184682ee48a70a"u8 + "12163ee80960"u8),
         fail: true
     )
-    ]);
+    }.slice();
 
     foreach (var (i, v) in range(vectors)) {
         var rd = NewReader(new bzip2_internal_test_package.bytes_ReaderжReader(bytes.NewReader(v.input)));
@@ -232,7 +232,8 @@ internal static void benchmarkDecode(ж<testing.B> Ꮡb, slice<byte> compressed)
 
     for (nint i = 0; i < b.N; i++) {
         var r = bytes.NewReader(compressed);
-        io.Copy(io.Discard, NewReader(new bzip2_internal_test_package.bytes_ReaderжReader(r)));
+        var evalᴛ1 = NewReader(new bzip2_internal_test_package.bytes_ReaderжReader(r));
+        io.Copy(io.Discard, evalᴛ1);
     }
 }
 

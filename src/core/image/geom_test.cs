@@ -11,7 +11,7 @@ partial class image_internal_test_package {
 
 public static void TestRectangle(ж<testing.T> t) {
     // in checks that every point in f is in g.
-    error @in(global::go.image_package.Rectangle f, global::go.image_package.Rectangle g) {
+    [GoFunc("TestRectangle.func1")] error @in(global::go.image_package.Rectangle f, global::go.image_package.Rectangle g) {
         if (!f.In(g)) {
             return fmt.Errorf("f=%s, f.In(%s): got false, want true"u8, f, g);
         }
@@ -71,7 +71,7 @@ public static void TestRectangle(ж<testing.T> t) {
                 t.Errorf("Intersect: r=%s, s=%s, a=%s: isZero=%t same as overlaps=%t",
                     r, s, a, isZero, overlaps);
             }
-            var largerThanA = new global::go.image_package.Rectangle[]{a, a, a, a}.array();
+            var largerThanA = array<global::go.image_package.Rectangle>([a, a, a, a]);
             largerThanA[0].Min.X--;
             largerThanA[1].Min.Y--;
             largerThanA[2].Max.X++;
@@ -108,7 +108,7 @@ public static void TestRectangle(ж<testing.T> t) {
                 // You can't get any smaller than a.
                 continue;
             }
-            var smallerThanA = new global::go.image_package.Rectangle[]{a, a, a, a}.array();
+            var smallerThanA = array<global::go.image_package.Rectangle>([a, a, a, a]);
             smallerThanA[0].Min.X++;
             smallerThanA[1].Min.Y++;
             smallerThanA[2].Max.X--;

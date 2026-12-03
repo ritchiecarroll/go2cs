@@ -103,34 +103,30 @@ public static partial void TestFlightRecorderConcurrentWriteTo(ж<testing.T> t) 
     foreach (var i in range(len(bufs))) {
         Ꮡwg.Add(1);
         var frʗ1 = fr;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
+        goǃ([GoFunc("TestFlightRecorderConcurrentWriteTo.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
 
-                var (n, err) = frʗ1.WriteTo(new bytes_BufferжWriter(Ꮡbufs.at<bytes.Buffer>(i)));
-                // TODO(go.dev/issue/63185) was an exported error. Consider refactoring.
-                if (err != nil && err.Error() == "call to WriteTo for trace.FlightRecorder already in progress"u8) {
-                    if (n != 0) {
-                        t.Errorf("(goroutine %d) WriteTo bytes written is non-zero for early bail out: %d", i, n);
-                    }
-                    return;
+            var (n, err) = frʗ1.WriteTo(new bytes_BufferжWriter(Ꮡbufs.at<bytes.Buffer>(i)));
+            // TODO(go.dev/issue/63185) was an exported error. Consider refactoring.
+            if (err != nil && err.Error() == "call to WriteTo for trace.FlightRecorder already in progress"u8) {
+                if (n != 0) {
+                    t.Errorf("(goroutine %d) WriteTo bytes written is non-zero for early bail out: %d", i, n);
                 }
-                if (err != nil) {
-                    t.Errorf("(goroutine %d) failed to write snapshot for unexpected reason: %v", i, err);
-                }
-                Ꮡsuccesses.Add(1);
-
-                if (n == 0) {
-                    t.Errorf("(goroutine %d) wrote invalid trace of zero bytes in size", i);
-                }
-                if (n != (int64)Ꮡbufs.Value[i].Len()) {
-                    t.Errorf("(goroutine %d) trace length doesn't match WriteTo result: got %d, want %d", i, n, (int64)Ꮡbufs.Value[i].Len());
-                }
+                return;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            if (err != nil) {
+                t.Errorf("(goroutine %d) failed to write snapshot for unexpected reason: %v", i, err);
+            }
+            Ꮡsuccesses.Add(1);
+
+            if (n == 0) {
+                t.Errorf("(goroutine %d) wrote invalid trace of zero bytes in size", i);
+            }
+            if (n != (int64)Ꮡbufs.Value[i].Len()) {
+                var evalᴛ1 = Ꮡbufs.Value[i].Len();
+                t.Errorf("(goroutine %d) trace length doesn't match WriteTo result: got %d, want %d", i, n, (int64)evalᴛ1);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 
@@ -148,12 +144,14 @@ public static partial void TestFlightRecorderConcurrentWriteTo(ж<testing.T> t) 
         if (buf.Len() == 0) {
             continue;
         }
-        testReader(t, buf.Bytes(), testtrace.ExpectSuccess());
+        var evalᴛ2 = buf.Bytes();
+        var evalᴛ3 = testtrace.ExpectSuccess();
+        testReader(t, evalᴛ2, evalᴛ3);
     }
 }
 
 public static void TestFlightRecorder(ж<testing.T> t) {
-    testFlightRecorder(t, trace.NewFlightRecorder(new trace.FlightRecorderConfig()), (Action snapshot) => {
+    testFlightRecorder(t, trace.NewFlightRecorder(new trace.FlightRecorderConfig()), [GoFunc("TestFlightRecorder.func1")] (Action snapshot) => {
         snapshot();
     });
 }
@@ -161,7 +159,7 @@ public static void TestFlightRecorder(ж<testing.T> t) {
 public static void TestFlightRecorderStartStop(ж<testing.T> t) {
     var fr = trace.NewFlightRecorder(new trace.FlightRecorderConfig());
     for (nint i = 0; i < 5; i++) {
-        testFlightRecorder(t, fr, (Action snapshot) => {
+        testFlightRecorder(t, fr, [GoFunc("TestFlightRecorderStartStop.func1")] (Action snapshot) => {
             snapshot();
         });
     }
@@ -174,7 +172,7 @@ private static ref readonly @string helloˢ => ref helloˢᵇ;
 private static readonly @string helloˢᵇ = "hello"u8;
 
 public static void TestFlightRecorderLog(ж<testing.T> t) {
-    var tr = testFlightRecorder(t, trace.NewFlightRecorder(new trace.FlightRecorderConfig()), (Action snapshot) => {
+    var tr = testFlightRecorder(t, trace.NewFlightRecorder(new trace.FlightRecorderConfig()), [GoFunc("TestFlightRecorderLog.func1")] (Action snapshot) => {
         trace.Log(context.Background(), messageˢ, helloˢ);
         snapshot();
     });
@@ -212,8 +210,8 @@ private static ref readonly @string maxBytesˢ => ref maxBytesˢᵇ;
 private static readonly @string maxBytesˢᵇ = "MaxBytes"u8;
 
 public static void TestFlightRecorderGenerationCount(ж<testing.T> t) {
-    void test(ж<testing.T> tΔ1, ж<trace.FlightRecorder> fr) {
-        var tr = testFlightRecorder(tΔ1, fr, (Action snapshot) => {
+    [GoFunc("TestFlightRecorderGenerationCount.func1")] void test(ж<testing.T> tΔ1, ж<trace.FlightRecorder> fr) {
+        var tr = testFlightRecorder(tΔ1, fr, [GoFunc("TestFlightRecorderGenerationCount.func1.1")] (Action snapshot) => {
             // Sleep to let a few generations pass.
             time.Sleep((time.Duration)(3000000000L));
             snapshot();
@@ -253,23 +251,23 @@ public static void TestFlightRecorderGenerationCount(ж<testing.T> t) {
         }
     }
     var testʗ1 = test;
-    t.Run(minAgeˢ, (ж<testing.T> tΔ2) => {
+    t.Run(minAgeˢ, [GoFunc("TestFlightRecorderGenerationCount.func2")] (ж<testing.T> tΔ2) => {
         var fr = trace.NewFlightRecorder(new trace.FlightRecorderConfig(MinAge: time.Millisecond));
         testʗ1(tΔ2, fr);
     });
     var testʗ2 = test;
-    t.Run(maxBytesˢ, (ж<testing.T> tΔ3) => {
+    t.Run(maxBytesˢ, [GoFunc("TestFlightRecorderGenerationCount.func3")] (ж<testing.T> tΔ3) => {
         var fr = trace.NewFlightRecorder(new trace.FlightRecorderConfig(MaxBytes: 16));
         testʗ2(tΔ3, fr);
     });
 }
 
-// type flightRecorderTestFunc is a methodless func type — rendered inline as its base delegate
+internal delegate void flightRecorderTestFunc(Action snapshot);
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object cannotRunFlightRecorderˢ = (@string)"cannot run flight recorder tests when tracing is enabled"u8;
 
-internal static slice<byte> testFlightRecorder(ж<testing.T> t, ж<trace.FlightRecorder> Ꮡfr, Action<Action> f) {
+internal static slice<byte> testFlightRecorder(ж<testing.T> t, ж<trace.FlightRecorder> Ꮡfr, flightRecorderTestFunc f) {
     ref var fr = ref Ꮡfr.DerefOrNull();
 
     if (trace.IsEnabled()) {
@@ -285,7 +283,7 @@ internal static slice<byte> testFlightRecorder(ж<testing.T> t, ж<trace.FlightR
 
     // Set up snapshot callback.
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-    var callback = () => {
+    var callback = [GoFunc("testFlightRecorder.func1")] () => {
         var (n, err) = Ꮡfr.WriteTo(new bytes_BufferжWriter(Ꮡbuf));
         if (err != nil) {
             t.Errorf("unexpected failure during flight recording: %v", err);
@@ -295,7 +293,8 @@ internal static slice<byte> testFlightRecorder(ж<testing.T> t, ж<trace.FlightR
             t.Errorf("expected a trace size of at least 16 bytes, got %d", n);
         }
         if (n != (int64)Ꮡbuf.Value.Len()) {
-            t.Errorf("WriteTo result doesn't match trace size: got %d, want %d", n, (int64)Ꮡbuf.Value.Len());
+            var evalᴛ1 = Ꮡbuf.Value.Len();
+            t.Errorf("WriteTo result doesn't match trace size: got %d, want %d", n, (int64)evalᴛ1);
         }
     };
 
@@ -310,7 +309,8 @@ internal static slice<byte> testFlightRecorder(ж<testing.T> t, ж<trace.FlightR
     var traceBytes = buf.Bytes();
 
     // Parse the trace to make sure it's not broken.
-    testReader(t, traceBytes, testtrace.ExpectSuccess());
+    var evalᴛ2 = testtrace.ExpectSuccess();
+    testReader(t, traceBytes, evalᴛ2);
     return traceBytes;
 }
 

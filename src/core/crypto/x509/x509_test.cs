@@ -12,8 +12,8 @@ using ed25519 = go.crypto.ed25519_package;
 using elliptic = go.crypto.elliptic_package;
 using rand = go.crypto.rand_package;
 using rsa = go.crypto.rsa_package;
-// blank import: go.crypto.sha256_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.sha512_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/sha256" (init forced in ImportInitializers)
+// import _ "crypto/sha512" (init forced in ImportInitializers)
 using pkix = go.crypto.x509.pkix_package;
 using asn1 = go.encoding.asn1_package;
 using base64 = go.encoding.base64_package;
@@ -44,7 +44,6 @@ using go.net;
 using go.os;
 using hash = hash_package;
 using static go.crypto.x509_package;
-using static x509_internal_test_package;
 
 partial class x509_internal_test_package {
 
@@ -156,21 +155,21 @@ internal static ref readonly @string x25519ˢ => ref x25519ˢᵇ;
 private static readonly @string x25519ˢᵇ = "X25519"u8;
 
 public static void TestParsePKIXPublicKey(ж<testing.T> t) {
-    t.Run(rsaˢ, (ж<testing.T> tΔ1) => {
+    t.Run(rsaˢ, [GoFunc("TestParsePKIXPublicKey.func1")] (ж<testing.T> tΔ1) => {
         var pub = testParsePKIXPublicKey(tΔ1, pemPublicKey);
         var (_, ok) = pub._<ж<rsa.PublicKey>>(ᐧ);
         if (!ok) {
             tΔ1.Errorf("Value returned from ParsePKIXPublicKey was not an RSA public key");
         }
     });
-    t.Run(ed25519ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(ed25519ˢ, [GoFunc("TestParsePKIXPublicKey.func2")] (ж<testing.T> tΔ2) => {
         var pub = testParsePKIXPublicKey(tΔ2, pemEd25519Key);
         var (_, ok) = pub._<ed25519.PublicKey>(ᐧ);
         if (!ok) {
             tΔ2.Errorf("Value returned from ParsePKIXPublicKey was not an Ed25519 public key");
         }
     });
-    t.Run(x25519ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(x25519ˢ, [GoFunc("TestParsePKIXPublicKey.func3")] (ж<testing.T> tΔ3) => {
         var pub = testParsePKIXPublicKey(tΔ3, pemX25519Key);
         var (k, ok) = pub._<ж<ecdh.PublicKey>>(ᐧ);
         if (!ok || !AreEqual(k.Curve(), ecdh.X25519())) {
@@ -645,8 +644,7 @@ internal static readonly object unexpectedlyCNonNilIsˢ = (@string)"Unexpectedly
 
 public static void TestCertificateEqualOnNil(ж<testing.T> t) {
     var cNonNil = @new<global::go.crypto.x509_package.Certificate>();
-    ж<global::go.crypto.x509_package.Certificate> cNil1 = default;
-    ж<global::go.crypto.x509_package.Certificate> cNil2 = default;
+    ж<global::go.crypto.x509_package.Certificate> cNil1 = default, cNil2 = default;
     if (!cNil1.Equal(cNil2)) {
         t.Error(nilCertificatesCNil1Isˢ);
     }
@@ -1783,9 +1781,11 @@ public static void TestCriticalFlagInCSRRequestedExtensions(ж<testing.T> t) {
         t.Fatalf("failed to parse CSR: %s", err);
     }
 
+    var evalᴛ1 = fromBase64(maybAf8CAQAˢ);
+    var evalᴛ2 = fromBase64(awIChAˢ);
     var expected = slice<TestCriticalFlagInCSRRequestedExtensions_expected>([
-        new(oidExtensionBasicConstraints, fromBase64(maybAf8CAQAˢ)),
-        new(oidExtensionKeyUsage, fromBase64(awIChAˢ))
+        new(oidExtensionBasicConstraints, evalᴛ1),
+        new(oidExtensionKeyUsage, evalᴛ2)
     ]);
 
     nint n = len(csr.Extensions); if (n != len(expected)) {
@@ -2047,12 +2047,12 @@ public static void TestInsecureAlgorithmErrorString(ж<testing.T> t) {
 //	[ req_attributes ]
 //	challengePassword = ignored challenge
 //	unstructuredName  = ignored unstructured name
-internal static array<@string> csrBase64Array = new @string[]{
+internal static array<@string> csrBase64Array = array<@string>([
     // Just [ v3_req ]
     "MIIDHDCCAgQCAQAwfjELMAkGA1UEBhMCQVUxEzARBgNVBAgMClNvbWUtU3RhdGUxITAfBgNVBAoMGEludGVybmV0IFdpZGdpdHMgUHR5IEx0ZDEUMBIGA1UEAwwLQ29tbW9uIE5hbWUxITAfBgkqhkiG9w0BCQEWEnRlc3RAZW1haWwuYWRkcmVzczCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAK1GY4YFx2ujlZEOJxQVYmsjUnLsd5nFVnNpLE4cV+77sgv9NPNlB8uhn3MXt5leD34rm/2BisCHOifPucYlSrszo2beuKhvwn4+2FxDmWtBEMu/QA16L5IvoOfYZm/gJTsPwKDqvaR0tTU67a9OtxwNTBMI56YKtmwd/o8d3hYv9cg+9ZGAZ/gKONcg/OWYx/XRh6bd0g8DMbCikpWgXKDsvvK1Nk+VtkDO1JxuBaj4Lz/p/MifTfnHoqHxWOWl4EaTs4Ychxsv34/rSj1KD1tJqorIv5Xv2aqv4sjxfbrYzX4kvS5SC1goIovLnhj5UjmQ3Qy8u65eow/LLWw+YFcCAwEAAaBZMFcGCSqGSIb3DQEJDjFKMEgwCQYDVR0TBAIwADALBgNVHQ8EBAMCBeAwLgYDVR0RBCcwJYERZ29waGVyQGdvbGFuZy5vcmeCEHRlc3QuZXhhbXBsZS5jb20wDQYJKoZIhvcNAQELBQADggEBAB6VPMRrchvNW61Tokyq3ZvO6/NoGIbuwUn54q6l5VZW0Ep5Nq8juhegSSnaJ0jrovmUgKDN9vEo2KxuAtwG6udS6Ami3zP+hRd4k9Q8djJPb78nrjzWiindLK5Fps9U5mMoi1ER8ViveyAOTfnZt/jsKUaRsscY2FzE9t9/o5moE6LTcHUS4Ap1eheR+J72WOnQYn3cifYaemsA9MJuLko+kQ6xseqttbh9zjqd9fiCSh/LNkzos9c+mg2yMADitaZinAh+HZi50ooEbjaT3erNq9O6RqwJlgD00g6MQdoz9bTAryCUhCQfkIaepmQ7BxS0pqWNW3MMwfDwx/Snz6g=",
     // Both [ v3_req ] and [ req_attributes ]
     "MIIDaTCCAlECAQAwfjELMAkGA1UEBhMCQVUxEzARBgNVBAgMClNvbWUtU3RhdGUxITAfBgNVBAoMGEludGVybmV0IFdpZGdpdHMgUHR5IEx0ZDEUMBIGA1UEAwwLQ29tbW9uIE5hbWUxITAfBgkqhkiG9w0BCQEWEnRlc3RAZW1haWwuYWRkcmVzczCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAK1GY4YFx2ujlZEOJxQVYmsjUnLsd5nFVnNpLE4cV+77sgv9NPNlB8uhn3MXt5leD34rm/2BisCHOifPucYlSrszo2beuKhvwn4+2FxDmWtBEMu/QA16L5IvoOfYZm/gJTsPwKDqvaR0tTU67a9OtxwNTBMI56YKtmwd/o8d3hYv9cg+9ZGAZ/gKONcg/OWYx/XRh6bd0g8DMbCikpWgXKDsvvK1Nk+VtkDO1JxuBaj4Lz/p/MifTfnHoqHxWOWl4EaTs4Ychxsv34/rSj1KD1tJqorIv5Xv2aqv4sjxfbrYzX4kvS5SC1goIovLnhj5UjmQ3Qy8u65eow/LLWw+YFcCAwEAAaCBpTAgBgkqhkiG9w0BCQcxEwwRaWdub3JlZCBjaGFsbGVuZ2UwKAYJKoZIhvcNAQkCMRsMGWlnbm9yZWQgdW5zdHJ1Y3R1cmVkIG5hbWUwVwYJKoZIhvcNAQkOMUowSDAJBgNVHRMEAjAAMAsGA1UdDwQEAwIF4DAuBgNVHREEJzAlgRFnb3BoZXJAZ29sYW5nLm9yZ4IQdGVzdC5leGFtcGxlLmNvbTANBgkqhkiG9w0BAQsFAAOCAQEAgxe2N5O48EMsYE7o0rZBB0wi3Ov5/yYfnmmVI22Y3sP6VXbLDW0+UWIeSccOhzUCcZ/G4qcrfhhx6gTZTeA01nP7TdTJURvWAH5iFqj9sQ0qnLq6nEcVHij3sG6M5+BxAIVClQBk6lTCzgphc835Fjj6qSLuJ20XHdL5UfUbiJxx299CHgyBRL+hBUIPfz8p+ZgamyAuDLfnj54zzcRVyLlrmMLNPZNll1Q70RxoU6uWvLH8wB8vQe3Q/guSGubLyLRTUQVPh+dw1L4t8MKFWfX/48jwRM4gIRHFHPeAAE9D9YAoqdIvj/iFm/eQ++7DP8MDwOZWsXeB6jjwHuLmkQ=="
-}.array();
+]);
 
 internal static @string md5cert = """
 
@@ -3092,7 +3092,7 @@ public static void TestCreateRevocationList(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestCreateRevocationList.func1")] (ж<testing.T> tΔ1) => {
             var (crl, errΔ1) = CreateRevocationList(rand.Reader, tcʗ1.template, tcʗ1.issuer, tcʗ1.key);
             if (errΔ1 != nil && tcʗ1.expectedError == ""u8) {
                 tΔ1.Fatalf("CreateRevocationList failed unexpectedly: %s", errΔ1);
@@ -3224,7 +3224,7 @@ public static void TestCreateRevocationList(ж<testing.T> t) {
 }
 
 public static void TestRSAPSAParameters(ж<testing.T> t) {
-    slice<byte> generateParams(crypto.Hash hashFunc) {
+    [GoFunc("TestRSAPSAParameters.func1")] slice<byte> generateParams(crypto.Hash hashFunc) {
         asn1.ObjectIdentifier hashOID = default;
 
         switch (hashFunc) {
@@ -3241,6 +3241,7 @@ public static void TestRSAPSAParameters(ж<testing.T> t) {
             break;
         }}
 
+        var evalᴛ1 = hashFunc.Size();
         var @params = new pssParameters(
             Hash: new pkix.AlgorithmIdentifier(
                 Algorithm: hashOID,
@@ -3249,7 +3250,7 @@ public static void TestRSAPSAParameters(ж<testing.T> t) {
             MGF: new pkix.AlgorithmIdentifier(
                 Algorithm: oidMGF1
             ),
-            SaltLength: hashFunc.Size(),
+            SaltLength: evalᴛ1,
             TrailerField: 1
         );
 
@@ -3364,7 +3365,7 @@ public static void TestIA5SANEnforcement(ж<testing.T> t) {
 
         var kʗ1 = k;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestIA5SANEnforcement.func1")] (ж<testing.T> tΔ1) => {
             var (_, errΔ1) = CreateCertificate(rand.Reader, tcʗ1.template, tcʗ1.template, kʗ1.Public(), kʗ1.OrTypedNil());
             if (errΔ1 == nil) {
                 tΔ1.Errorf("expected CreateCertificate to fail with template: %v", tcʗ1.template.OrTypedNil());
@@ -3418,10 +3419,10 @@ public static void BenchmarkCreateCertificate(ж<testing.B> Ꮡb) {
         SerialNumber: big.NewInt(10),
         DNSNames: ["example.com"]
     ));
-    var tests = slice<BenchmarkCreateCertificate_tests>([
+    var tests = new BenchmarkCreateCertificate_tests[]{
         new(
             name: "RSA 2048",
-            gen: () => {
+            gen: [GoFunc("BenchmarkCreateCertificate.func1")] () => {
                 var (k, err) = rsa.GenerateKey(rand.Reader, 2048);
                 if (err != nil) {
                     Ꮡb.Fatalf("failed to generate test key: %s", err);
@@ -3431,7 +3432,7 @@ public static void BenchmarkCreateCertificate(ж<testing.B> Ꮡb) {
         ),
         new(
             name: "ECDSA P256",
-            gen: () => {
+            gen: [GoFunc("BenchmarkCreateCertificate.func2")] () => {
                 var (k, err) = ecdsa.GenerateKey(elliptic.P256(), rand.Reader);
                 if (err != nil) {
                     Ꮡb.Fatalf("failed to generate test key: %s", err);
@@ -3439,14 +3440,14 @@ public static void BenchmarkCreateCertificate(ж<testing.B> Ꮡb) {
                 return new x509_test_package.ecdsa_PrivateKeyжSigner(k);
             }
         )
-    ]);
+    }.slice();
 
     foreach (var (_, tc) in range(tests)) {
         var k = tc.gen();
         b.ResetTimer();
         var kʗ1 = k;
         var templateʗ1 = template;
-        Ꮡb.Run(tc.name, (ж<testing.B> bΔ1) => {
+        Ꮡb.Run(tc.name, [GoFunc("BenchmarkCreateCertificate.func3")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var (_, err) = CreateCertificate(rand.Reader, templateʗ1, templateʗ1, kʗ1.Public(), kʗ1);
                 if (err != nil) {
@@ -3461,17 +3462,13 @@ internal partial struct brokenSigner {
     internal cryptoꓸPublicKey pub;
 }
 
-} partial class x509_internal_testᴛbrokenSigner {
-
-internal static cryptoꓸPublicKey Public(this ref brokenSigner bs) {
+internal static cryptoꓸPublicKey Public⁔(/*this*/ ref brokenSigner bs) {
     return bs.pub;
 }
 
-internal static (slice<byte>, error) Sign(this ref brokenSigner bs, io.Reader _Δp1, slice<byte> _Δp2, crypto.SignerOpts _Δp3) {
+internal static (slice<byte>, error) Sign⁔(/*this*/ ref brokenSigner bs, io.Reader _Δp1, slice<byte> _Δp2, crypto.SignerOpts _Δp3) {
     return (slice<byte>([1, 2, 3]), default);
 }
-
-} partial class x509_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string signatureReturnedByˢ => ref signatureReturnedByˢᵇ;
@@ -3508,17 +3505,13 @@ public static void TestCreateCertificateLegacy(ж<testing.T> t) {
     }
 }
 
-} partial class x509_internal_testᴛCertPool {
-
-internal static ж<global::go.crypto.x509_package.Certificate> mustCert(this ref global::go.crypto.x509_package.CertPool s, ж<testing.T> t, nint n) {
+internal static ж<global::go.crypto.x509_package.Certificate> mustCert⁔(/*this*/ ref global::go.crypto.x509_package.CertPool s, ж<testing.T> t, nint n) {
     var (c, err) = s.lazyCerts[n].getCert();
     if (err != nil) {
         t.Fatalf("failed to load cert %d: %v", n, err);
     }
     return c;
 }
-
-} partial class x509_internal_test_package {
 
 internal static slice<ж<global::go.crypto.x509_package.Certificate>> allCerts(ж<testing.T> t, ж<global::go.crypto.x509_package.CertPool> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
@@ -3725,7 +3718,7 @@ Qc4=
         c = vᴛ1;
 
         var cʗ1 = c;
-        b.Run(c.name, (ж<testing.B> bΔ1) => {
+        b.Run(c.name, [GoFunc("BenchmarkParseCertificate.func1")] (ж<testing.B> bΔ1) => {
             var (pemBlock, _) = pem.Decode(slice<byte>(cʗ1.pem));
             bΔ1.ReportAllocs();
             bΔ1.ResetTimer();
@@ -4167,7 +4160,7 @@ public static void TestRevocationListCheckSignatureFrom(ж<testing.T> t) {
         var crlIssuerʗ1 = crlIssuer;
         var goodKeyʗ1 = goodKey;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestRevocationListCheckSignatureFrom.func1")] (ж<testing.T> tΔ1) => {
             var (crlDER, errΔ1) = CreateRevocationList(rand.Reader, Ꮡ(new RevocationList(Number: big.NewInt(1))), crlIssuerʗ1, new x509_test_package.ecdsa_PrivateKeyжSigner(goodKeyʗ1));
             if (errΔ1 != nil) {
                 tΔ1.Fatalf("failed to generate CRL: %s", errΔ1);
@@ -4523,15 +4516,13 @@ public static void TestRejectCriticalSKI(ж<testing.T> t) {
 internal partial struct messageSigner {
 }
 
-} partial class x509_internal_testᴛmessageSigner {
-
-internal static cryptoꓸPublicKey Public(this ref messageSigner ms) { return rsaPrivateKey.Public(); }
+internal static cryptoꓸPublicKey Public⁔(/*this*/ ref messageSigner ms) { return rsaPrivateKey.Public(); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unimplementedˢ => ref unimplementedˢᵇ;
 private static readonly @string unimplementedˢᵇ = "unimplemented"u8;
 
-internal static (slice<byte> signature, error err) Sign(this ref messageSigner ms, io.Reader rand, slice<byte> digest, crypto.SignerOpts opts) {
+internal static (slice<byte> signature, error err) Sign⁔(/*this*/ ref messageSigner ms, io.Reader rand, slice<byte> digest, crypto.SignerOpts opts) {
     return (default, errors.New(unimplementedˢ));
 }
 
@@ -4539,17 +4530,16 @@ internal static (slice<byte> signature, error err) Sign(this ref messageSigner m
 internal static ref readonly @string pssOptionsPassedInsteadˢ => ref pssOptionsPassedInsteadˢᵇ;
 private static readonly @string pssOptionsPassedInsteadˢᵇ = "PSSOptions passed instead of hash"u8;
 
-internal static (slice<byte> signature, error err) SignMessage(this ref messageSigner ms, io.Reader rand, slice<byte> msg, crypto.SignerOpts opts) {
+internal static (slice<byte> signature, error err) SignMessage⁔(/*this*/ ref messageSigner ms, io.Reader rand, slice<byte> msg, crypto.SignerOpts opts) {
     var (_, ok) = opts._<ж<rsa.PSSOptions>>(ᐧ); if (ok) {
         return (default, errors.New(pssOptionsPassedInsteadˢ));
     }
     var h = opts.HashFunc().New();
     h.Write(msg);
     var tbs = h.Sum(default);
-    return rsa.SignPKCS1v15(rand, rsaPrivateKey, opts.HashFunc(), tbs);
+    var evalᴛ1 = opts.HashFunc();
+    return rsa.SignPKCS1v15(rand, rsaPrivateKey, evalᴛ1, tbs);
 }
-
-} partial class x509_internal_test_package {
 
 public static void TestMessageSigner(ж<testing.T> t) {
     ref var template = ref heap<global::go.crypto.x509_package.Certificate>(new Certificate(

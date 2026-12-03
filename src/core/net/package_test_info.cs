@@ -8,6 +8,10 @@ global using static global::go.net_package;
 global using static global::go.net_internal_test_package;
 
 // <ImportedTypeAliases>
+using context = go.context_package;
+using dnsmessage = go.vendor.golang.org.x.net.dns.dnsmessage_package;
+using testing = go.testing_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;

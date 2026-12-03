@@ -23,7 +23,6 @@ using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOpti
 using go.@internal;
 using go.os;
 using static go.log_package;
-using static log_internal_test_package;
 
 partial class log_internal_test_package {
 
@@ -134,16 +133,11 @@ public static partial void TestOutputRace(ж<testing.T> t) {
     Ꮡwg.Add(100);
     for (nint i = 0; i < 100; i++) {
         var lʗ1 = l;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                lʗ1.SetFlags(0);
-                lʗ1.Output(0, ""u8);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestOutputRace.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            lʗ1.SetFlags(0);
+            lʗ1.Output(0, ""u8);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -250,7 +244,7 @@ public static void TestDiscard(ж<testing.T> t) {
     var l = New(Δio.Discard, ""u8, 0);
     @string s = strings.Repeat("a", 102400);
     var lʗ1 = l;
-    var c = testing.AllocsPerRun(100, [MethodImpl(MethodImplOptions.NoInlining)] () => {
+    var c = testing.AllocsPerRun(100, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestDiscard.func1")] () => {
         lʗ1.Printf("%s", s);
     });
     // One allocation for slice passed to Printf,
@@ -295,50 +289,50 @@ public static partial void TestCallDepth(ж<testing.T> t) {
         t.Fatalf("Executable failed: %v", err);
     }
 
-    var tests = slice<TestCallDepth_tests>([
-        new("Fatal", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+    var tests = new TestCallDepth_tests[]{
+        new("Fatal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func1")] () => {
             Fatal(fatalˢ);
         }),
-        new("Fatalf", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Fatalf", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func2")] () => {
             Fatalf("Fatalf");
         }),
-        new("Fatalln", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Fatalln", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func3")] () => {
             Fatalln(fatallnˢ);
         }),
-        new("Output", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Output", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func4")] () => {
             Output(1, outputˢ);
         }),
-        new("Panic", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Panic", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func5")] () => {
             Panic(panicˢ);
         }),
-        new("Panicf", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Panicf", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func6")] () => {
             Panicf("Panicf");
         }),
-        new("Panicln", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Panicln", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func7")] () => {
             Panicf("Panicln");
         }),
-        new("Default.Fatal", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Default.Fatal", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func8")] () => {
             Default().Fatal(defaultFatalˢ);
         }),
-        new("Default.Fatalf", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Default.Fatalf", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func9")] () => {
             Default().Fatalf("Default.Fatalf");
         }),
-        new("Default.Fatalln", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Default.Fatalln", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func10")] () => {
             Default().Fatalln(defaultFatallnˢ);
         }),
-        new("Default.Output", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Default.Output", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func11")] () => {
             Default().Output(1, defaultOutputˢ);
         }),
-        new("Default.Panic", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Default.Panic", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func12")] () => {
             Default().Panic(defaultPanicˢ);
         }),
-        new("Default.Panicf", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Default.Panicf", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func13")] () => {
             Default().Panicf("Default.Panicf");
         }),
-        new("Default.Panicln", [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        new("Default.Panicln", [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCallDepth.func14")] () => {
             Default().Panicf("Default.Panicln");
         })
-    ]);
+    }.slice();
 
     // calculate the line offset until the first test case
     var (_, _, line, ok) = Δruntime.Caller(0);
@@ -352,7 +346,7 @@ public static partial void TestCallDepth(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestCallDepth.func15")] (ж<testing.T> tΔ1) => {
             // some of these calls uses os.Exit() to spawn a command and capture output
             @string envVar = envVarᶜ;
             if (Δos.Getenv(envVar) == "1"u8) {
@@ -362,8 +356,10 @@ public static partial void TestCallDepth(ж<testing.T> t) {
             }
 
             // spawn test executable
+            var evalᴛ1 = tΔ1.Name();
+            var evalᴛ2 = Δregexp.QuoteMeta(evalᴛ1);
             var cmd = testenv.Command(new log_test_package.testing_TжTB(tΔ1), ep,
-                "-test.run=^"u8 + Δregexp.QuoteMeta(tΔ1.Name()) + "$"u8,
+                "-test.run=^"u8 + evalᴛ2 + "$"u8,
                 testCount1ˢ);
             cmd.Env = append(cmd.Environ(), envVar + "=1");
 
@@ -445,13 +441,9 @@ public static void BenchmarkPrintlnNoFlags(ж<testing.B> Ꮡb) {
 internal partial struct discard {
 }
 
-} partial class log_internal_testᴛdiscard {
-
-internal static (nint, error) Write(this discard _, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ discard _, slice<byte> p) {
     return (len(p), default);
 }
-
-} partial class log_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string prefixˢ => ref prefixˢᵇ;
@@ -465,17 +457,12 @@ public static partial void BenchmarkConcurrent(ж<testing.B> b) {
     for (nint i = Δruntime.NumCPU(); i > 0; i--) {
         Ꮡgroup.Add(1);
         var lʗ1 = l;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                for (nint iΔ1 = 0; iΔ1 < b.Value.N; iΔ1++) {
-                    lʗ1.Output(0, helloWorldˢ);
-                }
-                defer(Ꮡgroup.Done, ref ᒐ);
+        goǃ([GoFunc("BenchmarkConcurrent.func1")] () => { GoFrame ᒐ = default; try {
+            for (nint iΔ1 = 0; iΔ1 < b.Value.N; iΔ1++) {
+                lʗ1.Output(0, helloWorldˢ);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            defer(Ꮡgroup.Done, ref ᒐ);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡgroup.Wait();
 }

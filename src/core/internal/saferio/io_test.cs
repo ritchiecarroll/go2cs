@@ -30,7 +30,7 @@ public static void TestReadData(ж<testing.T> t) {
     var input = bytes.Repeat([(byte)'a'], count);
 
     var inputʗ1 = input;
-    t.Run(smallˢ, (ж<testing.T> tΔ1) => {
+    t.Run(smallˢ, [GoFunc("TestReadData.func1")] (ж<testing.T> tΔ1) => {
         var (got, err) = ReadData(new saferio_internal_test_package.bytes_ReaderжReader(bytes.NewReader(inputʗ1)), count);
         if (err != nil) {
             tΔ1.Fatal(err);
@@ -41,7 +41,7 @@ public static void TestReadData(ж<testing.T> t) {
     });
 
     var inputʗ2 = input;
-    t.Run(largeˢ, (ж<testing.T> tΔ2) => {
+    t.Run(largeˢ, [GoFunc("TestReadData.func2")] (ж<testing.T> tΔ2) => {
         var (_, err) = ReadData(new saferio_internal_test_package.bytes_ReaderжReader(bytes.NewReader(inputʗ2)), (uint64)10 << 30);
         if (err == nil) {
             tΔ2.Error(largeReadSucceededˢ);
@@ -49,28 +49,28 @@ public static void TestReadData(ж<testing.T> t) {
     });
 
     var inputʗ3 = input;
-    t.Run(maxintˢ, (ж<testing.T> tΔ3) => {
+    t.Run(maxintˢ, [GoFunc("TestReadData.func3")] (ж<testing.T> tΔ3) => {
         var (_, err) = ReadData(new saferio_internal_test_package.bytes_ReaderжReader(bytes.NewReader(inputʗ3)), (uint64)1 << 62);
         if (err == nil) {
             tΔ3.Error(largeReadSucceededˢ);
         }
     });
 
-    t.Run(smallEofˢ, (ж<testing.T> tΔ4) => {
+    t.Run(smallEofˢ, [GoFunc("TestReadData.func4")] (ж<testing.T> tΔ4) => {
         var (_, err) = ReadData(new saferio_internal_test_package.bytes_ReaderжReader(bytes.NewReader(default)), chunk - 1);
         if (!AreEqual(err, io.EOF)) {
             tΔ4.Errorf("ReadData = %v, want io.EOF", err);
         }
     });
 
-    t.Run(largeEofˢ, (ж<testing.T> tΔ5) => {
+    t.Run(largeEofˢ, [GoFunc("TestReadData.func5")] (ж<testing.T> tΔ5) => {
         var (_, err) = ReadData(new saferio_internal_test_package.bytes_ReaderжReader(bytes.NewReader(default)), chunk + 1);
         if (!AreEqual(err, io.EOF)) {
             tΔ5.Errorf("ReadData = %v, want io.EOF", err);
         }
     });
 
-    t.Run(largeUnexpectedEOFˢ, (ж<testing.T> tΔ6) => {
+    t.Run(largeUnexpectedEOFˢ, [GoFunc("TestReadData.func6")] (ж<testing.T> tΔ6) => {
         var (_, err) = ReadData(new saferio_internal_test_package.bytes_ReaderжReader(bytes.NewReader(new slice<byte>(chunk))), chunk + 1);
         if (!AreEqual(err, io.ErrUnexpectedEOF)) {
             tΔ6.Errorf("ReadData = %v, want io.ErrUnexpectedEOF", err);
@@ -87,7 +87,7 @@ public static void TestReadDataAt(ж<testing.T> t) {
     var input = bytes.Repeat([(byte)'a'], count);
 
     var inputʗ1 = input;
-    t.Run(smallˢ, (ж<testing.T> tΔ1) => {
+    t.Run(smallˢ, [GoFunc("TestReadDataAt.func1")] (ж<testing.T> tΔ1) => {
         var (got, err) = ReadDataAt(new saferio_internal_test_package.bytes_ReaderжReaderAt(bytes.NewReader(inputʗ1)), count, 0);
         if (err != nil) {
             tΔ1.Fatal(err);
@@ -98,7 +98,7 @@ public static void TestReadDataAt(ж<testing.T> t) {
     });
 
     var inputʗ2 = input;
-    t.Run(largeˢ, (ж<testing.T> tΔ2) => {
+    t.Run(largeˢ, [GoFunc("TestReadDataAt.func2")] (ж<testing.T> tΔ2) => {
         var (_, err) = ReadDataAt(new saferio_internal_test_package.bytes_ReaderжReaderAt(bytes.NewReader(inputʗ2)), (uint64)10 << 30, 0);
         if (err == nil) {
             tΔ2.Error(largeReadSucceededˢ);
@@ -106,7 +106,7 @@ public static void TestReadDataAt(ж<testing.T> t) {
     });
 
     var inputʗ3 = input;
-    t.Run(maxintˢ, (ж<testing.T> tΔ3) => {
+    t.Run(maxintˢ, [GoFunc("TestReadDataAt.func3")] (ж<testing.T> tΔ3) => {
         var (_, err) = ReadDataAt(new saferio_internal_test_package.bytes_ReaderжReaderAt(bytes.NewReader(inputʗ3)), (uint64)1 << 62, 0);
         if (err == nil) {
             tΔ3.Error(largeReadSucceededˢ);
@@ -114,7 +114,7 @@ public static void TestReadDataAt(ж<testing.T> t) {
     });
 
     var inputʗ4 = input;
-    t.Run(sectionReaderˢ, (ж<testing.T> tΔ4) => {
+    t.Run(sectionReaderˢ, [GoFunc("TestReadDataAt.func4")] (ж<testing.T> tΔ4) => {
         // Reading 0 bytes from an io.SectionReader at the end
         // of the section will return EOF, but ReadDataAt
         // should succeed and return 0 bytes.
@@ -135,14 +135,14 @@ internal static ref readonly @string overflowˢ => ref overflowˢᵇ;
 private static readonly @string overflowˢᵇ = "overflow"u8;
 
 public static void TestSliceCap(ж<testing.T> t) {
-    t.Run(smallˢ, (ж<testing.T> tΔ1) => {
+    t.Run(smallˢ, [GoFunc("TestSliceCap.func1")] (ж<testing.T> tΔ1) => {
         nint c = SliceCap<nint>(10);
         if (c != 10) {
             tΔ1.Errorf("got capacity %d, want %d", c, (nint)10);
         }
     });
 
-    t.Run(largeˢ, (ж<testing.T> tΔ2) => {
+    t.Run(largeˢ, [GoFunc("TestSliceCap.func2")] (ж<testing.T> tΔ2) => {
         nint c = SliceCap<byte>((uint64)1 << 30);
         if (c < 0) {
             tΔ2.Error(sliceCapFailedˢ);
@@ -151,14 +151,14 @@ public static void TestSliceCap(ж<testing.T> t) {
         }
     });
 
-    t.Run(maxintˢ, (ж<testing.T> tΔ3) => {
+    t.Run(maxintˢ, [GoFunc("TestSliceCap.func3")] (ж<testing.T> tΔ3) => {
         nint c = SliceCap<byte>((uint64)1 << 63);
         if (c >= 0) {
             tΔ3.Errorf("SliceCap returned %d, expected failure", c);
         }
     });
 
-    t.Run(overflowˢ, (ж<testing.T> tΔ4) => {
+    t.Run(overflowˢ, [GoFunc("TestSliceCap.func4")] (ж<testing.T> tΔ4) => {
         nint c = SliceCap<int64>((uint64)1 << 62);
         if (c >= 0) {
             tΔ4.Errorf("SliceCap returned %d, expected failure", c);

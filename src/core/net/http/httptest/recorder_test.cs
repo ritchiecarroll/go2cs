@@ -11,23 +11,20 @@ using http = go.net.http_package;
 using testing = testing_package;
 using go.net;
 using static go.net.http.httptest_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸcheckFunc = variadic<httptest_internal_test_package.TestRecorder_checkFunc>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class httptest_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string hiFirstˢ => ref hiFirstˢᵇ;
 private static readonly @string hiFirstˢᵇ = "hi first"u8;
-internal static ref readonly @string contentTypeˢ => ref contentTypeˢᵇ;
-private static readonly @string contentTypeˢᵇ = "Content-Type"u8;
 internal static ref readonly @string textPlainCharsetUtf8ˢ => ref textPlainCharsetUtf8ˢᵇ;
 private static readonly @string textPlainCharsetUtf8ˢᵇ = "text/plain; charset=utf-8"u8;
 internal static ref readonly @string htmlˢ => ref htmlˢᵇ;
 private static readonly @string htmlˢᵇ = "<html>"u8;
 internal static ref readonly @string textHtmlCharsetUtf8ˢ => ref textHtmlCharsetUtf8ˢᵇ;
 private static readonly @string textHtmlCharsetUtf8ˢᵇ = "text/html; charset=utf-8"u8;
-internal static ref readonly @string transferEncodingˢ => ref transferEncodingˢᵇ;
-private static readonly @string transferEncodingˢᵇ = "Transfer-Encoding"u8;
 internal static ref readonly @string someEncodingˢ => ref someEncodingˢᵇ;
 private static readonly @string someEncodingˢᵇ = "some encoding"u8;
 internal static ref readonly @string someTypeˢ => ref someTypeˢᵇ;
@@ -40,8 +37,6 @@ internal static ref readonly @string incorrectˢ => ref incorrectˢᵇ;
 private static readonly @string incorrectˢᵇ = "incorrect"u8;
 internal static ref readonly @string nonTrailerˢ => ref nonTrailerˢᵇ;
 private static readonly @string nonTrailerˢᵇ = "Non-Trailer"u8;
-internal static ref readonly @string trailerˢ => ref trailerˢᵇ;
-private static readonly @string trailerˢᵇ = "Trailer"u8;
 internal static ref readonly @string trailerATrailerBˢ => ref trailerATrailerBˢᵇ;
 private static readonly @string trailerATrailerBˢᵇ = "Trailer-A, Trailer-B"u8;
 internal static ref readonly @string trailerCˢ => ref trailerCˢᵇ;
@@ -70,43 +65,42 @@ internal static ref readonly @string xBarˢ => ref xBarˢᵇ;
 private static readonly @string xBarˢᵇ = "X-Bar"u8;
 internal static ref readonly @string someBodyˢ => ref someBodyˢᵇ;
 private static readonly @string someBodyˢᵇ = "Some body"u8;
-internal static ref readonly @string contentLengthˢ => ref contentLengthˢᵇ;
-private static readonly @string contentLengthˢᵇ = "Content-Length"u8;
 internal static ref readonly @string httpFooComˢ => ref httpFooComˢᵇ;
 private static readonly @string httpFooComˢᵇ = "http://foo.com/"u8;
+
+[GoLocalName("checkFunc")] public delegate error TestRecorder_checkFunc(ж<global::go.net.http.httptest_package.ResponseRecorder> _Δp0);
 
 internal partial struct TestRecorder_type /*dyn*/ {
     internal @string name;
     internal Action<http.ResponseWriter, ж<http.Request>> h;
-    internal slice<Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>> checks;
+    internal slice<TestRecorder_checkFunc> checks;
 }
 
 public static void TestRecorder(ж<testing.T> t) {
-    // type checkFunc is a methodless func type — rendered inline as its base delegate
-    slice<Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>> check(params Span<Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>> fnsʗp) {
+    [GoFunc("TestRecorder.func1")] slice<TestRecorder_checkFunc> check(params ꓸꓸꓸcheckFunc fnsʗp) {
         var fns = fnsʗp.slice();
         return fns;
     }
 
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasStatus(nint wantCode) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func2")] TestRecorder_checkFunc hasStatus(nint wantCode) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func2.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             if (rec.Code != wantCode) {
                 return fmt.Errorf("Status = %d; want %d"u8, rec.Code, wantCode);
             }
             return default;
         });
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasResultStatus(@string want) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func3")] TestRecorder_checkFunc hasResultStatus(@string want) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func3.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             if (rec.Result().Status != want) {
                 return fmt.Errorf("Result().Status = %q; want %q"u8, rec.Result().Status, want);
             }
             return default;
         });
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasResultStatusCode(nint wantCode) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func4")] TestRecorder_checkFunc hasResultStatusCode(nint wantCode) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func4.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             if (rec.Result().StatusCode != wantCode) {
                 return fmt.Errorf("Result().StatusCode = %d; want %d"u8, rec.Result().StatusCode, wantCode);
             }
             return default;
         });
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasResultContents(@string want) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func5")] TestRecorder_checkFunc hasResultContents(@string want) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func5.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             var (contentBytes, err) = io.ReadAll(rec.Result().Body);
             if (err != nil) {
                 return err;
@@ -117,34 +111,34 @@ public static void TestRecorder(ж<testing.T> t) {
             }
             return default;
         });
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasContents(@string want) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func6")] TestRecorder_checkFunc hasContents(@string want) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func6.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             if (rec.Body.String() != want) {
                 return fmt.Errorf("wrote = %q; want %q"u8, rec.Body.String(), want);
             }
             return default;
         });
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasFlush(bool want) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func7")] TestRecorder_checkFunc hasFlush(bool want) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func7.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             if (rec.Flushed != want) {
                 return fmt.Errorf("Flushed = %v; want %v"u8, rec.Flushed, want);
             }
             return default;
         });
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasOldHeader(@string key, @string want) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func8")] TestRecorder_checkFunc hasOldHeader(@string key, @string want) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func8.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             @string got = rec.HeaderMap.Get(key); if (got != want) {
                 return fmt.Errorf("HeaderMap header %s = %q; want %q"u8, key, got, want);
             }
             return default;
         });
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasHeader(@string key, @string want) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func9")] TestRecorder_checkFunc hasHeader(@string key, @string want) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func9.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             @string got = rec.Result().Header.Get(key); if (got != want) {
                 return fmt.Errorf("final header %s = %q; want %q"u8, key, got, want);
             }
             return default;
         });
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasNotHeaders(params ꓸꓸꓸstring keysʗp) {
+    [GoFunc("TestRecorder.func10")] TestRecorder_checkFunc hasNotHeaders(params ꓸꓸꓸstring keysʗp) {
         var keys = keysʗp.slice();
         var keysʗ1 = keys;
-        return (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+        return (TestRecorder_checkFunc)([GoFunc("TestRecorder.func10.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             foreach (var (_, k) in range(keysʗ1)) {
                 var (v, ok) = rec.Result().Header[http.CanonicalHeaderKey(k), ꟷ];
                 if (ok) {
@@ -154,16 +148,16 @@ public static void TestRecorder(ж<testing.T> t) {
             return default;
         });
     }
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasTrailer(@string key, @string want) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func11")] TestRecorder_checkFunc hasTrailer(@string key, @string want) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func11.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             @string got = rec.Result().Trailer.Get(key); if (got != want) {
                 return fmt.Errorf("trailer %s = %q; want %q"u8, key, got, want);
             }
             return default;
         });
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasNotTrailers(params ꓸꓸꓸstring keysʗp) {
+    [GoFunc("TestRecorder.func12")] TestRecorder_checkFunc hasNotTrailers(params ꓸꓸꓸstring keysʗp) {
         var keys = keysʗp.slice();
         var keysʗ2 = keys;
-        return (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+        return (TestRecorder_checkFunc)([GoFunc("TestRecorder.func12.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             var trailers = rec.Result().Trailer;
             foreach (var (_, k) in range(keysʗ2)) {
                 var (_, ok) = trailers[http.CanonicalHeaderKey(k), ꟷ];
@@ -174,7 +168,7 @@ public static void TestRecorder(ж<testing.T> t) {
             return default;
         });
     }
-    Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error> hasContentLength(int64 length) => (Func<ж<global::go.net.http.httptest_package.ResponseRecorder>, error>)(error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
+    [GoFunc("TestRecorder.func13")] TestRecorder_checkFunc hasContentLength(int64 length) => (TestRecorder_checkFunc)([GoFunc("TestRecorder.func13.1")] error (ж<global::go.net.http.httptest_package.ResponseRecorder> rec) => {
             var got = rec.Result().ContentLength; if (got != length) {
                 return fmt.Errorf("ContentLength = %d; want %d"u8, got, length);
             }
@@ -198,13 +192,13 @@ public static void TestRecorder(ж<testing.T> t) {
     foreach (var (_, vᴛ1) in range(new TestRecorder_type[]{
         new(
             "200 default",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func14")] (http.ResponseWriter w, ж<http.Request> r) => {
             },
             check(hasStatus(200), hasContents(""u8))
         ),
         new(
             "first code only",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func15")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w.WriteHeader(201);
                 w.WriteHeader(202);
                 w.Write(slice<byte>("hi"u8));
@@ -213,7 +207,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "write sends 200",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func16")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w.Write(slice<byte>("hi first"u8));
                 w.WriteHeader(201);
                 w.WriteHeader(202);
@@ -222,7 +216,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "write string",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func17")] (http.ResponseWriter w, ж<http.Request> r) => {
                 io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), hiFirstˢ);
             },
             check(
@@ -233,7 +227,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "flush",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func18")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w._<http.Flusher>().Flush(); // also sends a 200
                 w.WriteHeader(201);
             },
@@ -241,14 +235,14 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "Content-Type detection",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func19")] (http.ResponseWriter w, ж<http.Request> r) => {
                 io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), htmlˢ);
             },
             check(hasHeader(contentTypeˢ, textHtmlCharsetUtf8ˢ))
         ),
         new(
             "no Content-Type detection with Transfer-Encoding",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func20")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w.Header().Set(transferEncodingˢ, someEncodingˢ);
                 io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), htmlˢ);
             },
@@ -257,7 +251,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "no Content-Type detection if set explicitly",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func21")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w.Header().Set(contentTypeˢ, someTypeˢ);
                 io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), htmlˢ);
             },
@@ -265,7 +259,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "Content-Type detection doesn't crash if HeaderMap is nil",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func22")] (http.ResponseWriter w, ж<http.Request> r) => {
                 // Act as if the user wrote new(httptest.ResponseRecorder)
                 // rather than using NewRecorder (which initializes
                 // HeaderMap)
@@ -276,7 +270,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "Header is not changed after write",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func23")] (http.ResponseWriter w, ж<http.Request> r) => {
                 var hdr = w.Header();
                 hdr.Set(keyˢ, correctˢ);
                 w.WriteHeader(200);
@@ -286,7 +280,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "Trailer headers are correctly recorded",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func24")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w.Header().Set(nonTrailerˢ, correctˢ);
                 w.Header().Set(trailerˢ, trailerATrailerBˢ);
                 w.Header().Add(trailerˢ, trailerCˢ);
@@ -309,7 +303,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "Header set without any write", // Issue 15560
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func25")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w.Header().Set(xFooˢ, "1");
 
                 // Simulate somebody using
@@ -327,7 +321,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "HeaderMap vs FinalHeaders", // more for Issue 15560
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func26")] (http.ResponseWriter w, ж<http.Request> r) => {
                 var h = w.Header();
                 h.Set(xFooˢ, "1");
                 w.Write(slice<byte>("hi"u8));
@@ -342,7 +336,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "setting Content-Length header",
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func27")] (http.ResponseWriter w, ж<http.Request> r) => {
                 @string body = someBodyˢ;
                 @string contentLength = fmt.Sprintf("%d"u8, len(body));
                 w.Header().Set(contentLengthˢ, contentLength);
@@ -352,7 +346,7 @@ public static void TestRecorder(ж<testing.T> t) {
         ),
         new(
             "nil ResponseRecorder.Body", // Issue 26642
-            (http.ResponseWriter w, ж<http.Request> r) => {
+            [GoFunc("TestRecorder.func28")] (http.ResponseWriter w, ж<http.Request> r) => {
                 w._<ж<global::go.net.http.httptest_package.ResponseRecorder>>().Body = default;
                 io.WriteString(new httptest_test_package.http_ResponseWriterᴠWriter(w), "hi");
             },
@@ -364,9 +358,9 @@ public static void TestRecorder(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestRecorder.func29")] (ж<testing.T> tΔ1) => {
             var (r, _) = http.NewRequest(getˢ, httpFooComˢ, default);
-            var h = NilSafeDelegateConversion<http.HandlerFunc, Action<http.ResponseWriter, ж<http.Request>>>(ttʗ1.h);
+            var h = builtin.NilSafeDelegateConversion<http.HandlerFunc, Action<http.ResponseWriter, ж<http.Request>>>(ttʗ1.h);
             var rec = NewRecorder();
             h.ServeHTTP(new httptest_test_package.httptest_ResponseRecorderжResponseWriter(rec), r);
             foreach (var (_, checkΔ1) in range(ttʗ1.checks)) {
@@ -455,25 +449,20 @@ public static void TestRecorderPanicsOnNonXXXStatusCode(ж<testing.T> t) {
         -100, 0, 99, 1000, 20000
     ]);
     foreach (var (_, badCode) in range(badCodes)) {
-        t.Run(fmt.Sprintf("Code=%d"u8, badCode), (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(() => {
-                    var rΔ1 = recover(); if (rΔ1 == nil) {
-                        tΔ1.Fatal(expectedAPanicˢ);
-                    }
-                }, ref ᒐ);
-
-                void handler(http.ResponseWriter rwΔ1, ж<http.Request> _Δp1) {
-                    rwΔ1.WriteHeader(badCode);
+        t.Run(fmt.Sprintf("Code=%d"u8, badCode), [GoFunc("TestRecorderPanicsOnNonXXXStatusCode.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            defer([GoFunc("TestRecorderPanicsOnNonXXXStatusCode.func1.1")] () => {
+                var rΔ1 = recover(); if (rΔ1 == nil) {
+                    tΔ1.Fatal(expectedAPanicˢ);
                 }
-                var (r, _) = http.NewRequest(getˢ, httpExampleOrgˢ, default);
-                var rw = NewRecorder();
-                handler(new httptest_test_package.httptest_ResponseRecorderжResponseWriter(rw), r);
+            }, ref ᒐ);
+
+            [GoFunc("TestRecorderPanicsOnNonXXXStatusCode.func1.2")] void handler(http.ResponseWriter rwΔ1, ж<http.Request> _Δp1) {
+                rwΔ1.WriteHeader(badCode);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var (r, _) = http.NewRequest(getˢ, httpExampleOrgˢ, default);
+            var rw = NewRecorder();
+            handler(new httptest_test_package.httptest_ResponseRecorderжResponseWriter(rw), r);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 

@@ -11,6 +11,9 @@ global using static global::go.errors_package;
 
 using go;
 using static global::go.errors_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("6572726f72735f746573742e74696d656f7574", "TestAsType_timeout")]
@@ -53,12 +56,14 @@ using static global::go.errors_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("errors/errors_test.go", "errors_test.cs", "ABIYlIKUgriCgriCgoI=")]
-[assembly: GoPositionMap("errors/example_test.go", "example_test.cs", "ABcqgsaC3IKCAAgKgoKCAAgKgqaUguyygoKClIKCgoIADRiikoKCABAKgoKCgoKClIKUAA0SgoKClAANGIKUggAICqKCggAJDoKCgoKUAAcQgoKClAAMFoKUgoKClMoACQqigoKUgoKCAAgWooKClIKCAAwSgoKCgg==", "", "", "31=Date/1/1/1;237=New/1/1/3")]
+[assembly: GoPositionMap("errors/example_test.go", "example_test.cs", "ABQqgqaC3IKCAAgKgoKCAAgKgqaUguyygoKClIKCgoIADRiikoKCABAKgoKCgoKClIKUAA0SgoKClAALGIKUguqigoIACQ6CgoKClAAHEIKCgpQAChaClIKCgpTK+qKCgpSCgoIACBaigoKUgoIADBKCgoKC", "", "", "26=Date/1/1/1;226=New/1/1/3")]
 [assembly: GoPositionMap("errors/join_test.go", "join_test.cs", "AAsagoCCpICCpICCAA0IgoKCggANIIKClIIACQqCgoIAChqCgg==")]
-[assembly: GoPositionMap("errors/wrap_test.go", "wrap_test.cs", "ABYggoKClJTIAB9IspKCAAoWtIKCgpS0tMSUABMGgoKCgoKClABbwAGylIKCooKClIKUggAJDIKC3IKCwoKUgoKUogAKCIKCgoqUurq6urq6urq6uLq6urq6uroAChiCgoKCgoL6ooKUgoL6ooKCgoL6ooKCggAJCoKClAAGFIKCAAoOAAoOggALCIIADQyCpoKC", "23-25:1;64-68:2;204-215:1;229-238:1;230-232:1.1;351-356:1", "", "35=New/1/1/27;137=New/1/4/46,New/2/4/66,New/3/4/71,New/4/4/81;332=New/1/1/1;348=New/1/1/1;352=New/1/1/1;360=New/1/1/1", "", "273:29,274:21")]
+[assembly: GoPositionMap("errors/wrap_test.go", "wrap_test.cs", "ABUggoKClJTIACpIspKCAAoWlIKCgpS0tMSUABEGgoKCgoKClABvwAGylIKCooKClIKUggAJDIKC3IKCooKUgoKUggAJCIKCgoqUurq6urq6urq6uLq6urq6uroAChiigoKCgoL6ooKUgoL6ooKCgoL6ooKCggAJCoKClAAGFIKCAAgO7oL4ggAJDIKmgoI=", "23-25:1;64-68:2;204-215:1;229-238:1;230-232:1.1;351-356:1", "", "34=New/1/1/27;143=New/1/4/46,New/2/4/66,New/3/4/71,New/4/4/81;353=New/1/1/1;369=New/1/1/1;373=New/1/1/1;381=New/1/1/1", "", "297:62,298:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static global::go.errors_test_package;
 
 [GoPackage("errors_test")]
 public static partial class errors_test_package
@@ -120,12 +125,50 @@ public static partial class errors_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(errors_test_package.MyAsError)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class errors_testᴛMyAsError;
-[GoMethodHost(typeof(errors_test_package.MyError)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class errors_testᴛMyError;
-[GoMethodHost(typeof(errors_test_package.MyIsError)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class errors_testᴛMyIsError;
-[GoMethodHost(typeof(errors_test_package.errorT)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class errors_testᴛerrorT;
-[GoMethodHost(typeof(errors_test_package.errorUncomparable)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class errors_testᴛerrorUncomparable;
-[GoMethodHost(typeof(errors_test_package.multiErr)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class errors_testᴛmultiErr;
-[GoMethodHost(typeof(errors_test_package.poser)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class errors_testᴛposer;
-[GoMethodHost(typeof(errors_test_package.wrapped)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class errors_testᴛwrapped;
+[GoMethodHost(typeof(errors_test_package.MyAsError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class errors_testᴛMyAsError;
+[GoMethodHost(typeof(errors_test_package.MyError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class errors_testᴛMyError;
+[GoMethodHost(typeof(errors_test_package.MyIsError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class errors_testᴛMyIsError;
+[GoMethodHost(typeof(errors_test_package.errorT)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class errors_testᴛerrorT;
+[GoMethodHost(typeof(errors_test_package.errorUncomparable)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class errors_testᴛerrorUncomparable;
+[GoMethodHost(typeof(errors_test_package.multiErr)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class errors_testᴛmultiErr;
+[GoMethodHost(typeof(errors_test_package.poser)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class errors_testᴛposer;
+[GoMethodHost(typeof(errors_test_package.wrapped)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class errors_testᴛwrapped;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class errors_testᴛMyAsError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this MyAsError e) => errors_test_package.Error⁔(e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool As(this MyAsError e, any target) => errors_test_package.As⁔(e, target);
+}
+partial class errors_testᴛMyError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this MyError e) => errors_test_package.Error⁔(e);
+}
+partial class errors_testᴛMyIsError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Error(this MyIsError e) => errors_test_package.Error⁔(e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Is(this MyIsError e, error err) => errors_test_package.Is⁔(e, err);
+}
+partial class errors_testᴛerrorT {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this errorT e) => errors_test_package.Error⁔(e);
+}
+partial class errors_testᴛerrorUncomparable {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this errorUncomparable _) => errors_test_package.Error⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Is(this errorUncomparable _Δp0, error target) => errors_test_package.Is⁔(_Δp0, target);
+}
+partial class errors_testᴛmultiErr {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this multiErr m) => errors_test_package.Error⁔(m);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<error> Unwrap(this multiErr m) => errors_test_package.Unwrap⁔(m);
+}
+partial class errors_testᴛposer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this ref poser p) => errors_test_package.Error⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Is(this ref poser p, error err) => errors_test_package.Is⁔(ref p, err);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool As(this ж<poser> Ꮡp, any err) => errors_test_package.As⁔(Ꮡp, err);
+}
+partial class errors_testᴛwrapped {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this wrapped e) => errors_test_package.Error⁔(e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Unwrap(this wrapped e) => errors_test_package.Unwrap⁔(e);
+}
+// </MethodForwarders>

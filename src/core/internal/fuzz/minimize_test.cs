@@ -31,10 +31,10 @@ internal partial struct TestMinimizeInput_testcase /*dyn*/ {
 }
 
 public static void TestMinimizeInput(ж<testing.T> t) {
-    var cases = slice<TestMinimizeInput_testcase>([
+    var cases = new TestMinimizeInput_testcase[]{
         new(
             name: "ones_byte",
-            fn: error (CorpusEntry e) => {
+            fn: [GoFunc("TestMinimizeInput.func1")] error (CorpusEntry e) => {
                 var b = e.Values[0]._<slice<byte>>();
                 nint ones = 0;
                 foreach (var (_, v) in range(b)) {
@@ -52,7 +52,7 @@ public static void TestMinimizeInput(ж<testing.T> t) {
         ),
         new(
             name: "single_bytes",
-            fn: error (CorpusEntry e) => {
+            fn: [GoFunc("TestMinimizeInput.func2")] error (CorpusEntry e) => {
                 var b = e.Values[0]._<slice<byte>>();
                 if (len(b) < 2) {
                     return default;
@@ -67,7 +67,7 @@ public static void TestMinimizeInput(ж<testing.T> t) {
         ),
         new(
             name: "set_of_bytes",
-            fn: error (CorpusEntry e) => {
+            fn: [GoFunc("TestMinimizeInput.func3")] error (CorpusEntry e) => {
                 var b = e.Values[0]._<slice<byte>>();
                 if (len(b) < 3) {
                     return default;
@@ -82,7 +82,7 @@ public static void TestMinimizeInput(ж<testing.T> t) {
         ),
         new(
             name: "non_ascii_bytes",
-            fn: error (CorpusEntry e) => {
+            fn: [GoFunc("TestMinimizeInput.func4")] error (CorpusEntry e) => {
                 var b = e.Values[0]._<slice<byte>>();
                 if (len(b) == 3) {
                     return fmt.Errorf("bad %v"u8, e.Values[0]);
@@ -94,7 +94,7 @@ public static void TestMinimizeInput(ж<testing.T> t) {
         ),
         new(
             name: "ones_string",
-            fn: error (CorpusEntry e) => {
+            fn: [GoFunc("TestMinimizeInput.func5")] error (CorpusEntry e) => {
                 @string b = e.Values[0]._<@string>();
                 nint ones = 0;
                 foreach (var (_, v) in b) {
@@ -112,7 +112,7 @@ public static void TestMinimizeInput(ж<testing.T> t) {
         ),
         new(
             name: "string_length",
-            fn: error (CorpusEntry e) => {
+            fn: [GoFunc("TestMinimizeInput.func6")] error (CorpusEntry e) => {
                 @string b = e.Values[0]._<@string>();
                 if (len(b) == 5) {
                     return fmt.Errorf("bad %v"u8, e.Values[0]);
@@ -124,7 +124,7 @@ public static void TestMinimizeInput(ж<testing.T> t) {
         ),
         new(
             name: "string_with_letter",
-            fn: error (CorpusEntry e) => {
+            fn: [GoFunc("TestMinimizeInput.func7")] error (CorpusEntry e) => {
                 @string b = e.Values[0]._<@string>();
                 var (r, _) = utf8.DecodeRune(slice<byte>(b));
                 if (unicode.IsLetter(r)) {
@@ -135,18 +135,18 @@ public static void TestMinimizeInput(ж<testing.T> t) {
             input: [zzzzzˢ2],
             expected: [(@string)"A"]
         )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(cases)) {
         ref var tc = ref heap(new TestMinimizeInput_testcase(), out var Ꮡtc);
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestMinimizeInput.func8")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
                 var tcʗ2 = tcʗ1;
             var ws = Ꮡ(new workerServer(
-                fuzzFn: (CorpusEntry e) => (time.Second, tcʗ2.fn(e))
+                fuzzFn: [GoFunc("TestMinimizeInput.func8.1")] (CorpusEntry e) => (time.Second, tcʗ2.fn(e))
             ));
             var mem = Ꮡ(new sharedMem(region: new slice<byte>(100))); // big enough to hold value and header
             var vals = tcʗ1.input;
@@ -176,7 +176,7 @@ internal static readonly object unexpectedSuccessˢ = (@string)"unexpected succe
 // input and a flaky failure occurs, that minimization was not indicated
 // to be successful, and the error isn't returned (since it's flaky).
 public static void TestMinimizeFlaky(ж<testing.T> t) {
-    var ws = Ꮡ(new workerServer(fuzzFn: (CorpusEntry e) => (time.Second, errors.New(ohnoˢ))
+    var ws = Ꮡ(new workerServer(fuzzFn: [GoFunc("TestMinimizeFlaky.func1")] (CorpusEntry e) => (time.Second, errors.New(ohnoˢ))
     ));
     var mem = Ꮡ(new sharedMem(region: new slice<byte>(100))); // big enough to hold value and header
     var vals = slice<any>([slice<byte>(default)]);

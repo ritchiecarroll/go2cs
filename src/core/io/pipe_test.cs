@@ -14,7 +14,6 @@ using MethodImplAttribute = global::System.Runtime.CompilerServices.MethodImplAt
 using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOptions;
 using static go.io_internal_test_package;
 using Δio = io_package;
-using static io_test_package;
 
 partial class io_test_package {
 
@@ -158,13 +157,9 @@ partial struct pipeTest {
     internal bool closeWithError;
 }
 
-} partial class io_testᴛpipeTest {
-
-internal static @string String(this pipeTest p) {
+internal static @string String⁔(/*this*/ pipeTest p) {
     return fmt.Sprintf("async=%v err=%v closeWithError=%v"u8, p.async, p.err, p.closeWithError);
 }
-
-} partial class io_test_package {
 
 internal static slice<pipeTest> pipeTests = [
     new(true, default, false),
@@ -282,7 +277,7 @@ public static partial void TestPipeWriteClose2(ж<testing.T> t) {
 public static partial void TestWriteEmpty(ж<testing.T> t) {
     var (r, w) = Pipe();
     var wʗ1 = w;
-    goǃ(() => {
+    goǃ([GoFunc("TestWriteEmpty.func1")] () => {
         wʗ1.Write([]);
         wʗ1.Close();
     });
@@ -294,7 +289,7 @@ public static partial void TestWriteEmpty(ж<testing.T> t) {
 public static partial void TestWriteNil(ж<testing.T> t) {
     var (r, w) = Pipe();
     var wʗ1 = w;
-    goǃ(() => {
+    goǃ([GoFunc("TestWriteNil.func1")] () => {
         wʗ1.Write(default);
         wʗ1.Close();
     });
@@ -303,45 +298,40 @@ public static partial void TestWriteNil(ж<testing.T> t) {
     r.Close();
 }
 
-public static partial void TestWriteAfterWriterClose(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (r, w) = Pipe();
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        var done = new channel<bool>(0);
-        ref var writeErr = ref heap<error>(out var ᏑwriteErr);
-        var doneʗ1 = done;
-        var wʗ1 = w;
-        goǃ(() => {
-            var (_, errΔ1) = wʗ1.Write(slice<byte>("hello"u8));
-            if (errΔ1 != nil) {
-                t.Errorf("got error: %q; expected none", errΔ1);
-            }
-            wʗ1.Close();
-            (_, ᏑwriteErr.ValueSlot) = wʗ1.Write(slice<byte>("world"u8));
-            doneʗ1.ᐸꟷ(true);
-        });
+public static partial void TestWriteAfterWriterClose(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (r, w) = Pipe();
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    var done = new channel<bool>(0);
+    ref var writeErr = ref heap<error>(out var ᏑwriteErr);
+    var doneʗ1 = done;
+    var wʗ1 = w;
+    goǃ([GoFunc("TestWriteAfterWriterClose.func1")] () => {
+        var (_, errΔ1) = wʗ1.Write(slice<byte>("hello"u8));
+        if (errΔ1 != nil) {
+            t.Errorf("got error: %q; expected none", errΔ1);
+        }
+        wʗ1.Close();
+        (_, ᏑwriteErr.ValueSlot) = wʗ1.Write(slice<byte>("world"u8));
+        doneʗ1.ᐸꟷ(true);
+    });
 
-        var buf = new slice<byte>(100);
-        @string result = default;
-        var (n, err) = ReadFull(new Δio.PipeReaderжReader(r), buf);
-        if (err != nil && !AreEqual(err, ErrUnexpectedEOF)) {
-            t.Fatalf("got: %q; want: %q", err, ErrUnexpectedEOF);
-        }
-        result = (@string)(buf.slice(0, n));
-        ᐸꟷ(done);
-
-        if (result != "hello"u8) {
-            t.Errorf("got: %q; want: %q", result, helloˢ);
-        }
-        if (!AreEqual(writeErr, ErrClosedPipe)) {
-            t.Errorf("got: %q; want: %q", writeErr, ErrClosedPipe);
-        }
+    var buf = new slice<byte>(100);
+    @string result = default;
+    var (n, err) = ReadFull(new Δio.PipeReaderжReader(r), buf);
+    if (err != nil && !AreEqual(err, ErrUnexpectedEOF)) {
+        t.Fatalf("got: %q; want: %q", err, ErrUnexpectedEOF);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    result = (@string)(buf.slice(0, n));
+    ᐸꟷ(done);
+
+    if (result != "hello"u8) {
+        t.Errorf("got: %q; want: %q", result, helloˢ);
+    }
+    if (!AreEqual(writeErr, ErrClosedPipe)) {
+        t.Errorf("got: %q; want: %q", writeErr, ErrClosedPipe);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestPipeCloseError_testError1 /*dyn*/ {
     /*embed*/ internal error error;
@@ -394,12 +384,12 @@ public static void TestPipeConcurrent(ж<testing.T> t) {
     UntypedInt count = 8;
     UntypedInt readSize = 2;
 
-    t.Run(writeˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+    t.Run(writeˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestPipeConcurrent.func1")] (ж<testing.T> tΔ1) => {
         var (r, w) = Pipe();
 
         for (nint i = 0; i < count; i++) {
             var wʗ1 = w;
-            goǃ(() => {
+            goǃ([GoFunc("TestPipeConcurrent.func1.1")] () => {
                 time.Sleep(time.Millisecond); // Increase probability of race
                 var (n, err) = wʗ1.Write(slice<byte>(input)); if (n != len(input) || err != nil) {
                     tΔ1.Errorf("Write() = (%d, %v); want (%d, nil)", n, err, len(input));
@@ -423,14 +413,14 @@ public static void TestPipeConcurrent(ж<testing.T> t) {
         }
     });
 
-    t.Run(readˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
+    t.Run(readˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestPipeConcurrent.func2")] (ж<testing.T> tΔ2) => {
         var (r, w) = Pipe();
 
         var c = new channel<slice<byte>>((nint)((nint)count * len(input)) / readSize);
         for (nint i = 0; i < cap(c); i++) {
             var cʗ1 = c;
             var rʗ1 = r;
-            goǃ(() => {
+            goǃ([GoFunc("TestPipeConcurrent.func2.1")] () => {
                 time.Sleep(time.Millisecond); // Increase probability of race
                 var buf = new slice<byte>(readSize);
                 var (n, err) = rʗ1.Read(buf); if (n != readSize || err != nil) {
@@ -477,7 +467,7 @@ internal static ж<Δio.PipeReader> rSink;
 internal static ж<Δio.PipeWriter> wSink;
 
 public static void TestPipeAllocations(ж<testing.T> t) {
-    var numAllocs = testing.AllocsPerRun(10, () => {
+    var numAllocs = testing.AllocsPerRun(10, [GoFunc("TestPipeAllocations.func1")] () => {
         (rSink, wSink) = Pipe();
     });
 

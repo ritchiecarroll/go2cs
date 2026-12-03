@@ -33,7 +33,7 @@ internal static void benchmarkSyscall(ж<testing.B> Ꮡb, nint work, nint excess
     ref var b = ref Ꮡb.DerefOrNull();
 
     b.SetParallelism(excess);
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("benchmarkSyscall.func1")] (ж<testing.PB> pb) => {
         nint foo = 42;
         while (pb.Next()) {
             runtime_internal_test_package.Entersyscall();

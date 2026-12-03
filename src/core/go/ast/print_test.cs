@@ -6,7 +6,6 @@ namespace go.go;
 using strings = strings_package;
 using testing = testing_package;
 using io = io_package;
-using reflect = reflect_package;
 using static global::go.go.ast_package;
 using token = global::go.go.token_package;
 
@@ -49,7 +48,7 @@ internal static slice<testsᴛ1> tests = slice<testsᴛ1>([
 
     // arrays
     new(new nint[]{}.array(), @"0  [0]int {}"),
-    new(new nint[]{1, 2, 3}.array(),
+    new(array<nint>([1, 2, 3]),
         """
 0  [3]int {
 		1  .  0: 1
@@ -57,7 +56,7 @@ internal static slice<testsᴛ1> tests = slice<testsᴛ1>([
 		3  .  2: 3
 		4  }
 """u8.Raw()),
-    new(new nint[]{42}.array(),
+    new(array<nint>([42]),
         """
 0  [1]int {
 		1  .  0: 42

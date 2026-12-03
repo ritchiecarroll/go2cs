@@ -84,7 +84,7 @@ internal static (slice<ж<ast.File>>, slice<error>) parseFiles(ж<testing.T> t, 
             }
         }
     }
-    files = move2heap(filesᴷ, files);
+    files = builtin.move2heap(filesᴷ, files);
     return (files, errlist);
 }
 
@@ -144,8 +144,8 @@ internal static error parseFlags(slice<byte> src, ж<flag.FlagSet> flags) {
 // is a 'manual' test.
 //
 // If provided, opts may be used to mutate the Config before type-checking.
-internal static void testFiles(ж<testing.T> t, slice<@string> filenames, slice<slice<byte>> srcs, bool manual, params Span<Action<ж<types.Config>>> optsʗp) {
-    var opts = optsʗp.sslice();
+internal static void testFiles(ж<testing.T> t, slice<@string> filenames, slice<slice<byte>> srcs, bool manual, params variadic<Action<ж<types.Config>>> optsʗp) {
+    var opts = optsʗp.slice();
 
     // Alias types are enabled by default
     testFilesImpl(t, filenames, srcs, manual, opts.ꓸꓸꓸ);
@@ -176,209 +176,200 @@ private static readonly @string errorˢᵇ = " ERROR "u8;
 internal static ref readonly @string erroRxˢ2 => ref erroRxˢ2ᵇ;
 private static readonly @string erroRxˢ2ᵇ = " ERRORx "u8;
 
-internal static void testFilesImpl(ж<testing.T> t, slice<@string> filenames, slice<slice<byte>> srcs, bool manual, params Span<Action<ж<types.Config>>> optsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var opts = optsʗp.sslice();
-        var indicesᴷ = new stackAppend<nint>();
+internal static void testFilesImpl(ж<testing.T> t, slice<@string> filenames, slice<slice<byte>> srcs, bool manual, params variadic<Action<ж<types.Config>>> optsʗp) { GoFrame ᒐ = default; try {
+    var opts = optsʗp.sslice();
+    var indicesᴷ = new stackAppend<nint>();
 
-        if (len(filenames) == 0) {
-            t.Fatal(noSourceFilesˢ);
+    if (len(filenames) == 0) {
+        t.Fatal(noSourceFilesˢ);
+    }
+
+    // parse files
+    ref var errlist = ref heap<slice<error>>(out var Ꮡerrlist);
+    (var files, errlist) = parseFiles(t, filenames, srcs, parser.AllErrors);
+    @string pkgName = noPackageˢ;
+    if (len(files) > 0) {
+        pkgName = files[0].Name.Name;
+    }
+    var listErrors = manual && !verifyErrors.Value;
+    if (listErrors && len(errlist) > 0) {
+        t.Errorf("--- %s:", pkgName);
+        foreach (var (_, err) in range(errlist)) {
+            t.Error(err);
         }
+    }
 
-        // parse files
-        ref var errlist = ref heap<slice<error>>(out var Ꮡerrlist);
-        (var files, errlist) = parseFiles(t, filenames, srcs, parser.AllErrors);
-        @string pkgName = noPackageˢ;
-        if (len(files) > 0) {
-            pkgName = files[0].Name.Name;
+    // set up typechecker
+    ref var conf = ref heap(new types.Config(), out var Ꮡconf);
+    boolFieldAddr(Ꮡconf, traceˢ).Value = manual && testing.Verbose();
+    conf.Importer = defaultImporter(fset);
+    conf.Error = [GoFunc("testFilesImpl.func1")] (error err) => { GoFrame ᒐ = default; try {
+        if (haltOnError.Value) {
+            defer(ᴛ1 => throw panic(ᴛ1), err, ref ᒐ);
         }
-        var listErrors = manual && !verifyErrors.Value;
-        if (listErrors && len(errlist) > 0) {
-            t.Errorf("--- %s:", pkgName);
-            foreach (var (_, err) in range(errlist)) {
-                t.Error(err);
-            }
-        }
-
-        // set up typechecker
-        ref var conf = ref heap(new types.Config(), out var Ꮡconf);
-        boolFieldAddr(Ꮡconf, traceˢ).Value = manual && testing.Verbose();
-        conf.Importer = defaultImporter(fset);
-        conf.Error = (error err) => {
-            GoFrame ᒐ = default;
-            try {
-                if (haltOnError.Value) {
-                    defer(ᴛ1 => throw panic(ᴛ1), err, ref ᒐ);
-                }
-                if (listErrors) {
-                    t.Error(err);
-                    return;
-                }
-                // Ignore secondary error messages starting with "\t";
-                // they are clarifying messages for a primary error.
-                if (!strings.Contains(err.Error(), ": \t")) {
-                    Ꮡerrlist.ValueSlot = append(Ꮡerrlist.ValueSlot, err);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        };
-
-        // apply custom configuration
-        foreach (var (_, opt) in range(opts)) {
-            opt(Ꮡconf);
-        }
-
-        // apply flag setting (overrides custom configuration)
-        ref var goexperiment = ref heap(new @string(), out var Ꮡgoexperiment);
-        ref var gotypesalias = ref heap(new @string(), out var Ꮡgotypesalias);
-        var flags = flag.NewFlagSet(""u8, flag.PanicOnError);
-        flags.StringVar(Ꮡconf.ᏑGoVersion, langˢ, ""u8, ""u8);
-        flags.StringVar(Ꮡgoexperiment, goexperimentˢ, ""u8, ""u8);
-        flags.BoolVar(Ꮡconf.ᏑFakeImportC, fakeImportCˢ, false, ""u8);
-        flags.StringVar(Ꮡgotypesalias, gotypesaliasˢ, ""u8, ""u8);
-        {
-            var err = parseFlags(srcs[0], flags); if (err != nil) {
-                t.Fatal(err);
-            }
-        }
-
-        if (goexperiment != ""u8) {
-            var revert = setGOEXPERIMENT(goexperiment);
-            var revertʗ1 = revert;
-            defer(revertʗ1, ref ᒐ);
-        }
-
-        // By default, gotypesalias is not set.
-        if (gotypesalias != ""u8) {
-            t.Setenv(godebugˢ, "gotypesalias="u8 + gotypesalias);
-        }
-
-        // Provide Config.Info with all maps so that info recording is tested.
-        ref var info = ref heap<types.Info>(new Info(
-            Types: new map<ast.Expr, types.TypeAndValue>(),
-            Instances: new map<ж<ast.Ident>, types.Instance>(),
-            Defs: new map<ж<ast.Ident>, types.Object>(),
-            Uses: new map<ж<ast.Ident>, types.Object>(),
-            Implicits: new map<ast.Node, types.Object>(),
-            Selections: new map<ж<ast.SelectorExpr>, ж<types.Selection>>(),
-            Scopes: new map<ast.Node, ж<types.Scope>>(),
-            FileVersions: new map<ж<ast.File>, @string>()
-        ), out var Ꮡinfo);
-
-        // typecheck
-        Ꮡconf.Check(pkgName, fset, files, Ꮡinfo);
         if (listErrors) {
+            t.Error(err);
             return;
         }
+        // Ignore secondary error messages starting with "\t";
+        // they are clarifying messages for a primary error.
+        if (!strings.Contains(err.Error(), ": \t")) {
+            Ꮡerrlist.ValueSlot = append(Ꮡerrlist.ValueSlot, err);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 
-        // collect expected errors
-        var errmap = new map<@string, map<nint, slice<comment>>>();
-        foreach (var (i, filename) in range(filenames)) {
-            var m = commentMap(srcs[i], regexp.MustCompile(erroRxˢ)); if (len(m) > 0) {
-                errmap[filename] = m;
-            }
+    // apply custom configuration
+    foreach (var (_, opt) in range(opts)) {
+        opt(Ꮡconf);
+    }
+
+    // apply flag setting (overrides custom configuration)
+    ref var goexperiment = ref heap(new @string(), out var Ꮡgoexperiment);
+    ref var gotypesalias = ref heap(new @string(), out var Ꮡgotypesalias);
+    var flags = flag.NewFlagSet(""u8, flag.PanicOnError);
+    flags.StringVar(Ꮡconf.ᏑGoVersion, langˢ, ""u8, ""u8);
+    flags.StringVar(Ꮡgoexperiment, goexperimentˢ, ""u8, ""u8);
+    flags.BoolVar(Ꮡconf.ᏑFakeImportC, fakeImportCˢ, false, ""u8);
+    flags.StringVar(Ꮡgotypesalias, gotypesaliasˢ, ""u8, ""u8);
+    {
+        var err = parseFlags(srcs[0], flags); if (err != nil) {
+            t.Fatal(err);
+        }
+    }
+
+    if (goexperiment != ""u8) {
+        var revert = setGOEXPERIMENT(goexperiment);
+        var revertʗ1 = revert;
+        defer(revertʗ1, ref ᒐ);
+    }
+
+    // By default, gotypesalias is not set.
+    if (gotypesalias != ""u8) {
+        t.Setenv(godebugˢ, "gotypesalias="u8 + gotypesalias);
+    }
+
+    // Provide Config.Info with all maps so that info recording is tested.
+    ref var info = ref heap<types.Info>(new Info(
+        Types: new map<ast.Expr, types.TypeAndValue>(),
+        Instances: new map<ж<ast.Ident>, types.Instance>(),
+        Defs: new map<ж<ast.Ident>, types.Object>(),
+        Uses: new map<ж<ast.Ident>, types.Object>(),
+        Implicits: new map<ast.Node, types.Object>(),
+        Selections: new map<ж<ast.SelectorExpr>, ж<types.Selection>>(),
+        Scopes: new map<ast.Node, ж<types.Scope>>(),
+        FileVersions: new map<ж<ast.File>, @string>()
+    ), out var Ꮡinfo);
+
+    // typecheck
+    Ꮡconf.Check(pkgName, fset, files, Ꮡinfo);
+    if (listErrors) {
+        return;
+    }
+
+    // collect expected errors
+    var errmap = new map<@string, map<nint, slice<comment>>>();
+    foreach (var (i, filename) in range(filenames)) {
+        var evalᴛ1 = regexp.MustCompile(erroRxˢ);
+        var m = commentMap(srcs[i], evalᴛ1); if (len(m) > 0) {
+            errmap[filename] = m;
+        }
+    }
+
+    // match against found errors
+    slice<nint> indices = default; // list indices of matching errors, reused for each error
+    foreach (var (_, err) in range(errlist)) {
+        var (gotPos, gotMsg) = unpackError(fset, err);
+
+        // find list of errors for the respective error line
+        @string filename = gotPos.Filename;
+        var filemap = errmap[filename];
+        nint line = gotPos.Line;
+        slice<comment> errList = default;
+        if (filemap != nil) {
+            errList = filemap[line];
         }
 
-        // match against found errors
-        slice<nint> indices = default; // list indices of matching errors, reused for each error
-        foreach (var (_, err) in range(errlist)) {
-            var (gotPos, gotMsg) = unpackError(fset, err);
-
-            // find list of errors for the respective error line
-            @string filename = gotPos.Filename;
-            var filemap = errmap[filename];
-            nint line = gotPos.Line;
-            slice<comment> errList = default;
-            if (filemap != nil) {
-                errList = filemap[line];
+        // At least one of the errors in errList should match the current error.
+        indices = indices[..0];
+        foreach (var (i, want) in range(errList)) {
+            var (pattern, substr) = strings.CutPrefix(want.text, errorˢ);
+            if (!substr) {
+                bool found = default;
+                (pattern, found) = strings.CutPrefix(want.text, erroRxˢ2);
+                if (!found) {
+                    throw panic("unreachable");
+                }
             }
-
-            // At least one of the errors in errList should match the current error.
-            indices = indices[..0];
-            foreach (var (i, want) in range(errList)) {
-                var (pattern, substr) = strings.CutPrefix(want.text, errorˢ);
-                if (!substr) {
-                    bool found = default;
-                    (pattern, found) = strings.CutPrefix(want.text, erroRxˢ2);
-                    if (!found) {
-                        throw panic("unreachable");
-                    }
-                }
-                var (unquoted, errΔ1) = strconv.Unquote(strings.TrimSpace(pattern));
-                if (errΔ1 != nil) {
-                    t.Errorf("%s:%d:%d: invalid ERROR pattern (cannot unquote %s)", filename, line, want.col, pattern);
-                    continue;
-                }
-                if (substr) {
-                    if (!strings.Contains(gotMsg, unquoted)) {
-                        continue;
-                    }
-                } else {
-                    var (rx, errΔ2) = regexp.Compile(unquoted);
-                    if (errΔ2 != nil) {
-                        t.Errorf("%s:%d:%d: %v", filename, line, want.col, errΔ2);
-                        continue;
-                    }
-                    if (!rx.MatchString(gotMsg)) {
-                        continue;
-                    }
-                }
-                indices = append(indicesᴷ, indices, i);
-            }
-            if (len(indices) == 0) {
-                t.Errorf("%s: no error expected: %q", gotPos, gotMsg);
+            var (unquoted, errΔ1) = strconv.Unquote(strings.TrimSpace(pattern));
+            if (errΔ1 != nil) {
+                t.Errorf("%s:%d:%d: invalid ERROR pattern (cannot unquote %s)", filename, line, want.col, pattern);
                 continue;
             }
-            // len(indices) > 0
-
-            // If there are multiple matching errors, select the one with the closest column position.
-            nint index = -1; // index of matching error
-            nint delta = default;
-            foreach (var (_, i) in range(indices)) {
-                nint d = absDiff(gotPos.Column, errList[i].col); if (index < 0 || d < delta) {
-                    (index, delta) = (i, d);
+            if (substr) {
+                if (!strings.Contains(gotMsg, unquoted)) {
+                    continue;
+                }
+            } else {
+                var (rx, errΔ2) = regexp.Compile(unquoted);
+                if (errΔ2 != nil) {
+                    t.Errorf("%s:%d:%d: %v", filename, line, want.col, errΔ2);
+                    continue;
+                }
+                if (!rx.MatchString(gotMsg)) {
+                    continue;
                 }
             }
+            indices = append(indicesᴷ, indices, i);
+        }
+        if (len(indices) == 0) {
+            t.Errorf("%s: no error expected: %q", gotPos, gotMsg);
+            continue;
+        }
+        // len(indices) > 0
 
-            // The closest column position must be within expected colDelta.
-            const nint colDelta = 0; // go/types errors are positioned correctly
-            if (delta > colDelta) {
-                t.Errorf("%s: got col = %d; want %d", gotPos, gotPos.Column, errList[index].col);
-            }
-
-            // eliminate from errList
-            nint n = len(errList) - 1; if (n > 0) {
-                // not the last entry - slide entries down (don't reorder)
-                copy(errList.slice(index), errList.slice(index + 1));
-                filemap[line] = errList.slice(0, n);
-            } else {
-                // last entry - remove errList from filemap
-                delete(filemap, line);
-            }
-
-            // if filemap is empty, eliminate from errmap
-            if (len(filemap) == 0) {
-                delete(errmap, filename);
+        // If there are multiple matching errors, select the one with the closest column position.
+        nint index = -1; // index of matching error
+        nint delta = default;
+        foreach (var (_, i) in range(indices)) {
+            nint d = absDiff(gotPos.Column, errList[i].col); if (index < 0 || d < delta) {
+                (index, delta) = (i, d);
             }
         }
 
-        // there should be no expected errors left
-        if (len(errmap) > 0) {
-            t.Errorf("--- %s: unreported errors:", pkgName);
-            foreach (var (filename, filemap) in errmap) {
-                foreach (var (line, errList) in filemap) {
-                    foreach (var (_, err) in range(errList)) {
-                        t.Errorf("%s:%d:%d: %s", filename, line, err.col, err.text);
-                    }
+        // The closest column position must be within expected colDelta.
+        const nint colDelta = 0; // go/types errors are positioned correctly
+        if (delta > colDelta) {
+            t.Errorf("%s: got col = %d; want %d", gotPos, gotPos.Column, errList[index].col);
+        }
+
+        // eliminate from errList
+        nint n = len(errList) - 1; if (n > 0) {
+            // not the last entry - slide entries down (don't reorder)
+            copy(errList.slice(index), errList.slice(index + 1));
+            filemap[line] = errList.slice(0, n);
+        } else {
+            // last entry - remove errList from filemap
+            delete(filemap, line);
+        }
+
+        // if filemap is empty, eliminate from errmap
+        if (len(filemap) == 0) {
+            delete(errmap, filename);
+        }
+    }
+
+    // there should be no expected errors left
+    if (len(errmap) > 0) {
+        t.Errorf("--- %s: unreported errors:", pkgName);
+        foreach (var (filename, filemap) in errmap) {
+            foreach (var (line, errList) in filemap) {
+                foreach (var (_, err) in range(errList)) {
+                    t.Errorf("%s:%d:%d: %s", filename, line, err.col, err.text);
                 }
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string go116codeˢ => ref go116codeˢᵇ;
@@ -415,7 +406,7 @@ internal static Action setGOEXPERIMENT(@string goexperiment) {
     ref var old = ref heap<buildcfg.ExperimentFlags>(buildcfg.Experiment, out var Ꮡold);
     buildcfg.Experiment = exp.Value;
     var oldʗ1 = old;
-    return () => {
+    return [GoFunc("setGOEXPERIMENT.func1")] () => {
         buildcfg.Experiment = oldʗ1;
     };
 }
@@ -474,7 +465,7 @@ public static void TestLongConstants(ж<testing.T> t) {
 }
 
 internal static Action<ж<types.Config>> withSizes(types.Sizes sizes) {
-    return (ж<types.Config> cfg) => {
+    return [GoFunc("withSizes.func1")] (ж<types.Config> cfg) => {
         cfg.Sizes = sizes;
     };
 }
@@ -548,7 +539,7 @@ internal static void testDirFiles(ж<testing.T> t, @string dir, bool manual) {
         if (fi.IsDir()) {
             testDir(t, path, manual);
         } else {
-            t.Run(filepath.Base(path), (ж<testing.T> tΔ1) => {
+            t.Run(filepath.Base(path), [GoFunc("testDirFiles.func1")] (ж<testing.T> tΔ1) => {
                 testPkg(tΔ1, [path], manual);
             });
         }
@@ -566,11 +557,13 @@ internal static void testDir(ж<testing.T> t, @string dir, bool manual) {
 
     slice<@string> filenames = default;
     foreach (var (_, fi) in range(fis)) {
-        filenames = append(filenames, filepath.Join(dir, fi.Name()));
+        var evalᴛ1 = fi.Name();
+        var evalᴛ2 = filepath.Join(dir, evalᴛ1);
+        filenames = append(filenames, evalᴛ2);
     }
 
     var filenamesʗ1 = filenames;
-    t.Run(filepath.Base(dir), (ж<testing.T> tΔ1) => {
+    t.Run(filepath.Base(dir), [GoFunc("testDir.func1")] (ж<testing.T> tΔ1) => {
         testPkg(tΔ1, filenamesʗ1, manual);
     });
 }

@@ -8,10 +8,15 @@ global using static global::go.context_package;
 global using static global::go.context_internal_test_package;
 
 // <ImportedTypeAliases>
+using context = go.context_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.context_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b54696d656f7574282920626f6f6c7d", "TestDeadlineExceededSupportsTimeout_type")]
@@ -42,7 +47,7 @@ using static global::go.context_test_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("x_test.cs", 518, 9, 1)]
+[assembly: GoBoundedGoroutine("x_test.cs", 506, 5, 1)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -52,14 +57,18 @@ using static global::go.context_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("context/afterfunc_test.go", "afterfunc_test.cs", "ABcutIKm0oKCgpTW0oKC1oKmwoKCgoKUgrKCgoKCAAkI0oKCgpSCgqSixKKCgpKCoqSigoKSgqKkooKCkpSSgqKkgoKCgoCSpIKCgJLIgoKCgJKkgoCSyIKCkoCSpIKAkg==", "56-62:1;97-99:1;133-133:1", "", "", "127:21,141:21,159:21")]
-[assembly: GoPositionMap("context/benchmark_test.go", "benchmark_test.cs", "ABkgwoKCpIKSgoKCgpSClIKC2KSCkoKCyqKCgpaSgoKCwoKCgpSipJSCkoKCgpSCuJSCggAMCoKCgoKCgqaCgoKCpoKCgoLugoIACQiCgoKSgqaSggALEKKCpJKCAAsMpIKCgoKmgoKCgqKCopLcgoKCgqaCgtyigpKCgsakgoKCgoI=", "22-37:1;43-45:1;59-66:1;71-81:2;94-114:1;95-99:1.1;100-106:1.2;107-113:1.3;127-131:1;132-139:2;146-153:1;163-173:1;167-170:1.1;184-188:1", "", "", "34:21,197:21,263:21")]
-[assembly: GoPositionMap("context/example_test.go", "example_test.cs", "ABEgmgAKDIKCgpKCtKTIpoKkgoKCAAoS2MKCyqS0tPqo5oKktLT6AAwIooaCgpSmgpSCAAYSoqLYggAJFKKS2oKCgrjWlIKCgsKUgqSCpIKipAAOFsKigpKClIKmgoKUpoKCgpSkgoKClKSCpIKC2AAICOaCgpKUooK4gqSUgqSCgtg=", "27-41:1;30-39:1.1;106-112:1;128-159:1;129-145:1.1;166-177:2;175-175:2.1;191-206:1;193-196:1.1;238-247:1;240-242:1.1;243-246:1.2", "", "", "54:21,88:21,118:21,200:25,232:29,291:21,299:21,303:21,351:21")]
+[assembly: GoPositionMap("context/afterfunc_test.go", "afterfunc_test.cs", "ABYulIKmooKCgpSmooKCpoKmooKCgoKUgpKCgoKCuKKCgoKUgoKkgpSCgoKSgoKUgoKCkoKClIKCgpKUkoKClIKCgoKAkqSCgoCSyIKCgoCSpIKAksiCgpKAkqSCgJI=", "56-62:1;97-99:1;133-133:1", "", "", "92:17,101:17,114:17")]
+[assembly: GoPositionMap("context/benchmark_test.go", "benchmark_test.cs", "ABkgooKCpIKSgoKCgpSClIKCuJSCkoKCyqKCgpaSgoKCooKCgpSClJSCkoKCgpSCuJSCggAMCoKCgoKCgqaCgoKCpoKCgoLugoIACQiCgoKSgqaSggALEIKCpJKCAAkMlIKCgoKmgoKCgoKCgoLcgoKCgqaCgtyCgpKCgqaUgoKCgoI=", "22-37:1;43-45:1;59-66:1;71-81:2;94-114:1;95-99:1.1;100-106:1.2;107-113:1.3;127-131:1;132-139:2;146-153:1;163-173:1;167-170:1.1;184-188:1", "", "", "32:17,185:17,241:17")]
+[assembly: GoPositionMap("context/example_test.go", "example_test.cs", "ABEgmgAIDIKCgpKCtKTIpoKkgoKCAAgSyKKCyqS0tNqYxoKktLTaAAsIooaCgpSmgpSCAAYSooK4ggAJFIKC2oKCgrimlIKCgqKUgqSCpIKClAAOFqKigpKSlIKmgoKUpoKCgpSkgoKClKSCpIKCuPjGgoKSlKKCuIKklIKkgoK4", "27-41:1;30-39:1.1;106-112:1;128-159:1;129-145:1.1;166-177:2;175-175:2.1;191-206:1;193-196:1.1;238-247:1;240-242:1.1;243-246:1.2", "", "", "52:17,81:17,106:17,178:21,205:25,260:17,268:17,272:17,315:17")]
 [assembly: GoPositionMap("context/net_test.go", "net_test.cs", "AA8agoKClII=")]
-[assembly: GoPositionMap("context/x_test.go", "x_test.cs", "ABgqkpSClIKUggAOJsKCgqaC1IKCgpSk1pL4goKClKTWkviClJKmgoKUgoKUgqak+oKC1qSCyqKCgoKStNaCtAAQBIKUgpKUlIKClIKCgpSClIIACgaClIKSlJSCgpSCgoKmgoKCgoLWpIIACA4AFwyCgoCCpICCpICCyIKUgpSAkraClICStoKUgpSAkraClIKUgpSClIIADAaCgpSCAAoQ/oIABxCCAAcQgoIABxCCgtyCppSCgpSCysKCgpSCgoKCgoKokoKCgoK4goKQkraC5oKCyIKSgpTmgoLEpKKCgqKClIKCgpLmgoLEpIKmggAOBtKUgoKSlIa+gpSCgrSCgrSCgoKUgoK2soKCuIKk6JKUgoKCgoKS5qSUgoLWpLSkgoKClILWpICCpICCyJSCgoKkgoKAgqSAggALCoKAkoKUgJKS6IKAkoKUgJKClICSgriygJKCAA0GgoaClIIACQaCzgA1KoKCAAcQgoIABxCCggAHEIKCgoIABxCCgoKCAAcQgoKCggAHEIKCgoIABxCCgoKCAAcQgoKCggAHEIKCAAcQgoIABxCCggAHEIKCAAcQgoKCAAcQgoKCAA0ggoKCAAcQgoKCAAcQgoKCAAcQgoKCggAHEIKCgoIADBSSgoKAgqSAggAKDIKCgqKUpoKClJS4gpKCgoKUgpSClIIAFhKCxqKCgoK4gqSClIKAgqSAgsQADBayptKCgtbSgoLWgqaigoKCgpSCuIIACAaUpoKAgqSAgv6mgoKCgIKkgIKkgIKkgILsgoCCpICCpICCpICC2qaCgoKAgqSAgqSAgqSAgsiCgoKSlLTWguakgriigpKCkpTmxKSCgoKCkpTmyIKCgpKUgpSCtNaCurKCgqSUkpTmxAAKFoK4kpKCppKSguqCpoKmgqSkuILIpIKCgpKCgqbW", "212-222:1;280-280:1;286-289:2;295-298:3;304-308:4;314-318:5;357-360:1;365-365:2;380-383:3;396-399:1;426-428:1;460-466:2;539-539:1;543-543:2;550-550:1;554-554:2;558-558:3;565-565:1;609-613:1;619-623:2;629-633:3;639-645:4;651-657:5;663-669:6;675-681:7;687-693:8;699-705:9;711-715:10;721-725:11;731-735:12;741-745:13;751-756:14;762-767:15;773-775:16;781-786:17;792-797:18;803-808:19;814-820:20;826-832:21;841-850:22;857-859:1;1046-1048:1;1069-1071:1;1083-1085:1;1096-1098:1;1117-1120:1;1145-1150:1;1146-1149:1.1;1151-1156:2;1152-1155:2.1", "", "", "171:21,498:21,554:21,668:25,1224:21,1459:21,1538:21,1621:19", "799:21,800:13")]
+[assembly: GoPositionMap("context/x_test.go", "x_test.cs", "ABcqkpSClIKUggAOJsKCgqaC1IKCgpSk1pL4goKClKTWkviClJKmgoKUgoKUgqak+oKC1qSCyoKCgoKStNaClAAPBIKUgpKUlIKClIKCgpSClIIACgaClIKSlJSCgpSCgoKmgoKCgoLWpILuABUMgoKAgqSAgqSAgsiClIKUgJK2gpSAkraClIKUgJK2gpSClIKUgpSCAAwGgoKUggAKEP6CAAcQggAHEIKCAAcQgoLcgqaUgoKUgsqigoKUgoKCgoKCqJKCgoKCuIKCkJK2guaCgsiCkoKU5oKCpJSCgoKigpSCgoKS5oKCpJSCpoIADgaylIKCkpSGvoKUgoK0goK0goKClIKCtrKCgriCpOiSlIKCgoKCkuaklIKC1qSUlIKCgpSC1qSAgqSAgsiUgoKCpIKCgIKkgIIACwqCgJKClICSkuiCgJKClICSgpSAkoK4goCSggAJBoKGgpSCAAkGgs4ANSqCggAHEIKCAAcQgoIABxCCgoKCAAcQgoKCggAHEIKCgoIABxCCgoKCAAcQgoKCggAHEIKCgoIABxCCggAHEIKCAAcQgoIABxCCggAHEIKCggAHEIKCggANIIKCggAHEIKCggAHEIKCggAHEIKCgoIABxCCgoKCAAwUkoKCgIKkgIIACgyCgoKilKaCgpSUuIKSgoKClIKUgpSCABQSgqaCgoKCuIKkgpSCgIKkgIKkAAkWsqaigoKmooKCpoKmooKCgoKUgriC5pSmgoCCpICC/qaCgoKAgqSAgqSAgqSAguyCgIKkgIKkgIKkgILapoKCgoCCpICCpICCpICCyIKCgpKUtNaC5qSCuIKCkoKSlOaklIKCgoKSlObIgoKCkpSClIK01oK6koKCpJSSlOakAAkWgriSkpKmkpKCyoKmgqaCpKS4gqikgoKCkoKCptY=", "212-222:1;280-280:1;286-289:2;295-298:3;304-308:4;314-318:5;357-360:1;365-365:2;380-383:3;396-399:1;426-428:1;460-466:2;539-539:1;543-543:2;550-550:1;554-554:2;558-558:3;565-565:1;609-613:1;619-623:2;629-633:3;639-645:4;651-657:5;663-669:6;675-681:7;687-693:8;699-705:9;711-715:10;721-725:11;731-735:12;741-745:13;751-756:14;762-767:15;773-775:16;781-786:17;792-797:18;803-808:19;814-820:20;826-832:21;841-850:22;857-859:1;1046-1048:1;1069-1071:1;1083-1085:1;1096-1098:1;1117-1120:1;1145-1150:1;1146-1149:1.1;1151-1156:2;1152-1155:2.1", "", "", "168:17,486:17,537:17,646:21,1186:17,1400:17,1474:17,1551:19", "771:50,772:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static global::go.context_test_package;
+using context = go.context_package;
+using time = go.time_package;
 
 [GoPackage("context_test")]
 public static partial class context_test_package
@@ -119,9 +128,47 @@ public static partial class context_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(context_test_package.afterFuncContext)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class context_testᴛafterFuncContext;
-[GoMethodHost(typeof(context_test_package.customCauseContext)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class context_testᴛcustomCauseContext;
-[GoMethodHost(typeof(context_test_package.customContext)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class context_testᴛcustomContext;
-[GoMethodHost(typeof(context_test_package.customDoneContext)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class context_testᴛcustomDoneContext;
-[GoMethodHost(typeof(context_test_package.key2)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class context_testᴛkey2;
+[GoMethodHost(typeof(context_test_package.afterFuncContext)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class context_testᴛafterFuncContext;
+[GoMethodHost(typeof(context_test_package.customCauseContext)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class context_testᴛcustomCauseContext;
+[GoMethodHost(typeof(context_test_package.customContext)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class context_testᴛcustomContext;
+[GoMethodHost(typeof(context_test_package.customDoneContext)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class context_testᴛcustomDoneContext;
+[GoMethodHost(typeof(context_test_package.key2)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class context_testᴛkey2;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class context_testᴛafterFuncContext {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this ref afterFuncContext c) => context_test_package.Deadline⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<EmptyStruct> Done(this ж<afterFuncContext> Ꮡc) => context_test_package.Done⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this ж<afterFuncContext> Ꮡc) => context_test_package.Err⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this ref afterFuncContext c, any key) => context_test_package.Value⁔(ref c, key);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static Func<bool> AfterFunc(this ж<afterFuncContext> Ꮡc, Action f) => context_test_package.AfterFunc⁔(Ꮡc, f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void cancel(this ж<afterFuncContext> Ꮡc, error err) => context_test_package.cancel⁔(Ꮡc, err);
+}
+partial class context_testᴛcustomCauseContext {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time deadline, bool ok) Deadline(this ref customCauseContext ccc) => context_test_package.Deadline⁔(ref ccc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<EmptyStruct> Done(this ж<customCauseContext> Ꮡccc) => context_test_package.Done⁔(Ꮡccc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this ж<customCauseContext> Ꮡccc) => context_test_package.Err⁔(Ꮡccc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this ref customCauseContext ccc, any key) => context_test_package.Value⁔(ref ccc, key);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void cancel(this ж<customCauseContext> Ꮡccc) => context_test_package.cancel⁔(Ꮡccc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void setCancelChild(this ref customCauseContext ccc, context.CancelFunc cancelChild) => context_test_package.setCancelChild⁔(ref ccc, cancelChild);
+}
+partial class context_testᴛcustomContext {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this ref customContext c) => context_test_package.Deadline⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<EmptyStruct> Done(this ref customContext c) => context_test_package.Done⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this ref customContext c) => context_test_package.Err⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this ref customContext c, any key) => context_test_package.Value⁔(ref c, key);
+}
+partial class context_testᴛcustomDoneContext {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this customDoneContext recvᴛ) => context_test_package.Deadline⁔(recvᴛ);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this customDoneContext recvᴛ) => context_test_package.Err⁔(recvᴛ);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this customDoneContext recvᴛ, any key) => context_test_package.Value⁔(recvᴛ, key);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<EmptyStruct> Done(this ref customDoneContext c) => context_test_package.Done⁔(ref c);
+}
+partial class context_testᴛkey2 {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this key2 k) => context_test_package.String⁔(k);
+}
+// </MethodForwarders>

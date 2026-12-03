@@ -14,9 +14,10 @@ public static void BenchmarkCallClosure(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     for (nint i = 0; i < b.N; i++) {
-        s += func(nint (nint ii) => {
+        var evalᴛ1 = func([GoFunc("BenchmarkCallClosure.func1")] nint (nint ii) => {
             return 2 * ii;
         })(i);
+        s += evalᴛ1;
     }
 }
 
@@ -25,9 +26,10 @@ public static void BenchmarkCallClosure1(ж<testing.B> Ꮡb) {
 
     for (nint i = 0; i < b.N; i++) {
         nint j = i;
-        s += func(nint (nint ii) => {
+        var evalᴛ1 = func([GoFunc("BenchmarkCallClosure1.func1")] nint (nint ii) => {
             return 2 * ii + j;
         })(i);
+        s += evalᴛ1;
     }
 }
 
@@ -38,17 +40,18 @@ public static void BenchmarkCallClosure2(ж<testing.B> Ꮡb) {
 
     for (nint i = 0; i < b.N; i++) {
         ref var j = ref heap<nint>(i, out var Ꮡj);
-        s += func(nint () => {
+        var evalᴛ1 = func([GoFunc("BenchmarkCallClosure2.func1")] nint () => {
             ss = Ꮡj;
             return 2;
         })();
+        s += evalᴛ1;
     }
 }
 
 internal static ж<nint> addr1(nint xʗp) {
     ref var x = ref heap(xʗp, out var Ꮡx);
 
-    return func(ж<nint> () => {
+    return func([GoFunc("addr1.func1")] ж<nint> () => {
         return Ꮡx;
     })();
 }
@@ -64,7 +67,7 @@ public static void BenchmarkCallClosure3(ж<testing.B> Ꮡb) {
 internal static (nint x, ж<nint> p) addr2() {
     ref var x = ref heap(new nint(), out var Ꮡx);
 
-    return (0, func(ж<nint> () => {
+    return (0, func([GoFunc("addr2.func1")] ж<nint> () => {
         return Ꮡx;
     })());
 }

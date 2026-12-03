@@ -73,7 +73,7 @@ public static void FuzzParseBuildInfoRoundTrip(ж<testing.F> Ꮡf) {
     // Escaped build info.
     f.Add(strip(go118PathExampleComMˢ2));
 
-    Ꮡf.Fuzz((ж<testing.T> t, @string s) => {
+    Ꮡf.Fuzz([GoFunc("FuzzParseBuildInfoRoundTrip.func1")] (ж<testing.T> t, @string s) => {
         var (bi, err) = debug.ParseBuildInfo(s);
         if (err != nil) {
             // Not a round-trippable BuildInfo string.

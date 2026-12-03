@@ -23,7 +23,7 @@ private static readonly @string regeneratedˢᵇ = "regenerated"u8;
 public static void Test(ж<testing.T> t) {
     foreach (var (_, arch) in range(arches)) {
         var archʗ1 = arch;
-        t.Run(arch.Name, (ж<testing.T> tΔ1) => {
+        t.Run(arch.Name, [GoFunc("Test.func1")] (ж<testing.T> tΔ1) => {
             var (@file, data) = generate(archʗ1);
             var (old, err) = os.ReadFile("../../"u8 + @file);
             if (err == nil && bytes.Equal(old, data)) {

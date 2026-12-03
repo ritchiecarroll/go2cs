@@ -148,10 +148,10 @@ internal partial struct TestBufferTooBigWithOverflow_tests /*dyn*/ {
 // Ensure that we catch overflows of bytes going past MaxVarintLen64.
 // See issue https://golang.org/issues/41185
 public static void TestBufferTooBigWithOverflow(ж<testing.T> t) {
-    var tests = slice<TestBufferTooBigWithOverflow_tests>([
+    var tests = new TestBufferTooBigWithOverflow_tests[]{
         new(
             name: "invalid: 1000 bytes",
-            @in: func(slice<byte> () => {
+            @in: func([GoFunc("TestBufferTooBigWithOverflow.func1")] slice<byte> () => {
                 var b = new slice<byte>(1000);
                 foreach (var i in range(len(b))) {
                     b[i] = 0xff;
@@ -180,14 +180,14 @@ public static void TestBufferTooBigWithOverflow(ж<testing.T> t) {
             wantN: -10,
             wantValue: 0
         )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new TestBufferTooBigWithOverflow_tests(), out var Ꮡtt);
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestBufferTooBigWithOverflow.func2")] (ж<testing.T> tΔ1) => {
             var (value, n) = Uvarint(ttʗ1.@in);
             {
                 nint g = n;

@@ -7,7 +7,6 @@ using errors = errors_package;
 using synctest = global::go.@internal.synctest_package;
 using global::go.@internal;
 using static global::go.net.http_internal_test_package;
-using static http_test_package;
 
 partial class http_test_package {
 
@@ -28,39 +27,32 @@ internal static partial ж<asyncResult<T>> runAsync<T>(Func<(T, error)> f) {
         donec: new channel<EmptyStruct>(0)
     ));
     var rʗ1 = r;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ1 => close(ᴛ1), rʗ1.donec, ref ᒐ);
-            (rʗ1.res, rʗ1.err) = f();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("runAsync[...].func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), rʗ1.donec, ref ᒐ);
+        (rʗ1.res, rʗ1.err) = f();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     synctest.Wait();
     return r;
 }
 
-} partial class http_testᴛasyncResult {
-
 // done reports whether the function has returned.
-internal static bool done<T>(this ref asyncResult<T> r) {
+internal static bool done⁔<T>(/*this*/ ref asyncResult<T> r) {
     var (_, err) = r.result();
     return !AreEqual(err, errStillRunning);
 }
 
 // result returns the result of the function.
 // If the function hasn't completed yet, it returns errStillRunning.
-internal static (T, error) result<T>(this ref asyncResult<T> r) {
+internal static (T, error) result⁔<T>(/*this*/ ref asyncResult<T> r) {
     var selᴛ1 = r.donec;
-    switch (trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
     case 0 when selᴛ1.ꟷᐳ(out _): {
-        return (r.res, r.err);
+        return (r.res.ΔCopy(), r.err);
     }
     default: {
-        T zero = GoZero<T>();
+        T zero = builtin.GoZero<T>();
         return (zero, errStillRunning);
     }}
 }
 
-} // end http_testᴛasyncResult
+} // end http_test_package

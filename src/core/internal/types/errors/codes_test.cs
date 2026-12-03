@@ -27,8 +27,8 @@ private static readonly @string exampleˢᵇ = "Example:"u8;
 public static void TestErrorCodeExamples(ж<testing.T> t) {
     testenv.MustHaveGoBuild(new testing_TжTB(t)); // go command needed to resolve std .a files for importer.Default().
 
-    walkCodes(t, (@string name, nint value, ж<ast.ValueSpec> spec) => {
-        t.Run(name, (ж<testing.T> tΔ1) => {
+    walkCodes(t, [GoFunc("TestErrorCodeExamples.func1")] (@string name, nint value, ж<ast.ValueSpec> spec) => {
+        t.Run(name, [GoFunc("TestErrorCodeExamples.func1.1")] (ж<testing.T> tΔ1) => {
             @string doc = spec.Doc.Text();
             var examples = strings.Split(doc, exampleˢ);
             for (nint i = 1; i < len(examples); i++) {
@@ -174,7 +174,7 @@ public static void TestErrorCodeStyle(ж<testing.T> t) {
     var forbiddenInCommentʗ1 = forbiddenInComment;
     var forbiddenInIdentʗ1 = forbiddenInIdent;
     var nameHistʗ1 = nameHist;
-    walkCodes(t, (@string name, nint value, ж<ast.ValueSpec> spec) => {
+    walkCodes(t, [GoFunc("TestErrorCodeStyle.func1")] (@string name, nint value, ж<ast.ValueSpec> spec) => {
         if (name == "_"u8) {
             return;
         }
@@ -209,8 +209,7 @@ public static void TestErrorCodeStyle(ж<testing.T> t) {
     });
 
     if (testing.Verbose()) {
-        nint totChars = default;
-        nint totCount = default;
+        nint totChars = default, totCount = default;
         foreach (var (chars, count) in nameHist) {
             totChars += chars * count;
             totCount += count;

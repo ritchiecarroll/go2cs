@@ -48,7 +48,7 @@ public static void TestCMAC(ж<testing.T> t) {
         var @out = decodeHex(t, test.@out);
         var got = c.MAC(@in);
         if (!bytes.Equal(got[..], @out)) {
-            t.Errorf("test %d: got %x, want %x", i, got, @out);
+            t.Errorf("test %d: got %x, want %x", i, got.Clone(), @out);
         }
     }
 }

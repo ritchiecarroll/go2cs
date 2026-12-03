@@ -50,8 +50,8 @@ using static global::go.go.doc.comment_internal_test_package;
 [assembly: GoPositionMap("go/doc/comment/old_test.go", "old_test.cs", "AA8WABMugoKC+gAcPoKCgoI=")]
 [assembly: GoPositionMap("go/doc/comment/parse_test.go", "parse_test.cs", "AAoUkg==")]
 [assembly: GoPositionMap("go/doc/comment/std_test.go", "std_test.cs", "ABseooKCgoKmgoKCppSCgoI=")]
-[assembly: GoPositionMap("go/doc/comment/testdata_test.go", "testdata_test.cs", "AB4kgoKClIK4goKUlIKGlKbKlIKSgoKClIKCgqaClIKCgoKUgqS0tLS0tKSC7oKCgqaCpLaCgoKCgpS2goLItoKCyIK2graCgsiCtoK2graCgsiClILIgpSCyIKCgtqCtoLIooKC", "28-33:1;34-41:2;43-49:3;51-91:4")]
-[assembly: GoPositionMap("go/doc/comment/wrap_test.go", "wrap_test.cs", "ABEg5IKClIKmgoKCgoKClIKUppKSgoKSkqaCgoKUgpSCgpSClIKClJSCgoKUlIK4goIABxgACgqCgoKClIKUgoKCgoKClIKClIKCgtyCgpSCgoKU", "41-88:1;45-86:1.1")]
+[assembly: GoPositionMap("go/doc/comment/testdata_test.go", "testdata_test.cs", "AB4kgoKClIK4goKUlIKGlKbKlIKSgoKClIKCgqaClIKCgoKUgqS0tLS0tKSC/oKCgqaCpLaCgoKCgpS2goLItoKCyIK2graCgsiCtoK2graCgsiClILIgpSCyIKCgtqCtoLIooKC", "28-33:1;34-41:2;43-49:3;51-91:4")]
+[assembly: GoPositionMap("go/doc/comment/wrap_test.go", "wrap_test.cs", "ABEg5IKCtIKmgoKCgoKClIKUppKSgoKSkqaCgoKUgpSCgpSClIKClJSCgoKklIK4goIABxgACgqCgoKClIKUgoKCgoKClIKClIKCgtyCgpSCgoKU", "41-88:1;45-86:1.1")]
 // </GoSourcePositionMaps>
 
 namespace go.go.doc;

@@ -22,7 +22,7 @@ private static readonly @string twoElementsAgainˢᵇ = "two elements again"u8;
 
 public static void TestQueue(ж<testing.T> t) {
     ref var q = ref heap(new global::go.@internal.trace_package.queue<nint>(), out var Ꮡq);
-    void check(@string name, slice<nint> exp) {
+    [GoFunc("TestQueue.func1")] void check(@string name, slice<nint> exp) {
         foreach (var (_, v) in range(exp)) {
             Ꮡq.Value.push(v);
         }

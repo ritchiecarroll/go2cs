@@ -18,7 +18,7 @@ internal static void enableSocketConnect() {
 
 internal static void disableSocketConnect(@string network) {
     var (net, _, _) = strings.Cut(network, ":");
-    Ꮡsw.Set(socktest.FilterConnect, (ж<socktest.Status> so) => {
+    Ꮡsw.Set(socktest.FilterConnect, [GoFunc("disableSocketConnect.func1")] (ж<socktest.Status> so) => {
         var netᴛ1 = net;
         switch (ᐧ) {
         case {} when netᴛ1 == "tcp4"u8: {

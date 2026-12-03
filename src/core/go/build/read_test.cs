@@ -165,7 +165,7 @@ internal static void testRead(ж<testing.T> t, slice<readTest> tests, Func<io.Re
 }
 
 public static void TestReadGoInfo(ж<testing.T> t) {
-    testRead(t, readGoInfoTests, (io.Reader r) => {
+    testRead(t, readGoInfoTests, [GoFunc("TestReadGoInfo.func1")] (io.Reader r) => {
         ref var info = ref heap(new global::go.go.build_package.fileInfo(), out var Ꮡinfo);
         var err = readGoInfo(r, ref (Ꮡinfo).DerefOrNull());
         return (info.header, err);
@@ -259,7 +259,7 @@ public static void TestReadFailuresIgnored(ж<testing.T> t) {
             tt.err = ""u8;
         }
     }
-    testRead(t, tests, (io.Reader r) => {
+    testRead(t, tests, [GoFunc("TestReadFailuresIgnored.func1")] (io.Reader r) => {
         ref var info = ref heap(new global::go.go.build_package.fileInfo(), out var Ꮡinfo);
         var err = readGoInfo(r, ref (Ꮡinfo).DerefOrNull());
         return (info.header, err);

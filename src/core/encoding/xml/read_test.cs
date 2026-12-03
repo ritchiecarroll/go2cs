@@ -13,7 +13,6 @@ using strings = strings_package;
 using testing = testing_package;
 using time = time_package;
 using static go.encoding.xml_package;
-using static xml_internal_test_package;
 
 partial class xml_internal_test_package {
 
@@ -627,9 +626,7 @@ public partial struct MyCharData {
     internal @string body;
 }
 
-} partial class xml_internal_testᴛMyCharData {
-
-public static error UnmarshalXML(this ref MyCharData m, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement start) {
+internal static error UnmarshalXML⁔(/*this*/ ref MyCharData m, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement start) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     for (;;) {
@@ -647,30 +644,20 @@ public static error UnmarshalXML(this ref MyCharData m, ж<global::go.encoding.x
     return default;
 }
 
-} partial class xml_internal_test_package {
-
 internal static global::go.encoding.xml_package.Unmarshaler _ᴛ3ʗ = new xml_internal_test_package.MyCharDataжUnmarshaler(((ж<MyCharData>)nil));
 
-} partial class xml_internal_testᴛMyCharData {
-
-public static error UnmarshalXMLAttr(this ref MyCharData m, global::go.encoding.xml_package.Attr attr) {
+internal static error UnmarshalXMLAttr⁔(/*this*/ ref MyCharData m, global::go.encoding.xml_package.Attr attr) {
     throw panic("must not call");
 }
-
-} partial class xml_internal_test_package {
 
 public partial struct MyAttr {
     internal @string attr;
 }
 
-} partial class xml_internal_testᴛMyAttr {
-
-public static error UnmarshalXMLAttr(this ref MyAttr m, global::go.encoding.xml_package.Attr attr) {
+internal static error UnmarshalXMLAttr⁔(/*this*/ ref MyAttr m, global::go.encoding.xml_package.Attr attr) {
     m.attr = attr.Value;
     return default;
 }
-
-} partial class xml_internal_test_package {
 
 internal static global::go.encoding.xml_package.UnmarshalerAttr _ᴛ4ʗ = new xml_internal_test_package.MyAttrжUnmarshalerAttr(((ж<MyAttr>)nil));
 
@@ -1191,24 +1178,19 @@ internal partial struct TestCVE202230633_example /*dyn*/ {
     public slice<@string> Things;
 }
 
-public static void TestCVE202230633(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short() || runtime.GOARCH == "wasm"u8) {
-            t.Skip(testRequiresSignificantˢ);
-        }
-        defer(() => {
-            var p = recover();
-            if (p != nil) {
-                t.Fatal(unmarshalPanickedˢ);
-            }
-        }, ref ᒐ);
-        ref var example = ref heap(new TestCVE202230633_example(), out var Ꮡexample);
-        Unmarshal(bytes.Repeat(slice<byte>("<a>"u8), 17_000_000), Ꮡexample);
+public static void TestCVE202230633(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (testing.Short() || runtime.GOARCH == "wasm"u8) {
+        t.Skip(testRequiresSignificantˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("TestCVE202230633.func1")] () => {
+        var p = recover();
+        if (p != nil) {
+            t.Fatal(unmarshalPanickedˢ);
+        }
+    }, ref ᒐ);
+    ref var example = ref heap(new TestCVE202230633_example(), out var Ꮡexample);
+    Unmarshal(bytes.Repeat(slice<byte>("<a>"u8), 17_000_000), Ꮡexample);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public partial struct recursiveNode {
     public global::go.encoding.xml_package.Name XMLName;
@@ -1217,9 +1199,7 @@ public partial struct recursiveNode {
 
 internal partial struct UnmarshalXML_alias /*recursiveNode*/;
 
-} partial class xml_internal_testᴛrecursiveNode {
-
-public static error UnmarshalXML(this ref recursiveNode n, ж<global::go.encoding.xml_package.Decoder> d, global::go.encoding.xml_package.StartElement startʗp) {
+internal static error UnmarshalXML⁔(/*this*/ ref recursiveNode n, ж<global::go.encoding.xml_package.Decoder> d, global::go.encoding.xml_package.StartElement startʗp) {
     ref var start = ref heap(startʗp, out var Ꮡstart);
 
     ref var a = ref heap(new UnmarshalXML_alias(), out var Ꮡa);
@@ -1229,8 +1209,6 @@ public static error UnmarshalXML(this ref recursiveNode n, ж<global::go.encodin
     n = (recursiveNode)a;
     return default;
 }
-
-} partial class xml_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string goBuilderNameˢ => ref goBuilderNameˢᵇ;
@@ -1273,7 +1251,7 @@ public static void TestDecodeElementRecursion(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestDecodeElementRecursion.func1")] (ж<testing.T> tΔ1) => {
             var payload = bytes.Join(slice<slice<byte>>([
                 bytes.Repeat(slice<byte>("<a>"u8), ttʗ1.depth),
                 bytes.Repeat(slice<byte>("</a>"u8), ttʗ1.depth)
@@ -1296,9 +1274,7 @@ public partial struct customUnmarshalerNode {
     public standardNode Body;
 }
 
-} partial class xml_internal_testᴛcustomUnmarshalerNode {
-
-public static error UnmarshalXML(this ref customUnmarshalerNode e, ж<global::go.encoding.xml_package.Decoder> d, global::go.encoding.xml_package.StartElement startʗp) {
+internal static error UnmarshalXML⁔(/*this*/ ref customUnmarshalerNode e, ж<global::go.encoding.xml_package.Decoder> d, global::go.encoding.xml_package.StartElement startʗp) {
     ref var start = ref heap(startʗp, out var Ꮡstart);
 
     ref var body = ref heap(new standardNode(), out var Ꮡbody);
@@ -1308,8 +1284,6 @@ public static error UnmarshalXML(this ref customUnmarshalerNode e, ж<global::go
     e.Body = body;
     return default;
 }
-
-} partial class xml_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string sectionˢ => ref sectionˢᵇ;
@@ -1350,9 +1324,7 @@ public partial struct manualNode {
     public ж<manualNode> Child;
 }
 
-} partial class xml_internal_testᴛmanualNode {
-
-public static error UnmarshalXML(this ref manualNode m, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement start) {
+internal static error UnmarshalXML⁔(/*this*/ ref manualNode m, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement start) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     for (;;) {
@@ -1376,8 +1348,6 @@ public static error UnmarshalXML(this ref manualNode m, ж<global::go.encoding.x
     }
 }
 
-} partial class xml_internal_test_package {
-
 public static void TestRecursiveUnmarshalInterfaceDepth(ж<testing.T> t) {
     nint depth = maxUnmarshalDepth + 1;
     var payload = bytes.Join(slice<slice<byte>>([
@@ -1395,16 +1365,12 @@ public static void TestRecursiveUnmarshalInterfaceDepth(ж<testing.T> t) {
 internal partial struct rawTokenNode {
 }
 
-} partial class xml_internal_testᴛrawTokenNode {
-
-internal static error UnmarshalXML(this ref rawTokenNode r, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement start) {
+internal static error UnmarshalXML⁔(/*this*/ ref rawTokenNode r, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement start) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     var (_, err) = d.RawToken();
     return err;
 }
-
-} partial class xml_internal_test_package {
 
 public static void TestUnmarshalXMLRawToken(ж<testing.T> t) {
     ref var node = ref heap(new rawTokenNode(), out var Ꮡnode);

@@ -122,7 +122,7 @@ import (
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestImportGroupStarts.func1")] (ж<testing.T> tΔ1) => {
             var fset = token.NewFileSet();
             var (@file, err) = parser.ParseFile(fset, testGoˢ2, strings.NewReader(testʗ1.@in).OrTypedNil(), parser.ParseComments);
             if (err != nil) {

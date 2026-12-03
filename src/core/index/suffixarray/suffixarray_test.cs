@@ -19,7 +19,6 @@ using go.math;
 using io = io_package;
 using path;
 using static go.index.suffixarray_package;
-using static suffixarray_internal_test_package;
 
 partial class suffixarray_internal_test_package {
 
@@ -131,7 +130,7 @@ internal static slice<nint> find(@string src, @string s, nint n) {
             res = append(resᴷ, res, i);
         }
     }
-    res = move2heap(resᴷ, res);
+    res = builtin.move2heap(resᴷ, res);
     return res;
 }
 
@@ -226,11 +225,9 @@ internal static void testLookups(ж<testing.T> t, ж<testCase> Ꮡtc, ж<global:
 // index is used to hide the sort.Interface
 internal partial struct index /*global::go.index.suffixarray_package.Index*/;
 
-} partial class suffixarray_internal_testᴛindex {
-
-internal static nint Len(this ref index x) { return x.sa.len(); }
-internal static bool Less(this ref index x, nint i, nint j) { return bytes.Compare(x.at(i), x.at(j)) < 0; }
-internal static void Swap(this ref index x, nint i, nint j) {
+internal static nint Len⁔(/*this*/ ref index x) { return x.sa.len(); }
+internal static bool Less⁔(/*this*/ ref index x, nint i, nint j) { return bytes.Compare(x.at(i), x.at(j)) < 0; }
+internal static void Swap⁔(/*this*/ ref index x, nint i, nint j) {
     if (x.sa.int32 != nil) {
         (x.sa.int32[i], x.sa.int32[j]) = (x.sa.int32[j], x.sa.int32[i]);
     } else {
@@ -238,11 +235,10 @@ internal static void Swap(this ref index x, nint i, nint j) {
     }
 }
 
-internal static slice<byte> at(this ref index x, nint i) {
-    return x.data.slice((nint)(x.sa.get(i)));
+internal static slice<byte> at⁔(/*this*/ ref index x, nint i) {
+    var evalᴛ1 = x.sa.get(i);
+    return x.data.slice((nint)(evalᴛ1));
 }
-
-} partial class suffixarray_internal_test_package {
 
 internal static partial void testConstruction(ж<testing.T> t, ж<testCase> Ꮡtc, ж<global::go.index.suffixarray_package.Index> x) {
     ref var tc = ref Ꮡtc.DerefOrNull();
@@ -272,62 +268,57 @@ internal static bool equal(ж<global::go.index.suffixarray_package.Index> Ꮡx, 
 }
 
 // returns the serialized index size
-internal static nint testSaveRestore(ж<testing.T> t, ж<testCase> Ꮡtc, ж<global::go.index.suffixarray_package.Index> Ꮡx) {
-    GoFrame ᒐ = default;
-    try {
-        ref var tc = ref Ꮡtc.DerefOrNull();
-        ref var x = ref Ꮡx.DerefOrNull();
+internal static nint testSaveRestore(ж<testing.T> t, ж<testCase> Ꮡtc, ж<global::go.index.suffixarray_package.Index> Ꮡx) { GoFrame ᒐ = default; try {
+    ref var tc = ref Ꮡtc.DerefOrNull();
+    ref var x = ref Ꮡx.DerefOrNull();
 
-        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-        {
-            var err = x.Write(new suffixarray_test_package.bytes_BufferжWriter(Ꮡbuf)); if (err != nil) {
-                t.Errorf("failed writing index %s (%s)", tc.name, err);
-            }
+    ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+    {
+        var err = x.Write(new suffixarray_test_package.bytes_BufferжWriter(Ꮡbuf)); if (err != nil) {
+            t.Errorf("failed writing index %s (%s)", tc.name, err);
         }
-        nint size = buf.Len();
-        ref var y = ref heap(new global::go.index.suffixarray_package.Index(), out var Ꮡy);
-        {
-            var err = y.Read(new suffixarray_test_package.bytes_ReaderжReader(bytes.NewReader(buf.Bytes()))); if (err != nil) {
-                t.Errorf("failed reading index %s (%s)", tc.name, err);
-            }
-        }
-        if (!equal(Ꮡx, Ꮡy)) {
-            t.Errorf("restored index doesn't match saved index %s", tc.name);
-        }
-
-        nint old = maxData32;
-        defer(() => {
-            maxData32 = old;
-        }, ref ᒐ);
-        // Reread as forced 32.
-        y = new Index();
-        maxData32 = realMaxData32;
-        {
-            var err = y.Read(new suffixarray_test_package.bytes_ReaderжReader(bytes.NewReader(buf.Bytes()))); if (err != nil) {
-                t.Errorf("failed reading index %s (%s)", tc.name, err);
-            }
-        }
-        if (!equal(Ꮡx, Ꮡy)) {
-            t.Errorf("restored index doesn't match saved index %s", tc.name);
-        }
-
-        // Reread as forced 64.
-        y = new Index();
-        maxData32 = -1;
-        {
-            var err = y.Read(new suffixarray_test_package.bytes_ReaderжReader(bytes.NewReader(buf.Bytes()))); if (err != nil) {
-                t.Errorf("failed reading index %s (%s)", tc.name, err);
-            }
-        }
-        if (!equal(Ꮡx, Ꮡy)) {
-            t.Errorf("restored index doesn't match saved index %s", tc.name);
-        }
-
-        return size;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    nint size = buf.Len();
+    ref var y = ref heap(new global::go.index.suffixarray_package.Index(), out var Ꮡy);
+    {
+        var err = y.Read(new suffixarray_test_package.bytes_ReaderжReader(bytes.NewReader(buf.Bytes()))); if (err != nil) {
+            t.Errorf("failed reading index %s (%s)", tc.name, err);
+        }
+    }
+    if (!equal(Ꮡx, Ꮡy)) {
+        t.Errorf("restored index doesn't match saved index %s", tc.name);
+    }
+
+    nint old = maxData32;
+    defer([GoFunc("testSaveRestore.func1")] () => {
+        maxData32 = old;
+    }, ref ᒐ);
+    // Reread as forced 32.
+    y = new Index();
+    maxData32 = realMaxData32;
+    {
+        var err = y.Read(new suffixarray_test_package.bytes_ReaderжReader(bytes.NewReader(buf.Bytes()))); if (err != nil) {
+            t.Errorf("failed reading index %s (%s)", tc.name, err);
+        }
+    }
+    if (!equal(Ꮡx, Ꮡy)) {
+        t.Errorf("restored index doesn't match saved index %s", tc.name);
+    }
+
+    // Reread as forced 64.
+    y = new Index();
+    maxData32 = -1;
+    {
+        var err = y.Read(new suffixarray_test_package.bytes_ReaderжReader(bytes.NewReader(buf.Bytes()))); if (err != nil) {
+            t.Errorf("failed reading index %s (%s)", tc.name, err);
+        }
+    }
+    if (!equal(Ꮡx, Ꮡy)) {
+        t.Errorf("restored index doesn't match saved index %s", tc.name);
+    }
+
+    return size;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void testIndex(ж<testing.T> t) {
     foreach (var (_, vᴛ1) in range(testCases)) {
@@ -349,21 +340,16 @@ public static void TestIndex32(ж<testing.T> t) {
     testIndex(t);
 }
 
-public static void TestIndex64(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        maxData32 = -1;
-        defer(() => {
-            maxData32 = realMaxData32;
-        }, ref ᒐ);
-        testIndex(t);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestIndex64(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    maxData32 = -1;
+    defer([GoFunc("TestIndex64.func1")] () => {
+        maxData32 = realMaxData32;
+    }, ref ᒐ);
+    testIndex(t);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestNew32(ж<testing.T> t) {
-    test(t, (slice<byte> x) => {
+    test(t, [GoFunc("TestNew32.func1")] (slice<byte> x) => {
         var sa = new slice<int32>(len(x));
         text_32(x, sa);
         var @out = new slice<nint>(len(sa));
@@ -375,7 +361,7 @@ public static void TestNew32(ж<testing.T> t) {
 }
 
 public static void TestNew64(ж<testing.T> t) {
-    test(t, (slice<byte> x) => {
+    test(t, [GoFunc("TestNew64.func1")] (slice<byte> x) => {
         var sa = new slice<int64>(len(x));
         text_64(x, sa);
         var @out = new slice<nint>(len(sa));
@@ -399,7 +385,7 @@ private static readonly @string exhaustive3ˢᵇ = "exhaustive3"u8;
 // test tests an arbitrary suffix array construction function.
 // Generates many inputs, builds and checks suffix arrays.
 internal static void test(ж<testing.T> t, Func<slice<byte>, slice<nint>> build) {
-    t.Run(abababˢ, (ж<testing.T> tΔ1) => {
+    t.Run(abababˢ, [GoFunc("test.func1")] (ж<testing.T> tΔ1) => {
         // Very repetitive input has numLMS = len(x)/2-1
         // at top level, the largest it can be.
         // But maxID is only two (aba and ab$).
@@ -409,12 +395,12 @@ internal static void test(ж<testing.T> t, Func<slice<byte>, slice<nint>> build)
         }
         var x = new slice<byte>(size);
         foreach (var i in range(len(x))) {
-            x[i] = LiteralByteAt("ab"u8, i % 2);
+            x[i] = builtin.LiteralByteAt("ab"u8, i % 2);
         }
         testSA(tΔ1, x, build);
     });
 
-    t.Run(forceallocˢ, (ж<testing.T> tΔ2) => {
+    t.Run(forceallocˢ, [GoFunc("test.func2")] (ж<testing.T> tΔ2) => {
         // Construct a pathological input that forces
         // recurse_32 to allocate a new temporary buffer.
         // The input must have more than N/3 LMS-substrings,
@@ -448,7 +434,7 @@ internal static void test(ж<testing.T> t, Func<slice<byte>, slice<nint>> build)
         testSA(tΔ2, x, build);
     });
 
-    t.Run(exhaustive2ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(exhaustive2ˢ, [GoFunc("test.func3")] (ж<testing.T> tΔ3) => {
         // All inputs over {0,1} up to length 21.
         // Runs in about 10 seconds on my laptop.
         var x = new slice<byte>(30);
@@ -462,7 +448,7 @@ internal static void test(ж<testing.T> t, Func<slice<byte>, slice<nint>> build)
         }
     });
 
-    t.Run(exhaustive3ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(exhaustive3ˢ, [GoFunc("test.func4")] (ж<testing.T> tΔ4) => {
         // All inputs over {0,1,2} up to length 14.
         // Runs in about 10 seconds on my laptop.
         var x = new slice<byte>(30);
@@ -500,37 +486,32 @@ internal static void testRec(ж<testing.T> t, slice<byte> x, nint i, nint max, �
 
 // testSA tests the suffix array build function on the input x.
 // It constructs the suffix array and then checks that it is correct.
-internal static bool testSA(ж<testing.T> t, slice<byte> x, Func<slice<byte>, slice<nint>> build) {
-    GoFrame ᒐ = default;
-    try {
-        var xʗ1 = x;
-        defer(() => {
-            var e = recover(); if (e != nil) {
-                t.Logf("build %v", xʗ1);
-                throw panic(e);
-            }
-        }, ref ᒐ);
-        var sa = build(x);
-        if (len(sa) != len(x)) {
-            t.Errorf("build %v: len(sa) = %d, want %d", x, len(sa), len(x));
+internal static bool testSA(ж<testing.T> t, slice<byte> x, Func<slice<byte>, slice<nint>> build) { GoFrame ᒐ = default; try {
+    var xʗ1 = x;
+    defer([GoFunc("testSA.func1")] () => {
+        var e = recover(); if (e != nil) {
+            t.Logf("build %v", xʗ1);
+            throw panic(e);
+        }
+    }, ref ᒐ);
+    var sa = build(x);
+    if (len(sa) != len(x)) {
+        t.Errorf("build %v: len(sa) = %d, want %d", x, len(sa), len(x));
+        return false;
+    }
+    for (nint i = 0; i + 1 < len(sa); i++) {
+        if (sa[i] < 0 || sa[i] >= len(x) || sa[i + 1] < 0 || sa[i + 1] >= len(x)) {
+            t.Errorf("build %s: sa out of range: %v\n", x, sa);
             return false;
         }
-        for (nint i = 0; i + 1 < len(sa); i++) {
-            if (sa[i] < 0 || sa[i] >= len(x) || sa[i + 1] < 0 || sa[i + 1] >= len(x)) {
-                t.Errorf("build %s: sa out of range: %v\n", x, sa);
-                return false;
-            }
-            if (bytes.Compare(x.slice(sa[i]), x.slice(sa[i + 1])) >= 0) {
-                t.Errorf("build %v -> %v\nsa[%d:] = %d,%d out of order", x, sa, i, sa[i], sa[i + 1]);
-                return false;
-            }
+        if (bytes.Compare(x.slice(sa[i]), x.slice(sa[i + 1])) >= 0) {
+            t.Errorf("build %v -> %v\nsa[%d:] = %d,%d out of order", x, sa, i, sa[i], sa[i + 1]);
+            return false;
         }
-
-        return true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    return true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static slice<byte> benchdata = new slice<byte>(1000000);
 internal static slice<byte> benchrand = new slice<byte>(1000000);
@@ -575,7 +556,7 @@ internal static (slice<byte>, error) makeText(@string name) {
         break;
     }
     case {} when name == "go"u8: {
-        var err = filepath.WalkDir("../..", error (@string path, fs.DirEntry info, error errΔ1) => {
+        var err = filepath.WalkDir("../..", [GoFunc("makeText.func1")] error (@string path, fs.DirEntry info, error errΔ1) => {
             if (errΔ1 == nil && strings.HasSuffix(path, ".go") && !info.IsDir()) {
                 var (@file, errΔ2) = os.ReadFile(path);
                 if (errΔ2 != nil) {
@@ -597,7 +578,8 @@ internal static (slice<byte>, error) makeText(@string name) {
     case {} when name == "rand"u8: {
         data = new slice<byte>(50000000);
         foreach (var i in range(len(data))) {
-            data[i] = (byte)rand.Intn(256);
+            var evalᴛ1 = rand.Intn(256);
+            data[i] = (byte)evalᴛ1;
         }
         break;
     }}
@@ -610,14 +592,14 @@ internal static Action /*cleanup*/ setBits(nint bits) {
     } else {
         maxData32 = -1; // force use of 64-bit code
     }
-    return () => {
+    return [GoFunc("setBits.func1")] () => {
         maxData32 = realMaxData32;
     };
 }
 
 public static void BenchmarkNew(ж<testing.B> b) {
     foreach (var (_, text) in range(slice<@string>(["opticks", "go", "zero", "rand"]))) {
-        b.Run("text="u8 + text, (ж<testing.B> bΔ1) => {
+        b.Run("text="u8 + text, [GoFunc("BenchmarkNew.func1")] (ж<testing.B> bΔ1) => {
             var (data, err) = makeText(text);
             if (err != nil) {
                 bΔ1.Fatal(err);
@@ -635,28 +617,23 @@ public static void BenchmarkNew(ж<testing.B> b) {
                     name = fmt.Sprintf("%dM"u8, size / 1000000);
                 }
                 var dataʗ1 = dataΔ1;
-                bΔ1.Run("size="u8 + name, (ж<testing.B> bΔ2) => {
+                bΔ1.Run("size="u8 + name, [GoFunc("BenchmarkNew.func1.1")] (ж<testing.B> bΔ2) => {
                     foreach (var (_, bits) in range(slice<nint>([32, 64]))) {
                         if (~(nuint)0 == 0xffffffffU && bits == 64) {
                             continue;
                         }
                         var dataʗ2 = dataʗ1;
-                        bΔ2.Run(fmt.Sprintf("bits=%d"u8, bits), (ж<testing.B> bΔ3) => {
-                            GoFrame ᒐ = default;
-                            try {
-                                var cleanup = setBits(bits);
-                                var cleanupʗ1 = cleanup;
-                                defer(cleanupʗ1, ref ᒐ);
+                        bΔ2.Run(fmt.Sprintf("bits=%d"u8, bits), [GoFunc("BenchmarkNew.func1.1.1")] (ж<testing.B> bΔ3) => { GoFrame ᒐ = default; try {
+                            var cleanup = setBits(bits);
+                            var cleanupʗ1 = cleanup;
+                            defer(cleanupʗ1, ref ᒐ);
 
-                                bΔ3.SetBytes((int64)len(dataʗ2));
-                                bΔ3.ReportAllocs();
-                                for (nint i = 0; i < (~bΔ3).N; i++) {
-                                    New(dataʗ2);
-                                }
+                            bΔ3.SetBytes((int64)len(dataʗ2));
+                            bΔ3.ReportAllocs();
+                            for (nint i = 0; i < (~bΔ3).N; i++) {
+                                New(dataʗ2);
                             }
-                            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                            finally { ᒐ.Run(); }
-                        });
+                        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
                     }
                 });
             }
@@ -668,45 +645,41 @@ public static void BenchmarkSaveRestore(ж<testing.B> b) {
     var r = rand.New(rand.NewSource(0x5a77a1)); // guarantee always same sequence
     var data = new slice<byte>((1 << 20));      // 1MB of data to index
     foreach (var i in range(len(data))) {
-        data[i] = (byte)r.Intn(256);
+        var evalᴛ1 = r.Intn(256);
+        data[i] = (byte)evalᴛ1;
     }
     foreach (var (_, bits) in range(slice<nint>([32, 64]))) {
         if (~(nuint)0 == 0xffffffffU && bits == 64) {
             continue;
         }
         var dataʗ1 = data;
-        b.Run(fmt.Sprintf("bits=%d"u8, bits), (ж<testing.B> bΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var cleanup = setBits(bits);
-                var cleanupʗ1 = cleanup;
-                defer(cleanupʗ1, ref ᒐ);
+        b.Run(fmt.Sprintf("bits=%d"u8, bits), [GoFunc("BenchmarkSaveRestore.func1")] (ж<testing.B> bΔ1) => { GoFrame ᒐ = default; try {
+            var cleanup = setBits(bits);
+            var cleanupʗ1 = cleanup;
+            defer(cleanupʗ1, ref ᒐ);
 
-                bΔ1.StopTimer();
-                var x = New(dataʗ1);
-                nint size = testSaveRestore(nil, nil, x);         // verify correctness
-                var buf = bytes.NewBuffer(new slice<byte>(size)); // avoid growing
-                bΔ1.SetBytes((int64)size);
-                bΔ1.StartTimer();
-                bΔ1.ReportAllocs();
-                for (nint i = 0; i < (~bΔ1).N; i++) {
-                    buf.Reset();
-                    {
-                        var err = x.Write(new suffixarray_test_package.bytes_BufferжWriter(buf)); if (err != nil) {
-                            bΔ1.Fatal(err);
-                        }
+            bΔ1.StopTimer();
+            var x = New(dataʗ1);
+            nint size = testSaveRestore(nil, nil, x);         // verify correctness
+            var buf = bytes.NewBuffer(new slice<byte>(size)); // avoid growing
+            bΔ1.SetBytes((int64)size);
+            bΔ1.StartTimer();
+            bΔ1.ReportAllocs();
+            for (nint i = 0; i < (~bΔ1).N; i++) {
+                buf.Reset();
+                {
+                    var err = x.Write(new suffixarray_test_package.bytes_BufferжWriter(buf)); if (err != nil) {
+                        bΔ1.Fatal(err);
                     }
-                    global::go.index.suffixarray_package.Index y = default;
-                    {
-                        var err = y.Read(new suffixarray_test_package.bytes_BufferжReader(buf)); if (err != nil) {
-                            bΔ1.Fatal(err);
-                        }
+                }
+                global::go.index.suffixarray_package.Index y = default;
+                {
+                    var err = y.Read(new suffixarray_test_package.bytes_BufferжReader(buf)); if (err != nil) {
+                        bΔ1.Fatal(err);
                     }
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 

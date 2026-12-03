@@ -14,7 +14,6 @@ using time = time_package;
 using go.crypto;
 using math;
 using static go.crypto.rand_internal_test_package;
-using static rand_test_package;
 
 partial class rand_test_package {
 
@@ -78,9 +77,7 @@ partial struct countingReader {
     internal nint n;
 }
 
-} partial class rand_testᴛcountingReader {
-
-internal static (nint n, error err) Read(this ref countingReader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref countingReader r, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -89,15 +86,13 @@ internal static (nint n, error err) Read(this ref countingReader r, slice<byte> 
     return (n, err);
 }
 
-} partial class rand_test_package {
-
 // Test that Int reads only the necessary number of bytes from the reader for
 // max at each bit length
 public static void TestIntReads(ж<testing.T> t) {
     for (nint iᴛ1 = 0; iᴛ1 < 32; iᴛ1++) {
         var i = iᴛ1;
         var max = (int64)(((int64)1).Lsh((uint64)i));
-        t.Run(fmt.Sprintf("max=%d"u8, max), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("max=%d"u8, max), [GoFunc("TestIntReads.func1")] (ж<testing.T> tΔ1) => {
             var reader = Ꮡ(new countingReader(r: rand.Reader));
 
             var (_, err) = rand.Int(new rand_test_package.countingReaderжReader(reader), big.NewInt(max));
@@ -116,7 +111,7 @@ public static void TestIntReads(ж<testing.T> t) {
 public static void TestIntMask(ж<testing.T> t) {
     for (nint maxᴛ1 = 1; maxᴛ1 <= 256; maxᴛ1++) {
         var max = maxᴛ1;
-        t.Run(fmt.Sprintf("max=%d"u8, max), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("max=%d"u8, max), [GoFunc("TestIntMask.func1")] (ж<testing.T> tΔ1) => {
             for (nint i = 0; i < max; i++) {
                 if (testing.Short() && i == 0) {
                     i = max - 1;
@@ -135,19 +130,14 @@ public static void TestIntMask(ж<testing.T> t) {
     }
 }
 
-internal static void testIntPanics(ж<testing.T> t, ж<big.Int> b) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Errorf("Int should panic when called with max <= 0: %v", b.OrTypedNil());
-            }
-        }, ref ᒐ);
-        rand.Int(rand.Reader, b);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void testIntPanics(ж<testing.T> t, ж<big.Int> b) { GoFrame ᒐ = default; try {
+    defer([GoFunc("testIntPanics.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Errorf("Int should panic when called with max <= 0: %v", b.OrTypedNil());
+        }
+    }, ref ᒐ);
+    rand.Int(rand.Reader, b);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Test that passing a new big.Int as max causes Int to panic
 public static void TestIntEmptyMaxPanics(ж<testing.T> t) {

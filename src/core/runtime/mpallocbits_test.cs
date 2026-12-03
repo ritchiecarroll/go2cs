@@ -59,37 +59,37 @@ private static readonly @string allˢᵇ = "All"u8;
 // method used for testing and initialization since it's used by
 // makePallocBits.
 public static void TestPallocBitsAllocRange(ж<testing.T> t) {
-    void test(ж<testing.T> tΔ1, nuint i, nuint n, ж<global::go.runtime_internal_test_package.PallocBits> want) {
+    [GoFunc("TestPallocBitsAllocRange.func1")] void test(ж<testing.T> tΔ1, nuint i, nuint n, ж<global::go.runtime_internal_test_package.PallocBits> want) {
         checkPallocBits(tΔ1, makePallocBits([new(i, n)]), want);
     }
     var testʗ1 = test;
-    t.Run(oneLowˢ, (ж<testing.T> tΔ2) => {
+    t.Run(oneLowˢ, [GoFunc("TestPallocBitsAllocRange.func2")] (ж<testing.T> tΔ2) => {
         var want = @new<global::go.runtime_internal_test_package.PallocBits>();
         want.Value[0] = 0x1;
         testʗ1(tΔ2, 0, 1, want);
     });
     var testʗ2 = test;
-    t.Run(oneHighˢ, (ж<testing.T> tΔ3) => {
+    t.Run(oneHighˢ, [GoFunc("TestPallocBitsAllocRange.func3")] (ж<testing.T> tΔ3) => {
         var want = @new<global::go.runtime_internal_test_package.PallocBits>();
         want.Value[runtime_internal_test_package.PallocChunkPages / 64 - 1] = (uint64)1 << 63;
         testʗ2(tΔ3, runtime_internal_test_package.PallocChunkPages - 1, 1, want);
     });
     if (runtime_internal_test_package.PallocChunkPages >= 512) {
         var testʗ3 = test;
-        t.Run(innerˢ, (ж<testing.T> tΔ4) => {
+        t.Run(innerˢ, [GoFunc("TestPallocBitsAllocRange.func4")] (ж<testing.T> tΔ4) => {
             var want = @new<global::go.runtime_internal_test_package.PallocBits>();
             want.Value[..][2] = 0x3e;
             testʗ3(tΔ4, 129, 5, want);
         });
         var testʗ4 = test;
-        t.Run(alignedˢ, (ж<testing.T> tΔ5) => {
+        t.Run(alignedˢ, [GoFunc("TestPallocBitsAllocRange.func5")] (ж<testing.T> tΔ5) => {
             var want = @new<global::go.runtime_internal_test_package.PallocBits>();
             want.Value[..][2] = ~(uint64)0;
             want.Value[..][3] = ~(uint64)0;
             testʗ4(tΔ5, 128, 128, want);
         });
         var testʗ5 = test;
-        t.Run(beginˢ, (ж<testing.T> tΔ6) => {
+        t.Run(beginˢ, [GoFunc("TestPallocBitsAllocRange.func6")] (ж<testing.T> tΔ6) => {
             var want = @new<global::go.runtime_internal_test_package.PallocBits>();
             want.Value[..][0] = ~(uint64)0;
             want.Value[..][1] = ~(uint64)0;
@@ -100,7 +100,7 @@ public static void TestPallocBitsAllocRange(ж<testing.T> t) {
             testʗ5(tΔ6, 0, 321, want);
         });
         var testʗ6 = test;
-        t.Run(endˢ, (ж<testing.T> tΔ7) => {
+        t.Run(endˢ, [GoFunc("TestPallocBitsAllocRange.func7")] (ж<testing.T> tΔ7) => {
             // avoid constant overflow when PallocChunkPages is small
             nuint PallocChunkPages = runtime_internal_test_package.PallocChunkPages;
             var want = @new<global::go.runtime_internal_test_package.PallocBits>();
@@ -112,7 +112,7 @@ public static void TestPallocBitsAllocRange(ж<testing.T> t) {
         });
     }
     var testʗ7 = test;
-    t.Run(allˢ, (ж<testing.T> tΔ8) => {
+    t.Run(allˢ, [GoFunc("TestPallocBitsAllocRange.func8")] (ж<testing.T> tΔ8) => {
         var want = @new<global::go.runtime_internal_test_package.PallocBits>();
         foreach (var i in range(want, 8)) {
             want.Value[i] = ~(uint64)0;
@@ -239,7 +239,7 @@ public static void TestMallocBitsPopcntRange(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestMallocBitsPopcntRange.func1")] (ж<testing.T> tΔ1) => {
             var b = makePallocBits(vʗ1.init);
             foreach (var (_, h) in range(vʗ1.tests)) {
                 nuint got = b.PopcntRange(h.i, h.n); if (got != h.want) {
@@ -352,7 +352,7 @@ public static void TestPallocBitsSummarize(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestPallocBitsSummarize.func1")] (ж<testing.T> tΔ1) => {
             var b = makePallocBits(vʗ1.free);
             // In the PallocBits we create 1's represent free spots, but in our actual
             // PallocBits 1 means not free, so invert.
@@ -388,7 +388,7 @@ public static void BenchmarkPallocBitsSummarize(ж<testing.B> b) {
             buf.Value[i] = p;
         }
         var bufʗ1 = buf;
-        b.Run(fmt.Sprintf("Unpacked%02X"u8, p), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("Unpacked%02X"u8, p), [GoFunc("BenchmarkPallocBitsSummarize.func1")] (ж<testing.B> bΔ1) => {
             checkPallocSum(new runtime_test_package.testing_BжTB(bΔ1), bufʗ1.Summarize(), runtime_internal_test_package.SummarizeSlow(bufʗ1));
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 bufʗ1.Summarize();
@@ -510,7 +510,7 @@ public static void TestPallocBitsAlloc(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestPallocBitsAlloc.func1")] (ж<testing.T> tΔ1) => {
             var b = makePallocBits(vʗ1.before);
             foreach (var (iter, i) in range(vʗ1.hits)) {
                 var (a, _) = b.Find(vʗ1.npages, 0);
@@ -584,7 +584,7 @@ public static void TestPallocBitsFree(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestPallocBitsFree.func1")] (ж<testing.T> tΔ1) => {
             var b = makePallocBits(vʗ1.beforeInv);
             invertPallocBits(b);
             foreach (var (_, i) in range(vʗ1.frees)) {
@@ -598,7 +598,7 @@ public static void TestPallocBitsFree(ж<testing.T> t) {
 }
 
 public static void TestFindBitRange64(ж<testing.T> t) {
-    void check(uint64 x, nuint n, nuint result) {
+    [GoFunc("TestFindBitRange64.func1")] void check(uint64 x, nuint n, nuint result) {
         nuint i = runtime_internal_test_package.FindBitRange64(x, n);
         if (result == ~(nuint)0 && i < 64) {
             t.Errorf("case (%016x, %d): got %d, want failure", x, n, i);
@@ -643,7 +643,7 @@ public static void BenchmarkFindBitRange64(ж<testing.B> b) {
     ]);
     foreach (var (_, pattern) in range(patterns)) {
         foreach (var (_, size) in range(sizes)) {
-            b.Run(fmt.Sprintf("Pattern%02XSize%d"u8, pattern, size), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprintf("Pattern%02XSize%d"u8, pattern, size), [GoFunc("BenchmarkFindBitRange64.func1")] (ж<testing.B> bΔ1) => {
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     runtime_internal_test_package.FindBitRange64(pattern, size);
                 }

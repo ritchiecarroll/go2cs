@@ -45,7 +45,6 @@ using go.os;
 using list = container.list_package;
 using path;
 using static go.crypto.tls_package;
-using static tls_internal_test_package;
 
 partial class tls_internal_test_package {
 
@@ -73,9 +72,7 @@ private static readonly @string opensslSentinelᵇ = "SENTINEL\n"u8;
 
 internal partial struct opensslInput /*chan opensslInputEvent*/;
 
-} partial class tls_internal_testᴛopensslInput {
-
-internal static (nint n, error err) Read(this opensslInput i, slice<byte> buf) {
+internal static (nint n, error err) Read⁔(/*this*/ opensslInput i, slice<byte> buf) {
     foreach (var @event in i) {
         switch (@event) {
         case var ᴛ when ᴛ == opensslRenegotiate: {
@@ -95,8 +92,6 @@ internal static (nint n, error err) Read(this opensslInput i, slice<byte> buf) {
 
     return (0, io.EOF);
 }
-
-} partial class tls_internal_test_package {
 
 // opensslOutputSink is an io.Writer that receives the stdout and stderr from an
 // `openssl` process and sends a value to handshakeComplete or readKeyUpdate
@@ -122,9 +117,7 @@ private static readonly @string opensslEndOfHandshakeᵇ = "SSL_accept:SSLv3/TLS
 internal static ref readonly @string opensslReadKeyUpdate => ref opensslReadKeyUpdateᵇ;
 private static readonly @string opensslReadKeyUpdateᵇ = "SSL_accept:TLSv1.3 read client key update"u8;
 
-} partial class tls_internal_testᴛopensslOutputSink {
-
-internal static (nint n, error err) Write(this ref opensslOutputSink o, slice<byte> data) {
+internal static (nint n, error err) Write⁔(/*this*/ ref opensslOutputSink o, slice<byte> data) {
     o.line = appendꓸꓸꓸ(o.line, data);
     o.all = appendꓸꓸꓸ(o.all, data);
 
@@ -146,11 +139,9 @@ internal static (nint n, error err) Write(this ref opensslOutputSink o, slice<by
     return (len(data), default);
 }
 
-internal static @string String(this ref opensslOutputSink o) {
+internal static @string String⁔(/*this*/ ref opensslOutputSink o) {
     return (@string)o.all;
 }
-
-} partial class tls_internal_test_package {
 
 // clientTest represents a test of the TLS client handshake against a reference
 // implementation.
@@ -193,360 +184,320 @@ internal partial struct clientTest {
 
 internal static slice<@string> serverCommand = ["openssl", "s_server", "-no_ticket", "-num_tickets", "0"];
 
-} partial class tls_internal_testᴛclientTest {
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string tcpˢ => ref tcpˢᵇ;
-private static readonly @string tcpˢᵇ = "tcp"u8;
-
 // connFromCommand starts the reference server process, connects to it and
 // returns a recordingConn for the connection. The stdin return value is an
 // opensslInput for the stdin of the child process. It must be closed before
 // Waiting for child.
-internal static (ж<recordingConn> conn, ж<exec.Cmd> child, opensslInput stdin, ж<opensslOutputSink> stdout, error err) connFromCommand(this ж<clientTest> Ꮡtest) {
-    ж<recordingConn> conn = default;
-    ж<exec.Cmd> child = default;
-    opensslInput stdin = default;
-    ж<opensslOutputSink> stdout = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var test = ref Ꮡtest.DerefOrNull();
-        var commandᴷ = new stackAppend<@string>();
+internal static (ж<recordingConn> conn, ж<exec.Cmd> child, opensslInput stdin, ж<opensslOutputSink> stdout, error err) connFromCommand⁔(/*this*/ ж<clientTest> Ꮡtest) { ж<recordingConn> conn = default; ж<exec.Cmd> child = default; opensslInput stdin = default; ж<opensslOutputSink> stdout = default; error err = default; GoFrame ᒐ = default; try {
+    ref var test = ref Ꮡtest.DerefOrNull();
+    var commandᴷ = new stackAppend<@string>();
 
-        var cert = testRSACertificate;
-        if (len(test.cert) > 0) {
-            cert = test.cert;
-        }
-        @string certPath = tempFile((@string)cert);
-        defer(os.Remove, certPath, ref ᒐ);
+    var cert = testRSACertificate;
+    if (len(test.cert) > 0) {
+        cert = test.cert;
+    }
+    @string certPath = tempFile((@string)cert);
+    defer(os.Remove, certPath, ref ᒐ);
 
-        any key = testRSAPrivateKey.OrTypedNil();
-        if (test.key != nil) {
-            key = test.key;
-        }
-        (var derBytes, err) = Δx509.MarshalPKCS8PrivateKey(key);
-        if (err != nil) {
-            throw panic(err);
-        }
+    any key = testRSAPrivateKey.OrTypedNil();
+    if (test.key != nil) {
+        key = test.key;
+    }
+    (var derBytes, err) = Δx509.MarshalPKCS8PrivateKey(key);
+    if (err != nil) {
+        throw panic(err);
+    }
 
-        ref var pemOut = ref heap(new bytes.Buffer(), out var ᏑpemOut);
-        pem.Encode(new tls_test_package.bytes_BufferжWriter(ᏑpemOut), Ꮡ(new pem.Block(Type: "PRIVATE KEY", Bytes: derBytes)));
+    ref var pemOut = ref heap(new bytes.Buffer(), out var ᏑpemOut);
+    pem.Encode(new tls_test_package.bytes_BufferжWriter(ᏑpemOut), Ꮡ(new pem.Block(Type: "PRIVATE KEY", Bytes: derBytes)));
 
-        @string keyPath = tempFile(ᏑpemOut.String());
-        defer(os.Remove, keyPath, ref ᒐ);
+    @string keyPath = tempFile(ᏑpemOut.String());
+    defer(os.Remove, keyPath, ref ᒐ);
 
-        slice<@string> command = default;
-        command = appendꓸꓸꓸ(command, serverCommand);
-        command = appendꓸꓸꓸ(command, test.args);
-        command = append(commandᴷ, command, (@string)"-cert", certPath, (@string)"-certform", (@string)"DER", (@string)"-key", keyPath);
-        // serverPort contains the port that OpenSSL will listen on. OpenSSL
-        // can't take "0" as an argument here so we have to pick a number and
-        // hope that it's not in use on the machine. Since this only occurs
-        // when -update is given and thus when there's a human watching the
-        // test, this isn't too bad.
-        const nint serverPort = 24323;
-        command = append(command, (@string)"-accept", strconv.Itoa(serverPort));
+    slice<@string> command = default;
+    command = appendꓸꓸꓸ(command, serverCommand);
+    command = appendꓸꓸꓸ(command, test.args);
+    command = append(commandᴷ, command, (@string)"-cert", certPath, (@string)"-certform", (@string)"DER", (@string)"-key", keyPath);
+    // serverPort contains the port that OpenSSL will listen on. OpenSSL
+    // can't take "0" as an argument here so we have to pick a number and
+    // hope that it's not in use on the machine. Since this only occurs
+    // when -update is given and thus when there's a human watching the
+    // test, this isn't too bad.
+    const nint serverPort = 24323;
+    command = append(command, (@string)"-accept", strconv.Itoa(serverPort));
 
-        if (len(test.extensions) > 0) {
-            ref var serverInfo = ref heap(new bytes.Buffer(), out var ᏑserverInfo);
-            foreach (var (_, ext) in range(test.extensions)) {
-                pem.Encode(new tls_test_package.bytes_BufferжWriter(ᏑserverInfo), Ꮡ(new pem.Block(
-                    Type: fmt.Sprintf("SERVERINFO FOR EXTENSION %d"u8, byteorder.BEUint16(ext)),
-                    Bytes: ext
-                )));
-            }
-            @string serverInfoPath = tempFile(ᏑserverInfo.String());
-            defer(os.Remove, serverInfoPath, ref ᒐ);
-            command = append(command, (@string)"-serverinfo", serverInfoPath);
-        }
-
-        if (test.numRenegotiations > 0 || test.sendKeyUpdate) {
-            var found = false;
-            foreach (var (_, flag) in range(command[1..])) {
-                if (flag == "-state"u8) {
-                    found = true;
-                    break;
-                }
-            }
-
-            if (!found) {
-                throw panic("-state flag missing to OpenSSL, you need this if testing renegotiation or KeyUpdate");
-            }
-        }
-
-        var cmd = exec.Command(command[0], command[1..].ꓸꓸꓸ);
-        stdin = (opensslInput)new channel<opensslInputEvent>(0);
-        cmd.Stdin = stdin;
-        var @out = newOpensslOutputSink();
-        cmd.Stdout = new tls_internal_test_package.opensslOutputSinkжWriter(@out);
-        cmd.Stderr = new tls_internal_test_package.opensslOutputSinkжWriter(@out);
-        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-            (conn, child, stdin, stdout, err) = (default, default, default, default, errΔ1); goto ᒐdone;
-        }
-
-        // OpenSSL does print an "ACCEPT" banner, but it does so *before*
-        // opening the listening socket, so we can't use that to wait until it
-        // has started listening. Thus we are forced to poll until we get a
-        // connection.
-        net.Conn tcpConn = default;
-        for (nuint i = (nuint)0; i < 5; i++) {
-            var (ᴛ1, ᴛ2) = net.DialTCP(tcpˢ, nil, Ꮡ(new net.TCPAddr(
-                IP: net.IPv4(127, 0, 0, 1),
-                Port: serverPort
+    if (len(test.extensions) > 0) {
+        ref var serverInfo = ref heap(new bytes.Buffer(), out var ᏑserverInfo);
+        foreach (var (_, ext) in range(test.extensions)) {
+            pem.Encode(new tls_test_package.bytes_BufferжWriter(ᏑserverInfo), Ꮡ(new pem.Block(
+                Type: fmt.Sprintf("SERVERINFO FOR EXTENSION %d"u8, byteorder.BEUint16(ext)),
+                Bytes: ext
             )));
-            (tcpConn, err) = (new net.TCPConnжConn(ᴛ1), ᴛ2);
-            if (err == nil) {
+        }
+        @string serverInfoPath = tempFile(ᏑserverInfo.String());
+        defer(os.Remove, serverInfoPath, ref ᒐ);
+        command = append(command, (@string)"-serverinfo", serverInfoPath);
+    }
+
+    if (test.numRenegotiations > 0 || test.sendKeyUpdate) {
+        var found = false;
+        foreach (var (_, flag) in range(command[1..])) {
+            if (flag == "-state"u8) {
+                found = true;
                 break;
             }
-            time.Sleep(((time.Duration)((int64)1 << (int)(i))) * 5 * time.Millisecond);
-        }
-        if (err != nil) {
-            close<opensslInputEvent>(stdin);
-            cmd.Process.Kill();
-            err = fmt.Errorf("error connecting to the OpenSSL server: %v (%v)\n\n%s"u8, err, cmd.Wait(), @out.OrTypedNil());
-            (conn, child, stdin, stdout, err) = (default, default, default, default, err); goto ᒐdone;
         }
 
-        var record = Ꮡ(new recordingConn(
-            Conn: tcpConn
-        ));
-
-        (conn, child, stdin, stdout, err) = (record, cmd, stdin, @out, default);
+        if (!found) {
+            throw panic("-state flag missing to OpenSSL, you need this if testing renegotiation or KeyUpdate");
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (conn, child, stdin, stdout, err);
-}
+
+    var cmd = exec.Command(command[0], command[1..].ꓸꓸꓸ);
+    stdin = (opensslInput)new channel<opensslInputEvent>(0);
+    cmd.Stdin = stdin;
+    var @out = newOpensslOutputSink();
+    cmd.Stdout = new tls_internal_test_package.opensslOutputSinkжWriter(@out);
+    cmd.Stderr = new tls_internal_test_package.opensslOutputSinkжWriter(@out);
+    var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+        (conn, child, stdin, stdout, err) = (default, default, default, default, errΔ1); goto ᒐdone;
+    }
+
+    // OpenSSL does print an "ACCEPT" banner, but it does so *before*
+    // opening the listening socket, so we can't use that to wait until it
+    // has started listening. Thus we are forced to poll until we get a
+    // connection.
+    net.Conn tcpConn = default;
+    for (nuint i = (nuint)0; i < 5; i++) {
+        var (ᴛ1, ᴛ2) = net.DialTCP(tcpˢ, nil, Ꮡ(new net.TCPAddr(
+            IP: net.IPv4(127, 0, 0, 1),
+            Port: serverPort
+        )));
+        (tcpConn, err) = (new net.TCPConnжConn(ᴛ1), ᴛ2);
+        if (err == nil) {
+            break;
+        }
+        time.Sleep(((time.Duration)(((int64)1).Lsh(i))) * 5 * time.Millisecond);
+    }
+    if (err != nil) {
+        close<opensslInputEvent>(stdin);
+        cmd.Process.Kill();
+        err = fmt.Errorf("error connecting to the OpenSSL server: %v (%v)\n\n%s"u8, err, cmd.Wait(), @out.OrTypedNil());
+        (conn, child, stdin, stdout, err) = (default, default, default, default, err); goto ᒐdone;
+    }
+
+    var record = Ꮡ(new recordingConn(
+        Conn: tcpConn
+    ));
+
+    (conn, child, stdin, stdout, err) = (record, cmd, stdin, @out, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (conn, child, stdin, stdout, err); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testdataˢ => ref testdataˢᵇ;
 private static readonly @string testdataˢᵇ = "testdata"u8;
 
-internal static @string dataPath(this ref clientTest test) {
+internal static @string dataPath⁔(/*this*/ ref clientTest test) {
     return filepath.Join(testdataˢ, "Client-" + test.name);
 }
 
-internal static (slice<slice<byte>> flows, error err) loadData(this ж<clientTest> Ꮡtest) {
-    slice<slice<byte>> flows = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var test = ref Ꮡtest.DerefOrNull();
+internal static (slice<slice<byte>> flows, error err) loadData⁔(/*this*/ ж<clientTest> Ꮡtest) { slice<slice<byte>> flows = default; error err = default; GoFrame ᒐ = default; try {
+    ref var test = ref Ꮡtest.DerefOrNull();
 
-        (var @in, err) = os.Open(test.dataPath());
-        if (err != nil) {
-            (flows, err) = (default, err); goto ᒐdone;
-        }
-        var inʗ1 = @in;
-        defer(() => inʗ1.Close(), ref ᒐ);
-        (flows, err) = parseTestData(new tls_test_package.os_FileжReader(@in));
+    (var @in, err) = os.Open(test.dataPath());
+    if (err != nil) {
+        (flows, err) = (default, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (flows, err);
-}
+    var inʗ1 = @in;
+    defer(() => inʗ1.Close(), ref ᒐ);
+    (flows, err) = parseTestData(new tls_test_package.os_FileжReader(@in));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (flows, err); }
 
-internal static partial void run(this ж<clientTest> Ꮡtest, ж<testing.T> t, bool write) {
-    GoFrame ᒐ = default;
-    try {
-        ref var test = ref Ꮡtest.DerefOrNull();
+internal static partial void run⁔(/*this*/ ж<clientTest> Ꮡtest, ж<testing.T> t, bool write) { GoFrame ᒐ = default; try {
+    ref var test = ref Ꮡtest.DerefOrNull();
 
-        net.Conn clientConn = default;
-        ж<recordingConn> recordingConn = default;
-        ж<exec.Cmd> childProcess = default;
-        opensslInput stdin = default;
-        ж<opensslOutputSink> stdout = default;
+    net.Conn clientConn = default;
+    ж<recordingConn> recordingConn = default;
+    ж<exec.Cmd> childProcess = default;
+    opensslInput stdin = default;
+    ж<opensslOutputSink> stdout = default;
+
+    if (write) {
+        error err = default;
+        (recordingConn, childProcess, stdin, stdout, err) = Ꮡtest.connFromCommand();
+        if (err != nil) {
+            t.Fatalf("Failed to start subcommand: %s", err);
+        }
+        clientConn = new tls_internal_test_package.recordingConnжConn(recordingConn);
+        var stdoutʗ1 = stdout;
+        defer([GoFunc("(*clientTest).run.func1")] () => {
+            if (t.Failed()) {
+                t.Logf("OpenSSL output:\n\n%s", stdoutʗ1.all);
+            }
+        }, ref ᒐ);
+    } else {
+        var (flows, err) = Ꮡtest.loadData();
+        if (err != nil) {
+            var evalᴛ1 = test.dataPath();
+            t.Fatalf("failed to load data from %s: %v", evalᴛ1, err);
+        }
+        clientConn = new tls_internal_test_package.replayingConnжConn(Ꮡ(new replayingConn(t: new tls_test_package.testing_TжTB(t), flows: flows, reading: false)));
+    }
+
+    var config = test.config;
+    if (config == nil) {
+        config = testConfig;
+    }
+    var client = Client(clientConn, config);
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
+
+    {
+        var (_, err) = client.Write(slice<byte>("hello\n"u8)); if (err != nil) {
+            t.Errorf("Client.Write failed: %s", err);
+            return;
+        }
+    }
+
+    for (nint iᴛ1 = 1; iᴛ1 <= test.numRenegotiations; iᴛ1++) {
+        var i = iᴛ1;
+        // The initial handshake will generate a
+        // handshakeComplete signal which needs to be quashed.
+        if (i == 1 && write) {
+            ᐸꟷ(stdout.handshakeComplete);
+        }
+
+        // OpenSSL will try to interleave application data and
+        // a renegotiation if we send both concurrently.
+        // Therefore: ask OpensSSL to start a renegotiation, run
+        // a goroutine to call client.Read and thus process the
+        // renegotiation request, watch for OpenSSL's stdout to
+        // indicate that the handshake is complete and,
+        // finally, have OpenSSL write something to cause
+        // client.Read to complete.
+        if (write) {
+            stdin.ᐸꟷ(opensslRenegotiate);
+        }
+
+        var signalChan = new channel<EmptyStruct>(0);
+
+        var clientʗ2 = client;
+        var signalChanʗ1 = signalChan;
+        goǃ([GoFunc("(*clientTest).run.func2")] () => { GoFrame ᒐ = default; try {
+            defer(ᴛ1 => close(ᴛ1), signalChanʗ1, ref ᒐ);
+
+            var buf = new slice<byte>(256);
+            var (n, err) = clientʗ2.Read(buf);
+
+            if (Ꮡtest.Value.checkRenegotiationError != nil) {
+                var newErr = Ꮡtest.Value.checkRenegotiationError(i, err);
+                if (err != nil && newErr == nil) {
+                    return;
+                }
+                err = newErr;
+            }
+
+            if (err != nil) {
+                t.Errorf("Client.Read failed after renegotiation #%d: %s", i, err);
+                return;
+            }
+
+            buf = buf.slice(0, n);
+            if (!bytes.Equal(slice<byte>(opensslSentinel), buf)) {
+                t.Errorf("Client.Read returned %q, but wanted %q", (@string)buf, opensslSentinel);
+            }
+
+            nint expected = i + 1; if (clientʗ2.handshakes != expected) {
+                t.Errorf("client should have recorded %d handshakes, but believes that %d have occurred", expected, clientʗ2.handshakes);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+        if (write && test.renegotiationExpectedToFail != i) {
+            ᐸꟷ(stdout.handshakeComplete);
+            stdin.ᐸꟷ(opensslSendSentinel);
+        }
+        ᐸꟷ(signalChan);
+    }
+
+    if (test.sendKeyUpdate) {
+        if (write) {
+            ᐸꟷ(stdout.handshakeComplete);
+            stdin.ᐸꟷ(opensslKeyUpdate);
+        }
+
+        var doneRead = new channel<EmptyStruct>(0);
+
+        var clientʗ3 = client;
+        var doneReadʗ1 = doneRead;
+        goǃ([GoFunc("(*clientTest).run.func3")] () => { GoFrame ᒐ = default; try {
+            defer(ᴛ1 => close(ᴛ1), doneReadʗ1, ref ᒐ);
+
+            var buf = new slice<byte>(256);
+            var (n, err) = clientʗ3.Read(buf);
+
+            if (err != nil) {
+                t.Errorf("Client.Read failed after KeyUpdate: %s", err);
+                return;
+            }
+
+            buf = buf.slice(0, n);
+            if (!bytes.Equal(slice<byte>(opensslSentinel), buf)) {
+                t.Errorf("Client.Read returned %q, but wanted %q", (@string)buf, opensslSentinel);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
         if (write) {
-            error err = default;
-            (recordingConn, childProcess, stdin, stdout, err) = Ꮡtest.connFromCommand();
-            if (err != nil) {
-                t.Fatalf("Failed to start subcommand: %s", err);
-            }
-            clientConn = new tls_internal_test_package.recordingConnжConn(recordingConn);
-            var stdoutʗ1 = stdout;
-            defer(() => {
-                if (t.Failed()) {
-                    t.Logf("OpenSSL output:\n\n%s", stdoutʗ1.all);
-                }
-            }, ref ᒐ);
-        } else {
-            var (flows, err) = Ꮡtest.loadData();
-            if (err != nil) {
-                t.Fatalf("failed to load data from %s: %v", test.dataPath(), err);
-            }
-            clientConn = new tls_internal_test_package.replayingConnжConn(Ꮡ(new replayingConn(t: new tls_test_package.testing_TжTB(t), flows: flows, reading: false)));
+            // There's no real reason to wait for the client KeyUpdate to
+            // send data with the new server keys, except that s_server
+            // drops writes if they are sent at the wrong time.
+            ᐸꟷ(stdout.readKeyUpdate);
+            stdin.ᐸꟷ(opensslSendSentinel);
         }
-
-        var config = test.config;
-        if (config == nil) {
-            config = testConfig;
-        }
-        var client = Client(clientConn, config);
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
+        ᐸꟷ(doneRead);
 
         {
-            var (_, err) = client.Write(slice<byte>("hello\n"u8)); if (err != nil) {
+            var (_, err) = client.Write(slice<byte>("hello again\n"u8)); if (err != nil) {
                 t.Errorf("Client.Write failed: %s", err);
                 return;
             }
         }
+    }
 
-        for (nint iᴛ1 = 1; iᴛ1 <= test.numRenegotiations; iᴛ1++) {
-            var i = iᴛ1;
-            // The initial handshake will generate a
-            // handshakeComplete signal which needs to be quashed.
-            if (i == 1 && write) {
-                ᐸꟷ(stdout.handshakeComplete);
-            }
-
-            // OpenSSL will try to interleave application data and
-            // a renegotiation if we send both concurrently.
-            // Therefore: ask OpensSSL to start a renegotiation, run
-            // a goroutine to call client.Read and thus process the
-            // renegotiation request, watch for OpenSSL's stdout to
-            // indicate that the handshake is complete and,
-            // finally, have OpenSSL write something to cause
-            // client.Read to complete.
-            if (write) {
-                stdin.ᐸꟷ(opensslRenegotiate);
-            }
-
-            var signalChan = new channel<EmptyStruct>(0);
-
-            var clientʗ2 = client;
-            var signalChanʗ1 = signalChan;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(ᴛ1 => close(ᴛ1), signalChanʗ1, ref ᒐ);
-
-                    var buf = new slice<byte>(256);
-                    var (n, err) = clientʗ2.Read(buf);
-
-                    if (Ꮡtest.Value.checkRenegotiationError != nil) {
-                        var newErr = Ꮡtest.Value.checkRenegotiationError(i, err);
-                        if (err != nil && newErr == nil) {
-                            return;
-                        }
-                        err = newErr;
-                    }
-
-                    if (err != nil) {
-                        t.Errorf("Client.Read failed after renegotiation #%d: %s", i, err);
-                        return;
-                    }
-
-                    buf = buf.slice(0, n);
-                    if (!bytes.Equal(slice<byte>(opensslSentinel), buf)) {
-                        t.Errorf("Client.Read returned %q, but wanted %q", (@string)buf, opensslSentinel);
-                    }
-
-                    nint expected = i + 1; if (clientʗ2.handshakes != expected) {
-                        t.Errorf("client should have recorded %d handshakes, but believes that %d have occurred", expected, clientʗ2.handshakes);
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-
-            if (write && test.renegotiationExpectedToFail != i) {
-                ᐸꟷ(stdout.handshakeComplete);
-                stdin.ᐸꟷ(opensslSendSentinel);
-            }
-            ᐸꟷ(signalChan);
-        }
-
-        if (test.sendKeyUpdate) {
-            if (write) {
-                ᐸꟷ(stdout.handshakeComplete);
-                stdin.ᐸꟷ(opensslKeyUpdate);
-            }
-
-            var doneRead = new channel<EmptyStruct>(0);
-
-            var clientʗ3 = client;
-            var doneReadʗ1 = doneRead;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(ᴛ1 => close(ᴛ1), doneReadʗ1, ref ᒐ);
-
-                    var buf = new slice<byte>(256);
-                    var (n, err) = clientʗ3.Read(buf);
-
-                    if (err != nil) {
-                        t.Errorf("Client.Read failed after KeyUpdate: %s", err);
-                        return;
-                    }
-
-                    buf = buf.slice(0, n);
-                    if (!bytes.Equal(slice<byte>(opensslSentinel), buf)) {
-                        t.Errorf("Client.Read returned %q, but wanted %q", (@string)buf, opensslSentinel);
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-
-            if (write) {
-                // There's no real reason to wait for the client KeyUpdate to
-                // send data with the new server keys, except that s_server
-                // drops writes if they are sent at the wrong time.
-                ᐸꟷ(stdout.readKeyUpdate);
-                stdin.ᐸꟷ(opensslSendSentinel);
-            }
-            ᐸꟷ(doneRead);
-
-            {
-                var (_, err) = client.Write(slice<byte>("hello again\n"u8)); if (err != nil) {
-                    t.Errorf("Client.Write failed: %s", err);
-                    return;
-                }
-            }
-        }
-
-        if (test.validate != nil) {
-            var err = test.validate(client.ConnectionState()); if (err != nil) {
-                t.Errorf("validate callback returned error: %s", err);
-            }
-        }
-
-        // If the server sent us an alert after our last flight, give it a
-        // chance to arrive.
-        if (write && test.renegotiationExpectedToFail == 0) {
-            var err = peekError(new global::go.crypto.tls_package.ConnжConn(client)); if (err != nil) {
-                t.Errorf("final Read returned an error: %s", err);
-            }
-        }
-
-        if (write) {
-            client.Close();
-            @string path = test.dataPath();
-            var (@out, err) = os.OpenFile(path, (nint)((nint)(nint)(os.O_WRONLY | os.O_CREATE) | os.O_TRUNC), 420);
-            if (err != nil) {
-                t.Fatalf("Failed to create output file: %s", err);
-            }
-            var outʗ1 = @out;
-            defer(() => outʗ1.Close(), ref ᒐ);
-            (~recordingConn).Conn.Close();
-            close<opensslInputEvent>(stdin);
-            childProcess.Process.Kill();
-            childProcess.Wait();
-            if (len(recordingConn.flows) < 3) {
-                t.Fatalf("Client connection didn't work");
-            }
-            recordingConn.WriteTo(new os.FileжWriter(@out));
-            t.Logf("Wrote %s\n", path);
+    if (test.validate != nil) {
+        var evalᴛ2 = client.ConnectionState();
+        var err = test.validate(evalᴛ2); if (err != nil) {
+            t.Errorf("validate callback returned error: %s", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-} partial class tls_internal_test_package {
+    // If the server sent us an alert after our last flight, give it a
+    // chance to arrive.
+    if (write && test.renegotiationExpectedToFail == 0) {
+        var err = peekError(new global::go.crypto.tls_package.ConnжConn(client)); if (err != nil) {
+            t.Errorf("final Read returned an error: %s", err);
+        }
+    }
+
+    if (write) {
+        client.Close();
+        @string path = test.dataPath();
+        var (@out, err) = os.OpenFile(path, (nint)((nint)(nint)(os.O_WRONLY | os.O_CREATE) | os.O_TRUNC), 420);
+        if (err != nil) {
+            t.Fatalf("Failed to create output file: %s", err);
+        }
+        var outʗ1 = @out;
+        defer(() => outʗ1.Close(), ref ᒐ);
+        (~recordingConn).Conn.Close();
+        close<opensslInputEvent>(stdin);
+        childProcess.Process.Kill();
+        childProcess.Wait();
+        if (len(recordingConn.flows) < 3) {
+            t.Fatalf("Client connection didn't work");
+        }
+        recordingConn.WriteTo(new os.FileжWriter(@out));
+        t.Logf("Wrote %s\n", path);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unexpectedlyReadDataˢ => ref unexpectedlyReadDataˢᵇ;
@@ -754,7 +705,7 @@ public static void TestHandshakeClientHelloRetryRequest(ж<testing.T> t) {
         name: "HelloRetryRequest",
         args: ["-cipher", "ECDHE-RSA-AES128-GCM-SHA256", "-curves", "P-256"],
         config: config,
-        validate: error (global::go.crypto.tls_package.ConnectionState cs) => {
+        validate: [GoFunc("TestHandshakeClientHelloRetryRequest.func1")] error (global::go.crypto.tls_package.ConnectionState cs) => {
             if (!cs.HelloRetryRequest) {
                 return errors.New(expectedˢ);
             }
@@ -925,7 +876,7 @@ public static void TestHandshakeClientCertRSAPSS(ж<testing.T> t) {
 
     var config = testConfig.Clone();
     // Use GetClientCertificate to bypass the client certificate selection logic.
-    config.GetClientCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> _) => (Ꮡ(new Certificate(
+    config.GetClientCertificate = [GoFunc("TestHandshakeClientCertRSAPSS.func1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> _) => (Ꮡ(new Certificate(
             ΔCertificate: [testRSAPSSCertificate],
             PrivateKey: testRSAPrivateKey.OrTypedNil()
         )), default);
@@ -968,18 +919,16 @@ public static void TestClientKeyUpdate(ж<testing.T> t) {
 }
 
 public static void TestResumption(ж<testing.T> t) {
-    t.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+    t.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestResumption.func1")] (ж<testing.T> tΔ1) => {
         testResumption(tΔ1, VersionTLS12);
     });
-    t.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
+    t.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestResumption.func2")] (ж<testing.T> tΔ2) => {
         testResumption(tΔ2, VersionTLS13);
     });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingInShortModeˢ2 = (@string)"skipping in -short mode"u8;
-internal static ref readonly @string handshakeˢ => ref handshakeˢᵇ;
-private static readonly @string handshakeˢᵇ = "Handshake"u8;
 internal static ref readonly @string resumeˢ => ref resumeˢᵇ;
 private static readonly @string resumeˢᵇ = "Resume"u8;
 internal static readonly object ticketDidnTChangeAfterˢ = (@string)"ticket didn't change after resumption"u8;
@@ -1058,7 +1007,7 @@ internal static partial void testResumption(ж<testing.T> t, uint16 version) {
     ));
 
     var clientConfigʗ1 = clientConfig;
-    void testResumeState(@string test, bool didResume) {
+    [GoFunc("testResumption.func1")] void testResumeState(@string test, bool didResume) {
         t.Helper();
         var (_, hs, errΔ1) = testHandshake(t, clientConfigʗ1, ᏑserverConfig.ValueSlot);
         if (errΔ1 != nil) {
@@ -1077,17 +1026,17 @@ internal static partial void testResumption(ж<testing.T> t, uint16 version) {
     }
 
     var clientConfigʗ2 = clientConfig;
-    slice<byte> getTicket() => (~clientConfigʗ2.ClientSessionCache._<ж<global::go.crypto.tls_package.lruSessionCache>>().q.Front()).Value._<ж<global::go.crypto.tls_package.lruSessionCacheEntry>>().state.session.ticket;
+    [GoFunc("testResumption.func2")] slice<byte> getTicket() => (~clientConfigʗ2.ClientSessionCache._<ж<global::go.crypto.tls_package.lruSessionCache>>().q.Front()).Value._<ж<global::go.crypto.tls_package.lruSessionCacheEntry>>().state.session.ticket;
     var clientConfigʗ3 = clientConfig;
-    void deleteTicket() {
+    [GoFunc("testResumption.func3")] void deleteTicket() {
         @string ticketKey = (~clientConfigʗ3.ClientSessionCache._<ж<global::go.crypto.tls_package.lruSessionCache>>().q.Front()).Value._<ж<global::go.crypto.tls_package.lruSessionCacheEntry>>().sessionKey;
         clientConfigʗ3.ClientSessionCache.Put(ticketKey, nil);
     }
     var clientConfigʗ4 = clientConfig;
-    void corruptTicket() {
+    [GoFunc("testResumption.func4")] void corruptTicket() {
         (~clientConfigʗ4.ClientSessionCache._<ж<global::go.crypto.tls_package.lruSessionCache>>().q.Front()).Value._<ж<global::go.crypto.tls_package.lruSessionCacheEntry>>().state.session.secret[0] ^= (byte)(0xff);
     }
-    array<byte> randomKey() {
+    [GoFunc("testResumption.func5")] array<byte> randomKey() {
         array<byte> k = new(32);
         var (_, errΔ2) = io.ReadFull(ᏑserverConfig.ValueSlot.rand(), k[..]); if (errΔ2 != nil) {
             t.Fatalf("Failed to read new SessionTicketKey: %s", errΔ2);
@@ -1104,7 +1053,7 @@ internal static partial void testResumption(ж<testing.T> t, uint16 version) {
 
     // An old session ticket is replaced with a ticket encrypted with a fresh key.
     ticket = getTicket();
-    serverConfig.Time = () => testTime().Add((time.Duration)(86460000000000L));
+    serverConfig.Time = [GoFunc("testResumption.func6")] () => testTime().Add((time.Duration)(86460000000000L));
     testResumeState(resumeWithOldTicketˢ, true);
     if (bytes.Equal(ticket, getTicket())) {
         t.Fatal(oldFirstTicketMatchesTheˢ);
@@ -1112,7 +1061,7 @@ internal static partial void testResumption(ж<testing.T> t, uint16 version) {
 
     // Once the session master secret is expired, a full handshake should occur.
     ticket = getTicket();
-    serverConfig.Time = () => testTime().Add((time.Duration)(691260000000000L));
+    serverConfig.Time = [GoFunc("testResumption.func7")] () => testTime().Add((time.Duration)(691260000000000L));
     testResumeState(resumeWithExpiredTicketˢ, false);
     if (bytes.Equal(ticket, getTicket())) {
         t.Fatal(expiredFirstTicketˢ);
@@ -1135,11 +1084,11 @@ internal static partial void testResumption(ж<testing.T> t, uint16 version) {
     testResumeState(keyChangeFinishˢ, true);
 
     // Age the session ticket a bit, but not yet expired.
-    serverConfig.Time = () => testTime().Add((time.Duration)(86460000000000L));
+    serverConfig.Time = [GoFunc("testResumption.func8")] () => testTime().Add((time.Duration)(86460000000000L));
     testResumeState(oldSessionTicketˢ, true);
     ticket = getTicket();
     // Expire the session ticket, which would force a full handshake.
-    serverConfig.Time = () => testTime().Add((time.Duration)(691320000000000L));
+    serverConfig.Time = [GoFunc("testResumption.func9")] () => testTime().Add((time.Duration)(691320000000000L));
     testResumeState(expiredSessionTicketˢ, false);
     if (bytes.Equal(ticket, getTicket())) {
         t.Fatal(newTicketWasnTProvidedˢ);
@@ -1147,7 +1096,7 @@ internal static partial void testResumption(ж<testing.T> t, uint16 version) {
 
     // Age the session ticket a bit at a time, but don't expire it.
     var d = 0 * time.Hour;
-    serverConfig.Time = () => testTime().Add(d);
+    serverConfig.Time = [GoFunc("testResumption.func10")] () => testTime().Add(d);
     deleteTicket();
     testResumeState(getFreshSessionTicketˢ, false);
     for (nint i = 0; i < 13; i++) {
@@ -1246,9 +1195,7 @@ internal partial struct serializingClientCache {
     internal slice<byte> ticket, state;
 }
 
-} partial class tls_internal_testᴛserializingClientCache {
-
-internal static (ж<global::go.crypto.tls_package.ClientSessionState> session, bool ok) Get(this ref serializingClientCache c, @string sessionKey) {
+internal static (ж<global::go.crypto.tls_package.ClientSessionState> session, bool ok) Get⁔(/*this*/ ref serializingClientCache c, @string sessionKey) {
     if (c.ticket == nil) {
         return (default, false);
     }
@@ -1265,7 +1212,7 @@ internal static (ж<global::go.crypto.tls_package.ClientSessionState> session, b
     return (cs, true);
 }
 
-internal static void Put(this ref serializingClientCache c, @string sessionKey, ж<global::go.crypto.tls_package.ClientSessionState> cs) {
+internal static void Put⁔(/*this*/ ref serializingClientCache c, @string sessionKey, ж<global::go.crypto.tls_package.ClientSessionState> cs) {
     if (cs == nil) {
         (c.ticket, c.state) = (default, default);
         return;
@@ -1282,8 +1229,6 @@ internal static void Put(this ref serializingClientCache c, @string sessionKey, 
     }
     (c.ticket, c.state) = (ticket, stateBytes);
 }
-
-} partial class tls_internal_test_package {
 
 public static void TestLRUClientSessionCache(ж<testing.T> t) {
     // Initialize cache of capacity 4.
@@ -1374,20 +1319,15 @@ public static partial void TestKeyLogTLS12(ж<testing.T> t) {
     var doneʗ1 = done;
     var sʗ1 = s;
     var serverConfigʗ1 = serverConfig;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
+    goǃ([GoFunc("TestKeyLogTLS12.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
 
-            var err = Server(sʗ1, serverConfigʗ1).Handshake(); if (err != nil) {
-                t.Errorf("server: %s", err);
-                return;
-            }
-            sʗ1.Close();
+        var err = Server(sʗ1, serverConfigʗ1).Handshake(); if (err != nil) {
+            t.Errorf("server: %s", err);
+            return;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        sʗ1.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     {
         var err = Client(c, clientConfig).Handshake(); if (err != nil) {
@@ -1398,7 +1338,7 @@ public static partial void TestKeyLogTLS12(ж<testing.T> t) {
     c.Close();
     ᐸꟷ(done);
 
-    void checkKeylogLine(@string side, @string loggedLine) {
+    [GoFunc("TestKeyLogTLS12.func2")] void checkKeylogLine(@string side, @string loggedLine) {
         if (len(loggedLine) == 0) {
             t.Fatalf("%s: no keylog line was produced", side);
         }
@@ -1441,20 +1381,15 @@ public static partial void TestKeyLogTLS13(ж<testing.T> t) {
     var doneʗ1 = done;
     var sʗ1 = s;
     var serverConfigʗ1 = serverConfig;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
+    goǃ([GoFunc("TestKeyLogTLS13.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
 
-            var err = Server(sʗ1, serverConfigʗ1).Handshake(); if (err != nil) {
-                t.Errorf("server: %s", err);
-                return;
-            }
-            sʗ1.Close();
+        var err = Server(sʗ1, serverConfigʗ1).Handshake(); if (err != nil) {
+            t.Errorf("server: %s", err);
+            return;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        sʗ1.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     {
         var err = Client(c, clientConfig).Handshake(); if (err != nil) {
@@ -1465,7 +1400,7 @@ public static partial void TestKeyLogTLS13(ж<testing.T> t) {
     c.Close();
     ᐸꟷ(done);
 
-    void checkKeylogLines(@string side, @string loggedLines) {
+    [GoFunc("TestKeyLogTLS13.func2")] void checkKeylogLines(@string side, @string loggedLines) {
         loggedLines = strings.TrimSpace(loggedLines);
         var lines = strings.Split(loggedLines, "\n");
         if (len(lines) != 4) {
@@ -1487,7 +1422,7 @@ public static void TestHandshakeClientALPNMatch(ж<testing.T> t) {
         // version that supports the -alpn flag.
         args: ["-alpn", "proto1,proto2"],
         config: config,
-        validate: error (global::go.crypto.tls_package.ConnectionState state) => {
+        validate: [GoFunc("TestHandshakeClientALPNMatch.func1")] error (global::go.crypto.tls_package.ConnectionState state) => {
             // The server's preferences should override the client.
             if (state.NegotiatedProtocol != "proto1"u8) {
                 return fmt.Errorf("Got protocol %q, wanted proto1"u8, state.NegotiatedProtocol);
@@ -1512,13 +1447,14 @@ public static partial void TestServerSelectingUnconfiguredApplicationProtocol(ж
 
     var cʗ1 = c;
     var errChanʗ1 = errChan;
-    goǃ(() => {
+    goǃ([GoFunc("TestServerSelectingUnconfiguredApplicationProtocol.func1")] () => {
         var client = Client(cʗ1, Ꮡ(new Config(
             ServerName: "foo",
             CipherSuites: [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256],
             NextProtos: ["http", "something-else"]
         )));
-        errChanʗ1.ᐸꟷ(client.Handshake());
+        var evalᴛ1 = client.Handshake();
+        errChanʗ1.ᐸꟷ(evalᴛ1);
     });
 
     array<byte> header = new(5);
@@ -1580,7 +1516,7 @@ public static void TestHandshakClientSCTs(ж<testing.T> t) {
         name: "SCT",
         config: config,
         extensions: [scts],
-        validate: error (global::go.crypto.tls_package.ConnectionState state) => {
+        validate: [GoFunc("TestHandshakClientSCTs.func1")] error (global::go.crypto.tls_package.ConnectionState state) => {
             var expectedSCTs = slice<slice<byte>>([
                 sctsʗ1[8..125],
                 sctsʗ1[127..245],
@@ -1617,7 +1553,7 @@ public static void TestRenegotiationRejected(ж<testing.T> t) {
         config: config,
         numRenegotiations: 1,
         renegotiationExpectedToFail: 1,
-        checkRenegotiationError: error (nint renegotiationNum, error err) => {
+        checkRenegotiationError: [GoFunc("TestRenegotiationRejected.func1")] error (nint renegotiationNum, error err) => {
             if (err == nil) {
                 return errors.New(expectedErrorFromˢ);
             }
@@ -1668,7 +1604,7 @@ public static void TestRenegotiateTwiceRejected(ж<testing.T> t) {
         config: config,
         numRenegotiations: 2,
         renegotiationExpectedToFail: 2,
-        checkRenegotiationError: error (nint renegotiationNum, error err) => {
+        checkRenegotiationError: [GoFunc("TestRenegotiateTwiceRejected.func1")] error (nint renegotiationNum, error err) => {
             if (renegotiationNum == 1) {
                 return err;
             }
@@ -1694,7 +1630,7 @@ public static void TestHandshakeClientExportKeyingMaterial(ж<testing.T> t) {
     var test = Ꮡ(new clientTest(
         name: "ExportKeyingMaterial",
         config: testConfig.Clone(),
-        validate: error (global::go.crypto.tls_package.ConnectionState state) => {
+        validate: [GoFunc("TestHandshakeClientExportKeyingMaterial.func1")] error (global::go.crypto.tls_package.ConnectionState state) => {
             var (km, err) = state.ExportKeyingMaterial(testˢ, default, 42); if (err != nil) {
                 return fmt.Errorf("ExportKeyingMaterial failed: %v"u8, err);
             } else if (len(km) != 42) {
@@ -1739,7 +1675,7 @@ public static partial void TestHostnameInSNI(ж<testing.T> t) {
         var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
 
         var cʗ1 = c;
-        goǃ((@string host) => {
+        goǃ([GoFunc("TestHostnameInSNI.func1")] (@string host) => {
             Client(cʗ1, Ꮡ(new Config(ServerName: host, InsecureSkipVerify: true))).Handshake();
         }, tt.@in);
 
@@ -1788,12 +1724,13 @@ public static partial void TestServerSelectingUnconfiguredCipherSuite(ж<testing
 
     var cʗ1 = c;
     var errChanʗ1 = errChan;
-    goǃ(() => {
+    goǃ([GoFunc("TestServerSelectingUnconfiguredCipherSuite.func1")] () => {
         var client = Client(cʗ1, Ꮡ(new Config(
             ServerName: "foo",
             CipherSuites: [TLS_RSA_WITH_AES_128_GCM_SHA256]
         )));
-        errChanʗ1.ᐸꟷ(client.Handshake());
+        var evalᴛ1 = client.Handshake();
+        errChanʗ1.ᐸꟷ(evalᴛ1);
     });
 
     array<byte> header = new(5);
@@ -1838,10 +1775,10 @@ public static partial void TestServerSelectingUnconfiguredCipherSuite(ж<testing
 }
 
 public static void TestVerifyConnection(ж<testing.T> t) {
-    t.Run(tlSv12ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(tlSv12ˢ, [GoFunc("TestVerifyConnection.func1")] (ж<testing.T> tΔ1) => {
         testVerifyConnection(tΔ1, VersionTLS12);
     });
-    t.Run(tlSv13ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(tlSv13ˢ, [GoFunc("TestVerifyConnection.func2")] (ж<testing.T> tΔ2) => {
         testVerifyConnection(tΔ2, VersionTLS13);
     });
 }
@@ -1858,7 +1795,7 @@ internal partial struct testVerifyConnection_tests /*dyn*/ {
 }
 
 internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
-    error checkFields(global::go.crypto.tls_package.ConnectionState c, ж<nint> called, @string errorType) {
+    [GoFunc("testVerifyConnection.func1")] error checkFields(global::go.crypto.tls_package.ConnectionState c, ж<nint> called, @string errorType) {
         if (c.Version != version) {
             return fmt.Errorf("%s: got Version %v, want %v"u8, errorType, c.Version, version);
         }
@@ -1899,13 +1836,13 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
             var checkFieldsʗ13 = checkFields;
 
             var checkFieldsʗ15 = checkFields;
-    var tests = slice<testVerifyConnection_tests>([
+    var tests = new testVerifyConnection_tests[]{
         new(
             name: "RequireAndVerifyClientCert",
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
+            configureServer: [GoFunc("testVerifyConnection.func2")] (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
                 config.ClientAuth = RequireAndVerifyClientCert;
                 var checkFieldsʗ2 = checkFieldsʗ1;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => {
+                config.VerifyConnection = [GoFunc("testVerifyConnection.func2.1")] (global::go.crypto.tls_package.ConnectionState c) => {
                     called.Value++;
                     nint l = len(c.PeerCertificates); if (l != 1) {
                         return fmt.Errorf("server: got len(PeerCertificates) = %d, wanted 1"u8, l);
@@ -1916,9 +1853,9 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
                     return checkFieldsʗ2(c, called, serverˢ);
                 };
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
+            configureClient: [GoFunc("testVerifyConnection.func3")] (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
                 var checkFieldsʗ4 = checkFieldsʗ3;
-                config.VerifyConnection = error (global::go.crypto.tls_package.ConnectionState c) => {
+                config.VerifyConnection = [GoFunc("testVerifyConnection.func3.1")] error (global::go.crypto.tls_package.ConnectionState c) => {
                     called.Value++;
                     nint l = len(c.PeerCertificates); if (l != 1) {
                         return fmt.Errorf("client: got len(PeerCertificates) = %d, wanted 1"u8, l);
@@ -1943,11 +1880,11 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
         ),
         new(
             name: "InsecureSkipVerify",
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
+            configureServer: [GoFunc("testVerifyConnection.func4")] (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
                 config.ClientAuth = RequireAnyClientCert;
                 config.InsecureSkipVerify = true;
                 var checkFieldsʗ6 = checkFieldsʗ5;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => {
+                config.VerifyConnection = [GoFunc("testVerifyConnection.func4.1")] (global::go.crypto.tls_package.ConnectionState c) => {
                     called.Value++;
                     nint l = len(c.PeerCertificates); if (l != 1) {
                         return fmt.Errorf("server: got len(PeerCertificates) = %d, wanted 1"u8, l);
@@ -1958,10 +1895,10 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
                     return checkFieldsʗ6(c, called, serverˢ);
                 };
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
+            configureClient: [GoFunc("testVerifyConnection.func5")] (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
                 config.InsecureSkipVerify = true;
                 var checkFieldsʗ8 = checkFieldsʗ7;
-                config.VerifyConnection = error (global::go.crypto.tls_package.ConnectionState c) => {
+                config.VerifyConnection = [GoFunc("testVerifyConnection.func5.1")] error (global::go.crypto.tls_package.ConnectionState c) => {
                     called.Value++;
                     nint l = len(c.PeerCertificates); if (l != 1) {
                         return fmt.Errorf("client: got len(PeerCertificates) = %d, wanted 1"u8, l);
@@ -1986,17 +1923,17 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
         ),
         new(
             name: "NoClientCert",
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
+            configureServer: [GoFunc("testVerifyConnection.func6")] (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
                 config.ClientAuth = NoClientCert;
                 var checkFieldsʗ10 = checkFieldsʗ9;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => {
+                config.VerifyConnection = [GoFunc("testVerifyConnection.func6.1")] (global::go.crypto.tls_package.ConnectionState c) => {
                     called.Value++;
                     return checkFieldsʗ10(c, called, serverˢ);
                 };
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
+            configureClient: [GoFunc("testVerifyConnection.func7")] (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
                 var checkFieldsʗ12 = checkFieldsʗ11;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => {
+                config.VerifyConnection = [GoFunc("testVerifyConnection.func7.1")] (global::go.crypto.tls_package.ConnectionState c) => {
                     called.Value++;
                     return checkFieldsʗ12(c, called, clientˢ);
                 };
@@ -2004,18 +1941,18 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
         ),
         new(
             name: "RequestClientCert",
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
+            configureServer: [GoFunc("testVerifyConnection.func8")] (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
                 config.ClientAuth = RequestClientCert;
                 var checkFieldsʗ14 = checkFieldsʗ13;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => {
+                config.VerifyConnection = [GoFunc("testVerifyConnection.func8.1")] (global::go.crypto.tls_package.ConnectionState c) => {
                     called.Value++;
                     return checkFieldsʗ14(c, called, serverˢ);
                 };
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
+            configureClient: [GoFunc("testVerifyConnection.func9")] (ж<global::go.crypto.tls_package.Config> config, ж<nint> called) => {
                 config.Certificates = default; // clear the client cert
                 var checkFieldsʗ16 = checkFieldsʗ15;
-                config.VerifyConnection = error (global::go.crypto.tls_package.ConnectionState c) => {
+                config.VerifyConnection = [GoFunc("testVerifyConnection.func9.1")] error (global::go.crypto.tls_package.ConnectionState c) => {
                     called.Value++;
                     nint l = len(c.PeerCertificates); if (l != 1) {
                         return fmt.Errorf("client: got len(PeerCertificates) = %d, wanted 1"u8, l);
@@ -2038,7 +1975,7 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
                 };
             }
         )
-    ]);
+    }.slice();
     foreach (var (_, test) in range(tests)) {
         // Note: using RSA 2048 test certificates because they are compatible with FIPS mode.
         var testCertificates = slice<global::go.crypto.tls_package.Certificate>([new(ΔCertificate: [testRSA2048Certificate], PrivateKey: testRSA2048PrivateKey.OrTypedNil())]);
@@ -2064,9 +2001,10 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
         serverConfig.Certificates[0].OCSPStaple = slice<byte>("dummy ocsp"u8);
         test.configureServer(serverConfig, ᏑserverCalled);
 
+        var evalᴛ1 = NewLRUClientSessionCache(32);
         var clientConfig = Ꮡ(new Config(
             MaxVersion: version,
-            ClientSessionCache: NewLRUClientSessionCache(32),
+            ClientSessionCache: evalᴛ1,
             RootCAs: rootCAs,
             ServerName: "example.golang",
             Certificates: testCertificates,
@@ -2077,7 +2015,7 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
 
         var clientConfigʗ1 = clientConfig;
         var serverConfigʗ1 = serverConfig;
-        void testHandshakeState(@string name, bool didResume) {
+        [GoFunc("testVerifyConnection.func10")] void testHandshakeState(@string name, bool didResume) {
             var (_, hs, errΔ1) = testHandshake(t, clientConfigʗ1, serverConfigʗ1);
             if (errΔ1 != nil) {
                 t.Fatalf("%s: handshake failed: %s", name, errΔ1);
@@ -2102,10 +2040,10 @@ internal static void testVerifyConnection(ж<testing.T> t, uint16 version) {
 }
 
 public static void TestVerifyPeerCertificate(ж<testing.T> t) {
-    t.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+    t.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestVerifyPeerCertificate.func1")] (ж<testing.T> tΔ1) => {
         testVerifyPeerCertificate(tΔ1, VersionTLS12);
     });
-    t.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
+    t.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestVerifyPeerCertificate.func2")] (ж<testing.T> tΔ2) => {
         testVerifyPeerCertificate(tΔ2, VersionTLS13);
     });
 }
@@ -2133,7 +2071,7 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
 
     var sentinelErr = errors.New("TestVerifyPeerCertificate");
 
-    error verifyPeerCertificateCallback(ж<bool> called, slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) {
+    [GoFunc("testVerifyPeerCertificate.func1")] error verifyPeerCertificateCallback(ж<bool> called, slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) {
         nint l = len(rawCerts); if (l != 1) {
             return fmt.Errorf("got len(rawCerts) = %d, wanted 1"u8, l);
         }
@@ -2143,7 +2081,7 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
         called.Value = true;
         return default;
     }
-    error verifyConnectionCallback(ж<bool> called, bool isClient, global::go.crypto.tls_package.ConnectionState c) {
+    [GoFunc("testVerifyPeerCertificate.func2")] error verifyConnectionCallback(ж<bool> called, bool isClient, global::go.crypto.tls_package.ConnectionState c) {
         nint l = len(c.PeerCertificates); if (l != 1) {
             return fmt.Errorf("got len(PeerCertificates) = %d, wanted 1"u8, l);
         }
@@ -2201,19 +2139,19 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
             var verifyPeerCertificateCallbackʗ7 = verifyPeerCertificateCallback;
 
             var sentinelErrʗ18 = sentinelErr;
-    var tests = slice<testVerifyPeerCertificate_tests>([
+    var tests = new testVerifyPeerCertificate_tests[]{
         new(
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureServer: [GoFunc("testVerifyPeerCertificate.func3")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 var verifyPeerCertificateCallbackʗ2 = verifyPeerCertificateCallbackʗ1;
-                config.VerifyPeerCertificate = (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => verifyPeerCertificateCallbackʗ2(called, rawCerts, validatedChains);
+                config.VerifyPeerCertificate = [GoFunc("testVerifyPeerCertificate.func3.1")] (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => verifyPeerCertificateCallbackʗ2(called, rawCerts, validatedChains);
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureClient: [GoFunc("testVerifyPeerCertificate.func4")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 var verifyPeerCertificateCallbackʗ4 = verifyPeerCertificateCallbackʗ3;
-                config.VerifyPeerCertificate = (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => verifyPeerCertificateCallbackʗ4(called, rawCerts, validatedChains);
+                config.VerifyPeerCertificate = [GoFunc("testVerifyPeerCertificate.func4.1")] (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => verifyPeerCertificateCallbackʗ4(called, rawCerts, validatedChains);
             },
-            validate: (ж<testing.T> tΔ1, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
+            validate: [GoFunc("testVerifyPeerCertificate.func5")] (ж<testing.T> tΔ1, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
                 if (clientErr != nil) {
                     tΔ1.Errorf("test[%d]: client handshake failed: %v", testNo, clientErr);
                 }
@@ -2229,41 +2167,41 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
             }
         ),
         new(
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureServer: [GoFunc("testVerifyPeerCertificate.func6")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 var sentinelErrʗ2 = sentinelErrʗ1;
-                config.VerifyPeerCertificate = (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => sentinelErrʗ2;
+                config.VerifyPeerCertificate = [GoFunc("testVerifyPeerCertificate.func6.1")] (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => sentinelErrʗ2;
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureClient: [GoFunc("testVerifyPeerCertificate.func7")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.VerifyPeerCertificate = default;
             },
-            validate: (ж<testing.T> tΔ2, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
+            validate: [GoFunc("testVerifyPeerCertificate.func8")] (ж<testing.T> tΔ2, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
                 if (!AreEqual(serverErr, sentinelErrʗ3)) {
                     tΔ2.Errorf("#%d: got server error %v, wanted sentinelErr", testNo, serverErr);
                 }
             }
         ),
         new(
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureServer: [GoFunc("testVerifyPeerCertificate.func9")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureClient: [GoFunc("testVerifyPeerCertificate.func10")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 var sentinelErrʗ5 = sentinelErrʗ4;
-                config.VerifyPeerCertificate = (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => sentinelErrʗ5;
+                config.VerifyPeerCertificate = [GoFunc("testVerifyPeerCertificate.func10.1")] (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => sentinelErrʗ5;
             },
-            validate: (ж<testing.T> tΔ3, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
+            validate: [GoFunc("testVerifyPeerCertificate.func11")] (ж<testing.T> tΔ3, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
                 if (!AreEqual(clientErr, sentinelErrʗ6)) {
                     tΔ3.Errorf("#%d: got client error %v, wanted sentinelErr", testNo, clientErr);
                 }
             }
         ),
         new(
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureServer: [GoFunc("testVerifyPeerCertificate.func12")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureClient: [GoFunc("testVerifyPeerCertificate.func13")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = true;
-                config.VerifyPeerCertificate = error (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => {
+                config.VerifyPeerCertificate = [GoFunc("testVerifyPeerCertificate.func13.1")] error (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => {
                     {
                         nint l = len(rawCerts); if (l != 1) {
                             return fmt.Errorf("got len(rawCerts) = %d, wanted 1"u8, l);
@@ -2281,7 +2219,7 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
                     return default;
                 };
             },
-            validate: (ж<testing.T> tΔ4, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
+            validate: [GoFunc("testVerifyPeerCertificate.func14")] (ж<testing.T> tΔ4, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
                 if (clientErr != nil) {
                     tΔ4.Errorf("test[%d]: client handshake failed: %v", testNo, clientErr);
                 }
@@ -2294,17 +2232,17 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
             }
         ),
         new(
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureServer: [GoFunc("testVerifyPeerCertificate.func15")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 var verifyConnectionCallbackʗ2 = verifyConnectionCallbackʗ1;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => verifyConnectionCallbackʗ2(called, false, c);
+                config.VerifyConnection = [GoFunc("testVerifyPeerCertificate.func15.1")] (global::go.crypto.tls_package.ConnectionState c) => verifyConnectionCallbackʗ2(called, false, c);
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureClient: [GoFunc("testVerifyPeerCertificate.func16")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 var verifyConnectionCallbackʗ4 = verifyConnectionCallbackʗ3;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => verifyConnectionCallbackʗ4(called, true, c);
+                config.VerifyConnection = [GoFunc("testVerifyPeerCertificate.func16.1")] (global::go.crypto.tls_package.ConnectionState c) => verifyConnectionCallbackʗ4(called, true, c);
             },
-            validate: (ж<testing.T> tΔ5, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
+            validate: [GoFunc("testVerifyPeerCertificate.func17")] (ж<testing.T> tΔ5, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
                 if (clientErr != nil) {
                     tΔ5.Errorf("test[%d]: client handshake failed: %v", testNo, clientErr);
                 }
@@ -2320,51 +2258,51 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
             }
         ),
         new(
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureServer: [GoFunc("testVerifyPeerCertificate.func18")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 var sentinelErrʗ8 = sentinelErrʗ7;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => sentinelErrʗ8;
+                config.VerifyConnection = [GoFunc("testVerifyPeerCertificate.func18.1")] (global::go.crypto.tls_package.ConnectionState c) => sentinelErrʗ8;
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureClient: [GoFunc("testVerifyPeerCertificate.func19")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 config.VerifyConnection = default;
             },
-            validate: (ж<testing.T> tΔ6, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
+            validate: [GoFunc("testVerifyPeerCertificate.func20")] (ж<testing.T> tΔ6, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
                 if (!AreEqual(serverErr, sentinelErrʗ9)) {
                     tΔ6.Errorf("#%d: got server error %v, wanted sentinelErr", testNo, serverErr);
                 }
             }
         ),
         new(
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureServer: [GoFunc("testVerifyPeerCertificate.func21")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 config.VerifyConnection = default;
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureClient: [GoFunc("testVerifyPeerCertificate.func22")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 var sentinelErrʗ11 = sentinelErrʗ10;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => sentinelErrʗ11;
+                config.VerifyConnection = [GoFunc("testVerifyPeerCertificate.func22.1")] (global::go.crypto.tls_package.ConnectionState c) => sentinelErrʗ11;
             },
-            validate: (ж<testing.T> tΔ7, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
+            validate: [GoFunc("testVerifyPeerCertificate.func23")] (ж<testing.T> tΔ7, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
                 if (!AreEqual(clientErr, sentinelErrʗ12)) {
                     tΔ7.Errorf("#%d: got client error %v, wanted sentinelErr", testNo, clientErr);
                 }
             }
         ),
         new(
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureServer: [GoFunc("testVerifyPeerCertificate.func24")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 var verifyPeerCertificateCallbackʗ6 = verifyPeerCertificateCallbackʗ5;
-                config.VerifyPeerCertificate = (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => verifyPeerCertificateCallbackʗ6(called, rawCerts, validatedChains);
+                config.VerifyPeerCertificate = [GoFunc("testVerifyPeerCertificate.func24.1")] (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => verifyPeerCertificateCallbackʗ6(called, rawCerts, validatedChains);
                 var sentinelErrʗ14 = sentinelErrʗ13;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => sentinelErrʗ14;
+                config.VerifyConnection = [GoFunc("testVerifyPeerCertificate.func24.2")] (global::go.crypto.tls_package.ConnectionState c) => sentinelErrʗ14;
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureClient: [GoFunc("testVerifyPeerCertificate.func25")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 config.VerifyPeerCertificate = default;
                 config.VerifyConnection = default;
             },
-            validate: (ж<testing.T> tΔ8, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
+            validate: [GoFunc("testVerifyPeerCertificate.func26")] (ж<testing.T> tΔ8, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
                 if (!AreEqual(serverErr, sentinelErrʗ15)) {
                     tΔ8.Errorf("#%d: got server error %v, wanted sentinelErr", testNo, serverErr);
                 }
@@ -2374,19 +2312,19 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
             }
         ),
         new(
-            configureServer: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureServer: [GoFunc("testVerifyPeerCertificate.func27")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 config.VerifyPeerCertificate = default;
                 config.VerifyConnection = default;
             },
-            configureClient: (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
+            configureClient: [GoFunc("testVerifyPeerCertificate.func28")] (ж<global::go.crypto.tls_package.Config> config, ж<bool> called) => {
                 config.InsecureSkipVerify = false;
                 var verifyPeerCertificateCallbackʗ8 = verifyPeerCertificateCallbackʗ7;
-                config.VerifyPeerCertificate = (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => verifyPeerCertificateCallbackʗ8(called, rawCerts, validatedChains);
+                config.VerifyPeerCertificate = [GoFunc("testVerifyPeerCertificate.func28.1")] (slice<slice<byte>> rawCerts, slice<slice<ж<Δx509.Certificate>>> validatedChains) => verifyPeerCertificateCallbackʗ8(called, rawCerts, validatedChains);
                 var sentinelErrʗ17 = sentinelErrʗ16;
-                config.VerifyConnection = (global::go.crypto.tls_package.ConnectionState c) => sentinelErrʗ17;
+                config.VerifyConnection = [GoFunc("testVerifyPeerCertificate.func28.2")] (global::go.crypto.tls_package.ConnectionState c) => sentinelErrʗ17;
             },
-            validate: (ж<testing.T> tΔ9, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
+            validate: [GoFunc("testVerifyPeerCertificate.func29")] (ж<testing.T> tΔ9, nint testNo, bool clientCalled, bool serverCalled, error clientErr, error serverErr) => {
                 if (!AreEqual(clientErr, sentinelErrʗ18)) {
                     tΔ9.Errorf("#%d: got client error %v, wanted sentinelErr", testNo, clientErr);
                 }
@@ -2395,7 +2333,7 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
                 }
             }
         )
-    ]);
+    }.slice();
 
     foreach (var (i, vᴛ1) in range(tests)) {
         ref var test = ref heap(new testVerifyPeerCertificate_tests(), out var Ꮡtest);
@@ -2411,7 +2349,7 @@ internal static partial void testVerifyPeerCertificate(ж<testing.T> t, uint16 v
         var rootCAsʗ1 = rootCAs;
         var sʗ1 = s;
         var testʗ1 = test;
-        goǃ(() => {
+        goǃ([GoFunc("testVerifyPeerCertificate.func30")] () => {
             var configΔ1 = testConfig.Clone();
             configΔ1.ServerName = exampleGolangˢ;
             configΔ1.ClientAuth = RequireAndVerifyClientCert;
@@ -2456,44 +2394,38 @@ internal partial struct brokenConn {
     internal nint numWrites;
 }
 
-} partial class tls_internal_testᴛbrokenConn {
-
 // Go method set entry for the promoted 'Conn.Close()' - provided ONLY by the embedded
 // interface field in *brokenConn's method set; see the pointer-only satisfaction record.
-internal static error Close(this brokenConn recvᴛ) => recvᴛ.Conn.Close();
+internal static error Close⁔(/*this*/ brokenConn recvᴛ) => recvᴛ.Conn.Close();
 
 // Go method set entry for the promoted 'Conn.LocalAddr()' - provided ONLY by the embedded
 // interface field in *brokenConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr LocalAddr(this brokenConn recvᴛ) => recvᴛ.Conn.LocalAddr();
+internal static net.Addr LocalAddr⁔(/*this*/ brokenConn recvᴛ) => recvᴛ.Conn.LocalAddr();
 
 // Go method set entry for the promoted 'Conn.Read()' - provided ONLY by the embedded
 // interface field in *brokenConn's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Read(this brokenConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
+internal static (nint, error) Read⁔(/*this*/ brokenConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
 
 // Go method set entry for the promoted 'Conn.RemoteAddr()' - provided ONLY by the embedded
 // interface field in *brokenConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr RemoteAddr(this brokenConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
+internal static net.Addr RemoteAddr⁔(/*this*/ brokenConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
 
 // Go method set entry for the promoted 'Conn.SetDeadline()' - provided ONLY by the embedded
 // interface field in *brokenConn's method set; see the pointer-only satisfaction record.
-internal static error SetDeadline(this brokenConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
+internal static error SetDeadline⁔(/*this*/ brokenConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetReadDeadline()' - provided ONLY by the embedded
 // interface field in *brokenConn's method set; see the pointer-only satisfaction record.
-internal static error SetReadDeadline(this brokenConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
+internal static error SetReadDeadline⁔(/*this*/ brokenConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetWriteDeadline()' - provided ONLY by the embedded
 // interface field in *brokenConn's method set; see the pointer-only satisfaction record.
-internal static error SetWriteDeadline(this brokenConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
-
-} partial class tls_internal_test_package {
+internal static error SetWriteDeadline⁔(/*this*/ brokenConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
 
 // brokenConnErr is the error that brokenConn returns once exhausted.
 internal static error brokenConnErr = errors.New("too many writes to brokenConn");
 
-} partial class tls_internal_testᴛbrokenConn {
-
-internal static (nint, error) Write(this ref brokenConn b, slice<byte> data) {
+internal static (nint, error) Write⁔(/*this*/ ref brokenConn b, slice<byte> data) {
     if (b.numWrites >= b.breakAfter) {
         return (0, brokenConnErr);
     }
@@ -2501,8 +2433,6 @@ internal static (nint, error) Write(this ref brokenConn b, slice<byte> data) {
     b.numWrites++;
     return b.Conn.Write(data);
 }
-
-} partial class tls_internal_test_package {
 
 public static partial void TestFailedWrite(ж<testing.T> t) {
     // Test that a write error during the handshake is returned.
@@ -2515,7 +2445,7 @@ public static partial void TestFailedWrite(ж<testing.T> t) {
 
         var doneʗ1 = done;
         var sʗ1 = s;
-        goǃ(() => {
+        goǃ([GoFunc("TestFailedWrite.func1")] () => {
             Server(sʗ1, testConfig).Handshake();
             sʗ1.Close();
             doneʗ1.ᐸꟷ(true);
@@ -2539,48 +2469,44 @@ internal partial struct writeCountingConn {
     internal nint numWrites;
 }
 
-} partial class tls_internal_testᴛwriteCountingConn {
-
 // Go method set entry for the promoted 'Conn.Close()' - provided ONLY by the embedded
 // interface field in *writeCountingConn's method set; see the pointer-only satisfaction record.
-internal static error Close(this writeCountingConn recvᴛ) => recvᴛ.Conn.Close();
+internal static error Close⁔(/*this*/ writeCountingConn recvᴛ) => recvᴛ.Conn.Close();
 
 // Go method set entry for the promoted 'Conn.LocalAddr()' - provided ONLY by the embedded
 // interface field in *writeCountingConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr LocalAddr(this writeCountingConn recvᴛ) => recvᴛ.Conn.LocalAddr();
+internal static net.Addr LocalAddr⁔(/*this*/ writeCountingConn recvᴛ) => recvᴛ.Conn.LocalAddr();
 
 // Go method set entry for the promoted 'Conn.Read()' - provided ONLY by the embedded
 // interface field in *writeCountingConn's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Read(this writeCountingConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
+internal static (nint, error) Read⁔(/*this*/ writeCountingConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
 
 // Go method set entry for the promoted 'Conn.RemoteAddr()' - provided ONLY by the embedded
 // interface field in *writeCountingConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr RemoteAddr(this writeCountingConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
+internal static net.Addr RemoteAddr⁔(/*this*/ writeCountingConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
 
 // Go method set entry for the promoted 'Conn.SetDeadline()' - provided ONLY by the embedded
 // interface field in *writeCountingConn's method set; see the pointer-only satisfaction record.
-internal static error SetDeadline(this writeCountingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
+internal static error SetDeadline⁔(/*this*/ writeCountingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetReadDeadline()' - provided ONLY by the embedded
 // interface field in *writeCountingConn's method set; see the pointer-only satisfaction record.
-internal static error SetReadDeadline(this writeCountingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
+internal static error SetReadDeadline⁔(/*this*/ writeCountingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetWriteDeadline()' - provided ONLY by the embedded
 // interface field in *writeCountingConn's method set; see the pointer-only satisfaction record.
-internal static error SetWriteDeadline(this writeCountingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
+internal static error SetWriteDeadline⁔(/*this*/ writeCountingConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
 
-internal static (nint, error) Write(this ref writeCountingConn wcc, slice<byte> data) {
+internal static (nint, error) Write⁔(/*this*/ ref writeCountingConn wcc, slice<byte> data) {
     wcc.numWrites++;
     return wcc.Conn.Write(data);
 }
 
-} partial class tls_internal_test_package {
-
 public static void TestBuffering(ж<testing.T> t) {
-    t.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+    t.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestBuffering.func1")] (ж<testing.T> tΔ1) => {
         testBuffering(tΔ1, VersionTLS12);
     });
-    t.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
+    t.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestBuffering.func2")] (ж<testing.T> tΔ2) => {
         testBuffering(tΔ2, VersionTLS13);
     });
 }
@@ -2594,7 +2520,7 @@ internal static partial void testBuffering(ж<testing.T> t, uint16 version) {
 
     var doneʗ1 = done;
     var serverWCCʗ1 = serverWCC;
-    goǃ(() => {
+    goǃ([GoFunc("testBuffering.func1")] () => {
         var config = testConfig.Clone();
         config.MaxVersion = version;
         Server(new tls_internal_test_package.writeCountingConnжConn(serverWCCʗ1), config).Handshake();
@@ -2609,8 +2535,7 @@ internal static partial void testBuffering(ж<testing.T> t, uint16 version) {
     (~clientWCC).Conn.Close();
     ᐸꟷ(done);
 
-    nint expectedClient = default;
-    nint expectedServer = default;
+    nint expectedClient = default, expectedServer = default;
     if (version == VersionTLS13) {
         expectedClient = 2;
         expectedServer = 1;
@@ -2660,7 +2585,7 @@ public static partial void TestAlertFlushing(ж<testing.T> t) {
     var doneʗ1 = done;
     var serverConfigʗ1 = serverConfig;
     var serverWCCʗ1 = serverWCC;
-    goǃ(() => {
+    goǃ([GoFunc("TestAlertFlushing.func1")] () => {
         Server(new tls_internal_test_package.writeCountingConnжConn(serverWCCʗ1), serverConfigʗ1).Handshake();
         (~serverWCCʗ1).Conn.Close();
         doneʗ1.ᐸꟷ(true);
@@ -2695,7 +2620,7 @@ public static partial void TestHandshakeRace(ж<testing.T> t) {
         var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
 
         var sʗ1 = s;
-        goǃ(() => {
+        goǃ([GoFunc("TestHandshakeRace.func1")] () => {
             var server = Server(sʗ1, testConfig);
             {
                 var err = server.Handshake(); if (err != nil) {
@@ -2721,7 +2646,7 @@ public static partial void TestHandshakeRace(ж<testing.T> t) {
         var client = Client(c, testConfig);
         var clientʗ1 = client;
         var startWriteʗ1 = startWrite;
-        goǃ(() => {
+        goǃ([GoFunc("TestHandshakeRace.func2")] () => {
             ᐸꟷ(startWriteʗ1);
             ref var request = ref heap(new array<byte>(1), out var Ꮡrequest);
             clientʗ1.Write(request[..]);
@@ -2731,7 +2656,7 @@ public static partial void TestHandshakeRace(ж<testing.T> t) {
         var clientʗ2 = client;
         var readDoneʗ1 = readDone;
         var startReadʗ1 = startRead;
-        goǃ(() => {
+        goǃ([GoFunc("TestHandshakeRace.func3")] () => {
             ᐸꟷ(startReadʗ1);
             ref var reply = ref heap(new array<byte>(1), out var Ꮡreply);
             var (_, err) = io.ReadFull(new tls_test_package.tls_ConnжReader(clientʗ2), reply[..]); if (err != nil) {
@@ -2758,14 +2683,14 @@ partial struct getClientCertificateTestsᴛ1 /*dyn*/ {
     internal Action<ж<testing.T>, nint, ж<global::go.crypto.tls_package.ConnectionState>> verify;
 }
 internal static slice<getClientCertificateTestsᴛ1> getClientCertificateTests;
-internal static void initᴛgetClientCertificateTests() { getClientCertificateTests = [
+internal static void initᴛgetClientCertificateTests() { getClientCertificateTests = new getClientCertificateTestsᴛ1[]{
     new(
-        (ж<global::go.crypto.tls_package.Config> clientConfig, ж<global::go.crypto.tls_package.Config> serverConfig) => {
+        [GoFunc("init.func13")] (ж<global::go.crypto.tls_package.Config> clientConfig, ж<global::go.crypto.tls_package.Config> serverConfig) => {
             // Returning a Certificate with no certificate data
             // should result in an empty message being sent to the
             // server.
             serverConfig.ClientCAs = default;
-            clientConfig.GetClientCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => {
+            clientConfig.GetClientCertificate = [GoFunc("init.func13.1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => {
                 if (len(cri.SignatureSchemes) == 0) {
                     throw panic("empty SignatureSchemes");
                 }
@@ -2776,18 +2701,18 @@ internal static void initᴛgetClientCertificateTests() { getClientCertificateTe
             };
         },
         "",
-        (ж<testing.T> t, nint testNum, ж<global::go.crypto.tls_package.ConnectionState> cs) => {
+        [GoFunc("init.func14")] (ж<testing.T> t, nint testNum, ж<global::go.crypto.tls_package.ConnectionState> cs) => {
             nint l = len(cs.PeerCertificates); if (l != 0) {
                 t.Errorf("#%d: expected no certificates but got %d", testNum, l);
             }
         }
     ),
     new(
-        (ж<global::go.crypto.tls_package.Config> clientConfig, ж<global::go.crypto.tls_package.Config> serverConfig) => {
+        [GoFunc("init.func15")] (ж<global::go.crypto.tls_package.Config> clientConfig, ж<global::go.crypto.tls_package.Config> serverConfig) => {
             // With TLS 1.1, the SignatureSchemes should be
             // synthesised from the supported certificate types.
             clientConfig.MaxVersion = VersionTLS11;
-            clientConfig.GetClientCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => {
+            clientConfig.GetClientCertificate = [GoFunc("init.func15.1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => {
                 if (len(cri.SignatureSchemes) == 0) {
                     throw panic("empty SignatureSchemes");
                 }
@@ -2795,25 +2720,25 @@ internal static void initᴛgetClientCertificateTests() { getClientCertificateTe
             };
         },
         "",
-        (ж<testing.T> t, nint testNum, ж<global::go.crypto.tls_package.ConnectionState> cs) => {
+        [GoFunc("init.func16")] (ж<testing.T> t, nint testNum, ж<global::go.crypto.tls_package.ConnectionState> cs) => {
             nint l = len(cs.PeerCertificates); if (l != 0) {
                 t.Errorf("#%d: expected no certificates but got %d", testNum, l);
             }
         }
     ),
     new(
-        (ж<global::go.crypto.tls_package.Config> clientConfig, ж<global::go.crypto.tls_package.Config> serverConfig) => {
+        [GoFunc("init.func17")] (ж<global::go.crypto.tls_package.Config> clientConfig, ж<global::go.crypto.tls_package.Config> serverConfig) => {
             // Returning an error should abort the handshake with
             // that error.
-            clientConfig.GetClientCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => (default, errors.New("GetClientCertificate"));
+            clientConfig.GetClientCertificate = [GoFunc("init.func17.1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => (default, errors.New("GetClientCertificate"));
         },
         "GetClientCertificate",
-        (ж<testing.T> t, nint testNum, ж<global::go.crypto.tls_package.ConnectionState> cs) => {
+        [GoFunc("init.func18")] (ж<testing.T> t, nint testNum, ж<global::go.crypto.tls_package.ConnectionState> cs) => {
         }
     ),
     new(
-        (ж<global::go.crypto.tls_package.Config> clientConfig, ж<global::go.crypto.tls_package.Config> serverConfig) => {
-            clientConfig.GetClientCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => {
+        [GoFunc("init.func19")] (ж<global::go.crypto.tls_package.Config> clientConfig, ж<global::go.crypto.tls_package.Config> serverConfig) => {
+            clientConfig.GetClientCertificate = [GoFunc("init.func19.1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => {
                 if (len(cri.AcceptableCAs) == 0) {
                     throw panic("empty AcceptableCAs");
                 }
@@ -2825,19 +2750,19 @@ internal static void initᴛgetClientCertificateTests() { getClientCertificateTe
             };
         },
         "",
-        (ж<testing.T> t, nint testNum, ж<global::go.crypto.tls_package.ConnectionState> cs) => {
+        [GoFunc("init.func20")] (ж<testing.T> t, nint testNum, ж<global::go.crypto.tls_package.ConnectionState> cs) => {
             if (len(cs.VerifiedChains) == 0) {
                 t.Errorf("#%d: expected some verified chains, but found none", testNum);
             }
         }
     )
-]; }
+}.slice(); }
 
 public static void TestGetClientCertificate(ж<testing.T> t) {
-    t.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+    t.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGetClientCertificate.func1")] (ж<testing.T> tΔ1) => {
         testGetClientCertificate(tΔ1, VersionTLS12);
     });
-    t.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
+    t.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGetClientCertificate.func2")] (ж<testing.T> tΔ2) => {
         testGetClientCertificate(tΔ2, VersionTLS13);
     });
 }
@@ -2858,7 +2783,8 @@ internal static partial void testGetClientCertificate(ж<testing.T> t, uint16 ve
         var serverConfig = testConfig.Clone();
         serverConfig.Certificates = [new(ΔCertificate: [testRSA2048Certificate], PrivateKey: testRSA2048PrivateKey.OrTypedNil())];
         serverConfig.ClientAuth = VerifyClientCertIfGiven;
-        serverConfig.RootCAs = Δx509.NewCertPool();
+        var evalᴛ1 = Δx509.NewCertPool();
+        serverConfig.RootCAs = evalᴛ1;
         serverConfig.RootCAs.AddCert(issuer);
         serverConfig.ClientCAs = serverConfig.RootCAs;
         serverConfig.Time = testTime;
@@ -2882,23 +2808,18 @@ internal static partial void testGetClientCertificate(ж<testing.T> t, uint16 ve
         var doneʗ1 = done;
         var sʗ1 = s;
         var serverConfigʗ1 = serverConfig;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                var sʗ2 = sʗ1;
-                defer(() => sʗ2.Close(), ref ᒐ);
-                var server = Server(sʗ1, serverConfigʗ1);
-                var errΔ1 = server.Handshake();
+        goǃ([GoFunc("testGetClientCertificate.func1")] () => { GoFrame ᒐ = default; try {
+            var sʗ2 = sʗ1;
+            defer(() => sʗ2.Close(), ref ᒐ);
+            var server = Server(sʗ1, serverConfigʗ1);
+            var errΔ1 = server.Handshake();
 
-                ref var cs = ref heap(new global::go.crypto.tls_package.ConnectionState(), out var Ꮡcs);
-                if (errΔ1 == nil) {
-                    cs = server.ConnectionState();
-                }
-                doneʗ1.ᐸꟷ(new testGetClientCertificate_serverResult(cs, errΔ1));
+            ref var cs = ref heap(new global::go.crypto.tls_package.ConnectionState(), out var Ꮡcs);
+            if (errΔ1 == nil) {
+                cs = server.ConnectionState();
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            doneʗ1.ᐸꟷ(new testGetClientCertificate_serverResult(cs, errΔ1));
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
         var clientErr = Client(c, clientConfig).Handshake();
         c.Close();
@@ -2974,12 +2895,14 @@ public static partial void TestCloseClientConnectionOnIdleServer(ж<testing.T> t
     var client = Client(clientConn, testConfig.Clone());
     var clientʗ1 = client;
     var serverConnʗ1 = serverConn;
-    goǃ(() => {
+    goǃ([GoFunc("TestCloseClientConnectionOnIdleServer.func1")] () => {
         ref var b = ref heap(new array<byte>(1), out var Ꮡb);
         serverConnʗ1.Read(b[..]);
         clientʗ1.Close();
     });
-    client.SetWriteDeadline(time.Now().Add(time.Minute));
+    var evalᴛ1 = time.Now();
+    var evalᴛ2 = evalᴛ1.Add(time.Minute);
+    client.SetWriteDeadline(evalᴛ2);
     var err = client.Handshake();
     if (err != nil) {
         var (errΔ1, ok) = err._<net.Error>(ᐧ); if (ok && errΔ1.Timeout()) {
@@ -2990,24 +2913,19 @@ public static partial void TestCloseClientConnectionOnIdleServer(ж<testing.T> t
     }
 }
 
-internal static error testDowngradeCanary(ж<testing.T> t, uint16 clientVersion, uint16 serverVersion) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            testingOnlyForceDowngradeCanary = false;
-        }, ref ᒐ);
-        testingOnlyForceDowngradeCanary = true;
+internal static error testDowngradeCanary(ж<testing.T> t, uint16 clientVersion, uint16 serverVersion) { GoFrame ᒐ = default; try {
+    defer([GoFunc("testDowngradeCanary.func1")] () => {
+        testingOnlyForceDowngradeCanary = false;
+    }, ref ᒐ);
+    testingOnlyForceDowngradeCanary = true;
 
-        var clientConfig = testConfig.Clone();
-        clientConfig.MaxVersion = clientVersion;
-        var serverConfig = testConfig.Clone();
-        serverConfig.MaxVersion = serverVersion;
-        var (_, _, err) = testHandshake(t, clientConfig, serverConfig);
-        return err;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var clientConfig = testConfig.Clone();
+    clientConfig.MaxVersion = clientVersion;
+    var serverConfig = testConfig.Clone();
+    serverConfig.MaxVersion = serverVersion;
+    var (_, _, err) = testHandshake(t, clientConfig, serverConfig);
+    return err;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingTheRestOfTheˢ = (@string)"skipping the rest of the checks in short mode"u8;
@@ -3068,10 +2986,10 @@ public static void TestDowngradeCanary(ж<testing.T> t) {
 }
 
 public static void TestResumptionKeepsOCSPAndSCT(ж<testing.T> t) {
-    t.Run(tlSv12ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(tlSv12ˢ, [GoFunc("TestResumptionKeepsOCSPAndSCT.func1")] (ж<testing.T> tΔ1) => {
         testResumptionKeepsOCSPAndSCT(tΔ1, VersionTLS12);
     });
-    t.Run(tlSv13ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(tlSv13ˢ, [GoFunc("TestResumptionKeepsOCSPAndSCT.func2")] (ж<testing.T> tΔ2) => {
         testResumptionKeepsOCSPAndSCT(tΔ2, VersionTLS13);
     });
 }
@@ -3162,42 +3080,37 @@ internal static readonly object clientConnectionWasNotˢ = (@string)"Client conn
 // TestClientHandshakeContextCancellation tests that canceling
 // the context given to the client side conn.HandshakeContext
 // interrupts the in-progress handshake.
-public static partial void TestClientHandshakeContextCancellation(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
-        var (ctx, cancel) = context.WithCancel(context.Background());
-        var unblockServer = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), unblockServer, ref ᒐ);
-        var cancelʗ1 = cancel;
-        var sʗ1 = s;
-        var unblockServerʗ1 = unblockServer;
-        goǃ(() => {
-            cancelʗ1();
-            ᐸꟷ(unblockServerʗ1);
-            _ = sʗ1.Close();
-        });
-        var cli = Client(c, testConfig);
-        // Initiates client side handshake, which will block until the client hello is read
-        // by the server, unless the cancellation works.
-        var err = cli.HandshakeContext(ctx);
-        if (err == nil) {
-            t.Fatal(clientHandshakeDidNotˢ);
-        }
-        if (!AreEqual(err, context.Canceled)) {
-            t.Errorf("Unexpected client handshake error: %v", err);
-        }
-        if (runtime.GOOS == "js"u8 || runtime.GOOS == "wasip1"u8) {
-            t.Skip(connCloseDoesNotErrorAsˢ);
-        }
-        err = cli.Close();
-        if (err == nil) {
-            t.Error(clientConnectionWasNotˢ);
-        }
+public static partial void TestClientHandshakeContextCancellation(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
+    var (ctx, cancel) = context.WithCancel(context.Background());
+    var unblockServer = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), unblockServer, ref ᒐ);
+    var cancelʗ1 = cancel;
+    var sʗ1 = s;
+    var unblockServerʗ1 = unblockServer;
+    goǃ([GoFunc("TestClientHandshakeContextCancellation.func1")] () => {
+        cancelʗ1();
+        ᐸꟷ(unblockServerʗ1);
+        _ = sʗ1.Close();
+    });
+    var cli = Client(c, testConfig);
+    // Initiates client side handshake, which will block until the client hello is read
+    // by the server, unless the cancellation works.
+    var err = cli.HandshakeContext(ctx);
+    if (err == nil) {
+        t.Fatal(clientHandshakeDidNotˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!AreEqual(err, context.Canceled)) {
+        t.Errorf("Unexpected client handshake error: %v", err);
+    }
+    if (runtime.GOOS == "js"u8 || runtime.GOOS == "wasip1"u8) {
+        t.Skip(connCloseDoesNotErrorAsˢ);
+    }
+    err = cli.Close();
+    if (err == nil) {
+        t.Error(clientConnectionWasNotˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestTLS13OnlyClientHelloCipherSuite_tls13Tests /*dyn*/ {
     internal @string name;
@@ -3234,7 +3147,7 @@ public static void TestTLS13OnlyClientHelloCipherSuite(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestTLS13OnlyClientHelloCipherSuite.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             testTLS13OnlyClientHelloCipherSuite(tΔ1, ttʗ1.ciphers);
         });
@@ -3244,7 +3157,7 @@ public static void TestTLS13OnlyClientHelloCipherSuite(ж<testing.T> t) {
 internal static void testTLS13OnlyClientHelloCipherSuite(ж<testing.T> t, slice<uint16> ciphers) {
     var serverConfig = Ꮡ(new Config(
         Certificates: testConfig.Certificates,
-        GetConfigForClient: (ж<global::go.crypto.tls_package.ClientHelloInfo> chi) => {
+        GetConfigForClient: [GoFunc("testTLS13OnlyClientHelloCipherSuite.func1")] (ж<global::go.crypto.tls_package.ClientHelloInfo> chi) => {
             var expectedCiphersuites = defaultCipherSuitesTLS13NoAES;
             if (fips140tls.Required()) {
                 expectedCiphersuites = allowedCipherSuitesTLS13FIPS;
@@ -3276,41 +3189,37 @@ internal partial struct discardConn {
     /*embed*/ public net_package.Conn Conn;
 }
 
-} partial class tls_internal_testᴛdiscardConn {
-
 // Go method set entry for the promoted 'Conn.Close()' - provided ONLY by the embedded
 // interface field in *discardConn's method set; see the pointer-only satisfaction record.
-internal static error Close(this discardConn recvᴛ) => recvᴛ.Conn.Close();
+internal static error Close⁔(/*this*/ discardConn recvᴛ) => recvᴛ.Conn.Close();
 
 // Go method set entry for the promoted 'Conn.LocalAddr()' - provided ONLY by the embedded
 // interface field in *discardConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr LocalAddr(this discardConn recvᴛ) => recvᴛ.Conn.LocalAddr();
+internal static net.Addr LocalAddr⁔(/*this*/ discardConn recvᴛ) => recvᴛ.Conn.LocalAddr();
 
 // Go method set entry for the promoted 'Conn.Read()' - provided ONLY by the embedded
 // interface field in *discardConn's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Read(this discardConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
+internal static (nint, error) Read⁔(/*this*/ discardConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
 
 // Go method set entry for the promoted 'Conn.RemoteAddr()' - provided ONLY by the embedded
 // interface field in *discardConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr RemoteAddr(this discardConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
+internal static net.Addr RemoteAddr⁔(/*this*/ discardConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
 
 // Go method set entry for the promoted 'Conn.SetDeadline()' - provided ONLY by the embedded
 // interface field in *discardConn's method set; see the pointer-only satisfaction record.
-internal static error SetDeadline(this discardConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
+internal static error SetDeadline⁔(/*this*/ discardConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetReadDeadline()' - provided ONLY by the embedded
 // interface field in *discardConn's method set; see the pointer-only satisfaction record.
-internal static error SetReadDeadline(this discardConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
+internal static error SetReadDeadline⁔(/*this*/ discardConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetWriteDeadline()' - provided ONLY by the embedded
 // interface field in *discardConn's method set; see the pointer-only satisfaction record.
-internal static error SetWriteDeadline(this discardConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
+internal static error SetWriteDeadline⁔(/*this*/ discardConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
 
-internal static (nint, error) Write(this ref discardConn dc, slice<byte> data) {
+internal static (nint, error) Write⁔(/*this*/ ref discardConn dc, slice<byte> data) {
     return (len(data), default);
 }
-
-} partial class tls_internal_test_package {
 
 // largeRSAKeyCertPEM contains a 8193 bit RSA key
 internal static ref readonly @string largeRSAKeyCertPEM => ref largeRSAKeyCertPEMᵇ;
@@ -3431,54 +3340,55 @@ public static void TestTLS13ECHRejectionCallbacks(ж<testing.T> t) {
         )
     ];
     serverConfig.MinVersion = VersionTLS13;
-    clientConfig.RootCAs = Δx509.NewCertPool();
+    var evalᴛ1 = Δx509.NewCertPool();
+    clientConfig.RootCAs = evalᴛ1;
     clientConfig.RootCAs.AddCert(cert);
     clientConfig.MinVersion = VersionTLS13;
     (clientConfig.EncryptedClientHelloConfigList, _) = hex.DecodeString("0041fe0d003d0100200020204bed0a11fc0dde595a9b78d966b0011128eb83f65d3c91c1cc5ac786cd246f000400010001ff0e6578616d706c652e676f6c616e670000");
     clientConfig.ServerName = exampleGolangˢ;
 
-    foreach (var (_, vᴛ1) in range(slice<TestTLS13ECHRejectionCallbacks_type>([
+    foreach (var (_, vᴛ1) in range(new TestTLS13ECHRejectionCallbacks_type[]{
         new(
             name: "no callbacks",
             expectedErr: "tls: server rejected ECH"
         ),
         new(
             name: "EncryptedClientHelloRejectionVerify, no err",
-            encryptedClientHelloRejectionVerify: (global::go.crypto.tls_package.ConnectionState _Δp0) => default,
+            encryptedClientHelloRejectionVerify: [GoFunc("TestTLS13ECHRejectionCallbacks.func1")] (global::go.crypto.tls_package.ConnectionState _Δp0) => default,
             expectedErr: "tls: server rejected ECH"
         ),
         new(
             name: "EncryptedClientHelloRejectionVerify, err",
-            encryptedClientHelloRejectionVerify: (global::go.crypto.tls_package.ConnectionState _Δp0) => errors.New(callbackErrˢ),
+            encryptedClientHelloRejectionVerify: [GoFunc("TestTLS13ECHRejectionCallbacks.func2")] (global::go.crypto.tls_package.ConnectionState _Δp0) => errors.New(callbackErrˢ),
             // testHandshake returns the server side error, so we just need to
             // check alertBadCertificate was sent
             expectedErr: "callback err"
         ),
         new(
             name: "VerifyConnection, err",
-            verifyConnection: (global::go.crypto.tls_package.ConnectionState _Δp0) => errors.New(callbackErrˢ),
+            verifyConnection: [GoFunc("TestTLS13ECHRejectionCallbacks.func3")] (global::go.crypto.tls_package.ConnectionState _Δp0) => errors.New(callbackErrˢ),
             expectedErr: "tls: server rejected ECH"
         ),
         new(
             name: "VerifyPeerCertificate, err",
-            verifyPeerCertificate: (slice<slice<byte>> _Δp0, slice<slice<ж<Δx509.Certificate>>> _Δp1) => errors.New(callbackErrˢ),
+            verifyPeerCertificate: [GoFunc("TestTLS13ECHRejectionCallbacks.func4")] (slice<slice<byte>> _Δp0, slice<slice<ж<Δx509.Certificate>>> _Δp1) => errors.New(callbackErrˢ),
             expectedErr: "tls: server rejected ECH"
         )
-    ]))) {
+    }.slice())) {
         ref var tc = ref heap(new TestTLS13ECHRejectionCallbacks_type(), out var Ꮡtc);
         tc = vᴛ1;
 
         var clientConfigʗ1 = clientConfig;
         var serverConfigʗ1 = serverConfig;
         var tcʗ1 = tc;
-        t.Run(tc.name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTLS13ECHRejectionCallbacks.func5")] (ж<testing.T> tΔ1) => {
             var (c, s) = localPipe(new tls_test_package.testing_TжTB(tΔ1));
             var done = new channel<error>(0);
 
             var doneʗ1 = done;
             var sʗ1 = s;
             var serverConfigʗ2 = serverConfigʗ1;
-            goǃ(() => {
+            goǃ([GoFunc("TestTLS13ECHRejectionCallbacks.func5.1")] () => {
                 var serverErr = Server(sʗ1, serverConfigʗ2).Handshake();
                 sʗ1.Close();
                 doneʗ1.ᐸꟷ(serverErr);

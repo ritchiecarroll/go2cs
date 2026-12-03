@@ -5,6 +5,7 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using fmt = go.fmt_package;
 // </ImportedTypeAliases>
 
 using go;

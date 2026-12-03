@@ -89,12 +89,12 @@ public static void TestBlockGeneric(ж<testing.T> t) {
     ref var b1 = ref heap(new array<uint64>(32), out var Ꮡb1);
     ref var b2 = ref heap(new array<uint64>(32), out var Ꮡb2);
     var s = chacha8rand_test_package.seed.Clone(); // byte seed
-    ref var seedΔ1 = ref heap<array<uint64>>(new uint64[]{
+    ref var seedΔ1 = ref heap<array<uint64>>(array<uint64>([
         binary.LittleEndian.Uint64(s[(int)(0 * 8)..]),
         binary.LittleEndian.Uint64(s[(int)(1 * 8)..]),
         binary.LittleEndian.Uint64(s[(int)(2 * 8)..]),
         binary.LittleEndian.Uint64(s[(int)(3 * 8)..])
-    }.array(), out var ᏑseedΔ1);
+    ]), out var ᏑseedΔ1);
 
     chacha8rand_internal_test_package.Block(ᏑseedΔ1, Ꮡb1, 4);
     chacha8rand_internal_test_package.Block_generic(ᏑseedΔ1, Ꮡb2, 4);

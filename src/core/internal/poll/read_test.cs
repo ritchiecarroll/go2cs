@@ -20,26 +20,21 @@ internal static ref readonly @string specialFileˢ => ref specialFileˢᵇ;
 private static readonly @string specialFileˢᵇ = "SpecialFile"u8;
 
 public static void TestRead(ж<testing.T> t) {
-    t.Run(specialFileˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+    t.Run(specialFileˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestRead.func1")] (ж<testing.T> tΔ1) => {
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
         foreach (var (_, p) in range(specialFiles())) {
             for (nint i = 0; i < 4; i++) {
                 Ꮡwg.Add(1);
-                goǃ((@string pΔ1) => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(Ꮡwg.Done, ref ᒐ);
-                        for (nint iΔ1 = 0; iΔ1 < 100; iΔ1++) {
-                            var (_, err) = os.ReadFile(pΔ1); if (err != nil) {
-                                tΔ1.Error(err);
-                                return;
-                            }
-                            time.Sleep(time.Nanosecond);
+                goǃ([GoFunc("TestRead.func1.1")] (@string pΔ1) => { GoFrame ᒐ = default; try {
+                    defer(Ꮡwg.Done, ref ᒐ);
+                    for (nint iΔ1 = 0; iΔ1 < 100; iΔ1++) {
+                        var (_, err) = os.ReadFile(pΔ1); if (err != nil) {
+                            tΔ1.Error(err);
+                            return;
                         }
+                        time.Sleep(time.Nanosecond);
                     }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                }, p);
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, p);
             }
         }
         Ꮡwg.Wait();

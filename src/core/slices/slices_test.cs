@@ -17,7 +17,7 @@ using testing = testing_package;
 using @unsafe = unsafe_package;
 using @internal;
 using iter = iter_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class slices_test_package {
 
@@ -88,7 +88,9 @@ internal static bool equal<T>(T v1, T v2) {
 
 // equalNaN is like == except that all NaNs are equal.
 internal static bool equalNaN<T>(T v1, T v2) {
-    bool isNaN(T f) => !AreEqual(f, f);
+    v2 = v2.ΔCopy();
+
+    [GoFunc("equalNaN[...].func1")] bool isNaN(T f) => !AreEqual(f, f);
     return AreEqual(v1, v2) || (isNaN(v1) && isNaN(v2));
 }
 
@@ -131,7 +133,7 @@ public static void TestEqualFunc(ж<testing.T> t) {
         t.Errorf("EqualFunc(%v, %v, strings.EqualFold) = false, want true", s3, s4);
     }
 
-    var cmpIntString = (nint v1, @string v2) => ((@string)((rune)v1 - 1 + 'a')) == v2;
+    var cmpIntString = [GoFunc("TestEqualFunc.func1")] (nint v1, @string v2) => ((@string)((rune)v1 - 1 + 'a')) == v2;
     if (!EqualFunc(s1, s3, cmpIntString)) {
         t.Errorf("EqualFunc(%v, %v, cmpIntString) = false, want true", s1, s3);
     }
@@ -146,7 +148,7 @@ public static void BenchmarkEqualFunc_Large(ж<testing.B> Ꮡb) {
     var xs = GoReflect.WithElemDims(new slice<BenchmarkEqualFunc_Large_Large>(1024), 4096);
     var ys = GoReflect.WithElemDims(new slice<BenchmarkEqualFunc_Large_Large>(1024), 4096);
     for (nint i = 0; i < b.N; i++) {
-        _ = EqualFunc(xs, ys, (BenchmarkEqualFunc_Large_Large x, BenchmarkEqualFunc_Large_Large y) => {
+        _ = EqualFunc(xs, ys, [GoFunc("BenchmarkEqualFunc_Large.func1")] (BenchmarkEqualFunc_Large_Large x, BenchmarkEqualFunc_Large_Large y) => {
             x = x.Clone();
             y = y.Clone();
             return x == y;
@@ -269,7 +271,7 @@ internal static slice<compareFloatTestsᴛ1> compareFloatTests = slice<compareFl
 ]);
 
 public static void TestCompare(ж<testing.T> t) {
-    @string intWant(bool want) {
+    [GoFunc("TestCompare.func1")] @string intWant(bool want) {
         if (want) {
             return "0";
         }
@@ -299,7 +301,7 @@ public static void TestCompare(ж<testing.T> t) {
 }
 
 internal static Func<T, T, nint> equalToCmp<T>(Func<T, T, bool> eq) {
-    return (T v1, T v2) => {
+    return [GoFunc("equalToCmp[...].func1")] (T v1, T v2) => {
         if (eq(v1, v2)) {
             return 0;
         }
@@ -308,7 +310,7 @@ internal static Func<T, T, nint> equalToCmp<T>(Func<T, T, bool> eq) {
 }
 
 public static void TestCompareFunc(ж<testing.T> t) {
-    @string intWant(bool want) {
+    [GoFunc("TestCompareFunc.func1")] @string intWant(bool want) {
         if (want) {
             return "0";
         }
@@ -352,14 +354,14 @@ public static void TestCompareFunc(ж<testing.T> t) {
         }
     }
 
-    var compareLower = (@string v1, @string v2) => strings.Compare(strings.ToLower(v1), strings.ToLower(v2));
+    var compareLower = [GoFunc("TestCompareFunc.func2")] (@string v1, @string v2) => strings.Compare(strings.ToLower(v1), strings.ToLower(v2));
     {
         nint got = CompareFunc(s3, s4, compareLower); if (got != 0) {
             t.Errorf("CompareFunc(%v, %v, compareLower) = %d, want 0", s3, s4, got);
         }
     }
 
-    var cmpIntString = (nint v1, @string v2) => strings.Compare((@string)((rune)v1 - 1 + 'a'), v2);
+    var cmpIntString = [GoFunc("TestCompareFunc.func3")] (nint v1, @string v2) => strings.Compare((@string)((rune)v1 - 1 + 'a'), v2);
     {
         nint got = CompareFunc(s1, s3, cmpIntString); if (got != 0) {
             t.Errorf("CompareFunc(%v, %v, cmpIntString) = %d, want 0", s1, s3, got);
@@ -409,7 +411,9 @@ public static void TestIndex(ж<testing.T> t) {
 }
 
 internal static Func<T, bool> equalToIndex<T>(Func<T, T, bool> f, T v1) {
-    return (T v2) => f(v1, v2);
+    v1 = v1.ΔCopy();
+
+    return [GoFunc("equalToIndex[...].func1")] (T v2) => f(v1, v2);
 }
 
 /* [4 * 1024]byte */
@@ -452,7 +456,7 @@ public static void BenchmarkIndexFunc_Large(ж<testing.B> Ꮡb) {
 
     var ss = GoReflect.WithElemDims(new slice<BenchmarkIndexFunc_Large_Large>(1024), 4096);
     for (nint i = 0; i < b.N; i++) {
-        _ = IndexFunc(ss, (BenchmarkIndexFunc_Large_Large e) => {
+        _ = IndexFunc(ss, [GoFunc("BenchmarkIndexFunc_Large.func1")] (BenchmarkIndexFunc_Large_Large e) => {
             e = e.Clone();
             return e == new BenchmarkIndexFunc_Large_Large(new byte[]{1}.array(4096));
         });
@@ -542,7 +546,7 @@ public static void TestInsert(ж<testing.T> t) {
     if (!testenv.OptimizationOff() && !race.Enabled && !asan.Enabled && !msan.Enabled) {
         // Allocations should be amortized.
         UntypedInt count = 50;
-        var n = testing.AllocsPerRun(10, () => {
+        var n = testing.AllocsPerRun(10, [GoFunc("TestInsert.func1")] () => {
             var sΔ1 = slice<nint>([1, 2, 3]);
             for (nint i = 0; i < count; i++) {
                 sΔ1 = Insert(sΔ1, 0, (nint)1);
@@ -606,7 +610,7 @@ public static void TestInsertPanics(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        if (!panics(() => {
+        if (!panics([GoFunc("TestInsertPanics.func1")] () => {
             _ = Insert(testʗ1.s, testʗ1.i, testʗ1.v.ꓸꓸꓸ);
         })) {
             t.Errorf("Insert %s: got no panic, want panic", test.name);
@@ -666,38 +670,38 @@ partial struct deleteFuncTestsᴛ1 /*dyn*/ {
     internal Func<nint, bool> fn;
     internal slice<nint> want;
 }
-internal static slice<deleteFuncTestsᴛ1> deleteFuncTests = [
+internal static slice<deleteFuncTestsᴛ1> deleteFuncTests = new deleteFuncTestsᴛ1[]{
     new(
         default,
-        (nint _) => true,
+        [GoFunc("init.func1")] (nint _) => true,
         default
     ),
     new(
         [1, 2, 3],
-        (nint _) => true,
+        [GoFunc("init.func2")] (nint _) => true,
         default
     ),
     new(
         [1, 2, 3],
-        (nint _) => false,
+        [GoFunc("init.func3")] (nint _) => false,
         [1, 2, 3]
     ),
     new(
         [1, 2, 3],
-        (nint i) => i > 2,
+        [GoFunc("init.func4")] (nint i) => i > 2,
         [1, 2]
     ),
     new(
         [1, 2, 3],
-        (nint i) => i < 2,
+        [GoFunc("init.func5")] (nint i) => i < 2,
         [2, 3]
     ),
     new(
         [10, 2, 30],
-        (nint i) => i >= 10,
+        [GoFunc("init.func6")] (nint i) => i >= 10,
         [2]
     )
-];
+}.slice();
 
 public static void TestDeleteFunc(ж<testing.T> t) {
     foreach (var (i, test) in range(deleteFuncTests)) {
@@ -708,22 +712,15 @@ public static void TestDeleteFunc(ж<testing.T> t) {
     }
 }
 
-internal static bool /*b*/ panics(Action f) {
-    bool b = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var x = recover(); if (x != nil) {
-                b = true;
-            }
-        }, ref ᒐ);
-        f();
-        b = false;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return b;
-}
+internal static bool /*b*/ panics(Action f) { bool b = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panics.func1")] () => {
+        var x = recover(); if (x != nil) {
+            b = true;
+        }
+    }, ref ᒐ);
+    f();
+    b = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return b; }
 
 internal partial struct TestDeletePanics_type /*dyn*/ {
     internal @string name;
@@ -750,7 +747,7 @@ public static void TestDeletePanics(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        if (!panics(() => {
+        if (!panics([GoFunc("TestDeletePanics.func1")] () => {
             _ = Delete<slice<nint>, nint>(testʗ1.s, testʗ1.i, testʗ1.j);
         })) {
             t.Errorf("Delete %s: got no panic, want panic", test.name);
@@ -778,7 +775,7 @@ public static void TestDeleteFuncClearTail(ж<testing.T> t) {
     (mem[2].Value, mem[3].Value) = (42, 42);
     var s = mem[0..5]; // there is 1 element beyond len(s), within cap(s)
 
-    s = DeleteFunc(s, (ж<nint> i) => i != nil && i.Value == 42);
+    s = DeleteFunc(s, [GoFunc("TestDeleteFuncClearTail.func1")] (ж<nint> i) => i != nil && i.Value == 42);
 
     if (mem[3] != nil || mem[4] != nil) {
         // Check that potential memory leak is avoided
@@ -865,7 +862,7 @@ public static void BenchmarkCompact(ж<testing.B> b) {
         c = vᴛ1;
 
         var cʗ1 = c;
-        b.Run(c.name, (ж<testing.B> bΔ1) => {
+        b.Run(c.name, [GoFunc("BenchmarkCompact.func1")] (ж<testing.B> bΔ1) => {
             var ss = new slice<nint>(0, 64);
             for (nint k = 0; k < (~bΔ1).N; k++) {
                 ss = ss[..0];
@@ -887,14 +884,14 @@ internal partial struct BenchmarkCompact_Large_Large /*[16]nint*/;
 public static void BenchmarkCompact_Large(ж<testing.B> b) {
     const nint N = 1024;
 
-    b.Run(allDupˢ, (ж<testing.B> bΔ1) => {
+    b.Run(allDupˢ, [GoFunc("BenchmarkCompact_Large.func1")] (ж<testing.B> bΔ1) => {
         var ss = GoReflect.WithElemDims(new slice<BenchmarkCompact_Large_Large>(N), 16);
         bΔ1.ResetTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
             _ = Compact<slice<BenchmarkCompact_Large_Large>, BenchmarkCompact_Large_Large>(ss);
         }
     });
-    b.Run(noDupˢ, (ж<testing.B> bΔ2) => {
+    b.Run(noDupˢ, [GoFunc("BenchmarkCompact_Large.func2")] (ж<testing.B> bΔ2) => {
         var ss = GoReflect.WithElemDims(new slice<BenchmarkCompact_Large_Large>(N), 16);
         foreach (var i in range(len(ss))) {
             ss[i][0] = i;
@@ -969,7 +966,7 @@ public static void TestCompactFuncClearTail(ж<testing.T> t) {
     var s = mem[0..5]; // there is 1 element beyond len(s), within cap(s)
     var copy = Clone<slice<ж<nint>>, ж<nint>>(s);
 
-    s = CompactFunc(s, (ж<nint> x, ж<nint> y) => {
+    s = CompactFunc(s, [GoFunc("TestCompactFuncClearTail.func1")] (ж<nint> x, ж<nint> y) => {
         if (x == nil || y == nil) {
             return x == y;
         }
@@ -995,12 +992,12 @@ public static void BenchmarkCompactFunc(ж<testing.B> b) {
         c = vᴛ1;
 
         var cʗ1 = c;
-        b.Run(c.name, (ж<testing.B> bΔ1) => {
+        b.Run(c.name, [GoFunc("BenchmarkCompactFunc.func1")] (ж<testing.B> bΔ1) => {
             var ss = new slice<nint>(0, 64);
             for (nint k = 0; k < (~bΔ1).N; k++) {
                 ss = ss[..0];
                 ss = appendꓸꓸꓸ(ss, cʗ1.s);
-                _ = CompactFunc(ss, (nint a, nint bΔ2) => a == bΔ2);
+                _ = CompactFunc(ss, [GoFunc("BenchmarkCompactFunc.func1.1")] (nint a, nint bΔ2) => a == bΔ2);
             }
         });
     }
@@ -1009,21 +1006,21 @@ public static void BenchmarkCompactFunc(ж<testing.B> b) {
 public static void BenchmarkCompactFunc_Large(ж<testing.B> b) {
     const nint N = /* 1024 * 1024 */ 1048576;
 
-    b.Run(allDupˢ, (ж<testing.B> bΔ1) => {
+    b.Run(allDupˢ, [GoFunc("BenchmarkCompactFunc_Large.func1")] (ж<testing.B> bΔ1) => {
         var ss = new slice<BenchmarkCompactFunc_Large_Element>(N);
         bΔ1.ResetTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
-            _ = CompactFunc(ss, (BenchmarkCompactFunc_Large_Element a, BenchmarkCompactFunc_Large_Element bΔ2) => a == bΔ2);
+            _ = CompactFunc(ss, [GoFunc("BenchmarkCompactFunc_Large.func1.1")] (BenchmarkCompactFunc_Large_Element a, BenchmarkCompactFunc_Large_Element bΔ2) => a == bΔ2);
         }
     });
-    b.Run(noDupˢ, (ж<testing.B> bΔ3) => {
+    b.Run(noDupˢ, [GoFunc("BenchmarkCompactFunc_Large.func2")] (ж<testing.B> bΔ3) => {
         var ss = new slice<BenchmarkCompactFunc_Large_Element>(N);
         foreach (var i in range(len(ss))) {
             ss[i] = i;
         }
         bΔ3.ResetTimer();
         for (nint i = 0; i < (~bΔ3).N; i++) {
-            _ = CompactFunc(ss, (BenchmarkCompactFunc_Large_Element a, BenchmarkCompactFunc_Large_Element bΔ4) => a == bΔ4);
+            _ = CompactFunc(ss, [GoFunc("BenchmarkCompactFunc_Large.func2.1")] (BenchmarkCompactFunc_Large_Element a, BenchmarkCompactFunc_Large_Element bΔ4) => a == bΔ4);
         }
     });
 }
@@ -1054,7 +1051,7 @@ public static void TestGrow(ж<testing.T> t) {
     // Test number of allocations.
     {
         var s2ʗ1 = s2;
-        var n = testing.AllocsPerRun(100, () => {
+        var n = testing.AllocsPerRun(100, [GoFunc("TestGrow.func1")] () => {
             _ = Grow<slice<nint>, nint>(s2ʗ1, cap(s2ʗ1) - len(s2ʗ1));
         }); if (n != 0D) {
             t.Errorf("Grow should not allocate when given sufficient capacity; allocated %v times", n);
@@ -1062,7 +1059,7 @@ public static void TestGrow(ж<testing.T> t) {
     }
     {
         var s2ʗ2 = s2;
-        var n = testing.AllocsPerRun(100, () => {
+        var n = testing.AllocsPerRun(100, [GoFunc("TestGrow.func2")] () => {
             _ = Grow<slice<nint>, nint>(s2ʗ2, cap(s2ʗ2) - len(s2ʗ2) + 1);
         }); if (n != 1D) {
             
@@ -1077,17 +1074,12 @@ public static void TestGrow(ж<testing.T> t) {
     // Test for negative growth sizes.
     bool gotPanic = default;
     var s1ʗ1 = s1;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                gotPanic = recover() != nil;
-            }, ref ᒐ);
-            _ = Grow<slice<nint>, nint>(s1ʗ1, -1);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestGrow.func3")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestGrow.func3.1")] () => {
+            gotPanic = recover() != nil;
+        }, ref ᒐ);
+        _ = Grow<slice<nint>, nint>(s1ʗ1, -1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     if (!gotPanic) {
         t.Errorf("Grow(-1) did not panic; expected a panic");
     }
@@ -1154,10 +1146,10 @@ public static void TestReverse(ж<testing.T> t) {
 }
 
 // naiveReplace is a baseline implementation to the Replace function.
-internal static S naiveReplace<S, E>(S s, nint i, nint j, params Span<E> vʗp)
+internal static S naiveReplace<S, E>(S s, nint i, nint j, params variadic<E> vʗp)
     where S : /* ~[]E */ ISlice<E>, ISupportMake<S>, ISliceWrap<S, E>, new()
 {
-    var v = vʗp.sslice();
+    var v = vʗp;
 
     s = Delete<S, E>(s, i, j);
     s = Insert(s, i, v.ꓸꓸꓸ);
@@ -1185,7 +1177,7 @@ public static void TestReplace(ж<testing.T> t) {
             j: 2
         ),
         new(
-            s: func(slice<nint> () => {
+            s: func([GoFunc("TestReplace.func1")] slice<nint> () => {
                 var s = new slice<nint>(3, 20);
                 s[0] = 0;
                 s[1] = 1;
@@ -1230,7 +1222,7 @@ public static void TestReplacePanics(ж<testing.T> t) {
         var ssʗ1 = ss;
         var testʗ1 = test;
         var vvʗ1 = vv;
-        if (!panics(() => {
+        if (!panics([GoFunc("TestReplacePanics.func1")] () => {
             _ = Replace(ssʗ1, testʗ1.i, testʗ1.j, vvʗ1.ꓸꓸꓸ);
         })) {
             t.Errorf("Replace %s: should have panicked", test.name);
@@ -1361,29 +1353,29 @@ internal partial struct BenchmarkReplace_cases /*dyn*/ {
 }
 
 public static void BenchmarkReplace(ж<testing.B> b) {
-    var cases = slice<BenchmarkReplace_cases>([
+    var cases = new BenchmarkReplace_cases[]{
         new(
             name: "fast",
-            s: () => new slice<nint>(100),
-            v: () => new slice<nint>(20),
+            s: [GoFunc("BenchmarkReplace.func1")] () => new slice<nint>(100),
+            v: [GoFunc("BenchmarkReplace.func2")] () => new slice<nint>(20),
             i: 10,
             j: 40
         ),
         new(
             name: "slow",
-            s: () => new slice<nint>(100),
-            v: () => new slice<nint>(20),
+            s: [GoFunc("BenchmarkReplace.func3")] () => new slice<nint>(100),
+            v: [GoFunc("BenchmarkReplace.func4")] () => new slice<nint>(20),
             i: 0,
             j: 2
         )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(cases)) {
         ref var c = ref heap(new BenchmarkReplace_cases(), out var Ꮡc);
         c = vᴛ1;
 
         var cʗ1 = c;
-        b.Run("naive-"u8 + c.name, (ж<testing.B> bΔ1) => {
+        b.Run("naive-"u8 + c.name, [GoFunc("BenchmarkReplace.func5")] (ж<testing.B> bΔ1) => {
             for (nint k = 0; k < (~bΔ1).N; k++) {
                 var s = cʗ1.s();
                 var v = cʗ1.v();
@@ -1391,7 +1383,7 @@ public static void BenchmarkReplace(ж<testing.B> b) {
             }
         });
         var cʗ2 = c;
-        b.Run("optimized-"u8 + c.name, (ж<testing.B> bΔ2) => {
+        b.Run("optimized-"u8 + c.name, [GoFunc("BenchmarkReplace.func6")] (ж<testing.B> bΔ2) => {
             for (nint k = 0; k < (~bΔ2).N; k++) {
                 var s = cʗ2.s();
                 var v = cʗ2.v();
@@ -1495,7 +1487,7 @@ public static void TestConcat(ж<testing.T> t) {
         }
         ref var sink = ref heap<slice<nint>>(out var Ꮡsink);
         var tcʗ1 = tc;
-        var allocs = testing.AllocsPerRun(5, () => {
+        var allocs = testing.AllocsPerRun(5, [GoFunc("TestConcat.func1")] () => {
             Ꮡsink.ValueSlot = Concat<slice<nint>, nint>(tcʗ1.s.ꓸꓸꓸ);
         });
         _ = sink;
@@ -1559,17 +1551,12 @@ public static void TestConcat_too_large(ж<testing.T> t) {
             var s = new slice<TestConcat_too_large_void>(l);
             ss = append(ssᴷ, ss, s);
         }
-        func(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(() => {
-                    Ꮡr.ValueSlot = recover();
-                }, ref ᒐ);
-                _ = Concat<slice<TestConcat_too_large_void>, TestConcat_too_large_void>(Ꮡss.ValueSlot.ꓸꓸꓸ);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })();
+        func([GoFunc("TestConcat_too_large.func1")] () => { GoFrame ᒐ = default; try {
+            defer([GoFunc("TestConcat_too_large.func1.1")] () => {
+                Ꮡr.ValueSlot = recover();
+            }, ref ᒐ);
+            _ = Concat<slice<TestConcat_too_large_void>, TestConcat_too_large_void>(Ꮡss.ValueSlot.ꓸꓸꓸ);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
         var didPanic = r != nil; if (didPanic != tc.shouldPanic) {
             t.Errorf("slices.Concat(lens(%v)) got panic == %v",
                 tc.lengths, didPanic);
@@ -1655,7 +1642,7 @@ public static void TestRepeatPanics(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        if (!panics(() => {
+        if (!panics([GoFunc("TestRepeatPanics.func1")] () => {
             _ = Repeat<slice<EmptyStruct>, EmptyStruct>(testʗ1.x, testʗ1.count);
         })) {
             t.Errorf("Repeat %s: got no panic, want panic", test.name);
@@ -1756,19 +1743,19 @@ private static readonly @string sortedStableFuncEmptyˢᵇ = "SortedStableFunc(e
 public static void TestNilness(ж<testing.T> t) {
     slice<nint> emptySlice = slice<nint>([]);
     slice<nint> nilSlice = slice<nint>(default);
-    Action<Func<nint, bool>> emptySeq = (Func<nint, bool> yield) => {
+    Action<Func<nint, bool>> emptySeq = [GoFunc("TestNilness.func1")] (Func<nint, bool> yield) => {
     };
-    Func<nint, bool> truth = (nint _) => true;
-    Func<nint, nint, bool> equal = (nint x, nint y) => {
+    Func<nint, bool> truth = [GoFunc("TestNilness.func2")] (nint _) => true;
+    Func<nint, nint, bool> equal = [GoFunc("TestNilness.func3")] (nint x, nint y) => {
         throw panic("unreachable");
     };
 
-    void wantNil(slice<nint> Δslice, @string cond) {
+    [GoFunc("TestNilness.func4")] void wantNil(slice<nint> Δslice, @string cond) {
         if (Δslice != nil) {
             t.Errorf("%s != nil", cond);
         }
     }
-    void wantNonNil(slice<nint> Δslice, @string cond) {
+    [GoFunc("TestNilness.func5")] void wantNonNil(slice<nint> Δslice, @string cond) {
         if (Δslice == nil) {
             t.Errorf("%s == nil", cond);
         }
@@ -1777,8 +1764,8 @@ public static void TestNilness(ж<testing.T> t) {
     // The update functions
     //    Insert, AppendSeq, Delete, DeleteFunc, Clone, Compact, CompactFunc
     // preserve nilness, like s[i:j].
-    wantNil(AppendSeq(nilSlice, NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), appendSeqNilEmptyˢ);
-    wantNonNil(AppendSeq(emptySlice, NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), appendSeqNilEmptyˢ);
+    wantNil(AppendSeq(nilSlice, builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), appendSeqNilEmptyˢ);
+    wantNonNil(AppendSeq(emptySlice, builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), appendSeqNilEmptyˢ);
 
     wantNil(Insert<slice<nint>, nint>(nilSlice, 0), insertNil0ˢ);
     wantNonNil(Insert<slice<nint>, nint>(emptySlice, 0), insertEmpty0ˢ);
@@ -1826,11 +1813,11 @@ public static void TestNilness(ж<testing.T> t) {
     // The collection functions
     //     Collect, Sorted, SortedFunc, SortedStableFunc
     // return nil given an empty sequence.
-    wantNil(Collect(NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), collectEmptyˢ);
+    wantNil(Collect(builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), collectEmptyˢ);
 
-    wantNil(Sorted(NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), sortedEmptyˢ);
-    wantNil(SortedFunc<nint>(NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq), cmp.Compare<nint>), sortedFuncEmptyˢ);
-    wantNil(SortedStableFunc<nint>(NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq), cmp.Compare<nint>), sortedStableFuncEmptyˢ);
+    wantNil(Sorted(builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq)), sortedEmptyˢ);
+    wantNil(SortedFunc<nint>(builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq), cmp.Compare<nint>), sortedFuncEmptyˢ);
+    wantNil(SortedStableFunc<nint>(builtin.NilSafeDelegateConversion<iter.Seq<nint>, Action<Func<nint, bool>>>(emptySeq), cmp.Compare<nint>), sortedStableFuncEmptyˢ);
 }
 
 } // end slices_test_package

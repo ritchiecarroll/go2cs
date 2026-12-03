@@ -5,11 +5,15 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using testing = go.testing_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.hash.maphash_package;
 using static go.hash.maphash_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6120616e793b206220616e797d", "TestComparable_v1ᴛ1")]
@@ -32,11 +36,15 @@ using static go.hash.maphash_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("hash/maphash/maphash_test.go", "maphash_test.cs", "ABQogoKCgpSCuIKCgoKCgpSCuIKCgoKUgpSClIKCgqaCgoKmgoKCuIKCgoKUlIKClLiCgoK4gIK2gIIACAiCgoKCgoKCgpSCgpSCuISSgoKCgpSC+IKCgpSCgpSCpoKCgpSCuIKCgoKCgoKCgriCgoKCgoKCgoKCuIKCgoKCgoKCgoK4goKCgoKCgoKCgoK4ooKCABcGgoKCgoKCgoKCgoIAABCIgoKUgpSCgoKCgoKCgoKCgoKmgoKCuJSC1qKSsoKUgoKClIKCgoIABhCSgpSUgoLmgoKCgoKCgoKCgoIAABCIgoKUgpSCgoKCgoKCpoKCgoKCgoKC6qKSsoKUgoKCgoKCgoKUgoKCgoKCAAgKooKCgoKCgpSCgqai5IKCkoKUgoKClIIADAiCgpSClIKCkoKUgpaagpSCyoKUggAKBoKCgpSigoKCgriigoKCuJKCgoLKgoKCgsqCgoKCAA0KggAAEoKCgoKCgoKCgg==", "56-61:1;62-67:2;68-73:3;284-300:1;371-394:1;400-410:1;439-442:1;451-454:2;465-465:1;473-480:1;482-488:2;490-496:3;502-504:1;509-514:1", "", "", "", "443:21,444:13")]
-[assembly: GoPositionMap("hash/maphash/smhasher_test.go", "smhasher_test.cs", "ABw4mrKCgoKCgoKCgoKCgoKCgoLugoKCgpSCgoKCyoIABxCCxIKUgpSClIKCgoKUgoKClIKCgqaUgoKCgoKmyJKCgoKClKiSgoKCgoKCgoKCgoKCyqiSgoKClIKCgpTokoKUgpSCgoKUlKKmpoKCgoLKgoKCgoKCgqbMkoKUgoKCgoKCgoKCgoKCgoKUlLqSgpSClIKCgoKCgoKCgpSigoKCqLKCgpSCgoK8ooKUgpSCgoKCgoKUooKCgpSigoKUgoKCgoIAEiKClIKUgpSClIKUgsiSgpSClIKCgoKCgpSCgoKCuJSUgqaCgoKmgoKCAAkUgpSUgoKCgoKCgoKC3pKClIKClIKUlIKCgoKCgqaUAAsKkoKUgoKCgtSigoKCgoKCgoKCgoKCgoKCgsr4koKUgoKCgoKClA==")]
+[assembly: GoPositionMap("hash/maphash/maphash_test.go", "maphash_test.cs", "ABQogoKCgpSCuIKCgoKCgpSCuIKCgoKUgpSClIKCgqaCgoKmgoKCuIKCgoKUlIKClLiCgoK4gIK2gIIACAiCgoKCgoKCgpSCgpSCuISSgoKCgpSC+IKCgpSCgpSCpoKCgpSCuIKCgoKCgoKCgriCgoKCgoKCgoKCuIKCgoKCgoKCgoK4goKCgoKCgoKCgoK4ooKCABcGgoKCgoKCgoKCgoIAABCIgoKUgpSCgoKCgoKCgoKCgoKmsoKCuJSC1rKSsoKUgoKClIKCgoIABhCSgpSUgoLmgoKCgoKCgoKCgoIAABCIgoKUgpSCgoKCgoKCprKCgoKCgoKC6rKSsoKUgoKCgoKCgoKUgoKCgoKCAAgKgoKCgoKCgpSCgqaC1IKCkoKUgoKClIIADAiCgpSClIKCkoKUgpaagpSCyoKUggAKBoKCgpSigoKCgriigoKCuJKCgoLKgoKCgsqigoKCAA0KggAAEoKCgoKCgoKCgg==", "56-61:1;62-67:2;68-73:3;284-300:1;371-394:1;400-410:1;439-442:1;451-454:2;465-465:1;473-480:1;482-488:2;490-496:3;502-504:1;509-514:1", "", "", "", "449:61,450:9")]
+[assembly: GoPositionMap("hash/maphash/smhasher_test.go", "smhasher_test.cs", "ABs4mrKCgoKCgoKCgoKCgoKCgoLugoKCgpSCgoKCyoIABxCClIKUgpSClIKCgoKUgoKClIKCgqaUgoKCgoKmqJKCgoKClKiSgoKCgoKCgoKCgoKCyqiSgoKClIKCgpTokoKUgpSCgoKUlKKmpoKCgoLKgoKCgoKCgqbMkoKUgoKCgoKCgoKCgoKCgoKUlLqSgpSClIKCgoKCgoKCgpSigoKCqLKCgpSCgoK8ooKUgpSCgoKCgoKUooKCgpSigoKUgoKCgoIAECKClIKUgpSClIKUgqiSgpSClIKCgoKCgpSCgoKCuJSUgqaCgoKmgoKCAAkUgpSUgoKCgoKCgoKC3pKClIKClIKUlIKCgoKCgqaUAAsKkoKUgoKCgtSigoKCgoKCgoKCgoKCgoKCgsr4koKUgoKCgoKClA==")]
 // </GoSourcePositionMaps>
 
 namespace go.hash;
+
+using static go.hash.maphash_package;
+using static go.hash.maphash_internal_test_package;
+using testing = go.testing_package;
 
 [GoPackage("maphash")]
 public static partial class maphash_internal_test_package
@@ -84,6 +92,28 @@ public static partial class maphash_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(maphash_internal_test_package.bytesKey)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class maphash_internal_testᴛbytesKey;
-[GoMethodHost(typeof(maphash_internal_test_package.hashSet)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class maphash_internal_testᴛhashSet;
+[GoMethodHost(typeof(maphash_internal_test_package.bytesKey)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class maphash_internal_testᴛbytesKey;
+[GoMethodHost(typeof(maphash_internal_test_package.hashSet)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class maphash_internal_testᴛhashSet;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class maphash_internal_testᴛbytesKey {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void clear(this ref bytesKey k) => maphash_internal_test_package.clear⁔(ref k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void random(this ref bytesKey k, ж<global::go.math.rand_package.Rand> Ꮡr) => maphash_internal_test_package.random⁔(ref k, Ꮡr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint bits(this ref bytesKey k) => maphash_internal_test_package.bits⁔(ref k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void flipBit(this ref bytesKey k, nint i) => maphash_internal_test_package.flipBit⁔(ref k, i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uint64 hash(this ref bytesKey k) => maphash_internal_test_package.hash⁔(ref k);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string name(this ref bytesKey k) => maphash_internal_test_package.name⁔(ref k);
+}
+partial class maphash_internal_testᴛhashSet {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void add(this ref hashSet s, uint64 h) => maphash_internal_test_package.add⁔(ref s, h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void addS(this ref hashSet s, @string x) => maphash_internal_test_package.addS⁔(ref s, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void addB(this ref hashSet s, slice<byte> x) => maphash_internal_test_package.addB⁔(ref s, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void addS_seed(this ref hashSet s, @string x, global::go.hash.maphash_package.Seed seed) => maphash_internal_test_package.addS_seed⁔(ref s, x, seed);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void check(this ref hashSet s, ж<testing.T> Ꮡt) => maphash_internal_test_package.check⁔(ref s, Ꮡt);
+}
+// </MethodForwarders>

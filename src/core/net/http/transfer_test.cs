@@ -14,7 +14,6 @@ using strings = strings_package;
 using testing = testing_package;
 using crypto;
 using static global::go.net.http_package;
-using static http_internal_test_package;
 
 partial class http_internal_test_package {
 
@@ -105,19 +104,15 @@ internal partial struct mockTransferWriter {
 
 internal static io.ReaderFrom _ᴛ1ʗ = new http_internal_test_package.mockTransferWriterжReaderFrom(((ж<mockTransferWriter>)nil));
 
-} partial class http_internal_testᴛmockTransferWriter {
-
-internal static (int64, error) ReadFrom(this ref mockTransferWriter w, io.Reader r) {
+internal static (int64, error) ReadFrom⁔(/*this*/ ref mockTransferWriter w, io.Reader r) {
     w.CalledReader = r;
     return io.Copy(io.Discard, r);
 }
 
-internal static (nint, error) Write(this ref mockTransferWriter w, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ref mockTransferWriter w, slice<byte> p) {
     w.WriteCalled = true;
     return io.Discard.Write(p);
 }
-
-} partial class http_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string netHttpNewfilefuncˢ => ref netHttpNewfilefuncˢᵇ;
@@ -141,7 +136,7 @@ public static void TestTransferWriterWriteBodyReaderTypes(ж<testing.T> t) {
     var bufferType = reflect.TypeFor<ж<bytes.Buffer>>();
 
     var nBytes = (int64)((int64)1 << 10);
-    var newFileFunc = (io.Reader r, Action done, error err) () => {
+    var newFileFunc = [GoFunc("TestTransferWriterWriteBodyReaderTypes.func1")] (io.Reader r, Action done, error err) () => {
         Action done = default;
         error err = default;
         (var f, err) = os.CreateTemp(""u8, netHttpNewfilefuncˢ);
@@ -158,7 +153,7 @@ public static void TestTransferWriterWriteBodyReaderTypes(ж<testing.T> t) {
         }
 
         var fʗ1 = f;
-        done = () => {
+        done = [GoFunc("TestTransferWriterWriteBodyReaderTypes.func1.1")] () => {
             fʗ1.Close();
             os.Remove(fʗ1.Name());
         };
@@ -166,13 +161,13 @@ public static void TestTransferWriterWriteBodyReaderTypes(ж<testing.T> t) {
         return (new http_test_package.os_FileжReader(f), done, default);
     };
 
-    var newBufferFunc = (io.Reader, Action, error) () => (new http_test_package.bytes_BufferжReader(bytes.NewBuffer(new slice<byte>((nint)(nBytes)))), () => {
+    var newBufferFunc = [GoFunc("TestTransferWriterWriteBodyReaderTypes.func2")] (io.Reader, Action, error) () => (new http_test_package.bytes_BufferжReader(bytes.NewBuffer(new slice<byte>((nint)(nBytes)))), [GoFunc("TestTransferWriterWriteBodyReaderTypes.func2.1")] () => {
         }, default);
 
             var newFileFuncʗ1 = newFileFunc;
 
             var newBufferFuncʗ1 = newBufferFunc;
-    var cases = slice<TestTransferWriterWriteBodyReaderTypes_cases>([
+    var cases = new TestTransferWriterWriteBodyReaderTypes_cases[]{
         new(
             name: "file, non-chunked, size set",
             bodyFunc: newFileFunc,
@@ -184,7 +179,7 @@ public static void TestTransferWriterWriteBodyReaderTypes(ж<testing.T> t) {
         new(
             name: "file, non-chunked, size set, nopCloser wrapped",
             method: "PUT",
-            bodyFunc: () => {
+            bodyFunc: [GoFunc("TestTransferWriterWriteBodyReaderTypes.func3")] () => {
                 var (r, cleanup, err) = newFileFuncʗ1();
                 return (io.NopCloser(r), cleanup, err);
             },
@@ -224,7 +219,7 @@ public static void TestTransferWriterWriteBodyReaderTypes(ж<testing.T> t) {
         new(
             name: "buffer, non-chunked, size set, nopCloser wrapped",
             method: "PUT",
-            bodyFunc: () => {
+            bodyFunc: [GoFunc("TestTransferWriterWriteBodyReaderTypes.func4")] () => {
                 var (r, cleanup, err) = newBufferFuncʗ1();
                 return (io.NopCloser(r), cleanup, err);
             },
@@ -253,65 +248,60 @@ public static void TestTransferWriterWriteBodyReaderTypes(ж<testing.T> t) {
             transferEncoding: ["chunked"],
             expectedWrite: true
         )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(cases)) {
         ref var tc = ref heap(new TestTransferWriterWriteBodyReaderTypes_cases(), out var Ꮡtc);
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var (body, cleanup, err) = tcʗ1.bodyFunc();
-                if (err != nil) {
-                    tΔ1.Fatal(err);
+        t.Run(tc.name, [GoFunc("TestTransferWriterWriteBodyReaderTypes.func5")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var (body, cleanup, err) = tcʗ1.bodyFunc();
+            if (err != nil) {
+                tΔ1.Fatal(err);
+            }
+            var cleanupʗ1 = cleanup;
+            defer(cleanupʗ1, ref ᒐ, recovers: true);
+
+            var mw = Ꮡ(new mockTransferWriter());
+            var tw = Ꮡ(new transferWriter(
+                Body: body,
+                ContentLength: tcʗ1.contentLength,
+                TransferEncoding: tcʗ1.transferEncoding
+            ));
+
+            var errΔ1 = tw.writeBody(new http_internal_test_package.mockTransferWriterжWriter(mw)); if (errΔ1 != nil) {
+                tΔ1.Fatal(errΔ1);
+            }
+
+            if (tcʗ1.expectedReader != nil) {
+                if (mw.CalledReader == nil) {
+                    tΔ1.Fatal(didNotCallReadFromˢ);
                 }
-                var cleanupʗ1 = cleanup;
-                defer(cleanupʗ1, ref ᒐ, recovers: true);
 
-                var mw = Ꮡ(new mockTransferWriter());
-                var tw = Ꮡ(new transferWriter(
-                    Body: body,
-                    ContentLength: tcʗ1.contentLength,
-                    TransferEncoding: tcʗ1.transferEncoding
-                ));
-
-                var errΔ1 = tw.writeBody(new http_internal_test_package.mockTransferWriterжWriter(mw)); if (errΔ1 != nil) {
-                    tΔ1.Fatal(errΔ1);
-                }
-
-                if (tcʗ1.expectedReader != nil) {
-                    if (mw.CalledReader == nil) {
-                        tΔ1.Fatal(didNotCallReadFromˢ);
-                    }
-
-                    reflect.Type actualReader = default;
-                    var (lr, ok) = mw.CalledReader._<ж<io.LimitedReader>>(ᐧ);
-                    if (ok && tcʗ1.limitedReader) {
-                        actualReader = reflect.TypeOf(lr.R);
-                    } else {
-                        actualReader = reflect.TypeOf(mw.CalledReader);
-                        // We have to handle this special case for genericWriteTo in os,
-                        // this struct is introduced to support a zero-copy optimization,
-                        // check out https://go.dev/issue/58808 for details.
-                        if (actualReader.Kind() == reflect.Struct && actualReader.PkgPath() == "os"u8 && actualReader.Name() == "fileWithoutWriteTo"u8) {
-                            actualReader = actualReader.Field(1).Type;
-                        }
-                    }
-
-                    if (!AreEqual(tcʗ1.expectedReader, actualReader)) {
-                        tΔ1.Fatalf("got reader %s want %s", actualReader, tcʗ1.expectedReader);
+                reflect.Type actualReader = default;
+                var (lr, ok) = mw.CalledReader._<ж<io.LimitedReader>>(ᐧ);
+                if (ok && tcʗ1.limitedReader) {
+                    actualReader = reflect.TypeOf(lr.R);
+                } else {
+                    actualReader = reflect.TypeOf(mw.CalledReader);
+                    // We have to handle this special case for genericWriteTo in os,
+                    // this struct is introduced to support a zero-copy optimization,
+                    // check out https://go.dev/issue/58808 for details.
+                    if (actualReader.Kind() == reflect.Struct && actualReader.PkgPath() == "os"u8 && actualReader.Name() == "fileWithoutWriteTo"u8) {
+                        actualReader = actualReader.Field(1).Type;
                     }
                 }
 
-                if (tcʗ1.expectedWrite && !mw.WriteCalled) {
-                    tΔ1.Fatal(didNotInvokeWriteˢ);
+                if (!AreEqual(tcʗ1.expectedReader, actualReader)) {
+                    tΔ1.Fatalf("got reader %s want %s", actualReader, tcʗ1.expectedReader);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+
+            if (tcʗ1.expectedWrite && !mw.WriteCalled) {
+                tΔ1.Fatal(didNotInvokeWriteˢ);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 

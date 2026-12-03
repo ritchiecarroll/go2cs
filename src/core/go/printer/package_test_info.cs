@@ -8,6 +8,7 @@ global using static global::go.go.printer_package;
 global using static global::go.go.printer_internal_test_package;
 
 // <ImportedTypeAliases>
+using ast = go.go.ast_package;
 // </ImportedTypeAliases>
 
 using go;

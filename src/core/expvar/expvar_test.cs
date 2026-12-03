@@ -21,25 +21,19 @@ using go.net.http;
 using go.sync;
 using http = go.net.http_package;
 using static go.expvar_package;
-using time = time_package;
 
 partial class expvar_internal_test_package {
 
 // RemoveAll removes all exported variables.
 // This is for tests only.
-public static void RemoveAll() {
-    GoFrame ᒐ = default;
-    try {
-        Ꮡvars.ᏑkeysMu.Lock();
-        defer(Ꮡvars.ᏑkeysMu.Unlock, ref ᒐ);
-        foreach (var (_, k) in range(vars.keys)) {
-            Ꮡvars.Ꮡm.Delete(k);
-        }
-        vars.keys = default;
+public static void RemoveAll() { GoFrame ᒐ = default; try {
+    Ꮡvars.ᏑkeysMu.Lock();
+    defer(Ꮡvars.ᏑkeysMu.Unlock, ref ᒐ);
+    foreach (var (_, k) in range(vars.keys)) {
+        Ꮡvars.Ꮡm.Delete(k);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    vars.keys = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string missingˢ => ref missingˢᵇ;
@@ -92,7 +86,7 @@ public static void TestInt(ж<testing.T> t) {
 public static void BenchmarkIntAdd(ж<testing.B> b) {
     ref var v = ref heap(new global::go.expvar_package.Int(), out var Ꮡv);
 
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkIntAdd.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             Ꮡv.Add(1);
         }
@@ -102,7 +96,7 @@ public static void BenchmarkIntAdd(ж<testing.B> b) {
 public static void BenchmarkIntSet(ж<testing.B> b) {
     ref var v = ref heap(new global::go.expvar_package.Int(), out var Ꮡv);
 
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkIntSet.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             Ꮡv.Set(1);
         }
@@ -146,7 +140,7 @@ public static void TestFloat(ж<testing.T> t) {
 public static void BenchmarkFloatAdd(ж<testing.B> b) {
     ref var f = ref heap(new global::go.expvar_package.Float(), out var Ꮡf);
 
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFloatAdd.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             Ꮡf.Add(1.0D);
         }
@@ -156,7 +150,7 @@ public static void BenchmarkFloatAdd(ж<testing.B> b) {
 public static void BenchmarkFloatSet(ж<testing.B> b) {
     ref var f = ref heap(new global::go.expvar_package.Float(), out var Ꮡf);
 
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFloatSet.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             Ꮡf.Set(1.0D);
         }
@@ -213,7 +207,7 @@ private static readonly @string redˢᵇ = "red"u8;
 public static void BenchmarkStringSet(ж<testing.B> b) {
     ref var s = ref heap(new global::go.expvar_package.String(), out var Ꮡs);
 
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkStringSet.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             Ꮡs.Set(redˢ);
         }
@@ -236,7 +230,7 @@ public static void TestMapInit(ж<testing.T> t) {
     colors.Add(chartreuseˢ, 1);
 
     nint n = 0;
-    colors.Do((global::go.expvar_package.KeyValue _) => {
+    colors.Do([GoFunc("TestMapInit.func1")] (global::go.expvar_package.KeyValue _) => {
         n++;
     });
     if (n != 3) {
@@ -246,7 +240,7 @@ public static void TestMapInit(ж<testing.T> t) {
     colors.Init();
 
     n = 0;
-    colors.Do((global::go.expvar_package.KeyValue _) => {
+    colors.Do([GoFunc("TestMapInit.func2")] (global::go.expvar_package.KeyValue _) => {
         n++;
     });
     if (n != 0) {
@@ -267,7 +261,7 @@ public static void TestMapDelete(ж<testing.T> t) {
     colors.Add(blueˢ, 4);
 
     nint n = 0;
-    colors.Do((global::go.expvar_package.KeyValue _) => {
+    colors.Do([GoFunc("TestMapDelete.func1")] (global::go.expvar_package.KeyValue _) => {
         n++;
     });
     if (n != 2) {
@@ -281,7 +275,7 @@ public static void TestMapDelete(ж<testing.T> t) {
         }
     }
     n = 0;
-    colors.Do((global::go.expvar_package.KeyValue _) => {
+    colors.Do([GoFunc("TestMapDelete.func2")] (global::go.expvar_package.KeyValue _) => {
         n++;
     });
     if (n != 1) {
@@ -290,7 +284,7 @@ public static void TestMapDelete(ж<testing.T> t) {
 
     colors.Delete(notfoundˢ);
     n = 0;
-    colors.Do((global::go.expvar_package.KeyValue _) => {
+    colors.Do([GoFunc("TestMapDelete.func3")] (global::go.expvar_package.KeyValue _) => {
         n++;
     });
     if (n != 1) {
@@ -305,7 +299,7 @@ public static void TestMapDelete(ж<testing.T> t) {
         }
     }
     n = 0;
-    colors.Do((global::go.expvar_package.KeyValue _) => {
+    colors.Do([GoFunc("TestMapDelete.func4")] (global::go.expvar_package.KeyValue _) => {
         n++;
     });
     if (n != 0) {
@@ -397,7 +391,7 @@ public static void BenchmarkMapSet(ж<testing.B> b) {
 
     var mʗ1 = m;
     var vʗ1 = v;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkMapSet.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             mʗ1.Set(redˢ, new global::go.expvar_package.IntжVar(vʗ1));
         }
@@ -424,7 +418,7 @@ public static void BenchmarkMapSetDifferent(ж<testing.B> Ꮡb) {
     var mʗ1 = m;
     var procKeysʗ1 = procKeys;
     var vʗ1 = v;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkMapSetDifferent.func1")] (ж<testing.PB> pb) => {
         nint i = (nint)(atomic.AddInt32(Ꮡn, 1) - 1) % len(procKeysʗ1);
         var keys = procKeysʗ1[i];
 
@@ -470,7 +464,7 @@ public static void BenchmarkMapSetString(ж<testing.B> b) {
 
     var mʗ1 = m;
     var vʗ1 = v;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkMapSetString.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             mʗ1.Set(redˢ, new global::go.expvar_package.StringжVar(vʗ1));
         }
@@ -478,7 +472,7 @@ public static void BenchmarkMapSetString(ж<testing.B> b) {
 }
 
 public static void BenchmarkMapAddSame(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkMapAddSame.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             var m = @new<global::go.expvar_package.Map>().Init();
             m.Add(redˢ, 1);
@@ -505,7 +499,7 @@ public static void BenchmarkMapAddDifferent(ж<testing.B> Ꮡb) {
 
     ref var n = ref heap(new int32(), out var Ꮡn);
     var procKeysʗ1 = procKeys;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkMapAddDifferent.func1")] (ж<testing.PB> pb) => {
         nint i = (nint)(atomic.AddInt32(Ꮡn, 1) - 1) % len(procKeysʗ1);
         var keys = procKeysʗ1[i];
 
@@ -542,7 +536,7 @@ public static void BenchmarkMapAddDifferentRandom(ж<testing.B> Ꮡb) {
 public static void BenchmarkMapAddSameSteadyState(ж<testing.B> b) {
     var m = @new<global::go.expvar_package.Map>().Init();
     var mʗ1 = m;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkMapAddSameSteadyState.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             mʗ1.Add(redˢ, 1);
         }
@@ -567,7 +561,7 @@ public static void BenchmarkMapAddDifferentSteadyState(ж<testing.B> Ꮡb) {
     ref var n = ref heap(new int32(), out var Ꮡn);
     var mʗ1 = m;
     var procKeysʗ1 = procKeys;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkMapAddDifferentSteadyState.func1")] (ж<testing.PB> pb) => {
         nint i = (nint)(atomic.AddInt32(Ꮡn, 1) - 1) % len(procKeysʗ1);
         var keys = procKeysʗ1[i];
 
@@ -584,7 +578,7 @@ public static void TestFunc(ж<testing.T> t) {
     ref var x = ref heap<any>(out var Ꮡx);
 
     x = slice<@string>(["a", "b"]);
-    var f = new global::go.expvar_package.Func(() => Ꮡx.ValueSlot);
+    var f = new global::go.expvar_package.Func([GoFunc("TestFunc.func1")] () => Ꮡx.ValueSlot);
     {
         @string s = f.String();
         @string exp = @"[""a"",""b""]"; if (s != exp) {
@@ -677,172 +671,147 @@ public static void BenchmarkMapString(ж<testing.B> Ꮡb) {
 internal static ref readonly @string tcpˢ => ref tcpˢᵇ;
 private static readonly @string tcpˢᵇ = "tcp"u8;
 
-public static partial void BenchmarkRealworldExpvarUsage(ж<testing.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+public static partial void BenchmarkRealworldExpvarUsage(ж<testing.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        ref var bytesSent = ref heap(new global::go.expvar_package.Int(), out var ᏑbytesSent);
-        ref var bytesRead = ref heap(new global::go.expvar_package.Int(), out var ᏑbytesRead);
+    ref var bytesSent = ref heap(new global::go.expvar_package.Int(), out var ᏑbytesSent);
+    ref var bytesRead = ref heap(new global::go.expvar_package.Int(), out var ᏑbytesRead);
 
-        // The benchmark creates GOMAXPROCS client/server pairs.
-        // Each pair creates 4 goroutines: client reader/writer and server reader/writer.
-        // The benchmark stresses concurrent reading and writing to the same connection.
-        // Such pattern is used in net/http and net/rpc.
+    // The benchmark creates GOMAXPROCS client/server pairs.
+    // Each pair creates 4 goroutines: client reader/writer and server reader/writer.
+    // The benchmark stresses concurrent reading and writing to the same connection.
+    // Such pattern is used in net/http and net/rpc.
 
-        b.StopTimer();
+    b.StopTimer();
 
-        nint P = Δruntime.GOMAXPROCS(0);
-        nint N = quo(b.N, P);
-        nint W = 1000;
+    nint P = Δruntime.GOMAXPROCS(0);
+    nint N = quo(b.N, P);
+    nint W = 1000;
 
-        // Setup P client/server connections.
-        var clients = new slice<Δnet.Conn>(P);
-        var servers = new slice<Δnet.Conn>(P);
-        var (ln, err) = Δnet.Listen(tcpˢ, "127.0.0.1:0");
-        if (err != nil) {
-            Ꮡb.Fatalf("Listen failed: %v", err);
+    // Setup P client/server connections.
+    var clients = new slice<Δnet.Conn>(P);
+    var servers = new slice<Δnet.Conn>(P);
+    var (ln, err) = Δnet.Listen(tcpˢ, "127.0.0.1:0");
+    if (err != nil) {
+        Ꮡb.Fatalf("Listen failed: %v", err);
+    }
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+    var done = new channel<bool>(1);
+    var doneʗ1 = done;
+    var lnʗ2 = ln;
+    var serversʗ1 = servers;
+    goǃ([GoFunc("BenchmarkRealworldExpvarUsage.func1")] () => {
+        for (nint p = 0; p < P; p++) {
+            var (s, errΔ1) = lnʗ2.Accept();
+            if (errΔ1 != nil) {
+                Ꮡb.Errorf("Accept failed: %v", errΔ1);
+                doneʗ1.ᐸꟷ(false);
+                return;
+            }
+            serversʗ1[p] = s;
         }
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-        var done = new channel<bool>(1);
-        var doneʗ1 = done;
-        var lnʗ2 = ln;
-        var serversʗ1 = servers;
-        goǃ(() => {
-            for (nint p = 0; p < P; p++) {
-                var (s, errΔ1) = lnʗ2.Accept();
-                if (errΔ1 != nil) {
-                    Ꮡb.Errorf("Accept failed: %v", errΔ1);
-                    doneʗ1.ᐸꟷ(false);
+        doneʗ1.ᐸꟷ(true);
+    });
+    for (nint p = 0; p < P; p++) {
+        var (c, errΔ2) = Δnet.Dial(tcpˢ, ln.Addr().String());
+        if (errΔ2 != nil) {
+            ᐸꟷ(done);
+            Ꮡb.Fatalf("Dial failed: %v", errΔ2);
+        }
+        clients[p] = c;
+    }
+    if (!ᐸꟷ(done)) {
+        Ꮡb.FailNow();
+    }
+
+    b.StartTimer();
+
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(4 * P);
+    for (nint p = 0; p < P; p++) {
+        // Client writer.
+        goǃ([GoFunc("BenchmarkRealworldExpvarUsage.func2")] (Δnet.Conn c) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
+            for (nint i = 0; i < N; i++) {
+                var v = (byte)i;
+                for (nint w = 0; w < W; w++) {
+                    v *= v;
+                }
+                buf[0] = v;
+                var (n, errΔ3) = c.Write(buf[..]);
+                if (errΔ3 != nil) {
+                    Ꮡb.Errorf("Write failed: %v", errΔ3);
                     return;
                 }
-                serversʗ1[p] = s;
+
+                ᏑbytesSent.Add((int64)n);
             }
-            doneʗ1.ᐸꟷ(true);
-        });
-        for (nint p = 0; p < P; p++) {
-            var (c, errΔ2) = Δnet.Dial(tcpˢ, ln.Addr().String());
-            if (errΔ2 != nil) {
-                ᐸꟷ(done);
-                Ꮡb.Fatalf("Dial failed: %v", errΔ2);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, clients[p]);
+
+        // Pipe between server reader and server writer.
+        var pipe = new channel<byte>(128);
+
+        // Server reader.
+        var pipeʗ1 = pipe;
+        goǃ([GoFunc("BenchmarkRealworldExpvarUsage.func3")] (Δnet.Conn s) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
+            for (nint i = 0; i < N; i++) {
+                var (n, errΔ4) = s.Read(buf[..]);
+
+                if (errΔ4 != nil) {
+                    Ꮡb.Errorf("Read failed: %v", errΔ4);
+                    return;
+                }
+
+                ᏑbytesRead.Add((int64)n);
+                pipeʗ1.ᐸꟷ(buf[0]);
             }
-            clients[p] = c;
-        }
-        if (!ᐸꟷ(done)) {
-            Ꮡb.FailNow();
-        }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, servers[p]);
 
-        b.StartTimer();
-
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(4 * P);
-        for (nint p = 0; p < P; p++) {
-            // Client writer.
-            goǃ((Δnet.Conn c) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
-                    for (nint i = 0; i < N; i++) {
-                        var v = (byte)i;
-                        for (nint w = 0; w < W; w++) {
-                            v *= v;
-                        }
-                        buf[0] = v;
-                        var (n, errΔ3) = c.Write(buf[..]);
-                        if (errΔ3 != nil) {
-                            Ꮡb.Errorf("Write failed: %v", errΔ3);
-                            return;
-                        }
-
-                        ᏑbytesSent.Add((int64)n);
-                    }
+        // Server writer.
+        var pipeʗ2 = pipe;
+        goǃ([GoFunc("BenchmarkRealworldExpvarUsage.func4")] (Δnet.Conn s) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
+            for (nint i = 0; i < N; i++) {
+                var v = (byte)(ᐸꟷ(pipeʗ2));
+                for (nint w = 0; w < W; w++) {
+                    v *= v;
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, clients[p]);
-
-            // Pipe between server reader and server writer.
-            var pipe = new channel<byte>(128);
-
-            // Server reader.
-            var pipeʗ1 = pipe;
-            goǃ((Δnet.Conn s) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
-                    for (nint i = 0; i < N; i++) {
-                        var (n, errΔ4) = s.Read(buf[..]);
-
-                        if (errΔ4 != nil) {
-                            Ꮡb.Errorf("Read failed: %v", errΔ4);
-                            return;
-                        }
-
-                        ᏑbytesRead.Add((int64)n);
-                        pipeʗ1.ᐸꟷ(buf[0]);
-                    }
+                buf[0] = v;
+                var (n, errΔ5) = s.Write(buf[..]);
+                if (errΔ5 != nil) {
+                    Ꮡb.Errorf("Write failed: %v", errΔ5);
+                    return;
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, servers[p]);
 
-            // Server writer.
-            var pipeʗ2 = pipe;
-            goǃ((Δnet.Conn s) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
-                    for (nint i = 0; i < N; i++) {
-                        var v = (byte)(ᐸꟷ(pipeʗ2));
-                        for (nint w = 0; w < W; w++) {
-                            v *= v;
-                        }
-                        buf[0] = v;
-                        var (n, errΔ5) = s.Write(buf[..]);
-                        if (errΔ5 != nil) {
-                            Ꮡb.Errorf("Write failed: %v", errΔ5);
-                            return;
-                        }
+                ᏑbytesSent.Add((int64)n);
+            }
+            s.Close();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, servers[p]);
 
-                        ᏑbytesSent.Add((int64)n);
-                    }
-                    s.Close();
+        // Client reader.
+        goǃ([GoFunc("BenchmarkRealworldExpvarUsage.func5")] (Δnet.Conn c) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
+            for (nint i = 0; i < N; i++) {
+                var (n, errΔ6) = c.Read(buf[..]);
+
+                if (errΔ6 != nil) {
+                    Ꮡb.Errorf("Read failed: %v", errΔ6);
+                    return;
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, servers[p]);
 
-            // Client reader.
-            goǃ((Δnet.Conn c) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
-                    for (nint i = 0; i < N; i++) {
-                        var (n, errΔ6) = c.Read(buf[..]);
-
-                        if (errΔ6 != nil) {
-                            Ꮡb.Errorf("Read failed: %v", errΔ6);
-                            return;
-                        }
-
-                        ᏑbytesRead.Add((int64)n);
-                    }
-                    c.Close();
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, clients[p]);
-        }
-        Ꮡwg.Wait();
+                ᏑbytesRead.Add((int64)n);
+            }
+            c.Close();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, clients[p]);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestAppendJSONQuote(ж<testing.T> t) {
     var bᴷ = new stackAppend<byte>();

@@ -261,7 +261,7 @@ internal static void benchmarkCompareBytesBigUnaligned(ж<testing.B> Ꮡb, nint 
 public static void BenchmarkCompareBytesBigUnaligned(ж<testing.B> b) {
     for (nint iᴛ1 = 1; iᴛ1 < 8; iᴛ1++) {
         var i = iᴛ1;
-        b.Run(fmt.Sprintf("offset=%d"u8, i), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("offset=%d"u8, i), [GoFunc("BenchmarkCompareBytesBigUnaligned.func1")] (ж<testing.B> bΔ1) => {
             benchmarkCompareBytesBigUnaligned(bΔ1, i);
         });
     }
@@ -290,7 +290,7 @@ internal static void benchmarkCompareBytesBigBothUnaligned(ж<testing.B> Ꮡb, n
 public static void BenchmarkCompareBytesBigBothUnaligned(ж<testing.B> b) {
     for (nint iᴛ1 = 0; iᴛ1 < 8; iᴛ1++) {
         var i = iᴛ1;
-        b.Run(fmt.Sprintf("offset=%d"u8, i), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("offset=%d"u8, i), [GoFunc("BenchmarkCompareBytesBigBothUnaligned.func1")] (ж<testing.B> bΔ1) => {
             benchmarkCompareBytesBigBothUnaligned(bΔ1, i);
         });
     }

@@ -24,7 +24,7 @@ using go.crypto.@internal;
 using go.crypto.@internal.fips140.check;
 using go.os;
 using path;
-using ꓸꓸꓸnint = Span<nint>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class fipstest_internal_test_package {
 
@@ -160,7 +160,7 @@ public static void TestIntegrityCheckInfo(ж<testing.T> t) {
     }
 
     // Check that the checktest symbols are in the right go:fipsinfo sections.
-    void sect(nint i, @string name, @unsafe.Pointer p) {
+    [GoFunc("TestIntegrityCheckInfo.func1")] void sect(nint i, @string name, @unsafe.Pointer p) {
         var s = Linkinfo.Sects[i];
         if (!((uintptr)s.Start <= (uintptr)p && (uintptr)p < (uintptr)s.End)) {
             t.Errorf("checktest.%s (%#x) not in section #%d (%#x..%#x)", name, @unsafe.Pointer.OrTypedNil(p), i, @unsafe.Pointer.OrTypedNil(s.Start), @unsafe.Pointer.OrTypedNil(s.End));
@@ -182,7 +182,7 @@ public static void TestIntegrityCheckInfo(ж<testing.T> t) {
     sect(3, dataˢ, @unsafe.Pointer.FromPinnedBox(checktest.ᏑDATA));
 
     // Check that some symbols are not in FIPS sections.
-    void no(@string name, @unsafe.Pointer p, params ꓸꓸꓸnint ixʗp) {
+    [GoFunc("TestIntegrityCheckInfo.func2")] void no(@string name, @unsafe.Pointer p, params ꓸꓸꓸnint ixʗp) {
         var ix = ixʗp.sslice();
         foreach (var (_, i) in range(ix)) {
             var s = Linkinfo.Sects[i];

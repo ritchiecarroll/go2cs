@@ -93,7 +93,7 @@ internal static void test(ж<testing.T> t, global::go.go.doc_package.Mode mode) 
             t.Fatal(errΔ1);
         }
         var rxʗ1 = rx;
-        filter = (fs.FileInfo fi) => isGoFile(fi) && rxʗ1.MatchString(fi.Name());
+        filter = [GoFunc("test.func1")] (fs.FileInfo fi) => isGoFile(fi) && rxʗ1.MatchString(fi.Name());
     }
 
     // get packages
@@ -107,7 +107,7 @@ internal static void test(ж<testing.T> t, global::go.go.doc_package.Mode mode) 
     foreach (var (_, pkg) in pkgs) {
         var fsetʗ1 = fset;
         var pkgʗ1 = pkg;
-        t.Run(pkg.Name, (ж<testing.T> tΔ1) => {
+        t.Run(pkg.Name, [GoFunc("test.func2")] (ж<testing.T> tΔ1) => {
             var filesΔ1ᴷ = new stackAppend<ж<ast.File>>();
             @string importPath = dataDir + "/" + pkgʗ1.Name;
             slice<ж<ast.File>> filesΔ1 = default;
@@ -121,7 +121,8 @@ internal static void test(ж<testing.T> t, global::go.go.doc_package.Mode mode) 
 
             // golden files always use / in filenames - canonicalize them
             foreach (var (i, filename) in range(doc.Filenames)) {
-                doc.Filenames[i] = filepath.ToSlash(filename);
+                var evalᴛ1 = filepath.ToSlash(filename);
+                doc.Filenames[i] = evalᴛ1;
             }
 
             // print documentation
@@ -163,13 +164,13 @@ internal static ref readonly @string allMethodsˢ => ref allMethodsˢᵇ;
 private static readonly @string allMethodsˢᵇ = "AllMethods"u8;
 
 public static void Test(ж<testing.T> t) {
-    t.Run(defaultˢ, (ж<testing.T> tΔ1) => {
+    t.Run(defaultˢ, [GoFunc("Test.func1")] (ж<testing.T> tΔ1) => {
         test(tΔ1, 0);
     });
-    t.Run(allDeclsˢ, (ж<testing.T> tΔ2) => {
+    t.Run(allDeclsˢ, [GoFunc("Test.func2")] (ж<testing.T> tΔ2) => {
         test(tΔ2, AllDecls);
     });
-    t.Run(allMethodsˢ, (ж<testing.T> tΔ3) => {
+    t.Run(allMethodsˢ, [GoFunc("Test.func3")] (ж<testing.T> tΔ3) => {
         test(tΔ3, AllMethods);
     });
 }
@@ -207,7 +208,7 @@ public static void TestFuncs(ж<testing.T> t) {
         }
     }
 
-    var compareFuncs = (ж<testing.T> tΔ1, @string msg, ж<global::go.go.doc_package.Func> got, ж<global::go.go.doc_package.Func> want) => {
+    var compareFuncs = [GoFunc("TestFuncs.func1")] (ж<testing.T> tΔ1, @string msg, ж<global::go.go.doc_package.Func> got, ж<global::go.go.doc_package.Func> want) => {
         // ignore Decl and Examples
         got.Decl = default;
         got.Examples = default;
@@ -218,7 +219,7 @@ public static void TestFuncs(ж<testing.T> t) {
 
     compareSlices(t, funcsˢ, doc.Funcs, funcsPackage.Funcs, compareFuncs);
     var compareFuncsʗ1 = compareFuncs;
-    compareSlices(t, typesˢ, doc.Types, funcsPackage.Types, (ж<testing.T> tΔ2, @string msg, ж<global::go.go.doc_package.Type> got, ж<global::go.go.doc_package.Type> want) => {
+    compareSlices(t, typesˢ, doc.Types, funcsPackage.Types, [GoFunc("TestFuncs.func2")] (ж<testing.T> tΔ2, @string msg, ж<global::go.go.doc_package.Type> got, ж<global::go.go.doc_package.Type> want) => {
         if (got.Name != want.Name) {
             tΔ2.Errorf("%s.Name: got %q, want %q", msg, got.Name, want.Name);
         } else {

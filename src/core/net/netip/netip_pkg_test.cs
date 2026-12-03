@@ -242,20 +242,19 @@ public static void TestParseIPError(ж<testing.T> t) {
         ref var test = ref heap(new TestParseIPError_tests(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        t.Run(test.ip, (ж<testing.T> tΔ1) => {
-            var (_, err) = ParseAddr(testʗ1.ip);
+        t.Run(test.ip, [GoFunc("TestParseIPError.func1")] (ж<testing.T> tΔ1) => {
+            var (_, err) = ParseAddr(Ꮡtest.Value.ip);
             if (err == nil) {
                 tΔ1.Fatal(noErrorˢ);
             }
             var (_, ok) = err._<parseAddrError>(ᐧ); if (!ok) {
                 tΔ1.Errorf("error type is %T, want parseIPError", err);
             }
-            if (testʗ1.errstr == ""u8) {
-                testʗ1.errstr = unableToParseIpˢ;
+            if (Ꮡtest.Value.errstr == ""u8) {
+                Ꮡtest.Value.errstr = unableToParseIpˢ;
             }
-            @string got = err.Error(); if (!strings.Contains(got, testʗ1.errstr)) {
-                tΔ1.Errorf("error is missing substring %q: %s", testʗ1.errstr, got);
+            @string got = err.Error(); if (!strings.Contains(got, Ꮡtest.Value.errstr)) {
+                tΔ1.Errorf("error is missing substring %q: %s", Ꮡtest.Value.errstr, got);
             }
         });
     }
@@ -282,7 +281,7 @@ public static void TestParseAddrPort(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.@in, (ж<testing.T> tΔ1) => {
+        t.Run(test.@in, [GoFunc("TestParseAddrPort.func1")] (ж<testing.T> tΔ1) => {
             var (got, err) = ParseAddrPort(testʗ1.@in);
             if (err != nil) {
                 if (testʗ1.wantErr) {
@@ -299,7 +298,7 @@ public static void TestParseAddrPort(ж<testing.T> t) {
         });
 
         var testʗ2 = test;
-        t.Run(test.@in + "/AppendTo"u8, (ж<testing.T> tΔ2) => {
+        t.Run(test.@in + "/AppendTo"u8, [GoFunc("TestParseAddrPort.func2")] (ж<testing.T> tΔ2) => {
             var (got, err) = ParseAddrPort(testʗ2.@in);
             if (err == nil) {
                 testAppendToMarshal(tΔ2, got);
@@ -310,7 +309,7 @@ public static void TestParseAddrPort(ж<testing.T> t) {
         // ParseAddrPort and String. Divergent behavior are handled in
         // TestAddrPortMarshalUnmarshal.
         var testʗ3 = test;
-        t.Run(test.@in + "/Marshal"u8, (ж<testing.T> tΔ3) => {
+        t.Run(test.@in + "/Marshal"u8, [GoFunc("TestParseAddrPort.func3")] (ж<testing.T> tΔ3) => {
             ref var got = ref heap(new AddrPort(), out var Ꮡgot);
             @string jsin = @""""u8 + testʗ3.@in + @""""u8;
             var err = json.Unmarshal(slice<byte>(jsin), Ꮡgot);
@@ -349,7 +348,7 @@ public static void TestAddrPortMarshalUnmarshal(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.@in, (ж<testing.T> tΔ1) => {
+        t.Run(test.@in, [GoFunc("TestAddrPortMarshalUnmarshal.func1")] (ж<testing.T> tΔ1) => {
             @string orig = @""""u8 + testʗ1.@in + @""""u8;
 
             ref var ipp = ref heap(new AddrPort(), out var Ꮡipp);

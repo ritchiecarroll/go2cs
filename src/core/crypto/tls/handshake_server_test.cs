@@ -40,7 +40,6 @@ using hash = hash_package;
 using path;
 using rsa = go.crypto.rsa_package;
 using static go.crypto.tls_package;
-using static tls_internal_test_package;
 
 partial class tls_internal_test_package {
 
@@ -59,7 +58,7 @@ internal static partial void testFatal(ж<testing.T> t, error err) {
 internal static partial void testClientHelloFailure(ж<testing.T> t, ж<global::go.crypto.tls_package.Config> serverConfig, global::go.crypto.tls_package.handshakeMessage m, @string expectedSubStr) {
     var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("testClientHelloFailure.func1")] () => {
         var cli = Client(cʗ1, testConfig);
         var (chΔ1, ok) = m._<ж<global::go.crypto.tls_package.clientHelloMsg>>(ᐧ); if (ok) {
             cli.vers = chΔ1.vers;
@@ -263,7 +262,7 @@ public static partial void TestRenegotiationExtension(ж<testing.T> t) {
     var bufChanʗ1 = bufChan;
     var cʗ1 = c;
     var clientHelloʗ1 = clientHello;
-    goǃ(() => {
+    goǃ([GoFunc("TestRenegotiationExtension.func1")] () => {
         var cli = Client(cʗ1, testConfig);
         cli.vers = clientHelloʗ1.vers;
         var (_, errΔ1) = cli.writeHandshakeRecord(new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(clientHelloʗ1), default); if (errΔ1 != nil) {
@@ -328,7 +327,7 @@ public static partial void TestTLS12OnlyCipherSuites(ж<testing.T> t) {
     var cʗ1 = c;
     var clientHelloʗ1 = clientHello;
     var replyChanʗ1 = replyChan;
-    goǃ(() => {
+    goǃ([GoFunc("TestTLS12OnlyCipherSuites.func1")] () => {
         var cli = Client(cʗ1, testConfig);
         cli.vers = clientHelloʗ1.vers;
         var (_, errΔ1) = cli.writeHandshakeRecord(new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(clientHelloʗ1), default); if (errΔ1 != nil) {
@@ -394,7 +393,7 @@ public static void TestTLSPointFormats(ж<testing.T> t) {
             continue;
         }
         var ttʗ1 = tt;
-        t.Run(tt.name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTLSPointFormats.func1")] (ж<testing.T> tΔ1) => {
             var clientHello = Ꮡ(new clientHelloMsg(
                 vers: VersionTLS12,
                 random: new slice<byte>(32),
@@ -409,7 +408,7 @@ public static void TestTLSPointFormats(ж<testing.T> t) {
             var cʗ1 = c;
             var clientHelloʗ1 = clientHello;
             var replyChanʗ1 = replyChan;
-            goǃ(() => {
+            goǃ([GoFunc("TestTLSPointFormats.func1.1")] () => {
                 var clientConfig = testConfig.Clone();
                 clientConfig.Certificates = [new(ΔCertificate: [testRSA2048Certificate], PrivateKey: testRSA2048PrivateKey.OrTypedNil())];
                 var cli = Client(cʗ1, clientConfig);
@@ -456,7 +455,7 @@ public static void TestTLSPointFormats(ж<testing.T> t) {
 public static partial void TestAlertForwarding(ж<testing.T> t) {
     var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("TestAlertForwarding.func1")] () => {
         Client(cʗ1, testConfig).sendAlert(alertUnknownCA);
         cʗ1.Close();
     });
@@ -518,7 +517,7 @@ public static void TestCipherSuitePreference(ж<testing.T> t) {
             TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256],
         Certificates: testConfig.Certificates,
         MaxVersion: VersionTLS12,
-        GetConfigForClient: (ж<global::go.crypto.tls_package.ClientHelloInfo> chi) => {
+        GetConfigForClient: [GoFunc("TestCipherSuitePreference.func1")] (ж<global::go.crypto.tls_package.ClientHelloInfo> chi) => {
             if (chi.CipherSuites[0] != TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256) {
                 t.Error(theAdvertisedOrderShouldˢ);
             }
@@ -542,10 +541,10 @@ public static void TestCipherSuitePreference(ж<testing.T> t) {
 }
 
 public static void TestSCTHandshake(ж<testing.T> t) {
-    t.Run(tlSv12ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(tlSv12ˢ, [GoFunc("TestSCTHandshake.func1")] (ж<testing.T> tΔ1) => {
         testSCTHandshake(tΔ1, VersionTLS12);
     });
-    t.Run(tlSv13ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(tlSv13ˢ, [GoFunc("TestSCTHandshake.func2")] (ж<testing.T> tΔ2) => {
         testSCTHandshake(tΔ2, VersionTLS13);
     });
 }
@@ -580,10 +579,10 @@ internal static void testSCTHandshake(ж<testing.T> t, uint16 version) {
 }
 
 public static void TestCrossVersionResume(ж<testing.T> t) {
-    t.Run(tlSv12ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(tlSv12ˢ, [GoFunc("TestCrossVersionResume.func1")] (ж<testing.T> tΔ1) => {
         testCrossVersionResume(tΔ1, VersionTLS12);
     });
-    t.Run(tlSv13ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(tlSv13ˢ, [GoFunc("TestCrossVersionResume.func2")] (ж<testing.T> tΔ2) => {
         testCrossVersionResume(tΔ2, VersionTLS13);
     });
 }
@@ -680,215 +679,184 @@ internal partial struct serverTest {
 
 internal static slice<@string> defaultClientCommand = ["openssl", "s_client", "-no_ticket"];
 
-} partial class tls_internal_testᴛserverTest {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string tcpˢ => ref tcpˢᵇ;
-private static readonly @string tcpˢᵇ = "tcp"u8;
 internal static ref readonly @string timedOutWaitingForˢ2 => ref timedOutWaitingForˢ2ᵇ;
 private static readonly @string timedOutWaitingForˢ2ᵇ = "timed out waiting for connection from child process"u8;
 
 // connFromCommand starts opens a listening socket and starts the reference
 // client to connect to it. It returns a recordingConn that wraps the resulting
 // connection.
-internal static partial (ж<recordingConn> conn, ж<exec.Cmd> child, error err) connFromCommand(this ж<serverTest> Ꮡtest) {
-    ж<recordingConn> conn = default;
-    ж<exec.Cmd> child = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var test = ref Ꮡtest.DerefOrNull();
-        var commandᴷ = new stackAppend<@string>();
+internal static partial (ж<recordingConn> conn, ж<exec.Cmd> child, error err) connFromCommand⁔(/*this*/ ж<serverTest> Ꮡtest) { ж<recordingConn> conn = default; ж<exec.Cmd> child = default; error err = default; GoFrame ᒐ = default; try {
+    ref var test = ref Ꮡtest.DerefOrNull();
+    var commandᴷ = new stackAppend<@string>();
 
-        (var l, err) = net.ListenTCP(tcpˢ, Ꮡ(new net.TCPAddr(
-            IP: net.IPv4(127, 0, 0, 1),
-            Port: 0
-        )));
-        if (err != nil) {
-            (conn, child, err) = (default, default, err); goto ᒐdone;
-        }
-        var lʗ1 = l;
-        defer(() => lʗ1.Close(), ref ᒐ);
-
-        nint port = l.Addr()._<ж<net.TCPAddr>>().Port;
-
-        slice<@string> command = default;
-        command = appendꓸꓸꓸ(command, test.command);
-        if (len(command) == 0) {
-            command = defaultClientCommand;
-        }
-        command = append(commandᴷ, command, (@string)"-connect");
-        command = append(command, fmt.Sprintf("127.0.0.1:%d"u8, port));
-        var cmd = exec.Command(command[0], command[1..].ꓸꓸꓸ);
-        cmd.Stdin = default;
-        ref var output = ref heap(new bytes.Buffer(), out var Ꮡoutput);
-        cmd.Stdout = new tls_test_package.bytes_BufferжWriter(Ꮡoutput);
-        cmd.Stderr = new tls_test_package.bytes_BufferжWriter(Ꮡoutput);
-        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-            (conn, child, err) = (default, default, errΔ1); goto ᒐdone;
-        }
-
-        var connChan = new channel<any>(1);
-        var connChanʗ1 = connChan;
-        var lʗ2 = l;
-        goǃ(() => {
-            var (tcpConnΔ1, errΔ2) = lʗ2.Accept();
-            if (errΔ2 != nil) {
-                connChanʗ1.ᐸꟷ(errΔ2);
-                return;
-            }
-            connChanʗ1.ᐸꟷ(tcpConnΔ1);
-        });
-
-        net.Conn tcpConn = default;
-        var connChanᴛ1 = connChan;
-        var selᴛ3 = time.After(2 * time.Second);
-        switch (select(ᐸꟷ(connChanᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
-        case 0 when connChanᴛ1.ꟷᐳ(out var connOrError): {
-            var (errΔ3, ok) = connOrError._<error>(ᐧ); if (ok) {
-                (conn, child, err) = (default, default, errΔ3); goto ᒐdone;
-            }
-            tcpConn = connOrError._<net.Conn>();
-            break;
-        }
-        case 1 when selᴛ3.ꟷᐳ(out _): {
-            (conn, child, err) = (default, default, errors.New(timedOutWaitingForˢ2)); goto ᒐdone;
-        }}
-
-        var record = Ꮡ(new recordingConn(
-            Conn: tcpConn
-        ));
-
-        (conn, child, err) = (record, cmd, default);
+    (var l, err) = net.ListenTCP(tcpˢ, Ꮡ(new net.TCPAddr(
+        IP: net.IPv4(127, 0, 0, 1),
+        Port: 0
+    )));
+    if (err != nil) {
+        (conn, child, err) = (default, default, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (conn, child, err);
-}
+    var lʗ1 = l;
+    defer(() => lʗ1.Close(), ref ᒐ);
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string testdataˢ => ref testdataˢᵇ;
-private static readonly @string testdataˢᵇ = "testdata"u8;
+    nint port = l.Addr()._<ж<net.TCPAddr>>().Port;
 
-internal static @string dataPath(this ref serverTest test) {
+    slice<@string> command = default;
+    command = appendꓸꓸꓸ(command, test.command);
+    if (len(command) == 0) {
+        command = defaultClientCommand;
+    }
+    command = append(commandᴷ, command, (@string)"-connect");
+    command = append(command, fmt.Sprintf("127.0.0.1:%d"u8, port));
+    var cmd = exec.Command(command[0], command[1..].ꓸꓸꓸ);
+    cmd.Stdin = default;
+    ref var output = ref heap(new bytes.Buffer(), out var Ꮡoutput);
+    cmd.Stdout = new tls_test_package.bytes_BufferжWriter(Ꮡoutput);
+    cmd.Stderr = new tls_test_package.bytes_BufferжWriter(Ꮡoutput);
+    var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+        (conn, child, err) = (default, default, errΔ1); goto ᒐdone;
+    }
+
+    var connChan = new channel<any>(1);
+    var connChanʗ1 = connChan;
+    var lʗ2 = l;
+    goǃ([GoFunc("(*serverTest).connFromCommand.func1")] () => {
+        var (tcpConnΔ1, errΔ2) = lʗ2.Accept();
+        if (errΔ2 != nil) {
+            connChanʗ1.ᐸꟷ(errΔ2);
+            return;
+        }
+        connChanʗ1.ᐸꟷ(tcpConnΔ1);
+    });
+
+    net.Conn tcpConn = default;
+    var connChanᴛ1 = connChan;
+    var selᴛ3 = time.After(2 * time.Second);
+    switch (select(ᐸꟷ(connChanᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
+    case 0 when connChanᴛ1.ꟷᐳ(out var connOrError): {
+        var (errΔ3, ok) = connOrError._<error>(ᐧ); if (ok) {
+            (conn, child, err) = (default, default, errΔ3); goto ᒐdone;
+        }
+        tcpConn = connOrError._<net.Conn>();
+        break;
+    }
+    case 1 when selᴛ3.ꟷᐳ(out _): {
+        (conn, child, err) = (default, default, errors.New(timedOutWaitingForˢ2)); goto ᒐdone;
+    }}
+
+    var record = Ꮡ(new recordingConn(
+        Conn: tcpConn
+    ));
+
+    (conn, child, err) = (record, cmd, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (conn, child, err); }
+
+internal static @string dataPath⁔(/*this*/ ref serverTest test) {
     return filepath.Join(testdataˢ, "Server-" + test.name);
 }
 
-internal static (slice<slice<byte>> flows, error err) loadData(this ж<serverTest> Ꮡtest) {
-    slice<slice<byte>> flows = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var test = ref Ꮡtest.DerefOrNull();
+internal static (slice<slice<byte>> flows, error err) loadData⁔(/*this*/ ж<serverTest> Ꮡtest) { slice<slice<byte>> flows = default; error err = default; GoFrame ᒐ = default; try {
+    ref var test = ref Ꮡtest.DerefOrNull();
 
-        (var @in, err) = os.Open(test.dataPath());
+    (var @in, err) = os.Open(test.dataPath());
+    if (err != nil) {
+        (flows, err) = (default, err); goto ᒐdone;
+    }
+    var inʗ1 = @in;
+    defer(() => inʗ1.Close(), ref ᒐ);
+    (flows, err) = parseTestData(new tls_test_package.os_FileжReader(@in));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (flows, err); }
+
+internal static void run⁔(/*this*/ ж<serverTest> Ꮡtest, ж<testing.T> t, bool write) { GoFrame ᒐ = default; try {
+    ref var test = ref Ꮡtest.DerefOrNull();
+
+    net.Conn serverConn = default;
+    ж<recordingConn> recordingConn = default;
+    ж<exec.Cmd> childProcess = default;
+
+    if (write) {
+        error errΔ1 = default;
+        (recordingConn, childProcess, errΔ1) = Ꮡtest.connFromCommand();
+        if (errΔ1 != nil) {
+            t.Fatalf("Failed to start subcommand: %s", errΔ1);
+        }
+        serverConn = new tls_internal_test_package.recordingConnжConn(recordingConn);
+        var childProcessʗ1 = childProcess;
+        defer([GoFunc("(*serverTest).run.func1")] () => {
+            if (t.Failed()) {
+                t.Logf("OpenSSL output:\n\n%s", childProcessʗ1.Stdout);
+            }
+        }, ref ᒐ);
+    } else {
+        var (flows, errΔ2) = Ꮡtest.loadData();
+        if (errΔ2 != nil) {
+            var evalᴛ1 = test.dataPath();
+            t.Fatalf("Failed to load data from %s", evalᴛ1);
+        }
+        serverConn = new tls_internal_test_package.replayingConnжConn(Ꮡ(new replayingConn(t: new tls_test_package.testing_TжTB(t), flows: flows, reading: true)));
+    }
+    var config = test.config;
+    if (config == nil) {
+        config = testConfig;
+    }
+    var server = Server(serverConn, config);
+
+    var (_, err) = server.Write(slice<byte>("hello, world\n"u8));
+    if (len(test.expectHandshakeErrorIncluding) > 0) {
+        if (err == nil) {
+            t.Errorf("Error expected, but no error returned");
+        } else {
+            @string s = err.Error(); if (!strings.Contains(s, test.expectHandshakeErrorIncluding)) {
+                t.Errorf("Error expected containing '%s' but got '%s'", test.expectHandshakeErrorIncluding, s);
+            }
+        }
+    } else {
         if (err != nil) {
-            (flows, err) = (default, err); goto ᒐdone;
-        }
-        var inʗ1 = @in;
-        defer(() => inʗ1.Close(), ref ᒐ);
-        (flows, err) = parseTestData(new tls_test_package.os_FileжReader(@in));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (flows, err);
-}
-
-internal static void run(this ж<serverTest> Ꮡtest, ж<testing.T> t, bool write) {
-    GoFrame ᒐ = default;
-    try {
-        ref var test = ref Ꮡtest.DerefOrNull();
-
-        net.Conn serverConn = default;
-        ж<recordingConn> recordingConn = default;
-        ж<exec.Cmd> childProcess = default;
-
-        if (write) {
-            error errΔ1 = default;
-            (recordingConn, childProcess, errΔ1) = Ꮡtest.connFromCommand();
-            if (errΔ1 != nil) {
-                t.Fatalf("Failed to start subcommand: %s", errΔ1);
-            }
-            serverConn = new tls_internal_test_package.recordingConnжConn(recordingConn);
-            var childProcessʗ1 = childProcess;
-            defer(() => {
-                if (t.Failed()) {
-                    t.Logf("OpenSSL output:\n\n%s", childProcessʗ1.Stdout);
-                }
-            }, ref ᒐ);
-        } else {
-            var (flows, errΔ2) = Ꮡtest.loadData();
-            if (errΔ2 != nil) {
-                t.Fatalf("Failed to load data from %s", test.dataPath());
-            }
-            serverConn = new tls_internal_test_package.replayingConnжConn(Ꮡ(new replayingConn(t: new tls_test_package.testing_TжTB(t), flows: flows, reading: true)));
-        }
-        var config = test.config;
-        if (config == nil) {
-            config = testConfig;
-        }
-        var server = Server(serverConn, config);
-
-        var (_, err) = server.Write(slice<byte>("hello, world\n"u8));
-        if (len(test.expectHandshakeErrorIncluding) > 0) {
-            if (err == nil) {
-                t.Errorf("Error expected, but no error returned");
-            } else {
-                @string s = err.Error(); if (!strings.Contains(s, test.expectHandshakeErrorIncluding)) {
-                    t.Errorf("Error expected containing '%s' but got '%s'", test.expectHandshakeErrorIncluding, s);
-                }
-            }
-        } else {
-            if (err != nil) {
-                t.Logf("Error from Server.Write: '%s'", err);
-            }
-        }
-        server.Close();
-
-        var connState = server.ConnectionState();
-        var peerCerts = connState.PeerCertificates;
-        if (len(peerCerts) == len(test.expectedPeerCerts)) {
-            foreach (var (i, peerCert) in range(peerCerts)) {
-                var (block, _) = pem.Decode(slice<byte>(test.expectedPeerCerts[i]));
-                if (!bytes.Equal(block.Bytes, peerCert.Raw)) {
-                    t.Fatalf("%s: mismatch on peer cert %d", test.name, i + 1);
-                }
-            }
-        } else {
-            t.Fatalf("%s: mismatch on peer list length: %d (wanted) != %d (got)", test.name, len(test.expectedPeerCerts), len(peerCerts));
-        }
-
-        if (test.validate != nil && !t.Failed()) {
-            var errΔ3 = test.validate(connState); if (errΔ3 != nil) {
-                t.Fatalf("validate callback returned error: %s", errΔ3);
-            }
-        }
-
-        if (write) {
-            serverConn.Close();
-            @string path = test.dataPath();
-            var (@out, errΔ4) = os.OpenFile(path, (nint)((nint)(nint)(os.O_WRONLY | os.O_CREATE) | os.O_TRUNC), 420);
-            if (errΔ4 != nil) {
-                t.Fatalf("Failed to create output file: %s", errΔ4);
-            }
-            var outʗ1 = @out;
-            defer(() => outʗ1.Close(), ref ᒐ);
-            (~recordingConn).Conn.Close();
-            if (len(recordingConn.flows) < 3) {
-                if (len(test.expectHandshakeErrorIncluding) == 0) {
-                    t.Fatalf("Handshake failed");
-                }
-            }
-            recordingConn.WriteTo(new os.FileжWriter(@out));
-            t.Logf("Wrote %s\n", path);
-            childProcess.Wait();
+            t.Logf("Error from Server.Write: '%s'", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    server.Close();
 
-} partial class tls_internal_test_package {
+    var connState = server.ConnectionState();
+    var peerCerts = connState.PeerCertificates;
+    if (len(peerCerts) == len(test.expectedPeerCerts)) {
+        foreach (var (i, peerCert) in range(peerCerts)) {
+            var (block, _) = pem.Decode(slice<byte>(test.expectedPeerCerts[i]));
+            if (!bytes.Equal(block.Bytes, peerCert.Raw)) {
+                t.Fatalf("%s: mismatch on peer cert %d", test.name, i + 1);
+            }
+        }
+    } else {
+        t.Fatalf("%s: mismatch on peer list length: %d (wanted) != %d (got)", test.name, len(test.expectedPeerCerts), len(peerCerts));
+    }
+
+    if (test.validate != nil && !t.Failed()) {
+        var errΔ3 = test.validate(connState); if (errΔ3 != nil) {
+            t.Fatalf("validate callback returned error: %s", errΔ3);
+        }
+    }
+
+    if (write) {
+        serverConn.Close();
+        @string path = test.dataPath();
+        var (@out, errΔ4) = os.OpenFile(path, (nint)((nint)(nint)(os.O_WRONLY | os.O_CREATE) | os.O_TRUNC), 420);
+        if (errΔ4 != nil) {
+            t.Fatalf("Failed to create output file: %s", errΔ4);
+        }
+        var outʗ1 = @out;
+        defer(() => outʗ1.Close(), ref ᒐ);
+        (~recordingConn).Conn.Close();
+        if (len(recordingConn.flows) < 3) {
+            if (len(test.expectHandshakeErrorIncluding) == 0) {
+                t.Fatalf("Handshake failed");
+            }
+        }
+        recordingConn.WriteTo(new os.FileжWriter(@out));
+        t.Logf("Wrote %s\n", path);
+        childProcess.Wait();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void runServerTestForVersion(ж<testing.T> t, ж<serverTest> Ꮡtemplate, @string version, @string option) {
     ref var template = ref Ꮡtemplate.DerefOrNull();
@@ -1047,7 +1015,7 @@ public static void TestHandshakeServerHelloRetryRequest(ж<testing.T> t) {
     bool getCertificateCalled = default;
     ref var eeCert = ref heap<global::go.crypto.tls_package.Certificate>(config.Certificates[0], out var ᏑeeCert);
     config.Certificates = default;
-    config.GetCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
+    config.GetCertificate = [GoFunc("TestHandshakeServerHelloRetryRequest.func1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
         getCertificateCalled = true;
         clientHelloInfoHRR = clientHello.HelloRetryRequest;
         return (ᏑeeCert, default);
@@ -1057,7 +1025,7 @@ public static void TestHandshakeServerHelloRetryRequest(ж<testing.T> t) {
         name: "HelloRetryRequest",
         command: ["openssl", "s_client", "-no_ticket", "-ciphersuites", "TLS_CHACHA20_POLY1305_SHA256", "-curves", "X25519:P-256"],
         config: config,
-        validate: error (global::go.crypto.tls_package.ConnectionState cs) => {
+        validate: [GoFunc("TestHandshakeServerHelloRetryRequest.func2")] error (global::go.crypto.tls_package.ConnectionState cs) => {
             if (!cs.HelloRetryRequest) {
                 return errors.New(expectedˢ);
             }
@@ -1092,7 +1060,7 @@ public static void TestHandshakeServerKeySharePreference(ж<testing.T> t) {
     bool getCertificateCalled = default;
     ref var eeCert = ref heap<global::go.crypto.tls_package.Certificate>(config.Certificates[0], out var ᏑeeCert);
     config.Certificates = default;
-    config.GetCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
+    config.GetCertificate = [GoFunc("TestHandshakeServerKeySharePreference.func1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
         getCertificateCalled = true;
         clientHelloInfoHRR = clientHello.HelloRetryRequest;
         return (ᏑeeCert, default);
@@ -1102,7 +1070,7 @@ public static void TestHandshakeServerKeySharePreference(ж<testing.T> t) {
         name: "KeySharePreference",
         command: ["openssl", "s_client", "-no_ticket", "-ciphersuites", "TLS_CHACHA20_POLY1305_SHA256", "-curves", "P-256:X25519"],
         config: config,
-        validate: error (global::go.crypto.tls_package.ConnectionState cs) => {
+        validate: [GoFunc("TestHandshakeServerKeySharePreference.func2")] error (global::go.crypto.tls_package.ConnectionState cs) => {
             if (cs.HelloRetryRequest) {
                 return errors.New(unexpectedˢ);
             }
@@ -1128,7 +1096,7 @@ public static void TestHandshakeServerALPN(ж<testing.T> t) {
         // version that supports the -alpn flag.
         command: ["openssl", "s_client", "-alpn", "proto2,proto1", "-cipher", "ECDHE-RSA-CHACHA20-POLY1305", "-ciphersuites", "TLS_CHACHA20_POLY1305_SHA256"],
         config: config,
-        validate: error (global::go.crypto.tls_package.ConnectionState state) => {
+        validate: [GoFunc("TestHandshakeServerALPN.func1")] error (global::go.crypto.tls_package.ConnectionState state) => {
             // The server's preferences should override the client.
             if (state.NegotiatedProtocol != "proto1"u8) {
                 return fmt.Errorf("Got protocol %q, wanted proto1"u8, state.NegotiatedProtocol);
@@ -1166,7 +1134,7 @@ public static void TestHandshakeServerALPNNotConfigured(ж<testing.T> t) {
         // version that supports the -alpn flag.
         command: ["openssl", "s_client", "-alpn", "proto2,proto1", "-cipher", "ECDHE-RSA-CHACHA20-POLY1305", "-ciphersuites", "TLS_CHACHA20_POLY1305_SHA256"],
         config: config,
-        validate: error (global::go.crypto.tls_package.ConnectionState state) => {
+        validate: [GoFunc("TestHandshakeServerALPNNotConfigured.func1")] error (global::go.crypto.tls_package.ConnectionState state) => {
             if (state.NegotiatedProtocol != ""u8) {
                 return fmt.Errorf("Got protocol %q, wanted nothing"u8, state.NegotiatedProtocol);
             }
@@ -1187,7 +1155,7 @@ public static void TestHandshakeServerALPNFallback(ж<testing.T> t) {
         // version that supports the -alpn flag.
         command: ["openssl", "s_client", "-alpn", "proto3,http/1.1,proto4", "-cipher", "ECDHE-RSA-CHACHA20-POLY1305", "-ciphersuites", "TLS_CHACHA20_POLY1305_SHA256"],
         config: config,
-        validate: error (global::go.crypto.tls_package.ConnectionState state) => {
+        validate: [GoFunc("TestHandshakeServerALPNFallback.func1")] error (global::go.crypto.tls_package.ConnectionState state) => {
             if (state.NegotiatedProtocol != ""u8) {
                 return fmt.Errorf("Got protocol %q, wanted nothing"u8, state.NegotiatedProtocol);
             }
@@ -1218,7 +1186,7 @@ public static void TestHandshakeServerSNIGetCertificate(ж<testing.T> t) {
     var nameToCert = config.NameToCertificate;
     config.NameToCertificate = default;
     var nameToCertʗ1 = nameToCert;
-    config.GetCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
+    config.GetCertificate = [GoFunc("TestHandshakeServerSNIGetCertificate.func1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
         var cert = nameToCertʗ1[clientHello.ServerName];
         return (cert, default);
     };
@@ -1237,7 +1205,7 @@ public static void TestHandshakeServerSNIGetCertificate(ж<testing.T> t) {
 public static void TestHandshakeServerSNIGetCertificateNotFound(ж<testing.T> t) {
     var config = testConfig.Clone();
 
-    config.GetCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => (default, default);
+    config.GetCertificate = [GoFunc("TestHandshakeServerSNIGetCertificateNotFound.func1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => (default, default);
     var test = Ꮡ(new serverTest(
         name: "SNI-GetCertificateNotFound",
         command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA", "-servername", "snitest.com"],
@@ -1268,15 +1236,18 @@ public static void TestHandshakeServerGetCertificateExtensions(ж<testing.T> t) 
         vers = vᴛ1;
 
         var versʗ1 = vers;
-        t.Run(fmt.Sprintf("TLS version %04x"u8, vers), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("TLS version %04x"u8, vers), [GoFunc("TestHandshakeServerGetCertificateExtensions.func1")] (ж<testing.T> tΔ1) => {
             var (pk, _) = ecdh.P256().GenerateKey(rand.Reader);
+            var evalᴛ1 = new slice<byte>(32);
+            var evalᴛ2 = pk.PublicKey();
+            var evalᴛ3 = evalᴛ2.Bytes();
             var clientHello = Ꮡ(new clientHelloMsg(
                 vers: versʗ1,
-                random: new slice<byte>(32),
+                random: evalᴛ1,
                 cipherSuites: [TLS_AES_128_GCM_SHA256],
                 compressionMethods: [compressionNone],
                 serverName: "test",
-                keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: CurveP256, data: pk.PublicKey().Bytes())]),
+                keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: CurveP256, data: evalᴛ3)]),
                 supportedCurves: [CurveP256],
                 supportedSignatureAlgorithms: [ECDSAWithP256AndSHA256]
             ));
@@ -1299,7 +1270,7 @@ public static void TestHandshakeServerGetCertificateExtensions(ж<testing.T> t) 
             slices.Sort<slice<uint16>, uint16>(ᏑexpectedExtensions.ValueSlot);
 
             var serverConfig = testConfig.Clone();
-            serverConfig.GetCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHelloΔ1) => {
+            serverConfig.GetCertificate = [GoFunc("TestHandshakeServerGetCertificateExtensions.func1.1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHelloΔ1) => {
                 if (!slices.Equal<slice<uint16>, uint16>(ᏑexpectedExtensions.ValueSlot, clientHelloΔ1.Extensions)) {
                     tΔ1.Errorf("expected extensions on ClientHelloInfo (%v) to match clientHelloMsg (%v)", ᏑexpectedExtensions.ValueSlot, clientHelloΔ1.Extensions);
                 }
@@ -1326,7 +1297,7 @@ public static void TestHandshakeServerSNIGetCertificateError(ж<testing.T> t) {
     @string errMsg = errMsgᶜ1;
 
     var serverConfig = testConfig.Clone();
-    serverConfig.GetCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHelloΔ1) => (default, errors.New(errMsg));
+    serverConfig.GetCertificate = [GoFunc("TestHandshakeServerSNIGetCertificateError.func1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHelloΔ1) => (default, errors.New(errMsg));
 
     var clientHello = Ꮡ(new clientHelloMsg(
         vers: VersionTLS12,
@@ -1352,7 +1323,7 @@ public static void TestHandshakeServerEmptyCertificates(ж<testing.T> t) {
     @string errMsg = errMsgᶜ2;
 
     var serverConfig = testConfig.Clone();
-    serverConfig.GetCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHelloΔ1) => (default, errors.New(errMsg));
+    serverConfig.GetCertificate = [GoFunc("TestHandshakeServerEmptyCertificates.func1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHelloΔ1) => (default, errors.New(errMsg));
     serverConfig.Certificates = default;
 
     var clientHello = Ꮡ(new clientHelloMsg(
@@ -1380,99 +1351,89 @@ public static void TestHandshakeServerEmptyCertificates(ж<testing.T> t) {
 internal static ref readonly @string didNotResumeˢ => ref didNotResumeˢᵇ;
 private static readonly @string didNotResumeˢᵇ = "did not resume"u8;
 
-public static void TestServerResumption(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string sessionFilePath = tempFile(""u8);
-        defer(os.Remove, sessionFilePath, ref ᒐ);
+public static void TestServerResumption(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string sessionFilePath = tempFile(""u8);
+    defer(os.Remove, sessionFilePath, ref ᒐ);
 
-        var testIssue = Ꮡ(new serverTest(
-            name: "IssueTicket",
-            command: ["openssl", "s_client", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256", "-sess_out", sessionFilePath],
-            wait: true
-        ));
-        var testResume = Ꮡ(new serverTest(
-            name: "Resume",
-            command: ["openssl", "s_client", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256", "-sess_in", sessionFilePath],
-            validate: error (global::go.crypto.tls_package.ConnectionState state) => {
-                if (!state.DidResume) {
-                    return errors.New(didNotResumeˢ);
-                }
-                return default;
+    var testIssue = Ꮡ(new serverTest(
+        name: "IssueTicket",
+        command: ["openssl", "s_client", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256", "-sess_out", sessionFilePath],
+        wait: true
+    ));
+    var testResume = Ꮡ(new serverTest(
+        name: "Resume",
+        command: ["openssl", "s_client", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256", "-sess_in", sessionFilePath],
+        validate: [GoFunc("TestServerResumption.func1")] error (global::go.crypto.tls_package.ConnectionState state) => {
+            if (!state.DidResume) {
+                return errors.New(didNotResumeˢ);
             }
-        ));
+            return default;
+        }
+    ));
 
-        runServerTestTLS12(t, testIssue);
-        runServerTestTLS12(t, testResume);
+    runServerTestTLS12(t, testIssue);
+    runServerTestTLS12(t, testResume);
 
-        runServerTestTLS13(t, testIssue);
-        runServerTestTLS13(t, testResume);
+    runServerTestTLS13(t, testIssue);
+    runServerTestTLS13(t, testResume);
 
-        var config = testConfig.Clone();
-        config.CurvePreferences = [CurveP256];
+    var config = testConfig.Clone();
+    config.CurvePreferences = [CurveP256];
 
-        var testResumeHRR = Ꮡ(new serverTest(
-            name: "Resume-HelloRetryRequest",
-            command: ["openssl", "s_client", "-curves", "X25519:P-256", "-cipher", "AES128-SHA", "-ciphersuites",
-                "TLS_AES_128_GCM_SHA256", "-sess_in", sessionFilePath],
-            config: config,
-            validate: error (global::go.crypto.tls_package.ConnectionState state) => {
-                if (!state.DidResume) {
-                    return errors.New(didNotResumeˢ);
-                }
-                return default;
+    var testResumeHRR = Ꮡ(new serverTest(
+        name: "Resume-HelloRetryRequest",
+        command: ["openssl", "s_client", "-curves", "X25519:P-256", "-cipher", "AES128-SHA", "-ciphersuites",
+            "TLS_AES_128_GCM_SHA256", "-sess_in", sessionFilePath],
+        config: config,
+        validate: [GoFunc("TestServerResumption.func2")] error (global::go.crypto.tls_package.ConnectionState state) => {
+            if (!state.DidResume) {
+                return errors.New(didNotResumeˢ);
             }
-        ));
+            return default;
+        }
+    ));
 
-        runServerTestTLS13(t, testResumeHRR);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    runServerTestTLS13(t, testResumeHRR);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string resumedWithˢ => ref resumedWithˢᵇ;
 private static readonly @string resumedWithˢᵇ = "resumed with SessionTicketsDisabled"u8;
 
-public static void TestServerResumptionDisabled(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string sessionFilePath = tempFile(""u8);
-        defer(os.Remove, sessionFilePath, ref ᒐ);
+public static void TestServerResumptionDisabled(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string sessionFilePath = tempFile(""u8);
+    defer(os.Remove, sessionFilePath, ref ᒐ);
 
-        var config = testConfig.Clone();
+    var config = testConfig.Clone();
 
-        var testIssue = Ꮡ(new serverTest(
-            name: "IssueTicketPreDisable",
-            command: ["openssl", "s_client", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256", "-sess_out", sessionFilePath],
-            config: config,
-            wait: true
-        ));
-        var testResume = Ꮡ(new serverTest(
-            name: "ResumeDisabled",
-            command: ["openssl", "s_client", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256", "-sess_in", sessionFilePath],
-            config: config,
-            validate: error (global::go.crypto.tls_package.ConnectionState state) => {
-                if (state.DidResume) {
-                    return errors.New(resumedWithˢ);
-                }
-                return default;
+    var testIssue = Ꮡ(new serverTest(
+        name: "IssueTicketPreDisable",
+        command: ["openssl", "s_client", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256", "-sess_out", sessionFilePath],
+        config: config,
+        wait: true
+    ));
+    var testResume = Ꮡ(new serverTest(
+        name: "ResumeDisabled",
+        command: ["openssl", "s_client", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256", "-sess_in", sessionFilePath],
+        config: config,
+        validate: [GoFunc("TestServerResumptionDisabled.func1")] error (global::go.crypto.tls_package.ConnectionState state) => {
+            if (state.DidResume) {
+                return errors.New(resumedWithˢ);
             }
-        ));
+            return default;
+        }
+    ));
 
-        config.SessionTicketsDisabled = false;
-        runServerTestTLS12(t, testIssue);
-        config.SessionTicketsDisabled = true;
-        runServerTestTLS12(t, testResume);
+    config.SessionTicketsDisabled = false;
+    runServerTestTLS12(t, testIssue);
+    config.SessionTicketsDisabled = true;
+    runServerTestTLS12(t, testResume);
 
-        config.SessionTicketsDisabled = false;
-        runServerTestTLS13(t, testIssue);
-        config.SessionTicketsDisabled = true;
-        runServerTestTLS13(t, testResume);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    config.SessionTicketsDisabled = false;
+    runServerTestTLS13(t, testIssue);
+    config.SessionTicketsDisabled = true;
+    runServerTestTLS13(t, testResume);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestFallbackSCSV(ж<testing.T> t) {
     ref var serverConfig = ref heap<global::go.crypto.tls_package.Config>(new Config(
@@ -1494,7 +1455,7 @@ public static void TestHandshakeServerExportKeyingMaterial(ж<testing.T> t) {
         name: "ExportKeyingMaterial",
         command: ["openssl", "s_client", "-cipher", "ECDHE-RSA-AES256-SHA", "-ciphersuites", "TLS_CHACHA20_POLY1305_SHA256"],
         config: testConfig.Clone(),
-        validate: error (global::go.crypto.tls_package.ConnectionState state) => {
+        validate: [GoFunc("TestHandshakeServerExportKeyingMaterial.func1")] error (global::go.crypto.tls_package.ConnectionState state) => {
             var (km, err) = state.ExportKeyingMaterial(testˢ, default, 42); if (err != nil) {
                 return fmt.Errorf("ExportKeyingMaterial failed: %v"u8, err);
             } else if (len(km) != 42) {
@@ -1565,7 +1526,7 @@ internal static partial void benchmarkHandshakeServer(ж<testing.B> Ꮡb, uint16
     var (clientConn, serverConn) = localPipe(new tls_test_package.testing_BжTB(Ꮡb));
     serverConn = new tls_internal_test_package.recordingConnжConn(Ꮡ(new recordingConn(Conn: serverConn)));
     var clientConnʗ1 = clientConn;
-    goǃ(() => {
+    goǃ([GoFunc("benchmarkHandshakeServer.func1")] () => {
         var configΔ1 = testConfig.Clone();
         configΔ1.MaxVersion = version;
         configΔ1.CurvePreferences = [curve];
@@ -1603,135 +1564,126 @@ private static readonly @string ecdheP521EcdsaP521ˢᵇ = "ECDHE-P521-ECDSA-P521
 internal static readonly object testEcdsaKeyDoesnTUseˢ = (@string)"test ECDSA key doesn't use curve P-521"u8;
 
 public static void BenchmarkHandshakeServer(ж<testing.B> b) {
-    b.Run(rsaˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ1) => {
+    b.Run(rsaˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkHandshakeServer.func1")] (ж<testing.B> bΔ1) => {
         benchmarkHandshakeServer(bΔ1, VersionTLS12, TLS_RSA_WITH_AES_128_GCM_SHA256,
             0, testRSACertificate, testRSAPrivateKey.OrTypedNil());
     });
-    b.Run(ecdheP256Rsaˢ, (ж<testing.B> bΔ2) => {
-        bΔ2.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ3) => {
+    b.Run(ecdheP256Rsaˢ, [GoFunc("BenchmarkHandshakeServer.func2")] (ж<testing.B> bΔ2) => {
+        bΔ2.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkHandshakeServer.func2.1")] (ж<testing.B> bΔ3) => {
             benchmarkHandshakeServer(bΔ3, VersionTLS13, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
                 CurveP256, testRSACertificate, testRSAPrivateKey.OrTypedNil());
         });
-        bΔ2.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ4) => {
+        bΔ2.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkHandshakeServer.func2.2")] (ж<testing.B> bΔ4) => {
             benchmarkHandshakeServer(bΔ4, VersionTLS12, TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
                 CurveP256, testRSACertificate, testRSAPrivateKey.OrTypedNil());
         });
     });
-    b.Run(ecdheP256EcdsaP256ˢ, (ж<testing.B> bΔ5) => {
-        bΔ5.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ6) => {
+    b.Run(ecdheP256EcdsaP256ˢ, [GoFunc("BenchmarkHandshakeServer.func3")] (ж<testing.B> bΔ5) => {
+        bΔ5.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkHandshakeServer.func3.1")] (ж<testing.B> bΔ6) => {
             benchmarkHandshakeServer(bΔ6, VersionTLS13, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
                 CurveP256, testP256Certificate, testP256PrivateKey.OrTypedNil());
         });
-        bΔ5.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ7) => {
+        bΔ5.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkHandshakeServer.func3.2")] (ж<testing.B> bΔ7) => {
             benchmarkHandshakeServer(bΔ7, VersionTLS12, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
                 CurveP256, testP256Certificate, testP256PrivateKey.OrTypedNil());
         });
     });
-    b.Run(ecdheX25519EcdsaP256ˢ, (ж<testing.B> bΔ8) => {
-        bΔ8.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ9) => {
+    b.Run(ecdheX25519EcdsaP256ˢ, [GoFunc("BenchmarkHandshakeServer.func4")] (ж<testing.B> bΔ8) => {
+        bΔ8.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkHandshakeServer.func4.1")] (ж<testing.B> bΔ9) => {
             benchmarkHandshakeServer(bΔ9, VersionTLS13, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
                 X25519, testP256Certificate, testP256PrivateKey.OrTypedNil());
         });
-        bΔ8.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ10) => {
+        bΔ8.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkHandshakeServer.func4.2")] (ж<testing.B> bΔ10) => {
             benchmarkHandshakeServer(bΔ10, VersionTLS12, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
                 X25519, testP256Certificate, testP256PrivateKey.OrTypedNil());
         });
     });
-    b.Run(ecdheP521EcdsaP521ˢ, (ж<testing.B> bΔ11) => {
-        if (!AreEqual(testECDSAPrivateKey.PublicKey.Curve, elliptic.P521())) {
+    b.Run(ecdheP521EcdsaP521ˢ, [GoFunc("BenchmarkHandshakeServer.func5")] (ж<testing.B> bΔ11) => {
+        var evalᴛ1 = elliptic.P521();
+        if (!AreEqual(testECDSAPrivateKey.PublicKey.Curve, evalᴛ1)) {
             bΔ11.Fatal(testEcdsaKeyDoesnTUseˢ);
         }
-        bΔ11.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ12) => {
+        bΔ11.Run(tlSv13ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkHandshakeServer.func5.1")] (ж<testing.B> bΔ12) => {
             benchmarkHandshakeServer(bΔ12, VersionTLS13, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
                 CurveP521, testECDSACertificate, testECDSAPrivateKey.OrTypedNil());
         });
-        bΔ11.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ13) => {
+        bΔ11.Run(tlSv12ˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkHandshakeServer.func5.2")] (ж<testing.B> bΔ13) => {
             benchmarkHandshakeServer(bΔ13, VersionTLS12, TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
                 CurveP521, testECDSACertificate, testECDSAPrivateKey.OrTypedNil());
         });
     });
 }
 
-public static void TestClientAuth(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string certPath = default;
-        @string keyPath = default;
-        @string ecdsaCertPath = default;
-        @string ecdsaKeyPath = default;
-        @string ed25519CertPath = default;
-        @string ed25519KeyPath = default;
+public static void TestClientAuth(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string certPath = default, keyPath = default, ecdsaCertPath = default, ecdsaKeyPath = default, ed25519CertPath = default, ed25519KeyPath = default;
 
-        if (update.Value) {
-            certPath = tempFile(clientCertificatePEM);
-            defer(os.Remove, certPath, ref ᒐ);
-            keyPath = tempFile(clientKeyPEM);
-            defer(os.Remove, keyPath, ref ᒐ);
-            ecdsaCertPath = tempFile(clientECDSACertificatePEM);
-            defer(os.Remove, ecdsaCertPath, ref ᒐ);
-            ecdsaKeyPath = tempFile(clientECDSAKeyPEM);
-            defer(os.Remove, ecdsaKeyPath, ref ᒐ);
-            ed25519CertPath = tempFile(clientEd25519CertificatePEM);
-            defer(os.Remove, ed25519CertPath, ref ᒐ);
-            ed25519KeyPath = tempFile(clientEd25519KeyPEM);
-            defer(os.Remove, ed25519KeyPath, ref ᒐ);
-        } else {
-            t.Parallel();
-        }
-
-        var config = testConfig.Clone();
-        config.ClientAuth = RequestClientCert;
-
-        var test = Ꮡ(new serverTest(
-            name: "ClientAuthRequestedNotGiven",
-            command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256"],
-            config: config
-        ));
-        runServerTestTLS12(t, test);
-        runServerTestTLS13(t, test);
-
-        test = Ꮡ(new serverTest(
-            name: "ClientAuthRequestedAndGiven",
-            command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256",
-                "-cert", certPath, "-key", keyPath, "-client_sigalgs", "rsa_pss_rsae_sha256"],
-            config: config,
-            expectedPeerCerts: [clientCertificatePEM]
-        ));
-        runServerTestTLS12(t, test);
-        runServerTestTLS13(t, test);
-
-        test = Ꮡ(new serverTest(
-            name: "ClientAuthRequestedAndECDSAGiven",
-            command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256",
-                "-cert", ecdsaCertPath, "-key", ecdsaKeyPath],
-            config: config,
-            expectedPeerCerts: [clientECDSACertificatePEM]
-        ));
-        runServerTestTLS12(t, test);
-        runServerTestTLS13(t, test);
-
-        test = Ꮡ(new serverTest(
-            name: "ClientAuthRequestedAndEd25519Given",
-            command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256",
-                "-cert", ed25519CertPath, "-key", ed25519KeyPath],
-            config: config,
-            expectedPeerCerts: [clientEd25519CertificatePEM]
-        ));
-        runServerTestTLS12(t, test);
-        runServerTestTLS13(t, test);
-
-        test = Ꮡ(new serverTest(
-            name: "ClientAuthRequestedAndPKCS1v15Given",
-            command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA",
-                "-cert", certPath, "-key", keyPath, "-client_sigalgs", "rsa_pkcs1_sha256"],
-            config: config,
-            expectedPeerCerts: [clientCertificatePEM]
-        ));
-        runServerTestTLS12(t, test);
+    if (update.Value) {
+        certPath = tempFile(clientCertificatePEM);
+        defer(os.Remove, certPath, ref ᒐ);
+        keyPath = tempFile(clientKeyPEM);
+        defer(os.Remove, keyPath, ref ᒐ);
+        ecdsaCertPath = tempFile(clientECDSACertificatePEM);
+        defer(os.Remove, ecdsaCertPath, ref ᒐ);
+        ecdsaKeyPath = tempFile(clientECDSAKeyPEM);
+        defer(os.Remove, ecdsaKeyPath, ref ᒐ);
+        ed25519CertPath = tempFile(clientEd25519CertificatePEM);
+        defer(os.Remove, ed25519CertPath, ref ᒐ);
+        ed25519KeyPath = tempFile(clientEd25519KeyPEM);
+        defer(os.Remove, ed25519KeyPath, ref ᒐ);
+    } else {
+        t.Parallel();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var config = testConfig.Clone();
+    config.ClientAuth = RequestClientCert;
+
+    var test = Ꮡ(new serverTest(
+        name: "ClientAuthRequestedNotGiven",
+        command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256"],
+        config: config
+    ));
+    runServerTestTLS12(t, test);
+    runServerTestTLS13(t, test);
+
+    test = Ꮡ(new serverTest(
+        name: "ClientAuthRequestedAndGiven",
+        command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256",
+            "-cert", certPath, "-key", keyPath, "-client_sigalgs", "rsa_pss_rsae_sha256"],
+        config: config,
+        expectedPeerCerts: [clientCertificatePEM]
+    ));
+    runServerTestTLS12(t, test);
+    runServerTestTLS13(t, test);
+
+    test = Ꮡ(new serverTest(
+        name: "ClientAuthRequestedAndECDSAGiven",
+        command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256",
+            "-cert", ecdsaCertPath, "-key", ecdsaKeyPath],
+        config: config,
+        expectedPeerCerts: [clientECDSACertificatePEM]
+    ));
+    runServerTestTLS12(t, test);
+    runServerTestTLS13(t, test);
+
+    test = Ꮡ(new serverTest(
+        name: "ClientAuthRequestedAndEd25519Given",
+        command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA", "-ciphersuites", "TLS_AES_128_GCM_SHA256",
+            "-cert", ed25519CertPath, "-key", ed25519KeyPath],
+        config: config,
+        expectedPeerCerts: [clientEd25519CertificatePEM]
+    ));
+    runServerTestTLS12(t, test);
+    runServerTestTLS13(t, test);
+
+    test = Ꮡ(new serverTest(
+        name: "ClientAuthRequestedAndPKCS1v15Given",
+        command: ["openssl", "s_client", "-no_ticket", "-cipher", "AES128-SHA",
+            "-cert", certPath, "-key", keyPath, "-client_sigalgs", "rsa_pkcs1_sha256"],
+        config: config,
+        expectedPeerCerts: [clientCertificatePEM]
+    ));
+    runServerTestTLS12(t, test);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object noErrorReportedFromˢ = (@string)"No error reported from server"u8;
@@ -1741,67 +1693,62 @@ internal static readonly object handshakeRegisteredAsˢ = (@string)"Handshake re
 internal static ref readonly @string expectedServerNameᶜ => ref expectedServerNameᶜᵇ;
 private static readonly @string expectedServerNameᶜᵇ = "test.testing"u8;
 
-public static partial void TestSNIGivenOnFailure(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string expectedServerName = expectedServerNameᶜ;
+public static partial void TestSNIGivenOnFailure(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string expectedServerName = expectedServerNameᶜ;
 
-        var clientHello = Ꮡ(new clientHelloMsg(
-            vers: VersionTLS12,
-            random: new slice<byte>(32),
-            cipherSuites: [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256],
-            compressionMethods: [compressionNone],
-            serverName: expectedServerName
-        ));
+    var clientHello = Ꮡ(new clientHelloMsg(
+        vers: VersionTLS12,
+        random: new slice<byte>(32),
+        cipherSuites: [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256],
+        compressionMethods: [compressionNone],
+        serverName: expectedServerName
+    ));
 
-        var serverConfig = testConfig.Clone();
-        // Erase the server's cipher suites to ensure the handshake fails.
-        serverConfig.CipherSuites = default;
+    var serverConfig = testConfig.Clone();
+    // Erase the server's cipher suites to ensure the handshake fails.
+    serverConfig.CipherSuites = default;
 
-        var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
-        var cʗ1 = c;
-        var clientHelloʗ1 = clientHello;
-        goǃ(() => {
-            var cli = Client(cʗ1, testConfig);
-            cli.vers = clientHelloʗ1.vers;
-            var (_, errΔ1) = cli.writeHandshakeRecord(new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(clientHelloʗ1), default); if (errΔ1 != nil) {
-                testFatal(t, errΔ1);
-            }
-            cʗ1.Close();
-        });
-        var conn = Server(s, serverConfig);
-        var ctx = context.Background();
-        var (ch, _, err) = conn.readClientHello(ctx);
-        ref var hs = ref heap<global::go.crypto.tls_package.serverHandshakeState>(new serverHandshakeState(
-            c: conn,
-            ctx: ctx,
-            clientHello: ch
-        ), out var Ꮡhs);
-        if (err == nil) {
-            err = hs.processClientHello();
+    var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
+    var cʗ1 = c;
+    var clientHelloʗ1 = clientHello;
+    goǃ([GoFunc("TestSNIGivenOnFailure.func1")] () => {
+        var cli = Client(cʗ1, testConfig);
+        cli.vers = clientHelloʗ1.vers;
+        var (_, errΔ1) = cli.writeHandshakeRecord(new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(clientHelloʗ1), default); if (errΔ1 != nil) {
+            testFatal(t, errΔ1);
         }
-        if (err == nil) {
-            err = Ꮡhs.pickCipherSuite();
-        }
-        var sʗ1 = s;
-        defer(() => sʗ1.Close(), ref ᒐ);
-
-        if (err == nil) {
-            t.Error(noErrorReportedFromˢ);
-        }
-
-        var cs = hs.c.ConnectionState();
-        if (cs.HandshakeComplete) {
-            t.Error(handshakeRegisteredAsˢ);
-        }
-
-        if (cs.ServerName != expectedServerName) {
-            t.Errorf("Expected ServerName of %q, but got %q", expectedServerName, cs.ServerName);
-        }
+        cʗ1.Close();
+    });
+    var conn = Server(s, serverConfig);
+    var ctx = context.Background();
+    var (ch, _, err) = conn.readClientHello(ctx);
+    ref var hs = ref heap<global::go.crypto.tls_package.serverHandshakeState>(new serverHandshakeState(
+        c: conn,
+        ctx: ctx,
+        clientHello: ch
+    ), out var Ꮡhs);
+    if (err == nil) {
+        err = hs.processClientHello();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (err == nil) {
+        err = Ꮡhs.pickCipherSuite();
+    }
+    var sʗ1 = s;
+    defer(() => sʗ1.Close(), ref ᒐ);
+
+    if (err == nil) {
+        t.Error(noErrorReportedFromˢ);
+    }
+
+    var cs = hs.c.ConnectionState();
+    if (cs.HandshakeComplete) {
+        t.Error(handshakeRegisteredAsˢ);
+    }
+
+    if (cs.ServerName != expectedServerName) {
+        t.Errorf("Expected ServerName of %q, but got %q", expectedServerName, cs.ServerName);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct getConfigForClientTestsᴛ1 /*dyn*/ {
     internal Action<ж<global::go.crypto.tls_package.Config>> setup;
@@ -1810,22 +1757,22 @@ partial struct getConfigForClientTestsᴛ1 /*dyn*/ {
     internal Func<ж<global::go.crypto.tls_package.Config>, error> verify;
 }
 internal static slice<getConfigForClientTestsᴛ1> getConfigForClientTests;
-internal static void initᴛgetConfigForClientTests() { getConfigForClientTests = [
+internal static void initᴛgetConfigForClientTests() { getConfigForClientTests = new getConfigForClientTestsᴛ1[]{
     new(
         default,
-        (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => (default, default),
+        [GoFunc("init.func3")] (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => (default, default),
         "",
         default
     ),
     new(
         default,
-        (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => (default, errors.New("should bubble up")),
+        [GoFunc("init.func4")] (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => (default, errors.New("should bubble up")),
         "should bubble up",
         default
     ),
     new(
         default,
-        (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
+        [GoFunc("init.func5")] (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
             var config = testConfig.Clone();
             // Setting a maximum version of TLS 1.1 should cause
             // the handshake to fail, as the client MinVersion is TLS 1.2.
@@ -1836,20 +1783,20 @@ internal static void initᴛgetConfigForClientTests() { getConfigForClientTests 
         default
     ),
     new(
-        (ж<global::go.crypto.tls_package.Config> config) => {
+        [GoFunc("init.func6")] (ж<global::go.crypto.tls_package.Config> config) => {
             foreach (var i in range(len(config.SessionTicketKey))) {
                 config.SessionTicketKey[i] = (byte)i;
             }
             config.sessionTicketKeys = default;
         },
-        (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
+        [GoFunc("init.func7")] (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
             var config = testConfig.Clone();
             clear(config.SessionTicketKey[..]);
             config.sessionTicketKeys = default;
             return (config, default);
         },
         "",
-        error (ж<global::go.crypto.tls_package.Config> config) => {
+        [GoFunc("init.func8")] error (ж<global::go.crypto.tls_package.Config> config) => {
             if (config.SessionTicketKey == new byte[]{}.array(32)) {
                 return fmt.Errorf("expected SessionTicketKey to be set"u8);
             }
@@ -1857,7 +1804,7 @@ internal static void initᴛgetConfigForClientTests() { getConfigForClientTests 
         }
     ),
     new(
-        (ж<global::go.crypto.tls_package.Config> config) => {
+        [GoFunc("init.func9")] (ж<global::go.crypto.tls_package.Config> config) => {
             array<byte> dummyKey = new(32);
             foreach (var i in range(len(dummyKey))) {
                 dummyKey[i] = (byte)i;
@@ -1865,20 +1812,20 @@ internal static void initᴛgetConfigForClientTests() { getConfigForClientTests 
 
             config.SetSessionTicketKeys(GoReflect.WithElemDims(new array<byte>[]{dummyKey.Clone()}.slice(), 32));
         },
-        (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
+        [GoFunc("init.func10")] (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
             var config = testConfig.Clone();
             config.sessionTicketKeys = default;
             return (config, default);
         },
         "",
-        error (ж<global::go.crypto.tls_package.Config> config) => {
+        [GoFunc("init.func11")] error (ж<global::go.crypto.tls_package.Config> config) => {
             if (config.SessionTicketKey == new byte[]{}.array(32)) {
                 return fmt.Errorf("expected SessionTicketKey to be set"u8);
             }
             return default;
         }
     )
-]; }
+}.slice(); }
 
 public static partial void TestGetConfigForClient(ж<testing.T> t) {
     var serverConfig = testConfig.Clone();
@@ -1895,7 +1842,7 @@ public static partial void TestGetConfigForClient(ж<testing.T> t) {
 
         ref var configReturned = ref heap<ж<global::go.crypto.tls_package.Config>>(out var ᏑconfigReturned);
         var testʗ1 = test;
-        serverConfig.GetConfigForClient = (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
+        serverConfig.GetConfigForClient = [GoFunc("TestGetConfigForClient.func1")] (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
             var (config, err) = testʗ1.callback(clientHello);
             ᏑconfigReturned.ValueSlot = config;
             return (config, err);
@@ -1906,16 +1853,13 @@ public static partial void TestGetConfigForClient(ж<testing.T> t) {
         var doneʗ1 = done;
         var sʗ1 = s;
         var serverConfigʗ1 = serverConfig;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                var sʗ2 = sʗ1;
-                defer(() => sʗ2.Close(), ref ᒐ);
-                doneʗ1.ᐸꟷ(Server(sʗ1, serverConfigʗ1).Handshake());
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestGetConfigForClient.func2")] () => { GoFrame ᒐ = default; try {
+            var sʗ2 = sʗ1;
+            defer(() => sʗ2.Close(), ref ᒐ);
+            var evalᴛ1 = Server(sʗ1, serverConfigʗ1);
+            var evalᴛ2 = evalᴛ1.Handshake();
+            doneʗ1.ᐸꟷ(evalᴛ2);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
         var clientErr = Client(c, clientConfig).Handshake();
         c.Close();
@@ -1946,11 +1890,13 @@ public static partial void TestCloseServerConnectionOnIdleClient(ж<testing.T> t
     var server = Server(serverConn, testConfig.Clone());
     var clientConnʗ1 = clientConn;
     var serverʗ1 = server;
-    goǃ(() => {
+    goǃ([GoFunc("TestCloseServerConnectionOnIdleClient.func1")] () => {
         clientConnʗ1.Write([(byte)'0']);
         serverʗ1.Close();
     });
-    server.SetReadDeadline(time.Now().Add(time.Minute));
+    var evalᴛ1 = time.Now();
+    var evalᴛ2 = evalᴛ1.Add(time.Minute);
+    server.SetReadDeadline(evalᴛ2);
     var err = server.Handshake();
     if (err != nil) {
         var (errΔ1, ok) = err._<net.Error>(ᐧ); if (ok && errΔ1.Timeout()) {
@@ -2025,7 +1971,7 @@ KbucGamXYEy0URIwOdO0tQ3LHPc1YGvYSPwkDjkjqECs2Vm/AA==
     var certʗ1 = cert;
     var doneʗ1 = done;
     var serverConnʗ1 = serverConn;
-    goǃ(() => {
+    goǃ([GoFunc("TestKeyTooSmallForRSAPSS.func1")] () => {
         var config = testConfig.Clone();
         config.Certificates = [certʗ1];
         config.MinVersion = VersionTLS13;
@@ -2071,155 +2017,150 @@ internal partial struct TestAESCipherReordering_tests /*dyn*/ {
     internal uint16 expectedCipher;
 }
 
-public static void TestAESCipherReordering(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        skipFIPS(t); // No CHACHA20_POLY1305 for FIPS.
+public static void TestAESCipherReordering(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    skipFIPS(t); // No CHACHA20_POLY1305 for FIPS.
 
-        var currentAESSupport = hasAESGCMHardwareSupport;
-        defer(() => {
-            hasAESGCMHardwareSupport = currentAESSupport;
-        }, ref ᒐ);
+    var currentAESSupport = hasAESGCMHardwareSupport;
+    defer([GoFunc("TestAESCipherReordering.func1")] () => {
+        hasAESGCMHardwareSupport = currentAESSupport;
+    }, ref ᒐ);
 
-        var tests = slice<TestAESCipherReordering_tests>([
-            new(
-                name: "server has hardware AES, client doesn't (pick ChaCha)",
-                clientCiphers: [
-                    TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-                    TLS_RSA_WITH_AES_128_CBC_SHA
-                ],
-                serverHasAESGCM: true,
-                expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
-            ),
-            new(
-                name: "client prefers AES-GCM, server doesn't have hardware AES (pick ChaCha)",
-                clientCiphers: [
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-                    TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-                    TLS_RSA_WITH_AES_128_CBC_SHA
-                ],
-                serverHasAESGCM: false,
-                expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
-            ),
-            new(
-                name: "client prefers AES-GCM, server has hardware AES (pick AES-GCM)",
-                clientCiphers: [
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-                    TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-                    TLS_RSA_WITH_AES_128_CBC_SHA
-                ],
-                serverHasAESGCM: true,
-                expectedCipher: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-            ),
-            new(
-                name: "client prefers AES-GCM and sends GREASE, server has hardware AES (pick AES-GCM)",
-                clientCiphers: [
-                    0x0A0A, // GREASE value
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-                    TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-                    TLS_RSA_WITH_AES_128_CBC_SHA
-                ],
-                serverHasAESGCM: true,
-                expectedCipher: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-            ),
-            new(
-                name: "client prefers AES-GCM and doesn't support ChaCha, server doesn't have hardware AES (pick AES-GCM)",
-                clientCiphers: [
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-                    TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-                    TLS_RSA_WITH_AES_128_CBC_SHA
-                ],
-                serverHasAESGCM: false,
-                expectedCipher: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-            ),
-            new(
-                name: "client prefers AES-GCM and AES-CBC over ChaCha, server doesn't have hardware AES (pick ChaCha)",
-                clientCiphers: [
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-                    TLS_RSA_WITH_AES_128_CBC_SHA,
-                    TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
-                ],
-                serverHasAESGCM: false,
-                expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
-            ),
-            new(
-                name: "client prefers AES-GCM over ChaCha and sends GREASE, server doesn't have hardware AES (pick ChaCha)",
-                clientCiphers: [
-                    0x0A0A, // GREASE value
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-                    TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-                    TLS_RSA_WITH_AES_128_CBC_SHA
-                ],
-                serverHasAESGCM: false,
-                expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
-            ),
-            new(
-                name: "client supports multiple AES-GCM, server doesn't have hardware AES and doesn't support ChaCha (AES-GCM)",
-                clientCiphers: [
-                    TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-                    TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-                ],
-                serverHasAESGCM: false,
-                serverCiphers: [
-                    TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-                ],
-                expectedCipher: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
-            ),
-            new(
-                name: "client prefers AES-GCM, server has hardware but doesn't support AES (pick ChaCha)",
-                clientCiphers: [
-                    TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-                    TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-                    TLS_RSA_WITH_AES_128_CBC_SHA
-                ],
-                serverHasAESGCM: true,
-                serverCiphers: [
-                    TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
-                ],
-                expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
-            )
-        ]);
+    var tests = slice<TestAESCipherReordering_tests>([
+        new(
+            name: "server has hardware AES, client doesn't (pick ChaCha)",
+            clientCiphers: [
+                TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                TLS_RSA_WITH_AES_128_CBC_SHA
+            ],
+            serverHasAESGCM: true,
+            expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+        ),
+        new(
+            name: "client prefers AES-GCM, server doesn't have hardware AES (pick ChaCha)",
+            clientCiphers: [
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+                TLS_RSA_WITH_AES_128_CBC_SHA
+            ],
+            serverHasAESGCM: false,
+            expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+        ),
+        new(
+            name: "client prefers AES-GCM, server has hardware AES (pick AES-GCM)",
+            clientCiphers: [
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+                TLS_RSA_WITH_AES_128_CBC_SHA
+            ],
+            serverHasAESGCM: true,
+            expectedCipher: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        ),
+        new(
+            name: "client prefers AES-GCM and sends GREASE, server has hardware AES (pick AES-GCM)",
+            clientCiphers: [
+                0x0A0A, // GREASE value
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+                TLS_RSA_WITH_AES_128_CBC_SHA
+            ],
+            serverHasAESGCM: true,
+            expectedCipher: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        ),
+        new(
+            name: "client prefers AES-GCM and doesn't support ChaCha, server doesn't have hardware AES (pick AES-GCM)",
+            clientCiphers: [
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+                TLS_RSA_WITH_AES_128_CBC_SHA
+            ],
+            serverHasAESGCM: false,
+            expectedCipher: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        ),
+        new(
+            name: "client prefers AES-GCM and AES-CBC over ChaCha, server doesn't have hardware AES (pick ChaCha)",
+            clientCiphers: [
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                TLS_RSA_WITH_AES_128_CBC_SHA,
+                TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+            ],
+            serverHasAESGCM: false,
+            expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+        ),
+        new(
+            name: "client prefers AES-GCM over ChaCha and sends GREASE, server doesn't have hardware AES (pick ChaCha)",
+            clientCiphers: [
+                0x0A0A, // GREASE value
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+                TLS_RSA_WITH_AES_128_CBC_SHA
+            ],
+            serverHasAESGCM: false,
+            expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+        ),
+        new(
+            name: "client supports multiple AES-GCM, server doesn't have hardware AES and doesn't support ChaCha (AES-GCM)",
+            clientCiphers: [
+                TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+                TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+            ],
+            serverHasAESGCM: false,
+            serverCiphers: [
+                TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+            ],
+            expectedCipher: TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        ),
+        new(
+            name: "client prefers AES-GCM, server has hardware but doesn't support AES (pick ChaCha)",
+            clientCiphers: [
+                TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+                TLS_RSA_WITH_AES_128_CBC_SHA
+            ],
+            serverHasAESGCM: true,
+            serverCiphers: [
+                TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+            ],
+            expectedCipher: TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+        )
+    ]);
 
-        foreach (var (_, vᴛ1) in range(tests)) {
-            ref var tc = ref heap(new TestAESCipherReordering_tests(), out var Ꮡtc);
-            tc = vᴛ1;
+    foreach (var (_, vᴛ1) in range(tests)) {
+        ref var tc = ref heap(new TestAESCipherReordering_tests(), out var Ꮡtc);
+        tc = vᴛ1;
 
-            var tcʗ1 = tc;
-            t.Run(tc.name, (ж<testing.T> tΔ1) => {
-                hasAESGCMHardwareSupport = tcʗ1.serverHasAESGCM;
-                var hs = Ꮡ(new serverHandshakeState(
-                    c: Ꮡ(new Conn(
-                        config: Ꮡ(new Config(
-                            CipherSuites: tcʗ1.serverCiphers
-                        )),
-                        vers: VersionTLS12
+        var tcʗ1 = tc;
+        t.Run(tc.name, [GoFunc("TestAESCipherReordering.func2")] (ж<testing.T> tΔ1) => {
+            hasAESGCMHardwareSupport = tcʗ1.serverHasAESGCM;
+            var hs = Ꮡ(new serverHandshakeState(
+                c: Ꮡ(new Conn(
+                    config: Ꮡ(new Config(
+                        CipherSuites: tcʗ1.serverCiphers
                     )),
-                    clientHello: Ꮡ(new clientHelloMsg(
-                        cipherSuites: tcʗ1.clientCiphers,
-                        vers: VersionTLS12
-                    )),
-                    ecdheOk: true,
-                    rsaSignOk: true,
-                    rsaDecryptOk: true
-                ));
+                    vers: VersionTLS12
+                )),
+                clientHello: Ꮡ(new clientHelloMsg(
+                    cipherSuites: tcʗ1.clientCiphers,
+                    vers: VersionTLS12
+                )),
+                ecdheOk: true,
+                rsaSignOk: true,
+                rsaDecryptOk: true
+            ));
 
-                var err = hs.pickCipherSuite();
-                if (err != nil) {
-                    tΔ1.Errorf("pickCipherSuite failed: %s", err);
-                }
+            var err = hs.pickCipherSuite();
+            if (err != nil) {
+                tΔ1.Errorf("pickCipherSuite failed: %s", err);
+            }
 
-                if (tcʗ1.expectedCipher != hs.suite.id) {
-                    tΔ1.Errorf("unexpected cipher chosen: want %d, got %d", tcʗ1.expectedCipher, hs.suite.id);
-                }
-            });
-        }
+            if (tcʗ1.expectedCipher != hs.suite.id) {
+                tΔ1.Errorf("unexpected cipher chosen: want %d, got %d", tcʗ1.expectedCipher, hs.suite.id);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestAESCipherReorderingTLS13_tests /*dyn*/ {
     internal @string name;
@@ -2228,111 +2169,108 @@ internal partial struct TestAESCipherReorderingTLS13_tests /*dyn*/ {
     internal uint16 expectedCipher;
 }
 
-public static void TestAESCipherReorderingTLS13(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        skipFIPS(t); // No CHACHA20_POLY1305 for FIPS.
+public static void TestAESCipherReorderingTLS13(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    skipFIPS(t); // No CHACHA20_POLY1305 for FIPS.
 
-        var currentAESSupport = hasAESGCMHardwareSupport;
-        defer(() => {
-            hasAESGCMHardwareSupport = currentAESSupport;
-        }, ref ᒐ);
+    var currentAESSupport = hasAESGCMHardwareSupport;
+    defer([GoFunc("TestAESCipherReorderingTLS13.func1")] () => {
+        hasAESGCMHardwareSupport = currentAESSupport;
+    }, ref ᒐ);
 
-        var tests = slice<TestAESCipherReorderingTLS13_tests>([
-            new(
-                name: "server has hardware AES, client doesn't (pick ChaCha)",
-                clientCiphers: [
-                    TLS_CHACHA20_POLY1305_SHA256,
-                    TLS_AES_128_GCM_SHA256
-                ],
-                serverHasAESGCM: true,
-                expectedCipher: TLS_CHACHA20_POLY1305_SHA256
-            ),
-            new(
-                name: "neither server nor client have hardware AES (pick ChaCha)",
-                clientCiphers: [
-                    TLS_CHACHA20_POLY1305_SHA256,
-                    TLS_AES_128_GCM_SHA256
-                ],
-                serverHasAESGCM: false,
-                expectedCipher: TLS_CHACHA20_POLY1305_SHA256
-            ),
-            new(
-                name: "client prefers AES, server doesn't have hardware (pick ChaCha)",
-                clientCiphers: [
-                    TLS_AES_128_GCM_SHA256,
-                    TLS_CHACHA20_POLY1305_SHA256
-                ],
-                serverHasAESGCM: false,
-                expectedCipher: TLS_CHACHA20_POLY1305_SHA256
-            ),
-            new(
-                name: "client prefers AES and sends GREASE, server doesn't have hardware (pick ChaCha)",
-                clientCiphers: [
-                    0x0A0A, // GREASE value
-                    TLS_AES_128_GCM_SHA256,
-                    TLS_CHACHA20_POLY1305_SHA256
-                ],
-                serverHasAESGCM: false,
-                expectedCipher: TLS_CHACHA20_POLY1305_SHA256
-            ),
-            new(
-                name: "client prefers AES, server has hardware AES (pick AES)",
-                clientCiphers: [
-                    TLS_AES_128_GCM_SHA256,
-                    TLS_CHACHA20_POLY1305_SHA256
-                ],
-                serverHasAESGCM: true,
-                expectedCipher: TLS_AES_128_GCM_SHA256
-            ),
-            new(
-                name: "client prefers AES and sends GREASE, server has hardware AES (pick AES)",
-                clientCiphers: [
-                    0x0A0A, // GREASE value
-                    TLS_AES_128_GCM_SHA256,
-                    TLS_CHACHA20_POLY1305_SHA256
-                ],
-                serverHasAESGCM: true,
-                expectedCipher: TLS_AES_128_GCM_SHA256
-            )
-        ]);
+    var tests = slice<TestAESCipherReorderingTLS13_tests>([
+        new(
+            name: "server has hardware AES, client doesn't (pick ChaCha)",
+            clientCiphers: [
+                TLS_CHACHA20_POLY1305_SHA256,
+                TLS_AES_128_GCM_SHA256
+            ],
+            serverHasAESGCM: true,
+            expectedCipher: TLS_CHACHA20_POLY1305_SHA256
+        ),
+        new(
+            name: "neither server nor client have hardware AES (pick ChaCha)",
+            clientCiphers: [
+                TLS_CHACHA20_POLY1305_SHA256,
+                TLS_AES_128_GCM_SHA256
+            ],
+            serverHasAESGCM: false,
+            expectedCipher: TLS_CHACHA20_POLY1305_SHA256
+        ),
+        new(
+            name: "client prefers AES, server doesn't have hardware (pick ChaCha)",
+            clientCiphers: [
+                TLS_AES_128_GCM_SHA256,
+                TLS_CHACHA20_POLY1305_SHA256
+            ],
+            serverHasAESGCM: false,
+            expectedCipher: TLS_CHACHA20_POLY1305_SHA256
+        ),
+        new(
+            name: "client prefers AES and sends GREASE, server doesn't have hardware (pick ChaCha)",
+            clientCiphers: [
+                0x0A0A, // GREASE value
+                TLS_AES_128_GCM_SHA256,
+                TLS_CHACHA20_POLY1305_SHA256
+            ],
+            serverHasAESGCM: false,
+            expectedCipher: TLS_CHACHA20_POLY1305_SHA256
+        ),
+        new(
+            name: "client prefers AES, server has hardware AES (pick AES)",
+            clientCiphers: [
+                TLS_AES_128_GCM_SHA256,
+                TLS_CHACHA20_POLY1305_SHA256
+            ],
+            serverHasAESGCM: true,
+            expectedCipher: TLS_AES_128_GCM_SHA256
+        ),
+        new(
+            name: "client prefers AES and sends GREASE, server has hardware AES (pick AES)",
+            clientCiphers: [
+                0x0A0A, // GREASE value
+                TLS_AES_128_GCM_SHA256,
+                TLS_CHACHA20_POLY1305_SHA256
+            ],
+            serverHasAESGCM: true,
+            expectedCipher: TLS_AES_128_GCM_SHA256
+        )
+    ]);
 
-        foreach (var (_, vᴛ1) in range(tests)) {
-            ref var tc = ref heap(new TestAESCipherReorderingTLS13_tests(), out var Ꮡtc);
-            tc = vᴛ1;
+    foreach (var (_, vᴛ1) in range(tests)) {
+        ref var tc = ref heap(new TestAESCipherReorderingTLS13_tests(), out var Ꮡtc);
+        tc = vᴛ1;
 
-            var tcʗ1 = tc;
-            t.Run(tc.name, (ж<testing.T> tΔ1) => {
-                hasAESGCMHardwareSupport = tcʗ1.serverHasAESGCM;
-                var (pk, _) = ecdh.X25519().GenerateKey(rand.Reader);
-                var hs = Ꮡ(new serverHandshakeStateTLS13(
-                    c: Ꮡ(new Conn(
-                        config: Ꮡ(new Config()),
-                        vers: VersionTLS13
-                    )),
-                    clientHello: Ꮡ(new clientHelloMsg(
-                        cipherSuites: tcʗ1.clientCiphers,
-                        supportedVersions: [VersionTLS13],
-                        compressionMethods: [compressionNone],
-                        keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: X25519, data: pk.PublicKey().Bytes())]),
-                        supportedCurves: [X25519]
-                    ))
-                ));
+        var tcʗ1 = tc;
+        t.Run(tc.name, [GoFunc("TestAESCipherReorderingTLS13.func2")] (ж<testing.T> tΔ1) => {
+            hasAESGCMHardwareSupport = tcʗ1.serverHasAESGCM;
+            var (pk, _) = ecdh.X25519().GenerateKey(rand.Reader);
+            var evalᴛ1 = pk.PublicKey();
+            var evalᴛ2 = evalᴛ1.Bytes();
+            var hs = Ꮡ(new serverHandshakeStateTLS13(
+                c: Ꮡ(new Conn(
+                    config: Ꮡ(new Config()),
+                    vers: VersionTLS13
+                )),
+                clientHello: Ꮡ(new clientHelloMsg(
+                    cipherSuites: tcʗ1.clientCiphers,
+                    supportedVersions: [VersionTLS13],
+                    compressionMethods: [compressionNone],
+                    keyShares: slice<global::go.crypto.tls_package.keyShare>([new(group: X25519, data: evalᴛ2)]),
+                    supportedCurves: [X25519]
+                ))
+            ));
 
-                var err = hs.processClientHello();
-                if (err != nil) {
-                    tΔ1.Errorf("pickCipherSuite failed: %s", err);
-                }
+            var err = hs.processClientHello();
+            if (err != nil) {
+                tΔ1.Errorf("pickCipherSuite failed: %s", err);
+            }
 
-                if (tcʗ1.expectedCipher != hs.suite.id) {
-                    tΔ1.Errorf("unexpected cipher chosen: want %d, got %d", tcʗ1.expectedCipher, hs.suite.id);
-                }
-            });
-        }
+            if (tcʗ1.expectedCipher != hs.suite.id) {
+                tΔ1.Errorf("unexpected cipher chosen: want %d, got %d", tcʗ1.expectedCipher, hs.suite.id);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object serverHandshakeDidNotˢ = (@string)"Server handshake did not error when the context was canceled"u8;
@@ -2341,138 +2279,123 @@ internal static readonly object serverConnectionWasNotˢ = (@string)"Server conn
 // TestServerHandshakeContextCancellation tests that canceling
 // the context given to the server side conn.HandshakeContext
 // interrupts the in-progress handshake.
-public static partial void TestServerHandshakeContextCancellation(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
-        var (ctx, cancel) = context.WithCancel(context.Background());
-        var unblockClient = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), unblockClient, ref ᒐ);
-        var cʗ1 = c;
-        var cancelʗ1 = cancel;
-        var unblockClientʗ1 = unblockClient;
-        goǃ(() => {
-            cancelʗ1();
-            ᐸꟷ(unblockClientʗ1);
-            _ = cʗ1.Close();
-        });
-        var conn = Server(s, testConfig);
-        // Initiates server side handshake, which will block until a client hello is read
-        // unless the cancellation works.
-        var err = conn.HandshakeContext(ctx);
-        if (err == nil) {
-            t.Fatal(serverHandshakeDidNotˢ);
-        }
-        if (!AreEqual(err, context.Canceled)) {
-            t.Errorf("Unexpected server handshake error: %v", err);
-        }
-        if (runtime.GOOS == "js"u8 || runtime.GOOS == "wasip1"u8) {
-            t.Skip(connCloseDoesNotErrorAsˢ);
-        }
-        err = conn.Close();
-        if (err == nil) {
-            t.Error(serverConnectionWasNotˢ);
-        }
+public static partial void TestServerHandshakeContextCancellation(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
+    var (ctx, cancel) = context.WithCancel(context.Background());
+    var unblockClient = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), unblockClient, ref ᒐ);
+    var cʗ1 = c;
+    var cancelʗ1 = cancel;
+    var unblockClientʗ1 = unblockClient;
+    goǃ([GoFunc("TestServerHandshakeContextCancellation.func1")] () => {
+        cancelʗ1();
+        ᐸꟷ(unblockClientʗ1);
+        _ = cʗ1.Close();
+    });
+    var conn = Server(s, testConfig);
+    // Initiates server side handshake, which will block until a client hello is read
+    // unless the cancellation works.
+    var err = conn.HandshakeContext(ctx);
+    if (err == nil) {
+        t.Fatal(serverHandshakeDidNotˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!AreEqual(err, context.Canceled)) {
+        t.Errorf("Unexpected server handshake error: %v", err);
+    }
+    if (runtime.GOOS == "js"u8 || runtime.GOOS == "wasip1"u8) {
+        t.Skip(connCloseDoesNotErrorAsˢ);
+    }
+    err = conn.Close();
+    if (err == nil) {
+        t.Error(serverConnectionWasNotˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // TestHandshakeContextHierarchy tests whether the contexts
 // available to GetClientCertificate and GetCertificate are
 // derived from the context provided to HandshakeContext, and
 // that those contexts are canceled after HandshakeContext has
 // returned.
-public static partial void TestHandshakeContextHierarchy(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
-        var clientErr = new channel<error>(1);
-        var clientConfig = testConfig.Clone();
-        var serverConfig = testConfig.Clone();
-        var (ctx, cancel) = context.WithCancel(context.Background());
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        ref var key = ref heap<EmptyStruct>(new EmptyStruct(), out var Ꮡkey);
-        ctx = context.WithValue(ctx, key, true);
-        var cʗ1 = c;
-        var clientConfigʗ1 = clientConfig;
-        var clientErrʗ1 = clientErr;
-        var ctxʗ1 = ctx;
-        var keyʗ1 = key;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), clientErrʗ1, ref ᒐ);
-                var cʗ2 = cʗ1;
-                defer(() => cʗ2.Close(), ref ᒐ);
-                ref var innerCtxΔ1 = ref heap<context.Context>(out var ᏑinnerCtxΔ1);
-                clientConfigʗ1.Certificates = default;
-                var keyʗ2 = keyʗ1;
-                clientConfigʗ1.GetClientCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> certificateRequest) => {
-                    var (val, ok) = certificateRequest.Context().Value(keyʗ2)._<bool>(ᐧ); if (!ok || !val) {
-                        t.Errorf("GetClientCertificate context was not child of HandshakeContext");
-                    }
-                    ᏑinnerCtxΔ1.ValueSlot = certificateRequest.Context();
-                    return (Ꮡ(new Certificate(
-                        ΔCertificate: [testRSACertificate],
-                        PrivateKey: testRSAPrivateKey.OrTypedNil()
-                    )), default);
-                };
-                var cli = Client(cʗ1, clientConfigʗ1);
-                var errΔ1 = cli.HandshakeContext(ctxʗ1);
-                if (errΔ1 != nil) {
-                    clientErrʗ1.ᐸꟷ(errΔ1);
-                    return;
-                }
-                var selᴛ4 = ᏑinnerCtxΔ1.ValueSlot.Done();
-                switch (trySelect(ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-                case 0 when selᴛ4.ꟷᐳ(out _): {
-                    break;
-                }
-                default: {
-                    t.Errorf("GetClientCertificate context was not canceled after HandshakeContext returned.");
-                    break;
-                }}
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        ref var innerCtx = ref heap<context.Context>(out var ᏑinnerCtx);
-        serverConfig.Certificates = default;
-        serverConfig.ClientAuth = RequestClientCert;
-        var keyʗ3 = key;
-        serverConfig.GetCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
-            var (val, ok) = clientHello.Context().Value(keyʗ3)._<bool>(ᐧ); if (!ok || !val) {
+public static partial void TestHandshakeContextHierarchy(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (c, s) = localPipe(new tls_test_package.testing_TжTB(t));
+    var clientErr = new channel<error>(1);
+    var clientConfig = testConfig.Clone();
+    var serverConfig = testConfig.Clone();
+    var (ctx, cancel) = context.WithCancel(context.Background());
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    ref var key = ref heap<EmptyStruct>(new EmptyStruct(), out var Ꮡkey);
+    ctx = context.WithValue(ctx, key, true);
+    var cʗ1 = c;
+    var clientConfigʗ1 = clientConfig;
+    var clientErrʗ1 = clientErr;
+    var ctxʗ1 = ctx;
+    var keyʗ1 = key;
+    goǃ([GoFunc("TestHandshakeContextHierarchy.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), clientErrʗ1, ref ᒐ);
+        var cʗ2 = cʗ1;
+        defer(() => cʗ2.Close(), ref ᒐ);
+        ref var innerCtxΔ1 = ref heap<context.Context>(out var ᏑinnerCtxΔ1);
+        clientConfigʗ1.Certificates = default;
+        var keyʗ2 = keyʗ1;
+        clientConfigʗ1.GetClientCertificate = [GoFunc("TestHandshakeContextHierarchy.func1.1")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> certificateRequest) => {
+            var (val, ok) = certificateRequest.Context().Value(keyʗ2)._<bool>(ᐧ); if (!ok || !val) {
                 t.Errorf("GetClientCertificate context was not child of HandshakeContext");
             }
-            ᏑinnerCtx.ValueSlot = clientHello.Context();
+            ᏑinnerCtxΔ1.ValueSlot = certificateRequest.Context();
             return (Ꮡ(new Certificate(
                 ΔCertificate: [testRSACertificate],
                 PrivateKey: testRSAPrivateKey.OrTypedNil()
             )), default);
         };
-        var conn = Server(s, serverConfig);
-        var err = conn.HandshakeContext(ctx);
-        if (err != nil) {
-            t.Errorf("Unexpected server handshake error: %v", err);
+        var cli = Client(cʗ1, clientConfigʗ1);
+        var errΔ1 = cli.HandshakeContext(ctxʗ1);
+        if (errΔ1 != nil) {
+            clientErrʗ1.ᐸꟷ(errΔ1);
+            return;
         }
-        var selᴛ5 = innerCtx.Done();
-        switch (trySelect(ᐸꟷ(selᴛ5, ꓸꓸꓸ))) {
-        case 0 when selᴛ5.ꟷᐳ(out _): {
+        var selᴛ4 = ᏑinnerCtxΔ1.ValueSlot.Done();
+        switch (builtin.trySelect(ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+        case 0 when selᴛ4.ꟷᐳ(out _): {
             break;
         }
         default: {
-            t.Errorf("GetCertificate context was not canceled after HandshakeContext returned.");
+            t.Errorf("GetClientCertificate context was not canceled after HandshakeContext returned.");
             break;
         }}
-        var errΔ2 = ᐸꟷ(clientErr); if (errΔ2 != nil) {
-            t.Errorf("Unexpected client error: %v", errΔ2);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    ref var innerCtx = ref heap<context.Context>(out var ᏑinnerCtx);
+    serverConfig.Certificates = default;
+    serverConfig.ClientAuth = RequestClientCert;
+    var keyʗ3 = key;
+    serverConfig.GetCertificate = [GoFunc("TestHandshakeContextHierarchy.func2")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
+        var (val, ok) = clientHello.Context().Value(keyʗ3)._<bool>(ᐧ); if (!ok || !val) {
+            t.Errorf("GetClientCertificate context was not child of HandshakeContext");
         }
+        ᏑinnerCtx.ValueSlot = clientHello.Context();
+        return (Ꮡ(new Certificate(
+            ΔCertificate: [testRSACertificate],
+            PrivateKey: testRSAPrivateKey.OrTypedNil()
+        )), default);
+    };
+    var conn = Server(s, serverConfig);
+    var err = conn.HandshakeContext(ctx);
+    if (err != nil) {
+        t.Errorf("Unexpected server handshake error: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var selᴛ5 = innerCtx.Done();
+    switch (builtin.trySelect(ᐸꟷ(selᴛ5, ꓸꓸꓸ))) {
+    case 0 when selᴛ5.ꟷᐳ(out _): {
+        break;
+    }
+    default: {
+        t.Errorf("GetCertificate context was not canceled after HandshakeContext returned.");
+        break;
+    }}
+    var errΔ2 = ᐸꟷ(clientErr); if (errΔ2 != nil) {
+        t.Errorf("Unexpected client error: %v", errΔ2);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tls12ˢ3 => ref tls12ˢ3ᵇ;
@@ -2481,10 +2404,10 @@ internal static ref readonly @string tls13ˢ3 => ref tls13ˢ3ᵇ;
 private static readonly @string tls13ˢ3ᵇ = "TLS1.3"u8;
 
 public static void TestHandshakeChainExpiryResumption(ж<testing.T> t) {
-    t.Run(tls12ˢ3, (ж<testing.T> tΔ1) => {
+    t.Run(tls12ˢ3, [GoFunc("TestHandshakeChainExpiryResumption.func1")] (ж<testing.T> tΔ1) => {
         testHandshakeChainExpiryResumption(tΔ1, VersionTLS12);
     });
-    t.Run(tls13ˢ3, (ж<testing.T> tΔ2) => {
+    t.Run(tls13ˢ3, [GoFunc("TestHandshakeChainExpiryResumption.func2")] (ж<testing.T> tΔ2) => {
         testHandshakeChainExpiryResumption(tΔ2, VersionTLS13);
     });
 }
@@ -2500,7 +2423,7 @@ private static readonly @string leafExpiresAfterRootˢᵇ = "LeafExpiresAfterRoo
 internal static void testHandshakeChainExpiryResumption(ж<testing.T> t, uint16 version) {
     ref var now = ref heap<time.Time>(time.Now(), out var Ꮡnow);
 
-    (slice<byte> leafDER, slice<byte> expiredLeafDER, ж<Δx509.Certificate> root) createChain(time.Time leafNotAfter, time.Time rootNotAfter) {
+    [GoFunc("testHandshakeChainExpiryResumption.func1")] (slice<byte> leafDER, slice<byte> expiredLeafDER, ж<Δx509.Certificate> root) createChain(time.Time leafNotAfter, time.Time rootNotAfter) {
         ж<Δx509.Certificate> root = default;
         var tmpl = Ꮡ(new Δx509.Certificate(
             Subject: new pkix.Name(CommonName: "root"),
@@ -2539,12 +2462,12 @@ internal static void testHandshakeChainExpiryResumption(ж<testing.T> t, uint16 
     }
     var createChainʗ1 = createChain;
     var nowʗ1 = now;
-    void testExpiration(@string name, time.Time leafNotAfter, time.Time rootNotAfter) {
+    [GoFunc("testHandshakeChainExpiryResumption.func2")] void testExpiration(@string name, time.Time leafNotAfter, time.Time rootNotAfter) {
         var createChainʗ2 = createChainʗ1;
         var leafNotAfterʗ1 = leafNotAfter;
         var nowʗ2 = nowʗ1;
         var rootNotAfterʗ1 = rootNotAfter;
-        t.Run(name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+        t.Run(name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testHandshakeChainExpiryResumption.func2.1")] (ж<testing.T> tΔ1) => {
             var (initialLeafDER, expiredLeafDER, initialRoot) = createChainʗ2(leafNotAfterʗ1, rootNotAfterʗ1);
 
             var serverConfig = testConfig.Clone();
@@ -2558,7 +2481,7 @@ internal static void testHandshakeChainExpiryResumption(ж<testing.T> t, uint16 
             serverConfig.ClientCAs.AddCert(initialRoot);
             serverConfig.ClientAuth = RequireAndVerifyClientCert;
             var nowʗ3 = nowʗ2;
-            serverConfig.Time = () => nowʗ3;
+            serverConfig.Time = [GoFunc("testHandshakeChainExpiryResumption.func2.1.1")] () => nowʗ3;
             serverConfig.InsecureSkipVerify = false;
             serverConfig.ServerName = expiredResumeExampleComˢ;
 
@@ -2576,9 +2499,9 @@ internal static void testHandshakeChainExpiryResumption(ж<testing.T> t, uint16 
             clientConfig.InsecureSkipVerify = false;
             clientConfig.ServerName = expiredResumeExampleComˢ;
             var nowʗ4 = nowʗ2;
-            clientConfig.Time = () => nowʗ4;
+            clientConfig.Time = [GoFunc("testHandshakeChainExpiryResumption.func2.1.2")] () => nowʗ4;
 
-            void testResume(ж<testing.T> tΔ2, ж<global::go.crypto.tls_package.Config> sc, ж<global::go.crypto.tls_package.Config> cc, bool expectResume) {
+            [GoFunc("testHandshakeChainExpiryResumption.func2.1.3")] void testResume(ж<testing.T> tΔ2, ж<global::go.crypto.tls_package.Config> sc, ж<global::go.crypto.tls_package.Config> cc, bool expectResume) {
                 tΔ2.Helper();
                 var (ss, cs, err) = testHandshake(tΔ2, cc, sc);
                 if (err != nil) {
@@ -2604,7 +2527,7 @@ internal static void testHandshakeChainExpiryResumption(ж<testing.T> t, uint16 
             )
             ];
             var expiredNowʗ1 = expiredNow;
-            serverConfig.Time = () => expiredNowʗ1;
+            serverConfig.Time = [GoFunc("testHandshakeChainExpiryResumption.func2.1.4")] () => expiredNowʗ1;
             serverConfig.ClientCAs = Δx509.NewCertPool();
             serverConfig.ClientCAs.AddCert(freshRoot);
 
@@ -2617,10 +2540,10 @@ internal static void testHandshakeChainExpiryResumption(ж<testing.T> t, uint16 
 }
 
 public static void TestHandshakeGetConfigForClientDifferentClientCAs(ж<testing.T> t) {
-    t.Run(tls12ˢ3, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+    t.Run(tls12ˢ3, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestHandshakeGetConfigForClientDifferentClientCAs.func1")] (ж<testing.T> tΔ1) => {
         testHandshakeGetConfigForClientDifferentClientCAs(tΔ1, VersionTLS12);
     });
-    t.Run(tls13ˢ3, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
+    t.Run(tls13ˢ3, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestHandshakeGetConfigForClientDifferentClientCAs.func2")] (ж<testing.T> tΔ2) => {
         testHandshakeGetConfigForClientDifferentClientCAs(tΔ2, VersionTLS13);
     });
 }
@@ -2675,14 +2598,15 @@ internal static partial void testHandshakeGetConfigForClientDifferentClientCAs(�
     )
     ];
     var nowʗ1 = now;
-    serverConfig.Time = () => nowʗ1;
-    serverConfig.ClientCAs = Δx509.NewCertPool();
+    serverConfig.Time = [GoFunc("testHandshakeGetConfigForClientDifferentClientCAs.func1")] () => nowʗ1;
+    var evalᴛ1 = Δx509.NewCertPool();
+    serverConfig.ClientCAs = evalᴛ1;
     serverConfig.ClientCAs.AddCert(rootA);
     serverConfig.ClientAuth = RequireAndVerifyClientCert;
     var switchConfig = false;
     var rootBʗ1 = rootB;
     var serverConfigʗ1 = serverConfig;
-    serverConfig.GetConfigForClient = (ж<global::go.crypto.tls_package.Config>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
+    serverConfig.GetConfigForClient = [GoFunc("testHandshakeGetConfigForClientDifferentClientCAs.func2")] (ж<global::go.crypto.tls_package.Config>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> clientHello) => {
         if (!switchConfig) {
             return (default, default);
         }
@@ -2705,11 +2629,11 @@ internal static partial void testHandshakeGetConfigForClientDifferentClientCAs(�
     clientConfig.RootCAs = Δx509.NewCertPool();
     clientConfig.RootCAs.AddCert(rootA);
     var nowʗ2 = now;
-    clientConfig.Time = () => nowʗ2;
+    clientConfig.Time = [GoFunc("testHandshakeGetConfigForClientDifferentClientCAs.func3")] () => nowʗ2;
     clientConfig.InsecureSkipVerify = false;
     clientConfig.ServerName = exampleComˢ;
 
-    void testResume(ж<testing.T> tΔ1, ж<global::go.crypto.tls_package.Config> sc, ж<global::go.crypto.tls_package.Config> cc, bool expectResume) {
+    [GoFunc("testHandshakeGetConfigForClientDifferentClientCAs.func4")] void testResume(ж<testing.T> tΔ1, ж<global::go.crypto.tls_package.Config> sc, ж<global::go.crypto.tls_package.Config> cc, bool expectResume) {
         tΔ1.Helper();
         var (ss, cs, errΔ1) = testHandshake(tΔ1, cc, sc);
         if (errΔ1 != nil) {
@@ -2737,10 +2661,10 @@ internal static partial void testHandshakeGetConfigForClientDifferentClientCAs(�
 }
 
 public static void TestHandshakeChangeRootCAsResumption(ж<testing.T> t) {
-    t.Run(tls12ˢ3, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+    t.Run(tls12ˢ3, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestHandshakeChangeRootCAsResumption.func1")] (ж<testing.T> tΔ1) => {
         testHandshakeChangeRootCAsResumption(tΔ1, VersionTLS12);
     });
-    t.Run(tls13ˢ3, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
+    t.Run(tls13ˢ3, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestHandshakeChangeRootCAsResumption.func2")] (ж<testing.T> tΔ2) => {
         testHandshakeChangeRootCAsResumption(tΔ2, VersionTLS13);
     });
 }
@@ -2795,7 +2719,7 @@ internal static partial void testHandshakeChangeRootCAsResumption(ж<testing.T> 
     )
     ];
     var nowʗ1 = now;
-    serverConfig.Time = () => nowʗ1;
+    serverConfig.Time = [GoFunc("testHandshakeChangeRootCAsResumption.func1")] () => nowʗ1;
     serverConfig.ClientCAs = Δx509.NewCertPool();
     serverConfig.ClientCAs.AddCert(rootA);
     serverConfig.ClientAuth = RequireAndVerifyClientCert;
@@ -2813,11 +2737,11 @@ internal static partial void testHandshakeChangeRootCAsResumption(ж<testing.T> 
     clientConfig.RootCAs = Δx509.NewCertPool();
     clientConfig.RootCAs.AddCert(rootA);
     var nowʗ2 = now;
-    clientConfig.Time = () => nowʗ2;
+    clientConfig.Time = [GoFunc("testHandshakeChangeRootCAsResumption.func2")] () => nowʗ2;
     clientConfig.InsecureSkipVerify = false;
     clientConfig.ServerName = exampleComˢ;
 
-    void testResume(ж<testing.T> tΔ1, ж<global::go.crypto.tls_package.Config> sc, ж<global::go.crypto.tls_package.Config> cc, bool expectResume) {
+    [GoFunc("testHandshakeChangeRootCAsResumption.func3")] void testResume(ж<testing.T> tΔ1, ж<global::go.crypto.tls_package.Config> sc, ж<global::go.crypto.tls_package.Config> cc, bool expectResume) {
         tΔ1.Helper();
         var (ss, cs, errΔ1) = testHandshake(tΔ1, cc, sc);
         if (errΔ1 != nil) {

@@ -46,7 +46,7 @@ public static void FuzzDecode(ж<testing.F> Ꮡf) {
         f.Add(b);
     }
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
+    Ꮡf.Fuzz([GoFunc("FuzzDecode.func1")] (ж<testing.T> t, slice<byte> b) => {
         var (cfg, _, errΔ2) = image.DecodeConfig(new png_test_package.bytes_ReaderжReader(bytes.NewReader(b)));
         if (errΔ2 != nil) {
             return;

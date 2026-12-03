@@ -6,7 +6,7 @@
 namespace go;
 
 using static global::go.runtime_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class runtime_internal_test_package {
 

@@ -64,18 +64,18 @@ public static void BenchmarkCheck(ж<testing.B> b) {
         "runtime",
         filepath.Join("go", internalˢ, gcimporterˢ)
     ]))) {
-        b.Run(path.Base(p), (ж<testing.B> bΔ1) => {
+        b.Run(path.Base(p), [GoFunc("BenchmarkCheck.func1")] (ж<testing.B> bΔ1) => {
             @string pathΔ1 = filepath.Join("..", "..", p);
             foreach (var (_, ignoreFuncBodies) in range(slice<bool>([false, true]))) {
                 @string name = funcbodiesˢ;
                 if (ignoreFuncBodies) {
                     name = nofuncbodiesˢ;
                 }
-                bΔ1.Run(name, (ж<testing.B> bΔ2) => {
-                    bΔ2.Run(infoˢ, (ж<testing.B> bΔ3) => {
+                bΔ1.Run(name, [GoFunc("BenchmarkCheck.func1.1")] (ж<testing.B> bΔ2) => {
+                    bΔ2.Run(infoˢ, [GoFunc("BenchmarkCheck.func1.1.1")] (ж<testing.B> bΔ3) => {
                         runbench(bΔ3, pathΔ1, ignoreFuncBodies, true);
                     });
-                    bΔ2.Run(noinfoˢ, (ж<testing.B> bΔ4) => {
+                    bΔ2.Run(noinfoˢ, [GoFunc("BenchmarkCheck.func1.1.2")] (ж<testing.B> bΔ4) => {
                         runbench(bΔ4, pathΔ1, ignoreFuncBodies, false);
                     });
                 });
@@ -98,8 +98,9 @@ internal static void runbench(ж<testing.B> Ꮡb, @string path, bool ignoreFuncB
     }
     // determine line count
     nint lines = 0;
-    fset.Iterate((ж<token.File> f) => {
-        lines += f.LineCount();
+    fset.Iterate([GoFunc("runbench.func1")] (ж<token.File> f) => {
+        var evalᴛ1 = f.LineCount();
+        lines += evalᴛ1;
         return true;
     });
 
@@ -126,7 +127,9 @@ internal static void runbench(ж<testing.B> Ꮡb, @string path, bool ignoreFuncB
         }
     }
     b.StopTimer();
-    b.ReportMetric((float64)lines * (float64)b.N / time.Since(start).Seconds(), linesSˢ);
+    var evalᴛ2 = time.Since(start);
+    var evalᴛ3 = evalᴛ2.Seconds();
+    b.ReportMetric((float64)lines * (float64)b.N / evalᴛ3, linesSˢ);
 }
 
 internal static (slice<ж<ast.File>>, error) pkgFiles(ж<token.FileSet> fset, @string path) {
@@ -146,7 +149,7 @@ internal static (slice<ж<ast.File>>, error) pkgFiles(ж<token.FileSet> fset, @s
         files = append(filesᴷ, files, @file);
     }
 
-    files = move2heap(filesᴷ, files);
+    files = builtin.move2heap(filesᴷ, files);
     return (files, default);
 }
 

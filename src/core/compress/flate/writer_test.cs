@@ -11,12 +11,11 @@ using runtime = runtime_package;
 using testing = testing_package;
 using go.math;
 using static go.compress.flate_package;
-using static flate_internal_test_package;
 
 partial class flate_internal_test_package {
 
 public static void BenchmarkEncode(ж<testing.B> b) {
-    doBench(b, (ж<testing.B> bΔ1, slice<byte> buf0, nint level, nint n) => {
+    doBench(b, [GoFunc("BenchmarkEncode.func1")] (ж<testing.B> bΔ1, slice<byte> buf0, nint level, nint n) => {
         bΔ1.StopTimer();
         bΔ1.SetBytes((int64)n);
 
@@ -47,17 +46,13 @@ internal partial struct errorWriter {
     public nint N;
 }
 
-} partial class flate_internal_testᴛerrorWriter {
-
-internal static (nint, error) Write(this ref errorWriter e, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ref errorWriter e, slice<byte> b) {
     if (e.N <= 0) {
         return (0, io.ErrClosedPipe);
     }
     e.N--;
     return (len(b), default);
 }
-
-} partial class flate_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object levelˢ = (@string)"Level"u8;
@@ -142,11 +137,11 @@ public static void TestDeterministic(ж<testing.T> t) {
     t.Parallel();
     for (nint iᴛ1 = 0; iᴛ1 <= 9; iᴛ1++) {
         var i = iᴛ1;
-        t.Run(fmt.Sprint("L", i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint("L", i), [GoFunc("TestDeterministic.func1")] (ж<testing.T> tΔ1) => {
             testDeterministic(i, tΔ1);
         });
     }
-    t.Run(lm2ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(lm2ˢ, [GoFunc("TestDeterministic.func2")] (ж<testing.T> tΔ2) => {
         testDeterministic(-2, tΔ2);
     });
 }

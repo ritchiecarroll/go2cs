@@ -686,8 +686,8 @@ internal static slice<ff> polarSC = slice<ff>([
     new(math.NaN(), math.NaN())
 ]);
 internal static slice<array<complex128>> vcPowSC = GoReflect.WithElemDims(new array<complex128>[]{
-    new complex128[]{NaN(), NaN()}.array(),
-    new complex128[]{0D, NaN()}.array()
+    array<complex128>([NaN(), NaN()]),
+    array<complex128>([0D, NaN()])
 }.slice(), 2);
 internal static slice<complex128> powSC = slice<complex128>([
     NaN(),
@@ -839,14 +839,14 @@ internal static float64 zero = 0.0D;
 internal static float64 eps = 1.0D / (9007199254740992D);
 
 internal static slice<array<complex128>> branchPoints = GoReflect.WithElemDims(new array<complex128>[]{
-    new complex128[]{complex(2.0D, zero), complex(2.0D, eps)}.array(),
-    new complex128[]{complex(2.0D, -zero), complex(2.0D, -eps)}.array(),
-    new complex128[]{complex(-2.0D, zero), complex(-2.0D, eps)}.array(),
-    new complex128[]{complex(-2.0D, -zero), complex(-2.0D, -eps)}.array(),
-    new complex128[]{complex(zero, 2.0D), complex(eps, 2.0D)}.array(),
-    new complex128[]{complex(-zero, 2.0D), complex(-eps, 2.0D)}.array(),
-    new complex128[]{complex(zero, -2.0D), complex(eps, -2.0D)}.array(),
-    new complex128[]{complex(-zero, -2.0D), complex(-eps, -2.0D)}.array()
+    array<complex128>([complex(2.0D, zero), complex(2.0D, eps)]),
+    array<complex128>([complex(2.0D, -zero), complex(2.0D, -eps)]),
+    array<complex128>([complex(-2.0D, zero), complex(-2.0D, eps)]),
+    array<complex128>([complex(-2.0D, -zero), complex(-2.0D, -eps)]),
+    array<complex128>([complex(zero, 2.0D), complex(eps, 2.0D)]),
+    array<complex128>([complex(-zero, 2.0D), complex(-eps, 2.0D)]),
+    array<complex128>([complex(zero, -2.0D), complex(eps, -2.0D)]),
+    array<complex128>([complex(-zero, -2.0D), complex(-eps, -2.0D)])
 }.slice(), 2);
 
 // functions borrowed from pkg/math/all_test.go
@@ -891,8 +891,7 @@ internal static bool cTolerance(complex128 a, complex128 b, float64 e) {
 internal static bool cSoclose(complex128 a, complex128 b, float64 e) { return cTolerance(a, b, e); }
 internal static bool cVeryclose(complex128 a, complex128 b) { return cTolerance(a, b, 4e-16D); }
 internal static bool cAlike(complex128 a, complex128 b) {
-    bool realAlike = default;
-    bool imagAlike = default;
+    bool realAlike = default, imagAlike = default;
     if (isExact(real(b))) {
         realAlike = alike(real(a), real(b));
     } else {
@@ -1333,10 +1332,10 @@ public static void TestPow(ж<testing.T> t) {
     // Special cases for Pow(0, c).
     complex128 zero = complex(0D, 0D);
     var zeroPowers = GoReflect.WithElemDims(new array<complex128>[]{
-        new complex128[]{0D, 1D + 0D.i()}.array(),
-        new complex128[]{1.5D, 0D.i()}.array(),
-        new complex128[]{-1.5D, complex(math.Inf(0), 0D)}.array(),
-        new complex128[]{-1.5D + 1.5D.i(), Inf()}.array()
+        array<complex128>([0D, 1D + 0D.i()]),
+        array<complex128>([1.5D, 0D.i()]),
+        array<complex128>([-1.5D, complex(math.Inf(0), 0D)]),
+        array<complex128>([-1.5D + 1.5D.i(), Inf()])
     }.slice(), 2);
     foreach (var (_, vᴛ1) in range(zeroPowers)) {
         var zp = vᴛ1.Clone();

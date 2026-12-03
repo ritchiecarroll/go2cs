@@ -54,8 +54,8 @@ internal static ж<http.Request> newRequest(@string httpreq) {
     return req;
 }
 
-internal static ж<httptest.ResponseRecorder> runCgiTest(ж<testing.T> t, ж<global::go.net.http.cgi_package.Handler> h, @string httpreq, map<@string, @string> expectedMap, params Span<Action<map<@string, @string>>> checksʗp) {
-    var checks = checksʗp.sslice();
+internal static ж<httptest.ResponseRecorder> runCgiTest(ж<testing.T> t, ж<global::go.net.http.cgi_package.Handler> h, @string httpreq, map<@string, @string> expectedMap, params variadic<Action<map<@string, @string>>> checksʗp) {
+    var checks = checksʗp;
 
     var rw = httptest.NewRecorder();
     var req = newRequest(httpreq);
@@ -68,7 +68,7 @@ internal static ж<httptest.ResponseRecorder> runCgiTest(ж<testing.T> t, ж<glo
 internal static ref readonly @string bodyˢ => ref bodyˢᵇ;
 private static readonly @string bodyˢᵇ = "_body"u8;
 
-internal static void runResponseChecks(ж<testing.T> t, ж<httptest.ResponseRecorder> Ꮡrw, map<@string, @string> expectedMap, params Span<Action<map<@string, @string>>> checksʗp) {
+internal static void runResponseChecks(ж<testing.T> t, ж<httptest.ResponseRecorder> Ꮡrw, map<@string, @string> expectedMap, params variadic<Action<map<@string, @string>>> checksʗp) {
     var checks = checksʗp.sslice();
     ref var rw = ref Ꮡrw.DerefOrNull();
 
@@ -297,7 +297,7 @@ public static void TestDropProxyHeader(ж<testing.T> t) {
     };
     runCgiTest(t, h, "GET /myscript/bar?a=b HTTP/1.0\n"u8 + "X-Foo: a\n"u8 + "Proxy: should_be_stripped\n"u8 + "Host: example.com\n\n"u8,
         expectedMap,
-        (map<@string, @string> reqInfo) => {
+        [GoFunc("TestDropProxyHeader.func1")] (map<@string, @string> reqInfo) => {
             var (v, ok) = reqInfo[envHttpProxyˢ, ꟷ]; if (ok) {
                 t.Errorf("HTTP_PROXY = %q; should be absent", v);
             }
@@ -392,8 +392,6 @@ internal static ref readonly @string getTestCgiLocHttpFooComˢ => ref getTestCgi
 private static readonly @string getTestCgiLocHttpFooComˢᵇ = "GET /test.cgi?loc=http://foo.com/ HTTP/1.0\nHost: example.com\n\n"u8;
 internal static ref readonly @string httpFooComˢ => ref httpFooComˢᵇ;
 private static readonly @string httpFooComˢᵇ = "http://foo.com/"u8;
-internal static ref readonly @string locationˢ => ref locationˢᵇ;
-private static readonly @string locationˢᵇ = "Location"u8;
 
 public static void TestRedirect(ж<testing.T> t) {
     testenv.MustHaveExec(new cgi_internal_test_package.testing_TжTB(t));
@@ -422,7 +420,7 @@ private static readonly @string getTestCgiLocFooHttp10ˢᵇ = "GET /test.cgi?loc
 
 public static void TestInternalRedirect(ж<testing.T> t) {
     testenv.MustHaveExec(new cgi_internal_test_package.testing_TжTB(t));
-    var baseHandler = new http.HandlerFunc((http.ResponseWriter rw, ж<http.Request> req) => {
+    var baseHandler = new http.HandlerFunc([GoFunc("TestInternalRedirect.func1")] (http.ResponseWriter rw, ж<http.Request> req) => {
         fmt.Fprintf(new cgi_internal_test_package.http_ResponseWriterᴠWriter(rw), "basepath=%s\n"u8, req.URL.Path);
         fmt.Fprintf(new cgi_internal_test_package.http_ResponseWriterᴠWriter(rw), "remoteaddr=%s\n"u8, req.RemoteAddr);
     });
@@ -449,59 +447,54 @@ private static readonly @string httpExampleComTestCgiˢᵇ = "http://example.com
 //
 // If we fail to do so, the test will time out (and dump its goroutines) with a
 // call to [Handler.ServeHTTP] blocked on a deferred call to [exec.Cmd.Wait].
-public static void TestCopyError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveExec(new cgi_internal_test_package.testing_TжTB(t));
+public static void TestCopyError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveExec(new cgi_internal_test_package.testing_TжTB(t));
 
-        var h = Ꮡ(new Handler(
-            Path: os.Args[0],
-            Root: "/test.cgi"
-        ));
-        var ts = httptest.NewServer(new cgi_internal_test_package.cgi_HandlerжHandler(h));
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
+    var h = Ꮡ(new Handler(
+        Path: os.Args[0],
+        Root: "/test.cgi"
+    ));
+    var ts = httptest.NewServer(new cgi_internal_test_package.cgi_HandlerжHandler(h));
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
 
-        var (conn, err) = net.Dial(tcpˢ, ts.Listener.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var (req, _) = http.NewRequest(getˢ, httpExampleComTestCgiˢ, default);
-        err = req.Write(new cgi_internal_test_package.net_ConnᴠWriter(conn));
-        if (err != nil) {
-            t.Fatalf("Write: %v", err);
-        }
-        (var res, err) = http.ReadResponse(bufio.NewReader(new cgi_internal_test_package.net_ConnᴠReader(conn)), req);
-        if (err != nil) {
-            t.Fatalf("ReadResponse: %v", err);
-        }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-        array<byte> buf = new(5000);
-        (var n, err) = io.ReadFull(new cgi_internal_test_package.io_ReadCloserᴠReader(res.Body), buf[..]);
-        if (err != nil) {
-            t.Fatalf("ReadFull: %d bytes, %v", n, err);
-        }
-
-        if (!handlerRunning()) {
-            t.Fatalf("pre-conn.Close, expected handler to still be running");
-        }
-        conn.Close();
-        var closed = time.Now();
-
-        var nextSleep = 1 * time.Millisecond;
-        for (;;) {
-            time.Sleep(nextSleep);
-            nextSleep *= 2;
-            if (!handlerRunning()) {
-                break;
-            }
-            t.Logf("handler still running %v after conn.Close", time.Since(closed));
-        }
+    var (conn, err) = net.Dial(tcpˢ, ts.Listener.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var (req, _) = http.NewRequest(getˢ, httpExampleComTestCgiˢ, default);
+    err = req.Write(new cgi_internal_test_package.net_ConnᴠWriter(conn));
+    if (err != nil) {
+        t.Fatalf("Write: %v", err);
+    }
+    (var res, err) = http.ReadResponse(bufio.NewReader(new cgi_internal_test_package.net_ConnᴠReader(conn)), req);
+    if (err != nil) {
+        t.Fatalf("ReadResponse: %v", err);
+    }
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    array<byte> buf = new(5000);
+    (var n, err) = io.ReadFull(new cgi_internal_test_package.io_ReadCloserᴠReader(res.Body), buf[..]);
+    if (err != nil) {
+        t.Fatalf("ReadFull: %d bytes, %v", n, err);
+    }
+
+    if (!handlerRunning()) {
+        t.Fatalf("pre-conn.Close, expected handler to still be running");
+    }
+    conn.Close();
+    var closed = time.Now();
+
+    var nextSleep = 1 * time.Millisecond;
+    for (;;) {
+        time.Sleep(nextSleep);
+        nextSleep *= 2;
+        if (!handlerRunning()) {
+            break;
+        }
+        t.Logf("handler still running %v after conn.Close", time.Since(closed));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string netHttpCgiHandlerˢ => ref netHttpCgiHandlerˢᵇ;

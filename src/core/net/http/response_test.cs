@@ -22,7 +22,7 @@ using global::go.go;
 using global::go.net;
 using global::go.net.http;
 using static global::go.net.http_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class http_internal_test_package {
 
@@ -645,8 +645,6 @@ internal partial struct readerAndCloser {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string http11200Okˢ => ref http11200Okˢᵇ;
 private static readonly @string http11200Okˢᵇ = "HTTP/1.1 200 OK\r\n"u8;
-internal static ref readonly @string transferEncodingChunkedˢ2 => ref transferEncodingChunkedˢ2ᵇ;
-private static readonly @string transferEncodingChunkedˢ2ᵇ = "Transfer-Encoding: chunked\r\n"u8;
 internal static ref readonly @string contentLength1000000ˢ => ref contentLength1000000ˢᵇ;
 private static readonly @string contentLength1000000ˢᵇ = "Content-Length: 1000000\r\n"u8;
 internal static ref readonly @string contentEncodingGzipˢ => ref contentEncodingGzipˢᵇ;
@@ -676,13 +674,13 @@ public static void TestReadResponseCloseInMiddle(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        void fatalf(@string format, params ꓸꓸꓸany argsʗp) {
+        [GoFunc("TestReadResponseCloseInMiddle.func1")] void fatalf(@string format, params ꓸꓸꓸany argsʗp) {
             var args = argsʗp.slice();
             args = appendꓸꓸꓸ(slice<any>([testʗ1.chunked, testʗ1.compressed]), args);
             t.Fatalf("on test chunked=%v, compressed=%v: "u8 + format, args.ꓸꓸꓸ);
         }
         var fatalfʗ1 = fatalf;
-        void checkErr(error errΔ1, @string msg) {
+        [GoFunc("TestReadResponseCloseInMiddle.func2")] void checkErr(error errΔ1, @string msg) {
             if (errΔ1 == nil) {
                 return;
             }
@@ -691,7 +689,7 @@ public static void TestReadResponseCloseInMiddle(ж<testing.T> t) {
         ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
         buf.WriteString(http11200Okˢ);
         if (test.chunked) {
-            buf.WriteString(transferEncodingChunkedˢ2);
+            buf.WriteString(transferEncodingChunkedˢ);
         } else {
             buf.WriteString(contentLength1000000ˢ);
         }
@@ -758,7 +756,7 @@ public static void TestReadResponseCloseInMiddle(ж<testing.T> t) {
         {
             @string e = nextRequestHereˢ;
             @string g = (@string)rest; if (e != g) {
-                g = regexp.MustCompile(@"(xx+)").ReplaceAllStringFunc(g, (@string match) => fmt.Sprintf("x(repeated x%d)"u8, len(match)));
+                g = regexp.MustCompile(@"(xx+)").ReplaceAllStringFunc(g, [GoFunc("TestReadResponseCloseInMiddle.func3")] (@string match) => fmt.Sprintf("x(repeated x%d)"u8, len(match)));
                 fatalf("remainder = %q, expected %q", g, e);
             }
         }
@@ -858,35 +856,30 @@ public static void TestResponseStatusStutter(ж<testing.T> t) {
 internal static ref readonly @string shortBodyᶜ => ref shortBodyᶜᵇ;
 private static readonly @string shortBodyᶜᵇ = "Short body, not 123 bytes."u8;
 
-public static void TestResponseContentLengthShortBody(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string shortBody = shortBodyᶜ;
-        var br = bufio.NewReader(new http_test_package.strings_ReaderжReader(strings.NewReader("HTTP/1.1 200 OK\r\n" + "Content-Length: 123\r\n" + "\r\n" + shortBody)));
-        var (res, err) = ReadResponse(br, Ꮡ(new Request(Method: "GET")));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-        if (res.ContentLength != 123) {
-            t.Fatalf("Content-Length = %d; want 123", res.ContentLength);
-        }
-        ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-        (var n, err) = io.Copy(new http_test_package.strings_BuilderжWriter(Ꮡbuf), res.Body);
-        if (n != (int64)len(shortBody)) {
-            t.Errorf("Copied %d bytes; want %d, len(%q)", n, len(shortBody), shortBody);
-        }
-        if (buf.String() != shortBody) {
-            t.Errorf("Read body %q; want %q", buf.String(), shortBody);
-        }
-        if (!AreEqual(err, io.ErrUnexpectedEOF)) {
-            t.Errorf("io.Copy error = %#v; want io.ErrUnexpectedEOF", err);
-        }
+public static void TestResponseContentLengthShortBody(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string shortBody = shortBodyᶜ;
+    var br = bufio.NewReader(new http_test_package.strings_ReaderжReader(strings.NewReader("HTTP/1.1 200 OK\r\n" + "Content-Length: 123\r\n" + "\r\n" + shortBody)));
+    var (res, err) = ReadResponse(br, Ꮡ(new Request(Method: "GET")));
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    if (res.ContentLength != 123) {
+        t.Fatalf("Content-Length = %d; want 123", res.ContentLength);
+    }
+    ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
+    (var n, err) = io.Copy(new http_test_package.strings_BuilderжWriter(Ꮡbuf), res.Body);
+    if (n != (int64)len(shortBody)) {
+        t.Errorf("Copied %d bytes; want %d, len(%q)", n, len(shortBody), shortBody);
+    }
+    if (buf.String() != shortBody) {
+        t.Errorf("Read body %q; want %q", buf.String(), shortBody);
+    }
+    if (!AreEqual(err, io.ErrUnexpectedEOF)) {
+        t.Errorf("io.Copy error = %#v; want io.ErrUnexpectedEOF", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string messageCannotContainˢ => ref messageCannotContainˢᵇ;
@@ -949,7 +942,7 @@ internal partial struct TestReadResponseErrors_testCase /*dyn*/ {
 // it's about errors).  This does not test anything involving the bodies. Only
 // the return value from ReadResponse itself.
 public static void TestReadResponseErrors(ж<testing.T> t) {
-    TestReadResponseErrors_testCase status(@string s, any wantErr) {
+    [GoFunc("TestReadResponseErrors.func1")] TestReadResponseErrors_testCase status(@string s, any wantErr) {
         if (AreEqual(wantErr, true)) {
             wantErr = malformedHttpStatusCodeˢ;
         }
@@ -960,7 +953,7 @@ public static void TestReadResponseErrors(ж<testing.T> t) {
         );
     }
 
-    TestReadResponseErrors_testCase version(@string s, any wantErr) {
+    [GoFunc("TestReadResponseErrors.func2")] TestReadResponseErrors_testCase version(@string s, any wantErr) {
         if (AreEqual(wantErr, true)) {
             wantErr = malformedHttpVersionˢ;
         }
@@ -971,7 +964,7 @@ public static void TestReadResponseErrors(ж<testing.T> t) {
         );
     }
 
-    TestReadResponseErrors_testCase contentLength(@string statusΔ1, @string body, any wantErr) => new TestReadResponseErrors_testCase(
+    [GoFunc("TestReadResponseErrors.func3")] TestReadResponseErrors_testCase contentLength(@string statusΔ1, @string body, any wantErr) => new TestReadResponseErrors_testCase(
             name: fmt.Sprintf("status %q %q"u8, statusΔ1, body),
             @in: fmt.Sprintf("HTTP/1.1 %s\r\n%s"u8, statusΔ1, body),
             wantErr: wantErr
@@ -980,48 +973,82 @@ public static void TestReadResponseErrors(ж<testing.T> t) {
     @string errMultiCL = messageCannotContainˢ;
     @string errEmptyCL = invalidEmptyContentˢ;
 
+    var evalᴛ1 = status(unknownˢ, true);
+    var evalᴛ2 = status(abcdUnknownˢ, true);
+    var evalᴛ3 = status("二百/两百 OK", true);
+    var evalᴛ4 = status(unknownˢ2, true);
+    var evalᴛ5 = status(c8Okˢ, true);
+    var evalᴛ6 = status(movedPermanentlyˢ, true);
+    var evalᴛ7 = status("200 OK", default);
+    var evalᴛ8 = status("000 OK", default);
+    var evalᴛ9 = status("001 OK", default);
+    var evalᴛ10 = status(notfoundˢ, default);
+    var evalᴛ11 = status("20 OK", true);
+    var evalᴛ12 = status("00 OK", true);
+    var evalᴛ13 = status("-10 OK", true);
+    var evalᴛ14 = status("1000 OK", true);
+    var evalᴛ15 = status(doneˢ, default);
+    var evalᴛ16 = status("-1 OK", true);
+    var evalᴛ17 = status("-200 OK", true);
+    var evalᴛ18 = version(http12ˢ, default);
+    var evalᴛ19 = version(http20ˢ, default);
+    var evalᴛ20 = version(http1100000000002ˢ, true);
+    var evalᴛ21 = version(http11ˢ, true);
+    var evalᴛ22 = version(httpABˢ, true);
+    var evalᴛ23 = version(http1ˢ, true);
+    var evalᴛ24 = version(http11ˢ2, true);
+    var evalᴛ25 = contentLength("200 OK", contentLength10Contentˢ, errMultiCL);
+    var evalᴛ26 = contentLength("200 OK", contentLength7Contentˢ, default);
+    var evalᴛ27 = contentLength("201 OK", contentLength0Contentˢ, errMultiCL);
+    var evalᴛ28 = contentLength("300 OK", contentLength0Contentˢ2, default);
+    var evalᴛ29 = contentLength("200 OK", contentLengthContentˢ, errEmptyCL);
+    var evalᴛ30 = contentLength("206 OK", contentLengthContentˢ2, errMultiCL);
+    var evalᴛ31 = contentLength("204 OK", contentLength7Contentˢ2, errMultiCL);
+    var evalᴛ32 = contentLength("204 OK", contentLength3Contentˢ, default);
+    var evalᴛ33 = contentLength("304 OK", contentLength880Contentˢ, errMultiCL);
+    var evalᴛ34 = contentLength("304 OK", contentLength961Contentˢ, default);
     var tests = slice<TestReadResponseErrors_testCase>([
         new("", "", io.ErrUnexpectedEOF),
         new("", "HTTP/1.1 301 Moved Permanently\r\nFoo: bar", io.ErrUnexpectedEOF),
         new("", "HTTP/1.1", malformedHttpResponseˢ),
         new("", "HTTP/2.0", malformedHttpResponseˢ),
-        status(unknownˢ, true),
-        status(abcdUnknownˢ, true),
-        status("二百/两百 OK", true),
-        status(unknownˢ2, true),
-        status(c8Okˢ, true),
-        status(movedPermanentlyˢ, true),
-        status("200 OK", default),
-        status("000 OK", default),
-        status("001 OK", default),
-        status(notfoundˢ, default),
-        status("20 OK", true),
-        status("00 OK", true),
-        status("-10 OK", true),
-        status("1000 OK", true),
-        status(doneˢ, default),
-        status("-1 OK", true),
-        status("-200 OK", true),
-        version(http12ˢ, default),
-        version(http20ˢ, default),
-        version(http1100000000002ˢ, true),
-        version(http11ˢ, true),
-        version(httpABˢ, true),
-        version(http1ˢ, true),
-        version(http11ˢ2, true),
+        evalᴛ1,
+        evalᴛ2,
+        evalᴛ3,
+        evalᴛ4,
+        evalᴛ5,
+        evalᴛ6,
+        evalᴛ7,
+        evalᴛ8,
+        evalᴛ9,
+        evalᴛ10,
+        evalᴛ11,
+        evalᴛ12,
+        evalᴛ13,
+        evalᴛ14,
+        evalᴛ15,
+        evalᴛ16,
+        evalᴛ17,
+        evalᴛ18,
+        evalᴛ19,
+        evalᴛ20,
+        evalᴛ21,
+        evalᴛ22,
+        evalᴛ23,
+        evalᴛ24,
 
-        contentLength("200 OK", contentLength10Contentˢ, errMultiCL),
-        contentLength("200 OK", contentLength7Contentˢ, default),
-        contentLength("201 OK", contentLength0Contentˢ, errMultiCL),
-        contentLength("300 OK", contentLength0Contentˢ2, default),
-        contentLength("200 OK", contentLengthContentˢ, errEmptyCL),
-        contentLength("206 OK", contentLengthContentˢ2, errMultiCL),
+        evalᴛ25,
+        evalᴛ26,
+        evalᴛ27,
+        evalᴛ28,
+        evalᴛ29,
+        evalᴛ30,
 
         // multiple content-length headers for 204 and 304 should still be checked
-        contentLength("204 OK", contentLength7Contentˢ2, errMultiCL),
-        contentLength("204 OK", contentLength3Contentˢ, default),
-        contentLength("304 OK", contentLength880Contentˢ, errMultiCL),
-        contentLength("304 OK", contentLength961Contentˢ, default),
+        evalᴛ31,
+        evalᴛ32,
+        evalᴛ33,
+        evalᴛ34,
 
         // golang.org/issue/22464
         new("leading space in header", "HTTP/1.1 200 OK\r\n Content-type: text/html\r\nFoo: bar\r\n\r\n", malformedMimeˢ),

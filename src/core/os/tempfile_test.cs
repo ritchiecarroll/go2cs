@@ -35,34 +35,29 @@ internal partial struct TestCreateTempPattern_tests /*dyn*/ {
     internal @string pattern, prefix, suffix;
 }
 
-public static void TestCreateTempPattern(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestCreateTempPattern(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var tests = slice<TestCreateTempPattern_tests>([
-            new("tempfile_test", "tempfile_test", ""),
-            new("tempfile_test*", "tempfile_test", ""),
-            new("tempfile_test*xyz", "tempfile_test", "xyz")
-        ]);
-        foreach (var (_, test) in range(tests)) {
-            var (f, err) = CreateTemp(""u8, test.pattern);
-            if (err != nil) {
-                t.Errorf("CreateTemp(..., %q) error: %v", test.pattern, err);
-                continue;
-            }
-            defer(Remove, f.Name(), ref ᒐ);
-            @string @base = filepath.Base(f.Name());
-            f.Close();
-            if (!(strings.HasPrefix(@base, test.prefix) && strings.HasSuffix(@base, test.suffix))) {
-                t.Errorf("CreateTemp pattern %q created bad name %q; want prefix %q & suffix %q",
-                    test.pattern, @base, test.prefix, test.suffix);
-            }
+    var tests = slice<TestCreateTempPattern_tests>([
+        new("tempfile_test", "tempfile_test", ""),
+        new("tempfile_test*", "tempfile_test", ""),
+        new("tempfile_test*xyz", "tempfile_test", "xyz")
+    ]);
+    foreach (var (_, test) in range(tests)) {
+        var (f, err) = CreateTemp(""u8, test.pattern);
+        if (err != nil) {
+            t.Errorf("CreateTemp(..., %q) error: %v", test.pattern, err);
+            continue;
+        }
+        defer(Remove, f.Name(), ref ᒐ);
+        @string @base = filepath.Base(f.Name());
+        f.Close();
+        if (!(strings.HasPrefix(@base, test.prefix) && strings.HasSuffix(@base, test.suffix))) {
+            t.Errorf("CreateTemp pattern %q created bad name %q; want prefix %q & suffix %q",
+                test.pattern, @base, test.prefix, test.suffix);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string sepᶜ1 => ref sepᶜ1ᵇ;
@@ -93,28 +88,23 @@ public static void TestCreateTempBadPattern(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.pattern, (ж<Δtesting.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var (tmpfile, err) = CreateTemp(tmpDir, ttʗ1.pattern);
-                if (tmpfile != nil) {
-                    var tmpfileʗ1 = tmpfile;
-                    defer(() => tmpfileʗ1.Close(), ref ᒐ);
-                }
-                if (ttʗ1.wantErr) {
-                    if (err == nil) {
-                        tΔ1.Errorf("CreateTemp(..., %#q) succeeded, expected error", ttʗ1.pattern);
-                    }
-                    if (!errors.Is(err, os_internal_test_package.ErrPatternHasSeparator)) {
-                        tΔ1.Errorf("CreateTemp(..., %#q): %v, expected ErrPatternHasSeparator", ttʗ1.pattern, err);
-                    }
-                } else if (err != nil) {
-                    tΔ1.Errorf("CreateTemp(..., %#q): %v", ttʗ1.pattern, err);
-                }
+        t.Run(tt.pattern, [GoFunc("TestCreateTempBadPattern.func1")] (ж<Δtesting.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var (tmpfile, err) = CreateTemp(tmpDir, ttʗ1.pattern);
+            if (tmpfile != nil) {
+                var tmpfileʗ1 = tmpfile;
+                defer(() => tmpfileʗ1.Close(), ref ᒐ);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            if (ttʗ1.wantErr) {
+                if (err == nil) {
+                    tΔ1.Errorf("CreateTemp(..., %#q) succeeded, expected error", ttʗ1.pattern);
+                }
+                if (!errors.Is(err, os_internal_test_package.ErrPatternHasSeparator)) {
+                    tΔ1.Errorf("CreateTemp(..., %#q): %v, expected ErrPatternHasSeparator", ttʗ1.pattern, err);
+                }
+            } else if (err != nil) {
+                tΔ1.Errorf("CreateTemp(..., %#q): %v", ttʗ1.pattern, err);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -145,23 +135,18 @@ public static void TestMkdirTemp(ж<Δtesting.T> t) {
 
     @string dir = filepath.Clean(TempDir());
 
-    void runTestMkdirTemp(ж<Δtesting.T> tΔ1, @string pattern, @string wantRePat) {
-        GoFrame ᒐ = default;
-        try {
-            var (nameΔ1, errΔ1) = MkdirTemp(dir, pattern);
-            if (nameΔ1 == ""u8 || errΔ1 != nil) {
-                tΔ1.Fatalf("MkdirTemp(dir, `tempfile_test`) = %v, %v", nameΔ1, errΔ1);
-            }
-            defer(Remove, nameΔ1, ref ᒐ);
-
-            var re = Δregexp.MustCompile(wantRePat);
-            if (!re.MatchString(nameΔ1)) {
-                tΔ1.Errorf("MkdirTemp(%q, %q) created bad name\n\t%q\ndid not match pattern\n\t%q", dir, pattern, nameΔ1, wantRePat);
-            }
+    [GoFunc("TestMkdirTemp.func1")] void runTestMkdirTemp(ж<Δtesting.T> tΔ1, @string pattern, @string wantRePat) { GoFrame ᒐ = default; try {
+        var (nameΔ1, errΔ1) = MkdirTemp(dir, pattern);
+        if (nameΔ1 == ""u8 || errΔ1 != nil) {
+            tΔ1.Fatalf("MkdirTemp(dir, `tempfile_test`) = %v, %v", nameΔ1, errΔ1);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+        defer(Remove, nameΔ1, ref ᒐ);
+
+        var re = Δregexp.MustCompile(wantRePat);
+        if (!re.MatchString(nameΔ1)) {
+            tΔ1.Errorf("MkdirTemp(%q, %q) created bad name\n\t%q\ndid not match pattern\n\t%q", dir, pattern, nameΔ1, wantRePat);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new TestMkdirTemp_tests(), out var Ꮡtt);
@@ -169,7 +154,7 @@ public static void TestMkdirTemp(ж<Δtesting.T> t) {
 
         var runTestMkdirTempʗ1 = runTestMkdirTemp;
         var ttʗ1 = tt;
-        t.Run(tt.pattern, (ж<Δtesting.T> tΔ2) => {
+        t.Run(tt.pattern, [GoFunc("TestMkdirTemp.func2")] (ж<Δtesting.T> tΔ2) => {
             @string wantRePat = "^"u8 + Δregexp.QuoteMeta(filepath.Join(dir, ttʗ1.wantPrefix)) + "[0-9]+"u8 + Δregexp.QuoteMeta(ttʗ1.wantSuffix) + "$"u8;
             runTestMkdirTempʗ1(tΔ2, ttʗ1.pattern, wantRePat);
         });
@@ -182,7 +167,7 @@ public static void TestMkdirTemp(ж<Δtesting.T> t) {
     // yet we just want to match
     //     "^<DIR>/[0-9]+xyz"
     var runTestMkdirTempʗ2 = runTestMkdirTemp;
-    t.Run(xyzˢ, (ж<Δtesting.T> tΔ3) => {
+    t.Run(xyzˢ, [GoFunc("TestMkdirTemp.func3")] (ж<Δtesting.T> tΔ3) => {
         @string wantRePat = "^"u8 + Δregexp.QuoteMeta(filepath.Join(dir)) + Δregexp.QuoteMeta((@string)(rune)filepath.Separator) + "[0-9]+xyz$"u8;
         runTestMkdirTempʗ2(tΔ3, xyzˢ, wantRePat);
     });
@@ -233,7 +218,7 @@ public static void TestMkdirTempBadPattern(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.pattern, (ж<Δtesting.T> tΔ1) => {
+        t.Run(tt.pattern, [GoFunc("TestMkdirTempBadPattern.func1")] (ж<Δtesting.T> tΔ1) => {
             var (_, err) = MkdirTemp(tmpDir, ttʗ1.pattern);
             if (ttʗ1.wantErr) {
                 if (err == nil) {

@@ -14,7 +14,7 @@ using static go.hash.crc64_package;
 partial class crc64_internal_test_package {
 
 public static void TestCRC64Hash(ж<testing.T> t) {
-    testhash.TestHash(t, () => new crc64_internal_test_package.hash_Hash64ᴠHash(New(MakeTable(ISO))));
+    testhash.TestHash(t, [GoFunc("TestCRC64Hash.func1")] () => new crc64_internal_test_package.hash_Hash64ᴠHash(New(MakeTable(ISO))));
 }
 
 internal partial struct test {
@@ -87,7 +87,7 @@ internal static ref readonly @string ecmaˢ => ref ecmaˢᵇ;
 private static readonly @string ecmaˢᵇ = "ECMA"u8;
 
 public static void TestGoldenMarshal(ж<testing.T> t) {
-    t.Run(isoˢ, (ж<testing.T> tΔ1) => {
+    t.Run(isoˢ, [GoFunc("TestGoldenMarshal.func1")] (ж<testing.T> tΔ1) => {
         var table = MakeTable(ISO);
         foreach (var (_, g) in range(golden)) {
             var h = New(table);
@@ -131,7 +131,7 @@ public static void TestGoldenMarshal(ж<testing.T> t) {
             }
         }
     });
-    t.Run(ecmaˢ, (ж<testing.T> tΔ2) => {
+    t.Run(ecmaˢ, [GoFunc("TestGoldenMarshal.func2")] (ж<testing.T> tΔ2) => {
         var table = MakeTable(ECMA);
         foreach (var (_, g) in range(golden)) {
             var h = New(table);
@@ -225,22 +225,22 @@ internal static ref readonly @string random16KBˢ => ref random16KBˢᵇ;
 private static readonly @string random16KBˢᵇ = "Random16KB"u8;
 
 public static void BenchmarkCrc64(ж<testing.B> b) {
-    b.Run(iso64kbˢ, (ж<testing.B> bΔ1) => {
+    b.Run(iso64kbˢ, [GoFunc("BenchmarkCrc64.func1")] (ж<testing.B> bΔ1) => {
         bench(bΔ1, ISO, (int64)64 << 10);
     });
-    b.Run(iso4kbˢ, (ж<testing.B> bΔ2) => {
+    b.Run(iso4kbˢ, [GoFunc("BenchmarkCrc64.func2")] (ж<testing.B> bΔ2) => {
         bench(bΔ2, ISO, (int64)4 << 10);
     });
-    b.Run(iso1kbˢ, (ж<testing.B> bΔ3) => {
+    b.Run(iso1kbˢ, [GoFunc("BenchmarkCrc64.func3")] (ж<testing.B> bΔ3) => {
         bench(bΔ3, ISO, (int64)1 << 10);
     });
-    b.Run(ecma64kbˢ, (ж<testing.B> bΔ4) => {
+    b.Run(ecma64kbˢ, [GoFunc("BenchmarkCrc64.func4")] (ж<testing.B> bΔ4) => {
         bench(bΔ4, ECMA, (int64)64 << 10);
     });
-    b.Run(random64KBˢ, (ж<testing.B> bΔ5) => {
+    b.Run(random64KBˢ, [GoFunc("BenchmarkCrc64.func5")] (ж<testing.B> bΔ5) => {
         bench(bΔ5, 0x777, (int64)64 << 10);
     });
-    b.Run(random16KBˢ, (ж<testing.B> bΔ6) => {
+    b.Run(random16KBˢ, [GoFunc("BenchmarkCrc64.func6")] (ж<testing.B> bΔ6) => {
         bench(bΔ6, 0x777, (int64)16 << 10);
     });
 }

@@ -46,7 +46,7 @@ private static readonly @string testdataᵇ = "testdata"u8;
 internal static ж<token.File> /*file*/ getFile(ж<token.FileSet> fset, @string filename) {
     ж<token.File> @file = default;
 
-    fset.Iterate((ж<token.File> f) => {
+    fset.Iterate([GoFunc("getFile.func1")] (ж<token.File> f) => {
         if (f.Name() == filename) {
             if (@file != nil) {
                 throw panic(filename + " used multiple times");
@@ -209,7 +209,7 @@ public static void TestErrors(ж<testing.T> t) {
     foreach (var (_, d) in range(list)) {
         @string name = d.Name();
         var dʗ1 = d;
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestErrors.func1")] (ж<testing.T> tΔ1) => {
             if (!dʗ1.IsDir() && !strings.HasPrefix(name, ".") && (strings.HasSuffix(name, srcˢ) || strings.HasSuffix(name, go2ˢ))) {
                 global::go.go.parser_package.Mode mode = (global::go.go.parser_package.Mode)(DeclarationErrors | AllErrors);
                 if (traceErrs.Value) {

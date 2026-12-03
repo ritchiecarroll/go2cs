@@ -27,6 +27,30 @@ internal partial struct TestInstantiateEquality_tests /*dyn*/ {
 
 public static void TestInstantiateEquality(ж<testing.T> t) {
     var emptySignature = NewSignatureType(nil, default, default, nil, nil, false);
+    var evalᴛ1 = NewSlice(new types.BasicжType(Typ[Int]));
+    var evalᴛ2 = NewSlice(new types.BasicжType(Typ[Int]));
+    var evalᴛ3 = NewFunc(nopos, nil, "M", emptySignature);
+    var evalᴛ4 = NewInterfaceType(slice<ж<types.Func>>([evalᴛ3]), default);
+    var evalᴛ5 = NewFunc(nopos, nil, "M", emptySignature);
+    var evalᴛ6 = NewInterfaceType(slice<ж<types.Func>>([evalᴛ5]), default);
+    var evalᴛ7 = NewInterfaceType(
+        default,
+        slice<types.Type>([ // interface{interface{...}} is equivalent to interface{...}
+new types.InterfaceжType(evalᴛ6)
+        ]));
+    var evalᴛ8 = NewTerm(false, new types.BasicжType(Typ[Int]));
+    var evalᴛ9 = NewTerm(false, new types.BasicжType(Typ[String]));
+    var evalᴛ10 = NewUnion(slice<ж<types.Term>>([evalᴛ8, evalᴛ9]));
+    var evalᴛ11 = NewInterfaceType(default, slice<types.Type>([ // int|string is equivalent to string|int
+new types.UnionжType(evalᴛ10)
+    ]));
+    var evalᴛ12 = NewTerm(false, new types.BasicжType(Typ[String]));
+    var evalᴛ13 = NewTerm(false, new types.BasicжType(Typ[Int]));
+    var evalᴛ14 = NewUnion(slice<ж<types.Term>>([evalᴛ12, evalᴛ13]));
+    var evalᴛ15 = NewInterfaceType(default, slice<types.Type>([new types.UnionжType(evalᴛ14)
+    ]));
+    var evalᴛ16 = NewSlice(new types.BasicжType(Typ[Int]));
+    var evalᴛ17 = NewSlice(new types.BasicжType(Typ[Int]));
     var tests = slice<TestInstantiateEquality_tests>([
         new(
             "package basictype; type T[P any] int",
@@ -42,30 +66,23 @@ public static void TestInstantiateEquality(ж<testing.T> t) {
         ),
         new(
             "package typeslice; type T[P any] int",
-            "T", slice<types.Type>([new types.SliceжType(NewSlice(new types.BasicжType(Typ[Int])))]),
-            "T", slice<types.Type>([new types.SliceжType(NewSlice(new types.BasicжType(Typ[Int])))]),
+            "T", slice<types.Type>([new types.SliceжType(evalᴛ1)]),
+            "T", slice<types.Type>([new types.SliceжType(evalᴛ2)]),
             true
         ),
         new(
-            // interface{interface{...}} is equivalent to interface{...}
             "package equivalentinterfaces; type T[P any] int",
-            "T", slice<types.Type>([new types.InterfaceжType(NewInterfaceType(slice<ж<types.Func>>([NewFunc(nopos, nil, "M", emptySignature)]), default))
+            "T", slice<types.Type>([new types.InterfaceжType(evalᴛ4)
         ]),
-            "T", slice<types.Type>([new types.InterfaceжType(NewInterfaceType(
-            default,
-            slice<types.Type>([new types.InterfaceжType(NewInterfaceType(slice<ж<types.Func>>([NewFunc(nopos, nil, "M", emptySignature)]), default))
-            ])))
+            "T", slice<types.Type>([new types.InterfaceжType(evalᴛ7)
         ]),
             true
         ),
         new(
-            // int|string is equivalent to string|int
             "package equivalenttypesets; type T[P any] int",
-            "T", slice<types.Type>([new types.InterfaceжType(NewInterfaceType(default, slice<types.Type>([new types.UnionжType(NewUnion(slice<ж<types.Term>>([NewTerm(false, new types.BasicжType(Typ[Int])), NewTerm(false, new types.BasicжType(Typ[String]))])))
-        ])))
+            "T", slice<types.Type>([new types.InterfaceжType(evalᴛ11)
         ]),
-            "T", slice<types.Type>([new types.InterfaceжType(NewInterfaceType(default, slice<types.Type>([new types.UnionжType(NewUnion(slice<ж<types.Term>>([NewTerm(false, new types.BasicжType(Typ[String])), NewTerm(false, new types.BasicжType(Typ[Int]))])))
-        ])))
+            "T", slice<types.Type>([new types.InterfaceжType(evalᴛ15)
         ]),
             true
         ),
@@ -77,8 +94,8 @@ public static void TestInstantiateEquality(ж<testing.T> t) {
         ),
         new(
             "package funcslice; func F[P any]() {}",
-            "F", slice<types.Type>([new types.SliceжType(NewSlice(new types.BasicжType(Typ[Int])))]),
-            "F", slice<types.Type>([new types.SliceжType(NewSlice(new types.BasicжType(Typ[Int])))]),
+            "F", slice<types.Type>([new types.SliceжType(evalᴛ16)]),
+            "F", slice<types.Type>([new types.SliceжType(evalᴛ17)]),
             true
         ),
         new(
@@ -115,7 +132,7 @@ public static void TestInstantiateEquality(ж<testing.T> t) {
 
         var pkgʗ1 = pkg;
         var testʗ1 = test;
-        t.Run(pkg.Name(), (ж<testing.T> tΔ1) => {
+        t.Run(pkg.Name(), [GoFunc("TestInstantiateEquality.func1")] (ж<testing.T> tΔ1) => {
             var ctxt = NewContext();
 
             var T1 = pkgʗ1.Scope().Lookup(testʗ1.name1).Type();

@@ -7,18 +7,13 @@ using fmt = fmt_package;
 using Δos = os_package;
 using Δsync = sync_package;
 using static go.sync_internal_test_package;
-using static sync_test_package;
 
 partial class sync_test_package {
 
 partial struct httpPkg {
 }
 
-} partial class sync_testᴛhttpPkg {
-
-internal static void Get(this httpPkg _, @string url) { }
-
-} partial class sync_test_package {
+internal static void Get⁔(/*this*/ httpPkg _, @string url) { }
 
 internal static httpPkg http;
 
@@ -33,7 +28,7 @@ public static void ExampleWaitGroup() {
     ]);
     foreach (var (_, url) in range(urls)) {
         // Launch a goroutine to fetch the URL.
-        Ꮡwg.Go(() => {
+        Ꮡwg.Go([GoFunc("ExampleWaitGroup.func1")] () => {
             // Fetch the URL.
             http.Get(url);
         });
@@ -55,17 +50,12 @@ public static partial void ExampleWaitGroup_addAndDone() {
         // Increment the WaitGroup counter.
         Ꮡwg.Add(1);
         // Launch a goroutine to fetch the URL.
-        goǃ((@string urlΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                // Decrement the counter when the goroutine completes.
-                defer(Ꮡwg.Done, ref ᒐ);
-                // Fetch the URL.
-                http.Get(urlΔ1);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, url);
+        goǃ([GoFunc("ExampleWaitGroup_addAndDone.func1")] (@string urlΔ1) => { GoFrame ᒐ = default; try {
+            // Decrement the counter when the goroutine completes.
+            defer(Ꮡwg.Done, ref ᒐ);
+            // Fetch the URL.
+            http.Get(urlΔ1);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, url);
     }
     // Wait for all HTTP fetches to complete.
     Ꮡwg.Wait();
@@ -76,14 +66,14 @@ internal static readonly object onlyOnceˢ = (@string)"Only once"u8;
 
 public static partial void ExampleOnce() {
     ref var once = ref heap(new Δsync.Once(), out var Ꮡonce);
-    var onceBody = () => {
+    var onceBody = [GoFunc("ExampleOnce.func1")] () => {
         fmt.Println(onlyOnceˢ);
     };
     var done = new channel<bool>(0);
     for (nint i = 0; i < 10; i++) {
         var doneʗ1 = done;
         var onceBodyʗ1 = onceBody;
-        goǃ(() => {
+        goǃ([GoFunc("ExampleOnce.func2")] () => {
             Ꮡonce.Do(onceBodyʗ1);
             doneʗ1.ᐸꟷ(true);
         });
@@ -103,7 +93,7 @@ internal static readonly object gotˢ = (@string)"got"u8;
 // This example uses OnceValue to perform an "expensive" computation just once,
 // even when used concurrently.
 public static partial void ExampleOnceValue() {
-    var once = Δsync.OnceValue(nint () => {
+    var once = Δsync.OnceValue([GoFunc("ExampleOnceValue.func1")] nint () => {
         nint sum = 0;
         for (nint i = 0; i < 1000; i++) {
             sum += i;
@@ -115,7 +105,7 @@ public static partial void ExampleOnceValue() {
     for (nint i = 0; i < 10; i++) {
         var doneʗ1 = done;
         var onceʗ1 = once;
-        goǃ(() => {
+        goǃ([GoFunc("ExampleOnceValue.func2")] () => {
             const nint want = 499500;
             nint got = onceʗ1();
             if (got != want) {
@@ -139,7 +129,7 @@ internal static readonly object errorˢ = (@string)"error:"u8;
 
 // This example uses OnceValues to read a file just once.
 public static partial void ExampleOnceValues() {
-    var once = Δsync.OnceValues((slice<byte>, error) () => {
+    var once = Δsync.OnceValues([GoFunc("ExampleOnceValues.func1")] (slice<byte>, error) () => {
         fmt.Println(readingFileOnceˢ);
         return Δos.ReadFile(exampleTestGoˢ);
     });
@@ -147,7 +137,7 @@ public static partial void ExampleOnceValues() {
     for (nint i = 0; i < 10; i++) {
         var doneʗ1 = done;
         var onceʗ1 = once;
-        goǃ(() => {
+        goǃ([GoFunc("ExampleOnceValues.func2")] () => {
             var (data, err) = onceʗ1();
             if (err != nil) {
                 fmt.Println(errorˢ, err);

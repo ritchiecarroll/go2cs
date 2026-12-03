@@ -7,10 +7,15 @@
 global using static global::go.crypto.@internal.fips140.edwards25519_package;
 
 // <ImportedTypeAliases>
+using mathrand = go.math.rand_package;
+using reflect = go.reflect_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.crypto.@internal.fips140.edwards25519_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -42,12 +47,16 @@ using static global::go.crypto.@internal.fips140.edwards25519_internal_test_pack
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("crypto/internal/fips140/edwards25519/edwards25519_test.go", "edwards25519_test.cs", "ABAckpSigoKygoKCitKCgoKmgoKCyqaCgoCCpICCpIKmAAgGgpSCgoKCgpSUgoKCgpSClIKU1oKCAAgIlIKCgoKCgoKU9oIAjwGoArKSgoKUgoKUgpSClMqCgoKUpqKCgoKCgg==", "259-275:1")]
 [assembly: GoPositionMap("crypto/internal/fips140/edwards25519/scalar_alias_test.go", "scalar_alias_test.cs", "AAwYgqLGgILIgILIprLWgILIgoCCtoKAgsiAgsiCgIK2goCCtoKAgsimABAE1tbW5urqqoKC", "13-28:1;30-72:2;75-77:3;78-80:4;81-83:5;84-86:6;87-91:7;88-90:7.1;92-96:8;93-95:8.1;97-101:9;98-100:9.1")]
-[assembly: GoPositionMap("crypto/internal/fips140/edwards25519/scalar_test.go", "scalar_test.cs", "ABUmooKClKaikrjCgoLGtMaCxoKC6oK2gpKkxoKSlIK4grSCgpSClICCtqKClJSAgraCgoKCgoKCgriCgpSCgpSCgqaCgoKygoKClIKClIK4poKCgoKAgraCgoKCgIK2goKCgoCCyIKCgpSmgrSSgpaSgoKClJSmgriCpJKWkoKUpoK4gu4AChaUgoIACA6CgoKCgqTGgoKUgg==", "67-69:1;76-84:1;89-94:2;99-109:3;127-136:1;179-195:1;203-214:1")]
-[assembly: GoPositionMap("crypto/internal/fips140/edwards25519/scalarmult_test.go", "scalarmult_test.cs", "AA8ctJaCgoKCgpSUgoKClNaCgoKClKaCgoKClKaCgoKCgpSCgoKUpoKigoKygoKCgoKmgri4kpKClIKUlKaCuKaUgoKCgoKUlIK4goKClIKCuIKSkoKCgqaC6IKClIK4gqLElIKClIKmgryylIK4opSCuKKUgg==", "70-80:1;91-102:1;140-146:1;163-174:1")]
+[assembly: GoPositionMap("crypto/internal/fips140/edwards25519/scalar_test.go", "scalar_test.cs", "ABQmooKClKaSkpjCgoLGtMaCxoKC6oK2gpKkpoKSlIK4grSCgpSClICCtqKClJSAgraCgoKCgoKCgriCgpSCgpSCgqaCgqKygoKClIKClIK4poKCgoKAgraCgoKCgIK2goKCgoCCyIKCgpSmgrSSgpaSgoKClJSmgriCpJKWkoKUpoK4gu4AChaUgoLugoKCgoKkpoKClII=", "67-69:1;76-84:1;89-94:2;99-109:3;127-136:1;179-195:1;203-214:1")]
+[assembly: GoPositionMap("crypto/internal/fips140/edwards25519/scalarmult_test.go", "scalarmult_test.cs", "AA4cpJaCgoKCgpSUgoKClNaCgoKClKaCgoKClKaCgoKCgpSCgoKUpoKigoKygoKCgoKmgri4kpKClIKUlKaCuKaUgoKCgoKUlIK4goKClIKCuIKSkoKCgqaC6IKClJK4gqLElIKClIKmgryylIK4opSCuKKUgg==", "70-80:1;91-102:1;140-146:1;163-174:1")]
 [assembly: GoPositionMap("crypto/internal/fips140/edwards25519/tables_test.go", "tables_test.cs", "AAoWgoKUooKCpoKUgoKCgoKUgriCgpSigoKmgpSCgoKCgpSCuIKClLKCgoKmgoKUgoKClIKCgpSCuIKClLKCgoKmgoKUgoKClIKCgpSC")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto.@internal.fips140;
+
+using static global::go.crypto.@internal.fips140.edwards25519_internal_test_package;
+using mathrand = go.math.rand_package;
+using reflect = go.reflect_package;
 
 [GoPackage("edwards25519")]
 public static partial class edwards25519_internal_test_package
@@ -95,6 +104,19 @@ public static partial class edwards25519_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(global::go.crypto.@internal.fips140.edwards25519_package.Scalar)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class edwards25519_internal_testᴛScalar;
-[GoMethodHost(typeof(edwards25519_internal_test_package.notZeroScalar)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class edwards25519_internal_testᴛnotZeroScalar;
+[GoMethodHost(typeof(global::go.crypto.@internal.fips140.edwards25519_package.Scalar)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class edwards25519_internal_testᴛScalar;
+[GoMethodHost(typeof(edwards25519_internal_test_package.notZeroScalar)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class edwards25519_internal_testᴛnotZeroScalar;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class edwards25519_internal_testᴛScalar {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static reflect.Value Generate(this global::go.crypto.@internal.fips140.edwards25519_package.Scalar _, ж<mathrand.Rand> Ꮡrand, nint size) => edwards25519_internal_test_package.Generate⁔(_, Ꮡrand, size);
+}
+partial class edwards25519_internal_testᴛnotZeroScalar {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this notZeroScalar _, ж<mathrand.Rand> Ꮡrand, nint size) => edwards25519_internal_test_package.Generate⁔(_, Ꮡrand, size);
+}
+// </MethodForwarders>

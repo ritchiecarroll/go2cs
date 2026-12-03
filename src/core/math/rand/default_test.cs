@@ -47,11 +47,12 @@ public static void TestDefaultRace(ж<testing.T> t) {
 
     for (nint iᴛ1 = 0; iᴛ1 < 6; iᴛ1++) {
         var i = iᴛ1;
-        t.Run(strconv.Itoa(i), (ж<testing.T> tΔ1) => {
+        t.Run(strconv.Itoa(i), [GoFunc("TestDefaultRace.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             var cmd = testenv.Command(new rand_test_package.testing_TжTB(tΔ1), testenv.Executable(new rand_test_package.testing_TжTB(tΔ1)), testRunTestDefaultRaceˢ);
             cmd = testenv.CleanCmdEnv(cmd);
-            cmd.Env = append(cmd.Env, fmt.Sprintf("GO_RAND_TEST_HELPER_CODE=%d"u8, i / 2));
+            var evalᴛ1 = fmt.Sprintf("GO_RAND_TEST_HELPER_CODE=%d"u8, i / 2);
+            cmd.Env = append(cmd.Env, evalᴛ1);
             if (i % 2 != 0) {
                 cmd.Env = append(cmd.Env, (@string)"GODEBUG=randautoseed=0");
             }
@@ -98,28 +99,19 @@ internal static partial void doDefaultTest(ж<testing.T> t, @string v) {
         // Call Seed and Uint64 concurrently.
         Ꮡwg.Add(goroutines);
         for (nint i = 0; i < goroutines; i++) {
-            goǃ((int64 s) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    Seed(s);
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, (int64)i + 100);
+            goǃ([GoFunc("doDefaultTest.func1")] (int64 s) => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                Seed(s);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, (int64)i + 100);
         }
         Ꮡwg.Add(goroutines);
         for (nint i = 0; i < goroutines; i++) {
             var chʗ1 = ch;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    chʗ1.ᐸꟷ(Uint64());
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+            goǃ([GoFunc("doDefaultTest.func2")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                var evalᴛ1 = Uint64();
+                chʗ1.ᐸꟷ(evalᴛ1);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
         break;
     }
@@ -128,46 +120,34 @@ internal static partial void doDefaultTest(ж<testing.T> t, @string v) {
         Ꮡwg.Add(goroutines);
         for (nint i = 0; i < goroutines; i++) {
             var chʗ2 = ch;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    chʗ2.ᐸꟷ(Uint64());
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+            goǃ([GoFunc("doDefaultTest.func3")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                var evalᴛ2 = Uint64();
+                chʗ2.ᐸꟷ(evalᴛ2);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
         break;
     }
     case 2: {
         // Start with Uint64 to pick the fast source, then call
         // Seed and Uint64 concurrently.
-        ch.ᐸꟷ(Uint64());
+        var evalᴛ3 = Uint64();
+        ch.ᐸꟷ(evalᴛ3);
         Ꮡwg.Add(goroutines);
         for (nint i = 0; i < goroutines; i++) {
-            goǃ((int64 s) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    Seed(s);
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, (int64)i + 100);
+            goǃ([GoFunc("doDefaultTest.func4")] (int64 s) => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                Seed(s);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, (int64)i + 100);
         }
         Ꮡwg.Add(goroutines);
         for (nint i = 0; i < goroutines; i++) {
             var chʗ3 = ch;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    chʗ3.ᐸꟷ(Uint64());
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+            goǃ([GoFunc("doDefaultTest.func5")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                var evalᴛ4 = Uint64();
+                chʗ3.ᐸꟷ(evalᴛ4);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
         break;
     }
@@ -177,7 +157,7 @@ internal static partial void doDefaultTest(ж<testing.T> t, @string v) {
     }}
 
     var chʗ4 = ch;
-    goǃ(() => {
+    goǃ([GoFunc("doDefaultTest.func6")] () => {
         Ꮡwg.Wait();
         close(chʗ4);
     });

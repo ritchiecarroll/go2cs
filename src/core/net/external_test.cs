@@ -93,7 +93,7 @@ public static void TestDialGoogle(ж<testing.T> t) {
     }
 }
 
-internal static array<@string> literalAddrs4 = new @string[]{
+internal static array<@string> literalAddrs4 = array<@string>([
     "%d.%d.%d.%d:80",
     "www.google.com:80",
     "%d.%d.%d.%d:http",
@@ -103,13 +103,13 @@ internal static array<@string> literalAddrs4 = new @string[]{
     "[0:0:0:0:0000:ffff:%d.%d.%d.%d]:80",
     "[0:0:0:0:000000:ffff:%d.%d.%d.%d]:80",
     "[0:0:0:0::ffff:%d.%d.%d.%d]:80"
-}.array();
-internal static array<@string> literalAddrs6 = new @string[]{
+]);
+internal static array<@string> literalAddrs6 = array<@string>([
     "[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]:80",
     "ipv6.google.com:80",
     "[%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x:%02x%02x]:http",
     "ipv6.google.com:http"
-}.array();
+]);
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string wwwGoogleComˢ => ref wwwGoogleComˢᵇ;
@@ -127,8 +127,7 @@ internal static (slice<@string> lits4, slice<@string> lits6, error err) googleLi
     if (len(ips) == 0) {
         return (default, default, default);
     }
-    global::go.net_package.IP ip4 = default;
-    global::go.net_package.IP ip6 = default;
+    global::go.net_package.IP ip4 = default, ip6 = default;
     foreach (var (_, ip) in range(ips)) {
         if (ip4 == nil && ip.To4() != nil) {
             ip4 = ip.To4();
@@ -159,31 +158,26 @@ internal static (slice<@string> lits4, slice<@string> lits6, error err) googleLi
     return (lits4, lits6, err);
 }
 
-internal static error fetchGoogle(Func<@string, @string, (global::go.net_package.Conn, error)> dial, @string network, @string address) {
-    GoFrame ᒐ = default;
-    try {
-        var (c, err) = dial(network, address);
-        if (err != nil) {
-            return err;
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-        var req = slice<byte>("GET /robots.txt HTTP/1.0\r\nHost: www.google.com\r\n\r\n"u8);
-        var (_, errΔ1) = c.Write(req); if (errΔ1 != nil) {
-            return errΔ1;
-        }
-        var b = new slice<byte>(1000);
-        (var n, err) = Δio.ReadFull(new net_test_package.net_ConnᴠReader(c), b);
-        if (err != nil) {
-            return err;
-        }
-        if (n < 1000) {
-            return fmt.Errorf("short read from %s:%s->%s"u8, network, c.RemoteAddr(), c.LocalAddr());
-        }
-        return default;
+internal static error fetchGoogle(Func<@string, @string, (global::go.net_package.Conn, error)> dial, @string network, @string address) { GoFrame ᒐ = default; try {
+    var (c, err) = dial(network, address);
+    if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+    var req = slice<byte>("GET /robots.txt HTTP/1.0\r\nHost: www.google.com\r\n\r\n"u8);
+    var (_, errΔ1) = c.Write(req); if (errΔ1 != nil) {
+        return errΔ1;
+    }
+    var b = new slice<byte>(1000);
+    (var n, err) = Δio.ReadFull(new net_test_package.net_ConnᴠReader(c), b);
+    if (err != nil) {
+        return err;
+    }
+    if (n < 1000) {
+        return fmt.Errorf("short read from %s:%s->%s"u8, network, c.RemoteAddr(), c.LocalAddr());
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end net_internal_test_package

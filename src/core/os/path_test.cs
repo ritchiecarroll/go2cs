@@ -18,7 +18,7 @@ using Δos = os_package;
 
 partial class os_test_package {
 
-internal static Func<error, bool> isReadonlyError = (error _) => false;
+internal static Func<error, bool> isReadonlyError = [GoFunc("init.func19")] (error _) => false;
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testMkdirAllDirDir2ˢ => ref testMkdirAllDirDir2ˢᵇ;
@@ -27,75 +27,70 @@ internal static ref readonly @string testMkdirAllDirDir2ˢ2 => ref testMkdirAllD
 private static readonly @string testMkdirAllDirDir2ˢ2ᵇ = @"_TestMkdirAll_\dir\.\dir2\"u8;
 
 public static void TestMkdirAll(ж<Δtesting.T> t) {
-    testMaybeRooted(t, (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => {
-        GoFrame ᒐ = default;
-        try {
-            var mkdirAll = MkdirAll;
-            var create = Create;
-            if (r != nil) {
-                mkdirAll = (@string p1, fs.FileMode p2) => r.MkdirAll(p1, p2);
-                create = (@string p1) => r.Create(p1);
-            }
+    testMaybeRooted(t, [GoFunc("TestMkdirAll.func1")] (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => { GoFrame ᒐ = default; try {
+        var mkdirAll = MkdirAll;
+        var create = Create;
+        if (r != nil) {
+            mkdirAll = (@string p1, fs.FileMode p2) => r.MkdirAll(p1, p2);
+            create = (@string p1) => r.Create(p1);
+        }
 
-            @string path = testMkdirAllDirDir2ˢ;
-            var err = mkdirAll(path, 511);
-            if (err != nil) {
-                tΔ1.Fatalf("MkdirAll %q: %s", path, err);
-            }
+        @string path = testMkdirAllDirDir2ˢ;
+        var err = mkdirAll(path, 511);
+        if (err != nil) {
+            tΔ1.Fatalf("MkdirAll %q: %s", path, err);
+        }
 
-            // Already exists, should succeed.
-            err = mkdirAll(path, 511);
-            if (err != nil) {
-                tΔ1.Fatalf("MkdirAll %q (second time): %s", path, err);
-            }
+        // Already exists, should succeed.
+        err = mkdirAll(path, 511);
+        if (err != nil) {
+            tΔ1.Fatalf("MkdirAll %q (second time): %s", path, err);
+        }
 
-            // Make file.
-            @string fpath = path + "/file"u8;
-            (var f, err) = create(fpath);
-            if (err != nil) {
-                tΔ1.Fatalf("create %q: %s", fpath, err);
-            }
-            var fʗ1 = f;
-            defer(() => fʗ1.Close(), ref ᒐ);
+        // Make file.
+        @string fpath = path + "/file"u8;
+        (var f, err) = create(fpath);
+        if (err != nil) {
+            tΔ1.Fatalf("create %q: %s", fpath, err);
+        }
+        var fʗ1 = f;
+        defer(() => fʗ1.Close(), ref ᒐ);
 
-            // Can't make directory named after file.
-            err = mkdirAll(fpath, 511);
-            if (err == nil) {
-                tΔ1.Fatalf("MkdirAll %q: no error", fpath);
-            }
-            var (perr, ok) = err._<ж<fs.PathError>>(ᐧ);
-            if (!ok) {
-                tΔ1.Fatalf("MkdirAll %q returned %T, not *PathError", fpath, err);
-            }
-            if (filepath.Clean(perr.Path) != filepath.Clean(fpath)) {
-                tΔ1.Fatalf("MkdirAll %q returned wrong error path: %q not %q", fpath, filepath.Clean(perr.Path), filepath.Clean(fpath));
-            }
+        // Can't make directory named after file.
+        err = mkdirAll(fpath, 511);
+        if (err == nil) {
+            tΔ1.Fatalf("MkdirAll %q: no error", fpath);
+        }
+        var (perr, ok) = err._<ж<fs.PathError>>(ᐧ);
+        if (!ok) {
+            tΔ1.Fatalf("MkdirAll %q returned %T, not *PathError", fpath, err);
+        }
+        if (filepath.Clean(perr.Path) != filepath.Clean(fpath)) {
+            tΔ1.Fatalf("MkdirAll %q returned wrong error path: %q not %q", fpath, filepath.Clean(perr.Path), filepath.Clean(fpath));
+        }
 
-            // Can't make subdirectory of file.
-            @string ffpath = fpath + "/subdir"u8;
-            err = mkdirAll(ffpath, 511);
-            if (err == nil) {
-                tΔ1.Fatalf("MkdirAll %q: no error", ffpath);
-            }
-            (perr, ok) = err._<ж<fs.PathError>>(ᐧ);
-            if (!ok) {
-                tΔ1.Fatalf("MkdirAll %q returned %T, not *PathError", ffpath, err);
-            }
-            if (filepath.Clean(perr.Path) != filepath.Clean(fpath)) {
-                tΔ1.Fatalf("MkdirAll %q returned wrong error path: %q not %q", ffpath, filepath.Clean(perr.Path), filepath.Clean(fpath));
-            }
+        // Can't make subdirectory of file.
+        @string ffpath = fpath + "/subdir"u8;
+        err = mkdirAll(ffpath, 511);
+        if (err == nil) {
+            tΔ1.Fatalf("MkdirAll %q: no error", ffpath);
+        }
+        (perr, ok) = err._<ж<fs.PathError>>(ᐧ);
+        if (!ok) {
+            tΔ1.Fatalf("MkdirAll %q returned %T, not *PathError", ffpath, err);
+        }
+        if (filepath.Clean(perr.Path) != filepath.Clean(fpath)) {
+            tΔ1.Fatalf("MkdirAll %q returned wrong error path: %q not %q", ffpath, filepath.Clean(perr.Path), filepath.Clean(fpath));
+        }
 
-            if (Δruntime.GOOS == "windows"u8) {
-                @string pathΔ1 = testMkdirAllDirDir2ˢ2;
-                var errΔ1 = mkdirAll(pathΔ1, 511);
-                if (errΔ1 != nil) {
-                    tΔ1.Fatalf("MkdirAll %q: %s", pathΔ1, errΔ1);
-                }
+        if (Δruntime.GOOS == "windows"u8) {
+            @string pathΔ1 = testMkdirAllDirDir2ˢ2;
+            var errΔ1 = mkdirAll(pathΔ1, 511);
+            if (errΔ1 != nil) {
+                tΔ1.Fatalf("MkdirAll %q: %s", pathΔ1, errΔ1);
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

@@ -17,7 +17,6 @@ using @internal;
 using @internal.runtime;
 using go.math;
 using static go.hash.maphash_package;
-using static maphash_internal_test_package;
 
 partial class maphash_internal_test_package {
 
@@ -81,25 +80,22 @@ internal partial struct hashSet {
 internal static ж<hashSet> newHashSet() {
     return Ꮡ(new hashSet(list: new slice<uint64>(0, 1024)));
 }
-
-} partial class maphash_internal_testᴛhashSet {
-
-internal static void add(this ref hashSet s, uint64 h) {
+internal static void add⁔(/*this*/ ref hashSet s, uint64 h) {
     s.list = append(s.list, h);
 }
-internal static void addS(this ref hashSet s, @string x) {
+internal static void addS⁔(/*this*/ ref hashSet s, @string x) {
     s.add(stringHash(x));
 }
-internal static void addB(this ref hashSet s, slice<byte> x) {
+internal static void addB⁔(/*this*/ ref hashSet s, slice<byte> x) {
     s.add(bytesHash(x));
 }
-internal static void addS_seed(this ref hashSet s, @string x, global::go.hash.maphash_package.Seed seed) {
+internal static void addS_seed⁔(/*this*/ ref hashSet s, @string x, global::go.hash.maphash_package.Seed seed) {
     global::go.hash.maphash_package.Hash h = new();
     h.SetSeed(seed);
     h.WriteString(x);
     s.add(h.Sum64());
 }
-internal static void check(this ref hashSet s, ж<testing.T> t) {
+internal static void check⁔(/*this*/ ref hashSet s, ж<testing.T> t) {
     t.Helper();
     var list = s.list;
     slices.Sort<slice<uint64>, uint64>(list);
@@ -122,8 +118,6 @@ internal static void check(this ref hashSet s, ж<testing.T> t) {
     // Reset for reuse
     s.list = s.list[..0];
 }
-
-} partial class maphash_internal_test_package {
 
 // a string plus adding zeros must make distinct hashes
 public static void TestSmhasherAppendedZeros(ж<testing.T> t) {
@@ -349,28 +343,24 @@ internal partial struct bytesKey {
     internal slice<byte> b;
 }
 
-} partial class maphash_internal_testᴛbytesKey {
-
-internal static void clear(this ref bytesKey k) {
-    builtin.clear(k.b);
+internal static void clear⁔(/*this*/ ref bytesKey k) {
+    clear(k.b);
 }
-internal static void random(this ref bytesKey k, ж<rand.Rand> r) {
+internal static void random⁔(/*this*/ ref bytesKey k, ж<rand.Rand> r) {
     randBytes(r, k.b);
 }
-internal static nint bits(this ref bytesKey k) {
+internal static nint bits⁔(/*this*/ ref bytesKey k) {
     return len(k.b) * 8;
 }
-internal static void flipBit(this ref bytesKey k, nint i) {
+internal static void flipBit⁔(/*this*/ ref bytesKey k, nint i) {
     k.b[(i >> 3)] ^= (byte)((byte)(((byte)1).Lsh((nuint)(i & 7))));
 }
-internal static uint64 hash(this ref bytesKey k) {
+internal static uint64 hash⁔(/*this*/ ref bytesKey k) {
     return bytesHash(k.b);
 }
-internal static @string name(this ref bytesKey k) {
+internal static @string name⁔(/*this*/ ref bytesKey k) {
     return fmt.Sprintf("bytes%d"u8, len(k.b));
 }
-
-} partial class maphash_internal_test_package {
 
 // Flipping a single bit of a key should flip each output bit with 50% probability.
 public static void TestSmhasherAvalanche(ж<testing.T> t) {
@@ -429,7 +419,7 @@ internal static void avalancheTest1(ж<testing.T> t, key k) {
     for (c = 0.0D; math.Pow(math.Erf(c / math.Sqrt(2D)), (float64)N) < .9999D; c += .1D) {
     }
     c *= 11.0D; // allowed slack: 40% to 60% - we don't need to be perfectly random
-    var mean = /* .5 * REP */ 50000D;
+    float64 mean = /* .5 * REP */ 50000D;
     var stddev = .5D * math.Sqrt(REP);
     nint low = (nint)(mean - c * stddev);
     nint high = (nint)(mean + c * stddev);

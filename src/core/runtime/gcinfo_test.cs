@@ -7,7 +7,6 @@ using bytes = bytes_package;
 using Δruntime = runtime_package;
 using testing = testing_package;
 using static global::go.runtime_internal_test_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
@@ -120,7 +119,7 @@ public static void TestGCInfo(ж<testing.T> t) {
     {
         ref var x = ref heap(new BigStruct(), out var Ꮡx);
         verifyGCInfo(t, stackBigStructˢ, Ꮡx, infoBigStruct());
-        Δruntime.KeepAlive(x);
+        Δruntime.KeepAlive(x.ΔClone());
     }
     {
         ref var x = ref heap(new @string(), out var Ꮡx);
@@ -254,12 +253,8 @@ partial interface Iface {
 
 partial struct IfaceImpl /*num:nint*/;
 
-} partial class runtime_testᴛIfaceImpl {
-
-internal static void f(this IfaceImpl _) {
+internal static void f⁔(/*this*/ IfaceImpl _) {
 }
-
-} partial class runtime_test_package {
 
 // BSS
 internal static readonly ж<Ptr> ᏑbssPtr = new StaticBox<Ptr>(default(Ptr));

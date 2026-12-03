@@ -10,6 +10,9 @@
 using go;
 using static go.@internal.runtime.cgroup_package;
 using static go.@internal.runtime.cgroup_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6e616d6520737472696e673b20636f6e74656e747320737472696e673b2077616e74205b5d696e7465726e616c2f72756e74696d652f6367726f75705f746573742e6e6578744c696e657d", "readerTestsᴛ1")]
@@ -29,10 +32,13 @@ using static go.@internal.runtime.cgroup_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/runtime/cgroup/export_test.go", "export_test.cs", "AA4SgqaCxoK4kpKWxKK0orQ=")]
+[assembly: GoPositionMap("internal/runtime/cgroup/export_test.go", "export_test.cs", "AAsSgqaCpoK4kpKWxKK0orQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.runtime;
+
+using static go.@internal.runtime.cgroup_package;
+using static go.@internal.runtime.cgroup_internal_test_package;
 
 [GoPackage("cgroup")]
 public static partial class cgroup_internal_test_package
@@ -68,5 +74,16 @@ public static partial class cgroup_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(global::go.@internal.runtime.cgroup_package.lineReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class cgroup_internal_testᴛlineReader;
+[GoMethodHost(typeof(global::go.@internal.runtime.cgroup_package.lineReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cgroup_internal_testᴛlineReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class cgroup_internal_testᴛlineReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Next(this ref LineReader l) => cgroup_internal_test_package.Next⁔(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> Line(this ref LineReader l) => cgroup_internal_test_package.Line⁔(ref l);
+}
+// </MethodForwarders>

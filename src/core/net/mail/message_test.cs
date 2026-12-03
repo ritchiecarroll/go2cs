@@ -431,7 +431,7 @@ public static void TestAddressParsingError(ж<testing.T> t) {
     }
 
     var mustErrTestCasesʗ1 = mustErrTestCases;
-    t.Run(customWordDecoderˢ, (ж<testing.T> tΔ1) => {
+    t.Run(customWordDecoderˢ, [GoFunc("TestAddressParsingError.func1")] (ж<testing.T> tΔ1) => {
         var p = Ꮡ(new AddressParser(WordDecoder: Ꮡ(new mime.WordDecoder())));
         foreach (var (i, tc) in range(mustErrTestCasesʗ1.ΔRangeSnapshot())) {
             var (_, err) = p.Parse(tc.text);
@@ -969,7 +969,7 @@ public static void TestAddressParser(ж<testing.T> t) {
     ]);
 
     var ap = new AddressParser(WordDecoder: Ꮡ(new mime.WordDecoder(
-        CharsetReader: (@string charset, io.Reader input) => {
+        CharsetReader: [GoFunc("TestAddressParser.func1")] (@string charset, io.Reader input) => {
             var (@in, err) = io.ReadAll(input);
             if (err != nil) {
                 return (default, err);
@@ -1250,7 +1250,7 @@ private static readonly @string utf8QHelloˢᵇ = "=?utf-8?q?hello?= "u8;
 
 public static void BenchmarkConsumePhrase(ж<testing.B> b) {
     foreach (var (_, n) in range(slice<nint>([10, 100, 1000, 10000]))) {
-        b.Run(fmt.Sprintf("words-%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("words-%d"u8, n), [GoFunc("BenchmarkConsumePhrase.func1")] (ж<testing.B> bΔ1) => {
             ref var input = ref heap<@string>(strings.Repeat(utf8QHelloˢ, n) + "<user@example.com>"u8, out var Ꮡinput);
             while (bΔ1.Loop()) {
                 (Ꮡ(new addrParser(s: input))).consumePhrase();
@@ -1261,7 +1261,7 @@ public static void BenchmarkConsumePhrase(ж<testing.B> b) {
 
 public static void BenchmarkConsumeComment(ж<testing.B> b) {
     foreach (var (_, n) in range(slice<nint>([10, 100, 1000, 10000]))) {
-        b.Run(fmt.Sprintf("depth-%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("depth-%d"u8, n), [GoFunc("BenchmarkConsumeComment.func1")] (ж<testing.B> bΔ1) => {
             // Build a deeply nested comment: (((...a...)))
             @string open = strings.Repeat("(", n);
             @string close = strings.Repeat(")", n);

@@ -12,6 +12,9 @@ global using static global::go.crypto.rand_internal_test_package;
 
 using go;
 using static global::go.crypto.rand_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -47,10 +50,12 @@ using static global::go.crypto.rand_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("crypto/rand/text_test.go", "text_test.cs", "AA0agoKCgtyCgoKCgpSCgqaClJSCgoKCpoKmgoK4ooKCgpSCgoKClA==")]
-[assembly: GoPositionMap("crypto/rand/util_test.go", "util_test.cs", "ABQmkoKCgpSClILMkoLogoKCgpSCgoKClIKmppSCgoIACxSygoLKopKCgpSCgpSCgt6SkoKCgpSCgoKClILuooKCpqKmkoKokoKmooKC", "86-97:1;104-119:1;124-128:1", "", "", "", "141:21,142:13")]
+[assembly: GoPositionMap("crypto/rand/util_test.go", "util_test.cs", "ABMmkoKCgpSClILMkoLogoKCgpSCgoKClIKmppSCgoIACRSygoKqopKCgpSCgpSCgt6SkoKCgpSCgoKClILugoKCpoKWkoKokoKmooKC", "86-97:1;104-119:1;124-128:1", "", "", "", "134:49,135:9")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;
+
+using static global::go.crypto.rand_test_package;
 
 [GoPackage("rand_test")]
 public static partial class rand_test_package
@@ -103,5 +108,15 @@ public static partial class rand_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(rand_test_package.countingReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rand_testᴛcountingReader;
+[GoMethodHost(typeof(rand_test_package.countingReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rand_testᴛcountingReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class rand_testᴛcountingReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref countingReader r, slice<byte> p) => rand_test_package.Read⁔(ref r, p);
+}
+// </MethodForwarders>

@@ -8,10 +8,14 @@ global using static global::go.io_package;
 global using static global::go.io_internal_test_package;
 
 // <ImportedTypeAliases>
+using Δio = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.io_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b696f2e5772697465723b20666d742e537472696e6765727d", "testMultiWriter_sink")]
@@ -82,12 +86,15 @@ using static global::go.io_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("io/io_test.go", "io_test.cs", "ACI4koKCgoKC+IKCgoKCgqaCgriCgoKCgoK4goKCgoKCuIKCgoKCgriCgoKCgoIACxSCgsyygoKCgoKCggAJEIIACg6CAAoMsoKCgoK4goKCgoKCuIKCgoKCgriCgoKCgoK4ooKCgpSCgriigoKClIKCAAkQggANCoIACAa4lIKCpoKCpoKCpoKCpoKCpoKCuIKCAAsUsoKClMaCgoKmgoKCpoKCgoKClIKUgoKUgpSCgpSClIKClIKUgoKCgpSClIK4goKCgoKCgIKkgpSClICCpIKCgoKAggASCIKCAA0sgoKCgoCCpICC2pSClIKCgoKC7oKCpoKCAAgIggAEEIKCgoIACAqCgoKCgoKUgoKUggALFIIACAaCgoKCgoCCtoKCgoKAggAOCIIAAxSUgoKCABQKooKCgpSSppKCgoKC7pKCgoKCAAcQkgAIGoKCgurkgoKClKKCgoKUpIKUgoKilIKCgpSipKaCgoKUgoLGkoKCAAgKooKCgoKUtpSCgoKCtAAOBIKCgpSCgoKClJSUgoKClIKCyoKC5oKSgoKCpriCgpKCosiCwoKSgqI=", "515-524:1;527-537:2;540-561:3;569-606:1;582-591:1.1;639-646:1;647-659:2;663-683:3;688-693:4", "", "", "626:21,699:25,760:21,826:25,840:25,858:25")]
-[assembly: GoPositionMap("io/multi_test.go", "multi_test.cs", "AB4mgoKCgoKCgoKCgpSCgoKCpoKCpoKmlJKCgoKUkoKCgpSSuILOgoKUgoKClIKUggAICIKUrIL6opKIkpSCAAkMgoKmgvaCgoKCggAOCIiClIKClIKmgqaCgqaCAAgOgsiSgoKCgqKCgqaUgqaClILKgoaCgpSCgoL6koKCgoKCupKCgoKCgoKUggAIDoLIsoKCgoKU6JKCgoKCooKCuIKmlIIAChKCppSCAAgIkoKClIKCvrKCgoKC6IKCuJKCgoKAtoKAgraC5raAgsiCgpSClLiCgILagoCC", "23-30:1;31-48:2;49-54:3;55-60:4;61-63:5;112-114:1;182-186:1;204-206:1;207-210:2;268-272:1;331-336:1;335-335:1.1", "", "82=NewReader/1/3/1,NewReader/2/3/3,NewReader/3/3/4,MultiReader/1/2/2")]
-[assembly: GoPositionMap("io/pipe_test.go", "pipe_test.cs", "ABQigoKClIKUqJKCgoKCgoKCgpSCgqaCgoKCgoKUgpS6koKCgoKCgoKClIKUgoKmgoKCAAgUkoKCpoKCgoKClIKCgoKCgriCgoKCgoKmgpSUgoKUgpSCggATJILGAAgSgoKCgpSUgpSmgrKCgoKUlIKCgoKClIKUgpSCzJKCgoKCgoL8krKCgoKUlIKCgoKUgpSClILMkoKCgoKCgriCgpKClIKCpoKCkoKUgoKmooKSgoKigoKUgoKmgoKCgpSClIKUgrQACgSCiIKAgqSCgIK2goKAgqSCgIIADAiCvIKUgpKCgsqCgoLcgoKCuIKUgoKigoKClLiCgtyCgpSCgoKCyqKCgoKUggAFEIKCyoKC", "267-270:1;278-281:1;292-300:1;351-377:1;355-360:1.1;379-412:2;384-391:2.1;431-433:1", "", "", "311:21")]
+[assembly: GoPositionMap("io/io_test.go", "io_test.cs", "ACE4koKCgoKC+IKCgoKCgqaCgriCgoKCgoK4goKCgoKCuIKCgoKCgriCgoKCgoIACRSCgqyygoKCgoKCggAHEILuggAIDLKCgoKCuIKCgoKCgriCgoKCgoK4goKCgoKCuKKCgoKUgoK4ooKCgpSCggAHEIIACQqC5riUgoKmgoKmgoKmgoKmgoKmgoK4goIACRSygoKUpoKCgqaCgoKmgoKCgoKUgpSCgpSClIKClIKUgoKUgpSCgoKClIKUgriCgoKCgoKAgqSClIKUgIKkgoKCgoCCABIIgoIADSyCgoKCgIKkgILalIKUgoKCgoLugoKmgoIACAiCAAQQgoKCggAICoKCgoKCgpSCgpSCAAkUguaCgoKCgoCCtoKCgoKAggAOCIIAAxSUgoKCABQKgoKCgpSSppKCgoKC7pKCgoKCAAcQkgAIGoKCgsrUgoKClIKCgoKUpIKUgoKClIKCgpSClKaCgoKUgoKmgoKCAAgKgoKCgoKUtpSCgoKClAANBIKCgpSCgoKClJSUgoKClIKCyoKCxoKSgoKCpriCgpKCgriCooKSgoI=", "515-524:1;527-537:2;540-561:3;569-606:1;582-591:1.1;639-646:1;647-659:2;663-683:3;688-693:4", "", "", "595:17,663:21,714:17,775:21,789:21,802:21")]
+[assembly: GoPositionMap("io/multi_test.go", "multi_test.cs", "AB0mgoKCgoKCgoKCgpSCgoKCpoKCpoKmlJKCgoKUkoKCgpSSuILOgoKUgoKClIKUggAICIKUrIL6opKIkpSC/IKCpoLWgoKCgoIADgiIgpSCgpSCpoKmgoKmgu6CqJKCgoKCooKippSCpoKUgsqChoKClIKCgvqSgoKCgoK6koKCgoKCgpSC7oKosoKCgoKU6JKCgoKCooKCuIKmlIIACBKCppSC6JKCgpSCgr6ygoKCguiCgriSgoKCgLaCgIK2gua2gILIgoKUgpS4goCC2oKAgg==", "23-30:1;31-48:2;49-54:3;55-60:4;61-63:5;112-114:1;182-186:1;204-206:1;207-210:2;268-272:1;331-336:1;335-335:1.1", "", "81=NewReader/1/3/1,NewReader/2/3/3,NewReader/3/3/4,MultiReader/1/2/2;383=Invoke/1/1/5")]
+[assembly: GoPositionMap("io/pipe_test.go", "pipe_test.cs", "ABMigoKClIKUqJKCgoKCgoKCgpSCgqaCgoKCgoKUgpS6koKCgoKCgoKClIKUgoKmgoKCAAgUkoKCpoKCgoKClIKCgoKCgriCgoKCgoKmgpSUgoKUgpSCggARJIKmAAgSgoKCgpSUgpSmgrKCgoKUlIKCgoKClIKUgpSCzJKCgoKCgoL8krKCgoKUlIKCgoKUgpSClILMkoKCgoKCgriCgpKClIKCpoKCkoKUgoKmgoKSgoKigoKUgoKmgoKCgpSClIKUgpQACQSCiIKAgqSCgIK2goKAgqSCgIIADAiCvIKUgpKCgsqCgoLcgoKCuIKUgoKigoKClLiCgtyCgpSCgoKCyqKCgoKUggAFEIKCyoKC", "267-270:1;278-281:1;292-300:1;351-377:1;355-360:1.1;379-412:2;384-391:2.1;431-433:1", "", "", "304:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static global::go.io_test_package;
+using Δio = go.io_package;
 
 [GoPackage("io_test")]
 public static partial class io_test_package
@@ -161,16 +168,60 @@ public static partial class io_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(io_test_package.byteAndEOFReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛbyteAndEOFReader;
-[GoMethodHost(typeof(io_test_package.dataAndErrorBuffer)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛdataAndErrorBuffer;
-[GoMethodHost(typeof(io_test_package.errWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛerrWriter;
-[GoMethodHost(typeof(io_test_package.largeWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛlargeWriter;
-[GoMethodHost(typeof(io_test_package.noReadFrom)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛnoReadFrom;
-[GoMethodHost(typeof(io_test_package.pipeTest)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛpipeTest;
-[GoMethodHost(typeof(io_test_package.readerFunc)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛreaderFunc;
-[GoMethodHost(typeof(io_test_package.wantedAndErrReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛwantedAndErrReader;
-[GoMethodHost(typeof(io_test_package.writeStringChecker)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛwriteStringChecker;
-[GoMethodHost(typeof(io_test_package.writeToChecker)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛwriteToChecker;
-[GoMethodHost(typeof(io_test_package.writerFunc)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛwriterFunc;
-[GoMethodHost(typeof(io_test_package.zeroErrReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class io_testᴛzeroErrReader;
+[GoMethodHost(typeof(io_test_package.byteAndEOFReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛbyteAndEOFReader;
+[GoMethodHost(typeof(io_test_package.dataAndErrorBuffer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛdataAndErrorBuffer;
+[GoMethodHost(typeof(io_test_package.errWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛerrWriter;
+[GoMethodHost(typeof(io_test_package.largeWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛlargeWriter;
+[GoMethodHost(typeof(io_test_package.noReadFrom)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛnoReadFrom;
+[GoMethodHost(typeof(io_test_package.pipeTest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛpipeTest;
+[GoMethodHost(typeof(io_test_package.readerFunc)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛreaderFunc;
+[GoMethodHost(typeof(io_test_package.wantedAndErrReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛwantedAndErrReader;
+[GoMethodHost(typeof(io_test_package.writeStringChecker)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛwriteStringChecker;
+[GoMethodHost(typeof(io_test_package.writeToChecker)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛwriteToChecker;
+[GoMethodHost(typeof(io_test_package.writerFunc)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛwriterFunc;
+[GoMethodHost(typeof(io_test_package.zeroErrReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class io_testᴛzeroErrReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class io_testᴛbyteAndEOFReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this byteAndEOFReader b, slice<byte> p) => io_test_package.Read⁔(b, p);
+}
+partial class io_testᴛdataAndErrorBuffer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref dataAndErrorBuffer r, slice<byte> p) => io_test_package.Read⁔(ref r, p);
+}
+partial class io_testᴛerrWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this errWriter w, slice<byte> _) => io_test_package.Write⁔(w, _);
+}
+partial class io_testᴛlargeWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this largeWriter w, slice<byte> p) => io_test_package.Write⁔(w, p);
+}
+partial class io_testᴛnoReadFrom {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref noReadFrom w, slice<byte> p) => io_test_package.Write⁔(ref w, p);
+}
+partial class io_testᴛpipeTest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this pipeTest p) => io_test_package.String⁔(p);
+}
+partial class io_testᴛreaderFunc {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this readerFunc f, slice<byte> p) => io_test_package.Read⁔(f, p);
+}
+partial class io_testᴛwantedAndErrReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this wantedAndErrReader _, slice<byte> p) => io_test_package.Read⁔(_, p);
+}
+partial class io_testᴛwriteStringChecker {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) WriteString(this ref writeStringChecker c, @string s) => io_test_package.WriteString⁔(ref c, s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref writeStringChecker c, slice<byte> p) => io_test_package.Write⁔(ref c, p);
+}
+partial class io_testᴛwriteToChecker {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (int64, error) WriteTo(this ref writeToChecker wt, Δio.Writer w) => io_test_package.WriteTo⁔(ref wt, w);
+}
+partial class io_testᴛwriterFunc {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this writerFunc f, slice<byte> p) => io_test_package.Write⁔(f, p);
+}
+partial class io_testᴛzeroErrReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this zeroErrReader r, slice<byte> p) => io_test_package.Read⁔(r, p);
+}
+// </MethodForwarders>

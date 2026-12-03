@@ -14,7 +14,6 @@ using global::go.@internal;
 using global::go.go;
 using static global::go.go.types_internal_test_package;
 using types = global::go.go.types_package;
-using static types_test_package;
 
 partial class types_test_package {
 
@@ -24,13 +23,11 @@ partial struct resolveTestImporter {
     internal map<@string, bool> imported;
 }
 
-} partial class types_testᴛresolveTestImporter {
-
-internal static (ж<types.Package>, error) Import(this ref resolveTestImporter imp, @string _) {
+internal static (ж<types.Package>, error) Import⁔(/*this*/ ref resolveTestImporter imp, @string _) {
     throw panic("should not be called");
 }
 
-internal static (ж<types.Package>, error) ImportFrom(this ref resolveTestImporter imp, @string path, @string srcDir, types.ImportMode mode) {
+internal static (ж<types.Package>, error) ImportFrom⁔(/*this*/ ref resolveTestImporter imp, @string path, @string srcDir, types.ImportMode mode) {
     if (mode != 0) {
         throw panic("mode must be 0");
     }
@@ -45,8 +42,6 @@ internal static (ж<types.Package>, error) ImportFrom(this ref resolveTestImport
     imp.imported[path] = true;
     return (pkg, default);
 }
-
-} partial class types_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testResolveIdentsˢ => ref testResolveIdentsˢᵇ;
@@ -169,16 +164,20 @@ public static void TestResolveIdents(ж<testing.T> t) {
     foreach (var (_, f) in range(files)) {
         var fsetʗ1 = fset;
         var usesʗ1 = uses;
-        ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+        ast.Inspect(new ast.FileжNode(f), [GoFunc("TestResolveIdents.func1")] (ast.Node n) => {
             var (s, ok) = n._<ж<ast.SelectorExpr>>(ᐧ); if (ok) {
                 var (x, okΔ1) = s.X._<ж<ast.Ident>>(ᐧ); if (okΔ1) {
                     var obj = usesʗ1[x];
                     if (obj == nil) {
-                        t.Errorf("%s: unresolved qualified identifier %s", fsetʗ1.Position(x.Pos()), x.Name);
+                        var evalᴛ1 = x.Pos();
+                        var evalᴛ2 = fsetʗ1.Position(evalᴛ1);
+                        t.Errorf("%s: unresolved qualified identifier %s", evalᴛ2, x.Name);
                         return false;
                     }
                     var (_, okΔ2) = obj._<ж<types.PkgName>>(ᐧ); if (okΔ2 && usesʗ1[s.Sel] == nil) {
-                        t.Errorf("%s: unresolved selector %s", fsetʗ1.Position(s.Sel.Pos()), s.Sel.Name);
+                        var evalᴛ3 = s.Sel.Pos();
+                        var evalᴛ4 = fsetʗ1.Position(evalᴛ3);
+                        t.Errorf("%s: unresolved selector %s", evalᴛ4, s.Sel.Name);
                         return false;
                     }
                     return false;
@@ -191,7 +190,9 @@ public static void TestResolveIdents(ж<testing.T> t) {
 
     foreach (var (id, obj) in uses) {
         if (obj == nil) {
-            t.Errorf("%s: Uses[%s] == nil", fset.Position(id.Pos()), id.Name);
+            var evalᴛ5 = id.Pos();
+            var evalᴛ6 = fset.Position(evalᴛ5);
+            t.Errorf("%s: Uses[%s] == nil", evalᴛ6, id.Name);
         }
     }
 
@@ -201,7 +202,7 @@ public static void TestResolveIdents(ж<testing.T> t) {
         var defsʗ1 = defs;
         var fsetʗ2 = fset;
         var usesʗ2 = uses;
-        ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+        ast.Inspect(new ast.FileжNode(f), [GoFunc("TestResolveIdents.func2")] (ast.Node n) => {
             var (x, ok) = n._<ж<ast.Ident>>(ᐧ); if (ok) {
                 nint objects = default;
                 if (usesʗ2[x, ꟷ] is (_, true)) {
@@ -213,7 +214,9 @@ public static void TestResolveIdents(ж<testing.T> t) {
                     delete(defsʗ1, x);
                 }
                 if (objects == 0) {
-                    t.Errorf("%s: unresolved identifier %s", fsetʗ2.Position(x.Pos()), x.Name);
+                    var evalᴛ7 = x.Pos();
+                    var evalᴛ8 = fsetʗ2.Position(evalᴛ7);
+                    t.Errorf("%s: unresolved identifier %s", evalᴛ8, x.Name);
                 } else if (objects == 3) {
                     Ꮡboth.ValueSlot = append(Ꮡboth.ValueSlot, x.Name);
                 }
@@ -232,10 +235,14 @@ public static void TestResolveIdents(ж<testing.T> t) {
 
     // any left-over identifiers didn't exist in the source
     foreach (var (x, _) in uses) {
-        t.Errorf("%s: identifier %s not present in source", fset.Position(x.Pos()), x.Name);
+        var evalᴛ9 = x.Pos();
+        var evalᴛ10 = fset.Position(evalᴛ9);
+        t.Errorf("%s: identifier %s not present in source", evalᴛ10, x.Name);
     }
     foreach (var (x, _) in defs) {
-        t.Errorf("%s: identifier %s not present in source", fset.Position(x.Pos()), x.Name);
+        var evalᴛ11 = x.Pos();
+        var evalᴛ12 = fset.Position(evalᴛ11);
+        t.Errorf("%s: identifier %s not present in source", evalᴛ12, x.Name);
     }
 
     // TODO(gri) add tests to check ImplicitObj callbacks

@@ -30,9 +30,9 @@ private static readonly @string p521ˢᵇ = "P521"u8;
 
 public static void TestNISTECAllocations(ж<testing.T> t) {
     cryptotest.SkipTestAllocations(t);
-    t.Run(p224ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(p224ˢ, [GoFunc("TestNISTECAllocations.func1")] (ж<testing.T> tΔ1) => {
         {
-            var allocs = testing.AllocsPerRun(100, () => {
+            var allocs = testing.AllocsPerRun(100, [GoFunc("TestNISTECAllocations.func1.1")] () => {
                 var p = nistec.NewP224Point().SetGenerator();
                 var scalar = new slice<byte>(28);
                 rand.Read(scalar);
@@ -55,9 +55,9 @@ public static void TestNISTECAllocations(ж<testing.T> t) {
             }
         }
     });
-    t.Run(p256ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(p256ˢ, [GoFunc("TestNISTECAllocations.func2")] (ж<testing.T> tΔ2) => {
         {
-            var allocs = testing.AllocsPerRun(100, () => {
+            var allocs = testing.AllocsPerRun(100, [GoFunc("TestNISTECAllocations.func2.1")] () => {
                 var p = nistec.NewP256Point().SetGenerator();
                 var scalar = new slice<byte>(32);
                 rand.Read(scalar);
@@ -80,9 +80,9 @@ public static void TestNISTECAllocations(ж<testing.T> t) {
             }
         }
     });
-    t.Run(p384ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(p384ˢ, [GoFunc("TestNISTECAllocations.func3")] (ж<testing.T> tΔ3) => {
         {
-            var allocs = testing.AllocsPerRun(100, () => {
+            var allocs = testing.AllocsPerRun(100, [GoFunc("TestNISTECAllocations.func3.1")] () => {
                 var p = nistec.NewP384Point().SetGenerator();
                 var scalar = new slice<byte>(48);
                 rand.Read(scalar);
@@ -105,9 +105,9 @@ public static void TestNISTECAllocations(ж<testing.T> t) {
             }
         }
     });
-    t.Run(p521ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(p521ˢ, [GoFunc("TestNISTECAllocations.func4")] (ж<testing.T> tΔ4) => {
         {
-            var allocs = testing.AllocsPerRun(100, () => {
+            var allocs = testing.AllocsPerRun(100, [GoFunc("TestNISTECAllocations.func4.1")] () => {
                 var p = nistec.NewP521Point().SetGenerator();
                 var scalar = new slice<byte>(66);
                 rand.Read(scalar);
@@ -143,16 +143,16 @@ internal partial interface nistPoint<T> {
 }
 
 public static void TestEquivalents(ж<testing.T> t) {
-    t.Run(p224ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(p224ˢ, [GoFunc("TestEquivalents.func1")] (ж<testing.T> tΔ1) => {
         testEquivalents<P224PointжnistPoint>(tΔ1, () => nistec.NewP224Point(), elliptic.P224());
     });
-    t.Run(p256ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(p256ˢ, [GoFunc("TestEquivalents.func2")] (ж<testing.T> tΔ2) => {
         testEquivalents<P256PointжnistPoint>(tΔ2, () => nistec.NewP256Point(), elliptic.P256());
     });
-    t.Run(p384ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(p384ˢ, [GoFunc("TestEquivalents.func3")] (ж<testing.T> tΔ3) => {
         testEquivalents<P384PointжnistPoint>(tΔ3, () => nistec.NewP384Point(), elliptic.P384());
     });
-    t.Run(p521ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(p521ˢ, [GoFunc("TestEquivalents.func4")] (ж<testing.T> tΔ4) => {
         testEquivalents<P521PointжnistPoint>(tΔ4, () => nistec.NewP521Point(), elliptic.P521());
     });
 }
@@ -173,7 +173,9 @@ internal static void testEquivalents<P>(ж<testing.T> t, Func<P> newPoint, ellip
     var two = new slice<byte>(elementSize);
     two[len(two) - 1] = 2;
     var nPlusTwo = new slice<byte>(elementSize);
-    @new<big.Int>().Add(c.Params().N, big.NewInt(2)).FillBytes(nPlusTwo);
+    var evalᴛ1 = c.Params();
+    var evalᴛ2 = big.NewInt(2);
+    @new<big.Int>().Add(evalᴛ1.N, evalᴛ2).FillBytes(nPlusTwo);
 
     var p1 = newPoint().Double(p);
     var p2 = newPoint().Add(p, p);
@@ -204,16 +206,16 @@ internal static void testEquivalents<P>(ж<testing.T> t, Func<P> newPoint, ellip
 }
 
 public static void TestScalarMult(ж<testing.T> t) {
-    t.Run(p224ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(p224ˢ, [GoFunc("TestScalarMult.func1")] (ж<testing.T> tΔ1) => {
         testScalarMult<P224PointжnistPoint>(tΔ1, () => nistec.NewP224Point(), elliptic.P224());
     });
-    t.Run(p256ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(p256ˢ, [GoFunc("TestScalarMult.func2")] (ж<testing.T> tΔ2) => {
         testScalarMult<P256PointжnistPoint>(tΔ2, () => nistec.NewP256Point(), elliptic.P256());
     });
-    t.Run(p384ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(p384ˢ, [GoFunc("TestScalarMult.func3")] (ж<testing.T> tΔ3) => {
         testScalarMult<P384PointжnistPoint>(tΔ3, () => nistec.NewP384Point(), elliptic.P384());
     });
-    t.Run(p521ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(p521ˢ, [GoFunc("TestScalarMult.func4")] (ж<testing.T> tΔ4) => {
         testScalarMult<P521PointжnistPoint>(tΔ4, () => nistec.NewP521Point(), elliptic.P521());
     });
 }
@@ -231,7 +233,7 @@ internal static void testScalarMult<P>(ж<testing.T> t, Func<P> newPoint, ellipt
 {
     var G = newPoint().SetGenerator();
     var Gʗ1 = G;
-    void checkScalar(ж<testing.T> tΔ1, slice<byte> scalar) {
+    [GoFunc("testScalarMult[...].func1")] void checkScalar(ж<testing.T> tΔ1, slice<byte> scalar) {
         var (p1, err) = newPoint().ScalarBaseMult(scalar);
         fatalIfErr(tΔ1, err);
         (var p2, err) = newPoint().ScalarMult(Gʗ1, scalar);
@@ -271,27 +273,31 @@ internal static void testScalarMult<P>(ж<testing.T> t, Func<P> newPoint, ellipt
     nint byteLen = len(c.Params().N.Bytes());
     nint bitLen = c.Params().N.BitLen();
     var checkScalarʗ1 = checkScalar;
-    t.Run("0", (ж<testing.T> tΔ2) => {
+    t.Run("0", [GoFunc("testScalarMult[...].func2")] (ж<testing.T> tΔ2) => {
         checkScalarʗ1(tΔ2, new slice<byte>(byteLen));
     });
     var checkScalarʗ2 = checkScalar;
-    t.Run("1", (ж<testing.T> tΔ3) => {
+    t.Run("1", [GoFunc("testScalarMult[...].func3")] (ж<testing.T> tΔ3) => {
         checkScalarʗ2(tΔ3, big.NewInt(1).FillBytes(new slice<byte>(byteLen)));
     });
     var checkScalarʗ3 = checkScalar;
-    t.Run("N-1", (ж<testing.T> tΔ4) => {
-        checkScalarʗ3(tΔ4, @new<big.Int>().Sub(c.Params().N, big.NewInt(1)).Bytes());
+    t.Run("N-1", [GoFunc("testScalarMult[...].func4")] (ж<testing.T> tΔ4) => {
+        var evalᴛ1 = c.Params();
+        var evalᴛ2 = big.NewInt(1);
+        checkScalarʗ3(tΔ4, @new<big.Int>().Sub(evalᴛ1.N, evalᴛ2).Bytes());
     });
     var checkScalarʗ4 = checkScalar;
-    t.Run("N", (ж<testing.T> tΔ5) => {
+    t.Run("N", [GoFunc("testScalarMult[...].func5")] (ж<testing.T> tΔ5) => {
         checkScalarʗ4(tΔ5, c.Params().N.Bytes());
     });
     var checkScalarʗ5 = checkScalar;
-    t.Run("N+1", (ж<testing.T> tΔ6) => {
-        checkScalarʗ5(tΔ6, @new<big.Int>().Add(c.Params().N, big.NewInt(1)).Bytes());
+    t.Run("N+1", [GoFunc("testScalarMult[...].func6")] (ж<testing.T> tΔ6) => {
+        var evalᴛ3 = c.Params();
+        var evalᴛ4 = big.NewInt(1);
+        checkScalarʗ5(tΔ6, @new<big.Int>().Add(evalᴛ3.N, evalᴛ4).Bytes());
     });
     var checkScalarʗ6 = checkScalar;
-    t.Run(all1sˢ, (ж<testing.T> tΔ7) => {
+    t.Run(all1sˢ, [GoFunc("testScalarMult[...].func7")] (ж<testing.T> tΔ7) => {
         var s = @new<big.Int>().Lsh(big.NewInt(1), (nuint)bitLen);
         s.Sub(s, big.NewInt(1));
         checkScalarʗ6(tΔ7, s.Bytes());
@@ -302,7 +308,7 @@ internal static void testScalarMult<P>(ж<testing.T> t, Func<P> newPoint, ellipt
     for (nint iᴛ1 = 0; iᴛ1 < bitLen; iᴛ1++) {
         var i = iᴛ1;
         var checkScalarʗ7 = checkScalar;
-        t.Run(fmt.Sprintf("1<<%d"u8, i), (ж<testing.T> tΔ8) => {
+        t.Run(fmt.Sprintf("1<<%d"u8, i), [GoFunc("testScalarMult[...].func8")] (ж<testing.T> tΔ8) => {
             var s = @new<big.Int>().Lsh(big.NewInt(1), (nuint)i);
             checkScalarʗ7(tΔ8, s.FillBytes(new slice<byte>(byteLen)));
         });
@@ -310,7 +316,7 @@ internal static void testScalarMult<P>(ж<testing.T> t, Func<P> newPoint, ellipt
     for (nint iᴛ2 = 0; iᴛ2 <= 64; iᴛ2++) {
         var i = iᴛ2;
         var checkScalarʗ8 = checkScalar;
-        t.Run(fmt.Sprintf("%d"u8, i), (ж<testing.T> tΔ9) => {
+        t.Run(fmt.Sprintf("%d"u8, i), [GoFunc("testScalarMult[...].func9")] (ж<testing.T> tΔ9) => {
             checkScalarʗ8(tΔ9, big.NewInt((int64)i).FillBytes(new slice<byte>(byteLen)));
         });
     }
@@ -319,8 +325,10 @@ internal static void testScalarMult<P>(ж<testing.T> t, Func<P> newPoint, ellipt
     for (var iᴛ3 = (int64)(-64); iᴛ3 <= 64; iᴛ3++) {
         var i = iᴛ3;
         var checkScalarʗ9 = checkScalar;
-        t.Run(fmt.Sprintf("N%+d"u8, i), (ж<testing.T> tΔ10) => {
-            checkScalarʗ9(tΔ10, @new<big.Int>().Add(c.Params().N, big.NewInt(i)).Bytes());
+        t.Run(fmt.Sprintf("N%+d"u8, i), [GoFunc("testScalarMult[...].func10")] (ж<testing.T> tΔ10) => {
+            var evalᴛ5 = c.Params();
+            var evalᴛ6 = big.NewInt(i);
+            checkScalarʗ9(tΔ10, @new<big.Int>().Add(evalᴛ5.N, evalᴛ6).Bytes());
         });
     }
 }

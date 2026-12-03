@@ -11,6 +11,9 @@ global using static global::go.net.http.cgi_package;
 
 using go;
 using static global::go.net.http.cgi_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -57,11 +60,13 @@ using static global::go.net.http.cgi_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("net/http/cgi/child_test.go", "child_test.cs", "ACMkggAMGoKClICSpICSpICSpICCpICSpIKUgJKkgJKkgJKkgpSClICSAAgIggAJFIKClJKUgviC7oKClIKUkviCAAgSgoKUgpSSuIIABxCCgpSSvKK4goKUgpSClIIADQiCABQyspKCyoKClIKUgoKClII=", "206-228:1", "", "250=Repeat/1/2/16,Repeat/2/2/21;278=NewRequest/1/1/1,NewWriter/1/1/3")]
-[assembly: GoPositionMap("net/http/cgi/host_test.go", "host_test.cs", "ACI6tIKCpqaCgoKClIKmpoKCgoLmxoKCgoKCgpS0pIKCgoKmxoKClIKCgqaCpoIACQiCgrgAEiaUgJKkgJIACAiCgrgAEyiCgoKCpoKSgpSCuMrmgoK4AAcQ5oKCuO6mgoKm3AAHGLKCpsqsggAICoKCuO4ADQaCgoy47qaCAAgIkoIACA64goKSAAwKgoK4goCSpICSAAgIgoKCgpTKuAAIEPKUuIKkgoKUgoKClIKClJKCgoKmgpSClIKCgoKClLToooKCgoKCuPiCgpLKppSCgrim5oKClJIACBLcAAgGgoKC3IKCgpIACAiCAAkagoKC", "260-264:1;348-351:1", "", "368=chunk/1/4/5,chunk/2/4/5,chunk/3/4/5,chunk/4/4/5", "479:21")]
-[assembly: GoPositionMap("net/http/cgi/integration_test.go", "integration_test.cs", "ACE2opS4ABImlICSpICSAAsSggAPELKClIKClIKUAAgKopS4goKCgpSCgvyilLimgpIACQyilLimggAIBoKUuAAUMrKigoKCggAJDoDCwpSCuKaCgg==", "179-186:1", "", "204=Repeat/1/2/16,Repeat/2/2/21")]
+[assembly: GoPositionMap("net/http/cgi/host_test.go", "host_test.cs", "ACI6tIKCpqaCgoKClIKmpoKCgoLmxoKCgoKCgpS0pIKCgoKmxoKClIKCgqaCpoIACQiCgrgAEiaUgJKkgJIACAiCgrgAEyiCgoKCpoKSgpSCuMrmgoK4AAcQ5oKCuO6mgoKm3AAHGLKCpsqsggAICoKCuO4ADQaCgoy47qaCAAgIkoIACA64goKSAAoKgoK4goCSpICSAAgIgoKCgpTKuAAIENKUuIKkgoKUgoKClIKClJKCgoKmgpSClIKCgoKClJTYooKCgoKCuPiCgpLKppSCgrim5oKClJIACBLcAAgGgoKC3IKCgpIACAiCAAkagoKC", "260-264:1;348-351:1", "", "368=chunk/1/4/5,chunk/2/4/5,chunk/3/4/5,chunk/4/4/5", "475:17")]
+[assembly: GoPositionMap("net/http/cgi/integration_test.go", "integration_test.cs", "ACA2opS4ABImlICSpICSAAkSggALELKClIKClIKU6qKUuIKCgoKUgoL8opS4poKSAAkMopS4poIACAaClLgAFDKyooKCgoIACQ6AwsKUgrimgoI=", "179-186:1", "", "195=Repeat/1/2/16,Repeat/2/2/21")]
 // </GoSourcePositionMaps>
 
 namespace go.net.http;
+
+using static global::go.net.http.cgi_internal_test_package;
 
 [GoPackage("cgi")]
 public static partial class cgi_internal_test_package
@@ -117,6 +122,19 @@ public static partial class cgi_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(cgi_internal_test_package.customWriterRecorder)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class cgi_internal_testᴛcustomWriterRecorder;
-[GoMethodHost(typeof(cgi_internal_test_package.limitWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class cgi_internal_testᴛlimitWriter;
+[GoMethodHost(typeof(cgi_internal_test_package.customWriterRecorder)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cgi_internal_testᴛcustomWriterRecorder;
+[GoMethodHost(typeof(cgi_internal_test_package.limitWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cgi_internal_testᴛlimitWriter;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class cgi_internal_testᴛcustomWriterRecorder {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref customWriterRecorder r, slice<byte> p) => cgi_internal_test_package.Write⁔(ref r, p);
+}
+partial class cgi_internal_testᴛlimitWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref limitWriter w, slice<byte> p) => cgi_internal_test_package.Write⁔(ref w, p);
+}
+// </MethodForwarders>

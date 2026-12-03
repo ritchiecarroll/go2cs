@@ -33,7 +33,7 @@ public static void TestErrorCalls(ж<testing.T> t) {
 
     foreach (var (_, @file) in range(files)) {
         var fsetʗ1 = fset;
-        ast.Inspect(new ast.FileжNode(@file), (ast.Node n) => {
+        ast.Inspect(new ast.FileжNode(@file), [GoFunc("TestErrorCalls.func1")] (ast.Node n) => {
             var (call, _) = n._<ж<ast.CallExpr>>(ᐧ);
             if (call == nil) {
                 return true;
@@ -48,16 +48,19 @@ public static void TestErrorCalls(ж<testing.T> t) {
             // check.errorf calls should have at least errorfMinArgCount arguments:
             // position, code, format string, and arguments to format
             nint nΔ1 = len(call.Args); if (nΔ1 < errorfMinArgCount) {
-                t.Errorf("%s: got %d arguments, want at least %d", fsetʗ1.Position(call.Pos()), nΔ1, (nint)(errorfMinArgCount));
+                var evalᴛ1 = call.Pos();
+                var evalᴛ2 = fsetʗ1.Position(evalᴛ1);
+                t.Errorf("%s: got %d arguments, want at least %d", evalᴛ2, nΔ1, (nint)(errorfMinArgCount));
                 return false;
             }
             var format = call.Args[errorfFormatIndex];
             var fsetʗ2 = fsetʗ1;
-            ast.Inspect(format, (ast.Node nΔ2) => {
+            ast.Inspect(format, [GoFunc("TestErrorCalls.func1.1")] (ast.Node nΔ2) => {
                 var (lit, _) = nΔ2._<ж<ast.BasicLit>>(ᐧ); if (lit != nil && lit.Kind == token.STRING) {
                     var (s, errΔ1) = strconv.Unquote((~lit).Value); if (errΔ1 == nil) {
                         if (!balancedParentheses(s)) {
-                            t.Errorf("%s: unbalanced parentheses/brackets", fsetʗ2.Position(lit.ValuePos));
+                            var evalᴛ3 = fsetʗ2.Position(lit.ValuePos);
+                            t.Errorf("%s: unbalanced parentheses/brackets", evalᴛ3);
                         }
                     }
                     return false;

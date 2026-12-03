@@ -7,7 +7,6 @@ using @unsafe = unsafe_package;
 using abi = global::go.@internal.abi_package;
 using global::go.@internal;
 using static global::go.@internal.reflectlite_package;
-using static reflectlite_internal_test_package;
 
 partial class reflectlite_internal_test_package {
 
@@ -42,11 +41,7 @@ public static any /*i*/ ToInterface(global::go.@internal.reflectlite_package.Val
 public partial struct EmbedWithUnexpMeth {
 }
 
-} partial class reflectlite_internal_testᴛEmbedWithUnexpMeth {
-
-internal static void f(this EmbedWithUnexpMeth _) { }
-
-} partial class reflectlite_internal_test_package {
+internal static void f⁔(/*this*/ EmbedWithUnexpMeth _) { }
 
 internal partial interface pinUnexpMeth {
     void f();

@@ -61,7 +61,7 @@ public static void TestDictDecoder(ж<testing.T> t) {
     ref var dd = ref heap(new global::go.compress.flate_package.dictDecoder(), out var Ꮡdd);
     dd.init(1 << 11, default);
 
-    Action<nint, nint> writeCopy = (nint dist, nint length) => {
+    Action<nint, nint> writeCopy = [GoFunc("TestDictDecoder.func1")] (nint dist, nint length) => {
         while (length > 0) {
             nint cnt = Ꮡdd.Value.tryWriteCopy(dist, length);
             if (cnt == 0) {
@@ -74,7 +74,7 @@ public static void TestDictDecoder(ж<testing.T> t) {
             }
         }
     };
-    Action<@string> writeString = (@string strΔ1) => {
+    Action<@string> writeString = [GoFunc("TestDictDecoder.func2")] (@string strΔ1) => {
         while (len(strΔ1) > 0) {
             nint cnt = copy(Ꮡdd.Value.writeSlice(), strΔ1);
             strΔ1 = strΔ1.slice(cnt);

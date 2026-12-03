@@ -18,14 +18,14 @@ public static void TestTraceMap(ж<testing.T> t) {
     // Try all these operations multiple times between resets, to make sure
     // we're resetting properly.
     foreach (var _ᴛ1 in range(3)) {
-        array<@string> d = new @string[]{
+        array<@string> d = array<@string>([
             "a",
             "b",
             "aa",
             "ab",
             "ba",
             "bb"
-        }.array();
+        ]);
         foreach (var (i, s) in range(d.ΔRangeSnapshot())) {
             var (id, inserted) = Ꮡm.PutString(s);
             if (!inserted) {
@@ -54,44 +54,39 @@ public static partial void TestTraceMapConcurrent(ж<testing.T> t) {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     foreach (var i in range(3)) {
         Ꮡwg.Add(1);
-        goǃ((nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var idsᴷ = new stackAppend<uint64>();
-                defer(Ꮡwg.Done, ref ᒐ);
+        goǃ([GoFunc("TestTraceMapConcurrent.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            var idsᴷ = new stackAppend<uint64>();
+            defer(Ꮡwg.Done, ref ᒐ);
 
-                @string si = strconv.Itoa(iΔ1);
-                ref var d = ref heap(new array<@string>(6), out var Ꮡd);
+            @string si = strconv.Itoa(iΔ1);
+            ref var d = ref heap(new array<@string>(6), out var Ꮡd);
 
-                d = new @string[]{
-                    "a"u8 + si,
-                    "b"u8 + si,
-                    "aa"u8 + si,
-                    "ab"u8 + si,
-                    "ba"u8 + si,
-                    "bb"u8 + si
-                }.array();
-                var ids = new slice<uint64>(0, len(d));
-                foreach (var (_, s) in range(d.ΔRangeSnapshot())) {
-                    var (id, inserted) = Ꮡm.PutString(s);
-                    if (!inserted) {
-                        t.Errorf("expected to have inserted string %q, but did not", s);
-                    }
-                    ids = append(idsᴷ, ids, id);
+            d = array<@string>([
+                "a"u8 + si,
+                "b"u8 + si,
+                "aa"u8 + si,
+                "ab"u8 + si,
+                "ba"u8 + si,
+                "bb"u8 + si
+            ]);
+            var ids = new slice<uint64>(0, len(d));
+            foreach (var (_, s) in range(d.ΔRangeSnapshot())) {
+                var (id, inserted) = Ꮡm.PutString(s);
+                if (!inserted) {
+                    t.Errorf("expected to have inserted string %q, but did not", s);
                 }
-                foreach (var (iΔ2, s) in range(d.ΔRangeSnapshot())) {
-                    var (id, inserted) = Ꮡm.PutString(s);
-                    if (inserted) {
-                        t.Errorf("inserted string %q, but expected to have not done so", s);
-                    }
-                    if (id != ids[iΔ2]) {
-                        t.Errorf("expected string %q to have ID %d, but got %d instead", s, ids[iΔ2], id);
-                    }
+                ids = append(idsᴷ, ids, id);
+            }
+            foreach (var (iΔ2, s) in range(d.ΔRangeSnapshot())) {
+                var (id, inserted) = Ꮡm.PutString(s);
+                if (inserted) {
+                    t.Errorf("inserted string %q, but expected to have not done so", s);
+                }
+                if (id != ids[iΔ2]) {
+                    t.Errorf("expected string %q to have ID %d, but got %d instead", s, ids[iΔ2], id);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
     Ꮡwg.Wait();
     Ꮡm.Reset();

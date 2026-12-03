@@ -11,7 +11,7 @@ using static go.crypto.@internal.fips140.edwards25519_package;
 partial class edwards25519_internal_test_package {
 
 public static void TestScalarAliasing(ж<testing.T> t) {
-    bool checkAliasingOneArg(Func<ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>> f, global::go.crypto.@internal.fips140.edwards25519_package.Scalar vʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar xʗp) {
+    [GoFunc("TestScalarAliasing.func1")] bool checkAliasingOneArg(Func<ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>> f, global::go.crypto.@internal.fips140.edwards25519_package.Scalar vʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar xʗp) {
         ref var v = ref heap(vʗp.ΔClone(), out var Ꮡv);
         ref var x = ref heap(xʗp.ΔClone(), out var Ꮡx);
         var x1 = x.ΔClone();
@@ -36,7 +36,7 @@ public static void TestScalarAliasing(ж<testing.T> t) {
         return x == x1;
     }
 
-    bool checkAliasingTwoArgs(Func<ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>> f, global::go.crypto.@internal.fips140.edwards25519_package.Scalar vʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar xʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar yʗp) {
+    [GoFunc("TestScalarAliasing.func2")] bool checkAliasingTwoArgs(Func<ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>> f, global::go.crypto.@internal.fips140.edwards25519_package.Scalar vʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar xʗp, global::go.crypto.@internal.fips140.edwards25519_package.Scalar yʗp) {
         ref var v = ref heap(vʗp.ΔClone(), out var Ꮡv);
         ref var x = ref heap(xʗp.ΔClone(), out var Ꮡx);
         ref var y = ref heap(yʗp.ΔClone(), out var Ꮡy);
@@ -114,49 +114,49 @@ public static void TestScalarAliasing(ж<testing.T> t) {
 
         var checkAliasingTwoArgsʗ6 = checkAliasingTwoArgs;
     foreach (var (name, f) in new map<@string, any>{
-        ["Negate"] = bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x) => {
+        ["Negate"] = [GoFunc("TestScalarAliasing.func3")] bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x) => {
             v = v.ΔClone();
             x = x.ΔClone();
             return checkAliasingOneArgʗ1(((Func<ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>>)(global::go.crypto.@internal.fips140.edwards25519ᴛScalar.Negate)), v, x);
         },
-        ["Multiply"] = bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y) => {
+        ["Multiply"] = [GoFunc("TestScalarAliasing.func4")] bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y) => {
             v = v.ΔClone();
             x = x.ΔClone();
             y = y.ΔClone();
             return checkAliasingTwoArgsʗ1(((Func<ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>>)(global::go.crypto.@internal.fips140.edwards25519ᴛScalar.Multiply)), v, x, y);
         },
-        ["Add"] = bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y) => {
+        ["Add"] = [GoFunc("TestScalarAliasing.func5")] bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y) => {
             v = v.ΔClone();
             x = x.ΔClone();
             y = y.ΔClone();
             return checkAliasingTwoArgsʗ2(((Func<ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>>)(global::go.crypto.@internal.fips140.edwards25519ᴛScalar.Add)), v, x, y);
         },
-        ["Subtract"] = bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y) => {
+        ["Subtract"] = [GoFunc("TestScalarAliasing.func6")] bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y) => {
             v = v.ΔClone();
             x = x.ΔClone();
             y = y.ΔClone();
             return checkAliasingTwoArgsʗ3(((Func<ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar>>)(global::go.crypto.@internal.fips140.edwards25519ᴛScalar.Subtract)), v, x, y);
         },
-        ["MultiplyAdd1"] = bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y, global::go.crypto.@internal.fips140.edwards25519_package.Scalar @fixedʗp) => {
+        ["MultiplyAdd1"] = [GoFunc("TestScalarAliasing.func7")] bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y, global::go.crypto.@internal.fips140.edwards25519_package.Scalar @fixedʗp) => {
             v = v.ΔClone();
             x = x.ΔClone();
             y = y.ΔClone();
             ref var @fixed = ref heap(@fixedʗp.ΔClone(), out var Ꮡfixed);
-            return checkAliasingTwoArgsʗ4((ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> vΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> xΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> yΔ1) => vΔ1.MultiplyAdd(Ꮡfixed, xΔ1, yΔ1), v, x, y);
+            return checkAliasingTwoArgsʗ4([GoFunc("TestScalarAliasing.func7.1")] (ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> vΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> xΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> yΔ1) => vΔ1.MultiplyAdd(Ꮡfixed, xΔ1, yΔ1), v, x, y);
         },
-        ["MultiplyAdd2"] = bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y, global::go.crypto.@internal.fips140.edwards25519_package.Scalar @fixedʗp) => {
+        ["MultiplyAdd2"] = [GoFunc("TestScalarAliasing.func8")] bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y, global::go.crypto.@internal.fips140.edwards25519_package.Scalar @fixedʗp) => {
             v = v.ΔClone();
             x = x.ΔClone();
             y = y.ΔClone();
             ref var @fixed = ref heap(@fixedʗp.ΔClone(), out var Ꮡfixed);
-            return checkAliasingTwoArgsʗ5((ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> vΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> xΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> yΔ1) => vΔ1.MultiplyAdd(xΔ1, Ꮡfixed, yΔ1), v, x, y);
+            return checkAliasingTwoArgsʗ5([GoFunc("TestScalarAliasing.func8.1")] (ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> vΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> xΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> yΔ1) => vΔ1.MultiplyAdd(xΔ1, Ꮡfixed, yΔ1), v, x, y);
         },
-        ["MultiplyAdd3"] = bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y, global::go.crypto.@internal.fips140.edwards25519_package.Scalar @fixedʗp) => {
+        ["MultiplyAdd3"] = [GoFunc("TestScalarAliasing.func9")] bool (global::go.crypto.@internal.fips140.edwards25519_package.Scalar v, global::go.crypto.@internal.fips140.edwards25519_package.Scalar x, global::go.crypto.@internal.fips140.edwards25519_package.Scalar y, global::go.crypto.@internal.fips140.edwards25519_package.Scalar @fixedʗp) => {
             v = v.ΔClone();
             x = x.ΔClone();
             y = y.ΔClone();
             ref var @fixed = ref heap(@fixedʗp.ΔClone(), out var Ꮡfixed);
-            return checkAliasingTwoArgsʗ6((ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> vΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> xΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> yΔ1) => vΔ1.MultiplyAdd(xΔ1, yΔ1, Ꮡfixed), v, x, y);
+            return checkAliasingTwoArgsʗ6([GoFunc("TestScalarAliasing.func9.1")] (ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> vΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> xΔ1, ж<global::go.crypto.@internal.fips140.edwards25519_package.Scalar> yΔ1) => vΔ1.MultiplyAdd(xΔ1, yΔ1, Ꮡfixed), v, x, y);
         }
     }) {
         var err = quick.Check(f, quickCheckConfig(32));

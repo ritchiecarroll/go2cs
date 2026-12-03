@@ -47,7 +47,7 @@ public static void TestGZIPFilesHaveZeroMTimes(ж<testing.T> t) {
         t.Fatal(errorEvaluatingGorootˢ, err);
     }
     ref var files = ref heap<slice<@string>>(out var Ꮡfiles);
-    err = filepath.WalkDir(goroot, error (@string path, fs.DirEntry info, error errΔ1) => {
+    err = filepath.WalkDir(goroot, [GoFunc("TestGZIPFilesHaveZeroMTimes.func1")] error (@string path, fs.DirEntry info, error errΔ1) => {
         if (errΔ1 != nil) {
             return errΔ1;
         }
@@ -70,29 +70,24 @@ public static void TestGZIPFilesHaveZeroMTimes(ж<testing.T> t) {
     }
 }
 
-internal static void checkZeroMTime(ж<testing.T> t, @string path) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(path);
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var gz, err) = NewReader(new gzip_test_package.os_FileжReader(f));
-        if (err != nil) {
-            t.Errorf("cannot read gzip file %s: %s", path, err);
-            return;
-        }
-        var gzʗ1 = gz;
-        defer(() => gzʗ1.Close(), ref ᒐ);
-        if (!gz.ModTime.IsZero()) {
-            t.Errorf("gzip file %s has non-zero mtime (%s)", path, gz.ModTime);
-        }
+internal static void checkZeroMTime(ж<testing.T> t, @string path) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(path);
+    if (err != nil) {
+        t.Error(err);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var gz, err) = NewReader(new gzip_test_package.os_FileжReader(f));
+    if (err != nil) {
+        t.Errorf("cannot read gzip file %s: %s", path, err);
+        return;
+    }
+    var gzʗ1 = gz;
+    defer(() => gzʗ1.Close(), ref ᒐ);
+    if (!gz.ModTime.IsZero()) {
+        t.Errorf("gzip file %s has non-zero mtime (%s)", path, gz.ModTime);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end gzip_internal_test_package

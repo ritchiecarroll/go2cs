@@ -63,7 +63,7 @@ public static void TestKernelVersionGE(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestKernelVersionGE.func1")] (ж<testing.T> tΔ1) => {
             var got = unix.KernelVersionGE(ttʗ1.x, ttʗ1.y);
             if (got != ttʗ1.want) {
                 tΔ1.Errorf("KernelVersionGE(%d, %d): got %v, want %v", ttʗ1.x, ttʗ1.y, got, ttʗ1.want);

@@ -18,7 +18,6 @@ using go.@internal;
 using go.crypto.@internal;
 using go.os;
 using static go.crypto.rand_package;
-using static rand_internal_test_package;
 
 partial class rand_internal_test_package {
 
@@ -32,10 +31,10 @@ private static readonly @string readerReadˢᵇ = "Reader.Read"u8;
 // and testing both the Reader and Read is pretty redundant when one calls the
 // other, but better safe than sorry.
 internal static void testReadAndReader(ж<testing.T> t, Action<ж<testing.T>, Func<slice<byte>, (nint, error)>> f) {
-    t.Run(readˢ, (ж<testing.T> tΔ1) => {
+    t.Run(readˢ, [GoFunc("testReadAndReader.func1")] (ж<testing.T> tΔ1) => {
         f(tΔ1, go.crypto.rand_package.Read);
     });
-    t.Run(readerReadˢ, (ж<testing.T> tΔ2) => {
+    t.Run(readerReadˢ, [GoFunc("testReadAndReader.func2")] (ж<testing.T> tΔ2) => {
         f(tΔ2, Reader.Read);
     });
 }
@@ -114,39 +113,30 @@ internal static void testReadEmpty(ж<testing.T> t, Func<slice<byte>, (nint, err
 
 internal delegate (nint, error) readerFunc(slice<byte> _);
 
-} partial class rand_internal_testᴛreaderFunc {
-
-internal static (nint, error) Read(this readerFunc f, slice<byte> b) {
+internal static (nint, error) Read⁔(/*this*/ readerFunc f, slice<byte> b) {
     return f(b);
 }
-
-} partial class rand_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object readDidNotUseReaderˢ = (@string)"Read did not use Reader"u8;
 
-public static void TestReadUsesReader(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        bool called = default;
-        defer((io.Reader r) => {
-            Reader = r;
-        }, Reader, ref ᒐ);
-        Reader = new rand_internal_test_package.readerFuncᴠReader(new readerFunc((slice<byte> b) => {
-            called = true;
-            return (len(b), default);
-        }));
-        var (n, err) = go.crypto.rand_package.Read(new slice<byte>(32));
-        if (n != 32 || err != nil) {
-            t.Fatalf("Read(make([]byte, 32)) = %d, %v", n, err);
-        }
-        if (!called) {
-            t.Error(readDidNotUseReaderˢ);
-        }
+public static void TestReadUsesReader(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    bool called = default;
+    defer([GoFunc("TestReadUsesReader.func1")] (io.Reader r) => {
+        Reader = r;
+    }, Reader, ref ᒐ);
+    Reader = new rand_internal_test_package.readerFuncᴠReader(new readerFunc([GoFunc("TestReadUsesReader.func2")] (slice<byte> b) => {
+        called = true;
+        return (len(b), default);
+    }));
+    var (n, err) = go.crypto.rand_package.Read(new slice<byte>(32));
+    if (n != 32 || err != nil) {
+        t.Fatalf("Read(make([]byte, 32)) = %d, %v", n, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!called) {
+        t.Error(readDidNotUseReaderˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestConcurrentRead(ж<testing.T> t) {
     testReadAndReader(t, testConcurrentRead);
@@ -164,21 +154,16 @@ internal static partial void testConcurrentRead(ж<testing.T> t, Func<slice<byte
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(N);
     for (nint i = 0; i < N; i++) {
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint iΔ1 = 0; iΔ1 < M; iΔ1++) {
-                    var b = new slice<byte>(32);
-                    var (n, err) = Read(b);
-                    if (n != 32 || err != nil) {
-                        t.Errorf("Read = %d, %v", n, err);
-                    }
+        goǃ([GoFunc("testConcurrentRead.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint iΔ1 = 0; iΔ1 < M; iΔ1++) {
+                var b = new slice<byte>(32);
+                var (n, err) = Read(b);
+                if (n != 32 || err != nil) {
+                    t.Errorf("Read = %d, %v", n, err);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -187,7 +172,7 @@ internal static byte sink;
 
 public static void TestAllocations(ж<testing.T> t) {
     cryptotest.SkipTestAllocations(t);
-    nint n = (nint)testing.AllocsPerRun(10, () => {
+    nint n = (nint)testing.AllocsPerRun(10, [GoFunc("TestAllocations.func1")] () => {
         var buf = new slice<byte>(32);
         go.crypto.rand_package.Read(buf);
         sink ^= (byte)(buf[0]);
@@ -212,47 +197,42 @@ internal static readonly object subprocessSucceededˢ = (@string)"subprocess suc
 internal static ref readonly @string fatalErrorCryptoRandˢ => ref fatalErrorCryptoRandˢᵇ;
 private static readonly @string fatalErrorCryptoRandˢᵇ = "fatal error: crypto/rand: failed to read random data"u8;
 
-public static void TestReadError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            t.Skip(skippingTestInShortModeˢ);
-        }
-
-        // We run this test in a subprocess because it's expected to crash.
-        if (os.Getenv(goTestReadErrorˢ) == "1"u8) {
-            defer((io.Reader r) => {
-                Reader = r;
-            }, Reader, ref ᒐ);
-            Reader = new rand_internal_test_package.readerFuncᴠReader(new readerFunc((slice<byte> _) => (0, errors.New(errorˢ))));
-            go.crypto.rand_package.Read(new slice<byte>(32));
-            t.Error(readDidNotCrashˢ);
-            return;
-        }
-
-        var cmd = testenv.Command(new rand_test_package.testing_TжTB(t), testenv.Executable(new rand_test_package.testing_TжTB(t)), testRunTestReadErrorˢ, testVˢ);
-        cmd.Env = append(os.Environ(), (@string)"GO_TEST_READ_ERROR=1");
-        var (@out, err) = cmd.CombinedOutput();
-        if (err == nil) {
-            t.Error(subprocessSucceededˢ);
-        }
-        @string exp = fatalErrorCryptoRandˢ;
-        if (!bytes.Contains(@out, slice<byte>(exp))) {
-            t.Errorf("subprocess output does not contain %q: %s", exp, @out);
-        }
+public static void TestReadError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        t.Skip(skippingTestInShortModeˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // We run this test in a subprocess because it's expected to crash.
+    if (os.Getenv(goTestReadErrorˢ) == "1"u8) {
+        defer([GoFunc("TestReadError.func1")] (io.Reader r) => {
+            Reader = r;
+        }, Reader, ref ᒐ);
+        Reader = new rand_internal_test_package.readerFuncᴠReader(new readerFunc([GoFunc("TestReadError.func2")] (slice<byte> _) => (0, errors.New(errorˢ))));
+        go.crypto.rand_package.Read(new slice<byte>(32));
+        t.Error(readDidNotCrashˢ);
+        return;
+    }
+
+    var cmd = testenv.Command(new rand_test_package.testing_TжTB(t), testenv.Executable(new rand_test_package.testing_TжTB(t)), testRunTestReadErrorˢ, testVˢ);
+    cmd.Env = append(os.Environ(), (@string)"GO_TEST_READ_ERROR=1");
+    var (@out, err) = cmd.CombinedOutput();
+    if (err == nil) {
+        t.Error(subprocessSucceededˢ);
+    }
+    @string exp = fatalErrorCryptoRandˢ;
+    if (!bytes.Contains(@out, slice<byte>(exp))) {
+        t.Errorf("subprocess output does not contain %q: %s", exp, @out);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkRead(ж<testing.B> b) {
-    b.Run("4", (ж<testing.B> bΔ1) => {
+    b.Run("4", [GoFunc("BenchmarkRead.func1")] (ж<testing.B> bΔ1) => {
         benchmarkRead(bΔ1, 4);
     });
-    b.Run("32", (ж<testing.B> bΔ2) => {
+    b.Run("32", [GoFunc("BenchmarkRead.func2")] (ж<testing.B> bΔ2) => {
         benchmarkRead(bΔ2, 32);
     });
-    b.Run("4K", (ж<testing.B> bΔ3) => {
+    b.Run("4K", [GoFunc("BenchmarkRead.func3")] (ж<testing.B> bΔ3) => {
         benchmarkRead(bΔ3, 4 << 10);
     });
 }

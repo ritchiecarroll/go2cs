@@ -57,11 +57,11 @@ public static void TestMappingEachPair(ж<testing.T> t) {
     }
 
     ref var got = ref heap<slice<global::go.net.http_package.entry<nint, @string>>>(out var Ꮡgot);
-    Ꮡm.eachPair((nint k, @string v) => {
+    Ꮡm.eachPair([GoFunc("TestMappingEachPair.func1")] (nint k, @string v) => {
         Ꮡgot.ValueSlot = append(Ꮡgot.ValueSlot, new entry<nint, @string>(k, v));
         return true;
     });
-    slices.SortFunc(got, (global::go.net.http_package.entry<nint, @string> e1, global::go.net.http_package.entry<nint, @string> e2) => cmp.Compare(e1.key, e2.key));
+    slices.SortFunc(got, [GoFunc("TestMappingEachPair.func2")] (global::go.net.http_package.entry<nint, @string> e1, global::go.net.http_package.entry<nint, @string> e2) => cmp.Compare(e1.key, e2.key));
     if (!slices.Equal<slice<global::go.net.http_package.entry<nint, @string>>, global::go.net.http_package.entry<nint, @string>>(got, want)) {
         t.Errorf("got %v, want %v", got, want);
     }
@@ -117,9 +117,9 @@ public static void BenchmarkFindChild(ж<testing.B> b) {
     foreach (var (_, n) in range(slice<nint>([2, 4, 8, 16, 32]))) {
         var list = children.slice(0, n);
         var listʗ1 = list;
-        b.Run(fmt.Sprintf("n=%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("n=%d"u8, n), [GoFunc("BenchmarkFindChild.func1")] (ж<testing.B> bΔ1) => {
             var listʗ2 = listʗ1;
-            bΔ1.Run(repLinearˢ, (ж<testing.B> bΔ2) => {
+            bΔ1.Run(repLinearˢ, [GoFunc("BenchmarkFindChild.func1.1")] (ж<testing.B> bΔ2) => {
                 var entriesᴷ = new stackAppend<global::go.net.http_package.entry<@string, any>>();
                 slice<global::go.net.http_package.entry<@string, any>> entries = default;
                 foreach (var (_, c) in range(listʗ2)) {
@@ -131,7 +131,7 @@ public static void BenchmarkFindChild(ж<testing.B> b) {
                 }
             });
             var listʗ3 = listʗ1;
-            bΔ1.Run(repMapˢ, (ж<testing.B> bΔ3) => {
+            bΔ1.Run(repMapˢ, [GoFunc("BenchmarkFindChild.func1.2")] (ж<testing.B> bΔ3) => {
                 var m = new map<@string, any>{};
                 foreach (var (_, c) in range(listʗ3)) {
                     m[c] = default;
@@ -144,7 +144,7 @@ public static void BenchmarkFindChild(ж<testing.B> b) {
                 _ = x;
             });
             var listʗ4 = listʗ1;
-            bΔ1.Run(fmt.Sprintf("rep=hybrid%d"u8, maxSlice), (ж<testing.B> bΔ4) => {
+            bΔ1.Run(fmt.Sprintf("rep=hybrid%d"u8, maxSlice), [GoFunc("BenchmarkFindChild.func1.3")] (ж<testing.B> bΔ4) => {
                 ref var h = ref heap(new global::go.net.http_package.mapping<@string, any>(), out var Ꮡh);
                 foreach (var (_, c) in range(listʗ4)) {
                     h.add(c, default);

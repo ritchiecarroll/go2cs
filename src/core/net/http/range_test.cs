@@ -163,7 +163,7 @@ public static void TestParseRangeLimit(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestParseRangeLimit.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Setenv(godebugˢ, tcʗ1.godebug);
             array<metrics.Sample> m = new(1);
             m[0].Name = godebugNonDefaultˢ;

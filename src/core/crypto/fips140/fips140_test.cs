@@ -23,51 +23,46 @@ private static readonly @string fips140Onˢᵇ = "fips140=on"u8;
 internal static ref readonly @string fips140ˢ2 => ref fips140ˢ2ᵇ;
 private static readonly @string fips140ˢ2ᵇ = "fips140="u8;
 
-public static void TestImmutableGODEBUG(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer((@string v) => {
-            os.Setenv(godebugˢ, v);
-        }, os.Getenv(godebugˢ), ref ᒐ);
+public static void TestImmutableGODEBUG(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestImmutableGODEBUG.func1")] (@string v) => {
+        os.Setenv(godebugˢ, v);
+    }, os.Getenv(godebugˢ), ref ᒐ);
 
-        var fips140Enabled = Enabled();
-        var fips140Setting = godebug.New(fips140ˢ);
-        @string fips140SettingValue = fips140Setting.Value();
+    var fips140Enabled = Enabled();
+    var fips140Setting = godebug.New(fips140ˢ);
+    @string fips140SettingValue = fips140Setting.Value();
 
-        os.Setenv(godebugˢ, fips140Offˢ);
-        if (Enabled() != fips140Enabled) {
-            t.Errorf("Enabled() changed after setting GODEBUG=fips140=off");
-        }
-        if (fips140Setting.Value() != fips140SettingValue) {
-            t.Errorf("fips140Setting.Value() changed after setting GODEBUG=fips140=off");
-        }
-
-        os.Setenv(godebugˢ, fips140Onˢ);
-        if (Enabled() != fips140Enabled) {
-            t.Errorf("Enabled() changed after setting GODEBUG=fips140=on");
-        }
-        if (fips140Setting.Value() != fips140SettingValue) {
-            t.Errorf("fips140Setting.Value() changed after setting GODEBUG=fips140=on");
-        }
-
-        os.Setenv(godebugˢ, fips140ˢ2);
-        if (Enabled() != fips140Enabled) {
-            t.Errorf("Enabled() changed after setting GODEBUG=fips140=");
-        }
-        if (fips140Setting.Value() != fips140SettingValue) {
-            t.Errorf("fips140Setting.Value() changed after setting GODEBUG=fips140=");
-        }
-
-        os.Setenv(godebugˢ, ""u8);
-        if (Enabled() != fips140Enabled) {
-            t.Errorf("Enabled() changed after setting GODEBUG=");
-        }
-        if (fips140Setting.Value() != fips140SettingValue) {
-            t.Errorf("fips140Setting.Value() changed after setting GODEBUG=");
-        }
+    os.Setenv(godebugˢ, fips140Offˢ);
+    if (Enabled() != fips140Enabled) {
+        t.Errorf("Enabled() changed after setting GODEBUG=fips140=off");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (fips140Setting.Value() != fips140SettingValue) {
+        t.Errorf("fips140Setting.Value() changed after setting GODEBUG=fips140=off");
+    }
+
+    os.Setenv(godebugˢ, fips140Onˢ);
+    if (Enabled() != fips140Enabled) {
+        t.Errorf("Enabled() changed after setting GODEBUG=fips140=on");
+    }
+    if (fips140Setting.Value() != fips140SettingValue) {
+        t.Errorf("fips140Setting.Value() changed after setting GODEBUG=fips140=on");
+    }
+
+    os.Setenv(godebugˢ, fips140ˢ2);
+    if (Enabled() != fips140Enabled) {
+        t.Errorf("Enabled() changed after setting GODEBUG=fips140=");
+    }
+    if (fips140Setting.Value() != fips140SettingValue) {
+        t.Errorf("fips140Setting.Value() changed after setting GODEBUG=fips140=");
+    }
+
+    os.Setenv(godebugˢ, ""u8);
+    if (Enabled() != fips140Enabled) {
+        t.Errorf("Enabled() changed after setting GODEBUG=");
+    }
+    if (fips140Setting.Value() != fips140SettingValue) {
+        t.Errorf("fips140Setting.Value() changed after setting GODEBUG=");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end fips140_internal_test_package

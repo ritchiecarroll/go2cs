@@ -10,6 +10,9 @@
 using go;
 using static go.encoding.csv_package;
 using static go.encoding.csv_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b496e707574205b5d5b5d737472696e673b204f757470757420737472696e673b204572726f72206572726f723b2055736543524c4620626f6f6c3b20436f6d6d612072756e657d", "writeTestsᴛ1")]
@@ -32,11 +35,14 @@ using static go.encoding.csv_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("encoding/csv/fuzz_test.go", "fuzz_test.cs", "AA8egoKUggAIEoKCgoKCgoKCgpSCgpSUgoKCgoKCgpSmlJSCgoKCgoKCgoK4goLcmIKmgg==", "16-95:1;83-85:1.1")]
-[assembly: GoPositionMap("encoding/csv/reader_test.go", "reader_test.cs", "AChQAPUC3gWCgoKUgpSCgpSUgoKCprKigoKAgoKUgqaClILagoKCuIKCgoKCgoKUgqaCgpSUgIKkgoKUgoKCAAcWsoKCpqaCgoKUgpSCgpSCgoKCAAIUAAkCgoKCkpSCgpSCgrSClLSCtLSCpJQACxSygoKUgoKCgoKClILuwoKCgpSCgoKUggATIoKmgoC2goAADQaCroKAtoKAgLaCgIC2goA=", "408-425:1;428-488:2;625-625:1;629-629:1;641-641:1;645-645:1;649-649:1;653-653:1", "", "41=Repeat/1/5/303,Repeat/2/5/303,Repeat/3/5/303,Repeat/4/5/304,Repeat/5/5/304")]
-[assembly: GoPositionMap("encoding/csv/writer_test.go", "writer_test.cs", "ABccAB9MgoKCgoKClIKClIKCAA0OgvaCgoKCgpSCpoKCgpSCuNyigoKCgpQ=")]
+[assembly: GoPositionMap("encoding/csv/reader_test.go", "reader_test.cs", "ACdQAPUC3gWCgoKUgpSCgpSUgoKCprKigoKAgoKUgqaClILagoKCuIKCgoKCgoKUgqaCgpSUgIKkgoKUgoKCAAcWsoKCpqaCgoKUgpSCgpSCgoKCAAIUAAkCgoKCkpSCgpSCgrSClLSCtLSCpJQACRSygoKUgoKCgoKClILOwoKCgpSCgoKUggATIoKmgoC2goAADQaCroKAtoKAgLaCgIC2goA=", "408-425:1;428-488:2;625-625:1;629-629:1;641-641:1;645-645:1;649-649:1;653-653:1", "", "40=Repeat/1/5/303,Repeat/2/5/303,Repeat/3/5/303,Repeat/4/5/304,Repeat/5/5/304")]
+[assembly: GoPositionMap("encoding/csv/writer_test.go", "writer_test.cs", "ABYcAB9MgoKCgoKClIKClIKCAAsOgtaCgoKCgpSCpoKCgpSCuNyigoKCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.encoding;
+
+using static go.encoding.csv_package;
+using static go.encoding.csv_internal_test_package;
 
 [GoPackage("csv")]
 public static partial class csv_internal_test_package
@@ -76,6 +82,19 @@ public static partial class csv_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(csv_internal_test_package.errorWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class csv_internal_testᴛerrorWriter;
-[GoMethodHost(typeof(csv_internal_test_package.nTimes)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class csv_internal_testᴛnTimes;
+[GoMethodHost(typeof(csv_internal_test_package.errorWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class csv_internal_testᴛerrorWriter;
+[GoMethodHost(typeof(csv_internal_test_package.nTimes)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class csv_internal_testᴛnTimes;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class csv_internal_testᴛerrorWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this errorWriter e, slice<byte> b) => csv_internal_test_package.Write⁔(e, b);
+}
+partial class csv_internal_testᴛnTimes {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref nTimes r, slice<byte> p) => csv_internal_test_package.Read⁔(ref r, p);
+}
+// </MethodForwarders>

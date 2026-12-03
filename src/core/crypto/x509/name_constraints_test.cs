@@ -1745,7 +1745,7 @@ internal static (ж<global::go.crypto.x509_package.Certificate>, error) makeCons
 
 internal static pkix.Extension customConstraintsExtension(nint typeNum, slice<byte> constraint, bool isExcluded) {
     var constraintʗ1 = constraint;
-    slice<byte> appendConstraint(slice<byte> contentsΔ1, uint8 tag) {
+    [GoFunc("customConstraintsExtension.func1")] slice<byte> appendConstraint(slice<byte> contentsΔ1, uint8 tag) {
         contentsΔ1 = append(contentsΔ1, (byte)((uint8)((uint8)(tag | 32) /* constructed */ | 0x80)) /* context-specific */);
         contentsΔ1 = append(contentsΔ1, (byte)(4 + len(constraintʗ1)) /* length */);
         contentsΔ1 = append(contentsΔ1, (byte)0x30 /* SEQUENCE */);
@@ -1776,7 +1776,7 @@ internal static pkix.Extension customConstraintsExtension(nint typeNum, slice<by
 internal static error addConstraintsToTemplate(constraintsSpec constraints, ж<global::go.crypto.x509_package.Certificate> Ꮡtemplate) {
     ref var template = ref Ꮡtemplate.DerefOrNull();
 
-    (slice<@string> dnsNames, slice<ж<net.IPNet>> ips, slice<@string> emailAddrs, slice<@string> uriDomains, error err) parse(slice<@string> constraintsΔ1) {
+    [GoFunc("addConstraintsToTemplate.func1")] (slice<@string> dnsNames, slice<ж<net.IPNet>> ips, slice<@string> emailAddrs, slice<@string> uriDomains, error err) parse(slice<@string> constraintsΔ1) {
         slice<@string> dnsNames = default;
         slice<ж<net.IPNet>> ips = default;
         slice<@string> emailAddrs = default;
@@ -1812,10 +1812,11 @@ internal static error addConstraintsToTemplate(constraintsSpec constraints, ж<g
         return (dnsNames, ips, emailAddrs, uriDomains, errΔ1);
     }
 
-    bool handleSpecialConstraint(@string constraint, bool isExcluded) {
+    [GoFunc("addConstraintsToTemplate.func2")] bool handleSpecialConstraint(@string constraint, bool isExcluded) {
         switch (ᐧ) {
         case {} when constraint == "unknown:"u8: {
-            Ꮡtemplate.Value.ExtraExtensions = append(Ꮡtemplate.Value.ExtraExtensions, customConstraintsExtension(9, /* undefined GeneralName type */ [1], isExcluded));
+            var evalᴛ1 = customConstraintsExtension(9, /* undefined GeneralName type */ [1], isExcluded);
+            Ꮡtemplate.Value.ExtraExtensions = append(Ꮡtemplate.Value.ExtraExtensions, evalᴛ1);
             break;
         }
         default: {
@@ -1896,7 +1897,7 @@ internal static (slice<global::go.crypto.x509_package.ExtKeyUsage> ekus, slice<a
         }}
     }
 
-    unknowns = move2heap(unknownsᴷ, unknowns);
+    unknowns = builtin.move2heap(unknownsᴷ, unknowns);
     return (ekus, unknowns, err);
 }
 
@@ -1906,7 +1907,7 @@ internal static readonly object unexpectedSuccessˢ = (@string)"unexpected succe
 
 public static void TestConstraintCases(ж<testing.T> t) {
     ref var privateKeys = ref heap<sync.Pool>(new sync.Pool(
-        New: () => {
+        New: [GoFunc("TestConstraintCases.func1")] () => {
             var (priv, err) = ecdsa.GenerateKey(elliptic.P256(), rand.Reader);
             if (err != nil) {
                 throw panic(err);
@@ -1920,7 +1921,7 @@ public static void TestConstraintCases(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestConstraintCases.func2")] (ж<testing.T> tΔ1) => {
             var keysᴷ = new stackAppend<ж<ecdsa.PrivateKey>>();
             var rootPool = NewCertPool();
             var rootKey = ᏑprivateKeys.Get()._<ж<ecdsa.PrivateKey>>();
@@ -2028,7 +2029,7 @@ public static void TestConstraintCases(ж<testing.T> t) {
             }
 
             if (logInfo) {
-                @string certAsPEM(ж<global::go.crypto.x509_package.Certificate> cert) {
+                [GoFunc("TestConstraintCases.func2.1")] @string certAsPEM(ж<global::go.crypto.x509_package.Certificate> cert) {
                     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
                     pem.Encode(new x509_test_package.bytes_BufferжWriter(Ꮡbuf), Ꮡ(new pem.Block(Type: "CERTIFICATE", Bytes: cert.Raw)));
                     return Ꮡbuf.String();
@@ -2068,46 +2069,41 @@ internal static ж<os.File> writePEMsToTempFile(slice<ж<global::go.crypto.x509_
     return @file;
 }
 
-internal static (@string, error) testChainAgainstOpenSSL(ж<testing.T> t, ж<global::go.crypto.x509_package.Certificate> leaf, ж<global::go.crypto.x509_package.CertPool> intermediates, ж<global::go.crypto.x509_package.CertPool> roots) {
-    GoFrame ᒐ = default;
-    try {
-        var argsᴷ = new stackAppend<@string>();
+internal static (@string, error) testChainAgainstOpenSSL(ж<testing.T> t, ж<global::go.crypto.x509_package.Certificate> leaf, ж<global::go.crypto.x509_package.CertPool> intermediates, ж<global::go.crypto.x509_package.CertPool> roots) { GoFrame ᒐ = default; try {
+    var argsᴷ = new stackAppend<@string>();
 
-        var args = slice<@string>(["verify", "-no_check_time"]);
+    var args = slice<@string>(["verify", "-no_check_time"]);
 
-        var rootsFile = writePEMsToTempFile(allCerts(t, roots));
-        if (debugOpenSSLFailure) {
-            println((@string)"roots file:", rootsFile.Name());
-        } else {
-            defer(os.Remove, rootsFile.Name(), ref ᒐ);
-        }
-        args = append(argsᴷ, args, (@string)"-CAfile", rootsFile.Name());
-
-        if (intermediates.len() > 0) {
-            var intermediatesFile = writePEMsToTempFile(allCerts(t, intermediates));
-            if (debugOpenSSLFailure) {
-                println((@string)"intermediates file:", intermediatesFile.Name());
-            } else {
-                defer(os.Remove, intermediatesFile.Name(), ref ᒐ);
-            }
-            args = append(args, (@string)"-untrusted", intermediatesFile.Name());
-        }
-
-        var leafFile = writePEMsToTempFile([leaf]);
-        if (debugOpenSSLFailure) {
-            println((@string)"leaf file:", leafFile.Name());
-        } else {
-            defer(os.Remove, leafFile.Name(), ref ᒐ);
-        }
-        args = append(args, leafFile.Name());
-
-        var cmd = testenv.Command(new x509_test_package.testing_TжTB(t), "openssl"u8, args.ꓸꓸꓸ);
-        var (@out, err) = cmd.CombinedOutput();
-        return ((@string)@out, err);
+    var rootsFile = writePEMsToTempFile(allCerts(t, roots));
+    if (debugOpenSSLFailure) {
+        println((@string)"roots file:", rootsFile.Name());
+    } else {
+        defer(os.Remove, rootsFile.Name(), ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    args = append(argsᴷ, args, (@string)"-CAfile", rootsFile.Name());
+
+    if (intermediates.len() > 0) {
+        var intermediatesFile = writePEMsToTempFile(allCerts(t, intermediates));
+        if (debugOpenSSLFailure) {
+            println((@string)"intermediates file:", intermediatesFile.Name());
+        } else {
+            defer(os.Remove, intermediatesFile.Name(), ref ᒐ);
+        }
+        args = append(args, (@string)"-untrusted", intermediatesFile.Name());
+    }
+
+    var leafFile = writePEMsToTempFile([leaf]);
+    if (debugOpenSSLFailure) {
+        println((@string)"leaf file:", leafFile.Name());
+    } else {
+        defer(os.Remove, leafFile.Name(), ref ᒐ);
+    }
+    args = append(args, leafFile.Name());
+
+    var cmd = testenv.Command(new x509_test_package.testing_TжTB(t), "openssl"u8, args.ꓸꓸꓸ);
+    var (@out, err) = cmd.CombinedOutput();
+    return ((@string)@out, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 partial struct rfc2821Testsᴛ1 /*dyn*/ {
     internal @string @in;
@@ -2177,12 +2173,12 @@ internal partial struct TestBadNamesInConstraints_badNames /*dyn*/ {
 }
 
 public static void TestBadNamesInConstraints(ж<testing.T> t) {
-    var constraintParseError = (error errΔ1) => {
+    var constraintParseError = [GoFunc("TestBadNamesInConstraints.func1")] (error errΔ1) => {
         @string str = errΔ1.Error();
         return strings.Contains(str, failedToParseˢ) && strings.Contains(str, constraintˢ);
     };
 
-    var encodingError = (error errΔ2) => strings.Contains(errΔ2.Error(), cannotBeEncodedAsAnˢ);
+    var encodingError = [GoFunc("TestBadNamesInConstraints.func2")] (error errΔ2) => strings.Contains(errΔ2.Error(), cannotBeEncodedAsAnˢ);
 
     // Bad names in constraints should not parse.
     var badNames = slice<TestBadNamesInConstraints_badNames>([

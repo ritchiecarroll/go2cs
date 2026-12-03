@@ -9,7 +9,6 @@ using strings = strings_package;
 using testing = testing_package;
 using io = io_package;
 using static go.html.template_package;
-using static template_internal_test_package;
 
 partial class template_internal_test_package {
 
@@ -416,8 +415,10 @@ public static void TestTypedContent(ж<testing.T> t) {
                 t.Errorf("%q with %v: %s", test.input, x, err);
                 continue;
             }
+            var evalᴛ1 = b.String();
+            var evalᴛ2 = b.Len();
             @string want = test.want[i];
-            @string got = b.String().slice(pre, b.Len() - post); if (want != got) {
+            @string got = evalᴛ1.slice(pre, evalᴛ2 - post); if (want != got) {
                 t.Errorf("%q with %v:\nwant\n\t%q,\ngot\n\t%q\n", test.input, x, want, got);
                 continue;
             }
@@ -430,25 +431,17 @@ internal partial struct myStringer {
     internal nint v;
 }
 
-} partial class template_internal_testᴛmyStringer {
-
-internal static @string String(this ref myStringer s) {
+internal static @string String⁔(/*this*/ ref myStringer s) {
     return fmt.Sprintf("string=%d"u8, s.v);
 }
-
-} partial class template_internal_test_package {
 
 internal partial struct errorer {
     internal nint v;
 }
 
-} partial class template_internal_testᴛerrorer {
-
-internal static @string Error(this ref errorer s) {
+internal static @string Error⁔(/*this*/ ref errorer s) {
     return fmt.Sprintf("error=%d"u8, s.v);
 }
-
-} partial class template_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string string3ˢ => ref string3ˢᵇ;

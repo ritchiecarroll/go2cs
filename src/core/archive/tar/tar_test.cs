@@ -23,7 +23,6 @@ using @internal;
 using go.io;
 using go.path;
 using static go.archive.tar_package;
-using static tar_internal_test_package;
 
 partial class tar_internal_test_package {
 
@@ -40,13 +39,11 @@ internal partial struct testFile {
     internal int64 pos;
 }
 
-} partial class tar_internal_testᴛtestFile {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unexpectedReadOperationˢ => ref unexpectedReadOperationˢᵇ;
 private static readonly @string unexpectedReadOperationˢᵇ = "unexpected Read operation"u8;
 
-internal static (nint, error) Read(this ref testFile f, slice<byte> b) {
+internal static (nint, error) Read⁔(/*this*/ ref testFile f, slice<byte> b) {
     if (len(b) == 0) {
         return (0, default);
     }
@@ -72,7 +69,7 @@ internal static (nint, error) Read(this ref testFile f, slice<byte> b) {
 internal static ref readonly @string unexpectedWriteOperationˢ => ref unexpectedWriteOperationˢᵇ;
 private static readonly @string unexpectedWriteOperationˢᵇ = "unexpected Write operation"u8;
 
-internal static (nint, error) Write(this ref testFile f, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ref testFile f, slice<byte> b) {
     if (len(b) == 0) {
         return (0, default);
     }
@@ -100,7 +97,7 @@ internal static (nint, error) Write(this ref testFile f, slice<byte> b) {
 internal static ref readonly @string unexpectedSeekOperationˢ => ref unexpectedSeekOperationˢᵇ;
 private static readonly @string unexpectedSeekOperationˢᵇ = "unexpected Seek operation"u8;
 
-internal static (int64, error) Seek(this ref testFile f, int64 pos, nint whence) {
+internal static (int64, error) Seek⁔(/*this*/ ref testFile f, int64 pos, nint whence) {
     if (pos == 0 && whence == io.SeekCurrent) {
         return (f.pos, default);
     }
@@ -119,8 +116,6 @@ internal static (int64, error) Seek(this ref testFile f, int64 pos, nint whence)
     f.ops = f.ops[1..];
     return (f.pos, default);
 }
-
-} partial class tar_internal_test_package {
 
 internal partial struct TestSparseEntries_vectors /*dyn*/ {
     internal slice<global::go.archive.tar_package.sparseEntry> @in;
@@ -252,7 +247,9 @@ public static void TestFileInfoHeader(ж<testing.T> t) {
         }
     }
     {
-        var (g, e) = (h.Mode, (int64)fi.Mode().Perm()); if (g != e) {
+        var evalᴛ1 = fi.Mode();
+        var evalᴛ2 = evalᴛ1.Perm();
+        var (g, e) = (h.Mode, (int64)evalᴛ2); if (g != e) {
             t.Errorf("Mode = %#o; want %#o", g, e);
         }
     }
@@ -262,7 +259,8 @@ public static void TestFileInfoHeader(ж<testing.T> t) {
         }
     }
     {
-        var (g, e) = (h.ModTime, fi.ModTime()); if (!g.Equal(e)) {
+        var evalᴛ3 = fi.ModTime();
+        var (g, e) = (h.ModTime, evalᴛ3); if (!g.Equal(e)) {
             t.Errorf("ModTime = %v; want %v", g, e);
         }
     }
@@ -295,7 +293,9 @@ public static void TestFileInfoHeaderDir(ж<testing.T> t) {
     }
     // Ignoring c_ISGID for golang.org/issue/4867
     {
-        var (g, e) = (h.Mode & ~(int64)c_ISGID, (int64)fi.Mode().Perm()); if (g != e) {
+        var evalᴛ1 = fi.Mode();
+        var evalᴛ2 = evalᴛ1.Perm();
+        var (g, e) = (h.Mode & ~(int64)c_ISGID, (int64)evalᴛ2); if (g != e) {
             t.Errorf("Mode = %#o; want %#o", g, e);
         }
     }
@@ -305,7 +305,8 @@ public static void TestFileInfoHeaderDir(ж<testing.T> t) {
         }
     }
     {
-        var (g, e) = (h.ModTime, fi.ModTime()); if (!g.Equal(e)) {
+        var evalᴛ3 = fi.ModTime();
+        var (g, e) = (h.ModTime, evalᴛ3); if (!g.Equal(e)) {
             t.Errorf("ModTime = %v; want %v", g, e);
         }
     }
@@ -335,8 +336,9 @@ public static void TestFileInfoHeaderSymlink(ж<testing.T> t) {
         t.Fatal(err);
     }
     {
+        var evalᴛ1 = fi.Name();
         @string g = h.Name;
-        @string e = fi.Name(); if (g != e) {
+        @string e = evalᴛ1; if (g != e) {
             t.Errorf("Name = %q; want %q", g, e);
         }
     }
@@ -527,7 +529,8 @@ public static void TestHeaderRoundTrip(ж<testing.T> t) {
             continue;
         }
         if (strings.Contains(fi.Name(), "/")) {
-            t.Errorf("FileInfo of %q contains slash: %q", v.h.Name, fi.Name());
+            var evalᴛ1 = fi.Name();
+            t.Errorf("FileInfo of %q contains slash: %q", v.h.Name, evalᴛ1);
         }
         @string name = path.Base(v.h.Name);
         if (fi.IsDir()) {
@@ -907,13 +910,13 @@ public static void Benchmark(ж<testing.B> b) {
     ]);
 
     var vectorsʗ1 = vectors;
-    b.Run(writerˢ, (ж<testing.B> bΔ1) => {
+    b.Run(writerˢ, [GoFunc("Benchmark.func1")] (ж<testing.B> bΔ1) => {
         foreach (var (_, vᴛ1) in range(vectorsʗ1)) {
             ref var v = ref heap(new Benchmark_vectors(), out var Ꮡv);
             v = vᴛ1;
 
             var vʗ1 = v;
-            bΔ1.Run(v.label, (ж<testing.B> bΔ2) => {
+            bΔ1.Run(v.label, [GoFunc("Benchmark.func1.1")] (ж<testing.B> bΔ2) => {
                 bΔ2.ReportAllocs();
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     // Writing to io.Discard because we want to
@@ -942,7 +945,7 @@ public static void Benchmark(ж<testing.B> b) {
     });
 
     var vectorsʗ2 = vectors;
-    b.Run(readerˢ, (ж<testing.B> bΔ3) => {
+    b.Run(readerˢ, [GoFunc("Benchmark.func2")] (ж<testing.B> bΔ3) => {
         foreach (var (_, v) in range(vectorsʗ2)) {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             ref var r = ref heap(new bytes.Reader(), out var Ꮡr);
@@ -954,7 +957,7 @@ public static void Benchmark(ж<testing.B> b) {
                 tw.Write(@file.body);
             }
             tw.Close();
-            bΔ3.Run(v.label, (ж<testing.B> bΔ4) => {
+            bΔ3.Run(v.label, [GoFunc("Benchmark.func2.1")] (ж<testing.B> bΔ4) => {
                 bΔ4.ReportAllocs();
                 // Read from the byte buffer.
                 for (nint i = 0; i < (~bΔ4).N; i++) {
@@ -981,57 +984,41 @@ internal static fileInfoNames _ᴛ1ʗ = new fileInfoNames();
 internal partial struct fileInfoNames {
 }
 
-} partial class tar_internal_testᴛfileInfoNames {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tmpˢ => ref tmpˢᵇ;
 private static readonly @string tmpˢᵇ = "tmp"u8;
 
-internal static @string Name(this ref fileInfoNames f) {
+internal static @string Name⁔(/*this*/ ref fileInfoNames f) {
     return tmpˢ;
 }
 
-internal static int64 Size(this ref fileInfoNames f) {
+internal static int64 Size⁔(/*this*/ ref fileInfoNames f) {
     return 0;
 }
 
-internal static fs.FileMode Mode(this ref fileInfoNames f) {
+internal static fs.FileMode Mode⁔(/*this*/ ref fileInfoNames f) {
     return 511;
 }
 
-internal static time.Time ModTime(this ref fileInfoNames f) {
+internal static time.Time ModTime⁔(/*this*/ ref fileInfoNames f) {
     return new time.Time();
 }
 
-internal static bool IsDir(this ref fileInfoNames f) {
+internal static bool IsDir⁔(/*this*/ ref fileInfoNames f) {
     return false;
 }
 
-internal static any Sys(this ref fileInfoNames f) {
+internal static any Sys⁔(/*this*/ ref fileInfoNames f) {
     return default;
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string unameˢ => ref unameˢᵇ;
-private static readonly @string unameˢᵇ = "Uname"u8;
-
-internal static (@string, error) Uname(this ref fileInfoNames f) {
+internal static (@string, error) Uname⁔(/*this*/ ref fileInfoNames f) {
     return (unameˢ, default);
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string gnameˢ => ref gnameˢᵇ;
-private static readonly @string gnameˢᵇ = "Gname"u8;
-
-internal static (@string, error) Gname(this ref fileInfoNames f) {
+internal static (@string, error) Gname⁔(/*this*/ ref fileInfoNames f) {
     return (gnameˢ, default);
 }
-
-} partial class tar_internal_test_package {
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static readonly object unameˢ = (@string)"Uname"u8;
-internal static readonly object gnameˢ = (@string)"Gname"u8;
 
 public static void TestFileInfoHeaderUseFileInfoNames(ж<testing.T> t) {
     var info = Ꮡ(new fileInfoNames());

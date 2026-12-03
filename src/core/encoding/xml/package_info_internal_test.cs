@@ -5,11 +5,15 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using xml = go.encoding.xml_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.encoding.xml_package;
 using static go.encoding.xml_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b4920696e747d", "Child_G")]
@@ -67,12 +71,16 @@ using static go.encoding.xml_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("encoding/xml/atom_test.go", "atom_test.cs", "AAoSABRGgoKClKaC", "", "", "11=ParseTime/1/2/4,ParseTime/2/2/13,NewText/1/1/14")]
-[assembly: GoPositionMap("encoding/xml/marshal_test.go", "marshal_test.cs", "AMECgAW0goKCgvy0gqaCADRmoqaiALQBpgIA0Qe+EYKygqaSgoKCgpSClJSCgpSSgpQAEx4AJ0wADCSCgoKCgpSClIKC3pKygpSClKymgoKUspSCgsiCgoKUgpSUgtyCgoKCgpSSAA8UsoKClIKCgoKUgoL2goKCgoKCgoKCuIKmgpSClIL4gpSCgoLogoKCgIKkgpSAgqSCuKKCgoLKooKCkoIADgySAAAUyoKClIKUgoKCAAoIAP8CxAWCgrKCgoKCgoKCpqKUlIK0grSCpIKClIKC6oKClICCtoCCtoCCAA4IgpKKgoKCgoIACwySioKCgoKmpoIABxAAChaCgqaCggAIDJKCgoCCpICCpICCpICCpICCpICCpIKUgoIACwqSgoaCABIagoKCgoKAggATIIKCgoKClIKCgsqCgpSCuAAZNoKykoKCgoKmgpS0tKSClIKAgg==", "1667-1690:1;1798-1820:1;1915-1919:1;1925-1929:1;2330-2332:1;2398-2401:1;2564-2588:1", "", "590=ifaceptr/1/1/34,Unix/1/1/38,UTC/1/1/38,ParseTime/1/1/104,Itoa/1/1/133,stringptr/1/19/745,stringptr/2/19/750,stringptr/3/19/793,stringptr/4/19/797,stringptr/5/19/802,stringptr/6/19/845,stringptr/7/19/849,stringptr/8/19/854,stringptr/9/19/897,stringptr/10/19/902,stringptr/11/19/955,stringptr/12/19/959,stringptr/13/19/994,stringptr/14/19/999,stringptr/15/19/1004,stringptr/16/19/1040,stringptr/17/19/1044,stringptr/18/19/1079,stringptr/19/19/1084")]
-[assembly: GoPositionMap("encoding/xml/read_test.go", "read_test.cs", "ABMqkoKClIIAYsABAKABtAIABxCCgoKClIIAJUYABhKCgoKCABIegoKClIIADwiCAAEcgoCCpIKCgqaCgIKkgqaCgIKkgoKCAA0SACFugoKCgoKCgpSUgoKUgoIACAqCgoKClIKCggAWJAAtiAGCgoKCgoKClJSCgpSCggAICoKCgoKUgoKCpoKCpoIACRCigoKClIKUgqbGtIIACg6CgsYAExSCnoKCpoIAERqSgoKCgoKUgoKUkoIABxKS3IKCgoIACRaSgoKUgpSCAEiOAaSCgIK2AAkCABImgsoACAIACQLyABgygIK2ABImggA4bpKCgqYAFi6CADlwkoKCpgAWLoL6koqUggAKCoKIgoKCggALCKKClIKCgqaGogALDqKEgpSCABAGpoKClIKClAAMIrKSuIKCggAQHqKCgpSCAA4GuIKUgoKClIKCpoKUggAJEKKCgoKUpIKClLTqgoLKgoKCAAgMooLGgoKCgg==", "1119-1124:1;1175-1185:1", "", "126=ParseTime/1/3/8,ParseTime/2/3/19,ParseTime/3/3/66;340=TypeFor/1/4/3,TypeFor/2/4/4,TypeFor/3/4/5,TypeFor/4/4/6;1277=Repeat/1/2/1,Repeat/2/2/2;1383=Repeat/1/2/1,Repeat/2/2/2", "", "1200:21,1201:13")]
-[assembly: GoPositionMap("encoding/xml/xml_test.go", "xml_test.cs", "ABksgoKUgoKClAAOBoKCABIusrKCoriGgpSCAA0YgoKmgpSUgoIACAaCgoKCgoK4goaCAAgulAAmSgAtUgAIEgAuXoKCggAQHAAjSIKCggAJELKCgpSmgoLGgoKCgpSU5oKCgoKUgpSCgpSClIKCyqKCgoKCgoKUgpKClJSClJS4lMaClLS0goK2ABIkABEkgpSCgoKUgsqCgpSCgoKUgsqCgoKClIIAFAqCAAAWAAwagoKCgqaCggAbNgAyXoKClIKUggANEIKCgqKCgpSClIKUgoKUgoIACAiCgoKUgviCgoKCgoKUgpSCgpSCuILcooKCgoKUgpSCgpSCAAgKgoKCgoKUgoL4goKCgoKUgpSCgviCgoKCgpSCggAJCIKCgoKUgoKUgviCgoKClIK4goKCgpSC+IKCgoKUgvgACx6EgoKUgpSCgpSCyoLcgoIACAoAFCSCooCCpICCAA8cAAkUgpSCgoKUggAKELSCgpSC+IKClIKClJSC2IKEgpSCABQIhAABGIKCggAJCIIABhaCgpKmAAoKhI7mhIr2hJ6C9oSMpoLKgoKCgoKCpoIACQqCAAUSgoKCgoKCgpSmgoKUggASCoIAAB6CgoKCgqaClIKmgoKClIKUgpSCgoKUgpSCAA4IhJQADCCCgoKCgoKCggAKDIIACBiCgoKCgoKClKaCgpSCyoIADBqCgoKU9oKCgoIADwiCgoKUgoLGgoK2ppSagqaCAAgMggAJCoL2ooKCuIKipIKCgoKCgoKClIKUgpSUgIK2goKCgpSClIKUgoKUlIK4griCgAAbCIKGABIsgoKCgoKCpoKClKaCgpSCggARHoKCgoKCgoKCgoKClO6iAChSgoKCgoKCgoKClJSUgpSCgpSCgg==", "62-76:1;104-118:1;354-359:1;1218-1223:1;1249-1263:1;1294-1298:1;1355-1355:1;1360-1362:1;1423-1439:1", "", "52=End/1/2/9,End/2/2/18;133=End/1/1/2;1561=Invoke/1/10/4,Invoke/2/10/5,Invoke/3/10/6,Invoke/4/10/7,Invoke/5/10/8,Invoke/6/10/9,Invoke/7/10/10,Invoke/8/10/12,Invoke/9/10/18,Invoke/10/10/19", "", "1464:21,1465:13")]
+[assembly: GoPositionMap("encoding/xml/marshal_test.go", "marshal_test.cs", "AMACgAWUgoKCgtyUgqaCADJmoqaiALQBpgIA0Qe+EYKygqaSgoKCgpSClJSCgpSSgpQAEx4AJ0wADCSCgoKCgpSClIKC3pKygpSClKymgoKUspSCgsiCgoKUgpSUgtyCgoKCgpSSAA0UsoKClIKCgoKUgoLWgoKCgoKCgoKCuIKmgpSClIL4gpSCgoLogoKCgIKkgpSAgqSCuKKCgoLKooKCkoIADgySAAAUyoKClIKUgoKCAAoIAP8CxAWCgrKCgoKCgoKCpqK0lIK0grSCpIKClIKC6oKClICCtoCCtoCCAA4IgpKKgoKCgoIACwySioKCgoKmpoIABxAAChaCgqaCggAIDJKCgoCCpICCpICCpICCpICCpICCpIKUgoIACwqSgoaCABIagoKCgoKAggATIIKCgoKClIKCgsqCgpSCuAAZNoKykoKCgoKmgpS0tKSClIKAgg==", "1667-1690:1;1798-1820:1;1915-1919:1;1925-1929:1;2330-2332:1;2398-2401:1;2564-2588:1", "", "581=ifaceptr/1/1/34,Unix/1/1/38,UTC/1/1/38,ParseTime/1/1/104,Itoa/1/1/133,stringptr/1/19/745,stringptr/2/19/750,stringptr/3/19/793,stringptr/4/19/797,stringptr/5/19/802,stringptr/6/19/845,stringptr/7/19/849,stringptr/8/19/854,stringptr/9/19/897,stringptr/10/19/902,stringptr/11/19/955,stringptr/12/19/959,stringptr/13/19/994,stringptr/14/19/999,stringptr/15/19/1004,stringptr/16/19/1040,stringptr/17/19/1044,stringptr/18/19/1079,stringptr/19/19/1084")]
+[assembly: GoPositionMap("encoding/xml/read_test.go", "read_test.cs", "ABIqkoKClIIAYsABAKABtAIABxCCgoKClIIAJUYABhKCgoKCABIegoKClIIADwiCAAEcgoCCpIKCgqaCgIKkgqaCgIKkgoKCAA0SACFugoKCgoKCgpSUgoKUgoIACAqCgoKClIKCggAWJAAtiAGCgoKCgoKClJSCgpSCggAICoKCgoKUgoKCpoKCpoIABxCigoKClIKUgqamlILugoKmABMUgp6CgqaCABEakoKCgoKClIKClJKCAAcSktyCgoKCAAkWkoKClIKUggBIjgGkgoCCtgAJAgASJoLKAAgCAAkC8gAYMoCCtgASJoIAOG6SgoKmABYuggA5cJKCgqYAFi6C+pKKlIIACgqCiIKCgoIACwiCgpSCgoKmhoIACA6ihIKUggAOBqaCgpSCgpQADCKykriCgoIADh6igoKUggAMBriClIKCgpSCgqaClIIABxCigoKClKSCgpS0yoKCyoKCguyigqaCgoKC", "1119-1124:1;1175-1185:1", "", "125=ParseTime/1/3/8,ParseTime/2/3/19,ParseTime/3/3/66;339=TypeFor/1/4/3,TypeFor/2/4/4,TypeFor/3/4/5,TypeFor/4/4/6;1255=Repeat/1/2/1,Repeat/2/2/2;1353=Repeat/1/2/1,Repeat/2/2/2", "", "1185:52,1186:9")]
+[assembly: GoPositionMap("encoding/xml/xml_test.go", "xml_test.cs", "ABYsgoKUgoKClAAMBoKCABIusrKCoriGgpSCAAsYgoKmgpSUgoLmgoKCgoKCuIKGggAILpQAJkoALVIACBIALl6CgoIAEBwAI0iCgoIABxCygoKUpoKCpoKCgoKUlOaCgoKClIKUgoKUgpSCgsqigoKCgoKClIKCgpSUgpSUuJTGgpS0tIKCtgASJAARJIKUgoKClILKgoKUgoKClILKgoKCgpSCABQKggAAFgAMGoKCgoKmgoIAGzYAMl6CgpSClIIADRCCgoKCgoKUgpSClIKClIKCAAgIgoKClIL4goKCgoKClIKUgoKUgriC3KKCgoKClIKUgoKUggAICoKCgoKClIKC+IKCgoKClIKUgoL4goKCgoKUgoIACQiCgoKClIKClIL4goKCgpSCuIKCgoKUgviCgoKClIL4AAsehIKClIKUgoKUgsqC3IKCAAgKAA4kgqKAgqSAggAPHAAJFIKUgoKClIIACBCUgoKUgviCgpSCgpSUgtiChIKUggAUCIQAARiCgoIACQiCAAYWgoKSpgAKCoSO5oSK9oSegvaEjKaCyoKCgoKCgqaCAAkKggAFEoKCgoKCgoKUpoKClIIAEgqCAAAegoKCgoKmgpSCpoKCgpSClIKUgoKClIKUggAOCISUAAwggoKCgoKCgoIACgyCAAgYgoKCgoKCgpSmgoKUgsqCAAoagoKClNaCgoKCAA8IgoKClIKCxoKCtqaUmoKmguyC2oLWgoKCuIKClIKCgoKCgoKClIKUgpSUgIK2goKCgpSClIKUgoKUlIK4griCgAAbCIKGABIsgoKCgoKCpoKClKaCgpSCggARHoKCgoKCgoKCgoKClO6iAChSgoKCgoKCgoKClJSUgpSCgpSCgg==", "62-76:1;104-118:1;354-359:1;1218-1223:1;1249-1263:1;1294-1298:1;1355-1355:1;1360-1362:1;1423-1439:1", "", "47=End/1/2/9,End/2/2/18;124=End/1/1/2;1518=Invoke/1/10/4,Invoke/2/10/5,Invoke/3/10/6,Invoke/4/10/7,Invoke/5/10/8,Invoke/6/10/9,Invoke/7/10/10,Invoke/8/10/12,Invoke/9/10/18,Invoke/10/10/19", "", "1424:56,1425:9")]
 // </GoSourcePositionMaps>
 
 namespace go.encoding;
+
+using static go.encoding.xml_package;
+using static go.encoding.xml_internal_test_package;
+using xml = go.encoding.xml_package;
 
 [GoPackage("xml")]
 public static partial class xml_internal_test_package
@@ -84,6 +92,7 @@ public static partial class xml_internal_test_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("X")] partial struct Generic<T> {}
     [GoLocalName("nested")] partial struct TestCVE202228131_nested {}
     [GoLocalName("T")] partial struct TestIssue5880_T {}
     [GoLocalName("A")] partial struct TestIssue7113_A {}
@@ -138,20 +147,78 @@ public static partial class xml_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(xml_internal_test_package.Failure)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛFailure;
-[GoMethodHost(typeof(xml_internal_test_package.MyAttr)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛMyAttr;
-[GoMethodHost(typeof(xml_internal_test_package.MyCharData)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛMyCharData;
-[GoMethodHost(typeof(xml_internal_test_package.MyMarshalerAttrTest)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛMyMarshalerAttrTest;
-[GoMethodHost(typeof(xml_internal_test_package.MyMarshalerTest)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛMyMarshalerTest;
-[GoMethodHost(typeof(xml_internal_test_package.customUnmarshalerNode)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛcustomUnmarshalerNode;
-[GoMethodHost(typeof(xml_internal_test_package.downCaser)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛdownCaser;
-[GoMethodHost(typeof(xml_internal_test_package.errWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛerrWriter;
-[GoMethodHost(typeof(xml_internal_test_package.limitedBytesWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛlimitedBytesWriter;
-[GoMethodHost(typeof(xml_internal_test_package.manualNode)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛmanualNode;
-[GoMethodHost(typeof(xml_internal_test_package.mapper)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛmapper;
-[GoMethodHost(typeof(xml_internal_test_package.rawTokenNode)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛrawTokenNode;
-[GoMethodHost(typeof(xml_internal_test_package.recursiveNode)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛrecursiveNode;
-[GoMethodHost(typeof(xml_internal_test_package.tokReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛtokReader;
-[GoMethodHost(typeof(xml_internal_test_package.toks)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛtoks;
-[GoMethodHost(typeof(xml_internal_test_package.toksNil)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_internal_testᴛtoksNil;
+[GoMethodHost(typeof(xml_internal_test_package.Failure)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛFailure;
+[GoMethodHost(typeof(xml_internal_test_package.MyAttr)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛMyAttr;
+[GoMethodHost(typeof(xml_internal_test_package.MyCharData)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛMyCharData;
+[GoMethodHost(typeof(xml_internal_test_package.MyMarshalerAttrTest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛMyMarshalerAttrTest;
+[GoMethodHost(typeof(xml_internal_test_package.MyMarshalerTest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛMyMarshalerTest;
+[GoMethodHost(typeof(xml_internal_test_package.customUnmarshalerNode)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛcustomUnmarshalerNode;
+[GoMethodHost(typeof(xml_internal_test_package.downCaser)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛdownCaser;
+[GoMethodHost(typeof(xml_internal_test_package.errWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛerrWriter;
+[GoMethodHost(typeof(xml_internal_test_package.limitedBytesWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛlimitedBytesWriter;
+[GoMethodHost(typeof(xml_internal_test_package.manualNode)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛmanualNode;
+[GoMethodHost(typeof(xml_internal_test_package.mapper)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛmapper;
+[GoMethodHost(typeof(xml_internal_test_package.rawTokenNode)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛrawTokenNode;
+[GoMethodHost(typeof(xml_internal_test_package.recursiveNode)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛrecursiveNode;
+[GoMethodHost(typeof(xml_internal_test_package.tokReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛtokReader;
+[GoMethodHost(typeof(xml_internal_test_package.toks)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛtoks;
+[GoMethodHost(typeof(xml_internal_test_package.toksNil)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_internal_testᴛtoksNil;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class xml_internal_testᴛFailure {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalXML(this Failure _Δp0, ж<global::go.encoding.xml_package.Decoder> _Δp1, global::go.encoding.xml_package.StartElement _Δp2) => xml_internal_test_package.UnmarshalXML⁔(_Δp0, _Δp1, _Δp2);
+}
+partial class xml_internal_testᴛMyAttr {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalXMLAttr(this ref MyAttr m, global::go.encoding.xml_package.Attr attr) => xml_internal_test_package.UnmarshalXMLAttr⁔(ref m, attr);
+}
+partial class xml_internal_testᴛMyCharData {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalXML(this ref MyCharData m, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement start) => xml_internal_test_package.UnmarshalXML⁔(ref m, Ꮡd, start);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalXMLAttr(this ref MyCharData m, global::go.encoding.xml_package.Attr attr) => xml_internal_test_package.UnmarshalXMLAttr⁔(ref m, attr);
+}
+partial class xml_internal_testᴛMyMarshalerAttrTest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (global::go.encoding.xml_package.Attr, error) MarshalXMLAttr(this ref MyMarshalerAttrTest m, global::go.encoding.xml_package.Name name) => xml_internal_test_package.MarshalXMLAttr⁔(ref m, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalXMLAttr(this ref MyMarshalerAttrTest m, global::go.encoding.xml_package.Attr attr) => xml_internal_test_package.UnmarshalXMLAttr⁔(ref m, attr);
+}
+partial class xml_internal_testᴛMyMarshalerTest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error MarshalXML(this ref MyMarshalerTest m, ж<global::go.encoding.xml_package.Encoder> Ꮡe, global::go.encoding.xml_package.StartElement start) => xml_internal_test_package.MarshalXML⁔(ref m, Ꮡe, start);
+}
+partial class xml_internal_testᴛcustomUnmarshalerNode {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalXML(this ref customUnmarshalerNode e, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement startʗp) => xml_internal_test_package.UnmarshalXML⁔(ref e, Ꮡd, startʗp);
+}
+partial class xml_internal_testᴛdownCaser {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (byte c, error err) ReadByte(this ref downCaser d) => xml_internal_test_package.ReadByte⁔(ref d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref downCaser d, slice<byte> p) => xml_internal_test_package.Read⁔(ref d, p);
+}
+partial class xml_internal_testᴛerrWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this errWriter _, slice<byte> p) => xml_internal_test_package.Write⁔(_, p);
+}
+partial class xml_internal_testᴛlimitedBytesWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref limitedBytesWriter lw, slice<byte> p) => xml_internal_test_package.Write⁔(ref lw, p);
+}
+partial class xml_internal_testᴛmanualNode {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalXML(this ref manualNode m, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement start) => xml_internal_test_package.UnmarshalXML⁔(ref m, Ꮡd, start);
+}
+partial class xml_internal_testᴛmapper {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (Token, error) Token(this mapper m) => xml_internal_test_package.Token⁔(m);
+}
+partial class xml_internal_testᴛrawTokenNode {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error UnmarshalXML(this ref rawTokenNode r, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement start) => xml_internal_test_package.UnmarshalXML⁔(ref r, Ꮡd, start);
+}
+partial class xml_internal_testᴛrecursiveNode {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalXML(this ref recursiveNode n, ж<global::go.encoding.xml_package.Decoder> Ꮡd, global::go.encoding.xml_package.StartElement startʗp) => xml_internal_test_package.UnmarshalXML⁔(ref n, Ꮡd, startʗp);
+}
+partial class xml_internal_testᴛtokReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (Token, error) Token(this tokReader _) => xml_internal_test_package.Token⁔(_);
+}
+partial class xml_internal_testᴛtoks {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (Token, error) Token(this ref toks t) => xml_internal_test_package.Token⁔(ref t);
+}
+partial class xml_internal_testᴛtoksNil {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (Token, error) Token(this ref toksNil t) => xml_internal_test_package.Token⁔(ref t);
+}
+// </MethodForwarders>

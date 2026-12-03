@@ -31,7 +31,6 @@ using go.@internal;
 using go.os;
 using path;
 using static go.log.slog_package;
-using static slog_internal_test_package;
 
 partial class slog_internal_test_package {
 
@@ -65,12 +64,13 @@ public static partial void TestLogTextHandler(ж<testing.T> t) {
 
     var l = New(new global::go.log.slog_package.TextHandlerжHandler(NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf), nil)));
 
-    void check(@string want) {
+    [GoFunc("TestLogTextHandler.func1")] void check(@string want) {
         t.Helper();
         if (want != ""u8) {
             want = "time=" + textTimeRE + " " + want;
         }
-        checkLogOutput(t, Ꮡbuf.String(), want);
+        var evalᴛ1 = Ꮡbuf.String();
+        checkLogOutput(t, evalᴛ1, want);
         Ꮡbuf.Value.Reset();
     }
 
@@ -93,10 +93,10 @@ public static partial void TestLogTextHandler(ж<testing.T> t) {
     l.LogAttrs(ctx, LevelInfo + 1, aBCˢ, Int("a", 1), go.log.slog_package.String("b", twoˢ));
     check(levelInfo1MsgABCA1BTwoˢ);
 
-    l.Info(infoˢ, (@string)"a", slice<global::go.log.slog_package.Attr>([Int("i", 1)]));
+    l.Info(infoˢ2, (@string)"a", slice<global::go.log.slog_package.Attr>([Int("i", 1)]));
     check(levelInfoMsgInfoAI1ˢ);
 
-    l.Info(infoˢ, (@string)"a", GroupValue(Int("i", 1)));
+    l.Info(infoˢ2, (@string)"a", GroupValue(Int("i", 1)));
     check(levelInfoMsgInfoAI1ˢ);
 }
 
@@ -136,7 +136,7 @@ public static void TestConnections(ж<testing.T> t) {
     SetDefault(New(new global::go.log.slog_package.defaultHandlerжHandler(newDefaultHandler(loginternal.DefaultOutput))));
     var currentLogWriterʗ1 = currentLogWriter;
     var currentLoggerʗ1 = currentLogger;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestConnections.func1")] () => {
         SetDefault(currentLoggerʗ1);
         log.SetOutput(currentLogWriterʗ1);
         log.SetFlags(currentLogFlags);
@@ -166,7 +166,7 @@ public static void TestConnections(ж<testing.T> t) {
     Debug(msgˢ, "c", (nint)3);
     checkLogOutput(t, Ꮡlogbuf.String(), ""u8);
 
-    t.Run(wrapDefaultHandlerˢ, (ж<testing.T> tΔ1) => {
+    t.Run(wrapDefaultHandlerˢ, [GoFunc("TestConnections.func2")] (ж<testing.T> tΔ1) => {
         // It should be possible to wrap the default handler and get the right output.
         // This works because the default handler uses the pc in the Record
         // to get the source line, rather than a call depth.
@@ -209,24 +209,20 @@ internal partial struct wrappingHandler {
     internal global::go.log.slog_package.Handler h;
 }
 
-} partial class slog_internal_testᴛwrappingHandler {
-
-internal static bool Enabled(this wrappingHandler h, context.Context ctx, global::go.log.slog_package.Level level) {
+internal static bool Enabled⁔(/*this*/ wrappingHandler h, context.Context ctx, global::go.log.slog_package.Level level) {
     return h.h.Enabled(ctx, level);
 }
-internal static global::go.log.slog_package.Handler WithGroup(this wrappingHandler h, @string name) { return h.h.WithGroup(name); }
-internal static global::go.log.slog_package.Handler WithAttrs(this wrappingHandler h, slice<global::go.log.slog_package.Attr> @as) { return h.h.WithAttrs(@as); }
+internal static global::go.log.slog_package.Handler WithGroup⁔(/*this*/ wrappingHandler h, @string name) { return h.h.WithGroup(name); }
+internal static global::go.log.slog_package.Handler WithAttrs⁔(/*this*/ wrappingHandler h, slice<global::go.log.slog_package.Attr> @as) { return h.h.WithAttrs(@as); }
 
-internal static error Handle(this wrappingHandler h, context.Context ctx, global::go.log.slog_package.Record r) {
+internal static error Handle⁔(/*this*/ wrappingHandler h, context.Context ctx, global::go.log.slog_package.Record r) {
     r = r.ΔClone();
 
     return h.h.Handle(ctx, r);
 }
 
-} partial class slog_internal_test_package {
-
 public static partial void TestAttrs(ж<testing.T> t) {
-    void check(slice<global::go.log.slog_package.Attr> got, params Span<global::go.log.slog_package.Attr> wantʗp) {
+    [GoFunc("TestAttrs.func1")] void check(slice<global::go.log.slog_package.Attr> got, params variadic<global::go.log.slog_package.Attr> wantʗp) {
         var want = wantʗp.slice();
         t.Helper();
         if (!attrsEqual(got, want)) {
@@ -238,7 +234,9 @@ public static partial void TestAttrs(ж<testing.T> t) {
     var l2 = New(l1.Handler()).With((@string)"b", (nint)2);
     l2.Info("m", (@string)"c", (nint)3);
     var h = l2.Handler()._<ж<captureHandler>>();
-    check(h.attrs, Int("a", 1), Int("b", 2));
+    var evalᴛ1 = Int("a", 1);
+    var evalᴛ2 = Int("b", 2);
+    check(h.attrs, evalᴛ1, evalᴛ2);
     check(attrsSlice(h.r), Int("c", 3));
 }
 
@@ -253,68 +251,63 @@ private static readonly @string wantFuncᶜᵇ = "log/slog.TestCallDepth"u8;
 internal static ref readonly @string wantFileᶜ => ref wantFileᶜᵇ;
 private static readonly @string wantFileᶜᵇ = "logger_test.go"u8;
 
-public static partial void TestCallDepth(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ctx = context.Background();
-        var h = Ꮡ(new captureHandler());
-        nint startLine = default;
+public static partial void TestCallDepth(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ctx = context.Background();
+    var h = Ꮡ(new captureHandler());
+    nint startLine = default;
 
-        var hʗ1 = h;
-        void check(nint count) {
-            t.Helper();
-            @string wantFunc = wantFuncᶜ;
-            @string wantFile = wantFileᶜ;
-            nint wantLine = startLine + count * 2;
-            var got = hʗ1.r.Source();
-            if (got == nil) {
-                t.Fatal(gotNilSourceˢ);
-            }
-            @string gotFile = filepath.Base(got.File);
-            if (got.Function != wantFunc || gotFile != wantFile || got.Line != wantLine) {
-                t.Errorf("got (%s, %s, %d), want (%s, %s, %d)",
-                    got.Function, gotFile, got.Line, wantFunc, wantFile, wantLine);
-            }
+    var hʗ1 = h;
+    [GoFunc("TestCallDepth.func1")] void check(nint count) {
+        t.Helper();
+        @string wantFunc = wantFuncᶜ;
+        @string wantFile = wantFileᶜ;
+        nint wantLine = startLine + count * 2;
+        var got = hʗ1.r.Source();
+        if (got == nil) {
+            t.Fatal(gotNilSourceˢ);
         }
-
-        defer(SetDefault, Default(), ref ᒐ); // restore
-        var logger = New(new slog_internal_test_package.captureHandlerжHandler(h));
-        SetDefault(logger);
-
-        // Calls to check must be one line apart.
-        // Determine line where calls start.
-        var (f, _) = runtime.CallersFrames(slice<uintptr>([callerPC(2)])).Next();
-        startLine = f.Line + 4;
-        // Do not change the number of lines between here and the call to check(0).
-
-        logger.Log(ctx, LevelInfo, ""u8);
-        check(0);
-        logger.LogAttrs(ctx, LevelInfo, ""u8);
-        check(1);
-        logger.Debug(""u8);
-        check(2);
-        logger.Info(""u8);
-        check(3);
-        logger.Warn(""u8);
-        check(4);
-        logger.Error(""u8);
-        check(5);
-        Debug(""u8);
-        check(6);
-        Info(""u8);
-        check(7);
-        Warn(""u8);
-        check(8);
-        go.log.slog_package.Error(""u8);
-        check(9);
-        Log(ctx, LevelInfo, ""u8);
-        check(10);
-        LogAttrs(ctx, LevelInfo, ""u8);
-        check(11);
+        @string gotFile = filepath.Base(got.File);
+        if (got.Function != wantFunc || gotFile != wantFile || got.Line != wantLine) {
+            t.Errorf("got (%s, %s, %d), want (%s, %s, %d)",
+                got.Function, gotFile, got.Line, wantFunc, wantFile, wantLine);
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    defer(SetDefault, Default(), ref ᒐ); // restore
+    var logger = New(new slog_internal_test_package.captureHandlerжHandler(h));
+    SetDefault(logger);
+
+    // Calls to check must be one line apart.
+    // Determine line where calls start.
+    var (f, _) = runtime.CallersFrames(slice<uintptr>([callerPC(2)])).Next();
+    startLine = f.Line + 4;
+    // Do not change the number of lines between here and the call to check(0).
+
+    logger.Log(ctx, LevelInfo, ""u8);
+    check(0);
+    logger.LogAttrs(ctx, LevelInfo, ""u8);
+    check(1);
+    logger.Debug(""u8);
+    check(2);
+    logger.Info(""u8);
+    check(3);
+    logger.Warn(""u8);
+    check(4);
+    logger.Error(""u8);
+    check(5);
+    Debug(""u8);
+    check(6);
+    Info(""u8);
+    check(7);
+    Warn(""u8);
+    check(8);
+    go.log.slog_package.Error(""u8);
+    check(9);
+    Log(ctx, LevelInfo, ""u8);
+    check(10);
+    LogAttrs(ctx, LevelInfo, ""u8);
+    check(11);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingTestInShortModeˢ = (@string)"skipping test in short mode"u8;
@@ -351,50 +344,50 @@ public static partial void TestCallDepthConnection(ж<testing.T> t) {
         t.Fatalf("Executable failed: %v", err);
     }
 
-    var tests = slice<TestCallDepthConnection_tests>([
-        new("log.Fatal", () => {
+    var tests = new TestCallDepthConnection_tests[]{
+        new("log.Fatal", [GoFunc("TestCallDepthConnection.func1")] () => {
             log.Fatal(logFatalˢ);
         }),
-        new("log.Fatalf", () => {
+        new("log.Fatalf", [GoFunc("TestCallDepthConnection.func2")] () => {
             log.Fatalf("log.Fatalf");
         }),
-        new("log.Fatalln", () => {
+        new("log.Fatalln", [GoFunc("TestCallDepthConnection.func3")] () => {
             log.Fatalln(logFatallnˢ);
         }),
-        new("log.Output", () => {
+        new("log.Output", [GoFunc("TestCallDepthConnection.func4")] () => {
             log.Output(1, logOutputˢ);
         }),
-        new("log.Panic", () => {
+        new("log.Panic", [GoFunc("TestCallDepthConnection.func5")] () => {
             log.Panic(logPanicˢ);
         }),
-        new("log.Panicf", () => {
+        new("log.Panicf", [GoFunc("TestCallDepthConnection.func6")] () => {
             log.Panicf("log.Panicf");
         }),
-        new("log.Panicln", () => {
+        new("log.Panicln", [GoFunc("TestCallDepthConnection.func7")] () => {
             log.Panicf("log.Panicln");
         }),
-        new("log.Default.Fatal", () => {
+        new("log.Default.Fatal", [GoFunc("TestCallDepthConnection.func8")] () => {
             log.Default().Fatal(logDefaultFatalˢ);
         }),
-        new("log.Default.Fatalf", () => {
+        new("log.Default.Fatalf", [GoFunc("TestCallDepthConnection.func9")] () => {
             log.Default().Fatalf("log.Default.Fatalf");
         }),
-        new("log.Default.Fatalln", () => {
+        new("log.Default.Fatalln", [GoFunc("TestCallDepthConnection.func10")] () => {
             log.Default().Fatalln(logDefaultFatallnˢ);
         }),
-        new("log.Default.Output", () => {
+        new("log.Default.Output", [GoFunc("TestCallDepthConnection.func11")] () => {
             log.Default().Output(1, logDefaultOutputˢ);
         }),
-        new("log.Default.Panic", () => {
+        new("log.Default.Panic", [GoFunc("TestCallDepthConnection.func12")] () => {
             log.Default().Panic(logDefaultPanicˢ);
         }),
-        new("log.Default.Panicf", () => {
+        new("log.Default.Panicf", [GoFunc("TestCallDepthConnection.func13")] () => {
             log.Default().Panicf("log.Default.Panicf");
         }),
-        new("log.Default.Panicln", () => {
+        new("log.Default.Panicln", [GoFunc("TestCallDepthConnection.func14")] () => {
             log.Default().Panicf("log.Default.Panicln");
         })
-    ]);
+    }.slice();
 
     // calculate the line offset until the first test case
     var (_, _, line, ok) = runtime.Caller(0);
@@ -408,13 +401,13 @@ public static partial void TestCallDepthConnection(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestCallDepthConnection.func15")] (ж<testing.T> tΔ1) => {
             // inside spawned test executable
             @string envVar = envVarᶜ;
             if (os.Getenv(envVar) == "1"u8) {
                 var h = NewTextHandler(new os.FileжWriter(os.Stderr), Ꮡ(new HandlerOptions(
                     AddSource: true,
-                    ReplaceAttr: (slice<@string> groups, global::go.log.slog_package.Attr a) => {
+                    ReplaceAttr: [GoFunc("TestCallDepthConnection.func15.1")] (slice<@string> groups, global::go.log.slog_package.Attr a) => {
                         if ((a.Key == MessageKey || a.Key == SourceKey) && len(groups) == 0) {
                             return a;
                         }
@@ -428,8 +421,10 @@ public static partial void TestCallDepthConnection(ж<testing.T> t) {
             }
 
             // spawn test executable
+            var evalᴛ1 = tΔ1.Name();
+            var evalᴛ2 = regexp.QuoteMeta(evalᴛ1);
             var cmd = testenv.Command(new slog_test_package.testing_TжTB(tΔ1), ep,
-                "-test.run=^"u8 + regexp.QuoteMeta(tΔ1.Name()) + "$"u8,
+                "-test.run=^"u8 + evalᴛ2 + "$"u8,
                 testCount1ˢ);
             cmd.Env = append(cmd.Environ(), envVar + "=1");
 
@@ -457,12 +452,12 @@ public static partial void TestCallDepthConnection(ж<testing.T> t) {
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string infoˢ2 => ref infoˢ2ᵇ;
-private static readonly @string infoˢ2ᵇ = "Info"u8;
+internal static ref readonly @string infoˢ3 => ref infoˢ3ᵇ;
+private static readonly @string infoˢ3ᵇ = "Info"u8;
 internal static ref readonly @string helloˢ2 => ref helloˢ2ᵇ;
 private static readonly @string helloˢ2ᵇ = "hello"u8;
-internal static ref readonly @string errorˢ2 => ref errorˢ2ᵇ;
-private static readonly @string errorˢ2ᵇ = "Error"u8;
+internal static ref readonly @string errorˢ3 => ref errorˢ3ᵇ;
+private static readonly @string errorˢ3ᵇ = "Error"u8;
 internal static ref readonly @string loggerInfoˢ => ref loggerInfoˢᵇ;
 private static readonly @string loggerInfoˢᵇ = "logger.Info"u8;
 internal static ref readonly @string loggerLogˢ => ref loggerLogˢᵇ;
@@ -490,158 +485,176 @@ private static readonly @string attrs6ˢᵇ = "attrs6"u8;
 internal static ref readonly @string attrs9ˢ => ref attrs9ˢᵇ;
 private static readonly @string attrs9ˢᵇ = "attrs9"u8;
 
-public static void TestAlloc(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ctx = context.Background();
-        var dl = New(new discardTestHandler());
-        defer(SetDefault, Default(), ref ᒐ); // restore
-        SetDefault(dl);
+public static void TestAlloc(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ctx = context.Background();
+    var dl = New(new discardTestHandler());
+    defer(SetDefault, Default(), ref ᒐ); // restore
+    SetDefault(dl);
 
-        t.Run(infoˢ2, (ж<testing.T> tΔ1) => {
-            wantAllocs(tΔ1, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                Info(helloˢ2);
-            });
+    t.Run(infoˢ3, [GoFunc("TestAlloc.func1")] (ж<testing.T> tΔ1) => {
+        wantAllocs(tΔ1, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func1.1")] () => {
+            Info(helloˢ2);
         });
-        t.Run(errorˢ2, (ж<testing.T> tΔ2) => {
-            wantAllocs(tΔ2, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                go.log.slog_package.Error(helloˢ2);
-            });
+    });
+    t.Run(errorˢ3, [GoFunc("TestAlloc.func2")] (ж<testing.T> tΔ2) => {
+        wantAllocs(tΔ2, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func2.1")] () => {
+            go.log.slog_package.Error(helloˢ2);
         });
-        var dlʗ1 = dl;
-        t.Run(loggerInfoˢ, (ж<testing.T> tΔ3) => {
-            var dlʗ2 = dlʗ1;
-            wantAllocs(tΔ3, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ2.Info(helloˢ2);
-            });
+    });
+    var dlʗ1 = dl;
+    t.Run(loggerInfoˢ, [GoFunc("TestAlloc.func3")] (ж<testing.T> tΔ3) => {
+        var dlʗ2 = dlʗ1;
+        wantAllocs(tΔ3, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func3.1")] () => {
+            dlʗ2.Info(helloˢ2);
         });
-        var ctxʗ1 = ctx;
-        var dlʗ3 = dl;
-        t.Run(loggerLogˢ, (ж<testing.T> tΔ4) => {
-            var ctxʗ2 = ctxʗ1;
-            var dlʗ4 = dlʗ3;
-            wantAllocs(tΔ4, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ4.Log(ctxʗ2, LevelDebug, helloˢ2);
-            });
+    });
+    var ctxʗ1 = ctx;
+    var dlʗ3 = dl;
+    t.Run(loggerLogˢ, [GoFunc("TestAlloc.func4")] (ж<testing.T> tΔ4) => {
+        var ctxʗ2 = ctxʗ1;
+        var dlʗ4 = dlʗ3;
+        wantAllocs(tΔ4, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func4.1")] () => {
+            dlʗ4.Log(ctxʗ2, LevelDebug, helloˢ2);
         });
-        var dlʗ5 = dl;
-        t.Run(pairsˢ, (ж<testing.T> tΔ5) => {
-            @string s = abcˢ;
-            nint i = 2000;
-            var dlʗ6 = dlʗ5;
-            wantAllocs(tΔ5, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ6.Info(helloˢ2,
+    });
+    var dlʗ5 = dl;
+    t.Run(pairsˢ, [GoFunc("TestAlloc.func5")] (ж<testing.T> tΔ5) => {
+        @string s = abcˢ;
+        nint i = 2000;
+        var dlʗ6 = dlʗ5;
+        wantAllocs(tΔ5, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func5.1")] () => {
+            dlʗ6.Info(helloˢ2,
+                (@string)"n", i,
+                (@string)"s", s);
+        });
+    });
+    var ctxʗ3 = ctx;
+    t.Run(pairsDisabledInlineˢ, [GoFunc("TestAlloc.func6")] (ж<testing.T> tΔ6) => {
+        var l = New(DiscardHandler);
+        @string s = abcˢ;
+        nint i = 2000;
+        var ctxʗ4 = ctxʗ3;
+        var lʗ1 = l;
+        wantAllocs(tΔ6, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func6.1")] () => {
+            lʗ1.Log(ctxʗ4, LevelInfo, helloˢ2,
+                (@string)"n", i,
+                (@string)"s", s);
+        });
+    });
+    var ctxʗ5 = ctx;
+    t.Run(pairsDisabledˢ, [GoFunc("TestAlloc.func7")] (ж<testing.T> tΔ7) => {
+        var l = New(DiscardHandler);
+        @string s = abcˢ;
+        nint i = 2000;
+        var ctxʗ6 = ctxʗ5;
+        var lʗ2 = l;
+        wantAllocs(tΔ7, 0, [GoFunc("TestAlloc.func7.1")] () => {
+            if (lʗ2.Enabled(ctxʗ6, LevelInfo)) {
+                lʗ2.Log(ctxʗ6, LevelInfo, helloˢ2,
                     (@string)"n", i,
                     (@string)"s", s);
-            });
+            }
         });
-        var ctxʗ3 = ctx;
-        t.Run(pairsDisabledInlineˢ, (ж<testing.T> tΔ6) => {
-            var l = New(DiscardHandler);
-            @string s = abcˢ;
-            nint i = 2000;
-            var ctxʗ4 = ctxʗ3;
-            var lʗ1 = l;
-            wantAllocs(tΔ6, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                lʗ1.Log(ctxʗ4, LevelInfo, helloˢ2,
-                    (@string)"n", i,
-                    (@string)"s", s);
-            });
+    });
+    var dlʗ7 = dl;
+    t.Run(kvsˢ, [GoFunc("TestAlloc.func8")] (ж<testing.T> tΔ8) => {
+        @string s = abcˢ;
+        nint i = 2000;
+        var d = time.Second;
+        var dlʗ8 = dlʗ7;
+        wantAllocs(tΔ8, 1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func8.1")] () => {
+            dlʗ8.Info(helloˢ2,
+                (@string)"n", i, (@string)"s", s, (@string)"d", d,
+                (@string)"n", i, (@string)"s", s, (@string)"d", d,
+                (@string)"n", i, (@string)"s", s, (@string)"d", d);
         });
-        var ctxʗ5 = ctx;
-        t.Run(pairsDisabledˢ, (ж<testing.T> tΔ7) => {
-            var l = New(DiscardHandler);
-            @string s = abcˢ;
-            nint i = 2000;
-            var ctxʗ6 = ctxʗ5;
-            var lʗ2 = l;
-            wantAllocs(tΔ7, 0, () => {
-                if (lʗ2.Enabled(ctxʗ6, LevelInfo)) {
-                    lʗ2.Log(ctxʗ6, LevelInfo, helloˢ2,
-                        (@string)"n", i,
-                        (@string)"s", s);
-                }
-            });
+    });
+    var dlʗ9 = dl;
+    t.Run(pairsˢ2, [GoFunc("TestAlloc.func9")] (ж<testing.T> tΔ9) => {
+        var dlʗ10 = dlʗ9;
+        wantAllocs(tΔ9, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func9.1")] () => {
+            dlʗ10.Info(""u8, errorˢ2, io.EOF);
         });
-        var dlʗ7 = dl;
-        t.Run(kvsˢ, (ж<testing.T> tΔ8) => {
-            @string s = abcˢ;
-            nint i = 2000;
-            var d = time.Second;
-            var dlʗ8 = dlʗ7;
-            wantAllocs(tΔ8, 1, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ8.Info(helloˢ2,
-                    (@string)"n", i, (@string)"s", s, (@string)"d", d,
-                    (@string)"n", i, (@string)"s", s, (@string)"d", d,
-                    (@string)"n", i, (@string)"s", s, (@string)"d", d);
-            });
+    });
+    var ctxʗ7 = ctx;
+    var dlʗ11 = dl;
+    t.Run(attrs1ˢ, [GoFunc("TestAlloc.func10")] (ж<testing.T> tΔ10) => {
+        var ctxʗ8 = ctxʗ7;
+        var dlʗ12 = dlʗ11;
+        wantAllocs(tΔ10, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func10.1")] () => {
+            var evalᴛ1 = Int("a", 1);
+            dlʗ12.LogAttrs(ctxʗ8, LevelInfo, ""u8, evalᴛ1);
         });
-        var dlʗ9 = dl;
-        t.Run(pairsˢ2, (ж<testing.T> tΔ9) => {
-            var dlʗ10 = dlʗ9;
-            wantAllocs(tΔ9, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ10.Info(""u8, errorˢ, io.EOF);
-            });
+        var ctxʗ9 = ctxʗ7;
+        var dlʗ13 = dlʗ11;
+        wantAllocs(tΔ10, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func10.2")] () => {
+            var evalᴛ2 = go.log.slog_package.Any(errorˢ2, io.EOF);
+            dlʗ13.LogAttrs(ctxʗ9, LevelInfo, ""u8, evalᴛ2);
         });
-        var ctxʗ7 = ctx;
-        var dlʗ11 = dl;
-        t.Run(attrs1ˢ, (ж<testing.T> tΔ10) => {
-            var ctxʗ8 = ctxʗ7;
-            var dlʗ12 = dlʗ11;
-            wantAllocs(tΔ10, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ12.LogAttrs(ctxʗ8, LevelInfo, ""u8, Int("a", 1));
-            });
-            var ctxʗ9 = ctxʗ7;
-            var dlʗ13 = dlʗ11;
-            wantAllocs(tΔ10, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ13.LogAttrs(ctxʗ9, LevelInfo, ""u8, go.log.slog_package.Any(errorˢ, io.EOF));
-            });
+    });
+    var ctxʗ10 = ctx;
+    var dlʗ14 = dl;
+    t.Run(attrs3ˢ, [GoFunc("TestAlloc.func11")] (ж<testing.T> tΔ11) => {
+        var ctxʗ11 = ctxʗ10;
+        var dlʗ15 = dlʗ14;
+        wantAllocs(tΔ11, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func11.1")] () => {
+            var evalᴛ3 = Int("a", 1);
+            var evalᴛ4 = go.log.slog_package.String("b", twoˢ);
+            var evalᴛ5 = go.log.slog_package.Duration("c", time.Second);
+            dlʗ15.LogAttrs(ctxʗ11, LevelInfo, helloˢ2, evalᴛ3, evalᴛ4, evalᴛ5);
         });
-        var ctxʗ10 = ctx;
-        var dlʗ14 = dl;
-        t.Run(attrs3ˢ, (ж<testing.T> tΔ11) => {
-            var ctxʗ11 = ctxʗ10;
-            var dlʗ15 = dlʗ14;
-            wantAllocs(tΔ11, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ15.LogAttrs(ctxʗ11, LevelInfo, helloˢ2, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Duration("c", time.Second));
-            });
+    });
+    var ctxʗ12 = ctx;
+    t.Run(attrs3Disabledˢ, [GoFunc("TestAlloc.func12")] (ж<testing.T> tΔ12) => {
+        var logger = New(DiscardHandler);
+        var ctxʗ13 = ctxʗ12;
+        var loggerʗ1 = logger;
+        wantAllocs(tΔ12, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func12.1")] () => {
+            var evalᴛ6 = Int("a", 1);
+            var evalᴛ7 = go.log.slog_package.String("b", twoˢ);
+            var evalᴛ8 = go.log.slog_package.Duration("c", time.Second);
+            loggerʗ1.LogAttrs(ctxʗ13, LevelInfo, helloˢ2, evalᴛ6, evalᴛ7, evalᴛ8);
         });
-        var ctxʗ12 = ctx;
-        t.Run(attrs3Disabledˢ, (ж<testing.T> tΔ12) => {
-            var logger = New(DiscardHandler);
-            var ctxʗ13 = ctxʗ12;
-            var loggerʗ1 = logger;
-            wantAllocs(tΔ12, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                loggerʗ1.LogAttrs(ctxʗ13, LevelInfo, helloˢ2, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Duration("c", time.Second));
-            });
+    });
+    var ctxʗ14 = ctx;
+    var dlʗ16 = dl;
+    t.Run(attrs6ˢ, [GoFunc("TestAlloc.func13")] (ж<testing.T> tΔ13) => {
+        var ctxʗ15 = ctxʗ14;
+        var dlʗ17 = dlʗ16;
+        wantAllocs(tΔ13, 1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func13.1")] () => {
+            var evalᴛ9 = Int("a", 1);
+            var evalᴛ10 = go.log.slog_package.String("b", twoˢ);
+            var evalᴛ11 = go.log.slog_package.Duration("c", time.Second);
+            var evalᴛ12 = Int("d", 1);
+            var evalᴛ13 = go.log.slog_package.String("e", twoˢ);
+            var evalᴛ14 = go.log.slog_package.Duration("f", time.Second);
+            dlʗ17.LogAttrs(ctxʗ15, LevelInfo, helloˢ2,
+                evalᴛ9, evalᴛ10, evalᴛ11,
+                evalᴛ12, evalᴛ13, evalᴛ14);
         });
-        var ctxʗ14 = ctx;
-        var dlʗ16 = dl;
-        t.Run(attrs6ˢ, (ж<testing.T> tΔ13) => {
-            var ctxʗ15 = ctxʗ14;
-            var dlʗ17 = dlʗ16;
-            wantAllocs(tΔ13, 1, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ17.LogAttrs(ctxʗ15, LevelInfo, helloˢ2,
-                    Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Duration("c", time.Second),
-                    Int("d", 1), go.log.slog_package.String("e", twoˢ), go.log.slog_package.Duration("f", time.Second));
-            });
+    });
+    var ctxʗ16 = ctx;
+    var dlʗ18 = dl;
+    t.Run(attrs9ˢ, [GoFunc("TestAlloc.func14")] (ж<testing.T> tΔ14) => {
+        var ctxʗ17 = ctxʗ16;
+        var dlʗ19 = dlʗ18;
+        wantAllocs(tΔ14, 1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAlloc.func14.1")] () => {
+            var evalᴛ15 = Int("a", 1);
+            var evalᴛ16 = go.log.slog_package.String("b", twoˢ);
+            var evalᴛ17 = go.log.slog_package.Duration("c", time.Second);
+            var evalᴛ18 = Int("d", 1);
+            var evalᴛ19 = go.log.slog_package.String("e", twoˢ);
+            var evalᴛ20 = go.log.slog_package.Duration("f", time.Second);
+            var evalᴛ21 = Int("d", 1);
+            var evalᴛ22 = go.log.slog_package.String("e", twoˢ);
+            var evalᴛ23 = go.log.slog_package.Duration("f", time.Second);
+            dlʗ19.LogAttrs(ctxʗ17, LevelInfo, helloˢ2,
+                evalᴛ15, evalᴛ16, evalᴛ17,
+                evalᴛ18, evalᴛ19, evalᴛ20,
+                evalᴛ21, evalᴛ22, evalᴛ23);
         });
-        var ctxʗ16 = ctx;
-        var dlʗ18 = dl;
-        t.Run(attrs9ˢ, (ж<testing.T> tΔ14) => {
-            var ctxʗ17 = ctxʗ16;
-            var dlʗ19 = dlʗ18;
-            wantAllocs(tΔ14, 1, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                dlʗ19.LogAttrs(ctxʗ17, LevelInfo, helloˢ2,
-                    Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Duration("c", time.Second),
-                    Int("d", 1), go.log.slog_package.String("e", twoˢ), go.log.slog_package.Duration("f", time.Second),
-                    Int("d", 1), go.log.slog_package.String("e", twoˢ), go.log.slog_package.Duration("f", time.Second));
-            });
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestSetAttrs_type /*dyn*/ {
     internal slice<any> args;
@@ -666,32 +679,27 @@ public static void TestSetAttrs(ж<testing.T> t) {
     }
 }
 
-public static partial void TestSetDefault(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Verify that setting the default to itself does not result in deadlock.
-        var (ctx, cancel) = context.WithTimeout(context.Background(), time.Second);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        defer((io.Writer w) => {
-            log.SetOutput(w);
-        }, log.Writer(), ref ᒐ);
-        log.SetOutput(io.Discard);
-        var cancelʗ2 = cancel;
-        goǃ(() => {
-            Info("A");
-            SetDefault(Default());
-            Info("B");
-            cancelʗ2();
-        });
-        ᐸꟷ(ctx.Done());
-        var err = ctx.Err(); if (!AreEqual(err, context.Canceled)) {
-            t.Errorf("wanted canceled, got %v", err);
-        }
+public static partial void TestSetDefault(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Verify that setting the default to itself does not result in deadlock.
+    var (ctx, cancel) = context.WithTimeout(context.Background(), time.Second);
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    defer([GoFunc("TestSetDefault.func1")] (io.Writer w) => {
+        log.SetOutput(w);
+    }, log.Writer(), ref ᒐ);
+    log.SetOutput(io.Discard);
+    var cancelʗ2 = cancel;
+    goǃ([GoFunc("TestSetDefault.func2")] () => {
+        Info("A");
+        SetDefault(Default());
+        Info("B");
+        cancelʗ2();
+    });
+    ᐸꟷ(ctx.Done());
+    var err = ctx.Err(); if (!AreEqual(err, context.Canceled)) {
+        t.Errorf("wanted canceled, got %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestLogLoggerLevelForDefaultHandler_type /*dyn*/ {
     internal global::go.log.slog_package.Level logLevel;
@@ -706,7 +714,7 @@ public static void TestLogLoggerLevelForDefaultHandler(ж<testing.T> t) {
     var currentLogWriter = log.Writer();
     nint currentLogFlags = log.Flags();
     var currentLogWriterʗ1 = currentLogWriter;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestLogLoggerLevelForDefaultHandler.func1")] () => {
         ᏑlogLoggerLevel.Set(currentLogLoggerLevel);
         log.SetOutput(currentLogWriterʗ1);
         log.SetFlags(currentLogFlags);
@@ -735,7 +743,7 @@ private static readonly @string levelErrorMsgErrorˢᵇ = @"level=ERROR msg=erro
 
 // Test handlerWriter minimum level by calling slog.SetDefault.
 public static void TestLogLoggerLevelForHandlerWriter(ж<testing.T> t) {
-    var removeTime = (slice<@string> _, global::go.log.slog_package.Attr a) => {
+    var removeTime = [GoFunc("TestLogLoggerLevelForHandlerWriter.func1")] (slice<@string> _, global::go.log.slog_package.Attr a) => {
         if (a.Key == TimeKey) {
             return new Attr();
         }
@@ -751,7 +759,7 @@ public static void TestLogLoggerLevelForHandlerWriter(ж<testing.T> t) {
     nint currentFlags = log.Flags();
     var currentLogWriterʗ1 = currentLogWriter;
     var currentLoggerʗ1 = currentLogger;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestLogLoggerLevelForHandlerWriter.func2")] () => {
         SetDefault(currentLoggerʗ1);
         ᏑlogLoggerLevel.Set(currentLogLoggerLevel);
         log.SetOutput(currentLogWriterʗ1);
@@ -763,7 +771,7 @@ public static void TestLogLoggerLevelForHandlerWriter(ж<testing.T> t) {
     log.SetFlags(0);
     SetLogLoggerLevel(LevelError);
     SetDefault(New(new global::go.log.slog_package.TextHandlerжHandler(NewTextHandler(new slog_test_package.bytes_BufferжWriter(ᏑlogBuf), Ꮡ(new HandlerOptions(ReplaceAttr: removeTime))))));
-    log.Print(errorˢ);
+    log.Print(errorˢ2);
     checkLogOutput(t, ᏑlogBuf.String(), levelErrorMsgErrorˢ);
 }
 
@@ -776,7 +784,7 @@ private static readonly @string levelErrorMsgMsgErrEofˢᵇ = @"level=ERROR msg=
 public static void TestLoggerError(ж<testing.T> t) {
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
 
-    var removeTime = (slice<@string> _, global::go.log.slog_package.Attr a) => {
+    var removeTime = [GoFunc("TestLoggerError.func1")] (slice<@string> _, global::go.log.slog_package.Attr a) => {
         if (a.Key == TimeKey) {
             return new Attr();
         }
@@ -821,38 +829,33 @@ internal partial struct TestContext_type /*dyn*/ {
     internal global::go.log.slog_package.Level wantLevel;
 }
 
-public static void TestContext(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Verify that the context argument to log output methods is passed to the handler.
-        // Also check the level.
-        var h = Ꮡ(new captureHandler());
-        var l = New(new slog_internal_test_package.captureHandlerжHandler(h));
-        defer(SetDefault, Default(), ref ᒐ); // restore
-        SetDefault(l);
+public static void TestContext(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Verify that the context argument to log output methods is passed to the handler.
+    // Also check the level.
+    var h = Ꮡ(new captureHandler());
+    var l = New(new slog_internal_test_package.captureHandlerжHandler(h));
+    defer(SetDefault, Default(), ref ᒐ); // restore
+    SetDefault(l);
 
-        foreach (var (_, test) in range(slice<TestContext_type>([
-            new(l.DebugContext, LevelDebug),
-            new(l.InfoContext, LevelInfo),
-            new(l.WarnContext, LevelWarn),
-            new(l.ErrorContext, LevelError),
-            new(DebugContext, LevelDebug),
-            new(InfoContext, LevelInfo),
-            new(WarnContext, LevelWarn),
-            new(ErrorContext, LevelError)
-        ]))) {
-            h.clear();
-            var ctx = context.WithValue(context.Background(), "L", test.wantLevel);
+    foreach (var (_, test) in range(slice<TestContext_type>([
+        new(l.DebugContext, LevelDebug),
+        new(l.InfoContext, LevelInfo),
+        new(l.WarnContext, LevelWarn),
+        new(l.ErrorContext, LevelError),
+        new(DebugContext, LevelDebug),
+        new(InfoContext, LevelInfo),
+        new(WarnContext, LevelWarn),
+        new(ErrorContext, LevelError)
+    ]))) {
+        h.clear();
+        var ctx = context.WithValue(context.Background(), "L", test.wantLevel);
 
-            test.f(ctx, "msg");
-            var gv = h.ctx.Value((@string)"L"); if (!AreEqual(gv, test.wantLevel) || h.r.Level != test.wantLevel) {
-                t.Errorf("got context value %v, level %s; want %s for both", gv, h.r.Level, test.wantLevel);
-            }
+        test.f(ctx, "msg");
+        var gv = h.ctx.Value((@string)"L"); if (!AreEqual(gv, test.wantLevel) || h.r.Level != test.wantLevel) {
+            t.Errorf("got context value %v, level %s; want %s for both", gv, h.r.Level, test.wantLevel);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void checkLogOutput(ж<testing.T> t, @string got, @string wantRegexp) {
     t.Helper();
@@ -883,97 +886,65 @@ internal partial struct captureHandler {
     internal slice<@string> groups;
 }
 
-} partial class slog_internal_testᴛcaptureHandler {
+internal static error Handle⁔(/*this*/ ж<captureHandler> Ꮡh, context.Context ctx, global::go.log.slog_package.Record r) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    r = r.ΔClone();
+    ref var h = ref Ꮡh.DerefOrNull();
 
-internal static error Handle(this ж<captureHandler> Ꮡh, context.Context ctx, global::go.log.slog_package.Record r) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        r = r.ΔClone();
-        ref var h = ref Ꮡh.DerefOrNull();
+    h.mu.Lock();
+    /* defer h.mu.Unlock() */ ᒐd1 = true;
+    h.ctx = ctx;
+    h.r.AssignFrom(r);
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡh.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-        h.mu.Lock();
-        ᒐd1 = true;
-        h.ctx = ctx;
-        h.r.AssignFrom(r);
-        return default;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡh.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+internal static bool Enabled⁔(/*this*/ ref captureHandler _Δp0, context.Context _Δp1, global::go.log.slog_package.Level _Δp2) { return true; }
 
-internal static bool Enabled(this ref captureHandler _Δp0, context.Context _Δp1, global::go.log.slog_package.Level _Δp2) { return true; }
+internal static global::go.log.slog_package.Handler WithAttrs⁔(/*this*/ ж<captureHandler> Ꮡc, slice<global::go.log.slog_package.Attr> @as) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-internal static global::go.log.slog_package.Handler WithAttrs(this ж<captureHandler> Ꮡc, slice<global::go.log.slog_package.Attr> @as) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    ref var c2 = ref heap(new captureHandler(), out var Ꮡc2);
+    c2.r.AssignFrom(c.r);
+    c2.groups = c.groups;
+    c2.attrs = concat(c.attrs, @as);
+    return new slog_internal_test_package.captureHandlerжHandler(Ꮡc2);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-        c.mu.Lock();
-        ᒐd1 = true;
-        ref var c2 = ref heap(new captureHandler(), out var Ꮡc2);
-        c2.r.AssignFrom(c.r);
-        c2.groups = c.groups;
-        c2.attrs = concat(c.attrs, @as);
-        return new slog_internal_test_package.captureHandlerжHandler(Ꮡc2);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+internal static global::go.log.slog_package.Handler WithGroup⁔(/*this*/ ж<captureHandler> Ꮡc, @string name) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-internal static global::go.log.slog_package.Handler WithGroup(this ж<captureHandler> Ꮡc, @string name) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    ref var c2 = ref heap(new captureHandler(), out var Ꮡc2);
+    c2.r.AssignFrom(c.r);
+    c2.attrs = c.attrs;
+    c2.groups = append(slices.Clip<slice<@string>, @string>(c.groups), name);
+    return new slog_internal_test_package.captureHandlerжHandler(Ꮡc2);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-        c.mu.Lock();
-        ᒐd1 = true;
-        ref var c2 = ref heap(new captureHandler(), out var Ꮡc2);
-        c2.r.AssignFrom(c.r);
-        c2.attrs = c.attrs;
-        c2.groups = append(slices.Clip<slice<@string>, @string>(c.groups), name);
-        return new slog_internal_test_package.captureHandlerжHandler(Ꮡc2);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+internal static void clear⁔(/*this*/ ж<captureHandler> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-internal static void clear(this ж<captureHandler> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
-
-        c.mu.Lock();
-        ᒐd1 = true;
-        c.ctx = default;
-        c.r.AssignFrom(new Record());
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
-
-} partial class slog_internal_test_package {
+    c.mu.Lock();
+    /* defer c.mu.Unlock() */ ᒐd1 = true;
+    c.ctx = default;
+    c.r.AssignFrom(new Record());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 internal partial struct discardTestHandler {
     internal slice<global::go.log.slog_package.Attr> attrs;
 }
 
-} partial class slog_internal_testᴛdiscardTestHandler {
-
-internal static bool Enabled(this discardTestHandler d, context.Context _Δp1, global::go.log.slog_package.Level _Δp2) { return true; }
-internal static error Handle(this discardTestHandler _Δp0, context.Context _Δp1, global::go.log.slog_package.Record _Δp2) { return default; }
-internal static global::go.log.slog_package.Handler WithAttrs(this discardTestHandler d, slice<global::go.log.slog_package.Attr> @as) {
+internal static bool Enabled⁔(/*this*/ discardTestHandler d, context.Context _Δp1, global::go.log.slog_package.Level _Δp2) { return true; }
+internal static error Handle⁔(/*this*/ discardTestHandler _Δp0, context.Context _Δp1, global::go.log.slog_package.Record _Δp2) { return default; }
+internal static global::go.log.slog_package.Handler WithAttrs⁔(/*this*/ discardTestHandler d, slice<global::go.log.slog_package.Attr> @as) {
     d.attrs = concat(d.attrs, @as);
     return d;
 }
-internal static global::go.log.slog_package.Handler WithGroup(this discardTestHandler h, @string name) {
+internal static global::go.log.slog_package.Handler WithGroup⁔(/*this*/ discardTestHandler h, @string name) {
     return h;
 }
-
-} partial class slog_internal_test_package {
 
 // concat returns a new slice with the elements of s1 followed
 // by those of s2. The slice has no additional capacity.
@@ -1002,7 +973,7 @@ public static void BenchmarkNopLog(ж<testing.B> b) {
     var l = New(new slog_internal_test_package.captureHandlerжHandler(Ꮡ(new captureHandler())));
     var ctxʗ1 = ctx;
     var lʗ1 = l;
-    b.Run(noAttrsˢ, (ж<testing.B> bΔ1) => {
+    b.Run(noAttrsˢ, [GoFunc("BenchmarkNopLog.func1")] (ж<testing.B> bΔ1) => {
         bΔ1.ReportAllocs();
         for (nint i = 0; i < (~bΔ1).N; i++) {
             lʗ1.LogAttrs(ctxʗ1, LevelInfo, msgˢ);
@@ -1010,27 +981,33 @@ public static void BenchmarkNopLog(ж<testing.B> b) {
     });
     var ctxʗ2 = ctx;
     var lʗ2 = l;
-    b.Run(attrsˢ, (ж<testing.B> bΔ2) => {
+    b.Run(attrsˢ, [GoFunc("BenchmarkNopLog.func2")] (ж<testing.B> bΔ2) => {
         bΔ2.ReportAllocs();
         for (nint i = 0; i < (~bΔ2).N; i++) {
-            lʗ2.LogAttrs(ctxʗ2, LevelInfo, msgˢ, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Bool("c", true));
+            var evalᴛ1 = Int("a", 1);
+            var evalᴛ2 = go.log.slog_package.String("b", twoˢ);
+            var evalᴛ3 = go.log.slog_package.Bool("c", true);
+            lʗ2.LogAttrs(ctxʗ2, LevelInfo, msgˢ, evalᴛ1, evalᴛ2, evalᴛ3);
         }
     });
     var ctxʗ3 = ctx;
     var lʗ3 = l;
-    b.Run(attrsParallelˢ, (ж<testing.B> bΔ3) => {
+    b.Run(attrsParallelˢ, [GoFunc("BenchmarkNopLog.func3")] (ж<testing.B> bΔ3) => {
         bΔ3.ReportAllocs();
         var ctxʗ4 = ctxʗ3;
         var lʗ4 = lʗ3;
-        bΔ3.RunParallel((ж<testing.PB> pb) => {
+        bΔ3.RunParallel([GoFunc("BenchmarkNopLog.func3.1")] (ж<testing.PB> pb) => {
             while (pb.Next()) {
-                lʗ4.LogAttrs(ctxʗ4, LevelInfo, msgˢ, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Bool("c", true));
+                var evalᴛ4 = Int("a", 1);
+                var evalᴛ5 = go.log.slog_package.String("b", twoˢ);
+                var evalᴛ6 = go.log.slog_package.Bool("c", true);
+                lʗ4.LogAttrs(ctxʗ4, LevelInfo, msgˢ, evalᴛ4, evalᴛ5, evalᴛ6);
             }
         });
     });
     var ctxʗ5 = ctx;
     var lʗ5 = l;
-    b.Run(keysValuesˢ, (ж<testing.B> bΔ4) => {
+    b.Run(keysValuesˢ, [GoFunc("BenchmarkNopLog.func4")] (ж<testing.B> bΔ4) => {
         bΔ4.ReportAllocs();
         for (nint i = 0; i < (~bΔ4).N; i++) {
             lʗ5.Log(ctxʗ5, LevelInfo, msgˢ, (@string)"a", (nint)1, (@string)"b", twoˢ, (@string)"c", true);
@@ -1038,21 +1015,27 @@ public static void BenchmarkNopLog(ж<testing.B> b) {
     });
     var ctxʗ6 = ctx;
     var lʗ6 = l;
-    b.Run(withContextˢ, (ж<testing.B> bΔ5) => {
+    b.Run(withContextˢ, [GoFunc("BenchmarkNopLog.func5")] (ж<testing.B> bΔ5) => {
         bΔ5.ReportAllocs();
         for (nint i = 0; i < (~bΔ5).N; i++) {
-            lʗ6.LogAttrs(ctxʗ6, LevelInfo, msg2ˢ, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Bool("c", true));
+            var evalᴛ7 = Int("a", 1);
+            var evalᴛ8 = go.log.slog_package.String("b", twoˢ);
+            var evalᴛ9 = go.log.slog_package.Bool("c", true);
+            lʗ6.LogAttrs(ctxʗ6, LevelInfo, msg2ˢ, evalᴛ7, evalᴛ8, evalᴛ9);
         }
     });
     var ctxʗ7 = ctx;
     var lʗ7 = l;
-    b.Run(withContextParallelˢ, (ж<testing.B> bΔ6) => {
+    b.Run(withContextParallelˢ, [GoFunc("BenchmarkNopLog.func6")] (ж<testing.B> bΔ6) => {
         bΔ6.ReportAllocs();
         var ctxʗ8 = ctxʗ7;
         var lʗ8 = lʗ7;
-        bΔ6.RunParallel((ж<testing.PB> pb) => {
+        bΔ6.RunParallel([GoFunc("BenchmarkNopLog.func6.1")] (ж<testing.PB> pb) => {
             while (pb.Next()) {
-                lʗ8.LogAttrs(ctxʗ8, LevelInfo, msgˢ, Int("a", 1), go.log.slog_package.String("b", twoˢ), go.log.slog_package.Bool("c", true));
+                var evalᴛ10 = Int("a", 1);
+                var evalᴛ11 = go.log.slog_package.String("b", twoˢ);
+                var evalᴛ12 = go.log.slog_package.Bool("c", true);
+                lʗ8.LogAttrs(ctxʗ8, LevelInfo, msgˢ, evalᴛ10, evalᴛ11, evalᴛ12);
             }
         });
     });
@@ -1085,17 +1068,13 @@ internal partial struct panicTextAndJsonMarshaler {
     internal any msg;
 }
 
-} partial class slog_internal_testᴛpanicTextAndJsonMarshaler {
-
-internal static (slice<byte>, error) MarshalText(this panicTextAndJsonMarshaler p) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ panicTextAndJsonMarshaler p) {
     throw panic(p.msg);
 }
 
-internal static (slice<byte>, error) MarshalJSON(this panicTextAndJsonMarshaler p) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ panicTextAndJsonMarshaler p) {
     throw panic(p.msg);
 }
-
-} partial class slog_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object panickingˢ = (@string)"panicking"u8;
@@ -1114,7 +1093,7 @@ public static void TestPanics(ж<testing.T> t) {
     nint currentLogFlags = log.Flags();
     var currentLogWriterʗ1 = currentLogWriter;
     var currentLoggerʗ1 = currentLogger;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestPanics.func1")] () => {
         SetDefault(currentLoggerʗ1);
         log.SetOutput(currentLogWriterʗ1);
         log.SetFlags(currentLogFlags);

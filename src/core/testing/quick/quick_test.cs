@@ -8,7 +8,6 @@ using reflect = reflect_package;
 using testing = testing_package;
 using go.math;
 using static go.testing.quick_package;
-using static quick_internal_test_package;
 
 partial class quick_internal_test_package {
 
@@ -316,13 +315,9 @@ internal partial struct myStruct {
     internal nint x;
 }
 
-} partial class quick_internal_testᴛmyStruct {
-
-internal static reflect.Value Generate(this myStruct m, ж<rand.Rand> r, nint _) {
+internal static reflect.Value Generate⁔(/*this*/ myStruct m, ж<rand.Rand> r, nint _) {
     return reflect.ValueOf(new myStruct(x: 42));
 }
-
-} partial class quick_internal_test_package {
 
 internal static bool myStructProperty(myStruct @in) { return @in.x == 42; }
 
@@ -335,7 +330,7 @@ public static partial void TestCheckProperty(ж<testing.T> t) {
 }
 
 public static void TestFailure(ж<testing.T> t) {
-    var f = (nint x) => false;
+    var f = [GoFunc("TestFailure.func1")] (nint x) => false;
     var err = Check((f).OrTypedNilFunc(), nil);
     if (err == nil) {
         t.Errorf("Check didn't return an error");
@@ -352,8 +347,8 @@ public static void TestFailure(ж<testing.T> t) {
         t.Errorf("#1 Error was not a SetupError: %s", err);
     }
 
-    err = CheckEqual((nint x, nint y) => {
-    }, (nint x) => {
+    err = CheckEqual([GoFunc("TestFailure.func2")] (nint x, nint y) => {
+    }, [GoFunc("TestFailure.func3")] (nint x) => {
     }, nil);
     if (err == nil) {
         t.Errorf("#2 CheckEqual didn't return an error");
@@ -362,7 +357,7 @@ public static void TestFailure(ж<testing.T> t) {
         t.Errorf("#2 Error was not a SetupError: %s", err);
     }
 
-    err = CheckEqual(nint (nint x) => 0, int32 (nint x) => 0, nil);
+    err = CheckEqual([GoFunc("TestFailure.func4")] nint (nint x) => 0, [GoFunc("TestFailure.func5")] int32 (nint x) => 0, nil);
     if (err == nil) {
         t.Errorf("#3 CheckEqual didn't return an error");
     }
@@ -384,12 +379,12 @@ internal partial struct TestRecursive_R /*dyn*/ {
 // Recursive data structures didn't terminate.
 // Issues 8818 and 11148.
 public static void TestRecursive(ж<testing.T> t) {
-    var f = (TestRecursive_R r) => true;
+    var f = [GoFunc("TestRecursive.func1")] (TestRecursive_R r) => true;
     Check((f).OrTypedNilFunc(), nil);
 }
 
 public static void TestEmptyStruct(ж<testing.T> t) {
-    var f = (EmptyStruct _) => true;
+    var f = [GoFunc("TestEmptyStruct.func1")] (EmptyStruct _) => true;
     Check((f).OrTypedNilFunc(), nil);
 }
 
@@ -402,7 +397,7 @@ public partial struct B {
 }
 
 public static void TestMutuallyRecursive(ж<testing.T> t) {
-    var f = (A a) => true;
+    var f = [GoFunc("TestMutuallyRecursive.func1")] (A a) => true;
     Check((f).OrTypedNilFunc(), nil);
 }
 
@@ -415,7 +410,7 @@ internal partial struct TestNonZeroSliceAndMap_Q /*dyn*/ {
 // between a nil and an empty map or slice, so avoid generating the
 // zero value for these.
 public static void TestNonZeroSliceAndMap(ж<testing.T> t) {
-    var f = (TestNonZeroSliceAndMap_Q q) => q.M != nil && q.S != nil;
+    var f = [GoFunc("TestNonZeroSliceAndMap.func1")] (TestNonZeroSliceAndMap_Q q) => q.M != nil && q.S != nil;
     var err = Check((f).OrTypedNilFunc(), nil);
     if (err != nil) {
         t.Fatal(err);
@@ -423,9 +418,8 @@ public static void TestNonZeroSliceAndMap(ж<testing.T> t) {
 }
 
 public static void TestInt64(ж<testing.T> t) {
-    int64 lo = default;
-    int64 hi = default;
-    var f = (int64 x) => {
+    int64 lo = default, hi = default;
+    var f = [GoFunc("TestInt64.func1")] (int64 x) => {
         if (x < lo) {
             lo = x;
         }

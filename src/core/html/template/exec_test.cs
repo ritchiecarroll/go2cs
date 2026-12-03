@@ -17,9 +17,8 @@ using template = text.template_package;
 using parse = text.template.parse_package;
 using static go.html.template_package;
 using text;
-using ꓸꓸꓸnint = Span<nint>;
-using ꓸꓸꓸstring = Span<@string>;
-using static template_internal_test_package;
+using ꓸꓸꓸnint = variadic<nint>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class template_internal_test_package {
 
@@ -96,13 +95,9 @@ public partial struct T {
 
 public partial struct S /*[]@string*/;
 
-} partial class template_internal_testᴛS {
-
-public static @string Method0(this S _) {
+internal static @string Method0⁔(/*this*/ S _) {
     return "M0";
 }
-
-} partial class template_internal_test_package {
 
 public partial struct U {
     public @string V;
@@ -112,13 +107,11 @@ public partial struct V {
     internal nint j;
 }
 
-} partial class template_internal_testᴛV {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string nilVˢ => ref nilVˢᵇ;
 private static readonly @string nilVˢᵇ = "nilV"u8;
 
-public static @string String(this ж<V> Ꮡv) {
+internal static @string String⁔(/*this*/ ж<V> Ꮡv) {
     ref var v = ref Ꮡv.DerefOrNull();
 
     if (Ꮡv == nil) {
@@ -127,19 +120,15 @@ public static @string String(this ж<V> Ꮡv) {
     return fmt.Sprintf("<%d>"u8, v.j);
 }
 
-} partial class template_internal_test_package {
-
 public partial struct W {
     internal nint k;
 }
-
-} partial class template_internal_testᴛW {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string nilWˢ => ref nilWˢᵇ;
 private static readonly @string nilWˢᵇ = "nilW"u8;
 
-public static @string Error(this ж<W> Ꮡw) {
+internal static @string Error⁔(/*this*/ ж<W> Ꮡw) {
     ref var w = ref Ꮡw.DerefOrNull();
 
     if (Ꮡw == nil) {
@@ -148,11 +137,17 @@ public static @string Error(this ж<W> Ꮡw) {
     return fmt.Sprintf("[%d]"u8, w.k);
 }
 
-} partial class template_internal_test_package {
-
 internal static readonly ж<I> ᏑsiVal = new StaticBox<I>(((I)new S(new @string[]{"a", "b"}.slice())));
 internal static ref I siVal => ref ((StaticBox<I>)ᏑsiVal).ValueSlot;
 
+internal static slice<nint> evalᴛ1ʗ = new slice<nint>(5, 10);
+internal static ж<U> evalᴛ2ʗ = Ꮡ(new U("UinEmpty"));
+internal static ж<T> evalᴛ3ʗ = Ꮡ(new T(X: "x"));
+internal static ж<bytes.Buffer> evalᴛ4ʗ = bytes.NewBuffer(slice<byte>("foozle"u8));
+internal static error evalᴛ5ʗ = errors.New("erroozle");
+internal static ж<nint> evalᴛ6ʗ = newInt(23);
+internal static ж<@string> evalᴛ7ʗ = newString("a string");
+internal static ж<slice<nint>> evalᴛ8ʗ = newIntSlice(21, 22, 23);
 internal static (ж<global::go.html.template_package.Template>, error) tupleᴛ1ʗ = New("x").Parse("test template");
 internal static ж<T> tVal = Ꮡ(new T(
     True: true,
@@ -166,8 +161,8 @@ internal static ж<T> tVal = Ꮡ(new T(
     W0: new W(888),
     W1: Ꮡ(new W(999)), // leave W2 as nil
     SI: [3, 4, 5],
-    SICap: new slice<nint>(5, 10),
-    AI: new nint[]{3, 4, 5}.array(),
+    SICap: evalᴛ1ʗ,
+    AI: array<nint>([3, 4, 5]),
     SB: [true, false],
     MSI: new map<@string, nint>{["one"] = 1, ["two"] = 2, ["three"] = 3},
     MSIone: new map<@string, nint>{["one"] = 1},
@@ -186,27 +181,27 @@ internal static ж<T> tVal = Ꮡ(new T(
     Empty1: (nint)3,
     Empty2: (@string)"empty2",
     Empty3: slice<nint>([7, 8]),
-    Empty4: Ꮡ(new U("UinEmpty")),
-    NonEmptyInterface: new template_internal_test_package.TжI(Ꮡ(new T(X: "x"))),
+    Empty4: evalᴛ2ʗ,
+    NonEmptyInterface: new template_internal_test_package.TжI(evalᴛ3ʗ),
     NonEmptyInterfacePtS: ᏑsiVal,
     NonEmptyInterfaceTypedNil: new template_internal_test_package.TжI(((ж<T>)nil)),
-    Str: new template_test_package.bytes_BufferжStringer(bytes.NewBuffer(slice<byte>("foozle"u8))),
-    Err: errors.New("erroozle"),
-    PI: newInt(23),
-    PS: newString("a string"),
-    PSI: newIntSlice(21, 22, 23),
-    BinaryFunc: (@string a, @string b) => fmt.Sprintf("[%s=%s]"u8, a, b),
-    VariadicFunc: (params ꓸꓸꓸstring sʗp) => {
+    Str: new template_test_package.bytes_BufferжStringer(evalᴛ4ʗ),
+    Err: evalᴛ5ʗ,
+    PI: evalᴛ6ʗ,
+    PS: evalᴛ7ʗ,
+    PSI: evalᴛ8ʗ,
+    BinaryFunc: [GoFunc("init.func1")] (@string a, @string b) => fmt.Sprintf("[%s=%s]"u8, a, b),
+    VariadicFunc: [GoFunc("init.func2")] (params ꓸꓸꓸstring sʗp) => {
         var s = sʗp.slice();
         return fmt.Sprint("<", strings.Join(s, "+"), ">");
     },
-    VariadicFuncInt: (nint a, params ꓸꓸꓸstring sʗp) => {
+    VariadicFuncInt: [GoFunc("init.func3")] (nint a, params ꓸꓸꓸstring sʗp) => {
         var s = sʗp.slice();
         return fmt.Sprint(a, "=<", strings.Join(s, "+"), ">");
     },
-    NilOKFunc: (ж<nint> s) => s == nil,
-    ErrFunc: () => ("bla", default),
-    PanicFunc: () => {
+    NilOKFunc: [GoFunc("init.func4")] (ж<nint> s) => s == nil,
+    ErrFunc: [GoFunc("init.func5")] () => ("bla", default),
+    PanicFunc: [GoFunc("init.func6")] () => {
         throw panic("test panic");
     },
     Tmpl: Must(tupleᴛ1ʗ.Item1, tupleᴛ1ʗ.Item2) // "x" is the value of .X
@@ -244,32 +239,30 @@ internal static ж<slice<nint>> newIntSlice(params ꓸꓸꓸnint nʗp) {
     return p;
 }
 
-} partial class template_internal_testᴛT {
-
 // Simple methods with and without arguments.
-public static @string Method0(this ref T t) {
+internal static @string Method0⁔(/*this*/ ref T t) {
     return "M0";
 }
 
-public static nint Method1(this ref T t, nint a) {
+internal static nint Method1⁔(/*this*/ ref T t, nint a) {
     return a;
 }
 
-public static @string Method2(this ref T t, uint16 a, @string b) {
+internal static @string Method2⁔(/*this*/ ref T t, uint16 a, @string b) {
     return fmt.Sprintf("Method2: %d %s"u8, a, b);
 }
 
-public static @string Method3(this ref T t, any v) {
+internal static @string Method3⁔(/*this*/ ref T t, any v) {
     return fmt.Sprintf("Method3: %v"u8, v);
 }
 
-public static ж<T> Copy(this ref T t) {
+internal static ж<T> Copy⁔(/*this*/ ref T t) {
     var n = @new<T>();
     n.Value.AssignFrom(t);
     return n;
 }
 
-public static slice<nint> MAdd(this ref T t, nint a, slice<nint> b) {
+internal static slice<nint> MAdd⁔(/*this*/ ref T t, nint a, slice<nint> b) {
     var v = new slice<nint>(len(b));
     foreach (var (i, x) in range(b)) {
         v[i] = x + a;
@@ -277,14 +270,10 @@ public static slice<nint> MAdd(this ref T t, nint a, slice<nint> b) {
     return v;
 }
 
-} partial class template_internal_test_package {
-
 internal static error myError = errors.New("my error");
 
-} partial class template_internal_testᴛT {
-
 // MyError returns a value and an error according to its argument.
-public static (bool, error) MyError(this ref T t, bool error) {
+internal static (bool, error) MyError⁔(/*this*/ ref T t, bool error) {
     if (error) {
         return (true, myError);
     }
@@ -292,24 +281,20 @@ public static (bool, error) MyError(this ref T t, bool error) {
 }
 
 // A few methods to test chaining.
-public static ж<U> GetU(this ref T t) {
+internal static ж<U> GetU⁔(/*this*/ ref T t) {
     return t.U;
 }
-
-} partial class template_internal_testᴛU {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string trueˢ => ref trueˢᵇ;
 private static readonly @string trueˢᵇ = "true"u8;
 
-public static @string TrueFalse(this ref U u, bool b) {
+internal static @string TrueFalse⁔(/*this*/ ref U u, bool b) {
     if (b) {
         return trueˢ;
     }
     return ""u8;
 }
-
-} partial class template_internal_test_package {
 
 internal static @string typeOf(any arg) {
     return fmt.Sprintf("%T"u8, arg);
@@ -775,7 +760,7 @@ internal static partial channel<@string> count(nint n) {
     }
     var c = new channel<@string>(0);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("count.func1")] () => {
         for (nint i = 0; i < n; i++) {
             cʗ1.ᐸꟷ("abcdefghijklmnop"u8.slice(i, i + 1));
         }
@@ -1491,13 +1476,9 @@ internal static error alwaysError = errors.New(alwaysErrorText);
 
 public partial struct ErrorWriter /*num:nint*/;
 
-} partial class template_internal_testᴛErrorWriter {
-
-public static (nint, error) Write(this ErrorWriter e, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ErrorWriter e, slice<byte> p) {
     return (0, alwaysError);
 }
-
-} partial class template_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedErrorGotNoneˢ = (@string)"expected error; got none"u8;
@@ -1572,24 +1553,19 @@ public static void TestBadFuncNames(ж<testing.T> t) {
     }
 }
 
-internal static void testBadFuncName(@string name, ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Helper();
-        defer(() => {
-            recover();
-        }, ref ᒐ);
-        New("X").Funcs(
-            new FuncMap(new map<@string, any>{
-                [name] = funcNameTestFunc
-            }));
-        // If we get here, the name did not cause a panic, which is how Funcs
-        // reports an error.
-        t.Errorf("%q succeeded incorrectly as function name", name);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void testBadFuncName(@string name, ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Helper();
+    defer([GoFunc("testBadFuncName.func1")] () => {
+        recover();
+    }, ref ᒐ);
+    New("X").Funcs(
+        new FuncMap(new map<@string, any>{
+            [name] = funcNameTestFunc
+        }));
+    // If we get here, the name did not cause a panic, which is how Funcs
+    // reports an error.
+    t.Errorf("%q succeeded incorrectly as function name", name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object goodbyeˢ = (@string)"goodbye"u8;
@@ -1705,7 +1681,7 @@ public static void TestEvalFieldErrors(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestEvalFieldErrors.func1")] (ж<testing.T> tΔ1) => {
             var (ᴛ3, ᴛ4) = New(tmplˢ).Parse(tcʗ1.src);
             var tmpl = Must(ᴛ3, ᴛ4);
             var err = tmpl.Execute(io.Discard, tcʗ1.value);
@@ -1827,7 +1803,7 @@ public static void TestInterfaceValues(ж<testing.T> t) {
         var tmpl = Must(ᴛ9, ᴛ10);
         ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
         var err = tmpl.Execute(new template_test_package.strings_BuilderжWriter(Ꮡbuf), new map<@string, any>{
-            ["PlusOne"] = nint (nint n) => n + 1,
+            ["PlusOne"] = [GoFunc("TestInterfaceValues.func1")] nint (nint n) => n + 1,
             ["Slice"] = slice<nint>([0, 1, 2, 3]),
             ["One"] = (nint)1,
             ["Two"] = (nint)2,
@@ -1861,7 +1837,7 @@ internal partial struct TestExecutePanicDuringCall_tests /*dyn*/ {
 // Check that panics during calls are recovered and returned as errors.
 public static void TestExecutePanicDuringCall(ж<testing.T> t) {
     var funcs = new map<@string, any>{
-        ["doPanic"] = @string () => {
+        ["doPanic"] = [GoFunc("TestExecutePanicDuringCall.func1")] @string () => {
             throw panic("custom panic string");
         }
     };
@@ -1949,7 +1925,7 @@ public static void TestIssue31810(ж<testing.T> t) {
     }
 
     // Even a plain function fails - need to use call.
-    var f = @string () => resultˢ;
+    var f = [GoFunc("TestIssue31810.func1")] @string () => resultˢ;
     b.Reset();
     err = tmpl.Execute(new template_test_package.strings_BuilderжWriter(Ꮡb), (f).OrTypedNilFunc());
     if (err == nil) {
@@ -2006,20 +1982,16 @@ public static partial void TestEscapeRace(ж<testing.T> t) {
     for (nint i = 0; i < 10; i++) {
         Ꮡwg.Add(1);
         var tmplʗ1 = tmpl;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint j = 0; j < count; j++) {
-                    var sub = tmplʗ1.Lookup(fmt.Sprintf("x%d.html"u8, j));
-                    var errΔ2 = sub.Execute(io.Discard, default); if (errΔ2 != nil) {
-                        t.Error(errΔ2);
-                    }
+        goǃ([GoFunc("TestEscapeRace.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint j = 0; j < count; j++) {
+                var evalᴛ1 = fmt.Sprintf("x%d.html"u8, j);
+                var sub = tmplʗ1.Lookup(evalᴛ1);
+                var errΔ2 = sub.Execute(io.Discard, default); if (errΔ2 != nil) {
+                    t.Error(errΔ2);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -2038,7 +2010,7 @@ public static void TestRecursiveExecute(ж<testing.T> t) {
     var tmpl = New(""u8);
 
     var tmplʗ1 = tmpl;
-    var recur = (global::go.html.template_package.HTML, error) () => {
+    var recur = [GoFunc("TestRecursiveExecute.func1")] (global::go.html.template_package.HTML, error) () => {
         ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);
         var errΔ1 = tmplʗ1.ExecuteTemplate(new template_test_package.strings_BuilderжWriter(Ꮡsb), subroutineˢ, default); if (errΔ1 != nil) {
             t.Fatal(errΔ1);
@@ -2069,21 +2041,13 @@ internal partial struct recursiveInvoker {
     internal ж<global::go.html.template_package.Template> tmpl;
 }
 
-} partial class template_internal_testᴛrecursiveInvoker {
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string subroutineˢ => ref subroutineˢᵇ;
-private static readonly @string subroutineˢᵇ = "subroutine"u8;
-
-internal static (@string, error) Recur(this ref recursiveInvoker r) {
+internal static (@string, error) Recur⁔(/*this*/ ref recursiveInvoker r) {
     ref var sb = ref heap(new strings.Builder(), out var Ꮡsb);
     var err = r.tmpl.ExecuteTemplate(new template_test_package.strings_BuilderжWriter(Ꮡsb), subroutineˢ, default); if (err != nil) {
         r.t.Fatal(err);
     }
     return (sb.String(), default);
 }
-
-} partial class template_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string recurˢ2 => ref recurˢ2ᵇ;
@@ -2119,7 +2083,7 @@ public static void TestTemplateFuncsAfterClone(ж<testing.T> t) {
     @string s = @"{{ f . }}";
     @string want = testˢ;
     var orig = New(origˢ).Funcs(new map<@string, any>{
-        ["f"] = @string (@string @in) => @in
+        ["f"] = [GoFunc("TestTemplateFuncsAfterClone.func1")] @string (@string @in) => @in
     }).New(childˢ);
 
     var (ᴛ11, ᴛ12) = orig.Clone();

@@ -21,83 +21,73 @@ internal static readonly object processLiteralsDoNotWorkˢ = (@string)"Process l
 internal static readonly object signalsSendNotifyNotˢ = (@string)"Signals send + notify not fully supported om wasm port"u8;
 internal static readonly object timeoutWaitingForSignalˢ = (@string)"timeout waiting for signal"u8;
 
-public static void TestProcessLiteral(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOOS == "windows"u8) {
-            t.Skip(processLiteralsDoNotWorkˢ);
-        }
-        if (Δruntime.GOARCH == "wasm"u8) {
-            t.Skip(signalsSendNotifyNotˢ);
-        }
-
-        var c = new channel<Δos.Signal>(1);
-        signal.Notify(c.AsSendOnly(), Δos.Interrupt);
-        defer(signal.Stop, c.AsSendOnly(), ref ᒐ);
-
-        var p = Ꮡ(new Δos.Process(Pid: Δos.Getpid()));
-        var err = p.Signal(Δos.Interrupt); if (err != nil) {
-            t.Fatalf("Signal got err %v, want nil", err);
-        }
-
-        // Verify we actually received the signal.
-        var selᴛ1 = time.After(1 * time.Second);
-        var cᴛ1 = c;
-        switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
-        case 0 when selᴛ1.ꟷᐳ(out _): {
-            t.Error(timeoutWaitingForSignalˢ);
-            break;
-        }
-        case 1 when cᴛ1.ꟷᐳ(out _): {
-            // Good
-            break;
-        }}
+public static void TestProcessLiteral(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOOS == "windows"u8) {
+        t.Skip(processLiteralsDoNotWorkˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestProcessReleaseTwice(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveGoBuild(new os_test_package.testing_TжTB(t));
-        t.Parallel();
-
-        var (r, w, err) = Δos.Pipe();
-        if (err != nil) {
-            t.Fatalf("Pipe() got err %v, want nil", err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        var wʗ1 = w;
-        defer(() => wʗ1.Close(), ref ᒐ);
-
-        (var p, err) = Δos.StartProcess(testenv.GoToolPath(new os_test_package.testing_TжTB(t)), ["go"], Ꮡ(new Δos.ProcAttr(
-            // N.B. On Windows, StartProcess requires exactly 3 Files. Pass
-            // in a dummy pipe to avoid irrelevant output on the test stdout.
-            Files: [r, w, w]
-        )));
-        if (err != nil) {
-            t.Fatalf("starting test process: %v", err);
-        }
-        var errΔ1 = p.Release(); if (errΔ1 != nil) {
-            t.Fatalf("first Release: got err %v, want nil", errΔ1);
-        }
-
-        err = p.Release();
-
-        // We want EINVAL from a second Release call only on Windows.
-        error want = default;
-        if (Δruntime.GOOS == "windows"u8) {
-            want = syscall.EINVAL;
-        }
-
-        if (!AreEqual(err, want)) {
-            t.Fatalf("second Release: got err %v, want %v", err, want);
-        }
+    if (Δruntime.GOARCH == "wasm"u8) {
+        t.Skip(signalsSendNotifyNotˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var c = new channel<Δos.Signal>(1);
+    signal.Notify(c.AsSendOnly(), Δos.Interrupt);
+    defer(signal.Stop, c.AsSendOnly(), ref ᒐ);
+
+    var p = Ꮡ(new Δos.Process(Pid: Δos.Getpid()));
+    var err = p.Signal(Δos.Interrupt); if (err != nil) {
+        t.Fatalf("Signal got err %v, want nil", err);
+    }
+
+    // Verify we actually received the signal.
+    var selᴛ1 = time.After(1 * time.Second);
+    var cᴛ1 = c;
+    switch (select(ᐸꟷ(selᴛ1, ꓸꓸꓸ), ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+    case 0 when selᴛ1.ꟷᐳ(out _): {
+        t.Error(timeoutWaitingForSignalˢ);
+        break;
+    }
+    case 1 when cᴛ1.ꟷᐳ(out _): {
+        // Good
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestProcessReleaseTwice(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveGoBuild(new os_test_package.testing_TжTB(t));
+    t.Parallel();
+
+    var (r, w, err) = Δos.Pipe();
+    if (err != nil) {
+        t.Fatalf("Pipe() got err %v, want nil", err);
+    }
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    var wʗ1 = w;
+    defer(() => wʗ1.Close(), ref ᒐ);
+
+    (var p, err) = Δos.StartProcess(testenv.GoToolPath(new os_test_package.testing_TжTB(t)), ["go"], Ꮡ(new Δos.ProcAttr(
+        // N.B. On Windows, StartProcess requires exactly 3 Files. Pass
+        // in a dummy pipe to avoid irrelevant output on the test stdout.
+        Files: [r, w, w]
+    )));
+    if (err != nil) {
+        t.Fatalf("starting test process: %v", err);
+    }
+    var errΔ1 = p.Release(); if (errΔ1 != nil) {
+        t.Fatalf("first Release: got err %v, want nil", errΔ1);
+    }
+
+    err = p.Release();
+
+    // We want EINVAL from a second Release call only on Windows.
+    error want = default;
+    if (Δruntime.GOOS == "windows"u8) {
+        want = syscall.EINVAL;
+    }
+
+    if (!AreEqual(err, want)) {
+        t.Fatalf("second Release: got err %v, want %v", err, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end os_test_package

@@ -10,18 +10,13 @@ using time = time_package;
 using @unsafe = unsafe_package;
 using @internal;
 using static global::go.runtime_internal_test_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
 partial class Tintptr /*ж<nint>*/; // assignable to *int
 partial struct Tint /*num:nint*/;  // *Tint implements Tinter, interface{}
 
-} partial class runtime_testᴛTint {
-
-internal static void m(this ref Tint t) { }
-
-} partial class runtime_test_package {
+internal static void m⁔(/*this*/ ref Tint t) { }
 
 partial interface Tinter {
     void m();
@@ -43,7 +38,7 @@ internal partial struct TestFinalizerType_T /*dyn*/ {
 public static partial void TestFinalizerType(ж<testing.T> t) {
     var ch = new channel<bool>(10);
     var chʗ1 = ch;
-    void finalize(ж<nint> x) {
+    [GoFunc("TestFinalizerType.func1")] void finalize(ж<nint> x) {
         if (x.Value != 97531) {
             t.Errorf("finalizer %d, want %d", x.Value, (nint)97531);
         }
@@ -68,32 +63,32 @@ public static partial void TestFinalizerType(ж<testing.T> t) {
 
 
         var finalizeʗ6 = finalize;
-    slice<TestFinalizerType_type> finalizerTests = slice<TestFinalizerType_type>([
-        new((ж<nint> x) => x.OrTypedNil(), (ж<nint> v) => {
+    slice<TestFinalizerType_type> finalizerTests = new TestFinalizerType_type[]{
+        new([GoFunc("TestFinalizerType.func2")] (ж<nint> x) => x.OrTypedNil(), [GoFunc("TestFinalizerType.func3")] (ж<nint> v) => {
             finalizeʗ1(v);
         }),
-        new((ж<nint> x) => new Tintptr(x), (Tintptr v) => {
+        new([GoFunc("TestFinalizerType.func4")] (ж<nint> x) => new Tintptr(x), [GoFunc("TestFinalizerType.func5")] (Tintptr v) => {
             finalizeʗ2(v);
         }),
-        new((ж<nint> x) => new Tintptr(x), (ж<nint> v) => {
+        new([GoFunc("TestFinalizerType.func6")] (ж<nint> x) => new Tintptr(x), [GoFunc("TestFinalizerType.func7")] (ж<nint> v) => {
             finalizeʗ3(v);
         }),
-        new((ж<nint> x) => x.Reinterpret<nint, Tint>().OrTypedNil(), (ж<Tint> v) => {
+        new([GoFunc("TestFinalizerType.func8")] (ж<nint> x) => x.Reinterpret<nint, Tint>().OrTypedNil(), [GoFunc("TestFinalizerType.func9")] (ж<Tint> v) => {
             finalizeʗ4(v.Reinterpret<Tint, nint>());
         }),
-        new((ж<nint> x) => x.Reinterpret<nint, Tint>().OrTypedNil(), (Tinter v) => {
+        new([GoFunc("TestFinalizerType.func10")] (ж<nint> x) => x.Reinterpret<nint, Tint>().OrTypedNil(), [GoFunc("TestFinalizerType.func11")] (Tinter v) => {
             finalizeʗ5(v._<ж<Tint>>().Reinterpret<Tint, nint>());
         }),
         // Test case for argument spill slot.
         // If the spill slot was not counted for the frame size, it will (incorrectly) choose
         // call32 as the result has (exactly) 32 bytes. When the argument actually spills,
         // it clobbers the caller's frame (likely the return PC).
-        new((ж<nint> x) => x.OrTypedNil(), array<int64> (any v) => {
+        new([GoFunc("TestFinalizerType.func12")] (ж<nint> x) => x.OrTypedNil(), [GoFunc("TestFinalizerType.func13")] array<int64> (any v) => {
             print(); // force spill
             finalizeʗ6(v._<ж<nint>>());
             return new int64[]{}.array(4);
         })
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(finalizerTests)) {
         ref var tt = ref heap(new TestFinalizerType_type(), out var Ꮡtt);
@@ -102,7 +97,7 @@ public static partial void TestFinalizerType(ж<testing.T> t) {
         var done = new channel<bool>(1);
         var doneʗ1 = done;
         var ttʗ1 = tt;
-        goǃ(() => {
+        goǃ([GoFunc("TestFinalizerType.func14")] () => {
             var v = @new<TestFinalizerType_T>().Ꮡv;
             v.Value = 97531;
             Δruntime.SetFinalizer(ttʗ1.convert(v), ttʗ1.finalizer);
@@ -126,12 +121,12 @@ public static partial void TestFinalizerInterfaceBig(ж<testing.T> t) {
     var done = new channel<bool>(1);
     var chʗ1 = ch;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestFinalizerInterfaceBig.func1")] () => {
         var v = Ꮡ(new bigValue(0xDEADBEEFDEADBEEFUL, true, "It matters not how strait the gate"));
         ref var old = ref heap<bigValue>(v.Value, out var Ꮡold);
         var chʗ2 = chʗ1;
         var oldʗ1 = old;
-        Δruntime.SetFinalizer(v.OrTypedNil(), (any vΔ1) => {
+        Δruntime.SetFinalizer(v.OrTypedNil(), [GoFunc("TestFinalizerInterfaceBig.func1.1")] (any vΔ1) => {
             var (i, ok) = vΔ1._<ж<bigValue>>(ᐧ);
             if (!ok) {
                 t.Errorf("finalizer called with type %T, want *bigValue", vΔ1);
@@ -158,13 +153,13 @@ internal partial struct TestFinalizerZeroSizedStruct_Z /*dyn*/ {
 // Verify we don't crash at least. golang.org/issue/6857
 public static void TestFinalizerZeroSizedStruct(ж<testing.T> t) {
     var z = @new<TestFinalizerZeroSizedStruct_Z>();
-    Δruntime.SetFinalizer(z.OrTypedNil(), (ж<TestFinalizerZeroSizedStruct_Z> _) => {
+    Δruntime.SetFinalizer(z.OrTypedNil(), [GoFunc("TestFinalizerZeroSizedStruct.func1")] (ж<TestFinalizerZeroSizedStruct_Z> _) => {
     });
 }
 
 public static void BenchmarkFinalizer(ж<testing.B> b) {
     UntypedInt Batch = 1000;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFinalizer.func1")] (ж<testing.PB> pb) => {
         array<ж<nint>> data = new(1000); /* Batch */
         for (nint i = 0; i < Batch; i++) {
             data[i] = @new<nint>();
@@ -181,7 +176,7 @@ public static void BenchmarkFinalizer(ж<testing.B> b) {
 }
 
 public static void BenchmarkFinalizerRun(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFinalizerRun.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             var v = @new<nint>();
             Δruntime.SetFinalizer(v.OrTypedNil(), fin);
@@ -232,7 +227,7 @@ public static void TestEmptySlice(ж<testing.T> t) {
 
     var fin = new channel<bool>(1);
     var finʗ1 = fin;
-    Δruntime.SetFinalizer(y.OrTypedNil(), (ж<objtype> z) => {
+    Δruntime.SetFinalizer(y.OrTypedNil(), [GoFunc("TestEmptySlice.func1")] (ж<objtype> z) => {
         finʗ1.ᐸꟷ(true);
     });
     Δruntime.GC();
@@ -266,7 +261,7 @@ public static void TestEmptyString(ж<testing.T> t) {
     var fin = new channel<bool>(1);
     // set finalizer on string contents of y
     var finʗ1 = fin;
-    Δruntime.SetFinalizer(y.OrTypedNil(), (ж<objtype> z) => {
+    Δruntime.SetFinalizer(y.OrTypedNil(), [GoFunc("TestEmptyString.func1")] (ж<objtype> z) => {
         finʗ1.ᐸꟷ(true);
     });
     Δruntime.GC();
@@ -278,9 +273,9 @@ internal static @string ssglobal;
 
 // Test for issue 7656.
 public static void TestFinalizerOnGlobal(ж<testing.T> t) {
-    Δruntime.SetFinalizer(Foo1.OrTypedNil(), (ж<Object1> p) => {
+    Δruntime.SetFinalizer(Foo1.OrTypedNil(), [GoFunc("TestFinalizerOnGlobal.func1")] (ж<Object1> p) => {
     });
-    Δruntime.SetFinalizer(Foo2.OrTypedNil(), (ж<Object2> p) => {
+    Δruntime.SetFinalizer(Foo2.OrTypedNil(), [GoFunc("TestFinalizerOnGlobal.func2")] (ж<Object2> p) => {
     });
     Δruntime.SetFinalizer(Foo1.OrTypedNil(), default);
     Δruntime.SetFinalizer(Foo2.OrTypedNil(), default);
@@ -299,29 +294,24 @@ public static ж<Object1> Foo1 = Ꮡ(new Object1());
 
 internal partial class TestDeferKeepAlive_T /*ж<nint>*/; // needs to be a pointer base type to avoid tinyalloc and its never-finalized behavior.
 
-public static void TestDeferKeepAlive(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (flagQuick.Value) {
-            t.Skip(quickˢ);
-        }
-
-        // See issue 21402.
-        t.Parallel();
-        var x = @new<TestDeferKeepAlive_T>();
-        var finRun = false;
-        Δruntime.SetFinalizer(x.OrTypedNil(), (ж<TestDeferKeepAlive_T> xΔ1) => {
-            finRun = true;
-        });
-        defer(Δruntime.KeepAlive, x.OrTypedNil(), ref ᒐ);
-        Δruntime.GC();
-        time.Sleep(time.Second);
-        if (finRun) {
-            t.Errorf("finalizer ran prematurely");
-        }
+public static void TestDeferKeepAlive(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (flagQuick.Value) {
+        t.Skip(quickˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // See issue 21402.
+    t.Parallel();
+    var x = @new<TestDeferKeepAlive_T>();
+    var finRun = false;
+    Δruntime.SetFinalizer(x.OrTypedNil(), [GoFunc("TestDeferKeepAlive.func1")] (ж<TestDeferKeepAlive_T> xΔ1) => {
+        finRun = true;
+    });
+    defer(Δruntime.KeepAlive, x.OrTypedNil(), ref ᒐ);
+    Δruntime.GC();
+    time.Sleep(time.Second);
+    if (finRun) {
+        t.Errorf("finalizer ran prematurely");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end runtime_test_package

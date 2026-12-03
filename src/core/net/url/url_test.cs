@@ -17,7 +17,6 @@ using testing = testing_package;
 using encoding = encoding_package;
 using go.encoding;
 using static go.net.url_package;
-using static url_internal_test_package;
 
 partial class url_internal_test_package {
 
@@ -656,8 +655,7 @@ internal static slice<URLTest> urltests = slice<URLTest>([
 internal static @string ufmt(ж<global::go.net.url_package.URL> Ꮡu) {
     ref var u = ref Ꮡu.DerefOrNull();
 
-    any user = default;
-    any pass = default;
+    any user = default, pass = default;
     if (u.User != nil) {
         user = u.User.Username();
         var (p, ok) = u.User.Password(); if (ok) {
@@ -926,7 +924,7 @@ public static void TestURLRedacted(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestURLRedacted.func1")] (ж<testing.T> tΔ1) => {
             @string g = ttʗ1.url.Redacted();
             @string w = ttʗ1.want; if (g != w) {
                 tΔ1.Fatalf("got: %q\nwant: %q", g, w);
@@ -1191,7 +1189,7 @@ public static void BenchmarkEncodeQuery(ж<testing.B> b) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        b.Run(tt.expected, (ж<testing.B> bΔ1) => {
+        b.Run(tt.expected, [GoFunc("BenchmarkEncodeQuery.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             while (bΔ1.Loop()) {
                 ttʗ1.m.Encode();
@@ -1238,12 +1236,12 @@ internal static ref readonly @string backtrackˢ => ref backtrackˢᵇ;
 private static readonly @string backtrackˢᵇ = "Backtrack"u8;
 
 public static void BenchmarkResolvePath(ж<testing.B> b) {
-    b.Run(simpleˢ, (ж<testing.B> bΔ1) => {
+    b.Run(simpleˢ, [GoFunc("BenchmarkResolvePath.func1")] (ж<testing.B> bΔ1) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             resolvePath(aBCˢ, ".././d");
         }
     });
-    b.Run(deepˢ, (ж<testing.B> bΔ2) => {
+    b.Run(deepˢ, [GoFunc("BenchmarkResolvePath.func2")] (ж<testing.B> bΔ2) => {
         @string @base = strings.Repeat("a/", 100) + "b"u8;
         @string @ref = "c";
         bΔ2.ResetTimer();
@@ -1251,7 +1249,7 @@ public static void BenchmarkResolvePath(ж<testing.B> b) {
             resolvePath(@base, @ref);
         }
     });
-    b.Run(backtrackˢ, (ж<testing.B> bΔ3) => {
+    b.Run(backtrackˢ, [GoFunc("BenchmarkResolvePath.func3")] (ж<testing.B> bΔ3) => {
         @string @base = strings.Repeat("a/", 100) + "b"u8;
         @string @ref = strings.Repeat("../", 50) + "c"u8;
         bΔ3.ResetTimer();
@@ -1402,7 +1400,7 @@ internal static ref readonly @string schemeOpaqueˢ => ref schemeOpaqueˢᵇ;
 private static readonly @string schemeOpaqueˢᵇ = "scheme:opaque"u8;
 
 public static void TestResolveReference(ж<testing.T> t) {
-    ж<global::go.net.url_package.URL> mustParse(@string url) {
+    [GoFunc("TestResolveReference.func1")] ж<global::go.net.url_package.URL> mustParse(@string url) {
         var (u, err) = Parse(url);
         if (err != nil) {
             t.Fatalf("Parse(%q) got err %v", url, err);
@@ -1630,7 +1628,7 @@ public static void TestParseQuery(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.query, (ж<testing.T> tΔ1) => {
+        t.Run(test.query, [GoFunc("TestParseQuery.func1")] (ж<testing.T> tΔ1) => {
             var (form, err) = ParseQuery(testʗ1.query);
             if (testʗ1.ok != (err == nil)) {
                 @string want = errorˢ;
@@ -2018,46 +2016,34 @@ internal partial struct timeoutError {
     internal bool timeout;
 }
 
-} partial class url_internal_testᴛtimeoutError {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string timeoutErrorˢ => ref timeoutErrorˢᵇ;
 private static readonly @string timeoutErrorˢᵇ = "timeout error"u8;
 
-internal static @string Error(this ref timeoutError e) { return timeoutErrorˢ; }
-internal static bool Timeout(this ref timeoutError e) { return e.timeout; }
-
-} partial class url_internal_test_package {
+internal static @string Error⁔(/*this*/ ref timeoutError e) { return timeoutErrorˢ; }
+internal static bool Timeout⁔(/*this*/ ref timeoutError e) { return e.timeout; }
 
 internal partial struct temporaryError {
     internal bool temporary;
 }
 
-} partial class url_internal_testᴛtemporaryError {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string temporaryErrorˢ => ref temporaryErrorˢᵇ;
 private static readonly @string temporaryErrorˢᵇ = "temporary error"u8;
 
-internal static @string Error(this ref temporaryError e) { return temporaryErrorˢ; }
-internal static bool Temporary(this ref temporaryError e) { return e.temporary; }
-
-} partial class url_internal_test_package {
+internal static @string Error⁔(/*this*/ ref temporaryError e) { return temporaryErrorˢ; }
+internal static bool Temporary⁔(/*this*/ ref temporaryError e) { return e.temporary; }
 
 internal partial struct timeoutTemporaryError {
     /*embed*/ internal timeoutError timeoutError;
     /*embed*/ internal temporaryError temporaryError;
 }
 
-} partial class url_internal_testᴛtimeoutTemporaryError {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string timeoutTemporaryErrorˢ => ref timeoutTemporaryErrorˢᵇ;
 private static readonly @string timeoutTemporaryErrorˢᵇ = "timeout/temporary error"u8;
 
-internal static @string Error(this ref timeoutTemporaryError e) { return timeoutTemporaryErrorˢ; }
-
-} partial class url_internal_test_package {
+internal static @string Error⁔(/*this*/ ref timeoutTemporaryError e) { return timeoutTemporaryErrorˢ; }
 
 partial struct netErrorTestsᴛ1 /*dyn*/ {
     internal error err;
@@ -2228,42 +2214,37 @@ public static void TestGob(ж<testing.T> t) {
 internal static ref readonly @string httpFooComˢ => ref httpFooComˢᵇ;
 private static readonly @string httpFooComˢᵇ = "http://foo.com/"u8;
 
-public static void TestNilUser(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var v = recover(); if (v != nil) {
-                t.Fatalf("unexpected panic: %v", v);
-            }
-        }, ref ᒐ);
-
-        var (u, err) = Parse(httpFooComˢ);
-
-        if (err != nil) {
-            t.Fatalf("parse err: %v", err);
+public static void TestNilUser(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestNilUser.func1")] () => {
+        var v = recover(); if (v != nil) {
+            t.Fatalf("unexpected panic: %v", v);
         }
+    }, ref ᒐ);
 
-        {
-            @string v = u.User.Username(); if (v != ""u8) {
-                t.Fatalf("expected empty username, got %s", v);
-            }
-        }
+    var (u, err) = Parse(httpFooComˢ);
 
-        {
-            var (v, ok) = u.User.Password(); if (v != ""u8 || ok) {
-                t.Fatalf("expected empty password, got %s (%v)", v, ok);
-            }
-        }
+    if (err != nil) {
+        t.Fatalf("parse err: %v", err);
+    }
 
-        {
-            @string v = u.User.String(); if (v != ""u8) {
-                t.Fatalf("expected empty string, got %s", v);
-            }
+    {
+        @string v = u.User.Username(); if (v != ""u8) {
+            t.Fatalf("expected empty username, got %s", v);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    {
+        var (v, ok) = u.User.Password(); if (v != ""u8 || ok) {
+            t.Fatalf("expected empty password, got %s (%v)", v, ok);
+        }
+    }
+
+    {
+        @string v = u.User.String(); if (v != ""u8) {
+            t.Fatalf("expected empty string, got %s", v);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpUserPasswoRdFooComˢ => ref httpUserPasswoRdFooComˢᵇ;
@@ -2345,7 +2326,7 @@ public static void BenchmarkQueryEscape(ж<testing.B> b) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        b.Run(""u8, (ж<testing.B> bΔ1) => {
+        b.Run(""u8, [GoFunc("BenchmarkQueryEscape.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             @string g = default;
             for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -2365,7 +2346,7 @@ public static void BenchmarkPathEscape(ж<testing.B> b) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        b.Run(""u8, (ж<testing.B> bΔ1) => {
+        b.Run(""u8, [GoFunc("BenchmarkPathEscape.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             @string g = default;
             for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -2385,7 +2366,7 @@ public static void BenchmarkQueryUnescape(ж<testing.B> b) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        b.Run(""u8, (ж<testing.B> bΔ1) => {
+        b.Run(""u8, [GoFunc("BenchmarkQueryUnescape.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             @string g = default;
             for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -2405,7 +2386,7 @@ public static void BenchmarkPathUnescape(ж<testing.B> b) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        b.Run(""u8, (ж<testing.B> bΔ1) => {
+        b.Run(""u8, [GoFunc("BenchmarkPathUnescape.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             @string g = default;
             for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -2604,7 +2585,7 @@ public static void TestParseStrictIpv6(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(strconv.Itoa(i), (ж<testing.T> tΔ1) => {
+        t.Run(strconv.Itoa(i), [GoFunc("TestParseStrictIpv6.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = Parse(tcʗ1.url);
             if (err != nil) {
                 tΔ1.Errorf("Parse(%q) error = %v, want nil", tcʗ1.url, err);

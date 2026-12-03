@@ -38,7 +38,7 @@ internal static partial void crashViaPanic() {
     writeSentinel(new Δos.FileжWriter(Δos.Stdout));
     Δdebug.SetCrashOutput(Δos.Stdout, new Δdebug.CrashOptions());
 
-    goǃ(() => {
+    goǃ([GoFunc("crashViaPanic.func1")] () => {
         // This call is typically inlined.
         child1();
     });
@@ -53,7 +53,7 @@ internal static partial void crashViaTrap() {
     writeSentinel(new Δos.FileжWriter(Δos.Stdout));
     Δdebug.SetCrashOutput(Δos.Stdout, new Δdebug.CrashOptions());
 
-    goǃ(() => {
+    goǃ([GoFunc("crashViaTrap.func1")] () => {
         // This call is typically inlined.
         trap1();
     });
@@ -104,7 +104,9 @@ internal static partial void child7() {
     array<uintptr> pcs = new(16);
     nint n = Δruntime.Callers(1, pcs[..]);
     fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "Callers: %#x\n"u8, pcs.slice(0, n));
-    Δio.WriteString(new Δos.FileжWriter(Δos.Stderr), formatStack(pcs.slice(0, n)));
+    var evalᴛ1 = pcs.slice(0, n);
+    var evalᴛ2 = formatStack(evalᴛ1);
+    Δio.WriteString(new Δos.FileжWriter(Δos.Stderr), evalᴛ2);
 
     // Cause the crash report to be written to stdout.
     throw panic("oops");
@@ -191,7 +193,7 @@ redacted.go:0: runtime.goexit
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestTracebackSystem.func1")] (ж<testing.T> tΔ1) => {
             // Fork+exec the crashing process.
             var (exe, err) = Δos.Executable();
             if (err != nil) {
@@ -261,7 +263,7 @@ internal static (slice<uintptr>, error) parseStackPCs(@string crash) {
     // TODO(prattmic): This is mildly complicated and is only used to find
     // runtime.sigpanic, so perhaps simplify this by checking explicitly
     // for sigpanic.
-    (@string, error) getSymbol(@string line) {
+    [GoFunc("parseStackPCs.func1")] (@string, error) getSymbol(@string line) {
         rune prev = default;
         foreach (var (i, c) in line) {
             if (line[i] != '(') {
@@ -279,7 +281,7 @@ internal static (slice<uintptr>, error) parseStackPCs(@string crash) {
 
     // getPC parses the PC out of a line of the form:
     //     \tFILE:LINE +0xRELPC sp=... fp=... pc=...
-    (uint64, error) getPC(@string line) {
+    [GoFunc("parseStackPCs.func2")] (uint64, error) getPC(@string line) {
         var (_, pcstr, ok) = strings.Cut(line, " pc="); // e.g. pc=0x%x
         if (!ok) {
             return ((uint64)(0), fmt.Errorf("no pc= for stack frame: %s"u8, line));
@@ -406,7 +408,7 @@ internal static (slice<uintptr>, error) parseStackPCs(@string crash) {
             symLine = true;
         }
     }
-    pcs = move2heap(pcsᴷ, pcs);
+    pcs = builtin.move2heap(pcsᴷ, pcs);
     return (pcs, default);
 }
 

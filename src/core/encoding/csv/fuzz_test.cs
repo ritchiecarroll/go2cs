@@ -14,7 +14,7 @@ using static go.encoding.csv_package;
 partial class csv_internal_test_package {
 
 public static void FuzzRoundtrip(ж<testing.F> f) {
-    f.Fuzz((ж<testing.T> t, slice<byte> @in) => {
+    f.Fuzz([GoFunc("FuzzRoundtrip.func1")] (ж<testing.T> t, slice<byte> @in) => {
         var buf = @new<bytes.Buffer>();
 
         t.Logf("input = %q", @in);
@@ -81,7 +81,7 @@ public static void FuzzRoundtrip(ж<testing.F> f) {
             // Note that the reader parses the quoted record "" as an empty string,
             // and the writer turns that into an empty line, which the reader skips over.
             // Filter those out to avoid false positives.
-            records = slices.DeleteFunc(records, (slice<@string> record) => len(record) == 1 && record[0] == "");
+            records = slices.DeleteFunc(records, [GoFunc("FuzzRoundtrip.func1.1")] (slice<@string> record) => len(record) == 1 && record[0] == "");
             // The reader uses nil when returning no records at all.
             if (len(records) == 0) {
                 records = default;

@@ -118,16 +118,11 @@ public static partial void TestReaderAtConcurrent(ж<testing.T> t) {
     for (nint i = 0; i < 5; i++) {
         Ꮡwg.Add(1);
         var rʗ1 = r;
-        goǃ((nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
-                rʗ1.ReadAt(buf[..], (int64)iΔ1);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        goǃ([GoFunc("TestReaderAtConcurrent.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
+            rʗ1.ReadAt(buf[..], (int64)iΔ1);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
     Ꮡwg.Wait();
 }
@@ -141,26 +136,16 @@ public static partial void TestEmptyReaderConcurrent(ж<testing.T> t) {
     for (nint i = 0; i < 5; i++) {
         Ꮡwg.Add(2);
         var rʗ1 = r;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
-                rʗ1.Read(buf[..]);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestEmptyReaderConcurrent.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
+            rʗ1.Read(buf[..]);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var rʗ2 = r;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                rʗ2.Read(default);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestEmptyReaderConcurrent.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            rʗ2.Read(default);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }

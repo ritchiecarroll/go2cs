@@ -31,36 +31,31 @@ internal static slice<dnsNameTest> dnsNameTests = [
     new("b.com.", true)
 ];
 
-internal static void emitDNSNameTest(channel/*<-*/<dnsNameTest> ch) {
-    GoFrame ᒐ = default;
-    try {
-        defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
-        @string char63 = ""u8;
-        for (nint i = 0; i < 63; i++) {
-            char63 += "a"u8;
-        }
-        @string char64 = char63 + "a"u8;
-        @string longDomain = strings.Repeat(char63 + "."u8, 5) + "example"u8;
-
-        foreach (var (_, tc) in range(dnsNameTests)) {
-            ch.ᐸꟷ(tc);
-        }
-
-        ch.ᐸꟷ(new dnsNameTest(char63 + ".com"u8, true));
-        ch.ᐸꟷ(new dnsNameTest(char64 + ".com"u8, false));
-
-        // Remember: wire format is two octets longer than presentation
-        // (length octets for the first and [root] last labels).
-        // 253 is fine:
-        ch.ᐸꟷ(new dnsNameTest(longDomain.slice(len(longDomain) - 253), true));
-        // A terminal dot doesn't contribute to length:
-        ch.ᐸꟷ(new dnsNameTest(longDomain.slice(len(longDomain) - 253) + ".", true));
-        // 254 is bad:
-        ch.ᐸꟷ(new dnsNameTest(longDomain.slice(len(longDomain) - 254), false));
+internal static void emitDNSNameTest(channel/*<-*/<dnsNameTest> ch) { GoFrame ᒐ = default; try {
+    defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
+    @string char63 = ""u8;
+    for (nint i = 0; i < 63; i++) {
+        char63 += "a"u8;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string char64 = char63 + "a"u8;
+    @string longDomain = strings.Repeat(char63 + "."u8, 5) + "example"u8;
+
+    foreach (var (_, tc) in range(dnsNameTests)) {
+        ch.ᐸꟷ(tc);
+    }
+
+    ch.ᐸꟷ(new dnsNameTest(char63 + ".com"u8, true));
+    ch.ᐸꟷ(new dnsNameTest(char64 + ".com"u8, false));
+
+    // Remember: wire format is two octets longer than presentation
+    // (length octets for the first and [root] last labels).
+    // 253 is fine:
+    ch.ᐸꟷ(new dnsNameTest(longDomain.slice(len(longDomain) - 253), true));
+    // A terminal dot doesn't contribute to length:
+    ch.ᐸꟷ(new dnsNameTest(longDomain.slice(len(longDomain) - 253) + ".", true));
+    // 254 is bad:
+    ch.ᐸꟷ(new dnsNameTest(longDomain.slice(len(longDomain) - 254), false));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static partial void TestDNSName(ж<testing.T> t) {
     var ch = new channel<dnsNameTest>(0);
@@ -77,9 +72,11 @@ public static void BenchmarkDNSName(ж<testing.B> Ꮡb) {
 
     ᏑtestHookUninstaller.Do(uninstallTestHooks);
 
+    var evalᴛ1 = strings.Repeat("a", 63);
+    var evalᴛ2 = strings.Repeat("a", 64);
     var benchmarks = appendꓸꓸꓸ(dnsNameTests, slice<dnsNameTest>([
-        new(strings.Repeat("a", 63), true),
-        new(strings.Repeat("a", 64), false)
+        new(evalᴛ1, true),
+        new(evalᴛ2, false)
     ]));
     for (nint n = 0; n < b.N; n++) {
         foreach (var (_, tc) in range(benchmarks)) {

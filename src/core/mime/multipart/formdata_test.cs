@@ -13,7 +13,6 @@ using strings = strings_package;
 using testing = testing_package;
 using net;
 using static go.mime.multipart_package;
-using static multipart_internal_test_package;
 
 partial class multipart_internal_test_package {
 
@@ -33,141 +32,116 @@ private static readonly @string filebˢᵇ = "fileb"u8;
 internal static ref readonly @string filebTxtˢ => ref filebTxtˢᵇ;
 private static readonly @string filebTxtˢᵇ = "fileb.txt"u8;
 
-public static void TestReadForm(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var b = strings.NewReader(strings.ReplaceAll(message, "\n", "\r\n"));
-        var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
-        var (f, err) = r.ReadForm(25);
-        if (err != nil) {
-            t.Fatal(readFormˢ, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.RemoveAll(), ref ᒐ);
-        {
-            @string g = (~f).Value[textaˢ][0];
-            @string e = textaValue; if (g != e) {
-                t.Errorf("texta value = %q, want %q", g, e);
-            }
-        }
-        {
-            @string g = (~f).Value[textbˢ][0];
-            @string e = textbValue; if (g != e) {
-                t.Errorf("texta value = %q, want %q", g, e);
-            }
-        }
-        var fd = testFile(t, f.File[fileaˢ][0], fileaTxtˢ, fileaContents);
-        if (fd._<ж<os.File>>(out _)) {
-            t.Error(fileIsOsFileShouldNotBeˢ);
-        }
-        fd.Close();
-        fd = testFile(t, f.File[filebˢ][0], filebTxtˢ, filebContents);
-        if (!fd._<ж<os.File>>(out _)) {
-            t.Errorf("file has unexpected underlying type %T", fd);
-        }
-        fd.Close();
+public static void TestReadForm(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var b = strings.NewReader(strings.ReplaceAll(message, "\n", "\r\n"));
+    var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
+    var (f, err) = r.ReadForm(25);
+    if (err != nil) {
+        t.Fatal(readFormˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.RemoveAll(), ref ᒐ);
+    {
+        @string g = (~f).Value[textaˢ][0];
+        @string e = textaValue; if (g != e) {
+            t.Errorf("texta value = %q, want %q", g, e);
+        }
+    }
+    {
+        @string g = (~f).Value[textbˢ][0];
+        @string e = textbValue; if (g != e) {
+            t.Errorf("texta value = %q, want %q", g, e);
+        }
+    }
+    var fd = testFile(t, f.File[fileaˢ][0], fileaTxtˢ, fileaContents);
+    if (fd._<ж<os.File>>(out _)) {
+        t.Error(fileIsOsFileShouldNotBeˢ);
+    }
+    fd.Close();
+    fd = testFile(t, f.File[filebˢ][0], filebTxtˢ, filebContents);
+    if (!fd._<ж<os.File>>(out _)) {
+        t.Errorf("file has unexpected underlying type %T", fd);
+    }
+    fd.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string hiddenfileˢ => ref hiddenfileˢᵇ;
 private static readonly @string hiddenfileˢᵇ = "hiddenfile"u8;
 
-public static void TestReadFormWithNamelessFile(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var b = strings.NewReader(strings.ReplaceAll(messageWithFileWithoutName, "\n", "\r\n"));
-        var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
-        var (f, err) = r.ReadForm(25);
-        if (err != nil) {
-            t.Fatal(readFormˢ, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.RemoveAll(), ref ᒐ);
-
-        @string g = (~f).Value[hiddenfileˢ][0];
-        @string e = filebContents; if (g != e) {
-            t.Errorf("hiddenfile value = %q, want %q", g, e);
-        }
+public static void TestReadFormWithNamelessFile(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var b = strings.NewReader(strings.ReplaceAll(messageWithFileWithoutName, "\n", "\r\n"));
+    var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
+    var (f, err) = r.ReadForm(25);
+    if (err != nil) {
+        t.Fatal(readFormˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.RemoveAll(), ref ᒐ);
+
+    @string g = (~f).Value[hiddenfileˢ][0];
+    @string e = filebContents; if (g != e) {
+        t.Errorf("hiddenfile value = %q, want %q", g, e);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 58384: Handle ReadForm(math.MaxInt64)
-public static void TestReadFormWitFileNameMaxMemoryOverflow(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var b = strings.NewReader(strings.ReplaceAll(messageWithFileName, "\n", "\r\n"));
-        var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
-        var (f, err) = r.ReadForm(math.MaxInt64);
-        if (err != nil) {
-            t.Fatalf("ReadForm(MaxInt64): %v", err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.RemoveAll(), ref ᒐ);
-
-        var fd = testFile(t, f.File[fileaˢ][0], fileaTxtˢ, fileaContents);
-        var (_, ok) = fd._<ж<os.File>>(ᐧ); if (ok) {
-            t.Error(fileIsOsFileShouldNotBeˢ);
-        }
-        fd.Close();
+public static void TestReadFormWitFileNameMaxMemoryOverflow(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var b = strings.NewReader(strings.ReplaceAll(messageWithFileName, "\n", "\r\n"));
+    var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
+    var (f, err) = r.ReadForm(math.MaxInt64);
+    if (err != nil) {
+        t.Fatalf("ReadForm(MaxInt64): %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.RemoveAll(), ref ᒐ);
+
+    var fd = testFile(t, f.File[fileaˢ][0], fileaTxtˢ, fileaContents);
+    var (_, ok) = fd._<ж<os.File>>(ᐧ); if (ok) {
+        t.Error(fileIsOsFileShouldNotBeˢ);
+    }
+    fd.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object readFormMaxInt64Missingˢ = (@string)"ReadForm(MaxInt64): missing form"u8;
 
 // Issue 40430: Handle ReadForm(math.MaxInt64)
-public static void TestReadFormMaxMemoryOverflow(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var b = strings.NewReader(strings.ReplaceAll(messageWithTextContentType, "\n", "\r\n"));
-        var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
-        var (f, err) = r.ReadForm(math.MaxInt64);
-        if (err != nil) {
-            t.Fatalf("ReadForm(MaxInt64): %v", err);
-        }
-        if (f == nil) {
-            t.Fatal(readFormMaxInt64Missingˢ);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.RemoveAll(), ref ᒐ);
-
-        @string g = (~f).Value[textaˢ][0];
-        @string e = textaValue; if (g != e) {
-            t.Errorf("texta value = %q, want %q", g, e);
-        }
+public static void TestReadFormMaxMemoryOverflow(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var b = strings.NewReader(strings.ReplaceAll(messageWithTextContentType, "\n", "\r\n"));
+    var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
+    var (f, err) = r.ReadForm(math.MaxInt64);
+    if (err != nil) {
+        t.Fatalf("ReadForm(MaxInt64): %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestReadFormWithTextContentType(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // From https://github.com/golang/go/issues/24041
-        var b = strings.NewReader(strings.ReplaceAll(messageWithTextContentType, "\n", "\r\n"));
-        var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
-        var (f, err) = r.ReadForm(25);
-        if (err != nil) {
-            t.Fatal(readFormˢ, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.RemoveAll(), ref ᒐ);
-
-        @string g = (~f).Value[textaˢ][0];
-        @string e = textaValue; if (g != e) {
-            t.Errorf("texta value = %q, want %q", g, e);
-        }
+    if (f == nil) {
+        t.Fatal(readFormMaxInt64Missingˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.RemoveAll(), ref ᒐ);
+
+    @string g = (~f).Value[textaˢ][0];
+    @string e = textaValue; if (g != e) {
+        t.Errorf("texta value = %q, want %q", g, e);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestReadFormWithTextContentType(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // From https://github.com/golang/go/issues/24041
+    var b = strings.NewReader(strings.ReplaceAll(messageWithTextContentType, "\n", "\r\n"));
+    var r = NewReader(new multipart_test_package.strings_ReaderжReader(b), boundary);
+    var (f, err) = r.ReadForm(25);
+    if (err != nil) {
+        t.Fatal(readFormˢ, err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.RemoveAll(), ref ᒐ);
+
+    @string g = (~f).Value[textaˢ][0];
+    @string e = textaValue; if (g != e) {
+        t.Errorf("texta value = %q, want %q", g, e);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object openingFileˢ = (@string)"opening file:"u8;
@@ -253,9 +227,7 @@ internal partial struct failOnReadAfterErrorReader {
     internal error sawErr;
 }
 
-} partial class multipart_internal_testᴛfailOnReadAfterErrorReader {
-
-internal static (nint n, error err) Read(this ref failOnReadAfterErrorReader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref failOnReadAfterErrorReader r, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -266,8 +238,6 @@ internal static (nint n, error err) Read(this ref failOnReadAfterErrorReader r, 
     r.sawErr = err;
     return (n, err);
 }
-
-} partial class multipart_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingInShortModeˢ = (@string)"skipping in -short mode"u8;
@@ -318,8 +288,6 @@ Content-Disposition: form-data; name="largetext"
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string contentDispositionˢ => ref contentDispositionˢᵇ;
-private static readonly @string contentDispositionˢᵇ = "Content-Disposition"u8;
 internal static ref readonly @string formDataNameAˢ => ref formDataNameAˢᵇ;
 private static readonly @string formDataNameAˢᵇ = @"form-data; name=""a"""u8;
 internal static ref readonly @string xFooˢ => ref xFooˢᵇ;
@@ -333,16 +301,16 @@ internal partial struct TestReadForm_MetadataTooLarge_type /*dyn*/ {
 // TestReadForm_MetadataTooLarge verifies that we account for the size of field names,
 // MIME headers, and map entry overhead while limiting the memory consumption of parsed forms.
 public static void TestReadForm_MetadataTooLarge(ж<testing.T> t) {
-    foreach (var (_, vᴛ1) in range(slice<TestReadForm_MetadataTooLarge_type>([new(
+    foreach (var (_, vᴛ1) in range(new TestReadForm_MetadataTooLarge_type[]{new(
         name: "large name",
-        f: (ж<global::go.mime.multipart_package.Writer> fw) => {
+        f: [GoFunc("TestReadForm_MetadataTooLarge.func1")] (ж<global::go.mime.multipart_package.Writer> fw) => {
             @string name = strings.Repeat("a", 10 << 20);
             var (w, _) = fw.CreateFormField(name);
             w.Write(slice<byte>("value"u8));
         }
     ), new(
         name: "large MIME header",
-        f: (ж<global::go.mime.multipart_package.Writer> fw) => {
+        f: [GoFunc("TestReadForm_MetadataTooLarge.func2")] (ж<global::go.mime.multipart_package.Writer> fw) => {
             var h = new textproto.MIMEHeader(0);
             h.Set(contentDispositionˢ, formDataNameAˢ);
             h.Set(xFooˢ, strings.Repeat("a", 10 << 20));
@@ -351,19 +319,19 @@ public static void TestReadForm_MetadataTooLarge(ж<testing.T> t) {
         }
     ), new(
         name: "many parts",
-        f: (ж<global::go.mime.multipart_package.Writer> fw) => {
+        f: [GoFunc("TestReadForm_MetadataTooLarge.func3")] (ж<global::go.mime.multipart_package.Writer> fw) => {
             for (nint i = 0; i < 110000; i++) {
                 var (w, _) = fw.CreateFormField("f");
                 w.Write(slice<byte>("v"u8));
             }
         }
     )
-    ]))) {
+    }.slice())) {
         ref var test = ref heap(new TestReadForm_MetadataTooLarge_type(), out var Ꮡtest);
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestReadForm_MetadataTooLarge.func4")] (ж<testing.T> tΔ1) => {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             var fw = NewWriter(new multipart_test_package.bytes_BufferжWriter(Ꮡbuf));
             testʗ1.f(fw);
@@ -400,87 +368,76 @@ public static void TestReadForm_ManyFiles_Distinct(ж<testing.T> t) {
     testReadFormManyFiles(t, distinct);
 }
 
-internal static void testReadFormManyFiles(ж<testing.T> t, bool distinct) {
-    GoFrame ᒐ = default;
-    try {
-        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-        var fw = NewWriter(new multipart_test_package.bytes_BufferжWriter(Ꮡbuf));
-        const nint numFiles = 10;
-        for (nint i = 0; i < numFiles; i++) {
-            @string name = fmt.Sprint(i);
-            var (w, errΔ1) = fw.CreateFormFile(name, name);
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-            w.Write(slice<byte>(name));
+internal static void testReadFormManyFiles(ж<testing.T> t, bool distinct) { GoFrame ᒐ = default; try {
+    ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+    var fw = NewWriter(new multipart_test_package.bytes_BufferжWriter(Ꮡbuf));
+    const nint numFiles = 10;
+    for (nint i = 0; i < numFiles; i++) {
+        @string name = fmt.Sprint(i);
+        var (w, errΔ1) = fw.CreateFormFile(name, name);
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
         }
-        var errΔ2 = fw.Close(); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
+        w.Write(slice<byte>(name));
+    }
+    var errΔ2 = fw.Close(); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+    var fr = NewReader(new multipart_test_package.bytes_BufferжReader(Ꮡbuf), fw.Boundary());
+    fr.tempDir = t.TempDir();
+    var (form, err) = fr.ReadForm(0);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    for (nint i = 0; i < numFiles; i++) {
+        @string name = fmt.Sprint(i);
+        nint gotΔ1 = len(form.File[name]); if (gotΔ1 != 1) {
+            t.Fatalf("form.File[%q] has %v entries, want 1", name, gotΔ1);
         }
-        var fr = NewReader(new multipart_test_package.bytes_BufferжReader(Ꮡbuf), fw.Boundary());
-        fr.tempDir = t.TempDir();
-        var (form, err) = fr.ReadForm(0);
-        if (err != nil) {
-            t.Fatal(err);
+        var fh = form.File[name][0];
+        var (@file, errΔ3) = fh.Open();
+        if (errΔ3 != nil) {
+            t.Fatalf("form.File[%q].Open() = %v", name, errΔ3);
         }
-        for (nint i = 0; i < numFiles; i++) {
-            @string name = fmt.Sprint(i);
-            nint gotΔ1 = len(form.File[name]); if (gotΔ1 != 1) {
-                t.Fatalf("form.File[%q] has %v entries, want 1", name, gotΔ1);
-            }
-            var fh = form.File[name][0];
-            var (@file, errΔ3) = fh.Open();
-            if (errΔ3 != nil) {
-                t.Fatalf("form.File[%q].Open() = %v", name, errΔ3);
-            }
-            if (distinct) {
-                var (_, ok) = @file._<ж<os.File>>(ᐧ); if (!ok) {
-                    t.Fatalf("form.File[%q].Open: %T, want *os.File", name, @file);
-                }
-            }
-            (var got, errΔ3) = io.ReadAll(@file);
-            @file.Close();
-            if (((sstring)got) != name || errΔ3 != nil) {
-                t.Fatalf("read form.File[%q]: %q, %v; want %q, nil", name, (@string)got, errΔ3, name);
-            }
-        }
-        (var dir, err) = os.Open(fr.tempDir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var dirʗ1 = dir;
-        defer(() => dirʗ1.Close(), ref ᒐ);
-        (var names, err) = dir.Readdirnames(0);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        nint wantNames = 1;
         if (distinct) {
-            wantNames = numFiles;
+            var (_, ok) = @file._<ж<os.File>>(ᐧ); if (!ok) {
+                t.Fatalf("form.File[%q].Open: %T, want *os.File", name, @file);
+            }
         }
-        if (len(names) != wantNames) {
-            t.Fatalf("temp dir contains %v files; want 1", len(names));
-        }
-        var errΔ4 = form.RemoveAll(); if (errΔ4 != nil) {
-            t.Fatalf("form.RemoveAll() = %v", errΔ4);
-        }
-        (names, err) = dir.Readdirnames(0);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (len(names) != 0) {
-            t.Fatalf("temp dir contains %v files; want 0", len(names));
+        (var got, errΔ3) = io.ReadAll(@file);
+        @file.Close();
+        if (((sstring)got) != name || errΔ3 != nil) {
+            t.Fatalf("read form.File[%q]: %q, %v; want %q, nil", name, (@string)got, errΔ3, name);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string contentTypeˢ => ref contentTypeˢᵇ;
-private static readonly @string contentTypeˢᵇ = "Content-Type"u8;
-internal static ref readonly @string applicationOctetStreamˢ => ref applicationOctetStreamˢᵇ;
-private static readonly @string applicationOctetStreamˢᵇ = "application/octet-stream"u8;
+    (var dir, err) = os.Open(fr.tempDir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var dirʗ1 = dir;
+    defer(() => dirʗ1.Close(), ref ᒐ);
+    (var names, err) = dir.Readdirnames(0);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    nint wantNames = 1;
+    if (distinct) {
+        wantNames = numFiles;
+    }
+    if (len(names) != wantNames) {
+        t.Fatalf("temp dir contains %v files; want 1", len(names));
+    }
+    var errΔ4 = form.RemoveAll(); if (errΔ4 != nil) {
+        t.Fatalf("form.RemoveAll() = %v", errΔ4);
+    }
+    (names, err) = dir.Readdirnames(0);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (len(names) != 0) {
+        t.Fatalf("temp dir contains %v files; want 0", len(names));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestReadFormLimits_type /*dyn*/ {
     internal nint values;
@@ -513,45 +470,40 @@ public static void TestReadFormLimits(ж<testing.T> t) {
             name += fmt.Sprintf("/godebug=%v"u8, test.godebug);
         }
         var testʗ1 = test;
-        t.Run(name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                if (testʗ1.godebug != ""u8) {
-                    tΔ1.Setenv(godebugˢ, testʗ1.godebug);
-                }
-                ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-                var fw = NewWriter(new multipart_test_package.bytes_BufferжWriter(Ꮡbuf));
-                for (nint i = 0; i < testʗ1.values; i++) {
-                    var (w, _) = fw.CreateFormField(fmt.Sprintf("field%v"u8, i));
-                    fmt.Fprintf(w, "value %v"u8, i);
-                }
-                for (nint i = 0; i < testʗ1.files; i++) {
-                    var h = new textproto.MIMEHeader(0);
-                    h.Set(contentDispositionˢ,
-                        fmt.Sprintf(@"form-data; name=""file%v""; filename=""file%v"""u8, i, i));
-                    h.Set(contentTypeˢ, applicationOctetStreamˢ);
-                    for (nint j = 0; j < testʗ1.extraKeysPerFile; j++) {
-                        h.Set(fmt.Sprintf("k%v"u8, j), "v");
-                    }
-                    var (w, _) = fw.CreatePart(h);
-                    fmt.Fprintf(w, "value %v"u8, i);
-                }
-                var errΔ1 = fw.Close(); if (errΔ1 != nil) {
-                    tΔ1.Fatal(errΔ1);
-                }
-                var fr = NewReader(new multipart_test_package.bytes_ReaderжReader(bytes.NewReader(buf.Bytes())), fw.Boundary());
-                var (form, err) = fr.ReadForm((int64)1 << 10);
-                if (err == nil) {
-                    var formʗ1 = form;
-                    defer(() => formʗ1.RemoveAll(), ref ᒐ);
-                }
-                if (!AreEqual(err, testʗ1.wantErr)) {
-                    tΔ1.Errorf("ReadForm = %v, want %v", err, testʗ1.wantErr);
-                }
+        t.Run(name, [GoFunc("TestReadFormLimits.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            if (testʗ1.godebug != ""u8) {
+                tΔ1.Setenv(godebugˢ, testʗ1.godebug);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+            var fw = NewWriter(new multipart_test_package.bytes_BufferжWriter(Ꮡbuf));
+            for (nint i = 0; i < testʗ1.values; i++) {
+                var (w, _) = fw.CreateFormField(fmt.Sprintf("field%v"u8, i));
+                fmt.Fprintf(w, "value %v"u8, i);
+            }
+            for (nint i = 0; i < testʗ1.files; i++) {
+                var h = new textproto.MIMEHeader(0);
+                h.Set(contentDispositionˢ,
+                    fmt.Sprintf(@"form-data; name=""file%v""; filename=""file%v"""u8, i, i));
+                h.Set(contentTypeˢ, applicationOctetStreamˢ);
+                for (nint j = 0; j < testʗ1.extraKeysPerFile; j++) {
+                    h.Set(fmt.Sprintf("k%v"u8, j), "v");
+                }
+                var (w, _) = fw.CreatePart(h);
+                fmt.Fprintf(w, "value %v"u8, i);
+            }
+            var errΔ1 = fw.Close(); if (errΔ1 != nil) {
+                tΔ1.Fatal(errΔ1);
+            }
+            var fr = NewReader(new multipart_test_package.bytes_ReaderжReader(bytes.NewReader(buf.Bytes())), fw.Boundary());
+            var (form, err) = fr.ReadForm((int64)1 << 10);
+            if (err == nil) {
+                var formʗ1 = form;
+                defer(() => formʗ1.RemoveAll(), ref ᒐ);
+            }
+            if (!AreEqual(err, testʗ1.wantErr)) {
+                tΔ1.Errorf("ReadForm = %v, want %v", err, testʗ1.wantErr);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -584,7 +536,7 @@ public static void TestReadFormEndlessHeaderLine(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestReadFormEndlessHeaderLine.func1")] (ж<testing.T> tΔ1) => {
             @string eol = eolᶜ;
             @string s = @"--boundary" + eol;
             s += @"Content-Disposition: form-data; name=""a""" + eol;
@@ -604,16 +556,12 @@ public static void TestReadFormEndlessHeaderLine(ж<testing.T> t) {
 
 internal partial struct neverendingReader /*num:byte*/;
 
-} partial class multipart_internal_testᴛneverendingReader {
-
-internal static (nint n, error err) Read(this neverendingReader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ neverendingReader r, slice<byte> p) {
     foreach (var i in range(len(p))) {
         p[i] = (byte)r;
     }
     return (len(p), default);
 }
-
-} partial class multipart_internal_test_package {
 
 internal partial struct BenchmarkReadForm_type /*dyn*/ {
     internal @string name;
@@ -621,9 +569,9 @@ internal partial struct BenchmarkReadForm_type /*dyn*/ {
 }
 
 public static void BenchmarkReadForm(ж<testing.B> b) {
-    foreach (var (_, vᴛ1) in range(slice<BenchmarkReadForm_type>([new(
+    foreach (var (_, vᴛ1) in range(new BenchmarkReadForm_type[]{new(
         name: "fields",
-        form: (ж<global::go.mime.multipart_package.Writer> fw, nint count) => {
+        form: [GoFunc("BenchmarkReadForm.func1")] (ж<global::go.mime.multipart_package.Writer> fw, nint count) => {
             for (nint i = 0; i < count; i++) {
                 var (w, _) = fw.CreateFormField(fmt.Sprintf("field%v"u8, i));
                 fmt.Fprintf(w, "value %v"u8, i);
@@ -631,19 +579,19 @@ public static void BenchmarkReadForm(ж<testing.B> b) {
         }
     ), new(
         name: "files",
-        form: (ж<global::go.mime.multipart_package.Writer> fw, nint count) => {
+        form: [GoFunc("BenchmarkReadForm.func2")] (ж<global::go.mime.multipart_package.Writer> fw, nint count) => {
             for (nint i = 0; i < count; i++) {
                 var (w, _) = fw.CreateFormFile(fmt.Sprintf("field%v"u8, i), fmt.Sprintf("file%v"u8, i));
                 fmt.Fprintf(w, "value %v"u8, i);
             }
         }
     )
-    ]))) {
+    }.slice())) {
         ref var test = ref heap(new BenchmarkReadForm_type(), out var Ꮡtest);
         test = vᴛ1;
 
         var testʗ1 = test;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkReadForm.func3")] (ж<testing.B> bΔ1) => {
             foreach (var (_, maxMemory) in range(slice<int64>([
                 0,
                 (int64)1 << 20
@@ -657,7 +605,7 @@ public static void BenchmarkReadForm(ж<testing.B> b) {
                     }
                 }
                 var fwʗ1 = fw;
-                bΔ1.Run(fmt.Sprintf("maxMemory=%v"u8, maxMemory), (ж<testing.B> bΔ2) => {
+                bΔ1.Run(fmt.Sprintf("maxMemory=%v"u8, maxMemory), [GoFunc("BenchmarkReadForm.func3.1")] (ж<testing.B> bΔ2) => {
                     bΔ2.ReportAllocs();
                     for (nint i = 0; i < (~bΔ2).N; i++) {
                         var fr = NewReader(new multipart_test_package.bytes_ReaderжReader(bytes.NewReader(Ꮡbuf.Value.Bytes())), fwʗ1.Boundary());

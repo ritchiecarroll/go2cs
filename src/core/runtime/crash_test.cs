@@ -34,8 +34,7 @@ using global::go.os;
 using global::go.runtime;
 using path;
 using static global::go.runtime_internal_test_package;
-using ꓸꓸꓸstring = Span<@string>;
-using static runtime_test_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class runtime_test_package {
 
@@ -107,7 +106,7 @@ partial struct buildexe {
 internal static readonly object quickˢ = (@string)"-quick"u8;
 
 internal static @string runTestProg(ж<testing.T> t, @string binary, @string name, params ꓸꓸꓸstring envʗp) {
-    var env = envʗp.sslice();
+    var env = envʗp;
 
     if (flagQuick.Value) {
         t.Skip(quickˢ);
@@ -125,7 +124,7 @@ internal static @string runTestProg(ж<testing.T> t, @string binary, @string nam
 }
 
 internal static partial @string runBuiltTestProg(ж<testing.T> t, @string exe, @string name, params ꓸꓸꓸstring envʗp) {
-    var env = envʗp.sslice();
+    var env = envʗp;
 
     t.Helper();
 
@@ -197,7 +196,8 @@ internal static (@string, error) buildTestProg(ж<testing.T> t, @string binary, 
     }
     @string name = binary;
     if (len(flags) > 0) {
-        name += "_"u8 + strings.Join(flags, "_");
+        var evalᴛ1 = strings.Join(flags, "_");
+        name += "_"u8 + evalᴛ1;
     }
     var (target, ok) = testprog.target[name, ꟷ];
     if (!ok) {
@@ -212,65 +212,63 @@ internal static (@string, error) buildTestProg(ж<testing.T> t, @string binary, 
     Ꮡtestprog.of(testprogᴛ1.ᏑMutex).Unlock();
 
     var targetʗ1 = target;
-    target.Ꮡonce.Do(() => {
-        GoFrame ᒐ = default;
-        try {
-            // Only do two "go build"'s at a time,
-            // to keep load from getting too high.
-            serializeBuild.ᐸꟷ(true);
-            defer(() => {
-                ᐸꟷ(serializeBuild);
-            }, ref ᒐ);
+    target.Ꮡonce.Do([GoFunc("buildTestProg.func1")] () => { GoFrame ᒐ = default; try {
+        // Only do two "go build"'s at a time,
+        // to keep load from getting too high.
+        serializeBuild.ᐸꟷ(true);
+        defer([GoFunc("buildTestProg.func1.1")] () => {
+            ᐸꟷ(serializeBuild);
+        }, ref ᒐ);
 
-            // Don't get confused if testenv.GoToolPath calls t.Skip.
-            targetʗ1.err = errors.New(buildingTestCalledTSkipˢ);
+        // Don't get confused if testenv.GoToolPath calls t.Skip.
+        var evalᴛ2 = errors.New(buildingTestCalledTSkipˢ);
+        targetʗ1.err = evalᴛ2;
 
-            if (asan.Enabled) {
-                flags = append(flags, (@string)"-asan");
-            }
-            if (msan.Enabled) {
-                flags = append(flags, (@string)"-msan");
-            }
-            if (race.Enabled) {
-                flags = append(flags, (@string)"-race");
-            }
+        if (asan.Enabled) {
+            flags = append(flags, (@string)"-asan");
+        }
+        if (msan.Enabled) {
+            flags = append(flags, (@string)"-msan");
+        }
+        if (race.Enabled) {
+            flags = append(flags, (@string)"-race");
+        }
 
-            @string exe = filepath.Join(dir, name + ".exe");
+        @string exe = filepath.Join(dir, name + ".exe");
 
-            var start = time.Now();
-            var cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), appendꓸꓸꓸ(slice<@string>(["build", "-o", exe]), flags).ꓸꓸꓸ);
-            t.Logf("running %v", cmd.OrTypedNil());
-            cmd.Dir = "testdata/"u8 + binary;
-            cmd = testenv.CleanCmdEnv(cmd);
+        var start = time.Now();
+        var cmd = exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), appendꓸꓸꓸ(slice<@string>(["build", "-o", exe]), flags).ꓸꓸꓸ);
+        t.Logf("running %v", cmd.OrTypedNil());
+        cmd.Dir = "testdata/"u8 + binary;
+        cmd = testenv.CleanCmdEnv(cmd);
 
-            // If tests need any experimental flags, add them here.
-            //
-            // TODO(vsaioc): Remove `goroutineleakprofile` once the feature is no longer experimental.
-            var edited = false;
-            foreach (var i in range(len(cmd.Env))) {
-                @string e = cmd.Env[i];
-                var (_, vars, okΔ1) = strings.Cut(e, goexperimentˢ); if (okΔ1) {
-                    cmd.Env[i] = "GOEXPERIMENT="u8 + vars + ",goroutineleakprofile"u8;
-                    edited = true;
-                    _ = vars;
-                }
-            }
-            if (!edited) {
-                cmd.Env = append(cmd.Env, (@string)"GOEXPERIMENT=goroutineleakprofile");
-            }
-
-            var (@out, err) = cmd.CombinedOutput();
-            if (err != nil) {
-                targetʗ1.err = fmt.Errorf("building %s %v: %v\n%s"u8, binary, flags, err, @out);
-            } else {
-                t.Logf("built %v in %v", name, time.Since(start));
-                targetʗ1.exe = exe;
-                targetʗ1.err = default;
+        // If tests need any experimental flags, add them here.
+        //
+        // TODO(vsaioc): Remove `goroutineleakprofile` once the feature is no longer experimental.
+        var edited = false;
+        foreach (var i in range(len(cmd.Env))) {
+            @string e = cmd.Env[i];
+            var (_, vars, okΔ1) = strings.Cut(e, goexperimentˢ); if (okΔ1) {
+                cmd.Env[i] = "GOEXPERIMENT="u8 + vars + ",goroutineleakprofile"u8;
+                edited = true;
+                _ = vars;
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        if (!edited) {
+            cmd.Env = append(cmd.Env, (@string)"GOEXPERIMENT=goroutineleakprofile");
+        }
+
+        var (@out, err) = cmd.CombinedOutput();
+        if (err != nil) {
+            var evalᴛ3 = fmt.Errorf("building %s %v: %v\n%s"u8, binary, flags, err, @out);
+            targetʗ1.err = evalᴛ3;
+        } else {
+            var evalᴛ4 = time.Since(start);
+            t.Logf("built %v in %v", name, evalᴛ4);
+            targetʗ1.exe = exe;
+            targetʗ1.err = default;
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     return (target.exe, target.err);
 }
@@ -616,22 +614,17 @@ public static void TestGoexitCrash(ж<testing.T> t) {
 public static partial void TestGoexitDefer(ж<testing.T> t) {
     var c = new channel<EmptyStruct>(0);
     var cʗ1 = c;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            var cʗ2 = cʗ1;
-            defer(() => {
-                var r = recover();
-                if (r != nil) {
-                    t.Errorf("non-nil recover during Goexit");
-                }
-                cʗ2.ᐸꟷ(new EmptyStruct());
-            }, ref ᒐ);
-            Δruntime.Goexit();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("TestGoexitDefer.func1")] () => { GoFrame ᒐ = default; try {
+        var cʗ2 = cʗ1;
+        defer([GoFunc("TestGoexitDefer.func1.1")] () => {
+            var r = recover();
+            if (r != nil) {
+                t.Errorf("non-nil recover during Goexit");
+            }
+            cʗ2.ᐸꟷ(new EmptyStruct());
+        }, ref ᒐ);
+        Δruntime.Goexit();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     // Note: if the defer fails to run, we will get a deadlock here
     ᐸꟷ(c);
 }
@@ -715,29 +708,29 @@ public static void TestGoexitInPanic(ж<testing.T> t) {
 // Issue 14965: Runtime panics should be of type runtime.Error
 public static void TestRuntimePanicWithRuntimeError(ж<testing.T> t) {
     var testCases = new array<Action>(6){
-        [0] = () => {
+        [0] = [GoFunc("TestRuntimePanicWithRuntimeError.func1")] () => {
             map<uint64, bool> m = default;
             m[1234] = true;
         },
-        [1] = () => {
+        [1] = [GoFunc("TestRuntimePanicWithRuntimeError.func2")] () => {
             var ch = new channel<EmptyStruct>(0);
             close(ch);
             close(ch);
         },
-        [2] = () => {
+        [2] = [GoFunc("TestRuntimePanicWithRuntimeError.func3")] () => {
             channel<EmptyStruct> ch = new channel<EmptyStruct>(0);
             close(ch);
             ch.ᐸꟷ(new EmptyStruct());
         },
-        [3] = () => {
+        [3] = [GoFunc("TestRuntimePanicWithRuntimeError.func4")] () => {
             slice<nint> s = new slice<nint>(2);
             _ = s[2];
         },
-        [4] = () => {
+        [4] = [GoFunc("TestRuntimePanicWithRuntimeError.func5")] () => {
             nint n = -1;
             _ = new channel<bool>(n);
         },
-        [5] = () => {
+        [5] = [GoFunc("TestRuntimePanicWithRuntimeError.func6")] () => {
             close((channel<bool>)(default));
         }
     };
@@ -750,19 +743,12 @@ public static void TestRuntimePanicWithRuntimeError(ж<testing.T> t) {
     }
 }
 
-internal static any /*recovered*/ panicValue(Action fn) {
-    any recovered = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            recovered = recover();
-        }, ref ᒐ);
-        fn();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return recovered;
-}
+internal static any /*recovered*/ panicValue(Action fn) { any recovered = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panicValue.func1")] () => {
+        recovered = recover();
+    }, ref ᒐ);
+    fn();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return recovered; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string panicAfterGoexitˢ => ref panicAfterGoexitˢᵇ;
@@ -913,55 +899,52 @@ internal static ref readonly @string pprofTmpdirˢ => ref pprofTmpdirˢᵇ;
 private static readonly @string pprofTmpdirˢᵇ = "PPROF_TMPDIR="u8;
 internal static readonly object missingMemProfInPprofˢ = (@string)"missing MemProf in pprof output"u8;
 
-public static void TestMemPprof(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveGoRun(new runtime_test_package.testing_TжTB(t));
+public static void TestMemPprof(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveGoRun(new runtime_test_package.testing_TжTB(t));
 
-        var (exe, err) = buildTestProg(t, testprogˢ);
-        if (err != nil) {
-            t.Fatal(err);
+    var (exe, err) = buildTestProg(t, testprogˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    (var got, err) = testenv.CleanCmdEnv(exec.Command(exe, memProfˢ)).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("testprog failed: %s, output:\n%s", err, got);
+    }
+    @string fn = strings.TrimSpace((@string)got);
+    defer(Δos.Remove, fn, ref ᒐ);
+
+    for (nint @try = 0; @try < 2; @try++) {
+        var cmd = testenv.CleanCmdEnv(exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), toolˢ, pprofˢ, allocSpaceˢ, topˢ));
+        // Check that pprof works both with and without explicit executable on command line.
+        if (@try == 0) {
+            cmd.Args = append(cmd.Args, exe, fn);
+        } else {
+            cmd.Args = append(cmd.Args, fn);
+        }
+        var found = false;
+        foreach (var (i, e) in range(cmd.Env)) {
+            if (strings.HasPrefix(e, pprofTmpdirˢ)) {
+                var evalᴛ1 = Δos.TempDir();
+                cmd.Env[i] = "PPROF_TMPDIR="u8 + evalᴛ1;
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            var evalᴛ2 = Δos.TempDir();
+            cmd.Env = append(cmd.Env, "PPROF_TMPDIR="u8 + evalᴛ2);
         }
 
-        (var got, err) = testenv.CleanCmdEnv(exec.Command(exe, memProfˢ)).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("testprog failed: %s, output:\n%s", err, got);
-        }
-        @string fn = strings.TrimSpace((@string)got);
-        defer(Δos.Remove, fn, ref ᒐ);
-
-        for (nint @try = 0; @try < 2; @try++) {
-            var cmd = testenv.CleanCmdEnv(exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), toolˢ, pprofˢ, allocSpaceˢ, topˢ));
-            // Check that pprof works both with and without explicit executable on command line.
-            if (@try == 0) {
-                cmd.Args = append(cmd.Args, exe, fn);
-            } else {
-                cmd.Args = append(cmd.Args, fn);
-            }
-            var found = false;
-            foreach (var (i, e) in range(cmd.Env)) {
-                if (strings.HasPrefix(e, pprofTmpdirˢ)) {
-                    cmd.Env[i] = "PPROF_TMPDIR="u8 + Δos.TempDir();
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                cmd.Env = append(cmd.Env, "PPROF_TMPDIR="u8 + Δos.TempDir());
-            }
-
-            var (top, errΔ1) = cmd.CombinedOutput();
-            t.Logf("%s:\n%s", cmd.Args, top);
-            if (errΔ1 != nil) {
-                t.Error(errΔ1);
-            } else if (!bytes.Contains(top, slice<byte>("MemProf"u8))) {
-                t.Error(missingMemProfInPprofˢ);
-            }
+        var (top, errΔ1) = cmd.CombinedOutput();
+        t.Logf("%s:\n%s", cmd.Args, top);
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+        } else if (!bytes.Contains(top, slice<byte>("MemProf"u8))) {
+            t.Error(missingMemProfInPprofˢ);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static ж<bool> concurrentMapTest = flag.Bool("run_concurrent_map_tests", false, "also run flaky concurrent map tests");
 
@@ -1071,38 +1054,29 @@ partial struct point {
     internal ж<nint> x, y;
 }
 
-} partial class runtime_testᴛpoint {
-
-internal static void negate(this ref point p) {
+internal static void negate⁔(/*this*/ ref point p) {
     p.x.Value = p.x.Value * -1;
     p.y.Value = p.y.Value * -1;
 }
 
-} partial class runtime_test_package {
-
 // Test for issue #10152.
-public static void TestPanicInlined(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
-            var r = recover();
-            if (r == nil) {
-                t.Fatalf("recover failed");
-            }
-            var buf = new slice<byte>(2048);
-            nint n = Δruntime.Stack(buf, false);
-            buf = buf.slice(0, n);
-            if (!bytes.Contains(buf, slice<byte>("(*point).negate("u8))) {
-                t.Fatalf("expecting stack trace to contain call to (*point).negate()");
-            }
-        }, ref ᒐ);
+public static void TestPanicInlined(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestPanicInlined.func1")] () => {
+        var r = recover();
+        if (r == nil) {
+            t.Fatalf("recover failed");
+        }
+        var buf = new slice<byte>(2048);
+        nint n = Δruntime.Stack(buf, false);
+        buf = buf.slice(0, n);
+        if (!bytes.Contains(buf, slice<byte>("(*point).negate("u8))) {
+            t.Fatalf("expecting stack trace to contain call to (*point).negate()");
+        }
+    }, ref ᒐ);
 
-        var pt = @new<point>();
-        pt.negate();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var pt = @new<point>();
+    pt.negate();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string panicRaceˢ => ref panicRaceˢᵇ;
@@ -1188,40 +1162,36 @@ internal static ref readonly @string nodecount1ˢ => ref nodecount1ˢᵇ;
 private static readonly @string nodecount1ˢᵇ = "-nodecount=1"u8;
 internal static readonly object profilerRefersToˢ = (@string)"profiler refers to ExternalCode"u8;
 
-public static void TestTimePprof(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // This test is unreliable on any system in which nanotime
-        // calls into libc.
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "aix"u8 || exprᴛ1 == "darwin"u8 || exprᴛ1 == "illumos"u8 || exprᴛ1 == "openbsd"u8 || exprᴛ1 == "solaris"u8: {
-            t.Skipf("skipping on %s because nanotime calls libc", Δruntime.GOOS);
-            break;
-        }}
-        if (race.Enabled || asan.Enabled || msan.Enabled) {
-            t.Skip(skippingOnSanitizersˢ);
-        }
-
-        // Pass GOTRACEBACK for issue #41120 to try to get more
-        // information on timeout.
-        @string fn = runTestProg(t, testprogˢ, timeProfˢ, gotracebackCrashˢ);
-        fn = strings.TrimSpace(fn);
-        defer(Δos.Remove, fn, ref ᒐ);
-
-        var cmd = testenv.CleanCmdEnv(exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), toolˢ, pprofˢ, topˢ, nodecount1ˢ, fn));
-        cmd.Env = append(cmd.Env, "PPROF_TMPDIR="u8 + Δos.TempDir());
-        var (top, err) = cmd.CombinedOutput();
-        t.Logf("%s", top);
-        if (err != nil) {
-            t.Error(err);
-        } else if (bytes.Contains(top, slice<byte>("ExternalCode"u8))) {
-            t.Error(profilerRefersToˢ);
-        }
+public static void TestTimePprof(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // This test is unreliable on any system in which nanotime
+    // calls into libc.
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "aix"u8 || exprᴛ1 == "darwin"u8 || exprᴛ1 == "illumos"u8 || exprᴛ1 == "openbsd"u8 || exprᴛ1 == "solaris"u8: {
+        t.Skipf("skipping on %s because nanotime calls libc", Δruntime.GOOS);
+        break;
+    }}
+    if (race.Enabled || asan.Enabled || msan.Enabled) {
+        t.Skip(skippingOnSanitizersˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Pass GOTRACEBACK for issue #41120 to try to get more
+    // information on timeout.
+    @string fn = runTestProg(t, testprogˢ, timeProfˢ, gotracebackCrashˢ);
+    fn = strings.TrimSpace(fn);
+    defer(Δos.Remove, fn, ref ᒐ);
+
+    var cmd = testenv.CleanCmdEnv(exec.Command(testenv.GoToolPath(new runtime_test_package.testing_TжTB(t)), toolˢ, pprofˢ, topˢ, nodecount1ˢ, fn));
+    var evalᴛ1 = Δos.TempDir();
+    cmd.Env = append(cmd.Env, "PPROF_TMPDIR="u8 + evalᴛ1);
+    var (top, err) = cmd.CombinedOutput();
+    t.Logf("%s", top);
+    if (err != nil) {
+        t.Error(err);
+    } else if (bytes.Contains(top, slice<byte>("ExternalCode"u8))) {
+        t.Error(profilerRefersToˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string abortˢ => ref abortˢᵇ;
@@ -1278,34 +1248,29 @@ public static void TestAbort(ж<testing.T> t) {
 
 // For TestRuntimePanic: test a panic in the runtime package without
 // involving the testing harness.
-[GoInit] internal static void init() {
-    GoFrame ᒐ = default;
-    try {
-        if (Δos.Getenv("GO_TEST_RUNTIME_PANIC") == "1"u8) {
-            defer(() => {
-                var r = recover(); if (r != nil) {
-                    // We expect to crash, so exit 0
-                    // to indicate failure.
-                    Δos.Exit(0);
-                }
-            }, ref ᒐ);
-            runtime_internal_test_package.PanicForTesting(default, 1);
-            // We expect to crash, so exit 0 to indicate failure.
-            Δos.Exit(0);
-        }
-        if (Δos.Getenv("GO_TEST_RUNTIME_NPE_READMEMSTATS") == "1"u8) {
-            Δruntime.ReadMemStats(nil);
-            Δos.Exit(0);
-        }
-        if (Δos.Getenv("GO_TEST_RUNTIME_NPE_FUNCMETHOD") == "1"u8) {
-            ж<Δruntime.Func> f = default;
-            _ = f.Entry();
-            Δos.Exit(0);
-        }
+[GoInit] internal static void init() { GoFrame ᒐ = default; try {
+    if (Δos.Getenv("GO_TEST_RUNTIME_PANIC") == "1"u8) {
+        defer([GoFunc("init.0.func1")] () => {
+            var r = recover(); if (r != nil) {
+                // We expect to crash, so exit 0
+                // to indicate failure.
+                Δos.Exit(0);
+            }
+        }, ref ᒐ);
+        runtime_internal_test_package.PanicForTesting(default, 1);
+        // We expect to crash, so exit 0 to indicate failure.
+        Δos.Exit(0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (Δos.Getenv("GO_TEST_RUNTIME_NPE_READMEMSTATS") == "1"u8) {
+        Δruntime.ReadMemStats(nil);
+        Δos.Exit(0);
+    }
+    if (Δos.Getenv("GO_TEST_RUNTIME_NPE_FUNCMETHOD") == "1"u8) {
+        ж<Δruntime.Func> f = default;
+        _ = f.Entry();
+        Δos.Exit(0);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testRunTestRuntimePanicˢ => ref testRunTestRuntimePanicˢᵇ;
@@ -1625,10 +1590,10 @@ public static void TestFinalizerOrCleanupDeadlock(ж<testing.T> t) {
             progName = cleanupˢ;
             want = runtimeRunCleanupsˢ;
         }
-        t.Run(progName, (ж<testing.T> tΔ1) => {
+        t.Run(progName, [GoFunc("TestFinalizerOrCleanupDeadlock.func1")] (ж<testing.T> tΔ1) => {
             // The runtime.runFinalizers/runtime.runCleanups frame should appear in panics, even if
             // runtime frames are normally hidden (GOTRACEBACK=all).
-            tΔ1.Run(panicˢ, (ж<testing.T> tΔ2) => {
+            tΔ1.Run(panicˢ, [GoFunc("TestFinalizerOrCleanupDeadlock.func1.1")] (ж<testing.T> tΔ2) => {
                 tΔ2.Parallel();
                 @string output = runTestProg(tΔ2, testprogˢ, progName + "Deadlock"u8, gotracebackAllˢ, goTestFinalizerDeadlockˢ);
                 @string wantΔ1 = want + "()"u8;
@@ -1639,7 +1604,7 @@ public static void TestFinalizerOrCleanupDeadlock(ж<testing.T> t) {
 
             // The runtime.runFinalizers/runtime.Cleanups frame should appear in runtime.Stack,
             // even though runtime frames are normally hidden.
-            tΔ1.Run(stackˢ, (ж<testing.T> tΔ3) => {
+            tΔ1.Run(stackˢ, [GoFunc("TestFinalizerOrCleanupDeadlock.func1.2")] (ж<testing.T> tΔ3) => {
                 tΔ3.Parallel();
                 @string output = runTestProg(tΔ3, testprogˢ, progName + "Deadlock"u8, goTestFinalizerDeadlockˢ2);
                 @string wantΔ2 = want + "()"u8;
@@ -1650,7 +1615,7 @@ public static void TestFinalizerOrCleanupDeadlock(ж<testing.T> t) {
 
             // The runtime.runFinalizers/runtime.Cleanups frame should appear in goroutine
             // profiles.
-            tΔ1.Run(pprofProtoˢ, (ж<testing.T> tΔ4) => {
+            tΔ1.Run(pprofProtoˢ, [GoFunc("TestFinalizerOrCleanupDeadlock.func1.3")] (ж<testing.T> tΔ4) => {
                 tΔ4.Parallel();
                 @string output = runTestProg(tΔ4, testprogˢ, progName + "Deadlock"u8, goTestFinalizerDeadlockˢ3);
 
@@ -1676,7 +1641,7 @@ public static void TestFinalizerOrCleanupDeadlock(ж<testing.T> t) {
 
             // The runtime.runFinalizers/runtime.runCleanups frame should appear in goroutine
             // profiles (debug=1).
-            tΔ1.Run(pprofDebug1ˢ, (ж<testing.T> tΔ5) => {
+            tΔ1.Run(pprofDebug1ˢ, [GoFunc("TestFinalizerOrCleanupDeadlock.func1.4")] (ж<testing.T> tΔ5) => {
                 tΔ5.Parallel();
                 @string output = runTestProg(tΔ5, testprogˢ, progName + "Deadlock"u8, goTestFinalizerDeadlockˢ4);
                 @string wantΔ3 = want + "+"u8;
@@ -1687,7 +1652,7 @@ public static void TestFinalizerOrCleanupDeadlock(ж<testing.T> t) {
 
             // The runtime.runFinalizers/runtime.runCleanups frame should appear in goroutine
             // profiles (debug=2).
-            tΔ1.Run(pprofDebug2ˢ, (ж<testing.T> tΔ6) => {
+            tΔ1.Run(pprofDebug2ˢ, [GoFunc("TestFinalizerOrCleanupDeadlock.func1.5")] (ж<testing.T> tΔ6) => {
                 tΔ6.Parallel();
                 @string output = runTestProg(tΔ6, testprogˢ, progName + "Deadlock"u8, goTestFinalizerDeadlockˢ5);
                 @string wantΔ4 = want + "()"u8;
@@ -1710,7 +1675,7 @@ public static void TestSynctestCondSignalFromNoBubble(ж<testing.T> t) {
         "SynctestCond/signal/other_bubble",
         "SynctestCond/broadcast/other_bubble"
     ]))) {
-        t.Run(test, (ж<testing.T> tΔ1) => {
+        t.Run(test, [GoFunc("TestSynctestCondSignalFromNoBubble.func1")] (ж<testing.T> tΔ1) => {
             @string output = runTestProg(tΔ1, testprogˢ, test);
             @string want = fatalErrorSemaphoreWakeˢ;
             if (!strings.Contains(output, want)) {

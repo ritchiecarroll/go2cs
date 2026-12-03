@@ -28,7 +28,7 @@ internal partial struct importerTest {
     internal nint gccgoVersion; // minimum gccgo version (0 => any)
 }
 
-internal static void runImporterTest(ж<testing.T> t, Func<map<@string, ж<types.Package>>, @string, @string, Func<@string, (io.ReadCloser, error)>, (ж<types.Package>, error)> imp, map<ж<types.Package>, global::go.go.@internal.gccgoimporter_package.InitData> initmap, ж<importerTest> Ꮡtest) {
+internal static void runImporterTest(ж<testing.T> t, global::go.go.@internal.gccgoimporter_package.Importer imp, map<ж<types.Package>, global::go.go.@internal.gccgoimporter_package.InitData> initmap, ж<importerTest> Ꮡtest) {
     ref var test = ref Ꮡtest.DerefOrNull();
 
     var (pkg, err) = imp(new map<@string, ж<types.Package>>(), test.pkgpath, ".", default);
@@ -82,7 +82,7 @@ internal static void runImporterTest(ж<testing.T> t, Func<map<@string, ж<types
 
 // When adding tests to this list, be sure to set the 'gccgoVersion'
 // field if the testcases uses a "recent" Go addition (ex: aliases).
-internal static array<importerTest> importerTests = new importerTest[]{
+internal static array<importerTest> importerTests = array<importerTest>([
     new(pkgpath: "pointer", name: "Int8Ptr", want: "type Int8Ptr *int8"),
     new(pkgpath: "complexnums", name: "NN", want: "const NN untyped complex", wantval: "(-1 + -1i)"),
     new(pkgpath: "complexnums", name: "NP", want: "const NP untyped complex", wantval: "(-1 + 1i)"),
@@ -106,7 +106,7 @@ internal static array<importerTest> importerTests = new importerTest[]{
     new(pkgpath: "issue31540", name: "S", gccgoVersion: 7, want: "type S struct{b int; map[Y]Z}"), // should want "type S struct{b int; A2}" (issue  #44410)
     new(pkgpath: "issue34182", name: "T1", want: "type T1 struct{f *T2}"),
     new(pkgpath: "notinheap", name: "S", want: "type S struct{}")
-}.array();
+]);
 
 public static void TestGoxImporter(ж<testing.T> t) {
     testenv.MustHaveExec(new gccgoimporter_internal_test_package.testing_TжTB(t));

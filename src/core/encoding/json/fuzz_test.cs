@@ -32,12 +32,12 @@ public static void FuzzUnmarshalJSON(ж<testing.F> Ꮡf) {
 }
 """u8.Raw()));
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
-        foreach (var (_, typ) in range(slice<Func<any>>([
-            () => @new<any>(),
-            () => @new<map<@string, any>>(),
-            () => @new<slice<any>>()
-        ]))) {
+    Ꮡf.Fuzz([GoFunc("FuzzUnmarshalJSON.func1")] (ж<testing.T> t, slice<byte> b) => {
+        foreach (var (_, typ) in range(new Func<any>[]{
+            [GoFunc("FuzzUnmarshalJSON.func1.1")] () => @new<any>(),
+            [GoFunc("FuzzUnmarshalJSON.func1.2")] () => @new<map<@string, any>>(),
+            [GoFunc("FuzzUnmarshalJSON.func1.3")] () => @new<slice<any>>()
+        }.slice())) {
             var i = typ();
             {
                 var errΔ1 = Unmarshal(b, i); if (errΔ1 != nil) {
@@ -80,7 +80,7 @@ public static void FuzzDecoderToken(ж<testing.F> Ꮡf) {
 }
 """u8.Raw()));
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
+    Ꮡf.Fuzz([GoFunc("FuzzDecoderToken.func1")] (ж<testing.T> t, slice<byte> b) => {
         var r = bytes.NewReader(b);
         var d = NewDecoder(new json_test_package.bytes_ReaderжReader(r));
         for (;;) {

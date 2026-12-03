@@ -31,18 +31,18 @@ partial struct testImagesᴛ1 /*dyn*/ {
     internal Func<image> image;
 }
 internal static slice<testImagesᴛ1> testImages;
-internal static void initᴛtestImages() { testImages = [
-    new("rgba", () => new image_internal_test_package.image_RGBAжimage(NewRGBA(Rect(0, 0, 10, 10)))),
-    new("rgba64", () => new image_internal_test_package.image_RGBA64жimage(NewRGBA64(Rect(0, 0, 10, 10)))),
-    new("nrgba", () => new image_internal_test_package.image_NRGBAжimage(NewNRGBA(Rect(0, 0, 10, 10)))),
-    new("nrgba64", () => new image_internal_test_package.image_NRGBA64жimage(NewNRGBA64(Rect(0, 0, 10, 10)))),
-    new("alpha", () => new image_internal_test_package.image_Alphaжimage(NewAlpha(Rect(0, 0, 10, 10)))),
-    new("alpha16", () => new image_internal_test_package.image_Alpha16жimage(NewAlpha16(Rect(0, 0, 10, 10)))),
-    new("gray", () => new image_internal_test_package.image_Grayжimage(NewGray(Rect(0, 0, 10, 10)))),
-    new("gray16", () => new image_internal_test_package.image_Gray16жimage(NewGray16(Rect(0, 0, 10, 10)))),
-    new("paletted", () => new image_internal_test_package.image_Palettedжimage(NewPaletted(Rect(0, 0, 10, 10), new color.Palette(new color.Color[]{new image_test_package.image_UniformжColor(Transparent), new image_test_package.image_UniformжColor(go.image_package.Opaque)
+internal static void initᴛtestImages() { testImages = new testImagesᴛ1[]{
+    new("rgba", [GoFunc("init.func1")] () => new image_internal_test_package.image_RGBAжimage(NewRGBA(Rect(0, 0, 10, 10)))),
+    new("rgba64", [GoFunc("init.func2")] () => new image_internal_test_package.image_RGBA64жimage(NewRGBA64(Rect(0, 0, 10, 10)))),
+    new("nrgba", [GoFunc("init.func3")] () => new image_internal_test_package.image_NRGBAжimage(NewNRGBA(Rect(0, 0, 10, 10)))),
+    new("nrgba64", [GoFunc("init.func4")] () => new image_internal_test_package.image_NRGBA64жimage(NewNRGBA64(Rect(0, 0, 10, 10)))),
+    new("alpha", [GoFunc("init.func5")] () => new image_internal_test_package.image_Alphaжimage(NewAlpha(Rect(0, 0, 10, 10)))),
+    new("alpha16", [GoFunc("init.func6")] () => new image_internal_test_package.image_Alpha16жimage(NewAlpha16(Rect(0, 0, 10, 10)))),
+    new("gray", [GoFunc("init.func7")] () => new image_internal_test_package.image_Grayжimage(NewGray(Rect(0, 0, 10, 10)))),
+    new("gray16", [GoFunc("init.func8")] () => new image_internal_test_package.image_Gray16жimage(NewGray16(Rect(0, 0, 10, 10)))),
+    new("paletted", [GoFunc("init.func9")] () => new image_internal_test_package.image_Palettedжimage(NewPaletted(Rect(0, 0, 10, 10), new color.Palette(new color.Color[]{new image_test_package.image_UniformжColor(Transparent), new image_test_package.image_UniformжColor(go.image_package.Opaque)
         }.slice()))))
-]; }
+}.slice(); }
 
 public static void TestImage(ж<testing.T> t) {
     foreach (var (_, tc) in range(testImages)) {
@@ -51,12 +51,16 @@ public static void TestImage(ж<testing.T> t) {
             t.Errorf("%T: want bounds %v, got %v", m, Rect(0, 0, 10, 10), m.Bounds());
             continue;
         }
-        if (!cmp(m.ColorModel(), new image_test_package.image_UniformжColor(Transparent), m.At(6, 3))) {
+        var evalᴛ1 = m.ColorModel();
+        var evalᴛ2 = m.At(6, 3);
+        if (!cmp(evalᴛ1, new image_test_package.image_UniformжColor(Transparent), evalᴛ2)) {
             t.Errorf("%T: at (6, 3), want a zero color, got %v", m, m.At(6, 3));
             continue;
         }
         m.Set(6, 3, new image_test_package.image_UniformжColor(go.image_package.Opaque));
-        if (!cmp(m.ColorModel(), new image_test_package.image_UniformжColor(go.image_package.Opaque), m.At(6, 3))) {
+        var evalᴛ3 = m.ColorModel();
+        var evalᴛ4 = m.At(6, 3);
+        if (!cmp(evalᴛ3, new image_test_package.image_UniformжColor(go.image_package.Opaque), evalᴛ4)) {
             t.Errorf("%T: at (6, 3), want a non-zero color, got %v", m, m.At(6, 3));
             continue;
         }
@@ -69,16 +73,22 @@ public static void TestImage(ж<testing.T> t) {
             t.Errorf("%T: sub-image want bounds %v, got %v", m, Rect(3, 2, 9, 8), m.Bounds());
             continue;
         }
-        if (!cmp(m.ColorModel(), new image_test_package.image_UniformжColor(go.image_package.Opaque), m.At(6, 3))) {
+        var evalᴛ5 = m.ColorModel();
+        var evalᴛ6 = m.At(6, 3);
+        if (!cmp(evalᴛ5, new image_test_package.image_UniformжColor(go.image_package.Opaque), evalᴛ6)) {
             t.Errorf("%T: sub-image at (6, 3), want a non-zero color, got %v", m, m.At(6, 3));
             continue;
         }
-        if (!cmp(m.ColorModel(), new image_test_package.image_UniformжColor(Transparent), m.At(3, 3))) {
+        var evalᴛ7 = m.ColorModel();
+        var evalᴛ8 = m.At(3, 3);
+        if (!cmp(evalᴛ7, new image_test_package.image_UniformжColor(Transparent), evalᴛ8)) {
             t.Errorf("%T: sub-image at (3, 3), want a zero color, got %v", m, m.At(3, 3));
             continue;
         }
         m.Set(3, 3, new image_test_package.image_UniformжColor(go.image_package.Opaque));
-        if (!cmp(m.ColorModel(), new image_test_package.image_UniformжColor(go.image_package.Opaque), m.At(3, 3))) {
+        var evalᴛ9 = m.ColorModel();
+        var evalᴛ10 = m.At(3, 3);
+        if (!cmp(evalᴛ9, new image_test_package.image_UniformжColor(go.image_package.Opaque), evalᴛ10)) {
             t.Errorf("%T: sub-image at (3, 3), want a non-zero color, got %v", m, m.At(3, 3));
             continue;
         }
@@ -97,61 +107,54 @@ internal partial struct TestNewXxxBadRectangle_testCases /*dyn*/ {
 
 public static void TestNewXxxBadRectangle(ж<testing.T> t) {
     // call calls f(r) and reports whether it ran without panicking.
-    bool /*ok*/ call(Action<global::go.image_package.Rectangle> f, global::go.image_package.Rectangle r) {
-        bool ok = default;
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                if (recover() != nil) {
-                    ok = false;
-                }
-            }, ref ᒐ);
-            f(r);
-            ok = true; goto ᒐdone;
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-        ᒐdone: return ok;
-    }
+    [GoFunc("TestNewXxxBadRectangle.func1")] bool /*ok*/ call(Action<global::go.image_package.Rectangle> f, global::go.image_package.Rectangle r) { bool ok = default; GoFrame ᒐ = default; try {
+        defer([GoFunc("TestNewXxxBadRectangle.func1.1")] () => {
+            if (recover() != nil) {
+                ok = false;
+            }
+        }, ref ᒐ);
+        f(r);
+        ok = true; goto ᒐdone;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return ok; }
 
-    var testCases = slice<TestNewXxxBadRectangle_testCases>([
-        new("RGBA", (global::go.image_package.Rectangle r) => {
+    var testCases = new TestNewXxxBadRectangle_testCases[]{
+        new("RGBA", [GoFunc("TestNewXxxBadRectangle.func2")] (global::go.image_package.Rectangle r) => {
             NewRGBA(r);
         }),
-        new("RGBA64", (global::go.image_package.Rectangle r) => {
+        new("RGBA64", [GoFunc("TestNewXxxBadRectangle.func3")] (global::go.image_package.Rectangle r) => {
             NewRGBA64(r);
         }),
-        new("NRGBA", (global::go.image_package.Rectangle r) => {
+        new("NRGBA", [GoFunc("TestNewXxxBadRectangle.func4")] (global::go.image_package.Rectangle r) => {
             NewNRGBA(r);
         }),
-        new("NRGBA64", (global::go.image_package.Rectangle r) => {
+        new("NRGBA64", [GoFunc("TestNewXxxBadRectangle.func5")] (global::go.image_package.Rectangle r) => {
             NewNRGBA64(r);
         }),
-        new("Alpha", (global::go.image_package.Rectangle r) => {
+        new("Alpha", [GoFunc("TestNewXxxBadRectangle.func6")] (global::go.image_package.Rectangle r) => {
             NewAlpha(r);
         }),
-        new("Alpha16", (global::go.image_package.Rectangle r) => {
+        new("Alpha16", [GoFunc("TestNewXxxBadRectangle.func7")] (global::go.image_package.Rectangle r) => {
             NewAlpha16(r);
         }),
-        new("Gray", (global::go.image_package.Rectangle r) => {
+        new("Gray", [GoFunc("TestNewXxxBadRectangle.func8")] (global::go.image_package.Rectangle r) => {
             NewGray(r);
         }),
-        new("Gray16", (global::go.image_package.Rectangle r) => {
+        new("Gray16", [GoFunc("TestNewXxxBadRectangle.func9")] (global::go.image_package.Rectangle r) => {
             NewGray16(r);
         }),
-        new("CMYK", (global::go.image_package.Rectangle r) => {
+        new("CMYK", [GoFunc("TestNewXxxBadRectangle.func10")] (global::go.image_package.Rectangle r) => {
             NewCMYK(r);
         }),
-        new("Paletted", (global::go.image_package.Rectangle r) => {
+        new("Paletted", [GoFunc("TestNewXxxBadRectangle.func11")] (global::go.image_package.Rectangle r) => {
             NewPaletted(r, new color.Palette(new color.Color[]{color.Black, color.White}.slice()));
         }),
-        new("YCbCr", (global::go.image_package.Rectangle r) => {
+        new("YCbCr", [GoFunc("TestNewXxxBadRectangle.func12")] (global::go.image_package.Rectangle r) => {
             NewYCbCr(r, YCbCrSubsampleRatio422);
         }),
-        new("NYCbCrA", (global::go.image_package.Rectangle r) => {
+        new("NYCbCrA", [GoFunc("TestNewXxxBadRectangle.func13")] (global::go.image_package.Rectangle r) => {
             NewNYCbCrA(r, YCbCrSubsampleRatio444);
         })
-    ]);
+    }.slice();
 
     foreach (var (_, tc) in range(testCases)) {
         // Calling NewXxx(r) should fail (panic, since NewXxx doesn't return an
@@ -224,7 +227,7 @@ internal partial interface TestRGBA64Image_type /*dyn*/ {
 
 public static void TestRGBA64Image(ж<testing.T> t) {
     // memset sets every element of s to v.
-    void memset(slice<byte> s, byte v) {
+    [GoFunc("TestRGBA64Image.func1")] void memset(slice<byte> s, byte v) {
         foreach (var i in range(len(s))) {
             s[i] = v;
         }
@@ -303,7 +306,7 @@ public static void BenchmarkAt(ж<testing.B> b) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        b.Run(tc.name, (ж<testing.B> bΔ1) => {
+        b.Run(tc.name, [GoFunc("BenchmarkAt.func1")] (ж<testing.B> bΔ1) => {
             var m = tcʗ1.image();
             bΔ1.ReportAllocs();
             bΔ1.ResetTimer();
@@ -322,7 +325,7 @@ public static void BenchmarkSet(ж<testing.B> b) {
 
         var cʗ1 = c;
         var tcʗ1 = tc;
-        b.Run(tc.name, (ж<testing.B> bΔ1) => {
+        b.Run(tc.name, [GoFunc("BenchmarkSet.func1")] (ж<testing.B> bΔ1) => {
             var m = tcʗ1.image();
             bΔ1.ReportAllocs();
             bΔ1.ResetTimer();

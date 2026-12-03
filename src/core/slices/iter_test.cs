@@ -22,14 +22,20 @@ public static void TestAll(ж<testing.T> t) {
         nint ei = 0;
         nint ev = 0;
         nint cnt = 0;
-        foreach (var (i, v) in range<nint, nint>(All<slice<nint>, nint>(s).Invoke)) {
+        // for i, v := range All(s)
+        var seqᴛ1 = All<slice<nint>, nint>(s);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("TestAll-range1")] (nint i, nint v) => {
+            rangeᴛ1.Enter();
             if (i != ei || v != ev) {
                 t.Errorf("at iteration %d got %d, %d want %d, %d", cnt, i, v, ei, ev);
             }
             ei++;
             ev++;
             cnt++;
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (cnt != size) {
             t.Errorf("read %d values expected %d", cnt, size);
         }
@@ -47,14 +53,20 @@ public static void TestBackward(ж<testing.T> t) {
         nint ei = size - 1;
         nint ev = size - 1;
         nint cnt = 0;
-        foreach (var (i, v) in range<nint, nint>(Backward<slice<nint>, nint>(s).Invoke)) {
+        // for i, v := range Backward(s)
+        var seqᴛ1 = Backward<slice<nint>, nint>(s);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("TestBackward-range1")] (nint i, nint v) => {
+            rangeᴛ1.Enter();
             if (i != ei || v != ev) {
                 t.Errorf("at iteration %d got %d, %d want %d, %d", cnt, i, v, ei, ev);
             }
             ei--;
             ev--;
             cnt++;
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (cnt != size) {
             t.Errorf("read %d values expected %d", cnt, size);
         }
@@ -71,13 +83,19 @@ public static void TestValues(ж<testing.T> t) {
         }
         nint ev = 0;
         nint cnt = 0;
-        foreach (var v in range<nint>(Values<slice<nint>, nint>(s).Invoke)) {
+        // for v := range Values(s)
+        var seqᴛ1 = Values<slice<nint>, nint>(s);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("TestValues-range1")] (nint v) => {
+            rangeᴛ1.Enter();
             if (v != ev) {
                 t.Errorf("at iteration %d got %d want %d", cnt, v, ev);
             }
             ev++;
             cnt++;
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         if (cnt != size) {
             t.Errorf("read %d values expected %d", cnt, size);
         }
@@ -143,15 +161,15 @@ public static void TestValuesCollect(ж<testing.T> t) {
 public static void TestSorted(ж<testing.T> t) {
     var s = Sorted(Values<slice<nint>, nint>(ints[..]));
     if (!IsSorted<slice<nint>, nint>(s)) {
-        t.Errorf("sorted %v", ints);
+        t.Errorf("sorted %v", ints.Clone());
         t.Errorf("   got %v", s);
     }
 }
 
 public static void TestSortedFunc(ж<testing.T> t) {
-    var s = SortedFunc(Values<slice<nint>, nint>(ints[..]), (nint a, nint b) => a - b);
+    var s = SortedFunc(Values<slice<nint>, nint>(ints[..]), [GoFunc("TestSortedFunc.func1")] (nint a, nint b) => a - b);
     if (!IsSorted<slice<nint>, nint>(s)) {
-        t.Errorf("sorted %v", ints);
+        t.Errorf("sorted %v", ints.Clone());
         t.Errorf("   got %v", s);
     }
 }
@@ -174,11 +192,21 @@ public static void TestSortedStableFunc(ж<testing.T> t) {
     }
 
     // iterVal converts a Seq2 to a Seq.
-    iter.Seq<intPair> iterVal(iter.Seq2<nint, intPair> seq) => (iter.Seq<intPair>)((Func<intPair, bool> yield) => {
-            foreach (var (_, v) in range<nint, intPair>(seq.Invoke)) {
+    [GoFunc("TestSortedStableFunc.func1")] iter.Seq<intPair> iterVal(iter.Seq2<nint, intPair> seq) => (iter.Seq<intPair>)([GoFunc("TestSortedStableFunc.func1.1")] (Func<intPair, bool> yield) => {
+            // for _, v := range seq
+            var rangeᴛ1 = new golib.RangeFuncState();
+            nint nextᴛ1 = default;
+            seq([GoFunc("TestSortedStableFunc.func1.1-range1")] (nint _, intPair v) => {
+                rangeᴛ1.Enter();
                 if (!yield(v)) {
-                    return;
+                    nextᴛ1 = -1;
+                    return rangeᴛ1.Break();
                 }
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+            if (nextᴛ1 == -1) {
+                return;
             }
         });
 
@@ -243,24 +271,30 @@ public static void TestChunk(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
-            slice<slice<nint>> chunks = default;
-            foreach (var c in range<slice<nint>>(Chunk<slice<nint>, nint>(tcʗ1.s, tcʗ1.n).Invoke)) {
-                chunks = append(chunks, c);
+        t.Run(tc.name, [GoFunc("TestChunk.func1")] (ж<testing.T> tΔ1) => {
+            ref var chunks = ref heap<slice<slice<nint>>>(out var Ꮡchunks);
+            // for c := range Chunk(tc.s, tc.n)
+            var seqᴛ1 = Chunk<slice<nint>, nint>(tcʗ1.s, tcʗ1.n);
+            var rangeᴛ1 = new golib.RangeFuncState();
+            seqᴛ1([GoFunc("TestChunk.func1-range1")] (slice<nint> c) => {
+                rangeᴛ1.Enter();
+                Ꮡchunks.ValueSlot = append(Ꮡchunks.ValueSlot, c);
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+
+            if (!chunkEqual<slice<nint>, nint>(Ꮡchunks.ValueSlot, tcʗ1.chunks)) {
+                tΔ1.Errorf("Chunk(%v, %d) = %v, want %v", tcʗ1.s, tcʗ1.n, Ꮡchunks.ValueSlot, tcʗ1.chunks);
             }
 
-            if (!chunkEqual<slice<nint>, nint>(chunks, tcʗ1.chunks)) {
-                tΔ1.Errorf("Chunk(%v, %d) = %v, want %v", tcʗ1.s, tcʗ1.n, chunks, tcʗ1.chunks);
-            }
-
-            if (len(chunks) == 0) {
+            if (len(Ꮡchunks.ValueSlot) == 0) {
                 return;
             }
 
             // Verify that appending to the end of the first chunk does not
             // clobber the beginning of the next chunk.
             var s = Clone<slice<nint>, nint>(tcʗ1.s);
-            chunks[0] = append(chunks[0], (nint)(-1));
+            Ꮡchunks.ValueSlot[0] = append(Ꮡchunks.ValueSlot[0], (nint)(-1));
             if (!Equal<slice<nint>, nint>(s, tcʗ1.s)) {
                 tΔ1.Errorf("slice was clobbered: %v, want %v", s, tcʗ1.s);
             }
@@ -286,7 +320,7 @@ public static void TestChunkPanics(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        if (!panics(() => {
+        if (!panics([GoFunc("TestChunkPanics.func1")] () => {
             _ = Chunk<slice<EmptyStruct>, EmptyStruct>(testʗ1.x, testʗ1.n);
         })) {
             t.Errorf("Chunk %s: got no panic, want panic", test.name);
@@ -296,15 +330,21 @@ public static void TestChunkPanics(ж<testing.T> t) {
 
 public static void TestChunkRange(ж<testing.T> t) {
     // Verify Chunk iteration can be stopped.
-    slice<slice<nint>> got = default;
-    foreach (var c in range<slice<nint>>(Chunk<slice<nint>, nint>(slice<nint>([1, 2, 3, 4, -100]), 2).Invoke)) {
-        if (len(got) == 2) {
+    ref var got = ref heap<slice<slice<nint>>>(out var Ꮡgot);
+    // for c := range Chunk([]int{…}, 2)
+    var seqᴛ1 = Chunk<slice<nint>, nint>(slice<nint>([1, 2, 3, 4, -100]), 2);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("TestChunkRange-range1")] (slice<nint> c) => {
+        rangeᴛ1.Enter();
+        if (len(Ꮡgot.ValueSlot) == 2) {
             // Found enough values, break early.
-            break;
+            return rangeᴛ1.Break();
         }
 
-        got = append(got, c);
-    }
+        Ꮡgot.ValueSlot = append(Ꮡgot.ValueSlot, c);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 
     var want = slice<slice<nint>>([[1, 2], [3, 4]]); if (!chunkEqual<slice<nint>, nint>(got, want)) {
         t.Errorf("Chunk iteration did not stop, got %v, want %v", got, want);

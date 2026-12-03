@@ -8,6 +8,9 @@ global using static global::go.archive.tar_package;
 global using static global::go.archive.tar_internal_test_package;
 
 // <ImportedTypeAliases>
+using fs = go.io.fs_package;
+using io = go.io_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;

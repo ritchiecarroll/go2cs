@@ -13,7 +13,6 @@ using strconv = strconv_package;
 using strings = strings_package;
 using testing = testing_package;
 using static go.compress.lzw_package;
-using static lzw_internal_test_package;
 
 partial class lzw_internal_test_package {
 
@@ -83,126 +82,112 @@ internal static slice<lzwTest> lzwTests = [
     )
 ];
 
-public static void TestReader(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref heap(new bytes.Buffer(), out var Ꮡb);
-        foreach (var (_, tt) in range(lzwTests)) {
-            var d = strings.Split(tt.desc, ";");
-            global::go.compress.lzw_package.Order order = default;
-            var exprᴛ1 = d[1];
-            switch (ᐧ) {
-            case {} when exprᴛ1 == "LSB"u8: {
-                order = LSB;
-                break;
+public static void TestReader(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var b = ref heap(new bytes.Buffer(), out var Ꮡb);
+    foreach (var (_, tt) in range(lzwTests)) {
+        var d = strings.Split(tt.desc, ";");
+        global::go.compress.lzw_package.Order order = default;
+        var exprᴛ1 = d[1];
+        switch (ᐧ) {
+        case {} when exprᴛ1 == "LSB"u8: {
+            order = LSB;
+            break;
+        }
+        case {} when exprᴛ1 == "MSB"u8: {
+            order = MSB;
+            break;
+        }
+        default: {
+            t.Errorf("%s: bad order %q", tt.desc, d[1]);
+            break;
+        }}
+        var (litWidth, _) = strconv.Atoi(d[2]);
+        var rc = NewReader(new lzw_internal_test_package.strings_ReaderжReader(strings.NewReader(tt.compressed)), order, litWidth);
+        var rcʗ1 = rc;
+        defer(() => rcʗ1.Close(), ref ᒐ);
+        b.Reset();
+        var (n, err) = io.Copy(new lzw_internal_test_package.bytes_BufferжWriter(Ꮡb), rc);
+        @string s = Ꮡb.String();
+        if (err != nil) {
+            if (!AreEqual(err, tt.err)) {
+                t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err);
             }
-            case {} when exprᴛ1 == "MSB"u8: {
-                order = MSB;
-                break;
-            }
-            default: {
-                t.Errorf("%s: bad order %q", tt.desc, d[1]);
-                break;
-            }}
-            var (litWidth, _) = strconv.Atoi(d[2]);
-            var rc = NewReader(new lzw_internal_test_package.strings_ReaderжReader(strings.NewReader(tt.compressed)), order, litWidth);
-            var rcʗ1 = rc;
-            defer(() => rcʗ1.Close(), ref ᒐ);
-            b.Reset();
-            var (n, err) = io.Copy(new lzw_internal_test_package.bytes_BufferжWriter(Ꮡb), rc);
-            @string s = Ꮡb.String();
-            if (err != nil) {
-                if (!AreEqual(err, tt.err)) {
-                    t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err);
+            if (AreEqual(err, io.ErrUnexpectedEOF)) {
+                // Even if the input is truncated, we should still return the
+                // partial decoded result.
+                if (n == 0 || !strings.HasPrefix(tt.raw, s)) {
+                    t.Errorf("got %d bytes (%q), want a non-empty prefix of %q", n, s, tt.raw);
                 }
-                if (AreEqual(err, io.ErrUnexpectedEOF)) {
-                    // Even if the input is truncated, we should still return the
-                    // partial decoded result.
-                    if (n == 0 || !strings.HasPrefix(tt.raw, s)) {
-                        t.Errorf("got %d bytes (%q), want a non-empty prefix of %q", n, s, tt.raw);
-                    }
-                }
-                continue;
             }
-            if (s != tt.raw) {
-                t.Errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, len(tt.raw), tt.raw);
-            }
+            continue;
+        }
+        if (s != tt.raw) {
+            t.Errorf("%s: got %d-byte %q want %d-byte %q", tt.desc, n, s, len(tt.raw), tt.raw);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestReaderReset(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref heap(new bytes.Buffer(), out var Ꮡb);
-        foreach (var (_, tt) in range(lzwTests)) {
-            var d = strings.Split(tt.desc, ";");
-            global::go.compress.lzw_package.Order order = default;
-            var exprᴛ1 = d[1];
-            switch (ᐧ) {
-            case {} when exprᴛ1 == "LSB"u8: {
-                order = LSB;
-                break;
+public static void TestReaderReset(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var b = ref heap(new bytes.Buffer(), out var Ꮡb);
+    foreach (var (_, tt) in range(lzwTests)) {
+        var d = strings.Split(tt.desc, ";");
+        global::go.compress.lzw_package.Order order = default;
+        var exprᴛ1 = d[1];
+        switch (ᐧ) {
+        case {} when exprᴛ1 == "LSB"u8: {
+            order = LSB;
+            break;
+        }
+        case {} when exprᴛ1 == "MSB"u8: {
+            order = MSB;
+            break;
+        }
+        default: {
+            t.Errorf("%s: bad order %q", tt.desc, d[1]);
+            break;
+        }}
+        var (litWidth, _) = strconv.Atoi(d[2]);
+        var rc = NewReader(new lzw_internal_test_package.strings_ReaderжReader(strings.NewReader(tt.compressed)), order, litWidth);
+        var rcʗ1 = rc;
+        defer(() => rcʗ1.Close(), ref ᒐ);
+        b.Reset();
+        var (n, err) = io.Copy(new lzw_internal_test_package.bytes_BufferжWriter(Ꮡb), rc);
+        var b1 = b.Bytes();
+        if (err != nil) {
+            if (!AreEqual(err, tt.err)) {
+                t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err);
             }
-            case {} when exprᴛ1 == "MSB"u8: {
-                order = MSB;
-                break;
-            }
-            default: {
-                t.Errorf("%s: bad order %q", tt.desc, d[1]);
-                break;
-            }}
-            var (litWidth, _) = strconv.Atoi(d[2]);
-            var rc = NewReader(new lzw_internal_test_package.strings_ReaderжReader(strings.NewReader(tt.compressed)), order, litWidth);
-            var rcʗ1 = rc;
-            defer(() => rcʗ1.Close(), ref ᒐ);
-            b.Reset();
-            var (n, err) = io.Copy(new lzw_internal_test_package.bytes_BufferжWriter(Ꮡb), rc);
-            var b1 = b.Bytes();
-            if (err != nil) {
-                if (!AreEqual(err, tt.err)) {
-                    t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, tt.err);
+            if (AreEqual(err, io.ErrUnexpectedEOF)) {
+                // Even if the input is truncated, we should still return the
+                // partial decoded result.
+                if (n == 0 || !strings.HasPrefix(tt.raw, Ꮡb.String())) {
+                    t.Errorf("got %d bytes (%q), want a non-empty prefix of %q", n, Ꮡb.String(), tt.raw);
                 }
-                if (AreEqual(err, io.ErrUnexpectedEOF)) {
-                    // Even if the input is truncated, we should still return the
-                    // partial decoded result.
-                    if (n == 0 || !strings.HasPrefix(tt.raw, Ꮡb.String())) {
-                        t.Errorf("got %d bytes (%q), want a non-empty prefix of %q", n, Ꮡb.String(), tt.raw);
-                    }
-                }
-                continue;
             }
+            continue;
+        }
 
-            b.Reset();
-            rc._<ж<global::go.compress.lzw_package.Reader>>().Reset(new lzw_internal_test_package.strings_ReaderжReader(strings.NewReader(tt.compressed)), order, litWidth);
-            (n, err) = io.Copy(new lzw_internal_test_package.bytes_BufferжWriter(Ꮡb), rc);
-            var b2 = b.Bytes();
-            if (err != nil) {
-                t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, (any)(default));
-                continue;
-            }
-            if (!bytes.Equal(b1, b2)) {
-                t.Errorf("bytes read were not the same");
-            }
+        b.Reset();
+        rc._<ж<global::go.compress.lzw_package.Reader>>().Reset(new lzw_internal_test_package.strings_ReaderжReader(strings.NewReader(tt.compressed)), order, litWidth);
+        (n, err) = io.Copy(new lzw_internal_test_package.bytes_BufferжWriter(Ꮡb), rc);
+        var b2 = b.Bytes();
+        if (err != nil) {
+            t.Errorf("%s: io.Copy: %v want %v", tt.desc, err, (any)(default));
+            continue;
+        }
+        if (!bytes.Equal(b1, b2)) {
+            t.Errorf("bytes read were not the same");
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct devZero {
 }
 
-} partial class lzw_internal_testᴛdevZero {
-
-internal static (nint, error) Read(this devZero _, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ devZero _, slice<byte> p) {
     clear(p);
     return (len(p), default);
 }
-
-} partial class lzw_internal_test_package {
 
 public static void TestHiCodeDoesNotOverflow(ж<testing.T> t) {
     var r = NewReader(new devZero(), LSB, 8);
@@ -309,7 +294,7 @@ public static void BenchmarkDecoder(ж<testing.B> b) {
         b.Fatalf("test file has no data");
     }
 
-    slice<byte> getInputBuf(slice<byte> bufΔ1, nint n) {
+    [GoFunc("BenchmarkDecoder.func1")] slice<byte> getInputBuf(slice<byte> bufΔ1, nint n) {
         var compressed = @new<bytes.Buffer>();
         var w = NewWriter(new lzw_internal_test_package.bytes_BufferжWriter(compressed), LSB, 8);
         for (nint i = 0; i < n; i += len(bufΔ1)) {
@@ -326,19 +311,21 @@ public static void BenchmarkDecoder(ж<testing.B> b) {
         nint n = (nint)math.Pow10(e);
         var bufʗ1 = buf;
         var getInputBufʗ1 = getInputBuf;
-        b.Run(fmt.Sprint("1e", e), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint("1e", e), [GoFunc("BenchmarkDecoder.func2")] (ж<testing.B> bΔ1) => {
             bΔ1.StopTimer();
             bΔ1.SetBytes((int64)n);
             var buf1 = getInputBufʗ1(bufʗ1, n);
             runtime.GC();
             bΔ1.StartTimer();
             for (nint i = 0; i < (~bΔ1).N; i++) {
-                io.Copy(io.Discard, NewReader(new lzw_internal_test_package.bytes_ReaderжReader(bytes.NewReader(buf1)), LSB, 8));
+                var evalᴛ1 = bytes.NewReader(buf1);
+                var evalᴛ2 = NewReader(new lzw_internal_test_package.bytes_ReaderжReader(evalᴛ1), LSB, 8);
+                io.Copy(io.Discard, evalᴛ2);
             }
         });
         var bufʗ2 = buf;
         var getInputBufʗ2 = getInputBuf;
-        b.Run(fmt.Sprint(reuseˢ, e), (ж<testing.B> bΔ2) => {
+        b.Run(fmt.Sprint(reuseˢ, e), [GoFunc("BenchmarkDecoder.func3")] (ж<testing.B> bΔ2) => {
             bΔ2.StopTimer();
             bΔ2.SetBytes((int64)n);
             var buf1 = getInputBufʗ2(bufʗ2, n);

@@ -10,6 +10,9 @@
 using go;
 using static go.@internal.poll_package;
 using static go.@internal.poll_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6e20696e743b20657272206572726f723b206664202a696e7465726e616c2f706f6c6c2e46443b206578706563746564206572726f727d", "eofErrorTestsᴛ1")]
@@ -29,11 +32,14 @@ using static go.@internal.poll_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/poll/export_posix_test.go", "export_posix_test.cs", "ABAagg==")]
-[assembly: GoPositionMap("internal/poll/export_test.go", "export_test.cs", "AA0WAAgMgqaCpoKmgqaC")]
+[assembly: GoPositionMap("internal/poll/export_posix_test.go", "export_posix_test.cs", "AA0agg==")]
+[assembly: GoPositionMap("internal/poll/export_test.go", "export_test.cs", "AAwW7IKmgqaCpoKmgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
+
+using static go.@internal.poll_package;
+using static go.@internal.poll_internal_test_package;
 
 [GoPackage("poll")]
 public static partial class poll_internal_test_package
@@ -81,6 +87,23 @@ public static partial class poll_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(global::go.@internal.poll_package.FD)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class poll_internal_testᴛFD;
-[GoMethodHost(typeof(poll_internal_test_package.XFDMutex)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class poll_internal_testᴛXFDMutex;
+[GoMethodHost(typeof(global::go.@internal.poll_package.FD)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class poll_internal_testᴛFD;
+[GoMethodHost(typeof(poll_internal_test_package.XFDMutex)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class poll_internal_testᴛXFDMutex;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class poll_internal_testᴛFD {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error EOFError(this ref global::go.@internal.poll_package.FD fd, nint n, error err) => poll_internal_test_package.EOFError⁔(ref fd, n, err);
+}
+partial class poll_internal_testᴛXFDMutex {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Incref(this ж<XFDMutex> Ꮡmu) => poll_internal_test_package.Incref⁔(Ꮡmu);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool IncrefAndClose(this ж<XFDMutex> Ꮡmu) => poll_internal_test_package.IncrefAndClose⁔(Ꮡmu);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Decref(this ж<XFDMutex> Ꮡmu) => poll_internal_test_package.Decref⁔(Ꮡmu);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool RWLock(this ж<XFDMutex> Ꮡmu, bool read) => poll_internal_test_package.RWLock⁔(Ꮡmu, read);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool RWUnlock(this ж<XFDMutex> Ꮡmu, bool read) => poll_internal_test_package.RWUnlock⁔(Ꮡmu, read);
+}
+// </MethodForwarders>

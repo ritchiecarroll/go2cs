@@ -16,33 +16,24 @@ using io = io_package;
 using static go.html.template_package;
 using text;
 using text.template;
-using ꓸꓸꓸany = Span<any>;
-using static template_internal_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class template_internal_test_package {
 
 internal partial struct badMarshaler {
 }
 
-} partial class template_internal_testᴛbadMarshaler {
-
-internal static (slice<byte>, error) MarshalJSON(this ref badMarshaler x) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ ref badMarshaler x) {
     // Keys in valid JSON must be double quoted as must all strings.
     return (slice<byte>("{ foo: 'not quite valid JSON' }"u8), default);
 }
 
-} partial class template_internal_test_package {
-
 internal partial struct goodMarshaler {
 }
 
-} partial class template_internal_testᴛgoodMarshaler {
-
-internal static (slice<byte>, error) MarshalJSON(this ref goodMarshaler x) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ ref goodMarshaler x) {
     return (slice<byte>(@"{ ""<foo>"": ""O'Reilly"" }"u8), default);
 }
-
-} partial class template_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string iexclBClassFooHelloBˢ => ref iexclBClassFooHelloBˢᵇ;
@@ -794,7 +785,7 @@ public static void TestEscape(ж<testing.T> t) {
 
         var pdataʗ1 = pdata;
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestEscape.func1")] (ж<testing.T> tΔ1) => {
             var tmpl = New(testʗ1.name);
             var (ᴛ1, ᴛ2) = tmpl.Parse(testʗ1.input);
             tmpl = Must(ᴛ1, ᴛ2);
@@ -809,8 +800,9 @@ public static void TestEscape(ж<testing.T> t) {
                 }
             }
             {
+                var evalᴛ1 = b.String();
                 @string w = testʗ1.output;
-                @string g = b.String(); if (w != g) {
+                @string g = evalᴛ1; if (w != g) {
                     tΔ1.Fatalf("%s: escaped output: want\n\t%q\ngot\n\t%q", testʗ1.name, w, g);
                 }
             }
@@ -821,8 +813,9 @@ public static void TestEscape(ж<testing.T> t) {
                 }
             }
             {
+                var evalᴛ2 = b.String();
                 @string w = testʗ1.output;
-                @string g = b.String(); if (w != g) {
+                @string g = evalᴛ2; if (w != g) {
                     tΔ1.Fatalf("%s: escaped output for pointer: want\n\t%q\ngot\n\t%q", testʗ1.name, w, g);
                 }
             }
@@ -842,7 +835,7 @@ public static void TestEscapeMap(ж<testing.T> t) {
         ["html"] = @"<h1>Hi!</h1>",
         ["urlquery"] = @"http://www.foo.com/index.html?title=main"
     };
-    foreach (var (_, test) in range(new TestEscapeMap_type[]{
+    foreach (var (_, test) in range(array<TestEscapeMap_type>([
         // covering issue 20323
         new(
             "field with predefined escaper name 1",
@@ -855,7 +848,7 @@ public static void TestEscapeMap(ж<testing.T> t) {
             @"{{.urlquery | print}}",
             @"http://www.foo.com/index.html?title=main"
         )
-    }.array())) {
+    ]))) {
         var (ᴛ3, ᴛ4) = New(""u8).Parse(test.input);
         var tmpl = Must(ᴛ3, ᴛ4);
         var b = @new<strings.Builder>();
@@ -987,7 +980,7 @@ public static void TestEscapeSet(ж<testing.T> t) {
 
     // pred is a template function that returns the predecessor of a
     // natural number for testing recursive templates.
-    var fns = new FuncMap(new map<@string, any>{["pred"] = ((Funcꓸꓸꓸ<any, (any, error)>)((any, error) (params ꓸꓸꓸany aʗp) => {
+    var fns = new FuncMap(new map<@string, any>{["pred"] = ((Funcꓸꓸꓸ<any, (any, error)>)([GoFunc("TestEscapeSet.func1")] (any, error) (params ꓸꓸꓸany aʗp) => {
         var a = aʗp.slice();
         if (len(a) == 1) {
             var (i, _) = a[0]._<nint>(ᐧ); if (i > 0) {
@@ -2136,9 +2129,9 @@ public static void TestRedundantFuncs(ж<testing.T> t) {
     ]);
 
     foreach (var (n0, m) in redundantFuncs) {
-        var f0 = funcMap[n0]._<Funcꓸꓸꓸ<any, @string>>();
+        var f0 = funcMap[n0]._ᶠ<Funcꓸꓸꓸ<any, @string>>();
         foreach (var (n1, _) in m) {
-            var f1 = funcMap[n1]._<Funcꓸꓸꓸ<any, @string>>();
+            var f1 = funcMap[n1]._ᶠ<Funcꓸꓸꓸ<any, @string>>();
             foreach (var (_, input) in range(inputs)) {
                 @string want = f0(input);
                 @string got = f1(want); if (want != got) {
@@ -2194,13 +2187,9 @@ public static void TestEmptyTemplateHTML(ж<testing.T> t) {
 
 public partial struct Issue7379 /*num:nint*/;
 
-} partial class template_internal_testᴛIssue7379 {
-
-public static @string SomeMethod(this Issue7379 _, nint x) {
+internal static @string SomeMethod⁔(/*this*/ Issue7379 _, nint x) {
     return fmt.Sprintf("<%d>"u8, x);
 }
-
-} partial class template_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string html0SomeMethodHtmlˢ => ref html0SomeMethodHtmlˢᵇ;
@@ -2218,22 +2207,17 @@ public static void TestPipeToMethodIsEscaped(ж<testing.T> t) {
     var (ᴛ11, ᴛ12) = New("x").Parse(html0SomeMethodHtmlˢ);
     var tmpl = Must(ᴛ11, ᴛ12);
     var tmplʗ1 = tmpl;
-    @string tryExec() {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var panicValue = recover();
-                if (panicValue != nil) {
-                    t.Errorf("panicked: %v\n", panicValue);
-                }
-            }, ref ᒐ);
-            ref var b = ref heap(new strings.Builder(), out var Ꮡb);
-            tmplʗ1.Execute(new template_test_package.strings_BuilderжWriter(Ꮡb), (Issue7379)0);
-            return b.String();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    }
+    [GoFunc("TestPipeToMethodIsEscaped.func1")] @string tryExec() { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestPipeToMethodIsEscaped.func1.1")] () => {
+            var panicValue = recover();
+            if (panicValue != nil) {
+                t.Errorf("panicked: %v\n", panicValue);
+            }
+        }, ref ᒐ);
+        ref var b = ref heap(new strings.Builder(), out var Ꮡb);
+        tmplʗ1.Execute(new template_test_package.strings_BuilderжWriter(Ꮡb), (Issue7379)0);
+        return b.String();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
     for (nint i = 0; i < 3; i++) {
         @string str = tryExec();
         @string expect = expectᶜ;
@@ -2432,29 +2416,24 @@ private static readonly @string metaHttpEquivRefreshˢᵇ = @"<meta http-equiv="
 internal static ref readonly @string metaHttpEquivRefreshˢ2 => ref metaHttpEquivRefreshˢ2ᵇ;
 private static readonly @string metaHttpEquivRefreshˢ2ᵇ = @"<meta http-equiv=""refresh"" content=""asd; url=javascript:alert(1); asd; url=vbscript:alert(1); asd"">"u8;
 
-public static void TestMetaContentEscapeGODEBUG(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string savedGODEBUG = os.Getenv(godebugˢ);
-        os.Setenv(godebugˢ, savedGODEBUG + ",htmlmetacontenturlescape=0"u8);
-        defer(() => {
-            os.Setenv(godebugˢ, savedGODEBUG);
-        }, ref ᒐ);
+public static void TestMetaContentEscapeGODEBUG(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string savedGODEBUG = os.Getenv(godebugˢ);
+    os.Setenv(godebugˢ, savedGODEBUG + ",htmlmetacontenturlescape=0"u8);
+    defer([GoFunc("TestMetaContentEscapeGODEBUG.func1")] () => {
+        os.Setenv(godebugˢ, savedGODEBUG);
+    }, ref ᒐ);
 
-        var (ᴛ25, ᴛ26) = New(""u8).Parse(metaHttpEquivRefreshˢ);
-        var tmpl = Must(ᴛ25, ᴛ26);
-        ref var b = ref heap(new strings.Builder(), out var Ꮡb);
-        var err = tmpl.Execute(new template_test_package.strings_BuilderжWriter(Ꮡb), default); if (err != nil) {
-            t.Fatalf("unexpected error: %s", err);
-        }
-        @string want = metaHttpEquivRefreshˢ2;
-        @string got = b.String(); if (got != want) {
-            t.Fatalf("got %q, want %q", got, want);
-        }
+    var (ᴛ25, ᴛ26) = New(""u8).Parse(metaHttpEquivRefreshˢ);
+    var tmpl = Must(ᴛ25, ᴛ26);
+    ref var b = ref heap(new strings.Builder(), out var Ꮡb);
+    var err = tmpl.Execute(new template_test_package.strings_BuilderжWriter(Ꮡb), default); if (err != nil) {
+        t.Fatalf("unexpected error: %s", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string want = metaHttpEquivRefreshˢ2;
+    @string got = b.String(); if (got != want) {
+        t.Fatalf("got %q, want %q", got, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string scriptConstS1GScriptˢ => ref scriptConstS1GScriptˢᵇ;
@@ -2521,7 +2500,7 @@ public static void TestCVE202656858(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestCVE202656858.func1")] (ж<testing.T> tΔ1) => {
             var (ᴛ29, ᴛ30) = New(testˢ).Parse(ttʗ1.tmpl);
             var tmpl = Must(ᴛ29, ᴛ30);
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
@@ -2574,7 +2553,7 @@ public static void TestIssue81823(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestIssue81823.func1")] (ж<testing.T> tΔ1) => {
             var (ᴛ31, ᴛ32) = New(testˢ).Parse(ttʗ1.tmpl);
             var tmpl = Must(ᴛ31, ᴛ32);
             ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);

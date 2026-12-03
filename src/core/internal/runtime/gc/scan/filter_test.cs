@@ -44,46 +44,46 @@ private static ref readonly @string multiˢ => ref multiˢᵇ;
 private static readonly @string multiˢᵇ = "Multi"u8;
 
 internal static void runTestFilterNil(ж<testing.T> t, Func<ж<uintptr>, int32, int32> filterNil) {
-    t.Run(emptyˢ, (ж<testing.T> tΔ1) => {
+    t.Run(emptyˢ, [GoFunc("runTestFilterNil.func1")] (ж<testing.T> tΔ1) => {
         testFilterNil(tΔ1, [], [], filterNil);
     });
-    t.Run(oneˢ, (ж<testing.T> tΔ2) => {
+    t.Run(oneˢ, [GoFunc("runTestFilterNil.func2")] (ж<testing.T> tΔ2) => {
         testFilterNil(tΔ2, [4], [4], filterNil);
     });
-    t.Run(elimOneˢ, (ж<testing.T> tΔ3) => {
+    t.Run(elimOneˢ, [GoFunc("runTestFilterNil.func3")] (ж<testing.T> tΔ3) => {
         testFilterNil(tΔ3, [0], [], filterNil);
     });
-    t.Run(oneElimBeginˢ, (ж<testing.T> tΔ4) => {
+    t.Run(oneElimBeginˢ, [GoFunc("runTestFilterNil.func4")] (ж<testing.T> tΔ4) => {
         testFilterNil(tΔ4, [0, 4], [4], filterNil);
     });
-    t.Run(oneElimEndˢ, (ж<testing.T> tΔ5) => {
+    t.Run(oneElimEndˢ, [GoFunc("runTestFilterNil.func5")] (ж<testing.T> tΔ5) => {
         testFilterNil(tΔ5, [4, 0], [4], filterNil);
     });
-    t.Run(oneElimMultiBeginˢ, (ж<testing.T> tΔ6) => {
+    t.Run(oneElimMultiBeginˢ, [GoFunc("runTestFilterNil.func6")] (ж<testing.T> tΔ6) => {
         testFilterNil(tΔ6, [0, 0, 0, 4], [4], filterNil);
     });
-    t.Run(oneElimMultiEndˢ, (ж<testing.T> tΔ7) => {
+    t.Run(oneElimMultiEndˢ, [GoFunc("runTestFilterNil.func7")] (ж<testing.T> tΔ7) => {
         testFilterNil(tΔ7, [4, 0, 0, 0], [4], filterNil);
     });
-    t.Run(oneElimMultiˢ, (ж<testing.T> tΔ8) => {
+    t.Run(oneElimMultiˢ, [GoFunc("runTestFilterNil.func8")] (ж<testing.T> tΔ8) => {
         testFilterNil(tΔ8, [0, 0, 0, 4, 0], [4], filterNil);
     });
-    t.Run(twoˢ, (ж<testing.T> tΔ9) => {
+    t.Run(twoˢ, [GoFunc("runTestFilterNil.func9")] (ж<testing.T> tΔ9) => {
         testFilterNil(tΔ9, [5, 12], [5, 12], filterNil);
     });
-    t.Run(twoElimBeginˢ, (ж<testing.T> tΔ10) => {
+    t.Run(twoElimBeginˢ, [GoFunc("runTestFilterNil.func10")] (ж<testing.T> tΔ10) => {
         testFilterNil(tΔ10, [0, 5, 12], [5, 12], filterNil);
     });
-    t.Run(twoElimMidˢ, (ж<testing.T> tΔ11) => {
+    t.Run(twoElimMidˢ, [GoFunc("runTestFilterNil.func11")] (ж<testing.T> tΔ11) => {
         testFilterNil(tΔ11, [5, 0, 12], [5, 12], filterNil);
     });
-    t.Run(twoElimEndˢ, (ж<testing.T> tΔ12) => {
+    t.Run(twoElimEndˢ, [GoFunc("runTestFilterNil.func12")] (ж<testing.T> tΔ12) => {
         testFilterNil(tΔ12, [5, 12, 0], [5, 12], filterNil);
     });
-    t.Run(twoElimMultiˢ, (ж<testing.T> tΔ13) => {
+    t.Run(twoElimMultiˢ, [GoFunc("runTestFilterNil.func13")] (ж<testing.T> tΔ13) => {
         testFilterNil(tΔ13, [0, 5, 0, 12, 0], [5, 12], filterNil);
     });
-    t.Run(multiˢ, (ж<testing.T> tΔ14) => {
+    t.Run(multiˢ, [GoFunc("runTestFilterNil.func14")] (ж<testing.T> tΔ14) => {
         testFilterNil(tΔ14, [1, 5, 5, 0, 0, 0, 12, 0, 121, 5, 0], [1, 5, 5, 12, 121, 5], filterNil);
     });
 }

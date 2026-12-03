@@ -9,7 +9,7 @@ using reflect = reflect_package;
 using testing = testing_package;
 using @internal;
 using static go.unique_package;
-using ꓸꓸꓸuintptr = Span<uintptr>;
+using ꓸꓸꓸuintptr = variadic<uintptr>;
 
 partial class unique_internal_test_package {
 
@@ -34,7 +34,7 @@ internal static void testCloneSeq<T, Tᴺ>(ж<testing.T> t, global::go.unique_pa
     var typ = abi.TypeFor<T>();
     var typʗ1 = typ;
     var wantʗ1 = want;
-    t.Run(typName, (ж<testing.T> tΔ1) => {
+    t.Run(typName, [GoFunc("testCloneSeq[...].func1")] (ж<testing.T> tΔ1) => {
         var got = makeCloneSeq(typʗ1);
         if (!reflect.DeepEqual(got, wantʗ1)) {
             tΔ1.Errorf("unexpected cloneSeq for type %s: got %#v, want %#v", typName, got, wantʗ1);

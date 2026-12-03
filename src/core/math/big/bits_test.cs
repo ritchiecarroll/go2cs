@@ -10,7 +10,6 @@ using fmt = fmt_package;
 using slices = slices_package;
 using testing = testing_package;
 using static go.math.big_package;
-using static big_internal_test_package;
 
 partial class big_internal_test_package {
 
@@ -25,13 +24,11 @@ partial class big_internal_test_package {
 // value of Bits is a ready to use Bits value and represents the value 0.
 public partial struct Bits /*[]nint*/;
 
-} partial class big_internal_testᴛBits {
-
-internal static Bits add(this Bits x, Bits y) {
+internal static Bits add⁔(/*this*/ Bits x, Bits y) {
     return appendꓸꓸꓸ(x, y);
 }
 
-internal static Bits mul(this Bits x, Bits y) {
+internal static Bits mul⁔(/*this*/ Bits x, Bits y) {
     Bits p = default;
     foreach (var (_, xΔ1) in range<nint>(x)) {
         foreach (var (_, yΔ1) in range<nint>(y)) {
@@ -40,8 +37,6 @@ internal static Bits mul(this Bits x, Bits y) {
     }
     return p;
 }
-
-} partial class big_internal_test_package {
 
 internal partial struct TestMulBits_type /*dyn*/ {
     internal Bits x, y, want;
@@ -65,12 +60,10 @@ public static void TestMulBits(ж<testing.T> t) {
     }
 }
 
-} partial class big_internal_testᴛBits {
-
 // norm returns the normalized bits for x: It removes multiple equal entries
 // by treating them as an addition (e.g., Bits{5, 5} => Bits{6}), and it sorts
 // the result list for reproducible results.
-internal static Bits norm(this Bits x) {
+internal static Bits norm⁔(/*this*/ Bits x) {
     var m = new map<nint, bool>();
     foreach (var (_, vᴛ1) in range<nint>(x)) {
         var b = vᴛ1;
@@ -90,8 +83,6 @@ internal static Bits norm(this Bits x) {
     slices.Sort<slice<nint>, nint>((slice<nint>)z);
     return z;
 }
-
-} partial class big_internal_test_package {
 
 internal partial struct TestNormBits_type /*dyn*/ {
     internal Bits x, want;
@@ -114,18 +105,15 @@ public static void TestNormBits(ж<testing.T> t) {
     }
 }
 
-} partial class big_internal_testᴛBits {
-
 // round returns the Float value corresponding to x after rounding x
 // to prec bits according to mode.
-internal static ж<global::go.math.big_package.Float> round(this Bits x, nuint prec, global::go.math.big_package.RoundingMode mode) {
+internal static ж<global::go.math.big_package.Float> round⁔(/*this*/ Bits x, nuint prec, global::go.math.big_package.RoundingMode mode) {
     var zᴷ = new stackAppend<nint>();
 
     x = x.norm();
 
     // determine range
-    nint min = default;
-    nint max = default;
+    nint min = default, max = default;
     foreach (var (i, b) in range<nint>(x)) {
         if (i == 0 || b < min) {
             min = b;
@@ -141,9 +129,7 @@ internal static ж<global::go.math.big_package.Float> round(this Bits x, nuint p
     // prec < prec0
 
     // determine bit 0, rounding, and sticky bit, and result bits z
-    nuint bit0 = default;
-    nuint rbit = default;
-    nuint sbit = default;
+    nuint bit0 = default, rbit = default, sbit = default;
     Bits z = default;
     nint r = max - (nint)prec;
     foreach (var (_, b) in range<nint>(x)) {
@@ -182,7 +168,7 @@ internal static ж<global::go.math.big_package.Float> round(this Bits x, nuint p
 // Float returns the *Float z of the smallest possible precision such that
 // z = sum(2**bits[i]), with i = range bits. If multiple bits[i] are equal,
 // they are added: Bits{0, 1, 0}.Float() == 2**0 + 2**1 + 2**0 = 4.
-public static ж<global::go.math.big_package.Float> Float(this Bits bits) {
+internal static ж<global::go.math.big_package.Float> Float⁔(/*this*/ Bits bits) {
     // handle 0
     if (len(bits) == 0) {
         return @new<global::go.math.big_package.Float>();
@@ -219,8 +205,6 @@ public static ж<global::go.math.big_package.Float> Float(this Bits bits) {
     }
     return z;
 }
-
-} partial class big_internal_test_package {
 
 internal partial struct TestFromBits_type /*dyn*/ {
     internal Bits bits;

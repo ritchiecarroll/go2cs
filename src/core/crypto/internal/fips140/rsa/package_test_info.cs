@@ -37,8 +37,8 @@ using static global::go.crypto.@internal.fips140.rsa_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/internal/fips140/rsa/keygen_test.go", "keygen_test.cs", "ABkkgoKCpoKSgoKCgoKCpoKUlLS01rSUgoKUgqaCgoKCpoKCgoKmgoKC2LaCAAoIgoKCprKCgoKCgoKmgpS0tLSUgoKUgqaCgoKUlIKCuIKCgpSUgpSAgui2griCgoKmgoKCpoKCgpSCgpQ=", "51-78:1;115-149:1")]
-[assembly: GoPositionMap("crypto/internal/fips140/rsa/pkcs1v15_test.go", "pkcs1v15_test.cs", "ABUeggAnUIIABhSClIKCgg==", "", "", "64=Size/1/1/8")]
+[assembly: GoPositionMap("crypto/internal/fips140/rsa/keygen_test.go", "keygen_test.cs", "ABkkgoKCpoKCgoKCgoKCpoKUlLS01rSUgoKUgqaCgoKCpoKCgoKmgoKC2LaCAAoIgoKCpoKCgoKCgoKmgpS0tLSUgoKUgqaCgoKUlIKCuIKCgpSUgpSAgui2griCgoKmgoKCpoKCgpSCgpQ=", "51-78:1;115-149:1")]
+[assembly: GoPositionMap("crypto/internal/fips140/rsa/pkcs1v15_test.go", "pkcs1v15_test.cs", "ABUeggAnUIIABhSClIKSgg==", "", "", "64=Size/1/1/8")]
 [assembly: GoPositionMap("crypto/internal/fips140/rsa/pkcs1v22_test.go", "pkcs1v22_test.cs", "AA4alAANHLgADyCCgpSCgpSCpoI=")]
 // </GoSourcePositionMaps>
 

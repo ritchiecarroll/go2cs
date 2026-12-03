@@ -102,7 +102,7 @@ public static void TestACVPVectors(ж<testing.T> t) {
 
 // This file contains tests derived from draft-ietf-tls-tls13-vectors-07.
 internal static slice<byte> parseVector(@string v) {
-    v = strings.Map((rune c) => {
+    v = strings.Map([GoFunc("parseVector.func1")] (rune c) => {
         if (unicode.IsSpace(c)) {
             return -1;
         }

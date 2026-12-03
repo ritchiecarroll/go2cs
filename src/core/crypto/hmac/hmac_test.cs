@@ -576,7 +576,7 @@ public static void TestHMAC(ж<testing.T> t) {
             // hashes without MarshalBinary/UnmarshalBinary
             if (j == 1) {
                 var ttʗ1 = tt;
-                h = New(() => new justHash(ttʗ1.hash()), tt.key);
+                h = New([GoFunc("TestHMAC.func1")] () => new justHash(ttʗ1.hash()), tt.key);
             }
         }
     }
@@ -586,7 +586,7 @@ public static void TestHMAC(ж<testing.T> t) {
 internal static readonly object noClonerSupportˢ = (@string)"no Cloner support"u8;
 
 public static void TestNoClone(ж<testing.T> t) {
-    var h = New(() => new justHash(sha256.New()), slice<byte>("key"u8));
+    var h = New([GoFunc("TestNoClone.func1")] () => new justHash(sha256.New()), slice<byte>("key"u8));
     var (_, ok) = h._<hash.Cloner>(ᐧ); if (!ok) {
         t.Skip(noClonerSupportˢ);
     }
@@ -601,25 +601,20 @@ public static void TestNoClone(ж<testing.T> t) {
 internal static readonly object hashHashProvidedByˢ = (@string)"hash.Hash provided by boringcrypto are not comparable"u8;
 internal static readonly object expectedPanicWhenCallingˢ = (@string)"expected panic when calling New with a non-unique hash generation function"u8;
 
-public static void TestNonUniqueHash(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (boring.Enabled) {
-            t.Skip(hashHashProvidedByˢ);
-        }
-        var sha = sha256.New();
-        defer(() => {
-            var err = recover();
-            if (err == nil) {
-                t.Error(expectedPanicWhenCallingˢ);
-            }
-        }, ref ᒐ);
-        var shaʗ1 = sha;
-        New(() => shaʗ1, slice<byte>("bytes"u8));
+public static void TestNonUniqueHash(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (boring.Enabled) {
+        t.Skip(hashHashProvidedByˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var sha = sha256.New();
+    defer([GoFunc("TestNonUniqueHash.func1")] () => {
+        var err = recover();
+        if (err == nil) {
+            t.Error(expectedPanicWhenCallingˢ);
+        }
+    }, ref ᒐ);
+    var shaʗ1 = sha;
+    New([GoFunc("TestNonUniqueHash.func2")] () => shaʗ1, slice<byte>("bytes"u8));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // justHash implements just the hash.Hash methods and nothing else
 internal partial struct justHash {
@@ -658,10 +653,10 @@ public static void TestHMACHash(ж<testing.T> t) {
 
         var baseHashʗ1 = baseHash;
         var keyʗ1 = key;
-        t.Run(fmt.Sprintf("test-%d"u8, i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("test-%d"u8, i), [GoFunc("TestHMACHash.func1")] (ж<testing.T> tΔ1) => {
             var baseHashʗ2 = baseHashʗ1;
             var keyʗ2 = keyʗ1;
-            cryptotest.TestHash(tΔ1, () => New(baseHashʗ2, keyʗ2));
+            cryptotest.TestHash(tΔ1, [GoFunc("TestHMACHash.func1.1")] () => New(baseHashʗ2, keyʗ2));
         });
     }
 }

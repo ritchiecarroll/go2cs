@@ -12,6 +12,9 @@ global using static global::go.math.rand.rand_internal_test_package;
 
 using go;
 using static global::go.math.rand.rand_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -45,15 +48,17 @@ using static global::go.math.rand.rand_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("math/rand/v2/auto_test.go", "auto_test.cs", "AA0g2LKC7oKCgoKCgoI=")]
-[assembly: GoPositionMap("math/rand/v2/chacha8_test.go", "chacha8_test.cs", "ABYigoKCgriCgoLKgoKUgoCCgoKkgoCCtoKUgoCCpIKAgraClICCgoK2goKCgoKUgpSCpoKClIKCgIKCgqSUgILIooKCuKKCgoKCuIKCgoKClIKmgoKCgpSCpoKClILKgoKCgoKUgqaCgoKClIKmgoKUuKKCgoKUpqKCgoKCgoKUzKakAF/AAQD2Au4F")]
-[assembly: GoPositionMap("math/rand/v2/example_test.go", "example_test.cs", "ABUmogAVLAAaCvimgpKSuIKmpsqCgriCgqYADhqkgoIABxCUpuaCgpKUpoKClKKClIK4goKC", "56-58:1;119-121:1;129-132:1", "", "", "87:21")]
+[assembly: GoPositionMap("math/rand/v2/chacha8_test.go", "chacha8_test.cs", "ABYigoKCgriCgoLKgoKUgoCCgoKkgoCCtoKUgoCCpIKAgraClICCgoK2goKCgoKUgpSCpoKClIKCgIKCgqSUgILIooKCuKKCgoKCuIKCgoKClIKmgoKCgpSCpoKClILKgoKCgoKUgqaCgoKClIKmgoKUuKKCgoKUpqKCgoKCgoKUzKaUAF/AAQD2Au4F")]
+[assembly: GoPositionMap("math/rand/v2/example_test.go", "example_test.cs", "ABUmogAVLAAaCtimgpKSuIKmpsqCgriCgqYADBqUgoIABxCUpuaCgpKUpoKClKKClIK4goKC", "56-58:1;119-121:1;129-132:1", "", "", "85:17")]
 [assembly: GoPositionMap("math/rand/v2/pcg_test.go", "pcg_test.cs", "AA0YooKCgpQACgaCgryCgoKmgoKCpoKClIKmgoKCuIKCABYugoI=")]
-[assembly: GoPositionMap("math/rand/v2/race_test.go", "race_test.cs", "AAwewpiCgoKCooKCgoKCgoKCgoKCgoKmosQ=", "24-42:1")]
-[assembly: GoPositionMap("math/rand/v2/rand_test.go", "rand_test.cs", "ABowwgAMEoKCgpSmuMKCgoKUgoKClMaCgpKCgpSCgqaCgoKCgriCgoKCgoKClJQAAxCygoKClKamgoKmpqaqkoK4goKCgoKUgoKCgoIABhaygoKClKamgpSCgqampqqSgriCgoKCggAFFPKCvIKClIKCgoKCgoKCgoKCgpSmwoK8goKUgoKCgoKCgoKCgoKClKyygoKUlIKCpqyygoKUlIKCpqaCgoCCpICCpICCyIKCgIKkgIKkgIIACAiCpNqU1pS4gqaCgoKCypSCkoDOxIKCgoLKgoKCgpT4koKCgpSSpIKCuIIAChCClJCSuLLagoKUgoSSgoKmgoKCgpSCuIKCgoKCAAoWgqaigoKClKaigoKUpoKCgoKUuKKCgpSmgoKCgpS4ooKCgpTaooKUpqKCgoKUpqKCgoKUpqKCgoKClKaigoKCgpSmooKCgoKUpqKCgoKClKaigoKCgpSmooKCgoKUpqKCgoKClKaigoKCgpSmooKCgoKUpqKCgoKClKaigoKCgpSmooKCgoKUpqKCgoKUpqKCgoKUpqKCgoKUpqKCgoKUpqKCgoKUqKKCgoKUpqKCgoKCgpSQkpSqwoKCgoLcgoKCgoKigoK0pKaCgoKC", "365-365:1;400-463:1;413-413:1.1;414-414:1.2;415-422:1.3;420-420:1.3.1;426-461:1.4;493-499:1;511-517:1;739-739:1;750-754:1;763-768:1")]
-[assembly: GoPositionMap("math/rand/v2/regress_test.go", "regress_test.cs", "AB029KKCgoKClIKCgoKUgoKUgoKCgoKClIKCgoKClLaCgpSCuIKClIKUtoKUgoKCgpSClLa2trakgqaCgoKUgpSCgoKUgoKUlIKClIKClIKUgqamggAICKKCpoKSpoKClJKkooKCgpSCgqaCgoKCuKaCogACGAAKAoKCgoKUgoKUgoKUgoKClIK4", "161-163:1;172-177:2", "", "", "196:21,198:21", "187:21,188:13")]
+[assembly: GoPositionMap("math/rand/v2/race_test.go", "race_test.cs", "AAweopiCgoKCgoKCgoKCgoKCgoKCgoKmgpQ=", "24-42:1")]
+[assembly: GoPositionMap("math/rand/v2/rand_test.go", "rand_test.cs", "ABkwwgAMEoKCgpSmmMKCgoKUgoKClKaCgoKCgpSCgqaCgoKCgriCgoKCgoKClJQAAxCygoKClKamgoKmpqaqkoK4goKCgoKUgoKCgoIABhaygoKClKamgpSCgqampqqSgriCgoKCggAFFPKCvIKClIKCgoKCgoKCgoKCgpSmwoK8goKUgoKCgoKCgoKCgoKClKyygoKUlIKCpqyygoKUlIKCpqaCgoCCpICCpICCyIKCgIKkgIKkgIIACAiCpNqU1pS4gqaCgoKCypSCkoDOxIKCgoLKgoKCgpT4koKCgpSSpIKCuIIAChCClJCSuLLagoKUgoSSgoKmgoKCgpSCuIKCgoKCAAoWgqaigoKClKaigoKUpoKCgoKUuKKCgpSmgoKCgpS4ooKCgpTaooKUpqKCgoKUpqKCgoKUpqKCgoKClKaigoKCgpSmooKCgoKUpqKCgoKClKaigoKCgpSmooKCgoKUpqKCgoKClKaigoKCgpSmooKCgoKUpqKCgoKClKaigoKCgpSmooKCgoKUpqKCgoKUpqKCgoKUpqKCgoKUpqKCgoKUpqKCgoKUqKKCgoKUpqKCgoKCgpSQkpSqwoKCgoLcgoKCgoKCgoKUlKaCgoKC", "365-365:1;400-463:1;413-413:1.1;414-414:1.2;415-422:1.3;420-420:1.3.1;426-461:1.4;493-499:1;511-517:1;739-739:1;750-754:1;763-768:1")]
+[assembly: GoPositionMap("math/rand/v2/regress_test.go", "regress_test.cs", "AB029KKCgoKClIKCgoKUgoKUgoKCgoKClIKCgoKClLaCgpSCuIKClIKUtoKUgoKCgpSClLa2trakgqaCgoKUgpSCgoKUgoKUlIKClIKClIKUgqamggAICIKCpoKSpoKClJKkooKCgpSCgqaCgoKCuKaCggABGAAKAoKCgoKUgoKUgoKUgoKClIK4", "161-163:1;172-177:2", "", "", "194:17,196:17", "185:53,186:9")]
 // </GoSourcePositionMaps>
 
 namespace go.math.rand;
+
+using static global::go.math.rand.rand_test_package;
 
 [GoPackage("rand_test", ImportPath = "math/rand/v2_test")]
 public static partial class rand_test_package
@@ -114,5 +119,15 @@ public static partial class rand_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(rand_test_package.statsResults)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rand_testᴛstatsResults;
+[GoMethodHost(typeof(rand_test_package.statsResults)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rand_testᴛstatsResults;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class rand_testᴛstatsResults {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error checkSimilarDistribution(this ref statsResults sr, ж<statsResults> Ꮡexpected) => rand_test_package.checkSimilarDistribution⁔(ref sr, Ꮡexpected);
+}
+// </MethodForwarders>

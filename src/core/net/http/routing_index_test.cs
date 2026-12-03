@@ -9,6 +9,7 @@ using strings = strings_package;
 using testing = testing_package;
 using io = io_package;
 using static global::go.net.http_package;
+using ꓸꓸꓸgenerator = variadic<http_internal_test_package.generator>;
 
 partial class http_internal_test_package {
 
@@ -45,9 +46,10 @@ internal static slice<@string> indexConflicts(ж<global::go.net.http_package.pat
     ref var idx = ref Ꮡidx.DerefOrNull();
 
     ref var s = ref heap<slice<@string>>(out var Ꮡs);
-    idx.possiblyConflictingPatterns(pat, (ж<global::go.net.http_package.pattern> p) => {
+    idx.possiblyConflictingPatterns(pat, [GoFunc("indexConflicts.func1")] (ж<global::go.net.http_package.pattern> p) => {
         if (pat.Value.conflictsWith(p)) {
-            Ꮡs.ValueSlot = append(Ꮡs.ValueSlot, p.String());
+            var evalᴛ1 = p.String();
+            Ꮡs.ValueSlot = append(Ꮡs.ValueSlot, evalᴛ1);
         }
         return default;
     });
@@ -60,7 +62,7 @@ internal static slice<@string> indexConflicts(ж<global::go.net.http_package.pat
 internal static slice<ж<global::go.net.http_package.pattern>> generatePatterns() {
     ref var pats = ref heap<slice<ж<global::go.net.http_package.pattern>>>(out var Ꮡpats);
 
-    var collect = (@string s) => {
+    var collect = [GoFunc("generatePatterns.func1")] (@string s) => {
         // Replace duplicate wildcards with unique ones.
         ref var b = ref heap(new strings.Builder(), out var Ꮡb);
         nint wc = 0;
@@ -98,19 +100,19 @@ internal static slice<ж<global::go.net.http_package.pattern>> generatePatterns(
 
 // A generator is a function that calls its argument with the strings that it
 // generates.
-// type generator is a methodless func type — rendered inline as its base delegate
+internal delegate void generator(Action<@string> collect);
 
 // genConst generates a single constant string.
-internal static Action<Action<@string>> genConst(@string s) {
-    return (Action<@string> collect) => {
+internal static generator genConst(@string s) {
+    return [GoFunc("genConst.func1")] (Action<@string> collect) => {
         collect(s);
     };
 }
 
 // genChoice generates all the strings in its argument.
-internal static Action<Action<@string>> genChoice(slice<@string> choices) {
+internal static generator genChoice(slice<@string> choices) {
     var choicesʗ1 = choices;
-    return (Action<@string> collect) => {
+    return [GoFunc("genChoice.func1")] (Action<@string> collect) => {
         foreach (var (_, c) in range(choicesʗ1)) {
             collect(c);
         }
@@ -119,10 +121,10 @@ internal static Action<Action<@string>> genChoice(slice<@string> choices) {
 
 // genConcat2 generates the cross product of the strings of g1 concatenated
 // with those of g2.
-internal static Action<Action<@string>> genConcat2(Action<Action<@string>> g1, Action<Action<@string>> g2) {
-    return (Action<@string> collect) => {
-        g1((@string s1) => {
-            g2((@string s2) => {
+internal static generator genConcat2(generator g1, generator g2) {
+    return [GoFunc("genConcat2.func1")] (Action<@string> collect) => {
+        g1([GoFunc("genConcat2.func1.1")] (@string s1) => {
+            g2([GoFunc("genConcat2.func1.1.1")] (@string s2) => {
                 collect(s1 + s2);
             });
         });
@@ -130,17 +132,19 @@ internal static Action<Action<@string>> genConcat2(Action<Action<@string>> g1, A
 }
 
 // genConcat generalizes genConcat2 to any number of generators.
-internal static Action<Action<@string>> genConcat(params Span<Action<Action<@string>>> gsʗp) {
+internal static generator genConcat(params ꓸꓸꓸgenerator gsʗp) {
     var gs = gsʗp.slice();
 
     if (len(gs) == 0) {
         return genConst(""u8);
     }
-    return genConcat2(gs[0], genConcat(gs[1..].ꓸꓸꓸ));
+    var evalᴛ1 = gs[1..];
+    var evalᴛ2 = genConcat(evalᴛ1.ꓸꓸꓸ);
+    return genConcat2(gs[0], evalᴛ2);
 }
 
 // genRepeat generates strings of exactly n copies of g's strings.
-internal static Action<Action<@string>> genRepeat(nint n, Action<Action<@string>> g) {
+internal static generator genRepeat(nint n, generator g) {
     if (n == 0) {
         return genConst(""u8);
     }
@@ -149,8 +153,8 @@ internal static Action<Action<@string>> genRepeat(nint n, Action<Action<@string>
 
 // genStar (named after the Kleene star) generates 0, 1, 2, ..., max
 // copies of the strings of g.
-internal static Action<Action<@string>> genStar(nint max, Action<Action<@string>> g) {
-    return (Action<@string> collect) => {
+internal static generator genStar(nint max, generator g) {
+    return [GoFunc("genStar.func1")] (Action<@string> collect) => {
         for (nint i = 0; i <= max; i++) {
             genRepeat(i, g)(collect);
         }

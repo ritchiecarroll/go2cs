@@ -11,8 +11,8 @@ using Δruntime = runtime_package;
 partial class runtime_test_package {
 
 public static void TestBitCursor(ж<testing.T> t) {
-    ref var ones = ref heap<array<byte>>(new byte[]{0xff, 0xff, 0xff, 0xff, 0xff}.array(), out var Ꮡones);
-    ref var zeros = ref heap<array<byte>>(new byte[]{0, 0, 0, 0, 0}.array(), out var Ꮡzeros);
+    ref var ones = ref heap<array<byte>>(array<byte>([0xff, 0xff, 0xff, 0xff, 0xff]), out var Ꮡones);
+    ref var zeros = ref heap<array<byte>>(array<byte>([0, 0, 0, 0, 0]), out var Ꮡzeros);
 
     for (var start = (uintptr)0; start < 16; start++) {
         for (var end = start + 1; end < 32; end++) {

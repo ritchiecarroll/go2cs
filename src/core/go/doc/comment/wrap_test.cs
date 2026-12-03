@@ -24,7 +24,9 @@ internal static readonly object maxˢ = (@string)"max="u8;
 
 public static void TestWrap(ж<testing.T> t) {
     if (wrapSeed.Value == 0) {
-        wrapSeed.Value = time.Now().UnixNano();
+        var evalᴛ1 = time.Now();
+        var evalᴛ2 = evalᴛ1.UnixNano();
+        wrapSeed.Value = evalᴛ2;
     }
     t.Logf("-wrapseed=%#x\n", wrapSeed.Value);
     var r = rand.New(rand.NewSource(wrapSeed.Value));
@@ -47,13 +49,13 @@ public static void TestWrap(ж<testing.T> t) {
     for (nint nᴛ1 = 1; nᴛ1 <= len(words) && !t.Failed(); nᴛ1++) {
         var n = nᴛ1;
         var wordsʗ1 = words;
-        t.Run(fmt.Sprint("n=", n), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint("n=", n), [GoFunc("TestWrap.func1")] (ж<testing.T> tΔ1) => {
             var wordsΔ1 = wordsʗ1.slice(0, n);
             tΔ1.Logf("words: %v", wordsΔ1);
             for (nint maxᴛ1 = 1; maxᴛ1 < 100 && !tΔ1.Failed(); maxᴛ1++) {
                 var max = maxᴛ1;
                 var wordsʗ2 = wordsΔ1;
-                tΔ1.Run(fmt.Sprint(maxˢ, max), (ж<testing.T> tΔ2) => {
+                tΔ1.Run(fmt.Sprint(maxˢ, max), [GoFunc("TestWrap.func1.1")] (ж<testing.T> tΔ2) => {
                     var seq = wrap(wordsʗ2, max);
 
                     // Compute score for seq.
@@ -81,7 +83,8 @@ public static void TestWrap(ж<testing.T> t) {
                         } else if (size > max) {
                             tΔ2.Fatalf("wrap used overlong line %d:%d: %v", start, nΔ1, wordsʗ2.slice(start, nΔ1));
                         } else if (nΔ1 != len(wordsʗ2)) {
-                            score += (int64)(max - size) * (int64)(max - size) + wrapPenalty(wordsʗ2[nΔ1 - 1]);
+                            var evalᴛ3 = wrapPenalty(wordsʗ2[nΔ1 - 1]);
+                            score += (int64)(max - size) * (int64)(max - size) + evalᴛ3;
                         }
                         start = nΔ1;
                     }

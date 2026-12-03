@@ -9,7 +9,6 @@ using log = log_package;
 using strings = strings_package;
 using go.encoding;
 using static go.encoding.xml_internal_test_package;
-using static xml_test_package;
 
 partial class xml_test_package {
 
@@ -19,9 +18,7 @@ public static Size Unrecognized => /* iota */ 0;
 public static Size Small => 1;
 public static Size Large => 2;
 
-} partial class xml_testᴛSize {
-
-public static error UnmarshalText(this ref Size s, slice<byte> text) {
+internal static error UnmarshalText⁔(/*this*/ ref Size s, slice<byte> text) {
     var exprᴛ1 = strings.ToLower((@string)text);
     switch (ᐧ) {
     default: {
@@ -47,7 +44,7 @@ private static readonly @string smallˢᵇ = "small"u8;
 internal static ref readonly @string largeˢ => ref largeˢᵇ;
 private static readonly @string largeˢᵇ = "large"u8;
 
-public static (slice<byte>, error) MarshalText(this Size s) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ Size s) {
     @string name = default;
     switch (s) {
     default: {
@@ -64,8 +61,6 @@ public static (slice<byte>, error) MarshalText(this Size s) {
     }}
     return (slice<byte>(name), default);
 }
-
-} partial class xml_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string sizesSizeSmallSizeSizeˢ => ref sizesSizeSmallSizeSizeˢᵇ;

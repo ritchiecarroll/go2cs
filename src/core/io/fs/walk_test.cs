@@ -59,7 +59,7 @@ internal static void walkTree(ж<Node> Ꮡn, @string path, Action<@string, ж<No
 internal static fs.FS makeTree() {
     var fsys = new fstest.MapFS(new map<@string, ж<fstest.MapFile>>{});
     var fsysʗ1 = fsys;
-    walkTree(tree, tree.name, (@string path, ж<Node> n) => {
+    walkTree(tree, tree.name, [GoFunc("makeTree.func1")] (@string path, ж<Node> n) => {
         if (n.entries == nil) {
             fsysʗ1[path] = Ꮡ(new fstest.MapFile());
         } else {
@@ -76,7 +76,7 @@ internal static error mark(fs.DirEntry entry, error err, ж<slice<error>> Ꮡerr
     ref var errors = ref Ꮡerrors.DerefOrNull();
 
     @string name = entry.Name();
-    walkTree(tree, tree.name, (@string path, ж<Node> n) => {
+    walkTree(tree, tree.name, [GoFunc("mark.func1")] (@string path, ж<Node> n) => {
         if (n.name == name) {
             n.mark++;
         }
@@ -92,21 +92,22 @@ internal static error mark(fs.DirEntry entry, error err, ж<slice<error>> Ꮡerr
 }
 
 public static void TestWalkDir(ж<testing.T> t) {
-    t.Chdir(t.TempDir());
+    var evalᴛ1 = t.TempDir();
+    t.Chdir(evalᴛ1);
 
     var fsys = makeTree();
     ref var errors = ref heap<slice<error>>(new slice<error>(0, 10), out var Ꮡerrors);
     var clear = true;
-    var markFn = (@string path, fs.DirEntry entry, error errΔ1) => mark(entry, errΔ1, Ꮡerrors, clear);
+    var markFn = [GoFunc("TestWalkDir.func1")] (@string path, fs.DirEntry entry, error errΔ1) => mark(entry, errΔ1, Ꮡerrors, clear);
     // Expect no errors.
-    var err = WalkDir(fsys, ".", markFn);
+    var err = WalkDir(fsys, ".", builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(markFn));
     if (err != nil) {
         t.Fatalf("no error expected, found: %s", err);
     }
     if (len(errors) != 0) {
         t.Fatalf("unexpected errors: %s", errors);
     }
-    walkTree(tree, tree.name, (@string path, ж<Node> n) => {
+    walkTree(tree, tree.name, [GoFunc("TestWalkDir.func2")] (@string path, ж<Node> n) => {
         if (n.mark != 1) {
             t.Errorf("node %s mark = %d; expected 1", path, n.mark);
         }
@@ -132,7 +133,7 @@ public static void TestWalkDirSymlink(ж<testing.T> t) {
     var marks = new map<@string, nint>();
     var marksʗ1 = marks;
     var wantTypesʗ1 = wantTypes;
-    var walkFn = error (@string path, fs.DirEntry entry, error errΔ1) => {
+    var walkFn = [GoFunc("TestWalkDirSymlink.func1")] error (@string path, fs.DirEntry entry, error errΔ1) => {
         marksʗ1[path]++;
         var (want, ok) = wantTypesʗ1[path, ꟷ]; if (!ok) {
             t.Errorf("Unexpected path %q in walk", path);
@@ -146,7 +147,7 @@ public static void TestWalkDirSymlink(ж<testing.T> t) {
     };
 
     // Expect no errors.
-    var err = WalkDir(new fstest_MapFSᴠFS(fsys), linkˢ, walkFn);
+    var err = WalkDir(new fstest_MapFSᴠFS(fsys), linkˢ, builtin.NilSafeDelegateConversion<fs.WalkDirFunc, Func<@string, fs.DirEntry, error, error>>(walkFn));
     if (err != nil) {
         t.Fatalf("no error expected, found: %s", err);
     }
@@ -163,40 +164,35 @@ private static readonly @string badˢᵇ = "bad"u8;
 private static ref readonly @string nextˢ => ref nextˢᵇ;
 private static readonly @string nextˢᵇ = "next"u8;
 
-public static void TestIssue51617(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string dir = t.TempDir();
-        foreach (var (_, sub) in range(slice<@string>(["a", filepath.Join("a", badˢ), filepath.Join("a", nextˢ)]))) {
-            var errΔ1 = os.Mkdir(filepath.Join(dir, sub), 493); if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-        }
-        @string bad = filepath.Join(dir, "a", badˢ);
-        var errΔ2 = os.Chmod(bad, 0); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
-        defer(os.Chmod, bad, (fs.FileMode)448, ref ᒐ); // avoid errors on cleanup
-        ref var saw = ref heap<slice<@string>>(out var Ꮡsaw);
-        var err = WalkDir(os.DirFS(dir), ".", error (@string path, fs.DirEntry d, error errΔ3) => {
-            if (errΔ3 != nil) {
-                return filepath.SkipDir;
-            }
-            if (d.IsDir()) {
-                Ꮡsaw.ValueSlot = append(Ꮡsaw.ValueSlot, path);
-            }
-            return default;
-        });
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var want = slice<@string>([".", "a", "a/bad", "a/next"]);
-        if (!slices.Equal<slice<@string>, @string>(saw, want)) {
-            t.Errorf("got directories %v, want %v", saw, want);
+public static void TestIssue51617(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string dir = t.TempDir();
+    foreach (var (_, sub) in range(slice<@string>(["a", filepath.Join("a", badˢ), filepath.Join("a", nextˢ)]))) {
+        var errΔ1 = os.Mkdir(filepath.Join(dir, sub), 493); if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string bad = filepath.Join(dir, "a", badˢ);
+    var errΔ2 = os.Chmod(bad, 0); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+    defer(os.Chmod, bad, (fs.FileMode)448, ref ᒐ); // avoid errors on cleanup
+    ref var saw = ref heap<slice<@string>>(out var Ꮡsaw);
+    var err = WalkDir(os.DirFS(dir), ".", [GoFunc("TestIssue51617.func1")] error (@string path, fs.DirEntry d, error errΔ3) => {
+        if (errΔ3 != nil) {
+            return filepath.SkipDir;
+        }
+        if (d.IsDir()) {
+            Ꮡsaw.ValueSlot = append(Ꮡsaw.ValueSlot, path);
+        }
+        return default;
+    });
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var want = slice<@string>([".", "a", "a/bad", "a/next"]);
+    if (!slices.Equal<slice<@string>, @string>(saw, want)) {
+        t.Errorf("got directories %v, want %v", saw, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end fs_test_package

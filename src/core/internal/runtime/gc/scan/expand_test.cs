@@ -13,13 +13,13 @@ using go.@internal.runtime.gc;
 
 partial class scan_test_package {
 
-// type expandFunc is a methodless func type — rendered inline as its base delegate
+internal delegate void expandFunc(nint sizeClass, ж<gc.ObjMask> packed, ж<gc.PtrMask> unpacked);
 
-internal static void testExpand(ж<testing.T> t, Action<nint, ж<gc.ObjMask>, ж<gc.PtrMask>> expF) {
+internal static void testExpand(ж<testing.T> t, expandFunc expF) {
     var expR = scan.ExpandReference;
 
     var expRʗ1 = expR;
-    testObjs(t, (ж<testing.T> tΔ1, nint sizeClass, ж<gc.ObjMask> objs) => {
+    testObjs(t, [GoFunc("testExpand.func1")] (ж<testing.T> tΔ1, nint sizeClass, ж<gc.ObjMask> objs) => {
         ref var want = ref heap(new gc.PtrMask(), out var Ꮡwant);
         ref var got = ref heap(new gc.PtrMask(), out var Ꮡgot);
         expRʗ1(sizeClass, objs, Ꮡwant);

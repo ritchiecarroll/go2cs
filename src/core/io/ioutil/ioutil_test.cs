@@ -82,45 +82,40 @@ private static readonly object filePermissionsAreNotˢ = (@string)"file permissi
 private static ref readonly @string blurpTxtˢ => ref blurpTxtˢᵇ;
 private static readonly @string blurpTxtˢᵇ = "blurp.txt"u8;
 
-public static void TestReadOnlyWriteFile(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (os.Getuid() == 0) {
-            t.Skipf("Root can write to read-only files anyway, so skip the read-only test.");
-        }
-        if (runtime.GOOS == "wasip1"u8) {
-            t.Skip(filePermissionsAreNotˢ);
-        }
-
-        // We don't want to use TempFile directly, since that opens a file for us as 0600.
-        var (tempDir, err) = TempDir(""u8, t.Name());
-        if (err != nil) {
-            t.Fatalf("TempDir %s: %v", t.Name(), err);
-        }
-        defer(os.RemoveAll, tempDir, ref ᒐ);
-        @string filename = filepath.Join(tempDir, blurpTxtˢ);
-
-        var shmorp = slice<byte>("shmorp"u8);
-        var florp = slice<byte>("florp"u8);
-        err = WriteFile(filename, shmorp, 292);
-        if (err != nil) {
-            t.Fatalf("WriteFile %s: %v", filename, err);
-        }
-        err = WriteFile(filename, florp, 292);
-        if (err == nil) {
-            t.Fatalf("Expected an error when writing to read-only file %s", filename);
-        }
-        (var got, err) = ReadFile(filename);
-        if (err != nil) {
-            t.Fatalf("ReadFile %s: %v", filename, err);
-        }
-        if (!bytes.Equal(got, shmorp)) {
-            t.Fatalf("want %s, got %s", shmorp, got);
-        }
+public static void TestReadOnlyWriteFile(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (os.Getuid() == 0) {
+        t.Skipf("Root can write to read-only files anyway, so skip the read-only test.");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (runtime.GOOS == "wasip1"u8) {
+        t.Skip(filePermissionsAreNotˢ);
+    }
+
+    // We don't want to use TempFile directly, since that opens a file for us as 0600.
+    var (tempDir, err) = TempDir(""u8, t.Name());
+    if (err != nil) {
+        t.Fatalf("TempDir %s: %v", t.Name(), err);
+    }
+    defer(os.RemoveAll, tempDir, ref ᒐ);
+    @string filename = filepath.Join(tempDir, blurpTxtˢ);
+
+    var shmorp = slice<byte>("shmorp"u8);
+    var florp = slice<byte>("florp"u8);
+    err = WriteFile(filename, shmorp, 292);
+    if (err != nil) {
+        t.Fatalf("WriteFile %s: %v", filename, err);
+    }
+    err = WriteFile(filename, florp, 292);
+    if (err == nil) {
+        t.Fatalf("Expected an error when writing to read-only file %s", filename);
+    }
+    (var got, err) = ReadFile(filename);
+    if (err != nil) {
+        t.Fatalf("ReadFile %s: %v", filename, err);
+    }
+    if (!bytes.Equal(got, shmorp)) {
+        t.Fatalf("want %s, got %s", shmorp, got);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestReadDir(ж<testing.T> t) {
     @string dirname = rumpelstilzchenˢ;

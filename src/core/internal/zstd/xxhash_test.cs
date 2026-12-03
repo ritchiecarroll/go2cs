@@ -108,7 +108,7 @@ public static void FuzzXXHash(ж<testing.F> Ꮡf) {
     f.Add(bytes.Repeat(buf.Bytes(), 64));
     f.Add(bigData(new zstd_internal_test_package.testing_FжTB(Ꮡf)));
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
+    Ꮡf.Fuzz([GoFunc("FuzzXXHash.func1")] (ж<testing.T> t, slice<byte> b) => {
         var cmd = exec.Command(xxhsum, h64ˢ);
         cmd.Stdin = new zstd_internal_test_package.bytes_ReaderжReader(bytes.NewReader(b));
         ref var hhsumHash = ref heap(new bytes.Buffer(), out var ᏑhhsumHash);

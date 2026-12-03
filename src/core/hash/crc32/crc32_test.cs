@@ -28,7 +28,7 @@ public static partial void TestCastagnoliRace(ж<testing.T> t) {
 }
 
 public static void TestHashInterface(ж<testing.T> t) {
-    testhash.TestHash(t, () => NewIEEE());
+    testhash.TestHash(t, [GoFunc("TestHashInterface.func1")] () => NewIEEE());
 }
 
 internal partial struct test {
@@ -119,10 +119,10 @@ internal static void testCrossCheck(ж<testing.T> t, Func<uint32, slice<byte>, u
 // TestSimple tests the simple generic algorithm.
 public static void TestSimple(ж<testing.T> t) {
     ref var tab = ref heap<ж<global::go.hash.crc32_package.Table>>(simpleMakeTable(IEEE), out var Ꮡtab);
-    testGoldenIEEE(t, (slice<byte> b) => simpleUpdate(0, ref (Ꮡtab.ValueSlot).DerefOrNull(), b));
+    testGoldenIEEE(t, [GoFunc("TestSimple.func1")] (slice<byte> b) => simpleUpdate(0, ref (Ꮡtab.ValueSlot).DerefOrNull(), b));
 
     tab = simpleMakeTable(Castagnoli);
-    testGoldenCastagnoli(t, (slice<byte> b) => simpleUpdate(0, ref (Ꮡtab.ValueSlot).DerefOrNull(), b));
+    testGoldenCastagnoli(t, [GoFunc("TestSimple.func2")] (slice<byte> b) => simpleUpdate(0, ref (Ꮡtab.ValueSlot).DerefOrNull(), b));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -132,7 +132,7 @@ internal static ref readonly @string castagnoliˢ => ref castagnoliˢᵇ;
 private static readonly @string castagnoliˢᵇ = "Castagnoli"u8;
 
 public static void TestGoldenMarshal(ж<testing.T> t) {
-    t.Run(ieeeˢ, (ж<testing.T> tΔ1) => {
+    t.Run(ieeeˢ, [GoFunc("TestGoldenMarshal.func1")] (ж<testing.T> tΔ1) => {
         foreach (var (_, g) in range(golden)) {
             var h = New(IEEETable);
             var h2 = New(IEEETable);
@@ -175,7 +175,7 @@ public static void TestGoldenMarshal(ж<testing.T> t) {
             }
         }
     });
-    t.Run(castagnoliˢ, (ж<testing.T> tΔ2) => {
+    t.Run(castagnoliˢ, [GoFunc("TestGoldenMarshal.func2")] (ж<testing.T> tΔ2) => {
         var table = MakeTable(Castagnoli);
         foreach (var (_, g) in range(golden)) {
             var h = New(table);
@@ -238,19 +238,19 @@ public static void TestMarshalTableMismatch(ж<testing.T> t) {
 // TestSlicing tests the slicing-by-8 algorithm.
 public static void TestSlicing(ж<testing.T> t) {
     ref var tab = ref heap<ж<global::go.hash.crc32_package.slicing8Table>>(slicingMakeTable(IEEE), out var Ꮡtab);
-    testGoldenIEEE(t, (slice<byte> b) => slicingUpdate(0, Ꮡtab.ValueSlot, b));
+    testGoldenIEEE(t, [GoFunc("TestSlicing.func1")] (slice<byte> b) => slicingUpdate(0, Ꮡtab.ValueSlot, b));
 
     tab = slicingMakeTable(Castagnoli);
-    testGoldenCastagnoli(t, (slice<byte> b) => slicingUpdate(0, Ꮡtab.ValueSlot, b));
+    testGoldenCastagnoli(t, [GoFunc("TestSlicing.func2")] (slice<byte> b) => slicingUpdate(0, Ꮡtab.ValueSlot, b));
 
     // Cross-check various polys against the simple algorithm.
     foreach (var (_, poly) in range(slice<uint32>([IEEE, Castagnoli, Koopman, 0xD5828281U]))) {
         var t1 = simpleMakeTable(poly);
         var t1ʗ1 = t1;
-        var f1 = (uint32 crc, slice<byte> b) => simpleUpdate(crc, ref (t1ʗ1).DerefOrNull(), b);
+        var f1 = [GoFunc("TestSlicing.func3")] (uint32 crc, slice<byte> b) => simpleUpdate(crc, ref (t1ʗ1).DerefOrNull(), b);
         var t2 = slicingMakeTable(poly);
         var t2ʗ1 = t2;
-        var f2 = (uint32 crc, slice<byte> b) => slicingUpdate(crc, t2ʗ1, b);
+        var f2 = [GoFunc("TestSlicing.func4")] (uint32 crc, slice<byte> b) => slicingUpdate(crc, t2ʗ1, b);
         testCrossCheck(t, f1, f2);
     }
 }
@@ -265,7 +265,7 @@ public static void TestArchIEEE(ж<testing.T> t) {
     archInitIEEE();
     var slicingTable = slicingMakeTable(IEEE);
     var slicingTableʗ1 = slicingTable;
-    testCrossCheck(t, archUpdateIEEE, (uint32 crc, slice<byte> b) => slicingUpdate(crc, slicingTableʗ1, b));
+    testCrossCheck(t, archUpdateIEEE, [GoFunc("TestArchIEEE.func1")] (uint32 crc, slice<byte> b) => slicingUpdate(crc, slicingTableʗ1, b));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -278,7 +278,7 @@ public static void TestArchCastagnoli(ж<testing.T> t) {
     archInitCastagnoli();
     var slicingTable = slicingMakeTable(Castagnoli);
     var slicingTableʗ1 = slicingTable;
-    testCrossCheck(t, archUpdateCastagnoli, (uint32 crc, slice<byte> b) => slicingUpdate(crc, slicingTableʗ1, b));
+    testCrossCheck(t, archUpdateCastagnoli, [GoFunc("TestArchCastagnoli.func1")] (uint32 crc, slice<byte> b) => slicingUpdate(crc, slicingTableʗ1, b));
 }
 
 public static void TestGolden(ж<testing.T> t) {
@@ -288,7 +288,7 @@ public static void TestGolden(ж<testing.T> t) {
     // data; test that as well.
     for (nint deltaᴛ1 = 1; deltaᴛ1 <= 7; deltaᴛ1++) {
         var delta = deltaᴛ1;
-        testGoldenIEEE(t, (slice<byte> b) => {
+        testGoldenIEEE(t, [GoFunc("TestGolden.func1")] (slice<byte> b) => {
             var ieee = NewIEEE();
             nint d = delta;
             if (d >= len(b)) {
@@ -306,7 +306,7 @@ public static void TestGolden(ж<testing.T> t) {
     }
 
     var castagnoliTabʗ1 = castagnoliTab;
-    testGoldenCastagnoli(t, (slice<byte> b) => {
+    testGoldenCastagnoli(t, [GoFunc("TestGolden.func2")] (slice<byte> b) => {
         var castagnoli = New(castagnoliTabʗ1);
         castagnoli.Write(b);
         return castagnoli.Sum32();
@@ -317,7 +317,7 @@ public static void TestGolden(ж<testing.T> t) {
     for (nint deltaᴛ2 = 1; deltaᴛ2 <= 7; deltaᴛ2++) {
         var delta = deltaᴛ2;
         var castagnoliTabʗ2 = castagnoliTab;
-        testGoldenCastagnoli(t, (slice<byte> b) => {
+        testGoldenCastagnoli(t, [GoFunc("TestGolden.func3")] (slice<byte> b) => {
             var castagnoli = New(castagnoliTabʗ2);
             nint d = delta;
             if (d >= len(b)) {
@@ -345,16 +345,16 @@ public static partial void BenchmarkCRC32(ж<testing.B> b) {
 }
 
 internal static Action<ж<testing.B>> benchmarkAll(hash.Hash32 h) {
-    return (ж<testing.B> b) => {
+    return [GoFunc("benchmarkAll.func1")] (ж<testing.B> b) => {
         foreach (var (_, size) in range(slice<nint>([15, 40, 512, 1 << 10, 4 << 10, 32 << 10]))) {
             @string name = fmt.Sprint(size);
             if (size >= 1024) {
                 name = fmt.Sprintf("%dkB"u8, size / 1024);
             }
-            b.Run("size="u8 + name, (ж<testing.B> bΔ1) => {
+            b.Run("size="u8 + name, [GoFunc("benchmarkAll.func1.1")] (ж<testing.B> bΔ1) => {
                 for (nint alignᴛ1 = 0; alignᴛ1 <= 1; alignᴛ1++) {
                     var align = alignᴛ1;
-                    bΔ1.Run(fmt.Sprintf("align=%d"u8, align), (ж<testing.B> bΔ2) => {
+                    bΔ1.Run(fmt.Sprintf("align=%d"u8, align), [GoFunc("benchmarkAll.func1.1.1")] (ж<testing.B> bΔ2) => {
                         benchmark(bΔ2, h, (int64)size, (int64)align);
                     });
                 }

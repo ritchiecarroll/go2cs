@@ -27,8 +27,7 @@ using go.crypto;
 using go.os;
 using path;
 using vendor.golang.org.x.crypto;
-using ꓸꓸꓸstring = Span<@string>;
-using static ecdh_test_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class ecdh_test_package {
 
@@ -51,7 +50,7 @@ private static readonly object encodedAndDecodedPrivateˢ = (@string)"encoded an
 private static readonly object twoEcdhComputationsCameˢ = (@string)"two ECDH computations came out different"u8;
 
 public static void TestECDH(ж<testing.T> t) {
-    testAllCurves(t, (ж<testing.T> tΔ1, ecdh.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestECDH.func1")] (ж<testing.T> tΔ1, ecdh.Curve curve) => {
         var (aliceKey, err) = curve.GenerateKey(rand.Reader);
         if (err != nil) {
             tΔ1.Fatal(err);
@@ -103,18 +102,14 @@ partial struct countingReader {
     internal nint n;
 }
 
-} partial class ecdh_testᴛcountingReader {
-
-internal static (nint, error) Read(this ref countingReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref countingReader r, slice<byte> p) {
     var (n, err) = r.r.Read(p);
     r.n += n;
     return (n, err);
 }
 
-} partial class ecdh_test_package {
-
 public static void TestGenerateKey(ж<testing.T> t) {
-    testAllCurves(t, (ж<testing.T> tΔ1, ecdh.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestGenerateKey.func1")] (ж<testing.T> tΔ1, ecdh.Curve curve) => {
         var r = Ꮡ(new countingReader(r: rand.Reader));
         var (k, err) = curve.GenerateKey(new countingReaderжReader(r));
         if (err != nil) {
@@ -126,8 +121,9 @@ public static void TestGenerateKey(ж<testing.T> t) {
         // which for all curves is small enough (at most 2^-32, for P-256) that
         // a bit flip is more likely to make this test fail than bad luck.
         // Account for the extra MaybeReadByte byte, too.
+        var evalᴛ1 = k.Bytes();
         nint got = r.n;
-        nint expected = len(k.Bytes()) + 1; if (got > expected) {
+        nint expected = len(evalᴛ1) + 1; if (got > expected) {
             tΔ1.Errorf("expected GenerateKey to consume at most %v bytes, got %v", expected, got);
         }
     });
@@ -174,7 +170,7 @@ internal static map<ecdh.Curve, vectorsᴛ1> vectors = new map<ecdh.Curve, vecto
 private static readonly object publicKeyDerivedFromTheˢ = (@string)"public key derived from the private key does not match"u8;
 
 public static void TestVectors(ж<testing.T> t) {
-    testAllCurves(t, (ж<testing.T> tΔ1, ecdh.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestVectors.func1")] (ж<testing.T> tΔ1, ecdh.Curve curve) => {
         var v = vectors[curve];
         var (key, err) = curve.NewPrivateKey(hexDecode(tΔ1, v.PrivateKey));
         if (err != nil) {
@@ -210,7 +206,7 @@ internal static slice<byte> hexDecode(ж<testing.T> t, @string s) {
 }
 
 public static void TestString(ж<testing.T> t) {
-    testAllCurves(t, (ж<testing.T> tΔ1, ecdh.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestString.func1")] (ж<testing.T> tΔ1, ecdh.Curve curve) => {
         @string s = fmt.Sprintf("%s"u8, curve);
         if (s[..1] != "P" && s[..1] != "X") {
             tΔ1.Errorf("unexpected Curve string encoding: %q", s);
@@ -232,12 +228,12 @@ public static void TestX25519Failure(ж<testing.T> t) {
 
     var identityʗ1 = identity;
     var randomScalarʗ1 = randomScalar;
-    t.Run(identityPointˢ, (ж<testing.T> tΔ1) => {
+    t.Run(identityPointˢ, [GoFunc("TestX25519Failure.func1")] (ж<testing.T> tΔ1) => {
         testX25519Failure(tΔ1, randomScalarʗ1, identityʗ1);
     });
     var lowOrderPointʗ1 = lowOrderPoint;
     var randomScalarʗ2 = randomScalar;
-    t.Run(lowOrderPointˢ, (ж<testing.T> tΔ2) => {
+    t.Run(lowOrderPointˢ, [GoFunc("TestX25519Failure.func2")] (ж<testing.T> tΔ2) => {
         testX25519Failure(tΔ2, randomScalarʗ2, lowOrderPointʗ1);
     });
 }
@@ -319,7 +315,7 @@ private static ref readonly @string boringcryptoˢ => ref boringcryptoˢᵇ;
 private static readonly @string boringcryptoˢᵇ = "boringcrypto"u8;
 
 public static void TestNewPrivateKey(ж<testing.T> t) {
-    testAllCurves(t, (ж<testing.T> tΔ1, ecdh.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestNewPrivateKey.func1")] (ж<testing.T> tΔ1, ecdh.Curve curve) => {
         foreach (var (_, input) in range(invalidPrivateKeys[curve])) {
             var (k, err) = curve.NewPrivateKey(hexDecode(tΔ1, input));
             if (err == nil) {
@@ -386,7 +382,7 @@ internal static map<ecdh.Curve, slice<@string>> invalidPublicKeys = new map<ecdh
 private static readonly object publicKeyWasNotNilOnˢ = (@string)"PublicKey was not nil on error"u8;
 
 public static void TestNewPublicKey(ж<testing.T> t) {
-    testAllCurves(t, (ж<testing.T> tΔ1, ecdh.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestNewPublicKey.func1")] (ж<testing.T> tΔ1, ecdh.Curve curve) => {
         foreach (var (_, input) in range(invalidPublicKeys[curve])) {
             var (k, err) = curve.NewPublicKey(hexDecode(tΔ1, input));
             if (err == nil) {
@@ -411,22 +407,22 @@ private static ref readonly @string x25519ˢ => ref x25519ˢᵇ;
 private static readonly @string x25519ˢᵇ = "X25519"u8;
 
 internal static void testAllCurves(ж<testing.T> t, Action<ж<testing.T>, ecdh.Curve> f) {
-    t.Run(p256ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(p256ˢ, [GoFunc("testAllCurves.func1")] (ж<testing.T> tΔ1) => {
         f(tΔ1, ecdh.P256());
     });
-    t.Run(p384ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(p384ˢ, [GoFunc("testAllCurves.func2")] (ж<testing.T> tΔ2) => {
         f(tΔ2, ecdh.P384());
     });
-    t.Run(p521ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(p521ˢ, [GoFunc("testAllCurves.func3")] (ж<testing.T> tΔ3) => {
         f(tΔ3, ecdh.P521());
     });
-    t.Run(x25519ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(x25519ˢ, [GoFunc("testAllCurves.func4")] (ж<testing.T> tΔ4) => {
         f(tΔ4, ecdh.X25519());
     });
 }
 
 public static void BenchmarkECDH(ж<testing.B> b) {
-    benchmarkAllCurves(b, (ж<testing.B> bΔ1, ecdh.Curve curve) => {
+    benchmarkAllCurves(b, [GoFunc("BenchmarkECDH.func1")] (ж<testing.B> bΔ1, ecdh.Curve curve) => {
         var (c, err) = chacha20.NewUnauthenticatedCipher(new slice<byte>(32), new slice<byte>(12));
         if (err != nil) {
             bΔ1.Fatal(err);
@@ -465,16 +461,16 @@ public static void BenchmarkECDH(ж<testing.B> b) {
 }
 
 internal static void benchmarkAllCurves(ж<testing.B> b, Action<ж<testing.B>, ecdh.Curve> f) {
-    b.Run(p256ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(p256ˢ, [GoFunc("benchmarkAllCurves.func1")] (ж<testing.B> bΔ1) => {
         f(bΔ1, ecdh.P256());
     });
-    b.Run(p384ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(p384ˢ, [GoFunc("benchmarkAllCurves.func2")] (ж<testing.B> bΔ2) => {
         f(bΔ2, ecdh.P384());
     });
-    b.Run(p521ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(p521ˢ, [GoFunc("benchmarkAllCurves.func3")] (ж<testing.B> bΔ3) => {
         f(bΔ3, ecdh.P521());
     });
-    b.Run(x25519ˢ, (ж<testing.B> bΔ4) => {
+    b.Run(x25519ˢ, [GoFunc("benchmarkAllCurves.func4")] (ж<testing.B> bΔ4) => {
         f(bΔ4, ecdh.X25519());
     });
 }
@@ -482,15 +478,11 @@ internal static void benchmarkAllCurves(ж<testing.B> b, Action<ж<testing.B>, e
 partial struct zr {
 }
 
-} partial class ecdh_testᴛzr {
-
 // Read replaces the contents of dst with zeros. It is safe for concurrent use.
-internal static (nint n, error err) Read(this zr _, slice<byte> dst) {
+internal static (nint n, error err) Read⁔(/*this*/ zr _, slice<byte> dst) {
     clear(dst);
     return (len(dst), default);
 }
-
-} partial class ecdh_test_package {
 
 internal static zr zeroReader = new zr();
 
@@ -556,7 +548,7 @@ public static void TestLinker(ж<testing.T> t) {
         t.Fatal(err);
     }
 
-    @string run(params ꓸꓸꓸstring argsʗp) {
+    [GoFunc("TestLinker.func1")] @string run(params ꓸꓸꓸstring argsʗp) {
         var args = argsʗp.slice();
         var cmd = testenv.Command(new testing_TжTB(t), args[0], args[1..].ꓸꓸꓸ);
         cmd.Dir = dir;
@@ -624,7 +616,7 @@ public static void TestMismatchedCurves(ж<testing.T> t) {
             }
             var privʗ1 = priv;
             var pubCurveʗ1 = pubCurve;
-            t.Run(fmt.Sprintf("%s/%s"u8, privCurve.name, pubCurve.name), (ж<testing.T> tΔ1) => {
+            t.Run(fmt.Sprintf("%s/%s"u8, privCurve.name, pubCurve.name), [GoFunc("TestMismatchedCurves.func1")] (ж<testing.T> tΔ1) => {
                 var (pub, errΔ1) = pubCurveʗ1.curve.GenerateKey(rand.Reader);
                 if (errΔ1 != nil) {
                     tΔ1.Fatalf("failed to generate test key: %s", errΔ1);

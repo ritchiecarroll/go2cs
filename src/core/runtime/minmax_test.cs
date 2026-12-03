@@ -95,7 +95,7 @@ public static void TestMaxFloat(ж<testing.T> t) {
 // values in vals.
 //
 // vals should be a sequence of values in strictly ascending order.
-internal static void testMinMax<T>(ж<testing.T> t, params Span<T> valsʗp)
+internal static void testMinMax<T>(ж<testing.T> t, params variadic<T> valsʗp)
     where T : /* int | uint8 | string */ IAdditionOperators<T, T, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     var vals = valsʗp.slice();
@@ -145,15 +145,19 @@ public static void TestMinMaxStringTies(ж<testing.T> t) {
     var x = strings.Split(s, ""u8);
 
     var xʗ1 = x;
-    void test(nint i, nint j, nint k) {
+    [GoFunc("TestMinMaxStringTies.func1")] void test(nint i, nint j, nint k) {
         {
             @string z = min(xʗ1[i], xʗ1[j], xʗ1[k]); if (@unsafe.StringData(z) != @unsafe.StringData(xʗ1[i])) {
-                t.Errorf("min(x[%v], x[%v], x[%v]) = %p, want %p", i, j, k, @unsafe.StringData(z).OrTypedNil(), @unsafe.StringData(xʗ1[i]).OrTypedNil());
+                var evalᴛ1 = @unsafe.StringData(z);
+                var evalᴛ2 = @unsafe.StringData(xʗ1[i]);
+                t.Errorf("min(x[%v], x[%v], x[%v]) = %p, want %p", i, j, k, evalᴛ1.OrTypedNil(), evalᴛ2.OrTypedNil());
             }
         }
         {
             @string z = max(xʗ1[i], xʗ1[j], xʗ1[k]); if (@unsafe.StringData(z) != @unsafe.StringData(xʗ1[i])) {
-                t.Errorf("max(x[%v], x[%v], x[%v]) = %p, want %p", i, j, k, @unsafe.StringData(z).OrTypedNil(), @unsafe.StringData(xʗ1[i]).OrTypedNil());
+                var evalᴛ3 = @unsafe.StringData(z);
+                var evalᴛ4 = @unsafe.StringData(xʗ1[i]);
+                t.Errorf("max(x[%v], x[%v], x[%v]) = %p, want %p", i, j, k, evalᴛ3.OrTypedNil(), evalᴛ4.OrTypedNil());
             }
         }
     }

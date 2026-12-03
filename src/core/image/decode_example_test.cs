@@ -10,7 +10,7 @@ using fmt = fmt_package;
 using Δimage = image_package;
 using Δlog = log_package;
 using strings = strings_package;
-// blank import: go.image.jpeg_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "image/jpeg" (init forced in ImportInitializers)
 using color = go.image.color_package;
 using encoding;
 using go.image;
@@ -25,7 +25,8 @@ internal static readonly object heightˢ = (@string)"Height:"u8;
 internal static readonly object formatˢ = (@string)"Format:"u8;
 
 public static void Example_decodeConfig() {
-    var reader = base64.NewDecoder(base64.StdEncoding, new image_test_package.strings_ReaderжReader(strings.NewReader(data)));
+    var evalᴛ1 = strings.NewReader(data);
+    var reader = base64.NewDecoder(base64.StdEncoding, new image_test_package.strings_ReaderжReader(evalᴛ1));
     var (config, format, err) = Δimage.DecodeConfig(reader);
     if (err != nil) {
         Δlog.Fatal(err);
@@ -48,7 +49,8 @@ public static void Example() {
     //     log.Fatal(err)
     // }
     // defer reader.Close()
-    var reader = base64.NewDecoder(base64.StdEncoding, new image_test_package.strings_ReaderжReader(strings.NewReader(data)));
+    var evalᴛ1 = strings.NewReader(data);
+    var reader = base64.NewDecoder(base64.StdEncoding, new image_test_package.strings_ReaderжReader(evalᴛ1));
     var (m, _, err) = Δimage.Decode(reader);
     if (err != nil) {
         Δlog.Fatal(err);

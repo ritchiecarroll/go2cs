@@ -123,27 +123,22 @@ private static readonly @string getVersionˢᵇ = "GetVersion"u8;
 internal static ref readonly @string getProcAddressˢ => ref getProcAddressˢᵇ;
 private static readonly @string getProcAddressˢᵇ = "GetProcAddress"u8;
 
-public static void ExampleLoadLibrary() {
-    GoFrame ᒐ = default;
-    try {
-        var (h, err) = syscall.LoadLibrary(kernel32Dllˢ);
-        if (err != nil) {
-            abort(loadLibraryˢ, err);
-        }
-        defer(syscall.FreeLibrary, h, ref ᒐ);
-        (var proc, err) = syscall.GetProcAddress(h, getVersionˢ);
-        if (err != nil) {
-            abort(getProcAddressˢ, err);
-        }
-        var (r, _, _) = syscall.Syscall((uintptr)proc, 0, 0, 0, 0);
-        var major = (byte)r;
-        var minor = (uint8)(r >> 8);
-        var build = (uint16)(r >> 16);
-        print((@string)"windows version ", major, (@string)".", minor, (@string)" (Build ", build, (@string)")\n");
+public static void ExampleLoadLibrary() { GoFrame ᒐ = default; try {
+    var (h, err) = syscall.LoadLibrary(kernel32Dllˢ);
+    if (err != nil) {
+        abort(loadLibraryˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(syscall.FreeLibrary, h, ref ᒐ);
+    (var proc, err) = syscall.GetProcAddress(h, getVersionˢ);
+    if (err != nil) {
+        abort(getProcAddressˢ, err);
+    }
+    var (r, _, _) = syscall.Syscall((uintptr)proc, 0, 0, 0, 0);
+    var major = (byte)r;
+    var minor = (uint8)(r >> 8);
+    var build = (uint16)(r >> 16);
+    print((@string)"windows version ", major, (@string)".", minor, (@string)" (Build ", build, (@string)")\n");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static partial void TestTOKEN_ALL_ACCESS(ж<testing.T> t) {
     if (syscall.TOKEN_ALL_ACCESS != 0xF01FF) {
@@ -289,55 +284,50 @@ private static readonly @string syscallNˢᵇ = "SyscallN"u8;
 internal static ref readonly @string syscallˢ => ref syscallˢᵇ;
 private static readonly @string syscallˢᵇ = "Syscall"u8;
 
-public static void TestSyscallAllocations(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.SkipIfOptimizationOff(new syscall_test_package.testing_TжTB(t));
+public static void TestSyscallAllocations(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.SkipIfOptimizationOff(new syscall_test_package.testing_TжTB(t));
 
-        // Test that syscall.SyscallN arguments do not escape.
-        // The function used (in this case GetVersion) doesn't matter
-        // as long as it is always available and doesn't panic.
-        var (h, err) = syscall.LoadLibrary(kernel32Dllˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(syscall.FreeLibrary, h, ref ᒐ);
-        (var proc, err) = syscall.GetProcAddress(h, getVersionˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
+    // Test that syscall.SyscallN arguments do not escape.
+    // The function used (in this case GetVersion) doesn't matter
+    // as long as it is always available and doesn't panic.
+    var (h, err) = syscall.LoadLibrary(kernel32Dllˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    defer(syscall.FreeLibrary, h, ref ᒐ);
+    (var proc, err) = syscall.GetProcAddress(h, getVersionˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
 
-        void testAllocs(ж<testing.T> tΔ1, @string name, Func<error> fn) {
-            tΔ1.Run(name, (ж<testing.T> tΔ2) => {
-                nint n = (nint)testing.AllocsPerRun(10, () => {
-                    var errΔ1 = fn(); if (errΔ1 != nil) {
-                        tΔ2.Fatalf("%s: %v", name, errΔ1);
-                    }
-                });
-                if (n > 0) {
-                    tΔ2.Errorf("allocs = %d, want 0", n);
+    [GoFunc("TestSyscallAllocations.func1")] void testAllocs(ж<testing.T> tΔ1, @string name, Func<error> fn) {
+        tΔ1.Run(name, [GoFunc("TestSyscallAllocations.func1.1")] (ж<testing.T> tΔ2) => {
+            nint n = (nint)testing.AllocsPerRun(10, [GoFunc("TestSyscallAllocations.func1.1.1")] () => {
+                var errΔ1 = fn(); if (errΔ1 != nil) {
+                    tΔ2.Fatalf("%s: %v", name, errΔ1);
                 }
             });
-        }
-
-        testAllocs(t, syscallNˢ, error () => {
-            var (r0, _, e1) = syscall.SyscallN(proc, 0, 0, 0);
-            if (r0 == 0) {
-                return e1;
+            if (n > 0) {
+                tΔ2.Errorf("allocs = %d, want 0", n);
             }
-            return default;
-        });
-        testAllocs(t, syscallˢ, error () => {
-            var (r0, _, e1) = syscall.Syscall(proc, 3, 0, 0, 0);
-            if (r0 == 0) {
-                return e1;
-            }
-            return default;
         });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    testAllocs(t, syscallNˢ, [GoFunc("TestSyscallAllocations.func2")] error () => {
+        var (r0, _, e1) = syscall.SyscallN(proc, 0, 0, 0);
+        if (r0 == 0) {
+            return e1;
+        }
+        return default;
+    });
+    testAllocs(t, syscallˢ, [GoFunc("TestSyscallAllocations.func3")] error () => {
+        var (r0, _, e1) = syscall.Syscall(proc, 3, 0, 0, 0);
+        if (r0 == 0) {
+            return e1;
+        }
+        return default;
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void FuzzUTF16FromString(ж<testing.F> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
@@ -350,7 +340,7 @@ public static void FuzzUTF16FromString(ж<testing.F> Ꮡf) {
     f.Add(((@string)(new byte[]{0xe3, 0x81})));       // truncated
     f.Add(((@string)(new byte[]{0xe3, 0xc1, 0x81}))); // invalid middle byte
 
-    Ꮡf.Fuzz((ж<testing.T> t, @string tst) => {
+    Ꮡf.Fuzz([GoFunc("FuzzUTF16FromString.func1")] (ж<testing.T> t, @string tst) => {
         var (res, err) = syscall.UTF16FromString(tst);
         if (err != nil) {
             if (strings.Contains(tst, "\x00")) {

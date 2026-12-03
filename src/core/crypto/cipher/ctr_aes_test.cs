@@ -153,7 +153,7 @@ public static void TestCTR_AES_blocks8FastPathMatchesGeneric(ж<testing.T> t) {
         var blockʗ1 = block;
         var keystreamʗ1 = keystream;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestCTR_AES_blocks8FastPathMatchesGeneric.func1")] (ж<testing.T> tΔ1) => {
             array<byte> iv = new(16); /* aes.BlockSize */
             binary.BigEndian.PutUint64(iv[0..8], tcʗ1.hi);
             binary.BigEndian.PutUint64(iv[8..], tcʗ1.lo);
@@ -167,10 +167,12 @@ public static void TestCTR_AES_blocks8FastPathMatchesGeneric(ж<testing.T> t) {
             multiblock.XORKeyStream(multiblockOut, keystreamʗ1);
 
             if (!bytes.Equal(multiblockOut, genericOut)) {
+                var evalᴛ1 = extractCounters(blockʗ1, multiblockOut);
+                var evalᴛ2 = extractCounters(blockʗ1, genericOut);
                 tΔ1.Fatalf("mismatch for iv %#x:%#x\n"u8 + "asm keystream: %x\n"u8 + "gen keystream: %x\n"u8 + "asm counters: %x\n"u8 + "gen counters: %x"u8,
                     tcʗ1.hi, tcʗ1.lo, multiblockOut, genericOut,
-                    extractCounters(blockʗ1, multiblockOut),
-                    extractCounters(blockʗ1, genericOut));
+                    evalᴛ1,
+                    evalᴛ2);
             }
         });
     }
@@ -212,7 +214,7 @@ public static void TestCTR_AES_multiblock_random_IV(ж<testing.T> t) {
     foreach (var (_, keySize) in range(slice<nint>([16, 24, 32]))) {
         var ivʗ1 = iv;
         var rʗ1 = r;
-        t.Run(fmt.Sprintf("keySize=%d"u8, keySize), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("keySize=%d"u8, keySize), [GoFunc("TestCTR_AES_multiblock_random_IV.func1")] (ж<testing.T> tΔ1) => {
             var key = randBytes(tΔ1, rʗ1, keySize);
             var (aesBlock, err) = aes.NewCipher(key);
             if (err != nil) {
@@ -235,14 +237,14 @@ public static void TestCTR_AES_multiblock_random_IV(ж<testing.T> t) {
                 var genericCiphertextʗ1 = genericCiphertext;
                 var ivʗ2 = ivʗ1;
                 var plaintextʗ1 = plaintext;
-                tΔ1.Run(fmt.Sprintf("part1=%d"u8, part1), (ж<testing.T> tΔ2) => {
+                tΔ1.Run(fmt.Sprintf("part1=%d"u8, part1), [GoFunc("TestCTR_AES_multiblock_random_IV.func1.1")] (ж<testing.T> tΔ2) => {
                     for (nint part2ᴛ1 = 0; part2ᴛ1 <= Size - part1; part2ᴛ1++) {
                         var part2 = part2ᴛ1;
                         var aesBlockʗ2 = aesBlockʗ1;
                         var genericCiphertextʗ2 = genericCiphertextʗ1;
                         var ivʗ3 = ivʗ2;
                         var plaintextʗ2 = plaintextʗ1;
-                        tΔ2.Run(fmt.Sprintf("part2=%d"u8, part2), (ж<testing.T> tΔ3) => {
+                        tΔ2.Run(fmt.Sprintf("part2=%d"u8, part2), [GoFunc("TestCTR_AES_multiblock_random_IV.func1.1.1")] (ж<testing.T> tΔ3) => {
                             var (_, multiblockCtr) = makeTestingCiphers(aesBlockʗ2, ivʗ3);
                             var multiblockCiphertext = new slice<byte>(len(plaintextʗ2));
                             multiblockCtr.XORKeyStream(multiblockCiphertext.slice(0, part1), plaintextʗ2.slice(0, part1));
@@ -313,7 +315,7 @@ public static void TestCTR_AES_multiblock_overflow_IV(ж<testing.T> t) {
         var ivsʗ1 = ivs;
         var plaintextʗ1 = plaintext;
         var rʗ1 = r;
-        t.Run(fmt.Sprintf("keySize=%d"u8, keySize), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("keySize=%d"u8, keySize), [GoFunc("TestCTR_AES_multiblock_overflow_IV.func1")] (ж<testing.T> tΔ1) => {
             foreach (var (_, iv) in range(ivsʗ1)) {
                 var key = randBytes(tΔ1, rʗ1, keySize);
                 var (aesBlock, err) = aes.NewCipher(key);
@@ -324,12 +326,12 @@ public static void TestCTR_AES_multiblock_overflow_IV(ж<testing.T> t) {
                 var aesBlockʗ1 = aesBlock;
                 var ivʗ1 = iv;
                 var plaintextʗ2 = plaintextʗ1;
-                tΔ1.Run(fmt.Sprintf("iv=%s"u8, hex.EncodeToString(iv)), (ж<testing.T> tΔ2) => {
+                tΔ1.Run(fmt.Sprintf("iv=%s"u8, hex.EncodeToString(iv)), [GoFunc("TestCTR_AES_multiblock_overflow_IV.func1.1")] (ж<testing.T> tΔ2) => {
                     foreach (var (_, offset) in range(slice<nint>([0, 1, 16, 1024]))) {
                         var aesBlockʗ2 = aesBlockʗ1;
                         var ivʗ2 = ivʗ1;
                         var plaintextʗ3 = plaintextʗ2;
-                        tΔ2.Run(fmt.Sprintf("offset=%d"u8, offset), (ж<testing.T> tΔ3) => {
+                        tΔ2.Run(fmt.Sprintf("offset=%d"u8, offset), [GoFunc("TestCTR_AES_multiblock_overflow_IV.func1.1.1")] (ж<testing.T> tΔ3) => {
                             var (genericCtr, multiblockCtr) = makeTestingCiphers(aesBlockʗ2, ivʗ2);
 
                             // Generate reference ciphertext.
@@ -366,7 +368,7 @@ public static void TestCTR_AES_multiblock_XORKeyStreamAt(ж<testing.T> t) {
     foreach (var (_, keySize) in range(slice<nint>([16, 24, 32]))) {
         var plaintextʗ1 = plaintext;
         var rʗ1 = r;
-        t.Run(fmt.Sprintf("keySize=%d"u8, keySize), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("keySize=%d"u8, keySize), [GoFunc("TestCTR_AES_multiblock_XORKeyStreamAt.func1")] (ж<testing.T> tΔ1) => {
             var boundariesᴷ = new stackAppend<nint>();
             var key = randBytes(tΔ1, rʗ1, keySize);
             var iv = randBytes(tΔ1, rʗ1, aesBlockSize);

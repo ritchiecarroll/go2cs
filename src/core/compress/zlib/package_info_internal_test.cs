@@ -28,8 +28,8 @@ using static go.compress.zlib_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("compress/zlib/reader_test.go", "reader_test.cs", "ABcwAH7+AaKCgoKCgoKUlLaCgoKClJSCgriClILG", "", "", "", "165:25")]
-[assembly: GoPositionMap("compress/zlib/writer_test.go", "writer_test.cs", "ABAg3LzUgoKClJKCgoKUoqSkkoK4gpLSkoKCgpSSgoKCtJKCgoKUtoKCgpSCgpSCgoLGpIKCgoKCgoLKgoKClJSClIKUgoKUpoKCgoKUgoKUlILKgoKCgoKCgoLKgoKCgoKCgoKmggAICoKCgoKCgoKCgqaCAAgKgoKCgoKCgoKCgpSCyoKCgoKCgpSCgoKCgg==", "54-67:1", "", "", "39:21,63:21,71:29,78:29,94:21")]
+[assembly: GoPositionMap("compress/zlib/reader_test.go", "reader_test.cs", "ABcwAH7+AYKCgoKCgoKUlLaCgoKClJSCgriClIKm", "", "", "", "163:21")]
+[assembly: GoPositionMap("compress/zlib/writer_test.go", "writer_test.cs", "ABAg3Ly0goKClJKCgoKUgpSEkoK4gpKykoKCgpSSgoKClIKCgoKUtoKCgpSCgpSCgoKmlIKCgoKCgoLKgoKClJSClIKUgoKUpoKCgoKUgoKUlILKgoKCgoKCgoLKgoKCgoKCgoKmggAICoKCgoKCgoKCgqaCAAgKgoKCgoKCgoKCgpSCyoKCgoKCgpSCgoKCgg==", "54-67:1", "", "", "37:17,56:17,62:21,69:21,82:17")]
 // </GoSourcePositionMaps>
 
 namespace go.compress;

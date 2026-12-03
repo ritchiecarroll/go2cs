@@ -14,7 +14,6 @@ using utf8 = go.unicode.utf8_package;
 using bufio = bufio_package;
 using go.unicode;
 using static go.bufio_internal_test_package;
-using static bufio_test_package;
 
 partial class bufio_test_package {
 
@@ -45,7 +44,7 @@ public static void TestScanByte(ж<Δtesting.T> t) {
     foreach (var (n, test) in range(scanTests)) {
         var buf = strings.NewReader(test);
         var s = NewScanner(new bufio_test_package.strings_ReaderжReader(buf));
-        s.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(ScanBytes));
+        s.Split(new bufio.SplitFunc(ScanBytes));
         nint i = default;
         for (i = 0; s.Scan(); i++) {
             var b = s.Bytes(); if (len(b) != 1 || b[0] != test[i]) {
@@ -67,9 +66,8 @@ public static void TestScanRune(ж<Δtesting.T> t) {
     foreach (var (n, test) in range(scanTests)) {
         var buf = strings.NewReader(test);
         var s = NewScanner(new bufio_test_package.strings_ReaderжReader(buf));
-        s.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(ScanRunes));
-        nint i = default;
-        nint runeCount = default;
+        s.Split(new bufio.SplitFunc(ScanRunes));
+        nint i = default, runeCount = default;
         rune expect = default;
         // Use a string range loop to validate the sequence of runes.
         foreach (var (iᴛ1, rᴛ1) in test) {
@@ -115,7 +113,7 @@ public static void TestScanWords(ж<Δtesting.T> t) {
     foreach (var (n, test) in range(wordScanTests)) {
         var buf = strings.NewReader(test);
         var s = NewScanner(new bufio_test_package.strings_ReaderжReader(buf));
-        s.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(ScanWords));
+        s.Split(new bufio.SplitFunc(ScanWords));
         var words = strings.Fields(test);
         nint wordCount = default;
         for (wordCount = 0; wordCount < len(words); wordCount++) {
@@ -147,16 +145,12 @@ partial struct slowReader {
     internal Δio.Reader buf;
 }
 
-} partial class bufio_testᴛslowReader {
-
-internal static (nint n, error err) Read(this ref slowReader sr, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref slowReader sr, slice<byte> p) {
     if (len(p) > sr.max) {
         p = p.slice(0, sr.max);
     }
     return sr.buf.Read(p);
 }
-
-} partial class bufio_test_package {
 
 // genLine writes to buf a predictable but non-trivial line of text of length
 // n, including the terminal newline and an occasional carriage return.
@@ -202,7 +196,7 @@ public static void TestScanLongLines(ж<Δtesting.T> t) {
         lineNum++;
     }
     var s = NewScanner(new bufio_test_package.slowReaderжReader(Ꮡ(new slowReader(1, new bufio_test_package.bytes_BufferжReader(buf)))));
-    s.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(ScanLines));
+    s.Split(new bufio.SplitFunc(ScanLines));
     s.MaxTokenSize(smallMaxTokenSize);
     j = 0;
     for (nint lineNumΔ1 = 0; s.Scan(); lineNumΔ1++) {
@@ -238,7 +232,7 @@ public static void TestScanLineTooLong(ж<Δtesting.T> t) {
         lineNum++;
     }
     var s = NewScanner(new bufio_test_package.slowReaderжReader(Ꮡ(new slowReader(3, new bufio_test_package.bytes_BufferжReader(buf)))));
-    s.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(ScanLines));
+    s.Split(new bufio.SplitFunc(ScanLines));
     s.MaxTokenSize(smallMaxTokenSize);
     j = 0;
     for (nint lineNumΔ1 = 0; s.Scan(); lineNumΔ1++) {
@@ -263,7 +257,7 @@ public static void TestScanLineTooLong(ж<Δtesting.T> t) {
 internal static void testNoNewline(@string text, slice<@string> lines, ж<Δtesting.T> t) {
     var buf = strings.NewReader(text);
     var s = NewScanner(new bufio_test_package.slowReaderжReader(Ꮡ(new slowReader(7, new bufio_test_package.strings_ReaderжReader(buf)))));
-    s.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(ScanLines));
+    s.Split(new bufio.SplitFunc(ScanLines));
     for (nint lineNum = 0; s.Scan(); lineNum++) {
         @string line = lines[lineNum];
         if (s.Text() != line) {
@@ -345,7 +339,7 @@ public static void TestSplitError(ж<Δtesting.T> t) {
     // Create a split function that delivers a little data, then a predictable error.
     nint numSplits = 0;
     const nint okCount = 7;
-    var errorSplit = (nint advance, slice<byte> token, error err) (slice<byte> data, bool atEOF) => {
+    var errorSplit = [GoFunc("TestSplitError.func1")] (nint advance, slice<byte> token, error err) (slice<byte> data, bool atEOF) => {
         if (atEOF) {
             throw panic("didn't get enough data");
         }
@@ -359,7 +353,7 @@ public static void TestSplitError(ж<Δtesting.T> t) {
     @string text = textᶜ4;
     var buf = strings.NewReader(text);
     var s = NewScanner(new bufio_test_package.slowReaderжReader(Ꮡ(new slowReader(1, new bufio_test_package.strings_ReaderжReader(buf)))));
-    s.Split(errorSplit);
+    s.Split(builtin.NilSafeDelegateConversion<bufio.SplitFunc, Func<slice<byte>, bool, (nint, slice<byte>, error)>>(errorSplit));
     nint i = default;
     for (i = 0; s.Scan(); i++) {
         if (len(s.Bytes()) != 1 || text[i] != s.Bytes()[0]) {
@@ -385,7 +379,7 @@ public static void TestErrAtEOF(ж<Δtesting.T> t) {
     var s = NewScanner(new bufio_test_package.strings_ReaderжReader(strings.NewReader("1 2 33")));
     // This splitter will fail on last entry, after s.err==EOF.
     var sʗ1 = s;
-    var split = (slice<byte> data, bool atEOF) => {
+    var split = [GoFunc("TestErrAtEOF.func1")] (slice<byte> data, bool atEOF) => {
         nint advance = default;
         slice<byte> token = default;
         error err = default;
@@ -398,11 +392,12 @@ public static void TestErrAtEOF(ж<Δtesting.T> t) {
         }
         return (advance, token, err);
     };
-    s.Split(split);
+    s.Split(builtin.NilSafeDelegateConversion<bufio.SplitFunc, Func<slice<byte>, bool, (nint, slice<byte>, error)>>(split));
     while (s.Scan()) {
     }
     if (!AreEqual(s.Err(), testError)) {
-        t.Fatal(wrongErrorˢ, s.Err());
+        var evalᴛ1 = s.Err();
+        t.Fatal(wrongErrorˢ, evalᴛ1);
     }
 }
 
@@ -410,13 +405,9 @@ public static void TestErrAtEOF(ж<Δtesting.T> t) {
 partial struct alwaysError {
 }
 
-} partial class bufio_testᴛalwaysError {
-
-internal static (nint, error) Read(this alwaysError _, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ alwaysError _, slice<byte> p) {
     return (0, Δio.ErrUnexpectedEOF);
 }
-
-} partial class bufio_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object readShouldFailˢ = (@string)"read should fail"u8;
@@ -436,13 +427,9 @@ public static void TestNonEOFWithEmptyRead(ж<Δtesting.T> t) {
 partial struct endlessZeros {
 }
 
-} partial class bufio_testᴛendlessZeros {
-
-internal static (nint, error) Read(this endlessZeros _, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ endlessZeros _, slice<byte> p) {
     return (0, default);
 }
-
-} partial class bufio_test_package {
 
 public static void TestBadReader(ж<Δtesting.T> t) {
     var scanner = NewScanner(new endlessZeros());
@@ -464,7 +451,7 @@ public static void TestScanWordsExcessiveWhiteSpace(ж<Δtesting.T> t) {
     @string s = strings.Repeat(" ", 4 * smallMaxTokenSize) + word;
     var scanner = NewScanner(new bufio_test_package.strings_ReaderжReader(strings.NewReader(s)));
     scanner.MaxTokenSize(smallMaxTokenSize);
-    scanner.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(ScanWords));
+    scanner.Split(new bufio.SplitFunc(ScanWords));
     if (!scanner.Scan()) {
         t.Fatalf("scan failed: %v", scanner.Err());
     }
@@ -486,14 +473,15 @@ internal static (nint advance, slice<byte> token, error err) commaSplit(slice<by
 
 internal static void testEmptyTokens(ж<Δtesting.T> t, @string text, slice<@string> values) {
     var s = NewScanner(new bufio_test_package.strings_ReaderжReader(strings.NewReader(text)));
-    s.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(commaSplit));
+    s.Split(new bufio.SplitFunc(commaSplit));
     nint i = default;
     for (i = 0; s.Scan(); i++) {
         if (i >= len(values)) {
             t.Fatalf("got %d fields, expected %d", i + 1, len(values));
         }
         if (s.Text() != values[i]) {
-            t.Errorf("%d: expected %q got %q", i, values[i], s.Text());
+            var evalᴛ1 = s.Text();
+            t.Errorf("%d: expected %q got %q", i, values[i], evalᴛ1);
         }
     }
     if (i != len(values)) {
@@ -526,33 +514,29 @@ private static readonly @string emptyTokensˢᵇ = "empty tokens"u8;
 internal static readonly object loopingˢ = (@string)"looping"u8;
 internal static readonly object afterScanˢ = (@string)"after scan:"u8;
 
-public static void TestDontLoopForever(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var s = NewScanner(new bufio_test_package.strings_ReaderжReader(strings.NewReader(abcˢ)));
-        s.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(loopAtEOFSplit));
-        // Expect a panic
-        defer(() => {
-            var err = recover();
-            if (err == nil) {
-                t.Fatal(shouldHavePanickedˢ);
-            }
-            var (msg, ok) = err._<@string>(ᐧ); if (!ok || !strings.Contains(msg, emptyTokensˢ)) {
-                throw panic(err);
-            }
-        }, ref ᒐ);
-        for (nint count = 0; s.Scan(); count++) {
-            if (count > 1000) {
-                t.Fatal(loopingˢ);
-            }
+public static void TestDontLoopForever(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var s = NewScanner(new bufio_test_package.strings_ReaderжReader(strings.NewReader(abcˢ)));
+    s.Split(new bufio.SplitFunc(loopAtEOFSplit));
+    // Expect a panic
+    defer([GoFunc("TestDontLoopForever.func1")] () => {
+        var err = recover();
+        if (err == nil) {
+            t.Fatal(shouldHavePanickedˢ);
         }
-        if (s.Err() != nil) {
-            t.Fatal(afterScanˢ, s.Err());
+        var (msg, ok) = err._<@string>(ᐧ); if (!ok || !strings.Contains(msg, emptyTokensˢ)) {
+            throw panic(err);
+        }
+    }, ref ᒐ);
+    for (nint count = 0; s.Scan(); count++) {
+        if (count > 1000) {
+            t.Fatal(loopingˢ);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (s.Err() != nil) {
+        var evalᴛ1 = s.Err();
+        t.Fatal(afterScanˢ, evalᴛ1);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestBlankLines(ж<Δtesting.T> t) {
     var s = NewScanner(new bufio_test_package.strings_ReaderжReader(strings.NewReader(strings.Repeat("\n", 1000))));
@@ -568,9 +552,7 @@ public static void TestBlankLines(ж<Δtesting.T> t) {
 
 partial struct countdown /*num:nint*/;
 
-} partial class bufio_testᴛcountdown {
-
-internal static (nint advance, slice<byte> token, error err) split(this ref countdown c, slice<byte> data, bool atEOF) {
+internal static (nint advance, slice<byte> token, error err) split⁔(/*this*/ ref countdown c, slice<byte> data, bool atEOF) {
     if (c > 0) {
         c--;
         return (1, data[..1], default);
@@ -578,13 +560,11 @@ internal static (nint advance, slice<byte> token, error err) split(this ref coun
     return (0, default, default);
 }
 
-} partial class bufio_test_package {
-
 // Check that the looping-at-EOF check doesn't trigger for merely empty tokens.
 public static void TestEmptyLinesOK(ж<Δtesting.T> t) {
     ref var c = ref heap<countdown>((countdown)10000, out var Ꮡc);
     var s = NewScanner(new bufio_test_package.strings_ReaderжReader(strings.NewReader(strings.Repeat("\n", 10000))));
-    s.Split(new Func<slice<byte>, bool, (nint, slice<byte>, error)>(Ꮡc.split));
+    s.Split(new bufio.SplitFunc(Ꮡc.split));
     while (s.Scan()) {
     }
     if (s.Err() != nil) {
@@ -615,9 +595,7 @@ public static void TestHugeBuffer(ж<Δtesting.T> t) {
 // were wrapping the read system call.
 partial struct negativeEOFReader /*num:nint*/;
 
-} partial class bufio_testᴛnegativeEOFReader {
-
-internal static (nint, error) Read(this ref negativeEOFReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref negativeEOFReader r, slice<byte> p) {
     if (r > 0) {
         nint c = (nint)(r);
         if (c > len(p)) {
@@ -632,8 +610,6 @@ internal static (nint, error) Read(this ref negativeEOFReader r, slice<byte> p) 
     }
     return (-1, Δio.EOF);
 }
-
-} partial class bufio_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object readTooManyLinesˢ = (@string)"read too many lines"u8;
@@ -661,13 +637,9 @@ public static void TestNegativeEOFReader(ж<Δtesting.T> t) {
 partial struct largeReader {
 }
 
-} partial class bufio_testᴛlargeReader {
-
-internal static (nint, error) Read(this largeReader _, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ largeReader _, slice<byte> p) {
     return (len(p) + 1, default);
 }
-
-} partial class bufio_test_package {
 
 // Test that the scanner doesn't panic and returns ErrBadReadCount
 // on a reader that returns an impossibly large count of bytes read (issue 38053).

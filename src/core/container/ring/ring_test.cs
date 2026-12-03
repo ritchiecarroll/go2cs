@@ -39,7 +39,7 @@ internal static void verify(ж<testing.T> t, ж<global::go.container.ring_packag
     // iteration
     n = 0;
     nint s = 0;
-    Ꮡr.Do((any p) => {
+    Ꮡr.Do([GoFunc("verify.func1")] (any p) => {
         n++;
         if (p != nil) {
             s += p._<nint>();

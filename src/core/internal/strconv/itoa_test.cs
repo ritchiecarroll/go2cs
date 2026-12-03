@@ -63,54 +63,49 @@ internal static slice<itob64Test> itob64tests = [
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object abcˢ = (@string)"abc"u8;
 
-public static void TestItoa(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        foreach (var (_, test) in range(itob64tests)) {
-            @string s = FormatInt(test.@in, test.@base);
-            if (s != test.@out) {
-                t.Errorf("FormatInt(%v, %v) = %v want %v",
-                    test.@in, test.@base, s, test.@out);
-            }
-            var x = AppendInt(slice<byte>("abc"u8), test.@in, test.@base);
-            if (((@string)x) != "abc"u8 + test.@out) {
-                t.Errorf("AppendInt(%q, %v, %v) = %q want %v",
-                    abcˢ, test.@in, test.@base, x, test.@out);
-            }
+public static void TestItoa(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    foreach (var (_, test) in range(itob64tests)) {
+        @string s = FormatInt(test.@in, test.@base);
+        if (s != test.@out) {
+            t.Errorf("FormatInt(%v, %v) = %v want %v",
+                test.@in, test.@base, s, test.@out);
+        }
+        var x = AppendInt(slice<byte>("abc"u8), test.@in, test.@base);
+        if (((@string)x) != "abc"u8 + test.@out) {
+            t.Errorf("AppendInt(%q, %v, %v) = %q want %v",
+                abcˢ, test.@in, test.@base, x, test.@out);
+        }
 
-            if (test.@in >= 0) {
-                @string sΔ1 = FormatUint((uint64)test.@in, test.@base);
-                if (sΔ1 != test.@out) {
-                    t.Errorf("FormatUint(%v, %v) = %v want %v",
-                        test.@in, test.@base, sΔ1, test.@out);
-                }
-                var xΔ1 = AppendUint(default, (uint64)test.@in, test.@base);
-                if (((sstring)xΔ1) != test.@out) {
-                    t.Errorf("AppendUint(%q, %v, %v) = %q want %v",
-                        abcˢ, (uint64)test.@in, test.@base, xΔ1, test.@out);
-                }
+        if (test.@in >= 0) {
+            @string sΔ1 = FormatUint((uint64)test.@in, test.@base);
+            if (sΔ1 != test.@out) {
+                t.Errorf("FormatUint(%v, %v) = %v want %v",
+                    test.@in, test.@base, sΔ1, test.@out);
             }
-
-            if (test.@base == 10 && (int64)(nint)test.@in == test.@in) {
-                @string sΔ2 = Itoa((nint)test.@in);
-                if (sΔ2 != test.@out) {
-                    t.Errorf("Itoa(%v) = %v want %v",
-                        test.@in, sΔ2, test.@out);
-                }
+            var xΔ1 = AppendUint(default, (uint64)test.@in, test.@base);
+            if (((sstring)xΔ1) != test.@out) {
+                t.Errorf("AppendUint(%q, %v, %v) = %q want %v",
+                    abcˢ, (uint64)test.@in, test.@base, xΔ1, test.@out);
             }
         }
 
-        // Override when base is illegal
-        defer(() => {
-            var r = recover(); if (r == nil) {
-                t.Fatalf("expected panic due to illegal base");
+        if (test.@base == 10 && (int64)(nint)test.@in == test.@in) {
+            @string sΔ2 = Itoa((nint)test.@in);
+            if (sΔ2 != test.@out) {
+                t.Errorf("Itoa(%v) = %v want %v",
+                    test.@in, sΔ2, test.@out);
             }
-        }, ref ᒐ);
-        FormatUint(12345678, 1);
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Override when base is illegal
+    defer([GoFunc("TestItoa.func1")] () => {
+        var r = recover(); if (r == nil) {
+            t.Fatalf("expected panic due to illegal base");
+        }
+    }, ref ᒐ);
+    FormatUint(12345678, 1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct uitob64Test {
     internal uint64 @in;
@@ -227,7 +222,7 @@ public static void BenchmarkAppendUint(ж<testing.B> Ꮡb) {
 public static void BenchmarkFormatIntSmall(ж<testing.B> b) {
     var smallInts = slice<int64>([7, 42]);
     foreach (var (_, smallInt) in range(smallInts)) {
-        b.Run(Itoa((nint)smallInt), (ж<testing.B> bΔ1) => {
+        b.Run(Itoa((nint)smallInt), [GoFunc("BenchmarkFormatIntSmall.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 @string s = FormatInt(smallInt, 10);
                 BenchSink += len(s);
@@ -256,7 +251,7 @@ public static void BenchmarkAppendUintVarlen(ж<testing.B> b) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        b.Run(fmt.Sprint(digitsˢ, len(test.@out)), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(digitsˢ, len(test.@out)), [GoFunc("BenchmarkAppendUintVarlen.func1")] (ж<testing.B> bΔ1) => {
             var dst = new slice<byte>(0, 30);
             for (nint j = 0; j < (~bΔ1).N; j++) {
                 dst = AppendUint(dst[..0], testʗ1.@in, 10);

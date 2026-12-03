@@ -20,7 +20,6 @@ using global::go.go;
 using global::go.io;
 using path;
 using static global::go.@internal.reflectlite_internal_test_package;
-using static reflectlite_test_package;
 
 partial class reflectlite_test_package {
 
@@ -45,14 +44,11 @@ internal static visitor newVisitor() {
 
     return v;
 }
-
-} partial class reflectlite_testᴛvisitor {
-
-internal static bool filter(this visitor v, @string name) {
+internal static bool filter⁔(/*this*/ visitor v, @string name) {
     return slices.Contains(typeNames, name);
 }
 
-internal static ast.Visitor Visit(this visitor v, ast.Node n) {
+internal static ast.Visitor Visit⁔(/*this*/ visitor v, ast.Node n) {
     switch (n.type()) {
     case ж<ast.TypeSpec> x: {
         if (v.filter(x.Name.String())) {
@@ -72,12 +68,10 @@ internal static ast.Visitor Visit(this visitor v, ast.Node n) {
     return v;
 }
 
-} partial class reflectlite_test_package {
-
 internal static void loadTypes(@string path, @string pkgName, visitor v) {
     var fset = token.NewFileSet();
 
-    var filter = (fs.FileInfo fi) => strings.HasSuffix(fi.Name(), ".go");
+    var filter = [GoFunc("loadTypes.func1")] (fs.FileInfo fi) => strings.HasSuffix(fi.Name(), ".go");
     var (pkgs, err) = parser.ParseDir(fset, path, filter, 0);
     if (err != nil) {
         throw panic(err);
@@ -123,15 +117,10 @@ public static partial void TestMirrorWithReflect(ж<testing.T> t) {
 
         Ꮡwg.Add(1);
         var tcʗ1 = tc;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                loadTypes(tcʗ1.path, tcʗ1.pkg, tcʗ1.v);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestMirrorWithReflect.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            loadTypes(tcʗ1.path, tcʗ1.pkg, tcʗ1.v);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 

@@ -241,7 +241,7 @@ public static void TestMemmoveAtomicity(ж<testing.T> t) {
             } else {
                 name += "-forward"u8;
             }
-            t.Run(name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+            t.Run(name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestMemmoveAtomicity.func1")] (ж<testing.T> tΔ1) => {
                 // Use overlapping src and dst to force forward/backward copy.
                 array<ж<nint>> s = new(100);
                 ref var src = ref heap<slice<ж<nint>>>(s.slice(n - 1, 2 * n - 1), out var Ꮡsrc);
@@ -255,7 +255,7 @@ public static void TestMemmoveAtomicity(ж<testing.T> t) {
                 clear(Ꮡdst.ValueSlot);
 
                 ref var ready = ref heap(new atomic.Uint32(), out var Ꮡready);
-                goǃ(() => {
+                goǃ([GoFunc("TestMemmoveAtomicity.func1.1")] () => {
                     @unsafe.Pointer sp = @unsafe.Pointer.FromBox(Ꮡ(Ꮡsrc.ValueSlot, 0));
                     @unsafe.Pointer dp = @unsafe.Pointer.FromBox(Ꮡ(Ꮡdst.ValueSlot, 0));
                     Ꮡready.Store(1);
@@ -285,7 +285,7 @@ public static void TestMemmoveAtomicity(ж<testing.T> t) {
 
 internal static void benchmarkSizes(ж<testing.B> b, slice<nint> sizes, Action<ж<testing.B>, nint> fn) {
     foreach (var (_, n) in range(sizes)) {
-        b.Run(fmt.Sprint(n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(n), [GoFunc("benchmarkSizes.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)n);
             fn(bΔ1, n);
         });
@@ -301,7 +301,7 @@ internal static slice<nint> bufSizesOverlap = [
 ];
 
 public static void BenchmarkMemmove(ж<testing.B> b) {
-    benchmarkSizes(b, bufSizes, (ж<testing.B> bΔ1, nint n) => {
+    benchmarkSizes(b, bufSizes, [GoFunc("BenchmarkMemmove.func1")] (ж<testing.B> bΔ1, nint n) => {
         var x = new slice<byte>(n);
         var y = new slice<byte>(n);
         bΔ1.ResetTimer();
@@ -312,7 +312,7 @@ public static void BenchmarkMemmove(ж<testing.B> b) {
 }
 
 public static void BenchmarkMemmoveOverlap(ж<testing.B> b) {
-    benchmarkSizes(b, bufSizesOverlap, (ж<testing.B> bΔ1, nint n) => {
+    benchmarkSizes(b, bufSizesOverlap, [GoFunc("BenchmarkMemmoveOverlap.func1")] (ж<testing.B> bΔ1, nint n) => {
         var x = new slice<byte>(n + 16);
         bΔ1.ResetTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -322,7 +322,7 @@ public static void BenchmarkMemmoveOverlap(ж<testing.B> b) {
 }
 
 public static void BenchmarkMemmoveUnalignedDst(ж<testing.B> b) {
-    benchmarkSizes(b, bufSizes, (ж<testing.B> bΔ1, nint n) => {
+    benchmarkSizes(b, bufSizes, [GoFunc("BenchmarkMemmoveUnalignedDst.func1")] (ж<testing.B> bΔ1, nint n) => {
         var x = new slice<byte>(n + 1);
         var y = new slice<byte>(n);
         bΔ1.ResetTimer();
@@ -333,7 +333,7 @@ public static void BenchmarkMemmoveUnalignedDst(ж<testing.B> b) {
 }
 
 public static void BenchmarkMemmoveUnalignedDstOverlap(ж<testing.B> b) {
-    benchmarkSizes(b, bufSizesOverlap, (ж<testing.B> bΔ1, nint n) => {
+    benchmarkSizes(b, bufSizesOverlap, [GoFunc("BenchmarkMemmoveUnalignedDstOverlap.func1")] (ж<testing.B> bΔ1, nint n) => {
         var x = new slice<byte>(n + 16);
         bΔ1.ResetTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -343,7 +343,7 @@ public static void BenchmarkMemmoveUnalignedDstOverlap(ж<testing.B> b) {
 }
 
 public static void BenchmarkMemmoveUnalignedSrc(ж<testing.B> b) {
-    benchmarkSizes(b, bufSizes, (ж<testing.B> bΔ1, nint n) => {
+    benchmarkSizes(b, bufSizes, [GoFunc("BenchmarkMemmoveUnalignedSrc.func1")] (ж<testing.B> bΔ1, nint n) => {
         var x = new slice<byte>(n);
         var y = new slice<byte>(n + 1);
         bΔ1.ResetTimer();
@@ -361,7 +361,7 @@ public static void BenchmarkMemmoveUnalignedSrcDst(ж<testing.B> b) {
         foreach (var (_, off) in range(slice<nint>([0, 1, 4, 7]))) {
             var xʗ1 = x;
             var yʗ1 = y;
-            b.Run(fmt.Sprint("f_", n, off), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprint("f_", n, off), [GoFunc("BenchmarkMemmoveUnalignedSrcDst.func1")] (ж<testing.B> bΔ1) => {
                 bΔ1.SetBytes((int64)n);
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     copy(xʗ1.slice(off, n + off), yʗ1.slice(off, n + off));
@@ -370,7 +370,7 @@ public static void BenchmarkMemmoveUnalignedSrcDst(ж<testing.B> b) {
 
             var xʗ2 = x;
             var yʗ2 = y;
-            b.Run(fmt.Sprint("b_", n, off), (ж<testing.B> bΔ2) => {
+            b.Run(fmt.Sprint("b_", n, off), [GoFunc("BenchmarkMemmoveUnalignedSrcDst.func2")] (ж<testing.B> bΔ2) => {
                 bΔ2.SetBytes((int64)n);
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     copy(yʗ2.slice(off, n + off), xʗ2.slice(off, n + off));
@@ -381,7 +381,7 @@ public static void BenchmarkMemmoveUnalignedSrcDst(ж<testing.B> b) {
 }
 
 public static void BenchmarkMemmoveUnalignedSrcOverlap(ж<testing.B> b) {
-    benchmarkSizes(b, bufSizesOverlap, (ж<testing.B> bΔ1, nint n) => {
+    benchmarkSizes(b, bufSizesOverlap, [GoFunc("BenchmarkMemmoveUnalignedSrcOverlap.func1")] (ж<testing.B> bΔ1, nint n) => {
         var x = new slice<byte>(n + 1);
         bΔ1.ResetTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -426,7 +426,7 @@ public static void BenchmarkMemclr(ж<testing.B> b) {
     foreach (var (_, n) in range(slice<nint>([5, 16, 64, 256, 4096, 65536]))) {
         var x = new slice<byte>(n);
         var xʗ1 = x;
-        b.Run(fmt.Sprint(n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(n), [GoFunc("BenchmarkMemclr.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)n);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 runtime_internal_test_package.MemclrBytes(xʗ1);
@@ -436,7 +436,7 @@ public static void BenchmarkMemclr(ж<testing.B> b) {
     foreach (var (_, m) in range(slice<nint>([1, 4, 8, 16, 64]))) {
         var x = new slice<byte>((m << 20));
         var xʗ2 = x;
-        b.Run(fmt.Sprint(m, "M"), (ж<testing.B> bΔ2) => {
+        b.Run(fmt.Sprint(m, "M"), [GoFunc("BenchmarkMemclr.func2")] (ж<testing.B> bΔ2) => {
             bΔ2.SetBytes((int64)(m << 20));
             for (nint i = 0; i < (~bΔ2).N; i++) {
                 runtime_internal_test_package.MemclrBytes(xʗ2);
@@ -450,7 +450,7 @@ public static void BenchmarkMemclrUnaligned(ж<testing.B> b) {
         foreach (var (_, n) in range(slice<nint>([5, 16, 64, 256, 4096, 65536]))) {
             var x = new slice<byte>(n + off);
             var xʗ1 = x;
-            b.Run(fmt.Sprint(off, n), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprint(off, n), [GoFunc("BenchmarkMemclrUnaligned.func1")] (ж<testing.B> bΔ1) => {
                 bΔ1.SetBytes((int64)n);
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     runtime_internal_test_package.MemclrBytes(xʗ1.slice(off));
@@ -463,7 +463,7 @@ public static void BenchmarkMemclrUnaligned(ж<testing.B> b) {
         foreach (var (_, m) in range(slice<nint>([1, 4, 8, 16, 64]))) {
             var x = new slice<byte>((m << 20) + off);
             var xʗ2 = x;
-            b.Run(fmt.Sprint(off, m, "M"), (ж<testing.B> bΔ2) => {
+            b.Run(fmt.Sprint(off, m, "M"), [GoFunc("BenchmarkMemclrUnaligned.func2")] (ж<testing.B> bΔ2) => {
                 bΔ2.SetBytes((int64)(m << 20));
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     runtime_internal_test_package.MemclrBytes(xʗ2.slice(off));
@@ -474,7 +474,7 @@ public static void BenchmarkMemclrUnaligned(ж<testing.B> b) {
 }
 
 public static void BenchmarkGoMemclr(ж<testing.B> b) {
-    benchmarkSizes(b, [5, 16, 64, 256], (ж<testing.B> bΔ1, nint n) => {
+    benchmarkSizes(b, [5, 16, 64, 256], [GoFunc("BenchmarkGoMemclr.func1")] (ж<testing.B> bΔ1, nint n) => {
         var x = new slice<byte>(n);
         bΔ1.ResetTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -532,7 +532,7 @@ public static void BenchmarkMemclrRange(ж<testing.B> b) {
         }
         var bufferʗ1 = buffer;
         var tʗ1 = t;
-        b.Run(text, (ж<testing.B> bΔ1) => {
+        b.Run(text, [GoFunc("BenchmarkMemclrRange.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)total);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 foreach (var (_, clrLen) in range(tʗ1.data)) {
@@ -1196,11 +1196,11 @@ internal partial struct BenchmarkIssue18740_benchmarks /*dyn*/ {
 // It used to do 2 2-byte load/stores, which leads to a pipeline stall
 // when we try to read the result with one 4-byte load.
 public static void BenchmarkIssue18740(ж<testing.B> b) {
-    var benchmarks = slice<BenchmarkIssue18740_benchmarks>([
-        new("2byte", 2, (slice<byte> buf) => (uint64)binary.LittleEndian.Uint16(buf)),
-        new("4byte", 4, (slice<byte> buf) => (uint64)binary.LittleEndian.Uint32(buf)),
-        new("8byte", 8, (slice<byte> buf) => binary.LittleEndian.Uint64(buf))
-    ]);
+    var benchmarks = new BenchmarkIssue18740_benchmarks[]{
+        new("2byte", 2, [GoFunc("BenchmarkIssue18740.func1")] (slice<byte> buf) => (uint64)binary.LittleEndian.Uint16(buf)),
+        new("4byte", 4, [GoFunc("BenchmarkIssue18740.func2")] (slice<byte> buf) => (uint64)binary.LittleEndian.Uint32(buf)),
+        new("8byte", 8, [GoFunc("BenchmarkIssue18740.func3")] (slice<byte> buf) => binary.LittleEndian.Uint64(buf))
+    }.slice();
 
     ref var g = ref heap(new array<byte>(4096), out var Ꮡg);
     foreach (var (_, vᴛ1) in range(benchmarks)) {
@@ -1211,11 +1211,13 @@ public static void BenchmarkIssue18740(ж<testing.B> b) {
         var bmʗ1 = bm;
         var bufʗ1 = buf;
         var gʗ1 = g;
-        b.Run(bm.name, (ж<testing.B> bΔ1) => {
+        b.Run(bm.name, [GoFunc("BenchmarkIssue18740.func4")] (ж<testing.B> bΔ1) => {
             for (nint j = 0; j < (~bΔ1).N; j++) {
                 for (nint i = 0; i < 4096; i += bmʗ1.nbyte) {
                     copy(bufʗ1[..], gʗ1.slice(i));
-                    sink += bmʗ1.f(bufʗ1[..]);
+                    var evalᴛ1 = bufʗ1[..];
+                    var evalᴛ2 = bmʗ1.f(evalᴛ1);
+                    sink += evalᴛ2;
                 }
             }
         });

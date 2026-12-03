@@ -86,17 +86,23 @@ internal static slice<ipv6LinkLocalUnicastTest> ipv6LinkLocalUnicastUDPTests;
 
 internal static void setupTestData() {
     if (supportsIPv4()) {
+        var evalᴛ1 = IPv4(127, 0, 0, 1);
+        var evalᴛ2 = IPv4(127, 0, 0, 1);
         resolveTCPAddrTests = appendꓸꓸꓸ(resolveTCPAddrTests, slice<resolveTCPAddrTest>([
-            new("tcp", "localhost:1", Ꮡ(new TCPAddr(IP: IPv4(127, 0, 0, 1), Port: 1)), default),
-            new("tcp4", "localhost:2", Ꮡ(new TCPAddr(IP: IPv4(127, 0, 0, 1), Port: 2)), default)
+            new("tcp", "localhost:1", Ꮡ(new TCPAddr(IP: evalᴛ1, Port: 1)), default),
+            new("tcp4", "localhost:2", Ꮡ(new TCPAddr(IP: evalᴛ2, Port: 2)), default)
         ]));
+        var evalᴛ3 = IPv4(127, 0, 0, 1);
+        var evalᴛ4 = IPv4(127, 0, 0, 1);
         resolveUDPAddrTests = appendꓸꓸꓸ(resolveUDPAddrTests, slice<resolveUDPAddrTest>([
-            new("udp", "localhost:1", Ꮡ(new UDPAddr(IP: IPv4(127, 0, 0, 1), Port: 1)), default),
-            new("udp4", "localhost:2", Ꮡ(new UDPAddr(IP: IPv4(127, 0, 0, 1), Port: 2)), default)
+            new("udp", "localhost:1", Ꮡ(new UDPAddr(IP: evalᴛ3, Port: 1)), default),
+            new("udp4", "localhost:2", Ꮡ(new UDPAddr(IP: evalᴛ4, Port: 2)), default)
         ]));
+        var evalᴛ5 = IPv4(127, 0, 0, 1);
+        var evalᴛ6 = IPv4(127, 0, 0, 1);
         resolveIPAddrTests = appendꓸꓸꓸ(resolveIPAddrTests, slice<resolveIPAddrTest>([
-            new("ip", "localhost", Ꮡ(new IPAddr(IP: IPv4(127, 0, 0, 1))), default),
-            new("ip4", "localhost", Ꮡ(new IPAddr(IP: IPv4(127, 0, 0, 1))), default)
+            new("ip", "localhost", Ꮡ(new IPAddr(IP: evalᴛ5)), default),
+            new("ip4", "localhost", Ꮡ(new IPAddr(IP: evalᴛ6)), default)
         ]));
     }
 
@@ -115,17 +121,26 @@ internal static void setupTestData() {
     var ifi = loopbackInterface();
     if (ifi != nil) {
         ref var index = ref heap<@string>(fmt.Sprintf("%v"u8, ifi.Index), out var Ꮡindex);
+        var evalᴛ7 = ParseIP(fe801ˢ);
+        var evalᴛ8 = zoneCache.name(ifi.Index);
+        var evalᴛ9 = ParseIP(fe801ˢ);
         resolveTCPAddrTests = appendꓸꓸꓸ(resolveTCPAddrTests, slice<resolveTCPAddrTest>([
-            new("tcp6", "[fe80::1%"u8 + ifi.Name + "]:1"u8, Ꮡ(new TCPAddr(IP: ParseIP(fe801ˢ), Port: 1, Zone: zoneCache.name(ifi.Index))), default),
-            new("tcp6", "[fe80::1%"u8 + index + "]:2"u8, Ꮡ(new TCPAddr(IP: ParseIP(fe801ˢ), Port: 2, Zone: index)), default)
+            new("tcp6", "[fe80::1%"u8 + ifi.Name + "]:1"u8, Ꮡ(new TCPAddr(IP: evalᴛ7, Port: 1, Zone: evalᴛ8)), default),
+            new("tcp6", "[fe80::1%"u8 + index + "]:2"u8, Ꮡ(new TCPAddr(IP: evalᴛ9, Port: 2, Zone: index)), default)
         ]));
+        var evalᴛ10 = ParseIP(fe801ˢ);
+        var evalᴛ11 = zoneCache.name(ifi.Index);
+        var evalᴛ12 = ParseIP(fe801ˢ);
         resolveUDPAddrTests = appendꓸꓸꓸ(resolveUDPAddrTests, slice<resolveUDPAddrTest>([
-            new("udp6", "[fe80::1%"u8 + ifi.Name + "]:1"u8, Ꮡ(new UDPAddr(IP: ParseIP(fe801ˢ), Port: 1, Zone: zoneCache.name(ifi.Index))), default),
-            new("udp6", "[fe80::1%"u8 + index + "]:2"u8, Ꮡ(new UDPAddr(IP: ParseIP(fe801ˢ), Port: 2, Zone: index)), default)
+            new("udp6", "[fe80::1%"u8 + ifi.Name + "]:1"u8, Ꮡ(new UDPAddr(IP: evalᴛ10, Port: 1, Zone: evalᴛ11)), default),
+            new("udp6", "[fe80::1%"u8 + index + "]:2"u8, Ꮡ(new UDPAddr(IP: evalᴛ12, Port: 2, Zone: index)), default)
         ]));
+        var evalᴛ13 = ParseIP(fe801ˢ);
+        var evalᴛ14 = zoneCache.name(ifi.Index);
+        var evalᴛ15 = ParseIP(fe801ˢ);
         resolveIPAddrTests = appendꓸꓸꓸ(resolveIPAddrTests, slice<resolveIPAddrTest>([
-            new("ip6", "fe80::1%"u8 + ifi.Name, Ꮡ(new IPAddr(IP: ParseIP(fe801ˢ), Zone: zoneCache.name(ifi.Index))), default),
-            new("ip6", "fe80::1%"u8 + index, Ꮡ(new IPAddr(IP: ParseIP(fe801ˢ), Zone: index)), default)
+            new("ip6", "fe80::1%"u8 + ifi.Name, Ꮡ(new IPAddr(IP: evalᴛ13, Zone: evalᴛ14)), default),
+            new("ip6", "fe80::1%"u8 + index, Ꮡ(new IPAddr(IP: evalᴛ15, Zone: index)), default)
         ]));
     }
 
@@ -190,17 +205,23 @@ private static readonly @string createdByNetˢᵇ = "created by net"u8;
 
 // runningGoroutines returns a list of remaining goroutines.
 internal static partial slice<@string> runningGoroutines() {
-    slice<@string> gss = default;
+    ref var gss = ref heap<slice<@string>>(out var Ꮡgss);
     var b = new slice<byte>((2 << 20));
     b = b.slice(0, Δruntime.Stack(b, true));
-    foreach (var s in range<@string>(strings.SplitSeq((@string)b, "\n\n").Invoke)) {
+    // for s := range strings.SplitSeq(string(b), "\n\n")
+    var seqᴛ1 = strings.SplitSeq((@string)b, "\n\n");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("runningGoroutines-range1")] (@string s) => {
+        rangeᴛ1.Enter();
         var (_, stack, _) = strings.Cut(s, "\n");
         stack = strings.TrimSpace(stack);
         if (!strings.Contains(stack, createdByNetˢ)) {
-            continue;
+            return rangeᴛ1.Continue();
         }
-        gss = append(gss, stack);
-    }
+        Ꮡgss.ValueSlot = append(Ꮡgss.ValueSlot, stack);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     slices.Sort<slice<@string>, @string>(gss);
     return gss;
 }

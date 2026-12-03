@@ -10,7 +10,6 @@ using os = os_package;
 using reflect = reflect_package;
 using testing = testing_package;
 using io;
-using static errors_test_package;
 
 partial class errors_test_package {
 
@@ -29,9 +28,20 @@ public static void TestIs(ж<testing.T> t) {
 
     var err1ʗ1 = err1;
     var err3ʗ1 = err3;
-    var poser = Ꮡ(new poser("either 1 or 3", (error err) => AreEqual(err, err1ʗ1) || AreEqual(err, err3ʗ1)
+    var poser = Ꮡ(new poser("either 1 or 3", [GoFunc("TestIs.func1")] (error err) => AreEqual(err, err1ʗ1) || AreEqual(err, err3ʗ1)
     ));
 
+    var evalᴛ1 = new errorUncomparable();
+    var evalᴛ2 = new errorUncomparable();
+    var evalᴛ3 = new errorUncomparable();
+    var evalᴛ4 = Ꮡ(new errorUncomparable());
+    var evalᴛ5 = Ꮡ(new errorUncomparable());
+    var evalᴛ6 = new errorUncomparable();
+    var evalᴛ7 = Ꮡ(new errorUncomparable());
+    var evalᴛ8 = Ꮡ(new errorUncomparable());
+    var evalᴛ9 = new errorUncomparable();
+    var evalᴛ10 = Ꮡ(new errorUncomparable());
+    var evalᴛ11 = errors.New("x");
     var testCases = slice<TestIs_testCases>([
         new(default, default, true),
         new(default, err1, false),
@@ -46,16 +56,16 @@ public static void TestIs(ж<testing.T> t) {
         new(new poserжerror(poser), err3, true),
         new(new poserжerror(poser), erra, false),
         new(new poserжerror(poser), errb, false),
-        new(new errorUncomparable(), new errorUncomparable(), true),
-        new(new errorUncomparable(), new errorUncomparableжerror(Ꮡ(new errorUncomparable())), false),
-        new(new errorUncomparableжerror(Ꮡ(new errorUncomparable())), new errorUncomparable(), true),
-        new(new errorUncomparableжerror(Ꮡ(new errorUncomparable())), new errorUncomparableжerror(Ꮡ(new errorUncomparable())), false),
-        new(new errorUncomparable(), err1, false),
-        new(new errorUncomparableжerror(Ꮡ(new errorUncomparable())), err1, false),
+        new(evalᴛ1, evalᴛ2, true),
+        new(evalᴛ3, new errorUncomparableжerror(evalᴛ4), false),
+        new(new errorUncomparableжerror(evalᴛ5), evalᴛ6, true),
+        new(new errorUncomparableжerror(evalᴛ7), new errorUncomparableжerror(evalᴛ8), false),
+        new(evalᴛ9, err1, false),
+        new(new errorUncomparableжerror(evalᴛ10), err1, false),
         new(new multiErr(new error[]{}.slice()), err1, false),
         new(new multiErr(new error[]{err1, err3}.slice()), err1, true),
         new(new multiErr(new error[]{err3, err1}.slice()), err1, true),
-        new(new multiErr(new error[]{err1, err3}.slice()), errors.New("x"), false),
+        new(new multiErr(new error[]{err1, err3}.slice()), evalᴛ11, false),
         new(new multiErr(new error[]{err3, errb}.slice()), errb, true),
         new(new multiErr(new error[]{err3, errb}.slice()), erra, true),
         new(new multiErr(new error[]{err3, errb}.slice()), err1, true),
@@ -69,7 +79,7 @@ public static void TestIs(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(""u8, (ж<testing.T> tΔ1) => {
+        t.Run(""u8, [GoFunc("TestIs.func2")] (ж<testing.T> tΔ1) => {
             var got = errors.Is(tcʗ1.err, tcʗ1.target); if (got != tcʗ1.match) {
                 tΔ1.Errorf("Is(%v, %v) = %v, want %v", tcʗ1.err, tcʗ1.target, got, tcʗ1.match);
             }
@@ -84,11 +94,9 @@ partial struct poser {
 
 internal static ж<fs.PathError> poserPathErr = Ꮡ(new fs.PathError(Op: "poser"));
 
-} partial class errors_testᴛposer {
-
-internal static @string Error(this ref poser p) { return p.msg; }
-internal static bool Is(this ref poser p, error err) { return p.f(err); }
-internal static bool As(this ж<poser> Ꮡp, any err) {
+internal static @string Error⁔(/*this*/ ref poser p) { return p.msg; }
+internal static bool Is⁔(/*this*/ ref poser p, error err) { return p.f(err); }
+internal static bool As⁔(/*this*/ ж<poser> Ꮡp, any err) {
     switch (err.type()) {
     case ж<ж<poser>> x: {
         x.ValueSlot = Ꮡp;
@@ -108,8 +116,6 @@ internal static bool As(this ж<poser> Ꮡp, any err) {
     }}
     return true;
 }
-
-} partial class errors_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string errˢ => ref errˢᵇ;
@@ -134,38 +140,58 @@ public static void TestAs(ж<testing.T> t) {
     var (_, errF) = os.Open(nonExistingˢ);
     var poserErr = Ꮡ(new poser("oh no", default));
 
+    var evalᴛ1 = new errorT("T");
+    var evalᴛ2 = new wrapped("pitied the fool", evalᴛ1);
+    var evalᴛ3 = new errorT("T");
+    var evalᴛ4 = new errorT();
+    var evalᴛ5 = new wrapped("wrapped", default);
+    var evalᴛ6 = Ꮡ(new poser("error", default));
+    var evalᴛ7 = new errorT("poser");
+    var evalᴛ8 = Ꮡ(new poser("path", default));
+    var evalᴛ9 = errors.New(errˢ);
+    var evalᴛ10 = new wrapped("path error", errF);
+    var evalᴛ11 = errors.New("a");
+    var evalᴛ12 = new errorT("T");
+    var evalᴛ13 = new errorT("T");
+    var evalᴛ14 = new errorT("T");
+    var evalᴛ15 = errors.New("a");
+    var evalᴛ16 = new errorT("T");
+    var evalᴛ17 = new errorT("a");
+    var evalᴛ18 = new errorT("b");
+    var evalᴛ19 = new errorT("a");
+    var evalᴛ20 = errors.New("a");
     var testCases = slice<TestAs_testCases>([new(
         default,
         ᏑerrP,
         false,
         default
     ), new(
-        new wrapped("pitied the fool", new errorT("T")),
+        evalᴛ2,
         ᏑerrT,
         true,
-        new errorT("T")
+        evalᴛ3
     ), new(
         errF,
         ᏑerrP,
         true,
         errF
     ), new(
-        new errorT(),
+        evalᴛ4,
         ᏑerrP,
         false,
         default
     ), new(
-        new wrapped("wrapped", default),
+        evalᴛ5,
         ᏑerrT,
         false,
         default
     ), new(
-        new poserжerror(Ꮡ(new poser("error", default))),
+        new poserжerror(evalᴛ6),
         ᏑerrT,
         true,
-        new errorT("poser")
+        evalᴛ7
     ), new(
-        new poserжerror(Ꮡ(new poser("path", default))),
+        new poserжerror(evalᴛ8),
         ᏑerrP,
         true,
         poserPathErr.OrTypedNil()
@@ -175,7 +201,7 @@ public static void TestAs(ж<testing.T> t) {
         true,
         poserErr.OrTypedNil()
     ), new(
-        errors.New(errˢ),
+        evalᴛ9,
         Ꮡtimeout,
         false,
         default
@@ -185,7 +211,7 @@ public static void TestAs(ж<testing.T> t) {
         true,
         errF
     ), new(
-        new wrapped("path error", errF),
+        evalᴛ10,
         Ꮡtimeout,
         true,
         errF
@@ -195,22 +221,22 @@ public static void TestAs(ж<testing.T> t) {
         false,
         default
     ), new(
-        new multiErr(new error[]{errors.New("a"), new errorT("T")}.slice()),
+        new multiErr(new error[]{evalᴛ11, evalᴛ12}.slice()),
         ᏑerrT,
         true,
-        new errorT("T")
+        evalᴛ13
     ), new(
-        new multiErr(new error[]{new errorT("T"), errors.New("a")}.slice()),
+        new multiErr(new error[]{evalᴛ14, evalᴛ15}.slice()),
         ᏑerrT,
         true,
-        new errorT("T")
+        evalᴛ16
     ), new(
-        new multiErr(new error[]{new errorT("a"), new errorT("b")}.slice()),
+        new multiErr(new error[]{evalᴛ17, evalᴛ18}.slice()),
         ᏑerrT,
         true,
-        new errorT("a")
+        evalᴛ19
     ), new(
-        new multiErr(new error[]{new multiErr(new error[]{errors.New("a"), new errorT("a")}.slice()), new errorT("b")}.slice()),
+        new multiErr(new error[]{new multiErr(new error[]{evalᴛ20, new errorT("a")}.slice()), new errorT("b")}.slice()),
         ᏑerrT,
         true,
         new errorT("a")
@@ -236,7 +262,7 @@ public static void TestAs(ж<testing.T> t) {
         rtarget.Elem().Set(reflect.Zero(reflect.TypeOf(tc.target).Elem()));
         var rtargetʗ1 = rtarget;
         var tcʗ1 = tc;
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestAs.func1")] (ж<testing.T> tΔ1) => {
             var match = errors.As(tcʗ1.err, tcʗ1.target);
             if (match != tcʗ1.match) {
                 tΔ1.Fatalf("match: got %v; want %v", match, tcʗ1.match);
@@ -267,21 +293,16 @@ public static void TestAsValidation(ж<testing.T> t) {
     foreach (var (_, tc) in range(testCases)) {
         var errʗ1 = err;
         var tcʗ1 = tc;
-        t.Run(fmt.Sprintf("%T(%v)"u8, tc, tc), (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(() => {
-                    recover();
-                }, ref ᒐ);
-                if (errors.As(errʗ1, tcʗ1)) {
-                    tΔ1.Errorf("As(err, %T(%v)) = true, want false", tcʗ1, tcʗ1);
-                    return;
-                }
-                tΔ1.Errorf("As(err, %T(%v)) did not panic", tcʗ1, tcʗ1);
+        t.Run(fmt.Sprintf("%T(%v)"u8, tc, tc), [GoFunc("TestAsValidation.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            defer([GoFunc("TestAsValidation.func1.1")] () => {
+                recover();
+            }, ref ᒐ);
+            if (errors.As(errʗ1, tcʗ1)) {
+                tΔ1.Errorf("As(err, %T(%v)) = true, want false", tcʗ1, tcʗ1);
+                return;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            tΔ1.Errorf("As(err, %T(%v)) did not panic", tcʗ1, tcʗ1);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -377,12 +398,14 @@ partial interface compError :
 }
 
 internal static void testAsType<E>(ж<testing.T> t, error err, E want, bool wantOK) {
+    want = want.ΔCopy();
+
     t.Helper();
-    @string name = fmt.Sprintf("AsType[%T](Errorf(..., %v))"u8, (want).OrTypedNilOf(), err);
-    t.Run(name, (ж<testing.T> tΔ1) => {
+    @string name = fmt.Sprintf("AsType[%T](Errorf(..., %v))"u8, (want.ΔCopy()).OrTypedNilOf(), err);
+    t.Run(name, [GoFunc("testAsType[...].func1")] (ж<testing.T> tΔ1) => {
         var (got, gotOK) = errors.AsType<E>(err);
         if (gotOK != wantOK || !AreEqual(got, want)) {
-            tΔ1.Fatalf("got %v, %t; want %v, %t", (got).OrTypedNilOf(), gotOK, (want).OrTypedNilOf(), wantOK);
+            tΔ1.Fatalf("got %v, %t; want %v, %t", (got).OrTypedNilOf(), gotOK, (want.ΔCopy()).OrTypedNilOf(), wantOK);
         }
     });
 }
@@ -459,54 +482,40 @@ partial struct errorT {
     internal @string s;
 }
 
-} partial class errors_testᴛerrorT {
-
-internal static @string Error(this errorT e) { return fmt.Sprintf("errorT(%s)"u8, e.s); }
-
-} partial class errors_test_package {
+internal static @string Error⁔(/*this*/ errorT e) { return fmt.Sprintf("errorT(%s)"u8, e.s); }
 
 partial struct wrapped {
     internal @string msg;
     internal error err;
 }
 
-} partial class errors_testᴛwrapped {
-
-internal static @string Error(this wrapped e) { return e.msg; }
-internal static error Unwrap(this wrapped e) { return e.err; }
-
-} partial class errors_test_package {
+internal static @string Error⁔(/*this*/ wrapped e) { return e.msg; }
+internal static error Unwrap⁔(/*this*/ wrapped e) { return e.err; }
 
 partial struct multiErr /*[]error*/;
-
-} partial class errors_testᴛmultiErr {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string multiErrorˢ => ref multiErrorˢᵇ;
 private static readonly @string multiErrorˢᵇ = "multiError"u8;
 
-internal static @string Error(this multiErr m) { return multiErrorˢ; }
-internal static slice<error> Unwrap(this multiErr m) { return (slice<error>)m; }
-
-} partial class errors_test_package {
+internal static @string Error⁔(/*this*/ multiErr m) { return multiErrorˢ; }
+internal static slice<error> Unwrap⁔(/*this*/ multiErr m) { return (slice<error>)m; }
 
 partial struct errorUncomparable {
     internal slice<@string> f;
 }
 
-} partial class errors_testᴛerrorUncomparable {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string uncomparableErrorˢ => ref uncomparableErrorˢᵇ;
 private static readonly @string uncomparableErrorˢᵇ = "uncomparable error"u8;
 
-internal static @string Error(this errorUncomparable _) {
+internal static @string Error⁔(/*this*/ errorUncomparable _) {
     return uncomparableErrorˢ;
 }
 
-internal static bool Is(this errorUncomparable _Δp0, error target) {
+internal static bool Is⁔(/*this*/ errorUncomparable _Δp0, error target) {
     var (_, ok) = target._<errorUncomparable>(ᐧ);
     return ok;
 }
 
-} // end errors_testᴛerrorUncomparable
+} // end errors_test_package

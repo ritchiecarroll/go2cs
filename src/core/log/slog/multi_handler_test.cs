@@ -10,7 +10,6 @@ using testing = testing_package;
 using time = time_package;
 using io = io_package;
 using static go.log.slog_package;
-using static slog_internal_test_package;
 
 partial class slog_internal_test_package {
 
@@ -21,28 +20,24 @@ internal partial struct mockFailingHandler {
     internal error err;
 }
 
-} partial class slog_internal_testᴛmockFailingHandler {
-
 // Go method set entry for the promoted 'Handler.Enabled()' - provided ONLY by the embedded
 // interface field in *mockFailingHandler's method set; see the pointer-only satisfaction record.
-internal static bool Enabled(this mockFailingHandler recvᴛ, context.Context arg1ᴛ, global::go.log.slog_package.Level arg2ᴛ) => recvᴛ.Handler.Enabled(arg1ᴛ, arg2ᴛ);
+internal static bool Enabled⁔(/*this*/ mockFailingHandler recvᴛ, context.Context arg1ᴛ, global::go.log.slog_package.Level arg2ᴛ) => recvᴛ.Handler.Enabled(arg1ᴛ, arg2ᴛ);
 
 // Go method set entry for the promoted 'Handler.WithAttrs()' - provided ONLY by the embedded
 // interface field in *mockFailingHandler's method set; see the pointer-only satisfaction record.
-internal static global::go.log.slog_package.Handler WithAttrs(this mockFailingHandler recvᴛ, slice<global::go.log.slog_package.Attr> attrs) => recvᴛ.Handler.WithAttrs(attrs);
+internal static global::go.log.slog_package.Handler WithAttrs⁔(/*this*/ mockFailingHandler recvᴛ, slice<global::go.log.slog_package.Attr> attrs) => recvᴛ.Handler.WithAttrs(attrs);
 
 // Go method set entry for the promoted 'Handler.WithGroup()' - provided ONLY by the embedded
 // interface field in *mockFailingHandler's method set; see the pointer-only satisfaction record.
-internal static global::go.log.slog_package.Handler WithGroup(this mockFailingHandler recvᴛ, @string name) => recvᴛ.Handler.WithGroup(name);
+internal static global::go.log.slog_package.Handler WithGroup⁔(/*this*/ mockFailingHandler recvᴛ, @string name) => recvᴛ.Handler.WithGroup(name);
 
-internal static error Handle(this ref mockFailingHandler h, context.Context ctx, global::go.log.slog_package.Record r) {
+internal static error Handle⁔(/*this*/ ref mockFailingHandler h, context.Context ctx, global::go.log.slog_package.Record r) {
     r = r.ΔClone();
 
     _ = h.Handler.Handle(ctx, r);
     return h.err;
 }
-
-} partial class slog_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string handleSendsLogToAllˢ => ref handleSendsLogToAllˢᵇ;
@@ -80,7 +75,7 @@ internal static ref readonly @string nothingˢ => ref nothingˢᵇ;
 private static readonly @string nothingˢᵇ = "nothing"u8;
 
 public static void TestMultiHandler(ж<testing.T> t) {
-    t.Run(handleSendsLogToAllˢ, (ж<testing.T> tΔ1) => {
+    t.Run(handleSendsLogToAllˢ, [GoFunc("TestMultiHandler.func1")] (ж<testing.T> tΔ1) => {
         ref var buf1 = ref heap(new bytes.Buffer(), out var Ꮡbuf1);
         ref var buf2 = ref heap(new bytes.Buffer(), out var Ꮡbuf2);
         var h1 = NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf1), nil);
@@ -95,7 +90,7 @@ public static void TestMultiHandler(ж<testing.T> t) {
         checkLogOutput(tΔ1, Ꮡbuf2.String(), @"{""time"":""" + jsonTimeRE + @""",""level"":""INFO"",""msg"":""hello world"",""user"":""test""}");
     });
 
-    t.Run(enabledReturnsTrueIfAnyˢ, (ж<testing.T> tΔ2) => {
+    t.Run(enabledReturnsTrueIfAnyˢ, [GoFunc("TestMultiHandler.func2")] (ж<testing.T> tΔ2) => {
         var h1 = NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡ(new bytes.Buffer())), Ꮡ(new HandlerOptions(Level: LevelError)));
         var h2 = NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡ(new bytes.Buffer())), Ꮡ(new HandlerOptions(Level: LevelInfo)));
 
@@ -109,7 +104,7 @@ public static void TestMultiHandler(ж<testing.T> t) {
         }
     });
 
-    t.Run(enabledReturnsFalseIfNoˢ, (ж<testing.T> tΔ3) => {
+    t.Run(enabledReturnsFalseIfNoˢ, [GoFunc("TestMultiHandler.func3")] (ж<testing.T> tΔ3) => {
         var h1 = NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡ(new bytes.Buffer())), Ꮡ(new HandlerOptions(Level: LevelError)));
         var h2 = NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡ(new bytes.Buffer())), Ꮡ(new HandlerOptions(Level: LevelInfo)));
 
@@ -120,7 +115,7 @@ public static void TestMultiHandler(ж<testing.T> t) {
         }
     });
 
-    t.Run(withAttrsPropagatesˢ, (ж<testing.T> tΔ4) => {
+    t.Run(withAttrsPropagatesˢ, [GoFunc("TestMultiHandler.func4")] (ж<testing.T> tΔ4) => {
         ref var buf1 = ref heap(new bytes.Buffer(), out var Ꮡbuf1);
         ref var buf2 = ref heap(new bytes.Buffer(), out var Ꮡbuf2);
         var h1 = NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf1), nil);
@@ -135,7 +130,7 @@ public static void TestMultiHandler(ж<testing.T> t) {
         checkLogOutput(tΔ4, Ꮡbuf2.String(), @"{""time"":""" + jsonTimeRE + @""",""level"":""INFO"",""msg"":""request processed"",""request_id"":""123""}");
     });
 
-    t.Run(withGroupPropagatesGroupˢ, (ж<testing.T> tΔ5) => {
+    t.Run(withGroupPropagatesGroupˢ, [GoFunc("TestMultiHandler.func5")] (ж<testing.T> tΔ5) => {
         ref var buf1 = ref heap(new bytes.Buffer(), out var Ꮡbuf1);
         ref var buf2 = ref heap(new bytes.Buffer(), out var Ꮡbuf2);
         var h1 = NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf1), Ꮡ(new HandlerOptions(AddSource: false)));
@@ -150,7 +145,7 @@ public static void TestMultiHandler(ж<testing.T> t) {
         checkLogOutput(tΔ5, Ꮡbuf2.String(), @"{""time"":""" + jsonTimeRE + @""",""level"":""INFO"",""msg"":""user login"",""req"":{""user_id"":42}}");
     });
 
-    t.Run(handlePropagatesErrorsˢ, (ж<testing.T> tΔ6) => {
+    t.Run(handlePropagatesErrorsˢ, [GoFunc("TestMultiHandler.func6")] (ж<testing.T> tΔ6) => {
         var errFail = errors.New(mockFailingˢ);
 
         ref var buf1 = ref heap(new bytes.Buffer(), out var Ꮡbuf1);
@@ -169,7 +164,7 @@ public static void TestMultiHandler(ж<testing.T> t) {
         checkLogOutput(tΔ6, Ꮡbuf2.String(), @"{""time"":""" + jsonTimeRE + @""",""level"":""INFO"",""msg"":""test message""}");
     });
 
-    t.Run(handleWithNoHandlersˢ, (ж<testing.T> tΔ7) => {
+    t.Run(handleWithNoHandlersˢ, [GoFunc("TestMultiHandler.func7")] (ж<testing.T> tΔ7) => {
         var multi = NewMultiHandler();
         var logger = New(new global::go.log.slog_package.MultiHandlerжHandler(multi));
 

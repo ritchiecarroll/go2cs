@@ -14,7 +14,6 @@ using @unsafe = unsafe_package;
 using global::go.go;
 using static global::go.reflect_internal_test_package;
 using Δreflect = reflect_package;
-using static reflect_test_package;
 
 partial class reflect_test_package {
 
@@ -183,13 +182,9 @@ internal static slice<implementsTestsᴛ1> implementsTests = slice<implementsTes
 partial struct notAnExpr {
 }
 
-} partial class reflect_testᴛnotAnExpr {
-
-internal static token.Pos Pos(this notAnExpr _) { return token.NoPos; }
-internal static token.Pos End(this notAnExpr _) { return token.NoPos; }
-internal static void exprNode(this notAnExpr _) { }
-
-} partial class reflect_test_package {
+internal static token.Pos Pos⁔(/*this*/ notAnExpr _) { return token.NoPos; }
+internal static token.Pos End⁔(/*this*/ notAnExpr _) { return token.NoPos; }
+internal static void exprNode⁔(/*this*/ notAnExpr _) { }
 
 partial interface notASTExpr :
     ast.Node

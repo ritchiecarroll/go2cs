@@ -19,29 +19,24 @@ internal static ref readonly @string errNotPollableˢ => ref errNotPollableˢᵇ
 private static readonly @string errNotPollableˢᵇ = "ErrNotPollable"u8;
 
 public static void TestReadError(ж<testing.T> t) {
-    t.Run(errNotPollableˢ, (ж<testing.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            var (f, err) = badStateFile();
-            if (err != nil) {
-                tΔ1.Skip(err);
-            }
-            var fʗ1 = f;
-            defer(() => fʗ1.Close(), ref ᒐ);
-
-            // Give scheduler a chance to have two separated
-            // goroutines: an event poller and an event waiter.
-            time.Sleep(100 * time.Millisecond);
-
-            array<byte> b = new(1);
-            (_, err) = f.Read(b[..]);
-            var perr = parseReadError(err, isBadStateFileError); if (perr != nil) {
-                tΔ1.Fatal(perr);
-            }
+    t.Run(errNotPollableˢ, [GoFunc("TestReadError.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+        var (f, err) = badStateFile();
+        if (err != nil) {
+            tΔ1.Skip(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        var fʗ1 = f;
+        defer(() => fʗ1.Close(), ref ᒐ);
+
+        // Give scheduler a chance to have two separated
+        // goroutines: an event poller and an event waiter.
+        time.Sleep(100 * time.Millisecond);
+
+        array<byte> b = new(1);
+        (_, err) = f.Read(b[..]);
+        var perr = parseReadError(err, isBadStateFileError); if (perr != nil) {
+            tΔ1.Fatal(perr);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 internal static error parseReadError(error nestedErr, Func<error, (@string, bool)> verify) {

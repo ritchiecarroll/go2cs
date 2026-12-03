@@ -21,7 +21,6 @@ using @internal;
 using flag = flag_package;
 using go.os;
 using static go.flag_internal_test_package;
-using static flag_test_package;
 
 partial class flag_test_package {
 
@@ -94,12 +93,12 @@ public static void TestEverything(ж<testing.T> t) {
     String(testStringˢ, "0", stringValueˢ);
     Float64(testFloat64ˢ, 0D, float64Valueˢ);
     Duration(testDurationˢ, 0, timeDurationValueˢ);
-    Func(testFuncˢ, funcValueˢ, (@string _) => default);
-    BoolFunc(testBoolfuncˢ, funcˢ, (@string _) => default);
+    Func(testFuncˢ, funcValueˢ, [GoFunc("TestEverything.func1")] (@string _) => default);
+    BoolFunc(testBoolfuncˢ, funcˢ, [GoFunc("TestEverything.func2")] (@string _) => default);
 
     ref var m = ref heap<map<@string, ж<flag.Flag>>>(new map<@string, ж<flag.Flag>>(), out var Ꮡm);
     @string desired = "0";
-    var visitor = (ж<flag.Flag> f) => {
+    var visitor = [GoFunc("TestEverything.func3")] (ж<flag.Flag> f) => {
         if (len(f.Name) > 5 && f.Name[0..5] == "test_") {
             Ꮡm.ValueSlot[f.Name] = f;
             var ok = false;
@@ -125,7 +124,8 @@ public static void TestEverything(ж<testing.T> t) {
                 break;
             }}
             if (!ok) {
-                t.Error(visitBadValueˢ, (~f).Value.String(), forˢ, f.Name);
+                var evalᴛ1 = (~f).Value.String();
+                t.Error(visitBadValueˢ, evalᴛ1, forˢ, f.Name);
             }
         }
     };
@@ -165,7 +165,7 @@ public static void TestEverything(ж<testing.T> t) {
     }
     // Now test they're visited in sort order.
     ref var flagNames = ref heap<slice<@string>>(out var ᏑflagNames);
-    Visit((ж<flag.Flag> f) => {
+    Visit([GoFunc("TestEverything.func4")] (ж<flag.Flag> f) => {
         ᏑflagNames.ValueSlot = append(ᏑflagNames.ValueSlot, f.Name);
     });
     if (!slices.IsSorted<slice<@string>, @string>(flagNames)) {
@@ -184,7 +184,7 @@ public static void TestGet(ж<testing.T> t) {
     Float64(testFloat64ˢ, 6D, float64Valueˢ);
     Duration(testDurationˢ, 7, timeDurationValueˢ);
 
-    var visitor = (ж<flag.Flag> f) => {
+    var visitor = [GoFunc("TestGet.func1")] (ж<flag.Flag> f) => {
         if (len(f.Name) > 5 && f.Name[0..5] == "test_") {
             var (g, ok) = (~f).Value._<Getter>(ᐧ);
             if (!ok) {
@@ -226,7 +226,9 @@ public static void TestGet(ж<testing.T> t) {
                 break;
             }}
             if (!ok) {
-                t.Errorf("Visit: bad value %T(%v) for %s", g.Get(), g.Get(), f.Name);
+                var evalᴛ1 = g.Get();
+                var evalᴛ2 = g.Get();
+                t.Errorf("Visit: bad value %T(%v) for %s", evalᴛ1, evalᴛ2, f.Name);
             }
         }
     };
@@ -239,7 +241,7 @@ internal static readonly object didNotCallUsageForˢ = (@string)"did not call Us
 
 public static void TestUsage(ж<testing.T> t) {
     var called = false;
-    flag_internal_test_package.ResetForTesting(() => {
+    flag_internal_test_package.ResetForTesting([GoFunc("TestUsage.func1")] () => {
         called = true;
     });
     if (CommandLine.Parse(["-x"]) == nil) {
@@ -358,7 +360,7 @@ internal static void testParse(ж<flag.FlagSet> Ꮡf, ж<testing.T> t) {
 internal static readonly object badParseˢ = (@string)"bad parse"u8;
 
 public static void TestParse(ж<testing.T> t) {
-    flag_internal_test_package.ResetForTesting(() => {
+    flag_internal_test_package.ResetForTesting([GoFunc("TestParse.func1")] () => {
         t.Error(badParseˢ);
     });
     testParse(CommandLine, t);
@@ -375,18 +377,14 @@ public static void TestFlagSetParse(ж<testing.T> t) {
 // Declare a user-defined flag type.
 partial struct flagVar /*[]@string*/;
 
-} partial class flag_testᴛflagVar {
-
-internal static @string String(this ref flagVar f) {
+internal static @string String⁔(/*this*/ ref flagVar f) {
     return fmt.Sprint((slice<@string>)(f));
 }
 
-internal static error Set(this ref flagVar f, @string value) {
+internal static error Set⁔(/*this*/ ref flagVar f, @string value) {
     f = append(f, value);
     return default;
 }
-
-} partial class flag_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string usageˢ => ref usageˢᵇ;
@@ -420,7 +418,7 @@ public static void TestUserDefinedFunc(ж<testing.T> t) {
     var flags = NewFlagSet(testˢ, ContinueOnError);
     flags.SetOutput(Δio.Discard);
     ref var ss = ref heap<slice<@string>>(out var Ꮡss);
-    flags.Func("v", usageˢ, (@string s) => {
+    flags.Func("v", usageˢ, [GoFunc("TestUserDefinedFunc.func1")] (@string s) => {
         Ꮡss.ValueSlot = append(Ꮡss.ValueSlot, s);
         return default;
     });
@@ -446,7 +444,7 @@ public static void TestUserDefinedFunc(ж<testing.T> t) {
     // test Func error
     flags = NewFlagSet(testˢ, ContinueOnError);
     flags.SetOutput(Δio.Discard);
-    flags.Func("v", usageˢ, (@string s) => fmt.Errorf("test error"u8));
+    flags.Func("v", usageˢ, [GoFunc("TestUserDefinedFunc.func2")] (@string s) => fmt.Errorf("test error"u8));
     // flag not set, so no error
     {
         var err = flags.Parse(default); if (err != nil) {
@@ -472,7 +470,7 @@ private static readonly @string helpᶜᵇ = "HELP"u8;
 public static void TestUserDefinedForCommandLine(ж<testing.T> t) {
     @string help = helpᶜ;
     @string result = default;
-    flag_internal_test_package.ResetForTesting(() => {
+    flag_internal_test_package.ResetForTesting([GoFunc("TestUserDefinedForCommandLine.func1")] () => {
         result = help;
     });
     Usage();
@@ -486,24 +484,20 @@ partial struct boolFlagVar {
     internal nint count;
 }
 
-} partial class flag_testᴛboolFlagVar {
-
-internal static @string String(this ref boolFlagVar b) {
+internal static @string String⁔(/*this*/ ref boolFlagVar b) {
     return fmt.Sprintf("%d"u8, b.count);
 }
 
-internal static error Set(this ref boolFlagVar b, @string value) {
+internal static error Set⁔(/*this*/ ref boolFlagVar b, @string value) {
     if (value == "true"u8) {
         b.count++;
     }
     return default;
 }
 
-internal static bool IsBoolFlag(this ref boolFlagVar b) {
+internal static bool IsBoolFlag⁔(/*this*/ ref boolFlagVar b) {
     return b.count < 4;
 }
-
-} partial class flag_test_package {
 
 public static void TestUserDefinedBool(ж<testing.T> t) {
     ref var flags = ref heap(new flag.FlagSet(), out var Ꮡflags);
@@ -579,35 +573,30 @@ private static readonly @string afterˢᵇ = "after"u8;
 
 // This tests that one can reset the flags. This still works but not well, and is
 // superseded by FlagSet.
-public static void TestChangingArgs(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        flag_internal_test_package.ResetForTesting(() => {
-            t.Fatal(badParseˢ);
-        });
-        var oldArgs = Δos.Args;
-        var oldArgsʗ1 = oldArgs;
-        defer(() => {
-            Δos.Args = oldArgsʗ1;
-        }, ref ᒐ);
-        Δos.Args = ["cmd", "-before", "subcmd", "-after", "args"];
-        var before = Bool(beforeˢ, false, ""u8);
-        var err = CommandLine.Parse(Δos.Args[1..]); if (err != nil) {
-            t.Fatal(err);
-        }
-        @string cmd = Arg(0);
-        Δos.Args = Args();
-        var after = Bool(afterˢ, false, ""u8);
-        Parse();
-        var args = Args();
-
-        if (!before.Value || cmd != "subcmd"u8 || !after.Value || len(args) != 1 || args[0] != "args") {
-            t.Fatalf("expected true subcmd true [args] got %v %v %v %v", before.Value, cmd, after.Value, args);
-        }
+public static void TestChangingArgs(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    flag_internal_test_package.ResetForTesting([GoFunc("TestChangingArgs.func1")] () => {
+        t.Fatal(badParseˢ);
+    });
+    var oldArgs = Δos.Args;
+    var oldArgsʗ1 = oldArgs;
+    defer([GoFunc("TestChangingArgs.func2")] () => {
+        Δos.Args = oldArgsʗ1;
+    }, ref ᒐ);
+    Δos.Args = ["cmd", "-before", "subcmd", "-after", "args"];
+    var before = Bool(beforeˢ, false, ""u8);
+    var err = CommandLine.Parse(Δos.Args[1..]); if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string cmd = Arg(0);
+    Δos.Args = Args();
+    var after = Bool(afterˢ, false, ""u8);
+    Parse();
+    var args = Args();
+
+    if (!before.Value || cmd != "subcmd"u8 || !after.Value || len(args) != 1 || args[0] != "args") {
+        t.Fatalf("expected true subcmd true [args] got %v %v %v %v", before.Value, cmd, after.Value, args);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string helpTestˢ => ref helpTestˢᵇ;
@@ -633,7 +622,7 @@ internal static readonly object helpWasCalledShouldNotˢ = (@string)"help was ca
 public static void TestHelp(ж<testing.T> t) {
     bool helpCalled = false;
     var fs = NewFlagSet(helpTestˢ, ContinueOnError);
-    fs.Usage = () => {
+    fs.Usage = [GoFunc("TestHelp.func1")] () => {
         helpCalled = true;
     };
     ref var flag = ref heap(new bool(), out var Ꮡflag);
@@ -681,21 +670,17 @@ partial struct zeroPanicker {
     internal @string v;
 }
 
-} partial class flag_testᴛzeroPanicker {
-
-internal static error Set(this ref zeroPanicker f, @string s) {
+internal static error Set⁔(/*this*/ ref zeroPanicker f, @string s) {
     f.v = s;
     return default;
 }
 
-internal static @string String(this ref zeroPanicker f) {
+internal static @string String⁔(/*this*/ ref zeroPanicker f) {
     if (!f.dontPanic) {
         throw panic("panic!");
     }
     return f.v;
 }
-
-} partial class flag_test_package {
 
 internal static ref readonly @string defaultOutput => ref defaultOutputᵇ;
 private static readonly @string defaultOutputᵇ = """
@@ -830,25 +815,20 @@ internal static ref readonly @string wantᶜ => ref wantᶜᵇ;
 private static readonly @string wantᶜᵇ = "flag provided but not defined: -i\nUsage of app:\n"u8;
 
 // Issue 20998: Usage should respect CommandLine.output.
-public static void TestUsageOutput(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        flag_internal_test_package.ResetForTesting(flag_internal_test_package.DefaultUsage);
-        ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-        CommandLine.SetOutput(new flag_test_package.strings_BuilderжWriter(Ꮡbuf));
-        defer((slice<@string> old) => {
-            Δos.Args = old;
-        }, Δos.Args, ref ᒐ);
-        Δos.Args = ["app", "-i=1", "-unknown"];
-        Parse();
-        @string want = wantᶜ;
-        @string got = buf.String(); if (got != want) {
-            t.Errorf("output = %q; want %q", got, want);
-        }
+public static void TestUsageOutput(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    flag_internal_test_package.ResetForTesting(flag_internal_test_package.DefaultUsage);
+    ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
+    CommandLine.SetOutput(new flag_test_package.strings_BuilderжWriter(Ꮡbuf));
+    defer([GoFunc("TestUsageOutput.func1")] (slice<@string> old) => {
+        Δos.Args = old;
+    }, Δos.Args, ref ᒐ);
+    Δos.Args = ["app", "-i=1", "-unknown"];
+    Parse();
+    @string want = wantᶜ;
+    @string got = buf.String(); if (got != want) {
+        t.Errorf("output = %q; want %q", got, want);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string flagSetˢ => ref flagSetˢᵇ;
@@ -1027,34 +1007,29 @@ public static void TestExitCode(ж<testing.T> t) {
     }
 }
 
-internal static void mustPanic(ж<testing.T> t, @string testName, @string expected, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        t.Helper();
-        defer(() => {
-            var switchᴛ1 = recover();
-            switch (switchᴛ1.type()) {
-            case null: {
-                t.Errorf("%s\n: expected panic(%q), but did not panic", testName, expected);
-                break;
+internal static void mustPanic(ж<testing.T> t, @string testName, @string expected, Action f) { GoFrame ᒐ = default; try {
+    t.Helper();
+    defer([GoFunc("mustPanic.func1")] () => {
+        var switchᴛ1 = recover();
+        switch (switchᴛ1.type()) {
+        case null: {
+            t.Errorf("%s\n: expected panic(%q), but did not panic", testName, expected);
+            break;
+        }
+        case @string msg: {
+            var (ok, _) = Δregexp.MatchString(expected, msg); if (!ok) {
+                t.Errorf("%s\n: expected panic(%q), but got panic(%q)", testName, expected, msg);
             }
-            case @string msg: {
-                var (ok, _) = Δregexp.MatchString(expected, msg); if (!ok) {
-                    t.Errorf("%s\n: expected panic(%q), but got panic(%q)", testName, expected, msg);
-                }
-                break;
-            }
-            default: {
-                var msg = switchᴛ1;
-                t.Errorf("%s\n: expected panic(%q), but got panic(%T%v)", testName, expected, msg, msg);
-                break;
-            }}
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            break;
+        }
+        default: {
+            var msg = switchᴛ1;
+            t.Errorf("%s\n: expected panic(%q), but got panic(%T%v)", testName, expected, msg, msg);
+            break;
+        }}
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestInvalidFlags_tests /*dyn*/ {
     internal @string flag;
@@ -1085,7 +1060,7 @@ public static void TestInvalidFlags(ж<testing.T> t) {
 
         var fsʗ1 = fs;
         var testʗ1 = test;
-        mustPanic(t, testName, test.errorMsg, () => {
+        mustPanic(t, testName, test.errorMsg, [GoFunc("TestInvalidFlags.func1")] () => {
             ref var v = ref heap<flagVar>(out var Ꮡv);
             fsʗ1.Var(new flag_test_package.flagVarжValue(Ꮡv), testʗ1.flag, ""u8);
         });
@@ -1127,7 +1102,7 @@ public static void TestRedefinedFlags(ж<testing.T> t) {
         fs.Var(new flag_test_package.flagVarжValue(Ꮡv), fooˢ, ""u8);
 
         var fsʗ1 = fs;
-        mustPanic(t, testName, test.errorMsg, () => {
+        mustPanic(t, testName, test.errorMsg, [GoFunc("TestRedefinedFlags.func1")] () => {
             fsʗ1.Var(new flag_test_package.flagVarжValue(Ꮡv), fooˢ, ""u8);
         });
         @string msg = test.errorMsg + "\n"u8; if (msg != buf.String()) {
@@ -1145,7 +1120,7 @@ public static void TestUserDefinedBoolFunc(ж<testing.T> t) {
     var flags = NewFlagSet(testˢ, ContinueOnError);
     flags.SetOutput(Δio.Discard);
     ref var ss = ref heap<slice<@string>>(out var Ꮡss);
-    flags.BoolFunc("v", usageˢ, (@string s) => {
+    flags.BoolFunc("v", usageˢ, [GoFunc("TestUserDefinedBoolFunc.func1")] (@string s) => {
         Ꮡss.ValueSlot = append(Ꮡss.ValueSlot, s);
         return default;
     });
@@ -1171,7 +1146,7 @@ public static void TestUserDefinedBoolFunc(ж<testing.T> t) {
     // test BoolFunc error
     flags = NewFlagSet(testˢ, ContinueOnError);
     flags.SetOutput(Δio.Discard);
-    flags.BoolFunc("v", usageˢ, (@string s) => fmt.Errorf("test error"u8));
+    flags.BoolFunc("v", usageˢ, [GoFunc("TestUserDefinedBoolFunc.func2")] (@string s) => fmt.Errorf("test error"u8));
     // flag not set, so no error
     {
         var err = flags.Parse(default); if (err != nil) {
@@ -1209,7 +1184,7 @@ public static void TestDefineAfterSet(ж<testing.T> t) {
 
     // Define-after-set panics.
     var flagsʗ1 = flags;
-    mustPanic(t, defineAfterSetˢ, flagMyFlagSetAtFlagTestˢ, () => {
+    mustPanic(t, defineAfterSetˢ, flagMyFlagSetAtFlagTestˢ, [GoFunc("TestDefineAfterSet.func1")] () => {
         _ = flagsʗ1.String(myFlagˢ, defaultˢ, usageˢ);
     });
 }

@@ -36,7 +36,7 @@ internal static channel<bool> stop = new channel<bool>(1);
 
 internal static partial void perpetuumMobile() {
     var stopᴛ1 = stop;
-    switch (trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
     case 0 when stopᴛ1.ꟷᐳ(out _): {
         break;
     }
@@ -60,14 +60,14 @@ public static partial void TestStopTheWorldDeadlock(ж<testing.T> t) {
     nint maxprocs = Δruntime.GOMAXPROCS(3);
     var compl = new channel<bool>(2);
     var complʗ1 = compl;
-    goǃ(() => {
+    goǃ([GoFunc("TestStopTheWorldDeadlock.func1")] () => {
         for (nint i = 0; i != 1000; i += 1) {
             Δruntime.GC();
         }
         complʗ1.ᐸꟷ(true);
     });
     var complʗ2 = compl;
-    goǃ(() => {
+    goǃ([GoFunc("TestStopTheWorldDeadlock.func2")] () => {
         for (nint i = 0; i != 1000; i += 1) {
             Δruntime.GOMAXPROCS(3);
         }
@@ -93,13 +93,13 @@ internal static partial void testYieldProgress(bool locked) {
     var cack = new channel<bool>(0);
     var cʗ1 = c;
     var cackʗ1 = cack;
-    goǃ(() => {
+    goǃ([GoFunc("testYieldProgress.func1")] () => {
         if (locked) {
             Δruntime.LockOSThread();
         }
         for (;;) {
             var cᴛ1 = cʗ1;
-            switch (trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
             case 0 when cᴛ1.ꟷᐳ(out _): {
                 cackʗ1.ᐸꟷ(true);
                 return;
@@ -119,7 +119,7 @@ public static partial void TestYieldLocked(ж<testing.T> t) {
     const nint N = 10;
     var c = new channel<bool>(0);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("TestYieldLocked.func1")] () => {
         Δruntime.LockOSThread();
         for (nint i = 0; i < N; i++) {
             Δruntime.Gosched();
@@ -134,52 +134,47 @@ public static partial void TestYieldLocked(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingOnUniprocessorˢ = (@string)"skipping on uniprocessor"u8;
 
-public static partial void TestGoroutineParallelism(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.NumCPU() == 1) {
-            // Takes too long, too easy to deadlock, etc.
-            t.Skip(skippingOnUniprocessorˢ);
-        }
-        nint P = 4;
-        nint N = 10;
-        if (testing.Short()) {
-            P = 3;
-            N = 3;
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(P), ref ᒐ);
-        // If runtime triggers a forced GC during this test then it will deadlock,
-        // since the goroutines can't be stopped/preempted.
-        // Disable GC for this test (see issue #10958).
-        defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
-        // SetGCPercent waits until the mark phase is over, but the runtime
-        // also preempts at the start of the sweep phase, so make sure that's
-        // done too. See #45867.
-        Δruntime.GC();
-        for (nint @try = 0; @try < N; @try++) {
-            var done = new channel<bool>(0);
-            ref var x = ref heap<uint32>((uint32)0, out var Ꮡx);
-            for (nint p = 0; p < P; p++) {
-                // Test that all P goroutines are scheduled at the same time
-                var doneʗ1 = done;
-                goǃ((nint pΔ1) => {
-                    for (nint i = 0; i < 3; i++) {
-                        var expected = (uint32)(P * i + pΔ1);
-                        while (atomic.LoadUint32(Ꮡx) != expected) {
-                        }
-                        atomic.StoreUint32(Ꮡx, expected + 1);
+public static partial void TestGoroutineParallelism(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.NumCPU() == 1) {
+        // Takes too long, too easy to deadlock, etc.
+        t.Skip(skippingOnUniprocessorˢ);
+    }
+    nint P = 4;
+    nint N = 10;
+    if (testing.Short()) {
+        P = 3;
+        N = 3;
+    }
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(P), ref ᒐ);
+    // If runtime triggers a forced GC during this test then it will deadlock,
+    // since the goroutines can't be stopped/preempted.
+    // Disable GC for this test (see issue #10958).
+    defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
+    // SetGCPercent waits until the mark phase is over, but the runtime
+    // also preempts at the start of the sweep phase, so make sure that's
+    // done too. See #45867.
+    Δruntime.GC();
+    for (nint @try = 0; @try < N; @try++) {
+        var done = new channel<bool>(0);
+        ref var x = ref heap<uint32>((uint32)0, out var Ꮡx);
+        for (nint p = 0; p < P; p++) {
+            // Test that all P goroutines are scheduled at the same time
+            var doneʗ1 = done;
+            goǃ([GoFunc("TestGoroutineParallelism.func1")] (nint pΔ1) => {
+                for (nint i = 0; i < 3; i++) {
+                    var expected = (uint32)(P * i + pΔ1);
+                    while (atomic.LoadUint32(Ꮡx) != expected) {
                     }
-                    doneʗ1.ᐸꟷ(true);
-                }, p);
-            }
-            for (nint p = 0; p < P; p++) {
-                ᐸꟷ(done);
-            }
+                    atomic.StoreUint32(Ꮡx, expected + 1);
+                }
+                doneʗ1.ᐸꟷ(true);
+            }, p);
+        }
+        for (nint p = 0; p < P; p++) {
+            ᐸꟷ(done);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Test that all runnable goroutines are scheduled at the same time.
 public static void TestGoroutineParallelism2(ж<testing.T> t) {
@@ -195,96 +190,91 @@ private static readonly @string localhost0ˢᵇ = "localhost:0"u8;
 internal static ref readonly @string tcpˢ => ref tcpˢᵇ;
 private static readonly @string tcpˢᵇ = "tcp"u8;
 
-internal static partial void testGoroutineParallelism2(ж<testing.T> t, bool load, bool netpoll) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.NumCPU() == 1) {
-            // Takes too long, too easy to deadlock, etc.
-            t.Skip(skippingOnUniprocessorˢ);
-        }
-        nint P = 4;
-        nint N = 10;
-        if (testing.Short()) {
-            N = 3;
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(P), ref ᒐ);
-        // If runtime triggers a forced GC during this test then it will deadlock,
-        // since the goroutines can't be stopped/preempted.
-        // Disable GC for this test (see issue #10958).
-        defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
-        // SetGCPercent waits until the mark phase is over, but the runtime
-        // also preempts at the start of the sweep phase, so make sure that's
-        // done too. See #45867.
-        Δruntime.GC();
-        for (nint @try = 0; @try < N; @try++) {
-            if (load) {
-                // Create P goroutines and wait until they all run.
-                // When we run the actual test below, worker threads
-                // running the goroutines will start parking.
-                var doneΔ1 = new channel<bool>(0);
-                ref var xΔ1 = ref heap<uint32>((uint32)0, out var ᏑxΔ1);
-                for (nint p = 0; p < P; p++) {
-                    var doneʗ1 = doneΔ1;
-                    goǃ(() => {
-                        if (atomic.AddUint32(ᏑxΔ1, 1) == (uint32)P) {
-                            doneʗ1.ᐸꟷ(true);
-                            return;
-                        }
-                        while (atomic.LoadUint32(ᏑxΔ1) != (uint32)P) {
-                        }
-                    });
-                }
-                ᐸꟷ(doneΔ1);
-            }
-            if (netpoll) {
-                // Enable netpoller, affects schedler behavior.
-                @string laddr = localhost0ˢ;
-                if (Δruntime.GOOS == "android"u8) {
-                    // On some Android devices, there are no records for localhost,
-                    // see https://golang.org/issues/14486.
-                    // Don't use 127.0.0.1 for every case, it won't work on IPv6-only systems.
-                    laddr = "127.0.0.1:0";
-                }
-                var (ln, err) = Δnet.Listen(tcpˢ, laddr);
-                if (err == nil) {
-                    var lnʗ1 = ln;
-                    defer(() => lnʗ1.Close(), ref ᒐ); // yup, defer in a loop
-                }
-            }
-            var done = new channel<bool>(0);
-            ref var x = ref heap<uint32>((uint32)0, out var Ꮡx);
-            // Spawn P goroutines in a nested fashion just to differ from TestGoroutineParallelism.
-            for (nint p = 0; p < P / 2; p++) {
-                var doneʗ2 = done;
-                goǃ([MethodImpl(MethodImplOptions.NoInlining)] (nint pΔ1) => {
-                    for (nint p2 = 0; p2 < 2; p2++) {
-                        var doneʗ3 = doneʗ2;
-                        goǃ((nint p2Δ1) => {
-                            for (nint i = 0; i < 3; i++) {
-                                var expected = (uint32)(P * i + pΔ1 * 2 + p2Δ1);
-                                while (atomic.LoadUint32(Ꮡx) != expected) {
-                                }
-                                atomic.StoreUint32(Ꮡx, expected + 1);
-                            }
-                            doneʗ3.ᐸꟷ(true);
-                        }, p2);
-                    }
-                }, p);
-            }
+internal static partial void testGoroutineParallelism2(ж<testing.T> t, bool load, bool netpoll) { GoFrame ᒐ = default; try {
+    if (Δruntime.NumCPU() == 1) {
+        // Takes too long, too easy to deadlock, etc.
+        t.Skip(skippingOnUniprocessorˢ);
+    }
+    nint P = 4;
+    nint N = 10;
+    if (testing.Short()) {
+        N = 3;
+    }
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(P), ref ᒐ);
+    // If runtime triggers a forced GC during this test then it will deadlock,
+    // since the goroutines can't be stopped/preempted.
+    // Disable GC for this test (see issue #10958).
+    defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
+    // SetGCPercent waits until the mark phase is over, but the runtime
+    // also preempts at the start of the sweep phase, so make sure that's
+    // done too. See #45867.
+    Δruntime.GC();
+    for (nint @try = 0; @try < N; @try++) {
+        if (load) {
+            // Create P goroutines and wait until they all run.
+            // When we run the actual test below, worker threads
+            // running the goroutines will start parking.
+            var doneΔ1 = new channel<bool>(0);
+            ref var xΔ1 = ref heap<uint32>((uint32)0, out var ᏑxΔ1);
             for (nint p = 0; p < P; p++) {
-                ᐸꟷ(done);
+                var doneʗ1 = doneΔ1;
+                goǃ([GoFunc("testGoroutineParallelism2.func1")] () => {
+                    if (atomic.AddUint32(ᏑxΔ1, 1) == (uint32)P) {
+                        doneʗ1.ᐸꟷ(true);
+                        return;
+                    }
+                    while (atomic.LoadUint32(ᏑxΔ1) != (uint32)P) {
+                    }
+                });
             }
+            ᐸꟷ(doneΔ1);
+        }
+        if (netpoll) {
+            // Enable netpoller, affects schedler behavior.
+            @string laddr = localhost0ˢ;
+            if (Δruntime.GOOS == "android"u8) {
+                // On some Android devices, there are no records for localhost,
+                // see https://golang.org/issues/14486.
+                // Don't use 127.0.0.1 for every case, it won't work on IPv6-only systems.
+                laddr = "127.0.0.1:0";
+            }
+            var (ln, err) = Δnet.Listen(tcpˢ, laddr);
+            if (err == nil) {
+                var lnʗ1 = ln;
+                defer(() => lnʗ1.Close(), ref ᒐ); // yup, defer in a loop
+            }
+        }
+        var done = new channel<bool>(0);
+        ref var x = ref heap<uint32>((uint32)0, out var Ꮡx);
+        // Spawn P goroutines in a nested fashion just to differ from TestGoroutineParallelism.
+        for (nint p = 0; p < P / 2; p++) {
+            var doneʗ2 = done;
+            goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testGoroutineParallelism2.func2")] (nint pΔ1) => {
+                for (nint p2 = 0; p2 < 2; p2++) {
+                    var doneʗ3 = doneʗ2;
+                    goǃ([GoFunc("testGoroutineParallelism2.func2.1")] (nint p2Δ1) => {
+                        for (nint i = 0; i < 3; i++) {
+                            var expected = (uint32)(P * i + pΔ1 * 2 + p2Δ1);
+                            while (atomic.LoadUint32(Ꮡx) != expected) {
+                            }
+                            atomic.StoreUint32(Ꮡx, expected + 1);
+                        }
+                        doneʗ3.ᐸꟷ(true);
+                    }, p2);
+                }
+            }, p);
+        }
+        for (nint p = 0; p < P; p++) {
+            ᐸꟷ(done);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static partial void TestBlockLocked(ж<testing.T> t) {
     const nint N = 10;
     var c = new channel<bool>(0);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("TestBlockLocked.func1")] () => {
         Δruntime.LockOSThread();
         for (nint i = 0; i < N; i++) {
             cʗ1.ᐸꟷ(true);
@@ -306,7 +296,7 @@ public static partial void TestTimerFairness(ж<testing.T> t) {
     for (nint i = 0; i < 2; i++) {
         var cʗ1 = c;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestTimerFairness.func1")] () => {
             for (;;) {
                 var cᴛ1 = cʗ1.ᐸꟷ(true, ꓸꓸꓸ);
                 var doneᴛ1 = doneʗ1;
@@ -346,7 +336,7 @@ public static partial void TestTimerFairness2(ж<testing.T> t) {
     for (nint i = 0; i < 2; i++) {
         var cʗ1 = c;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestTimerFairness2.func1")] () => {
             var timer = time.After(20 * time.Millisecond);
             ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
             for (;;) {
@@ -374,7 +364,7 @@ public static partial void TestTimerFairness2(ж<testing.T> t) {
 
 // The function is used to test preemption at split stack checks.
 // Declaring a var avoids inlining at the call site.
-internal static Func<nint> preempt = () => {
+internal static Func<nint> preempt = [GoFunc("init.func3")] () => {
     array<nint> a = new(128);
     nint sum = 0;
     foreach (var (_, v) in range(a.ΔRangeSnapshot())) {
@@ -397,7 +387,7 @@ public static partial void TestPreemption(ж<testing.T> t) {
     ref var x = ref heap(new uint32(), out var Ꮡx);
     for (nint g = 0; g < 2; g++) {
         var cʗ1 = c;
-        goǃ((nint gΔ1) => {
+        goǃ([GoFunc("TestPreemption.func1")] (nint gΔ1) => {
             for (nint i = 0; i < N; i++) {
                 while (atomic.LoadUint32(Ꮡx) != (uint32)gΔ1) {
                     preempt();
@@ -411,38 +401,33 @@ public static partial void TestPreemption(ж<testing.T> t) {
     ᐸꟷ(c);
 }
 
-public static partial void TestPreemptionGC(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOARCH == "wasm"u8) {
-            t.Skip(noPreemptionOnWasmYetˢ);
-        }
-
-        // Test that pending GC preempts running goroutines.
-        nint P = 5;
-        nint N = 10;
-        if (testing.Short()) {
-            P = 3;
-            N = 2;
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(P + 1), ref ᒐ);
-        ref var stop = ref heap(new uint32(), out var Ꮡstop);
-        for (nint i = 0; i < P; i++) {
-            goǃ(() => {
-                while (atomic.LoadUint32(Ꮡstop) == 0) {
-                    preempt();
-                }
-            });
-        }
-        for (nint i = 0; i < N; i++) {
-            Δruntime.Gosched();
-            Δruntime.GC();
-        }
-        atomic.StoreUint32(Ꮡstop, 1);
+public static partial void TestPreemptionGC(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOARCH == "wasm"u8) {
+        t.Skip(noPreemptionOnWasmYetˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Test that pending GC preempts running goroutines.
+    nint P = 5;
+    nint N = 10;
+    if (testing.Short()) {
+        P = 3;
+        N = 2;
+    }
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(P + 1), ref ᒐ);
+    ref var stop = ref heap(new uint32(), out var Ꮡstop);
+    for (nint i = 0; i < P; i++) {
+        goǃ([GoFunc("TestPreemptionGC.func1")] () => {
+            while (atomic.LoadUint32(Ꮡstop) == 0) {
+                preempt();
+            }
+        });
+    }
+    for (nint i = 0; i < N; i++) {
+        Δruntime.Gosched();
+        Δruntime.GC();
+    }
+    atomic.StoreUint32(Ꮡstop, 1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object asynchronousPreemptionˢ = (@string)"asynchronous preemption not supported on this platform"u8;
@@ -531,145 +516,137 @@ public static partial void TestNumGoroutine(ж<testing.T> t) {
 internal static readonly object skippingInShortModeˢ2 = (@string)"skipping in -short mode"u8;
 internal static readonly object skippingInRaceModeˢ = (@string)"skipping in -race mode"u8;
 
-public static partial void TestPingPongHog(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOARCH == "wasm"u8) {
-            t.Skip(noPreemptionOnWasmYetˢ);
-        }
-        if (testing.Short()) {
-            t.Skip(skippingInShortModeˢ2);
-        }
-        if (race.Enabled) {
-            // The race detector randomizes the scheduler,
-            // which causes this test to fail (#38266).
-            t.Skip(skippingInRaceModeˢ);
-        }
+public static partial void TestPingPongHog(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOARCH == "wasm"u8) {
+        t.Skip(noPreemptionOnWasmYetˢ);
+    }
+    if (testing.Short()) {
+        t.Skip(skippingInShortModeˢ2);
+    }
+    if (race.Enabled) {
+        // The race detector randomizes the scheduler,
+        // which causes this test to fail (#38266).
+        t.Skip(skippingInRaceModeˢ);
+    }
 
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(1), ref ᒐ);
-        var done = new channel<bool>(0);
-        var (hogChan, lightChan) = (new channel<bool>(0), new channel<bool>(0));
-        ref var hogCount = ref heap<nint>(out var ᏑhogCount);
-        hogCount = 0;
-        ref var lightCount = ref heap<nint>(out var ᏑlightCount);
-        lightCount = 0;
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(1), ref ᒐ);
+    var done = new channel<bool>(0);
+    var (hogChan, lightChan) = (new channel<bool>(0), new channel<bool>(0));
+    ref var hogCount = ref heap<nint>(out var ᏑhogCount);
+    hogCount = 0;
+    ref var lightCount = ref heap<nint>(out var ᏑlightCount);
+    lightCount = 0;
 
-        var doneʗ1 = done;
-        void run(nint limit, ж<nint> counter, channel<bool> wake) {
-            for (;;) {
-                var doneᴛ1 = doneʗ1;
-                var wakeᴛ1 = wake;
-                switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(wakeᴛ1, ꓸꓸꓸ))) {
-                case 0 when doneᴛ1.ꟷᐳ(out _): {
-                    return;
-                }
-                case 1 when wakeᴛ1.ꟷᐳ(out _): {
-                    for (nint i = 0; i < limit; i++) {
-                        counter.Value++;
-                    }
-                    wake.ᐸꟷ(true);
-                    break;
-                }}
+    var doneʗ1 = done;
+    [GoFunc("TestPingPongHog.func1")] void run(nint limit, ж<nint> counter, channel<bool> wake) {
+        for (;;) {
+            var doneᴛ1 = doneʗ1;
+            var wakeᴛ1 = wake;
+            switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(wakeᴛ1, ꓸꓸꓸ))) {
+            case 0 when doneᴛ1.ꟷᐳ(out _): {
+                return;
             }
-        }
-
-        // Start two co-scheduled hog goroutines.
-        for (nint i = 0; i < 2; i++) {
-            var runʗ1 = run;
-            goǃ(runʗ1, (nint)1000000, ᏑhogCount, hogChan);
-        }
-
-        // Start two co-scheduled light goroutines.
-        for (nint i = 0; i < 2; i++) {
-            var runʗ2 = run;
-            goǃ(runʗ2, (nint)1000, ᏑlightCount, lightChan);
-        }
-
-        // Start goroutine pairs and wait for a few preemption rounds.
-        hogChan.ᐸꟷ(true);
-        lightChan.ᐸꟷ(true);
-        time.Sleep(100 * time.Millisecond);
-        close(done);
-        ᐸꟷ(hogChan);
-        ᐸꟷ(lightChan);
-
-        // Check that hogCount and lightCount are within a factor of
-        // 20, which indicates that both pairs of goroutines handed off
-        // the P within a time-slice to their buddy. We can use a
-        // fairly large factor here to make this robust: if the
-        // scheduler isn't working right, the gap should be ~1000X
-        // (was 5, increased to 20, see issue 52207).
-        UntypedInt factor = 20;
-        if (hogCount / (nint)factor > lightCount || lightCount / (nint)factor > hogCount) {
-            t.Fatalf("want hogCount/lightCount in [%v, %v]; got %d/%d = %g", (float64)(/* 1.0 / factor */ 0.05D), (nint)(factor), hogCount, lightCount, (float64)hogCount / (float64)lightCount);
+            case 1 when wakeᴛ1.ꟷᐳ(out _): {
+                for (nint i = 0; i < limit; i++) {
+                    counter.Value++;
+                }
+                wake.ᐸꟷ(true);
+                break;
+            }}
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-public static partial void BenchmarkPingPongHog(ж<testing.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
-
-        if (b.N == 0) {
-            return;
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(1), ref ᒐ);
-
-        // Create a CPU hog
-        var (stop, done) = (new channel<bool>(0), new channel<bool>(0));
-        var doneʗ1 = done;
-        var stopʗ1 = stop;
-        goǃ(() => {
-            for (;;) {
-                var stopᴛ1 = stopʗ1;
-                switch (trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
-                case 0 when stopᴛ1.ꟷᐳ(out _): {
-                    doneʗ1.ᐸꟷ(true);
-                    return;
-                }
-                default: {
-                    break;
-                }}
-            }
-        });
-
-        // Ping-pong b.N times
-        var (ping, pong) = (new channel<bool>(0), new channel<bool>(0));
-        var doneʗ2 = done;
-        var pingʗ1 = ping;
-        var pongʗ1 = pong;
-        var stopʗ2 = stop;
-        goǃ(() => {
-            for (nint j = 0; j < Ꮡb.Value.N; j++) {
-                pongʗ1.ᐸꟷ(ᐸꟷ(pingʗ1));
-            }
-            close(stopʗ2);
-            doneʗ2.ᐸꟷ(true);
-        });
-        var doneʗ3 = done;
-        var pingʗ2 = ping;
-        var pongʗ2 = pong;
-        goǃ(() => {
-            for (nint i = 0; i < Ꮡb.Value.N; i++) {
-                pingʗ2.ᐸꟷ(ᐸꟷ(pongʗ2));
-            }
-            doneʗ3.ᐸꟷ(true);
-        });
-        b.ResetTimer();
-        ping.ᐸꟷ(true); // Start ping-pong
-        ᐸꟷ(stop);
-        b.StopTimer();
-        ᐸꟷ(ping); // Let last ponger exit
-        ᐸꟷ(done); // Make sure goroutines exit
-        ᐸꟷ(done);
-        ᐸꟷ(done);
+    // Start two co-scheduled hog goroutines.
+    for (nint i = 0; i < 2; i++) {
+        var runʗ1 = run;
+        goǃ(runʗ1, (nint)1000000, ᏑhogCount, hogChan);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Start two co-scheduled light goroutines.
+    for (nint i = 0; i < 2; i++) {
+        var runʗ2 = run;
+        goǃ(runʗ2, (nint)1000, ᏑlightCount, lightChan);
+    }
+
+    // Start goroutine pairs and wait for a few preemption rounds.
+    hogChan.ᐸꟷ(true);
+    lightChan.ᐸꟷ(true);
+    time.Sleep(100 * time.Millisecond);
+    close(done);
+    ᐸꟷ(hogChan);
+    ᐸꟷ(lightChan);
+
+    // Check that hogCount and lightCount are within a factor of
+    // 20, which indicates that both pairs of goroutines handed off
+    // the P within a time-slice to their buddy. We can use a
+    // fairly large factor here to make this robust: if the
+    // scheduler isn't working right, the gap should be ~1000X
+    // (was 5, increased to 20, see issue 52207).
+    UntypedInt factor = 20;
+    if (hogCount / (nint)factor > lightCount || lightCount / (nint)factor > hogCount) {
+        t.Fatalf("want hogCount/lightCount in [%v, %v]; got %d/%d = %g", (float64)(/* 1.0 / factor */ 0.05D), (nint)(factor), hogCount, lightCount, (float64)hogCount / (float64)lightCount);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static partial void BenchmarkPingPongHog(ж<testing.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
+
+    if (b.N == 0) {
+        return;
+    }
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(1), ref ᒐ);
+
+    // Create a CPU hog
+    var (stop, done) = (new channel<bool>(0), new channel<bool>(0));
+    var doneʗ1 = done;
+    var stopʗ1 = stop;
+    goǃ([GoFunc("BenchmarkPingPongHog.func1")] () => {
+        for (;;) {
+            var stopᴛ1 = stopʗ1;
+            switch (builtin.trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
+            case 0 when stopᴛ1.ꟷᐳ(out _): {
+                doneʗ1.ᐸꟷ(true);
+                return;
+            }
+            default: {
+                break;
+            }}
+        }
+    });
+
+    // Ping-pong b.N times
+    var (ping, pong) = (new channel<bool>(0), new channel<bool>(0));
+    var doneʗ2 = done;
+    var pingʗ1 = ping;
+    var pongʗ1 = pong;
+    var stopʗ2 = stop;
+    goǃ([GoFunc("BenchmarkPingPongHog.func2")] () => {
+        for (nint j = 0; j < Ꮡb.Value.N; j++) {
+            var evalᴛ1 = ᐸꟷ(pingʗ1);
+            pongʗ1.ᐸꟷ(evalᴛ1);
+        }
+        close(stopʗ2);
+        doneʗ2.ᐸꟷ(true);
+    });
+    var doneʗ3 = done;
+    var pingʗ2 = ping;
+    var pongʗ2 = pong;
+    goǃ([GoFunc("BenchmarkPingPongHog.func3")] () => {
+        for (nint i = 0; i < Ꮡb.Value.N; i++) {
+            var evalᴛ2 = ᐸꟷ(pongʗ2);
+            pingʗ2.ᐸꟷ(evalᴛ2);
+        }
+        doneʗ3.ᐸꟷ(true);
+    });
+    b.ResetTimer();
+    ping.ᐸꟷ(true); // Start ping-pong
+    ᐸꟷ(stop);
+    b.StopTimer();
+    ᐸꟷ(ping); // Let last ponger exit
+    ᐸꟷ(done); // Make sure goroutines exit
+    ᐸꟷ(done);
+    ᐸꟷ(done);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static array<uint64> padData = new(128);
 
@@ -686,24 +663,19 @@ internal static void stackGrowthRecursive(nint i) {
     }
 }
 
-public static partial void TestPreemptSplitBig(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            t.Skip(skippingInShortModeˢ2);
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
-        var stop = new channel<nint>(0);
-        goǃ(ᴛ1 => big(ᴛ1), stop);
-        for (nint i = 0; i < 3; i++) {
-            time.Sleep(10 * time.Microsecond); // let big start running
-            Δruntime.GC();
-        }
-        close(stop);
+public static partial void TestPreemptSplitBig(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        t.Skip(skippingInShortModeˢ2);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
+    var stop = new channel<nint>(0);
+    goǃ(ᴛ1 => big(ᴛ1), stop);
+    for (nint i = 0; i < 3; i++) {
+        time.Sleep(10 * time.Microsecond); // let big start running
+        Δruntime.GC();
+    }
+    close(stop);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static nint big(channel<nint> stop) {
     nint n = 0;
@@ -755,7 +727,7 @@ internal static nint small(channel<nint> stop, /*[8192]*/ ж<array<byte>> Ꮡx) 
 internal static bool nonleaf(channel<nint> stop) {
     // do something that won't be inlined:
     var stopᴛ1 = stop;
-    switch (trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
     case 0 when stopᴛ1.ꟷᐳ(out _): {
         return true;
     }
@@ -772,35 +744,30 @@ public static void TestSchedLocalQueueSteal(ж<testing.T> t) {
     runtime_internal_test_package.RunSchedLocalQueueStealTest();
 }
 
-public static void TestSchedLocalQueueEmpty(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.NumCPU() == 1) {
-            // Takes too long and does not trigger the race.
-            t.Skip(skippingOnUniprocessorˢ);
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(4), ref ᒐ);
-
-        // If runtime triggers a forced GC during this test then it will deadlock,
-        // since the goroutines can't be stopped/preempted during spin wait.
-        defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
-        // SetGCPercent waits until the mark phase is over, but the runtime
-        // also preempts at the start of the sweep phase, so make sure that's
-        // done too. See #45867.
-        Δruntime.GC();
-
-        nint iters = (nint)100000;
-        if (testing.Short()) {
-            iters = 100;
-        }
-        runtime_internal_test_package.RunSchedLocalQueueEmptyTest(iters);
+public static void TestSchedLocalQueueEmpty(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.NumCPU() == 1) {
+        // Takes too long and does not trigger the race.
+        t.Skip(skippingOnUniprocessorˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(4), ref ᒐ);
+
+    // If runtime triggers a forced GC during this test then it will deadlock,
+    // since the goroutines can't be stopped/preempted during spin wait.
+    defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
+    // SetGCPercent waits until the mark phase is over, but the runtime
+    // also preempts at the start of the sweep phase, so make sure that's
+    // done too. See #45867.
+    Δruntime.GC();
+
+    nint iters = (nint)100000;
+    if (testing.Short()) {
+        iters = 100;
+    }
+    runtime_internal_test_package.RunSchedLocalQueueEmptyTest(iters);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void benchmarkStackGrowth(ж<testing.B> b, nint rec) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("benchmarkStackGrowth.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             stackGrowthRecursive(rec);
         }
@@ -829,7 +796,7 @@ internal static partial void benchmarkCreateGoroutines(ж<testing.B> Ꮡb, nint 
     var c = new channel<bool>(0);
     ref var f = ref heap<Action<nint>>(out var Ꮡf);
     var cʗ1 = c;
-    f = [MethodImpl(MethodImplOptions.NoInlining)] (nint n) => {
+    f = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("benchmarkCreateGoroutines.func1")] (nint n) => {
         if (n == 0) {
             cʗ1.ᐸꟷ(true);
             return;
@@ -854,7 +821,7 @@ public static partial void BenchmarkCreateGoroutinesCapture(ж<testing.B> Ꮡb) 
         Ꮡwg.Add(N);
         for (nint iΔ1ᴛ1 = 0; iΔ1ᴛ1 < N; iΔ1ᴛ1++) {
             var iΔ1 = iΔ1ᴛ1;
-            goǃ(() => {
+            goǃ([GoFunc("BenchmarkCreateGoroutinesCapture.func1")] () => {
                 if (iΔ1 >= N) {
                     Ꮡb.Logf("bad"); // just to capture b
                 }
@@ -872,7 +839,7 @@ internal static partial void warmupScheduler(nint targetThreadCount) {
     ref var count = ref heap(new int32(), out var Ꮡcount);
     for (nint i = 0; i < targetThreadCount; i++) {
         Ꮡwg.Add(1);
-        goǃ(() => {
+        goǃ([GoFunc("warmupScheduler.func1")] () => {
             atomic.AddInt32(Ꮡcount, 1);
             while (atomic.LoadInt32(Ꮡcount) < (int32)targetThreadCount) {
                 // spin until all threads started
@@ -909,7 +876,7 @@ public static partial void BenchmarkCreateGoroutinesSingle(ж<testing.B> Ꮡb) {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(b.N);
     for (nint i = 0; i < b.N; i++) {
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkCreateGoroutinesSingle.func1")] () => {
             Ꮡwg.Done();
         });
     }
@@ -924,7 +891,7 @@ public static void BenchmarkClosureCall(ж<testing.B> Ꮡb) {
     for (nint iᴛ1 = 0; iᴛ1 < b.N; iᴛ1++) {
         var i = iᴛ1;
         nint off2 = 2;
-        func(() => {
+        func([GoFunc("BenchmarkClosureCall.func1")] () => {
             sum += i + off1 + off2;
         })();
     }
@@ -950,7 +917,7 @@ internal static void benchmarkWakeupParallel(ж<testing.B> b, Action<time.Durati
         50 * time.Microsecond,
         100 * time.Microsecond
     ]))) {
-        b.Run(delay.String(), [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ1) => {
+        b.Run(delay.String(), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("benchmarkWakeupParallel.func1")] (ж<testing.B> bΔ1) => {
             if ((~bΔ1).N == 0) {
                 return;
             }
@@ -993,7 +960,7 @@ internal static void benchmarkWakeupParallel(ж<testing.B> b, Action<time.Durati
             var pingʗ1 = ping;
             var pongʗ1 = pong;
             var startʗ1 = start;
-            goǃ(() => {
+            goǃ([GoFunc("benchmarkWakeupParallel.func1.1")] () => {
                 ᐸꟷ(startʗ1);
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     // sender
@@ -1008,7 +975,7 @@ internal static void benchmarkWakeupParallel(ж<testing.B> b, Action<time.Durati
             var doneʗ2 = done;
             var pingʗ2 = ping;
             var pongʗ2 = pong;
-            goǃ(() => {
+            goǃ([GoFunc("benchmarkWakeupParallel.func1.2")] () => {
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     // receiver
                     spin(delay);
@@ -1028,7 +995,7 @@ internal static void benchmarkWakeupParallel(ж<testing.B> b, Action<time.Durati
 }
 
 public static void BenchmarkWakeupParallelSpinning(ж<testing.B> b) {
-    benchmarkWakeupParallel(b, (time.Duration d) => {
+    benchmarkWakeupParallel(b, [GoFunc("BenchmarkWakeupParallelSpinning.func1")] (time.Duration d) => {
         var end = time.Now().Add(d);
         while (time.Now().Before(end)) {
             // do nothing
@@ -1046,7 +1013,7 @@ public static void BenchmarkWakeupParallelSyscall(ж<testing.B> b) {
     if (sysNanosleep == nil) {
         b.Skipf("skipping on %v; sysNanosleep not defined", Δruntime.GOOS);
     }
-    benchmarkWakeupParallel(b, (time.Duration d) => {
+    benchmarkWakeupParallel(b, [GoFunc("BenchmarkWakeupParallelSyscall.func1")] (time.Duration d) => {
         sysNanosleep(d);
     });
 }
@@ -1129,7 +1096,7 @@ public static partial void TestLockOSThreadNesting(ж<testing.T> t) {
         t.Skip(noThreadsOnWasmYetˢ);
     }
 
-    goǃ(() => {
+    goǃ([GoFunc("TestLockOSThreadNesting.func1")] () => {
         var (e, i) = runtime_internal_test_package.LockOSCounts();
         if (e != 0 || i != 0) {
             t.Errorf("want locked counts 0, 0; got %d, %d", e, i);
@@ -1242,56 +1209,51 @@ internal static void fakeSyscall(time.Duration duration) {
 }
 
 // Check that a goroutine will be preempted if it is calling short system calls.
-internal static partial void testPreemptionAfterSyscall(ж<testing.T> t, time.Duration syscallDuration) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOARCH == "wasm"u8) {
-            t.Skip(noPreemptionOnWasmYetˢ);
+internal static partial void testPreemptionAfterSyscall(ж<testing.T> t, time.Duration syscallDuration) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOARCH == "wasm"u8) {
+        t.Skip(noPreemptionOnWasmYetˢ);
+    }
+
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
+
+    nint iterations = 10;
+    if (testing.Short()) {
+        iterations = 1;
+    }
+    time.Duration maxDuration = /* 5 * time.Second */ 5000000000;
+    const nint nroutines = 8;
+
+    for (nint i = 0; i < iterations; i++) {
+        var c = new channel<bool>(nroutines);
+        ref var stop = ref heap<uint32>((uint32)0, out var Ꮡstop);
+
+        var start = time.Now();
+        for (nint g = 0; g < nroutines; g++) {
+            var cʗ1 = c;
+            goǃ([GoFunc("testPreemptionAfterSyscall.func1")] (ж<uint32> stopΔ1) => {
+                cʗ1.ᐸꟷ(true);
+                while (atomic.LoadUint32(stopΔ1) == 0) {
+                    fakeSyscall(syscallDuration);
+                }
+                cʗ1.ᐸꟷ(true);
+            }, Ꮡstop);
         }
-
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
-
-        nint iterations = 10;
-        if (testing.Short()) {
-            iterations = 1;
+        // wait until all goroutines have started.
+        for (nint g = 0; g < nroutines; g++) {
+            ᐸꟷ(c);
         }
-        time.Duration maxDuration = /* 5 * time.Second */ 5000000000;
-        const nint nroutines = 8;
+        atomic.StoreUint32(Ꮡstop, 1);
+        // wait until all goroutines have finished.
+        for (nint g = 0; g < nroutines; g++) {
+            ᐸꟷ(c);
+        }
+        var duration = time.Since(start);
 
-        for (nint i = 0; i < iterations; i++) {
-            var c = new channel<bool>(nroutines);
-            ref var stop = ref heap<uint32>((uint32)0, out var Ꮡstop);
-
-            var start = time.Now();
-            for (nint g = 0; g < nroutines; g++) {
-                var cʗ1 = c;
-                goǃ((ж<uint32> stopΔ1) => {
-                    cʗ1.ᐸꟷ(true);
-                    while (atomic.LoadUint32(stopΔ1) == 0) {
-                        fakeSyscall(syscallDuration);
-                    }
-                    cʗ1.ᐸꟷ(true);
-                }, Ꮡstop);
-            }
-            // wait until all goroutines have started.
-            for (nint g = 0; g < nroutines; g++) {
-                ᐸꟷ(c);
-            }
-            atomic.StoreUint32(Ꮡstop, 1);
-            // wait until all goroutines have finished.
-            for (nint g = 0; g < nroutines; g++) {
-                ᐸꟷ(c);
-            }
-            var duration = time.Since(start);
-
-            if (duration > maxDuration) {
-                t.Errorf("timeout exceeded: %v (%v)", duration, maxDuration);
-            }
+        if (duration > maxDuration) {
+            t.Errorf("timeout exceeded: %v (%v)", duration, maxDuration);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestPreemptionAfterSyscall(ж<testing.T> t) {
     if (Δruntime.GOOS == "plan9"u8) {
@@ -1300,7 +1262,7 @@ public static void TestPreemptionAfterSyscall(ж<testing.T> t) {
 
     foreach (var (_, i) in range(slice<time.Duration>([10, 100, 1000]))) {
         var d = i * time.Microsecond;
-        t.Run(fmt.Sprint(d), [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(d), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestPreemptionAfterSyscall.func1")] (ж<testing.T> tΔ1) => {
             testPreemptionAfterSyscall(tΔ1, d);
         });
     }
@@ -1325,7 +1287,7 @@ public static partial void TestNetpollBreak(ж<testing.T> t) {
     var start = time.Now();
     var c = new channel<bool>(2);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("TestNetpollBreak.func1")] () => {
         cʗ1.ᐸꟷ(true);
         runtime_internal_test_package.Netpoll(10 * time.Second.Nanoseconds());
         cʗ1.ᐸꟷ(true);
@@ -1340,7 +1302,7 @@ loop:
         runtime_internal_test_package.NetpollBreak();
         runtime_internal_test_package.NetpollBreak();
         var cᴛ1 = c;
-        switch (trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
         case 0 when cᴛ1.ꟷᐳ(out _): {
             goto break_loop;
             break;
@@ -1500,327 +1462,329 @@ private static readonly @string goraceAtexitSleepMs0ˢᵇ = "GORACE=atexit_sleep
 internal static readonly object canTFindStwInTheTestˢ = (@string)"Can't find STW in the test trace"u8;
 internal static readonly object targetGoroutinesˢ = (@string)"Target goroutines:"u8;
 
-internal static error /*err*/ runTestTracesSTW(ж<testing.T> t, nint run, @string name, @string stwType) {
-    heap<error>(out var Ꮡerr);
-    GoFrame ᒐ = default;
-    try {
-        ref var err = ref Ꮡerr.ValueSlot;
-        var pRunningᴷ = new stackAppend<trace.ProcID>();
-        var gRunningᴷ = new stackAppend<trace.GoID>();
+internal static error /*err*/ runTestTracesSTW(ж<testing.T> t, nint run, @string name, @string stwType) { heap<error>(out var Ꮡerr); GoFrame ᒐ = default; try {
+    ref var err = ref Ꮡerr.ValueSlot;
+    var pRunningᴷ = new stackAppend<trace.ProcID>();
+    var gRunningᴷ = new stackAppend<trace.GoID>();
 
-        t.Logf("Run %d", run);
+    t.Logf("Run %d", run);
 
-        // By default, TSAN sleeps for 1s at exit to allow background
-        // goroutines to race. This slows down execution for this test far too
-        // much, since we are running 50 iterations, so disable the sleep.
-        //
-        // Outside of race mode, GORACE does nothing.
-        var buf = slice<byte>(runTestProg(t, testprogˢ, name, goraceAtexitSleepMs0ˢ));
+    // By default, TSAN sleeps for 1s at exit to allow background
+    // goroutines to race. This slows down execution for this test far too
+    // much, since we are running 50 iterations, so disable the sleep.
+    //
+    // Outside of race mode, GORACE does nothing.
+    var buf = slice<byte>(runTestProg(t, testprogˢ, name, goraceAtexitSleepMs0ˢ));
 
-        // We locally "fail" the run (return an error) if the trace exhibits
-        // unwanted scheduling. i.e., the target goroutines did not remain on
-        // the same P/M.
-        //
-        // We fail the entire test (t.Fatal) for other cases that should never
-        // occur, such as a trace parse error.
-        var bufʗ1 = buf;
-        defer(() => {
-            if (Ꮡerr.ValueSlot != nil || t.Failed()) {
-                testtrace.Dump(t, fmt.Sprintf("Test%s-run%d"u8, name, run), (slice<byte>)bufʗ1, false);
-            }
-        }, ref ᒐ);
-
-        (var br, err) = trace.NewReader(new runtime_test_package.bytes_ReaderжReader(bytes.NewReader(buf)));
-        if (err != nil) {
-            t.Fatalf("NewReader got err %v want nil", err);
+    // We locally "fail" the run (return an error) if the trace exhibits
+    // unwanted scheduling. i.e., the target goroutines did not remain on
+    // the same P/M.
+    //
+    // We fail the entire test (t.Fatal) for other cases that should never
+    // occur, such as a trace parse error.
+    var bufʗ1 = buf;
+    defer([GoFunc("runTestTracesSTW.func1")] () => {
+        if (Ꮡerr.ValueSlot != nil || t.Failed()) {
+            var evalᴛ1 = fmt.Sprintf("Test%s-run%d"u8, name, run);
+            testtrace.Dump(t, evalᴛ1, (slice<byte>)bufʗ1, false);
         }
+    }, ref ᒐ);
 
-        ref var targetGoroutines = ref heap<slice<ж<goroutineState>>>(out var ᏑtargetGoroutines);
-        ж<goroutineState> findGoroutine(trace.GoID goid) {
-            foreach (var (_, gs) in range(ᏑtargetGoroutines.ValueSlot)) {
-                if (gs.G == goid) {
-                    return gs;
-                }
-            }
-            return default;
-        }
-        ж<goroutineState> findProc(trace.ProcID pid) {
-            foreach (var (_, gs) in range(ᏑtargetGoroutines.ValueSlot)) {
-                if (gs.P == pid) {
-                    return gs;
-                }
-            }
-            return default;
-        }
+    (var br, err) = trace.NewReader(new runtime_test_package.bytes_ReaderжReader(bytes.NewReader(buf)));
+    if (err != nil) {
+        t.Fatalf("NewReader got err %v want nil", err);
+    }
 
-        // 1. Find the goroutine IDs for the target goroutines. This will be in
-        // the StateTransition from NotExist.
-        //
-        // 2. Once found, track which M and P the target goroutines run on until...
-        //
-        // 3. Look for the first STW after the "TraceSTW" "start" log message,
-        // where we commit the target goroutines' "before" M and P.
-        //
-        // N.B. We must do (1) and (2) together because the first target
-        // goroutine may start running before the second is created.
-        bool startLogSeen = default;
-        bool stwSeen = default;
+    ref var targetGoroutines = ref heap<slice<ж<goroutineState>>>(out var ᏑtargetGoroutines);
+    [GoFunc("runTestTracesSTW.func2")] ж<goroutineState> findGoroutine(trace.GoID goid) {
+        foreach (var (_, gs) in range(ᏑtargetGoroutines.ValueSlot)) {
+            if (gs.G == goid) {
+                return gs;
+            }
+        }
+        return default;
+    }
+    [GoFunc("runTestTracesSTW.func3")] ж<goroutineState> findProc(trace.ProcID pid) {
+        foreach (var (_, gs) in range(ᏑtargetGoroutines.ValueSlot)) {
+            if (gs.P == pid) {
+                return gs;
+            }
+        }
+        return default;
+    }
+
+    // 1. Find the goroutine IDs for the target goroutines. This will be in
+    // the StateTransition from NotExist.
+    //
+    // 2. Once found, track which M and P the target goroutines run on until...
+    //
+    // 3. Look for the first STW after the "TraceSTW" "start" log message,
+    // where we commit the target goroutines' "before" M and P.
+    //
+    // N.B. We must do (1) and (2) together because the first target
+    // goroutine may start running before the second is created.
+    bool startLogSeen = default;
+    bool stwSeen = default;
 findStart:
-        for (;;) {
-            var (ev, errΔ1) = br.ReadEvent();
-            if (AreEqual(errΔ1, Δio.EOF)) {
-                // Reached the end of the trace without finding case (3).
-                t.Fatalf("Trace missing start log message");
-            }
-            if (errΔ1 != nil) {
-                t.Fatalf("ReadEvent got err %v want nil", errΔ1);
-            }
-            t.Logf("Event: %s", ev.String());
+    for (;;) {
+        var (ev, errΔ1) = br.ReadEvent();
+        if (AreEqual(errΔ1, Δio.EOF)) {
+            // Reached the end of the trace without finding case (3).
+            t.Fatalf("Trace missing start log message");
+        }
+        if (errΔ1 != nil) {
+            t.Fatalf("ReadEvent got err %v want nil", errΔ1);
+        }
+        var evalᴛ2 = ev.String();
+        t.Logf("Event: %s", evalᴛ2);
 
-            switch (ev.Kind()) {
-            case var ᴛ when ᴛ == trace.EventStateTransition: {
-                var st = ev.StateTransition();
-                if (st.Resource.Kind != trace.ResourceGoroutine) {
+        switch (ev.Kind()) {
+        case var ᴛ when ᴛ == trace.EventStateTransition: {
+            var st = ev.StateTransition();
+            if (st.Resource.Kind != trace.ResourceGoroutine) {
+                continue;
+            }
+
+            var goid = st.Resource.Goroutine();
+            var (from, to) = st.Goroutine();
+
+            // Potentially case (1): Goroutine creation.
+            if (from == trace.GoNotExist) {
+                // for sf := range st.Stack.Frames()
+                var seqᴛ1 = st.Stack.Frames();
+                var rangeᴛ1 = new golib.RangeFuncState();
+                seqᴛ1([GoFunc("runTestTracesSTW-range1")] (trace.StackFrame sf) => {
+                    rangeᴛ1.Enter();
+                    if (sf.Func == "main.traceSTWTarget"u8) {
+                        var evalᴛ3 = newGoroutineState(goid);
+                        ᏑtargetGoroutines.ValueSlot = append(ᏑtargetGoroutines.ValueSlot, evalᴛ3);
+                        t.Logf("Identified target goroutine id %d", goid);
+                    }
+
+                    // Always break, the goroutine entrypoint is always the
+                    // first frame.
+                    return rangeᴛ1.Break();
+                });
+                rangeᴛ1.Exit();
+            }
+
+            // Potentially case (2): Goroutine running.
+            if (to == trace.GoRunning) {
+                var gs = findGoroutine(goid);
+                if (gs == nil) {
                     continue;
                 }
+                gs.P = ev.Proc();
+                gs.M = ev.Thread();
+                t.Logf("G %d running on P %d M %d", gs.G, gs.P, gs.M);
+            }
+            break;
+        }
+        case var ᴛ when ᴛ == trace.EventLog: {
+            // Potentially case (3): Start log event.
+            var log = ev.Log();
+            if (log.Category != "TraceSTW"u8) {
+                continue;
+            }
+            if (log.Message != "start"u8) {
+                t.Fatalf("Log message got %s want start", log.Message);
+            }
 
-                var goid = st.Resource.Goroutine();
-                var (from, to) = st.Goroutine();
+            // Found start point, move on to next stage.
+            t.Logf("Found start message");
+            startLogSeen = true;
+            break;
+        }
+        case var ᴛ when ᴛ == trace.EventRangeBegin: {
+            if (!startLogSeen) {
+                // Ignore spurious STW before we expect.
+                continue;
+            }
 
-                // Potentially case (1): Goroutine creation.
-                if (from == trace.GoNotExist) {
-                    foreach (var sf in range<trace.StackFrame>(st.Stack.Frames().Invoke)) {
-                        if (sf.Func == "main.traceSTWTarget"u8) {
-                            targetGoroutines = append(targetGoroutines, newGoroutineState(goid));
-                            t.Logf("Identified target goroutine id %d", goid);
-                        }
+            var r = ev.Range();
+            if (r.Name == stwType) {
+                t.Logf("Found STW");
+                stwSeen = true;
+                goto break_findStart;
+            }
+            break;
+        }}
+continue_findStart:;
+    }
+break_findStart:;
 
-                        // Always break, the goroutine entrypoint is always the
-                        // first frame.
-                        break;
-                    }
-                }
+    if (!stwSeen) {
+        t.Fatal(canTFindStwInTheTestˢ);
+    }
 
-                // Potentially case (2): Goroutine running.
-                if (to == trace.GoRunning) {
-                    var gs = findGoroutine(goid);
+    t.Log(targetGoroutinesˢ);
+    foreach (var (_, gs) in range(targetGoroutines)) {
+        t.Logf("%+v", gs.OrTypedNil());
+    }
+
+    if (len(targetGoroutines) != 2) {
+        t.Fatalf("len(targetGoroutines) got %d want 2", len(targetGoroutines));
+    }
+
+    foreach (var (_, gs) in range(targetGoroutines)) {
+        if (gs.P == trace.NoProc) {
+            t.Fatalf("Goroutine %+v not running on a P", gs.OrTypedNil());
+        }
+        if (gs.M == trace.NoThread) {
+            t.Fatalf("Goroutine %+v not running on an M", gs.OrTypedNil());
+        }
+    }
+
+    // The test continues until we see the "end" log message.
+    //
+    // What we want to observe is that the target goroutines run only on
+    // the original P and M.
+    //
+    // They will be stopped by STW [1], but should resume on the original P
+    // and M.
+    //
+    // However, this is best effort. For example, startTheWorld wakep's a
+    // spinning M. If the original M is slow to restart (e.g., due to poor
+    // kernel scheduling), the spinning M may legally steal the goroutine
+    // and run it instead.
+    //
+    // In practice, we see this occur frequently on builders, likely
+    // because they are overcommitted on CPU. Thus, we instead check
+    // slightly more constrained properties:
+    // - The original P must run on the original M (if it runs at all).
+    // - The original P must run the original G before anything else,
+    //   unless that G has already run elsewhere.
+    //
+    // This allows a spinning M to steal the G from a slow-to-start M, but
+    // does not allow the original P to just flat out run something
+    // completely different from expected.
+    //
+    // Note this is still somewhat racy: the spinning M may steal the
+    // target G, but before it marks the target G as running, the original
+    // P runs an alternative G. This test will fail that case, even though
+    // it is legitimate. We allow that failure because such a race should
+    // be very rare, particularly because the test process usually has no
+    // other runnable goroutines.
+    //
+    // [1] This is slightly fragile because there is a small window between
+    // the "start" log and actual STW during which the target goroutines
+    // could legitimately migrate.
+    slice<trace.ProcID> pRunning = default;
+    slice<trace.GoID> gRunning = default;
+findEnd:
+    for (;;) {
+        var (ev, errΔ2) = br.ReadEvent();
+        if (AreEqual(errΔ2, Δio.EOF)) {
+            break;
+        }
+        if (errΔ2 != nil) {
+            t.Fatalf("ReadEvent got err %v want nil", errΔ2);
+        }
+        var evalᴛ4 = ev.String();
+        t.Logf("Event: %s", evalᴛ4);
+
+        switch (ev.Kind()) {
+        case var ᴛ when ᴛ == trace.EventStateTransition: {
+            var st = ev.StateTransition();
+            switch (st.Resource.Kind) {
+            case var ᴛ2 when ᴛ2 == trace.ResourceProc: {
+                var p = st.Resource.Proc();
+                var (_, to) = st.Proc();
+
+                // Proc running. Ensure it didn't migrate.
+                if (to == trace.ProcRunning) {
+                    var gs = findProc(p);
                     if (gs == nil) {
                         continue;
                     }
-                    gs.P = ev.Proc();
-                    gs.M = ev.Thread();
-                    t.Logf("G %d running on P %d M %d", gs.G, gs.P, gs.M);
+
+                    if (slices.Contains(pRunning, p)) {
+                        // Only check the first
+                        // transition to running.
+                        // Afterwards it is free to
+                        // migrate anywhere.
+                        continue;
+                    }
+                    pRunning = append(pRunningᴷ, pRunning, p);
+
+                    var m = ev.Thread();
+                    if (m != gs.M) {
+                        t.Logf("Proc %d running on M %d want M %d", p, m, gs.M);
+                        err = fmt.Errorf("P did not remain on M"u8); goto ᒐdone;
+                    }
                 }
                 break;
             }
-            case var ᴛ when ᴛ == trace.EventLog: {
-                // Potentially case (3): Start log event.
-                var log = ev.Log();
-                if (log.Category != "TraceSTW"u8) {
-                    continue;
-                }
-                if (log.Message != "start"u8) {
-                    t.Fatalf("Log message got %s want start", log.Message);
-                }
+            case var ᴛ2 when ᴛ2 == trace.ResourceGoroutine: {
+                var goid = st.Resource.Goroutine();
+                var (_, to) = st.Goroutine();
 
-                // Found start point, move on to next stage.
-                t.Logf("Found start message");
-                startLogSeen = true;
-                break;
-            }
-            case var ᴛ when ᴛ == trace.EventRangeBegin: {
-                if (!startLogSeen) {
-                    // Ignore spurious STW before we expect.
-                    continue;
-                }
+                // Goroutine running. Ensure it didn't migrate.
+                if (to == trace.GoRunning) {
+                    var p = ev.Proc();
+                    var m = ev.Thread();
 
-                var r = ev.Range();
-                if (r.Name == stwType) {
-                    t.Logf("Found STW");
-                    stwSeen = true;
-                    goto break_findStart;
-                }
-                break;
-            }}
-continue_findStart:;
-        }
-break_findStart:;
-
-        if (!stwSeen) {
-            t.Fatal(canTFindStwInTheTestˢ);
-        }
-
-        t.Log(targetGoroutinesˢ);
-        foreach (var (_, gs) in range(targetGoroutines)) {
-            t.Logf("%+v", gs.OrTypedNil());
-        }
-
-        if (len(targetGoroutines) != 2) {
-            t.Fatalf("len(targetGoroutines) got %d want 2", len(targetGoroutines));
-        }
-
-        foreach (var (_, gs) in range(targetGoroutines)) {
-            if (gs.P == trace.NoProc) {
-                t.Fatalf("Goroutine %+v not running on a P", gs.OrTypedNil());
-            }
-            if (gs.M == trace.NoThread) {
-                t.Fatalf("Goroutine %+v not running on an M", gs.OrTypedNil());
-            }
-        }
-
-        // The test continues until we see the "end" log message.
-        //
-        // What we want to observe is that the target goroutines run only on
-        // the original P and M.
-        //
-        // They will be stopped by STW [1], but should resume on the original P
-        // and M.
-        //
-        // However, this is best effort. For example, startTheWorld wakep's a
-        // spinning M. If the original M is slow to restart (e.g., due to poor
-        // kernel scheduling), the spinning M may legally steal the goroutine
-        // and run it instead.
-        //
-        // In practice, we see this occur frequently on builders, likely
-        // because they are overcommitted on CPU. Thus, we instead check
-        // slightly more constrained properties:
-        // - The original P must run on the original M (if it runs at all).
-        // - The original P must run the original G before anything else,
-        //   unless that G has already run elsewhere.
-        //
-        // This allows a spinning M to steal the G from a slow-to-start M, but
-        // does not allow the original P to just flat out run something
-        // completely different from expected.
-        //
-        // Note this is still somewhat racy: the spinning M may steal the
-        // target G, but before it marks the target G as running, the original
-        // P runs an alternative G. This test will fail that case, even though
-        // it is legitimate. We allow that failure because such a race should
-        // be very rare, particularly because the test process usually has no
-        // other runnable goroutines.
-        //
-        // [1] This is slightly fragile because there is a small window between
-        // the "start" log and actual STW during which the target goroutines
-        // could legitimately migrate.
-        slice<trace.ProcID> pRunning = default;
-        slice<trace.GoID> gRunning = default;
-findEnd:
-        for (;;) {
-            var (ev, errΔ2) = br.ReadEvent();
-            if (AreEqual(errΔ2, Δio.EOF)) {
-                break;
-            }
-            if (errΔ2 != nil) {
-                t.Fatalf("ReadEvent got err %v want nil", errΔ2);
-            }
-            t.Logf("Event: %s", ev.String());
-
-            switch (ev.Kind()) {
-            case var ᴛ when ᴛ == trace.EventStateTransition: {
-                var st = ev.StateTransition();
-                switch (st.Resource.Kind) {
-                case var ᴛ2 when ᴛ2 == trace.ResourceProc: {
-                    var p = st.Resource.Proc();
-                    var (_, to) = st.Proc();
-
-                    // Proc running. Ensure it didn't migrate.
-                    if (to == trace.ProcRunning) {
-                        var gs = findProc(p);
+                    var gs = findGoroutine(goid);
+                    if (gs == nil) {
+                        // This isn't a target
+                        // goroutine. Is it a target P?
+                        // That shouldn't run anything
+                        // other than the target G.
+                        gs = findProc(p);
                         if (gs == nil) {
                             continue;
                         }
 
-                        if (slices.Contains(pRunning, p)) {
-                            // Only check the first
-                            // transition to running.
-                            // Afterwards it is free to
-                            // migrate anywhere.
+                        if (slices.Contains(gRunning, gs.G)) {
+                            // This P's target G ran elsewhere. This probably
+                            // means that this P was slow to start, so
+                            // another P stole it. That isn't ideal, but
+                            // we'll allow it.
                             continue;
                         }
-                        pRunning = append(pRunningᴷ, pRunning, p);
 
-                        var m = ev.Thread();
-                        if (m != gs.M) {
-                            t.Logf("Proc %d running on M %d want M %d", p, m, gs.M);
-                            err = fmt.Errorf("P did not remain on M"u8); goto ᒐdone;
-                        }
+                        t.Logf("Goroutine %d running on P %d M %d want this P to run G %d", goid, p, m, gs.G);
+                        err = fmt.Errorf("P ran incorrect goroutine"u8); goto ᒐdone;
                     }
-                    break;
-                }
-                case var ᴛ2 when ᴛ2 == trace.ResourceGoroutine: {
-                    var goid = st.Resource.Goroutine();
-                    var (_, to) = st.Goroutine();
 
-                    // Goroutine running. Ensure it didn't migrate.
-                    if (to == trace.GoRunning) {
-                        var p = ev.Proc();
-                        var m = ev.Thread();
-
-                        var gs = findGoroutine(goid);
-                        if (gs == nil) {
-                            // This isn't a target
-                            // goroutine. Is it a target P?
-                            // That shouldn't run anything
-                            // other than the target G.
-                            gs = findProc(p);
-                            if (gs == nil) {
-                                continue;
-                            }
-
-                            if (slices.Contains(gRunning, gs.G)) {
-                                // This P's target G ran elsewhere. This probably
-                                // means that this P was slow to start, so
-                                // another P stole it. That isn't ideal, but
-                                // we'll allow it.
-                                continue;
-                            }
-
-                            t.Logf("Goroutine %d running on P %d M %d want this P to run G %d", goid, p, m, gs.G);
-                            err = fmt.Errorf("P ran incorrect goroutine"u8); goto ᒐdone;
-                        }
-
-                        if (!slices.Contains(gRunning, goid)) {
-                            gRunning = append(gRunningᴷ, gRunning, goid);
-                        }
-
-                        if (p != gs.P || m != gs.M) {
-                            t.Logf("Goroutine %d running on P %d M %d want P %d M %d", goid, p, m, gs.P, gs.M);
-                            // We don't want this to occur,
-                            // but allow it for cases of
-                            // bad kernel scheduling. See
-                            // "The test continues" comment
-                            // above.
-                        }
+                    if (!slices.Contains(gRunning, goid)) {
+                        gRunning = append(gRunningᴷ, gRunning, goid);
                     }
-                    break;
-                }}
-                break;
-            }
-            case var ᴛ when ᴛ == trace.EventLog: {
-                // Potentially end log event.
-                var log = ev.Log();
-                if (log.Category != "TraceSTW"u8) {
-                    continue;
-                }
-                if (log.Message != "end"u8) {
-                    t.Fatalf("Log message got %s want end", log.Message);
-                }
 
-                // Found end point.
-                t.Logf("Found end message");
-                goto break_findEnd;
+                    if (p != gs.P || m != gs.M) {
+                        t.Logf("Goroutine %d running on P %d M %d want P %d M %d", goid, p, m, gs.P, gs.M);
+                        // We don't want this to occur,
+                        // but allow it for cases of
+                        // bad kernel scheduling. See
+                        // "The test continues" comment
+                        // above.
+                    }
+                }
                 break;
             }}
+            break;
+        }
+        case var ᴛ when ᴛ == trace.EventLog: {
+            // Potentially end log event.
+            var log = ev.Log();
+            if (log.Category != "TraceSTW"u8) {
+                continue;
+            }
+            if (log.Message != "end"u8) {
+                t.Fatalf("Log message got %s want end", log.Message);
+            }
+
+            // Found end point.
+            t.Logf("Found end message");
+            goto break_findEnd;
+            break;
+        }}
 continue_findEnd:;
-        }
+    }
 break_findEnd:;
 
-        err = default;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return Ꮡerr.ValueSlot;
-}
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡerr.ValueSlot; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string mexitSTWˢ => ref mexitSTWˢᵇ;

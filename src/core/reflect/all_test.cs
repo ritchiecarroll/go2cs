@@ -49,11 +49,10 @@ using global::go.sync;
 using iter = iter_package;
 using static global::go.reflect_internal_test_package;
 using Δreflect = reflect_package;
-using ꓸꓸꓸPoint = Span<reflect_test_package.Point>;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸbyte = Span<byte>;
-using ꓸꓸꓸnint = Span<nint>;
-using static reflect_test_package;
+using ꓸꓸꓸPoint = variadic<reflect_test_package.Point>;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸbyte = variadic<byte>;
+using ꓸꓸꓸnint = variadic<nint>;
 
 partial class reflect_test_package {
 
@@ -567,7 +566,7 @@ public static void TestMapIterSet(ж<Δtesting.T> t) {
     var eʗ1 = e;
     var kʗ1 = k;
     var vʗ1 = v;
-    nint got = (nint)Δtesting.AllocsPerRun(10, () => {
+    nint got = (nint)Δtesting.AllocsPerRun(10, [GoFunc("TestMapIterSet.func1")] () => {
         var iterΔ1 = vʗ1.MapRange();
         while (iterΔ1.Next()) {
             kʗ1.SetIterKey(iterΔ1);
@@ -605,52 +604,52 @@ internal partial struct TestCanIntUintFloatComplex_typeᴛ1 /*dyn*/ {
 }
 
 public static void TestCanIntUintFloatComplex(ж<Δtesting.T> t) {
-    array<@string> ops = new @string[]{"CanInt", "CanUint", "CanFloat", "CanComplex"}.array();
+    array<@string> ops = array<@string>(["CanInt", "CanUint", "CanFloat", "CanComplex"]);
 
     slice<TestCanIntUintFloatComplex_type> testCases = slice<TestCanIntUintFloatComplex_type>([
         // signed integer
-        new((nint)132, new bool[]{true, false, false, false}.array()),
-        new((int8)8, new bool[]{true, false, false, false}.array()),
-        new((int16)16, new bool[]{true, false, false, false}.array()),
-        new((int32)32, new bool[]{true, false, false, false}.array()),
-        new((int64)64, new bool[]{true, false, false, false}.array()),
+        new((nint)132, array<bool>([true, false, false, false])),
+        new((int8)8, array<bool>([true, false, false, false])),
+        new((int16)16, array<bool>([true, false, false, false])),
+        new((int32)32, array<bool>([true, false, false, false])),
+        new((int64)64, array<bool>([true, false, false, false])),
         // unsigned integer
-        new((nuint)132, new bool[]{false, true, false, false}.array()),
-        new((uint8)8, new bool[]{false, true, false, false}.array()),
-        new((uint16)16, new bool[]{false, true, false, false}.array()),
-        new((uint32)32, new bool[]{false, true, false, false}.array()),
-        new((uint64)64, new bool[]{false, true, false, false}.array()),
-        new((uintptr)0xABCD, new bool[]{false, true, false, false}.array()),
+        new((nuint)132, array<bool>([false, true, false, false])),
+        new((uint8)8, array<bool>([false, true, false, false])),
+        new((uint16)16, array<bool>([false, true, false, false])),
+        new((uint32)32, array<bool>([false, true, false, false])),
+        new((uint64)64, array<bool>([false, true, false, false])),
+        new((uintptr)0xABCD, array<bool>([false, true, false, false])),
         // floating-point
-        new((float32)256.25F, new bool[]{false, false, true, false}.array()),
-        new((float64)512.125D, new bool[]{false, false, true, false}.array()),
+        new((float32)256.25F, array<bool>([false, false, true, false])),
+        new((float64)512.125D, array<bool>([false, false, true, false])),
         // complex
-        new((complex64)(532.125F + 10F.i()), new bool[]{false, false, false, true}.array()),
-        new((complex128)(564.25D + 1D.i()), new bool[]{false, false, false, true}.array()),
+        new((complex64)(532.125F + 10F.i()), array<bool>([false, false, false, true])),
+        new((complex128)(564.25D + 1D.i()), array<bool>([false, false, false, true])),
         // underlying
-        new((TestCanIntUintFloatComplex_integer)(-132), new bool[]{true, false, false, false}.array()),
-        new((TestCanIntUintFloatComplex_uinteger)132, new bool[]{false, true, false, false}.array()),
-        new((TestCanIntUintFloatComplex_float)256.25D, new bool[]{false, false, true, false}.array()),
-        new((TestCanIntUintFloatComplex_complex)(532.125D + 10D.i()), new bool[]{false, false, false, true}.array()),
+        new((TestCanIntUintFloatComplex_integer)(-132), array<bool>([true, false, false, false])),
+        new((TestCanIntUintFloatComplex_uinteger)132, array<bool>([false, true, false, false])),
+        new((TestCanIntUintFloatComplex_float)256.25D, array<bool>([false, false, true, false])),
+        new((TestCanIntUintFloatComplex_complex)(532.125D + 10D.i()), array<bool>([false, false, false, true])),
         // not-acceptable
-        new(helloWorldˢ, new bool[]{false, false, false, false}.array()),
-        new(@new<nint>(), new bool[]{false, false, false, false}.array()),
-        new(@new<nuint>(), new bool[]{false, false, false, false}.array()),
-        new(@new<float64>(), new bool[]{false, false, false, false}.array()),
-        new(@new<complex64>(), new bool[]{false, false, false, false}.array()),
-        new(Ꮡ(new array<nint>(5)), new bool[]{false, false, false, false}.array()),
-        new(@new<TestCanIntUintFloatComplex_integer>(), new bool[]{false, false, false, false}.array()),
-        new(@new<map<nint, nint>>(), new bool[]{false, false, false, false}.array()),
-        new(Ꮡ(channel/*<-*/<nint>.SendOnly), new bool[]{false, false, false, false}.array()),
-        new(@new<Action<int8>>(), new bool[]{false, false, false, false}.array()),
-        new(@new<TestCanIntUintFloatComplex_typeᴛ1>(), new bool[]{false, false, false, false}.array())
+        new(helloWorldˢ, array<bool>([false, false, false, false])),
+        new(@new<nint>(), array<bool>([false, false, false, false])),
+        new(@new<nuint>(), array<bool>([false, false, false, false])),
+        new(@new<float64>(), array<bool>([false, false, false, false])),
+        new(@new<complex64>(), array<bool>([false, false, false, false])),
+        new(Ꮡ(new array<nint>(5)), array<bool>([false, false, false, false])),
+        new(@new<TestCanIntUintFloatComplex_integer>(), array<bool>([false, false, false, false])),
+        new(@new<map<nint, nint>>(), array<bool>([false, false, false, false])),
+        new(Ꮡ(channel/*<-*/<nint>.SendOnly), array<bool>([false, false, false, false])),
+        new(@new<Action<int8>>(), array<bool>([false, false, false, false])),
+        new(@new<TestCanIntUintFloatComplex_typeᴛ1>(), array<bool>([false, false, false, false]))
     ]);
 
     foreach (var (i, vᴛ1) in range(testCases)) {
         var tc = vᴛ1.ΔClone();
 
         var v = ValueOf(tc.i);
-        var got = new bool[]{v.CanInt(), v.CanUint(), v.CanFloat(), v.CanComplex()}.array();
+        var got = array<bool>([v.CanInt(), v.CanUint(), v.CanFloat(), v.CanComplex()]);
 
         foreach (var j in range(len(tc.want))) {
             if (got[j] != tc.want[j]) {
@@ -786,7 +785,7 @@ public static void TestCanSetField(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.val.Type().Name(), (ж<Δtesting.T> tΔ1) => {
+        t.Run(tt.val.Type().Name(), [GoFunc("TestCanSetField.func1")] (ж<Δtesting.T> tΔ1) => {
             foreach (var (_, tc) in range(ttʗ1.cases)) {
                 var f = ttʗ1.val;
                 foreach (var (_, i) in range(tc.index)) {
@@ -817,8 +816,8 @@ internal static slice<pair> valueToStringTests = slice<pair>([
     new((@string)"abc", "abc"),
     new(new T(123, 456.75D, "hello", Ꮡ_i), "reflect_test.T{123, 456.75, hello, *int(&7)}"),
     new(@new<channel<ж<T>>>(), "*chan *reflect_test.T(&chan *reflect_test.T)"),
-    new(new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.array(), "[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}"),
-    new(Ꮡ(new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.array()), "*[10]int(&[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})"),
+    new(array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), "[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}"),
+    new(Ꮡ(array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])), "*[10]int(&[10]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})"),
     new(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), "[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}"),
     new(Ꮡ(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])), "*[]int(&[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})")
 ]);
@@ -841,7 +840,7 @@ internal static ref readonly @string want1ᶜ => ref want1ᶜᵇ;
 private static readonly @string want1ᶜᵇ = "[]int{1, 2, 3, 4, 123, 6, 7, 8, 9, 10}"u8;
 
 public static void TestArrayElemSet(ж<Δtesting.T> t) {
-    var v = ValueOf(Ꮡ(new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.array())).Elem();
+    var v = ValueOf(Ꮡ(array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))).Elem();
     v.Index(4).SetInt(123);
     @string s = valueToString(v);
     @string want = wantᶜ;
@@ -1019,7 +1018,7 @@ internal static ref readonly @string funcˢ => ref funcˢᵇ;
 private static readonly @string funcˢᵇ = "func()"u8;
 
 public static void TestFunctionValue(ж<Δtesting.T> t) {
-    any x = () => {
+    any x = [GoFunc("TestFunctionValue.func1")] () => {
     };
     var v = ValueOf(x);
     if (fmt.Sprint(v.Interface()) != fmt.Sprint(x)) {
@@ -1040,7 +1039,7 @@ private static readonly @string zeroCapacityˢᵇ = "ZeroCapacity"u8;
 
 public static void TestGrow(ж<Δtesting.T> t) {
     ref var v = ref heap<Δreflect.Value>(ValueOf(slice<nint>(default)), out var Ꮡv);
-    shouldPanic(reflectValueGrowUsingˢ, () => {
+    shouldPanic(reflectValueGrowUsingˢ, [GoFunc("TestGrow.func1")] () => {
         Ꮡv.Value.Grow(0);
     });
     v = ValueOf(@new<slice<nint>>()).Elem();
@@ -1059,20 +1058,23 @@ public static void TestGrow(ж<Δtesting.T> t) {
         t.Errorf("noop v.Grow should not change pointers");
     }
 
-    t.Run(appendˢ, (ж<Δtesting.T> tΔ1) => {
+    t.Run(appendˢ, [GoFunc("TestGrow.func2")] (ж<Δtesting.T> tΔ1) => {
         ref var gotΔ1 = ref heap<slice<T>>(out var ᏑgotΔ1);
         slice<T> wantΔ1 = default;
         ref var vΔ1 = ref heap<Δreflect.Value>(ValueOf(ᏑgotΔ1).Elem(), out var ᏑvΔ1);
         var vʗ1 = vΔ1;
-        void appendValue(T vt) {
+        [GoFunc("TestGrow.func2.1")] void appendValue(T vt) {
             vʗ1.Grow(1);
-            vʗ1.SetLen(vʗ1.Len() + 1);
-            vʗ1.Index(vʗ1.Len() - 1).Set(ValueOf(vt));
+            var evalᴛ1 = vʗ1.Len();
+            vʗ1.SetLen(evalᴛ1 + 1);
+            var evalᴛ2 = vʗ1.Len();
+            vʗ1.Index(evalᴛ2 - 1).Set(ValueOf(vt));
         }
         for (nint iᴛ1 = 0; iᴛ1 < 10; iᴛ1++) {
             ref var i = ref heap<nint>(out var Ꮡi);
             i = iᴛ1;
-            var vt = new T(i, (float64)i, strconv.Itoa(i), Ꮡi);
+            var evalᴛ3 = strconv.Itoa(i);
+            var vt = new T(i, (float64)i, evalᴛ3, Ꮡi);
             appendValue(vt);
             wantΔ1 = append(wantΔ1, vt);
             iᴛ1 = i;
@@ -1082,7 +1084,7 @@ public static void TestGrow(ж<Δtesting.T> t) {
         }
     });
 
-    t.Run(rateˢ, (ж<Δtesting.T> tΔ2) => {
+    t.Run(rateˢ, [GoFunc("TestGrow.func3")] (ж<Δtesting.T> tΔ2) => {
         slice<byte> b = default;
         var vΔ2 = ValueOf(@new<slice<byte>>()).Elem();
         for (nint i = 0; i < 10; i++) {
@@ -1095,7 +1097,7 @@ public static void TestGrow(ж<Δtesting.T> t) {
         }
     });
 
-    t.Run(zeroCapacityˢ, (ж<Δtesting.T> tΔ3) => {
+    t.Run(zeroCapacityˢ, [GoFunc("TestGrow.func4")] (ж<Δtesting.T> tΔ3) => {
         for (nint i = 0; i < 10; i++) {
             var vΔ3 = ValueOf(@new<slice<byte>>()).Elem();
             vΔ3.Grow(61);
@@ -1147,7 +1149,8 @@ public static void TestAppend(ж<Δtesting.T> t) {
         // Convert extra from []int to []Value.
         var e0 = new slice<Δreflect.Value>(len(test.extra), () => new(nil));
         foreach (var (j, e) in range(test.extra)) {
-            e0[j] = ValueOf(e);
+            var evalᴛ1 = ValueOf(e);
+            e0[j] = evalᴛ1;
         }
         // Convert extra from []int to *SliceValue.
         ref var e1 = ref heap<Δreflect.Value>(ValueOf(test.extra), out var Ꮡe1);
@@ -1159,7 +1162,8 @@ public static void TestAppend(ж<Δtesting.T> t) {
             t.Errorf("Append #%d: have slice should not be addressable", i);
         }
         if (!DeepEqual(have0.Interface(), want)) {
-            t.Errorf("Append #%d: have %v, want %v (%p %p)", i, have0, want, test.orig, have0.Interface());
+            var evalᴛ2 = have0.Interface();
+            t.Errorf("Append #%d: have %v, want %v (%p %p)", i, have0, want, test.orig, evalᴛ2);
         }
         // Check that the orig and extra slices were not modified.
         if (a0.Len() != len(test.orig)) {
@@ -1196,12 +1200,12 @@ public static void TestAppend(ж<Δtesting.T> t) {
         ref var ax = ref heap<Δreflect.Value>(ValueOf(new TestAppend_i(test.orig)).Field(0), out var Ꮡax);
         var axʗ1 = ax;
         var e0ʗ1 = e0;
-        shouldPanic(usingUnexportedFieldˢ, () => {
+        shouldPanic(usingUnexportedFieldˢ, [GoFunc("TestAppend.func1")] () => {
             Append(axʗ1, e0ʗ1.ꓸꓸꓸ);
         });
         var axʗ2 = ax;
         var e1ʗ1 = e1;
-        shouldPanic(usingUnexportedFieldˢ, () => {
+        shouldPanic(usingUnexportedFieldˢ, [GoFunc("TestAppend.func2")] () => {
             AppendSlice(axʗ2, e1ʗ1);
         });
     }
@@ -1256,7 +1260,7 @@ internal static ref readonly @string arrayˢ => ref arrayˢᵇ;
 private static readonly @string arrayˢᵇ = "Array"u8;
 
 public static void TestCopyString(ж<Δtesting.T> t) {
-    t.Run(sliceˢ, (ж<Δtesting.T> tΔ1) => {
+    t.Run(sliceˢ, [GoFunc("TestCopyString.func1")] (ж<Δtesting.T> tΔ1) => {
         var s = bytes.Repeat([(byte)'_'], 8);
         var val = ValueOf(s);
 
@@ -1281,8 +1285,8 @@ public static void TestCopyString(ж<Δtesting.T> t) {
             }
         }
     });
-    t.Run(arrayˢ, (ж<Δtesting.T> tΔ2) => {
-        ref var s = ref heap<array<byte>>(new byte[]{(byte)'_', (byte)'_', (byte)'_', (byte)'_', (byte)'_', (byte)'_', (byte)'_', (byte)'_'}.array(), out var Ꮡs);
+    t.Run(arrayˢ, [GoFunc("TestCopyString.func2")] (ж<Δtesting.T> tΔ2) => {
+        ref var s = ref heap<array<byte>>(array<byte>([(byte)'_', (byte)'_', (byte)'_', (byte)'_', (byte)'_', (byte)'_', (byte)'_', (byte)'_']), out var Ꮡs);
         var val = ValueOf(Ꮡs).Elem();
 
         nint n = Copy(val, ValueOf((@string)""u8));
@@ -1309,8 +1313,8 @@ public static void TestCopyString(ж<Δtesting.T> t) {
 }
 
 public static void TestCopyArray(ж<Δtesting.T> t) {
-    ref var a = ref heap<array<nint>>(new nint[]{1, 2, 3, 4, 10, 9, 8, 7}.array(), out var Ꮡa);
-    ref var b = ref heap<array<nint>>(new nint[]{11, 22, 33, 44, 1010, 99, 88, 77, 66, 55, 44}.array(), out var Ꮡb);
+    ref var a = ref heap<array<nint>>(array<nint>([1, 2, 3, 4, 10, 9, 8, 7]), out var Ꮡa);
+    ref var b = ref heap<array<nint>>(array<nint>([11, 22, 33, 44, 1010, 99, 88, 77, 66, 55, 44]), out var Ꮡb);
     var c = b.Clone();
     var aa = ValueOf(Ꮡa).Elem();
     var ab = ValueOf(Ꮡb).Elem();
@@ -1370,7 +1374,7 @@ partial struct DeepEqualTest {
 // Simple functions for DeepEqual tests.
 internal static Action fn1; // nil.
 internal static Action fn2; // nil.
-internal static Action fn3 = () => {
+internal static Action fn3 = [GoFunc("init.func1")] () => {
     fn1();
 };                          // Not nil.
 
@@ -1423,7 +1427,7 @@ internal static slice<DeepEqualTest> deepEqualTests = slice<DeepEqualTest>([
     new((float32)0.5F, (float32)0.5F, true),
     new((@string)"hello", (@string)"hello", true),
     new(new slice<nint>(10), new slice<nint>(10), true),
-    new(Ꮡ(new nint[]{1, 2, 3}.array()), Ꮡ(new nint[]{1, 2, 3}.array()), true),
+    new(Ꮡ(array<nint>([1, 2, 3])), Ꮡ(array<nint>([1, 2, 3])), true),
     new(new Basic(1, 0.5F), new Basic(1, 0.5F), true),
     new((error)default, (error)default, true),
     new(new map<nint, @string>{[1] = "one", [2] = "two"}, new map<nint, @string>{[2] = "two", [1] = "one"}, true),
@@ -1439,7 +1443,7 @@ internal static slice<DeepEqualTest> deepEqualTests = slice<DeepEqualTest>([
     new((float32)0.5F, (float32)0.6F, false),
     new((@string)"hello", (@string)"hey", false),
     new(new slice<nint>(10), new slice<nint>(11), false),
-    new(Ꮡ(new nint[]{1, 2, 3}.array()), Ꮡ(new nint[]{1, 2, 4}.array()), false),
+    new(Ꮡ(array<nint>([1, 2, 3])), Ꮡ(array<nint>([1, 2, 4])), false),
     new(new Basic(1, 0.5F), new Basic(1, 0.6F), false),
     new(new Basic(1, 0F), new Basic(2, 0F), false),
     new(new map<nint, @string>{[1] = "one", [3] = "two"}, new map<nint, @string>{[2] = "two", [1] = "one"}, false),
@@ -1455,8 +1459,8 @@ internal static slice<DeepEqualTest> deepEqualTests = slice<DeepEqualTest>([
 
     // Fun with floating point.
     new(Δmath.NaN(), Δmath.NaN(), false),
-    new(Ꮡ(new float64[]{Δmath.NaN()}.array()), Ꮡ(new float64[]{Δmath.NaN()}.array()), false),
-    new(Ꮡ(new float64[]{Δmath.NaN()}.array()), new self(), true),
+    new(Ꮡ(array<float64>([Δmath.NaN()])), Ꮡ(array<float64>([Δmath.NaN()])), false),
+    new(Ꮡ(array<float64>([Δmath.NaN()])), new self(), true),
     new(slice<float64>([Δmath.NaN()]), slice<float64>([Δmath.NaN()]), false),
     new(slice<float64>([Δmath.NaN()]), new self(), true),
     new(new map<float64, float64>{[Δmath.NaN()] = 1D}, new map<float64, float64>{[1D] = 2D}, false),
@@ -1474,8 +1478,8 @@ internal static slice<DeepEqualTest> deepEqualTests = slice<DeepEqualTest>([
     new((nint)1, 1.0D, false),
     new((int32)1, (int64)1, false),
     new(0.5D, (@string)"hello", false),
-    new(slice<nint>([1, 2, 3]), new nint[]{1, 2, 3}.array(), false),
-    new(Ꮡ(new any[]{(nint)1, (nint)2, (nint)4}.array()), Ꮡ(new any[]{(nint)1, (nint)2, (@string)"s"}.array()), false),
+    new(slice<nint>([1, 2, 3]), array<nint>([1, 2, 3]), false),
+    new(Ꮡ(array<any>([(nint)1, (nint)2, (nint)4])), Ꮡ(array<any>([(nint)1, (nint)2, (@string)"s"])), false),
     new(new Basic(1, 0.5F), new NotBasic(new Basic(1, 0.5F)), false),
     new(new map<nuint, @string>{[1] = "one", [2] = "two"}, new map<nint, @string>{[2] = "two", [1] = "one"}, false),
     new(slice<byte>([1, 2, 3]), slice<MyByte>([1, 2, 3]), false),
@@ -1496,13 +1500,12 @@ public static void TestDeepEqual(ж<Δtesting.T> t) {
         ref var test = ref heap(new DeepEqualTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        t.Run(fmt.Sprint(i), (ж<Δtesting.T> tΔ1) => {
-            if (AreEqual(testʗ1.b, (new self()))) {
-                testʗ1.b = testʗ1.a;
+        t.Run(fmt.Sprint(i), [GoFunc("TestDeepEqual.func1")] (ж<Δtesting.T> tΔ1) => {
+            if (AreEqual(Ꮡtest.Value.b, (new self()))) {
+                Ꮡtest.Value.b = Ꮡtest.Value.a;
             }
-            var r = DeepEqual(testʗ1.a, testʗ1.b); if (r != testʗ1.eq) {
-                tΔ1.Errorf("DeepEqual(%#v, %#v) = %v, want %v", testʗ1.a, testʗ1.b, r, testʗ1.eq);
+            var r = DeepEqual(Ꮡtest.Value.a, Ꮡtest.Value.b); if (r != Ꮡtest.Value.eq) {
+                tΔ1.Errorf("DeepEqual(%#v, %#v) = %v, want %v", Ꮡtest.Value.a, Ꮡtest.Value.b, r, Ꮡtest.Value.eq);
             }
         });
     }
@@ -1561,8 +1564,8 @@ public static void TestDeepEqualComplexStruct(ж<Δtesting.T> t) {
     ref var strb = ref heap<@string>(out var Ꮡstrb);
     strb = helloˢ;
     var (a, b) = (@new<_Complex>(), @new<_Complex>());
-    a.Value.AssignFrom(new _Complex(5, new ж<_Complex>[]{a, b, a}.array(), Ꮡstra, m));
-    b.Value.AssignFrom(new _Complex(5, new ж<_Complex>[]{b, a, a}.array(), Ꮡstrb, m));
+    a.Value.AssignFrom(new _Complex(5, array<ж<_Complex>>([a, b, a]), Ꮡstra, m));
+    b.Value.AssignFrom(new _Complex(5, array<ж<_Complex>>([b, a, a]), Ꮡstrb, m));
     if (!DeepEqual(a.OrTypedNil(), b.OrTypedNil())) {
         t.Error(deepEqualComplexSameˢ);
     }
@@ -1580,8 +1583,8 @@ public static void TestDeepEqualComplexStructInequality(ж<Δtesting.T> t) {
     ref var strb = ref heap<@string>(out var Ꮡstrb);
     strb = hellooˢ; // Difference is here
     var (a, b) = (@new<_Complex>(), @new<_Complex>());
-    a.Value.AssignFrom(new _Complex(5, new ж<_Complex>[]{a, b, a}.array(), Ꮡstra, m));
-    b.Value.AssignFrom(new _Complex(5, new ж<_Complex>[]{b, a, a}.array(), Ꮡstrb, m));
+    a.Value.AssignFrom(new _Complex(5, array<ж<_Complex>>([a, b, a]), Ꮡstra, m));
+    b.Value.AssignFrom(new _Complex(5, array<ж<_Complex>>([b, a, a]), Ꮡstrb, m));
     if (DeepEqual(a.OrTypedNil(), b.OrTypedNil())) {
         t.Error(deepEqualComplexˢ);
     }
@@ -1656,8 +1659,8 @@ internal static slice<deepEqualPerfTestsᴛ1> deepEqualPerfTests = [
     new(x: slice<byte>("abcdef"u8), y: slice<byte>("abcdef"u8)),
     new(x: slice<slice<byte>>([slice<byte>("abcdef"u8)]), y: slice<slice<byte>>([slice<byte>("abcdef"u8)])),
 
-    new(x: new byte[]{(byte)'a', (byte)'b', (byte)'c', (byte)'a', (byte)'b', (byte)'c'}.array(), y: new byte[]{(byte)'a', (byte)'b', (byte)'c', (byte)'a', (byte)'b', (byte)'c'}.array()),
-    new(x: GoReflect.WithElemDims(new array<byte>[]{new byte[]{(byte)'a', (byte)'b', (byte)'c', (byte)'a', (byte)'b', (byte)'c'}.array()}.slice(), 6), y: GoReflect.WithElemDims(new array<byte>[]{new byte[]{(byte)'a', (byte)'b', (byte)'c', (byte)'a', (byte)'b', (byte)'c'}.array()}.slice(), 6))
+    new(x: array<byte>([(byte)'a', (byte)'b', (byte)'c', (byte)'a', (byte)'b', (byte)'c']), y: array<byte>([(byte)'a', (byte)'b', (byte)'c', (byte)'a', (byte)'b', (byte)'c'])),
+    new(x: GoReflect.WithElemDims(new array<byte>[]{array<byte>([(byte)'a', (byte)'b', (byte)'c', (byte)'a', (byte)'b', (byte)'c'])}.slice(), 6), y: GoReflect.WithElemDims(new array<byte>[]{array<byte>([(byte)'a', (byte)'b', (byte)'c', (byte)'a', (byte)'b', (byte)'c'])}.slice(), 6))
 ];
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -1673,9 +1676,9 @@ public static void TestDeepEqualAllocs(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(ValueOf(tt.x).Type().String(), (ж<Δtesting.T> tΔ1) => {
+        t.Run(ValueOf(tt.x).Type().String(), [GoFunc("TestDeepEqualAllocs.func1")] (ж<Δtesting.T> tΔ1) => {
             var ttʗ2 = ttʗ1;
-            var got = Δtesting.AllocsPerRun(100, () => {
+            var got = Δtesting.AllocsPerRun(100, [GoFunc("TestDeepEqualAllocs.func1.1")] () => {
                 if (!DeepEqual(ttʗ2.x, ttʗ2.y)) {
                     tΔ1.Errorf("DeepEqual(%v, %v)=false", ttʗ2.x, ttʗ2.y);
                 }
@@ -1827,10 +1830,11 @@ public static void TestIsNil(ж<Δtesting.T> t) {
 }
 
 internal static S /*out*/ setField<S, V>(S @inʗp, uintptr offset, V value) {
-    ref var @in = ref heap(@inʗp, out var Ꮡin);
+    value = value.ΔCopy();
+    ref var @in = ref heap(@inʗp.ΔCopy(), out var Ꮡin);
 
-    (@unsafe.Pointer.To<V>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡin), offset))).ValueSlot = value;
-    return @in;
+    (@unsafe.Pointer.To<V>(@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡin), offset))).ValueSlot = value.ΔCopy();
+    return @in.ΔCopy();
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -1921,18 +1925,18 @@ public static void TestIsZero(ж<Δtesting.T> t) {
         new((uintptr)128, false),
         // Array
         new(Zero(TypeOf(new @string[]{}.array(5))).Interface(), true),
-        new(new @string[]{}.array(5), true),                    // comparable array
-        new(new @string[]{"", "", "", "a", ""}.array(), false), // comparable array
-        new(new ж<nint>[]{}.array(1), true),                    // direct pointer array
-        new(new ж<nint>[]{@new<nint>()}.array(), false),        // direct pointer array
-        new(new slice<nint>[]{}.array(3), true),                // incomparable array
-        new(new slice<nint>[]{[1]}.array(3), false),            // incomparable array
+        new(new @string[]{}.array(5), true),               // comparable array
+        new(array<@string>(["", "", "", "a", ""]), false), // comparable array
+        new(new ж<nint>[]{}.array(1), true),               // direct pointer array
+        new(array<ж<nint>>([@new<nint>()]), false),        // direct pointer array
+        new(new slice<nint>[]{}.array(3), true),           // incomparable array
+        new(array<slice<nint>>(3, [[1]]), false),          // incomparable array
         new(new byte[]{}.array(4096), true),
-        new(new byte[]{1}.array(4096), false),
+        new(array<byte>(4096, [1]), false),
         new(new TestIsZero_typeᴛ1[]{}.array(1), true),
-        new(new TestIsZero_typeᴛ1[]{new(@new<nint>())}.array(), false),
+        new(array<TestIsZero_typeᴛ1>([new(@new<nint>())]), false),
         new(new Δreflect.Value[]{}.array(3, () => new(nil)), true),
-        new(new Δreflect.Value[]{new(), ValueOf((nint)0), new()}.array(), false),
+        new(array<Δreflect.Value>([new(), ValueOf((nint)0), new()]), false),
         // Chan
         new((channel<@string>)(default), true),
         new(new channel<@string>(0), false),
@@ -1972,11 +1976,11 @@ public static void TestIsZero(ж<Δtesting.T> t) {
         new(setField<TestIsZero_typeᴛ4, nint>(new TestIsZero_typeᴛ4(), 1 * /* unsafe.Sizeof(uintptr(0)) */ (uintptr)8, 1), false),
         new(setField<TestIsZero_typeᴛ4, nint>(new TestIsZero_typeᴛ4(), 2 * /* unsafe.Sizeof(uintptr(0)) */ (uintptr)8, 1), true),
         new(new TestIsZero_typeᴛ5(), true), // incomparable struct with blank fields
-        new(setField(new TestIsZero_typeᴛ5(), 0 * /* unsafe.Sizeof((func())(nil)) */ (uintptr)8, () => {
+        new(setField(new TestIsZero_typeᴛ5(), 0 * /* unsafe.Sizeof((func())(nil)) */ (uintptr)8, [GoFunc("TestIsZero.func1")] () => {
         }), true),
-        new(setField(new TestIsZero_typeᴛ5(), 1 * /* unsafe.Sizeof((func())(nil)) */ (uintptr)8, () => {
+        new(setField(new TestIsZero_typeᴛ5(), 1 * /* unsafe.Sizeof((func())(nil)) */ (uintptr)8, [GoFunc("TestIsZero.func2")] () => {
         }), false),
-        new(setField(new TestIsZero_typeᴛ5(), 2 * /* unsafe.Sizeof((func())(nil)) */ (uintptr)8, () => {
+        new(setField(new TestIsZero_typeᴛ5(), 2 * /* unsafe.Sizeof((func())(nil)) */ (uintptr)8, [GoFunc("TestIsZero.func3")] () => {
         }), true),
         new(new TestIsZero_typeᴛ6(), true),
         new(new TestIsZero_typeᴛ6(a: new array<S>(256){[2] = new(i1: 1)}), false),
@@ -1997,34 +2001,32 @@ public static void TestIsZero(ж<Δtesting.T> t) {
 
         var b = x.IsZero();
         if (b != tt.want) {
-            t.Errorf("%d: IsZero((%s)(%+v)) = %t, want %t", i, x.Kind(), tt.x, b, tt.want);
+            var evalᴛ1 = x.Kind();
+            t.Errorf("%d: IsZero((%s)(%+v)) = %t, want %t", i, evalᴛ1, tt.x, b, tt.want);
         }
 
         if (!Zero(TypeOf(tt.x)).IsZero()) {
-            t.Errorf("%d: IsZero(Zero(TypeOf((%s)(%+v)))) is false", i, x.Kind(), tt.x);
+            var evalᴛ2 = x.Kind();
+            t.Errorf("%d: IsZero(Zero(TypeOf((%s)(%+v)))) is false", i, evalᴛ2, tt.x);
         }
 
         var p = New(x.Type()).Elem();
         p.Set(x);
         p.SetZero();
         if (!p.IsZero()) {
-            t.Errorf("%d: IsZero((%s)(%+v)) is true after SetZero", i, p.Kind(), tt.x);
+            var evalᴛ3 = p.Kind();
+            t.Errorf("%d: IsZero((%s)(%+v)) is true after SetZero", i, evalᴛ3, tt.x);
         }
     }
 
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var r = recover(); if (r == nil) {
-                    t.Error(shouldPanicForInvalidˢ);
-                }
-            }, ref ᒐ);
-            (new Value()).IsZero();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestIsZero.func4")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestIsZero.func4.1")] () => {
+            var r = recover(); if (r == nil) {
+                t.Error(shouldPanicForInvalidˢ);
+            }
+        }, ref ᒐ);
+        (new Value()).IsZero();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 public static void TestInternalIsZero(ж<Δtesting.T> t) {
@@ -2095,7 +2097,8 @@ public static void TestMap(ж<Δtesting.T> t) {
         }
 
         // Check that value lookup is correct.
-        var vvΔ1 = mv.MapIndex(ValueOf(k));
+        var evalᴛ1 = ValueOf(k);
+        var vvΔ1 = mv.MapIndex(evalᴛ1);
         var vi = vvΔ1.Int(); if (vi != (int64)vΔ1) {
             t.Errorf("Key %q: have value %d, want %d", k, vi, vΔ1);
         }
@@ -2103,7 +2106,8 @@ public static void TestMap(ж<Δtesting.T> t) {
         // Copy into new map.
         newmap.SetMapIndex(ValueOf(k), ValueOf(vΔ1));
     }
-    var vv = mv.MapIndex(ValueOf(notPresentˢ));
+    var evalᴛ2 = ValueOf(notPresentˢ);
+    var vv = mv.MapIndex(evalᴛ2);
     if (vv.IsValid()) {
         t.Errorf("Invalid key: got non-nil value %s", valueToString(vv));
     }
@@ -2127,17 +2131,22 @@ public static void TestMap(ж<Δtesting.T> t) {
     }
 
     mv = ValueOf(Ꮡm).Elem();
-    mv.Set(Zero(mv.Type()));
+    var evalᴛ3 = mv.Type();
+    var evalᴛ4 = Zero(evalᴛ3);
+    mv.Set(evalᴛ4);
     if (m != nil) {
         t.Errorf("mv.Set(nil) failed");
     }
     var mvʗ1 = mv;
-    shouldPanic(notAssignableˢ, () => {
-        mvʗ1.MapIndex(ValueOf((TestMap_S)(@string)keyˢ));
+    shouldPanic(notAssignableˢ, [GoFunc("TestMap.func1")] () => {
+        var evalᴛ5 = ValueOf((TestMap_S)(@string)keyˢ);
+        mvʗ1.MapIndex(evalᴛ5);
     });
     var mvʗ2 = mv;
-    shouldPanic(notAssignableˢ, () => {
-        mvʗ2.SetMapIndex(ValueOf((TestMap_S)(@string)keyˢ), ValueOf((nint)0));
+    shouldPanic(notAssignableˢ, [GoFunc("TestMap.func2")] () => {
+        var evalᴛ6 = ValueOf((TestMap_S)(@string)keyˢ);
+        var evalᴛ7 = ValueOf((nint)0);
+        mvʗ2.SetMapIndex(evalᴛ6, evalᴛ7);
     });
 }
 
@@ -2228,7 +2237,7 @@ public static void TestChan(ж<Δtesting.T> t) {
         if (!ok) {
             t.Errorf("TrySend on empty chan failed");
             var cᴛ1 = cΔ1;
-            switch (trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
             case 0 when cᴛ1.ꟷᐳ(out var x): {
                 t.Errorf("TrySend failed but it did send %d", x);
                 break;
@@ -2256,7 +2265,7 @@ public static void TestChan(ж<Δtesting.T> t) {
             }
         }
         // Closing a read-only channel
-        shouldPanic(""u8, () => {
+        shouldPanic(""u8, [GoFunc("TestChan.func1")] () => {
             var cΔ2 = new /*<-*/channel<nint>(1, GoChanDir.Recv);
             var cvΔ2 = ValueOf(cΔ2);
             cvΔ2.Close();
@@ -2303,13 +2312,13 @@ internal static ж<bool> allselect = flag.Bool("allselect", false, "exhaustive s
 public static void TestSelect(ж<Δtesting.T> t) {
     var helpersᴷ = new stackAppend<nint>();
 
-    ᏑselectWatch.of(selectWatchᴛ1.Ꮡonce).Do([MethodImpl(MethodImplOptions.NoInlining)] () => {
+    ᏑselectWatch.of(selectWatchᴛ1.Ꮡonce).Do([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestSelect.func1")] () => {
         goǃ(selectWatcher);
     });
 
     exhaustive x = default;
     nint nch = 0;
-    (Δreflect.Value ch, Δreflect.Value val) newop(nint n, nint cap) {
+    [GoFunc("TestSelect.func2")] (Δreflect.Value ch, Δreflect.Value val) newop(nint n, nint cap) {
         Δreflect.Value ch = new(nil);
         Δreflect.Value val = new(nil);
         nch++;
@@ -2372,7 +2381,7 @@ public static void TestSelect(ж<Δtesting.T> t) {
             // Let it execute?
             if (x.Maybe()) {
                 var chʗ1 = ch;
-                var f = () => {
+                var f = [GoFunc("TestSelect.func3")] () => {
                     chʗ1.Recv();
                 };
                 info = append(info, new caseInfo(desc: "blocking send", helper: f));
@@ -2394,7 +2403,7 @@ public static void TestSelect(ж<Δtesting.T> t) {
             if (x.Maybe()) {
                 var chʗ2 = ch;
                 var valʗ1 = val;
-                var f = () => {
+                var f = [GoFunc("TestSelect.func4")] () => {
                     chʗ2.Send(valʗ1);
                 };
                 info = append(info, new caseInfo(desc: "blocking recv", recv: val, helper: f));
@@ -2573,39 +2582,34 @@ public static void TestSelect(ж<Δtesting.T> t) {
     }
 }
 
-public static void TestSelectMaxCases(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        slice<Δreflect.SelectCase> sCases = default;
-        var Δchannel = new channel<nint>(0);
-        close(Δchannel);
-        for (nint i = 0; i < 65536; i++) {
-            sCases = append(sCases, new SelectCase(
-                Dir: SelectRecv,
-                Chan: ValueOf(Δchannel)
-            ));
-        }
-        // Should not panic
-        (_, _, _) = Select(sCases);
+public static void TestSelectMaxCases(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    slice<Δreflect.SelectCase> sCases = default;
+    var Δchannel = new channel<nint>(0);
+    close(Δchannel);
+    for (nint i = 0; i < 65536; i++) {
         sCases = append(sCases, new SelectCase(
             Dir: SelectRecv,
             Chan: ValueOf(Δchannel)
         ));
-        defer(() => {
-            var err = recover(); if (err != nil) {
-                if (err._<@string>() != "reflect.Select: too many cases (max 65536)"u8) {
-                    t.Fatalf("unexpected error from select call with greater than max supported cases");
-                }
-            } else {
-                t.Fatalf("expected select call to panic with greater than max supported cases");
-            }
-        }, ref ᒐ);
-        // Should panic
-        (_, _, _) = Select(sCases);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // Should not panic
+    (_, _, _) = Select(sCases);
+    sCases = append(sCases, new SelectCase(
+        Dir: SelectRecv,
+        Chan: ValueOf(Δchannel)
+    ));
+    defer([GoFunc("TestSelectMaxCases.func1")] () => {
+        var err = recover(); if (err != nil) {
+            if (err._<@string>() != "reflect.Select: too many cases (max 65536)"u8) {
+                t.Fatalf("unexpected error from select call with greater than max supported cases");
+            }
+        } else {
+            t.Fatalf("expected select call to panic with greater than max supported cases");
+        }
+    }, ref ᒐ);
+    // Should panic
+    (_, _, _) = Select(sCases);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static partial void TestSelectNop(ж<Δtesting.T> t) {
     // "select { default: }" should always return the default case.
@@ -2632,7 +2636,8 @@ internal static void selectWatcher() {
         time.Sleep(1 * time.Second);
         ᏑselectWatch.of(selectWatchᴛ1.ᏑMutex).Lock();
         if (selectWatch.info != nil && time.Since(selectWatch.now) > (time.Duration)(10000000000L)) {
-            fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "TestSelect:\n%s blocked indefinitely\n"u8, fmtSelect(selectWatch.info));
+            var evalᴛ1 = fmtSelect(selectWatch.info);
+            fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "TestSelect:\n%s blocked indefinitely\n"u8, evalᴛ1);
             throw panic("select stuck");
         }
         ᏑselectWatch.of(selectWatchᴛ1.ᏑMutex).Unlock();
@@ -2642,32 +2647,22 @@ internal static void selectWatcher() {
 // runSelect runs a single select test.
 // It returns the values returned by Select but also returns
 // a panic value if the Select panics.
-internal static (nint chosen, Δreflect.Value recv, bool recvOK, any panicErr) runSelect(slice<Δreflect.SelectCase> cases, slice<caseInfo> info) {
-    nint chosen = default;
-    Δreflect.Value recv = new(nil);
-    bool recvOK = default;
-    any panicErr = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            panicErr = recover();
-
-            ᏑselectWatch.of(selectWatchᴛ1.ᏑMutex).Lock();
-            selectWatch.info = default;
-            ᏑselectWatch.of(selectWatchᴛ1.ᏑMutex).Unlock();
-        }, ref ᒐ);
+internal static (nint chosen, Δreflect.Value recv, bool recvOK, any panicErr) runSelect(slice<Δreflect.SelectCase> cases, slice<caseInfo> info) { nint chosen = default; Δreflect.Value recv = new(nil); bool recvOK = default; any panicErr = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("runSelect.func1")] () => {
+        panicErr = recover();
 
         ᏑselectWatch.of(selectWatchᴛ1.ᏑMutex).Lock();
-        selectWatch.now = time.Now();
-        selectWatch.info = info;
+        selectWatch.info = default;
         ᏑselectWatch.of(selectWatchᴛ1.ᏑMutex).Unlock();
+    }, ref ᒐ);
 
-        (chosen, recv, recvOK) = Select(cases);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (chosen, recv, recvOK, panicErr);
-}
+    ᏑselectWatch.of(selectWatchᴛ1.ᏑMutex).Lock();
+    selectWatch.now = time.Now();
+    selectWatch.info = info;
+    ᏑselectWatch.of(selectWatchᴛ1.ᏑMutex).Unlock();
+
+    (chosen, recv, recvOK) = Select(cases);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (chosen, recv, recvOK, panicErr); }
 
 // fmtSelect formats the information about a single select test.
 internal static @string fmtSelect(slice<caseInfo> info) {
@@ -2723,7 +2718,7 @@ public static void TestFunc(ж<Δtesting.T> t) {
     var o = (byte)ret[6].Uint();
 
     if (i != 10 || j != 20 || k != 30 || l != (new two(new uintptr[]{40, 50}.array())) || m != 60 || n != 70F || o != 80) {
-        t.Errorf("Call returned %d, %d, %d, %v, %d, %g, %d; want 10, 20, 30, [40, 50], 60, 70, 80", i, j, k, l, m, n, o);
+        t.Errorf("Call returned %d, %d, %d, %v, %d, %g, %d; want 10, 20, 30, [40, 50], 60, 70, 80", i, j, k, l.Clone(), m, n, o);
     }
 
     foreach (var (iΔ1, v) in range(ret)) {
@@ -2735,7 +2730,7 @@ public static void TestFunc(ж<Δtesting.T> t) {
 
 public static void TestCallConvert(ж<Δtesting.T> t) {
     var v = ValueOf(@new<Δio.ReadWriter>()).Elem();
-    var f = ValueOf(Δio.Reader (Δio.Reader r) => r);
+    var f = ValueOf([GoFunc("TestCallConvert.func1")] Δio.Reader (Δio.Reader r) => r);
     var @out = f.Call([v]);
     if (len(@out) != 1 || !AreEqual(@out[0].Type(), TypeOf(@new<Δio.Reader>()).Elem()) || !@out[0].IsNil()) {
         t.Errorf("expected [nil], got %v", @out);
@@ -2791,9 +2786,9 @@ public static void TestCallReturnsEmpty(ж<Δtesting.T> t) {
     // nonzero-sized frame and zero-sized return value.
     Δruntime.GC();
     ref var cleanedUp = ref heap(new atomic.Uint32(), out var ᏑcleanedUp);
-    var f = () => {
+    var f = [GoFunc("TestCallReturnsEmpty.func1")] () => {
         var i = Ꮡ(new array<int64>(2)); // big enough to not be tinyalloc'd, so cleanup always runs when i dies
-        Δruntime.AddCleanup(i, (ж<atomic.Uint32> cu) => {
+        Δruntime.AddCleanup(i, [GoFunc("TestCallReturnsEmpty.func1.1")] (ж<atomic.Uint32> cu) => {
             cu.Store((uint32)1);
         }, ᏑcleanedUp);
         return (new emptyStruct(), i);
@@ -2802,7 +2797,7 @@ public static void TestCallReturnsEmpty(ж<Δtesting.T> t) {
     var timeout = time.After((time.Duration)(5000000000L));
     while (ᏑcleanedUp.Load() == 0) {
         var timeoutᴛ1 = timeout;
-        switch (trySelect(ᐸꟷ(timeoutᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(timeoutᴛ1, ꓸꓸꓸ))) {
         case 0 when timeoutᴛ1.ꟷᐳ(out _): {
             t.Fatal(cleanupDidNotRunˢ);
             break;
@@ -2818,7 +2813,7 @@ public static void TestCallReturnsEmpty(ж<Δtesting.T> t) {
 
 public static void TestMakeFunc(ж<Δtesting.T> t) {
     ref var f = ref heap<Func<byte, nint, byte, two, byte, float32, byte, (byte i, nint j, byte k, two l, byte m, float32 n, byte o)>>(dummy, out var Ꮡf);
-    var fv = MakeFunc(TypeOf((f).OrTypedNilFunc()), (slice<Δreflect.Value> @in) => @in);
+    var fv = MakeFunc(TypeOf((f).OrTypedNilFunc()), [GoFunc("TestMakeFunc.func1")] (slice<Δreflect.Value> @in) => @in);
     ValueOf(Ꮡf).Elem().Set(fv);
 
     // Call g with small arguments so that there is
@@ -2830,13 +2825,13 @@ public static void TestMakeFunc(ж<Δtesting.T> t) {
     // Call constructed function f.
     var (i, j, k, l, m, n, o) = f(10, 20, 30, new two(new uintptr[]{40, 50}.array()), 60, 70F, 80);
     if (i != 10 || j != 20 || k != 30 || l != (new two(new uintptr[]{40, 50}.array())) || m != 60 || n != 70F || o != 80) {
-        t.Errorf("Call returned %d, %d, %d, %v, %d, %g, %d; want 10, 20, 30, [40, 50], 60, 70, 80", i, j, k, l, m, n, o);
+        t.Errorf("Call returned %d, %d, %d, %v, %d, %g, %d; want 10, 20, 30, [40, 50], 60, 70, 80", i, j, k, l.Clone(), m, n, o);
     }
 }
 
 public static void TestMakeFuncInterface(ж<Δtesting.T> t) {
-    ref var fn = ref heap<Func<nint, nint>>((nint i) => i, out var Ꮡfn);
-    var incr = (slice<Δreflect.Value> @in) => slice<Δreflect.Value>([ValueOf((nint)(@in[0].Int() + 1))]);
+    ref var fn = ref heap<Func<nint, nint>>([GoFunc("TestMakeFuncInterface.func1")] (nint i) => i, out var Ꮡfn);
+    var incr = [GoFunc("TestMakeFuncInterface.func2")] (slice<Δreflect.Value> @in) => slice<Δreflect.Value>([ValueOf((nint)(@in[0].Int() + 1))]);
     var fv = MakeFunc(TypeOf((fn).OrTypedNilFunc()), incr);
     ValueOf(Ꮡfn).Elem().Set(fv);
     {
@@ -2850,7 +2845,7 @@ public static void TestMakeFuncInterface(ж<Δtesting.T> t) {
         }
     }
     {
-        nint r = fv.Interface()._<Func<nint, nint>>()(26); if (r != 27) {
+        nint r = fv.Interface()._ᶠ<Func<nint, nint>>()(26); if (r != 27) {
             t.Errorf("Call returned %d, want 27", r);
         }
     }
@@ -2858,11 +2853,11 @@ public static void TestMakeFuncInterface(ж<Δtesting.T> t) {
 
 public static void TestMakeFuncVariadic(ж<Δtesting.T> t) {
     // Test that variadic arguments are packed into a slice and passed as last arg
-    ref var fn = ref heap<Funcꓸꓸꓸ<nint, nint, slice<nint>>>(slice<nint> (nint _, params ꓸꓸꓸnint @isʗp) => {
+    ref var fn = ref heap<Funcꓸꓸꓸ<nint, nint, slice<nint>>>([GoFunc("TestMakeFuncVariadic.func1")] slice<nint> (nint _, params ꓸꓸꓸnint @isʗp) => {
         var @is = @isʗp.sslice();
         return default;
     }, out var Ꮡfn);
-    var fv = MakeFunc(TypeOf((fn).OrTypedNilFunc()), (slice<Δreflect.Value> @in) => @in[1..2]);
+    var fv = MakeFunc(TypeOf((fn).OrTypedNilFunc()), [GoFunc("TestMakeFuncVariadic.func2")] (slice<Δreflect.Value> @in) => @in[1..2]);
     ValueOf(Ꮡfn).Elem().Set(fv);
 
     var r = fn(1, 2, 3);
@@ -2885,7 +2880,7 @@ public static void TestMakeFuncVariadic(ж<Δtesting.T> t) {
         t.Errorf("Call returned [%v, %v]; want 2, 3", r[0], r[1]);
     }
 
-    var f = fv.Interface()._<Funcꓸꓸꓸ<nint, nint, slice<nint>>>();
+    var f = fv.Interface()._ᶠ<Funcꓸꓸꓸ<nint, nint, slice<nint>>>();
 
     r = f(1, 2, 3);
     if (r[0] != 2 || r[1] != 3) {
@@ -2901,16 +2896,12 @@ public static void TestMakeFuncVariadic(ж<Δtesting.T> t) {
 partial struct WC {
 }
 
-} partial class reflect_testᴛWC {
-
-public static (nint n, error err) Write(this ref WC w, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref WC w, slice<byte> p) {
     return (0, default);
 }
-public static error Close(this ref WC w) {
+internal static error Close⁔(/*this*/ ref WC w) {
     return default;
 }
-
-} partial class reflect_test_package {
 
 // Unnamed types should be promotable to named types.
 internal partial struct TestMakeFuncValidReturnAssignments_T /*dyn*/ {
@@ -2927,25 +2918,25 @@ public static void TestMakeFuncValidReturnAssignments(ж<Δtesting.T> t) {
 
     // Concrete types should be promotable to interfaces they implement.
     Func<error> f = default;
-    f = MakeFunc(TypeOf((f).OrTypedNilFunc()), (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(Δio.EOF)])).Interface()._<Func<error>>();
+    f = MakeFunc(TypeOf((f).OrTypedNilFunc()), [GoFunc("TestMakeFuncValidReturnAssignments.func1")] (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(Δio.EOF)])).Interface()._ᶠ<Func<error>>();
     f();
 
     // Super-interfaces should be promotable to simpler interfaces.
     Func<Δio.Writer> g = default;
-    g = MakeFunc(TypeOf((g).OrTypedNilFunc()), (slice<Δreflect.Value> _) => {
+    g = MakeFunc(TypeOf((g).OrTypedNilFunc()), [GoFunc("TestMakeFuncValidReturnAssignments.func2")] (slice<Δreflect.Value> _) => {
         ref var w = ref heap<Δio.WriteCloser>(out var Ꮡw);
 
         w = new reflect_test_package.WCжWriteCloser(Ꮡ(new WC()));
         return slice<Δreflect.Value>([ValueOf(Ꮡw).Elem()]);
-    }).Interface()._<Func<Δio.Writer>>();
+    }).Interface()._ᶠ<Func<Δio.Writer>>();
     g();
 
     // Channels should be promotable to directional channels.
     Func</*<-*/channel<nint>> h = default;
-    h = MakeFunc(TypeOf((h).OrTypedNilFunc()), (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(new channel<nint>(0))])).Interface()._<Func</*<-*/channel<nint>>>();
+    h = MakeFunc(TypeOf((h).OrTypedNilFunc()), [GoFunc("TestMakeFuncValidReturnAssignments.func3")] (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(new channel<nint>(0))])).Interface()._ᶠ<Func</*<-*/channel<nint>>>();
     h();
     Func<TestMakeFuncValidReturnAssignments_T> i = default;
-    i = MakeFunc(TypeOf((i).OrTypedNilFunc()), (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(new TestMakeFuncValidReturnAssignments_i(a: 1, b: 2, c: 3))])).Interface()._<Func<TestMakeFuncValidReturnAssignments_T>>();
+    i = MakeFunc(TypeOf((i).OrTypedNilFunc()), [GoFunc("TestMakeFuncValidReturnAssignments.func4")] (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(new TestMakeFuncValidReturnAssignments_i(a: 1, b: 2, c: 3))])).Interface()._ᶠ<Func<TestMakeFuncValidReturnAssignments_T>>();
     i();
 }
 
@@ -2959,35 +2950,35 @@ internal partial struct TestMakeFuncInvalidReturnAssignments_U /*dyn*/ {
 
 public static void TestMakeFuncInvalidReturnAssignments(ж<Δtesting.T> t) {
     // Type doesn't implement the required interface.
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestMakeFuncInvalidReturnAssignments.func1")] () => {
         Func<error> f = default;
-        f = MakeFunc(TypeOf((f).OrTypedNilFunc()), (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf((nint)7)])).Interface()._<Func<error>>();
+        f = MakeFunc(TypeOf((f).OrTypedNilFunc()), [GoFunc("TestMakeFuncInvalidReturnAssignments.func1.1")] (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf((nint)7)])).Interface()._ᶠ<Func<error>>();
         f();
     });
     // Assigning to an interface with additional methods.
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestMakeFuncInvalidReturnAssignments.func2")] () => {
         Func<Δio.ReadWriteCloser> f = default;
-        f = MakeFunc(TypeOf((f).OrTypedNilFunc()), (slice<Δreflect.Value> _) => {
+        f = MakeFunc(TypeOf((f).OrTypedNilFunc()), [GoFunc("TestMakeFuncInvalidReturnAssignments.func2.1")] (slice<Δreflect.Value> _) => {
             ref var w = ref heap<Δio.WriteCloser>(out var Ꮡw);
 
             w = new reflect_test_package.WCжWriteCloser(Ꮡ(new WC()));
             return slice<Δreflect.Value>([ValueOf(Ꮡw).Elem()]);
-        }).Interface()._<Func<Δio.ReadWriteCloser>>();
+        }).Interface()._ᶠ<Func<Δio.ReadWriteCloser>>();
         f();
     });
     // Directional channels can't be assigned to bidirectional ones.
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestMakeFuncInvalidReturnAssignments.func3")] () => {
         Func<channel<nint>> f = default;
-        f = MakeFunc(TypeOf((f).OrTypedNilFunc()), (slice<Δreflect.Value> _) => {
+        f = MakeFunc(TypeOf((f).OrTypedNilFunc()), [GoFunc("TestMakeFuncInvalidReturnAssignments.func3.1")] (slice<Δreflect.Value> _) => {
             /*<-*/channel<nint> c = new channel<nint>(0).AsRecvOnly();
             return slice<Δreflect.Value>([ValueOf(c)]);
-        }).Interface()._<Func<channel<nint>>>();
+        }).Interface()._ᶠ<Func<channel<nint>>>();
         f();
     });
     // Two named types which are otherwise identical.
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestMakeFuncInvalidReturnAssignments.func4")] () => {
         Func<TestMakeFuncInvalidReturnAssignments_T> f = default;
-        f = MakeFunc(TypeOf((f).OrTypedNilFunc()), (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(new TestMakeFuncInvalidReturnAssignments_U(a: 1, b: 2, c: 3))])).Interface()._<Func<TestMakeFuncInvalidReturnAssignments_T>>();
+        f = MakeFunc(TypeOf((f).OrTypedNilFunc()), [GoFunc("TestMakeFuncInvalidReturnAssignments.func4.1")] (slice<Δreflect.Value> _) => slice<Δreflect.Value>([ValueOf(new TestMakeFuncInvalidReturnAssignments_U(a: 1, b: 2, c: 3))])).Interface()._ᶠ<Func<TestMakeFuncInvalidReturnAssignments_T>>();
         f();
     });
 }
@@ -2996,32 +2987,30 @@ partial struct Point {
     internal nint x, y;
 }
 
-} partial class reflect_testᴛPoint {
-
 // This will be index 0.
-public static nint AnotherMethod(this Point p, nint scale) {
+internal static nint AnotherMethod⁔(/*this*/ Point p, nint scale) {
     return -1;
 }
 
 // This will be index 1.
-public static nint Dist(this Point p, nint scale) {
+internal static nint Dist⁔(/*this*/ Point p, nint scale) {
     //println("Point.Dist", p.x, p.y, scale)
     return p.x * p.x * scale + p.y * p.y * scale;
 }
 
 // This will be index 2.
-public static nint GCMethod(this Point p, nint k) {
+internal static nint GCMethod⁔(/*this*/ Point p, nint k) {
     Δruntime.GC();
     return k + p.x;
 }
 
 // This will be index 3.
-public static void NoArgs(this Point p) {
+internal static void NoArgs⁔(/*this*/ Point p) {
     // Exercise no-argument/no-result paths.
 }
 
 // This will be index 4.
-public static nint TotalDist(this Point p, params ꓸꓸꓸPoint pointsʗp) {
+internal static nint TotalDist⁔(/*this*/ Point p, params ꓸꓸꓸPoint pointsʗp) {
     var points = pointsʗp.sslice();
 
     nint tot = 0;
@@ -3034,16 +3023,14 @@ public static nint TotalDist(this Point p, params ꓸꓸꓸPoint pointsʗp) {
 }
 
 // This will be index 5.
-public static int64 Int64Method(this ref Point p, int64 x) {
+internal static int64 Int64Method⁔(/*this*/ ref Point p, int64 x) {
     return x;
 }
 
 // This will be index 6.
-public static int32 Int32Method(this ref Point p, int32 x) {
+internal static int32 Int32Method⁔(/*this*/ ref Point p, int32 x) {
     return x;
 }
-
-} partial class reflect_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string distˢ => ref distˢᵇ;
@@ -3236,7 +3223,7 @@ public static void TestMethodValue(ж<Δtesting.T> t) {
     }
     v = ValueOf(p).MethodByName(noArgsˢ);
     ValueOf(v.Interface()).Call(default);
-    v.Interface()._<Action>()();
+    v.Interface()._ᶠ<Action>()();
 
     // Curried method of pointer.
     v = ValueOf(Ꮡp).Method(1);
@@ -3261,7 +3248,7 @@ public static void TestMethodValue(ж<Δtesting.T> t) {
     }
     v = ValueOf(Ꮡp).MethodByName(noArgsˢ);
     ValueOf(v.Interface()).Call(default);
-    v.Interface()._<Action>()();
+    v.Interface()._ᶠ<Action>()();
 
     // Curried method of pointer to pointer.
     ref var pp = ref heap<ж<Point>>(Ꮡp, out var Ꮡpp);
@@ -3315,13 +3302,13 @@ public static void TestMethodValue(ж<Δtesting.T> t) {
 
     // For issue #33628: method args are not stored at the right offset
     // on amd64p32.
-    var m64 = ValueOf(Ꮡp).MethodByName(int64Methodˢ).Interface()._<Func<int64, int64>>();
+    var m64 = ValueOf(Ꮡp).MethodByName(int64Methodˢ).Interface()._ᶠ<Func<int64, int64>>();
     {
         var x = m64(123); if (x != 123) {
             t.Errorf("Int64Method returned %d; want 123", x);
         }
     }
-    var m32 = ValueOf(Ꮡp).MethodByName(int32Methodˢ).Interface()._<Func<int32, int32>>();
+    var m32 = ValueOf(Ꮡp).MethodByName(int32Methodˢ).Interface()._ᶠ<Func<int32, int32>>();
     {
         var x = m32(456); if (x != 456) {
             t.Errorf("Int32Method returned %d; want 456", x);
@@ -3359,7 +3346,7 @@ public static void TestVariadicMethodValue(ж<Δtesting.T> t) {
         t.Errorf("Variadic Method CallSlice returned %d; want %d", i, want);
     }
 
-    var f = v.Interface()._<Funcꓸꓸꓸ<Point, nint>>();
+    var f = v.Interface()._ᶠ<Funcꓸꓸꓸ<Point, nint>>();
     i = (int64)f(points[0], points[1], points[2]);
     if (i != want) {
         t.Errorf("Variadic Method Interface returned %d; want %d", i, want);
@@ -3374,11 +3361,7 @@ partial struct DirectIfaceT {
     internal ж<nint> p;
 }
 
-} partial class reflect_testᴛDirectIfaceT {
-
-public static nint M(this DirectIfaceT d) { return d.p.Value; }
-
-} partial class reflect_test_package {
+internal static nint M⁔(/*this*/ DirectIfaceT d) { return d.p.Value; }
 
 public static void TestDirectIfaceMethod(ж<Δtesting.T> t) {
     ref var x = ref heap<nint>(42, out var Ꮡx);
@@ -3421,55 +3404,31 @@ partial interface Tinter {
 
 partial struct Tsmallv /*num:byte*/;
 
-} partial class reflect_testᴛTsmallv {
-
-public static (byte, nint) M(this Tsmallv v, nint x, byte b) { return (b, x + (nint)v); }
-
-} partial class reflect_test_package {
+internal static (byte, nint) M⁔(/*this*/ Tsmallv v, nint x, byte b) { return (b, x + (nint)v); }
 
 partial struct Tsmallp /*num:byte*/;
 
-} partial class reflect_testᴛTsmallp {
-
-public static (byte, nint) M(this ref Tsmallp p, nint x, byte b) { return (b, x + (nint)(p)); }
-
-} partial class reflect_test_package {
+internal static (byte, nint) M⁔(/*this*/ ref Tsmallp p, nint x, byte b) { return (b, x + (nint)(p)); }
 
 partial struct Twordv /*num:uintptr*/;
 
-} partial class reflect_testᴛTwordv {
-
-public static (byte, nint) M(this Twordv v, nint x, byte b) { return (b, x + (nint)v); }
-
-} partial class reflect_test_package {
+internal static (byte, nint) M⁔(/*this*/ Twordv v, nint x, byte b) { return (b, x + (nint)v); }
 
 partial struct Twordp /*num:uintptr*/;
 
-} partial class reflect_testᴛTwordp {
-
-public static (byte, nint) M(this ref Twordp p, nint x, byte b) { return (b, x + (nint)(p)); }
-
-} partial class reflect_test_package {
+internal static (byte, nint) M⁔(/*this*/ ref Twordp p, nint x, byte b) { return (b, x + (nint)(p)); }
 
 partial struct Tbigv /*[2]uintptr*/;
 
-} partial class reflect_testᴛTbigv {
-
-public static (byte, nint) M(this Tbigv v, nint x, byte b) {
+internal static (byte, nint) M⁔(/*this*/ Tbigv v, nint x, byte b) {
     v = v.Clone();
 
     return (b, x + (nint)v[0] + (nint)v[1]);
 }
 
-} partial class reflect_test_package {
-
 partial struct Tbigp /*[2]uintptr*/;
 
-} partial class reflect_testᴛTbigp {
-
-public static (byte, nint) M(this ref Tbigp p, nint x, byte b) { return (b, x + (nint)p.Value[0] + (nint)p.Value[1]); }
-
-} partial class reflect_test_package {
+internal static (byte, nint) M⁔(/*this*/ ref Tbigp p, nint x, byte b) { return (b, x + (nint)p.Value[0] + (nint)p.Value[1]); }
 
 partial interface tinter {
     (byte, nint) m(nint _Δp0, byte _Δp1);
@@ -3491,18 +3450,14 @@ partial struct Tm3 {
 partial struct Tm4 {
 }
 
-} partial class reflect_testᴛTm4 {
-
-public static (byte, nint) M(this Tm4 t4, nint x, byte b) { return (b, x + 40); }
-
-} partial class reflect_test_package {
+internal static (byte, nint) M⁔(/*this*/ Tm4 t4, nint x, byte b) { return (b, x + 40); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string methodˢ => ref methodˢᵇ;
 private static readonly @string methodˢᵇ = "Method"u8;
 
 public static void TestMethod5(ж<Δtesting.T> t) {
-    void CheckF(@string name, Func<nint, byte, (byte, nint)> f, nint inc) {
+    [GoFunc("TestMethod5.func1")] void CheckF(@string name, Func<nint, byte, (byte, nint)> f, nint inc) {
         var (b, x) = f(1000, 99);
         if (b != 99 || x != 1000 + inc) {
             t.Errorf("%s(1000, 99) = %v, %v, want 99, %v", name, b, x, 1000 + inc);
@@ -3510,7 +3465,7 @@ public static void TestMethod5(ж<Δtesting.T> t) {
     }
 
     var CheckFʗ1 = CheckF;
-    void CheckV(@string name, Δreflect.Value i, nint inc) {
+    [GoFunc("TestMethod5.func2")] void CheckV(@string name, Δreflect.Value i, nint inc) {
         var bx = i.Method(0).Call(slice<Δreflect.Value>([ValueOf((nint)1000), ValueOf((byte)99)]));
         var b = bx[0].Interface();
         var x = bx[1].Interface();
@@ -3518,14 +3473,14 @@ public static void TestMethod5(ж<Δtesting.T> t) {
             t.Errorf("direct %s.M(1000, 99) = %v, %v, want 99, %v", name, b, x, 1000 + inc);
         }
 
-        CheckFʗ1(name + ".M"u8, i.Method(0).Interface()._<Func<nint, byte, (byte, nint)>>(), inc);
+        CheckFʗ1(name + ".M"u8, i.Method(0).Interface()._ᶠ<Func<nint, byte, (byte, nint)>>(), inc);
     }
 
     Δreflect.Type TinterType = TypeOf(@new<Tinter>()).Elem();
 
     var CheckVʗ1 = CheckV;
     var TinterTypeʗ1 = TinterType;
-    void CheckI(@string name, any i, nint inc) {
+    [GoFunc("TestMethod5.func3")] void CheckI(@string name, any i, nint inc) {
         var v = ValueOf(i);
         CheckVʗ1(name, v, inc);
         CheckVʗ1("(i="u8 + name + ")"u8, v.Convert(TinterTypeʗ1), inc);
@@ -3545,11 +3500,11 @@ public static void TestMethod5(ж<Δtesting.T> t) {
     ref var wp = ref heap<Twordp>((Twordp)4, out var Ꮡwp);
     CheckI("&wp", Ꮡwp, 4);
 
-    ref var bv = ref heap<Tbigv>(((Tbigv)new uintptr[]{5, 6}.array()), out var Ꮡbv);
-    CheckI("bv", bv, 11);
+    ref var bv = ref heap<Tbigv>((Tbigv)array<uintptr>([5, 6]), out var Ꮡbv);
+    CheckI("bv", bv.Clone(), 11);
     CheckI("&bv", Ꮡbv, 11);
 
-    ref var bp = ref heap<Tbigp>(((Tbigp)new uintptr[]{7, 8}.array()), out var Ꮡbp);
+    ref var bp = ref heap<Tbigp>((Tbigp)array<uintptr>([7, 8]), out var Ꮡbp);
     CheckI("&bp", Ꮡbp, 15);
 
     ref var t4 = ref heap<Tm4>(new Tm4(), out var Ꮡt4);
@@ -3568,7 +3523,7 @@ public static void TestMethod5(ж<Δtesting.T> t) {
     ref var tnil = ref heap<Tinter>(out var Ꮡtnil);
     ref var vnil = ref heap<Δreflect.Value>(ValueOf(Ꮡtnil).Elem(), out var Ꮡvnil);
     var vnilʗ1 = vnil;
-    shouldPanic(methodˢ, () => {
+    shouldPanic(methodˢ, [GoFunc("TestMethod5.func4")] () => {
         vnilʗ1.Method(0);
     });
 }
@@ -3908,7 +3863,7 @@ internal partial struct TestFieldPkgPath_localOtherPkgFields /*global::go.reflec
 public static void TestFieldPkgPath(ж<Δtesting.T> t) {
     ref var typ = ref heap<Δreflect.Type>(TypeOf(new TestFieldPkgPath_i()), out var Ꮡtyp);
 
-    void checkPkgPath(@string name, slice<TestFieldPkgPath_pkgpathTest> s) {
+    [GoFunc("TestFieldPkgPath.func1")] void checkPkgPath(@string name, slice<TestFieldPkgPath_pkgpathTest> s) {
         foreach (var (_, test) in range(s)) {
             var f = Ꮡtyp.ValueSlot.FieldByIndex(test.index);
             {
@@ -4022,15 +3977,8 @@ partial struct outer {
     /*embed*/ internal inner inner;
 }
 
-} partial class reflect_testᴛinner {
-
-internal static void M(this ref inner _) { }
-
-} partial class reflect_testᴛouter {
-
-internal static void M(this ref outer _) { }
-
-} partial class reflect_test_package {
+internal static void M⁔(/*this*/ ref inner _) { }
+internal static void M⁔(/*this*/ ref outer _) { }
 
 public static void TestNestedMethods(ж<Δtesting.T> t) {
     var typ = TypeOf((ж<outer>)nil);
@@ -4046,12 +3994,8 @@ public static void TestNestedMethods(ж<Δtesting.T> t) {
 partial struct unexp {
 }
 
-} partial class reflect_testᴛunexp {
-
-internal static (int32, int8) f(this ref unexp _) { return (7, 7); }
-internal static (int64, int8) g(this ref unexp _) { return (8, 8); }
-
-} partial class reflect_test_package {
+internal static (int32, int8) f⁔(/*this*/ ref unexp _) { return (7, 7); }
+internal static (int64, int8) g⁔(/*this*/ ref unexp _) { return (8, 8); }
 
 partial interface unexpI {
     (int32, int8) f();
@@ -4082,13 +4026,9 @@ partial struct OuterInt {
     /*embed*/ public InnerInt InnerInt;
 }
 
-} partial class reflect_testᴛInnerInt {
-
-public static nint M(this ref InnerInt i) {
+internal static nint M⁔(/*this*/ ref InnerInt i) {
     return i.X;
 }
-
-} partial class reflect_test_package {
 
 public static void TestEmbeddedMethods(ж<Δtesting.T> t) {
     var typ = TypeOf((ж<OuterInt>)nil);
@@ -4124,11 +4064,7 @@ public static void TestEmbeddedMethods(ж<Δtesting.T> t) {
 
 public delegate error FuncDDD(params ꓸꓸꓸany _ʗp);
 
-} partial class reflect_testᴛFuncDDD {
-
-public static void M(this FuncDDD f) { }
-
-} partial class reflect_test_package {
+internal static void M⁔(/*this*/ FuncDDD f) { }
 
 public static void TestNumMethodOnDDD(ж<Δtesting.T> t) {
     var rv = ValueOf((default(FuncDDD)!).OrTypedNilFunc());
@@ -4180,7 +4116,7 @@ public static void TestPtrToGC(ж<Δtesting.T> t) {
     }
     Δruntime.GC();
 
-    x = move2heap(xᴷ, x);
+    x = builtin.move2heap(xᴷ, x);
     foreach (var (i, xi) in range(x)) {
         var k = ValueOf(xi).Elem().Elem().Elem().Interface()._<uintptr>();
         if (k != (uintptr)i) {
@@ -4265,7 +4201,7 @@ internal static void noAlloc(ж<Δtesting.T> t, nint n, Action<nint> f) {
         t.Skip(skippingGomaxprocs1ˢ);
     }
     nint i = -1;
-    var allocs = Δtesting.AllocsPerRun(n, () => {
+    var allocs = Δtesting.AllocsPerRun(n, [GoFunc("noAlloc.func1")] () => {
         f(i);
         i++;
     });
@@ -4279,7 +4215,7 @@ internal partial struct TestAllocations_type /*dyn*/ {
 }
 
 public static void TestAllocations(ж<Δtesting.T> t) {
-    noAlloc(t, 100, (nint j) => {
+    noAlloc(t, 100, [GoFunc("TestAllocations.func1")] (nint j) => {
         any i = default;
         Δreflect.Value v = new(nil);
 
@@ -4289,28 +4225,28 @@ public static void TestAllocations(ж<Δtesting.T> t) {
             throw panic("wrong int");
         }
     });
-    noAlloc(t, 100, (nint j) => {
+    noAlloc(t, 100, [GoFunc("TestAllocations.func2")] (nint j) => {
         any i = default;
         Δreflect.Value v = new(nil);
-        i = new nint[]{j, j, j}.array();
+        i = array<nint>([j, j, j]);
         v = ValueOf(i);
         if (v.Len() != 3) {
             throw panic("wrong length");
         }
     });
-    noAlloc(t, 100, (nint j) => {
+    noAlloc(t, 100, [GoFunc("TestAllocations.func3")] (nint j) => {
         any i = default;
         Δreflect.Value v = new(nil);
-        i = nint (nint jΔ1) => jΔ1;
+        i = [GoFunc("TestAllocations.func3.1")] nint (nint jΔ1) => jΔ1;
         v = ValueOf(i);
-        if (v.Interface()._<Func<nint, nint>>()(j) != j) {
+        if (v.Interface()._ᶠ<Func<nint, nint>>()(j) != j) {
             throw panic("wrong result");
         }
     });
     if (Δruntime.GOOS != "js"u8 && Δruntime.GOOS != "wasip1"u8) {
         var typ = TypeFor<TestAllocations_type>();
         var typʗ1 = typ;
-        noAlloc(t, 100, (nint _) => {
+        noAlloc(t, 100, [GoFunc("TestAllocations.func4")] (nint _) => {
             if (typʗ1.Field(0).Index[0] != 0) {
                 throw panic("wrong field index");
             }
@@ -4332,8 +4268,8 @@ public static void TestIndex(ж<Δtesting.T> t) {
     if (v != xs[3]) {
         t.Errorf("xs.Index(3) = %v; expected %v", v, xs[3]);
     }
-    var xa = new byte[]{10, 20, 30, 40, 50, 60, 70, 80}.array();
-    v = ValueOf(xa).Index(2).Interface()._<byte>();
+    var xa = array<byte>([10, 20, 30, 40, 50, 60, 70, 80]);
+    v = ValueOf(xa.Clone()).Index(2).Interface()._<byte>();
     if (v != xa[2]) {
         t.Errorf("xa.Index(2) = %v; expected %v", v, xa[2]);
     }
@@ -4356,7 +4292,7 @@ public static void TestSlice(ж<Δtesting.T> t) {
     if (!DeepEqual(v[0..5], xs[3..])) {
         t.Errorf("xs.Slice(3, 5)[0:5] = %v", v[0..5]);
     }
-    ref var xa = ref heap<array<nint>>(new nint[]{10, 20, 30, 40, 50, 60, 70, 80}.array(), out var Ꮡxa);
+    ref var xa = ref heap<array<nint>>(array<nint>([10, 20, 30, 40, 50, 60, 70, 80]), out var Ꮡxa);
     v = ValueOf(Ꮡxa).Elem().Slice(2, 5).Interface()._<slice<nint>>();
     if (len(v) != 3) {
         t.Errorf("len(xa.Slice(2, 5)) = %d", len(v));
@@ -4400,17 +4336,17 @@ public static void TestSlice3(ж<Δtesting.T> t) {
         t.Errorf("xs.Slice3(3, 5, 7)[0:4] = %v", v[0..4]);
     }
     ref var rv = ref heap<Δreflect.Value>(ValueOf(Ꮡxs).Elem(), out var Ꮡrv);
-    shouldPanic(slice3ˢ, () => {
+    shouldPanic(slice3ˢ, [GoFunc("TestSlice3.func1")] () => {
         Ꮡrv.Value.Slice3(1, 2, 1);
     });
-    shouldPanic(slice3ˢ, () => {
+    shouldPanic(slice3ˢ, [GoFunc("TestSlice3.func2")] () => {
         Ꮡrv.Value.Slice3(1, 1, 11);
     });
-    shouldPanic(slice3ˢ, () => {
+    shouldPanic(slice3ˢ, [GoFunc("TestSlice3.func3")] () => {
         Ꮡrv.Value.Slice3(2, 2, 1);
     });
 
-    ref var xa = ref heap<array<nint>>(new nint[]{10, 20, 30, 40, 50, 60, 70, 80}.array(), out var Ꮡxa);
+    ref var xa = ref heap<array<nint>>(array<nint>([10, 20, 30, 40, 50, 60, 70, 80]), out var Ꮡxa);
     v = ValueOf(Ꮡxa).Elem().Slice3(2, 5, 6).Interface()._<slice<nint>>();
     if (len(v) != 3) {
         t.Errorf("len(xa.Slice(2, 5, 6)) = %d", len(v));
@@ -4422,19 +4358,19 @@ public static void TestSlice3(ж<Δtesting.T> t) {
         t.Errorf("xs.Slice(2, 5, 6)[0:4] = %v", v[0..4]);
     }
     rv = ValueOf(Ꮡxa).Elem();
-    shouldPanic(slice3ˢ, () => {
+    shouldPanic(slice3ˢ, [GoFunc("TestSlice3.func4")] () => {
         Ꮡrv.Value.Slice3(1, 2, 1);
     });
-    shouldPanic(slice3ˢ, () => {
+    shouldPanic(slice3ˢ, [GoFunc("TestSlice3.func5")] () => {
         Ꮡrv.Value.Slice3(1, 1, 11);
     });
-    shouldPanic(slice3ˢ, () => {
+    shouldPanic(slice3ˢ, [GoFunc("TestSlice3.func6")] () => {
         Ꮡrv.Value.Slice3(2, 2, 1);
     });
 
     ref var s = ref heap<@string>(helloWorldˢ, out var Ꮡs);
     rv = ValueOf(Ꮡs).Elem();
-    shouldPanic(slice3ˢ, () => {
+    shouldPanic(slice3ˢ, [GoFunc("TestSlice3.func7")] () => {
         Ꮡrv.Value.Slice3(1, 2, 3);
     });
 
@@ -4456,27 +4392,27 @@ private static readonly @string setCapˢᵇ = "SetCap"u8;
 
 public static void TestSetLenCap(ж<Δtesting.T> t) {
     ref var xs = ref heap<slice<nint>>(slice<nint>([1, 2, 3, 4, 5, 6, 7, 8]), out var Ꮡxs);
-    ref var xa = ref heap<array<nint>>(new nint[]{10, 20, 30, 40, 50, 60, 70, 80}.array(), out var Ꮡxa);
+    ref var xa = ref heap<array<nint>>(array<nint>([10, 20, 30, 40, 50, 60, 70, 80]), out var Ꮡxa);
 
     ref var vs = ref heap<Δreflect.Value>(ValueOf(Ꮡxs).Elem(), out var Ꮡvs);
     var vsʗ1 = vs;
-    shouldPanic(setLenˢ, () => {
+    shouldPanic(setLenˢ, [GoFunc("TestSetLenCap.func1")] () => {
         vsʗ1.SetLen(10);
     });
     var vsʗ2 = vs;
-    shouldPanic(setCapˢ, () => {
+    shouldPanic(setCapˢ, [GoFunc("TestSetLenCap.func2")] () => {
         vsʗ2.SetCap(10);
     });
     var vsʗ3 = vs;
-    shouldPanic(setLenˢ, () => {
+    shouldPanic(setLenˢ, [GoFunc("TestSetLenCap.func3")] () => {
         vsʗ3.SetLen(-1);
     });
     var vsʗ4 = vs;
-    shouldPanic(setCapˢ, () => {
+    shouldPanic(setCapˢ, [GoFunc("TestSetLenCap.func4")] () => {
         vsʗ4.SetCap(-1);
     });
     var vsʗ5 = vs;
-    shouldPanic(setCapˢ, () => {
+    shouldPanic(setCapˢ, [GoFunc("TestSetLenCap.func5")] () => {
         vsʗ5.SetCap(6);
     }); // smaller than len
     vs.SetLen(5);
@@ -4492,21 +4428,21 @@ public static void TestSetLenCap(ж<Δtesting.T> t) {
         t.Errorf("after SetCap(5), len, cap = %d, %d, want 5, 5", len(xs), cap(xs));
     }
     var vsʗ6 = vs;
-    shouldPanic(setCapˢ, () => {
+    shouldPanic(setCapˢ, [GoFunc("TestSetLenCap.func6")] () => {
         vsʗ6.SetCap(4);
     }); // smaller than len
     var vsʗ7 = vs;
-    shouldPanic(setLenˢ, () => {
+    shouldPanic(setLenˢ, [GoFunc("TestSetLenCap.func7")] () => {
         vsʗ7.SetLen(6);
     }); // bigger than cap
 
     ref var va = ref heap<Δreflect.Value>(ValueOf(Ꮡxa).Elem(), out var Ꮡva);
     var vaʗ1 = va;
-    shouldPanic(setLenˢ, () => {
+    shouldPanic(setLenˢ, [GoFunc("TestSetLenCap.func8")] () => {
         vaʗ1.SetLen(8);
     });
     var vaʗ2 = va;
-    shouldPanic(setCapˢ, () => {
+    shouldPanic(setCapˢ, [GoFunc("TestSetLenCap.func9")] () => {
         vaʗ2.SetCap(8);
     });
 }
@@ -4533,8 +4469,8 @@ public static void TestVariadic(ж<Δtesting.T> t) {
 }
 
 public static void TestFuncArg(ж<Δtesting.T> t) {
-    var f1 = (nint i, Func<nint, nint> f) => f(i);
-    var f2 = (nint i) => i + 1;
+    var f1 = [GoFunc("TestFuncArg.func1")] (nint i, Func<nint, nint> f) => f(i);
+    var f2 = [GoFunc("TestFuncArg.func2")] (nint i) => i + 1;
     var r = ValueOf((f1).OrTypedNilFunc()).Call(slice<Δreflect.Value>([ValueOf((nint)100), ValueOf((f2).OrTypedNilFunc())]));
     if (r[0].Int() != 101) {
         t.Errorf("function returned %d, want 101", r[0].Int());
@@ -4551,7 +4487,7 @@ public static void TestStructArg(ж<Δtesting.T> t) {
     uint32 gotB = default;
     TestStructArg_padded wantA = new TestStructArg_padded("3", 4);
     uint32 wantB = (uint32)5;
-    var f = (TestStructArg_padded a, uint32 b) => {
+    var f = [GoFunc("TestStructArg.func1")] (TestStructArg_padded a, uint32 b) => {
         (ᏑgotA.Value, gotB) = (a, b);
     };
     ValueOf((f).OrTypedNilFunc()).Call(slice<Δreflect.Value>([ValueOf(wantA), ValueOf(wantB)]));
@@ -4606,10 +4542,10 @@ internal partial struct TestBytes_SB /*[]TestBytes_B*/;
 internal partial struct TestBytes_AB /*[4]TestBytes_B*/;
 
 public static void TestBytes(ж<Δtesting.T> t) {
-    shouldPanic(onIntValueˢ, () => {
+    shouldPanic(onIntValueˢ, [GoFunc("TestBytes.func1")] () => {
         ValueOf((nint)0).Bytes();
     });
-    shouldPanic(ofNonByteSliceˢ, () => {
+    shouldPanic(ofNonByteSliceˢ, [GoFunc("TestBytes.func2")] () => {
         ValueOf(slice<@string>([])).Bytes();
     });
     var x = new TestBytes_S(new byte[]{1, 2, 3, 4}.slice());
@@ -4621,15 +4557,15 @@ public static void TestBytes(ж<Δtesting.T> t) {
         t.Errorf("ValueOf(%p).Bytes() = %p", Ꮡ(x, 0), Ꮡ(y, 0));
     }
     ref var a = ref heap<TestBytes_A>(new TestBytes_A(new byte[]{1, 2, 3, 4}.array()), out var Ꮡa);
-    shouldPanic(unaddressableˢ, () => {
-        ValueOf(Ꮡa.Value).Bytes();
+    shouldPanic(unaddressableˢ, [GoFunc("TestBytes.func3")] () => {
+        ValueOf(Ꮡa.Value.Clone()).Bytes();
     });
-    shouldPanic(onPtrValueˢ, () => {
+    shouldPanic(onPtrValueˢ, [GoFunc("TestBytes.func4")] () => {
         ValueOf(Ꮡa).Bytes();
     });
     var b = ValueOf(Ꮡa).Elem().Bytes();
     if (!bytes.Equal(a[..], y)) {
-        t.Fatalf("ValueOf(%v).Bytes() = %v", a, b);
+        t.Fatalf("ValueOf(%v).Bytes() = %v", a.Clone(), b);
     }
     if (Ꮡa.at<byte>(0) != Ꮡ(b, 0)) {
         t.Errorf("ValueOf(%p).Bytes() = %p", Ꮡa.at<byte>(0), Ꮡ(b, 0));
@@ -4660,12 +4596,8 @@ partial struct Private {
     public nint Z;
 }
 
-} partial class reflect_testᴛPrivate {
-
-internal static void m(this ref Private p) {
+internal static void m⁔(/*this*/ ref Private p) {
 }
-
-} partial class reflect_test_package {
 
 partial struct @private {
     public nint Z;
@@ -4675,12 +4607,8 @@ partial struct @private {
     public slice<Private> T;
 }
 
-} partial class reflect_testᴛprivate {
-
-internal static void P(this ref @private p) {
+internal static void P⁔(/*this*/ ref @private p) {
 }
-
-} partial class reflect_test_package {
 
 partial struct Public {
     public nint X;
@@ -4688,12 +4616,8 @@ partial struct Public {
     /*embed*/ internal @private @private;
 }
 
-} partial class reflect_testᴛPublic {
-
-public static void M(this ref Public p) {
+internal static void M⁔(/*this*/ ref Public p) {
 }
-
-} partial class reflect_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string interfaceˢ2 => ref interfaceˢ2ᵇ;
@@ -4733,23 +4657,23 @@ public static void TestUnexported(ж<Δtesting.T> t) {
     isValid(v.Elem().FieldByName("x"));
     isValid(v.Elem().FieldByName("y"));
     var vʗ1 = v;
-    shouldPanic(interfaceˢ2, () => {
+    shouldPanic(interfaceˢ2, [GoFunc("TestUnexported.func1")] () => {
         vʗ1.Elem().Field(0).Interface();
     });
     var vʗ2 = v;
-    shouldPanic(interfaceˢ2, () => {
+    shouldPanic(interfaceˢ2, [GoFunc("TestUnexported.func2")] () => {
         vʗ2.Elem().Field(1).Interface();
     });
     var vʗ3 = v;
-    shouldPanic(interfaceˢ2, () => {
+    shouldPanic(interfaceˢ2, [GoFunc("TestUnexported.func3")] () => {
         vʗ3.Elem().FieldByName("x").Interface();
     });
     var vʗ4 = v;
-    shouldPanic(interfaceˢ2, () => {
+    shouldPanic(interfaceˢ2, [GoFunc("TestUnexported.func4")] () => {
         vʗ4.Elem().FieldByName("y").Interface();
     });
     var vʗ5 = v;
-    shouldPanic(methodˢ, () => {
+    shouldPanic(methodˢ, [GoFunc("TestUnexported.func5")] () => {
         vʗ5.Type().Method(0);
     });
 }
@@ -4783,233 +4707,229 @@ internal partial struct TestSetPanic_T /*dyn*/ {
 }
 
 public static void TestSetPanic(ж<Δtesting.T> t) {
-    void ok(Action f) {
+    [GoFunc("TestSetPanic.func1")] void ok(Action f) {
         f();
     }
-    void bad(Action f) {
+    [GoFunc("TestSetPanic.func2")] void bad(Action f) {
         shouldPanic(setˢ, f);
     }
-    void clear(Δreflect.Value vΔ1) {
+    [GoFunc("TestSetPanic.func3")] void clear(Δreflect.Value vΔ1) {
         vΔ1.Set(Zero(vΔ1.Type()));
     }
 
     // not addressable
     ref var v = ref heap<Δreflect.Value>(ValueOf(new TestSetPanic_T()), out var Ꮡv);
     var clearʗ1 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func4")] () => {
         clearʗ1(Ꮡv.Value.Field(0));
     }); // .X
     var clearʗ2 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func5")] () => {
         clearʗ2(Ꮡv.Value.Field(1));
     }); // .t1
     var clearʗ3 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func6")] () => {
         clearʗ3(Ꮡv.Value.Field(1).Field(0));
     }); // .t1.Y
     var clearʗ4 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func7")] () => {
         clearʗ4(Ꮡv.Value.Field(1).Field(1));
     }); // .t1.t0
     var clearʗ5 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func8")] () => {
         clearʗ5(Ꮡv.Value.Field(1).Field(1).Field(0));
     }); // .t1.t0.W
     var clearʗ6 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func9")] () => {
         clearʗ6(Ꮡv.Value.Field(2));
     }); // .T2
     var clearʗ7 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func10")] () => {
         clearʗ7(Ꮡv.Value.Field(2).Field(0));
     }); // .T2.Z
     var clearʗ8 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func11")] () => {
         clearʗ8(Ꮡv.Value.Field(2).Field(1));
     }); // .T2.namedT0
     var clearʗ9 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func12")] () => {
         clearʗ9(Ꮡv.Value.Field(2).Field(1).Field(0));
     }); // .T2.namedT0.W
     var clearʗ10 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func13")] () => {
         clearʗ10(Ꮡv.Value.Field(3));
     }); // .NamedT1
     var clearʗ11 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func14")] () => {
         clearʗ11(Ꮡv.Value.Field(3).Field(0));
     }); // .NamedT1.Y
     var clearʗ12 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func15")] () => {
         clearʗ12(Ꮡv.Value.Field(3).Field(1));
     }); // .NamedT1.t0
     var clearʗ13 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func16")] () => {
         clearʗ13(Ꮡv.Value.Field(3).Field(1).Field(0));
     }); // .NamedT1.t0.W
     var clearʗ14 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func17")] () => {
         clearʗ14(Ꮡv.Value.Field(4));
     }); // .NamedT2
     var clearʗ15 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func18")] () => {
         clearʗ15(Ꮡv.Value.Field(4).Field(0));
     }); // .NamedT2.Z
     var clearʗ16 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func19")] () => {
         clearʗ16(Ꮡv.Value.Field(4).Field(1));
     }); // .NamedT2.namedT0
     var clearʗ17 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func20")] () => {
         clearʗ17(Ꮡv.Value.Field(4).Field(1).Field(0));
     }); // .NamedT2.namedT0.W
     var clearʗ18 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func21")] () => {
         clearʗ18(Ꮡv.Value.Field(5));
     }); // .namedT1
     var clearʗ19 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func22")] () => {
         clearʗ19(Ꮡv.Value.Field(5).Field(0));
     }); // .namedT1.Y
     var clearʗ20 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func23")] () => {
         clearʗ20(Ꮡv.Value.Field(5).Field(1));
     }); // .namedT1.t0
     var clearʗ21 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func24")] () => {
         clearʗ21(Ꮡv.Value.Field(5).Field(1).Field(0));
     }); // .namedT1.t0.W
     var clearʗ22 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func25")] () => {
         clearʗ22(Ꮡv.Value.Field(6));
     }); // .namedT2
     var clearʗ23 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func26")] () => {
         clearʗ23(Ꮡv.Value.Field(6).Field(0));
     }); // .namedT2.Z
     var clearʗ24 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func27")] () => {
         clearʗ24(Ꮡv.Value.Field(6).Field(1));
     }); // .namedT2.namedT0
     var clearʗ25 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func28")] () => {
         clearʗ25(Ꮡv.Value.Field(6).Field(1).Field(0));
     }); // .namedT2.namedT0.W
 
     // addressable
     v = ValueOf(Ꮡ(new TestSetPanic_T())).Elem();
     var clearʗ26 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func29")] () => {
         clearʗ26(Ꮡv.Value.Field(0));
     }); // .X
     var clearʗ27 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func30")] () => {
         clearʗ27(Ꮡv.Value.Field(1));
     }); // .t1
     var clearʗ28 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func31")] () => {
         clearʗ28(Ꮡv.Value.Field(1).Field(0));
     }); // .t1.Y
     var clearʗ29 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func32")] () => {
         clearʗ29(Ꮡv.Value.Field(1).Field(1));
     }); // .t1.t0
     var clearʗ30 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func33")] () => {
         clearʗ30(Ꮡv.Value.Field(1).Field(1).Field(0));
     }); // .t1.t0.W
     var clearʗ31 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func34")] () => {
         clearʗ31(Ꮡv.Value.Field(2));
     }); // .T2
     var clearʗ32 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func35")] () => {
         clearʗ32(Ꮡv.Value.Field(2).Field(0));
     }); // .T2.Z
     var clearʗ33 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func36")] () => {
         clearʗ33(Ꮡv.Value.Field(2).Field(1));
     }); // .T2.namedT0
     var clearʗ34 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func37")] () => {
         clearʗ34(Ꮡv.Value.Field(2).Field(1).Field(0));
     }); // .T2.namedT0.W
     var clearʗ35 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func38")] () => {
         clearʗ35(Ꮡv.Value.Field(3));
     }); // .NamedT1
     var clearʗ36 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func39")] () => {
         clearʗ36(Ꮡv.Value.Field(3).Field(0));
     }); // .NamedT1.Y
     var clearʗ37 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func40")] () => {
         clearʗ37(Ꮡv.Value.Field(3).Field(1));
     }); // .NamedT1.t0
     var clearʗ38 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func41")] () => {
         clearʗ38(Ꮡv.Value.Field(3).Field(1).Field(0));
     }); // .NamedT1.t0.W
     var clearʗ39 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func42")] () => {
         clearʗ39(Ꮡv.Value.Field(4));
     }); // .NamedT2
     var clearʗ40 = clear;
-    ok(() => {
+    ok([GoFunc("TestSetPanic.func43")] () => {
         clearʗ40(Ꮡv.Value.Field(4).Field(0));
     }); // .NamedT2.Z
     var clearʗ41 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func44")] () => {
         clearʗ41(Ꮡv.Value.Field(4).Field(1));
     }); // .NamedT2.namedT0
     var clearʗ42 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func45")] () => {
         clearʗ42(Ꮡv.Value.Field(4).Field(1).Field(0));
     }); // .NamedT2.namedT0.W
     var clearʗ43 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func46")] () => {
         clearʗ43(Ꮡv.Value.Field(5));
     }); // .namedT1
     var clearʗ44 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func47")] () => {
         clearʗ44(Ꮡv.Value.Field(5).Field(0));
     }); // .namedT1.Y
     var clearʗ45 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func48")] () => {
         clearʗ45(Ꮡv.Value.Field(5).Field(1));
     }); // .namedT1.t0
     var clearʗ46 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func49")] () => {
         clearʗ46(Ꮡv.Value.Field(5).Field(1).Field(0));
     }); // .namedT1.t0.W
     var clearʗ47 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func50")] () => {
         clearʗ47(Ꮡv.Value.Field(6));
     }); // .namedT2
     var clearʗ48 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func51")] () => {
         clearʗ48(Ꮡv.Value.Field(6).Field(0));
     }); // .namedT2.Z
     var clearʗ49 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func52")] () => {
         clearʗ49(Ꮡv.Value.Field(6).Field(1));
     }); // .namedT2.namedT0
     var clearʗ50 = clear;
-    bad(() => {
+    bad([GoFunc("TestSetPanic.func53")] () => {
         clearʗ50(Ꮡv.Value.Field(6).Field(1).Field(0));
     }); // .namedT2.namedT0.W
 }
 
 partial struct timp /*num:nint*/;
 
-} partial class reflect_testᴛtimp {
-
-internal static void W(this timp t) { }
-internal static void Y(this timp t) { }
-internal static void w(this timp t) { }
-internal static void y(this timp t) { }
-
-} partial class reflect_test_package {
+internal static void W⁔(/*this*/ timp t) { }
+internal static void Y⁔(/*this*/ timp t) { }
+internal static void w⁔(/*this*/ timp t) { }
+internal static void y⁔(/*this*/ timp t) { }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string callˢ => ref callˢᵇ;
@@ -5042,16 +4962,16 @@ internal partial struct TestCallPanic_T /*dyn*/ {
 }
 
 public static void TestCallPanic(ж<Δtesting.T> t) {
-    void ok(Action f) {
+    [GoFunc("TestCallPanic.func1")] void ok(Action f) {
         f();
     }
-    void badCall(Action f) {
+    [GoFunc("TestCallPanic.func2")] void badCall(Action f) {
         shouldPanic(callˢ, f);
     }
-    void badMethod(Action f) {
+    [GoFunc("TestCallPanic.func3")] void badMethod(Action f) {
         shouldPanic(methodˢ, f);
     }
-    void call(Δreflect.Value vΔ1) {
+    [GoFunc("TestCallPanic.func4")] void call(Δreflect.Value vΔ1) {
         vΔ1.Call(default);
     }
 
@@ -5059,168 +4979,168 @@ public static void TestCallPanic(ж<Δtesting.T> t) {
     ref var v = ref heap<Δreflect.Value>(ValueOf(new TestCallPanic_T(i, i, i, i, new TestCallPanic_T2(i, i), i, i, new TestCallPanic_T2(i, i))), out var Ꮡv);
     var callʗ1 = call;
     var vʗ1 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func5")] () => {
         callʗ1(vʗ1.Field(0).Method(0));
     }); // .t0.W
     var callʗ2 = call;
     var vʗ2 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func6")] () => {
         callʗ2(vʗ2.Field(0).Elem().Method(0));
     }); // .t0.W
     var callʗ3 = call;
     var vʗ3 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func7")] () => {
         callʗ3(vʗ3.Field(0).Method(1));
     }); // .t0.w
     var callʗ4 = call;
     var vʗ4 = v;
-    badMethod(() => {
+    badMethod([GoFunc("TestCallPanic.func8")] () => {
         callʗ4(vʗ4.Field(0).Elem().Method(2));
     }); // .t0.w
     var callʗ5 = call;
     var vʗ5 = v;
-    ok(() => {
+    ok([GoFunc("TestCallPanic.func9")] () => {
         callʗ5(vʗ5.Field(1).Method(0));
     }); // .T1.Y
     var callʗ6 = call;
     var vʗ6 = v;
-    ok(() => {
+    ok([GoFunc("TestCallPanic.func10")] () => {
         callʗ6(vʗ6.Field(1).Elem().Method(0));
     }); // .T1.Y
     var callʗ7 = call;
     var vʗ7 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func11")] () => {
         callʗ7(vʗ7.Field(1).Method(1));
     }); // .T1.y
     var callʗ8 = call;
     var vʗ8 = v;
-    badMethod(() => {
+    badMethod([GoFunc("TestCallPanic.func12")] () => {
         callʗ8(vʗ8.Field(1).Elem().Method(2));
     }); // .T1.y
 
     var callʗ9 = call;
     var vʗ9 = v;
-    ok(() => {
+    ok([GoFunc("TestCallPanic.func13")] () => {
         callʗ9(vʗ9.Field(2).Method(0));
     }); // .NamedT0.W
     var callʗ10 = call;
     var vʗ10 = v;
-    ok(() => {
+    ok([GoFunc("TestCallPanic.func14")] () => {
         callʗ10(vʗ10.Field(2).Elem().Method(0));
     }); // .NamedT0.W
     var callʗ11 = call;
     var vʗ11 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func15")] () => {
         callʗ11(vʗ11.Field(2).Method(1));
     }); // .NamedT0.w
     var callʗ12 = call;
     var vʗ12 = v;
-    badMethod(() => {
+    badMethod([GoFunc("TestCallPanic.func16")] () => {
         callʗ12(vʗ12.Field(2).Elem().Method(2));
     }); // .NamedT0.w
 
     var callʗ13 = call;
     var vʗ13 = v;
-    ok(() => {
+    ok([GoFunc("TestCallPanic.func17")] () => {
         callʗ13(vʗ13.Field(3).Method(0));
     }); // .NamedT1.Y
     var callʗ14 = call;
     var vʗ14 = v;
-    ok(() => {
+    ok([GoFunc("TestCallPanic.func18")] () => {
         callʗ14(vʗ14.Field(3).Elem().Method(0));
     }); // .NamedT1.Y
     var callʗ15 = call;
     var vʗ15 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func19")] () => {
         callʗ15(vʗ15.Field(3).Method(1));
     }); // .NamedT1.y
     var callʗ16 = call;
     var vʗ16 = v;
-    badMethod(() => {
+    badMethod([GoFunc("TestCallPanic.func20")] () => {
         callʗ16(vʗ16.Field(3).Elem().Method(3));
     }); // .NamedT1.y
 
     var callʗ17 = call;
     var vʗ17 = v;
-    ok(() => {
+    ok([GoFunc("TestCallPanic.func21")] () => {
         callʗ17(vʗ17.Field(4).Field(0).Method(0));
     }); // .NamedT2.T1.Y
     var callʗ18 = call;
     var vʗ18 = v;
-    ok(() => {
+    ok([GoFunc("TestCallPanic.func22")] () => {
         callʗ18(vʗ18.Field(4).Field(0).Elem().Method(0));
     }); // .NamedT2.T1.W
     var callʗ19 = call;
     var vʗ19 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func23")] () => {
         callʗ19(vʗ19.Field(4).Field(1).Method(0));
     }); // .NamedT2.t0.W
     var callʗ20 = call;
     var vʗ20 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func24")] () => {
         callʗ20(vʗ20.Field(4).Field(1).Elem().Method(0));
     }); // .NamedT2.t0.W
 
     var callʗ21 = call;
     var vʗ21 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func25")] () => {
         callʗ21(vʗ21.Field(5).Method(0));
     }); // .namedT0.W
     var callʗ22 = call;
     var vʗ22 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func26")] () => {
         callʗ22(vʗ22.Field(5).Elem().Method(0));
     }); // .namedT0.W
     var callʗ23 = call;
     var vʗ23 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func27")] () => {
         callʗ23(vʗ23.Field(5).Method(1));
     }); // .namedT0.w
     var callʗ24 = call;
     var vʗ24 = v;
-    badMethod(() => {
+    badMethod([GoFunc("TestCallPanic.func28")] () => {
         callʗ24(vʗ24.Field(5).Elem().Method(2));
     }); // .namedT0.w
 
     var callʗ25 = call;
     var vʗ25 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func29")] () => {
         callʗ25(vʗ25.Field(6).Method(0));
     }); // .namedT1.Y
     var callʗ26 = call;
     var vʗ26 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func30")] () => {
         callʗ26(vʗ26.Field(6).Elem().Method(0));
     }); // .namedT1.Y
     var callʗ27 = call;
     var vʗ27 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func31")] () => {
         callʗ27(vʗ27.Field(6).Method(0));
     }); // .namedT1.y
     var callʗ28 = call;
     var vʗ28 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func32")] () => {
         callʗ28(vʗ28.Field(6).Elem().Method(0));
     }); // .namedT1.y
 
     var callʗ29 = call;
     var vʗ29 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func33")] () => {
         callʗ29(vʗ29.Field(7).Field(0).Method(0));
     }); // .namedT2.T1.Y
     var callʗ30 = call;
     var vʗ30 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func34")] () => {
         callʗ30(vʗ30.Field(7).Field(0).Elem().Method(0));
     }); // .namedT2.T1.W
     var callʗ31 = call;
     var vʗ31 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func35")] () => {
         callʗ31(vʗ31.Field(7).Field(1).Method(0));
     }); // .namedT2.t0.W
     var callʗ32 = call;
     var vʗ32 = v;
-    badCall(() => {
+    badCall([GoFunc("TestCallPanic.func36")] () => {
         callʗ32(vʗ32.Field(7).Field(1).Elem().Method(0));
     }); // .namedT2.t0.W
 }
@@ -5312,167 +5232,167 @@ private static readonly @string callOfReflectValueUintOnˢᵇ = "call of reflect
 public static void TestValuePanic(ж<Δtesting.T> t) {
     var vo = ValueOf;
     var voʗ1 = vo;
-    shouldPanic(reflectValueAddrOfˢ, () => {
+    shouldPanic(reflectValueAddrOfˢ, [GoFunc("TestValuePanic.func1")] () => {
         voʗ1((nint)0).Addr();
     });
     var voʗ2 = vo;
-    shouldPanic(callOfReflectValueBoolOnˢ, () => {
+    shouldPanic(callOfReflectValueBoolOnˢ, [GoFunc("TestValuePanic.func2")] () => {
         voʗ2(0.0D).Bool();
     });
     var voʗ3 = vo;
-    shouldPanic(callOfReflectValueBytesˢ, () => {
+    shouldPanic(callOfReflectValueBytesˢ, [GoFunc("TestValuePanic.func3")] () => {
         voʗ3((@string)""u8).Bytes();
     });
     var voʗ4 = vo;
-    shouldPanic(callOfReflectValueCallOnˢ, () => {
+    shouldPanic(callOfReflectValueCallOnˢ, [GoFunc("TestValuePanic.func4")] () => {
         voʗ4(true).Call(default);
     });
     var voʗ5 = vo;
-    shouldPanic(callOfReflectValueˢ, () => {
+    shouldPanic(callOfReflectValueˢ, [GoFunc("TestValuePanic.func5")] () => {
         voʗ5((nint)0).CallSlice(default);
     });
     var voʗ6 = vo;
-    shouldPanic(callOfReflectValueCloseˢ, () => {
+    shouldPanic(callOfReflectValueCloseˢ, [GoFunc("TestValuePanic.func6")] () => {
         voʗ6((@string)""u8).Close();
     });
     var voʗ7 = vo;
-    shouldPanic(callOfReflectValueˢ2, () => {
+    shouldPanic(callOfReflectValueˢ2, [GoFunc("TestValuePanic.func7")] () => {
         voʗ7(0.0D).Complex();
     });
     var voʗ8 = vo;
-    shouldPanic(callOfReflectValueElemOnˢ, () => {
+    shouldPanic(callOfReflectValueElemOnˢ, [GoFunc("TestValuePanic.func8")] () => {
         voʗ8(false).Elem();
     });
     var voʗ9 = vo;
-    shouldPanic(callOfReflectValueFieldˢ, () => {
+    shouldPanic(callOfReflectValueFieldˢ, [GoFunc("TestValuePanic.func9")] () => {
         voʗ9((nint)0).Field(0);
     });
     var voʗ10 = vo;
-    shouldPanic(callOfReflectValueFloatˢ, () => {
+    shouldPanic(callOfReflectValueFloatˢ, [GoFunc("TestValuePanic.func10")] () => {
         voʗ10((@string)""u8).Float();
     });
     var voʗ11 = vo;
-    shouldPanic(callOfReflectValueIndexˢ, () => {
+    shouldPanic(callOfReflectValueIndexˢ, [GoFunc("TestValuePanic.func11")] () => {
         voʗ11(0.0D).Index(0);
     });
     var voʗ12 = vo;
-    shouldPanic(callOfReflectValueIntOnˢ, () => {
+    shouldPanic(callOfReflectValueIntOnˢ, [GoFunc("TestValuePanic.func12")] () => {
         voʗ12(false).Int();
     });
     var voʗ13 = vo;
-    shouldPanic(callOfReflectValueIsNilˢ, () => {
+    shouldPanic(callOfReflectValueIsNilˢ, [GoFunc("TestValuePanic.func13")] () => {
         voʗ13((nint)0).IsNil();
     });
     var voʗ14 = vo;
-    shouldPanic(callOfReflectValueLenOnˢ, () => {
+    shouldPanic(callOfReflectValueLenOnˢ, [GoFunc("TestValuePanic.func14")] () => {
         voʗ14(false).Len();
     });
     var voʗ15 = vo;
-    shouldPanic(callOfReflectValueˢ3, () => {
+    shouldPanic(callOfReflectValueˢ3, [GoFunc("TestValuePanic.func15")] () => {
         voʗ15(0.0D).MapIndex(voʗ15(0.0D));
     });
     var voʗ16 = vo;
-    shouldPanic(callOfReflectValueˢ4, () => {
+    shouldPanic(callOfReflectValueˢ4, [GoFunc("TestValuePanic.func16")] () => {
         voʗ16((@string)""u8).MapKeys();
     });
     var voʗ17 = vo;
-    shouldPanic(callOfReflectValueˢ5, () => {
+    shouldPanic(callOfReflectValueˢ5, [GoFunc("TestValuePanic.func17")] () => {
         voʗ17((nint)0).MapRange();
     });
     var voʗ18 = vo;
-    shouldPanic(callOfReflectValueMethodˢ, () => {
+    shouldPanic(callOfReflectValueMethodˢ, [GoFunc("TestValuePanic.func18")] () => {
         voʗ18(default).Method(0);
     });
     var voʗ19 = vo;
-    shouldPanic(callOfReflectValueˢ6, () => {
+    shouldPanic(callOfReflectValueˢ6, [GoFunc("TestValuePanic.func19")] () => {
         voʗ19((@string)""u8).NumField();
     });
     var voʗ20 = vo;
-    shouldPanic(callOfReflectValueˢ7, () => {
+    shouldPanic(callOfReflectValueˢ7, [GoFunc("TestValuePanic.func20")] () => {
         voʗ20(default).NumMethod();
     });
     var voʗ21 = vo;
-    shouldPanic(callOfReflectValueˢ8, () => {
+    shouldPanic(callOfReflectValueˢ8, [GoFunc("TestValuePanic.func21")] () => {
         voʗ21((float64)0D).OverflowComplex(0D);
     });
     var voʗ22 = vo;
-    shouldPanic(callOfReflectValueˢ9, () => {
+    shouldPanic(callOfReflectValueˢ9, [GoFunc("TestValuePanic.func22")] () => {
         voʗ22((int64)0).OverflowFloat(0D);
     });
     var voʗ23 = vo;
-    shouldPanic(callOfReflectValueˢ10, () => {
+    shouldPanic(callOfReflectValueˢ10, [GoFunc("TestValuePanic.func23")] () => {
         voʗ23((uint64)0).OverflowInt(0);
     });
     var voʗ24 = vo;
-    shouldPanic(callOfReflectValueˢ11, () => {
+    shouldPanic(callOfReflectValueˢ11, [GoFunc("TestValuePanic.func24")] () => {
         voʗ24((complex64)0F).OverflowUint(0);
     });
     var voʗ25 = vo;
-    shouldPanic(callOfReflectValueRecvOnˢ, () => {
+    shouldPanic(callOfReflectValueRecvOnˢ, [GoFunc("TestValuePanic.func25")] () => {
         voʗ25((@string)""u8).Recv();
     });
     var voʗ26 = vo;
-    shouldPanic(callOfReflectValueSendOnˢ, () => {
+    shouldPanic(callOfReflectValueSendOnˢ, [GoFunc("TestValuePanic.func26")] () => {
         voʗ26(true).Send(voʗ26(true));
     });
     var voʗ27 = vo;
-    shouldPanic(valueOfTypeStringIsNotˢ, () => {
+    shouldPanic(valueOfTypeStringIsNotˢ, [GoFunc("TestValuePanic.func27")] () => {
         voʗ27(@new<bool>()).Elem().Set(voʗ27((@string)""u8));
     });
     var voʗ28 = vo;
-    shouldPanic(callOfReflectValueˢ12, () => {
+    shouldPanic(callOfReflectValueˢ12, [GoFunc("TestValuePanic.func28")] () => {
         voʗ28(@new<@string>()).Elem().SetBool(false);
     });
     var voʗ29 = vo;
-    shouldPanic(reflectValueSetBytesˢ, () => {
+    shouldPanic(reflectValueSetBytesˢ, [GoFunc("TestValuePanic.func29")] () => {
         voʗ29((@string)""u8).SetBytes(default);
     });
     var voʗ30 = vo;
-    shouldPanic(callOfReflectValueSetCapˢ, () => {
+    shouldPanic(callOfReflectValueSetCapˢ, [GoFunc("TestValuePanic.func30")] () => {
         voʗ30(@new<@string>()).Elem().SetCap(0);
     });
     var voʗ31 = vo;
-    shouldPanic(callOfReflectValueˢ13, () => {
+    shouldPanic(callOfReflectValueˢ13, [GoFunc("TestValuePanic.func31")] () => {
         voʗ31(@new<@string>()).Elem().SetComplex(0D);
     });
     var voʗ32 = vo;
-    shouldPanic(callOfReflectValueˢ14, () => {
+    shouldPanic(callOfReflectValueˢ14, [GoFunc("TestValuePanic.func32")] () => {
         voʗ32(@new<@string>()).Elem().SetFloat(0D);
     });
     var voʗ33 = vo;
-    shouldPanic(callOfReflectValueSetIntˢ, () => {
+    shouldPanic(callOfReflectValueSetIntˢ, [GoFunc("TestValuePanic.func33")] () => {
         voʗ33(@new<@string>()).Elem().SetInt(0);
     });
     var voʗ34 = vo;
-    shouldPanic(callOfReflectValueSetLenˢ, () => {
+    shouldPanic(callOfReflectValueSetLenˢ, [GoFunc("TestValuePanic.func34")] () => {
         voʗ34(@new<@string>()).Elem().SetLen(0);
     });
     var voʗ35 = vo;
-    shouldPanic(callOfReflectValueˢ15, () => {
+    shouldPanic(callOfReflectValueˢ15, [GoFunc("TestValuePanic.func35")] () => {
         voʗ35(@new<nint>()).Elem().SetString(""u8);
     });
     var voʗ36 = vo;
-    shouldPanic(reflectValueSetUintUsingˢ, () => {
+    shouldPanic(reflectValueSetUintUsingˢ, [GoFunc("TestValuePanic.func36")] () => {
         voʗ36(0.0D).SetUint(0);
     });
     var voʗ37 = vo;
-    shouldPanic(callOfReflectValueSliceˢ, () => {
+    shouldPanic(callOfReflectValueSliceˢ, [GoFunc("TestValuePanic.func37")] () => {
         voʗ37(true).Slice(1, 2);
     });
     var voʗ38 = vo;
-    shouldPanic(callOfReflectValueSlice3ˢ, () => {
+    shouldPanic(callOfReflectValueSlice3ˢ, [GoFunc("TestValuePanic.func38")] () => {
         voʗ38((nint)0).Slice3(1, 2, 3);
     });
     var voʗ39 = vo;
-    shouldPanic(callOfReflectValueˢ16, () => {
+    shouldPanic(callOfReflectValueˢ16, [GoFunc("TestValuePanic.func39")] () => {
         voʗ39(true).TryRecv();
     });
     var voʗ40 = vo;
-    shouldPanic(callOfReflectValueˢ17, () => {
+    shouldPanic(callOfReflectValueˢ17, [GoFunc("TestValuePanic.func40")] () => {
         voʗ40((@string)""u8).TrySend(voʗ40((@string)""u8));
     });
     var voʗ41 = vo;
-    shouldPanic(callOfReflectValueUintOnˢ, () => {
+    shouldPanic(callOfReflectValueUintOnˢ, [GoFunc("TestValuePanic.func41")] () => {
         voʗ41(0.0D).Uint();
     });
 }
@@ -5481,43 +5401,38 @@ public static void TestValuePanic(ж<Δtesting.T> t) {
 internal static ref readonly @string reflectˢ => ref reflectˢᵇ;
 private static readonly @string reflectˢᵇ = "reflect"u8;
 
-internal static void shouldPanic(@string expect, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover();
-            if (r == nil) {
-                throw panic("did not panic");
+internal static void shouldPanic(@string expect, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("shouldPanic.func1")] () => {
+        var r = recover();
+        if (r == nil) {
+            throw panic("did not panic");
+        }
+        if (expect != ""u8) {
+            @string s = default;
+            switch (r.type()) {
+            case @string rΔ1: {
+                s = rΔ1;
+                break;
             }
-            if (expect != ""u8) {
-                @string s = default;
-                switch (r.type()) {
-                case @string rΔ1: {
-                    s = rΔ1;
-                    break;
-                }
-                case ж<Δreflect.ValueError> rΔ1: {
-                    s = rΔ1.Error();
-                    break;
-                }
-                default: {
-                    var rΔ1 = r;
-                    throw panic(fmt.Sprintf("panicked with unexpected type %T"u8, rΔ1));
-                    break;
-                }}
-                if (!strings.HasPrefix(s, reflectˢ)) {
-                    throw panic(@"panic string does not start with ""reflect"": " + s);
-                }
-                if (!strings.Contains(s, expect)) {
-                    throw panic(@"panic string does not contain """ + expect + @""": " + s);
-                }
+            case ж<Δreflect.ValueError> rΔ1: {
+                s = rΔ1.Error();
+                break;
             }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            default: {
+                var rΔ1 = r;
+                throw panic(fmt.Sprintf("panicked with unexpected type %T"u8, rΔ1));
+                break;
+            }}
+            if (!strings.HasPrefix(s, reflectˢ)) {
+                throw panic(@"panic string does not start with ""reflect"": " + s);
+            }
+            if (!strings.Contains(s, expect)) {
+                throw panic(@"panic string does not contain """ + expect + @""": " + s);
+            }
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void isNonNil(any x) {
     if (x == nil) {
@@ -5594,7 +5509,7 @@ partial struct MyBytes /*[]byte*/;
 partial struct MyBytesArray0 /*[0]byte*/;
 partial struct MyBytesArray /*[4]byte*/;
 partial struct MyRunes /*[]int32*/;
-// type MyFunc is a methodless func type — rendered inline as its base delegate
+public delegate void MyFunc();
 partial struct MyByte /*num:byte*/;
 
 partial struct IntChan /*chan nint*/;
@@ -5909,34 +5824,34 @@ internal static slice<convertTestsᴛ1> convertTests = slice<convertTestsᴛ1>([
     // slice to array
     new(V(slice<byte>(default)), V(new byte[]{}.array())),
     new(V(slice<byte>([])), V(new byte[]{}.array())),
-    new(V(slice<byte>([1])), V(new byte[]{1}.array())),
-    new(V(slice<byte>([1, 2])), V(new byte[]{1, 2}.array())),
-    new(V(slice<byte>([1, 2, 3])), V(new byte[]{1, 2, 3}.array())),
+    new(V(slice<byte>([1])), V(array<byte>([1]))),
+    new(V(slice<byte>([1, 2])), V(array<byte>([1, 2]))),
+    new(V(slice<byte>([1, 2, 3])), V(array<byte>([1, 2, 3]))),
     new(V((MyBytes)slice<byte>(default)), V(new byte[]{}.array())),
     new(V(new MyBytes(new byte[]{}.slice())), V(new byte[]{}.array())),
-    new(V(new MyBytes(new byte[]{1}.slice())), V(new byte[]{1}.array())),
-    new(V(new MyBytes(new byte[]{1, 2}.slice())), V(new byte[]{1, 2}.array())),
-    new(V(new MyBytes(new byte[]{1, 2, 3}.slice())), V(new byte[]{1, 2, 3}.array())),
+    new(V(new MyBytes(new byte[]{1}.slice())), V(array<byte>([1]))),
+    new(V(new MyBytes(new byte[]{1, 2}.slice())), V(array<byte>([1, 2]))),
+    new(V(new MyBytes(new byte[]{1, 2, 3}.slice())), V(array<byte>([1, 2, 3]))),
     new(V(slice<byte>(default)), V(new MyBytesArray0(new byte[]{}.array()))),
     new(V(slice<byte>([])), V((MyBytesArray0)new byte[]{}.array())),
-    new(V(slice<byte>([1, 2, 3, 4])), V(((MyBytesArray)new byte[]{1, 2, 3, 4}.array()))),
+    new(V(slice<byte>([1, 2, 3, 4])), V((MyBytesArray)array<byte>([1, 2, 3, 4]))),
     new(V(new MyBytes(new byte[]{}.slice())), V((MyBytesArray0)new byte[]{}.array())),
-    new(V(new MyBytes(new byte[]{5, 6, 7, 8}.slice())), V(((MyBytesArray)new byte[]{5, 6, 7, 8}.array()))),
+    new(V(new MyBytes(new byte[]{5, 6, 7, 8}.slice())), V((MyBytesArray)array<byte>([5, 6, 7, 8]))),
     new(V(slice<MyByte>([])), V(new MyByte[]{}.array())),
-    new(V(slice<MyByte>([1, 2])), V(new MyByte[]{1, 2}.array())),
+    new(V(slice<MyByte>([1, 2])), V(array<MyByte>([1, 2]))),
 
     // slice to array pointer
     new(V(slice<byte>(default)), V(ж<array<byte>>.NilBoxOfDims(0L))),
     new(V(slice<byte>([])), V(Ꮡ(new array<byte>(0)))),
-    new(V(slice<byte>([7])), V(Ꮡ(new byte[]{7}.array()))),
+    new(V(slice<byte>([7])), V(Ꮡ(array<byte>([7])))),
     new(V((MyBytes)slice<byte>(default)), V(ж<array<byte>>.NilBoxOfDims(0L))),
     new(V((MyBytes)slice<byte>([])), V(Ꮡ(new array<byte>(0)))),
-    new(V((MyBytes)slice<byte>([9])), V(Ꮡ(new byte[]{9}.array()))),
+    new(V((MyBytes)slice<byte>([9])), V(Ꮡ(array<byte>([9])))),
     new(V(slice<byte>(default)), V((MyBytesArrayPtr0)nil)),
     new(V(slice<byte>([])), V(new MyBytesArrayPtr0(Ꮡ(new array<byte>(0))))),
-    new(V(slice<byte>([1, 2, 3, 4])), V(new MyBytesArrayPtr(Ꮡ(new byte[]{1, 2, 3, 4}.array())))),
+    new(V(slice<byte>([1, 2, 3, 4])), V(new MyBytesArrayPtr(Ꮡ(array<byte>([1, 2, 3, 4]))))),
     new(V((MyBytes)slice<byte>([])), V(new MyBytesArrayPtr0(Ꮡ(new array<byte>(0))))),
-    new(V((MyBytes)slice<byte>([5, 6, 7, 8])), V(new MyBytesArrayPtr(Ꮡ(new byte[]{5, 6, 7, 8}.array())))),
+    new(V((MyBytes)slice<byte>([5, 6, 7, 8])), V(new MyBytesArrayPtr(Ꮡ(array<byte>([5, 6, 7, 8]))))),
 
     new(V(slice<byte>(default)), V(ж<MyBytesArray0>.NilBoxOfDims(0L))),
     new(V(slice<byte>([])), V(Ꮡ(new MyBytesArray0(new array<byte>(0))))),
@@ -5959,8 +5874,8 @@ internal static slice<convertTestsᴛ1> convertTests = slice<convertTestsᴛ1>([
     new(V(new Empty()), V(new Empty())),
     new(V(new MyBytes(new byte[]{}.slice())), V(slice<byte>([]))),
     new(V(slice<byte>([])), V(new MyBytes(new byte[]{}.slice()))),
-    new(V(((Action)(default)).OrTypedNilFunc()), V((default(Action)!).OrTypedNilFunc())),
-    new(V((default(Action)!).OrTypedNilFunc()), V(((Action)(default)).OrTypedNilFunc())),
+    new(V(((Action)(default)).OrTypedNilFunc()), V((default(MyFunc)!).OrTypedNilFunc())),
+    new(V((default(MyFunc)!).OrTypedNilFunc()), V(((Action)(default)).OrTypedNilFunc())),
 
     // structs with different tags
     new(V(new iᴛ1()), V(new iᴛ2())),
@@ -6079,7 +5994,7 @@ public static void TestConvert(ж<Δtesting.T> t) {
 
         all[t1] = true;
         all[t2] = true;
-        canConvert[new Δreflect.Type[]{t1, t2}.array()] = true;
+        canConvert[array<Δreflect.Type>([t1, t2])] = true;
 
         // vout1 represents the in value converted to the in type.
         var v1 = tt.@in;
@@ -6141,7 +6056,7 @@ public static void TestConvert(ж<Δtesting.T> t) {
     // things like 'int64' converting to '*int'.
     foreach (var (t1, _) in all) {
         foreach (var (t2, _) in all) {
-            var expectOK = AreEqual(t1, t2) || canConvert[new Δreflect.Type[]{t1, t2}.array()] || t2.Kind() == Interface && t2.NumMethod() == 0;
+            var expectOK = AreEqual(t1, t2) || canConvert[array<Δreflect.Type>([t1, t2])] || t2.Kind() == Interface && t2.NumMethod() == 0;
             var ok = t1.ConvertibleTo(t2); if (ok != expectOK) {
                 t.Errorf("(%s).ConvertibleTo(%s) = %v, want %v", t1, t2, ok, expectOK);
             }
@@ -6168,24 +6083,26 @@ public static void TestConvertPanic(ж<Δtesting.T> t) {
     }
     var ptʗ1 = pt;
     var vʗ1 = v;
-    shouldPanic(reflectCannotConvertˢ, () => {
+    shouldPanic(reflectCannotConvertˢ, [GoFunc("TestConvertPanic.func1")] () => {
         _ = vʗ1.Convert(ptʗ1);
     });
 
-    if (v.CanConvert(pt.Elem())) {
+    var evalᴛ1 = pt.Elem();
+    if (v.CanConvert(evalᴛ1)) {
         t.Errorf("slice with length 4 should not be convertible to [8]byte");
     }
     var ptʗ2 = pt;
     var vʗ2 = v;
-    shouldPanic(reflectCannotConvertˢ2, () => {
-        _ = vʗ2.Convert(ptʗ2.Elem());
+    shouldPanic(reflectCannotConvertˢ2, [GoFunc("TestConvertPanic.func2")] () => {
+        var evalᴛ2 = ptʗ2.Elem();
+        _ = vʗ2.Convert(evalᴛ2);
     });
 }
 
 public static void TestConvertSlice2Array(ж<Δtesting.T> t) {
     var s = new slice<nint>(4);
     var p = new nint[]{}.array(4);
-    var pt = TypeOf(p);
+    var pt = TypeOf(p.Clone());
     var ov = ValueOf(s);
     var v = ov.Convert(pt);
     // Converting a slice to non-empty array needs to return
@@ -6434,10 +6351,10 @@ internal partial struct TestArrayOf_T /*num:nint*/;
 
 public static void TestArrayOf(ж<Δtesting.T> t) {
     // check construction and use of type not in binary
-    var tests = slice<TestArrayOf_tests>([
+    var tests = new TestArrayOf_tests[]{
         new(
             n: 0,
-            value: (nint i) => {
+            value: [GoFunc("TestArrayOf.func1")] (nint i) => {
                 return (TestArrayOf_Tint)i;
             },
             comparable: true,
@@ -6445,7 +6362,7 @@ public static void TestArrayOf(ж<Δtesting.T> t) {
         ),
         new(
             n: 10,
-            value: (nint i) => {
+            value: [GoFunc("TestArrayOf.func2")] (nint i) => {
                 return (TestArrayOf_Tintᴛ1)i;
             },
             comparable: true,
@@ -6453,7 +6370,7 @@ public static void TestArrayOf(ж<Δtesting.T> t) {
         ),
         new(
             n: 10,
-            value: (nint i) => {
+            value: [GoFunc("TestArrayOf.func3")] (nint i) => {
                 return (TestArrayOf_Tfloat)(float64)i;
             },
             comparable: true,
@@ -6461,7 +6378,7 @@ public static void TestArrayOf(ж<Δtesting.T> t) {
         ),
         new(
             n: 10,
-            value: (nint i) => {
+            value: [GoFunc("TestArrayOf.func4")] (nint i) => {
                 return (TestArrayOf_Tstring)strconv.Itoa(i);
             },
             comparable: true,
@@ -6469,7 +6386,7 @@ public static void TestArrayOf(ж<Δtesting.T> t) {
         ),
         new(
             n: 10,
-            value: (nint i) => {
+            value: [GoFunc("TestArrayOf.func5")] (nint i) => {
                 return new TestArrayOf_Tstruct(i);
             },
             comparable: true,
@@ -6477,7 +6394,7 @@ public static void TestArrayOf(ж<Δtesting.T> t) {
         ),
         new(
             n: 10,
-            value: (nint i) => {
+            value: [GoFunc("TestArrayOf.func6")] (nint i) => {
                 return slice<TestArrayOf_Tintᴛ2>([(TestArrayOf_Tintᴛ2)i]);
             },
             comparable: false,
@@ -6485,23 +6402,23 @@ public static void TestArrayOf(ж<Δtesting.T> t) {
         ),
         new(
             n: 10,
-            value: (nint i) => {
-                return new TestArrayOf_Tintᴛ3[]{(TestArrayOf_Tintᴛ3)i}.array();
+            value: [GoFunc("TestArrayOf.func7")] (nint i) => {
+                return array<TestArrayOf_Tintᴛ3>([(TestArrayOf_Tintᴛ3)i]);
             },
             comparable: true,
             want: "[[0] [1] [2] [3] [4] [5] [6] [7] [8] [9]]"
         ),
         new(
             n: 10,
-            value: (nint i) => {
-                return new TestArrayOf_Tstructᴛ1(new nint[]{i}.array());
+            value: [GoFunc("TestArrayOf.func8")] (nint i) => {
+                return new TestArrayOf_Tstructᴛ1(array<nint>([i]));
             },
             comparable: true,
             want: "[{[0]} {[1]} {[2]} {[3]} {[4]} {[5]} {[6]} {[7]} {[8]} {[9]}]"
         ),
         new(
             n: 10,
-            value: (nint i) => {
+            value: [GoFunc("TestArrayOf.func9")] (nint i) => {
                 return new TestArrayOf_Tstructᴛ2([i]);
             },
             comparable: false,
@@ -6509,7 +6426,7 @@ public static void TestArrayOf(ж<Δtesting.T> t) {
         ),
         new(
             n: 10,
-            value: (nint i) => {
+            value: [GoFunc("TestArrayOf.func10")] (nint i) => {
                 return new TestArrayOf_TstructUV(i, i);
             },
             comparable: true,
@@ -6517,13 +6434,13 @@ public static void TestArrayOf(ж<Δtesting.T> t) {
         ),
         new(
             n: 10,
-            value: (nint i) => {
+            value: [GoFunc("TestArrayOf.func11")] (nint i) => {
                 return new TestArrayOf_TstructUVᴛ1(i, (float64)i);
             },
             comparable: true,
             want: "[{0 0} {1 1} {2 2} {3 3} {4 4} {5 5} {6 6} {7 7} {8 8} {9 9}]"
         )
-    ]);
+    }.slice();
 
     foreach (var (_, table) in range(tests)) {
         var at = ArrayOf(table.n, TypeOf(table.value(0)));
@@ -6584,7 +6501,7 @@ public static void TestArrayOfGC(ж<Δtesting.T> t) {
     }
     Δruntime.GC();
 
-    x = move2heap(xᴷ, x);
+    x = builtin.move2heap(xᴷ, x);
     foreach (var (i, xi) in range(x)) {
         var v = ValueOf(xi);
         for (nint j = 0; j < v.Len(); j++) {
@@ -6611,7 +6528,7 @@ public static void TestArrayOfAlg(ж<Δtesting.T> t) {
     at = ArrayOf(6, TypeOf(slice<nint>(default)));
     v1 = New(at).Elem();
     var v1ʗ1 = v1;
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestArrayOfAlg.func1")] () => {
         _ = AreEqual(v1ʗ1.Interface(), v1ʗ1.Interface());
     });
 }
@@ -6704,7 +6621,7 @@ private static readonly @string reflectNegativeLengthˢᵇ = "reflect: negative 
 // Ensure passing in negative lengths panics.
 // See https://golang.org/issue/43603
 public static void TestArrayOfPanicOnNegativeLength(ж<Δtesting.T> t) {
-    shouldPanic(reflectNegativeLengthˢ, () => {
+    shouldPanic(reflectNegativeLengthˢ, [GoFunc("TestArrayOfPanicOnNegativeLength.func1")] () => {
         ArrayOf(-1, TypeOf((byte)0));
     });
 }
@@ -6743,29 +6660,24 @@ public static void TestSliceOf(ж<Δtesting.T> t) {
 internal static readonly object sliceSizeDoesNotOverflowˢ = (@string)"slice size does not overflow"u8;
 internal static readonly object sliceOverflowDoesNotˢ = (@string)"slice overflow does not panic"u8;
 
-public static void TestSliceOverflow(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // check that MakeSlice panics when size of slice overflows uint
-        UntypedFloat S = 1e6;
-        nuint s = (nuint)S;
-        nuint l = (unchecked((nuint)(18446744073709551615UL))) / s + 1;
-        if (l * s >= s) {
-            t.Fatal(sliceSizeDoesNotOverflowˢ);
-        }
-        array<byte> x = new(1000000); /* S */
-        var st = SliceOf(TypeOf(x));
-        defer(() => {
-            var err = recover();
-            if (err == nil) {
-                t.Fatal(sliceOverflowDoesNotˢ);
-            }
-        }, ref ᒐ);
-        MakeSlice(st, (nint)l, (nint)l);
+public static void TestSliceOverflow(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // check that MakeSlice panics when size of slice overflows uint
+    UntypedFloat S = 1e6;
+    nuint s = (nuint)S;
+    nuint l = (unchecked((nuint)(18446744073709551615UL))) / s + 1;
+    if (l * s >= s) {
+        t.Fatal(sliceSizeDoesNotOverflowˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    array<byte> x = new(1000000); /* S */
+    var st = SliceOf(TypeOf(x.Clone()));
+    defer([GoFunc("TestSliceOverflow.func1")] () => {
+        var err = recover();
+        if (err == nil) {
+            t.Fatal(sliceOverflowDoesNotˢ);
+        }
+    }, ref ᒐ);
+    MakeSlice(st, (nint)l, (nint)l);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial class TestSliceOfGC_T /*ж<uintptr>*/;
 
@@ -6787,7 +6699,7 @@ public static void TestSliceOfGC(ж<Δtesting.T> t) {
     }
     Δruntime.GC();
 
-    x = move2heap(xᴷ, x);
+    x = builtin.move2heap(xᴷ, x);
     foreach (var (i, xi) in range(x)) {
         var v = ValueOf(xi);
         for (nint j = 0; j < v.Len(); j++) {
@@ -6811,7 +6723,7 @@ private static readonly @string structStrᶜᵇ = @"struct { φ string; ValidNam
 
 public static void TestStructOfFieldName(ж<Δtesting.T> t) {
     // invalid field name "1nvalid"
-    shouldPanic(hasInvalidNameˢ, () => {
+    shouldPanic(hasInvalidNameˢ, [GoFunc("TestStructOfFieldName.func1")] () => {
         StructOf(slice<Δreflect.StructField>([
             new(Name: "Valid", Type: TypeOf((@string)""u8)),
             new(Name: "1nvalid", Type: TypeOf((@string)""u8))
@@ -6819,7 +6731,7 @@ public static void TestStructOfFieldName(ж<Δtesting.T> t) {
     });
 
     // invalid field name "+"
-    shouldPanic(hasInvalidNameˢ, () => {
+    shouldPanic(hasInvalidNameˢ, [GoFunc("TestStructOfFieldName.func2")] () => {
         StructOf(slice<Δreflect.StructField>([
             new(Name: "Val1d", Type: TypeOf((@string)""u8)),
             new(Name: "+", Type: TypeOf((@string)""u8))
@@ -6827,7 +6739,7 @@ public static void TestStructOfFieldName(ж<Δtesting.T> t) {
     });
 
     // no field name
-    shouldPanic(hasNoNameˢ, () => {
+    shouldPanic(hasNoNameˢ, [GoFunc("TestStructOfFieldName.func3")] () => {
         StructOf(slice<Δreflect.StructField>([
             new(Name: "", Type: TypeOf((@string)""u8))
         ]));
@@ -6976,19 +6888,19 @@ public static void TestStructOf(ж<Δtesting.T> t) {
     }
 
     // check duplicate names
-    shouldPanic(duplicateFieldˢ, () => {
+    shouldPanic(duplicateFieldˢ, [GoFunc("TestStructOf.func1")] () => {
         StructOf(slice<Δreflect.StructField>([
             new(Name: "string", PkgPath: "p", Type: TypeOf((@string)""u8)),
             new(Name: "string", PkgPath: "p", Type: TypeOf((@string)""u8))
         ]));
     });
-    shouldPanic(hasNoNameˢ, () => {
+    shouldPanic(hasNoNameˢ, [GoFunc("TestStructOf.func2")] () => {
         StructOf(slice<Δreflect.StructField>([
             new(Type: TypeOf((@string)""u8)),
             new(Name: "string", PkgPath: "p", Type: TypeOf((@string)""u8))
         ]));
     });
-    shouldPanic(hasNoNameˢ, () => {
+    shouldPanic(hasNoNameˢ, [GoFunc("TestStructOf.func3")] () => {
         StructOf(slice<Δreflect.StructField>([
             new(Type: TypeOf((@string)""u8)),
             new(Type: TypeOf((@string)""u8))
@@ -7025,23 +6937,18 @@ internal partial struct TestStructOfExportRules_tests /*dyn*/ {
 }
 
 public static void TestStructOfExportRules(ж<Δtesting.T> t) {
-    void testPanic(nint i, bool mustPanic, Action f) {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var err = recover();
-                if (err == nil && mustPanic) {
-                    t.Errorf("test-%d did not panic", i);
-                }
-                if (err != nil && !mustPanic) {
-                    t.Errorf("test-%d panicked: %v\n", i, err);
-                }
-            }, ref ᒐ);
-            f();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    [GoFunc("TestStructOfExportRules.func1")] void testPanic(nint i, bool mustPanic, Action f) { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestStructOfExportRules.func1.1")] () => {
+            var err = recover();
+            if (err == nil && mustPanic) {
+                t.Errorf("test-%d did not panic", i);
+            }
+            if (err != nil && !mustPanic) {
+                t.Errorf("test-%d panicked: %v\n", i, err);
+            }
+        }, ref ᒐ);
+        f();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     var tests = slice<TestStructOfExportRules_tests>([
         new(
@@ -7157,7 +7064,7 @@ public static void TestStructOfExportRules(ж<Δtesting.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        testPanic(i, test.mustPanic, () => {
+        testPanic(i, test.mustPanic, [GoFunc("TestStructOfExportRules.func2")] () => {
             var typ = StructOf([testʗ1.field]);
             if (typ == nil) {
                 t.Errorf("test-%d: error creating struct type", i);
@@ -7204,13 +7111,13 @@ public static void TestStructOfGC(ж<Δtesting.T> t) {
     }
     Δruntime.GC();
 
-    x = move2heap(xᴷ, x);
+    x = builtin.move2heap(xᴷ, x);
     foreach (var (i, xi) in range(x)) {
         var v = ValueOf(xi);
         for (nint j = 0; j < v.NumField(); j++) {
             var k = v.Field(j).Elem().Interface();
             if (!AreEqual(k, (uintptr)(i * n + j))) {
-                t.Errorf("lost x[%d].%c = %d, want %d", i, LiteralByteAt("XY"u8, j), k, i * n + j);
+                t.Errorf("lost x[%d].%c = %d, want %d", i, builtin.LiteralByteAt("XY"u8, j), k, i * n + j);
             }
         }
     }
@@ -7231,7 +7138,7 @@ public static void TestStructOfAlg(ж<Δtesting.T> t) {
     st = StructOf(slice<Δreflect.StructField>([new(Name: "X", Tag: (@string)"x", Type: TypeOf(slice<nint>(default)))]));
     v1 = New(st).Elem();
     var v1ʗ1 = v1;
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestStructOfAlg.func1")] () => {
         _ = AreEqual(v1ʗ1.Interface(), v1ʗ1.Interface());
     });
 }
@@ -7434,40 +7341,24 @@ public static void TestStructOfDirectIface(ж<Δtesting.T> t) {
 
 partial struct StructI /*num:nint*/;
 
-} partial class reflect_testᴛStructI {
-
-public static nint Get(this StructI i) { return (nint)i; }
-
-} partial class reflect_test_package {
+internal static nint Get⁔(/*this*/ StructI i) { return (nint)i; }
 
 partial struct StructIPtr /*num:nint*/;
 
-} partial class reflect_testᴛStructIPtr {
-
-public static nint Get(this ref StructIPtr i) { return (nint)(i); }
-public static void Set(this ж<StructIPtr> Ꮡi, nint v) { (Ꮡi.Reinterpret<StructIPtr, nint>()).Value = v; }
-
-} partial class reflect_test_package {
+internal static nint Get⁔(/*this*/ ref StructIPtr i) { return (nint)(i); }
+internal static void Set⁔(/*this*/ ж<StructIPtr> Ꮡi, nint v) { (Ꮡi.Reinterpret<StructIPtr, nint>()).Value = v; }
 
 partial struct SettableStruct {
     public nint SettableField;
 }
 
-} partial class reflect_testᴛSettableStruct {
-
-public static void Set(this ref SettableStruct p, nint v) { p.SettableField = v; }
-
-} partial class reflect_test_package {
+internal static void Set⁔(/*this*/ ref SettableStruct p, nint v) { p.SettableField = v; }
 
 partial struct SettablePointer {
     public ж<nint> SettableField;
 }
 
-} partial class reflect_testᴛSettablePointer {
-
-public static void Set(this ref SettablePointer p, nint v) { p.SettableField.Value = v; }
-
-} partial class reflect_test_package {
+internal static void Set⁔(/*this*/ ref SettablePointer p, nint v) { p.SettableField.Value = v; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string getˢ => ref getˢᵇ;
@@ -7490,7 +7381,7 @@ internal partial struct TestStructOfWithInterface_tests /*dyn*/ {
 
 public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
     UntypedInt want = 42;
-    var tests = slice<TestStructOfWithInterface_tests>([
+    var tests = new TestStructOfWithInterface_tests[]{
         new(
             name: "StructI",
             typ: TypeOf((StructI)want),
@@ -7500,7 +7391,7 @@ public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
         new(
             name: "StructI",
             typ: PointerTo(TypeOf((StructI)want)),
-            val: ValueOf(func(any () => {
+            val: ValueOf(func([GoFunc("TestStructOfWithInterface.func1")] any () => {
                 ref var v = ref heap<StructI>((StructI)want, out var Ꮡv);
                 return Ꮡv;
             })()),
@@ -7509,7 +7400,7 @@ public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
         new(
             name: "StructIPtr",
             typ: PointerTo(TypeOf((StructIPtr)want)),
-            val: ValueOf(func(any () => {
+            val: ValueOf(func([GoFunc("TestStructOfWithInterface.func2")] any () => {
                 ref var v = ref heap<StructIPtr>((StructIPtr)want, out var Ꮡv);
                 return Ꮡv;
             })()),
@@ -7526,17 +7417,18 @@ public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
         //	val:  ValueOf(StructI(want)),
         //	impl: true,
         // },
-    ]);
+    }.slice();
 
     foreach (var (i, table) in range(tests)) {
         for (nint jᴛ1 = 0; jᴛ1 < 2; jᴛ1++) {
             var j = jᴛ1;
             ref var fieldsΔ1 = ref heap<slice<Δreflect.StructField>>(out var ᏑfieldsΔ1);
             if (j == 1) {
+                var evalᴛ1 = TypeOf((nint)0);
                 fieldsΔ1 = append(fieldsΔ1, new StructField(
                     Name: "Dummy",
                     PkgPath: "",
-                    Type: TypeOf((nint)0)
+                    Type: evalᴛ1
                 ));
             }
             fieldsΔ1 = append(fieldsΔ1, new StructField(
@@ -7553,19 +7445,14 @@ public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
             // When those issues are fixed, this test of panic
             // should be removed.
             if (j == 1 && table.impl) {
-                func(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(() => {
-                            var err = recover(); if (err == nil) {
-                                t.Errorf("test-%d-%d did not panic", i, j);
-                            }
-                        }, ref ᒐ);
-                        _ = StructOf(ᏑfieldsΔ1.ValueSlot);
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                })();
+                func([GoFunc("TestStructOfWithInterface.func3")] () => { GoFrame ᒐ = default; try {
+                    defer([GoFunc("TestStructOfWithInterface.func3.1")] () => {
+                        var err = recover(); if (err == nil) {
+                            t.Errorf("test-%d-%d did not panic", i, j);
+                        }
+                    }, ref ᒐ);
+                    _ = StructOf(ᏑfieldsΔ1.ValueSlot);
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
                 continue;
             }
 
@@ -7594,7 +7481,8 @@ public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
             var fct = rvΔ1.MethodByName(getˢ);
             var @out = fct.Call(default);
             if (!DeepEqual(@out[0].Interface(), (nint)(want))) {
-                t.Errorf("test-%d-%d: x.Get()=%v. want=%v\n", i, j, @out[0].Interface(), (nint)(want));
+                var evalᴛ2 = @out[0].Interface();
+                t.Errorf("test-%d-%d: x.Get()=%v. want=%v\n", i, j, evalᴛ2, (nint)(want));
             }
         }
     }
@@ -7609,7 +7497,7 @@ public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
     var rt = StructOf(fields);
     ref var rv = ref heap<Δreflect.Value>(New(rt).Elem(), out var Ꮡrv);
     // This should panic since the pointer is nil.
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestStructOfWithInterface.func4")] () => {
         Ꮡrv.Value.Interface()._<TestStructOfWithInterface_IfaceSet>().Set(want);
     });
 
@@ -7624,7 +7512,7 @@ public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
     rt = StructOf(fields);
     rv = New(rt).Elem();
     // This should panic since the pointer is nil.
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestStructOfWithInterface.func5")] () => {
         Ꮡrv.Value.Interface()._<TestStructOfWithInterface_IfaceSet>().Set(want);
     });
 
@@ -7646,7 +7534,7 @@ public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
     // With the current implementation this is expected to panic.
     // Ideally it should work and we should be able to see a panic
     // if we call the Set method.
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestStructOfWithInterface.func6")] () => {
         StructOf(Ꮡfields.ValueSlot);
     });
 
@@ -7667,7 +7555,7 @@ public static void TestStructOfWithInterface(ж<Δtesting.T> t) {
     // With the current implementation this is expected to panic.
     // Ideally it should work and we should be able to call the
     // Set and Get methods.
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestStructOfWithInterface.func7")] () => {
         StructOf(Ꮡfields.ValueSlot);
     });
 }
@@ -7705,7 +7593,7 @@ public static void TestStructOfDifferentPkgPath(ж<Δtesting.T> t) {
         )
     ]);
     var fieldsʗ1 = fields;
-    shouldPanic(differentPkgPathˢ, () => {
+    shouldPanic(differentPkgPathˢ, [GoFunc("TestStructOfDifferentPkgPath.func1")] () => {
         StructOf(fieldsʗ1);
     });
 }
@@ -7727,7 +7615,7 @@ public static void TestStructOfTooLarge(ж<Δtesting.T> t) {
         new(Name: "F2", Type: ArrayOf((nint)((~(uintptr)0 >> 1) - 1), t1))
     ]));
 
-    var tests = new TestStructOfTooLarge_test[]{
+    var tests = array<TestStructOfTooLarge_test>([
         new(
             shouldPanic: false, // 2^64-1, ok
             fields: slice<Δreflect.StructField>([
@@ -7764,40 +7652,35 @@ public static void TestStructOfTooLarge(ж<Δtesting.T> t) {
                 new(Name: "F2", Type: bigType)
             ]
         )
-    }.array();
+    ]);
 
     foreach (var (i, vᴛ1) in range(tests.ΔRangeSnapshot())) {
         ref var tt = ref heap(new TestStructOfTooLarge_test(), out var Ꮡtt);
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        func(() => {
-            GoFrame ᒐ = default;
-            try {
-                var ttʗ2 = ttʗ1;
-                defer(() => {
-                    var err = recover();
-                    if (!ttʗ2.shouldPanic) {
-                        if (err != nil) {
-                            t.Errorf("test %d should not panic, got %s", i, err);
-                        }
-                        return;
+        func([GoFunc("TestStructOfTooLarge.func1")] () => { GoFrame ᒐ = default; try {
+            var ttʗ2 = ttʗ1;
+            defer([GoFunc("TestStructOfTooLarge.func1.1")] () => {
+                var err = recover();
+                if (!ttʗ2.shouldPanic) {
+                    if (err != nil) {
+                        t.Errorf("test %d should not panic, got %s", i, err);
                     }
-                    if (err == nil) {
-                        t.Errorf("test %d expected to panic", i);
-                        return;
-                    }
-                    @string s = fmt.Sprintf("%s"u8, err);
-                    if (s != "reflect.StructOf: struct size would exceed virtual address space"u8) {
-                        t.Errorf("test %d wrong panic message: %s", i, s);
-                        return;
-                    }
-                }, ref ᒐ);
-                _ = StructOf(ttʗ1.fields);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })();
+                    return;
+                }
+                if (err == nil) {
+                    t.Errorf("test %d expected to panic", i);
+                    return;
+                }
+                @string s = fmt.Sprintf("%s"u8, err);
+                if (s != "reflect.StructOf: struct size would exceed virtual address space"u8) {
+                    t.Errorf("test %d wrong panic message: %s", i, s);
+                    return;
+                }
+            }, ref ᒐ);
+            _ = StructOf(ttʗ1.fields);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     }
 }
 
@@ -7907,7 +7790,7 @@ public static void TestChanOfGC(ж<Δtesting.T> t) {
     }
     Δruntime.GC();
 
-    x = move2heap(xᴷ, x);
+    x = builtin.move2heap(xᴷ, x);
     foreach (var (i, xi) in range(x)) {
         var v = ValueOf(xi).Elem();
         for (nint j = 0; j < n; j++) {
@@ -7947,7 +7830,7 @@ public static void TestMapOf(ж<Δtesting.T> t) {
     checkSameType(t, MapOf(TypeOf((TestMapOf_V)0D), TypeOf((TestMapOf_K)(@string)""u8)), (map<TestMapOf_V, TestMapOf_K>)default);
 
     // check that invalid key type panics
-    shouldPanic(invalidKeyTypeˢ, () => {
+    shouldPanic(invalidKeyTypeˢ, [GoFunc("TestMapOf.func1")] () => {
         MapOf(TypeOf(((Action)(default)).OrTypedNilFunc()), TypeOf(false));
     });
 }
@@ -7979,7 +7862,7 @@ public static void TestMapOfGCKeys(ж<Δtesting.T> t) {
     }
     Δruntime.GC();
 
-    x = move2heap(xᴷ, x);
+    x = builtin.move2heap(xᴷ, x);
     foreach (var (i, xi) in range(x)) {
         var v = ValueOf(xi).Elem();
         slice<nint> @out = default;
@@ -8047,7 +7930,7 @@ public static void TestMapOfGCValues(ж<Δtesting.T> t) {
     }
     Δruntime.GC();
 
-    x = move2heap(xᴷ, x);
+    x = builtin.move2heap(xᴷ, x);
     foreach (var (i, xi) in range(x)) {
         var v = ValueOf(xi).Elem();
         for (nint j = 0; j < n; j++) {
@@ -8092,13 +7975,16 @@ internal partial struct TestFuncOf_testCases /*dyn*/ {
 public static void TestFuncOf(ж<Δtesting.T> t) {
     var inᴷ = new stackAppend<Δreflect.Type>();
 
-    var fn = (slice<Δreflect.Value> args) => {
+    var fn = [GoFunc("TestFuncOf.func1")] (slice<Δreflect.Value> args) => {
         if (len(args) != 1) {
             t.Errorf("args == %v, want exactly one arg", args);
         } else if (!AreEqual(args[0].Type(), TypeOf((TestFuncOf_K)(@string)""u8))) {
-            t.Errorf("args[0] is type %v, want %v", args[0].Type(), TypeOf((TestFuncOf_K)(@string)""u8));
+            var evalᴛ1 = args[0].Type();
+            var evalᴛ2 = TypeOf((TestFuncOf_K)(@string)""u8);
+            t.Errorf("args[0] is type %v, want %v", evalᴛ1, evalᴛ2);
         } else if (args[0].String() != "gopher"u8) {
-            t.Errorf("args[0] = %q, want %q", args[0].String(), gopherˢ);
+            var evalᴛ3 = args[0].String();
+            t.Errorf("args[0] = %q, want %q", evalᴛ3, gopherˢ);
         }
         return slice<Δreflect.Value>([ValueOf((TestFuncOf_V)3.14D)]);
     };
@@ -8108,7 +7994,9 @@ public static void TestFuncOf(ж<Δtesting.T> t) {
     if (len(outs) != 1) {
         t.Fatalf("v.Call returned %v, want exactly one result", outs);
     } else if (!AreEqual(outs[0].Type(), TypeOf((TestFuncOf_V)0D))) {
-        t.Fatalf("c.Call[0] is type %v, want %v", outs[0].Type(), TypeOf((TestFuncOf_V)0D));
+        var evalᴛ4 = outs[0].Type();
+        var evalᴛ5 = TypeOf((TestFuncOf_V)0D);
+        t.Fatalf("c.Call[0] is type %v, want %v", evalᴛ4, evalᴛ5);
     }
     var f = outs[0].Float();
     if (f != 3.14D) {
@@ -8122,15 +8010,16 @@ public static void TestFuncOf(ж<Δtesting.T> t) {
         new(@in: slice<Δreflect.Type>([TypeOf((nint)0)]), @out: slice<Δreflect.Type>([TypeOf(false), TypeOf((@string)""u8)]), want: ((Func<nint, (bool, @string)>)(default)).OrTypedNilFunc())
     ]);
     foreach (var (_, tt) in range(testCases)) {
-        checkSameType(t, FuncOf(tt.@in, tt.@out, tt.variadic), tt.want);
+        var evalᴛ6 = FuncOf(tt.@in, tt.@out, tt.variadic);
+        checkSameType(t, evalᴛ6, tt.want);
     }
 
     // check that variadic requires last element be a slice.
     FuncOf(slice<Δreflect.Type>([TypeOf((nint)1), TypeOf((@string)""u8), SliceOf(TypeOf(false))]), default, true);
-    shouldPanic(mustBeSliceˢ, () => {
+    shouldPanic(mustBeSliceˢ, [GoFunc("TestFuncOf.func2")] () => {
         FuncOf(slice<Δreflect.Type>([TypeOf((nint)0), TypeOf((@string)""u8), TypeOf(false)]), default, true);
     });
-    shouldPanic(mustBeSliceˢ, () => {
+    shouldPanic(mustBeSliceˢ, [GoFunc("TestFuncOf.func3")] () => {
         FuncOf(default, default, true);
     });
 
@@ -8230,7 +8119,7 @@ public static void TestAllocsInterfaceBig(ж<Δtesting.T> t) {
     ref var v = ref heap<Δreflect.Value>(ValueOf(new S()), out var Ꮡv);
     {
         var vʗ1 = v;
-        var allocs = Δtesting.AllocsPerRun(100, () => {
+        var allocs = Δtesting.AllocsPerRun(100, [GoFunc("TestAllocsInterfaceBig.func1")] () => {
             vʗ1.Interface();
         }); if (allocs > 0D) {
             t.Error(allocsˢ, allocs);
@@ -8245,7 +8134,7 @@ public static void TestAllocsInterfaceSmall(ж<Δtesting.T> t) {
     ref var v = ref heap<Δreflect.Value>(ValueOf((int64)0), out var Ꮡv);
     {
         var vʗ1 = v;
-        var allocs = Δtesting.AllocsPerRun(100, () => {
+        var allocs = Δtesting.AllocsPerRun(100, [GoFunc("TestAllocsInterfaceSmall.func1")] () => {
             vʗ1.Interface();
         }); if (allocs > 0D) {
             t.Error(allocsˢ, allocs);
@@ -8307,9 +8196,7 @@ partial struct choice {
     internal nint max;
 }
 
-} partial class reflect_testᴛexhaustive {
-
-internal static bool Next(this ref exhaustive x) {
+internal static bool Next⁔(/*this*/ ref exhaustive x) {
     if (x.r == nil) {
         x.r = rand.New(rand.NewSource(time.Now().UnixNano()));
     }
@@ -8329,9 +8216,10 @@ internal static bool Next(this ref exhaustive x) {
     return false;
 }
 
-internal static nint Choose(this ref exhaustive x, nint max) {
+internal static nint Choose⁔(/*this*/ ref exhaustive x, nint max) {
     if (x.pos >= len(x.last)) {
-        x.last = append(x.last, new choice(x.r.Intn(max), 0, max));
+        var evalᴛ1 = x.r.Intn(max);
+        x.last = append(x.last, new choice(evalᴛ1, 0, max));
     }
     var c = Ꮡ(x.last, x.pos);
     x.pos++;
@@ -8341,11 +8229,9 @@ internal static nint Choose(this ref exhaustive x, nint max) {
     return rem((c.n + c.off), max);
 }
 
-internal static bool Maybe(this ref exhaustive x) {
+internal static bool Maybe⁔(/*this*/ ref exhaustive x) {
     return x.Choose(2) == 1;
 }
-
-} partial class reflect_test_package {
 
 public static slice<Δreflect.Value> GCFunc(slice<Δreflect.Value> args) {
     Δruntime.GC();
@@ -8353,7 +8239,7 @@ public static slice<Δreflect.Value> GCFunc(slice<Δreflect.Value> args) {
 }
 
 public static void TestReflectFuncTraceback(ж<Δtesting.T> t) {
-    var f = MakeFunc(TypeOf(() => {
+    var f = MakeFunc(TypeOf([GoFunc("TestReflectFuncTraceback.func1")] () => {
     }), GCFunc);
     f.Call([]);
 }
@@ -8377,7 +8263,7 @@ public static void TestSmallZero(ж<Δtesting.T> t) {
     var typ = TypeOf(new TestSmallZero_T(new byte[10].array()));
     {
         var typʗ1 = typ;
-        var allocs = Δtesting.AllocsPerRun(100, () => {
+        var allocs = Δtesting.AllocsPerRun(100, [GoFunc("TestSmallZero.func1")] () => {
             Zero(typʗ1);
         }); if (allocs > 0D) {
             t.Errorf("Creating small zero values caused %f allocs, want 0", allocs);
@@ -8388,7 +8274,7 @@ public static void TestSmallZero(ж<Δtesting.T> t) {
 public static void TestBigZero(ж<Δtesting.T> t) {
     UntypedInt size = /* 1 << 10 */ 1024;
     array<byte> v = new(1024); /* size */
-    var z = Zero(ValueOf(v).Type()).Interface()._<array<byte>>();
+    var z = Zero(ValueOf(v.Clone()).Type()).Interface()._<array<byte>>();
     for (nint i = 0; i < size; i++) {
         if (z[i] != 0) {
             t.Fatalf("Zero object not all zero, index %d", i);
@@ -8431,27 +8317,22 @@ internal partial struct TestFieldByIndexNil_T /*dyn*/ {
     /*embed*/ public ж<TestFieldByIndexNil_P> P;
 }
 
-public static void TestFieldByIndexNil(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var v = ValueOf(new TestFieldByIndexNil_T());
+public static void TestFieldByIndexNil(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var v = ValueOf(new TestFieldByIndexNil_T());
 
-        v.FieldByName("P"); // should be fine
+    v.FieldByName("P"); // should be fine
 
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Fatalf("no error");
-            } else if (!strings.Contains(fmt.Sprint(err), nilPointerToEmbeddedˢ)) {
-                t.Fatalf(@"err=%q, wanted error containing ""nil pointer to embedded struct""", err);
-            }
-        }, ref ᒐ);
-        v.FieldByName("F"); // should panic
+    defer([GoFunc("TestFieldByIndexNil.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Fatalf("no error");
+        } else if (!strings.Contains(fmt.Sprint(err), nilPointerToEmbeddedˢ)) {
+            t.Fatalf(@"err=%q, wanted error containing ""nil pointer to embedded struct""", err);
+        }
+    }, ref ᒐ);
+    v.FieldByName("F"); // should panic
 
-        t.Fatalf("did not panic");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    t.Fatalf("did not panic");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Given
 //	type Outer struct {
@@ -8504,9 +8385,7 @@ partial struct Inner {
     public uintptr P2;
 }
 
-} partial class reflect_testᴛInner {
-
-public static void M(this ж<Inner> Ꮡpi) {
+internal static void M⁔(/*this*/ ж<Inner> Ꮡpi) {
     ref var pi = ref Ꮡpi.DerefOrNull();
 
     // Clear references to pi so that the only way the
@@ -8522,8 +8401,6 @@ public static void M(this ж<Inner> Ꮡpi) {
     pi.P1 = 1;
     pi.P2 = (uintptr)Ꮡpi;
 }
-
-} partial class reflect_test_package {
 
 public static void TestCallMethodJump(ж<Δtesting.T> t) {
     // In reflect.Value.Call, trigger a garbage collection after reflect.call
@@ -8544,7 +8421,7 @@ internal partial struct TestCallArgLive_T /*dyn*/ { // pointerful aggregate
 }
 
 public static void TestCallArgLive(ж<Δtesting.T> t) {
-    var F = (TestCallArgLive_T tΔ1) => {
+    var F = [GoFunc("TestCallArgLive.func1")] (TestCallArgLive_T tΔ1) => {
         tΔ1.X.Value = "ok";
     };
 
@@ -8553,7 +8430,7 @@ public static void TestCallArgLive(ж<Δtesting.T> t) {
     reflect_internal_test_package.CallGC.Value = true;
 
     var x = @new<@string>();
-    Δruntime.SetFinalizer(x.OrTypedNil(), (ж<@string> p) => {
+    Δruntime.SetFinalizer(x.OrTypedNil(), [GoFunc("TestCallArgLive.func2")] (ж<@string> p) => {
         if (p.Value != "ok"u8) {
             t.Errorf("x dead prematurely");
         }
@@ -8567,7 +8444,7 @@ public static void TestCallArgLive(ж<Δtesting.T> t) {
 }
 
 public static void TestMakeFuncStackCopy(ж<Δtesting.T> t) {
-    var target = (slice<Δreflect.Value> @in) => {
+    var target = [GoFunc("TestMakeFuncStackCopy.func1")] (slice<Δreflect.Value> @in) => {
         Δruntime.GC();
         useStack(16);
         return slice<Δreflect.Value>([ValueOf((nint)9)]);
@@ -8594,11 +8471,7 @@ internal static void useStack(nint n) {
 partial struct Impl {
 }
 
-} partial class reflect_testᴛImpl {
-
-public static void F(this Impl _) { }
-
-} partial class reflect_test_package {
+internal static void F⁔(/*this*/ Impl _) { }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object reflectTestImplValueˢ = (@string)"<reflect_test.Impl Value>"u8;
@@ -8634,25 +8507,18 @@ public static void TestInvalid(ж<Δtesting.T> t) {
 
 // Issue 8917.
 public static void TestLarge(ж<Δtesting.T> t) {
-    var fv = ValueOf(([GoArrayDims(256)] array<ж<byte>> _) => {
+    var fv = ValueOf([GoFunc("TestLarge.func1")] ([GoArrayDims(256)] array<ж<byte>> _) => {
     });
     fv.Call(slice<Δreflect.Value>([ValueOf(new ж<byte>[]{}.array(256))]));
 }
 
-internal static any /*recovered*/ fieldIndexRecover(Δreflect.Type t, nint i) {
-    any recovered = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            recovered = recover();
-        }, ref ᒐ);
+internal static any /*recovered*/ fieldIndexRecover(Δreflect.Type t, nint i) { any recovered = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("fieldIndexRecover.func1")] () => {
+        recovered = recover();
+    }, ref ᒐ);
 
-        t.Field(i);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return recovered;
-}
+    t.Field(i);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return recovered; }
 
 internal partial struct TestTypeFieldOutOfRangePanic_i /*dyn*/ {
     public nint X;
@@ -8689,30 +8555,25 @@ public static void TestTypeFieldOutOfRangePanic(ж<Δtesting.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object testDoesNotFaultOnGoosJsˢ = (@string)"test does not fault on GOOS=js"u8;
 
-public static void TestTypeFieldReadOnly(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOOS == "js"u8 || Δruntime.GOOS == "wasip1"u8) {
-            // This is OK because we don't use the optimization
-            // for js or wasip1.
-            t.Skip(testDoesNotFaultOnGoosJsˢ);
-        }
-
-        // It's important that changing one StructField.Index
-        // value not affect other StructField.Index values.
-        // Right now StructField.Index is read-only;
-        // that saves allocations but is otherwise not important.
-        var typ = TypeFor<TestAllocations_type>();
-        ref var f = ref heap<Δreflect.StructField>(typ.Field(0), out var Ꮡf);
-        defer(debug.SetPanicOnFault, debug.SetPanicOnFault(true), ref ᒐ);
-        var fʗ1 = f;
-        shouldPanic(""u8, () => {
-            fʗ1.Index[0] = 1;
-        });
+public static void TestTypeFieldReadOnly(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOOS == "js"u8 || Δruntime.GOOS == "wasip1"u8) {
+        // This is OK because we don't use the optimization
+        // for js or wasip1.
+        t.Skip(testDoesNotFaultOnGoosJsˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // It's important that changing one StructField.Index
+    // value not affect other StructField.Index values.
+    // Right now StructField.Index is read-only;
+    // that saves allocations but is otherwise not important.
+    var typ = TypeFor<TestAllocations_type>();
+    ref var f = ref heap<Δreflect.StructField>(typ.Field(0), out var Ꮡf);
+    defer(debug.SetPanicOnFault, debug.SetPanicOnFault(true), ref ᒐ);
+    var fʗ1 = f;
+    shouldPanic(""u8, [GoFunc("TestTypeFieldReadOnly.func1")] () => {
+        fʗ1.Index[0] = 1;
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fourˢ => ref fourˢᵇ;
@@ -8728,14 +8589,14 @@ private static readonly @string eight888ˢᵇ = "eight888"u8;
 
 // Issue 9179.
 public static void TestCallGC(ж<Δtesting.T> t) {
-    var f = (@string a, @string b, @string c, @string d, @string e) => {
+    var f = [GoFunc("TestCallGC.func1")] (@string a, @string b, @string c, @string d, @string e) => {
     };
-    var g = slice<Δreflect.Value> (slice<Δreflect.Value> @in) => {
+    var g = [GoFunc("TestCallGC.func2")] slice<Δreflect.Value> (slice<Δreflect.Value> @in) => {
         Δruntime.GC();
         return default;
     };
     var typ = ValueOf((f).OrTypedNilFunc()).Type();
-    var f2 = MakeFunc(typ, g).Interface()._<Action<@string, @string, @string, @string, @string>>();
+    var f2 = MakeFunc(typ, g).Interface()._ᶠ<Action<@string, @string, @string, @string, @string>>();
     f2(fourˢ, five5ˢ, six666ˢ, seven77ˢ, eight888ˢ);
 }
 
@@ -8743,12 +8604,12 @@ public static void TestCallGC(ж<Δtesting.T> t) {
 public static void TestKeepFuncLive(ж<Δtesting.T> t) {
     // Test that we keep makeFuncImpl live as long as it is
     // referenced on the stack.
-    var typ = TypeOf((nint i) => {
+    var typ = TypeOf([GoFunc("TestKeepFuncLive.func1")] (nint i) => {
     });
     Func<slice<Δreflect.Value>, slice<Δreflect.Value>> f = default;
     ref var g = ref heap<Func<slice<Δreflect.Value>, slice<Δreflect.Value>>>(out var Ꮡg);
     var typʗ1 = typ;
-    f = slice<Δreflect.Value> (slice<Δreflect.Value> @in) => {
+    f = [GoFunc("TestKeepFuncLive.func2")] slice<Δreflect.Value> (slice<Δreflect.Value> @in) => {
         clobber();
         nint i = (nint)@in[0].Int();
         if (i > 0) {
@@ -8762,16 +8623,16 @@ public static void TestKeepFuncLive(ж<Δtesting.T> t) {
             // Alternate between f and g so that if we do
             // reuse the memory prematurely it's more
             // likely to get obviously corrupted.
-            MakeFunc(typʗ1, Ꮡg.ValueSlot).Interface()._<Action<nint>>()(i - 1);
+            MakeFunc(typʗ1, Ꮡg.ValueSlot).Interface()._ᶠ<Action<nint>>()(i - 1);
         }
         return default;
     };
     var fʗ1 = f;
     var typʗ2 = typ;
-    g = slice<Δreflect.Value> (slice<Δreflect.Value> @in) => {
+    g = [GoFunc("TestKeepFuncLive.func3")] slice<Δreflect.Value> (slice<Δreflect.Value> @in) => {
         clobber();
         nint i = (nint)@in[0].Int();
-        MakeFunc(typʗ2, fʗ1).Interface()._<Action<nint>>()(i);
+        MakeFunc(typʗ2, fʗ1).Interface()._ᶠ<Action<nint>>()(i);
         return default;
     };
     MakeFunc(typ, f).Call(slice<Δreflect.Value>([ValueOf((nint)10)]));
@@ -8779,50 +8640,39 @@ public static void TestKeepFuncLive(ж<Δtesting.T> t) {
 
 partial struct UnExportedFirst /*num:nint*/;
 
-} partial class reflect_testᴛUnExportedFirst {
-
-public static void ΦExported(this UnExportedFirst i) { }
-internal static void unexported(this UnExportedFirst i) { }
-
-} partial class reflect_test_package {
+internal static void ΦExported⁔(/*this*/ UnExportedFirst i) { }
+internal static void unexported⁔(/*this*/ UnExportedFirst i) { }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string exportedˢ => ref exportedˢᵇ;
 private static readonly @string exportedˢᵇ = "ΦExported"u8;
 
 // Issue 21177
-public static void TestMethodByNameUnExportedFirst(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            if (recover() != nil) {
-                t.Errorf("should not panic");
-            }
-        }, ref ᒐ);
-        var typ = TypeOf((UnExportedFirst)0);
-        var (m, _) = typ.MethodByName(exportedˢ);
-        if (m.Name != "ΦExported"u8) {
-            t.Errorf("got %s, expected ΦExported", m.Name);
+public static void TestMethodByNameUnExportedFirst(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestMethodByNameUnExportedFirst.func1")] () => {
+        if (recover() != nil) {
+            t.Errorf("should not panic");
         }
+    }, ref ᒐ);
+    var typ = TypeOf((UnExportedFirst)0);
+    var (m, _) = typ.MethodByName(exportedˢ);
+    if (m.Name != "ΦExported"u8) {
+        t.Errorf("got %s, expected ΦExported", m.Name);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 18635 (method version).
 partial struct KeepMethodLive {
 }
 
-} partial class reflect_testᴛKeepMethodLive {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string method2ˢ => ref method2ˢᵇ;
 private static readonly @string method2ˢᵇ = "Method2"u8;
 
-public static void Method1(this KeepMethodLive k, nint i) {
+internal static void Method1⁔(/*this*/ KeepMethodLive k, nint i) {
     clobber();
     if (i > 0) {
-        ValueOf(k).MethodByName(method2ˢ).Interface()._<Action<nint>>()(i - 1);
+        ValueOf(k).MethodByName(method2ˢ).Interface()._ᶠ<Action<nint>>()(i - 1);
     }
 }
 
@@ -8830,12 +8680,10 @@ public static void Method1(this KeepMethodLive k, nint i) {
 internal static ref readonly @string method1ˢ => ref method1ˢᵇ;
 private static readonly @string method1ˢᵇ = "Method1"u8;
 
-public static void Method2(this KeepMethodLive k, nint i) {
+internal static void Method2⁔(/*this*/ KeepMethodLive k, nint i) {
     clobber();
-    ValueOf(k).MethodByName(method1ˢ).Interface()._<Action<nint>>()(i);
+    ValueOf(k).MethodByName(method1ˢ).Interface()._ᶠ<Action<nint>>()(i);
 }
-
-} partial class reflect_test_package {
 
 public static void TestKeepMethodLive(ж<Δtesting.T> t) {
     // Test that we keep methodValue live as long as it is
@@ -8869,16 +8717,16 @@ internal partial struct TestFuncLayout_test /*dyn*/ {
 }
 
 public static void TestFuncLayout(ж<Δtesting.T> t) {
-    uintptr align(uintptr x) => (uintptr)((x + (uintptr)goarch.PtrSize - 1) & ~(uintptr)(goarch.PtrSize - 1));
+    [GoFunc("TestFuncLayout.func1")] uintptr align(uintptr x) => (uintptr)((x + (uintptr)goarch.PtrSize - 1) & ~(uintptr)(goarch.PtrSize - 1));
     slice<byte> r = default;
     if (goarch.PtrSize == 4) {
         r = [0, 0, 0, 1];
     } else {
         r = [0, 0, 1];
     }
-    var tests = slice<TestFuncLayout_test>([
+    var tests = new TestFuncLayout_test[]{
         new(
-            typ: ValueOf(@string (@string a, @string b) => ""u8).Type(),
+            typ: ValueOf([GoFunc("TestFuncLayout.func2")] @string (@string a, @string b) => ""u8).Type(),
             size: 6 * goarch.PtrSize,
             argsize: 4 * goarch.PtrSize,
             retOffset: 4 * goarch.PtrSize,
@@ -8886,7 +8734,7 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
             gc: [1, 0, 1, 0, 1]
         ),
         new(
-            typ: ValueOf((uint32 a, uint32 b, uint32 c, ж<byte> p, uint16 d) => {
+            typ: ValueOf([GoFunc("TestFuncLayout.func3")] (uint32 a, uint32 b, uint32 c, ж<byte> p, uint16 d) => {
             }).Type(),
             size: align(align(3 * 4) + (uintptr)goarch.PtrSize + 2),
             argsize: align(3 * 4) + (uintptr)goarch.PtrSize + 2,
@@ -8895,7 +8743,7 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
             gc: r
         ),
         new(
-            typ: ValueOf((map<nint, nint> a, uintptr b, any c) => {
+            typ: ValueOf([GoFunc("TestFuncLayout.func4")] (map<nint, nint> a, uintptr b, any c) => {
             }).Type(),
             size: 4 * goarch.PtrSize,
             argsize: 4 * goarch.PtrSize,
@@ -8904,7 +8752,7 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
             gc: [1, 0, 1, 1]
         ),
         new(
-            typ: ValueOf((TestFuncLayout_S a) => {
+            typ: ValueOf([GoFunc("TestFuncLayout.func5")] (TestFuncLayout_S a) => {
             }).Type(),
             size: 4 * goarch.PtrSize,
             argsize: 4 * goarch.PtrSize,
@@ -8914,7 +8762,7 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
         ),
         new(
             rcvr: ValueOf((ж<byte>)nil).Type(),
-            typ: ValueOf((uintptr a, ж<nint> b) => {
+            typ: ValueOf([GoFunc("TestFuncLayout.func6")] (uintptr a, ж<nint> b) => {
             }).Type(),
             size: 3 * goarch.PtrSize,
             argsize: 3 * goarch.PtrSize,
@@ -8923,7 +8771,7 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
             gc: [1, 0, 1]
         ),
         new(
-            typ: ValueOf((uintptr a) => {
+            typ: ValueOf([GoFunc("TestFuncLayout.func7")] (uintptr a) => {
             }).Type(),
             size: goarch.PtrSize,
             argsize: goarch.PtrSize,
@@ -8932,7 +8780,7 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
             gc: []
         ),
         new(
-            typ: ValueOf(uintptr () => (uintptr)(0)).Type(),
+            typ: ValueOf([GoFunc("TestFuncLayout.func8")] uintptr () => (uintptr)(0)).Type(),
             size: goarch.PtrSize,
             argsize: 0,
             retOffset: 0,
@@ -8941,7 +8789,7 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
         ),
         new(
             rcvr: ValueOf((uintptr)0).Type(),
-            typ: ValueOf((uintptr a) => {
+            typ: ValueOf([GoFunc("TestFuncLayout.func9")] (uintptr a) => {
             }).Type(),
             size: 2 * goarch.PtrSize,
             argsize: 2 * goarch.PtrSize,
@@ -8953,7 +8801,7 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
 
         )
         // TODO(mknyszek): Add tests for non-zero register count.
-    ]);
+    }.slice();
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var lt = ref heap(new TestFuncLayout_test(), out var Ꮡlt);
         lt = vᴛ1;
@@ -8963,40 +8811,36 @@ public static void TestFuncLayout(ж<Δtesting.T> t) {
             name = lt.rcvr.String() + "."u8 + name;
         }
         var ltʗ1 = lt;
-        t.Run(name, (ж<Δtesting.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => reflect_internal_test_package.SetArgRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), reflect_internal_test_package.SetArgRegs(ltʗ1.intRegs, ltʗ1.floatRegs, ltʗ1.floatRegSize), ref ᒐ);
+        t.Run(name, [GoFunc("TestFuncLayout.func10")] (ж<Δtesting.T> tΔ1) => { GoFrame ᒐ = default; try {
+            defer(ᴛ1 => reflect_internal_test_package.SetArgRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), reflect_internal_test_package.SetArgRegs(ltʗ1.intRegs, ltʗ1.floatRegs, ltʗ1.floatRegSize), ref ᒐ);
 
-                var (typ, argsize, retOffset, stack, gc, inRegs, outRegs, ptrs) = reflect_internal_test_package.FuncLayout(ltʗ1.typ, ltʗ1.rcvr);
-                if (typ.Size() != ltʗ1.size) {
-                    tΔ1.Errorf("funcLayout(%v, %v).size=%d, want %d", ltʗ1.typ, ltʗ1.rcvr, typ.Size(), ltʗ1.size);
-                }
-                if (argsize != ltʗ1.argsize) {
-                    tΔ1.Errorf("funcLayout(%v, %v).argsize=%d, want %d", ltʗ1.typ, ltʗ1.rcvr, argsize, ltʗ1.argsize);
-                }
-                if (retOffset != ltʗ1.retOffset) {
-                    tΔ1.Errorf("funcLayout(%v, %v).retOffset=%d, want %d", ltʗ1.typ, ltʗ1.rcvr, retOffset, ltʗ1.retOffset);
-                }
-                if (!bytes.Equal(stack, ltʗ1.stack)) {
-                    tΔ1.Errorf("funcLayout(%v, %v).stack=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, stack, ltʗ1.stack);
-                }
-                if (!bytes.Equal(gc, ltʗ1.gc)) {
-                    tΔ1.Errorf("funcLayout(%v, %v).gc=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, gc, ltʗ1.gc);
-                }
-                if (!bytes.Equal(inRegs, ltʗ1.inRegs)) {
-                    tΔ1.Errorf("funcLayout(%v, %v).inRegs=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, inRegs, ltʗ1.inRegs);
-                }
-                if (!bytes.Equal(outRegs, ltʗ1.outRegs)) {
-                    tΔ1.Errorf("funcLayout(%v, %v).outRegs=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, outRegs, ltʗ1.outRegs);
-                }
-                if (ptrs && len(stack) == 0 || !ptrs && len(stack) > 0) {
-                    tΔ1.Errorf("funcLayout(%v, %v) pointers flag=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, ptrs, !ptrs);
-                }
+            var (typ, argsize, retOffset, stack, gc, inRegs, outRegs, ptrs) = reflect_internal_test_package.FuncLayout(ltʗ1.typ, ltʗ1.rcvr);
+            if (typ.Size() != ltʗ1.size) {
+                var evalᴛ1 = typ.Size();
+                tΔ1.Errorf("funcLayout(%v, %v).size=%d, want %d", ltʗ1.typ, ltʗ1.rcvr, evalᴛ1, ltʗ1.size);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            if (argsize != ltʗ1.argsize) {
+                tΔ1.Errorf("funcLayout(%v, %v).argsize=%d, want %d", ltʗ1.typ, ltʗ1.rcvr, argsize, ltʗ1.argsize);
+            }
+            if (retOffset != ltʗ1.retOffset) {
+                tΔ1.Errorf("funcLayout(%v, %v).retOffset=%d, want %d", ltʗ1.typ, ltʗ1.rcvr, retOffset, ltʗ1.retOffset);
+            }
+            if (!bytes.Equal(stack, ltʗ1.stack)) {
+                tΔ1.Errorf("funcLayout(%v, %v).stack=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, stack, ltʗ1.stack);
+            }
+            if (!bytes.Equal(gc, ltʗ1.gc)) {
+                tΔ1.Errorf("funcLayout(%v, %v).gc=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, gc, ltʗ1.gc);
+            }
+            if (!bytes.Equal(inRegs, ltʗ1.inRegs)) {
+                tΔ1.Errorf("funcLayout(%v, %v).inRegs=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, inRegs, ltʗ1.inRegs);
+            }
+            if (!bytes.Equal(outRegs, ltʗ1.outRegs)) {
+                tΔ1.Errorf("funcLayout(%v, %v).outRegs=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, outRegs, ltʗ1.outRegs);
+            }
+            if (ptrs && len(stack) == 0 || !ptrs && len(stack) > 0) {
+                tΔ1.Errorf("funcLayout(%v, %v) pointers flag=%v, want %v", ltʗ1.typ, ltʗ1.rcvr, ptrs, !ptrs);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -9073,12 +8917,7 @@ partial struct Xbigptrscalar {
     internal array<uintptr> __ = new(100);
 }
 
-public static Δreflect.Type Tscalar;
-public static Δreflect.Type Tint64;
-public static Δreflect.Type Tptr;
-public static Δreflect.Type Tscalarptr;
-public static Δreflect.Type Tptrscalar;
-public static Δreflect.Type Tbigptrscalar;
+public static Δreflect.Type Tscalar, Tint64, Tptr, Tscalarptr, Tptrscalar, Tbigptrscalar;
 
 // Building blocks for types constructed by reflect.
 // This code is in a separate block so that code below
@@ -9129,11 +8968,14 @@ public static void TestGCBits(ж<Δtesting.T> t) {
     verifyGCBits(t, TypeOf(new Xscalar()), empty);
     verifyGCBits(t, Tscalar, empty);
     verifyGCBits(t, TypeOf(new Xptr()), lit(1));
-    verifyGCBits(t, Tptr, lit(1));
+    var evalᴛ1 = lit(1);
+    verifyGCBits(t, Tptr, evalᴛ1);
     verifyGCBits(t, TypeOf(new Xscalarptr()), lit(0, 1));
-    verifyGCBits(t, Tscalarptr, lit(0, 1));
+    var evalᴛ2 = lit(0, 1);
+    verifyGCBits(t, Tscalarptr, evalᴛ2);
     verifyGCBits(t, TypeOf(new Xptrscalar()), lit(1));
-    verifyGCBits(t, Tptrscalar, lit(1));
+    var evalᴛ3 = lit(1);
+    verifyGCBits(t, Tptrscalar, evalᴛ3);
 
     verifyGCBits(t, TypeOf(new Xptr[]{}.array()), empty);
     verifyGCBits(t, ArrayOf(0, Tptr), empty);
@@ -9210,7 +9052,7 @@ public static void TestGCBits(ж<Δtesting.T> t) {
 
 internal static slice<byte> rep(nint n, slice<byte> b) { return bytes.Repeat(b, n); }
 
-internal static slice<byte> join(params Span<slice<byte>> bʗp) {
+internal static slice<byte> join(params variadic<slice<byte>> bʗp) {
     var b = bʗp.slice();
 
     return bytes.Join(b, default);
@@ -9246,7 +9088,7 @@ public static void TestTypeOfTypeOf(ж<Δtesting.T> t) {
     // Check that all the type constructors return concrete *rtype implementations.
     // It's difficult to test directly because the reflect package is only at arm's length.
     // The easiest thing to do is just call a function that crashes if it doesn't get an *rtype.
-    void check(@string name, Δreflect.Type typ) {
+    [GoFunc("TestTypeOfTypeOf.func1")] void check(@string name, Δreflect.Type typ) {
         @string underlying = TypeOf(typ).String(); if (underlying != "*reflect.rtype"u8) {
             t.Errorf("%v returned %v, not *reflect.rtype", name, underlying);
         }
@@ -9265,11 +9107,7 @@ partial struct XM {
     internal bool _;
 }
 
-} partial class reflect_testᴛXM {
-
-public static @string String(this ref XM _) { return ""u8; }
-
-} partial class reflect_test_package {
+internal static @string String⁔(/*this*/ ref XM _) { return ""u8; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object doesNotImplementStringerˢ = (@string)"does not implement Stringer, but should"u8;
@@ -9297,7 +9135,7 @@ public static void TestMapAlloc(ж<Δtesting.T> t) {
     var kʗ1 = k;
     var mʗ1 = m;
     var vʗ1 = v;
-    var allocs = Δtesting.AllocsPerRun(100, () => {
+    var allocs = Δtesting.AllocsPerRun(100, [GoFunc("TestMapAlloc.func1")] () => {
         mʗ1.SetMapIndex(kʗ1, vʗ1);
     });
     if (allocs > 0.5D) {
@@ -9308,7 +9146,7 @@ public static void TestMapAlloc(ж<Δtesting.T> t) {
     ref var tmp = ref heap<nint>(0, out var Ꮡtmp);
     ref var val = ref heap<Δreflect.Value>(ValueOf(Ꮡtmp).Elem(), out var Ꮡval);
     var valʗ1 = val;
-    allocs = Δtesting.AllocsPerRun(100, () => {
+    allocs = Δtesting.AllocsPerRun(100, [GoFunc("TestMapAlloc.func2")] () => {
         var mv = MakeMapWithSize(TypeOf(new map<nint, nint>{}), size);
         // Only adding half of the capacity to not trigger re-allocations due too many overloaded buckets.
         for (nint i = 0; i < (nint)(size / 2); i++) {
@@ -9334,7 +9172,7 @@ public static void TestChanAlloc(ж<Δtesting.T> t) {
     ref var v = ref heap<Δreflect.Value>(ValueOf(@new<nint>()), out var Ꮡv);
     var cʗ1 = c;
     var vʗ1 = v;
-    var allocs = Δtesting.AllocsPerRun(100, () => {
+    var allocs = Δtesting.AllocsPerRun(100, [GoFunc("TestChanAlloc.func1")] () => {
         cʗ1.Send(vʗ1);
         (_, _) = cʗ1.Recv();
     });
@@ -9430,8 +9268,8 @@ internal partial struct TestTypeStrings_stringTest /*dyn*/ {
 }
 
 public static void TestTypeStrings(ж<Δtesting.T> t) {
-    var stringTests = slice<TestTypeStrings_stringTest>([
-        new(TypeOf((nint _) => {
+    var stringTests = new TestTypeStrings_stringTest[]{
+        new(TypeOf([GoFunc("TestTypeStrings.func1")] (nint _) => {
         }), "func(int)"),
         new(FuncOf(slice<Δreflect.Type>([TypeOf((nint)0)]), default, false), "func(int)"),
         new(TypeOf(new XM()), "reflect_test.XM"),
@@ -9442,7 +9280,7 @@ public static void TestTypeStrings(ж<Δtesting.T> t) {
         new(MapOf(TypeOf((nint)0), TypeOf(new XM())), "map[int]reflect_test.XM"),
         new(ArrayOf(3, TypeOf(new XM())), "[3]reflect_test.XM"),
         new(ArrayOf(3, TypeOf(new EmptyStruct())), "[3]struct {}")
-    ]);
+    }.slice();
 
     foreach (var (i, test) in range(stringTests)) {
         @string got = test.typ.String();
@@ -9457,7 +9295,7 @@ public static partial void TestOffsetLock(ж<Δtesting.T> t) {
     for (nint iᴛ1 = 0; iᴛ1 < 4; iᴛ1++) {
         var i = iᴛ1;
         Ꮡwg.Add(1);
-        goǃ(() => {
+        goǃ([GoFunc("TestOffsetLock.func1")] () => {
             for (nint j = 0; j < 50; j++) {
                 reflect_internal_test_package.ResolveReflectName(fmt.Sprintf("OffsetLockName:%d:%d"u8, i, j));
             }
@@ -9573,7 +9411,7 @@ public static void TestUnaddressableField(ж<Δtesting.T> t) {
     ref var rv = ref heap<Δreflect.Value>(ValueOf(b), out var Ꮡrv);
     var lvʗ1 = lv;
     var rvʗ1 = rv;
-    shouldPanic(setˢ, () => {
+    shouldPanic(setˢ, [GoFunc("TestUnaddressableField.func1")] () => {
         lvʗ1.Set(rvʗ1);
     });
 }
@@ -9644,12 +9482,8 @@ public static void TestIssue22031(ж<Δtesting.T> t) {
 
 partial struct NonExportedFirst /*num:nint*/;
 
-} partial class reflect_testᴛNonExportedFirst {
-
-public static void ΦExported(this NonExportedFirst i) { }
-internal static nint nonexported(this NonExportedFirst i) { throw panic("wrong"); }
-
-} partial class reflect_test_package {
+internal static void ΦExported⁔(/*this*/ NonExportedFirst i) { }
+internal static nint nonexported⁔(/*this*/ NonExportedFirst i) { throw panic("wrong"); }
 
 public static void TestIssue22073(ж<Δtesting.T> t) {
     var m = ValueOf((NonExportedFirst)0).Method(0);
@@ -9694,22 +9528,18 @@ public static void TestMapIterReset(ж<Δtesting.T> t) {
 
     // Use of zero iterator should panic.
     var iterʗ1 = iter;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            iterʗ1.Next();
-            t.Error(nextDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestMapIterReset.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterReset.func1.1")] () => {
+            recover();
+        }, ref ᒐ);
+        iterʗ1.Next();
+        t.Error(nextDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     // Reset to new Map should work.
     var m = new map<@string, nint>{["one"] = 1, ["two"] = 2, ["three"] = 3};
-    iter.Reset(ValueOf(m));
+    var evalᴛ1 = ValueOf(m);
+    iter.Reset(evalᴛ1);
     {
         @string got = iterateToString(iter);
         @string want = one1Three3Two2ˢ; if (got != want) {
@@ -9720,22 +9550,18 @@ public static void TestMapIterReset(ж<Δtesting.T> t) {
     // Reset to Zero value should work, but iterating over it should panic.
     iter.Reset(new Value());
     var iterʗ2 = iter;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            iterʗ2.Next();
-            t.Error(nextDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestMapIterReset.func2")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterReset.func2.1")] () => {
+            recover();
+        }, ref ᒐ);
+        iterʗ2.Next();
+        t.Error(nextDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     // Reset to a different Map with different types should work.
     var m2 = new map<nint, @string>{[1] = "one", [2] = "two", [3] = "three"};
-    iter.Reset(ValueOf(m2));
+    var evalᴛ2 = ValueOf(m2);
+    iter.Reset(evalᴛ2);
     {
         @string got = iterateToString(iter);
         @string want = one2Two3Threeˢ; if (got != want) {
@@ -9751,9 +9577,9 @@ public static void TestMapIterReset(ж<Δtesting.T> t) {
     };
     var kv = New(TypeOf((uint64)0)).Elem();
     for (nint i = 0; i < 5; i++) {
-        uint64 seenk = default;
-        uint64 seenv = default;
-        iter.Reset(ValueOf(m3));
+        uint64 seenk = default, seenv = default;
+        var evalᴛ3 = ValueOf(m3);
+        iter.Reset(evalᴛ3);
         while (iter.Next()) {
             kv.SetIterKey(iter);
             seenk ^= (uint64)(kv.Uint());
@@ -9774,8 +9600,9 @@ public static void TestMapIterReset(ж<Δtesting.T> t) {
     // See #70079.
     var iterʗ3 = iter;
     var m2ʗ1 = m2;
-    nint n = (nint)Δtesting.AllocsPerRun(10, () => {
-        iterʗ3.Reset(ValueOf(m2ʗ1));
+    nint n = (nint)Δtesting.AllocsPerRun(10, [GoFunc("TestMapIterReset.func3")] () => {
+        var evalᴛ4 = ValueOf(m2ʗ1);
+        iterʗ3.Reset(evalᴛ4);
         iterʗ3.Reset(new Value());
     });
     if (!asan.Enabled && n > 0) {
@@ -9789,42 +9616,27 @@ internal static readonly object valueDidNotPanicˢ = (@string)"Value did not pan
 
 public static void TestMapIterSafety(ж<Δtesting.T> t) {
     // Using a zero MapIter causes a panic, but not a crash.
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            @new<Δreflect.MapIter>().Key();
-            t.Fatal(keyDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            @new<Δreflect.MapIter>().Value();
-            t.Fatal(valueDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            @new<Δreflect.MapIter>().Next();
-            t.Fatal(nextDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestMapIterSafety.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterSafety.func1.1")] () => {
+            recover();
+        }, ref ᒐ);
+        @new<Δreflect.MapIter>().Key();
+        t.Fatal(keyDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    func([GoFunc("TestMapIterSafety.func2")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterSafety.func2.1")] () => {
+            recover();
+        }, ref ᒐ);
+        @new<Δreflect.MapIter>().Value();
+        t.Fatal(valueDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    func([GoFunc("TestMapIterSafety.func3")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterSafety.func3.1")] () => {
+            recover();
+        }, ref ᒐ);
+        @new<Δreflect.MapIter>().Next();
+        t.Fatal(nextDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     // Calling Key/Value on a MapIter before Next
     // causes a panic, but not a crash.
@@ -9832,74 +9644,49 @@ public static void TestMapIterSafety(ж<Δtesting.T> t) {
     var iter = ValueOf(m).MapRange();
 
     var iterʗ1 = iter;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            iterʗ1.Key();
-            t.Fatal(keyDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestMapIterSafety.func4")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterSafety.func4.1")] () => {
+            recover();
+        }, ref ᒐ);
+        iterʗ1.Key();
+        t.Fatal(keyDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var iterʗ2 = iter;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            iterʗ2.Value();
-            t.Fatal(valueDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestMapIterSafety.func5")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterSafety.func5.1")] () => {
+            recover();
+        }, ref ᒐ);
+        iterʗ2.Value();
+        t.Fatal(valueDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
     // Calling Next, Key, or Value on an exhausted iterator
     // causes a panic, but not a crash.
     iter.Next(); // -> false
     var iterʗ3 = iter;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            iterʗ3.Key();
-            t.Fatal(keyDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestMapIterSafety.func6")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterSafety.func6.1")] () => {
+            recover();
+        }, ref ᒐ);
+        iterʗ3.Key();
+        t.Fatal(keyDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var iterʗ4 = iter;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            iterʗ4.Value();
-            t.Fatal(valueDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestMapIterSafety.func7")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterSafety.func7.1")] () => {
+            recover();
+        }, ref ᒐ);
+        iterʗ4.Value();
+        t.Fatal(valueDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var iterʗ5 = iter;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            iterʗ5.Next();
-            t.Fatal(nextDidNotPanicˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestMapIterSafety.func8")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMapIterSafety.func8.1")] () => {
+            recover();
+        }, ref ᒐ);
+        iterʗ5.Next();
+        t.Fatal(nextDidNotPanicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -10018,11 +9805,11 @@ public static void TestSetIter(ж<Δtesting.T> t) {
     ref var k = ref heap<Δreflect.Value>(New(TypeOf((@string)""u8)).Elem(), out var Ꮡk);
     ref var v = ref heap<Δreflect.Value>(New(TypeOf((nint)0)).Elem(), out var Ꮡv);
     var kʗ1 = k;
-    shouldPanic(valueSetIterKeyCalledˢ, () => {
+    shouldPanic(valueSetIterKeyCalledˢ, [GoFunc("TestSetIter.func1")] () => {
         kʗ1.SetIterKey(Ꮡi.ValueSlot);
     });
     var vʗ1 = v;
-    shouldPanic(valueSetIterValueCalledˢ, () => {
+    shouldPanic(valueSetIterValueCalledˢ, [GoFunc("TestSetIter.func2")] () => {
         vʗ1.SetIterValue(Ꮡi.ValueSlot);
     });
     var data2 = new map<@string, nint>{};
@@ -10035,26 +9822,26 @@ public static void TestSetIter(ж<Δtesting.T> t) {
         t.Errorf("maps not equal, got %v want %v", data2, data);
     }
     var kʗ2 = k;
-    shouldPanic(valueSetIterKeyCalledOnˢ, () => {
+    shouldPanic(valueSetIterKeyCalledOnˢ, [GoFunc("TestSetIter.func3")] () => {
         kʗ2.SetIterKey(Ꮡi.ValueSlot);
     });
     var vʗ2 = v;
-    shouldPanic(valueSetIterValueCalledˢ2, () => {
+    shouldPanic(valueSetIterValueCalledˢ2, [GoFunc("TestSetIter.func4")] () => {
         vʗ2.SetIterValue(Ꮡi.ValueSlot);
     });
 
     i.Reset(m);
     i.Next();
-    shouldPanic(valueSetIterKeyUsingˢ, () => {
+    shouldPanic(valueSetIterKeyUsingˢ, [GoFunc("TestSetIter.func5")] () => {
         ValueOf((@string)""u8).SetIterKey(Ꮡi.ValueSlot);
     });
-    shouldPanic(valueSetIterValueUsingˢ, () => {
+    shouldPanic(valueSetIterValueUsingˢ, [GoFunc("TestSetIter.func6")] () => {
         ValueOf((nint)0).SetIterValue(Ꮡi.ValueSlot);
     });
-    shouldPanic(valueOfTypeStringIsNotˢ2, () => {
+    shouldPanic(valueOfTypeStringIsNotˢ2, [GoFunc("TestSetIter.func7")] () => {
         New(TypeOf((nint)0)).Elem().SetIterKey(Ꮡi.ValueSlot);
     });
-    shouldPanic(valueOfTypeIntIsNotˢ, () => {
+    shouldPanic(valueOfTypeIntIsNotˢ, [GoFunc("TestSetIter.func8")] () => {
         New(TypeOf((@string)""u8)).Elem().SetIterValue(Ꮡi.ValueSlot);
     });
 
@@ -10097,12 +9884,12 @@ public static void TestSetIter(ж<Δtesting.T> t) {
         var iter = iterᴛ1;
         var iterʗ1 = iter;
         var kʗ3 = k;
-        shouldPanic(usingValueObtainedUsingˢ, () => {
+        shouldPanic(usingValueObtainedUsingˢ, [GoFunc("TestSetIter.func9")] () => {
             kʗ3.SetIterKey(iterʗ1);
         });
         var iterʗ2 = iter;
         var vʗ3 = v;
-        shouldPanic(usingValueObtainedUsingˢ, () => {
+        shouldPanic(usingValueObtainedUsingˢ, [GoFunc("TestSetIter.func10")] () => {
             vʗ3.SetIterValue(iterʗ2);
         });
     }
@@ -10171,7 +9958,7 @@ internal static ref readonly @string reflectCallOfReflectˢ => ref reflectCallOf
 private static readonly @string reflectCallOfReflectˢᵇ = "reflect: call of reflect.Value.Cap on ptr to non-array Value"u8;
 
 public static void TestValue_Cap(ж<Δtesting.T> t) {
-    var a = Ꮡ(new nint[]{1, 2, 3}.array());
+    var a = Ꮡ(array<nint>([1, 2, 3]));
     var v = ValueOf(a.OrTypedNil());
     if (v.Cap() != 3) {
         t.Errorf("Cap = %d want %d", v.Cap(), 3);
@@ -10183,24 +9970,17 @@ public static void TestValue_Cap(ж<Δtesting.T> t) {
         t.Errorf("Cap = %d want %d", v.Cap(), 3);
     }
 
-    @string /*errorStr*/ getError(Action f) {
-        @string errorStr = default;
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var eΔ1 = recover();
-                var (str, ok) = eΔ1._<@string>(ᐧ); if (ok) {
-                    errorStr = str;
-                }
-            }, ref ᒐ);
-            f();
-            goto ᒐdone;
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-        ᒐdone: return errorStr;
-    }
-    @string e = getError(() => {
+    [GoFunc("TestValue_Cap.func1")] @string /*errorStr*/ getError(Action f) { @string errorStr = default; GoFrame ᒐ = default; try {
+        defer([GoFunc("TestValue_Cap.func1.1")] () => {
+            var eΔ1 = recover();
+            var (str, ok) = eΔ1._<@string>(ᐧ); if (ok) {
+                errorStr = str;
+            }
+        }, ref ᒐ);
+        f();
+        goto ᒐdone;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return errorStr; }
+    @string e = getError([GoFunc("TestValue_Cap.func2")] () => {
         ж<nint> ptr = default;
         ValueOf(ptr.OrTypedNil()).Cap();
     });
@@ -10215,7 +9995,7 @@ internal static ref readonly @string reflectCallOfReflectˢ2 => ref reflectCallO
 private static readonly @string reflectCallOfReflectˢ2ᵇ = "reflect: call of reflect.Value.Len on ptr to non-array Value"u8;
 
 public static void TestValue_Len(ж<Δtesting.T> t) {
-    var a = Ꮡ(new nint[]{1, 2, 3}.array());
+    var a = Ꮡ(array<nint>([1, 2, 3]));
     var v = ValueOf(a.OrTypedNil());
     if (v.Len() != 3) {
         t.Errorf("Len = %d want %d", v.Len(), 3);
@@ -10227,24 +10007,17 @@ public static void TestValue_Len(ж<Δtesting.T> t) {
         t.Errorf("Len = %d want %d", v.Len(), 3);
     }
 
-    @string /*errorStr*/ getError(Action f) {
-        @string errorStr = default;
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var eΔ1 = recover();
-                var (str, ok) = eΔ1._<@string>(ᐧ); if (ok) {
-                    errorStr = str;
-                }
-            }, ref ᒐ);
-            f();
-            goto ᒐdone;
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-        ᒐdone: return errorStr;
-    }
-    @string e = getError(() => {
+    [GoFunc("TestValue_Len.func1")] @string /*errorStr*/ getError(Action f) { @string errorStr = default; GoFrame ᒐ = default; try {
+        defer([GoFunc("TestValue_Len.func1.1")] () => {
+            var eΔ1 = recover();
+            var (str, ok) = eΔ1._<@string>(ᐧ); if (ok) {
+                errorStr = str;
+            }
+        }, ref ᒐ);
+        f();
+        goto ᒐdone;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return errorStr; }
+    @string e = getError([GoFunc("TestValue_Len.func2")] () => {
         ж<nint> ptr = default;
         ValueOf(ptr.OrTypedNil()).Len();
     });
@@ -10280,10 +10053,10 @@ public static void TestValue_Comparable(ж<Δtesting.T> t) {
     iSlice = s;
     ref var iArrayFalse = ref heap<any>(out var ᏑiArrayFalse);
 
-    iArrayFalse = new any[]{(nint)1, new map<nint, nint>{}}.array();
+    iArrayFalse = array<any>([(nint)1, new map<nint, nint>{}]);
     ref var iArrayTrue = ref heap<any>(out var ᏑiArrayTrue);
 
-    iArrayTrue = new any[]{(nint)1, new TestValue_Comparable_type((nint)1)}.array();
+    iArrayTrue = array<any>([(nint)1, new TestValue_Comparable_type((nint)1)]);
     slice<TestValue_Comparable_typeᴛ1> testcases = slice<TestValue_Comparable_typeᴛ1>([
         new(
             ValueOf(ᏑiNil),
@@ -10416,22 +10189,22 @@ public static void TestValue_Comparable(ж<Δtesting.T> t) {
             false
         ),
         new(
-            ValueOf(new TestValue_Comparable_type[]{new((nint)1), new((nint)1)}.array()),
+            ValueOf(array<TestValue_Comparable_type>([new((nint)1), new((nint)1)])),
             true,
             false
         ),
         new(
-            ValueOf(new TestValue_Comparable_type[]{new(slice<nint>([])), new((nint)1)}.array()),
+            ValueOf(array<TestValue_Comparable_type>([new(slice<nint>([])), new((nint)1)])),
             false,
             false
         ),
         new(
-            ValueOf(new any[]{(nint)1, new TestValue_Comparable_typeᴛ2(1)}.array()),
+            ValueOf(array<any>([(nint)1, new TestValue_Comparable_typeᴛ2(1)])),
             true,
             false
         ),
         new(
-            ValueOf(new any[]{new any[]{new map<nint, nint>{}}.array(), new TestValue_Comparable_typeᴛ2(1)}.array()),
+            ValueOf(array<any>([array<any>([new map<nint, nint>{}]), new TestValue_Comparable_typeᴛ2(1)])),
             false,
             false
         ),
@@ -10475,7 +10248,7 @@ internal static any mapInterface = new map<nint, nint>{};
         partial struct Δtypeᴛ36 /*dyn*/ {
             internal nint i;
         }
-internal static slice<ValueEqualTest> valueEqualTests = slice<ValueEqualTest>([
+internal static slice<ValueEqualTest> valueEqualTests = new ValueEqualTest[]{
     new(
         new Value(), new Value(),
         true,
@@ -10557,7 +10330,7 @@ internal static slice<ValueEqualTest> valueEqualTests = slice<ValueEqualTest>([
         false, false
     ),
     new(
-        () => {
+        [GoFunc("init.func2")] () => {
         }, default,
         false,
         false, false
@@ -10602,12 +10375,11 @@ internal static slice<ValueEqualTest> valueEqualTests = slice<ValueEqualTest>([
         true,
         false, false
     )
-]);
+}.slice();
 
 public static void TestValue_Equal(ж<Δtesting.T> t) {
     foreach (var (_, test) in range(valueEqualTests)) {
-        Δreflect.Value v = new(nil);
-        Δreflect.Value u = new(nil);
+        Δreflect.Value v = new(nil), u = new(nil);
         if (test.v._<Value>(out var vv)) {
             v = vv;
         } else {
@@ -10654,7 +10426,7 @@ public static void TestValue_EqualNonComparable(ж<Δtesting.T> t) {
 
         // Value of func is non-comparable.
         ValueOf((((Action)(default))).OrTypedNilFunc()),
-        ValueOf(() => {
+        ValueOf([GoFunc("TestValue_EqualNonComparable.func1")] () => {
         }),
 
         // Value of struct is non-comparable because of non-comparable elements.
@@ -10663,8 +10435,8 @@ public static void TestValue_EqualNonComparable(ж<Δtesting.T> t) {
         // Value of array is non-comparable because of non-comparable elements.
         ValueOf(new map<nint, nint>[]{}.array()),
         ValueOf(new Action[]{}.array()),
-        ValueOf((new TestValue_EqualNonComparable_type[]{new(slice<nint>([]))}.array())),
-        ValueOf((new any[]{new any[]{new map<nint, nint>{}}.array()}.array()))
+        ValueOf((array<TestValue_EqualNonComparable_type>([new(slice<nint>([]))]))),
+        ValueOf((array<any>([array<any>([new map<nint, nint>{}])])))
     ]);
     foreach (var (_, vᴛ1) in range(values)) {
         ref var value = ref heap(new Δreflect.Value(), out var Ꮡvalue);
@@ -10672,7 +10444,7 @@ public static void TestValue_EqualNonComparable(ж<Δtesting.T> t) {
 
         // Panic when reflect.Value.Equal using two valid non-comparable values.
         var valueʗ1 = value;
-        shouldPanic(areNotComparableˢ, () => {
+        shouldPanic(areNotComparableˢ, [GoFunc("TestValue_EqualNonComparable.func2")] () => {
             valueʗ1.Equal(valueʗ1);
         });
 
@@ -10689,17 +10461,18 @@ public static partial void TestInitFuncTypes(ж<Δtesting.T> t) {
 
     Ꮡwg.Add(n);
     for (nint i = 0; i < n; i++) {
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var ipT = TypeOf(new Δnet.IP(new byte[]{}.slice()));
-                foreach (var _ᴛ1 in range<Δreflect.Method>(ipT.Methods().Invoke)) {
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestInitFuncTypes.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var ipT = TypeOf(new Δnet.IP(new byte[]{}.slice()));
+            // for range ipT.Methods()
+            var seqᴛ1 = ipT.Methods();
+            var rangeᴛ1 = new golib.RangeFuncState();
+            seqᴛ1([GoFunc("TestInitFuncTypes.func1-range1")] (Δreflect.Method _) => {
+                rangeᴛ1.Enter();
+                return rangeᴛ1.Continue();
+            });
+            rangeᴛ1.Exit();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -10719,7 +10492,7 @@ public static void TestClear(ж<Δtesting.T> t) {
     foreach (var (_, tt) in range(valueTests)) {
         m[tt.s] = tt.i;
     }
-    var mapTestFn = (Δreflect.Value v) => {
+    var mapTestFn = [GoFunc("TestClear.func1")] (Δreflect.Value v) => {
         v.Clear();
         return v.Len() == 0;
     };
@@ -10728,7 +10501,7 @@ public static void TestClear(ж<Δtesting.T> t) {
     foreach (var i in range(len(s))) {
         s[i] = Ꮡ(valueTests, i);
     }
-    var sliceTestFn = (Δreflect.Value v) => {
+    var sliceTestFn = [GoFunc("TestClear.func2")] (Δreflect.Value v) => {
         v.Clear();
         for (nint i = 0; i < v.Len(); i++) {
             if (!v.Index(i).IsZero()) {
@@ -10738,9 +10511,9 @@ public static void TestClear(ж<Δtesting.T> t) {
         return true;
     };
 
-    var panicTestFn = (Δreflect.Value v) => {
+    var panicTestFn = [GoFunc("TestClear.func3")] (Δreflect.Value v) => {
         var vʗ1 = v;
-        shouldPanic(reflectValueClearˢ, () => {
+        shouldPanic(reflectValueClearˢ, [GoFunc("TestClear.func3.1")] () => {
             vʗ1.Clear();
         });
         return true;
@@ -10758,7 +10531,7 @@ public static void TestClear(ж<Δtesting.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestClear.func4")] (ж<Δtesting.T> tΔ1) => {
             tΔ1.Parallel();
             if (!tcʗ1.testFunc(tcʗ1.value)) {
                 tΔ1.Errorf("unexpected result for value.Clear(): %v", tcʗ1.value);
@@ -10783,18 +10556,27 @@ public static void TestValuePointerAndUnsafePointer(ж<Δtesting.T> t) {
     ref var m = ref heap<map<nint, nint>>(new map<nint, nint>(), out var Ꮡm);
     @unsafe.Pointer unsafePtr = @unsafe.Pointer.FromPinnedBox(ptr);
     var Δslice = new slice<nint>(1);
-    ref var fn = ref heap<Action>(() => {
+    ref var fn = ref heap<Action>([GoFunc("TestValuePointerAndUnsafePointer.func1")] () => {
     }, out var Ꮡfn);
     @string s = fooˢ;
 
+    var evalᴛ1 = ValueOf(ptr.OrTypedNil());
+    var evalᴛ2 = ValueOf(ch);
+    var evalᴛ3 = ValueOf(m);
+    var evalᴛ4 = ValueOf(@unsafe.Pointer.OrTypedNil(unsafePtr));
+    var evalᴛ5 = ValueOf((fn).OrTypedNilFunc());
+    var evalᴛ6 = ValueOf(Δslice);
+    var evalᴛ7 = @unsafe.SliceData(Δslice);
+    var evalᴛ8 = ValueOf(s);
+    var evalᴛ9 = @unsafe.StringData(s);
     var tests = slice<TestValuePointerAndUnsafePointer_tests>([
-        new("pointer", ValueOf(ptr.OrTypedNil()), @unsafe.Pointer.FromPinnedBox(ptr)),
-        new("channel", ValueOf(ch), ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡch))),
-        new("map", ValueOf(m), ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡm))),
-        new("unsafe.Pointer", ValueOf(@unsafe.Pointer.OrTypedNil(unsafePtr)), unsafePtr.Value),
-        new("function", ValueOf((fn).OrTypedNilFunc()), (~Ꮡ(Ꮡ(new @unsafe.Pointer((uintptr)Ꮡfn)))).Value),
-        new("slice", ValueOf(Δslice), @unsafe.Pointer.FromPinnedBox(@unsafe.SliceData(Δslice))),
-        new("string", ValueOf(s), @unsafe.Pointer.FromPinnedBox(@unsafe.StringData(s)))
+        new("pointer", evalᴛ1, @unsafe.Pointer.FromPinnedBox(ptr)),
+        new("channel", evalᴛ2, ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡch))),
+        new("map", evalᴛ3, ~Ꮡ(new @unsafe.Pointer((uintptr)Ꮡm))),
+        new("unsafe.Pointer", evalᴛ4, unsafePtr.Value),
+        new("function", evalᴛ5, (~Ꮡ(Ꮡ(new @unsafe.Pointer((uintptr)Ꮡfn)))).Value),
+        new("slice", evalᴛ6, @unsafe.Pointer.FromPinnedBox(evalᴛ7)),
+        new("string", evalᴛ8, @unsafe.Pointer.FromPinnedBox(evalᴛ9))
     ]);
 
     foreach (var (_, vᴛ1) in range(tests)) {
@@ -10802,7 +10584,7 @@ public static void TestValuePointerAndUnsafePointer(ж<Δtesting.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestValuePointerAndUnsafePointer.func2")] (ж<Δtesting.T> tΔ1) => {
             {
                 var got = tcʗ1.val.Pointer(); if (got != (uintptr)tcʗ1.wantUnsafePointer) {
                     tΔ1.Errorf("unexpected uintptr result, got %#x, want %#x", got, (uintptr)tcʗ1.wantUnsafePointer);
@@ -10847,22 +10629,22 @@ public static void TestSliceAt(ж<Δtesting.T> t) {
 
     // nil pointer with positive length panics
     var typʗ1 = typ;
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestSliceAt.func1")] () => {
         _ = SliceAt(typʗ1, @unsafe.Pointer.FromPinnedBox((ж<nint>)nil), 1);
     });
 
     // negative length
     nint neg = -1;
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestSliceAt.func2")] () => {
         _ = SliceAt(TypeOf((byte)0), @unsafe.Pointer.FromPinnedBox(Ꮡp.at<byte>(0)), neg);
     });
 
     // size overflows address space
     ref var n = ref heap<uint64>((uint64)0, out var Ꮡn);
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestSliceAt.func3")] () => {
         _ = SliceAt(TypeOf(Ꮡn.Value), @unsafe.Pointer.FromPinnedBox(Ꮡn), unchecked((nint)(2305843009213693952L)));
     });
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestSliceAt.func4")] () => {
         _ = SliceAt(TypeOf(Ꮡn.Value), @unsafe.Pointer.FromPinnedBox(Ꮡn), unchecked((nint)(2305843009213693953L)));
     });
 
@@ -10874,7 +10656,7 @@ public static void TestSliceAt(ж<Δtesting.T> t) {
     // _ = SliceAt(typ, unsafe.Pointer(last), 1)
     var lastʗ1 = last;
     var typʗ2 = typ;
-    shouldPanic(""u8, () => {
+    shouldPanic(""u8, [GoFunc("TestSliceAt.func5")] () => {
         _ = SliceAt(typʗ2, @unsafe.Pointer.FromPinnedBox(lastʗ1), 2);
     });
 }
@@ -10910,24 +10692,19 @@ public static void TestMapOfKeyUpdate(ж<Δtesting.T> t) {
 //
 // This test is a simplified version of runtime.TestEmptyMapWithInterfaceKey
 // for reflect.
-public static void TestMapOfKeyPanic(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover();
-            if (r == nil) {
-                t.Errorf("didn't panic");
-            }
-        }, ref ᒐ);
+public static void TestMapOfKeyPanic(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestMapOfKeyPanic.func1")] () => {
+        var r = recover();
+        if (r == nil) {
+            t.Errorf("didn't panic");
+        }
+    }, ref ᒐ);
 
-        var m = MakeMap(MapOf(TypeFor<any>(), TypeFor<bool>()));
+    var m = MakeMap(MapOf(TypeFor<any>(), TypeFor<bool>()));
 
-        slice<nint> Δslice = default;
-        m.MapIndex(ValueOf(Δslice));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    slice<nint> Δslice = default;
+    m.MapIndex(ValueOf(Δslice));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testValueˢ => ref testValueˢᵇ;
@@ -10942,7 +10719,7 @@ public static void TestTypeAssert(ж<Δtesting.T> t) {
     testTypeAssert<nint, nint, nint>(t, (nint)(-123456789), (nint)(-123456789), true);
     testTypeAssert<int32, int32, int32>(t, (int32)123456789, (int32)123456789, true);
     testTypeAssert<int8, int8, int8>(t, (int8)(-123), (int8)(-123), true);
-    testTypeAssert<array<nint>, array<nint>, array<nint>>(t, new nint[]{1234, -5678}.array(), new nint[]{1234, -5678}.array(), true);
+    testTypeAssert<array<nint>, array<nint>, array<nint>>(t, array<nint>([1234, -5678]), array<nint>([1234, -5678]), true);
     testTypeAssert<@string, @string, @string>(t, testValueˢ, testValueˢ, true);
     testTypeAssert<any, any, any>(t, (any)(@string)("test value"u8), (any)(@string)("test value"u8), true);
 
@@ -10980,19 +10757,21 @@ public static void TestTypeAssert(ж<Δtesting.T> t) {
 }
 
 internal static void testTypeAssert<T, V, Tᴺ>(ж<Δtesting.T> t, V valʗp, T wantVal, bool wantOk) {
-    ref var val = ref heap(valʗp, out var Ꮡval);
+    wantVal = wantVal.ΔCopy();
+    ref var val = ref heap(valʗp.ΔCopy(), out var Ꮡval);
 
     t.Helper();
 
     var (v, ok) = TypeAssert<T>(ValueOf(Ꮡval).Elem());
     if (!AreEqual(v, wantVal) || ok != wantOk) {
-        t.Errorf("TypeAssert[%v](%#v) = (%#v, %v); want = (%#v, %v)", TypeFor<Tᴺ>(), (val).OrTypedNilOf(), (v).OrTypedNilOf(), ok, (wantVal).OrTypedNilOf(), wantOk);
+        t.Errorf("TypeAssert[%v](%#v) = (%#v, %v); want = (%#v, %v)", TypeFor<Tᴺ>(), (val.ΔCopy()).OrTypedNilOf(), (v.ΔCopy()).OrTypedNilOf(), ok, (wantVal).OrTypedNilOf(), wantOk);
     }
 
     // Additionally make sure that TypeAssert[T](v) behaves in the same way as v.Interface().(T).
     var (v2, ok2) = ValueOf(Ꮡval).Elem().Interface()._<T>(ᐧ);
     if (!AreEqual(v, v2) || ok != ok2) {
-        t.Errorf("reflect.ValueOf(%#v).Interface().(%v) = (%#v, %v); want = (%#v, %v)", (val).OrTypedNilOf(), TypeFor<Tᴺ>(), (v2).OrTypedNilOf(), ok2, (v).OrTypedNilOf(), ok);
+        var evalᴛ1 = TypeFor<Tᴺ>();
+        t.Errorf("reflect.ValueOf(%#v).Interface().(%v) = (%#v, %v); want = (%#v, %v)", (val.ΔCopy()).OrTypedNilOf(), evalᴛ1, (v2.ΔCopy()).OrTypedNilOf(), ok2, (v).OrTypedNilOf(), ok);
     }
 }
 
@@ -11000,12 +10779,8 @@ partial struct testTypeWithMethod {
     internal @string val;
 }
 
-} partial class reflect_testᴛtestTypeWithMethod {
-
-internal static @string String(this testTypeWithMethod v) { return v.val; }
-internal static void M(this testTypeWithMethod v) { }
-
-} partial class reflect_test_package {
+internal static @string String⁔(/*this*/ testTypeWithMethod v) { return v.val; }
+internal static void M⁔(/*this*/ testTypeWithMethod v) { }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string stringˢ2 => ref stringˢ2ᵇ;
@@ -11033,30 +10808,20 @@ internal static ref readonly @string valˢ => ref valˢᵇ;
 private static readonly @string valˢᵇ = "val"u8;
 
 public static void TestTypeAssertPanic(ж<Δtesting.T> t) {
-    t.Run(zeroValˢ, (ж<Δtesting.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            TypeAssert<nint>(new Value());
-            tΔ1.Fatalf("TypeAssert did not panic");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
-    t.Run(readOnlyˢ, (ж<Δtesting.T> tΔ2) => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            TypeAssert<nint>(ValueOf(Ꮡ(new testTypeWithMethod())).FieldByName(valˢ));
-            tΔ2.Fatalf("TypeAssert did not panic");
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    t.Run(zeroValˢ, [GoFunc("TestTypeAssertPanic.func1")] (ж<Δtesting.T> tΔ1) => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestTypeAssertPanic.func1.1")] () => {
+            recover();
+        }, ref ᒐ);
+        TypeAssert<nint>(new Value());
+        tΔ1.Fatalf("TypeAssert did not panic");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    t.Run(readOnlyˢ, [GoFunc("TestTypeAssertPanic.func2")] (ж<Δtesting.T> tΔ2) => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestTypeAssertPanic.func2.1")] () => {
+            recover();
+        }, ref ᒐ);
+        TypeAssert<nint>(ValueOf(Ꮡ(new testTypeWithMethod())).FieldByName(valˢ));
+        tΔ2.Fatalf("TypeAssert did not panic");
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -11087,7 +10852,7 @@ public static void TestTypeAssertAllocs(ж<Δtesting.T> t) {
 internal static void typeAssertAllocs<T, Tᴺ>(ж<Δtesting.T> t, Δreflect.Value val, nint wantAllocs) {
     t.Helper();
     var valʗ1 = val;
-    var allocs = Δtesting.AllocsPerRun(10, () => {
+    var allocs = Δtesting.AllocsPerRun(10, [GoFunc("typeAssertAllocs[...].func1")] () => {
         TypeAssert<T>(valʗ1);
     });
     if (allocs != (float64)wantAllocs) {
@@ -11111,7 +10876,7 @@ public static void BenchmarkTypeAssert(ж<Δtesting.B> b) {
 
 internal static void benchmarkTypeAssert<T, Tᴺ>(ж<Δtesting.B> b, Δreflect.Value val) {
     var valʗ1 = val;
-    b.Run(fmt.Sprintf("TypeAssert[%v](%v)"u8, TypeFor<Tᴺ>(), val.Type()), (ж<Δtesting.B> bΔ1) => {
+    b.Run(fmt.Sprintf("TypeAssert[%v](%v)"u8, TypeFor<Tᴺ>(), val.Type()), [GoFunc("benchmarkTypeAssert[...].func1")] (ж<Δtesting.B> bΔ1) => {
         while (bΔ1.Loop()) {
             TypeAssert<T>(valʗ1);
         }

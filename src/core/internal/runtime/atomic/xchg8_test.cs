@@ -28,7 +28,7 @@ public static void TestXchg8(ж<testing.T> t) {
             t.Errorf("atomic.Xchg8(a[%d]); %d != %d", i, pa, pb);
         }
         if (a != b) {
-            t.Errorf("after atomic.Xchg8(a[%d]); %d != %d", i, a, b);
+            t.Errorf("after atomic.Xchg8(a[%d]); %d != %d", i, a.Clone(), b.Clone());
         }
         if (t.Failed()) {
             break;
@@ -49,7 +49,7 @@ public static void BenchmarkXchg8(ж<testing.B> Ꮡb) {
 public static void BenchmarkXchg8Parallel(ж<testing.B> b) {
     ref var x = ref heap(new array<uint8>(512), out var Ꮡx); // give byte its own cache line
     sink = Ꮡx;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkXchg8Parallel.func1")] (ж<testing.PB> pb) => {
         var i = (uint8)0;
         while (pb.Next()) {
             atomic.Xchg8(Ꮡx.at<uint8>(255), i);

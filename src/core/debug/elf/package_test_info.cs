@@ -47,8 +47,8 @@ using static global::go.debug.elf_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("debug/elf/elf_test.go", "elf_test.cs", "ABAiABs4goKCgg==")]
-[assembly: GoPositionMap("debug/elf/file_test.go", "file_test.cs", "ACdIAM4DnAeigpSCgoKCgqaUgoKUkoKClIKClIKCpoKClIKCpoKCgpSCgoKUgoKClIKUgoKClIKmgpSC2KjCgoKUkoKClIKCABAcAMwDmgeCspKCgoKUgoKUgoKCgpSCgoKmgoKClIKUgoKUggAKDqaCgpSCgpSCgoKCgpSClJSCAAkIpoKClIIADyCCgpSCuKKCgpSAgqSClIKCgpS0tKSCgpSCuIKClIKClIKCgpSmgriUpKSCgoKClIKCgqaCgoKUgsqCuIKChJSCABAOooKCgpSkgpSCgqaCgoKCtKgAN2iUgpQAChamuIKCuIKClIKCuIKCgoKCgoKUgoKUgoK4lAAHEAAHEAAHEIIABxCmAAkU7gAKFgAJFAAHEAAIEpSCgpSkAAgSgqaCgqYACBKCtKSCiIKC+KKCgoKUpIKCpoK0AAoEhJKCgpSUgoKmgoKUgoKUgpSCgpSClIKCpoKCgvjCgoKClJKCgoKClILG5MKCgoKUkoKCgoKUgsY=", "1067-1105:1", "", "", "524:25,597:21,1330:21,1565:21,1623:21,1705:21,1736:21")]
-[assembly: GoPositionMap("debug/elf/symbols_test.go", "symbols_test.cs", "AA0ekqKCgoKCgqaUgoKUkoKCgoKClIKmgpSClILakoKUgswApwfUDg==", "16-55:1", "", "", "34:25")]
+[assembly: GoPositionMap("debug/elf/file_test.go", "file_test.cs", "ACdIAM4DnAeCgpSCgoKCgqaUgoKUkoKClIKClIKCpoKClIKCpoKCgpSCgoKUgoKClIKUgoKClIKmgpSCuJiigoKUkoKClIKCAA0cAMwDmgeCspKCgoKUgoKUgoKCgpSCgoKmgoKClIKUgoKUggAKDqaCgpSCgpSCgoKCgpSClJSCAAkIpoKClIIADyCCgpSCuKKCgpSAgqSClIKCgpS0tKSCgpSCuIKClIKClIKCgpSmgriUpKSCgoKClIKCgqaCgoKUgsqCuIKChJSCAA4OgoKCgpSkgpSCgqaCgoKClJgANWiUgpQAChamuIKCuIKClIKCuIKCgoKCgoKUgoKUgoK4lAAHEAAHEAAHEIIABxCmAAkU7gAKFgAJFAAHEAAIEpSCgpSkAAgSgqaCgqYACBKClJSCiIKC+IKCgoKUpIKCpoKUAAkEhJKCgpSUgoKmgoKUgoKUgpSCgpSClIKCpoKCgviigoKClJKCgoKClIKm1KKCgoKUkoKCgoKUgqY=", "1067-1105:1", "", "", "522:21,590:17,1316:17,1546:17,1599:17,1676:17,1702:17")]
+[assembly: GoPositionMap("debug/elf/symbols_test.go", "symbols_test.cs", "AA0ekoKCgoKCgqaUgoKUkoKCgoKClIKmgpSClIK6goKUgswApwfUDg==", "16-55:1", "", "", "32:21")]
 // </GoSourcePositionMaps>
 
 namespace go.debug;

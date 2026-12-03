@@ -6,10 +6,14 @@
 // generated adapters and partials to.
 
 // <ImportedTypeAliases>
+using encodecounter = go.@internal.coverage.encodecounter_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.@internal.coverage.test_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -37,11 +41,14 @@ using static global::go.@internal.coverage.test_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/coverage/test/counter_test.go", "counter_test.cs", "ABssgoKCpsaCAAoOosqCgoKmpsqUhKaCgoKCuIKClIKCgpSClJaSgpKCuIKUgpSCgoKClIKClIKCgoKUgoKCpoKAgoKC1uTSgoKCgqamgoKCgoKCgoKCgoKCgpSUlJSCgpSCgqaCuIKokoKSgriClIKUgoKUgqaCgpSmgoKCgriCgoKCgoKUgoKC2A==", "45-52:1;91-95:2;187-191:1", "", "68=mkfunc/1/3/1,mkfunc/2/3/2,mkfunc/3/3/3", "", "105:25,106:17,216:21,217:13")]
+[assembly: GoPositionMap("internal/coverage/test/counter_test.go", "counter_test.cs", "ABgsgoKCpqaCAAoOgsqCgoKmpsqUhKaCgoKCuIKClIKCgpSClJaSgpKCuIKUgpSCgoKClIKClIKCgoKUgoKCpoKAgoKCttSygoKCgqamgoKCgoKCgoKCgoKCgpSUlJSCgpSCgqaCuIKokoKSgriClIKUgoKUgqaCgpSmgoKCgriCgoKCgoKUgoKCuA==", "45-52:1;91-95:2;187-191:1", "", "61=mkfunc/1/3/1,mkfunc/2/3/2,mkfunc/3/3/3", "", "98:67,99:13,204:64,205:9")]
 [assembly: GoPositionMap("internal/coverage/test/roundtrip_test.go", "roundtrip_test.cs", "ABYmgoKCgpQACAamgoKCgoKUgoKCgoKUgoKUgoKUgoKUgoIACwiUgoKCgoKUAAcQgoKmAAgSgoK4gqaCgoKUgoKmgoKUgoKmgoKCgpSCgsqCgoKCgoK4lMqU5oKCgoKmgoKUgoKmooKClPaCpoKCgqaCgoKCgoKUgsqClIKCppSCgpSCgpSCuIKClIKClIKCgpSCgoKmgoKCgoKClIKCgqaCgoKmgoK4uKiCgoKCgpSCgoKCgoIABxCCuIKmgoKClIKClIKCgpSCgg==", "", "", "166=Sprintf/1/2/1,Sprintf/2/2/2")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.coverage;
+
+using static global::go.@internal.coverage.test_internal_test_package;
+using encodecounter = go.@internal.coverage.encodecounter_package;
 
 [GoPackage("test")]
 public static partial class test_internal_test_package
@@ -83,5 +90,15 @@ public static partial class test_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(test_internal_test_package.ctrVis)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class test_internal_testᴛctrVis;
+[GoMethodHost(typeof(test_internal_test_package.ctrVis)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class test_internal_testᴛctrVis;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class test_internal_testᴛctrVis {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error VisitFuncs(this ref ctrVis v, encodecounter.CounterVisitorFn f) => test_internal_test_package.VisitFuncs⁔(ref v, f);
+}
+// </MethodForwarders>

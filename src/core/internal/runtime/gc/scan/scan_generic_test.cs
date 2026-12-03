@@ -5,14 +5,12 @@ namespace go.@internal.runtime.gc;
 
 using scan = go.@internal.runtime.gc.scan_package;
 using testing = testing_package;
-using @unsafe = unsafe_package;
-using gc = go.@internal.runtime.gc_package;
 using go.@internal.runtime.gc;
 
 partial class scan_test_package {
 
 public static void TestScanSpanPackedGo(ж<testing.T> t) {
-    testScanSpanPacked(t, new Func<@unsafe.Pointer, ж<uintptr>, ж<gc.ObjMask>, uintptr, ж<gc.PtrMask>, int32>(scan.ScanSpanPackedGo));
+    testScanSpanPacked(t, new scanFunc(scan.ScanSpanPackedGo));
 }
 
 } // end scan_test_package

@@ -72,7 +72,7 @@ private static readonly @string myPack1Coverage667Ofˢ2ᵇ = """
 public static void TestBasics(ж<testing.T> t) {
     var fm = cformat.NewFormatter(coverage.CtrModeAtomic);
 
-    coverage.CoverableUnit mku(uint32 stl, uint32 enl, uint32 nx) => new coverage.CoverableUnit(
+    [GoFunc("TestBasics.func1")] coverage.CoverableUnit mku(uint32 stl, uint32 enl, uint32 nx) => new coverage.CoverableUnit(
             StLine: stl,
             EnLine: enl,
             NxStmts: nx

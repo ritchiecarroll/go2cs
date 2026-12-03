@@ -283,7 +283,7 @@ private static readonly @string file2ˢᵇ = "file2"u8;
 
 public static void TestRemoveAllFallback(ж<Δtesting.T> t) {
     windows.TestDeleteatFallback = true;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestRemoveAllFallback.func1")] () => {
         windows.TestDeleteatFallback = false;
     });
 
@@ -308,7 +308,7 @@ public static void TestRemoveAllFallback(ж<Δtesting.T> t) {
 
 internal static void testLongPathAbs(ж<Δtesting.T> t, @string target) {
     t.Helper();
-    var testWalkFn = (@string path, fs.FileInfo info, error err) => {
+    var testWalkFn = [GoFunc("testLongPathAbs.func1")] (@string path, fs.FileInfo info, error err) => {
         if (err != nil) {
             t.Error(err);
         }
@@ -321,7 +321,7 @@ internal static void testLongPathAbs(ж<Δtesting.T> t, @string target) {
     }
     // Test that Walk doesn't fail with long paths.
     // See go.dev/issue/21782.
-    filepath.Walk(target, testWalkFn);
+    filepath.Walk(target, builtin.NilSafeDelegateConversion<filepath.WalkFunc, Func<@string, fs.FileInfo, error, error>>(testWalkFn));
     // Test that RemoveAll doesn't hang with long paths.
     // See go.dev/issue/36375.
     {

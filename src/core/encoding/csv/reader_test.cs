@@ -13,7 +13,6 @@ using testing = testing_package;
 using utf8 = go.unicode.utf8_package;
 using go.unicode;
 using static go.encoding.csv_package;
-using static csv_internal_test_package;
 
 partial class csv_internal_test_package {
 
@@ -413,7 +412,7 @@ field"
 ]); }
 
 public static void TestRead(ж<testing.T> t) {
-    (ж<global::go.encoding.csv_package.Reader>, slice<slice<array<nint>>>, map<nint, array<nint>>, @string) newReader(readTest tt) {
+    [GoFunc("TestRead.func1")] (ж<global::go.encoding.csv_package.Reader>, slice<slice<array<nint>>>, map<nint, array<nint>>, @string) newReader(readTest tt) {
         var (positions, errPositions, input) = makePositions(tt.Input);
         var r = NewReader(new csv_test_package.strings_ReaderжReader(strings.NewReader(input)));
 
@@ -438,7 +437,7 @@ public static void TestRead(ж<testing.T> t) {
 
         var newReaderʗ1 = newReader;
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestRead.func2")] (ж<testing.T> tΔ1) => {
             var (r, positions, errPositions, input) = newReaderʗ1(ttʗ1);
             var (@out, err) = r.ReadAll();
             {
@@ -497,8 +496,8 @@ public static void TestRead(ж<testing.T> t) {
                 }
                 foreach (var i in range(len(rec))) {
                     var (line, col) = r.FieldPos(i);
-                    var (got, want) = (new nint[]{line, col}.array(), pos[i].Clone()); if (got != want) {
-                        tΔ1.Errorf("position mismatch at record %d, field %d;\ngot %v\nwant %v", recNum, i, got, want);
+                    var (got, want) = (array<nint>([line, col]), pos[i].Clone()); if (got != want) {
+                        tΔ1.Errorf("position mismatch at record %d, field %d;\ngot %v\nwant %v", recNum, i, got.Clone(), want.Clone());
                     }
                 }
             }
@@ -567,7 +566,7 @@ internal static (slice<slice<array<nint>>>, map<nint, array<nint>>, @string) mak
             if (len(positions) == 0) {
                 positions = append(positions, GoReflect.WithElemDims(new array<nint>[]{}.slice(), 2));
             }
-            positions[len(positions) - 1] = append(positions[len(positions) - 1], new nint[]{line, col}.array());
+            positions[len(positions) - 1] = append(positions[len(positions) - 1], array<nint>([line, col]));
             break;
         }
         case '¶': {
@@ -576,7 +575,7 @@ internal static (slice<slice<array<nint>>>, map<nint, array<nint>>, @string) mak
             break;
         }
         case '∑': {
-            errPositions[recNum] = new nint[]{line, col}.array();
+            errPositions[recNum] = array<nint>([line, col]);
             break;
         }
         default: {
@@ -596,9 +595,7 @@ internal partial struct nTimes {
     internal nint off;
 }
 
-} partial class csv_internal_testᴛnTimes {
-
-internal static (nint n, error err) Read(this ref nTimes r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref nTimes r, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -619,8 +616,6 @@ internal static (nint n, error err) Read(this ref nTimes r, slice<byte> p) {
         }
     }
 }
-
-} partial class csv_internal_test_package {
 
 // benchmarkRead measures reading the provided CSV rows data.
 // initReader, if non-nil, modifies the Reader before it's used.
@@ -663,13 +658,13 @@ public static void BenchmarkRead(ж<testing.B> b) {
 }
 
 public static void BenchmarkReadWithFieldsPerRecord(ж<testing.B> b) {
-    benchmarkRead(b, (ж<global::go.encoding.csv_package.Reader> r) => {
+    benchmarkRead(b, [GoFunc("BenchmarkReadWithFieldsPerRecord.func1")] (ж<global::go.encoding.csv_package.Reader> r) => {
         r.FieldsPerRecord = 4;
     }, benchmarkCSVData);
 }
 
 public static void BenchmarkReadWithoutFieldsPerRecord(ж<testing.B> b) {
-    benchmarkRead(b, (ж<global::go.encoding.csv_package.Reader> r) => {
+    benchmarkRead(b, [GoFunc("BenchmarkReadWithoutFieldsPerRecord.func1")] (ж<global::go.encoding.csv_package.Reader> r) => {
         r.FieldsPerRecord = -1;
     }, benchmarkCSVData);
 }
@@ -689,27 +684,27 @@ public static void BenchmarkReadLargeFields(ж<testing.B> b) {
 }
 
 public static void BenchmarkReadReuseRecord(ж<testing.B> b) {
-    benchmarkRead(b, (ж<global::go.encoding.csv_package.Reader> r) => {
+    benchmarkRead(b, [GoFunc("BenchmarkReadReuseRecord.func1")] (ж<global::go.encoding.csv_package.Reader> r) => {
         r.ReuseRecord = true;
     }, benchmarkCSVData);
 }
 
 public static void BenchmarkReadReuseRecordWithFieldsPerRecord(ж<testing.B> b) {
-    benchmarkRead(b, (ж<global::go.encoding.csv_package.Reader> r) => {
+    benchmarkRead(b, [GoFunc("BenchmarkReadReuseRecordWithFieldsPerRecord.func1")] (ж<global::go.encoding.csv_package.Reader> r) => {
         r.ReuseRecord = true;
         r.FieldsPerRecord = 4;
     }, benchmarkCSVData);
 }
 
 public static void BenchmarkReadReuseRecordWithoutFieldsPerRecord(ж<testing.B> b) {
-    benchmarkRead(b, (ж<global::go.encoding.csv_package.Reader> r) => {
+    benchmarkRead(b, [GoFunc("BenchmarkReadReuseRecordWithoutFieldsPerRecord.func1")] (ж<global::go.encoding.csv_package.Reader> r) => {
         r.ReuseRecord = true;
         r.FieldsPerRecord = -1;
     }, benchmarkCSVData);
 }
 
 public static void BenchmarkReadReuseRecordLargeFields(ж<testing.B> b) {
-    benchmarkRead(b, (ж<global::go.encoding.csv_package.Reader> r) => {
+    benchmarkRead(b, [GoFunc("BenchmarkReadReuseRecordLargeFields.func1")] (ж<global::go.encoding.csv_package.Reader> r) => {
         r.ReuseRecord = true;
     }, strings.Repeat(xxxxxxxxxxxxxxxxˢ, 3));
 }

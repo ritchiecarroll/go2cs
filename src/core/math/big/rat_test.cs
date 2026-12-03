@@ -9,62 +9,57 @@ using static go.math.big_package;
 
 partial class big_internal_test_package {
 
-public static void TestZeroRat(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var x = ref heap(new global::go.math.big_package.Rat(), out var Ꮡx);
-        ref var y = ref heap(new global::go.math.big_package.Rat(), out var Ꮡy);
-        ref var z = ref heap(new global::go.math.big_package.Rat(), out var Ꮡz);
-        Ꮡy.SetFrac64(0, 42);
+public static void TestZeroRat(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var x = ref heap(new global::go.math.big_package.Rat(), out var Ꮡx);
+    ref var y = ref heap(new global::go.math.big_package.Rat(), out var Ꮡy);
+    ref var z = ref heap(new global::go.math.big_package.Rat(), out var Ꮡz);
+    Ꮡy.SetFrac64(0, 42);
 
-        if (Ꮡx.Cmp(Ꮡy) != 0) {
-            t.Errorf("x and y should be both equal and zero");
-        }
-
-        {
-            @string s = Ꮡx.String(); if (s != "0/1"u8) {
-                t.Errorf("got x = %s, want 0/1", s);
-            }
-        }
-
-        {
-            @string s = Ꮡx.RatString(); if (s != "0"u8) {
-                t.Errorf("got x = %s, want 0", s);
-            }
-        }
-
-        Ꮡz.Add(Ꮡx, Ꮡy);
-        {
-            @string s = Ꮡz.RatString(); if (s != "0"u8) {
-                t.Errorf("got x+y = %s, want 0", s);
-            }
-        }
-
-        Ꮡz.Sub(Ꮡx, Ꮡy);
-        {
-            @string s = Ꮡz.RatString(); if (s != "0"u8) {
-                t.Errorf("got x-y = %s, want 0", s);
-            }
-        }
-
-        Ꮡz.Mul(Ꮡx, Ꮡy);
-        {
-            @string s = Ꮡz.RatString(); if (s != "0"u8) {
-                t.Errorf("got x*y = %s, want 0", s);
-            }
-        }
-
-        // check for division by zero
-        defer(() => {
-            var s = recover(); if (s == nil || s._<@string>() != "division by zero"u8) {
-                throw panic(s);
-            }
-        }, ref ᒐ);
-        Ꮡz.Quo(Ꮡx, Ꮡy);
+    if (Ꮡx.Cmp(Ꮡy) != 0) {
+        t.Errorf("x and y should be both equal and zero");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    {
+        @string s = Ꮡx.String(); if (s != "0/1"u8) {
+            t.Errorf("got x = %s, want 0/1", s);
+        }
+    }
+
+    {
+        @string s = Ꮡx.RatString(); if (s != "0"u8) {
+            t.Errorf("got x = %s, want 0", s);
+        }
+    }
+
+    Ꮡz.Add(Ꮡx, Ꮡy);
+    {
+        @string s = Ꮡz.RatString(); if (s != "0"u8) {
+            t.Errorf("got x+y = %s, want 0", s);
+        }
+    }
+
+    Ꮡz.Sub(Ꮡx, Ꮡy);
+    {
+        @string s = Ꮡz.RatString(); if (s != "0"u8) {
+            t.Errorf("got x-y = %s, want 0", s);
+        }
+    }
+
+    Ꮡz.Mul(Ꮡx, Ꮡy);
+    {
+        @string s = Ꮡz.RatString(); if (s != "0"u8) {
+            t.Errorf("got x*y = %s, want 0", s);
+        }
+    }
+
+    // check for division by zero
+    defer([GoFunc("TestZeroRat.func1")] () => {
+        var s = recover(); if (s == nil || s._<@string>() != "division by zero"u8) {
+            throw panic(s);
+        }
+    }, ref ᒐ);
+    Ꮡz.Quo(Ꮡx, Ꮡy);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestRatSign(ж<testing.T> t) {
     var zero = NewRat(0, 1);
@@ -176,12 +171,12 @@ public static void TestRatInv(ж<testing.T> t) {
     }
 }
 
-// type ratBinFun is a methodless func type — rendered inline as its base delegate
+internal delegate ж<global::go.math.big_package.Rat> ratBinFun(ж<global::go.math.big_package.Rat> z, ж<global::go.math.big_package.Rat> x, ж<global::go.math.big_package.Rat> y);
 internal partial struct ratBinArg {
     internal @string x, y, z;
 }
 
-internal static void testRatBin(ж<testing.T> t, nint i, @string name, Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>> f, ratBinArg a) {
+internal static void testRatBin(ж<testing.T> t, nint i, @string name, ratBinFun f, ratBinArg a) {
     var (x, _) = @new<global::go.math.big_package.Rat>().SetString(a.x);
     var (y, _) = @new<global::go.math.big_package.Rat>().SetString(a.y);
     var (z, _) = @new<global::go.math.big_package.Rat>().SetString(a.z);
@@ -236,31 +231,31 @@ private static readonly @string quoSymmetricˢᵇ = "Quo symmetric"u8;
 public static void TestRatBin(ж<testing.T> t) {
     foreach (var (i, test) in range(ratBinTests)) {
         var arg = new ratBinArg(test.x, test.y, test.sum);
-        testRatBin(t, i, addˢ2, new Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Add))), arg);
+        testRatBin(t, i, addˢ2, new ratBinFun(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Add))), arg);
 
         arg = new ratBinArg(test.y, test.x, test.sum);
-        testRatBin(t, i, addSymmetricˢ, new Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Add))), arg);
+        testRatBin(t, i, addSymmetricˢ, new ratBinFun(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Add))), arg);
 
         arg = new ratBinArg(test.sum, test.x, test.y);
-        testRatBin(t, i, subˢ2, new Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Sub))), arg);
+        testRatBin(t, i, subˢ2, new ratBinFun(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Sub))), arg);
 
         arg = new ratBinArg(test.sum, test.y, test.x);
-        testRatBin(t, i, subSymmetricˢ, new Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Sub))), arg);
+        testRatBin(t, i, subSymmetricˢ, new ratBinFun(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Sub))), arg);
 
         arg = new ratBinArg(test.x, test.y, test.prod);
-        testRatBin(t, i, mulˢ2, new Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Mul))), arg);
+        testRatBin(t, i, mulˢ2, new ratBinFun(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Mul))), arg);
 
         arg = new ratBinArg(test.y, test.x, test.prod);
-        testRatBin(t, i, mulSymmetricˢ, new Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Mul))), arg);
+        testRatBin(t, i, mulSymmetricˢ, new ratBinFun(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Mul))), arg);
 
         if (test.x != "0"u8) {
             arg = new ratBinArg(test.prod, test.x, test.y);
-            testRatBin(t, i, quoˢ, new Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Quo))), arg);
+            testRatBin(t, i, quoˢ, new ratBinFun(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Quo))), arg);
         }
 
         if (test.y != "0"u8) {
             arg = new ratBinArg(test.prod, test.y, test.x);
-            testRatBin(t, i, quoSymmetricˢ, new Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Quo))), arg);
+            testRatBin(t, i, quoSymmetricˢ, new ratBinFun(((Func<ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>, ж<global::go.math.big_package.Rat>>)(global::go.math.bigᴛRat.Quo))), arg);
         }
     }
 }
@@ -750,27 +745,27 @@ internal partial struct TestIssue34919_type /*dyn*/ {
 // TestIssue34919 verifies that a Rat's denominator is not modified
 // when simply accessing the Rat value.
 public static void TestIssue34919(ж<testing.T> t) {
-    foreach (var (_, acc) in range(slice<TestIssue34919_type>([
-        new("Float32", (ж<global::go.math.big_package.Rat> x) => {
+    foreach (var (_, acc) in range(new TestIssue34919_type[]{
+        new("Float32", [GoFunc("TestIssue34919.func1")] (ж<global::go.math.big_package.Rat> x) => {
             x.Float32();
         }),
-        new("Float64", (ж<global::go.math.big_package.Rat> x) => {
+        new("Float64", [GoFunc("TestIssue34919.func2")] (ж<global::go.math.big_package.Rat> x) => {
             x.Float64();
         }),
-        new("Inv", (ж<global::go.math.big_package.Rat> x) => {
+        new("Inv", [GoFunc("TestIssue34919.func3")] (ж<global::go.math.big_package.Rat> x) => {
             @new<global::go.math.big_package.Rat>().Inv(x);
         }),
-        new("Sign", (ж<global::go.math.big_package.Rat> x) => {
+        new("Sign", [GoFunc("TestIssue34919.func4")] (ж<global::go.math.big_package.Rat> x) => {
             x.Sign();
         }),
-        new("IsInt", (ж<global::go.math.big_package.Rat> x) => {
+        new("IsInt", [GoFunc("TestIssue34919.func5")] (ж<global::go.math.big_package.Rat> x) => {
             x.IsInt();
         }),
-        new("Num", (ж<global::go.math.big_package.Rat> x) => {
+        new("Num", [GoFunc("TestIssue34919.func6")] (ж<global::go.math.big_package.Rat> x) => {
             x.Num();
         })
         // {"Denom", func(x *Rat) { x.Denom() }}, TODO(gri) should we change the API? See issue #33792.
-    ]))) {
+    }.slice())) {
         // A denominator of length 0 is interpreted as 1. Make sure that
         // "materialization" of the denominator doesn't lead to setting
         // the underlying array element 0 to 1.
@@ -789,7 +784,7 @@ public static partial void TestDenomRace(ж<testing.T> t) {
     for (nint i = 0; i < N; i++) {
         var cʗ1 = c;
         var xʗ1 = x;
-        goǃ(() => {
+        goǃ([GoFunc("TestDenomRace.func1")] () => {
             // Denom (also used by Float.SetRat) used to mutate x unnecessarily,
             // provoking race reports when run in the race detector.
             xʗ1.Denom();

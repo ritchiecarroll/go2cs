@@ -71,21 +71,16 @@ internal partial struct TestGcMapIndirection_T /*dyn*/ {
     internal array<nint> a = new(256);
 }
 
-public static void TestGcMapIndirection(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(1), ref ᒐ);
-        Δruntime.GC();
-        var m = new map<TestGcMapIndirection_T, TestGcMapIndirection_T>();
-        for (nint i = 0; i < 2000; i++) {
-            TestGcMapIndirection_T a = new();
-            a.a[0] = i;
-            m[a] = new TestGcMapIndirection_T();
-        }
+public static void TestGcMapIndirection(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(1), ref ᒐ);
+    Δruntime.GC();
+    var m = new map<TestGcMapIndirection_T, TestGcMapIndirection_T>();
+    for (nint i = 0; i < 2000; i++) {
+        TestGcMapIndirection_T a = new();
+        a.a[0] = i;
+        m[a] = new TestGcMapIndirection_T();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object corruptedHeapˢ = (@string)"corrupted heap"u8;
@@ -325,8 +320,7 @@ public static void TestGCTestIsReachable(ж<testing.T> t) {
     var allᴷ = new stackAppend<@unsafe.Pointer>();
     var halfᴷ = new stackAppend<@unsafe.Pointer>();
 
-    slice<@unsafe.Pointer> all = default;
-    slice<@unsafe.Pointer> half = default;
+    slice<@unsafe.Pointer> all = default, half = default;
     uint64 want = default;
     for (nint i = 0; i < 16; i++) {
         // The tiny allocator muddies things, so we use a
@@ -378,7 +372,7 @@ public static partial void TestGCTestPointerClass(ж<testing.T> t) {
         t.Skip(extraAllocationsCauseˢ);
     }
     t.Parallel();
-    void check(@unsafe.Pointer p, @string want) {
+    [GoFunc("TestGCTestPointerClass.func1")] void check(@unsafe.Pointer p, @string want) {
         t.Helper();
         @string got = runtime_internal_test_package.GCTestPointerClass(p);
         if (got != want) {
@@ -415,7 +409,7 @@ public static partial void BenchmarkAllocation(ж<testing.B> Ꮡb) {
     for (nint i = 0; i < ngo; i++) {
         var resultʗ1 = result;
         var workʗ1 = work;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkAllocation.func1")] () => {
             ж<BenchmarkAllocation_T> x = default;
             while (ᐸꟷ(workʗ1)) {
                 for (nint iΔ1 = 0; iΔ1 < 1000; iΔ1++) {
@@ -433,43 +427,33 @@ public static partial void BenchmarkAllocation(ж<testing.B> Ꮡb) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingInShortModeˢ = (@string)"Skipping in short mode"u8;
 
-public static partial void TestPrintGC(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            t.Skip(skippingInShortModeˢ);
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
-        var done = new channel<bool>(0);
-        var doneʗ1 = done;
-        goǃ(() => {
-            for (;;) {
-                var doneᴛ1 = doneʗ1;
-                switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                case 0 when doneᴛ1.ꟷᐳ(out _): {
-                    return;
-                }
-                default: {
-                    Δruntime.GC();
-                    break;
-                }}
-            }
-        });
-        for (nint i = 0; i < 10000; i++) {
-            func(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(ᴛ1 => print(ᴛ1), (@string)"", ref ᒐ);
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            })();
-        }
-        close(done);
+public static partial void TestPrintGC(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        t.Skip(skippingInShortModeˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
+    var done = new channel<bool>(0);
+    var doneʗ1 = done;
+    goǃ([GoFunc("TestPrintGC.func1")] () => {
+        for (;;) {
+            var doneᴛ1 = doneʗ1;
+            switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+            case 0 when doneᴛ1.ꟷᐳ(out _): {
+                return;
+            }
+            default: {
+                Δruntime.GC();
+                break;
+            }}
+        }
+    });
+    for (nint i = 0; i < 10000; i++) {
+        func([GoFunc("TestPrintGC.func2")] () => { GoFrame ᒐ = default; try {
+            defer(ᴛ1 => print(ᴛ1), (@string)"", ref ᒐ);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    }
+    close(done);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static error testTypeSwitch(any x) {
     switch (x.type()) {
@@ -538,7 +522,7 @@ internal static readonly object memstatsMismatchˢ = (@string)"memstats mismatch
 public static void TestReadMemStats(ж<testing.T> t) {
     var (@base, slow) = runtime_internal_test_package.ReadMemStatsSlow();
     if (@base != slow) {
-        logDiff(t, memStatsˢ, reflect.ValueOf(@base), reflect.ValueOf(slow));
+        logDiff(t, memStatsˢ, reflect.ValueOf(@base.ΔClone()), reflect.ValueOf(slow.ΔClone()));
         t.Fatal(memstatsMismatchˢ);
     }
 }
@@ -614,7 +598,7 @@ internal static partial Action applyGCLoad(ж<testing.B> b) {
         b.Skip(thisBenchmarkCanOnlyBeˢ);
     }
     ref var buildTree = ref heap<Func<nint, ж<applyGCLoad_node>>>(out var ᏑbuildTree);
-    buildTree = (nint depth) => {
+    buildTree = [GoFunc("applyGCLoad.func1")] (nint depth) => {
         var tree = @new<applyGCLoad_node>();
         if (depth != 0) {
             foreach (var i in range(len(tree.children))) {
@@ -630,34 +614,29 @@ internal static partial Action applyGCLoad(ж<testing.B> b) {
     for (nint i = 0; i < maxProcs - 1; i++) {
         Ꮡwg.Add(1);
         var doneʗ1 = done;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ж<applyGCLoad_node> hold = default;
+        goǃ([GoFunc("applyGCLoad.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ж<applyGCLoad_node> hold = default;
 loop:
-                for (;;) {
-                    hold = ᏑbuildTree.ValueSlot(5);
-                    var doneᴛ1 = doneʗ1;
-                    switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                    case 0 when doneᴛ1.ꟷᐳ(out _): {
-                        goto break_loop;
-                        break;
-                    }
-                    default: {
-                        break;
-                    }}
-continue_loop:;
+            for (;;) {
+                hold = ᏑbuildTree.ValueSlot(5);
+                var doneᴛ1 = doneʗ1;
+                switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+                case 0 when doneᴛ1.ꟷᐳ(out _): {
+                    goto break_loop;
+                    break;
                 }
-break_loop:;
-                Δruntime.KeepAlive(hold.OrTypedNil());
+                default: {
+                    break;
+                }}
+continue_loop:;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+break_loop:;
+            Δruntime.KeepAlive(hold.OrTypedNil());
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     var doneʗ2 = done;
-    return () => {
+    return [GoFunc("applyGCLoad.func3")] () => {
         close(doneʗ2);
         Ꮡwg.Wait();
     };
@@ -718,62 +697,52 @@ public static void BenchmarkReadMemStatsLatency(ж<testing.B> Ꮡb) {
     b.ReportMetric((float64)latencies[len(latencies) * 99 / 100], p99Nsˢ);
 }
 
-public static void TestUserForcedGC(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that runtime.GC() triggers a GC even if GOGC=off.
-        defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
+public static void TestUserForcedGC(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Test that runtime.GC() triggers a GC even if GOGC=off.
+    defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
 
-        ref var ms1 = ref heap(new Δruntime.MemStats(), out var Ꮡms1);
-        ref var ms2 = ref heap(new Δruntime.MemStats(), out var Ꮡms2);
-        Δruntime.ReadMemStats(Ꮡms1);
-        Δruntime.GC();
-        Δruntime.ReadMemStats(Ꮡms2);
-        if (ms1.NumGC == ms2.NumGC) {
-            t.Fatalf("runtime.GC() did not trigger GC");
-        }
-        if (ms1.NumForcedGC == ms2.NumForcedGC) {
-            t.Fatalf("runtime.GC() was not accounted in NumForcedGC");
-        }
+    ref var ms1 = ref heap(new Δruntime.MemStats(), out var Ꮡms1);
+    ref var ms2 = ref heap(new Δruntime.MemStats(), out var Ꮡms2);
+    Δruntime.ReadMemStats(Ꮡms1);
+    Δruntime.GC();
+    Δruntime.ReadMemStats(Ꮡms2);
+    if (ms1.NumGC == ms2.NumGC) {
+        t.Fatalf("runtime.GC() did not trigger GC");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static partial void writeBarrierBenchmark(ж<testing.B> Ꮡb, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
-
-        Δruntime.GC();
-        ref var ms = ref heap(new Δruntime.MemStats(), out var Ꮡms);
-        Δruntime.ReadMemStats(Ꮡms);
-        //b.Logf("heap size: %d MB", ms.HeapAlloc>>20)
-
-        // Keep GC running continuously during the benchmark, which in
-        // turn keeps the write barrier on continuously.
-        ref var stop = ref heap(new uint32(), out var Ꮡstop);
-        var done = new channel<bool>(0);
-        var doneʗ1 = done;
-        goǃ(() => {
-            while (atomic.LoadUint32(Ꮡstop) == 0) {
-                Δruntime.GC();
-            }
-            close(doneʗ1);
-        });
-        var doneʗ2 = done;
-        defer(() => {
-            atomic.StoreUint32(Ꮡstop, 1);
-            ᐸꟷ(doneʗ2);
-        }, ref ᒐ);
-
-        b.ResetTimer();
-        f();
-        b.StopTimer();
+    if (ms1.NumForcedGC == ms2.NumForcedGC) {
+        t.Fatalf("runtime.GC() was not accounted in NumForcedGC");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void writeBarrierBenchmark(ж<testing.B> Ꮡb, Action f) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
+
+    Δruntime.GC();
+    ref var ms = ref heap(new Δruntime.MemStats(), out var Ꮡms);
+    Δruntime.ReadMemStats(Ꮡms);
+    //b.Logf("heap size: %d MB", ms.HeapAlloc>>20)
+
+    // Keep GC running continuously during the benchmark, which in
+    // turn keeps the write barrier on continuously.
+    ref var stop = ref heap(new uint32(), out var Ꮡstop);
+    var done = new channel<bool>(0);
+    var doneʗ1 = done;
+    goǃ([GoFunc("writeBarrierBenchmark.func1")] () => {
+        while (atomic.LoadUint32(Ꮡstop) == 0) {
+            Δruntime.GC();
+        }
+        close(doneʗ1);
+    });
+    var doneʗ2 = done;
+    defer([GoFunc("writeBarrierBenchmark.func2")] () => {
+        atomic.StoreUint32(Ꮡstop, 1);
+        ᐸꟷ(doneʗ2);
+    }, ref ᒐ);
+
+    b.ResetTimer();
+    f();
+    b.StopTimer();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object needGomaxprocs2ˢ = (@string)"need GOMAXPROCS >= 2"u8;
@@ -791,7 +760,7 @@ public static void BenchmarkWriteBarrier(ж<testing.B> b) {
     }
     ref var wbRoots = ref heap<slice<ж<BenchmarkWriteBarrier_node>>>(out var ᏑwbRoots);
     ref var mkTree = ref heap<Func<nint, ж<BenchmarkWriteBarrier_node>>>(out var ᏑmkTree);
-    mkTree = (nint level) => {
+    mkTree = [GoFunc("BenchmarkWriteBarrier.func1")] (nint level) => {
         if (level == 0) {
             return default;
         }
@@ -808,7 +777,7 @@ public static void BenchmarkWriteBarrier(ж<testing.B> b) {
     var root = mkTree(22);
 
     var rootʗ1 = root;
-    writeBarrierBenchmark(b, () => {
+    writeBarrierBenchmark(b, [GoFunc("BenchmarkWriteBarrier.func2")] () => {
         array<ж<BenchmarkWriteBarrier_node>> stack = new(22); /* depth */
         nint tos = -1;
 
@@ -856,7 +825,7 @@ public static void BenchmarkBulkWriteBarrier(ж<testing.B> b) {
     }
 
     var ptrsʗ1 = ptrs;
-    writeBarrierBenchmark(b, () => {
+    writeBarrierBenchmark(b, [GoFunc("BenchmarkBulkWriteBarrier.func1")] () => {
         UntypedInt blockSize = 1024;
         nint pos = default;
         for (nint i = 0; i < b.Value.N; i += blockSize) {
@@ -886,7 +855,7 @@ public static partial void BenchmarkScanStackNoLocals(ж<testing.B> Ꮡb) {
     for (nint j = 0; j < 10; j++) {
         Ꮡready.Add(1);
         var teardownʗ1 = teardown;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkScanStackNoLocals.func1")] () => {
             ref var x = ref heap<nint>(100000, out var Ꮡx);
             countpwg(Ꮡx, Ꮡready, teardownʗ1);
         });
@@ -902,33 +871,28 @@ public static partial void BenchmarkScanStackNoLocals(ж<testing.B> Ꮡb) {
     close(teardown);
 }
 
-public static void BenchmarkMSpanCountAlloc(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        // Allocate one dummy mspan for the whole benchmark.
-        var s = runtime_internal_test_package.AllocMSpan();
-        defer(runtime_internal_test_package.FreeMSpan, s, ref ᒐ);
+public static void BenchmarkMSpanCountAlloc(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    // Allocate one dummy mspan for the whole benchmark.
+    var s = runtime_internal_test_package.AllocMSpan();
+    defer(runtime_internal_test_package.FreeMSpan, s, ref ᒐ);
 
-        // n is the number of bytes to benchmark against.
-        // n must always be a multiple of 8, since gcBits is
-        // always rounded up 8 bytes.
-        foreach (var (_, n) in range(slice<nint>([8, 16, 32, 64, 128]))) {
-            var sʗ1 = s;
-            b.Run(fmt.Sprintf("bits=%d"u8, n * 8), (ж<testing.B> bΔ1) => {
-                // Initialize a new byte slice with pseudo-random data.
-                var bits = new slice<byte>(n);
-                rand.Read(bits);
+    // n is the number of bytes to benchmark against.
+    // n must always be a multiple of 8, since gcBits is
+    // always rounded up 8 bytes.
+    foreach (var (_, n) in range(slice<nint>([8, 16, 32, 64, 128]))) {
+        var sʗ1 = s;
+        b.Run(fmt.Sprintf("bits=%d"u8, n * 8), [GoFunc("BenchmarkMSpanCountAlloc.func1")] (ж<testing.B> bΔ1) => {
+            // Initialize a new byte slice with pseudo-random data.
+            var bits = new slice<byte>(n);
+            rand.Read(bits);
 
-                bΔ1.ResetTimer();
-                for (nint i = 0; i < (~bΔ1).N; i++) {
-                    runtime_internal_test_package.MSpanCountAlloc(sʗ1, bits);
-                }
-            });
-        }
+            bΔ1.ResetTimer();
+            for (nint i = 0; i < (~bΔ1).N; i++) {
+                runtime_internal_test_package.MSpanCountAlloc(sʗ1, bits);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void countpwg(ж<nint> Ꮡn, ж<Δsync.WaitGroup> ready, channel<bool> teardown) {
     ref var n = ref Ꮡn.DerefOrNull();
@@ -989,94 +953,84 @@ internal partial struct TestWeakToStrongMarkTermination_T /*dyn*/ {
     internal nint b;
 }
 
-public static partial void TestWeakToStrongMarkTermination(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveParallelism(new runtime_test_package.testing_TжTB(t));
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
-        defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
-        var w = new slice<weak.Pointer<TestWeakToStrongMarkTermination_T>>(2048);
+public static partial void TestWeakToStrongMarkTermination(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveParallelism(new runtime_test_package.testing_TжTB(t));
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
+    defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
+    var w = new slice<weak.Pointer<TestWeakToStrongMarkTermination_T>>(2048);
 
-        // Make sure there's no out-standing GC from a previous test.
-        Δruntime.GC();
+    // Make sure there's no out-standing GC from a previous test.
+    Δruntime.GC();
 
-        // Create many objects with a weak pointers to them.
-        foreach (var i in range(len(w))) {
-            var x = @new<TestWeakToStrongMarkTermination_T>();
-            x.a = @new<nint>();
-            w[i] = weak.Make<TestWeakToStrongMarkTermination_T>(x);
-        }
-
-        // Reset the restart flag.
-        runtime_internal_test_package.GCMarkDoneResetRestartFlag();
-
-        // Prevent mark termination from completing.
-        runtime_internal_test_package.SetSpinInGCMarkDone(true);
-
-        // Start a GC, and wait a little bit to get something spinning in mark termination.
-        // Simultaneously, fire off another goroutine to disable spinning. If everything's
-        // working correctly, then weak.Value will block, so we need to make sure something
-        // prevents the GC from continuing to spin.
-        var done = new channel<EmptyStruct>(0);
-        var doneʗ1 = done;
-        goǃ(() => {
-            Δruntime.GC();
-            doneʗ1.ᐸꟷ(new EmptyStruct());
-        });
-        goǃ(() => {
-            // Usleep here instead of time.Sleep. time.Sleep
-            // can allocate, and if we get unlucky, then it
-            // can end up stuck in gcMarkDone with nothing to
-            // wake it.
-            runtime_internal_test_package.Usleep(100000); // 100ms
-
-            // Let mark termination continue.
-            runtime_internal_test_package.SetSpinInGCMarkDone(false);
-        });
-        time.Sleep(10 * time.Millisecond);
-
-        // Perform many weak->strong conversions in the critical window.
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        foreach (var (_, vᴛ1) in range(w)) {
-            ref var wp = ref heap(new weak.Pointer<TestWeakToStrongMarkTermination_T>(), out var Ꮡwp);
-            wp = vᴛ1;
-
-            Ꮡwg.Add(1);
-            var wpʗ1 = wp;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    wpʗ1.Value();
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
-
-        // Make sure the GC completes.
-        ᐸꟷ(done);
-
-        // Make sure all the weak->strong conversions finish.
-        Ꮡwg.Wait();
-
-        // The bug is triggered if there's still mark work after gcMarkDone stops the world.
-        //
-        // This can manifest in one of two ways today:
-        // - An exceedingly rare crash in mark termination.
-        // - gcMarkDone restarts, as if issue #27993 is at play.
-        //
-        // Check for the latter. This is a fairly controlled environment, so #27993 is very
-        // unlikely to happen (it's already rare to begin with) but we'll always _appear_ to
-        // trigger the same bug if weak->strong conversions aren't properly coordinated with
-        // mark termination.
-        if (runtime_internal_test_package.GCMarkDoneRestarted()) {
-            t.Errorf("gcMarkDone restarted");
-        }
+    // Create many objects with a weak pointers to them.
+    foreach (var i in range(len(w))) {
+        var x = @new<TestWeakToStrongMarkTermination_T>();
+        x.a = @new<nint>();
+        w[i] = weak.Make<TestWeakToStrongMarkTermination_T>(x);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Reset the restart flag.
+    runtime_internal_test_package.GCMarkDoneResetRestartFlag();
+
+    // Prevent mark termination from completing.
+    runtime_internal_test_package.SetSpinInGCMarkDone(true);
+
+    // Start a GC, and wait a little bit to get something spinning in mark termination.
+    // Simultaneously, fire off another goroutine to disable spinning. If everything's
+    // working correctly, then weak.Value will block, so we need to make sure something
+    // prevents the GC from continuing to spin.
+    var done = new channel<EmptyStruct>(0);
+    var doneʗ1 = done;
+    goǃ([GoFunc("TestWeakToStrongMarkTermination.func1")] () => {
+        Δruntime.GC();
+        doneʗ1.ᐸꟷ(new EmptyStruct());
+    });
+    goǃ([GoFunc("TestWeakToStrongMarkTermination.func2")] () => {
+        // Usleep here instead of time.Sleep. time.Sleep
+        // can allocate, and if we get unlucky, then it
+        // can end up stuck in gcMarkDone with nothing to
+        // wake it.
+        runtime_internal_test_package.Usleep(100000); // 100ms
+
+        // Let mark termination continue.
+        runtime_internal_test_package.SetSpinInGCMarkDone(false);
+    });
+    time.Sleep(10 * time.Millisecond);
+
+    // Perform many weak->strong conversions in the critical window.
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    foreach (var (_, vᴛ1) in range(w)) {
+        ref var wp = ref heap(new weak.Pointer<TestWeakToStrongMarkTermination_T>(), out var Ꮡwp);
+        wp = vᴛ1;
+
+        Ꮡwg.Add(1);
+        var wpʗ1 = wp;
+        goǃ([GoFunc("TestWeakToStrongMarkTermination.func3")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            wpʗ1.Value();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+
+    // Make sure the GC completes.
+    ᐸꟷ(done);
+
+    // Make sure all the weak->strong conversions finish.
+    Ꮡwg.Wait();
+
+    // The bug is triggered if there's still mark work after gcMarkDone stops the world.
+    //
+    // This can manifest in one of two ways today:
+    // - An exceedingly rare crash in mark termination.
+    // - gcMarkDone restarts, as if issue #27993 is at play.
+    //
+    // Check for the latter. This is a fairly controlled environment, so #27993 is very
+    // unlikely to happen (it's already rare to begin with) but we'll always _appear_ to
+    // trigger the same bug if weak->strong conversions aren't properly coordinated with
+    // mark termination.
+    if (runtime_internal_test_package.GCMarkDoneRestarted()) {
+        t.Errorf("gcMarkDone restarted");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string godebugCheckfinalizers1ˢ => ref godebugCheckfinalizers1ˢᵇ;

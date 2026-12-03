@@ -19,7 +19,6 @@ using @internal;
 using go.os;
 using go.runtime;
 using path;
-using static debug_test_package;
 
 partial class debug_test_package {
 
@@ -56,16 +55,12 @@ public static void TestMain(ж<testing.M> m) {
 
 partial struct T /*num:nint*/;
 
-} partial class debug_testᴛT {
-
-internal static partial slice<byte> ptrmethod(this ref T t) {
+internal static partial slice<byte> ptrmethod⁔(/*this*/ ref T t) {
     return Stack();
 }
-internal static partial slice<byte> method(this T t) {
+internal static partial slice<byte> method⁔(/*this*/ T t) {
     return t.ptrmethod();
 }
-
-} partial class debug_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object tooFewLinesˢ = (@string)"too few lines"u8;
@@ -142,7 +137,7 @@ public static partial void TestStack(ж<testing.T> t) {
 
     nint n = 0;
     var linesʗ1 = lines;
-    void frame(@string @file, @string code) {
+    [GoFunc("TestStack.func1")] void frame(@string @file, @string code) {
         t.Helper();
 
         @string line = linesʗ1[n];

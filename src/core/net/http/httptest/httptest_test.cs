@@ -54,7 +54,7 @@ internal partial struct TestNewRequestWithContext_typeᴛ1 /*dyn*/ {
 }
 
 public static void TestNewRequestWithContext(ж<testing.T> t) {
-    foreach (var (_, vᴛ1) in range(new TestNewRequestWithContext_type[]{
+    foreach (var (_, vᴛ1) in range(array<TestNewRequestWithContext_type>([
         new(
             name: "Empty method means GET",
             method: "",
@@ -200,33 +200,33 @@ public static void TestNewRequestWithContext(ж<testing.T> t) {
                 RequestURI: "*"
             ))
         )
-    }.array())) {
+    ]))) {
         ref var tt = ref heap(new TestNewRequestWithContext_type(), out var Ꮡtt);
         tt = vᴛ1;
 
-        var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
-            var got = NewRequestWithContext(context.Background(), ttʗ1.method, ttʗ1.uri, ttʗ1.body);
+        t.Run(tt.name, [GoFunc("TestNewRequestWithContext.func1")] (ж<testing.T> tΔ1) => {
+            var got = NewRequestWithContext(context.Background(), Ꮡtt.Value.method, Ꮡtt.Value.uri, Ꮡtt.Value.body);
             var (slurp, err) = io.ReadAll(got.Body);
             if (err != nil) {
                 tΔ1.Errorf("ReadAll: %v", err);
             }
-            if (((sstring)slurp) != ttʗ1.wantBody) {
-                tΔ1.Errorf("Body = %q; want %q", slurp, ttʗ1.wantBody);
+            if (((sstring)slurp) != Ꮡtt.Value.wantBody) {
+                tΔ1.Errorf("Body = %q; want %q", slurp, Ꮡtt.Value.wantBody);
             }
-            ttʗ1.want = ttʗ1.want.WithContext(context.Background());
+            var evalᴛ1 = context.Background();
+            Ꮡtt.Value.want = Ꮡtt.Value.want.WithContext(evalᴛ1);
             got.Body = default; // before DeepEqual
-            if (!reflect.DeepEqual(got.URL.OrTypedNil(), ttʗ1.want.URL.OrTypedNil())) {
-                tΔ1.Errorf("Request.URL mismatch:\n got: %#v\nwant: %#v", got.URL.OrTypedNil(), ttʗ1.want.URL.OrTypedNil());
+            if (!reflect.DeepEqual(got.URL.OrTypedNil(), Ꮡtt.Value.want.URL.OrTypedNil())) {
+                tΔ1.Errorf("Request.URL mismatch:\n got: %#v\nwant: %#v", got.URL.OrTypedNil(), Ꮡtt.Value.want.URL.OrTypedNil());
             }
-            if (!reflect.DeepEqual(got.Header, ttʗ1.want.Header)) {
-                tΔ1.Errorf("Request.Header mismatch:\n got: %#v\nwant: %#v", got.Header, ttʗ1.want.Header);
+            if (!reflect.DeepEqual(got.Header, Ꮡtt.Value.want.Header)) {
+                tΔ1.Errorf("Request.Header mismatch:\n got: %#v\nwant: %#v", got.Header, Ꮡtt.Value.want.Header);
             }
-            if (!reflect.DeepEqual(got.TLS.OrTypedNil(), ttʗ1.want.TLS.OrTypedNil())) {
-                tΔ1.Errorf("Request.TLS mismatch:\n got: %#v\nwant: %#v", got.TLS.OrTypedNil(), ttʗ1.want.TLS.OrTypedNil());
+            if (!reflect.DeepEqual(got.TLS.OrTypedNil(), Ꮡtt.Value.want.TLS.OrTypedNil())) {
+                tΔ1.Errorf("Request.TLS mismatch:\n got: %#v\nwant: %#v", got.TLS.OrTypedNil(), Ꮡtt.Value.want.TLS.OrTypedNil());
             }
-            if (!reflect.DeepEqual(got.OrTypedNil(), ttʗ1.want.OrTypedNil())) {
-                tΔ1.Errorf("Request mismatch:\n got: %#v\nwant: %#v", got.OrTypedNil(), ttʗ1.want.OrTypedNil());
+            if (!reflect.DeepEqual(got.OrTypedNil(), Ꮡtt.Value.want.OrTypedNil())) {
+                tΔ1.Errorf("Request mismatch:\n got: %#v\nwant: %#v", got.OrTypedNil(), Ꮡtt.Value.want.OrTypedNil());
             }
         });
     }

@@ -94,7 +94,7 @@ public static void BenchmarkAnd(ж<testing.B> Ꮡb) {
 public static void BenchmarkAnd8Parallel(ж<testing.B> b) {
     ref var x = ref heap(new array<uint8>(512), out var Ꮡx); // give byte its own cache line
     sink = Ꮡx;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkAnd8Parallel.func1")] (ж<testing.PB> pb) => {
         var i = (uint8)0;
         while (pb.Next()) {
             atomic.And8(Ꮡx.at<uint8>(255), i);
@@ -106,7 +106,7 @@ public static void BenchmarkAnd8Parallel(ж<testing.B> b) {
 public static void BenchmarkAndParallel(ж<testing.B> b) {
     ref var x = ref heap(new array<uint32>(128), out var Ꮡx); // give x its own cache line
     sink = Ꮡx;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkAndParallel.func1")] (ж<testing.PB> pb) => {
         var i = (uint32)0;
         while (pb.Next()) {
             atomic.And(Ꮡx.at<uint32>(63), i);
@@ -138,7 +138,7 @@ public static void BenchmarkOr(ж<testing.B> Ꮡb) {
 public static void BenchmarkOr8Parallel(ж<testing.B> b) {
     ref var x = ref heap(new array<uint8>(512), out var Ꮡx); // give byte its own cache line
     sink = Ꮡx;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkOr8Parallel.func1")] (ж<testing.PB> pb) => {
         var i = (uint8)0;
         while (pb.Next()) {
             atomic.Or8(Ꮡx.at<uint8>(255), i);
@@ -150,7 +150,7 @@ public static void BenchmarkOr8Parallel(ж<testing.B> b) {
 public static void BenchmarkOrParallel(ж<testing.B> b) {
     ref var x = ref heap(new array<uint32>(128), out var Ꮡx); // give x its own cache line
     sink = Ꮡx;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkOrParallel.func1")] (ж<testing.PB> pb) => {
         var i = (uint32)0;
         while (pb.Next()) {
             atomic.Or(Ꮡx.at<uint32>(63), i);
@@ -163,7 +163,7 @@ public static void BenchmarkXadd(ж<testing.B> b) {
     ref var x = ref heap(new uint32(), out var Ꮡx);
     var ptr = Ꮡx;
     var ptrʗ1 = ptr;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkXadd.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             atomic.Xadd(ptrʗ1, 1);
         }
@@ -174,7 +174,7 @@ public static void BenchmarkXadd64(ж<testing.B> b) {
     ref var x = ref heap(new uint64(), out var Ꮡx);
     var ptr = Ꮡx;
     var ptrʗ1 = ptr;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkXadd64.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             atomic.Xadd64(ptrʗ1, 1);
         }
@@ -186,7 +186,7 @@ public static void BenchmarkCas(ж<testing.B> b) {
     x = 1;
     var ptr = Ꮡx;
     var ptrʗ1 = ptr;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkCas.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             atomic.Cas(ptrʗ1, 1, 0);
             atomic.Cas(ptrʗ1, 0, 1);
@@ -199,7 +199,7 @@ public static void BenchmarkCas64(ж<testing.B> b) {
     x = 1;
     var ptr = Ꮡx;
     var ptrʗ1 = ptr;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkCas64.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             atomic.Cas64(ptrʗ1, 1, 0);
             atomic.Cas64(ptrʗ1, 0, 1);
@@ -211,7 +211,7 @@ public static void BenchmarkXchg(ж<testing.B> b) {
     x = 1;
     var ptr = Ꮡx;
     var ptrʗ1 = ptr;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkXchg.func1")] (ж<testing.PB> pb) => {
         uint32 y = default;
         y = 1;
         while (pb.Next()) {
@@ -226,7 +226,7 @@ public static void BenchmarkXchg64(ж<testing.B> b) {
     x = 1;
     var ptr = Ꮡx;
     var ptrʗ1 = ptr;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkXchg64.func1")] (ж<testing.PB> pb) => {
         uint64 y = default;
         y = 1;
         while (pb.Next()) {

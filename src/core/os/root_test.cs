@@ -26,33 +26,27 @@ using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOpti
 using go.io;
 using go.path;
 using static go.os_internal_test_package;
-using ꓸꓸꓸany = Span<any>;
-using static os_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class os_test_package {
 
 // testMaybeRooted calls f in two subtests,
 // one with a Root and one with a nil r.
 internal static void testMaybeRooted(ж<Δtesting.T> t, Action<ж<Δtesting.T>, ж<Δos.Root>> f) {
-    t.Run(noRootˢ, (ж<Δtesting.T> tΔ1) => {
+    t.Run(noRootˢ, [GoFunc("testMaybeRooted.func1")] (ж<Δtesting.T> tΔ1) => {
         tΔ1.Chdir(tΔ1.TempDir());
         f(tΔ1, nil);
     });
-    t.Run(inRootˢ, (ж<Δtesting.T> tΔ2) => {
-        GoFrame ᒐ = default;
-        try {
-            tΔ2.Chdir(tΔ2.TempDir());
-            var (r, err) = Δos.OpenRoot(".");
-            if (err != nil) {
-                tΔ2.Fatal(err);
-            }
-            var rʗ1 = r;
-            defer(() => rʗ1.Close(), ref ᒐ);
-            f(tΔ2, r);
+    t.Run(inRootˢ, [GoFunc("testMaybeRooted.func2")] (ж<Δtesting.T> tΔ2) => { GoFrame ᒐ = default; try {
+        tΔ2.Chdir(tΔ2.TempDir());
+        var (r, err) = Δos.OpenRoot(".");
+        if (err != nil) {
+            tΔ2.Fatal(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        var rʗ1 = r;
+        defer(() => rʗ1.Close(), ref ᒐ);
+        f(tΔ2, r);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -146,37 +140,28 @@ partial struct rootTest {
     internal bool alwaysFails;
 }
 
-} partial class os_testᴛrootTest {
-
 // run sets up the test filesystem layout, os.OpenDirs the root, and calls f.
-internal static void run(this ж<rootTest> Ꮡtest, ж<Δtesting.T> t, Action<ж<Δtesting.T>, @string, ж<Δos.Root>> f) {
+internal static void run⁔(/*this*/ ж<rootTest> Ꮡtest, ж<Δtesting.T> t, Action<ж<Δtesting.T>, @string, ж<Δos.Root>> f) {
     ref var test = ref Ꮡtest.DerefOrNull();
 
-    t.Run(test.name, (ж<Δtesting.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            @string root = makefs(tΔ1, Ꮡtest.Value.fs);
-            var (d, err) = Δos.OpenRoot(root);
-            if (err != nil) {
-                tΔ1.Fatal(err);
-            }
-            var dʗ1 = d;
-            defer(() => dʗ1.Close(), ref ᒐ);
-            // The target is a file that will be accessed,
-            // or a file that should not be accessed
-            // (because doing so escapes the root).
-            @string target = Ꮡtest.Value.target;
-            if (Ꮡtest.Value.target != ""u8) {
-                target = filepath.Join(root, Ꮡtest.Value.target);
-            }
-            f(tΔ1, target, d);
+    t.Run(test.name, [GoFunc("(*rootTest).run.func1")] (ж<Δtesting.T> tΔ1) => { GoFrame ᒐ = default; try {
+        @string root = makefs(tΔ1, Ꮡtest.Value.fs);
+        var (d, err) = Δos.OpenRoot(root);
+        if (err != nil) {
+            tΔ1.Fatal(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        var dʗ1 = d;
+        defer(() => dʗ1.Close(), ref ᒐ);
+        // The target is a file that will be accessed,
+        // or a file that should not be accessed
+        // (because doing so escapes the root).
+        @string target = Ꮡtest.Value.target;
+        if (Ꮡtest.Value.target != ""u8) {
+            target = filepath.Join(root, Ꮡtest.Value.target);
+        }
+        f(tΔ1, target, d);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
-
-} partial class os_test_package {
 
 // errEndsTest checks the error result of a test,
 // verifying that it succeeded or failed as expected.
@@ -184,7 +169,7 @@ internal static void run(this ж<rootTest> Ꮡtest, ж<Δtesting.T> t, Action<ж
 // It returns true if the test is done due to encountering an expected error.
 // false if the test should continue.
 internal static bool errEndsTest(ж<Δtesting.T> t, error err, bool wantError, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp.slice();
 
     t.Helper();
     if (wantError) {
@@ -315,7 +300,7 @@ internal static slice<rootTest> rootTestCases = slice<rootTest>([new(
         "b/c/"
     ],
     open: "a/../target",
-    target: func(@string () => {
+    target: func([GoFunc("init.func20")] @string () => {
         if (Δruntime.GOOS == "windows"u8) {
             // On Windows, the path is cleaned before symlink resolution.
             return "target";
@@ -416,30 +401,24 @@ public static void TestRootOpen_File(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
         var wantʗ1 = want;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            GoFrame ᒐ = default;
-            try {
-                if (target != ""u8) {
-                    var errΔ1 = Δos.WriteFile(target, wantʗ1, 438); if (errΔ1 != nil) {
-                        tΔ1.Fatal(errΔ1);
-                    }
-                }
-                var (f, err) = root.Open(testʗ1.open);
-                if (errEndsTest(tΔ1, err, testʗ1.wantError, rootOpenQˢ, testʗ1.open)) {
-                    return;
-                }
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
-                (var got, err) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
-                if (err != nil || !bytes.Equal(got, wantʗ1)) {
-                    tΔ1.Errorf(@"Dir.Open(%q): read content %q, %v; want %q", testʗ1.open, (@string)got, err, (@string)wantʗ1);
+        Ꮡtest.run(t, [GoFunc("TestRootOpen_File.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => { GoFrame ᒐ = default; try {
+            if (target != ""u8) {
+                var errΔ1 = Δos.WriteFile(target, wantʗ1, 438); if (errΔ1 != nil) {
+                    tΔ1.Fatal(errΔ1);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var (f, err) = root.Open(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, Ꮡtest.Value.wantError, rootOpenQˢ, Ꮡtest.Value.open)) {
+                return;
+            }
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+            (var got, err) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
+            if (err != nil || !bytes.Equal(got, wantʗ1)) {
+                tΔ1.Errorf(@"Dir.Open(%q): read content %q, %v; want %q", Ꮡtest.Value.open, (@string)got, err, (@string)wantʗ1);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -448,35 +427,29 @@ public static void TestRootOpen_Directory(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            GoFrame ᒐ = default;
-            try {
-                if (target != ""u8) {
-                    var errΔ1 = Δos.Mkdir(target, 511); if (errΔ1 != nil) {
-                        tΔ1.Fatal(errΔ1);
-                    }
-                    var errΔ2 = Δos.WriteFile(target + "/found"u8, default, 438); if (errΔ2 != nil) {
-                        tΔ1.Fatal(errΔ2);
-                    }
+        Ꮡtest.run(t, [GoFunc("TestRootOpen_Directory.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => { GoFrame ᒐ = default; try {
+            if (target != ""u8) {
+                var errΔ1 = Δos.Mkdir(target, 511); if (errΔ1 != nil) {
+                    tΔ1.Fatal(errΔ1);
                 }
-                var (f, err) = root.Open(testʗ1.open);
-                if (errEndsTest(tΔ1, err, testʗ1.wantError, rootOpenQˢ, testʗ1.open)) {
-                    return;
-                }
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
-                (var got, err) = f.Readdirnames(-1);
-                if (err != nil) {
-                    tΔ1.Errorf(@"Dir.Open(%q).Readdirnames: %v", testʗ1.open, err);
-                }
-                var want = slice<@string>(["found"]); if (!slices.Equal<slice<@string>, @string>(got, want)) {
-                    tΔ1.Errorf(@"Dir.Open(%q).Readdirnames: %q, want %q", testʗ1.open, got, want);
+                var errΔ2 = Δos.WriteFile(target + "/found"u8, default, 438); if (errΔ2 != nil) {
+                    tΔ1.Fatal(errΔ2);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var (f, err) = root.Open(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, Ꮡtest.Value.wantError, rootOpenQˢ, Ꮡtest.Value.open)) {
+                return;
+            }
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+            (var got, err) = f.Readdirnames(-1);
+            if (err != nil) {
+                tΔ1.Errorf(@"Dir.Open(%q).Readdirnames: %v", Ꮡtest.Value.open, err);
+            }
+            var want = slice<@string>(["found"]); if (!slices.Equal<slice<@string>, @string>(got, want)) {
+                tΔ1.Errorf(@"Dir.Open(%q).Readdirnames: %q, want %q", Ꮡtest.Value.open, got, want);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -490,11 +463,10 @@ public static void TestRootCreate(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
         var wantʗ1 = want;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            var (f, err) = root.Create(testʗ1.open);
-            if (errEndsTest(tΔ1, err, testʗ1.wantError, rootCreateQˢ, testʗ1.open)) {
+        Ꮡtest.run(t, [GoFunc("TestRootCreate.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+            var (f, err) = root.Create(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, Ꮡtest.Value.wantError, rootCreateQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             var (_, errΔ1) = f.Write(wantʗ1); if (errΔ1 != nil) {
@@ -503,10 +475,10 @@ public static void TestRootCreate(ж<Δtesting.T> t) {
             f.Close();
             (var got, err) = Δos.ReadFile(target);
             if (err != nil) {
-                tΔ1.Fatalf(@"reading file created with root.Create(%q): %v", testʗ1.open, err);
+                tΔ1.Fatalf(@"reading file created with root.Create(%q): %v", Ꮡtest.Value.open, err);
             }
             if (!bytes.Equal(got, wantʗ1)) {
-                tΔ1.Fatalf(@"reading file created with root.Create(%q): got %q; want %q", testʗ1.open, got, wantʗ1);
+                tΔ1.Fatalf(@"reading file created with root.Create(%q): got %q; want %q", Ꮡtest.Value.open, got, wantʗ1);
             }
         });
     }
@@ -525,8 +497,7 @@ public static void TestRootChmod(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+        Ꮡtest.run(t, [GoFunc("TestRootChmod.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
             if (target != ""u8) {
                 // Create a file with no read/write permissions,
                 // to ensure we can use Chmod on an inaccessible file.
@@ -537,14 +508,14 @@ public static void TestRootChmod(ж<Δtesting.T> t) {
             if (Δruntime.GOOS == "windows"u8) {
                 // On Windows, Chmod("symlink") affects the link, not its target.
                 // See issue 71492.
-                var (fi, errΔ2) = root.Lstat(testʗ1.open);
+                var (fi, errΔ2) = root.Lstat(Ꮡtest.Value.open);
                 if (errΔ2 == nil && !fi.Mode().IsRegular()) {
                     tΔ1.Skip(httpsGoDevIssue71492ˢ);
                 }
             }
             var want = (fs.FileMode)438;
-            var err = root.Chmod(testʗ1.open, want);
-            if (errEndsTest(tΔ1, err, testʗ1.wantError, rootChmodQˢ, testʗ1.open)) {
+            var err = root.Chmod(Ꮡtest.Value.open, want);
+            if (errEndsTest(tΔ1, err, Ꮡtest.Value.wantError, rootChmodQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             (var st, err) = Δos.Stat(target);
@@ -552,7 +523,7 @@ public static void TestRootChmod(ж<Δtesting.T> t) {
                 tΔ1.Fatalf("os.Stat(%q) = %v", target, err);
             }
             var got = st.Mode(); if (got != want) {
-                tΔ1.Errorf("after root.Chmod(%q, %v): file mode = %v, want %v", testʗ1.open, want, got, want);
+                tΔ1.Errorf("after root.Chmod(%q, %v): file mode = %v, want %v", Ꮡtest.Value.open, want, got, want);
             }
         });
     }
@@ -574,8 +545,7 @@ public static void TestRootChtimes(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+        Ꮡtest.run(t, [GoFunc("TestRootChtimes.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
             if (target != ""u8) {
                 var err = Δos.WriteFile(target, default, 438); if (err != nil) {
                     tΔ1.Fatal(err);
@@ -610,8 +580,8 @@ public static void TestRootChtimes(ж<Δtesting.T> t) {
                     break;
                 }}
 
-                var err = root.Chtimes(testʗ1.open, times.atime, times.mtime);
-                if (errEndsTest(tΔ1, err, testʗ1.wantError, rootChtimesQˢ, testʗ1.open)) {
+                var err = root.Chtimes(Ꮡtest.Value.open, times.atime, times.mtime);
+                if (errEndsTest(tΔ1, err, Ꮡtest.Value.wantError, rootChtimesQˢ, Ꮡtest.Value.open)) {
                     return;
                 }
                 (var st, err) = Δos.Stat(target);
@@ -620,12 +590,12 @@ public static void TestRootChtimes(ж<Δtesting.T> t) {
                 }
                 {
                     var got = st.ModTime(); if (!times.mtime.IsZero() && !got.Equal(times.mtime)) {
-                        tΔ1.Errorf("after root.Chtimes(%q, %v, %v): got mtime=%v, want %v", testʗ1.open, times.atime, times.mtime, got, times.mtime);
+                        tΔ1.Errorf("after root.Chtimes(%q, %v, %v): got mtime=%v, want %v", Ꮡtest.Value.open, times.atime, times.mtime, got, times.mtime);
                     }
                 }
                 if (checkAtimes) {
                     var got = os_internal_test_package.Atime(st); if (!times.atime.IsZero() && !got.Equal(times.atime)) {
-                        tΔ1.Errorf("after root.Chtimes(%q, %v, %v): got atime=%v, want %v", testʗ1.open, times.atime, times.mtime, got, times.atime);
+                        tΔ1.Errorf("after root.Chtimes(%q, %v, %v): got atime=%v, want %v", Ꮡtest.Value.open, times.atime, times.mtime, got, times.atime);
                     }
                 }
             }
@@ -638,31 +608,30 @@ public static void TestRootMkdir(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            var wantError = testʗ1.wantError;
-            if (testʗ1.ltarget != ""u8) {
+        Ꮡtest.run(t, [GoFunc("TestRootMkdir.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+            var wantError = Ꮡtest.Value.wantError;
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // This case is trying to mkdir("some symlink"),
                 // which is an error (but not an escape).
                 wantError = true;
             }
 
-            var err = root.Mkdir(testʗ1.open, 511);
-            if (errEndsTest(tΔ1, err, wantError, rootCreateQˢ, testʗ1.open)) {
+            var err = root.Mkdir(Ꮡtest.Value.open, 511);
+            if (errEndsTest(tΔ1, err, wantError, rootCreateQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             (var fi, err) = Δos.Lstat(target);
             if (err != nil) {
-                tΔ1.Fatalf(@"stat file created with Root.Mkdir(%q): %v", testʗ1.open, err);
+                tΔ1.Fatalf(@"stat file created with Root.Mkdir(%q): %v", Ꮡtest.Value.open, err);
             }
             if (!fi.IsDir()) {
-                tΔ1.Fatalf(@"stat file created with Root.Mkdir(%q): not a directory", testʗ1.open);
+                tΔ1.Fatalf(@"stat file created with Root.Mkdir(%q): not a directory", Ꮡtest.Value.open);
             }
             var mode = fi.Mode(); if ((fs.FileMode)(mode & 511) == 0) {
                 // Issue #73559: We're not going to worry about the exact
                 // mode bits (which will have been modified by umask),
                 // but there should be mode bits.
-                tΔ1.Fatalf(@"stat file created with Root.Mkdir(%q): mode=%v, want non-zero", testʗ1.open, mode);
+                tΔ1.Fatalf(@"stat file created with Root.Mkdir(%q): mode=%v, want non-zero", Ꮡtest.Value.open, mode);
             }
         });
     }
@@ -682,31 +651,30 @@ public static void TestRootMkdirAll(ж<Δtesting.T> t) {
             // TestRootMultiMkdirAll covers this case better anyway, just skip.
             continue;
         }
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            var wantError = testʗ1.wantError;
-            if (testʗ1.ltarget != ""u8) {
+        Ꮡtest.run(t, [GoFunc("TestRootMkdirAll.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+            var wantError = Ꮡtest.Value.wantError;
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // This case is trying to mkdir("some symlink"),
                 // which is an error (but not an escape).
                 wantError = true;
             }
 
-            var err = root.MkdirAll(testʗ1.open, 511);
-            if (errEndsTest(tΔ1, err, wantError, rootMkdirAllQˢ, testʗ1.open)) {
+            var err = root.MkdirAll(Ꮡtest.Value.open, 511);
+            if (errEndsTest(tΔ1, err, wantError, rootMkdirAllQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             (var fi, err) = Δos.Lstat(target);
             if (err != nil) {
-                tΔ1.Fatalf(@"stat file created with Root.MkdirAll(%q): %v", testʗ1.open, err);
+                tΔ1.Fatalf(@"stat file created with Root.MkdirAll(%q): %v", Ꮡtest.Value.open, err);
             }
             if (!fi.IsDir()) {
-                tΔ1.Fatalf(@"stat file created with Root.MkdirAll(%q): not a directory", testʗ1.open);
+                tΔ1.Fatalf(@"stat file created with Root.MkdirAll(%q): not a directory", Ꮡtest.Value.open);
             }
             var mode = fi.Mode(); if ((fs.FileMode)(mode & 511) == 0) {
                 // Issue #73559: We're not going to worry about the exact
                 // mode bits (which will have been modified by umask),
                 // but there should be mode bits.
-                tΔ1.Fatalf(@"stat file created with Root.MkdirAll(%q): mode=%v, want non-zero", testʗ1.open, mode);
+                tΔ1.Fatalf(@"stat file created with Root.MkdirAll(%q): mode=%v, want non-zero", Ꮡtest.Value.open, mode);
             }
         });
     }
@@ -721,33 +689,27 @@ public static void TestRootOpenRoot(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            GoFrame ᒐ = default;
-            try {
-                if (target != ""u8) {
-                    var errΔ1 = Δos.Mkdir(target, 511); if (errΔ1 != nil) {
-                        tΔ1.Fatal(errΔ1);
-                    }
-                    var errΔ2 = Δos.WriteFile(target + "/f"u8, default, 438); if (errΔ2 != nil) {
-                        tΔ1.Fatal(errΔ2);
-                    }
+        Ꮡtest.run(t, [GoFunc("TestRootOpenRoot.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => { GoFrame ᒐ = default; try {
+            if (target != ""u8) {
+                var errΔ1 = Δos.Mkdir(target, 511); if (errΔ1 != nil) {
+                    tΔ1.Fatal(errΔ1);
                 }
-                var (rr, err) = root.OpenRoot(testʗ1.open);
-                if (errEndsTest(tΔ1, err, testʗ1.wantError, rootOpenRootQˢ, testʗ1.open)) {
-                    return;
+                var errΔ2 = Δos.WriteFile(target + "/f"u8, default, 438); if (errΔ2 != nil) {
+                    tΔ1.Fatal(errΔ2);
                 }
-                var rrʗ1 = rr;
-                defer(() => rrʗ1.Close(), ref ᒐ);
-                (var f, err) = rr.Open("f");
-                if (err != nil) {
-                    tΔ1.Fatalf(@"root.OpenRoot(%q).Open(""f"") = %v", testʗ1.open, err);
-                }
-                f.Close();
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var (rr, err) = root.OpenRoot(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, Ꮡtest.Value.wantError, rootOpenRootQˢ, Ꮡtest.Value.open)) {
+                return;
+            }
+            var rrʗ1 = rr;
+            defer(() => rrʗ1.Close(), ref ᒐ);
+            (var f, err) = rr.Open("f");
+            if (err != nil) {
+                tΔ1.Fatalf(@"root.OpenRoot(%q).Open(""f"") = %v", Ꮡtest.Value.open, err);
+            }
+            f.Close();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -760,27 +722,26 @@ public static void TestRootRemoveFile(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            var wantError = testʗ1.wantError;
-            if (testʗ1.ltarget != ""u8) {
+        Ꮡtest.run(t, [GoFunc("TestRootRemoveFile.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+            var wantError = Ꮡtest.Value.wantError;
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // Remove doesn't follow symlinks in the final path component,
                 // so it will successfully remove ltarget.
                 wantError = false;
-                target = filepath.Join(root.Name(), testʗ1.ltarget);
+                target = filepath.Join(root.Name(), Ꮡtest.Value.ltarget);
             } else if (target != ""u8) {
                 var errΔ1 = Δos.WriteFile(target, default, 438); if (errΔ1 != nil) {
                     tΔ1.Fatal(errΔ1);
                 }
             }
 
-            var err = root.Remove(testʗ1.open);
-            if (errEndsTest(tΔ1, err, wantError, rootRemoveQˢ, testʗ1.open)) {
+            var err = root.Remove(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, wantError, rootRemoveQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             (_, err) = Δos.Lstat(target);
             if (!errors.Is(err, Δos.ErrNotExist)) {
-                tΔ1.Fatalf(@"stat file removed with Root.Remove(%q): %v, want ErrNotExist", testʗ1.open, err);
+                tΔ1.Fatalf(@"stat file removed with Root.Remove(%q): %v, want ErrNotExist", Ꮡtest.Value.open, err);
             }
         });
     }
@@ -791,27 +752,26 @@ public static void TestRootRemoveDirectory(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            var wantError = testʗ1.wantError;
-            if (testʗ1.ltarget != ""u8) {
+        Ꮡtest.run(t, [GoFunc("TestRootRemoveDirectory.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+            var wantError = Ꮡtest.Value.wantError;
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // Remove doesn't follow symlinks in the final path component,
                 // so it will successfully remove ltarget.
                 wantError = false;
-                target = filepath.Join(root.Name(), testʗ1.ltarget);
+                target = filepath.Join(root.Name(), Ꮡtest.Value.ltarget);
             } else if (target != ""u8) {
                 var errΔ1 = Δos.Mkdir(target, 511); if (errΔ1 != nil) {
                     tΔ1.Fatal(errΔ1);
                 }
             }
 
-            var err = root.Remove(testʗ1.open);
-            if (errEndsTest(tΔ1, err, wantError, rootRemoveQˢ, testʗ1.open)) {
+            var err = root.Remove(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, wantError, rootRemoveQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             (_, err) = Δos.Lstat(target);
             if (!errors.Is(err, Δos.ErrNotExist)) {
-                tΔ1.Fatalf(@"stat file removed with Root.Remove(%q): %v, want ErrNotExist", testʗ1.open, err);
+                tΔ1.Fatalf(@"stat file removed with Root.Remove(%q): %v, want ErrNotExist", Ꮡtest.Value.open, err);
             }
         });
     }
@@ -826,23 +786,22 @@ public static void TestRootRemoveAll(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            if (strings.HasSuffix(testʗ1.open, "/")) {
+        Ꮡtest.run(t, [GoFunc("TestRootRemoveAll.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+            if (strings.HasSuffix(Ꮡtest.Value.open, "/")) {
                 // The test is removing a file with a trailing /.
                 // RemoveAll ignores trailing /s
                 // If the file is a symlink, it will remove the symlink.
-                @string fullname = filepath.Join(root.Name(), testʗ1.open);
+                @string fullname = filepath.Join(root.Name(), Ꮡtest.Value.open);
                 var (st, errΔ1) = Δos.Lstat(fullname); if (errΔ1 == nil && st.Mode().Type() == fs.ModeSymlink) {
-                    testʗ1.ltarget = testʗ1.open;
+                    Ꮡtest.Value.ltarget = Ꮡtest.Value.open;
                 }
             }
-            var wantError = testʗ1.wantError;
-            if (testʗ1.ltarget != ""u8) {
+            var wantError = Ꮡtest.Value.wantError;
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // Remove doesn't follow symlinks in the final path component,
                 // so it will successfully remove ltarget.
                 wantError = false;
-                target = filepath.Join(root.Name(), testʗ1.ltarget);
+                target = filepath.Join(root.Name(), Ꮡtest.Value.ltarget);
             } else if (target != ""u8) {
                 var errΔ2 = Δos.Mkdir(target, 511); if (errΔ2 != nil) {
                     tΔ1.Fatal(errΔ2);
@@ -852,15 +811,15 @@ public static void TestRootRemoveAll(ж<Δtesting.T> t) {
                 }
             }
             var targetExists = true;
-            var (_, errΔ4) = root.Lstat(testʗ1.open); if (errors.Is(errΔ4, Δos.ErrNotExist)) {
+            var (_, errΔ4) = root.Lstat(Ꮡtest.Value.open); if (errors.Is(errΔ4, Δos.ErrNotExist)) {
                 // If the target doesn't exist, RemoveAll succeeds rather
                 // than returning ErrNotExist.
                 targetExists = false;
                 wantError = false;
             }
 
-            var err = root.RemoveAll(testʗ1.open);
-            if (errEndsTest(tΔ1, err, wantError, rootRemoveAllQˢ, testʗ1.open)) {
+            var err = root.RemoveAll(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, wantError, rootRemoveAllQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             if (!targetExists) {
@@ -868,7 +827,7 @@ public static void TestRootRemoveAll(ж<Δtesting.T> t) {
             }
             (_, err) = Δos.Lstat(target);
             if (!errors.Is(err, Δos.ErrNotExist)) {
-                tΔ1.Fatalf(@"stat file removed with Root.Remove(%q): %v, want ErrNotExist", testʗ1.open, err);
+                tΔ1.Fatalf(@"stat file removed with Root.Remove(%q): %v, want ErrNotExist", Ꮡtest.Value.open, err);
             }
         });
     }
@@ -878,34 +837,29 @@ public static void TestRootRemoveAll(ж<Δtesting.T> t) {
 internal static readonly object osOpenRootFileSucceededˢ = (@string)"os.OpenRoot(file) succeeded; want failure"u8;
 internal static readonly object rootOpenRootFileˢ = (@string)"Root.OpenRoot(file) succeeded; want failure"u8;
 
-public static void TestRootOpenFileAsRoot(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string dir = t.TempDir();
-        @string target = filepath.Join(dir, targetˢ);
-        var errΔ1 = Δos.WriteFile(target, default, 438); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        var (r, err) = Δos.OpenRoot(target);
-        if (err == nil) {
-            r.Close();
-            t.Fatal(osOpenRootFileSucceededˢ);
-        }
-        (r, err) = Δos.OpenRoot(dir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        (var rr, err) = r.OpenRoot(targetˢ);
-        if (err == nil) {
-            rr.Close();
-            t.Fatal(rootOpenRootFileˢ);
-        }
+public static void TestRootOpenFileAsRoot(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    @string dir = t.TempDir();
+    @string target = filepath.Join(dir, targetˢ);
+    var errΔ1 = Δos.WriteFile(target, default, 438); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var (r, err) = Δos.OpenRoot(target);
+    if (err == nil) {
+        r.Close();
+        t.Fatal(osOpenRootFileSucceededˢ);
+    }
+    (r, err) = Δos.OpenRoot(dir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    (var rr, err) = r.OpenRoot(targetˢ);
+    if (err == nil) {
+        rr.Close();
+        t.Fatal(rootOpenRootFileˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string rootStatQˢ => ref rootStatQˢᵇ;
@@ -920,8 +874,7 @@ public static void TestRootStat(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+        Ꮡtest.run(t, [GoFunc("TestRootStat.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
             @string content = contentᶜ;
             if (target != ""u8) {
                 var errΔ1 = Δos.WriteFile(target, slice<byte>(content), 438); if (errΔ1 != nil) {
@@ -929,19 +882,19 @@ public static void TestRootStat(ж<Δtesting.T> t) {
                 }
             }
 
-            var (fi, err) = root.Stat(testʗ1.open);
-            if (errEndsTest(tΔ1, err, testʗ1.wantError, rootStatQˢ, testʗ1.open)) {
+            var (fi, err) = root.Stat(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, Ꮡtest.Value.wantError, rootStatQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             {
                 @string got = fi.Name();
-                @string want = filepath.Base(testʗ1.open); if (got != want) {
-                    tΔ1.Errorf("root.Stat(%q).Name() = %q, want %q", testʗ1.open, got, want);
+                @string want = filepath.Base(Ꮡtest.Value.open); if (got != want) {
+                    tΔ1.Errorf("root.Stat(%q).Name() = %q, want %q", Ꮡtest.Value.open, got, want);
                 }
             }
             {
                 var (got, want) = (fi.Size(), (int64)len(content)); if (got != want) {
-                    tΔ1.Errorf("root.Stat(%q).Size() = %v, want %v", testʗ1.open, got, want);
+                    tΔ1.Errorf("root.Stat(%q).Size() = %v, want %v", Ꮡtest.Value.open, got, want);
                 }
             }
         });
@@ -957,11 +910,10 @@ public static void TestRootLstat(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+        Ꮡtest.run(t, [GoFunc("TestRootLstat.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
             @string content = contentᶜ1;
-            var wantError = testʗ1.wantError;
-            if (testʗ1.ltarget != ""u8) {
+            var wantError = Ꮡtest.Value.wantError;
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // Lstat will stat the final link, rather than following it.
                 wantError = false;
             } else if (target != ""u8) {
@@ -970,30 +922,30 @@ public static void TestRootLstat(ж<Δtesting.T> t) {
                 }
             }
 
-            var (fi, err) = root.Lstat(testʗ1.open);
-            if (errEndsTest(tΔ1, err, wantError, rootStatQˢ, testʗ1.open)) {
+            var (fi, err) = root.Lstat(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, wantError, rootStatQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             {
                 @string got = fi.Name();
-                @string want = filepath.Base(testʗ1.open); if (got != want) {
-                    tΔ1.Errorf("root.Stat(%q).Name() = %q, want %q", testʗ1.open, got, want);
+                @string want = filepath.Base(Ꮡtest.Value.open); if (got != want) {
+                    tΔ1.Errorf("root.Stat(%q).Name() = %q, want %q", Ꮡtest.Value.open, got, want);
                 }
             }
-            if (testʗ1.ltarget == ""u8) {
+            if (Ꮡtest.Value.ltarget == ""u8) {
                 {
                     var got = fi.Mode(); if ((fs.FileMode)(got & Δos.ModeSymlink) != 0) {
-                        tΔ1.Errorf("root.Stat(%q).Mode() = %v, want non-symlink", testʗ1.open, got);
+                        tΔ1.Errorf("root.Stat(%q).Mode() = %v, want non-symlink", Ꮡtest.Value.open, got);
                     }
                 }
                 {
                     var (got, want) = (fi.Size(), (int64)len(content)); if (got != want) {
-                        tΔ1.Errorf("root.Stat(%q).Size() = %v, want %v", testʗ1.open, got, want);
+                        tΔ1.Errorf("root.Stat(%q).Size() = %v, want %v", Ꮡtest.Value.open, got, want);
                     }
                 }
             } else {
                 var got = fi.Mode(); if ((fs.FileMode)(got & Δos.ModeSymlink) == 0) {
-                    tΔ1.Errorf("root.Stat(%q).Mode() = %v, want symlink", testʗ1.open, got);
+                    tΔ1.Errorf("root.Stat(%q).Mode() = %v, want symlink", Ꮡtest.Value.open, got);
                 }
             }
         });
@@ -1013,11 +965,10 @@ public static void TestRootReadlink(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+        Ꮡtest.run(t, [GoFunc("TestRootReadlink.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
             @string content = contentᶜ2;
-            var wantError = testʗ1.wantError;
-            if (testʗ1.ltarget != ""u8) {
+            var wantError = Ꮡtest.Value.wantError;
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // Readlink will read the final link, rather than following it.
                 wantError = false;
             } else {
@@ -1025,17 +976,17 @@ public static void TestRootReadlink(ж<Δtesting.T> t) {
                 wantError = true;
             }
 
-            var (got, err) = root.Readlink(testʗ1.open);
-            if (errEndsTest(tΔ1, err, wantError, rootReadlinkQˢ, testʗ1.open)) {
+            var (got, err) = root.Readlink(Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, wantError, rootReadlinkQˢ, Ꮡtest.Value.open)) {
                 return;
             }
 
-            (var want, err) = Δos.Readlink(filepath.Join(root.Name(), testʗ1.ltarget));
+            (var want, err) = Δos.Readlink(filepath.Join(root.Name(), Ꮡtest.Value.ltarget));
             if (err != nil) {
-                tΔ1.Fatalf("os.Readlink(%q) = %v, want success", testʗ1.ltarget, err);
+                tΔ1.Fatalf("os.Readlink(%q) = %v, want success", Ꮡtest.Value.ltarget, err);
             }
             if (got != want) {
-                tΔ1.Errorf("root.Readlink(%q) = %q, want %q", testʗ1.open, got, want);
+                tΔ1.Errorf("root.Readlink(%q) = %q, want %q", Ꮡtest.Value.open, got, want);
             }
         });
     }
@@ -1070,23 +1021,22 @@ internal static void testRootMoveFrom(ж<Δtesting.T> t, bool rename) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
         var wantʗ1 = want;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+        Ꮡtest.run(t, [GoFunc("testRootMoveFrom.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
             if (target != ""u8) {
                 var errΔ1 = Δos.WriteFile(target, wantʗ1, 438); if (errΔ1 != nil) {
                     tΔ1.Fatal(errΔ1);
                 }
             }
-            var wantError = testʗ1.wantError;
+            var wantError = Ꮡtest.Value.wantError;
             @string linkTarget = default;
-            if (testʗ1.ltarget != ""u8) {
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // Rename will rename the link, not the file linked to.
                 wantError = false;
                 error errΔ2 = default;
-                (linkTarget, errΔ2) = root.Readlink(testʗ1.ltarget);
+                (linkTarget, errΔ2) = root.Readlink(Ꮡtest.Value.ltarget);
                 if (errΔ2 != nil) {
-                    tΔ1.Fatalf("root.Readlink(%q) = %v, want success", testʗ1.ltarget, errΔ2);
+                    tΔ1.Fatalf("root.Readlink(%q) = %v, want success", Ꮡtest.Value.ltarget, errΔ2);
                 }
 
                 // When GOOS=js, creating a hard link to a symlink fails.
@@ -1103,7 +1053,7 @@ internal static void testRootMoveFrom(ж<Δtesting.T> t, bool rename) {
                 // which creates directory links when the target is a directory,
                 // so this is good enough for a test.
                 if (!rename && Δruntime.GOOS == "windows"u8) {
-                    var (st, errΔ3) = Δos.Stat(filepath.Join(root.Name(), testʗ1.ltarget));
+                    var (st, errΔ3) = Δos.Stat(filepath.Join(root.Name(), Ꮡtest.Value.ltarget));
                     if (errΔ3 == nil && st.IsDir()) {
                         wantError = true;
                     }
@@ -1113,7 +1063,7 @@ internal static void testRootMoveFrom(ж<Δtesting.T> t, bool rename) {
             @string dstPath = dstPathᶜ;
 
             // Plan 9 doesn't allow cross-directory renames.
-            if (Δruntime.GOOS == "plan9"u8 && strings.Contains(testʗ1.open, "/")) {
+            if (Δruntime.GOOS == "plan9"u8 && strings.Contains(Ꮡtest.Value.open, "/")) {
                 wantError = true;
             }
 
@@ -1121,18 +1071,18 @@ internal static void testRootMoveFrom(ж<Δtesting.T> t, bool rename) {
             error err = default;
             if (rename) {
                 op = renameˢ2;
-                err = root.Rename(testʗ1.open, dstPath);
+                err = root.Rename(Ꮡtest.Value.open, dstPath);
             } else {
                 op = linkˢ2;
-                err = root.Link(testʗ1.open, dstPath);
+                err = root.Link(Ꮡtest.Value.open, dstPath);
             }
-            if (errEndsTest(tΔ1, err, wantError, rootVQQˢ, op, testʗ1.open, dstPath)) {
+            if (errEndsTest(tΔ1, err, wantError, rootVQQˢ, op, Ꮡtest.Value.open, dstPath)) {
                 return;
             }
 
             @string origPath = target;
-            if (testʗ1.ltarget != ""u8) {
-                origPath = filepath.Join(root.Name(), testʗ1.ltarget);
+            if (Ꮡtest.Value.ltarget != ""u8) {
+                origPath = filepath.Join(root.Name(), Ꮡtest.Value.ltarget);
             }
             (_, err) = Δos.Lstat(origPath);
             if (rename) {
@@ -1146,7 +1096,7 @@ internal static void testRootMoveFrom(ж<Δtesting.T> t, bool rename) {
             }
 
             @string dstFullPath = filepath.Join(root.Name(), dstPath);
-            if (testʗ1.ltarget != ""u8) {
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 var (got, errΔ1) = Δos.Readlink(dstFullPath);
                 if (errΔ1 != nil || got != linkTarget) {
                     tΔ1.Errorf("os.Readlink(%q) = %q, %v, want %q", dstFullPath, got, errΔ1, linkTarget);
@@ -1186,33 +1136,32 @@ internal static void testRootMoveTo(ж<Δtesting.T> t, bool rename) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
         var wantʗ1 = want;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+        Ꮡtest.run(t, [GoFunc("testRootMoveTo.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
             @string srcPath = srcPathᶜ;
             var errΔ1 = Δos.WriteFile(filepath.Join(root.Name(), srcPath), wantʗ1, 438); if (errΔ1 != nil) {
                 tΔ1.Fatal(errΔ1);
             }
 
-            if (Δruntime.GOOS == "windows"u8 && strings.HasSuffix(testʗ1.open, "/")) {
+            if (Δruntime.GOOS == "windows"u8 && strings.HasSuffix(Ꮡtest.Value.open, "/")) {
                 // Windows will ignore trailing slashes in the rename/link target.
-                @string p = strings.TrimSuffix(testʗ1.open, "/");
+                @string p = strings.TrimSuffix(Ꮡtest.Value.open, "/");
                 var (st, errΔ2) = root.Lstat(p);
                 if (errΔ2 == nil && st.Mode().Type() == fs.ModeSymlink) {
-                    testʗ1.ltarget = p;
+                    Ꮡtest.Value.ltarget = p;
                 }
             }
 
-            target = testʗ1.target;
-            var wantError = testʗ1.wantError;
-            if (testʗ1.ltarget != ""u8) {
+            target = Ꮡtest.Value.target;
+            var wantError = Ꮡtest.Value.wantError;
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // Rename will overwrite the final link rather than follow it.
-                target = testʗ1.ltarget;
+                target = Ꮡtest.Value.ltarget;
                 wantError = false;
             }
 
             // Plan 9 doesn't allow cross-directory renames.
-            if (Δruntime.GOOS == "plan9"u8 && strings.Contains(testʗ1.open, "/")) {
+            if (Δruntime.GOOS == "plan9"u8 && strings.Contains(Ꮡtest.Value.open, "/")) {
                 wantError = true;
             }
 
@@ -1220,12 +1169,12 @@ internal static void testRootMoveTo(ж<Δtesting.T> t, bool rename) {
             @string op = default;
             if (rename) {
                 op = renameˢ2;
-                err = root.Rename(srcPath, testʗ1.open);
+                err = root.Rename(srcPath, Ꮡtest.Value.open);
             } else {
                 op = linkˢ2;
-                err = root.Link(srcPath, testʗ1.open);
+                err = root.Link(srcPath, Ꮡtest.Value.open);
             }
-            if (errEndsTest(tΔ1, err, wantError, rootVQQˢ, op, srcPath, testʗ1.open)) {
+            if (errEndsTest(tΔ1, err, wantError, rootVQQˢ, op, srcPath, Ꮡtest.Value.open)) {
                 return;
             }
 
@@ -1262,17 +1211,16 @@ public static void TestRootSymlink(ж<Δtesting.T> t) {
         ref var test = ref heap(new rootTest(), out var Ꮡtest);
         test = vᴛ1;
 
-        var testʗ1 = test;
-        Ꮡtest.run(t, (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
-            var wantError = testʗ1.wantError;
-            if (testʗ1.ltarget != ""u8) {
+        Ꮡtest.run(t, [GoFunc("TestRootSymlink.func1")] (ж<Δtesting.T> tΔ1, @string target, ж<Δos.Root> root) => {
+            var wantError = Ꮡtest.Value.wantError;
+            if (Ꮡtest.Value.ltarget != ""u8) {
                 // We can't create a symlink over an existing symlink.
                 wantError = true;
             }
 
             @string wantTarget = wantTargetᶜ;
-            var err = root.Symlink(wantTarget, testʗ1.open);
-            if (errEndsTest(tΔ1, err, wantError, rootSymlinkQˢ, testʗ1.open)) {
+            var err = root.Symlink(wantTarget, Ꮡtest.Value.open);
+            if (errEndsTest(tΔ1, err, wantError, rootSymlinkQˢ, Ꮡtest.Value.open)) {
                 return;
             }
             (var got, err) = Δos.Readlink(target);
@@ -1327,7 +1275,7 @@ internal static slice<rootConsistencyTest> rootConsistencyTestCases = slice<root
         "target"
     ],
     open: "target/.",
-    detailedErrorMismatch: (ж<Δtesting.T> t) => {
+    detailedErrorMismatch: [GoFunc("init.func21")] (ж<Δtesting.T> t) => {
         // FreeBSD returns EPERM in the non-Root case.
         return Δruntime.GOOS == "freebsd"u8 && strings.HasPrefix(t.Name(), "TestRootConsistencyRemove");
     }
@@ -1349,7 +1297,7 @@ internal static slice<rootConsistencyTest> rootConsistencyTestCases = slice<root
         "target"
     ],
     open: "target/",
-    detailedErrorMismatch: (ж<Δtesting.T> t) => {
+    detailedErrorMismatch: [GoFunc("init.func22")] (ж<Δtesting.T> t) => {
         // os.Create returns ENOTDIR or EISDIR depending on the platform.
         return Δruntime.GOOS == "js"u8;
     }
@@ -1372,7 +1320,7 @@ internal static slice<rootConsistencyTest> rootConsistencyTestCases = slice<root
         "link => target"
     ],
     open: "link/",
-    check: (ж<Δtesting.T> t) => {
+    check: [GoFunc("init.func23")] (ж<Δtesting.T> t) => {
         if (Δruntime.GOOS == "linux"u8 && strings.HasPrefix(t.Name(), "TestRootConsistencyRename/")) {
             // Linux does not resolve "symlink" in rename("symlink/", "target").
             t.Skip((@string)"known inconsistency on linux");
@@ -1432,9 +1380,9 @@ internal static slice<rootConsistencyTest> rootConsistencyTestCases = slice<root
     fs: [
         "dir/target"
     ],
-    fsFunc: (ж<Δtesting.T> t, @string dir) => {
+    fsFunc: [GoFunc("init.func24")] (ж<Δtesting.T> t, @string dir) => {
         Δos.Chmod(filepath.Join(dir, "dir"), 0);
-        t.Cleanup(() => {
+        t.Cleanup([GoFunc("init.func24.1")] () => {
             Δos.Chmod(filepath.Join(dir, "dir"), 448);
         });
         return dir;
@@ -1442,18 +1390,18 @@ internal static slice<rootConsistencyTest> rootConsistencyTestCases = slice<root
     open: "dir/target"
 ), new(
     name: "unix domain socket target",
-    fsFunc: (ж<Δtesting.T> t, @string dir) => tempDirWithUnixSocket(t, "a"),
+    fsFunc: [GoFunc("init.func25")] (ж<Δtesting.T> t, @string dir) => tempDirWithUnixSocket(t, "a"),
     open: "a"
 ), new(
     name: "unix domain socket in path",
-    fsFunc: (ж<Δtesting.T> t, @string dir) => tempDirWithUnixSocket(t, "a"),
+    fsFunc: [GoFunc("init.func26")] (ж<Δtesting.T> t, @string dir) => tempDirWithUnixSocket(t, "a"),
     open: "a/b",
-    detailedErrorMismatch: (ж<Δtesting.T> t) => {
+    detailedErrorMismatch: [GoFunc("init.func27")] (ж<Δtesting.T> t) => {
         // On Windows, os.Root.Open returns "The directory name is invalid."
         // and os.Open returns "The file cannot be accessed by the system.".
         return Δruntime.GOOS == "windows"u8;
     },
-    check: (ж<Δtesting.T> t) => {
+    check: [GoFunc("init.func28")] (ж<Δtesting.T> t) => {
         if (strings.HasPrefix(t.Name(), "TestRootConsistencyRemoveAll/")) {
             var exprᴛ1 = Δruntime.GOOS;
             switch (ᐧ) {
@@ -1487,7 +1435,7 @@ internal static @string tempDirWithUnixSocket(ж<Δtesting.T> t, @string name) {
     if (err != nil) {
         t.Fatal(err);
     }
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("tempDirWithUnixSocket.func1")] () => {
         var errΔ1 = Δos.RemoveAll(dir); if (errΔ1 != nil) {
             t.Error(errΔ1);
         }
@@ -1501,13 +1449,11 @@ internal static @string tempDirWithUnixSocket(ж<Δtesting.T> t, @string name) {
         t.Skipf("net.ListenUnix: %v", err);
     }
     var connʗ1 = conn;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("tempDirWithUnixSocket.func2")] () => {
         connʗ1.Close();
     });
     return dir;
 }
-
-} partial class os_testᴛrootConsistencyTest {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object inconsistentResultsOnˢ = (@string)"#69509: inconsistent results on wasip1"u8;
@@ -1516,7 +1462,7 @@ private static readonly @string withRootˢᵇ = "with root"u8;
 internal static ref readonly @string withoutRootˢ => ref withoutRootˢᵇ;
 private static readonly @string withoutRootˢᵇ = "without root"u8;
 
-internal static void run(this rootConsistencyTest test, ж<Δtesting.T> t, Func<ж<Δtesting.T>, @string, ж<Δos.Root>, (@string, error)> f) {
+internal static void run⁔(/*this*/ rootConsistencyTest test, ж<Δtesting.T> t, Func<ж<Δtesting.T>, @string, ж<Δos.Root>, (@string, error)> f) {
     if (Δruntime.GOOS == "wasip1"u8) {
         // On wasip, non-Root functions clean paths before opening them,
         // resulting in inconsistent behavior.
@@ -1525,115 +1471,103 @@ internal static void run(this rootConsistencyTest test, ж<Δtesting.T> t, Func<
     }
 
     var testʗ1 = test;
-    t.Run(test.name, (ж<Δtesting.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            if (testʗ1.check != nil) {
-                testʗ1.check(tΔ1);
+    t.Run(test.name, [GoFunc("rootConsistencyTest.run.func1")] (ж<Δtesting.T> tΔ1) => { GoFrame ᒐ = default; try {
+        if (testʗ1.check != nil) {
+            testʗ1.check(tΔ1);
+        }
+
+        @string dir1 = makefs(tΔ1, testʗ1.fs);
+        @string dir2 = makefs(tΔ1, testʗ1.fs);
+        if (testʗ1.fsFunc != nil) {
+            dir1 = testʗ1.fsFunc(tΔ1, dir1);
+            dir2 = testʗ1.fsFunc(tΔ1, dir2);
+        }
+
+        var (r, err) = Δos.OpenRoot(dir1);
+        if (err != nil) {
+            tΔ1.Fatal(err);
+        }
+        var rʗ1 = r;
+        defer(() => rʗ1.Close(), ref ᒐ);
+
+        var (res1, err1) = f(tΔ1, testʗ1.open, r);
+        var (res2, err2) = f(tΔ1, dir2 + "/"u8 + testʗ1.open, nil);
+
+        if (res1 != res2 || ((err1 == nil) != (err2 == nil))) {
+            tΔ1.Errorf("with root:    res=%v", res1);
+            tΔ1.Errorf("              err=%v", err1);
+            tΔ1.Errorf("without root: res=%v", res2);
+            tΔ1.Errorf("              err=%v", err2);
+            tΔ1.Errorf("want consistent results, got mismatch");
+        }
+
+        if (err1 != nil || err2 != nil) {
+            var err1ʗ1 = err1;
+            [GoFunc("rootConsistencyTest.run.func1.1")] error underlyingError(@string how, error errΔ1) {
+                switch (err1ʗ1.type()) {
+                case ж<osꓸPathError> e: {
+                    return e.Err;
+                }
+                case ж<Δos.LinkError> e: {
+                    return e.Err;
+                }
+                default: {
+                    var e = err1ʗ1;
+                    tΔ1.Fatalf("%v, expected PathError or LinkError; got: %v", how, errΔ1);
+                    break;
+                }}
+                return default;
             }
-
-            @string dir1 = makefs(tΔ1, testʗ1.fs);
-            @string dir2 = makefs(tΔ1, testʗ1.fs);
-            if (testʗ1.fsFunc != nil) {
-                dir1 = testʗ1.fsFunc(tΔ1, dir1);
-                dir2 = testʗ1.fsFunc(tΔ1, dir2);
+            var e1 = underlyingError(withRootˢ, err1);
+            var e2 = underlyingError(withoutRootˢ, err1);
+            var detailedErrorMismatch = false;
+            var fΔ1 = testʗ1.detailedErrorMismatch; if (fΔ1 != nil) {
+                detailedErrorMismatch = fΔ1(tΔ1);
             }
-
-            var (r, err) = Δos.OpenRoot(dir1);
-            if (err != nil) {
-                tΔ1.Fatal(err);
+            if (Δruntime.GOOS == "plan9"u8) {
+                // Plan9 syscall errors aren't comparable.
+                detailedErrorMismatch = true;
             }
-            var rʗ1 = r;
-            defer(() => rʗ1.Close(), ref ᒐ);
-
-            var (res1, err1) = f(tΔ1, testʗ1.open, r);
-            var (res2, err2) = f(tΔ1, dir2 + "/"u8 + testʗ1.open, nil);
-
-            if (res1 != res2 || ((err1 == nil) != (err2 == nil))) {
-                tΔ1.Errorf("with root:    res=%v", res1);
-                tΔ1.Errorf("              err=%v", err1);
-                tΔ1.Errorf("without root: res=%v", res2);
-                tΔ1.Errorf("              err=%v", err2);
+            if (!detailedErrorMismatch && !AreEqual(e1, e2)) {
+                tΔ1.Errorf("with root:    err=%v", e1);
+                tΔ1.Errorf("without root: err=%v", e2);
                 tΔ1.Errorf("want consistent results, got mismatch");
             }
-
-            if (err1 != nil || err2 != nil) {
-                var err1ʗ1 = err1;
-                error underlyingError(@string how, error errΔ1) {
-                    switch (err1ʗ1.type()) {
-                    case ж<osꓸPathError> e: {
-                        return e.Err;
-                    }
-                    case ж<Δos.LinkError> e: {
-                        return e.Err;
-                    }
-                    default: {
-                        var e = err1ʗ1;
-                        tΔ1.Fatalf("%v, expected PathError or LinkError; got: %v", how, errΔ1);
-                        break;
-                    }}
-                    return default;
-                }
-                var e1 = underlyingError(withRootˢ, err1);
-                var e2 = underlyingError(withoutRootˢ, err1);
-                var detailedErrorMismatch = false;
-                var fΔ1 = testʗ1.detailedErrorMismatch; if (fΔ1 != nil) {
-                    detailedErrorMismatch = fΔ1(tΔ1);
-                }
-                if (Δruntime.GOOS == "plan9"u8) {
-                    // Plan9 syscall errors aren't comparable.
-                    detailedErrorMismatch = true;
-                }
-                if (!detailedErrorMismatch && !AreEqual(e1, e2)) {
-                    tΔ1.Errorf("with root:    err=%v", e1);
-                    tΔ1.Errorf("without root: err=%v", e2);
-                    tΔ1.Errorf("want consistent results, got mismatch");
-                }
-            }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
-
-} partial class os_test_package {
 
 public static void TestRootConsistencyOpen(ж<Δtesting.T> t) {
     foreach (var (_, test) in range(rootConsistencyTestCases)) {
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
-            GoFrame ᒐ = default;
-            try {
-                ж<Δos.File> f = default;
-                error err = default;
-                if (r == nil) {
-                    (f, err) = Δos.Open(path);
-                } else {
-                    (f, err) = r.Open(path);
-                }
-                if (err != nil) {
-                    return ("", err);
-                }
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
-                (var fi, err) = f.Stat();
-                if (err == nil && !fi.IsDir()) {
-                    var (b, errΔ1) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
-                    return ((@string)b, errΔ1);
-                } else {
-                    var (names, errΔ2) = f.Readdirnames(-1);
-                    slices.Sort<slice<@string>, @string>(names);
-                    return (fmt.Sprintf("%q"u8, names), errΔ2);
-                }
+        test.run(t, [GoFunc("TestRootConsistencyOpen.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => { GoFrame ᒐ = default; try {
+            ж<Δos.File> f = default;
+            error err = default;
+            if (r == nil) {
+                (f, err) = Δos.Open(path);
+            } else {
+                (f, err) = r.Open(path);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
-        });
+            if (err != nil) {
+                return ("", err);
+            }
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+            (var fi, err) = f.Stat();
+            if (err == nil && !fi.IsDir()) {
+                var (b, errΔ1) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
+                return ((@string)b, errΔ1);
+            } else {
+                var (names, errΔ2) = f.Readdirnames(-1);
+                slices.Sort<slice<@string>, @string>(names);
+                return (fmt.Sprintf("%q"u8, names), errΔ2);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     }
 }
 
 public static void TestRootConsistencyCreate(ж<Δtesting.T> t) {
     foreach (var (_, test) in range(rootConsistencyTestCases)) {
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencyCreate.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             ж<Δos.File> f = default;
             error err = default;
             if (r == nil) {
@@ -1661,7 +1595,7 @@ public static void TestRootConsistencyChmod(ж<Δtesting.T> t) {
         t.Skip("Chmod not supported on " + Δruntime.GOOS);
     }
     foreach (var (_, test) in range(rootConsistencyTestCases)) {
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencyChmod.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             var chmod = Δos.Chmod;
             var lstat = Δos.Lstat;
             if (r != nil) {
@@ -1669,8 +1603,7 @@ public static void TestRootConsistencyChmod(ж<Δtesting.T> t) {
                 lstat = (@string p1) => r.Lstat(p1);
             }
 
-            fs.FileMode m1 = default;
-            fs.FileMode m2 = default;
+            fs.FileMode m1 = default, m2 = default;
             var errΔ1 = chmod(path, 365); if (errΔ1 != nil) {
                 return (chmod0o555ˢ, errΔ1);
             }
@@ -1692,7 +1625,7 @@ public static void TestRootConsistencyChmod(ж<Δtesting.T> t) {
 
 public static void TestRootConsistencyMkdir(ж<Δtesting.T> t) {
     foreach (var (_, test) in range(rootConsistencyTestCases)) {
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencyMkdir.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             error err = default;
             if (r == nil) {
                 err = Δos.Mkdir(path, 511);
@@ -1706,7 +1639,7 @@ public static void TestRootConsistencyMkdir(ж<Δtesting.T> t) {
 
 public static void TestRootConsistencyMkdirAll(ж<Δtesting.T> t) {
     foreach (var (_, test) in range(rootConsistencyTestCases)) {
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencyMkdirAll.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             error err = default;
             if (r == nil) {
                 err = Δos.MkdirAll(path, 511);
@@ -1723,7 +1656,7 @@ public static void TestRootConsistencyRemove(ж<Δtesting.T> t) {
         if (test.open == "."u8 || test.open == "./"u8) {
             continue; // can't remove the root itself
         }
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencyRemove.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             error err = default;
             if (r == nil) {
                 err = Δos.Remove(path);
@@ -1740,7 +1673,7 @@ public static void TestRootConsistencyRemoveAll(ж<Δtesting.T> t) {
         if (test.open == "."u8 || test.open == "./"u8) {
             continue; // can't remove the root itself
         }
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencyRemoveAll.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             error err = default;
             if (r == nil) {
                 err = Δos.RemoveAll(path);
@@ -1754,7 +1687,7 @@ public static void TestRootConsistencyRemoveAll(ж<Δtesting.T> t) {
 
 public static void TestRootConsistencyStat(ж<Δtesting.T> t) {
     foreach (var (_, test) in range(rootConsistencyTestCases)) {
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencyStat.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             fs.FileInfo fi = default;
             error err = default;
             if (r == nil) {
@@ -1772,7 +1705,7 @@ public static void TestRootConsistencyStat(ж<Δtesting.T> t) {
 
 public static void TestRootConsistencyLstat(ж<Δtesting.T> t) {
     foreach (var (_, test) in range(rootConsistencyTestCases)) {
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencyLstat.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             fs.FileInfo fi = default;
             error err = default;
             if (r == nil) {
@@ -1790,7 +1723,7 @@ public static void TestRootConsistencyLstat(ж<Δtesting.T> t) {
 
 public static void TestRootConsistencyReadlink(ж<Δtesting.T> t) {
     foreach (var (_, test) in range(rootConsistencyTestCases)) {
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencyReadlink.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             if (r == nil) {
                 return Δos.Readlink(path);
             } else {
@@ -1825,7 +1758,7 @@ internal static void testRootConsistencyMove(ж<Δtesting.T> t, bool rename) {
     // Renaming the test path to a known-good path (from),
     // and renaming a known-good path to the test path (to).
     foreach (var (_, name) in range(slice<@string>(["from", "to"]))) {
-        t.Run(name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(name, [GoFunc("testRootConsistencyMove.func1")] (ж<Δtesting.T> tΔ1) => {
             foreach (var (_, test) in range(rootConsistencyTestCases)) {
                 if (Δruntime.GOOS == "windows"u8) {
                     // On Windows, Rename("/path/to/.", x) succeeds,
@@ -1837,7 +1770,7 @@ internal static void testRootConsistencyMove(ж<Δtesting.T> t, bool rename) {
                     }
                 }
 
-                test.run(tΔ1, (ж<Δtesting.T> tΔ2, @string path, ж<Δos.Root> r) => {
+                test.run(tΔ1, [GoFunc("testRootConsistencyMove.func1.1")] (ж<Δtesting.T> tΔ2, @string path, ж<Δos.Root> r) => {
                     Func<@string, @string, error> move = default;
                     switch (ᐧ) {
                     case {} when rename && r == nil: {
@@ -1866,8 +1799,7 @@ internal static void testRootConsistencyMove(ж<Δtesting.T> t, bool rename) {
                         otherPath = filepath.Join(tΔ2.TempDir(), otherPath);
                     }
 
-                    @string srcPath = default;
-                    @string dstPath = default;
+                    @string srcPath = default, dstPath = default;
                     if (name == "from"u8) {
                         srcPath = path;
                         dstPath = otherPath;
@@ -1912,7 +1844,7 @@ private static readonly @string targetᶜ1ᵇ = "linktarget"u8;
 public static void TestRootConsistencySymlink(ж<Δtesting.T> t) {
     testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
     foreach (var (_, test) in range(rootConsistencyTestCases)) {
-        test.run(t, (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
+        test.run(t, [GoFunc("TestRootConsistencySymlink.func1")] (ж<Δtesting.T> tΔ1, @string path, ж<Δos.Root> r) => {
             @string target = targetᶜ1;
             error err = default;
             @string got = default;
@@ -1933,96 +1865,86 @@ internal static ref readonly @string gowasiruntimeˢ => ref gowasiruntimeˢᵇ;
 private static readonly @string gowasiruntimeˢᵇ = "GOWASIRUNTIME"u8;
 internal static readonly object wazeroDoesNotTrackˢ = (@string)"wazero does not track renamed directories"u8;
 
-public static void TestRootRenameAfterOpen(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "windows"u8: {
-            t.Skip("renaming open files not supported on " + Δruntime.GOOS);
-            break;
+public static void TestRootRenameAfterOpen(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "windows"u8: {
+        t.Skip("renaming open files not supported on " + Δruntime.GOOS);
+        break;
+    }
+    case {} when exprᴛ1 == "js"u8 || exprᴛ1 == "plan9"u8: {
+        t.Skip("openat not supported on " + Δruntime.GOOS);
+        break;
+    }
+    case {} when exprᴛ1 == "wasip1"u8: {
+        if (Δos.Getenv(gowasiruntimeˢ) == "wazero"u8) {
+            t.Skip(wazeroDoesNotTrackˢ);
         }
-        case {} when exprᴛ1 == "js"u8 || exprᴛ1 == "plan9"u8: {
-            t.Skip("openat not supported on " + Δruntime.GOOS);
-            break;
-        }
-        case {} when exprᴛ1 == "wasip1"u8: {
-            if (Δos.Getenv(gowasiruntimeˢ) == "wazero"u8) {
-                t.Skip(wazeroDoesNotTrackˢ);
-            }
-            break;
-        }}
+        break;
+    }}
 
-        @string dir = t.TempDir();
+    @string dir = t.TempDir();
 
-        // Create directory "a" and open it.
-        var errΔ1 = Δos.Mkdir(filepath.Join(dir, "a"), 511); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        var (dirf, err) = Δos.OpenRoot(filepath.Join(dir, "a"));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var dirfʗ1 = dirf;
-        defer(() => dirfʗ1.Close(), ref ᒐ);
+    // Create directory "a" and open it.
+    var errΔ1 = Δos.Mkdir(filepath.Join(dir, "a"), 511); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+    var (dirf, err) = Δos.OpenRoot(filepath.Join(dir, "a"));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var dirfʗ1 = dirf;
+    defer(() => dirfʗ1.Close(), ref ᒐ);
 
-        // Rename "a" => "b", and create "b/f".
-        var errΔ2 = Δos.Rename(filepath.Join(dir, "a"), filepath.Join(dir, "b")); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
-        var errΔ3 = Δos.WriteFile(filepath.Join(dir, "b/f"), slice<byte>("hello"u8), 438); if (errΔ3 != nil) {
-            t.Fatal(errΔ3);
-        }
+    // Rename "a" => "b", and create "b/f".
+    var errΔ2 = Δos.Rename(filepath.Join(dir, "a"), filepath.Join(dir, "b")); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+    var errΔ3 = Δos.WriteFile(filepath.Join(dir, "b/f"), slice<byte>("hello"u8), 438); if (errΔ3 != nil) {
+        t.Fatal(errΔ3);
+    }
 
-        // Open "f", and confirm that we see it.
-        (var f, err) = dirf.OpenFile("f", Δos.O_RDONLY, 0);
-        if (err != nil) {
-            t.Fatalf("reading file after renaming parent: %v", err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var b, err) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        {
-            @string got = (@string)b;
-            @string want = helloˢ; if (got != want) {
-                t.Fatalf("file contents: %q, want %q", got, want);
-            }
-        }
-
-        // f.Name reflects the original path we opened the directory under (".../a"), not "b".
-        {
-            @string got = f.Name();
-            @string want = dirf.Name() + ((@string)(rune)Δos.PathSeparator) + "f"u8; if (got != want) {
-                t.Errorf("f.Name() = %q, want %q", got, want);
-            }
+    // Open "f", and confirm that we see it.
+    (var f, err) = dirf.OpenFile("f", Δos.O_RDONLY, 0);
+    if (err != nil) {
+        t.Fatalf("reading file after renaming parent: %v", err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var b, err) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    {
+        @string got = (@string)b;
+        @string want = helloˢ; if (got != want) {
+            t.Fatalf("file contents: %q, want %q", got, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-public static void TestRootNonPermissionMode(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (r, err) = Δos.OpenRoot(t.TempDir());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        var (_, errΔ1) = r.OpenFile(fileˢ2, (nint)(Δos.O_RDWR | Δos.O_CREATE), 1023); if (errΔ1 == nil) {
-            t.Errorf("r.OpenFile(file, O_RDWR|O_CREATE, 0o1777) succeeded; want error");
-        }
-        var errΔ2 = r.Mkdir(fileˢ2, 1023); if (errΔ2 == nil) {
-            t.Errorf("r.Mkdir(file, 0o1777) succeeded; want error");
+    // f.Name reflects the original path we opened the directory under (".../a"), not "b".
+    {
+        @string got = f.Name();
+        @string want = dirf.Name() + ((@string)(rune)Δos.PathSeparator) + "f"u8; if (got != want) {
+            t.Errorf("f.Name() = %q, want %q", got, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestRootNonPermissionMode(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var (r, err) = Δos.OpenRoot(t.TempDir());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    var (_, errΔ1) = r.OpenFile(fileˢ2, (nint)(Δos.O_RDWR | Δos.O_CREATE), 1023); if (errΔ1 == nil) {
+        t.Errorf("r.OpenFile(file, O_RDWR|O_CREATE, 0o1777) succeeded; want error");
+    }
+    var errΔ2 = r.Mkdir(fileˢ2, 1023); if (errΔ2 == nil) {
+        t.Errorf("r.Mkdir(file, 0o1777) succeeded; want error");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestRootUseAfterClose_type /*dyn*/ {
     internal @string name;
@@ -2035,35 +1957,35 @@ public static void TestRootUseAfterClose(ж<Δtesting.T> t) {
         t.Fatal(err);
     }
     r.Close();
-    foreach (var (_, test) in range(slice<TestRootUseAfterClose_type>([new(
+    foreach (var (_, test) in range(new TestRootUseAfterClose_type[]{new(
         name: "Open",
-        f: (ж<Δos.Root> rΔ1, @string filename) => {
+        f: [GoFunc("TestRootUseAfterClose.func1")] (ж<Δos.Root> rΔ1, @string filename) => {
             var (_, errΔ1) = rΔ1.Open(filename);
             return errΔ1;
         }
     ), new(
         name: "Create",
-        f: (ж<Δos.Root> rΔ2, @string filename) => {
+        f: [GoFunc("TestRootUseAfterClose.func2")] (ж<Δos.Root> rΔ2, @string filename) => {
             var (_, errΔ2) = rΔ2.Create(filename);
             return errΔ2;
         }
     ), new(
         name: "OpenFile",
-        f: (ж<Δos.Root> rΔ3, @string filename) => {
+        f: [GoFunc("TestRootUseAfterClose.func3")] (ж<Δos.Root> rΔ3, @string filename) => {
             var (_, errΔ3) = rΔ3.OpenFile(filename, Δos.O_RDWR, 438);
             return errΔ3;
         }
     ), new(
         name: "OpenRoot",
-        f: (ж<Δos.Root> rΔ4, @string filename) => {
+        f: [GoFunc("TestRootUseAfterClose.func4")] (ж<Δos.Root> rΔ4, @string filename) => {
             var (_, errΔ4) = rΔ4.OpenRoot(filename);
             return errΔ4;
         }
     ), new(
         name: "Mkdir",
-        f: (ж<Δos.Root> rΔ5, @string filename) => rΔ5.Mkdir(filename, 511)
+        f: [GoFunc("TestRootUseAfterClose.func5")] (ж<Δos.Root> rΔ5, @string filename) => rΔ5.Mkdir(filename, 511)
     )
-    ]))) {
+    }.slice())) {
         var errΔ5 = test.f(r, targetˢ);
         var (pe, ok) = errΔ5._<ж<osꓸPathError>>(ᐧ);
         if (!ok || pe.Path != "target"u8 || !AreEqual(pe.Err, Δos.ErrClosed)) {
@@ -2080,31 +2002,26 @@ public static partial void TestRootConcurrentClose(ж<Δtesting.T> t) {
     var ch = new channel<error>(1);
     var chʗ1 = ch;
     var rʗ1 = r;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ1 => close(ᴛ1), chʗ1, ref ᒐ);
-            var first = true;
-            for (;;) {
-                var (f, errΔ1) = rʗ1.OpenFile(fileˢ2, (nint)(Δos.O_RDWR | Δos.O_CREATE), 438);
-                if (errΔ1 != nil) {
-                    chʗ1.ᐸꟷ(errΔ1);
-                    return;
-                }
-                if (first) {
-                    chʗ1.ᐸꟷ(default);
-                    first = false;
-                }
-                f.Close();
-                if (Δruntime.GOARCH == "wasm"u8) {
-                    // TODO(go.dev/issue/71134) can lead to goroutine starvation.
-                    Δruntime.Gosched();
-                }
+    goǃ([GoFunc("TestRootConcurrentClose.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), chʗ1, ref ᒐ);
+        var first = true;
+        for (;;) {
+            var (f, errΔ1) = rʗ1.OpenFile(fileˢ2, (nint)(Δos.O_RDWR | Δos.O_CREATE), 438);
+            if (errΔ1 != nil) {
+                chʗ1.ᐸꟷ(errΔ1);
+                return;
+            }
+            if (first) {
+                chʗ1.ᐸꟷ(default);
+                first = false;
+            }
+            f.Close();
+            if (Δruntime.GOARCH == "wasm"u8) {
+                // TODO(go.dev/issue/71134) can lead to goroutine starvation.
+                Δruntime.Gosched();
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var errΔ2 = ᐸꟷ(ch); if (errΔ2 != nil) {
         t.Errorf("OpenFile: %v, want success", errΔ2);
     }
@@ -2129,133 +2046,118 @@ internal static readonly object publicˢ = (@string)"public"u8;
 //
 // While opening this file, we rename base/a/a to base/b.
 // A naive lookup operation will resolve the path to base/f.
-public static partial void TestRootRaceRenameDir(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string dir = t.TempDir();
-        var (r, err) = Δos.OpenRoot(dir);
-        if (err != nil) {
-            t.Fatal(err);
+public static partial void TestRootRaceRenameDir(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    @string dir = t.TempDir();
+    var (r, err) = Δos.OpenRoot(dir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+
+    const nint depth = 4;
+
+    Δos.MkdirAll(dir + "/base/"u8 + strings.Repeat("/a", depth), 511);
+
+    @string path = "base/"u8 + strings.Repeat("a/", depth) + strings.Repeat("../", depth) + "a/f"u8;
+    Δos.WriteFile(dir + "/f"u8, slice<byte>("secret"u8), 438);
+    Δos.WriteFile(dir + "/base/a/f"u8, slice<byte>("public"u8), 438);
+
+    // Compute how long it takes to open the path in the common case.
+    UntypedInt tries = 10;
+    time.Duration total = default;
+    foreach (var _ᴛ1 in range(tries)) {
+        var start = time.Now();
+        var (f, errΔ1) = r.Open(path);
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
         }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-
-        const nint depth = 4;
-
-        Δos.MkdirAll(dir + "/base/"u8 + strings.Repeat("/a", depth), 511);
-
-        @string path = "base/"u8 + strings.Repeat("a/", depth) + strings.Repeat("../", depth) + "a/f"u8;
-        Δos.WriteFile(dir + "/f"u8, slice<byte>("secret"u8), 438);
-        Δos.WriteFile(dir + "/base/a/f"u8, slice<byte>("public"u8), 438);
-
-        // Compute how long it takes to open the path in the common case.
-        UntypedInt tries = 10;
-        time.Duration total = default;
-        foreach (var _ᴛ1 in range(tries)) {
-            var start = time.Now();
-            var (f, errΔ1) = r.Open(path);
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-            (var b, errΔ1) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-            if (((sstring)b) != "public"u8) {
-                t.Fatalf("read %q, want %q", b, publicˢ);
-            }
-            f.Close();
-            total += time.Since(start);
+        (var b, errΔ1) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
         }
-        var avg = total / (int64)tries;
+        if (((sstring)b) != "public"u8) {
+            t.Fatalf("read %q, want %q", b, publicˢ);
+        }
+        f.Close();
+        total += time.Since(start);
+    }
+    var avg = total / (int64)tries;
 
-        // We're trying to exploit a race, so try this a number of times.
-        foreach (var _ᴛ2 in range(100)) {
-            // Start a goroutine to open the file.
-            var gotc = new channel<slice<byte>>(0);
-            var gotcʗ1 = gotc;
-            var rʗ2 = r;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    var (f, errΔ2) = rʗ2.Open(path);
-                    if (errΔ2 != nil) {
-                        gotcʗ1.ᐸꟷ(default);
-                    }
-                    var fʗ1 = f;
-                    defer(() => fʗ1.Close(), ref ᒐ);
-                    var (b, _) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
-                    gotcʗ1.ᐸꟷ(b);
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-
-            // Wait for the open operation to partially complete,
-            // and then rename a directory near the root.
-            time.Sleep(avg / 4);
-            var errΔ3 = Δos.Rename(dir + "/base/a"u8, dir + "/b"u8); if (errΔ3 != nil) {
-                // Windows and Plan9 won't let us rename a directory if we have
-                // an open handle for it, so an error here is expected.
-                var exprᴛ1 = Δruntime.GOOS;
-                switch (ᐧ) {
-                case {} when exprᴛ1 == "windows"u8 || exprᴛ1 == "plan9"u8: {
-                    break;
-                }
-                default: {
-                    t.Fatal(errΔ3);
-                    break;
-                }}
+    // We're trying to exploit a race, so try this a number of times.
+    foreach (var _ᴛ2 in range(100)) {
+        // Start a goroutine to open the file.
+        var gotc = new channel<slice<byte>>(0);
+        var gotcʗ1 = gotc;
+        var rʗ2 = r;
+        goǃ([GoFunc("TestRootRaceRenameDir.func1")] () => { GoFrame ᒐ = default; try {
+            var (f, errΔ2) = rʗ2.Open(path);
+            if (errΔ2 != nil) {
+                gotcʗ1.ᐸꟷ(default);
             }
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+            var (b, _) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
+            gotcʗ1.ᐸꟷ(b);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
-            var got = ᐸꟷ(gotc);
-            Δos.Rename(dir + "/b"u8, dir + "/base/a"u8);
-            if (len(got) > 0 && ((sstring)got) != "public"u8) {
-                t.Errorf("read file: %q; want error or 'public'", got);
+        // Wait for the open operation to partially complete,
+        // and then rename a directory near the root.
+        time.Sleep(avg / 4);
+        var errΔ3 = Δos.Rename(dir + "/base/a"u8, dir + "/b"u8); if (errΔ3 != nil) {
+            // Windows and Plan9 won't let us rename a directory if we have
+            // an open handle for it, so an error here is expected.
+            var exprᴛ1 = Δruntime.GOOS;
+            switch (ᐧ) {
+            case {} when exprᴛ1 == "windows"u8 || exprᴛ1 == "plan9"u8: {
+                break;
             }
+            default: {
+                t.Fatal(errΔ3);
+                break;
+            }}
+        }
+
+        var got = ᐸꟷ(gotc);
+        Δos.Rename(dir + "/b"u8, dir + "/base/a"u8);
+        if (len(got) > 0 && ((sstring)got) != "public"u8) {
+            t.Errorf("read file: %q; want error or 'public'", got);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string dDNewˢ => ref dDNewˢᵇ;
 private static readonly @string dDNewˢᵇ = "d/d/new"u8;
 
-public static void TestRootSymlinkToRoot(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string dir = makefs(t, [
-            "d/d => .."
-        ]);
-        var (root, err) = Δos.OpenRoot(dir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rootʗ1 = root;
-        defer(() => rootʗ1.Close(), ref ᒐ);
-        var errΔ1 = root.Mkdir(dDNewˢ, 511); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        (var f, err) = root.Open("d/d");
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var names, err) = f.Readdirnames(-1);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        slices.Sort<slice<@string>, @string>(names);
-        var (got, want) = (names, slice<@string>(["d", "new"])); if (!slices.Equal<slice<@string>, @string>(got, want)) {
-            t.Errorf("root contains: %q, want %q", got, want);
-        }
+public static void TestRootSymlinkToRoot(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    @string dir = makefs(t, [
+        "d/d => .."
+    ]);
+    var (root, err) = Δos.OpenRoot(dir);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var rootʗ1 = root;
+    defer(() => rootʗ1.Close(), ref ᒐ);
+    var errΔ1 = root.Mkdir(dDNewˢ, 511); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+    (var f, err) = root.Open("d/d");
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var names, err) = f.Readdirnames(-1);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    slices.Sort<slice<@string>, @string>(names);
+    var (got, want) = (names, slice<@string>(["d", "new"])); if (!slices.Equal<slice<@string>, @string>(got, want)) {
+        t.Errorf("root contains: %q, want %q", got, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestOpenInRoot(ж<Δtesting.T> t) {
     @string dir = makefs(t, [
@@ -2283,109 +2185,94 @@ public static void TestOpenInRoot(ж<Δtesting.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object rootRemoveAllRemovedTheˢ = (@string)@"root.Remove(All)?(""."") removed the root"u8;
 
-public static void TestRootRemoveDot(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string dir = t.TempDir();
-        var (root, err) = Δos.OpenRoot(dir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rootʗ1 = root;
-        defer(() => rootʗ1.Close(), ref ᒐ);
-        var errΔ1 = root.Remove("."); if (errΔ1 == nil) {
-            t.Errorf(@"root.Remove(""."") = %v, want error", errΔ1);
-        }
-        var errΔ2 = root.RemoveAll("."); if (errΔ2 == nil) {
-            t.Errorf(@"root.RemoveAll(""."") = %v, want error", errΔ2);
-        }
-        var (_, errΔ3) = Δos.Stat(dir); if (errΔ3 != nil) {
-            t.Error(rootRemoveAllRemovedTheˢ);
-        }
+public static void TestRootRemoveDot(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    @string dir = t.TempDir();
+    var (root, err) = Δos.OpenRoot(dir);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var rootʗ1 = root;
+    defer(() => rootʗ1.Close(), ref ᒐ);
+    var errΔ1 = root.Remove("."); if (errΔ1 == nil) {
+        t.Errorf(@"root.Remove(""."") = %v, want error", errΔ1);
+    }
+    var errΔ2 = root.RemoveAll("."); if (errΔ2 == nil) {
+        t.Errorf(@"root.RemoveAll(""."") = %v, want error", errΔ2);
+    }
+    var (_, errΔ3) = Δos.Stat(dir); if (errΔ3 != nil) {
+        t.Error(rootRemoveAllRemovedTheˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string filenameˢ => ref filenameˢᵇ;
 private static readonly @string filenameˢᵇ = "filename"u8;
 
-public static void TestRootWriteReadFile(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string dir = t.TempDir();
-        var (root, err) = Δos.OpenRoot(dir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rootʗ1 = root;
-        defer(() => rootʗ1.Close(), ref ᒐ);
+public static void TestRootWriteReadFile(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    @string dir = t.TempDir();
+    var (root, err) = Δos.OpenRoot(dir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rootʗ1 = root;
+    defer(() => rootʗ1.Close(), ref ᒐ);
 
-        @string name = filenameˢ;
-        var want = slice<byte>("file contents"u8);
-        var errΔ1 = root.WriteFile(name, want, 438); if (errΔ1 != nil) {
-            t.Fatalf("root.WriteFile(%q, %q, 0o666) = %v; want nil", name, want, errΔ1);
-        }
+    @string name = filenameˢ;
+    var want = slice<byte>("file contents"u8);
+    var errΔ1 = root.WriteFile(name, want, 438); if (errΔ1 != nil) {
+        t.Fatalf("root.WriteFile(%q, %q, 0o666) = %v; want nil", name, want, errΔ1);
+    }
 
-        (var got, err) = root.ReadFile(name);
-        if (err != nil) {
-            t.Fatalf("root.ReadFile(%q) = %q, %v; want %q, nil", name, got, err, want);
+    (var got, err) = root.ReadFile(name);
+    if (err != nil) {
+        t.Fatalf("root.ReadFile(%q) = %q, %v; want %q, nil", name, got, err, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestRootName(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    @string dir = t.TempDir();
+    var (root, err) = Δos.OpenRoot(dir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rootʗ1 = root;
+    defer(() => rootʗ1.Close(), ref ᒐ);
+    {
+        @string got = root.Name();
+        @string want = dir; if (got != want) {
+            t.Errorf("root.Name() = %q, want %q", got, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-public static void TestRootName(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string dir = t.TempDir();
-        var (root, err) = Δos.OpenRoot(dir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rootʗ1 = root;
-        defer(() => rootʗ1.Close(), ref ᒐ);
-        {
-            @string got = root.Name();
-            @string want = dir; if (got != want) {
-                t.Errorf("root.Name() = %q, want %q", got, want);
-            }
-        }
-
-        (var f, err) = root.Create(fileˢ2);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        {
-            @string got = f.Name();
-            @string want = filepath.Join(dir, fileˢ2); if (got != want) {
-                t.Errorf(@"root.Create(""file"").Name() = %q, want %q", got, want);
-            }
-        }
-
-        var errΔ1 = root.Mkdir(dirˢ, 511); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        (var subroot, err) = root.OpenRoot(dirˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var subrootʗ1 = subroot;
-        defer(() => subrootʗ1.Close(), ref ᒐ);
-        {
-            @string got = subroot.Name();
-            @string want = filepath.Join(dir, dirˢ); if (got != want) {
-                t.Errorf(@"root.OpenRoot(""dir"").Name() = %q, want %q", got, want);
-            }
+    (var f, err) = root.Create(fileˢ2);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    {
+        @string got = f.Name();
+        @string want = filepath.Join(dir, fileˢ2); if (got != want) {
+            t.Errorf(@"root.Create(""file"").Name() = %q, want %q", got, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var errΔ1 = root.Mkdir(dirˢ, 511); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+    (var subroot, err) = root.OpenRoot(dirˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var subrootʗ1 = subroot;
+    defer(() => subrootʗ1.Close(), ref ᒐ);
+    {
+        @string got = subroot.Name();
+        @string want = filepath.Join(dir, dirˢ); if (got != want) {
+            t.Errorf(@"root.OpenRoot(""dir"").Name() = %q, want %q", got, want);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object wasmLacksFstatatˢ = (@string)"wasm lacks fstatat"u8;
@@ -2398,135 +2285,125 @@ private static readonly @string readdirnamesˢᵇ = "Readdirnames"u8;
 
 // TestRootNoLstat verifies that we do not use lstat (possibly escaping the root)
 // when reading directories in a Root.
-public static void TestRootNoLstat(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOARCH == "wasm"u8) {
-            t.Skip(wasmLacksFstatatˢ);
-        }
-
-        @string dir = makefs(t, [
-            "subdir/"
-        ]);
-        UntypedInt size = 42;
-        @string contents = strings.Repeat("x", size);
-        var errΔ1 = Δos.WriteFile(dir + "/subdir/file"u8, slice<byte>(contents), 438); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        var (root, err) = Δos.OpenRoot(dir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rootʗ1 = root;
-        defer(() => rootʗ1.Close(), ref ᒐ);
-
-        var rootʗ2 = root;
-        void test(@string name, Action<ж<Δtesting.T>, ж<Δos.File>> fn) {
-            var rootʗ3 = rootʗ2;
-            t.Run(name, (ж<Δtesting.T> tΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    os_internal_test_package.SetStatHook(new os_test_package.testing_Tжcleanuper(tΔ1), (ж<Δos.File> fΔ1, @string nameΔ1) => {
-                        if (fΔ1 == nil) {
-                            tΔ1.Errorf("unexpected Lstat(%q)", nameΔ1);
-                        }
-                        return (default, default);
-                    });
-                    var (f, errΔ2) = rootʗ3.Open(subdirˢ);
-                    if (errΔ2 != nil) {
-                        tΔ1.Fatal(errΔ2);
-                    }
-                    var fʗ1 = f;
-                    defer(() => fʗ1.Close(), ref ᒐ);
-                    fn(tΔ1, f);
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
-
-        void checkFileInfo(ж<Δtesting.T> tΔ2, fs.FileInfo fi) {
-            tΔ2.Helper();
-            {
-                @string got = fi.Name();
-                @string want = fileˢ2; if (got != want) {
-                    tΔ2.Errorf("FileInfo.Name() = %q, want %q", got, want);
-                }
-            }
-            {
-                var (got, want) = (fi.Size(), (int64)size); if (got != want) {
-                    tΔ2.Errorf("FileInfo.Size() = %v, want %v", got, want);
-                }
-            }
-        }
-        var checkFileInfoʗ1 = checkFileInfo;
-        [MethodImpl(MethodImplOptions.NoInlining)] void checkDirEntry(ж<Δtesting.T> tΔ3, fs.DirEntry d) {
-            tΔ3.Helper();
-            {
-                @string got = d.Name();
-                @string want = fileˢ2; if (got != want) {
-                    tΔ3.Errorf("DirEntry.Name() = %q, want %q", got, want);
-                }
-            }
-            {
-                var (got, want) = (d.IsDir(), false); if (got != want) {
-                    tΔ3.Errorf("DirEntry.IsDir() = %v, want %v", got, want);
-                }
-            }
-            var (fi, errΔ3) = d.Info();
-            if (errΔ3 != nil) {
-                tΔ3.Fatalf("DirEntry.Info() = _, %v", errΔ3);
-            }
-            checkFileInfoʗ1(tΔ3, fi);
-        }
-
-        test(statˢ, (ж<Δtesting.T> tΔ4, ж<Δos.File> subdir) => {
-            var (fi, errΔ4) = subdir.Stat();
-            if (errΔ4 != nil) {
-                tΔ4.Fatal(errΔ4);
-            }
-            if (!fi.IsDir()) {
-                tΔ4.Fatalf(@"Open(""subdir"").Stat().IsDir() = false, want true");
-            }
-        });
-        // File.ReadDir, returning []DirEntry
-        var checkDirEntryʗ1 = checkDirEntry;
-        test(readDirEntryˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.T> tΔ5, ж<Δos.File> subdir) => {
-            var (dirents, errΔ5) = subdir.ReadDir(-1);
-            if (errΔ5 != nil) {
-                tΔ5.Fatal(errΔ5);
-            }
-            if (len(dirents) != 1) {
-                tΔ5.Fatalf(@"Open(""subdir"").ReadDir(-1) = {%v}, want {file}", dirents);
-            }
-            checkDirEntryʗ1(tΔ5, dirents[0]);
-        });
-        // File.Readdir, returning []FileInfo
-        var checkFileInfoʗ2 = checkFileInfo;
-        test(readFileInfoˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.T> tΔ6, ж<Δos.File> subdir) => {
-            var (fileinfos, errΔ6) = subdir.Readdir(-1);
-            if (errΔ6 != nil) {
-                tΔ6.Fatal(errΔ6);
-            }
-            if (len(fileinfos) != 1) {
-                tΔ6.Fatalf(@"Open(""subdir"").Readdir(-1) = {%v}, want {file}", fileinfos);
-            }
-            checkFileInfoʗ2(tΔ6, fileinfos[0]);
-        });
-        // File.Readdirnames, returning []string
-        test(readdirnamesˢ, (ж<Δtesting.T> tΔ7, ж<Δos.File> subdir) => {
-            var (names, errΔ7) = subdir.Readdirnames(-1);
-            if (errΔ7 != nil) {
-                tΔ7.Fatal(errΔ7);
-            }
-            var (got, want) = (names, slice<@string>(["file"])); if (!slices.Equal<slice<@string>, @string>(got, want)) {
-                tΔ7.Fatalf(@"Open(""subdir"").Readdirnames(-1) = %q, want %q", got, want);
-            }
-        });
+public static void TestRootNoLstat(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOARCH == "wasm"u8) {
+        t.Skip(wasmLacksFstatatˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string dir = makefs(t, [
+        "subdir/"
+    ]);
+    UntypedInt size = 42;
+    @string contents = strings.Repeat("x", size);
+    var errΔ1 = Δos.WriteFile(dir + "/subdir/file"u8, slice<byte>(contents), 438); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+    var (root, err) = Δos.OpenRoot(dir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rootʗ1 = root;
+    defer(() => rootʗ1.Close(), ref ᒐ);
+
+    var rootʗ2 = root;
+    [GoFunc("TestRootNoLstat.func1")] void test(@string name, Action<ж<Δtesting.T>, ж<Δos.File>> fn) {
+        var rootʗ3 = rootʗ2;
+        t.Run(name, [GoFunc("TestRootNoLstat.func1.1")] (ж<Δtesting.T> tΔ1) => { GoFrame ᒐ = default; try {
+            os_internal_test_package.SetStatHook(new os_test_package.testing_Tжcleanuper(tΔ1), [GoFunc("TestRootNoLstat.func1.1.1")] (ж<Δos.File> fΔ1, @string nameΔ1) => {
+                if (fΔ1 == nil) {
+                    tΔ1.Errorf("unexpected Lstat(%q)", nameΔ1);
+                }
+                return (default, default);
+            });
+            var (f, errΔ2) = rootʗ3.Open(subdirˢ);
+            if (errΔ2 != nil) {
+                tΔ1.Fatal(errΔ2);
+            }
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+            fn(tΔ1, f);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+
+    [GoFunc("TestRootNoLstat.func2")] void checkFileInfo(ж<Δtesting.T> tΔ2, fs.FileInfo fi) {
+        tΔ2.Helper();
+        {
+            @string got = fi.Name();
+            @string want = fileˢ2; if (got != want) {
+                tΔ2.Errorf("FileInfo.Name() = %q, want %q", got, want);
+            }
+        }
+        {
+            var (got, want) = (fi.Size(), (int64)size); if (got != want) {
+                tΔ2.Errorf("FileInfo.Size() = %v, want %v", got, want);
+            }
+        }
+    }
+    var checkFileInfoʗ1 = checkFileInfo;
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestRootNoLstat.func3")] void checkDirEntry(ж<Δtesting.T> tΔ3, fs.DirEntry d) {
+        tΔ3.Helper();
+        {
+            @string got = d.Name();
+            @string want = fileˢ2; if (got != want) {
+                tΔ3.Errorf("DirEntry.Name() = %q, want %q", got, want);
+            }
+        }
+        {
+            var (got, want) = (d.IsDir(), false); if (got != want) {
+                tΔ3.Errorf("DirEntry.IsDir() = %v, want %v", got, want);
+            }
+        }
+        var (fi, errΔ3) = d.Info();
+        if (errΔ3 != nil) {
+            tΔ3.Fatalf("DirEntry.Info() = _, %v", errΔ3);
+        }
+        checkFileInfoʗ1(tΔ3, fi);
+    }
+
+    test(statˢ, [GoFunc("TestRootNoLstat.func4")] (ж<Δtesting.T> tΔ4, ж<Δos.File> subdir) => {
+        var (fi, errΔ4) = subdir.Stat();
+        if (errΔ4 != nil) {
+            tΔ4.Fatal(errΔ4);
+        }
+        if (!fi.IsDir()) {
+            tΔ4.Fatalf(@"Open(""subdir"").Stat().IsDir() = false, want true");
+        }
+    });
+    // File.ReadDir, returning []DirEntry
+    var checkDirEntryʗ1 = checkDirEntry;
+    test(readDirEntryˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestRootNoLstat.func5")] (ж<Δtesting.T> tΔ5, ж<Δos.File> subdir) => {
+        var (dirents, errΔ5) = subdir.ReadDir(-1);
+        if (errΔ5 != nil) {
+            tΔ5.Fatal(errΔ5);
+        }
+        if (len(dirents) != 1) {
+            tΔ5.Fatalf(@"Open(""subdir"").ReadDir(-1) = {%v}, want {file}", dirents);
+        }
+        checkDirEntryʗ1(tΔ5, dirents[0]);
+    });
+    // File.Readdir, returning []FileInfo
+    var checkFileInfoʗ2 = checkFileInfo;
+    test(readFileInfoˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestRootNoLstat.func6")] (ж<Δtesting.T> tΔ6, ж<Δos.File> subdir) => {
+        var (fileinfos, errΔ6) = subdir.Readdir(-1);
+        if (errΔ6 != nil) {
+            tΔ6.Fatal(errΔ6);
+        }
+        if (len(fileinfos) != 1) {
+            tΔ6.Fatalf(@"Open(""subdir"").Readdir(-1) = {%v}, want {file}", fileinfos);
+        }
+        checkFileInfoʗ2(tΔ6, fileinfos[0]);
+    });
+    // File.Readdirnames, returning []string
+    test(readdirnamesˢ, [GoFunc("TestRootNoLstat.func7")] (ж<Δtesting.T> tΔ7, ж<Δos.File> subdir) => {
+        var (names, errΔ7) = subdir.Readdirnames(-1);
+        if (errΔ7 != nil) {
+            tΔ7.Fatal(errΔ7);
+        }
+        var (got, want) = (names, slice<@string>(["file"])); if (!slices.Equal<slice<@string>, @string>(got, want)) {
+            tΔ7.Fatalf(@"Open(""subdir"").Readdirnames(-1) = %q, want %q", got, want);
+        }
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // A rootMultiTest is state for testing an os.Root operation in one configuration among many.
 // Each execution of a rootMultiTest varies in several ways:
@@ -2570,12 +2447,13 @@ internal static error errSkipRootConsistencyCheck = errors.New("skip root consis
 // runRootMultiTest runs f in a variety of configurations.
 // See above.
 internal static void runRootMultiTest(ж<Δtesting.T> t, Func<ж<Δtesting.T>, ж<rootMultiTest>, (@string, error)> f) {
+    // range over func on a coroutine: body can park
     foreach (var iᴛ1 in range<testFileDesc>(allTestFileDescs().Invoke)) {
         ref var target = ref heap(new testFileDesc(), out var Ꮡtarget);
         target = iᴛ1;
 
         var targetʗ1 = target;
-        t.Run(target.String(), (ж<Δtesting.T> tΔ1) => {
+        t.Run(target.String(), [GoFunc("runRootMultiTest.func1")] (ж<Δtesting.T> tΔ1) => {
             testFileDesc source = default; // unused
             runRootMultiTestDescs(tΔ1, source, targetʗ1, f);
         });
@@ -2589,7 +2467,7 @@ internal static void runRootMultiTest2(ж<Δtesting.T> t, Func<ж<Δtesting.T>, 
     // A "simple" desc is one which contains only direct references.
     // When not running the comprehensive (but slow) set of test variations,
     // we only test variations where at least one of source and target is simple.
-    bool isSimple(testFileDesc desc) {
+    [GoFunc("runRootMultiTest2.func1")] bool isSimple(testFileDesc desc) {
         if (desc.@ref.template != "BASE"u8) {
             return false;
         }
@@ -2598,10 +2476,12 @@ internal static void runRootMultiTest2(ж<Δtesting.T> t, Func<ж<Δtesting.T>, 
         }
         return true;
     }
+    // range over func on a coroutine: body can park
     foreach (var iᴛ1 in range<testFileDesc>(allTestFileDescs().Invoke)) {
         ref var source = ref heap(new testFileDesc(), out var Ꮡsource);
         source = iᴛ1;
 
+        // range over func on a coroutine: body can park
         foreach (var iᴛ2 in range<testFileDesc>(allTestFileDescs().Invoke)) {
             ref var target = ref heap(new testFileDesc(), out var Ꮡtarget);
             target = iᴛ2;
@@ -2612,14 +2492,12 @@ internal static void runRootMultiTest2(ж<Δtesting.T> t, Func<ж<Δtesting.T>, 
             @string name = fmt.Sprintf("%s_to_%s"u8, source, target);
             var sourceʗ1 = source;
             var targetʗ1 = target;
-            t.Run(name, (ж<Δtesting.T> tΔ1) => {
+            t.Run(name, [GoFunc("runRootMultiTest2.func2")] (ж<Δtesting.T> tΔ1) => {
                 runRootMultiTestDescs(tΔ1, sourceʗ1, targetʗ1, f);
             });
         }
     }
 }
-
-} partial class os_testᴛrootMultiTest {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string rootˢ2 => ref rootˢ2ᵇ;
@@ -2629,25 +2507,22 @@ private static readonly @string rootˢ2ᵇ = "root."u8;
 //
 // This currently assumes the operation will be a method of os.Root and a function in os
 // (e.g., root.Open/os.Open).
-internal static void setOp(this ref rootMultiTest test, @string format, params ꓸꓸꓸany aʗp) {
-    var a = aʗp.sslice();
+internal static void setOp⁔(/*this*/ ref rootMultiTest test, @string format, params ꓸꓸꓸany aʗp) {
+    var a = aʗp;
 
     if (test.root != nil) {
         test.op = rootˢ2;
     } else {
         test.op = "os.";
     }
-    test.op += fmt.Sprintf(format, a.ꓸꓸꓸ);
+    var evalᴛ1 = fmt.Sprintf(format, a.ꓸꓸꓸ);
+    test.op += evalᴛ1;
 }
-
-} partial class os_test_package {
 
 internal static error errAny = errors.New("any error");
 
-} partial class os_testᴛrootMultiTest {
-
-internal static partial void errorf(this ref rootMultiTest test, ж<Δtesting.T> t, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static partial void errorf⁔(/*this*/ ref rootMultiTest test, ж<Δtesting.T> t, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     t.Errorf("%v:", test.op);
     t.Fatalf("  "u8 + format, args.ꓸꓸꓸ);
@@ -2655,15 +2530,13 @@ internal static partial void errorf(this ref rootMultiTest test, ж<Δtesting.T>
 
 // wantError tests whether got matches want.
 // If want is errAny, got may be any non-nil error.
-internal static void wantError(this ref rootMultiTest test, ж<Δtesting.T> t, error got, error want) {
+internal static void wantError⁔(/*this*/ ref rootMultiTest test, ж<Δtesting.T> t, error got, error want) {
     t.Helper();
     if (errors.Is(got, want) || (got != nil && AreEqual(want, errAny))) {
         return;
     }
     t.Fatalf("%v:\ngot error:  %v\nwant error: %v", test.op, got, want);
 }
-
-} partial class os_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object initialDirectoryContentsˢ = (@string)"Initial directory contents:"u8;
@@ -2674,7 +2547,7 @@ internal static void runRootMultiTestDescs(ж<Δtesting.T> t, testFileDesc sourc
 
     var initialContent = dirTreeContents(t, rootTest.dir);
     var initialContentʗ1 = initialContent;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("runRootMultiTestDescs.func1")] () => {
         if (t.Failed()) {
             t.Log(initialDirectoryContentsˢ);
             foreach (var (_, line) in range(initialContentʗ1)) {
@@ -2722,7 +2595,7 @@ internal static void runRootMultiTestDescs(ж<Δtesting.T> t, testFileDesc sourc
     var osTestʗ1 = osTest;
     var rootErrʗ1 = rootErr;
     var rootTestʗ1 = rootTest;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("runRootMultiTestDescs.func2")] () => {
         if (t.Failed() || !testVerbose.Value) {
             return;
         }
@@ -2805,7 +2678,7 @@ internal static ж<rootMultiTest> newRootTest(ж<Δtesting.T> t, testFileDesc so
             t.Fatal(err);
         }
         var rootʗ1 = root;
-        t.Cleanup(() => {
+        t.Cleanup([GoFunc("newRootTest.func1")] () => {
             rootʗ1.Close();
         });
     }
@@ -2816,7 +2689,7 @@ internal static ж<rootMultiTest> newRootTest(ж<Δtesting.T> t, testFileDesc so
         target: target
     ));
     var dirʗ1 = dir;
-    (@string path, fs.FileInfo fi) createFile(@string name, testFileDesc desc) {
+    [GoFunc("newRootTest.func2")] (@string path, fs.FileInfo fi) createFile(@string name, testFileDesc desc) {
         @string path = default;
         fs.FileInfo fi = default;
         if (desc.kind == testFileUnused) {
@@ -2849,25 +2722,15 @@ internal static testFileKind testFileMax => 6;
 // such as "a/b" where "a" does not exist.
 internal static testFileKind testFileError => 7;
 
-} partial class os_testᴛtestFileKind {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unusedˢ => ref unusedˢᵇ;
 private static readonly @string unusedˢᵇ = "unused"u8;
 internal static ref readonly @string absentˢ => ref absentˢᵇ;
 private static readonly @string absentˢᵇ = "absent"u8;
-internal static ref readonly @string fileˢ2 => ref fileˢ2ᵇ;
-private static readonly @string fileˢ2ᵇ = "file"u8;
-internal static ref readonly @string dirˢ => ref dirˢᵇ;
-private static readonly @string dirˢᵇ = "dir"u8;
-internal static ref readonly @string symlinkˢ => ref symlinkˢᵇ;
-private static readonly @string symlinkˢᵇ = "symlink"u8;
-internal static ref readonly @string junctionˢ => ref junctionˢᵇ;
-private static readonly @string junctionˢᵇ = "junction"u8;
 internal static ref readonly @string errorˢ2 => ref errorˢ2ᵇ;
 private static readonly @string errorˢ2ᵇ = "error"u8;
 
-internal static @string String(this testFileKind kind) {
+internal static @string String⁔(/*this*/ testFileKind kind) {
     switch (kind) {
     case var ᴛ when ᴛ == testFileUnused: {
         return unusedˢ;
@@ -2895,11 +2758,9 @@ internal static @string String(this testFileKind kind) {
     }}
 }
 
-internal static bool isLink(this testFileKind kind) {
+internal static bool isLink⁔(/*this*/ testFileKind kind) {
     return kind == testFileSymlink || kind == testFileJunction;
 }
-
-} partial class os_test_package {
 
 // testFileRef is a kind of reference to a file.
 //
@@ -2938,8 +2799,6 @@ internal static slice<testFileRef> testFileRefs = [
 // (see allTestFileDescs).
 internal static slice<testFileRef> testFileLimitedRefs = testFileRefs[0..2];
 
-} partial class os_testᴛtestFileRef {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string baseˢ => ref baseˢᵇ;
 private static readonly @string baseˢᵇ = "BASE"u8;
@@ -2950,7 +2809,7 @@ private static readonly @string rootˢ3ᵇ = "/ROOT"u8;
 //
 // dir is the absolute path to the root directory (which must be named "ROOT").
 // base is the name of the target file within the root directory.
-internal static @string path(this testFileRef @ref, @string dir, @string @base) {
+internal static @string path⁔(/*this*/ testFileRef @ref, @string dir, @string @base) {
     @string p = @ref.template;
     p = strings.ReplaceAll(p, baseˢ, @base);
     var (trim, ok) = strings.CutPrefix(p, rootˢ3); if (ok) {
@@ -2960,11 +2819,9 @@ internal static @string path(this testFileRef @ref, @string dir, @string @base) 
 }
 
 // hasSlashSuffix reports whether the file reference ends in a /.
-internal static bool hasSlashSuffix(this testFileRef @ref) {
+internal static bool hasSlashSuffix⁔(/*this*/ testFileRef @ref) {
     return strings.HasSuffix(@ref.template, "/");
 }
-
-} partial class os_test_package {
 
 // testFileDesc is a description of a type of file, combining the kind and reference type.
 //
@@ -3012,7 +2869,7 @@ internal static iter.Seq<testFileDesc> allTestFileDescs() {
     //
     // The full set of variations may be enabled with the -comprehensive_root_tests flag.
 
-    return (Func<testFileDesc, bool> yield) => {
+    return [GoFunc("allTestFileDescs.func1")] (Func<testFileDesc, bool> yield) => {
         // Every type of reference to every type of file, except symlink.
         foreach (var (_, @ref) in range(testFileRefs)) {
             foreach (var kind in range(testFileMax)) {
@@ -3073,8 +2930,6 @@ internal static iter.Seq<testFileDesc> allTestFileDescs() {
     };
 }
 
-} partial class os_testᴛtestFileDesc {
-
 // String returns the target name.
 //
 // These are somewhat cryptic to keep test names short.
@@ -3086,7 +2941,7 @@ internal static iter.Seq<testFileDesc> allTestFileDescs() {
 //	D   - directory
 //
 // So, open "file1/", where file1 is a symlink to "DIR/../file2", where file2 is a directory.
-internal static @string String(this testFileDesc desc) {
+internal static @string String⁔(/*this*/ testFileDesc desc) {
     @string s = desc.@ref.name + strings.ToUpper(desc.kind.String()[..1]);
     if (desc.kind.isLink()) {
         s += desc.target.String();
@@ -3096,7 +2951,7 @@ internal static @string String(this testFileDesc desc) {
 
 // escapes reports whether accessing this file escapes the root,
 // either because the file name escapes or because some element of a symlink chain escapes.
-internal static bool escapes(this testFileDesc desc) {
+internal static bool escapes⁔(/*this*/ testFileDesc desc) {
     if (desc.@ref.escapes) {
         return true;
     }
@@ -3109,7 +2964,7 @@ internal static bool escapes(this testFileDesc desc) {
     return false;
 }
 
-internal static bool lescapes(this testFileDesc desc) {
+internal static bool lescapes⁔(/*this*/ testFileDesc desc) {
     if (desc.@ref.escapes) {
         return true;
     }
@@ -3126,14 +2981,14 @@ internal static bool lescapes(this testFileDesc desc) {
 }
 
 // finalKind reports the kind of the file after following all symlinks.
-internal static testFileKind finalKind(this testFileDesc desc) {
+internal static testFileKind finalKind⁔(/*this*/ testFileDesc desc) {
     if (desc.kind.isLink()) {
         return desc.target.finalKind();
     }
     return desc.kind;
 }
 
-internal static testFileKind lfinalKind(this testFileDesc desc) {
+internal static testFileKind lfinalKind⁔(/*this*/ testFileDesc desc) {
     var exprᴛ1 = Δruntime.GOOS;
     switch (ᐧ) {
     case {} when exprᴛ1 == "windows"u8: {
@@ -3151,12 +3006,12 @@ internal static testFileKind lfinalKind(this testFileDesc desc) {
     return desc.kind;
 }
 
-internal static bool isError(this testFileDesc desc) {
+internal static bool isError⁔(/*this*/ testFileDesc desc) {
     if (Δruntime.GOOS == "js"u8) {
         return false;
     }
     ref var isError = ref heap<Func<testFileDesc, bool, bool>>(out var ᏑisError);
-    isError = (testFileDesc descΔ1, bool hasSuffix) => {
+    isError = [GoFunc("testFileDesc.isError.func1")] (testFileDesc descΔ1, bool hasSuffix) => {
         if (descΔ1.@ref.escapes) {
             return false;
         }
@@ -3186,7 +3041,7 @@ internal static bool isError(this testFileDesc desc) {
     return isError(desc, false);
 }
 
-internal static bool isSymlinkToDir(this testFileDesc desc) {
+internal static bool isSymlinkToDir⁔(/*this*/ testFileDesc desc) {
     if (!desc.kind.isLink()) {
         return false;
     }
@@ -3207,7 +3062,7 @@ internal static bool isSymlinkToDir(this testFileDesc desc) {
 // anySlashSuffix reports whether any of the names in the file
 // (either the initial name, or a symlink target)
 // include a trailing /.
-internal static bool anySlashSuffix(this testFileDesc desc) {
+internal static bool anySlashSuffix⁔(/*this*/ testFileDesc desc) {
     @string name = desc.@ref.template;
     if (len(name) > 0 && Δos.IsPathSeparator(name[len(name) - 1])) {
         return true;
@@ -3219,7 +3074,7 @@ internal static bool anySlashSuffix(this testFileDesc desc) {
 }
 
 // anySlashSuffix reports whether the name of the file includes a trailing /.
-internal static bool slashSuffix(this testFileDesc desc) {
+internal static bool slashSuffix⁔(/*this*/ testFileDesc desc) {
     @string name = desc.@ref.template;
     if (len(name) > 0 && Δos.IsPathSeparator(name[len(name) - 1])) {
         return true;
@@ -3237,7 +3092,7 @@ internal static bool slashSuffix(this testFileDesc desc) {
 // and track the files that existed at the start of the test. The token parameter identifies
 // which file we're creating. When symlinks are involved, the token is used in creating the
 // final, non-symlink file.
-internal static fs.FileInfo /*fi*/ create(this testFileDesc desc, ж<Δtesting.T> t, @string dir, @string @base, @string token) {
+internal static fs.FileInfo /*fi*/ create⁔(/*this*/ testFileDesc desc, ж<Δtesting.T> t, @string dir, @string @base, @string token) {
     fs.FileInfo fi = default;
 
     @string path = filepath.Join(dir, @base);
@@ -3307,13 +3162,7 @@ internal static fs.FileInfo /*fi*/ create(this testFileDesc desc, ж<Δtesting.T
     return fi;
 }
 
-} partial class os_testᴛrootMultiTest {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string sourceˢ => ref sourceˢᵇ;
-private static readonly @string sourceˢᵇ = "source"u8;
-internal static ref readonly @string targetˢ => ref targetˢᵇ;
-private static readonly @string targetˢᵇ = "target"u8;
 internal static ref readonly @string unknownFileˢ => ref unknownFileˢᵇ;
 private static readonly @string unknownFileˢᵇ = "unknown file"u8;
 
@@ -3322,7 +3171,7 @@ private static readonly @string unknownFileˢᵇ = "unknown file"u8;
 // It returns "" if f is nil.
 // It returns "source" or "target" if f is the source or target file in the test.
 // Otherwise, it returns "unknown file".
-internal static @string describeFile(this ref rootMultiTest test, ж<Δtesting.T> t, ж<Δos.File> f) {
+internal static @string describeFile⁔(/*this*/ ref rootMultiTest test, ж<Δtesting.T> t, ж<Δos.File> f) {
     if (f == nil) {
         return ""u8;
     }
@@ -3342,74 +3191,65 @@ internal static @string describeFile(this ref rootMultiTest test, ж<Δtesting.T
     }}
 }
 
-} partial class os_test_package {
-
 // dirTreeContents returns a description of the contents of directory.
 // For example:
 //
 //	drwxrwxrwx dir/
 //	-rw-rw-rw- dir/file "file contents"
 //	Lrw-rw-rw- symlink => dir/file
-internal static slice<@string> /*contents*/ dirTreeContents(ж<Δtesting.T> t, @string dir) {
-    slice<@string> contents = default;
-    GoFrame ᒐ = default;
-    try {
-        var (root, err) = Δos.OpenRoot(dir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rootʗ1 = root;
-        defer(() => rootʗ1.Close(), ref ᒐ);
-        var rootʗ2 = root;
-        fs.WalkDir(root.FS(), ".", (@string path, fs.DirEntry d, error errΔ1) => {
-            if (path == "."u8) {
-                return default;
-            }
-            (var info, errΔ1) = d.Info();
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-            @string ent = info.Mode().String() + " "u8 + path;
-            switch (d.Type()) {
-            case var ᴛ when ᴛ == fs.ModeDir: {
-                ent += "/"u8;
-                break;
-            }
-            case var ᴛ when ᴛ == fs.ModeSymlink || ᴛ == fs.ModeIrregular: {
-                var (target, errΔ5) = rootʗ2.Readlink(path);
-                if (errΔ5 != nil) {
-                    t.Fatal(errΔ5);
-                }
-                if (filepath.IsAbs(target)) {
-                    var (relPath, errΔ6) = filepath.Rel(dir, target);
-                    if (errΔ6 == nil && filepath.IsLocal(relPath)) {
-                        target = "/.../"u8 + relPath;
-                    }
-                }
-                ent += " => "u8 + target;
-                break;
-            }
-            default: {
-                var (f, errΔ7) = rootʗ2.Open(path);
-                if (errΔ7 != nil) {
-                    ent += " (unreadable)"u8;
-                } else {
-                    var (content, errΔ8) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
-                    if (errΔ8 != nil) {
-                        t.Fatal(errΔ8);
-                    }
-                    ent += fmt.Sprintf(" %q"u8, content);
-                }
-                break;
-            }}
-            contents = append(contents, ent);
-            return default;
-        });
+internal static slice<@string> /*contents*/ dirTreeContents(ж<Δtesting.T> t, @string dir) { slice<@string> contents = default; GoFrame ᒐ = default; try {
+    var (root, err) = Δos.OpenRoot(dir);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return contents;
-}
+    var rootʗ1 = root;
+    defer(() => rootʗ1.Close(), ref ᒐ);
+    var rootʗ2 = root;
+    fs.WalkDir(root.FS(), ".", [GoFunc("dirTreeContents.func1")] (@string path, fs.DirEntry d, error errΔ1) => {
+        if (path == "."u8) {
+            return default;
+        }
+        (var info, errΔ1) = d.Info();
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
+        @string ent = info.Mode().String() + " "u8 + path;
+        switch (d.Type()) {
+        case var ᴛ when ᴛ == fs.ModeDir: {
+            ent += "/"u8;
+            break;
+        }
+        case var ᴛ when ᴛ == fs.ModeSymlink || ᴛ == fs.ModeIrregular: {
+            var (target, errΔ5) = rootʗ2.Readlink(path);
+            if (errΔ5 != nil) {
+                t.Fatal(errΔ5);
+            }
+            if (filepath.IsAbs(target)) {
+                var (relPath, errΔ6) = filepath.Rel(dir, target);
+                if (errΔ6 == nil && filepath.IsLocal(relPath)) {
+                    target = "/.../"u8 + relPath;
+                }
+            }
+            ent += " => "u8 + target;
+            break;
+        }
+        default: {
+            var (f, errΔ7) = rootʗ2.Open(path);
+            if (errΔ7 != nil) {
+                ent += " (unreadable)"u8;
+            } else {
+                var (content, errΔ8) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
+                if (errΔ8 != nil) {
+                    t.Fatal(errΔ8);
+                }
+                ent += fmt.Sprintf(" %q"u8, content);
+            }
+            break;
+        }}
+        contents = append(contents, ent);
+        return default;
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return contents; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string openQˢ => ref openQˢᵇ;
@@ -3420,81 +3260,76 @@ private static readonly @string openQˢᵇ = "Open(%q)"u8;
 // This also serves as a prototypical example of using rootMultiTest
 // (see also the doc comment on rootMultiTest above).
 public static void TestRootMultiOpen(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
-        GoFrame ᒐ = default;
-        try {
-            // This function will be run many times, with different inputs:
-            //   - in and out of a Root
-            //   - opening a file, directory, symlink, or nothing at all
-            //   - opening various names: target, DIR/../target, /abs/path/to/target, etc.
-            //
-            // The test function should perform the requested operation
-            // (for example: open "target" in a Root),
-            // verify that the result is consistent with expectations,
-            // and then return a description of the result.
-            //
-            // The returned description is used to validate consistent behavior
-            // between operations in and out of a Root.
-            Func<@string, (ж<Δos.File>, error)> open = Δos.Open;
-            if (test.root != nil) {
-                var recvʗ1 = test.root;
-                open = (@string p1) => recvʗ1.Open(p1);
-            }
-
-            test.setOp(openQˢ, test.targetPath); // test's operation, for errors
-            var (f, gotErr) = open(test.targetPath);
-            if (gotErr == nil) {
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
-            }
-
-            // testRootDescribeFile returns a string identifying a file.
-            //
-            // This is always "source" or "target" for the source/target files in a test,
-            // or "" if f is nil.
-            // (Note that most tests use only a target file, no source.)
-            @string got = test.describeFile(tΔ1, f);
-
-            switch (ᐧ) {
-            case {} when test.target.isError(): {
-                test.wantError(tΔ1, gotErr, errAny);
-                break;
-            }
-            case {} when test.root != nil && test.target.escapes(): {
-                // The operation escapes the root.
-                test.wantError(tΔ1, gotErr, os_internal_test_package.ErrPathEscapes);
-                break;
-            }
-            case {} when test.target.finalKind() == testFileAbsent: {
-                // The file does not exist ("absent").
-                test.wantError(tΔ1, gotErr, errAny);
-                break;
-            }
-            case {} when test.target.anySlashSuffix(): {
-                // The file name or a symlink target contain a trailing slash.
-                // Trailing slashes are handled differently on different platforms,
-                // so we won't try to assert an outcome when they are present.
-                // runRootMultiTest will verify that root.Open and os.Open
-                // produce consistent results.
-                break;
-            }
-            default: {
-                // We should have successfully opened the file.
-                test.wantError(tΔ1, gotErr, default);
-                @string want = targetˢ; if (got != want) {
-                    tΔ1.Fatalf("opened file %q, want %q", got, want);
-                }
-                break;
-            }}
-
-            // Return the name of the file opened (possibly "" for nothing) and the error.
-            // runRootMultiTest will compare the results for in-a-root and out-of-a-root
-            // to validate that they are the same.
-            return (got, gotErr);
+    runRootMultiTest(t, [GoFunc("TestRootMultiOpen.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => { GoFrame ᒐ = default; try {
+        // This function will be run many times, with different inputs:
+        //   - in and out of a Root
+        //   - opening a file, directory, symlink, or nothing at all
+        //   - opening various names: target, DIR/../target, /abs/path/to/target, etc.
+        //
+        // The test function should perform the requested operation
+        // (for example: open "target" in a Root),
+        // verify that the result is consistent with expectations,
+        // and then return a description of the result.
+        //
+        // The returned description is used to validate consistent behavior
+        // between operations in and out of a Root.
+        Func<@string, (ж<Δos.File>, error)> open = Δos.Open;
+        if (test.root != nil) {
+            var recvʗ1 = test.root;
+            open = (@string p1) => recvʗ1.Open(p1);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+
+        test.setOp(openQˢ, test.targetPath); // test's operation, for errors
+        var (f, gotErr) = open(test.targetPath);
+        if (gotErr == nil) {
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+        }
+
+        // testRootDescribeFile returns a string identifying a file.
+        //
+        // This is always "source" or "target" for the source/target files in a test,
+        // or "" if f is nil.
+        // (Note that most tests use only a target file, no source.)
+        @string got = test.describeFile(tΔ1, f);
+
+        switch (ᐧ) {
+        case {} when test.target.isError(): {
+            test.wantError(tΔ1, gotErr, errAny);
+            break;
+        }
+        case {} when test.root != nil && test.target.escapes(): {
+            // The operation escapes the root.
+            test.wantError(tΔ1, gotErr, os_internal_test_package.ErrPathEscapes);
+            break;
+        }
+        case {} when test.target.finalKind() == testFileAbsent: {
+            // The file does not exist ("absent").
+            test.wantError(tΔ1, gotErr, errAny);
+            break;
+        }
+        case {} when test.target.anySlashSuffix(): {
+            // The file name or a symlink target contain a trailing slash.
+            // Trailing slashes are handled differently on different platforms,
+            // so we won't try to assert an outcome when they are present.
+            // runRootMultiTest will verify that root.Open and os.Open
+            // produce consistent results.
+            break;
+        }
+        default: {
+            // We should have successfully opened the file.
+            test.wantError(tΔ1, gotErr, default);
+            @string want = targetˢ; if (got != want) {
+                tΔ1.Fatalf("opened file %q, want %q", got, want);
+            }
+            break;
+        }}
+
+        // Return the name of the file opened (possibly "" for nothing) and the error.
+        // runRootMultiTest will compare the results for in-a-root and out-of-a-root
+        // to validate that they are the same.
+        return (got, gotErr);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -3505,15 +3340,13 @@ public static void TestRootMultiChmod(ж<Δtesting.T> t) {
     if (Δruntime.GOOS == "wasip1"u8) {
         t.Skip("Chmod not supported on " + Δruntime.GOOS);
     }
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
-        ref var chmod = ref heap<Func<@string, fs.FileMode, error>>(out var Ꮡchmod);
-
-        chmod = Δos.Chmod;
+    runRootMultiTest(t, [GoFunc("TestRootMultiChmod.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+        Func<@string, fs.FileMode, error> chmod = Δos.Chmod;
         Func<@string, (fs.FileInfo, error)> stat = Δos.Stat;
         Func<@string, (fs.FileInfo, error)> lstat = Δos.Lstat;
         if (test.root != nil) {
             var recvʗ1 = test.root;
-            Ꮡchmod.ValueSlot = (@string p1, fs.FileMode p2) => recvʗ1.Chmod(p1, p2);
+            chmod = (@string p1, fs.FileMode p2) => recvʗ1.Chmod(p1, p2);
             var recvʗ2 = test.root;
             stat = (@string p1) => recvʗ2.Stat(p1);
             var recvʗ3 = test.root;
@@ -3533,12 +3366,13 @@ public static void TestRootMultiChmod(ж<Δtesting.T> t) {
             // listing its contents, so we can use 444 here.
             wantMode = 292; // readable
         }
-        tΔ1.Cleanup(() => {
-            Ꮡchmod.ValueSlot(test.targetPath, 448);
+        var chmodʗ1 = chmod;
+        tΔ1.Cleanup([GoFunc("TestRootMultiChmod.func1.1")] () => {
+            chmodʗ1(test.targetPath, 448);
         });
 
         test.setOp(chmodQOˢ, test.targetPath, wantMode);
-        var gotErr = Ꮡchmod.ValueSlot(test.targetPath, wantMode);
+        var gotErr = chmod(test.targetPath, wantMode);
 
         var escapes = test.target.escapes();
         testFileKind targetKind = test.target.finalKind();
@@ -3600,47 +3434,42 @@ internal static ref readonly @string createQˢ => ref createQˢᵇ;
 private static readonly @string createQˢᵇ = "Create(%q)"u8;
 
 public static void TestRootMultiCreate(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
-        GoFrame ᒐ = default;
-        try {
-            Func<@string, (ж<Δos.File>, error)> create = Δos.Create;
-            if (test.root != nil) {
-                var recvʗ1 = test.root;
-                create = (@string p1) => recvʗ1.Create(p1);
-            }
-
-            test.setOp(createQˢ, test.targetPath); // test's operation, for errors
-            var (f, gotErr) = create(test.targetPath);
-            if (gotErr == nil) {
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
-            }
-
-            switch (ᐧ) {
-            case {} when test.target.isError(): {
-                test.wantError(tΔ1, gotErr, errAny);
-                break;
-            }
-            case {} when Δruntime.GOOS == "windows"u8 && test.target.isSymlinkToDir(): {
-                // The error here is because the link is a Windows directory link,
-                // not because the link target is a directory.
-                test.wantError(tΔ1, gotErr, errAny);
-                break;
-            }
-            case {} when test.root != nil && test.target.escapes(): {
-                // The operation escapes the root.
-                test.wantError(tΔ1, gotErr, os_internal_test_package.ErrPathEscapes);
-                break;
-            }
-            default: {
-                break;
-            }}
-
-            return ("", gotErr);
+    runRootMultiTest(t, [GoFunc("TestRootMultiCreate.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => { GoFrame ᒐ = default; try {
+        Func<@string, (ж<Δos.File>, error)> create = Δos.Create;
+        if (test.root != nil) {
+            var recvʗ1 = test.root;
+            create = (@string p1) => recvʗ1.Create(p1);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+
+        test.setOp(createQˢ, test.targetPath); // test's operation, for errors
+        var (f, gotErr) = create(test.targetPath);
+        if (gotErr == nil) {
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+        }
+
+        switch (ᐧ) {
+        case {} when test.target.isError(): {
+            test.wantError(tΔ1, gotErr, errAny);
+            break;
+        }
+        case {} when Δruntime.GOOS == "windows"u8 && test.target.isSymlinkToDir(): {
+            // The error here is because the link is a Windows directory link,
+            // not because the link target is a directory.
+            test.wantError(tΔ1, gotErr, errAny);
+            break;
+        }
+        case {} when test.root != nil && test.target.escapes(): {
+            // The operation escapes the root.
+            test.wantError(tΔ1, gotErr, os_internal_test_package.ErrPathEscapes);
+            break;
+        }
+        default: {
+            break;
+        }}
+
+        return ("", gotErr);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -3660,7 +3489,7 @@ public static void TestRootMultiLink(ж<Δtesting.T> t) {
         }}
     }
     testenv.MustHaveLink(new os_test_package.testing_TжTB(t));
-    runRootMultiTest2(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest2(t, [GoFunc("TestRootMultiLink.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, @string, error> rename = Δos.Link;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -3698,7 +3527,7 @@ internal static ref readonly @string lstatQˢ => ref lstatQˢᵇ;
 private static readonly @string lstatQˢᵇ = "Lstat(%q)"u8;
 
 public static void TestRootMultiLstat(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiLstat.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, (fs.FileInfo, error)> lstat = Δos.Lstat;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -3769,7 +3598,7 @@ internal static ref readonly @string mkdirQ0o777ˢ => ref mkdirQ0o777ˢᵇ;
 private static readonly @string mkdirQ0o777ˢᵇ = "Mkdir(%q, 0o777)"u8;
 
 public static void TestRootMultiMkdir(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiMkdir.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, fs.FileMode, error> mkdir = Δos.Mkdir;
         Func<@string, (fs.FileInfo, error)> stat = Δos.Stat;
         if (test.root != nil) {
@@ -3824,11 +3653,11 @@ public static void TestRootMultiMkdir(ж<Δtesting.T> t) {
 }
 
 public static void TestRootMultiMkdirAllShallow(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => testRootMultiMkdirAll(tΔ1, test, test.targetPath));
+    runRootMultiTest(t, [GoFunc("TestRootMultiMkdirAllShallow.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => testRootMultiMkdirAll(tΔ1, test, test.targetPath));
 }
 
 public static void TestRootMultiMkdirAllDeep(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiMkdirAllDeep.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         @string targetPath = test.targetPath;
         if (len(targetPath) > 0 && Δos.IsPathSeparator(targetPath[len(targetPath) - 1])) {
             targetPath += "a/b/"u8;
@@ -3894,7 +3723,7 @@ public static void TestRootMultiRename(ж<Δtesting.T> t) {
             break;
         }}
     }
-    runRootMultiTest2(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest2(t, [GoFunc("TestRootMultiRename.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, @string, error> rename = Δos.Rename;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -3978,7 +3807,7 @@ internal static ref readonly @string readFileQˢ => ref readFileQˢᵇ;
 private static readonly @string readFileQˢᵇ = "ReadFile(%q)"u8;
 
 public static void TestRootMultiReadFile(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiReadFile.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, (slice<byte>, error)> readFile = Δos.ReadFile;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -4043,7 +3872,7 @@ internal static ref readonly @string statQˢ => ref statQˢᵇ;
 private static readonly @string statQˢᵇ = "Stat(%q)"u8;
 
 public static void TestRootMultiStat(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiStat.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, (fs.FileInfo, error)> stat = Δos.Stat;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -4085,7 +3914,7 @@ internal static ref readonly @string removeQˢ => ref removeQˢᵇ;
 private static readonly @string removeQˢᵇ = "Remove(%q)"u8;
 
 public static void TestRootMultiRemove(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiRemove.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, error> remove = Δos.Remove;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -4127,7 +3956,7 @@ internal static ref readonly @string removeAllQˢ => ref removeAllQˢᵇ;
 private static readonly @string removeAllQˢᵇ = "RemoveAll(%q)"u8;
 
 public static void TestRootMultiRemoveAll(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiRemoveAll.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, error> removeAll = Δos.RemoveAll;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -4164,7 +3993,7 @@ internal static ref readonly @string chtimesQVVˢ => ref chtimesQVVˢᵇ;
 private static readonly @string chtimesQVVˢᵇ = "Chtimes(%q, %v, %v)"u8;
 
 public static void TestRootMultiChtimes(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiChtimes.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, time.Time, time.Time, error> chtimes = Δos.Chtimes;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -4204,7 +4033,7 @@ internal static ref readonly @string readlinkQˢ => ref readlinkQˢᵇ;
 private static readonly @string readlinkQˢᵇ = "Readlink(%q)"u8;
 
 public static void TestRootMultiReadlink(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiReadlink.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, (@string, error)> readlink = Δos.Readlink;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -4243,7 +4072,7 @@ internal static ref readonly @string writeFileQˢ => ref writeFileQˢᵇ;
 private static readonly @string writeFileQˢᵇ = "WriteFile(%q, ...)"u8;
 
 public static void TestRootMultiWriteFile(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
+    runRootMultiTest(t, [GoFunc("TestRootMultiWriteFile.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
         Func<@string, slice<byte>, fs.FileMode, error> writeFile = Δos.WriteFile;
         if (test.root != nil) {
             var recvʗ1 = test.root;
@@ -4286,53 +4115,48 @@ internal static ref readonly @string openFileQORdonly0ˢ => ref openFileQORdonly
 private static readonly @string openFileQORdonly0ˢᵇ = "OpenFile(%q, O_RDONLY, 0)"u8;
 
 public static void TestRootMultiOpenFile(ж<Δtesting.T> t) {
-    runRootMultiTest(t, (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => {
-        GoFrame ᒐ = default;
-        try {
-            Func<@string, nint, fs.FileMode, (ж<Δos.File>, error)> openFile = Δos.OpenFile;
-            if (test.root != nil) {
-                var recvʗ1 = test.root;
-                openFile = (@string p1, nint p2, fs.FileMode p3) => recvʗ1.OpenFile(p1, p2, p3);
-            }
-
-            test.setOp(openFileQORdonly0ˢ, test.targetPath);
-            var (f, gotErr) = openFile(test.targetPath, Δos.O_RDONLY, 0);
-            if (gotErr == nil) {
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
-            }
-
-            @string got = test.describeFile(tΔ1, f);
-
-            switch (ᐧ) {
-            case {} when test.target.isError(): {
-                test.wantError(tΔ1, gotErr, errAny);
-                break;
-            }
-            case {} when test.root != nil && test.target.escapes(): {
-                test.wantError(tΔ1, gotErr, os_internal_test_package.ErrPathEscapes);
-                break;
-            }
-            case {} when test.target.finalKind() == testFileAbsent: {
-                test.wantError(tΔ1, gotErr, errAny);
-                break;
-            }
-            case {} when test.target.anySlashSuffix(): {
-                break;
-            }
-            default: {
-                test.wantError(tΔ1, gotErr, default);
-                @string want = targetˢ; if (got != want) {
-                    tΔ1.Fatalf("opened file %q, want %q", got, want);
-                }
-                break;
-            }}
-
-            return (got, gotErr);
+    runRootMultiTest(t, [GoFunc("TestRootMultiOpenFile.func1")] (ж<Δtesting.T> tΔ1, ж<rootMultiTest> test) => { GoFrame ᒐ = default; try {
+        Func<@string, nint, fs.FileMode, (ж<Δos.File>, error)> openFile = Δos.OpenFile;
+        if (test.root != nil) {
+            var recvʗ1 = test.root;
+            openFile = (@string p1, nint p2, fs.FileMode p3) => recvʗ1.OpenFile(p1, p2, p3);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+
+        test.setOp(openFileQORdonly0ˢ, test.targetPath);
+        var (f, gotErr) = openFile(test.targetPath, Δos.O_RDONLY, 0);
+        if (gotErr == nil) {
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+        }
+
+        @string got = test.describeFile(tΔ1, f);
+
+        switch (ᐧ) {
+        case {} when test.target.isError(): {
+            test.wantError(tΔ1, gotErr, errAny);
+            break;
+        }
+        case {} when test.root != nil && test.target.escapes(): {
+            test.wantError(tΔ1, gotErr, os_internal_test_package.ErrPathEscapes);
+            break;
+        }
+        case {} when test.target.finalKind() == testFileAbsent: {
+            test.wantError(tΔ1, gotErr, errAny);
+            break;
+        }
+        case {} when test.target.anySlashSuffix(): {
+            break;
+        }
+        default: {
+            test.wantError(tΔ1, gotErr, default);
+            @string want = targetˢ; if (got != want) {
+                tΔ1.Fatalf("opened file %q, want %q", got, want);
+            }
+            break;
+        }}
+
+        return (got, gotErr);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 }
 
 } // end os_test_package

@@ -47,7 +47,7 @@ internal static void testAllCurves(ж<testing.T> t, Action<ж<testing.T>, global
     foreach (var (_, test) in range(tests)) {
         var curve = test.curve;
         var curveʗ1 = curve;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("testAllCurves.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             f(tΔ1, curveʗ1);
         });
@@ -59,8 +59,10 @@ internal static readonly object basepointIsNotOnTheCurveˢ = (@string)"basepoint
 
 public static void TestOnCurve(ж<testing.T> t) {
     t.Parallel();
-    testAllCurves(t, (ж<testing.T> tΔ1, global::go.crypto.elliptic_package.Curve curve) => {
-        if (!curve.IsOnCurve(curve.Params().Gx, curve.Params().Gy)) {
+    testAllCurves(t, [GoFunc("TestOnCurve.func1")] (ж<testing.T> tΔ1, global::go.crypto.elliptic_package.Curve curve) => {
+        var evalᴛ1 = curve.Params();
+        var evalᴛ2 = curve.Params();
+        if (!curve.IsOnCurve(evalᴛ1.Gx, evalᴛ2.Gy)) {
             tΔ1.Error(basepointIsNotOnTheCurveˢ);
         }
     });
@@ -68,7 +70,7 @@ public static void TestOnCurve(ж<testing.T> t) {
 
 public static void TestOffCurve(ж<testing.T> t) {
     t.Parallel();
-    testAllCurves(t, (ж<testing.T> tΔ1, global::go.crypto.elliptic_package.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestOffCurve.func1")] (ж<testing.T> tΔ1, global::go.crypto.elliptic_package.Curve curve) => {
         var (x, y) = (@new<big.Int>().SetInt64(1), @new<big.Int>().SetInt64(1));
         if (curve.IsOnCurve(x, y)) {
             tΔ1.Errorf("point off curve is claimed to be on the curve");
@@ -101,7 +103,9 @@ internal static bool isInfinity(ж<big.Int> Ꮡx, ж<big.Int> Ꮡy) {
 
 internal static void testInfinity(ж<testing.T> t, global::go.crypto.elliptic_package.Curve curve) {
     var (x0, y0) = (@new<big.Int>(), @new<big.Int>());
-    var (xG, yG) = (curve.Params().Gx, curve.Params().Gy);
+    var evalᴛ1 = curve.Params();
+    var evalᴛ2 = curve.Params();
+    var (xG, yG) = (evalᴛ1.Gx, evalᴛ2.Gy);
 
     var (ᴛ1, ᴛ2) = curve.ScalarMult(xG, yG, curve.Params().N.Bytes());
     if (!isInfinity(ᴛ1, ᴛ2)) {
@@ -137,7 +141,9 @@ internal static void testInfinity(ж<testing.T> t, global::go.crypto.elliptic_pa
     // There is no other point of order two on the NIST curves (as they have
     // cofactor one), so Double can't otherwise return the point at infinity.
 
-    var nMinusOne = @new<big.Int>().Sub(curve.Params().N, big.NewInt(1));
+    var evalᴛ3 = curve.Params();
+    var evalᴛ4 = big.NewInt(1);
+    var nMinusOne = @new<big.Int>().Sub(evalᴛ3.N, evalᴛ4);
     var (x, y) = curve.ScalarMult(xG, yG, nMinusOne.Bytes());
     (x, y) = curve.Add(x, y, xG, yG);
     if (!isInfinity(x, y)) {
@@ -184,7 +190,7 @@ internal static readonly object unmarshalReturnedˢ = (@string)"unmarshal return
 
 public static void TestMarshal(ж<testing.T> t) {
     t.Parallel();
-    testAllCurves(t, (ж<testing.T> tΔ1, global::go.crypto.elliptic_package.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestMarshal.func1")] (ж<testing.T> tΔ1, global::go.crypto.elliptic_package.Curve curve) => {
         var (_, x, y, err) = GenerateKey(curve, rand.Reader);
         if (err != nil) {
             tΔ1.Fatal(err);
@@ -276,7 +282,7 @@ private static readonly @string xY2ˢᵇ = "x, y+2⁵³⁵"u8;
 internal static readonly object modSqrtBIsNotOnTheCurveˢ = (@string)"(0, mod_sqrt(B)) is not on the curve?"u8;
 
 internal static void testInvalidCoordinates(ж<testing.T> t, global::go.crypto.elliptic_package.Curve curve) {
-    void checkIsOnCurveFalse(@string name, ж<big.Int> xΔ1, ж<big.Int> yΔ1) {
+    [GoFunc("testInvalidCoordinates.func1")] void checkIsOnCurveFalse(@string name, ж<big.Int> xΔ1, ж<big.Int> yΔ1) {
         if (curve.IsOnCurve(xΔ1, yΔ1)) {
             t.Errorf("IsOnCurve(%s) unexpectedly returned true", name);
         }
@@ -316,7 +322,8 @@ internal static void testInvalidCoordinates(ж<testing.T> t, global::go.crypto.e
     // y = mod_sqrt(B) if x = 0
     // If there is no modsqrt, there is no point with x = 0, can't test x = P.
     var yyΔ1 = @new<big.Int>().ModSqrt(curve.Params().B, p); if (yyΔ1 != nil) {
-        if (!curve.IsOnCurve(big.NewInt(0), yyΔ1)) {
+        var evalᴛ1 = big.NewInt(0);
+        if (!curve.IsOnCurve(evalᴛ1, yyΔ1)) {
             t.Fatal(modSqrtBIsNotOnTheCurveˢ);
         }
         checkIsOnCurveFalse("P, y", p, yyΔ1);
@@ -335,20 +342,20 @@ internal static readonly object skippingOtherCurvesOnˢ = (@string)"skipping oth
 
 public static void TestMarshalCompressed(ж<testing.T> t) {
     t.Parallel();
-    t.Run(p25603ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(p25603ˢ, [GoFunc("TestMarshalCompressed.func1")] (ж<testing.T> tΔ1) => {
         var (data, _) = hex.DecodeString("031e3987d9f9ea9d7dd7155a56a86b2009e1e0ab332f962d10d8beb6406ab1ad79");
         var (x, _) = @new<big.Int>().SetString("13671033352574878777044637384712060483119675368076128232297328793087057702265", 10);
         var (y, _) = @new<big.Int>().SetString("66200849279091436748794323380043701364391950689352563629885086590854940586447", 10);
         testMarshalCompressed(tΔ1, P256(), x, y, data);
     });
-    t.Run(p25602ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(p25602ˢ, [GoFunc("TestMarshalCompressed.func2")] (ж<testing.T> tΔ2) => {
         var (data, _) = hex.DecodeString("021e3987d9f9ea9d7dd7155a56a86b2009e1e0ab332f962d10d8beb6406ab1ad79");
         var (x, _) = @new<big.Int>().SetString("13671033352574878777044637384712060483119675368076128232297328793087057702265", 10);
         var (y, _) = @new<big.Int>().SetString("49591239931264812013903123569363872165694192725937750565648544718012157267504", 10);
         testMarshalCompressed(tΔ2, P256(), x, y, data);
     });
 
-    t.Run(invalidˢ, (ж<testing.T> tΔ3) => {
+    t.Run(invalidˢ, [GoFunc("TestMarshalCompressed.func3")] (ж<testing.T> tΔ3) => {
         var (data, _) = hex.DecodeString("02fd4bf61763b46581fd9174d623516cf3c81edd40e29ffa2777fb6cb0ae3ce535");
         var (X, Y) = UnmarshalCompressed(P256(), data);
         if (X != nil || Y != nil) {
@@ -360,7 +367,7 @@ public static void TestMarshalCompressed(ж<testing.T> t) {
         t.Skip(skippingOtherCurvesOnˢ);
     }
 
-    testAllCurves(t, (ж<testing.T> tΔ4, global::go.crypto.elliptic_package.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestMarshalCompressed.func4")] (ж<testing.T> tΔ4, global::go.crypto.elliptic_package.Curve curve) => {
         var (_, x, y, err) = GenerateKey(curve, rand.Reader);
         if (err != nil) {
             tΔ4.Fatal(err);
@@ -397,7 +404,7 @@ internal static void testMarshalCompressed(ж<testing.T> t, global::go.crypto.el
 
 public static void TestLargeIsOnCurve(ж<testing.T> t) {
     t.Parallel();
-    testAllCurves(t, (ж<testing.T> tΔ1, global::go.crypto.elliptic_package.Curve curve) => {
+    testAllCurves(t, [GoFunc("TestLargeIsOnCurve.func1")] (ж<testing.T> tΔ1, global::go.crypto.elliptic_package.Curve curve) => {
         var large = big.NewInt(1);
         large.Lsh(large, 1000);
         if (curve.IsOnCurve(large, large)) {
@@ -421,27 +428,28 @@ internal static void benchmarkAllCurves(ж<testing.B> b, Action<ж<testing.B>, g
     foreach (var (_, test) in range(tests)) {
         var curve = test.curve;
         var curveʗ1 = curve;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("benchmarkAllCurves.func1")] (ж<testing.B> bΔ1) => {
             f(bΔ1, curveʗ1);
         });
     }
 }
 
 public static void BenchmarkScalarBaseMult(ж<testing.B> b) {
-    benchmarkAllCurves(b, (ж<testing.B> bΔ1, global::go.crypto.elliptic_package.Curve curve) => {
+    benchmarkAllCurves(b, [GoFunc("BenchmarkScalarBaseMult.func1")] (ж<testing.B> bΔ1, global::go.crypto.elliptic_package.Curve curve) => {
         var (priv, _, _, _) = GenerateKey(curve, rand.Reader);
         bΔ1.ReportAllocs();
         bΔ1.ResetTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
             var (x, _) = curve.ScalarBaseMult(priv);
             // Prevent the compiler from optimizing out the operation.
-            priv[0] ^= (byte)((byte)x.Bits()[0]);
+            var evalᴛ1 = x.Bits();
+            priv[0] ^= (byte)((byte)evalᴛ1[0]);
         }
     });
 }
 
 public static void BenchmarkScalarMult(ж<testing.B> b) {
-    benchmarkAllCurves(b, (ж<testing.B> bΔ1, global::go.crypto.elliptic_package.Curve curve) => {
+    benchmarkAllCurves(b, [GoFunc("BenchmarkScalarMult.func1")] (ж<testing.B> bΔ1, global::go.crypto.elliptic_package.Curve curve) => {
         var (_, x, y, _) = GenerateKey(curve, rand.Reader);
         var (priv, _, _, _) = GenerateKey(curve, rand.Reader);
         bΔ1.ReportAllocs();
@@ -460,11 +468,11 @@ internal static ref readonly @string compressedˢ => ref compressedˢᵇ;
 private static readonly @string compressedˢᵇ = "Compressed"u8;
 
 public static void BenchmarkMarshalUnmarshal(ж<testing.B> b) {
-    benchmarkAllCurves(b, (ж<testing.B> bΔ1, global::go.crypto.elliptic_package.Curve curve) => {
+    benchmarkAllCurves(b, [GoFunc("BenchmarkMarshalUnmarshal.func1")] (ж<testing.B> bΔ1, global::go.crypto.elliptic_package.Curve curve) => {
         var (_, x, y, _) = GenerateKey(curve, rand.Reader);
         var xʗ1 = x;
         var yʗ1 = y;
-        bΔ1.Run(uncompressedˢ, (ж<testing.B> bΔ2) => {
+        bΔ1.Run(uncompressedˢ, [GoFunc("BenchmarkMarshalUnmarshal.func1.1")] (ж<testing.B> bΔ2) => {
             bΔ2.ReportAllocs();
             for (nint i = 0; i < (~bΔ2).N; i++) {
                 var buf = Marshal(curve, xʗ1, yʗ1);
@@ -476,7 +484,7 @@ public static void BenchmarkMarshalUnmarshal(ж<testing.B> b) {
         });
         var xʗ2 = x;
         var yʗ2 = y;
-        bΔ1.Run(compressedˢ, (ж<testing.B> bΔ3) => {
+        bΔ1.Run(compressedˢ, [GoFunc("BenchmarkMarshalUnmarshal.func1.2")] (ж<testing.B> bΔ3) => {
             bΔ3.ReportAllocs();
             for (nint i = 0; i < (~bΔ3).N; i++) {
                 var buf = MarshalCompressed(curve, xʗ2, yʗ2);

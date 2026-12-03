@@ -188,7 +188,7 @@ ran outer cleanup
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.desc, (ж<testing.T> tΔ1) => {
+        t.Run(tc.desc, [GoFunc("TestPanic.func1")] (ж<testing.T> tΔ1) => {
             var cmd = exec.Command(testenv.Executable(new testing_TжTB(tΔ1)), testRunTestPanicHelperˢ);
             cmd.Args = appendꓸꓸꓸ(cmd.Args, tcʗ1.flags);
             cmd.Env = append(Δos.Environ(), (@string)"GO_WANT_HELPER_PROCESS=1");
@@ -239,7 +239,7 @@ public static void TestPanicHelper(ж<testing.T> t) {
         t.Fatalf("bad -test_panic_cleanup_panic: %s", testPanicCleanupPanic.Value);
         break;
     }}
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestPanicHelper.func1")] () => {
         fmt.Println(ranOuterCleanupˢ);
         if (testPanicCleanupPanic.Value == "outer"u8) {
             throw panic("outer cleanup");
@@ -247,10 +247,10 @@ public static void TestPanicHelper(ж<testing.T> t) {
     });
     for (nint iᴛ1 = 0; iᴛ1 < 3; iᴛ1++) {
         var i = iᴛ1;
-        t.Run(fmt.Sprintf("%v"u8, i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%v"u8, i), [GoFunc("TestPanicHelper.func2")] (ж<testing.T> tΔ1) => {
             var chosen = tΔ1.Name() == testPanicTest.Value;
             if (chosen && testPanicCleanup.Value) {
-                tΔ1.Cleanup(() => {
+                tΔ1.Cleanup([GoFunc("TestPanicHelper.func2.1")] () => {
                     fmt.Printf("ran middle cleanup %d\n"u8, i);
                     if (testPanicCleanupPanic.Value == "middle"u8) {
                         throw panic("middle cleanup");
@@ -264,7 +264,7 @@ public static void TestPanicHelper(ж<testing.T> t) {
             tΔ1.Output().Write(slice<byte>(tΔ1.Name()));
             if (chosen) {
                 if (testPanicCleanup.Value) {
-                    tΔ1.Cleanup(() => {
+                    tΔ1.Cleanup([GoFunc("TestPanicHelper.func2.2")] () => {
                         fmt.Printf("ran inner cleanup %d\n"u8, i);
                         if (testPanicCleanupPanic.Value == "inner"u8) {
                             throw panic("inner cleanup");
@@ -325,8 +325,8 @@ public static void TestCallRunInCleanupHelper(ж<testing.T> t) {
         return;
     }
 
-    t.Cleanup(() => {
-        t.Run(inCleanupˢ, (ж<testing.T> tΔ1) => {
+    t.Cleanup([GoFunc("TestCallRunInCleanupHelper.func1")] () => {
+        t.Run(inCleanupˢ, [GoFunc("TestCallRunInCleanupHelper.func1.1")] (ж<testing.T> tΔ1) => {
             tΔ1.Log(mustNotBeExecutedˢ);
         });
     });
@@ -337,7 +337,7 @@ public static void TestGoexitInCleanupAfterPanicHelper(ж<testing.T> t) {
         return;
     }
 
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestGoexitInCleanupAfterPanicHelper.func1")] () => {
         Δruntime.Goexit();
     });
     t.Parallel();

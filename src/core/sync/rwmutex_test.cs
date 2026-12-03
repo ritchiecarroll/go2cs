@@ -47,17 +47,12 @@ internal static partial void doTestParallelReaders(nint numReaders, nint gomaxpr
     }
 }
 
-public static void TestParallelReaders(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(-1), ref ᒐ);
-        doTestParallelReaders(1, 4);
-        doTestParallelReaders(3, 4);
-        doTestParallelReaders(4, 2);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestParallelReaders(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(-1), ref ᒐ);
+    doTestParallelReaders(1, 4);
+    doTestParallelReaders(3, 4);
+    doTestParallelReaders(4, 2);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void reader(ж<Δsync.RWMutex> rwm, nint num_iterations, ж<int32> activity, channel<bool> cdone) {
     for (nint i = 0; i < num_iterations; i++) {
@@ -112,56 +107,51 @@ public static partial void HammerRWMutex(nint gomaxprocs, nint numReaders, nint 
     }
 }
 
-public static void TestRWMutex(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var m = ref heap(new Δsync.RWMutex(), out var Ꮡm);
+public static void TestRWMutex(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    ref var m = ref heap(new Δsync.RWMutex(), out var Ꮡm);
 
-        Ꮡm.Lock();
-        if (Ꮡm.TryLock()) {
-            t.Fatalf("TryLock succeeded with mutex locked");
-        }
-        if (Ꮡm.TryRLock()) {
-            t.Fatalf("TryRLock succeeded with mutex locked");
-        }
-        Ꮡm.Unlock();
-
-        if (!Ꮡm.TryLock()) {
-            t.Fatalf("TryLock failed with mutex unlocked");
-        }
-        Ꮡm.Unlock();
-
-        if (!Ꮡm.TryRLock()) {
-            t.Fatalf("TryRLock failed with mutex unlocked");
-        }
-        if (!Ꮡm.TryRLock()) {
-            t.Fatalf("TryRLock failed with mutex rlocked");
-        }
-        if (Ꮡm.TryLock()) {
-            t.Fatalf("TryLock succeeded with mutex rlocked");
-        }
-        Ꮡm.RUnlock();
-        Ꮡm.RUnlock();
-
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(-1), ref ᒐ);
-        nint n = 1000;
-        if (Δtesting.Short()) {
-            n = 5;
-        }
-        HammerRWMutex(1, 1, n);
-        HammerRWMutex(1, 3, n);
-        HammerRWMutex(1, 10, n);
-        HammerRWMutex(4, 1, n);
-        HammerRWMutex(4, 3, n);
-        HammerRWMutex(4, 10, n);
-        HammerRWMutex(10, 1, n);
-        HammerRWMutex(10, 3, n);
-        HammerRWMutex(10, 10, n);
-        HammerRWMutex(10, 5, n);
+    Ꮡm.Lock();
+    if (Ꮡm.TryLock()) {
+        t.Fatalf("TryLock succeeded with mutex locked");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (Ꮡm.TryRLock()) {
+        t.Fatalf("TryRLock succeeded with mutex locked");
+    }
+    Ꮡm.Unlock();
+
+    if (!Ꮡm.TryLock()) {
+        t.Fatalf("TryLock failed with mutex unlocked");
+    }
+    Ꮡm.Unlock();
+
+    if (!Ꮡm.TryRLock()) {
+        t.Fatalf("TryRLock failed with mutex unlocked");
+    }
+    if (!Ꮡm.TryRLock()) {
+        t.Fatalf("TryRLock failed with mutex rlocked");
+    }
+    if (Ꮡm.TryLock()) {
+        t.Fatalf("TryLock succeeded with mutex rlocked");
+    }
+    Ꮡm.RUnlock();
+    Ꮡm.RUnlock();
+
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(-1), ref ᒐ);
+    nint n = 1000;
+    if (Δtesting.Short()) {
+        n = 5;
+    }
+    HammerRWMutex(1, 1, n);
+    HammerRWMutex(1, 3, n);
+    HammerRWMutex(1, 10, n);
+    HammerRWMutex(4, 1, n);
+    HammerRWMutex(4, 3, n);
+    HammerRWMutex(4, 10, n);
+    HammerRWMutex(10, 1, n);
+    HammerRWMutex(10, 3, n);
+    HammerRWMutex(10, 10, n);
+    HammerRWMutex(10, 5, n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object rLockerDidnTReadLockItˢ = (@string)"RLocker() didn't read-lock it"u8;
@@ -177,7 +167,7 @@ public static partial void TestRLocker(ж<Δtesting.T> t) {
     var rlʗ1 = rl;
     var rlockedʗ1 = rlocked;
     var wlockedʗ1 = wlocked;
-    goǃ(() => {
+    goǃ([GoFunc("TestRLocker.func1")] () => {
         for (nint i = 0; i < n; i++) {
             rlʗ1.Lock();
             rlʗ1.Lock();
@@ -190,7 +180,7 @@ public static partial void TestRLocker(ж<Δtesting.T> t) {
         ᐸꟷ(rlocked);
         rl.Unlock();
         var wlockedᴛ1 = wlocked;
-        switch (trySelect(ᐸꟷ(wlockedᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(wlockedᴛ1, ꓸꓸꓸ))) {
         case 0 when wlockedᴛ1.ꟷᐳ(out _): {
             t.Fatal(rLockerDidnTReadLockItˢ);
             break;
@@ -201,7 +191,7 @@ public static partial void TestRLocker(ж<Δtesting.T> t) {
         rl.Unlock();
         ᐸꟷ(wlocked);
         var rlockedᴛ1 = rlocked;
-        switch (trySelect(ᐸꟷ(rlockedᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(rlockedᴛ1, ꓸꓸꓸ))) {
         case 0 when rlockedᴛ1.ꟷᐳ(out _): {
             t.Fatal(rLockerDidnTRespectTheˢ);
             break;
@@ -219,7 +209,7 @@ internal partial struct BenchmarkRWMutexUncontended_PaddedRWMutex /*dyn*/ {
 }
 
 public static void BenchmarkRWMutexUncontended(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkRWMutexUncontended.func1")] (ж<Δtesting.PB> pb) => {
         ref var rwm = ref heap(new BenchmarkRWMutexUncontended_PaddedRWMutex(), out var Ꮡrwm);
         while (pb.Next()) {
             Ꮡrwm.of(BenchmarkRWMutexUncontended_PaddedRWMutex.ᏑRWMutex).RLock();
@@ -234,7 +224,7 @@ public static void BenchmarkRWMutexUncontended(ж<Δtesting.B> b) {
 
 internal static void benchmarkRWMutex(ж<Δtesting.B> b, nint localWork, nint writeRatio) {
     ref var rwm = ref heap(new Δsync.RWMutex(), out var Ꮡrwm);
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("benchmarkRWMutex.func1")] (ж<Δtesting.PB> pb) => {
         nint foo = 0;
         while (pb.Next()) {
             foo++;

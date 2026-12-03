@@ -75,7 +75,7 @@ public static void TestHandlers(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.path, (ж<testing.T> tΔ1) => {
+        t.Run(tc.path, [GoFunc("TestHandlers.func1")] (ж<testing.T> tΔ1) => {
             var req = httptest.NewRequest(getˢ, "http://example.com"u8 + tcʗ1.path, default);
             var w = httptest.NewRecorder();
             tcʗ1.handler(new pprof_internal_test_package.httptest_ResponseRecorderжResponseWriter(w), req);
@@ -184,15 +184,10 @@ internal static partial void mutexHog(time.Duration duration, Action<ж<sync.Mut
         var mu1ʗ1 = mu1;
         var mu2ʗ1 = mu2;
         var startʗ1 = start;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                hogger(mu1ʗ1, mu2ʗ1, startʗ1, duration);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("mutexHog.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            hogger(mu1ʗ1, mu2ʗ1, startʗ1, duration);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -207,83 +202,78 @@ private static readonly @string mutexHog1ˢᵇ = "mutexHog1"u8;
 internal static ref readonly @string mutexHog2ˢ => ref mutexHog2ˢᵇ;
 private static readonly @string mutexHog2ˢᵇ = "mutexHog2"u8;
 
-public static partial void TestDeltaProfile(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (strings.HasPrefix(runtime.GOARCH, armˢ)) {
-            testenv.SkipFlaky(new pprof_internal_test_package.testing_TжTB(t), 50218);
-        }
+public static partial void TestDeltaProfile(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (strings.HasPrefix(runtime.GOARCH, armˢ)) {
+        testenv.SkipFlaky(new pprof_internal_test_package.testing_TжTB(t), 50218);
+    }
 
-        nint rate = runtime.SetMutexProfileFraction(1);
-        defer(() => {
-            runtime.SetMutexProfileFraction(rate);
-        }, ref ᒐ);
+    nint rate = runtime.SetMutexProfileFraction(1);
+    defer([GoFunc("TestDeltaProfile.func1")] () => {
+        runtime.SetMutexProfileFraction(rate);
+    }, ref ᒐ);
 
-        // mutexHog1 will appear in non-delta mutex profile
-        // if the mutex profile works.
-        mutexHog(20 * time.Millisecond, mutexHog1);
+    // mutexHog1 will appear in non-delta mutex profile
+    // if the mutex profile works.
+    mutexHog(20 * time.Millisecond, mutexHog1);
 
-        // If mutexHog1 does not appear in the mutex profile,
-        // skip this test. Mutex profile is likely not working,
-        // so is the delta profile.
+    // If mutexHog1 does not appear in the mutex profile,
+    // skip this test. Mutex profile is likely not working,
+    // so is the delta profile.
 
-        var (p, err) = query(debugPprofMutexˢ);
-        if (err != nil) {
-            t.Skipf("mutex profile is unsupported: %v", err);
-        }
+    var (p, err) = query(debugPprofMutexˢ);
+    if (err != nil) {
+        t.Skipf("mutex profile is unsupported: %v", err);
+    }
 
-        if (!seen(p, mutexHog1ˢ)) {
-            t.Skipf("mutex profile is not working: %v", p.OrTypedNil());
-        }
+    if (!seen(p, mutexHog1ˢ)) {
+        t.Skipf("mutex profile is not working: %v", p.OrTypedNil());
+    }
 
-        // causes mutexHog2 call stacks to appear in the mutex profile.
-        var done = new channel<bool>(0);
-        var doneʗ1 = done;
-        goǃ(() => {
-            for (;;) {
-                mutexHog(20 * time.Millisecond, mutexHog2);
-                var doneᴛ1 = doneʗ1;
-                switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                case 0 when doneᴛ1.ꟷᐳ(out _): {
-                    doneʗ1.ᐸꟷ(true);
-                    return;
-                }
-                default: {
-                    time.Sleep(10 * time.Millisecond);
-                    break;
-                }}
+    // causes mutexHog2 call stacks to appear in the mutex profile.
+    var done = new channel<bool>(0);
+    var doneʗ1 = done;
+    goǃ([GoFunc("TestDeltaProfile.func2")] () => {
+        for (;;) {
+            mutexHog(20 * time.Millisecond, mutexHog2);
+            var doneᴛ1 = doneʗ1;
+            switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+            case 0 when doneᴛ1.ꟷᐳ(out _): {
+                doneʗ1.ᐸꟷ(true);
+                return;
             }
-        });
-        var doneʗ2 = done;
-        defer(() => { // cleanup the above goroutine.
-            doneʗ2.ᐸꟷ(true);
-            ᐸꟷ(doneʗ2); // wait for the goroutine to exit.
-        }, ref ᒐ);
+            default: {
+                time.Sleep(10 * time.Millisecond);
+                break;
+            }}
+        }
+    });
+    var doneʗ2 = done;
+    defer([GoFunc("TestDeltaProfile.func3")] () => { // cleanup the above goroutine.
+        doneʗ2.ᐸꟷ(true);
+        ᐸꟷ(doneʗ2); // wait for the goroutine to exit.
+    }, ref ᒐ);
 
-        foreach (var (_, d) in range(slice<nint>([1, 4, 16, 32]))) {
-            @string endpoint = fmt.Sprintf("/debug/pprof/mutex?seconds=%d"u8, d);
-            var (pΔ1, errΔ1) = query(endpoint);
-            if (errΔ1 != nil) {
-                t.Fatalf("failed to query %q: %v", endpoint, errΔ1);
-            }
-            if (!seen(pΔ1, mutexHog1ˢ) && seen(pΔ1, mutexHog2ˢ) && pΔ1.DurationNanos > 0) {
-                break; // pass
-            }
-            if (d == 32) {
-                t.Errorf("want mutexHog2 but no mutexHog1 in the profile, and non-zero p.DurationNanos, got %v", pΔ1.OrTypedNil());
-            }
+    foreach (var (_, d) in range(slice<nint>([1, 4, 16, 32]))) {
+        @string endpoint = fmt.Sprintf("/debug/pprof/mutex?seconds=%d"u8, d);
+        var (pΔ1, errΔ1) = query(endpoint);
+        if (errΔ1 != nil) {
+            t.Fatalf("failed to query %q: %v", endpoint, errΔ1);
         }
-        (p, err) = query(debugPprofMutexˢ);
-        if (err != nil) {
-            t.Fatalf("failed to query mutex profile: %v", err);
+        if (!seen(pΔ1, mutexHog1ˢ) && seen(pΔ1, mutexHog2ˢ) && pΔ1.DurationNanos > 0) {
+            break; // pass
         }
-        if (!seen(p, mutexHog1ˢ) || !seen(p, mutexHog2ˢ)) {
-            t.Errorf("want both mutexHog1 and mutexHog2 in the profile, got %v", p.OrTypedNil());
+        if (d == 32) {
+            t.Errorf("want mutexHog2 but no mutexHog1 in the profile, and non-zero p.DurationNanos, got %v", pΔ1.OrTypedNil());
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (p, err) = query(debugPprofMutexˢ);
+    if (err != nil) {
+        t.Fatalf("failed to query mutex profile: %v", err);
+    }
+    if (!seen(p, mutexHog1ˢ) || !seen(p, mutexHog2ˢ)) {
+        t.Errorf("want both mutexHog1 and mutexHog2 in the profile, got %v", p.OrTypedNil());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static ж<httptest.Server> srv = httptest.NewServer(default);
 

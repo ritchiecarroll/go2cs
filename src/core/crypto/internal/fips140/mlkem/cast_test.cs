@@ -15,9 +15,8 @@ internal static readonly object rejectionPathNotHitˢ = (@string)"rejection path
 internal static readonly object nonRejectionPathNotHitˢ = (@string)"non-rejection path not hit"u8;
 
 public static void TestCASTRejectionPaths(ж<testing.T> t) {
-    bool rejected = default;
-    bool notRejected = default;
-    testingOnlyRejectionOutcome = (nint compare) => {
+    bool rejected = default, notRejected = default;
+    testingOnlyRejectionOutcome = [GoFunc("TestCASTRejectionPaths.func1")] (nint compare) => {
         if (compare == 1) {
             t.Log(nonRejectionPathHitˢ);
             notRejected = true;
@@ -26,7 +25,7 @@ public static void TestCASTRejectionPaths(ж<testing.T> t) {
             rejected = true;
         }
     };
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestCASTRejectionPaths.func2")] () => {
         testingOnlyRejectionOutcome = default;
     });
 

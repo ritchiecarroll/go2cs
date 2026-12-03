@@ -130,7 +130,7 @@ public static void TestParseDirective(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestParseDirective.func1")] (ж<testing.T> tΔ1) => {
             var (got, gotOK) = ParseDirective(testʗ1.pos, testʗ1.@in);
             if (gotOK != testʗ1.wantOK) {
                 tΔ1.Fatalf("ParseDirective(%q) ok = %v, want %v", testʗ1.@in, gotOK, testʗ1.wantOK);
@@ -249,7 +249,7 @@ public static void TestParseArgs(ж<testing.T> t) {
         ref var test = ref heap(new TestParseArgs_type(), out var Ꮡtest);
         test = vᴛ1;
 
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestParseArgs.func1")] (ж<testing.T> tΔ1) => {
             var (got, err) = Ꮡtest.Value.@in.ParseArgs();
             if (err != nil && !Ꮡtest.Value.wantErr) {
                 tΔ1.Errorf("got ParseArgs(%+v) = error %s; want %+v", Ꮡtest.Value.@in, err, Ꮡtest.Value.want);

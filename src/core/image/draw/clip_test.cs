@@ -195,13 +195,15 @@ public static void TestClip(ж<testing.T> t) {
             t.Errorf("%s: c.dr %v does not contain r %v", c.desc, c.dr, r);
         }
         // sr is r translated into src's coordinate space.
-        var sr = r.Add(c.sp.Sub(c.dr.Min));
+        var evalᴛ1 = c.sp.Sub(c.dr.Min);
+        var sr = r.Add(evalᴛ1);
         if (!sr.In(c.sr)) {
             t.Errorf("%s: c.sr %v does not contain sr %v", c.desc, c.sr, sr);
         }
         if (!c.nilMask) {
             // mr is r translated into mask's coordinate space.
-            var mr = r.Add(c.mp.Sub(c.dr.Min));
+            var evalᴛ2 = c.mp.Sub(c.dr.Min);
+            var mr = r.Add(evalᴛ2);
             if (!mr.In(c.mr)) {
                 t.Errorf("%s: c.mr %v does not contain mr %v", c.desc, c.mr, mr);
             }

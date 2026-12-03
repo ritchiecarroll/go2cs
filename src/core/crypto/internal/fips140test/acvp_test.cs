@@ -44,7 +44,7 @@ using tls12 = go.crypto.@internal.fips140.tls12_package;
 using tls13 = go.crypto.@internal.fips140.tls13_package;
 using impl = go.crypto.@internal.impl_package;
 using rand = go.crypto.rand_package;
-// blank import: embed_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "embed" (init forced in ImportInitializers)
 using binary = encoding.binary_package;
 using errors = errors_package;
 using fmt = fmt_package;
@@ -68,7 +68,6 @@ using go.os;
 using math;
 using nistec = go.crypto.@internal.fips140.nistec_package;
 using path;
-using static fipstest_internal_test_package;
 
 partial class fipstest_internal_test_package {
 
@@ -115,12 +114,12 @@ internal partial struct request {
     internal slice<slice<byte>> args;
 }
 
-// type commandHandler is a methodless func type — rendered inline as its base delegate
+internal delegate (slice<slice<byte>>, error) commandHandler(slice<slice<byte>> _);
 
 internal partial struct command {
     // requiredArgs enforces that an exact number of arguments are provided to the handler.
     internal nint requiredArgs;
-    internal Func<slice<slice<byte>>, (slice<slice<byte>>, error)> handler;
+    internal commandHandler handler;
 }
 
 internal partial struct ecdsaSigType /*num:nint*/;
@@ -188,37 +187,37 @@ internal static void initᴛcommands() { commands = new map<@string, command>{
     ["SHAKE-256/VOT"] = cmdShakeAftVot(sha3.NewShake256()),
     ["SHAKE-256/MCT"] = cmdShakeMct(sha3.NewShake256()),
 
-    ["cSHAKE-128"] = cmdCShakeAft((slice<byte> N, slice<byte> S) => sha3.NewCShake128(N, S)),
-    ["cSHAKE-128/MCT"] = cmdCShakeMct((slice<byte> N, slice<byte> S) => sha3.NewCShake128(N, S)),
-    ["cSHAKE-256"] = cmdCShakeAft((slice<byte> N, slice<byte> S) => sha3.NewCShake256(N, S)),
-    ["cSHAKE-256/MCT"] = cmdCShakeMct((slice<byte> N, slice<byte> S) => sha3.NewCShake256(N, S)),
+    ["cSHAKE-128"] = cmdCShakeAft([GoFunc("init.func1")] (slice<byte> N, slice<byte> S) => sha3.NewCShake128(N, S)),
+    ["cSHAKE-128/MCT"] = cmdCShakeMct([GoFunc("init.func2")] (slice<byte> N, slice<byte> S) => sha3.NewCShake128(N, S)),
+    ["cSHAKE-256"] = cmdCShakeAft([GoFunc("init.func3")] (slice<byte> N, slice<byte> S) => sha3.NewCShake256(N, S)),
+    ["cSHAKE-256/MCT"] = cmdCShakeMct([GoFunc("init.func4")] (slice<byte> N, slice<byte> S) => sha3.NewCShake256(N, S)),
 
-    ["HMAC-SHA2-224"] = cmdHmacAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
-    ["HMAC-SHA2-256"] = cmdHmacAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
-    ["HMAC-SHA2-384"] = cmdHmacAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
-    ["HMAC-SHA2-512"] = cmdHmacAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
-    ["HMAC-SHA2-512/224"] = cmdHmacAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
-    ["HMAC-SHA2-512/256"] = cmdHmacAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
-    ["HMAC-SHA3-224"] = cmdHmacAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
-    ["HMAC-SHA3-256"] = cmdHmacAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
-    ["HMAC-SHA3-384"] = cmdHmacAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
-    ["HMAC-SHA3-512"] = cmdHmacAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
+    ["HMAC-SHA2-224"] = cmdHmacAft([GoFunc("init.func5")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
+    ["HMAC-SHA2-256"] = cmdHmacAft([GoFunc("init.func6")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
+    ["HMAC-SHA2-384"] = cmdHmacAft([GoFunc("init.func7")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
+    ["HMAC-SHA2-512"] = cmdHmacAft([GoFunc("init.func8")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
+    ["HMAC-SHA2-512/224"] = cmdHmacAft([GoFunc("init.func9")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
+    ["HMAC-SHA2-512/256"] = cmdHmacAft([GoFunc("init.func10")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
+    ["HMAC-SHA3-224"] = cmdHmacAft([GoFunc("init.func11")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
+    ["HMAC-SHA3-256"] = cmdHmacAft([GoFunc("init.func12")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
+    ["HMAC-SHA3-384"] = cmdHmacAft([GoFunc("init.func13")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
+    ["HMAC-SHA3-512"] = cmdHmacAft([GoFunc("init.func14")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
 
-    ["HKDF/SHA2-224"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
-    ["HKDF/SHA2-256"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
-    ["HKDF/SHA2-384"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
-    ["HKDF/SHA2-512"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
-    ["HKDF/SHA2-512/224"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
-    ["HKDF/SHA2-512/256"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
-    ["HKDF/SHA3-224"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
-    ["HKDF/SHA3-256"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
-    ["HKDF/SHA3-384"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
-    ["HKDF/SHA3-512"] = cmdHkdfAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
+    ["HKDF/SHA2-224"] = cmdHkdfAft([GoFunc("init.func15")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
+    ["HKDF/SHA2-256"] = cmdHkdfAft([GoFunc("init.func16")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
+    ["HKDF/SHA2-384"] = cmdHkdfAft([GoFunc("init.func17")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
+    ["HKDF/SHA2-512"] = cmdHkdfAft([GoFunc("init.func18")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
+    ["HKDF/SHA2-512/224"] = cmdHkdfAft([GoFunc("init.func19")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
+    ["HKDF/SHA2-512/256"] = cmdHkdfAft([GoFunc("init.func20")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
+    ["HKDF/SHA3-224"] = cmdHkdfAft([GoFunc("init.func21")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
+    ["HKDF/SHA3-256"] = cmdHkdfAft([GoFunc("init.func22")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
+    ["HKDF/SHA3-384"] = cmdHkdfAft([GoFunc("init.func23")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
+    ["HKDF/SHA3-512"] = cmdHkdfAft([GoFunc("init.func24")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
 
-    ["HKDFExtract/SHA2-256"] = cmdHkdfExtractAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
-    ["HKDFExtract/SHA2-384"] = cmdHkdfExtractAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
-    ["HKDFExpandLabel/SHA2-256"] = cmdHkdfExpandLabelAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
-    ["HKDFExpandLabel/SHA2-384"] = cmdHkdfExpandLabelAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
+    ["HKDFExtract/SHA2-256"] = cmdHkdfExtractAft([GoFunc("init.func25")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
+    ["HKDFExtract/SHA2-384"] = cmdHkdfExtractAft([GoFunc("init.func26")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
+    ["HKDFExpandLabel/SHA2-256"] = cmdHkdfExpandLabelAft([GoFunc("init.func27")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
+    ["HKDFExpandLabel/SHA2-384"] = cmdHkdfExpandLabelAft([GoFunc("init.func28")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
 
     ["PBKDF"] = cmdPbkdf(),
 
@@ -229,16 +228,16 @@ internal static void initᴛcommands() { commands = new map<@string, command>{
     ["ML-KEM-1024/encap"] = cmdMlKem1024EncapAft(),
     ["ML-KEM-1024/decap"] = cmdMlKem1024DecapAft(),
 
-    ["hmacDRBG/SHA2-224"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
-    ["hmacDRBG/SHA2-256"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
-    ["hmacDRBG/SHA2-384"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
-    ["hmacDRBG/SHA2-512"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
-    ["hmacDRBG/SHA2-512/224"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
-    ["hmacDRBG/SHA2-512/256"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
-    ["hmacDRBG/SHA3-224"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
-    ["hmacDRBG/SHA3-256"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
-    ["hmacDRBG/SHA3-384"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
-    ["hmacDRBG/SHA3-512"] = cmdHmacDrbgAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
+    ["hmacDRBG/SHA2-224"] = cmdHmacDrbgAft([GoFunc("init.func29")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
+    ["hmacDRBG/SHA2-256"] = cmdHmacDrbgAft([GoFunc("init.func30")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
+    ["hmacDRBG/SHA2-384"] = cmdHmacDrbgAft([GoFunc("init.func31")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
+    ["hmacDRBG/SHA2-512"] = cmdHmacDrbgAft([GoFunc("init.func32")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
+    ["hmacDRBG/SHA2-512/224"] = cmdHmacDrbgAft([GoFunc("init.func33")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
+    ["hmacDRBG/SHA2-512/256"] = cmdHmacDrbgAft([GoFunc("init.func34")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
+    ["hmacDRBG/SHA3-224"] = cmdHmacDrbgAft([GoFunc("init.func35")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
+    ["hmacDRBG/SHA3-256"] = cmdHmacDrbgAft([GoFunc("init.func36")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
+    ["hmacDRBG/SHA3-384"] = cmdHmacDrbgAft([GoFunc("init.func37")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
+    ["hmacDRBG/SHA3-512"] = cmdHmacDrbgAft([GoFunc("init.func38")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
 
     ["EDDSA/keyGen"] = cmdEddsaKeyGenAft(),
     ["EDDSA/keyVer"] = cmdEddsaKeyVerAft(),
@@ -265,20 +264,20 @@ internal static void initᴛcommands() { commands = new map<@string, command>{
 
     // Note: Only SHA2-256, SHA2-384 and SHA2-512 are valid hash functions for TLSKDF.
     // 		 See https://pages.nist.gov/ACVP/draft-celi-acvp-kdf-tls.html#section-7.2.1
-    ["TLSKDF/1.2/SHA2-256"] = cmdTlsKdf12Aft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
-    ["TLSKDF/1.2/SHA2-384"] = cmdTlsKdf12Aft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
-    ["TLSKDF/1.2/SHA2-512"] = cmdTlsKdf12Aft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
+    ["TLSKDF/1.2/SHA2-256"] = cmdTlsKdf12Aft([GoFunc("init.func39")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
+    ["TLSKDF/1.2/SHA2-384"] = cmdTlsKdf12Aft([GoFunc("init.func40")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
+    ["TLSKDF/1.2/SHA2-512"] = cmdTlsKdf12Aft([GoFunc("init.func41")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
 
     // Note: only SHA2-224, SHA2-256, SHA2-384 and SHA2-512 are valid hash functions for SSHKDF.
     // 		 See https://pages.nist.gov/ACVP/draft-celi-acvp-kdf-ssh.html#section-7.2.1
-    ["SSHKDF/SHA2-224/client"] = cmdSshKdfAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), ssh.ClientKeys),
-    ["SSHKDF/SHA2-224/server"] = cmdSshKdfAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), ssh.ServerKeys),
-    ["SSHKDF/SHA2-256/client"] = cmdSshKdfAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), ssh.ClientKeys),
-    ["SSHKDF/SHA2-256/server"] = cmdSshKdfAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), ssh.ServerKeys),
-    ["SSHKDF/SHA2-384/client"] = cmdSshKdfAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), ssh.ClientKeys),
-    ["SSHKDF/SHA2-384/server"] = cmdSshKdfAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), ssh.ServerKeys),
-    ["SSHKDF/SHA2-512/client"] = cmdSshKdfAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), ssh.ClientKeys),
-    ["SSHKDF/SHA2-512/server"] = cmdSshKdfAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), ssh.ServerKeys),
+    ["SSHKDF/SHA2-224/client"] = cmdSshKdfAft([GoFunc("init.func42")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), ssh.ClientKeys),
+    ["SSHKDF/SHA2-224/server"] = cmdSshKdfAft([GoFunc("init.func43")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), ssh.ServerKeys),
+    ["SSHKDF/SHA2-256/client"] = cmdSshKdfAft([GoFunc("init.func44")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), ssh.ClientKeys),
+    ["SSHKDF/SHA2-256/server"] = cmdSshKdfAft([GoFunc("init.func45")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), ssh.ServerKeys),
+    ["SSHKDF/SHA2-384/client"] = cmdSshKdfAft([GoFunc("init.func46")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), ssh.ClientKeys),
+    ["SSHKDF/SHA2-384/server"] = cmdSshKdfAft([GoFunc("init.func47")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), ssh.ServerKeys),
+    ["SSHKDF/SHA2-512/client"] = cmdSshKdfAft([GoFunc("init.func48")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), ssh.ClientKeys),
+    ["SSHKDF/SHA2-512/server"] = cmdSshKdfAft([GoFunc("init.func49")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), ssh.ServerKeys),
 
     ["ECDH/P-224"] = cmdEcdhAftVal<ecdh.P224PointжPoint>(ecdh.P224()),
     ["ECDH/P-256"] = cmdEcdhAftVal<ecdh.P256PointжPoint>(ecdh.P256()),
@@ -290,58 +289,58 @@ internal static void initᴛcommands() { commands = new map<@string, command>{
 
     ["RSA/keyGen"] = cmdRsaKeyGenAft(),
 
-    ["RSA/sigGen/SHA2-224/pkcs1v1.5"] = cmdRsaSigGenAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), "SHA-224", false),
-    ["RSA/sigGen/SHA2-256/pkcs1v1.5"] = cmdRsaSigGenAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), "SHA-256", false),
-    ["RSA/sigGen/SHA2-384/pkcs1v1.5"] = cmdRsaSigGenAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), "SHA-384", false),
-    ["RSA/sigGen/SHA2-512/pkcs1v1.5"] = cmdRsaSigGenAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), "SHA-512", false),
-    ["RSA/sigGen/SHA2-224/pss"] = cmdRsaSigGenAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), "SHA-224", true),
-    ["RSA/sigGen/SHA2-256/pss"] = cmdRsaSigGenAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), "SHA-256", true),
-    ["RSA/sigGen/SHA2-384/pss"] = cmdRsaSigGenAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), "SHA-384", true),
-    ["RSA/sigGen/SHA2-512/pss"] = cmdRsaSigGenAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), "SHA-512", true),
+    ["RSA/sigGen/SHA2-224/pkcs1v1.5"] = cmdRsaSigGenAft([GoFunc("init.func50")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), "SHA-224", false),
+    ["RSA/sigGen/SHA2-256/pkcs1v1.5"] = cmdRsaSigGenAft([GoFunc("init.func51")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), "SHA-256", false),
+    ["RSA/sigGen/SHA2-384/pkcs1v1.5"] = cmdRsaSigGenAft([GoFunc("init.func52")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), "SHA-384", false),
+    ["RSA/sigGen/SHA2-512/pkcs1v1.5"] = cmdRsaSigGenAft([GoFunc("init.func53")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), "SHA-512", false),
+    ["RSA/sigGen/SHA2-224/pss"] = cmdRsaSigGenAft([GoFunc("init.func54")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), "SHA-224", true),
+    ["RSA/sigGen/SHA2-256/pss"] = cmdRsaSigGenAft([GoFunc("init.func55")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), "SHA-256", true),
+    ["RSA/sigGen/SHA2-384/pss"] = cmdRsaSigGenAft([GoFunc("init.func56")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), "SHA-384", true),
+    ["RSA/sigGen/SHA2-512/pss"] = cmdRsaSigGenAft([GoFunc("init.func57")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), "SHA-512", true),
 
-    ["RSA/sigVer/SHA2-224/pkcs1v1.5"] = cmdRsaSigVerAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), "SHA-224", false),
-    ["RSA/sigVer/SHA2-256/pkcs1v1.5"] = cmdRsaSigVerAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), "SHA-256", false),
-    ["RSA/sigVer/SHA2-384/pkcs1v1.5"] = cmdRsaSigVerAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), "SHA-384", false),
-    ["RSA/sigVer/SHA2-512/pkcs1v1.5"] = cmdRsaSigVerAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), "SHA-512", false),
-    ["RSA/sigVer/SHA2-224/pss"] = cmdRsaSigVerAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), "SHA-224", true),
-    ["RSA/sigVer/SHA2-256/pss"] = cmdRsaSigVerAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), "SHA-256", true),
-    ["RSA/sigVer/SHA2-384/pss"] = cmdRsaSigVerAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), "SHA-384", true),
-    ["RSA/sigVer/SHA2-512/pss"] = cmdRsaSigVerAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), "SHA-512", true),
+    ["RSA/sigVer/SHA2-224/pkcs1v1.5"] = cmdRsaSigVerAft([GoFunc("init.func58")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), "SHA-224", false),
+    ["RSA/sigVer/SHA2-256/pkcs1v1.5"] = cmdRsaSigVerAft([GoFunc("init.func59")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), "SHA-256", false),
+    ["RSA/sigVer/SHA2-384/pkcs1v1.5"] = cmdRsaSigVerAft([GoFunc("init.func60")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), "SHA-384", false),
+    ["RSA/sigVer/SHA2-512/pkcs1v1.5"] = cmdRsaSigVerAft([GoFunc("init.func61")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), "SHA-512", false),
+    ["RSA/sigVer/SHA2-224/pss"] = cmdRsaSigVerAft([GoFunc("init.func62")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224()), "SHA-224", true),
+    ["RSA/sigVer/SHA2-256/pss"] = cmdRsaSigVerAft([GoFunc("init.func63")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), "SHA-256", true),
+    ["RSA/sigVer/SHA2-384/pss"] = cmdRsaSigVerAft([GoFunc("init.func64")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384()), "SHA-384", true),
+    ["RSA/sigVer/SHA2-512/pss"] = cmdRsaSigVerAft([GoFunc("init.func65")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New()), "SHA-512", true),
 
     ["KDF-counter"] = cmdKdfCounterAft(),
     ["KDF-feedback"] = cmdKdfFeedbackAft(),
 
-    ["OneStepNoCounter/HMAC-SHA2-224"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
-    ["OneStepNoCounter/HMAC-SHA2-256"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
-    ["OneStepNoCounter/HMAC-SHA2-384"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
-    ["OneStepNoCounter/HMAC-SHA2-512"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
-    ["OneStepNoCounter/HMAC-SHA2-512/224"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
-    ["OneStepNoCounter/HMAC-SHA2-512/256"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
-    ["OneStepNoCounter/HMAC-SHA3-224"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
-    ["OneStepNoCounter/HMAC-SHA3-256"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
-    ["OneStepNoCounter/HMAC-SHA3-384"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
-    ["OneStepNoCounter/HMAC-SHA3-512"] = cmdOneStepNoCounterHmacAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
+    ["OneStepNoCounter/HMAC-SHA2-224"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func66")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
+    ["OneStepNoCounter/HMAC-SHA2-256"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func67")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
+    ["OneStepNoCounter/HMAC-SHA2-384"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func68")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
+    ["OneStepNoCounter/HMAC-SHA2-512"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func69")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
+    ["OneStepNoCounter/HMAC-SHA2-512/224"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func70")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
+    ["OneStepNoCounter/HMAC-SHA2-512/256"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func71")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
+    ["OneStepNoCounter/HMAC-SHA3-224"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func72")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
+    ["OneStepNoCounter/HMAC-SHA3-256"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func73")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
+    ["OneStepNoCounter/HMAC-SHA3-384"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func74")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
+    ["OneStepNoCounter/HMAC-SHA3-512"] = cmdOneStepNoCounterHmacAft([GoFunc("init.func75")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
 
-    ["KTS-IFC/SHA2-224/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
-    ["KTS-IFC/SHA2-224/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
-    ["KTS-IFC/SHA2-256/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
-    ["KTS-IFC/SHA2-256/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
-    ["KTS-IFC/SHA2-384/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
-    ["KTS-IFC/SHA2-384/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
-    ["KTS-IFC/SHA2-512/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
-    ["KTS-IFC/SHA2-512/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
-    ["KTS-IFC/SHA2-512/224/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
-    ["KTS-IFC/SHA2-512/224/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
-    ["KTS-IFC/SHA2-512/256/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
-    ["KTS-IFC/SHA2-512/256/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
-    ["KTS-IFC/SHA3-224/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
-    ["KTS-IFC/SHA3-224/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
-    ["KTS-IFC/SHA3-256/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
-    ["KTS-IFC/SHA3-256/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
-    ["KTS-IFC/SHA3-384/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
-    ["KTS-IFC/SHA3-384/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
-    ["KTS-IFC/SHA3-512/initiator"] = cmdKtsIfcInitiatorAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
-    ["KTS-IFC/SHA3-512/responder"] = cmdKtsIfcResponderAft(() => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512()))
+    ["KTS-IFC/SHA2-224/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func76")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
+    ["KTS-IFC/SHA2-224/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func77")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224())),
+    ["KTS-IFC/SHA2-256/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func78")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
+    ["KTS-IFC/SHA2-256/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func79")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New())),
+    ["KTS-IFC/SHA2-384/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func80")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
+    ["KTS-IFC/SHA2-384/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func81")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384())),
+    ["KTS-IFC/SHA2-512/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func82")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
+    ["KTS-IFC/SHA2-512/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func83")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New())),
+    ["KTS-IFC/SHA2-512/224/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func84")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
+    ["KTS-IFC/SHA2-512/224/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func85")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224())),
+    ["KTS-IFC/SHA2-512/256/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func86")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
+    ["KTS-IFC/SHA2-512/256/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func87")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256())),
+    ["KTS-IFC/SHA3-224/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func88")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
+    ["KTS-IFC/SHA3-224/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func89")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224())),
+    ["KTS-IFC/SHA3-256/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func90")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
+    ["KTS-IFC/SHA3-256/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func91")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256())),
+    ["KTS-IFC/SHA3-384/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func92")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
+    ["KTS-IFC/SHA3-384/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func93")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384())),
+    ["KTS-IFC/SHA3-512/initiator"] = cmdKtsIfcInitiatorAft([GoFunc("init.func94")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512())),
+    ["KTS-IFC/SHA3-512/responder"] = cmdKtsIfcResponderAft([GoFunc("init.func95")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512()))
 }; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -476,7 +475,7 @@ internal static command cmdGetConfig() {
 
         var capabilitiesʗ1 = capabilities;
     return new command(
-        handler: (slice<slice<byte>> args) => (capabilitiesʗ1, default)
+        handler: [GoFunc("cmdGetConfig.func1")] (slice<slice<byte>> args) => (capabilitiesʗ1, default)
     );
 }
 
@@ -490,7 +489,7 @@ internal static command cmdGetConfig() {
 internal static command cmdHashAft(hash.Hash h) {
     return new command(
         requiredArgs: 1, // Message to hash.
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdHashAft.func1")] (slice<slice<byte>> args) => {
             h.Reset();
             h.Write(args[0]);
             var digest = new slice<byte>(0, h.Size());
@@ -518,7 +517,7 @@ internal static command cmdHashAft(hash.Hash h) {
 internal static command cmdHashMct(hash.Hash h) {
     return new command(
         requiredArgs: 1, // Seed message.
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdHashMct.func1")] (slice<slice<byte>> args) => {
             nint hSize = h.Size();
             var seed = args[0];
 
@@ -551,7 +550,7 @@ internal static command cmdHashMct(hash.Hash h) {
 internal static command cmdEntropyHashEntropySha384Aft() {
     return new command(
         requiredArgs: 1, // Message to hash.
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEntropyHashEntropySha384Aft.func1")] (slice<slice<byte>> args) => {
             var digest = entropy.TestingOnlySHA384(args[0]);
             return (slice<slice<byte>>([digest[..]]), default);
         }
@@ -563,7 +562,7 @@ internal static command cmdEntropyHashEntropySha384Aft() {
 internal static command cmdEntropyHashEntropySha384Mct() {
     return new command(
         requiredArgs: 1, // Seed message.
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEntropyHashEntropySha384Mct.func1")] (slice<slice<byte>> args) => {
             nint hSize = 48;
             var seed = args[0];
 
@@ -602,7 +601,7 @@ internal static command cmdEntropyHashEntropySha384Mct() {
 internal static command cmdSha3Mct(hash.Hash h) {
     return new command(
         requiredArgs: 1, // Seed message.
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdSha3Mct.func1")] (slice<slice<byte>> args) => {
             var seed = args[0];
             var md = new slice<slice<byte>>(1001);
             md[0] = seed;
@@ -621,7 +620,7 @@ internal static command cmdSha3Mct(hash.Hash h) {
 internal static command cmdShakeAftVot(ж<sha3.SHAKE> h) {
     return new command(
         requiredArgs: 2, // Message, output length (bytes)
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdShakeAftVot.func1")] (slice<slice<byte>> args) => {
             var msg = args[0];
 
             var outLenBytes = binary.LittleEndian.Uint32(args[1]);
@@ -639,7 +638,7 @@ internal static command cmdShakeAftVot(ж<sha3.SHAKE> h) {
 internal static command cmdShakeMct(ж<sha3.SHAKE> h) {
     return new command(
         requiredArgs: 4, // Seed message, min output length (bytes), max output length (bytes), output length (bytes)
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdShakeMct.func1")] (slice<slice<byte>> args) => {
             var md = args[0];
             var minOutBytes = binary.LittleEndian.Uint32(args[1]);
             var maxOutBytes = binary.LittleEndian.Uint32(args[2]);
@@ -685,7 +684,7 @@ internal static command cmdShakeMct(ж<sha3.SHAKE> h) {
 internal static command cmdCShakeAft(Func<slice<byte>, slice<byte>, ж<sha3.SHAKE>> hFn) {
     return new command(
         requiredArgs: 4, // Message, output length bytes, function name, customization
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdCShakeAft.func1")] (slice<slice<byte>> args) => {
             var msg = args[0];
             var outLenBytes = binary.LittleEndian.Uint32(args[1]);
             var functionName = args[2];
@@ -705,7 +704,7 @@ internal static command cmdCShakeAft(Func<slice<byte>, slice<byte>, ж<sha3.SHAK
 internal static command cmdCShakeMct(Func<slice<byte>, slice<byte>, ж<sha3.SHAKE>> hFn) {
     return new command(
         requiredArgs: 6, // Message, min output length (bits), max output length (bits), output length (bits), increment (bits), customization
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdCShakeMct.func1")] (slice<slice<byte>> args) => {
             var message = args[0];
             var minOutLenBytes = binary.LittleEndian.Uint32(args[1]);
             var maxOutLenBytes = binary.LittleEndian.Uint32(args[2]);
@@ -769,7 +768,7 @@ internal static command cmdCShakeMct(Func<slice<byte>, slice<byte>, ж<sha3.SHAK
 internal static command cmdHmacAft(Func<hash.Hash> h) {
     return new command(
         requiredArgs: 2, // Message and key
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdHmacAft.func1")] (slice<slice<byte>> args) => {
             var msg = args[0];
             var key = args[1];
             var mac = hmac.New(h, key);
@@ -782,7 +781,7 @@ internal static command cmdHmacAft(Func<hash.Hash> h) {
 internal static command cmdHkdfAft(Func<hash.Hash> h) {
     return new command(
         requiredArgs: 4, // Key, salt, info, length bytes
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdHkdfAft.func1")] (slice<slice<byte>> args) => {
             var key = args[0];
             var salt = args[1];
             var info = args[2];
@@ -796,7 +795,7 @@ internal static command cmdHkdfAft(Func<hash.Hash> h) {
 internal static command cmdHkdfExtractAft(Func<hash.Hash> h) {
     return new command(
         requiredArgs: 2, // secret, salt
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdHkdfExtractAft.func1")] (slice<slice<byte>> args) => {
             var secret = args[0];
             var salt = args[1];
 
@@ -808,7 +807,7 @@ internal static command cmdHkdfExtractAft(Func<hash.Hash> h) {
 internal static command cmdHkdfExpandLabelAft(Func<hash.Hash> h) {
     return new command(
         requiredArgs: 4, // output length, secret, label, transcript hash
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdHkdfExpandLabelAft.func1")] (slice<slice<byte>> args) => {
             nint keyLen = (nint)binary.LittleEndian.Uint32(args[0]);
             var secret = args[1];
             var label = args[2];
@@ -823,7 +822,7 @@ internal static command cmdPbkdf() {
     return new command(
         // Hash name, key length, salt, password, iteration count
         requiredArgs: 5,
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdPbkdf.func1")] (slice<slice<byte>> args) => {
             var (h, err) = lookupHash((@string)args[0]);
             if (err != nil) {
                 return (default, fmt.Errorf("PBKDF2 failed: %w"u8, err));
@@ -847,7 +846,7 @@ internal static command cmdPbkdf() {
 internal static command cmdEddsaKeyGenAft() {
     return new command(
         requiredArgs: 1, // Curve name
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEddsaKeyGenAft.func1")] (slice<slice<byte>> args) => {
             if (((sstring)args[0]) != "ED-25519"u8) {
                 return (default, fmt.Errorf("unsupported EDDSA curve: %q"u8, args[0]));
             }
@@ -874,7 +873,7 @@ internal static command cmdEddsaKeyGenAft() {
 internal static command cmdEddsaKeyVerAft() {
     return new command(
         requiredArgs: 2, // Curve name, Q
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEddsaKeyVerAft.func1")] (slice<slice<byte>> args) => {
             if (((sstring)args[0]) != "ED-25519"u8) {
                 return (default, fmt.Errorf("unsupported EDDSA curve: %q"u8, args[0]));
             }
@@ -894,7 +893,7 @@ internal static command cmdEddsaKeyVerAft() {
 internal static command cmdEddsaSigGenAftBft() {
     return new command(
         requiredArgs: 5, // Curve name, private key seed, message, prehash, context
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEddsaSigGenAftBft.func1")] (slice<slice<byte>> args) => {
             if (((sstring)args[0]) != "ED-25519"u8) {
                 return (default, fmt.Errorf("unsupported EDDSA curve: %q"u8, args[0]));
             }
@@ -931,7 +930,7 @@ internal static command cmdEddsaSigGenAftBft() {
 internal static command cmdEddsaSigVerAft() {
     return new command(
         requiredArgs: 5, // Curve name, message, public key, signature, prehash
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEddsaSigVerAft.func1")] (slice<slice<byte>> args) => {
             if (((sstring)args[0]) != "ED-25519"u8) {
                 return (default, fmt.Errorf("unsupported EDDSA curve: %q"u8, args[0]));
             }
@@ -967,7 +966,7 @@ internal static command cmdEddsaSigVerAft() {
 internal static command cmdEcdsaKeyGenAft() {
     return new command(
         requiredArgs: 1, // Curve name
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEcdsaKeyGenAft.func1")] (slice<slice<byte>> args) => {
             var (curve, err) = lookupCurve((@string)args[0]);
             if (err != nil) {
                 return (default, err);
@@ -1014,7 +1013,7 @@ internal static command cmdEcdsaKeyGenAft() {
 internal static command cmdEcdsaKeyVerAft() {
     return new command(
         requiredArgs: 3, // Curve name, X, Y
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEcdsaKeyVerAft.func1")] (slice<slice<byte>> args) => {
             var (curve, err) = lookupCurve((@string)args[0]);
             if (err != nil) {
                 return (default, err);
@@ -1087,7 +1086,7 @@ internal static (ж<ecdsa.Signature>, error) signEcdsa<P, H>(ж<ecdsa.Curve<P>> 
 internal static command cmdEcdsaSigGenAft(ecdsaSigType sigType) {
     return new command(
         requiredArgs: 4, // Curve name, private key, hash name, message
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEcdsaSigGenAft.func1")] (slice<slice<byte>> args) => {
             var (curve, err) = lookupCurve((@string)args[0]);
             if (err != nil) {
                 return (default, err);
@@ -1145,7 +1144,7 @@ internal static command cmdEcdsaSigGenAft(ecdsaSigType sigType) {
 internal static command cmdEcdsaSigVerAft() {
     return new command(
         requiredArgs: 7, // Curve name, hash name, message, X, Y, R, S
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEcdsaSigVerAft.func1")] (slice<slice<byte>> args) => {
             var (curve, err) = lookupCurve((@string)args[0]);
             if (err != nil) {
                 return (default, err);
@@ -1215,43 +1214,43 @@ internal static (Func<hash.Hash>, error) lookupHash(@string name) {
 
     switch (ᐧ) {
     case {} when name == "SHA2-224"u8: {
-        h = () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224());
+        h = [GoFunc("lookupHash.func1")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New224());
         break;
     }
     case {} when name == "SHA2-256"u8: {
-        h = () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New());
+        h = [GoFunc("lookupHash.func2")] () => new fipstest_internal_test_package.sha256_DigestжHash(sha256.New());
         break;
     }
     case {} when name == "SHA2-384"u8: {
-        h = () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384());
+        h = [GoFunc("lookupHash.func3")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New384());
         break;
     }
     case {} when name == "SHA2-512"u8: {
-        h = () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New());
+        h = [GoFunc("lookupHash.func4")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New());
         break;
     }
     case {} when name == "SHA2-512/224"u8: {
-        h = () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224());
+        h = [GoFunc("lookupHash.func5")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_224());
         break;
     }
     case {} when name == "SHA2-512/256"u8: {
-        h = () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256());
+        h = [GoFunc("lookupHash.func6")] () => new fipstest_internal_test_package.sha512_DigestжHash(sha512.New512_256());
         break;
     }
     case {} when name == "SHA3-224"u8: {
-        h = () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224());
+        h = [GoFunc("lookupHash.func7")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New224());
         break;
     }
     case {} when name == "SHA3-256"u8: {
-        h = () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256());
+        h = [GoFunc("lookupHash.func8")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New256());
         break;
     }
     case {} when name == "SHA3-384"u8: {
-        h = () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384());
+        h = [GoFunc("lookupHash.func9")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New384());
         break;
     }
     case {} when name == "SHA3-512"u8: {
-        h = () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512());
+        h = [GoFunc("lookupHash.func10")] () => new fipstest_internal_test_package.sha3_DigestжHash(sha3.New512());
         break;
     }
     default: {
@@ -1264,7 +1263,7 @@ internal static (Func<hash.Hash>, error) lookupHash(@string name) {
 internal static command cmdMlKem768KeyGenAft() {
     return new command(
         requiredArgs: 1, // Seed
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdMlKem768KeyGenAft.func1")] (slice<slice<byte>> args) => {
             var seed = args[0];
 
             var (dk, err) = mlkem.NewDecapsulationKey768(seed);
@@ -1281,7 +1280,7 @@ internal static command cmdMlKem768KeyGenAft() {
 internal static command cmdMlKem768EncapAft() {
     return new command(
         requiredArgs: 2, // Public key, entropy
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdMlKem768EncapAft.func1")] (slice<slice<byte>> args) => {
             var pk = args[0];
             var entropy = args[1];
 
@@ -1304,7 +1303,7 @@ internal static command cmdMlKem768EncapAft() {
 internal static command cmdMlKem768DecapAft() {
     return new command(
         requiredArgs: 2, // Private key, ciphertext
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdMlKem768DecapAft.func1")] (slice<slice<byte>> args) => {
             var pk = args[0];
             var ct = args[1];
 
@@ -1326,7 +1325,7 @@ internal static command cmdMlKem768DecapAft() {
 internal static command cmdMlKem1024KeyGenAft() {
     return new command(
         requiredArgs: 1, // Seed
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdMlKem1024KeyGenAft.func1")] (slice<slice<byte>> args) => {
             var seed = args[0];
 
             var (dk, err) = mlkem.NewDecapsulationKey1024(seed);
@@ -1343,7 +1342,7 @@ internal static command cmdMlKem1024KeyGenAft() {
 internal static command cmdMlKem1024EncapAft() {
     return new command(
         requiredArgs: 2, // Public key, entropy
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdMlKem1024EncapAft.func1")] (slice<slice<byte>> args) => {
             var pk = args[0];
             var entropy = args[1];
 
@@ -1366,7 +1365,7 @@ internal static command cmdMlKem1024EncapAft() {
 internal static command cmdMlKem1024DecapAft() {
     return new command(
         requiredArgs: 2, // Private key, ciphertext
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdMlKem1024DecapAft.func1")] (slice<slice<byte>> args) => {
             var pk = args[0];
             var ct = args[1];
 
@@ -1415,7 +1414,7 @@ internal static (elliptic.Curve, error) lookupCurve(@string name) {
 internal static command cmdAesCbc(aesDirection direction) {
     return new command(
         requiredArgs: 4, // Key, ciphertext or plaintext, IV, num iterations
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdAesCbc.func1")] (slice<slice<byte>> args) => {
             if (direction != aesEncrypt && direction != aesDecrypt) {
                 throw panic("invalid AES direction");
             }
@@ -1481,7 +1480,7 @@ internal static command cmdAesCbc(aesDirection direction) {
 internal static command cmdAesCtr(aesDirection direction) {
     return new command(
         requiredArgs: 4, // Key, ciphertext or plaintext, initial counter, num iterations (constant 1)
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdAesCtr.func1")] (slice<slice<byte>> args) => {
             if (direction != aesEncrypt && direction != aesDecrypt) {
                 throw panic("invalid AES direction");
             }
@@ -1515,7 +1514,7 @@ internal static command cmdAesCtr(aesDirection direction) {
 internal static command cmdAesGcmSeal(bool randNonce) {
     return new command(
         requiredArgs: 5, // tag len, key, plaintext, nonce (empty for randNonce), additional data
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdAesGcmSeal.func1")] (slice<slice<byte>> args) => {
             var tagLen = binary.LittleEndian.Uint32(args[0]);
             var key = args[1];
             var plaintext = args[2];
@@ -1551,7 +1550,7 @@ internal static command cmdAesGcmSeal(bool randNonce) {
 internal static command cmdAesGcmOpen(bool randNonce) {
     return new command(
         requiredArgs: 5, // tag len, key, ciphertext, nonce (empty for randNonce), additional data
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdAesGcmOpen.func1")] (slice<slice<byte>> args) => {
             var tagLen = binary.LittleEndian.Uint32(args[0]);
             var key = args[1];
             var ciphertext = args[2];
@@ -1587,7 +1586,7 @@ internal static command cmdAesGcmOpen(bool randNonce) {
 internal static command cmdCmacAesAft() {
     return new command(
         requiredArgs: 3, // Number of output bytes, key, message
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdCmacAesAft.func1")] (slice<slice<byte>> args) => {
             // safe to truncate to int based on our capabilities describing a max MAC output len of 128 bits.
             nint outputLen = (nint)binary.LittleEndian.Uint32(args[0]);
             var key = args[1];
@@ -1613,7 +1612,7 @@ internal static command cmdCmacAesAft() {
 internal static command cmdCmacAesVerifyAft() {
     return new command(
         requiredArgs: 3, // Key, message, claimed MAC
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdCmacAesVerifyAft.func1")] (slice<slice<byte>> args) => {
             var key = args[0];
             var message = args[1];
             var claimedMAC = args[2];
@@ -1638,7 +1637,7 @@ internal static command cmdCmacAesVerifyAft() {
 internal static command cmdTlsKdf12Aft(Func<hash.Hash> h) {
     return new command(
         requiredArgs: 5, // Number output bytes, secret, label, seed1, seed2
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdTlsKdf12Aft.func1")] (slice<slice<byte>> args) => {
             var outputLen = binary.LittleEndian.Uint32(args[0]);
             var secret = args[1];
             @string label = (@string)args[2];
@@ -1654,7 +1653,7 @@ internal static command cmdSshKdfAft(Func<hash.Hash> hFunc, ssh.Direction direct
         var directionʗ1 = direction;
     return new command(
         requiredArgs: 4, // K, H, SessionID, cipher
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdSshKdfAft.func1")] (slice<slice<byte>> args) => {
             var k = args[0];
             var h = args[1];
             var sessionID = args[2];
@@ -1689,7 +1688,7 @@ internal static command cmdEcdhAftVal<P>(ж<ecdh.Curve<P>> curve)
 {
     return new command(
         requiredArgs: 3, // X, Y, private key (empty for Val type tests)
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdEcdhAftVal[...].func1")] (slice<slice<byte>> args) => {
             var peerX = args[0];
             var peerY = args[1];
             var rawSk = args[2];
@@ -1728,7 +1727,7 @@ internal static command cmdEcdhAftVal<P>(ж<ecdh.Curve<P>> curve)
 internal static command cmdHmacDrbgAft(Func<hash.Hash> h) {
     return new command(
         requiredArgs: 6, // Output length, entropy, personalization, ad1, ad2, nonce
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdHmacDrbgAft.func1")] (slice<slice<byte>> args) => {
             var outLen = binary.LittleEndian.Uint32(args[0]);
             var entropy = args[1];
             var personalization = args[2];
@@ -1761,7 +1760,7 @@ internal static command cmdHmacDrbgAft(Func<hash.Hash> h) {
 internal static command cmdCtrDrbgAft() {
     return new command(
         requiredArgs: 6, // Output length, entropy, personalization, ad1, ad2, nonce
-        handler: (slice<slice<byte>> args) => new acvpCtrDrbg(
+        handler: [GoFunc("cmdCtrDrbgAft.func1")] (slice<slice<byte>> args) => new acvpCtrDrbg(
                 outLen: binary.LittleEndian.Uint32(args[0]),
                 entropy: args[1],
                 personalization: args[2],
@@ -1775,7 +1774,7 @@ internal static command cmdCtrDrbgAft() {
 internal static command cmdCtrDrbgReseedAft() {
     return new command(
         requiredArgs: 8, // Output length, entropy, personalization, reseedAD, reseedEntropy, ad1, ad2, nonce
-        handler: (slice<slice<byte>> args) => new acvpCtrDrbg(
+        handler: [GoFunc("cmdCtrDrbgReseedAft.func1")] (slice<slice<byte>> args) => new acvpCtrDrbg(
                 outLen: binary.LittleEndian.Uint32(args[0]),
                 entropy: args[1],
                 personalization: args[2],
@@ -1799,9 +1798,7 @@ internal partial struct acvpCtrDrbg {
     internal slice<byte> reseedEntropy; // May be empty for no reseed
 }
 
-} partial class fipstest_internal_testᴛacvpCtrDrbg {
-
-internal static (slice<slice<byte>>, error) process(this acvpCtrDrbg args) {
+internal static (slice<slice<byte>>, error) process⁔(/*this*/ acvpCtrDrbg args) {
     // Our capability describes no personalization support.
     if (len(args.personalization) > 0) {
         return (default, errors.New("personalization string not supported"));
@@ -1830,8 +1827,7 @@ internal static (slice<slice<byte>>, error) process(this acvpCtrDrbg args) {
     }
 
     var withReseed = len(args.reseedAd) > 0;
-    ж<array<byte>> reseedAd = default;
-    ж<array<byte>> reseedEntropy = default;
+    ж<array<byte>> reseedAd = default, reseedEntropy = default;
     if (withReseed) {
         // Ditto RE: entropy and additional data lengths for reseeding.
         (reseedAd, err) = require48Bytes(args.reseedAd); if (err != nil) {
@@ -1861,8 +1857,6 @@ internal static (slice<slice<byte>>, error) process(this acvpCtrDrbg args) {
     return (slice<slice<byte>>([@out]), default);
 }
 
-} partial class fipstest_internal_test_package {
-
 // Verify input is 48 byte slice, and cast it to a pointer to a fixed-size array
 // of 48 bytes, or return an error.
 internal static (ж<array<byte>>, error) require48Bytes(slice<byte> input) {
@@ -1875,7 +1869,7 @@ internal static (ж<array<byte>>, error) require48Bytes(slice<byte> input) {
 internal static command cmdKdfCounterAft() {
     return new command(
         requiredArgs: 5, // Number output bytes, PRF name, counter location string, key, number of counter bits
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdKdfCounterAft.func1")] (slice<slice<byte>> args) => {
             var outputBytes = binary.LittleEndian.Uint32(args[0]);
             var prf = args[1];
             var counterLocation = args[2];
@@ -1926,7 +1920,7 @@ internal static command cmdKdfCounterAft() {
 internal static command cmdKdfFeedbackAft() {
     return new command(
         requiredArgs: 5, // Number output bytes, PRF name, counter location string, key, number of counter bits, IV
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdKdfFeedbackAft.func1")] (slice<slice<byte>> args) => {
             // The max supported output len for the KDF algorithm type is 4096 bits, making an int cast
             // here safe.
             // See https://pages.nist.gov/ACVP/draft-celi-acvp-kbkdf.html#section-7.3.2
@@ -1977,7 +1971,7 @@ internal static command cmdKdfFeedbackAft() {
 internal static command cmdRsaKeyGenAft() {
     return new command(
         requiredArgs: 1, // Modulus bit-size
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdRsaKeyGenAft.func1")] (slice<slice<byte>> args) => {
             var bitSize = binary.LittleEndian.Uint32(args[0]);
 
             var (key, err) = getRSAKey((nint)bitSize);
@@ -1998,7 +1992,7 @@ internal static command cmdRsaKeyGenAft() {
 internal static command cmdRsaSigGenAft(Func<hash.Hash> hashFunc, @string hashName, bool pss) {
     return new command(
         requiredArgs: 2, // Modulus bit-size, message
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdRsaSigGenAft.func1")] (slice<slice<byte>> args) => {
             var bitSize = binary.LittleEndian.Uint32(args[0]);
             var msg = args[1];
 
@@ -2036,7 +2030,7 @@ internal static command cmdRsaSigGenAft(Func<hash.Hash> hashFunc, @string hashNa
 internal static command cmdRsaSigVerAft(Func<hash.Hash> hashFunc, @string hashName, bool pss) {
     return new command(
         requiredArgs: 4, // n, e, message, signature
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdRsaSigVerAft.func1")] (slice<slice<byte>> args) => {
             var nBytes = args[0];
             var eBytes = args[1];
             var msg = args[2];
@@ -2096,7 +2090,7 @@ internal static (ж<rsa.PrivateKey>, error) getRSAKey(nint bits) {
 internal static command cmdOneStepNoCounterHmacAft(Func<hash.Hash> h) {
     return new command(
         requiredArgs: 4, // key, info, salt, outBytes
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdOneStepNoCounterHmacAft.func1")] (slice<slice<byte>> args) => {
             var key = args[0];
             var info = args[1];
             var salt = args[2];
@@ -2124,7 +2118,7 @@ internal static command cmdOneStepNoCounterHmacAft(Func<hash.Hash> h) {
 internal static command cmdKtsIfcInitiatorAft(Func<hash.Hash> h) {
     return new command(
         requiredArgs: 3, // output bytes, n bytes, e bytes
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdKtsIfcInitiatorAft.func1")] (slice<slice<byte>> args) => {
             var outputBytes = binary.LittleEndian.Uint32(args[0]);
             var nBytes = args[1];
             var eBytes = args[2];
@@ -2164,7 +2158,7 @@ internal static command cmdKtsIfcInitiatorAft(Func<hash.Hash> h) {
 internal static command cmdKtsIfcResponderAft(Func<hash.Hash> h) {
     return new command(
         requiredArgs: 6, // n bytes, e bytes, p bytes, q bytes, d bytes, c bytes
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdKtsIfcResponderAft.func1")] (slice<slice<byte>> args) => {
             var nBytes = args[0];
             var eBytes = args[1];
 
@@ -2300,7 +2294,7 @@ private static readonly @string expected1ArgsGot0ˢᵇ = "expected 1 args, got 0
 public static void TestTooFewArgs(ж<testing.T> t) {
     commands[testˢ] = new command(
         requiredArgs: 1,
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("TestTooFewArgs.func1")] (slice<slice<byte>> args) => {
             nint gotArgs = len(args); if (gotArgs != 1) {
                 return (default, fmt.Errorf("expected 1 args, got %d"u8, gotArgs));
             }
@@ -2326,7 +2320,7 @@ private static readonly @string expected1ArgsGot2ˢᵇ = "expected 1 args, got 2
 public static void TestTooManyArgs(ж<testing.T> t) {
     commands[testˢ] = new command(
         requiredArgs: 1,
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("TestTooManyArgs.func1")] (slice<slice<byte>> args) => {
             nint gotArgs = len(args); if (gotArgs != 1) {
                 return (default, fmt.Errorf("expected 1 args, got %d"u8, gotArgs));
             }

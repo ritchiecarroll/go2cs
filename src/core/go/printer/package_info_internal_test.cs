@@ -5,11 +5,15 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using ast = go.go.ast_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.go.printer_package;
 using static go.go.printer_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -34,11 +38,15 @@ using static go.go.printer_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("go/printer/performance_test.go", "performance_test.cs", "ABo6goL6kpSCgqaCgqaCgoKmgpS4goKCzKKClIKCgriigpSCgoI=")]
-[assembly: GoPositionMap("go/printer/printer_test.go", "printer_test.cs", "AB84lAAJHsSCgriCgriCgpSCqJKCuIKCpqiSgoKUqJKClKaCgoKCpoKCgriCgpS4goKCuIKCpriCgoKUgsqUgpKCuMYADhgAGDKCgoKCgoKCggAQFLKcgoKCpoKClIKCgriCgoK6koKCgriCAA4KkoKCgoKUgoKCvNKCgoKmgIKkgILIABsOsoIAASKCgqaCgoKmgoKC6oKClMiSgpKClKiSgoKUABgMsgACHIKCqJKCgsqCgu6CgoKUgriCgpSCuIKCgriCACcMogABFgACHIKCqJKCgpSmgrjcgoKCgqaCgoKmgoLK3IKCgoKmgoKCpoKCAAgKgoiygoKmgoKmoqKCgpSCgoKUgoKUgqaCABASogAIFIKClJSagv6yAAkUgoKUkgAKErKCgoKClIIADAiSgoKCgpSCgpSigoKCpoIADg6iiIKCACYIggAFKoKCgqaUgoKmgqaUgoKmggALCIKCgoKCpoKCgoKCuIKC/KSSgoKCqJKCgpSmgpSCgoKUlIIAEQyijoKCgriCgpSCgpSCggAJCO6CgoKCgqa4goKUgr7CsoKCgoKC", "151-154:1;203-208:1;347-350:1;551-573:1")]
+[assembly: GoPositionMap("go/printer/performance_test.go", "performance_test.cs", "ABo6goL6kpSCgqaCgqaCgoKmgpS4goKyzKKClIKCgriigpSCgoI=")]
+[assembly: GoPositionMap("go/printer/printer_test.go", "printer_test.cs", "AB44lAAJHsSCgriCgriCgpSCqJKCuIKCpqiSgoKUqJKClKaCgoKCpoKCgriCgpS4goKCuIKCpriCgoKUgsqUgpKCuMYADhgAGDKCgoKCgoKCggAQFLKcgoKCpoKClIKCgriCgoK6koKCgriCAA4KkoKCgoKUgoKCvNKCgoKmgIKkgILYABsOsoIAASKCgqaCgoKmgoKCyoKClKiSgpKClKiSgoKUABgMsgACHIKCqJKCgsqCgu6CgoKUgriCgpSCuJKSgriCACcMogABFgACHIKCqJKCgpSmgrjcgoKCgqaCgoKmgoLK3IKCgoKmgoKCpoKCAAgKgoiygoKmgoKmoqKCgpSCgoKUgoKUgqaCABASogAIFIKClJSagv6yAAkUgoKUkgAIErKCgoKClIIACgiSgoKCgpSCgpSigoKCpoIADg6iiIKCACYIggAFKoKCgqaUgoKmgqaUgoKmggALCIKCgoKCpoKCgoKCuIKC/KSSgoKCqJKCgpSmgpSCgoKUlIIAEQyijoKCgriCgpSCgpSCggAJCO6CgoKCgqa4goKUgr7CsoKCgoKC", "151-154:1;203-208:1;347-350:1;551-573:1")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
+
+using static global::go.go.printer_package;
+using static global::go.go.printer_internal_test_package;
+using ast = global::go.go.ast_package;
 
 [GoPackage("printer")]
 public static partial class printer_internal_test_package
@@ -85,6 +93,19 @@ public static partial class printer_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(printer_internal_test_package.limitWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class printer_internal_testᴛlimitWriter;
-[GoMethodHost(typeof(printer_internal_test_package.visitor)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class printer_internal_testᴛvisitor;
+[GoMethodHost(typeof(printer_internal_test_package.limitWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class printer_internal_testᴛlimitWriter;
+[GoMethodHost(typeof(printer_internal_test_package.visitor)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class printer_internal_testᴛvisitor;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class printer_internal_testᴛlimitWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref limitWriter l, slice<byte> buf) => printer_internal_test_package.Write⁔(ref l, buf);
+}
+partial class printer_internal_testᴛvisitor {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ast.Visitor /*w*/ Visit(this visitor v, ast.Node n) => printer_internal_test_package.Visit⁔(v, n);
+}
+// </MethodForwarders>

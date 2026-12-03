@@ -19,7 +19,6 @@ using global::go.math;
 using global::go.testing;
 using iter = iter_package;
 using static global::go.reflect_internal_test_package;
-using static reflect_test_package;
 
 partial class reflect_test_package {
 
@@ -41,99 +40,94 @@ private static readonly @string valueRegMethodSpillIntˢᵇ = "ValueRegMethodSpi
 internal static ref readonly @string valueRegMethodSpillPtrˢ => ref valueRegMethodSpillPtrˢᵇ;
 private static readonly @string valueRegMethodSpillPtrˢᵇ = "ValueRegMethodSpillPtr"u8;
 
-public static void TestMethodValueCallABI(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Enable register-based reflect.Call and ensure we don't
-        // use potentially incorrect cached versions by clearing
-        // the cache before we start and after we're done.
-        defer(ᴛ1 => reflect_internal_test_package.SetArgRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), reflect_internal_test_package.SetArgRegs(abi.IntArgRegs, abi.FloatArgRegs, abi.EffectiveFloatRegSize), ref ᒐ);
+public static void TestMethodValueCallABI(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // Enable register-based reflect.Call and ensure we don't
+    // use potentially incorrect cached versions by clearing
+    // the cache before we start and after we're done.
+    defer(ᴛ1 => reflect_internal_test_package.SetArgRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), reflect_internal_test_package.SetArgRegs(abi.IntArgRegs, abi.FloatArgRegs, abi.EffectiveFloatRegSize), ref ᒐ);
 
-        // This test is simple. Calling a method value involves
-        // pretty much just plumbing whatever arguments in whichever
-        // location through to reflectcall. They're already set up
-        // for us, so there isn't a whole lot to do. Let's just
-        // make sure that we can pass register and stack arguments
-        // through. The exact combination is not super important.
-        (ж<StructWithMethods>, any) makeMethodValue(@string method) {
-            var sΔ1 = @new<StructWithMethods>();
-            var v = Δreflect.ValueOf(sΔ1.OrTypedNil()).MethodByName(method);
-            return (sΔ1, v.Interface());
-        }
-
-        var a0 = new StructFewRegs(
-            10, 11, 12, 13,
-            20.0D, 21.0D, 22.0D, 23.0D
-        );
-        var a1 = new uint64[]{100, 101, 102, 103}.array();
-        var a2 = new StructFillRegs(
-            1, 2, 3, 4, 5, 6, 7, 8, 9,
-            1.0D, 2.0D, 3.0D, 4.0D, 5.0D, 6.0D, 7.0D, 8.0D, 9.0D, 10.0D, 11.0D, 12.0D, 13.0D, 14.0D, 15.0D
-        );
-
-        var (s, i) = makeMethodValue(allRegsCallˢ);
-        var f0 = i._<Func<StructFewRegs, MagicLastTypeNameForTestingRegisterABI, StructFewRegs>>();
-        var r0 = f0(a0, new MagicLastTypeNameForTestingRegisterABI());
-        if (r0 != a0) {
-            t.Errorf("bad method value call: got %#v, want %#v", r0, a0);
-        }
-        if ((~s).Value != 1) {
-            t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)1);
-        }
-
-        (s, i) = makeMethodValue(regsAndStackCallˢ);
-        var f1 = i._<Func<StructFewRegs, array<uint64>, MagicLastTypeNameForTestingRegisterABI, (StructFewRegs, array<uint64>)>>();
-        (r0, var r1) = f1(a0, a1, new MagicLastTypeNameForTestingRegisterABI());
-        if (r0 != a0) {
-            t.Errorf("bad method value call: got %#v, want %#v", r0, a0);
-        }
-        if (r1 != a1) {
-            t.Errorf("bad method value call: got %#v, want %#v", r1, a1);
-        }
-        if ((~s).Value != 2) {
-            t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)2);
-        }
-
-        (s, i) = makeMethodValue(spillStructCallˢ);
-        var f2 = i._<Func<StructFillRegs, MagicLastTypeNameForTestingRegisterABI, StructFillRegs>>();
-        var r2 = f2(a2, new MagicLastTypeNameForTestingRegisterABI());
-        if (r2 != a2) {
-            t.Errorf("bad method value call: got %#v, want %#v", r2, a2);
-        }
-        if ((~s).Value != 3) {
-            t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)3);
-        }
-
-        (s, i) = makeMethodValue(valueRegMethodSpillIntˢ);
-        var f3 = i._<Func<StructFillRegs, nint, MagicLastTypeNameForTestingRegisterABI, (StructFillRegs, nint)>>();
-        var (r3a, r3b) = f3(a2, 42, new MagicLastTypeNameForTestingRegisterABI());
-        if (r3a != a2) {
-            t.Errorf("bad method value call: got %#v, want %#v", r3a, a2);
-        }
-        if (r3b != 42) {
-            t.Errorf("bad method value call: got %#v, want %#v", r3b, (nint)42);
-        }
-        if ((~s).Value != 4) {
-            t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)4);
-        }
-
-        (s, i) = makeMethodValue(valueRegMethodSpillPtrˢ);
-        var f4 = i._<Func<StructFillRegs, ж<byte>, MagicLastTypeNameForTestingRegisterABI, (StructFillRegs, ж<byte>)>>();
-        ref var vb = ref heap<byte>((byte)10, out var Ꮡvb);
-        var (r4a, r4b) = f4(a2, Ꮡvb, new MagicLastTypeNameForTestingRegisterABI());
-        if (r4a != a2) {
-            t.Errorf("bad method value call: got %#v, want %#v", r4a, a2);
-        }
-        if (r4b != Ꮡvb) {
-            t.Errorf("bad method value call: got %#v, want %#v", r4b.OrTypedNil(), Ꮡvb);
-        }
-        if ((~s).Value != 5) {
-            t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)5);
-        }
+    // This test is simple. Calling a method value involves
+    // pretty much just plumbing whatever arguments in whichever
+    // location through to reflectcall. They're already set up
+    // for us, so there isn't a whole lot to do. Let's just
+    // make sure that we can pass register and stack arguments
+    // through. The exact combination is not super important.
+    [GoFunc("TestMethodValueCallABI.func1")] (ж<StructWithMethods>, any) makeMethodValue(@string method) {
+        var sΔ1 = @new<StructWithMethods>();
+        var v = Δreflect.ValueOf(sΔ1.OrTypedNil()).MethodByName(method);
+        return (sΔ1, v.Interface());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var a0 = new StructFewRegs(
+        10, 11, 12, 13,
+        20.0D, 21.0D, 22.0D, 23.0D
+    );
+    var a1 = array<uint64>([100, 101, 102, 103]);
+    var a2 = new StructFillRegs(
+        1, 2, 3, 4, 5, 6, 7, 8, 9,
+        1.0D, 2.0D, 3.0D, 4.0D, 5.0D, 6.0D, 7.0D, 8.0D, 9.0D, 10.0D, 11.0D, 12.0D, 13.0D, 14.0D, 15.0D
+    );
+
+    var (s, i) = makeMethodValue(allRegsCallˢ);
+    var f0 = i._ᶠ<Func<StructFewRegs, MagicLastTypeNameForTestingRegisterABI, StructFewRegs>>();
+    var r0 = f0(a0, new MagicLastTypeNameForTestingRegisterABI());
+    if (r0 != a0) {
+        t.Errorf("bad method value call: got %#v, want %#v", r0, a0);
+    }
+    if ((~s).Value != 1) {
+        t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)1);
+    }
+
+    (s, i) = makeMethodValue(regsAndStackCallˢ);
+    var f1 = i._ᶠ<Func<StructFewRegs, array<uint64>, MagicLastTypeNameForTestingRegisterABI, (StructFewRegs, array<uint64>)>>();
+    (r0, var r1) = f1(a0, a1, new MagicLastTypeNameForTestingRegisterABI());
+    if (r0 != a0) {
+        t.Errorf("bad method value call: got %#v, want %#v", r0, a0);
+    }
+    if (r1 != a1) {
+        t.Errorf("bad method value call: got %#v, want %#v", r1.Clone(), a1.Clone());
+    }
+    if ((~s).Value != 2) {
+        t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)2);
+    }
+
+    (s, i) = makeMethodValue(spillStructCallˢ);
+    var f2 = i._ᶠ<Func<StructFillRegs, MagicLastTypeNameForTestingRegisterABI, StructFillRegs>>();
+    var r2 = f2(a2, new MagicLastTypeNameForTestingRegisterABI());
+    if (r2 != a2) {
+        t.Errorf("bad method value call: got %#v, want %#v", r2, a2);
+    }
+    if ((~s).Value != 3) {
+        t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)3);
+    }
+
+    (s, i) = makeMethodValue(valueRegMethodSpillIntˢ);
+    var f3 = i._ᶠ<Func<StructFillRegs, nint, MagicLastTypeNameForTestingRegisterABI, (StructFillRegs, nint)>>();
+    var (r3a, r3b) = f3(a2, 42, new MagicLastTypeNameForTestingRegisterABI());
+    if (r3a != a2) {
+        t.Errorf("bad method value call: got %#v, want %#v", r3a, a2);
+    }
+    if (r3b != 42) {
+        t.Errorf("bad method value call: got %#v, want %#v", r3b, (nint)42);
+    }
+    if ((~s).Value != 4) {
+        t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)4);
+    }
+
+    (s, i) = makeMethodValue(valueRegMethodSpillPtrˢ);
+    var f4 = i._ᶠ<Func<StructFillRegs, ж<byte>, MagicLastTypeNameForTestingRegisterABI, (StructFillRegs, ж<byte>)>>();
+    ref var vb = ref heap<byte>((byte)10, out var Ꮡvb);
+    var (r4a, r4b) = f4(a2, Ꮡvb, new MagicLastTypeNameForTestingRegisterABI());
+    if (r4a != a2) {
+        t.Errorf("bad method value call: got %#v, want %#v", r4a, a2);
+    }
+    if (r4b != Ꮡvb) {
+        t.Errorf("bad method value call: got %#v, want %#v", r4b.OrTypedNil(), Ꮡvb);
+    }
+    if ((~s).Value != 5) {
+        t.Errorf("bad method value call: failed to set s.Value: got %d, want %d", (~s).Value, (nint)5);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct StructWithMethods {
     public nint Value;
@@ -149,165 +143,162 @@ partial struct StructFillRegs {
     internal float64 f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13, f14;
 }
 
-} partial class reflect_testᴛStructWithMethods {
-
-public static StructFewRegs AllRegsCall(this ref StructWithMethods m, StructFewRegs s, MagicLastTypeNameForTestingRegisterABI _) {
+internal static StructFewRegs AllRegsCall⁔(/*this*/ ref StructWithMethods m, StructFewRegs s, MagicLastTypeNameForTestingRegisterABI _) {
     m.Value = 1;
     return s;
 }
 
-public static (StructFewRegs, array<uint64>) RegsAndStackCall(this ref StructWithMethods m, StructFewRegs s, /*[4]*/ array<uint64> a, MagicLastTypeNameForTestingRegisterABI _) {
+internal static (StructFewRegs, array<uint64>) RegsAndStackCall⁔(/*this*/ ref StructWithMethods m, StructFewRegs s, /*[4]*/ array<uint64> a, MagicLastTypeNameForTestingRegisterABI _) {
     a = a.Clone();
 
     m.Value = 2;
     return (s, a.Clone());
 }
 
-public static StructFillRegs SpillStructCall(this ref StructWithMethods m, StructFillRegs s, MagicLastTypeNameForTestingRegisterABI _) {
+internal static StructFillRegs SpillStructCall⁔(/*this*/ ref StructWithMethods m, StructFillRegs s, MagicLastTypeNameForTestingRegisterABI _) {
     m.Value = 3;
     return s;
 }
 
 // When called as a method value, i is passed on the stack.
 // When called as a method, i is passed in a register.
-public static (StructFillRegs, nint) ValueRegMethodSpillInt(this ref StructWithMethods m, StructFillRegs s, nint i, MagicLastTypeNameForTestingRegisterABI _) {
+internal static (StructFillRegs, nint) ValueRegMethodSpillInt⁔(/*this*/ ref StructWithMethods m, StructFillRegs s, nint i, MagicLastTypeNameForTestingRegisterABI _) {
     m.Value = 4;
     return (s, i);
 }
 
 // When called as a method value, i is passed on the stack.
 // When called as a method, i is passed in a register.
-public static (StructFillRegs, ж<byte>) ValueRegMethodSpillPtr(this ref StructWithMethods m, StructFillRegs s, ж<byte> i, MagicLastTypeNameForTestingRegisterABI _) {
+internal static (StructFillRegs, ж<byte>) ValueRegMethodSpillPtr⁔(/*this*/ ref StructWithMethods m, StructFillRegs s, ж<byte> i, MagicLastTypeNameForTestingRegisterABI _) {
     m.Value = 5;
     return (s, i);
 }
 
-} partial class reflect_test_package {
+public static void TestReflectCallABI(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // Enable register-based reflect.Call and ensure we don't
+    // use potentially incorrect cached versions by clearing
+    // the cache before we start and after we're done.
+    defer(ᴛ1 => reflect_internal_test_package.SetArgRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), reflect_internal_test_package.SetArgRegs(abi.IntArgRegs, abi.FloatArgRegs, abi.EffectiveFloatRegSize), ref ᒐ);
 
-public static void TestReflectCallABI(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Enable register-based reflect.Call and ensure we don't
-        // use potentially incorrect cached versions by clearing
-        // the cache before we start and after we're done.
-        defer(ᴛ1 => reflect_internal_test_package.SetArgRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), reflect_internal_test_package.SetArgRegs(abi.IntArgRegs, abi.FloatArgRegs, abi.EffectiveFloatRegSize), ref ᒐ);
-
-        // Execute the functions defined below which all have the
-        // same form and perform the same function: pass all arguments
-        // to return values. The purpose is to test the call boundary
-        // and make sure it works.
-        var r = rand.New(rand.NewSource(genValueRandSeed));
-        foreach (var (_, fn) in range(abiCallTestCases)) {
-            ref var fnΔ1 = ref heap<Δreflect.Value>(Δreflect.ValueOf(fn), out var ᏑfnΔ1);
-            var fnʗ1 = fnΔ1;
-            var rʗ1 = r;
-            t.Run(Δruntime.FuncForPC(fnΔ1.Pointer()).Name(), (ж<Δtesting.T> tΔ1) => {
-                var typ = fnʗ1.Type();
-                if (typ.Kind() != Δreflect.Func) {
-                    tΔ1.Fatalf("test case is not a function, has type: %s", typ.String());
-                }
-                if (typ.NumIn() != typ.NumOut()) {
-                    tΔ1.Fatalf("test case has different number of inputs and outputs: %d in, %d out", typ.NumIn(), typ.NumOut());
-                }
-                slice<Δreflect.Value> args = default;
-                foreach (var arg in range<Δreflect.Type>(typ.Ins().Invoke)) {
-                    args = append(args, genValue(tΔ1, arg, rʗ1));
-                }
-                var results = fnʗ1.Call(args);
-                foreach (var i in range(len(results))) {
-                    var (x, y) = (args[i].Interface(), results[i].Interface());
-                    if (Δreflect.DeepEqual(x, y)) {
-                        continue;
-                    }
-                    tΔ1.Errorf("arg and result %d differ: got %+v, want %+v", i, y, x);
-                }
+    // Execute the functions defined below which all have the
+    // same form and perform the same function: pass all arguments
+    // to return values. The purpose is to test the call boundary
+    // and make sure it works.
+    var r = rand.New(rand.NewSource(genValueRandSeed));
+    foreach (var (_, fn) in range(abiCallTestCases)) {
+        ref var fnΔ1 = ref heap<Δreflect.Value>(Δreflect.ValueOf(fn), out var ᏑfnΔ1);
+        var fnʗ1 = fnΔ1;
+        var rʗ1 = r;
+        t.Run(Δruntime.FuncForPC(fnΔ1.Pointer()).Name(), [GoFunc("TestReflectCallABI.func1")] (ж<Δtesting.T> tΔ1) => {
+            var typ = fnʗ1.Type();
+            if (typ.Kind() != Δreflect.Func) {
+                var evalᴛ1 = typ.String();
+                tΔ1.Fatalf("test case is not a function, has type: %s", evalᴛ1);
+            }
+            if (typ.NumIn() != typ.NumOut()) {
+                var evalᴛ2 = typ.NumIn();
+                var evalᴛ3 = typ.NumOut();
+                tΔ1.Fatalf("test case has different number of inputs and outputs: %d in, %d out", evalᴛ2, evalᴛ3);
+            }
+            ref var args = ref heap<slice<Δreflect.Value>>(out var Ꮡargs);
+            // for arg := range typ.Ins()
+            var seqᴛ1 = typ.Ins();
+            var rangeᴛ1 = new golib.RangeFuncState();
+            var rʗ2 = rʗ1;
+            seqᴛ1([GoFunc("TestReflectCallABI.func1-range1")] (Δreflect.Type arg) => {
+                rangeᴛ1.Enter();
+                var evalᴛ4 = genValue(tΔ1, arg, rʗ2);
+                Ꮡargs.ValueSlot = append(Ꮡargs.ValueSlot, evalᴛ4);
+                return rangeᴛ1.Continue();
             });
-        }
+            rangeᴛ1.Exit();
+            var results = fnʗ1.Call(Ꮡargs.ValueSlot);
+            foreach (var i in range(len(results))) {
+                var (x, y) = (Ꮡargs.ValueSlot[i].Interface(), results[i].Interface());
+                if (Δreflect.DeepEqual(x, y)) {
+                    continue;
+                }
+                tΔ1.Errorf("arg and result %d differ: got %+v, want %+v", i, y, x);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string onlyPointerInRegisterGCˢ => ref onlyPointerInRegisterGCˢᵇ;
 private static readonly @string onlyPointerInRegisterGCˢᵇ = "OnlyPointerInRegisterGC"u8;
 
-public static void TestReflectMakeFuncCallABI(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Enable register-based reflect.MakeFunc and ensure we don't
-        // use potentially incorrect cached versions by clearing
-        // the cache before we start and after we're done.
-        defer(ᴛ1 => reflect_internal_test_package.SetArgRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), reflect_internal_test_package.SetArgRegs(abi.IntArgRegs, abi.FloatArgRegs, abi.EffectiveFloatRegSize), ref ᒐ);
+public static void TestReflectMakeFuncCallABI(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // Enable register-based reflect.MakeFunc and ensure we don't
+    // use potentially incorrect cached versions by clearing
+    // the cache before we start and after we're done.
+    defer(ᴛ1 => reflect_internal_test_package.SetArgRegs(ᴛ1.Item1, ᴛ1.Item2, ᴛ1.Item3), reflect_internal_test_package.SetArgRegs(abi.IntArgRegs, abi.FloatArgRegs, abi.EffectiveFloatRegSize), ref ᒐ);
 
-        // Execute the functions defined below which all have the
-        // same form and perform the same function: pass all arguments
-        // to return values. The purpose is to test the call boundary
-        // and make sure it works.
-        var r = rand.New(rand.NewSource(genValueRandSeed));
-        var makeFuncHandler = (slice<Δreflect.Value> args) => {
-            if (len(args) == 0) {
-                return slice<Δreflect.Value>([]);
-            }
-            return args.slice(0, len(args) - 1); // The last Value is an empty magic value.
-        };
-        foreach (var (_, callFn) in range(abiMakeFuncTestCases)) {
-            var fnTyp = Δreflect.TypeOf(callFn).In(0);
-            ref var fn = ref heap<Δreflect.Value>(Δreflect.MakeFunc(fnTyp, makeFuncHandler), out var Ꮡfn);
-            ref var callFnΔ1 = ref heap<Δreflect.Value>(Δreflect.ValueOf(callFn), out var ᏑcallFnΔ1);
-            var callFnʗ1 = callFnΔ1;
-            var fnʗ1 = fn;
-            var fnTypʗ1 = fnTyp;
-            var rʗ1 = r;
-            t.Run(Δruntime.FuncForPC(callFnΔ1.Pointer()).Name(), (ж<Δtesting.T> tΔ1) => {
-                var argsᴷ = new stackAppend<Δreflect.Value>();
-                var args = slice<Δreflect.Value>([fnʗ1]);
-                for (nint i = 0; i < fnTypʗ1.NumIn() - 1; i++) {
-                    /* last one is magic type */
-                    args = append(argsᴷ, args, genValue(tΔ1, fnTypʗ1.In(i), rʗ1));
-                }
-                var results = callFnʗ1.Call(args);
-                foreach (var i in range(len(results))) {
-                    var (x, y) = (args[i + 1].Interface(), results[i].Interface());
-                    if (Δreflect.DeepEqual(x, y)) {
-                        continue;
-                    }
-                    tΔ1.Errorf("arg and result %d differ: got %+v, want %+v", i, y, x);
-                }
-            });
+    // Execute the functions defined below which all have the
+    // same form and perform the same function: pass all arguments
+    // to return values. The purpose is to test the call boundary
+    // and make sure it works.
+    var r = rand.New(rand.NewSource(genValueRandSeed));
+    var makeFuncHandler = [GoFunc("TestReflectMakeFuncCallABI.func1")] (slice<Δreflect.Value> args) => {
+        if (len(args) == 0) {
+            return slice<Δreflect.Value>([]);
         }
-        t.Run(onlyPointerInRegisterGCˢ, (ж<Δtesting.T> tΔ2) => {
-            // This test attempts to induce a failure wherein
-            // the last pointer to an object is passed via registers.
-            // If makeFuncStub doesn't successfully store the pointer
-            // to a location visible to the GC, the object should be
-            // freed and then the next GC should notice that an object
-            // was inexplicably revived.
-            Func<ж<uint64>, MagicLastTypeNameForTestingRegisterABI, ж<uint64>> f = default;
-            var mkfn = Δreflect.MakeFunc(Δreflect.TypeOf((f).OrTypedNilFunc()), (slice<Δreflect.Value> args) => {
-                (args[0].Interface()._<ж<uint64>>()).Value = 5;
-                return args[..1];
-            });
-            var fn = mkfn.Interface()._<Func<ж<uint64>, MagicLastTypeNameForTestingRegisterABI, ж<uint64>>>();
-
-            // Call the MakeFunc'd function while trying pass the only pointer
-            // to a new heap-allocated uint64.
-            reflect_internal_test_package.CallGC.Value = true;
-            var x = fn(@new<uint64>(), new MagicLastTypeNameForTestingRegisterABI());
-            reflect_internal_test_package.CallGC.Value = false;
-
-            // Check for bad pointers (which should be x if things went wrong).
-            Δruntime.GC();
-
-            // Sanity check x.
-            if (x.Value != 5) {
-                tΔ2.Fatalf("failed to set value in object");
+        return args.slice(0, len(args) - 1); // The last Value is an empty magic value.
+    };
+    foreach (var (_, callFn) in range(abiMakeFuncTestCases)) {
+        var fnTyp = Δreflect.TypeOf(callFn).In(0);
+        ref var fn = ref heap<Δreflect.Value>(Δreflect.MakeFunc(fnTyp, makeFuncHandler), out var Ꮡfn);
+        ref var callFnΔ1 = ref heap<Δreflect.Value>(Δreflect.ValueOf(callFn), out var ᏑcallFnΔ1);
+        var callFnʗ1 = callFnΔ1;
+        var fnʗ1 = fn;
+        var fnTypʗ1 = fnTyp;
+        var rʗ1 = r;
+        t.Run(Δruntime.FuncForPC(callFnΔ1.Pointer()).Name(), [GoFunc("TestReflectMakeFuncCallABI.func2")] (ж<Δtesting.T> tΔ1) => {
+            var argsᴷ = new stackAppend<Δreflect.Value>();
+            var args = slice<Δreflect.Value>([fnʗ1]);
+            for (nint i = 0; i < fnTypʗ1.NumIn() - 1; i++) {
+                /* last one is magic type */
+                args = append(argsᴷ, args, genValue(tΔ1, fnTypʗ1.In(i), rʗ1));
+            }
+            var results = callFnʗ1.Call(args);
+            foreach (var i in range(len(results))) {
+                var (x, y) = (args[i + 1].Interface(), results[i].Interface());
+                if (Δreflect.DeepEqual(x, y)) {
+                    continue;
+                }
+                tΔ1.Errorf("arg and result %d differ: got %+v, want %+v", i, y, x);
             }
         });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    t.Run(onlyPointerInRegisterGCˢ, [GoFunc("TestReflectMakeFuncCallABI.func3")] (ж<Δtesting.T> tΔ2) => {
+        // This test attempts to induce a failure wherein
+        // the last pointer to an object is passed via registers.
+        // If makeFuncStub doesn't successfully store the pointer
+        // to a location visible to the GC, the object should be
+        // freed and then the next GC should notice that an object
+        // was inexplicably revived.
+        Func<ж<uint64>, MagicLastTypeNameForTestingRegisterABI, ж<uint64>> f = default;
+        var mkfn = Δreflect.MakeFunc(Δreflect.TypeOf((f).OrTypedNilFunc()), [GoFunc("TestReflectMakeFuncCallABI.func3.1")] (slice<Δreflect.Value> args) => {
+            (args[0].Interface()._<ж<uint64>>()).Value = 5;
+            return args[..1];
+        });
+        var fn = mkfn.Interface()._ᶠ<Func<ж<uint64>, MagicLastTypeNameForTestingRegisterABI, ж<uint64>>>();
+
+        // Call the MakeFunc'd function while trying pass the only pointer
+        // to a new heap-allocated uint64.
+        reflect_internal_test_package.CallGC.Value = true;
+        var x = fn(@new<uint64>(), new MagicLastTypeNameForTestingRegisterABI());
+        reflect_internal_test_package.CallGC.Value = false;
+
+        // Check for bad pointers (which should be x if things went wrong).
+        Δruntime.GC();
+
+        // Sanity check x.
+        if (x.Value != 5) {
+            tΔ2.Fatalf("failed to set value in object");
+        }
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<any> abiCallTestCases = [
     passNone,
@@ -1059,7 +1050,7 @@ internal static Δreflect.Value genValue(ж<Δtesting.T> t, Δreflect.Type typ, 
 }
 
 public static void TestSignalingNaNArgument(ж<Δtesting.T> t) {
-    var v = Δreflect.ValueOf((float32 x) => {
+    var v = Δreflect.ValueOf([GoFunc("TestSignalingNaNArgument.func1")] (float32 x) => {
         // make sure x is a signaling NaN.
         var u = Δmath.Float32bits(x);
         if (u != snan) {
@@ -1070,7 +1061,7 @@ public static void TestSignalingNaNArgument(ж<Δtesting.T> t) {
 }
 
 public static void TestSignalingNaNReturn(ж<Δtesting.T> t) {
-    var v = Δreflect.ValueOf(float32 () => Δmath.Float32frombits(snan));
+    var v = Δreflect.ValueOf([GoFunc("TestSignalingNaNReturn.func1")] float32 () => Δmath.Float32frombits(snan));
     ref var x = ref heap(new float32(), out var Ꮡx);
     Δreflect.ValueOf(Ꮡx).Elem().Set(v.Call(default)[0]);
     // make sure x is a signaling NaN.

@@ -32,8 +32,8 @@ internal static ref readonly @string goroutineTransitionˢ => ref goroutineTrans
 private static readonly @string goroutineTransitionˢᵇ = "GoroutineTransition"u8;
 internal static ref readonly @string procTransitionˢ => ref procTransitionˢᵇ;
 private static readonly @string procTransitionˢᵇ = "ProcTransition"u8;
-internal static ref readonly @string syncˢ => ref syncˢᵇ;
-private static readonly @string syncˢᵇ = "Sync"u8;
+internal static ref readonly @string syncˢ2 => ref syncˢ2ᵇ;
+private static readonly @string syncˢ2ᵇ = "Sync"u8;
 internal static ref readonly @string taskˢ => ref taskˢᵇ;
 private static readonly @string taskˢᵇ = "Task"u8;
 internal static ref readonly @string regionˢ => ref regionˢᵇ;
@@ -132,14 +132,14 @@ internal partial struct TestMakeEvent_testsᴛ8 /*dyn*/ {
 }
 
 public static void TestMakeEvent(ж<testing.T> t) {
-    void checkTime(ж<testing.T> tΔ1, global::go.@internal.trace_package.Event ev, global::go.@internal.trace_package.Time want) {
+    [GoFunc("TestMakeEvent.func1")] void checkTime(ж<testing.T> tΔ1, global::go.@internal.trace_package.Event ev, global::go.@internal.trace_package.Time want) {
         ev = ev.ΔClone();
         tΔ1.Helper();
         if (ev.Time() != want) {
             tΔ1.Errorf("expected time to be %d, got %d", want, ev.Time());
         }
     }
-    bool checkValid(ж<testing.T> tΔ2, error err, bool valid) {
+    [GoFunc("TestMakeEvent.func2")] bool checkValid(ж<testing.T> tΔ2, error err, bool valid) {
         tΔ2.Helper();
         if (valid && err == nil) {
             return true;
@@ -153,7 +153,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
     }
     TestMakeEvent_stackType schedStack = schedStackᶜ;
     TestMakeEvent_stackType stStack = stStackᶜ;
-    void checkStack(ж<testing.T> tΔ3, global::go.@internal.trace_package.Stack got, global::go.@internal.trace_package.Stack want, TestMakeEvent_stackType which) {
+    [GoFunc("TestMakeEvent.func3")] void checkStack(ж<testing.T> tΔ3, global::go.@internal.trace_package.Stack got, global::go.@internal.trace_package.Stack want, TestMakeEvent_stackType which) {
         tΔ3.Helper();
         var diffΔ1 = diff.Diff(wantˢ, slice<byte>(want.String()), gotˢ, slice<byte>(got.String()));
         if (len(diffΔ1) > 0) {
@@ -173,7 +173,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
     var checkTimeʗ1 = checkTime;
     var checkValidʗ1 = checkValid;
     var stk1ʗ1 = stk1;
-    t.Run(metricˢ, (ж<testing.T> tΔ4) => {
+    t.Run(metricˢ, [GoFunc("TestMakeEvent.func4")] (ж<testing.T> tΔ4) => {
         var tests = slice<TestMakeEvent_tests>([
             new(name: "gomaxprocs", metric: "/sched/gomaxprocs:threads", valid: true, val: 1, stack: NoStack),
             new(name: "gomaxprocs with stack", metric: "/sched/gomaxprocs:threads", valid: true, val: 1, stack: stk1ʗ1),
@@ -189,7 +189,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
             var checkTimeʗ2 = checkTimeʗ1;
             var checkValidʗ2 = checkValidʗ1;
             var testʗ1 = test;
-            tΔ4.Run(test.name, (ж<testing.T> tΔ5) => {
+            tΔ4.Run(test.name, [GoFunc("TestMakeEvent.func4.1")] (ж<testing.T> tΔ5) => {
                 var (ev, err) = MakeEvent(new EventConfig<Metric>(
                     Kind: EventMetric,
                     Time: ((global::go.@internal.trace_package.Time)(int64)(42 + i)),
@@ -206,7 +206,8 @@ public static void TestMakeEvent(ж<testing.T> t) {
                     tΔ5.Errorf("expected name to be %q, got %q", testʗ1.metric, got.Name);
                 }
                 if (got.Value.Uint64() != testʗ1.val) {
-                    tΔ5.Errorf("expected value to be %d, got %d", testʗ1.val, got.Value.Uint64());
+                    var evalᴛ1 = got.Value.Uint64();
+                    tΔ5.Errorf("expected value to be %d, got %d", testʗ1.val, evalᴛ1);
                 }
             });
         }
@@ -214,7 +215,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
 
     var checkTimeʗ3 = checkTime;
     var checkValidʗ3 = checkValid;
-    t.Run(labelˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ6) => {
+    t.Run(labelˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestMakeEvent.func5")] (ж<testing.T> tΔ6) => {
         var (ev, err) = MakeEvent(new EventConfig<Label>(
             Kind: EventLabel,
             Time: 42,
@@ -238,7 +239,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
 
     var checkTimeʗ4 = checkTime;
     var checkValidʗ4 = checkValid;
-    t.Run(rangeˢ, (ж<testing.T> tΔ7) => {
+    t.Run(rangeˢ, [GoFunc("TestMakeEvent.func6")] (ж<testing.T> tΔ7) => {
         var tests = slice<TestMakeEvent_testsᴛ1>([
             new(kind: EventRangeBegin, name: "GC concurrent mark phase", scope: new ResourceID(), valid: true),
             new(kind: EventRangeActive, name: "GC concurrent mark phase", scope: new ResourceID(), valid: true),
@@ -273,7 +274,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
             var checkTimeʗ5 = checkTimeʗ4;
             var checkValidʗ5 = checkValidʗ4;
             var testʗ2 = test;
-            tΔ7.Run(name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ8) => {
+            tΔ7.Run(name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestMakeEvent.func6.1")] (ж<testing.T> tΔ8) => {
                 var (ev, err) = MakeEvent(new EventConfig<Range>(
                     Time: ((global::go.@internal.trace_package.Time)(int64)(42 + i)),
                     Kind: testʗ2.kind,
@@ -287,7 +288,8 @@ public static void TestMakeEvent(ж<testing.T> t) {
                     tΔ8.Errorf("expected name to be %q, got %q", testʗ2.name, got.Name);
                 }
                 if (ev.Kind() != testʗ2.kind) {
-                    tΔ8.Errorf("expected kind to be %s, got %s", testʗ2.kind, ev.Kind());
+                    var evalᴛ2 = ev.Kind();
+                    tΔ8.Errorf("expected kind to be %s, got %s", testʗ2.kind, evalᴛ2);
                 }
                 if (got.Scope.String() != testʗ2.scope.String()) {
                     tΔ8.Errorf("expected scope to be %s, got %s", testʗ2.scope.String(), got.Scope.String());
@@ -302,7 +304,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
     var checkValidʗ6 = checkValid;
     var stk1ʗ2 = stk1;
     var stk2ʗ1 = stk2;
-    t.Run(goroutineTransitionˢ, (ж<testing.T> tΔ9) => {
+    t.Run(goroutineTransitionˢ, [GoFunc("TestMakeEvent.func7")] (ж<testing.T> tΔ9) => {
         UntypedInt anotherG = 999; // indicates hat sched g is different from transition g
         var tests = slice<TestMakeEvent_testsᴛ2>([
             new(
@@ -539,7 +541,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
             var checkTimeʗ7 = checkTimeʗ6;
             var checkValidʗ7 = checkValidʗ6;
             var testʗ3 = test;
-            tΔ9.Run(test.name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ10) => {
+            tΔ9.Run(test.name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestMakeEvent.func7.1")] (ж<testing.T> tΔ10) => {
                 var st = MakeGoStateTransition(testʗ3.stG, testʗ3.from, testʗ3.to);
                 st.Stack = testʗ3.stStack;
                 st.Reason = testʗ3.reason;
@@ -555,11 +557,13 @@ public static void TestMakeEvent(ж<testing.T> t) {
                 }
                 checkStackʗ4(tΔ10, ev.Stack(), testʗ3.stack, schedStack);
                 if (ev.Goroutine() != testʗ3.g) {
-                    tΔ10.Errorf("expected goroutine to be %d, got %d", testʗ3.g, ev.Goroutine());
+                    var evalᴛ3 = ev.Goroutine();
+                    tΔ10.Errorf("expected goroutine to be %d, got %d", testʗ3.g, evalᴛ3);
                 }
                 var got = ev.StateTransition();
                 if (got.Resource.Goroutine() != testʗ3.stG) {
-                    tΔ10.Errorf("expected resource to be %d, got %d", testʗ3.stG, got.Resource.Goroutine());
+                    var evalᴛ4 = got.Resource.Goroutine();
+                    tΔ10.Errorf("expected resource to be %d, got %d", testʗ3.stG, evalᴛ4);
                 }
                 var (from, to) = got.Goroutine();
                 if (from != testʗ3.from) {
@@ -579,7 +583,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
 
     var checkTimeʗ8 = checkTime;
     var checkValidʗ8 = checkValid;
-    t.Run(procTransitionˢ, (ж<testing.T> tΔ11) => {
+    t.Run(procTransitionˢ, [GoFunc("TestMakeEvent.func8")] (ж<testing.T> tΔ11) => {
         var tests = slice<TestMakeEvent_testsᴛ3>([
             new(name: "ProcStart", proc: 1, schedProc: 99, from: ProcIdle, to: ProcRunning, valid: true),
             new(name: "ProcStop", proc: 2, schedProc: 2, from: ProcRunning, to: ProcIdle, valid: true),
@@ -594,7 +598,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
             var checkTimeʗ9 = checkTimeʗ8;
             var checkValidʗ9 = checkValidʗ8;
             var testʗ4 = test;
-            tΔ11.Run(test.name, (ж<testing.T> tΔ12) => {
+            tΔ11.Run(test.name, [GoFunc("TestMakeEvent.func8.1")] (ж<testing.T> tΔ12) => {
                 var st = MakeProcStateTransition(testʗ4.proc, testʗ4.from, testʗ4.to);
                 var (ev, err) = MakeEvent(new EventConfig<StateTransition>(
                     Kind: EventStateTransition,
@@ -615,10 +619,12 @@ public static void TestMakeEvent(ж<testing.T> t) {
                     tΔ12.Errorf("to got=%s want=%s", to, testʗ4.to);
                 }
                 if (ev.Proc() != testʗ4.schedProc) {
-                    tΔ12.Errorf("expected proc to be %d, got %d", testʗ4.schedProc, ev.Proc());
+                    var evalᴛ5 = ev.Proc();
+                    tΔ12.Errorf("expected proc to be %d, got %d", testʗ4.schedProc, evalᴛ5);
                 }
                 if (gotSt.Resource.Proc() != testʗ4.proc) {
-                    tΔ12.Errorf("expected resource to be %d, got %d", testʗ4.proc, gotSt.Resource.Proc());
+                    var evalᴛ6 = gotSt.Resource.Proc();
+                    tΔ12.Errorf("expected resource to be %d, got %d", testʗ4.proc, evalᴛ6);
                 }
             });
         }
@@ -626,7 +632,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
 
     var checkTimeʗ10 = checkTime;
     var checkValidʗ10 = checkValid;
-    t.Run(syncˢ, (ж<testing.T> tΔ13) => {
+    t.Run(syncˢ2, [GoFunc("TestMakeEvent.func9")] (ж<testing.T> tΔ13) => {
         var tests = slice<TestMakeEvent_testsᴛ4>([
             new(
                 name: "invalid kind",
@@ -678,7 +684,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
             var checkTimeʗ11 = checkTimeʗ10;
             var checkValidʗ11 = checkValidʗ10;
             var testʗ5 = test;
-            tΔ13.Run(test.name, (ж<testing.T> tΔ14) => {
+            tΔ13.Run(test.name, [GoFunc("TestMakeEvent.func9.1")] (ж<testing.T> tΔ14) => {
                 var (ev, err) = MakeEvent(new EventConfig<Sync>(
                     Kind: testʗ5.kind,
                     Time: ((global::go.@internal.trace_package.Time)(int64)(42 + i)),
@@ -716,7 +722,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
 
     var checkTimeʗ12 = checkTime;
     var checkValidʗ12 = checkValid;
-    t.Run(taskˢ, (ж<testing.T> tΔ15) => {
+    t.Run(taskˢ, [GoFunc("TestMakeEvent.func10")] (ж<testing.T> tΔ15) => {
         var tests = slice<TestMakeEvent_testsᴛ5>([
             new(name: "no task", kind: EventTaskBegin, id: NoTask, parent: 1, typ: "type-0", valid: false),
             new(name: "invalid kind", kind: EventMetric, id: 1, parent: 2, typ: "type-1", valid: false),
@@ -732,7 +738,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
             var checkTimeʗ13 = checkTimeʗ12;
             var checkValidʗ13 = checkValidʗ12;
             var testʗ6 = test;
-            tΔ15.Run(test.name, (ж<testing.T> tΔ16) => {
+            tΔ15.Run(test.name, [GoFunc("TestMakeEvent.func10.1")] (ж<testing.T> tΔ16) => {
                 var (ev, err) = MakeEvent(new EventConfig<Task>(
                     Kind: testʗ6.kind,
                     Time: ((global::go.@internal.trace_package.Time)(int64)(42 + i)),
@@ -758,7 +764,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
 
     var checkTimeʗ14 = checkTime;
     var checkValidʗ14 = checkValid;
-    t.Run(regionˢ, (ж<testing.T> tΔ17) => {
+    t.Run(regionˢ, [GoFunc("TestMakeEvent.func11")] (ж<testing.T> tΔ17) => {
         var tests = slice<TestMakeEvent_testsᴛ6>([
             new(name: "invalid kind", kind: EventMetric, task: 1, typ: "type-1", valid: false),
             new(name: "EvUserRegionBegin", kind: EventRegionBegin, task: 2, typ: "type-2", valid: true),
@@ -772,7 +778,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
             var checkTimeʗ15 = checkTimeʗ14;
             var checkValidʗ15 = checkValidʗ14;
             var testʗ7 = test;
-            tΔ17.Run(test.name, (ж<testing.T> tΔ18) => {
+            tΔ17.Run(test.name, [GoFunc("TestMakeEvent.func11.1")] (ж<testing.T> tΔ18) => {
                 var (ev, err) = MakeEvent(new EventConfig<Region>(
                     Kind: testʗ7.kind,
                     Time: ((global::go.@internal.trace_package.Time)(int64)(42 + i)),
@@ -795,7 +801,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
 
     var checkTimeʗ16 = checkTime;
     var checkValidʗ16 = checkValid;
-    t.Run(logˢ, (ж<testing.T> tΔ19) => {
+    t.Run(logˢ, [GoFunc("TestMakeEvent.func12")] (ж<testing.T> tΔ19) => {
         var tests = slice<TestMakeEvent_testsᴛ7>([
             new(name: "invalid kind", kind: EventMetric, task: 1, category: "category-1", message: "message-1", valid: false),
             new(name: "basic", kind: EventLog, task: 2, category: "category-2", message: "message-2", valid: true)
@@ -808,7 +814,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
             var checkTimeʗ17 = checkTimeʗ16;
             var checkValidʗ17 = checkValidʗ16;
             var testʗ8 = test;
-            tΔ19.Run(test.name, (ж<testing.T> tΔ20) => {
+            tΔ19.Run(test.name, [GoFunc("TestMakeEvent.func12.1")] (ж<testing.T> tΔ20) => {
                 var (ev, err) = MakeEvent(new EventConfig<Log>(
                     Kind: testʗ8.kind,
                     Time: ((global::go.@internal.trace_package.Time)(int64)(42 + i)),
@@ -836,7 +842,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
     var checkTimeʗ18 = checkTime;
     var checkValidʗ18 = checkValid;
     var stk1ʗ3 = stk1;
-    t.Run(stackSampleˢ, (ж<testing.T> tΔ21) => {
+    t.Run(stackSampleˢ, [GoFunc("TestMakeEvent.func13")] (ж<testing.T> tΔ21) => {
         var tests = slice<TestMakeEvent_testsᴛ8>([
             new(name: "invalid kind", kind: EventMetric, stack: stk1ʗ3, valid: false),
             new(name: "basic", kind: EventStackSample, stack: stk1ʗ3, valid: true)
@@ -850,7 +856,7 @@ public static void TestMakeEvent(ж<testing.T> t) {
             var checkTimeʗ19 = checkTimeʗ18;
             var checkValidʗ19 = checkValidʗ18;
             var testʗ9 = test;
-            tΔ21.Run(test.name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ22) => {
+            tΔ21.Run(test.name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestMakeEvent.func13.1")] (ж<testing.T> tΔ22) => {
                 var (ev, err) = MakeEvent(new EventConfig<StackSample>(
                     Kind: testʗ9.kind,
                     Time: ((global::go.@internal.trace_package.Time)(int64)(42 + i)),
@@ -890,31 +896,31 @@ public static void TestPanicEvent(ж<testing.T> t) {
     ref var ev = ref heap<global::go.@internal.trace_package.Event>(syncEvent(nil, 0, 0), out var Ꮡev);
 
     var evʗ1 = ev;
-    mustPanic(t, () => {
+    mustPanic(t, [GoFunc("TestPanicEvent.func1")] () => {
         _ = evʗ1.Range();
     });
     var evʗ2 = ev;
-    mustPanic(t, () => {
+    mustPanic(t, [GoFunc("TestPanicEvent.func2")] () => {
         _ = evʗ2.Metric();
     });
     var evʗ3 = ev;
-    mustPanic(t, () => {
+    mustPanic(t, [GoFunc("TestPanicEvent.func3")] () => {
         _ = evʗ3.Log();
     });
     var evʗ4 = ev;
-    mustPanic(t, () => {
+    mustPanic(t, [GoFunc("TestPanicEvent.func4")] () => {
         _ = evʗ4.Task();
     });
     var evʗ5 = ev;
-    mustPanic(t, () => {
+    mustPanic(t, [GoFunc("TestPanicEvent.func5")] () => {
         _ = evʗ5.Region();
     });
     var evʗ6 = ev;
-    mustPanic(t, () => {
+    mustPanic(t, [GoFunc("TestPanicEvent.func6")] () => {
         _ = evʗ6.Label();
     });
     var evʗ7 = ev;
-    mustPanic(t, () => {
+    mustPanic(t, [GoFunc("TestPanicEvent.func7")] () => {
         _ = evʗ7.RangeAttributes();
     });
 }
@@ -922,18 +928,13 @@ public static void TestPanicEvent(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object failedToPanicˢ = (@string)"failed to panic"u8;
 
-internal static void mustPanic(ж<testing.T> t, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r == nil) {
-                t.Fatal(failedToPanicˢ);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void mustPanic(ж<testing.T> t, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("mustPanic.func1")] () => {
+        var r = recover(); if (r == nil) {
+            t.Fatal(failedToPanicˢ);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end trace_internal_test_package

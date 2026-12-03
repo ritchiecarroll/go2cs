@@ -28,8 +28,8 @@ using static go.maps_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("maps/iter_test.go", "iter_test.cs", "AAwYgoKCgpSCgoKClJSCyoKCgoKCgqaCgpSCgsqCgoKCgoKmgoKUgoLKgriCgoLKuO6mgriC7oKC", "77-83:1")]
-[assembly: GoPositionMap("maps/maps_test.go", "maps_test.cs", "AAwagsSCgpSClIKUgpSCuIKCupKokoKoktaCgpSClIKUgpSCuIKCpoKmgriCgoKUgoK4goKCgviCgoKClIKCgpaqgoKCgpSCgoLcooKClIKCuIKCgpSClIKClIKCyoKCgoKUgoKUgoIACQqEiJSUgoKClAAIDoIAChKC2qaCgoKmsoKUgg==", "47-47:1;126-126:1;130-130:2")]
+[assembly: GoPositionMap("maps/iter_test.go", "iter_test.cs", "AAwYgoKCgpSCgICAkIKCgpSCkIKCyoKCgoKCgqaCgICAgIKCkIKCgsqCgoKCgoKmgoCAgICCgpCCgoLKgriCgoLKuO6mgriC7oKC", "19-25:1;42-44:1;62-64:1;77-83:1")]
+[assembly: GoPositionMap("maps/maps_test.go", "maps_test.cs", "AAwagsSCgpSClIKUgpSCuIKCupKosoKoktaCgpSClIKUgpSCuIKCpoKmgriCgoKUgoK4goKCgviCgoKClIKCgpaqgoKCgpSCgoLcooKClIKCuIKCgpSClIKClIKCyoKCgoKUgoKUgoIACQqEiJSUgoKClAAIDoIAChKC2qaCgoKmsoKUgg==", "47-47:1;126-126:1;130-130:2")]
 // </GoSourcePositionMaps>
 
 namespace go;

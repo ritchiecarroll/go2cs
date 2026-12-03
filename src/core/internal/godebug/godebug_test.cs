@@ -125,18 +125,13 @@ public static void TestPanicNilRace(ж<testing.T> t) {
         return;
     }
 
-    var test = (ж<testing.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            tΔ1.Parallel();
-            defer(() => {
-                recover();
-            }, ref ᒐ);
-            throw panic(default);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+    var test = [GoFunc("TestPanicNilRace.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+        tΔ1.Parallel();
+        defer([GoFunc("TestPanicNilRace.func1.1")] () => {
+            recover();
+        }, ref ᒐ);
+        throw panic(default);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
     t.Run(oneˢ, test);
     t.Run(twoˢ, test);
 }
@@ -232,38 +227,33 @@ private static readonly @string fips140Onˢᵇ = "fips140=on"u8;
 private static ref readonly @string fips140ˢ2 => ref fips140ˢ2ᵇ;
 private static readonly @string fips140ˢ2ᵇ = "fips140="u8;
 
-public static void TestImmutable(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer((@string godebug) => {
-            os.Setenv(godebugˢ, godebug);
-        }, os.Getenv(godebugˢ), ref ᒐ);
+public static void TestImmutable(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestImmutable.func1")] (@string godebug) => {
+        os.Setenv(godebugˢ, godebug);
+    }, os.Getenv(godebugˢ), ref ᒐ);
 
-        var setting = New(fips140ˢ);
-        @string value = setting.Value();
+    var setting = New(fips140ˢ);
+    @string value = setting.Value();
 
-        os.Setenv(godebugˢ, fips140Offˢ);
-        if (setting.Value() != value) {
-            t.Errorf("Value() changed after setting GODEBUG=fips140=off");
-        }
-
-        os.Setenv(godebugˢ, fips140Onˢ);
-        if (setting.Value() != value) {
-            t.Errorf("Value() changed after setting GODEBUG=fips140=on");
-        }
-
-        os.Setenv(godebugˢ, fips140ˢ2);
-        if (setting.Value() != value) {
-            t.Errorf("Value() changed after setting GODEBUG=fips140=");
-        }
-
-        os.Setenv(godebugˢ, ""u8);
-        if (setting.Value() != value) {
-            t.Errorf("Value() changed after setting GODEBUG=");
-        }
+    os.Setenv(godebugˢ, fips140Offˢ);
+    if (setting.Value() != value) {
+        t.Errorf("Value() changed after setting GODEBUG=fips140=off");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    os.Setenv(godebugˢ, fips140Onˢ);
+    if (setting.Value() != value) {
+        t.Errorf("Value() changed after setting GODEBUG=fips140=on");
+    }
+
+    os.Setenv(godebugˢ, fips140ˢ2);
+    if (setting.Value() != value) {
+        t.Errorf("Value() changed after setting GODEBUG=fips140=");
+    }
+
+    os.Setenv(godebugˢ, ""u8);
+    if (setting.Value() != value) {
+        t.Errorf("Value() changed after setting GODEBUG=");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end godebug_test_package

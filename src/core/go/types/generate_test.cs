@@ -24,8 +24,7 @@ using global::go.go;
 using global::go.path;
 using io = io_package;
 using static global::go.go.types_internal_test_package;
-using ꓸꓸꓸstring = Span<@string>;
-using static types_test_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class types_test_package {
 
@@ -68,7 +67,8 @@ internal static void generate(ж<testing.T> t, @string filename, bool write) {
     }
 
     // fix package name
-    @file.Name.Name = strings.ReplaceAll(@file.Name.Name, types2ˢ, typesˢ);
+    var evalᴛ1 = strings.ReplaceAll(@file.Name.Name, types2ˢ, typesˢ);
+    @file.Name.Name = evalᴛ1;
 
     // rewrite AST as needed
     var action = filemap[filename]; if (action != nil) {
@@ -105,11 +105,11 @@ internal static void generate(ж<testing.T> t, @string filename, bool write) {
     }
 }
 
-// type action is a methodless func type — rendered inline as its base delegate
+internal delegate void action(ж<ast.File> @in);
 
-internal static map<@string, Action<ж<ast.File>>> filemap = new map<@string, Action<ж<ast.File>>>{
+internal static map<@string, action> filemap = new map<@string, action>{
     ["alias.go"] = fixTokenPos,
-    ["assignments.go"] = (ж<ast.File> f) => {
+    ["assignments.go"] = [GoFunc("init.func1")] (ж<ast.File> f) => {
         renameImportPath(f, @"""cmd/compile/internal/syntax""->""go/ast""");
         renameSelectorExprs(f, "syntax.Name->ast.Ident", "ident.Value->ident.Name", "ast.Pos->token.Pos"); // must happen before renaming identifiers
         renameIdents(f, "syntax->ast", "poser->positioner", "nopos->noposn");
@@ -117,14 +117,14 @@ internal static map<@string, Action<ж<ast.File>>> filemap = new map<@string, Ac
     ["array.go"] = default,
     ["api_predicates.go"] = default,
     ["basic.go"] = default,
-    ["builtins.go"] = (ж<ast.File> f) => {
+    ["builtins.go"] = [GoFunc("init.func2")] (ж<ast.File> f) => {
         renameImportPath(f, @"""cmd/compile/internal/syntax""->""go/ast""");
         renameIdents(f, "syntax->ast");
         renameSelectors(f, "ArgList->Args");
         fixSelValue(f);
         fixAtPosCall(f);
     },
-    ["builtins_test.go"] = (ж<ast.File> f) => {
+    ["builtins_test.go"] = [GoFunc("init.func3")] (ж<ast.File> f) => {
         renameImportPath(f, @"""cmd/compile/internal/syntax""->""go/ast""", @"""cmd/compile/internal/types2""->""go/types""");
         renameSelectorExprs(f, "syntax.Name->ast.Ident", "p.Value->p.Name"); // must happen before renaming identifiers
         renameIdents(f, "syntax->ast");
@@ -134,36 +134,36 @@ internal static map<@string, Action<ж<ast.File>>> filemap = new map<@string, Ac
     ["context.go"] = default,
     ["context_test.go"] = default,
     ["conversions.go"] = default,
-    ["cycles.go"] = (ж<ast.File> f) => {
+    ["cycles.go"] = [GoFunc("init.func4")] (ж<ast.File> f) => {
         renameImportPath(f, @"""cmd/compile/internal/syntax""->""go/ast""");
         renameSelectorExprs(f, "syntax.Name->ast.Ident", "rhs.Value->rhs.Name");
         renameSelectors(f, "Trace->_Trace");
     },
-    ["errors_test.go"] = (ж<ast.File> f) => {
+    ["errors_test.go"] = [GoFunc("init.func5")] (ж<ast.File> f) => {
         renameIdents(f, "nopos->noposn");
     },
     ["errsupport.go"] = default,
     ["gccgosizes.go"] = default,
-    ["gcsizes.go"] = (ж<ast.File> f) => {
+    ["gcsizes.go"] = [GoFunc("init.func6")] (ж<ast.File> f) => {
         renameIdents(f, "IsSyncAtomicAlign64->_IsSyncAtomicAlign64");
     },
-    ["hilbert_test.go"] = (ж<ast.File> f) => {
+    ["hilbert_test.go"] = [GoFunc("init.func7")] (ж<ast.File> f) => {
         renameImportPath(f, @"""cmd/compile/internal/types2""->""go/types""");
     },
-    ["infer.go"] = (ж<ast.File> f) => {
+    ["infer.go"] = [GoFunc("init.func8")] (ж<ast.File> f) => {
         fixTokenPos(f);
         fixInferSig(f);
     },
     ["initorder.go"] = default,
     // "initorder.go": fixErrErrorfCall, // disabled for now due to unresolved error_ use implications for gopls
-    ["instantiate.go"] = (ж<ast.File> f) => {
+    ["instantiate.go"] = [GoFunc("init.func9")] (ж<ast.File> f) => {
         fixTokenPos(f);
         fixCheckErrorfCall(f);
     },
-    ["instantiate_test.go"] = (ж<ast.File> f) => {
+    ["instantiate_test.go"] = [GoFunc("init.func10")] (ж<ast.File> f) => {
         renameImportPath(f, @"""cmd/compile/internal/types2""->""go/types""");
     },
-    ["literals.go"] = (ж<ast.File> f) => {
+    ["literals.go"] = [GoFunc("init.func11")] (ж<ast.File> f) => {
         insertImportPath(f, @"""go/token""");
         renameImportPath(f, @"""cmd/compile/internal/syntax""->""go/ast""");
         renameSelectorExprs(f,
@@ -175,23 +175,23 @@ internal static map<@string, Action<ж<ast.File>>> filemap = new map<@string, Ac
     ["lookup.go"] = fixTokenPos,
     ["main_test.go"] = default,
     ["map.go"] = default,
-    ["mono.go"] = (ж<ast.File> f) => {
+    ["mono.go"] = [GoFunc("init.func12")] (ж<ast.File> f) => {
         fixTokenPos(f);
         insertImportPath(f, @"""go/ast""");
         renameSelectorExprs(f, "syntax.Expr->ast.Expr");
     },
-    ["named.go"] = (ж<ast.File> f) => {
+    ["named.go"] = [GoFunc("init.func13")] (ж<ast.File> f) => {
         fixTokenPos(f);
         renameSelectors(f, "Trace->_Trace");
     },
-    ["object.go"] = (ж<ast.File> f) => {
+    ["object.go"] = [GoFunc("init.func14")] (ж<ast.File> f) => {
         fixTokenPos(f);
         renameIdents(f, "NewTypeNameLazy->_NewTypeNameLazy");
     },
     // TODO(gri) needs adjustments for TestObjectString - disabled for now
     // "object_test.go": func(f *ast.File) { renameImportPath(f, `"cmd/compile/internal/types2"->"go/types"`) },
     ["objset.go"] = default,
-    ["operand.go"] = (ж<ast.File> f) => {
+    ["operand.go"] = [GoFunc("init.func15")] (ж<ast.File> f) => {
         insertImportPath(f, @"""go/token""");
         renameImportPath(f, @"""cmd/compile/internal/syntax""->""go/ast""");
         renameSelectorExprs(f,
@@ -204,27 +204,27 @@ internal static map<@string, Action<ж<ast.File>>> filemap = new map<@string, Ac
     ["package.go"] = default,
     ["pointer.go"] = default,
     ["predicates.go"] = default,
-    ["range.go"] = (ж<ast.File> f) => {
+    ["range.go"] = [GoFunc("init.func16")] (ж<ast.File> f) => {
         renameImportPath(f, @"""cmd/compile/internal/syntax""->""go/ast""");
         renameSelectorExprs(f, "syntax.Name->ast.Ident", "syntax.ForStmt->ast.RangeStmt", "ident.Value->ident.Name"); // must happen before renaming identifiers
         renameIdents(f, "syntax->ast", "poser->positioner");
     },
-    ["recording.go"] = (ж<ast.File> f) => {
+    ["recording.go"] = [GoFunc("init.func17")] (ж<ast.File> f) => {
         renameImportPath(f, @"""cmd/compile/internal/syntax""->""go/ast""");
         renameSelectorExprs(f, "syntax.Name->ast.Ident"); // must happen before renaming identifiers
         renameIdents(f, "syntax->ast");
         fixAtPosCall(f);
     },
-    ["scope.go"] = (ж<ast.File> f) => {
+    ["scope.go"] = [GoFunc("init.func18")] (ж<ast.File> f) => {
         fixTokenPos(f);
         renameIdents(f, "InsertLazy->_InsertLazy");
     },
     ["selection.go"] = default,
-    ["sizes.go"] = (ж<ast.File> f) => {
+    ["sizes.go"] = [GoFunc("init.func19")] (ж<ast.File> f) => {
         renameIdents(f, "IsSyncAtomicAlign64->_IsSyncAtomicAlign64");
     },
     ["slice.go"] = default,
-    ["subst.go"] = (ж<ast.File> f) => {
+    ["subst.go"] = [GoFunc("init.func20")] (ж<ast.File> f) => {
         fixTokenPos(f);
         renameSelectors(f, "Trace->_Trace");
     },
@@ -232,7 +232,7 @@ internal static map<@string, Action<ж<ast.File>>> filemap = new map<@string, Ac
     ["termlist_test.go"] = default,
     ["tuple.go"] = default,
     ["typelists.go"] = default,
-    ["typeset.go"] = (ж<ast.File> f) => {
+    ["typeset.go"] = [GoFunc("init.func21")] (ж<ast.File> f) => {
         fixTokenPos(f);
         renameSelectors(f, "Trace->_Trace");
     },
@@ -244,7 +244,7 @@ internal static map<@string, Action<ж<ast.File>>> filemap = new map<@string, Ac
     ["unify.go"] = fixSprintf,
     ["universe.go"] = fixGlobalTypVarDecl,
     ["util_test.go"] = fixTokenPos,
-    ["validtype.go"] = (ж<ast.File> f) => {
+    ["validtype.go"] = [GoFunc("init.func22")] (ж<ast.File> f) => {
         fixTokenPos(f);
         renameSelectors(f, "Trace->_Trace");
     }
@@ -271,10 +271,8 @@ internal static renameMap makeRenameMap(params ꓸꓸꓸstring renamesʗp) {
     return m;
 }
 
-} partial class types_testᴛrenameMap {
-
 // rename renames the given string s if a corresponding rename exists in m.
-internal static void rename(this renameMap m, ж<@string> Ꮡs) {
+internal static void rename⁔(/*this*/ renameMap m, ж<@string> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     var (r, ok) = m[s, ꟷ]; if (ok) {
@@ -284,7 +282,7 @@ internal static void rename(this renameMap m, ж<@string> Ꮡs) {
 
 // renameSel renames a selector expression of the form a.x to b.x (where a, b are identifiers)
 // if m contains the ("a.x" : "b.y") key-value pair.
-internal static void renameSel(this renameMap m, ж<ast.SelectorExpr> Ꮡn) {
+internal static void renameSel⁔(/*this*/ renameMap m, ж<ast.SelectorExpr> Ꮡn) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     var (a, _) = n.X._<ж<ast.Ident>>(ᐧ); if (a != nil) {
@@ -300,16 +298,14 @@ internal static void renameSel(this renameMap m, ж<ast.SelectorExpr> Ꮡn) {
     }
 }
 
-} partial class types_test_package {
-
 // renameIdents renames identifiers: each renames entry is of the form "from->to".
 // Note: This doesn't change the use of the identifiers in comments.
 internal static void renameIdents(ж<ast.File> f, params ꓸꓸꓸstring renamesʗp) {
-    var renames = renamesʗp.sslice();
+    var renames = renamesʗp;
 
     var m = makeRenameMap(renames.ꓸꓸꓸ);
     var mʗ1 = m;
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("renameIdents.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.Ident> nΔ1: {
             mʗ1.rename(nΔ1.ᏑName);
@@ -321,11 +317,11 @@ internal static void renameIdents(ж<ast.File> f, params ꓸꓸꓸstring renames
 
 // renameSelectors is like renameIdents but only looks at selectors.
 internal static void renameSelectors(ж<ast.File> f, params ꓸꓸꓸstring renamesʗp) {
-    var renames = renamesʗp.sslice();
+    var renames = renamesʗp;
 
     var m = makeRenameMap(renames.ꓸꓸꓸ);
     var mʗ1 = m;
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("renameSelectors.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.SelectorExpr> nΔ1: {
             mʗ1.rename(nΔ1.Sel.ᏑName);
@@ -338,11 +334,11 @@ internal static void renameSelectors(ж<ast.File> f, params ꓸꓸꓸstring rena
 // renameSelectorExprs is like renameIdents but only looks at selector expressions.
 // Each renames entry must be of the form "x.a->y.b".
 internal static void renameSelectorExprs(ж<ast.File> f, params ꓸꓸꓸstring renamesʗp) {
-    var renames = renamesʗp.sslice();
+    var renames = renamesʗp;
 
     var m = makeRenameMap(renames.ꓸꓸꓸ);
     var mʗ1 = m;
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("renameSelectorExprs.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.SelectorExpr> nΔ1: {
             mʗ1.renameSel(nΔ1);
@@ -354,11 +350,11 @@ internal static void renameSelectorExprs(ж<ast.File> f, params ꓸꓸꓸstring 
 
 // renameImportPath is like renameIdents but renames import paths.
 internal static void renameImportPath(ж<ast.File> f, params ꓸꓸꓸstring renamesʗp) {
-    var renames = renamesʗp.sslice();
+    var renames = renamesʗp;
 
     var m = makeRenameMap(renames.ꓸꓸꓸ);
     var mʗ1 = m;
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("renameImportPath.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.ImportSpec> nΔ1: {
             if (nΔ1.Path.Kind != token.STRING) {
@@ -378,7 +374,8 @@ internal static void insertImportPath(ж<ast.File> Ꮡf, @string path) {
 
     foreach (var (_, d) in range(f.Decls)) {
         var (g, _) = d._<ж<ast.GenDecl>>(ᐧ); if (g != nil && g.Tok == token.IMPORT) {
-            g.Specs = append(g.Specs, (ast.Spec)(new ast.ImportSpecжSpec(Ꮡ(new ast.ImportSpec(Path: Ꮡ(new ast.BasicLit(ValuePos: g.End(), Kind: token.STRING, Value: path)))))));
+            var evalᴛ1 = g.End();
+            g.Specs = append(g.Specs, (ast.Spec)(new ast.ImportSpecжSpec(Ꮡ(new ast.ImportSpec(Path: Ꮡ(new ast.BasicLit(ValuePos: evalᴛ1, Kind: token.STRING, Value: path)))))));
             return;
         }
     }
@@ -390,7 +387,7 @@ internal static void insertImportPath(ж<ast.File> Ꮡf, @string path) {
 internal static void fixTokenPos(ж<ast.File> f) {
     var m = makeRenameMap(@"""cmd/compile/internal/syntax""->""go/token""", "syntax.Pos->token.Pos", "IsKnown->IsValid");
     var mʗ1 = m;
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("fixTokenPos.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.ImportSpec> nΔ1: {
             // rewrite import path "cmd/compile/internal/syntax" to "go/token"
@@ -419,7 +416,7 @@ internal static void fixTokenPos(ж<ast.File> f) {
 
 // fixSelValue updates the selector x.Sel.Value to x.Sel.Name.
 internal static void fixSelValue(ж<ast.File> f) {
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("fixSelValue.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.SelectorExpr> nΔ1: {
             if (nΔ1.Sel.Name == "Value"u8) {
@@ -438,14 +435,16 @@ internal static void fixSelValue(ж<ast.File> f) {
 // as first argument, renames the argument from "pos" to "posn", and updates a few internal uses of
 // "pos" to "posn" and "posn.Pos()" respectively.
 internal static void fixInferSig(ж<ast.File> f) {
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("fixInferSig.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.FuncDecl> nΔ1: {
             if (nΔ1.Name.Name == "infer"u8) {
                 // rewrite (pos token.Pos, ...) to (posn positioner, ...)
                 var par = nΔ1.Type.Params.List[0];
                 if (len(par.Names) == 1 && par.Names[0].Name == "pos"u8) {
-                    par.Names[0] = newIdent(par.Names[0].Pos(), "posn");
+                    var evalᴛ1 = par.Names[0].Pos();
+                    var evalᴛ2 = newIdent(evalᴛ1, "posn");
+                    par.Names[0] = evalᴛ2;
                     par.Type = new ast.IdentжExpr(newIdent(par.Type.Pos(), "positioner"));
                     return true;
                 }
@@ -497,7 +496,7 @@ internal static void fixInferSig(ж<ast.File> f) {
 // fixAtPosCall updates calls of the form atPos(x) to x.Pos() in argument lists of (check).dump calls.
 // TODO(gri) can we avoid this and just use atPos consistently in go/types and types2?
 internal static void fixAtPosCall(ж<ast.File> f) {
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("fixAtPosCall.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.CallExpr> nΔ1: {
             var (selx, _) = nΔ1.Fun._<ж<ast.SelectorExpr>>(ᐧ); if (selx != nil && selx.Sel.Name == "dump"u8) {
@@ -506,7 +505,8 @@ internal static void fixAtPosCall(ж<ast.File> f) {
                         // rewrite xxx.dump(..., atPos(x), ...) to xxx.dump(..., x.Pos(), ...)
                         if (isIdent(call.Fun, "atPos")) {
                             ref var pos = ref heap<token.Pos>(call.Args[0].Pos(), out var Ꮡpos);
-                            var fun = Ꮡ(new ast.SelectorExpr(X: call.Args[0], Sel: newIdent(pos, "Pos")));
+                            var evalᴛ1 = newIdent(pos, "Pos");
+                            var fun = Ꮡ(new ast.SelectorExpr(X: call.Args[0], Sel: evalᴛ1));
                             nΔ1.Args[i] = new ast.CallExprжExpr(Ꮡ(new ast.CallExpr(Fun: new ast.SelectorExprжExpr(fun), Lparen: pos, Rparen: pos)));
                             return false;
                         }
@@ -527,7 +527,7 @@ private static readonly @string posˢᵇ = "Pos"u8;
 
 // fixErrErrorfCall updates calls of the form err.addf(obj, ...) to err.addf(obj.Pos(), ...).
 internal static void fixErrErrorfCall(ж<ast.File> f) {
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("fixErrErrorfCall.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.CallExpr> nΔ1: {
             var (selx, _) = nΔ1.Fun._<ж<ast.SelectorExpr>>(ᐧ); if (selx != nil) {
@@ -554,7 +554,7 @@ internal static void fixErrErrorfCall(ж<ast.File> f) {
 
 // fixCheckErrorfCall updates calls of the form check.errorf(pos, ...) to check.errorf(atPos(pos), ...).
 internal static void fixCheckErrorfCall(ж<ast.File> f) {
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("fixCheckErrorfCall.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.CallExpr> nΔ1: {
             var (selx, _) = nΔ1.Fun._<ж<ast.SelectorExpr>>(ᐧ); if (selx != nil) {
@@ -583,7 +583,7 @@ internal static void fixCheckErrorfCall(ж<ast.File> f) {
 // (in types2 we use an array for efficiency, in go/types it's a slice and we
 // cannot change that).
 internal static void fixGlobalTypVarDecl(ж<ast.File> f) {
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("fixGlobalTypVarDecl.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.ValueSpec> nΔ1: {
             // rewrite type Typ = [...]Type{...} to type Typ = []Type{...}
@@ -599,12 +599,14 @@ internal static void fixGlobalTypVarDecl(ж<ast.File> f) {
 
 // fixSprintf adds an extra nil argument for the *token.FileSet parameter in sprintf calls.
 internal static void fixSprintf(ж<ast.File> f) {
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("fixSprintf.func1")] (ast.Node n) => {
         switch (n.type()) {
         case ж<ast.CallExpr> nΔ1: {
             if (isIdent(nΔ1.Fun, "sprintf") && len(nΔ1.Args) >= 4) {
                 /* ... args */
-                nΔ1.Args = insert(nΔ1.Args, 1, new ast.IdentжExpr(newIdent(nΔ1.Args[1].Pos(), "nil")));
+                var evalᴛ1 = nΔ1.Args[1].Pos();
+                var evalᴛ2 = newIdent(evalᴛ1, "nil");
+                nΔ1.Args = insert(nΔ1.Args, 1, new ast.IdentжExpr(evalᴛ2));
                 return false;
             }
             break;

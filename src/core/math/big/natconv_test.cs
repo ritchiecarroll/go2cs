@@ -77,17 +77,12 @@ internal static slice<strTestsᴛ1> strTests = [
 public static void TestString(ж<testing.T> t) {
     // test invalid base explicitly
     @string panicStr = default;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                panicStr = recover()._<@string>();
-            }, ref ᒐ);
-            natOne.utoa(1);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestString.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestString.func1.1")] () => {
+            panicStr = recover()._<@string>();
+        }, ref ᒐ);
+        natOne.utoa(1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     if (panicStr != "invalid base"u8) {
         t.Errorf("expected panic for invalid base");
     }
@@ -280,7 +275,7 @@ public static partial void TestScanPiParallel(ж<testing.T> t) {
     var c = new channel<nint>(0);
     for (nint i = 0; i < n; i++) {
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("TestScanPiParallel.func1")] () => {
             TestScanPi(t);
             cʗ1.ᐸꟷ(0);
         });
@@ -306,91 +301,81 @@ public static void BenchmarkStringPiParallel(ж<testing.B> b) {
         throw panic("benchmark incorrect: conversion failed");
     }
     var xʗ1 = x;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkStringPiParallel.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             xʗ1.utoa(10);
         }
     });
 }
 
-public static void BenchmarkScan(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void BenchmarkScan(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        UntypedInt x = 9; // avoid tested bases, in case runs of 0s are handled specially
-        foreach (var (_, @base) in range(slice<nint>([2, 8, 10, 16]))) {
-            foreach (var (_, y) in range(slice<global::go.math.big_package.Word>([10, 100, 1000, 10000, 100000]))) {
-                if (isRaceBuilder && y > 1000) {
-                    continue;
-                }
-                var stkʗ2 = stk;
-                b.Run(fmt.Sprintf("%d/Base%d"u8, y, @base), (ж<testing.B> bΔ1) => {
-                    bΔ1.StopTimer();
-                    global::go.math.big_package.nat z = default;
-                    z = z.expWW(stkʗ2, x, y);
-
-                    var s = z.utoa(@base);
-                    var t = itoa(z, @base); if (!bytes.Equal(s, t)) {
-                        bΔ1.Fatalf("scanning: got %s; want %s", s, t);
-                    }
-                    bΔ1.StartTimer();
-
-                    for (nint i = 0; i < (~bΔ1).N; i++) {
-                        z.scan(new big_test_package.bytes_ReaderжByteScanner(bytes.NewReader(s)), @base, false);
-                    }
-                });
+    UntypedInt x = 9; // avoid tested bases, in case runs of 0s are handled specially
+    foreach (var (_, @base) in range(slice<nint>([2, 8, 10, 16]))) {
+        foreach (var (_, y) in range(slice<global::go.math.big_package.Word>([10, 100, 1000, 10000, 100000]))) {
+            if (isRaceBuilder && y > 1000) {
+                continue;
             }
+            var stkʗ2 = stk;
+            b.Run(fmt.Sprintf("%d/Base%d"u8, y, @base), [GoFunc("BenchmarkScan.func1")] (ж<testing.B> bΔ1) => {
+                bΔ1.StopTimer();
+                global::go.math.big_package.nat z = default;
+                z = z.expWW(stkʗ2, x, y);
+
+                var s = z.utoa(@base);
+                var t = itoa(z, @base); if (!bytes.Equal(s, t)) {
+                    bΔ1.Fatalf("scanning: got %s; want %s", s, t);
+                }
+                bΔ1.StartTimer();
+
+                for (nint i = 0; i < (~bΔ1).N; i++) {
+                    z.scan(new big_test_package.bytes_ReaderжByteScanner(bytes.NewReader(s)), @base, false);
+                }
+            });
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void BenchmarkString(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void BenchmarkString(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        UntypedInt x = 10;
-        foreach (var (_, @base) in range(slice<nint>([2, 8, 10, 16]))) {
-            foreach (var (_, y) in range(slice<global::go.math.big_package.Word>([10, 100, 1000, 10000, 100000]))) {
-                if (isRaceBuilder && y > 1000) {
-                    continue;
-                }
-                var stkʗ2 = stk;
-                b.Run(fmt.Sprintf("%d/Base%d"u8, y, @base), (ж<testing.B> bΔ1) => {
-                    bΔ1.StopTimer();
-                    global::go.math.big_package.nat z = default;
-                    z = z.expWW(stkʗ2, x, y);
-                    z.utoa(@base); // warm divisor cache
-                    bΔ1.StartTimer();
-
-                    for (nint i = 0; i < (~bΔ1).N; i++) {
-                        _ = z.utoa(@base);
-                    }
-                });
+    UntypedInt x = 10;
+    foreach (var (_, @base) in range(slice<nint>([2, 8, 10, 16]))) {
+        foreach (var (_, y) in range(slice<global::go.math.big_package.Word>([10, 100, 1000, 10000, 100000]))) {
+            if (isRaceBuilder && y > 1000) {
+                continue;
             }
+            var stkʗ2 = stk;
+            b.Run(fmt.Sprintf("%d/Base%d"u8, y, @base), [GoFunc("BenchmarkString.func1")] (ж<testing.B> bΔ1) => {
+                bΔ1.StopTimer();
+                global::go.math.big_package.nat z = default;
+                z = z.expWW(stkʗ2, x, y);
+                z.utoa(@base); // warm divisor cache
+                bΔ1.StartTimer();
+
+                for (nint i = 0; i < (~bΔ1).N; i++) {
+                    _ = z.utoa(@base);
+                }
+            });
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkLeafSize(ж<testing.B> b) {
     for (nint nᴛ1 = 0; nᴛ1 <= 16; nᴛ1++) {
         var n = nᴛ1;
-        b.Run(fmt.Sprint(n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(n), [GoFunc("BenchmarkLeafSize.func1")] (ж<testing.B> bΔ1) => {
             LeafSizeHelper(bΔ1, 10, n);
         });
     }
     // Try some large lengths
     foreach (var (_, n) in range(slice<nint>([32, 64]))) {
-        b.Run(fmt.Sprint(n), (ж<testing.B> bΔ2) => {
+        b.Run(fmt.Sprint(n), [GoFunc("BenchmarkLeafSize.func2")] (ж<testing.B> bΔ2) => {
             LeafSizeHelper(bΔ2, 10, n);
         });
     }
@@ -435,33 +420,28 @@ internal static void resetTable(slice<global::go.math.big_package.divisor> table
     }
 }
 
-public static void TestStringPowers(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void TestStringPowers(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        global::go.math.big_package.Word p = default;
-        for (nint b = 2; b <= 16; b++) {
-            for (p = 0; p <= 512; p++) {
-                if (testing.Short() && p > 10) {
-                    break;
-                }
-                var x = ((global::go.math.big_package.nat)default).expWW(stk, (global::go.math.big_package.Word)(nuint)b, p);
-                var xs = x.utoa(b);
-                var xs2 = itoa(x, b);
-                if (!bytes.Equal(xs, xs2)) {
-                    t.Errorf("failed at %d ** %d in base %d: %s != %s", b, p, b, xs, xs2);
-                }
-            }
-            if (b >= 3 && testing.Short()) {
+    global::go.math.big_package.Word p = default;
+    for (nint b = 2; b <= 16; b++) {
+        for (p = 0; p <= 512; p++) {
+            if (testing.Short() && p > 10) {
                 break;
             }
+            var x = ((global::go.math.big_package.nat)default).expWW(stk, (global::go.math.big_package.Word)(nuint)b, p);
+            var xs = x.utoa(b);
+            var xs2 = itoa(x, b);
+            if (!bytes.Equal(xs, xs2)) {
+                t.Errorf("failed at %d ** %d in base %d: %s != %s", b, p, b, xs, xs2);
+            }
+        }
+        if (b >= 3 && testing.Short()) {
+            break;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end big_internal_test_package

@@ -169,7 +169,7 @@ public static void TestExhaustive(ж<testing.T> t) {
         n = 4;
     }
     var resʗ1 = res;
-    everySequence(""u8, "0A \r\n=", n, [MethodImpl(MethodImplOptions.NoInlining)] (@string s) => {
+    everySequence(""u8, "0A \r\n=", n, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestExhaustive.func1")] (@string s) => {
         if (strings.HasSuffix(s, "=") || strings.Contains(s, "==")) {
             return;
         }
@@ -204,7 +204,8 @@ public static void TestExhaustive(ж<testing.T> t) {
         }
         if (useQprint.Value) {
             var cmd = exec.Command(qprintˢ, "-d");
-            cmd.Stdin = new quotedprintable_test_package.strings_ReaderжReader(strings.NewReader(s));
+            var evalᴛ1 = strings.NewReader(s);
+            cmd.Stdin = new quotedprintable_test_package.strings_ReaderжReader(evalᴛ1);
             var (stderr, errΔ1) = cmd.StderrPipe();
             if (errΔ1 != nil) {
                 throw panic(errΔ1);
@@ -213,11 +214,12 @@ public static void TestExhaustive(ж<testing.T> t) {
             var cmdʗ1 = cmd;
             var qpresʗ1 = qpres;
             var stderrʗ1 = stderr;
-            goǃ(() => {
+            goǃ([GoFunc("TestExhaustive.func1.1")] () => {
                 var br = bufio.NewReader(stderrʗ1);
                 var (sΔ1, _) = br.ReadString((byte)'\n');
                 if (sΔ1 != ""u8) {
-                    qpresʗ1.ᐸꟷ(errors.New(sΔ1));
+                    var evalᴛ2 = errors.New(sΔ1);
+                    qpresʗ1.ᐸꟷ(evalᴛ2);
                     if (cmdʗ1.Process != nil) {
                         // It can get stuck on invalid input, like:
                         // echo -n "0000= " | qprint -d
@@ -227,7 +229,7 @@ public static void TestExhaustive(ж<testing.T> t) {
             });
             var cmdʗ2 = cmd;
             var qpresʗ2 = qpres;
-            goǃ(() => {
+            goǃ([GoFunc("TestExhaustive.func1.2")] () => {
                 var (wantΔ1, errΔ2) = cmdʗ2.Output();
                 if (errΔ2 == nil) {
                     qpresʗ2.ᐸꟷ(wantΔ1);
@@ -239,7 +241,8 @@ public static void TestExhaustive(ж<testing.T> t) {
             case 0 when qpresᴛ1.ꟷᐳ(out var gotΔ1): {
                 var (wantΔ2, ok) = gotΔ1._<slice<byte>>(ᐧ); if (ok) {
                     if (((@string)wantΔ2) != Ꮡbuf.Value.String()) {
-                        t.Errorf("go decode(%q) = %q; qprint = %q", s, wantΔ2, Ꮡbuf.Value.String());
+                        var evalᴛ3 = Ꮡbuf.Value.String();
+                        t.Errorf("go decode(%q) = %q; qprint = %q", s, wantΔ2, evalᴛ3);
                     }
                 } else {
                     t.Logf("qprint -d(%q) = %v", s, gotΔ1);

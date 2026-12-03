@@ -107,10 +107,10 @@ public static void TestReadFile(ж<testing.T> t) {
     }
 
     // Keep in sync with src/cmd/go/internal/work/init.go:buildModeInit.
-    @string badmode(@string goos, @string goarch, @string buildmode) => fmt.Sprintf("-buildmode=%s not supported on %s/%s"u8, buildmode, goos, goarch);
+    [GoFunc("TestReadFile.func1")] @string badmode(@string goos, @string goarch, @string buildmode) => fmt.Sprintf("-buildmode=%s not supported on %s/%s"u8, buildmode, goos, goarch);
 
     var badmodeʗ1 = badmode;
-    var buildWithModules = @string (ж<testing.T> tΔ1, @string goos, @string goarch, @string buildmode) => {
+    var buildWithModules = [GoFunc("TestReadFile.func2")] @string (ж<testing.T> tΔ1, @string goos, @string goarch, @string buildmode) => {
         @string dir = tΔ1.TempDir();
         @string gomodPath = filepath.Join(dir, goModˢ);
         var gomodData = slice<byte>("module example.com/m\ngo 1.18\n"u8);
@@ -144,7 +144,7 @@ public static void TestReadFile(ж<testing.T> t) {
     };
 
     var badmodeʗ2 = badmode;
-    var buildWithGOPATH = @string (ж<testing.T> tΔ2, @string goos, @string goarch, @string buildmode) => {
+    var buildWithGOPATH = [GoFunc("TestReadFile.func3")] @string (ж<testing.T> tΔ2, @string goos, @string goarch, @string buildmode) => {
         @string gopathDir = tΔ2.TempDir();
         @string pkgDir = filepath.Join(gopathDir, srcExampleComMˢ);
         {
@@ -176,7 +176,7 @@ public static void TestReadFile(ж<testing.T> t) {
         return outPath;
     };
 
-    void damageBuildInfo(ж<testing.T> tΔ3, @string name) {
+    [GoFunc("TestReadFile.func4")] void damageBuildInfo(ж<testing.T> tΔ3, @string name) {
         var (data, err) = os.ReadFile(name);
         if (err != nil) {
             tΔ3.Fatal(err);
@@ -191,7 +191,7 @@ public static void TestReadFile(ж<testing.T> t) {
         }
     }
 
-    void damageStringLen(ж<testing.T> tΔ4, @string name) {
+    [GoFunc("TestReadFile.func5")] void damageStringLen(ж<testing.T> tΔ4, @string name) {
         var (data, err) = os.ReadFile(name);
         if (err != nil) {
             tΔ4.Fatal(err);
@@ -211,13 +211,13 @@ public static void TestReadFile(ж<testing.T> t) {
     var buildRe = regexp.MustCompile(mBuildˢ);
     var buildReʗ1 = buildRe;
     var goVersionReʗ1 = goVersionRe;
-    @string cleanOutputForComparison(@string got) {
+    [GoFunc("TestReadFile.func6")] @string cleanOutputForComparison(@string got) {
         // Remove or replace anything that might depend on the test's environment
         // so we can check the output afterward with a string comparison.
         // We'll remove all build lines except the compiler, just to make sure
         // build lines are included.
         got = goVersionReʗ1.ReplaceAllString(got, goGoversionˢ);
-        got = buildReʗ1.ReplaceAllStringFunc(got, (@string match) => {
+        got = buildReʗ1.ReplaceAllStringFunc(got, [GoFunc("TestReadFile.func6.1")] (@string match) => {
             if (strings.HasPrefix(match, buildCompilerˢ)) {
                 return match;
             }
@@ -236,15 +236,15 @@ public static void TestReadFile(ж<testing.T> t) {
 
             var buildWithGOPATHʗ1 = buildWithGOPATH;
             var damageBuildInfoʗ2 = damageBuildInfo;
-    var cases = slice<TestReadFile_cases>([
+    var cases = new TestReadFile_cases[]{
         new(
             name: "doesnotexist",
-            build: (ж<testing.T> tΔ5, @string goos, @string goarch, @string buildmode) => doesnotexistTxtˢ,
+            build: [GoFunc("TestReadFile.func7")] (ж<testing.T> tΔ5, @string goos, @string goarch, @string buildmode) => doesnotexistTxtˢ,
             wantErr: "doesnotexist"
         ),
         new(
             name: "empty",
-            build: (ж<testing.T> tΔ6, @string _Δp1, @string _Δp2, @string _Δp3) => {
+            build: [GoFunc("TestReadFile.func8")] (ж<testing.T> tΔ6, @string _Δp1, @string _Δp2, @string _Δp3) => {
                 @string dir = tΔ6.TempDir();
                 @string name = filepath.Join(dir, emptyˢ);
                 var err = os.WriteFile(name, default, 438); if (err != nil) {
@@ -261,7 +261,7 @@ public static void TestReadFile(ж<testing.T> t) {
         ),
         new(
             name: "invalid_modules",
-            build: (ж<testing.T> tΔ7, @string goos, @string goarch, @string buildmode) => {
+            build: [GoFunc("TestReadFile.func9")] (ж<testing.T> tΔ7, @string goos, @string goarch, @string buildmode) => {
                 @string name = buildWithModulesʗ1(tΔ7, goos, goarch, buildmode);
                 damageBuildInfoʗ1(tΔ7, name);
                 return name;
@@ -270,7 +270,7 @@ public static void TestReadFile(ж<testing.T> t) {
         ),
         new(
             name: "invalid_str_len",
-            build: (ж<testing.T> tΔ8, @string goos, @string goarch, @string buildmode) => {
+            build: [GoFunc("TestReadFile.func10")] (ж<testing.T> tΔ8, @string goos, @string goarch, @string buildmode) => {
                 @string name = buildWithModulesʗ2(tΔ8, goos, goarch, buildmode);
                 damageStringLenʗ1(tΔ8, name);
                 return name;
@@ -284,14 +284,14 @@ public static void TestReadFile(ж<testing.T> t) {
         ),
         new(
             name: "invalid_gopath",
-            build: (ж<testing.T> tΔ9, @string goos, @string goarch, @string buildmode) => {
+            build: [GoFunc("TestReadFile.func11")] (ж<testing.T> tΔ9, @string goos, @string goarch, @string buildmode) => {
                 @string name = buildWithGOPATHʗ1(tΔ9, goos, goarch, buildmode);
                 damageBuildInfoʗ2(tΔ9, name);
                 return name;
             },
             wantErr: "not a Go executable"
         )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(platforms)) {
         ref var p = ref heap(new TestReadFile_platform(), out var Ꮡp);
@@ -302,7 +302,7 @@ public static void TestReadFile(ж<testing.T> t) {
         var cleanOutputForComparisonʗ1 = cleanOutputForComparison;
         var pʗ1 = p;
         var runtimePlatformʗ1 = runtimePlatform;
-        t.Run(p.goos + "_"u8 + p.goarch, (ж<testing.T> tΔ10) => {
+        t.Run(p.goos + "_"u8 + p.goarch, [GoFunc("TestReadFile.func12")] (ж<testing.T> tΔ10) => {
             if (pʗ1 != runtimePlatformʗ1 && !flagAll.Value) {
                 tΔ10.Skipf("skipping platforms other than %s_%s because -all was not set", runtimePlatformʗ1.goos, runtimePlatformʗ1.goarch);
             }
@@ -310,7 +310,7 @@ public static void TestReadFile(ж<testing.T> t) {
                 var casesʗ2 = casesʗ1;
                 var cleanOutputForComparisonʗ2 = cleanOutputForComparisonʗ1;
                 var pʗ2 = pʗ1;
-                tΔ10.Run(mode, (ж<testing.T> tΔ11) => {
+                tΔ10.Run(mode, [GoFunc("TestReadFile.func12.1")] (ж<testing.T> tΔ11) => {
                     foreach (var (_, vᴛ2) in range(casesʗ2)) {
                         ref var tc = ref heap(new TestReadFile_cases(), out var Ꮡtc);
                         tc = vᴛ2;
@@ -318,7 +318,7 @@ public static void TestReadFile(ж<testing.T> t) {
                         var cleanOutputForComparisonʗ3 = cleanOutputForComparisonʗ2;
                         var pʗ3 = pʗ2;
                         var tcʗ1 = tc;
-                        tΔ11.Run(tc.name, (ж<testing.T> tΔ12) => {
+                        tΔ11.Run(tc.name, [GoFunc("TestReadFile.func12.1.1")] (ж<testing.T> tΔ12) => {
                             tΔ12.Parallel();
                             @string name = tcʗ1.build(tΔ12, pʗ3.goos, pʗ3.goarch, mode);
                             var (info, err) = buildinfo.ReadFile(name); if (err != nil) {
@@ -407,7 +407,7 @@ public static void FuzzIssue57002(ж<testing.F> Ꮡf) {
 
     // input from issue
     f.Add(slice<byte>([0x4d, 0x5a, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x50, 0x45, 0x0, 0x0, 0x0, 0x0, 0x5, 0x0, 0x20, 0x20, 0x20, 0x20, 0x0, 0x0, 0x0, 0x0, 0x20, 0x3f, 0x0, 0x20, 0x0, 0x0, 0x20, 0x20, 0x20, 0x20, 0x20, 0xff, 0x20, 0x20, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xb, 0x20, 0x20, 0x20, 0xfc, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x9, 0x0, 0x0, 0x0, 0x20, 0x0, 0x0, 0x0, 0x20, 0x20, 0x20, 0x20, 0x20, 0xef, 0x20, 0xff, 0xbf, 0xff, 0xff, 0xff, 0xff, 0xff, 0xf, 0x0, 0x2, 0x0, 0x20, 0x0, 0x0, 0x9, 0x0, 0x4, 0x0, 0x20, 0xf6, 0x0, 0xd3, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x20, 0x1, 0x0, 0x0, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0xa, 0x20, 0xa, 0x20, 0x20, 0x20, 0xff, 0x20, 0x20, 0xff, 0x20, 0x47, 0x6f, 0x20, 0x62, 0x75, 0x69, 0x6c, 0x64, 0x69, 0x6e, 0x66, 0x3a, 0xde, 0xb5, 0xdf, 0xff, 0xff, 0xff, 0xff, 0xff, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x6, 0x7f, 0x7f, 0x7f, 0x20, 0xf4, 0xb2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0xb, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x20, 0x20, 0x0, 0x0, 0x0, 0x0, 0x5, 0x0, 0x20, 0x20, 0x20, 0x20, 0x0, 0x0, 0x0, 0x0, 0x20, 0x3f, 0x27, 0x20, 0x0, 0xd, 0x0, 0xa, 0x20, 0x20, 0x20, 0x20, 0x20, 0xff, 0x20, 0x20, 0xff, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x0, 0x20, 0x20, 0x0, 0x0, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x5c, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20]));
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> input) => {
+    Ꮡf.Fuzz([GoFunc("FuzzIssue57002.func1")] (ж<testing.T> t, slice<byte> input) => {
         buildinfo.Read(new buildinfo_test_package.bytes_ReaderжReaderAt(bytes.NewReader(input)));
     });
 }
@@ -436,13 +436,13 @@ public static void TestIssue54968(ж<testing.T> t) {
     binary.Write(new buildinfo_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new pe.FileHeader(NumberOfSections: 1));
 
     var sh = new pe.SectionHeader32(
-        Name: new uint8[]{(uint8)'t', 0}.array(8),
+        Name: array<uint8>(8, [(uint8)'t', 0]),
         SizeOfRawData: (uint32)(paddingSize + len(buildInfoMagic)),
         PointerToRawData: (uint32)buf.Len()
     );
-    sh.PointerToRawData = (uint32)(buf.Len() + binary.Size(sh));
+    sh.PointerToRawData = (uint32)(buf.Len() + binary.Size(sh.ΔClone()));
 
-    binary.Write(new buildinfo_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, sh);
+    binary.Write(new buildinfo_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, sh.ΔClone());
 
     nint start = buf.Len();
     buf.Write(bytes.Repeat([0], paddingSize + len(buildInfoMagic)));
@@ -464,7 +464,7 @@ public static void TestIssue54968(ж<testing.T> t) {
 
         var buildInfoMagicʗ1 = buildInfoMagic;
         var dataʗ1 = data;
-        t.Run(fmt.Sprintf("start_at_%d"u8, i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("start_at_%d"u8, i), [GoFunc("TestIssue54968.func1")] (ж<testing.T> tΔ1) => {
             var d = dataʗ1.slice(0, start);
             // Construct intentionally-misaligned buildInfoMagic.
             d = appendꓸꓸꓸ(d, bytes.Repeat([0], i));
@@ -500,7 +500,7 @@ public static void FuzzRead(ж<testing.F> Ꮡf) {
     }
     f.Add(notgo);
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> @in) => {
+    Ꮡf.Fuzz([GoFunc("FuzzRead.func1")] (ж<testing.T> t, slice<byte> @in) => {
         buildinfo.Read(new buildinfo_test_package.bytes_ReaderжReaderAt(bytes.NewReader(@in)));
     });
 }

@@ -175,58 +175,53 @@ internal static readonly object updateNotGivenˢ = (@string)"-update not given"u
 internal static ref readonly @string exampleTestGoˢ => ref exampleTestGoˢᵇ;
 private static readonly @string exampleTestGoˢᵇ = "example_test.go"u8;
 
-public static partial void TestUpdateExample(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (!update.Value) {
-            t.Skip(updateNotGivenˢ);
-        }
-
-        var oldStdout = os.Stdout;
-        var oldStdoutʗ1 = oldStdout;
-        defer(() => {
-            os.Stdout = oldStdoutʗ1;
-        }, ref ᒐ);
-
-        var (r, w, err) = os.Pipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        var wʗ1 = w;
-        defer(() => wʗ1.Close(), ref ᒐ);
-
-        var oldStdoutʗ2 = oldStdout;
-        var wʗ2 = w;
-        goǃ(() => {
-            os.Stdout = wʗ2;
-            Example_rand();
-            os.Stdout = oldStdoutʗ2;
-            wʗ2.Close();
-        });
-        (var @out, err) = io.ReadAll(new rand_test_package.os_FileжReader(r));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-        fmt.Fprintf(new rand_test_package.bytes_BufferжWriter(Ꮡbuf), "\t// Output:\n"u8);
-        foreach (var (_, line) in range(strings.Split((@string)@out, "\n"))) {
-            if (line != ""u8) {
-                fmt.Fprintf(new rand_test_package.bytes_BufferжWriter(Ꮡbuf), "\t// %s\n"u8, line);
-            }
-        }
-
-        replace(t, exampleTestGoˢ, buf.Bytes());
-
-        // Exit so that Example_rand cannot fail.
-        fmt.Printf("UPDATED; ignore non-zero exit status\n"u8);
-        os.Exit(1);
+public static partial void TestUpdateExample(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (!update.Value) {
+        t.Skip(updateNotGivenˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var oldStdout = os.Stdout;
+    var oldStdoutʗ1 = oldStdout;
+    defer([GoFunc("TestUpdateExample.func1")] () => {
+        os.Stdout = oldStdoutʗ1;
+    }, ref ᒐ);
+
+    var (r, w, err) = os.Pipe();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    var wʗ1 = w;
+    defer(() => wʗ1.Close(), ref ᒐ);
+
+    var oldStdoutʗ2 = oldStdout;
+    var wʗ2 = w;
+    goǃ([GoFunc("TestUpdateExample.func2")] () => {
+        os.Stdout = wʗ2;
+        Example_rand();
+        os.Stdout = oldStdoutʗ2;
+        wʗ2.Close();
+    });
+    (var @out, err) = io.ReadAll(new rand_test_package.os_FileжReader(r));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+    fmt.Fprintf(new rand_test_package.bytes_BufferжWriter(Ꮡbuf), "\t// Output:\n"u8);
+    foreach (var (_, line) in range(strings.Split((@string)@out, "\n"))) {
+        if (line != ""u8) {
+            fmt.Fprintf(new rand_test_package.bytes_BufferжWriter(Ꮡbuf), "\t// %s\n"u8, line);
+        }
+    }
+
+    replace(t, exampleTestGoˢ, buf.Bytes());
+
+    // Exit so that Example_rand cannot fail.
+    fmt.Printf("UPDATED; ignore non-zero exit status\n"u8);
+    os.Exit(1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // replace substitutes the definition text from new into the content of file.
 // The text in new is of the form

@@ -12,7 +12,6 @@ using testing = testing_package;
 using time = time_package;
 using go.net;
 using static go.net.http.cookiejar_package;
-using static cookiejar_internal_test_package;
 
 partial class cookiejar_internal_test_package {
 
@@ -28,13 +27,11 @@ internal static time.Time tNow = time.Date(2013, 1, 1, 12, 0, 0, 0, time.UTC);
 internal partial struct testPSL {
 }
 
-} partial class cookiejar_internal_testᴛtestPSL {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testPSLˢ => ref testPSLˢᵇ;
 private static readonly @string testPSLˢᵇ = "testPSL"u8;
 
-internal static @string String(this testPSL _) {
+internal static @string String⁔(/*this*/ testPSL _) {
     return testPSLˢ;
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -45,7 +42,7 @@ private static readonly @string coUkˢ2ᵇ = "co.uk"u8;
 internal static ref readonly @string comˢ => ref comˢᵇ;
 private static readonly @string comˢᵇ = "com"u8;
 
-internal static @string PublicSuffix(this testPSL _, @string d) {
+internal static @string PublicSuffix⁔(/*this*/ testPSL _, @string d) {
     if (d == "co.uk"u8 || strings.HasSuffix(d, coUkˢ)) {
         return coUkˢ2;
     }
@@ -57,8 +54,6 @@ internal static @string PublicSuffix(this testPSL _, @string d) {
     }
     return d.slice(strings.LastIndex(d, ".") + 1);
 }
-
-} partial class cookiejar_internal_test_package {
 
 // newTestJar creates an empty Jar with testPSL as the public suffix list.
 internal static ж<global::go.net.http.cookiejar_package.Jar> newTestJar() {
@@ -72,7 +67,7 @@ internal static ж<global::go.net.http.cookiejar_package.Jar> newTestJar() {
 partial struct hasDotSuffixTestsᴛ1 /*dyn*/ {
     internal @string s, suffix;
 }
-internal static array<hasDotSuffixTestsᴛ1> hasDotSuffixTests = new hasDotSuffixTestsᴛ1[]{
+internal static array<hasDotSuffixTestsᴛ1> hasDotSuffixTests = array<hasDotSuffixTestsᴛ1>([
     new("", ""),
     new("", "."),
     new("", "x"),
@@ -132,7 +127,7 @@ internal static array<hasDotSuffixTestsᴛ1> hasDotSuffixTests = new hasDotSuffi
     new("foo.com", ".org"),
     new("foo.com", "org"),
     new("foo.com", "rg")
-}.array();
+]);
 
 public static void TestHasDotSuffix(ж<testing.T> t) {
     foreach (var (_, tc) in range(hasDotSuffixTests.ΔRangeSnapshot())) {
@@ -318,7 +313,7 @@ partial struct domainAndTypeTestsᴛ1 /*dyn*/ {
     internal error wantErr;      // expected error
 }
 internal static array<domainAndTypeTestsᴛ1> domainAndTypeTests;
-internal static void initᴛdomainAndTypeTests() { domainAndTypeTests = new domainAndTypeTestsᴛ1[]{
+internal static void initᴛdomainAndTypeTests() { domainAndTypeTests = array<domainAndTypeTestsᴛ1>([
     new("www.example.com", "", "www.example.com", true, default),
     new("127.0.0.1", "", "127.0.0.1", true, default),
     new("2001:4860:0:2001::68", "", "2001:4860:0:2001::68", true, default),
@@ -344,7 +339,7 @@ internal static void initᴛdomainAndTypeTests() { domainAndTypeTests = new doma
     new("co.uk", "", "co.uk", true, default),
     new("co.uk", "co.uk", "co.uk", true, default),
     new("co.uk", ".co.uk", "co.uk", true, default)
-}.array(); }
+]); }
 
 public static void TestDomainAndType(ж<testing.T> t) {
     var jar = newTestJar();
@@ -403,10 +398,8 @@ internal partial struct query {
     internal @string want;  // the expected list of cookies (order matters)
 }
 
-} partial class cookiejar_internal_testᴛjarTest {
-
 // run runs the jarTest.
-internal static void run(this jarTest test, ж<testing.T> t, ж<global::go.net.http.cookiejar_package.Jar> Ꮡjar) {
+internal static void run⁔(/*this*/ jarTest test, ж<testing.T> t, ж<global::go.net.http.cookiejar_package.Jar> Ꮡjar) {
     ref var jar = ref Ꮡjar.DerefOrNull();
     var csᴷ = new stackAppend<@string>();
     var sᴷ = new stackAppend<@string>();
@@ -462,11 +455,9 @@ internal static void run(this jarTest test, ж<testing.T> t, ж<global::go.net.h
     }
 }
 
-} partial class cookiejar_internal_test_package {
-
 // basicsTests contains fundamental tests. Each jarTest has to be performed on
 // a fresh, empty Jar.
-internal static array<jarTest> basicsTests = new jarTest[]{
+internal static array<jarTest> basicsTests = array<jarTest>([
     new(
         "Retrieval of a plain host cookie.",
         "http://www.host.test/",
@@ -747,7 +738,7 @@ internal static array<jarTest> basicsTests = new jarTest[]{
             )
         ]
     )
-}.array();
+]);
 
 public static void TestBasics(ж<testing.T> t) {
     foreach (var (_, test) in range(basicsTests.ΔRangeSnapshot())) {
@@ -758,7 +749,7 @@ public static void TestBasics(ж<testing.T> t) {
 
 // updateAndDeleteTests contains jarTests which must be performed on the same
 // Jar.
-internal static array<jarTest> updateAndDeleteTests = new jarTest[]{
+internal static array<jarTest> updateAndDeleteTests = array<jarTest>([
     new(
         "Set initial cookies.",
         "http://www.host.test",
@@ -896,7 +887,7 @@ internal static array<jarTest> updateAndDeleteTests = new jarTest[]{
             new("http://www.google.com/foo", "")
         ]
     )
-}.array();
+]);
 
 public static void TestUpdateAndDelete(ж<testing.T> t) {
     var jar = newTestJar();
@@ -939,7 +930,7 @@ public static void TestExpiration(ж<testing.T> t) {
 
 // chromiumBasicsTests contains fundamental tests. Each jarTest has to be
 // performed on a fresh, empty Jar.
-internal static array<jarTest> chromiumBasicsTests = new jarTest[]{
+internal static array<jarTest> chromiumBasicsTests = array<jarTest>([
     new(
         "DomainWithTrailingDotTest.",
         "http://www.google.com/",
@@ -1134,7 +1125,7 @@ internal static array<jarTest> chromiumBasicsTests = new jarTest[]{
             new("http://www.google.izzle/", "")
         ]
     )
-}.array();
+]);
 
 public static void TestChromiumBasics(ж<testing.T> t) {
     foreach (var (_, test) in range(chromiumBasicsTests.ΔRangeSnapshot())) {
@@ -1145,7 +1136,7 @@ public static void TestChromiumBasics(ж<testing.T> t) {
 
 // chromiumDomainTests contains jarTests which must be executed all on the
 // same Jar.
-internal static array<jarTest> chromiumDomainTests = new jarTest[]{
+internal static array<jarTest> chromiumDomainTests = array<jarTest>([
     new(
         "Fill #1.",
         "http://www.google.izzle",
@@ -1195,7 +1186,7 @@ internal static array<jarTest> chromiumDomainTests = new jarTest[]{
         "A=B C=D E=F G=H",
         [new("http://www.google.izzle", "A=B C=D E=F G=H")]
     )
-}.array();
+]);
 
 public static void TestChromiumDomain(ж<testing.T> t) {
     var jar = newTestJar();
@@ -1205,7 +1196,7 @@ public static void TestChromiumDomain(ж<testing.T> t) {
 }
 
 // chromiumDeletionTests must be performed all on the same Jar.
-internal static array<jarTest> chromiumDeletionTests = new jarTest[]{
+internal static array<jarTest> chromiumDeletionTests = array<jarTest>([
     new(
         "Create session cookie a1.",
         "http://www.google.com",
@@ -1262,7 +1253,7 @@ internal static array<jarTest> chromiumDeletionTests = new jarTest[]{
         "",
         [new("http://www.google.com", "")]
     )
-}.array();
+]);
 
 public static void TestChromiumDeletion(ж<testing.T> t) {
     var jar = newTestJar();
@@ -1273,7 +1264,7 @@ public static void TestChromiumDeletion(ж<testing.T> t) {
 
 // domainHandlingTests tests and documents the rules for domain handling.
 // Each test must be performed on an empty new Jar.
-internal static array<jarTest> domainHandlingTests = new jarTest[]{
+internal static array<jarTest> domainHandlingTests = array<jarTest>([
     new(
         "Host cookie",
         "http://www.host.test",
@@ -1436,7 +1427,7 @@ internal static array<jarTest> domainHandlingTests = new jarTest[]{
             new("http://any.uk", "")
         ]
     )
-}.array();
+]);
 
 public static void TestDomainHandling(ж<testing.T> t) {
     foreach (var (_, test) in range(domainHandlingTests.ΔRangeSnapshot())) {

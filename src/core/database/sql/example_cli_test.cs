@@ -33,72 +33,62 @@ internal static ref readonly @string driverNameˢ => ref driverNameˢᵇ;
 private static readonly @string driverNameˢᵇ = "driver-name"u8;
 internal static readonly object unableToUseDataSourceˢ = (@string)"unable to use data source name"u8;
 
-public static partial void Example_openDBCLI() {
-    GoFrame ᒐ = default;
-    try {
-        var id = flag.Int64("id", 0, personIdToFindˢ);
-        var dsn = flag.String(dsnˢ, os.Getenv(dsnˢ2), connectionDataSourceNameˢ);
-        flag.Parse();
+public static partial void Example_openDBCLI() { GoFrame ᒐ = default; try {
+    var id = flag.Int64("id", 0, personIdToFindˢ);
+    var dsn = flag.String(dsnˢ, os.Getenv(dsnˢ2), connectionDataSourceNameˢ);
+    flag.Parse();
 
-        if (len(dsn.Value) == 0) {
-            log.Fatal(missingDsnFlagˢ);
-        }
-        if (id.Value == 0) {
-            log.Fatal(missingPersonIdˢ);
-        }
-        error err = default;
-
-        // Opening a driver typically will not attempt to connect to the database.
-        (pool, err) = Δsql.Open(driverNameˢ, dsn.Value);
-        if (err != nil) {
-            // This will not be a connection error, but a DSN parse error or
-            // another initialization error.
-            log.Fatal(unableToUseDataSourceˢ, err);
-        }
-        defer(() => pool.Close(), ref ᒐ);
-
-        pool.SetConnMaxLifetime(0);
-        pool.SetMaxIdleConns(3);
-        pool.SetMaxOpenConns(3);
-
-        var (ctx, stop) = context.WithCancel(context.Background());
-        var stopʗ1 = stop;
-        defer(() => stopʗ1(), ref ᒐ);
-
-        var appSignal = new channel<os.Signal>(3);
-        signal.Notify(appSignal.AsSendOnly(), os.Interrupt);
-
-        var appSignalʗ1 = appSignal;
-        var stopʗ2 = stop;
-        goǃ(() => {
-            ᐸꟷ(appSignalʗ1);
-            stopʗ2();
-        });
-
-        Ping(ctx);
-
-        Query(ctx, id.Value);
+    if (len(dsn.Value) == 0) {
+        log.Fatal(missingDsnFlagˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (id.Value == 0) {
+        log.Fatal(missingPersonIdˢ);
+    }
+    error err = default;
+
+    // Opening a driver typically will not attempt to connect to the database.
+    (pool, err) = Δsql.Open(driverNameˢ, dsn.Value);
+    if (err != nil) {
+        // This will not be a connection error, but a DSN parse error or
+        // another initialization error.
+        log.Fatal(unableToUseDataSourceˢ, err);
+    }
+    defer(() => pool.Close(), ref ᒐ);
+
+    pool.SetConnMaxLifetime(0);
+    pool.SetMaxIdleConns(3);
+    pool.SetMaxOpenConns(3);
+
+    var (ctx, stop) = context.WithCancel(context.Background());
+    var stopʗ1 = stop;
+    defer(() => stopʗ1(), ref ᒐ);
+
+    var appSignal = new channel<os.Signal>(3);
+    signal.Notify(appSignal.AsSendOnly(), os.Interrupt);
+
+    var appSignalʗ1 = appSignal;
+    var stopʗ2 = stop;
+    goǃ([GoFunc("Example_openDBCLI.func1")] () => {
+        ᐸꟷ(appSignalʗ1);
+        stopʗ2();
+    });
+
+    Ping(ctx);
+
+    Query(ctx, id.Value);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Ping the database to verify DSN provided by the user is valid and the
 // server accessible. If the ping fails exit the program with an error.
-public static void Ping(context.Context ctx) {
-    GoFrame ᒐ = default;
-    try {
-        (ctx, var cancel) = context.WithTimeout(ctx, 1 * time.Second);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
+public static void Ping(context.Context ctx) { GoFrame ᒐ = default; try {
+    (ctx, var cancel) = context.WithTimeout(ctx, 1 * time.Second);
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
 
-        var err = pool.PingContext(ctx); if (err != nil) {
-            log.Fatalf("unable to connect to database: %v", err);
-        }
+    var err = pool.PingContext(ctx); if (err != nil) {
+        log.Fatalf("unable to connect to database: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string selectPNameFromPeopleAsPˢ => ref selectPNameFromPeopleAsPˢᵇ;
@@ -108,22 +98,18 @@ internal static readonly object nameˢ = (@string)"name="u8;
 
 // Query the database for the information requested and prints the results.
 // If the query fails exit the program with an error.
-public static void Query(context.Context ctx, int64 id) {
-    GoFrame ᒐ = default;
-    try {
-        (ctx, var cancel) = context.WithTimeout(ctx, (time.Duration)(5000000000L));
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
+public static void Query(context.Context ctx, int64 id) { GoFrame ᒐ = default; try {
+    (ctx, var cancel) = context.WithTimeout(ctx, (time.Duration)(5000000000L));
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
 
-        ref var name = ref heap(new @string(), out var Ꮡname);
-        var err = pool.QueryRowContext(ctx, selectPNameFromPeopleAsPˢ, Δsql.Named("id", id)).Scan(Ꮡname);
-        if (err != nil) {
-            log.Fatal(unableToExecuteSearchˢ, err);
-        }
-        log.Println(nameˢ, name);
+    ref var name = ref heap(new @string(), out var Ꮡname);
+    var evalᴛ1 = Δsql.Named("id", id);
+    var err = pool.QueryRowContext(ctx, selectPNameFromPeopleAsPˢ, evalᴛ1).Scan(Ꮡname);
+    if (err != nil) {
+        log.Fatal(unableToExecuteSearchˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    log.Println(nameˢ, name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end sql_test_package

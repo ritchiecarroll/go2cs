@@ -23,44 +23,39 @@ internal static ref readonly @string valueˢ => ref valueˢᵇ;
 private static readonly @string valueˢᵇ = "value"u8;
 internal static readonly object shouldNotBeReachedˢ = (@string)"should not be reached"u8;
 
-public static void BenchmarkCommonParentCancel(ж<testing.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+public static void BenchmarkCommonParentCancel(ж<testing.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        var root = WithValue(Background(), keyˢ, valueˢ);
-        var (shared, sharedcancel) = WithCancel(root);
-        var sharedcancelʗ1 = sharedcancel;
-        defer(() => sharedcancelʗ1(), ref ᒐ);
+    var root = WithValue(Background(), keyˢ, valueˢ);
+    var (shared, sharedcancel) = WithCancel(root);
+    var sharedcancelʗ1 = sharedcancel;
+    defer(() => sharedcancelʗ1(), ref ᒐ);
 
-        b.ResetTimer();
-        var sharedʗ1 = shared;
-        Ꮡb.RunParallel((ж<testing.PB> pb) => {
-            nint x = 0;
-            while (pb.Next()) {
-                var (ctx, cancel) = WithCancel(sharedʗ1);
-                if (ctx.Value(keyˢ)._<@string>() != "value"u8) {
-                    Ꮡb.Fatal(shouldNotBeReachedˢ);
-                }
-                for (nint i = 0; i < 100; i++) {
-                    x = quo(x, x + 1);
-                }
-                cancel();
-                for (nint i = 0; i < 100; i++) {
-                    x = quo(x, x + 1);
-                }
+    b.ResetTimer();
+    var sharedʗ1 = shared;
+    Ꮡb.RunParallel([GoFunc("BenchmarkCommonParentCancel.func1")] (ж<testing.PB> pb) => {
+        nint x = 0;
+        while (pb.Next()) {
+            var (ctx, cancel) = WithCancel(sharedʗ1);
+            if (ctx.Value(keyˢ)._<@string>() != "value"u8) {
+                Ꮡb.Fatal(shouldNotBeReachedˢ);
             }
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            for (nint i = 0; i < 100; i++) {
+                x = quo(x, x + 1);
+            }
+            cancel();
+            for (nint i = 0; i < 100; i++) {
+                x = quo(x, x + 1);
+            }
+        }
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkWithTimeout(ж<testing.B> b) {
     for (nint concurrencyᴛ1 = 40; concurrencyᴛ1 <= 400000; concurrencyᴛ1 *= 100) {
         var concurrency = concurrencyᴛ1;
         @string name = fmt.Sprintf("concurrency=%d"u8, concurrency);
-        b.Run(name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ1) => {
+        b.Run(name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkWithTimeout.func1")] (ж<testing.B> bΔ1) => {
             benchmarkWithTimeout(bΔ1, concurrency);
         });
     }
@@ -75,31 +70,26 @@ internal static partial void benchmarkWithTimeout(ж<testing.B> Ꮡb, nint concu
 
     // Generate concurrent contexts.
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-    var ccf = new slice<slice<Action>>(gomaxprocs);
+    var ccf = new slice<slice<context.CancelFunc>>(gomaxprocs);
     foreach (var i in range(len(ccf))) {
         Ꮡwg.Add(1);
         var ccfʗ1 = ccf;
         var rootʗ1 = root;
-        goǃ((nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var cf = new slice<Action>(perPContexts);
-                foreach (var j in range(len(cf))) {
-                    (_, cf[j]) = WithTimeout(rootʗ1, time.Hour);
-                }
-                ccfʗ1[iΔ1] = cf;
+        goǃ([GoFunc("benchmarkWithTimeout.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var cf = new slice<context.CancelFunc>(perPContexts);
+            foreach (var j in range(len(cf))) {
+                (_, cf[j]) = WithTimeout(rootʗ1, time.Hour);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+            ccfʗ1[iΔ1] = cf;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
     Ꮡwg.Wait();
 
     b.ResetTimer();
     var rootʗ2 = root;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
-        var wcf = new slice<Action>(10);
+    Ꮡb.RunParallel([GoFunc("benchmarkWithTimeout.func2")] (ж<testing.PB> pb) => {
+        var wcf = new slice<context.CancelFunc>(10);
         while (pb.Next()) {
             foreach (var i in range(len(wcf))) {
                 (_, wcf[i]) = WithTimeout(rootʗ2, time.Hour);
@@ -129,20 +119,20 @@ private static readonly @string rootClosedCancelerˢᵇ = "Root=ClosedCanceler"u
 public static void BenchmarkCancelTree(ж<testing.B> b) {
     var depths = slice<nint>([1, 10, 100, 1000]);
     foreach (var (_, d) in range(depths)) {
-        b.Run(fmt.Sprintf("depth=%d"u8, d), (ж<testing.B> bΔ1) => {
-            bΔ1.Run(rootBackgroundˢ, (ж<testing.B> bΔ2) => {
+        b.Run(fmt.Sprintf("depth=%d"u8, d), [GoFunc("BenchmarkCancelTree.func1")] (ж<testing.B> bΔ1) => {
+            bΔ1.Run(rootBackgroundˢ, [GoFunc("BenchmarkCancelTree.func1.1")] (ж<testing.B> bΔ2) => {
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     buildContextTree(Background(), d);
                 }
             });
-            bΔ1.Run(rootOpenCancelerˢ, (ж<testing.B> bΔ3) => {
+            bΔ1.Run(rootOpenCancelerˢ, [GoFunc("BenchmarkCancelTree.func1.2")] (ж<testing.B> bΔ3) => {
                 for (nint i = 0; i < (~bΔ3).N; i++) {
                     var (ctx, cancel) = WithCancel(Background());
                     buildContextTree(ctx, d);
                     cancel();
                 }
             });
-            bΔ1.Run(rootClosedCancelerˢ, (ж<testing.B> bΔ4) => {
+            bΔ1.Run(rootClosedCancelerˢ, [GoFunc("BenchmarkCancelTree.func1.3")] (ж<testing.B> bΔ4) => {
                 for (nint i = 0; i < (~bΔ4).N; i++) {
                     var (ctx, cancel) = WithCancel(Background());
                     cancel();
@@ -169,16 +159,16 @@ public static void BenchmarkCheckCanceled(ж<testing.B> b) {
     var (ctx, cancel) = WithCancel(Background());
     cancel();
     var ctxʗ1 = ctx;
-    b.Run(errˢ, (ж<testing.B> bΔ1) => {
+    b.Run(errˢ, [GoFunc("BenchmarkCheckCanceled.func1")] (ж<testing.B> bΔ1) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             ctxʗ1.Err();
         }
     });
     var ctxʗ2 = ctx;
-    b.Run(doneˢ, (ж<testing.B> bΔ2) => {
+    b.Run(doneˢ, [GoFunc("BenchmarkCheckCanceled.func2")] (ж<testing.B> bΔ2) => {
         for (nint i = 0; i < (~bΔ2).N; i++) {
             var selᴛ1 = ctxʗ2.Done();
-            switch (trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(selᴛ1, ꓸꓸꓸ))) {
             case 0 when selᴛ1.ꟷᐳ(out _): {
                 break;
             }
@@ -189,30 +179,25 @@ public static void BenchmarkCheckCanceled(ж<testing.B> b) {
     });
 }
 
-public static void BenchmarkContextCancelDone(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        var (ctx, cancel) = WithCancel(Background());
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
+public static void BenchmarkContextCancelDone(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    var (ctx, cancel) = WithCancel(Background());
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
 
-        var ctxʗ1 = ctx;
-        b.RunParallel((ж<testing.PB> pb) => {
-            while (pb.Next()) {
-                var selᴛ2 = ctxʗ1.Done();
-                switch (trySelect(ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-                case 0 when selᴛ2.ꟷᐳ(out _): {
-                    break;
-                }
-                default: {
-                    break;
-                }}
+    var ctxʗ1 = ctx;
+    b.RunParallel([GoFunc("BenchmarkContextCancelDone.func1")] (ж<testing.PB> pb) => {
+        while (pb.Next()) {
+            var selᴛ2 = ctxʗ1.Done();
+            switch (builtin.trySelect(ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+            case 0 when selᴛ2.ꟷᐳ(out _): {
+                break;
             }
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            default: {
+                break;
+            }}
+        }
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkDeepValueNewGoRoutine(ж<testing.B> b) {
     foreach (var (_, depth) in range(slice<nint>([10, 20, 30, 50, 100]))) {
@@ -221,19 +206,14 @@ public static void BenchmarkDeepValueNewGoRoutine(ж<testing.B> b) {
             ctx = WithValue(ctx, i, i);
         }
 
-        b.Run(fmt.Sprintf("depth=%d"u8, depth), [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("depth=%d"u8, depth), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkDeepValueNewGoRoutine.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
                 Ꮡwg.Add(1);
-                goǃ(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(Ꮡwg.Done, ref ᒐ);
-                        Ꮡctx.ValueSlot.Value((nint)(-1));
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
+                goǃ([GoFunc("BenchmarkDeepValueNewGoRoutine.func1.1")] () => { GoFrame ᒐ = default; try {
+                    defer(Ꮡwg.Done, ref ᒐ);
+                    Ꮡctx.ValueSlot.Value((nint)(-1));
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
                 Ꮡwg.Wait();
             }
         });
@@ -247,7 +227,7 @@ public static void BenchmarkDeepValueSameGoRoutine(ж<testing.B> b) {
             ctx = WithValue(ctx, i, i);
         }
 
-        b.Run(fmt.Sprintf("depth=%d"u8, depth), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("depth=%d"u8, depth), [GoFunc("BenchmarkDeepValueSameGoRoutine.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 Ꮡctx.ValueSlot.Value((nint)(-1));
             }
@@ -255,21 +235,16 @@ public static void BenchmarkDeepValueSameGoRoutine(ж<testing.B> b) {
     }
 }
 
-public static void BenchmarkErrOK(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        var (ctx, cancel) = WithCancel(Background());
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        while (b.Loop()) {
-            var err = ctx.Err(); if (err != nil) {
-                b.Fatalf("ctx.Err() = %v", err);
-            }
+public static void BenchmarkErrOK(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    var (ctx, cancel) = WithCancel(Background());
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    while (b.Loop()) {
+        var err = ctx.Err(); if (err != nil) {
+            b.Fatalf("ctx.Err() = %v", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkErrCanceled(ж<testing.B> b) {
     var (ctx, cancel) = WithCancel(Background());

@@ -4,7 +4,7 @@
 namespace go;
 
 using static go.time_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class time_internal_test_package {
 
@@ -39,7 +39,7 @@ public static readonly ж<slice<InternalTestsᴛ1>> ᏑInternalTests = new Stati
 public static ref slice<InternalTestsᴛ1> InternalTests => ref ((StaticBox<slice<InternalTestsᴛ1>>)ᏑInternalTests).ValueSlot;
 
 internal static void testAbsDaysSplit(testingT t) {
-    bool isLeap(uint64 year) => year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    [GoFunc("testAbsDaysSplit.func1")] bool isLeap(uint64 year) => year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     nint bad = 0;
     var wantYear = (uint64)0;
     global::go.time_package.absYday wantYday = (global::go.time_package.absYday)0;
@@ -86,7 +86,7 @@ internal static void testAbsYdaySplit(testingT t) {
 
 internal static void testAbsDate(testingT t) {
     var ends = slice<nint>([31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]);
-    bool isLeap(nint year) {
+    [GoFunc("testAbsDate.func1")] bool isLeap(nint year) {
         var y = (uint64)year + (uint64)time_package.absoluteYears;
         return y % 4 == 0 && (y % 100 != 0 || y % 400 == 0);
     }
@@ -134,7 +134,7 @@ internal static void testAbsDate(testingT t) {
 }
 
 internal static void testDateToAbsDays(testingT t) {
-    bool isLeap(int64 year) => year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    [GoFunc("testDateToAbsDays.func1")] bool isLeap(int64 year) => year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     var wantDays = (global::go.time_package.absDays)marchThruDecember;
     nint bad = 0;
     for (var year = (int64)1; year < 10000; year++) {
@@ -153,7 +153,7 @@ internal static void testDateToAbsDays(testingT t) {
 }
 
 internal static void testDaysIn(testingT t) {
-    bool isLeap(nint year) => year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    [GoFunc("testDaysIn.func1")] bool isLeap(nint year) => year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     var want = slice<nint>([0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]);
     nint bad = 0;
     for (nint year = 0; year <= 1600; year++) {

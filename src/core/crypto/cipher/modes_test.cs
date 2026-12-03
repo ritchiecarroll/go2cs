@@ -7,7 +7,6 @@ using static go.crypto.cipher_package;
 using reflect = reflect_package;
 using testing = testing_package;
 using cipher = go.crypto.cipher_package;
-using static cipher_test_package;
 
 partial class cipher_test_package {
 
@@ -19,25 +18,17 @@ partial struct block {
     /*embed*/ public go.crypto.cipher_package.Block Block;
 }
 
-} partial class cipher_testᴛblock {
-
-internal static nint BlockSize(this block _) {
+internal static nint BlockSize⁔(/*this*/ block _) {
     return 16;
 }
-
-} partial class cipher_test_package {
 
 partial struct specialCTR {
     /*embed*/ public go.crypto.cipher_package.Stream Stream;
 }
 
-} partial class cipher_testᴛblock {
-
-internal static cipher.Stream NewCTR(this block _, slice<byte> iv) {
+internal static cipher.Stream NewCTR⁔(/*this*/ block _, slice<byte> iv) {
     return new specialCTR();
 }
-
-} partial class cipher_test_package {
 
 public static void TestCTRAble(ж<testing.T> t) {
     var b = new block();
@@ -51,17 +42,13 @@ partial struct specialCBC {
     /*embed*/ public go.crypto.cipher_package.BlockMode BlockMode;
 }
 
-} partial class cipher_testᴛblock {
-
-internal static cipher.BlockMode NewCBCEncrypter(this block _, slice<byte> iv) {
+internal static cipher.BlockMode NewCBCEncrypter⁔(/*this*/ block _, slice<byte> iv) {
     return new specialCBC();
 }
 
-internal static cipher.BlockMode NewCBCDecrypter(this block _, slice<byte> iv) {
+internal static cipher.BlockMode NewCBCDecrypter⁔(/*this*/ block _, slice<byte> iv) {
     return new specialCBC();
 }
-
-} partial class cipher_test_package {
 
 public static void TestCBCAble(ж<testing.T> t) {
     var b = new block();
@@ -79,13 +66,9 @@ partial struct specialGCM {
     /*embed*/ public go.crypto.cipher_package.AEAD AEAD;
 }
 
-} partial class cipher_testᴛblock {
-
-internal static (cipher.AEAD, error) NewGCM(this block _, nint nonceSize, nint tagSize) {
+internal static (cipher.AEAD, error) NewGCM⁔(/*this*/ block _, nint nonceSize, nint tagSize) {
     return (new specialGCM(), default);
 }
-
-} partial class cipher_test_package {
 
 public static void TestGCM(ж<testing.T> t) {
     var b = new block();
@@ -148,7 +131,7 @@ internal static slice<@string> exportedMethods(any x) {
             methods = append(methodsᴷ, methods, v.Type().Method(i).Name);
         }
     }
-    methods = move2heap(methodsᴷ, methods);
+    methods = builtin.move2heap(methodsᴷ, methods);
     return methods;
 }
 

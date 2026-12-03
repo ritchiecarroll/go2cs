@@ -5,11 +5,15 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using testing = go.testing_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.container.heap_package;
 using static go.container.heap_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -29,10 +33,14 @@ using static go.container.heap_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("container/heap/heap_test.go", "heap_test.cs", "ABEcgqaCpoKmooKmgqaCgoKCgoKCgpSUgoKClNiCgoKUgpSCgoKCyoKCgpSClIKCgoLKgoKUgpSClIKCpoKCgpSCgsqCgoKUlIKCgoKUuIKCgpSUgoKClLiClIKClJSCgoKmgpSCgsqigoKCgpSCyoKClIKUlIKUgoKUgoKClJSC")]
+[assembly: GoPositionMap("container/heap/heap_test.go", "heap_test.cs", "AA4cgqaCpoKmorKmgqaCgoKCgoKCgpSUgoKClLiCgoKUgpSCgoKCyoKCgpSClIKCgoLKgoKUgpSClIKCpoKCgpSCgsqCgoKUlIKCgoKUuIKCgpSUgoKClLiClIKClJSCgoKmgpSCgsqigoKCgpSCyoKClIKUlIKUgoKUgoKClJSC")]
 // </GoSourcePositionMaps>
 
 namespace go.container;
+
+using static go.container.heap_package;
+using static go.container.heap_internal_test_package;
+using testing = go.testing_package;
 
 [GoPackage("heap")]
 public static partial class heap_internal_test_package
@@ -65,5 +73,20 @@ public static partial class heap_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(heap_internal_test_package.myHeap)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class heap_internal_testᴛmyHeap;
+[GoMethodHost(typeof(heap_internal_test_package.myHeap)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class heap_internal_testᴛmyHeap;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class heap_internal_testᴛmyHeap {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Less(this ref myHeap h, nint i, nint j) => heap_internal_test_package.Less⁔(ref h, i, j);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Swap(this ref myHeap h, nint i, nint j) => heap_internal_test_package.Swap⁔(ref h, i, j);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Len(this ref myHeap h) => heap_internal_test_package.Len⁔(ref h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any /*v*/ Pop(this ref myHeap h) => heap_internal_test_package.Pop⁔(ref h);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Push(this ref myHeap h, any v) => heap_internal_test_package.Push⁔(ref h, v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void verify(this myHeap h, ж<testing.T> Ꮡt, nint i) => heap_internal_test_package.verify⁔(h, Ꮡt, i);
+}
+// </MethodForwarders>

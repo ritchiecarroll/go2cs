@@ -91,25 +91,29 @@ public static partial void TestLFStackStress(ж<testing.T> t) {
         N /= 10;
     }
     // Create 2 stacks.
-    ref var stacks = ref heap<array<ж<uint64>>>(new ж<uint64>[]{@new<uint64>(), @new<uint64>()}.array(), out var Ꮡstacks);
+    ref var stacks = ref heap<array<ж<uint64>>>(array<ж<uint64>>([@new<uint64>(), @new<uint64>()]), out var Ꮡstacks);
     // Push K elements randomly onto the stacks.
     nint sum = 0;
     for (nint i = 0; i < K; i++) {
         sum += i;
         var node = allocMyNode(i);
-        runtime_internal_test_package.LFStackPush(stacks[i % 2], fromMyNode(node));
+        var evalᴛ1 = fromMyNode(node);
+        runtime_internal_test_package.LFStackPush(stacks[i % 2], evalᴛ1);
     }
     var c = new channel<bool>(P);
     for (nint p = 0; p < P; p++) {
         var cʗ1 = c;
         var stacksʗ1 = stacks;
-        goǃ(() => {
+        goǃ([GoFunc("TestLFStackStress.func1")] () => {
             var r = rand.New(rand.NewSource(rand.Int63()));
             // Pop a node from a random stack, then push it onto a random stack.
             for (nint i = 0; i < N; i++) {
-                var node = toMyNode(runtime_internal_test_package.LFStackPop(stacksʗ1[r.Intn(2)]));
+                var evalᴛ2 = r.Intn(2);
+                var node = toMyNode(runtime_internal_test_package.LFStackPop(stacksʗ1[evalᴛ2]));
                 if (node != nil) {
-                    runtime_internal_test_package.LFStackPush(stacksʗ1[r.Intn(2)], fromMyNode(node));
+                    var evalᴛ3 = r.Intn(2);
+                    var evalᴛ4 = fromMyNode(node);
+                    runtime_internal_test_package.LFStackPush(stacksʗ1[evalᴛ3], evalᴛ4);
                 }
             }
             cʗ1.ᐸꟷ(true);

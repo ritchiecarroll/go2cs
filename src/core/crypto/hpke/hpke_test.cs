@@ -106,7 +106,7 @@ public static void TestRoundTrip(ж<testing.T> t) {
         var aeadsʗ1 = aeads;
         var kdfsʗ1 = kdfs;
         var kemʗ1 = kem;
-        t.Run(fmt.Sprintf("KEM_%04x"u8, kem.ID()), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("KEM_%04x"u8, kem.ID()), [GoFunc("TestRoundTrip.func1")] (ж<testing.T> tΔ1) => {
             var (k, err) = kemʗ1.GenerateKey();
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -142,14 +142,14 @@ public static void TestRoundTrip(ж<testing.T> t) {
                 var kdfʗ1 = kdf;
                 var kkʗ1 = kk;
                 var pkʗ1 = pk;
-                tΔ1.Run(fmt.Sprintf("KDF_%04x"u8, kdf.ID()), (ж<testing.T> tΔ2) => {
+                tΔ1.Run(fmt.Sprintf("KDF_%04x"u8, kdf.ID()), [GoFunc("TestRoundTrip.func1.1")] (ж<testing.T> tΔ2) => {
                     foreach (var (_, aead) in range(aeadsʗ2)) {
                         var aeadʗ1 = aead;
                         var kʗ2 = kʗ1;
                         var kdfʗ2 = kdfʗ1;
                         var kkʗ2 = kkʗ1;
                         var pkʗ2 = pkʗ1;
-                        tΔ2.Run(fmt.Sprintf("AEAD_%04x"u8, aead.ID()), (ж<testing.T> tΔ3) => {
+                        tΔ2.Run(fmt.Sprintf("AEAD_%04x"u8, aead.ID()), [GoFunc("TestRoundTrip.func1.1.1")] (ж<testing.T> tΔ3) => {
                             var (c, errΔ2) = Seal(pkʗ2, kdfʗ2, aeadʗ1, slice<byte>("info"u8), slice<byte>("plaintext"u8));
                             if (errΔ2 != nil) {
                                 tΔ3.Fatal(errΔ2);
@@ -188,7 +188,7 @@ public static void TestRoundTrip(ж<testing.T> t) {
                             // slices. This is a regression test for a bug where decap would
                             // append to the enc slice, corrupting the ciphertext if they shared
                             // a backing array.
-                            slice<byte> padSlice(slice<byte> b) {
+                            [GoFunc("TestRoundTrip.func1.1.1.1")] slice<byte> padSlice(slice<byte> b) {
                                 var s = new slice<byte>(len(b), len(b) + 2000);
                                 copy(s, b);
                                 for (nint i = len(b); i < cap(s); i++) {
@@ -196,7 +196,7 @@ public static void TestRoundTrip(ж<testing.T> t) {
                                 }
                                 return s.slice(0, len(b));
                             }
-                            void checkSlice(@string name, slice<byte> s) {
+                            [GoFunc("TestRoundTrip.func1.1.1.2")] void checkSlice(@string name, slice<byte> s) {
                                 for (nint i = len(s); i < cap(s); i++) {
                                     if (s.slice(0, cap(s))[i] != 0xAA) {
                                         tΔ3.Errorf("%s: modified byte at index %d beyond slice length", name, i);
@@ -287,10 +287,10 @@ internal static ref readonly @string hpkePqˢ => ref hpkePqˢᵇ;
 private static readonly @string hpkePqˢᵇ = "hpke-pq"u8;
 
 public static void TestVectors(ж<testing.T> t) {
-    t.Run(rfc9180ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(rfc9180ˢ, [GoFunc("TestVectors.func1")] (ж<testing.T> tΔ1) => {
         testVectors(tΔ1, rfc9180ˢ);
     });
-    t.Run(hpkePqˢ, (ж<testing.T> tΔ2) => {
+    t.Run(hpkePqˢ, [GoFunc("TestVectors.func2")] (ж<testing.T> tΔ2) => {
         testVectors(tΔ2, hpkePqˢ);
     });
 }
@@ -351,7 +351,7 @@ internal static void testVectors(ж<testing.T> t, @string name) {
         @string nameΔ1 = fmt.Sprintf("mode %04x kem %04x kdf %04x aead %04x"u8,
             vector.Mode, vector.KEM, vector.KDF, vector.AEAD);
         var vectorʗ1 = vector;
-        t.Run(nameΔ1, (ж<testing.T> tΔ1) => {
+        t.Run(nameΔ1, [GoFunc("testVectors.func1")] (ж<testing.T> tΔ1) => {
             if (vectorʗ1.Mode != 0) {
                 tΔ1.Skip(onlyMode0BaseIsSupportedˢ);
             }
@@ -434,7 +434,10 @@ internal static void testVectors(ж<testing.T> t, @string name) {
             if (!bytes.Equal(kemRecipientBytes, privKeyBytes) && vectorʗ1.KEM != DHKEM(ecdh.X25519()).ID()) {
                 tΔ1.Errorf("unexpected KEM bytes: got %x, want %x", kemRecipientBytes, privKeyBytes);
             }
-            if (vectorʗ1.KEM == DHKEM(ecdh.X25519()).ID()) {
+            var evalᴛ1 = ecdh.X25519();
+            var evalᴛ2 = DHKEM(evalᴛ1);
+            var evalᴛ3 = evalᴛ2.ID();
+            if (vectorʗ1.KEM == evalᴛ3) {
                 var (kem2, errΔ3) = kem.NewPrivateKey(kemRecipientBytes);
                 if (errΔ3 != nil) {
                     tΔ1.Fatal(errΔ3);
@@ -597,7 +600,7 @@ internal static slice<byte> drawRandomInput(ж<testing.T> t, io.Reader r) {
 }
 
 internal static void setupDerandomizedEncap(ж<testing.T> t, slice<byte> randBytes, global::go.crypto.hpke_package.PublicKey pk) {
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("setupDerandomizedEncap.func1")] () => {
         testingOnlyGenerateKey = default;
         testingOnlyEncapsulate = default;
     });
@@ -608,14 +611,14 @@ internal static void setupDerandomizedEncap(ж<testing.T> t, slice<byte> randByt
             t.Fatal(err);
         }
         var rʗ1 = r;
-        testingOnlyGenerateKey = () => rʗ1._<ж<global::go.crypto.hpke_package.dhKEMPrivateKey>>().priv._<ж<ecdh.PrivateKey>>();
+        testingOnlyGenerateKey = [GoFunc("setupDerandomizedEncap.func2")] () => rʗ1._<ж<global::go.crypto.hpke_package.dhKEMPrivateKey>>().priv._<ж<ecdh.PrivateKey>>();
         break;
     }
     case var ᴛ when AreEqual(ᴛ, mlkem768): {
         var pq = pk._<ж<global::go.crypto.hpke_package.mlkemPublicKey>>().pq._<ж<Δmlkem.EncapsulationKey768>>();
         var pqʗ1 = pq;
         var randBytesʗ1 = randBytes;
-        testingOnlyEncapsulate = () => {
+        testingOnlyEncapsulate = [GoFunc("setupDerandomizedEncap.func3")] () => {
             var (ss, ct, err) = mlkemtest.Encapsulate768(pqʗ1, randBytesʗ1);
             if (err != nil) {
                 t.Fatal(err);
@@ -628,7 +631,7 @@ internal static void setupDerandomizedEncap(ж<testing.T> t, slice<byte> randByt
         var pq = pk._<ж<global::go.crypto.hpke_package.mlkemPublicKey>>().pq._<ж<Δmlkem.EncapsulationKey1024>>();
         var pqʗ2 = pq;
         var randBytesʗ2 = randBytes;
-        testingOnlyEncapsulate = () => {
+        testingOnlyEncapsulate = [GoFunc("setupDerandomizedEncap.func4")] () => {
             var (ss, ct, err) = mlkemtest.Encapsulate1024(pqʗ2, randBytesʗ2);
             if (err != nil) {
                 t.Fatal(err);
@@ -645,10 +648,10 @@ internal static void setupDerandomizedEncap(ж<testing.T> t, slice<byte> randByt
             t.Fatal(err);
         }
         var kʗ1 = k;
-        testingOnlyGenerateKey = () => kʗ1;
+        testingOnlyGenerateKey = [GoFunc("setupDerandomizedEncap.func5")] () => kʗ1;
         var pqʗ3 = pq;
         var pqRandʗ1 = pqRand;
-        testingOnlyEncapsulate = () => {
+        testingOnlyEncapsulate = [GoFunc("setupDerandomizedEncap.func6")] () => {
             var (ss, ct, errΔ1) = mlkemtest.Encapsulate768(pqʗ3, pqRandʗ1);
             if (errΔ1 != nil) {
                 t.Fatal(errΔ1);
@@ -667,10 +670,10 @@ internal static void setupDerandomizedEncap(ж<testing.T> t, slice<byte> randByt
             t.Fatal(err);
         }
         var kʗ2 = k;
-        testingOnlyGenerateKey = () => kʗ2;
+        testingOnlyGenerateKey = [GoFunc("setupDerandomizedEncap.func7")] () => kʗ2;
         var pqʗ4 = pq;
         var pqRandʗ2 = pqRand;
-        testingOnlyEncapsulate = () => {
+        testingOnlyEncapsulate = [GoFunc("setupDerandomizedEncap.func8")] () => {
             var (ss, ct, errΔ1) = mlkemtest.Encapsulate768(pqʗ4, pqRandʗ2);
             if (errΔ1 != nil) {
                 t.Fatal(errΔ1);
@@ -687,10 +690,10 @@ internal static void setupDerandomizedEncap(ж<testing.T> t, slice<byte> randByt
             t.Fatal(err);
         }
         var kʗ3 = k;
-        testingOnlyGenerateKey = () => kʗ3;
+        testingOnlyGenerateKey = [GoFunc("setupDerandomizedEncap.func9")] () => kʗ3;
         var pqʗ5 = pq;
         var pqRandʗ3 = pqRand;
-        testingOnlyEncapsulate = () => {
+        testingOnlyEncapsulate = [GoFunc("setupDerandomizedEncap.func10")] () => {
             var (ss, ct, errΔ1) = mlkemtest.Encapsulate1024(pqʗ5, pqRandʗ3);
             if (errΔ1 != nil) {
                 t.Fatal(errΔ1);
@@ -700,7 +703,9 @@ internal static void setupDerandomizedEncap(ж<testing.T> t, slice<byte> randByt
         break;
     }
     default: {
-        t.Fatalf("unsupported KEM %04x", pk.KEM().ID());
+        var evalᴛ1 = pk.KEM();
+        var evalᴛ2 = evalᴛ1.ID();
+        t.Fatalf("unsupported KEM %04x", evalᴛ2);
         break;
     }}
 }

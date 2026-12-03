@@ -19,7 +19,6 @@ using global::go.net.http;
 using net = net_package;
 using static global::go.net.http_internal_test_package;
 using Δhttp = global::go.net.http_package;
-using static http_test_package;
 
 partial class http_test_package {
 
@@ -32,98 +31,94 @@ private static readonly @string tcpˢᵇ = "tcp"u8;
 internal static ref readonly @string pathFooProtoTls09ˢ => ref pathFooProtoTls09ˢᵇ;
 private static readonly @string pathFooProtoTls09ˢᵇ = "path=/foo,proto=tls-0.9"u8;
 
-public static void TestNextProtoUpgrade(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        setParallel(t);
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        var ts = httptest.NewUnstartedServer(new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "path=%s,proto="u8, r.URL.Path);
-            if (r.TLS != nil) {
-                w.Write(slice<byte>(r.TLS.NegotiatedProtocol));
-            }
-            if (r.RemoteAddr == ""u8) {
-                t.Error(requestWithNoRemoteAddrˢ);
-            }
-            if (r.Body == nil) {
-                t.Errorf("request with nil Body");
-            }
-        })));
-        ts.TLS = Ꮡ(new tls.Config(
-            NextProtos: ["unhandled-proto", "tls-0.9"]
-        ));
-        ts.Config.TLSNextProto = new map<@string, Action<ж<Δhttp.Server>, ж<tls.Conn>, Δhttp.Handler>>{
-            ["tls-0.9"] = handleTLSProtocol09
-        };
-        ts.StartTLS();
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
-
-        // Normal request, without NPN.
-        {
-            var c = ts.Client();
-            var (res, err) = c.Get(ts.URL);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            (var body, err) = io.ReadAll(new http_test_package.io_ReadCloserᴠReader(res.Body));
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            @string want = pathProtoˢ; if (((sstring)body) != want) {
-                t.Errorf("plain request = %q; want %q", body, want);
-            }
+public static void TestNextProtoUpgrade(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    setParallel(t);
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    var ts = httptest.NewUnstartedServer(new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("TestNextProtoUpgrade.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "path=%s,proto="u8, r.URL.Path);
+        if (r.TLS != nil) {
+            w.Write(slice<byte>(r.TLS.NegotiatedProtocol));
         }
-
-        // Request to an advertised but unhandled NPN protocol.
-        // Server will hang up.
-        {
-            var certPool = x509.NewCertPool();
-            certPool.AddCert(ts.Certificate());
-            var tr = Ꮡ(new Transport(
-                TLSClientConfig: Ꮡ(new tls.Config(
-                    RootCAs: certPool,
-                    NextProtos: ["unhandled-proto"]
-                ))
-            ));
-            var trʗ1 = tr;
-            defer(trʗ1.CloseIdleConnections, ref ᒐ);
-            var c = Ꮡ(new Client(
-                Transport: new Δhttp.TransportжRoundTripper(tr)
-            ));
-            var (res, err) = c.Get(ts.URL);
-            if (err == nil) {
-                var resʗ1 = res;
-                defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-                ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-                res.Write(new http_test_package.bytes_BufferжWriter(Ꮡbuf));
-                t.Errorf("expected error on unhandled-proto request; got: %s", buf.Bytes());
-            }
+        if (r.RemoteAddr == ""u8) {
+            t.Error(requestWithNoRemoteAddrˢ);
         }
+        if (r.Body == nil) {
+            t.Errorf("request with nil Body");
+        }
+    })));
+    ts.TLS = Ꮡ(new tls.Config(
+        NextProtos: ["unhandled-proto", "tls-0.9"]
+    ));
+    ts.Config.TLSNextProto = new map<@string, Action<ж<Δhttp.Server>, ж<tls.Conn>, Δhttp.Handler>>{
+        ["tls-0.9"] = handleTLSProtocol09
+    };
+    ts.StartTLS();
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
 
-        // Request using the "tls-0.9" protocol, which we register here.
-        // It is HTTP/0.9 over TLS.
-        {
-            var c = ts.Client();
-            var tlsConfig = c.Transport._<ж<Δhttp.Transport>>().TLSClientConfig;
-            tlsConfig.NextProtos = ["tls-0.9"];
-            var (conn, err) = tls.Dial(tcpˢ, ts.Listener.Addr().String(), tlsConfig);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            conn.Write(slice<byte>("GET /foo\n"u8));
-            (var body, err) = io.ReadAll(new http_test_package.tls_ConnжReader(conn));
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            @string want = pathFooProtoTls09ˢ; if (((sstring)body) != want) {
-                t.Errorf("plain request = %q; want %q", body, want);
-            }
+    // Normal request, without NPN.
+    {
+        var c = ts.Client();
+        var (res, err) = c.Get(ts.URL);
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        (var body, err) = io.ReadAll(new http_test_package.io_ReadCloserᴠReader(res.Body));
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        @string want = pathProtoˢ; if (((sstring)body) != want) {
+            t.Errorf("plain request = %q; want %q", body, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Request to an advertised but unhandled NPN protocol.
+    // Server will hang up.
+    {
+        var certPool = x509.NewCertPool();
+        certPool.AddCert(ts.Certificate());
+        var tr = Ꮡ(new Transport(
+            TLSClientConfig: Ꮡ(new tls.Config(
+                RootCAs: certPool,
+                NextProtos: ["unhandled-proto"]
+            ))
+        ));
+        var trʗ1 = tr;
+        defer(trʗ1.CloseIdleConnections, ref ᒐ);
+        var c = Ꮡ(new Client(
+            Transport: new Δhttp.TransportжRoundTripper(tr)
+        ));
+        var (res, err) = c.Get(ts.URL);
+        if (err == nil) {
+            var resʗ1 = res;
+            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+            ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+            res.Write(new http_test_package.bytes_BufferжWriter(Ꮡbuf));
+            var evalᴛ1 = buf.Bytes();
+            t.Errorf("expected error on unhandled-proto request; got: %s", evalᴛ1);
+        }
+    }
+
+    // Request using the "tls-0.9" protocol, which we register here.
+    // It is HTTP/0.9 over TLS.
+    {
+        var c = ts.Client();
+        var tlsConfig = c.Transport._<ж<Δhttp.Transport>>().TLSClientConfig;
+        tlsConfig.NextProtos = ["tls-0.9"];
+        var (conn, err) = tls.Dial(tcpˢ, ts.Listener.Addr().String(), tlsConfig);
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        conn.Write(slice<byte>("GET /foo\n"u8));
+        (var body, err) = io.ReadAll(new http_test_package.tls_ConnжReader(conn));
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        @string want = pathFooProtoTls09ˢ; if (((sstring)body) != want) {
+            t.Errorf("plain request = %q; want %q", body, want);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string getˢ => ref getˢᵇ;
@@ -159,11 +154,9 @@ partial struct http09Writer {
     internal Δhttp.Header h;
 }
 
-} partial class http_testᴛhttp09Writer {
-
-internal static Δhttp.Header Header(this http09Writer w) { return w.h; }
-internal static void WriteHeader(this http09Writer w, nint _) { }
+internal static Δhttp.Header Header⁔(/*this*/ http09Writer w) { return w.h; }
+internal static void WriteHeader⁔(/*this*/ http09Writer w, nint _) { }
 
 // no headers
 
-} // end http_testᴛhttp09Writer
+} // end http_test_package

@@ -20,13 +20,11 @@ using global::go.net.http;
 using global::go.sync;
 using static global::go.net.rpc_package;
 using Δhttp = global::go.net.http_package;
-using static rpc_internal_test_package;
 
 partial class rpc_internal_test_package {
 
 internal static ж<global::go.net.rpc_package.Server> newServer;
-internal static @string serverAddr;
-internal static @string newServerAddr;
+internal static @string serverAddr, newServerAddr;
 internal static @string httpServerAddr;
 internal static readonly ж<sync.Once> Ꮡonce = new StaticBox<sync.Once>(default(sync.Once));
 internal static ref sync.Once once => ref ((StaticBox<sync.Once>)Ꮡonce).ValueSlot;
@@ -48,17 +46,15 @@ public partial struct Reply {
 
 public partial struct Arith /*num:nint*/;
 
-} partial class rpc_internal_testᴛArith {
-
 // Some of Arith's methods have value args, some have pointer args. That's deliberate.
-public static error Add(this ref Arith t, Args args, ж<Reply> Ꮡreply) {
+internal static error Add⁔(/*this*/ ref Arith t, Args args, ж<Reply> Ꮡreply) {
     ref var reply = ref Ꮡreply.DerefOrNull();
 
     reply.C = args.A + args.B;
     return default;
 }
 
-public static error Mul(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) {
+internal static error Mul⁔(/*this*/ ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) {
     ref var args = ref Ꮡargs.DerefOrNull();
     ref var reply = ref Ꮡreply.DerefOrNull();
 
@@ -70,7 +66,7 @@ public static error Mul(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) 
 internal static ref readonly @string divideByZeroˢ => ref divideByZeroˢᵇ;
 private static readonly @string divideByZeroˢᵇ = "divide by zero"u8;
 
-public static error Div(this ref Arith t, Args args, ж<Reply> Ꮡreply) {
+internal static error Div⁔(/*this*/ ref Arith t, Args args, ж<Reply> Ꮡreply) {
     ref var reply = ref Ꮡreply.DerefOrNull();
 
     if (args.B == 0) {
@@ -80,7 +76,7 @@ public static error Div(this ref Arith t, Args args, ж<Reply> Ꮡreply) {
     return default;
 }
 
-public static error String(this ref Arith t, ж<Args> Ꮡargs, ж<@string> Ꮡreply) {
+internal static error String⁔(/*this*/ ref Arith t, ж<Args> Ꮡargs, ж<@string> Ꮡreply) {
     ref var args = ref Ꮡargs.DerefOrNull();
     ref var reply = ref Ꮡreply.DerefOrNull();
 
@@ -88,38 +84,32 @@ public static error String(this ref Arith t, ж<Args> Ꮡargs, ж<@string> Ꮡre
     return default;
 }
 
-public static error /*err*/ Scan(this ref Arith t, @string args, ж<Reply> reply) {
+internal static error /*err*/ Scan⁔(/*this*/ ref Arith t, @string args, ж<Reply> reply) {
     error err = default;
 
     (_, err) = fmt.Sscan(args, reply.ᏑC);
     return err;
 }
 
-public static error Error(this ref Arith t, ж<Args> args, ж<Reply> reply) {
+internal static error Error⁔(/*this*/ ref Arith t, ж<Args> args, ж<Reply> reply) {
     throw panic("ERROR");
 }
 
-public static error SleepMilli(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> reply) {
+internal static error SleepMilli⁔(/*this*/ ref Arith t, ж<Args> Ꮡargs, ж<Reply> reply) {
     ref var args = ref Ꮡargs.DerefOrNull();
 
     time.Sleep(((time.Duration)(int64)args.A) * time.Millisecond);
     return default;
 }
 
-} partial class rpc_internal_test_package {
-
 internal partial struct hidden /*num:nint*/;
 
-} partial class rpc_internal_testᴛhidden {
-
-internal static error Exported(this ref hidden t, Args args, ж<Reply> Ꮡreply) {
+internal static error Exported⁔(/*this*/ ref hidden t, Args args, ж<Reply> Ꮡreply) {
     ref var reply = ref Ꮡreply.DerefOrNull();
 
     reply.C = args.A + args.B;
     return default;
 }
-
-} partial class rpc_internal_test_package {
 
 public partial struct Embed {
     /*embed*/ internal hidden hidden;
@@ -128,9 +118,7 @@ public partial struct Embed {
 public partial struct BuiltinTypes {
 }
 
-} partial class rpc_internal_testᴛBuiltinTypes {
-
-public static error Map(this BuiltinTypes _, ж<Args> Ꮡargs, ж<map<nint, nint>> Ꮡreply) {
+internal static error Map⁔(/*this*/ BuiltinTypes _, ж<Args> Ꮡargs, ж<map<nint, nint>> Ꮡreply) {
     ref var args = ref Ꮡargs.DerefOrNull();
     ref var reply = ref Ꮡreply.DerefOrNull();
 
@@ -138,7 +126,7 @@ public static error Map(this BuiltinTypes _, ж<Args> Ꮡargs, ж<map<nint, nint
     return default;
 }
 
-public static error Slice(this BuiltinTypes _, ж<Args> Ꮡargs, ж<slice<nint>> Ꮡreply) {
+internal static error Slice⁔(/*this*/ BuiltinTypes _, ж<Args> Ꮡargs, ж<slice<nint>> Ꮡreply) {
     ref var args = ref Ꮡargs.DerefOrNull();
     ref var reply = ref Ꮡreply.DerefOrNull();
 
@@ -146,7 +134,7 @@ public static error Slice(this BuiltinTypes _, ж<Args> Ꮡargs, ж<slice<nint>>
     return default;
 }
 
-public static error Array(this BuiltinTypes _, ж<Args> Ꮡargs, /*[2]*/ ж<array<nint>> Ꮡreply) {
+internal static error Array⁔(/*this*/ BuiltinTypes _, ж<Args> Ꮡargs, /*[2]*/ ж<array<nint>> Ꮡreply) {
     ref var args = ref Ꮡargs.DerefOrNull();
     ref var reply = ref Ꮡreply.DerefOrNull();
 
@@ -154,8 +142,6 @@ public static error Array(this BuiltinTypes _, ж<Args> Ꮡargs, /*[2]*/ ж<arra
     (reply)[1] = args.B;
     return default;
 }
-
-} partial class rpc_internal_test_package {
 
 internal static (net.Listener, @string) listenTCP() {
     var (l, err) = net.Listen(tcpˢ, "127.0.0.1:0"); // any available address
@@ -259,178 +245,168 @@ private static readonly @string arithStringˢᵇ = "Arith.String"u8;
 internal static ref readonly @string netRpcArithAddˢ => ref netRpcArithAddˢᵇ;
 private static readonly @string netRpcArithAddˢᵇ = "net.rpc.Arith.Add"u8;
 
-internal static void testRPC(ж<testing.T> t, @string addr) {
-    GoFrame ᒐ = default;
-    try {
-        var (client, err) = Dial(tcpˢ, addr);
-        if (err != nil) {
-            t.Fatal(dialingˢ, err);
-        }
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
-
-        // Synchronous calls
-        var args = Ꮡ(new Args(7, 8));
-        var reply = @new<Reply>();
-        err = client.Call(arithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
-        if (err != nil) {
-            t.Errorf("Add: expected no error but got string %q", err.Error());
-        }
-        if (reply.C != args.A + args.B) {
-            t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
-        }
-
-        // Methods exported from unexported embedded structs
-        args = Ꮡ(new Args(7, 0));
-        reply = @new<Reply>();
-        err = client.Call(embedExportedˢ, args.OrTypedNil(), reply.OrTypedNil());
-        if (err != nil) {
-            t.Errorf("Add: expected no error but got string %q", err.Error());
-        }
-        if (reply.C != args.A + args.B) {
-            t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
-        }
-
-        // Nonexistent method
-        args = Ꮡ(new Args(7, 0));
-        reply = @new<Reply>();
-        err = client.Call(arithBadOperationˢ, args.OrTypedNil(), reply.OrTypedNil());
-        // expect an error
-        if (err == nil) {
-            t.Error(badOperationExpectedˢ);
-        } else if (!strings.HasPrefix(err.Error(), rpcCanTFindMethodˢ)) {
-            t.Errorf("BadOperation: expected can't find method error; got %q", err);
-        }
-
-        // Unknown service
-        args = Ꮡ(new Args(7, 8));
-        reply = @new<Reply>();
-        err = client.Call(arithUnknownˢ, args.OrTypedNil(), reply.OrTypedNil());
-        if (err == nil) {
-            t.Error(expectedErrorCallingˢ);
-        } else if (!strings.Contains(err.Error(), methodˢ)) {
-            t.Error(expectedErrorAboutMethodˢ, err);
-        }
-
-        // Out of order.
-        args = Ꮡ(new Args(7, 8));
-        var mulReply = @new<Reply>();
-        var mulCall = client.Go(arithMulˢ, args.OrTypedNil(), mulReply.OrTypedNil(), default);
-        var addReply = @new<Reply>();
-        var addCall = client.Go(arithAddˢ, args.OrTypedNil(), addReply.OrTypedNil(), default);
-
-        addCall = ᐸꟷ(addCall.Done);
-        if (addCall.Error != nil) {
-            t.Errorf("Add: expected no error but got string %q", addCall.Error.Error());
-        }
-        if (addReply.C != args.A + args.B) {
-            t.Errorf("Add: expected %d got %d", addReply.C, args.A + args.B);
-        }
-
-        mulCall = ᐸꟷ(mulCall.Done);
-        if (mulCall.Error != nil) {
-            t.Errorf("Mul: expected no error but got string %q", mulCall.Error.Error());
-        }
-        if (mulReply.C != args.A * args.B) {
-            t.Errorf("Mul: expected %d got %d", mulReply.C, args.A * args.B);
-        }
-
-        // Error test
-        args = Ꮡ(new Args(7, 0));
-        reply = @new<Reply>();
-        err = client.Call(arithDivˢ, args.OrTypedNil(), reply.OrTypedNil());
-        // expect an error: zero divide
-        if (err == nil) {
-            t.Error(divExpectedErrorˢ);
-        } else if (err.Error() != "divide by zero"u8) {
-            t.Error(divExpectedDivideByZeroˢ, err);
-        }
-
-        // Bad type.
-        reply = @new<Reply>();
-        err = client.Call(arithAddˢ, reply.OrTypedNil(), reply.OrTypedNil()); // args, reply would be the correct thing to use
-        if (err == nil) {
-            t.Error(expectedErrorCallingˢ2);
-        } else if (!strings.Contains(err.Error(), typeˢ)) {
-            t.Error(expectedErrorAboutTypeˢ, err);
-        }
-
-        // Non-struct argument
-        const nint Val = 12345;
-        ref var str = ref heap<@string>(fmt.Sprint((nint)(Val)), out var Ꮡstr);
-        reply = @new<Reply>();
-        err = client.Call(arithScanˢ, Ꮡstr, reply.OrTypedNil());
-        if (err != nil) {
-            t.Errorf("Scan: expected no error but got string %q", err.Error());
-        } else if (reply.C != Val) {
-            t.Errorf("Scan: expected %d got %d", (nint)(Val), reply.C);
-        }
-
-        // Non-struct reply
-        args = Ꮡ(new Args(27, 35));
-        str = ""u8;
-        err = client.Call(arithStringˢ, args.OrTypedNil(), Ꮡstr);
-        if (err != nil) {
-            t.Errorf("String: expected no error but got string %q", err.Error());
-        }
-        @string expect = fmt.Sprintf("%d+%d=%d"u8, args.A, args.B, args.A + args.B);
-        if (str != expect) {
-            t.Errorf("String: expected %s got %s", expect, str);
-        }
-
-        args = Ꮡ(new Args(7, 8));
-        reply = @new<Reply>();
-        err = client.Call(arithMulˢ, args.OrTypedNil(), reply.OrTypedNil());
-        if (err != nil) {
-            t.Errorf("Mul: expected no error but got string %q", err.Error());
-        }
-        if (reply.C != args.A * args.B) {
-            t.Errorf("Mul: expected %d got %d", reply.C, args.A * args.B);
-        }
-
-        // ServiceName contain "." character
-        args = Ꮡ(new Args(7, 8));
-        reply = @new<Reply>();
-        err = client.Call(netRpcArithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
-        if (err != nil) {
-            t.Errorf("Add: expected no error but got string %q", err.Error());
-        }
-        if (reply.C != args.A + args.B) {
-            t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
-        }
+internal static void testRPC(ж<testing.T> t, @string addr) { GoFrame ᒐ = default; try {
+    var (client, err) = Dial(tcpˢ, addr);
+    if (err != nil) {
+        t.Fatal(dialingˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
+
+    // Synchronous calls
+    var args = Ꮡ(new Args(7, 8));
+    var reply = @new<Reply>();
+    err = client.Call(arithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
+    if (err != nil) {
+        t.Errorf("Add: expected no error but got string %q", err.Error());
+    }
+    if (reply.C != args.A + args.B) {
+        t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
+    }
+
+    // Methods exported from unexported embedded structs
+    args = Ꮡ(new Args(7, 0));
+    reply = @new<Reply>();
+    err = client.Call(embedExportedˢ, args.OrTypedNil(), reply.OrTypedNil());
+    if (err != nil) {
+        t.Errorf("Add: expected no error but got string %q", err.Error());
+    }
+    if (reply.C != args.A + args.B) {
+        t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
+    }
+
+    // Nonexistent method
+    args = Ꮡ(new Args(7, 0));
+    reply = @new<Reply>();
+    err = client.Call(arithBadOperationˢ, args.OrTypedNil(), reply.OrTypedNil());
+    // expect an error
+    if (err == nil) {
+        t.Error(badOperationExpectedˢ);
+    } else if (!strings.HasPrefix(err.Error(), rpcCanTFindMethodˢ)) {
+        t.Errorf("BadOperation: expected can't find method error; got %q", err);
+    }
+
+    // Unknown service
+    args = Ꮡ(new Args(7, 8));
+    reply = @new<Reply>();
+    err = client.Call(arithUnknownˢ, args.OrTypedNil(), reply.OrTypedNil());
+    if (err == nil) {
+        t.Error(expectedErrorCallingˢ);
+    } else if (!strings.Contains(err.Error(), methodˢ)) {
+        t.Error(expectedErrorAboutMethodˢ, err);
+    }
+
+    // Out of order.
+    args = Ꮡ(new Args(7, 8));
+    var mulReply = @new<Reply>();
+    var mulCall = client.Go(arithMulˢ, args.OrTypedNil(), mulReply.OrTypedNil(), default);
+    var addReply = @new<Reply>();
+    var addCall = client.Go(arithAddˢ, args.OrTypedNil(), addReply.OrTypedNil(), default);
+
+    addCall = ᐸꟷ(addCall.Done);
+    if (addCall.Error != nil) {
+        t.Errorf("Add: expected no error but got string %q", addCall.Error.Error());
+    }
+    if (addReply.C != args.A + args.B) {
+        t.Errorf("Add: expected %d got %d", addReply.C, args.A + args.B);
+    }
+
+    mulCall = ᐸꟷ(mulCall.Done);
+    if (mulCall.Error != nil) {
+        t.Errorf("Mul: expected no error but got string %q", mulCall.Error.Error());
+    }
+    if (mulReply.C != args.A * args.B) {
+        t.Errorf("Mul: expected %d got %d", mulReply.C, args.A * args.B);
+    }
+
+    // Error test
+    args = Ꮡ(new Args(7, 0));
+    reply = @new<Reply>();
+    err = client.Call(arithDivˢ, args.OrTypedNil(), reply.OrTypedNil());
+    // expect an error: zero divide
+    if (err == nil) {
+        t.Error(divExpectedErrorˢ);
+    } else if (err.Error() != "divide by zero"u8) {
+        t.Error(divExpectedDivideByZeroˢ, err);
+    }
+
+    // Bad type.
+    reply = @new<Reply>();
+    err = client.Call(arithAddˢ, reply.OrTypedNil(), reply.OrTypedNil()); // args, reply would be the correct thing to use
+    if (err == nil) {
+        t.Error(expectedErrorCallingˢ2);
+    } else if (!strings.Contains(err.Error(), typeˢ)) {
+        t.Error(expectedErrorAboutTypeˢ, err);
+    }
+
+    // Non-struct argument
+    const nint Val = 12345;
+    ref var str = ref heap<@string>(fmt.Sprint((nint)(Val)), out var Ꮡstr);
+    reply = @new<Reply>();
+    err = client.Call(arithScanˢ, Ꮡstr, reply.OrTypedNil());
+    if (err != nil) {
+        t.Errorf("Scan: expected no error but got string %q", err.Error());
+    } else if (reply.C != Val) {
+        t.Errorf("Scan: expected %d got %d", (nint)(Val), reply.C);
+    }
+
+    // Non-struct reply
+    args = Ꮡ(new Args(27, 35));
+    str = ""u8;
+    err = client.Call(arithStringˢ, args.OrTypedNil(), Ꮡstr);
+    if (err != nil) {
+        t.Errorf("String: expected no error but got string %q", err.Error());
+    }
+    @string expect = fmt.Sprintf("%d+%d=%d"u8, args.A, args.B, args.A + args.B);
+    if (str != expect) {
+        t.Errorf("String: expected %s got %s", expect, str);
+    }
+
+    args = Ꮡ(new Args(7, 8));
+    reply = @new<Reply>();
+    err = client.Call(arithMulˢ, args.OrTypedNil(), reply.OrTypedNil());
+    if (err != nil) {
+        t.Errorf("Mul: expected no error but got string %q", err.Error());
+    }
+    if (reply.C != args.A * args.B) {
+        t.Errorf("Mul: expected %d got %d", reply.C, args.A * args.B);
+    }
+
+    // ServiceName contain "." character
+    args = Ꮡ(new Args(7, 8));
+    reply = @new<Reply>();
+    err = client.Call(netRpcArithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
+    if (err != nil) {
+        t.Errorf("Add: expected no error but got string %q", err.Error());
+    }
+    if (reply.C != args.A + args.B) {
+        t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string newServerArithAddˢ => ref newServerArithAddˢᵇ;
 private static readonly @string newServerArithAddˢᵇ = "newServer.Arith.Add"u8;
 
-internal static void testNewServerRPC(ж<testing.T> t, @string addr) {
-    GoFrame ᒐ = default;
-    try {
-        var (client, err) = Dial(tcpˢ, addr);
-        if (err != nil) {
-            t.Fatal(dialingˢ, err);
-        }
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
-
-        // Synchronous calls
-        var args = Ꮡ(new Args(7, 8));
-        var reply = @new<Reply>();
-        err = client.Call(newServerArithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
-        if (err != nil) {
-            t.Errorf("Add: expected no error but got string %q", err.Error());
-        }
-        if (reply.C != args.A + args.B) {
-            t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
-        }
+internal static void testNewServerRPC(ж<testing.T> t, @string addr) { GoFrame ᒐ = default; try {
+    var (client, err) = Dial(tcpˢ, addr);
+    if (err != nil) {
+        t.Fatal(dialingˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
+
+    // Synchronous calls
+    var args = Ꮡ(new Args(7, 8));
+    var reply = @new<Reply>();
+    err = client.Call(newServerArithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
+    if (err != nil) {
+        t.Errorf("Add: expected no error but got string %q", err.Error());
+    }
+    if (reply.C != args.A + args.B) {
+        t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestHTTP(ж<testing.T> t) {
     Ꮡonce.Do(startServer);
@@ -439,36 +415,31 @@ public static void TestHTTP(ж<testing.T> t) {
     testHTTPRPC(t, newHttpPath);
 }
 
-internal static void testHTTPRPC(ж<testing.T> t, @string path) {
-    GoFrame ᒐ = default;
-    try {
-        ж<global::go.net.rpc_package.Client> client = default;
-        error err = default;
-        if (path == ""u8) {
-            (client, err) = DialHTTP(tcpˢ, httpServerAddr);
-        } else {
-            (client, err) = DialHTTPPath(tcpˢ, httpServerAddr, path);
-        }
-        if (err != nil) {
-            t.Fatal(dialingˢ, err);
-        }
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
-
-        // Synchronous calls
-        var args = Ꮡ(new Args(7, 8));
-        var reply = @new<Reply>();
-        err = client.Call(arithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
-        if (err != nil) {
-            t.Errorf("Add: expected no error but got string %q", err.Error());
-        }
-        if (reply.C != args.A + args.B) {
-            t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
-        }
+internal static void testHTTPRPC(ж<testing.T> t, @string path) { GoFrame ᒐ = default; try {
+    ж<global::go.net.rpc_package.Client> client = default;
+    error err = default;
+    if (path == ""u8) {
+        (client, err) = DialHTTP(tcpˢ, httpServerAddr);
+    } else {
+        (client, err) = DialHTTPPath(tcpˢ, httpServerAddr, path);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (err != nil) {
+        t.Fatal(dialingˢ, err);
+    }
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
+
+    // Synchronous calls
+    var args = Ꮡ(new Args(7, 8));
+    var reply = @new<Reply>();
+    err = client.Call(arithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
+    if (err != nil) {
+        t.Errorf("Add: expected no error but got string %q", err.Error());
+    }
+    if (reply.C != args.A + args.B) {
+        t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string builtinTypesMapˢ => ref builtinTypesMapˢᵇ;
@@ -478,58 +449,53 @@ private static readonly @string builtinTypesSliceˢᵇ = "BuiltinTypes.Slice"u8;
 internal static ref readonly @string builtinTypesArrayˢ => ref builtinTypesArrayˢᵇ;
 private static readonly @string builtinTypesArrayˢᵇ = "BuiltinTypes.Array"u8;
 
-public static void TestBuiltinTypes(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        Ꮡonce.Do(startServer);
+public static void TestBuiltinTypes(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    Ꮡonce.Do(startServer);
 
-        var (client, err) = DialHTTP(tcpˢ, httpServerAddr);
-        if (err != nil) {
-            t.Fatal(dialingˢ, err);
-        }
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
+    var (client, err) = DialHTTP(tcpˢ, httpServerAddr);
+    if (err != nil) {
+        t.Fatal(dialingˢ, err);
+    }
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
 
-        // Map
-        var args = Ꮡ(new Args(7, 8));
-        ref var replyMap = ref heap<map<nint, nint>>(new map<nint, nint>{}, out var ᏑreplyMap);
-        err = client.Call(builtinTypesMapˢ, args.OrTypedNil(), ᏑreplyMap);
-        if (err != nil) {
-            t.Errorf("Map: expected no error but got string %q", err.Error());
-        }
-        if (replyMap[args.A] != args.B) {
-            t.Errorf("Map: expected %d got %d", args.B, replyMap[args.A]);
-        }
+    // Map
+    var args = Ꮡ(new Args(7, 8));
+    ref var replyMap = ref heap<map<nint, nint>>(new map<nint, nint>{}, out var ᏑreplyMap);
+    err = client.Call(builtinTypesMapˢ, args.OrTypedNil(), ᏑreplyMap);
+    if (err != nil) {
+        t.Errorf("Map: expected no error but got string %q", err.Error());
+    }
+    if (replyMap[args.A] != args.B) {
+        t.Errorf("Map: expected %d got %d", args.B, replyMap[args.A]);
+    }
 
-        // Slice
-        args = Ꮡ(new Args(7, 8));
-        ref var replySlice = ref heap<slice<nint>>(slice<nint>([]), out var ᏑreplySlice);
-        err = client.Call(builtinTypesSliceˢ, args.OrTypedNil(), ᏑreplySlice);
-        if (err != nil) {
-            t.Errorf("Slice: expected no error but got string %q", err.Error());
-        }
-        {
-            var e = slice<nint>([args.A, args.B]); if (!reflect.DeepEqual(replySlice, e)) {
-                t.Errorf("Slice: expected %v got %v", e, replySlice);
-            }
-        }
-
-        // Array
-        args = Ꮡ(new Args(7, 8));
-        ref var replyArray = ref heap<array<nint>>(new nint[]{}.array(2), out var ᏑreplyArray);
-        err = client.Call(builtinTypesArrayˢ, args.OrTypedNil(), ᏑreplyArray);
-        if (err != nil) {
-            t.Errorf("Array: expected no error but got string %q", err.Error());
-        }
-        {
-            var e = new nint[]{args.A, args.B}.array(); if (!reflect.DeepEqual(replyArray, e)) {
-                t.Errorf("Array: expected %v got %v", e, replyArray);
-            }
+    // Slice
+    args = Ꮡ(new Args(7, 8));
+    ref var replySlice = ref heap<slice<nint>>(slice<nint>([]), out var ᏑreplySlice);
+    err = client.Call(builtinTypesSliceˢ, args.OrTypedNil(), ᏑreplySlice);
+    if (err != nil) {
+        t.Errorf("Slice: expected no error but got string %q", err.Error());
+    }
+    {
+        var e = slice<nint>([args.A, args.B]); if (!reflect.DeepEqual(replySlice, e)) {
+            t.Errorf("Slice: expected %v got %v", e, replySlice);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Array
+    args = Ꮡ(new Args(7, 8));
+    ref var replyArray = ref heap<array<nint>>(new nint[]{}.array(2), out var ᏑreplyArray);
+    err = client.Call(builtinTypesArrayˢ, args.OrTypedNil(), ᏑreplyArray);
+    if (err != nil) {
+        t.Errorf("Array: expected no error but got string %q", err.Error());
+    }
+    {
+        var e = array<nint>([args.A, args.B]); if (!reflect.DeepEqual(replyArray.Clone(), e.Clone())) {
+            t.Errorf("Array: expected %v got %v", e.Clone(), replyArray.Clone());
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // CodecEmulator provides a client-like api and a ServerCodec interface.
 // Can be used to test ServeRequest.
@@ -541,9 +507,7 @@ public partial struct CodecEmulator {
     internal error err;
 }
 
-} partial class rpc_internal_testᴛCodecEmulator {
-
-public static error Call(this ж<CodecEmulator> Ꮡcodec, @string serviceMethod, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) {
+internal static error Call⁔(/*this*/ ж<CodecEmulator> Ꮡcodec, @string serviceMethod, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) {
     ref var codec = ref Ꮡcodec.DerefOrNull();
     ref var args = ref Ꮡargs.DerefOrNull();
     ref var reply = ref Ꮡreply.DerefOrNull();
@@ -564,7 +528,7 @@ public static error Call(this ж<CodecEmulator> Ꮡcodec, @string serviceMethod,
     return codec.err;
 }
 
-public static error ReadRequestHeader(this ref CodecEmulator codec, ж<global::go.net.rpc_package.Request> Ꮡreq) {
+internal static error ReadRequestHeader⁔(/*this*/ ref CodecEmulator codec, ж<global::go.net.rpc_package.Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     req.ServiceMethod = codec.serviceMethod;
@@ -572,7 +536,7 @@ public static error ReadRequestHeader(this ref CodecEmulator codec, ж<global::g
     return default;
 }
 
-public static error ReadRequestBody(this ref CodecEmulator codec, any argv) {
+internal static error ReadRequestBody⁔(/*this*/ ref CodecEmulator codec, any argv) {
     if (codec.args == nil) {
         return io.ErrUnexpectedEOF;
     }
@@ -580,7 +544,7 @@ public static error ReadRequestBody(this ref CodecEmulator codec, any argv) {
     return default;
 }
 
-public static error WriteResponse(this ref CodecEmulator codec, ж<global::go.net.rpc_package.Response> Ꮡresp, any reply) {
+internal static error WriteResponse⁔(/*this*/ ref CodecEmulator codec, ж<global::go.net.rpc_package.Response> Ꮡresp, any reply) {
     ref var resp = ref Ꮡresp.DerefOrNull();
 
     if (resp.Error != ""u8) {
@@ -591,11 +555,9 @@ public static error WriteResponse(this ref CodecEmulator codec, ж<global::go.ne
     return default;
 }
 
-public static error Close(this ref CodecEmulator codec) {
+internal static error Close⁔(/*this*/ ref CodecEmulator codec) {
     return default;
 }
-
-} partial class rpc_internal_test_package {
 
 public static void TestServeRequest(ж<testing.T> t) {
     Ꮡonce.Do(startServer);
@@ -604,30 +566,25 @@ public static void TestServeRequest(ж<testing.T> t) {
     testServeRequest(t, newServer);
 }
 
-internal static void testServeRequest(ж<testing.T> t, ж<global::go.net.rpc_package.Server> server) {
-    GoFrame ᒐ = default;
-    try {
-        ref var client = ref heap<CodecEmulator>(new CodecEmulator(server: server), out var Ꮡclient);
-        defer(() => Ꮡclient.Value.Close(), ref ᒐ);
+internal static void testServeRequest(ж<testing.T> t, ж<global::go.net.rpc_package.Server> server) { GoFrame ᒐ = default; try {
+    ref var client = ref heap<CodecEmulator>(new CodecEmulator(server: server), out var Ꮡclient);
+    defer(() => Ꮡclient.Value.Close(), ref ᒐ);
 
-        var args = Ꮡ(new Args(7, 8));
-        var reply = @new<Reply>();
-        var err = Ꮡclient.Call(arithAddˢ, args, reply);
-        if (err != nil) {
-            t.Errorf("Add: expected no error but got string %q", err.Error());
-        }
-        if (reply.C != args.A + args.B) {
-            t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
-        }
-
-        err = Ꮡclient.Call(arithAddˢ, nil, reply);
-        if (err == nil) {
-            t.Errorf("expected error calling Arith.Add with nil arg");
-        }
+    var args = Ꮡ(new Args(7, 8));
+    var reply = @new<Reply>();
+    var err = Ꮡclient.Call(arithAddˢ, args, reply);
+    if (err != nil) {
+        t.Errorf("Add: expected no error but got string %q", err.Error());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (reply.C != args.A + args.B) {
+        t.Errorf("Add: expected %d got %d", reply.C, args.A + args.B);
+    }
+
+    err = Ꮡclient.Call(arithAddˢ, nil, reply);
+    if (err == nil) {
+        t.Errorf("expected error calling Arith.Add with nil arg");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public partial struct ReplyNotPointer /*num:nint*/;
 public partial struct ArgNotPublic /*num:nint*/;
@@ -636,31 +593,21 @@ public partial struct NeedsPtrType /*num:nint*/;
 public partial struct local {
 }
 
-} partial class rpc_internal_testᴛReplyNotPointer {
-
-public static error ReplyNotPointer(this ref ReplyNotPointer t, ж<Args> args, Reply reply) {
+internal static error ReplyNotPointer⁔(/*this*/ ref ReplyNotPointer t, ж<Args> args, Reply reply) {
     return default;
 }
 
-} partial class rpc_internal_testᴛArgNotPublic {
-
-public static error ArgNotPublic(this ref ArgNotPublic t, ж<local> args, ж<Reply> reply) {
+internal static error ArgNotPublic⁔(/*this*/ ref ArgNotPublic t, ж<local> args, ж<Reply> reply) {
     return default;
 }
 
-} partial class rpc_internal_testᴛReplyNotPublic {
-
-public static error ReplyNotPublic(this ref ReplyNotPublic t, ж<Args> args, ж<local> reply) {
+internal static error ReplyNotPublic⁔(/*this*/ ref ReplyNotPublic t, ж<Args> args, ж<local> reply) {
     return default;
 }
 
-} partial class rpc_internal_testᴛNeedsPtrType {
-
-public static error NeedsPtrType(this ref NeedsPtrType t, ж<Args> args, ж<Reply> reply) {
+internal static error NeedsPtrType⁔(/*this*/ ref NeedsPtrType t, ж<Args> args, ж<Reply> reply) {
     return default;
 }
-
-} partial class rpc_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedErrorRegisteringˢ = (@string)"expected error registering ReplyNotPointer"u8;
@@ -695,79 +642,65 @@ public static void TestRegistrationError(ж<testing.T> t) {
 
 public partial struct WriteFailCodec /*num:nint*/;
 
-} partial class rpc_internal_testᴛWriteFailCodec {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string failˢ => ref failˢᵇ;
 private static readonly @string failˢᵇ = "fail"u8;
 
-public static error WriteRequest(this WriteFailCodec _Δp0, ж<global::go.net.rpc_package.Request> _Δp1, any _Δp2) {
+internal static error WriteRequest⁔(/*this*/ WriteFailCodec _Δp0, ж<global::go.net.rpc_package.Request> _Δp1, any _Δp2) {
     // the panic caused by this error used to not unlock a lock.
     return errors.New(failˢ);
 }
 
-public static error ReadResponseHeader(this WriteFailCodec _Δp0, ж<global::go.net.rpc_package.Response> _Δp1) {
+internal static error ReadResponseHeader⁔(/*this*/ WriteFailCodec _Δp0, ж<global::go.net.rpc_package.Response> _Δp1) {
     select();
     return default;
 }
 
-public static error ReadResponseBody(this WriteFailCodec _Δp0, any _Δp1) {
+internal static error ReadResponseBody⁔(/*this*/ WriteFailCodec _Δp0, any _Δp1) {
     select();
     return default;
 }
 
-public static error Close(this WriteFailCodec _) {
+internal static error Close⁔(/*this*/ WriteFailCodec _) {
     return default;
 }
-
-} partial class rpc_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object deadlockˢ = (@string)"deadlock"u8;
 
-public static partial void TestSendDeadlock(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var client = NewClientWithCodec((WriteFailCodec)0);
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
+public static partial void TestSendDeadlock(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var client = NewClientWithCodec((WriteFailCodec)0);
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
 
-        var done = new channel<bool>(0);
-        var clientʗ2 = client;
-        var doneʗ1 = done;
-        goǃ(() => {
-            testSendDeadlock(clientʗ2);
-            testSendDeadlock(clientʗ2);
-            doneʗ1.ᐸꟷ(true);
-        });
-        var doneᴛ1 = done;
-        var selᴛ2 = time.After((time.Duration)(5000000000L));
-        switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
-        case 0 when doneᴛ1.ꟷᐳ(out _): {
-            return;
-        }
-        case 1 when selᴛ2.ꟷᐳ(out _): {
-            t.Fatal(deadlockˢ);
-            break;
-        }}
+    var done = new channel<bool>(0);
+    var clientʗ2 = client;
+    var doneʗ1 = done;
+    goǃ([GoFunc("TestSendDeadlock.func1")] () => {
+        testSendDeadlock(clientʗ2);
+        testSendDeadlock(clientʗ2);
+        doneʗ1.ᐸꟷ(true);
+    });
+    var doneᴛ1 = done;
+    var selᴛ2 = time.After((time.Duration)(5000000000L));
+    switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ2, ꓸꓸꓸ))) {
+    case 0 when doneᴛ1.ꟷᐳ(out _): {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case 1 when selᴛ2.ꟷᐳ(out _): {
+        t.Fatal(deadlockˢ);
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void testSendDeadlock(ж<global::go.net.rpc_package.Client> client) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            recover();
-        }, ref ᒐ);
-        var args = Ꮡ(new Args(7, 8));
-        var reply = @new<Reply>();
-        client.Call(arithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void testSendDeadlock(ж<global::go.net.rpc_package.Client> client) { GoFrame ᒐ = default; try {
+    defer([GoFunc("testSendDeadlock.func1")] () => {
+        recover();
+    }, ref ᒐ);
+    var args = Ꮡ(new Args(7, 8));
+    var reply = @new<Reply>();
+    client.Call(arithAddˢ, args.OrTypedNil(), reply.OrTypedNil());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static (ж<global::go.net.rpc_package.Client>, error) dialDirect() {
     return Dial(tcpˢ, serverAddr);
@@ -780,35 +713,31 @@ internal static (ж<global::go.net.rpc_package.Client>, error) dialHTTP() {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object errorDialingˢ = (@string)"error dialing"u8;
 
-internal static float64 countMallocs(Func<(ж<global::go.net.rpc_package.Client>, error)> dial, ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        Ꮡonce.Do(startServer);
-        var (client, err) = dial();
-        if (err != nil) {
-            t.Fatal(errorDialingˢ, err);
-        }
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
-
-        var args = Ꮡ(new Args(7, 8));
-        var reply = @new<Reply>();
-        var argsʗ1 = args;
-        var clientʗ2 = client;
-        var replyʗ1 = reply;
-        return testing.AllocsPerRun(100, () => {
-            var errΔ1 = clientʗ2.Call(arithAddˢ, argsʗ1.OrTypedNil(), replyʗ1.OrTypedNil());
-            if (errΔ1 != nil) {
-                t.Errorf("Add: expected no error but got string %q", errΔ1.Error());
-            }
-            if (replyʗ1.C != argsʗ1.A + argsʗ1.B) {
-                t.Errorf("Add: expected %d got %d", replyʗ1.C, argsʗ1.A + argsʗ1.B);
-            }
-        });
+internal static float64 countMallocs(Func<(ж<global::go.net.rpc_package.Client>, error)> dial, ж<testing.T> t) { GoFrame ᒐ = default; try {
+    Ꮡonce.Do(startServer);
+    var (client, err) = dial();
+    if (err != nil) {
+        t.Fatal(errorDialingˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
+
+    var args = Ꮡ(new Args(7, 8));
+    var reply = @new<Reply>();
+    var argsʗ1 = args;
+    var clientʗ2 = client;
+    var replyʗ1 = reply;
+    return testing.AllocsPerRun(100, [GoFunc("countMallocs.func1")] () => {
+        var errΔ1 = clientʗ2.Call(arithAddˢ, argsʗ1.OrTypedNil(), replyʗ1.OrTypedNil());
+        if (errΔ1 != nil) {
+            var evalᴛ1 = errΔ1.Error();
+            t.Errorf("Add: expected no error but got string %q", evalᴛ1);
+        }
+        if (replyʗ1.C != argsʗ1.A + argsʗ1.B) {
+            t.Errorf("Add: expected %d got %d", replyʗ1.C, argsʗ1.A + argsʗ1.B);
+        }
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingMallocCountInˢ = (@string)"skipping malloc count in short mode"u8;
@@ -838,13 +767,11 @@ internal partial struct writeCrasher {
     internal channel<bool> done;
 }
 
-} partial class rpc_internal_testᴛwriteCrasher {
-
-internal static error Close(this writeCrasher _) {
+internal static error Close⁔(/*this*/ writeCrasher _) {
     return default;
 }
 
-internal static (nint, error) Read(this ref writeCrasher w, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref writeCrasher w, slice<byte> p) {
     ᐸꟷ(w.done);
     return (0, io.EOF);
 }
@@ -853,11 +780,9 @@ internal static (nint, error) Read(this ref writeCrasher w, slice<byte> p) {
 internal static ref readonly @string fakeWriteFailureˢ => ref fakeWriteFailureˢᵇ;
 private static readonly @string fakeWriteFailureˢᵇ = "fake write failure"u8;
 
-internal static (nint, error) Write(this writeCrasher _, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ writeCrasher _, slice<byte> p) {
     return (0, errors.New(fakeWriteFailureˢ));
 }
-
-} partial class rpc_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooˢ => ref fooˢᵇ;
@@ -865,57 +790,47 @@ private static readonly @string fooˢᵇ = "foo"u8;
 internal static readonly object expectedErrorˢ = (@string)"expected error"u8;
 internal static readonly object unexpectedValueOfErrorˢ = (@string)"unexpected value of error:"u8;
 
-public static void TestClientWriteError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var w = Ꮡ(new writeCrasher(done: new channel<bool>(0)));
-        var c = NewClient(new rpc_internal_test_package.writeCrasherжReadWriteCloser(w));
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+public static void TestClientWriteError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var w = Ꮡ(new writeCrasher(done: new channel<bool>(0)));
+    var c = NewClient(new rpc_internal_test_package.writeCrasherжReadWriteCloser(w));
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
 
-        ref var res = ref heap<bool>(false, out var Ꮡres);
-        var err = c.Call(fooˢ, (nint)1, Ꮡres);
-        if (err == nil) {
-            t.Fatal(expectedErrorˢ);
-        }
-        if (err.Error() != "fake write failure"u8) {
-            t.Error(unexpectedValueOfErrorˢ, err);
-        }
-        w.done.ᐸꟷ(true);
+    ref var res = ref heap<bool>(false, out var Ꮡres);
+    var err = c.Call(fooˢ, (nint)1, Ꮡres);
+    if (err == nil) {
+        t.Fatal(expectedErrorˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (err.Error() != "fake write failure"u8) {
+        t.Error(unexpectedValueOfErrorˢ, err);
+    }
+    w.done.ᐸꟷ(true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object arithErrorˢ = (@string)"arith error:"u8;
 
-public static void TestTCPClose(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        Ꮡonce.Do(startServer);
+public static void TestTCPClose(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    Ꮡonce.Do(startServer);
 
-        var (client, err) = dialHTTP();
-        if (err != nil) {
-            t.Fatalf("dialing: %v", err);
-        }
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
-
-        var args = new Args(17, 8);
-        ref var reply = ref heap(new Reply(), out var Ꮡreply);
-        err = client.Call(arithMulˢ, args, Ꮡreply);
-        if (err != nil) {
-            t.Fatal(arithErrorˢ, err);
-        }
-        t.Logf("Arith: %d*%d=%d\n", args.A, args.B, reply);
-        if (reply.C != args.A * args.B) {
-            t.Errorf("Add: expected %d got %d", reply.C, args.A * args.B);
-        }
+    var (client, err) = dialHTTP();
+    if (err != nil) {
+        t.Fatalf("dialing: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
+
+    var args = new Args(17, 8);
+    ref var reply = ref heap(new Reply(), out var Ꮡreply);
+    err = client.Call(arithMulˢ, args, Ꮡreply);
+    if (err != nil) {
+        t.Fatal(arithErrorˢ, err);
+    }
+    t.Logf("Arith: %d*%d=%d\n", args.A, args.B, reply);
+    if (reply.C != args.A * args.B) {
+        t.Errorf("Add: expected %d got %d", reply.C, args.A * args.B);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object closeErrorˢ = (@string)"close error:"u8;
@@ -960,20 +875,15 @@ public static partial void TestShutdown(ж<testing.T> t) {
     var ch = new channel<net.Conn>(1);
     var chʗ1 = ch;
     var lʗ1 = l;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            var lʗ2 = lʗ1;
-            defer(() => lʗ2.Close(), ref ᒐ);
-            var (cΔ1, errΔ1) = lʗ1.Accept();
-            if (errΔ1 != nil) {
-                t.Error(errΔ1);
-            }
-            chʗ1.ᐸꟷ(cΔ1);
+    goǃ([GoFunc("TestShutdown.func1")] () => { GoFrame ᒐ = default; try {
+        var lʗ2 = lʗ1;
+        defer(() => lʗ2.Close(), ref ᒐ);
+        var (cΔ1, errΔ1) = lʗ1.Accept();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        chʗ1.ᐸꟷ(cΔ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var (c, err) = net.Dial(tcpˢ, l.Addr().String());
     if (err != nil) {
         t.Fatal(err);
@@ -1013,106 +923,97 @@ public static partial void TestShutdown(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object errorDialingˢ2 = (@string)"error dialing:"u8;
 
-internal static void benchmarkEndToEnd(Func<(ж<global::go.net.rpc_package.Client>, error)> dial, ж<testing.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+internal static void benchmarkEndToEnd(Func<(ж<global::go.net.rpc_package.Client>, error)> dial, ж<testing.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        Ꮡonce.Do(startServer);
-        var (client, err) = dial();
-        if (err != nil) {
-            Ꮡb.Fatal(errorDialingˢ2, err);
+    Ꮡonce.Do(startServer);
+    var (client, err) = dial();
+    if (err != nil) {
+        Ꮡb.Fatal(errorDialingˢ2, err);
+    }
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
+
+    // Synchronous calls
+    var args = Ꮡ(new Args(7, 8));
+    b.ResetTimer();
+
+    var argsʗ1 = args;
+    var clientʗ2 = client;
+    Ꮡb.RunParallel([GoFunc("benchmarkEndToEnd.func1")] (ж<testing.PB> pb) => {
+        var reply = @new<Reply>();
+        while (pb.Next()) {
+            var errΔ1 = clientʗ2.Call(arithAddˢ, argsʗ1.OrTypedNil(), reply.OrTypedNil());
+            if (errΔ1 != nil) {
+                var evalᴛ1 = errΔ1.Error();
+                Ꮡb.Fatalf("rpc error: Add: expected no error but got string %q", evalᴛ1);
+            }
+            if (reply.C != argsʗ1.A + argsʗ1.B) {
+                Ꮡb.Fatalf("rpc error: Add: expected %d got %d", reply.C, argsʗ1.A + argsʗ1.B);
+            }
         }
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-        // Synchronous calls
-        var args = Ꮡ(new Args(7, 8));
-        b.ResetTimer();
+internal static partial void benchmarkEndToEndAsync(Func<(ж<global::go.net.rpc_package.Client>, error)> dial, ж<testing.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
+    if (b.N == 0) {
+        return;
+    }
+    const nint MaxConcurrentCalls = 100;
+    Ꮡonce.Do(startServer);
+    var (client, err) = dial();
+    if (err != nil) {
+        Ꮡb.Fatal(errorDialingˢ2, err);
+    }
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
+
+    // Asynchronous calls
+    var args = Ꮡ(new Args(7, 8));
+    nint procs = 4 * runtime.GOMAXPROCS(-1);
+    ref var send = ref heap<int32>((int32)b.N, out var Ꮡsend);
+    ref var recv = ref heap<int32>((int32)b.N, out var Ꮡrecv);
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(procs);
+    var gate = new channel<bool>(MaxConcurrentCalls);
+    var res = new channel<ж<global::go.net.rpc_package.Call>>(MaxConcurrentCalls);
+    b.ResetTimer();
+
+    for (nint p = 0; p < procs; p++) {
         var argsʗ1 = args;
         var clientʗ2 = client;
-        Ꮡb.RunParallel((ж<testing.PB> pb) => {
-            var reply = @new<Reply>();
-            while (pb.Next()) {
-                var errΔ1 = clientʗ2.Call(arithAddˢ, argsʗ1.OrTypedNil(), reply.OrTypedNil());
-                if (errΔ1 != nil) {
-                    Ꮡb.Fatalf("rpc error: Add: expected no error but got string %q", errΔ1.Error());
-                }
-                if (reply.C != argsʗ1.A + argsʗ1.B) {
-                    Ꮡb.Fatalf("rpc error: Add: expected %d got %d", reply.C, argsʗ1.A + argsʗ1.B);
-                }
+        var gateʗ1 = gate;
+        var resʗ1 = res;
+        goǃ([GoFunc("benchmarkEndToEndAsync.func1")] () => {
+            while (atomic.AddInt32(Ꮡsend, -1) >= 0) {
+                gateʗ1.ᐸꟷ(true);
+                var reply = @new<Reply>();
+                clientʗ2.Go(arithAddˢ, argsʗ1.OrTypedNil(), reply.OrTypedNil(), resʗ1);
             }
         });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static partial void benchmarkEndToEndAsync(Func<(ж<global::go.net.rpc_package.Client>, error)> dial, ж<testing.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
-
-        if (b.N == 0) {
-            return;
-        }
-        const nint MaxConcurrentCalls = 100;
-        Ꮡonce.Do(startServer);
-        var (client, err) = dial();
-        if (err != nil) {
-            Ꮡb.Fatal(errorDialingˢ2, err);
-        }
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
-
-        // Asynchronous calls
-        var args = Ꮡ(new Args(7, 8));
-        nint procs = 4 * runtime.GOMAXPROCS(-1);
-        ref var send = ref heap<int32>((int32)b.N, out var Ꮡsend);
-        ref var recv = ref heap<int32>((int32)b.N, out var Ꮡrecv);
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(procs);
-        var gate = new channel<bool>(MaxConcurrentCalls);
-        var res = new channel<ж<global::go.net.rpc_package.Call>>(MaxConcurrentCalls);
-        b.ResetTimer();
-
-        for (nint p = 0; p < procs; p++) {
-            var argsʗ1 = args;
-            var clientʗ2 = client;
-            var gateʗ1 = gate;
-            var resʗ1 = res;
-            goǃ(() => {
-                while (atomic.AddInt32(Ꮡsend, -1) >= 0) {
-                    gateʗ1.ᐸꟷ(true);
-                    var reply = @new<Reply>();
-                    clientʗ2.Go(arithAddˢ, argsʗ1.OrTypedNil(), reply.OrTypedNil(), resʗ1);
+        var gateʗ2 = gate;
+        var resʗ2 = res;
+        goǃ([GoFunc("benchmarkEndToEndAsync.func2")] () => {
+            foreach (var call in resʗ2) {
+                nint A = call.Args._<ж<Args>>().A;
+                nint B = call.Args._<ж<Args>>().B;
+                nint C = call.Reply._<ж<Reply>>().C;
+                if (A + B != C) {
+                    Ꮡb.Errorf("incorrect reply: Add: expected %d got %d", A + B, C);
+                    return;
                 }
-            });
-            var gateʗ2 = gate;
-            var resʗ2 = res;
-            goǃ(() => {
-                foreach (var call in resʗ2) {
-                    nint A = call.Args._<ж<Args>>().A;
-                    nint B = call.Args._<ж<Args>>().B;
-                    nint C = call.Reply._<ж<Reply>>().C;
-                    if (A + B != C) {
-                        Ꮡb.Errorf("incorrect reply: Add: expected %d got %d", A + B, C);
-                        return;
-                    }
-                    ᐸꟷ(gateʗ2);
-                    if (atomic.AddInt32(Ꮡrecv, -1) == 0) {
-                        close(resʗ2);
-                    }
+                ᐸꟷ(gateʗ2);
+                if (atomic.AddInt32(Ꮡrecv, -1) == 0) {
+                    close(resʗ2);
                 }
-                Ꮡwg.Done();
-            });
-        }
-        Ꮡwg.Wait();
+            }
+            Ꮡwg.Done();
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkEndToEnd(ж<testing.B> b) {
     benchmarkEndToEnd(dialDirect, b);

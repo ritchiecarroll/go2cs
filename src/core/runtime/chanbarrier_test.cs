@@ -7,7 +7,6 @@ using Δruntime = runtime_package;
 using Δsync = sync_package;
 using testing = testing_package;
 using static global::go.runtime_internal_test_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
@@ -17,11 +16,7 @@ partial struct response {
 partial struct myError {
 }
 
-} partial class runtime_testᴛmyError {
-
-internal static @string Error(this myError _) { return ""u8; }
-
-} partial class runtime_test_package {
+internal static @string Error⁔(/*this*/ myError _) { return ""u8; }
 
 internal partial struct doRequest_async /*dyn*/ {
     internal ж<response> resp;
@@ -35,7 +30,7 @@ internal static partial (ж<response>, error) doRequest(bool useSelect) {
     if (useSelect) {
         var chʗ1 = ch;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("doRequest.func1")] () => {
             var chᴛ1 = chʗ1.ᐸꟷ(Ꮡ(new doRequest_async(resp: nil, err: new myError())), ꓸꓸꓸ);
             var doneᴛ1 = doneʗ1;
             switch (select(chᴛ1, ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
@@ -48,7 +43,7 @@ internal static partial (ж<response>, error) doRequest(bool useSelect) {
         });
     } else {
         var chʗ2 = ch;
-        goǃ(() => {
+        goǃ([GoFunc("doRequest.func2")] () => {
             chʗ2.ᐸꟷ(Ꮡ(new doRequest_async(resp: nil, err: new myError())));
         });
     }
@@ -78,24 +73,19 @@ internal static partial void testChanSendBarrier(bool useSelect) {
     }
     for (nint i = 0; i < outer; i++) {
         Ꮡwg.Add(1);
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                slice<byte> garbage = default;
-                for (nint j = 0; j < inner; j++) {
-                    var (_, err) = doRequest(useSelect);
-                    var (_, ok) = err._<myError>(ᐧ);
-                    if (!ok) {
-                        throw panic((nint)1);
-                    }
-                    garbage = makeByte();
+        goǃ([GoFunc("testChanSendBarrier.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            slice<byte> garbage = default;
+            for (nint j = 0; j < inner; j++) {
+                var (_, err) = doRequest(useSelect);
+                var (_, ok) = err._<myError>(ᐧ);
+                if (!ok) {
+                    throw panic((nint)1);
                 }
-                _ = garbage;
+                garbage = makeByte();
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            _ = garbage;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }

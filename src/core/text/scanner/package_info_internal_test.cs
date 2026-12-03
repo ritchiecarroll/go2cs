@@ -10,6 +10,9 @@
 using go;
 using static go.text.scanner_package;
 using static go.text.scanner_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -31,10 +34,13 @@ using static go.text.scanner_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("text/scanner/scanner_test.go", "scanner_test.cs", "ABkssoKCgpSUxoKCgoKCgoKUlIK4AAoWgoIAChYAmgG2AoKCgpSmooKUgpSCgqaCgsqigoKCuIKCgoKmpoKCgoKCgoKClJSmgoIACgaCgoKCgoKmgoKCgoKCgoK4goKCgoKCgoKUgpSClIKCpoK4goKCgoKCgoKClJSClIK4goKCgoKCgpSUgriCgriCgoIADAaCgriGgoKCgoKCgoKCgqaCgoKCgoKCgoKCgoKCgoKCgoKCgriCgpSCgpSClIKCgoKCuIKCgoKUgpSClKaCgpSClIIAKwiCgoKUgoKUgoKUgoKUgpSCgoKCgoKCgpSCgoKCggAIDILGgoKCgoKClKaCgpSCuIKCyqKClIKmooKCgoKCpgAIBpSCgoKmgoKUgpSCuIKClIKUgriCgoKCgoKCgoKCgoKCgoKUgpSCuIKCgoKCgoKCgoKCgpSClIL8goIACAaCppSCgqaCgqaCuIKmlIKCpoKCpoL4goKCgoKCpgAICIIAgQGKAoKCgoK4goKCgoKClIKmgsqAggAKCoIABxaCgsqigoKCgqSClLQADAqCgoKUgoKCgqaCgoI=", "296-301:1;395-397:1;458-469:1;530-537:1;704-710:1;851-855:1;920-920:1")]
+[assembly: GoPositionMap("text/scanner/scanner_test.go", "scanner_test.cs", "ABYssoKCgpSUpoKCgoKCgoKUlIK4AAoWgoIAChYAmgG2AoKCgpSmooKUgpSCgqaCgsqigoKCuIKCgoKmpoKCgoKCgoKClJSmgoIACgaCgoKCgoK2goKCgpKSkoK4goKCgoKCgoKUgpSClIKCpoK4goKCgoKCgoKClJSClIK4goKCgoKCgpSUgriCgriCgoIADAaCgriGgoKCgoKCgoKCgqaCgoKCgoKCgoKCgoKCgoKCgoKCgriCgpSCgpSClIKCgoKCuIKCgoKUgpSClKaCgrSClIIAHQiCgoKUgoKUgoKUgoKUgpSCgoKCgoKCgpSCgoKCguyCpoKCgoKCgpSmgoKkgriCgsqigpSCpqKCgoKCgqYACAaUgoKCpoKClIKUgriCgpSClIK4goKCgoKCgoKCgoKCgoKClIKUgriCgoKCgoKCgoKCgoKUgpSC3IKC5oKmlIKCpoKCpoK4gqaUgoKmgoKmgviCgoKCgoKmAAgIggCBAYoCgoKCgriCgoKCgoKUgqaCyoCCAAoKggAHFoKCyqKCgoKCpIKUtAAMCoKCgpSCgoKCpoKCgg==", "296-301:1;395-397:1;458-469:1;530-537:1;704-710:1;851-855:1;920-920:1")]
 // </GoSourcePositionMaps>
 
 namespace go.text;
+
+using static go.text.scanner_package;
+using static go.text.scanner_internal_test_package;
 
 [GoPackage("scanner")]
 public static partial class scanner_internal_test_package
@@ -71,7 +77,23 @@ public static partial class scanner_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(scanner_internal_test_package.StringReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class scanner_internal_testᴛStringReader;
-[GoMethodHost(typeof(scanner_internal_test_package.countReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class scanner_internal_testᴛcountReader;
-[GoMethodHost(typeof(scanner_internal_test_package.errReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class scanner_internal_testᴛerrReader;
+[GoMethodHost(typeof(scanner_internal_test_package.StringReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class scanner_internal_testᴛStringReader;
+[GoMethodHost(typeof(scanner_internal_test_package.countReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class scanner_internal_testᴛcountReader;
+[GoMethodHost(typeof(scanner_internal_test_package.errReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class scanner_internal_testᴛerrReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class scanner_internal_testᴛStringReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint n, error err) Read(this ref StringReader r, slice<byte> p) => scanner_internal_test_package.Read⁔(ref r, p);
+}
+partial class scanner_internal_testᴛcountReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref countReader r, slice<byte> _) => scanner_internal_test_package.Read⁔(ref r, _);
+}
+partial class scanner_internal_testᴛerrReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this errReader _, slice<byte> b) => scanner_internal_test_package.Read⁔(_, b);
+}
+// </MethodForwarders>

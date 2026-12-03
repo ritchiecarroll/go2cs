@@ -733,7 +733,7 @@ public static void BenchmarkFloatPrecExact(ж<testing.B> b) {
         ref var r = ref heap(new global::go.math.big_package.Rat(), out var Ꮡr);
         Ꮡr.SetFrac(NewInt(1), d);
 
-        b.Run(fmt.Sprint(n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(n), [GoFunc("BenchmarkFloatPrecExact.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var (prec, ok) = Ꮡr.FloatPrec();
                 if (prec != n || !ok) {
@@ -755,7 +755,7 @@ public static void BenchmarkFloatPrecMixed(ж<testing.B> b) {
         ref var r = ref heap(new global::go.math.big_package.Rat(), out var Ꮡr);
         Ꮡr.SetFrac(NewInt(1), d);
 
-        b.Run(fmt.Sprint(n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(n), [GoFunc("BenchmarkFloatPrecMixed.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var (prec, ok) = Ꮡr.FloatPrec();
                 if (prec != n || ok) {
@@ -778,7 +778,7 @@ public static void BenchmarkFloatPrecInexact(ж<testing.B> b) {
         ref var r = ref heap(new global::go.math.big_package.Rat(), out var Ꮡr);
         Ꮡr.SetFrac(NewInt(1), d);
 
-        b.Run(fmt.Sprint(n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(n), [GoFunc("BenchmarkFloatPrecInexact.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var (_, ok) = Ꮡr.FloatPrec();
                 if (ok) {

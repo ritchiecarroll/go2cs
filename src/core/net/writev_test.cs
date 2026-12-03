@@ -13,7 +13,6 @@ using Δsync = sync_package;
 using testing = testing_package;
 using @internal;
 using static go.net_package;
-using time = time_package;
 
 partial class net_internal_test_package {
 
@@ -99,7 +98,7 @@ public static void TestBuffers_consume(ж<testing.T> t) {
 public static void TestBuffers_WriteTo(ж<testing.T> t) {
     foreach (var (_, name) in range(slice<@string>(["WriteTo", "Copy"]))) {
         foreach (var (_, size) in range(slice<nint>([0, 10, 1023, 1024, 1025]))) {
-            t.Run(fmt.Sprintf("%s/%d"u8, name, size), (ж<testing.T> tΔ1) => {
+            t.Run(fmt.Sprintf("%s/%d"u8, name, size), [GoFunc("TestBuffers_WriteTo.func1")] (ж<testing.T> tΔ1) => {
                 testBuffer_writeTo(tΔ1, size, name == "Copy"u8);
             });
         }
@@ -111,162 +110,148 @@ internal partial struct testBuffer_writeTo_writeLog /*dyn*/ {
     internal slice<nint> log;
 }
 
-internal static void testBuffer_writeTo(ж<testing.T> t, nint chunks, bool useCopy) {
-    GoFrame ᒐ = default;
-    try {
-        var oldHook = poll.TestHookDidWritev;
-        var oldHookʗ1 = oldHook;
-        defer(() => {
-            poll.TestHookDidWritev = oldHookʗ1;
-        }, ref ᒐ);
-        ref var writeLog = ref heap(new testBuffer_writeTo_writeLog(), out var ᏑwriteLog);
-        poll.TestHookDidWritev = (nint size) => {
-            ᏑwriteLog.of(testBuffer_writeTo_writeLog.ᏑMutex).Lock();
-            ᏑwriteLog.Value.log = append(ᏑwriteLog.Value.log, size);
-            ᏑwriteLog.of(testBuffer_writeTo_writeLog.ᏑMutex).Unlock();
-        };
-        ref var want = ref heap(new bytes.Buffer(), out var Ꮡwant);
-        for (nint i = 0; i < chunks; i++) {
-            want.WriteByte((byte)i);
+internal static void testBuffer_writeTo(ж<testing.T> t, nint chunks, bool useCopy) { GoFrame ᒐ = default; try {
+    var oldHook = poll.TestHookDidWritev;
+    var oldHookʗ1 = oldHook;
+    defer([GoFunc("testBuffer_writeTo.func1")] () => {
+        poll.TestHookDidWritev = oldHookʗ1;
+    }, ref ᒐ);
+    ref var writeLog = ref heap(new testBuffer_writeTo_writeLog(), out var ᏑwriteLog);
+    poll.TestHookDidWritev = [GoFunc("testBuffer_writeTo.func2")] (nint size) => {
+        ᏑwriteLog.of(testBuffer_writeTo_writeLog.ᏑMutex).Lock();
+        ᏑwriteLog.Value.log = append(ᏑwriteLog.Value.log, size);
+        ᏑwriteLog.of(testBuffer_writeTo_writeLog.ᏑMutex).Unlock();
+    };
+    ref var want = ref heap(new bytes.Buffer(), out var Ꮡwant);
+    for (nint i = 0; i < chunks; i++) {
+        want.WriteByte((byte)i);
+    }
+
+
+    withTCPConnPair(t, [GoFunc("testBuffer_writeTo.func3")] error (ж<global::go.net_package.TCPConn> c) => {
+        ref var buffers = ref heap<global::go.net_package.Buffers>(new global::go.net_package.Buffers(chunks), out var Ꮡbuffers);
+        foreach (var i in range(len(buffers))) {
+            var evalᴛ1 = Ꮡwant.Value.Bytes();
+            buffers[i] = evalᴛ1.slice(i, i + 1);
+        }
+        int64 n = default;
+        error err = default;
+        if (useCopy) {
+            (n, err) = Δio.Copy(new net_test_package.net_TCPConnжWriter(c), new global::go.net_package.BuffersжReader(Ꮡbuffers));
+        } else {
+            (n, err) = Ꮡbuffers.WriteTo(new net_test_package.net_TCPConnжWriter(c));
+        }
+        if (err != nil) {
+            return err;
+        }
+        if (len(buffers) != 0) {
+            return fmt.Errorf("len(buffers) = %d; want 0"u8, len(buffers));
+        }
+        if (n != (int64)Ꮡwant.Value.Len()) {
+            return fmt.Errorf("Buffers.WriteTo returned %d; want %d"u8, n, Ꮡwant.Value.Len());
+        }
+        return default;
+    }, [GoFunc("testBuffer_writeTo.func4")] error (ж<global::go.net_package.TCPConn> c) => {
+        var (all, err) = Δio.ReadAll(new net_test_package.net_TCPConnжReader(c));
+        if (!bytes.Equal(all, Ꮡwant.Value.Bytes()) || err != nil) {
+            return fmt.Errorf("client read %q, %v; want %q, nil"u8, all, err, Ꮡwant.Value.Bytes());
         }
 
+        ᏑwriteLog.of(testBuffer_writeTo_writeLog.ᏑMutex).Lock(); // no need to unlock
+        nint gotSum = default;
+        foreach (var (_, v) in range(ᏑwriteLog.Value.log)) {
+            gotSum += v;
+        }
 
-        withTCPConnPair(t, error (ж<global::go.net_package.TCPConn> c) => {
-            ref var buffers = ref heap<global::go.net_package.Buffers>(new global::go.net_package.Buffers(chunks), out var Ꮡbuffers);
-            foreach (var i in range(len(buffers))) {
-                buffers[i] = Ꮡwant.Value.Bytes().slice(i, i + 1);
+        nint wantSum = default;
+        var exprᴛ1 = Δruntime.GOOS;
+        switch (ᐧ) {
+        case {} when exprᴛ1 == "aix"u8 || exprᴛ1 == "android"u8 || exprᴛ1 == "darwin"u8 || exprᴛ1 == "ios"u8 || exprᴛ1 == "dragonfly"u8 || exprᴛ1 == "freebsd"u8 || exprᴛ1 == "illumos"u8 || exprᴛ1 == "linux"u8 || exprᴛ1 == "netbsd"u8 || exprᴛ1 == "openbsd"u8 || exprᴛ1 == "solaris"u8: {
+            nint wantMinCalls = default;
+            wantSum = Ꮡwant.Value.Len();
+            nint v = chunks;
+            while (v > 0) {
+                wantMinCalls++;
+                v -= 1024;
             }
-            int64 n = default;
-            error err = default;
-            if (useCopy) {
-                (n, err) = Δio.Copy(new net_test_package.net_TCPConnжWriter(c), new global::go.net_package.BuffersжReader(Ꮡbuffers));
-            } else {
-                (n, err) = Ꮡbuffers.WriteTo(new net_test_package.net_TCPConnжWriter(c));
+            if (len(ᏑwriteLog.Value.log) < wantMinCalls) {
+                t.Errorf("write calls = %v < wanted min %v", len(ᏑwriteLog.Value.log), wantMinCalls);
             }
-            if (err != nil) {
-                return err;
+            break;
+        }
+        case {} when exprᴛ1 == "windows"u8: {
+            nint wantCalls = default;
+            wantSum = Ꮡwant.Value.Len();
+            if (wantSum > 0) {
+                wantCalls = 1; // windows will always do 1 syscall, unless sending empty buffer
             }
-            if (len(buffers) != 0) {
-                return fmt.Errorf("len(buffers) = %d; want 0"u8, len(buffers));
+            if (len(ᏑwriteLog.Value.log) != wantCalls) {
+                t.Errorf("write calls = %v; want %v", len(ᏑwriteLog.Value.log), wantCalls);
             }
-            if (n != (int64)Ꮡwant.Value.Len()) {
-                return fmt.Errorf("Buffers.WriteTo returned %d; want %d"u8, n, Ꮡwant.Value.Len());
-            }
-            return default;
-        }, error (ж<global::go.net_package.TCPConn> c) => {
-            var (all, err) = Δio.ReadAll(new net_test_package.net_TCPConnжReader(c));
-            if (!bytes.Equal(all, Ꮡwant.Value.Bytes()) || err != nil) {
-                return fmt.Errorf("client read %q, %v; want %q, nil"u8, all, err, Ꮡwant.Value.Bytes());
-            }
-
-            ᏑwriteLog.of(testBuffer_writeTo_writeLog.ᏑMutex).Lock(); // no need to unlock
-            nint gotSum = default;
-            foreach (var (_, v) in range(ᏑwriteLog.Value.log)) {
-                gotSum += v;
-            }
-
-            nint wantSum = default;
-            var exprᴛ1 = Δruntime.GOOS;
-            switch (ᐧ) {
-            case {} when exprᴛ1 == "aix"u8 || exprᴛ1 == "android"u8 || exprᴛ1 == "darwin"u8 || exprᴛ1 == "ios"u8 || exprᴛ1 == "dragonfly"u8 || exprᴛ1 == "freebsd"u8 || exprᴛ1 == "illumos"u8 || exprᴛ1 == "linux"u8 || exprᴛ1 == "netbsd"u8 || exprᴛ1 == "openbsd"u8 || exprᴛ1 == "solaris"u8: {
-                nint wantMinCalls = default;
-                wantSum = Ꮡwant.Value.Len();
-                nint v = chunks;
-                while (v > 0) {
-                    wantMinCalls++;
-                    v -= 1024;
-                }
-                if (len(ᏑwriteLog.Value.log) < wantMinCalls) {
-                    t.Errorf("write calls = %v < wanted min %v", len(ᏑwriteLog.Value.log), wantMinCalls);
-                }
-                break;
-            }
-            case {} when exprᴛ1 == "windows"u8: {
-                nint wantCalls = default;
-                wantSum = Ꮡwant.Value.Len();
-                if (wantSum > 0) {
-                    wantCalls = 1; // windows will always do 1 syscall, unless sending empty buffer
-                }
-                if (len(ᏑwriteLog.Value.log) != wantCalls) {
-                    t.Errorf("write calls = %v; want %v", len(ᏑwriteLog.Value.log), wantCalls);
-                }
-                break;
-            }}
-            if (gotSum != wantSum) {
-                t.Errorf("writev call sum  = %v; want %v", gotSum, wantSum);
-            }
-            return default;
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            break;
+        }}
+        if (gotSum != wantSum) {
+            t.Errorf("writev call sum  = %v; want %v", gotSum, wantSum);
+        }
+        return default;
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object noServerSideConnectionˢ = (@string)"no server side connection"u8;
 internal static readonly object buffersWriteToClosedConnˢ = (@string)"Buffers.WriteTo(closed conn) succeeded, want error"u8;
 
-public static partial void TestWritevError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOOS == "windows"u8) {
-            t.Skipf("skipping the test: windows does not have problem sending large chunks of data");
-        }
-
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-
-        var ch = new channel<global::go.net_package.Conn>(1);
-        var chʗ1 = ch;
-        var lnʗ1 = ln;
-        defer(() => {
-            lnʗ1.Close();
-            foreach (var c in chʗ1) {
-                c.Close();
-            }
-        }, ref ᒐ);
-
-        var chʗ2 = ch;
-        var lnʗ2 = ln;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), chʗ2, ref ᒐ);
-                var (c, errΔ1) = lnʗ2.Accept();
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-                chʗ2.ᐸꟷ(c);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var (c1, err) = Dial(tcpˢ, ln.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var c1ʗ1 = c1;
-        defer(() => c1ʗ1.Close(), ref ᒐ);
-        var c2 = ᐸꟷ(ch);
-        if (c2 == nil) {
-            t.Fatal(noServerSideConnectionˢ);
-        }
-        c2.Close();
-
-        // 1 GB of data should be enough to notice the connection is gone.
-        // Just a few bytes is not enough.
-        // Arrange to reuse the same 1 MB buffer so that we don't allocate much.
-        var buf = new slice<byte>((1 << 20));
-        ref var buffers = ref heap<global::go.net_package.Buffers>(new global::go.net_package.Buffers((1 << 10)), out var Ꮡbuffers);
-        foreach (var i in range(len(buffers))) {
-            buffers[i] = buf;
-        }
-        var (_, errΔ2) = Ꮡbuffers.WriteTo(new net_test_package.net_ConnᴠWriter(c1)); if (errΔ2 == nil) {
-            t.Fatal(buffersWriteToClosedConnˢ);
-        }
+public static partial void TestWritevError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOOS == "windows"u8) {
+        t.Skipf("skipping the test: windows does not have problem sending large chunks of data");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+
+    var ch = new channel<global::go.net_package.Conn>(1);
+    var chʗ1 = ch;
+    var lnʗ1 = ln;
+    defer([GoFunc("TestWritevError.func1")] () => {
+        lnʗ1.Close();
+        foreach (var c in chʗ1) {
+            c.Close();
+        }
+    }, ref ᒐ);
+
+    var chʗ2 = ch;
+    var lnʗ2 = ln;
+    goǃ([GoFunc("TestWritevError.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), chʗ2, ref ᒐ);
+        var (c, errΔ1) = lnʗ2.Accept();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
+        }
+        chʗ2.ᐸꟷ(c);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var (c1, err) = Dial(tcpˢ, ln.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var c1ʗ1 = c1;
+    defer(() => c1ʗ1.Close(), ref ᒐ);
+    var c2 = ᐸꟷ(ch);
+    if (c2 == nil) {
+        t.Fatal(noServerSideConnectionˢ);
+    }
+    c2.Close();
+
+    // 1 GB of data should be enough to notice the connection is gone.
+    // Just a few bytes is not enough.
+    // Arrange to reuse the same 1 MB buffer so that we don't allocate much.
+    var buf = new slice<byte>((1 << 20));
+    ref var buffers = ref heap<global::go.net_package.Buffers>(new global::go.net_package.Buffers((1 << 10)), out var Ꮡbuffers);
+    foreach (var i in range(len(buffers))) {
+        buffers[i] = buf;
+    }
+    var (_, errΔ2) = Ꮡbuffers.WriteTo(new net_test_package.net_ConnᴠWriter(c1)); if (errΔ2 == nil) {
+        t.Fatal(buffersWriteToClosedConnˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end net_internal_test_package

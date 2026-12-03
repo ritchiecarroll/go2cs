@@ -103,7 +103,7 @@ internal partial struct TestFloatSqrtSpecial_type /*dyn*/ {
 public static void TestFloatSqrtSpecial(ж<testing.T> t) {
     foreach (var (_, test) in range(slice<TestFloatSqrtSpecial_type>([
         new(NewFloat(+0D), NewFloat(+0D)),
-        new(NewFloat(-0D), NewFloat(-0D)),
+        new(NewFloat(/* -0 */ 0D), NewFloat(/* -0 */ 0D)),
         new(NewFloat(math.Inf(+1)), NewFloat(math.Inf(+1)))
     ]))) {
         var got = @new<global::go.math.big_package.Float>().Sqrt(test.x);
@@ -121,7 +121,7 @@ public static void BenchmarkFloatSqrt(ж<testing.B> b) {
         var z = @new<global::go.math.big_package.Float>().SetPrec(prec);
         var xʗ1 = x;
         var zʗ1 = z;
-        b.Run(fmt.Sprintf("%v"u8, prec), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%v"u8, prec), [GoFunc("BenchmarkFloatSqrt.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint n = 0; n < (~bΔ1).N; n++) {
                 zʗ1.Sqrt(xʗ1);

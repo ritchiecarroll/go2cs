@@ -78,7 +78,7 @@ partial struct BinOpTest {
 
 public static void TestEqual(ж<testing.T> t) {
     // Run the tests and check for allocation at the same time.
-    var allocs = testing.AllocsPerRun(10, () => {
+    var allocs = testing.AllocsPerRun(10, [GoFunc("TestEqual.func1")] () => {
         foreach (var (_, tt) in range(compareTests)) {
             var eql = Equal(tt.a, tt.b);
             if (eql != (tt.i == 0)) {
@@ -288,7 +288,7 @@ internal static void runIndexTests(ж<testing.T> t, Func<slice<byte>, slice<byte
         new(slice<byte>("000000000000000000000000000000000000000000000000000000000000000010000"u8), slice<byte>("00000000000000000000000000000000000000000000000000000000000001"u8), 3)
     ]);
     var allocTestsʗ1 = allocTests;
-    var allocs = testing.AllocsPerRun(100, () => {
+    var allocs = testing.AllocsPerRun(100, [GoFunc("runIndexTests.func1")] () => {
         {
             nint i = Index(allocTestsʗ1[1].a, allocTestsʗ1[1].b); if (i != allocTestsʗ1[1].i) {
                 t.Errorf("Index([]byte(%q), []byte(%q)) = %v; want %v", allocTestsʗ1[1].a, allocTestsʗ1[1].b, i, allocTestsʗ1[1].i);
@@ -533,7 +533,7 @@ public static void TestIndexRune(ж<testing.T> t) {
 
     var haystack = slice<byte>("test世界"u8);
     var haystackʗ1 = haystack;
-    var allocs = testing.AllocsPerRun(1000, () => {
+    var allocs = testing.AllocsPerRun(1000, [GoFunc("TestIndexRune.func1")] () => {
         {
             nint i = IndexRune(haystackʗ1, 's'); if (i != 2) {
                 t.Fatalf("'s' at %d; want 2", i);
@@ -555,7 +555,7 @@ public static void TestCountByte(ж<testing.T> t) {
     var b = new slice<byte>(5015); // bigger than a page
     var windows = slice<nint>([1, 2, 3, 4, 15, 16, 17, 31, 32, 33, 63, 64, 65, 128]);
     var bʗ1 = b;
-    void testCountWindow(nint i, nint window) {
+    [GoFunc("TestCountByte.func1")] void testCountWindow(nint i, nint window) {
         for (nint j = 0; j < window; j++) {
             bʗ1[i + j] = (byte)100;
             nint p = Count(bʗ1.slice(i, i + window), [100]);
@@ -643,7 +643,7 @@ internal static void benchBytes(ж<testing.B> b, slice<nint> sizes, Action<ж<te
         if (isRaceBuilder && n > 4 << 10) {
             continue;
         }
-        b.Run(valName(n), (ж<testing.B> bΔ1) => {
+        b.Run(valName(n), [GoFunc("benchBytes.func1")] (ж<testing.B> bΔ1) => {
             if (len(bmbuf) < n) {
                 bmbuf = new slice<byte>(n);
             }
@@ -658,18 +658,20 @@ internal static slice<nint> indexSizes = [10, 32, 4 << 10, 4 << 20, 64 << 20];
 internal static bool isRaceBuilder = strings.HasSuffix(testenv.Builder(), "-race");
 
 public static void BenchmarkIndexByte(ж<testing.B> b) {
-    benchBytes(b, indexSizes, bmIndexByte(IndexByte));
+    var evalᴛ1 = bmIndexByte(IndexByte);
+    benchBytes(b, indexSizes, evalᴛ1);
 }
 
 public static void BenchmarkIndexBytePortable(ж<testing.B> b) {
-    benchBytes(b, indexSizes, bmIndexByte(bytes_internal_test_package.IndexBytePortable));
+    var evalᴛ1 = bmIndexByte(bytes_internal_test_package.IndexBytePortable);
+    benchBytes(b, indexSizes, evalᴛ1);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object badIndexˢ = (@string)"bad index"u8;
 
 internal static Action<ж<testing.B>, nint> bmIndexByte(Func<slice<byte>, byte, nint> index) {
-    return (ж<testing.B> b, nint n) => {
+    return [GoFunc("bmIndexByte.func1")] (ж<testing.B> b, nint n) => {
         var buf = bmbuf.slice(0, n);
         buf[n - 1] = (byte)'x';
         for (nint i = 0; i < (~b).N; i++) {
@@ -683,11 +685,13 @@ internal static Action<ж<testing.B>, nint> bmIndexByte(Func<slice<byte>, byte, 
 }
 
 public static void BenchmarkIndexRune(ж<testing.B> b) {
-    benchBytes(b, indexSizes, bmIndexRune(IndexRune));
+    var evalᴛ1 = bmIndexRune(IndexRune);
+    benchBytes(b, indexSizes, evalᴛ1);
 }
 
 public static void BenchmarkIndexRuneASCII(ж<testing.B> b) {
-    benchBytes(b, indexSizes, bmIndexRuneASCII(IndexRune));
+    var evalᴛ1 = bmIndexRuneASCII(IndexRune);
+    benchBytes(b, indexSizes, evalᴛ1);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -699,22 +703,25 @@ internal static ref readonly @string hanˢ => ref hanˢᵇ;
 private static readonly @string hanˢᵇ = "Han"u8;
 
 public static void BenchmarkIndexRuneUnicode(ж<testing.B> b) {
-    b.Run(latinˢ, (ж<testing.B> bΔ1) => {
+    b.Run(latinˢ, [GoFunc("BenchmarkIndexRuneUnicode.func1")] (ж<testing.B> bΔ1) => {
         // Latin is mostly 1, 2, 3 byte runes.
-        benchBytes(bΔ1, indexSizes, bmIndexRuneUnicode(Δunicode.Latin, 'é'));
+        var evalᴛ1 = bmIndexRuneUnicode(Δunicode.Latin, 'é');
+        benchBytes(bΔ1, indexSizes, evalᴛ1);
     });
-    b.Run(cyrillicˢ, (ж<testing.B> bΔ2) => {
+    b.Run(cyrillicˢ, [GoFunc("BenchmarkIndexRuneUnicode.func2")] (ж<testing.B> bΔ2) => {
         // Cyrillic is mostly 2 and 3 byte runes.
-        benchBytes(bΔ2, indexSizes, bmIndexRuneUnicode(Δunicode.Cyrillic, 'Ꙁ'));
+        var evalᴛ2 = bmIndexRuneUnicode(Δunicode.Cyrillic, 'Ꙁ');
+        benchBytes(bΔ2, indexSizes, evalᴛ2);
     });
-    b.Run(hanˢ, (ж<testing.B> bΔ3) => {
+    b.Run(hanˢ, [GoFunc("BenchmarkIndexRuneUnicode.func3")] (ж<testing.B> bΔ3) => {
         // Han consists only of 3 and 4 byte runes.
-        benchBytes(bΔ3, indexSizes, bmIndexRuneUnicode(Δunicode.Han, (rune)0x2003F));
+        var evalᴛ3 = bmIndexRuneUnicode(Δunicode.Han, (rune)0x2003F);
+        benchBytes(bΔ3, indexSizes, evalᴛ3);
     });
 }
 
 internal static Action<ж<testing.B>, nint> bmIndexRuneASCII(Func<slice<byte>, rune, nint> index) {
-    return (ж<testing.B> b, nint n) => {
+    return [GoFunc("bmIndexRuneASCII.func1")] (ж<testing.B> b, nint n) => {
         var buf = bmbuf.slice(0, n);
         buf[n - 1] = (byte)'x';
         for (nint i = 0; i < (~b).N; i++) {
@@ -728,7 +735,7 @@ internal static Action<ж<testing.B>, nint> bmIndexRuneASCII(Func<slice<byte>, r
 }
 
 internal static Action<ж<testing.B>, nint> bmIndexRune(Func<slice<byte>, rune, nint> index) {
-    return (ж<testing.B> b, nint n) => {
+    return [GoFunc("bmIndexRune.func1")] (ж<testing.B> b, nint n) => {
         var buf = bmbuf.slice(0, n);
         utf8.EncodeRune(buf.slice(n - 3), '世');
         for (nint i = 0; i < (~b).N; i++) {
@@ -767,12 +774,12 @@ internal static Action<ж<testing.B>, nint> bmIndexRuneUnicode(ж<Δunicode.Rang
     // which need to be repeatable.
     var rr = rand.New(rand.NewSource(1));
     var rsʗ1 = rs;
-    rr.Shuffle(len(rs), (nint i, nint j) => {
+    rr.Shuffle(len(rs), [GoFunc("bmIndexRuneUnicode.func1")] (nint i, nint j) => {
         (rsʗ1[i], rsʗ1[j]) = (rsʗ1[j], rsʗ1[i]);
     });
     @string uchars = (@string)rs;
 
-    return (ж<testing.B> b, nint n) => {
+    return [GoFunc("bmIndexRuneUnicode.func2")] (ж<testing.B> b, nint n) => {
         var buf = bmbuf.slice(0, n);
         nint o = copy(buf, uchars);
         while (o < len(buf)) {
@@ -808,7 +815,7 @@ internal static ref readonly @string sameˢ => ref sameˢᵇ;
 private static readonly @string sameˢᵇ = "same"u8;
 
 public static void BenchmarkEqual(ж<testing.B> b) {
-    b.Run("0", (ж<testing.B> bΔ1) => {
+    b.Run("0", [GoFunc("BenchmarkEqual.func1")] (ж<testing.B> bΔ1) => {
         array<byte> buf = new(4);
         var buf1 = buf[0..0];
         var buf2 = buf[1..1];
@@ -823,15 +830,17 @@ public static void BenchmarkEqual(ж<testing.B> b) {
     var sizes = slice<nint>([1, 6, 9, 15, 16, 20, 32, 4 << 10, 4 << 20, 64 << 20]);
 
     var sizesʗ1 = sizes;
-    b.Run(sameˢ, (ж<testing.B> bΔ2) => {
-        benchBytes(bΔ2, sizesʗ1, bmEqual((slice<byte> a, slice<byte> bΔ3) => Equal(a, a)));
+    b.Run(sameˢ, [GoFunc("BenchmarkEqual.func2")] (ж<testing.B> bΔ2) => {
+        var evalᴛ1 = bmEqual([GoFunc("BenchmarkEqual.func2.1")] (slice<byte> a, slice<byte> bΔ3) => Equal(a, a));
+        benchBytes(bΔ2, sizesʗ1, evalᴛ1);
     });
 
-    benchBytes(b, sizes, bmEqual(Equal));
+    var evalᴛ2 = bmEqual(Equal);
+    benchBytes(b, sizes, evalᴛ2);
 }
 
 internal static Action<ж<testing.B>, nint> bmEqual(Func<slice<byte>, slice<byte>, bool> equal) {
-    return (ж<testing.B> b, nint n) => {
+    return [GoFunc("bmEqual.func1")] (ж<testing.B> b, nint n) => {
         if (len(bmbuf) < 2 * n) {
             bmbuf = new slice<byte>(2 * n);
         }
@@ -869,7 +878,7 @@ public static void BenchmarkEqualBothUnaligned(ж<testing.B> b) {
             buf2[n - 1] = (byte)'x';
             var buf1ʗ1 = buf1;
             var buf2ʗ1 = buf2;
-            b.Run(fmt.Sprint(n, off), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprint(n, off), [GoFunc("BenchmarkEqualBothUnaligned.func1")] (ж<testing.B> bΔ1) => {
                 bΔ1.SetBytes((int64)n);
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     var eq = Equal(buf1ʗ1, buf2ʗ1);
@@ -885,7 +894,7 @@ public static void BenchmarkEqualBothUnaligned(ж<testing.B> b) {
 }
 
 public static void BenchmarkIndex(ж<testing.B> b) {
-    benchBytes(b, indexSizes, (ж<testing.B> bΔ1, nint n) => {
+    benchBytes(b, indexSizes, [GoFunc("BenchmarkIndex.func1")] (ж<testing.B> bΔ1, nint n) => {
         var buf = bmbuf.slice(0, n);
         buf[n - 1] = (byte)'x';
         for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -899,7 +908,7 @@ public static void BenchmarkIndex(ж<testing.B> b) {
 }
 
 public static void BenchmarkIndexEasy(ж<testing.B> b) {
-    benchBytes(b, indexSizes, (ж<testing.B> bΔ1, nint n) => {
+    benchBytes(b, indexSizes, [GoFunc("BenchmarkIndexEasy.func1")] (ж<testing.B> bΔ1, nint n) => {
         var buf = bmbuf.slice(0, n);
         buf[n - 1] = (byte)'x';
         buf[n - 7] = (byte)'x';
@@ -918,7 +927,7 @@ public static void BenchmarkIndexEasy(ж<testing.B> b) {
 internal static readonly object badCountˢ = (@string)"bad count"u8;
 
 public static void BenchmarkCount(ж<testing.B> b) {
-    benchBytes(b, indexSizes, (ж<testing.B> bΔ1, nint n) => {
+    benchBytes(b, indexSizes, [GoFunc("BenchmarkCount.func1")] (ж<testing.B> bΔ1, nint n) => {
         var buf = bmbuf.slice(0, n);
         buf[n - 1] = (byte)'x';
         for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -932,7 +941,7 @@ public static void BenchmarkCount(ж<testing.B> b) {
 }
 
 public static void BenchmarkCountEasy(ж<testing.B> b) {
-    benchBytes(b, indexSizes, (ж<testing.B> bΔ1, nint n) => {
+    benchBytes(b, indexSizes, [GoFunc("BenchmarkCountEasy.func1")] (ж<testing.B> bΔ1, nint n) => {
         var buf = bmbuf.slice(0, n);
         buf[n - 1] = (byte)'x';
         buf[n - 7] = (byte)'x';
@@ -948,7 +957,7 @@ public static void BenchmarkCountEasy(ж<testing.B> b) {
 }
 
 public static void BenchmarkCountSingle(ж<testing.B> b) {
-    benchBytes(b, indexSizes, (ж<testing.B> bΔ1, nint n) => {
+    benchBytes(b, indexSizes, [GoFunc("BenchmarkCountSingle.func1")] (ж<testing.B> bΔ1, nint n) => {
         var buf = bmbuf.slice(0, n);
         nint step = 8;
         for (nint i = 0; i < len(buf); i += step) {
@@ -1160,7 +1169,7 @@ public static void TestFieldsFunc(ж<testing.T> t) {
             continue;
         }
     }
-    var pred = (rune c) => c == 'X';
+    var pred = [GoFunc("TestFieldsFunc.func1")] (rune c) => c == 'X';
     slice<FieldsTest> fieldsFuncTests = slice<FieldsTest>([
         new("", []),
         new("XX", []),
@@ -1304,7 +1313,7 @@ public static void TestMap(ж<testing.T> t) {
     @string a = tenRunes('a');
 
     // 1. Grow. This triggers two reallocations in Map.
-    var maxRune = rune (rune r) => Δunicode.MaxRune;
+    var maxRune = [GoFunc("TestMap.func1")] rune (rune r) => Δunicode.MaxRune;
     var m = Map(maxRune, slice<byte>(a));
     @string expect = tenRunes(Δunicode.MaxRune);
     if (((sstring)m) != expect) {
@@ -1312,7 +1321,7 @@ public static void TestMap(ж<testing.T> t) {
     }
 
     // 2. Shrink
-    var minRune = (rune r) => (rune)'a';
+    var minRune = [GoFunc("TestMap.func2")] (rune r) => (rune)'a';
     m = Map(minRune, slice<byte>(tenRunes(Δunicode.MaxRune)));
     expect = a;
     if (((sstring)m) != expect) {
@@ -1334,7 +1343,7 @@ public static void TestMap(ж<testing.T> t) {
     }
 
     // 5. Drop
-    var dropNotLatin = (rune r) => {
+    var dropNotLatin = [GoFunc("TestMap.func3")] (rune r) => {
         if (Δunicode.Is(Δunicode.Latin, r)) {
             return r;
         }
@@ -1347,7 +1356,7 @@ public static void TestMap(ж<testing.T> t) {
     }
 
     // 6. Invalid rune
-    var invalidRune = rune (rune r) => utf8.MaxRune + 1;
+    var invalidRune = [GoFunc("TestMap.func4")] rune (rune r) => utf8.MaxRune + 1;
     m = Map(invalidRune, slice<byte>("x"u8));
     expect = "\uFFFD";
     if (((sstring)m) != expect) {
@@ -1375,7 +1384,7 @@ public static void BenchmarkToUpper(ж<testing.B> b) {
         var tin = slice<byte>(tc.@in);
         var tcʗ1 = tc;
         var tinʗ1 = tin;
-        b.Run(tc.@in, (ж<testing.B> bΔ1) => {
+        b.Run(tc.@in, [GoFunc("BenchmarkToUpper.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var actual = ToUpper(tinʗ1);
                 if (!Equal(actual, tcʗ1.@out)) {
@@ -1394,7 +1403,7 @@ public static void BenchmarkToLower(ж<testing.B> b) {
         var tin = slice<byte>(tc.@in);
         var tcʗ1 = tc;
         var tinʗ1 = tin;
-        b.Run(tc.@in, (ж<testing.B> bΔ1) => {
+        b.Run(tc.@in, [GoFunc("BenchmarkToLower.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var actual = ToLower(tinʗ1);
                 if (!Equal(actual, tcʗ1.@out)) {
@@ -1475,31 +1484,24 @@ public static void TestRepeat(ж<testing.T> t) {
     }
 }
 
-internal static error /*err*/ repeat(slice<byte> b, nint count) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                switch (r.type()) {
-                case {} Δv when Δv._<error>(out var v): {
-                    err = v;
-                    break;
-                }
-                default: {
-                    var v = r;
-                    err = fmt.Errorf("%s"u8, v);
-                    break;
-                }}
+internal static error /*err*/ repeat(slice<byte> b, nint count) { error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("repeat.func1")] () => {
+        var r = recover(); if (r != nil) {
+            switch (r.type()) {
+            case {} Δv when Δv._<error>(out var v): {
+                err = v;
+                break;
             }
-        }, ref ᒐ);
+            default: {
+                var v = r;
+                err = fmt.Errorf("%s"u8, v);
+                break;
+            }}
+        }
+    }, ref ᒐ);
 
-        Repeat(b, count);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return err;
-}
+    Repeat(b, count);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return err; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string bitˢ => ref bitˢᵇ;
@@ -1513,7 +1515,7 @@ internal partial struct TestRepeatCatchesOverflow_testCase /*dyn*/ {
 
 // See Issue golang.org/issue/16237
 public static void TestRepeatCatchesOverflow(ж<testing.T> t) {
-    void runTestCases(@string prefix, slice<TestRepeatCatchesOverflow_testCase> tests) {
+    [GoFunc("TestRepeatCatchesOverflow.func1")] void runTestCases(@string prefix, slice<TestRepeatCatchesOverflow_testCase> tests) {
         foreach (var (i, tt) in range(tests)) {
             var err = repeat(slice<byte>(tt.s), tt.count);
             if (tt.errStr == ""u8) {
@@ -1668,7 +1670,7 @@ internal static ref readonly @string nilˢ => ref nilˢᵇ;
 private static readonly @string nilˢᵇ = "nil"u8;
 
 public static void TestTrim(ж<testing.T> t) {
-    (Func<slice<byte>, @string, slice<byte>>, Func<slice<byte>, slice<byte>, slice<byte>>) toFn(@string name) {
+    [GoFunc("TestTrim.func1")] (Func<slice<byte>, @string, slice<byte>>, Func<slice<byte>, slice<byte>, slice<byte>>) toFn(@string name) {
         switch (ᐧ) {
         case {} when name == "Trim"u8: {
             return (Trim, default);
@@ -1720,7 +1722,7 @@ public static void TestTrim(ж<testing.T> t) {
         } else {
             actual = fb(tc.@in, slice<byte>(tc.arg));
         }
-        @string report(slice<byte> s) {
+        [GoFunc("TestTrim.func2")] @string report(slice<byte> s) {
             if (s == nil) {
                 return nilˢ;
             } else {
@@ -1728,12 +1730,14 @@ public static void TestTrim(ж<testing.T> t) {
             }
         }
         if (len(actual) != 0) {
-            t.Errorf("%s(%s, %q) returned non-empty value", name, report(tc.@in), tc.arg);
+            var evalᴛ1 = report(tc.@in);
+            t.Errorf("%s(%s, %q) returned non-empty value", name, evalᴛ1, tc.arg);
         } else {
             var actualNil = actual == nil;
             var outNil = tc.@out == nil;
             if (actualNil != outNil) {
-                t.Errorf("%s(%s, %q) got nil %t; want nil %t", name, report(tc.@in), tc.arg, actualNil, outNil);
+                var evalᴛ2 = report(tc.@in);
+                t.Errorf("%s(%s, %q) got nil %t; want nil %t", name, evalᴛ2, tc.arg, actualNil, outNil);
             }
         }
     }
@@ -1748,7 +1752,7 @@ internal static predicate isSpace = new predicate(Δunicode.IsSpace, "IsSpace");
 internal static predicate isDigit = new predicate(Δunicode.IsDigit, "IsDigit");
 internal static predicate isUpper = new predicate(Δunicode.IsUpper, "IsUpper");
 internal static predicate isValidRune = new predicate(
-    (rune r) => r != utf8.RuneError,
+    [GoFunc("init.func1")] (rune r) => r != utf8.RuneError,
     "IsValidRune"
 );
 
@@ -1763,7 +1767,7 @@ partial struct TrimFuncTest {
 internal static predicate not(predicate p) {
         var pʗ1 = p;
     return new predicate(
-        (rune r) => !pʗ1.f(r),
+        [GoFunc("not.func1")] (rune r) => !pʗ1.f(r),
         "not "u8 + p.name
     );
 }
@@ -1921,7 +1925,7 @@ public static void TestReplace(ж<testing.T> t) {
             var newʗ1 = @new;
             var oldʗ1 = old;
             var ttʗ1 = tt;
-            var allocs = testing.AllocsPerRun(10, () => {
+            var allocs = testing.AllocsPerRun(10, [GoFunc("TestReplace.func1")] () => {
                 Replace(Ꮡin.ValueSlot, oldʗ1, newʗ1, ttʗ1.n);
             });
             if (allocs > 1D) {
@@ -1954,8 +1958,8 @@ public static void FuzzReplace(ж<testing.F> Ꮡf) {
     foreach (var (_, tt) in range(ReplaceTests)) {
         f.Add(slice<byte>(tt.@in), slice<byte>(tt.old), slice<byte>(tt.@new), tt.n);
     }
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> @in, slice<byte> old, slice<byte> @new, nint n) => {
-        slice<byte> differentImpl(slice<byte> inΔ1, slice<byte> oldΔ1, slice<byte> newΔ1, nint nΔ1) {
+    Ꮡf.Fuzz([GoFunc("FuzzReplace.func1")] (ж<testing.T> t, slice<byte> @in, slice<byte> old, slice<byte> @new, nint n) => {
+        [GoFunc("FuzzReplace.func1.1")] slice<byte> differentImpl(slice<byte> inΔ1, slice<byte> oldΔ1, slice<byte> newΔ1, nint nΔ1) {
             bytes.Buffer @out = default;
             if (nΔ1 < 0) {
                 nΔ1 = Δmath.MaxInt;
@@ -2009,7 +2013,7 @@ public static void BenchmarkReplace(ж<testing.B> b) {
         var newʗ1 = @new;
         var oldʗ1 = old;
         var ttʗ1 = tt;
-        b.Run(desc, (ж<testing.B> bΔ1) => {
+        b.Run(desc, [GoFunc("BenchmarkReplace.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             while (bΔ1.Loop()) {
                 Replace(inʗ1, oldʗ1, newʗ1, ttʗ1.n);
@@ -2169,57 +2173,42 @@ public static void TestCutSuffix(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object grow1ShouldHavePanickedˢ = (@string)"Grow(-1) should have panicked"u8;
 
-public static void TestBufferGrowNegative(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Fatal(grow1ShouldHavePanickedˢ);
-            }
-        }, ref ᒐ);
-        bytes.Buffer b = default;
-        b.Grow(-1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestBufferGrowNegative(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestBufferGrowNegative.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Fatal(grow1ShouldHavePanickedˢ);
+        }
+    }, ref ᒐ);
+    bytes.Buffer b = default;
+    b.Grow(-1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object truncate1ShouldHaveˢ = (@string)"Truncate(-1) should have panicked"u8;
 
-public static void TestBufferTruncateNegative(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Fatal(truncate1ShouldHaveˢ);
-            }
-        }, ref ᒐ);
-        bytes.Buffer b = default;
-        b.Truncate(-1);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestBufferTruncateNegative(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestBufferTruncateNegative.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Fatal(truncate1ShouldHaveˢ);
+        }
+    }, ref ᒐ);
+    bytes.Buffer b = default;
+    b.Truncate(-1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object truncate20ShouldHaveˢ = (@string)"Truncate(20) should have panicked"u8;
 
-public static void TestBufferTruncateOutOfRange(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Fatal(truncate20ShouldHaveˢ);
-            }
-        }, ref ᒐ);
-        bytes.Buffer b = default;
-        b.Write(new slice<byte>(10));
-        b.Truncate(20);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestBufferTruncateOutOfRange(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestBufferTruncateOutOfRange.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Fatal(truncate20ShouldHaveˢ);
+        }
+    }, ref ᒐ);
+    bytes.Buffer b = default;
+    b.Write(new slice<byte>(10));
+    b.Truncate(20);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct containsTestsᴛ1 /*dyn*/ {
     internal slice<byte> b, subslice;
@@ -2301,14 +2290,14 @@ public static void TestContainsFunc(ж<testing.T> t) {
         ct = vᴛ1;
 
         var ctʗ1 = ct;
-        if (ContainsFunc(ct.b, (rune r) => ctʗ1.r == r) != ct.expected) {
+        if (ContainsFunc(ct.b, [GoFunc("TestContainsFunc.func1")] (rune r) => ctʗ1.r == r) != ct.expected) {
             t.Errorf("ContainsFunc(%q, func(%q)) = %v, want %v",
                 ct.b, ct.r, !ct.expected, ct.expected);
         }
     }
 }
 
-internal static Func<slice<byte>> makeFieldsInput = () => {
+internal static Func<slice<byte>> makeFieldsInput = [GoFunc("init.func2")] () => {
     var x = new slice<byte>((1 << 20));
     // Input is ~10% space, ~10% 2-byte UTF-8, rest ASCII non-space.
     var r = rand.New(rand.NewSource(99));
@@ -2334,7 +2323,7 @@ internal static Func<slice<byte>> makeFieldsInput = () => {
     return x;
 };
 
-internal static Func<slice<byte>> makeFieldsInputASCII = () => {
+internal static Func<slice<byte>> makeFieldsInputASCII = [GoFunc("init.func3")] () => {
     var x = new slice<byte>((1 << 20));
     // Input is ~10% space, rest ASCII non-space.
     var r = rand.New(rand.NewSource(99));
@@ -2363,11 +2352,11 @@ public static void BenchmarkFields(ж<testing.B> b) {
         sd = vᴛ1;
 
         var sdʗ1 = sd;
-        b.Run(sd.name, (ж<testing.B> bΔ1) => {
+        b.Run(sd.name, [GoFunc("BenchmarkFields.func1")] (ж<testing.B> bΔ1) => {
             for (nint jᴛ1 = 1 << 4; jᴛ1 <= 1 << 20; jᴛ1 <<= 4) {
                 var j = jᴛ1;
                 var sdʗ2 = sdʗ1;
-                bΔ1.Run(fmt.Sprintf("%d"u8, j), (ж<testing.B> bΔ2) => {
+                bΔ1.Run(fmt.Sprintf("%d"u8, j), [GoFunc("BenchmarkFields.func1.1")] (ж<testing.B> bΔ2) => {
                     bΔ2.ReportAllocs();
                     bΔ2.SetBytes((int64)j);
                     var data = sdʗ2.data.slice(0, j);
@@ -2386,11 +2375,11 @@ public static void BenchmarkFieldsFunc(ж<testing.B> b) {
         sd = vᴛ1;
 
         var sdʗ1 = sd;
-        b.Run(sd.name, (ж<testing.B> bΔ1) => {
+        b.Run(sd.name, [GoFunc("BenchmarkFieldsFunc.func1")] (ж<testing.B> bΔ1) => {
             for (nint jᴛ1 = 1 << 4; jᴛ1 <= 1 << 20; jᴛ1 <<= 4) {
                 var j = jᴛ1;
                 var sdʗ2 = sdʗ1;
-                bΔ1.Run(fmt.Sprintf("%d"u8, j), (ж<testing.B> bΔ2) => {
+                bΔ1.Run(fmt.Sprintf("%d"u8, j), [GoFunc("BenchmarkFieldsFunc.func1.1")] (ж<testing.B> bΔ2) => {
                     bΔ2.ReportAllocs();
                     bΔ2.SetBytes((int64)j);
                     var data = sdʗ2.data.slice(0, j);
@@ -2420,7 +2409,7 @@ public static void BenchmarkTrimSpace(ж<testing.B> b) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("BenchmarkTrimSpace.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 TrimSpace(testʗ1.input);
             }
@@ -2449,7 +2438,7 @@ public static void BenchmarkToValidUTF8(ж<testing.B> Ꮡb) {
 
         var replacementʗ1 = replacement;
         var testʗ1 = test;
-        Ꮡb.Run(test.name, (ж<testing.B> bΔ1) => {
+        Ꮡb.Run(test.name, [GoFunc("BenchmarkToValidUTF8.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 ToValidUTF8(testʗ1.input, replacementʗ1);
             }
@@ -2458,11 +2447,11 @@ public static void BenchmarkToValidUTF8(ж<testing.B> Ꮡb) {
 }
 
 internal static slice<byte> makeBenchInputHard() {
-    var tokens = new @string[]{
+    var tokens = array<@string>([
         "<a>", "<p>", "<b>", "<strong>",
         "</a>", "</p>", "</b>", "</strong>",
         "hello", "world"
-    }.array();
+    ]);
     var x = new slice<byte>(0, (1 << 20));
     var r = rand.New(rand.NewSource(99));
     for (;;) {
@@ -2583,7 +2572,7 @@ public static void BenchmarkRepeatLarge(ж<testing.B> b) {
                 continue;
             }
             var sʗ1 = sΔ1;
-            b.Run(fmt.Sprintf("%d/%d"u8, ((nint)1).Lsh((int64)(j)), k), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprintf("%d/%d"u8, ((nint)1).Lsh((int64)(j)), k), [GoFunc("BenchmarkRepeatLarge.func1")] (ж<testing.B> bΔ1) => {
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     Repeat(sʗ1, n);
                 }
@@ -2596,7 +2585,7 @@ public static void BenchmarkRepeatLarge(ж<testing.B> b) {
 public static void BenchmarkBytesCompare(ж<testing.B> b) {
     for (nint nᴛ1 = 1; nᴛ1 <= 2048; nᴛ1 <<= 1) {
         var n = nᴛ1;
-        b.Run(fmt.Sprint(n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(n), [GoFunc("BenchmarkBytesCompare.func1")] (ж<testing.B> bΔ1) => {
             slice<byte> x = new slice<byte>(n);
             slice<byte> y = new slice<byte>(n);
 
@@ -2624,7 +2613,7 @@ public static void BenchmarkIndexAnyASCII(ж<testing.B> b) {
         for (nint jᴛ1 = 1; jᴛ1 <= 64; jᴛ1 <<= 1) {
             var j = jᴛ1;
             var xʗ1 = x;
-            b.Run(fmt.Sprintf("%d:%d"u8, k, j), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprintf("%d:%d"u8, k, j), [GoFunc("BenchmarkIndexAnyASCII.func1")] (ж<testing.B> bΔ1) => {
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     IndexAny(xʗ1.slice(0, k), cs.slice(0, j));
                 }
@@ -2645,7 +2634,7 @@ public static void BenchmarkIndexAnyUTF8(ж<testing.B> b) {
         for (nint jᴛ1 = 1; jᴛ1 <= 64; jᴛ1 <<= 1) {
             var j = jᴛ1;
             var xʗ1 = x;
-            b.Run(fmt.Sprintf("%d:%d"u8, k, j), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprintf("%d:%d"u8, k, j), [GoFunc("BenchmarkIndexAnyUTF8.func1")] (ж<testing.B> bΔ1) => {
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     IndexAny(xʗ1.slice(0, k), cs.slice(0, j));
                 }
@@ -2662,7 +2651,7 @@ public static void BenchmarkLastIndexAnyASCII(ж<testing.B> b) {
         for (nint jᴛ1 = 1; jᴛ1 <= 64; jᴛ1 <<= 1) {
             var j = jᴛ1;
             var xʗ1 = x;
-            b.Run(fmt.Sprintf("%d:%d"u8, k, j), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprintf("%d:%d"u8, k, j), [GoFunc("BenchmarkLastIndexAnyASCII.func1")] (ж<testing.B> bΔ1) => {
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     LastIndexAny(xʗ1.slice(0, k), cs.slice(0, j));
                 }
@@ -2679,7 +2668,7 @@ public static void BenchmarkLastIndexAnyUTF8(ж<testing.B> b) {
         for (nint jᴛ1 = 1; jᴛ1 <= 64; jᴛ1 <<= 1) {
             var j = jᴛ1;
             var xʗ1 = x;
-            b.Run(fmt.Sprintf("%d:%d"u8, k, j), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprintf("%d:%d"u8, k, j), [GoFunc("BenchmarkLastIndexAnyUTF8.func1")] (ж<testing.B> bΔ1) => {
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     LastIndexAny(xʗ1.slice(0, k), cs.slice(0, j));
                 }
@@ -2694,7 +2683,7 @@ public static void BenchmarkTrimASCII(ж<testing.B> b) {
         var k = kᴛ1;
         for (nint jᴛ1 = 1; jᴛ1 <= 16; jᴛ1 <<= 1) {
             var j = jᴛ1;
-            b.Run(fmt.Sprintf("%d:%d"u8, k, j), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprintf("%d:%d"u8, k, j), [GoFunc("BenchmarkTrimASCII.func1")] (ж<testing.B> bΔ1) => {
                 var x = Repeat(slice<byte>(cs.slice(0, j)), k); // Always matches set
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     Trim(x.slice(0, k), cs.slice(0, j));
@@ -2715,9 +2704,9 @@ public static void BenchmarkTrimByte(ж<testing.B> Ꮡb) {
 
 public static void BenchmarkIndexPeriodic(ж<testing.B> b) {
     var key = slice<byte>([1, 1]);
-    foreach (var (_, skip) in range(new nint[]{2, 4, 8, 16, 32, 64}.array())) {
+    foreach (var (_, skip) in range(array<nint>([2, 4, 8, 16, 32, 64]))) {
         var keyʗ1 = key;
-        b.Run(fmt.Sprintf("IndexPeriodic%d"u8, skip), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("IndexPeriodic%d"u8, skip), [GoFunc("BenchmarkIndexPeriodic.func1")] (ж<testing.B> bΔ1) => {
             var buf = new slice<byte>((1 << 16));
             for (nint i = 0; i < len(buf); i += skip) {
                 buf[i] = 1;

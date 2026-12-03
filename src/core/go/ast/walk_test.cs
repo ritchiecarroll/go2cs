@@ -34,11 +34,17 @@ public static void TestPreorder_Break(ж<testing.T> t) {
         throw panic(err);
     }
 
-    foreach (var n in range<ast.Node>(ast.Preorder(new ast.FileжNode(f)).Invoke)) {
+    // for n := range ast.Preorder(f)
+    var seqᴛ1 = ast.Preorder(new ast.FileжNode(f));
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("TestPreorder_Break-range1")] (ast.Node n) => {
+        rangeᴛ1.Enter();
         var (id, ok) = n._<ж<ast.Ident>>(ᐧ); if (ok && id.Name == "F"u8) {
-            break;
+            return rangeᴛ1.Break();
         }
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -66,13 +72,14 @@ public static void TestPreorderStack(ж<testing.T> t) {
     var fset = token.NewFileSet();
     var (f, _) = parser.ParseFile(fset, aGoˢ, src, 0);
 
-    @string str(ast.Node n) => strings.TrimPrefix(reflect.TypeOf(n).String(), astˢ);
+    [GoFunc("TestPreorderStack.func1")] @string str(ast.Node n) => strings.TrimPrefix(reflect.TypeOf(n).String(), astˢ);
 
     ref var events = ref heap<slice<@string>>(out var Ꮡevents);
     ref var gotStack = ref heap<slice<@string>>(out var ᏑgotStack);
     var strʗ1 = str;
-    ast.PreorderStack(new ast.FileжNode(f), default, (ast.Node n, slice<ast.Node> stack) => {
-        Ꮡevents.ValueSlot = append(Ꮡevents.ValueSlot, strʗ1(n));
+    ast.PreorderStack(new ast.FileжNode(f), default, [GoFunc("TestPreorderStack.func2")] (ast.Node n, slice<ast.Node> stack) => {
+        var evalᴛ1 = strʗ1(n);
+        Ꮡevents.ValueSlot = append(Ꮡevents.ValueSlot, evalᴛ1);
         {
             var (decl, ok) = n._<ж<ast.FuncDecl>>(ᐧ); if (ok && decl.Name.Name == "f"u8) {
                 return false; // skip subtree of f()
@@ -81,7 +88,8 @@ public static void TestPreorderStack(ж<testing.T> t) {
         {
             var (lit, ok) = n._<ж<ast.BasicLit>>(ᐧ); if (ok && (~lit).Value == @"""oops"""u8) {
                 foreach (var (_, nΔ1) in range(stack)) {
-                    ᏑgotStack.ValueSlot = append(ᏑgotStack.ValueSlot, strʗ1(nΔ1));
+                    var evalᴛ2 = strʗ1(nΔ1);
+                    ᏑgotStack.ValueSlot = append(ᏑgotStack.ValueSlot, evalᴛ2);
                 }
             }
         }

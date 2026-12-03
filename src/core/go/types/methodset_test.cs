@@ -86,7 +86,7 @@ public static void TestNewMethodSet(ж<testing.T> t) {
         // "type C interface{ f() }; func g[T C]() { type Y T; var a Y; _ = a }": {},
     };
 
-    void check(@string src, slice<TestNewMethodSet_method> methods, bool generic) {
+    [GoFunc("TestNewMethodSet.func1")] void check(@string src, slice<TestNewMethodSet_method> methods, bool generic) {
         var pkg = mustTypecheck("package p;"u8 + src, nil, nil);
 
         var scope = pkg.Scope();

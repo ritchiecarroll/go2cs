@@ -15,7 +15,7 @@ internal static readonly object differentLengthsˢ = (@string)"different lengths
 internal static readonly object emptyRangeFoundˢ = (@string)"empty range found"u8;
 internal static readonly object detectedBadAddrRangesˢ = (@string)"detected bad addrRanges"u8;
 
-internal static void validateAddrRanges(ж<testing.T> t, ж<global::go.runtime_internal_test_package.AddrRanges> Ꮡa, params Span<global::go.runtime_internal_test_package.AddrRange> wantʗp) {
+internal static void validateAddrRanges(ж<testing.T> t, ж<global::go.runtime_internal_test_package.AddrRanges> Ꮡa, params variadic<global::go.runtime_internal_test_package.AddrRange> wantʗp) {
     var want = wantʗp.slice();
     ref var a = ref Ꮡa.DerefOrNull();
 
@@ -271,7 +271,7 @@ public static void TestAddrRangesFindSucc(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestAddrRangesFindSucc.func1")] (ж<testing.T> tΔ1) => {
             var a = runtime_internal_test_package.MakeAddrRanges(testʗ1.ranges.ꓸꓸꓸ);
             nint i = a.FindSucc(testʗ1.@base);
             if (i != testʗ1.expect) {

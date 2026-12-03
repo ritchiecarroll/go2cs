@@ -17,7 +17,7 @@ using static global::go.net.http_package;
 partial class http_internal_test_package {
 
 internal static Action<@string, error> checker(ж<testing.T> t) {
-    return (@string call, error err) => {
+    return [GoFunc("checker.func1")] (@string call, error err) => {
         if (err == nil) {
             return;
         }
@@ -38,56 +38,51 @@ internal static readonly object barˢ = (@string)"Bar"u8;
 internal static ref readonly @string badURLᶜ => ref badURLᶜᵇ;
 private static readonly @string badURLᶜᵇ = "file://../no-exist.txt"u8;
 
-public static void TestFileTransport(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var check = checker(t);
+public static void TestFileTransport(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var check = checker(t);
 
-        @string dname = t.TempDir();
-        @string fname = filepath.Join(dname, fooTxtˢ);
-        var err = os.WriteFile(fname, slice<byte>("Bar"u8), 420);
-        check(writeFileˢ, err);
-        defer(os.Remove, fname, ref ᒐ);
+    @string dname = t.TempDir();
+    @string fname = filepath.Join(dname, fooTxtˢ);
+    var err = os.WriteFile(fname, slice<byte>("Bar"u8), 420);
+    check(writeFileˢ, err);
+    defer(os.Remove, fname, ref ᒐ);
 
-        var tr = Ꮡ(new Transport());
-        tr.RegisterProtocol(fileˢ, NewFileTransport((global::go.net.http_package.Dir)dname));
-        var c = Ꮡ(new Client(Transport: new global::go.net.http_package.TransportжRoundTripper(tr)));
+    var tr = Ꮡ(new Transport());
+    tr.RegisterProtocol(fileˢ, NewFileTransport((global::go.net.http_package.Dir)dname));
+    var c = Ꮡ(new Client(Transport: new global::go.net.http_package.TransportжRoundTripper(tr)));
 
-        var fooURLs = slice<@string>(["file:///foo.txt", "file://../foo.txt"]);
-        foreach (var (_, urlstr) in range(fooURLs)) {
-            var (resΔ1, errΔ1) = c.Get(urlstr);
-            check("Get "u8 + urlstr, errΔ1);
-            if (resΔ1.StatusCode != 200) {
-                t.Errorf("for %s, StatusCode = %d, want 200", urlstr, resΔ1.StatusCode);
-            }
-            if (resΔ1.ContentLength != -1) {
-                t.Errorf("for %s, ContentLength = %d, want -1", urlstr, resΔ1.ContentLength);
-            }
-            if (resΔ1.Body == nil) {
-                t.Fatalf("for %s, nil Body", urlstr);
-            }
-            (var slurp, errΔ1) = io.ReadAll(new http_test_package.io_ReadCloserᴠReader(resΔ1.Body));
-            resΔ1.Body.Close();
-            check("ReadAll "u8 + urlstr, errΔ1);
-            if (((sstring)slurp) != "Bar"u8) {
-                t.Errorf("for %s, got content %q, want %q", urlstr, (@string)slurp, barˢ);
-            }
-            @string got = resΔ1.Request.URL.String(); if (got != urlstr) {
-                t.Errorf("for %s, Response.Request.URL = %s, want = %s", urlstr, got, urlstr);
-            }
+    var fooURLs = slice<@string>(["file:///foo.txt", "file://../foo.txt"]);
+    foreach (var (_, urlstr) in range(fooURLs)) {
+        var (resΔ1, errΔ1) = c.Get(urlstr);
+        check("Get "u8 + urlstr, errΔ1);
+        if (resΔ1.StatusCode != 200) {
+            t.Errorf("for %s, StatusCode = %d, want 200", urlstr, resΔ1.StatusCode);
         }
-
-        @string badURL = badURLᶜ;
-        (var res, err) = c.Get(badURL);
-        check("Get " + badURL, err);
-        if (res.StatusCode != 404) {
-            t.Errorf("for %s, StatusCode = %d, want 404", badURL, res.StatusCode);
+        if (resΔ1.ContentLength != -1) {
+            t.Errorf("for %s, ContentLength = %d, want -1", urlstr, resΔ1.ContentLength);
         }
-        res.Body.Close();
+        if (resΔ1.Body == nil) {
+            t.Fatalf("for %s, nil Body", urlstr);
+        }
+        (var slurp, errΔ1) = io.ReadAll(new http_test_package.io_ReadCloserᴠReader(resΔ1.Body));
+        resΔ1.Body.Close();
+        check("ReadAll "u8 + urlstr, errΔ1);
+        if (((sstring)slurp) != "Bar"u8) {
+            t.Errorf("for %s, got content %q, want %q", urlstr, (@string)slurp, barˢ);
+        }
+        @string got = resΔ1.Request.URL.String(); if (got != urlstr) {
+            t.Errorf("for %s, Response.Request.URL = %s, want = %s", urlstr, got, urlstr);
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string badURL = badURLᶜ;
+    (var res, err) = c.Get(badURL);
+    check("Get " + badURL, err);
+    if (res.StatusCode != 404) {
+        t.Errorf("for %s, StatusCode = %d, want 404", badURL, res.StatusCode);
+    }
+    res.Body.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string badURLᶜ1 => ref badURLᶜ1ᵇ;

@@ -8,7 +8,7 @@ using image = image_package;
 using Δcolor = go.image.color_package;
 using palette = go.image.color.palette_package;
 using draw = go.image.draw_package;
-// blank import: go.image.png_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "image/png" (init forced in ImportInitializers)
 using io = io_package;
 using rand = math.rand_package;
 using os = os_package;
@@ -18,40 +18,29 @@ using go.image;
 using go.image.color;
 using math;
 using static go.image.gif_package;
-using static gif_internal_test_package;
 
 partial class gif_internal_test_package {
 
-internal static (image.Image, error) readImg(@string filename) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(filename);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var m, _, err) = image.Decode(new gif_internal_test_package.os_FileжReader(f));
-        return (m, err);
+internal static (image.Image, error) readImg(@string filename) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(filename);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var m, _, err) = image.Decode(new gif_internal_test_package.os_FileжReader(f));
+    return (m, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static (ж<global::go.image.gif_package.GIF>, error) readGIF(@string filename) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(filename);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return DecodeAll(new gif_internal_test_package.os_FileжReader(f));
+internal static (ж<global::go.image.gif_package.GIF>, error) readGIF(@string filename) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(filename);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return DecodeAll(new gif_internal_test_package.os_FileжReader(f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static int64 delta(uint32 u0, uint32 u1) {
     var d = (int64)u0 - (int64)u1;
@@ -71,8 +60,7 @@ internal static int64 averageDelta(image.Image m0, image.Image m1) {
 // averageDeltaBound returns the average delta in RGB space. The average delta is
 // calculated in the specified bounds.
 internal static int64 averageDeltaBound(image.Image m0, image.Image m1, image.Rectangle b0, image.Rectangle b1) {
-    int64 sum = default;
-    int64 n = default;
+    int64 sum = default, n = default;
     for (nint y = b0.Min.Y; y < b0.Max.Y; y++) {
         for (nint x = b0.Min.X; x < b0.Max.X; x++) {
             var c0 = m0.At(x, y);
@@ -433,7 +421,7 @@ public static void TestEncodeNonZeroMinPoint(ж<testing.T> t) {
         }
 
         var mʗ1 = m;
-        uint32 rednessAt(nint x, nint y) {
+        [GoFunc("TestEncodeNonZeroMinPoint.func1")] uint32 rednessAt(nint x, nint y) {
             var (r, _, _, _) = mʗ1.At(x, y).RGBA();
             // Shift by 8 to convert from 16 bit color to 8 bit color.
             return r >> 8;
@@ -550,9 +538,11 @@ public static void TestEncodeBadPalettes(ж<testing.T> t) {
                 }
             }
 
+            var evalᴛ1 = image.Rect(0, 0, w, h);
+            var evalᴛ2 = image.NewPaletted(evalᴛ1, pal);
             var err = EncodeAll(io.Discard, Ꮡ(new GIF(
                 Image: slice<ж<image.Paletted>>([
-                    image.NewPaletted(image.Rect(0, 0, w, h), pal)
+                    evalᴛ2
                 ]),
                 Delay: new slice<nint>(1),
                 Disposal: new slice<byte>(1),
@@ -646,13 +636,9 @@ internal partial struct offsetImage {
     public image.Rectangle Rect;
 }
 
-} partial class gif_internal_testᴛoffsetImage {
-
-internal static image.Rectangle Bounds(this offsetImage i) {
+internal static image.Rectangle Bounds⁔(/*this*/ offsetImage i) {
     return i.Rect;
 }
-
-} partial class gif_internal_test_package {
 
 public static void TestEncodeWrappedImage(ж<testing.T> t) {
     var (m0, err) = readImg(testdataVideo001Gifˢ);
@@ -720,7 +706,8 @@ public static void BenchmarkEncodeRandomPaletted(ж<testing.B> Ꮡb) {
     var paletted = image.NewPaletted(image.Rect(0, 0, 640, 480), palette.Plan9);
     var rnd = rand.New(rand.NewSource(123));
     foreach (var i in range(len(paletted.Pix))) {
-        paletted.Pix[i] = (uint8)rnd.Intn(256);
+        var evalᴛ1 = rnd.Intn(256);
+        paletted.Pix[i] = (uint8)evalᴛ1;
     }
 
     b.SetBytes(640 * 480 * 1);

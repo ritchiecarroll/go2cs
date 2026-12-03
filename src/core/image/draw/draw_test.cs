@@ -13,7 +13,6 @@ using go.image;
 using go.testing;
 using io = io_package;
 using static go.image.draw_package;
-using static draw_internal_test_package;
 
 partial class draw_internal_test_package {
 
@@ -27,17 +26,15 @@ internal partial struct slowestRGBA {
     public image.Rectangle Rect;
 }
 
-} partial class draw_internal_testᴛslowestRGBA {
+internal static color.Model ColorModel⁔(/*this*/ ref slowestRGBA p) { return color.RGBAModel; }
 
-internal static color.Model ColorModel(this ref slowestRGBA p) { return color.RGBAModel; }
+internal static image.Rectangle Bounds⁔(/*this*/ ref slowestRGBA p) { return p.Rect; }
 
-internal static image.Rectangle Bounds(this ref slowestRGBA p) { return p.Rect; }
-
-internal static color.Color At(this ref slowestRGBA p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref slowestRGBA p, nint x, nint y) {
     return p.RGBA64At(x, y);
 }
 
-internal static color.RGBA64 RGBA64At(this ref slowestRGBA p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref slowestRGBA p, nint x, nint y) {
     if (!(new image.Point(x, y).In(p.Rect))) {
         return new color.RGBA64();
     }
@@ -55,7 +52,7 @@ internal static color.RGBA64 RGBA64At(this ref slowestRGBA p, nint x, nint y) {
     );
 }
 
-internal static void Set(this ref slowestRGBA p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref slowestRGBA p, nint x, nint y, color.Color c) {
     if (!(new image.Point(x, y).In(p.Rect))) {
         return;
     }
@@ -68,11 +65,9 @@ internal static void Set(this ref slowestRGBA p, nint x, nint y, color.Color c) 
     s[3] = c1.A;
 }
 
-internal static nint PixOffset(this ref slowestRGBA p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref slowestRGBA p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 4;
 }
-
-} partial class draw_internal_test_package {
 
 internal static ж<slowestRGBA> convertToSlowestRGBA(image.Image m) {
     var (rgbaΔ1, ok) = m._<ж<image.RGBA>>(ᐧ); if (ok) {
@@ -108,17 +103,15 @@ internal partial struct slowerRGBA {
     public image.Rectangle Rect;
 }
 
-} partial class draw_internal_testᴛslowerRGBA {
+internal static color.Model ColorModel⁔(/*this*/ ref slowerRGBA p) { return color.RGBAModel; }
 
-internal static color.Model ColorModel(this ref slowerRGBA p) { return color.RGBAModel; }
+internal static image.Rectangle Bounds⁔(/*this*/ ref slowerRGBA p) { return p.Rect; }
 
-internal static image.Rectangle Bounds(this ref slowerRGBA p) { return p.Rect; }
-
-internal static color.Color At(this ref slowerRGBA p, nint x, nint y) {
+internal static color.Color At⁔(/*this*/ ref slowerRGBA p, nint x, nint y) {
     return p.RGBA64At(x, y);
 }
 
-internal static color.RGBA64 RGBA64At(this ref slowerRGBA p, nint x, nint y) {
+internal static color.RGBA64 RGBA64At⁔(/*this*/ ref slowerRGBA p, nint x, nint y) {
     if (!(new image.Point(x, y).In(p.Rect))) {
         return new color.RGBA64();
     }
@@ -136,7 +129,7 @@ internal static color.RGBA64 RGBA64At(this ref slowerRGBA p, nint x, nint y) {
     );
 }
 
-internal static void Set(this ref slowerRGBA p, nint x, nint y, color.Color c) {
+internal static void Set⁔(/*this*/ ref slowerRGBA p, nint x, nint y, color.Color c) {
     if (!(new image.Point(x, y).In(p.Rect))) {
         return;
     }
@@ -149,7 +142,7 @@ internal static void Set(this ref slowerRGBA p, nint x, nint y, color.Color c) {
     s[3] = c1.A;
 }
 
-internal static void SetRGBA64(this ref slowerRGBA p, nint x, nint y, color.RGBA64 c) {
+internal static void SetRGBA64⁔(/*this*/ ref slowerRGBA p, nint x, nint y, color.RGBA64 c) {
     if (!(new image.Point(x, y).In(p.Rect))) {
         return;
     }
@@ -161,11 +154,9 @@ internal static void SetRGBA64(this ref slowerRGBA p, nint x, nint y, color.RGBA
     s[3] = (uint8)(c.A >> 8);
 }
 
-internal static nint PixOffset(this ref slowerRGBA p, nint x, nint y) {
+internal static nint PixOffset⁔(/*this*/ ref slowerRGBA p, nint x, nint y) {
     return (y - p.Rect.Min.Y) * p.Stride + (x - p.Rect.Min.X) * 4;
 }
-
-} partial class draw_internal_test_package {
 
 internal static ж<slowerRGBA> convertToSlowerRGBA(image.Image m) {
     var (rgbaΔ1, ok) = m._<ж<image.RGBA>>(ᐧ); if (ok) {
@@ -447,10 +438,7 @@ internal static image.Image makeGolden(image.Image dst, image.Rectangle r, image
             }
 
             UntypedInt M = /* 1<<16 - 1 */ 65535;
-            uint32 dr = default;
-            uint32 dg = default;
-            uint32 db = default;
-            uint32 da = default;
+            uint32 dr = default, dg = default, db = default, da = default;
             if (op == Over) {
                 (dr, dg, db, da) = dst.At(x, y).RGBA();
             }
@@ -621,11 +609,13 @@ public static void TestFill(ж<testing.T> t) {
         var bʗ1 = b;
         var mʗ1 = m;
         var rʗ1 = r;
-        void check(@string desc) {
+        [GoFunc("TestFill.func1")] void check(@string desc) {
             for (nint y = bʗ1.Min.Y; y < bʗ1.Max.Y; y++) {
                 for (nint x = bʗ1.Min.X; x < bʗ1.Max.X; x++) {
-                    if (!eq(Ꮡc.Value, mʗ1.At(x, y))) {
-                        t.Errorf("%s fill: at (%d, %d), sub-image bounds=%v: want %v got %v", desc, x, y, rʗ1, Ꮡc.Value, mʗ1.At(x, y));
+                    var evalᴛ1 = mʗ1.At(x, y);
+                    if (!eq(Ꮡc.Value, evalᴛ1)) {
+                        var evalᴛ2 = mʗ1.At(x, y);
+                        t.Errorf("%s fill: at (%d, %d), sub-image bounds=%v: want %v got %v", desc, x, y, rʗ1, Ꮡc.Value, evalᴛ2);
                         return;
                     }
                 }
@@ -634,7 +624,8 @@ public static void TestFill(ж<testing.T> t) {
         // Draw 1 pixel at a time.
         for (nint y = b.Min.Y; y < b.Max.Y; y++) {
             for (nint x = b.Min.X; x < b.Max.X; x++) {
-                DrawMask(new draw_test_package.image_RGBAжImage(m), image.Rect(x, y, x + 1, y + 1), new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
+                var evalᴛ3 = image.Rect(x, y, x + 1, y + 1);
+                DrawMask(new draw_test_package.image_RGBAжImage(m), evalᴛ3, new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
             }
         }
         check(pixelˢ);
@@ -642,14 +633,16 @@ public static void TestFill(ж<testing.T> t) {
         c = new color.RGBA(0, 22, 0, 255);
         src = Ꮡ(new image.Uniform(C: c));
         for (nint y = b.Min.Y; y < b.Max.Y; y++) {
-            DrawMask(new draw_test_package.image_RGBAжImage(m), image.Rect(b.Min.X, y, b.Max.X, y + 1), new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
+            var evalᴛ4 = image.Rect(b.Min.X, y, b.Max.X, y + 1);
+            DrawMask(new draw_test_package.image_RGBAжImage(m), evalᴛ4, new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
         }
         check(rowˢ);
         // Draw 1 column at a time.
         c = new color.RGBA(0, 0, 33, 255);
         src = Ꮡ(new image.Uniform(C: c));
         for (nint x = b.Min.X; x < b.Max.X; x++) {
-            DrawMask(new draw_test_package.image_RGBAжImage(m), image.Rect(x, b.Min.Y, x + 1, b.Max.Y), new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
+            var evalᴛ5 = image.Rect(x, b.Min.Y, x + 1, b.Max.Y);
+            DrawMask(new draw_test_package.image_RGBAжImage(m), evalᴛ5, new image.UniformжImage(src), new image.Point(), default, new image.Point(), Src);
         }
         check(columnˢ);
         // Draw the whole image at once.
@@ -743,7 +736,8 @@ public static void TestFloydSteinbergCheckerboard(ж<testing.T> t) {
     nint nErr = 0;
     for (nint y = b.Min.Y; y < b.Max.Y; y++) {
         for (nint x = b.Min.X; x < b.Max.X; x++) {
-            var got = dst.Pix[dst.PixOffset(x, y)];
+            var evalᴛ1 = dst.PixOffset(x, y);
+            var got = dst.Pix[evalᴛ1];
             var want = (uint8)((uint8)(x + y) % 2);
             if (got != want) {
                 t.Errorf("at (%d, %d): got %d, want %d", x, y, got, want);
@@ -767,52 +761,47 @@ private static readonly @string testdataVideo001Pngˢᵇ = "../testdata/video-00
 
 // TestPaletted tests that the drawPaletted function behaves the same
 // regardless of whether dst is an *image.Paletted.
-public static void TestPaletted(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(testdataVideo001Pngˢ);
-        if (err != nil) {
-            t.Fatalf("open: %v", err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var video001, err) = png.Decode(new draw_test_package.os_FileжReader(f));
-        if (err != nil) {
-            t.Fatalf("decode: %v", err);
-        }
-        var b = video001.Bounds();
+public static void TestPaletted(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(testdataVideo001Pngˢ);
+    if (err != nil) {
+        t.Fatalf("open: %v", err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var video001, err) = png.Decode(new draw_test_package.os_FileжReader(f));
+    if (err != nil) {
+        t.Fatalf("decode: %v", err);
+    }
+    var b = video001.Bounds();
 
-        var cgaPalette = new color.Palette(new color.Color[]{new color.RGBA(0x00, 0x00, 0x00, 0xff), new color.RGBA(0x55, 0xff, 0xff, 0xff), new color.RGBA(0xff, 0x55, 0xff, 0xff), new color.RGBA(0xff, 0xff, 0xff, 0xff)
-        }.slice());
-        var drawers = new map<@string, global::go.image.draw_package.Drawer>{["src"] = Src, ["floyd-steinberg"] = FloydSteinberg
-        };
-        var sources = new map<@string, image.Image>{["uniform"] = new image.UniformжImage(Ꮡ(new image.Uniform(new color.RGBA(0xff, 0x7f, 0xff, 0xff)))), ["video001"] = video001
-        };
+    var cgaPalette = new color.Palette(new color.Color[]{new color.RGBA(0x00, 0x00, 0x00, 0xff), new color.RGBA(0x55, 0xff, 0xff, 0xff), new color.RGBA(0xff, 0x55, 0xff, 0xff), new color.RGBA(0xff, 0xff, 0xff, 0xff)
+    }.slice());
+    var drawers = new map<@string, global::go.image.draw_package.Drawer>{["src"] = Src, ["floyd-steinberg"] = FloydSteinberg
+    };
+    var sources = new map<@string, image.Image>{["uniform"] = new image.UniformжImage(Ꮡ(new image.Uniform(new color.RGBA(0xff, 0x7f, 0xff, 0xff)))), ["video001"] = video001
+    };
 
-        foreach (var (dName, d) in drawers) {
+    foreach (var (dName, d) in drawers) {
 loop:
-            foreach (var (sName, src) in sources) {
-                var dst0 = image.NewPaletted(b, cgaPalette);
-                var dst1 = image.NewPaletted(b, cgaPalette);
-                d.Draw(new draw_test_package.image_PalettedжImage(dst0), b, src, new image.Point());
-                d.Draw(new embeddedPaletted(dst1), b, src, new image.Point());
-                for (nint y = b.Min.Y; y < b.Max.Y; y++) {
-                    for (nint x = b.Min.X; x < b.Max.X; x++) {
-                        if (!eq(dst0.At(x, y), dst1.At(x, y))) {
-                            t.Errorf("%s / %s: at (%d, %d), %v versus %v",
-                                dName, sName, x, y, dst0.At(x, y), dst1.At(x, y));
-                            goto continue_loop;
-                        }
+        foreach (var (sName, src) in sources) {
+            var dst0 = image.NewPaletted(b, cgaPalette);
+            var dst1 = image.NewPaletted(b, cgaPalette);
+            d.Draw(new draw_test_package.image_PalettedжImage(dst0), b, src, new image.Point());
+            d.Draw(new embeddedPaletted(dst1), b, src, new image.Point());
+            for (nint y = b.Min.Y; y < b.Max.Y; y++) {
+                for (nint x = b.Min.X; x < b.Max.X; x++) {
+                    if (!eq(dst0.At(x, y), dst1.At(x, y))) {
+                        t.Errorf("%s / %s: at (%d, %d), %v versus %v",
+                            dName, sName, x, y, dst0.At(x, y), dst1.At(x, y));
+                        goto continue_loop;
                     }
                 }
-continue_loop:;
             }
-break_loop:;
+continue_loop:;
         }
+break_loop:;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestSqDiff(ж<testing.T> t) {
     // This test is similar to the one from the image/color package, but
@@ -820,7 +809,7 @@ public static void TestSqDiff(ж<testing.T> t) {
     // for appropriate input.
 
     // canonical sqDiff implementation
-    var orig = (int32 x, int32 y) => {
+    var orig = [GoFunc("TestSqDiff.func1")] (int32 x, int32 y) => {
         uint32 d = default;
         if (x > y) {
             d = (uint32)(x - y);

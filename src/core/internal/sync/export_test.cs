@@ -17,7 +17,7 @@ public static ж<global::go.@internal.sync_package.HashTrieMap<K, V>> NewBadHash
     // Everything should still work as expected.
     ref var m = ref heap(new global::go.@internal.sync_package.HashTrieMap<K, V>(), out var Ꮡm);
     Ꮡm.init();
-    m.keyHash = uintptr (@unsafe.Pointer _Δp0, uintptr _Δp1) => (uintptr)(0);
+    m.keyHash = [GoFunc("NewBadHashTrieMap[...].func1")] uintptr (@unsafe.Pointer _Δp0, uintptr _Δp1) => (uintptr)(0);
     return Ꮡm;
 }
 
@@ -31,7 +31,7 @@ public static ж<global::go.@internal.sync_package.HashTrieMap<K, V>> NewTruncHa
     var mapType = abi.TypeOf(mx).MapType();
     var hasher = mapType.Hasher;
     var hasherʗ1 = hasher;
-    m.keyHash = (@unsafe.Pointer p, uintptr n) => (uintptr)(hasherʗ1(p, n) & (uintptr)(((uintptr)1 << 4) - 1));
+    m.keyHash = [GoFunc("NewTruncHashTrieMap[...].func1")] (@unsafe.Pointer p, uintptr n) => (uintptr)(hasherʗ1(p, n) & (uintptr)(((uintptr)1 << 4) - 1));
     return Ꮡm;
 }
 

@@ -36,11 +36,18 @@ public static void TestEscape(ж<testing.T> t) {
     if (err != nil) {
         t.Fatalf("go build -gcflags=-m: %v\n%s", err, @out);
     }
-    foreach (var line in range<@string>(strings.Lines((@string)@out).Invoke)) {
+    // for line := range strings.Lines(string(out))
+    var seqᴛ1 = strings.Lines((@string)@out);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("TestEscape-range1")] (@string line) => {
+        rangeᴛ1.Enter();
         if (strings.Contains(line, natmulGoˢ) && strings.Contains(line, intˢ) && strings.Contains(line, escapesˢ)) {
-            t.Error(strings.TrimSpace(line));
+            var evalᴛ1 = strings.TrimSpace(line);
+            t.Error(evalᴛ1);
         }
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 public static void TestMulAlloc(ж<testing.T> t) {
@@ -54,7 +61,7 @@ public static void TestMulAlloc(ж<testing.T> t) {
             var xʗ1 = x;
             var yʗ1 = y;
             var zʗ1 = z;
-            var n = testing.AllocsPerRun(10, () => {
+            var n = testing.AllocsPerRun(10, [GoFunc("TestMulAlloc.func1")] () => {
                 zʗ1.Mul(xʗ1, yʗ1);
             }); if (n >= 1D) {
                 t.Errorf("Mul(len %d, len %d) allocates %.2f objects", size, size, n);
@@ -72,7 +79,7 @@ public static void TestSqrAlloc(ж<testing.T> t) {
         {
             var xʗ1 = x;
             var zʗ1 = z;
-            var n = testing.AllocsPerRun(10, () => {
+            var n = testing.AllocsPerRun(10, [GoFunc("TestSqrAlloc.func1")] () => {
                 zʗ1.Mul(xʗ1, xʗ1);
             }); if (n >= 1D) {
                 t.Errorf("Mul(len %d with itself) allocates %.2f objects", size, n);

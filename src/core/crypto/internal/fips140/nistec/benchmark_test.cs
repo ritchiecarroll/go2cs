@@ -33,16 +33,16 @@ internal static ref readonly @string p521ˢ => ref p521ˢᵇ;
 private static readonly @string p521ˢᵇ = "P521"u8;
 
 public static void BenchmarkScalarMult(ж<testing.B> b) {
-    b.Run(p224ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(p224ˢ, [GoFunc("BenchmarkScalarMult.func1")] (ж<testing.B> bΔ1) => {
         benchmarkScalarMult<P224PointжnistPoint>(bΔ1, Δnistec.NewP224Point().SetGenerator(), 28);
     });
-    b.Run(p256ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(p256ˢ, [GoFunc("BenchmarkScalarMult.func2")] (ж<testing.B> bΔ2) => {
         benchmarkScalarMult<P256PointжnistPoint>(bΔ2, Δnistec.NewP256Point().SetGenerator(), 32);
     });
-    b.Run(p384ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(p384ˢ, [GoFunc("BenchmarkScalarMult.func3")] (ж<testing.B> bΔ3) => {
         benchmarkScalarMult<P384PointжnistPoint>(bΔ3, Δnistec.NewP384Point().SetGenerator(), 48);
     });
-    b.Run(p521ˢ, (ж<testing.B> bΔ4) => {
+    b.Run(p521ˢ, [GoFunc("BenchmarkScalarMult.func4")] (ж<testing.B> bΔ4) => {
         benchmarkScalarMult<P521PointжnistPoint>(bΔ4, Δnistec.NewP521Point().SetGenerator(), 66);
     });
 }
@@ -50,6 +50,7 @@ public static void BenchmarkScalarMult(ж<testing.B> b) {
 internal static void benchmarkScalarMult<P>(ж<testing.B> Ꮡb, P p, nint scalarSize)
     where P : nistPoint<P>
 {
+    p = p.ΔCopy();
     ref var b = ref Ꮡb.DerefOrNull();
 
     var scalar = new slice<byte>(scalarSize);
@@ -62,16 +63,16 @@ internal static void benchmarkScalarMult<P>(ж<testing.B> Ꮡb, P p, nint scalar
 }
 
 public static void BenchmarkScalarBaseMult(ж<testing.B> b) {
-    b.Run(p224ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(p224ˢ, [GoFunc("BenchmarkScalarBaseMult.func1")] (ж<testing.B> bΔ1) => {
         benchmarkScalarBaseMult<P224PointжnistPoint>(bΔ1, Δnistec.NewP224Point().SetGenerator(), 28);
     });
-    b.Run(p256ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(p256ˢ, [GoFunc("BenchmarkScalarBaseMult.func2")] (ж<testing.B> bΔ2) => {
         benchmarkScalarBaseMult<P256PointжnistPoint>(bΔ2, Δnistec.NewP256Point().SetGenerator(), 32);
     });
-    b.Run(p384ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(p384ˢ, [GoFunc("BenchmarkScalarBaseMult.func3")] (ж<testing.B> bΔ3) => {
         benchmarkScalarBaseMult<P384PointжnistPoint>(bΔ3, Δnistec.NewP384Point().SetGenerator(), 48);
     });
-    b.Run(p521ˢ, (ж<testing.B> bΔ4) => {
+    b.Run(p521ˢ, [GoFunc("BenchmarkScalarBaseMult.func4")] (ж<testing.B> bΔ4) => {
         benchmarkScalarBaseMult<P521PointжnistPoint>(bΔ4, Δnistec.NewP521Point().SetGenerator(), 66);
     });
 }
@@ -79,6 +80,7 @@ public static void BenchmarkScalarBaseMult(ж<testing.B> b) {
 internal static void benchmarkScalarBaseMult<P>(ж<testing.B> Ꮡb, P p, nint scalarSize)
     where P : nistPoint<P>
 {
+    p = p.ΔCopy();
     ref var b = ref Ꮡb.DerefOrNull();
 
     var scalar = new slice<byte>(scalarSize);

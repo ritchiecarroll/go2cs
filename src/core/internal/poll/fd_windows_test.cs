@@ -28,58 +28,53 @@ partial class poll_test_package {
 internal static ref readonly @string tcpˢ => ref tcpˢᵇ;
 private static readonly @string tcpˢᵇ = "tcp"u8;
 
-public static void TestWSASocketConflict(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-        var (s, err) = windows.WSASocket(Δsyscall.AF_INET, Δsyscall.SOCK_STREAM, Δsyscall.IPPROTO_TCP, nil, 0, windows.WSA_FLAG_OVERLAPPED);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        ref var fd = ref heap<poll.FD>(new poll.FD(Sysfd: s, IsStream: true, ZeroReadIsEOF: true), out var Ꮡfd);
-        err = Ꮡfd.Init(tcpˢ, true); if (err != nil) {
-            Δsyscall.CloseHandle(s);
-            t.Fatal(err);
-        }
-        defer(() => Ꮡfd.Close(), ref ᒐ);
+public static void TestWSASocketConflict(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+    var (s, err) = windows.WSASocket(Δsyscall.AF_INET, Δsyscall.SOCK_STREAM, Δsyscall.IPPROTO_TCP, nil, 0, windows.WSA_FLAG_OVERLAPPED);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    ref var fd = ref heap<poll.FD>(new poll.FD(Sysfd: s, IsStream: true, ZeroReadIsEOF: true), out var Ꮡfd);
+    err = Ꮡfd.Init(tcpˢ, true); if (err != nil) {
+        Δsyscall.CloseHandle(s);
+        t.Fatal(err);
+    }
+    defer(() => Ꮡfd.Close(), ref ᒐ);
 
-        const uint32 SIO_TCP_INFO = /* syscall.IOC_INOUT | syscall.IOC_VENDOR | 39 */ 3623878695;
-        ref var inbuf = ref heap<uint32>((uint32)0, out var Ꮡinbuf);
-        ref var outbuf = ref heap(new _TCP_INFO_v0(), out var Ꮡoutbuf);
-        ref var cbbr = ref heap<uint32>((uint32)0, out var Ꮡcbbr);
+    const uint32 SIO_TCP_INFO = /* syscall.IOC_INOUT | syscall.IOC_VENDOR | 39 */ 3623878695;
+    ref var inbuf = ref heap<uint32>((uint32)0, out var Ꮡinbuf);
+    ref var outbuf = ref heap(new _TCP_INFO_v0(), out var Ꮡoutbuf);
+    ref var cbbr = ref heap<uint32>((uint32)0, out var Ꮡcbbr);
 
-        ref var ov = ref heap(new Δsyscall.Overlapped(), out var Ꮡov);
-        // Create an event so that we can efficiently wait for completion
-        // of a requested overlapped I/O operation.
-        (ov.HEvent, _) = windows.CreateEvent(nil, 0, 0, nil);
-        if (ov.HEvent == 0) {
-            t.Fatalf("could not create the event!");
-        }
-        defer(Δsyscall.CloseHandle, ov.HEvent, ref ᒐ);
+    ref var ov = ref heap(new Δsyscall.Overlapped(), out var Ꮡov);
+    // Create an event so that we can efficiently wait for completion
+    // of a requested overlapped I/O operation.
+    (ov.HEvent, _) = windows.CreateEvent(nil, 0, 0, nil);
+    if (ov.HEvent == 0) {
+        t.Fatalf("could not create the event!");
+    }
+    defer(Δsyscall.CloseHandle, ov.HEvent, ref ᒐ);
 
-        err = Ꮡfd.WSAIoctl(
-            SIO_TCP_INFO,
-            Ꮡinbuf.Reinterpret<uint32, byte>(),
-            (uint32)/* unsafe.Sizeof(inbuf) */ (uintptr)4,
-            Ꮡoutbuf.Reinterpret<_TCP_INFO_v0, byte>(),
-            (uint32)/* unsafe.Sizeof(outbuf) */ (uintptr)88,
-            Ꮡcbbr,
-            Ꮡov,
-            0); if (err != nil && !errors.Is(err, Δsyscall.ERROR_IO_PENDING)) {
-            t.Fatalf("could not perform the WSAIoctl: %v", err);
-        }
+    err = Ꮡfd.WSAIoctl(
+        SIO_TCP_INFO,
+        Ꮡinbuf.Reinterpret<uint32, byte>(),
+        (uint32)/* unsafe.Sizeof(inbuf) */ (uintptr)4,
+        Ꮡoutbuf.Reinterpret<_TCP_INFO_v0, byte>(),
+        (uint32)/* unsafe.Sizeof(outbuf) */ (uintptr)88,
+        Ꮡcbbr,
+        Ꮡov,
+        0); if (err != nil && !errors.Is(err, Δsyscall.ERROR_IO_PENDING)) {
+        t.Fatalf("could not perform the WSAIoctl: %v", err);
+    }
 
-        if (err != nil && errors.Is(err, Δsyscall.ERROR_IO_PENDING)) {
-            // It is possible that the overlapped I/O operation completed
-            // immediately so there is no need to wait for it to complete.
-            var (res, errΔ1) = Δsyscall.WaitForSingleObject(ov.HEvent, Δsyscall.INFINITE); if (res != 0) {
-                t.Fatalf("waiting for the completion of the overlapped IO failed: %v", errΔ1);
-            }
+    if (err != nil && errors.Is(err, Δsyscall.ERROR_IO_PENDING)) {
+        // It is possible that the overlapped I/O operation completed
+        // immediately so there is no need to wait for it to complete.
+        var (res, errΔ1) = Δsyscall.WaitForSingleObject(ov.HEvent, Δsyscall.INFINITE); if (res != 0) {
+            t.Fatalf("waiting for the completion of the overlapped IO failed: %v", errΔ1);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct _TCP_INFO_v0 {
     public uint32 State;
@@ -115,7 +110,7 @@ internal static ж<poll.FD> newFD(testing.TB t, Δsyscall.Handle h, @string kind
         Ꮡfd.Close();
         t.Fatal(err);
     }
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("newFD.func1")] () => {
         Ꮡfd.Close();
     });
     return Ꮡfd;

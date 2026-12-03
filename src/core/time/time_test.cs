@@ -38,7 +38,7 @@ public static void TestInternal(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestInternal.func1")] (ж<Δtesting.T> tΔ1) => {
             ttʗ1.Test(new time_test_package.testing_TжtestingT(tΔ1));
         });
     }
@@ -215,9 +215,9 @@ public static void TestUnixNano(ж<Δtesting.T> t) {
 }
 
 public static void TestUnixUTCAndBack(ж<Δtesting.T> t) {
-    var f = (int64 sec) => Unix(sec, 0).UTC().Unix() == sec;
+    var f = [GoFunc("TestUnixUTCAndBack.func1")] (int64 sec) => Unix(sec, 0).UTC().Unix() == sec;
     var fʗ1 = f;
-    var f32 = (int32 sec) => fʗ1((int64)sec);
+    var f32 = [GoFunc("TestUnixUTCAndBack.func2")] (int32 sec) => fʗ1((int64)sec);
     var cfg = Ꮡ(new quick.Config(MaxCount: 10000));
 
     // Try a reasonable date first, then the huge ones.
@@ -234,13 +234,13 @@ public static void TestUnixUTCAndBack(ж<Δtesting.T> t) {
 }
 
 public static void TestUnixNanoUTCAndBack(ж<Δtesting.T> t) {
-    var f = (int64 nsec) => {
+    var f = [GoFunc("TestUnixNanoUTCAndBack.func1")] (int64 nsec) => {
         var tΔ1 = Unix(0, nsec).UTC();
         var ns = tΔ1.Unix() * 1000000000 + (int64)tΔ1.Nanosecond();
         return ns == nsec;
     };
     var fʗ1 = f;
-    var f32 = (int32 nsec) => fʗ1((int64)nsec);
+    var f32 = [GoFunc("TestUnixNanoUTCAndBack.func2")] (int32 nsec) => fʗ1((int64)nsec);
     var cfg = Ꮡ(new quick.Config(MaxCount: 10000));
 
     // Try a small date first, then the large ones. (The span is only a few hundred years
@@ -258,7 +258,7 @@ public static void TestUnixNanoUTCAndBack(ж<Δtesting.T> t) {
 }
 
 public static void TestUnixMilli(ж<Δtesting.T> t) {
-    var f = (int64 msec) => {
+    var f = [GoFunc("TestUnixMilli.func1")] (int64 msec) => {
         var tΔ1 = UnixMilli(msec);
         return tΔ1.UnixMilli() == msec;
     };
@@ -269,7 +269,7 @@ public static void TestUnixMilli(ж<Δtesting.T> t) {
 }
 
 public static void TestUnixMicro(ж<Δtesting.T> t) {
-    var f = (int64 usec) => {
+    var f = [GoFunc("TestUnixMicro.func1")] (int64 usec) => {
         var tΔ1 = UnixMicro(usec);
         return tΔ1.UnixMicro() == usec;
     };
@@ -342,7 +342,7 @@ public static void TestTruncateRound(ж<Δtesting.T> Ꮡt) {
     var brʗ1 = br;
     var bsecʗ1 = bsec;
     var btʗ1 = bt;
-    bool testOne(int64 ti, int64 tns, int64 di) {
+    [GoFunc("TestTruncateRound.func1")] bool testOne(int64 ti, int64 tns, int64 di) {
         Ꮡt.Helper();
 
         var t0 = Unix(ti, tns).UTC();
@@ -372,9 +372,14 @@ public static void TestTruncateRound(ж<Δtesting.T> Ꮡt) {
 
         // Check that time.Truncate works.
         var trunc = t0.Truncate(d); if (trunc != t1) {
+            var evalᴛ1 = t0.Format(RFC3339Nano);
+            var evalᴛ2 = t1.Format(RFC3339Nano);
+            var evalᴛ3 = absString(t0);
+            var evalᴛ4 = absString(trunc);
+            var evalᴛ5 = absString(t1);
             Ꮡt.Errorf("Time.Truncate(%s, %s) = %s, want %s\n"u8 + "%v trunc %v =\n%v want\n%v"u8,
-                t0.Format(RFC3339Nano), d, trunc, t1.Format(RFC3339Nano),
-                absString(t0), (int64)d, absString(trunc), absString(t1));
+                evalᴛ1, d, trunc, evalᴛ2,
+                evalᴛ3, (int64)d, evalᴛ4, evalᴛ5);
             return false;
         }
 
@@ -388,9 +393,14 @@ public static void TestTruncateRound(ж<Δtesting.T> Ꮡt) {
 
         // Check that time.Round works.
         var rnd = t0.Round(d); if (rnd != t1) {
+            var evalᴛ6 = t0.Format(RFC3339Nano);
+            var evalᴛ7 = t1.Format(RFC3339Nano);
+            var evalᴛ8 = absString(t0);
+            var evalᴛ9 = absString(rnd);
+            var evalᴛ10 = absString(t1);
             Ꮡt.Errorf("Time.Round(%s, %s) = %s, want %s\n"u8 + "%v round %v =\n%v want\n%v"u8,
-                t0.Format(RFC3339Nano), d, rnd, t1.Format(RFC3339Nano),
-                absString(t0), (int64)d, absString(rnd), absString(t1));
+                evalᴛ6, d, rnd, evalᴛ7,
+                evalᴛ8, (int64)d, evalᴛ9, evalᴛ10);
             return false;
         }
         return true;
@@ -424,7 +434,7 @@ public static void TestTruncateRound(ж<Δtesting.T> Ꮡt) {
 
     // divisors of Second
     var testOneʗ1 = testOne;
-    var f1 = [MethodImpl(MethodImplOptions.NoInlining)] (int64 ti, int32 tns, int32 logdi) => {
+    var f1 = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTruncateRound.func2")] (int64 ti, int32 tns, int32 logdi) => {
         var d = (Δtime.Duration)1;
         nuint a = (nuint)(logdi % 9);
         var b = (logdi >> 16) % 9;
@@ -445,7 +455,7 @@ public static void TestTruncateRound(ж<Δtesting.T> Ꮡt) {
 
     // multiples of Second
     var testOneʗ2 = testOne;
-    var f2 = [MethodImpl(MethodImplOptions.NoInlining)] (int64 ti, int32 tns, int32 di) => {
+    var f2 = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTruncateRound.func3")] (int64 ti, int32 tns, int32 di) => {
         var d = ((Δtime.Duration)(int64)di) * Second;
         if (d < 0) {
             d = -d;
@@ -457,7 +467,7 @@ public static void TestTruncateRound(ж<Δtesting.T> Ꮡt) {
 
     // halfway cases
     var testOneʗ3 = testOne;
-    var f3 = [MethodImpl(MethodImplOptions.NoInlining)] (int64 tns, int64 di) => {
+    var f3 = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTruncateRound.func4")] (int64 tns, int64 di) => {
         di &= (int64)(0xfffffffeL);
         if (di == 0) {
             di = 2;
@@ -474,7 +484,7 @@ public static void TestTruncateRound(ж<Δtesting.T> Ꮡt) {
 
     // full generality
     var testOneʗ4 = testOne;
-    var f4 = [MethodImpl(MethodImplOptions.NoInlining)] (int64 ti, int32 tns, int64 di) => {
+    var f4 = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTruncateRound.func5")] (int64 ti, int32 tns, int64 di) => {
         ti >>= 1; // see comment in f1
         return testOneʗ4(ti, (int64)tns, di);
     };
@@ -927,15 +937,15 @@ internal partial struct TestUnmarshalInvalidTimes_tests /*dyn*/ {
 }
 
 public static void TestUnmarshalInvalidTimes(ж<Δtesting.T> t) {
-    var tests = slice<TestUnmarshalInvalidTimes_tests>([
-        new(@"{}", func(@string () => {
+    var tests = new TestUnmarshalInvalidTimes_tests[]{
+        new(@"{}", func([GoFunc("TestUnmarshalInvalidTimes.func1")] @string () => {
             if (goexperiment.JSONv2) {
                 return jsonCannotUnmarshalJsonˢ;
             } else {
                 return timeUnmarshalJSONInputIsˢ;
             }
         })()),
-        new(@"[]", func(@string () => {
+        new(@"[]", func([GoFunc("TestUnmarshalInvalidTimes.func2")] @string () => {
             if (goexperiment.JSONv2) {
                 return jsonCannotUnmarshalJsonˢ2;
             } else {
@@ -947,7 +957,7 @@ public static void TestUnmarshalInvalidTimes(ж<Δtesting.T> t) {
         new(@"""2000-01-01T00:00:00+24:00""", @"<nil>"),
         new(@"""2000-01-01T00:00:00+00:60""", @"<nil>"),
         new(@"""2000-01-01T00:00:00+123:45""", @"parsing time ""2000-01-01T00:00:00+123:45"" as ""2006-01-02T15:04:05Z07:00"": cannot parse ""+123:45"" as ""Z07:00""")
-    ]);
+    }.slice();
 
     foreach (var (_, tt) in range(tests)) {
         ref var ts = ref heap(new Δtime.Time(), out var Ꮡts);
@@ -1171,8 +1181,10 @@ public static partial void TestLocationRace(ж<Δtesting.T> t) {
 
     var c = new channel<@string>(1);
     var cʗ1 = c;
-    goǃ(() => {
-        cʗ1.ᐸꟷ(Now().String());
+    goǃ([GoFunc("TestLocationRace.func1")] () => {
+        var evalᴛ1 = Now();
+        var evalᴛ2 = evalᴛ1.String();
+        cʗ1.ᐸꟷ(evalᴛ2);
     });
     _ = Now().String();
     ᐸꟷ(c);
@@ -1190,20 +1202,20 @@ partial struct mallocTestᴛ1 /*dyn*/ {
     internal @string desc;
     internal Action fn;
 }
-internal static slice<mallocTestᴛ1> mallocTest = [
-    new(0, @"time.Now()", () => {
+internal static slice<mallocTestᴛ1> mallocTest = new mallocTestᴛ1[]{
+    new(0, @"time.Now()", [GoFunc("init.func1")] () => {
         t = Now();
     }),
-    new(0, @"time.Now().UnixNano()", () => {
+    new(0, @"time.Now().UnixNano()", [GoFunc("init.func2")] () => {
         u = Now().UnixNano();
     }),
-    new(0, @"time.Now().UnixMilli()", () => {
+    new(0, @"time.Now().UnixMilli()", [GoFunc("init.func3")] () => {
         u = Now().UnixMilli();
     }),
-    new(0, @"time.Now().UnixMicro()", () => {
+    new(0, @"time.Now().UnixMicro()", [GoFunc("init.func4")] () => {
         u = Now().UnixMicro();
     })
-];
+}.slice();
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingMallocCountInˢ = (@string)"skipping malloc count in short mode"u8;
@@ -1469,84 +1481,84 @@ partial struct defaultLocTestsᴛ1 /*dyn*/ {
     internal @string name;
     internal Func<Δtime.Time, Δtime.Time, bool> f;
 }
-internal static slice<defaultLocTestsᴛ1> defaultLocTests = [
-    new("After", (Δtime.Time t1, Δtime.Time t2) => t1.After(t2) == t2.After(t1)),
-    new("Before", (Δtime.Time t1, Δtime.Time t2) => t1.Before(t2) == t2.Before(t1)),
-    new("Equal", (Δtime.Time t1, Δtime.Time t2) => t1.Equal(t2) == t2.Equal(t1)),
-    new("Compare", (Δtime.Time t1, Δtime.Time t2) => t1.Compare(t2) == t2.Compare(t1)),
+internal static slice<defaultLocTestsᴛ1> defaultLocTests = new defaultLocTestsᴛ1[]{
+    new("After", [GoFunc("init.func5")] (Δtime.Time t1, Δtime.Time t2) => t1.After(t2) == t2.After(t1)),
+    new("Before", [GoFunc("init.func6")] (Δtime.Time t1, Δtime.Time t2) => t1.Before(t2) == t2.Before(t1)),
+    new("Equal", [GoFunc("init.func7")] (Δtime.Time t1, Δtime.Time t2) => t1.Equal(t2) == t2.Equal(t1)),
+    new("Compare", [GoFunc("init.func8")] (Δtime.Time t1, Δtime.Time t2) => t1.Compare(t2) == t2.Compare(t1)),
 
-    new("IsZero", (Δtime.Time t1, Δtime.Time t2) => t1.IsZero() == t2.IsZero()),
-    new("Date", (Δtime.Time t1, Δtime.Time t2) => {
+    new("IsZero", [GoFunc("init.func9")] (Δtime.Time t1, Δtime.Time t2) => t1.IsZero() == t2.IsZero()),
+    new("Date", [GoFunc("init.func10")] (Δtime.Time t1, Δtime.Time t2) => {
         var (a1, b1, c1) = t1.Date();
         var (a2, b2, c2) = t2.Date();
         return a1 == a2 && b1 == b2 && c1 == c2;
     }),
-    new("Year", (Δtime.Time t1, Δtime.Time t2) => t1.Year() == t2.Year()),
-    new("Month", (Δtime.Time t1, Δtime.Time t2) => t1.Month() == t2.Month()),
-    new("Day", (Δtime.Time t1, Δtime.Time t2) => t1.Day() == t2.Day()),
-    new("Weekday", (Δtime.Time t1, Δtime.Time t2) => t1.Weekday() == t2.Weekday()),
-    new("ISOWeek", (Δtime.Time t1, Δtime.Time t2) => {
+    new("Year", [GoFunc("init.func11")] (Δtime.Time t1, Δtime.Time t2) => t1.Year() == t2.Year()),
+    new("Month", [GoFunc("init.func12")] (Δtime.Time t1, Δtime.Time t2) => t1.Month() == t2.Month()),
+    new("Day", [GoFunc("init.func13")] (Δtime.Time t1, Δtime.Time t2) => t1.Day() == t2.Day()),
+    new("Weekday", [GoFunc("init.func14")] (Δtime.Time t1, Δtime.Time t2) => t1.Weekday() == t2.Weekday()),
+    new("ISOWeek", [GoFunc("init.func15")] (Δtime.Time t1, Δtime.Time t2) => {
         var (a1, b1) = t1.ISOWeek();
         var (a2, b2) = t2.ISOWeek();
         return a1 == a2 && b1 == b2;
     }),
-    new("Clock", (Δtime.Time t1, Δtime.Time t2) => {
+    new("Clock", [GoFunc("init.func16")] (Δtime.Time t1, Δtime.Time t2) => {
         var (a1, b1, c1) = t1.Clock();
         var (a2, b2, c2) = t2.Clock();
         return a1 == a2 && b1 == b2 && c1 == c2;
     }),
-    new("Hour", (Δtime.Time t1, Δtime.Time t2) => t1.Hour() == t2.Hour()),
-    new("Minute", (Δtime.Time t1, Δtime.Time t2) => t1.Minute() == t2.Minute()),
-    new("Second", (Δtime.Time t1, Δtime.Time t2) => t1.Second() == t2.Second()),
-    new("Nanosecond", (Δtime.Time t1, Δtime.Time t2) => t1.Hour() == t2.Hour()),
-    new("YearDay", (Δtime.Time t1, Δtime.Time t2) => t1.YearDay() == t2.YearDay()),
+    new("Hour", [GoFunc("init.func17")] (Δtime.Time t1, Δtime.Time t2) => t1.Hour() == t2.Hour()),
+    new("Minute", [GoFunc("init.func18")] (Δtime.Time t1, Δtime.Time t2) => t1.Minute() == t2.Minute()),
+    new("Second", [GoFunc("init.func19")] (Δtime.Time t1, Δtime.Time t2) => t1.Second() == t2.Second()),
+    new("Nanosecond", [GoFunc("init.func20")] (Δtime.Time t1, Δtime.Time t2) => t1.Hour() == t2.Hour()),
+    new("YearDay", [GoFunc("init.func21")] (Δtime.Time t1, Δtime.Time t2) => t1.YearDay() == t2.YearDay()),
 
     // Using Equal since Add don't modify loc using "==" will cause a fail
-    new("Add", (Δtime.Time t1, Δtime.Time t2) => t1.Add(Hour).Equal(t2.Add(Hour))),
-    new("Sub", (Δtime.Time t1, Δtime.Time t2) => t1.Sub(t2) == t2.Sub(t1)),
+    new("Add", [GoFunc("init.func22")] (Δtime.Time t1, Δtime.Time t2) => t1.Add(Hour).Equal(t2.Add(Hour))),
+    new("Sub", [GoFunc("init.func23")] (Δtime.Time t1, Δtime.Time t2) => t1.Sub(t2) == t2.Sub(t1)),
 
     // Original cause for this test case bug 15852
-    new("AddDate", (Δtime.Time t1, Δtime.Time t2) => t1.AddDate(1991, 9, 3) == t2.AddDate(1991, 9, 3)),
+    new("AddDate", [GoFunc("init.func24")] (Δtime.Time t1, Δtime.Time t2) => t1.AddDate(1991, 9, 3) == t2.AddDate(1991, 9, 3)),
 
-    new("UTC", (Δtime.Time t1, Δtime.Time t2) => t1.UTC() == t2.UTC()),
-    new("Local", (Δtime.Time t1, Δtime.Time t2) => t1.Local() == t2.Local()),
-    new("In", (Δtime.Time t1, Δtime.Time t2) => t1.In(UTC) == t2.In(UTC)),
+    new("UTC", [GoFunc("init.func25")] (Δtime.Time t1, Δtime.Time t2) => t1.UTC() == t2.UTC()),
+    new("Local", [GoFunc("init.func26")] (Δtime.Time t1, Δtime.Time t2) => t1.Local() == t2.Local()),
+    new("In", [GoFunc("init.func27")] (Δtime.Time t1, Δtime.Time t2) => t1.In(UTC) == t2.In(UTC)),
 
-    new("Local", (Δtime.Time t1, Δtime.Time t2) => t1.Local() == t2.Local()),
-    new("Zone", (Δtime.Time t1, Δtime.Time t2) => {
+    new("Local", [GoFunc("init.func28")] (Δtime.Time t1, Δtime.Time t2) => t1.Local() == t2.Local()),
+    new("Zone", [GoFunc("init.func29")] (Δtime.Time t1, Δtime.Time t2) => {
         var (a1, b1) = t1.Zone();
         var (a2, b2) = t2.Zone();
         return a1 == a2 && b1 == b2;
     }),
 
-    new("Unix", (Δtime.Time t1, Δtime.Time t2) => t1.Unix() == t2.Unix()),
-    new("UnixNano", (Δtime.Time t1, Δtime.Time t2) => t1.UnixNano() == t2.UnixNano()),
-    new("UnixMilli", (Δtime.Time t1, Δtime.Time t2) => t1.UnixMilli() == t2.UnixMilli()),
-    new("UnixMicro", (Δtime.Time t1, Δtime.Time t2) => t1.UnixMicro() == t2.UnixMicro()),
+    new("Unix", [GoFunc("init.func30")] (Δtime.Time t1, Δtime.Time t2) => t1.Unix() == t2.Unix()),
+    new("UnixNano", [GoFunc("init.func31")] (Δtime.Time t1, Δtime.Time t2) => t1.UnixNano() == t2.UnixNano()),
+    new("UnixMilli", [GoFunc("init.func32")] (Δtime.Time t1, Δtime.Time t2) => t1.UnixMilli() == t2.UnixMilli()),
+    new("UnixMicro", [GoFunc("init.func33")] (Δtime.Time t1, Δtime.Time t2) => t1.UnixMicro() == t2.UnixMicro()),
 
-    new("AppendBinary", (Δtime.Time t1, Δtime.Time t2) => {
+    new("AppendBinary", [GoFunc("init.func34")] (Δtime.Time t1, Δtime.Time t2) => {
         var buf1 = new slice<byte>(4, 32);
         var buf2 = new slice<byte>(4, 32);
         var (a1, b1) = t1.AppendBinary(buf1);
         var (a2, b2) = t2.AppendBinary(buf2);
         return bytes.Equal(a1[4..], a2[4..]) && AreEqual(b1, b2);
     }),
-    new("MarshalBinary", (Δtime.Time t1, Δtime.Time t2) => {
+    new("MarshalBinary", [GoFunc("init.func35")] (Δtime.Time t1, Δtime.Time t2) => {
         var (a1, b1) = t1.MarshalBinary();
         var (a2, b2) = t2.MarshalBinary();
         return bytes.Equal(a1, a2) && AreEqual(b1, b2);
     }),
-    new("GobEncode", (Δtime.Time t1, Δtime.Time t2) => {
+    new("GobEncode", [GoFunc("init.func36")] (Δtime.Time t1, Δtime.Time t2) => {
         var (a1, b1) = t1.GobEncode();
         var (a2, b2) = t2.GobEncode();
         return bytes.Equal(a1, a2) && AreEqual(b1, b2);
     }),
-    new("MarshalJSON", (Δtime.Time t1, Δtime.Time t2) => {
+    new("MarshalJSON", [GoFunc("init.func37")] (Δtime.Time t1, Δtime.Time t2) => {
         var (a1, b1) = t1.MarshalJSON();
         var (a2, b2) = t2.MarshalJSON();
         return bytes.Equal(a1, a2) && AreEqual(b1, b2);
     }),
-    new("AppendText", (Δtime.Time t1, Δtime.Time t2) => {
+    new("AppendText", [GoFunc("init.func38")] (Δtime.Time t1, Δtime.Time t2) => {
         nint maxCap = len(RFC3339Nano) + 4;
         var buf1 = new slice<byte>(4, maxCap);
         var buf2 = new slice<byte>(4, maxCap);
@@ -1554,17 +1566,17 @@ internal static slice<defaultLocTestsᴛ1> defaultLocTests = [
         var (a2, b2) = t2.AppendText(buf2);
         return bytes.Equal(a1[4..], a2[4..]) && AreEqual(b1, b2);
     }),
-    new("MarshalText", (Δtime.Time t1, Δtime.Time t2) => {
+    new("MarshalText", [GoFunc("init.func39")] (Δtime.Time t1, Δtime.Time t2) => {
         var (a1, b1) = t1.MarshalText();
         var (a2, b2) = t2.MarshalText();
         return bytes.Equal(a1, a2) && AreEqual(b1, b2);
     }),
 
-    new("Truncate", (Δtime.Time t1, Δtime.Time t2) => t1.Truncate(Hour).Equal(t2.Truncate(Hour))),
-    new("Round", (Δtime.Time t1, Δtime.Time t2) => t1.Round(Hour).Equal(t2.Round(Hour))),
+    new("Truncate", [GoFunc("init.func40")] (Δtime.Time t1, Δtime.Time t2) => t1.Truncate(Hour).Equal(t2.Truncate(Hour))),
+    new("Round", [GoFunc("init.func41")] (Δtime.Time t1, Δtime.Time t2) => t1.Round(Hour).Equal(t2.Round(Hour))),
 
-    new("== Time{}", (Δtime.Time t1, Δtime.Time t2) => (t1 == new Time()) == (t2 == new Time()))
-];
+    new("== Time{}", [GoFunc("init.func42")] (Δtime.Time t1, Δtime.Time t2) => (t1 == new Time()) == (t2 == new Time()))
+}.slice();
 
 public static void TestDefaultLoc(ж<Δtesting.T> t) {
     // Verify that all of Time's methods behave identically if loc is set to
@@ -1916,7 +1928,7 @@ public static void TestUnmarshalTextAllocations(ж<Δtesting.T> t) {
     var @in = slice<byte>(testdataRFC3339UTC); // short enough to be stack allocated
     {
         var inʗ1 = @in;
-        var allocs = Δtesting.AllocsPerRun(100, () => {
+        var allocs = Δtesting.AllocsPerRun(100, [GoFunc("TestUnmarshalTextAllocations.func1")] () => {
             Δtime.Time tΔ1 = default;
             tΔ1.UnmarshalText(inʗ1);
         }); if (allocs != 0D) {
@@ -1992,17 +2004,12 @@ public static partial void TestConcurrentTimerReset(ж<Δtesting.T> t) {
     var timer = NewTimer(Hour);
     for (nint i = 0; i < goroutines; i++) {
         var timerʗ1 = timer;
-        goǃ((nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint j = 0; j < tries; j++) {
-                    timerʗ1.Reset(Hour + ((Δtime.Duration)(int64)(iΔ1 * j)));
-                }
+        goǃ([GoFunc("TestConcurrentTimerReset.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint j = 0; j < tries; j++) {
+                timerʗ1.Reset(Hour + ((Δtime.Duration)(int64)(iΔ1 * j)));
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
     Ꮡwg.Wait();
 }
@@ -2016,27 +2023,17 @@ public static partial void TestConcurrentTimerResetStop(ж<Δtesting.T> t) {
     var timer = NewTimer(Hour);
     for (nint i = 0; i < goroutines; i++) {
         var timerʗ1 = timer;
-        goǃ((nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint j = 0; j < tries; j++) {
-                    timerʗ1.Reset(Hour + ((Δtime.Duration)(int64)(iΔ1 * j)));
-                }
+        goǃ([GoFunc("TestConcurrentTimerResetStop.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint j = 0; j < tries; j++) {
+                timerʗ1.Reset(Hour + ((Δtime.Duration)(int64)(iΔ1 * j)));
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
         var timerʗ2 = timer;
-        goǃ((nint iΔ2) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                timerʗ2.Stop();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        goǃ([GoFunc("TestConcurrentTimerResetStop.func2")] (nint iΔ2) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            timerʗ2.Stop();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
     Ꮡwg.Wait();
 }
@@ -2052,44 +2049,39 @@ internal partial struct TestTimeIsDST_tests /*dyn*/ {
     internal bool want;
 }
 
-public static void TestTimeIsDST(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var undo = time_internal_test_package.DisablePlatformSources();
-        var undoʗ1 = undo;
-        defer(undoʗ1, ref ᒐ);
+public static void TestTimeIsDST(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var undo = time_internal_test_package.DisablePlatformSources();
+    var undoʗ1 = undo;
+    defer(undoʗ1, ref ᒐ);
 
-        var (tzWithDST, err) = LoadLocation(australiaSydneyˢ);
-        if (err != nil) {
-            t.Fatalf("could not load tz 'Australia/Sydney': %v", err);
-        }
-        (var tzWithoutDST, err) = LoadLocation(australiaBrisbaneˢ);
-        if (err != nil) {
-            t.Fatalf("could not load tz 'Australia/Brisbane': %v", err);
-        }
-        var tzFixed = FixedZone(fixedTimeˢ, 12345);
+    var (tzWithDST, err) = LoadLocation(australiaSydneyˢ);
+    if (err != nil) {
+        t.Fatalf("could not load tz 'Australia/Sydney': %v", err);
+    }
+    (var tzWithoutDST, err) = LoadLocation(australiaBrisbaneˢ);
+    if (err != nil) {
+        t.Fatalf("could not load tz 'Australia/Brisbane': %v", err);
+    }
+    var tzFixed = FixedZone(fixedTimeˢ, 12345);
 
-        var tests = new array<TestTimeIsDST_tests>(8){
-            [0] = new(Date(2009, 1, 1, 12, 0, 0, 0, UTC), false),
-            [1] = new(Date(2009, 6, 1, 12, 0, 0, 0, UTC), false),
-            [2] = new(Date(2009, 1, 1, 12, 0, 0, 0, tzWithDST), true),
-            [3] = new(Date(2009, 6, 1, 12, 0, 0, 0, tzWithDST), false),
-            [4] = new(Date(2009, 1, 1, 12, 0, 0, 0, tzWithoutDST), false),
-            [5] = new(Date(2009, 6, 1, 12, 0, 0, 0, tzWithoutDST), false),
-            [6] = new(Date(2009, 1, 1, 12, 0, 0, 0, tzFixed), false),
-            [7] = new(Date(2009, 6, 1, 12, 0, 0, 0, tzFixed), false)
-        };
+    var tests = new array<TestTimeIsDST_tests>(8){
+        [0] = new(Date(2009, 1, 1, 12, 0, 0, 0, UTC), false),
+        [1] = new(Date(2009, 6, 1, 12, 0, 0, 0, UTC), false),
+        [2] = new(Date(2009, 1, 1, 12, 0, 0, 0, tzWithDST), true),
+        [3] = new(Date(2009, 6, 1, 12, 0, 0, 0, tzWithDST), false),
+        [4] = new(Date(2009, 1, 1, 12, 0, 0, 0, tzWithoutDST), false),
+        [5] = new(Date(2009, 6, 1, 12, 0, 0, 0, tzWithoutDST), false),
+        [6] = new(Date(2009, 1, 1, 12, 0, 0, 0, tzFixed), false),
+        [7] = new(Date(2009, 6, 1, 12, 0, 0, 0, tzFixed), false)
+    };
 
-        foreach (var (i, tt) in range(tests.ΔRangeSnapshot())) {
-            var got = tt.time.IsDST();
-            if (got != tt.want) {
-                t.Errorf("#%d:: (%#v).IsDST()=%t, want %t", i, tt.time.Format(RFC3339), got, tt.want);
-            }
+    foreach (var (i, tt) in range(tests.ΔRangeSnapshot())) {
+        var got = tt.time.IsDST();
+        if (got != tt.want) {
+            t.Errorf("#%d:: (%#v).IsDST()=%t, want %t", i, tt.time.Format(RFC3339), got, tt.want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTimeAddSecOverflow(ж<Δtesting.T> t) {
     // Test it with positive delta.
@@ -2122,49 +2114,44 @@ internal partial struct TestTimeWithZoneTransition_tests /*dyn*/ {
 }
 
 // Issue 49284: time: ParseInLocation incorrectly because of Daylight Saving Time
-public static void TestTimeWithZoneTransition(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var undo = time_internal_test_package.DisablePlatformSources();
-        var undoʗ1 = undo;
-        defer(undoʗ1, ref ᒐ);
+public static void TestTimeWithZoneTransition(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var undo = time_internal_test_package.DisablePlatformSources();
+    var undoʗ1 = undo;
+    defer(undoʗ1, ref ᒐ);
 
-        var (loc, err) = LoadLocation(asiaShanghaiˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
+    var (loc, err) = LoadLocation(asiaShanghaiˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
 
-        var tests = new array<TestTimeWithZoneTransition_tests>(8){
-            // 14 Apr 1991 - Daylight Saving Time Started
-            // When time of "Asia/Shanghai" was about to reach
-            // Sunday, 14 April 1991, 02:00:00 clocks were turned forward 1 hour to
-            // Sunday, 14 April 1991, 03:00:00 local daylight time instead.
-            // The UTC time was 13 April 1991, 18:00:00
-            [0] = new(Date(1991, April, 13, 17, 50, 0, 0, loc), Date(1991, April, 13, 9, 50, 0, 0, UTC)),
-            [1] = new(Date(1991, April, 13, 18, 0, 0, 0, loc), Date(1991, April, 13, 10, 0, 0, 0, UTC)),
-            [2] = new(Date(1991, April, 14, 1, 50, 0, 0, loc), Date(1991, April, 13, 17, 50, 0, 0, UTC)),
-            [3] = new(Date(1991, April, 14, 3, 0, 0, 0, loc), Date(1991, April, 13, 18, 0, 0, 0, UTC)),
+    var tests = new array<TestTimeWithZoneTransition_tests>(8){
+        // 14 Apr 1991 - Daylight Saving Time Started
+        // When time of "Asia/Shanghai" was about to reach
+        // Sunday, 14 April 1991, 02:00:00 clocks were turned forward 1 hour to
+        // Sunday, 14 April 1991, 03:00:00 local daylight time instead.
+        // The UTC time was 13 April 1991, 18:00:00
+        [0] = new(Date(1991, April, 13, 17, 50, 0, 0, loc), Date(1991, April, 13, 9, 50, 0, 0, UTC)),
+        [1] = new(Date(1991, April, 13, 18, 0, 0, 0, loc), Date(1991, April, 13, 10, 0, 0, 0, UTC)),
+        [2] = new(Date(1991, April, 14, 1, 50, 0, 0, loc), Date(1991, April, 13, 17, 50, 0, 0, UTC)),
+        [3] = new(Date(1991, April, 14, 3, 0, 0, 0, loc), Date(1991, April, 13, 18, 0, 0, 0, UTC)),
 
-            // 15 Sep 1991 - Daylight Saving Time Ended
-            // When local daylight time of "Asia/Shanghai" was about to reach
-            // Sunday, 15 September 1991, 02:00:00 clocks were turned backward 1 hour to
-            // Sunday, 15 September 1991, 01:00:00 local standard time instead.
-            // The UTC time was 14 September 1991, 17:00:00
-            [4] = new(Date(1991, September, 14, 16, 50, 0, 0, loc), Date(1991, September, 14, 7, 50, 0, 0, UTC)),
-            [5] = new(Date(1991, September, 14, 17, 0, 0, 0, loc), Date(1991, September, 14, 8, 0, 0, 0, UTC)),
-            [6] = new(Date(1991, September, 15, 0, 50, 0, 0, loc), Date(1991, September, 14, 15, 50, 0, 0, UTC)),
-            [7] = new(Date(1991, September, 15, 2, 0, 0, 0, loc), Date(1991, September, 14, 18, 0, 0, 0, UTC))
-        };
+        // 15 Sep 1991 - Daylight Saving Time Ended
+        // When local daylight time of "Asia/Shanghai" was about to reach
+        // Sunday, 15 September 1991, 02:00:00 clocks were turned backward 1 hour to
+        // Sunday, 15 September 1991, 01:00:00 local standard time instead.
+        // The UTC time was 14 September 1991, 17:00:00
+        [4] = new(Date(1991, September, 14, 16, 50, 0, 0, loc), Date(1991, September, 14, 7, 50, 0, 0, UTC)),
+        [5] = new(Date(1991, September, 14, 17, 0, 0, 0, loc), Date(1991, September, 14, 8, 0, 0, 0, UTC)),
+        [6] = new(Date(1991, September, 15, 0, 50, 0, 0, loc), Date(1991, September, 14, 15, 50, 0, 0, UTC)),
+        [7] = new(Date(1991, September, 15, 2, 0, 0, 0, loc), Date(1991, September, 14, 18, 0, 0, 0, UTC))
+    };
 
-        foreach (var (i, tt) in range(tests.ΔRangeSnapshot())) {
-            if (!tt.give.Equal(tt.want)) {
-                t.Errorf("#%d:: %#v is not equal to %#v", i, tt.give.Format(RFC3339), tt.want.Format(RFC3339));
-            }
+    foreach (var (i, tt) in range(tests.ΔRangeSnapshot())) {
+        if (!tt.give.Equal(tt.want)) {
+            t.Errorf("#%d:: %#v is not equal to %#v", i, tt.give.Format(RFC3339), tt.want.Format(RFC3339));
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestZoneBounds_realTests /*dyn*/ {
     internal Δtime.Time giveTime;
@@ -2172,93 +2159,88 @@ internal partial struct TestZoneBounds_realTests /*dyn*/ {
     internal Δtime.Time wantEnd;
 }
 
-public static void TestZoneBounds(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var undo = time_internal_test_package.DisablePlatformSources();
-        var undoʗ1 = undo;
-        defer(undoʗ1, ref ᒐ);
-        var (loc, err) = LoadLocation(asiaShanghaiˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
+public static void TestZoneBounds(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var undo = time_internal_test_package.DisablePlatformSources();
+    var undoʗ1 = undo;
+    defer(undoʗ1, ref ᒐ);
+    var (loc, err) = LoadLocation(asiaShanghaiˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
 
-        // The ZoneBounds of a UTC location would just return two zero Time.
-        foreach (var (_, vᴛ1) in range(utctests)) {
-            ref var test = ref heap(new TimeTest(), out var Ꮡtest);
-            test = vᴛ1;
+    // The ZoneBounds of a UTC location would just return two zero Time.
+    foreach (var (_, vᴛ1) in range(utctests)) {
+        ref var test = ref heap(new TimeTest(), out var Ꮡtest);
+        test = vᴛ1;
 
-            var sec = test.seconds;
-            var golden = Ꮡtest.Ꮡgolden;
-            var tm = Unix(sec, 0).UTC();
-            var (startΔ1, endΔ1) = tm.ZoneBounds();
-            if (!(startΔ1.IsZero() && endΔ1.IsZero())) {
-                t.Errorf("ZoneBounds of %+v expects two zero Time, got:\n  start=%v\n  end=%v", golden.Value, startΔ1, endΔ1);
-            }
-        }
-
-        // If the zone begins at the beginning of time, start will be returned as a zero Time.
-        // Use math.MinInt32 to avoid overflow of int arguments on 32-bit systems.
-        var beginTime = Date(Δmath.MinInt32, January, 1, 0, 0, 0, 0, loc);
-        var (start, end) = beginTime.ZoneBounds();
-        if (!start.IsZero() || end.IsZero()) {
-            t.Errorf("ZoneBounds of %v expects start is zero Time, got:\n  start=%v\n  end=%v", beginTime, start, end);
-        }
-
-        // If the zone goes on forever, end will be returned as a zero Time.
-        // Use math.MaxInt32 to avoid overflow of int arguments on 32-bit systems.
-        var foreverTime = Date(Δmath.MaxInt32, January, 1, 0, 0, 0, 0, loc);
-        (start, end) = foreverTime.ZoneBounds();
-        if (start.IsZero() || !end.IsZero()) {
-            t.Errorf("ZoneBounds of %v expects end is zero Time, got:\n  start=%v\n  end=%v", foreverTime, start, end);
-        }
-
-        // Check some real-world cases to make sure we're getting the right bounds.
-        var boundOne = Date(1990, September, 16, 1, 0, 0, 0, loc);
-        var boundTwo = Date(1991, April, 14, 3, 0, 0, 0, loc);
-        var boundThree = Date(1991, September, 15, 1, 0, 0, 0, loc);
-        Δtime.Time makeLocalTime(int64 sec) => Unix(sec, 0);
-        var realTests = new array<TestZoneBounds_realTests>(23){
-            // The ZoneBounds of "Asia/Shanghai" Daylight Saving Time
-            [0] = new(Date(1991, April, 13, 17, 50, 0, 0, loc), boundOne, boundTwo),
-            [1] = new(Date(1991, April, 13, 18, 0, 0, 0, loc), boundOne, boundTwo),
-            [2] = new(Date(1991, April, 14, 1, 50, 0, 0, loc), boundOne, boundTwo),
-            [3] = new(boundTwo, boundTwo, boundThree),
-            [4] = new(Date(1991, September, 14, 16, 50, 0, 0, loc), boundTwo, boundThree),
-            [5] = new(Date(1991, September, 14, 17, 0, 0, 0, loc), boundTwo, boundThree),
-            [6] = new(Date(1991, September, 15, 0, 50, 0, 0, loc), boundTwo, boundThree),
-
-            // The ZoneBounds of a "Asia/Shanghai" after the last transition (Standard Time)
-            [7] = new(boundThree, boundThree, new Time()),
-            [8] = new(Date(1991, December, 15, 1, 50, 0, 0, loc), boundThree, new Time()),
-            [9] = new(Date(1992, April, 13, 17, 50, 0, 0, loc), boundThree, new Time()),
-            [10] = new(Date(1992, April, 13, 18, 0, 0, 0, loc), boundThree, new Time()),
-            [11] = new(Date(1992, April, 14, 1, 50, 0, 0, loc), boundThree, new Time()),
-            [12] = new(Date(1992, September, 14, 16, 50, 0, 0, loc), boundThree, new Time()),
-            [13] = new(Date(1992, September, 14, 17, 0, 0, 0, loc), boundThree, new Time()),
-            [14] = new(Date(1992, September, 15, 0, 50, 0, 0, loc), boundThree, new Time()),
-
-            // The ZoneBounds of a local time would return two local Time.
-            // Note: We preloaded "America/Los_Angeles" as time.Local for testing
-            [15] = new(makeLocalTime(0), makeLocalTime(-5756400), makeLocalTime(9972000)),
-            [16] = new(makeLocalTime(1221681866), makeLocalTime(1205056800), makeLocalTime(1225616400)),
-            [17] = new(makeLocalTime(2152173599L), makeLocalTime(2145916800), makeLocalTime(2152173600L)),
-            [18] = new(makeLocalTime(2152173600L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
-            [19] = new(makeLocalTime(2152173601L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
-            [20] = new(makeLocalTime(2159200800L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
-            [21] = new(makeLocalTime(2172733199L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
-            [22] = new(makeLocalTime(2172733200L), makeLocalTime(2172733200L), makeLocalTime(2177452800L))
-        };
-        foreach (var (i, tt) in range(realTests.ΔRangeSnapshot())) {
-            var (startΔ2, endΔ2) = tt.giveTime.ZoneBounds();
-            if (!startΔ2.Equal(tt.wantStart) || !endΔ2.Equal(tt.wantEnd)) {
-                t.Errorf("#%d:: ZoneBounds of %v expects right bounds:\n  got start=%v\n  want start=%v\n  got end=%v\n  want end=%v",
-                    i, tt.giveTime, startΔ2, tt.wantStart, endΔ2, tt.wantEnd);
-            }
+        var sec = test.seconds;
+        var golden = Ꮡtest.Ꮡgolden;
+        var tm = Unix(sec, 0).UTC();
+        var (startΔ1, endΔ1) = tm.ZoneBounds();
+        if (!(startΔ1.IsZero() && endΔ1.IsZero())) {
+            t.Errorf("ZoneBounds of %+v expects two zero Time, got:\n  start=%v\n  end=%v", golden.Value, startΔ1, endΔ1);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // If the zone begins at the beginning of time, start will be returned as a zero Time.
+    // Use math.MinInt32 to avoid overflow of int arguments on 32-bit systems.
+    var beginTime = Date(Δmath.MinInt32, January, 1, 0, 0, 0, 0, loc);
+    var (start, end) = beginTime.ZoneBounds();
+    if (!start.IsZero() || end.IsZero()) {
+        t.Errorf("ZoneBounds of %v expects start is zero Time, got:\n  start=%v\n  end=%v", beginTime, start, end);
+    }
+
+    // If the zone goes on forever, end will be returned as a zero Time.
+    // Use math.MaxInt32 to avoid overflow of int arguments on 32-bit systems.
+    var foreverTime = Date(Δmath.MaxInt32, January, 1, 0, 0, 0, 0, loc);
+    (start, end) = foreverTime.ZoneBounds();
+    if (start.IsZero() || !end.IsZero()) {
+        t.Errorf("ZoneBounds of %v expects end is zero Time, got:\n  start=%v\n  end=%v", foreverTime, start, end);
+    }
+
+    // Check some real-world cases to make sure we're getting the right bounds.
+    var boundOne = Date(1990, September, 16, 1, 0, 0, 0, loc);
+    var boundTwo = Date(1991, April, 14, 3, 0, 0, 0, loc);
+    var boundThree = Date(1991, September, 15, 1, 0, 0, 0, loc);
+    [GoFunc("TestZoneBounds.func1")] Δtime.Time makeLocalTime(int64 sec) => Unix(sec, 0);
+    var realTests = new array<TestZoneBounds_realTests>(23){
+        // The ZoneBounds of "Asia/Shanghai" Daylight Saving Time
+        [0] = new(Date(1991, April, 13, 17, 50, 0, 0, loc), boundOne, boundTwo),
+        [1] = new(Date(1991, April, 13, 18, 0, 0, 0, loc), boundOne, boundTwo),
+        [2] = new(Date(1991, April, 14, 1, 50, 0, 0, loc), boundOne, boundTwo),
+        [3] = new(boundTwo, boundTwo, boundThree),
+        [4] = new(Date(1991, September, 14, 16, 50, 0, 0, loc), boundTwo, boundThree),
+        [5] = new(Date(1991, September, 14, 17, 0, 0, 0, loc), boundTwo, boundThree),
+        [6] = new(Date(1991, September, 15, 0, 50, 0, 0, loc), boundTwo, boundThree),
+
+        // The ZoneBounds of a "Asia/Shanghai" after the last transition (Standard Time)
+        [7] = new(boundThree, boundThree, new Time()),
+        [8] = new(Date(1991, December, 15, 1, 50, 0, 0, loc), boundThree, new Time()),
+        [9] = new(Date(1992, April, 13, 17, 50, 0, 0, loc), boundThree, new Time()),
+        [10] = new(Date(1992, April, 13, 18, 0, 0, 0, loc), boundThree, new Time()),
+        [11] = new(Date(1992, April, 14, 1, 50, 0, 0, loc), boundThree, new Time()),
+        [12] = new(Date(1992, September, 14, 16, 50, 0, 0, loc), boundThree, new Time()),
+        [13] = new(Date(1992, September, 14, 17, 0, 0, 0, loc), boundThree, new Time()),
+        [14] = new(Date(1992, September, 15, 0, 50, 0, 0, loc), boundThree, new Time()),
+
+        // The ZoneBounds of a local time would return two local Time.
+        // Note: We preloaded "America/Los_Angeles" as time.Local for testing
+        [15] = new(makeLocalTime(0), makeLocalTime(-5756400), makeLocalTime(9972000)),
+        [16] = new(makeLocalTime(1221681866), makeLocalTime(1205056800), makeLocalTime(1225616400)),
+        [17] = new(makeLocalTime(2152173599L), makeLocalTime(2145916800), makeLocalTime(2152173600L)),
+        [18] = new(makeLocalTime(2152173600L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
+        [19] = new(makeLocalTime(2152173601L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
+        [20] = new(makeLocalTime(2159200800L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
+        [21] = new(makeLocalTime(2172733199L), makeLocalTime(2152173600L), makeLocalTime(2172733200L)),
+        [22] = new(makeLocalTime(2172733200L), makeLocalTime(2172733200L), makeLocalTime(2177452800L))
+    };
+    foreach (var (i, tt) in range(realTests.ΔRangeSnapshot())) {
+        var (startΔ2, endΔ2) = tt.giveTime.ZoneBounds();
+        if (!startΔ2.Equal(tt.wantStart) || !endΔ2.Equal(tt.wantEnd)) {
+            t.Errorf("#%d:: ZoneBounds of %v expects right bounds:\n  got start=%v\n  want start=%v\n  got end=%v\n  want end=%v",
+                i, tt.giveTime, startΔ2, tt.wantStart, endΔ2, tt.wantEnd);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end time_test_package

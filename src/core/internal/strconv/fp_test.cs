@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 namespace go.@internal;
 
-// blank import: embed_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "embed" (init forced in ImportInitializers)
 using flag = flag_package;
 using fmt = fmt_package;
 using static go.@internal.strconv_package;
@@ -105,18 +105,21 @@ internal static @string testfp = go.embed_package.ΔEmbedString(typeof(strconv_t
 
 public static void TestFp(ж<testing.T> t) {
     nint lineno = 0;
-    foreach (var iᴛ1 in range<@string>(strings.Lines(testfp).Invoke)) {
-        var line = iᴛ1;
+    // for line := range strings.Lines(testfp)
+    var seqᴛ1 = strings.Lines(testfp);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("TestFp-range1")] (@string line) => {
+        rangeᴛ1.Enter();
         lineno++;
         (line, _, _) = strings.Cut(line, "#");
         line = strings.TrimSpace(line);
         if (line == ""u8) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         var a = strings.Split(line, " ");
         if (len(a) != 4) {
             t.Errorf("testdata/testfp.txt:%d: wrong field count", lineno);
-            continue;
+            return rangeᴛ1.Continue();
         }
         @string s = default;
         float64 v = default;
@@ -127,7 +130,7 @@ public static void TestFp(ж<testing.T> t) {
             (v, ok) = myatof64(a[2]);
             if (!ok) {
                 t.Errorf("testdata/testfp.txt:%d: cannot atof64 %s", lineno, a[2]);
-                continue;
+                return rangeᴛ1.Continue();
             }
             s = fmt.Sprintf(a[1], v);
             break;
@@ -136,7 +139,7 @@ public static void TestFp(ж<testing.T> t) {
             var (v1, ok) = myatof32(a[2]);
             if (!ok) {
                 t.Errorf("testdata/testfp.txt:%d: cannot atof32 %s", lineno, a[2]);
-                continue;
+                return rangeᴛ1.Continue();
             }
             s = fmt.Sprintf(a[1], v1);
             v = (float64)v1;
@@ -145,7 +148,9 @@ public static void TestFp(ж<testing.T> t) {
         if (s != a[3]) {
             t.Errorf("testdata/testfp.txt:%d: %s %s %s %s: have %s want %s", lineno, a[0], a[1], a[2], a[3], s, a[3]);
         }
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 // The -testbase flag runs the full testbase input set instead of the
@@ -222,11 +227,15 @@ public static void TestParseFloatTestdata(ж<testing.T> t) {
     var (name, data) = openTestbase(t, atofˢ);
     nint fail = 0;
     nint lineno = 0;
-    foreach (var line in range<@string>(strings.Lines(data).Invoke)) {
+    // for line := range strings.Lines(data)
+    var seqᴛ1 = strings.Lines(data);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("TestParseFloatTestdata-range1")] (@string line) => {
+        rangeᴛ1.Enter();
         lineno++;
         @string s = strings.TrimSpace(line);
         if (strings.HasPrefix(s, "#") || s == ""u8) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         strconv_internal_test_package.SetOptimize(false);
         var (want, err1) = ParseFloat(s, 64);
@@ -235,14 +244,14 @@ public static void TestParseFloatTestdata(ж<testing.T> t) {
         if (err1 != nil) {
             // Error in test data; should not happen.
             t.Errorf("%s:%d: ParseFloat(%#q): %v", name, lineno, s, err1);
-            continue;
+            return rangeᴛ1.Continue();
         }
         if (err2 != nil) {
             t.Errorf("ParseFloat(%#q): %v", s, err2);
             fail++; if (fail > 100) {
                 t.Fatalf("too many failures");
             }
-            continue;
+            return rangeᴛ1.Continue();
         }
         if (have != want) {
             t.Errorf("ParseFloat(%#q) = %#x, want %#x", s, have, want);
@@ -250,7 +259,9 @@ public static void TestParseFloatTestdata(ж<testing.T> t) {
                 t.Fatalf("too many failures");
             }
         }
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -262,17 +273,21 @@ public static void TestFormatFloatTestdata(ж<testing.T> t) {
     var (name, data) = openTestbase(t, ftoaˢ);
     nint fail = 0;
     nint lineno = 0;
-    foreach (var line in range<@string>(strings.Lines(data).Invoke)) {
+    // for line := range strings.Lines(data)
+    var seqᴛ1 = strings.Lines(data);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("TestFormatFloatTestdata-range1")] (@string line) => {
+        rangeᴛ1.Enter();
         lineno++;
         @string s = strings.TrimSpace(line);
         if (strings.HasPrefix(s, "#") || s == ""u8) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         var (f, err) = ParseFloat(s, 64);
         if (err != nil) {
             // Error in test data; should not happen.
             t.Errorf("%s:%d: ParseFloat(%#q): %v", name, lineno, s, err);
-            continue;
+            return rangeᴛ1.Continue();
         }
         foreach (var i in range(19)) {
             strconv_internal_test_package.SetOptimize(false);
@@ -286,7 +301,9 @@ public static void TestFormatFloatTestdata(ж<testing.T> t) {
                 }
             }
         }
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 } // end strconv_test_package

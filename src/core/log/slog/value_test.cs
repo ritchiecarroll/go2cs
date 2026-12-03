@@ -12,7 +12,6 @@ using time = time_package;
 using @unsafe = unsafe_package;
 using go.@internal;
 using static go.log.slog_package;
-using static slog_internal_test_package;
 
 partial class slog_internal_test_package {
 
@@ -68,22 +67,15 @@ public static void TestValueEqual(ж<testing.T> t) {
     }
 }
 
-internal static bool /*b*/ panics(Action f) {
-    bool b = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var x = recover(); if (x != nil) {
-                b = true;
-            }
-        }, ref ᒐ);
-        f();
-        b = false;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return b;
-}
+internal static bool /*b*/ panics(Action f) { bool b = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("panics.func1")] () => {
+        var x = recover(); if (x != nil) {
+            b = true;
+        }
+    }, ref ᒐ);
+    f();
+    b = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return b; }
 
 internal partial struct TestValueString_type /*dyn*/ {
     internal global::go.log.slog_package.Value v;
@@ -126,7 +118,7 @@ public static void TestValueNoAlloc(ж<testing.T> t) {
     time.Duration d = default;
     ref var tm = ref heap(new time.Time(), out var Ꮡtm);
     var pʗ1 = p;
-    nint a = (nint)testing.AllocsPerRun(5, () => {
+    nint a = (nint)testing.AllocsPerRun(5, [GoFunc("TestValueNoAlloc.func1")] () => {
         Ꮡi.Value = Int64Value(1).Int64();
         u = Uint64Value(1).Uint64();
         f = Float64Value(1D).Float64();
@@ -152,7 +144,7 @@ public static void TestAnyLevelAlloc(ж<testing.T> t) {
     // they are zero-alloc.
     ref var a = ref heap(new global::go.log.slog_package.Value(), out var Ꮡa);
     global::go.log.slog_package.Level x = LevelDebug + 100;
-    wantAllocs(t, 0, () => {
+    wantAllocs(t, 0, [GoFunc("TestAnyLevelAlloc.func1")] () => {
         Ꮡa.Value = AnyValue(x);
     });
     _ = a;
@@ -164,26 +156,48 @@ internal partial struct TestAnyValue_type /*dyn*/ {
 }
 
 public static void TestAnyValue(ж<testing.T> t) {
+    var evalᴛ1 = IntValue(1);
+    var evalᴛ2 = Float64Value(1.5D);
+    var evalᴛ3 = Float64Value(2.5D);
+    var evalᴛ4 = StringValue("s");
+    var evalᴛ5 = BoolValue(true);
+    var evalᴛ6 = TimeValue(testTime);
+    var evalᴛ7 = DurationValue(time.Hour);
+    var evalᴛ8 = Int("i", 3);
+    var evalᴛ9 = Int("i", 3);
+    var evalᴛ10 = GroupValue(evalᴛ9);
+    var evalᴛ11 = IntValue(4);
+    var evalᴛ12 = IntValue(4);
+    var evalᴛ13 = Uint64Value(2);
+    var evalᴛ14 = Uint64Value(3);
+    var evalᴛ15 = Uint64Value(4);
+    var evalᴛ16 = Uint64Value(5);
+    var evalᴛ17 = Uint64Value(6);
+    var evalᴛ18 = Uint64Value(7);
+    var evalᴛ19 = Int64Value(8);
+    var evalᴛ20 = Int64Value(9);
+    var evalᴛ21 = Int64Value(10);
+    var evalᴛ22 = Int64Value(11);
     foreach (var (_, test) in range(slice<TestAnyValue_type>([
-        new((nint)1, IntValue(1)),
-        new(1.5D, Float64Value(1.5D)),
-        new((float32)2.5F, Float64Value(2.5D)),
-        new((@string)"s", StringValue("s")),
-        new(true, BoolValue(true)),
-        new(testTime, TimeValue(testTime)),
-        new(time.Hour, DurationValue(time.Hour)),
-        new(slice<global::go.log.slog_package.Attr>([Int("i", 3)]), GroupValue(Int("i", 3))),
-        new(IntValue(4), IntValue(4)),
-        new((nuint)2, Uint64Value(2)),
-        new((uint8)3, Uint64Value(3)),
-        new((uint16)4, Uint64Value(4)),
-        new((uint32)5, Uint64Value(5)),
-        new((uint64)6, Uint64Value(6)),
-        new((uintptr)7, Uint64Value(7)),
-        new((int8)8, Int64Value(8)),
-        new((int16)9, Int64Value(9)),
-        new((int32)10, Int64Value(10)),
-        new((int64)11, Int64Value(11))
+        new((nint)1, evalᴛ1),
+        new(1.5D, evalᴛ2),
+        new((float32)2.5F, evalᴛ3),
+        new((@string)"s", evalᴛ4),
+        new(true, evalᴛ5),
+        new(testTime, evalᴛ6),
+        new(time.Hour, evalᴛ7),
+        new(slice<global::go.log.slog_package.Attr>([evalᴛ8]), evalᴛ10),
+        new(evalᴛ11, evalᴛ12),
+        new((nuint)2, evalᴛ13),
+        new((uint8)3, evalᴛ14),
+        new((uint16)4, evalᴛ15),
+        new((uint32)5, evalᴛ16),
+        new((uint64)6, evalᴛ17),
+        new((uintptr)7, evalᴛ18),
+        new((int8)8, evalᴛ19),
+        new((int16)9, evalᴛ20),
+        new((int32)10, evalᴛ21),
+        new((int64)11, evalᴛ22)
     ]))) {
         var got = AnyValue(test.@in);
         if (!got.Equal(test.want)) {
@@ -194,12 +208,13 @@ public static void TestAnyValue(ж<testing.T> t) {
 }
 
 public static void TestValueAny(ж<testing.T> t) {
+    var evalᴛ1 = Int("a", 1);
     foreach (var (_, want) in range(slice<any>([
         default,
         LevelDebug + 100,
         time.UTC.OrTypedNil(), // time.Locations treated specially...
         KindBool,              // ...as are Kinds
-        slice<global::go.log.slog_package.Attr>([Int("a", 1)]),
+        slice<global::go.log.slog_package.Attr>([evalᴛ1]),
         (int64)2,
         (uint64)3,
         true,
@@ -305,20 +320,12 @@ internal partial struct replace {
     internal global::go.log.slog_package.Value v;
 }
 
-} partial class slog_internal_testᴛreplace {
-
-internal static global::go.log.slog_package.Value LogValue(this ref replace r) { return r.v; }
-
-} partial class slog_internal_test_package {
+internal static global::go.log.slog_package.Value LogValue⁔(/*this*/ ref replace r) { return r.v; }
 
 internal partial struct panickingLogValue {
 }
 
-} partial class slog_internal_testᴛpanickingLogValue {
-
-internal static global::go.log.slog_package.Value LogValue(this panickingLogValue _) { throw panic("bad"); }
-
-} partial class slog_internal_test_package {
+internal static global::go.log.slog_package.Value LogValue⁔(/*this*/ panickingLogValue _) { throw panic("bad"); }
 
 // A Value with "unsafe" strings is significantly faster:
 // safe:  1785 ns/op, 0 allocs

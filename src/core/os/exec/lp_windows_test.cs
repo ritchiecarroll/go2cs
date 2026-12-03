@@ -21,7 +21,7 @@ using go.io;
 using go.os;
 using path;
 using static go.os.exec_internal_test_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class exec_test_package {
 
@@ -91,59 +91,49 @@ internal static void installProgs(ж<testing.T> t, @string root, slice<@string> 
 //
 // (We use a copy instead of just a symlink to ensure that os.Executable
 // always reports an unambiguous path, regardless of how it is implemented.)
-internal static void installExe(ж<testing.T> t, @string dstPath) {
-    GoFrame ᒐ = default;
-    try {
-        var (src, err) = os.Open(testenv.Executable(new exec_test_package.testing_TжTB(t)));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var srcʗ1 = src;
-        defer(() => srcʗ1.Close(), ref ᒐ);
-
-        (var dst, err) = os.OpenFile(dstPath, (nint)((nint)(nint)(os.O_CREATE | os.O_EXCL) | os.O_WRONLY), 511);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var dstʗ1 = dst;
-        defer(() => {
-            var errΔ1 = dstʗ1.Close(); if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-        }, ref ᒐ);
-
-        (_, err) = io.Copy(new os.FileжWriter(dst), new exec_test_package.os_FileжReader(src));
-        if (err != nil) {
-            t.Fatal(err);
-        }
+internal static void installExe(ж<testing.T> t, @string dstPath) { GoFrame ᒐ = default; try {
+    var (src, err) = os.Open(testenv.Executable(new exec_test_package.testing_TжTB(t)));
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var srcʗ1 = src;
+    defer(() => srcʗ1.Close(), ref ᒐ);
+
+    (var dst, err) = os.OpenFile(dstPath, (nint)((nint)(nint)(os.O_CREATE | os.O_EXCL) | os.O_WRONLY), 511);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var dstʗ1 = dst;
+    defer([GoFunc("installExe.func1")] () => {
+        var errΔ1 = dstʗ1.Close(); if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
+    }, ref ᒐ);
+
+    (_, err) = io.Copy(new os.FileжWriter(dst), new exec_test_package.os_FileжReader(src));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // installBat creates a batch file at dst that prints its own
 // path when run.
-internal static void installBat(ж<testing.T> t, @string dstPath) {
-    GoFrame ᒐ = default;
-    try {
-        var (dst, err) = os.OpenFile(dstPath, (nint)((nint)(nint)(os.O_CREATE | os.O_EXCL) | os.O_WRONLY), 511);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var dstʗ1 = dst;
-        defer(() => {
-            var errΔ1 = dstʗ1.Close(); if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-        }, ref ᒐ);
-
-        var (_, errΔ2) = fmt.Fprintf(new os.FileжWriter(dst), "@echo %s\r\n"u8, dstPath); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
+internal static void installBat(ж<testing.T> t, @string dstPath) { GoFrame ᒐ = default; try {
+    var (dst, err) = os.OpenFile(dstPath, (nint)((nint)(nint)(os.O_CREATE | os.O_EXCL) | os.O_WRONLY), 511);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var dstʗ1 = dst;
+    defer([GoFunc("installBat.func1")] () => {
+        var errΔ1 = dstʗ1.Close(); if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
+    }, ref ᒐ);
+
+    var (_, errΔ2) = fmt.Fprintf(new os.FileжWriter(dst), "@echo %s\r\n"u8, dstPath); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct lookPathTest {
     internal @string name;
@@ -323,7 +313,7 @@ public static void TestLookPathWindows(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestLookPathWindows.func1")] (ж<testing.T> tΔ1) => {
             var pathsᴷ = new stackAppend<@string>();
             if (ttʗ1.want == ""u8 && ttʗ1.wantErr == nil) {
                 tΔ1.Fatalf("test must specify either want or wantErr");
@@ -580,7 +570,7 @@ public static void TestCommand(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestCommand.func1")] (ж<testing.T> tΔ1) => {
             if (ttʗ1.PATH == nil) {
                 tΔ1.Fatalf("test must specify PATH");
             }

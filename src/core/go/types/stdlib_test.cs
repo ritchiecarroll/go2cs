@@ -28,11 +28,9 @@ using global::go.@internal;
 using global::go.go;
 using global::go.path;
 using io;
-using io = io_package;
 using static global::go.go.types_internal_test_package;
 using types = global::go.go.types_package;
-using ꓸꓸꓸstring = Span<@string>;
-using static types_test_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class types_test_package {
 
@@ -63,7 +61,7 @@ public static partial void TestStdlib(ж<testing.T> t) {
     var dirFiles = new map<@string, slice<@string>>();
     @string root = filepath.Join(testenv.GOROOT(new types_test_package.testing_TжTB(t)), srcˢ);
     var dirFilesʗ1 = dirFiles;
-    walkPkgDirs(root, (@string dir, slice<@string> filenames) => {
+    walkPkgDirs(root, [GoFunc("TestStdlib.func1")] (@string dir, slice<@string> filenames) => {
         dirFilesʗ1[dir] = filenames;
     }, t.Error);
 
@@ -88,23 +86,18 @@ public static partial void TestStdlib(ж<testing.T> t) {
         Ꮡwg.Add(1);
         var cʗ1 = c;
         var cpulimitʗ1 = cpulimit;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                var cpulimitʗ2 = cpulimitʗ1;
-                defer(() => {
-                    Ꮡwg.Done();
-                    ᐸꟷ(cpulimitʗ2);
-                }, ref ᒐ);
+        goǃ([GoFunc("TestStdlib.func2")] () => { GoFrame ᒐ = default; try {
+            var cpulimitʗ2 = cpulimitʗ1;
+            defer([GoFunc("TestStdlib.func2.1")] () => {
+                Ꮡwg.Done();
+                ᐸꟷ(cpulimitʗ2);
+            }, ref ᒐ);
 
-                var (_, err) = cʗ1.getDirPackage(dir);
-                if (err != nil) {
-                    t.Errorf("error checking %s: %v", dir, err);
-                }
+            var (_, err) = cʗ1.getDirPackage(dir);
+            if (err != nil) {
+                t.Errorf("error checking %s: %v", dir, err);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 
     Ꮡwg.Wait();
@@ -129,13 +122,11 @@ partial struct futurePackage {
     internal error err;
 }
 
-} partial class types_testᴛstdlibChecker {
-
-internal static (ж<types.Package>, error) Import(this ref stdlibChecker c, @string path) {
+internal static (ж<types.Package>, error) Import⁔(/*this*/ ref stdlibChecker c, @string path) {
     throw panic("unimplemented: use ImportFrom");
 }
 
-internal static (ж<types.Package>, error) ImportFrom(this ж<stdlibChecker> Ꮡc, @string path, @string dir, types.ImportMode _) {
+internal static (ж<types.Package>, error) ImportFrom⁔(/*this*/ ж<stdlibChecker> Ꮡc, @string path, @string dir, types.ImportMode _) {
     if (path == "unsafe"u8) {
         // unsafe cannot be type checked normally.
         return (Unsafe, default);
@@ -159,7 +150,7 @@ internal static (ж<types.Package>, error) ImportFrom(this ж<stdlibChecker> Ꮡ
 //
 // If this is the first goroutine requesting the package, getDirPackage
 // type-checks.
-internal static (ж<types.Package>, error) getDirPackage(this ж<stdlibChecker> Ꮡc, @string dir) {
+internal static (ж<types.Package>, error) getDirPackage⁔(/*this*/ ж<stdlibChecker> Ꮡc, @string dir) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     c.mu.Lock();
@@ -189,8 +180,6 @@ internal static (ж<types.Package>, error) getDirPackage(this ж<stdlibChecker> 
     return (fut.pkg, fut.err);
 }
 
-} partial class types_test_package {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string goBuildˢ => ref goBuildˢᵇ;
 private static readonly @string goBuildˢᵇ = "go:build "u8;
@@ -202,48 +191,44 @@ private static readonly @string skipˢᵇ = "skip"u8;
 // comments, if any of them contains a build tag, the result is always
 // "skip". Only comments before the "package" token and within the first
 // 4K of the file are considered.
-internal static @string firstComment(@string filename) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(filename);
-        if (err != nil) {
-            return ""u8;
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        array<byte> src = new(4096); /* (4 << 10) */ // read at most 4KB
-        var (n, _) = f.Read(src[..]);
-
-        @string first = default;
-        scanner.Scanner s = default;
-        s.Init(fset.AddFile(""u8, fset.Base(), n), src.slice(0, n), default, /* ignore errors */ scanner.ScanComments);
-        for (;;) {
-            var (_, tok, lit) = s.Scan();
-            switch (tok) {
-            case var ᴛ when ᴛ == token.COMMENT: {
-                // remove trailing */ of multi-line comment
-                if (lit[1] == '*') {
-                    lit = lit.slice(0, len(lit) - 2);
-                }
-                @string contents = strings.TrimSpace(lit[2..]);
-                if (strings.HasPrefix(contents, goBuildˢ)) {
-                    return skipˢ;
-                }
-                if (first == ""u8) {
-                    first = contents; // contents may be "" but that's ok
-                }
-                // continue as we may still see build tags
-                break;
-            }
-            case var ᴛ when ᴛ == token.PACKAGE || ᴛ == token.EOF: {
-                return first;
-            }}
-        }
+internal static @string firstComment(@string filename) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(filename);
+    if (err != nil) {
+        return ""u8;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    array<byte> src = new(4096); /* (4 << 10) */ // read at most 4KB
+    var (n, _) = f.Read(src[..]);
+
+    @string first = default;
+    scanner.Scanner s = default;
+    var evalᴛ1 = fset.Base();
+    s.Init(fset.AddFile(""u8, evalᴛ1, n), src.slice(0, n), default, /* ignore errors */ scanner.ScanComments);
+    for (;;) {
+        var (_, tok, lit) = s.Scan();
+        switch (tok) {
+        case var ᴛ when ᴛ == token.COMMENT: {
+            // remove trailing */ of multi-line comment
+            if (lit[1] == '*') {
+                lit = lit.slice(0, len(lit) - 2);
+            }
+            @string contents = strings.TrimSpace(lit[2..]);
+            if (strings.HasPrefix(contents, goBuildˢ)) {
+                return skipˢ;
+            }
+            if (first == ""u8) {
+                first = contents; // contents may be "" but that's ok
+            }
+            // continue as we may still see build tags
+            break;
+        }
+        case var ᴛ when ᴛ == token.PACKAGE || ᴛ == token.EOF: {
+            return first;
+        }}
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string versionˢ => ref versionˢᵇ;
@@ -556,7 +541,7 @@ internal static (ж<types.Package>, error) typecheckFiles(@string path, slice<@s
     // Typecheck package files.
     ref var errs = ref heap<slice<error>>(out var Ꮡerrs);
     ref var conf = ref heap<types.Config>(new Config(
-        Error: (error errΔ2) => {
+        Error: [GoFunc("typecheckFiles.func1")] (error errΔ2) => {
             Ꮡerrs.ValueSlot = append(Ꮡerrs.ValueSlot, errΔ2);
         },
         Importer: importer
@@ -632,9 +617,7 @@ partial struct walker {
     internal Actionꓸꓸꓸ<any> errh;
 }
 
-} partial class types_testᴛwalker {
-
-internal static void walk(this ref walker w, @string dir) {
+internal static void walk⁔(/*this*/ ref walker w, @string dir) {
     var (files, err) = os.ReadDir(dir);
     if (err != nil) {
         w.errh(err);
@@ -661,4 +644,4 @@ internal static void walk(this ref walker w, @string dir) {
     }
 }
 
-} // end types_testᴛwalker
+} // end types_test_package

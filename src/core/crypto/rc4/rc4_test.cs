@@ -143,7 +143,7 @@ public static void TestBlock(ж<testing.T> t) {
 }
 
 public static void TestRC4Stream(ж<testing.T> t) {
-    cryptotest.TestStream(t, () => {
+    cryptotest.TestStream(t, [GoFunc("TestRC4Stream.func1")] () => {
         var (c, _) = NewCipher(golden[0].key);
         return new rc4_internal_test_package.rc4_CipherжStream(c);
     });

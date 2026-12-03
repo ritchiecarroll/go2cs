@@ -15,7 +15,6 @@ using testing = testing_package;
 using @unsafe = unsafe_package;
 using @internal;
 using static go.encoding.binary_package;
-using static binary_internal_test_package;
 
 partial class binary_internal_test_package {
 
@@ -63,10 +62,10 @@ internal static readonly ж<Struct> Ꮡs = new StaticBox<Struct>(new Struct(
         math.Float64frombits(0x333435363738393aUL),
         math.Float64frombits(0x3b3c3d3e3f404142UL)),
 
-    new uint8[]{0x43, 0x44, 0x45, 0x46}.array(),
+    array<uint8>([0x43, 0x44, 0x45, 0x46]),
 
     true,
-    new bool[]{true, false, true, false}.array()
+    array<bool>([true, false, true, false])
 ));
 internal static ref Struct s => ref ((StaticBox<Struct>)Ꮡs).ValueSlot;
 
@@ -132,10 +131,10 @@ partial struct encodersᴛ1 /*dyn*/ {
     internal Func<global::go.encoding.binary_package.ByteOrder, any, (slice<byte>, error)> fn;
 }
 internal static slice<encodersᴛ1> encoders;
-internal static void initᴛencoders() { encoders = [
+internal static void initᴛencoders() { encoders = new encodersᴛ1[]{
     new(
         "Write",
-        (global::go.encoding.binary_package.ByteOrder order, any data) => {
+        [GoFunc("init.func1")] (global::go.encoding.binary_package.ByteOrder order, any data) => {
             var buf = @new<bytes.Buffer>();
             var err = Write(new binary_test_package.bytes_BufferжWriter(buf), order, data);
             return (buf.Bytes(), err);
@@ -143,7 +142,7 @@ internal static void initᴛencoders() { encoders = [
     ),
     new(
         "Encode",
-        (global::go.encoding.binary_package.ByteOrder order, any data) => {
+        [GoFunc("init.func2")] (global::go.encoding.binary_package.ByteOrder order, any data) => {
             nint size = Size(data);
 
             slice<byte> buf = default;
@@ -159,23 +158,23 @@ internal static void initᴛencoders() { encoders = [
         }
     ), new(
     "Append",
-    (global::go.encoding.binary_package.ByteOrder order, any data) => Append(default, order, data)
+    [GoFunc("init.func3")] (global::go.encoding.binary_package.ByteOrder order, any data) => Append(default, order, data)
 )
-]; }
+}.slice(); }
 
 partial struct decodersᴛ1 /*dyn*/ {
     internal @string name;
     internal Func<global::go.encoding.binary_package.ByteOrder, any, slice<byte>, error> fn;
 }
 internal static slice<decodersᴛ1> decoders;
-internal static void initᴛdecoders() { decoders = [
+internal static void initᴛdecoders() { decoders = new decodersᴛ1[]{
     new(
         "Read",
-        (global::go.encoding.binary_package.ByteOrder order, any data, slice<byte> buf) => go.encoding.binary_package.Read(new binary_test_package.bytes_ReaderжReader(bytes.NewReader(buf)), order, data)
+        [GoFunc("init.func4")] (global::go.encoding.binary_package.ByteOrder order, any data, slice<byte> buf) => go.encoding.binary_package.Read(new binary_test_package.bytes_ReaderжReader(bytes.NewReader(buf)), order, data)
     ),
     new(
         "Decode",
-        (global::go.encoding.binary_package.ByteOrder order, any data, slice<byte> buf) => {
+        [GoFunc("init.func5")] (global::go.encoding.binary_package.ByteOrder order, any data, slice<byte> buf) => {
             var (n, err) = Decode(buf, order, data);
             if (err == nil && n != Size(data)) {
                 return fmt.Errorf("returned size %d instead of %d"u8, n, Size(data));
@@ -183,7 +182,7 @@ internal static void initᴛdecoders() { decoders = [
             return err;
         }
     )
-]; }
+}.slice(); }
 
 internal static void testRead(ж<testing.T> t, global::go.encoding.binary_package.ByteOrder order, slice<byte> b, any s1) {
     t.Helper();
@@ -193,10 +192,10 @@ internal static void testRead(ж<testing.T> t, global::go.encoding.binary_packag
 
         var bʗ1 = b;
         var decʗ1 = dec;
-        t.Run(dec.name, (ж<testing.T> tΔ1) => {
+        t.Run(dec.name, [GoFunc("testRead.func1")] (ж<testing.T> tΔ1) => {
             ref var s2 = ref heap(new Struct(), out var Ꮡs2);
             var err = decʗ1.fn(order, Ꮡs2, bʗ1);
-            checkResult(tΔ1, decʗ1.name, order, err, s2, s1);
+            checkResult(tΔ1, decʗ1.name, order, err, s2.ΔClone(), s1);
         });
     }
 }
@@ -209,19 +208,19 @@ internal static void testWrite(ж<testing.T> t, global::go.encoding.binary_packa
 
         var bʗ1 = b;
         var encʗ1 = enc;
-        t.Run(enc.name, (ж<testing.T> tΔ1) => {
+        t.Run(enc.name, [GoFunc("testWrite.func1")] (ж<testing.T> tΔ1) => {
             var (buf, err) = encʗ1.fn(order, s1);
             checkResult(tΔ1, encʗ1.name, order, err, buf, bʗ1);
         });
     }
 }
 
-public static void TestLittleEndianRead(ж<testing.T> t) { testRead(t, LittleEndian, little, s); }
-public static void TestLittleEndianWrite(ж<testing.T> t) { testWrite(t, LittleEndian, little, s); }
+public static void TestLittleEndianRead(ж<testing.T> t) { testRead(t, LittleEndian, little, s.ΔClone()); }
+public static void TestLittleEndianWrite(ж<testing.T> t) { testWrite(t, LittleEndian, little, s.ΔClone()); }
 public static void TestLittleEndianPtrWrite(ж<testing.T> t) { testWrite(t, LittleEndian, little, Ꮡs); }
 
-public static void TestBigEndianRead(ж<testing.T> t) { testRead(t, BigEndian, big, s); }
-public static void TestBigEndianWrite(ж<testing.T> t) { testWrite(t, BigEndian, big, s); }
+public static void TestBigEndianRead(ж<testing.T> t) { testRead(t, BigEndian, big, s.ΔClone()); }
+public static void TestBigEndianWrite(ж<testing.T> t) { testWrite(t, BigEndian, big, s.ΔClone()); }
 public static void TestBigEndianPtrWrite(ж<testing.T> t) { testWrite(t, BigEndian, big, Ꮡs); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -233,13 +232,13 @@ internal static ref readonly @string decodeˢ => ref decodeˢᵇ;
 private static readonly @string decodeˢᵇ = "Decode"u8;
 
 public static void TestReadSlice(ж<testing.T> t) {
-    t.Run(readˢ, (ж<testing.T> tΔ1) => {
+    t.Run(readˢ, [GoFunc("TestReadSlice.func1")] (ж<testing.T> tΔ1) => {
         var Δslice = new slice<int32>(2);
         var err = go.encoding.binary_package.Read(new binary_test_package.bytes_ReaderжReader(bytes.NewReader(src)), BigEndian, Δslice);
         checkResult(tΔ1, readSliceˢ, BigEndian, err, Δslice, res);
     });
 
-    t.Run(decodeˢ, (ж<testing.T> tΔ2) => {
+    t.Run(decodeˢ, [GoFunc("TestReadSlice.func2")] (ж<testing.T> tΔ2) => {
         var Δslice = new slice<int32>(2);
         var (_, err) = Decode(src, BigEndian, Δslice);
         checkResult(tΔ2, readSliceˢ, BigEndian, err, Δslice, res);
@@ -256,7 +255,7 @@ public static void TestReadBool(ж<testing.T> t) {
         dec = vᴛ1;
 
         var decʗ1 = dec;
-        t.Run(dec.name, (ж<testing.T> tΔ1) => {
+        t.Run(dec.name, [GoFunc("TestReadBool.func1")] (ж<testing.T> tΔ1) => {
             ref var res = ref heap(new bool(), out var Ꮡres);
             error err = default;
             err = decʗ1.fn(BigEndian, Ꮡres, [0]);
@@ -277,7 +276,7 @@ public static void TestReadBoolSlice(ж<testing.T> t) {
         dec = vᴛ1;
 
         var decʗ1 = dec;
-        t.Run(dec.name, (ж<testing.T> tΔ1) => {
+        t.Run(dec.name, [GoFunc("TestReadBoolSlice.func1")] (ж<testing.T> tΔ1) => {
             var Δslice = new slice<bool>(4);
             var err = decʗ1.fn(BigEndian, Δslice, [0, 1, 2, 255]);
             checkResult(tΔ1, decʗ1.name, BigEndian, err, Δslice, slice<bool>([false, true, true, true]));
@@ -308,13 +307,13 @@ public static void TestSliceRoundTrip(ж<testing.T> t) {
 
             var decʗ1 = dec;
             var encʗ1 = enc;
-            t.Run(fmt.Sprintf("%s,%s"u8, enc.name, dec.name), (ж<testing.T> tΔ1) => {
+            t.Run(fmt.Sprintf("%s,%s"u8, enc.name, dec.name), [GoFunc("TestSliceRoundTrip.func1")] (ж<testing.T> tΔ1) => {
                 foreach (var (_, Δarray) in range(intArrays)) {
                     ref var src = ref heap<reflect.Value>(reflect.ValueOf(Δarray).Elem(), out var Ꮡsrc);
                     var decʗ2 = decʗ1;
                     var encʗ2 = encʗ1;
                     var srcʗ1 = src;
-                    tΔ1.Run(src.Index(0).Type().Name(), (ж<testing.T> tΔ2) => {
+                    tΔ1.Run(src.Index(0).Type().Name(), [GoFunc("TestSliceRoundTrip.func1.1")] (ж<testing.T> tΔ2) => {
                         var unsigned = false;
                         switch (srcʗ1.Index(0).Kind()) {
                         case var ᴛ when ᴛ == reflect.Uint8 || ᴛ == reflect.Uint16 || ᴛ == reflect.Uint32 || ᴛ == reflect.Uint64: {
@@ -328,14 +327,16 @@ public static void TestSliceRoundTrip(ж<testing.T> t) {
                                 srcʗ1.Index(i).SetInt((int64)(i * 0x07654321));
                             }
                         }
-                        var srcSlice = srcʗ1.Slice(0, srcʗ1.Len());
+                        var evalᴛ1 = srcʗ1.Len();
+                        var srcSlice = srcʗ1.Slice(0, evalᴛ1);
                         var (buf, err) = encʗ2.fn(BigEndian, srcSlice.Interface());
                         if (err != nil) {
                             tΔ2.Fatal(err);
                         }
                         var dst = reflect.New(srcʗ1.Type()).Elem();
                         var dstSlice = dst.Slice(0, dst.Len());
-                        err = decʗ2.fn(BigEndian, dstSlice.Interface(), buf);
+                        var evalᴛ2 = dstSlice.Interface();
+                        err = decʗ2.fn(BigEndian, evalᴛ2, buf);
                         if (err != nil) {
                             tΔ2.Fatal(err);
                         }
@@ -360,15 +361,15 @@ public static void TestWriteT(ж<testing.T> t) {
         enc = vᴛ1;
 
         var encʗ1 = enc;
-        t.Run(enc.name, (ж<testing.T> tΔ1) => {
+        t.Run(enc.name, [GoFunc("TestWriteT.func1")] (ж<testing.T> tΔ1) => {
             var ts = new T();
             {
-                var (_, err) = encʗ1.fn(BigEndian, ts); if (err == nil) {
+                var (_, err) = encʗ1.fn(BigEndian, ts.ΔClone()); if (err == nil) {
                     tΔ1.Errorf("WriteT: have err == nil, want non-nil");
                 }
             }
 
-            var tv = reflect.Indirect(reflect.ValueOf(ts));
+            var tv = reflect.Indirect(reflect.ValueOf(ts.ΔClone()));
             for ((nint i, nint n) = (0, tv.NumField()); i < n; i++) {
                 @string typ = tv.Field(i).Type().String();
                 if (typ == "[4]int"u8) {
@@ -418,7 +419,7 @@ public static void TestBlankFields(ж<testing.T> t) {
         enc = vᴛ1;
 
         var encʗ1 = enc;
-        t.Run(enc.name, (ж<testing.T> tΔ1) => {
+        t.Run(enc.name, [GoFunc("TestBlankFields.func1")] (ж<testing.T> tΔ1) => {
             ref var b1 = ref heap<BlankFields>(new BlankFields(A: 1234567890, B: 2.718281828D, C: 42), out var Ꮡb1);
             var (buf, err) = encʗ1.fn(LittleEndian, Ꮡb1);
             if (err != nil) {
@@ -433,7 +434,7 @@ public static void TestBlankFields(ж<testing.T> t) {
 
             // quick test: only check first value of slices
             if (p.P0 != 0 || p.P1[0] != 0 || p.P2[0] != 0 || p.P3.F[0] != 0F) {
-                tΔ1.Errorf("non-zero values for originally blank fields: %#v", p);
+                tΔ1.Errorf("non-zero values for originally blank fields: %#v", p.ΔClone());
             }
 
             // write p and see if we can probe only some fields
@@ -477,9 +478,9 @@ public static void TestSizeStructCache(ж<testing.T> t) {
     // Reset the cache, otherwise multiple test runs fail.
     structSize = new sync.Map();
 
-    nint count() {
+    [GoFunc("TestSizeStructCache.func1")] nint count() {
         nint i = default;
-        ᏑstructSize.Range((any _Δp0, any _Δp1) => {
+        ᏑstructSize.Range([GoFunc("TestSizeStructCache.func1.1")] (any _Δp0, any _Δp1) => {
             i++;
             return true;
         });
@@ -488,7 +489,7 @@ public static void TestSizeStructCache(ж<testing.T> t) {
 
     nint total = default;
     var countʗ1 = count;
-    nint added() {
+    [GoFunc("TestSizeStructCache.func2")] nint added() {
         nint delta = countʗ1() - total;
         total += delta;
         return delta;
@@ -571,20 +572,16 @@ public static void TestUnexportedRead(ж<testing.T> t) {
         dec = vᴛ1;
 
         var decʗ1 = dec;
-        t.Run(dec.name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(() => {
-                    if (recover() == nil) {
-                        tΔ1.Fatal(didNotPanicˢ);
-                    }
-                }, ref ᒐ);
-                ref var u2 = ref heap(new Unexported(), out var Ꮡu2);
-                decʗ1.fn(LittleEndian, Ꮡu2, Ꮡbuf.Value.Bytes());
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        t.Run(dec.name, [GoFunc("TestUnexportedRead.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            defer([GoFunc("TestUnexportedRead.func1.1")] () => {
+                if (recover() == nil) {
+                    tΔ1.Fatal(didNotPanicˢ);
+                }
+            }, ref ᒐ);
+            ref var u2 = ref heap(new Unexported(), out var Ꮡu2);
+            var evalᴛ1 = Ꮡbuf.Value.Bytes();
+            decʗ1.fn(LittleEndian, Ꮡu2, evalᴛ1);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -594,11 +591,13 @@ public static void TestReadErrorMsg(ж<testing.T> t) {
         dec = vᴛ1;
 
         var decʗ1 = dec;
-        t.Run(dec.name, (ж<testing.T> tΔ1) => {
+        t.Run(dec.name, [GoFunc("TestReadErrorMsg.func1")] (ж<testing.T> tΔ1) => {
             var decʗ2 = decʗ1;
-            void read(any data) {
+            [GoFunc("TestReadErrorMsg.func1.1")] void read(any data) {
                 var err = decʗ2.fn(LittleEndian, data, default);
-                @string want = fmt.Sprintf("binary.%s: invalid type %s"u8, decʗ2.name, reflect.TypeOf(data).String());
+                var evalᴛ1 = reflect.TypeOf(data);
+                var evalᴛ2 = evalᴛ1.String();
+                @string want = fmt.Sprintf("binary.%s: invalid type %s"u8, decʗ2.name, evalᴛ2);
                 if (err == nil) {
                     tΔ1.Errorf("%T: got no error; want %q", data, want);
                     return;
@@ -663,37 +662,23 @@ public static void TestReadTruncated(ж<testing.T> t) {
     }
 }
 
-internal static bool /*panicked*/ testUint64SmallSliceLengthPanics() {
-    bool panicked = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            panicked = recover() != nil;
-        }, ref ᒐ);
-        var b = new byte[]{1, 2, 3, 4, 5, 6, 7, 8}.array();
-        LittleEndian.Uint64(b[..4]);
-        panicked = false;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return panicked;
-}
+internal static bool /*panicked*/ testUint64SmallSliceLengthPanics() { bool panicked = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("testUint64SmallSliceLengthPanics.func1")] () => {
+        panicked = recover() != nil;
+    }, ref ᒐ);
+    var b = array<byte>([1, 2, 3, 4, 5, 6, 7, 8]);
+    LittleEndian.Uint64(b[..4]);
+    panicked = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return panicked; }
 
-internal static bool /*panicked*/ testPutUint64SmallSliceLengthPanics() {
-    bool panicked = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            panicked = recover() != nil;
-        }, ref ᒐ);
-        var b = new byte[]{}.array(8);
-        LittleEndian.PutUint64(b[..4], 0x0102030405060708UL);
-        panicked = false;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return panicked;
-}
+internal static bool /*panicked*/ testPutUint64SmallSliceLengthPanics() { bool panicked = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("testPutUint64SmallSliceLengthPanics.func1")] () => {
+        panicked = recover() != nil;
+    }, ref ᒐ);
+    var b = new byte[]{}.array(8);
+    LittleEndian.PutUint64(b[..4], 0x0102030405060708UL);
+    panicked = false;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return panicked; }
 
 internal partial interface TestByteOrder_byteOrder /*dyn*/ :
     ByteOrder,
@@ -826,7 +811,7 @@ public static void TestNoFixedSize(ж<testing.T> t) {
         enc = vᴛ1;
 
         var encʗ1 = enc;
-        t.Run(enc.name, (ж<testing.T> tΔ1) => {
+        t.Run(enc.name, [GoFunc("TestNoFixedSize.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = encʗ1.fn(LittleEndian, Ꮡperson);
             if (err == nil) {
                 tΔ1.Fatalf("binary.%s: unexpected success as size of type *binary.Person is not fixed", encʗ1.name);
@@ -850,7 +835,7 @@ public static void TestAppendAllocs(ж<testing.T> t) {
     var buf = new slice<byte>(0, Size(Ꮡs));
     ref var err = ref heap<error>(out var Ꮡerr);
     var bufʗ1 = buf;
-    var allocs = testing.AllocsPerRun(1, () => {
+    var allocs = testing.AllocsPerRun(1, [GoFunc("TestAppendAllocs.func1")] () => {
         (_, Ꮡerr.ValueSlot) = Append(bufʗ1, LittleEndian, Ꮡs);
     });
     if (err != nil) {
@@ -888,12 +873,12 @@ public static void TestSizeAllocs(ж<testing.T> t) {
     }
     foreach (var (_, data) in range(sizableTypes)) {
         var dataʗ1 = data;
-        t.Run(fmt.Sprintf("%T"u8, data), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%T"u8, data), [GoFunc("TestSizeAllocs.func1")] (ж<testing.T> tΔ1) => {
             // Size uses a sync.Map behind the scenes. The slow lookup path of
             // that does allocate, so we need a couple of runs here to be
             // allocation free.
             var dataʗ2 = dataʗ1;
-            var allocs = testing.AllocsPerRun(10, () => {
+            var allocs = testing.AllocsPerRun(10, [GoFunc("TestSizeAllocs.func1.1")] () => {
                 _ = Size(dataʗ2);
             });
             if (allocs != 0D) {
@@ -907,15 +892,11 @@ internal partial struct byteSliceReader {
     internal slice<byte> remain;
 }
 
-} partial class binary_internal_testᴛbyteSliceReader {
-
-internal static (nint, error) Read(this ref byteSliceReader br, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref byteSliceReader br, slice<byte> p) {
     nint n = copy(p, br.remain);
     br.remain = br.remain.slice(n);
     return (n, default);
 }
-
-} partial class binary_internal_test_package {
 
 public static void BenchmarkReadSlice1000Int32s(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -937,7 +918,7 @@ public static void BenchmarkReadStruct(ж<testing.B> Ꮡb) {
     var bsr = Ꮡ(new byteSliceReader());
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
     Write(new binary_test_package.bytes_BufferжWriter(Ꮡbuf), BigEndian, Ꮡs);
-    b.SetBytes((int64)dataSize(reflect.ValueOf(s)));
+    b.SetBytes((int64)dataSize(reflect.ValueOf(s.ΔClone())));
     ref var t = ref heap<Struct>(s.ΔClone(), out var Ꮡt);
     b.ResetTimer();
     for (nint i = 0; i < b.N; i++) {
@@ -945,8 +926,8 @@ public static void BenchmarkReadStruct(ж<testing.B> Ꮡb) {
         go.encoding.binary_package.Read(new binary_internal_test_package.byteSliceReaderжReader(bsr), BigEndian, Ꮡt);
     }
     b.StopTimer();
-    if (b.N > 0 && !reflect.DeepEqual(s, t)) {
-        Ꮡb.Fatalf("struct doesn't match:\ngot  %v;\nwant %v", t, s);
+    if (b.N > 0 && !reflect.DeepEqual(s.ΔClone(), t.ΔClone())) {
+        Ꮡb.Fatalf("struct doesn't match:\ngot  %v;\nwant %v", t.ΔClone(), s.ΔClone());
     }
 }
 
@@ -1039,11 +1020,11 @@ public static void BenchmarkReadInts(ж<testing.B> Ꮡb) {
     want.Float64 = 0D;
     want.Complex64 = 0F;
     want.Complex128 = 0D;
-    want.Array.Assign(new uint8[]{0, 0, 0, 0}.array());
+    want.Array.Assign(array<uint8>([0, 0, 0, 0]));
     want.Bool = false;
-    want.BoolArray.Assign(new bool[]{false, false, false, false}.array());
-    if (b.N > 0 && !reflect.DeepEqual(ls, want)) {
-        Ꮡb.Fatalf("struct doesn't match:\ngot  %v;\nwant %v", ls, want);
+    want.BoolArray.Assign(array<bool>([false, false, false, false]));
+    if (b.N > 0 && !reflect.DeepEqual(ls.ΔClone(), want.ΔClone())) {
+        Ꮡb.Fatalf("struct doesn't match:\ngot  %v;\nwant %v", ls.ΔClone(), want.ΔClone());
     }
 }
 
@@ -1255,11 +1236,11 @@ public static void BenchmarkReadFloats(ж<testing.B> Ꮡb) {
     want.Uint64 = 0;
     want.Complex64 = 0F;
     want.Complex128 = 0D;
-    want.Array.Assign(new uint8[]{0, 0, 0, 0}.array());
+    want.Array.Assign(array<uint8>([0, 0, 0, 0]));
     want.Bool = false;
-    want.BoolArray.Assign(new bool[]{false, false, false, false}.array());
-    if (b.N > 0 && !reflect.DeepEqual(ls, want)) {
-        Ꮡb.Fatalf("struct doesn't match:\ngot  %v;\nwant %v", ls, want);
+    want.BoolArray.Assign(array<bool>([false, false, false, false]));
+    if (b.N > 0 && !reflect.DeepEqual(ls.ΔClone(), want.ΔClone())) {
+        Ꮡb.Fatalf("struct doesn't match:\ngot  %v;\nwant %v", ls.ΔClone(), want.ΔClone());
     }
 }
 
@@ -1341,7 +1322,7 @@ public static void BenchmarkWriteSlice1000Uint8s(ж<testing.B> Ꮡb) {
 public static void BenchmarkSize(ж<testing.B> b) {
     foreach (var (_, data) in range(sizableTypes)) {
         var dataʗ1 = data;
-        b.Run(fmt.Sprintf("%T"u8, data), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%T"u8, data), [GoFunc("BenchmarkSize.func1")] (ж<testing.B> bΔ1) => {
             foreach (var _ᴛ1 in range((~bΔ1).N)) {
                 _ = Size(dataʗ1);
             }

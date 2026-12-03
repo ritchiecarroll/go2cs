@@ -38,7 +38,7 @@ public static void FuzzReader(ж<testing.F> Ꮡf) {
     }
     f.Add(b.Bytes());
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> bΔ1) => {
+    Ꮡf.Fuzz([GoFunc("FuzzReader.func1")] (ж<testing.T> t, slice<byte> bΔ1) => {
         var filesᴷ = new stackAppend<FuzzReader_file>(moves: true);
         var r = NewReader(new tar_test_package.bytes_ReaderжReader(bytes.NewReader(bΔ1)));
         var files = slice<FuzzReader_file>([]);
@@ -65,7 +65,7 @@ public static void FuzzReader(ж<testing.F> Ꮡf) {
 
         var @out = bytes.NewBuffer(default);
         var wΔ1 = NewWriter(new tar_test_package.bytes_BufferжWriter(@out));
-        files = move2heap(filesᴷ, files);
+        files = builtin.move2heap(filesᴷ, files);
         foreach (var (_, fΔ1) in range(files)) {
             var errΔ4 = wΔ1.WriteHeader(fΔ1.header); if (errΔ4 != nil) {
                 t.Fatalf("unable to write previously parsed header: %s", errΔ4);

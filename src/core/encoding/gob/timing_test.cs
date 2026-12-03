@@ -10,7 +10,6 @@ using reflect = reflect_package;
 using runtime = runtime_package;
 using testing = testing_package;
 using static go.encoding.gob_package;
-using static gob_internal_test_package;
 
 partial class gob_internal_test_package {
 
@@ -28,7 +27,7 @@ internal static void benchmarkEndToEnd(ж<testing.B> Ꮡb, Func<any> ctor, Func<
     ref var b = ref Ꮡb.DerefOrNull();
 
     b.ReportAllocs();
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("benchmarkEndToEnd.func1")] (ж<testing.PB> pb) => {
         var (r, w, err) = pipe();
         if (err != nil) {
             Ꮡb.Fatal(canTGetPipeˢ, err);
@@ -48,7 +47,7 @@ internal static void benchmarkEndToEnd(ж<testing.B> Ꮡb, Func<any> ctor, Func<
 }
 
 public static void BenchmarkEndToEndPipe(ж<testing.B> b) {
-    benchmarkEndToEnd(b, () => Ꮡ(new Bench(7, 3.2D, "now is the time", bytes.Repeat(slice<byte>("for all good men"u8), 100))), () => {
+    benchmarkEndToEnd(b, [GoFunc("BenchmarkEndToEndPipe.func1")] () => Ꮡ(new Bench(7, 3.2D, "now is the time", bytes.Repeat(slice<byte>("for all good men"u8), 100))), [GoFunc("BenchmarkEndToEndPipe.func2")] () => {
         io.Reader r = default;
         io.Writer w = default;
         error err = default;
@@ -59,14 +58,14 @@ public static void BenchmarkEndToEndPipe(ж<testing.B> b) {
 }
 
 public static void BenchmarkEndToEndByteBuffer(ж<testing.B> b) {
-    benchmarkEndToEnd(b, () => Ꮡ(new Bench(7, 3.2D, "now is the time", bytes.Repeat(slice<byte>("for all good men"u8), 100))), () => {
+    benchmarkEndToEnd(b, [GoFunc("BenchmarkEndToEndByteBuffer.func1")] () => Ꮡ(new Bench(7, 3.2D, "now is the time", bytes.Repeat(slice<byte>("for all good men"u8), 100))), [GoFunc("BenchmarkEndToEndByteBuffer.func2")] () => {
         ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
         return (new gob_test_package.bytes_BufferжReader(Ꮡbuf), new gob_test_package.bytes_BufferжWriter(Ꮡbuf), default);
     });
 }
 
 public static void BenchmarkEndToEndSliceByteBuffer(ж<testing.B> b) {
-    benchmarkEndToEnd(b, () => {
+    benchmarkEndToEnd(b, [GoFunc("BenchmarkEndToEndSliceByteBuffer.func1")] () => {
         var v = Ꮡ(new Bench(7, 3.2D, "now is the time", default));
         Register(v.OrTypedNil());
         ref var arr = ref heap<slice<any>>(new slice<any>(100), out var Ꮡarr);
@@ -74,7 +73,7 @@ public static void BenchmarkEndToEndSliceByteBuffer(ж<testing.B> b) {
             arr[i] = v.OrTypedNil();
         }
         return Ꮡarr;
-    }, () => {
+    }, [GoFunc("BenchmarkEndToEndSliceByteBuffer.func2")] () => {
         ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
         return (new gob_test_package.bytes_BufferжReader(Ꮡbuf), new gob_test_package.bytes_BufferжWriter(Ꮡbuf), default);
     });
@@ -100,7 +99,7 @@ public static void TestCountEncodeMallocs(ж<testing.T> t) {
 
     var benchʗ1 = bench;
     var encʗ1 = enc;
-    var allocs = testing.AllocsPerRun(N, () => {
+    var allocs = testing.AllocsPerRun(N, [GoFunc("TestCountEncodeMallocs.func1")] () => {
         var err = encʗ1.Encode(benchʗ1.OrTypedNil());
         if (err != nil) {
             t.Fatal(encodeˢ, err);
@@ -127,7 +126,7 @@ public static void TestCountDecodeMallocs(ж<testing.T> t) {
 
     // Fill the buffer with enough to decode
     var encʗ1 = enc;
-    testing.AllocsPerRun(N, () => {
+    testing.AllocsPerRun(N, [GoFunc("TestCountDecodeMallocs.func1")] () => {
         var err = encʗ1.Encode(Ꮡbench.ValueSlot.OrTypedNil());
         if (err != nil) {
             t.Fatal(encodeˢ, err);
@@ -136,7 +135,7 @@ public static void TestCountDecodeMallocs(ж<testing.T> t) {
 
     var dec = NewDecoder(new gob_test_package.bytes_BufferжReader(Ꮡbuf));
     var decʗ1 = dec;
-    var allocs = testing.AllocsPerRun(N, () => {
+    var allocs = testing.AllocsPerRun(N, [GoFunc("TestCountDecodeMallocs.func2")] () => {
         Ꮡbench.ValueSlot.Value = new Bench();
         var err = decʗ1.Decode(Ꮡbench);
         if (err != nil) {
@@ -153,7 +152,7 @@ internal static void benchmarkEncodeSlice(ж<testing.B> Ꮡb, any a) {
 
     b.ResetTimer();
     b.ReportAllocs();
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("benchmarkEncodeSlice.func1")] (ж<testing.PB> pb) => {
         ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
         var enc = NewEncoder(new gob_test_package.bytes_BufferжWriter(Ꮡbuf));
 
@@ -217,9 +216,7 @@ internal partial struct benchmarkBuf {
     internal slice<byte> data;
 }
 
-} partial class gob_internal_testᴛbenchmarkBuf {
-
-internal static (nint n, error err) Read(this ref benchmarkBuf b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref benchmarkBuf b, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -231,7 +228,7 @@ internal static (nint n, error err) Read(this ref benchmarkBuf b, slice<byte> p)
     return (n, err);
 }
 
-internal static (byte c, error err) ReadByte(this ref benchmarkBuf b) {
+internal static (byte c, error err) ReadByte⁔(/*this*/ ref benchmarkBuf b) {
     byte c = default;
     error err = default;
 
@@ -243,11 +240,9 @@ internal static (byte c, error err) ReadByte(this ref benchmarkBuf b) {
     return (c, err);
 }
 
-internal static void reset(this ref benchmarkBuf b) {
+internal static void reset⁔(/*this*/ ref benchmarkBuf b) {
     b.offset = 0;
 }
-
-} partial class gob_internal_test_package {
 
 internal static void benchmarkDecodeSlice(ж<testing.B> Ꮡb, any a) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -266,10 +261,13 @@ internal static void benchmarkDecodeSlice(ж<testing.B> Ꮡb, any a) {
     b.ReportAllocs();
     var raʗ1 = ra;
     var rtʗ1 = rt;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("benchmarkDecodeSlice.func1")] (ж<testing.PB> pb) => {
         // TODO(#19025): Move per-thread allocation before ResetTimer.
         var rp = reflect.New(rtʗ1);
-        rp.Elem().Set(reflect.MakeSlice(rtʗ1, raʗ1.Len(), raʗ1.Cap()));
+        var evalᴛ1 = rp.Elem();
+        var evalᴛ2 = raʗ1.Len();
+        var evalᴛ3 = raʗ1.Cap();
+        evalᴛ1.Set(reflect.MakeSlice(rtʗ1, evalᴛ2, evalᴛ3));
         var p = rp.Interface();
 
         ref var bbuf = ref heap<benchmarkBuf>(new benchmarkBuf(data: Ꮡbuf.Value.Bytes()), out var Ꮡbbuf);

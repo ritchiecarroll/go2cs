@@ -7,24 +7,19 @@ using static sync_package;
 using Δtesting = testing_package;
 using static go.sync_internal_test_package;
 using Δsync = sync_package;
-using static sync_test_package;
 
 partial class sync_test_package {
 
 partial struct one /*num:nint*/;
 
-} partial class sync_testᴛone {
-
-internal static void Increment(this ref one o) {
+internal static void Increment⁔(/*this*/ ref one o) {
     o++;
 }
-
-} partial class sync_test_package {
 
 internal static void run(ж<Δtesting.T> t, ж<Δsync.Once> once, ж<one> Ꮡo, channel<bool> c) {
     ref var o = ref Ꮡo.DerefOrNull();
 
-    once.Do(() => {
+    once.Do([GoFunc("run.func1")] () => {
         Ꮡo.Value.Increment();
     });
     one v = o; if (v != 1) {
@@ -51,33 +46,28 @@ public static partial void TestOnce(ж<Δtesting.T> t) {
 
 public static void TestOncePanic(ж<Δtesting.T> t) {
     ref var once = ref heap(new Δsync.Once(), out var Ꮡonce);
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var r = recover(); if (r == nil) {
-                    t.Fatalf("Once.Do did not panic");
-                }
-            }, ref ᒐ);
-            Ꮡonce.Do(() => {
-                throw panic("failed");
-            });
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestOncePanic.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestOncePanic.func1.1")] () => {
+            var r = recover(); if (r == nil) {
+                t.Fatalf("Once.Do did not panic");
+            }
+        }, ref ᒐ);
+        Ꮡonce.Do([GoFunc("TestOncePanic.func1.2")] () => {
+            throw panic("failed");
+        });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 
-    Ꮡonce.Do(() => {
+    Ꮡonce.Do([GoFunc("TestOncePanic.func2")] () => {
         t.Fatalf("Once.Do called twice");
     });
 }
 
 public static void BenchmarkOnce(ж<Δtesting.B> b) {
     ref var once = ref heap(new Δsync.Once(), out var Ꮡonce);
-    var f = () => {
+    var f = [GoFunc("BenchmarkOnce.func1")] () => {
     };
     var fʗ1 = f;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkOnce.func2")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             Ꮡonce.Do(fʗ1);
         }

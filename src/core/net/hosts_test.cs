@@ -59,23 +59,18 @@ internal static slice<lookupStaticHostTestsᴛ1> lookupStaticHostTests = [
     )
 ];
 
-public static void TestLookupStaticHost(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer((@string orig) => {
-            hostsFilePath = orig;
-        }, hostsFilePath, ref ᒐ);
+public static void TestLookupStaticHost(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestLookupStaticHost.func1")] (@string orig) => {
+        hostsFilePath = orig;
+    }, hostsFilePath, ref ᒐ);
 
-        foreach (var (_, tt) in range(lookupStaticHostTests)) {
-            hostsFilePath = tt.name;
-            foreach (var (_, ent) in range(tt.ents)) {
-                testStaticHost(t, tt.name, ent);
-            }
+    foreach (var (_, tt) in range(lookupStaticHostTests)) {
+        hostsFilePath = tt.name;
+        foreach (var (_, ent) in range(tt.ents)) {
+            testStaticHost(t, tt.name, ent);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void testStaticHost(ж<testing.T> t, @string hostsPath, staticHostEntry ent) {
     var ins = slice<@string>([ent.@in, absDomainName(ent.@in), strings.ToLower(ent.@in), strings.ToUpper(ent.@in)]);
@@ -132,23 +127,18 @@ internal static slice<lookupStaticHostTestsᴛ1> lookupStaticAddrTests = [
     )
 ];
 
-public static void TestLookupStaticAddr(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer((@string orig) => {
-            hostsFilePath = orig;
-        }, hostsFilePath, ref ᒐ);
+public static void TestLookupStaticAddr(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestLookupStaticAddr.func1")] (@string orig) => {
+        hostsFilePath = orig;
+    }, hostsFilePath, ref ᒐ);
 
-        foreach (var (_, tt) in range(lookupStaticAddrTests)) {
-            hostsFilePath = tt.name;
-            foreach (var (_, ent) in range(tt.ents)) {
-                testStaticAddr(t, tt.name, ent);
-            }
+    foreach (var (_, tt) in range(lookupStaticAddrTests)) {
+        hostsFilePath = tt.name;
+        foreach (var (_, ent) in range(tt.ents)) {
+            testStaticAddr(t, tt.name, ent);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void testStaticAddr(ж<testing.T> t, @string hostsPath, staticHostEntry ent) {
     var hosts = lookupStaticAddr(ent.@in);
@@ -166,38 +156,33 @@ private static readonly @string testdataIpv4Hostsˢᵇ = "testdata/ipv4-hosts"u8
 internal static ref readonly @string testdataIpv6Hostsˢ => ref testdataIpv6Hostsˢᵇ;
 private static readonly @string testdataIpv6Hostsˢᵇ = "testdata/ipv6-hosts"u8;
 
-public static void TestHostCacheModification(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Ensure that programs can't modify the internals of the host cache.
-        // See https://golang.org/issues/14212.
-        defer((@string orig) => {
-            hostsFilePath = orig;
-        }, hostsFilePath, ref ᒐ);
+public static void TestHostCacheModification(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Ensure that programs can't modify the internals of the host cache.
+    // See https://golang.org/issues/14212.
+    defer([GoFunc("TestHostCacheModification.func1")] (@string orig) => {
+        hostsFilePath = orig;
+    }, hostsFilePath, ref ᒐ);
 
-        hostsFilePath = testdataIpv4Hostsˢ;
-        var ent = new staticHostEntry("localhost", ["127.0.0.1", "127.0.0.2", "127.0.0.3"]);
-        testStaticHost(t, hostsFilePath, ent);
-        // Modify the addresses return by lookupStaticHost.
-        var (addrs, _) = lookupStaticHost(ent.@in);
-        foreach (var i in range(len(addrs))) {
-            addrs[i] += "junk"u8;
-        }
-        testStaticHost(t, hostsFilePath, ent);
-
-        hostsFilePath = testdataIpv6Hostsˢ;
-        ent = new staticHostEntry("::1", ["localhost"]);
-        testStaticAddr(t, hostsFilePath, ent);
-        // Modify the hosts return by lookupStaticAddr.
-        var hosts = lookupStaticAddr(ent.@in);
-        foreach (var i in range(len(hosts))) {
-            hosts[i] += "junk"u8;
-        }
-        testStaticAddr(t, hostsFilePath, ent);
+    hostsFilePath = testdataIpv4Hostsˢ;
+    var ent = new staticHostEntry("localhost", ["127.0.0.1", "127.0.0.2", "127.0.0.3"]);
+    testStaticHost(t, hostsFilePath, ent);
+    // Modify the addresses return by lookupStaticHost.
+    var (addrs, _) = lookupStaticHost(ent.@in);
+    foreach (var i in range(len(addrs))) {
+        addrs[i] += "junk"u8;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    testStaticHost(t, hostsFilePath, ent);
+
+    hostsFilePath = testdataIpv6Hostsˢ;
+    ent = new staticHostEntry("::1", ["localhost"]);
+    testStaticAddr(t, hostsFilePath, ent);
+    // Modify the hosts return by lookupStaticAddr.
+    var hosts = lookupStaticAddr(ent.@in);
+    foreach (var i in range(len(hosts))) {
+        hosts[i] += "junk"u8;
+    }
+    testStaticAddr(t, hostsFilePath, ent);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct lookupStaticHostAliasesTestᴛ1 /*dyn*/ {
     internal @string lookup, res;
@@ -224,21 +209,16 @@ internal static slice<lookupStaticHostAliasesTestᴛ1> lookupStaticHostAliasesTe
 internal static ref readonly @string testdataAliasesˢ => ref testdataAliasesˢᵇ;
 private static readonly @string testdataAliasesˢᵇ = "testdata/aliases"u8;
 
-public static void TestLookupStaticHostAliases(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer((@string orig) => {
-            hostsFilePath = orig;
-        }, hostsFilePath, ref ᒐ);
+public static void TestLookupStaticHostAliases(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestLookupStaticHostAliases.func1")] (@string orig) => {
+        hostsFilePath = orig;
+    }, hostsFilePath, ref ᒐ);
 
-        hostsFilePath = testdataAliasesˢ;
-        foreach (var (_, ent) in range(lookupStaticHostAliasesTest)) {
-            testLookupStaticHostAliases(t, ent.lookup, absDomainName(ent.res));
-        }
+    hostsFilePath = testdataAliasesˢ;
+    foreach (var (_, ent) in range(lookupStaticHostAliasesTest)) {
+        testLookupStaticHostAliases(t, ent.lookup, absDomainName(ent.res));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void testLookupStaticHostAliases(ж<testing.T> t, @string lookup, @string lookupRes) {
     var ins = slice<@string>([lookup, absDomainName(lookup), strings.ToLower(lookup), strings.ToUpper(lookup)]);
