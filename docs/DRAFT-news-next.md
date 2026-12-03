@@ -198,6 +198,16 @@ and match Go's test results. C# written by hand against converted code may need 
   initializers no longer run under `@new<T>()`. Box a constructed one with `Ꮡ(new MyStruct())`.
   <!-- 2026-11-29 (P2): the new<T> seat (COORD 151238Z item 2, option A; P3 read 004342Z NIT 3).
        docs/ConsumingGoFromCSharp.md, Pointers, says the same. -->
+- **[QUEUED claude/h-registry-key-compat]** **A type written over another package's named string or number wraps the
+  basic type.** `type X pkg.N`, where `N` is a named string, integer, float or bool, converts to a wrapper of `N`'s basic
+  type, as a type over a same-package name already did, so `string(x)`, `int64(x)`, arithmetic and fmt behave as Go's
+  do. In the standard library this changes only the internal package `internal/syscall/windows/registry`: its `Key`
+  wraps `uintptr`, not `syscall.Handle`, and loses its constructor, `Value` and implicit conversions over `Handle`. No
+  Go code outside the standard library can import that package, so no action is needed. See
+  [Named numeric types](ConversionStrategies-Reference/named-numeric-types.md).
+  <!-- 2026-12-03 (H): the cure 730008ab2e (claude/h-named-foreign-basic, train 22 merge 80f1bfb249, regen
+       fb7cac1744); push-nuget's binary-compatibility guard read the eight CP0002 against 1.26.11.1 at 199442ba5b,
+       suppressed in src/core/internal/syscall/windows/registry/CompatibilitySuppressions.xml (COORD 2026-12-03). -->
 
 **What changed.**
 

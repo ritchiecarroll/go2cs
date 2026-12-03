@@ -449,6 +449,20 @@ try {
             $recorderRead.Count -eq 1 -and $recorderRead[0].DiagnosticId -ceq 'CP0002' -and $recorderRead[0].Target -ceq $recorderTarget -and
             $recorderText.Contains('labels-and-loop-variables.md')) "$($recorderRead.Count) entries: $(@($recorderRead | ForEach-Object { "$($_.DiagnosticId) $($_.Target)" }) -join '; ')"
     }
+    # A type over another package's named basic type wraps the basic underlying
+    # (docs/ConversionStrategies-Reference/named-numeric-types.md), so internal/syscall/windows/registry's Key wraps
+    # uintptr where it wrapped syscall.Handle, and loses four members over Handle on each of its two windows assets
+    # (lib/ and win-x64). Eight CP0002, the failures push-nuget's guard read against 1.26.11.1 at 199442ba5b and the
+    # pinned tool generated (COORD 2026-12-03); it goes once .5 is published, as the other .5 files do.
+    $known += 'go.internal.syscall.windows.registry'
+    if ($real.Contains('go.internal.syscall.windows.registry')) {
+        $keyRead = @(Read-GoApiCompatSuppressions $real['go.internal.syscall.windows.registry'])
+        $keyText = [System.IO.File]::ReadAllText($real['go.internal.syscall.windows.registry'])
+        $keyAssets = @($keyRead | ForEach-Object { $_.Asset } | Sort-Object -Unique)
+        Check 'registry carries only the Key wrapper''s eight CP0002 on its two windows assets and cites its section' (
+            $keyRead.Count -eq 8 -and @($keyRead | Where-Object { $_.DiagnosticId -cne 'CP0002' -or -not $_.Target.Contains('registry_package.Key.') }).Count -eq 0 -and
+            $keyAssets.Count -eq 2 -and $keyText.Contains('named-numeric-types.md')) "$($keyRead.Count) entries: $(@($keyRead | ForEach-Object { "$($_.DiagnosticId) $($_.Target) $($_.Asset)" }) -join '; ')"
+    }
     # D6 (docs/phase4/DESIGN-darwin-arm64-flavour.md section 3): osx-arm64 ships the darwin/arm64 flavour, where it
     # shipped the darwin/amd64 flavour's bytes, so every public member darwin/amd64 declares and darwin/arm64 does not
     # leaves the osx-arm64 asset. The D6 census (P5, 2026-11-27, at 4a56f17a3a: the 20 packages with an arch folder built
