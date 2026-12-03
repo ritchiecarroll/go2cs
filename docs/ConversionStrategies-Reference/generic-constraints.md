@@ -202,7 +202,7 @@ internal static @string anyType<T>(ж<T> p)
 ```
 <!-- source: src/tests/Behavioral/PointerCoreConstraints/main.cs.target:193-198 -->
 ```csharp
-internal static @string viaLocal<T>(ж<T> p)
+internal static @string viaLocalCopy<T>(ж<T> p)
     /* where P : *T (erased: P renders as ж<T>) */
 {
     var q = p;

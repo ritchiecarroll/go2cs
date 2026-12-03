@@ -304,7 +304,7 @@ func main() {
 		{"a goroutine through PT goes through the witness", "goǃ(ᴛ1 => PTΔSetGetter.Set(v, ᴛ1), s);"},
 		{"a PT local passes itself", "setVia<T, PTΔSetGetter>(p, s);"},
 		{"PT locals compare as themselves", "AreEqual(q, r)"},
-		{"a PT local boxes as itself", "any x = (q).OrTypedNilOf();"},
+		{"a PT local boxes as itself", "any x = q.OrTypedNil();"},
 		{"an assertion to PT asserts the pointer", "x._<ж<T>>()"},
 		{"a PT parameter passed on from a closure is the box", "FromClosure<T, PTΔSetGetter>(n - 1, p);"},
 		{"an aliased pointer term is a type-set term, not a base", "//  Type constraints: Ptr[T]"},
