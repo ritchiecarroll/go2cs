@@ -77,6 +77,56 @@ func cloneEmbedded[P interface{ PtrOf[T] }, T any](p P) P {
 	return &c
 }
 
+// An erased pointer-core parameter handed to an interface holds the POINTER, as in Go: its dynamic type is *ev, it
+// is the same pointer, and a nil one is a typed nil. It crossed as the struct VALUE (`%T` main.ev, `{1}`), and a nil
+// one panicked. (A P constrained with methods too, `interface{ *T; fmt.Stringer }`, is refused: GO2CS2005.)
+type ev struct{ n int }
+
+func (p *ev) String() string { return fmt.Sprint("ev", p.n) }
+
+func typeOf(x any) string { return fmt.Sprintf("%T", x) }
+
+func same(x, y any) bool { return x == y }
+
+func anyType[T any, P interface{ *T }](p P) string      { return typeOf(p) }
+func anyTypeBare[P *T, T any](p P) string               { return typeOf(p) }
+func anySame[T any, P interface{ *T }](p P, w any) bool { return same(p, w) }
+func viaVariadic[T any, P interface{ *T }](p P) string  { return fmt.Sprint(p) }
+func viaReturn[T any, P interface{ *T }](p P) any       { return p }
+func viaAssign[T any, P interface{ *T }](p P) string    { var x any = p; return typeOf(x) }
+func viaAssign2[T any, P interface{ *T }](p P) string   { var x any; x = p; return typeOf(x) }
+func viaConv[T any, P interface{ *T }](p P) string      { return typeOf(any(p)) }
+func viaCmp[T any, P interface{ *T }](p P, w any) bool  { return p == w }
+func viaElt[T any, P interface{ *T }](p P) string       { return typeOf([]any{p}[0]) }
+func viaField[T any, P interface{ *T }](p P) string     { return typeOf(struct{ v any }{p}.v) }
+func viaMapVal[T any, P interface{ *T }](p P) string    { return typeOf(map[int]any{1: p}[1]) }
+func viaKey[T any, P interface{ *T }](p P) int          { return map[any]int{p: 1}[p] }
+func viaSend[T any, P interface{ *T }](p P) string {
+	c := make(chan any, 1)
+	c <- p
+	return typeOf(<-c)
+}
+func viaDeref[T any, P interface{ *T }](p P) string { _ = *p; return typeOf(p) }
+func idP[T any, P interface{ *T }](p P) P           { return p }
+func viaLocalCopy[T any, P interface{ *T }](p P) string { q := p; return typeOf(q) + " " + typeOf(idP(q)) }
+
+// A plain pointer parameter converted, `any(p)`, rendered its value alias under the pointer's mark (CS0411).
+func viaConvT(p *ev) string { return typeOf(any(p)) }
+
+// A type-parameter slot is not an interface: P is the pointer itself there, passed as its box with no typed-nil mark.
+func byValU[U any](u U) U                           { return u }
+func tpAssign[T any, P interface{ *T }](p P) P      { q := p; var z P; z = q; return z }
+func tpAssignParam[T any, P interface{ *T }](p P) P { var z P; z = p; return z }
+func tpAppend[T any, P interface{ *T }](p P) []P {
+	q := p
+	var rp []P
+	rp = append(rp, p, q)
+	return rp
+}
+func tpByVal[T any, P interface{ *T }](p P) P        { q := p; return byValU(q) }
+func tpByValParam[T any, P interface{ *T }](p P) P   { return byValU(p) }
+func anyAppend[T any, P interface{ *T }](p P) string { return typeOf(append([]any{}, p)[0]) }
+
 func main() {
 	t1 := thing{n: 1, s: "one"}
 	p1 := clone(&t1)
@@ -132,4 +182,23 @@ func main() {
 	fmt.Println(pn1.s, pn2.s)
 
 	erasedValues()
+
+	// an erased pointer-core parameter into an interface
+	v := &ev{n: 1}
+	fmt.Println("erased into interface", anyType(v), anyTypeBare(v), anySame(v, any(v)), viaVariadic(v))
+	fmt.Println("erased return and assign", typeOf(viaReturn(v)), viaAssign(v), viaAssign2(v), viaConv(v))
+	fmt.Println("erased compare and element", viaCmp(v, any(v)), viaElt(v), viaField(v), viaMapVal(v), viaKey(v))
+	fmt.Println("erased channel, deref and local", viaSend(v), viaDeref(v), viaLocalCopy(v), viaConvT(v))
+	fmt.Println("erased nil into interface", anyType[ev](nil), anyTypeBare[*ev](nil), typeOf(viaReturn[ev](nil)))
+	fmt.Println("erased nil compared", viaCmp[ev](nil, nil))
+
+	// an erased pointer-core value into a type-parameter slot, and append into []any
+	ap := tpAppend(v)
+	fmt.Println("erased into a type-parameter slot", tpAssign(v) == v, tpAssignParam(v) == v, ap[0] == v, ap[1] == v)
+	fmt.Println("erased into a type-parameter argument", tpByVal(v) == v, tpByValParam(v) == v, anyAppend(v))
+	var nv *ev
+	np := tpAppend(nv)
+	fmt.Println("erased nil, type-param slot", tpAssign(nv) == nil, tpAssignParam(nv) == nil, np[0] == nil, np[1] == nil)
+	fmt.Println("erased nil into a type-parameter argument", tpByVal(nv) == nil, tpByValParam(nv) == nil, anyAppend(nv))
+	fmt.Println("erased nil through a type-parameter slot", typeOf(tpByVal(nv)), typeOf(tpAssign(nv)), any(np[0]) == nil)
 }

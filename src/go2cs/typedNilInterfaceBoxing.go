@@ -92,7 +92,8 @@ func (v *Visitor) pointerBoxesIntoEmptyInterface(target types.Type, value ast.Ex
 		return false
 	}
 
-	_, isPointer := types.Unalias(v.getType(value, false)).(*types.Pointer)
+	// paramPointerType: an ERASED pointer-core type parameter renders as its pointer's ж<T>, so it boxes the same way.
+	_, isPointer := v.paramPointerType(v.getType(value, false))
 
 	return isPointer
 }
@@ -110,8 +111,9 @@ func (v *Visitor) boxPointerIntoEmptyInterface(target types.Type, value ast.Expr
 
 	// A TYPE-PARAMETER value takes its own arm, here where the target is known to be a real empty interface: a
 	// slot of type-parameter type (`eq(v1, v2)` with eq func(E, E) bool) is not one, and wrapping there would turn E
-	// into object (applyTypedNilTypeParamBox).
-	if typeParam, ok := v.getType(value, false).(*types.TypeParam); ok {
+	// into object (applyTypedNilTypeParamBox). An ERASED pointer-core type parameter is not one: it renders as its
+	// pointer's ж<T>, so it takes the pointer arm (applyTypedNilPointerBox, through paramPointerType).
+	if typeParam, ok := v.getType(value, false).(*types.TypeParam); ok && !v.typeIsErasedPointerCore(typeParam) {
 		return applyTypedNilTypeParamBox(typeParam, rendered)
 	}
 
@@ -137,7 +139,7 @@ func (v *Visitor) applyTypedNilPointerBox(value ast.Expr, rendered string) strin
 		return v.applyTypedNilNamedPointerBox(valueType, v.namedPointerExprNeverRendersNull(value), rendered)
 	}
 
-	if _, isPointer := types.Unalias(valueType).(*types.Pointer); !isPointer {
+	if _, isPointer := v.paramPointerType(valueType); !isPointer {
 		// The sibling treatments this file owns, at the same boundary and mutually exclusive
 		// with the pointer one: a VARIADIC func value must carry its Go func type, or C#'s
 		// synthesized natural delegate becomes the box's dynamic type; and a func value that can
@@ -240,7 +242,7 @@ func (v *Visitor) applyTypedNilPointerBoxToType(valueType types.Type, rendered s
 		return v.applyTypedNilNamedPointerBox(valueType, false, rendered)
 	}
 
-	if _, isPointer := types.Unalias(valueType).(*types.Pointer); !isPointer {
+	if _, isPointer := v.paramPointerType(valueType); !isPointer {
 		// No AST expression to test, so the func arm takes its conservative answer — a tuple
 		// element deconstructed from a call result is exactly the shape that can be nil, and it is
 		// neither a literal nor a method group.

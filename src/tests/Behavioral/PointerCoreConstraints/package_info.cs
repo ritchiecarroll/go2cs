@@ -55,7 +55,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("erasedvalues.go", "erasedvalues.cs", "AAoWooKmwKSigoKCgoKmooKmooKUgrzApIKCgoKUgqSClIKC", "36-36:1")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoKmgoKCgpSCgoKUgpSClIKCloKWgoKWgpaWgoKCloKCgpaCgpQ=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppagoqCAgICioICAoqKCgoKkoICikIKQlIKCgoKUgoKClIKUgpSCgpaCloKCloKWloKCgpaCgoKWgoKUloKCgoKCgpaCgoKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -72,7 +72,9 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct cell {}
+    internal partial struct ev {}
     internal partial struct thing {}
+    internal partial struct viaField_type {}
     public partial interface PtrOf<T> {}
     // </TypeAccessibility>
 

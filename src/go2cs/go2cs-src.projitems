@@ -408,6 +408,7 @@
     <None Include="$(MSBuildThisFileDirectory)identifierNaming.go" />
     <None Include="$(MSBuildThisFileDirectory)iifeOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)iifePointerArg_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)erasedPointerIface_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementRecordAliasCanonicalization_test.go" />
     <None Include="$(MSBuildThisFileDirectory)implementRecordKey_test.go" />
     <None Include="$(MSBuildThisFileDirectory)importAliasOperations.go" />

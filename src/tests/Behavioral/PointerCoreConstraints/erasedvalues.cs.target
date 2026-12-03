@@ -29,7 +29,7 @@ internal static (bool, bool, bool, bool) sameAndBox<T>(ж<T> v, ж<T> w)
     var q = v;
     var r = v;
     var other = w;
-    any x = (q).OrTypedNilOf();
+    any x = q.OrTypedNil();
     var back = x._<ж<T>>();
     return (AreEqual(q, r), AreEqual(q, other), x != nil, AreEqual(back, q));
 }

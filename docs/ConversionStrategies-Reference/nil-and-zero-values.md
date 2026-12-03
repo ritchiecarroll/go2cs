@@ -556,7 +556,9 @@ that cannot be null passes through bare: a conversion of nil or of an address, s
 `P(&t)`.
 
 **A value of type-parameter type** boxed inside a generic body takes golib's `OrTypedNilOf`, which
-decides per type argument; for a named pointer type argument it answers the same `NilInstance`.
+decides per type argument; for a named pointer type argument it answers the same `NilInstance`. An
+ERASED pointer-core parameter (`[P *T]`) is not one: it renders as its pointer's `ж<T>` and takes the
+pointer arm, `p.OrTypedNil()` ([generic-constraints](generic-constraints.md)).
 
 <!-- source: src/tests/Behavioral/NamedPointerNilInterface/NamedPointerNilInterface.cs.target:37 -->
 ```csharp

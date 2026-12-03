@@ -528,7 +528,8 @@ func (v *Visitor) visitReturnStmt(returnStmt *ast.ReturnStmt) {
 				exprContexts := []ExprContext{elemBasicLitContext, lambdaContext}
 
 				if resultParamIsInterface != nil && i < len(resultParamIsInterface) && resultParamIsInterface[i] {
-					if _, isPtr := types.Unalias(v.getType(expr, false)).(*types.Pointer); isPtr {
+					// paramPointerType: an erased pointer-core type parameter is its pointer's ж<T> here too.
+					if _, isPtr := v.paramPointerType(v.getType(expr, false)); isPtr {
 						identContext := DefaultIdentContext()
 						identContext.isPointer = true
 						exprContexts = []ExprContext{elemBasicLitContext, identContext, lambdaContext}

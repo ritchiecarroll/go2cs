@@ -1944,12 +1944,17 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 				// The POINTER twin: a pointer assigned into an `any` LHS carries its Go type
 				// across even when nil (see typedNilInterfaceBoxing.go). appendRhsPtrContext has
-				// already rendered it as the BOX rather than a deref alias.
-				rhsExpr = v.applyTypedNilPointerBox(rhs, rhsExpr)
+				// already rendered it as the BOX rather than a deref alias. An ERASED pointer-core value takes it
+				// only for a REAL empty-interface LHS: into an LHS of type-parameter type (`z = q`, z of type P) it is
+				// the pointer itself, bare, as a `*T` one is.
+				if !v.typeIsErasedPointerCore(v.getType(rhs, false)) || isEmptyInterfaceTarget(v.getType(lhs, false)) {
+					rhsExpr = v.applyTypedNilPointerBox(rhs, rhsExpr)
+				}
 
 				// The TYPE-PARAMETER twin, only for a REAL empty-interface LHS (lhsIsEmptyInterface also answers for
 				// an LHS of type-parameter type, where wrapping would turn E into object).
-				if typeParam, ok := v.getType(rhs, false).(*types.TypeParam); ok && isEmptyInterfaceTarget(v.getType(lhs, false)) {
+				// An ERASED pointer-core type parameter is its pointer's ж<T>: the pointer arm above boxes it.
+				if typeParam, ok := v.getType(rhs, false).(*types.TypeParam); ok && isEmptyInterfaceTarget(v.getType(lhs, false)) && !v.typeIsErasedPointerCore(typeParam) {
 					rhsExpr = applyTypedNilTypeParamBox(typeParam, rhsExpr)
 				}
 			}
