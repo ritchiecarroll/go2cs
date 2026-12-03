@@ -15,8 +15,7 @@ using time = time_package;
 using @internal;
 using go.database.sql;
 using static go.database.sql_package;
-using ꓸꓸꓸany = Span<any>;
-using static sql_internal_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class sql_internal_test_package {
 
@@ -92,6 +91,46 @@ internal static readonly object strˢ = (@string)"str"u8;
 
 internal static slice<conversionTest> conversionTests() {
     // Return a fresh instance to test so "go test -count 2" works correctly.
+    var evalᴛ1 = slice<byte>("byteslice"u8);
+    var evalᴛ2 = time.Unix(1, 0);
+    var evalᴛ3 = evalᴛ2.UTC();
+    var evalᴛ4 = time.Unix(1453874597, 0);
+    var evalᴛ5 = time.FixedZone(hereˢ, -3600 * 8);
+    var evalᴛ6 = evalᴛ4.In(evalᴛ5);
+    var evalᴛ7 = time.Unix(1, 2);
+    var evalᴛ8 = evalᴛ7.UTC();
+    var evalᴛ9 = new time.Time();
+    var evalᴛ10 = time.Unix(1, 2);
+    var evalᴛ11 = evalᴛ10.UTC();
+    var evalᴛ12 = slice<byte>("1970-01-01T00:00:01.000000002Z"u8);
+    var evalᴛ13 = time.Unix(1, 2);
+    var evalᴛ14 = evalᴛ13.UTC();
+    var evalᴛ15 = time.Unix(1, 2);
+    var evalᴛ16 = evalᴛ15.UTC();
+    var evalᴛ17 = slice<byte>("string"u8);
+    var evalᴛ18 = slice<byte>("byteslice"u8);
+    var evalᴛ19 = slice<byte>("byteslice"u8);
+    var evalᴛ20 = slice<byte>("123"u8);
+    var evalᴛ21 = slice<byte>("123"u8);
+    var evalᴛ22 = slice<byte>("123"u8);
+    var evalᴛ23 = slice<byte>("123"u8);
+    var evalᴛ24 = slice<byte>("123"u8);
+    var evalᴛ25 = slice<byte>("123"u8);
+    var evalᴛ26 = slice<byte>("123"u8);
+    var evalᴛ27 = slice<byte>("1.5"u8);
+    var evalᴛ28 = slice<byte>("byteslice"u8);
+    var evalᴛ29 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"byteslice"u8));
+    var evalᴛ30 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"string"u8));
+    var evalᴛ31 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8));
+    var evalᴛ32 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8));
+    var evalᴛ33 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8));
+    var evalᴛ34 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8));
+    var evalᴛ35 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8));
+    var evalᴛ36 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8));
+    var evalᴛ37 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8));
+    var evalᴛ38 = ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"1.5"u8));
+    var evalᴛ39 = time.Unix(2, 5);
+    var evalᴛ40 = evalᴛ39.UTC();
     return slice<conversionTest>([
         // Exact conversions (destination pointer type matches source type)
         new(s: fooˢ, d: Ꮡscanstr, wantstr: "foo"),
@@ -100,7 +139,7 @@ internal static slice<conversionTest> conversionTests() {
 
         // To strings
         new(s: stringˢ, d: Ꮡscanstr, wantstr: "string"),
-        new(s: slice<byte>("byteslice"u8), d: Ꮡscanstr, wantstr: "byteslice"),
+        new(s: evalᴛ1, d: Ꮡscanstr, wantstr: "byteslice"),
         new(s: (nint)123, d: Ꮡscanstr, wantstr: "123"),
         new(s: (int8)123, d: Ꮡscanstr, wantstr: "123"),
         new(s: (int64)123, d: Ꮡscanstr, wantstr: "123"),
@@ -111,41 +150,41 @@ internal static slice<conversionTest> conversionTests() {
         new(s: 1.5D, d: Ꮡscanstr, wantstr: "1.5"),
 
         // From time.Time:
-        new(s: time.Unix(1, 0).UTC(), d: Ꮡscanstr, wantstr: "1970-01-01T00:00:01Z"),
-        new(s: time.Unix(1453874597, 0).In(time.FixedZone(hereˢ, -3600 * 8)), d: Ꮡscanstr, wantstr: "2016-01-26T22:03:17-08:00"),
-        new(s: time.Unix(1, 2).UTC(), d: Ꮡscanstr, wantstr: "1970-01-01T00:00:01.000000002Z"),
-        new(s: new time.Time(), d: Ꮡscanstr, wantstr: "0001-01-01T00:00:00Z"),
-        new(s: time.Unix(1, 2).UTC(), d: Ꮡscanbytes, wantbytes: slice<byte>("1970-01-01T00:00:01.000000002Z"u8)),
-        new(s: time.Unix(1, 2).UTC(), d: Ꮡscaniface, wantiface: time.Unix(1, 2).UTC()),
+        new(s: evalᴛ3, d: Ꮡscanstr, wantstr: "1970-01-01T00:00:01Z"),
+        new(s: evalᴛ6, d: Ꮡscanstr, wantstr: "2016-01-26T22:03:17-08:00"),
+        new(s: evalᴛ8, d: Ꮡscanstr, wantstr: "1970-01-01T00:00:01.000000002Z"),
+        new(s: evalᴛ9, d: Ꮡscanstr, wantstr: "0001-01-01T00:00:00Z"),
+        new(s: evalᴛ11, d: Ꮡscanbytes, wantbytes: evalᴛ12),
+        new(s: evalᴛ14, d: Ꮡscaniface, wantiface: evalᴛ16),
 
         // To []byte
         new(s: default, d: Ꮡscanbytes, wantbytes: default),
-        new(s: stringˢ, d: Ꮡscanbytes, wantbytes: slice<byte>("string"u8)),
-        new(s: slice<byte>("byteslice"u8), d: Ꮡscanbytes, wantbytes: slice<byte>("byteslice"u8)),
-        new(s: (nint)123, d: Ꮡscanbytes, wantbytes: slice<byte>("123"u8)),
-        new(s: (int8)123, d: Ꮡscanbytes, wantbytes: slice<byte>("123"u8)),
-        new(s: (int64)123, d: Ꮡscanbytes, wantbytes: slice<byte>("123"u8)),
-        new(s: (uint8)123, d: Ꮡscanbytes, wantbytes: slice<byte>("123"u8)),
-        new(s: (uint16)123, d: Ꮡscanbytes, wantbytes: slice<byte>("123"u8)),
-        new(s: (uint32)123, d: Ꮡscanbytes, wantbytes: slice<byte>("123"u8)),
-        new(s: (uint64)123, d: Ꮡscanbytes, wantbytes: slice<byte>("123"u8)),
-        new(s: 1.5D, d: Ꮡscanbytes, wantbytes: slice<byte>("1.5"u8)),
+        new(s: stringˢ, d: Ꮡscanbytes, wantbytes: evalᴛ17),
+        new(s: evalᴛ18, d: Ꮡscanbytes, wantbytes: evalᴛ19),
+        new(s: (nint)123, d: Ꮡscanbytes, wantbytes: evalᴛ20),
+        new(s: (int8)123, d: Ꮡscanbytes, wantbytes: evalᴛ21),
+        new(s: (int64)123, d: Ꮡscanbytes, wantbytes: evalᴛ22),
+        new(s: (uint8)123, d: Ꮡscanbytes, wantbytes: evalᴛ23),
+        new(s: (uint16)123, d: Ꮡscanbytes, wantbytes: evalᴛ24),
+        new(s: (uint32)123, d: Ꮡscanbytes, wantbytes: evalᴛ25),
+        new(s: (uint64)123, d: Ꮡscanbytes, wantbytes: evalᴛ26),
+        new(s: 1.5D, d: Ꮡscanbytes, wantbytes: evalᴛ27),
 
         // To RawBytes
         new(s: default, d: Ꮡscanraw, wantraw: default),
-        new(s: slice<byte>("byteslice"u8), d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"byteslice"u8))),
-        new(s: stringˢ, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"string"u8))),
-        new(s: (nint)123, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8))),
-        new(s: (int8)123, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8))),
-        new(s: (int64)123, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8))),
-        new(s: (uint8)123, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8))),
-        new(s: (uint16)123, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8))),
-        new(s: (uint32)123, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8))),
-        new(s: (uint64)123, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"123"u8))),
-        new(s: 1.5D, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"1.5"u8))),
+        new(s: evalᴛ28, d: Ꮡscanraw, wantraw: evalᴛ29),
+        new(s: stringˢ, d: Ꮡscanraw, wantraw: evalᴛ30),
+        new(s: (nint)123, d: Ꮡscanraw, wantraw: evalᴛ31),
+        new(s: (int8)123, d: Ꮡscanraw, wantraw: evalᴛ32),
+        new(s: (int64)123, d: Ꮡscanraw, wantraw: evalᴛ33),
+        new(s: (uint8)123, d: Ꮡscanraw, wantraw: evalᴛ34),
+        new(s: (uint16)123, d: Ꮡscanraw, wantraw: evalᴛ35),
+        new(s: (uint32)123, d: Ꮡscanraw, wantraw: evalᴛ36),
+        new(s: (uint64)123, d: Ꮡscanraw, wantraw: evalᴛ37),
+        new(s: 1.5D, d: Ꮡscanraw, wantraw: evalᴛ38),
         // time.Time has been placed here to check that the RawBytes slice gets
         // correctly reset when calling time.Time.AppendFormat.
-        new(s: time.Unix(2, 5).UTC(), d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"1970-01-01T00:00:02.000000005Z"u8))),
+        new(s: evalᴛ40, d: Ꮡscanraw, wantraw: ((global::go.database.sql_package.RawBytes)slice<byte>((@string)"1970-01-01T00:00:02.000000005Z"u8))),
 
         // Strings to integers
         new(s: (@string)"255", d: Ꮡscanuint8, wantuint: 255),
@@ -249,8 +288,8 @@ public static void TestConversions(ж<testing.T> t) {
             errstr = err.Error();
         }
         var ctʗ1 = ct;
-        void errf(@string format, params ꓸꓸꓸany argsʗp) {
-            var args = argsʗp.sslice();
+        [GoFunc("TestConversions.func1")] void errf(@string format, params ꓸꓸꓸany argsʗp) {
+            var args = argsʗp;
             @string @base = fmt.Sprintf("convertAssign #%d: for %v (%T) -> %T, "u8, n, ctʗ1.s, ctʗ1.s, ctʗ1.d);
             t.Errorf(@base + format, args.ꓸꓸꓸ);
         }
@@ -267,22 +306,27 @@ public static void TestConversions(ж<testing.T> t) {
             errf("want RawBytes %q, got %q", ct.wantraw, scanraw);
         }
         if (ct.wantint != 0 && ct.wantint != intValue(ct.d)) {
-            errf("want int %d, got %d", ct.wantint, intValue(ct.d));
+            var evalᴛ1 = intValue(ct.d);
+            errf("want int %d, got %d", ct.wantint, evalᴛ1);
         }
         if (ct.wantuint != 0 && ct.wantuint != uintValue(ct.d)) {
-            errf("want uint %d, got %d", ct.wantuint, uintValue(ct.d));
+            var evalᴛ2 = uintValue(ct.d);
+            errf("want uint %d, got %d", ct.wantuint, evalᴛ2);
         }
         if (ct.wantf32 != 0F && ct.wantf32 != float32Value(ct.d)) {
-            errf("want float32 %v, got %v", ct.wantf32, float32Value(ct.d));
+            var evalᴛ3 = float32Value(ct.d);
+            errf("want float32 %v, got %v", ct.wantf32, evalᴛ3);
         }
         if (ct.wantf64 != 0D && ct.wantf64 != float64Value(ct.d)) {
-            errf("want float32 %v, got %v", ct.wantf64, float64Value(ct.d));
+            var evalᴛ4 = float64Value(ct.d);
+            errf("want float32 %v, got %v", ct.wantf64, evalᴛ4);
         }
         var (bp, boolTest) = ct.d._<ж<bool>>(ᐧ); if (boolTest && bp.Value != ct.wantbool && ct.wanterr == ""u8) {
             errf("want bool %v, got %v", ct.wantbool, bp.Value);
         }
         if (!ct.wanttime.IsZero() && !ct.wanttime.Equal(timeValue(ct.d))) {
-            errf("want time %v, got %v", ct.wanttime, timeValue(ct.d));
+            var evalᴛ5 = timeValue(ct.d);
+            errf("want time %v, got %v", ct.wanttime, evalᴛ5);
         }
         if (ct.wantnil && ct.d._<ж<ж<int64>>>().ValueSlot != nil) {
             errf("want nil, got %v", intPtrValue(ct.d));
@@ -290,8 +334,12 @@ public static void TestConversions(ж<testing.T> t) {
         if (ct.wantptr != nil) {
             if (ct.d._<ж<ж<int64>>>().ValueSlot == nil) {
                 errf("want pointer to %v, got nil", ct.wantptr.Value);
-            } else if (!AreEqual(ct.wantptr.Value, intPtrValue(ct.d))) {
-                errf("want pointer to %v, got %v", ct.wantptr.Value, intPtrValue(ct.d));
+            } else {
+                var evalᴛ6 = intPtrValue(ct.d);
+                if (!AreEqual(ct.wantptr.Value, evalᴛ6)) {
+                    var evalᴛ7 = intPtrValue(ct.d);
+                    errf("want pointer to %v, got %v", ct.wantptr.Value, evalᴛ7);
+                }
             }
         }
         var (ifptr, ok) = ct.d._<ж<any>>(ᐧ); if (ok) {
@@ -399,7 +447,7 @@ public static void TestRawBytesAllocs(ж<testing.T> t) {
     ref var buf = ref heap<global::go.database.sql_package.RawBytes>(out var Ꮡbuf);
     var rows = Ꮡ(new Rows());
     var rowsʗ1 = rows;
-    void test(@string name, any @in, @string want) {
+    [GoFunc("TestRawBytesAllocs.func1")] void test(@string name, any @in, @string want) {
         var err = convertAssignRows(Ꮡbuf, @in, rowsʗ1); if (err != nil) {
             t.Fatalf("%s: convertAssign = %v", name, err);
         }
@@ -420,7 +468,7 @@ public static void TestRawBytesAllocs(ж<testing.T> t) {
     var rowsʗ2 = rows;
     var testʗ1 = test;
     var testsʗ1 = tests;
-    var n = testing.AllocsPerRun(100, () => {
+    var n = testing.AllocsPerRun(100, [GoFunc("TestRawBytesAllocs.func2")] () => {
         foreach (var (_, tt) in range(testsʗ1)) {
             rowsʗ2.raw = rowsʗ2.raw[..0];
             testʗ1(tt.name, tt.@in, tt.want);
@@ -445,7 +493,7 @@ public static void TestRawBytesAllocs(ж<testing.T> t) {
 
     // This one involves a convT2E allocation, string -> interface{}
     var testʗ2 = test;
-    n = testing.AllocsPerRun(100, () => {
+    n = testing.AllocsPerRun(100, [GoFunc("TestRawBytesAllocs.func3")] () => {
         testʗ2(stringˢ, fooˢ, fooˢ);
     });
     if (n > 1.5D && measureAllocs) {
@@ -471,22 +519,16 @@ public static void TestUserDefinedBytes(ж<testing.T> t) {
 
 public partial struct Valuer_V /*@string*/;
 
-} partial class sql_internal_testᴛValuer_V {
-
-public static (driverꓸValue, error) Value(this Valuer_V v) {
+internal static (driverꓸValue, error) Value⁔(/*this*/ Valuer_V v) {
     return (strings.ToUpper((@string)v), default);
 }
 
-} partial class sql_internal_test_package {
-
 public partial struct Valuer_P /*@string*/;
-
-} partial class sql_internal_testᴛValuer_P {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object nilToStrˢ = (@string)"nil-to-str"u8;
 
-public static (driverꓸValue, error) Value(this ж<Valuer_P> Ꮡp) {
+internal static (driverꓸValue, error) Value⁔(/*this*/ ж<Valuer_P> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     if (Ꮡp == nil) {
@@ -495,11 +537,8 @@ public static (driverꓸValue, error) Value(this ж<Valuer_P> Ꮡp) {
     return (strings.ToUpper((@string)(p)), default);
 }
 
-} partial class sql_internal_test_package {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object fooˢ2 = (@string)"FOO"u8;
-internal static readonly object nilToStrˢ = (@string)"nil-to-str"u8;
 internal static readonly object plainStrˢ = (@string)"plain-str"u8;
 
 internal partial struct TestDriverArgs_tests /*dyn*/ {
@@ -578,9 +617,7 @@ internal partial struct dec {
     internal int32 exponent;
 }
 
-} partial class sql_internal_testᴛdec {
-
-internal static (byte form, bool negative, slice<byte> coefficient, int32 exponent) Decompose(this dec d, slice<byte> buf) {
+internal static (byte form, bool negative, slice<byte> coefficient, int32 exponent) Decompose⁔(/*this*/ dec d, slice<byte> buf) {
     d = d.ΔClone();
 
     var coef = new slice<byte>(16);
@@ -588,7 +625,7 @@ internal static (byte form, bool negative, slice<byte> coefficient, int32 expone
     return (d.form, d.neg, coef, d.exponent);
 }
 
-internal static error Compose(this ref dec d, byte form, bool negative, slice<byte> coefficient, int32 exponent) {
+internal static error Compose⁔(/*this*/ ref dec d, byte form, bool negative, slice<byte> coefficient, int32 exponent) {
     switch (form) {
     default: {
         return fmt.Errorf("unknown form %d"u8, form);
@@ -615,17 +652,13 @@ internal static error Compose(this ref dec d, byte form, bool negative, slice<by
     return default;
 }
 
-} partial class sql_internal_test_package {
-
 internal partial struct decFinite {
     internal bool neg;
     internal array<byte> coefficient = new(16);
     internal int32 exponent;
 }
 
-} partial class sql_internal_testᴛdecFinite {
-
-internal static (byte form, bool negative, slice<byte> coefficient, int32 exponent) Decompose(this decFinite d, slice<byte> buf) {
+internal static (byte form, bool negative, slice<byte> coefficient, int32 exponent) Decompose⁔(/*this*/ decFinite d, slice<byte> buf) {
     d = d.ΔClone();
 
     var coef = new slice<byte>(16);
@@ -633,7 +666,7 @@ internal static (byte form, bool negative, slice<byte> coefficient, int32 expone
     return (0, d.neg, coef, d.exponent);
 }
 
-internal static error Compose(this ref decFinite d, byte form, bool negative, slice<byte> coefficient, int32 exponent) {
+internal static error Compose⁔(/*this*/ ref decFinite d, byte form, bool negative, slice<byte> coefficient, int32 exponent) {
     switch (form) {
     default: {
         return fmt.Errorf("unknown form %d"u8, form);
@@ -657,8 +690,6 @@ internal static error Compose(this ref decFinite d, byte form, bool negative, sl
     return default;
 }
 
-} partial class sql_internal_test_package {
-
 internal partial struct TestDecimal_list /*dyn*/ {
     internal @string name;
     internal global::go.database.sql_package.decimalDecompose @in;
@@ -680,7 +711,7 @@ public static void TestDecimal(ж<testing.T> t) {
         item = vᴛ1.ΔClone();
 
         var itemʗ1 = item;
-        t.Run(item.name, (ж<testing.T> tΔ1) => {
+        t.Run(item.name, [GoFunc("TestDecimal.func1")] (ж<testing.T> tΔ1) => {
             ref var @out = ref heap<dec>(new dec(), out var Ꮡout);
             var err = convertAssign(Ꮡout, itemʗ1.@in);
             if (itemʗ1.err) {
@@ -692,8 +723,8 @@ public static void TestDecimal(ж<testing.T> t) {
             if (err != nil) {
                 tΔ1.Fatalf("unexpected error: %v", err);
             }
-            if (!reflect.DeepEqual(@out, itemʗ1.@out)) {
-                tΔ1.Fatalf("got %#v want %#v", @out, itemʗ1.@out);
+            if (!reflect.DeepEqual(@out.ΔClone(), itemʗ1.@out.ΔClone())) {
+                tΔ1.Fatalf("got %#v want %#v", @out.ΔClone(), itemʗ1.@out.ΔClone());
             }
         });
     }

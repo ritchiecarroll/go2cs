@@ -292,7 +292,7 @@ public static void TestErrReader(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestErrReader.func1")] (ж<testing.T> tΔ1) => {
             var (n, err) = ErrReader(ttʗ1.err).Read(default);
             if (!AreEqual(err, ttʗ1.err)) {
                 tΔ1.Fatalf("Error mismatch\nGot:  %v\nWant: %v", err, ttʗ1.err);

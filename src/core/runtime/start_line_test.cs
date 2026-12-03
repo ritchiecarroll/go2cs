@@ -54,12 +54,12 @@ internal static Func<nint> closureFn;
 
 internal static nint normalClosure() {
     // Assign to global to ensure this isn't inlined.
-    closureFn = [MethodImpl(MethodImplOptions.NoInlining)] () => callerStartLine(false);
+    closureFn = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("normalClosure.func1")] () => callerStartLine(false);
     return closureFn();
 }
 
 internal static nint inlineClosure() {
-    return func([MethodImpl(MethodImplOptions.NoInlining)] nint () => {
+    return func([MethodImpl(MethodImplOptions.NoInlining), GoFunc("inlineClosure.func1")] nint () => {
         return callerStartLine(true);
     })();
 }
@@ -113,7 +113,7 @@ public static void TestStartLine(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestStartLine.func1")] (ж<testing.T> tΔ1) => {
             nint got = tcʗ1.fn();
             if (got != tcʗ1.want) {
                 tΔ1.Errorf("start line got %d want %d", got, tcʗ1.want);

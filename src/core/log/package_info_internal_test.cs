@@ -10,6 +10,9 @@
 using go;
 using static go.log_package;
 using static go.log_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -29,10 +32,13 @@ using static go.log_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("log/log_test.go", "log_test.cs", "ADBSABcokoKCgoKClJSCgoKCgpSClKaCgriCgoL4goKCgoKCuIKCgqaCgoKCgoKygoKipAAJBoKCgoKClIKCgpSCgpSCgoKmgoKCgpSCuIKCgoKCuIKCgpSCgpSCgriClIKUAAkGgoKCgoKCgIKkgILIgoKCkLaCABsIgoKmgoKCppiioqKioqKioqKioqKiyIKClJSylJKCgoK4qJSCgqaCgpSUqIIABxKigoKCgoKCgoKC+KKCgoKCgoL4ooKCgoKCggAKEIIACgaCgoKCgrKClKKk1qKCgoI=", "119-123:1;211-211:1;234-234:1;235-235:2;236-236:3;237-237:4;238-238:5;239-239:6;240-240:7;241-241:8;242-242:9;243-243:10;244-244:11;245-245:12;246-246:13;247-247:14;258-295:15;348-353:1", "", "207=Year/1/1/1,Month/1/1/1,Day/1/1/1,Hour/1/1/1,Minute/1/1/1,Second/1/1/1;216=Year/1/1/1,Month/1/1/1,Day/1/1/1,Hour/1/1/1,Minute/1/1/1,Second/1/1/1;365=Name/1/1/1,QuoteMeta/1/1/1")]
+[assembly: GoPositionMap("log/log_test.go", "log_test.cs", "AC9SABcokoKCgoKClJSCgoKCgpSClKaCgriCgoL4goKCgoKCuIKCgqaCgoKCgoKSgoKClAAJBoKCgoKClIKCgpSCgpSCgoKmgoKCgpSCuIKCgoKCuIKCgpSCgpSCgriClIKUAAkGgoKCgoKCgIKkgILIgoKCkLaCABsIgoKmgoKCppiioqKioqKioqKioqKiyIKClJSylJKCgoK4yJSCgqaCgpSUqIIABxKigoKCgoKCgoKC+KKCgoKCgoL4ooKCgoKCggAIEIIACAaCgoKCgpKClIKU1qKCgoI=", "119-123:1;211-211:1;234-234:1;235-235:2;236-236:3;237-237:4;238-238:5;239-239:6;240-240:7;241-241:8;242-242:9;243-243:10;244-244:11;245-245:12;246-246:13;247-247:14;258-295:15;348-353:1", "", "201=Year/1/1/1,Month/1/1/1,Day/1/1/1,Hour/1/1/1,Minute/1/1/1,Second/1/1/1;210=Year/1/1/1,Month/1/1/1,Day/1/1/1,Hour/1/1/1,Minute/1/1/1,Second/1/1/1;359=Name/1/1/1,QuoteMeta/1/1/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.log_package;
+using static go.log_internal_test_package;
 
 [GoPackage("log")]
 public static partial class log_internal_test_package
@@ -77,5 +83,15 @@ public static partial class log_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(log_internal_test_package.discard)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class log_internal_testᴛdiscard;
+[GoMethodHost(typeof(log_internal_test_package.discard)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class log_internal_testᴛdiscard;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class log_internal_testᴛdiscard {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this discard _, slice<byte> p) => log_internal_test_package.Write⁔(_, p);
+}
+// </MethodForwarders>

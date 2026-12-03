@@ -12,7 +12,6 @@ using os = os_package;
 using strings = strings_package;
 using testing = testing_package;
 using cryptobyte_asn1 = vendor.golang.org.x.crypto.cryptobyte.asn1_package;
-using big = go.math.big_package;
 using go.crypto;
 using go.encoding;
 using io = io_package;
@@ -127,7 +126,7 @@ public static void TestParseASN1String(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestParseASN1String.func1")] (ж<testing.T> tΔ1) => {
             var (@out, err) = parseASN1String(tcʗ1.tag, tcʗ1.value);
             if (err != nil && err.Error() != tcʗ1.expectedErr) {
                 tΔ1.Fatalf("parseASN1String returned unexpected error: got %q, want %q", err, tcʗ1.expectedErr);
@@ -219,7 +218,7 @@ public static void TestParsePolicies(ж<testing.T> t) {
         "testdata/policy_leaf_duplicate.pem",
         "testdata/policy_leaf_invalid.pem"
     ]))) {
-        t.Run(tc, (ж<testing.T> tΔ1) => {
+        t.Run(tc, [GoFunc("TestParsePolicies.func1")] (ж<testing.T> tΔ1) => {
             var (b, err) = os.ReadFile(tc);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -336,7 +335,7 @@ public static void TestDomainNameValid(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestDomainNameValid.func1")] (ж<testing.T> tΔ1) => {
             var valid = domainNameValid(tcʗ1.dnsName, tcʗ1.constraint);
             if (tcʗ1.valid != valid) {
                 tΔ1.Errorf("domainNameValid(%q, %t) = %v; want %v", tcʗ1.dnsName, tcʗ1.constraint, !tcʗ1.valid, tcʗ1.valid);
@@ -383,7 +382,7 @@ public static void TestRoundtripWeirdSANs(ж<testing.T> t) {
 }
 
 public static void FuzzDomainNameValid(ж<testing.F> f) {
-    f.Fuzz((ж<testing.T> t, @string data) => {
+    f.Fuzz([GoFunc("FuzzDomainNameValid.func1")] (ж<testing.T> t, @string data) => {
         domainNameValid(data, false);
         domainNameValid(data, true);
     });

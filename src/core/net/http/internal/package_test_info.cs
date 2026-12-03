@@ -11,6 +11,9 @@ global using static global::go.net.http.internal_package;
 
 using go;
 using static global::go.net.http.internal_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -35,8 +38,8 @@ using static global::go.net.http.internal_internal_test_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("chunked_test.cs", 242, 5, 0)]
-[assembly: GoBoundedGoroutine("chunked_test.cs", 256, 5, 1)]
+[assembly: GoBoundedGoroutine("chunked_test.cs", 241, 5, 0)]
+[assembly: GoBoundedGoroutine("chunked_test.cs", 255, 5, 1)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -46,10 +49,12 @@ using static global::go.net.http.internal_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/http/internal/chunked_test.go", "chunked_test.cs", "AB4igpSCgoKCgpSAkraCgoKClICSABEIlIKCgoKClIKCgoKUgoLcgoKKwoKCgpSCgoKClIKCpoKCyoKCgoKClIL6goKUgoKCgoKClIKCgrKCgoKCgpSCpoIACQiCAAoggpSCgoKCpoIACQyCqoKClJL8ooKSlIKCgoKUgoKUkpSCgvySlIKCgoK4goCCAAgIgpSCgrimgoKUgoKSgpSkgoK4hJKCgpSkgoKUggAICIIAECCSgoKCAA4aooKClIKCgpQ=", "124-135:1;194-196:1;207-209:2;253-258:1;268-273:1;300-306:1")]
+[assembly: GoPositionMap("net/http/internal/chunked_test.go", "chunked_test.cs", "AB0igpSCgoKCgpSAkraCgoKClICSABEIlIKCgoKClIKCgoKUgoLcgoKKwoKCgpSCgoKClIKCpoKCyoKCgoKClIL6goKUgoKCgoKClIKCgrKCgoKCgpSCpoIACQiCAAoggpSCgoKCpoIACQyCqoKClJL8ooKSlIKCgoKUgoKUkpSCgvySlIKCgoK4goCCAAgIgpSCgrimgoKUgoKSgpSkgoK4hJKCgpSkgoKUggAICIIAECCSgoKCAAwaooKClIKCgpQ=", "124-135:1;194-196:1;207-209:2;253-258:1;268-273:1;300-306:1")]
 // </GoSourcePositionMaps>
 
 namespace go.net.http;
+
+using static global::go.net.http.internal_internal_test_package;
 
 [GoPackage("internal")]
 public static partial class internal_internal_test_package
@@ -95,5 +100,15 @@ public static partial class internal_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(internal_internal_test_package.funcReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class internal_internal_testᴛfuncReader;
+[GoMethodHost(typeof(internal_internal_test_package.funcReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class internal_internal_testᴛfuncReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class internal_internal_testᴛfuncReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref funcReader r, slice<byte> p) => internal_internal_test_package.Read⁔(ref r, p);
+}
+// </MethodForwarders>

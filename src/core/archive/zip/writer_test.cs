@@ -82,48 +82,43 @@ internal static slice<WriteTest> writeTests = [
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object randReadFailedˢ = (@string)"rand.Read failed:"u8;
 
-public static void TestWriter(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var largeData = new slice<byte>((1 << 17));
-        var (_, errΔ1) = rand.Read(largeData); if (errΔ1 != nil) {
-            t.Fatal(randReadFailedˢ, errΔ1);
-        }
-        writeTests[1].Data = largeData;
-        defer(() => {
-            writeTests[1].Data = default;
-        }, ref ᒐ);
-
-        // write a zip file
-        var buf = @new<bytes.Buffer>();
-        var w = NewWriter(new zip_test_package.bytes_BufferжWriter(buf));
-
-        foreach (var (_, vᴛ1) in range(writeTests)) {
-            ref var wt = ref heap(new WriteTest(), out var Ꮡwt);
-            wt = vᴛ1;
-
-            testCreate(t, w, Ꮡwt);
-        }
-
-        var errΔ2 = w.Close(); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
-
-        // read it back
-        var (r, err) = NewReader(new zip_test_package.bytes_ReaderжReaderAt(bytes.NewReader(buf.Bytes())), (int64)buf.Len());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        foreach (var (i, vᴛ2) in range(writeTests)) {
-            ref var wt = ref heap(new WriteTest(), out var Ꮡwt);
-            wt = vᴛ2;
-
-            testReadFile(t, r.File[i], Ꮡwt);
-        }
+public static void TestWriter(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var largeData = new slice<byte>((1 << 17));
+    var (_, errΔ1) = rand.Read(largeData); if (errΔ1 != nil) {
+        t.Fatal(randReadFailedˢ, errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    writeTests[1].Data = largeData;
+    defer([GoFunc("TestWriter.func1")] () => {
+        writeTests[1].Data = default;
+    }, ref ᒐ);
+
+    // write a zip file
+    var buf = @new<bytes.Buffer>();
+    var w = NewWriter(new zip_test_package.bytes_BufferжWriter(buf));
+
+    foreach (var (_, vᴛ1) in range(writeTests)) {
+        ref var wt = ref heap(new WriteTest(), out var Ꮡwt);
+        wt = vᴛ1;
+
+        testCreate(t, w, Ꮡwt);
+    }
+
+    var errΔ2 = w.Close(); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+
+    // read it back
+    var (r, err) = NewReader(new zip_test_package.bytes_ReaderжReaderAt(bytes.NewReader(buf.Bytes())), (int64)buf.Len());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    foreach (var (i, vᴛ2) in range(writeTests)) {
+        ref var wt = ref heap(new WriteTest(), out var Ꮡwt);
+        wt = vᴛ2;
+
+        testReadFile(t, r.File[i], Ꮡwt);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestWriterComment_tests /*dyn*/ {
     internal @string comment;
@@ -291,51 +286,46 @@ public static void TestWriterTime(ж<testing.T> t) {
     }
 }
 
-public static void TestWriterOffset(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var largeData = new slice<byte>((1 << 17));
-        var (_, errΔ1) = rand.Read(largeData); if (errΔ1 != nil) {
-            t.Fatal(randReadFailedˢ, errΔ1);
-        }
-        writeTests[1].Data = largeData;
-        defer(() => {
-            writeTests[1].Data = default;
-        }, ref ᒐ);
-
-        // write a zip file
-        var buf = @new<bytes.Buffer>();
-        var existingData = slice<byte>([1, 2, 3, 1, 2, 3, 1, 2, 3]);
-        var (n, _) = buf.Write(existingData);
-        var w = NewWriter(new zip_test_package.bytes_BufferжWriter(buf));
-        w.SetOffset((int64)n);
-
-        foreach (var (_, vᴛ1) in range(writeTests)) {
-            ref var wt = ref heap(new WriteTest(), out var Ꮡwt);
-            wt = vᴛ1;
-
-            testCreate(t, w, Ꮡwt);
-        }
-
-        var errΔ2 = w.Close(); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
-
-        // read it back
-        var (r, err) = NewReader(new zip_test_package.bytes_ReaderжReaderAt(bytes.NewReader(buf.Bytes())), (int64)buf.Len());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        foreach (var (i, vᴛ2) in range(writeTests)) {
-            ref var wt = ref heap(new WriteTest(), out var Ꮡwt);
-            wt = vᴛ2;
-
-            testReadFile(t, r.File[i], Ꮡwt);
-        }
+public static void TestWriterOffset(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var largeData = new slice<byte>((1 << 17));
+    var (_, errΔ1) = rand.Read(largeData); if (errΔ1 != nil) {
+        t.Fatal(randReadFailedˢ, errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    writeTests[1].Data = largeData;
+    defer([GoFunc("TestWriterOffset.func1")] () => {
+        writeTests[1].Data = default;
+    }, ref ᒐ);
+
+    // write a zip file
+    var buf = @new<bytes.Buffer>();
+    var existingData = slice<byte>([1, 2, 3, 1, 2, 3, 1, 2, 3]);
+    var (n, _) = buf.Write(existingData);
+    var w = NewWriter(new zip_test_package.bytes_BufferжWriter(buf));
+    w.SetOffset((int64)n);
+
+    foreach (var (_, vᴛ1) in range(writeTests)) {
+        ref var wt = ref heap(new WriteTest(), out var Ꮡwt);
+        wt = vᴛ1;
+
+        testCreate(t, w, Ꮡwt);
+    }
+
+    var errΔ2 = w.Close(); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+
+    // read it back
+    var (r, err) = NewReader(new zip_test_package.bytes_ReaderжReaderAt(bytes.NewReader(buf.Bytes())), (int64)buf.Len());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    foreach (var (i, vᴛ2) in range(writeTests)) {
+        ref var wt = ref heap(new WriteTest(), out var Ꮡwt);
+        wt = vᴛ2;
+
+        testReadFile(t, r.File[i], Ꮡwt);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooˢ => ref fooˢᵇ;
@@ -658,7 +648,7 @@ public static void BenchmarkCompressedZipGarbage(ж<testing.B> Ꮡb) {
     var bigBuf = bytes.Repeat(slice<byte>("a"u8), 1 << 20);
 
     var bigBufʗ1 = bigBuf;
-    void runOnce(ж<bytes.Buffer> buf) {
+    [GoFunc("BenchmarkCompressedZipGarbage.func1")] void runOnce(ж<bytes.Buffer> buf) {
         buf.Reset();
         var zw = NewWriter(new zip_test_package.bytes_BufferжWriter(buf));
         for (nint j = 0; j < 3; j++) {
@@ -679,7 +669,7 @@ public static void BenchmarkCompressedZipGarbage(ж<testing.B> Ꮡb) {
     b.ResetTimer();
 
     var runOnceʗ1 = runOnce;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkCompressedZipGarbage.func2")] (ж<testing.PB> pb) => {
         ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
         while (pb.Next()) {
             runOnceʗ1(Ꮡbuf);

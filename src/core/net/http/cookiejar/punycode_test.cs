@@ -11,7 +11,7 @@ partial class cookiejar_internal_test_package {
 partial struct punycodeTestCasesᴛ1 /*dyn*/ {
     internal @string s, encoded;
 }
-internal static array<punycodeTestCasesᴛ1> punycodeTestCases = new punycodeTestCasesᴛ1[]{
+internal static array<punycodeTestCasesᴛ1> punycodeTestCases = array<punycodeTestCasesᴛ1>([
     new("", ""),
     new("-", "--"),
     new("-a", "-a-"),
@@ -121,7 +121,7 @@ internal static array<punycodeTestCasesᴛ1> punycodeTestCases = new punycodeTes
         "\u002D\u003E\u0020\u0024\u0031\u002E\u0030\u0030\u0020"u8 + "\u003C\u002D"u8,
         "-> $1.00 <--"
     )
-}.array();
+]);
 
 public static void TestPunycode(ж<testing.T> t) {
     foreach (var (_, tc) in range(punycodeTestCases.ΔRangeSnapshot())) {

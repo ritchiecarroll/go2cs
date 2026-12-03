@@ -31,7 +31,7 @@ internal static partial void testWaitGroup(ж<Δtesting.T> t, ж<Δsync.WaitGrou
     var exited = new channel<bool>(n);
     for (nint i = 0; i != n; i++) {
         var exitedʗ1 = exited;
-        goǃ(() => {
+        goǃ([GoFunc("testWaitGroup.func1")] () => {
             wg1.Done();
             wg2.Wait();
             exitedʗ1.ᐸꟷ(true);
@@ -40,7 +40,7 @@ internal static partial void testWaitGroup(ж<Δtesting.T> t, ж<Δsync.WaitGrou
     wg1.Wait();
     for (nint i = 0; i != n; i++) {
         var exitedᴛ1 = exited;
-        switch (trySelect(ᐸꟷ(exitedᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(exitedᴛ1, ꓸꓸꓸ))) {
         case 0 when exitedᴛ1.ꟷᐳ(out _): {
             t.Fatal(waitGroupReleasedGroupˢ);
             break;
@@ -68,24 +68,19 @@ public static void TestWaitGroup(ж<Δtesting.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object shouldPanicˢ = (@string)"Should panic"u8;
 
-public static void TestWaitGroupMisuse(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var err = recover();
-            if (!AreEqual(err, (@string)("sync: negative WaitGroup counter"))) {
-                t.Fatalf("Unexpected panic: %#v", err);
-            }
-        }, ref ᒐ);
-        var wg = Ꮡ(new WaitGroup());
-        wg.Add(1);
-        wg.Done();
-        wg.Done();
-        t.Fatal(shouldPanicˢ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestWaitGroupMisuse(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestWaitGroupMisuse.func1")] () => {
+        var err = recover();
+        if (!AreEqual(err, (@string)("sync: negative WaitGroup counter"))) {
+            t.Fatalf("Unexpected panic: %#v", err);
+        }
+    }, ref ᒐ);
+    var wg = Ꮡ(new WaitGroup());
+    wg.Add(1);
+    wg.Done();
+    wg.Done();
+    t.Fatal(shouldPanicˢ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object spuriousWakeupFromWaitˢ = (@string)"Spurious wakeup from Wait"u8;
@@ -99,7 +94,7 @@ public static partial void TestWaitGroupRace(ж<Δtesting.T> t) {
         wg.Add(1);
         var nʗ1 = n;
         var wgʗ1 = wg;
-        goǃ(() => {
+        goǃ([GoFunc("TestWaitGroupRace.func1")] () => {
             atomic.AddInt32(nʗ1, 1);
             wgʗ1.Done();
         });
@@ -107,7 +102,7 @@ public static partial void TestWaitGroupRace(ж<Δtesting.T> t) {
         wg.Add(1);
         var nʗ2 = n;
         var wgʗ2 = wg;
-        goǃ(() => {
+        goǃ([GoFunc("TestWaitGroupRace.func2")] () => {
             atomic.AddInt32(nʗ2, 1);
             wgʗ2.Done();
         });
@@ -127,7 +122,7 @@ internal partial struct TestWaitGroupAlign_X /*dyn*/ {
 public static partial void TestWaitGroupAlign(ж<Δtesting.T> t) {
     ref var x = ref heap(new TestWaitGroupAlign_X(), out var Ꮡx);
     Ꮡx.Ꮡwg.Add(1);
-    goǃ((ж<TestWaitGroupAlign_X> xΔ1) => {
+    goǃ([GoFunc("TestWaitGroupAlign.func1")] (ж<TestWaitGroupAlign_X> xΔ1) => {
         xΔ1.Ꮡwg.Done();
     }, Ꮡx);
     Ꮡx.Ꮡwg.Wait();
@@ -136,7 +131,7 @@ public static partial void TestWaitGroupAlign(ж<Δtesting.T> t) {
 public static void TestWaitGroupGo(ж<Δtesting.T> t) {
     var wg = Ꮡ(new WaitGroup());
     nint i = default;
-    wg.Go(() => {
+    wg.Go([GoFunc("TestWaitGroupGo.func1")] () => {
         i++;
     });
     wg.Wait();
@@ -172,7 +167,7 @@ public static void TestIssue76126(ж<Δtesting.T> t) {
         return;
     }
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-    Ꮡwg.Go(() => {
+    Ꮡwg.Go([GoFunc("TestIssue76126.func1")] () => {
         throw panic("test");
     });
     Ꮡwg.Wait();                   // process should terminate here
@@ -185,7 +180,7 @@ internal partial struct BenchmarkWaitGroupUncontended_PaddedWaitGroup /*dyn*/ {
 }
 
 public static void BenchmarkWaitGroupUncontended(ж<Δtesting.B> b) {
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkWaitGroupUncontended.func1")] (ж<Δtesting.PB> pb) => {
         ref var wg = ref heap(new BenchmarkWaitGroupUncontended_PaddedWaitGroup(), out var Ꮡwg);
         while (pb.Next()) {
             Ꮡwg.of(BenchmarkWaitGroupUncontended_PaddedWaitGroup.ᏑWaitGroup).Add(1);
@@ -197,7 +192,7 @@ public static void BenchmarkWaitGroupUncontended(ж<Δtesting.B> b) {
 
 internal static void benchmarkWaitGroupAddDone(ж<Δtesting.B> b, nint localWork) {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("benchmarkWaitGroupAddDone.func1")] (ж<Δtesting.PB> pb) => {
         nint foo = 0;
         while (pb.Next()) {
             Ꮡwg.Add(1);
@@ -221,7 +216,7 @@ public static void BenchmarkWaitGroupAddDoneWork(ж<Δtesting.B> b) {
 
 internal static void benchmarkWaitGroupWait(ж<Δtesting.B> b, nint localWork) {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("benchmarkWaitGroupWait.func1")] (ж<Δtesting.PB> pb) => {
         nint foo = 0;
         while (pb.Next()) {
             Ꮡwg.Wait();
@@ -246,11 +241,11 @@ public static void BenchmarkWaitGroupActuallyWait(ж<Δtesting.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     b.ReportAllocs();
-    Ꮡb.RunParallel([MethodImpl(MethodImplOptions.NoInlining)] (ж<Δtesting.PB> pb) => {
+    Ꮡb.RunParallel([MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkWaitGroupActuallyWait.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
             Ꮡwg.Add(1);
-            goǃ(() => {
+            goǃ([GoFunc("BenchmarkWaitGroupActuallyWait.func1.1")] () => {
                 Ꮡwg.Done();
             });
             Ꮡwg.Wait();

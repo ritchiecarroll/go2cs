@@ -16,8 +16,10 @@ partial class flate_internal_test_package {
 public static void TestNlitOutOfRange(ж<testing.T> t) {
     // Trying to decode this bogus flate data, which has a Huffman table
     // with nlit=288, should not panic.
-    io.Copy(io.Discard, NewReader(new flate_test_package.strings_ReaderжReader(strings.NewReader(
-        ((@string)(new byte[]{0xfc, 0xfe, 0x36, 0xe7, 0x5e, 0x1c, 0xef, 0xb3, 0x55, 0x58, 0x77, 0xb6, 0x56, 0xb5, 0x43, 0xf4})) + ((@string)(new byte[]{0x6f, 0xf2, 0xd2, 0xe6, 0x3d, 0x99, 0xa0, 0x85, 0x8c, 0x48, 0xeb, 0xf8, 0xda, 0x83, 0x04, 0x2a})) + ((@string)(new byte[]{0x75, 0xc4, 0xf8, 0x0f, 0x12, 0x11, 0xb9, 0xb4, 0x4b, 0x09, 0xa0, 0xbe, 0x8b, 0x91, 0x4c}))))));
+    var evalᴛ1 = strings.NewReader(
+        ((@string)(new byte[]{0xfc, 0xfe, 0x36, 0xe7, 0x5e, 0x1c, 0xef, 0xb3, 0x55, 0x58, 0x77, 0xb6, 0x56, 0xb5, 0x43, 0xf4})) + ((@string)(new byte[]{0x6f, 0xf2, 0xd2, 0xe6, 0x3d, 0x99, 0xa0, 0x85, 0x8c, 0x48, 0xeb, 0xf8, 0xda, 0x83, 0x04, 0x2a})) + ((@string)(new byte[]{0x75, 0xc4, 0xf8, 0x0f, 0x12, 0x11, 0xb9, 0xb4, 0x4b, 0x09, 0xa0, 0xbe, 0x8b, 0x91, 0x4c})));
+    var evalᴛ2 = NewReader(new flate_test_package.strings_ReaderжReader(evalᴛ1));
+    io.Copy(io.Discard, evalᴛ2);
 }
 
 partial struct suitesᴛ1 /*dyn*/ {
@@ -33,7 +35,7 @@ internal static slice<suitesᴛ1> suites = [
 ];
 
 public static void BenchmarkDecode(ж<testing.B> b) {
-    doBench(b, (ж<testing.B> bΔ1, slice<byte> buf0, nint level, nint n) => {
+    doBench(b, [GoFunc("BenchmarkDecode.func1")] (ж<testing.B> bΔ1, slice<byte> buf0, nint level, nint n) => {
         bΔ1.ReportAllocs();
         bΔ1.StopTimer();
         bΔ1.SetBytes((int64)n);
@@ -55,7 +57,9 @@ public static void BenchmarkDecode(ж<testing.B> b) {
         runtime.GC();
         bΔ1.StartTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
-            io.Copy(io.Discard, NewReader(new flate_test_package.bytes_Readerжio_Reader(bytes.NewReader(buf1))));
+            var evalᴛ1 = bytes.NewReader(buf1);
+            var evalᴛ2 = NewReader(new flate_test_package.bytes_Readerжio_Reader(evalᴛ1));
+            io.Copy(io.Discard, evalᴛ2);
         }
     });
 }
@@ -101,7 +105,7 @@ internal static void doBench(ж<testing.B> b, Action<ж<testing.B>, slice<byte>,
                 var bufʗ1 = buf;
                 var lʗ1 = l;
                 var sʗ1 = s;
-                b.Run(suite.name + "/"u8 + l.name + "/"u8 + s.name, (ж<testing.B> bΔ1) => {
+                b.Run(suite.name + "/"u8 + l.name + "/"u8 + s.name, [GoFunc("doBench.func1")] (ж<testing.B> bΔ1) => {
                     f(bΔ1, bufʗ1, lʗ1.level, sʗ1.n);
                 });
             }

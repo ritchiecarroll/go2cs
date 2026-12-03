@@ -10,7 +10,7 @@ using encoding;
 using hpke = go.crypto.hpke_package;
 using static go.crypto.tls_package;
 using vendor.golang.org.x.crypto;
-using ꓸꓸꓸuint16 = Span<uint16>;
+using ꓸꓸꓸuint16 = variadic<uint16>;
 
 partial class tls_internal_test_package {
 
@@ -72,28 +72,29 @@ public static void TestDecodeInnerClientHelloOuterExtensions(ж<testing.T> t) {
         supportedCurves: [CurveP256],
         encryptedClientHello: [(byte)innerECHExt]
     ));
-    outer.original = mustMarshal(t, new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(outer));
+    var evalᴛ1 = mustMarshal(t, new global::go.crypto.tls_package.clientHelloMsgжhandshakeMessage(outer));
+    outer.original = evalᴛ1;
 
-    slice<byte> encodeInner(Action<ж<cryptobyte.Builder>> buildExts) {
+    [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func1")] slice<byte> encodeInner(Action<ж<cryptobyte.Builder>> buildExts) {
         ref var b = ref heap(new cryptobyte.Builder(), out var Ꮡb);
         b.AddUint16(VersionTLS12);
         b.AddBytes(new slice<byte>(32));
         b.AddUint8(0);
-        Ꮡb.AddUint16LengthPrefixed((ж<cryptobyte.Builder> bΔ1) => {
+        Ꮡb.AddUint16LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func1.1")] (ж<cryptobyte.Builder> bΔ1) => {
             bΔ1.AddUint16(TLS_AES_128_GCM_SHA256);
         });
-        Ꮡb.AddUint8LengthPrefixed((ж<cryptobyte.Builder> bΔ2) => {
+        Ꮡb.AddUint8LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func1.2")] (ж<cryptobyte.Builder> bΔ2) => {
             bΔ2.AddUint8(compressionNone);
         });
-        Ꮡb.AddUint16LengthPrefixed((ж<cryptobyte.Builder> bΔ3) => {
+        Ꮡb.AddUint16LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func1.3")] (ж<cryptobyte.Builder> bΔ3) => {
             buildExts(bΔ3);
             bΔ3.AddUint16(extensionEncryptedClientHello);
-            bΔ3.AddUint16LengthPrefixed((ж<cryptobyte.Builder> bΔ4) => {
+            bΔ3.AddUint16LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func1.3.1")] (ж<cryptobyte.Builder> bΔ4) => {
                 bΔ4.AddUint8((uint8)innerECHExt);
             });
             bΔ3.AddUint16(extensionSupportedVersions);
-            bΔ3.AddUint16LengthPrefixed((ж<cryptobyte.Builder> bΔ5) => {
-                bΔ5.AddUint8LengthPrefixed((ж<cryptobyte.Builder> bΔ6) => {
+            bΔ3.AddUint16LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func1.3.2")] (ж<cryptobyte.Builder> bΔ5) => {
+                bΔ5.AddUint8LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func1.3.2.1")] (ж<cryptobyte.Builder> bΔ6) => {
                     bΔ6.AddUint16(VersionTLS13);
                 });
             });
@@ -101,13 +102,13 @@ public static void TestDecodeInnerClientHelloOuterExtensions(ж<testing.T> t) {
         return b.BytesOrPanic();
     }
 
-    void outerExts(ж<cryptobyte.Builder> b, params ꓸꓸꓸuint16 extTypesʗp) {
+    [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func2")] void outerExts(ж<cryptobyte.Builder> b, params ꓸꓸꓸuint16 extTypesʗp) {
         var extTypes = extTypesʗp.slice();
         b.AddUint16(extensionECHOuterExtensions);
         var extTypesʗ1 = extTypes;
-        b.AddUint16LengthPrefixed((ж<cryptobyte.Builder> bΔ1) => {
+        b.AddUint16LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func2.1")] (ж<cryptobyte.Builder> bΔ1) => {
             var extTypesʗ2 = extTypesʗ1;
-            bΔ1.AddUint8LengthPrefixed((ж<cryptobyte.Builder> bΔ2) => {
+            bΔ1.AddUint8LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func2.1.1")] (ж<cryptobyte.Builder> bΔ2) => {
                 foreach (var (_, extType) in range(extTypesʗ2)) {
                     bΔ2.AddUint16(extType);
                 }
@@ -126,37 +127,37 @@ public static void TestDecodeInnerClientHelloOuterExtensions(ж<testing.T> t) {
             var outerExtsʗ5 = outerExts;
 
 
-    foreach (var (_, vᴛ1) in range(slice<TestDecodeInnerClientHelloOuterExtensions_type>([
+    foreach (var (_, vᴛ1) in range(new TestDecodeInnerClientHelloOuterExtensions_type[]{
         new(
             name: "valid order",
-            buildExts: (ж<cryptobyte.Builder> b) => {
+            buildExts: [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func3")] (ж<cryptobyte.Builder> b) => {
                 outerExtsʗ1(b, extensionStatusRequest, extensionSupportedCurves);
             }
         ),
         new(
             name: "duplicate reference",
-            buildExts: (ж<cryptobyte.Builder> b) => {
+            buildExts: [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func4")] (ж<cryptobyte.Builder> b) => {
                 outerExtsʗ2(b, extensionStatusRequest, extensionStatusRequest);
             },
             wantErr: "tls: invalid outer extensions"
         ),
         new(
             name: "references encrypted_client_hello",
-            buildExts: (ж<cryptobyte.Builder> b) => {
+            buildExts: [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func5")] (ж<cryptobyte.Builder> b) => {
                 outerExtsʗ3(b, extensionEncryptedClientHello);
             },
             wantErr: "tls: invalid outer extensions"
         ),
         new(
             name: "references ech_outer_extensions",
-            buildExts: (ж<cryptobyte.Builder> b) => {
+            buildExts: [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func6")] (ж<cryptobyte.Builder> b) => {
                 outerExtsʗ4(b, extensionECHOuterExtensions);
             },
             wantErr: "tls: invalid outer extensions"
         ),
         new(
             name: "multiple ech_outer_extensions",
-            buildExts: (ж<cryptobyte.Builder> b) => {
+            buildExts: [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func7")] (ж<cryptobyte.Builder> b) => {
                 outerExtsʗ5(b, extensionStatusRequest);
                 outerExtsʗ5(b, extensionSupportedCurves);
             },
@@ -164,10 +165,10 @@ public static void TestDecodeInnerClientHelloOuterExtensions(ж<testing.T> t) {
         ),
         new(
             name: "odd-length reference list",
-            buildExts: (ж<cryptobyte.Builder> b) => {
+            buildExts: [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func8")] (ж<cryptobyte.Builder> b) => {
                 b.AddUint16(extensionECHOuterExtensions);
-                b.AddUint16LengthPrefixed((ж<cryptobyte.Builder> bΔ1) => {
-                    bΔ1.AddUint8LengthPrefixed((ж<cryptobyte.Builder> bΔ2) => {
+                b.AddUint16LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func8.1")] (ж<cryptobyte.Builder> bΔ1) => {
+                    bΔ1.AddUint8LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func8.1.1")] (ж<cryptobyte.Builder> bΔ2) => {
                         bΔ2.AddUint8(0);
                     });
                 });
@@ -176,22 +177,22 @@ public static void TestDecodeInnerClientHelloOuterExtensions(ж<testing.T> t) {
         ),
         new(
             name: "empty reference list",
-            buildExts: (ж<cryptobyte.Builder> b) => {
+            buildExts: [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func9")] (ж<cryptobyte.Builder> b) => {
                 b.AddUint16(extensionECHOuterExtensions);
-                b.AddUint16LengthPrefixed((ж<cryptobyte.Builder> bΔ1) => {
+                b.AddUint16LengthPrefixed([GoFunc("TestDecodeInnerClientHelloOuterExtensions.func9.1")] (ж<cryptobyte.Builder> bΔ1) => {
                     bΔ1.AddUint8(0);
                 });
             },
             wantErr: "tls: invalid inner client hello"
         )
-    ]))) {
+    }.slice())) {
         ref var tc = ref heap(new TestDecodeInnerClientHelloOuterExtensions_type(), out var Ꮡtc);
         tc = vᴛ1;
 
         var encodeInnerʗ1 = encodeInner;
         var outerʗ1 = outer;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestDecodeInnerClientHelloOuterExtensions.func10")] (ж<testing.T> tΔ1) => {
             var encoded = encodeInnerʗ1(tcʗ1.buildExts);
             var (_, err) = decodeInnerClientHello(outerʗ1, encoded);
             if (tcʗ1.wantErr == ""u8) {

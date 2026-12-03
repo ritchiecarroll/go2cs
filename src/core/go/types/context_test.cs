@@ -31,9 +31,7 @@ public static void TestContextHashCollisions(ж<testing.T> t) {
     // Create some distinct origin types. nullaryP and nullaryQ have no
     // parameters and are identical (but have different type parameter names).
     // unaryP has a parameter.
-    global::go.go.types_package.Type nullaryP = default;
-    global::go.go.types_package.Type nullaryQ = default;
-    global::go.go.types_package.Type unaryP = default;
+    global::go.go.types_package.Type nullaryP = default, nullaryQ = default, unaryP = default;
     {
         // type nullaryP = func[P any]()
         var tparam = NewTypeParam(NewTypeName(nopos, nil, "P", default), new global::go.go.types_package.InterfaceжType(ᏑemptyInterface));

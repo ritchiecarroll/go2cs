@@ -101,7 +101,7 @@ public static void TestParseComplex(ж<testing.T> t) {
         new("+99", 99D, default),
         new("-99", -99D, default),
         new("+1i", 1D.i(), default),
-        new("-1i", -1D.i(), default),
+        new("-1i", /* -1i */ (-1D).i(), default),
         new("+3+1i", 3D + 1D.i(), default),
         new("30+3i", 30D + 3D.i(), default),
         new("+3e+3-3e+3i", 3000D + -3000D.i(), default),
@@ -219,7 +219,7 @@ public static void TestParseComplexIncorrectBitSize(ж<testing.T> t) {
             t.Fatalf("ParseComplex(%q, %d) gave error %s", s, bitSize, err);
         }
         if (c != want) {
-            t.Fatalf("ParseComplex(%q, %d) = %g (expected %g)", s, bitSize, c, want);
+            t.Fatalf("ParseComplex(%q, %d) = %g (expected %g)", s, bitSize, c, (complex128)(want));
         }
     }
 }

@@ -240,78 +240,73 @@ private static readonly @string pclinetestSˢᵇ = "pclinetest.s"u8;
 internal static ref readonly @string mainPcfromlineˢ => ref mainPcfromlineˢᵇ;
 private static readonly @string mainPcfromlineˢᵇ = "main.pcfromline"u8;
 
-public static void TestPCLine(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        dotest(t);
-        defer(endtest, ref ᒐ);
+public static void TestPCLine(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    dotest(t);
+    defer(endtest, ref ᒐ);
 
-        var (f, tab) = crack(pclinetestBinary, t);
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        var text = f.Section(textˢ);
-        var (textdat, err) = text.Data();
-        if (err != nil) {
-            t.Fatalf("reading .text: %v", err);
+    var (f, tab) = crack(pclinetestBinary, t);
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    var text = f.Section(textˢ);
+    var (textdat, err) = text.Data();
+    if (err != nil) {
+        t.Fatalf("reading .text: %v", err);
+    }
+
+    // Test PCToLine
+    var sym = tab.LookupFunc(mainLinefrompcˢ);
+    nint wantLine = 0;
+    for (var pc = sym.Entry; pc < sym.End; pc++) {
+        var offΔ1 = pc - text.Addr; // TODO(rsc): should not need off; bug in 8g
+        if (textdat[offΔ1] == 255) {
+            break;
         }
-
-        // Test PCToLine
-        var sym = tab.LookupFunc(mainLinefrompcˢ);
-        nint wantLine = 0;
-        for (var pc = sym.Entry; pc < sym.End; pc++) {
-            var offΔ1 = pc - text.Addr; // TODO(rsc): should not need off; bug in 8g
-            if (textdat[offΔ1] == 255) {
-                break;
-            }
-            wantLine += (nint)textdat[offΔ1];
-            t.Logf("off is %d %#x (max %d)", offΔ1, textdat[offΔ1], sym.End - pc);
-            var (@file, line, fn) = tab.PCToLine(pc);
-            if (fn == nil) {
-                t.Errorf("failed to get line of PC %#x", pc);
-            } else if (!strings.HasSuffix(@file, pclinetestSˢ) || line != wantLine || fn != sym) {
-                t.Errorf("PCToLine(%#x) = %s:%d (%s), want %s:%d (%s)", pc, @file, line, fn.Name, pclinetestSˢ, wantLine, sym.Name);
-            }
-        }
-
-        // Test LineToPC
-        sym = tab.LookupFunc(mainPcfromlineˢ);
-        nint lookupline = -1;
-        wantLine = 0;
-        var off = (uint64)0; // TODO(rsc): should not need off; bug in 8g
-        for (var pc = sym.Value.Value; pc < sym.End; pc += 2 + (uint64)textdat[off]) {
-            var (@file, line, fn) = tab.PCToLine(pc);
-            off = pc - text.Addr;
-            if (textdat[off] == 255) {
-                break;
-            }
-            wantLine += (nint)textdat[off];
-            if (line != wantLine) {
-                t.Errorf("expected line %d at PC %#x in pcfromline, got %d", wantLine, pc, line);
-                off = pc + 1 - text.Addr;
-                continue;
-            }
-            if (lookupline == -1) {
-                lookupline = line;
-            }
-            for (; lookupline <= line; lookupline++) {
-                var (pc2, fn2, errΔ1) = tab.LineToPC(@file, lookupline);
-                if (lookupline != line) {
-                    // Should be nothing on this line
-                    if (errΔ1 == nil) {
-                        t.Errorf("expected no PC at line %d, got %#x (%s)", lookupline, pc2, fn2.Name);
-                    }
-                } else if (errΔ1 != nil) {
-                    t.Errorf("failed to get PC of line %d: %s", lookupline, errΔ1);
-                } else if (pc != pc2) {
-                    t.Errorf("expected PC %#x (%s) at line %d, got PC %#x (%s)", pc, fn.Name, line, pc2, fn2.Name);
-                }
-            }
-            off = pc + 1 - text.Addr;
+        wantLine += (nint)textdat[offΔ1];
+        t.Logf("off is %d %#x (max %d)", offΔ1, textdat[offΔ1], sym.End - pc);
+        var (@file, line, fn) = tab.PCToLine(pc);
+        if (fn == nil) {
+            t.Errorf("failed to get line of PC %#x", pc);
+        } else if (!strings.HasSuffix(@file, pclinetestSˢ) || line != wantLine || fn != sym) {
+            t.Errorf("PCToLine(%#x) = %s:%d (%s), want %s:%d (%s)", pc, @file, line, fn.Name, pclinetestSˢ, wantLine, sym.Name);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Test LineToPC
+    sym = tab.LookupFunc(mainPcfromlineˢ);
+    nint lookupline = -1;
+    wantLine = 0;
+    var off = (uint64)0; // TODO(rsc): should not need off; bug in 8g
+    for (var pc = sym.Value.Value; pc < sym.End; pc += 2 + (uint64)textdat[off]) {
+        var (@file, line, fn) = tab.PCToLine(pc);
+        off = pc - text.Addr;
+        if (textdat[off] == 255) {
+            break;
+        }
+        wantLine += (nint)textdat[off];
+        if (line != wantLine) {
+            t.Errorf("expected line %d at PC %#x in pcfromline, got %d", wantLine, pc, line);
+            off = pc + 1 - text.Addr;
+            continue;
+        }
+        if (lookupline == -1) {
+            lookupline = line;
+        }
+        for (; lookupline <= line; lookupline++) {
+            var (pc2, fn2, errΔ1) = tab.LineToPC(@file, lookupline);
+            if (lookupline != line) {
+                // Should be nothing on this line
+                if (errΔ1 == nil) {
+                    t.Errorf("expected no PC at line %d, got %#x (%s)", lookupline, pc2, fn2.Name);
+                }
+            } else if (errΔ1 != nil) {
+                t.Errorf("failed to get PC of line %d: %s", lookupline, errΔ1);
+            } else if (pc != pc2) {
+                t.Errorf("expected PC %#x (%s) at line %d, got PC %#x (%s)", pc, fn.Name, line, pc2, fn2.Name);
+            }
+        }
+        off = pc + 1 - text.Addr;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object notRelevantToGo12Symbolˢ2 = (@string)"not relevant to Go 1.2+ symbol table"u8;
@@ -410,7 +405,7 @@ public static void Benchmark115(ж<testing.B> b) {
     const uint64 textStart = 0x1001000;
 
     var datʗ1 = dat;
-    b.Run(newLineTableˢ, (ж<testing.B> bΔ1) => {
+    b.Run(newLineTableˢ, [GoFunc("Benchmark115.func1")] (ж<testing.B> bΔ1) => {
         bΔ1.ReportAllocs();
         for (nint i = 0; i < (~bΔ1).N; i++) {
             sinkLineTable = NewLineTable(datʗ1, textStart);
@@ -419,7 +414,7 @@ public static void Benchmark115(ж<testing.B> b) {
 
     var pcln = NewLineTable(dat, textStart);
     var pclnʗ1 = pcln;
-    b.Run(newTableˢ, (ж<testing.B> bΔ2) => {
+    b.Run(newTableˢ, [GoFunc("Benchmark115.func2")] (ж<testing.B> bΔ2) => {
         bΔ2.ReportAllocs();
         for (nint i = 0; i < (~bΔ2).N; i++) {
             error errΔ1 = default;
@@ -438,7 +433,7 @@ public static void Benchmark115(ж<testing.B> b) {
 
     var pclnʗ2 = pcln;
     var tabʗ1 = tab;
-    b.Run(lineToPCˢ, (ж<testing.B> bΔ3) => {
+    b.Run(lineToPCˢ, [GoFunc("Benchmark115.func3")] (ж<testing.B> bΔ3) => {
         bΔ3.ReportAllocs();
         for (nint i = 0; i < (~bΔ3).N; i++) {
             ж<global::go.debug.gosym_package.Func> f = default;
@@ -460,7 +455,7 @@ public static void Benchmark115(ж<testing.B> b) {
     });
 
     var tabʗ2 = tab;
-    b.Run(pcToLineˢ, (ж<testing.B> bΔ4) => {
+    b.Run(pcToLineˢ, [GoFunc("Benchmark115.func4")] (ж<testing.B> bΔ4) => {
         bΔ4.ReportAllocs();
         for (nint i = 0; i < (~bΔ4).N; i++) {
             var (@file, line, fn) = tabʗ2.PCToLine(0x105c280);

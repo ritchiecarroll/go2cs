@@ -114,7 +114,7 @@ public static void TestReaderReusesReaderBuffer(ж<testing.T> t) {
     ref var encodedNotByteReader = ref heap<TestReaderReusesReaderBuffer_encodedNotByteReader>(new TestReaderReusesReaderBuffer_encodedNotByteReader(new flate_test_package.bytes_Readerжio_Reader(encodedReader)), out var ᏑencodedNotByteReader);
 
     var encodedNotByteReaderʗ1 = encodedNotByteReader;
-    t.Run(bufferIsReusedˢ, (ж<testing.T> tΔ1) => {
+    t.Run(bufferIsReusedˢ, [GoFunc("TestReaderReusesReaderBuffer.func1")] (ж<testing.T> tΔ1) => {
         var f = NewReader(encodedNotByteReaderʗ1)._<ж<global::go.compress.flate_package.decompressor>>();
         var (bufioR, ok) = f.r._<ж<bufio.Reader>>(ᐧ);
         if (!ok) {
@@ -127,7 +127,7 @@ public static void TestReaderReusesReaderBuffer(ж<testing.T> t) {
     });
     var encodedNotByteReaderʗ2 = encodedNotByteReader;
     var encodedReaderʗ1 = encodedReader;
-    t.Run("BufferIsNotReusedWhenGotByteReader", (ж<testing.T> tΔ2) => {
+    t.Run("BufferIsNotReusedWhenGotByteReader", [GoFunc("TestReaderReusesReaderBuffer.func2")] (ж<testing.T> tΔ2) => {
         var f = NewReader(encodedNotByteReaderʗ2)._<ж<global::go.compress.flate_package.decompressor>>();
         var (_, ok) = f.r._<ж<bufio.Reader>>(ᐧ); if (!ok) {
             tΔ2.Fatalf("bufio.Reader should be created");
@@ -139,8 +139,9 @@ public static void TestReaderReusesReaderBuffer(ж<testing.T> t) {
     });
     var encodedNotByteReaderʗ3 = encodedNotByteReader;
     var encodedReaderʗ2 = encodedReader;
-    t.Run("BufferIsCreatedAfterByteReader", (ж<testing.T> tΔ3) => {
-        foreach (var (i, r) in range(slice<io.Reader>([new flate_test_package.bytes_Readerжio_Reader(encodedReaderʗ2), new flate_test_package.bufio_ReaderжReader(bufio.NewReader(new flate_test_package.bytes_Readerжio_Reader(encodedReaderʗ2)))]))) {
+    t.Run("BufferIsCreatedAfterByteReader", [GoFunc("TestReaderReusesReaderBuffer.func3")] (ж<testing.T> tΔ3) => {
+        var evalᴛ1 = bufio.NewReader(new flate_test_package.bytes_Readerжio_Reader(encodedReaderʗ2));
+        foreach (var (i, r) in range(slice<io.Reader>([new flate_test_package.bytes_Readerжio_Reader(encodedReaderʗ2), new flate_test_package.bufio_ReaderжReader(evalᴛ1)]))) {
             var f = NewReader(r)._<ж<global::go.compress.flate_package.decompressor>>();
             if (!AreEqual(f.r, r)) {
                 tΔ3.Fatalf("provided io.ByteReader should be used directly, i=%d", i);

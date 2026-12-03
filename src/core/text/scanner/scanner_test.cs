@@ -11,7 +11,6 @@ using testing = testing_package;
 using utf8 = go.unicode.utf8_package;
 using go.unicode;
 using static go.text.scanner_package;
-using static scanner_internal_test_package;
 
 partial class scanner_internal_test_package {
 
@@ -21,9 +20,7 @@ public partial struct StringReader {
     internal nint step;
 }
 
-} partial class scanner_internal_testᴛStringReader {
-
-public static (nint n, error err) Read(this ref StringReader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref StringReader r, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -36,8 +33,6 @@ public static (nint n, error err) Read(this ref StringReader r, slice<byte> p) {
     }
     return (n, err);
 }
-
-} partial class scanner_internal_test_package {
 
 internal static void readRuneSegments(ж<testing.T> t, slice<@string> segments) {
     @string got = ""u8;
@@ -314,19 +309,23 @@ private static readonly @string wantᶜᵇ = "exponent has no digits"u8;
 public static void TestInvalidExponent(ж<testing.T> t) {
     @string src = srcᶜ;
     var s = @new<global::go.text.scanner_package.Scanner>().Init(new scanner_test_package.strings_ReaderжReader(strings.NewReader(src)));
-    s.Error = (ж<global::go.text.scanner_package.Scanner> sΔ1, @string msg) => {
+    s.Error = [GoFunc("TestInvalidExponent.func1")] (ж<global::go.text.scanner_package.Scanner> sΔ1, @string msg) => {
         @string want = wantᶜ;
         if (msg != want) {
-            t.Errorf("%s: got error %q; want %q", sΔ1.TokenText(), msg, want);
+            var evalᴛ1 = sΔ1.TokenText();
+            t.Errorf("%s: got error %q; want %q", evalᴛ1, msg, want);
         }
     };
     checkTokErr(t, s, 1, Float, "1.5e");
     checkTokErr(t, s, 1, Float, "1.5E");
     checkTokErr(t, s, 1, Float, "1e+");
     checkTokErr(t, s, 1, Float, "1e-");
-    checkTok(t, s, 1, s.Scan(), Float, "1.5");
-    checkTok(t, s, 1, s.Scan(), Ident, "z");
-    checkTok(t, s, 1, s.Scan(), EOF, ""u8);
+    var evalᴛ2 = s.Scan();
+    checkTok(t, s, 1, evalᴛ2, Float, "1.5");
+    var evalᴛ3 = s.Scan();
+    checkTok(t, s, 1, evalᴛ3, Ident, "z");
+    var evalᴛ4 = s.Scan();
+    checkTok(t, s, 1, evalᴛ4, EOF, ""u8);
     if (s.ErrorCount != 4) {
         t.Errorf("%d errors, want 4", s.ErrorCount);
     }
@@ -423,7 +422,7 @@ public static void TestScanCustomIdent(ж<testing.T> t) {
     // ident = ( 'a' | 'b' ) { digit } .
     // digit = '0' .. '3' .
     // with a maximum length of 4
-    s.IsIdentRune = (rune ch, nint i) => i == 0 && (ch == 'a' || ch == 'b') || 0 < i && i < 4 && '0' <= ch && ch <= '3';
+    s.IsIdentRune = [GoFunc("TestScanCustomIdent.func1")] (rune ch, nint i) => i == 0 && (ch == 'a' || ch == 'b') || 0 < i && i < 4 && '0' <= ch && ch <= '3';
     checkTok(t, s, 1, s.Scan(), 'f', "f");
     checkTok(t, s, 1, s.Scan(), Ident, "a");
     checkTok(t, s, 1, s.Scan(), Ident, "a");
@@ -484,7 +483,7 @@ public static void TestScanWhitespace(ж<testing.T> t) {
 internal static void testError(ж<testing.T> t, @string src, @string pos, @string msg, rune tok) {
     var s = @new<global::go.text.scanner_package.Scanner>().Init(new scanner_test_package.strings_ReaderжReader(strings.NewReader(src)));
     var errorCalled = false;
-    s.Error = (ж<global::go.text.scanner_package.Scanner> sΔ1, @string m) => {
+    s.Error = [GoFunc("testError.func1")] (ж<global::go.text.scanner_package.Scanner> sΔ1, @string m) => {
         if (!errorCalled) {
             // only look at first error
             @string p = sΔ1.Pos().String(); if (p != pos) {
@@ -498,7 +497,9 @@ internal static void testError(ж<testing.T> t, @string src, @string pos, @strin
     };
     var tk = s.Scan();
     if (tk != tok) {
-        t.Errorf("tok = %s, want %s for %q", TokenString(tk), TokenString(tok), src);
+        var evalᴛ1 = TokenString(tk);
+        var evalᴛ2 = TokenString(tok);
+        t.Errorf("tok = %s, want %s for %q", evalᴛ1, evalᴛ2, src);
     }
     if (!errorCalled) {
         t.Errorf("error handler not called for %q", src);
@@ -511,10 +512,6 @@ internal static void testError(ж<testing.T> t, @string src, @string pos, @strin
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string input11ˢ => ref input11ˢᵇ;
 private static readonly @string input11ˢᵇ = "<input>:1:1"u8;
-internal static ref readonly @string invalidCharacterNulˢ => ref invalidCharacterNulˢᵇ;
-private static readonly @string invalidCharacterNulˢᵇ = "invalid character NUL"u8;
-internal static ref readonly @string invalidUtf8Encodingˢ => ref invalidUtf8Encodingˢᵇ;
-private static readonly @string invalidUtf8Encodingˢᵇ = "invalid UTF-8 encoding"u8;
 internal static ref readonly @string input12ˢ => ref input12ˢᵇ;
 private static readonly @string input12ˢᵇ = "<input>:1:2"u8;
 internal static ref readonly @string input13ˢ => ref input13ˢᵇ;
@@ -523,8 +520,6 @@ internal static ref readonly @string input14ˢ => ref input14ˢᵇ;
 private static readonly @string input14ˢᵇ = "<input>:1:4"u8;
 internal static ref readonly @string input15ˢ => ref input15ˢᵇ;
 private static readonly @string input15ˢᵇ = "<input>:1:5"u8;
-internal static ref readonly @string invalidCharEscapeˢ => ref invalidCharEscapeˢᵇ;
-private static readonly @string invalidCharEscapeˢᵇ = "invalid char escape"u8;
 internal static ref readonly @string input16ˢ => ref input16ˢᵇ;
 private static readonly @string input16ˢᵇ = "<input>:1:6"u8;
 internal static ref readonly @string invalidDigit8InOctalˢ => ref invalidDigit8InOctalˢᵇ;
@@ -533,20 +528,12 @@ internal static ref readonly @string input19ˢ => ref input19ˢᵇ;
 private static readonly @string input19ˢᵇ = "<input>:1:9"u8;
 internal static ref readonly @string hexadecimalLiteralHasNoˢ => ref hexadecimalLiteralHasNoˢᵇ;
 private static readonly @string hexadecimalLiteralHasNoˢᵇ = "hexadecimal literal has no digits"u8;
-internal static ref readonly @string invalidCharLiteralˢ => ref invalidCharLiteralˢᵇ;
-private static readonly @string invalidCharLiteralˢᵇ = "invalid char literal"u8;
-internal static ref readonly @string exponentHasNoDigitsˢ => ref exponentHasNoDigitsˢᵇ;
-private static readonly @string exponentHasNoDigitsˢᵇ = "exponent has no digits"u8;
-internal static ref readonly @string literalNotTerminatedˢ => ref literalNotTerminatedˢᵇ;
-private static readonly @string literalNotTerminatedˢᵇ = "literal not terminated"u8;
 internal static ref readonly @string abcˢ => ref abcˢᵇ;
 private static readonly @string abcˢᵇ = @"""abc"u8;
 internal static ref readonly @string abcˢ2 => ref abcˢ2ᵇ;
 private static readonly @string abcˢ2ᵇ = "`abc\n"u8;
 internal static ref readonly @string input21ˢ => ref input21ˢᵇ;
 private static readonly @string input21ˢᵇ = "<input>:2:1"u8;
-internal static ref readonly @string commentNotTerminatedˢ => ref commentNotTerminatedˢᵇ;
-private static readonly @string commentNotTerminatedˢᵇ = "comment not terminated"u8;
 
 public static void TestError(ж<testing.T> t) {
     testError(t, "\x00", input11ˢ, invalidCharacterNulˢ, 0);
@@ -590,18 +577,14 @@ public static void TestError(ж<testing.T> t) {
 internal partial struct errReader {
 }
 
-} partial class scanner_internal_testᴛerrReader {
-
-internal static (nint, error) Read(this errReader _, slice<byte> b) {
+internal static (nint, error) Read⁔(/*this*/ errReader _, slice<byte> b) {
     return (0, io.ErrNoProgress); // some error that is not io.EOF
 }
-
-} partial class scanner_internal_test_package {
 
 public static void TestIOError(ж<testing.T> t) {
     var s = @new<global::go.text.scanner_package.Scanner>().Init(new errReader());
     var errorCalled = false;
-    s.Error = (ж<global::go.text.scanner_package.Scanner> sΔ1, @string msg) => {
+    s.Error = [GoFunc("TestIOError.func1")] (ж<global::go.text.scanner_package.Scanner> sΔ1, @string msg) => {
         if (!errorCalled) {
             @string want = io.ErrNoProgress.Error(); if (msg != want) {
                 t.Errorf("msg = %q, want %q", msg, want);
@@ -611,7 +594,8 @@ public static void TestIOError(ж<testing.T> t) {
     };
     var tok = s.Scan();
     if (tok != EOF) {
-        t.Errorf("tok = %s, want EOF", TokenString(tok));
+        var evalᴛ1 = TokenString(tok);
+        t.Errorf("tok = %s, want EOF", evalᴛ1);
     }
     if (!errorCalled) {
         t.Errorf("error handler not called");
@@ -736,14 +720,10 @@ public static void TestPos(ж<testing.T> t) {
 
 internal partial struct countReader /*num:nint*/;
 
-} partial class scanner_internal_testᴛcountReader {
-
-internal static (nint, error) Read(this ref countReader r, slice<byte> _) {
+internal static (nint, error) Read⁔(/*this*/ ref countReader r, slice<byte> _) {
     r++;
     return (0, io.EOF);
 }
-
-} partial class scanner_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object eofNotReportedˢ = (@string)"1) EOF not reported"u8;
@@ -797,7 +777,7 @@ private static readonly @string wantᶜ1ᵇ = @""""u8;
 
 public static void TestIssue29723(ж<testing.T> t) {
     var s = @new<global::go.text.scanner_package.Scanner>().Init(new scanner_test_package.strings_ReaderжReader(strings.NewReader(@"x """)));
-    s.Error = (ж<global::go.text.scanner_package.Scanner> sΔ1, @string _) => {
+    s.Error = [GoFunc("TestIssue29723.func1")] (ж<global::go.text.scanner_package.Scanner> sΔ1, @string _) => {
         @string got = sΔ1.TokenText(); // this call shouldn't panic
         @string want = wantᶜ1;
         if (got != want) {
@@ -946,7 +926,7 @@ public static void TestNumbers(ж<testing.T> t) {
     ]))) {
         var s = @new<global::go.text.scanner_package.Scanner>().Init(new scanner_test_package.strings_ReaderжReader(strings.NewReader(test.src)));
         @string err = default;
-        s.Error = (ж<global::go.text.scanner_package.Scanner> sΔ1, @string msg) => {
+        s.Error = [GoFunc("TestNumbers.func1")] (ж<global::go.text.scanner_package.Scanner> sΔ1, @string msg) => {
             if (err == ""u8) {
                 err = msg;
             }
@@ -1032,7 +1012,7 @@ private static readonly @string Rᶜᵇ = "hello world!"u8;
 public static void TestIssue50909(ж<testing.T> t) {
     ref var s = ref heap(new global::go.text.scanner_package.Scanner(), out var Ꮡs);
     Ꮡs.Init(new scanner_test_package.strings_ReaderжReader(strings.NewReader(helloWorldˢ)));
-    s.IsIdentRune = (rune ch, nint _) => ch != '\n';
+    s.IsIdentRune = [GoFunc("TestIssue50909.func1")] (rune ch, nint _) => ch != '\n';
 
     @string r = ""u8;
     nint n = 0;

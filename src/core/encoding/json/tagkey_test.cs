@@ -104,23 +104,23 @@ public static void TestStructTagObjectKey(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestStructTagObjectKey.func1")] (ж<testing.T> tΔ1) => {
             var (b, err) = Marshal(ttʗ1.raw);
             if (err != nil) {
-                tΔ1.Fatalf("%s: Marshal error: %v", ttʗ1.Where, err);
+                tΔ1.Fatalf("%s: Marshal error: %v", ttʗ1.Where.ΔClone(), err);
             }
             ref var f = ref heap<any>(out var Ꮡf);
             err = Unmarshal(b, Ꮡf);
             if (err != nil) {
-                tΔ1.Fatalf("%s: Unmarshal error: %v", ttʗ1.Where, err);
+                tΔ1.Fatalf("%s: Unmarshal error: %v", ttʗ1.Where.ΔClone(), err);
             }
             foreach (var (k, v) in f._<map<@string, any>>()) {
                 if (k == ttʗ1.key) {
                     var (s, ok) = v._<@string>(ᐧ); if (!ok || s != ttʗ1.value) {
-                        tΔ1.Fatalf("%s: Unmarshal(%#q) value:\n\tgot:  %q\n\twant: %q", ttʗ1.Where, b, s, ttʗ1.value);
+                        tΔ1.Fatalf("%s: Unmarshal(%#q) value:\n\tgot:  %q\n\twant: %q", ttʗ1.Where.ΔClone(), b, s, ttʗ1.value);
                     }
                 } else {
-                    tΔ1.Fatalf("%s: Unmarshal(%#q): unexpected key: %q", ttʗ1.Where, b, k);
+                    tΔ1.Fatalf("%s: Unmarshal(%#q): unexpected key: %q", ttʗ1.Where.ΔClone(), b, k);
                 }
             }
         });

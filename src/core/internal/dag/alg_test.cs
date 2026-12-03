@@ -54,12 +54,12 @@ internal static ref readonly @string chainᶜ => ref chainᶜᵇ;
 private static readonly @string chainᶜᵇ = @"NONE < a < b < c < d; a, d < e;"u8;
 
 public static void TestTransitiveReduction(ж<testing.T> t) {
-    t.Run(diamondˢ, (ж<testing.T> tΔ1) => {
+    t.Run(diamondˢ, [GoFunc("TestTransitiveReduction.func1")] (ж<testing.T> tΔ1) => {
         var g = mustParse(tΔ1, diamond);
         g.TransitiveReduction();
         wantEdges(tΔ1, g, bACADBDCˢ);
     });
-    t.Run(chainˢ, (ж<testing.T> tΔ2) => {
+    t.Run(chainˢ, [GoFunc("TestTransitiveReduction.func2")] (ж<testing.T> tΔ2) => {
         @string chain = chainᶜ;
         var g = mustParse(tΔ2, chain);
         g.TransitiveReduction();

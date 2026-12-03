@@ -35,7 +35,7 @@ public static partial void TestAnd32(ж<testing.T> t) {
         var m = ~(uint32)(((uint32)1).Lsh((int64)(i)));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestAnd32.func1")] () => {
             foreach (var iΔ1 in range(len(aʗ1))) {
                 atomic.And(Ꮡ(aʗ1, iΔ1), m);
             }
@@ -78,7 +78,7 @@ public static partial void TestAnd64(ж<testing.T> t) {
         var m = ~(uint64)(((uint64)1).Lsh((int64)(i)));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestAnd64.func1")] () => {
             foreach (var iΔ1 in range(len(aʗ1))) {
                 atomic.And64(Ꮡ(aʗ1, iΔ1), m);
             }
@@ -117,7 +117,7 @@ public static partial void TestOr32(ж<testing.T> t) {
         var m = (uint32)(((uint32)1).Lsh((int64)(i)));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestOr32.func1")] () => {
             foreach (var iΔ1 in range(len(aʗ1))) {
                 atomic.Or32(Ꮡ(aʗ1, iΔ1), m);
             }
@@ -157,7 +157,7 @@ public static partial void TestOr64(ж<testing.T> t) {
         var m = (uint64)(((uint64)1).Lsh((int64)(i)));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestOr64.func1")] () => {
             foreach (var iΔ1 in range(len(aʗ1))) {
                 atomic.Or64(Ꮡ(aʗ1, iΔ1), m);
             }
@@ -189,7 +189,7 @@ public static void BenchmarkAnd32(ж<testing.B> Ꮡb) {
 public static void BenchmarkAnd32Parallel(ж<testing.B> b) {
     ref var x = ref heap(new array<uint32>(128), out var Ꮡx); // give x its own cache line
     sink = Ꮡx;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkAnd32Parallel.func1")] (ж<testing.PB> pb) => {
         var i = (uint32)0;
         while (pb.Next()) {
             atomic.And32(Ꮡx.at<uint32>(63), i);
@@ -211,7 +211,7 @@ public static void BenchmarkAnd64(ж<testing.B> Ꮡb) {
 public static void BenchmarkAnd64Parallel(ж<testing.B> b) {
     ref var x = ref heap(new array<uint64>(128), out var Ꮡx); // give x its own cache line
     sink = Ꮡx;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkAnd64Parallel.func1")] (ж<testing.PB> pb) => {
         var i = (uint64)0;
         while (pb.Next()) {
             atomic.And64(Ꮡx.at<uint64>(63), i);
@@ -233,7 +233,7 @@ public static void BenchmarkOr32(ж<testing.B> Ꮡb) {
 public static void BenchmarkOr32Parallel(ж<testing.B> b) {
     ref var x = ref heap(new array<uint32>(128), out var Ꮡx); // give x its own cache line
     sink = Ꮡx;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkOr32Parallel.func1")] (ж<testing.PB> pb) => {
         var i = (uint32)0;
         while (pb.Next()) {
             atomic.Or32(Ꮡx.at<uint32>(63), i);
@@ -255,7 +255,7 @@ public static void BenchmarkOr64(ж<testing.B> Ꮡb) {
 public static void BenchmarkOr64Parallel(ж<testing.B> b) {
     ref var x = ref heap(new array<uint64>(128), out var Ꮡx); // give x its own cache line
     sink = Ꮡx;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkOr64Parallel.func1")] (ж<testing.PB> pb) => {
         var i = (uint64)0;
         while (pb.Next()) {
             atomic.Or64(Ꮡx.at<uint64>(63), i);

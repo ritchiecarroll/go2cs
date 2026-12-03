@@ -216,7 +216,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     var aesBlockʗ1 = aesBlock;
     var aesIVʗ1 = aesIV;
     var plaintextʗ1 = plaintext;
-    t.Run(aesCtrˢ, (ж<testing.T> tΔ1) => {
+    t.Run(aesCtrˢ, [GoFunc("TestFIPS140.func1")] (ж<testing.T> tΔ1) => {
         ensureServiceIndicator(tΔ1);
         var ctr = aes.NewCTR(aesBlockʗ1, aesIVʗ1);
         var ciphertext = new slice<byte>(len(plaintextʗ1));
@@ -234,7 +234,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     var aesBlockʗ2 = aesBlock;
     var aesIVʗ2 = aesIV;
     var plaintextʗ2 = plaintext;
-    t.Run(aesCbcˢ, (ж<testing.T> tΔ2) => {
+    t.Run(aesCbcˢ, [GoFunc("TestFIPS140.func2")] (ж<testing.T> tΔ2) => {
         ensureServiceIndicator(tΔ2);
         var cbcEnc = aes.NewCBCEncrypter(aesBlockʗ2, new array<byte>(aesIVʗ2, 16));
         var ciphertext = new slice<byte>(len(plaintextʗ2));
@@ -251,7 +251,7 @@ public static void TestFIPS140(ж<testing.T> t) {
 
     var aesBlockʗ3 = aesBlock;
     var plaintextʗ3 = plaintext;
-    t.Run(aesGcmˢ, (ж<testing.T> tΔ3) => {
+    t.Run(aesGcmˢ, [GoFunc("TestFIPS140.func3")] (ж<testing.T> tΔ3) => {
         ensureServiceIndicator(tΔ3);
         var (g, errΔ1) = gcm.New(aesBlockʗ3, 12, 16);
         fatalIfErr(tΔ3, errΔ1);
@@ -268,15 +268,15 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var aesBlockʗ4 = aesBlock;
-    t.Run(counterKdfˢ, (ж<testing.T> tΔ4) => {
+    t.Run(counterKdfˢ, [GoFunc("TestFIPS140.func4")] (ж<testing.T> tΔ4) => {
         ensureServiceIndicator(tΔ4);
         var k = gcm.NewCounterKDF(aesBlockʗ4);
-        var context = new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}.array();
+        var context = array<byte>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
         var key = k.DeriveKey(0x01, context);
-        tΔ4.Logf("Counter KDF key: %x", key);
+        tΔ4.Logf("Counter KDF key: %x", key.Clone());
     });
 
-    t.Run(kasEccSscˢ, (ж<testing.T> tΔ5) => {
+    t.Run(kasEccSscˢ, [GoFunc("TestFIPS140.func5")] (ж<testing.T> tΔ5) => {
         ensureServiceIndicator(tΔ5);
         var (k, errΔ2) = ecdh.GenerateKey<ecdh.P256PointжPoint>(ecdh.P256(), rand.Reader);
         fatalIfErr(tΔ5, errΔ2);
@@ -287,12 +287,12 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextSHA256ʗ1 = plaintextSHA256;
-    t.Run(ecdsaKeyGenSigGenSigVerˢ, (ж<testing.T> tΔ6) => {
+    t.Run(ecdsaKeyGenSigGenSigVerˢ, [GoFunc("TestFIPS140.func6")] (ж<testing.T> tΔ6) => {
         ensureServiceIndicator(tΔ6);
         var (k, errΔ3) = ecdsa.GenerateKey<ecdsa.P256PointжPoint>(ecdsa.P256(), rand.Reader);
         fatalIfErr(tΔ6, errΔ3);
 
-        (var sig, errΔ3) = ecdsa.Sign<ecdsa.P256PointжPoint, hash.Hash>(ecdsa.P256(), widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ1 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ1)), k, rand.Reader, plaintextSHA256ʗ1);
+        (var sig, errΔ3) = ecdsa.Sign<ecdsa.P256PointжPoint, hash.Hash>(ecdsa.P256(), builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ1 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ1)), k, rand.Reader, plaintextSHA256ʗ1);
         fatalIfErr(tΔ6, errΔ3);
         tΔ6.Logf("ECDSA signature: %x", sig.OrTypedNil());
         errΔ3 = ecdsa.Verify<ecdsa.P256PointжPoint>(ecdsa.P256(), k.PublicKey(), plaintextSHA256ʗ1, sig);
@@ -300,7 +300,7 @@ public static void TestFIPS140(ж<testing.T> t) {
             tΔ6.Errorf("ECDSA signature verification failed");
         }
 
-        (sig, errΔ3) = ecdsa.SignDeterministic<ecdsa.P256PointжPoint, hash.Hash>(ecdsa.P256(), widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ1 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ1)), k, plaintextSHA256ʗ1);
+        (sig, errΔ3) = ecdsa.SignDeterministic<ecdsa.P256PointжPoint, hash.Hash>(ecdsa.P256(), builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ1 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ1)), k, plaintextSHA256ʗ1);
         fatalIfErr(tΔ6, errΔ3);
         tΔ6.Logf("ECDSA deterministic signature: %x", sig.OrTypedNil());
         errΔ3 = ecdsa.Verify<ecdsa.P256PointжPoint>(ecdsa.P256(), k.PublicKey(), plaintextSHA256ʗ1, sig);
@@ -310,7 +310,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ4 = plaintext;
-    t.Run(eddsaKeyGenSigGenSigVerˢ, (ж<testing.T> tΔ7) => {
+    t.Run(eddsaKeyGenSigGenSigVerˢ, [GoFunc("TestFIPS140.func7")] (ж<testing.T> tΔ7) => {
         ensureServiceIndicator(tΔ7);
         var (k, errΔ4) = ed25519.GenerateKey();
         fatalIfErr(tΔ7, errΔ4);
@@ -327,7 +327,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ5 = plaintext;
-    t.Run(ctrDRBGˢ, (ж<testing.T> tΔ8) => {
+    t.Run(ctrDRBGˢ, [GoFunc("TestFIPS140.func8")] (ж<testing.T> tΔ8) => {
         ensureServiceIndicator(tΔ8);
         var r = drbg.NewCounter(Ꮡ(array<byte>.Alias(plaintextʗ5, 48)));
         r.Reseed(Ꮡ(array<byte>.Alias(plaintextʗ5, 48)), Ꮡ(array<byte>.Alias(plaintextʗ5, 48)));
@@ -337,25 +337,25 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ6 = plaintext;
-    t.Run(hmacˢ, (ж<testing.T> tΔ9) => {
+    t.Run(hmacˢ, [GoFunc("TestFIPS140.func9")] (ж<testing.T> tΔ9) => {
         ensureServiceIndicator(tΔ9);
-        var h = hmac.New<hash.Hash>(widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextʗ6);
+        var h = hmac.New<hash.Hash>(builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextʗ6);
         h.Write(plaintextʗ6);
         var @out = h.Sum(default);
         tΔ9.Logf("HMAC output: %x", @out);
     });
 
     var plaintextʗ7 = plaintext;
-    t.Run(hmacWKeccak256Notˢ, (ж<testing.T> tΔ10) => {
+    t.Run(hmacWKeccak256Notˢ, [GoFunc("TestFIPS140.func10")] (ж<testing.T> tΔ10) => {
         cryptotest.MustMinimumFIPS140ModuleVersion(new fipstest_internal_test_package.testing_TжTB(tΔ10), v1280ˢ);
         ensureServiceIndicatorFalse(tΔ10);
-        var h = hmac.New<hash.Hash>(widen<ж<sha3.Digest>, hash.Hash>(sha3.NewLegacyKeccak256, elemᴛ0 => new fipstest_internal_test_package.sha3_DigestжHash(elemᴛ0)), plaintextʗ7);
+        var h = hmac.New<hash.Hash>(builtin.widen<ж<sha3.Digest>, hash.Hash>(sha3.NewLegacyKeccak256, elemᴛ0 => new fipstest_internal_test_package.sha3_DigestжHash(elemᴛ0)), plaintextʗ7);
         h.Write(plaintextʗ7);
         var @out = h.Sum(default);
         tΔ10.Logf("HMAC w/ Keccak-256 output: %x", @out);
     });
 
-    t.Run(mlKemKeyGenEncapDecapˢ, (ж<testing.T> tΔ11) => {
+    t.Run(mlKemKeyGenEncapDecapˢ, [GoFunc("TestFIPS140.func11")] (ж<testing.T> tΔ11) => {
         ensureServiceIndicator(tΔ11);
         var (k, errΔ5) = mlkem.GenerateKey768();
         fatalIfErr(tΔ11, errΔ5);
@@ -372,7 +372,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     ref var rsaKey = ref heap<ж<rsa.PrivateKey>>(out var ᏑrsaKey);
-    t.Run(rsaKeyGenˢ, (ж<testing.T> tΔ12) => {
+    t.Run(rsaKeyGenˢ, [GoFunc("TestFIPS140.func12")] (ж<testing.T> tΔ12) => {
         ensureServiceIndicator(tΔ12);
         error errΔ6 = default;
         (ᏑrsaKey.ValueSlot, errΔ6) = rsa.GenerateKey(rand.Reader, 2048);
@@ -381,7 +381,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextSHA256ʗ2 = plaintextSHA256;
-    t.Run(rsaSigGenSigVerPkcs15ˢ, (ж<testing.T> tΔ13) => {
+    t.Run(rsaSigGenSigVerPkcs15ˢ, [GoFunc("TestFIPS140.func13")] (ж<testing.T> tΔ13) => {
         ensureServiceIndicator(tΔ13);
         var (sig, errΔ7) = rsa.SignPKCS1v15(ᏑrsaKey.ValueSlot, sha256ˢ, plaintextSHA256ʗ2);
         fatalIfErr(tΔ13, errΔ7);
@@ -392,7 +392,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextSHA256ʗ3 = plaintextSHA256;
-    t.Run(rsaSigGenSigVerPssˢ, (ж<testing.T> tΔ14) => {
+    t.Run(rsaSigGenSigVerPssˢ, [GoFunc("TestFIPS140.func14")] (ж<testing.T> tΔ14) => {
         ensureServiceIndicator(tΔ14);
         var (sig, errΔ8) = rsa.SignPSS(rand.Reader, ᏑrsaKey.ValueSlot, new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), plaintextSHA256ʗ3, 16);
         fatalIfErr(tΔ14, errΔ8);
@@ -403,7 +403,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextSHA256ʗ4 = plaintextSHA256;
-    t.Run(rsaSigGenPssWKeccak256ˢ, (ж<testing.T> tΔ15) => {
+    t.Run(rsaSigGenPssWKeccak256ˢ, [GoFunc("TestFIPS140.func15")] (ж<testing.T> tΔ15) => {
         cryptotest.MustMinimumFIPS140ModuleVersion(new fipstest_internal_test_package.testing_TжTB(tΔ15), v1280ˢ);
         ensureServiceIndicatorFalse(tΔ15);
         var (sig, errΔ9) = rsa.SignPSS(rand.Reader, ᏑrsaKey.ValueSlot, new fipstest_internal_test_package.sha3_DigestжHash(sha3.NewLegacyKeccak256()), plaintextSHA256ʗ4, 16);
@@ -411,7 +411,7 @@ public static void TestFIPS140(ж<testing.T> t) {
         tΔ15.Logf("RSA PSS w/ Keccak-256 signature: %x", sig);
     });
 
-    t.Run(rsaKeyGenWSmallKeyNotˢ, (ж<testing.T> tΔ16) => {
+    t.Run(rsaKeyGenWSmallKeyNotˢ, [GoFunc("TestFIPS140.func16")] (ж<testing.T> tΔ16) => {
         ensureServiceIndicatorFalse(tΔ16);
         var (_, errΔ10) = rsa.GenerateKey(rand.Reader, 512);
         fatalIfErr(tΔ16, errΔ10);
@@ -419,7 +419,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextSHA256ʗ5 = plaintextSHA256;
-    t.Run(ktsIfcOaepˢ, (ж<testing.T> tΔ17) => {
+    t.Run(ktsIfcOaepˢ, [GoFunc("TestFIPS140.func17")] (ж<testing.T> tΔ17) => {
         ensureServiceIndicator(tΔ17);
         var (c, errΔ11) = rsa.EncryptOAEP(new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()), rand.Reader, ᏑrsaKey.ValueSlot.PublicKey(), plaintextSHA256ʗ5, default);
         fatalIfErr(tΔ17, errΔ11);
@@ -434,7 +434,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ8 = plaintext;
-    t.Run(sha2224ˢ, (ж<testing.T> tΔ18) => {
+    t.Run(sha2224ˢ, [GoFunc("TestFIPS140.func18")] (ж<testing.T> tΔ18) => {
         ensureServiceIndicator(tΔ18);
         var h = sha256.New224();
         h.Write(plaintextʗ8);
@@ -443,7 +443,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ9 = plaintext;
-    t.Run(sha2256ˢ, (ж<testing.T> tΔ19) => {
+    t.Run(sha2256ˢ, [GoFunc("TestFIPS140.func19")] (ж<testing.T> tΔ19) => {
         ensureServiceIndicator(tΔ19);
         var h = sha256.New();
         h.Write(plaintextʗ9);
@@ -452,7 +452,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ10 = plaintext;
-    t.Run(sha2384ˢ, (ж<testing.T> tΔ20) => {
+    t.Run(sha2384ˢ, [GoFunc("TestFIPS140.func20")] (ж<testing.T> tΔ20) => {
         ensureServiceIndicator(tΔ20);
         var h = sha512.New384();
         h.Write(plaintextʗ10);
@@ -461,7 +461,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ11 = plaintext;
-    t.Run(sha2512ˢ, (ж<testing.T> tΔ21) => {
+    t.Run(sha2512ˢ, [GoFunc("TestFIPS140.func21")] (ж<testing.T> tΔ21) => {
         ensureServiceIndicator(tΔ21);
         var h = sha512.New();
         h.Write(plaintextʗ11);
@@ -470,7 +470,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ12 = plaintext;
-    t.Run(sha2512224ˢ, (ж<testing.T> tΔ22) => {
+    t.Run(sha2512224ˢ, [GoFunc("TestFIPS140.func22")] (ж<testing.T> tΔ22) => {
         ensureServiceIndicator(tΔ22);
         var h = sha512.New512_224();
         h.Write(plaintextʗ12);
@@ -479,7 +479,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ13 = plaintext;
-    t.Run(sha2512256ˢ, (ж<testing.T> tΔ23) => {
+    t.Run(sha2512256ˢ, [GoFunc("TestFIPS140.func23")] (ж<testing.T> tΔ23) => {
         ensureServiceIndicator(tΔ23);
         var h = sha512.New512_256();
         h.Write(plaintextʗ13);
@@ -488,7 +488,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ14 = plaintext;
-    t.Run(sha3224ˢ, (ж<testing.T> tΔ24) => {
+    t.Run(sha3224ˢ, [GoFunc("TestFIPS140.func24")] (ж<testing.T> tΔ24) => {
         ensureServiceIndicator(tΔ24);
         var h = sha3.New224();
         h.Write(plaintextʗ14);
@@ -497,7 +497,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ15 = plaintext;
-    t.Run(sha3256ˢ, (ж<testing.T> tΔ25) => {
+    t.Run(sha3256ˢ, [GoFunc("TestFIPS140.func25")] (ж<testing.T> tΔ25) => {
         ensureServiceIndicator(tΔ25);
         var h = sha3.New256();
         h.Write(plaintextʗ15);
@@ -506,7 +506,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ16 = plaintext;
-    t.Run(sha3384ˢ, (ж<testing.T> tΔ26) => {
+    t.Run(sha3384ˢ, [GoFunc("TestFIPS140.func26")] (ж<testing.T> tΔ26) => {
         ensureServiceIndicator(tΔ26);
         var h = sha3.New384();
         h.Write(plaintextʗ16);
@@ -515,7 +515,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ17 = plaintext;
-    t.Run(sha3512ˢ, (ж<testing.T> tΔ27) => {
+    t.Run(sha3512ˢ, [GoFunc("TestFIPS140.func27")] (ж<testing.T> tΔ27) => {
         ensureServiceIndicator(tΔ27);
         var h = sha3.New512();
         h.Write(plaintextʗ17);
@@ -524,7 +524,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ18 = plaintext;
-    t.Run(shake128ˢ, (ж<testing.T> tΔ28) => {
+    t.Run(shake128ˢ, [GoFunc("TestFIPS140.func28")] (ж<testing.T> tΔ28) => {
         ensureServiceIndicator(tΔ28);
         var h = sha3.NewShake128();
         h.Write(plaintextʗ18);
@@ -534,7 +534,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ19 = plaintext;
-    t.Run(shake256ˢ, (ж<testing.T> tΔ29) => {
+    t.Run(shake256ˢ, [GoFunc("TestFIPS140.func29")] (ж<testing.T> tΔ29) => {
         ensureServiceIndicator(tΔ29);
         var h = sha3.NewShake256();
         h.Write(plaintextʗ19);
@@ -544,7 +544,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ20 = plaintext;
-    t.Run(cSHAKE128ˢ, (ж<testing.T> tΔ30) => {
+    t.Run(cSHAKE128ˢ, [GoFunc("TestFIPS140.func30")] (ж<testing.T> tΔ30) => {
         ensureServiceIndicator(tΔ30);
         var h = sha3.NewCShake128(default, slice<byte>("test"u8));
         h.Write(plaintextʗ20);
@@ -554,7 +554,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ21 = plaintext;
-    t.Run(cSHAKE256ˢ, (ж<testing.T> tΔ31) => {
+    t.Run(cSHAKE256ˢ, [GoFunc("TestFIPS140.func31")] (ж<testing.T> tΔ31) => {
         ensureServiceIndicator(tΔ31);
         var h = sha3.NewCShake256(default, slice<byte>("test"u8));
         h.Write(plaintextʗ21);
@@ -564,7 +564,7 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextʗ22 = plaintext;
-    t.Run(keccak256NotApprovedˢ, (ж<testing.T> tΔ32) => {
+    t.Run(keccak256NotApprovedˢ, [GoFunc("TestFIPS140.func32")] (ж<testing.T> tΔ32) => {
         cryptotest.MustMinimumFIPS140ModuleVersion(new fipstest_internal_test_package.testing_TжTB(tΔ32), v1280ˢ);
         ensureServiceIndicatorFalse(tΔ32);
         var h = sha3.NewLegacyKeccak256();
@@ -574,53 +574,53 @@ public static void TestFIPS140(ж<testing.T> t) {
     });
 
     var plaintextSHA256ʗ6 = plaintextSHA256;
-    t.Run(kdaHkdfˢ, (ж<testing.T> tΔ33) => {
+    t.Run(kdaHkdfˢ, [GoFunc("TestFIPS140.func33")] (ж<testing.T> tΔ33) => {
         ensureServiceIndicator(tΔ33);
-        var key = hkdf.Key<hash.Hash>(widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ6, slice<byte>("salt"u8), infoˢ, 16);
+        var key = hkdf.Key<hash.Hash>(builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ6, slice<byte>("salt"u8), infoˢ, 16);
         tΔ33.Logf("HKDF key: %x", key);
     });
 
     var plaintextSHA256ʗ7 = plaintextSHA256;
-    t.Run(kdaOneStepNoCounterˢ, (ж<testing.T> tΔ34) => {
+    t.Run(kdaOneStepNoCounterˢ, [GoFunc("TestFIPS140.func34")] (ж<testing.T> tΔ34) => {
         ensureServiceIndicator(tΔ34);
-        var key = hkdf.Extract<hash.Hash>(widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ7, slice<byte>("salt"u8));
+        var key = hkdf.Extract<hash.Hash>(builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ7, slice<byte>("salt"u8));
         tΔ34.Logf("KDA OneStepNoCounter key: %x", key);
     });
 
     var plaintextSHA256ʗ8 = plaintextSHA256;
-    t.Run(feedbackKdfˢ, (ж<testing.T> tΔ35) => {
+    t.Run(feedbackKdfˢ, [GoFunc("TestFIPS140.func35")] (ж<testing.T> tΔ35) => {
         ensureServiceIndicator(tΔ35);
-        var key = hkdf.Expand<hash.Hash>(widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ8, infoˢ, 16);
+        var key = hkdf.Expand<hash.Hash>(builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ8, infoˢ, 16);
         tΔ35.Logf("Feedback KDF key: %x", key);
     });
 
     var plaintextSHA256ʗ9 = plaintextSHA256;
-    t.Run(pbkdfˢ, (ж<testing.T> tΔ36) => {
+    t.Run(pbkdfˢ, [GoFunc("TestFIPS140.func36")] (ж<testing.T> tΔ36) => {
         ensureServiceIndicator(tΔ36);
-        var (key, errΔ12) = pbkdf2.Key<hash.Hash>(widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), passwordˢ, plaintextSHA256ʗ9, 2, 16);
+        var (key, errΔ12) = pbkdf2.Key<hash.Hash>(builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), passwordˢ, plaintextSHA256ʗ9, 2, 16);
         fatalIfErr(tΔ36, errΔ12);
         tΔ36.Logf("PBKDF key: %x", key);
     });
 
     var plaintextSHA256ʗ10 = plaintextSHA256;
-    t.Run(kdfTlsV12Cvlˢ, (ж<testing.T> tΔ37) => {
+    t.Run(kdfTlsV12Cvlˢ, [GoFunc("TestFIPS140.func37")] (ж<testing.T> tΔ37) => {
         ensureServiceIndicator(tΔ37);
-        var key = tls12.MasterSecret<hash.Hash>(widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ10, slice<byte>("test"u8));
+        var key = tls12.MasterSecret<hash.Hash>(builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ10, slice<byte>("test"u8));
         tΔ37.Logf("TLS v1.2 CVL Master Secret: %x", key);
     });
 
     var plaintextSHA384ʗ1 = plaintextSHA384;
-    t.Run(kdfTlsV12CvlSha384ˢ, (ж<testing.T> tΔ38) => {
+    t.Run(kdfTlsV12CvlSha384ˢ, [GoFunc("TestFIPS140.func38")] (ж<testing.T> tΔ38) => {
         cryptotest.MustMinimumFIPS140ModuleVersion(new fipstest_internal_test_package.testing_TжTB(tΔ38), v1280ˢ);
         ensureServiceIndicator(tΔ38);
-        var key = tls12.MasterSecret<hash.Hash>(widen<ж<sha512.Digest>, hash.Hash>(sha512.New384, elemᴛ0 => new fipstest_internal_test_package.sha512_DigestжHash(elemᴛ0)), plaintextSHA384ʗ1, slice<byte>("test"u8));
+        var key = tls12.MasterSecret<hash.Hash>(builtin.widen<ж<sha512.Digest>, hash.Hash>(sha512.New384, elemᴛ0 => new fipstest_internal_test_package.sha512_DigestжHash(elemᴛ0)), plaintextSHA384ʗ1, slice<byte>("test"u8));
         tΔ38.Logf("TLS v1.2 CVL SHA-384 Master Secret: %x", key);
     });
 
     var plaintextSHA256ʗ11 = plaintextSHA256;
-    t.Run(kdfTlsV13Cvlˢ, (ж<testing.T> tΔ39) => {
+    t.Run(kdfTlsV13Cvlˢ, [GoFunc("TestFIPS140.func39")] (ж<testing.T> tΔ39) => {
         ensureServiceIndicator(tΔ39);
-        var es = tls13.NewEarlySecret<hash.Hash>(widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ11);
+        var es = tls13.NewEarlySecret<hash.Hash>(builtin.widen<ж<sha256.Digest>, hash.Hash>(sha256.New, elemᴛ0 => new fipstest_internal_test_package.sha256_DigestжHash(elemᴛ0)), plaintextSHA256ʗ11);
         var hs = es.HandshakeSecret(plaintextSHA256ʗ11);
         var ms = hs.MasterSecret();
         var client = ms.ClientApplicationTrafficSecret(new fipstest_internal_test_package.sha256_DigestжHash(sha256.New()));
@@ -631,7 +631,7 @@ public static void TestFIPS140(ж<testing.T> t) {
 
 internal static void ensureServiceIndicator(ж<testing.T> t) {
     fips140.ResetServiceIndicator();
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("ensureServiceIndicator.func1")] () => {
         if (fips140.ServiceIndicator()) {
             t.Logf("Service indicator is set");
         } else {
@@ -642,7 +642,7 @@ internal static void ensureServiceIndicator(ж<testing.T> t) {
 
 internal static void ensureServiceIndicatorFalse(ж<testing.T> t) {
     fips140.ResetServiceIndicator();
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("ensureServiceIndicatorFalse.func1")] () => {
         if (!fips140.ServiceIndicator()) {
             t.Logf("Service indicator is not set");
         } else {

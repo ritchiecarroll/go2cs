@@ -21,7 +21,6 @@ using go.math;
 using go.testing;
 using rand = go.math.rand_package;
 using static go.math.rand_internal_test_package;
-using static rand_test_package;
 
 partial class rand_test_package {
 
@@ -55,11 +54,9 @@ internal static bool nearEqual(float64 a, float64 b, float64 closeEnough, float6
 
 internal static slice<int64> testSeeds = [1, 1754801282, 1698661970, 1550503961];
 
-} partial class rand_testᴛstatsResults {
-
 // checkSimilarDistribution returns success if the mean and stddev of the
 // two statsResults are similar.
-internal static error checkSimilarDistribution(this ref statsResults sr, ж<statsResults> Ꮡexpected) {
+internal static error checkSimilarDistribution⁔(/*this*/ ref statsResults sr, ж<statsResults> Ꮡexpected) {
     ref var expected = ref Ꮡexpected.DerefOrNull();
 
     if (!nearEqual(sr.mean, expected.mean, expected.closeEnough, expected.maxError)) {
@@ -75,12 +72,9 @@ internal static error checkSimilarDistribution(this ref statsResults sr, ж<stat
     return default;
 }
 
-} partial class rand_test_package {
-
 internal static ж<statsResults> getStatsResults(slice<float64> samples) {
     var res = @new<statsResults>();
-    float64 sum = default;
-    float64 squaresum = default;
+    float64 sum = default, squaresum = default;
     foreach (var (_, s) in range(samples)) {
         sum += s;
         squaresum += s * s;
@@ -495,7 +489,7 @@ public static void TestShuffleSmall(ж<testing.T> t) {
     var r = New(NewSource(1));
     for (nint nᴛ1 = 0; nᴛ1 <= 1; nᴛ1++) {
         var n = nᴛ1;
-        r.Shuffle(n, (nint i, nint j) => {
+        r.Shuffle(n, [GoFunc("TestShuffleSmall.func1")] (nint i, nint j) => {
             t.Fatalf("swap called, n=%d i=%d j=%d", n, i, j);
         });
     }
@@ -539,7 +533,7 @@ public static void TestUniformFactorial(ж<testing.T> t) {
     for (nint nᴛ1 = 3; nᴛ1 <= top; nᴛ1++) {
         var n = nᴛ1;
         var rʗ1 = r;
-        t.Run(fmt.Sprintf("n=%d"u8, n), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("n=%d"u8, n), [GoFunc("TestUniformFactorial.func1")] (ж<testing.T> tΔ1) => {
             // Calculate n!.
             nint nfact = 1;
             for (nint i = 2; i <= n; i++) {
@@ -557,16 +551,16 @@ public static void TestUniformFactorial(ж<testing.T> t) {
                 var pʗ1 = p;
                 var rʗ5 = rʗ1;
             var tests = new TestUniformFactorial_tests[]{
-                new(name: "Int31n", fn: () => (nint)rʗ2.Int31n((int32)nfact)),
-                new(name: "int31n", fn: () => (nint)rand_internal_test_package.Int31nForTest(rʗ3, (int32)nfact)),
-                new(name: "Perm", fn: () => encodePerm(rʗ4.Perm(n))),
-                new(name: "Shuffle", fn: () => {
+                new(name: "Int31n", fn: [GoFunc("TestUniformFactorial.func1.1")] () => (nint)rʗ2.Int31n((int32)nfact)),
+                new(name: "int31n", fn: [GoFunc("TestUniformFactorial.func1.2")] () => (nint)rand_internal_test_package.Int31nForTest(rʗ3, (int32)nfact)),
+                new(name: "Perm", fn: [GoFunc("TestUniformFactorial.func1.3")] () => encodePerm(rʗ4.Perm(n))),
+                new(name: "Shuffle", fn: [GoFunc("TestUniformFactorial.func1.4")] () => {
                     // Generate permutation using Shuffle.
                     foreach (var i in range(len(pʗ1))) {
                         pʗ1[i] = i;
                     }
                     var pʗ2 = pʗ1;
-                    rʗ5.Shuffle(n, (nint i, nint j) => {
+                    rʗ5.Shuffle(n, [GoFunc("TestUniformFactorial.func1.4.1")] (nint i, nint j) => {
                         (pʗ2[i], pʗ2[j]) = (pʗ2[j], pʗ2[i]);
                     });
                     return encodePerm(pʗ1);
@@ -578,7 +572,7 @@ public static void TestUniformFactorial(ж<testing.T> t) {
                 test = vᴛ1;
 
                 var testʗ1 = test;
-                tΔ1.Run(test.name, (ж<testing.T> tΔ2) => {
+                tΔ1.Run(test.name, [GoFunc("TestUniformFactorial.func1.5")] (ж<testing.T> tΔ2) => {
                     // Gather chi-squared values and check that they follow
                     // the expected normal distribution given n!-1 degrees of freedom.
                     // See https://en.wikipedia.org/wiki/Pearson%27s_chi-squared_test and
@@ -635,7 +629,7 @@ internal static readonly object globalSeedShouldDefaultˢ = (@string)"global See
 public static void TestSeedNop(ж<testing.T> t) {
     // If the global Seed takes effect, then resetting it to a certain value
     // should provide predictable output to functions using it.
-    t.Run(randseednop0ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(randseednop0ˢ, [GoFunc("TestSeedNop.func1")] (ж<testing.T> tΔ1) => {
         tΔ1.Setenv(godebugˢ, randseednop0ˢ);
         Seed(1);
         var before = Int63();
@@ -647,7 +641,7 @@ public static void TestSeedNop(ж<testing.T> t) {
     });
     // If calls to the global Seed are no-op then functions using it should
     // provide different output, even if it was reset to the same value.
-    t.Run(randseednop1ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(randseednop1ˢ, [GoFunc("TestSeedNop.func2")] (ж<testing.T> tΔ2) => {
         tΔ2.Setenv(godebugˢ, randseednop1ˢ);
         Seed(1);
         var before = Int63();
@@ -657,7 +651,7 @@ public static void TestSeedNop(ж<testing.T> t) {
             tΔ2.Fatal(globalSeedShouldBeANoOpˢ);
         }
     });
-    t.Run(godebugUnsetˢ, (ж<testing.T> tΔ3) => {
+    t.Run(godebugUnsetˢ, [GoFunc("TestSeedNop.func3")] (ж<testing.T> tΔ3) => {
         Seed(1);
         var before = Int63();
         Seed(1);
@@ -678,7 +672,7 @@ public static void BenchmarkInt63Threadsafe(ж<testing.B> Ꮡb) {
 }
 
 public static void BenchmarkInt63ThreadsafeParallel(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkInt63ThreadsafeParallel.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             Int63();
         }
@@ -767,7 +761,7 @@ public static void BenchmarkPerm30ViaShuffle(ж<testing.B> Ꮡb) {
             p[i] = i;
         }
         var pʗ1 = p;
-        r.Shuffle(30, (nint i, nint j) => {
+        r.Shuffle(30, [GoFunc("BenchmarkPerm30ViaShuffle.func1")] (nint i, nint j) => {
             (pʗ1[i], pʗ1[j]) = (pʗ1[j], pʗ1[i]);
         });
     }
@@ -780,7 +774,7 @@ public static void BenchmarkShuffleOverhead(ж<testing.B> Ꮡb) {
 
     var r = New(NewSource(1));
     for (nint n = b.N; n > 0; n--) {
-        r.Shuffle(52, (nint i, nint j) => {
+        r.Shuffle(52, [GoFunc("BenchmarkShuffleOverhead.func1")] (nint i, nint j) => {
             if (i < 0 || i >= 52 || j < 0 || j >= 52) {
                 Ꮡb.Fatalf("bad swap(%d, %d)", i, j);
             }
@@ -826,17 +820,12 @@ public static partial void BenchmarkConcurrent(ж<testing.B> b) {
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(goroutines);
     for (nint i = 0; i < goroutines; i++) {
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint n = b.Value.N; n > 0; n--) {
-                    Int63();
-                }
+        goǃ([GoFunc("BenchmarkConcurrent.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint n = b.Value.N; n > 0; n--) {
+                Int63();
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }

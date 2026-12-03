@@ -34,7 +34,7 @@ public static void TestAttrNoAlloc(ж<testing.T> t) {
     ж<int64> p = Ꮡi;
     time.Duration d = default;
     var pʗ1 = p;
-    nint a = (nint)testing.AllocsPerRun(5, () => {
+    nint a = (nint)testing.AllocsPerRun(5, [GoFunc("TestAttrNoAlloc.func1")] () => {
         Ꮡi.Value = go.log.slog_package.Int64(keyˢ, 1).Value.Int64();
         u = go.log.slog_package.Uint64(keyˢ, 1).Value.Uint64();
         f = go.log.slog_package.Float64(keyˢ, 1D).Value.Float64();

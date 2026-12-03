@@ -46,10 +46,10 @@ public static void TestSehLookupFunctionEntry(ж<testing.T> t) {
     // first fix the .pdata generation.
     var sehf1pc = abi.FuncPCABIInternal(sehf1);
     ref var fnwithframe = ref heap<Action>(out var Ꮡfnwithframe);
-    fnwithframe = () => {
+    fnwithframe = [GoFunc("TestSehLookupFunctionEntry.func1")] () => {
         Ꮡfnwithframe.ValueSlot();
     };
-    var fnwithoutframe = () => {
+    var fnwithoutframe = [GoFunc("TestSehLookupFunctionEntry.func2")] () => {
     };
     var tests = slice<TestSehLookupFunctionEntry_tests>([
         new("no frame func", abi.FuncPCABIInternal(sehf2), false),
@@ -101,7 +101,8 @@ internal static slice<uintptr> sehCallers() {
         }
         pcs[i] = ctx.PC();
         n++;
-        windows.RtlVirtualUnwind(0, @base, ctx.PC(), fn, @unsafe.Pointer.FromPinnedBox(ctx), nil, Ꮡframe, nil);
+        var evalᴛ1 = ctx.PC();
+        windows.RtlVirtualUnwind(0, @base, evalᴛ1, fn, @unsafe.Pointer.FromPinnedBox(ctx), nil, Ꮡframe, nil);
     }
     return pcs.slice(0, n);
 }
@@ -159,85 +160,65 @@ public static void TestSehUnwind(ж<testing.T> t) {
     testSehCallersEqual(t, pcs, ["runtime_test.sehf4", "runtime_test.sehf3", "runtime_test.TestSehUnwind"]);
 }
 
-public static void TestSehUnwindPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOARCH != "amd64"u8) {
-            t.Skip(skippingAmd64OnlyTestˢ);
+public static void TestSehUnwindPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOARCH != "amd64"u8) {
+        t.Skip(skippingAmd64OnlyTestˢ);
+    }
+    var want = slice<@string>(["runtime_test.TestSehUnwindPanic.func1", "runtime.gopanic",
+        "runtime_test.sehf4", "runtime_test.sehf3", "runtime_test.TestSehUnwindPanic"]);
+    var wantʗ1 = want;
+    defer([GoFunc("TestSehUnwindPanic.func1")] () => {
+        var r = recover(); if (r == nil) {
+            t.Fatal(didNotPanicˢ);
         }
-        var want = slice<@string>(["runtime_test.TestSehUnwindPanic.func1", "runtime.gopanic",
-            "runtime_test.sehf4", "runtime_test.sehf3", "runtime_test.TestSehUnwindPanic"]);
-        var wantʗ1 = want;
-        defer(() => {
-            var r = recover(); if (r == nil) {
+        var pcs = sehCallers();
+        testSehCallersEqual(t, pcs, wantʗ1);
+    }, ref ᒐ);
+    sehf3(true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestSehUnwindDoublePanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOARCH != "amd64"u8) {
+        t.Skip(skippingAmd64OnlyTestˢ);
+    }
+    var want = slice<@string>(["runtime_test.TestSehUnwindDoublePanic.func1.1", "runtime.gopanic",
+        "runtime_test.TestSehUnwindDoublePanic.func1", "runtime.gopanic", "runtime_test.TestSehUnwindDoublePanic"]);
+    var wantʗ1 = want;
+    defer([GoFunc("TestSehUnwindDoublePanic.func1")] () => { GoFrame ᒐ = default; try {
+        var wantʗ2 = wantʗ1;
+        defer([GoFunc("TestSehUnwindDoublePanic.func1.1")] () => {
+            if (recover() == nil) {
                 t.Fatal(didNotPanicˢ);
             }
             var pcs = sehCallers();
-            testSehCallersEqual(t, pcs, wantʗ1);
+            testSehCallersEqual(t, pcs, wantʗ2);
         }, ref ᒐ);
-        sehf3(true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        if (recover() == nil) {
+            t.Fatal(didNotPanicˢ);
+        }
+        throw panic((nint)2);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, ref ᒐ);
+    throw panic((nint)1);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestSehUnwindDoublePanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOARCH != "amd64"u8) {
-            t.Skip(skippingAmd64OnlyTestˢ);
-        }
-        var want = slice<@string>(["runtime_test.TestSehUnwindDoublePanic.func1.1", "runtime.gopanic",
-            "runtime_test.TestSehUnwindDoublePanic.func1", "runtime.gopanic", "runtime_test.TestSehUnwindDoublePanic"]);
-        var wantʗ1 = want;
-        defer(() => {
-            GoFrame ᒐ = default;
-            try {
-                var wantʗ2 = wantʗ1;
-                defer(() => {
-                    if (recover() == nil) {
-                        t.Fatal(didNotPanicˢ);
-                    }
-                    var pcs = sehCallers();
-                    testSehCallersEqual(t, pcs, wantʗ2);
-                }, ref ᒐ);
-                if (recover() == nil) {
-                    t.Fatal(didNotPanicˢ);
-                }
-                throw panic((nint)2);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, ref ᒐ);
-        throw panic((nint)1);
+public static void TestSehUnwindNilPointerPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOARCH != "amd64"u8) {
+        t.Skip(skippingAmd64OnlyTestˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestSehUnwindNilPointerPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOARCH != "amd64"u8) {
-            t.Skip(skippingAmd64OnlyTestˢ);
+    var want = slice<@string>(["runtime_test.TestSehUnwindNilPointerPanic.func1", "runtime.gopanic",
+        "runtime.sigpanic", "runtime_test.TestSehUnwindNilPointerPanic"]);
+    var wantʗ1 = want;
+    defer([GoFunc("TestSehUnwindNilPointerPanic.func1")] () => {
+        var r = recover(); if (r == nil) {
+            t.Fatal(didNotPanicˢ);
         }
-        var want = slice<@string>(["runtime_test.TestSehUnwindNilPointerPanic.func1", "runtime.gopanic",
-            "runtime.sigpanic", "runtime_test.TestSehUnwindNilPointerPanic"]);
-        var wantʗ1 = want;
-        defer(() => {
-            var r = recover(); if (r == nil) {
-                t.Fatal(didNotPanicˢ);
-            }
-            var pcs = sehCallers();
-            testSehCallersEqual(t, pcs, wantʗ1);
-        }, ref ᒐ);
-        ж<nint> p = default;
-        if (p.Value == 3) {
-            t.Fatal(didNotSeeNilPointerPanicˢ);
-        }
+        var pcs = sehCallers();
+        testSehCallersEqual(t, pcs, wantʗ1);
+    }, ref ᒐ);
+    ж<nint> p = default;
+    if (p.Value == 3) {
+        t.Fatal(didNotSeeNilPointerPanicˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end runtime_test_package

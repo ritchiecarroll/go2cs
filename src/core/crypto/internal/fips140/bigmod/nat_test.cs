@@ -22,17 +22,14 @@ using go.testing;
 using io = io_package;
 using math;
 using static go.crypto.@internal.fips140.bigmod_package;
-using static bigmod_internal_test_package;
 
 partial class bigmod_internal_test_package {
-
-} partial class bigmod_internal_testᴛNat {
 
 // setBig assigns x = n, optionally resizing n to the appropriate size.
 //
 // The announced length of x is set based on the actual bit size of the input,
 // ignoring leading zeroes.
-internal static ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> setBig(this ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> Ꮡx, ж<big.Int> Ꮡn) {
+internal static ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> setBig⁔(/*this*/ ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> Ꮡx, ж<big.Int> Ꮡn) {
     ref var x = ref Ꮡx.DerefOrNull();
     ref var n = ref Ꮡn.DerefOrNull();
 
@@ -44,7 +41,7 @@ internal static ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> setBi
     return Ꮡx;
 }
 
-internal static ж<big.Int> asBig(this ref global::go.crypto.@internal.fips140.bigmod_package.Nat n) {
+internal static ж<big.Int> asBig⁔(/*this*/ ref global::go.crypto.@internal.fips140.bigmod_package.Nat n) {
     var bits = new slice<big.Word>(len(n.limbs));
     foreach (var i in range(len(n.limbs))) {
         bits[i] = (big.Word)n.limbs[i];
@@ -52,7 +49,7 @@ internal static ж<big.Int> asBig(this ref global::go.crypto.@internal.fips140.b
     return @new<big.Int>().SetBits(bits);
 }
 
-internal static @string String(this ref global::go.crypto.@internal.fips140.bigmod_package.Nat n) {
+internal static @string String⁔(/*this*/ ref global::go.crypto.@internal.fips140.bigmod_package.Nat n) {
     var limbsᴷ = new stackAppend<@string>();
 
     slice<@string> limbs = default;
@@ -64,7 +61,7 @@ internal static @string String(this ref global::go.crypto.@internal.fips140.bigm
 
 // Generate generates an even nat. It's used by testing/quick to produce random
 // *nat values for quick.Check invocations.
-internal static reflect.Value Generate(this ref global::go.crypto.@internal.fips140.bigmod_package.Nat _, ж<rand.Rand> Ꮡr, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.@internal.fips140.bigmod_package.Nat _, ж<rand.Rand> Ꮡr, nint size) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     var limbs = new slice<nuint>(size);
@@ -73,8 +70,6 @@ internal static reflect.Value Generate(this ref global::go.crypto.@internal.fips
     }
     return reflect.ValueOf(Ꮡ(new Nat(limbs)));
 }
-
-} partial class bigmod_internal_test_package {
 
 internal static bool testModAddCommutative(ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> Ꮡa, ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> b) {
     ref var a = ref Ꮡa.DerefOrNull();
@@ -112,7 +107,7 @@ public static partial void TestModSubThenAddIdentity(ж<testing.T> t) {
 }
 
 public static void TestMontgomeryRoundtrip(ж<testing.T> t) {
-    var err = quick.Check(bool (ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> a) => {
+    var err = quick.Check([GoFunc("TestMontgomeryRoundtrip.func1")] bool (ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> a) => {
         var one = Ꮡ(new Nat(new slice<nuint>(len(a.limbs))));
         one.limbs[0] = 1;
         var aPlusOne = @new<big.Int>().SetBytes(natBytes(a));
@@ -258,7 +253,7 @@ public static void TestSetBytes(ж<testing.T> t) {
         }
     }
 
-    var f = (slice<byte> xBytes) => {
+    var f = [GoFunc("TestSetBytes.func1")] (slice<byte> xBytes) => {
         var m = maxModulus((nuint)(len(xBytes) * 8 / (nint)_W + 1));
         var (got, errΔ2) = NewNat().SetBytes(xBytes, m);
         if (errΔ2 != nil) {
@@ -406,16 +401,16 @@ internal static ref readonly @string smallˢ => ref smallˢᵇ;
 private static readonly @string smallˢᵇ = "small"u8;
 
 public static void TestMul(ж<testing.T> t) {
-    t.Run(smallˢ, (ж<testing.T> tΔ1) => {
+    t.Run(smallˢ, [GoFunc("TestMul.func1")] (ж<testing.T> tΔ1) => {
         testMul(tΔ1, 760 / 8);
     });
-    t.Run("1024", (ж<testing.T> tΔ2) => {
+    t.Run("1024", [GoFunc("TestMul.func2")] (ж<testing.T> tΔ2) => {
         testMul(tΔ2, 1024 / 8);
     });
-    t.Run("1536", (ж<testing.T> tΔ3) => {
+    t.Run("1536", [GoFunc("TestMul.func3")] (ж<testing.T> tΔ3) => {
         testMul(tΔ3, 1536 / 8);
     });
-    t.Run("2048", (ж<testing.T> tΔ4) => {
+    t.Run("2048", [GoFunc("TestMul.func4")] (ж<testing.T> tΔ4) => {
         testMul(tΔ4, 2048 / 8);
     });
 }
@@ -506,13 +501,13 @@ internal static ref readonly @string mod4IsNotOddˢ => ref mod4IsNotOddˢᵇ;
 private static readonly @string mod4IsNotOddˢᵇ = "-1 mod 4 is not odd"u8;
 
 public static void TestIs(ж<testing.T> t) {
-    void checkYes(global::go.crypto.@internal.fips140.bigmod_package.choice c, @string errΔ1) {
+    [GoFunc("TestIs.func1")] void checkYes(global::go.crypto.@internal.fips140.bigmod_package.choice c, @string errΔ1) {
         t.Helper();
         if (c != yes) {
             t.Error(errΔ1);
         }
     }
-    void checkNot(global::go.crypto.@internal.fips140.bigmod_package.choice c, @string errΔ2) {
+    [GoFunc("TestIs.func2")] void checkNot(global::go.crypto.@internal.fips140.bigmod_package.choice c, @string errΔ2) {
         t.Helper();
         if (c != no) {
             t.Error(errΔ2);
@@ -580,7 +575,7 @@ public static void TestRightShift(ж<testing.T> t) {
     }
     foreach (var (_, shift) in range(slice<nuint>([1, 32, 64, 128, 1024 - 128, 1024 - 64, 1024 - 32, 1024 - 1]))) {
         var nbʗ1 = nb;
-        void testShift(ж<testing.T> tΔ1, nuint shiftΔ1) {
+        [GoFunc("TestRightShift.func1")] void testShift(ж<testing.T> tΔ1, nuint shiftΔ1) {
             var n = NewNat().setBig(nbʗ1);
             nint oldLen = len(n.limbs);
             n.ShiftRightVarTime(shiftΔ1);
@@ -593,15 +588,15 @@ public static void TestRightShift(ж<testing.T> t) {
             }
         }
         var testShiftʗ1 = testShift;
-        t.Run(fmt.Sprint(shift - 1), (ж<testing.T> tΔ2) => {
+        t.Run(fmt.Sprint(shift - 1), [GoFunc("TestRightShift.func2")] (ж<testing.T> tΔ2) => {
             testShiftʗ1(tΔ2, shift - 1);
         });
         var testShiftʗ2 = testShift;
-        t.Run(fmt.Sprint(shift), (ж<testing.T> tΔ3) => {
+        t.Run(fmt.Sprint(shift), [GoFunc("TestRightShift.func3")] (ж<testing.T> tΔ3) => {
             testShiftʗ2(tΔ3, shift);
         });
         var testShiftʗ3 = testShift;
-        t.Run(fmt.Sprint(shift + 1), (ж<testing.T> tΔ4) => {
+        t.Run(fmt.Sprint(shift + 1), [GoFunc("TestRightShift.func4")] (ж<testing.T> tΔ4) => {
             testShiftʗ3(tΔ4, shift + 1);
         });
     }
@@ -802,7 +797,7 @@ public static void TestAddMulVVWSized(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(fmt.Sprint(test.n), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(test.n), [GoFunc("TestAddMulVVWSized.func1")] (ж<testing.T> tΔ1) => {
             var x = makeTestValue(testʗ1.n);
             var z = makeTestValue(testʗ1.n);
             var z2 = slices.Clone<slice<nuint>, nuint>(z);
@@ -829,9 +824,7 @@ public static void TestInverse(ж<testing.T> t) {
         t.Fatal(err);
     }
 
-    @string ModInv = default;
-    @string A = default;
-    @string M = default;
+    @string ModInv = default, A = default, M = default;
     nint lineNum = default;
     var scanner = bufio.NewScanner(new bigmod_internal_test_package.os_FileжReader(f));
     while (scanner.Scan()) {
@@ -854,7 +847,7 @@ public static void TestInverse(ж<testing.T> t) {
         case {} when k == "M"u8: {
             M = v;
 
-            t.Run(fmt.Sprintf("line %d"u8, lineNum), (ж<testing.T> tΔ2) => {
+            t.Run(fmt.Sprintf("line %d"u8, lineNum), [GoFunc("TestInverse.func1")] (ж<testing.T> tΔ2) => {
                 var (m, errΔ2) = NewModulus(decodeHex(tΔ2, M));
                 if (errΔ2 != nil) {
                     tΔ2.Skip(modulus1ˢ);

@@ -55,13 +55,13 @@ internal static partial void testHelper(ж<testing.T> t) {
     helperCallingHelper(t, "3");
 
     // Check a function literal closing over t that uses Helper.
-    void fn(@string msg) {
+    [GoFunc("testHelper.func1")] void fn(@string msg) {
         t.Helper();
         t.Error(msg);
     }
     fn("4");
 
-    t.Run(subˢ, (ж<testing.T> tΔ1) => {
+    t.Run(subˢ, [GoFunc("testHelper.func2")] (ж<testing.T> tΔ1) => {
         helper(tΔ1, "5");
         notHelperCallingHelper(tΔ1, "6");
         // Check that calling Helper from inside a subtest entry function
@@ -72,11 +72,11 @@ internal static partial void testHelper(ж<testing.T> t) {
 
     // Check that right caller is reported for func passed to Cleanup when
     // multiple cleanup functions have been registered.
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("testHelper.func3")] () => {
         t.Helper();
         t.Error((@string)"10");
     });
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("testHelper.func4")] () => {
         t.Helper();
         t.Error((@string)"9");
     });
@@ -101,7 +101,7 @@ internal static partial void parallelTestHelper(ж<testing.T> t) {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     for (nint i = 0; i < 5; i++) {
         Ꮡwg.Add(1);
-        goǃ(() => {
+        goǃ([GoFunc("parallelTestHelper.func1")] () => {
             notHelperCallingHelper(t, parallelˢ);
             Ꮡwg.Done();
         });
@@ -115,27 +115,22 @@ private static readonly @string sub2ˢᵇ = "sub2"u8;
 
 internal static void helperSubCallingHelper(ж<testing.T> t, @string msg) {
     t.Helper();
-    t.Run(sub2ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(sub2ˢ, [GoFunc("helperSubCallingHelper.func1")] (ж<testing.T> tΔ1) => {
         tΔ1.Helper();
         tΔ1.Fatal(msg);
     });
 }
 
-internal static void recoverHelper(ж<testing.T> t, @string msg) {
-    GoFrame ᒐ = default;
-    try {
+internal static void recoverHelper(ж<testing.T> t, @string msg) { GoFrame ᒐ = default; try {
+    t.Helper();
+    defer([GoFunc("recoverHelper.func1")] () => {
         t.Helper();
-        defer(() => {
-            t.Helper();
-            var err = recover(); if (err != nil) {
-                t.Errorf("recover %s", err);
-            }
-        }, ref ᒐ);
-        doPanic(t, msg);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        var err = recover(); if (err != nil) {
+            t.Errorf("recover %s", err);
+        }
+    }, ref ᒐ);
+    doPanic(t, msg);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void doPanic(ж<testing.T> t, @string msg) {
     t.Helper();

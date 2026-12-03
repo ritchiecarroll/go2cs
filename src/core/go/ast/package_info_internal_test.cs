@@ -36,7 +36,7 @@ using static go.go.ast_internal_test_package;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("go/ast/ast_test.go", "ast_test.cs", "AA4WABo8goKCsqaCggAICgARKoKCgg==")]
 [assembly: GoPositionMap("go/ast/directive_test.go", "directive_test.cs", "AA4cgoKCpqaCAAwKggBcwAGSgoKUggAMDIIAYsoBgoKCgoKCgg==", "126-134:1;240-249:1")]
-[assembly: GoPositionMap("go/ast/print_test.go", "print_test.cs", "ABwYAEJ4ooKCooKCgqamgoKCgoKUkg==")]
+[assembly: GoPositionMap("go/ast/print_test.go", "print_test.cs", "ABsYAEJ4ooKCooKCgqamgoKCgoKUkg==")]
 // </GoSourcePositionMaps>
 
 namespace go.go;

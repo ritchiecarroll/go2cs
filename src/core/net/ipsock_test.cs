@@ -9,7 +9,7 @@ using static go.net_package;
 
 partial class net_internal_test_package {
 
-internal static Func<global::go.net_package.IPAddr, global::go.net_package.Addr> testInetaddr = (global::go.net_package.IPAddr ip) => new global::go.net_package.TCPAddrжAddr(Ꮡ(new TCPAddr(IP: ip.IP, Port: 5682, Zone: ip.Zone)));
+internal static Func<global::go.net_package.IPAddr, global::go.net_package.Addr> testInetaddr = [GoFunc("init.func6")] (global::go.net_package.IPAddr ip) => new global::go.net_package.TCPAddrжAddr(Ꮡ(new TCPAddr(IP: ip.IP, Port: 5682, Zone: ip.Zone)));
 
 partial struct addrListTestsᴛ1 /*dyn*/ {
     internal Func<global::go.net_package.IPAddr, bool> filter;
@@ -264,7 +264,7 @@ public static void TestAddrListPartition(ж<testing.T> t) {
         // Inverting the function's output should not affect the outcome.
         foreach (var (_, invert) in range(slice<bool>([false, true]))) {
             var ttʗ1 = tt;
-            var (primaries, fallbacks) = addrs.partition((global::go.net_package.Addr a) => {
+            var (primaries, fallbacks) = addrs.partition([GoFunc("TestAddrListPartition.func1")] (global::go.net_package.Addr a) => {
                 var ip = a._<ж<global::go.net_package.IPAddr>>().IP;
                 return (ip[len(ip) - 1] == ttʗ1.lastByte) != invert;
             });

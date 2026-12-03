@@ -6,7 +6,7 @@ namespace go;
 using reflect = reflect_package;
 using Δtesting = testing_package;
 using Δtime = time_package;
-// blank import: go.time.tzdata_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "time/tzdata" (init forced in ImportInitializers)
 using static go.time_internal_test_package;
 
 partial class time_test_package {
@@ -16,57 +16,52 @@ internal static slice<@string> zones = [
     "America/Los_Angeles"
 ];
 
-public static void TestEmbeddedTZData(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var undo = time_internal_test_package.DisablePlatformSources();
-        var undoʗ1 = undo;
-        defer(undoʗ1, ref ᒐ);
+public static void TestEmbeddedTZData(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var undo = time_internal_test_package.DisablePlatformSources();
+    var undoʗ1 = undo;
+    defer(undoʗ1, ref ᒐ);
 
-        foreach (var (_, zone) in range(zones)) {
-            var (@ref, err) = Δtime.LoadLocation(zone);
-            if (err != nil) {
-                t.Errorf("LoadLocation(%q): %v", zone, err);
+    foreach (var (_, zone) in range(zones)) {
+        var (@ref, err) = Δtime.LoadLocation(zone);
+        if (err != nil) {
+            t.Errorf("LoadLocation(%q): %v", zone, err);
+            continue;
+        }
+
+        (var embedded, err) = time_internal_test_package.LoadFromEmbeddedTZData(zone);
+        if (err != nil) {
+            t.Errorf("LoadFromEmbeddedTZData(%q): %v", zone, err);
+            continue;
+        }
+        (var sample, err) = Δtime.LoadLocationFromTZData(zone, slice<byte>(embedded));
+        if (err != nil) {
+            t.Errorf("LoadLocationFromTZData failed for %q: %v", zone, err);
+            continue;
+        }
+
+        // Compare the name and zone fields of ref and sample.
+        // The tx field changes faster as tzdata is updated.
+        // The cache fields are expected to differ.
+        var v1 = reflect.ValueOf(@ref.OrTypedNil()).Elem();
+        var v2 = reflect.ValueOf(sample.OrTypedNil()).Elem();
+        var typ = v1.Type();
+        nint nf = typ.NumField();
+        nint found = 0;
+        for (nint i = 0; i < nf; i++) {
+            var ft = typ.Field(i);
+            if (ft.Name != "name"u8 && ft.Name != "zone"u8) {
                 continue;
             }
-
-            (var embedded, err) = time_internal_test_package.LoadFromEmbeddedTZData(zone);
-            if (err != nil) {
-                t.Errorf("LoadFromEmbeddedTZData(%q): %v", zone, err);
-                continue;
-            }
-            (var sample, err) = Δtime.LoadLocationFromTZData(zone, slice<byte>(embedded));
-            if (err != nil) {
-                t.Errorf("LoadLocationFromTZData failed for %q: %v", zone, err);
-                continue;
-            }
-
-            // Compare the name and zone fields of ref and sample.
-            // The tx field changes faster as tzdata is updated.
-            // The cache fields are expected to differ.
-            var v1 = reflect.ValueOf(@ref.OrTypedNil()).Elem();
-            var v2 = reflect.ValueOf(sample.OrTypedNil()).Elem();
-            var typ = v1.Type();
-            nint nf = typ.NumField();
-            nint found = 0;
-            for (nint i = 0; i < nf; i++) {
-                var ft = typ.Field(i);
-                if (ft.Name != "name"u8 && ft.Name != "zone"u8) {
-                    continue;
-                }
-                found++;
-                if (!equal(t, v1.Field(i), v2.Field(i))) {
-                    t.Errorf("zone %s: system and embedded tzdata field %s differs", zone, ft.Name);
-                }
-            }
-            if (found != 2) {
-                t.Errorf("test must be updated for change to time.Location struct");
+            found++;
+            if (!equal(t, v1.Field(i), v2.Field(i))) {
+                t.Errorf("zone %s: system and embedded tzdata field %s differs", zone, ft.Name);
             }
         }
+        if (found != 2) {
+            t.Errorf("test must be updated for change to time.Location struct");
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // equal is a small version of reflect.DeepEqual that we use to
 // compare the values of zoneinfo unexported fields.

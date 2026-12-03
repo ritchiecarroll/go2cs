@@ -21,8 +21,7 @@ using go.runtime;
 using go.testing;
 using io = io_package;
 using static go.encoding.json_package;
-using ꓸꓸꓸany = Span<any>;
-using static json_internal_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class json_internal_test_package {
 
@@ -85,25 +84,17 @@ public static void TestOmitEmpty(ж<testing.T> t) {
 public partial struct NonZeroStruct {
 }
 
-} partial class json_internal_testᴛNonZeroStruct {
-
-public static bool IsZero(this NonZeroStruct nzs) {
+internal static bool IsZero⁔(/*this*/ NonZeroStruct nzs) {
     return false;
 }
-
-} partial class json_internal_test_package {
 
 public partial struct NoPanicStruct {
     public nint Int; /*`json:"int,omitzero"`*/
 }
 
-} partial class json_internal_testᴛNoPanicStruct {
-
-public static bool IsZero(this ref NoPanicStruct nps) {
+internal static bool IsZero⁔(/*this*/ ref NoPanicStruct nps) {
     return nps.Int != 0;
 }
-
-} partial class json_internal_test_package {
 
 public partial struct OptionalsZero {
     public @string Sr; /*`json:"sr"`*/
@@ -168,8 +159,8 @@ public static void TestOmitZero(ж<testing.T> t) {
     o.Mr = new map<@string, any>{};
     o.Mo = new map<@string, any>{};
 
-    o.Foo = -0D;
-    o.Foo2.Assign(new float64[]{+0D, -0D}.array());
+    o.Foo = /* -0 */ 0D;
+    o.Foo2.Assign(array<float64>([+0D, /* -0 */ 0D]));
 
     o.TimeLocal = new time.Time().Local();
 
@@ -334,22 +325,25 @@ public static void TestRoundtripStringTag(ж<testing.T> t) {
         ref var tt = ref heap(new TestRoundtripStringTag_tests(), out var Ꮡtt);
         tt = vᴛ1.ΔClone();
 
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestRoundtripStringTag.func1")] (ж<testing.T> tΔ1) => {
             var (got, err) = MarshalIndent(Ꮡtt.of(TestRoundtripStringTag_tests.Ꮡin), ""u8, "\t");
             if (err != nil) {
-                tΔ1.Fatalf("%s: MarshalIndent error: %v", Ꮡtt.Value.Where, err);
+                tΔ1.Fatalf("%s: MarshalIndent error: %v", Ꮡtt.Value.Where.ΔClone(), err);
             }
             @string gotΔ1 = (@string)got; if (gotΔ1 != Ꮡtt.Value.want) {
-                tΔ1.Fatalf("%s: MarshalIndent:\n\tgot:  %s\n\twant: %s", Ꮡtt.Value.Where, stripWhitespace(gotΔ1), stripWhitespace(Ꮡtt.Value.want));
+                var evalᴛ1 = stripWhitespace(gotΔ1);
+                var evalᴛ2 = stripWhitespace(Ꮡtt.Value.want);
+                tΔ1.Fatalf("%s: MarshalIndent:\n\tgot:  %s\n\twant: %s", Ꮡtt.Value.Where.ΔClone(), evalᴛ1, evalᴛ2);
             }
 
             // Verify that it round-trips.
             ref var s2 = ref heap(new StringTag(), out var Ꮡs2);
             var errΔ1 = Unmarshal(got, Ꮡs2); if (errΔ1 != nil) {
-                tΔ1.Fatalf("%s: Decode error: %v", Ꮡtt.Value.Where, errΔ1);
+                tΔ1.Fatalf("%s: Decode error: %v", Ꮡtt.Value.Where.ΔClone(), errΔ1);
             }
             if (!reflect.DeepEqual(s2, Ꮡtt.Value.@in)) {
-                tΔ1.Fatalf("%s: Decode:\n\tinput: %s\n\tgot:  %#v\n\twant: %#v", Ꮡtt.Value.Where, indentNewlines((@string)got), s2, Ꮡtt.Value.@in);
+                var evalᴛ3 = indentNewlines((@string)got);
+                tΔ1.Fatalf("%s: Decode:\n\tinput: %s\n\tgot:  %#v\n\twant: %#v", Ꮡtt.Value.Where.ΔClone(), evalᴛ3, s2, Ꮡtt.Value.@in);
             }
         });
     }
@@ -374,7 +368,7 @@ public static void TestEncodeRenamedByteSlice(ж<testing.T> t) {
     if (((sstring)got) != want) {
         t.Errorf("Marshal:\n\tgot:  %s\n\twant: %s", got, want);
     }
-    var r = ((renamedRenamedByteSlice)widen<byte, renamedByte>(slice<byte>((@string)"abc"u8), elemᴛ0 => (renamedByte)elemᴛ0));
+    var r = ((renamedRenamedByteSlice)builtin.widen<byte, renamedByte>(slice<byte>((@string)"abc"u8), elemᴛ0 => (renamedByte)elemᴛ0));
     (got, err) = Marshal(r);
     if (err != nil) {
         t.Fatalf("Marshal error: %v", err);
@@ -443,28 +437,39 @@ internal partial struct TestUnsupportedValues_tests /*dyn*/ {
 }
 
 public static void TestUnsupportedValues(ж<testing.T> t) {
+    var evalᴛ1 = Name(""u8);
+    var evalᴛ2 = math.NaN();
+    var evalᴛ3 = Name(""u8);
+    var evalᴛ4 = math.Inf(-1);
+    var evalᴛ5 = Name(""u8);
+    var evalᴛ6 = math.Inf(1);
+    var evalᴛ7 = Name(""u8);
+    var evalᴛ8 = Name(""u8);
+    var evalᴛ9 = Name(""u8);
+    var evalᴛ10 = Name(""u8);
+    var evalᴛ11 = Name(""u8);
     var tests = slice<TestUnsupportedValues_tests>([
-        new(Name(""u8), math.NaN()),
-        new(Name(""u8), math.Inf(-1)),
-        new(Name(""u8), math.Inf(1)),
-        new(Name(""u8), pointerCycle.OrTypedNil()),
-        new(Name(""u8), pointerCycleIndirect.OrTypedNil()),
-        new(Name(""u8), mapCycle),
-        new(Name(""u8), sliceCycle),
-        new(Name(""u8), recursiveSliceCycle)
+        new(evalᴛ1, evalᴛ2),
+        new(evalᴛ3, evalᴛ4),
+        new(evalᴛ5, evalᴛ6),
+        new(evalᴛ7, pointerCycle.OrTypedNil()),
+        new(evalᴛ8, pointerCycleIndirect.OrTypedNil()),
+        new(evalᴛ9, mapCycle),
+        new(evalᴛ10, sliceCycle),
+        new(evalᴛ11, recursiveSliceCycle)
     ]);
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new TestUnsupportedValues_tests(), out var Ꮡtt);
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestUnsupportedValues.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = Marshal(ttʗ1.@in); if (err != nil) {
                 var (_, ok) = err._<ж<global::go.encoding.json_package.UnsupportedValueError>>(ᐧ); if (!ok) {
-                    tΔ1.Errorf("%s: Marshal error:\n\tgot:  %T\n\twant: %T", ttʗ1.Where, err, @new<global::go.encoding.json_package.UnsupportedValueError>());
+                    tΔ1.Errorf("%s: Marshal error:\n\tgot:  %T\n\twant: %T", ttʗ1.Where.ΔClone(), err, @new<global::go.encoding.json_package.UnsupportedValueError>());
                 }
             } else {
-                tΔ1.Errorf("%s: Marshal error: got nil, want non-nil", ttʗ1.Where);
+                tΔ1.Errorf("%s: Marshal error: got nil, want non-nil", ttʗ1.Where.ΔClone());
             }
         });
     }
@@ -493,56 +498,40 @@ public static void TestMarshalTextFloatMap(ж<testing.T> t) {
 // Ref has Marshaler and Unmarshaler methods with pointer receiver.
 public partial struct Ref /*num:nint*/;
 
-} partial class json_internal_testᴛRef {
-
-public static (slice<byte>, error) MarshalJSON(this ref Ref _) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ ref Ref _) {
     return (slice<byte>(@"""ref"""u8), default);
 }
 
-public static error UnmarshalJSON(this ref Ref r, slice<byte> _) {
+internal static error UnmarshalJSON⁔(/*this*/ ref Ref r, slice<byte> _) {
     r = 12;
     return default;
 }
 
-} partial class json_internal_test_package {
-
 // Val has Marshaler methods with value receiver.
 public partial struct Val /*num:nint*/;
 
-} partial class json_internal_testᴛVal {
-
-public static (slice<byte>, error) MarshalJSON(this Val _) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ Val _) {
     return (slice<byte>(@"""val"""u8), default);
 }
-
-} partial class json_internal_test_package {
 
 // RefText has Marshaler and Unmarshaler methods with pointer receiver.
 public partial struct RefText /*num:nint*/;
 
-} partial class json_internal_testᴛRefText {
-
-public static (slice<byte>, error) MarshalText(this ref RefText _) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ ref RefText _) {
     return (slice<byte>(@"""ref"""u8), default);
 }
 
-public static error UnmarshalText(this ref RefText r, slice<byte> _) {
+internal static error UnmarshalText⁔(/*this*/ ref RefText r, slice<byte> _) {
     r = 13;
     return default;
 }
 
-} partial class json_internal_test_package {
-
 // ValText has Marshaler methods with value receiver.
 public partial struct ValText /*num:nint*/;
 
-} partial class json_internal_testᴛValText {
-
-public static (slice<byte>, error) MarshalText(this ValText _) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ ValText _) {
     return (slice<byte>(@"""val"""u8), default);
 }
-
-} partial class json_internal_test_package {
 
 internal partial struct TestRefValMarshal_type /*dyn*/ {
     public Ref R0;
@@ -585,24 +574,16 @@ public static void TestRefValMarshal(ж<testing.T> t) {
 // C implements Marshaler and returns unescaped JSON.
 public partial struct C /*num:nint*/;
 
-} partial class json_internal_testᴛC {
-
-public static (slice<byte>, error) MarshalJSON(this C _) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ C _) {
     return (slice<byte>(@"""<&>"""u8), default);
 }
-
-} partial class json_internal_test_package {
 
 // CText implements Marshaler and returns unescaped text.
 public partial struct CText /*num:nint*/;
 
-} partial class json_internal_testᴛCText {
-
-public static (slice<byte>, error) MarshalText(this CText _) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ CText _) {
     return (slice<byte>(@"""<&>"""u8), default);
 }
-
-} partial class json_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string u003cU0026U003eˢ => ref u003cU0026U003eˢᵇ;
@@ -775,12 +756,12 @@ internal partial struct TestAnonymousFields_Sᴛ9 /*dyn*/ {
 }
 
 public static void TestAnonymousFields(ж<testing.T> t) {
-    var tests = slice<TestAnonymousFields_tests>([new(
+    var tests = new TestAnonymousFields_tests[]{new(
         // Both S1 and S2 have a field named X. From the perspective of S,
         // it is ambiguous which one X refers to.
         // This should not serialize either field.
         CaseName: Name(ambiguousFieldˢ),
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func1")] () => {
             return new TestAnonymousFields_S(new TestAnonymousFields_S1(1, 2), new TestAnonymousFields_S2(3, 4));
         },
         want: @"{}"
@@ -788,21 +769,21 @@ public static void TestAnonymousFields(ж<testing.T> t) {
         CaseName: Name(dominantFieldˢ),
         // Both S1 and S2 have a field named X, but since S has an X field as
         // well, it takes precedence over S1.X and S2.X.
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func2")] () => {
             return new TestAnonymousFields_Sᴛ1(new TestAnonymousFields_S1ᴛ1(1, 2), new TestAnonymousFields_S2ᴛ1(3, 4), 5, 6);
         },
         want: @"{""X"":6}"
     ), new(
         // Unexported embedded field of non-struct type should not be serialized.
         CaseName: Name(unexportedEmbeddedIntˢ),
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func3")] () => {
             return new TestAnonymousFields_Sᴛ2(5);
         },
         want: @"{}"
     ), new(
         // Exported embedded field of non-struct type should be serialized.
         CaseName: Name(exportedEmbeddedIntˢ),
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func4")] () => {
             return new TestAnonymousFields_Sᴛ3(5);
         },
         want: @"{""MyInt"":5}"
@@ -810,7 +791,7 @@ public static void TestAnonymousFields(ж<testing.T> t) {
         // Unexported embedded field of pointer to non-struct type
         // should not be serialized.
         CaseName: Name("UnexportedEmbeddedIntPointer"),
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func5")] () => {
             var s = new TestAnonymousFields_Sᴛ4(@new<TestAnonymousFields_myIntᴛ1>());
             s.myInt.Value = 5;
             return s;
@@ -820,7 +801,7 @@ public static void TestAnonymousFields(ж<testing.T> t) {
         // Exported embedded field of pointer to non-struct type
         // should be serialized.
         CaseName: Name("ExportedEmbeddedIntPointer"),
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func6")] () => {
             var s = new TestAnonymousFields_Sᴛ5(@new<TestAnonymousFields_MyIntᴛ1>());
             s.MyInt.Value = 5;
             return s;
@@ -831,7 +812,7 @@ public static void TestAnonymousFields(ж<testing.T> t) {
         // exported fields be serialized regardless of whether the struct types
         // themselves are exported.
         CaseName: Name(embeddedStructˢ),
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func7")] () => {
             return new TestAnonymousFields_Sᴛ6(new TestAnonymousFields_s1(1, 2), new TestAnonymousFields_S2ᴛ2(3, 4));
         },
         want: @"{""X"":2,""Y"":4}"
@@ -840,7 +821,7 @@ public static void TestAnonymousFields(ж<testing.T> t) {
         // exported fields be serialized regardless of whether the struct types
         // themselves are exported.
         CaseName: Name(embeddedStructPointerˢ),
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func8")] () => {
             return new TestAnonymousFields_Sᴛ7(Ꮡ(new TestAnonymousFields_s1ᴛ1(1, 2)), Ꮡ(new TestAnonymousFields_S2ᴛ3(3, 4)));
         },
         want: @"{""X"":2,""Y"":4}"
@@ -848,7 +829,7 @@ public static void TestAnonymousFields(ж<testing.T> t) {
         // Exported fields on embedded unexported structs at multiple levels
         // of nesting should still be serialized.
         CaseName: Name(nestedStructAndIntsˢ),
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func9")] () => {
             return new TestAnonymousFields_Sᴛ8(new TestAnonymousFields_s1ᴛ2(1, 2, new TestAnonymousFields_s2(3, 4)), 6);
         },
         want: @"{""MyInt1"":1,""MyInt2"":3}"
@@ -857,25 +838,25 @@ public static void TestAnonymousFields(ж<testing.T> t) {
         // the embedded fields behind it. Not properly doing so may
         // result in the wrong output or reflect panics.
         CaseName: Name("EmbeddedFieldBehindNilPointer"),
-        makeInput: () => {
+        makeInput: [GoFunc("TestAnonymousFields.func10")] () => {
             return new TestAnonymousFields_Sᴛ9();
         },
         want: @"{}"
     )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new TestAnonymousFields_tests(), out var Ꮡtt);
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestAnonymousFields.func11")] (ж<testing.T> tΔ1) => {
             var (b, err) = Marshal(ttʗ1.makeInput());
             if (err != nil) {
-                tΔ1.Fatalf("%s: Marshal error: %v", ttʗ1.Where, err);
+                tΔ1.Fatalf("%s: Marshal error: %v", ttʗ1.Where.ΔClone(), err);
             }
             if (((sstring)b) != ttʗ1.want) {
-                tΔ1.Fatalf("%s: Marshal:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, b, ttʗ1.want);
+                tΔ1.Fatalf("%s: Marshal:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), b, ttʗ1.want);
             }
         });
     }
@@ -906,9 +887,7 @@ public partial struct BugX {
 // it implements Marshaler, it should be marshaled.
 internal partial struct nilJSONMarshaler /*@string*/;
 
-} partial class json_internal_testᴛnilJSONMarshaler {
-
-internal static (slice<byte>, error) MarshalJSON(this ж<nilJSONMarshaler> Ꮡnm) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ ж<nilJSONMarshaler> Ꮡnm) {
     ref var nm = ref Ꮡnm.DerefOrNull();
 
     if (Ꮡnm == nil) {
@@ -917,16 +896,12 @@ internal static (slice<byte>, error) MarshalJSON(this ж<nilJSONMarshaler> Ꮡnm
     return Marshal("zenil:" + ((@string)(nm)));
 }
 
-} partial class json_internal_test_package {
-
 // golang.org/issue/34235.
 // Even if a nil interface value is passed in, as long as
 // it implements encoding.TextMarshaler, it should be marshaled.
 internal partial struct nilTextMarshaler /*@string*/;
 
-} partial class json_internal_testᴛnilTextMarshaler {
-
-internal static (slice<byte>, error) MarshalText(this ж<nilTextMarshaler> Ꮡnm) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ ж<nilTextMarshaler> Ꮡnm) {
     ref var nm = ref Ꮡnm.DerefOrNull();
 
     if (Ꮡnm == nil) {
@@ -934,8 +909,6 @@ internal static (slice<byte>, error) MarshalText(this ж<nilTextMarshaler> Ꮡnm
     }
     return (slice<byte>("zenil:" + ((@string)(nm))), default);
 }
-
-} partial class json_internal_test_package {
 
 internal partial struct TestNilMarshal_tests /*dyn*/ {
     /*embed*/ public CaseName CaseName;
@@ -981,15 +954,15 @@ public static void TestNilMarshal(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestNilMarshal.func1")] (ж<testing.T> tΔ1) => {
             var (got, err) = Marshal(ttʗ1.@in);
             switch (ᐧ) {
             case {} when err != nil: {
-                tΔ1.Fatalf("%s: Marshal error: %v", ttʗ1.Where, err);
+                tΔ1.Fatalf("%s: Marshal error: %v", ttʗ1.Where.ΔClone(), err);
                 break;
             }
             case {} when ((sstring)got) != ttʗ1.want: {
-                tΔ1.Fatalf("%s: Marshal:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, got, ttʗ1.want);
+                tΔ1.Fatalf("%s: Marshal:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), got, ttʗ1.want);
                 break;
             }}
         });
@@ -1117,34 +1090,29 @@ internal partial struct TestMarshalErrorAndReuseEncodeState_Data /*dyn*/ {
     public nint I;
 }
 
-public static void TestMarshalErrorAndReuseEncodeState(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Disable the GC temporarily to prevent encodeState's in Pool being cleaned away during the test.
-        nint percent = debug.SetGCPercent(-1);
-        defer(debug.SetGCPercent, percent, ref ᒐ);
-        ref var dummy = ref heap<TestMarshalErrorAndReuseEncodeState_Dummy>(new TestMarshalErrorAndReuseEncodeState_Dummy(Name: "Dummy"), out var Ꮡdummy);
-        dummy.Next = Ꮡdummy;
-        var (_, errΔ1) = Marshal(dummy); if (errΔ1 == nil) {
-            t.Errorf("Marshal error: got nil, want non-nil");
-        }
-        var want = new TestMarshalErrorAndReuseEncodeState_Data(A: "a", I: 1);
-        var (b, err) = Marshal(want);
-        if (err != nil) {
-            t.Errorf("Marshal error: %v", err);
-        }
-
-        ref var got = ref heap(new TestMarshalErrorAndReuseEncodeState_Data(), out var Ꮡgot);
-        var errΔ2 = Unmarshal(b, Ꮡgot); if (errΔ2 != nil) {
-            t.Errorf("Unmarshal error: %v", errΔ2);
-        }
-        if (got != want) {
-            t.Errorf("Unmarshal:\n\tgot:  %v\n\twant: %v", got, want);
-        }
+public static void TestMarshalErrorAndReuseEncodeState(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Disable the GC temporarily to prevent encodeState's in Pool being cleaned away during the test.
+    nint percent = debug.SetGCPercent(-1);
+    defer(debug.SetGCPercent, percent, ref ᒐ);
+    ref var dummy = ref heap<TestMarshalErrorAndReuseEncodeState_Dummy>(new TestMarshalErrorAndReuseEncodeState_Dummy(Name: "Dummy"), out var Ꮡdummy);
+    dummy.Next = Ꮡdummy;
+    var (_, errΔ1) = Marshal(dummy); if (errΔ1 == nil) {
+        t.Errorf("Marshal error: got nil, want non-nil");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var want = new TestMarshalErrorAndReuseEncodeState_Data(A: "a", I: 1);
+    var (b, err) = Marshal(want);
+    if (err != nil) {
+        t.Errorf("Marshal error: %v", err);
+    }
+
+    ref var got = ref heap(new TestMarshalErrorAndReuseEncodeState_Data(), out var Ꮡgot);
+    var errΔ2 = Unmarshal(b, Ꮡgot); if (errΔ2 != nil) {
+        t.Errorf("Unmarshal error: %v", errΔ2);
+    }
+    if (got != want) {
+        t.Errorf("Unmarshal:\n\tgot:  %v\n\twant: %v", got, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestHTMLEscape(ж<testing.T> t) {
     ref var b = ref heap(new bytes.Buffer(), out var Ꮡb);
@@ -1249,54 +1217,38 @@ public static void TestEncodeString(ж<testing.T> t) {
 
 internal partial struct jsonbyte /*num:byte*/;
 
-} partial class json_internal_testᴛjsonbyte {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string jbDˢ => ref jbDˢᵇ;
 private static readonly @string jbDˢᵇ = @"{""JB"":%d}"u8;
 
-internal static (slice<byte>, error) MarshalJSON(this jsonbyte b) { return tenc(jbDˢ, b); }
-
-} partial class json_internal_test_package {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ jsonbyte b) { return tenc(jbDˢ, b); }
 
 internal partial struct textbyte /*num:byte*/;
-
-} partial class json_internal_testᴛtextbyte {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tbDˢ => ref tbDˢᵇ;
 private static readonly @string tbDˢᵇ = @"TB:%d"u8;
 
-internal static (slice<byte>, error) MarshalText(this textbyte b) { return tenc(tbDˢ, b); }
-
-} partial class json_internal_test_package {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ textbyte b) { return tenc(tbDˢ, b); }
 
 internal partial struct jsonint /*num:nint*/;
-
-} partial class json_internal_testᴛjsonint {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string jiDˢ => ref jiDˢᵇ;
 private static readonly @string jiDˢᵇ = @"{""JI"":%d}"u8;
 
-internal static (slice<byte>, error) MarshalJSON(this jsonint i) { return tenc(jiDˢ, i); }
-
-} partial class json_internal_test_package {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ jsonint i) { return tenc(jiDˢ, i); }
 
 internal partial struct textint /*num:nint*/;
-
-} partial class json_internal_testᴛtextint {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tiDˢ => ref tiDˢᵇ;
 private static readonly @string tiDˢᵇ = @"TI:%d"u8;
 
-internal static (slice<byte>, error) MarshalText(this textint i) { return tenc(tiDˢ, i); }
-
-} partial class json_internal_test_package {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ textint i) { return tenc(tiDˢ, i); }
 
 internal static (slice<byte>, error) tenc(@string format, params ꓸꓸꓸany aʗp) {
-    var a = aʗp.sslice();
+    var a = aʗp;
 
     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
     fmt.Fprintf(new json_test_package.bytes_BufferжWriter(Ꮡbuf), format, a.ꓸꓸꓸ);
@@ -1305,15 +1257,11 @@ internal static (slice<byte>, error) tenc(@string format, params ꓸꓸꓸany a�
 
 internal partial struct textfloat /*num:float64*/;
 
-} partial class json_internal_testᴛtextfloat {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tf02fˢ => ref tf02fˢᵇ;
 private static readonly @string tf02fˢᵇ = @"TF:%0.2f"u8;
 
-internal static (slice<byte>, error) MarshalText(this textfloat f) { return tenc(tf02fˢ, f); }
-
-} partial class json_internal_test_package {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ textfloat f) { return tenc(tf02fˢ, f); }
 
 internal partial struct TestEncodeBytekind_tests /*dyn*/ {
     /*embed*/ public CaseName CaseName;
@@ -1343,15 +1291,15 @@ public static void TestEncodeBytekind(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestEncodeBytekind.func1")] (ж<testing.T> tΔ1) => {
             var (b, err) = Marshal(ttʗ1.@in);
             if (err != nil) {
-                tΔ1.Errorf("%s: Marshal error: %v", ttʗ1.Where, err);
+                tΔ1.Errorf("%s: Marshal error: %v", ttʗ1.Where.ΔClone(), err);
             }
             @string got = (@string)b;
             @string want = ttʗ1.want;
             if (got != want) {
-                tΔ1.Errorf("%s: Marshal:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, got, want);
+                tΔ1.Errorf("%s: Marshal:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), got, want);
             }
         });
     }
@@ -1423,7 +1371,7 @@ internal static slice<ж<regexp.Regexp>> badFloatREs = slice<ж<regexp.Regexp>>(
 public static void TestMarshalFloat(ж<testing.T> t) {
     t.Parallel();
     nint nfail = 0;
-    void test(float64 f, nint bits) {
+    [GoFunc("TestMarshalFloat.func1")] void test(float64 f, nint bits) {
         var vf = (any)f;
         if (bits == 32) {
             f = (float64)(float32)f; // round
@@ -1481,7 +1429,7 @@ public static void TestMarshalFloat(ж<testing.T> t) {
                     }
                     var next = math.Nextafter;
                     if (bits == 32) {
-                        next = (float64 g, float64 h) => (float64)math.Nextafter32((float32)g, (float32)h);
+                        next = [GoFunc("TestMarshalFloat.func2")] (float64 g, float64 h) => (float64)math.Nextafter32((float32)g, (float32)h);
                     }
                     test(f, bits);
                     test(next(f, bigger), bits);
@@ -1507,13 +1455,7 @@ internal partial struct TestMarshalRawMessageValue_T2 /*dyn*/ {
     public ж<global::go.encoding.json_package.RawMessage> M; /*`json:",omitempty"`*/
 }
 
-internal partial struct TestMarshalRawMessageValue_tests /*dyn*/ {
-    /*embed*/ public CaseName CaseName;
-    internal any @in;
-    internal @string want;
-    internal bool ok;
-}
-
+// Test with nil RawMessage.
 internal partial struct TestMarshalRawMessageValue_type /*dyn*/ {
     public global::go.encoding.json_package.RawMessage M;
 }
@@ -1522,12 +1464,20 @@ internal partial struct TestMarshalRawMessageValue_typeᴛ1 /*dyn*/ {
     public ж<global::go.encoding.json_package.RawMessage> M;
 }
 
+// Test with empty, but non-nil, RawMessage.
 internal partial struct TestMarshalRawMessageValue_typeᴛ2 /*dyn*/ {
     public global::go.encoding.json_package.RawMessage X;
 }
 
 internal partial struct TestMarshalRawMessageValue_typeᴛ3 /*dyn*/ {
     public ж<global::go.encoding.json_package.RawMessage> X;
+}
+
+internal partial struct TestMarshalRawMessageValue_tests /*dyn*/ {
+    /*embed*/ public CaseName CaseName;
+    internal any @in;
+    internal @string want;
+    internal bool ok;
 }
 
 public static void TestMarshalRawMessageValue(ж<testing.T> t) {
@@ -1541,70 +1491,163 @@ public static void TestMarshalRawMessageValue(ж<testing.T> t) {
 
     rawText = ((global::go.encoding.json_package.RawMessage)slice<byte>(@"""foo"""u8));
 
+    var evalᴛ1 = Name(""u8);
+    var evalᴛ2 = Name(""u8);
+    var evalᴛ3 = Name(""u8);
+    var evalᴛ4 = Name(""u8);
+    var evalᴛ5 = Ꮡ(slice<any>([rawNil]));
+    var evalᴛ6 = Name(""u8);
+    var evalᴛ7 = Name(""u8);
+    var evalᴛ8 = Ꮡ(slice<any>([ᏑrawNil]));
+    var evalᴛ9 = Name(""u8);
+    var evalᴛ10 = new TestMarshalRawMessageValue_type(rawNil);
+    var evalᴛ11 = Name(""u8);
+    var evalᴛ12 = Ꮡ(new TestMarshalRawMessageValue_type(rawNil));
+    var evalᴛ13 = Name(""u8);
+    var evalᴛ14 = new TestMarshalRawMessageValue_typeᴛ1(ᏑrawNil);
+    var evalᴛ15 = Name(""u8);
+    var evalᴛ16 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ1(ᏑrawNil));
+    var evalᴛ17 = Name(""u8);
+    var evalᴛ18 = new map<@string, any>{["M"] = rawNil};
+    var evalᴛ19 = Name(""u8);
+    var evalᴛ20 = new map<@string, any>{["M"] = rawNil};
+    var evalᴛ21 = Ꮡ(evalᴛ20);
+    var evalᴛ22 = Name(""u8);
+    var evalᴛ23 = Name(""u8);
+    var evalᴛ24 = Ꮡ(new map<@string, any>{["M"] = ᏑrawNil});
+    var evalᴛ25 = Name(""u8);
+    var evalᴛ26 = new TestMarshalRawMessageValue_T1(rawNil);
+    var evalᴛ27 = Name(""u8);
+    var evalᴛ28 = new TestMarshalRawMessageValue_T2(ᏑrawNil);
+    var evalᴛ29 = Name(""u8);
+    var evalᴛ30 = Ꮡ(new TestMarshalRawMessageValue_T1(rawNil));
+    var evalᴛ31 = Name(""u8);
+    var evalᴛ32 = Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawNil));
+    var evalᴛ33 = Name(""u8);
+    var evalᴛ34 = Name(""u8);
+    var evalᴛ35 = Name(""u8);
+    var evalᴛ36 = Name(""u8);
+    var evalᴛ37 = Ꮡ(slice<any>([rawEmpty]));
+    var evalᴛ38 = Name(""u8);
+    var evalᴛ39 = Name(""u8);
+    var evalᴛ40 = Ꮡ(slice<any>([ᏑrawEmpty]));
+    var evalᴛ41 = Name(""u8);
+    var evalᴛ42 = new TestMarshalRawMessageValue_typeᴛ2(rawEmpty);
+    var evalᴛ43 = Name(""u8);
+    var evalᴛ44 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ2(rawEmpty));
+    var evalᴛ45 = Name(""u8);
+    var evalᴛ46 = new TestMarshalRawMessageValue_typeᴛ3(ᏑrawEmpty);
+    var evalᴛ47 = Name(""u8);
+    var evalᴛ48 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ3(ᏑrawEmpty));
+    var evalᴛ49 = Name(""u8);
+    var evalᴛ50 = new map<@string, any>{["nil"] = rawEmpty};
+    var evalᴛ51 = Name(""u8);
+    var evalᴛ52 = new map<@string, any>{["nil"] = rawEmpty};
+    var evalᴛ53 = Ꮡ(evalᴛ52);
+    var evalᴛ54 = Name(""u8);
+    var evalᴛ55 = Name(""u8);
+    var evalᴛ56 = Ꮡ(new map<@string, any>{["nil"] = ᏑrawEmpty});
+    var evalᴛ57 = Name(""u8);
+    var evalᴛ58 = new TestMarshalRawMessageValue_T1(rawEmpty);
+    var evalᴛ59 = Name(""u8);
+    var evalᴛ60 = new TestMarshalRawMessageValue_T2(ᏑrawEmpty);
+    var evalᴛ61 = Name(""u8);
+    var evalᴛ62 = Ꮡ(new TestMarshalRawMessageValue_T1(rawEmpty));
+    var evalᴛ63 = Name(""u8);
+    var evalᴛ64 = Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawEmpty));
+    var evalᴛ65 = Name(""u8);
+    var evalᴛ66 = Name(""u8);
+    var evalᴛ67 = Name(""u8);
+    var evalᴛ68 = Name(""u8);
+    var evalᴛ69 = Ꮡ(slice<any>([rawText]));
+    var evalᴛ70 = Name(""u8);
+    var evalᴛ71 = Name(""u8);
+    var evalᴛ72 = Ꮡ(slice<any>([ᏑrawText]));
+    var evalᴛ73 = Name(""u8);
+    var evalᴛ74 = new TestMarshalRawMessageValue_type(rawText);
+    var evalᴛ75 = Name(""u8);
+    var evalᴛ76 = Ꮡ(new TestMarshalRawMessageValue_type(rawText));
+    var evalᴛ77 = Name(""u8);
+    var evalᴛ78 = new TestMarshalRawMessageValue_typeᴛ1(ᏑrawText);
+    var evalᴛ79 = Name(""u8);
+    var evalᴛ80 = Ꮡ(new TestMarshalRawMessageValue_typeᴛ1(ᏑrawText));
+    var evalᴛ81 = Name(""u8);
+    var evalᴛ82 = new map<@string, any>{["M"] = rawText};
+    var evalᴛ83 = Name(""u8);
+    var evalᴛ84 = new map<@string, any>{["M"] = rawText};
+    var evalᴛ85 = Ꮡ(evalᴛ84);
+    var evalᴛ86 = Name(""u8);
+    var evalᴛ87 = Name(""u8);
+    var evalᴛ88 = Ꮡ(new map<@string, any>{["M"] = ᏑrawText});
+    var evalᴛ89 = Name(""u8);
+    var evalᴛ90 = new TestMarshalRawMessageValue_T1(rawText);
+    var evalᴛ91 = Name(""u8);
+    var evalᴛ92 = new TestMarshalRawMessageValue_T2(ᏑrawText);
+    var evalᴛ93 = Name(""u8);
+    var evalᴛ94 = Ꮡ(new TestMarshalRawMessageValue_T1(rawText));
+    var evalᴛ95 = Name(""u8);
     var tests = slice<TestMarshalRawMessageValue_tests>([
-        // Test with nil RawMessage.
-        new(Name(""u8), rawNil, "null", true),
-        new(Name(""u8), ᏑrawNil, "null", true),
-        new(Name(""u8), slice<any>([rawNil]), "[null]", true),
-        new(Name(""u8), Ꮡ(slice<any>([rawNil])), "[null]", true),
-        new(Name(""u8), slice<any>([ᏑrawNil]), "[null]", true),
-        new(Name(""u8), Ꮡ(slice<any>([ᏑrawNil])), "[null]", true),
-        new(Name(""u8), new TestMarshalRawMessageValue_type(rawNil), @"{""M"":null}", true),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_type(rawNil)), @"{""M"":null}", true),
-        new(Name(""u8), new TestMarshalRawMessageValue_typeᴛ1(ᏑrawNil), @"{""M"":null}", true),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_typeᴛ1(ᏑrawNil)), @"{""M"":null}", true),
-        new(Name(""u8), new map<@string, any>{["M"] = rawNil}, @"{""M"":null}", true),
-        new(Name(""u8), Ꮡ(new map<@string, any>{["M"] = rawNil}), @"{""M"":null}", true),
-        new(Name(""u8), new map<@string, any>{["M"] = ᏑrawNil}, @"{""M"":null}", true),
-        new(Name(""u8), Ꮡ(new map<@string, any>{["M"] = ᏑrawNil}), @"{""M"":null}", true),
-        new(Name(""u8), new TestMarshalRawMessageValue_T1(rawNil), "{}", true),
-        new(Name(""u8), new TestMarshalRawMessageValue_T2(ᏑrawNil), @"{""M"":null}", true),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_T1(rawNil)), "{}", true),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawNil)), @"{""M"":null}", true),
+        new(evalᴛ1, rawNil, "null", true),
+        new(evalᴛ2, ᏑrawNil, "null", true),
+        new(evalᴛ3, slice<any>([rawNil]), "[null]", true),
+        new(evalᴛ4, evalᴛ5, "[null]", true),
+        new(evalᴛ6, slice<any>([ᏑrawNil]), "[null]", true),
+        new(evalᴛ7, evalᴛ8, "[null]", true),
+        new(evalᴛ9, evalᴛ10, @"{""M"":null}", true),
+        new(evalᴛ11, evalᴛ12, @"{""M"":null}", true),
+        new(evalᴛ13, evalᴛ14, @"{""M"":null}", true),
+        new(evalᴛ15, evalᴛ16, @"{""M"":null}", true),
+        new(evalᴛ17, evalᴛ18, @"{""M"":null}", true),
+        new(evalᴛ19, evalᴛ21, @"{""M"":null}", true),
+        new(evalᴛ22, new map<@string, any>{["M"] = ᏑrawNil}, @"{""M"":null}", true),
+        new(evalᴛ23, evalᴛ24, @"{""M"":null}", true),
+        new(evalᴛ25, evalᴛ26, "{}", true),
+        new(evalᴛ27, evalᴛ28, @"{""M"":null}", true),
+        new(evalᴛ29, evalᴛ30, "{}", true),
+        new(evalᴛ31, evalᴛ32, @"{""M"":null}", true),
 
-        // Test with empty, but non-nil, RawMessage.
-        new(Name(""u8), rawEmpty, "", false),
-        new(Name(""u8), ᏑrawEmpty, "", false),
-        new(Name(""u8), slice<any>([rawEmpty]), "", false),
-        new(Name(""u8), Ꮡ(slice<any>([rawEmpty])), "", false),
-        new(Name(""u8), slice<any>([ᏑrawEmpty]), "", false),
-        new(Name(""u8), Ꮡ(slice<any>([ᏑrawEmpty])), "", false),
-        new(Name(""u8), new TestMarshalRawMessageValue_typeᴛ2(rawEmpty), "", false),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_typeᴛ2(rawEmpty)), "", false),
-        new(Name(""u8), new TestMarshalRawMessageValue_typeᴛ3(ᏑrawEmpty), "", false),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_typeᴛ3(ᏑrawEmpty)), "", false),
-        new(Name(""u8), new map<@string, any>{["nil"] = rawEmpty}, "", false),
-        new(Name(""u8), Ꮡ(new map<@string, any>{["nil"] = rawEmpty}), "", false),
-        new(Name(""u8), new map<@string, any>{["nil"] = ᏑrawEmpty}, "", false),
-        new(Name(""u8), Ꮡ(new map<@string, any>{["nil"] = ᏑrawEmpty}), "", false),
-        new(Name(""u8), new TestMarshalRawMessageValue_T1(rawEmpty), "{}", true),
-        new(Name(""u8), new TestMarshalRawMessageValue_T2(ᏑrawEmpty), "", false),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_T1(rawEmpty)), "{}", true),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawEmpty)), "", false),
+        new(evalᴛ33, rawEmpty, "", false),
+        new(evalᴛ34, ᏑrawEmpty, "", false),
+        new(evalᴛ35, slice<any>([rawEmpty]), "", false),
+        new(evalᴛ36, evalᴛ37, "", false),
+        new(evalᴛ38, slice<any>([ᏑrawEmpty]), "", false),
+        new(evalᴛ39, evalᴛ40, "", false),
+        new(evalᴛ41, evalᴛ42, "", false),
+        new(evalᴛ43, evalᴛ44, "", false),
+        new(evalᴛ45, evalᴛ46, "", false),
+        new(evalᴛ47, evalᴛ48, "", false),
+        new(evalᴛ49, evalᴛ50, "", false),
+        new(evalᴛ51, evalᴛ53, "", false),
+        new(evalᴛ54, new map<@string, any>{["nil"] = ᏑrawEmpty}, "", false),
+        new(evalᴛ55, evalᴛ56, "", false),
+        new(evalᴛ57, evalᴛ58, "{}", true),
+        new(evalᴛ59, evalᴛ60, "", false),
+        new(evalᴛ61, evalᴛ62, "{}", true),
+        new(evalᴛ63, evalᴛ64, "", false),
 
         // Test with RawMessage with some text.
         //
         // The tests below marked with Issue6458 used to generate "ImZvbyI=" instead "foo".
         // This behavior was intentionally changed in Go 1.8.
         // See https://golang.org/issues/14493#issuecomment-255857318
-        new(Name(""u8), rawText, @"""foo""", true), // Issue6458
-        new(Name(""u8), ᏑrawText, @"""foo""", true),
-        new(Name(""u8), slice<any>([rawText]), @"[""foo""]", true),    // Issue6458
-        new(Name(""u8), Ꮡ(slice<any>([rawText])), @"[""foo""]", true), // Issue6458
-        new(Name(""u8), slice<any>([ᏑrawText]), @"[""foo""]", true),
-        new(Name(""u8), Ꮡ(slice<any>([ᏑrawText])), @"[""foo""]", true),
-        new(Name(""u8), new TestMarshalRawMessageValue_type(rawText), @"{""M"":""foo""}", true), // Issue6458
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_type(rawText)), @"{""M"":""foo""}", true),
-        new(Name(""u8), new TestMarshalRawMessageValue_typeᴛ1(ᏑrawText), @"{""M"":""foo""}", true),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_typeᴛ1(ᏑrawText)), @"{""M"":""foo""}", true),
-        new(Name(""u8), new map<@string, any>{["M"] = rawText}, @"{""M"":""foo""}", true),    // Issue6458
-        new(Name(""u8), Ꮡ(new map<@string, any>{["M"] = rawText}), @"{""M"":""foo""}", true), // Issue6458
-        new(Name(""u8), new map<@string, any>{["M"] = ᏑrawText}, @"{""M"":""foo""}", true),
-        new(Name(""u8), Ꮡ(new map<@string, any>{["M"] = ᏑrawText}), @"{""M"":""foo""}", true),
-        new(Name(""u8), new TestMarshalRawMessageValue_T1(rawText), @"{""M"":""foo""}", true), // Issue6458
-        new(Name(""u8), new TestMarshalRawMessageValue_T2(ᏑrawText), @"{""M"":""foo""}", true),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_T1(rawText)), @"{""M"":""foo""}", true),
-        new(Name(""u8), Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawText)), @"{""M"":""foo""}", true)
+        new(evalᴛ65, rawText, @"""foo""", true), // Issue6458
+        new(evalᴛ66, ᏑrawText, @"""foo""", true),
+        new(evalᴛ67, slice<any>([rawText]), @"[""foo""]", true), // Issue6458
+        new(evalᴛ68, evalᴛ69, @"[""foo""]", true),               // Issue6458
+        new(evalᴛ70, slice<any>([ᏑrawText]), @"[""foo""]", true),
+        new(evalᴛ71, evalᴛ72, @"[""foo""]", true),
+        new(evalᴛ73, evalᴛ74, @"{""M"":""foo""}", true), // Issue6458
+        new(evalᴛ75, evalᴛ76, @"{""M"":""foo""}", true),
+        new(evalᴛ77, evalᴛ78, @"{""M"":""foo""}", true),
+        new(evalᴛ79, evalᴛ80, @"{""M"":""foo""}", true),
+        new(evalᴛ81, evalᴛ82, @"{""M"":""foo""}", true), // Issue6458
+        new(evalᴛ83, evalᴛ85, @"{""M"":""foo""}", true), // Issue6458
+        new(evalᴛ86, new map<@string, any>{["M"] = ᏑrawText}, @"{""M"":""foo""}", true),
+        new(evalᴛ87, evalᴛ88, @"{""M"":""foo""}", true),
+        new(evalᴛ89, evalᴛ90, @"{""M"":""foo""}", true), // Issue6458
+        new(evalᴛ91, evalᴛ92, @"{""M"":""foo""}", true),
+        new(evalᴛ93, evalᴛ94, @"{""M"":""foo""}", true),
+        new(evalᴛ95, Ꮡ(new TestMarshalRawMessageValue_T2(ᏑrawText)), @"{""M"":""foo""}", true)
     ]);
 
     foreach (var (_, vᴛ1) in range(tests)) {
@@ -1612,17 +1655,17 @@ public static void TestMarshalRawMessageValue(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestMarshalRawMessageValue.func1")] (ж<testing.T> tΔ1) => {
             var (b, err) = Marshal(ttʗ1.@in);
             var ok = (err == nil); if (ok != ttʗ1.ok) {
                 if (err != nil) {
-                    tΔ1.Errorf("%s: Marshal error: %v", ttʗ1.Where, err);
+                    tΔ1.Errorf("%s: Marshal error: %v", ttʗ1.Where.ΔClone(), err);
                 } else {
-                    tΔ1.Errorf("%s: Marshal error: got nil, want non-nil", ttʗ1.Where);
+                    tΔ1.Errorf("%s: Marshal error: got nil, want non-nil", ttʗ1.Where.ΔClone());
                 }
             }
             @string got = (@string)b; if (got != ttʗ1.want) {
-                tΔ1.Errorf("%s: Marshal:\n\tinput: %#v\n\tgot:  %s\n\twant: %s", ttʗ1.Where, ttʗ1.@in, got, ttʗ1.want);
+                tΔ1.Errorf("%s: Marshal:\n\tinput: %#v\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), ttʗ1.@in, got, ttʗ1.want);
             }
         });
     }
@@ -1631,29 +1674,20 @@ public static void TestMarshalRawMessageValue(ж<testing.T> t) {
 internal partial struct marshalPanic {
 }
 
-} partial class json_internal_testᴛmarshalPanic {
-
-internal static (slice<byte>, error) MarshalJSON(this marshalPanic _) { throw panic((nint)0xdead); }
-
-} partial class json_internal_test_package {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ marshalPanic _) { throw panic((nint)0xdead); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object marshalShouldHaveˢ = (@string)"Marshal should have panicked"u8;
 
-public static void TestMarshalPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var got = recover(); if (!reflect.DeepEqual(got, (nint)0xdead)) {
-                t.Errorf("panic() = (%T)(%v), want 0xdead", got, got);
-            }
-        }, ref ᒐ);
-        Marshal(Ꮡ(new marshalPanic()));
-        t.Error(marshalShouldHaveˢ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestMarshalPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestMarshalPanic.func1")] () => {
+        var got = recover(); if (!reflect.DeepEqual(got, (nint)0xdead)) {
+            t.Errorf("panic() = (%T)(%v), want 0xdead", got, got);
+        }
+    }, ref ᒐ);
+    Marshal(Ꮡ(new marshalPanic()));
+    t.Error(marshalShouldHaveˢ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string a000A0ˢ => ref a000A0ˢᵇ;
@@ -1711,10 +1745,10 @@ public static void TestMarshalerError(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestMarshalerError.func1")] (ж<testing.T> tΔ1) => {
             @string got = ttʗ1.err.Error();
             if (got != ttʗ1.want) {
-                tΔ1.Errorf("%s: Error:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, got, ttʗ1.want);
+                tΔ1.Errorf("%s: Error:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), got, ttʗ1.want);
             }
         });
     }
@@ -1722,13 +1756,9 @@ public static void TestMarshalerError(ж<testing.T> t) {
 
 internal partial struct marshaledValue /*@string*/;
 
-} partial class json_internal_testᴛmarshaledValue {
-
-internal static (slice<byte>, error) MarshalJSON(this marshaledValue v) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ marshaledValue v) {
     return (slice<byte>((@string)v), default);
 }
-
-} partial class json_internal_test_package {
 
 public static void TestIssue63379(ж<testing.T> t) {
     foreach (var (_, v) in range(slice<@string>([
@@ -1756,8 +1786,8 @@ public static void TestIssue63379(ж<testing.T> t) {
 public static void TestSynctestMarshal(ж<testing.T> t) {
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     foreach (var _ᴛ1 in range(5)) {
-        Ꮡwg.Go(() => {
-            synctest.Test(t, (ж<testing.T> tΔ1) => {
+        Ꮡwg.Go([GoFunc("TestSynctestMarshal.func1")] () => {
+            synctest.Test(t, [GoFunc("TestSynctestMarshal.func1.1")] (ж<testing.T> tΔ1) => {
                 var (_, err) = Marshal(slice<@string>([]));
                 if (err != nil) {
                     tΔ1.Errorf("Marshal: %v", err);

@@ -57,16 +57,22 @@ internal static partial slice<@string> /*gs*/ interestingGoroutines() {
 
     var buf = new slice<byte>((2 << 20));
     buf = buf.slice(0, runtime.Stack(buf, true));
-    foreach (var g in range<@string>(strings.SplitSeq((@string)buf, "\n\n").Invoke)) {
+    // for g := range strings.SplitSeq(string(buf), "\n\n")
+    var seqᴛ1 = strings.SplitSeq((@string)buf, "\n\n");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("interestingGoroutines-range1")] (@string g) => {
+        rangeᴛ1.Enter();
         var (_, stack, _) = strings.Cut(g, "\n");
         stack = strings.TrimSpace(stack);
         if (stack == ""u8 || strings.Contains(stack, testingMBeforeFunc1ˢ) || strings.Contains(stack, osSignalSignalRecvˢ) || strings.Contains(stack, createdByNetStartServerˢ) || strings.Contains(stack, createdByTestingRunTestsˢ) || strings.Contains(stack, closeWriteAndWaitˢ) || strings.Contains(stack, testingMainˢ) ||
             // These only show up with GOTRACEBACK=2; Issue 5005 (comment 28)
             strings.Contains(stack, runtimeGoexitˢ) || strings.Contains(stack, createdByRuntimeGcˢ) || strings.Contains(stack, interestingGoroutinesˢ) || strings.Contains(stack, runtimeMHeapScavengerˢ)) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         gs = append(gs, stack);
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     slices.Sort<slice<@string>, @string>(gs);
     return gs;
 }

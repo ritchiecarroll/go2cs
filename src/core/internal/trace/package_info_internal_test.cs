@@ -5,6 +5,7 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using version = go.@internal.trace.version_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -29,14 +30,18 @@ using static go.@internal.trace_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("internal/trace/batchcursor_test.go", "batchcursor_test.cs", "AA4eoqaCgoKCgriCgoKCpoKCuIKCgoK4goKCgriCgoKCuIKCgqaCgoLKgqaCgoKCgpSCuIKmgoKCgoKUlIKmgpSCgpSCpoI=")]
-[assembly: GoPositionMap("internal/trace/event_test.go", "event_test.cs", "AIUBIIKSgoKmgoKClIKCgpSUmoKCgoKmuMrCAAYassLcgpSCgoKClILcosqClIKClIKUgpSmogAZPrKCssqClIKClIKUgpTK0oIA4gHaA7LCgoKC7oKUgoKUgoKUgoKUgpSClILKogAGHLKygtyClIKCgoKUgpSClILcogArZrKyyoKUgoKClIKCgoKCgpSClIKmgtyiAAcesrLKgpSCgoKUgpSC3KIABRiyssqClIKCgpSC3KIABBiyssqClIKCgpSClILewgAEFLLC7oKUgoLegriCgpSCgsqUlJKUkpSSlJKUkpSSlJLoooKCpqI=", "17-22:1;23-34:2;40-46:3;56-92:4;71-90:4.1;94-114:5;116-172:6;150-170:6.1;174-450:7;414-448:7.1;452-496:8;468-494:8.1;498-585:9;551-583:9.1;587-626:10;604-624:10.1;628-661:11;642-659:11.1;663-700:12;677-697:12.1;702-731:13;714-728:13.1;754-756:1;757-759:2;760-762:3;763-765:4;766-768:5;769-771:6;772-774:7;778-782:1", "", "193=Uint64Value/1/1/3;218=MakeResourceID/1/1/3;242=MakeResourceID/1/15/12,MakeResourceID/2/15/13,MakeResourceID/3/15/14,MakeResourceID/4/15/15,MakeResourceID/5/15/16,MakeResourceID/6/15/18,MakeResourceID/7/15/19,MakeResourceID/8/15/20,MakeResourceID/9/15/21,MakeResourceID/10/15/22,MakeResourceID/11/15/24,MakeResourceID/12/15/25,MakeResourceID/13/15/26,MakeResourceID/14/15/27,MakeResourceID/15/15/28;630=Unix/1/1/27", "", "928:21,929:13")]
-[assembly: GoPositionMap("internal/trace/export_reader_test.go", "export_reader_test.cs", "AA4Ukg==")]
+[assembly: GoPositionMap("internal/trace/event_test.go", "event_test.cs", "AIUBIIKSgoKmgoKClIKCgpSUmoKCgoKmuMrCAAYassLcgpSCgoKClILsosqClIKClIKUgpSmogAZPrKCssqClIKClIKkgpTK0oIA4gHaA7LCgoKC7oKUgoKkgoKkgoKUgpSClILKogAGHLKygtyClIKCgoKUgpSCpILsogArZrKyyoKUgoKClIKCgoKCgpSClIKmgtyiAAcesrLKgpSCgoKUgpSC3KIABRiyssqClIKCgpSC3KIABBiyssqClIKCgpSClILewgAEFLLC7oKUgoLegriCgpSCgsqUlJKUkpSSlJKUkpSSlJLogoKCpoI=", "17-22:1;23-34:2;40-46:3;56-92:4;71-90:4.1;94-114:5;116-172:6;150-170:6.1;174-450:7;414-448:7.1;452-496:8;468-494:8.1;498-585:9;551-583:9.1;587-626:10;604-624:10.1;628-661:11;642-659:11.1;663-700:12;677-697:12.1;702-731:13;714-728:13.1;754-756:1;757-759:2;760-762:3;763-765:4;766-768:5;769-771:6;772-774:7;778-782:1", "", "193=Uint64Value/1/1/3;219=MakeResourceID/1/1/3;243=MakeResourceID/1/15/12,MakeResourceID/2/15/13,MakeResourceID/3/15/14,MakeResourceID/4/15/15,MakeResourceID/5/15/16,MakeResourceID/6/15/18,MakeResourceID/7/15/19,MakeResourceID/8/15/20,MakeResourceID/9/15/21,MakeResourceID/10/15/22,MakeResourceID/11/15/24,MakeResourceID/12/15/25,MakeResourceID/13/15/26,MakeResourceID/14/15/27,MakeResourceID/15/15/28;636=Unix/1/1/27", "", "932:45,933:9")]
+[assembly: GoPositionMap("internal/trace/export_reader_test.go", "export_reader_test.cs", "AAsUkg==")]
 [assembly: GoPositionMap("internal/trace/export_test.go", "export_test.cs", "AAsO")]
 [assembly: GoPositionMap("internal/trace/mud_test.go", "mud_test.cs", "AA0apoKCgoKCgpSCgqaCgpSCuIKCgoKClILcpoKCgoKCgoKCgoKClIKClIKmgpSClIIABhSygpSCgg==")]
 [assembly: GoPositionMap("internal/trace/order_test.go", "order_test.cs", "ABYSgoKCgpSCgoKCpoCCpICCtoKCgoI=", "11-28:1")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
+
+using static go.@internal.trace_package;
+using static go.@internal.trace_internal_test_package;
+using version = go.@internal.trace.version_package;
 
 [GoPackage("trace")]
 public static partial class trace_internal_test_package
@@ -91,3 +96,13 @@ public static partial class trace_internal_test_package
 // <MethodHolders>
 [GoMethodHost(typeof(global::go.@internal.trace_package.Reader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class trace_internal_testᴛReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class trace_internal_testᴛReader {
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining), global::System.Diagnostics.StackTraceHidden, global::System.Diagnostics.DebuggerStepThrough] public static version.Version GoVersion(this ref global::go.@internal.trace_package.Reader r) => trace_internal_test_package.GoVersion⁔(ref r);
+}
+// </MethodForwarders>

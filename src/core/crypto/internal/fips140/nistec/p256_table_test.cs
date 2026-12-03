@@ -19,7 +19,7 @@ public static void TestP256PrecomputedTable(ж<testing.T> t) {
     for (nint iᴛ1 = 0; iᴛ1 < 43; iᴛ1++) {
         var i = iᴛ1;
         var baseʗ1 = @base;
-        t.Run(fmt.Sprintf("table[%d]"u8, i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("table[%d]"u8, i), [GoFunc("TestP256PrecomputedTable.func1")] (ж<testing.T> tΔ1) => {
             testP256AffineTable(tΔ1, baseʗ1, p256GeneratorTables.at<global::go.crypto.@internal.fips140.nistec_package.p256AffineTable>(i));
         });
 

@@ -132,7 +132,7 @@ public static void FuzzParse(ж<testing.F> Ꮡf) {
         f.Add(seed);
     }
 
-    Ꮡf.Fuzz((ж<testing.T> t, @string s) => {
+    Ꮡf.Fuzz([GoFunc("FuzzParse.func1")] (ж<testing.T> t, @string s) => {
         var (ip, _) = ParseAddr(s);
         checkStringParseRoundTrip<netip.Addr>(t, ip, ParseAddr);
         checkEncoding(t, ip);
@@ -326,6 +326,8 @@ partial interface netipTypeCmp :
 internal static void checkStringParseRoundTrip<P>(ж<testing.T> t, P x, Func<@string, (P, error)> parse)
     where P : netipTypeCmp
 {
+    x = x.ΔCopy();
+
     if (!x.IsValid()) {
         // Ignore invalid values.
         return;
@@ -337,7 +339,7 @@ internal static void checkStringParseRoundTrip<P>(ж<testing.T> t, P x, Func<@st
         t.Fatalf("s=%q err=%v", s, err);
     }
     if (!AreEqual(x, y)) {
-        t.Fatalf("%T round trip identity failure: s=%q x=%#v y=%#v", (x).OrTypedNilOf(), s, (x).OrTypedNilOf(), (y).OrTypedNilOf());
+        t.Fatalf("%T round trip identity failure: s=%q x=%#v y=%#v", (x.ΔCopy()).OrTypedNilOf(), s, (x.ΔCopy()).OrTypedNilOf(), (y.ΔCopy()).OrTypedNilOf());
     }
     @string s2 = y.String();
     if (s != s2) {

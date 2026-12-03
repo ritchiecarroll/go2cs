@@ -5,11 +5,18 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using ast = go.go.ast_package;
+using syscall = go.syscall_package;
+using testing = go.testing_package;
+using Δio = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.runtime_package;
 using static go.runtime_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b537472696e67282920737472696e677d", "TestMapInterfaceKey_GrabBag_i1")]
@@ -55,15 +62,22 @@ using static go.runtime_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("runtime/align_runtime_test.go", "align_runtime_test.cs", "AA8eABow")]
-[assembly: GoPositionMap("runtime/export_debuglog_test.go", "export_debuglog_test.cs", "ABMigsaCgoKCgoKCgrSCgoKCgpSmgoKCgoKClKaCgoKClII=")]
-[assembly: GoPositionMap("runtime/export_test.go", "export_test.cs", "AB0mkpKSkpKSkpLEooKStLSUpJKyoqK0orSUksQACA7cggALFIKmgpSCpoKCuKKClAAKBoKCgoKCgIKkgpSCgoKmgIIACQqCgoKCgoKCgpSCgoKClIKCgpSClIKCgpSUgoKCpoKCAAgKyoKCgoKCgoKCgoKylIKClJSUgoKCupKSkpKSkrKippSigsyykpTGoqKilILcgraasoKmkqSylJSCgriUpoKCuILGggAJEIKmgsqCpoK4gpSm7tzKppSUttjSppSUuIKCgoKCgqqCgpSClIKClIKCupKWkoKCgoKUgpSUgoKmgoKClIKUlIKmpoKs0oKAkpSCkrii6LSCgoKssqaCgoIACA6CpoKmgqaCpoLGgoKCgqaCpgAGRgAKAoKCgoKUlIKCppSmgoKUAAISgqaCpqK2lpKokgAEJIKCpu6CgoKm3JSCgsqCgrqSqJKCgpSo7AAOIrKCggAICoKUgoKCuKK0goKUgpSCgoKUlJSogJiigpSCkoKCgpSUgpSmgpSssoKCgpSm/IKUgoKUgpSCyIDugsSCgoKCgpSCgpTGgoIADhaClJK2goKUlIKUgraCgpSUgpS2goKmgpSigpKUlIKCgpSokoIACRKSyJKokqiSqJIACQ4AByIACQKCggACEAAMDIKCgoKUAAgSooKClKqi7uKClKiSAAksAA4CpoKCgqaSgoK4gqbKgqaCgqaC7qaCpsqSgoK4rLKmgsqmgoKm7oLcpoKClAAKFoKCgpSUgoKUuqIABxCyppKmlIKCgoKUgtyCgoKCgpTK2JSmAA4egoKCpoKUgsqmoqaCpoK4gqayuKKUpIKCxqIADB6SgoKCgqyygoKClP6SgoKCgoKUqJKCgoK4goKCgoKCAAwiwoKClIKClKaCxqSCgoKClIKmgtyowgACEuIADiLKgoKCxqKCgpSCgoKCpoKmgqaCpoKmggAOFoKCgoKCgqaCgoKCpoKmgqaCpoL8goKUqJKmggACENLuggALEoIACxjKgoKCxoKmgqaCpoKmgqaCpoKmgqaCpoIAEyKigriCgoKmgoKCgrSCgoKkgsaCgoKUgqaCAAMUAA0MgoKCgoKClJSokqiSqsKCgoKClIKCAAgOggALGIKCgoKCxoKCpoKSpJSmgoKUuIKSpJSmgoKUuKKCgoKUlKaCpoLGgtyCguoABxCCAAYagqaCxoKCgoKClJSmgqakgqaCpqKqos6i7KKWgpSCyoKCuIKCgpSkyKSCAAoQgqaCxoKmlIKCgpSCgqaCgoKCgpSC7oLGgpSCAAwWgsaCtqSU/IIACg6CpoKmggAKDoIACg6CpoKmgsaigoKCgoK2gpSCgoKClKaCgoKCgoKClKqigoKCgpSokoKCgoKU", "90-92:1;96-98:1;184-192:1;225-227:1;317-342:1;356-429:1;440-440:1;444-446:2;629-632:1;817-823:1;837-843:1;850-856:1;862-868:1;875-877:1;1036-1040:1;1081-1085:2;1173-1211:1;1320-1325:1;1331-1335:1;1647-1666:1;1850-1856:1;1909-1911:1;2061-2063:1", "2062=runtime.hexdumpMarker.start", "", "", "558:21,559:13")]
+[assembly: GoPositionMap("runtime/export_debuglog_test.go", "export_debuglog_test.cs", "ABIigqaCgoKCgoKCgpSCgoKCgpSmgoKCgoKClKaCgoKClII=")]
+[assembly: GoPositionMap("runtime/export_test.go", "export_test.cs", "ABwmkpKSkpKSkpLEooKStLSUpJKyoqK0orSUksQACA68ggAJFIKmgpSCpoKCuKKClAAKBoKCgoKCgIKkgpSCgoKmgIIACQqCgoKCgoKCgpSCgoKClIKCgpSClIKCgpSUgoKCpoKCAAgKyoKCgoKCgoKCgoKylIKClJSUgoKCupKSkpKSkrKippSigsyykpTGoqKilILcgraasoKmkqSylJSCgriUpoKCuIKmggAFEIKmgqqCpoK4gpSm7tzKppSUttjSppSUuIKCgoKCgqqCgpSClIKClIKCupKWkoKCgoKUgpSUgoKmgoKClIKUlIKmpoKssoKAkpSCkriCuJSCgoKssqaCgoLugqaCpoKmgqaCpoKCgoKmgqYABkYACgKCgoKClJSCgqaUpoKClAACEoKmgqaitpaSqJIABCSCgqbugoKCptyUgoLKgoK6kqiSgoKUqOwADiKCgoLKgpSCgoKYopSCgpSClIKCgpSUlKiAmKKClIKSgoKClJSClKaClKyygoKClKbcgpSCgpSClIKogO6ClIKCgoKClIKClMaCggAKFoKUgraCgpSUgpSCtoKClJSClLaCgqaClKKCkpSUgoKClKiSggAHEpKokqiSqJKokv4AByIACQKCggACEAAMDIKCgoKUAAYSooKClKqi7uKClKiSAAcsAA4CpoKCgqaSgoK4gqbKgqaCgqaC7qaCpsqSgoK4rLKmgsqmgoKm/oLcpoKClAAKFoKCgpSUgoKUuqIABxCyppKmlIKCgoKUgtyCgoKCgpTK2JSmAA4egoKCpoKUgsqmoqaCpoK4gqayuKKUpIKCxqIACh6SgoKCgqyygoKClN6SgoKCgoKUqJKCgoK4goKCgoKCAAoiwoKClIKClKaCpqSCgoKClIKmgtyowgACEuIADiLKgoKCpqKCgpSCgoKCpoKmgqaCpoKmggAKFoKCgoKCgqaCgoKCpoKmgqaCpoLcooKUqJKmggACENLuggAJEoIACRjKgoKCpoKmgqaCpoKmgqaCpoKmgqaCpoIADyKigriCgoKmgoKCgrSCgoKkgsaCgoKUgqaCAAMUAA0MgoKCgoKClJSokqiSqsKCgoKClIKC7oIACxiCgoKCgqaCgqaCkqSUpoKClLiCkqSUpoKClLiigoKClJSmgqaCpoLcgoLqAAcQggAEGoKmgqaCgoKCgpSUpqKmpIKmgqaiqqLOouyiloKUgsqCgriCgoKUpMikggAIEIKmgqaCppSCgoKUgoKmgoKCgoKUgu6CpoKUggAIFoKmgraklNyC7oKmgqaC7oLugqaCpoKmooKCgoKCtoKUgoKCgpSmgoKCgoKCgpSqooKCgoKUqLKCgoKClA==", "90-92:1;96-98:1;184-192:1;225-227:1;317-342:1;356-429:1;440-440:1;444-446:2;629-632:1;817-823:1;837-843:1;850-856:1;862-868:1;875-877:1;1036-1040:1;1081-1085:2;1173-1211:1;1320-1325:1;1331-1335:1;1647-1666:1;1850-1856:1;1909-1911:1;2061-2063:1", "2062=runtime.hexdumpMarker.start", "1235=Invoke/1/1/12", "", "543:69,544:9")]
 [assembly: GoPositionMap("runtime/export_windows_test.go", "export_windows_test.cs", "AA8ekgADEoI=")]
 [assembly: GoPositionMap("runtime/proc_runtime_test.go", "proc_runtime_test.cs", "AAoSgoKCgoKUgoKCgoKCgpSClILcgoKmgoKCgoKU")]
-[assembly: GoPositionMap("runtime/symtabinl_test.go", "symtabinl_test.cs", "ABsagoKmgoKCptzugoKCgoAABxCkgoKCgqaUgoKClIKmgoKUgqaClKaClJSC3IKCyoKCyqSSlKKClKKCgg==")]
+[assembly: GoPositionMap("runtime/symtabinl_test.go", "symtabinl_test.cs", "ABsagoKmgoKCptzugoKCgoAABxCkgoKCgqaUgoKClIKmgoKUgqaClKaClJSC3IKCyoKCypSSlKKClKKCgg==")]
 [assembly: GoPositionMap("runtime/tracebackx_test.go", "tracebackx_test.cs", "AAkOyoKSgpQ=", "13-16:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static global::go.runtime_package;
+using static global::go.runtime_internal_test_package;
+using ast = global::go.go.ast_package;
+using syscall = global::go.syscall_package;
+using testing = global::go.testing_package;
+using Δio = global::go.io_package;
 
 [GoPackage("runtime")]
 public static partial class runtime_internal_test_package
@@ -156,29 +170,192 @@ public static partial class runtime_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(runtime_internal_test_package.AddrRange)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛAddrRange;
-[GoMethodHost(typeof(runtime_internal_test_package.AddrRanges)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛAddrRanges;
-[GoMethodHost(typeof(runtime_internal_test_package.BitCursor)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛBitCursor;
-[GoMethodHost(typeof(runtime_internal_test_package.GCCPULimiter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛGCCPULimiter;
-[GoMethodHost(typeof(runtime_internal_test_package.GCController)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛGCController;
-[GoMethodHost(typeof(runtime_internal_test_package.ListHead)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛListHead;
-[GoMethodHost(typeof(runtime_internal_test_package.ListHeadManual)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛListHeadManual;
-[GoMethodHost(typeof(runtime_internal_test_package.LockRank)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛLockRank;
-[GoMethodHost(typeof(runtime_internal_test_package.PIController)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPIController;
-[GoMethodHost(typeof(runtime_internal_test_package.PageAlloc)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPageAlloc;
-[GoMethodHost(typeof(runtime_internal_test_package.PageCache)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPageCache;
-[GoMethodHost(typeof(runtime_internal_test_package.PallocBits)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPallocBits;
-[GoMethodHost(typeof(runtime_internal_test_package.PallocData)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPallocData;
-[GoMethodHost(typeof(runtime_internal_test_package.PallocSum)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPallocSum;
-[GoMethodHost(typeof(runtime_internal_test_package.ProfBuf)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛProfBuf;
-[GoMethodHost(typeof(runtime_internal_test_package.RWMutex)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛRWMutex;
-[GoMethodHost(typeof(runtime_internal_test_package.ScavengeIndex)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛScavengeIndex;
-[GoMethodHost(typeof(runtime_internal_test_package.Scavenger)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛScavenger;
-[GoMethodHost(typeof(runtime_internal_test_package.SemTable)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛSemTable;
-[GoMethodHost(typeof(runtime_internal_test_package.StackPoisonCopyRestore)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛStackPoisonCopyRestore;
-[GoMethodHost(typeof(runtime_internal_test_package.TimeHistogram)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛTimeHistogram;
-[GoMethodHost(typeof(runtime_internal_test_package.TraceMap)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛTraceMap;
-[GoMethodHost(typeof(runtime_internal_test_package.TraceStackTable)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛTraceStackTable;
-[GoMethodHost(typeof(runtime_internal_test_package.UserArena)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛUserArena;
-[GoMethodHost(typeof(global::go.runtime_package.dloggerImpl)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛdloggerImpl;
+[GoMethodHost(typeof(runtime_internal_test_package.AddrRange)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛAddrRange;
+[GoMethodHost(typeof(runtime_internal_test_package.AddrRanges)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛAddrRanges;
+[GoMethodHost(typeof(runtime_internal_test_package.BitCursor)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛBitCursor;
+[GoMethodHost(typeof(runtime_internal_test_package.GCCPULimiter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛGCCPULimiter;
+[GoMethodHost(typeof(runtime_internal_test_package.GCController)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛGCController;
+[GoMethodHost(typeof(runtime_internal_test_package.ListHead)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛListHead;
+[GoMethodHost(typeof(runtime_internal_test_package.ListHeadManual)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛListHeadManual;
+[GoMethodHost(typeof(runtime_internal_test_package.LockRank)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛLockRank;
+[GoMethodHost(typeof(runtime_internal_test_package.PIController)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPIController;
+[GoMethodHost(typeof(runtime_internal_test_package.PageAlloc)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPageAlloc;
+[GoMethodHost(typeof(runtime_internal_test_package.PageCache)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPageCache;
+[GoMethodHost(typeof(runtime_internal_test_package.PallocBits)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPallocBits;
+[GoMethodHost(typeof(runtime_internal_test_package.PallocData)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPallocData;
+[GoMethodHost(typeof(runtime_internal_test_package.PallocSum)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛPallocSum;
+[GoMethodHost(typeof(runtime_internal_test_package.ProfBuf)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛProfBuf;
+[GoMethodHost(typeof(runtime_internal_test_package.RWMutex)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛRWMutex;
+[GoMethodHost(typeof(runtime_internal_test_package.ScavengeIndex)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛScavengeIndex;
+[GoMethodHost(typeof(runtime_internal_test_package.Scavenger)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛScavenger;
+[GoMethodHost(typeof(runtime_internal_test_package.SemTable)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛSemTable;
+[GoMethodHost(typeof(runtime_internal_test_package.StackPoisonCopyRestore)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛStackPoisonCopyRestore;
+[GoMethodHost(typeof(runtime_internal_test_package.TimeHistogram)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛTimeHistogram;
+[GoMethodHost(typeof(runtime_internal_test_package.TraceMap)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛTraceMap;
+[GoMethodHost(typeof(runtime_internal_test_package.TraceStackTable)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛTraceStackTable;
+[GoMethodHost(typeof(runtime_internal_test_package.UserArena)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛUserArena;
+[GoMethodHost(typeof(global::go.runtime_package.dloggerImpl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class runtime_internal_testᴛdloggerImpl;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class runtime_internal_testᴛAddrRange {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uintptr Base(this AddrRange a) => runtime_internal_test_package.Base⁔(a);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uintptr Limit(this AddrRange a) => runtime_internal_test_package.Limit⁔(a);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool ΔEquals(this AddrRange a, AddrRange b) => runtime_internal_test_package.ΔEquals⁔(a, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uintptr Size(this AddrRange a) => runtime_internal_test_package.Size⁔(a);
+}
+partial class runtime_internal_testᴛAddrRanges {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<AddrRange> Ranges(this ref AddrRanges a) => runtime_internal_test_package.Ranges⁔(ref a);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint FindSucc(this ref AddrRanges a, uintptr @base) => runtime_internal_test_package.FindSucc⁔(ref a, @base);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Add(this ж<AddrRanges> Ꮡa, AddrRange r) => runtime_internal_test_package.Add⁔(Ꮡa, r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uintptr TotalBytes(this ref AddrRanges a) => runtime_internal_test_package.TotalBytes⁔(ref a);
+}
+partial class runtime_internal_testᴛBitCursor {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Write(this BitCursor b, ж<byte> Ꮡdata, uintptr cnt) => runtime_internal_test_package.Write⁔(b, Ꮡdata, cnt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static BitCursor Offset(this BitCursor b, uintptr cnt) => runtime_internal_test_package.Offset⁔(b, cnt);
+}
+partial class runtime_internal_testᴛGCCPULimiter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 Fill(this ref GCCPULimiter l) => runtime_internal_test_package.Fill⁔(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 Capacity(this ref GCCPULimiter l) => runtime_internal_test_package.Capacity⁔(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 Overflow(this ref GCCPULimiter l) => runtime_internal_test_package.Overflow⁔(ref l);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Limiting(this ж<GCCPULimiter> Ꮡl) => runtime_internal_test_package.Limiting⁔(Ꮡl);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool NeedUpdate(this ж<GCCPULimiter> Ꮡl, int64 now) => runtime_internal_test_package.NeedUpdate⁔(Ꮡl, now);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void StartGCTransition(this ж<GCCPULimiter> Ꮡl, bool enableGC, int64 now) => runtime_internal_test_package.StartGCTransition⁔(Ꮡl, enableGC, now);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void FinishGCTransition(this ж<GCCPULimiter> Ꮡl, int64 now) => runtime_internal_test_package.FinishGCTransition⁔(Ꮡl, now);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Update(this ж<GCCPULimiter> Ꮡl, int64 now) => runtime_internal_test_package.Update⁔(Ꮡl, now);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void AddAssistTime(this ж<GCCPULimiter> Ꮡl, int64 t) => runtime_internal_test_package.AddAssistTime⁔(Ꮡl, t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void ResetCapacity(this ж<GCCPULimiter> Ꮡl, int64 now, int32 nprocs) => runtime_internal_test_package.ResetCapacity⁔(Ꮡl, now, nprocs);
+}
+partial class runtime_internal_testᴛGCController {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void StartCycle(this ж<GCController> Ꮡc, uint64 stackSize, uint64 globalsSize, float64 scannableFrac, nint gomaxprocs) => runtime_internal_test_package.StartCycle⁔(Ꮡc, stackSize, globalsSize, scannableFrac, gomaxprocs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static float64 AssistWorkPerByte(this ж<GCController> Ꮡc) => runtime_internal_test_package.AssistWorkPerByte⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 HeapGoal(this ж<GCController> Ꮡc) => runtime_internal_test_package.HeapGoal⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 HeapLive(this ж<GCController> Ꮡc) => runtime_internal_test_package.HeapLive⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 HeapMarked(this ref GCController c) => runtime_internal_test_package.HeapMarked⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 Triggered(this ref GCController c) => runtime_internal_test_package.Triggered⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Revise(this ж<GCController> Ꮡc, GCControllerReviseDelta d) => runtime_internal_test_package.Revise⁔(Ꮡc, d);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void EndCycle(this ж<GCController> Ꮡc, uint64 bytesMarked, int64 assistTime, int64 elapsed, nint gomaxprocs) => runtime_internal_test_package.EndCycle⁔(Ꮡc, bytesMarked, assistTime, elapsed, gomaxprocs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool AddIdleMarkWorker(this ж<GCController> Ꮡc) => runtime_internal_test_package.AddIdleMarkWorker⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool NeedIdleMarkWorker(this ж<GCController> Ꮡc) => runtime_internal_test_package.NeedIdleMarkWorker⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void RemoveIdleMarkWorker(this ж<GCController> Ꮡc) => runtime_internal_test_package.RemoveIdleMarkWorker⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetMaxIdleMarkWorkers(this ж<GCController> Ꮡc, int32 max) => runtime_internal_test_package.SetMaxIdleMarkWorkers⁔(Ꮡc, max);
+}
+partial class runtime_internal_testᴛListHead {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Init(this ref ListHead head, uintptr off) => runtime_internal_test_package.Init⁔(ref head, off);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Push(this ref ListHead head, unsafe_package.Pointer p) => runtime_internal_test_package.Push⁔(ref head, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static unsafe_package.Pointer Pop(this ref ListHead head) => runtime_internal_test_package.Pop⁔(ref head);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Remove(this ref ListHead head, unsafe_package.Pointer p) => runtime_internal_test_package.Remove⁔(ref head, p);
+}
+partial class runtime_internal_testᴛListHeadManual {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Init(this ref ListHeadManual head, uintptr off) => runtime_internal_test_package.Init⁔(ref head, off);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Push(this ref ListHeadManual head, unsafe_package.Pointer p) => runtime_internal_test_package.Push⁔(ref head, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static unsafe_package.Pointer Pop(this ref ListHeadManual head) => runtime_internal_test_package.Pop⁔(ref head);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Remove(this ref ListHeadManual head, unsafe_package.Pointer p) => runtime_internal_test_package.Remove⁔(ref head, p);
+}
+partial class runtime_internal_testᴛLockRank {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this LockRank l) => runtime_internal_test_package.String⁔(l);
+}
+partial class runtime_internal_testᴛPIController {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (float64, bool) Next(this ref PIController c, float64 input, float64 setpoint, float64 period) => runtime_internal_test_package.Next⁔(ref c, input, setpoint, period);
+}
+partial class runtime_internal_testᴛPageAlloc {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uintptr, uintptr) Alloc(this ж<PageAlloc> Ꮡp, uintptr npages) => runtime_internal_test_package.Alloc⁔(Ꮡp, npages);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static PageCache AllocToCache(this ж<PageAlloc> Ꮡp) => runtime_internal_test_package.AllocToCache⁔(Ꮡp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Free(this ж<PageAlloc> Ꮡp, uintptr @base, uintptr npages) => runtime_internal_test_package.Free⁔(Ꮡp, @base, npages);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ChunkIdx, ChunkIdx) Bounds(this ж<PageAlloc> Ꮡp) => runtime_internal_test_package.Bounds⁔(Ꮡp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uintptr /*r*/ Scavenge(this ж<PageAlloc> Ꮡp, uintptr nbytes) => runtime_internal_test_package.Scavenge⁔(Ꮡp, nbytes);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<AddrRange> InUse(this ref PageAlloc p) => runtime_internal_test_package.InUse⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<PallocData> PallocData(this ж<PageAlloc> Ꮡp, ChunkIdx i) => runtime_internal_test_package.PallocData⁔(Ꮡp, i);
+}
+partial class runtime_internal_testᴛPageCache {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Empty(this ж<PageCache> Ꮡc) => runtime_internal_test_package.Empty⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uintptr Base(this ж<PageCache> Ꮡc) => runtime_internal_test_package.Base⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 Cache(this ж<PageCache> Ꮡc) => runtime_internal_test_package.Cache⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 Scav(this ж<PageCache> Ꮡc) => runtime_internal_test_package.Scav⁔(Ꮡc);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uintptr, uintptr) Alloc(this ж<PageCache> Ꮡc, uintptr npages) => runtime_internal_test_package.Alloc⁔(Ꮡc, npages);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Flush(this ж<PageCache> Ꮡc, ж<PageAlloc> Ꮡs) => runtime_internal_test_package.Flush⁔(Ꮡc, Ꮡs);
+}
+partial class runtime_internal_testᴛPallocBits {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nuint, nuint) Find(this ж<PallocBits> Ꮡb, uintptr npages, nuint searchIdx) => runtime_internal_test_package.Find⁔(Ꮡb, npages, searchIdx);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void AllocRange(this ж<PallocBits> Ꮡb, nuint i, nuint n) => runtime_internal_test_package.AllocRange⁔(Ꮡb, i, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Free(this ж<PallocBits> Ꮡb, nuint i, nuint n) => runtime_internal_test_package.Free⁔(Ꮡb, i, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static PallocSum Summarize(this ж<PallocBits> Ꮡb) => runtime_internal_test_package.Summarize⁔(Ꮡb);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nuint PopcntRange(this ж<PallocBits> Ꮡb, nuint i, nuint n) => runtime_internal_test_package.PopcntRange⁔(Ꮡb, i, n);
+}
+partial class runtime_internal_testᴛPallocData {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nuint, nuint) FindScavengeCandidate(this ж<PallocData> Ꮡd, nuint searchIdx, uintptr min, uintptr max) => runtime_internal_test_package.FindScavengeCandidate⁔(Ꮡd, searchIdx, min, max);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void AllocRange(this ж<PallocData> Ꮡd, nuint i, nuint n) => runtime_internal_test_package.AllocRange⁔(Ꮡd, i, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void ScavengedSetRange(this ж<PallocData> Ꮡd, nuint i, nuint n) => runtime_internal_test_package.ScavengedSetRange⁔(Ꮡd, i, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<PallocBits> PallocBits(this ж<PallocData> Ꮡd) => runtime_internal_test_package.PallocBits⁔(Ꮡd);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<PallocBits> Scavenged(this ж<PallocData> Ꮡd) => runtime_internal_test_package.Scavenged⁔(Ꮡd);
+}
+partial class runtime_internal_testᴛPallocSum {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nuint Start(this PallocSum m) => runtime_internal_test_package.Start⁔(m);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nuint Max(this PallocSum m) => runtime_internal_test_package.Max⁔(m);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nuint End(this PallocSum m) => runtime_internal_test_package.End⁔(m);
+}
+partial class runtime_internal_testᴛProfBuf {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Write(this ж<ProfBuf> Ꮡp, ж<unsafe_package.Pointer> Ꮡtag, int64 now, slice<uint64> hdr, slice<uintptr> stk) => runtime_internal_test_package.Write⁔(Ꮡp, Ꮡtag, now, hdr, stk);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<uint64>, slice<unsafe_package.Pointer>, bool) Read(this ж<ProfBuf> Ꮡp, global::go.runtime_package.profBufReadMode mode) => runtime_internal_test_package.Read⁔(Ꮡp, mode);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Close(this ж<ProfBuf> Ꮡp) => runtime_internal_test_package.Close⁔(Ꮡp);
+}
+partial class runtime_internal_testᴛRWMutex {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Init(this ж<RWMutex> Ꮡrw) => runtime_internal_test_package.Init⁔(Ꮡrw);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void RLock(this ж<RWMutex> Ꮡrw) => runtime_internal_test_package.RLock⁔(Ꮡrw);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void RUnlock(this ж<RWMutex> Ꮡrw) => runtime_internal_test_package.RUnlock⁔(Ꮡrw);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Lock(this ж<RWMutex> Ꮡrw) => runtime_internal_test_package.Lock⁔(Ꮡrw);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Unlock(this ж<RWMutex> Ꮡrw) => runtime_internal_test_package.Unlock⁔(Ꮡrw);
+}
+partial class runtime_internal_testᴛScavengeIndex {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ChunkIdx, nuint) Find(this ж<ScavengeIndex> Ꮡs, bool force) => runtime_internal_test_package.Find⁔(Ꮡs, force);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void AllocRange(this ref ScavengeIndex s, uintptr @base, uintptr limit) => runtime_internal_test_package.AllocRange⁔(ref s, @base, limit);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void FreeRange(this ж<ScavengeIndex> Ꮡs, uintptr @base, uintptr limit) => runtime_internal_test_package.FreeRange⁔(Ꮡs, @base, limit);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void ResetSearchAddrs(this ж<ScavengeIndex> Ꮡs) => runtime_internal_test_package.ResetSearchAddrs⁔(Ꮡs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void NextGen(this ж<ScavengeIndex> Ꮡs) => runtime_internal_test_package.NextGen⁔(Ꮡs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void SetEmpty(this ref ScavengeIndex s, ChunkIdx ci) => runtime_internal_test_package.SetEmpty⁔(ref s, ci);
+}
+partial class runtime_internal_testᴛScavenger {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Start(this ж<Scavenger> Ꮡs) => runtime_internal_test_package.Start⁔(Ꮡs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool BlockUntilParked(this ж<Scavenger> Ꮡs, int64 timeout) => runtime_internal_test_package.BlockUntilParked⁔(Ꮡs, timeout);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uintptr Released(this ж<Scavenger> Ꮡs) => runtime_internal_test_package.Released⁔(Ꮡs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Wake(this ж<Scavenger> Ꮡs) => runtime_internal_test_package.Wake⁔(Ꮡs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Stop(this ж<Scavenger> Ꮡs) => runtime_internal_test_package.Stop⁔(Ꮡs);
+}
+partial class runtime_internal_testᴛSemTable {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Enqueue(this ref SemTable t, ж<uint32> Ꮡaddr) => runtime_internal_test_package.Enqueue⁔(ref t, Ꮡaddr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Dequeue(this ref SemTable t, ж<uint32> Ꮡaddr) => runtime_internal_test_package.Dequeue⁔(ref t, Ꮡaddr);
+}
+partial class runtime_internal_testᴛStackPoisonCopyRestore {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Restore(this StackPoisonCopyRestore s) => runtime_internal_test_package.Restore⁔(s);
+}
+partial class runtime_internal_testᴛTimeHistogram {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint64, bool) Count(this ж<TimeHistogram> Ꮡth, nint bucket, nint subBucket) => runtime_internal_test_package.Count⁔(Ꮡth, bucket, subBucket);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Record(this ж<TimeHistogram> Ꮡth, int64 duration) => runtime_internal_test_package.Record⁔(Ꮡth, duration);
+}
+partial class runtime_internal_testᴛTraceMap {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (uint64, bool) PutString(this ж<TraceMap> Ꮡm, @string s) => runtime_internal_test_package.PutString⁔(Ꮡm, s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Reset(this ж<TraceMap> Ꮡm) => runtime_internal_test_package.Reset⁔(Ꮡm);
+}
+partial class runtime_internal_testᴛTraceStackTable {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Reset(this ж<TraceStackTable> Ꮡt) => runtime_internal_test_package.Reset⁔(Ꮡt);
+}
+partial class runtime_internal_testᴛUserArena {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Slice(this ref UserArena a, any sl, nint cap) => runtime_internal_test_package.Slice⁔(ref a, sl, cap);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Free(this ref UserArena a) => runtime_internal_test_package.Free⁔(ref a);
+}
+partial class runtime_internal_testᴛdloggerImpl {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void End(this ж<global::go.runtime_package.dloggerImpl> Ꮡl) => runtime_internal_test_package.End⁔(Ꮡl);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.runtime_package.dloggerImpl> B(this ж<global::go.runtime_package.dloggerImpl> Ꮡl, bool x) => runtime_internal_test_package.B⁔(Ꮡl, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.runtime_package.dloggerImpl> I(this ж<global::go.runtime_package.dloggerImpl> Ꮡl, nint x) => runtime_internal_test_package.I⁔(Ꮡl, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.runtime_package.dloggerImpl> I16(this ж<global::go.runtime_package.dloggerImpl> Ꮡl, int16 x) => runtime_internal_test_package.I16⁔(Ꮡl, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.runtime_package.dloggerImpl> U64(this ж<global::go.runtime_package.dloggerImpl> Ꮡl, uint64 x) => runtime_internal_test_package.U64⁔(Ꮡl, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.runtime_package.dloggerImpl> Hex(this ж<global::go.runtime_package.dloggerImpl> Ꮡl, uint64 x) => runtime_internal_test_package.Hex⁔(Ꮡl, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.runtime_package.dloggerImpl> P(this ж<global::go.runtime_package.dloggerImpl> Ꮡl, any x) => runtime_internal_test_package.P⁔(Ꮡl, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.runtime_package.dloggerImpl> S(this ж<global::go.runtime_package.dloggerImpl> Ꮡl, @string x) => runtime_internal_test_package.S⁔(Ꮡl, x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.runtime_package.dloggerImpl> PC(this ж<global::go.runtime_package.dloggerImpl> Ꮡl, uintptr x) => runtime_internal_test_package.PC⁔(Ꮡl, x);
+}
+// </MethodForwarders>

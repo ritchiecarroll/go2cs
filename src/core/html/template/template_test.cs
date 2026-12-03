@@ -15,7 +15,6 @@ using io = io_package;
 using static go.html.template_internal_test_package;
 using template = go.html.template_package;
 using text.template;
-using static template_test_package;
 
 partial class template_test_package {
 
@@ -239,7 +238,7 @@ public static void TestStringsInScriptsWithJsonContentTypeAreCorrectlyEscaped(ж
 
         var tplʗ1 = tpl;
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestStringsInScriptsWithJsonContentTypeAreCorrectlyEscaped.func1")] (ж<testing.T> tΔ1) => {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             {
                 var err = tplʗ1.Execute(new template_test_package.bytes_BufferжWriter(Ꮡbuf), ttʗ1.@in); if (err != nil) {
@@ -293,13 +292,11 @@ internal static ж<testCase> newTestCase(ж<testing.T> t) {
     ));
 }
 
-} partial class template_testᴛtestCase {
-
-internal static ж<template.Template> lookup(this ref testCase c, @string name) {
+internal static ж<template.Template> lookup⁔(/*this*/ ref testCase c, @string name) {
     return c.root.Lookup(name);
 }
 
-internal static partial void mustParse(this ref testCase c, ж<template.Template> Ꮡt, @string text) {
+internal static partial void mustParse⁔(/*this*/ ref testCase c, ж<template.Template> Ꮡt, @string text) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     var (_, err) = Ꮡt.Parse(text);
@@ -308,7 +305,7 @@ internal static partial void mustParse(this ref testCase c, ж<template.Template
     }
 }
 
-internal static partial void mustNotParse(this ref testCase c, ж<template.Template> Ꮡt, @string text) {
+internal static partial void mustNotParse⁔(/*this*/ ref testCase c, ж<template.Template> Ꮡt, @string text) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     var (_, err) = Ꮡt.Parse(text);
@@ -317,7 +314,7 @@ internal static partial void mustNotParse(this ref testCase c, ж<template.Templ
     }
 }
 
-internal static void mustExecute(this ref testCase c, ж<template.Template> Ꮡt, any val, @string want) {
+internal static void mustExecute⁔(/*this*/ ref testCase c, ж<template.Template> Ꮡt, any val, @string want) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
@@ -326,8 +323,9 @@ internal static void mustExecute(this ref testCase c, ж<template.Template> Ꮡt
         c.t.Fatalf("execute: %v", err);
     }
     if (buf.String() != want) {
-        c.t.Fatalf("template output:\n%s\nwant:\n%s", buf.String(), want);
+        var evalᴛ1 = buf.String();
+        c.t.Fatalf("template output:\n%s\nwant:\n%s", evalᴛ1, want);
     }
 }
 
-} // end template_testᴛtestCase
+} // end template_test_package

@@ -5,7 +5,7 @@
 namespace go.crypto.@internal.fips140test;
 
 using mldsa = go.crypto.@internal.fips140.mldsa_package;
-// blank import: embed_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "embed" (init forced in ImportInitializers)
 using fmt = fmt_package;
 using go.crypto.@internal.fips140;
 
@@ -17,21 +17,30 @@ internal static slice<byte> capabilitiesJson = go.embed_package.ΔEmbedBytes<byt
 internal static @string testConfigFile = "acvp_test_fips140v1.26.config.json";
 
 [GoInit] internal static void init() {
-    commands["ML-DSA-44/keyGen"] = cmdMlDsaKeyGenAft(mldsa.NewPrivateKey44);
-    commands["ML-DSA-65/keyGen"] = cmdMlDsaKeyGenAft(mldsa.NewPrivateKey65);
-    commands["ML-DSA-87/keyGen"] = cmdMlDsaKeyGenAft(mldsa.NewPrivateKey87);
-    commands["ML-DSA-44/sigGen"] = cmdMlDsaSigGenAft();
-    commands["ML-DSA-65/sigGen"] = cmdMlDsaSigGenAft();
-    commands["ML-DSA-87/sigGen"] = cmdMlDsaSigGenAft();
-    commands["ML-DSA-44/sigVer"] = cmdMlDsaSigVerAft(mldsa.NewPublicKey44);
-    commands["ML-DSA-65/sigVer"] = cmdMlDsaSigVerAft(mldsa.NewPublicKey65);
-    commands["ML-DSA-87/sigVer"] = cmdMlDsaSigVerAft(mldsa.NewPublicKey87);
+    var evalᴛ1 = cmdMlDsaKeyGenAft(mldsa.NewPrivateKey44);
+    commands["ML-DSA-44/keyGen"] = evalᴛ1;
+    var evalᴛ2 = cmdMlDsaKeyGenAft(mldsa.NewPrivateKey65);
+    commands["ML-DSA-65/keyGen"] = evalᴛ2;
+    var evalᴛ3 = cmdMlDsaKeyGenAft(mldsa.NewPrivateKey87);
+    commands["ML-DSA-87/keyGen"] = evalᴛ3;
+    var evalᴛ4 = cmdMlDsaSigGenAft();
+    commands["ML-DSA-44/sigGen"] = evalᴛ4;
+    var evalᴛ5 = cmdMlDsaSigGenAft();
+    commands["ML-DSA-65/sigGen"] = evalᴛ5;
+    var evalᴛ6 = cmdMlDsaSigGenAft();
+    commands["ML-DSA-87/sigGen"] = evalᴛ6;
+    var evalᴛ7 = cmdMlDsaSigVerAft(mldsa.NewPublicKey44);
+    commands["ML-DSA-44/sigVer"] = evalᴛ7;
+    var evalᴛ8 = cmdMlDsaSigVerAft(mldsa.NewPublicKey65);
+    commands["ML-DSA-65/sigVer"] = evalᴛ8;
+    var evalᴛ9 = cmdMlDsaSigVerAft(mldsa.NewPublicKey87);
+    commands["ML-DSA-87/sigVer"] = evalᴛ9;
 }
 
 internal static command cmdMlDsaKeyGenAft(Func<slice<byte>, (ж<mldsa.PrivateKey>, error)> keyGen) {
     return new command(
         requiredArgs: 1, // Seed
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdMlDsaKeyGenAft.func1")] (slice<slice<byte>> args) => {
             var seed = args[0];
 
             var (sk, err) = keyGen(seed);
@@ -48,7 +57,7 @@ internal static command cmdMlDsaKeyGenAft(Func<slice<byte>, (ж<mldsa.PrivateKey
 internal static command cmdMlDsaSigGenAft() {
     return new command(
         requiredArgs: 5, // secret key, message, randomizer, mu, context
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdMlDsaSigGenAft.func1")] (slice<slice<byte>> args) => {
             var skSmiExpanded = args[0];
             var message = args[1];              // Optional, exclusive with mu
             var randomizer = args[2];           // Optional
@@ -91,7 +100,7 @@ internal static command cmdMlDsaSigGenAft() {
 internal static command cmdMlDsaSigVerAft(Func<slice<byte>, (ж<mldsa.PublicKey>, error)> pubKey) {
     return new command(
         requiredArgs: 5, // public key, message, signature, context, mu
-        handler: (slice<slice<byte>> args) => {
+        handler: [GoFunc("cmdMlDsaSigVerAft.func1")] (slice<slice<byte>> args) => {
             var pkRaw = args[0];
             var message = args[1]; // Optional, exclusive with mu
             var signature = args[2];

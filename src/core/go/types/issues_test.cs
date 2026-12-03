@@ -19,7 +19,6 @@ using global::go.go;
 using io = io_package;
 using static global::go.go.types_internal_test_package;
 using types = global::go.go.types_package;
-using static types_test_package;
 
 partial class types_test_package {
 
@@ -123,7 +122,8 @@ public static void TestIssue6413(ж<testing.T> t) {
     foreach (var (x, tv) in types) {
         var (_, ok) = x._<ж<ast.CallExpr>>(ᐧ); if (ok) {
             if (!AreEqual(tv.Type, want)) {
-                t.Errorf("%s: got %s; want %s", fset.Position(x.Pos()), tv.Type, want.OrTypedNil());
+                var evalᴛ1 = x.Pos();
+                t.Errorf("%s: got %s; want %s", fset.Position(evalᴛ1), tv.Type, want.OrTypedNil());
             }
             n++;
         }
@@ -212,7 +212,7 @@ public static void TestIssue7827(ж<testing.T> t) {
     @string want = wantᶜ2;
 
     // don't abort at the first error
-    ref var conf = ref heap<types.Config>(new Config(Error: (error errΔ1) => {
+    ref var conf = ref heap<types.Config>(new Config(Error: [GoFunc("TestIssue7827.func1")] (error errΔ1) => {
         t.Log(errΔ1);
     }), out var Ꮡconf);
     var defs = new map<ж<ast.Ident>, types.Object>();
@@ -321,7 +321,7 @@ public static void TestIssue13898(ж<testing.T> t) {
     // like src1 but with different import order
     // (used to fail with this issue)
     @string src2 = src2ᶜ1;
-    void f(@string test, @string src) {
+    [GoFunc("TestIssue13898.func1")] void f(@string test, @string src) {
         var info = Ꮡ(new Info(Uses: new map<ж<ast.Ident>, types.Object>()));
         mustTypecheck(src, nil, info);
 
@@ -354,8 +354,9 @@ public static void TestIssue22525(ж<testing.T> t) {
     @string src = srcᶜ21;
 
     @string got = "\n";
-    ref var conf = ref heap<types.Config>(new Config(Error: (error err) => {
-        got += err.Error() + "\n"u8;
+    ref var conf = ref heap<types.Config>(new Config(Error: [GoFunc("TestIssue22525.func1")] (error err) => {
+        var evalᴛ1 = err.Error();
+        got += evalᴛ1 + "\n"u8;
     }), out var Ꮡconf);
     typecheck(src, Ꮡconf, nil); // do not crash
     @string want = "\n"u8 + "p:1:27: declared and not used: a\n"u8 + "p:1:30: declared and not used: b\n"u8 + "p:1:33: declared and not used: c\n"u8 + "p:1:36: declared and not used: d\n"u8 + "p:1:39: declared and not used: e\n"u8;
@@ -383,7 +384,7 @@ public static void TestIssue25627(ж<testing.T> t) {
     ]))) {
         var f = mustParse(fset, prefix + src);
 
-        ref var cfg = ref heap<types.Config>(new Config(Importer: defaultImporter(fset), Error: (error errΔ1) => {
+        ref var cfg = ref heap<types.Config>(new Config(Importer: defaultImporter(fset), Error: [GoFunc("TestIssue25627.func1")] (error errΔ1) => {
         }), out var Ꮡcfg);
         var info = Ꮡ(new Info(Types: new map<ast.Expr, types.TypeAndValue>()));
         var (_, err) = Ꮡcfg.Check(f.Name.Name, fset, [f], info);
@@ -394,7 +395,7 @@ public static void TestIssue25627(ж<testing.T> t) {
         }
 
         var infoʗ1 = info;
-        ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+        ast.Inspect(new ast.FileжNode(f), [GoFunc("TestIssue25627.func2")] (ast.Node n) => {
             var (spec, _) = n._<ж<ast.TypeSpec>>(ᐧ); if (spec != nil) {
                 var (tv, ok) = infoʗ1.Types[spec.Type, ꟷ]; if (ok && spec.Name.Name == "T"u8) {
                     nint want = strings.Count(src, ";") + 1;
@@ -414,11 +415,11 @@ internal static readonly object objectXNotFoundˢ = (@string)"object X not found
 public static void TestIssue28005(ж<testing.T> t) {
     // method names must match defining interface name for this test
     // (see last comment in this function)
-    var sources = new @string[]{
+    var sources = array<@string>([
         "package p; type A interface{ A() }",
         "package p; type B interface{ B() }",
         "package p; type X interface{ A; B }"
-    }.array();
+    ]);
 
     // compute original file ASTs
     array<ж<ast.File>> orig = new(3); /* len(sources) */
@@ -428,12 +429,12 @@ public static void TestIssue28005(ж<testing.T> t) {
 
     // run the test for all order permutations of the incoming files
     foreach (var (_, vᴛ1) in range(GoReflect.WithElemDims(new array<nint>[]{
-        new nint[]{0, 1, 2}.array(),
-        new nint[]{0, 2, 1}.array(),
-        new nint[]{1, 0, 2}.array(),
-        new nint[]{1, 2, 0}.array(),
-        new nint[]{2, 0, 1}.array(),
-        new nint[]{2, 1, 0}.array()
+        array<nint>([0, 1, 2]),
+        array<nint>([0, 2, 1]),
+        array<nint>([1, 0, 2]),
+        array<nint>([1, 2, 0]),
+        array<nint>([2, 0, 1]),
+        array<nint>([2, 1, 0])
     }.slice(), 3))) {
         var perm = vᴛ1.Clone();
 
@@ -470,7 +471,7 @@ public static void TestIssue28005(ж<testing.T> t) {
             var m = iface.Method(i);
             @string recvName = m.Signature().Recv().Type()._<ж<types.Named>>().Obj().Name();
             if (recvName != m.Name()) {
-                t.Errorf("perm %v: got recv %s; want %s", perm, recvName, m.Name());
+                t.Errorf("perm %v: got recv %s; want %s", perm.Clone(), recvName, m.Name());
             }
         }
     }
@@ -515,7 +516,7 @@ public static void TestIssue29029(ж<testing.T> t) {
     var f2 = mustParse(fset, packagePVarBInterfaceAˢ);
 
     // printInfo prints the *Func definitions recorded in info, one *Func per line.
-    @string printInfo(ж<types.Info> infoΔ1) {
+    [GoFunc("TestIssue29029.func1")] @string printInfo(ж<types.Info> infoΔ1) {
         ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
         foreach (var (_, obj) in infoΔ1.Defs) {
             var (fn, ok) = obj._<ж<types.Func>>(ᐧ); if (ok) {
@@ -532,7 +533,8 @@ public static void TestIssue29029(ж<testing.T> t) {
     // type-check together
     ref var conf = ref heap(new types.Config(), out var Ꮡconf);
     var info = Ꮡ(new Info(Defs: new map<ж<ast.Ident>, types.Object>()));
-    var check = NewChecker(Ꮡconf, fset, NewPackage(""u8, "p"), info);
+    var evalᴛ1 = NewPackage(""u8, "p");
+    var check = NewChecker(Ꮡconf, fset, evalᴛ1, info);
     {
         var err = check.Files([f1, f2]); if (err != nil) {
             t.Fatal(err);
@@ -542,7 +544,8 @@ public static void TestIssue29029(ж<testing.T> t) {
 
     // type-check incrementally
     info = Ꮡ(new Info(Defs: new map<ж<ast.Ident>, types.Object>()));
-    check = NewChecker(Ꮡconf, fset, NewPackage(""u8, "p"), info);
+    var evalᴛ2 = NewPackage(""u8, "p");
+    check = NewChecker(Ꮡconf, fset, evalᴛ2, info);
     {
         var err = check.Files([f1]); if (err != nil) {
             t.Fatal(err);
@@ -583,9 +586,7 @@ partial struct importHelper {
     internal types.Importer fallback;
 }
 
-} partial class types_testᴛimportHelper {
-
-internal static (ж<types.Package>, error) Import(this importHelper h, @string path) {
+internal static (ж<types.Package>, error) Import⁔(/*this*/ importHelper h, @string path) {
     if (path == h.pkg.Path()) {
         return (h.pkg, default);
     }
@@ -595,37 +596,30 @@ internal static (ж<types.Package>, error) Import(this importHelper h, @string p
     return h.fallback.Import(path);
 }
 
-} partial class types_test_package {
-
 // TestIssue34921 verifies that we don't update an imported type's underlying
 // type when resolving an underlying type. Specifically, when determining the
 // underlying type of b.T (which is the underlying type of a.T, which is int)
 // we must not set the underlying type of a.T again since that would lead to
 // a race condition if package b is imported elsewhere, in a package that is
 // concurrently type-checked.
-public static void TestIssue34921(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                t.Error(r);
-            }
-        }, ref ᒐ);
-
-        slice<@string> sources = slice<@string>([
-            @"package a; type T int",
-            @"package b; import ""a""; type T a.T"
-        ]);
-
-        ж<types.Package> pkg = default;
-        foreach (var (_, src) in range(sources)) {
-            ref var conf = ref heap<types.Config>(new Config(Importer: new importHelper(pkg: pkg)), out var Ꮡconf);
-            pkg = mustTypecheck(src, Ꮡconf, nil); // pkg imported by the next package in this test
+public static void TestIssue34921(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestIssue34921.func1")] () => {
+        var r = recover(); if (r != nil) {
+            t.Error(r);
         }
+    }, ref ᒐ);
+
+    slice<@string> sources = slice<@string>([
+        @"package a; type T int",
+        @"package b; import ""a""; type T a.T"
+    ]);
+
+    ж<types.Package> pkg = default;
+    foreach (var (_, src) in range(sources)) {
+        ref var conf = ref heap<types.Config>(new Config(Importer: new importHelper(pkg: pkg)), out var Ꮡconf);
+        pkg = mustTypecheck(src, Ꮡconf, nil); // pkg imported by the next package in this test
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestIssue43088(ж<testing.T> t) {
     // type T1 struct {
@@ -671,13 +665,13 @@ public static void TestIssue44515(ж<testing.T> t) {
         t.Errorf("got %q; want %q", got, want);
     }
 
-    var qf = @string (ж<types.Package> pkg) => {
+    var qf = [GoFunc("TestIssue44515.func1")] @string (ж<types.Package> pkg) => {
         if (pkg == Unsafe) {
             return fooˢ;
         }
         return ""u8;
     };
-    got = TypeString(typ, qf);
+    got = TypeString(typ, builtin.NilSafeDelegateConversion<types.Qualifier, Func<ж<types.Package>, @string>>(qf));
     want = fooPointerˢ;
     if (got != want) {
         t.Errorf("got %q; want %q", got, want);
@@ -766,7 +760,7 @@ public static void TestIssue43124(ж<testing.T> t) {
     ), out var Ꮡimp);
 
     var impʗ1 = imp;
-    var withImporter = (ж<types.Config> cfg) => {
+    var withImporter = [GoFunc("TestIssue43124.func1")] (ж<types.Config> cfg) => {
         cfg.Importer = impʗ1;
     };
 
@@ -814,27 +808,22 @@ public static void TestIssue50646(ж<testing.T> t) {
 public static void TestIssue55030(ж<testing.T> t) {
     // makeSig makes the signature func(typ...)
     // If valid is not set, making that signature is expected to panic.
-    void makeSig(types.Type typ, bool valid) {
-        GoFrame ᒐ = default;
-        try {
-            if (!valid) {
-                defer(() => {
-                    var r = recover();
-                    if (r == nil) {
-                        throw panic("NewSignatureType panic expected");
-                    }
-                    var (_, ok) = r._<@string>(ᐧ); if (!ok) {
-                        throw panic("NewSignatureType string panic expected");
-                    }
-                }, ref ᒐ);
-            }
-            var par = NewParam(nopos, nil, ""u8, typ);
-            var @params = NewTuple(par);
-            NewSignatureType(nil, default, default, @params, nil, true);
+    [GoFunc("TestIssue55030.func1")] void makeSig(types.Type typ, bool valid) { GoFrame ᒐ = default; try {
+        if (!valid) {
+            defer([GoFunc("TestIssue55030.func1.1")] () => {
+                var r = recover();
+                if (r == nil) {
+                    throw panic("NewSignatureType panic expected");
+                }
+                var (_, ok) = r._<@string>(ᐧ); if (!ok) {
+                    throw panic("NewSignatureType string panic expected");
+                }
+            }, ref ᒐ);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+        var par = NewParam(nopos, nil, ""u8, typ);
+        var @params = NewTuple(par);
+        NewSignatureType(nil, default, default, @params, nil, true);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     // makeSig must not panic for the following (example) types:
     // []int
@@ -1082,7 +1071,7 @@ func (S) M5(struct {S;t}) {}
 
     var fset = token.NewFileSet();
     var fsetʗ1 = fset;
-    void test(@string main, @string b, @string want) {
+    [GoFunc("TestIssue54258.func1")] void test(@string main, @string b, @string want) {
         var re = regexp.MustCompile(want);
         var bpkg = mustTypecheck(b, nil, nil);
         var mast = mustParse(fsetʗ1, main);
@@ -1094,7 +1083,8 @@ func (S) M5(struct {S;t}) {}
             @string got = err.Error(); if (!re.MatchString(got)) {
                 t.Errorf("Wanted match for\n\t%s\n but got\n\t%s", want, got);
             } else if (testing.Verbose()) {
-                t.Logf("Saw expected\n\t%s", err.Error());
+                var evalᴛ1 = err.Error();
+                t.Logf("Saw expected\n\t%s", evalᴛ1);
             }
         }
     }
@@ -1178,7 +1168,7 @@ public static void TestIssue59944(ж<testing.T> t) {
 
     // code generated by cmd/cgo for the above source.
     @string cgoTypes = cgoTypesᶜ;
-    testFiles(t, ["p.go", "_cgo_gotypes.go"], [slice<byte>(src), slice<byte>(cgoTypes)], false, (ж<types.Config> cfg) => {
+    testFiles(t, ["p.go", "_cgo_gotypes.go"], [slice<byte>(src), slice<byte>(cgoTypes)], false, [GoFunc("TestIssue59944.func1")] (ж<types.Config> cfg) => {
         boolFieldAddr(cfg, go115UsesCgoˢ).Value = true;
     });
 }
@@ -1231,7 +1221,7 @@ public static void TestIssue61938(ж<testing.T> t) {
     typecheck(src, Ꮡconf, nil); // must not panic
 
     // with error handler (sanity check)
-    conf.Error = (error _) => {
+    conf.Error = [GoFunc("TestIssue61938.func1")] (error _) => {
     };
     typecheck(src, Ꮡconf, nil); // must not panic
 }
@@ -1455,8 +1445,9 @@ public static void TestIssue68334(ж<testing.T> t) {
     @string got = ""u8;
     ref var conf = ref heap<types.Config>(new Config(
         GoVersion: "go1.21", // #68334 requires GoVersion <= 1.21
-        Error: (error err) => {
-            got += err.Error() + "\n"u8;
+        Error: [GoFunc("TestIssue68334.func1")] (error err) => {
+            var evalᴛ1 = err.Error();
+            got += evalᴛ1 + "\n"u8;
         }                    // #68334 requires Error != nil
     ), out var Ꮡconf);
     typecheck(src, Ꮡconf, nil); // do not crash
@@ -1515,7 +1506,7 @@ public static void TestIssue69092(ж<testing.T> t) {
 
     var fset = token.NewFileSet();
     var @file = mustParse(fset, src);
-    ref var conf = ref heap<types.Config>(new Config(Error: (error err) => {
+    ref var conf = ref heap<types.Config>(new Config(Error: [GoFunc("TestIssue69092.func1")] (error err) => {
     }), out var Ꮡconf); // ignore errors
     ref var info = ref heap<types.Info>(new Info(Types: new map<ast.Expr, types.TypeAndValue>()), out var Ꮡinfo);
     Ꮡconf.Check("p", fset, [@file], Ꮡinfo);

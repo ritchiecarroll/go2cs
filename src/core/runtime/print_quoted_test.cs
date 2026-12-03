@@ -34,7 +34,7 @@ public static void TestPrintQuoted(ж<testing.T> t) {
         tbl = vᴛ1;
 
         var tblʗ1 = tbl;
-        t.Run(tbl.@in, (ж<testing.T> tΔ1) => {
+        t.Run(tbl.@in, [GoFunc("TestPrintQuoted.func1")] (ж<testing.T> tΔ1) => {
             @string @out = runtime_internal_test_package.DumpPrintQuoted(tblʗ1.@in);
             if (@out != tblʗ1.expected) {
                 tΔ1.Errorf("unexpected output for print(escaped(%q));\n got: %s\nwant: %s", tblʗ1.@in, @out, tblʗ1.expected);

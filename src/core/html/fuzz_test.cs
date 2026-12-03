@@ -9,7 +9,7 @@ using static go.html_package;
 partial class html_internal_test_package {
 
 public static void FuzzEscapeUnescape(ж<testing.F> f) {
-    f.Fuzz((ж<testing.T> t, @string v) => {
+    f.Fuzz([GoFunc("FuzzEscapeUnescape.func1")] (ж<testing.T> t, @string v) => {
         @string e = EscapeString(v);
         @string u = UnescapeString(e);
         if (u != v) {

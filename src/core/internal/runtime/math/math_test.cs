@@ -52,8 +52,7 @@ public static ref uintptr SinkUintptr => ref ((StaticBox<uintptr>)ᏑSinkUintptr
 public static readonly ж<bool> ᏑSinkBool = new StaticBox<bool>(default(bool));
 public static ref bool SinkBool => ref ((StaticBox<bool>)ᏑSinkBool).ValueSlot;
 
-internal static uintptr x;
-internal static uintptr y;
+internal static uintptr x, y;
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string smallˢ => ref smallˢᵇ;
@@ -63,7 +62,7 @@ private static readonly @string largeˢᵇ = "large"u8;
 
 public static void BenchmarkMulUintptr(ж<testing.B> b) {
     (x, y) = (1, 2);
-    b.Run(smallˢ, (ж<testing.B> bΔ1) => {
+    b.Run(smallˢ, [GoFunc("BenchmarkMulUintptr.func1")] (ж<testing.B> bΔ1) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             bool overflow = default;
             (SinkUintptr, overflow) = MulUintptr(x, y);
@@ -73,7 +72,7 @@ public static void BenchmarkMulUintptr(ж<testing.B> b) {
         }
     });
     (x, y) = (MaxUintptr, MaxUintptr - 1);
-    b.Run(largeˢ, (ж<testing.B> bΔ2) => {
+    b.Run(largeˢ, [GoFunc("BenchmarkMulUintptr.func2")] (ж<testing.B> bΔ2) => {
         for (nint i = 0; i < (~bΔ2).N; i++) {
             bool overflow = default;
             (SinkUintptr, overflow) = MulUintptr(x, y);

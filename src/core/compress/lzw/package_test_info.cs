@@ -11,6 +11,9 @@ global using static global::go.compress.lzw_package;
 
 using go;
 using static global::go.compress.lzw_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -38,11 +41,13 @@ using static global::go.compress.lzw_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("compress/lzw/reader_test.go", "reader_test.cs", "ABo0ADp2ooKCgoKktLSkgoKSgoKCgoKUpoKmlILGpKKCgoKCpLS0pIKCkoKCgoKClKaCpqaCgoKCgoKUgsb4goLGgoKCgoKCgqaClAAHEOYABxSSgoKUgpSCAB08gpSCgoK4ggAICIKCgpSCpoKCgoKClJSCpoKCooKCgoKCgqaigoKCgoKCgoKC", "274-285:1;289-298:2;299-311:3", "", "", "110:25,160:25")]
-[assembly: GoPositionMap("compress/lzw/writer_test.go", "writer_test.cs", "ABIkAAUQ1IKCgpS2goKCpoKSwpKSgpKCgoKCgpSCgoKUgsaSgraCgoKClIKClIKClIKCgsakgoKUgoKUpoLKgoKCkoKCgpSUgoKAgraAgraClJSAgraAgqSUggAHEIKCgoLogoKAgqSAgsgABxCCgoKClIKUgoKmgsqCgoKUgqaCgoKCgoKUlIKCkoKCgoKmkoKCgoKC", "44-65:1;111-149:1;113-147:1.1;220-227:1;228-236:2", "", "", "37:21,48:21,55:29,57:29,60:29,83:21")]
+[assembly: GoPositionMap("compress/lzw/reader_test.go", "reader_test.cs", "ABk0ADp2goKCgoKktLSkgoKSgoKCgoKUpoKmlIKmlIKCgoKCpLS0pIKCkoKCgoKClKaCpqaCgoKCgoKUgqbIgoKmgoKCgoKCgqaClAAHEOYABxSSgoKUgpSCAB08gpSCgoK4ggAICIKCgpSCpoKCgoKClJSCpoKCooKCgoKCgsaigoKCgoKCgoKC", "274-285:1;289-298:2;299-311:3", "", "", "107:21,152:21")]
+[assembly: GoPositionMap("compress/lzw/writer_test.go", "writer_test.cs", "ABIkAAUQtIKCgpS2goKCpoKSopKSgpKCgoKCgpSCgoKUgqaCgraCgoKClIKClIKClIKCgqaUgoKUgoKUpoLKgoKCkoKCgpSUgoKAgraAgraClJSAgraAgqSUggAHEIKCgoLogoKAgqSAgsgABxCCgoKClIKUgoKmgsqCgoKUgqaCgoKCgoKUlIKCkoKCgoKmkoKCgoKC", "44-65:1;111-149:1;113-147:1.1;220-227:1;228-236:2", "", "", "35:17,46:17,51:21,53:21,56:21,76:17")]
 // </GoSourcePositionMaps>
 
 namespace go.compress;
+
+using static global::go.compress.lzw_internal_test_package;
 
 [GoPackage("lzw")]
 public static partial class lzw_internal_test_package
@@ -90,5 +95,15 @@ public static partial class lzw_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(lzw_internal_test_package.devZero)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class lzw_internal_testᴛdevZero;
+[GoMethodHost(typeof(lzw_internal_test_package.devZero)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class lzw_internal_testᴛdevZero;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class lzw_internal_testᴛdevZero {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this devZero _, slice<byte> p) => lzw_internal_test_package.Read⁔(_, p);
+}
+// </MethodForwarders>

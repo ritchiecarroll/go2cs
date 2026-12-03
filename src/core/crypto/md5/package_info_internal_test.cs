@@ -28,7 +28,7 @@ using static go.crypto.md5_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/md5/md5_test.go", "md5_test.cs", "ABoyACFEgoKCgoKUgoKCgoKCgoKClIKClIKClMqCgoKUlIKCgqaCgoKUlIKCpoKCpoKCpoKUgsqCgoKCgoKCgpSCgoKCgpSCgtyCgoKCgoKCgpSCgoKCgpSCggAIDpKCgoKCgoIAECIADBrCgoK45oKEgoKCpoKCgqaCyoKCgoKCooKClIK4ggAKBoKCpqKSlKaCgpSigoKCgqaCgoKCuIKmgqaCpoKmgqaCpoKmgqaCpoKmgqaC", "223-227:1;258-262:1", "", "", "", "232:21,233:13")]
+[assembly: GoPositionMap("crypto/md5/md5_test.go", "md5_test.cs", "ABoyACFEgoKCgoKUgoKCgoKCgoKClIKClIKClMqCgoKUlIKCgqaCgoKUlIKCpoKCpoKCpoKUgsqCgoKCgoKCgpSCgoKCgpSCgtyCgoKCgoKCgpSCgoKCgpSCggAIDpKCgoKCgoIAECIADBqCgoK4poKEgoKCpoKCgqaCyoKCgoKCooKClIK4ggAKBoKCpqKSlKaCgpSigoKCgqaCgoKCuIKmgqaCpoKmgqaCpoKmgqaCpoKmgqaC", "223-227:1;258-262:1", "", "", "", "228:43,229:9")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;

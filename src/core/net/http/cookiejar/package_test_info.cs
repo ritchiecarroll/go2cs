@@ -8,10 +8,14 @@ global using static global::go.net.http.cookiejar_package;
 global using static global::go.net.http.cookiejar_internal_test_package;
 
 // <ImportedTypeAliases>
+using testing = go.testing_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.net.http.cookiejar_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b686f737420737472696e673b20646f6d61696e20737472696e673b2077616e74446f6d61696e20737472696e673b2077616e74486f73744f6e6c7920626f6f6c3b2077616e74457272206572726f727d", "domainAndTypeTestsᴛ1")]
@@ -43,10 +47,13 @@ using static global::go.net.http.cookiejar_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/http/cookiejar/dummy_publicsuffix_test.go", "dummy_publicsuffix_test.cs", "ABIaguaCxg==")]
+[assembly: GoPositionMap("net/http/cookiejar/dummy_publicsuffix_test.go", "dummy_publicsuffix_test.cs", "AA8aguaCpg==")]
 // </GoSourcePositionMaps>
 
 namespace go.net.http;
+
+using static global::go.net.http.cookiejar_test_package;
+using testing = go.testing_package;
 
 [GoPackage("cookiejar_test")]
 public static partial class cookiejar_test_package
@@ -93,5 +100,16 @@ public static partial class cookiejar_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(cookiejar_test_package.dummypsl)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class cookiejar_testᴛdummypsl;
+[GoMethodHost(typeof(cookiejar_test_package.dummypsl)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class cookiejar_testᴛdummypsl;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class cookiejar_testᴛdummypsl {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string PublicSuffix(this dummypsl _, @string domain) => cookiejar_test_package.PublicSuffix⁔(_, domain);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this dummypsl _) => cookiejar_test_package.String⁔(_);
+}
+// </MethodForwarders>

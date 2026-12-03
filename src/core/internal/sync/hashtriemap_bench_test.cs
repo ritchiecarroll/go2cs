@@ -33,7 +33,7 @@ internal static void benchmarkHashTrieMapLoad(ж<testing.B> Ꮡb, slice<@string>
     }
     b.ResetTimer();
     var dataʗ1 = data;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("benchmarkHashTrieMapLoad.func1")] (ж<testing.PB> pb) => {
         nint i = 0;
         while (pb.Next()) {
             (_, _) = Ꮡm.Load(dataʗ1[i]);
@@ -60,7 +60,7 @@ internal static void benchmarkHashTrieMapLoadOrStore(ж<testing.B> Ꮡb, slice<@
     ref var m = ref heap(new isync.HashTrieMap<@string, nint>(), out var Ꮡm);
 
     var dataʗ1 = data;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("benchmarkHashTrieMapLoadOrStore.func1")] (ж<testing.PB> pb) => {
         nint i = 0;
         while (pb.Next()) {
             (_, _) = Ꮡm.LoadOrStore(dataʗ1[i], i);

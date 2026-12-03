@@ -12,28 +12,27 @@ using strconv = strconv_package;
 using strings = strings_package;
 using testing = testing_package;
 using go.math;
-using static slices_test_package;
 
 partial class slices_test_package {
 
-internal static array<nint> ints = new nint[]{74, 59, 238, -784, 9845, 959, 905, 0, 0, 42, 7586, -5467984, 7586}.array();
-internal static array<float64> float64s = new float64[]{74.3D, 59.0D, Δmath.Inf(1), 238.2D, -784.0D, 2.3D, Δmath.Inf(-1), 9845.768D, -959.7485D, 905D, 7.8D, 7.8D, 74.3D, 59.0D, Δmath.Inf(1), 238.2D, -784.0D, 2.3D}.array();
-internal static array<@string> strs = new @string[]{"", "Hello", "foo", "bar", "foo", "f00", "%*&^*&^&", "***"}.array();
+internal static array<nint> ints = array<nint>([74, 59, 238, -784, 9845, 959, 905, 0, 0, 42, 7586, -5467984, 7586]);
+internal static array<float64> float64s = array<float64>([74.3D, 59.0D, Δmath.Inf(1), 238.2D, -784.0D, 2.3D, Δmath.Inf(-1), 9845.768D, -959.7485D, 905D, 7.8D, 7.8D, 74.3D, 59.0D, Δmath.Inf(1), 238.2D, -784.0D, 2.3D]);
+internal static array<@string> strs = array<@string>(["", "Hello", "foo", "bar", "foo", "f00", "%*&^*&^&", "***"]);
 
 public static void TestSortIntSlice(ж<testing.T> t) {
     var data = Clone<slice<nint>, nint>(ints[..]);
     Sort<slice<nint>, nint>(data);
     if (!IsSorted<slice<nint>, nint>(data)) {
-        t.Errorf("sorted %v", ints);
+        t.Errorf("sorted %v", ints.Clone());
         t.Errorf("   got %v", data);
     }
 }
 
 public static void TestSortFuncIntSlice(ж<testing.T> t) {
     var data = Clone<slice<nint>, nint>(ints[..]);
-    SortFunc(data, (nint a, nint b) => a - b);
+    SortFunc(data, [GoFunc("TestSortFuncIntSlice.func1")] (nint a, nint b) => a - b);
     if (!IsSorted<slice<nint>, nint>(data)) {
-        t.Errorf("sorted %v", ints);
+        t.Errorf("sorted %v", ints.Clone());
         t.Errorf("   got %v", data);
     }
 }
@@ -42,7 +41,7 @@ public static void TestSortFloat64Slice(ж<testing.T> t) {
     var data = Clone<slice<float64>, float64>(float64s[..]);
     Sort<slice<float64>, float64>(data);
     if (!IsSorted<slice<float64>, float64>(data)) {
-        t.Errorf("sorted %v", float64s);
+        t.Errorf("sorted %v", float64s.Clone());
         t.Errorf("   got %v", data);
     }
 }
@@ -51,7 +50,7 @@ public static void TestSortStringSlice(ж<testing.T> t) {
     var data = Clone<slice<@string>, @string>(strs[..]);
     Sort<slice<@string>, @string>(data);
     if (!IsSorted<slice<@string>, @string>(data)) {
-        t.Errorf("sorted %v", strs);
+        t.Errorf("sorted %v", strs.Clone());
         t.Errorf("   got %v", data);
     }
 }
@@ -85,10 +84,8 @@ internal static nint intPairCmp(intPair x, intPair y) {
     return x.a - y.a;
 }
 
-} partial class slices_testᴛintPairs {
-
 // Record initial order in B.
-internal static void initB(this intPairs d) {
+internal static void initB⁔(/*this*/ intPairs d) {
     foreach (var i in range(len(d))) {
         d[i].b = i;
     }
@@ -96,7 +93,7 @@ internal static void initB(this intPairs d) {
 
 // InOrder checks if a-equal elements were not reordered.
 // If reversed is true, expect reverse ordering.
-internal static bool inOrder(this intPairs d, bool reversed) {
+internal static bool inOrder⁔(/*this*/ intPairs d, bool reversed) {
     nint lastA = -1;
     nint lastB = 0;
     for (nint i = 0; i < len(d); i++) {
@@ -118,8 +115,6 @@ internal static bool inOrder(this intPairs d, bool reversed) {
     }
     return true;
 }
-
-} partial class slices_test_package {
 
 public static void TestStability(ж<testing.T> t) {
     nint n = 100000;
@@ -185,7 +180,7 @@ internal partial struct TestMinMax_tests /*dyn*/ {
 }
 
 public static void TestMinMax(ж<testing.T> t) {
-    var intCmp = (nint a, nint b) => a - b;
+    var intCmp = [GoFunc("TestMinMax.func1")] (nint a, nint b) => a - b;
 
     var tests = slice<TestMinMax_tests>([
         new([7], 7, 7),
@@ -204,7 +199,7 @@ public static void TestMinMax(ж<testing.T> t) {
 
         var intCmpʗ1 = intCmp;
         var ttʗ1 = tt;
-        t.Run(fmt.Sprintf("%v"u8, tt.data), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%v"u8, tt.data), [GoFunc("TestMinMax.func2")] (ж<testing.T> tΔ1) => {
             nint gotMinΔ1 = Min<slice<nint>, nint>(ttʗ1.data);
             if (gotMinΔ1 != ttʗ1.wantMin) {
                 tΔ1.Errorf("Min got %v, want %v", gotMinΔ1, ttʗ1.wantMin);
@@ -275,18 +270,18 @@ public static void TestMinMaxNaNs(ж<testing.T> t) {
 }
 
 public static void TestMinMaxPanics(ж<testing.T> t) {
-    var intCmp = (nint a, nint b) => a - b;
+    var intCmp = [GoFunc("TestMinMaxPanics.func1")] (nint a, nint b) => a - b;
     var emptySlice = slice<nint>([]);
 
     var emptySliceʗ1 = emptySlice;
-    if (!panics(() => {
+    if (!panics([GoFunc("TestMinMaxPanics.func2")] () => {
         _ = Min<slice<nint>, nint>(emptySliceʗ1);
     })) {
         t.Errorf("Min([]): got no panic, want panic");
     }
 
     var emptySliceʗ2 = emptySlice;
-    if (!panics(() => {
+    if (!panics([GoFunc("TestMinMaxPanics.func3")] () => {
         _ = Max<slice<nint>, nint>(emptySliceʗ2);
     })) {
         t.Errorf("Max([]): got no panic, want panic");
@@ -294,7 +289,7 @@ public static void TestMinMaxPanics(ж<testing.T> t) {
 
     var emptySliceʗ3 = emptySlice;
     var intCmpʗ1 = intCmp;
-    if (!panics(() => {
+    if (!panics([GoFunc("TestMinMaxPanics.func4")] () => {
         _ = MinFunc(emptySliceʗ3, intCmpʗ1);
     })) {
         t.Errorf("MinFunc([]): got no panic, want panic");
@@ -302,7 +297,7 @@ public static void TestMinMaxPanics(ж<testing.T> t) {
 
     var emptySliceʗ4 = emptySlice;
     var intCmpʗ2 = intCmp;
-    if (!panics(() => {
+    if (!panics([GoFunc("TestMinMaxPanics.func5")] () => {
         _ = MaxFunc(emptySliceʗ4, intCmpʗ2);
     })) {
         t.Errorf("MaxFunc([]): got no panic, want panic");
@@ -375,7 +370,7 @@ public static void TestBinarySearch(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.target, (ж<testing.T> tΔ1) => {
+        t.Run(tt.target, [GoFunc("TestBinarySearch.func1")] (ж<testing.T> tΔ1) => {
             {
                 var (pos, found) = BinarySearch(ttʗ1.data, ttʗ1.target);
                 if (pos != ttʗ1.wantPos || found != ttʗ1.wantFound) {
@@ -413,7 +408,7 @@ public static void TestBinarySearchInts(ж<testing.T> t) {
 
         var dataʗ1 = data;
         var ttʗ1 = tt;
-        t.Run(strconv.Itoa(tt.target), (ж<testing.T> tΔ1) => {
+        t.Run(strconv.Itoa(tt.target), [GoFunc("TestBinarySearchInts.func1")] (ж<testing.T> tΔ1) => {
             {
                 var (pos, found) = BinarySearch(dataʗ1, ttʗ1.target);
                 if (pos != ttʗ1.wantPos || found != ttʗ1.wantFound) {
@@ -422,7 +417,7 @@ public static void TestBinarySearchInts(ж<testing.T> t) {
             }
 
             {
-                var cmp = (nint a, nint b) => a - b;
+                var cmp = [GoFunc("TestBinarySearchInts.func1.1")] (nint a, nint b) => a - b;
                 var (pos, found) = BinarySearchFunc(dataʗ1, ttʗ1.target, cmp);
                 if (pos != ttʗ1.wantPos || found != ttʗ1.wantFound) {
                     tΔ1.Errorf("BinarySearchFunc got (%v, %v), want (%v, %v)", pos, found, ttʗ1.wantPos, ttʗ1.wantFound);
@@ -454,7 +449,7 @@ public static void TestBinarySearchFloats(ж<testing.T> t) {
 
         var dataʗ1 = data;
         var ttʗ1 = tt;
-        t.Run(fmt.Sprintf("%v"u8, tt.target), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%v"u8, tt.target), [GoFunc("TestBinarySearchFloats.func1")] (ж<testing.T> tΔ1) => {
             {
                 var (pos, found) = BinarySearch(dataʗ1, ttʗ1.target);
                 if (pos != ttʗ1.wantPos || found != ttʗ1.wantFound) {
@@ -467,7 +462,7 @@ public static void TestBinarySearchFloats(ж<testing.T> t) {
 
 public static void TestBinarySearchFunc(ж<testing.T> t) {
     var data = slice<nint>([1, 10, 11, 2]); // sorted lexicographically
-    var cmp = (nint a, @string b) => strings.Compare(strconv.Itoa(a), b);
+    var cmp = [GoFunc("TestBinarySearchFunc.func1")] (nint a, @string b) => strings.Compare(strconv.Itoa(a), b);
     var (pos, found) = BinarySearchFunc(data, (@string)"2", cmp);
     if (pos != 3 || !found) {
         t.Errorf("BinarySearchFunc(%v, %q, cmp) = %v, %v, want %v, %v", data, (@string)"2", pos, found, (nint)3, true);

@@ -13,7 +13,6 @@ using hex = go.encoding.hex_package;
 using reflect = reflect_package;
 using strings = strings_package;
 using testing = testing_package;
-using big = go.math.big_package;
 using go.crypto;
 using go.encoding;
 using static go.crypto.x509_package;
@@ -66,45 +65,62 @@ internal partial struct TestPKCS8_tests /*dyn*/ {
 }
 
 public static void TestPKCS8(ж<testing.T> t) {
+    var evalᴛ1 = Ꮡ(new rsa.PrivateKey());
+    var evalᴛ2 = reflect.TypeOf(evalᴛ1);
+    var evalᴛ3 = Ꮡ(new ecdsa.PrivateKey());
+    var evalᴛ4 = reflect.TypeOf(evalᴛ3);
+    var evalᴛ5 = elliptic.P224();
+    var evalᴛ6 = Ꮡ(new ecdsa.PrivateKey());
+    var evalᴛ7 = reflect.TypeOf(evalᴛ6);
+    var evalᴛ8 = elliptic.P256();
+    var evalᴛ9 = Ꮡ(new ecdsa.PrivateKey());
+    var evalᴛ10 = reflect.TypeOf(evalᴛ9);
+    var evalᴛ11 = elliptic.P384();
+    var evalᴛ12 = Ꮡ(new ecdsa.PrivateKey());
+    var evalᴛ13 = reflect.TypeOf(evalᴛ12);
+    var evalᴛ14 = elliptic.P521();
+    var evalᴛ15 = reflect.TypeOf(new ed25519.PrivateKey(new byte[]{}.slice()));
+    var evalᴛ16 = Ꮡ(new ecdh.PrivateKey());
+    var evalᴛ17 = reflect.TypeOf(evalᴛ16);
     var tests = slice<TestPKCS8_tests>([
         new(
             name: "RSA private key",
             keyHex: pkcs8RSAPrivateKeyHex,
-            keyType: reflect.TypeOf(Ꮡ(new rsa.PrivateKey()))
+            keyType: evalᴛ2
         ),
         new(
             name: "P-224 private key",
             keyHex: pkcs8P224PrivateKeyHex,
-            keyType: reflect.TypeOf(Ꮡ(new ecdsa.PrivateKey())),
-            curve: elliptic.P224()
+            keyType: evalᴛ4,
+            curve: evalᴛ5
         ),
         new(
             name: "P-256 private key",
             keyHex: pkcs8P256PrivateKeyHex,
-            keyType: reflect.TypeOf(Ꮡ(new ecdsa.PrivateKey())),
-            curve: elliptic.P256()
+            keyType: evalᴛ7,
+            curve: evalᴛ8
         ),
         new(
             name: "P-384 private key",
             keyHex: pkcs8P384PrivateKeyHex,
-            keyType: reflect.TypeOf(Ꮡ(new ecdsa.PrivateKey())),
-            curve: elliptic.P384()
+            keyType: evalᴛ10,
+            curve: evalᴛ11
         ),
         new(
             name: "P-521 private key",
             keyHex: pkcs8P521PrivateKeyHex,
-            keyType: reflect.TypeOf(Ꮡ(new ecdsa.PrivateKey())),
-            curve: elliptic.P521()
+            keyType: evalᴛ13,
+            curve: evalᴛ14
         ),
         new(
             name: "Ed25519 private key",
             keyHex: pkcs8Ed25519PrivateKeyHex,
-            keyType: reflect.TypeOf(new ed25519.PrivateKey(new byte[]{}.slice()))
+            keyType: evalᴛ15
         ),
         new(
             name: "X25519 private key",
             keyHex: pkcs8X25519PrivateKeyHex,
-            keyType: reflect.TypeOf(Ꮡ(new ecdh.PrivateKey()))
+            keyType: evalᴛ17
         )
     ]);
 
@@ -143,7 +159,8 @@ public static void TestPKCS8(ж<testing.T> t) {
             var (ecKey, isEC) = privKey._<ж<ecdsa.PrivateKey>>(ᐧ); if (isEC) {
                 var (ecdhKey, errΔ1) = ecKey.ECDH();
                 if (errΔ1 != nil) {
-                    if (!AreEqual(ecKey.Curve, elliptic.P224())) {
+                    var evalᴛ18 = elliptic.P224();
+                    if (!AreEqual(ecKey.Curve, evalᴛ18)) {
                         t.Errorf("%s: failed to convert to ecdh: %s", test.name, errΔ1);
                     }
                     continue;

@@ -81,136 +81,131 @@ internal partial struct TestMemoryProfiler_tests /*dyn*/ {
     internal @string legacy;
 }
 
-public static void TestMemoryProfiler(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (asan.Enabled) {
-            t.Skip(extraAllocationsWithAsanˢ);
-        }
+public static void TestMemoryProfiler(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (asan.Enabled) {
+        t.Skip(extraAllocationsWithAsanˢ);
+    }
 
-        // Disable sampling, otherwise it's difficult to assert anything.
-        nint oldRate = runtime.MemProfileRate;
-        runtime.MemProfileRate = 1;
-        defer(() => {
-            runtime.MemProfileRate = oldRate;
-        }, ref ᒐ);
+    // Disable sampling, otherwise it's difficult to assert anything.
+    nint oldRate = runtime.MemProfileRate;
+    runtime.MemProfileRate = 1;
+    defer([GoFunc("TestMemoryProfiler.func1")] () => {
+        runtime.MemProfileRate = oldRate;
+    }, ref ᒐ);
 
-        // Allocate a meg to ensure that mcache.nextSample is updated to 1.
-        for (nint i = 0; i < 1024; i++) {
-            memSink = new slice<byte>(1024);
-        }
+    // Allocate a meg to ensure that mcache.nextSample is updated to 1.
+    for (nint i = 0; i < 1024; i++) {
+        memSink = new slice<byte>(1024);
+    }
 
-        // Do the interesting allocations.
-        allocateTransient1M();
-        allocateTransient2M();
-        allocateTransient2MInline();
-        allocatePersistent1K();
-        allocateReflect();
-        memSink = default;
+    // Do the interesting allocations.
+    allocateTransient1M();
+    allocateTransient2M();
+    allocateTransient2MInline();
+    allocatePersistent1K();
+    allocateReflect();
+    memSink = default;
 
-        runtime.GC(); // materialize stats
+    runtime.GC(); // materialize stats
 
-        memoryProfilerRun++;
+    memoryProfilerRun++;
 
-        var tests = slice<TestMemoryProfiler_tests>([new(
-            stk: ["runtime/pprof.allocatePersistent1K", "runtime/pprof.TestMemoryProfiler"],
-            legacy: fmt.Sprintf("""
+    var tests = slice<TestMemoryProfiler_tests>([new(
+        stk: ["runtime/pprof.allocatePersistent1K", "runtime/pprof.TestMemoryProfiler"],
+        legacy: fmt.Sprintf("""
 %v: %v \[%v: %v\] @ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+( 0x[0-9,a-f]+ 0x[0-9,a-f]+)?
 #	0x[0-9,a-f]+	runtime/pprof\.allocatePersistent1K\+0x[0-9,a-f]+	.*runtime/pprof/mprof_test\.go:48
 #	0x[0-9,a-f]+	runtime/pprof\.TestMemoryProfiler\+0x[0-9,a-f]+	.*runtime/pprof/mprof_test\.go:87
 
 """u8.Raw(), 32 * memoryProfilerRun, 1024 * memoryProfilerRun, 32 * memoryProfilerRun, 1024 * memoryProfilerRun)
-        ), new(
-            stk: ["runtime/pprof.allocateTransient1M", "runtime/pprof.TestMemoryProfiler"],
-            legacy: fmt.Sprintf("""
+    ), new(
+        stk: ["runtime/pprof.allocateTransient1M", "runtime/pprof.TestMemoryProfiler"],
+        legacy: fmt.Sprintf("""
 0: 0 \[%v: %v\] @ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+
 #	0x[0-9,a-f]+	runtime/pprof\.allocateTransient1M\+0x[0-9,a-f]+	.*runtime/pprof/mprof_test.go:25
 #	0x[0-9,a-f]+	runtime/pprof\.TestMemoryProfiler\+0x[0-9,a-f]+	.*runtime/pprof/mprof_test.go:84
 
 """u8.Raw(), (1 << 10) * memoryProfilerRun, (1 << 20) * memoryProfilerRun)
-        ), new(
-            stk: ["runtime/pprof.allocateTransient2M", "runtime/pprof.TestMemoryProfiler"],
-            legacy: fmt.Sprintf("""
+    ), new(
+        stk: ["runtime/pprof.allocateTransient2M", "runtime/pprof.TestMemoryProfiler"],
+        legacy: fmt.Sprintf("""
 0: 0 \[%v: %v\] @ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+
 #	0x[0-9,a-f]+	runtime/pprof\.allocateTransient2M\+0x[0-9,a-f]+	.*runtime/pprof/mprof_test.go:31
 #	0x[0-9,a-f]+	runtime/pprof\.TestMemoryProfiler\+0x[0-9,a-f]+	.*runtime/pprof/mprof_test.go:85
 
 """u8.Raw(), memoryProfilerRun, (2 << 20) * memoryProfilerRun)
-        ), new(
-            stk: ["runtime/pprof.allocateTransient2MInline", "runtime/pprof.TestMemoryProfiler"],
-            legacy: fmt.Sprintf("""
+    ), new(
+        stk: ["runtime/pprof.allocateTransient2MInline", "runtime/pprof.TestMemoryProfiler"],
+        legacy: fmt.Sprintf("""
 0: 0 \[%v: %v\] @ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+ 0x[0-9,a-f]+
 #	0x[0-9,a-f]+	runtime/pprof\.allocateTransient2MInline\+0x[0-9,a-f]+	.*runtime/pprof/mprof_test.go:35
 #	0x[0-9,a-f]+	runtime/pprof\.TestMemoryProfiler\+0x[0-9,a-f]+	.*runtime/pprof/mprof_test.go:86
 
 """u8.Raw(), memoryProfilerRun, (2 << 20) * memoryProfilerRun)
-        ), new(
-            stk: ["runtime/pprof.allocateReflectTransient"],
-            legacy: fmt.Sprintf("""
+    ), new(
+        stk: ["runtime/pprof.allocateReflectTransient"],
+        legacy: fmt.Sprintf("""
 0: 0 \[%v: %v\] @( 0x[0-9,a-f]+)+
 #	0x[0-9,a-f]+	runtime/pprof\.allocateReflectTransient\+0x[0-9,a-f]+	.*runtime/pprof/mprof_test.go:56
 
 """u8.Raw(), memoryProfilerRun, (2 << 20) * memoryProfilerRun)
-        )
-        ]);
+    )
+    ]);
 
-        var testsʗ1 = tests;
-        t.Run(debug1ˢ, (ж<testing.T> tΔ1) => {
-            ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-            var err = Lookup(heapˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡbuf), 1); if (err != nil) {
-                tΔ1.Fatalf("failed to write heap profile: %v", err);
+    var testsʗ1 = tests;
+    t.Run(debug1ˢ, [GoFunc("TestMemoryProfiler.func2")] (ж<testing.T> tΔ1) => {
+        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+        var err = Lookup(heapˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡbuf), 1); if (err != nil) {
+            tΔ1.Fatalf("failed to write heap profile: %v", err);
+        }
+
+        foreach (var (_, test) in range(testsʗ1)) {
+            if (!regexp.MustCompile(test.legacy).Match(buf.Bytes())) {
+                tΔ1.Fatalf("The entry did not match:\n%v\n\nProfile:\n%v\n", test.legacy, Ꮡbuf.String());
             }
+        }
+    });
 
-            foreach (var (_, test) in range(testsʗ1)) {
-                if (!regexp.MustCompile(test.legacy).Match(buf.Bytes())) {
-                    tΔ1.Fatalf("The entry did not match:\n%v\n\nProfile:\n%v\n", test.legacy, Ꮡbuf.String());
+    var testsʗ2 = tests;
+    t.Run(protoˢ, [GoFunc("TestMemoryProfiler.func3")] (ж<testing.T> tΔ2) => {
+        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+        var errΔ1 = Lookup(heapˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡbuf), 0); if (errΔ1 != nil) {
+            tΔ2.Fatalf("failed to write heap profile: %v", errΔ1);
+        }
+        var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡbuf));
+        if (err != nil) {
+            tΔ2.Fatalf("failed to parse heap profile: %v", err);
+        }
+        tΔ2.Logf("Profile = %v", p.OrTypedNil());
+
+        var stks = profileStacks(p);
+        foreach (var (_, test) in range(testsʗ2)) {
+            if (!containsStack(stks, test.stk)) {
+                tΔ2.Fatalf("No matching stack entry for %q\n\nProfile:\n%v\n", test.stk, p.OrTypedNil());
+            }
+        }
+
+        if (!containsInlinedCall(TestMemoryProfiler, 4 << 10)) {
+            tΔ2.Logf("Can't determine whether allocateTransient2MInline was inlined into TestMemoryProfiler.");
+            return;
+        }
+
+        // Check the inlined function location is encoded correctly.
+        foreach (var (_, loc) in range(p.Location)) {
+            var (inlinedCaller, inlinedCallee) = (false, false);
+            foreach (var (_, line) in range(loc.Line)) {
+                if (line.Function.Name == "runtime/pprof.allocateTransient2MInline"u8) {
+                    inlinedCallee = true;
+                }
+                if (inlinedCallee && line.Function.Name == "runtime/pprof.TestMemoryProfiler"u8) {
+                    inlinedCaller = true;
                 }
             }
-        });
-
-        var testsʗ2 = tests;
-        t.Run(protoˢ, (ж<testing.T> tΔ2) => {
-            ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-            var errΔ1 = Lookup(heapˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡbuf), 0); if (errΔ1 != nil) {
-                tΔ2.Fatalf("failed to write heap profile: %v", errΔ1);
+            if (inlinedCallee != inlinedCaller) {
+                tΔ2.Errorf("want allocateTransient2MInline after TestMemoryProfiler in one location, got separate location entries:\n%v", loc.OrTypedNil());
             }
-            var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡbuf));
-            if (err != nil) {
-                tΔ2.Fatalf("failed to parse heap profile: %v", err);
-            }
-            tΔ2.Logf("Profile = %v", p.OrTypedNil());
-
-            var stks = profileStacks(p);
-            foreach (var (_, test) in range(testsʗ2)) {
-                if (!containsStack(stks, test.stk)) {
-                    tΔ2.Fatalf("No matching stack entry for %q\n\nProfile:\n%v\n", test.stk, p.OrTypedNil());
-                }
-            }
-
-            if (!containsInlinedCall(TestMemoryProfiler, 4 << 10)) {
-                tΔ2.Logf("Can't determine whether allocateTransient2MInline was inlined into TestMemoryProfiler.");
-                return;
-            }
-
-            // Check the inlined function location is encoded correctly.
-            foreach (var (_, loc) in range(p.Location)) {
-                var (inlinedCaller, inlinedCallee) = (false, false);
-                foreach (var (_, line) in range(loc.Line)) {
-                    if (line.Function.Name == "runtime/pprof.allocateTransient2MInline"u8) {
-                        inlinedCallee = true;
-                    }
-                    if (inlinedCallee && line.Function.Name == "runtime/pprof.TestMemoryProfiler"u8) {
-                        inlinedCaller = true;
-                    }
-                }
-                if (inlinedCallee != inlinedCaller) {
-                    tΔ2.Errorf("want allocateTransient2MInline after TestMemoryProfiler in one location, got separate location entries:\n%v", loc.OrTypedNil());
-                }
-            }
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        }
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end pprof_internal_test_package

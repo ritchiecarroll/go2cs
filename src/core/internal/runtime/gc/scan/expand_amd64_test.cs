@@ -6,7 +6,6 @@ namespace go.@internal.runtime.gc;
 
 using scan = go.@internal.runtime.gc.scan_package;
 using testing = testing_package;
-using gc = go.@internal.runtime.gc_package;
 using go.@internal.runtime.gc;
 
 partial class scan_test_package {
@@ -18,7 +17,7 @@ public static partial void TestExpandAVX512(ж<testing.T> t) {
     if (!scan.CanAVX512()) {
         t.Skip(noAvx512ˢ);
     }
-    testExpand(t, new Action<nint, ж<gc.ObjMask>, ж<gc.PtrMask>>(scan.ExpandAVX512));
+    testExpand(t, new expandFunc(scan.ExpandAVX512));
 }
 
 } // end scan_test_package

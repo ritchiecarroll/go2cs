@@ -176,14 +176,20 @@ public static void TestPageAllocGrow(ж<testing.T> t) {
     // Disable these tests on iOS since we have a small address space.
     // See #46860.
     if (runtime_internal_test_package.PageAlloc64Bit != 0 && goos.IsIos == 0) {
+        var evalᴛ1 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+        var evalᴛ2 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0);
+        var evalᴛ3 = runtime_internal_test_package.MakeAddrRange(evalᴛ1, evalᴛ2);
+        var evalᴛ4 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x100000, 0);
+        var evalᴛ5 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x100001, 0);
+        var evalᴛ6 = runtime_internal_test_package.MakeAddrRange(evalᴛ4, evalᴛ5);
         tests[extremelyDiscontiguousˢ] = new TestPageAllocGrow_test(
             chunks: [
                 runtime_internal_test_package.BaseChunkIdx,
                 runtime_internal_test_package.BaseChunkIdx + 0x100000 // constant translates to O(TiB)
             ],
             inUse: slice<global::go.runtime_internal_test_package.AddrRange>([
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0)),
-                runtime_internal_test_package.MakeAddrRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x100000, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 0x100001, 0))
+                evalᴛ3,
+                evalᴛ6
             ])
         );
     }
@@ -192,47 +198,42 @@ public static void TestPageAllocGrow(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                // By creating a new pageAlloc, we will
-                // grow it for each chunk defined in x.
-                var x = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>();
-                foreach (var (_, c) in range(vʗ1.chunks)) {
-                    x[c] = [];
-                }
-                var b = runtime_internal_test_package.NewPageAlloc(x, default);
-                defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
+        t.Run(name, [GoFunc("TestPageAllocGrow.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            // By creating a new pageAlloc, we will
+            // grow it for each chunk defined in x.
+            var x = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>();
+            foreach (var (_, c) in range(vʗ1.chunks)) {
+                x[c] = [];
+            }
+            var b = runtime_internal_test_package.NewPageAlloc(x, default);
+            defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
 
-                var got = b.InUse();
-                var want = vʗ1.inUse;
+            var got = b.InUse();
+            var want = vʗ1.inUse;
 
-                // Check for mismatches.
-                if (len(got) != len(want)) {
-                    tΔ1.Fail();
-                } else {
-                    foreach (var i in range(len(want))) {
-                        if (!want[i].ΔEquals(got[i])) {
-                            tΔ1.Fail();
-                            break;
-                        }
-                    }
-                }
-                if (tΔ1.Failed()) {
-                    tΔ1.Logf("found inUse mismatch");
-                    tΔ1.Logf("got:");
-                    foreach (var (i, r) in range(got)) {
-                        tΔ1.Logf("\t#%d [0x%x, 0x%x)", i, r.Base(), r.Limit());
-                    }
-                    tΔ1.Logf("want:");
-                    foreach (var (i, r) in range(want)) {
-                        tΔ1.Logf("\t#%d [0x%x, 0x%x)", i, r.Base(), r.Limit());
+            // Check for mismatches.
+            if (len(got) != len(want)) {
+                tΔ1.Fail();
+            } else {
+                foreach (var i in range(len(want))) {
+                    if (!want[i].ΔEquals(got[i])) {
+                        tΔ1.Fail();
+                        break;
                     }
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            if (tΔ1.Failed()) {
+                tΔ1.Logf("found inUse mismatch");
+                tΔ1.Logf("got:");
+                foreach (var (i, r) in range(got)) {
+                    tΔ1.Logf("\t#%d [0x%x, 0x%x)", i, r.Base(), r.Limit());
+                }
+                tΔ1.Logf("want:");
+                foreach (var (i, r) in range(want)) {
+                    tΔ1.Logf("\t#%d [0x%x, 0x%x)", i, r.Base(), r.Limit());
+                }
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -710,29 +711,24 @@ public static void TestPageAllocAlloc(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var b = runtime_internal_test_package.NewPageAlloc(vʗ1.before, vʗ1.scav);
-                defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
+        t.Run(name, [GoFunc("TestPageAllocAlloc.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var b = runtime_internal_test_package.NewPageAlloc(vʗ1.before, vʗ1.scav);
+            defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
 
-                foreach (var (iter, i) in range(vʗ1.hits)) {
-                    var (a, s) = b.Alloc(i.npages);
-                    if (a != i.@base) {
-                        tΔ1.Fatalf("bad alloc #%d: want base 0x%x, got 0x%x", iter + 1, i.@base, a);
-                    }
-                    if (s != i.scav) {
-                        tΔ1.Fatalf("bad alloc #%d: want scav %d, got %d", iter + 1, i.scav, s);
-                    }
+            foreach (var (iter, i) in range(vʗ1.hits)) {
+                var (a, s) = b.Alloc(i.npages);
+                if (a != i.@base) {
+                    tΔ1.Fatalf("bad alloc #%d: want base 0x%x, got 0x%x", iter + 1, i.@base, a);
                 }
-                var want = runtime_internal_test_package.NewPageAlloc(vʗ1.after, vʗ1.scav);
-                defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
-
-                checkPageAlloc(tΔ1, want, b);
+                if (s != i.scav) {
+                    tΔ1.Fatalf("bad alloc #%d: want scav %d, got %d", iter + 1, i.scav, s);
+                }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var want = runtime_internal_test_package.NewPageAlloc(vʗ1.after, vʗ1.scav);
+            defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
+
+            checkPageAlloc(tΔ1, want, b);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -741,56 +737,51 @@ public static void TestPageAllocExhaust(ж<testing.T> t) {
         t.Skip(skippingBecauseVirtualˢ);
     }
     foreach (var (_, npages) in range(slice<uintptr>([1, 2, 3, 4, 5, 8, 16, 64, 1024, 1025, 2048, 2049]))) {
-        t.Run(fmt.Sprintf("%d"u8, npages), (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                // Construct b.
-                var bDesc = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>();
-                for (global::go.runtime_internal_test_package.ChunkIdx i = (global::go.runtime_internal_test_package.ChunkIdx)0; i < 4; i++) {
-                    bDesc[runtime_internal_test_package.BaseChunkIdx + i] = [];
-                }
-                var b = runtime_internal_test_package.NewPageAlloc(bDesc, default);
-                defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
-
-                // Allocate into b with npages until we've exhausted the heap.
-                nint nAlloc = (nint)(runtime_internal_test_package.PallocChunkPages * 4) / (nint)npages;
-                for (nint i = 0; i < nAlloc; i++) {
-                    var addr = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, (nuint)i * (nuint)npages);
-                    var (a, _) = b.Alloc(npages); if (a != addr) {
-                        tΔ1.Fatalf("bad alloc #%d: want 0x%x, got 0x%x", i + 1, addr, a);
-                    }
-                }
-
-                // Check to make sure the next allocation fails.
-                {
-                    var (a, _) = b.Alloc(npages); if (a != 0) {
-                        tΔ1.Fatalf("bad alloc #%d: want 0, got 0x%x", nAlloc, a);
-                    }
-                }
-
-                // Construct what we want the heap to look like now.
-                nint allocPages = nAlloc * (nint)npages;
-                var wantDesc = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>();
-                for (global::go.runtime_internal_test_package.ChunkIdx i = (global::go.runtime_internal_test_package.ChunkIdx)0; i < 4; i++) {
-                    if (allocPages >= runtime_internal_test_package.PallocChunkPages) {
-                        wantDesc[runtime_internal_test_package.BaseChunkIdx + i] = [new(0, runtime_internal_test_package.PallocChunkPages)];
-                        allocPages -= runtime_internal_test_package.PallocChunkPages;
-                    } else if (allocPages > 0) {
-                        wantDesc[runtime_internal_test_package.BaseChunkIdx + i] = [new(0, (nuint)allocPages)];
-                        allocPages = 0;
-                    } else {
-                        wantDesc[runtime_internal_test_package.BaseChunkIdx + i] = [];
-                    }
-                }
-                var want = runtime_internal_test_package.NewPageAlloc(wantDesc, default);
-                defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
-
-                // Check to make sure the heap b matches what we want.
-                checkPageAlloc(tΔ1, want, b);
+        t.Run(fmt.Sprintf("%d"u8, npages), [GoFunc("TestPageAllocExhaust.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            // Construct b.
+            var bDesc = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>();
+            for (global::go.runtime_internal_test_package.ChunkIdx i = (global::go.runtime_internal_test_package.ChunkIdx)0; i < 4; i++) {
+                bDesc[runtime_internal_test_package.BaseChunkIdx + i] = [];
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var b = runtime_internal_test_package.NewPageAlloc(bDesc, default);
+            defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
+
+            // Allocate into b with npages until we've exhausted the heap.
+            nint nAlloc = (nint)(runtime_internal_test_package.PallocChunkPages * 4) / (nint)npages;
+            for (nint i = 0; i < nAlloc; i++) {
+                var addr = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, (nuint)i * (nuint)npages);
+                var (a, _) = b.Alloc(npages); if (a != addr) {
+                    tΔ1.Fatalf("bad alloc #%d: want 0x%x, got 0x%x", i + 1, addr, a);
+                }
+            }
+
+            // Check to make sure the next allocation fails.
+            {
+                var (a, _) = b.Alloc(npages); if (a != 0) {
+                    tΔ1.Fatalf("bad alloc #%d: want 0, got 0x%x", nAlloc, a);
+                }
+            }
+
+            // Construct what we want the heap to look like now.
+            nint allocPages = nAlloc * (nint)npages;
+            var wantDesc = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>();
+            for (global::go.runtime_internal_test_package.ChunkIdx i = (global::go.runtime_internal_test_package.ChunkIdx)0; i < 4; i++) {
+                if (allocPages >= runtime_internal_test_package.PallocChunkPages) {
+                    wantDesc[runtime_internal_test_package.BaseChunkIdx + i] = [new(0, runtime_internal_test_package.PallocChunkPages)];
+                    allocPages -= runtime_internal_test_package.PallocChunkPages;
+                } else if (allocPages > 0) {
+                    wantDesc[runtime_internal_test_package.BaseChunkIdx + i] = [new(0, (nuint)allocPages)];
+                    allocPages = 0;
+                } else {
+                    wantDesc[runtime_internal_test_package.BaseChunkIdx + i] = [];
+                }
+            }
+            var want = runtime_internal_test_package.NewPageAlloc(wantDesc, default);
+            defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
+
+            // Check to make sure the heap b matches what we want.
+            checkPageAlloc(tΔ1, want, b);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -1026,23 +1017,18 @@ public static void TestPageAllocFree(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var b = runtime_internal_test_package.NewPageAlloc(vʗ1.before, default);
-                defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
+        t.Run(name, [GoFunc("TestPageAllocFree.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var b = runtime_internal_test_package.NewPageAlloc(vʗ1.before, default);
+            defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
 
-                foreach (var (_, addr) in range(vʗ1.frees)) {
-                    b.Free(addr, vʗ1.npages);
-                }
-                var want = runtime_internal_test_package.NewPageAlloc(vʗ1.after, default);
-                defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
-
-                checkPageAlloc(tΔ1, want, b);
+            foreach (var (_, addr) in range(vʗ1.frees)) {
+                b.Free(addr, vʗ1.npages);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var want = runtime_internal_test_package.NewPageAlloc(vʗ1.after, default);
+            defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
+
+            checkPageAlloc(tΔ1, want, b);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -1092,25 +1078,20 @@ public static void TestPageAllocAllocAndFree(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var b = runtime_internal_test_package.NewPageAlloc(vʗ1.init, default);
-                defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
+        t.Run(name, [GoFunc("TestPageAllocAllocAndFree.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var b = runtime_internal_test_package.NewPageAlloc(vʗ1.init, default);
+            defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
 
-                foreach (var (iter, i) in range(vʗ1.hits)) {
-                    if (i.alloc) {
-                        var (a, _) = b.Alloc(i.npages); if (a != i.@base) {
-                            tΔ1.Fatalf("bad alloc #%d: want 0x%x, got 0x%x", iter + 1, i.@base, a);
-                        }
-                    } else {
-                        b.Free(i.@base, i.npages);
+            foreach (var (iter, i) in range(vʗ1.hits)) {
+                if (i.alloc) {
+                    var (a, _) = b.Alloc(i.npages); if (a != i.@base) {
+                        tΔ1.Fatalf("bad alloc #%d: want 0x%x, got 0x%x", iter + 1, i.@base, a);
                     }
+                } else {
+                    b.Free(i.@base, i.npages);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 

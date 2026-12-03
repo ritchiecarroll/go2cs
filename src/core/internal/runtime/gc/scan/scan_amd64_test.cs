@@ -6,8 +6,6 @@ namespace go.@internal.runtime.gc;
 
 using scan = go.@internal.runtime.gc.scan_package;
 using testing = testing_package;
-using @unsafe = unsafe_package;
-using gc = go.@internal.runtime.gc_package;
 using go.@internal.runtime.gc;
 
 partial class scan_test_package {
@@ -16,7 +14,7 @@ public static partial void TestScanSpanPackedAVX512(ж<testing.T> t) {
     if (!scan.CanAVX512()) {
         t.Skip(noAvx512ˢ);
     }
-    testScanSpanPacked(t, new Func<@unsafe.Pointer, ж<uintptr>, ж<gc.ObjMask>, uintptr, ж<gc.PtrMask>, int32>(scan.ScanSpanPackedAVX512));
+    testScanSpanPacked(t, new scanFunc(scan.ScanSpanPackedAVX512));
 }
 
 } // end scan_test_package

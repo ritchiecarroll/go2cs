@@ -7,10 +7,16 @@
 global using static global::go.crypto.@internal.fips140.bigmod_package;
 
 // <ImportedTypeAliases>
+using big = go.math.big_package;
+using rand = go.math.rand_package;
+using reflect = go.reflect_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.crypto.@internal.fips140.bigmod_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -40,10 +46,15 @@ using static global::go.crypto.@internal.fips140.bigmod_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/internal/fips140/bigmod/nat_test.go", "nat_test.cs", "AB448oKCgpSmgoKClKaigoKUqsKCgpTGooKCgoKCpoKCgriigoKCgqaCgoK4goKCgoKCgoKCgoKCgpSUggALCIKClAAWMoKCgoLKyqaUgvaCACpagoKCgoKUlIKClIK4goKCgpSmgoIACQiCggAOJIKCgsqCgoKCgoKCuIKCgoKCgoKUgoKCuIKCgoKCgoKUgoKCuIKCgoKCgoK4goKCgoKCgv7EgoKUgoKUgqaCgoKClIL4goCSgJKAkoC2goKCgqaClIKmgoKUgoKUgoKmgpSCgoKCgoKUggAtCIKCgoKmgoKCuIKCgpSCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpSCgoKUgriCgoKCgoKClIK4goKClIKSgoKCgpSCgqaQkpCSkMiippSCpoKCgqiSgoKCgqaCpoKCgpSmgoKClKaigoKUgoK4ooKClIKCuKKClIKCuKKCgoKUgoK4ooKClIKCuKKCgoKCgoKUgoK4ooKCgpSCgriCgoKClIKClIKClIKClIKCuIKCgoKU9rgABBCykoKCgoKCgoKCAAsMgoKCpqKCgoKCgoKmgpS0tJSCgoKUgoKmgoKUgoKUgti2griCgoKUgoKU", "95-110:1;232-239:1;369-369:1;370-370:2;371-371:3;372-372:4;419-424:1;425-430:2;492-503:1;504-504:2;505-505:3;506-506:4;683-694:1;723-744:1")]
+[assembly: GoPositionMap("crypto/internal/fips140/bigmod/nat_test.go", "nat_test.cs", "ABs48oKCgpSmgoKClKaigoKUqsKCgpSmooKCgoKCpoKCgriigoKCgqaCgoK4goKCgoKCgoKCgoKCgpSUggALCIKClAAWMoKCgoLKyqaUgvaCACpagoKCgoKUlIKClIK4goKCgpSmgoIACQiCggAOJIKCgsqCgoKCgoKCuIKCgoKCgoKUgoKCuIKCgoKCgoKUgoKCuIKCgoKCgoK4goKCgoKCgv7EgoKUgoKUgqaCgoKClIL4goCSgJKAkoC2goKCgqaClIKmgoKUgoKUgoKmgpSCgoKCgoKUggAtCIKCgoKmgoKCuIKCgpSCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgpSCgoKUgriCgoKCgoKClIK4goKClIKSgoKCgpSCgqaQkpCSkMiippSCpoKCgqiSgoKCgqaCpoKCgpSmgoKClKaigoKUgoK4ooKClIKCuKKClIKCuKKCgoKUgoK4ooKClIKCuKKCgoKCgoKUgoK4ooKCgpSCgriCgoKClIKClIKClIKClIKCuIKCgoKU9rgABBCykoKCgoKCgoKCAAsMgoKCpoKCgoKCgoKmgpS0tJSCgoKUgoKmgoKUgoKUgti2griCgoKUgoKU", "95-110:1;232-239:1;369-369:1;370-370:2;371-371:3;372-372:4;419-424:1;425-430:2;492-503:1;504-504:2;505-505:3;506-506:4;683-694:1;723-744:1")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto.@internal.fips140;
+
+using static global::go.crypto.@internal.fips140.bigmod_internal_test_package;
+using big = go.math.big_package;
+using rand = go.math.rand_package;
+using reflect = go.reflect_package;
 
 [GoPackage("bigmod")]
 public static partial class bigmod_internal_test_package
@@ -95,5 +106,18 @@ public static partial class bigmod_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(global::go.crypto.@internal.fips140.bigmod_package.Nat)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bigmod_internal_testᴛNat;
+[GoMethodHost(typeof(global::go.crypto.@internal.fips140.bigmod_package.Nat)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bigmod_internal_testᴛNat;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class bigmod_internal_testᴛNat {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> setBig(this ж<global::go.crypto.@internal.fips140.bigmod_package.Nat> Ꮡx, ж<big.Int> Ꮡn) => bigmod_internal_test_package.setBig⁔(Ꮡx, Ꮡn);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<big.Int> asBig(this ref global::go.crypto.@internal.fips140.bigmod_package.Nat n) => bigmod_internal_test_package.asBig⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this ref global::go.crypto.@internal.fips140.bigmod_package.Nat n) => bigmod_internal_test_package.String⁔(ref n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static reflect.Value Generate(this ref global::go.crypto.@internal.fips140.bigmod_package.Nat _, ж<rand.Rand> Ꮡr, nint size) => bigmod_internal_test_package.Generate⁔(ref _, Ꮡr, size);
+}
+// </MethodForwarders>

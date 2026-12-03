@@ -12,43 +12,33 @@ partial class rand_test_package {
 
 // TestConcurrent exercises the rand API concurrently, triggering situations
 // where the race detector is likely to detect issues.
-public static partial void TestConcurrent(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        const nint numRoutines = 10;
-        const nint numCycles = 10;
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        defer(Ꮡwg.Wait, ref ᒐ);
-        Ꮡwg.Add(numRoutines);
-        for (nint i = 0; i < numRoutines; i++) {
-            goǃ((nint iΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    int64 seed = default;
-                    for (nint j = 0; j < numCycles; j++) {
-                        seed += (int64)ExpFloat64();
-                        seed += (int64)Float32();
-                        seed += (int64)Float64();
-                        seed += (int64)IntN(Int());
-                        seed += (int64)Int32N(Int32());
-                        seed += (int64)Int64N(Int64());
-                        seed += (int64)NormFloat64();
-                        seed += (int64)Uint32();
-                        seed += (int64)Uint64();
-                        foreach (var (_, p) in range(Perm(10))) {
-                            seed += (int64)p;
-                        }
-                    }
-                    _ = seed;
+public static partial void TestConcurrent(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    const nint numRoutines = 10;
+    const nint numCycles = 10;
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    defer(Ꮡwg.Wait, ref ᒐ);
+    Ꮡwg.Add(numRoutines);
+    for (nint i = 0; i < numRoutines; i++) {
+        goǃ([GoFunc("TestConcurrent.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            int64 seed = default;
+            for (nint j = 0; j < numCycles; j++) {
+                seed += (int64)ExpFloat64();
+                seed += (int64)Float32();
+                seed += (int64)Float64();
+                seed += (int64)IntN(Int());
+                seed += (int64)Int32N(Int32());
+                seed += (int64)Int64N(Int64());
+                seed += (int64)NormFloat64();
+                seed += (int64)Uint32();
+                seed += (int64)Uint64();
+                foreach (var (_, p) in range(Perm(10))) {
+                    seed += (int64)p;
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, i);
-        }
+            }
+            _ = seed;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end rand_test_package

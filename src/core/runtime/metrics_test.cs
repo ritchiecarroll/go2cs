@@ -30,7 +30,6 @@ using global::go.runtime;
 using global::go.sync;
 using static global::go.runtime_internal_test_package;
 using Δio = io_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
@@ -54,247 +53,239 @@ private static readonly @string gcHeapAllocsObjectsˢᵇ = "/gc/heap/allocs:obje
 internal static ref readonly @string gcHeapFreesObjectsˢ => ref gcHeapFreesObjectsˢᵇ;
 private static readonly @string gcHeapFreesObjectsˢᵇ = "/gc/heap/frees:objects"u8;
 
-public static void TestReadMetrics(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Run a GC cycle to get some of the stats to be non-zero.
-        Δruntime.GC();
+public static void TestReadMetrics(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Run a GC cycle to get some of the stats to be non-zero.
+    Δruntime.GC();
 
-        // Set an arbitrary memory limit to check the metric for it
-        var limit = (int64)(512 * 1024 * 1024);
-        var oldLimit = Δdebug.SetMemoryLimit(limit);
-        defer(Δdebug.SetMemoryLimit, oldLimit, ref ᒐ);
+    // Set an arbitrary memory limit to check the metric for it
+    var limit = (int64)(512 * 1024 * 1024);
+    var oldLimit = Δdebug.SetMemoryLimit(limit);
+    defer(Δdebug.SetMemoryLimit, oldLimit, ref ᒐ);
 
-        // Set a GC percent to check the metric for it
-        nint gcPercent = 99;
-        nint oldGCPercent = Δdebug.SetGCPercent(gcPercent);
-        defer(Δdebug.SetGCPercent, oldGCPercent, ref ᒐ);
+    // Set a GC percent to check the metric for it
+    nint gcPercent = 99;
+    nint oldGCPercent = Δdebug.SetGCPercent(gcPercent);
+    defer(Δdebug.SetGCPercent, oldGCPercent, ref ᒐ);
 
-        // Tests whether readMetrics produces values aligning
-        // with ReadMemStats while the world is stopped.
-        ref var mstats = ref heap(new Δruntime.MemStats(), out var Ꮡmstats);
-        var (_, samples) = prepareAllMetricsSamples();
-        runtime_internal_test_package.ReadMetricsSlow(Ꮡmstats, @unsafe.Pointer.FromPinnedBox(Ꮡ(samples, 0)), len(samples), cap(samples));
+    // Tests whether readMetrics produces values aligning
+    // with ReadMemStats while the world is stopped.
+    ref var mstats = ref heap(new Δruntime.MemStats(), out var Ꮡmstats);
+    var (_, samples) = prepareAllMetricsSamples();
+    runtime_internal_test_package.ReadMetricsSlow(Ꮡmstats, @unsafe.Pointer.FromPinnedBox(Ꮡ(samples, 0)), len(samples), cap(samples));
 
-        void checkUint64(ж<testing.T> tΔ1, @string m, uint64 got, uint64 want) {
-            tΔ1.Helper();
-            if (got != want) {
-                tΔ1.Errorf("metric %q: got %d, want %d", m, got, want);
-            }
-        }
-
-        // Check to make sure the values we read line up with other values we read.
-        ж<metrics.Float64Histogram> allocsBySize = default;
-        ж<metrics.Float64Histogram> gcPauses = default;
-        ж<metrics.Float64Histogram> schedPausesTotalGC = default;
-        uint64 tinyAllocs = default;
-        uint64 mallocs = default;
-        uint64 frees = default;
-        foreach (var i in range(len(samples))) {
-            @string name = samples[i].Name;
-            switch (ᐧ) {
-            case {} when name == "/cgo/go-to-c-calls:calls"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), (uint64)Δruntime.NumCgoCall());
-                break;
-            }
-            case {} when name == "/memory/classes/heap/free:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapIdle - mstats.HeapReleased);
-                break;
-            }
-            case {} when name == "/memory/classes/heap/released:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapReleased);
-                break;
-            }
-            case {} when name == "/memory/classes/heap/objects:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapAlloc);
-                break;
-            }
-            case {} when name == "/memory/classes/heap/unused:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapInuse - mstats.HeapAlloc);
-                break;
-            }
-            case {} when name == "/memory/classes/heap/stacks:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.StackInuse);
-                break;
-            }
-            case {} when name == "/memory/classes/metadata/mcache/free:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.MCacheSys - mstats.MCacheInuse);
-                break;
-            }
-            case {} when name == "/memory/classes/metadata/mcache/inuse:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.MCacheInuse);
-                break;
-            }
-            case {} when name == "/memory/classes/metadata/mspan/free:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.MSpanSys - mstats.MSpanInuse);
-                break;
-            }
-            case {} when name == "/memory/classes/metadata/mspan/inuse:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.MSpanInuse);
-                break;
-            }
-            case {} when name == "/memory/classes/metadata/other:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.GCSys);
-                break;
-            }
-            case {} when name == "/memory/classes/os-stacks:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.StackSys - mstats.StackInuse);
-                break;
-            }
-            case {} when name == "/memory/classes/other:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.OtherSys);
-                break;
-            }
-            case {} when name == "/memory/classes/profiling/buckets:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.BuckHashSys);
-                break;
-            }
-            case {} when name == "/memory/classes/total:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.Sys);
-                break;
-            }
-            case {} when name == "/gc/heap/allocs-by-size:bytes"u8: {
-                var hist = samples[i].Value.Float64Histogram();
-                // Skip size class 0 in BySize, because it's always empty and not represented
-                // in the histogram.
-                foreach (var (iΔ3, sc) in range(mstats.BySize[1..])) {
-                    var (b, s) = (hist.Buckets[iΔ3 + 1], (float64)(sc.Size + 1)); if (b != s) {
-                        t.Errorf("bucket does not match size class: got %f, want %f", b, s);
-                        // The rest of the checks aren't expected to work anyway.
-                        continue;
-                    }
-                    var (c, m) = (hist.Counts[iΔ3], sc.Mallocs); if (c != m) {
-                        t.Errorf("histogram counts do not much BySize for class %d: got %d, want %d", iΔ3, c, m);
-                    }
-                }
-                allocsBySize = hist;
-                break;
-            }
-            case {} when name == "/gc/heap/allocs:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.TotalAlloc);
-                break;
-            }
-            case {} when name == "/gc/heap/frees-by-size:bytes"u8: {
-                var hist = samples[i].Value.Float64Histogram();
-                // Skip size class 0 in BySize, because it's always empty and not represented
-                // in the histogram.
-                foreach (var (iΔ4, sc) in range(mstats.BySize[1..])) {
-                    var (b, s) = (hist.Buckets[iΔ4 + 1], (float64)(sc.Size + 1)); if (b != s) {
-                        t.Errorf("bucket does not match size class: got %f, want %f", b, s);
-                        // The rest of the checks aren't expected to work anyway.
-                        continue;
-                    }
-                    var (c, f) = (hist.Counts[iΔ4], sc.Frees); if (c != f) {
-                        t.Errorf("histogram counts do not match BySize for class %d: got %d, want %d", iΔ4, c, f);
-                    }
-                }
-                break;
-            }
-            case {} when name == "/gc/heap/frees:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.TotalAlloc - mstats.HeapAlloc);
-                break;
-            }
-            case {} when name == "/gc/heap/tiny/allocs:objects"u8: {
-                // Currently, MemStats adds tiny alloc count to both Mallocs AND Frees.
-                // The reason for this is because MemStats couldn't be extended at the time
-                // but there was a desire to have Mallocs at least be a little more representative,
-                // while having Mallocs - Frees still represent a live object count.
-                // Unfortunately, MemStats doesn't actually export a large allocation count,
-                // so it's impossible to pull this number out directly.
-                //
-                // Check tiny allocation count outside of this loop, by using the allocs-by-size
-                // histogram in order to figure out how many large objects there are.
-                tinyAllocs = samples[i].Value.Uint64();
-                // Because the next two metrics tests are checking against Mallocs and Frees,
-                // we can't check them directly for the same reason: we need to account for tiny
-                // allocations included in Mallocs and Frees.
-                break;
-            }
-            case {} when name == "/gc/heap/allocs:objects"u8: {
-                mallocs = samples[i].Value.Uint64();
-                break;
-            }
-            case {} when name == "/gc/heap/frees:objects"u8: {
-                frees = samples[i].Value.Uint64();
-                break;
-            }
-            case {} when name == "/gc/heap/live:bytes"u8: {
-                // Check for "obviously wrong" values. We can't check a stronger invariant,
-                // such as live <= HeapAlloc, because live is not 100% accurate. It's computed
-                // under racy conditions, and some objects may be double-counted (this is
-                // intentional and necessary for GC performance).
-                //
-                // Instead, check against a much more reasonable upper-bound: the amount of
-                // mapped heap memory. We can't possibly overcount to the point of exceeding
-                // total mapped heap memory, except if there's an accounting bug.
-                var live = samples[i].Value.Uint64(); if (live > mstats.HeapSys) {
-                    t.Errorf("live bytes: %d > heap sys: %d", live, mstats.HeapSys);
-                } else if (live == 0) {
-                    // Might happen if we don't call runtime.GC() above.
-                    t.Error(liveBytesIs0ˢ);
-                }
-                break;
-            }
-            case {} when name == "/gc/gomemlimit:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), (uint64)limit);
-                break;
-            }
-            case {} when name == "/gc/heap/objects:objects"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapObjects);
-                break;
-            }
-            case {} when name == "/gc/heap/goal:bytes"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), mstats.NextGC);
-                break;
-            }
-            case {} when name == "/gc/gogc:percent"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), (uint64)gcPercent);
-                break;
-            }
-            case {} when name == "/gc/cycles/automatic:gc-cycles"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), (uint64)(mstats.NumGC - mstats.NumForcedGC));
-                break;
-            }
-            case {} when name == "/gc/cycles/forced:gc-cycles"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), (uint64)mstats.NumForcedGC);
-                break;
-            }
-            case {} when name == "/gc/cycles/total:gc-cycles"u8: {
-                checkUint64(t, name, samples[i].Value.Uint64(), (uint64)mstats.NumGC);
-                break;
-            }
-            case {} when name == "/gc/pauses:seconds"u8: {
-                gcPauses = samples[i].Value.Float64Histogram();
-                break;
-            }
-            case {} when name == "/sched/pauses/total/gc:seconds"u8: {
-                schedPausesTotalGC = samples[i].Value.Float64Histogram();
-                break;
-            }}
-        }
-
-        // Check tinyAllocs.
-        var nonTinyAllocs = (uint64)0;
-        foreach (var (_, c) in range(allocsBySize.Counts)) {
-            nonTinyAllocs += c;
-        }
-        checkUint64(t, gcHeapTinyAllocsObjectsˢ, tinyAllocs, mstats.Mallocs - nonTinyAllocs);
-
-        // Check allocation and free counts.
-        checkUint64(t, gcHeapAllocsObjectsˢ, mallocs, mstats.Mallocs - tinyAllocs);
-        checkUint64(t, gcHeapFreesObjectsˢ, frees, mstats.Frees - tinyAllocs);
-
-        // Verify that /gc/pauses:seconds is a copy of /sched/pauses/total/gc:seconds
-        if (!slices.Equal<slice<float64>, float64>(gcPauses.Buckets, schedPausesTotalGC.Buckets)) {
-            t.Errorf("/gc/pauses:seconds buckets %v do not match /sched/pauses/total/gc:seconds buckets %v", gcPauses.Buckets, schedPausesTotalGC.Counts);
-        }
-        if (!slices.Equal<slice<uint64>, uint64>(gcPauses.Counts, schedPausesTotalGC.Counts)) {
-            t.Errorf("/gc/pauses:seconds counts %v do not match /sched/pauses/total/gc:seconds counts %v", gcPauses.Counts, schedPausesTotalGC.Counts);
+    [GoFunc("TestReadMetrics.func1")] void checkUint64(ж<testing.T> tΔ1, @string m, uint64 got, uint64 want) {
+        tΔ1.Helper();
+        if (got != want) {
+            tΔ1.Errorf("metric %q: got %d, want %d", m, got, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Check to make sure the values we read line up with other values we read.
+    ж<metrics.Float64Histogram> allocsBySize = default, gcPauses = default, schedPausesTotalGC = default;
+    uint64 tinyAllocs = default;
+    uint64 mallocs = default, frees = default;
+    foreach (var i in range(len(samples))) {
+        @string name = samples[i].Name;
+        switch (ᐧ) {
+        case {} when name == "/cgo/go-to-c-calls:calls"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), (uint64)Δruntime.NumCgoCall());
+            break;
+        }
+        case {} when name == "/memory/classes/heap/free:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapIdle - mstats.HeapReleased);
+            break;
+        }
+        case {} when name == "/memory/classes/heap/released:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapReleased);
+            break;
+        }
+        case {} when name == "/memory/classes/heap/objects:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapAlloc);
+            break;
+        }
+        case {} when name == "/memory/classes/heap/unused:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapInuse - mstats.HeapAlloc);
+            break;
+        }
+        case {} when name == "/memory/classes/heap/stacks:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.StackInuse);
+            break;
+        }
+        case {} when name == "/memory/classes/metadata/mcache/free:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.MCacheSys - mstats.MCacheInuse);
+            break;
+        }
+        case {} when name == "/memory/classes/metadata/mcache/inuse:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.MCacheInuse);
+            break;
+        }
+        case {} when name == "/memory/classes/metadata/mspan/free:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.MSpanSys - mstats.MSpanInuse);
+            break;
+        }
+        case {} when name == "/memory/classes/metadata/mspan/inuse:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.MSpanInuse);
+            break;
+        }
+        case {} when name == "/memory/classes/metadata/other:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.GCSys);
+            break;
+        }
+        case {} when name == "/memory/classes/os-stacks:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.StackSys - mstats.StackInuse);
+            break;
+        }
+        case {} when name == "/memory/classes/other:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.OtherSys);
+            break;
+        }
+        case {} when name == "/memory/classes/profiling/buckets:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.BuckHashSys);
+            break;
+        }
+        case {} when name == "/memory/classes/total:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.Sys);
+            break;
+        }
+        case {} when name == "/gc/heap/allocs-by-size:bytes"u8: {
+            var hist = samples[i].Value.Float64Histogram();
+            // Skip size class 0 in BySize, because it's always empty and not represented
+            // in the histogram.
+            foreach (var (iΔ3, sc) in range(mstats.BySize[1..])) {
+                var (b, s) = (hist.Buckets[iΔ3 + 1], (float64)(sc.Size + 1)); if (b != s) {
+                    t.Errorf("bucket does not match size class: got %f, want %f", b, s);
+                    // The rest of the checks aren't expected to work anyway.
+                    continue;
+                }
+                var (c, m) = (hist.Counts[iΔ3], sc.Mallocs); if (c != m) {
+                    t.Errorf("histogram counts do not much BySize for class %d: got %d, want %d", iΔ3, c, m);
+                }
+            }
+            allocsBySize = hist;
+            break;
+        }
+        case {} when name == "/gc/heap/allocs:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.TotalAlloc);
+            break;
+        }
+        case {} when name == "/gc/heap/frees-by-size:bytes"u8: {
+            var hist = samples[i].Value.Float64Histogram();
+            // Skip size class 0 in BySize, because it's always empty and not represented
+            // in the histogram.
+            foreach (var (iΔ4, sc) in range(mstats.BySize[1..])) {
+                var (b, s) = (hist.Buckets[iΔ4 + 1], (float64)(sc.Size + 1)); if (b != s) {
+                    t.Errorf("bucket does not match size class: got %f, want %f", b, s);
+                    // The rest of the checks aren't expected to work anyway.
+                    continue;
+                }
+                var (c, f) = (hist.Counts[iΔ4], sc.Frees); if (c != f) {
+                    t.Errorf("histogram counts do not match BySize for class %d: got %d, want %d", iΔ4, c, f);
+                }
+            }
+            break;
+        }
+        case {} when name == "/gc/heap/frees:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.TotalAlloc - mstats.HeapAlloc);
+            break;
+        }
+        case {} when name == "/gc/heap/tiny/allocs:objects"u8: {
+            // Currently, MemStats adds tiny alloc count to both Mallocs AND Frees.
+            // The reason for this is because MemStats couldn't be extended at the time
+            // but there was a desire to have Mallocs at least be a little more representative,
+            // while having Mallocs - Frees still represent a live object count.
+            // Unfortunately, MemStats doesn't actually export a large allocation count,
+            // so it's impossible to pull this number out directly.
+            //
+            // Check tiny allocation count outside of this loop, by using the allocs-by-size
+            // histogram in order to figure out how many large objects there are.
+            tinyAllocs = samples[i].Value.Uint64();
+            // Because the next two metrics tests are checking against Mallocs and Frees,
+            // we can't check them directly for the same reason: we need to account for tiny
+            // allocations included in Mallocs and Frees.
+            break;
+        }
+        case {} when name == "/gc/heap/allocs:objects"u8: {
+            mallocs = samples[i].Value.Uint64();
+            break;
+        }
+        case {} when name == "/gc/heap/frees:objects"u8: {
+            frees = samples[i].Value.Uint64();
+            break;
+        }
+        case {} when name == "/gc/heap/live:bytes"u8: {
+            // Check for "obviously wrong" values. We can't check a stronger invariant,
+            // such as live <= HeapAlloc, because live is not 100% accurate. It's computed
+            // under racy conditions, and some objects may be double-counted (this is
+            // intentional and necessary for GC performance).
+            //
+            // Instead, check against a much more reasonable upper-bound: the amount of
+            // mapped heap memory. We can't possibly overcount to the point of exceeding
+            // total mapped heap memory, except if there's an accounting bug.
+            var live = samples[i].Value.Uint64(); if (live > mstats.HeapSys) {
+                t.Errorf("live bytes: %d > heap sys: %d", live, mstats.HeapSys);
+            } else if (live == 0) {
+                // Might happen if we don't call runtime.GC() above.
+                t.Error(liveBytesIs0ˢ);
+            }
+            break;
+        }
+        case {} when name == "/gc/gomemlimit:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), (uint64)limit);
+            break;
+        }
+        case {} when name == "/gc/heap/objects:objects"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.HeapObjects);
+            break;
+        }
+        case {} when name == "/gc/heap/goal:bytes"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), mstats.NextGC);
+            break;
+        }
+        case {} when name == "/gc/gogc:percent"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), (uint64)gcPercent);
+            break;
+        }
+        case {} when name == "/gc/cycles/automatic:gc-cycles"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), (uint64)(mstats.NumGC - mstats.NumForcedGC));
+            break;
+        }
+        case {} when name == "/gc/cycles/forced:gc-cycles"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), (uint64)mstats.NumForcedGC);
+            break;
+        }
+        case {} when name == "/gc/cycles/total:gc-cycles"u8: {
+            checkUint64(t, name, samples[i].Value.Uint64(), (uint64)mstats.NumGC);
+            break;
+        }
+        case {} when name == "/gc/pauses:seconds"u8: {
+            gcPauses = samples[i].Value.Float64Histogram();
+            break;
+        }
+        case {} when name == "/sched/pauses/total/gc:seconds"u8: {
+            schedPausesTotalGC = samples[i].Value.Float64Histogram();
+            break;
+        }}
+    }
+
+    // Check tinyAllocs.
+    var nonTinyAllocs = (uint64)0;
+    foreach (var (_, c) in range(allocsBySize.Counts)) {
+        nonTinyAllocs += c;
+    }
+    checkUint64(t, gcHeapTinyAllocsObjectsˢ, tinyAllocs, mstats.Mallocs - nonTinyAllocs);
+
+    // Check allocation and free counts.
+    checkUint64(t, gcHeapAllocsObjectsˢ, mallocs, mstats.Mallocs - tinyAllocs);
+    checkUint64(t, gcHeapFreesObjectsˢ, frees, mstats.Frees - tinyAllocs);
+
+    // Verify that /gc/pauses:seconds is a copy of /sched/pauses/total/gc:seconds
+    if (!slices.Equal<slice<float64>, float64>(gcPauses.Buckets, schedPausesTotalGC.Buckets)) {
+        t.Errorf("/gc/pauses:seconds buckets %v do not match /sched/pauses/total/gc:seconds buckets %v", gcPauses.Buckets, schedPausesTotalGC.Counts);
+    }
+    if (!slices.Equal<slice<uint64>, uint64>(gcPauses.Counts, schedPausesTotalGC.Counts)) {
+        t.Errorf("/gc/pauses:seconds counts %v do not match /sched/pauses/total/gc:seconds counts %v", gcPauses.Counts, schedPausesTotalGC.Counts);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string memoryClassesˢ => ref memoryClassesˢᵇ;
@@ -573,8 +564,7 @@ public static void TestReadMetricsConsistency(ж<testing.T> t) {
             }
         }
         if (!t.Failed()) {
-            uint64 gotAlloc = default;
-            uint64 gotFree = default;
+            uint64 gotAlloc = default, gotFree = default;
             var want = objects.total;
             foreach (var i in range(len(objects.alloc.Counts))) {
                 if (objects.alloc.Counts[i] < objects.free.Counts[i]) {
@@ -622,7 +612,8 @@ public static void BenchmarkReadMetricsLatency(ж<testing.B> Ꮡb) {
     for (nint i = 0; i < b.N; i++) {
         var start = time.Now();
         metrics.Read(samples);
-        latencies = append(latencies, time.Since(start));
+        var evalᴛ1 = time.Since(start);
+        latencies = append(latencies, evalᴛ1);
     }
     // Make sure to stop the timer before we wait! The load created above
     // is very heavy-weight and not easy to stop, so we could end up
@@ -639,7 +630,7 @@ public static void BenchmarkReadMetricsLatency(ж<testing.B> Ꮡb) {
 
     // Sort latencies then report percentiles.
     var latenciesʗ1 = latencies;
-    sort.Slice(latencies, (nint i, nint j) => latenciesʗ1[i] < latenciesʗ1[j]);
+    sort.Slice(latencies, [GoFunc("BenchmarkReadMetricsLatency.func1")] (nint i, nint j) => latenciesʗ1[i] < latenciesʗ1[j]);
     b.ReportMetric((float64)latencies[len(latencies) * 50 / 100], p50Nsˢ);
     b.ReportMetric((float64)latencies[len(latencies) * 90 / 100], p90Nsˢ);
     b.ReportMetric((float64)latencies[len(latencies) * 99 / 100], p99Nsˢ);
@@ -670,37 +661,32 @@ public static partial void TestReadMetricsCumulative(ж<testing.T> t) {
     Ꮡwg.Add(1);
     var done = new channel<EmptyStruct>(0);
     var doneʗ1 = done;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            for (;;) {
-                // Add more things here that could influence metrics.
-                for (nint i = 0; i < 10; i++) {
-                    Δruntime.AddCleanup(@new<ж<nint>>(), (EmptyStruct _Δp0) => {
-                    }, new EmptyStruct());
-                    Δruntime.SetFinalizer(@new<ж<nint>>(), (ж<ж<nint>> _Δp0) => {
-                    });
-                }
-                for (nint i = 0; i < len(readMetricsSink); i++) {
-                    readMetricsSink[i] = new slice<byte>(1024);
-                    var doneᴛ1 = doneʗ1;
-                    switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                    case 0 when doneᴛ1.ꟷᐳ(out _): {
-                        return;
-                    }
-                    default: {
-                        break;
-                    }}
-                }
-                Δruntime.GC();
+    goǃ([GoFunc("TestReadMetricsCumulative.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        for (;;) {
+            // Add more things here that could influence metrics.
+            for (nint i = 0; i < 10; i++) {
+                Δruntime.AddCleanup(@new<ж<nint>>(), [GoFunc("TestReadMetricsCumulative.func1.1")] (EmptyStruct _Δp0) => {
+                }, new EmptyStruct());
+                Δruntime.SetFinalizer(@new<ж<nint>>(), [GoFunc("TestReadMetricsCumulative.func1.2")] (ж<ж<nint>> _Δp0) => {
+                });
             }
+            for (nint i = 0; i < len(readMetricsSink); i++) {
+                readMetricsSink[i] = new slice<byte>(1024);
+                var doneᴛ1 = doneʗ1;
+                switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+                case 0 when doneᴛ1.ꟷᐳ(out _): {
+                    return;
+                }
+                default: {
+                    break;
+                }}
+            }
+            Δruntime.GC();
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
-    uint64 sum(slice<uint64> us) {
+    [GoFunc("TestReadMetricsCumulative.func2")] uint64 sum(slice<uint64> us) {
         var totalΔ1 = (uint64)0;
         foreach (var (_, u) in range(us)) {
             totalΔ1 += u;
@@ -767,7 +753,7 @@ public static void TestMutexWaitTimeMetric(ж<testing.T> t) {
     foreach (var (_, @lock) in range(locks)) {
         var lockʗ1 = @lock;
         var sampleʗ1 = sample;
-        t.Run(reflect.TypeOf(@lock).Elem().Name(), (ж<testing.T> tΔ1) => {
+        t.Run(reflect.TypeOf(@lock).Elem().Name(), [GoFunc("TestMutexWaitTimeMetric.func1")] (ж<testing.T> tΔ1) => {
             metrics.Read(sampleʗ1[..]);
             var before = (time.Duration)(int64)(sampleʗ1[0].Value.Float64() * 1e9D);
 
@@ -798,72 +784,56 @@ partial struct mutex {
     internal Δsync.Mutex mu;
 }
 
-} partial class runtime_testᴛmutex {
-
-internal static void Lock1(this ж<mutex> Ꮡm) {
+internal static void Lock1⁔(/*this*/ ж<mutex> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     m.mu.Lock();
 }
 
-internal static void Unlock1(this ж<mutex> Ꮡm) {
+internal static void Unlock1⁔(/*this*/ ж<mutex> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     m.mu.Unlock();
 }
 
-internal static void Lock2(this ж<mutex> Ꮡm) {
+internal static void Lock2⁔(/*this*/ ж<mutex> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     m.mu.Lock();
 }
 
-internal static void Unlock2(this ж<mutex> Ꮡm) {
+internal static void Unlock2⁔(/*this*/ ж<mutex> Ꮡm) {
     ref var m = ref Ꮡm.DerefOrNull();
 
     m.mu.Unlock();
 }
-
-} partial class runtime_test_package {
 
 partial struct rwmutexWrite {
     internal Δsync.RWMutex mu;
 }
 
-} partial class runtime_testᴛrwmutexWrite {
-
-internal static void Lock1(this ж<rwmutexWrite> Ꮡm) { Ꮡm.Ꮡmu.Lock(); }
-internal static void Unlock1(this ж<rwmutexWrite> Ꮡm) { Ꮡm.Ꮡmu.Unlock(); }
-internal static void Lock2(this ж<rwmutexWrite> Ꮡm) { Ꮡm.Ꮡmu.Lock(); }
-internal static void Unlock2(this ж<rwmutexWrite> Ꮡm) { Ꮡm.Ꮡmu.Unlock(); }
-
-} partial class runtime_test_package {
+internal static void Lock1⁔(/*this*/ ж<rwmutexWrite> Ꮡm) { Ꮡm.Ꮡmu.Lock(); }
+internal static void Unlock1⁔(/*this*/ ж<rwmutexWrite> Ꮡm) { Ꮡm.Ꮡmu.Unlock(); }
+internal static void Lock2⁔(/*this*/ ж<rwmutexWrite> Ꮡm) { Ꮡm.Ꮡmu.Lock(); }
+internal static void Unlock2⁔(/*this*/ ж<rwmutexWrite> Ꮡm) { Ꮡm.Ꮡmu.Unlock(); }
 
 partial struct rwmutexReadWrite {
     internal Δsync.RWMutex mu;
 }
 
-} partial class runtime_testᴛrwmutexReadWrite {
-
-internal static void Lock1(this ж<rwmutexReadWrite> Ꮡm) { Ꮡm.Ꮡmu.RLock(); }
-internal static void Unlock1(this ж<rwmutexReadWrite> Ꮡm) { Ꮡm.Ꮡmu.RUnlock(); }
-internal static void Lock2(this ж<rwmutexReadWrite> Ꮡm) { Ꮡm.Ꮡmu.Lock(); }
-internal static void Unlock2(this ж<rwmutexReadWrite> Ꮡm) { Ꮡm.Ꮡmu.Unlock(); }
-
-} partial class runtime_test_package {
+internal static void Lock1⁔(/*this*/ ж<rwmutexReadWrite> Ꮡm) { Ꮡm.Ꮡmu.RLock(); }
+internal static void Unlock1⁔(/*this*/ ж<rwmutexReadWrite> Ꮡm) { Ꮡm.Ꮡmu.RUnlock(); }
+internal static void Lock2⁔(/*this*/ ж<rwmutexReadWrite> Ꮡm) { Ꮡm.Ꮡmu.Lock(); }
+internal static void Unlock2⁔(/*this*/ ж<rwmutexReadWrite> Ꮡm) { Ꮡm.Ꮡmu.Unlock(); }
 
 partial struct rwmutexWriteRead {
     internal Δsync.RWMutex mu;
 }
 
-} partial class runtime_testᴛrwmutexWriteRead {
-
-internal static void Lock1(this ж<rwmutexWriteRead> Ꮡm) { Ꮡm.Ꮡmu.Lock(); }
-internal static void Unlock1(this ж<rwmutexWriteRead> Ꮡm) { Ꮡm.Ꮡmu.Unlock(); }
-internal static void Lock2(this ж<rwmutexWriteRead> Ꮡm) { Ꮡm.Ꮡmu.RLock(); }
-internal static void Unlock2(this ж<rwmutexWriteRead> Ꮡm) { Ꮡm.Ꮡmu.RUnlock(); }
-
-} partial class runtime_test_package {
+internal static void Lock1⁔(/*this*/ ж<rwmutexWriteRead> Ꮡm) { Ꮡm.Ꮡmu.Lock(); }
+internal static void Unlock1⁔(/*this*/ ж<rwmutexWriteRead> Ꮡm) { Ꮡm.Ꮡmu.Unlock(); }
+internal static void Lock2⁔(/*this*/ ж<rwmutexWriteRead> Ꮡm) { Ꮡm.Ꮡmu.RLock(); }
+internal static void Unlock2⁔(/*this*/ ж<rwmutexWriteRead> Ꮡm) { Ꮡm.Ꮡmu.RUnlock(); }
 
 // generateMutexWaitTime causes a couple of goroutines
 // to block a whole bunch of times on a sync.Mutex, returning
@@ -880,8 +850,9 @@ internal static partial time.Duration generateMutexWaitTime(locker2 mu) {
     var done = new channel<bool>(0);
     var doneʗ1 = done;
     var gcʗ1 = gc;
-    goǃ(() => {
-        gcʗ1.ᐸꟷ(runtime_internal_test_package.Getg());
+    goǃ([GoFunc("generateMutexWaitTime.func1")] () => {
+        var evalᴛ1 = runtime_internal_test_package.Getg();
+        gcʗ1.ᐸꟷ(evalᴛ1);
 
         for (;;) {
             mu.Lock2();
@@ -946,7 +917,7 @@ public static void TestCPUMetricsSleep(ж<testing.T> t) {
         "/cpu/classes/user:cpu-seconds"
     ]);
     var namesʗ1 = names;
-    slice<metrics.Sample> prep() {
+    [GoFunc("TestCPUMetricsSleep.func1")] slice<metrics.Sample> prep() {
         var mm = new slice<metrics.Sample>(len(namesʗ1));
         foreach (var i in range(len(namesʗ1))) {
             mm[i].Name = namesʗ1[i];
@@ -1016,7 +987,9 @@ public static void TestCPUMetricsSleep(ж<testing.T> t) {
         if (m1[i].Value.Kind() == metrics.KindBad) {
             continue;
         }
-        t.Logf("\t%s %0.3f\n", names[i], m2[i].Value.Float64() - m1[i].Value.Float64());
+        var evalᴛ1 = m2[i].Value.Float64();
+        var evalᴛ2 = m1[i].Value.Float64();
+        t.Logf("\t%s %0.3f\n", names[i], evalᴛ1 - evalᴛ2);
     }
     t.Errorf(@"time.Sleep did not contribute enough to ""idle"" class: minimum idle time = %.5fs", minIdleCPUSeconds);
 }
@@ -1036,7 +1009,7 @@ internal static void testSchedPauseMetrics(ж<testing.T> t, Action<ж<testing.T>
     var totalGC = Ꮡ(m, 2);
     var totalOther = Ꮡ(m, 3);
 
-    uint64 sampleCount(ж<metrics.Sample> s) {
+    [GoFunc("testSchedPauseMetrics.func1")] uint64 sampleCount(ж<metrics.Sample> s) {
         var h = (~s).Value.Float64Histogram();
 
         uint64 n = default;
@@ -1118,116 +1091,101 @@ internal partial struct TestSchedPauseMetrics_tests /*dyn*/ {
     internal Action<ж<testing.T>> fn;
 }
 
-public static void TestSchedPauseMetrics(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var tests = slice<TestSchedPauseMetrics_tests>([
-            new(
-                name: "runtime.GC",
-                isGC: true,
-                fn: (ж<testing.T> tΔ1) => {
-                    Δruntime.GC();
+public static void TestSchedPauseMetrics(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var tests = new TestSchedPauseMetrics_tests[]{
+        new(
+            name: "runtime.GC",
+            isGC: true,
+            fn: [GoFunc("TestSchedPauseMetrics.func1")] (ж<testing.T> tΔ1) => {
+                Δruntime.GC();
+            }
+        ),
+        new(
+            name: "runtime.GOMAXPROCS",
+            fn: [GoFunc("TestSchedPauseMetrics.func2")] (ж<testing.T> tΔ2) => { GoFrame ᒐ = default; try {
+                if (Δruntime.GOARCH == "wasm"u8) {
+                    tΔ2.Skip(gomaxprocs1NotSupportedˢ);
                 }
-            ),
-            new(
-                name: "runtime.GOMAXPROCS",
-                fn: (ж<testing.T> tΔ2) => {
-                    GoFrame ᒐ = default;
-                    try {
-                        if (Δruntime.GOARCH == "wasm"u8) {
-                            tΔ2.Skip(gomaxprocs1NotSupportedˢ);
-                        }
 
-                        nint n = Δruntime.GOMAXPROCS(0);
-                        defer(Δruntime.GOMAXPROCS, n, ref ᒐ);
+                nint n = Δruntime.GOMAXPROCS(0);
+                defer(Δruntime.GOMAXPROCS, n, ref ᒐ);
 
-                        Δruntime.GOMAXPROCS(n + 1);
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
+                Δruntime.GOMAXPROCS(n + 1);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+        ),
+        new(
+            name: "runtime.GoroutineProfile",
+            fn: [GoFunc("TestSchedPauseMetrics.func3")] (ж<testing.T> tΔ3) => {
+                array<Δruntime.StackRecord> s = new(1, () => new());
+                Δruntime.GoroutineProfile(s[..]);
+            }
+        ),
+        new(
+            name: "runtime.ReadMemStats",
+            fn: [GoFunc("TestSchedPauseMetrics.func4")] (ж<testing.T> tΔ4) => {
+                ref var mstats = ref heap(new Δruntime.MemStats(), out var Ꮡmstats);
+                Δruntime.ReadMemStats(Ꮡmstats);
+            }
+        ),
+        new(
+            name: "runtime.Stack",
+            fn: [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestSchedPauseMetrics.func5")] (ж<testing.T> tΔ5) => {
+                array<byte> b = new(64);
+                Δruntime.Stack(b[..], true);
+            }
+        ),
+        new(
+            name: "runtime/debug.WriteHeapDump",
+            fn: [GoFunc("TestSchedPauseMetrics.func6")] (ж<testing.T> tΔ6) => { GoFrame ᒐ = default; try {
+                if (Δruntime.GOOS == "js"u8) {
+                    tΔ6.Skip(writeHeapDumpNotˢ);
                 }
-            ),
-            new(
-                name: "runtime.GoroutineProfile",
-                fn: (ж<testing.T> tΔ3) => {
-                    array<Δruntime.StackRecord> s = new(1, () => new());
-                    Δruntime.GoroutineProfile(s[..]);
-                }
-            ),
-            new(
-                name: "runtime.ReadMemStats",
-                fn: (ж<testing.T> tΔ4) => {
-                    ref var mstats = ref heap(new Δruntime.MemStats(), out var Ꮡmstats);
-                    Δruntime.ReadMemStats(Ꮡmstats);
-                }
-            ),
-            new(
-                name: "runtime.Stack",
-                fn: [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ5) => {
-                    array<byte> b = new(64);
-                    Δruntime.Stack(b[..], true);
-                }
-            ),
-            new(
-                name: "runtime/debug.WriteHeapDump",
-                fn: (ж<testing.T> tΔ6) => {
-                    GoFrame ᒐ = default;
-                    try {
-                        if (Δruntime.GOOS == "js"u8) {
-                            tΔ6.Skip(writeHeapDumpNotˢ);
-                        }
 
-                        var (f, err) = Δos.CreateTemp(tΔ6.TempDir(), heapdumptestˢ);
-                        if (err != nil) {
-                            tΔ6.Fatalf("os.CreateTemp failed: %v", err);
-                        }
-                        defer(Δos.Remove, f.Name(), ref ᒐ);
-                        var fʗ1 = f;
-                        defer(() => fʗ1.Close(), ref ᒐ);
-                        Δdebug.WriteHeapDump(f.Fd());
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
+                var (f, err) = Δos.CreateTemp(tΔ6.TempDir(), heapdumptestˢ);
+                if (err != nil) {
+                    tΔ6.Fatalf("os.CreateTemp failed: %v", err);
                 }
-            ),
-            new(
-                name: "runtime/trace.Start",
-                fn: (ж<testing.T> tΔ7) => {
-                    if (trace.IsEnabled()) {
-                        tΔ7.Skip(tracingAlreadyEnabledˢ);
-                    }
-
-                    ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-                    var err = trace.Start(new runtime_test_package.bytes_BufferжWriter(Ꮡbuf)); if (err != nil) {
-                        tΔ7.Errorf("trace.Start err got %v want nil", err);
-                    }
-                    trace.Stop();
+                defer(Δos.Remove, f.Name(), ref ᒐ);
+                var fʗ1 = f;
+                defer(() => fʗ1.Close(), ref ᒐ);
+                Δdebug.WriteHeapDump(f.Fd());
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+        ),
+        new(
+            name: "runtime/trace.Start",
+            fn: [GoFunc("TestSchedPauseMetrics.func7")] (ж<testing.T> tΔ7) => {
+                if (trace.IsEnabled()) {
+                    tΔ7.Skip(tracingAlreadyEnabledˢ);
                 }
-            )
-        ]);
 
-        // These tests count STW pauses, classified based on whether they're related
-        // to the GC or not. Disable automatic GC cycles during the test so we don't
-        // have an incidental GC pause when we're trying to observe only
-        // non-GC-related pauses. This is especially important for the
-        // runtime/trace.Start test, since (as of this writing) that will block
-        // until any active GC mark phase completes.
-        defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
-        Δruntime.GC();
+                ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+                var err = trace.Start(new runtime_test_package.bytes_BufferжWriter(Ꮡbuf)); if (err != nil) {
+                    tΔ7.Errorf("trace.Start err got %v want nil", err);
+                }
+                trace.Stop();
+            }
+        )
+    }.slice();
 
-        foreach (var (_, vᴛ1) in range(tests)) {
-            ref var tc = ref heap(new TestSchedPauseMetrics_tests(), out var Ꮡtc);
-            tc = vᴛ1;
+    // These tests count STW pauses, classified based on whether they're related
+    // to the GC or not. Disable automatic GC cycles during the test so we don't
+    // have an incidental GC pause when we're trying to observe only
+    // non-GC-related pauses. This is especially important for the
+    // runtime/trace.Start test, since (as of this writing) that will block
+    // until any active GC mark phase completes.
+    defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
+    Δruntime.GC();
 
-            var tcʗ1 = tc;
-            t.Run(tc.name, (ж<testing.T> tΔ8) => {
-                testSchedPauseMetrics(tΔ8, tcʗ1.fn, tcʗ1.isGC);
-            });
-        }
+    foreach (var (_, vᴛ1) in range(tests)) {
+        ref var tc = ref heap(new TestSchedPauseMetrics_tests(), out var Ꮡtc);
+        tc = vᴛ1;
+
+        var tcʗ1 = tc;
+        t.Run(tc.name, [GoFunc("TestSchedPauseMetrics.func8")] (ж<testing.T> tΔ8) => {
+            testSchedPauseMetrics(tΔ8, tcʗ1.fn, tcʗ1.isGC);
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string mutexˢ => ref mutexˢᵇ;
@@ -1256,545 +1214,523 @@ internal partial struct TestRuntimeLockMetricsAndProfile_type /*dyn*/ {
     internal int64 maxTime;
 }
 
-public static void TestRuntimeLockMetricsAndProfile(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        nint old = Δruntime.SetMutexProfileFraction(0); // enabled during sub-tests
-        defer(Δruntime.SetMutexProfileFraction, old, ref ᒐ);
-        if (old != 0) {
-            t.Fatalf("need MutexProfileRate 0, got %d", old);
-        }
-
-        t.Logf("NumCPU %d", Δruntime.NumCPU());
-        t.Logf("GOMAXPROCS %d", Δruntime.GOMAXPROCS(0));
-        nint minCPU = 2; if (Δruntime.NumCPU() < minCPU) {
-            t.Skipf("creating and observing contention on runtime-internal locks requires NumCPU >= %d", minCPU);
-        }
-
-        ж<profile.Profile> loadProfile(ж<testing.T> tΔ1) {
-            ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
-            pprof.Lookup(mutexˢ).WriteTo(new runtime_test_package.bytes_BufferжWriter(Ꮡw), 0);
-            var (p, err) = profile.Parse(new runtime_test_package.bytes_BufferжReader(Ꮡw));
-            if (err != nil) {
-                tΔ1.Fatalf("failed to parse profile: %v", err);
-            }
-            var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
-                tΔ1.Fatalf("invalid profile: %v", errΔ1);
-            }
-            return p;
-        }
-
-        var loadProfileʗ1 = loadProfile;
-        (float64 metricGrowth, float64 profileGrowth, ж<profile.Profile> p) measureDelta(ж<testing.T> tΔ2, Action fn) {
-            float64 metricGrowth = default;
-            float64 profileGrowth = default;
-            ж<profile.Profile> p = default;
-            var beforeProfile = loadProfileʗ1(tΔ2);
-            var beforeMetrics = slice<metrics.Sample>([new(Name: "/sync/mutex/wait/total:seconds")]);
-            metrics.Read(beforeMetrics);
-
-            fn();
-
-            var afterProfile = loadProfileʗ1(tΔ2);
-            var afterMetrics = slice<metrics.Sample>([new(Name: "/sync/mutex/wait/total:seconds")]);
-            metrics.Read(afterMetrics);
-
-            int64 sumSamples(ж<profile.Profile> pΔ1, nint i) {
-                int64 sum = default;
-                foreach (var (_, s) in range(pΔ1.Sample)) {
-                    sum += (~s).Value[i];
-                }
-                return sum;
-            }
-
-            metricGrowth = afterMetrics[0].Value.Float64() - beforeMetrics[0].Value.Float64();
-            profileGrowth = (float64)(sumSamples(afterProfile, 1) - sumSamples(beforeProfile, 1)) * time.Nanosecond.Seconds();
-
-            // The internal/profile package does not support compaction; this delta
-            // profile will include separate positive and negative entries.
-            p = afterProfile.Copy();
-            if (len(beforeProfile.Sample) > 0) {
-                var err = p.Merge(beforeProfile, -1D);
-                if (err != nil) {
-                    tΔ2.Fatalf("Merge profiles: %v", err);
-                }
-            }
-
-            return (metricGrowth, profileGrowth, p);
-        }
-
-        var measureDeltaʗ1 = measureDelta;
-        Func<ж<testing.T>, (float64, slice<int64>, int64, int64, Action)> testcase(bool strictTiming, slice<slice<@string>> acceptStacks, nint workers, Func<bool> fn) {
-            var measureDeltaʗ2 = measureDeltaʗ1;
-            return (ж<testing.T> tΔ3) => {
-                float64 metricGrowth = default;
-                slice<int64> profileGrowth = default;
-                int64 n = default;
-                int64 value = default;
-                var stksᴷ = new stackAppend<slice<@string>>(moves: true);
-                (metricGrowth, var totalProfileGrowth, var p) = measureDeltaʗ2(tΔ3, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                    ref var started = ref heap(new Δsync.WaitGroup(), out var Ꮡstarted);
-                    ref var stopped = ref heap(new Δsync.WaitGroup(), out var Ꮡstopped);
-                    Ꮡstarted.Add(workers);
-                    Ꮡstopped.Add(workers);
-                    for (nint i = 0; i < workers; i++) {
-
-                        var w = Ꮡ(new contentionWorker(
-                            before: () => {
-                                Ꮡstarted.Done();
-                                Ꮡstarted.Wait();
-                            },
-                            after: () => {
-                                Ꮡstopped.Done();
-                            },
-                            fn: fn
-                        ));
-                        var wʗ1 = w;
-                        goǃ(wʗ1.run);
-                    }
-                    Ꮡstopped.Wait();
-                });
-
-                if (totalProfileGrowth == 0D) {
-                    tΔ3.Errorf("no increase in mutex profile");
-                }
-                if (metricGrowth == 0D && strictTiming) {
-                    // If the critical section is very short, systems with low timer
-                    // resolution may be unable to measure it via nanotime.
-                    //
-                    // This is sampled at 1 per gTrackingPeriod, but the explicit
-                    // runtime.mutex tests create 200 contention events. Observing
-                    // zero of those has a probability of (7/8)^200 = 2.5e-12 which
-                    // is acceptably low (though the calculation has a tenuous
-                    // dependency on cheaprandn being a good-enough source of
-                    // entropy).
-                    tΔ3.Errorf("no increase in /sync/mutex/wait/total:seconds metric");
-                }
-                // This comparison is possible because the time measurements in support of
-                // runtime/pprof and runtime/metrics for runtime-internal locks are so close
-                // together. It doesn't work as well for user-space contention, where the
-                // involved goroutines are not _Grunnable the whole time and so need to pass
-                // through the scheduler.
-                tΔ3.Logf("lock contention growth in runtime/pprof's view  (%fs)", totalProfileGrowth);
-                tΔ3.Logf("lock contention growth in runtime/metrics' view (%fs)", metricGrowth);
-
-                acceptStacks = appendꓸꓸꓸ(slice<slice<@string>>(default), acceptStacks);
-                foreach (var (i, vᴛ1) in range(acceptStacks)) {
-                    var stk = vᴛ1;
-
-                    if (goexperiment.StaticLockRanking) {
-                        if (!slices.ContainsFunc(stk, (@string s) => s == "runtime.systemstack"u8 || s == "runtime.mcall"u8 || s == "runtime.mstart"u8)) {
-                            // stk is a call stack that is still on the user stack when
-                            // it calls runtime.unlock. Add the extra function that
-                            // we'll see, when the static lock ranking implementation of
-                            // runtime.unlockWithRank switches to the system stack.
-                            stk = appendꓸꓸꓸ(slice<@string>(["runtime.unlockWithRank"]), stk);
-                        }
-                    }
-                    acceptStacks[i] = stk;
-                }
-
-                slice<slice<@string>> stks = default;
-                var values = GoReflect.WithElemDims(new slice<array<int64>>(len(acceptStacks) + 1, () => new(2)), 2);
-                foreach (var (_, s) in range(p.Sample)) {
-                    slice<@string> have = default;
-                    foreach (var (_, loc) in range(s.Location)) {
-                        foreach (var (_, line) in range(loc.Line)) {
-                            have = append(have, line.Function.Name);
-                        }
-                    }
-                    stks = append(stksᴷ, stks, have);
-                    var found = false;
-                    foreach (var (i, stk) in range(acceptStacks)) {
-                        if (slices.Equal<slice<@string>, @string>(have, stk)) {
-                            values[i][0] += (~s).Value[0];
-                            values[i][1] += (~s).Value[1];
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (!found) {
-                        values[len(values) - 1][0] += (~s).Value[0];
-                        values[len(values) - 1][1] += (~s).Value[1];
-                    }
-                }
-                profileGrowth = new slice<int64>(len(acceptStacks) + 1);
-                profileGrowth[len(profileGrowth) - 1] = values[len(values) - 1][1];
-                foreach (var (i, stk) in range(acceptStacks)) {
-                    n += values[i][0];
-                    value += values[i][1];
-                    profileGrowth[i] = values[i][1];
-                    tΔ3.Logf("stack %v has samples totaling n=%d value=%d", stk, values[i][0], values[i][1]);
-                }
-                if (n == 0 && value == 0) {
-                    tΔ3.Logf("profile:\n%s", p.OrTypedNil());
-                    stks = move2heap(stksᴷ, stks);
-                    foreach (var (_, have) in range(stks)) {
-                        tΔ3.Logf("have stack %v", have);
-                    }
-                    foreach (var (_, stk) in range(acceptStacks)) {
-                        tΔ3.Errorf("want stack %v", stk);
-                    }
-                }
-
-                var pʗ1 = p;
-                return (metricGrowth, profileGrowth, n, value, () => {
-                    tΔ3.Logf("profile:\n%s", pʗ1.OrTypedNil());
-                });
-            };
-        }
-
-        @string name = t.Name();
-
-        var testcaseʗ1 = testcase;
-        t.Run(runtimeLockˢ, (ж<testing.T> tΔ4) => {
-            GoFrame ᒐ = default;
-            try {
-                // The goroutine that acquires the lock will only proceed when it
-                // detects that its partner is contended for the lock. That will lead to
-                // live-lock if anything (such as a STW) prevents the partner goroutine
-                // from running. Allowing the contention workers to pause and restart
-                // (to allow a STW to proceed) makes it harder to confirm that we're
-                // counting the correct number of contention events, since some locks
-                // will end up contended twice. Instead, disable the GC.
-                defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
-
-                var mus = new slice<Mutex>(200, () => new(nil));
-                ref var needContention = ref heap(new atomic.Int64(), out var ᏑneedContention);
-
-                var baseDelay = 100 * time.Microsecond; // large relative to system noise, for comparison between clocks
-                var fastDelayMicros = baseDelay.Microseconds();
-                var slowDelayMicros = baseDelay.Microseconds() * 4;
-
-                const nint fastRole = iota;
-                const nint slowRole = 1;
-                const nint workerCount = 2;
-                if (Δruntime.GOMAXPROCS(0) < workerCount) {
-                    tΔ4.Skipf("contention on runtime-internal locks requires GOMAXPROCS >= %d", (nint)(workerCount));
-                }
-
-                var minTicks = new slice<slice<int64>>(workerCount); // lower bound, known-contended time, measured by cputicks
-                var maxTicks = new slice<slice<int64>>(workerCount); // upper bound, total lock() duration, measured by cputicks
-                foreach (var i in range(len(minTicks))) {
-                    minTicks[i] = new slice<int64>(len(mus));
-                    maxTicks[i] = new slice<int64>(len(mus));
-                }
-                ref var id = ref heap(new atomic.Int32(), out var Ꮡid);
-                var maxTicksʗ1 = maxTicks;
-                var minTicksʗ1 = minTicks;
-                var musʗ1 = mus;
-                var fn = () => {
-                    nint n = (nint)ᏑneedContention.Load();
-                    if (n < 0) {
-                        return false;
-                    }
-                    var mu = Ꮡ(musʗ1, n);
-
-                    // Each worker has a role: to have a fast or slow critical section.
-                    // Rotate the role assignments as we step through the mutex slice so
-                    // we don't end up with one M always claiming the same kind of work.
-                    nint idΔ1 = (nint)Ꮡid.Add(1);
-                    nint role = (idΔ1 + n) % workerCount;
-
-                    var marker = fastMarkerFrame;
-                    var delayMicros = fastDelayMicros;
-                    if (role == slowRole) {
-                        (marker, delayMicros) = (slowMarkerFrame, slowDelayMicros);
-                    }
-
-                    // Each lock is used by two different critical sections, one fast
-                    // and one slow, identified in profiles by their different "marker"
-                    // functions. We expect the profile to blame each for the amount of
-                    // delay it inflicts on other users of the lock. We run one worker
-                    // of each kind, so any contention in one would be due to the other.
-                    //
-                    // We measure how long our runtime.lock call takes, which sets an
-                    // upper bound on how much blame to expect for the other worker type
-                    // in the profile. And if we acquire the lock first, we wait for the
-                    // other worker to announce its contention. We measure the
-                    // known-contended time, to use as a lower bound on how much blame
-                    // we expect of ourselves in the profile. Then we stall for a little
-                    // while (different amounts for "fast" versus "slow") before
-                    // unlocking the mutex.
-
-                    var maxTicksʗ2 = maxTicksʗ1;
-                    var minTicksʗ2 = minTicksʗ1;
-                    var muʗ1 = mu;
-                    marker(() => {
-                        var t0 = runtime_internal_test_package.Cputicks();
-                        runtime_internal_test_package.Lock(muʗ1);
-                        maxTicksʗ2[role][n] = runtime_internal_test_package.Cputicks() - t0;
-                        minTicksʗ2[role][n] = 0;
-                        while ((nint)ᏑneedContention.Load() == n) {
-                            if (runtime_internal_test_package.MutexContended(muʗ1)) {
-                                var t1 = runtime_internal_test_package.Cputicks();
-                                // make them wait a little while
-                                for (var start = runtime_internal_test_package.Nanotime(); (runtime_internal_test_package.Nanotime() - start) / 1000 < delayMicros; ) {
-                                    runtime_internal_test_package.Usleep((uint32)(1 + delayMicros / 8));
-                                }
-                                minTicksʗ2[role][n] = runtime_internal_test_package.Cputicks() - t1;
-                                break;
-                            }
-                        }
-                        runtime_internal_test_package.Unlock(muʗ1);
-                        ᏑneedContention.Store((int64)(n - 1));
-                    });
-
-                    return true;
-                };
-
-                var stks = new slice<slice<@string>>(2);
-                foreach (var i in range(len(stks))) {
-                    @string marker = runtimeTestˢ;
-                    if (i == slowRole) {
-                        marker = runtimeTestˢ2;
-                    }
-
-                    stks[i] = [
-                        "runtime.unlock",
-                        "runtime_test."u8 + name + ".func4.1.1"u8,
-                        marker,
-                        "runtime_test."u8 + name + ".func4.1"u8,
-                        "runtime_test.(*contentionWorker).run"
-                    ];
-                }
-
-                var fnʗ1 = fn;
-                var maxTicksʗ3 = maxTicks;
-                var minTicksʗ3 = minTicks;
-                var musʗ2 = mus;
-                var stksʗ1 = stks;
-                var testcaseʗ2 = testcaseʗ1;
-                tΔ4.Run(sample1ˢ, (ж<testing.T> tΔ5) => {
-                    GoFrame ᒐ = default;
-                    try {
-                        nint oldΔ1 = Δruntime.SetMutexProfileFraction(1);
-                        defer(Δruntime.SetMutexProfileFraction, oldΔ1, ref ᒐ);
-
-                        ᏑneedContention.Store((int64)(len(musʗ2) - 1));
-                        var (metricGrowth, profileGrowth, n, _, explain) = testcaseʗ2(true, stksʗ1, workerCount, fnʗ1)(tΔ5);
-                        var explainʗ1 = explain;
-                        defer(() => {
-                            if (tΔ5.Failed()) {
-                                explainʗ1();
-                            }
-                        }, ref ᒐ);
-
-                        var musʗ3 = musʗ2;
-                        tΔ5.Run(metricˢ, (ж<testing.T> tΔ6) => {
-                            // The runtime/metrics view may be sampled at 1 per
-                            // gTrackingPeriod, so we don't have a hard lower bound here.
-                            testenv.SkipFlaky(new runtime_test_package.testing_TжTB(tΔ6), 64253);
-
-                            var (have, want) = (metricGrowth, baseDelay.Seconds() * (float64)len(musʗ3)); if (have < want) {
-                                // The test imposes a delay with usleep, verified with calls to
-                                // nanotime. Compare against the runtime/metrics package's view
-                                // (based on nanotime) rather than runtime/pprof's view (based
-                                // on cputicks).
-                                tΔ6.Errorf("runtime/metrics reported less than the known minimum contention duration (%fs < %fs)", have, want);
-                            }
-                        });
-                        {
-                            var (have, want) = (n, (int64)len(musʗ2)); if (have != want) {
-                                tΔ5.Errorf("mutex profile reported contention count different from the known true count (%d != %d)", have, want);
-                            }
-                        }
-
-                        int64 slowMinTicks = default;
-                        int64 fastMinTicks = default;
-                        foreach (var (role, ticks) in range(minTicksʗ3)) {
-                            foreach (var (_, delta) in range(ticks)) {
-                                if (role == slowRole) {
-                                    slowMinTicks += delta;
-                                } else {
-                                    fastMinTicks += delta;
-                                }
-                            }
-                        }
-                        int64 slowMaxTicks = default;
-                        int64 fastMaxTicks = default;
-                        foreach (var (role, ticks) in range(maxTicksʗ3)) {
-                            foreach (var (_, delta) in range(ticks)) {
-                                if (role == slowRole) {
-                                    slowMaxTicks += delta;
-                                } else {
-                                    fastMaxTicks += delta;
-                                }
-                            }
-                        }
-
-                        var cpuGHz = (float64)runtime_internal_test_package.CyclesPerSecond() / 1e9D;
-                        foreach (var (_, set) in range(slice<TestRuntimeLockMetricsAndProfile_type>([
-                            new(
-                                name: "slow",
-                                profTime: profileGrowth[slowRole],
-                                minTime: (int64)((float64)slowMinTicks / cpuGHz),
-                                maxTime: (int64)((float64)fastMaxTicks / cpuGHz)
-                            ),
-                            new(
-                                name: "fast",
-                                profTime: profileGrowth[fastRole],
-                                minTime: (int64)((float64)fastMinTicks / cpuGHz),
-                                maxTime: (int64)((float64)slowMaxTicks / cpuGHz)
-                            )
-                        ]))) {
-                            tΔ5.Logf("profile's view of delays due to %q critical section:                 %dns", set.name, set.profTime);
-                            tΔ5.Logf("test's view of known-contended time within %q critical section:      %dns", set.name, set.minTime);
-                            tΔ5.Logf("test's view of lock duration before critical sections other than %q: %dns", set.name, set.maxTime);
-
-                            if (set.profTime < set.minTime) {
-                                tΔ5.Errorf("profile undercounted %q critical section", set.name);
-                            }
-                            if (set.profTime > set.maxTime) {
-                                tΔ5.Errorf("profile overcounted %q critical section", set.name);
-                            }
-                        }
-
-                        float64 totalProfileGrowth = default;
-                        foreach (var (_, growth) in range(profileGrowth)) {
-                            totalProfileGrowth += (float64)growth * time.Nanosecond.Seconds();
-                        }
-
-                        const float64 slop = 1.5; // account for nanotime vs cputicks
-                        tΔ5.Run(compareTimersˢ, (ж<testing.T> tΔ7) => {
-                            testenv.SkipFlaky(new runtime_test_package.testing_TжTB(tΔ7), 64253);
-                            if (totalProfileGrowth > slop * metricGrowth || metricGrowth > slop * totalProfileGrowth) {
-                                tΔ7.Errorf("views differ by more than %fx", (float64)(slop));
-                            }
-                        });
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-
-                var fnʗ2 = fn;
-                var musʗ4 = mus;
-                var stksʗ2 = stks;
-                var testcaseʗ3 = testcaseʗ1;
-                tΔ4.Run(sample2ˢ, (ж<testing.T> tΔ8) => {
-                    GoFrame ᒐ = default;
-                    try {
-                        testenv.SkipFlaky(new runtime_test_package.testing_TжTB(tΔ8), 64253);
-
-                        nint oldΔ2 = Δruntime.SetMutexProfileFraction(2);
-                        defer(Δruntime.SetMutexProfileFraction, oldΔ2, ref ᒐ);
-
-                        ᏑneedContention.Store((int64)(len(musʗ4) - 1));
-                        var (metricGrowth, profileGrowth, n, _, explain) = testcaseʗ3(true, stksʗ2, workerCount, fnʗ2)(tΔ8);
-                        var explainʗ2 = explain;
-                        defer(() => {
-                            if (tΔ8.Failed()) {
-                                explainʗ2();
-                            }
-                        }, ref ᒐ);
-
-                        // With 100 trials and profile fraction of 2, we expect to capture
-                        // 50 samples. Allow the test to pass if we get at least 20 samples;
-                        // the CDF of the binomial distribution says there's less than a
-                        // 1e-9 chance of that, which is an acceptably low flakiness rate.
-                        UntypedFloat samplingSlop = 2.5;
-
-                        {
-                            var (have, want) = (metricGrowth, baseDelay.Seconds() * (float64)len(musʗ4)); if ((float64)samplingSlop * have < want) {
-                                // The test imposes a delay with usleep, verified with calls to
-                                // nanotime. Compare against the runtime/metrics package's view
-                                // (based on nanotime) rather than runtime/pprof's view (based
-                                // on cputicks).
-                                tΔ8.Errorf("runtime/metrics reported less than the known minimum contention duration (%f * %fs < %fs)", (float64)(samplingSlop), have, want);
-                            }
-                        }
-                        {
-                            var (have, want) = (n, (int64)len(musʗ4)); if ((float64)have > (float64)want * (float64)samplingSlop || (float64)want > (float64)have * (float64)samplingSlop) {
-                                tΔ8.Errorf("mutex profile reported contention count too different from the expected count (%d far from %d)", have, want);
-                            }
-                        }
-
-                        float64 totalProfileGrowth = default;
-                        foreach (var (_, growth) in range(profileGrowth)) {
-                            totalProfileGrowth += (float64)growth * time.Nanosecond.Seconds();
-                        }
-
-                        const float64 timerSlop = /* 1.5 * samplingSlop */ 3.75; // account for nanotime vs cputicks, plus the two views' independent sampling
-                        if (totalProfileGrowth > timerSlop * metricGrowth || metricGrowth > timerSlop * totalProfileGrowth) {
-                            tΔ8.Errorf("views differ by more than %fx", (float64)(timerSlop));
-                        }
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        var testcaseʗ4 = testcase;
-        t.Run(runtimeSemreleaseˢ, (ж<testing.T> tΔ9) => {
-            GoFrame ᒐ = default;
-            try {
-                testenv.SkipFlaky(new runtime_test_package.testing_TжTB(tΔ9), 64253);
-
-                nint oldΔ3 = Δruntime.SetMutexProfileFraction(1);
-                defer(Δruntime.SetMutexProfileFraction, oldΔ3, ref ᒐ);
-
-                const nint workers = 3;
-                if (Δruntime.GOMAXPROCS(0) < workers) {
-                    tΔ9.Skipf("creating and observing contention on runtime-internal semaphores requires GOMAXPROCS >= %d", (nint)(workers));
-                }
-
-                ref var sem = ref heap(new uint32(), out var Ꮡsem);
-                sem = 1;
-                ref var tries = ref heap(new atomic.Int32(), out var Ꮡtries);
-                Ꮡtries.Store(10_000_000); // prefer controlled failure to timeout
-                ref var sawContention = ref heap(new atomic.Int32(), out var ᏑsawContention);
-                int32 need = 1;
-                var fn = () => {
-                    if (ᏑsawContention.Load() >= need) {
-                        return false;
-                    }
-                    if (Ꮡtries.Add(-1) < 0) {
-                        return false;
-                    }
-
-                    runtime_internal_test_package.Semacquire(Ꮡsem);
-                    runtime_internal_test_package.Semrelease1(Ꮡsem, false, 0);
-                    if (runtime_internal_test_package.MutexContended(runtime_internal_test_package.SemRootLock(Ꮡsem))) {
-                        ᏑsawContention.Add(1);
-                    }
-                    return true;
-                };
-
-                var stks = slice<slice<@string>>([
-                    [
-                        "runtime.unlock",
-                        "runtime.semrelease1",
-                        "runtime_test.TestRuntimeLockMetricsAndProfile.func5.1",
-                        "runtime_test.(*contentionWorker).run"],
-                    [
-                        "runtime.unlock",
-                        "runtime.semacquire1",
-                        "runtime.semacquire",
-                        "runtime_test.TestRuntimeLockMetricsAndProfile.func5.1",
-                        "runtime_test.(*contentionWorker).run"]
-                ]);
-
-                // Verify that we get call stack we expect, with anything more than zero
-                // cycles / zero samples. The duration of each contention event is too
-                // small relative to the expected overhead for us to verify its value
-                // more directly. Leave that to the explicit lock/unlock test.
-
-                testcaseʗ4(false, stks, workers, fn)(tΔ9);
-
-                var remaining = Ꮡtries.Load(); if (remaining >= 0) {
-                    tΔ9.Logf("finished test early (%d tries remaining)", remaining);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+public static void TestRuntimeLockMetricsAndProfile(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    nint old = Δruntime.SetMutexProfileFraction(0); // enabled during sub-tests
+    defer(Δruntime.SetMutexProfileFraction, old, ref ᒐ);
+    if (old != 0) {
+        t.Fatalf("need MutexProfileRate 0, got %d", old);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    t.Logf("NumCPU %d", Δruntime.NumCPU());
+    t.Logf("GOMAXPROCS %d", Δruntime.GOMAXPROCS(0));
+    nint minCPU = 2; if (Δruntime.NumCPU() < minCPU) {
+        t.Skipf("creating and observing contention on runtime-internal locks requires NumCPU >= %d", minCPU);
+    }
+
+    [GoFunc("TestRuntimeLockMetricsAndProfile.func1")] ж<profile.Profile> loadProfile(ж<testing.T> tΔ1) {
+        ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
+        pprof.Lookup(mutexˢ).WriteTo(new runtime_test_package.bytes_BufferжWriter(Ꮡw), 0);
+        var (p, err) = profile.Parse(new runtime_test_package.bytes_BufferжReader(Ꮡw));
+        if (err != nil) {
+            tΔ1.Fatalf("failed to parse profile: %v", err);
+        }
+        var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
+            tΔ1.Fatalf("invalid profile: %v", errΔ1);
+        }
+        return p;
+    }
+
+    var loadProfileʗ1 = loadProfile;
+    [GoFunc("TestRuntimeLockMetricsAndProfile.func2")] (float64 metricGrowth, float64 profileGrowth, ж<profile.Profile> p) measureDelta(ж<testing.T> tΔ2, Action fn) {
+        float64 metricGrowth = default;
+        float64 profileGrowth = default;
+        ж<profile.Profile> p = default;
+        var beforeProfile = loadProfileʗ1(tΔ2);
+        var beforeMetrics = slice<metrics.Sample>([new(Name: "/sync/mutex/wait/total:seconds")]);
+        metrics.Read(beforeMetrics);
+
+        fn();
+
+        var afterProfile = loadProfileʗ1(tΔ2);
+        var afterMetrics = slice<metrics.Sample>([new(Name: "/sync/mutex/wait/total:seconds")]);
+        metrics.Read(afterMetrics);
+
+        [GoFunc("TestRuntimeLockMetricsAndProfile.func2.1")] int64 sumSamples(ж<profile.Profile> pΔ1, nint i) {
+            int64 sum = default;
+            foreach (var (_, s) in range(pΔ1.Sample)) {
+                sum += (~s).Value[i];
+            }
+            return sum;
+        }
+
+        metricGrowth = afterMetrics[0].Value.Float64() - beforeMetrics[0].Value.Float64();
+        profileGrowth = (float64)(sumSamples(afterProfile, 1) - sumSamples(beforeProfile, 1)) * time.Nanosecond.Seconds();
+
+        // The internal/profile package does not support compaction; this delta
+        // profile will include separate positive and negative entries.
+        p = afterProfile.Copy();
+        if (len(beforeProfile.Sample) > 0) {
+            var err = p.Merge(beforeProfile, -1D);
+            if (err != nil) {
+                tΔ2.Fatalf("Merge profiles: %v", err);
+            }
+        }
+
+        return (metricGrowth, profileGrowth, p);
+    }
+
+    var measureDeltaʗ1 = measureDelta;
+    [GoFunc("TestRuntimeLockMetricsAndProfile.func3")] Func<ж<testing.T>, (float64, slice<int64>, int64, int64, Action)> testcase(bool strictTiming, slice<slice<@string>> acceptStacks, nint workers, Func<bool> fn) {
+        var measureDeltaʗ2 = measureDeltaʗ1;
+        return [GoFunc("TestRuntimeLockMetricsAndProfile.func3.1")] (ж<testing.T> tΔ3) => {
+            float64 metricGrowth = default;
+            slice<int64> profileGrowth = default;
+            int64 n = default;
+            int64 value = default;
+            var stksᴷ = new stackAppend<slice<@string>>(moves: true);
+            (metricGrowth, var totalProfileGrowth, var p) = measureDeltaʗ2(tΔ3, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestRuntimeLockMetricsAndProfile.func3.1.1")] () => {
+                ref var started = ref heap(new Δsync.WaitGroup(), out var Ꮡstarted);
+                ref var stopped = ref heap(new Δsync.WaitGroup(), out var Ꮡstopped);
+                Ꮡstarted.Add(workers);
+                Ꮡstopped.Add(workers);
+                for (nint i = 0; i < workers; i++) {
+
+                    var w = Ꮡ(new contentionWorker(
+                        before: [GoFunc("TestRuntimeLockMetricsAndProfile.func3.1.1.1")] () => {
+                            Ꮡstarted.Done();
+                            Ꮡstarted.Wait();
+                        },
+                        after: [GoFunc("TestRuntimeLockMetricsAndProfile.func3.1.1.2")] () => {
+                            Ꮡstopped.Done();
+                        },
+                        fn: fn
+                    ));
+                    var wʗ1 = w;
+                    goǃ(wʗ1.run);
+                }
+                Ꮡstopped.Wait();
+            });
+
+            if (totalProfileGrowth == 0D) {
+                tΔ3.Errorf("no increase in mutex profile");
+            }
+            if (metricGrowth == 0D && strictTiming) {
+                // If the critical section is very short, systems with low timer
+                // resolution may be unable to measure it via nanotime.
+                //
+                // This is sampled at 1 per gTrackingPeriod, but the explicit
+                // runtime.mutex tests create 200 contention events. Observing
+                // zero of those has a probability of (7/8)^200 = 2.5e-12 which
+                // is acceptably low (though the calculation has a tenuous
+                // dependency on cheaprandn being a good-enough source of
+                // entropy).
+                tΔ3.Errorf("no increase in /sync/mutex/wait/total:seconds metric");
+            }
+            // This comparison is possible because the time measurements in support of
+            // runtime/pprof and runtime/metrics for runtime-internal locks are so close
+            // together. It doesn't work as well for user-space contention, where the
+            // involved goroutines are not _Grunnable the whole time and so need to pass
+            // through the scheduler.
+            tΔ3.Logf("lock contention growth in runtime/pprof's view  (%fs)", totalProfileGrowth);
+            tΔ3.Logf("lock contention growth in runtime/metrics' view (%fs)", metricGrowth);
+
+            acceptStacks = appendꓸꓸꓸ(slice<slice<@string>>(default), acceptStacks);
+            foreach (var (i, vᴛ1) in range(acceptStacks)) {
+                var stk = vᴛ1;
+
+                if (goexperiment.StaticLockRanking) {
+                    if (!slices.ContainsFunc(stk, [GoFunc("TestRuntimeLockMetricsAndProfile.func3.1.2")] (@string s) => s == "runtime.systemstack"u8 || s == "runtime.mcall"u8 || s == "runtime.mstart"u8)) {
+                        // stk is a call stack that is still on the user stack when
+                        // it calls runtime.unlock. Add the extra function that
+                        // we'll see, when the static lock ranking implementation of
+                        // runtime.unlockWithRank switches to the system stack.
+                        stk = appendꓸꓸꓸ(slice<@string>(["runtime.unlockWithRank"]), stk);
+                    }
+                }
+                acceptStacks[i] = stk;
+            }
+
+            slice<slice<@string>> stks = default;
+            var values = GoReflect.WithElemDims(new slice<array<int64>>(len(acceptStacks) + 1, () => new(2)), 2);
+            foreach (var (_, s) in range(p.Sample)) {
+                slice<@string> have = default;
+                foreach (var (_, loc) in range(s.Location)) {
+                    foreach (var (_, line) in range(loc.Line)) {
+                        have = append(have, line.Function.Name);
+                    }
+                }
+                stks = append(stksᴷ, stks, have);
+                var found = false;
+                foreach (var (i, stk) in range(acceptStacks)) {
+                    if (slices.Equal<slice<@string>, @string>(have, stk)) {
+                        values[i][0] += (~s).Value[0];
+                        values[i][1] += (~s).Value[1];
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    values[len(values) - 1][0] += (~s).Value[0];
+                    values[len(values) - 1][1] += (~s).Value[1];
+                }
+            }
+            profileGrowth = new slice<int64>(len(acceptStacks) + 1);
+            profileGrowth[len(profileGrowth) - 1] = values[len(values) - 1][1];
+            foreach (var (i, stk) in range(acceptStacks)) {
+                n += values[i][0];
+                value += values[i][1];
+                profileGrowth[i] = values[i][1];
+                tΔ3.Logf("stack %v has samples totaling n=%d value=%d", stk, values[i][0], values[i][1]);
+            }
+            if (n == 0 && value == 0) {
+                tΔ3.Logf("profile:\n%s", p.OrTypedNil());
+                stks = builtin.move2heap(stksᴷ, stks);
+                foreach (var (_, have) in range(stks)) {
+                    tΔ3.Logf("have stack %v", have);
+                }
+                foreach (var (_, stk) in range(acceptStacks)) {
+                    tΔ3.Errorf("want stack %v", stk);
+                }
+            }
+
+            var pʗ1 = p;
+            return (metricGrowth, profileGrowth, n, value, [GoFunc("TestRuntimeLockMetricsAndProfile.func3.1.3")] () => {
+                tΔ3.Logf("profile:\n%s", pʗ1.OrTypedNil());
+            });
+        };
+    }
+
+    @string name = t.Name();
+
+    var testcaseʗ1 = testcase;
+    t.Run(runtimeLockˢ, [GoFunc("TestRuntimeLockMetricsAndProfile.func4")] (ж<testing.T> tΔ4) => { GoFrame ᒐ = default; try {
+        // The goroutine that acquires the lock will only proceed when it
+        // detects that its partner is contended for the lock. That will lead to
+        // live-lock if anything (such as a STW) prevents the partner goroutine
+        // from running. Allowing the contention workers to pause and restart
+        // (to allow a STW to proceed) makes it harder to confirm that we're
+        // counting the correct number of contention events, since some locks
+        // will end up contended twice. Instead, disable the GC.
+        defer(Δdebug.SetGCPercent, Δdebug.SetGCPercent(-1), ref ᒐ);
+
+        var mus = new slice<Mutex>(200, () => new(nil));
+        ref var needContention = ref heap(new atomic.Int64(), out var ᏑneedContention);
+
+        var baseDelay = 100 * time.Microsecond; // large relative to system noise, for comparison between clocks
+        var fastDelayMicros = baseDelay.Microseconds();
+        var slowDelayMicros = baseDelay.Microseconds() * 4;
+
+        const nint fastRole = iota;
+        const nint slowRole = 1;
+        const nint workerCount = 2;
+        if (Δruntime.GOMAXPROCS(0) < workerCount) {
+            tΔ4.Skipf("contention on runtime-internal locks requires GOMAXPROCS >= %d", (nint)(workerCount));
+        }
+
+        var minTicks = new slice<slice<int64>>(workerCount); // lower bound, known-contended time, measured by cputicks
+        var maxTicks = new slice<slice<int64>>(workerCount); // upper bound, total lock() duration, measured by cputicks
+        foreach (var i in range(len(minTicks))) {
+            minTicks[i] = new slice<int64>(len(mus));
+            maxTicks[i] = new slice<int64>(len(mus));
+        }
+        ref var id = ref heap(new atomic.Int32(), out var Ꮡid);
+        var maxTicksʗ1 = maxTicks;
+        var minTicksʗ1 = minTicks;
+        var musʗ1 = mus;
+        var fn = [GoFunc("TestRuntimeLockMetricsAndProfile.func4.1")] () => {
+            nint n = (nint)ᏑneedContention.Load();
+            if (n < 0) {
+                return false;
+            }
+            var mu = Ꮡ(musʗ1, n);
+
+            // Each worker has a role: to have a fast or slow critical section.
+            // Rotate the role assignments as we step through the mutex slice so
+            // we don't end up with one M always claiming the same kind of work.
+            nint idΔ1 = (nint)Ꮡid.Add(1);
+            nint role = (idΔ1 + n) % workerCount;
+
+            var marker = fastMarkerFrame;
+            var delayMicros = fastDelayMicros;
+            if (role == slowRole) {
+                (marker, delayMicros) = (slowMarkerFrame, slowDelayMicros);
+            }
+
+            // Each lock is used by two different critical sections, one fast
+            // and one slow, identified in profiles by their different "marker"
+            // functions. We expect the profile to blame each for the amount of
+            // delay it inflicts on other users of the lock. We run one worker
+            // of each kind, so any contention in one would be due to the other.
+            //
+            // We measure how long our runtime.lock call takes, which sets an
+            // upper bound on how much blame to expect for the other worker type
+            // in the profile. And if we acquire the lock first, we wait for the
+            // other worker to announce its contention. We measure the
+            // known-contended time, to use as a lower bound on how much blame
+            // we expect of ourselves in the profile. Then we stall for a little
+            // while (different amounts for "fast" versus "slow") before
+            // unlocking the mutex.
+
+            var maxTicksʗ2 = maxTicksʗ1;
+            var minTicksʗ2 = minTicksʗ1;
+            var muʗ1 = mu;
+            marker([GoFunc("TestRuntimeLockMetricsAndProfile.func4.1.1")] () => {
+                var t0 = runtime_internal_test_package.Cputicks();
+                runtime_internal_test_package.Lock(muʗ1);
+                var evalᴛ1 = runtime_internal_test_package.Cputicks();
+                maxTicksʗ2[role][n] = evalᴛ1 - t0;
+                minTicksʗ2[role][n] = 0;
+                while ((nint)ᏑneedContention.Load() == n) {
+                    if (runtime_internal_test_package.MutexContended(muʗ1)) {
+                        var t1 = runtime_internal_test_package.Cputicks();
+                        // make them wait a little while
+                        for (var start = runtime_internal_test_package.Nanotime(); (runtime_internal_test_package.Nanotime() - start) / 1000 < delayMicros; ) {
+                            runtime_internal_test_package.Usleep((uint32)(1 + delayMicros / 8));
+                        }
+                        var evalᴛ2 = runtime_internal_test_package.Cputicks();
+                        minTicksʗ2[role][n] = evalᴛ2 - t1;
+                        break;
+                    }
+                }
+                runtime_internal_test_package.Unlock(muʗ1);
+                ᏑneedContention.Store((int64)(n - 1));
+            });
+
+            return true;
+        };
+
+        var stks = new slice<slice<@string>>(2);
+        foreach (var i in range(len(stks))) {
+            @string marker = runtimeTestˢ;
+            if (i == slowRole) {
+                marker = runtimeTestˢ2;
+            }
+
+            stks[i] = [
+                "runtime.unlock",
+                "runtime_test."u8 + name + ".func4.1.1"u8,
+                marker,
+                "runtime_test."u8 + name + ".func4.1"u8,
+                "runtime_test.(*contentionWorker).run"
+            ];
+        }
+
+        var fnʗ1 = fn;
+        var maxTicksʗ3 = maxTicks;
+        var minTicksʗ3 = minTicks;
+        var musʗ2 = mus;
+        var stksʗ1 = stks;
+        var testcaseʗ2 = testcaseʗ1;
+        tΔ4.Run(sample1ˢ, [GoFunc("TestRuntimeLockMetricsAndProfile.func4.2")] (ж<testing.T> tΔ5) => { GoFrame ᒐ = default; try {
+            nint oldΔ1 = Δruntime.SetMutexProfileFraction(1);
+            defer(Δruntime.SetMutexProfileFraction, oldΔ1, ref ᒐ);
+
+            ᏑneedContention.Store((int64)(len(musʗ2) - 1));
+            var (metricGrowth, profileGrowth, n, _, explain) = testcaseʗ2(true, stksʗ1, workerCount, fnʗ1)(tΔ5);
+            var explainʗ1 = explain;
+            defer([GoFunc("TestRuntimeLockMetricsAndProfile.func4.2.1")] () => {
+                if (tΔ5.Failed()) {
+                    explainʗ1();
+                }
+            }, ref ᒐ);
+
+            var musʗ3 = musʗ2;
+            tΔ5.Run(metricˢ, [GoFunc("TestRuntimeLockMetricsAndProfile.func4.2.2")] (ж<testing.T> tΔ6) => {
+                // The runtime/metrics view may be sampled at 1 per
+                // gTrackingPeriod, so we don't have a hard lower bound here.
+                testenv.SkipFlaky(new runtime_test_package.testing_TжTB(tΔ6), 64253);
+
+                var evalᴛ3 = baseDelay.Seconds();
+                var (have, want) = (metricGrowth, evalᴛ3 * (float64)len(musʗ3)); if (have < want) {
+                    // The test imposes a delay with usleep, verified with calls to
+                    // nanotime. Compare against the runtime/metrics package's view
+                    // (based on nanotime) rather than runtime/pprof's view (based
+                    // on cputicks).
+                    tΔ6.Errorf("runtime/metrics reported less than the known minimum contention duration (%fs < %fs)", have, want);
+                }
+            });
+            {
+                var (have, want) = (n, (int64)len(musʗ2)); if (have != want) {
+                    tΔ5.Errorf("mutex profile reported contention count different from the known true count (%d != %d)", have, want);
+                }
+            }
+
+            int64 slowMinTicks = default, fastMinTicks = default;
+            foreach (var (role, ticks) in range(minTicksʗ3)) {
+                foreach (var (_, delta) in range(ticks)) {
+                    if (role == slowRole) {
+                        slowMinTicks += delta;
+                    } else {
+                        fastMinTicks += delta;
+                    }
+                }
+            }
+            int64 slowMaxTicks = default, fastMaxTicks = default;
+            foreach (var (role, ticks) in range(maxTicksʗ3)) {
+                foreach (var (_, delta) in range(ticks)) {
+                    if (role == slowRole) {
+                        slowMaxTicks += delta;
+                    } else {
+                        fastMaxTicks += delta;
+                    }
+                }
+            }
+
+            var cpuGHz = (float64)runtime_internal_test_package.CyclesPerSecond() / 1e9D;
+            foreach (var (_, set) in range(slice<TestRuntimeLockMetricsAndProfile_type>([
+                new(
+                    name: "slow",
+                    profTime: profileGrowth[slowRole],
+                    minTime: (int64)((float64)slowMinTicks / cpuGHz),
+                    maxTime: (int64)((float64)fastMaxTicks / cpuGHz)
+                ),
+                new(
+                    name: "fast",
+                    profTime: profileGrowth[fastRole],
+                    minTime: (int64)((float64)fastMinTicks / cpuGHz),
+                    maxTime: (int64)((float64)slowMaxTicks / cpuGHz)
+                )
+            ]))) {
+                tΔ5.Logf("profile's view of delays due to %q critical section:                 %dns", set.name, set.profTime);
+                tΔ5.Logf("test's view of known-contended time within %q critical section:      %dns", set.name, set.minTime);
+                tΔ5.Logf("test's view of lock duration before critical sections other than %q: %dns", set.name, set.maxTime);
+
+                if (set.profTime < set.minTime) {
+                    tΔ5.Errorf("profile undercounted %q critical section", set.name);
+                }
+                if (set.profTime > set.maxTime) {
+                    tΔ5.Errorf("profile overcounted %q critical section", set.name);
+                }
+            }
+
+            float64 totalProfileGrowth = default;
+            foreach (var (_, growth) in range(profileGrowth)) {
+                var evalᴛ4 = time.Nanosecond.Seconds();
+                totalProfileGrowth += (float64)growth * evalᴛ4;
+            }
+
+            const float64 slop = 1.5; // account for nanotime vs cputicks
+            tΔ5.Run(compareTimersˢ, [GoFunc("TestRuntimeLockMetricsAndProfile.func4.2.3")] (ж<testing.T> tΔ7) => {
+                testenv.SkipFlaky(new runtime_test_package.testing_TжTB(tΔ7), 64253);
+                if (totalProfileGrowth > slop * metricGrowth || metricGrowth > slop * totalProfileGrowth) {
+                    tΔ7.Errorf("views differ by more than %fx", (float64)(slop));
+                }
+            });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+        var fnʗ2 = fn;
+        var musʗ4 = mus;
+        var stksʗ2 = stks;
+        var testcaseʗ3 = testcaseʗ1;
+        tΔ4.Run(sample2ˢ, [GoFunc("TestRuntimeLockMetricsAndProfile.func4.3")] (ж<testing.T> tΔ8) => { GoFrame ᒐ = default; try {
+            testenv.SkipFlaky(new runtime_test_package.testing_TжTB(tΔ8), 64253);
+
+            nint oldΔ2 = Δruntime.SetMutexProfileFraction(2);
+            defer(Δruntime.SetMutexProfileFraction, oldΔ2, ref ᒐ);
+
+            ᏑneedContention.Store((int64)(len(musʗ4) - 1));
+            var (metricGrowth, profileGrowth, n, _, explain) = testcaseʗ3(true, stksʗ2, workerCount, fnʗ2)(tΔ8);
+            var explainʗ2 = explain;
+            defer([GoFunc("TestRuntimeLockMetricsAndProfile.func4.3.1")] () => {
+                if (tΔ8.Failed()) {
+                    explainʗ2();
+                }
+            }, ref ᒐ);
+
+            // With 100 trials and profile fraction of 2, we expect to capture
+            // 50 samples. Allow the test to pass if we get at least 20 samples;
+            // the CDF of the binomial distribution says there's less than a
+            // 1e-9 chance of that, which is an acceptably low flakiness rate.
+            UntypedFloat samplingSlop = 2.5;
+
+            {
+                var (have, want) = (metricGrowth, baseDelay.Seconds() * (float64)len(musʗ4)); if ((float64)samplingSlop * have < want) {
+                    // The test imposes a delay with usleep, verified with calls to
+                    // nanotime. Compare against the runtime/metrics package's view
+                    // (based on nanotime) rather than runtime/pprof's view (based
+                    // on cputicks).
+                    tΔ8.Errorf("runtime/metrics reported less than the known minimum contention duration (%f * %fs < %fs)", (float64)(samplingSlop), have, want);
+                }
+            }
+            {
+                var (have, want) = (n, (int64)len(musʗ4)); if ((float64)have > (float64)want * (float64)samplingSlop || (float64)want > (float64)have * (float64)samplingSlop) {
+                    tΔ8.Errorf("mutex profile reported contention count too different from the expected count (%d far from %d)", have, want);
+                }
+            }
+
+            float64 totalProfileGrowth = default;
+            foreach (var (_, growth) in range(profileGrowth)) {
+                totalProfileGrowth += (float64)growth * time.Nanosecond.Seconds();
+            }
+
+            const float64 timerSlop = /* 1.5 * samplingSlop */ 3.75; // account for nanotime vs cputicks, plus the two views' independent sampling
+            if (totalProfileGrowth > timerSlop * metricGrowth || metricGrowth > timerSlop * totalProfileGrowth) {
+                tΔ8.Errorf("views differ by more than %fx", (float64)(timerSlop));
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    var testcaseʗ4 = testcase;
+    t.Run(runtimeSemreleaseˢ, [GoFunc("TestRuntimeLockMetricsAndProfile.func5")] (ж<testing.T> tΔ9) => { GoFrame ᒐ = default; try {
+        testenv.SkipFlaky(new runtime_test_package.testing_TжTB(tΔ9), 64253);
+
+        nint oldΔ3 = Δruntime.SetMutexProfileFraction(1);
+        defer(Δruntime.SetMutexProfileFraction, oldΔ3, ref ᒐ);
+
+        const nint workers = 3;
+        if (Δruntime.GOMAXPROCS(0) < workers) {
+            tΔ9.Skipf("creating and observing contention on runtime-internal semaphores requires GOMAXPROCS >= %d", (nint)(workers));
+        }
+
+        ref var sem = ref heap(new uint32(), out var Ꮡsem);
+        sem = 1;
+        ref var tries = ref heap(new atomic.Int32(), out var Ꮡtries);
+        Ꮡtries.Store(10_000_000); // prefer controlled failure to timeout
+        ref var sawContention = ref heap(new atomic.Int32(), out var ᏑsawContention);
+        int32 need = 1;
+        var fn = [GoFunc("TestRuntimeLockMetricsAndProfile.func5.1")] () => {
+            if (ᏑsawContention.Load() >= need) {
+                return false;
+            }
+            if (Ꮡtries.Add(-1) < 0) {
+                return false;
+            }
+
+            runtime_internal_test_package.Semacquire(Ꮡsem);
+            runtime_internal_test_package.Semrelease1(Ꮡsem, false, 0);
+            var evalᴛ5 = runtime_internal_test_package.SemRootLock(Ꮡsem);
+            if (runtime_internal_test_package.MutexContended(evalᴛ5)) {
+                ᏑsawContention.Add(1);
+            }
+            return true;
+        };
+
+        var stks = slice<slice<@string>>([
+            [
+                "runtime.unlock",
+                "runtime.semrelease1",
+                "runtime_test.TestRuntimeLockMetricsAndProfile.func5.1",
+                "runtime_test.(*contentionWorker).run"],
+            [
+                "runtime.unlock",
+                "runtime.semacquire1",
+                "runtime.semacquire",
+                "runtime_test.TestRuntimeLockMetricsAndProfile.func5.1",
+                "runtime_test.(*contentionWorker).run"]
+        ]);
+
+        // Verify that we get call stack we expect, with anything more than zero
+        // cycles / zero samples. The duration of each contention event is too
+        // small relative to the expected overhead for us to verify its value
+        // more directly. Leave that to the explicit lock/unlock test.
+
+        testcaseʗ4(false, stks, workers, fn)(tΔ9);
+
+        var remaining = Ꮡtries.Load(); if (remaining >= 0) {
+            tΔ9.Logf("finished test early (%d tries remaining)", remaining);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial void slowMarkerFrame(Action fn) { fn(); }
 internal static partial void fastMarkerFrame(Action fn) { fn(); }
@@ -1806,24 +1742,15 @@ partial struct contentionWorker {
     internal Action after;
 }
 
-} partial class runtime_testᴛcontentionWorker {
+internal static void run⁔(/*this*/ ж<contentionWorker> Ꮡw) { GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-internal static void run(this ж<contentionWorker> Ꮡw) {
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+    defer(Ꮡw.Value.after, ref ᒐ);
+    w.before();
 
-        defer(Ꮡw.Value.after, ref ᒐ);
-        w.before();
-
-        while (w.fn()) {
-        }
+    while (w.fn()) {
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-} partial class runtime_test_package {
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object totalTimeIsZeroˢ = (@string)"total time is zero"u8;
@@ -1874,28 +1801,23 @@ public static partial void TestMetricHeapUnusedLargeObjectOverflow(ж<testing.T>
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(1);
     var doneʗ1 = done;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            for (;;) {
-                foreach (var _ᴛ1 in range(10)) {
-                    abi.Escape(new slice<byte>((1 << 20)));
-                }
-                Δruntime.GC();
-                var doneᴛ1 = doneʗ1;
-                switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                case 0 when doneᴛ1.ꟷᐳ(out _): {
-                    return;
-                }
-                default: {
-                    break;
-                }}
+    goǃ([GoFunc("TestMetricHeapUnusedLargeObjectOverflow.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        for (;;) {
+            foreach (var _ᴛ1 in range(10)) {
+                abi.Escape(new slice<byte>((1 << 20)));
             }
+            Δruntime.GC();
+            var doneᴛ1 = doneʗ1;
+            switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+            case 0 when doneᴛ1.ꟷᐳ(out _): {
+                return;
+            }
+            default: {
+                break;
+            }}
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var s = slice<metrics.Sample>([
         new(Name: "/memory/classes/heap/unused:bytes")
     ]);
@@ -1929,7 +1851,7 @@ public static void TestReadMetricsCleanups(ж<testing.T> t) {
 
     UntypedInt N = 10;
     for (nint i = 0; i < N; i++) {
-        Δruntime.AddCleanup(@new<ж<nint>>(), (EmptyStruct _) => {
+        Δruntime.AddCleanup(@new<ж<nint>>(), [GoFunc("TestReadMetricsCleanups.func1")] (EmptyStruct _) => {
         }, new EmptyStruct());
     }
 
@@ -1969,7 +1891,7 @@ public static void TestReadMetricsFinalizers(ж<testing.T> t) {
 
     UntypedInt N = 10;
     for (nint i = 0; i < N; i++) {
-        Δruntime.SetFinalizer(@new<ж<nint>>(), (ж<ж<nint>> _) => {
+        Δruntime.SetFinalizer(@new<ж<nint>>(), [GoFunc("TestReadMetricsFinalizers.func1")] (ж<ж<nint>> _) => {
         });
     }
 

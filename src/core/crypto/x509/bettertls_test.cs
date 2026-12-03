@@ -26,7 +26,6 @@ using go.encoding;
 using go.os;
 using path;
 using static go.crypto.x509_package;
-using static x509_internal_test_package;
 
 partial class x509_internal_test_package {
 
@@ -50,7 +49,7 @@ public static void TestBetterTLS(ж<testing.T> t) {
 
     foreach (var (_, suite) in range(slice<@string>(["pathbuilding", "nameconstraints"]))) {
         var rootsʗ1 = roots;
-        t.Run(suite, (ж<testing.T> tΔ1) => {
+        t.Run(suite, [GoFunc("TestBetterTLS.func1")] (ж<testing.T> tΔ1) => {
             runTestSuite(tΔ1, suite, Ꮡdata, rootsʗ1);
         });
     }
@@ -226,13 +225,9 @@ internal partial struct betterTLS {
     public map<@string, betterTLSSuite> Suites; /*`json:"suites"`*/
 }
 
-} partial class x509_internal_testᴛbetterTLS {
-
-internal static (slice<byte>, error) RootCert(this ref betterTLS b) {
+internal static (slice<byte>, error) RootCert⁔(/*this*/ ref betterTLS b) {
     return base64.StdEncoding.DecodeString(b.Root);
 }
-
-} partial class x509_internal_test_package {
 
 public partial struct betterTLSSuite {
     public slice<betterTLSTest> TestCases; /*`json:"testCases"`*/
@@ -245,9 +240,7 @@ public partial struct betterTLSTest {
     public expectedResult Expected; /*`json:"expected"`*/
 }
 
-} partial class x509_internal_testᴛbetterTLSTest {
-
-public static (slice<slice<byte>>, error) Certs(this ref betterTLSTest test) {
+internal static (slice<slice<byte>>, error) Certs⁔(/*this*/ ref betterTLSTest test) {
     var certs = new slice<slice<byte>>(len(test.Certificates));
     foreach (var (i, cert) in range(test.Certificates)) {
         var (decoded, err) = base64.StdEncoding.DecodeString(cert);
@@ -258,8 +251,6 @@ public static (slice<slice<byte>>, error) Certs(this ref betterTLSTest test) {
     }
     return (certs, default);
 }
-
-} partial class x509_internal_test_package {
 
 public partial struct expectedResult /*@string*/;
 

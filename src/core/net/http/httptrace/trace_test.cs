@@ -18,7 +18,7 @@ private static readonly @string addrˢᵇ = "addr"u8;
 
 public static void TestWithClientTrace(ж<testing.T> t) {
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-    Action<@string, @string> connectStart(byte b) => (@string network, @string addr) => {
+    [GoFunc("TestWithClientTrace.func1")] Action<@string, @string> connectStart(byte b) => [GoFunc("TestWithClientTrace.func1.1")] (@string network, @string addr) => {
             Ꮡbuf.WriteByte(b);
         };
 
@@ -50,7 +50,7 @@ public static void TestCompose(ж<testing.T> t) {
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
     nint testNum = default;
 
-    Action<@string, @string> connectStart(byte b) => (@string network, @string addr) => {
+    [GoFunc("TestCompose.func1")] Action<@string, @string> connectStart(byte b) => [GoFunc("TestCompose.func1.1")] (@string network, @string addr) => {
             if (addr != "addr"u8) {
                 t.Errorf(@"%d. args for %q case = %q, %q; want addr of ""addr""", testNum, b, network, addr);
             }

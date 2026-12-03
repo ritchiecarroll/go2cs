@@ -118,16 +118,11 @@ public static partial void TestReaderAtConcurrent(ж<testing.T> t) {
     for (nint i = 0; i < 5; i++) {
         Ꮡwg.Add(1);
         var rʗ1 = r;
-        goǃ((nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
-                rʗ1.ReadAt(buf[..], (int64)iΔ1);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        goǃ([GoFunc("TestReaderAtConcurrent.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
+            rʗ1.ReadAt(buf[..], (int64)iΔ1);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
     Ꮡwg.Wait();
 }
@@ -141,26 +136,16 @@ public static partial void TestEmptyReaderConcurrent(ж<testing.T> t) {
     for (nint i = 0; i < 5; i++) {
         Ꮡwg.Add(2);
         var rʗ1 = r;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
-                rʗ1.Read(buf[..]);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestEmptyReaderConcurrent.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
+            rʗ1.Read(buf[..]);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var rʗ2 = r;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                rʗ2.Read(default);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestEmptyReaderConcurrent.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            rʗ2.Read(default);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -231,23 +216,23 @@ partial struct UnreadRuneErrorTestsᴛ1 /*dyn*/ {
     internal @string name;
     internal Action<ж<bytes.Reader>> f;
 }
-public static readonly ж<slice<UnreadRuneErrorTestsᴛ1>> ᏑUnreadRuneErrorTests = new StaticBox<slice<UnreadRuneErrorTestsᴛ1>>([
-    new("Read", (ж<bytes.Reader> r) => {
+public static readonly ж<slice<UnreadRuneErrorTestsᴛ1>> ᏑUnreadRuneErrorTests = new StaticBox<slice<UnreadRuneErrorTestsᴛ1>>(new UnreadRuneErrorTestsᴛ1[]{
+    new("Read", [GoFunc("init.func4")] (ж<bytes.Reader> r) => {
         r.Read([0]);
     }),
-    new("ReadByte", (ж<bytes.Reader> r) => {
+    new("ReadByte", [GoFunc("init.func5")] (ж<bytes.Reader> r) => {
         r.ReadByte();
     }),
-    new("UnreadRune", (ж<bytes.Reader> r) => {
+    new("UnreadRune", [GoFunc("init.func6")] (ж<bytes.Reader> r) => {
         r.UnreadRune();
     }),
-    new("Seek", (ж<bytes.Reader> r) => {
+    new("Seek", [GoFunc("init.func7")] (ж<bytes.Reader> r) => {
         r.Seek(0, Δio.SeekCurrent);
     }),
-    new("WriteTo", (ж<bytes.Reader> r) => {
+    new("WriteTo", [GoFunc("init.func8")] (ж<bytes.Reader> r) => {
         r.WriteTo(new bytes_test_package.bytes_BufferжWriter(Ꮡ(new Buffer())));
     })
-]);
+}.slice());
 public static ref slice<UnreadRuneErrorTestsᴛ1> UnreadRuneErrorTests => ref ((StaticBox<slice<UnreadRuneErrorTestsᴛ1>>)ᏑUnreadRuneErrorTests).ValueSlot;
 
 public static void TestUnreadRuneError(ж<testing.T> t) {
@@ -307,8 +292,7 @@ internal partial struct TestReaderCopyNothing_justWriter /*dyn*/ {
 public static void TestReaderCopyNothing(ж<testing.T> t) {
     var discard = new TestReaderCopyNothing_justWriter(Δio.Discard); // hide ReadFrom
 
-    TestReaderCopyNothing_nErr with = default;
-    TestReaderCopyNothing_nErr withOut = default;
+    TestReaderCopyNothing_nErr with = default, withOut = default;
     (with.n, with.err) = Δio.Copy(discard, new bytes_test_package.bytes_ReaderжReader(NewReader(default)));
     (withOut.n, withOut.err) = Δio.Copy(discard, new TestReaderCopyNothing_justReader(new bytes_test_package.bytes_ReaderжReader(NewReader(default))));
     if (with != withOut) {

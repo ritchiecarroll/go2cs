@@ -193,75 +193,70 @@ public static void TestStdPipe(ж<Δtesting.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object iOOnClosedPipeˢ = (@string)"I/O on closed pipe unexpectedly succeeded"u8;
 
-internal static partial void testClosedPipeRace(ж<Δtesting.T> t, bool read) {
-    GoFrame ᒐ = default;
-    try {
-        // This test cannot be run in parallel due to the same race as for TestEPIPE.
-        // (We expect a write to a closed pipe can fail, but a concurrent fork of a
-        // child process can cause the pipe to unexpectedly remain open.)
+internal static partial void testClosedPipeRace(ж<Δtesting.T> t, bool read) { GoFrame ᒐ = default; try {
+    // This test cannot be run in parallel due to the same race as for TestEPIPE.
+    // (We expect a write to a closed pipe can fail, but a concurrent fork of a
+    // child process can cause the pipe to unexpectedly remain open.)
 
-        nint limit = 1;
-        if (!read) {
-            // Get the amount we have to write to overload a pipe
-            // with no reader.
-            limit = 131073;
-            var (bΔ1, errΔ1) = Δos.ReadFile(procSysFsPipeMaxSizeˢ); if (errΔ1 == nil) {
-                var (i, errΔ2) = strconv.Atoi(strings.TrimSpace((@string)bΔ1)); if (errΔ2 == nil) {
-                    limit = i + 1;
-                }
+    nint limit = 1;
+    if (!read) {
+        // Get the amount we have to write to overload a pipe
+        // with no reader.
+        limit = 131073;
+        var (bΔ1, errΔ1) = Δos.ReadFile(procSysFsPipeMaxSizeˢ); if (errΔ1 == nil) {
+            var (i, errΔ2) = strconv.Atoi(strings.TrimSpace((@string)bΔ1)); if (errΔ2 == nil) {
+                limit = i + 1;
             }
-            t.Logf("using pipe write limit of %d", limit);
         }
-
-        var (r, w, err) = Δos.Pipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        var wʗ1 = w;
-        defer(() => wʗ1.Close(), ref ᒐ);
-
-        // Close the read end of the pipe in a goroutine while we are
-        // writing to the write end, or vice-versa.
-        var rʗ2 = r;
-        var wʗ2 = w;
-        goǃ(() => {
-            // Give the main goroutine a chance to enter the Read or
-            // Write call. This is sloppy but the test will pass even
-            // if we close before the read/write.
-            time.Sleep(20 * time.Millisecond);
-
-            error errΔ3 = default;
-            if (read) {
-                errΔ3 = rʗ2.Close();
-            } else {
-                errΔ3 = wʗ2.Close();
-            }
-            if (errΔ3 != nil) {
-                t.Error(errΔ3);
-            }
-        });
-
-        var b = new slice<byte>(limit);
-        if (read) {
-            (_, err) = r.Read(b[..]);
-        } else {
-            (_, err) = w.Write(b[..]);
-        }
-        if (err == nil) {
-            t.Error(iOOnClosedPipeˢ);
-        } else if (!err._<ж<fs.PathError>>(out var pe)) {
-            t.Errorf("I/O on closed pipe returned unexpected error type %T; expected fs.PathError", pe.OrTypedNil());
-        } else if (!AreEqual(pe.Err, fs.ErrClosed)) {
-            t.Errorf("got error %q but expected %q", pe.Err, fs.ErrClosed);
-        } else {
-            t.Logf("I/O returned expected error %q", err);
-        }
+        t.Logf("using pipe write limit of %d", limit);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var (r, w, err) = Δos.Pipe();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    var wʗ1 = w;
+    defer(() => wʗ1.Close(), ref ᒐ);
+
+    // Close the read end of the pipe in a goroutine while we are
+    // writing to the write end, or vice-versa.
+    var rʗ2 = r;
+    var wʗ2 = w;
+    goǃ([GoFunc("testClosedPipeRace.func1")] () => {
+        // Give the main goroutine a chance to enter the Read or
+        // Write call. This is sloppy but the test will pass even
+        // if we close before the read/write.
+        time.Sleep(20 * time.Millisecond);
+
+        error errΔ3 = default;
+        if (read) {
+            errΔ3 = rʗ2.Close();
+        } else {
+            errΔ3 = wʗ2.Close();
+        }
+        if (errΔ3 != nil) {
+            t.Error(errΔ3);
+        }
+    });
+
+    var b = new slice<byte>(limit);
+    if (read) {
+        (_, err) = r.Read(b[..]);
+    } else {
+        (_, err) = w.Write(b[..]);
+    }
+    if (err == nil) {
+        t.Error(iOOnClosedPipeˢ);
+    } else if (!err._<ж<fs.PathError>>(out var pe)) {
+        t.Errorf("I/O on closed pipe returned unexpected error type %T; expected fs.PathError", pe.OrTypedNil());
+    } else if (!AreEqual(pe.Err, fs.ErrClosed)) {
+        t.Errorf("got error %q but expected %q", pe.Err, fs.ErrClosed);
+    } else {
+        t.Logf("I/O returned expected error %q", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestClosedPipeRaceRead(ж<Δtesting.T> t) {
     testClosedPipeRace(t, true);
@@ -279,51 +274,46 @@ private static readonly @string goWantReadNonblockingFdˢᵇ = "GO_WANT_READ_NON
 // Issue 20915: Reading on nonblocking fd should not return "waiting
 // for unsupported file type." Currently it returns EAGAIN; it is
 // possible that in the future it will simply wait for data.
-public static void TestReadNonblockingFd(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "windows"u8: {
-            t.Skip(windowsDoesnTSupportˢ2);
-            break;
-        }}
-        if (Δos.Getenv(goWantReadNonblockingFdˢ) == "1"u8) {
-            var fd = (syscallDescriptor)Δos.Stdin.Fd();
-            syscall.SetNonblock(fd, true);
-            defer(syscall.SetNonblock, fd, (bool)false, ref ᒐ);
-            var (_, errΔ1) = Δos.Stdin.Read(new slice<byte>(1));
-            if (errΔ1 != nil) {
-                var (perr, ok) = errΔ1._<ж<fs.PathError>>(ᐧ); if (!ok || !AreEqual(perr.Err, syscall.EAGAIN)) {
-                    t.Fatalf("read on nonblocking stdin got %q, should have gotten EAGAIN", errΔ1);
-                }
+public static void TestReadNonblockingFd(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "windows"u8: {
+        t.Skip(windowsDoesnTSupportˢ2);
+        break;
+    }}
+    if (Δos.Getenv(goWantReadNonblockingFdˢ) == "1"u8) {
+        var fd = (syscallDescriptor)Δos.Stdin.Fd();
+        syscall.SetNonblock(fd, true);
+        defer(syscall.SetNonblock, fd, (bool)false, ref ᒐ);
+        var (_, errΔ1) = Δos.Stdin.Read(new slice<byte>(1));
+        if (errΔ1 != nil) {
+            var (perr, ok) = errΔ1._<ж<fs.PathError>>(ᐧ); if (!ok || !AreEqual(perr.Err, syscall.EAGAIN)) {
+                t.Fatalf("read on nonblocking stdin got %q, should have gotten EAGAIN", errΔ1);
             }
-            Δos.Exit(0);
         }
-
-        testenv.MustHaveExec(new os_test_package.testing_TжTB(t));
-        t.Parallel();
-
-        var (r, w, err) = Δos.Pipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        var wʗ1 = w;
-        defer(() => wʗ1.Close(), ref ᒐ);
-        var cmd = testenv.Command(new os_test_package.testing_TжTB(t), testenv.Executable(new os_test_package.testing_TжTB(t)), "-test.run=^"u8 + t.Name() + "$"u8);
-        cmd.Env = append(cmd.Environ(), (@string)"GO_WANT_READ_NONBLOCKING_FD=1");
-        cmd.Stdin = new os_test_package.os_FileжReader(r);
-        (var output, err) = cmd.CombinedOutput();
-        t.Logf("%s", output);
-        if (err != nil) {
-            t.Errorf("child process failed: %v", err);
-        }
+        Δos.Exit(0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    testenv.MustHaveExec(new os_test_package.testing_TжTB(t));
+    t.Parallel();
+
+    var (r, w, err) = Δos.Pipe();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    var wʗ1 = w;
+    defer(() => wʗ1.Close(), ref ᒐ);
+    var cmd = testenv.Command(new os_test_package.testing_TжTB(t), testenv.Executable(new os_test_package.testing_TжTB(t)), "-test.run=^"u8 + t.Name() + "$"u8);
+    cmd.Env = append(cmd.Environ(), (@string)"GO_WANT_READ_NONBLOCKING_FD=1");
+    cmd.Stdin = new os_test_package.os_FileжReader(r);
+    (var output, err) = cmd.CombinedOutput();
+    t.Logf("%s", output);
+    if (err != nil) {
+        t.Errorf("child process failed: %v", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string readerˢ => ref readerˢᵇ;
@@ -361,7 +351,7 @@ internal static partial void testCloseWithBlockingRead(ж<Δtesting.T> t, ж<Δo
     channel<EmptyStruct> done = new channel<EmptyStruct>(0);
     var doneʗ1 = done;
     var enteringReadʗ1 = enteringRead;
-    goǃ(() => {
+    goǃ([GoFunc("testCloseWithBlockingRead.func1")] () => {
         ref var b = ref heap(new array<byte>(1), out var Ꮡb);
         close(enteringReadʗ1);
         var (_, err) = r.Read(b[..]);
@@ -411,182 +401,150 @@ public static void TestPipeEOF(ж<Δtesting.T> t) {
 //
 // This scenario previously failed to unblock the Read call on darwin.
 // (See https://go.dev/issue/24164.)
-internal static partial void testPipeEOF(ж<Δtesting.T> t, Δio.ReadCloser r, Δio.WriteCloser w) {
-    GoFrame ᒐ = default;
-    try {
-        // parkDelay is an arbitrary delay we wait for a pipe-reader goroutine to park
-        // before issuing the corresponding write. The test should pass no matter what
-        // delay we use, but with a longer delay is has a higher chance of detecting
-        // poller bugs.
-        var parkDelay = 10 * time.Millisecond;
-        if (Δtesting.Short()) {
-            parkDelay = 100 * time.Microsecond;
-        }
-        var writerDone = new channel<EmptyStruct>(0);
-        var writerDoneʗ1 = writerDone;
-        defer(() => {
-            var errΔ1 = r.Close(); if (errΔ1 != nil) {
-                t.Errorf("error closing reader: %v", errΔ1);
-            }
-            ᐸꟷ(writerDoneʗ1);
-        }, ref ᒐ);
-
-        var write = new channel<nint>(1);
-        var writeʗ1 = write;
-        var writerDoneʗ2 = writerDone;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), writerDoneʗ2, ref ᒐ);
-
-                foreach (var i in writeʗ1) {
-                    time.Sleep(parkDelay);
-                    var (_, errΔ2) = fmt.Fprintf(w, "line %d\n"u8, i);
-                    if (errΔ2 != nil) {
-                        t.Errorf("error writing to fifo: %v", errΔ2);
-                        return;
-                    }
-                }
-
-                time.Sleep(parkDelay);
-                var errΔ3 = w.Close(); if (errΔ3 != nil) {
-                    t.Errorf("error closing writer: %v", errΔ3);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        var rbuf = bufio.NewReader(r);
-        for (nint i = 0; i < 3; i++) {
-            write.ᐸꟷ(i);
-            var (bΔ1, errΔ4) = rbuf.ReadBytes((byte)'\n');
-            if (errΔ4 != nil) {
-                t.Fatal(errΔ4);
-            }
-            t.Logf("%s\n", bytes.TrimSpace(bΔ1));
-        }
-
-        close(write);
-        var (b, err) = rbuf.ReadBytes((byte)'\n');
-        if (!AreEqual(err, Δio.EOF) || len(b) != 0) {
-            t.Errorf(@"ReadBytes: %q, %v; want """", io.EOF", b, err);
-        }
+internal static partial void testPipeEOF(ж<Δtesting.T> t, Δio.ReadCloser r, Δio.WriteCloser w) { GoFrame ᒐ = default; try {
+    // parkDelay is an arbitrary delay we wait for a pipe-reader goroutine to park
+    // before issuing the corresponding write. The test should pass no matter what
+    // delay we use, but with a longer delay is has a higher chance of detecting
+    // poller bugs.
+    var parkDelay = 10 * time.Millisecond;
+    if (Δtesting.Short()) {
+        parkDelay = 100 * time.Microsecond;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var writerDone = new channel<EmptyStruct>(0);
+    var writerDoneʗ1 = writerDone;
+    defer([GoFunc("testPipeEOF.func1")] () => {
+        var errΔ1 = r.Close(); if (errΔ1 != nil) {
+            t.Errorf("error closing reader: %v", errΔ1);
+        }
+        ᐸꟷ(writerDoneʗ1);
+    }, ref ᒐ);
+
+    var write = new channel<nint>(1);
+    var writeʗ1 = write;
+    var writerDoneʗ2 = writerDone;
+    goǃ([GoFunc("testPipeEOF.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), writerDoneʗ2, ref ᒐ);
+
+        foreach (var i in writeʗ1) {
+            time.Sleep(parkDelay);
+            var (_, errΔ2) = fmt.Fprintf(w, "line %d\n"u8, i);
+            if (errΔ2 != nil) {
+                t.Errorf("error writing to fifo: %v", errΔ2);
+                return;
+            }
+        }
+
+        time.Sleep(parkDelay);
+        var errΔ3 = w.Close(); if (errΔ3 != nil) {
+            t.Errorf("error closing writer: %v", errΔ3);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    var rbuf = bufio.NewReader(r);
+    for (nint i = 0; i < 3; i++) {
+        write.ᐸꟷ(i);
+        var (bΔ1, errΔ4) = rbuf.ReadBytes((byte)'\n');
+        if (errΔ4 != nil) {
+            t.Fatal(errΔ4);
+        }
+        var evalᴛ1 = bytes.TrimSpace(bΔ1);
+        t.Logf("%s\n", evalᴛ1);
+    }
+
+    close(write);
+    var (b, err) = rbuf.ReadBytes((byte)'\n');
+    if (!AreEqual(err, Δio.EOF) || len(b) != 0) {
+        t.Errorf(@"ReadBytes: %q, %v; want """", io.EOF", b, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 24481.
-public static partial void TestFdRace(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // This test starts 100 simultaneous goroutines, which could bury a more
-        // interesting stack if this or some other test happens to panic. It is also
-        // nearly instantaneous, so any latency benefit from running it in parallel
-        // would be minimal.
+public static partial void TestFdRace(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // This test starts 100 simultaneous goroutines, which could bury a more
+    // interesting stack if this or some other test happens to panic. It is also
+    // nearly instantaneous, so any latency benefit from running it in parallel
+    // would be minimal.
 
-        var (r, w, err) = Δos.Pipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        var wʗ1 = w;
-        defer(() => wʗ1.Close(), ref ᒐ);
-
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        var wʗ2 = w;
-        void call() {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                wʗ2.Fd();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }
-
-        const nint tries = 100;
-        for (nint i = 0; i < tries; i++) {
-            Ꮡwg.Add(1);
-            var callʗ1 = call;
-            goǃ(callʗ1);
-        }
-        Ꮡwg.Wait();
+    var (r, w, err) = Δos.Pipe();
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    var wʗ1 = w;
+    defer(() => wʗ1.Close(), ref ᒐ);
+
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    var wʗ2 = w;
+    [GoFunc("TestFdRace.func1")] void call() { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        wʗ2.Fd();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+    const nint tries = 100;
+    for (nint i = 0; i < tries; i++) {
+        Ꮡwg.Add(1);
+        var callʗ1 = call;
+        goǃ(callʗ1);
+    }
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object readTimedOutˢ = (@string)"read timed out"u8;
 
-public static partial void TestFdReadRace(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static partial void TestFdReadRace(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var (r, w, err) = Δos.Pipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        var wʗ1 = w;
-        defer(() => wʗ1.Close(), ref ᒐ);
-
-        UntypedInt count = 10;
-
-        var c = new channel<bool>(1);
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(1);
-        var cʗ1 = c;
-        var rʗ2 = r;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var buf = ref heap(new array<byte>(10), out var Ꮡbuf);
-                rʗ2.SetReadDeadline(time.Now().Add(time.Minute));
-                cʗ1.ᐸꟷ(true);
-                var (_, errΔ1) = rʗ2.Read(buf[..]); if (Δos.IsTimeout(errΔ1)) {
-                    t.Error(readTimedOutˢ);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        Ꮡwg.Add(1);
-        var cʗ2 = c;
-        var rʗ3 = r;
-        var wʗ2 = w;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ᐸꟷ(cʗ2);
-                // Give the other goroutine a chance to enter the Read.
-                // It doesn't matter if this occasionally fails, the test
-                // will still pass, it just won't test anything.
-                time.Sleep(10 * time.Millisecond);
-                rʗ3.Fd();
-
-                // The bug was that Fd would hang until Read timed out.
-                // If the bug is fixed, then writing to w and closing r here
-                // will cause the Read to exit before the timeout expires.
-                wʗ2.Write(new slice<byte>(count));
-                rʗ3.Close();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        Ꮡwg.Wait();
+    var (r, w, err) = Δos.Pipe();
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    var wʗ1 = w;
+    defer(() => wʗ1.Close(), ref ᒐ);
+
+    UntypedInt count = 10;
+
+    var c = new channel<bool>(1);
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(1);
+    var cʗ1 = c;
+    var rʗ2 = r;
+    goǃ([GoFunc("TestFdReadRace.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        ref var buf = ref heap(new array<byte>(10), out var Ꮡbuf);
+        var evalᴛ1 = time.Now();
+        var evalᴛ2 = evalᴛ1.Add(time.Minute);
+        rʗ2.SetReadDeadline(evalᴛ2);
+        cʗ1.ᐸꟷ(true);
+        var (_, errΔ1) = rʗ2.Read(buf[..]); if (Δos.IsTimeout(errΔ1)) {
+            t.Error(readTimedOutˢ);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    Ꮡwg.Add(1);
+    var cʗ2 = c;
+    var rʗ3 = r;
+    var wʗ2 = w;
+    goǃ([GoFunc("TestFdReadRace.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        ᐸꟷ(cʗ2);
+        // Give the other goroutine a chance to enter the Read.
+        // It doesn't matter if this occasionally fails, the test
+        // will still pass, it just won't test anything.
+        time.Sleep(10 * time.Millisecond);
+        rʗ3.Fd();
+
+        // The bug was that Fd would hang until Read timed out.
+        // If the bug is fixed, then writing to w and closing r here
+        // will cause the Read to exit before the timeout expires.
+        wʗ2.Write(new slice<byte>(count));
+        rʗ3.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end os_test_package

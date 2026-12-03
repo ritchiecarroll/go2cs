@@ -5,11 +5,16 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using context = go.context_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.context_package;
 using static go.context_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b54696d656f7574282920626f6f6c7d", "TestDeadlineExceededSupportsTimeout_type")]
@@ -32,10 +37,15 @@ using static go.context_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("context/context_test.go", "context_test.cs", "ACdMgoIADgbqgoKSgoKSkqTUtLS0+oKCgoKCgoKCpoKmlICCpICCpICCtpSCgpSmgtakgqaCgoKmgtakgILEpKKCkoKUtLTogoKCpoKCgpSmlIKCgpS41qSAgsik1oCC1gASBIKCgriCgoKCgpSCgoKCgpSCgpKCggAYFoKCxKKCgoKCgqaCgoKClKaCgpSCgpSCpIKSlIKCkpSCkpSCkpSCkpSClIKSpoKCgpKi", "54-54:1;106-115:2;194-198:1;216-216:2;236-242:1;243-250:2", "", "", "67:21,71:21,75:21,190:21,379:21,385:21,390:21,395:21,400:21,408:21,416:21")]
+[assembly: GoPositionMap("context/context_test.go", "context_test.cs", "ACZMgoIADgbKgoKSgoKSkqTUtLS0+oKCgoKCgoKCpoKmlICCpICCpICCtpSCgpSmgtakgqaCgoKmgtakgIKklIKCkoKUtLTogoKCpoKCgpSmlIKCgpS41qSAgsik1oCCtgARBIKCgriCgoKCgpSCgoKCgpSCgpKCggAWFoKClIKCgoKCgqaCgoKClKaCgpSCgpSCpIKSlIKCkpSCkpSCkpSCkpSClIKSpoKCgpKC", "54-54:1;106-115:2;194-198:1;216-216:2;236-242:1;243-250:2", "", "", "64:17,68:17,72:17,182:17,361:17,367:17,372:17,377:17,382:17,390:17,398:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.context_package;
+using static go.context_internal_test_package;
+using context = go.context_package;
+using time = go.time_package;
 
 [GoPackage("context")]
 public static partial class context_internal_test_package
@@ -76,5 +86,18 @@ public static partial class context_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(context_internal_test_package.myDoneCtx)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class context_internal_testᴛmyDoneCtx;
+[GoMethodHost(typeof(context_internal_test_package.myDoneCtx)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class context_internal_testᴛmyDoneCtx;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class context_internal_testᴛmyDoneCtx {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (time.Time, bool) Deadline(this myDoneCtx recvᴛ) => context_internal_test_package.Deadline⁔(recvᴛ);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Err(this myDoneCtx recvᴛ) => context_internal_test_package.Err⁔(recvᴛ);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static any Value(this myDoneCtx recvᴛ, any key) => context_internal_test_package.Value⁔(recvᴛ, key);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*<-*/channel<EmptyStruct> Done(this ref myDoneCtx d) => context_internal_test_package.Done⁔(ref d);
+}
+// </MethodForwarders>

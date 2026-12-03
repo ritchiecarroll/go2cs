@@ -27,42 +27,32 @@ partial struct objWith<T> {
 internal static uintptr globalUintptr;
 internal static ж<obj> globalPtrToObj = Ꮡ(new obj());
 internal static ж<objWith<ж<uintptr>>> globalPtrToObjWithPtr = Ꮡ(new objWith<ж<uintptr>>());
-internal static ж<obj> globalPtrToRuntimeObj = func(ж<obj> () => {
+internal static ж<obj> globalPtrToRuntimeObj = func([GoFunc("init.func1")] ж<obj> () => {
     return Ꮡ(new obj());
 })();
-internal static ж<objWith<ж<uintptr>>> globalPtrToRuntimeObjWithPtr = func(ж<objWith<ж<uintptr>>> () => {
+internal static ж<objWith<ж<uintptr>>> globalPtrToRuntimeObjWithPtr = func([GoFunc("init.func2")] ж<objWith<ж<uintptr>>> () => {
     return Ꮡ(new objWith<ж<uintptr>>());
 })();
 
-internal static partial void assertDidPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+internal static partial void assertDidPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-        if (recover(calledByDefer) == nil) {
-            t.Fatal(didNotPanicˢ);
-        }
+    if (recover(calledByDefer) == nil) {
+        t.Fatal(didNotPanicˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object cgoCheckPointerDidNotˢ = (@string)"cgoCheckPointer() did not panic, make sure the tests run with cgocheck=1"u8;
 
-internal static void assertCgoCheckPanics(ж<testing.T> t, any p) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            if (recover() == nil) {
-                t.Fatal(cgoCheckPointerDidNotˢ);
-            }
-        }, ref ᒐ);
-        runtime_internal_test_package.CgoCheckPointer(p, true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void assertCgoCheckPanics(ж<testing.T> t, any p) { GoFrame ᒐ = default; try {
+    defer([GoFunc("assertCgoCheckPanics.func1")] () => {
+        if (recover() == nil) {
+            t.Fatal(cgoCheckPointerDidNotˢ);
+        }
+    }, ref ᒐ);
+    runtime_internal_test_package.CgoCheckPointer(p, true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object alreadyMarkedAsPinnedˢ = (@string)"already marked as pinned"u8;
@@ -99,7 +89,7 @@ public static void TestPinnerPinKeepsAliveAndReleases(ж<testing.T> t) {
     var p = @new<obj>();
     var done = new channel<EmptyStruct>(0);
     var doneʗ1 = done;
-    Δruntime.SetFinalizer(p.OrTypedNil(), (any _Δp0) => {
+    Δruntime.SetFinalizer(p.OrTypedNil(), [GoFunc("TestPinnerPinKeepsAliveAndReleases.func1")] (any _Δp0) => {
         doneʗ1.ᐸꟷ(new EmptyStruct());
     });
     pinner.Pin(p.OrTypedNil());
@@ -163,8 +153,7 @@ public static void TestPinnerMultiplePinsSame(ж<testing.T> t) {
 }
 
 public static void TestPinnerTwoPinner(ж<testing.T> t) {
-    Δruntime.Pinner pinner1 = new(nil);
-    Δruntime.Pinner pinner2 = new(nil);
+    Δruntime.Pinner pinner1 = new(nil), pinner2 = new(nil);
     var p = @new<obj>();
     @unsafe.Pointer addr = @unsafe.Pointer.FromPinnedBox(p);
     if (runtime_internal_test_package.IsPinned(addr)) {
@@ -200,34 +189,24 @@ public static void TestPinnerTwoPinner(ж<testing.T> t) {
     }
 }
 
-public static void TestPinnerPinZerosizeObj(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        var p = @new<EmptyStruct>();
-        pinner.Pin(p.OrTypedNil());
-        if (!runtime_internal_test_package.IsPinned(@unsafe.Pointer.FromPinnedBox(p))) {
-            t.Fatal(notMarkedAsPinnedˢ);
-        }
+public static void TestPinnerPinZerosizeObj(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    var p = @new<EmptyStruct>();
+    pinner.Pin(p.OrTypedNil());
+    if (!runtime_internal_test_package.IsPinned(@unsafe.Pointer.FromPinnedBox(p))) {
+        t.Fatal(notMarkedAsPinnedˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestPinnerPinGlobalPtr(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        pinner.Pin(globalPtrToObj.OrTypedNil());
-        pinner.Pin(globalPtrToObjWithPtr.OrTypedNil());
-        pinner.Pin(globalPtrToRuntimeObj.OrTypedNil());
-        pinner.Pin(globalPtrToRuntimeObjWithPtr.OrTypedNil());
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerPinGlobalPtr(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    pinner.Pin(globalPtrToObj.OrTypedNil());
+    pinner.Pin(globalPtrToObjWithPtr.OrTypedNil());
+    pinner.Pin(globalPtrToRuntimeObj.OrTypedNil());
+    pinner.Pin(globalPtrToRuntimeObjWithPtr.OrTypedNil());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestPinnerPinTinyObj(ж<testing.T> t) {
     Δruntime.Pinner pinner = new(nil);
@@ -281,18 +260,13 @@ public static void TestPinnerInterface(ж<testing.T> t) {
     pinner.Unpin();
 }
 
-public static void TestPinnerPinNonPtrPanics(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        nint i = default;
-        defer(assertDidPanic, t, ref ᒐ, recovers: true);
-        pinner.Pin(i);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerPinNonPtrPanics(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    nint i = default;
+    defer(assertDidPanic, t, ref ᒐ, recovers: true);
+    pinner.Pin(i);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestPinnerReuse(ж<testing.T> t) {
     Δruntime.Pinner pinner = new(nil);
@@ -320,21 +294,16 @@ internal static readonly object leakDidnTMakeGcToPanicˢ = (@string)"leak didn't
 public static void TestPinnerLeakPanics(ж<testing.T> t) {
     var old = runtime_internal_test_package.GetPinnerLeakPanic();
     var oldʗ1 = old;
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(assertDidPanic, t, ref ᒐ, recovers: true);
-            oldʗ1();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestPinnerLeakPanics.func1")] () => { GoFrame ᒐ = default; try {
+        defer(assertDidPanic, t, ref ᒐ, recovers: true);
+        oldʗ1();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     var done = new channel<EmptyStruct>(0);
     var doneʗ1 = done;
-    runtime_internal_test_package.SetPinnerLeakPanic(() => {
+    runtime_internal_test_package.SetPinnerLeakPanic([GoFunc("TestPinnerLeakPanics.func2")] () => {
         doneʗ1.ᐸꟷ(new EmptyStruct());
     });
-    func(() => {
+    func([GoFunc("TestPinnerLeakPanics.func3")] () => {
         Δruntime.Pinner pinner = new(nil);
         var p = @new<obj>();
         pinner.Pin(p.OrTypedNil());
@@ -355,141 +324,96 @@ public static void TestPinnerLeakPanics(ж<testing.T> t) {
     runtime_internal_test_package.SetPinnerLeakPanic(old);
 }
 
-public static void TestPinnerCgoCheckPtr2Ptr(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        var p = @new<obj>();
-        var p2 = Ꮡ(new objWith<ж<obj>>(o: p));
-        assertCgoCheckPanics(t, p2.OrTypedNil());
-        pinner.Pin(p.OrTypedNil());
-        runtime_internal_test_package.CgoCheckPointer(p2.OrTypedNil(), true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerCgoCheckPtr2Ptr(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    var p = @new<obj>();
+    var p2 = Ꮡ(new objWith<ж<obj>>(o: p));
+    assertCgoCheckPanics(t, p2.OrTypedNil());
+    pinner.Pin(p.OrTypedNil());
+    runtime_internal_test_package.CgoCheckPointer(p2.OrTypedNil(), true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestPinnerCgoCheckPtr2UnsafePtr(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        ref var p = ref heap<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(@new<obj>()), out var Ꮡp);
-        var p2 = Ꮡ(new objWith<@unsafe.Pointer>(o: p));
-        assertCgoCheckPanics(t, p2.OrTypedNil());
-        pinner.Pin(@unsafe.Pointer.OrTypedNil(p));
-        runtime_internal_test_package.CgoCheckPointer(p2.OrTypedNil(), true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerCgoCheckPtr2UnsafePtr(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    ref var p = ref heap<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(@new<obj>()), out var Ꮡp);
+    var p2 = Ꮡ(new objWith<@unsafe.Pointer>(o: p));
+    assertCgoCheckPanics(t, p2.OrTypedNil());
+    pinner.Pin(@unsafe.Pointer.OrTypedNil(p));
+    runtime_internal_test_package.CgoCheckPointer(p2.OrTypedNil(), true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestPinnerCgoCheckPtr2UnknownPtr(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        ref var p = ref heap<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(@new<obj>()), out var Ꮡp);
-        var p2 = Ꮡp;
-        var p2ʗ1 = p2;
-        func(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(assertDidPanic, t, ref ᒐ, recovers: true);
-                runtime_internal_test_package.CgoCheckPointer(p2ʗ1.OrTypedNil(), default);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })();
-        pinner.Pin(@unsafe.Pointer.OrTypedNil(p));
-        runtime_internal_test_package.CgoCheckPointer(p2.OrTypedNil(), default);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerCgoCheckPtr2UnknownPtr(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    ref var p = ref heap<@unsafe.Pointer>(@unsafe.Pointer.FromPinnedBox(@new<obj>()), out var Ꮡp);
+    var p2 = Ꮡp;
+    var p2ʗ1 = p2;
+    func([GoFunc("TestPinnerCgoCheckPtr2UnknownPtr.func1")] () => { GoFrame ᒐ = default; try {
+        defer(assertDidPanic, t, ref ᒐ, recovers: true);
+        runtime_internal_test_package.CgoCheckPointer(p2ʗ1.OrTypedNil(), default);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    pinner.Pin(@unsafe.Pointer.OrTypedNil(p));
+    runtime_internal_test_package.CgoCheckPointer(p2.OrTypedNil(), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestPinnerCgoCheckInterface(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        ref var ifc = ref heap<any>(out var Ꮡifc);
-        ref var o = ref heap(new obj(), out var Ꮡo);
-        ifc = Ꮡo;
-        var p = Ꮡifc;
-        assertCgoCheckPanics(t, p.OrTypedNil());
-        pinner.Pin(Ꮡo);
-        runtime_internal_test_package.CgoCheckPointer(p.OrTypedNil(), true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerCgoCheckInterface(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    ref var ifc = ref heap<any>(out var Ꮡifc);
+    ref var o = ref heap(new obj(), out var Ꮡo);
+    ifc = Ꮡo;
+    var p = Ꮡifc;
+    assertCgoCheckPanics(t, p.OrTypedNil());
+    pinner.Pin(Ꮡo);
+    runtime_internal_test_package.CgoCheckPointer(p.OrTypedNil(), true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestPinnerCgoCheckSlice(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        ref var sl = ref heap<slice<nint>>(slice<nint>([1, 2, 3]), out var Ꮡsl);
-        assertCgoCheckPanics(t, Ꮡsl);
-        pinner.Pin(Ꮡ(sl, 0));
-        runtime_internal_test_package.CgoCheckPointer(Ꮡsl, true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerCgoCheckSlice(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    ref var sl = ref heap<slice<nint>>(slice<nint>([1, 2, 3]), out var Ꮡsl);
+    assertCgoCheckPanics(t, Ꮡsl);
+    pinner.Pin(Ꮡ(sl, 0));
+    runtime_internal_test_package.CgoCheckPointer(Ꮡsl, true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestPinnerCgoCheckString(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        var b = slice<byte>("foobar"u8);
-        ref var str = ref heap<@string>(@unsafe.String(Ꮡ(b, 0), 6), out var Ꮡstr);
-        assertCgoCheckPanics(t, Ꮡstr);
-        pinner.Pin(Ꮡ(b, 0));
-        runtime_internal_test_package.CgoCheckPointer(Ꮡstr, true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerCgoCheckString(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    var b = slice<byte>("foobar"u8);
+    ref var str = ref heap<@string>(@unsafe.String(Ꮡ(b, 0), 6), out var Ꮡstr);
+    assertCgoCheckPanics(t, Ꮡstr);
+    pinner.Pin(Ꮡ(b, 0));
+    runtime_internal_test_package.CgoCheckPointer(Ꮡstr, true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestPinnerCgoCheckPinned2UnpinnedPanics(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        var p = @new<obj>();
-        var p2 = Ꮡ(new objWith<ж<obj>>(o: p));
-        assertCgoCheckPanics(t, p2.OrTypedNil());
-        pinner.Pin(p2.OrTypedNil());
-        assertCgoCheckPanics(t, p2.OrTypedNil());
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerCgoCheckPinned2UnpinnedPanics(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    var p = @new<obj>();
+    var p2 = Ꮡ(new objWith<ж<obj>>(o: p));
+    assertCgoCheckPanics(t, p2.OrTypedNil());
+    pinner.Pin(p2.OrTypedNil());
+    assertCgoCheckPanics(t, p2.OrTypedNil());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestPinnerCgoCheckPtr2Pinned2Unpinned(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
-        defer(Ꮡpinner.Unpin, ref ᒐ);
-        var p = @new<obj>();
-        var p2 = Ꮡ(new objWith<ж<obj>>(o: p));
-        var p3 = Ꮡ(new objWith<ж<objWith<ж<obj>>>>(o: p2));
-        assertCgoCheckPanics(t, p2.OrTypedNil());
-        assertCgoCheckPanics(t, p3.OrTypedNil());
-        pinner.Pin(p2.OrTypedNil());
-        assertCgoCheckPanics(t, p2.OrTypedNil());
-        assertCgoCheckPanics(t, p3.OrTypedNil());
-        pinner.Pin(p.OrTypedNil());
-        runtime_internal_test_package.CgoCheckPointer(p2.OrTypedNil(), true);
-        runtime_internal_test_package.CgoCheckPointer(p3.OrTypedNil(), true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestPinnerCgoCheckPtr2Pinned2Unpinned(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var pinner = ref heap(new Δruntime.Pinner(), out var Ꮡpinner);
+    defer(Ꮡpinner.Unpin, ref ᒐ);
+    var p = @new<obj>();
+    var p2 = Ꮡ(new objWith<ж<obj>>(o: p));
+    var p3 = Ꮡ(new objWith<ж<objWith<ж<obj>>>>(o: p2));
+    assertCgoCheckPanics(t, p2.OrTypedNil());
+    assertCgoCheckPanics(t, p3.OrTypedNil());
+    pinner.Pin(p2.OrTypedNil());
+    assertCgoCheckPanics(t, p2.OrTypedNil());
+    assertCgoCheckPanics(t, p3.OrTypedNil());
+    pinner.Pin(p.OrTypedNil());
+    runtime_internal_test_package.CgoCheckPointer(p2.OrTypedNil(), true);
+    runtime_internal_test_package.CgoCheckPointer(p3.OrTypedNil(), true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkPinnerPinUnpinBatch(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -581,7 +505,7 @@ public static void BenchmarkPinnerPinUnpinDouble(ж<testing.B> Ꮡb) {
 }
 
 public static void BenchmarkPinnerPinUnpinParallel(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkPinnerPinUnpinParallel.func1")] (ж<testing.PB> pb) => {
         var p = @new<obj>();
         while (pb.Next()) {
             Δruntime.Pinner pinner = new(nil);
@@ -592,7 +516,7 @@ public static void BenchmarkPinnerPinUnpinParallel(ж<testing.B> b) {
 }
 
 public static void BenchmarkPinnerPinUnpinParallelTiny(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkPinnerPinUnpinParallelTiny.func1")] (ж<testing.PB> pb) => {
         var p = @new<bool>();
         while (pb.Next()) {
             Δruntime.Pinner pinner = new(nil);
@@ -603,7 +527,7 @@ public static void BenchmarkPinnerPinUnpinParallelTiny(ж<testing.B> b) {
 }
 
 public static void BenchmarkPinnerPinUnpinParallelDouble(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkPinnerPinUnpinParallelDouble.func1")] (ж<testing.PB> pb) => {
         var p = @new<obj>();
         while (pb.Next()) {
             Δruntime.Pinner pinner = new(nil);
@@ -645,7 +569,7 @@ public static void BenchmarkPinnerIsPinnedOnPinnedParallel(ж<testing.B> Ꮡb) {
     pinner.Pin(ptr.OrTypedNil());
     b.ResetTimer();
     var ptrʗ1 = ptr;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkPinnerIsPinnedOnPinnedParallel.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             runtime_internal_test_package.IsPinned(@unsafe.Pointer.FromPinnedBox(ptrʗ1));
         }
@@ -659,7 +583,7 @@ public static void BenchmarkPinnerIsPinnedOnUnpinnedParallel(ж<testing.B> Ꮡb)
     var ptr = @new<obj>();
     b.ResetTimer();
     var ptrʗ1 = ptr;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkPinnerIsPinnedOnUnpinnedParallel.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             runtime_internal_test_package.IsPinned(@unsafe.Pointer.FromPinnedBox(ptrʗ1));
         }

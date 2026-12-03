@@ -131,7 +131,7 @@ internal static @string escapeString;
 public static void BenchmarkSliceByteToString(ж<testing.B> b) {
     ref var buf = ref heap<slice<byte>>(slice<byte>([(byte)'!']), out var Ꮡbuf);
     for (nint n = 0; n < 8; n++) {
-        b.Run(strconv.Itoa(len(buf)), (ж<testing.B> bΔ1) => {
+        b.Run(strconv.Itoa(len(buf)), [GoFunc("BenchmarkSliceByteToString.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 escapeString = (@string)Ꮡbuf.ValueSlot;
             }
@@ -161,26 +161,26 @@ private static readonly @string utf8RuneCountInStringˢᵇ = "utf8.RuneCountInSt
 
 public static void BenchmarkRuneCount(ж<testing.B> b) {
     // Each sub-benchmark counts the runes in a string in a different way.
-    b.Run(lenrunesliceˢ, (ж<testing.B> bΔ1) => {
+    b.Run(lenrunesliceˢ, [GoFunc("BenchmarkRuneCount.func1")] (ж<testing.B> bΔ1) => {
         foreach (var (_, vᴛ1) in range(stringdata)) {
             ref var sd = ref heap(new stringdataᴛ1(), out var Ꮡsd);
             sd = vᴛ1;
 
             var sdʗ1 = sd;
-            bΔ1.Run(sd.name, (ж<testing.B> bΔ2) => {
+            bΔ1.Run(sd.name, [GoFunc("BenchmarkRuneCount.func1.1")] (ж<testing.B> bΔ2) => {
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     sinkInt += len(slice<rune>(sdʗ1.data));
                 }
             });
         }
     });
-    b.Run(rangeloopˢ, (ж<testing.B> bΔ3) => {
+    b.Run(rangeloopˢ, [GoFunc("BenchmarkRuneCount.func2")] (ж<testing.B> bΔ3) => {
         foreach (var (_, vᴛ2) in range(stringdata)) {
             ref var sd = ref heap(new stringdataᴛ1(), out var Ꮡsd);
             sd = vᴛ2;
 
             var sdʗ2 = sd;
-            bΔ3.Run(sd.name, (ж<testing.B> bΔ4) => {
+            bΔ3.Run(sd.name, [GoFunc("BenchmarkRuneCount.func2.1")] (ж<testing.B> bΔ4) => {
                 for (nint i = 0; i < (~bΔ4).N; i++) {
                     nint n = 0;
                     foreach ((_, _) in sdʗ2.data) {
@@ -191,15 +191,16 @@ public static void BenchmarkRuneCount(ж<testing.B> b) {
             });
         }
     });
-    b.Run(utf8RuneCountInStringˢ, (ж<testing.B> bΔ5) => {
+    b.Run(utf8RuneCountInStringˢ, [GoFunc("BenchmarkRuneCount.func3")] (ж<testing.B> bΔ5) => {
         foreach (var (_, vᴛ3) in range(stringdata)) {
             ref var sd = ref heap(new stringdataᴛ1(), out var Ꮡsd);
             sd = vᴛ3;
 
             var sdʗ3 = sd;
-            bΔ5.Run(sd.name, (ж<testing.B> bΔ6) => {
+            bΔ5.Run(sd.name, [GoFunc("BenchmarkRuneCount.func3.1")] (ж<testing.B> bΔ6) => {
                 for (nint i = 0; i < (~bΔ6).N; i++) {
-                    sinkInt += utf8.RuneCountInString(sdʗ3.data);
+                    var evalᴛ1 = utf8.RuneCountInString(sdʗ3.data);
+                    sinkInt += evalᴛ1;
                 }
             });
         }
@@ -215,13 +216,13 @@ internal static ref readonly @string range2ˢ => ref range2ˢᵇ;
 private static readonly @string range2ˢᵇ = "range2"u8;
 
 public static void BenchmarkRuneIterate(ж<testing.B> b) {
-    b.Run(rangeˢ, (ж<testing.B> bΔ1) => {
+    b.Run(rangeˢ, [GoFunc("BenchmarkRuneIterate.func1")] (ж<testing.B> bΔ1) => {
         foreach (var (_, vᴛ1) in range(stringdata)) {
             ref var sd = ref heap(new stringdataᴛ1(), out var Ꮡsd);
             sd = vᴛ1;
 
             var sdʗ1 = sd;
-            bΔ1.Run(sd.name, (ж<testing.B> bΔ2) => {
+            bΔ1.Run(sd.name, [GoFunc("BenchmarkRuneIterate.func1.1")] (ж<testing.B> bΔ2) => {
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     foreach ((_, _) in sdʗ1.data) {
                     }
@@ -229,13 +230,13 @@ public static void BenchmarkRuneIterate(ж<testing.B> b) {
             });
         }
     });
-    b.Run(range1ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(range1ˢ, [GoFunc("BenchmarkRuneIterate.func2")] (ж<testing.B> bΔ3) => {
         foreach (var (_, vᴛ2) in range(stringdata)) {
             ref var sd = ref heap(new stringdataᴛ1(), out var Ꮡsd);
             sd = vᴛ2;
 
             var sdʗ2 = sd;
-            bΔ3.Run(sd.name, (ж<testing.B> bΔ4) => {
+            bΔ3.Run(sd.name, [GoFunc("BenchmarkRuneIterate.func2.1")] (ж<testing.B> bΔ4) => {
                 for (nint i = 0; i < (~bΔ4).N; i++) {
                     foreach ((_, _) in sdʗ2.data) {
                     }
@@ -243,13 +244,13 @@ public static void BenchmarkRuneIterate(ж<testing.B> b) {
             });
         }
     });
-    b.Run(range2ˢ, (ж<testing.B> bΔ5) => {
+    b.Run(range2ˢ, [GoFunc("BenchmarkRuneIterate.func3")] (ж<testing.B> bΔ5) => {
         foreach (var (_, vᴛ3) in range(stringdata)) {
             ref var sd = ref heap(new stringdataᴛ1(), out var Ꮡsd);
             sd = vᴛ3;
 
             var sdʗ3 = sd;
-            bΔ5.Run(sd.name, (ж<testing.B> bΔ6) => {
+            bΔ5.Run(sd.name, [GoFunc("BenchmarkRuneIterate.func3.1")] (ж<testing.B> bΔ6) => {
                 for (nint i = 0; i < (~bΔ6).N; i++) {
                     foreach ((_, _) in sdʗ3.data) {
                     }
@@ -265,8 +266,8 @@ internal static readonly object notEqualˢ = (@string)"not equal"u8;
 public static void BenchmarkArrayEqual(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    var a1 = new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}.array();
-    var a2 = new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}.array();
+    var a1 = array<byte>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    var a2 = array<byte>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
     b.ResetTimer();
     for (nint i = 0; i < b.N; i++) {
         if (a1 != a2) {
@@ -318,7 +319,7 @@ public static void TestConcatTempString(ж<testing.T> t) {
     @string s = bytesˢ2;
     var b = slice<byte>(s);
     var bʗ1 = b;
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestConcatTempString.func1")] () => {
         if ("prefix "u8 + ((sstring)bʗ1) + " suffix"u8 != "prefix bytes suffix"u8) {
             t.Fatalf("strings are not equal: '%v' and '%v'", "prefix " + ((sstring)bʗ1) + " suffix", prefixBytesSuffixˢ);
         }
@@ -332,7 +333,7 @@ public static void TestCompareTempString(ж<testing.T> t) {
     @string s = strings.Repeat("x", sizeNoStack);
     var b = slice<byte>(s);
     var bʗ1 = b;
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestCompareTempString.func1")] () => {
         if (((sstring)bʗ1) != s) {
             t.Fatalf("strings are not equal: '%v' and '%v'", (@string)bʗ1, s);
         }
@@ -365,7 +366,7 @@ public static void TestStringIndexHaystack(ж<testing.T> t) {
     var haystack = slice<byte>("hello"u8);
     @string needle = "ll";
     var haystackʗ1 = haystack;
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestStringIndexHaystack.func1")] () => {
         if (strings.Index((@string)haystackʗ1, needle) != 2) {
             t.Fatalf("needle not found");
         }
@@ -380,7 +381,7 @@ public static void TestStringIndexNeedle(ж<testing.T> t) {
     @string haystack = helloˢ;
     var needle = slice<byte>("ll"u8);
     var needleʗ1 = needle;
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestStringIndexNeedle.func1")] () => {
         if (strings.Index(haystack, (@string)needleʗ1) != 2) {
             t.Fatalf("needle not found");
         }
@@ -432,7 +433,7 @@ public static void TestIntString(ж<testing.T> t) {
 
 public static void TestIntStringAllocs(ж<testing.T> t) {
     var unknown = (rune)'0';
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestIntStringAllocs.func1")] () => {
         @string s1 = (@string)unknown;
         @string s2 = (@string)(unknown + 1);
         if (s1 == s2) {
@@ -446,7 +447,7 @@ public static void TestIntStringAllocs(ж<testing.T> t) {
 
 public static void TestRangeStringCast(ж<testing.T> t) {
     @string s = strings.Repeat("x", sizeNoStack);
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestRangeStringCast.func1")] () => {
         foreach (var (i, c) in range(slice<byte>(s))) {
             if (c != s[i]) {
                 t.Fatalf("want '%c' at pos %v, got '%c'", s[i], i, c);

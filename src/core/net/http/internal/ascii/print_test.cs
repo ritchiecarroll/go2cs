@@ -44,7 +44,7 @@ public static void TestEqualFold(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestEqualFold.func1")] (ж<testing.T> tΔ1) => {
             var got = EqualFold(ttʗ1.a, ttʗ1.b); if (got != ttʗ1.want) {
                 tΔ1.Errorf("AsciiEqualFold(%q,%q): got %v want %v", ttʗ1.a, ttʗ1.b, got, ttʗ1.want);
             }
@@ -100,7 +100,7 @@ public static void TestIsPrint(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestIsPrint.func1")] (ж<testing.T> tΔ1) => {
             var got = IsPrint(ttʗ1.@in); if (got != ttʗ1.want) {
                 tΔ1.Errorf("IsASCIIPrint(%q): got %v want %v", ttʗ1.@in, got, ttʗ1.want);
             }

@@ -121,7 +121,7 @@ internal partial struct TestSummarizeTasksTrace_task /*dyn*/ {
 
 public static void TestSummarizeTasksTrace(ж<testing.T> t) {
     var summaries = summarizeTraceTest(t, testdataTestsGo122ˢ2).Tasks;
-    ж<Δtrace.TaskID> parent(Δtrace.TaskID id) {
+    [GoFunc("TestSummarizeTasksTrace.func1")] ж<Δtrace.TaskID> parent(Δtrace.TaskID id) {
         var p = @new<Δtrace.TaskID>();
         p.Value = id;
         return p;
@@ -241,8 +241,10 @@ public static void TestSummarizeTasksTrace(ж<testing.T> t) {
             t.Errorf("wanted %d logs for task %d, got %d logs instead", len(want.logs), id, len(summary.Logs));
         } else {
             foreach (var i in range(len(want.logs))) {
-                if (want.logs[i] != summary.Logs[i].Log()) {
-                    t.Errorf("log mismatch: want %#v, got %#v", want.logs[i], summary.Logs[i].Log());
+                var evalᴛ1 = summary.Logs[i].Log();
+                if (want.logs[i] != evalᴛ1) {
+                    var evalᴛ2 = summary.Logs[i].Log();
+                    t.Errorf("log mismatch: want %#v, got %#v", want.logs[i], evalᴛ2);
                 }
             }
         }

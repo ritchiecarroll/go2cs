@@ -45,36 +45,26 @@ public static void TestSemaHandoff(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object gomaxprocs1ˢ2 = (@string)"GOMAXPROCS <= 1"u8;
 
-public static void TestSemaHandoff1(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (GOMAXPROCS(-1) <= 1) {
-            t.Skip(gomaxprocs1ˢ2);
-        }
-        defer(GOMAXPROCS, GOMAXPROCS(-1), ref ᒐ);
-        GOMAXPROCS(1);
-        TestSemaHandoff(t);
+public static void TestSemaHandoff1(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (GOMAXPROCS(-1) <= 1) {
+        t.Skip(gomaxprocs1ˢ2);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(GOMAXPROCS, GOMAXPROCS(-1), ref ᒐ);
+    GOMAXPROCS(1);
+    TestSemaHandoff(t);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object gomaxprocs2ˢ = (@string)"GOMAXPROCS <= 2"u8;
 
-public static void TestSemaHandoff2(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (GOMAXPROCS(-1) <= 2) {
-            t.Skip(gomaxprocs2ˢ);
-        }
-        defer(GOMAXPROCS, GOMAXPROCS(-1), ref ᒐ);
-        GOMAXPROCS(2);
-        TestSemaHandoff(t);
+public static void TestSemaHandoff2(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (GOMAXPROCS(-1) <= 2) {
+        t.Skip(gomaxprocs2ˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(GOMAXPROCS, GOMAXPROCS(-1), ref ᒐ);
+    GOMAXPROCS(2);
+    TestSemaHandoff(t);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static partial bool testSemaHandoff() {
     ref var sema = ref heap(new uint32(), out var Ꮡsema);
@@ -89,42 +79,32 @@ internal static partial bool testSemaHandoff() {
     for (nint i = 0; i < GOMAXPROCS(-1); i++) {
         Ꮡwg.Add(1);
         var doneʗ1 = done;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (;;) {
-                    var doneᴛ1 = doneʗ1;
-                    switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                    case 0 when doneᴛ1.ꟷᐳ(out _): {
-                        return;
-                    }
-                    default: {
-                        break;
-                    }}
-                    Gosched();
+        goǃ([GoFunc("testSemaHandoff.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (;;) {
+                var doneᴛ1 = doneʗ1;
+                switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+                case 0 when doneᴛ1.ꟷᐳ(out _): {
+                    return;
                 }
+                default: {
+                    break;
+                }}
+                Gosched();
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 
     Ꮡwg.Add(1);
     var doneʗ2 = done;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            runtime_internal_test_package.Semacquire(Ꮡsema);
-            atomic.CompareAndSwapUint32(Ꮡres, 0, 1);
+    goǃ([GoFunc("testSemaHandoff.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        runtime_internal_test_package.Semacquire(Ꮡsema);
+        atomic.CompareAndSwapUint32(Ꮡres, 0, 1);
 
-            runtime_internal_test_package.Semrelease1(Ꮡsema, true, 0);
-            close(doneʗ2);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        runtime_internal_test_package.Semrelease1(Ꮡsema, true, 0);
+        close(doneʗ2);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     while (runtime_internal_test_package.SemNwait(Ꮡsema) == 0) {
         Gosched(); // wait for goroutine to block in Semacquire
     }
@@ -145,7 +125,7 @@ internal static readonly object failedToDequeueˢ = (@string)"failed to dequeue"
 
 public static void BenchmarkSemTable(ж<testing.B> b) {
     foreach (var (_, n) in range(slice<nint>([1000, 2000, 4000, 8000]))) {
-        b.Run(fmt.Sprintf("OneAddrCollision/n=%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("OneAddrCollision/n=%d"u8, n), [GoFunc("BenchmarkSemTable.func1")] (ж<testing.B> bΔ1) => {
             var tab = runtime_internal_test_package.Escape(@new<global::go.runtime_internal_test_package.SemTable>());
             var u = new slice<uint32>(runtime_internal_test_package.SemTableSize + 1);
 
@@ -184,7 +164,7 @@ public static void BenchmarkSemTable(ж<testing.B> b) {
                 }
             }
         });
-        b.Run(fmt.Sprintf("ManyAddrCollision/n=%d"u8, n), (ж<testing.B> bΔ2) => {
+        b.Run(fmt.Sprintf("ManyAddrCollision/n=%d"u8, n), [GoFunc("BenchmarkSemTable.func2")] (ж<testing.B> bΔ2) => {
             var tab = runtime_internal_test_package.Escape(@new<global::go.runtime_internal_test_package.SemTable>());
             var u = new slice<uint32>(n * (nint)runtime_internal_test_package.SemTableSize);
 

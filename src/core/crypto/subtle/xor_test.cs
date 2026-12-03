@@ -89,17 +89,17 @@ internal static ref readonly @string subtleXORBytesInvalidˢ => ref subtleXORByt
 private static readonly @string subtleXORBytesInvalidˢᵇ = "subtle.XORBytes: invalid overlap"u8;
 
 public static void TestXorBytesPanic(ж<testing.T> t) {
-    mustPanic(t, subtleXORBytesDstTooˢ, () => {
+    mustPanic(t, subtleXORBytesDstTooˢ, [GoFunc("TestXorBytesPanic.func1")] () => {
         XORBytes(default, new slice<byte>(1), new slice<byte>(1));
     });
-    mustPanic(t, subtleXORBytesDstTooˢ, () => {
+    mustPanic(t, subtleXORBytesDstTooˢ, [GoFunc("TestXorBytesPanic.func2")] () => {
         XORBytes(new slice<byte>(1), new slice<byte>(2), new slice<byte>(3));
     });
-    mustPanic(t, subtleXORBytesInvalidˢ, () => {
+    mustPanic(t, subtleXORBytesInvalidˢ, [GoFunc("TestXorBytesPanic.func3")] () => {
         var x = new slice<byte>(3);
         XORBytes(x, x[1..], new slice<byte>(2));
     });
-    mustPanic(t, subtleXORBytesInvalidˢ, () => {
+    mustPanic(t, subtleXORBytesInvalidˢ, [GoFunc("TestXorBytesPanic.func4")] () => {
         var x = new slice<byte>(3);
         XORBytes(x, new slice<byte>(2), x[1..]);
     });
@@ -114,7 +114,7 @@ public static void BenchmarkXORBytes(ж<testing.B> b) {
         var data0ʗ1 = data0;
         var data1ʗ1 = data1;
         var dstʗ1 = dst;
-        b.Run(fmt.Sprintf("%dBytes"u8, size), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%dBytes"u8, size), [GoFunc("BenchmarkXORBytes.func1")] (ж<testing.B> bΔ1) => {
             var s0 = data0ʗ1.slice(0, (nint)(size));
             var s1 = data1ʗ1.slice(0, (nint)(size));
             bΔ1.SetBytes((int64)size);
@@ -136,7 +136,7 @@ public static void BenchmarkXORBytesAlignment(ж<testing.B> b) {
             var data0ʗ1 = data0;
             var data1ʗ1 = data1;
             var dstʗ1 = dst;
-            b.Run(fmt.Sprintf("%dBytes%dOffset"u8, size, offset), (ж<testing.B> bΔ1) => {
+            b.Run(fmt.Sprintf("%dBytes%dOffset"u8, size, offset), [GoFunc("BenchmarkXORBytesAlignment.func1")] (ж<testing.B> bΔ1) => {
                 var d = dstʗ1.slice((nint)(offset), (nint)(offset + size));
                 var s0 = data0ʗ1.slice((nint)(offset), (nint)(offset + size));
                 var s1 = data1ʗ1.slice((nint)(offset), (nint)(offset + size));
@@ -149,34 +149,29 @@ public static void BenchmarkXORBytesAlignment(ж<testing.B> b) {
     }
 }
 
-internal static void mustPanic(ж<testing.T> t, @string expected, Action f) {
-    GoFrame ᒐ = default;
-    try {
+internal static void mustPanic(ж<testing.T> t, @string expected, Action f) { GoFrame ᒐ = default; try {
+    t.Helper();
+    defer([GoFunc("mustPanic.func1")] () => {
         t.Helper();
-        defer(() => {
-            t.Helper();
-            var switchᴛ1 = recover();
-            switch (switchᴛ1.type()) {
-            case null: {
-                t.Errorf("expected panic(%q), but did not panic", expected);
-                break;
+        var switchᴛ1 = recover();
+        switch (switchᴛ1.type()) {
+        case null: {
+            t.Errorf("expected panic(%q), but did not panic", expected);
+            break;
+        }
+        case @string msg: {
+            if (msg != expected) {
+                t.Errorf("expected panic(%q), but got panic(%q)", expected, msg);
             }
-            case @string msg: {
-                if (msg != expected) {
-                    t.Errorf("expected panic(%q), but got panic(%q)", expected, msg);
-                }
-                break;
-            }
-            default: {
-                var msg = switchᴛ1;
-                t.Errorf("expected panic(%q), but got panic(%T%v)", expected, msg, msg);
-                break;
-            }}
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            break;
+        }
+        default: {
+            var msg = switchᴛ1;
+            t.Errorf("expected panic(%q), but got panic(%T%v)", expected, msg, msg);
+            break;
+        }}
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end subtle_test_package

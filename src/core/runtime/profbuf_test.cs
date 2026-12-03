@@ -45,11 +45,11 @@ private static readonly @string bothWraparoundˢᵇ = "BothWraparound"u8;
 public static void TestProfBuf(ж<testing.T> t) {
     UntypedInt hdrSize = 2;
 
-    void write(ж<testing.T> tΔ1, ж<global::go.runtime_internal_test_package.ProfBuf> b, @unsafe.Pointer tagʗp, int64 now, slice<uint64> hdr, slice<uintptr> stk) {
+    [GoFunc("TestProfBuf.func1")] void write(ж<testing.T> tΔ1, ж<global::go.runtime_internal_test_package.ProfBuf> b, @unsafe.Pointer tagʗp, int64 now, slice<uint64> hdr, slice<uintptr> stk) {
         ref var tag = ref heap(tagʗp, out var Ꮡtag);
         b.Write(Ꮡtag, now, hdr, stk);
     }
-    void read(ж<testing.T> tΔ2, ж<global::go.runtime_internal_test_package.ProfBuf> b, slice<uint64> data, slice<@unsafe.Pointer> tags) {
+    [GoFunc("TestProfBuf.func2")] void read(ж<testing.T> tΔ2, ж<global::go.runtime_internal_test_package.ProfBuf> b, slice<uint64> data, slice<@unsafe.Pointer> tags) {
         var (rdata, rtags, eof) = b.Read(runtime_internal_test_package.ProfBufNonBlocking);
         if (!slices.Equal<slice<uint64>, uint64>(rdata, data) || !slices.Equal<slice<@unsafe.Pointer>, @unsafe.Pointer>(rtags, tags)) {
             tΔ2.Fatalf("unexpected profile read:\nhave data %#x\nwant data %#x\nhave tags %#x\nwant tags %#x", rdata, data, rtags, tags);
@@ -58,12 +58,12 @@ public static void TestProfBuf(ж<testing.T> t) {
             tΔ2.Fatalf("unexpected eof");
         }
     }
-    [MethodImpl(MethodImplOptions.NoInlining)] Action readBlock(ж<testing.T> tΔ3, ж<global::go.runtime_internal_test_package.ProfBuf> b, slice<uint64> data, slice<@unsafe.Pointer> tags) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestProfBuf.func3")] Action readBlock(ж<testing.T> tΔ3, ж<global::go.runtime_internal_test_package.ProfBuf> b, slice<uint64> data, slice<@unsafe.Pointer> tags) {
         var c = new channel<nint>(0);
         var cʗ1 = c;
         var dataʗ1 = data;
         var tagsʗ1 = tags;
-        goǃ(() => {
+        goǃ([GoFunc("TestProfBuf.func3.1")] () => {
             var eof = dataʗ1 == nil;
             var (rdata, rtags, reof) = b.Read(runtime_internal_test_package.ProfBufBlocking);
             if (!slices.Equal<slice<uint64>, uint64>(rdata, dataʗ1) || !slices.Equal<slice<@unsafe.Pointer>, @unsafe.Pointer>(rtags, tagsʗ1) || reof != eof) {
@@ -74,11 +74,11 @@ public static void TestProfBuf(ж<testing.T> t) {
         });
         time.Sleep(10 * time.Millisecond); // let goroutine run and block
         var cʗ2 = c;
-        return () => {
+        return [GoFunc("TestProfBuf.func3.2")] () => {
             ᐸꟷ(cʗ2);
         };
     }
-    void readEOF(ж<testing.T> tΔ4, ж<global::go.runtime_internal_test_package.ProfBuf> b) {
+    [GoFunc("TestProfBuf.func4")] void readEOF(ж<testing.T> tΔ4, ж<global::go.runtime_internal_test_package.ProfBuf> b) {
         var (rdata, rtags, eof) = b.Read(runtime_internal_test_package.ProfBufBlocking);
         if (rdata != nil || rtags != nil || !eof) {
             tΔ4.Errorf("unexpected profile read: %#x, %#x, eof=%v; want nil, nil, eof=true", rdata, rtags, eof);
@@ -95,7 +95,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ1 = myTags;
     var readʗ1 = read;
     var writeʗ1 = write;
-    t.Run(basicWriteReadˢ, (ж<testing.T> tΔ5) => {
+    t.Run(basicWriteReadˢ, [GoFunc("TestProfBuf.func5")] (ж<testing.T> tΔ5) => {
         var b = runtime_internal_test_package.NewProfBuf(2, 11, 1);
         writeʗ1(tΔ5, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ1, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
         readʗ1(tΔ5, b, [10, 1, 2, 3, 4, 5, 6, 7, 8, 9], [@unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ1, 0))]);
@@ -107,7 +107,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ2 = myTags;
     var readʗ2 = read;
     var writeʗ2 = write;
-    t.Run(readManyˢ, (ж<testing.T> tΔ6) => {
+    t.Run(readManyˢ, [GoFunc("TestProfBuf.func6")] (ж<testing.T> tΔ6) => {
         var b = runtime_internal_test_package.NewProfBuf(2, 50, 50);
         writeʗ2(tΔ6, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ2, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
         writeʗ2(tΔ6, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ2, 2)), 99, [101, 102], [201, 202, 203, 204]);
@@ -118,7 +118,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ3 = myTags;
     var readʗ3 = read;
     var writeʗ3 = write;
-    t.Run(readManyShortDataˢ, (ж<testing.T> tΔ7) => {
+    t.Run(readManyShortDataˢ, [GoFunc("TestProfBuf.func7")] (ж<testing.T> tΔ7) => {
         var b = runtime_internal_test_package.NewProfBuf(2, 50, 50);
         writeʗ3(tΔ7, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ3, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
         writeʗ3(tΔ7, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ3, 2)), 99, [101, 102], [201, 202, 203, 204]);
@@ -128,7 +128,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ4 = myTags;
     var readʗ4 = read;
     var writeʗ4 = write;
-    t.Run(readManyShortTagsˢ, (ж<testing.T> tΔ8) => {
+    t.Run(readManyShortTagsˢ, [GoFunc("TestProfBuf.func8")] (ж<testing.T> tΔ8) => {
         var b = runtime_internal_test_package.NewProfBuf(2, 50, 50);
         writeʗ4(tΔ8, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ4, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
         writeʗ4(tΔ8, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ4, 2)), 99, [101, 102], [201, 202, 203, 204]);
@@ -138,7 +138,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ5 = myTags;
     var readʗ5 = read;
     var writeʗ5 = write;
-    t.Run(readAfterOverflow1ˢ, (ж<testing.T> tΔ9) => {
+    t.Run(readAfterOverflow1ˢ, [GoFunc("TestProfBuf.func9")] (ж<testing.T> tΔ9) => {
         // overflow record synthesized by write
         var b = runtime_internal_test_package.NewProfBuf(2, 16, 5);
         writeʗ5(tΔ9, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ5, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);    // uses 10
@@ -157,7 +157,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ6 = myTags;
     var readʗ6 = read;
     var writeʗ6 = write;
-    t.Run(readAfterOverflow2ˢ, (ж<testing.T> tΔ10) => {
+    t.Run(readAfterOverflow2ˢ, [GoFunc("TestProfBuf.func10")] (ж<testing.T> tΔ10) => {
         // overflow record synthesized by read
         var b = runtime_internal_test_package.NewProfBuf(2, 16, 5);
         writeʗ6(tΔ10, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ6, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
@@ -175,7 +175,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ7 = myTags;
     var readʗ7 = read;
     var writeʗ7 = write;
-    t.Run(readAtEndAfterOverflowˢ, (ж<testing.T> tΔ11) => {
+    t.Run(readAtEndAfterOverflowˢ, [GoFunc("TestProfBuf.func11")] (ж<testing.T> tΔ11) => {
         var b = runtime_internal_test_package.NewProfBuf(2, 12, 5);
         writeʗ7(tΔ11, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ7, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
         writeʗ7(tΔ11, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ7, 2)), 99, [101, 102], [201, 202, 203, 204]);
@@ -192,7 +192,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var readBlockʗ1 = readBlock;
     var readEOFʗ1 = readEOF;
     var writeʗ8 = write;
-    t.Run(blockingWriteReadˢ, (ж<testing.T> tΔ12) => {
+    t.Run(blockingWriteReadˢ, [GoFunc("TestProfBuf.func12")] (ж<testing.T> tΔ12) => {
         var b = runtime_internal_test_package.NewProfBuf(2, 11, 1);
         var wait = readBlockʗ1(tΔ12, b, [10, 1, 2, 3, 4, 5, 6, 7, 8, 9], [@unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ8, 0))]);
         writeʗ8(tΔ12, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ8, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
@@ -212,7 +212,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ9 = myTags;
     var readʗ8 = read;
     var writeʗ9 = write;
-    t.Run(dataWraparoundˢ, (ж<testing.T> tΔ13) => {
+    t.Run(dataWraparoundˢ, [GoFunc("TestProfBuf.func13")] (ж<testing.T> tΔ13) => {
         var b = runtime_internal_test_package.NewProfBuf(2, 16, 1024);
         for (nint i = 0; i < 10; i++) {
             writeʗ9(tΔ13, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ9, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
@@ -224,7 +224,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ10 = myTags;
     var readʗ9 = read;
     var writeʗ10 = write;
-    t.Run(tagWraparoundˢ, (ж<testing.T> tΔ14) => {
+    t.Run(tagWraparoundˢ, [GoFunc("TestProfBuf.func14")] (ж<testing.T> tΔ14) => {
         var b = runtime_internal_test_package.NewProfBuf(2, 1024, 2);
         for (nint i = 0; i < 10; i++) {
             writeʗ10(tΔ14, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ10, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
@@ -236,7 +236,7 @@ public static void TestProfBuf(ж<testing.T> t) {
     var myTagsʗ11 = myTags;
     var readʗ10 = read;
     var writeʗ11 = write;
-    t.Run(bothWraparoundˢ, (ж<testing.T> tΔ15) => {
+    t.Run(bothWraparoundˢ, [GoFunc("TestProfBuf.func15")] (ж<testing.T> tΔ15) => {
         var b = runtime_internal_test_package.NewProfBuf(2, 16, 2);
         for (nint i = 0; i < 10; i++) {
             writeʗ11(tΔ15, b, @unsafe.Pointer.FromPinnedBox(Ꮡ(myTagsʗ11, 0)), 1, [2, 3], [4, 5, 6, 7, 8, 9]);
@@ -249,7 +249,7 @@ public static void TestProfBuf(ж<testing.T> t) {
 public static partial void TestProfBufDoubleWakeup(ж<testing.T> t) {
     var b = runtime_internal_test_package.NewProfBuf(2, 16, 2);
     var bʗ1 = b;
-    goǃ(() => {
+    goǃ([GoFunc("TestProfBufDoubleWakeup.func1")] () => {
         foreach (var _ᴛ1 in range(1000)) {
             bʗ1.Write(nil, 1, [5, 6], [7, 8]);
         }
@@ -277,7 +277,7 @@ public static void TestProfBufWakeup(ж<testing.T> t) {
     var b = runtime_internal_test_package.NewProfBuf(2, 16, 2);
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     var bʗ1 = b;
-    Ꮡwg.Go(() => {
+    Ꮡwg.Go([GoFunc("TestProfBufWakeup.func1")] () => {
         nint read = 0;
         for (;;) {
             var (rdata, _, eof) = bʗ1.Read(runtime_internal_test_package.ProfBufBlocking);

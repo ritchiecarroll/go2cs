@@ -471,16 +471,16 @@ internal static slice<float64> log2 = [
     3.118679457227342224364709e+00D
 ];
 internal static slice<array<float64>> modf = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{4.0000000000000000e+00D, 9.7901192488367350108546816e-01D}.array(),
-    new float64[]{7.0000000000000000e+00D, 7.3887247457810456552351752e-01D}.array(),
-    new float64[]{Copysign(0D, -1D), -2.7688005719200159404635997e-01D}.array(),
-    new float64[]{-5.0000000000000000e+00D, -1.060361827107492160848778e-02D}.array(),
-    new float64[]{9.0000000000000000e+00D, 6.3629370719841737980004837e-01D}.array(),
-    new float64[]{2.0000000000000000e+00D, 9.2637723924396464525443662e-01D}.array(),
-    new float64[]{5.0000000000000000e+00D, 2.2908343145930665230025625e-01D}.array(),
-    new float64[]{2.0000000000000000e+00D, 7.2793991043601025126008608e-01D}.array(),
-    new float64[]{1.0000000000000000e+00D, 8.2530809168085506044576505e-01D}.array(),
-    new float64[]{-8.0000000000000000e+00D, -6.8592476857560136238589621e-01D}.array()
+    array<float64>([4.0000000000000000e+00D, 9.7901192488367350108546816e-01D]),
+    array<float64>([7.0000000000000000e+00D, 7.3887247457810456552351752e-01D]),
+    array<float64>([Copysign(0D, -1D), -2.7688005719200159404635997e-01D]),
+    array<float64>([-5.0000000000000000e+00D, -1.060361827107492160848778e-02D]),
+    array<float64>([9.0000000000000000e+00D, 6.3629370719841737980004837e-01D]),
+    array<float64>([2.0000000000000000e+00D, 9.2637723924396464525443662e-01D]),
+    array<float64>([5.0000000000000000e+00D, 2.2908343145930665230025625e-01D]),
+    array<float64>([2.0000000000000000e+00D, 7.2793991043601025126008608e-01D]),
+    array<float64>([1.0000000000000000e+00D, 8.2530809168085506044576505e-01D]),
+    array<float64>([-8.0000000000000000e+00D, -6.8592476857560136238589621e-01D])
 }.slice(), 2);
 internal static slice<float32> nextafter32 = [
     4.979012489318848e+00F,
@@ -800,43 +800,43 @@ internal static slice<float64> atanhSC = slice<float64>([
     NaN()
 ]);
 internal static slice<array<float64>> vfatan2SC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{Inf(-1), Inf(-1)}.array(),
-    new float64[]{Inf(-1), -Pi}.array(),
-    new float64[]{Inf(-1), 0D}.array(),
-    new float64[]{Inf(-1), +Pi}.array(),
-    new float64[]{Inf(-1), Inf(1)}.array(),
-    new float64[]{Inf(-1), NaN()}.array(),
-    new float64[]{-Pi, Inf(-1)}.array(),
-    new float64[]{-Pi, 0D}.array(),
-    new float64[]{-Pi, Inf(1)}.array(),
-    new float64[]{-Pi, NaN()}.array(),
-    new float64[]{Copysign(0D, -1D), Inf(-1)}.array(),
-    new float64[]{Copysign(0D, -1D), -Pi}.array(),
-    new float64[]{Copysign(0D, -1D), Copysign(0D, -1D)}.array(),
-    new float64[]{Copysign(0D, -1D), 0D}.array(),
-    new float64[]{Copysign(0D, -1D), +Pi}.array(),
-    new float64[]{Copysign(0D, -1D), Inf(1)}.array(),
-    new float64[]{Copysign(0D, -1D), NaN()}.array(),
-    new float64[]{0D, Inf(-1)}.array(),
-    new float64[]{0D, -Pi}.array(),
-    new float64[]{0D, Copysign(0D, -1D)}.array(),
-    new float64[]{0D, 0D}.array(),
-    new float64[]{0D, +Pi}.array(),
-    new float64[]{0D, Inf(1)}.array(),
-    new float64[]{0D, NaN()}.array(),
-    new float64[]{+Pi, Inf(-1)}.array(),
-    new float64[]{+Pi, 0D}.array(),
-    new float64[]{+Pi, Inf(1)}.array(),
-    new float64[]{1.0D, Inf(1)}.array(),
-    new float64[]{-1.0D, Inf(1)}.array(),
-    new float64[]{+Pi, NaN()}.array(),
-    new float64[]{Inf(1), Inf(-1)}.array(),
-    new float64[]{Inf(1), -Pi}.array(),
-    new float64[]{Inf(1), 0D}.array(),
-    new float64[]{Inf(1), +Pi}.array(),
-    new float64[]{Inf(1), Inf(1)}.array(),
-    new float64[]{Inf(1), NaN()}.array(),
-    new float64[]{NaN(), NaN()}.array()
+    array<float64>([Inf(-1), Inf(-1)]),
+    array<float64>([Inf(-1), -Pi]),
+    array<float64>([Inf(-1), 0D]),
+    array<float64>([Inf(-1), +Pi]),
+    array<float64>([Inf(-1), Inf(1)]),
+    array<float64>([Inf(-1), NaN()]),
+    array<float64>([-Pi, Inf(-1)]),
+    array<float64>([-Pi, 0D]),
+    array<float64>([-Pi, Inf(1)]),
+    array<float64>([-Pi, NaN()]),
+    array<float64>([Copysign(0D, -1D), Inf(-1)]),
+    array<float64>([Copysign(0D, -1D), -Pi]),
+    array<float64>([Copysign(0D, -1D), Copysign(0D, -1D)]),
+    array<float64>([Copysign(0D, -1D), 0D]),
+    array<float64>([Copysign(0D, -1D), +Pi]),
+    array<float64>([Copysign(0D, -1D), Inf(1)]),
+    array<float64>([Copysign(0D, -1D), NaN()]),
+    array<float64>([0D, Inf(-1)]),
+    array<float64>([0D, -Pi]),
+    array<float64>([0D, Copysign(0D, -1D)]),
+    array<float64>([0D, 0D]),
+    array<float64>([0D, +Pi]),
+    array<float64>([0D, Inf(1)]),
+    array<float64>([0D, NaN()]),
+    array<float64>([+Pi, Inf(-1)]),
+    array<float64>([+Pi, 0D]),
+    array<float64>([+Pi, Inf(1)]),
+    array<float64>([1.0D, Inf(1)]),
+    array<float64>([-1.0D, Inf(1)]),
+    array<float64>([+Pi, NaN()]),
+    array<float64>([Inf(1), Inf(-1)]),
+    array<float64>([Inf(1), -Pi]),
+    array<float64>([Inf(1), 0D]),
+    array<float64>([Inf(1), +Pi]),
+    array<float64>([Inf(1), Inf(1)]),
+    array<float64>([Inf(1), NaN()]),
+    array<float64>([NaN(), NaN()])
 }.slice(), 2);
 internal static slice<float64> atan2SC = slice<float64>([
     -3D * Pi / 4D,     // atan2(-Inf, -Inf)
@@ -1142,39 +1142,39 @@ internal static slice<float64> fabsSC = slice<float64>([
 ]);
 
 internal static slice<array<float64>> vffdimSC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{Inf(-1), Inf(-1)}.array(),
-    new float64[]{Inf(-1), Inf(1)}.array(),
-    new float64[]{Inf(-1), NaN()}.array(),
-    new float64[]{Copysign(0D, -1D), Copysign(0D, -1D)}.array(),
-    new float64[]{Copysign(0D, -1D), 0D}.array(),
-    new float64[]{0D, Copysign(0D, -1D)}.array(),
-    new float64[]{0D, 0D}.array(),
-    new float64[]{Inf(1), Inf(-1)}.array(),
-    new float64[]{Inf(1), Inf(1)}.array(),
-    new float64[]{Inf(1), NaN()}.array(),
-    new float64[]{NaN(), Inf(-1)}.array(),
-    new float64[]{NaN(), Copysign(0D, -1D)}.array(),
-    new float64[]{NaN(), 0D}.array(),
-    new float64[]{NaN(), Inf(1)}.array(),
-    new float64[]{NaN(), NaN()}.array()
+    array<float64>([Inf(-1), Inf(-1)]),
+    array<float64>([Inf(-1), Inf(1)]),
+    array<float64>([Inf(-1), NaN()]),
+    array<float64>([Copysign(0D, -1D), Copysign(0D, -1D)]),
+    array<float64>([Copysign(0D, -1D), 0D]),
+    array<float64>([0D, Copysign(0D, -1D)]),
+    array<float64>([0D, 0D]),
+    array<float64>([Inf(1), Inf(-1)]),
+    array<float64>([Inf(1), Inf(1)]),
+    array<float64>([Inf(1), NaN()]),
+    array<float64>([NaN(), Inf(-1)]),
+    array<float64>([NaN(), Copysign(0D, -1D)]),
+    array<float64>([NaN(), 0D]),
+    array<float64>([NaN(), Inf(1)]),
+    array<float64>([NaN(), NaN()])
 }.slice(), 2);
 internal static float64 nan = Float64frombits(0xFFF8000000000000UL); // SSE2 DIVSD 0/0
 internal static slice<array<float64>> vffdim2SC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{Inf(-1), Inf(-1)}.array(),
-    new float64[]{Inf(-1), Inf(1)}.array(),
-    new float64[]{Inf(-1), nan}.array(),
-    new float64[]{Copysign(0D, -1D), Copysign(0D, -1D)}.array(),
-    new float64[]{Copysign(0D, -1D), 0D}.array(),
-    new float64[]{0D, Copysign(0D, -1D)}.array(),
-    new float64[]{0D, 0D}.array(),
-    new float64[]{Inf(1), Inf(-1)}.array(),
-    new float64[]{Inf(1), Inf(1)}.array(),
-    new float64[]{Inf(1), nan}.array(),
-    new float64[]{nan, Inf(-1)}.array(),
-    new float64[]{nan, Copysign(0D, -1D)}.array(),
-    new float64[]{nan, 0D}.array(),
-    new float64[]{nan, Inf(1)}.array(),
-    new float64[]{nan, nan}.array()
+    array<float64>([Inf(-1), Inf(-1)]),
+    array<float64>([Inf(-1), Inf(1)]),
+    array<float64>([Inf(-1), nan]),
+    array<float64>([Copysign(0D, -1D), Copysign(0D, -1D)]),
+    array<float64>([Copysign(0D, -1D), 0D]),
+    array<float64>([0D, Copysign(0D, -1D)]),
+    array<float64>([0D, 0D]),
+    array<float64>([Inf(1), Inf(-1)]),
+    array<float64>([Inf(1), Inf(1)]),
+    array<float64>([Inf(1), nan]),
+    array<float64>([nan, Inf(-1)]),
+    array<float64>([nan, Copysign(0D, -1D)]),
+    array<float64>([nan, 0D]),
+    array<float64>([nan, Inf(1)]),
+    array<float64>([nan, nan])
 }.slice(), 2);
 internal static slice<float64> fdimSC = slice<float64>([
     NaN(),
@@ -1229,40 +1229,40 @@ internal static slice<float64> fminSC = slice<float64>([
 ]);
 
 internal static slice<array<float64>> vffmodSC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{Inf(-1), Inf(-1)}.array(),
-    new float64[]{Inf(-1), -Pi}.array(),
-    new float64[]{Inf(-1), 0D}.array(),
-    new float64[]{Inf(-1), Pi}.array(),
-    new float64[]{Inf(-1), Inf(1)}.array(),
-    new float64[]{Inf(-1), NaN()}.array(),
-    new float64[]{-Pi, Inf(-1)}.array(),
-    new float64[]{-Pi, 0D}.array(),
-    new float64[]{-Pi, Inf(1)}.array(),
-    new float64[]{-Pi, NaN()}.array(),
-    new float64[]{Copysign(0D, -1D), Inf(-1)}.array(),
-    new float64[]{Copysign(0D, -1D), 0D}.array(),
-    new float64[]{Copysign(0D, -1D), Inf(1)}.array(),
-    new float64[]{Copysign(0D, -1D), NaN()}.array(),
-    new float64[]{0D, Inf(-1)}.array(),
-    new float64[]{0D, 0D}.array(),
-    new float64[]{0D, Inf(1)}.array(),
-    new float64[]{0D, NaN()}.array(),
-    new float64[]{Pi, Inf(-1)}.array(),
-    new float64[]{Pi, 0D}.array(),
-    new float64[]{Pi, Inf(1)}.array(),
-    new float64[]{Pi, NaN()}.array(),
-    new float64[]{Inf(1), Inf(-1)}.array(),
-    new float64[]{Inf(1), -Pi}.array(),
-    new float64[]{Inf(1), 0D}.array(),
-    new float64[]{Inf(1), Pi}.array(),
-    new float64[]{Inf(1), Inf(1)}.array(),
-    new float64[]{Inf(1), NaN()}.array(),
-    new float64[]{NaN(), Inf(-1)}.array(),
-    new float64[]{NaN(), -Pi}.array(),
-    new float64[]{NaN(), 0D}.array(),
-    new float64[]{NaN(), Pi}.array(),
-    new float64[]{NaN(), Inf(1)}.array(),
-    new float64[]{NaN(), NaN()}.array()
+    array<float64>([Inf(-1), Inf(-1)]),
+    array<float64>([Inf(-1), -Pi]),
+    array<float64>([Inf(-1), 0D]),
+    array<float64>([Inf(-1), Pi]),
+    array<float64>([Inf(-1), Inf(1)]),
+    array<float64>([Inf(-1), NaN()]),
+    array<float64>([-Pi, Inf(-1)]),
+    array<float64>([-Pi, 0D]),
+    array<float64>([-Pi, Inf(1)]),
+    array<float64>([-Pi, NaN()]),
+    array<float64>([Copysign(0D, -1D), Inf(-1)]),
+    array<float64>([Copysign(0D, -1D), 0D]),
+    array<float64>([Copysign(0D, -1D), Inf(1)]),
+    array<float64>([Copysign(0D, -1D), NaN()]),
+    array<float64>([0D, Inf(-1)]),
+    array<float64>([0D, 0D]),
+    array<float64>([0D, Inf(1)]),
+    array<float64>([0D, NaN()]),
+    array<float64>([Pi, Inf(-1)]),
+    array<float64>([Pi, 0D]),
+    array<float64>([Pi, Inf(1)]),
+    array<float64>([Pi, NaN()]),
+    array<float64>([Inf(1), Inf(-1)]),
+    array<float64>([Inf(1), -Pi]),
+    array<float64>([Inf(1), 0D]),
+    array<float64>([Inf(1), Pi]),
+    array<float64>([Inf(1), Inf(1)]),
+    array<float64>([Inf(1), NaN()]),
+    array<float64>([NaN(), Inf(-1)]),
+    array<float64>([NaN(), -Pi]),
+    array<float64>([NaN(), 0D]),
+    array<float64>([NaN(), Pi]),
+    array<float64>([NaN(), Inf(1)]),
+    array<float64>([NaN(), NaN()])
 }.slice(), 2);
 internal static slice<float64> fmodSC = slice<float64>([
     NaN(),             // fmod(-Inf, -Inf)
@@ -1317,17 +1317,17 @@ internal static slice<fi> frexpSC = slice<fi>([
 ]);
 
 internal static slice<array<float64>> vfgamma = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{Inf(1), Inf(1)}.array(),
-    new float64[]{Inf(-1), NaN()}.array(),
-    new float64[]{0D, Inf(1)}.array(),
-    new float64[]{Copysign(0D, -1D), Inf(-1)}.array(),
-    new float64[]{NaN(), NaN()}.array(),
-    new float64[]{-1D, NaN()}.array(),
-    new float64[]{-2D, NaN()}.array(),
-    new float64[]{-3D, NaN()}.array(),
-    new float64[]{-1e16D, NaN()}.array(),
-    new float64[]{-1e300D, NaN()}.array(),
-    new float64[]{1.7e308D, Inf(1)}.array(),
+    array<float64>([Inf(1), Inf(1)]),
+    array<float64>([Inf(-1), NaN()]),
+    array<float64>([0D, Inf(1)]),
+    array<float64>([Copysign(0D, -1D), Inf(-1)]),
+    array<float64>([NaN(), NaN()]),
+    array<float64>([-1D, NaN()]),
+    array<float64>([-2D, NaN()]),
+    array<float64>([-3D, NaN()]),
+    array<float64>([-1e16D, NaN()]),
+    array<float64>([-1e300D, NaN()]),
+    array<float64>([1.7e308D, Inf(1)]),
 
     // Test inputs inspired by Python test suite.
     // Outputs computed at high precision by PARI/GP.
@@ -1338,88 +1338,88 @@ internal static slice<array<float64>> vfgamma = GoReflect.WithElemDims(new array
     // gamma(-2.0000000000000004) = -1249999999999999.5386078562728167651513, while
     // gamma(-2.00000000000000044408920985626161695) = -1125899906826907.2044875028130093136826.
     // Thus the table lists -1.1258999068426235e+15 as the answer.
-    new float64[]{0.5D, 1.772453850905516D}.array(),
-    new float64[]{1.5D, 0.886226925452758D}.array(),
-    new float64[]{2.5D, 1.329340388179137D}.array(),
-    new float64[]{3.5D, 3.3233509704478426D}.array(),
-    new float64[]{-0.5D, -3.544907701811032D}.array(),
-    new float64[]{-1.5D, 2.363271801207355D}.array(),
-    new float64[]{-2.5D, -0.9453087204829419D}.array(),
-    new float64[]{-3.5D, 0.2700882058522691D}.array(),
-    new float64[]{0.1D, 9.51350769866873D}.array(),
-    new float64[]{0.01D, 99.4325851191506D}.array(),
-    new float64[]{1e-08D, 9.999999942278434e+07D}.array(),
-    new float64[]{1e-16D, 1e+16D}.array(),
-    new float64[]{0.001D, 999.4237724845955D}.array(),
-    new float64[]{1e-16D, 1e+16D}.array(),
-    new float64[]{1e-308D, 1e+308D}.array(),
-    new float64[]{5.6e-309D, 1.7857142857142864e+308D}.array(),
-    new float64[]{5.5e-309D, Inf(1)}.array(),
-    new float64[]{1e-309D, Inf(1)}.array(),
-    new float64[]{1e-323D, Inf(1)}.array(),
-    new float64[]{5e-324D, Inf(1)}.array(),
-    new float64[]{-0.1D, -10.686287021193193D}.array(),
-    new float64[]{-0.01D, -100.58719796441078D}.array(),
-    new float64[]{-1e-08D, -1.0000000057721567e+08D}.array(),
-    new float64[]{-1e-16D, -1e+16D}.array(),
-    new float64[]{-0.001D, -1000.5782056293586D}.array(),
-    new float64[]{-1e-16D, -1e+16D}.array(),
-    new float64[]{-1e-308D, -1e+308D}.array(),
-    new float64[]{-5.6e-309D, -1.7857142857142864e+308D}.array(),
-    new float64[]{-5.5e-309D, Inf(-1)}.array(),
-    new float64[]{-1e-309D, Inf(-1)}.array(),
-    new float64[]{-1e-323D, Inf(-1)}.array(),
-    new float64[]{-5e-324D, Inf(-1)}.array(),
-    new float64[]{-0.9999999999999999D, -9.007199254740992e+15D}.array(),
-    new float64[]{-1.0000000000000002D, 4.5035996273704955e+15D}.array(),
-    new float64[]{-1.9999999999999998D, 2.2517998136852485e+15D}.array(),
-    new float64[]{-2.0000000000000004D, -1.1258999068426235e+15D}.array(),
-    new float64[]{-100.00000000000001D, -7.540083334883109e-145D}.array(),
-    new float64[]{-99.99999999999999D, 7.540083334884096e-145D}.array(),
-    new float64[]{17D, 2.0922789888e+13D}.array(),
-    new float64[]{171D, 7.257415615307999e+306D}.array(),
-    new float64[]{171.6D, 1.5858969096672565e+308D}.array(),
-    new float64[]{171.624D, 1.7942117599248104e+308D}.array(),
-    new float64[]{171.625D, Inf(1)}.array(),
-    new float64[]{172D, Inf(1)}.array(),
-    new float64[]{2000D, Inf(1)}.array(),
-    new float64[]{-100.5D, -3.3536908198076787e-159D}.array(),
-    new float64[]{-160.5D, -5.255546447007829e-286D}.array(),
-    new float64[]{-170.5D, -3.3127395215386074e-308D}.array(),
-    new float64[]{-171.5D, 1.9316265431712e-310D}.array(),
-    new float64[]{-176.5D, -1.196e-321D}.array(),
-    new float64[]{-177.5D, 5e-324D}.array(),
-    new float64[]{-178.5D, Copysign(0D, -1D)}.array(),
-    new float64[]{-179.5D, 0D}.array(),
-    new float64[]{-201.0001D, 0D}.array(),
-    new float64[]{-202.9999D, Copysign(0D, -1D)}.array(),
-    new float64[]{-1000.5D, Copysign(0D, -1D)}.array(),
-    new float64[]{-1.0000000003e+09D, Copysign(0D, -1D)}.array(),
-    new float64[]{-4.5035996273704955e+15D, 0D}.array(),
-    new float64[]{-63.349078729022985D, 4.177797167776188e-88D}.array(),
-    new float64[]{-127.45117632943295D, 1.183111089623681e-214D}.array()
+    array<float64>([0.5D, 1.772453850905516D]),
+    array<float64>([1.5D, 0.886226925452758D]),
+    array<float64>([2.5D, 1.329340388179137D]),
+    array<float64>([3.5D, 3.3233509704478426D]),
+    array<float64>([-0.5D, -3.544907701811032D]),
+    array<float64>([-1.5D, 2.363271801207355D]),
+    array<float64>([-2.5D, -0.9453087204829419D]),
+    array<float64>([-3.5D, 0.2700882058522691D]),
+    array<float64>([0.1D, 9.51350769866873D]),
+    array<float64>([0.01D, 99.4325851191506D]),
+    array<float64>([1e-08D, 9.999999942278434e+07D]),
+    array<float64>([1e-16D, 1e+16D]),
+    array<float64>([0.001D, 999.4237724845955D]),
+    array<float64>([1e-16D, 1e+16D]),
+    array<float64>([1e-308D, 1e+308D]),
+    array<float64>([5.6e-309D, 1.7857142857142864e+308D]),
+    array<float64>([5.5e-309D, Inf(1)]),
+    array<float64>([1e-309D, Inf(1)]),
+    array<float64>([1e-323D, Inf(1)]),
+    array<float64>([5e-324D, Inf(1)]),
+    array<float64>([-0.1D, -10.686287021193193D]),
+    array<float64>([-0.01D, -100.58719796441078D]),
+    array<float64>([-1e-08D, -1.0000000057721567e+08D]),
+    array<float64>([-1e-16D, -1e+16D]),
+    array<float64>([-0.001D, -1000.5782056293586D]),
+    array<float64>([-1e-16D, -1e+16D]),
+    array<float64>([-1e-308D, -1e+308D]),
+    array<float64>([-5.6e-309D, -1.7857142857142864e+308D]),
+    array<float64>([-5.5e-309D, Inf(-1)]),
+    array<float64>([-1e-309D, Inf(-1)]),
+    array<float64>([-1e-323D, Inf(-1)]),
+    array<float64>([-5e-324D, Inf(-1)]),
+    array<float64>([-0.9999999999999999D, -9.007199254740992e+15D]),
+    array<float64>([-1.0000000000000002D, 4.5035996273704955e+15D]),
+    array<float64>([-1.9999999999999998D, 2.2517998136852485e+15D]),
+    array<float64>([-2.0000000000000004D, -1.1258999068426235e+15D]),
+    array<float64>([-100.00000000000001D, -7.540083334883109e-145D]),
+    array<float64>([-99.99999999999999D, 7.540083334884096e-145D]),
+    array<float64>([17D, 2.0922789888e+13D]),
+    array<float64>([171D, 7.257415615307999e+306D]),
+    array<float64>([171.6D, 1.5858969096672565e+308D]),
+    array<float64>([171.624D, 1.7942117599248104e+308D]),
+    array<float64>([171.625D, Inf(1)]),
+    array<float64>([172D, Inf(1)]),
+    array<float64>([2000D, Inf(1)]),
+    array<float64>([-100.5D, -3.3536908198076787e-159D]),
+    array<float64>([-160.5D, -5.255546447007829e-286D]),
+    array<float64>([-170.5D, -3.3127395215386074e-308D]),
+    array<float64>([-171.5D, 1.9316265431712e-310D]),
+    array<float64>([-176.5D, -1.196e-321D]),
+    array<float64>([-177.5D, 5e-324D]),
+    array<float64>([-178.5D, Copysign(0D, -1D)]),
+    array<float64>([-179.5D, 0D]),
+    array<float64>([-201.0001D, 0D]),
+    array<float64>([-202.9999D, Copysign(0D, -1D)]),
+    array<float64>([-1000.5D, Copysign(0D, -1D)]),
+    array<float64>([-1.0000000003e+09D, Copysign(0D, -1D)]),
+    array<float64>([-4.5035996273704955e+15D, 0D]),
+    array<float64>([-63.349078729022985D, 4.177797167776188e-88D]),
+    array<float64>([-127.45117632943295D, 1.183111089623681e-214D])
 }.slice(), 2);
 
 internal static slice<array<float64>> vfhypotSC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{Inf(-1), Inf(-1)}.array(),
-    new float64[]{Inf(-1), 0D}.array(),
-    new float64[]{Inf(-1), Inf(1)}.array(),
-    new float64[]{Inf(-1), NaN()}.array(),
-    new float64[]{Copysign(0D, -1D), Copysign(0D, -1D)}.array(),
-    new float64[]{Copysign(0D, -1D), 0D}.array(),
-    new float64[]{0D, Copysign(0D, -1D)}.array(),
-    new float64[]{0D, 0D}.array(), // +0, +0
-    new float64[]{0D, Inf(-1)}.array(),
-    new float64[]{0D, Inf(1)}.array(),
-    new float64[]{0D, NaN()}.array(),
-    new float64[]{Inf(1), Inf(-1)}.array(),
-    new float64[]{Inf(1), 0D}.array(),
-    new float64[]{Inf(1), Inf(1)}.array(),
-    new float64[]{Inf(1), NaN()}.array(),
-    new float64[]{NaN(), Inf(-1)}.array(),
-    new float64[]{NaN(), 0D}.array(),
-    new float64[]{NaN(), Inf(1)}.array(),
-    new float64[]{NaN(), NaN()}.array()
+    array<float64>([Inf(-1), Inf(-1)]),
+    array<float64>([Inf(-1), 0D]),
+    array<float64>([Inf(-1), Inf(1)]),
+    array<float64>([Inf(-1), NaN()]),
+    array<float64>([Copysign(0D, -1D), Copysign(0D, -1D)]),
+    array<float64>([Copysign(0D, -1D), 0D]),
+    array<float64>([0D, Copysign(0D, -1D)]),
+    array<float64>([0D, 0D]), // +0, +0
+    array<float64>([0D, Inf(-1)]),
+    array<float64>([0D, Inf(1)]),
+    array<float64>([0D, NaN()]),
+    array<float64>([Inf(1), Inf(-1)]),
+    array<float64>([Inf(1), 0D]),
+    array<float64>([Inf(1), Inf(1)]),
+    array<float64>([Inf(1), NaN()]),
+    array<float64>([NaN(), Inf(-1)]),
+    array<float64>([NaN(), 0D]),
+    array<float64>([NaN(), Inf(1)]),
+    array<float64>([NaN(), NaN()])
 }.slice(), 2);
 internal static slice<float64> hypotSC = slice<float64>([
     Inf(1),
@@ -1494,7 +1494,7 @@ internal static slice<fi> vfldexpSC = slice<fi>([
     new(Inf(-1), -1024),
     new(NaN(), -1024),
     new(10D, unchecked((nint)(72057594037927936L))),
-    new(10D, (nint)(-(unchecked((nint)(72057594037927936L)))))
+    new(10D, unchecked((nint)(-(unchecked((nint)(72057594037927936L))))))
 ]);
 internal static slice<float64> ldexpSC = slice<float64>([
     0D,
@@ -1591,23 +1591,23 @@ internal static slice<float64> vfmodfSC = slice<float64>([
     NaN()
 ]);
 internal static slice<array<float64>> modfSC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{Inf(-1), NaN()}.array(), // [2]float64{Copysign(0, -1), Inf(-1)},
-    new float64[]{Copysign(0D, -1D), Copysign(0D, -1D)}.array(),
-    new float64[]{Inf(1), NaN()}.array(), // [2]float64{0, Inf(1)},
-    new float64[]{NaN(), NaN()}.array()
+    array<float64>([Inf(-1), NaN()]), // [2]float64{Copysign(0, -1), Inf(-1)},
+    array<float64>([Copysign(0D, -1D), Copysign(0D, -1D)]),
+    array<float64>([Inf(1), NaN()]), // [2]float64{0, Inf(1)},
+    array<float64>([NaN(), NaN()])
 }.slice(), 2);
 
 internal static slice<array<float32>> vfnextafter32SC = GoReflect.WithElemDims(new array<float32>[]{
-    new float32[]{0F, 0F}.array(),
-    new float32[]{0F, (float32)Copysign(0D, -1D)}.array(),
-    new float32[]{0F, -1F}.array(),
-    new float32[]{0F, (float32)NaN()}.array(),
-    new float32[]{(float32)Copysign(0D, -1D), 1F}.array(),
-    new float32[]{(float32)Copysign(0D, -1D), 0F}.array(),
-    new float32[]{(float32)Copysign(0D, -1D), (float32)Copysign(0D, -1D)}.array(),
-    new float32[]{(float32)Copysign(0D, -1D), -1F}.array(),
-    new float32[]{(float32)NaN(), 0F}.array(),
-    new float32[]{(float32)NaN(), (float32)NaN()}.array()
+    array<float32>([0F, 0F]),
+    array<float32>([0F, (float32)Copysign(0D, -1D)]),
+    array<float32>([0F, -1F]),
+    array<float32>([0F, (float32)NaN()]),
+    array<float32>([(float32)Copysign(0D, -1D), 1F]),
+    array<float32>([(float32)Copysign(0D, -1D), 0F]),
+    array<float32>([(float32)Copysign(0D, -1D), (float32)Copysign(0D, -1D)]),
+    array<float32>([(float32)Copysign(0D, -1D), -1F]),
+    array<float32>([(float32)NaN(), 0F]),
+    array<float32>([(float32)NaN(), (float32)NaN()])
 }.slice(), 2);
 internal static slice<float32> nextafter32SC = slice<float32>([
     0F,
@@ -1623,16 +1623,16 @@ internal static slice<float32> nextafter32SC = slice<float32>([
 ]);
 
 internal static slice<array<float64>> vfnextafter64SC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{0D, 0D}.array(),
-    new float64[]{0D, Copysign(0D, -1D)}.array(),
-    new float64[]{0D, -1D}.array(),
-    new float64[]{0D, NaN()}.array(),
-    new float64[]{Copysign(0D, -1D), 1D}.array(),
-    new float64[]{Copysign(0D, -1D), 0D}.array(),
-    new float64[]{Copysign(0D, -1D), Copysign(0D, -1D)}.array(),
-    new float64[]{Copysign(0D, -1D), -1D}.array(),
-    new float64[]{NaN(), 0D}.array(),
-    new float64[]{NaN(), NaN()}.array()
+    array<float64>([0D, 0D]),
+    array<float64>([0D, Copysign(0D, -1D)]),
+    array<float64>([0D, -1D]),
+    array<float64>([0D, NaN()]),
+    array<float64>([Copysign(0D, -1D), 1D]),
+    array<float64>([Copysign(0D, -1D), 0D]),
+    array<float64>([Copysign(0D, -1D), Copysign(0D, -1D)]),
+    array<float64>([Copysign(0D, -1D), -1D]),
+    array<float64>([NaN(), 0D]),
+    array<float64>([NaN(), NaN()])
 }.slice(), 2);
 internal static slice<float64> nextafter64SC = slice<float64>([
     0D,
@@ -1648,90 +1648,90 @@ internal static slice<float64> nextafter64SC = slice<float64>([
 ]);
 
 internal static slice<array<float64>> vfpowSC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{Inf(-1), -Pi}.array(),
-    new float64[]{Inf(-1), -3D}.array(),
-    new float64[]{Inf(-1), Copysign(0D, -1D)}.array(),
-    new float64[]{Inf(-1), 0D}.array(),
-    new float64[]{Inf(-1), 1D}.array(),
-    new float64[]{Inf(-1), 3D}.array(),
-    new float64[]{Inf(-1), Pi}.array(),
-    new float64[]{Inf(-1), 0.5D}.array(),
-    new float64[]{Inf(-1), NaN()}.array(),
+    array<float64>([Inf(-1), -Pi]),
+    array<float64>([Inf(-1), -3D]),
+    array<float64>([Inf(-1), Copysign(0D, -1D)]),
+    array<float64>([Inf(-1), 0D]),
+    array<float64>([Inf(-1), 1D]),
+    array<float64>([Inf(-1), 3D]),
+    array<float64>([Inf(-1), Pi]),
+    array<float64>([Inf(-1), 0.5D]),
+    array<float64>([Inf(-1), NaN()]),
 
-    new float64[]{-Pi, Inf(-1)}.array(),
-    new float64[]{-Pi, -Pi}.array(),
-    new float64[]{-Pi, Copysign(0D, -1D)}.array(),
-    new float64[]{-Pi, 0D}.array(),
-    new float64[]{-Pi, 1D}.array(),
-    new float64[]{-Pi, Pi}.array(),
-    new float64[]{-Pi, Inf(1)}.array(),
-    new float64[]{-Pi, NaN()}.array(),
+    array<float64>([-Pi, Inf(-1)]),
+    array<float64>([-Pi, -Pi]),
+    array<float64>([-Pi, Copysign(0D, -1D)]),
+    array<float64>([-Pi, 0D]),
+    array<float64>([-Pi, 1D]),
+    array<float64>([-Pi, Pi]),
+    array<float64>([-Pi, Inf(1)]),
+    array<float64>([-Pi, NaN()]),
 
-    new float64[]{-1D, Inf(-1)}.array(),
-    new float64[]{-1D, Inf(1)}.array(),
-    new float64[]{-1D, NaN()}.array(),
-    new float64[]{-0.5D, Inf(-1)}.array(),
-    new float64[]{-0.5D, Inf(1)}.array(),
-    new float64[]{Copysign(0D, -1D), Inf(-1)}.array(),
-    new float64[]{Copysign(0D, -1D), -Pi}.array(),
-    new float64[]{Copysign(0D, -1D), -0.5D}.array(),
-    new float64[]{Copysign(0D, -1D), -3D}.array(),
-    new float64[]{Copysign(0D, -1D), 3D}.array(),
-    new float64[]{Copysign(0D, -1D), Pi}.array(),
-    new float64[]{Copysign(0D, -1D), 0.5D}.array(),
-    new float64[]{Copysign(0D, -1D), Inf(1)}.array(),
+    array<float64>([-1D, Inf(-1)]),
+    array<float64>([-1D, Inf(1)]),
+    array<float64>([-1D, NaN()]),
+    array<float64>([-0.5D, Inf(-1)]),
+    array<float64>([-0.5D, Inf(1)]),
+    array<float64>([Copysign(0D, -1D), Inf(-1)]),
+    array<float64>([Copysign(0D, -1D), -Pi]),
+    array<float64>([Copysign(0D, -1D), -0.5D]),
+    array<float64>([Copysign(0D, -1D), -3D]),
+    array<float64>([Copysign(0D, -1D), 3D]),
+    array<float64>([Copysign(0D, -1D), Pi]),
+    array<float64>([Copysign(0D, -1D), 0.5D]),
+    array<float64>([Copysign(0D, -1D), Inf(1)]),
 
-    new float64[]{0D, Inf(-1)}.array(),
-    new float64[]{0D, -Pi}.array(),
-    new float64[]{0D, -3D}.array(),
-    new float64[]{0D, Copysign(0D, -1D)}.array(),
-    new float64[]{0D, 0D}.array(),
-    new float64[]{0D, 3D}.array(),
-    new float64[]{0D, Pi}.array(),
-    new float64[]{0D, Inf(1)}.array(),
-    new float64[]{0D, NaN()}.array(),
+    array<float64>([0D, Inf(-1)]),
+    array<float64>([0D, -Pi]),
+    array<float64>([0D, -3D]),
+    array<float64>([0D, Copysign(0D, -1D)]),
+    array<float64>([0D, 0D]),
+    array<float64>([0D, 3D]),
+    array<float64>([0D, Pi]),
+    array<float64>([0D, Inf(1)]),
+    array<float64>([0D, NaN()]),
 
-    new float64[]{0.5D, Inf(-1)}.array(),
-    new float64[]{0.5D, Inf(1)}.array(),
-    new float64[]{1D, Inf(-1)}.array(),
-    new float64[]{1D, Inf(1)}.array(),
-    new float64[]{1D, NaN()}.array(),
+    array<float64>([0.5D, Inf(-1)]),
+    array<float64>([0.5D, Inf(1)]),
+    array<float64>([1D, Inf(-1)]),
+    array<float64>([1D, Inf(1)]),
+    array<float64>([1D, NaN()]),
 
-    new float64[]{Pi, Inf(-1)}.array(),
-    new float64[]{Pi, Copysign(0D, -1D)}.array(),
-    new float64[]{Pi, 0D}.array(),
-    new float64[]{Pi, 1D}.array(),
-    new float64[]{Pi, Inf(1)}.array(),
-    new float64[]{Pi, NaN()}.array(),
-    new float64[]{Inf(1), -Pi}.array(),
-    new float64[]{Inf(1), Copysign(0D, -1D)}.array(),
-    new float64[]{Inf(1), 0D}.array(),
-    new float64[]{Inf(1), 1D}.array(),
-    new float64[]{Inf(1), Pi}.array(),
-    new float64[]{Inf(1), NaN()}.array(),
-    new float64[]{NaN(), -Pi}.array(),
-    new float64[]{NaN(), Copysign(0D, -1D)}.array(),
-    new float64[]{NaN(), 0D}.array(),
-    new float64[]{NaN(), 1D}.array(),
-    new float64[]{NaN(), Pi}.array(),
-    new float64[]{NaN(), NaN()}.array(),
+    array<float64>([Pi, Inf(-1)]),
+    array<float64>([Pi, Copysign(0D, -1D)]),
+    array<float64>([Pi, 0D]),
+    array<float64>([Pi, 1D]),
+    array<float64>([Pi, Inf(1)]),
+    array<float64>([Pi, NaN()]),
+    array<float64>([Inf(1), -Pi]),
+    array<float64>([Inf(1), Copysign(0D, -1D)]),
+    array<float64>([Inf(1), 0D]),
+    array<float64>([Inf(1), 1D]),
+    array<float64>([Inf(1), Pi]),
+    array<float64>([Inf(1), NaN()]),
+    array<float64>([NaN(), -Pi]),
+    array<float64>([NaN(), Copysign(0D, -1D)]),
+    array<float64>([NaN(), 0D]),
+    array<float64>([NaN(), 1D]),
+    array<float64>([NaN(), Pi]),
+    array<float64>([NaN(), NaN()]),
 
     // Issue #7394 overflow checks
-    new float64[]{2D, (float64)(4294967296D)}.array(),
-    new float64[]{2D, -(float64)(4294967296D)}.array(),
-    new float64[]{-2D, (float64)(4294967297D)}.array(),
-    new float64[]{0.5D, (float64)(35184372088832D)}.array(),
-    new float64[]{0.5D, -(float64)(35184372088832D)}.array(),
-    new float64[]{Nextafter(1D, 2D), (float64)(9223372036854775808D)}.array(),
-    new float64[]{Nextafter(1D, -2D), (float64)(9223372036854775808D)}.array(),
-    new float64[]{Nextafter(-1D, 2D), (float64)(9223372036854775808D)}.array(),
-    new float64[]{Nextafter(-1D, -2D), (float64)(9223372036854775808D)}.array(),
+    array<float64>([2D, (float64)(4294967296D)]),
+    array<float64>([2D, -(float64)(4294967296D)]),
+    array<float64>([-2D, (float64)(4294967297D)]),
+    array<float64>([0.5D, (float64)(35184372088832D)]),
+    array<float64>([0.5D, -(float64)(35184372088832D)]),
+    array<float64>([Nextafter(1D, 2D), (float64)(9223372036854775808D)]),
+    array<float64>([Nextafter(1D, -2D), (float64)(9223372036854775808D)]),
+    array<float64>([Nextafter(-1D, 2D), (float64)(9223372036854775808D)]),
+    array<float64>([Nextafter(-1D, -2D), (float64)(9223372036854775808D)]),
 
     // Issue #57465
-    new float64[]{Copysign(0D, -1D), 1e19D}.array(),
-    new float64[]{Copysign(0D, -1D), -1e19D}.array(),
-    new float64[]{Copysign(0D, -1D), 9007199254740991D}.array(),
-    new float64[]{Copysign(0D, -1D), -(9007199254740991L)}.array()
+    array<float64>([Copysign(0D, -1D), 1e19D]),
+    array<float64>([Copysign(0D, -1D), -1e19D]),
+    array<float64>([Copysign(0D, -1D), 9007199254740991D]),
+    array<float64>([Copysign(0D, -1D), -(9007199254740991L)])
 }.slice(), 2);
 internal static slice<float64> powSC = slice<float64>([
     0D,                // pow(-Inf, -Pi)
@@ -1852,34 +1852,34 @@ internal static slice<float64> pow10SC = slice<float64>([
 ]);
 
 internal static slice<array<float64>> vfroundSC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{0D, 0D}.array(),
-    new float64[]{1.390671161567e-309D, 0D}.array(), // denormal
-    new float64[]{0.49999999999999994D, 0D}.array(), // 0.5-epsilon
-    new float64[]{0.5D, 1D}.array(),
-    new float64[]{0.5000000000000001D, 1D}.array(), // 0.5+epsilon
-    new float64[]{-1.5D, -2D}.array(),
-    new float64[]{-2.5D, -3D}.array(),
-    new float64[]{NaN(), NaN()}.array(),
-    new float64[]{Inf(1), Inf(1)}.array(),
-    new float64[]{2251799813685249.5D, 2251799813685250D}.array(), // 1 bit fraction
-    new float64[]{2251799813685250.5D, 2251799813685251D}.array(),
-    new float64[]{4503599627370495.5D, 4503599627370496D}.array(), // 1 bit fraction, rounding to 0 bit fraction
-    new float64[]{4503599627370497D, 4503599627370497D}.array()    // large integer
+    array<float64>([0D, 0D]),
+    array<float64>([1.390671161567e-309D, 0D]), // denormal
+    array<float64>([0.49999999999999994D, 0D]), // 0.5-epsilon
+    array<float64>([0.5D, 1D]),
+    array<float64>([0.5000000000000001D, 1D]), // 0.5+epsilon
+    array<float64>([-1.5D, -2D]),
+    array<float64>([-2.5D, -3D]),
+    array<float64>([NaN(), NaN()]),
+    array<float64>([Inf(1), Inf(1)]),
+    array<float64>([2251799813685249.5D, 2251799813685250D]), // 1 bit fraction
+    array<float64>([2251799813685250.5D, 2251799813685251D]),
+    array<float64>([4503599627370495.5D, 4503599627370496D]), // 1 bit fraction, rounding to 0 bit fraction
+    array<float64>([4503599627370497D, 4503599627370497D])    // large integer
 }.slice(), 2);
 internal static slice<array<float64>> vfroundEvenSC = GoReflect.WithElemDims(new array<float64>[]{
-    new float64[]{0D, 0D}.array(),
-    new float64[]{1.390671161567e-309D, 0D}.array(), // denormal
-    new float64[]{0.49999999999999994D, 0D}.array(), // 0.5-epsilon
-    new float64[]{0.5D, 0D}.array(),
-    new float64[]{0.5000000000000001D, 1D}.array(), // 0.5+epsilon
-    new float64[]{-1.5D, -2D}.array(),
-    new float64[]{-2.5D, -2D}.array(),
-    new float64[]{NaN(), NaN()}.array(),
-    new float64[]{Inf(1), Inf(1)}.array(),
-    new float64[]{2251799813685249.5D, 2251799813685250D}.array(), // 1 bit fraction
-    new float64[]{2251799813685250.5D, 2251799813685250D}.array(),
-    new float64[]{4503599627370495.5D, 4503599627370496D}.array(), // 1 bit fraction, rounding to 0 bit fraction
-    new float64[]{4503599627370497D, 4503599627370497D}.array()    // large integer
+    array<float64>([0D, 0D]),
+    array<float64>([1.390671161567e-309D, 0D]), // denormal
+    array<float64>([0.49999999999999994D, 0D]), // 0.5-epsilon
+    array<float64>([0.5D, 0D]),
+    array<float64>([0.5000000000000001D, 1D]), // 0.5+epsilon
+    array<float64>([-1.5D, -2D]),
+    array<float64>([-2.5D, -2D]),
+    array<float64>([NaN(), NaN()]),
+    array<float64>([Inf(1), Inf(1)]),
+    array<float64>([2251799813685249.5D, 2251799813685250D]), // 1 bit fraction
+    array<float64>([2251799813685250.5D, 2251799813685250D]),
+    array<float64>([4503599627370495.5D, 4503599627370496D]), // 1 bit fraction, rounding to 0 bit fraction
+    array<float64>([4503599627370497D, 4503599627370497D])    // large integer
 }.slice(), 2);
 
 internal static slice<float64> vfsignbitSC = slice<float64>([
@@ -2652,7 +2652,8 @@ public static void TestGamma(ж<testing.T> t) {
 
 public static void TestHypot(ж<testing.T> t) {
     for (nint i = 0; i < len(vf); i++) {
-        var a = Abs(1e200D * tanh[i] * Sqrt(2D));
+        var evalᴛ1 = Sqrt(2D);
+        var a = Abs(1e200D * tanh[i] * evalᴛ1);
         var f = Hypot(1e200D * tanh[i], 1e200D * tanh[i]); if (!veryclose(a, f)) {
             t.Errorf("Hypot(%g, %g) = %g, want %g", 1e200D * tanh[i], 1e200D * tanh[i], f, a);
         }
@@ -2666,7 +2667,8 @@ public static void TestHypot(ж<testing.T> t) {
 
 public static void TestHypotGo(ж<testing.T> t) {
     for (nint i = 0; i < len(vf); i++) {
-        var a = Abs(1e200D * tanh[i] * Sqrt(2D));
+        var evalᴛ1 = Sqrt(2D);
+        var a = Abs(1e200D * tanh[i] * evalᴛ1);
         var f = math_internal_test_package.HypotGo(1e200D * tanh[i], 1e200D * tanh[i]); if (!veryclose(a, f)) {
             t.Errorf("HypotGo(%g, %g) = %g, want %g", 1e200D * tanh[i], 1e200D * tanh[i], f, a);
         }
@@ -2972,7 +2974,7 @@ public static void TestRemainder(ж<testing.T> t) {
         }
     }
     // verify that sign is correct when r == 0.
-    void test(float64 x, float64 y) {
+    [GoFunc("TestRemainder.func1")] void test(float64 x, float64 y) {
         var r = Remainder(x, y); if (r == 0D && Signbit(r) != Signbit(x)) {
             t.Errorf("Remainder(x=%f, y=%f) = %f, sign of (zero) result should agree with sign of x", x, y, r);
         }
@@ -3249,7 +3251,7 @@ public static void TestFMANegativeArgs(ж<testing.T> t) {
 // testing for Trig(vf[i] + large) == Trig(vf[i]), where large is
 // a multiple of 2*Pi, is misleading.]
 public static void TestLargeCos(ж<testing.T> t) {
-    var large = /* 100000 * Pi */ 314159.26535897935D;
+    float64 large = /* 100000 * Pi */ 314159.26535897935D;
     for (nint i = 0; i < len(vf); i++) {
         var f1 = cosLarge[i];
         var f2 = Cos(vf[i] + large);
@@ -3260,7 +3262,7 @@ public static void TestLargeCos(ж<testing.T> t) {
 }
 
 public static void TestLargeSin(ж<testing.T> t) {
-    var large = /* 100000 * Pi */ 314159.26535897935D;
+    float64 large = /* 100000 * Pi */ 314159.26535897935D;
     for (nint i = 0; i < len(vf); i++) {
         var f1 = sinLarge[i];
         var f2 = Sin(vf[i] + large);
@@ -3271,7 +3273,7 @@ public static void TestLargeSin(ж<testing.T> t) {
 }
 
 public static void TestLargeSincos(ж<testing.T> t) {
-    var large = /* 100000 * Pi */ 314159.26535897935D;
+    float64 large = /* 100000 * Pi */ 314159.26535897935D;
     for (nint i = 0; i < len(vf); i++) {
         var (f1, g1) = (sinLarge[i], cosLarge[i]);
         var (f2, g2) = Sincos(vf[i] + large);
@@ -3282,7 +3284,7 @@ public static void TestLargeSincos(ж<testing.T> t) {
 }
 
 public static void TestLargeTan(ж<testing.T> t) {
-    var large = /* 100000 * Pi */ 314159.26535897935D;
+    float64 large = /* 100000 * Pi */ 314159.26535897935D;
     for (nint i = 0; i < len(vf); i++) {
         var f1 = tanLarge[i];
         var f2 = Tan(vf[i] + large);
@@ -3301,7 +3303,7 @@ public static void TestTrigReduce(ж<testing.T> t) {
     // all of the standard inputs
     copy(inputs, vf);
     // all of the large inputs
-    var large = /* 100000 * Pi */ 314159.26535897935D;
+    float64 large = /* 100000 * Pi */ 314159.26535897935D;
     foreach (var (_, v) in range(vf)) {
         inputs = append(inputsᴷ, inputs, v + large);
     }
@@ -3356,12 +3358,12 @@ public static void TestFloatMinMax(ж<testing.T> t) {
 
 public static void TestFloatMinima(ж<testing.T> t) {
     {
-        var q = /* SmallestNonzeroFloat32 / 2 */ 0F; if (q != 0F) {
+        float32 q = /* float32(SmallestNonzeroFloat32 / 2) */ 0F; if (q != 0F) {
             t.Errorf("float32(SmallestNonzeroFloat32 / 2) = %g, want 0", q);
         }
     }
     {
-        var q = /* SmallestNonzeroFloat64 / 2 */ 0D; if (q != 0D) {
+        float64 q = /* SmallestNonzeroFloat64 / 2 */ 0D; if (q != 0D) {
             t.Errorf("float64(SmallestNonzeroFloat64 / 2) = %g, want 0", q);
         }
     }

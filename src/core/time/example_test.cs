@@ -235,35 +235,30 @@ public static void ExampleDate() {
 internal static readonly object doneˢ = (@string)"Done!"u8;
 internal static readonly object currentTimeˢ = (@string)"Current time: "u8;
 
-public static partial void ExampleNewTicker() {
-    GoFrame ᒐ = default;
-    try {
-        var ticker = Δtime.NewTicker(Δtime.Second);
-        var tickerʗ1 = ticker;
-        defer(tickerʗ1.Stop, ref ᒐ);
-        var done = new channel<bool>(0);
-        var doneʗ1 = done;
-        goǃ(() => {
-            Δtime.Sleep((Δtime.Duration)(10000000000L));
-            doneʗ1.ᐸꟷ(true);
-        });
-        for (;;) {
-            var doneᴛ1 = done;
-            var selᴛ4 = ticker.C;
-            switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
-            case 0 when doneᴛ1.ꟷᐳ(out _): {
-                fmt.Println(doneˢ);
-                return;
-            }
-            case 1 when selᴛ4.ꟷᐳ(out var t): {
-                fmt.Println(currentTimeˢ, t);
-                break;
-            }}
+public static partial void ExampleNewTicker() { GoFrame ᒐ = default; try {
+    var ticker = Δtime.NewTicker(Δtime.Second);
+    var tickerʗ1 = ticker;
+    defer(tickerʗ1.Stop, ref ᒐ);
+    var done = new channel<bool>(0);
+    var doneʗ1 = done;
+    goǃ([GoFunc("ExampleNewTicker.func1")] () => {
+        Δtime.Sleep((Δtime.Duration)(10000000000L));
+        doneʗ1.ᐸꟷ(true);
+    });
+    for (;;) {
+        var doneᴛ1 = done;
+        var selᴛ4 = ticker.C;
+        switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ4, ꓸꓸꓸ))) {
+        case 0 when doneᴛ1.ꟷᐳ(out _): {
+            fmt.Println(doneˢ);
+            return;
         }
+        case 1 when selᴛ4.ꟷᐳ(out var t): {
+            fmt.Println(currentTimeˢ, t);
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string wedFeb25110639Pst2015ˢ => ref wedFeb25110639Pst2015ˢᵇ;
@@ -337,7 +332,7 @@ public static void ExampleTime_Format() {
     // as these examples show.
 
     // Define a helper function to make the examples' output look nice.
-    void @do(@string name, @string layout, @string want) {
+    [GoFunc("ExampleTime_Format.func1")] void @do(@string name, @string layout, @string want) {
         @string got = Ꮡt.Value.Format(layout);
         if (want != got) {
             fmt.Printf("error: for %q got %q; expected %q\n"u8, layout, got, want);
@@ -422,7 +417,7 @@ public static void ExampleTime_Format_pad() {
 
     // Define a helper function to make the examples' output look nice.
     var tʗ1 = t;
-    void @do(@string name, @string layout, @string want) {
+    [GoFunc("ExampleTime_Format_pad.func1")] void @do(@string name, @string layout, @string want) {
         @string got = tʗ1.Format(layout);
         if (want != got) {
             fmt.Printf("error: for %q got %q; expected %q\n"u8, layout, got, want);

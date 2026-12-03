@@ -11,8 +11,7 @@ using strconv = strconv_package;
 using strings = strings_package;
 using testing = testing_package;
 using static go.encoding.base32_package;
-using ꓸꓸꓸany = Span<any>;
-using static base32_internal_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class base32_internal_test_package {
 
@@ -47,7 +46,7 @@ internal static testpair bigtest = new testpair(
 );
 
 internal static bool testEqual(ж<testing.T> t, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp.slice();
 
     t.Helper();
     if (!AreEqual(args[len(args) - 2], args[len(args) - 1])) {
@@ -108,7 +107,8 @@ public static void TestEncoderBuffering(ж<testing.T> t) {
         }
         var err = encoder.Close();
         testEqual(t, closeGaveErrorVWantVˢ, err, (error)default);
-        testEqual(t, encodingDOfQQWantQˢ, bs, bigtest.decoded, bb.String(), bigtest.encoded);
+        var evalᴛ1 = bb.String();
+        testEqual(t, encodingDOfQQWantQˢ, bs, bigtest.decoded, evalᴛ1, bigtest.encoded);
     }
 }
 
@@ -119,7 +119,8 @@ private static readonly @string decodingDOfQQWantQˢᵇ = "Decoding/%d of %q = %
 public static void TestDecoderBufferingWithPadding(ж<testing.T> t) {
     for (nint bs = 0; bs <= 12; bs++) {
         foreach (var (_, s) in range(pairs)) {
-            var decoder = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(strings.NewReader(s.encoded)));
+            var evalᴛ1 = strings.NewReader(s.encoded);
+            var decoder = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(evalᴛ1));
             var buf = new slice<byte>(len(s.decoded) + bs);
 
             nint n = default;
@@ -212,7 +213,8 @@ private static readonly @string readFromQVWantVˢᵇ = "Read from %q = %v, want 
 
 public static void TestDecoder(ж<testing.T> t) {
     foreach (var (_, p) in range(pairs)) {
-        var decoder = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(strings.NewReader(p.encoded)));
+        var evalᴛ1 = strings.NewReader(p.encoded);
+        var decoder = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(evalᴛ1));
         var dbuf = new slice<byte>(StdEncoding.DecodedLen(len(p.encoded)));
         var (count, err) = decoder.Read(dbuf);
         if (err != nil && !AreEqual(err, io.EOF)) {
@@ -234,8 +236,6 @@ internal partial struct badReader {
     internal nint limit;
 }
 
-} partial class base32_internal_testᴛbadReader {
-
 // Populates p with data, returns a count of the bytes written and an
 // error.  The error returned is taken from badReader.errs, with each
 // invocation of Read returning the next error in this slice, or io.EOF,
@@ -243,7 +243,7 @@ internal partial struct badReader {
 // number of bytes returned is determined by the size of the input buffer
 // the test passes to decoder.Read and will be a multiple of 8, unless
 // badReader.limit is non zero.
-internal static (nint, error) Read(this ref badReader b, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref badReader b, slice<byte> p) {
     nint lim = len(p);
     if (b.limit != 0 && b.limit < lim) {
         lim = b.limit;
@@ -262,8 +262,6 @@ internal static (nint, error) Read(this ref badReader b, slice<byte> p) {
     b.called++;
     return (lim, err);
 }
-
-} partial class base32_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string badReaderErrorˢ => ref badReaderErrorˢᵇ;
@@ -414,7 +412,8 @@ private static readonly @string decodingDOfQQWantQˢ2ᵇ = "Decoding/%d of %q = 
 
 public static void TestDecoderBuffering(ж<testing.T> t) {
     for (nint bs = 1; bs <= 12; bs++) {
-        var decoder = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(strings.NewReader(bigtest.encoded)));
+        var evalᴛ1 = strings.NewReader(bigtest.encoded);
+        var decoder = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(evalᴛ1));
         var buf = new slice<byte>(len(bigtest.decoded) + 12);
         nint total = default;
         nint n = default;
@@ -587,13 +586,15 @@ LNEBUWIIDFON2CA3DBMJXXE5LNFY==
 """u8.Raw();
     @string encodedShort = strings.ReplaceAll(encoded, "\n", ""u8);
 
-    var dec = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(strings.NewReader(encoded)));
+    var evalᴛ1 = strings.NewReader(encoded);
+    var dec = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(evalᴛ1));
     var (res1, err) = io.ReadAll(dec);
     if (err != nil) {
         t.Errorf("ReadAll failed: %v", err);
     }
 
-    dec = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(strings.NewReader(encodedShort)));
+    var evalᴛ2 = strings.NewReader(encodedShort);
+    dec = NewDecoder(StdEncoding, new base32_test_package.strings_ReaderжReader(evalᴛ2));
     slice<byte> res2 = default;
     (res2, err) = io.ReadAll(dec);
     if (err != nil) {
@@ -678,10 +679,12 @@ public static void TestWithoutPadding(ж<testing.T> t) {
 }
 
 public static void TestDecodeWithPadding(ж<testing.T> t) {
+    var evalᴛ1 = StdEncoding.WithPadding('-');
+    var evalᴛ2 = StdEncoding.WithPadding(NoPadding);
     var encodings = slice<ж<global::go.encoding.base32_package.Encoding>>([
         StdEncoding,
-        StdEncoding.WithPadding('-'),
-        StdEncoding.WithPadding(NoPadding)
+        evalᴛ1,
+        evalᴛ2
     ]);
 
     foreach (var (i, enc) in range(encodings)) {
@@ -785,7 +788,7 @@ public static partial void TestBufferedDecodingSameError(ж<testing.T> t) {
             // Write the encoded chunks into the pipe
             var chunksʗ1 = chunks;
             var pwʗ1 = pw;
-            goǃ(() => {
+            goǃ([GoFunc("TestBufferedDecodingSameError.func1")] () => {
                 foreach (var (_, chunk) in range(chunksʗ1)) {
                     pwʗ1.Write(slice<byte>(chunk));
                 }
@@ -842,7 +845,7 @@ public static partial void TestBufferedDecodingPadding(ж<testing.T> t) {
         var (pr, pw) = io.Pipe();
         var pwʗ1 = pw;
         var testcaseʗ1 = testcase;
-        goǃ(() => {
+        goǃ([GoFunc("TestBufferedDecodingPadding.func1")] () => {
             foreach (var (_, chunk) in range(testcaseʗ1.chunks)) {
                 (_, _) = pwʗ1.Write(slice<byte>(chunk));
             }
@@ -956,9 +959,10 @@ public static void TestDecodedLen(ж<testing.T> t) {
 }
 
 public static void TestWithoutPaddingClose(ж<testing.T> t) {
+    var evalᴛ1 = StdEncoding.WithPadding(NoPadding);
     var encodings = slice<ж<global::go.encoding.base32_package.Encoding>>([
         StdEncoding,
-        StdEncoding.WithPadding(NoPadding)
+        evalᴛ1
     ]);
 
     foreach (var (_, encoding) in range(encodings)) {
@@ -983,9 +987,10 @@ public static void TestWithoutPaddingClose(ж<testing.T> t) {
 }
 
 public static void TestDecodeReadAll(ж<testing.T> t) {
+    var evalᴛ1 = StdEncoding.WithPadding(NoPadding);
     var encodings = slice<ж<global::go.encoding.base32_package.Encoding>>([
         StdEncoding,
-        StdEncoding.WithPadding(NoPadding)
+        evalᴛ1
     ]);
 
     foreach (var (_, pair) in range(pairs)) {
@@ -1008,9 +1013,10 @@ public static void TestDecodeReadAll(ж<testing.T> t) {
 }
 
 public static void TestDecodeSmallBuffer(ж<testing.T> t) {
+    var evalᴛ1 = StdEncoding.WithPadding(NoPadding);
     var encodings = slice<ж<global::go.encoding.base32_package.Encoding>>([
         StdEncoding,
-        StdEncoding.WithPadding(NoPadding)
+        evalᴛ1
     ]);
 
     for (nint bufferSize = 1; bufferSize < 200; bufferSize++) {

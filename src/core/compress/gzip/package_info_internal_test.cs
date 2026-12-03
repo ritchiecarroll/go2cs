@@ -10,6 +10,9 @@
 using go;
 using static go.compress.gzip_package;
 using static go.compress.gzip_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -30,12 +33,15 @@ using static go.compress.gzip_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("compress/gzip/fuzz_test.go", "fuzz_test.cs", "ABoiooKCgoKClIKClKaCgpSCgpSCgriCgoK4poKCgoKmlIKCpoKmgoKClIKClIKUgg==", "56-91:1")]
-[assembly: GoPositionMap("compress/gzip/gunzip_test.go", "gunzip_test.cs", "ABw0ANQC5AXYlIKUgoKCgpSSgpSCgoKUgoK4goKCgpSClIKCgpSCgsbk/IKClIKClJKCooKClJSUtAAICAAJBISSooKmlIKCgoKopIKCgqaClIKCgqaCuKaCggAICIIAEy6CgoKCgpSUgoKUgtyClIKCgriCgg==", "463-471:1", "", "", "388:25,448:21")]
-[assembly: GoPositionMap("compress/gzip/gzip_test.go", "gzip_test.cs", "ABAikpSCpoKClIKUgoKUgpSCAAsMopSCgoKCgoKUgqaCgpSCgpSClIKUgpSClIKUgvqSgoKCgoKUgqaCgoKUgoIACAyiAAsegpSCgoKCgpSCpoKCgpSCgoKUgoKUgoIACAqClIKCgoKUgoKmgIK2goKmlIKCpoCCtoKCpoCC/JKCgoKCgoKUgoKUgoK4goKCgoKCgoKCgoIACRCCgoKUgsiSlKKCgIK2gu6Agg==", "", "", "304=Now/1/1/3")]
-[assembly: GoPositionMap("compress/gzip/issue14937_test.go", "issue14937_test.cs", "ABo0AAwIgpSUgoKUgoKClIKUlIKClJSClIK4ooKCgpSSgoKClJKCtA==", "40-48:1", "", "", "82:21,89:21")]
+[assembly: GoPositionMap("compress/gzip/gunzip_test.go", "gunzip_test.cs", "ABw0ANQC5AW4lIKUgoKCgpSSgpSCgoKUgoK4goKCgpSClIKCgpSCgqbU3IKClIKClJKCooKClJSUtOgACASEkqKCppSCgoKCqKSCgoKmgpSCgoKmgrimgoIACAiCABMugoKCgoKUlIKClILcgpSCgoK4goI=", "463-471:1", "", "", "386:21,441:17")]
+[assembly: GoPositionMap("compress/gzip/gzip_test.go", "gzip_test.cs", "AA8ikpSCpoKClIKUgoKUgpSCAAsMopSCgoKCgoKUgqaCgpSCgpSClIKUgpSClIKUgvqSgoKCgoKUgqaCgoKUgoIACAyiAAsegpSCgoKCgpSCpoKCgpSCgoKUgoKUgoIACAqClIKCgoKUgoKmgIK2goKmlIKCpoCCtoKCpoCC/JKCgoKCgoKUgoKUgoK4goKCgoKCgoKCgoIABxCCgoKUgqiSlKKCgIK2gu6Agg==", "", "", "299=Now/1/1/3")]
+[assembly: GoPositionMap("compress/gzip/issue14937_test.go", "issue14937_test.cs", "ABo0AAwIgpSUgoKUgoKClIKUlIKClJSClIK4goKCgpSSgoKClJKClA==", "40-48:1", "", "", "80:17,87:17")]
 // </GoSourcePositionMaps>
 
 namespace go.compress;
+
+using static go.compress.gzip_package;
+using static go.compress.gzip_internal_test_package;
 
 [GoPackage("gzip")]
 public static partial class gzip_internal_test_package
@@ -80,5 +86,15 @@ public static partial class gzip_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(gzip_internal_test_package.limitedWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class gzip_internal_testᴛlimitedWriter;
+[GoMethodHost(typeof(gzip_internal_test_package.limitedWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gzip_internal_testᴛlimitedWriter;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class gzip_internal_testᴛlimitedWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this ref limitedWriter l, slice<byte> p) => gzip_internal_test_package.Write⁔(ref l, p);
+}
+// </MethodForwarders>

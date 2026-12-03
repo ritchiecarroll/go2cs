@@ -27,7 +27,6 @@ using go.crypto;
 using go.crypto.@internal;
 using math;
 using static go.crypto.ecdsa_package;
-using static ecdsa_internal_test_package;
 
 partial class ecdsa_internal_test_package {
 
@@ -58,9 +57,9 @@ internal static void testAllCurves(ж<testing.T> t, Action<ж<testing.T>, ellipt
         var curve = test.curve;
         var curveʗ1 = curve;
         var testʗ1 = test;
-        cryptotest.TestAllImplementations(t, ecdsaˢ, (ж<testing.T> tΔ1) => {
+        cryptotest.TestAllImplementations(t, ecdsaˢ, [GoFunc("testAllCurves.func1")] (ж<testing.T> tΔ1) => {
             var curveʗ2 = curveʗ1;
-            tΔ1.Run(testʗ1.name, (ж<testing.T> tΔ2) => {
+            tΔ1.Run(testʗ1.name, [GoFunc("testAllCurves.func1.1")] (ж<testing.T> tΔ2) => {
                 tΔ2.Parallel();
                 f(tΔ2, curveʗ2);
             });
@@ -172,13 +171,9 @@ internal static void testNonceSafety(ж<testing.T> t, elliptic.Curve c) {
 
 internal delegate (nint, error) readerFunc(slice<byte> _Δp0);
 
-} partial class ecdsa_internal_testᴛreaderFunc {
+internal static (nint, error) Read⁔(/*this*/ readerFunc f, slice<byte> b) { return f(b); }
 
-internal static (nint, error) Read(this readerFunc f, slice<byte> b) { return f(b); }
-
-} partial class ecdsa_internal_test_package {
-
-internal static readerFunc zeroReader = new readerFunc((slice<byte> b) => {
+internal static readerFunc zeroReader = new readerFunc([GoFunc("init.func1")] (slice<byte> b) => {
     clear(b);
     return (len(b), default);
 });
@@ -254,8 +249,7 @@ internal static void testVectors(ж<testing.T> t) {
     hash.Hash h = default;
     slice<byte> msg = default;
     slice<byte> hashed = default;
-    ж<big.Int> r = default;
-    ж<big.Int> s = default;
+    ж<big.Int> r = default, s = default;
     var pub = @new<global::go.crypto.ecdsa_package.PublicKey>();
 
     for (;;) {
@@ -518,7 +512,7 @@ internal static ref readonly @string p521ˢ => ref p521ˢᵇ;
 private static readonly @string p521ˢᵇ = "P-521"u8;
 
 public static void TestRFC6979(ж<testing.T> t) {
-    t.Run(p224ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(p224ˢ, [GoFunc("TestRFC6979.func1")] (ж<testing.T> tΔ1) => {
         testRFC6979(tΔ1, elliptic.P224(),
             "F220266E1105BFE3083E03EC7A3A654651F45E37167E88600BF257C1",
             "00CF08DA5AD719E42707FA431292DEA11244D64FC51610D94B130D6C",
@@ -534,7 +528,7 @@ public static void TestRFC6979(ж<testing.T> t) {
             "AD04DDE87B84747A243A631EA47A1BA6D1FAA059149AD2440DE6FBA6",
             "178D49B1AE90E3D8B629BE3DB5683915F4E8C99FDF6E666CF37ADCFD");
     });
-    t.Run(p256ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(p256ˢ, [GoFunc("TestRFC6979.func2")] (ж<testing.T> tΔ2) => {
         // This vector was bruteforced to find a message that causes the
         // generation of k to loop. It was checked against
         // github.com/codahale/rfc6979 (https://go.dev/play/p/FK5-fmKf7eK),
@@ -570,7 +564,7 @@ public static void TestRFC6979(ж<testing.T> t) {
             "F1ABB023518351CD71D881567B1EA663ED3EFCF6C5132B354F28D3B0B7D38367",
             "019F4113742A2B14BD25926B49C649155F267E60D3814B4C0CC84250E46F0083");
     });
-    t.Run(p384ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(p384ˢ, [GoFunc("TestRFC6979.func3")] (ж<testing.T> tΔ3) => {
         testRFC6979(tΔ3, elliptic.P384(),
             "6B9D3DAD2E1B8C1C05B19875B6659F4DE23C3B667BF297BA9AA47740787137D896D5724E4C70A825F872C9EA60D2EDF5",
             "EC3A4E415B4E19A4568618029F427FA5DA9A8BC4AE92E02E06AAE5286B300C64DEF8F0EA9055866064A254515480BC13",
@@ -586,7 +580,7 @@ public static void TestRFC6979(ж<testing.T> t) {
             "6D6DEFAC9AB64DABAFE36C6BF510352A4CC27001263638E5B16D9BB51D451559F918EEDAF2293BE5B475CC8F0188636B",
             "2D46F3BECBCC523D5F1A1256BF0C9B024D879BA9E838144C8BA6BAEB4B53B47D51AB373F9845C0514EEFB14024787265");
     });
-    t.Run(p521ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(p521ˢ, [GoFunc("TestRFC6979.func4")] (ж<testing.T> tΔ4) => {
         testRFC6979(tΔ4, elliptic.P521(),
             "0FAD06DAA62BA3B25D2FB40133DA757205DE67F5BB0018FEE8C86E1B68C7E75CAA896EB32F1F47C70855836A6D16FCC1466F6D8FBEC67DB89EC0C08B0E996B83538",
             "1894550D0785932E00EAA23B694F213F8C3121F86DC97A04E5A7167DB4E5BCD371123D46E45DB6B5D5370A7F20FB633155D38FFA16D2BD761DCAC474B9A2F5023A4",
@@ -712,8 +706,10 @@ internal static ref readonly @string compressedˢ => ref compressedˢᵇ;
 private static readonly @string compressedˢᵇ = "Compressed"u8;
 
 internal static void testInvalidPublicKeys(ж<testing.T> t, elliptic.Curve curve) {
-    t.Run(infinityˢ, (ж<testing.T> tΔ1) => {
-        var k = Ꮡ(new PublicKey(Curve: curve, X: big.NewInt(0), Y: big.NewInt(0)));
+    t.Run(infinityˢ, [GoFunc("testInvalidPublicKeys.func1")] (ж<testing.T> tΔ1) => {
+        var evalᴛ1 = big.NewInt(0);
+        var evalᴛ2 = big.NewInt(0);
+        var k = Ꮡ(new PublicKey(Curve: curve, X: evalᴛ1, Y: evalᴛ2));
         {
             var (_, err) = k.Bytes(); if (err == nil) {
                 tΔ1.Errorf("PublicKey.Bytes accepted infinity");
@@ -734,9 +730,10 @@ internal static void testInvalidPublicKeys(ж<testing.T> t, elliptic.Curve curve
             }
         }
     });
-    t.Run(notOnCurveˢ, (ж<testing.T> tΔ2) => {
+    t.Run(notOnCurveˢ, [GoFunc("testInvalidPublicKeys.func2")] (ж<testing.T> tΔ2) => {
         var (k, _) = GenerateKey(curve, rand.Reader);
-        k.X = k.X.Add(k.X, big.NewInt(1));
+        var evalᴛ3 = big.NewInt(1);
+        k.X = k.X.Add(k.X, evalᴛ3);
         {
             var (_, err) = k.Bytes(); if (err == nil) {
                 tΔ2.Errorf("PublicKey.Bytes accepted not on curve");
@@ -753,7 +750,7 @@ internal static void testInvalidPublicKeys(ж<testing.T> t, elliptic.Curve curve
             }
         }
     });
-    t.Run(compressedˢ, (ж<testing.T> tΔ3) => {
+    t.Run(compressedˢ, [GoFunc("testInvalidPublicKeys.func3")] (ж<testing.T> tΔ3) => {
         var (k, _) = GenerateKey(curve, rand.Reader);
         var b = elliptic.MarshalCompressed(curve, k.X, k.Y);
         var (_, err) = ParseUncompressedPublicKey(curve, b); if (err == nil) {
@@ -775,8 +772,11 @@ internal static ref readonly @string lengthˢ => ref lengthˢᵇ;
 private static readonly @string lengthˢᵇ = "Length"u8;
 
 internal static void testInvalidPrivateKeys(ж<testing.T> t, elliptic.Curve curve) {
-    t.Run(zeroˢ, (ж<testing.T> tΔ1) => {
-        var k = Ꮡ(new PrivateKey(new PublicKey(curve, big.NewInt(0), big.NewInt(0)), big.NewInt(0)));
+    t.Run(zeroˢ, [GoFunc("testInvalidPrivateKeys.func1")] (ж<testing.T> tΔ1) => {
+        var evalᴛ1 = big.NewInt(0);
+        var evalᴛ2 = big.NewInt(0);
+        var evalᴛ3 = big.NewInt(0);
+        var k = Ꮡ(new PrivateKey(new PublicKey(curve, evalᴛ1, evalᴛ2), evalᴛ3));
         {
             var (_, err) = k.Bytes(); if (err == nil) {
                 tΔ1.Errorf("PrivateKey.Bytes accepted zero key");
@@ -790,8 +790,10 @@ internal static void testInvalidPrivateKeys(ж<testing.T> t, elliptic.Curve curv
             }
         }
     });
-    t.Run(overflowˢ, (ж<testing.T> tΔ2) => {
-        var d = @new<big.Int>().Add(curve.Params().N, big.NewInt(5));
+    t.Run(overflowˢ, [GoFunc("testInvalidPrivateKeys.func2")] (ж<testing.T> tΔ2) => {
+        var evalᴛ4 = curve.Params();
+        var evalᴛ5 = big.NewInt(5);
+        var d = @new<big.Int>().Add(evalᴛ4.N, evalᴛ5);
         var (x, y) = curve.ScalarBaseMult(d.Bytes());
         var k = Ꮡ(new PrivateKey(new PublicKey(curve, x, y), d));
         {
@@ -808,7 +810,7 @@ internal static void testInvalidPrivateKeys(ж<testing.T> t, elliptic.Curve curv
             }
         }
     });
-    t.Run(lengthˢ, (ж<testing.T> tΔ3) => {
+    t.Run(lengthˢ, [GoFunc("testInvalidPrivateKeys.func3")] (ж<testing.T> tΔ3) => {
         var b = slice<byte>([1, 2, 3]);
         {
             var (_, err) = ParseRawPrivateKey(curve, b); if (err == nil) {
@@ -840,14 +842,14 @@ internal static void benchmarkAllCurves(ж<testing.B> b, Action<ж<testing.B>, e
     foreach (var (_, test) in range(tests)) {
         var curve = test.curve;
         var curveʗ1 = curve;
-        b.Run(test.name, (ж<testing.B> bΔ1) => {
+        b.Run(test.name, [GoFunc("benchmarkAllCurves.func1")] (ж<testing.B> bΔ1) => {
             f(bΔ1, curveʗ1);
         });
     }
 }
 
 public static void BenchmarkSign(ж<testing.B> b) {
-    benchmarkAllCurves(b, (ж<testing.B> bΔ1, elliptic.Curve curve) => {
+    benchmarkAllCurves(b, [GoFunc("BenchmarkSign.func1")] (ж<testing.B> bΔ1, elliptic.Curve curve) => {
         var r = bufio.NewReaderSize(rand.Reader, 1 << 15);
         var (priv, err) = GenerateKey(curve, new ecdsa_test_package.bufio_ReaderжReader(r));
         if (err != nil) {
@@ -872,7 +874,7 @@ public static void BenchmarkSign(ж<testing.B> b) {
 internal static readonly object verifyFailedˢ = (@string)"verify failed"u8;
 
 public static void BenchmarkVerify(ж<testing.B> b) {
-    benchmarkAllCurves(b, (ж<testing.B> bΔ1, elliptic.Curve curve) => {
+    benchmarkAllCurves(b, [GoFunc("BenchmarkVerify.func1")] (ж<testing.B> bΔ1, elliptic.Curve curve) => {
         var r = bufio.NewReaderSize(rand.Reader, 1 << 15);
         var (priv, err) = GenerateKey(curve, new ecdsa_test_package.bufio_ReaderжReader(r));
         if (err != nil) {
@@ -895,7 +897,7 @@ public static void BenchmarkVerify(ж<testing.B> b) {
 }
 
 public static void BenchmarkGenerateKey(ж<testing.B> b) {
-    benchmarkAllCurves(b, (ж<testing.B> bΔ1, elliptic.Curve curve) => {
+    benchmarkAllCurves(b, [GoFunc("BenchmarkGenerateKey.func1")] (ж<testing.B> bΔ1, elliptic.Curve curve) => {
         var r = bufio.NewReaderSize(rand.Reader, 1 << 15);
         bΔ1.ReportAllocs();
         bΔ1.ResetTimer();

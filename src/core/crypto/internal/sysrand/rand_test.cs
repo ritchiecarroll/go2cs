@@ -66,18 +66,13 @@ public static partial void TestConcurrentRead(ж<testing.T> t) {
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(N);
     for (nint i = 0; i < N; i++) {
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint iΔ1 = 0; iΔ1 < M; iΔ1++) {
-                    var b = new slice<byte>(32);
-                    Read(b);
-                }
+        goǃ([GoFunc("TestConcurrentRead.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint iΔ1 = 0; iΔ1 < M; iΔ1++) {
+                var b = new slice<byte>(32);
+                Read(b);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }

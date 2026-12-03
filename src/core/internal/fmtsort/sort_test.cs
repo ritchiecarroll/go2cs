@@ -16,7 +16,7 @@ using @unsafe = unsafe_package;
 using go.@internal;
 using io = io_package;
 using static go.@internal.fmtsort_internal_test_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class fmtsort_test_package {
 
@@ -36,14 +36,14 @@ internal static void initᴛcompareTests() { compareTests = slice<slice<reflect.
     ct(reflect.TypeOf((@string)""u8), "", "a", "ab"),
     ct(reflect.TypeOf((float32)0F), math.NaN(), math.Inf(-1), -1e10D, (nint)0, 1e10D, math.Inf(1)),
     ct(reflect.TypeOf((float64)0D), math.NaN(), math.Inf(-1), -1e10D, (nint)0, 1e10D, math.Inf(1)),
-    ct(reflect.TypeOf((complex64)(1F.i())), -1D + -1D.i(), -1D + 0D.i(), -1D + 1D.i(), -1D.i(), 0D.i(), 1D.i(), 1D + -1D.i(), 1D + 0D.i(), 1D + 1D.i()),
-    ct(reflect.TypeOf((complex128)(1D.i())), -1D + -1D.i(), -1D + 0D.i(), -1D + 1D.i(), -1D.i(), 0D.i(), 1D.i(), 1D + -1D.i(), 1D + 0D.i(), 1D + 1D.i()),
+    ct(reflect.TypeOf((complex64)(1F.i())), -1D + -1D.i(), -1D + 0D.i(), -1D + 1D.i(), (-1D).i(), 0D.i(), 1D.i(), 1D + -1D.i(), 1D + 0D.i(), 1D + 1D.i()),
+    ct(reflect.TypeOf((complex128)(1D.i())), -1D + -1D.i(), -1D + 0D.i(), -1D + 1D.i(), (-1D).i(), 0D.i(), 1D.i(), 1D + -1D.i(), 1D + 0D.i(), 1D + 1D.i()),
     ct(reflect.TypeOf(false), false, true),
     ct(reflect.TypeOf(Ꮡints.at<nint>(0)), Ꮡints.at<nint>(0), Ꮡints.at<nint>(1), Ꮡints.at<nint>(2)),
     ct(reflect.TypeOf(@unsafe.Pointer.FromPinnedBox(Ꮡints.at<nint>(0))), @unsafe.Pointer.FromPinnedBox(Ꮡints.at<nint>(0)), @unsafe.Pointer.FromPinnedBox(Ꮡints.at<nint>(1)), @unsafe.Pointer.FromPinnedBox(Ꮡints.at<nint>(2))),
     ct(reflect.TypeOf(chans[0]), chans[0], chans[1], chans[2]),
     ct(reflect.TypeOf(new toy()), new toy(0, 1), new toy(0, 2), new toy(1, -1), new toy(1, 1)),
-    ct(reflect.TypeOf(new nint[]{}.array(2)), new nint[]{1, 1}.array(), new nint[]{1, 2}.array(), new nint[]{2, 0}.array()),
+    ct(reflect.TypeOf(new nint[]{}.array(2)), array<nint>([1, 1]), array<nint>([1, 2]), array<nint>([2, 0])),
     ct(reflect.TypeOf((any)(nint)0), iFace, (nint)1, (nint)2, (nint)3)
 ]); }
 
@@ -140,7 +140,7 @@ internal static void initᴛsortTests() { sortTests = slice<sortTest>([
         "{3 4}:34 {7 1}:71 {7 2}:72"
     ),
     new(
-        new map<array<nint>, @string>{[new nint[]{7, 2}.array()] = "72", [new nint[]{7, 1}.array()] = "71", [new nint[]{3, 4}.array()] = "34"},
+        new map<array<nint>, @string>{[array<nint>([7, 2])] = "72", [array<nint>([7, 1])] = "71", [array<nint>([3, 4])] = "34"},
         "[3 4]:34 [7 1]:71 [7 2]:72"
     )
 ]); }
@@ -226,7 +226,7 @@ internal static slice<channel<nint>> makeChans() {
     foreach (var i in range(len(cs))) {
         pin.Pin(@unsafe.Pointer.OrTypedNil(reflect.ValueOf(cs[i]).UnsafePointer()));
     }
-    slices.SortFunc(cs, (channel<nint> a, channel<nint> b) => cmp.Compare(reflect.ValueOf(a).Pointer(), reflect.ValueOf(b).Pointer()));
+    slices.SortFunc(cs, [GoFunc("makeChans.func1")] (channel<nint> a, channel<nint> b) => cmp.Compare(reflect.ValueOf(a).Pointer(), reflect.ValueOf(b).Pointer()));
     return cs;
 }
 
@@ -249,7 +249,8 @@ internal static map<@unsafe.Pointer, @string> unsafePointerMap() {
 internal static map<channel<nint>, @string> chanMap() {
     var m = new map<channel<nint>, @string>();
     for (nint i = 2; i >= 0; i--) {
-        m[chans[i]] = fmt.Sprint(i);
+        var evalᴛ1 = fmt.Sprint(i);
+        m[chans[i]] = evalᴛ1;
     }
     return m;
 }
@@ -277,8 +278,8 @@ public static void TestInterface(ж<testing.T> t) {
     // then value. However, the relative ordering of types is unspecified,
     // so test this by checking the presence of sorted subgroups.
     var m = new map<any, @string>{
-        [new nint[]{1, 0}.array()] = "",
-        [new nint[]{0, 1}.array()] = "",
+        [array<nint>([1, 0])] = "",
+        [array<nint>([0, 1])] = "",
         [true] = "",
         [false] = "",
         [3.1D] = "",

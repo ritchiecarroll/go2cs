@@ -12,7 +12,7 @@ using exec = go.os.exec_package;
 using filepath = path.filepath_package;
 using strings = strings_package;
 using testing = testing_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using encoding;
 using fs = go.io.fs_package;
 using go.@internal;

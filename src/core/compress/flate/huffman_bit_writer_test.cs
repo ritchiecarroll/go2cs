@@ -197,129 +197,124 @@ internal static readonly object gotUnexpectedEofˢ = (@string)"got unexpected EO
 
 // testBlock tests a block against its references,
 // or regenerate the references, if "-update" flag is set.
-internal static void testBlock(ж<testing.T> t, huffTest test, @string ttype) {
-    GoFrame ᒐ = default;
-    try {
-        if (test.want != ""u8) {
-            test.want = fmt.Sprintf(test.want, ttype);
-        }
-        test.wantNoInput = fmt.Sprintf(test.wantNoInput, ttype);
-        if (update.Value) {
-            if (test.input != ""u8) {
-                t.Logf("Updating %q", test.want);
-                var (input, errΔ1) = os.ReadFile(test.input);
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-
-                (var fΔ1, errΔ1) = os.Create(test.want);
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-                var fʗ1 = fΔ1;
-                defer(() => fʗ1.Close(), ref ᒐ);
-                var bwΔ1 = newHuffmanBitWriter(new os.FileжWriter(fΔ1));
-                writeToType(t, ttype, bwΔ1, test.tokens, input);
-            }
-
-            t.Logf("Updating %q", test.wantNoInput);
-            var (f, errΔ2) = os.Create(test.wantNoInput);
-            if (errΔ2 != nil) {
-                t.Error(errΔ2);
-                return;
-            }
-            var fʗ2 = f;
-            defer(() => fʗ2.Close(), ref ᒐ);
-            var bwΔ2 = newHuffmanBitWriter(new os.FileжWriter(f));
-            writeToType(t, ttype, bwΔ2, test.tokens, default);
-            return;
-        }
-
+internal static void testBlock(ж<testing.T> t, huffTest test, @string ttype) { GoFrame ᒐ = default; try {
+    if (test.want != ""u8) {
+        test.want = fmt.Sprintf(test.want, ttype);
+    }
+    test.wantNoInput = fmt.Sprintf(test.wantNoInput, ttype);
+    if (update.Value) {
         if (test.input != ""u8) {
-            t.Logf("Testing %q", test.want);
-            var (input, errΔ3) = os.ReadFile(test.input);
-            if (errΔ3 != nil) {
-                t.Error(errΔ3);
+            t.Logf("Updating %q", test.want);
+            var (input, errΔ1) = os.ReadFile(test.input);
+            if (errΔ1 != nil) {
+                t.Error(errΔ1);
                 return;
             }
-            (var want, errΔ3) = os.ReadFile(test.want);
-            if (errΔ3 != nil) {
-                t.Error(errΔ3);
-                return;
-            }
-            ref var bufΔ1 = ref heap(new bytes.Buffer(), out var ᏑbufΔ1);
-            var bwΔ3 = newHuffmanBitWriter(new flate_test_package.bytes_BufferжWriter(ᏑbufΔ1));
-            writeToType(t, ttype, bwΔ3, test.tokens, input);
 
-            var gotΔ1 = bufΔ1.Bytes();
-            if (!bytes.Equal(gotΔ1, want)) {
-                t.Errorf("writeBlock did not yield expected result for file %q with input. See %q", test.want, test.want + ".got");
-                var errΔ4 = os.WriteFile(test.want + ".got"u8, gotΔ1, 438); if (errΔ4 != nil) {
-                    t.Error(errΔ4);
-                }
-            }
-            t.Log(outputOkˢ);
-
-            // Test if the writer produces the same output after reset.
-            bufΔ1.Reset();
-            bwΔ3.reset(new flate_test_package.bytes_BufferжWriter(ᏑbufΔ1));
-            writeToType(t, ttype, bwΔ3, test.tokens, input);
-            bwΔ3.flush();
-            gotΔ1 = bufΔ1.Bytes();
-            if (!bytes.Equal(gotΔ1, want)) {
-                t.Errorf("reset: writeBlock did not yield expected result for file %q with input. See %q", test.want, test.want + ".reset.got");
-                var errΔ5 = os.WriteFile(test.want + ".reset.got"u8, gotΔ1, 438); if (errΔ5 != nil) {
-                    t.Error(errΔ5);
-                }
+            (var fΔ1, errΔ1) = os.Create(test.want);
+            if (errΔ1 != nil) {
+                t.Error(errΔ1);
                 return;
             }
-            t.Log(resetOkˢ);
-            testWriterEOF(t, "wb", test, true);
+            var fʗ1 = fΔ1;
+            defer(() => fʗ1.Close(), ref ᒐ);
+            var bwΔ1 = newHuffmanBitWriter(new os.FileжWriter(fΔ1));
+            writeToType(t, ttype, bwΔ1, test.tokens, input);
         }
-        t.Logf("Testing %q", test.wantNoInput);
-        var (wantNI, err) = os.ReadFile(test.wantNoInput);
-        if (err != nil) {
-            t.Error(err);
+
+        t.Logf("Updating %q", test.wantNoInput);
+        var (f, errΔ2) = os.Create(test.wantNoInput);
+        if (errΔ2 != nil) {
+            t.Error(errΔ2);
             return;
         }
-        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-        var bw = newHuffmanBitWriter(new flate_test_package.bytes_BufferжWriter(Ꮡbuf));
-        writeToType(t, ttype, bw, test.tokens, default);
+        var fʗ2 = f;
+        defer(() => fʗ2.Close(), ref ᒐ);
+        var bwΔ2 = newHuffmanBitWriter(new os.FileжWriter(f));
+        writeToType(t, ttype, bwΔ2, test.tokens, default);
+        return;
+    }
 
-        var got = buf.Bytes();
-        if (!bytes.Equal(got, wantNI)) {
-            t.Errorf("writeBlock did not yield expected result for file %q with input. See %q", test.wantNoInput, test.wantNoInput + ".got");
-            var errΔ6 = os.WriteFile(test.want + ".got"u8, got, 438); if (errΔ6 != nil) {
-                t.Error(errΔ6);
-            }
-        } else if ((byte)(got[0] & 1) == 1) {
-            t.Error(gotUnexpectedEofˢ);
+    if (test.input != ""u8) {
+        t.Logf("Testing %q", test.want);
+        var (input, errΔ3) = os.ReadFile(test.input);
+        if (errΔ3 != nil) {
+            t.Error(errΔ3);
             return;
         }
+        (var want, errΔ3) = os.ReadFile(test.want);
+        if (errΔ3 != nil) {
+            t.Error(errΔ3);
+            return;
+        }
+        ref var bufΔ1 = ref heap(new bytes.Buffer(), out var ᏑbufΔ1);
+        var bwΔ3 = newHuffmanBitWriter(new flate_test_package.bytes_BufferжWriter(ᏑbufΔ1));
+        writeToType(t, ttype, bwΔ3, test.tokens, input);
 
+        var gotΔ1 = bufΔ1.Bytes();
+        if (!bytes.Equal(gotΔ1, want)) {
+            t.Errorf("writeBlock did not yield expected result for file %q with input. See %q", test.want, test.want + ".got");
+            var errΔ4 = os.WriteFile(test.want + ".got"u8, gotΔ1, 438); if (errΔ4 != nil) {
+                t.Error(errΔ4);
+            }
+        }
         t.Log(outputOkˢ);
 
         // Test if the writer produces the same output after reset.
-        buf.Reset();
-        bw.reset(new flate_test_package.bytes_BufferжWriter(Ꮡbuf));
-        writeToType(t, ttype, bw, test.tokens, default);
-        bw.flush();
-        got = buf.Bytes();
-        if (!bytes.Equal(got, wantNI)) {
-            t.Errorf("reset: writeBlock did not yield expected result for file %q without input. See %q", test.want, test.want + ".reset.got");
-            var errΔ7 = os.WriteFile(test.want + ".reset.got"u8, got, 438); if (errΔ7 != nil) {
-                t.Error(errΔ7);
+        bufΔ1.Reset();
+        bwΔ3.reset(new flate_test_package.bytes_BufferжWriter(ᏑbufΔ1));
+        writeToType(t, ttype, bwΔ3, test.tokens, input);
+        bwΔ3.flush();
+        gotΔ1 = bufΔ1.Bytes();
+        if (!bytes.Equal(gotΔ1, want)) {
+            t.Errorf("reset: writeBlock did not yield expected result for file %q with input. See %q", test.want, test.want + ".reset.got");
+            var errΔ5 = os.WriteFile(test.want + ".reset.got"u8, gotΔ1, 438); if (errΔ5 != nil) {
+                t.Error(errΔ5);
             }
             return;
         }
         t.Log(resetOkˢ);
-        testWriterEOF(t, "wb", test, false);
+        testWriterEOF(t, "wb", test, true);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    t.Logf("Testing %q", test.wantNoInput);
+    var (wantNI, err) = os.ReadFile(test.wantNoInput);
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+    ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+    var bw = newHuffmanBitWriter(new flate_test_package.bytes_BufferжWriter(Ꮡbuf));
+    writeToType(t, ttype, bw, test.tokens, default);
+
+    var got = buf.Bytes();
+    if (!bytes.Equal(got, wantNI)) {
+        t.Errorf("writeBlock did not yield expected result for file %q with input. See %q", test.wantNoInput, test.wantNoInput + ".got");
+        var errΔ6 = os.WriteFile(test.want + ".got"u8, got, 438); if (errΔ6 != nil) {
+            t.Error(errΔ6);
+        }
+    } else if ((byte)(got[0] & 1) == 1) {
+        t.Error(gotUnexpectedEofˢ);
+        return;
+    }
+
+    t.Log(outputOkˢ);
+
+    // Test if the writer produces the same output after reset.
+    buf.Reset();
+    bw.reset(new flate_test_package.bytes_BufferжWriter(Ꮡbuf));
+    writeToType(t, ttype, bw, test.tokens, default);
+    bw.flush();
+    got = buf.Bytes();
+    if (!bytes.Equal(got, wantNI)) {
+        t.Errorf("reset: writeBlock did not yield expected result for file %q without input. See %q", test.want, test.want + ".reset.got");
+        var errΔ7 = os.WriteFile(test.want + ".reset.got"u8, got, 438); if (errΔ7 != nil) {
+            t.Error(errΔ7);
+        }
+        return;
+    }
+    t.Log(resetOkˢ);
+    testWriterEOF(t, "wb", test, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void writeToType(ж<testing.T> t, @string ttype, ж<global::go.compress.flate_package.huffmanBitWriter> Ꮡbw, slice<global::go.compress.flate_package.token> tok, slice<byte> input) {
     ref var bw = ref Ꮡbw.DerefOrNull();

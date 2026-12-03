@@ -44,7 +44,7 @@ internal static void testLookup(ж<testing.T> t, Action<ж<testing.T>, ж<global
             } else {
                 name = "go/";
             }
-            t.Run(name + server, (ж<testing.T> tΔ1) => {
+            t.Run(name + server, [GoFunc("testLookup.func1")] (ж<testing.T> tΔ1) => {
                 tΔ1.Parallel();
                 var r = DefaultResolver;
                 if (!def) {
@@ -62,7 +62,7 @@ internal static readonly object noResultsˢ = (@string)"no results"u8;
 public static void TestNSLookupMX(ж<testing.T> t) {
     testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
 
-    testLookup(t, (ж<testing.T> tΔ1, ж<global::go.net_package.Resolver> r, @string server) => {
+    testLookup(t, [GoFunc("TestNSLookupMX.func1")] (ж<testing.T> tΔ1, ж<global::go.net_package.Resolver> r, @string server) => {
         var (mx, err) = r.LookupMX(context.Background(), server);
         if (err != nil) {
             tΔ1.Fatal(err);
@@ -74,7 +74,7 @@ public static void TestNSLookupMX(ж<testing.T> t) {
         if (err != nil) {
             tΔ1.Skipf("skipping failed nslookup %s test: %s", server, err);
         }
-        var byPrefAndHost = (ж<global::go.net_package.MX> a, ж<global::go.net_package.MX> b) => {
+        var byPrefAndHost = [GoFunc("TestNSLookupMX.func1.1")] (ж<global::go.net_package.MX> a, ж<global::go.net_package.MX> b) => {
             nint rΔ1 = cmp.Compare(a.Pref, b.Pref); if (rΔ1 != 0) {
                 return rΔ1;
             }
@@ -91,7 +91,7 @@ public static void TestNSLookupMX(ж<testing.T> t) {
 public static void TestNSLookupCNAME(ж<testing.T> t) {
     testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
 
-    testLookup(t, (ж<testing.T> tΔ1, ж<global::go.net_package.Resolver> r, @string server) => {
+    testLookup(t, [GoFunc("TestNSLookupCNAME.func1")] (ж<testing.T> tΔ1, ж<global::go.net_package.Resolver> r, @string server) => {
         var (cname, err) = r.LookupCNAME(context.Background(), server);
         if (err != nil) {
             tΔ1.Fatalf("failed %s: %s", server, err);
@@ -112,7 +112,7 @@ public static void TestNSLookupCNAME(ж<testing.T> t) {
 public static void TestNSLookupNS(ж<testing.T> t) {
     testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
 
-    testLookup(t, (ж<testing.T> tΔ1, ж<global::go.net_package.Resolver> r, @string server) => {
+    testLookup(t, [GoFunc("TestNSLookupNS.func1")] (ж<testing.T> tΔ1, ж<global::go.net_package.Resolver> r, @string server) => {
         var (ns, err) = r.LookupNS(context.Background(), server);
         if (err != nil) {
             tΔ1.Fatalf("failed %s: %s", server, err);
@@ -124,7 +124,7 @@ public static void TestNSLookupNS(ж<testing.T> t) {
         if (err != nil) {
             tΔ1.Skipf("skipping failed nslookup %s test: %s", server, err);
         }
-        var byHost = (ж<global::go.net_package.NS> a, ж<global::go.net_package.NS> b) => strings.Compare(a.Host, b.Host);
+        var byHost = [GoFunc("TestNSLookupNS.func1.1")] (ж<global::go.net_package.NS> a, ж<global::go.net_package.NS> b) => strings.Compare(a.Host, b.Host);
         slices.SortFunc(expected, byHost);
         slices.SortFunc(ns, byHost);
         if (!reflect.DeepEqual(expected, ns)) {
@@ -136,7 +136,7 @@ public static void TestNSLookupNS(ж<testing.T> t) {
 public static void TestNSLookupTXT(ж<testing.T> t) {
     testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
 
-    testLookup(t, (ж<testing.T> tΔ1, ж<global::go.net_package.Resolver> r, @string server) => {
+    testLookup(t, [GoFunc("TestNSLookupTXT.func1")] (ж<testing.T> tΔ1, ж<global::go.net_package.Resolver> r, @string server) => {
         var (txt, err) = r.LookupTXT(context.Background(), server);
         if (err != nil) {
             tΔ1.Fatalf("failed %s: %s", server, err);
@@ -291,8 +291,8 @@ internal static (slice<ж<global::go.net_package.NS>> ns, error err) nslookupNS(
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string cnameˢ => ref cnameˢᵇ;
-private static readonly @string cnameˢᵇ = "cname"u8;
+internal static ref readonly @string cnameˢ2 => ref cnameˢ2ᵇ;
+private static readonly @string cnameˢ2ᵇ = "cname"u8;
 internal static ref readonly @string mAZ09SCanonicalNameSSAZ0ˢ => ref mAZ09SCanonicalNameSSAZ0ˢᵇ;
 private static readonly @string mAZ09SCanonicalNameSSAZ0ˢᵇ = @"(?m)^([a-z0-9.\-]+)\s+canonical name\s*=\s*([a-z0-9.\-]+)$"u8;
 
@@ -301,7 +301,7 @@ internal static (@string cname, error err) nslookupCNAME(@string name) {
     error err = default;
 
     @string r = default;
-    (r, err) = nslookup(cnameˢ, name); if (err != nil) {
+    (r, err) = nslookup(cnameˢ2, name); if (err != nil) {
         return (cname, err);
     }
     // mail.golang.com canonical name = golang.org.
@@ -381,25 +381,17 @@ internal static (slice<@string> ptr, error err) lookupPTR(@string name) {
 internal static ref readonly @string golangOrg80ˢ => ref golangOrg80ˢᵇ;
 private static readonly @string golangOrg80ˢᵇ = "golang.org:80"u8;
 
-internal static (global::go.net_package.IP ip, error err) localIP() {
-    global::go.net_package.IP ip = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        (var conn, err) = Dial(udpˢ, golangOrg80ˢ);
-        if (err != nil) {
-            (ip, err) = (default, err); goto ᒐdone;
-        }
-        var connʗ1 = conn;
-        defer(() => connʗ1.Close(), ref ᒐ);
-
-        var localAddr = conn.LocalAddr()._<ж<global::go.net_package.UDPAddr>>();
-
-        (ip, err) = (localAddr.IP, default);
+internal static (global::go.net_package.IP ip, error err) localIP() { global::go.net_package.IP ip = default; error err = default; GoFrame ᒐ = default; try {
+    (var conn, err) = Dial(udpˢ, golangOrg80ˢ);
+    if (err != nil) {
+        (ip, err) = (default, err); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (ip, err);
-}
+    var connʗ1 = conn;
+    defer(() => connʗ1.Close(), ref ᒐ);
+
+    var localAddr = conn.LocalAddr()._<ж<global::go.net_package.UDPAddr>>();
+
+    (ip, err) = (localAddr.IP, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (ip, err); }
 
 } // end net_internal_test_package

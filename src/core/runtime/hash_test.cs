@@ -22,8 +22,6 @@ using exec = global::go.os.exec_package;
 using global::go.math;
 using global::go.os;
 using static global::go.runtime_internal_test_package;
-using runtime_test = runtime_test_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
@@ -42,7 +40,7 @@ public static void TestMemHash32Equality(ж<testing.T> t) {
         var got = runtime_internal_test_package.MemHash32(@unsafe.Pointer.FromPinnedBox(Ꮡb), seed);
         var want = runtime_internal_test_package.MemHash(@unsafe.Pointer.FromPinnedBox(Ꮡb), seed, 4);
         if (got != want) {
-            t.Errorf("MemHash32(%x, %v) = %v; want %v", b, seed, got, want);
+            t.Errorf("MemHash32(%x, %v) = %v; want %v", b.Clone(), seed, got, want);
         }
     }
 }
@@ -59,7 +57,7 @@ public static void TestMemHash64Equality(ж<testing.T> t) {
         var got = runtime_internal_test_package.MemHash64(@unsafe.Pointer.FromPinnedBox(Ꮡb), seed);
         var want = runtime_internal_test_package.MemHash(@unsafe.Pointer.FromPinnedBox(Ꮡb), seed, 8);
         if (got != want) {
-            t.Errorf("MemHash64(%x, %v) = %v; want %v", b, seed, got, want);
+            t.Errorf("MemHash64(%x, %v) = %v; want %v", b.Clone(), seed, got, want);
         }
     }
 }
@@ -104,22 +102,19 @@ partial struct HashSet {
 internal static partial ж<HashSet> newHashSet() {
     return Ꮡ(new HashSet(list: new slice<uintptr>(0, 1024)));
 }
-
-} partial class runtime_testᴛHashSet {
-
-internal static void add(this ref HashSet s, uintptr h) {
+internal static void add⁔(/*this*/ ref HashSet s, uintptr h) {
     s.list = append(s.list, h);
 }
-internal static void addS(this ref HashSet s, @string x) {
+internal static void addS⁔(/*this*/ ref HashSet s, @string x) {
     s.add(runtime_internal_test_package.StringHash(x, 0));
 }
-internal static void addB(this ref HashSet s, slice<byte> x) {
+internal static void addB⁔(/*this*/ ref HashSet s, slice<byte> x) {
     s.add(runtime_internal_test_package.BytesHash(x, 0));
 }
-internal static void addS_seed(this ref HashSet s, @string x, uintptr seed) {
+internal static void addS_seed⁔(/*this*/ ref HashSet s, @string x, uintptr seed) {
     s.add(runtime_internal_test_package.StringHash(x, seed));
 }
-internal static void check(this ref HashSet s, ж<testing.T> t) {
+internal static void check⁔(/*this*/ ref HashSet s, ж<testing.T> t) {
     var list = s.list;
     slices.Sort<slice<uintptr>, uintptr>(list);
 
@@ -133,7 +128,7 @@ internal static void check(this ref HashSet s, ж<testing.T> t) {
 
     const float64 SLOP = 50.0;
     var pairs = (int64)n * (int64)(n - 1) / 2;
-    var expected = (float64)pairs / Δmath.Pow(2.0D, (float64)runtime_test.hashSize);
+    var expected = (float64)pairs / Δmath.Pow(2.0D, (float64)hashSize);
     var stddev = Δmath.Sqrt(expected);
     if ((float64)collisions > expected + SLOP * (3D * stddev + 1D)) {
         t.Errorf("unexpected number of collisions: got=%d mean=%f stddev=%f threshold=%f", collisions, expected, stddev, expected + SLOP * (3D * stddev + 1D));
@@ -141,8 +136,6 @@ internal static void check(this ref HashSet s, ж<testing.T> t) {
     // Reset for reuse
     s.list = s.list[..0];
 }
-
-} partial class runtime_test_package {
 
 // a string plus adding zeros must make distinct hashes
 public static void TestSmhasherAppendedZeros(ж<testing.T> t) {
@@ -376,130 +369,114 @@ partial struct BytesKey {
     internal slice<byte> b;
 }
 
-} partial class runtime_testᴛBytesKey {
-
-internal static void clear(this ref BytesKey k) {
-    builtin.clear(k.b);
+internal static void clear⁔(/*this*/ ref BytesKey k) {
+    clear(k.b);
 }
-internal static void random(this ref BytesKey k, ж<rand.Rand> r) {
+internal static void random⁔(/*this*/ ref BytesKey k, ж<rand.Rand> r) {
     randBytes(r, k.b);
 }
-internal static nint bits(this ref BytesKey k) {
+internal static nint bits⁔(/*this*/ ref BytesKey k) {
     return len(k.b) * 8;
 }
-internal static void flipBit(this ref BytesKey k, nint i) {
+internal static void flipBit⁔(/*this*/ ref BytesKey k, nint i) {
     k.b[(i >> 3)] ^= (byte)((byte)(((byte)1).Lsh((nuint)(i & 7))));
 }
-internal static partial uintptr hash(this ref BytesKey k) {
+internal static partial uintptr hash⁔(/*this*/ ref BytesKey k) {
     return runtime_internal_test_package.BytesHash(k.b, 0);
 }
-internal static @string name(this ref BytesKey k) {
+internal static @string name⁔(/*this*/ ref BytesKey k) {
     return fmt.Sprintf("bytes%d"u8, len(k.b));
 }
-
-} partial class runtime_test_package {
 
 partial struct Int32Key {
     internal uint32 i;
 }
 
-} partial class runtime_testᴛInt32Key {
-
-internal static void clear(this ref Int32Key k) {
+internal static void clear⁔(/*this*/ ref Int32Key k) {
     k.i = 0;
 }
-internal static void random(this ref Int32Key k, ж<rand.Rand> Ꮡr) {
+internal static void random⁔(/*this*/ ref Int32Key k, ж<rand.Rand> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     k.i = r.Uint32();
 }
-internal static nint bits(this ref Int32Key k) {
+internal static nint bits⁔(/*this*/ ref Int32Key k) {
     return 32;
 }
-internal static void flipBit(this ref Int32Key k, nint i) {
+internal static void flipBit⁔(/*this*/ ref Int32Key k, nint i) {
     k.i ^= (uint32)(((uint32)1).Lsh((nuint)i));
 }
-internal static partial uintptr hash(this ref Int32Key k) {
+internal static partial uintptr hash⁔(/*this*/ ref Int32Key k) {
     return runtime_internal_test_package.Int32Hash(k.i, 0);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string int32ˢ => ref int32ˢᵇ;
 private static readonly @string int32ˢᵇ = "int32"u8;
 
-internal static @string name(this ref Int32Key k) {
+internal static @string name⁔(/*this*/ ref Int32Key k) {
     return int32ˢ;
 }
-
-} partial class runtime_test_package {
 
 partial struct Int64Key {
     internal uint64 i;
 }
 
-} partial class runtime_testᴛInt64Key {
-
-internal static void clear(this ref Int64Key k) {
+internal static void clear⁔(/*this*/ ref Int64Key k) {
     k.i = 0;
 }
-internal static void random(this ref Int64Key k, ж<rand.Rand> Ꮡr) {
+internal static void random⁔(/*this*/ ref Int64Key k, ж<rand.Rand> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     k.i = (uint64)r.Uint32() + ((uint64)r.Uint32() << 32);
 }
-internal static nint bits(this ref Int64Key k) {
+internal static nint bits⁔(/*this*/ ref Int64Key k) {
     return 64;
 }
-internal static void flipBit(this ref Int64Key k, nint i) {
+internal static void flipBit⁔(/*this*/ ref Int64Key k, nint i) {
     k.i ^= (uint64)(((uint64)1).Lsh((nuint)i));
 }
-internal static partial uintptr hash(this ref Int64Key k) {
+internal static partial uintptr hash⁔(/*this*/ ref Int64Key k) {
     return runtime_internal_test_package.Int64Hash(k.i, 0);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string int64ˢ => ref int64ˢᵇ;
 private static readonly @string int64ˢᵇ = "int64"u8;
 
-internal static @string name(this ref Int64Key k) {
+internal static @string name⁔(/*this*/ ref Int64Key k) {
     return int64ˢ;
 }
-
-} partial class runtime_test_package {
 
 partial struct EfaceKey {
     internal any i;
 }
 
-} partial class runtime_testᴛEfaceKey {
-
-internal static void clear(this ref EfaceKey k) {
+internal static void clear⁔(/*this*/ ref EfaceKey k) {
     k.i = default;
 }
-internal static void random(this ref EfaceKey k, ж<rand.Rand> Ꮡr) {
+internal static void random⁔(/*this*/ ref EfaceKey k, ж<rand.Rand> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     k.i = (uint64)r.Int63();
 }
-internal static nint bits(this ref EfaceKey k) {
+internal static nint bits⁔(/*this*/ ref EfaceKey k) {
     // use 64 bits. This tests inlined interfaces
     // on 64-bit targets and indirect interfaces on
     // 32-bit targets.
     return 64;
 }
-internal static void flipBit(this ref EfaceKey k, nint i) {
+internal static void flipBit⁔(/*this*/ ref EfaceKey k, nint i) {
     k.i = k.i._<uint64>() ^ ((uint64)1).Lsh((nuint)i);
 }
-internal static partial uintptr hash(this ref EfaceKey k) {
+internal static partial uintptr hash⁔(/*this*/ ref EfaceKey k) {
     return runtime_internal_test_package.EfaceHash(k.i, 0);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string efaceˢ => ref efaceˢᵇ;
 private static readonly @string efaceˢᵇ = "Eface"u8;
 
-internal static @string name(this ref EfaceKey k) {
+internal static @string name⁔(/*this*/ ref EfaceKey k) {
     return efaceˢ;
 }
-
-} partial class runtime_test_package {
 
 
 partial struct IfaceKey {
@@ -507,42 +484,36 @@ partial struct IfaceKey {
 }
 partial struct fInter /*num:uint64*/;
 
-} partial class runtime_testᴛfInter {
-
-internal static void F(this fInter x) {
+internal static void F⁔(/*this*/ fInter x) {
 }
 
-} partial class runtime_testᴛIfaceKey {
-
-internal static void clear(this ref IfaceKey k) {
+internal static void clear⁔(/*this*/ ref IfaceKey k) {
     k.i = default;
 }
-internal static void random(this ref IfaceKey k, ж<rand.Rand> Ꮡr) {
+internal static void random⁔(/*this*/ ref IfaceKey k, ж<rand.Rand> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     k.i = ((fInter)(uint64)r.Int63());
 }
-internal static nint bits(this ref IfaceKey k) {
+internal static nint bits⁔(/*this*/ ref IfaceKey k) {
     // use 64 bits. This tests inlined interfaces
     // on 64-bit targets and indirect interfaces on
     // 32-bit targets.
     return 64;
 }
-internal static void flipBit(this ref IfaceKey k, nint i) {
+internal static void flipBit⁔(/*this*/ ref IfaceKey k, nint i) {
     k.i = (fInter)(k.i._<fInter>() ^ ((fInter)1) << (nuint)i);
 }
-internal static partial uintptr hash(this ref IfaceKey k) {
+internal static partial uintptr hash⁔(/*this*/ ref IfaceKey k) {
     return runtime_internal_test_package.IfaceHash(k.i, 0);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string ifaceˢ => ref ifaceˢᵇ;
 private static readonly @string ifaceˢᵇ = "Iface"u8;
 
-internal static @string name(this ref IfaceKey k) {
+internal static @string name⁔(/*this*/ ref IfaceKey k) {
     return ifaceˢ;
 }
-
-} partial class runtime_test_package {
 
 // Flipping a single bit of a key should flip each output bit with 50% probability.
 public static void TestSmhasherAvalanche(ж<testing.T> t) {
@@ -607,7 +578,7 @@ internal static void avalancheTest1(ж<testing.T> t, Key k) {
     for (c = 0.0D; Δmath.Pow(Δmath.Erf(c / Δmath.Sqrt(2D)), (float64)N) < .9999D; c += .1D) {
     }
     c *= 11.0D; // allowed slack: 40% to 60% - we don't need to be perfectly random
-    var mean = /* .5 * REP */ 50000D;
+    float64 mean = /* .5 * REP */ 50000D;
     var stddev = .5D * Δmath.Sqrt(REP);
     nint low = (nint)(mean - c * stddev);
     nint high = (nint)(mean + c * stddev);
@@ -810,7 +781,7 @@ public static void TestArrayHash(ж<testing.T> t) {
     // probability of even one or two overflows goes down rapidly.
     // (There is always 1 allocation of the bucket array. The map
     // header is allocated on the stack.)
-    var f = () => {
+    var f = [GoFunc("TestArrayHash.func1")] () => {
         var m = new map<TestArrayHash_key, bool>(70);
 
         // fill m with keys that have 4 "foo"s and 4 ""s.
@@ -841,7 +812,7 @@ internal partial struct TestStructHash_key /*dyn*/ {
 
 public static void TestStructHash(ж<testing.T> t) {
     // See the comment in TestArrayHash.
-    var f = () => {
+    var f = [GoFunc("TestStructHash.func1")] () => {
         var m = new map<TestStructHash_key, bool>(70);
 
         // fill m with keys that have 4 "foo"s and 4 ""s.

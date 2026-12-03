@@ -26,16 +26,16 @@ internal static ref readonly @string p521ˢ => ref p521ˢᵇ;
 private static readonly @string p521ˢᵇ = "P-521"u8;
 
 public static void TestRandomPoint(ж<testing.T> t) {
-    t.Run(p224ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(p224ˢ, [GoFunc("TestRandomPoint.func1")] (ж<testing.T> tΔ1) => {
         testRandomPoint<P224PointжPoint>(tΔ1, P224());
     });
-    t.Run(p256ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(p256ˢ, [GoFunc("TestRandomPoint.func2")] (ж<testing.T> tΔ2) => {
         testRandomPoint<P256PointжPoint>(tΔ2, P256());
     });
-    t.Run(p384ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(p384ˢ, [GoFunc("TestRandomPoint.func3")] (ж<testing.T> tΔ3) => {
         testRandomPoint<P384PointжPoint>(tΔ3, P384());
     });
-    t.Run(p521ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(p521ˢ, [GoFunc("TestRandomPoint.func4")] (ж<testing.T> tΔ4) => {
         testRandomPoint<P521PointжPoint>(tΔ4, P521());
     });
 }
@@ -52,11 +52,11 @@ internal static void testRandomPoint<P>(ж<testing.T> t, ж<global::go.crypto.@i
 {
     ref var c = ref Ꮡc.DerefOrNull();
 
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("testRandomPoint[...].func1")] () => {
         testingOnlyRejectionSamplingLooped = default;
     });
     nint loopCount = default;
-    testingOnlyRejectionSamplingLooped = () => {
+    testingOnlyRejectionSamplingLooped = [GoFunc("testRandomPoint[...].func2")] () => {
         loopCount++;
     };
 
@@ -64,7 +64,7 @@ internal static void testRandomPoint<P>(ж<testing.T> t, ж<global::go.crypto.@i
     // (Unless, for example, we are masking too many bits.)
     ref var r = ref heap<io.Reader>(io.MultiReader(new ecdsa_internal_test_package.bytes_ReaderжReader(bytes.NewReader(bytes.Repeat([0xff], 100))), rand.Reader), out var Ꮡr);
     {
-        var (k, p, err) = randomPoint(ref (Ꮡc).DerefOrNull(), (slice<byte> b) => {
+        var (k, p, err) = randomPoint(ref (Ꮡc).DerefOrNull(), [GoFunc("testRandomPoint[...].func3")] (slice<byte> b) => {
             var (_, errΔ1) = Ꮡr.ValueSlot.Read(b);
             return errΔ1;
         }); if (err != nil) {
@@ -83,7 +83,7 @@ internal static void testRandomPoint<P>(ж<testing.T> t, ж<global::go.crypto.@i
     // A sequence of all zeroes will generate zero, which should be rejected.
     r = io.MultiReader(new ecdsa_internal_test_package.bytes_ReaderжReader(bytes.NewReader(bytes.Repeat([0], 100))), rand.Reader);
     {
-        var (k, p, err) = randomPoint(ref (Ꮡc).DerefOrNull(), (slice<byte> b) => {
+        var (k, p, err) = randomPoint(ref (Ꮡc).DerefOrNull(), [GoFunc("testRandomPoint[...].func4")] (slice<byte> b) => {
             var (_, errΔ1) = Ꮡr.ValueSlot.Read(b);
             return errΔ1;
         }); if (err != nil) {
@@ -107,7 +107,7 @@ internal static void testRandomPoint<P>(ж<testing.T> t, ж<global::go.crypto.@i
         return;
     }
     {
-        var (k, p, err) = randomPoint(ref (Ꮡc).DerefOrNull(), (slice<byte> b) => {
+        var (k, p, err) = randomPoint(ref (Ꮡc).DerefOrNull(), [GoFunc("testRandomPoint[...].func5")] (slice<byte> b) => {
             var (_, errΔ1) = rand.Reader.Read(b);
             return errΔ1;
         }); if (err != nil) {
@@ -124,16 +124,16 @@ internal static void testRandomPoint<P>(ж<testing.T> t, ж<global::go.crypto.@i
 }
 
 public static void TestHashToNat(ж<testing.T> t) {
-    t.Run(p224ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(p224ˢ, [GoFunc("TestHashToNat.func1")] (ж<testing.T> tΔ1) => {
         testHashToNat<P224PointжPoint>(tΔ1, P224());
     });
-    t.Run(p256ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(p256ˢ, [GoFunc("TestHashToNat.func2")] (ж<testing.T> tΔ2) => {
         testHashToNat<P256PointжPoint>(tΔ2, P256());
     });
-    t.Run(p384ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(p384ˢ, [GoFunc("TestHashToNat.func3")] (ж<testing.T> tΔ3) => {
         testHashToNat<P384PointжPoint>(tΔ3, P384());
     });
-    t.Run(p521ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(p521ˢ, [GoFunc("TestHashToNat.func4")] (ж<testing.T> tΔ4) => {
         testHashToNat<P521PointжPoint>(tΔ4, P521());
     });
 }

@@ -63,7 +63,10 @@ internal static void initialize() {
         //	var unresolved = new(ast.Object)
         var (declΔ1, ok) = decl._<ж<ast.GenDecl>>(ᐧ); if (ok && declΔ1.Tok == token.VAR) {
             declNode = new ast.GenDeclжDecl(declΔ1);
-            declSize = (int64)(fset.Position(declΔ1.End()).Offset - fset.Position(declΔ1.Pos()).Offset);
+            var evalᴛ1 = declΔ1.End();
+            var evalᴛ2 = fset.Position(evalᴛ1);
+            var evalᴛ3 = declΔ1.Pos();
+            declSize = (int64)(evalᴛ2.Offset - fset.Position(evalᴛ3).Offset);
             break;
         }
     }

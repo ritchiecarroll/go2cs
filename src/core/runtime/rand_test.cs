@@ -6,7 +6,7 @@ namespace go;
 using static runtime_package;
 using strconv = strconv_package;
 using testing = testing_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for go:linkname
+/* import _ "unsafe" (nothing to initialize) */ // for go:linkname
 using static global::go.runtime_internal_test_package;
 
 partial class runtime_test_package {
@@ -27,7 +27,7 @@ public static void TestReadRandom(ж<testing.T> t) {
 }
 
 public static void BenchmarkFastrand(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFastrand.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             runtime_internal_test_package.Fastrand();
         }
@@ -35,7 +35,7 @@ public static void BenchmarkFastrand(ж<testing.B> b) {
 }
 
 public static void BenchmarkFastrand64(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFastrand64.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             runtime_internal_test_package.Fastrand64();
         }
@@ -48,7 +48,7 @@ public static void BenchmarkFastrandHashiter(ж<testing.B> b) {
         m[i] = i;
     }
     var mʗ1 = m;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFastrandHashiter.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             foreach ((_, _) in mʗ1) {
                 break;
@@ -62,7 +62,7 @@ internal static uint32 sink32;
 public static void BenchmarkFastrandn(ж<testing.B> b) {
     for (var nᴛ1 = (uint32)2; nᴛ1 <= 5; nᴛ1++) {
         var n = nᴛ1;
-        b.Run(strconv.Itoa((nint)n), (ж<testing.B> bΔ1) => {
+        b.Run(strconv.Itoa((nint)n), [GoFunc("BenchmarkFastrandn.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 sink32 = runtime_internal_test_package.Fastrandn(n);
             }

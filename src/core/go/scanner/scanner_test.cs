@@ -193,7 +193,7 @@ foo
 internal static ref readonly @string whitespace => ref whitespaceᵇ;
 private static readonly @string whitespaceᵇ = "  \t  \n\n\n"u8; // to separate tokens
 
-internal static slice<byte> source = func(slice<byte> () => {
+internal static slice<byte> source = func([GoFunc("init.func1")] slice<byte> () => {
     slice<byte> src = default;
     foreach (var (_, t) in range(tokens)) {
         src = append(src, t.lit.ꓸꓸꓸ);
@@ -235,13 +235,14 @@ public static void TestScan(ж<testing.T> t) {
     nint whitespace_linecount = newlineCount(whitespace);
 
     // error handler
-    var eh = (token.Position _, @string msg) => {
+    var eh = [GoFunc("TestScan.func1")] (token.Position _, @string msg) => {
         t.Errorf("error handler called (msg = %s)", msg);
     };
 
     // verify scan
     global::go.go.scanner_package.Scanner s = default;
-    s.Init(fset.AddFile(""u8, fset.Base(), len(source)), source, eh, (global::go.go.scanner_package.Mode)(ScanComments | dontInsertSemis));
+    var evalᴛ1 = fset.Base();
+    s.Init(fset.AddFile(""u8, evalᴛ1, len(source)), source, builtin.NilSafeDelegateConversion<global::go.go.scanner_package.ErrorHandler, Action<token.Position, @string>>(eh), (global::go.go.scanner_package.Mode)(ScanComments | dontInsertSemis));
 
     // set up expected position
     var epos = new token.Position(
@@ -275,7 +276,8 @@ public static void TestScan(ж<testing.T> t) {
 
         // check token class
         if (tokenclass(tok) != e.@class) {
-            t.Errorf("bad class for %q: got %d, expected %d", lit, tokenclass(tok), e.@class);
+            var evalᴛ2 = tokenclass(tok);
+            t.Errorf("bad class for %q: got %d, expected %d", lit, evalᴛ2, e.@class);
         }
 
         // check literal
@@ -371,7 +373,8 @@ internal static void checkSemi(ж<testing.T> t, @string input, @string want, glo
         want = strings.ReplaceAll(want, commentˢ3, ""u8); // if sole token
     }
 
-    var @file = fset.AddFile(testSemisˢ, fset.Base(), len(input));
+    var evalᴛ1 = fset.Base();
+    var @file = fset.AddFile(testSemisˢ, evalᴛ1, len(input));
     global::go.go.scanner_package.Scanner scan = default;
     scan.Init(@file, slice<byte>(input), default, mode);
     slice<@string> tokens = default;
@@ -399,7 +402,7 @@ internal static void checkSemi(ж<testing.T> t, @string input, @string want, glo
 partial struct semicolonTestsᴛ1 /*dyn*/ {
     internal @string input, want;
 }
-internal static array<semicolonTestsᴛ1> semicolonTests = new semicolonTestsᴛ1[]{
+internal static array<semicolonTestsᴛ1> semicolonTests = array<semicolonTestsᴛ1>([
     new("", ""),
     new("\ufeff;", ";"), // first BOM is ignored
     new(";", ";"),
@@ -519,7 +522,7 @@ internal static array<semicolonTestsᴛ1> semicolonTests = new semicolonTestsᴛ
 
     new("package main\n\nfunc main() {\n\tif {\n\t\treturn /* */ }\n}\n", "package IDENT ; func IDENT ( ) { if { return COMMENT } ; } ;"),
     new("package main", "package IDENT ;")
-}.array();
+]);
 
 public static void TestSemicolons(ж<testing.T> t) {
     foreach (var (_, test) in range(semicolonTests.ΔRangeSnapshot())) {
@@ -614,8 +617,9 @@ internal static void testSegments(ж<testing.T> t, slice<segment> segments, @str
 
     // verify scan
     global::go.go.scanner_package.Scanner S = default;
-    var @file = fset.AddFile(filename, fset.Base(), len(src));
-    S.Init(@file, slice<byte>(src), (token.Position pos, @string msg) => {
+    var evalᴛ1 = fset.Base();
+    var @file = fset.AddFile(filename, evalᴛ1, len(src));
+    S.Init(@file, slice<byte>(src), [GoFunc("testSegments.func1")] (token.Position pos, @string msg) => {
         t.Error(new Error(pos, msg));
     }, dontInsertSemis);
     foreach (var (_, s) in range(segments)) {
@@ -659,8 +663,10 @@ public static void TestInvalidLineDirectives(ж<testing.T> t) {
     // verify scan
     global::go.go.scanner_package.Scanner S = default;
     ref var s = ref heap(new segment(), out var Ꮡs); // current segment
-    var @file = fset.AddFile(filepath.Join(dirˢ, "TestInvalidLineDirectives"), fset.Base(), len(src));
-    S.Init(@file, slice<byte>(src), (token.Position pos, @string msg) => {
+    var evalᴛ1 = filepath.Join(dirˢ, "TestInvalidLineDirectives");
+    var evalᴛ2 = fset.Base();
+    var @file = fset.AddFile(evalᴛ1, evalᴛ2, len(src));
+    S.Init(@file, slice<byte>(src), [GoFunc("TestInvalidLineDirectives.func1")] (token.Position pos, @string msg) => {
         if (msg != Ꮡs.Value.filename) {
             t.Errorf("got error %q; want %q", msg, Ꮡs.Value.filename);
         }
@@ -695,7 +701,8 @@ public static void TestInit(ж<testing.T> t) {
 
     // 1st init
     @string src1 = ifTrueˢ;
-    var f1 = fset.AddFile(src1ˢ, fset.Base(), len(src1));
+    var evalᴛ1 = fset.Base();
+    var f1 = fset.AddFile(src1ˢ, evalᴛ1, len(src1));
     s.Init(f1, slice<byte>(src1), default, dontInsertSemis);
     if (f1.Size() != len(src1)) {
         t.Errorf("bad file size: got %d, expected %d", f1.Size(), len(src1));
@@ -709,7 +716,8 @@ public static void TestInit(ж<testing.T> t) {
 
     // 2nd init
     @string src2 = goTrueˢ;
-    var f2 = fset.AddFile(src2ˢ, fset.Base(), len(src2));
+    var evalᴛ2 = fset.Base();
+    var f2 = fset.AddFile(src2ˢ, evalᴛ2, len(src2));
     s.Init(f2, slice<byte>(src2), default, dontInsertSemis);
     if (f2.Size() != len(src2)) {
         t.Errorf("bad file size: got %d, expected %d", f2.Size(), len(src2));
@@ -740,12 +748,13 @@ public static void TestStdErrorHandler(ж<testing.T> t) {
     @string src = srcᶜ; // original file, line 1 again
 
     ref var list = ref heap<global::go.go.scanner_package.ErrorList>(out var Ꮡlist);
-    var eh = (token.Position pos, @string msg) => {
+    var eh = [GoFunc("TestStdErrorHandler.func1")] (token.Position pos, @string msg) => {
         Ꮡlist.ValueSlot.Add(pos, msg);
     };
 
     global::go.go.scanner_package.Scanner s = default;
-    s.Init(fset.AddFile(file1ˢ, fset.Base(), len(src)), slice<byte>(src), eh, dontInsertSemis);
+    var evalᴛ1 = fset.Base();
+    s.Init(fset.AddFile(file1ˢ, evalᴛ1, len(src)), slice<byte>(src), builtin.NilSafeDelegateConversion<global::go.go.scanner_package.ErrorHandler, Action<token.Position, @string>>(eh), dontInsertSemis);
     for (;;) {
         var (_, tok, _) = s.Scan(); if (tok == token.EOF) {
             break;
@@ -783,12 +792,13 @@ internal partial struct errorCollector {
 internal static void checkError(ж<testing.T> t, @string src, token.Token tok, nint pos, @string lit, @string err) {
     global::go.go.scanner_package.Scanner s = default;
     ref var h = ref heap(new errorCollector(), out var Ꮡh);
-    var eh = (token.Position posΔ1, @string msg) => {
+    var eh = [GoFunc("checkError.func1")] (token.Position posΔ1, @string msg) => {
         Ꮡh.Value.cnt++;
         Ꮡh.Value.msg = msg;
         Ꮡh.Value.pos = posΔ1;
     };
-    s.Init(fset.AddFile(""u8, fset.Base(), len(src)), slice<byte>(src), eh, (global::go.go.scanner_package.Mode)(ScanComments | dontInsertSemis));
+    var evalᴛ1 = fset.Base();
+    s.Init(fset.AddFile(""u8, evalᴛ1, len(src)), slice<byte>(src), builtin.NilSafeDelegateConversion<global::go.go.scanner_package.ErrorHandler, Action<token.Position, @string>>(eh), (global::go.go.scanner_package.Mode)(ScanComments | dontInsertSemis));
     var (_, tok0, lit0) = s.Scan();
     if (tok0 != tok) {
         t.Errorf("%q: got %s, expected %s", src, tok0, tok);
@@ -896,11 +906,13 @@ public static void TestUTF16(ж<testing.T> t) {
         ((@string)(new byte[]{0xff, 0xfe, 0x70, 0x00, 0x61, 0x00, 0x63, 0x00, 0x6b, 0x00, 0x61, 0x00, 0x67, 0x00, 0x65, 0x00, 0x20, 0x00, 0x70, 0x00}))  // BOM + "package p" encoded as UTF-16 LE
     ]))) {
         ref var got = ref heap<slice<@string>>(out var Ꮡgot);
-        var eh = (token.Position posn, @string msg) => {
-            Ꮡgot.ValueSlot = append(Ꮡgot.ValueSlot, fmt.Sprintf("#%d: %s"u8, posn.Offset, msg));
+        var eh = [GoFunc("TestUTF16.func1")] (token.Position posn, @string msg) => {
+            var evalᴛ1 = fmt.Sprintf("#%d: %s"u8, posn.Offset, msg);
+            Ꮡgot.ValueSlot = append(Ꮡgot.ValueSlot, evalᴛ1);
         };
         global::go.go.scanner_package.Scanner sc = default;
-        sc.Init(fset.AddFile(""u8, fset.Base(), len(src)), slice<byte>(src), eh, 0);
+        var evalᴛ2 = fset.Base();
+        sc.Init(fset.AddFile(""u8, evalᴛ2, len(src)), slice<byte>(src), builtin.NilSafeDelegateConversion<global::go.go.scanner_package.ErrorHandler, Action<token.Position, @string>>(eh), 0);
         sc.Scan();
 
         // We expect two errors:
@@ -943,7 +955,8 @@ private static readonly @string srcᶜ1ᵇ = """
 public static void TestIssue10213(ж<testing.T> t) {
     @string src = srcᶜ1;
     global::go.go.scanner_package.Scanner s = default;
-    s.Init(fset.AddFile(""u8, fset.Base(), len(src)), slice<byte>(src), default, 0);
+    var evalᴛ1 = fset.Base();
+    s.Init(fset.AddFile(""u8, evalᴛ1, len(src)), slice<byte>(src), default, 0);
     for (;;) {
         var (pos, tok, lit) = s.Scan();
         nint @class = tokenclass(tok);
@@ -964,7 +977,8 @@ public static void TestIssue28112(ж<testing.T> t) {
     @string src = srcᶜ2; // make sure to have stand-alone ".." immediately before EOF to test EOF behavior
     var tokens = slice<token.Token>([token.ELLIPSIS, token.PERIOD, token.PERIOD, token.FLOAT, token.PERIOD, token.PERIOD, token.PERIOD, token.EOF]);
     global::go.go.scanner_package.Scanner s = default;
-    s.Init(fset.AddFile(""u8, fset.Base(), len(src)), slice<byte>(src), default, 0);
+    var evalᴛ1 = fset.Base();
+    s.Init(fset.AddFile(""u8, evalᴛ1, len(src)), slice<byte>(src), default, 0);
     foreach (var (_, want) in range(tokens)) {
         var (pos, got, lit) = s.Scan();
         if (got != want) {
@@ -1005,7 +1019,7 @@ public static void BenchmarkScanFiles(ж<testing.B> b) {
         "net/http/server.go",
         "go/scanner/errors.go"
     ]))) {
-        b.Run(p, (ж<testing.B> bΔ1) => {
+        b.Run(p, [GoFunc("BenchmarkScanFiles.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.StopTimer();
             @string filename = filepath.Join("..", "..", filepath.FromSlash(p));
             var (src, err) = os.ReadFile(filename);
@@ -1188,7 +1202,8 @@ public static void TestNumbers(ж<testing.T> t) {
     ]))) {
         global::go.go.scanner_package.Scanner s = default;
         @string err = default;
-        s.Init(fset.AddFile(""u8, fset.Base(), len(test.src)), slice<byte>(test.src), (token.Position _Δp0, @string msg) => {
+        var evalᴛ1 = fset.Base();
+        s.Init(fset.AddFile(""u8, evalᴛ1, len(test.src)), slice<byte>(test.src), [GoFunc("TestNumbers.func1")] (token.Position _Δp0, @string msg) => {
             if (err == ""u8) {
                 err = msg;
             }

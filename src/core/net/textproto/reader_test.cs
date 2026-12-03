@@ -14,7 +14,6 @@ using strings = strings_package;
 using sync = sync_package;
 using testing = testing_package;
 using static go.net.textproto_package;
-using static textproto_internal_test_package;
 
 partial class textproto_internal_test_package {
 
@@ -398,11 +397,7 @@ internal partial struct testReader {
     internal Func<slice<byte>, (nint, error)> read;
 }
 
-} partial class textproto_internal_testᴛtestReader {
-
-internal static (nint n, error err) Read(this testReader r, slice<byte> p) { return r.read(p); }
-
-} partial class textproto_internal_test_package {
+internal static (nint n, error err) Read⁔(/*this*/ testReader r, slice<byte> p) { return r.read(p); }
 
 public static void TestReadMIMEHeaderShortLimitLongLine(ж<testing.T> t) {
     // Small limit, long first line.
@@ -410,7 +405,7 @@ public static void TestReadMIMEHeaderShortLimitLongLine(ж<testing.T> t) {
         io.MultiReader(
             new textproto_internal_test_package.strings_ReaderжReader(strings.NewReader("K:")),
             new testReader(
-                read: (slice<byte> p) => {
+                read: [GoFunc("TestReadMIMEHeaderShortLimitLongLine.func1")] (slice<byte> p) => {
                     foreach (var i in range(len(p))) {
                         p[i] = (byte)' ';
                     }
@@ -515,7 +510,7 @@ public static void TestCommonHeaders(ж<testing.T> t) {
     var b = slice<byte>("content-Length"u8);
     @string want = contentLengthˢ;
     var bʗ1 = b;
-    var n = testing.AllocsPerRun(200, () => {
+    var n = testing.AllocsPerRun(200, [GoFunc("TestCommonHeaders.func1")] () => {
         var (x, _) = canonicalMIMEHeaderKey(bʗ1); if (x != want) {
             t.Fatalf("canonicalMIMEHeaderKey(%q) = %q; want %q", bʗ1, x, want);
         }
@@ -542,7 +537,7 @@ public static partial void TestIssue46363(ж<testing.T> t) {
     // Send MIME header over net.Conn
     var (r, w) = net.Pipe();
     var rʗ1 = r;
-    goǃ(() => {
+    goǃ([GoFunc("TestIssue46363.func1")] () => {
         // ReadMIMEHeader calls canonicalMIMEHeaderKey, which reads from commonHeader
         NewConn(new textproto_internal_test_package.net_ConnᴠReadWriteCloser(rʗ1)).of(global::go.net.textproto_package.Conn.ᏑReader).ReadMIMEHeader();
     });
@@ -602,7 +597,7 @@ public static void BenchmarkReadMIMEHeader(ж<testing.B> Ꮡb) {
         set = vᴛ1;
 
         var setʗ1 = set;
-        Ꮡb.Run(set.name, (ж<testing.B> bΔ1) => {
+        Ꮡb.Run(set.name, [GoFunc("BenchmarkReadMIMEHeader.func1")] (ж<testing.B> bΔ1) => {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             var br = bufio.NewReader(new textproto_internal_test_package.bytes_BufferжReader(Ꮡbuf));
             var r = NewReader(br);

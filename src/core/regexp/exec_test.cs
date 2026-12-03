@@ -80,156 +80,151 @@ public static void TestRE2Search(ж<testing.T> t) {
 internal static ref readonly @string bz2ˢ => ref bz2ˢᵇ;
 private static readonly @string bz2ˢᵇ = ".bz2"u8;
 
-internal static void testRE2(ж<testing.T> t, @string @file) {
-    GoFrame ᒐ = default;
-    try {
-        var strᴷ = new stackAppend<@string>();
+internal static void testRE2(ж<testing.T> t, @string @file) { GoFrame ᒐ = default; try {
+    var strᴷ = new stackAppend<@string>();
 
-        var (f, err) = Δos.Open(@file);
-        if (err != nil) {
-            t.Fatal(err);
+    var (f, err) = Δos.Open(@file);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    Δio.Reader txt = default;
+    if (strings.HasSuffix(@file, bz2ˢ)) {
+        var z = bzip2.NewReader(new regexp_test_package.os_FileжReader(f));
+        txt = z;
+        @file = @file.slice(0, len(@file) - len(".bz2")); // for error messages
+    } else {
+        txt = new regexp_test_package.os_FileжReader(f);
+    }
+    nint lineno = 0;
+    var scanner = bufio.NewScanner(txt);
+    slice<@string> str = default;
+    slice<@string> input = default;
+    bool inStrings = default;
+    ж<global::go.regexp_package.Regexp> re = default;
+    ж<global::go.regexp_package.Regexp> refull = default;
+    nint nfail = default;
+    nint ncase = default;
+    for (nint linenoΔ1 = 1; scanner.Scan(); linenoΔ1++) {
+        @string line = scanner.Text();
+        switch (ᐧ) {
+        case {} when line == ""u8: {
+            t.Fatalf("%s:%d: unexpected blank line", @file, linenoΔ1);
+            break;
         }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        Δio.Reader txt = default;
-        if (strings.HasSuffix(@file, bz2ˢ)) {
-            var z = bzip2.NewReader(new regexp_test_package.os_FileжReader(f));
-            txt = z;
-            @file = @file.slice(0, len(@file) - len(".bz2")); // for error messages
-        } else {
-            txt = new regexp_test_package.os_FileжReader(f);
+        case {} when line[0] is (byte)'#': {
+            continue;
+            break;
         }
-        nint lineno = 0;
-        var scanner = bufio.NewScanner(txt);
-        slice<@string> str = default;
-        slice<@string> input = default;
-        bool inStrings = default;
-        ж<global::go.regexp_package.Regexp> re = default;
-        ж<global::go.regexp_package.Regexp> refull = default;
-        nint nfail = default;
-        nint ncase = default;
-        for (nint linenoΔ1 = 1; scanner.Scan(); linenoΔ1++) {
-            @string line = scanner.Text();
-            switch (ᐧ) {
-            case {} when line == ""u8: {
-                t.Fatalf("%s:%d: unexpected blank line", @file, linenoΔ1);
-                break;
+        case {} when (byte)'A' <= line[0] && line[0] <= (byte)'Z': {
+            // Test name.
+            t.Logf("%s\n", line);
+            continue;
+            break;
+        }
+        case {} when line == "strings"u8: {
+            str = str[..0];
+            inStrings = true;
+            break;
+        }
+        case {} when line == "regexps"u8: {
+            inStrings = false;
+            break;
+        }
+        case {} when line[0] is (byte)'"': {
+            var (q, errΔ2) = strconv.Unquote(line);
+            if (errΔ2 != nil) {
+                // Fatal because we'll get out of sync.
+                t.Fatalf("%s:%d: unquote %s: %v", @file, linenoΔ1, line, errΔ2);
             }
-            case {} when line[0] is (byte)'#': {
+            if (inStrings) {
+                str = append(strᴷ, str, q);
                 continue;
-                break;
             }
-            case {} when (byte)'A' <= line[0] && line[0] <= (byte)'Z': {
-                // Test name.
-                t.Logf("%s\n", line);
-                continue;
-                break;
+            // Is a regexp.
+            if (len(input) != 0) {
+                t.Fatalf("%s:%d: out of sync: have %d strings left before %#q", @file, linenoΔ1, len(input), q);
             }
-            case {} when line == "strings"u8: {
-                str = str[..0];
-                inStrings = true;
-                break;
-            }
-            case {} when line == "regexps"u8: {
-                inStrings = false;
-                break;
-            }
-            case {} when line[0] is (byte)'"': {
-                var (q, errΔ2) = strconv.Unquote(line);
-                if (errΔ2 != nil) {
-                    // Fatal because we'll get out of sync.
-                    t.Fatalf("%s:%d: unquote %s: %v", @file, linenoΔ1, line, errΔ2);
-                }
-                if (inStrings) {
-                    str = append(strᴷ, str, q);
+            (re, errΔ2) = tryCompile(q);
+            if (errΔ2 != nil) {
+                if (errΔ2.Error() == "error parsing regexp: invalid escape sequence: `\\C`"u8) {
+                    // We don't and likely never will support \C; keep going.
                     continue;
                 }
-                // Is a regexp.
-                if (len(input) != 0) {
-                    t.Fatalf("%s:%d: out of sync: have %d strings left before %#q", @file, linenoΔ1, len(input), q);
+                t.Errorf("%s:%d: compile %#q: %v", @file, linenoΔ1, q, errΔ2);
+                nfail++; if (nfail >= 100) {
+                    t.Fatalf("stopping after %d errors", nfail);
                 }
-                (re, errΔ2) = tryCompile(q);
-                if (errΔ2 != nil) {
-                    if (errΔ2.Error() == "error parsing regexp: invalid escape sequence: `\\C`"u8) {
-                        // We don't and likely never will support \C; keep going.
-                        continue;
-                    }
-                    t.Errorf("%s:%d: compile %#q: %v", @file, linenoΔ1, q, errΔ2);
+                continue;
+            }
+            @string full = @"\A(?:"u8 + q + @")\z"u8;
+            (refull, errΔ2) = tryCompile(full);
+            if (errΔ2 != nil) {
+                // Fatal because q worked, so this should always work.
+                t.Fatalf("%s:%d: compile full %#q: %v", @file, linenoΔ1, full, errΔ2);
+            }
+            input = str;
+            break;
+        }
+        case {} when line[0] == (byte)'-' || (byte)'0' <= line[0] && line[0] <= (byte)'9': {
+            // A sequence of match results.
+            ncase++;
+            if (re == nil) {
+                // Failed to compile: skip results.
+                continue;
+            }
+            if (len(input) == 0) {
+                t.Fatalf("%s:%d: out of sync: no input remaining", @file, linenoΔ1);
+            }
+            @string text = default;
+            (text, input) = (input[0], input[1..]);
+            if (!isSingleBytes(text) && strings.Contains(re.String(), @"\B")) {
+                // RE2's \B considers every byte position,
+                // so it sees 'not word boundary' in the
+                // middle of UTF-8 sequences. This package
+                // only considers the positions between runes,
+                // so it disagrees. Skip those cases.
+                continue;
+            }
+            var res = strings.Split(line, ";");
+            if (len(res) != len(run)) {
+                t.Fatalf("%s:%d: have %d test results, want %d", @file, linenoΔ1, len(res), len(run));
+            }
+            foreach (var i in range(len(res))) {
+                var (have, suffix) = run[i](re, refull, text);
+                var want = parseResult(t, @file, linenoΔ1, res[i]);
+                if (!slices.Equal<slice<nint>, nint>(have, want)) {
+                    t.Errorf("%s:%d: %#q%s.FindSubmatchIndex(%#q) = %v, want %v", @file, linenoΔ1, re.OrTypedNil(), suffix, text, have, want);
                     nfail++; if (nfail >= 100) {
                         t.Fatalf("stopping after %d errors", nfail);
                     }
                     continue;
                 }
-                @string full = @"\A(?:"u8 + q + @")\z"u8;
-                (refull, errΔ2) = tryCompile(full);
-                if (errΔ2 != nil) {
-                    // Fatal because q worked, so this should always work.
-                    t.Fatalf("%s:%d: compile full %#q: %v", @file, linenoΔ1, full, errΔ2);
-                }
-                input = str;
-                break;
-            }
-            case {} when line[0] == (byte)'-' || (byte)'0' <= line[0] && line[0] <= (byte)'9': {
-                // A sequence of match results.
-                ncase++;
-                if (re == nil) {
-                    // Failed to compile: skip results.
+                (var b, suffix) = match[i](re, refull, text);
+                if (b != (want != nil)) {
+                    t.Errorf("%s:%d: %#q%s.MatchString(%#q) = %v, want %v", @file, linenoΔ1, re.OrTypedNil(), suffix, text, b, !b);
+                    nfail++; if (nfail >= 100) {
+                        t.Fatalf("stopping after %d errors", nfail);
+                    }
                     continue;
                 }
-                if (len(input) == 0) {
-                    t.Fatalf("%s:%d: out of sync: no input remaining", @file, linenoΔ1);
-                }
-                @string text = default;
-                (text, input) = (input[0], input[1..]);
-                if (!isSingleBytes(text) && strings.Contains(re.String(), @"\B")) {
-                    // RE2's \B considers every byte position,
-                    // so it sees 'not word boundary' in the
-                    // middle of UTF-8 sequences. This package
-                    // only considers the positions between runes,
-                    // so it disagrees. Skip those cases.
-                    continue;
-                }
-                var res = strings.Split(line, ";");
-                if (len(res) != len(run)) {
-                    t.Fatalf("%s:%d: have %d test results, want %d", @file, linenoΔ1, len(res), len(run));
-                }
-                foreach (var i in range(len(res))) {
-                    var (have, suffix) = run[i](re, refull, text);
-                    var want = parseResult(t, @file, linenoΔ1, res[i]);
-                    if (!slices.Equal<slice<nint>, nint>(have, want)) {
-                        t.Errorf("%s:%d: %#q%s.FindSubmatchIndex(%#q) = %v, want %v", @file, linenoΔ1, re.OrTypedNil(), suffix, text, have, want);
-                        nfail++; if (nfail >= 100) {
-                            t.Fatalf("stopping after %d errors", nfail);
-                        }
-                        continue;
-                    }
-                    (var b, suffix) = match[i](re, refull, text);
-                    if (b != (want != nil)) {
-                        t.Errorf("%s:%d: %#q%s.MatchString(%#q) = %v, want %v", @file, linenoΔ1, re.OrTypedNil(), suffix, text, b, !b);
-                        nfail++; if (nfail >= 100) {
-                            t.Fatalf("stopping after %d errors", nfail);
-                        }
-                        continue;
-                    }
-                }
-                break;
             }
-            default: {
-                t.Fatalf("%s:%d: out of sync: %s\n", @file, linenoΔ1, line);
-                break;
-            }}
+            break;
         }
-        var errΔ3 = scanner.Err(); if (errΔ3 != nil) {
-            t.Fatalf("%s:%d: %v", @file, lineno, errΔ3);
-        }
-        if (len(input) != 0) {
-            t.Fatalf("%s:%d: out of sync: have %d strings left at EOF", @file, lineno, len(input));
-        }
-        t.Logf("%d cases tested", ncase);
+        default: {
+            t.Fatalf("%s:%d: out of sync: %s\n", @file, linenoΔ1, line);
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var errΔ3 = scanner.Err(); if (errΔ3 != nil) {
+        t.Fatalf("%s:%d: %v", @file, lineno, errΔ3);
+    }
+    if (len(input) != 0) {
+        t.Fatalf("%s:%d: out of sync: have %d strings left at EOF", @file, lineno, len(input));
+    }
+    t.Logf("%d cases tested", ncase);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<Func<ж<global::go.regexp_package.Regexp>, ж<global::go.regexp_package.Regexp>, @string, (slice<nint>, @string)>> run;
 internal static void initᴛrun() { run = [
@@ -312,23 +307,15 @@ internal static bool isSingleBytes(@string s) {
     return true;
 }
 
-internal static (ж<global::go.regexp_package.Regexp> re, error err) tryCompile(@string s) {
-    ж<global::go.regexp_package.Regexp> re = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        // Protect against panic during Compile.
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                err = fmt.Errorf("panic: %v"u8, r);
-            }
-        }, ref ᒐ);
-        (re, err) = Compile(s);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (re, err);
-}
+internal static (ж<global::go.regexp_package.Regexp> re, error err) tryCompile(@string s) { ж<global::go.regexp_package.Regexp> re = default; error err = default; GoFrame ᒐ = default; try {
+    // Protect against panic during Compile.
+    defer([GoFunc("tryCompile.func1")] () => {
+        var r = recover(); if (r != nil) {
+            err = fmt.Errorf("panic: %v"u8, r);
+        }
+    }, ref ᒐ);
+    (re, err) = Compile(s);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (re, err); }
 
 internal static slice<nint> parseResult(ж<testing.T> t, @string @file, nint lineno, @string res) {
     // A single - indicates no match.
@@ -390,243 +377,238 @@ public static void TestFowler(ж<testing.T> t) {
 internal static ж<global::go.regexp_package.Regexp> notab;
 internal static void initᴛnotab() { notab = MustCompilePOSIX(@"[^\t]+"); }
 
-internal static void testFowler(ж<testing.T> t, @string @file) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = Δos.Open(@file);
-        if (err != nil) {
-            t.Error(err);
-            return;
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        var b = bufio.NewReader(new regexp_test_package.os_FileжReader(f));
-        nint lineno = 0;
-        @string lastRegexp = ""u8;
+internal static void testFowler(ж<testing.T> t, @string @file) { GoFrame ᒐ = default; try {
+    var (f, err) = Δos.Open(@file);
+    if (err != nil) {
+        t.Error(err);
+        return;
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    var b = bufio.NewReader(new regexp_test_package.os_FileжReader(f));
+    nint lineno = 0;
+    @string lastRegexp = ""u8;
 Reading:
-        for (;;) {
-            lineno++;
-            var (line, errΔ1) = b.ReadString((byte)'\n');
-            if (errΔ1 != nil) {
-                if (!AreEqual(errΔ1, Δio.EOF)) {
-                    t.Errorf("%s:%d: %v", @file, lineno, errΔ1);
-                }
-                goto break_Reading;
+    for (;;) {
+        lineno++;
+        var (line, errΔ1) = b.ReadString((byte)'\n');
+        if (errΔ1 != nil) {
+            if (!AreEqual(errΔ1, Δio.EOF)) {
+                t.Errorf("%s:%d: %v", @file, lineno, errΔ1);
             }
+            goto break_Reading;
+        }
 
-            // http://www2.research.att.com/~astopen/man/man1/testregex.html
-            //
-            // INPUT FORMAT
-            //   Input lines may be blank, a comment beginning with #, or a test
-            //   specification. A specification is five fields separated by one
-            //   or more tabs. NULL denotes the empty string and NIL denotes the
-            //   0 pointer.
-            if (line[0] == '#' || line[0] == '\n') {
+        // http://www2.research.att.com/~astopen/man/man1/testregex.html
+        //
+        // INPUT FORMAT
+        //   Input lines may be blank, a comment beginning with #, or a test
+        //   specification. A specification is five fields separated by one
+        //   or more tabs. NULL denotes the empty string and NIL denotes the
+        //   0 pointer.
+        if (line[0] == '#' || line[0] == '\n') {
+            goto continue_Reading;
+        }
+        line = line.slice(0, len(line) - 1);
+        var field = notab.FindAllString(line, -1);
+        foreach (var (i, fΔ1) in range(field)) {
+            if (fΔ1 == "NULL"u8) {
+                field[i] = ""u8;
+            }
+            if (fΔ1 == "NIL"u8) {
+                t.Logf("%s:%d: skip: %s", @file, lineno, line);
                 goto continue_Reading;
             }
-            line = line.slice(0, len(line) - 1);
-            var field = notab.FindAllString(line, -1);
-            foreach (var (i, fΔ1) in range(field)) {
-                if (fΔ1 == "NULL"u8) {
-                    field[i] = ""u8;
-                }
-                if (fΔ1 == "NIL"u8) {
-                    t.Logf("%s:%d: skip: %s", @file, lineno, line);
-                    goto continue_Reading;
-                }
-            }
-            if (len(field) == 0) {
+        }
+        if (len(field) == 0) {
+            goto continue_Reading;
+        }
+
+        //   Field 1: the regex(3) flags to apply, one character per REG_feature
+        //   flag. The test is skipped if REG_feature is not supported by the
+        //   implementation. If the first character is not [BEASKLP] then the
+        //   specification is a global control line. One or more of [BEASKLP] may be
+        //   specified; the test will be repeated for each mode.
+        //
+        //     B 	basic			BRE	(grep, ed, sed)
+        //     E 	REG_EXTENDED		ERE	(egrep)
+        //     A	REG_AUGMENTED		ARE	(egrep with negation)
+        //     S	REG_SHELL		SRE	(sh glob)
+        //     K	REG_SHELL|REG_AUGMENTED	KRE	(ksh glob)
+        //     L	REG_LITERAL		LRE	(fgrep)
+        //
+        //     a	REG_LEFT|REG_RIGHT	implicit ^...$
+        //     b	REG_NOTBOL		lhs does not match ^
+        //     c	REG_COMMENT		ignore space and #...\n
+        //     d	REG_SHELL_DOT		explicit leading . match
+        //     e	REG_NOTEOL		rhs does not match $
+        //     f	REG_MULTIPLE		multiple \n separated patterns
+        //     g	FNM_LEADING_DIR		testfnmatch only -- match until /
+        //     h	REG_MULTIREF		multiple digit backref
+        //     i	REG_ICASE		ignore case
+        //     j	REG_SPAN		. matches \n
+        //     k	REG_ESCAPE		\ to escape [...] delimiter
+        //     l	REG_LEFT		implicit ^...
+        //     m	REG_MINIMAL		minimal match
+        //     n	REG_NEWLINE		explicit \n match
+        //     o	REG_ENCLOSED		(|&) magic inside [@|&](...)
+        //     p	REG_SHELL_PATH		explicit / match
+        //     q	REG_DELIMITED		delimited pattern
+        //     r	REG_RIGHT		implicit ...$
+        //     s	REG_SHELL_ESCAPED	\ not special
+        //     t	REG_MUSTDELIM		all delimiters must be specified
+        //     u	standard unspecified behavior -- errors not counted
+        //     v	REG_CLASS_ESCAPE	\ special inside [...]
+        //     w	REG_NOSUB		no subexpression match array
+        //     x	REG_LENIENT		let some errors slide
+        //     y	REG_LEFT		regexec() implicit ^...
+        //     z	REG_NULL		NULL subexpressions ok
+        //     $	                        expand C \c escapes in fields 2 and 3
+        //     /	                        field 2 is a regsubcomp() expression
+        //     =	                        field 3 is a regdecomp() expression
+        //
+        //   Field 1 control lines:
+        //
+        //     C		set LC_COLLATE and LC_CTYPE to locale in field 2
+        //
+        //     ?test ...	output field 5 if passed and != EXPECTED, silent otherwise
+        //     &test ...	output field 5 if current and previous passed
+        //     |test ...	output field 5 if current passed and previous failed
+        //     ; ...	output field 2 if previous failed
+        //     {test ...	skip if failed until }
+        //     }		end of skip
+        //
+        //     : comment		comment copied as output NOTE
+        //     :comment:test	:comment: ignored
+        //     N[OTE] comment	comment copied as output NOTE
+        //     T[EST] comment	comment
+        //
+        //     number		use number for nmatch (20 by default)
+        @string flag = field[0];
+        switch (flag[0]) {
+        case (byte)'?' or (byte)'&' or (byte)'|' or (byte)';' or (byte)'{' or (byte)'}': {
+            // Ignore all the control operators.
+            // Just run everything.
+            flag = flag[1..];
+            if (flag == ""u8) {
                 goto continue_Reading;
             }
-
-            //   Field 1: the regex(3) flags to apply, one character per REG_feature
-            //   flag. The test is skipped if REG_feature is not supported by the
-            //   implementation. If the first character is not [BEASKLP] then the
-            //   specification is a global control line. One or more of [BEASKLP] may be
-            //   specified; the test will be repeated for each mode.
-            //
-            //     B 	basic			BRE	(grep, ed, sed)
-            //     E 	REG_EXTENDED		ERE	(egrep)
-            //     A	REG_AUGMENTED		ARE	(egrep with negation)
-            //     S	REG_SHELL		SRE	(sh glob)
-            //     K	REG_SHELL|REG_AUGMENTED	KRE	(ksh glob)
-            //     L	REG_LITERAL		LRE	(fgrep)
-            //
-            //     a	REG_LEFT|REG_RIGHT	implicit ^...$
-            //     b	REG_NOTBOL		lhs does not match ^
-            //     c	REG_COMMENT		ignore space and #...\n
-            //     d	REG_SHELL_DOT		explicit leading . match
-            //     e	REG_NOTEOL		rhs does not match $
-            //     f	REG_MULTIPLE		multiple \n separated patterns
-            //     g	FNM_LEADING_DIR		testfnmatch only -- match until /
-            //     h	REG_MULTIREF		multiple digit backref
-            //     i	REG_ICASE		ignore case
-            //     j	REG_SPAN		. matches \n
-            //     k	REG_ESCAPE		\ to escape [...] delimiter
-            //     l	REG_LEFT		implicit ^...
-            //     m	REG_MINIMAL		minimal match
-            //     n	REG_NEWLINE		explicit \n match
-            //     o	REG_ENCLOSED		(|&) magic inside [@|&](...)
-            //     p	REG_SHELL_PATH		explicit / match
-            //     q	REG_DELIMITED		delimited pattern
-            //     r	REG_RIGHT		implicit ...$
-            //     s	REG_SHELL_ESCAPED	\ not special
-            //     t	REG_MUSTDELIM		all delimiters must be specified
-            //     u	standard unspecified behavior -- errors not counted
-            //     v	REG_CLASS_ESCAPE	\ special inside [...]
-            //     w	REG_NOSUB		no subexpression match array
-            //     x	REG_LENIENT		let some errors slide
-            //     y	REG_LEFT		regexec() implicit ^...
-            //     z	REG_NULL		NULL subexpressions ok
-            //     $	                        expand C \c escapes in fields 2 and 3
-            //     /	                        field 2 is a regsubcomp() expression
-            //     =	                        field 3 is a regdecomp() expression
-            //
-            //   Field 1 control lines:
-            //
-            //     C		set LC_COLLATE and LC_CTYPE to locale in field 2
-            //
-            //     ?test ...	output field 5 if passed and != EXPECTED, silent otherwise
-            //     &test ...	output field 5 if current and previous passed
-            //     |test ...	output field 5 if current passed and previous failed
-            //     ; ...	output field 2 if previous failed
-            //     {test ...	skip if failed until }
-            //     }		end of skip
-            //
-            //     : comment		comment copied as output NOTE
-            //     :comment:test	:comment: ignored
-            //     N[OTE] comment	comment copied as output NOTE
-            //     T[EST] comment	comment
-            //
-            //     number		use number for nmatch (20 by default)
-            @string flag = field[0];
-            switch (flag[0]) {
-            case (byte)'?' or (byte)'&' or (byte)'|' or (byte)';' or (byte)'{' or (byte)'}': {
-                // Ignore all the control operators.
-                // Just run everything.
-                flag = flag[1..];
-                if (flag == ""u8) {
-                    goto continue_Reading;
-                }
-                break;
-            }
-            case (byte)':': {
-                bool okΔ2 = default;
-                (_, flag, okΔ2) = strings.Cut(flag[1..], ":"); if (!okΔ2) {
-                    t.Logf("skip: %s", line);
-                    goto continue_Reading;
-                }
-                break;
-            }
-            case (byte)'C' or (byte)'N' or (byte)'T' or (byte)'0' or (byte)'1' or (byte)'2' or (byte)'3' or (byte)'4' or (byte)'5' or (byte)'6' or (byte)'7' or (byte)'8' or (byte)'9': {
+            break;
+        }
+        case (byte)':': {
+            bool okΔ2 = default;
+            (_, flag, okΔ2) = strings.Cut(flag[1..], ":"); if (!okΔ2) {
                 t.Logf("skip: %s", line);
                 goto continue_Reading;
+            }
+            break;
+        }
+        case (byte)'C' or (byte)'N' or (byte)'T' or (byte)'0' or (byte)'1' or (byte)'2' or (byte)'3' or (byte)'4' or (byte)'5' or (byte)'6' or (byte)'7' or (byte)'8' or (byte)'9': {
+            t.Logf("skip: %s", line);
+            goto continue_Reading;
+            break;
+        }}
+
+        // Can check field count now that we've handled the myriad comment formats.
+        if (len(field) < 4) {
+            t.Errorf("%s:%d: too few fields: %s", @file, lineno, line);
+            goto continue_Reading;
+        }
+
+        // Expand C escapes (a.k.a. Go escapes).
+        if (strings.Contains(flag, "$")) {
+            @string fΔ2 = @"""" + field[1] + @"""";
+            (field[1], errΔ1) = strconv.Unquote(fΔ2); if (errΔ1 != nil) {
+                t.Errorf("%s:%d: cannot unquote %s", @file, lineno, fΔ2);
+            }
+            fΔ2 = @"""" + field[2] + @"""";
+            (field[2], errΔ1) = strconv.Unquote(fΔ2); if (errΔ1 != nil) {
+                t.Errorf("%s:%d: cannot unquote %s", @file, lineno, fΔ2);
+            }
+        }
+
+        //   Field 2: the regular expression pattern; SAME uses the pattern from
+        //     the previous specification.
+        //
+        if (field[1] == "SAME") {
+            field[1] = lastRegexp;
+        }
+        lastRegexp = field[1];
+
+        //   Field 3: the string to match.
+        @string text = field[2];
+
+        //   Field 4: the test outcome...
+        var (ok, shouldCompile, shouldMatch, pos) = parseFowlerResult(field[3]);
+        if (!ok) {
+            t.Errorf("%s:%d: cannot parse result %#q", @file, lineno, field[3]);
+            goto continue_Reading;
+        }
+
+        //   Field 5: optional comment appended to the report.
+
+Testing:
+        foreach (var (_, c) in flag) {
+            // Run test once for each specified capital letter mode that we support.
+            @string pattern = field[1];
+            var syn = (syntax.Flags)(syntax.POSIX | syntax.ClassNL);
+            switch (c) {
+            default: {
+                goto continue_Testing;
+                break;
+            }
+            case 'E': {
+                // extended regexp (what we support)
+                break;
+            }
+            case 'L': {
+                // literal
+                pattern = QuoteMeta(pattern);
                 break;
             }}
 
-            // Can check field count now that we've handled the myriad comment formats.
-            if (len(field) < 4) {
-                t.Errorf("%s:%d: too few fields: %s", @file, lineno, line);
-                goto continue_Reading;
-            }
-
-            // Expand C escapes (a.k.a. Go escapes).
-            if (strings.Contains(flag, "$")) {
-                @string fΔ2 = @"""" + field[1] + @"""";
-                (field[1], errΔ1) = strconv.Unquote(fΔ2); if (errΔ1 != nil) {
-                    t.Errorf("%s:%d: cannot unquote %s", @file, lineno, fΔ2);
-                }
-                fΔ2 = @"""" + field[2] + @"""";
-                (field[2], errΔ1) = strconv.Unquote(fΔ2); if (errΔ1 != nil) {
-                    t.Errorf("%s:%d: cannot unquote %s", @file, lineno, fΔ2);
-                }
-            }
-
-            //   Field 2: the regular expression pattern; SAME uses the pattern from
-            //     the previous specification.
-            //
-            if (field[1] == "SAME") {
-                field[1] = lastRegexp;
-            }
-            lastRegexp = field[1];
-
-            //   Field 3: the string to match.
-            @string text = field[2];
-
-            //   Field 4: the test outcome...
-            var (ok, shouldCompile, shouldMatch, pos) = parseFowlerResult(field[3]);
-            if (!ok) {
-                t.Errorf("%s:%d: cannot parse result %#q", @file, lineno, field[3]);
-                goto continue_Reading;
-            }
-
-            //   Field 5: optional comment appended to the report.
-
-Testing:
-            foreach (var (_, c) in flag) {
-                // Run test once for each specified capital letter mode that we support.
-                @string pattern = field[1];
-                var syn = (syntax.Flags)(syntax.POSIX | syntax.ClassNL);
-                switch (c) {
-                default: {
-                    goto continue_Testing;
-                    break;
-                }
-                case 'E': {
-                    // extended regexp (what we support)
-                    break;
-                }
-                case 'L': {
-                    // literal
-                    pattern = QuoteMeta(pattern);
+            foreach (var (_, cΔ1) in flag) {
+                switch (cΔ1) {
+                case 'i': {
+                    syn |= (syntax.Flags)(syntax.FoldCase);
                     break;
                 }}
-
-                foreach (var (_, cΔ1) in flag) {
-                    switch (cΔ1) {
-                    case 'i': {
-                        syn |= (syntax.Flags)(syntax.FoldCase);
-                        break;
-                    }}
-                }
-
-                var (re, errΔ2) = compile(pattern, syn, true);
-                if (errΔ2 != nil) {
-                    if (shouldCompile) {
-                        t.Errorf("%s:%d: %#q did not compile", @file, lineno, pattern);
-                    }
-                    goto continue_Testing;
-                }
-                if (!shouldCompile) {
-                    t.Errorf("%s:%d: %#q should not compile", @file, lineno, pattern);
-                    goto continue_Testing;
-                }
-                var match = re.MatchString(text);
-                if (match != shouldMatch) {
-                    t.Errorf("%s:%d: %#q.Match(%#q) = %v, want %v", @file, lineno, pattern, text, match, shouldMatch);
-                    goto continue_Testing;
-                }
-                var have = re.FindStringSubmatchIndex(text);
-                if ((len(have) > 0) != match) {
-                    t.Errorf("%s:%d: %#q.Match(%#q) = %v, but %#q.FindSubmatchIndex(%#q) = %v", @file, lineno, pattern, text, match, pattern, text, have);
-                    goto continue_Testing;
-                }
-                if (len(have) > len(pos)) {
-                    have = have.slice(0, len(pos));
-                }
-                if (!slices.Equal<slice<nint>, nint>(have, pos)) {
-                    t.Errorf("%s:%d: %#q.FindSubmatchIndex(%#q) = %v, want %v", @file, lineno, pattern, text, have, pos);
-                }
-continue_Testing:;
             }
+
+            var (re, errΔ2) = compile(pattern, syn, true);
+            if (errΔ2 != nil) {
+                if (shouldCompile) {
+                    t.Errorf("%s:%d: %#q did not compile", @file, lineno, pattern);
+                }
+                goto continue_Testing;
+            }
+            if (!shouldCompile) {
+                t.Errorf("%s:%d: %#q should not compile", @file, lineno, pattern);
+                goto continue_Testing;
+            }
+            var match = re.MatchString(text);
+            if (match != shouldMatch) {
+                t.Errorf("%s:%d: %#q.Match(%#q) = %v, want %v", @file, lineno, pattern, text, match, shouldMatch);
+                goto continue_Testing;
+            }
+            var have = re.FindStringSubmatchIndex(text);
+            if ((len(have) > 0) != match) {
+                t.Errorf("%s:%d: %#q.Match(%#q) = %v, but %#q.FindSubmatchIndex(%#q) = %v", @file, lineno, pattern, text, match, pattern, text, have);
+                goto continue_Testing;
+            }
+            if (len(have) > len(pos)) {
+                have = have.slice(0, len(pos));
+            }
+            if (!slices.Equal<slice<nint>, nint>(have, pos)) {
+                t.Errorf("%s:%d: %#q.FindSubmatchIndex(%#q) = %v, want %v", @file, lineno, pattern, text, have, pos);
+            }
+continue_Testing:;
+        }
 break_Testing:;
 continue_Reading:;
-        }
-break_Reading:;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+break_Reading:;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static (bool ok, bool compiled, bool matched, slice<nint> pos) parseFowlerResult(@string s) {
     bool ok = default;
@@ -709,7 +691,7 @@ internal static (bool ok, bool compiled, bool matched, slice<nint> pos) parseFow
     }
     ok = true;
     matched = true;
-    x = move2heap(xᴷ, x);
+    x = builtin.move2heap(xᴷ, x);
     pos = x;
     return (ok, compiled, matched, pos);
 }
@@ -758,7 +740,7 @@ public static void BenchmarkMatch(ж<testing.B> b) {
             var rʗ1 = r;
             var sizeʗ1 = size;
             var tʗ1 = t;
-            b.Run(data.name + "/"u8 + size.name, (ж<testing.B> bΔ1) => {
+            b.Run(data.name + "/"u8 + size.name, [GoFunc("BenchmarkMatch.func1")] (ж<testing.B> bΔ1) => {
                 bΔ1.SetBytes((int64)sizeʗ1.n);
                 for (nint i = 0; i < (~bΔ1).N; i++) {
                     if (rʗ1.Match(tʗ1)) {
@@ -792,7 +774,7 @@ public static void BenchmarkMatch_onepass_regex(ж<testing.B> b) {
         var rʗ1 = r;
         var sizeʗ1 = size;
         var tʗ1 = t;
-        b.Run(size.name, (ж<testing.B> bΔ1) => {
+        b.Run(size.name, [GoFunc("BenchmarkMatch_onepass_regex.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)sizeʗ1.n);
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {

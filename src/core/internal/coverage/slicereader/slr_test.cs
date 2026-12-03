@@ -41,7 +41,7 @@ public static void TestSliceReader(ж<testing.T> t) {
     var s2b = slice<byte>(s2);
     b = appendꓸꓸꓸ(b, s2b);
 
-    @string readStr(ж<global::go.@internal.coverage.slicereader_package.Reader> slr) {
+    [GoFunc("TestSliceReader.func1")] @string readStr(ж<global::go.@internal.coverage.slicereader_package.Reader> slr) {
         var len = slr.ReadULEB128();
         return slr.ReadString((int64)len);
     }

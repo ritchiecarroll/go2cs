@@ -13,7 +13,6 @@ using go.math.rand;
 using sort = sort_package;
 using static go.sort_internal_test_package;
 using strings = strings_package;
-using static sort_test_package;
 
 partial class sort_test_package {
 
@@ -162,13 +161,9 @@ partial struct myStruct {
 
 partial struct myStructs /*[]ж<myStruct>*/;
 
-} partial class sort_testᴛmyStructs {
-
-internal static nint Len(this myStructs s) { return len(s); }
-internal static bool Less(this myStructs s, nint i, nint j) { return s[i].n < s[j].n; }
-internal static void Swap(this myStructs s, nint i, nint j) { (s[i], s[j]) = (s[j], s[i]); }
-
-} partial class sort_test_package {
+internal static nint Len⁔(/*this*/ myStructs s) { return len(s); }
+internal static bool Less⁔(/*this*/ myStructs s, nint i, nint j) { return s[i].n < s[j].n; }
+internal static void Swap⁔(/*this*/ myStructs s, nint i, nint j) { (s[i], s[j]) = (s[j], s[i]); }
 
 internal static myStructs makeRandomStructs(nint n) {
     var r = rand.New(new rand.PCGжSource(rand.NewPCG(42, 0)));
@@ -187,7 +182,7 @@ public static void TestStructSorts(ж<testing.T> t) {
     }
 
     Sort(ss);
-    slices.SortFunc(ss2, (ж<myStruct> a, ж<myStruct> b) => a.n - b.n);
+    slices.SortFunc(ss2, [GoFunc("TestStructSorts.func1")] (ж<myStruct> a, ж<myStruct> b) => a.n - b.n);
 
     foreach (var i in range(len(ss))) {
         if (ss[i].Value != ss2[i].Value) {
@@ -210,7 +205,7 @@ public static void BenchmarkSortStructs(ж<testing.B> Ꮡb) {
 public static void BenchmarkSortFuncStructs(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    var cmpFunc = (ж<myStruct> a, ж<myStruct> bΔ1) => a.n - bΔ1.n;
+    var cmpFunc = [GoFunc("BenchmarkSortFuncStructs.func1")] (ж<myStruct> a, ж<myStruct> bΔ1) => a.n - bΔ1.n;
     for (nint i = 0; i < b.N; i++) {
         b.StopTimer();
         var ss = makeRandomStructs(N);

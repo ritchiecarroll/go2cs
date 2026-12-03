@@ -16,7 +16,6 @@ using strings = strings_package;
 using testing = testing_package;
 using go.encoding;
 using static go.encoding.gob_package;
-using static gob_internal_test_package;
 
 partial class gob_internal_test_package {
 
@@ -79,7 +78,7 @@ public static void TestEncodeIntSlice(ж<testing.T> t) {
     var s64 = slice<int64>([1162, 1247, 1335, 1426, 1520, 1617, 1717, 1820, 1926]);
 
     var s8ʗ1 = s8;
-    t.Run(int8ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(int8ˢ, [GoFunc("TestEncodeIntSlice.func1")] (ж<testing.T> tΔ1) => {
         ref var sink = ref heap(new bytes.Buffer(), out var Ꮡsink);
         var enc = NewEncoder(new gob_test_package.bytes_BufferжWriter(Ꮡsink));
         enc.Encode(s8ʗ1);
@@ -94,7 +93,7 @@ public static void TestEncodeIntSlice(ж<testing.T> t) {
     });
 
     var s16ʗ1 = s16;
-    t.Run(int16ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(int16ˢ, [GoFunc("TestEncodeIntSlice.func2")] (ж<testing.T> tΔ2) => {
         ref var sink = ref heap(new bytes.Buffer(), out var Ꮡsink);
         var enc = NewEncoder(new gob_test_package.bytes_BufferжWriter(Ꮡsink));
         enc.Encode(s16ʗ1);
@@ -109,7 +108,7 @@ public static void TestEncodeIntSlice(ж<testing.T> t) {
     });
 
     var s32ʗ1 = s32;
-    t.Run(int32ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(int32ˢ, [GoFunc("TestEncodeIntSlice.func3")] (ж<testing.T> tΔ3) => {
         ref var sink = ref heap(new bytes.Buffer(), out var Ꮡsink);
         var enc = NewEncoder(new gob_test_package.bytes_BufferжWriter(Ꮡsink));
         enc.Encode(s32ʗ1);
@@ -124,7 +123,7 @@ public static void TestEncodeIntSlice(ж<testing.T> t) {
     });
 
     var s64ʗ1 = s64;
-    t.Run(int64ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(int64ˢ, [GoFunc("TestEncodeIntSlice.func4")] (ж<testing.T> tΔ4) => {
         ref var sink = ref heap(new bytes.Buffer(), out var Ꮡsink);
         var enc = NewEncoder(new gob_test_package.bytes_BufferжWriter(Ꮡsink));
         enc.Encode(s64ʗ1);
@@ -297,10 +296,10 @@ public static void TestWrongTypeDecoder(ж<testing.T> t) {
 }
 
 // Types not supported at top level by the Encoder.
-internal static slice<any> unsupportedValues = slice<any>([
+internal static slice<any> unsupportedValues = new any[]{
     new channel<nint>(0),
-    bool (nint a) => true
-]);
+    [GoFunc("init.func2")] bool (nint a) => true
+}.slice();
 
 public static void TestUnsupported(ж<testing.T> t) {
     ref var b = ref heap(new bytes.Buffer(), out var Ꮡb);
@@ -417,16 +416,16 @@ internal partial struct TestArray_Type6 /*dyn*/ {
 }
 
 public static void TestArray(ж<testing.T> t) {
-    var t5 = new TestArray_Type5(new @string[]{"hello", ",", "world"}.array(), new byte[]{1, 2, 3}.array());
+    var t5 = new TestArray_Type5(array<@string>(["hello", ",", "world"]), array<byte>([1, 2, 3]));
     ref var t5p = ref heap(new TestArray_Type5(), out var Ꮡt5p);
     {
-        var err = encAndDec(t5, Ꮡt5p); if (err != nil) {
+        var err = encAndDec(t5.ΔClone(), Ꮡt5p); if (err != nil) {
             t.Error(err);
         }
     }
     ref var t6 = ref heap(new TestArray_Type6(), out var Ꮡt6);
     {
-        var err = encAndDec(t5, Ꮡt6); if (err == nil) {
+        var err = encAndDec(t5.ΔClone(), Ꮡt6); if (err == nil) {
             t.Error(shouldFailWithMismatchedˢ);
         }
     }
@@ -498,8 +497,8 @@ internal static slice<SingleTest> singleTests = [
     new((@string)"bike shed", ᏑtestString, ""),
     new(slice<@string>(["bike", "shed", "paint", "color"]), ᏑtestSlice, ""),
     new(new map<@string, nint>{["seven"] = 7, ["twelve"] = 12}, ᏑtestMap, ""),
-    new(new nint[]{4, 55, 0, 0, 0, 0, 0}.array(), ᏑtestArray, ""), // case that once triggered a bug
-    new(new nint[]{4, 55, 1, 44, 22, 66, 1234}.array(), ᏑtestArray, ""),
+    new(array<nint>([4, 55, 0, 0, 0, 0, 0]), ᏑtestArray, ""), // case that once triggered a bug
+    new(array<nint>([4, 55, 1, 44, 22, 66, 1234]), ᏑtestArray, ""),
 
     // Decode errors
     new((nint)172, ᏑtestFloat32, "type")
@@ -596,13 +595,9 @@ internal partial interface interfaceIndirectTestI {
 internal partial struct interfaceIndirectTestT {
 }
 
-} partial class gob_internal_testᴛinterfaceIndirectTestT {
-
-internal static bool F(this ref interfaceIndirectTestT @this) {
+internal static bool F⁔(/*this*/ ref interfaceIndirectTestT @this) {
     return true;
 }
-
-} partial class gob_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object encodeErrorˢ = (@string)"encode error:"u8;
@@ -923,7 +918,8 @@ public static void TestSequentialDecoder(ж<testing.T> t) {
         var err = dec.Decode(Ꮡs); if (err != nil) {
             t.Fatal(decoderFailˢ, err);
         }
-        if (s != fmt.Sprintf("%d"u8, i)) {
+        var evalᴛ1 = fmt.Sprintf("%d"u8, i);
+        if (s != evalᴛ1) {
             t.Fatalf("decode expected %d got %s", i, s);
         }
     }
@@ -944,7 +940,7 @@ internal static readonly object unexpectedValueForChanOrˢ = (@string)"unexpecte
 
 public static void TestChanFuncIgnored(ж<testing.T> t) {
     ref var c = ref heap<channel<nint>>(new channel<nint>(0), out var Ꮡc);
-    ref var f = ref heap<Action>(() => {
+    ref var f = ref heap<Action>([GoFunc("TestChanFuncIgnored.func1")] () => {
     }, out var Ꮡf);
     ref var fp = ref heap<ж<Action>>(Ꮡf, out var Ꮡfp);
     var b0 = new Bug2(23, c, Ꮡc, f, Ꮡfp);
@@ -1076,33 +1072,25 @@ public static void TestTopLevelNilPointer(ж<testing.T> t) {
     }
 }
 
-internal static (error encodeErr, error panicErr) encodeAndRecover(any value) {
-    error encodeErr = default;
-    error panicErr = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var e = recover();
-            if (e != nil) {
-                switch (e.type()) {
-                case {} Δerr when Δerr._<error>(out var err): {
-                    panicErr = err;
-                    break;
-                }
-                default: {
-                    var err = e;
-                    panicErr = fmt.Errorf("%v"u8, err);
-                    break;
-                }}
+internal static (error encodeErr, error panicErr) encodeAndRecover(any value) { error encodeErr = default; error panicErr = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("encodeAndRecover.func1")] () => {
+        var e = recover();
+        if (e != nil) {
+            switch (e.type()) {
+            case {} Δerr when Δerr._<error>(out var err): {
+                panicErr = err;
+                break;
             }
-        }, ref ᒐ);
+            default: {
+                var err = e;
+                panicErr = fmt.Errorf("%v"u8, err);
+                break;
+            }}
+        }
+    }, ref ᒐ);
 
-        encodeErr = NewEncoder(io.Discard).Encode(value);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (encodeErr, panicErr);
-}
+    encodeErr = NewEncoder(io.Discard).Encode(value);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (encodeErr, panicErr); }
 
 internal partial struct TestNilPointerPanics_testCases /*dyn*/ {
     internal any value;
@@ -1372,12 +1360,12 @@ public static void TestMarshalFloatMap(ж<testing.T> t) {
             t.Fatalf("Decode : %v", err);
         }
     }
-    slice<TestMarshalFloatMap_mapEntry> /*entries*/ readMap(map<float64, @string> m) {
+    [GoFunc("TestMarshalFloatMap.func1")] slice<TestMarshalFloatMap_mapEntry> /*entries*/ readMap(map<float64, @string> m) {
         slice<TestMarshalFloatMap_mapEntry> entries = default;
         foreach (var (k, v) in m) {
             entries = append(entries, new TestMarshalFloatMap_mapEntry(math.Float64bits(k), v));
         }
-        slices.SortFunc(entries, (TestMarshalFloatMap_mapEntry a, TestMarshalFloatMap_mapEntry bΔ1) => {
+        slices.SortFunc(entries, [GoFunc("TestMarshalFloatMap.func1.1")] (TestMarshalFloatMap_mapEntry a, TestMarshalFloatMap_mapEntry bΔ1) => {
             nint r = cmp.Compare(a.keyBits, bΔ1.keyBits);
             if (r != 0) {
                 return r;

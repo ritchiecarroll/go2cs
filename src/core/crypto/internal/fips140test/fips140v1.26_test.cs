@@ -23,7 +23,7 @@ private static readonly @string mlDsaKeyGenSigGenSigVerˢᵇ = "ML-DSA KeyGen, S
 
 internal static void testFIPS140v126(ж<testing.T> t, slice<byte> plaintext) {
     var plaintextʗ1 = plaintext;
-    t.Run(mlDsaKeyGenSigGenSigVerˢ, (ж<testing.T> tΔ1) => {
+    t.Run(mlDsaKeyGenSigGenSigVerˢ, [GoFunc("testFIPS140v126.func1")] (ж<testing.T> tΔ1) => {
         ensureServiceIndicator(tΔ1);
         var k = mldsa.GenerateKey44();
 

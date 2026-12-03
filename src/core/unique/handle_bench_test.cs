@@ -35,7 +35,7 @@ internal static void benchmarkMake(ж<testing.B> Ꮡb, slice<@string> testData) 
     b.ResetTimer();
 
     var testDataʗ1 = testData;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("benchmarkMake.func1")] (ж<testing.PB> pb) => {
         nint i = 0;
         while (pb.Next()) {
             _ = Make<@string>(testDataʗ1[i]);

@@ -190,17 +190,17 @@ public static void TestEncodeDecode(ж<testing.T> t) {
     var g1 = ringDecodeAndDecompress(b[..(int)(encodingSize10)], 10);
     var g2 = ringDecodeAndDecompress10(Ꮡ(array<byte>.Alias(b, 320)));
     if (g1 != g2) {
-        t.Errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress10 = %v", g1, g2);
+        t.Errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress10 = %v", g1.Clone(), g2.Clone());
     }
     g1.Assign(ringDecodeAndDecompress(b[..(int)(encodingSize4)], 4));
     g2.Assign(ringDecodeAndDecompress4(ref (Ꮡ(array<byte>.Alias(b, 128))).DerefOrNull()));
     if (g1 != g2) {
-        t.Errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress4 = %v", g1, g2);
+        t.Errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress4 = %v", g1.Clone(), g2.Clone());
     }
     g1.Assign(ringDecodeAndDecompress(b[..(int)(encodingSize1)], 1));
     g2.Assign(ringDecodeAndDecompress1(ref (Ꮡ(array<byte>.Alias(b, 32))).DerefOrNull()));
     if (g1 != g2) {
-        t.Errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress1 = %v", g1, g2);
+        t.Errorf("ringDecodeAndDecompress = %v, ringDecodeAndDecompress1 = %v", g1.Clone(), g2.Clone());
     }
 
     // Round-trip ringCompressAndEncode and ringDecodeAndDecompress.

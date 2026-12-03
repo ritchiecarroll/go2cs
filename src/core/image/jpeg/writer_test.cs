@@ -22,7 +22,7 @@ partial class jpeg_internal_test_package {
 // zigzag maps from the natural ordering to the zig-zag ordering. For example,
 // zigzag[0*8 + 3] is the zig-zag sequence number of the element in the fourth
 // column and first row.
-internal static array<nint> zigzag = new nint[]{
+internal static array<nint> zigzag = array<nint>([
     0, 1, 5, 6, 14, 15, 27, 28,
     2, 4, 7, 13, 16, 26, 29, 42,
     3, 8, 12, 17, 25, 30, 41, 43,
@@ -31,7 +31,7 @@ internal static array<nint> zigzag = new nint[]{
     20, 22, 33, 38, 46, 51, 55, 60,
     21, 34, 37, 47, 50, 56, 59, 61,
     35, 36, 48, 49, 57, 58, 62, 63
-}.array();
+]);
 
 public static void TestZigUnzig(ж<testing.T> t) {
     for (nint i = 0; i < blockSize; i++) {
@@ -48,7 +48,7 @@ public static void TestZigUnzig(ж<testing.T> t) {
 // natural (not zig-zag) order, as specified in section K.1.
 internal static array<array<byte>> unscaledQuantInNaturalOrder = new array<byte>[]{
     // Luminance.
-    new byte[]{
+    array<byte>([
         16, 11, 10, 16, 24, 40, 51, 61,
         12, 12, 14, 19, 26, 58, 60, 55,
         14, 13, 16, 24, 40, 57, 69, 56,
@@ -56,9 +56,9 @@ internal static array<array<byte>> unscaledQuantInNaturalOrder = new array<byte>
         18, 22, 37, 56, 68, 109, 103, 77,
         24, 35, 55, 64, 81, 104, 113, 92,
         49, 64, 78, 87, 103, 121, 120, 101,
-        72, 92, 95, 98, 112, 100, 103, 99}.array(),
+        72, 92, 95, 98, 112, 100, 103, 99]),
     // Chrominance.
-    new byte[]{
+    array<byte>([
         17, 18, 24, 47, 99, 99, 99, 99,
         18, 21, 26, 66, 99, 99, 99, 99,
         24, 26, 56, 99, 99, 99, 99, 99,
@@ -66,7 +66,7 @@ internal static array<array<byte>> unscaledQuantInNaturalOrder = new array<byte>
         99, 99, 99, 99, 99, 99, 99, 99,
         99, 99, 99, 99, 99, 99, 99, 99,
         99, 99, 99, 99, 99, 99, 99, 99,
-        99, 99, 99, 99, 99, 99, 99, 99}.array()
+        99, 99, 99, 99, 99, 99, 99, 99])
 }.array();
 
 public static void TestUnscaledQuant(ж<testing.T> t) {
@@ -82,7 +82,7 @@ public static void TestUnscaledQuant(ж<testing.T> t) {
         }
     }
     if (bad) {
-        var names = new @string[]{"Luminance", "Chrominance"}.array();
+        var names = array<@string>(["Luminance", "Chrominance"]);
         var buf = Ꮡ(new strings.Builder());
         foreach (var (i, name) in range(names.ΔRangeSnapshot())) {
             fmt.Fprintf(new jpeg_internal_test_package.strings_BuilderжWriter(buf), "// %s.\n{\n"u8, name);
@@ -120,20 +120,15 @@ internal static int64 delta(uint32 u0, uint32 u1) {
     return d;
 }
 
-internal static (image.Image, error) readPng(@string filename) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(filename);
-        if (err != nil) {
-            return (default, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return png.Decode(new jpeg_internal_test_package.os_FileжReader(f));
+internal static (image.Image, error) readPng(@string filename) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(filename);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return png.Decode(new jpeg_internal_test_package.os_FileжReader(f));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 public static void TestWriter(ж<testing.T> t) {
     foreach (var (_, tc) in range(testCase)) {
@@ -200,8 +195,7 @@ public static void TestWriteGrayscale(ж<testing.T> t) {
 // have the same bounds.
 internal static int64 averageDelta(image.Image m0, image.Image m1) {
     var b = m0.Bounds();
-    int64 sum = default;
-    int64 n = default;
+    int64 sum = default, n = default;
     for (nint y = b.Min.Y; y < b.Max.Y; y++) {
         for (nint x = b.Min.X; x < b.Max.X; x++) {
             var c0 = m0.At(x, y);
@@ -287,9 +281,12 @@ public static void BenchmarkEncodeYCbCr(ж<testing.B> Ꮡb) {
         for (nint x = bo.Min.X; x < bo.Max.X; x++) {
             nint cy = img.YOffset(x, y);
             nint ci = img.COffset(x, y);
-            img.Y[cy] = (uint8)rnd.Intn(256);
-            img.Cb[ci] = (uint8)rnd.Intn(256);
-            img.Cr[ci] = (uint8)rnd.Intn(256);
+            var evalᴛ1 = rnd.Intn(256);
+            img.Y[cy] = (uint8)evalᴛ1;
+            var evalᴛ2 = rnd.Intn(256);
+            img.Cb[ci] = (uint8)evalᴛ2;
+            var evalᴛ3 = rnd.Intn(256);
+            img.Cr[ci] = (uint8)evalᴛ3;
         }
     }
     b.SetBytes(640 * 480 * 3);

@@ -25,7 +25,7 @@ private static readonly @string barStringˢᵇ = "bar (string)"u8;
 
 public static void TestDo(ж<testing.T> t) {
     ref var g = ref heap(new global::go.@internal.singleflight_package.Group(), out var Ꮡg);
-    var (v, err, _) = Ꮡg.Do(keyˢ, () => (barˢ, default));
+    var (v, err, _) = Ꮡg.Do(keyˢ, [GoFunc("TestDo.func1")] () => (barˢ, default));
     @string got = fmt.Sprintf("%v (%T)"u8, v, v);
     @string want = barStringˢ; if (got != want) {
         t.Errorf("Do = %v; want %v", got, want);
@@ -43,7 +43,7 @@ public static void TestDoErr(ж<testing.T> t) {
     ref var g = ref heap(new global::go.@internal.singleflight_package.Group(), out var Ꮡg);
     var someErr = errors.New(someErrorˢ);
     var someErrʗ1 = someErr;
-    var (v, err, _) = Ꮡg.Do(keyˢ, () => (default, someErrʗ1));
+    var (v, err, _) = Ꮡg.Do(keyˢ, [GoFunc("TestDoErr.func1")] () => (default, someErrʗ1));
     if (!AreEqual(err, someErr)) {
         t.Errorf("Do error = %v; want someErr %v", err, someErr);
     }
@@ -59,7 +59,7 @@ public static partial void TestDoDupSuppress(ж<testing.T> t) {
     var c = new channel<@string>(1);
     ref var calls = ref heap(new atomic.Int32(), out var Ꮡcalls);
     var cʗ1 = c;
-    var fn = (any, error) () => {
+    var fn = [GoFunc("TestDoDupSuppress.func1")] (any, error) () => {
         if (Ꮡcalls.Add(1) == 1) {
             // First invocation.
             Ꮡwg1.Done();
@@ -78,23 +78,18 @@ public static partial void TestDoDupSuppress(ж<testing.T> t) {
         Ꮡwg1.Add(1);
         Ꮡwg2.Add(1);
         var fnʗ1 = fn;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg2.Done, ref ᒐ);
-                Ꮡwg1.Done();
-                var (v, err, _) = Ꮡg.Do(keyˢ, fnʗ1);
-                if (err != nil) {
-                    t.Errorf("Do error: %v", err);
-                    return;
-                }
-                var (s, _) = v._<@string>(ᐧ); if (s != "bar"u8) {
-                    t.Errorf("Do = %T %v; want %q", v, v, barˢ);
-                }
+        goǃ([GoFunc("TestDoDupSuppress.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg2.Done, ref ᒐ);
+            Ꮡwg1.Done();
+            var (v, err, _) = Ꮡg.Do(keyˢ, fnʗ1);
+            if (err != nil) {
+                t.Errorf("Do error: %v", err);
+                return;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var (s, _) = v._<@string>(ᐧ); if (s != "bar"u8) {
+                t.Errorf("Do = %T %v; want %q", v, v, barˢ);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg1.Wait();
     // At least one goroutine is in fn now and all of them have at
@@ -118,9 +113,9 @@ public static partial void TestForgetUnshared(ж<testing.T> t) {
     @string key = keyˢ;
     var firstCh = new channel<EmptyStruct>(0);
     var firstChʗ1 = firstCh;
-    goǃ(() => {
+    goǃ([GoFunc("TestForgetUnshared.func1")] () => {
         var firstChʗ2 = firstChʗ1;
-        Ꮡg.Do(key, () => {
+        Ꮡg.Do(key, [GoFunc("TestForgetUnshared.func1.1")] () => {
             any i = default;
             error e = default;
             ᏑfirstStarted.Done();
@@ -135,9 +130,9 @@ public static partial void TestForgetUnshared(ж<testing.T> t) {
 
     var secondCh = new channel<EmptyStruct>(0);
     var secondChʗ1 = secondCh;
-    goǃ(() => {
+    goǃ([GoFunc("TestForgetUnshared.func2")] () => {
         var secondChʗ2 = secondChʗ1;
-        Ꮡg.Do(key, () => {
+        Ꮡg.Do(key, [GoFunc("TestForgetUnshared.func2.1")] () => {
             // Notify that we started
             secondChʗ2.ᐸꟷ(new EmptyStruct());
             ᐸꟷ(secondChʗ2);
@@ -147,7 +142,7 @@ public static partial void TestForgetUnshared(ж<testing.T> t) {
 
     ᐸꟷ(secondCh);
 
-    var resultCh = Ꮡg.DoChan(key, () => {
+    var resultCh = Ꮡg.DoChan(key, [GoFunc("TestForgetUnshared.func3")] () => {
         throw panic("third must not be started");
     });
 
@@ -182,8 +177,8 @@ public static partial void TestDoAndForgetUnsharedRace(ж<testing.T> t) {
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
         Ꮡwg.Add(n);
         for (nint i = 0; i < n; i++) {
-            goǃ(() => {
-                Ꮡg.Do(key, () => {
+            goǃ([GoFunc("TestDoAndForgetUnsharedRace.func1")] () => {
+                Ꮡg.Do(key, [GoFunc("TestDoAndForgetUnsharedRace.func1.1")] () => {
                     time.Sleep(d);
                     return (Ꮡcalls.Add(1), default);
                 });

@@ -52,7 +52,7 @@ public static partial void TestReadLink(ж<testing.T> t) {
             Mode: 420))
     });
 
-    void check(fs.FS fsys, @string name, @string want) {
+    [GoFunc("TestReadLink.func1")] void check(fs.FS fsys, @string name, @string want) {
         t.Helper();
         var (got, errΔ1) = ReadLink(fsys, name);
         if (got != want || errΔ1 != nil) {
@@ -94,7 +94,7 @@ public static partial void TestLstat(ж<testing.T> t) {
             Mode: 420))
     });
 
-    void check(fs.FS fsys, @string name, fs.FileMode want) {
+    [GoFunc("TestLstat.func1")] void check(fs.FS fsys, @string name, fs.FileMode want) {
         t.Helper();
         var (info, errΔ1) = Lstat(fsys, name);
         fs.FileMode got = default;

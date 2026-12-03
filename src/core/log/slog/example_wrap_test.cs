@@ -14,14 +14,14 @@ using go.log;
 using io = io_package;
 using path;
 using static go.log.slog_internal_test_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class slog_test_package {
 
 // Infof is an example of a user-defined logging function that wraps slog.
 // The log record contains the source position of the caller of Infof.
 public static partial void Infof(ж<Δslog.Logger> Ꮡlogger, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
     ref var logger = ref Ꮡlogger.DerefOrNull();
 
     if (!logger.Enabled(context.Background(), Δslog.LevelInfo)) {
@@ -37,7 +37,7 @@ public static partial void Infof(ж<Δslog.Logger> Ꮡlogger, @string format, pa
 internal static readonly object formattedˢ = (@string)"formatted"u8;
 
 public static void Example_wrapping() {
-    var replace = (slice<@string> groups, Δslog.Attr a) => {
+    var replace = [GoFunc("Example_wrapping.func1")] (slice<@string> groups, Δslog.Attr a) => {
         // Remove time.
         if (a.Key == Δslog.TimeKey && len(groups) == 0) {
             return new Δslog.Attr();

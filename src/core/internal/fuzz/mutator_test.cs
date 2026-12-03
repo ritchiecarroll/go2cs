@@ -13,119 +13,107 @@ using static global::go.@internal.fuzz_package;
 
 partial class fuzz_internal_test_package {
 
-public static void BenchmarkMutatorBytes(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        @string origEnv = os.Getenv(godebugˢ);
-        defer(() => {
-            os.Setenv(godebugˢ, origEnv);
-        }, ref ᒐ);
-        os.Setenv(godebugˢ, fmt.Sprintf("%s,fuzzseed=123"u8, origEnv));
-        var m = newMutator();
+public static void BenchmarkMutatorBytes(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    @string origEnv = os.Getenv(godebugˢ);
+    defer([GoFunc("BenchmarkMutatorBytes.func1")] () => {
+        os.Setenv(godebugˢ, origEnv);
+    }, ref ᒐ);
+    os.Setenv(godebugˢ, fmt.Sprintf("%s,fuzzseed=123"u8, origEnv));
+    var m = newMutator();
 
-        foreach (var (_, size) in range(slice<nint>([
-            1,
-            10,
-            100,
-            1000,
-            10000,
-            100000
-        ]))) {
-            var mʗ1 = m;
-            b.Run(strconv.Itoa(size), (ж<testing.B> bΔ1) => {
-                var buf = new slice<byte>(size);
-                bΔ1.ResetTimer();
+    foreach (var (_, size) in range(slice<nint>([
+        1,
+        10,
+        100,
+        1000,
+        10000,
+        100000
+    ]))) {
+        var mʗ1 = m;
+        b.Run(strconv.Itoa(size), [GoFunc("BenchmarkMutatorBytes.func2")] (ж<testing.B> bΔ1) => {
+            var buf = new slice<byte>(size);
+            bΔ1.ResetTimer();
 
-                for (nint i = 0; i < (~bΔ1).N; i++) {
-                    // resize buffer to the correct shape and reset the PCG
-                    buf = buf.slice(0, size);
-                    mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(newPcgRand());
-                    mʗ1.mutate([buf], workerSharedMemSize);
-                }
-            });
-        }
+            for (nint i = 0; i < (~bΔ1).N; i++) {
+                // resize buffer to the correct shape and reset the PCG
+                buf = buf.slice(0, size);
+                var evalᴛ1 = newPcgRand();
+                mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(evalᴛ1);
+                mʗ1.mutate([buf], workerSharedMemSize);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void BenchmarkMutatorString(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        @string origEnv = os.Getenv(godebugˢ);
-        defer(() => {
-            os.Setenv(godebugˢ, origEnv);
-        }, ref ᒐ);
-        os.Setenv(godebugˢ, fmt.Sprintf("%s,fuzzseed=123"u8, origEnv));
-        var m = newMutator();
+public static void BenchmarkMutatorString(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    @string origEnv = os.Getenv(godebugˢ);
+    defer([GoFunc("BenchmarkMutatorString.func1")] () => {
+        os.Setenv(godebugˢ, origEnv);
+    }, ref ᒐ);
+    os.Setenv(godebugˢ, fmt.Sprintf("%s,fuzzseed=123"u8, origEnv));
+    var m = newMutator();
 
-        foreach (var (_, size) in range(slice<nint>([
-            1,
-            10,
-            100,
-            1000,
-            10000,
-            100000
-        ]))) {
-            var mʗ1 = m;
-            b.Run(strconv.Itoa(size), (ж<testing.B> bΔ1) => {
-                var buf = new slice<byte>(size);
-                bΔ1.ResetTimer();
+    foreach (var (_, size) in range(slice<nint>([
+        1,
+        10,
+        100,
+        1000,
+        10000,
+        100000
+    ]))) {
+        var mʗ1 = m;
+        b.Run(strconv.Itoa(size), [GoFunc("BenchmarkMutatorString.func2")] (ж<testing.B> bΔ1) => {
+            var buf = new slice<byte>(size);
+            bΔ1.ResetTimer();
 
-                for (nint i = 0; i < (~bΔ1).N; i++) {
-                    // resize buffer to the correct shape and reset the PCG
-                    buf = buf.slice(0, size);
-                    mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(newPcgRand());
-                    mʗ1.mutate([(@string)buf], workerSharedMemSize);
-                }
-            });
-        }
+            for (nint i = 0; i < (~bΔ1).N; i++) {
+                // resize buffer to the correct shape and reset the PCG
+                buf = buf.slice(0, size);
+                var evalᴛ1 = newPcgRand();
+                mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(evalᴛ1);
+                mʗ1.mutate([(@string)buf], workerSharedMemSize);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void BenchmarkMutatorAllBasicTypes(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        @string origEnv = os.Getenv(godebugˢ);
-        defer(() => {
-            os.Setenv(godebugˢ, origEnv);
-        }, ref ᒐ);
-        os.Setenv(godebugˢ, fmt.Sprintf("%s,fuzzseed=123"u8, origEnv));
-        var m = newMutator();
+public static void BenchmarkMutatorAllBasicTypes(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    @string origEnv = os.Getenv(godebugˢ);
+    defer([GoFunc("BenchmarkMutatorAllBasicTypes.func1")] () => {
+        os.Setenv(godebugˢ, origEnv);
+    }, ref ᒐ);
+    os.Setenv(godebugˢ, fmt.Sprintf("%s,fuzzseed=123"u8, origEnv));
+    var m = newMutator();
 
-        var types = slice<any>([
-            slice<byte>(""u8),
-            (@string)""u8,
-            false,
-            (float32)0F,
-            (float64)0D,
-            (nint)0,
-            (int8)0,
-            (int16)0,
-            (int32)0,
-            (int64)0,
-            (uint8)0,
-            (uint16)0,
-            (uint32)0,
-            (uint64)0
-        ]);
+    var types = slice<any>([
+        slice<byte>(""u8),
+        (@string)""u8,
+        false,
+        (float32)0F,
+        (float64)0D,
+        (nint)0,
+        (int8)0,
+        (int16)0,
+        (int32)0,
+        (int64)0,
+        (uint8)0,
+        (uint16)0,
+        (uint32)0,
+        (uint64)0
+    ]);
 
-        foreach (var (_, t) in range(types)) {
-            var mʗ1 = m;
-            var tʗ1 = t;
-            b.Run(fmt.Sprintf("%T"u8, t), (ж<testing.B> bΔ1) => {
-                for (nint i = 0; i < (~bΔ1).N; i++) {
-                    mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(newPcgRand());
-                    mʗ1.mutate([tʗ1], workerSharedMemSize);
-                }
-            });
-        }
+    foreach (var (_, t) in range(types)) {
+        var mʗ1 = m;
+        var tʗ1 = t;
+        b.Run(fmt.Sprintf("%T"u8, t), [GoFunc("BenchmarkMutatorAllBasicTypes.func2")] (ж<testing.B> bΔ1) => {
+            for (nint i = 0; i < (~bΔ1).N; i++) {
+                var evalᴛ1 = newPcgRand();
+                mʗ1.r = new global::go.@internal.fuzz_package.pcgRandжmutatorRand(evalᴛ1);
+                mʗ1.mutate([tʗ1], workerSharedMemSize);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object helloˢ = (@string)"hello"u8;

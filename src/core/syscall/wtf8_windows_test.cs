@@ -139,7 +139,7 @@ public static void TestWTF16Rountrip(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprintf("%X"u8, tt.str), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%X"u8, tt.str), [GoFunc("TestWTF16Rountrip.func1")] (ж<testing.T> tΔ1) => {
             var got = syscall_internal_test_package.EncodeWTF16(ttʗ1.str, default);
             @string got2 = (@string)syscall_internal_test_package.DecodeWTF16(got, default);
             if (got2 != ttʗ1.str) {
@@ -155,7 +155,7 @@ public static void TestWTF16Golden(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(fmt.Sprintf("%X"u8, tt.str), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%X"u8, tt.str), [GoFunc("TestWTF16Golden.func1")] (ж<testing.T> tΔ1) => {
             var got = syscall_internal_test_package.EncodeWTF16(ttʗ1.str, default);
             if (!slices.Equal<slice<uint16>, uint16>(got, ttʗ1.wstr)) {
                 tΔ1.Errorf("got:\n%v\nwant:\n%v", got, ttʗ1.wstr);
@@ -170,7 +170,7 @@ public static void FuzzEncodeWTF16(ж<testing.F> Ꮡf) {
     foreach (var (_, tt) in range(wtf8tests)) {
         f.Add(tt.str);
     }
-    Ꮡf.Fuzz((ж<testing.T> t, @string b) => {
+    Ꮡf.Fuzz([GoFunc("FuzzEncodeWTF16.func1")] (ж<testing.T> t, @string b) => {
         // test that there are no panics
         var got = syscall_internal_test_package.EncodeWTF16(b, default);
         syscall_internal_test_package.DecodeWTF16(got, default);
@@ -193,7 +193,7 @@ public static void FuzzDecodeWTF16(ж<testing.F> Ꮡf) {
         var b = @unsafe.Slice(@unsafe.SliceData(tt.wstr).Reinterpret<uint16, uint8>(), len(tt.wstr) * 2);
         f.Add(b);
     }
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
+    Ꮡf.Fuzz([GoFunc("FuzzDecodeWTF16.func1")] (ж<testing.T> t, slice<byte> b) => {
         var u16 = @unsafe.Slice(@unsafe.SliceData(b).Reinterpret<byte, uint16>(), len(b) / 2);
         var got = syscall_internal_test_package.DecodeWTF16(u16, default);
         if (utf8.Valid(got)) {

@@ -265,104 +265,100 @@ public static void TestACVPRejectionKATs(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var seed = fromHex(tcʗ1.seed);
-                var (priv, err) = tcʗ1.newPrivateKey(seed);
-                if (err != nil) {
-                    tΔ1.Fatalf("NewPrivateKey: %v", err);
-                }
-
-                if (strings.Contains(tΔ1.Name(), pathˢ)) {
-                    // For path coverage tests, check that we hit all rejection paths.
-                    var reached = new map<@string, bool>{["z"] = false, ["r0"] = false, ["ct0"] = false, ["h"] = false};
-                    // The ct0 rejection is only reachable for ML-DSA-44.
-                    if (priv.PublicKey().Parameters() != "ML-DSA-44"u8) {
-                        delete(reached, "ct0"u8);
-                    }
-                    var reachedʗ1 = reached;
-                    testingOnlyRejectionReason = (@string reason) => {
-                        tΔ1.Log(reason, rejectionˢ);
-                        reachedʗ1[reason] = true;
-                    };
-                    tΔ1.Cleanup(() => {
-                        testingOnlyRejectionReason = default;
-                    });
-                    var reachedʗ2 = reached;
-                    defer(() => {
-                        foreach (var (reason, hit) in reachedʗ2) {
-                            if (!hit) {
-                                tΔ1.Errorf("Rejection path %q not hit", reason);
-                            }
-                        }
-                    }, ref ᒐ);
-                }
-
-                var pk = priv.PublicKey().Bytes();
-                var sk = TestingOnlyPrivateKeySemiExpandedBytes(priv);
-                var keyHashGot = sha256.Sum256(appendꓸꓸꓸ(pk, sk));
-                var keyHashWant = fromHex(tcʗ1.keyHash);
-
-                if (!bytes.Equal(keyHashGot[..], keyHashWant)) {
-                    tΔ1.Errorf("Key hash mismatch:\n  got:  %X\n  want: %X", keyHashGot, keyHashWant);
-                }
-
-                (var pub, err) = tcʗ1.newPublicKey(pk);
-                if (err != nil) {
-                    tΔ1.Fatalf("NewPublicKey: %v", err);
-                }
-                if (!pub.Equal(priv.PublicKey())) {
-                    tΔ1.Errorf("Parsed public key not equal to original");
-                }
-                if (pub.Value != priv.PublicKey().Value) {
-                    tΔ1.Errorf("Parsed public key not identical to original");
-                }
-
-                // The table provides a Sign_internal input (not actually formatted
-                // like one), which is part of the pre-image of μ.
-                var M = fromHex(tcʗ1.msg);
-                var H = sha3.NewShake256();
-                var tr = computePublicKeyHash(pk);
-                H.Write(tr[..]);
-                H.Write(M);
-                var μ = new slice<byte>(64);
-                H.Read(μ);
-                tΔ1.Logf("Computed μ: %x", μ);
-                (var sig, err) = SignExternalMuDeterministic(priv, μ);
-                if (err != nil) {
-                    tΔ1.Fatalf("SignExternalMuDeterministic: %v", err);
-                }
-
-                var sigHashGot = sha256.Sum256(sig);
-                var sigHashWant = fromHex(tcʗ1.sigHash);
-
-                if (!bytes.Equal(sigHashGot[..], sigHashWant)) {
-                    tΔ1.Errorf("Signature hash mismatch:\n  got:  %X\n  want: %X", sigHashGot, sigHashWant);
-                }
-
-                var errΔ1 = VerifyExternalMu(priv.PublicKey(), μ, sig); if (errΔ1 != nil) {
-                    tΔ1.Errorf("Verify: %v", errΔ1);
-                }
-                var wrong = new slice<byte>(len(μ));
-                var errΔ2 = VerifyExternalMu(priv.PublicKey(), wrong, sig); if (errΔ2 == nil) {
-                    tΔ1.Errorf("Verify passed on wrong message");
-                }
+        t.Run(tc.name, [GoFunc("TestACVPRejectionKATs.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var seed = fromHex(tcʗ1.seed);
+            var (priv, err) = tcʗ1.newPrivateKey(seed);
+            if (err != nil) {
+                tΔ1.Fatalf("NewPrivateKey: %v", err);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+
+            if (strings.Contains(tΔ1.Name(), pathˢ)) {
+                // For path coverage tests, check that we hit all rejection paths.
+                var reached = new map<@string, bool>{["z"] = false, ["r0"] = false, ["ct0"] = false, ["h"] = false};
+                // The ct0 rejection is only reachable for ML-DSA-44.
+                if (priv.PublicKey().Parameters() != "ML-DSA-44"u8) {
+                    delete(reached, "ct0"u8);
+                }
+                var reachedʗ1 = reached;
+                testingOnlyRejectionReason = [GoFunc("TestACVPRejectionKATs.func1.1")] (@string reason) => {
+                    tΔ1.Log(reason, rejectionˢ);
+                    reachedʗ1[reason] = true;
+                };
+                tΔ1.Cleanup([GoFunc("TestACVPRejectionKATs.func1.2")] () => {
+                    testingOnlyRejectionReason = default;
+                });
+                var reachedʗ2 = reached;
+                defer([GoFunc("TestACVPRejectionKATs.func1.3")] () => {
+                    foreach (var (reason, hit) in reachedʗ2) {
+                        if (!hit) {
+                            tΔ1.Errorf("Rejection path %q not hit", reason);
+                        }
+                    }
+                }, ref ᒐ);
+            }
+
+            var pk = priv.PublicKey().Bytes();
+            var sk = TestingOnlyPrivateKeySemiExpandedBytes(priv);
+            var keyHashGot = sha256.Sum256(appendꓸꓸꓸ(pk, sk));
+            var keyHashWant = fromHex(tcʗ1.keyHash);
+
+            if (!bytes.Equal(keyHashGot[..], keyHashWant)) {
+                tΔ1.Errorf("Key hash mismatch:\n  got:  %X\n  want: %X", keyHashGot.Clone(), keyHashWant);
+            }
+
+            (var pub, err) = tcʗ1.newPublicKey(pk);
+            if (err != nil) {
+                tΔ1.Fatalf("NewPublicKey: %v", err);
+            }
+            if (!pub.Equal(priv.PublicKey())) {
+                tΔ1.Errorf("Parsed public key not equal to original");
+            }
+            var evalᴛ1 = priv.PublicKey();
+            if (pub.Value != evalᴛ1.Value) {
+                tΔ1.Errorf("Parsed public key not identical to original");
+            }
+
+            // The table provides a Sign_internal input (not actually formatted
+            // like one), which is part of the pre-image of μ.
+            var M = fromHex(tcʗ1.msg);
+            var H = sha3.NewShake256();
+            var tr = computePublicKeyHash(pk);
+            H.Write(tr[..]);
+            H.Write(M);
+            var μ = new slice<byte>(64);
+            H.Read(μ);
+            tΔ1.Logf("Computed μ: %x", μ);
+            (var sig, err) = SignExternalMuDeterministic(priv, μ);
+            if (err != nil) {
+                tΔ1.Fatalf("SignExternalMuDeterministic: %v", err);
+            }
+
+            var sigHashGot = sha256.Sum256(sig);
+            var sigHashWant = fromHex(tcʗ1.sigHash);
+
+            if (!bytes.Equal(sigHashGot[..], sigHashWant)) {
+                tΔ1.Errorf("Signature hash mismatch:\n  got:  %X\n  want: %X", sigHashGot.Clone(), sigHashWant);
+            }
+
+            var errΔ1 = VerifyExternalMu(priv.PublicKey(), μ, sig); if (errΔ1 != nil) {
+                tΔ1.Errorf("Verify: %v", errΔ1);
+            }
+            var wrong = new slice<byte>(len(μ));
+            var errΔ2 = VerifyExternalMu(priv.PublicKey(), wrong, sig); if (errΔ2 == nil) {
+                tΔ1.Errorf("Verify passed on wrong message");
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
 public static void TestCASTRejectionPaths(ж<testing.T> t) {
     var reached = new map<@string, bool>{["z"] = false, ["r0"] = false, ["ct0"] = false, ["h"] = false};
     var reachedʗ1 = reached;
-    testingOnlyRejectionReason = (@string reason) => {
+    testingOnlyRejectionReason = [GoFunc("TestCASTRejectionPaths.func1")] (@string reason) => {
         t.Log(reason, rejectionˢ);
         reachedʗ1[reason] = true;
     };
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestCASTRejectionPaths.func2")] () => {
         testingOnlyRejectionReason = default;
     });
 
@@ -377,17 +373,13 @@ public static void TestCASTRejectionPaths(ж<testing.T> t) {
     }
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string mlDsa65ˢ => ref mlDsa65ˢᵇ;
-private static readonly @string mlDsa65ˢᵇ = "ML-DSA-65"u8;
-
 public static void BenchmarkCAST(ж<testing.B> b) {
     // IG 10.3.A says "ML-DSA digital signature generation CASTs should cover
     // all applicable rejection sampling loop paths". For ML-DSA-44, there are
     // four paths. For ML-DSA-65 and ML-DSA-87, only three. This benchmark helps
     // us figure out which is faster: four rejections of ML-DSA-44, or three of
     // ML-DSA-65. (It's the former, but only barely.)
-    b.Run(mlDsa44ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(mlDsa44ˢ, [GoFunc("BenchmarkCAST.func1")] (ж<testing.B> bΔ1) => {
         // Same as TestACVPRejectionKATs/Test/Path/ML-DSA-44/1.
         var seed = fromHex("5C624FCC1862452452D0C665840D8237F43108E5499EDCDC108FBC49D596E4B7");
         var μ = fromHex("2ad1c72bb0fcbe28099ce8bd2ed836dfebe520aad38fbac66ef785a3cfb10fb4"u8 + "19327fa57818ee4e3718da4be48d24b59a208f8807271fdb7eda6e60141bd263"u8);
@@ -414,7 +406,7 @@ public static void BenchmarkCAST(ж<testing.B> b) {
             }
         }
     });
-    b.Run(mlDsa65ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(mlDsa65ˢ, [GoFunc("BenchmarkCAST.func2")] (ж<testing.B> bΔ2) => {
         // Same as TestACVPRejectionKATs/Path/ML-DSA-65/4, which is the only one
         // actually covering all three rejection paths, despite IG 10.3.A
         // pointing explicitly at these vectors for this check. See

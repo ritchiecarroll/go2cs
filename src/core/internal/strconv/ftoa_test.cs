@@ -310,19 +310,14 @@ public static void TestFtoaRandom(ж<testing.T> t) {
     }
 }
 
-public static void TestFormatFloatInvalidBitSize(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r == nil) {
-                t.Fatalf("expected panic due to invalid bitSize");
-            }
-        }, ref ᒐ);
-        _ = FormatFloat(3.14D, (byte)'g', -1, 100);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestFormatFloatInvalidBitSize(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestFormatFloatInvalidBitSize.func1")] () => {
+        var r = recover(); if (r == nil) {
+            t.Fatalf("expected panic due to invalid bitSize");
+        }
+    }, ref ᒐ);
+    _ = FormatFloat(3.14D, (byte)'g', -1, 100);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct ftoaBenchesᴛ1 /*dyn*/ {
     internal @string name;
@@ -388,7 +383,7 @@ public static void BenchmarkFormatFloat(ж<testing.B> b) {
         c = vᴛ1;
 
         var cʗ1 = c;
-        b.Run(c.name, (ж<testing.B> bΔ1) => {
+        b.Run(c.name, [GoFunc("BenchmarkFormatFloat.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 FormatFloat(cʗ1.@float, cʗ1.fmt, cʗ1.prec, cʗ1.bitSize);
             }
@@ -404,7 +399,7 @@ public static void BenchmarkAppendFloat(ж<testing.B> b) {
 
         var cʗ1 = c;
         var dstʗ1 = dst;
-        b.Run(c.name, (ж<testing.B> bΔ1) => {
+        b.Run(c.name, [GoFunc("BenchmarkAppendFloat.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 AppendFloat(dstʗ1[..0], cʗ1.@float, cʗ1.fmt, cʗ1.prec, cʗ1.bitSize);
             }

@@ -595,108 +595,103 @@ public static void TestReader(ж<testing.T> t) {
         zt = vᴛ1;
 
         var ztʗ1 = zt;
-        t.Run(zt.Name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+        t.Run(zt.Name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestReader.func1")] (ж<testing.T> tΔ1) => {
             readTestZip(tΔ1, ztʗ1);
         });
     }
 }
 
-internal static partial void readTestZip(ж<testing.T> t, ZipTest zt) {
-    GoFrame ᒐ = default;
-    try {
-        ж<global::go.archive.zip_package.Reader> z = default;
-        error err = default;
-        slice<byte> raw = default;
-        if (zt.Source != nil) {
-            var (rat, size) = zt.Source();
-            (z, err) = NewReader(rat, size);
-            raw = new slice<byte>((nint)(size));
-            var (_, errΔ1) = rat.ReadAt(raw, 0); if (errΔ1 != nil) {
-                t.Errorf("ReadAt error=%v", errΔ1);
+internal static partial void readTestZip(ж<testing.T> t, ZipTest zt) { GoFrame ᒐ = default; try {
+    ж<global::go.archive.zip_package.Reader> z = default;
+    error err = default;
+    slice<byte> raw = default;
+    if (zt.Source != nil) {
+        var (rat, size) = zt.Source();
+        (z, err) = NewReader(rat, size);
+        raw = new slice<byte>((nint)(size));
+        var (_, errΔ1) = rat.ReadAt(raw, 0); if (errΔ1 != nil) {
+            t.Errorf("ReadAt error=%v", errΔ1);
+            return;
+        }
+    } else {
+        @string path = filepath.Join(testdataˢ, zt.Name);
+        if (zt.Obscured) {
+            var (tf, errΔ2) = obscuretestdata.DecodeToTempFile(path);
+            if (errΔ2 != nil) {
+                t.Errorf("obscuretestdata.DecodeToTempFile(%s): %v", path, errΔ2);
                 return;
             }
-        } else {
-            @string path = filepath.Join(testdataˢ, zt.Name);
-            if (zt.Obscured) {
-                var (tf, errΔ2) = obscuretestdata.DecodeToTempFile(path);
-                if (errΔ2 != nil) {
-                    t.Errorf("obscuretestdata.DecodeToTempFile(%s): %v", path, errΔ2);
-                    return;
-                }
-                defer(os.Remove, tf, ref ᒐ);
-                path = tf;
-            }
-            ж<global::go.archive.zip_package.ReadCloser> rc = default;
-            (rc, err) = OpenReader(path);
-            if (err == nil) {
-                var rcʗ1 = rc;
-                defer(() => rcʗ1.Close(), ref ᒐ);
-                z = rc.ᏑReader;
-            }
-            error err2 = default;
-            (raw, err2) = os.ReadFile(path);
-            if (err2 != nil) {
-                t.Errorf("ReadFile(%s) error=%v", path, err2);
-                return;
-            }
+            defer(os.Remove, tf, ref ᒐ);
+            path = tf;
         }
-        if (!AreEqual(err, zt.Error)) {
-            t.Errorf("error=%v, want %v", err, zt.Error);
+        ж<global::go.archive.zip_package.ReadCloser> rc = default;
+        (rc, err) = OpenReader(path);
+        if (err == nil) {
+            var rcʗ1 = rc;
+            defer(() => rcʗ1.Close(), ref ᒐ);
+            z = rc.ᏑReader;
+        }
+        error err2 = default;
+        (raw, err2) = os.ReadFile(path);
+        if (err2 != nil) {
+            t.Errorf("ReadFile(%s) error=%v", path, err2);
             return;
-        }
-
-        // bail if file is not zip
-        if (AreEqual(err, ErrFormat)) {
-            return;
-        }
-
-        // bail here if no Files expected to be tested
-        // (there may actually be files in the zip, but we don't care)
-        if (zt.File == nil) {
-            return;
-        }
-
-        if (z.Comment != zt.Comment) {
-            t.Errorf("comment=%q, want %q", z.Comment, zt.Comment);
-        }
-        if (len(z.File) != len(zt.File)) {
-            t.Fatalf("file count=%d, want %d", len(z.File), len(zt.File));
-        }
-
-        // test read of each file
-        foreach (var (i, ft) in range(zt.File)) {
-            readTestFile(t, zt, ft, z.File[i], raw);
-        }
-        if (t.Failed()) {
-            return;
-        }
-
-        // test simultaneous reads
-        nint n = 0;
-        var done = new channel<bool>(0);
-        for (nint i = 0; i < 5; i++) {
-            foreach (var (j, vᴛ1) in range(zt.File)) {
-                ref var ft = ref heap(new ZipTestFile(), out var Ꮡft);
-                ft = vᴛ1;
-
-                var doneʗ1 = done;
-                var rawʗ1 = raw;
-                var zʗ1 = z;
-                var ztʗ1 = zt;
-                goǃ((nint jΔ1, ZipTestFile ftΔ1) => {
-                    readTestFile(t, ztʗ1, ftΔ1, zʗ1.File[jΔ1], rawʗ1);
-                    doneʗ1.ᐸꟷ(true);
-                }, j, ft);
-                n++;
-            }
-        }
-        for (; n > 0; n--) {
-            ᐸꟷ(done);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!AreEqual(err, zt.Error)) {
+        t.Errorf("error=%v, want %v", err, zt.Error);
+        return;
+    }
+
+    // bail if file is not zip
+    if (AreEqual(err, ErrFormat)) {
+        return;
+    }
+
+    // bail here if no Files expected to be tested
+    // (there may actually be files in the zip, but we don't care)
+    if (zt.File == nil) {
+        return;
+    }
+
+    if (z.Comment != zt.Comment) {
+        t.Errorf("comment=%q, want %q", z.Comment, zt.Comment);
+    }
+    if (len(z.File) != len(zt.File)) {
+        t.Fatalf("file count=%d, want %d", len(z.File), len(zt.File));
+    }
+
+    // test read of each file
+    foreach (var (i, ft) in range(zt.File)) {
+        readTestFile(t, zt, ft, z.File[i], raw);
+    }
+    if (t.Failed()) {
+        return;
+    }
+
+    // test simultaneous reads
+    nint n = 0;
+    var done = new channel<bool>(0);
+    for (nint i = 0; i < 5; i++) {
+        foreach (var (j, vᴛ1) in range(zt.File)) {
+            ref var ft = ref heap(new ZipTestFile(), out var Ꮡft);
+            ft = vᴛ1;
+
+            var doneʗ1 = done;
+            var rawʗ1 = raw;
+            var zʗ1 = z;
+            var ztʗ1 = zt;
+            goǃ([GoFunc("readTestZip.func1")] (nint jΔ1, ZipTestFile ftΔ1) => {
+                readTestFile(t, ztʗ1, ftΔ1, zʗ1.File[jΔ1], rawʗ1);
+                doneʗ1.ᐸꟷ(true);
+            }, j, ft);
+            n++;
+        }
+    }
+    for (; n > 0; n--) {
+        ᐸꟷ(done);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool equalTimeAndZone(time.Time t1, time.Time t2) {
     var (name1, offset1) = t1.Zone();
@@ -714,7 +709,8 @@ internal static void readTestFile(ж<testing.T> t, ZipTest zt, ZipTestFile ft, �
         t.Errorf("%s: Modified=%s, want %s", f.Name, f.Modified, ft.Modified);
     }
     if (!ft.ModTime.IsZero() && !equalTimeAndZone(Ꮡf.of(global::go.archive.zip_package.File.ᏑFileHeader).ModTime(), ft.ModTime)) {
-        t.Errorf("%s: ModTime=%s, want %s", f.Name, Ꮡf.of(global::go.archive.zip_package.File.ᏑFileHeader).ModTime(), ft.ModTime);
+        var evalᴛ1 = Ꮡf.of(global::go.archive.zip_package.File.ᏑFileHeader).ModTime();
+        t.Errorf("%s: ModTime=%s, want %s", f.Name, evalᴛ1, ft.ModTime);
     }
 
     testFileMode(t, Ꮡf, ft.Mode);
@@ -793,7 +789,8 @@ internal static void readTestFile(ж<testing.T> t, ZipTest zt, ZipTestFile ft, �
     }
 
     if (b.Len() != len(c)) {
-        t.Errorf("%s: len=%d, want %d", f.Name, b.Len(), len(c));
+        var evalᴛ2 = b.Len();
+        t.Errorf("%s: len=%d, want %d", f.Name, evalᴛ2, len(c));
         return;
     }
 
@@ -854,14 +851,14 @@ internal static (io.ReaderAt r, int64 size) messWith(@string fileName, Action<sl
 }
 
 internal static (io.ReaderAt r, int64 size) returnCorruptCRC32Zip() {
-    return messWith("go-with-datadesc-sig.zip", (slice<byte> b) => {
+    return messWith("go-with-datadesc-sig.zip", [GoFunc("returnCorruptCRC32Zip.func1")] (slice<byte> b) => {
         // Corrupt one of the CRC32s in the data descriptor:
         b[0x2d]++;
     });
 }
 
 internal static (io.ReaderAt r, int64 size) returnCorruptNotStreamedZip() {
-    return messWith("crc32-not-streamed.zip", (slice<byte> b) => {
+    return messWith("crc32-not-streamed.zip", [GoFunc("returnCorruptNotStreamedZip.func1")] (slice<byte> b) => {
         // Corrupt foo.txt's final crc32 byte, in both
         // the file header and TOC. (0x7e -> 0x7f)
         b[0x11]++;
@@ -1233,23 +1230,18 @@ public static void TestFS(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.@file, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                tΔ1.Parallel();
-                var (z, err) = OpenReader(testʗ1.@file);
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-                var zʗ1 = z;
-                defer(() => zʗ1.Close(), ref ᒐ);
-                var errΔ1 = fstest.TestFS(new zip_test_package.zip_ReadCloserжFS(z), testʗ1.want.ꓸꓸꓸ); if (errΔ1 != nil) {
-                    tΔ1.Error(errΔ1);
-                }
+        t.Run(test.@file, [GoFunc("TestFS.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            tΔ1.Parallel();
+            var (z, err) = OpenReader(testʗ1.@file);
+            if (err != nil) {
+                tΔ1.Fatal(err);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var zʗ1 = z;
+            defer(() => zʗ1.Close(), ref ᒐ);
+            var errΔ1 = fstest.TestFS(new zip_test_package.zip_ReadCloserжFS(z), testʗ1.want.ꓸꓸꓸ); if (errΔ1 != nil) {
+                tΔ1.Error(errΔ1);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -1282,7 +1274,7 @@ public static void TestFSWalk(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.@file, (ж<testing.T> tΔ1) => {
+        t.Run(test.@file, [GoFunc("TestFSWalk.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             var (z, err) = OpenReader(testʗ1.@file);
             if (err != nil) {
@@ -1291,7 +1283,7 @@ public static void TestFSWalk(ж<testing.T> t) {
             ref var files = ref heap<slice<@string>>(out var Ꮡfiles);
             var sawErr = false;
             var testʗ2 = testʗ1;
-            err = fs.WalkDir(new zip_test_package.zip_ReadCloserжFS(z), ".", (@string path, fs.DirEntry d, error errΔ1) => {
+            err = fs.WalkDir(new zip_test_package.zip_ReadCloserжFS(z), ".", [GoFunc("TestFSWalk.func1.1")] (@string path, fs.DirEntry d, error errΔ1) => {
                 if (errΔ1 != nil) {
                     if (!testʗ2.wantErr) {
                         tΔ1.Errorf("%s: %v", path, errΔ1);
@@ -1348,7 +1340,7 @@ public static void TestFSWalkBadFile(ж<testing.T> t) {
     nint count = default;
     error errRepeat = errors.New(repeatedCallToPathˢ);
     var errRepeatʗ1 = errRepeat;
-    err = fs.WalkDir(new zip_test_package.zip_ReaderжFS(zr), ".", (@string p, fs.DirEntry d, error errΔ1) => {
+    err = fs.WalkDir(new zip_test_package.zip_ReaderжFS(zr), ".", [GoFunc("TestFSWalkBadFile.func1")] (@string p, fs.DirEntry d, error errΔ1) => {
         count++;
         if (count > 2) { // once for directory read, once for the error
             return errRepeatʗ1;
@@ -1371,40 +1363,35 @@ internal partial struct TestFSModTime_type /*dyn*/ {
     internal time.Time want;
 }
 
-public static void TestFSModTime(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-        var (z, err) = OpenReader(testdataSubdirZipˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var zʗ1 = z;
-        defer(() => zʗ1.Close(), ref ᒐ);
+public static void TestFSModTime(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+    var (z, err) = OpenReader(testdataSubdirZipˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var zʗ1 = z;
+    defer(() => zʗ1.Close(), ref ᒐ);
 
-        foreach (var (_, test) in range(slice<TestFSModTime_type>([
-            new(
-                "a",
-                time.Date(2021, 4, 19, 12, 29, 56, 0, timeZone((time.Duration)(-25200000000000L))).UTC()
-            ),
-            new(
-                "a/b/c",
-                time.Date(2021, 4, 19, 12, 29, 59, 0, timeZone((time.Duration)(-25200000000000L))).UTC()
-            )
-        ]))) {
-            var (fi, errΔ1) = fs.Stat(new zip_test_package.zip_ReadCloserжFS(z), test.name);
-            if (errΔ1 != nil) {
-                t.Errorf("%s: %v", test.name, errΔ1);
-                continue;
-            }
-            var got = fi.ModTime(); if (!got.Equal(test.want)) {
-                t.Errorf("%s: got modtime %v, want %v", test.name, got, test.want);
-            }
+    foreach (var (_, test) in range(slice<TestFSModTime_type>([
+        new(
+            "a",
+            time.Date(2021, 4, 19, 12, 29, 56, 0, timeZone((time.Duration)(-25200000000000L))).UTC()
+        ),
+        new(
+            "a/b/c",
+            time.Date(2021, 4, 19, 12, 29, 59, 0, timeZone((time.Duration)(-25200000000000L))).UTC()
+        )
+    ]))) {
+        var (fi, errΔ1) = fs.Stat(new zip_test_package.zip_ReadCloserжFS(z), test.name);
+        if (errΔ1 != nil) {
+            t.Errorf("%s: %v", test.name, errΔ1);
+            continue;
+        }
+        var got = fi.ModTime(); if (!got.Equal(test.want)) {
+            t.Errorf("%s: got modtime %v, want %v", test.name, got, test.want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string godebugˢ => ref godebugˢᵇ;
@@ -1463,67 +1450,62 @@ public static void TestCVE202127919(ж<testing.T> t) {
 internal static ref readonly @string testZipˢ => ref testZipˢᵇ;
 private static readonly @string testZipˢᵇ = "test.zip"u8;
 
-public static void TestOpenReaderInsecurePath(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Setenv(godebugˢ, zipinsecurepath0ˢ);
-        // Archive containing only the file "../test.txt"
-        var data = slice<byte>([
-            0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x08, 0x00,
-            0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x0b, 0x00, 0x00, 0x00, 0x2e, 0x2e,
-            0x2f, 0x74, 0x65, 0x73, 0x74, 0x2e, 0x74, 0x78,
-            0x74, 0x0a, 0xc9, 0xc8, 0x2c, 0x56, 0xc8, 0x2c,
-            0x56, 0x48, 0x54, 0x28, 0x49, 0x2d, 0x2e, 0x51,
-            0x28, 0x49, 0xad, 0x28, 0x51, 0x48, 0xcb, 0xcc,
-            0x49, 0xd5, 0xe3, 0x02, 0x04, 0x00, 0x00, 0xff,
-            0xff, 0x50, 0x4b, 0x07, 0x08, 0xc0, 0xd7, 0xed,
-            0xc3, 0x20, 0x00, 0x00, 0x00, 0x1a, 0x00, 0x00,
-            0x00, 0x50, 0x4b, 0x01, 0x02, 0x14, 0x00, 0x14,
-            0x00, 0x08, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0xc0, 0xd7, 0xed, 0xc3, 0x20, 0x00, 0x00,
-            0x00, 0x1a, 0x00, 0x00, 0x00, 0x0b, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2e,
-            0x2e, 0x2f, 0x74, 0x65, 0x73, 0x74, 0x2e, 0x74,
-            0x78, 0x74, 0x50, 0x4b, 0x05, 0x06, 0x00, 0x00,
-            0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x39, 0x00,
-            0x00, 0x00, 0x59, 0x00, 0x00, 0x00, 0x00, 0x00
-        ]);
+public static void TestOpenReaderInsecurePath(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Setenv(godebugˢ, zipinsecurepath0ˢ);
+    // Archive containing only the file "../test.txt"
+    var data = slice<byte>([
+        0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x08, 0x00,
+        0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x0b, 0x00, 0x00, 0x00, 0x2e, 0x2e,
+        0x2f, 0x74, 0x65, 0x73, 0x74, 0x2e, 0x74, 0x78,
+        0x74, 0x0a, 0xc9, 0xc8, 0x2c, 0x56, 0xc8, 0x2c,
+        0x56, 0x48, 0x54, 0x28, 0x49, 0x2d, 0x2e, 0x51,
+        0x28, 0x49, 0xad, 0x28, 0x51, 0x48, 0xcb, 0xcc,
+        0x49, 0xd5, 0xe3, 0x02, 0x04, 0x00, 0x00, 0xff,
+        0xff, 0x50, 0x4b, 0x07, 0x08, 0xc0, 0xd7, 0xed,
+        0xc3, 0x20, 0x00, 0x00, 0x00, 0x1a, 0x00, 0x00,
+        0x00, 0x50, 0x4b, 0x01, 0x02, 0x14, 0x00, 0x14,
+        0x00, 0x08, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0xc0, 0xd7, 0xed, 0xc3, 0x20, 0x00, 0x00,
+        0x00, 0x1a, 0x00, 0x00, 0x00, 0x0b, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2e,
+        0x2e, 0x2f, 0x74, 0x65, 0x73, 0x74, 0x2e, 0x74,
+        0x78, 0x74, 0x50, 0x4b, 0x05, 0x06, 0x00, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x39, 0x00,
+        0x00, 0x00, 0x59, 0x00, 0x00, 0x00, 0x00, 0x00
+    ]);
 
-        // Read in the archive with the OpenReader interface
-        @string name = filepath.Join(t.TempDir(), testZipˢ);
-        var err = os.WriteFile(name, data, 420);
-        if (err != nil) {
-            t.Fatalf("Unable to write out the bugos zip entry");
-        }
-        (var r, err) = OpenReader(name);
-        if (r != nil) {
-            var rʗ1 = r;
-            defer(() => rʗ1.Close(), ref ᒐ);
-        }
-
-        if (!AreEqual(err, ErrInsecurePath)) {
-            t.Fatalf("Error reading the archive, we expected ErrInsecurePath but got: %v", err);
-        }
-        (_, err) = r.of(global::go.archive.zip_package.ReadCloser.ᏑReader).Open(testTxtˢ);
-        if (err != nil) {
-            t.Errorf("Error reading file: %v", err);
-        }
-        if (len(r.File) != 1) {
-            t.Fatalf("No entries in the file list");
-        }
-        if (r.File[0].Name != "../test.txt"u8) {
-            t.Errorf("Unexpected entry name: %s", r.File[0].Name);
-        }
-        var (_, errΔ1) = r.File[0].Open(); if (errΔ1 != nil) {
-            t.Errorf("Error opening file: %v", errΔ1);
-        }
+    // Read in the archive with the OpenReader interface
+    @string name = filepath.Join(t.TempDir(), testZipˢ);
+    var err = os.WriteFile(name, data, 420);
+    if (err != nil) {
+        t.Fatalf("Unable to write out the bugos zip entry");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (var r, err) = OpenReader(name);
+    if (r != nil) {
+        var rʗ1 = r;
+        defer(() => rʗ1.Close(), ref ᒐ);
+    }
+
+    if (!AreEqual(err, ErrInsecurePath)) {
+        t.Fatalf("Error reading the archive, we expected ErrInsecurePath but got: %v", err);
+    }
+    (_, err) = r.of(global::go.archive.zip_package.ReadCloser.ᏑReader).Open(testTxtˢ);
+    if (err != nil) {
+        t.Errorf("Error reading file: %v", err);
+    }
+    if (len(r.File) != 1) {
+        t.Fatalf("No entries in the file list");
+    }
+    if (r.File[0].Name != "../test.txt"u8) {
+        t.Errorf("Unexpected entry name: %s", r.File[0].Name);
+    }
+    var (_, errΔ1) = r.File[0].Open(); if (errΔ1 != nil) {
+        t.Errorf("Error opening file: %v", errΔ1);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestCVE202133196(ж<testing.T> t) {
     // Archive that indicates it has 1 << 128 -1 files,
@@ -1725,10 +1707,39 @@ public static void TestCVE202141772(ж<testing.T> t) {
 internal static ref readonly @string testdataReadmeZipˢ => ref testdataReadmeZipˢᵇ;
 private static readonly @string testdataReadmeZipˢᵇ = "testdata/readme.zip"u8;
 
-public static void TestUnderSize(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (z, err) = OpenReader(testdataReadmeZipˢ);
+public static void TestUnderSize(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (z, err) = OpenReader(testdataReadmeZipˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var zʗ1 = z;
+    defer(() => zʗ1.Close(), ref ᒐ);
+
+    foreach (var (_, f) in range(z.File)) {
+        f.UncompressedSize64 = 1;
+    }
+
+    foreach (var (_, f) in range(z.File)) {
+        var fʗ1 = f;
+        t.Run(f.Name, [GoFunc("TestUnderSize.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var (rd, errΔ1) = fʗ1.Open();
+            if (errΔ1 != nil) {
+                tΔ1.Fatal(errΔ1);
+            }
+            var rdʗ1 = rd;
+            defer(() => rdʗ1.Close(), ref ᒐ);
+
+            (_, errΔ1) = io.Copy(io.Discard, rd);
+            if (!AreEqual(errΔ1, ErrFormat)) {
+                tΔ1.Fatalf("Error mismatch\n\tGot:  %v\n\tWant: %v", errΔ1, ErrFormat);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestIssue54801(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    foreach (var (_, input) in range(slice<@string>(["testdata/readme.zip", "testdata/dd.zip"]))) {
+        var (z, err) = OpenReader(input);
         if (err != nil) {
             t.Fatal(err);
         }
@@ -1736,77 +1747,28 @@ public static void TestUnderSize(ж<testing.T> t) {
         defer(() => zʗ1.Close(), ref ᒐ);
 
         foreach (var (_, f) in range(z.File)) {
-            f.UncompressedSize64 = 1;
-        }
+            // Make file a directory
+            f.Name += "/"u8;
 
-        foreach (var (_, f) in range(z.File)) {
             var fʗ1 = f;
-            t.Run(f.Name, (ж<testing.T> tΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    var (rd, errΔ1) = fʗ1.Open();
-                    if (errΔ1 != nil) {
-                        tΔ1.Fatal(errΔ1);
-                    }
-                    var rdʗ1 = rd;
-                    defer(() => rdʗ1.Close(), ref ᒐ);
+            t.Run(f.Name, [GoFunc("TestIssue54801.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+                tΔ1.Logf("CompressedSize64: %d, Flags: %#x", fʗ1.CompressedSize64, fʗ1.Flags);
 
-                    (_, errΔ1) = io.Copy(io.Discard, rd);
-                    if (!AreEqual(errΔ1, ErrFormat)) {
-                        tΔ1.Fatalf("Error mismatch\n\tGot:  %v\n\tWant: %v", errΔ1, ErrFormat);
-                    }
+                var (rd, errΔ1) = fʗ1.Open();
+                if (errΔ1 != nil) {
+                    tΔ1.Fatal(errΔ1);
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+                var rdʗ1 = rd;
+                defer(() => rdʗ1.Close(), ref ᒐ);
+
+                var (n, got) = io.Copy(io.Discard, rd);
+                if (n != 0 || !AreEqual(got, ErrFormat)) {
+                    tΔ1.Fatalf("Error mismatch, got: %d, %v, want: %v", n, got, ErrFormat);
+                }
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestIssue54801(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        foreach (var (_, input) in range(slice<@string>(["testdata/readme.zip", "testdata/dd.zip"]))) {
-            var (z, err) = OpenReader(input);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            var zʗ1 = z;
-            defer(() => zʗ1.Close(), ref ᒐ);
-
-            foreach (var (_, f) in range(z.File)) {
-                // Make file a directory
-                f.Name += "/"u8;
-
-                var fʗ1 = f;
-                t.Run(f.Name, (ж<testing.T> tΔ1) => {
-                    GoFrame ᒐ = default;
-                    try {
-                        tΔ1.Logf("CompressedSize64: %d, Flags: %#x", fʗ1.CompressedSize64, fʗ1.Flags);
-
-                        var (rd, errΔ1) = fʗ1.Open();
-                        if (errΔ1 != nil) {
-                            tΔ1.Fatal(errΔ1);
-                        }
-                        var rdʗ1 = rd;
-                        defer(() => rdʗ1.Close(), ref ᒐ);
-
-                        var (n, got) = io.Copy(io.Discard, rd);
-                        if (n != 0 || !AreEqual(got, ErrFormat)) {
-                            tΔ1.Fatalf("Error mismatch, got: %d, %v, want: %v", n, got, ErrFormat);
-                        }
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-            }
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestInsecurePaths(ж<testing.T> t) {
     t.Setenv(godebugˢ, zipinsecurepath0ˢ);
@@ -1941,51 +1903,46 @@ public static void TestCompressedDirectory(ж<testing.T> t) {
     }
 }
 
-public static void TestBaseOffsetPlusOverflow(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // directoryOffset > maxInt64 && size-directoryOffset < 0
-        var data = slice<byte>([
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0xff, 0xff, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x50, 0x4b, 0x06, 0x06, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
-            0x20, 0xff, 0xff, 0x20, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x20, 0x08, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x80, 0x50, 0x4b, 0x06, 0x07, 0x00,
-            0x00, 0x00, 0x00, 0x6b, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x50,
-            0x4b, 0x05, 0x06, 0x20, 0x20, 0x20, 0x20, 0xff,
-            0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
-            0xff, 0xff, 0xff, 0x20, 0x00
-        ]);
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                t.Fatalf("NewReader panicked: %s", r);
-            }
-        }, ref ᒐ);
-        // Previously, this would trigger a panic as we attempt to read from
-        // an io.SectionReader which would access a slice at a negative offset
-        // as the section reader offset & size were < 0.
-        NewReader(new zip_test_package.bytes_ReaderжReaderAt(bytes.NewReader(data)), (int64)len(data) + 1875);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestBaseOffsetPlusOverflow(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // directoryOffset > maxInt64 && size-directoryOffset < 0
+    var data = slice<byte>([
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0xff, 0xff, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x50, 0x4b, 0x06, 0x06, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20,
+        0x20, 0xff, 0xff, 0x20, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x20, 0x08, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x80, 0x50, 0x4b, 0x06, 0x07, 0x00,
+        0x00, 0x00, 0x00, 0x6b, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x50,
+        0x4b, 0x05, 0x06, 0x20, 0x20, 0x20, 0x20, 0xff,
+        0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+        0xff, 0xff, 0xff, 0x20, 0x00
+    ]);
+    defer([GoFunc("TestBaseOffsetPlusOverflow.func1")] () => {
+        var r = recover(); if (r != nil) {
+            t.Fatalf("NewReader panicked: %s", r);
+        }
+    }, ref ᒐ);
+    // Previously, this would trigger a panic as we attempt to read from
+    // an io.SectionReader which would access a slice at a negative offset
+    // as the section reader offset & size were < 0.
+    NewReader(new zip_test_package.bytes_ReaderжReaderAt(bytes.NewReader(data)), (int64)len(data) + 1875);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string doesNotExistˢ => ref doesNotExistˢᵇ;

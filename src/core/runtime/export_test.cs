@@ -21,9 +21,8 @@ using @unsafe = unsafe_package;
 using @internal;
 using @internal.runtime;
 using static global::go.runtime_package;
-using ꓸꓸꓸAddrRange = Span<runtime_internal_test_package.AddrRange>;
-using ꓸꓸꓸunsafeꓸPointer = Span<unsafe_package.Pointer>;
-using static runtime_internal_test_package;
+using ꓸꓸꓸAddrRange = variadic<runtime_internal_test_package.AddrRange>;
+using ꓸꓸꓸunsafeꓸPointer = variadic<unsafe_package.Pointer>;
 
 partial class runtime_internal_test_package {
 
@@ -112,13 +111,9 @@ internal static void initᴛLockPartialOrder() { LockPartialOrder = lockPartialO
 
 public partial struct LockRank /*num:nint*/;
 
-} partial class runtime_internal_testᴛLockRank {
-
-public static @string String(this LockRank l) {
+internal static @string String⁔(/*this*/ LockRank l) {
     return ((global::go.runtime_package.lockRank)(nint)l).String();
 }
-
-} partial class runtime_internal_test_package {
 
 public const bool PreemptMSupported = /* preemptMSupported */ true;
 
@@ -139,7 +134,7 @@ public static void LFNodeValidate(ж<LFNode> node) {
 }
 
 public static void Netpoll(int64 delta) {
-    systemstack(() => {
+    systemstack([GoFunc("Netpoll.func1")] () => {
         netpoll(delta);
     });
 }
@@ -147,7 +142,7 @@ public static void Netpoll(int64 delta) {
 public static slice<byte> /*ret*/ PointerMask(any x) {
     slice<byte> ret = default;
 
-    systemstack(() => {
+    systemstack([GoFunc("PointerMask.func1")] () => {
         ret = pointerMask(x);
     });
     return ret;
@@ -258,7 +253,7 @@ public static partial void RunSchedLocalQueueEmptyTest(nint iters) {
         var doneʗ1 = done;
         var pʗ1 = p;
         var readyʗ1 = ready;
-        goǃ(() => {
+        goǃ([GoFunc("RunSchedLocalQueueEmptyTest.func1")] () => {
             for (atomic.Xadd(readyʗ1, 1); atomic.Load(readyʗ1) != 2; ) {
             }
             if (runqempty(pʗ1)) {
@@ -314,7 +309,7 @@ public static @string /*s*/ GostringW(slice<uint16> w) {
     @string s = default;
 
     var wʗ1 = w;
-    systemstack(() => {
+    systemstack([GoFunc("GostringW.func1")] () => {
         s = gostringw(Ꮡ(wʗ1, 0));
     });
     return s;
@@ -389,28 +384,20 @@ public static ж<ProfBuf> NewProfBuf(nint hdrsize, nint bufwords, nint tags) {
     return newProfBuf(hdrsize, bufwords, tags).Reinterpret<global::go.runtime_package.profBuf, ProfBuf>();
 }
 
-} partial class runtime_internal_testᴛProfBuf {
-
-public static void Write(this ж<ProfBuf> Ꮡp, ж<@unsafe.Pointer> tag, int64 now, slice<uint64> hdr, slice<uintptr> stk) {
+internal static void Write⁔(/*this*/ ж<ProfBuf> Ꮡp, ж<@unsafe.Pointer> tag, int64 now, slice<uint64> hdr, slice<uintptr> stk) {
     (Ꮡp.Reinterpret<ProfBuf, global::go.runtime_package.profBuf>()).write(tag, now, hdr, stk);
 }
-
-} partial class runtime_internal_test_package {
 
 internal static global::go.runtime_package.profBufReadMode ProfBufBlocking => /* profBufBlocking */ 0;
 internal static global::go.runtime_package.profBufReadMode ProfBufNonBlocking => /* profBufNonBlocking */ 1;
 
-} partial class runtime_internal_testᴛProfBuf {
-
-internal static (slice<uint64>, slice<@unsafe.Pointer>, bool) Read(this ж<ProfBuf> Ꮡp, global::go.runtime_package.profBufReadMode mode) {
+internal static (slice<uint64>, slice<@unsafe.Pointer>, bool) Read⁔(/*this*/ ж<ProfBuf> Ꮡp, global::go.runtime_package.profBufReadMode mode) {
     return (Ꮡp.Reinterpret<ProfBuf, global::go.runtime_package.profBuf>()).read(mode);
 }
 
-public static void Close(this ж<ProfBuf> Ꮡp) {
+internal static void Close⁔(/*this*/ ж<ProfBuf> Ꮡp) {
     (Ꮡp.Reinterpret<ProfBuf, global::go.runtime_package.profBuf>()).close();
 }
-
-} partial class runtime_internal_test_package {
 
 internal static CPUStats ReadCPUStats() {
     return work.cpuStats;
@@ -424,7 +411,7 @@ public static void ReadMetricsSlow(ж<global::go.runtime_package.MemStats> memSt
     metricsLock();
     initMetrics();
 
-    systemstack(() => {
+    systemstack([GoFunc("ReadMetricsSlow.func1")] () => {
         // Donate the racectx to g0. readMetricsLocked calls into the race detector
         // via map access.
         getg().Value.racectx = getg().Value.m.Value.curg.Value.racectx;
@@ -471,7 +458,7 @@ public static (global::go.runtime_package.MemStats @base, global::go.runtime_pac
     var stw = stopTheWorld(stwForTestReadMemStatsSlow);
 
     // Run on the system stack to avoid stack growth allocation.
-    systemstack(() => {
+    systemstack([GoFunc("ReadMemStatsSlow.func1")] () => {
         // Make sure stats don't change.
         getg().Value.m.Value.mallocing++;
 
@@ -551,35 +538,26 @@ public static (global::go.runtime_package.MemStats @base, global::go.runtime_pac
 // ShrinkStackAndVerifyFramePointers attempts to shrink the stack of the current goroutine
 // and verifies that unwinding the new stack doesn't crash, even if the old
 // stack has been freed or reused (simulated via poisoning).
-public static void ShrinkStackAndVerifyFramePointers() {
-    GoFrame ᒐ = default;
-    try {
-        nint before = stackPoisonCopy;
-        defer(() => {
-            stackPoisonCopy = before;
-        }, ref ᒐ);
-        stackPoisonCopy = 1;
+public static void ShrinkStackAndVerifyFramePointers() { GoFrame ᒐ = default; try {
+    nint before = stackPoisonCopy;
+    defer([GoFunc("ShrinkStackAndVerifyFramePointers.func1")] () => {
+        stackPoisonCopy = before;
+    }, ref ᒐ);
+    stackPoisonCopy = 1;
 
-        var gp = getg();
-        var gpʗ1 = gp;
-        systemstack(() => {
-            shrinkstack(gpʗ1);
-        });
-        // If our new stack contains frame pointers into the old stack, this will
-        // crash because the old stack has been poisoned.
-        FPCallers(new slice<uintptr>(1024));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var gp = getg();
+    var gpʗ1 = gp;
+    systemstack([GoFunc("ShrinkStackAndVerifyFramePointers.func2")] () => {
+        shrinkstack(gpʗ1);
+    });
+    // If our new stack contains frame pointers into the old stack, this will
+    // crash because the old stack has been poisoned.
+    FPCallers(new slice<uintptr>(1024));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public partial struct StackPoisonCopyRestore /*num:nint*/;
 
-} partial class runtime_internal_testᴛStackPoisonCopyRestore {
-
-public static void Restore(this StackPoisonCopyRestore s) { stackPoisonCopy = (nint)s; }
-
-} partial class runtime_internal_test_package {
+internal static void Restore⁔(/*this*/ StackPoisonCopyRestore s) { stackPoisonCopy = (nint)s; }
 
 public static StackPoisonCopyRestore StackPoisonCopy() {
     nint before = stackPoisonCopy;
@@ -604,29 +582,25 @@ public partial struct RWMutex {
     internal global::go.runtime_package.rwmutex rw;
 }
 
-} partial class runtime_internal_testᴛRWMutex {
-
-public static void Init(this ж<RWMutex> Ꮡrw) {
+internal static void Init⁔(/*this*/ ж<RWMutex> Ꮡrw) {
     Ꮡrw.Ꮡrw.init(lockRankTestR, lockRankTestRInternal, lockRankTestW);
 }
 
-public static void RLock(this ж<RWMutex> Ꮡrw) {
+internal static void RLock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
     Ꮡrw.Ꮡrw.rlock();
 }
 
-public static void RUnlock(this ж<RWMutex> Ꮡrw) {
+internal static void RUnlock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
     Ꮡrw.Ꮡrw.runlock();
 }
 
-public static void Lock(this ж<RWMutex> Ꮡrw) {
+internal static void Lock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
     Ꮡrw.Ꮡrw.@lock();
 }
 
-public static void Unlock(this ж<RWMutex> Ꮡrw) {
+internal static void Unlock⁔(/*this*/ ж<RWMutex> Ꮡrw) {
     Ꮡrw.Ꮡrw.unlock();
 }
-
-} partial class runtime_internal_test_package {
 
 public static (uint32 external, uint32 @internal) LockOSCounts() {
     var gp = getg();
@@ -724,7 +698,7 @@ public static partial void RunGetgThreadSwitchTest() {
     // checks that the bad caching doesn't happen.
 
     var ch = new channel<nint>(0);
-    goǃ((channel<nint> chΔ1) => {
+    goǃ([GoFunc("RunGetgThreadSwitchTest.func1")] (channel<nint> chΔ1) => {
         chΔ1.ᐸꟷ(5);
         LockOSThread();
     }, ch);
@@ -787,36 +761,25 @@ public static uintptr PallocSumBytes => /* pallocSumBytes */ 8;
 public partial struct PallocSum /*num:uint64*/;
 
 public static PallocSum PackPallocSum(nuint start, nuint max, nuint end) { return (PallocSum)(uint64)packPallocSum(start, max, end); }
-
-} partial class runtime_internal_testᴛPallocSum {
-
-public static nuint Start(this PallocSum m) { return ((global::go.runtime_package.pallocSum)(uint64)m).start(); }
-public static nuint Max(this PallocSum m) { return ((global::go.runtime_package.pallocSum)(uint64)m).max(); }
-public static nuint End(this PallocSum m) { return ((global::go.runtime_package.pallocSum)(uint64)m).end(); }
-
-} partial class runtime_internal_test_package {
+internal static nuint Start⁔(/*this*/ PallocSum m) { return ((global::go.runtime_package.pallocSum)(uint64)m).start(); }
+internal static nuint Max⁔(/*this*/ PallocSum m) { return ((global::go.runtime_package.pallocSum)(uint64)m).max(); }
+internal static nuint End⁔(/*this*/ PallocSum m) { return ((global::go.runtime_package.pallocSum)(uint64)m).end(); }
 
 // Expose pallocBits for testing.
 public partial struct PallocBits /*global::go.runtime_package.pallocBits*/;
 
-} partial class runtime_internal_testᴛPallocBits {
-
-public static (nuint, nuint) Find(this ж<PallocBits> Ꮡb, uintptr npages, nuint searchIdx) {
+internal static (nuint, nuint) Find⁔(/*this*/ ж<PallocBits> Ꮡb, uintptr npages, nuint searchIdx) {
     return (Ꮡb.Reinterpret<PallocBits, global::go.runtime_package.pallocBits>()).find(npages, searchIdx);
 }
-public static void AllocRange(this ж<PallocBits> Ꮡb, nuint i, nuint n) { (Ꮡb.Reinterpret<PallocBits, global::go.runtime_package.pallocBits>()).allocRange(i, n); }
-public static void Free(this ж<PallocBits> Ꮡb, nuint i, nuint n) { (Ꮡb.Reinterpret<PallocBits, global::go.runtime_package.pallocBits>()).free(i, n); }
-public static PallocSum Summarize(this ж<PallocBits> Ꮡb) { return (PallocSum)(uint64)(Ꮡb.Reinterpret<PallocBits, global::go.runtime_package.pallocBits>()).summarize(); }
-public static nuint PopcntRange(this ж<PallocBits> Ꮡb, nuint i, nuint n) { return (Ꮡb.Reinterpret<PallocBits, global::go.runtime_package.pageBits>()).popcntRange(i, n); }
-
-} partial class runtime_internal_test_package {
+internal static void AllocRange⁔(/*this*/ ж<PallocBits> Ꮡb, nuint i, nuint n) { (Ꮡb.Reinterpret<PallocBits, global::go.runtime_package.pallocBits>()).allocRange(i, n); }
+internal static void Free⁔(/*this*/ ж<PallocBits> Ꮡb, nuint i, nuint n) { (Ꮡb.Reinterpret<PallocBits, global::go.runtime_package.pallocBits>()).free(i, n); }
+internal static PallocSum Summarize⁔(/*this*/ ж<PallocBits> Ꮡb) { return (PallocSum)(uint64)(Ꮡb.Reinterpret<PallocBits, global::go.runtime_package.pallocBits>()).summarize(); }
+internal static nuint PopcntRange⁔(/*this*/ ж<PallocBits> Ꮡb, nuint i, nuint n) { return (Ꮡb.Reinterpret<PallocBits, global::go.runtime_package.pageBits>()).popcntRange(i, n); }
 
 // SummarizeSlow is a slow but more obviously correct implementation
 // of (*pallocBits).summarize. Used for testing.
 public static PallocSum SummarizeSlow(ж<PallocBits> b) {
-    nuint start = default;
-    nuint most = default;
-    nuint end = default;
+    nuint start = default, most = default, end = default;
 
     const nuint N = /* uint(len(b)) * 64 */ 512;
     while (start < N && (b.Reinterpret<PallocBits, global::go.runtime_package.pageBits>()).get(start) == 0) {
@@ -886,23 +849,19 @@ public static @string StringifyPallocBits(ж<PallocBits> b, BitRange r) {
 // Expose pallocData for testing.
 public partial struct PallocData /*global::go.runtime_package.pallocData*/;
 
-} partial class runtime_internal_testᴛPallocData {
-
-public static (nuint, nuint) FindScavengeCandidate(this ж<PallocData> Ꮡd, nuint searchIdx, uintptr min, uintptr max) {
+internal static (nuint, nuint) FindScavengeCandidate⁔(/*this*/ ж<PallocData> Ꮡd, nuint searchIdx, uintptr min, uintptr max) {
     return (Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>()).findScavengeCandidate(searchIdx, min, max);
 }
-public static void AllocRange(this ж<PallocData> Ꮡd, nuint i, nuint n) { (Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>()).allocRange(i, n); }
-public static void ScavengedSetRange(this ж<PallocData> Ꮡd, nuint i, nuint n) {
+internal static void AllocRange⁔(/*this*/ ж<PallocData> Ꮡd, nuint i, nuint n) { (Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>()).allocRange(i, n); }
+internal static void ScavengedSetRange⁔(/*this*/ ж<PallocData> Ꮡd, nuint i, nuint n) {
     (Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>()).Value.scavenged.setRange(i, n);
 }
-public static ж<PallocBits> PallocBits(this ж<PallocData> Ꮡd) {
+internal static ж<PallocBits> PallocBits⁔(/*this*/ ж<PallocData> Ꮡd) {
     return Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>().ᏑpallocBits.Reinterpret<global::go.runtime_package.pallocBits, PallocBits>();
 }
-public static ж<PallocBits> Scavenged(this ж<PallocData> Ꮡd) {
+internal static ж<PallocBits> Scavenged⁔(/*this*/ ж<PallocData> Ꮡd) {
     return Ꮡd.Reinterpret<PallocData, global::go.runtime_package.pallocData>().Ꮡscavenged.Reinterpret<global::go.runtime_package.pageBits, PallocBits>();
 }
-
-} partial class runtime_internal_test_package {
 
 // Expose fillAligned for testing.
 public static uint64 FillAligned(uint64 x, nuint m) { return fillAligned(x, m); }
@@ -915,23 +874,20 @@ public static uintptr PageCachePages => /* pageCachePages */ 64;
 public static PageCache NewPageCache(uintptr @base, uint64 cache, uint64 scav) {
     return new PageCache(new pageCache(@base: @base, cache: cache, scav: scav));
 }
-
-} partial class runtime_internal_testᴛPageCache {
-
-public static bool Empty(this ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).empty(); }
-public static uintptr Base(this ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).Value.@base; }
-public static uint64 Cache(this ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).Value.cache; }
-public static uint64 Scav(this ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).Value.scav; }
-public static (uintptr, uintptr) Alloc(this ж<PageCache> Ꮡc, uintptr npages) {
+internal static bool Empty⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).empty(); }
+internal static uintptr Base⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).Value.@base; }
+internal static uint64 Cache⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).Value.cache; }
+internal static uint64 Scav⁔(/*this*/ ж<PageCache> Ꮡc) { return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).Value.scav; }
+internal static (uintptr, uintptr) Alloc⁔(/*this*/ ж<PageCache> Ꮡc, uintptr npages) {
     return (Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>()).alloc(npages);
 }
-public static void Flush(this ж<PageCache> Ꮡc, ж<PageAlloc> s) {
+internal static void Flush⁔(/*this*/ ж<PageCache> Ꮡc, ж<PageAlloc> s) {
     var cp = Ꮡc.Reinterpret<PageCache, global::go.runtime_package.pageCache>();
     var sp = s.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>();
 
     var cpʗ1 = cp;
     var spʗ1 = sp;
-    systemstack(() => {
+    systemstack([GoFunc("(*PageCache).Flush.func1")] () => {
         // None of the tests need any higher-level locking, so we just
         // take the lock internally.
         @lock(spʗ1.mheapLock);
@@ -940,8 +896,6 @@ public static void Flush(this ж<PageCache> Ꮡc, ж<PageAlloc> s) {
     });
 }
 
-} partial class runtime_internal_test_package {
-
 // Expose chunk index type.
 public partial struct ChunkIdx /*num:nuint*/;
 
@@ -949,15 +903,12 @@ public partial struct ChunkIdx /*num:nuint*/;
 // not in the heap, so is PageAlloc.
 public partial struct PageAlloc /*global::go.runtime_package.pageAlloc*/;
 
-} partial class runtime_internal_testᴛPageAlloc {
-
-public static (uintptr, uintptr) Alloc(this ж<PageAlloc> Ꮡp, uintptr npages) {
+internal static (uintptr, uintptr) Alloc⁔(/*this*/ ж<PageAlloc> Ꮡp, uintptr npages) {
     var pp = Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>();
 
-    uintptr addr = default;
-    uintptr scav = default;
+    uintptr addr = default, scav = default;
     var ppʗ1 = pp;
-    systemstack(() => {
+    systemstack([GoFunc("(*PageAlloc).Alloc.func1")] () => {
         // None of the tests need any higher-level locking, so we just
         // take the lock internally.
         @lock(ppʗ1.mheapLock);
@@ -966,12 +917,12 @@ public static (uintptr, uintptr) Alloc(this ж<PageAlloc> Ꮡp, uintptr npages) 
     });
     return (addr, scav);
 }
-public static PageCache AllocToCache(this ж<PageAlloc> Ꮡp) {
+internal static PageCache AllocToCache⁔(/*this*/ ж<PageAlloc> Ꮡp) {
     var pp = Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>();
 
     ref var c = ref heap(new PageCache(), out var Ꮡc);
     var ppʗ1 = pp;
-    systemstack(() => {
+    systemstack([GoFunc("(*PageAlloc).AllocToCache.func1")] () => {
         // None of the tests need any higher-level locking, so we just
         // take the lock internally.
         @lock(ppʗ1.mheapLock);
@@ -980,11 +931,11 @@ public static PageCache AllocToCache(this ж<PageAlloc> Ꮡp) {
     });
     return c;
 }
-public static void Free(this ж<PageAlloc> Ꮡp, uintptr @base, uintptr npages) {
+internal static void Free⁔(/*this*/ ж<PageAlloc> Ꮡp, uintptr @base, uintptr npages) {
     var pp = Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>();
 
     var ppʗ1 = pp;
-    systemstack(() => {
+    systemstack([GoFunc("(*PageAlloc).Free.func1")] () => {
         // None of the tests need any higher-level locking, so we just
         // take the lock internally.
         @lock(ppʗ1.mheapLock);
@@ -992,20 +943,20 @@ public static void Free(this ж<PageAlloc> Ꮡp, uintptr @base, uintptr npages) 
         unlock(ppʗ1.mheapLock);
     });
 }
-public static (ChunkIdx, ChunkIdx) Bounds(this ж<PageAlloc> Ꮡp) {
+internal static (ChunkIdx, ChunkIdx) Bounds⁔(/*this*/ ж<PageAlloc> Ꮡp) {
     return ((ChunkIdx)(nuint)(Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>()).Value.start, (ChunkIdx)(nuint)(Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>()).Value.end);
 }
-public static uintptr /*r*/ Scavenge(this ж<PageAlloc> Ꮡp, uintptr nbytes) {
+internal static uintptr /*r*/ Scavenge⁔(/*this*/ ж<PageAlloc> Ꮡp, uintptr nbytes) {
     uintptr r = default;
 
     var pp = Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>();
     var ppʗ1 = pp;
-    systemstack(() => {
+    systemstack([GoFunc("(*PageAlloc).Scavenge.func1")] () => {
         r = ppʗ1.scavenge(nbytes, default, true);
     });
     return r;
 }
-public static slice<AddrRange> InUse(this ref PageAlloc p) {
+internal static slice<AddrRange> InUse⁔(/*this*/ ref PageAlloc p) {
     var ranges = new slice<AddrRange>(0, () => new(nil), len(p.inUse.ranges));
     foreach (var (_, r) in range(p.inUse.ranges)) {
         ranges = append(ranges, new AddrRange(r));
@@ -1014,12 +965,10 @@ public static slice<AddrRange> InUse(this ref PageAlloc p) {
 }
 
 // Returns nil if the PallocData's L2 is missing.
-public static ж<PallocData> PallocData(this ж<PageAlloc> Ꮡp, ChunkIdx i) {
+internal static ж<PallocData> PallocData⁔(/*this*/ ж<PageAlloc> Ꮡp, ChunkIdx i) {
     global::go.runtime_package.chunkIdx ci = (global::go.runtime_package.chunkIdx)(nuint)i;
     return (Ꮡp.Reinterpret<PageAlloc, global::go.runtime_package.pageAlloc>()).tryChunkOf(ci).Reinterpret<global::go.runtime_package.pallocData, PallocData>();
 }
-
-} partial class runtime_internal_test_package {
 
 // AddrRange is a wrapper around addrRange for testing.
 public partial struct AddrRange {
@@ -1031,29 +980,25 @@ public static AddrRange MakeAddrRange(uintptr @base, uintptr limit) {
     return new AddrRange(makeAddrRange(@base, limit));
 }
 
-} partial class runtime_internal_testᴛAddrRange {
-
 // Base returns the virtual base address of the address range.
-public static uintptr Base(this AddrRange a) {
+internal static uintptr Base⁔(/*this*/ AddrRange a) {
     return a.addrRange.@base.addr();
 }
 
 // Base returns the virtual address of the limit of the address range.
-public static uintptr Limit(this AddrRange a) {
+internal static uintptr Limit⁔(/*this*/ AddrRange a) {
     return a.addrRange.limit.addr();
 }
 
 // Equals returns true if the two address ranges are exactly equal.
-public static bool ΔEquals(this AddrRange a, AddrRange b) {
+internal static bool ΔEquals⁔(/*this*/ AddrRange a, AddrRange b) {
     return a == b;
 }
 
 // Size returns the size in bytes of the address range.
-public static uintptr Size(this AddrRange a) {
+internal static uintptr Size⁔(/*this*/ AddrRange a) {
     return a.addrRange.size();
 }
-
-} partial class runtime_internal_test_package {
 
 // testSysStat is the sysStat passed to test versions of various
 // runtime structures. We do actually have to keep track of this
@@ -1109,11 +1054,9 @@ public static AddrRanges MakeAddrRanges(params ꓸꓸꓸAddrRange aʗp) {
     ), false);
 }
 
-} partial class runtime_internal_testᴛAddrRanges {
-
 // Ranges returns a copy of the ranges described by the
 // addrRanges.
-public static slice<AddrRange> Ranges(this ref AddrRanges a) {
+internal static slice<AddrRange> Ranges⁔(/*this*/ ref AddrRanges a) {
     var result = new slice<AddrRange>(0, () => new(nil), len(a.addrRanges.ranges));
     foreach (var (_, r) in range(a.addrRanges.ranges)) {
         result = append(result, new AddrRange(r));
@@ -1123,7 +1066,7 @@ public static slice<AddrRange> Ranges(this ref AddrRanges a) {
 
 // FindSucc returns the successor to base. See addrRanges.findSucc
 // for more details.
-public static nint FindSucc(this ref AddrRanges a, uintptr @base) {
+internal static nint FindSucc⁔(/*this*/ ref AddrRanges a, uintptr @base) {
     return a.addrRanges.findSucc(@base);
 }
 
@@ -1135,7 +1078,7 @@ private static readonly @string attemptToMutateImmutableˢᵇ = "attempt to muta
 //
 // The AddrRange must be mutable (i.e. created by NewAddrRanges),
 // otherwise this method will throw.
-public static void Add(this ж<AddrRanges> Ꮡa, AddrRange r) {
+internal static void Add⁔(/*this*/ ж<AddrRanges> Ꮡa, AddrRange r) {
     ref var a = ref Ꮡa.DerefOrNull();
 
     if (!a.mutable) {
@@ -1145,11 +1088,9 @@ public static void Add(this ж<AddrRanges> Ꮡa, AddrRange r) {
 }
 
 // TotalBytes returns the totalBytes field of the addrRanges.
-public static uintptr TotalBytes(this ref AddrRanges a) {
+internal static uintptr TotalBytes⁔(/*this*/ ref AddrRanges a) {
     return a.addrRanges.totalBytes;
 }
-
-} partial class runtime_internal_test_package {
 
 // BitRange represents a range over a bitmap.
 public partial struct BitRange {
@@ -1181,7 +1122,7 @@ public static ж<PageAlloc> NewPageAlloc(map<ChunkIdx, slice<BitRange>> chunks, 
 
         // Mark the chunk's existence in the pageAlloc.
         var pʗ1 = p;
-        systemstack(() => {
+        systemstack([GoFunc("NewPageAlloc.func1")] () => {
             @lock(pʗ1.mheapLock);
             pʗ1.grow(addr, pallocChunkBytes);
             unlock(pʗ1.mheapLock);
@@ -1227,7 +1168,7 @@ public static ж<PageAlloc> NewPageAlloc(map<ChunkIdx, slice<BitRange>> chunks, 
 
         // Update heap metadata for the allocRange calls above.
         var pʗ2 = p;
-        systemstack(() => {
+        systemstack([GoFunc("NewPageAlloc.func2")] () => {
             @lock(pʗ2.mheapLock);
             pʗ2.update(addr, pallocChunkPages, false, false);
             unlock(pʗ2.mheapLock);
@@ -1258,7 +1199,8 @@ public static void FreePageAlloc(ж<PageAlloc> pp) {
             resSize += (uintptr)cap(s) * pallocSumBytes;
         }
         // See sysUnreserve comment above.
-        sysUnreserve(@unsafe.Pointer.FromPinnedBox(Ꮡ(p.summary[0], 0)), alignUp(resSize, physPageSize));
+        var evalᴛ1 = alignUp(resSize, physPageSize);
+        sysUnreserve(@unsafe.Pointer.FromPinnedBox(Ꮡ(p.summary[0], 0)), evalᴛ1);
     }
 
     // Subtract back out whatever we mapped for the summaries.
@@ -1290,7 +1232,7 @@ public static void FreePageAlloc(ж<PageAlloc> pp) {
 //
 // This should not be higher than 0x100*pallocChunkBytes to support
 // mips and mipsle, which only have 31-bit address spaces.
-public static readonly ж<ChunkIdx> ᏑBaseChunkIdx = new StaticBox<ChunkIdx>(func(ChunkIdx () => {
+public static readonly ж<ChunkIdx> ᏑBaseChunkIdx = new StaticBox<ChunkIdx>(func([GoFunc("init.func2")] ChunkIdx () => {
     uintptr prefix = default;
     if (pageAlloc64Bit != 0) {
         prefix = 0xc000;
@@ -1324,7 +1266,7 @@ public static (nint n, bool ok) CheckScavengedBitsCleared(slice<BitsMismatch> mi
 
     // Run on the system stack to avoid stack growth allocation.
     var mismatchesʗ1 = mismatches;
-    systemstack(() => {
+    systemstack([GoFunc("CheckScavengedBitsCleared.func1")] () => {
         getg().Value.m.Value.mallocing++;
 
         // Lock so that we can safely access the bitmap.
@@ -1455,10 +1397,8 @@ public partial struct SemTable {
     /*embed*/ internal global::go.runtime_package.semTable semTable;
 }
 
-} partial class runtime_internal_testᴛSemTable {
-
 // Enqueue simulates enqueuing a waiter for a semaphore (or lock) at addr.
-public static void Enqueue(this ref SemTable t, ж<uint32> addr) {
+internal static void Enqueue⁔(/*this*/ ref SemTable t, ж<uint32> addr) {
     var s = acquireSudog();
     s.Value.releasetime = 0;
     s.Value.acquiretime = 0;
@@ -1469,7 +1409,7 @@ public static void Enqueue(this ref SemTable t, ж<uint32> addr) {
 // Dequeue simulates dequeuing a waiter for a semaphore (or lock) at addr.
 //
 // Returns true if there actually was a waiter to be dequeued.
-public static bool Dequeue(this ref SemTable t, ж<uint32> addr) {
+internal static bool Dequeue⁔(/*this*/ ref SemTable t, ж<uint32> addr) {
     var (s, _, _) = t.semTable.rootFor(addr).dequeue(addr);
     if (s != nil) {
         releaseSudog(s);
@@ -1478,15 +1418,13 @@ public static bool Dequeue(this ref SemTable t, ж<uint32> addr) {
     return false;
 }
 
-} partial class runtime_internal_test_package {
-
 // mspan wrapper for testing.
 public partial struct MSpan /*global::go.runtime_package.mspan*/;
 
 // Allocate an mspan for testing.
 public static ж<MSpan> AllocMSpan() {
     ref var s = ref heap<ж<global::go.runtime_package.mspan>>(out var Ꮡs);
-    systemstack(() => {
+    systemstack([GoFunc("AllocMSpan.func1")] () => {
         @lock(Ꮡmheap_.Ꮡlock);
         Ꮡs.ValueSlot = @unsafe.Pointer.To<global::go.runtime_package.mspan>(Ꮡmheap_.Ꮡspanalloc.alloc());
         Ꮡs.ValueSlot.init(0, 0);
@@ -1497,7 +1435,7 @@ public static ж<MSpan> AllocMSpan() {
 
 // Free an allocated mspan.
 public static void FreeMSpan(ж<MSpan> s) {
-    systemstack(() => {
+    systemstack([GoFunc("FreeMSpan.func1")] () => {
         @lock(Ꮡmheap_.Ꮡlock);
         Ꮡmheap_.Ꮡspanalloc.free(@unsafe.Pointer.FromPinnedBox(s));
         unlock(Ꮡmheap_.Ꮡlock);
@@ -1521,13 +1459,11 @@ public static UntypedInt TimeHistMaxBucketBits => /* timeHistMaxBucketBits */ 48
 
 public partial struct TimeHistogram /*global::go.runtime_package.timeHistogram*/;
 
-} partial class runtime_internal_testᴛTimeHistogram {
-
 // Count returns the counts for the given bucket, subBucket indices.
 // Returns true if the bucket was valid, otherwise returns the counts
 // for the overflow bucket if bucket > 0 or the underflow bucket if
 // bucket < 0, and false.
-public static (uint64, bool) Count(this ж<TimeHistogram> Ꮡth, nint bucket, nint subBucket) {
+internal static (uint64, bool) Count⁔(/*this*/ ж<TimeHistogram> Ꮡth, nint bucket, nint subBucket) {
     var t = Ꮡth.Reinterpret<TimeHistogram, global::go.runtime_package.timeHistogram>();
     if (bucket < 0) {
         return (t.Ꮡunderflow.Load(), false);
@@ -1539,11 +1475,9 @@ public static (uint64, bool) Count(this ж<TimeHistogram> Ꮡth, nint bucket, ni
     return (t.at(global::go.runtime_package.timeHistogram.Ꮡcounts, i).Load(), true);
 }
 
-public static void Record(this ж<TimeHistogram> Ꮡth, int64 duration) {
+internal static void Record⁔(/*this*/ ж<TimeHistogram> Ꮡth, int64 duration) {
     (Ꮡth.Reinterpret<TimeHistogram, global::go.runtime_package.timeHistogram>()).record(duration);
 }
-
-} partial class runtime_internal_test_package {
 
 public static readonly ж<Func<slice<float64>>> ᏑTimeHistogramMetricsBuckets = new StaticBox<Func<slice<float64>>>(timeHistogramMetricsBuckets);
 public static ref Func<slice<float64>> TimeHistogramMetricsBuckets => ref ((StaticBox<Func<slice<float64>>>)ᏑTimeHistogramMetricsBuckets).ValueSlot;
@@ -1571,7 +1505,7 @@ public static ref Action GCTestMoveStackOnNextCall => ref ((StaticBox<Action>)�
 // For GCTestIsReachable, it's important that we do this as a call so
 // escape analysis can see through it.
 public static uint64 /*mask*/ GCTestIsReachable(params ꓸꓸꓸunsafeꓸPointer ptrsʗp) {
-    var ptrs = ptrsʗp.sslice();
+    var ptrs = ptrsʗp;
 
     return gcTestIsReachable(ptrs.ꓸꓸꓸ);
 }
@@ -1609,9 +1543,7 @@ public static ж<GCController> NewGCController(nint gcPercent, int64 memoryLimit
     return g;
 }
 
-} partial class runtime_internal_testᴛGCController {
-
-public static void StartCycle(this ж<GCController> Ꮡc, uint64 stackSize, uint64 globalsSize, float64 scannableFrac, nint gomaxprocs) {
+internal static void StartCycle⁔(/*this*/ ж<GCController> Ꮡc, uint64 stackSize, uint64 globalsSize, float64 scannableFrac, nint gomaxprocs) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     var (trigger, _) = Ꮡc.of(GCController.ᏑgcControllerState).trigger();
@@ -1625,27 +1557,25 @@ public static void StartCycle(this ж<GCController> Ꮡc, uint64 stackSize, uint
     Ꮡc.of(GCController.ᏑgcControllerState).startCycle(0, gomaxprocs, new gcTrigger(kind: gcTriggerHeap));
 }
 
-public static float64 AssistWorkPerByte(this ж<GCController> Ꮡc) {
+internal static float64 AssistWorkPerByte⁔(/*this*/ ж<GCController> Ꮡc) {
     return Ꮡc.of(GCController.ᏑassistWorkPerByte).Load();
 }
 
-public static uint64 HeapGoal(this ж<GCController> Ꮡc) {
+internal static uint64 HeapGoal⁔(/*this*/ ж<GCController> Ꮡc) {
     return Ꮡc.of(GCController.ᏑgcControllerState).heapGoal();
 }
 
-public static uint64 HeapLive(this ж<GCController> Ꮡc) {
+internal static uint64 HeapLive⁔(/*this*/ ж<GCController> Ꮡc) {
     return Ꮡc.of(GCController.ᏑheapLive).Load();
 }
 
-public static uint64 HeapMarked(this ref GCController c) {
+internal static uint64 HeapMarked⁔(/*this*/ ref GCController c) {
     return c.heapMarked;
 }
 
-public static uint64 Triggered(this ref GCController c) {
+internal static uint64 Triggered⁔(/*this*/ ref GCController c) {
     return c.triggered;
 }
-
-} partial class runtime_internal_test_package {
 
 public partial struct GCControllerReviseDelta {
     public int64 HeapLive;
@@ -1655,9 +1585,7 @@ public partial struct GCControllerReviseDelta {
     public int64 GlobalsScanWork;
 }
 
-} partial class runtime_internal_testᴛGCController {
-
-public static void Revise(this ж<GCController> Ꮡc, GCControllerReviseDelta d) {
+internal static void Revise⁔(/*this*/ ж<GCController> Ꮡc, GCControllerReviseDelta d) {
     Ꮡc.of(GCController.ᏑheapLive).Add(d.HeapLive);
     Ꮡc.of(GCController.ᏑheapScan).Add(d.HeapScan);
     Ꮡc.of(GCController.ᏑheapScanWork).Add(d.HeapScanWork);
@@ -1666,37 +1594,37 @@ public static void Revise(this ж<GCController> Ꮡc, GCControllerReviseDelta d)
     Ꮡc.of(GCController.ᏑgcControllerState).revise();
 }
 
-public static void EndCycle(this ж<GCController> Ꮡc, uint64 bytesMarked, int64 assistTime, int64 elapsed, nint gomaxprocs) {
+internal static void EndCycle⁔(/*this*/ ж<GCController> Ꮡc, uint64 bytesMarked, int64 assistTime, int64 elapsed, nint gomaxprocs) {
     Ꮡc.of(GCController.ᏑassistTime).Store(assistTime);
     Ꮡc.of(GCController.ᏑgcControllerState).endCycle(elapsed, gomaxprocs, false);
     Ꮡc.of(GCController.ᏑgcControllerState).resetLive(bytesMarked);
     Ꮡc.of(GCController.ᏑgcControllerState).commit(false);
 }
 
-public static bool AddIdleMarkWorker(this ж<GCController> Ꮡc) {
+internal static bool AddIdleMarkWorker⁔(/*this*/ ж<GCController> Ꮡc) {
     return Ꮡc.of(GCController.ᏑgcControllerState).addIdleMarkWorker();
 }
 
-public static bool NeedIdleMarkWorker(this ж<GCController> Ꮡc) {
+internal static bool NeedIdleMarkWorker⁔(/*this*/ ж<GCController> Ꮡc) {
     return Ꮡc.of(GCController.ᏑgcControllerState).needIdleMarkWorker();
 }
 
-public static void RemoveIdleMarkWorker(this ж<GCController> Ꮡc) {
+internal static void RemoveIdleMarkWorker⁔(/*this*/ ж<GCController> Ꮡc) {
     Ꮡc.of(GCController.ᏑgcControllerState).removeIdleMarkWorker();
 }
 
-public static void SetMaxIdleMarkWorkers(this ж<GCController> Ꮡc, int32 max) {
+internal static void SetMaxIdleMarkWorkers⁔(/*this*/ ж<GCController> Ꮡc, int32 max) {
     Ꮡc.of(GCController.ᏑgcControllerState).setMaxIdleMarkWorkers(max);
 }
-
-} partial class runtime_internal_test_package {
 
 internal static bool alwaysFalse;
 internal static any escapeSink;
 
 public static T Escape<T>(T x) {
+    x = x.ΔCopy();
+
     if (alwaysFalse) {
-        escapeSink = (x).OrTypedNilOf();
+        escapeSink = (x.ΔCopy()).OrTypedNilOf();
     }
     return x;
 }
@@ -1734,13 +1662,9 @@ public static partial ж<PIController> NewPIController(float64 kp, float64 ti, f
     ));
 }
 
-} partial class runtime_internal_testᴛPIController {
-
-public static (float64, bool) Next(this ref PIController c, float64 input, float64 setpoint, float64 period) {
+internal static (float64, bool) Next⁔(/*this*/ ref PIController c, float64 input, float64 setpoint, float64 period) {
     return c.piController.next(input, setpoint, period);
 }
-
-} partial class runtime_internal_test_package {
 
 public static UntypedFloat CapacityPerProc => /* capacityPerProc */ 1e+09;
 public static UntypedFloat GCCPULimiterUpdatePeriod => /* gcCPULimiterUpdatePeriod */ 1e+07;
@@ -1760,49 +1684,45 @@ public static ж<GCCPULimiter> NewGCCPULimiter(int64 now, int32 gomaxprocs) {
     return l;
 }
 
-} partial class runtime_internal_testᴛGCCPULimiter {
-
-public static uint64 Fill(this ref GCCPULimiter l) {
+internal static uint64 Fill⁔(/*this*/ ref GCCPULimiter l) {
     return l.limiter.bucket.fill;
 }
 
-public static uint64 Capacity(this ref GCCPULimiter l) {
+internal static uint64 Capacity⁔(/*this*/ ref GCCPULimiter l) {
     return l.limiter.bucket.capacity;
 }
 
-public static uint64 Overflow(this ref GCCPULimiter l) {
+internal static uint64 Overflow⁔(/*this*/ ref GCCPULimiter l) {
     return l.limiter.overflow;
 }
 
-public static bool Limiting(this ж<GCCPULimiter> Ꮡl) {
+internal static bool Limiting⁔(/*this*/ ж<GCCPULimiter> Ꮡl) {
     return Ꮡl.Ꮡlimiter.limiting();
 }
 
-public static bool NeedUpdate(this ж<GCCPULimiter> Ꮡl, int64 now) {
+internal static bool NeedUpdate⁔(/*this*/ ж<GCCPULimiter> Ꮡl, int64 now) {
     return Ꮡl.Ꮡlimiter.needUpdate(now);
 }
 
-public static void StartGCTransition(this ж<GCCPULimiter> Ꮡl, bool enableGC, int64 now) {
+internal static void StartGCTransition⁔(/*this*/ ж<GCCPULimiter> Ꮡl, bool enableGC, int64 now) {
     Ꮡl.Ꮡlimiter.startGCTransition(enableGC, now);
 }
 
-public static void FinishGCTransition(this ж<GCCPULimiter> Ꮡl, int64 now) {
+internal static void FinishGCTransition⁔(/*this*/ ж<GCCPULimiter> Ꮡl, int64 now) {
     Ꮡl.Ꮡlimiter.finishGCTransition(now);
 }
 
-public static void Update(this ж<GCCPULimiter> Ꮡl, int64 now) {
+internal static void Update⁔(/*this*/ ж<GCCPULimiter> Ꮡl, int64 now) {
     Ꮡl.Ꮡlimiter.update(now);
 }
 
-public static void AddAssistTime(this ж<GCCPULimiter> Ꮡl, int64 t) {
+internal static void AddAssistTime⁔(/*this*/ ж<GCCPULimiter> Ꮡl, int64 t) {
     Ꮡl.Ꮡlimiter.addAssistTime(t);
 }
 
-public static void ResetCapacity(this ж<GCCPULimiter> Ꮡl, int64 now, int32 nprocs) {
+internal static void ResetCapacity⁔(/*this*/ ж<GCCPULimiter> Ꮡl, int64 now, int32 nprocs) {
     Ꮡl.Ꮡlimiter.resetCapacity(now, nprocs);
 }
-
-} partial class runtime_internal_test_package {
 
 public static UntypedInt ScavengePercent => /* scavengePercent */ 1;
 
@@ -1817,9 +1737,7 @@ public partial struct Scavenger {
     internal /*<-*/channel<EmptyStruct> done = /*<-*/channel<EmptyStruct>.RecvOnly;
 }
 
-} partial class runtime_internal_testᴛScavenger {
-
-public static partial void Start(this ж<Scavenger> Ꮡs) {
+internal static partial void Start⁔(/*this*/ ж<Scavenger> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.Sleep == nil || s.Scavenge == nil || s.ShouldStop == nil || s.GoMaxProcs == nil) {
@@ -1839,13 +1757,13 @@ public static partial void Start(this ж<Scavenger> Ꮡs) {
     s.done = done.AsRecvOnly();
     var doneʗ1 = done;
     var stopʗ1 = stop;
-    goǃ(() => {
+    goǃ([GoFunc("(*Scavenger).Start.func1")] () => {
         // This should match bgscavenge, loosely.
         Ꮡs.Ꮡscavenger.init();
         Ꮡs.Ꮡscavenger.park();
         for (;;) {
             var stopᴛ1 = stopʗ1;
-            switch (trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
             case 0 when stopᴛ1.ꟷᐳ(out _): {
                 close(doneʗ1);
                 return;
@@ -1873,7 +1791,7 @@ public static partial void Start(this ж<Scavenger> Ꮡs) {
 // Note that in testing, parked means something slightly different.
 // In anger, the scavenger parks to sleep, too, but in testing,
 // it only parks when it actually has no work to do.
-public static bool BlockUntilParked(this ж<Scavenger> Ꮡs, int64 timeout) {
+internal static bool BlockUntilParked⁔(/*this*/ ж<Scavenger> Ꮡs, int64 timeout) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     // Just spin, waiting for it to park.
@@ -1895,18 +1813,18 @@ public static bool BlockUntilParked(this ж<Scavenger> Ꮡs, int64 timeout) {
 }
 
 // Released returns how many bytes the scavenger released.
-public static uintptr Released(this ж<Scavenger> Ꮡs) {
+internal static uintptr Released⁔(/*this*/ ж<Scavenger> Ꮡs) {
     return Ꮡs.Ꮡreleased.Load();
 }
 
 // Wake wakes up a parked scavenger to keep running.
-public static void Wake(this ж<Scavenger> Ꮡs) {
+internal static void Wake⁔(/*this*/ ж<Scavenger> Ꮡs) {
     Ꮡs.Ꮡscavenger.wake();
 }
 
 // Stop cleans up the scavenger's resources. The scavenger
 // must be parked for this to work.
-public static void Stop(this ж<Scavenger> Ꮡs) {
+internal static void Stop⁔(/*this*/ ж<Scavenger> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     @lock(Ꮡs.Ꮡscavenger.Ꮡlock);
@@ -1919,8 +1837,6 @@ public static void Stop(this ж<Scavenger> Ꮡs) {
     Ꮡs.Wake();
     ᐸꟷ(s.done);
 }
-
-} partial class runtime_internal_test_package {
 
 public partial struct ScavengeIndex {
     internal global::go.runtime_package.scavengeIndex i;
@@ -1947,14 +1863,12 @@ public static ж<ScavengeIndex> NewScavengeIndex(ChunkIdx min, ChunkIdx max) {
     return s;
 }
 
-} partial class runtime_internal_testᴛScavengeIndex {
-
-public static (ChunkIdx, nuint) Find(this ж<ScavengeIndex> Ꮡs, bool force) {
+internal static (ChunkIdx, nuint) Find⁔(/*this*/ ж<ScavengeIndex> Ꮡs, bool force) {
     var (ci, off) = Ꮡs.Ꮡi.find(force);
     return ((ChunkIdx)(nuint)ci, off);
 }
 
-public static void AllocRange(this ref ScavengeIndex s, uintptr @base, uintptr limit) {
+internal static void AllocRange⁔(/*this*/ ref ScavengeIndex s, uintptr @base, uintptr limit) {
     global::go.runtime_package.chunkIdx sc = chunkIndex(@base);
     global::go.runtime_package.chunkIdx ec = chunkIndex(limit - 1);
     nuint si = chunkPageIndex(@base);
@@ -1973,7 +1887,7 @@ public static void AllocRange(this ref ScavengeIndex s, uintptr @base, uintptr l
     }
 }
 
-public static void FreeRange(this ж<ScavengeIndex> Ꮡs, uintptr @base, uintptr limit) {
+internal static void FreeRange⁔(/*this*/ ж<ScavengeIndex> Ꮡs, uintptr @base, uintptr limit) {
     global::go.runtime_package.chunkIdx sc = chunkIndex(@base);
     global::go.runtime_package.chunkIdx ec = chunkIndex(limit - 1);
     nuint si = chunkPageIndex(@base);
@@ -1992,7 +1906,7 @@ public static void FreeRange(this ж<ScavengeIndex> Ꮡs, uintptr @base, uintptr
     }
 }
 
-public static void ResetSearchAddrs(this ж<ScavengeIndex> Ꮡs) {
+internal static void ResetSearchAddrs⁔(/*this*/ ж<ScavengeIndex> Ꮡs) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     foreach (var (_, a) in range(slice<ж<global::go.runtime_package.atomicOffAddr>>([Ꮡs.Ꮡi.ᏑsearchAddrBg, Ꮡs.Ꮡi.ᏑsearchAddrForce]))) {
@@ -2005,15 +1919,13 @@ public static void ResetSearchAddrs(this ж<ScavengeIndex> Ꮡs) {
     s.i.freeHWM = minOffAddr;
 }
 
-public static void NextGen(this ж<ScavengeIndex> Ꮡs) {
+internal static void NextGen⁔(/*this*/ ж<ScavengeIndex> Ꮡs) {
     Ꮡs.Ꮡi.nextGen();
 }
 
-public static void SetEmpty(this ref ScavengeIndex s, ChunkIdx ci) {
+internal static void SetEmpty⁔(/*this*/ ref ScavengeIndex s, ChunkIdx ci) {
     s.i.setEmpty((global::go.runtime_package.chunkIdx)(nuint)ci);
 }
-
-} partial class runtime_internal_test_package {
 
 public static bool CheckPackScavChunkData(uint32 gen, uint16 inUse, uint16 lastInUse, uint8 flags) {
     var sc0 = new scavChunkData(
@@ -2043,23 +1955,19 @@ public static partial ж<UserArena> NewUserArena() {
     return Ꮡ(new UserArena(newUserArena()));
 }
 
-} partial class runtime_internal_testᴛUserArena {
-
 // go2cs generated this placeholder — func New is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-public static void Slice(this ref UserArena a, any sl, nint cap) {
+internal static void Slice⁔(/*this*/ ref UserArena a, any sl, nint cap) {
     a.arena.Δslice(sl, cap);
 }
 
-public static void Free(this ref UserArena a) {
+internal static void Free⁔(/*this*/ ref UserArena a) {
     a.arena.free();
 }
 
-} partial class runtime_internal_test_package {
-
 public static nint GlobalWaitingArenaChunks() {
     nint n = 0;
-    systemstack(() => {
+    systemstack([GoFunc("GlobalWaitingArenaChunks.func1")] () => {
         @lock(Ꮡmheap_.Ꮡlock);
         for (var s = mheap_.userArena.quarantineList.first; s != nil; s = s.next) {
             n++;
@@ -2070,6 +1978,8 @@ public static nint GlobalWaitingArenaChunks() {
 }
 
 public static T UserArenaClone<T>(T s) {
+    s = s.ΔCopy();
+
     return arena_heapify((s).OrTypedNilOf())._<T>();
 }
 
@@ -2123,7 +2033,7 @@ public static Action GetPinnerLeakPanic() {
 internal static uintptr testUintptr;
 
 public static void MyGenericFunc<T>() {
-    systemstack(() => {
+    systemstack([GoFunc("MyGenericFunc[...].func1")] () => {
         testUintptr = 4;
     });
 }
@@ -2154,17 +2064,13 @@ public partial struct TraceMap {
     /*embed*/ internal global::go.runtime_package.traceMap traceMap;
 }
 
-} partial class runtime_internal_testᴛTraceMap {
-
-public static (uint64, bool) PutString(this ж<TraceMap> Ꮡm, @string s) {
+internal static (uint64, bool) PutString⁔(/*this*/ ж<TraceMap> Ꮡm, @string s) {
     return Ꮡm.ᏑtraceMap.put(@unsafe.Pointer.FromPinnedBox(@unsafe.StringData(s)), (uintptr)len(s));
 }
 
-public static void Reset(this ж<TraceMap> Ꮡm) {
+internal static void Reset⁔(/*this*/ ж<TraceMap> Ꮡm) {
     Ꮡm.ᏑtraceMap.reset();
 }
-
-} partial class runtime_internal_test_package {
 
 public static void SetSpinInGCMarkDone(bool spin) {
     ᏑgcDebugMarkDone.of(gcDebugMarkDoneᴛ1.ᏑspinAfterRaggedBarrier).Store(spin);
@@ -2201,16 +2107,12 @@ public static BitCursor NewBitCursor(ж<byte> buf) {
     return new BitCursor(b: new bitCursor(ptr: buf, n: 0));
 }
 
-} partial class runtime_internal_testᴛBitCursor {
-
-public static void Write(this BitCursor b, ж<byte> data, uintptr cnt) {
+internal static void Write⁔(/*this*/ BitCursor b, ж<byte> data, uintptr cnt) {
     b.b.write(data, cnt);
 }
-public static BitCursor Offset(this BitCursor b, uintptr cnt) {
+internal static BitCursor Offset⁔(/*this*/ BitCursor b, uintptr cnt) {
     return new BitCursor(b: b.b.offset(cnt));
 }
-
-} partial class runtime_internal_test_package {
 
 public static UntypedInt BubbleAssocUnbubbled => /* bubbleAssocUnbubbled */ 0;
 public static UntypedInt BubbleAssocCurrentBubble => /* bubbleAssocCurrentBubble */ 1;
@@ -2218,13 +2120,9 @@ public static UntypedInt BubbleAssocOtherBubble => /* bubbleAssocOtherBubble */ 
 
 public partial struct TraceStackTable /*global::go.runtime_package.traceStackTable*/;
 
-} partial class runtime_internal_testᴛTraceStackTable {
-
-public static void Reset(this ж<TraceStackTable> Ꮡt) {
+internal static void Reset⁔(/*this*/ ж<TraceStackTable> Ꮡt) {
     Ꮡt.of(TraceStackTable.Ꮡtab).reset();
 }
-
-} partial class runtime_internal_test_package {
 
 internal static partial void TraceStack(ж<G> gp, ж<TraceStackTable> tab) {
     traceStack(0, gp, tab.Reinterpret<TraceStackTable, global::go.runtime_package.traceStackTable>());
@@ -2242,74 +2140,58 @@ public partial struct ListHead {
     internal global::go.runtime_package.listHead l;
 }
 
-} partial class runtime_internal_testᴛListHead {
-
-public static void Init(this ref ListHead head, uintptr off) {
+internal static void Init⁔(/*this*/ ref ListHead head, uintptr off) {
     head.l.init(off);
 }
-
-} partial class runtime_internal_test_package {
 
 public partial struct ListNode {
     internal global::go.runtime_package.listNode l;
 }
 
-} partial class runtime_internal_testᴛListHead {
-
-public static void Push(this ref ListHead head, @unsafe.Pointer p) {
+internal static void Push⁔(/*this*/ ref ListHead head, @unsafe.Pointer p) {
     head.l.push(p);
 }
 
-public static @unsafe.Pointer Pop(this ref ListHead head) {
+internal static @unsafe.Pointer Pop⁔(/*this*/ ref ListHead head) {
     return head.l.pop();
 }
 
-public static void Remove(this ref ListHead head, @unsafe.Pointer p) {
+internal static void Remove⁔(/*this*/ ref ListHead head, @unsafe.Pointer p) {
     head.l.remove(p);
 }
-
-} partial class runtime_internal_test_package {
 
 public partial struct ListHeadManual {
     internal global::go.runtime_package.listHeadManual l;
 }
 
-} partial class runtime_internal_testᴛListHeadManual {
-
-public static void Init(this ref ListHeadManual head, uintptr off) {
+internal static void Init⁔(/*this*/ ref ListHeadManual head, uintptr off) {
     head.l.init(off);
 }
-
-} partial class runtime_internal_test_package {
 
 public partial struct ListNodeManual {
     internal global::go.runtime_package.listNodeManual l;
 }
 
-} partial class runtime_internal_testᴛListHeadManual {
-
-public static void Push(this ref ListHeadManual head, @unsafe.Pointer p) {
+internal static void Push⁔(/*this*/ ref ListHeadManual head, @unsafe.Pointer p) {
     head.l.push(p);
 }
 
-public static @unsafe.Pointer Pop(this ref ListHeadManual head) {
+internal static @unsafe.Pointer Pop⁔(/*this*/ ref ListHeadManual head) {
     return head.l.pop();
 }
 
-public static void Remove(this ref ListHeadManual head, @unsafe.Pointer p) {
+internal static void Remove⁔(/*this*/ ref ListHeadManual head, @unsafe.Pointer p) {
     head.l.remove(p);
 }
 
-} partial class runtime_internal_test_package {
-
-public static @string Hexdumper(uintptr @base, nint wordBytes, Action<uintptr, Action> mark, params Span<slice<byte>> dataʗp) {
+public static @string Hexdumper(uintptr @base, nint wordBytes, Action<uintptr, Action> mark, params variadic<slice<byte>> dataʗp) {
     var data = dataʗp.sslice();
 
     var buf = new slice<byte>(0, 2048);
     getg().Value.writebuf = buf;
     var h = new hexdumper(addr: @base, addrBytes: 4, wordBytes: (uint8)wordBytes);
     if (mark != nil) {
-        h.mark = (uintptr addr, global::go.runtime_package.hexdumpMarker m) => {
+        h.mark = [GoFunc("Hexdumper.func1")] (uintptr addr, global::go.runtime_package.hexdumpMarker m) => {
             var mʗ1 = m;
             mark(addr, () => mʗ1.start());
         };
@@ -2352,6 +2234,8 @@ public static @string DumpPrintQuoted(@string s) {
 
 // DumpPrint returns the output of print(v).
 public static @string DumpPrint<T>(T v) {
+    v = v.ΔCopy();
+
     var gp = getg();
     gp.Value.writebuf = new slice<byte>(0, 2048);
     print((v).OrTypedNilOf());

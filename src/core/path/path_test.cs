@@ -97,7 +97,7 @@ public static void TestCleanMallocs(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        var allocs = testing.AllocsPerRun(100, () => {
+        var allocs = testing.AllocsPerRun(100, [GoFunc("TestCleanMallocs.func1")] () => {
             Clean(testʗ1.result);
         });
         if (allocs > 0D) {

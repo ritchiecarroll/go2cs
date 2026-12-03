@@ -26,19 +26,19 @@ internal partial struct TestSlogtest_type /*dyn*/ {
 }
 
 public static void TestSlogtest(ж<testing.T> t) {
-    foreach (var (_, vᴛ1) in range(slice<TestSlogtest_type>([
-        new("JSON", (io.Writer w) => new Δslog.JSONHandlerжHandler(Δslog.NewJSONHandler(w, nil)), parseJSON),
-        new("Text", (io.Writer w) => new Δslog.TextHandlerжHandler(Δslog.NewTextHandler(w, nil)), parseText)
-    ]))) {
+    foreach (var (_, vᴛ1) in range(new TestSlogtest_type[]{
+        new("JSON", [GoFunc("TestSlogtest.func1")] (io.Writer w) => new Δslog.JSONHandlerжHandler(Δslog.NewJSONHandler(w, nil)), parseJSON),
+        new("Text", [GoFunc("TestSlogtest.func2")] (io.Writer w) => new Δslog.TextHandlerжHandler(Δslog.NewTextHandler(w, nil)), parseText)
+    }.slice())) {
         ref var test = ref heap(new TestSlogtest_type(), out var Ꮡtest);
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestSlogtest.func3")] (ж<testing.T> tΔ1) => {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             var h = testʗ1.@new(new slog_test_package.bytes_BufferжWriter(Ꮡbuf));
             var testʗ2 = testʗ1;
-            var results = () => {
+            var results = [GoFunc("TestSlogtest.func3.1")] () => {
                 var (ms, err) = parseLines(Ꮡbuf.Value.Bytes(), testʗ2.parse);
                 if (err != nil) {
                     tΔ1.Fatal(err);
@@ -55,16 +55,30 @@ public static void TestSlogtest(ж<testing.T> t) {
 }
 
 internal static (slice<map<@string, any>>, error) parseLines(slice<byte> src, Func<slice<byte>, (map<@string, any>, error)> parse) {
-    slice<map<@string, any>> records = default;
-    foreach (var line in range<slice<byte>>(bytes.SplitSeq(src, [(byte)'\n']).Invoke)) {
+    ref var retᴛ1 = ref heap<slice<map<@string, any>>>(out var Ꮡretᴛ1);
+    ref var retᴛ2 = ref heap<error>(out var Ꮡretᴛ2);
+    ref var records = ref heap<slice<map<@string, any>>>(out var Ꮡrecords);
+    // for line := range bytes.SplitSeq(src, []byte{…})
+    var seqᴛ1 = bytes.SplitSeq(src, [(byte)'\n']);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("parseLines-range1")] (slice<byte> line) => {
+        rangeᴛ1.Enter();
         if (len(line) == 0) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         var (m, err) = parse(line);
         if (err != nil) {
-            return (default, fmt.Errorf("%s: %w"u8, (@string)line, err));
+            (Ꮡretᴛ1.ValueSlot, Ꮡretᴛ2.ValueSlot) = (default, fmt.Errorf("%s: %w"u8, (@string)line, err));
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
-        records = append(records, m);
+        Ꮡrecords.ValueSlot = append(Ꮡrecords.ValueSlot, m);
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return (retᴛ1, retᴛ2);
     }
     return (records, default);
 }

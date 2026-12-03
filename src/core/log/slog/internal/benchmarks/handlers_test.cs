@@ -27,7 +27,7 @@ public static void TestHandlers(ж<testing.T> t) {
     r.AddAttrs(testAttrs.ꓸꓸꓸ);
     var ctxʗ1 = ctx;
     var rʗ1 = r;
-    t.Run(textˢ, (ж<testing.T> tΔ1) => {
+    t.Run(textˢ, [GoFunc("TestHandlers.func1")] (ж<testing.T> tΔ1) => {
         ref var b = ref heap(new bytes.Buffer(), out var Ꮡb);
         var h = newFastTextHandler(new benchmarks_internal_test_package.bytes_BufferжWriter(Ꮡb));
         var err = h.Handle(ctxʗ1, rʗ1); if (err != nil) {
@@ -40,14 +40,14 @@ public static void TestHandlers(ж<testing.T> t) {
     });
     var ctxʗ2 = ctx;
     var rʗ2 = r;
-    t.Run(asyncˢ, (ж<testing.T> tΔ2) => {
+    t.Run(asyncˢ, [GoFunc("TestHandlers.func2")] (ж<testing.T> tΔ2) => {
         var h = newAsyncHandler();
         var err = h.Handle(ctxʗ2, rʗ2); if (err != nil) {
             tΔ2.Fatal(err);
         }
         var got = h.ringBuffer[0].ΔClone();
         if (!got.Time.Equal(rʗ2.Time) || !slices.EqualFunc<slice<slog.Attr>, slice<slog.Attr>, slog.Attr, slog.Attr>(attrSlice(got), attrSlice(rʗ2), ((Func<slog.Attr, slog.Attr, bool>)(global::go.log.slogᴛAttr.Equal)))) {
-            tΔ2.Errorf("got %+v, want %+v", got, rʗ2);
+            tΔ2.Errorf("got %+v, want %+v", got.ΔClone(), rʗ2.ΔClone());
         }
     });
 }
@@ -56,7 +56,7 @@ internal static slice<slog.Attr> attrSlice(slog.Record r) {
     r = r.ΔClone();
 
     ref var @as = ref heap<slice<slog.Attr>>(out var Ꮡas);
-    r.Attrs((slog.Attr a) => {
+    r.Attrs([GoFunc("attrSlice.func1")] (slog.Attr a) => {
         Ꮡas.ValueSlot = append(Ꮡas.ValueSlot, a);
         return true;
     });

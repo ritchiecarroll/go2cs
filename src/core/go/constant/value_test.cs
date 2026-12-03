@@ -324,8 +324,7 @@ public static void TestOps(ж<testing.T> t) {
         var a = strings.Split(test, " ");
         nint i = 0; // operator index
 
-        global::go.go.constant_package.Value x = default;
-        global::go.go.constant_package.Value x0 = default;
+        global::go.go.constant_package.Value x = default, x0 = default;
         switch (len(a)) {
         case 4: {
             // unary operation
@@ -525,64 +524,52 @@ internal static map<@string, token.Token> optab = new map<@string, token.Token>{
     [">="] = token.GEQ
 };
 
-internal static void panicHandler(ж<global::go.go.constant_package.Value> Ꮡv) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
-        ref var v = ref Ꮡv.DerefOrNull();
+internal static void panicHandler(ж<global::go.go.constant_package.Value> Ꮡv) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+    ref var v = ref Ꮡv.DerefOrNull();
 
-        var switchᴛ1 = recover(calledByDefer);
-        switch (switchᴛ1.type()) {
-        case null: {
-            // nothing to do
-            break;
-        }
-        case @string p: {
-            v = MakeString(p);
-            break;
-        }
-        case {} Δp when Δp._<error>(out var p): {
-            v = MakeString(p.Error());
-            break;
-        }
-        default: {
-            var p = switchᴛ1;
-            throw panic(p);
-            break;
-        }}
+    var switchᴛ1 = recover(calledByDefer);
+    switch (switchᴛ1.type()) {
+    case null: {
+        // nothing to do
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static global::go.go.constant_package.Value /*z*/ doOp(global::go.go.constant_package.Value x, token.Token op, global::go.go.constant_package.Value y) {
-    heap<global::go.go.constant_package.Value>(out var Ꮡz);
-    GoFrame ᒐ = default;
-    try {
-        ref var z = ref Ꮡz.ValueSlot;
-
-        defer(panicHandler, Ꮡz, ref ᒐ, recovers: true);
-
-        if (x == nil) {
-            z = UnaryOp(op, y, 0); goto ᒐdone;
-        }
-
-        switch (op) {
-        case var ᴛ when ᴛ == token.EQL || ᴛ == token.NEQ || ᴛ == token.LSS || ᴛ == token.LEQ || ᴛ == token.GTR || ᴛ == token.GEQ: {
-            z = MakeBool(Compare(x, op, y)); goto ᒐdone;
-        }
-        case var ᴛ when ᴛ == token.SHL || ᴛ == token.SHR: {
-            var (s, _) = Int64Val(y);
-            z = Shift(x, op, (nuint)s); goto ᒐdone;
-        }
-        default: {
-            z = BinaryOp(x, op, y); goto ᒐdone;
-        }}
+    case @string p: {
+        v = MakeString(p);
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return Ꮡz.ValueSlot;
-}
+    case {} Δp when Δp._<error>(out var p): {
+        v = MakeString(p.Error());
+        break;
+    }
+    default: {
+        var p = switchᴛ1;
+        throw panic(p);
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static global::go.go.constant_package.Value /*z*/ doOp(global::go.go.constant_package.Value x, token.Token op, global::go.go.constant_package.Value y) { heap<global::go.go.constant_package.Value>(out var Ꮡz); GoFrame ᒐ = default; try {
+    ref var z = ref Ꮡz.ValueSlot;
+
+    defer(panicHandler, Ꮡz, ref ᒐ, recovers: true);
+
+    if (x == nil) {
+        z = UnaryOp(op, y, 0); goto ᒐdone;
+    }
+
+    switch (op) {
+    case var ᴛ when ᴛ == token.EQL || ᴛ == token.NEQ || ᴛ == token.LSS || ᴛ == token.LEQ || ᴛ == token.GTR || ᴛ == token.GEQ: {
+        z = MakeBool(Compare(x, op, y)); goto ᒐdone;
+    }
+    case var ᴛ when ᴛ == token.SHL || ᴛ == token.SHR: {
+        var (s, _) = Int64Val(y);
+        z = Shift(x, op, (nuint)s); goto ᒐdone;
+    }
+    default: {
+        z = BinaryOp(x, op, y); goto ᒐdone;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡz.ValueSlot; }
 
 // ----------------------------------------------------------------------------
 // Other tests
@@ -718,18 +705,29 @@ internal static makeTestCase dup(global::go.go.constant_package.Kind k, any x) {
 internal static readonly object helloˢ = (@string)"hello"u8;
 
 public static void TestMake(ж<testing.T> t) {
+    var evalᴛ1 = big.NewInt(10);
+    var evalᴛ2 = big.NewInt(1);
+    var evalᴛ3 = @new<big.Int>().Lsh(evalᴛ2, 62);
+    var evalᴛ4 = big.NewInt(1);
+    var evalᴛ5 = @new<big.Int>().Lsh(evalᴛ4, 63);
+    var evalᴛ6 = dup(Int, evalᴛ5.OrTypedNil());
+    var evalᴛ7 = big.NewFloat(0D);
+    var evalᴛ8 = big.NewFloat(2.0D);
+    var evalᴛ9 = dup(Float, evalᴛ8.OrTypedNil());
+    var evalᴛ10 = big.NewRat(1, 3);
+    var evalᴛ11 = dup(Float, evalᴛ10.OrTypedNil());
     foreach (var (_, test) in range(slice<makeTestCase>([
         new(Bool, false, false),
         new(String, helloˢ, helloˢ),
 
         new(Int, (int64)1, (int64)1),
-        new(Int, big.NewInt(10).OrTypedNil(), (int64)10),
-        new(Int, @new<big.Int>().Lsh(big.NewInt(1), 62).OrTypedNil(), (int64)(4611686018427387904L)),
-        dup(Int, @new<big.Int>().Lsh(big.NewInt(1), 63).OrTypedNil()),
+        new(Int, evalᴛ1.OrTypedNil(), (int64)10),
+        new(Int, evalᴛ3.OrTypedNil(), (int64)(4611686018427387904L)),
+        evalᴛ6,
 
-        new(Float, big.NewFloat(0D).OrTypedNil(), floatVal0.val.OrTypedNil()),
-        dup(Float, big.NewFloat(2.0D).OrTypedNil()),
-        dup(Float, big.NewRat(1, 3).OrTypedNil())
+        new(Float, evalᴛ7.OrTypedNil(), floatVal0.val.OrTypedNil()),
+        evalᴛ9,
+        evalᴛ11
     ]))) {
         var val = Make(test.arg);
         var got = Val(val);
@@ -743,7 +741,7 @@ public static void TestMake(ж<testing.T> t) {
 public static void BenchmarkStringAdd(ж<testing.B> b) {
     for (nint sizeᴛ1 = 1; sizeᴛ1 <= 65536; sizeᴛ1 *= 4) {
         var size = sizeᴛ1;
-        b.Run(fmt.Sprint(size), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(size), [GoFunc("BenchmarkStringAdd.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             var n = (int64)0;
             for (nint i = 0; i < (~bΔ1).N; i++) {

@@ -22,7 +22,6 @@ using go.encoding;
 using go.log.slog.@internal;
 using path;
 using static go.log.slog_package;
-using static slog_internal_test_package;
 
 partial class slog_internal_test_package {
 
@@ -48,7 +47,7 @@ public static void TestJSONHandler(ж<testing.T> t) {
         ref var test = ref heap(new TestJSONHandler_type(), out var Ꮡtest);
         test = vᴛ1;
 
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestJSONHandler.func1")] (ж<testing.T> tΔ1) => {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             var h = NewJSONHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf), Ꮡtest.of(TestJSONHandler_type.Ꮡopts));
             var r = NewRecord(testTime, LevelInfo, "m", 0);
@@ -69,36 +68,28 @@ internal partial struct jsonMarshaler {
     internal @string s;
 }
 
-} partial class slog_internal_testᴛjsonMarshaler {
-
-internal static @string String(this jsonMarshaler j) { return j.s; } // should be ignored
+internal static @string String⁔(/*this*/ jsonMarshaler j) { return j.s; } // should be ignored
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string jsonEmptyStringˢ => ref jsonEmptyStringˢᵇ;
 private static readonly @string jsonEmptyStringˢᵇ = "json: empty string"u8;
 
-internal static (slice<byte>, error) MarshalJSON(this jsonMarshaler j) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ jsonMarshaler j) {
     if (j.s == ""u8) {
         return (default, errors.New(jsonEmptyStringˢ));
     }
     return (slice<byte>(fmt.Sprintf(@"[%q]"u8, j.s)), default);
 }
 
-} partial class slog_internal_test_package {
-
 internal partial struct jsonMarshalerError {
     /*embed*/ internal jsonMarshaler jsonMarshaler;
 }
-
-} partial class slog_internal_testᴛjsonMarshalerError {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string oopsˢ => ref oopsˢᵇ;
 private static readonly @string oopsˢᵇ = "oops"u8;
 
-internal static @string Error(this jsonMarshalerError _) { return oopsˢ; }
-
-} partial class slog_internal_test_package {
+internal static @string Error⁔(/*this*/ jsonMarshalerError _) { return oopsˢ; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object helloˢ = (@string)"hello\r\n\t\a"u8;
@@ -189,8 +180,8 @@ internal static ref readonly @string subtestˢ => ref subtestˢᵇ;
 private static readonly @string subtestˢᵇ = "subtest"u8;
 internal static ref readonly @string flagˢ => ref flagˢᵇ;
 private static readonly @string flagˢᵇ = "flag"u8;
-internal static ref readonly @string errorˢ => ref errorˢᵇ;
-private static readonly @string errorˢᵇ = "error"u8;
+internal static ref readonly @string errorˢ2 => ref errorˢ2ᵇ;
+private static readonly @string errorˢ2ᵇ = "error"u8;
 internal static ref readonly @string eventˢ => ref eventˢᵇ;
 private static readonly @string eventˢᵇ = "event"u8;
 
@@ -210,10 +201,10 @@ public static void TestJSONAllocs(ж<testing.T> t) {
 
     var ctxʗ1 = ctx;
     var lʗ1 = l;
-    t.Run(messageˢ, (ж<testing.T> tΔ1) => {
+    t.Run(messageˢ, [GoFunc("TestJSONAllocs.func1")] (ж<testing.T> tΔ1) => {
         var ctxʗ2 = ctxʗ1;
         var lʗ2 = lʗ1;
-        wantAllocs(tΔ1, 0, [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        wantAllocs(tΔ1, 0, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestJSONAllocs.func1.1")] () => {
             lʗ2.LogAttrs(ctxʗ2, LevelInfo,
                 helloWorldˢ);
         });
@@ -222,19 +213,24 @@ public static void TestJSONAllocs(ж<testing.T> t) {
     var lʗ3 = l;
     var testErrʗ1 = testErr;
     var testEventʗ1 = testEvent;
-    t.Run(attrsˢ, (ж<testing.T> tΔ2) => {
+    t.Run(attrsˢ, [GoFunc("TestJSONAllocs.func2")] (ж<testing.T> tΔ2) => {
         var ctxʗ4 = ctxʗ3;
         var lʗ4 = lʗ3;
         var testErrʗ2 = testErrʗ1;
         var testEventʗ2 = testEventʗ1;
-        wantAllocs(tΔ2, 1, [MethodImpl(MethodImplOptions.NoInlining)] () => {
+        wantAllocs(tΔ2, 1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestJSONAllocs.func2.1")] () => {
+            var evalᴛ1 = go.log.slog_package.String(componentˢ, subtestˢ);
+            var evalᴛ2 = Int("id", 67890);
+            var evalᴛ3 = go.log.slog_package.Bool(flagˢ, true);
+            var evalᴛ4 = go.log.slog_package.Any(errorˢ2, testErrʗ2);
+            var evalᴛ5 = go.log.slog_package.Any(eventˢ, testEventʗ2);
             lʗ4.LogAttrs(ctxʗ4, LevelInfo,
                 helloWorldˢ,
-                go.log.slog_package.String(componentˢ, subtestˢ),
-                Int("id", 67890),
-                go.log.slog_package.Bool(flagˢ, true),
-                go.log.slog_package.Any(errorˢ, testErrʗ2),
-                go.log.slog_package.Any(eventˢ, testEventʗ2));
+                evalᴛ1,
+                evalᴛ2,
+                evalᴛ3,
+                evalᴛ4,
+                evalᴛ5);
         });
     });
 }
@@ -275,10 +271,10 @@ internal partial struct BenchmarkJSONHandler_type /*dyn*/ {
 }
 
 public static void BenchmarkJSONHandler(ж<testing.B> b) {
-    foreach (var (_, vᴛ1) in range(slice<BenchmarkJSONHandler_type>([
+    foreach (var (_, vᴛ1) in range(new BenchmarkJSONHandler_type[]{
         new("defaults", new HandlerOptions()),
         new("time format", new HandlerOptions(
-            ReplaceAttr: (slice<@string> _, global::go.log.slog_package.Attr a) => {
+            ReplaceAttr: [GoFunc("BenchmarkJSONHandler.func1")] (slice<@string> _, global::go.log.slog_package.Attr a) => {
                 var v = a.Value;
                 if (v.Kind() == KindTime) {
                     return go.log.slog_package.String(a.Key, v.Time().Format(rfc3339Millis));
@@ -290,7 +286,7 @@ public static void BenchmarkJSONHandler(ж<testing.B> b) {
             }
         )),
         new("time unix", new HandlerOptions(
-            ReplaceAttr: (slice<@string> _, global::go.log.slog_package.Attr a) => {
+            ReplaceAttr: [GoFunc("BenchmarkJSONHandler.func2")] (slice<@string> _, global::go.log.slog_package.Attr a) => {
                 var v = a.Value;
                 if (v.Kind() == KindTime) {
                     return go.log.slog_package.Int64(a.Key, v.Time().UnixNano());
@@ -301,11 +297,11 @@ public static void BenchmarkJSONHandler(ж<testing.B> b) {
                 return a;
             }
         ))
-    ]))) {
+    }.slice())) {
         ref var bench = ref heap(new BenchmarkJSONHandler_type(), out var Ꮡbench);
         bench = vᴛ1;
 
-        b.Run(bench.name, (ж<testing.B> bΔ1) => {
+        b.Run(bench.name, [GoFunc("BenchmarkJSONHandler.func3")] (ж<testing.B> bΔ1) => {
             var ctx = context.Background();
             var l = New(new global::go.log.slog_package.JSONHandlerжHandler(NewJSONHandler(io.Discard, Ꮡbench.of(BenchmarkJSONHandler_type.Ꮡopts)))).With(
                 go.log.slog_package.String(programˢ, myTestProgramˢ),
@@ -350,66 +346,71 @@ internal partial struct BenchmarkPreformatting_type /*dyn*/ {
     internal slice<any> attrs;
 }
 
-public static void BenchmarkPreformatting(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        var structAttrs = slice<any>([
-            go.log.slog_package.String(programˢ, myTestProgramˢ),
-            go.log.slog_package.String(packageˢ, logSlogˢ),
-            go.log.slog_package.Any(requestˢ, Ꮡ(new BenchmarkPreformatting_req(
-                Method: "GET",
-                URL: "https://pkg.go.dev/golang.org/x/log/slog",
-                TraceID: "2039232309232309",
-                Addr: "127.0.0.1:8080"
-            )))
-        ]);
+public static void BenchmarkPreformatting(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    var structAttrs = slice<any>([
+        go.log.slog_package.String(programˢ, myTestProgramˢ),
+        go.log.slog_package.String(packageˢ, logSlogˢ),
+        go.log.slog_package.Any(requestˢ, Ꮡ(new BenchmarkPreformatting_req(
+            Method: "GET",
+            URL: "https://pkg.go.dev/golang.org/x/log/slog",
+            TraceID: "2039232309232309",
+            Addr: "127.0.0.1:8080"
+        )))
+    ]);
 
-        var (outFile, err) = os.Create(filepath.Join(b.TempDir(), benchLogˢ));
-        if (err != nil) {
-            b.Fatal(err);
-        }
-        var outFileʗ1 = outFile;
-        defer(() => {
-            var errΔ1 = outFileʗ1.Close(); if (errΔ1 != nil) {
-                b.Fatal(errΔ1);
-            }
-        }, ref ᒐ);
-
-        foreach (var (_, vᴛ1) in range(slice<BenchmarkPreformatting_type>([
-            new("separate", io.Discard, slice<any>([
-                go.log.slog_package.String(programˢ, myTestProgramˢ),
-                go.log.slog_package.String(packageˢ, logSlogˢ),
-                go.log.slog_package.String(methodˢ, getˢ),
-                go.log.slog_package.String(urlˢ, httpsPkgGoDevGolangOrgXˢ),
-                go.log.slog_package.String(traceIDˢ, "2039232309232309"),
-                go.log.slog_package.String(addrˢ, "127.0.0.1:8080")
-            ])),
-            new("struct", io.Discard, structAttrs),
-            new("struct file", new os.FileжWriter(outFile), structAttrs)
-        ]))) {
-            ref var bench = ref heap(new BenchmarkPreformatting_type(), out var Ꮡbench);
-            bench = vᴛ1;
-
-            var ctx = context.Background();
-            var benchʗ1 = bench;
-            var ctxʗ1 = ctx;
-            b.Run(bench.name, (ж<testing.B> bΔ1) => {
-                var l = New(new global::go.log.slog_package.JSONHandlerжHandler(NewJSONHandler(benchʗ1.wc, nil))).With(benchʗ1.attrs.ꓸꓸꓸ);
-                bΔ1.ReportAllocs();
-                bΔ1.ResetTimer();
-                for (nint i = 0; i < (~bΔ1).N; i++) {
-                    l.LogAttrs(ctxʗ1, LevelInfo, thisIsATypicalLogMessageˢ,
-                        go.log.slog_package.String(moduleˢ, githubComGoogleGoCmpˢ),
-                        go.log.slog_package.String(versionˢ, v1234ˢ),
-                        Int(countˢ, 23),
-                        Int(numberˢ, 123456));
-                }
-            });
-        }
+    var (outFile, err) = os.Create(filepath.Join(b.TempDir(), benchLogˢ));
+    if (err != nil) {
+        b.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var outFileʗ1 = outFile;
+    defer([GoFunc("BenchmarkPreformatting.func1")] () => {
+        var errΔ1 = outFileʗ1.Close(); if (errΔ1 != nil) {
+            b.Fatal(errΔ1);
+        }
+    }, ref ᒐ);
+
+    var evalᴛ1 = go.log.slog_package.String(programˢ, myTestProgramˢ);
+    var evalᴛ2 = go.log.slog_package.String(packageˢ, logSlogˢ);
+    var evalᴛ3 = go.log.slog_package.String(methodˢ, getˢ);
+    var evalᴛ4 = go.log.slog_package.String(urlˢ, httpsPkgGoDevGolangOrgXˢ);
+    var evalᴛ5 = go.log.slog_package.String(traceIDˢ, "2039232309232309");
+    var evalᴛ6 = go.log.slog_package.String(addrˢ, "127.0.0.1:8080");
+    foreach (var (_, vᴛ1) in range(slice<BenchmarkPreformatting_type>([
+        new("separate", io.Discard, slice<any>([
+            evalᴛ1,
+            evalᴛ2,
+            evalᴛ3,
+            evalᴛ4,
+            evalᴛ5,
+            evalᴛ6
+        ])),
+        new("struct", io.Discard, structAttrs),
+        new("struct file", new os.FileжWriter(outFile), structAttrs)
+    ]))) {
+        ref var bench = ref heap(new BenchmarkPreformatting_type(), out var Ꮡbench);
+        bench = vᴛ1;
+
+        var ctx = context.Background();
+        var benchʗ1 = bench;
+        var ctxʗ1 = ctx;
+        b.Run(bench.name, [GoFunc("BenchmarkPreformatting.func2")] (ж<testing.B> bΔ1) => {
+            var l = New(new global::go.log.slog_package.JSONHandlerжHandler(NewJSONHandler(benchʗ1.wc, nil))).With(benchʗ1.attrs.ꓸꓸꓸ);
+            bΔ1.ReportAllocs();
+            bΔ1.ResetTimer();
+            for (nint i = 0; i < (~bΔ1).N; i++) {
+                var evalᴛ7 = go.log.slog_package.String(moduleˢ, githubComGoogleGoCmpˢ);
+                var evalᴛ8 = go.log.slog_package.String(versionˢ, v1234ˢ);
+                var evalᴛ9 = Int(countˢ, 23);
+                var evalᴛ10 = Int(numberˢ, 123456);
+                l.LogAttrs(ctxʗ1, LevelInfo, thisIsATypicalLogMessageˢ,
+                    evalᴛ7,
+                    evalᴛ8,
+                    evalᴛ9,
+                    evalᴛ10);
+            }
+        });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string jsonMarshalˢ => ref jsonMarshalˢᵇ;
@@ -417,39 +418,34 @@ private static readonly @string jsonMarshalˢᵇ = "json.Marshal"u8;
 internal static ref readonly @string encoderEncodeˢ => ref encoderEncodeˢᵇ;
 private static readonly @string encoderEncodeˢᵇ = "Encoder.Encode"u8;
 
-public static void BenchmarkJSONEncoding(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        var value = 3.14D;
-        var buf = buffer.New();
-        var bufʗ1 = buf;
-        defer(bufʗ1.Free, ref ᒐ);
-        var bufʗ2 = buf;
-        b.Run(jsonMarshalˢ, (ж<testing.B> bΔ1) => {
-            bΔ1.ReportAllocs();
-            for (nint i = 0; i < (~bΔ1).N; i++) {
-                var (by, err) = json.Marshal(value);
-                if (err != nil) {
-                    bΔ1.Fatal(err);
-                }
-                bufʗ2.Write(by);
-                bufʗ2.ValueSlot = (bufʗ2.ValueSlot)[..0];
+public static void BenchmarkJSONEncoding(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    var value = 3.14D;
+    var buf = buffer.New();
+    var bufʗ1 = buf;
+    defer(bufʗ1.Free, ref ᒐ);
+    var bufʗ2 = buf;
+    b.Run(jsonMarshalˢ, [GoFunc("BenchmarkJSONEncoding.func1")] (ж<testing.B> bΔ1) => {
+        bΔ1.ReportAllocs();
+        for (nint i = 0; i < (~bΔ1).N; i++) {
+            var (by, err) = json.Marshal(value);
+            if (err != nil) {
+                bΔ1.Fatal(err);
             }
-        });
-        var bufʗ3 = buf;
-        b.Run(encoderEncodeˢ, (ж<testing.B> bΔ2) => {
-            bΔ2.ReportAllocs();
-            for (nint i = 0; i < (~bΔ2).N; i++) {
-                var err = json.NewEncoder(new slog_test_package.buffer_BufferжWriter(bufʗ3)).Encode(value); if (err != nil) {
-                    bΔ2.Fatal(err);
-                }
-                bufʗ3.ValueSlot = (bufʗ3.ValueSlot)[..0];
+            bufʗ2.Write(by);
+            bufʗ2.ValueSlot = (bufʗ2.ValueSlot)[..0];
+        }
+    });
+    var bufʗ3 = buf;
+    b.Run(encoderEncodeˢ, [GoFunc("BenchmarkJSONEncoding.func2")] (ж<testing.B> bΔ2) => {
+        bΔ2.ReportAllocs();
+        for (nint i = 0; i < (~bΔ2).N; i++) {
+            var err = json.NewEncoder(new slog_test_package.buffer_BufferжWriter(bufʗ3)).Encode(value); if (err != nil) {
+                bΔ2.Fatal(err);
             }
-        });
-        _ = buf;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            bufʗ3.ValueSlot = (bufʗ3.ValueSlot)[..0];
+        }
+    });
+    _ = buf;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end slog_internal_test_package

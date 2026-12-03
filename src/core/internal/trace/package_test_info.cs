@@ -8,6 +8,7 @@ global using static global::go.@internal.trace_package;
 global using static global::go.@internal.trace_internal_test_package;
 
 // <ImportedTypeAliases>
+using version = go.@internal.trace.version_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -26,6 +27,12 @@ using static global::go.@internal.trace_test_package;
 
 // <ImplicitConversions>
 // </ImplicitConversions>
+
+// This package's string literals are hoisted to `static readonly` fields (the standard
+// library's form, or -hoist-literals), so no converted file passes a bare literal for
+// go2cs-gen's literal interceptor to box. The stamp below tells the generator to skip
+// the assembly.
+[assembly: GoHoistedLiterals]
 
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
@@ -47,11 +54,11 @@ using static global::go.@internal.trace_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/trace/gc_test.go", "gc_test.cs", "ABIkooKUgoIACAaC7gAHEJQACRyClMqClIKCggALDqaUlKK4goKCggAHEICSgoKCgoKCgoKC2JKSgoKClIKCgpSCgoKUgpSmuKKCpriCgoKCgoKUgpSUkoKClMqmgoKUgoKClJSUgg==", "87-118:1;104-104:1.1;119-142:2;154-166:1;167-174:2", "", "", "", "116:33,117:17")]
+[assembly: GoPositionMap("internal/trace/gc_test.go", "gc_test.cs", "ABIkooKUgoIACAaC7gAHEJQACRyClMqClIKCggALDqaUlIK4goKCggAHEICSgoKCgoKCgoKCuIKSgoKClIKCgpSCgoKUgpSmuKKCpriCgoKCgoKUgpSUkoKClOqmgoKUgoKClJSUgg==", "87-118:1;104-104:1.1;119-142:2;154-166:1;167-174:2", "", "", "", "114:62,115:13")]
 [assembly: GoPositionMap("internal/trace/reader_test.go", "reader_test.cs", "ABYqgoL2goKClIKCgpSCgoKUgoLKiMSCgoKUgoKCpoKmlLS0tLSCtLS0AA8SsoKCgpSUgoKClIKClIKClJSClIKmggAOCIKKkoKCgpSCgpSCgoKClIKUgriAkraCgoKClIKUgpSClILcAAgS", "36-44:1;54-92:1;135-184:1;136-183:1.1", "", "237=Date/1/3/1,Date/2/3/2,Date/3/3/3")]
-[assembly: GoPositionMap("internal/trace/summary_test.go", "summary_test.cs", "AB8cgoLOgpSCgoKAgqSAgqSUgpSClIKUggAMCIKCAAsggoKCgoKUgqaCAA8IgoIAABCCgpQAR5ABgoKClIK4goKCgpSCuIKClIKClKaCgsqClIKC3IKUgoKCgpSC3JSCuIKCgqbWooKClISUgpSCgriCgoKmpoKCpoKSgpSClJTmopSCxoKUgoKUgoKmgoKUgpSC2LaUgsaClIKClIKCpoKClIKUgtgACwiigpSClIKUgpSClIKCpoKCyoKCgoK4goKokoKCgpSClLiCgtyCgpSmgoI=", "94-98:1", "", "129=Invoke/1/3/29,Invoke/2/3/47,Invoke/3/3/65")]
-[assembly: GoPositionMap("internal/trace/trace_test.go", "trace_test.cs", "ACkygoIACiCCgpSCgoKUgpSCgpSClIK0grSCpIKCgriCggAJDILmgpSkpPaCpoKCgoKCgoKClIKUgpSC7oKCgoKClIKCgpKClIKUgpSCgoKCgoKCpoKmgqaCgoIABxCCgoKCuIKCgoKUgriCgoK4goKClAAJCoKOAAkMgoKCgpSCgoKUgsqCgpSCAAkUgpSCgpSCgoKUgpSClMaClMaClMaClLaUggAICoLmggAVBoKCAAEWAE+gAYK4yJSC7siUggARJIKmgoKClIKmlIKClIKCgpSClIKClIKUgoKUgqS0grSCpIKCgoK4goIACQyCpKTmgqSk5oLmgqSClOaCpoKSlIKClIKCgpSClKamgpSSlKKCkoIAJQqCpoKUhKaCgpSCgpSCgoKUgoKUgoKCuKaClJSUlIKUrtKClIKClJSmgoLKlKaCuIKCgpSUppKUkoKUlJKClJSSgpSClA==", "26-83:1;101-210:1;214-303:1;315-513:1;455-465:1.1;550-569:1;600-683:1;608-610:1.1;675-680:1.2;684-686:2;687-692:3;693-698:4;699-707:5")]
-[assembly: GoPositionMap("internal/trace/tracev1_test.go", "tracev1_test.cs", "ABoigoKClIKCgoKUooKClKSCgqaCgoKCgoKUlIKmgoIAChaUgsaCxoKC+qSC", "28-84:1", "", "", "46:29")]
+[assembly: GoPositionMap("internal/trace/summary_test.go", "summary_test.cs", "AB8cgoLOgpSCgoKAgqSAgqSUgpSClIKUggAMCIKCAAsggoKCgoKUgqaCAA8IgoIAABCCgpQAR5ABgoKClIK4goKCgpSCuIKClIKClKaCgsqClIKS7IKUgoKCgpSC3JSCuIKCgqbWooKClISUgpSCgriCgoKmpoKCpoKSgpSClJTmopSCxoKUgoKUgoKmgoKUgpSC2LaUgsaClIKClIKCpoKClIKUgtgACwiigpSClIKUgpSClIKCpoKCyoKCgoK4goKokoKCgpSClLiCgtyCgpSmgoI=", "94-98:1", "", "129=Invoke/1/3/29,Invoke/2/3/47,Invoke/3/3/65")]
+[assembly: GoPositionMap("internal/trace/trace_test.go", "trace_test.cs", "ACkygoIACiCCgpSCgoKUgpSCgpSClIK0grSCpIKCgriCggAJDILmgpSkpPaCpoKCgoKCgoKClIKUgpSC7oKCgoKClIKCgpKClIKUgpSCgoKCgoCAgICCgqSQgoKmgqaCgoIABxCCgoKCuIKCgoKUgriCgoK4goKClAAJCoKOAAkMgoKCgpSCgoKUgsqCgpSCAAkUgpSCgpSCgoKUgpSClMaClMaClMaClLaUggAICoLmggAVBoKCAAEWAE+gAYK4yJSC7siUggARJIKmgoKClIKmlIKClIKCgpSClIKClIKUgoKUgqS0grSCpIKCgoK4goIACQyCpKTmgqSk5oLmgqSClOaCpoKSlIKClIKCgpSClKamgpSSlKKCkoIAJQqCpoKUhKaCgpSCgpSCgoKUgoKUgoKCuKaClJSUlIKUrtKClIKClJSmgoLKlKaCuIKCgpSUtpKUkoKUlJKClJSSgpSClA==", "26-83:1;101-210:1;153-157:1.1;214-303:1;315-513:1;455-465:1.1;550-569:1;600-683:1;608-610:1.1;675-680:1.2;684-686:2;687-692:3;693-698:4;699-707:5")]
+[assembly: GoPositionMap("internal/trace/tracev1_test.go", "tracev1_test.cs", "ABoigoKClIKCgoKUgoKClKSCgqaCgoKCgoKUlIKmgoIAChaUgsaCxoKC2pSC", "28-84:1", "", "", "44:25")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;

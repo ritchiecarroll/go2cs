@@ -61,7 +61,7 @@ public static partial void TestIndicator(ж<testing.T> t) {
     fips140.ResetServiceIndicator();
     fips140.RecordNonApproved();
     ref var done = ref heap<channel<EmptyStruct>>(new channel<EmptyStruct>(0), out var Ꮡdone);
-    goǃ(() => {
+    goǃ([GoFunc("TestIndicator.func1")] () => {
         fips140.ResetServiceIndicator();
         fips140.RecordApproved();
         close(Ꮡdone.ValueSlot);
@@ -74,7 +74,7 @@ public static partial void TestIndicator(ж<testing.T> t) {
     fips140.ResetServiceIndicator();
     fips140.RecordApproved();
     done = new channel<EmptyStruct>(0);
-    goǃ(() => {
+    goǃ([GoFunc("TestIndicator.func2")] () => {
         fips140.ResetServiceIndicator();
         fips140.RecordNonApproved();
         close(Ꮡdone.ValueSlot);

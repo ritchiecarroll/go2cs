@@ -477,10 +477,10 @@ public static void TestCalibrate(ж<testing.T> t) {
     // The 10% bias gives linear search an edge when they're close,
     // because on predominantly ASCII inputs linear search is even
     // better than our benchmarks measure.
-    nint n = sort.Search(64, (nint nΔ1) => {
+    nint n = sort.Search(64, [GoFunc("TestCalibrate.func1")] (nint nΔ1) => {
         var tab = fakeTable(nΔ1);
         var tabʗ1 = tab;
-        var blinear = (ж<testing.B> b) => {
+        var blinear = [GoFunc("TestCalibrate.func1.1")] (ж<testing.B> b) => {
             var tabΔ1 = tabʗ1;
             nint max = nΔ1 * 5 + 20;
             for (nint i = 0; i < (~b).N; i++) {
@@ -490,7 +490,7 @@ public static void TestCalibrate(ж<testing.T> t) {
             }
         };
         var tabʗ2 = tab;
-        var bbinary = (ж<testing.B> b) => {
+        var bbinary = [GoFunc("TestCalibrate.func1.2")] (ж<testing.B> b) => {
             var tabΔ2 = tabʗ2;
             nint max = nΔ1 * 5 + 20;
             for (nint i = 0; i < (~b).N; i++) {
@@ -501,7 +501,9 @@ public static void TestCalibrate(ж<testing.T> t) {
         };
         var bmlinear = testing.Benchmark(blinear);
         var bmbinary = testing.Benchmark(bbinary);
-        fmt.Printf("n=%d: linear=%d binary=%d\n"u8, nΔ1, bmlinear.NsPerOp(), bmbinary.NsPerOp());
+        var evalᴛ1 = bmlinear.NsPerOp();
+        var evalᴛ2 = bmbinary.NsPerOp();
+        fmt.Printf("n=%d: linear=%d binary=%d\n"u8, nΔ1, evalᴛ1, evalᴛ2);
         return bmlinear.NsPerOp() * 100 > bmbinary.NsPerOp() * 110;
     });
     fmt.Printf("calibration: linear cutoff = %d\n"u8, n);
@@ -577,7 +579,7 @@ private static readonly @string abcˢ2ᵇ = "Abc"u8;
 public static void TestSpecialCaseNoMapping(ж<testing.T> t) {
     // Issue 25636
     // no change for rune 'A', zero delta, under upper/lower/title case change.
-    Δunicode.CaseRange noChangeForCapitalA = new CaseRange('A', 'A', new rune[]{0, 0, 0}.array());
+    Δunicode.CaseRange noChangeForCapitalA = new CaseRange('A', 'A', array<rune>([0, 0, 0]));
     @string got = strings.ToLowerSpecial((Δunicode.SpecialCase)slice<Δunicode.CaseRange>([noChangeForCapitalA.ΔClone()]), abcˢ);
     @string want = abcˢ2;
     if (got != want) {
@@ -691,8 +693,8 @@ private static ref readonly @string noFoldˢ => ref noFoldˢᵇ;
 private static readonly @string noFoldˢᵇ = "NoFold"u8;
 
 public static void BenchmarkSimpleFold(ж<testing.B> b) {
-    void bench(@string name, rune r) {
-        b.Run(name, (ж<testing.B> bΔ1) => {
+    [GoFunc("BenchmarkSimpleFold.func1")] void bench(@string name, rune r) {
+        b.Run(name, [GoFunc("BenchmarkSimpleFold.func1.1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 _ = SimpleFold(r);
             }

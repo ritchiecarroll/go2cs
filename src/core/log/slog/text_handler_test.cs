@@ -14,7 +14,6 @@ using testing = testing_package;
 using time = time_package;
 using go.@internal;
 using static go.log.slog_package;
-using static slog_internal_test_package;
 
 partial class slog_internal_test_package {
 
@@ -86,13 +85,13 @@ public static void TestTextHandler(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
-            foreach (var (_, vᴛ2) in range(slice<TestTextHandler_typeᴛ2>([
+        t.Run(test.name, [GoFunc("TestTextHandler.func1")] (ж<testing.T> tΔ1) => {
+            foreach (var (_, vᴛ2) in range(new TestTextHandler_typeᴛ2[]{
                 new(
                     "none",
                     new HandlerOptions(),
                     @"time=2000-01-02T03:04:05.000Z level=INFO msg=""a message""",
-                    (@string s) => s
+                    [GoFunc("TestTextHandler.func1.1")] (@string s) => s
                 ),
                 new(
                     "replace",
@@ -100,12 +99,12 @@ public static void TestTextHandler(ж<testing.T> t) {
                     @"TIME=2000-01-02T03:04:05.000Z LEVEL=INFO MSG=""a message""",
                     strings.ToUpper
                 )
-            ]))) {
+            }.slice())) {
                 ref var opts = ref heap(new TestTextHandler_typeᴛ2(), out var Ꮡopts);
                 Ꮡopts.Value = vᴛ2;
 
                 var testʗ2 = testʗ1;
-                tΔ1.Run(Ꮡopts.Value.name, (ж<testing.T> tΔ2) => {
+                tΔ1.Run(Ꮡopts.Value.name, [GoFunc("TestTextHandler.func1.2")] (ж<testing.T> tΔ2) => {
                     ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
                     var h = NewTextHandler(new slog_test_package.bytes_BufferжWriter(Ꮡbuf), Ꮡopts.of(TestTextHandler_typeᴛ2.Ꮡopts));
                     var r = NewRecord(testTime, LevelInfo, aMessageˢ, 0);
@@ -116,7 +115,8 @@ public static void TestTextHandler(ж<testing.T> t) {
                     @string got = Ꮡbuf.String();
                     // Remove final newline.
                     got = got.slice(0, len(got) - 1);
-                    @string want = Ꮡopts.Value.wantPrefix + " "u8 + Ꮡopts.Value.modKey(testʗ2.wantKey) + "="u8 + testʗ2.wantVal;
+                    var evalᴛ1 = Ꮡopts.Value.modKey(testʗ2.wantKey);
+                    @string want = Ꮡopts.Value.wantPrefix + " "u8 + evalᴛ1 + "="u8 + testʗ2.wantVal;
                     if (got != want) {
                         tΔ2.Errorf("\ngot  %s\nwant %s", got, want);
                     }
@@ -131,33 +131,25 @@ internal partial struct name {
     public @string First, Last;
 }
 
-} partial class slog_internal_testᴛname {
-
-internal static @string String(this name n) { return n.Last + ", "u8 + n.First; }
-
-} partial class slog_internal_test_package {
+internal static @string String⁔(/*this*/ name n) { return n.Last + ", "u8 + n.First; }
 
 // for testing TextMarshaler
 internal partial struct text {
     internal @string s;
 }
 
-} partial class slog_internal_testᴛtext {
-
-internal static @string String(this text t) { return t.s; } // should be ignored
+internal static @string String⁔(/*this*/ text t) { return t.s; } // should be ignored
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string textEmptyStringˢ => ref textEmptyStringˢᵇ;
 private static readonly @string textEmptyStringˢᵇ = "text: empty string"u8;
 
-internal static (slice<byte>, error) MarshalText(this text t) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ text t) {
     if (t.s == ""u8) {
         return (default, errors.New(textEmptyStringˢ));
     }
     return (slice<byte>(fmt.Sprintf("text{%q}"u8, t.s)), default);
 }
-
-} partial class slog_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string levelInfoMsgMDur1m0sBˢ => ref levelInfoMsgMDur1m0sBˢᵇ;
@@ -189,14 +181,16 @@ public static void TestTextHandlerAlloc(ж<testing.T> t) {
     ref var h = ref heap<global::go.log.slog_package.Handler>(out var Ꮡh);
 
     h = new global::go.log.slog_package.TextHandlerжHandler(NewTextHandler(io.Discard, nil));
-    wantAllocs(t, 0, () => {
-        Ꮡh.ValueSlot.Handle(context.Background(), Ꮡr.Value);
+    wantAllocs(t, 0, [GoFunc("TestTextHandlerAlloc.func1")] () => {
+        var evalᴛ1 = context.Background();
+        Ꮡh.ValueSlot.Handle(evalᴛ1, Ꮡr.Value);
     });
 
     h = h.WithGroup("s");
     r.AddAttrs(Group("g", Int("a", 1)));
-    wantAllocs(t, 0, () => {
-        Ꮡh.ValueSlot.Handle(context.Background(), Ꮡr.Value);
+    wantAllocs(t, 0, [GoFunc("TestTextHandlerAlloc.func2")] () => {
+        var evalᴛ2 = context.Background();
+        Ꮡh.ValueSlot.Handle(evalᴛ2, Ꮡr.Value);
     });
 }
 

@@ -5,11 +5,16 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using net = go.net_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.net.smtp_package;
 using static go.net.smtp_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -35,10 +40,15 @@ using static go.net.smtp_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/smtp/smtp_test.go", "smtp_test.cs", "ACE83IKCgoKClIKUgpSCgoKCgoKUgoIAFQyEABtAgoKCgoKUggAPDJKEgoK+goKUgoKCgpIAEBSCpoIACg6CgoKCggAnBIKClIKCgoKUgpSClIKmgoCCpICCtoKmgpSClIK4goKCpoKUgpSClIKUjoKClIKUgqaCpoKCggBAVIKImoKCgoKCgpSAgqSAgqSCgoIAdQiCspSCgoKClKaSAAMYlICCpIKAgqSAgraCgoKCuJIAAxqUgIKkgIKkgIKkgIKkgIK2goKCgriSAAMclICCpICCpICCpICCpICCtoKCgoK4kgADHJSAgqSAgqSAgqSAgqSAgraCgoKCuJIAAx6UgIKkgoCCpICCpICCpICCtoKCgoLKooKUgoKSgpSCgoKClJKAgqSAgqSCpoKCtAASHKKClIKCgoKCgpSSgpSCpoKCgrQAFCCigoKmlIKCgoK4soKCgpSkgoKCtKSCgoKUpIKClIK0AAwEpIKmgoKCgoKCgoKClJKClJSCgpS0goLGtIKCtLSCgsa0tIKCgoLYtLaCpoKCgsYAChAAEiIAFxqigoKCgoKClKaS1JSCgoKUpIKCgoKClIKUgoKCgoKCgpSC2KSMgqaegqaCgoKCtAApNKKCgpSkgsKCgoKClKSCgoKCgpSCgoKUgoKCtKSMgpSClIKCtOSigoKCgoKCgoKUpIKClIKCgqaCgoK0ABQgooKUgpKCopSCgpSSgpSCtKSigpKCgsKCgoKClJKCtJLCgoKCgpSSgoKCgpSSgoKUgrSSgqLkgoKClIKUAAgOggAOCLKSgoKCpIKCtIKCgpSCgoKktgALBoKSgoKktLS0ggAPDIKktqaCgoKSgviCgoIACRQAGC4AHzw=", "323-333:1;335-367:2;369-407:3;409-448:4;450-489:5;491-532:6;541-544:1;637-650:1;793-828:1;891-917:1;988-990:1;1009-1020:1;1021-1043:2;1126-1129:1;1128-1128:1.1", "1069=net/smtp.smtpSender.send;1096=net/smtp.smtpSender.send", "34=PlainAuth/1/2/1,PlainAuth/2/2/2,CRAMMD5Auth/1/1/3;143=NewReader/1/1/4", "766:21,821:21,885:29,903:21,946:25,1092:21,1102:29,1110:29,1210:21,1218:29,1225:29,1283:21,1331:21,1343:21,1360:21,1368:29,1375:29,1388:29,1395:29,1484:29")]
+[assembly: GoPositionMap("net/smtp/smtp_test.go", "smtp_test.cs", "ACA83IKCgoKClIKUgpSCgoKCgoKUgoIAFQyEABtAgoKCgoKUggAPDJKEgoK+goKUgoKCgpIADhSCpoLugoKCgoIAJQSCgpSCgoKClIKUgpSCpoKAgqSAgraCpoKUgpSCuIKCgqaClIKUgpSClI6CgpSClIKmgqaCgoIAQFSCiJqCgoKCgoKUgIKkgIKkgoKCAHMIgrKUgoKCgpSmkgADGJSAgqSCgIKkgIK2goKCgriSAAMalICCpICCpICCpICCpICCtoKCgoK4kgADHJSAgqSAgqSAgqSAgqSAgraCgoKCuJIAAxyUgIKkgIKkgIKkgIKkgIK2goKCgriSAAMelICCpIKAgqSAgqSAgqSAgraCgoKCyoKClIKCkoKUgoKCgpSSgIKkgIKkgqaCgpQAERyCgpSCgoKCgoKUkoKUgqaCgoKUABMggoKCppSCgoKCuJKCgoKUpIKCgpSUgoKClKSCgpSClAALBISCpoKCgoKCgoKCgpSSgpSUgoKUtIKCxrSCgrS0goLGtLSCgoKC2LS2gqaCgoKmAAkQABIiABcagoKCgoKCgpSmkrSUgoKClKSCgoKCgpSClIKCgoKCgoKUgriUjIKmnoKmgoKCgpQAKDSCgoKUpIKigoKCkpSkgoKCgpKUgoKSlIKCkpSUjIKUgpSCgpTUgoKCgoKCgoKClKSCgpSCgoKmgoKClAATIIKClIKSgqLEgoKUkoKUgpSUgoKSgoKigoKCgpSSgpSCooKCgoKUkoKCgoKUkoKClIKUgoKC1IKCgpSClO6CAAwIkpKCgoKkgoK0goKClIKCgqS2AAgGgpKCgqS0tLSCAA8MgqS2poKCgpKC+IKCggAJFAAYLgAfPA==", "323-333:1;335-367:2;369-407:3;409-448:4;450-489:5;491-532:6;541-544:1;637-650:1;793-828:1;891-917:1;988-990:1;1009-1020:1;1021-1043:2;1126-1129:1;1128-1128:1.1", "1069=net/smtp.smtpSender.send;1096=net/smtp.smtpSender.send", "33=PlainAuth/1/2/1,PlainAuth/2/2/2,CRAMMD5Auth/1/1/3;142=NewReader/1/1/4", "753:17,803:17,860:21,875:17,913:21,1054:17,1062:21,1070:21,1162:17,1168:21,1176:21,1229:17,1272:17,1287:17,1299:17,1305:21,1312:21,1320:21,1327:21,1404:25")]
 // </GoSourcePositionMaps>
 
 namespace go.net;
+
+using static go.net.smtp_package;
+using static go.net.smtp_internal_test_package;
+using net = go.net_package;
+using time = go.time_package;
 
 [GoPackage("smtp")]
 public static partial class smtp_internal_test_package
@@ -84,7 +94,29 @@ public static partial class smtp_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(smtp_internal_test_package.faker)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class smtp_internal_testᴛfaker;
-[GoMethodHost(typeof(smtp_internal_test_package.smtpSender)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class smtp_internal_testᴛsmtpSender;
-[GoMethodHost(typeof(smtp_internal_test_package.toServerEmptyAuth)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class smtp_internal_testᴛtoServerEmptyAuth;
+[GoMethodHost(typeof(smtp_internal_test_package.faker)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class smtp_internal_testᴛfaker;
+[GoMethodHost(typeof(smtp_internal_test_package.smtpSender)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class smtp_internal_testᴛsmtpSender;
+[GoMethodHost(typeof(smtp_internal_test_package.toServerEmptyAuth)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class smtp_internal_testᴛtoServerEmptyAuth;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class smtp_internal_testᴛfaker {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this faker f) => smtp_internal_test_package.Close⁔(f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this faker f) => smtp_internal_test_package.LocalAddr⁔(f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this faker f) => smtp_internal_test_package.RemoteAddr⁔(f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetDeadline(this faker f, time.Time _) => smtp_internal_test_package.SetDeadline⁔(f, _);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadDeadline(this faker f, time.Time _) => smtp_internal_test_package.SetReadDeadline⁔(f, _);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteDeadline(this faker f, time.Time _) => smtp_internal_test_package.SetWriteDeadline⁔(f, _);
+}
+partial class smtp_internal_testᴛsmtpSender {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void send(this smtpSender s, @string f) => smtp_internal_test_package.send⁔(s, f);
+}
+partial class smtp_internal_testᴛtoServerEmptyAuth {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (@string proto, slice<byte> toServer, error err) Start(this toServerEmptyAuth _, ж<global::go.net.smtp_package.ServerInfo> Ꮡserver) => smtp_internal_test_package.Start⁔(_, Ꮡserver);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<byte> toServer, error err) Next(this toServerEmptyAuth _, slice<byte> fromServer, bool more) => smtp_internal_test_package.Next⁔(_, fromServer, more);
+}
+// </MethodForwarders>

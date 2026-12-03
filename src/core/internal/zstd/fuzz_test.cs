@@ -39,7 +39,7 @@ public static void FuzzReader(ж<testing.F> Ꮡf) {
     foreach (var (_, s) in range(badStrings)) {
         f.Add(slice<byte>(s));
     }
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
+    Ꮡf.Fuzz([GoFunc("FuzzReader.func1")] (ж<testing.T> t, slice<byte> b) => {
         var r = NewReader(new zstd_internal_test_package.bytes_ReaderжReader(bytes.NewReader(b)));
         io.Copy(io.Discard, new zstd_internal_test_package.zstd_ReaderжReader(r));
     });
@@ -67,7 +67,7 @@ public static void FuzzDecompressor(ж<testing.F> Ꮡf) {
     f.Add(bytes.Repeat(buf.Bytes(), 64));
     f.Add(bigData(new zstd_internal_test_package.testing_FжTB(Ꮡf)));
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
+    Ꮡf.Fuzz([GoFunc("FuzzDecompressor.func1")] (ж<testing.T> t, slice<byte> b) => {
         var cmd = exec.Command(zstd, "-z");
         cmd.Stdin = new zstd_internal_test_package.bytes_ReaderжReader(bytes.NewReader(b));
         ref var compressed = ref heap(new bytes.Buffer(), out var Ꮡcompressed);
@@ -93,67 +93,62 @@ internal static readonly object byteMismatchAfterErrorˢ = (@string)"byte mismat
 
 // Fuzz test to check that if we can decompress some data,
 // so can zstd, and that we get the same result.
-public static void FuzzReverse(ж<testing.F> Ꮡf) {
-    GoFrame ᒐ = default;
-    try {
-        ref var f = ref Ꮡf.DerefOrNull();
+public static void FuzzReverse(ж<testing.F> Ꮡf) { GoFrame ᒐ = default; try {
+    ref var f = ref Ꮡf.DerefOrNull();
 
-        @string zstd = findZstd(new zstd_internal_test_package.testing_FжTB(Ꮡf));
+    @string zstd = findZstd(new zstd_internal_test_package.testing_FжTB(Ꮡf));
 
-        foreach (var (_, test) in range(tests)) {
-            f.Add(slice<byte>(test.compressed));
-        }
-
-        // Set a hook to reject some cases where we don't match zstd.
-        fuzzing = true;
-        defer(() => {
-            fuzzing = false;
-        }, ref ᒐ);
-
-        Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
-            var r = NewReader(new zstd_internal_test_package.bytes_ReaderжReader(bytes.NewReader(b)));
-            var (goExp, goErr) = io.ReadAll(new zstd_internal_test_package.zstd_ReaderжReader(r));
-
-            var cmd = exec.Command(zstd, "-d");
-            cmd.Stdin = new zstd_internal_test_package.bytes_ReaderжReader(bytes.NewReader(b));
-            ref var uncompressed = ref heap(new bytes.Buffer(), out var Ꮡuncompressed);
-            cmd.Stdout = new zstd_internal_test_package.bytes_BufferжWriter(Ꮡuncompressed);
-            cmd.Stderr = new os.FileжWriter(os.Stderr);
-            var zstdErr = cmd.Run();
-            var zstdExp = uncompressed.Bytes();
-
-            if (goErr == nil && zstdErr == nil) {
-                if (!bytes.Equal(zstdExp, goExp)) {
-                    showDiffs(t, zstdExp, goExp);
-                }
-            } else {
-                // Ideally we should check that this package and
-                // the zstd program both fail or both succeed,
-                // and that if they both fail one byte sequence
-                // is an exact prefix of the other.
-                // Actually trying this proved to be frustrating,
-                // as the zstd program appears to accept invalid
-                // byte sequences using rules that are difficult
-                // to determine.
-                // So we just check the prefix.
-
-                nint c = len(goExp);
-                if (c > len(zstdExp)) {
-                    c = len(zstdExp);
-                }
-                goExp = goExp.slice(0, c);
-                zstdExp = zstdExp.slice(0, c);
-                if (!bytes.Equal(goExp, zstdExp)) {
-                    t.Error(byteMismatchAfterErrorˢ);
-                    t.Logf("Go error: %v\n", goErr);
-                    t.Logf("zstd error: %v\n", zstdErr);
-                    showDiffs(t, zstdExp, goExp);
-                }
-            }
-        });
+    foreach (var (_, test) in range(tests)) {
+        f.Add(slice<byte>(test.compressed));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Set a hook to reject some cases where we don't match zstd.
+    fuzzing = true;
+    defer([GoFunc("FuzzReverse.func1")] () => {
+        fuzzing = false;
+    }, ref ᒐ);
+
+    Ꮡf.Fuzz([GoFunc("FuzzReverse.func2")] (ж<testing.T> t, slice<byte> b) => {
+        var r = NewReader(new zstd_internal_test_package.bytes_ReaderжReader(bytes.NewReader(b)));
+        var (goExp, goErr) = io.ReadAll(new zstd_internal_test_package.zstd_ReaderжReader(r));
+
+        var cmd = exec.Command(zstd, "-d");
+        cmd.Stdin = new zstd_internal_test_package.bytes_ReaderжReader(bytes.NewReader(b));
+        ref var uncompressed = ref heap(new bytes.Buffer(), out var Ꮡuncompressed);
+        cmd.Stdout = new zstd_internal_test_package.bytes_BufferжWriter(Ꮡuncompressed);
+        cmd.Stderr = new os.FileжWriter(os.Stderr);
+        var zstdErr = cmd.Run();
+        var zstdExp = uncompressed.Bytes();
+
+        if (goErr == nil && zstdErr == nil) {
+            if (!bytes.Equal(zstdExp, goExp)) {
+                showDiffs(t, zstdExp, goExp);
+            }
+        } else {
+            // Ideally we should check that this package and
+            // the zstd program both fail or both succeed,
+            // and that if they both fail one byte sequence
+            // is an exact prefix of the other.
+            // Actually trying this proved to be frustrating,
+            // as the zstd program appears to accept invalid
+            // byte sequences using rules that are difficult
+            // to determine.
+            // So we just check the prefix.
+
+            nint c = len(goExp);
+            if (c > len(zstdExp)) {
+                c = len(zstdExp);
+            }
+            goExp = goExp.slice(0, c);
+            zstdExp = zstdExp.slice(0, c);
+            if (!bytes.Equal(goExp, zstdExp)) {
+                t.Error(byteMismatchAfterErrorˢ);
+                t.Logf("Go error: %v\n", goErr);
+                t.Logf("zstd error: %v\n", zstdErr);
+                showDiffs(t, zstdExp, goExp);
+            }
+        }
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end zstd_internal_test_package

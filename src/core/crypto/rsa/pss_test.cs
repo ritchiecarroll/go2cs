@@ -43,121 +43,112 @@ private static readonly @string newSignatureMarkerᶜᵇ = "START NEW SIGNATURE"
 
 // TestPSSGolden tests all the test vectors in pss-vect.txt from
 // ftp://ftp.rsasecurity.com/pub/pkcs/pkcs-1/pkcs-1v2-1-vec.zip
-public static partial void TestPSSGolden(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (inFile, err) = os.Open(testdataPssVectTxtBz2ˢ);
-        if (err != nil) {
-            t.Fatalf("Failed to open input file: %s", err);
-        }
-        var inFileʗ1 = inFile;
-        defer(() => inFileʗ1.Close(), ref ᒐ);
+public static partial void TestPSSGolden(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (inFile, err) = os.Open(testdataPssVectTxtBz2ˢ);
+    if (err != nil) {
+        t.Fatalf("Failed to open input file: %s", err);
+    }
+    var inFileʗ1 = inFile;
+    defer(() => inFileʗ1.Close(), ref ᒐ);
 
-        // The pss-vect.txt file contains RSA keys and then a series of
-        // signatures. A goroutine is used to preprocess the input by merging
-        // lines, removing spaces in hex values and identifying the start of
-        // new keys and signature blocks.
-        @string newKeyMarker = newKeyMarkerᶜ;
-        @string newSignatureMarker = newSignatureMarkerᶜ;
+    // The pss-vect.txt file contains RSA keys and then a series of
+    // signatures. A goroutine is used to preprocess the input by merging
+    // lines, removing spaces in hex values and identifying the start of
+    // new keys and signature blocks.
+    @string newKeyMarker = newKeyMarkerᶜ;
+    @string newSignatureMarker = newSignatureMarkerᶜ;
 
-        var values = new channel<@string>(0);
+    var values = new channel<@string>(0);
 
-        var inFileʗ2 = inFile;
-        var valuesʗ1 = values;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), valuesʗ1, ref ᒐ);
-                var scanner = bufio.NewScanner(bzip2.NewReader(new rsa_test_package.os_FileжReader(inFileʗ2)));
-                @string partialValue = default;
-                var lastWasValue = true;
+    var inFileʗ2 = inFile;
+    var valuesʗ1 = values;
+    goǃ([GoFunc("TestPSSGolden.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), valuesʗ1, ref ᒐ);
+        var scanner = bufio.NewScanner(bzip2.NewReader(new rsa_test_package.os_FileжReader(inFileʗ2)));
+        @string partialValue = default;
+        var lastWasValue = true;
 
-                while (scanner.Scan()) {
-                    @string line = scanner.Text();
-                    switch (ᐧ) {
-                    case {} when len(line) is 0: {
-                        if (len(partialValue) > 0) {
-                            valuesʗ1.ᐸꟷ(strings.ReplaceAll(partialValue, " ", ""u8));
-                            partialValue = ""u8;
-                            lastWasValue = true;
-                        }
-                        continue;
-                        break;
-                    }
-                    case {} when strings.HasPrefix(line, "# ======") && lastWasValue: {
-                        valuesʗ1.ᐸꟷ(newKeyMarker);
-                        lastWasValue = false;
-                        break;
-                    }
-                    case {} when strings.HasPrefix(line, "# ------") && lastWasValue: {
-                        valuesʗ1.ᐸꟷ(newSignatureMarker);
-                        lastWasValue = false;
-                        break;
-                    }
-                    case {} when strings.HasPrefix(line, "#"): {
-                        continue;
-                        break;
-                    }
-                    default: {
-                        partialValue += line;
-                        break;
-                    }}
-                }
-                var errΔ1 = scanner.Err(); if (errΔ1 != nil) {
-                    throw panic(errΔ1);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        ж<rsa.PublicKey> key = default;
-        slice<byte> hashed = default;
-        crypto.Hash hash = crypto.SHA1;
-        var h = hash.New();
-        var opts = Ꮡ(new PSSOptions(
-            SaltLength: PSSSaltLengthEqualsHash
-        ));
-
-        foreach (var marker in values) {
+        while (scanner.Scan()) {
+            @string line = scanner.Text();
             switch (ᐧ) {
-            case {} when marker == newKeyMarker: {
-                key = @new<rsa.PublicKey>();
-                var (nHex, ok) = ᐸꟷ(values, ꟷ);
-                if (!ok) {
-                    continue;
+            case {} when len(line) is 0: {
+                if (len(partialValue) > 0) {
+                    var evalᴛ1 = strings.ReplaceAll(partialValue, " ", ""u8);
+                    valuesʗ1.ᐸꟷ(evalᴛ1);
+                    partialValue = ""u8;
+                    lastWasValue = true;
                 }
-                key.N = bigFromHex(nHex);
-                key.E = intFromHex(ᐸꟷ(values));
-                // We don't care for d, p, q, dP, dQ or qInv.
-                for (nint i = 0; i < 6; i++) {
-                    ᐸꟷ(values);
-                }
+                continue;
                 break;
             }
-            case {} when marker == newSignatureMarker: {
-                var msg = fromHex(ᐸꟷ(values));
-                ᐸꟷ(values); // skip salt
-                var sig = fromHex(ᐸꟷ(values));
-
-                h.Reset();
-                h.Write(msg);
-                hashed = h.Sum(hashed[..0]);
-
-                var errΔ3 = VerifyPSS(key, hash, hashed, sig, opts); if (errΔ3 != nil) {
-                    t.Error(errΔ3);
-                }
+            case {} when strings.HasPrefix(line, "# ======") && lastWasValue: {
+                valuesʗ1.ᐸꟷ(newKeyMarker);
+                lastWasValue = false;
+                break;
+            }
+            case {} when strings.HasPrefix(line, "# ------") && lastWasValue: {
+                valuesʗ1.ᐸꟷ(newSignatureMarker);
+                lastWasValue = false;
+                break;
+            }
+            case {} when strings.HasPrefix(line, "#"): {
+                continue;
                 break;
             }
             default: {
-                t.Fatalf("unknown marker: %s", marker);
+                partialValue += line;
                 break;
             }}
         }
+        var errΔ1 = scanner.Err(); if (errΔ1 != nil) {
+            throw panic(errΔ1);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    ж<rsa.PublicKey> key = default;
+    slice<byte> hashed = default;
+    crypto.Hash hash = crypto.SHA1;
+    var h = hash.New();
+    var opts = Ꮡ(new PSSOptions(
+        SaltLength: PSSSaltLengthEqualsHash
+    ));
+
+    foreach (var marker in values) {
+        switch (ᐧ) {
+        case {} when marker == newKeyMarker: {
+            key = @new<rsa.PublicKey>();
+            var (nHex, ok) = ᐸꟷ(values, ꟷ);
+            if (!ok) {
+                continue;
+            }
+            key.N = bigFromHex(nHex);
+            key.E = intFromHex(ᐸꟷ(values));
+            // We don't care for d, p, q, dP, dQ or qInv.
+            for (nint i = 0; i < 6; i++) {
+                ᐸꟷ(values);
+            }
+            break;
+        }
+        case {} when marker == newSignatureMarker: {
+            var msg = fromHex(ᐸꟷ(values));
+            ᐸꟷ(values); // skip salt
+            var sig = fromHex(ᐸꟷ(values));
+
+            h.Reset();
+            h.Write(msg);
+            hashed = h.Sum(hashed[..0]);
+
+            var errΔ3 = VerifyPSS(key, hash, hashed, sig, opts); if (errΔ3 != nil) {
+                t.Error(errΔ3);
+            }
+            break;
+        }
+        default: {
+            t.Fatalf("unknown marker: %s", marker);
+            break;
+        }}
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // TestPSSOpenSSL ensures that we can verify a PSS signature from OpenSSL with
 // the default options. OpenSSL sets the salt length to be maximal.

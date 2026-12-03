@@ -30,7 +30,7 @@ public static void TestRecordAttrs(ж<testing.T> t) {
     // Hit both loops in Record.Attrs: front and back.
     foreach (var (_, stop) in range(slice<nint>([2, 6]))) {
         ref var got = ref heap<slice<global::go.log.slog_package.Attr>>(out var Ꮡgot);
-        r.Attrs((global::go.log.slog_package.Attr a) => {
+        r.Attrs([GoFunc("TestRecordAttrs.func1")] (global::go.log.slog_package.Attr a) => {
             Ꮡgot.ValueSlot = append(Ꮡgot.ValueSlot, a);
             return len(Ꮡgot.ValueSlot) < stop;
         });
@@ -85,14 +85,8 @@ public static void TestRecordSource(ж<testing.T> t) {
     }
 }
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string bugˢ => ref bugˢᵇ;
-private static readonly @string bugˢᵇ = "!BUG"u8;
-internal static ref readonly @string addAttrsUnsafelyCalledOnˢ => ref addAttrsUnsafelyCalledOnˢᵇ;
-private static readonly @string addAttrsUnsafelyCalledOnˢᵇ = "AddAttrs unsafely called on copy of Record made without using Record.Clone"u8;
-
 public static partial void TestAliasingAndClone(ж<testing.T> t) {
-    slice<global::go.log.slog_package.Attr> intAttrs(nint from, nint to) {
+    [GoFunc("TestAliasingAndClone.func1")] slice<global::go.log.slog_package.Attr> intAttrs(nint from, nint to) {
         slice<global::go.log.slog_package.Attr> @as = default;
         for (nint i = from; i < to; i++) {
             @as = append(@as, Int("k", i));
@@ -100,7 +94,7 @@ public static partial void TestAliasingAndClone(ж<testing.T> t) {
         return @as;
     }
 
-    void check(global::go.log.slog_package.Record r, slice<global::go.log.slog_package.Attr> want) {
+    [GoFunc("TestAliasingAndClone.func2")] void check(global::go.log.slog_package.Record r, slice<global::go.log.slog_package.Attr> want) {
         r = r.ΔClone();
         t.Helper();
         var got = attrsSlice(r);
@@ -123,17 +117,24 @@ public static partial void TestAliasingAndClone(ж<testing.T> t) {
     var r1AttrsBefore = attrsSlice(r1);
     r1.AddAttrs(Int("p", 0));
     r2.AddAttrs(Int("p", 1));
-    check(r1, append(slices.Clip<slice<global::go.log.slog_package.Attr>, global::go.log.slog_package.Attr>(r1AttrsBefore), Int("p", 0)));
+    var evalᴛ1 = slices.Clip<slice<global::go.log.slog_package.Attr>, global::go.log.slog_package.Attr>(r1AttrsBefore);
+    var evalᴛ2 = Int("p", 0);
+    check(r1, append(evalᴛ1, evalᴛ2));
     var r1Attrs = attrsSlice(r1);
-    check(r2, append(slices.Clip<slice<global::go.log.slog_package.Attr>, global::go.log.slog_package.Attr>(r1AttrsBefore),
-        go.log.slog_package.String(bugˢ, addAttrsUnsafelyCalledOnˢ), Int("p", 1)));
+    var evalᴛ3 = slices.Clip<slice<global::go.log.slog_package.Attr>, global::go.log.slog_package.Attr>(r1AttrsBefore);
+    var evalᴛ4 = go.log.slog_package.String(bugˢ, addAttrsUnsafelyCalledOnˢ);
+    var evalᴛ5 = Int("p", 1);
+    check(r2, append(evalᴛ3,
+        evalᴛ4, evalᴛ5));
 
     // Adding to a clone is fine.
     r2.AssignFrom(r1.Clone());
     check(r2, r1Attrs);
     r2.AddAttrs(Int("p", 2));
     check(r1, r1Attrs); // r1 is unchanged
-    check(r2, append(slices.Clip<slice<global::go.log.slog_package.Attr>, global::go.log.slog_package.Attr>(r1Attrs), Int("p", 2)));
+    var evalᴛ6 = slices.Clip<slice<global::go.log.slog_package.Attr>, global::go.log.slog_package.Attr>(r1Attrs);
+    var evalᴛ7 = Int("p", 2);
+    check(r2, append(evalᴛ6, evalᴛ7));
 }
 
 internal static global::go.log.slog_package.Record newRecordWithAttrs(slice<global::go.log.slog_package.Attr> @as) {
@@ -146,7 +147,7 @@ internal static slice<global::go.log.slog_package.Attr> attrsSlice(global::go.lo
     r = r.ΔClone();
 
     ref var s = ref heap<slice<global::go.log.slog_package.Attr>>(new slice<global::go.log.slog_package.Attr>(0, r.NumAttrs()), out var Ꮡs);
-    r.Attrs((global::go.log.slog_package.Attr a) => {
+    r.Attrs([GoFunc("attrsSlice.func1")] (global::go.log.slog_package.Attr a) => {
         Ꮡs.ValueSlot = append(Ꮡs.ValueSlot, a);
         return true;
     });
@@ -162,7 +163,7 @@ internal static bool attrsEqual(slice<global::go.log.slog_package.Attr> as1, sli
 public static void BenchmarkPC(ж<testing.B> b) {
     for (nint depthᴛ1 = 0; depthᴛ1 < 5; depthᴛ1++) {
         var depth = depthᴛ1;
-        b.Run(strconv.Itoa(depth), (ж<testing.B> bΔ1) => {
+        b.Run(strconv.Itoa(depth), [GoFunc("BenchmarkPC.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             uintptr x = default;
             for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -184,7 +185,7 @@ public static void BenchmarkRecord(ж<testing.B> Ꮡb) {
         for (nint j = 0; j < nAttrs; j++) {
             r.AddAttrs(Int("k", j));
         }
-        r.Attrs((global::go.log.slog_package.Attr bΔ1) => {
+        r.Attrs([GoFunc("BenchmarkRecord.func1")] (global::go.log.slog_package.Attr bΔ1) => {
             Ꮡa.Value = bΔ1;
             return true;
         });

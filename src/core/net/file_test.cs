@@ -11,7 +11,6 @@ using testing = testing_package;
 using MethodImplAttribute = global::System.Runtime.CompilerServices.MethodImplAttribute;
 using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOptions;
 using static go.net_package;
-using time = time_package;
 
 partial class net_internal_test_package {
 
@@ -43,116 +42,105 @@ public static void TestFileConn(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.network, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                if (!testableNetwork(ttʗ1.network)) {
-                    tΔ1.Skipf("skipping %s test", ttʗ1.network);
-                }
+        t.Run(tt.network, [GoFunc("TestFileConn.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            if (!testableNetwork(ttʗ1.network)) {
+                tΔ1.Skipf("skipping %s test", ttʗ1.network);
+            }
 
-                @string network = default;
-                @string address = default;
-                var exprᴛ2 = ttʗ1.network;
-                switch (ᐧ) {
-                case {} when exprᴛ2 == "udp"u8: {
-                    var c = newLocalPacketListener(new net_test_package.testing_TжTB(tΔ1), ttʗ1.network);
-                    var cʗ1 = c;
-                    defer(() => cʗ1.Close(), ref ᒐ);
-                    network = c.LocalAddr().Network();
-                    address = c.LocalAddr().String();
-                    break;
-                }
-                default: {
-                    var handler = (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => {
-                        GoFrame ᒐ = default;
-                        try {
-                            var (c, errΔ3) = ln.Accept();
-                            if (errΔ3 != nil) {
-                                return;
-                            }
-                            var cʗ2 = c;
-                            defer(() => cʗ2.Close(), ref ᒐ);
-                            array<byte> b = new(1);
-                            c.Read(b[..]);
-                        }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    };
-                    var ls = newLocalServer(new net_test_package.testing_TжTB(tΔ1), ttʗ1.network);
-                    var lsʗ1 = ls;
-                    defer(() => lsʗ1.teardown(), ref ᒐ);
-                    var errΔ4 = ls.buildup(handler); if (errΔ4 != nil) {
-                        tΔ1.Fatal(errΔ4);
+            @string network = default, address = default;
+            var exprᴛ2 = ttʗ1.network;
+            switch (ᐧ) {
+            case {} when exprᴛ2 == "udp"u8: {
+                var c = newLocalPacketListener(new net_test_package.testing_TжTB(tΔ1), ttʗ1.network);
+                var cʗ1 = c;
+                defer(() => cʗ1.Close(), ref ᒐ);
+                network = c.LocalAddr().Network();
+                address = c.LocalAddr().String();
+                break;
+            }
+            default: {
+                var handler = [GoFunc("TestFileConn.func1.1")] (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => { GoFrame ᒐ = default; try {
+                    var (c, errΔ3) = ln.Accept();
+                    if (errΔ3 != nil) {
+                        return;
                     }
-                    network = ls.Listener.Addr().Network();
-                    address = ls.Listener.Addr().String();
-                    break;
-                }}
+                    var cʗ2 = c;
+                    defer(() => cʗ2.Close(), ref ᒐ);
+                    array<byte> b = new(1);
+                    c.Read(b[..]);
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
+                var ls = newLocalServer(new net_test_package.testing_TжTB(tΔ1), ttʗ1.network);
+                var lsʗ1 = ls;
+                defer(() => lsʗ1.teardown(), ref ᒐ);
+                var errΔ4 = ls.buildup(handler); if (errΔ4 != nil) {
+                    tΔ1.Fatal(errΔ4);
+                }
+                network = ls.Listener.Addr().Network();
+                address = ls.Listener.Addr().String();
+                break;
+            }}
 
-                var (c1, err) = Dial(network, address);
-                if (err != nil) {
-                    var perr = parseDialError(err); if (perr != nil) {
+            var (c1, err) = Dial(network, address);
+            if (err != nil) {
+                var perr = parseDialError(err); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Fatal(err);
+            }
+            var addr = c1.LocalAddr();
+
+            ж<Δos.File> f = default;
+            switch (c1.type()) {
+            case ж<global::go.net_package.TCPConn> c1Δ1: {
+                (f, err) = c1Δ1.of(global::go.net_package.TCPConn.Ꮡconn).File();
+                break;
+            }
+            case ж<global::go.net_package.UDPConn> c1Δ1: {
+                (f, err) = c1Δ1.of(global::go.net_package.UDPConn.Ꮡconn).File();
+                break;
+            }
+            case ж<global::go.net_package.UnixConn> c1Δ1: {
+                (f, err) = c1Δ1.of(global::go.net_package.UnixConn.Ꮡconn).File();
+                break;
+            }}
+            var errΔ1 = c1.Close(); if (errΔ1 != nil) {
+                var perr = parseCloseError(errΔ1, false); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Error(errΔ1);
+            }
+            if (err != nil) {
+                var perr = parseCommonError(err); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Fatal(err);
+            }
+
+            (var c2, err) = FileConn(f);
+            var errΔ2 = f.Close(); if (errΔ2 != nil) {
+                tΔ1.Error(errΔ2);
+            }
+            if (err != nil) {
+                var perr = parseCommonError(err); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Fatal(err);
+            }
+            var c2ʗ1 = c2;
+            defer(() => c2ʗ1.Close(), ref ᒐ);
+
+            {
+                var (_, errΔ3) = c2.Write(slice<byte>("FILECONN TEST"u8)); if (errΔ3 != nil) {
+                    var perr = parseWriteError(errΔ3); if (perr != nil) {
                         tΔ1.Error(perr);
                     }
-                    tΔ1.Fatal(err);
-                }
-                var addr = c1.LocalAddr();
-
-                ж<Δos.File> f = default;
-                switch (c1.type()) {
-                case ж<global::go.net_package.TCPConn> c1Δ1: {
-                    (f, err) = c1Δ1.of(global::go.net_package.TCPConn.Ꮡconn).File();
-                    break;
-                }
-                case ж<global::go.net_package.UDPConn> c1Δ1: {
-                    (f, err) = c1Δ1.of(global::go.net_package.UDPConn.Ꮡconn).File();
-                    break;
-                }
-                case ж<global::go.net_package.UnixConn> c1Δ1: {
-                    (f, err) = c1Δ1.of(global::go.net_package.UnixConn.Ꮡconn).File();
-                    break;
-                }}
-                var errΔ1 = c1.Close(); if (errΔ1 != nil) {
-                    var perr = parseCloseError(errΔ1, false); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Error(errΔ1);
-                }
-                if (err != nil) {
-                    var perr = parseCommonError(err); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Fatal(err);
-                }
-
-                (var c2, err) = FileConn(f);
-                var errΔ2 = f.Close(); if (errΔ2 != nil) {
-                    tΔ1.Error(errΔ2);
-                }
-                if (err != nil) {
-                    var perr = parseCommonError(err); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Fatal(err);
-                }
-                var c2ʗ1 = c2;
-                defer(() => c2ʗ1.Close(), ref ᒐ);
-
-                {
-                    var (_, errΔ3) = c2.Write(slice<byte>("FILECONN TEST"u8)); if (errΔ3 != nil) {
-                        var perr = parseWriteError(errΔ3); if (perr != nil) {
-                            tΔ1.Error(perr);
-                        }
-                        tΔ1.Fatal(errΔ3);
-                    }
-                }
-                if (!reflect.DeepEqual(c2.LocalAddr(), addr)) {
-                    tΔ1.Fatalf("got %#v; want %#v", c2.LocalAddr(), addr);
+                    tΔ1.Fatal(errΔ3);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            if (!reflect.DeepEqual(c2.LocalAddr(), addr)) {
+                tΔ1.Fatalf("got %#v; want %#v", c2.LocalAddr(), addr);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -175,102 +163,93 @@ public static void TestFileListener(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.network, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                if (!testableNetwork(ttʗ1.network)) {
-                    tΔ1.Skipf("skipping %s test", ttʗ1.network);
-                }
-
-                var ln1 = newLocalListener(new net_test_package.testing_TжTB(tΔ1), ttʗ1.network);
-                var exprᴛ2 = ttʗ1.network;
-                switch (ᐧ) {
-                case {} when exprᴛ2 == "unix"u8 || exprᴛ2 == "unixpacket"u8: {
-                    defer(Δos.Remove, ln1.Addr().String(), ref ᒐ);
-                    break;
-                }}
-                var addr = ln1.Addr();
-
-                ж<Δos.File> f = default;
-                error err = default;
-                switch (ln1.type()) {
-                case ж<global::go.net_package.TCPListener> ln1Δ1: {
-                    (f, err) = ln1Δ1.File();
-                    break;
-                }
-                case ж<global::go.net_package.UnixListener> ln1Δ1: {
-                    (f, err) = ln1Δ1.File();
-                    break;
-                }}
-                var exprᴛ3 = ttʗ1.network;
-                switch (ᐧ) {
-                case {} when exprᴛ3 == "unix"u8 || exprᴛ3 == "unixpacket"u8: {
-                    var ln1ʗ1 = ln1;
-                    defer(() => ln1ʗ1.Close(), ref ᒐ); // UnixListener.Close calls syscall.Unlink internally
-                    break;
-                }
-                default: {
-                    var errΔ2 = ln1.Close(); if (errΔ2 != nil) {
-                        tΔ1.Error(errΔ2);
-                    }
-                    break;
-                }}
-                if (err != nil) {
-                    var perr = parseCommonError(err); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Fatal(err);
-                }
-
-                (var ln2, err) = FileListener(f);
-                var errΔ3 = f.Close(); if (errΔ3 != nil) {
-                    tΔ1.Error(errΔ3);
-                }
-                if (err != nil) {
-                    var perr = parseCommonError(err); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Fatal(err);
-                }
-                var ln2ʗ1 = ln2;
-                defer(() => ln2ʗ1.Close(), ref ᒐ);
-
-                ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-                Ꮡwg.Add(1);
-                var ln2ʗ2 = ln2;
-                goǃ(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(Ꮡwg.Done, ref ᒐ);
-                        var (cΔ1, errΔ4) = Dial(ln2ʗ2.Addr().Network(), ln2ʗ2.Addr().String());
-                        if (errΔ4 != nil) {
-                            var perr = parseDialError(errΔ4); if (perr != nil) {
-                                tΔ1.Error(perr);
-                            }
-                            tΔ1.Error(errΔ4);
-                            return;
-                        }
-                        cΔ1.Close();
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-                (var c, err) = ln2.Accept();
-                if (err != nil) {
-                    var perr = parseAcceptError(err); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Fatal(err);
-                }
-                c.Close();
-                Ꮡwg.Wait();
-                if (!reflect.DeepEqual(ln2.Addr(), addr)) {
-                    tΔ1.Fatalf("got %#v; want %#v", ln2.Addr(), addr);
-                }
+        t.Run(tt.network, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestFileListener.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            if (!testableNetwork(ttʗ1.network)) {
+                tΔ1.Skipf("skipping %s test", ttʗ1.network);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+
+            var ln1 = newLocalListener(new net_test_package.testing_TжTB(tΔ1), ttʗ1.network);
+            var exprᴛ2 = ttʗ1.network;
+            switch (ᐧ) {
+            case {} when exprᴛ2 == "unix"u8 || exprᴛ2 == "unixpacket"u8: {
+                defer(Δos.Remove, ln1.Addr().String(), ref ᒐ);
+                break;
+            }}
+            var addr = ln1.Addr();
+
+            ж<Δos.File> f = default;
+            error err = default;
+            switch (ln1.type()) {
+            case ж<global::go.net_package.TCPListener> ln1Δ1: {
+                (f, err) = ln1Δ1.File();
+                break;
+            }
+            case ж<global::go.net_package.UnixListener> ln1Δ1: {
+                (f, err) = ln1Δ1.File();
+                break;
+            }}
+            var exprᴛ3 = ttʗ1.network;
+            switch (ᐧ) {
+            case {} when exprᴛ3 == "unix"u8 || exprᴛ3 == "unixpacket"u8: {
+                var ln1ʗ1 = ln1;
+                defer(() => ln1ʗ1.Close(), ref ᒐ); // UnixListener.Close calls syscall.Unlink internally
+                break;
+            }
+            default: {
+                var errΔ2 = ln1.Close(); if (errΔ2 != nil) {
+                    tΔ1.Error(errΔ2);
+                }
+                break;
+            }}
+            if (err != nil) {
+                var perr = parseCommonError(err); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Fatal(err);
+            }
+
+            (var ln2, err) = FileListener(f);
+            var errΔ3 = f.Close(); if (errΔ3 != nil) {
+                tΔ1.Error(errΔ3);
+            }
+            if (err != nil) {
+                var perr = parseCommonError(err); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Fatal(err);
+            }
+            var ln2ʗ1 = ln2;
+            defer(() => ln2ʗ1.Close(), ref ᒐ);
+
+            ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+            Ꮡwg.Add(1);
+            var ln2ʗ2 = ln2;
+            goǃ([GoFunc("TestFileListener.func1.1")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                var (cΔ1, errΔ4) = Dial(ln2ʗ2.Addr().Network(), ln2ʗ2.Addr().String());
+                if (errΔ4 != nil) {
+                    var perr = parseDialError(errΔ4); if (perr != nil) {
+                        tΔ1.Error(perr);
+                    }
+                    tΔ1.Error(errΔ4);
+                    return;
+                }
+                cΔ1.Close();
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+            (var c, err) = ln2.Accept();
+            if (err != nil) {
+                var perr = parseAcceptError(err); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Fatal(err);
+            }
+            c.Close();
+            Ꮡwg.Wait();
+            if (!reflect.DeepEqual(ln2.Addr(), addr)) {
+                var evalᴛ1 = ln2.Addr();
+                tΔ1.Fatalf("got %#v; want %#v", evalᴛ1, addr);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -292,72 +271,67 @@ public static void TestFilePacketConn(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.network, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                if (!testableNetwork(ttʗ1.network)) {
-                    tΔ1.Skipf("skipping %s test", ttʗ1.network);
-                }
-
-                var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(tΔ1), ttʗ1.network);
-                var exprᴛ2 = ttʗ1.network;
-                switch (ᐧ) {
-                case {} when exprᴛ2 == "unixgram"u8: {
-                    defer(Δos.Remove, c1.LocalAddr().String(), ref ᒐ);
-                    break;
-                }}
-                var addr = c1.LocalAddr();
-
-                ж<Δos.File> f = default;
-                error err = default;
-                switch (c1.type()) {
-                case ж<global::go.net_package.UDPConn> c1Δ1: {
-                    (f, err) = c1Δ1.of(global::go.net_package.UDPConn.Ꮡconn).File();
-                    break;
-                }
-                case ж<global::go.net_package.UnixConn> c1Δ1: {
-                    (f, err) = c1Δ1.of(global::go.net_package.UnixConn.Ꮡconn).File();
-                    break;
-                }}
-                var errΔ1 = c1.Close(); if (errΔ1 != nil) {
-                    var perr = parseCloseError(errΔ1, false); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Error(errΔ1);
-                }
-                if (err != nil) {
-                    var perr = parseCommonError(err); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Fatal(err);
-                }
-
-                (var c2, err) = FilePacketConn(f);
-                var errΔ2 = f.Close(); if (errΔ2 != nil) {
-                    tΔ1.Error(errΔ2);
-                }
-                if (err != nil) {
-                    var perr = parseCommonError(err); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Fatal(err);
-                }
-                var c2ʗ1 = c2;
-                defer(() => c2ʗ1.Close(), ref ᒐ);
-
-                var (_, errΔ3) = c2.WriteTo(slice<byte>("FILEPACKETCONN TEST"u8), addr); if (errΔ3 != nil) {
-                    var perr = parseWriteError(errΔ3); if (perr != nil) {
-                        tΔ1.Error(perr);
-                    }
-                    tΔ1.Fatal(errΔ3);
-                }
-                if (!reflect.DeepEqual(c2.LocalAddr(), addr)) {
-                    tΔ1.Fatalf("got %#v; want %#v", c2.LocalAddr(), addr);
-                }
+        t.Run(tt.network, [GoFunc("TestFilePacketConn.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            if (!testableNetwork(ttʗ1.network)) {
+                tΔ1.Skipf("skipping %s test", ttʗ1.network);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+
+            var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(tΔ1), ttʗ1.network);
+            var exprᴛ2 = ttʗ1.network;
+            switch (ᐧ) {
+            case {} when exprᴛ2 == "unixgram"u8: {
+                defer(Δos.Remove, c1.LocalAddr().String(), ref ᒐ);
+                break;
+            }}
+            var addr = c1.LocalAddr();
+
+            ж<Δos.File> f = default;
+            error err = default;
+            switch (c1.type()) {
+            case ж<global::go.net_package.UDPConn> c1Δ1: {
+                (f, err) = c1Δ1.of(global::go.net_package.UDPConn.Ꮡconn).File();
+                break;
+            }
+            case ж<global::go.net_package.UnixConn> c1Δ1: {
+                (f, err) = c1Δ1.of(global::go.net_package.UnixConn.Ꮡconn).File();
+                break;
+            }}
+            var errΔ1 = c1.Close(); if (errΔ1 != nil) {
+                var perr = parseCloseError(errΔ1, false); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Error(errΔ1);
+            }
+            if (err != nil) {
+                var perr = parseCommonError(err); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Fatal(err);
+            }
+
+            (var c2, err) = FilePacketConn(f);
+            var errΔ2 = f.Close(); if (errΔ2 != nil) {
+                tΔ1.Error(errΔ2);
+            }
+            if (err != nil) {
+                var perr = parseCommonError(err); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Fatal(err);
+            }
+            var c2ʗ1 = c2;
+            defer(() => c2ʗ1.Close(), ref ᒐ);
+
+            var (_, errΔ3) = c2.WriteTo(slice<byte>("FILEPACKETCONN TEST"u8), addr); if (errΔ3 != nil) {
+                var perr = parseWriteError(errΔ3); if (perr != nil) {
+                    tΔ1.Error(perr);
+                }
+                tΔ1.Fatal(errΔ3);
+            }
+            if (!reflect.DeepEqual(c2.LocalAddr(), addr)) {
+                tΔ1.Fatalf("got %#v; want %#v", c2.LocalAddr(), addr);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -365,82 +339,62 @@ public static void TestFilePacketConn(ж<testing.T> t) {
 internal static readonly object tcpNotSupportedˢ = (@string)"tcp not supported"u8;
 
 // Issue 24483.
-public static partial void TestFileCloseRace(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8 || exprᴛ1 == "js"u8 || exprᴛ1 == "wasip1"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
-        if (!testableNetwork(tcpˢ)) {
-            t.Skip(tcpNotSupportedˢ);
+public static partial void TestFileCloseRace(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8 || exprᴛ1 == "js"u8 || exprᴛ1 == "wasip1"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
+    if (!testableNetwork(tcpˢ)) {
+        t.Skip(tcpNotSupportedˢ);
+    }
+
+    var handler = [GoFunc("TestFileCloseRace.func1")] (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => { GoFrame ᒐ = default; try {
+        var (c, err) = ln.Accept();
+        if (err != nil) {
+            return;
         }
+        var cʗ1 = c;
+        defer(() => cʗ1.Close(), ref ᒐ);
+        array<byte> b = new(1);
+        c.Read(b[..]);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 
-        var handler = (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => {
-            GoFrame ᒐ = default;
-            try {
-                var (c, err) = ln.Accept();
-                if (err != nil) {
-                    return;
-                }
-                var cʗ1 = c;
-                defer(() => cʗ1.Close(), ref ᒐ);
-                array<byte> b = new(1);
-                c.Read(b[..]);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        };
-
-        var ls = newLocalServer(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lsʗ1 = ls;
-        defer(() => lsʗ1.teardown(), ref ᒐ);
-        {
-            var err = ls.buildup(handler); if (err != nil) {
-                t.Fatal(err);
-            }
-        }
-
-        const nint tries = 100;
-        for (nint i = 0; i < tries; i++) {
-            var (c1, err) = Dial(ls.Listener.Addr().Network(), ls.Listener.Addr().String());
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            var tc = c1._<ж<global::go.net_package.TCPConn>>();
-
-            ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-            Ꮡwg.Add(2);
-            var tcʗ1 = tc;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    var (f, errΔ1) = tcʗ1.of(global::go.net_package.TCPConn.Ꮡconn).File();
-                    if (errΔ1 == nil) {
-                        f.Close();
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-            var c1ʗ1 = c1;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    c1ʗ1.Close();
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-            Ꮡwg.Wait();
+    var ls = newLocalServer(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lsʗ1 = ls;
+    defer(() => lsʗ1.teardown(), ref ᒐ);
+    {
+        var err = ls.buildup(handler); if (err != nil) {
+            t.Fatal(err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    const nint tries = 100;
+    for (nint i = 0; i < tries; i++) {
+        var (c1, err) = Dial(ls.Listener.Addr().Network(), ls.Listener.Addr().String());
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        var tc = c1._<ж<global::go.net_package.TCPConn>>();
+
+        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+        Ꮡwg.Add(2);
+        var tcʗ1 = tc;
+        goǃ([GoFunc("TestFileCloseRace.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var (f, errΔ1) = tcʗ1.of(global::go.net_package.TCPConn.Ꮡconn).File();
+            if (errΔ1 == nil) {
+                f.Close();
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        var c1ʗ1 = c1;
+        goǃ([GoFunc("TestFileCloseRace.func3")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            c1ʗ1.Close();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        Ꮡwg.Wait();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end net_internal_test_package

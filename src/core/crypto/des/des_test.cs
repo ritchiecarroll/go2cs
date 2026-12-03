@@ -1281,7 +1281,7 @@ public static void TestWeakKeys(ж<testing.T> t) {
 
 
         var ttʗ1 = tt;
-        Func<slice<byte>, slice<byte>> encrypt = (slice<byte> @in) => {
+        Func<slice<byte>, slice<byte>> encrypt = [GoFunc("TestWeakKeys.func1")] (slice<byte> @in) => {
             slice<byte> @out = default;
             var c = newCipher(ttʗ1.key);
             @out = new slice<byte>(len(@in));
@@ -1303,7 +1303,7 @@ public static void TestWeakKeys(ж<testing.T> t) {
 // Use the known semi-weak key pairs to test DES implementation
 public static void TestSemiWeakKeyPairs(ж<testing.T> t) {
     foreach (var (i, tt) in range(semiWeakKeyTests)) {
-        Func<slice<byte>, slice<byte>, slice<byte>> encrypt = (slice<byte> key, slice<byte> @in) => {
+        Func<slice<byte>, slice<byte>, slice<byte>> encrypt = [GoFunc("TestSemiWeakKeyPairs.func1")] (slice<byte> key, slice<byte> @in) => {
             slice<byte> @out = default;
             var c = newCipher(key);
             @out = new slice<byte>(len(@in));
@@ -1524,12 +1524,12 @@ private static readonly @string tripleDESˢᵇ = "TripleDES"u8;
 
 // Test DES against the general cipher.Block interface tester
 public static void TestDESBlock(ж<testing.T> t) {
-    t.Run(desˢ, (ж<testing.T> tΔ1) => {
-        cryptotest.TestBlock(tΔ1, 8, new Func<slice<byte>, (cipher.Block, error)>(des.NewCipher));
+    t.Run(desˢ, [GoFunc("TestDESBlock.func1")] (ж<testing.T> tΔ1) => {
+        cryptotest.TestBlock(tΔ1, 8, new cryptotest.MakeBlock(des.NewCipher));
     });
 
-    t.Run(tripleDESˢ, (ж<testing.T> tΔ2) => {
-        cryptotest.TestBlock(tΔ2, 24, new Func<slice<byte>, (cipher.Block, error)>(des.NewTripleDESCipher));
+    t.Run(tripleDESˢ, [GoFunc("TestDESBlock.func2")] (ж<testing.T> tΔ2) => {
+        cryptotest.TestBlock(tΔ2, 24, new cryptotest.MakeBlock(des.NewTripleDESCipher));
     });
 }
 

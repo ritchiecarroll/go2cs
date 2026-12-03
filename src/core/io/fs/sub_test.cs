@@ -8,7 +8,6 @@ using static go.io.fs_package;
 using testing = testing_package;
 using fs = go.io.fs_package;
 using go.io;
-using static fs_test_package;
 
 partial class fs_test_package {
 
@@ -16,11 +15,7 @@ partial struct subOnly {
     /*embed*/ public go.io.fs_package.SubFS SubFS;
 }
 
-} partial class fs_testᴛsubOnly {
-
-internal static (fs.File, error) Open(this subOnly _, @string name) { return (default, ErrNotExist); }
-
-} partial class fs_test_package {
+internal static (fs.File, error) Open⁔(/*this*/ subOnly _, @string name) { return (default, ErrNotExist); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string goodbyeTxtˢ => ref goodbyeTxtˢᵇ;
@@ -35,7 +30,7 @@ private static readonly @string nonexistˢᵇ = "nonexist"u8;
 private static readonly object openNonexistSucceededˢ = (@string)"Open(nonexist): succeeded"u8;
 
 public static void TestSub(ж<testing.T> t) {
-    void check(@string desc, fs.FS subΔ1, error errΔ1) {
+    [GoFunc("TestSub.func1")] void check(@string desc, fs.FS subΔ1, error errΔ1) {
         t.Helper();
         if (errΔ1 != nil) {
             t.Errorf("Sub(sub): %v", errΔ1);

@@ -44,12 +44,12 @@ public static partial void TestWeakCertCache(ж<testing.T> t) {
         }
     }
 
-    void timeoutRefCheck(ж<testing.T> tΔ1, @string key, bool present) {
+    [GoFunc("TestWeakCertCache.func1")] void timeoutRefCheck(ж<testing.T> tΔ1, @string key, bool present) {
         tΔ1.Helper();
         var timeout = time.After((time.Duration)(4000000000L));
         for (;;) {
             var timeoutᴛ1 = timeout;
-            switch (trySelect(ᐸꟷ(timeoutᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(timeoutᴛ1, ꓸꓸꓸ))) {
             case 0 when timeoutᴛ1.ꟷᐳ(out _): {
                 tΔ1.Fatal(timedOutWaitingForˢ);
                 break;

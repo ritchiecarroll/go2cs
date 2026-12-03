@@ -136,11 +136,11 @@ public static void TestHasGoBuild(ж<testing.T> t) {
 
     var hasExec = false;
     var hasExecGo = false;
-    t.Run(mustHaveExecˢ, (ж<testing.T> tΔ1) => {
+    t.Run(mustHaveExecˢ, [GoFunc("TestHasGoBuild.func1")] (ж<testing.T> tΔ1) => {
         testenv.MustHaveExec(new testing_TжTB(tΔ1));
         hasExec = true;
     });
-    t.Run(mustHaveExecPathˢ, (ж<testing.T> tΔ2) => {
+    t.Run(mustHaveExecPathˢ, [GoFunc("TestHasGoBuild.func2")] (ж<testing.T> tΔ2) => {
         testenv.MustHaveExecPath(new testing_TжTB(tΔ2), "go");
         hasExecGo = true;
     });
@@ -165,7 +165,7 @@ public static void TestHasGoBuild(ж<testing.T> t) {
 
 public static void TestMustHaveExec(ж<testing.T> t) {
     var hasExec = false;
-    t.Run(mustHaveExecˢ, (ж<testing.T> tΔ1) => {
+    t.Run(mustHaveExecˢ, [GoFunc("TestMustHaveExec.func1")] (ж<testing.T> tΔ1) => {
         testenv.MustHaveExec(new testing_TжTB(tΔ1));
         tΔ1.Logf("MustHaveExec did not skip");
         hasExec = true;

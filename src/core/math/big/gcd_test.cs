@@ -30,10 +30,10 @@ internal static void runGCD(ж<testing.B> b, nuint aSize, nuint bSize) {
     if (isRaceBuilder && (aSize > 1000 || bSize > 1000)) {
         b.Skip(skippingOnRaceBuilderˢ);
     }
-    b.Run(withoutXYˢ, (ж<testing.B> bΔ1) => {
+    b.Run(withoutXYˢ, [GoFunc("runGCD.func1")] (ж<testing.B> bΔ1) => {
         runGCDExt(bΔ1, aSize, bSize, false);
     });
-    b.Run(withXYˢ, (ж<testing.B> bΔ2) => {
+    b.Run(withXYˢ, [GoFunc("runGCD.func2")] (ж<testing.B> bΔ2) => {
         runGCDExt(bΔ2, aSize, bSize, true);
     });
 }
@@ -45,8 +45,7 @@ internal static void runGCDExt(ж<testing.B> Ꮡb, nuint aSize, nuint bSize, boo
     ж<Δrand.Rand> r = Δrand.New(Δrand.NewSource(1234));
     var aa = randInt(r, aSize);
     var bb = randInt(r, bSize);
-    ж<global::go.math.big_package.Int> x = default;
-    ж<global::go.math.big_package.Int> y = default;
+    ж<global::go.math.big_package.Int> x = default, y = default;
     if (calcXY) {
         x = @new<global::go.math.big_package.Int>();
         y = @new<global::go.math.big_package.Int>();

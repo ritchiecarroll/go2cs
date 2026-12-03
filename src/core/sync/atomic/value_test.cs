@@ -73,49 +73,34 @@ public static void TestValuePanic(ж<testing.T> t) {
     @string nilErr = nilErrᶜ;
     @string badErr = badErrᶜ;
     ref var v = ref heap(new atomic.Value(), out var Ꮡv);
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var err = recover();
-                if (!AreEqual(err, nilErr)) {
-                    t.Fatalf("inconsistent store panic: got '%v', want '%v'", err, nilErr);
-                }
-            }, ref ᒐ);
-            Ꮡv.Store(default);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestValuePanic.func1")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestValuePanic.func1.1")] () => {
+            var err = recover();
+            if (!AreEqual(err, nilErr)) {
+                t.Fatalf("inconsistent store panic: got '%v', want '%v'", err, nilErr);
+            }
+        }, ref ᒐ);
+        Ꮡv.Store(default);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     Ꮡv.Store((nint)42);
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var err = recover();
-                if (!AreEqual(err, badErr)) {
-                    t.Fatalf("inconsistent store panic: got '%v', want '%v'", err, badErr);
-                }
-            }, ref ᒐ);
-            Ꮡv.Store(fooˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
-    func(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                var err = recover();
-                if (!AreEqual(err, nilErr)) {
-                    t.Fatalf("inconsistent store panic: got '%v', want '%v'", err, nilErr);
-                }
-            }, ref ᒐ);
-            Ꮡv.Store(default);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })();
+    func([GoFunc("TestValuePanic.func2")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestValuePanic.func2.1")] () => {
+            var err = recover();
+            if (!AreEqual(err, badErr)) {
+                t.Fatalf("inconsistent store panic: got '%v', want '%v'", err, badErr);
+            }
+        }, ref ᒐ);
+        Ꮡv.Store(fooˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
+    func([GoFunc("TestValuePanic.func3")] () => { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestValuePanic.func3.1")] () => {
+            var err = recover();
+            if (!AreEqual(err, nilErr)) {
+                t.Fatalf("inconsistent store panic: got '%v', want '%v'", err, nilErr);
+            }
+        }, ref ᒐ);
+        Ꮡv.Store(default);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }
 
 public static partial void TestValueConcurrent(ж<testing.T> t) {
@@ -137,12 +122,14 @@ public static partial void TestValueConcurrent(ж<testing.T> t) {
         for (nint i = 0; i < p; i++) {
             var doneʗ1 = done;
             var testʗ1 = test;
-            goǃ(() => {
+            goǃ([GoFunc("TestValueConcurrent.func1")] () => {
                 var r = rand.New(rand.NewSource(rand.Int63()));
                 var expected = true;
 loop:
                 for (nint j = 0; j < N; j++) {
-                    var x = testʗ1[r.Intn(len(testʗ1))];
+                    var evalᴛ1 = len(testʗ1);
+                    var evalᴛ2 = r.Intn(evalᴛ1);
+                    var x = testʗ1[evalᴛ2];
                     Ꮡv.Store(x);
                     x = Ꮡv.Load();
                     foreach (var (_, x1) in range(testʗ1)) {
@@ -170,7 +157,7 @@ break_loop:;
 public static void BenchmarkValueRead(ж<testing.B> b) {
     ref var v = ref heap(new atomic.Value(), out var Ꮡv);
     Ꮡv.Store(@new<nint>());
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkValueRead.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             var x = Ꮡv.Load()._<ж<nint>>();
             if (x.Value != 0) {
@@ -200,40 +187,35 @@ public static void TestValue_Swap(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(strconv.Itoa(i), (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                ref var v = ref heap(new atomic.Value(), out var Ꮡv);
-                if (ttʗ1.init != nil) {
-                    Ꮡv.Store(ttʗ1.init);
+        t.Run(strconv.Itoa(i), [GoFunc("TestValue_Swap.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            ref var v = ref heap(new atomic.Value(), out var Ꮡv);
+            if (ttʗ1.init != nil) {
+                Ꮡv.Store(ttʗ1.init);
+            }
+            var ttʗ2 = ttʗ1;
+            defer([GoFunc("TestValue_Swap.func1.1")] () => {
+                var err = recover();
+                switch (ᐧ) {
+                case {} when ttʗ2.err == nil && err != nil: {
+                    tΔ1.Errorf("should not panic, got %v", err);
+                    break;
                 }
-                var ttʗ2 = ttʗ1;
-                defer(() => {
-                    var err = recover();
-                    switch (ᐧ) {
-                    case {} when ttʗ2.err == nil && err != nil: {
-                        tΔ1.Errorf("should not panic, got %v", err);
-                        break;
-                    }
-                    case {} when ttʗ2.err != nil && err == nil: {
-                        tΔ1.Errorf("should panic %v, got <nil>", ttʗ2.err);
-                        break;
-                    }}
-                }, ref ᒐ);
-                {
-                    var got = Ꮡv.Swap(ttʗ1.@new); if (!AreEqual(got, ttʗ1.want)) {
-                        tΔ1.Errorf("got %v, want %v", got, ttʗ1.want);
-                    }
-                }
-                {
-                    var got = Ꮡv.Load(); if (!AreEqual(got, ttʗ1.@new)) {
-                        tΔ1.Errorf("got %v, want %v", got, ttʗ1.@new);
-                    }
+                case {} when ttʗ2.err != nil && err == nil: {
+                    tΔ1.Errorf("should panic %v, got <nil>", ttʗ2.err);
+                    break;
+                }}
+            }, ref ᒐ);
+            {
+                var got = Ꮡv.Swap(ttʗ1.@new); if (!AreEqual(got, ttʗ1.want)) {
+                    tΔ1.Errorf("got %v, want %v", got, ttʗ1.want);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            {
+                var got = Ꮡv.Load(); if (!AreEqual(got, ttʗ1.@new)) {
+                    tΔ1.Errorf("got %v, want %v", got, ttʗ1.@new);
+                }
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -241,8 +223,7 @@ public static partial void TestValueSwapConcurrent(ж<testing.T> t) {
     ref var v = ref heap(new atomic.Value(), out var Ꮡv);
     ref var count = ref heap(new uint64(), out var Ꮡcount);
     ref var g = ref heap(new sync.WaitGroup(), out var Ꮡg);
-    uint64 m = 10000;
-    uint64 n = 10000;
+    uint64 m = 10000, n = 10000;
     if (testing.Short()) {
         m = 1000;
         n = 1000;
@@ -250,7 +231,7 @@ public static partial void TestValueSwapConcurrent(ж<testing.T> t) {
     for (var iᴛ1 = (uint64)0; iᴛ1 < m * n; iᴛ1 += n) {
         var i = iᴛ1;
         Ꮡg.Add(1);
-        goǃ(() => {
+        goǃ([GoFunc("TestValueSwapConcurrent.func1")] () => {
             uint64 c = default;
             for (var @new = i; @new < i + n; @new++) {
                 var old = Ꮡv.Swap(@new); if (old != nil) {
@@ -262,7 +243,8 @@ public static partial void TestValueSwapConcurrent(ж<testing.T> t) {
         });
     }
     Ꮡg.Wait();
-    var (want, got) = ((m * n - 1) * (m * n) / 2, count + Ꮡv.Load()._<uint64>()); if (got != want) {
+    var evalᴛ1 = Ꮡv.Load();
+    var (want, got) = ((m * n - 1) * (m * n) / 2, count + evalᴛ1._<uint64>()); if (got != want) {
         t.Errorf("sum from 0 to %d was %d, want %v", m * n - 1, got, want);
     }
 }
@@ -298,33 +280,28 @@ public static void TestValue_CompareAndSwap(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(strconv.Itoa(i), (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                ref var v = ref heap(new atomic.Value(), out var Ꮡv);
-                if (ttʗ1.init != nil) {
-                    Ꮡv.Store(ttʗ1.init);
-                }
-                var ttʗ2 = ttʗ1;
-                defer(() => {
-                    var err = recover();
-                    switch (ᐧ) {
-                    case {} when ttʗ2.err == nil && err != nil: {
-                        tΔ1.Errorf("got %v, wanted no panic", err);
-                        break;
-                    }
-                    case {} when ttʗ2.err != nil && err == nil: {
-                        tΔ1.Errorf("did not panic, want %v", ttʗ2.err);
-                        break;
-                    }}
-                }, ref ᒐ);
-                var got = Ꮡv.CompareAndSwap(ttʗ1.old, ttʗ1.@new); if (got != ttʗ1.want) {
-                    tΔ1.Errorf("got %v, want %v", got, ttʗ1.want);
-                }
+        t.Run(strconv.Itoa(i), [GoFunc("TestValue_CompareAndSwap.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            ref var v = ref heap(new atomic.Value(), out var Ꮡv);
+            if (ttʗ1.init != nil) {
+                Ꮡv.Store(ttʗ1.init);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var ttʗ2 = ttʗ1;
+            defer([GoFunc("TestValue_CompareAndSwap.func1.1")] () => {
+                var err = recover();
+                switch (ᐧ) {
+                case {} when ttʗ2.err == nil && err != nil: {
+                    tΔ1.Errorf("got %v, wanted no panic", err);
+                    break;
+                }
+                case {} when ttʗ2.err != nil && err == nil: {
+                    tΔ1.Errorf("did not panic, want %v", ttʗ2.err);
+                    break;
+                }}
+            }, ref ᒐ);
+            var got = Ꮡv.CompareAndSwap(ttʗ1.old, ttʗ1.@new); if (got != ttʗ1.want) {
+                tΔ1.Errorf("got %v, want %v", got, ttʗ1.want);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -341,7 +318,7 @@ public static partial void TestValueCompareAndSwapConcurrent(ж<testing.T> t) {
     for (nint iᴛ1 = 0; iᴛ1 < m; iᴛ1++) {
         var i = iᴛ1;
         Ꮡw.Add(1);
-        goǃ(() => {
+        goǃ([GoFunc("TestValueCompareAndSwapConcurrent.func1")] () => {
             for (nint j = i; j < m * n; runtime.Gosched()) {
                 if (Ꮡv.CompareAndSwap(j, j + 1)) {
                     j += m;

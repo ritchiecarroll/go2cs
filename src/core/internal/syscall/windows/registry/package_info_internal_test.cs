@@ -10,6 +10,9 @@
 using go;
 using static go.@internal.syscall.windows.registry_package;
 using static go.@internal.syscall.windows.registry_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -28,10 +31,13 @@ using static go.@internal.syscall.windows.registry_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/syscall/windows/registry/export_test.go", "export_test.cs", "AA0Sgg==")]
+[assembly: GoPositionMap("internal/syscall/windows/registry/export_test.go", "export_test.cs", "AAoSgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.syscall.windows;
+
+using static go.@internal.syscall.windows.registry_package;
+using static go.@internal.syscall.windows.registry_internal_test_package;
 
 [GoPackage("registry")]
 public static partial class registry_internal_test_package
@@ -69,5 +75,15 @@ public static partial class registry_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(global::go.@internal.syscall.windows.registry_package.Key)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class registry_internal_testᴛKey;
+[GoMethodHost(typeof(global::go.@internal.syscall.windows.registry_package.Key)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class registry_internal_testᴛKey;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class registry_internal_testᴛKey {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error SetValue(this global::go.@internal.syscall.windows.registry_package.Key k, @string name, uint32 valtype, slice<byte> data) => registry_internal_test_package.SetValue⁔(k, name, valtype, data);
+}
+// </MethodForwarders>

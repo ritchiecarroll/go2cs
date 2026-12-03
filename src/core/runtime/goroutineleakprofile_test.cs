@@ -11,7 +11,7 @@ using strings = strings_package;
 using testing = testing_package;
 using @internal;
 using static global::go.runtime_internal_test_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class runtime_test_package {
 
@@ -492,7 +492,7 @@ public static void TestGoroutineLeakProfile(ж<testing.T> t) {
     // makeAnyTest is a short-hand for creating test cases.
     // Each of the leaks in the list is identified by a regular expression.
     // If a leak is flaky, it is added to the flakyLeaks map.
-    TestGoroutineLeakProfile_testCase makeAnyTest(@string name, bool flaky, nint repetitions, params ꓸꓸꓸstring leaksʗp) {
+    [GoFunc("TestGoroutineLeakProfile.func1")] TestGoroutineLeakProfile_testCase makeAnyTest(@string name, bool flaky, nint repetitions, params ꓸꓸꓸstring leaksʗp) {
         var leaks = leaksʗp.sslice();
         var tc = new TestGoroutineLeakProfile_testCase(
             name: name,
@@ -515,8 +515,8 @@ public static void TestGoroutineLeakProfile(ж<testing.T> t) {
 
     // makeTest is a short-hand for creating non-flaky test cases.
     var makeAnyTestʗ1 = makeAnyTest;
-    TestGoroutineLeakProfile_testCase makeTest(@string name, params ꓸꓸꓸstring leaksʗp) {
-        var leaks = leaksʗp.sslice();
+    [GoFunc("TestGoroutineLeakProfile.func2")] TestGoroutineLeakProfile_testCase makeTest(@string name, params ꓸꓸꓸstring leaksʗp) {
+        var leaks = leaksʗp;
         var tcase = makeAnyTestʗ1(name, false, 2, leaks.ꓸꓸꓸ);
         tcase.simple = true;
         return tcase;
@@ -524,8 +524,8 @@ public static void TestGoroutineLeakProfile(ж<testing.T> t) {
 
     // makeFlakyTest is a short-hand for creating flaky test cases.
     var makeAnyTestʗ2 = makeAnyTest;
-    TestGoroutineLeakProfile_testCase makeFlakyTest(@string name, params ꓸꓸꓸstring leaksʗp) {
-        var leaks = leaksʗp.sslice();
+    [GoFunc("TestGoroutineLeakProfile.func3")] TestGoroutineLeakProfile_testCase makeFlakyTest(@string name, params ꓸꓸꓸstring leaksʗp) {
+        var leaks = leaksʗp.slice();
         if (testing.Short()) {
             return makeAnyTestʗ2(name, true, 2, leaks.ꓸꓸꓸ);
         }
@@ -556,7 +556,7 @@ public static void TestGoroutineLeakProfile(ж<testing.T> t) {
     // leaked() [wait reason]
     // leaked2() [wait reason]
     var goroutineHeaderʗ1 = goroutineHeader;
-    slice<@string> extractLeaks(@string output) {
+    [GoFunc("TestGoroutineLeakProfile.func4")] slice<@string> extractLeaks(@string output) {
         var leaksᴷ = new stackAppend<@string>(moves: true);
         var stacks = strings.Split(output, goroutineˢ);
         slice<@string> leaks = default;
@@ -598,7 +598,7 @@ public static void TestGoroutineLeakProfile(ж<testing.T> t) {
 
             leaks = append(leaksᴷ, leaks, funcName + " "u8 + waitReason);
         }
-        leaks = move2heap(leaksᴷ, leaks);
+        leaks = builtin.move2heap(leaksᴷ, leaks);
         return leaks;
     }
 
@@ -862,11 +862,12 @@ public static void TestGoroutineLeakProfile(ж<testing.T> t) {
     testCases = appendꓸꓸꓸ(testCases, patternTestCases);
 
     var extractLeaksʗ1 = extractLeaks;
-    void runTests(@string exepath, slice<TestGoroutineLeakProfile_testCase> testCasesΔ1) {
+    [GoFunc("TestGoroutineLeakProfile.func5")] void runTests(@string exepath, slice<TestGoroutineLeakProfile_testCase> testCasesΔ1) {
         // Build the test program once.
         var (exe, err) = buildTestProg(t, exepath);
         if (err != nil) {
-            t.Fatal(fmt.Sprintf("building testgoroutineleakprofile failed: %v"u8, err));
+            var evalᴛ1 = fmt.Sprintf("building testgoroutineleakprofile failed: %v"u8, err);
+            t.Fatal(evalᴛ1);
         }
 
         foreach (var (_, vᴛ1) in range(testCasesΔ1)) {
@@ -875,7 +876,7 @@ public static void TestGoroutineLeakProfile(ж<testing.T> t) {
 
             var extractLeaksʗ2 = extractLeaksʗ1;
             var tcaseʗ1 = tcase;
-            t.Run(tcase.name, (ж<testing.T> tΔ1) => {
+            t.Run(tcase.name, [GoFunc("TestGoroutineLeakProfile.func5.1")] (ж<testing.T> tΔ1) => {
                 var cmdEnvᴷ = new stackAppend<@string>();
                 var unexpectedLeaksᴷ = new stackAppend<@string>();
                 var missingLeakStrsᴷ = new stackAppend<@string>();

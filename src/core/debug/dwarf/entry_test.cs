@@ -66,32 +66,32 @@ private static readonly @string testdataLineGccZstdElfˢᵇ = "testdata/line-gcc
 
 public static void TestReaderSeek(ж<testing.T> t) {
     var want = slice<wantRange>([
-        new(0x40059d, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x40059d, 0x400601}.array()}.slice(), 2)),
-        new(0x400600, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x40059d, 0x400601}.array()}.slice(), 2)),
-        new(0x400601, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x400601, 0x400611}.array()}.slice(), 2)),
-        new(0x4005f0, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x40059d, 0x400601}.array()}.slice(), 2)), // loop test
+        new(0x40059d, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x40059d, 0x400601])}.slice(), 2)),
+        new(0x400600, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x40059d, 0x400601])}.slice(), 2)),
+        new(0x400601, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x400601, 0x400611])}.slice(), 2)),
+        new(0x4005f0, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x40059d, 0x400601])}.slice(), 2)), // loop test
         new(0x10, default),
         new(0x400611, default)
     ]);
     testRanges(t, testdataLineGccElfˢ, want);
 
     want = [
-        new(0x401122, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401122, 0x401166}.array()}.slice(), 2)),
-        new(0x401165, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401122, 0x401166}.array()}.slice(), 2)),
-        new(0x401166, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401166, 0x401179}.array()}.slice(), 2))
+        new(0x401122, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401122, 0x401166])}.slice(), 2)),
+        new(0x401165, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401122, 0x401166])}.slice(), 2)),
+        new(0x401166, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401166, 0x401179])}.slice(), 2))
     ];
     testRanges(t, testdataLineGccDwarf5Elfˢ, want);
 
     want = [
-        new(0x401130, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401130, 0x40117e}.array()}.slice(), 2)),
-        new(0x40117d, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401130, 0x40117e}.array()}.slice(), 2)),
+        new(0x401130, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401130, 0x40117e])}.slice(), 2)),
+        new(0x40117d, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401130, 0x40117e])}.slice(), 2)),
         new(0x40117e, default)
     ];
     testRanges(t, testdataLineClangDwarf5ˢ, want);
 
     want = [
-        new(0x401126, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401126, 0x40116a}.array()}.slice(), 2)),
-        new(0x40116a, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x40116a, 0x401180}.array()}.slice(), 2))
+        new(0x401126, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401126, 0x40116a])}.slice(), 2)),
+        new(0x40116a, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x40116a, 0x401180])}.slice(), 2))
     ];
     testRanges(t, testdataLineGccZstdElfˢ, want);
 }
@@ -102,10 +102,10 @@ private static readonly @string testdataRangesElfˢᵇ = "testdata/ranges.elf"u8
 
 public static void TestRangesSection(ж<testing.T> t) {
     var want = slice<wantRange>([
-        new(0x400500, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x400500, 0x400549}.array(), new uint64[]{0x400400, 0x400408}.array()}.slice(), 2)),
-        new(0x400400, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x400500, 0x400549}.array(), new uint64[]{0x400400, 0x400408}.array()}.slice(), 2)),
-        new(0x400548, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x400500, 0x400549}.array(), new uint64[]{0x400400, 0x400408}.array()}.slice(), 2)),
-        new(0x400407, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x400500, 0x400549}.array(), new uint64[]{0x400400, 0x400408}.array()}.slice(), 2)),
+        new(0x400500, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x400500, 0x400549]), array<uint64>([0x400400, 0x400408])}.slice(), 2)),
+        new(0x400400, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x400500, 0x400549]), array<uint64>([0x400400, 0x400408])}.slice(), 2)),
+        new(0x400548, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x400500, 0x400549]), array<uint64>([0x400400, 0x400408])}.slice(), 2)),
+        new(0x400407, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x400500, 0x400549]), array<uint64>([0x400400, 0x400408])}.slice(), 2)),
         new(0x400408, default),
         new(0x400449, default),
         new(0x4003ff, default)
@@ -119,12 +119,12 @@ private static readonly @string testdataRnglistxElfˢᵇ = "testdata/rnglistx.el
 
 public static void TestRangesRnglistx(ж<testing.T> t) {
     var want = slice<wantRange>([
-        new(0x401000, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401020, 0x40102c}.array(), new uint64[]{0x401000, 0x40101d}.array()}.slice(), 2)),
-        new(0x40101c, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401020, 0x40102c}.array(), new uint64[]{0x401000, 0x40101d}.array()}.slice(), 2)),
+        new(0x401000, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401020, 0x40102c]), array<uint64>([0x401000, 0x40101d])}.slice(), 2)),
+        new(0x40101c, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401020, 0x40102c]), array<uint64>([0x401000, 0x40101d])}.slice(), 2)),
         new(0x40101d, default),
         new(0x40101f, default),
-        new(0x401020, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401020, 0x40102c}.array(), new uint64[]{0x401000, 0x40101d}.array()}.slice(), 2)),
-        new(0x40102b, GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401020, 0x40102c}.array(), new uint64[]{0x401000, 0x40101d}.array()}.slice(), 2)),
+        new(0x401020, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401020, 0x40102c]), array<uint64>([0x401000, 0x40101d])}.slice(), 2)),
+        new(0x40102b, GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401020, 0x40102c]), array<uint64>([0x401000, 0x40101d])}.slice(), 2)),
         new(0x40102c, default)
     ]);
     testRanges(t, testdataRnglistxElfˢ, want);
@@ -173,34 +173,34 @@ public static void TestReaderRanges(ж<testing.T> t) {
         new(
             "testdata/line-gcc.elf",
             new TestReaderRanges_subprogramsᴛ1(new TestReaderRanges_subprograms[]{
-                new("f1", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x40059d, 0x4005e7}.array()}.slice(), 2)),
-                new("main", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x4005e7, 0x400601}.array()}.slice(), 2)),
-                new("f2", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x400601, 0x400611}.array()}.slice(), 2))
+                new("f1", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x40059d, 0x4005e7])}.slice(), 2)),
+                new("main", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x4005e7, 0x400601])}.slice(), 2)),
+                new("f2", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x400601, 0x400611])}.slice(), 2))
             }.slice())
         ),
         new(
             "testdata/line-gcc-dwarf5.elf",
             new TestReaderRanges_subprogramsᴛ1(new TestReaderRanges_subprograms[]{
-                new("main", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401147, 0x401166}.array()}.slice(), 2)),
-                new("f1", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401122, 0x401147}.array()}.slice(), 2)),
-                new("f2", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401166, 0x401179}.array()}.slice(), 2))
+                new("main", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401147, 0x401166])}.slice(), 2)),
+                new("f1", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401122, 0x401147])}.slice(), 2)),
+                new("f2", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401166, 0x401179])}.slice(), 2))
             }.slice())
         ),
         new(
             "testdata/line-clang-dwarf5.elf",
             new TestReaderRanges_subprogramsᴛ1(new TestReaderRanges_subprograms[]{
-                new("main", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401130, 0x401144}.array()}.slice(), 2)),
-                new("f1", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401150, 0x40117e}.array()}.slice(), 2)),
-                new("f2", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401180, 0x401197}.array()}.slice(), 2))
+                new("main", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401130, 0x401144])}.slice(), 2)),
+                new("f1", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401150, 0x40117e])}.slice(), 2)),
+                new("f2", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401180, 0x401197])}.slice(), 2))
             }.slice())
         ),
         new(
             "testdata/line-gcc-zstd.elf",
             new TestReaderRanges_subprogramsᴛ1(new TestReaderRanges_subprograms[]{
                 new("f2", default),
-                new("main", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x40114b, 0x40116a}.array()}.slice(), 2)),
-                new("f1", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x401126, 0x40114b}.array()}.slice(), 2)),
-                new("f2", GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x40116a, 0x401180}.array()}.slice(), 2))
+                new("main", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x40114b, 0x40116a])}.slice(), 2)),
+                new("f1", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x401126, 0x40114b])}.slice(), 2)),
+                new("f2", GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x40116a, 0x401180])}.slice(), 2))
             }.slice())
         )
     ]);
@@ -331,7 +331,7 @@ public static void TestUnitIteration(ж<testing.T> t) {
         t.Fatal(err);
     }
     foreach (var (_, @file) in range(files)) {
-        t.Run(@file, (ж<testing.T> tΔ1) => {
+        t.Run(@file, [GoFunc("TestUnitIteration.func1")] (ж<testing.T> tΔ1) => {
             var d = elfData(tΔ1, @file);
             array<slice<any>> units = new(2);
             foreach (var method in range(len(units))) {
@@ -485,13 +485,7 @@ public static void TestIssue51758(ж<testing.T> t) {
 }
 
 public static void TestIssue52045(ж<testing.T> t) {
-    slice<byte> abbrev = default;
-    slice<byte> aranges = default;
-    slice<byte> frame = default;
-    slice<byte> line = default;
-    slice<byte> pubnames = default;
-    slice<byte> ranges = default;
-    slice<byte> str = default;
+    slice<byte> abbrev = default, aranges = default, frame = default, line = default, pubnames = default, ranges = default, str = default;
     var info = slice<byte>([0x7, 0x0, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0]);
 
     // A hand-crafted input corresponding to a minimal-size

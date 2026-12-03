@@ -27,8 +27,8 @@ using rc4 = go.crypto.rc4_package;
 using rsa = go.crypto.rsa_package;
 using sha1 = go.crypto.sha1_package;
 using sha256 = go.crypto.sha256_package;
-// blank import: go.crypto.sha3_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.crypto.sha512_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "crypto/sha3" (init forced in ImportInitializers)
+// import _ "crypto/sha512" (init forced in ImportInitializers)
 using x509 = go.crypto.x509_package;
 using pem = encoding.pem_package;
 using fmt = fmt_package;
@@ -79,11 +79,11 @@ public static void TestFIPS140Only(ж<testing.T> t) {
         }
         return;
     }
-    t.Run(cryptocustomrand0ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(cryptocustomrand0ˢ, [GoFunc("TestFIPS140Only.func1")] (ж<testing.T> tΔ1) => {
         tΔ1.Setenv(godebugˢ, os.Getenv(godebugˢ) + ",cryptocustomrand=0"u8);
         testFIPS140Only(tΔ1);
     });
-    t.Run(cryptocustomrand1ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(cryptocustomrand1ˢ, [GoFunc("TestFIPS140Only.func2")] (ж<testing.T> tΔ2) => {
         tΔ2.Setenv(godebugˢ, os.Getenv(godebugˢ) + ",cryptocustomrand=1"u8);
         testFIPS140Only(tΔ2);
     });
@@ -130,360 +130,534 @@ internal static void testFIPS140Only(ж<testing.T> t) {
     cipher.NewCBCEncrypter(aesBlock, iv);
     var ivʗ1 = iv;
     var notAESBlockʗ1 = notAESBlock;
-    expectPanic(t, () => {
+    expectPanic(t, [GoFunc("testFIPS140Only.func1")] () => {
         cipher.NewCBCEncrypter(notAESBlockʗ1, ivʗ1);
     });
     cipher.NewCBCDecrypter(aesBlock, iv);
     var ivʗ2 = iv;
     var notAESBlockʗ2 = notAESBlock;
-    expectPanic(t, () => {
+    expectPanic(t, [GoFunc("testFIPS140Only.func2")] () => {
         cipher.NewCBCDecrypter(notAESBlockʗ2, ivʗ2);
     });
 
     var aesBlockʗ1 = aesBlock;
     var ivʗ3 = iv;
-    expectPanic(t, () => {
+    expectPanic(t, [GoFunc("testFIPS140Only.func3")] () => {
         cipher.NewCFBEncrypter(aesBlockʗ1, ivʗ3);
     });
     var aesBlockʗ2 = aesBlock;
     var ivʗ4 = iv;
-    expectPanic(t, () => {
+    expectPanic(t, [GoFunc("testFIPS140Only.func4")] () => {
         cipher.NewCFBDecrypter(aesBlockʗ2, ivʗ4);
     });
 
     cipher.NewCTR(aesBlock, iv);
     var ivʗ5 = iv;
     var notAESBlockʗ3 = notAESBlock;
-    expectPanic(t, () => {
+    expectPanic(t, [GoFunc("testFIPS140Only.func5")] () => {
         cipher.NewCTR(notAESBlockʗ3, ivʗ5);
     });
 
     var aesBlockʗ3 = aesBlock;
     var ivʗ6 = iv;
-    expectPanic(t, () => {
+    expectPanic(t, [GoFunc("testFIPS140Only.func6")] () => {
         cipher.NewOFB(aesBlockʗ3, ivʗ6);
     });
 
     var (ᴛ1, ᴛ2) = cipher.NewGCM(aesBlock);
-    expectErr(t, errRet2(ᴛ1, ᴛ2));
+    var evalᴛ1 = errRet2(ᴛ1, ᴛ2);
+    expectErr(t, evalᴛ1);
     var (ᴛ3, ᴛ4) = cipher.NewGCMWithNonceSize(aesBlock, 12);
-    expectErr(t, errRet2(ᴛ3, ᴛ4));
+    var evalᴛ2 = errRet2(ᴛ3, ᴛ4);
+    expectErr(t, evalᴛ2);
     var (ᴛ5, ᴛ6) = cipher.NewGCMWithTagSize(aesBlock, 12);
-    expectErr(t, errRet2(ᴛ5, ᴛ6));
+    var evalᴛ3 = errRet2(ᴛ5, ᴛ6);
+    expectErr(t, evalᴛ3);
     var (ᴛ7, ᴛ8) = cipher.NewGCMWithRandomNonce(aesBlock);
-    expectNoErr(t, errRet2(ᴛ7, ᴛ8));
+    var evalᴛ4 = errRet2(ᴛ7, ᴛ8);
+    expectNoErr(t, evalᴛ4);
 
-    var (ᴛ9, ᴛ10) = des.NewCipher(new slice<byte>(8));
-    expectErr(t, errRet2(ᴛ9, ᴛ10));
-    var (ᴛ11, ᴛ12) = des.NewTripleDESCipher(new slice<byte>(24));
-    expectErr(t, errRet2(ᴛ11, ᴛ12));
+    var evalᴛ5 = new slice<byte>(8);
+    var (ᴛ9, ᴛ10) = des.NewCipher(evalᴛ5);
+    var evalᴛ6 = errRet2(ᴛ9, ᴛ10);
+    expectErr(t, evalᴛ6);
+    var evalᴛ7 = new slice<byte>(24);
+    var (ᴛ11, ᴛ12) = des.NewTripleDESCipher(evalᴛ7);
+    var evalᴛ8 = errRet2(ᴛ11, ᴛ12);
+    expectErr(t, evalᴛ8);
 
-    var (ᴛ13, ᴛ14) = rc4.NewCipher(new slice<byte>(16));
-    expectErr(t, errRet2(ᴛ13, ᴛ14));
+    var evalᴛ9 = new slice<byte>(16);
+    var (ᴛ13, ᴛ14) = rc4.NewCipher(evalᴛ9);
+    var evalᴛ10 = errRet2(ᴛ13, ᴛ14);
+    expectErr(t, evalᴛ10);
 
-    var (ᴛ15, ᴛ16) = chacha20poly1305.New(new slice<byte>(chacha20poly1305.KeySize));
-    expectErr(t, errRet2(ᴛ15, ᴛ16));
-    var (ᴛ17, ᴛ18) = chacha20poly1305.NewX(new slice<byte>(chacha20poly1305.KeySize));
-    expectErr(t, errRet2(ᴛ17, ᴛ18));
+    var evalᴛ11 = new slice<byte>(chacha20poly1305.KeySize);
+    var (ᴛ15, ᴛ16) = chacha20poly1305.New(evalᴛ11);
+    var evalᴛ12 = errRet2(ᴛ15, ᴛ16);
+    expectErr(t, evalᴛ12);
+    var evalᴛ13 = new slice<byte>(chacha20poly1305.KeySize);
+    var (ᴛ17, ᴛ18) = chacha20poly1305.NewX(evalᴛ13);
+    var evalᴛ14 = errRet2(ᴛ17, ᴛ18);
+    expectErr(t, evalᴛ14);
 
-    expectPanic(t, () => {
+    expectPanic(t, [GoFunc("testFIPS140Only.func7")] () => {
         md5.New().Sum(default);
     });
-    var (ᴛ19, ᴛ20) = md5.New().Write(new slice<byte>(16));
-    expectErr(t, errRet2(ᴛ19, ᴛ20));
-    expectPanic(t, () => {
+    var evalᴛ15 = md5.New();
+    var evalᴛ16 = new slice<byte>(16);
+    var (ᴛ19, ᴛ20) = evalᴛ15.Write(evalᴛ16);
+    var evalᴛ17 = errRet2(ᴛ19, ᴛ20);
+    expectErr(t, evalᴛ17);
+    expectPanic(t, [GoFunc("testFIPS140Only.func8")] () => {
         md5.Sum(slice<byte>("foo"u8));
     });
 
-    expectPanic(t, () => {
+    expectPanic(t, [GoFunc("testFIPS140Only.func9")] () => {
         sha1.New().Sum(default);
     });
-    var (ᴛ21, ᴛ22) = sha1.New().Write(new slice<byte>(16));
-    expectErr(t, errRet2(ᴛ21, ᴛ22));
-    expectPanic(t, () => {
+    var evalᴛ18 = sha1.New();
+    var evalᴛ19 = new slice<byte>(16);
+    var (ᴛ21, ᴛ22) = evalᴛ18.Write(evalᴛ19);
+    var evalᴛ20 = errRet2(ᴛ21, ᴛ22);
+    expectErr(t, evalᴛ20);
+    expectPanic(t, [GoFunc("testFIPS140Only.func10")] () => {
         sha1.Sum(slice<byte>("foo"u8));
     });
 
-    withApprovedHash((crypto.Hash h) => {
+    withApprovedHash([GoFunc("testFIPS140Only.func11")] (crypto.Hash h) => {
         h.New().Sum(default);
     });
-    withNonApprovedHash((crypto.Hash h) => {
-        expectPanic(t, () => {
+    withNonApprovedHash([GoFunc("testFIPS140Only.func12")] (crypto.Hash h) => {
+        expectPanic(t, [GoFunc("testFIPS140Only.func12.1")] () => {
             h.New().Sum(default);
         });
     });
 
-    var (ᴛ23, ᴛ24) = pbkdf2.Key<hash.Hash>(sha256.New, passwordˢ, new slice<byte>(16), 1, 10);
-    expectErr(t, errRet2(ᴛ23, ᴛ24));
-    var (ᴛ25, ᴛ26) = pbkdf2.Key<hash.Hash>(sha256.New, passwordˢ, new slice<byte>(10), 1, 14);
-    expectErr(t, errRet2(ᴛ25, ᴛ26));
-    withNonApprovedHash((crypto.Hash h) => {
+    var evalᴛ21 = new slice<byte>(16);
+    var (ᴛ23, ᴛ24) = pbkdf2.Key<hash.Hash>(sha256.New, passwordˢ, evalᴛ21, 1, 10);
+    var evalᴛ22 = errRet2(ᴛ23, ᴛ24);
+    expectErr(t, evalᴛ22);
+    var evalᴛ23 = new slice<byte>(10);
+    var (ᴛ25, ᴛ26) = pbkdf2.Key<hash.Hash>(sha256.New, passwordˢ, evalᴛ23, 1, 14);
+    var evalᴛ24 = errRet2(ᴛ25, ᴛ26);
+    expectErr(t, evalᴛ24);
+    withNonApprovedHash([GoFunc("testFIPS140Only.func13")] (crypto.Hash h) => {
+        var evalᴛ25 = new slice<byte>(16);
         var hʗ1 = h;
 
-        var (ᴛ27, ᴛ28) = pbkdf2.Key<hash.Hash>(() => hʗ1.New(), passwordˢ, new slice<byte>(16), 1, 14);
-        expectErr(t, errRet2(ᴛ27, ᴛ28));
+        var (ᴛ27, ᴛ28) = pbkdf2.Key<hash.Hash>(() => hʗ1.New(), passwordˢ, evalᴛ25, 1, 14);
+        var evalᴛ26 = errRet2(ᴛ27, ᴛ28);
+        expectErr(t, evalᴛ26);
     });
-    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining)] (crypto.Hash h) => {
+    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testFIPS140Only.func14")] (crypto.Hash h) => {
+        var evalᴛ27 = new slice<byte>(16);
         var hʗ2 = h;
 
-        var (ᴛ29, ᴛ30) = pbkdf2.Key<hash.Hash>(() => hʗ2.New(), passwordˢ, new slice<byte>(16), 1, 14);
-        expectNoErr(t, errRet2(ᴛ29, ᴛ30));
+        var (ᴛ29, ᴛ30) = pbkdf2.Key<hash.Hash>(() => hʗ2.New(), passwordˢ, evalᴛ27, 1, 14);
+        var evalᴛ28 = errRet2(ᴛ29, ᴛ30);
+        expectNoErr(t, evalᴛ28);
     });
 
-    expectPanic(t, () => {
+    expectPanic(t, [GoFunc("testFIPS140Only.func15")] () => {
         hmac.New(sha256.New, new slice<byte>(10));
     });
-    withNonApprovedHash((crypto.Hash h) => {
-        expectPanic(t, () => {
+    withNonApprovedHash([GoFunc("testFIPS140Only.func16")] (crypto.Hash h) => {
+        expectPanic(t, [GoFunc("testFIPS140Only.func16.1")] () => {
             var hʗ3 = h;
             hmac.New(() => hʗ3.New(), new slice<byte>(16));
         });
     });
-    withApprovedHash((crypto.Hash h) => {
+    withApprovedHash([GoFunc("testFIPS140Only.func17")] (crypto.Hash h) => {
         var hʗ4 = h;
         hmac.New(() => hʗ4.New(), new slice<byte>(16));
     });
 
-    var (ᴛ31, ᴛ32) = hkdf.Key<hash.Hash>(sha256.New, new slice<byte>(10), default, ""u8, 16);
-    expectErr(t, errRet2(ᴛ31, ᴛ32));
-    withNonApprovedHash((crypto.Hash h) => {
+    var evalᴛ29 = new slice<byte>(10);
+    var (ᴛ31, ᴛ32) = hkdf.Key<hash.Hash>(sha256.New, evalᴛ29, default, ""u8, 16);
+    var evalᴛ30 = errRet2(ᴛ31, ᴛ32);
+    expectErr(t, evalᴛ30);
+    withNonApprovedHash([GoFunc("testFIPS140Only.func18")] (crypto.Hash h) => {
+        var evalᴛ31 = new slice<byte>(16);
         var hʗ5 = h;
 
-        var (ᴛ33, ᴛ34) = hkdf.Key<hash.Hash>(() => hʗ5.New(), new slice<byte>(16), default, ""u8, 16);
-        expectErr(t, errRet2(ᴛ33, ᴛ34));
+        var (ᴛ33, ᴛ34) = hkdf.Key<hash.Hash>(() => hʗ5.New(), evalᴛ31, default, ""u8, 16);
+        var evalᴛ32 = errRet2(ᴛ33, ᴛ34);
+        expectErr(t, evalᴛ32);
     });
-    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining)] (crypto.Hash h) => {
+    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testFIPS140Only.func19")] (crypto.Hash h) => {
+        var evalᴛ33 = new slice<byte>(16);
         var hʗ6 = h;
 
-        var (ᴛ35, ᴛ36) = hkdf.Key<hash.Hash>(() => hʗ6.New(), new slice<byte>(16), default, ""u8, 16);
-        expectNoErr(t, errRet2(ᴛ35, ᴛ36));
+        var (ᴛ35, ᴛ36) = hkdf.Key<hash.Hash>(() => hʗ6.New(), evalᴛ33, default, ""u8, 16);
+        var evalᴛ34 = errRet2(ᴛ35, ᴛ36);
+        expectNoErr(t, evalᴛ34);
     });
 
-    var (ᴛ37, ᴛ38) = hkdf.Extract<hash.Hash>(sha256.New, new slice<byte>(10), default);
-    expectErr(t, errRet2(ᴛ37, ᴛ38));
-    withNonApprovedHash((crypto.Hash h) => {
+    var evalᴛ35 = new slice<byte>(10);
+    var (ᴛ37, ᴛ38) = hkdf.Extract<hash.Hash>(sha256.New, evalᴛ35, default);
+    var evalᴛ36 = errRet2(ᴛ37, ᴛ38);
+    expectErr(t, evalᴛ36);
+    withNonApprovedHash([GoFunc("testFIPS140Only.func20")] (crypto.Hash h) => {
+        var evalᴛ37 = new slice<byte>(16);
         var hʗ7 = h;
 
-        var (ᴛ39, ᴛ40) = hkdf.Extract<hash.Hash>(() => hʗ7.New(), new slice<byte>(16), default);
-        expectErr(t, errRet2(ᴛ39, ᴛ40));
+        var (ᴛ39, ᴛ40) = hkdf.Extract<hash.Hash>(() => hʗ7.New(), evalᴛ37, default);
+        var evalᴛ38 = errRet2(ᴛ39, ᴛ40);
+        expectErr(t, evalᴛ38);
     });
-    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining)] (crypto.Hash h) => {
+    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testFIPS140Only.func21")] (crypto.Hash h) => {
+        var evalᴛ39 = new slice<byte>(16);
         var hʗ8 = h;
 
-        var (ᴛ41, ᴛ42) = hkdf.Extract<hash.Hash>(() => hʗ8.New(), new slice<byte>(16), default);
-        expectNoErr(t, errRet2(ᴛ41, ᴛ42));
+        var (ᴛ41, ᴛ42) = hkdf.Extract<hash.Hash>(() => hʗ8.New(), evalᴛ39, default);
+        var evalᴛ40 = errRet2(ᴛ41, ᴛ42);
+        expectNoErr(t, evalᴛ40);
     });
 
-    var (ᴛ43, ᴛ44) = hkdf.Expand<hash.Hash>(sha256.New, new slice<byte>(10), ""u8, 16);
-    expectErr(t, errRet2(ᴛ43, ᴛ44));
-    withNonApprovedHash((crypto.Hash h) => {
+    var evalᴛ41 = new slice<byte>(10);
+    var (ᴛ43, ᴛ44) = hkdf.Expand<hash.Hash>(sha256.New, evalᴛ41, ""u8, 16);
+    var evalᴛ42 = errRet2(ᴛ43, ᴛ44);
+    expectErr(t, evalᴛ42);
+    withNonApprovedHash([GoFunc("testFIPS140Only.func22")] (crypto.Hash h) => {
+        var evalᴛ43 = new slice<byte>(16);
         var hʗ9 = h;
 
-        var (ᴛ45, ᴛ46) = hkdf.Expand<hash.Hash>(() => hʗ9.New(), new slice<byte>(16), ""u8, 16);
-        expectErr(t, errRet2(ᴛ45, ᴛ46));
+        var (ᴛ45, ᴛ46) = hkdf.Expand<hash.Hash>(() => hʗ9.New(), evalᴛ43, ""u8, 16);
+        var evalᴛ44 = errRet2(ᴛ45, ᴛ46);
+        expectErr(t, evalᴛ44);
     });
-    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining)] (crypto.Hash h) => {
+    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testFIPS140Only.func23")] (crypto.Hash h) => {
+        var evalᴛ45 = new slice<byte>(16);
         var hʗ10 = h;
 
-        var (ᴛ47, ᴛ48) = hkdf.Expand<hash.Hash>(() => hʗ10.New(), new slice<byte>(16), ""u8, 16);
-        expectNoErr(t, errRet2(ᴛ47, ᴛ48));
+        var (ᴛ47, ᴛ48) = hkdf.Expand<hash.Hash>(() => hʗ10.New(), evalᴛ45, ""u8, 16);
+        var evalᴛ46 = errRet2(ᴛ47, ᴛ48);
+        expectNoErr(t, evalᴛ46);
     });
 
     var (ᴛ49, ᴛ50) = rand.Prime(rand.Reader, 10);
-    expectErr(t, errRet2(ᴛ49, ᴛ50));
+    var evalᴛ47 = errRet2(ᴛ49, ᴛ50);
+    expectErr(t, evalᴛ47);
 
-    expectErr(t, dsa.GenerateParameters(Ꮡ(new dsa.Parameters()), rand.Reader, dsa.L1024N160));
-    expectErr(t, dsa.GenerateKey(Ꮡ(new dsa.PrivateKey()), rand.Reader));
-    var (ᴛ51, ᴛ52, ᴛ53) = dsa.Sign(rand.Reader, Ꮡ(new dsa.PrivateKey()), new slice<byte>(16));
-    expectErr(t, errRet3(ᴛ51, ᴛ52, ᴛ53));
-    expectPanic(t, () => {
+    var evalᴛ48 = dsa.GenerateParameters(Ꮡ(new dsa.Parameters()), rand.Reader, dsa.L1024N160);
+    expectErr(t, evalᴛ48);
+    var evalᴛ49 = dsa.GenerateKey(Ꮡ(new dsa.PrivateKey()), rand.Reader);
+    expectErr(t, evalᴛ49);
+    var evalᴛ50 = new slice<byte>(16);
+    var (ᴛ51, ᴛ52, ᴛ53) = dsa.Sign(rand.Reader, Ꮡ(new dsa.PrivateKey()), evalᴛ50);
+    var evalᴛ51 = errRet3(ᴛ51, ᴛ52, ᴛ53);
+    expectErr(t, evalᴛ51);
+    expectPanic(t, [GoFunc("testFIPS140Only.func24")] () => {
         dsa.Verify(Ꮡ(new dsa.PublicKey()), new slice<byte>(16), big.NewInt(1), big.NewInt(1));
     });
 
-    var (ᴛ54, ᴛ55) = ecdh.X25519().GenerateKey(rand.Reader);
-    expectErr(t, errRet2(ᴛ54, ᴛ55));
-    var (ᴛ56, ᴛ57) = ecdh.X25519().NewPrivateKey(new slice<byte>(32));
-    expectErr(t, errRet2(ᴛ56, ᴛ57));
-    var (ᴛ58, ᴛ59) = ecdh.X25519().NewPublicKey(new slice<byte>(32));
-    expectErr(t, errRet2(ᴛ58, ᴛ59));
+    var evalᴛ52 = ecdh.X25519();
+    var (ᴛ54, ᴛ55) = evalᴛ52.GenerateKey(rand.Reader);
+    var evalᴛ53 = errRet2(ᴛ54, ᴛ55);
+    expectErr(t, evalᴛ53);
+    var evalᴛ54 = ecdh.X25519();
+    var evalᴛ55 = new slice<byte>(32);
+    var (ᴛ56, ᴛ57) = evalᴛ54.NewPrivateKey(evalᴛ55);
+    var evalᴛ56 = errRet2(ᴛ56, ᴛ57);
+    expectErr(t, evalᴛ56);
+    var evalᴛ57 = ecdh.X25519();
+    var evalᴛ58 = new slice<byte>(32);
+    var (ᴛ58, ᴛ59) = evalᴛ57.NewPublicKey(evalᴛ58);
+    var evalᴛ59 = errRet2(ᴛ58, ᴛ59);
+    expectErr(t, evalᴛ59);
     foreach (var (_, curve) in range(slice<ecdh.Curve>([ecdh.P256(), ecdh.P384(), ecdh.P521()]))) {
-        var (ᴛ60, ᴛ61) = curve.GenerateKey(new readerWrap(rand.Reader));
-        expectErrIfCustomRand(t, errRet2(ᴛ60, ᴛ61));
+        var evalᴛ60 = new readerWrap(rand.Reader);
+        var (ᴛ60, ᴛ61) = curve.GenerateKey(evalᴛ60);
+        var evalᴛ61 = errRet2(ᴛ60, ᴛ61);
+        expectErrIfCustomRand(t, evalᴛ61);
         var (kΔ1, errΔ1) = curve.GenerateKey(rand.Reader);
         if (errΔ1 != nil) {
             t.Fatal(errΔ1);
         }
-        var (ᴛ62, ᴛ63) = curve.NewPrivateKey(kΔ1.Bytes());
-        expectNoErr(t, errRet2(ᴛ62, ᴛ63));
-        var (ᴛ64, ᴛ65) = curve.NewPublicKey(kΔ1.PublicKey().Bytes());
-        expectNoErr(t, errRet2(ᴛ64, ᴛ65));
+        var evalᴛ62 = kΔ1.Bytes();
+        var (ᴛ62, ᴛ63) = curve.NewPrivateKey(evalᴛ62);
+        var evalᴛ63 = errRet2(ᴛ62, ᴛ63);
+        expectNoErr(t, evalᴛ63);
+        var evalᴛ64 = kΔ1.PublicKey();
+        var evalᴛ65 = evalᴛ64.Bytes();
+        var (ᴛ64, ᴛ65) = curve.NewPublicKey(evalᴛ65);
+        var evalᴛ66 = errRet2(ᴛ64, ᴛ65);
+        expectNoErr(t, evalᴛ66);
     }
 
     foreach (var (_, curve) in range(slice<elliptic.Curve>([elliptic.P256(), elliptic.P384(), elliptic.P521()]))) {
-        var (ᴛ66, ᴛ67) = ecdsa.GenerateKey(curve, new readerWrap(rand.Reader));
-        expectErrIfCustomRand(t, errRet2(ᴛ66, ᴛ67));
+        var evalᴛ67 = new readerWrap(rand.Reader);
+        var (ᴛ66, ᴛ67) = ecdsa.GenerateKey(curve, evalᴛ67);
+        var evalᴛ68 = errRet2(ᴛ66, ᴛ67);
+        expectErrIfCustomRand(t, evalᴛ68);
         var (kΔ2, errΔ2) = ecdsa.GenerateKey(curve, rand.Reader);
         if (errΔ2 != nil) {
             t.Fatal(errΔ2);
         }
 
-        var (ᴛ68, ᴛ69) = kΔ2.Sign(new readerWrap(rand.Reader), new slice<byte>(32), default);
-        expectErrIfCustomRand(t, errRet2(ᴛ68, ᴛ69));
-        var (ᴛ70, ᴛ71) = ecdsa.SignASN1(new readerWrap(rand.Reader), kΔ2, new slice<byte>(32));
-        expectErrIfCustomRand(t, errRet2(ᴛ70, ᴛ71));
-        var (ᴛ72, ᴛ73, ᴛ74) = ecdsa.Sign(new readerWrap(rand.Reader), kΔ2, new slice<byte>(32));
-        expectErrIfCustomRand(t, errRet3(ᴛ72, ᴛ73, ᴛ74));
-        var (ᴛ75, ᴛ76) = kΔ2.Sign(rand.Reader, new slice<byte>(32), default);
-        expectNoErr(t, errRet2(ᴛ75, ᴛ76));
-        var (ᴛ77, ᴛ78) = ecdsa.SignASN1(rand.Reader, kΔ2, new slice<byte>(32));
-        expectNoErr(t, errRet2(ᴛ77, ᴛ78));
-        var (ᴛ79, ᴛ80, ᴛ81) = ecdsa.Sign(rand.Reader, kΔ2, new slice<byte>(32));
-        expectNoErr(t, errRet3(ᴛ79, ᴛ80, ᴛ81));
+        var evalᴛ69 = new readerWrap(rand.Reader);
+        var evalᴛ70 = new slice<byte>(32);
+        var (ᴛ68, ᴛ69) = kΔ2.Sign(evalᴛ69, evalᴛ70, default);
+        var evalᴛ71 = errRet2(ᴛ68, ᴛ69);
+        expectErrIfCustomRand(t, evalᴛ71);
+        var evalᴛ72 = new readerWrap(rand.Reader);
+        var evalᴛ73 = new slice<byte>(32);
+        var (ᴛ70, ᴛ71) = ecdsa.SignASN1(evalᴛ72, kΔ2, evalᴛ73);
+        var evalᴛ74 = errRet2(ᴛ70, ᴛ71);
+        expectErrIfCustomRand(t, evalᴛ74);
+        var evalᴛ75 = new readerWrap(rand.Reader);
+        var evalᴛ76 = new slice<byte>(32);
+        var (ᴛ72, ᴛ73, ᴛ74) = ecdsa.Sign(evalᴛ75, kΔ2, evalᴛ76);
+        var evalᴛ77 = errRet3(ᴛ72, ᴛ73, ᴛ74);
+        expectErrIfCustomRand(t, evalᴛ77);
+        var evalᴛ78 = new slice<byte>(32);
+        var (ᴛ75, ᴛ76) = kΔ2.Sign(rand.Reader, evalᴛ78, default);
+        var evalᴛ79 = errRet2(ᴛ75, ᴛ76);
+        expectNoErr(t, evalᴛ79);
+        var evalᴛ80 = new slice<byte>(32);
+        var (ᴛ77, ᴛ78) = ecdsa.SignASN1(rand.Reader, kΔ2, evalᴛ80);
+        var evalᴛ81 = errRet2(ᴛ77, ᴛ78);
+        expectNoErr(t, evalᴛ81);
+        var evalᴛ82 = new slice<byte>(32);
+        var (ᴛ79, ᴛ80, ᴛ81) = ecdsa.Sign(rand.Reader, kΔ2, evalᴛ82);
+        var evalᴛ83 = errRet3(ᴛ79, ᴛ80, ᴛ81);
+        expectNoErr(t, evalᴛ83);
 
         var kʗ1 = kΔ2;
-        withNonApprovedHash((crypto.Hash h) => {
-            var (ᴛ82, ᴛ83) = kʗ1.Sign(default, new slice<byte>(h.Size()), h);
-            expectErr(t, errRet2(ᴛ82, ᴛ83));
+        withNonApprovedHash([GoFunc("testFIPS140Only.func25")] (crypto.Hash h) => {
+            var evalᴛ84 = h.Size();
+            var evalᴛ85 = new slice<byte>(evalᴛ84);
+            var (ᴛ82, ᴛ83) = kʗ1.Sign(default, evalᴛ85, h);
+            var evalᴛ86 = errRet2(ᴛ82, ᴛ83);
+            expectErr(t, evalᴛ86);
         });
         var kʗ2 = kΔ2;
-        withApprovedHash([MethodImpl(MethodImplOptions.NoInlining)] (crypto.Hash h) => {
-            var (ᴛ84, ᴛ85) = kʗ2.Sign(default, new slice<byte>(h.Size()), h);
-            expectNoErr(t, errRet2(ᴛ84, ᴛ85));
+        withApprovedHash([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testFIPS140Only.func26")] (crypto.Hash h) => {
+            var evalᴛ87 = h.Size();
+            var evalᴛ88 = new slice<byte>(evalᴛ87);
+            var (ᴛ84, ᴛ85) = kʗ2.Sign(default, evalᴛ88, h);
+            var evalᴛ89 = errRet2(ᴛ84, ᴛ85);
+            expectNoErr(t, evalᴛ89);
         });
     }
     var customCurve = Ꮡ(new elliptic.CurveParams(Name: "custom", P: big.NewInt(1)));
     var (ᴛ86, ᴛ87) = ecdsa.GenerateKey(new elliptic.CurveParamsжCurve(customCurve), rand.Reader);
-    expectErr(t, errRet2(ᴛ86, ᴛ87));
+    var evalᴛ90 = errRet2(ᴛ86, ᴛ87);
+    expectErr(t, evalᴛ90);
 
     (_, var ed25519Key, err) = ed25519.GenerateKey(rand.Reader);
     if (err != nil) {
         t.Fatal(err);
     }
-    var (ᴛ88, ᴛ89) = ed25519Key.Sign(default, new slice<byte>(32), (crypto.Hash)0);
-    expectNoErr(t, errRet2(ᴛ88, ᴛ89));
-    var (ᴛ90, ᴛ91) = ed25519Key.Sign(default, new slice<byte>(64), crypto.SHA512);
-    expectNoErr(t, errRet2(ᴛ90, ᴛ91));
+    var evalᴛ91 = new slice<byte>(32);
+    var (ᴛ88, ᴛ89) = ed25519Key.Sign(default, evalᴛ91, (crypto.Hash)0);
+    var evalᴛ92 = errRet2(ᴛ88, ᴛ89);
+    expectNoErr(t, evalᴛ92);
+    var evalᴛ93 = new slice<byte>(64);
+    var (ᴛ90, ᴛ91) = ed25519Key.Sign(default, evalᴛ93, crypto.SHA512);
+    var evalᴛ94 = errRet2(ᴛ90, ᴛ91);
+    expectNoErr(t, evalᴛ94);
     // ed25519ctx is not allowed (but ed25519ph with context is).
-    var (ᴛ92, ᴛ93) = ed25519Key.Sign(default, new slice<byte>(32), new ed25519_OptionsжSignerOpts(Ꮡ(new ed25519.Options(
+    var evalᴛ95 = new slice<byte>(32);
+    var evalᴛ96 = Ꮡ(new ed25519.Options(
         Context: "test"
-    ))));
-    expectErr(t, errRet2(ᴛ92, ᴛ93));
-    var (ᴛ94, ᴛ95) = ed25519Key.Sign(default, new slice<byte>(64), new ed25519_OptionsжSignerOpts(Ꮡ(new ed25519.Options(
+    ));
+    var (ᴛ92, ᴛ93) = ed25519Key.Sign(default, evalᴛ95, new ed25519_OptionsжSignerOpts(evalᴛ96));
+    var evalᴛ97 = errRet2(ᴛ92, ᴛ93);
+    expectErr(t, evalᴛ97);
+    var evalᴛ98 = new slice<byte>(64);
+    var evalᴛ99 = Ꮡ(new ed25519.Options(
         Hash: crypto.SHA512, Context: "test"
-    ))));
-    expectNoErr(t, errRet2(ᴛ94, ᴛ95));
-    var (ᴛ96, ᴛ97) = ed25519Key.Sign(default, new slice<byte>(64), new ed25519_OptionsжSignerOpts(Ꮡ(new ed25519.Options(
+    ));
+    var (ᴛ94, ᴛ95) = ed25519Key.Sign(default, evalᴛ98, new ed25519_OptionsжSignerOpts(evalᴛ99));
+    var evalᴛ100 = errRet2(ᴛ94, ᴛ95);
+    expectNoErr(t, evalᴛ100);
+    var evalᴛ101 = new slice<byte>(64);
+    var evalᴛ102 = Ꮡ(new ed25519.Options(
         Hash: crypto.SHA512
-    ))));
-    expectNoErr(t, errRet2(ᴛ96, ᴛ97));
+    ));
+    var (ᴛ96, ᴛ97) = ed25519Key.Sign(default, evalᴛ101, new ed25519_OptionsжSignerOpts(evalᴛ102));
+    var evalᴛ103 = errRet2(ᴛ96, ᴛ97);
+    expectNoErr(t, evalᴛ103);
 
     var (ᴛ98, ᴛ99) = rsa.GenerateMultiPrimeKey(rand.Reader, 3, 2048);
-    expectErr(t, errRet2(ᴛ98, ᴛ99));
+    var evalᴛ104 = errRet2(ᴛ98, ᴛ99);
+    expectErr(t, evalᴛ104);
     var (ᴛ100, ᴛ101) = rsa.GenerateKey(rand.Reader, 1024);
-    expectErr(t, errRet2(ᴛ100, ᴛ101));
+    var evalᴛ105 = errRet2(ᴛ100, ᴛ101);
+    expectErr(t, evalᴛ105);
     var (ᴛ102, ᴛ103) = rsa.GenerateKey(rand.Reader, 2049);
-    expectErr(t, errRet2(ᴛ102, ᴛ103));
-    var (ᴛ104, ᴛ105) = rsa.GenerateKey(new readerWrap(rand.Reader), 2048);
-    expectErrIfCustomRand(t, errRet2(ᴛ104, ᴛ105));
+    var evalᴛ106 = errRet2(ᴛ102, ᴛ103);
+    expectErr(t, evalᴛ106);
+    var evalᴛ107 = new readerWrap(rand.Reader);
+    var (ᴛ104, ᴛ105) = rsa.GenerateKey(evalᴛ107, 2048);
+    var evalᴛ108 = errRet2(ᴛ104, ᴛ105);
+    expectErrIfCustomRand(t, evalᴛ108);
     (var rsaKey, err) = rsa.GenerateKey(rand.Reader, 2048);
     expectNoErr(t, err);
 
     var smallKey = parseKey(testingKey(beginRsaTestingKeyˢ));
 
-    var (ᴛ106, ᴛ107) = rsaKey.Sign(rand.Reader, new slice<byte>(32), crypto.SHA256);
-    expectNoErr(t, errRet2(ᴛ106, ᴛ107));
-    var (ᴛ108, ᴛ109) = smallKey.Sign(rand.Reader, new slice<byte>(32), crypto.SHA256);
-    expectErr(t, errRet2(ᴛ108, ᴛ109));
-    var (ᴛ110, ᴛ111) = rsaKey.Sign(rand.Reader, new slice<byte>(20), crypto.SHA1);
-    expectErr(t, errRet2(ᴛ110, ᴛ111));
+    var evalᴛ109 = new slice<byte>(32);
+    var (ᴛ106, ᴛ107) = rsaKey.Sign(rand.Reader, evalᴛ109, crypto.SHA256);
+    var evalᴛ110 = errRet2(ᴛ106, ᴛ107);
+    expectNoErr(t, evalᴛ110);
+    var evalᴛ111 = new slice<byte>(32);
+    var (ᴛ108, ᴛ109) = smallKey.Sign(rand.Reader, evalᴛ111, crypto.SHA256);
+    var evalᴛ112 = errRet2(ᴛ108, ᴛ109);
+    expectErr(t, evalᴛ112);
+    var evalᴛ113 = new slice<byte>(20);
+    var (ᴛ110, ᴛ111) = rsaKey.Sign(rand.Reader, evalᴛ113, crypto.SHA1);
+    var evalᴛ114 = errRet2(ᴛ110, ᴛ111);
+    expectErr(t, evalᴛ114);
     // rand is always ignored for PKCS1v15 signing
-    var (ᴛ112, ᴛ113) = rsaKey.Sign(new readerWrap(rand.Reader), new slice<byte>(32), crypto.SHA256);
-    expectNoErr(t, errRet2(ᴛ112, ᴛ113));
+    var evalᴛ115 = new readerWrap(rand.Reader);
+    var evalᴛ116 = new slice<byte>(32);
+    var (ᴛ112, ᴛ113) = rsaKey.Sign(evalᴛ115, evalᴛ116, crypto.SHA256);
+    var evalᴛ117 = errRet2(ᴛ112, ᴛ113);
+    expectNoErr(t, evalᴛ117);
 
     (var sigPKCS1v15, err) = rsa.SignPKCS1v15(rand.Reader, rsaKey, crypto.SHA256, new slice<byte>(32));
     expectNoErr(t, err);
-    var (ᴛ114, ᴛ115) = rsa.SignPKCS1v15(rand.Reader, smallKey, crypto.SHA256, new slice<byte>(32));
-    expectErr(t, errRet2(ᴛ114, ᴛ115));
-    var (ᴛ116, ᴛ117) = rsa.SignPKCS1v15(rand.Reader, rsaKey, crypto.SHA1, new slice<byte>(20));
-    expectErr(t, errRet2(ᴛ116, ᴛ117));
+    var evalᴛ118 = new slice<byte>(32);
+    var (ᴛ114, ᴛ115) = rsa.SignPKCS1v15(rand.Reader, smallKey, crypto.SHA256, evalᴛ118);
+    var evalᴛ119 = errRet2(ᴛ114, ᴛ115);
+    expectErr(t, evalᴛ119);
+    var evalᴛ120 = new slice<byte>(20);
+    var (ᴛ116, ᴛ117) = rsa.SignPKCS1v15(rand.Reader, rsaKey, crypto.SHA1, evalᴛ120);
+    var evalᴛ121 = errRet2(ᴛ116, ᴛ117);
+    expectErr(t, evalᴛ121);
     // rand is always ignored for PKCS1v15 signing
-    var (ᴛ118, ᴛ119) = rsa.SignPKCS1v15(new readerWrap(rand.Reader), rsaKey, crypto.SHA256, new slice<byte>(32));
-    expectNoErr(t, errRet2(ᴛ118, ᴛ119));
+    var evalᴛ122 = new readerWrap(rand.Reader);
+    var evalᴛ123 = new slice<byte>(32);
+    var (ᴛ118, ᴛ119) = rsa.SignPKCS1v15(evalᴛ122, rsaKey, crypto.SHA256, evalᴛ123);
+    var evalᴛ124 = errRet2(ᴛ118, ᴛ119);
+    expectNoErr(t, evalᴛ124);
 
-    expectNoErr(t, rsa.VerifyPKCS1v15(rsaKey.ᏑPublicKey, crypto.SHA256, new slice<byte>(32), sigPKCS1v15));
-    expectErr(t, rsa.VerifyPKCS1v15(smallKey.ᏑPublicKey, crypto.SHA256, new slice<byte>(32), sigPKCS1v15));
-    expectErr(t, rsa.VerifyPKCS1v15(rsaKey.ᏑPublicKey, crypto.SHA1, new slice<byte>(20), sigPKCS1v15));
+    var evalᴛ125 = new slice<byte>(32);
+    var evalᴛ126 = rsa.VerifyPKCS1v15(rsaKey.ᏑPublicKey, crypto.SHA256, evalᴛ125, sigPKCS1v15);
+    expectNoErr(t, evalᴛ126);
+    var evalᴛ127 = new slice<byte>(32);
+    var evalᴛ128 = rsa.VerifyPKCS1v15(smallKey.ᏑPublicKey, crypto.SHA256, evalᴛ127, sigPKCS1v15);
+    expectErr(t, evalᴛ128);
+    var evalᴛ129 = new slice<byte>(20);
+    var evalᴛ130 = rsa.VerifyPKCS1v15(rsaKey.ᏑPublicKey, crypto.SHA1, evalᴛ129, sigPKCS1v15);
+    expectErr(t, evalᴛ130);
 
     (var sigPSS, err) = rsa.SignPSS(rand.Reader, rsaKey, crypto.SHA256, new slice<byte>(32), nil);
     expectNoErr(t, err);
-    var (ᴛ120, ᴛ121) = rsa.SignPSS(rand.Reader, smallKey, crypto.SHA256, new slice<byte>(32), nil);
-    expectErr(t, errRet2(ᴛ120, ᴛ121));
-    var (ᴛ122, ᴛ123) = rsa.SignPSS(rand.Reader, rsaKey, crypto.SHA1, new slice<byte>(20), nil);
-    expectErr(t, errRet2(ᴛ122, ᴛ123));
-    var (ᴛ124, ᴛ125) = rsa.SignPSS(new readerWrap(rand.Reader), rsaKey, crypto.SHA256, new slice<byte>(32), nil);
-    expectErr(t, errRet2(ᴛ124, ᴛ125));
+    var evalᴛ131 = new slice<byte>(32);
+    var (ᴛ120, ᴛ121) = rsa.SignPSS(rand.Reader, smallKey, crypto.SHA256, evalᴛ131, nil);
+    var evalᴛ132 = errRet2(ᴛ120, ᴛ121);
+    expectErr(t, evalᴛ132);
+    var evalᴛ133 = new slice<byte>(20);
+    var (ᴛ122, ᴛ123) = rsa.SignPSS(rand.Reader, rsaKey, crypto.SHA1, evalᴛ133, nil);
+    var evalᴛ134 = errRet2(ᴛ122, ᴛ123);
+    expectErr(t, evalᴛ134);
+    var evalᴛ135 = new readerWrap(rand.Reader);
+    var evalᴛ136 = new slice<byte>(32);
+    var (ᴛ124, ᴛ125) = rsa.SignPSS(evalᴛ135, rsaKey, crypto.SHA256, evalᴛ136, nil);
+    var evalᴛ137 = errRet2(ᴛ124, ᴛ125);
+    expectErr(t, evalᴛ137);
 
-    expectNoErr(t, rsa.VerifyPSS(rsaKey.ᏑPublicKey, crypto.SHA256, new slice<byte>(32), sigPSS, nil));
-    expectErr(t, rsa.VerifyPSS(smallKey.ᏑPublicKey, crypto.SHA256, new slice<byte>(32), sigPSS, nil));
-    expectErr(t, rsa.VerifyPSS(rsaKey.ᏑPublicKey, crypto.SHA1, new slice<byte>(20), sigPSS, nil));
+    var evalᴛ138 = new slice<byte>(32);
+    var evalᴛ139 = rsa.VerifyPSS(rsaKey.ᏑPublicKey, crypto.SHA256, evalᴛ138, sigPSS, nil);
+    expectNoErr(t, evalᴛ139);
+    var evalᴛ140 = new slice<byte>(32);
+    var evalᴛ141 = rsa.VerifyPSS(smallKey.ᏑPublicKey, crypto.SHA256, evalᴛ140, sigPSS, nil);
+    expectErr(t, evalᴛ141);
+    var evalᴛ142 = new slice<byte>(20);
+    var evalᴛ143 = rsa.VerifyPSS(rsaKey.ᏑPublicKey, crypto.SHA1, evalᴛ142, sigPSS, nil);
+    expectErr(t, evalᴛ143);
 
     var oaepMsg = new slice<byte>(32);
     (var oaepCiphertext, err) = rsa.EncryptOAEP(sha256.New(), rand.Reader, rsaKey.ᏑPublicKey, oaepMsg, default);
     expectNoErr(t, err);
-    var (ᴛ126, ᴛ127) = rsa.EncryptOAEP(sha256.New(), rand.Reader, smallKey.ᏑPublicKey, oaepMsg, default);
-    expectErr(t, errRet2(ᴛ126, ᴛ127));
-    var (ᴛ128, ᴛ129) = rsa.EncryptOAEP(sha1.New(), rand.Reader, rsaKey.ᏑPublicKey, oaepMsg, default);
-    expectErr(t, errRet2(ᴛ128, ᴛ129));
-    var (ᴛ130, ᴛ131) = rsa.EncryptOAEP(sha256.New(), new readerWrap(rand.Reader), rsaKey.ᏑPublicKey, oaepMsg, default);
-    expectErr(t, errRet2(ᴛ130, ᴛ131));
+    var evalᴛ144 = sha256.New();
+    var (ᴛ126, ᴛ127) = rsa.EncryptOAEP(evalᴛ144, rand.Reader, smallKey.ᏑPublicKey, oaepMsg, default);
+    var evalᴛ145 = errRet2(ᴛ126, ᴛ127);
+    expectErr(t, evalᴛ145);
+    var evalᴛ146 = sha1.New();
+    var (ᴛ128, ᴛ129) = rsa.EncryptOAEP(evalᴛ146, rand.Reader, rsaKey.ᏑPublicKey, oaepMsg, default);
+    var evalᴛ147 = errRet2(ᴛ128, ᴛ129);
+    expectErr(t, evalᴛ147);
+    var evalᴛ148 = sha256.New();
+    var evalᴛ149 = new readerWrap(rand.Reader);
+    var (ᴛ130, ᴛ131) = rsa.EncryptOAEP(evalᴛ148, evalᴛ149, rsaKey.ᏑPublicKey, oaepMsg, default);
+    var evalᴛ150 = errRet2(ᴛ130, ᴛ131);
+    expectErr(t, evalᴛ150);
     var (ᴛ132, ᴛ133) = rsa.EncryptOAEPWithOptions(rand.Reader, rsaKey.ᏑPublicKey, oaepMsg, Ꮡ(new rsa.OAEPOptions(Hash: crypto.SHA256)));
-    expectNoErr(t, errRet2(ᴛ132, ᴛ133));
+    var evalᴛ151 = errRet2(ᴛ132, ᴛ133);
+    expectNoErr(t, evalᴛ151);
     var oaepMsgʗ1 = oaepMsg;
     var rsaKeyʗ1 = rsaKey;
-    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining)] (crypto.Hash h) => {
+    withApprovedHash([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testFIPS140Only.func27")] (crypto.Hash h) => {
         var (ᴛ134, ᴛ135) = rsa.EncryptOAEPWithOptions(rand.Reader, rsaKeyʗ1.ᏑPublicKey, oaepMsgʗ1, Ꮡ(new rsa.OAEPOptions(Hash: crypto.SHA256, MGFHash: h)));
-        expectNoErr(t, errRet2(ᴛ134, ᴛ135));
+        var evalᴛ152 = errRet2(ᴛ134, ᴛ135);
+        expectNoErr(t, evalᴛ152);
     });
     var oaepMsgʗ2 = oaepMsg;
     var rsaKeyʗ2 = rsaKey;
-    withNonApprovedHash((crypto.Hash h) => {
+    withNonApprovedHash([GoFunc("testFIPS140Only.func28")] (crypto.Hash h) => {
         var (ᴛ136, ᴛ137) = rsa.EncryptOAEPWithOptions(rand.Reader, rsaKeyʗ2.ᏑPublicKey, oaepMsgʗ2, Ꮡ(new rsa.OAEPOptions(Hash: h)));
-        expectErr(t, errRet2(ᴛ136, ᴛ137));
+        var evalᴛ153 = errRet2(ᴛ136, ᴛ137);
+        expectErr(t, evalᴛ153);
         var (ᴛ138, ᴛ139) = rsa.EncryptOAEPWithOptions(rand.Reader, rsaKeyʗ2.ᏑPublicKey, oaepMsgʗ2, Ꮡ(new rsa.OAEPOptions(Hash: crypto.SHA256, MGFHash: h)));
-        expectErr(t, errRet2(ᴛ138, ᴛ139));
+        var evalᴛ154 = errRet2(ᴛ138, ᴛ139);
+        expectErr(t, evalᴛ154);
     });
 
-    var (ᴛ140, ᴛ141) = rsa.DecryptOAEP(sha256.New(), default, rsaKey, oaepCiphertext, default);
-    expectNoErr(t, errRet2(ᴛ140, ᴛ141));
-    var (ᴛ142, ᴛ143) = rsa.DecryptOAEP(sha256.New(), default, smallKey, oaepCiphertext, default);
-    expectErr(t, errRet2(ᴛ142, ᴛ143));
-    var (ᴛ144, ᴛ145) = rsa.DecryptOAEP(sha1.New(), default, rsaKey, oaepCiphertext, default);
-    expectErr(t, errRet2(ᴛ144, ᴛ145));
-    var (ᴛ146, ᴛ147) = rsaKey.Decrypt(default, oaepCiphertext, Ꮡ(new rsa.OAEPOptions(Hash: crypto.SHA256)));
-    expectNoErr(t, errRet2(ᴛ146, ᴛ147));
+    var evalᴛ155 = sha256.New();
+    var (ᴛ140, ᴛ141) = rsa.DecryptOAEP(evalᴛ155, default, rsaKey, oaepCiphertext, default);
+    var evalᴛ156 = errRet2(ᴛ140, ᴛ141);
+    expectNoErr(t, evalᴛ156);
+    var evalᴛ157 = sha256.New();
+    var (ᴛ142, ᴛ143) = rsa.DecryptOAEP(evalᴛ157, default, smallKey, oaepCiphertext, default);
+    var evalᴛ158 = errRet2(ᴛ142, ᴛ143);
+    expectErr(t, evalᴛ158);
+    var evalᴛ159 = sha1.New();
+    var (ᴛ144, ᴛ145) = rsa.DecryptOAEP(evalᴛ159, default, rsaKey, oaepCiphertext, default);
+    var evalᴛ160 = errRet2(ᴛ144, ᴛ145);
+    expectErr(t, evalᴛ160);
+    var evalᴛ161 = Ꮡ(new rsa.OAEPOptions(Hash: crypto.SHA256));
+    var (ᴛ146, ᴛ147) = rsaKey.Decrypt(default, oaepCiphertext, evalᴛ161);
+    var evalᴛ162 = errRet2(ᴛ146, ᴛ147);
+    expectNoErr(t, evalᴛ162);
     var oaepCiphertextʗ1 = oaepCiphertext;
     var rsaKeyʗ3 = rsaKey;
-    withNonApprovedHash((crypto.Hash h) => {
-        var (ᴛ148, ᴛ149) = rsaKeyʗ3.Decrypt(default, oaepCiphertextʗ1, Ꮡ(new rsa.OAEPOptions(Hash: h)));
-        expectErr(t, errRet2(ᴛ148, ᴛ149));
-        var (ᴛ150, ᴛ151) = rsaKeyʗ3.Decrypt(default, oaepCiphertextʗ1, Ꮡ(new rsa.OAEPOptions(Hash: crypto.SHA256, MGFHash: h)));
-        expectErr(t, errRet2(ᴛ150, ᴛ151));
+    withNonApprovedHash([GoFunc("testFIPS140Only.func29")] (crypto.Hash h) => {
+        var evalᴛ163 = Ꮡ(new rsa.OAEPOptions(Hash: h));
+        var (ᴛ148, ᴛ149) = rsaKeyʗ3.Decrypt(default, oaepCiphertextʗ1, evalᴛ163);
+        var evalᴛ164 = errRet2(ᴛ148, ᴛ149);
+        expectErr(t, evalᴛ164);
+        var evalᴛ165 = Ꮡ(new rsa.OAEPOptions(Hash: crypto.SHA256, MGFHash: h));
+        var (ᴛ150, ᴛ151) = rsaKeyʗ3.Decrypt(default, oaepCiphertextʗ1, evalᴛ165);
+        var evalᴛ166 = errRet2(ᴛ150, ᴛ151);
+        expectErr(t, evalᴛ166);
     });
 
     (var k, err) = mlkem.GenerateKey768();
     expectNoErr(t, err);
-    var (ᴛ152, ᴛ153, ᴛ154) = mlkemtest.Encapsulate768(k.EncapsulationKey(), new slice<byte>(32));
-    expectErr(t, errRet3(ᴛ152, ᴛ153, ᴛ154));
+    var evalᴛ167 = k.EncapsulationKey();
+    var evalᴛ168 = new slice<byte>(32);
+    var (ᴛ152, ᴛ153, ᴛ154) = mlkemtest.Encapsulate768(evalᴛ167, evalᴛ168);
+    var evalᴛ169 = errRet3(ᴛ152, ᴛ153, ᴛ154);
+    expectErr(t, evalᴛ169);
     (var k1024, err) = mlkem.GenerateKey1024();
     expectNoErr(t, err);
-    var (ᴛ155, ᴛ156, ᴛ157) = mlkemtest.Encapsulate1024(k1024.EncapsulationKey(), new slice<byte>(32));
-    expectErr(t, errRet3(ᴛ155, ᴛ156, ᴛ157));
+    var evalᴛ170 = k1024.EncapsulationKey();
+    var evalᴛ171 = new slice<byte>(32);
+    var (ᴛ155, ᴛ156, ᴛ157) = mlkemtest.Encapsulate1024(evalᴛ170, evalᴛ171);
+    var evalᴛ172 = errRet3(ᴛ155, ᴛ156, ᴛ157);
+    expectErr(t, evalᴛ172);
 
     foreach (var (_, kem) in range(slice<hpke.KEM>([hpke.DHKEM(ecdh.P256()), hpke.DHKEM(ecdh.P384()), hpke.DHKEM(ecdh.P521()), hpke.MLKEM768(), hpke.MLKEM1024(), hpke.MLKEM768P256(), hpke.MLKEM1024P384(), hpke.MLKEM768X25519()
     ]))) {
         // allowed as hybrid
+        var evalᴛ173 = kem.ID();
+        var evalᴛ174 = fmt.Sprintf("HKPE KEM %04x"u8, evalᴛ173);
         var kemʗ1 = kem;
-        t.Run(fmt.Sprintf("HKPE KEM %04x"u8, kem.ID()), (ж<testing.T> tΔ1) => {
+        t.Run(evalᴛ174, [GoFunc("testFIPS140Only.func30")] (ж<testing.T> tΔ1) => {
             var (kΔ3, errΔ3) = kemʗ1.GenerateKey();
             expectNoErr(tΔ1, errΔ3);
             var (ᴛ158, ᴛ159) = kemʗ1.DeriveKeyPair(new slice<byte>(64));
@@ -492,7 +666,9 @@ internal static void testFIPS140Only(ж<testing.T> t) {
             expectNoErr(tΔ1, errΔ3);
             var (ᴛ160, ᴛ161) = kemʗ1.NewPrivateKey(kb);
             expectNoErr(tΔ1, errRet2(ᴛ160, ᴛ161));
-            var (ᴛ162, ᴛ163) = kemʗ1.NewPublicKey(kΔ3.PublicKey().Bytes());
+            var evalᴛ175 = kΔ3.PublicKey();
+            var evalᴛ176 = evalᴛ175.Bytes();
+            var (ᴛ162, ᴛ163) = kemʗ1.NewPublicKey(evalᴛ176);
             expectNoErr(tΔ1, errRet2(ᴛ162, ᴛ163));
             if (Δfips140.Version() == "v1.0.0"u8) {
                 tΔ1.Skip(fips1403ModuleV100Doesˢ);
@@ -503,20 +679,43 @@ internal static void testFIPS140Only(ж<testing.T> t) {
             expectNoErr(tΔ1, errΔ3);
         });
     }
-    var (ᴛ164, ᴛ165) = hpke.DHKEM(ecdh.X25519()).GenerateKey();
-    expectErr(t, errRet2(ᴛ164, ᴛ165));
-    var (ᴛ166, ᴛ167) = hpke.DHKEM(ecdh.X25519()).DeriveKeyPair(new slice<byte>(64));
-    expectErr(t, errRet2(ᴛ166, ᴛ167));
-    var (ᴛ168, ᴛ169) = hpke.DHKEM(ecdh.X25519()).NewPrivateKey(new slice<byte>(32));
-    expectErr(t, errRet2(ᴛ168, ᴛ169));
-    var (ᴛ170, ᴛ171) = hpke.DHKEM(ecdh.X25519()).NewPublicKey(new slice<byte>(32));
-    expectErr(t, errRet2(ᴛ170, ᴛ171));
+    var evalᴛ177 = ecdh.X25519();
+    var evalᴛ178 = hpke.DHKEM(evalᴛ177);
+    var (ᴛ164, ᴛ165) = evalᴛ178.GenerateKey();
+    var evalᴛ179 = errRet2(ᴛ164, ᴛ165);
+    expectErr(t, evalᴛ179);
+    var evalᴛ180 = ecdh.X25519();
+    var evalᴛ181 = hpke.DHKEM(evalᴛ180);
+    var evalᴛ182 = new slice<byte>(64);
+    var (ᴛ166, ᴛ167) = evalᴛ181.DeriveKeyPair(evalᴛ182);
+    var evalᴛ183 = errRet2(ᴛ166, ᴛ167);
+    expectErr(t, evalᴛ183);
+    var evalᴛ184 = ecdh.X25519();
+    var evalᴛ185 = hpke.DHKEM(evalᴛ184);
+    var evalᴛ186 = new slice<byte>(32);
+    var (ᴛ168, ᴛ169) = evalᴛ185.NewPrivateKey(evalᴛ186);
+    var evalᴛ187 = errRet2(ᴛ168, ᴛ169);
+    expectErr(t, evalᴛ187);
+    var evalᴛ188 = ecdh.X25519();
+    var evalᴛ189 = hpke.DHKEM(evalᴛ188);
+    var evalᴛ190 = new slice<byte>(32);
+    var (ᴛ170, ᴛ171) = evalᴛ189.NewPublicKey(evalᴛ190);
+    var evalᴛ191 = errRet2(ᴛ170, ᴛ171);
+    expectErr(t, evalᴛ191);
     (var hpkeK, err) = hpke.MLKEM768().GenerateKey();
     expectNoErr(t, err);
-    var (ᴛ172, ᴛ173) = hpke.Seal(hpkeK.PublicKey(), hpke.HKDFSHA256(), hpke.ChaCha20Poly1305(), default, default);
-    expectErr(t, errRet2(ᴛ172, ᴛ173));
-    var (ᴛ174, ᴛ175) = hpke.Open(hpkeK, hpke.HKDFSHA256(), hpke.ChaCha20Poly1305(), default, new slice<byte>(2000));
-    expectErr(t, errRet2(ᴛ174, ᴛ175));
+    var evalᴛ192 = hpkeK.PublicKey();
+    var evalᴛ193 = hpke.HKDFSHA256();
+    var evalᴛ194 = hpke.ChaCha20Poly1305();
+    var (ᴛ172, ᴛ173) = hpke.Seal(evalᴛ192, evalᴛ193, evalᴛ194, default, default);
+    var evalᴛ195 = errRet2(ᴛ172, ᴛ173);
+    expectErr(t, evalᴛ195);
+    var evalᴛ196 = hpke.HKDFSHA256();
+    var evalᴛ197 = hpke.ChaCha20Poly1305();
+    var evalᴛ198 = new slice<byte>(2000);
+    var (ᴛ174, ᴛ175) = hpke.Open(hpkeK, evalᴛ196, evalᴛ197, default, evalᴛ198);
+    var evalᴛ199 = errRet2(ᴛ174, ᴛ175);
+    expectErr(t, evalᴛ199);
 
     // fips140=only mode should prevent any operation that would make the FIPS
     // 140-3 module set its service indicator to false.
@@ -555,25 +754,20 @@ internal static void withNonApprovedHash(Action<crypto.Hash> f) {
 private static ref readonly @string fips140Onlyˢ => ref fips140Onlyˢᵇ;
 private static readonly @string fips140Onlyˢᵇ = "FIPS 140-only"u8;
 
-internal static void expectPanic(ж<testing.T> t, Action f) {
-    GoFrame ᒐ = default;
-    try {
+internal static void expectPanic(ж<testing.T> t, Action f) { GoFrame ᒐ = default; try {
+    t.Helper();
+    defer([GoFunc("expectPanic.func1")] () => {
         t.Helper();
-        defer(() => {
-            t.Helper();
-            var err = recover(); if (err == nil) {
-                t.Errorf("expected panic");
-            } else {
-                var (s, ok) = err._<@string>(ᐧ); if (!ok || !strings.Contains(s, fips140Onlyˢ)) {
-                    t.Errorf("unexpected panic: %v", err);
-                }
+        var err = recover(); if (err == nil) {
+            t.Errorf("expected panic");
+        } else {
+            var (s, ok) = err._<@string>(ᐧ); if (!ok || !strings.Contains(s, fips140Onlyˢ)) {
+                t.Errorf("unexpected panic: %v", err);
             }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static ж<godebug.Setting> cryptocustomrand = godebug.New("cryptocustomrand");
 

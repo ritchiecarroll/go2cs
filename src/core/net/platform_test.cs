@@ -10,7 +10,7 @@ using strings = strings_package;
 using testing = testing_package;
 using @internal;
 using static go.net_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class net_internal_test_package {
 
@@ -180,7 +180,7 @@ internal static bool testableListenArgs(@string network, @string address, @strin
 }
 
 internal static void condFatalf(ж<testing.T> t, @string network, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp.slice();
 
     t.Helper();
     // A few APIs like File and Read/WriteMsg{UDP,IP} are not

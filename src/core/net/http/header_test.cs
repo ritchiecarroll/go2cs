@@ -129,10 +129,6 @@ internal static slice<parseTimeTestsᴛ1> parseTimeTests = [
     new(new Header(new map<@string, slice<@string>>{["Date"] = ["Sun Nov  6 08:49:37 1994"]}), false)
 ];
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string dateˢ => ref dateˢᵇ;
-private static readonly @string dateˢᵇ = "Date"u8;
-
 public static void TestParseTime(ж<testing.T> t) {
     var expect = time.Date(1994, 11, 6, 8, 49, 37, 0, time.UTC);
     foreach (var (i, test) in range(parseTimeTests)) {
@@ -240,7 +236,7 @@ public static void TestHeaderWriteSubsetAllocs(ж<testing.T> t) {
     if (runtime.GOMAXPROCS(0) > 1) {
         t.Skip(skippingGomaxprocs1ˢ);
     }
-    var n = testing.AllocsPerRun(100, () => {
+    var n = testing.AllocsPerRun(100, [GoFunc("TestHeaderWriteSubsetAllocs.func1")] () => {
         buf.Reset();
         testHeader.WriteSubset(new http_test_package.bytes_BufferжWriter(Ꮡbuf), default);
     });
@@ -280,7 +276,7 @@ public static void TestCloneOrMakeHeader(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestCloneOrMakeHeader.func1")] (ж<testing.T> tΔ1) => {
             var got = cloneOrMakeHeader(ttʗ1.@in);
             if (got == nil) {
                 tΔ1.Fatal(unexpectedNilHeaderˢ);

@@ -5,11 +5,15 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using io = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.debug.buildinfo_package;
 using static go.debug.buildinfo_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -29,10 +33,14 @@ using static go.debug.buildinfo_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("debug/buildinfo/search_test.go", "search_test.cs", "ABQkgoKUpoIACwaCAAMSgoLugoLugoIACRSCgu6CAAgSgoLugoIACBKCggAJFIKCyrKSgoKCgoKUgqaC", "38-42:1;47-51:2;56-60:3;65-72:4;77-80:5;85-91:6;96-100:7;105-111:8;116-123:9;128-144:10")]
+[assembly: GoPositionMap("debug/buildinfo/search_test.go", "search_test.cs", "ABEkgoKUpoIACQaCAAASgoKugoKugoIABRSCgq6CAAQSgoKugoIABBKCggAFFIKCADAKspKCgoKCgpSCpoI=", "38-42:1;47-51:2;56-60:3;65-72:4;77-80:5;85-91:6;96-100:7;105-111:8;116-123:9;128-144:10", "", "37=Invoke/1/9/12,Invoke/2/9/21,Invoke/3/9/30,Invoke/4/9/42,Invoke/5/9/50,Invoke/6/9/61,Invoke/7/9/70,Invoke/8/9/81,Invoke/9/9/93")]
 // </GoSourcePositionMaps>
 
 namespace go.debug;
+
+using static go.debug.buildinfo_package;
+using static go.debug.buildinfo_internal_test_package;
+using io = go.io_package;
 
 [GoPackage("buildinfo")]
 public static partial class buildinfo_internal_test_package
@@ -80,5 +88,16 @@ public static partial class buildinfo_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(buildinfo_internal_test_package.byteExe)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class buildinfo_internal_testᴛbyteExe;
+[GoMethodHost(typeof(buildinfo_internal_test_package.byteExe)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class buildinfo_internal_testᴛbyteExe;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class buildinfo_internal_testᴛbyteExe {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (io.ReaderAt, error) DataReader(this ref byteExe x, uint64 addr) => buildinfo_internal_test_package.DataReader⁔(ref x, addr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (uint64, uint64) DataStart(this ref byteExe x) => buildinfo_internal_test_package.DataStart⁔(ref x);
+}
+// </MethodForwarders>

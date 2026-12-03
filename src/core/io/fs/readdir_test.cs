@@ -12,7 +12,6 @@ using time = time_package;
 using fs = go.io.fs_package;
 using go.io;
 using go.testing;
-using static fs_test_package;
 
 partial class fs_test_package {
 
@@ -20,18 +19,14 @@ partial struct readDirOnly {
     /*embed*/ public go.io.fs_package.ReadDirFS ReadDirFS;
 }
 
-} partial class fs_testᴛreadDirOnly {
-
-internal static (fs.File, error) Open(this readDirOnly _, @string name) { return (default, ErrNotExist); }
-
-} partial class fs_test_package {
+internal static (fs.File, error) Open⁔(/*this*/ readDirOnly _, @string name) { return (default, ErrNotExist); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string subˢ => ref subˢᵇ;
 private static readonly @string subˢᵇ = "sub(.)"u8;
 
 public static partial void TestReadDir(ж<testing.T> t) {
-    void check(@string desc, slice<fs.DirEntry> dirsΔ1, error errΔ1) {
+    [GoFunc("TestReadDir.func1")] void check(@string desc, slice<fs.DirEntry> dirsΔ1, error errΔ1) {
         t.Helper();
         if (errΔ1 != nil || len(dirsΔ1) != 2 || dirsΔ1[0].Name() != "hello.txt"u8 || dirsΔ1[1].Name() != "sub"u8) {
             slice<@string> names = default;
@@ -90,7 +85,7 @@ public static void TestFileInfoToDirEntry(ж<testing.T> t) {
 
         var testʗ1 = test;
         var testFsʗ1 = testFs;
-        t.Run(test.path, (ж<testing.T> tΔ1) => {
+        t.Run(test.path, [GoFunc("TestFileInfoToDirEntry.func1")] (ж<testing.T> tΔ1) => {
             var (fi, err) = Stat(new fstest_MapFSᴠFS(testFsʗ1), testʗ1.path);
             if (err != nil) {
                 tΔ1.Fatal(err);

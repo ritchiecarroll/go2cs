@@ -28,7 +28,7 @@ public static void TestXAESAllocations(ж<testing.T> t) {
     }
     cryptotest.SkipTestAllocations(t);
     {
-        var allocs = testing.AllocsPerRun(100, () => {
+        var allocs = testing.AllocsPerRun(100, [GoFunc("TestXAESAllocations.func1")] () => {
             var key = new slice<byte>(32);
             var nonce = new slice<byte>(24);
             var plaintext = new slice<byte>(16);

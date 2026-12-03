@@ -55,8 +55,7 @@ public static void TestCFBDecryptOutOfBoundsWrite(ж<testing.T> t) {
 internal static void testBlock(ж<testing.T> t, @string name, Func<cipher.Block, slice<byte>, cipher.Stream> newCipher) {
     // This cipherText is encrypted "0123456789"
     var cipherText = slice<byte>([86, 216, 121, 231, 219, 191, 26, 12, 176, 117]);
-    array<byte> iv = new(16);
-    array<byte> key = new(16);
+    array<byte> iv = new(16), key = new(16);
     var (block, err) = aes.NewCipher(key[..]);
     if (err != nil) {
         throw panic(err);
@@ -72,27 +71,22 @@ private static readonly @string abcdefghijˢᵇ = "abcdefghij"u8;
 private static ref readonly @string plainᶜ => ref plainᶜᵇ;
 private static readonly @string plainᶜᵇ = "0123456789"u8;
 
-internal static void test(ж<testing.T> t, @string name, slice<byte> cipherText, Action<slice<byte>, slice<byte>> xor) {
-    GoFrame ᒐ = default;
-    try {
-        @string want = abcdefghijˢ;
-        var plainText = slice<byte>(want);
-        nint shorterLen = len(cipherText) / 2;
-        var plainTextʗ1 = plainText;
-        defer(() => {
-            var err = recover();
-            if (err == nil) {
-                t.Errorf("%v XORKeyStream expected to panic on len(dst) < len(src), but didn't", name);
-            }
-            @string plain = plainᶜ;
-            if (plainTextʗ1[shorterLen] == plain[shorterLen]) {
-                t.Errorf("%v XORKeyStream did out of bounds write, want %v, got %v", name, want, (@string)plainTextʗ1);
-            }
-        }, ref ᒐ);
-        xor(plainText.slice(0, shorterLen), cipherText);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void test(ж<testing.T> t, @string name, slice<byte> cipherText, Action<slice<byte>, slice<byte>> xor) { GoFrame ᒐ = default; try {
+    @string want = abcdefghijˢ;
+    var plainText = slice<byte>(want);
+    nint shorterLen = len(cipherText) / 2;
+    var plainTextʗ1 = plainText;
+    defer([GoFunc("test.func1")] () => {
+        var err = recover();
+        if (err == nil) {
+            t.Errorf("%v XORKeyStream expected to panic on len(dst) < len(src), but didn't", name);
+        }
+        @string plain = plainᶜ;
+        if (plainTextʗ1[shorterLen] == plain[shorterLen]) {
+            t.Errorf("%v XORKeyStream did out of bounds write, want %v, got %v", name, want, (@string)plainTextʗ1);
+        }
+    }, ref ᒐ);
+    xor(plainText.slice(0, shorterLen), cipherText);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end crypto_test_package

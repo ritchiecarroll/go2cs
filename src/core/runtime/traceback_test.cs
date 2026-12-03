@@ -19,15 +19,14 @@ using strconv = strconv_package;
 using strings = strings_package;
 using Δsync = sync_package;
 using testing = testing_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using @internal;
 using MethodImplAttribute = global::System.Runtime.CompilerServices.MethodImplAttribute;
 using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOptions;
 using global::go.runtime;
 using static global::go.runtime_internal_test_package;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸstring = Span<@string>;
-using static runtime_test_package;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class runtime_test_package {
 
@@ -42,8 +41,6 @@ internal static ref readonly @string runtimeTestTtiSimple1ˢ => ref runtimeTestT
 private static readonly @string runtimeTestTtiSimple1ˢᵇ = "runtime_test.ttiSimple1()"u8;
 internal static ref readonly @string runtimeTestTtiSigpanic1ˢ => ref runtimeTestTtiSigpanic1ˢᵇ;
 private static readonly @string runtimeTestTtiSigpanic1ˢᵇ = "runtime_test.ttiSigpanic1.func1()"u8;
-internal static ref readonly @string panicˢ2 => ref panicˢ2ᵇ;
-private static readonly @string panicˢ2ᵇ = "panic"u8;
 internal static ref readonly @string runtimeTestTtiSigpanic3ˢ => ref runtimeTestTtiSigpanic3ˢᵇ;
 private static readonly @string runtimeTestTtiSigpanic3ˢᵇ = "runtime_test.ttiSigpanic3(...)"u8;
 internal static ref readonly @string runtimeTestTtiSigpanic2ˢ => ref runtimeTestTtiSigpanic2ˢᵇ;
@@ -66,7 +63,7 @@ private static readonly @string runtimeTestTtiExcluded1ˢᵇ = "runtime_test.tti
 // Test traceback printing of inlined frames.
 public static void TestTracebackInlined(ж<testing.T> t) {
     testenv.SkipIfOptimizationOff(new runtime_test_package.testing_TжTB(t)); // This test requires inlining
-    void check(ж<testing.T> tΔ1, ж<ttiResult> r, params ꓸꓸꓸstring funcsʗp) {
+    [GoFunc("TestTracebackInlined.func1")] void check(ж<testing.T> tΔ1, ж<ttiResult> r, params ꓸꓸꓸstring funcsʗp) {
         var funcs = funcsʗp.sslice();
         tΔ1.Helper();
 
@@ -99,28 +96,28 @@ public static void TestTracebackInlined(ж<testing.T> t) {
     }
 
     var checkʗ1 = check;
-    t.Run(simpleˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
+    t.Run(simpleˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackInlined.func2")] (ж<testing.T> tΔ2) => {
         // Check a simple case of inlining
         var r = ttiSimple1();
         checkʗ1(tΔ2, r, runtimeTestTtiSimple3ˢ, runtimeTestTtiSimple2ˢ, runtimeTestTtiSimple1ˢ);
     });
 
     var checkʗ2 = check;
-    t.Run(sigpanicˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ3) => {
+    t.Run(sigpanicˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackInlined.func3")] (ж<testing.T> tΔ3) => {
         // Check that sigpanic from an inlined function prints correctly
         var r = ttiSigpanic1();
         checkʗ2(tΔ3, r, runtimeTestTtiSigpanic1ˢ, panicˢ2, runtimeTestTtiSigpanic3ˢ, runtimeTestTtiSigpanic2ˢ, runtimeTestTtiSigpanic1ˢ2);
     });
 
     var checkʗ3 = check;
-    t.Run(wrapperˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ4) => {
+    t.Run(wrapperˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackInlined.func4")] (ж<testing.T> tΔ4) => {
         // Check that a method inlined into a wrapper prints correctly
         var r = ttiWrapper1();
         checkʗ3(tΔ4, r, runtimeTestTtiWrapperM1ˢ, runtimeTestTtiWrapper1ˢ);
     });
 
     var checkʗ4 = check;
-    t.Run(excludedˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ5) => {
+    t.Run(excludedˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackInlined.func5")] (ж<testing.T> tΔ5) => {
         // Check that when F -> G is inlined and F is excluded from stack
         // traces, G still appears.
         var r = ttiExcluded1();
@@ -151,27 +148,20 @@ internal static partial ж<ttiResult> ttiSimple3() {
 }
 
 //go:noinline
-internal static partial ж<ttiResult> /*res*/ ttiSigpanic1() {
-    ж<ttiResult> res = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            res = ttiLeaf();
-            recover();
-        }, ref ᒐ);
-        ttiSigpanic2();
-        // without condition below the inliner might decide to de-prioritize
-        // the callsite above (since it would be on an "always leads to panic"
-        // path).
-        if (alwaysTrue) {
-            throw panic("did not panic");
-        }
-        res = default;
+internal static partial ж<ttiResult> /*res*/ ttiSigpanic1() { ж<ttiResult> res = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("ttiSigpanic1.func1")] () => {
+        res = ttiLeaf();
+        recover();
+    }, ref ᒐ);
+    ttiSigpanic2();
+    // without condition below the inliner might decide to de-prioritize
+    // the callsite above (since it would be on an "always leads to panic"
+    // path).
+    if (alwaysTrue) {
+        throw panic("did not panic");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return res;
-}
+    res = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return res; }
 internal static void ttiSigpanic2() {
     ttiSigpanic3();
 }
@@ -185,20 +175,16 @@ internal static bool alwaysTrue = true;
 //go:noinline
 internal static partial ж<ttiResult> ttiWrapper1() {
     ref var w = ref heap(new ttiWrapper(), out var Ꮡw);
-    var m = ((Func<ж<ttiWrapper>, ж<ttiResult>>)([GoWrapper("(*ttiWrapper).m1")] (p0) => runtime_testᴛttiWrapper.m1(panicwrapRecv(p0, "value method runtime_test.ttiWrapper.m1 called using nil *ttiWrapper pointer").Value)));
+    var m = ((Func<ж<ttiWrapper>, ж<ttiResult>>)([GoWrapper("(*ttiWrapper).m1")] (p0) => runtime_test_package.m1⁔(builtin.panicwrapRecv(p0, "value method runtime_test.ttiWrapper.m1 called using nil *ttiWrapper pointer").Value)));
     return m(Ꮡw);
 }
 
 partial struct ttiWrapper {
 }
 
-} partial class runtime_testᴛttiWrapper {
-
-internal static partial ж<ttiResult> m1(this ttiWrapper w) {
+internal static partial ж<ttiResult> m1⁔(/*this*/ ttiWrapper w) {
     return ttiLeaf();
 }
-
-} partial class runtime_test_package {
 
 //go:noinline
 internal static partial ж<ttiResult> ttiExcluded1() {
@@ -233,7 +219,7 @@ public static void TestTracebackElision(ж<testing.T> t) {
     // in the paused physical frame, and eliding 10 so we have to advance the
     // physical frame forward.
     foreach (var (_, elided) in range(slice<nint>([0, 1, 10]))) {
-        t.Run(fmt.Sprintf("elided=%d"u8, elided), [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("elided=%d"u8, elided), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackElision.func1")] (ж<testing.T> tΔ1) => {
             nint n = elided + (nint)runtime_internal_test_package.TracebackInnerFrames + (nint)runtime_internal_test_package.TracebackOuterFrames;
 
             // Start a new goroutine so we have control over the whole stack.
@@ -384,7 +370,7 @@ public static void TestTracebackArgs(ж<testing.T> t) {
         t.Skip(quickˢ);
     }
     var optimized = !testenv.OptimizationOff();
-    @string abiSel(@string x, @string y) {
+    [GoFunc("TestTracebackArgs.func1")] @string abiSel(@string x, @string y) {
         // select expected output based on ABI
         // In noopt build we always spill arguments so the output is the same as stack ABI.
         if (optimized && abi.IntArgRegs > 0) {
@@ -393,29 +379,29 @@ public static void TestTracebackArgs(ж<testing.T> t) {
         return y;
     }
 
-    var tests = slice<TestTracebackArgs_tests>([
+    var tests = new TestTracebackArgs_tests[]{
         // simple ints
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs1(1, 2, 3, 4, 5),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func2")] () => testTracebackArgs1(1, 2, 3, 4, 5),
             "testTracebackArgs1(0x1, 0x2, 0x3, 0x4, 0x5)"
         ),
         // some aggregates
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs2(false, new TestTracebackArgs_b(1, 2, 3, new nint[]{4, 5}.array()), new nint[]{}.array(), new byte[]{6, 7, 8}.array()),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func3")] () => testTracebackArgs2(false, new TestTracebackArgs_b(1, 2, 3, array<nint>([4, 5])), new nint[]{}.array(), array<byte>([6, 7, 8])),
             "testTracebackArgs2(0x0, {0x1, 0x2, 0x3, {0x4, 0x5}}, {}, {0x6, 0x7, 0x8})"
         ),
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs3(new byte[]{1, 2, 3}.array(), 4, 5, 6, new byte[]{7, 8, 9}.array()),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func4")] () => testTracebackArgs3(array<byte>([1, 2, 3]), 4, 5, 6, array<byte>([7, 8, 9])),
             "testTracebackArgs3({0x1, 0x2, 0x3}, 0x4, 0x5, 0x6, {0x7, 0x8, 0x9})"
         ),
         // too deeply nested type
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs4(false, new array<array<array<array<array<array<array<array<array<nint>>>>>>>>>[]{}.array(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1))))))))))),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func5")] () => testTracebackArgs4(false, new array<array<array<array<array<array<array<array<array<nint>>>>>>>>>[]{}.array(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1, () => new(1))))))))))),
             "testTracebackArgs4(0x0, {{{{{...}}}}})"
         ),
         // a lot of zero-sized type
         new(
-            () => {
+            [GoFunc("TestTracebackArgs.func6")] () => {
                 var z = new nint[]{}.array();
                 return testTracebackArgs5(false, new TestTracebackArgs_x(1, z.Clone(), new array<nint>[]{}.array(2, () => new(0))), z, z, z, z, z, z, z, z, z, z, z, z);
             },
@@ -425,52 +411,52 @@ public static void TestTracebackArgs(ж<testing.T> t) {
         // edge cases for ...
         // no ... for 10 args
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs6a(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func7")] () => testTracebackArgs6a(1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
             "testTracebackArgs6a(0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa)"
         ),
         // has ... for 11 args
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs6b(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func8")] () => testTracebackArgs6b(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11),
             "testTracebackArgs6b(0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa, ...)"
         ),
         // no ... for aggregates with 10 words
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs7a(new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.array()),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func9")] () => testTracebackArgs7a(array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])),
             "testTracebackArgs7a({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa})"
         ),
         // has ... for aggregates with 11 words
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs7b(new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}.array()),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func10")] () => testTracebackArgs7b(array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])),
             "testTracebackArgs7b({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa, ...})"
         ),
         // no ... for aggregates, but with more args
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs7c(new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10}.array(), 11),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func11")] () => testTracebackArgs7c(array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), 11),
             "testTracebackArgs7c({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa}, ...)"
         ),
         // has ... for aggregates and also for more args
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs7d(new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}.array(), 12),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func12")] () => testTracebackArgs7d(array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), 12),
             "testTracebackArgs7d({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, 0x9, 0xa, ...}, ...)"
         ),
         // nested aggregates, no ...
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs8a(new testArgsType8a(1, 2, 3, 4, 5, 6, 7, 8, new nint[]{9, 10}.array())),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func13")] () => testTracebackArgs8a(new testArgsType8a(1, 2, 3, 4, 5, 6, 7, 8, array<nint>([9, 10]))),
             "testTracebackArgs8a({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa}})"
         ),
         // nested aggregates, ... in inner but not outer
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs8b(new testArgsType8b(1, 2, 3, 4, 5, 6, 7, 8, new nint[]{9, 10, 11}.array())),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func14")] () => testTracebackArgs8b(new testArgsType8b(1, 2, 3, 4, 5, 6, 7, 8, array<nint>([9, 10, 11]))),
             "testTracebackArgs8b({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa, ...}})"
         ),
         // nested aggregates, ... in outer but not inner
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs8c(new testArgsType8c(1, 2, 3, 4, 5, 6, 7, 8, new nint[]{9, 10}.array(), 11)),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func15")] () => testTracebackArgs8c(new testArgsType8c(1, 2, 3, 4, 5, 6, 7, 8, array<nint>([9, 10]), 11)),
             "testTracebackArgs8c({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa}, ...})"
         ),
         // nested aggregates, ... in both inner and outer
         new(
-            [MethodImpl(MethodImplOptions.NoInlining)] () => testTracebackArgs8d(new testArgsType8d(1, 2, 3, 4, 5, 6, 7, 8, new nint[]{9, 10, 11}.array(), 12)),
+            [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackArgs.func16")] () => testTracebackArgs8d(new testArgsType8d(1, 2, 3, 4, 5, 6, 7, 8, array<nint>([9, 10, 11]), 12)),
             "testTracebackArgs8d({0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7, 0x8, {0x9, 0xa, ...}, ...})"
         ),
 
@@ -478,9 +464,9 @@ public static void TestTracebackArgs(ж<testing.T> t) {
         // 1, 3 are used and live, 2, 4 are dead (in register ABI).
         // Address-taken (7) and stack ({5, 6}) args are always live.
         new(
-            () => {
+            [GoFunc("TestTracebackArgs.func17")] () => {
                 poisonStack(); // poison arg area to make output deterministic
-                return testTracebackArgs9(1, 2, 3, 4, new nint[]{5, 6}.array(), 7);
+                return testTracebackArgs9(1, 2, 3, 4, array<nint>([5, 6]), 7);
             },
             abiSel(
                 testTracebackArgs90x1ˢ,
@@ -489,7 +475,7 @@ public static void TestTracebackArgs(ж<testing.T> t) {
         // No live.
         // (Note: this assume at least 5 int registers if register ABI is used.)
         new(
-            () => {
+            [GoFunc("TestTracebackArgs.func18")] () => {
                 poisonStack(); // poison arg area to make output deterministic
                 return testTracebackArgs10(1, 2, 3, 4, 5);
             },
@@ -500,7 +486,7 @@ public static void TestTracebackArgs(ж<testing.T> t) {
         // Conditional spills.
         // Spill in conditional, not executed.
         new(
-            () => {
+            [GoFunc("TestTracebackArgs.func19")] () => {
                 poisonStack(); // poison arg area to make output deterministic
                 return testTracebackArgs11a(1, 2, 3);
             },
@@ -511,7 +497,7 @@ public static void TestTracebackArgs(ж<testing.T> t) {
         // 2 spills in conditional, not executed; 3 spills in conditional, executed, but not statically known.
         // So print 0x3?.
         new(
-            () => {
+            [GoFunc("TestTracebackArgs.func20")] () => {
                 poisonStack(); // poison arg area to make output deterministic
                 return testTracebackArgs11b(1, 2, 3, 4);
             },
@@ -523,14 +509,14 @@ public static void TestTracebackArgs(ж<testing.T> t) {
         // to ensure we see it listed without a ?.
         // See issue 64414.
         new(
-            () => {
+            [GoFunc("TestTracebackArgs.func21")] () => {
                 poisonStack();
                 return testTracebackArgsSlice(testTracebackArgsSliceBackingStore[..]);
             },
             // Note: capacity of the slice might be junk, as it is not used.
             fmt.Sprintf("testTracebackArgsSlice({%p, 0x2, "u8, ᏑtestTracebackArgsSliceBackingStore.at<nint>(0))
         )
-    ]);
+    }.slice();
     foreach (var (_, test) in range(tests)) {
         nint n = test.fn();
         var got = testTracebackArgsBuf.slice(0, n);
@@ -817,31 +803,26 @@ internal static ref array<nint> testTracebackArgsSliceBackingStore => ref ((Stat
 //
 //go:noinline
 internal static partial array<nint> poisonStack() {
-    return new nint[]{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1}.array();
+    return array<nint>([-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
 }
 
 public static partial void TestTracebackParentChildGoroutines(ж<testing.T> t) {
     @string parent = fmt.Sprintf("goroutine %d"u8, runtime_internal_test_package.Goid());
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     Ꮡwg.Add(1);
-    goǃ([MethodImpl(MethodImplOptions.NoInlining)] () => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            var buf = new slice<byte>((1 << 10));
-            // We collect the stack only for this goroutine (by passing
-            // false to runtime.Stack). We expect to see the current
-            // goroutine ID, and the parent goroutine ID in a message like
-            // "created by ... in goroutine N".
-            @string stack = (@string)(buf.slice(0, Δruntime.Stack(buf, false)));
-            @string child = fmt.Sprintf("goroutine %d"u8, runtime_internal_test_package.Goid());
-            if (!strings.Contains(stack, parent) || !strings.Contains(stack, child)) {
-                t.Errorf("did not see parent (%s) and child (%s) IDs in stack, got %s", parent, child, stack);
-            }
+    goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackParentChildGoroutines.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var buf = new slice<byte>((1 << 10));
+        // We collect the stack only for this goroutine (by passing
+        // false to runtime.Stack). We expect to see the current
+        // goroutine ID, and the parent goroutine ID in a message like
+        // "created by ... in goroutine N".
+        @string stack = (@string)(buf.slice(0, Δruntime.Stack(buf, false)));
+        @string child = fmt.Sprintf("goroutine %d"u8, runtime_internal_test_package.Goid());
+        if (!strings.Contains(stack, parent) || !strings.Contains(stack, child)) {
+            t.Errorf("did not see parent (%s) and child (%s) IDs in stack, got %s", parent, child, stack);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     Ꮡwg.Wait();
 }
 
@@ -879,13 +860,13 @@ internal static slice<ж<traceback>> parseTraceback(ж<testing.T> t, @string tb)
     //nLines := len(lines)
     ref var off = ref heap<nint>(0, out var Ꮡoff);
     nint lineNo = 0;
-    void fatal(@string f, params ꓸꓸꓸany argsʗp) {
-        var args = argsʗp.sslice();
+    [GoFunc("parseTraceback.func1")] void fatal(@string f, params ꓸꓸꓸany argsʗp) {
+        var args = argsʗp;
         @string msg = fmt.Sprintf(f, args.ꓸꓸꓸ);
         t.Fatalf("%s (line %d):\n%s", msg, lineNo, tb);
     }
     var fatalʗ1 = fatal;
-    ж<tbFrame> parseFrame(@string funcName, @string args) {
+    [GoFunc("parseTraceback.func2")] ж<tbFrame> parseFrame(@string funcName, @string args) {
         // Consume file/line/etc
         if (!strings.HasPrefix(tb, "\t")) {
             fatalʗ1(missingSourceLineˢ);
@@ -944,7 +925,7 @@ internal static slice<ж<traceback>> parseTraceback(ж<testing.T> t, @string tb)
             break;
         }}
     }
-    tbs = move2heap(tbsᴷ, tbs);
+    tbs = builtin.move2heap(tbsᴷ, tbs);
     return tbs;
 }
 
@@ -971,18 +952,14 @@ partial struct testTracebackGenericTyp<P> {
     internal P x;
 }
 
-} partial class runtime_testᴛtestTracebackGenericTyp {
-
 //go:noinline
-internal static partial nint M<P>(this testTracebackGenericTyp<P> t, slice<byte> buf) {
+internal static partial nint M⁔<P>(/*this*/ testTracebackGenericTyp<P> t, slice<byte> buf) {
     return Δruntime.Stack(buf[..], false);
 }
 
-internal static partial nint Inlined<P>(this testTracebackGenericTyp<P> t, slice<byte> buf) {
+internal static partial nint Inlined⁔<P>(/*this*/ testTracebackGenericTyp<P> t, slice<byte> buf) {
     return Δruntime.Stack(buf[..], false);
 }
-
-} partial class runtime_test_package {
 
 internal partial struct TestTracebackGeneric_tests /*dyn*/ {
     internal Func<slice<byte>, nint> fn;
@@ -997,7 +974,7 @@ public static void TestTracebackGeneric(ж<testing.T> t) {
             var xʗ1 = x;
 
             var xʗ2 = x;
-    var tests = slice<TestTracebackGeneric_tests>([
+    var tests = new TestTracebackGeneric_tests[]{
         // function, not inlined
         new(
             testTracebackGenericFn<nint>,
@@ -1005,7 +982,7 @@ public static void TestTracebackGeneric(ж<testing.T> t) {
         ),
         // function, inlined
         new(
-            (slice<byte> bufΔ1) => testTracebackGenericFnInlined<nint>(bufΔ1),
+            [GoFunc("TestTracebackGeneric.func1")] (slice<byte> bufΔ1) => testTracebackGenericFnInlined<nint>(bufΔ1),
             "testTracebackGenericFnInlined[...]("
         ),
         // method, not inlined
@@ -1015,10 +992,10 @@ public static void TestTracebackGeneric(ж<testing.T> t) {
         ),
         // method, inlined
         new(
-            (slice<byte> bufΔ2) => xʗ2.Inlined(bufΔ2),
+            [GoFunc("TestTracebackGeneric.func2")] (slice<byte> bufΔ2) => xʗ2.Inlined(bufΔ2),
             "testTracebackGenericTyp[...].Inlined("
         )
-    ]);
+    }.slice();
     array<byte> buf = new(1000);
     foreach (var (_, test) in range(tests)) {
         nint n = test.fn(buf[..]);
@@ -1101,9 +1078,9 @@ public static void TestTracebackGoroutineLabels(ж<testing.T> t) {
         tbl = vᴛ1;
 
         var tblʗ1 = tbl;
-        t.Run(tbl.expTB, (ж<testing.T> tΔ1) => {
+        t.Run(tbl.expTB, [GoFunc("TestTracebackGoroutineLabels.func1")] (ж<testing.T> tΔ1) => {
             var tblʗ2 = tblʗ1;
-            var verifyLabels = [MethodImpl(MethodImplOptions.NoInlining)] () => {
+            var verifyLabels = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackGoroutineLabels.func1.1")] () => {
                 tΔ1.Helper();
                 var buf = new slice<byte>((1 << 10));
                 // We collect the stack only for this goroutine (by passing
@@ -1136,7 +1113,7 @@ public static void TestTracebackGoroutineLabelsDisabledGODEBUG(ж<testing.T> t) 
     t.Setenv(godebugˢ, tracebacklabels0ˢ);
     ref var lbls = ref heap<pprof.LabelSet>(pprof.Labels(foobarˢ, bazˢ), out var Ꮡlbls);
     var lblsʗ1 = lbls;
-    var verifyLabels = [MethodImpl(MethodImplOptions.NoInlining)] () => {
+    var verifyLabels = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTracebackGoroutineLabelsDisabledGODEBUG.func1")] () => {
         t.Helper();
         var buf = new slice<byte>((1 << 10));
         // We collect the stack only for this goroutine (by passing

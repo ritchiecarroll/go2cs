@@ -46,7 +46,7 @@ public static void TestPanicWithDirectlyPrintableCustomTypes(ж<testing.T> t) {
 
         var tΔ1 = t;
         var ttʗ1 = tt;
-        tΔ1.Run(tt.name, (ж<testing.T> tΔ2) => {
+        tΔ1.Run(tt.name, [GoFunc("TestPanicWithDirectlyPrintableCustomTypes.func1")] (ж<testing.T> tΔ2) => {
             @string output = runTestProg(tΔ2, testprogˢ, ttʗ1.name);
             if (!strings.HasPrefix(output, ttʗ1.wantPanicPrefix)) {
                 tΔ2.Fatalf("%q\nis not present in\n%s", ttʗ1.wantPanicPrefix, output);

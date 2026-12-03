@@ -195,7 +195,7 @@ public static void TestTypedefCycle(ж<testing.T> t) {
     }
 
     // Parse each type with a fresh type cache.
-    offsets = move2heap(offsetsᴷ, offsets);
+    offsets = builtin.move2heap(offsetsᴷ, offsets);
     foreach (var (_, offset) in range(offsets)) {
         var dΔ1 = elfData(t, testdataCycleElfˢ);
         var (_, err) = dΔ1.Type(offset);
@@ -248,7 +248,10 @@ public static void TestUnsupportedTypes(ж<testing.T> t) {
             if (!isok) {
                 continue;
             }
-            @string tag = vname + ":"u8 + unsup.Name + ":"u8 + unsup.String() + ":"u8 + strconv.FormatInt(unsup.of(dwarf.UnsupportedType.ᏑCommonType).Size(), 10);
+            var evalᴛ1 = unsup.String();
+            var evalᴛ2 = unsup.of(dwarf.UnsupportedType.ᏑCommonType).Size();
+            var evalᴛ3 = strconv.FormatInt(evalᴛ2, 10);
+            @string tag = vname + ":"u8 + unsup.Name + ":"u8 + evalᴛ1 + ":"u8 + evalᴛ3;
             seen[tag] = true;
         }
     }
@@ -328,7 +331,7 @@ internal static void testBitOffsets(ж<testing.T> t, ж<dwarf.Data> d, @string t
 
             var t1 = typ._<ж<dwarf.StructType>>();
 
-            @string bitInfoDump(ж<dwarf.StructField> f) {
+            [GoFunc("testBitOffsets.func1")] @string bitInfoDump(ж<dwarf.StructField> f) {
                 @string res = fmt.Sprintf("S:%d"u8, f.BitSize);
                 if (f.BitOffset != 0) {
                     res += fmt.Sprintf(" BO:%d"u8, f.BitOffset);

@@ -8,10 +8,15 @@ global using static global::go.math.big_package;
 global using static global::go.math.big_internal_test_package;
 
 // <ImportedTypeAliases>
+using reflect = go.reflect_package;
+using Δrand = go.math.rand_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.math.big_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6120696e7436343b206220696e7436343b206f757420737472696e677d", "setFrac64Testsᴛ1")]
@@ -58,6 +63,12 @@ using static global::go.math.big_test_package;
 // <ImplicitConversions>
 // </ImplicitConversions>
 
+// This package's string literals are hoisted to `static readonly` fields (the standard
+// library's form, or -hoist-literals), so no converted file passes a bare literal for
+// go2cs-gen's literal interceptor to box. The stamp below tells the generator to skip
+// the assembly.
+[assembly: GoHoistedLiterals]
+
 // The struct types whose fields this package reaches through a pointer, as Go spells it, `p.f`:
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(global::go.math.big_package.Float))]
@@ -74,11 +85,15 @@ using static global::go.math.big_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("math/big/alias_test.go", "alias_test.cs", "ABMggu6igoKCxqKCgpQACg6igoKUgpQACg6CggAKDqKCgpQACg6iAAoOogAEGAAJAqaAgsiAgoLIAAIcAAsCpoCmgoLIgoCCgraCgIKC7IKCgIKCgsiAgoK2goCCgsgACgaCABsiuroABBSCooK4gqKCuAAQTAAEEAAHHJKCpLS0tKSmyoKCgoKCpoKCgoKCpoKCgoKC", "183-185:1;186-188:2;189-191:3;192-194:4;195-197:5;198-202:6;199-201:6.1;203-207:7;204-206:7.1;208-212:8;209-211:8.1;213-217:9;214-216:9.1;218-224:10;220-223:10.1;225-231:11;227-230:11.1;232-236:12;233-235:12.1;237-239:13;240-242:14;243-245:15;246-248:16;249-251:17;252-254:18;255-257:19;258-260:20;261-266:21;262-265:21.1;267-269:22;270-274:23;271-273:23.1;275-277:24;278-282:25;279-281:25.1;283-285:26;286-288:27;289-291:28;293-310:29;313-319:30;321-327:31;329-335:32")]
+[assembly: GoPositionMap("math/big/alias_test.go", "alias_test.cs", "ABIggu6igoKCpqKCgpTuooKClIKU7oKC7qKCgpTuou6iAAIYAAkCpoCCyICCgsgAAhwACwKmgKaCgsiCgIKCtoKAgoLsgoKAgoKCyICCgraCgIKCyAAKBoIAGyK6ugAEFIKigriCooK4ABBMAAQQAAcckoKktLS0pKbKgoKCgoKmgoKCgoKmgoKCgoI=", "183-185:1;186-188:2;189-191:3;192-194:4;195-197:5;198-202:6;199-201:6.1;203-207:7;204-206:7.1;208-212:8;209-211:8.1;213-217:9;214-216:9.1;218-224:10;220-223:10.1;225-231:11;227-230:11.1;232-236:12;233-235:12.1;237-239:13;240-242:14;243-245:15;246-248:16;249-251:17;252-254:18;255-257:19;258-260:20;261-266:21;262-265:21.1;267-269:22;270-274:23;271-273:23.1;275-277:24;278-282:25;279-281:25.1;283-285:26;286-288:27;289-291:28;293-310:29;313-319:30;321-327:31;329-335:32")]
 [assembly: GoPositionMap("math/big/example_rat_test.go", "example_rat_test.cs", "AAwoAAgCgoKUpoLKlKyygso=")]
 // </GoSourcePositionMaps>
 
 namespace go.math;
+
+using static global::go.math.big_test_package;
+using reflect = go.reflect_package;
+using Δrand = go.math.rand_package;
 
 [GoPackage("big_test")]
 public static partial class big_test_package
@@ -152,10 +167,35 @@ public static partial class big_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(big_test_package.bigInt)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class big_testᴛbigInt;
-[GoMethodHost(typeof(big_test_package.notZeroInt)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class big_testᴛnotZeroInt;
-[GoMethodHost(typeof(big_test_package.positiveInt)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class big_testᴛpositiveInt;
-[GoMethodHost(typeof(big_test_package.prime)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class big_testᴛprime;
-[GoMethodHost(typeof(big_test_package.smallUint)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class big_testᴛsmallUint;
-[GoMethodHost(typeof(big_test_package.zeroOrOne)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class big_testᴛzeroOrOne;
+[GoMethodHost(typeof(big_test_package.bigInt)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class big_testᴛbigInt;
+[GoMethodHost(typeof(big_test_package.notZeroInt)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class big_testᴛnotZeroInt;
+[GoMethodHost(typeof(big_test_package.positiveInt)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class big_testᴛpositiveInt;
+[GoMethodHost(typeof(big_test_package.prime)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class big_testᴛprime;
+[GoMethodHost(typeof(big_test_package.smallUint)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class big_testᴛsmallUint;
+[GoMethodHost(typeof(big_test_package.zeroOrOne)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class big_testᴛzeroOrOne;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class big_testᴛbigInt {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this bigInt _, ж<Δrand.Rand> Ꮡrand, nint size) => big_test_package.Generate⁔(_, Ꮡrand, size);
+}
+partial class big_testᴛnotZeroInt {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this notZeroInt _, ж<Δrand.Rand> Ꮡrand, nint size) => big_test_package.Generate⁔(_, Ꮡrand, size);
+}
+partial class big_testᴛpositiveInt {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this positiveInt _, ж<Δrand.Rand> Ꮡrand, nint size) => big_test_package.Generate⁔(_, Ꮡrand, size);
+}
+partial class big_testᴛprime {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this prime _, ж<Δrand.Rand> Ꮡr, nint size) => big_test_package.Generate⁔(_, Ꮡr, size);
+}
+partial class big_testᴛsmallUint {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this smallUint _, ж<Δrand.Rand> Ꮡrand, nint size) => big_test_package.Generate⁔(_, Ꮡrand, size);
+}
+partial class big_testᴛzeroOrOne {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this zeroOrOne _, ж<Δrand.Rand> Ꮡrand, nint size) => big_test_package.Generate⁔(_, Ꮡrand, size);
+}
+// </MethodForwarders>

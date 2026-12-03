@@ -58,9 +58,8 @@ using global::go.testing;
 using static global::go.net.http_internal_test_package;
 using vendor.golang.org.x.net.http;
 using Δhttp = global::go.net.http_package;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸstring = Span<@string>;
-using static http_test_package;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class http_test_package {
 
@@ -68,7 +67,7 @@ partial class http_test_package {
 // and then verify that the final 2 responses get errors back.
 
 // hostPortHandler writes back the client's "host:port".
-internal static Δhttp.HandlerFunc hostPortHandler = new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+internal static Δhttp.HandlerFunc hostPortHandler = new Δhttp.HandlerFunc([GoFunc("init.func8")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
     if (r.FormValue("close") == "true"u8) {
         w.Header().Set("Connection", "close");
     }
@@ -88,44 +87,40 @@ partial struct testCloseConn {
     internal ж<testConnSet> set;
 }
 
-} partial class http_testᴛtestCloseConn {
-
 // Go method set entry for the promoted 'Conn.LocalAddr()' - provided ONLY by the embedded
 // interface field in *testCloseConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr LocalAddr(this testCloseConn recvᴛ) => recvᴛ.Conn.LocalAddr();
+internal static net.Addr LocalAddr⁔(/*this*/ testCloseConn recvᴛ) => recvᴛ.Conn.LocalAddr();
 
 // Go method set entry for the promoted 'Conn.Read()' - provided ONLY by the embedded
 // interface field in *testCloseConn's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Read(this testCloseConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
+internal static (nint, error) Read⁔(/*this*/ testCloseConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
 
 // Go method set entry for the promoted 'Conn.RemoteAddr()' - provided ONLY by the embedded
 // interface field in *testCloseConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr RemoteAddr(this testCloseConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
+internal static net.Addr RemoteAddr⁔(/*this*/ testCloseConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
 
 // Go method set entry for the promoted 'Conn.SetDeadline()' - provided ONLY by the embedded
 // interface field in *testCloseConn's method set; see the pointer-only satisfaction record.
-internal static error SetDeadline(this testCloseConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
+internal static error SetDeadline⁔(/*this*/ testCloseConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetReadDeadline()' - provided ONLY by the embedded
 // interface field in *testCloseConn's method set; see the pointer-only satisfaction record.
-internal static error SetReadDeadline(this testCloseConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
+internal static error SetReadDeadline⁔(/*this*/ testCloseConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetWriteDeadline()' - provided ONLY by the embedded
 // interface field in *testCloseConn's method set; see the pointer-only satisfaction record.
-internal static error SetWriteDeadline(this testCloseConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
+internal static error SetWriteDeadline⁔(/*this*/ testCloseConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
 
 // Go method set entry for the promoted 'Conn.Write()' - provided ONLY by the embedded
 // interface field in *testCloseConn's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Write(this testCloseConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Write(b);
+internal static (nint, error) Write⁔(/*this*/ testCloseConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Write(b);
 
-internal static error Close(this ж<testCloseConn> Ꮡc) {
+internal static error Close⁔(/*this*/ ж<testCloseConn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     c.set.remove(new http_test_package.testCloseConnжConn(Ꮡc));
     return c.Conn.Close();
 }
-
-} partial class http_test_package {
 
 // testConnSet tracks a set of TCP connections and whether they've
 // been closed.
@@ -136,38 +131,22 @@ partial struct testConnSet {
     internal slice<net.Conn> list; // in order created
 }
 
-} partial class http_testᴛtestConnSet {
+internal static void insert⁔(/*this*/ ж<testConnSet> Ꮡtcs, net.Conn c) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var tcs = ref Ꮡtcs.DerefOrNull();
 
-internal static void insert(this ж<testConnSet> Ꮡtcs, net.Conn c) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var tcs = ref Ꮡtcs.DerefOrNull();
+    tcs.mu.Lock();
+    /* defer tcs.mu.Unlock() */ ᒐd1 = true;
+    tcs.closed[c] = false;
+    tcs.list = append(tcs.list, c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡtcs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-        tcs.mu.Lock();
-        ᒐd1 = true;
-        tcs.closed[c] = false;
-        tcs.list = append(tcs.list, c);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡtcs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+internal static void remove⁔(/*this*/ ж<testConnSet> Ꮡtcs, net.Conn c) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var tcs = ref Ꮡtcs.DerefOrNull();
 
-internal static void remove(this ж<testConnSet> Ꮡtcs, net.Conn c) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var tcs = ref Ꮡtcs.DerefOrNull();
-
-        tcs.mu.Lock();
-        ᒐd1 = true;
-        tcs.closed[c] = true;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡtcs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
-
-} partial class http_test_package {
+    tcs.mu.Lock();
+    /* defer tcs.mu.Unlock() */ ᒐd1 = true;
+    tcs.closed[c] = true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡtcs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // some tests use this to manage raw tcp connections for later inspection
 internal static (ж<testConnSet>, Func<@string, @string, (net.Conn, error)>) makeTestDial(ж<testing.T> t) {
@@ -176,7 +155,7 @@ internal static (ж<testConnSet>, Func<@string, @string, (net.Conn, error)>) mak
         closed: new map<net.Conn, bool>()
     ));
     var connSetʗ1 = connSet;
-    var dial = (net.Conn, error) (@string n, @string addr) => {
+    var dial = [GoFunc("makeTestDial.func1")] (net.Conn, error) (@string n, @string addr) => {
         var (c, err) = net.Dial(n, addr);
         if (err != nil) {
             return (default, err);
@@ -188,42 +167,32 @@ internal static (ж<testConnSet>, Func<@string, @string, (net.Conn, error)>) mak
     return (connSet, dial);
 }
 
-} partial class http_testᴛtestConnSet {
+internal static void check⁔(/*this*/ ж<testConnSet> Ꮡtcs, ж<testing.T> t) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var tcs = ref Ꮡtcs.DerefOrNull();
 
-internal static void check(this ж<testConnSet> Ꮡtcs, ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var tcs = ref Ꮡtcs.DerefOrNull();
-
-        tcs.mu.Lock();
-        ᒐd1 = true;
-        for (nint i = 4; i >= 0; i--) {
-            foreach (var (iΔ1, c) in range(tcs.list)) {
-                if (tcs.closed[c]) {
-                    continue;
-                }
-                if (iΔ1 != 0) {
-                    // TODO(bcmills): What is the Sleep here doing, and why is this
-                    // Unlock/Sleep/Lock cycle needed at all?
-                    tcs.mu.Unlock();
-                    time.Sleep(50 * time.Millisecond);
-                    tcs.mu.Lock();
-                    continue;
-                }
-                t.Errorf("TCP connection #%d, %p (of %d total) was not closed", iΔ1 + 1, c, len(tcs.list));
+    tcs.mu.Lock();
+    /* defer tcs.mu.Unlock() */ ᒐd1 = true;
+    for (nint i = 4; i >= 0; i--) {
+        foreach (var (iΔ1, c) in range(tcs.list)) {
+            if (tcs.closed[c]) {
+                continue;
             }
+            if (iΔ1 != 0) {
+                // TODO(bcmills): What is the Sleep here doing, and why is this
+                // Unlock/Sleep/Lock cycle needed at all?
+                tcs.mu.Unlock();
+                time.Sleep(50 * time.Millisecond);
+                tcs.mu.Lock();
+                continue;
+            }
+            t.Errorf("TCP connection #%d, %p (of %d total) was not closed", iΔ1 + 1, c, len(tcs.list));
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡtcs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
-
-} partial class http_test_package {
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡtcs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 public static void TestReuseRequest(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testReuseRequest(Δp0, Δp1)); }
 internal static void testReuseRequest(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testReuseRequest.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Write(slice<byte>("{}"u8));
     }))).ts;
 
@@ -259,7 +228,7 @@ internal static void testTransportKeepAlives(ж<testing.T> t, testMode mode) {
         c.Transport._<ж<Δhttp.Transport>>().DisableKeepAlives = disableKeepAlive;
         var cʗ1 = c;
         var tsʗ1 = ts;
-        @string fetch(nint n) {
+        [GoFunc("testTransportKeepAlives.func1")] @string fetch(nint n) {
             var (res, err) = cʗ1.Get(tsʗ1.URL);
             if (err != nil) {
                 t.Fatalf("error in disableKeepAlive=%v, req #%d, GET: %v", disableKeepAlive, n, err);
@@ -297,35 +266,30 @@ internal static void testTransportConnectionCloseOnResponse(ж<testing.T> t, tes
     foreach (var (_, connectionClose) in range(slice<bool>([false, true]))) {
         var cʗ1 = c;
         var tsʗ1 = ts;
-        @string fetch(nint n) {
-            GoFrame ᒐ = default;
-            try {
-                var req = @new<Δhttp.Request>();
-                error err = default;
-                (req.URL, err) = url.Parse(tsʗ1.URL + fmt.Sprintf("/?close=%v"u8, connectionClose));
-                if (err != nil) {
-                    t.Fatalf("URL parse error: %v", err);
-                }
-                req.Method = getˢ2;
-                req.Proto = http11ˢ;
-                req.ProtoMajor = 1;
-                req.ProtoMinor = 1;
-
-                (var res, err) = cʗ1.Do(req);
-                if (err != nil) {
-                    t.Fatalf("error in connectionClose=%v, req #%d, Do: %v", connectionClose, n, err);
-                }
-                var resʗ1 = res;
-                defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-                (var body, err) = io.ReadAll(res.Body);
-                if (err != nil) {
-                    t.Fatalf("error in connectionClose=%v, req #%d, ReadAll: %v", connectionClose, n, err);
-                }
-                return (@string)body;
+        [GoFunc("testTransportConnectionCloseOnResponse.func1")] @string fetch(nint n) { GoFrame ᒐ = default; try {
+            var req = @new<Δhttp.Request>();
+            error err = default;
+            (req.URL, err) = url.Parse(tsʗ1.URL + fmt.Sprintf("/?close=%v"u8, connectionClose));
+            if (err != nil) {
+                t.Fatalf("URL parse error: %v", err);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
-        }
+            req.Method = getˢ2;
+            req.Proto = http11ˢ;
+            req.ProtoMajor = 1;
+            req.ProtoMinor = 1;
+
+            (var res, err) = cʗ1.Do(req);
+            if (err != nil) {
+                t.Fatalf("error in connectionClose=%v, req #%d, Do: %v", connectionClose, n, err);
+            }
+            var resʗ1 = res;
+            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+            (var body, err) = io.ReadAll(res.Body);
+            if (err != nil) {
+                t.Fatalf("error in connectionClose=%v, req #%d, ReadAll: %v", connectionClose, n, err);
+            }
+            return (@string)body;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
         @string body1 = fetch(1);
         @string body2 = fetch(2);
@@ -365,7 +329,7 @@ internal static void testTransportConnectionCloseOnRequest(ж<testing.T> t, test
     foreach (var (_, reqClose) in range(slice<bool>([false, true]))) {
         var cʗ1 = c;
         var tsʗ1 = ts;
-        @string fetch(nint n) {
+        [GoFunc("testTransportConnectionCloseOnRequest.func1")] @string fetch(nint n) {
             var req = @new<Δhttp.Request>();
             error err = default;
             (req.URL, err) = url.Parse(tsʗ1.URL);
@@ -462,43 +426,38 @@ internal static void testTransportRespectRequestWantsClose(ж<testing.T> t, test
 
             var tcʗ1 = tc;
         t.Run(fmt.Sprintf("DisableKeepAlive=%v,RequestClose=%v"u8, tc.disableKeepAlives, tc.close),
-            (ж<testing.T> tΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(hostPortHandler)).ts;
+            [GoFunc("testTransportRespectRequestWantsClose.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+                var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(hostPortHandler)).ts;
 
-                    var c = ts.Client();
-                    c.Transport._<ж<Δhttp.Transport>>().DisableKeepAlives = tcʗ1.disableKeepAlives;
-                    var (req, err) = NewRequest(getˢ2, ts.URL, default);
-                    if (err != nil) {
-                        tΔ1.Fatal(err);
-                    }
-                    nint count = 0;
-                    var trace = Ꮡ(new httptrace.ClientTrace(
-                        WroteHeaderField: (@string key, slice<@string> field) => {
-                            if (key != "Connection"u8) {
-                                return;
-                            }
-                            if (httpguts.HeaderValuesContainsToken(field, closeˢ)) {
-                                count += 1;
-                            }
-                        }
-                    ));
-                    req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace));
-                    req.Close = tcʗ1.close;
-                    (var res, err) = c.Do(req);
-                    if (err != nil) {
-                        tΔ1.Fatal(err);
-                    }
-                    var resʗ1 = res;
-                    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-                    var want = tcʗ1.disableKeepAlives || tcʗ1.close; if (count > 1 || (count == 1) != want) {
-                        tΔ1.Errorf("expecting want:%v, got 'Connection: close':%d", want, count);
-                    }
+                var c = ts.Client();
+                c.Transport._<ж<Δhttp.Transport>>().DisableKeepAlives = tcʗ1.disableKeepAlives;
+                var (req, err) = NewRequest(getˢ2, ts.URL, default);
+                if (err != nil) {
+                    tΔ1.Fatal(err);
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+                nint count = 0;
+                var trace = Ꮡ(new httptrace.ClientTrace(
+                    WroteHeaderField: [GoFunc("testTransportRespectRequestWantsClose.func1.1")] (@string key, slice<@string> field) => {
+                        if (key != "Connection"u8) {
+                            return;
+                        }
+                        if (httpguts.HeaderValuesContainsToken(field, closeˢ)) {
+                            count += 1;
+                        }
+                    }
+                ));
+                req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace));
+                req.Close = tcʗ1.close;
+                (var res, err) = c.Do(req);
+                if (err != nil) {
+                    tΔ1.Fatal(err);
+                }
+                var resʗ1 = res;
+                defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+                var want = tcʗ1.disableKeepAlives || tcʗ1.close; if (count > 1 || (count == 1) != want) {
+                    tΔ1.Errorf("expecting want:%v, got 'Connection: close':%d", want, count);
+                }
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -553,57 +512,52 @@ public static void TestTransportReadToEndReusesConn(ж<testing.T> t) { run<TжTB
 internal static ref readonly @string msgᶜ1 => ref msgᶜ1ᵇ;
 private static readonly @string msgᶜ1ᵇ = "foobar"u8;
 
-internal static void testTransportReadToEndReusesConn(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        @string msg = msgᶜ1;
+internal static void testTransportReadToEndReusesConn(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    @string msg = msgᶜ1;
 
-        ref var addrSeen = ref heap<map<@string, nint>>(out var ᏑaddrSeen);
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            ᏑaddrSeen.ValueSlot[r.RemoteAddr]++;
-            if (r.URL.Path == "/chunked/"u8) {
-                w.WriteHeader(200);
-                w._<Flusher>().Flush();
-            } else {
-                w.Header().Set(contentLengthˢ, strconv.Itoa(len(msg)));
-                w.WriteHeader(200);
+    ref var addrSeen = ref heap<map<@string, nint>>(out var ᏑaddrSeen);
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportReadToEndReusesConn.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        ᏑaddrSeen.ValueSlot[r.RemoteAddr]++;
+        if (r.URL.Path == "/chunked/"u8) {
+            w.WriteHeader(200);
+            w._<Flusher>().Flush();
+        } else {
+            w.Header().Set(contentLengthˢ, strconv.Itoa(len(msg)));
+            w.WriteHeader(200);
+        }
+        w.Write(slice<byte>(msg));
+    }))).ts;
+
+    foreach (var (pi, path) in range(slice<@string>(["/content-length/", "/chunked/"]))) {
+        nint wantLen = slice<nint>([len(msg), -1])[pi];
+        addrSeen = new map<@string, nint>();
+        for (nint i = 0; i < 3; i++) {
+            var (res, err) = ts.Client().Get(ts.URL + path);
+            if (err != nil) {
+                t.Errorf("Get %s: %v", path, err);
+                continue;
             }
-            w.Write(slice<byte>(msg));
-        }))).ts;
+            // We want to close this body eventually (before the
+            // defer afterTest at top runs), but not before the
+            // len(addrSeen) check at the bottom of this test,
+            // since Closing this early in the loop would risk
+            // making connections be re-used for the wrong reason.
+            var resʗ1 = res;
+            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
 
-        foreach (var (pi, path) in range(slice<@string>(["/content-length/", "/chunked/"]))) {
-            nint wantLen = slice<nint>([len(msg), -1])[pi];
-            addrSeen = new map<@string, nint>();
-            for (nint i = 0; i < 3; i++) {
-                var (res, err) = ts.Client().Get(ts.URL + path);
-                if (err != nil) {
-                    t.Errorf("Get %s: %v", path, err);
-                    continue;
-                }
-                // We want to close this body eventually (before the
-                // defer afterTest at top runs), but not before the
-                // len(addrSeen) check at the bottom of this test,
-                // since Closing this early in the loop would risk
-                // making connections be re-used for the wrong reason.
-                var resʗ1 = res;
-                defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-
-                if (res.ContentLength != (int64)wantLen) {
-                    t.Errorf("%s res.ContentLength = %d; want %d", path, res.ContentLength, wantLen);
-                }
-                (var got, err) = io.ReadAll(res.Body);
-                if (((sstring)got) != msg || err != nil) {
-                    t.Errorf("%s ReadAll(Body) = %q, %v; want %q, nil", path, (@string)got, err, msg);
-                }
+            if (res.ContentLength != (int64)wantLen) {
+                t.Errorf("%s res.ContentLength = %d; want %d", path, res.ContentLength, wantLen);
             }
-            if (len(addrSeen) != 1) {
-                t.Errorf("for %s, server saw %d distinct client addresses; want 1", path, len(addrSeen));
+            (var got, err) = io.ReadAll(res.Body);
+            if (((sstring)got) != msg || err != nil) {
+                t.Errorf("%s ReadAll(Body) = %q, %v; want %q, nil", path, (@string)got, err, msg);
             }
         }
+        if (len(addrSeen) != 1) {
+            t.Errorf("for %s, server saw %d distinct client addresses; want 1", path, len(addrSeen));
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportMaxPerHostIdleConns(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportMaxPerHostIdleConns(Δp0, Δp1), slice<testMode>([http1Mode]));
@@ -616,136 +570,127 @@ private static readonly @string res2ˢᵇ = "res2"u8;
 internal static ref readonly @string res3ˢ => ref res3ˢᵇ;
 private static readonly @string res3ˢᵇ = "res3"u8;
 
-internal static partial void testTransportMaxPerHostIdleConns(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var stop = new channel<EmptyStruct>(0); // stop marks the exit of main Test goroutine
-        defer(ᴛ1 => close(ᴛ1), stop, ref ᒐ);
+internal static partial void testTransportMaxPerHostIdleConns(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var stop = new channel<EmptyStruct>(0); // stop marks the exit of main Test goroutine
+    defer(ᴛ1 => close(ᴛ1), stop, ref ᒐ);
 
-        var resch = new channel<@string>(0);
-        var gotReq = new channel<bool>(0);
-        var gotReqʗ1 = gotReq;
-        var reschʗ1 = resch;
-        var stopʗ1 = stop;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            gotReqʗ1.ᐸꟷ(true);
-            @string msg = default;
-            var stopᴛ1 = stopʗ1;
-            var reschᴛ1 = reschʗ1;
-            switch (select(ᐸꟷ(stopᴛ1, ꓸꓸꓸ), ᐸꟷ(reschᴛ1, ꓸꓸꓸ))) {
-            case 0 when stopᴛ1.ꟷᐳ(out _): {
+    var resch = new channel<@string>(0);
+    var gotReq = new channel<bool>(0);
+    var gotReqʗ1 = gotReq;
+    var reschʗ1 = resch;
+    var stopʗ1 = stop;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportMaxPerHostIdleConns.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        gotReqʗ1.ᐸꟷ(true);
+        @string msg = default;
+        var stopᴛ1 = stopʗ1;
+        var reschᴛ1 = reschʗ1;
+        switch (select(ᐸꟷ(stopᴛ1, ꓸꓸꓸ), ᐸꟷ(reschᴛ1, ꓸꓸꓸ))) {
+        case 0 when stopᴛ1.ꟷᐳ(out _): {
+            return;
+        }
+        case 1 when reschᴛ1.ꟷᐳ(out msg): {
+            break;
+        }}
+        var (_, err) = w.Write(slice<byte>(msg));
+        if (err != nil) {
+            t.Errorf("Write: %v", err);
+            return;
+        }
+    }))).ts;
+
+    var c = ts.Client();
+    var tr = c.Transport._<ж<Δhttp.Transport>>();
+    nint maxIdleConnsPerHost = 2;
+    tr.MaxIdleConnsPerHost = maxIdleConnsPerHost;
+
+    // Start 3 outstanding requests and wait for the server to get them.
+    // Their responses will hang until we write to resch, though.
+    var donech = new channel<bool>(0);
+    var cʗ1 = c;
+    var donechʗ1 = donech;
+    var stopʗ2 = stop;
+    var tsʗ1 = ts;
+    [GoFunc("testTransportMaxPerHostIdleConns.func2")] void doReq() { GoFrame ᒐ = default; try {
+        var donechʗ2 = donechʗ1;
+        var stopʗ3 = stopʗ2;
+        defer([GoFunc("testTransportMaxPerHostIdleConns.func2.1")] () => {
+            var stopᴛ2 = stopʗ3;
+            var evalᴛ1 = t.Failed();
+            var donechᴛ1 = donechʗ2.ᐸꟷ(evalᴛ1, ꓸꓸꓸ);
+            switch (select(ᐸꟷ(stopᴛ2, ꓸꓸꓸ), donechᴛ1)) {
+            case 0 when stopᴛ2.ꟷᐳ(out _): {
                 return;
             }
-            case 1 when reschᴛ1.ꟷᐳ(out msg): {
+            case 1: {
                 break;
             }}
-            var (_, err) = w.Write(slice<byte>(msg));
-            if (err != nil) {
-                t.Errorf("Write: %v", err);
-                return;
-            }
-        }))).ts;
-
-        var c = ts.Client();
-        var tr = c.Transport._<ж<Δhttp.Transport>>();
-        nint maxIdleConnsPerHost = 2;
-        tr.MaxIdleConnsPerHost = maxIdleConnsPerHost;
-
-        // Start 3 outstanding requests and wait for the server to get them.
-        // Their responses will hang until we write to resch, though.
-        var donech = new channel<bool>(0);
-        var cʗ1 = c;
-        var donechʗ1 = donech;
-        var stopʗ2 = stop;
-        var tsʗ1 = ts;
-        void doReq() {
-            GoFrame ᒐ = default;
-            try {
-                var donechʗ2 = donechʗ1;
-                var stopʗ3 = stopʗ2;
-                defer(() => {
-                    var stopᴛ2 = stopʗ3;
-                    var donechᴛ1 = donechʗ2.ᐸꟷ(t.Failed(), ꓸꓸꓸ);
-                    switch (select(ᐸꟷ(stopᴛ2, ꓸꓸꓸ), donechᴛ1)) {
-                    case 0 when stopᴛ2.ꟷᐳ(out _): {
-                        return;
-                    }
-                    case 1: {
-                        break;
-                    }}
-                }, ref ᒐ);
-                var (resp, err) = cʗ1.Get(tsʗ1.URL);
-                if (err != nil) {
-                    t.Error(err);
-                    return;
-                }
-                var (_, errΔ1) = io.ReadAll(resp.Body); if (errΔ1 != nil) {
-                    t.Errorf("ReadAll: %v", errΔ1);
-                    return;
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
+        }, ref ᒐ);
+        var (resp, err) = cʗ1.Get(tsʗ1.URL);
+        if (err != nil) {
+            t.Error(err);
+            return;
         }
-        var doReqʗ1 = doReq;
-        goǃ(doReqʗ1);
-        ᐸꟷ(gotReq);
-        var doReqʗ2 = doReq;
-        goǃ(doReqʗ2);
-        ᐸꟷ(gotReq);
-        var doReqʗ3 = doReq;
-        goǃ(doReqʗ3);
-        ᐸꟷ(gotReq);
+        var (_, errΔ1) = io.ReadAll(resp.Body); if (errΔ1 != nil) {
+            t.Errorf("ReadAll: %v", errΔ1);
+            return;
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+    var doReqʗ1 = doReq;
+    goǃ(doReqʗ1);
+    ᐸꟷ(gotReq);
+    var doReqʗ2 = doReq;
+    goǃ(doReqʗ2);
+    ᐸꟷ(gotReq);
+    var doReqʗ3 = doReq;
+    goǃ(doReqʗ3);
+    ᐸꟷ(gotReq);
 
-        {
-            nint e = 0;
-            nint g = len(tr.IdleConnKeysForTesting()); if (e != g) {
-                t.Fatalf("Before writes, expected %d idle conn cache keys; got %d", e, g);
-            }
-        }
-
-        resch.ᐸꟷ(res1ˢ);
-        ᐸꟷ(donech);
-        var keys = tr.IdleConnKeysForTesting();
-        {
-            nint e = 1;
-            nint g = len(keys); if (e != g) {
-                t.Fatalf("after first response, expected %d idle conn cache keys; got %d", e, g);
-            }
-        }
-        @string addr = ts.Listener.Addr().String();
-        @string cacheKey = "|http|"u8 + addr;
-        if (keys[0] != cacheKey) {
-            t.Fatalf("Expected idle cache key %q; got %q", cacheKey, keys[0]);
-        }
-        {
-            nint e = 1;
-            nint g = tr.IdleConnCountForTesting(httpˢ, addr); if (e != g) {
-                t.Errorf("after first response, expected %d idle conns; got %d", e, g);
-            }
-        }
-
-        resch.ᐸꟷ(res2ˢ);
-        ᐸꟷ(donech);
-        {
-            nint g = tr.IdleConnCountForTesting(httpˢ, addr);
-            nint w = 2; if (g != w) {
-                t.Errorf("after second response, idle conns = %d; want %d", g, w);
-            }
-        }
-
-        resch.ᐸꟷ(res3ˢ);
-        ᐸꟷ(donech);
-        {
-            nint g = tr.IdleConnCountForTesting(httpˢ, addr);
-            nint w = maxIdleConnsPerHost; if (g != w) {
-                t.Errorf("after third response, idle conns = %d; want %d", g, w);
-            }
+    {
+        nint e = 0;
+        nint g = len(tr.IdleConnKeysForTesting()); if (e != g) {
+            t.Fatalf("Before writes, expected %d idle conn cache keys; got %d", e, g);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    resch.ᐸꟷ(res1ˢ);
+    ᐸꟷ(donech);
+    var keys = tr.IdleConnKeysForTesting();
+    {
+        nint e = 1;
+        nint g = len(keys); if (e != g) {
+            t.Fatalf("after first response, expected %d idle conn cache keys; got %d", e, g);
+        }
+    }
+    @string addr = ts.Listener.Addr().String();
+    @string cacheKey = "|http|"u8 + addr;
+    if (keys[0] != cacheKey) {
+        t.Fatalf("Expected idle cache key %q; got %q", cacheKey, keys[0]);
+    }
+    {
+        nint e = 1;
+        nint g = tr.IdleConnCountForTesting(httpˢ, addr); if (e != g) {
+            t.Errorf("after first response, expected %d idle conns; got %d", e, g);
+        }
+    }
+
+    resch.ᐸꟷ(res2ˢ);
+    ᐸꟷ(donech);
+    {
+        nint g = tr.IdleConnCountForTesting(httpˢ, addr);
+        nint w = 2; if (g != w) {
+            t.Errorf("after second response, idle conns = %d; want %d", g, w);
+        }
+    }
+
+    resch.ᐸꟷ(res3ˢ);
+    ᐸꟷ(donech);
+    {
+        nint g = tr.IdleConnCountForTesting(httpˢ, addr);
+        nint w = maxIdleConnsPerHost; if (g != w) {
+            t.Errorf("after third response, idle conns = %d; want %d", g, w);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportMaxConnsPerHostIncludeDialInProgress(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportMaxConnsPerHostIncludeDialInProgress(Δp0, Δp1));
@@ -758,7 +703,7 @@ private static readonly @string req2ˢ2ᵇ = "req2"u8;
 internal static readonly object req2DialStartedWhileReq1ˢ = (@string)"req2 dial started while req1 dial in progress"u8;
 
 internal static partial void testTransportMaxConnsPerHostIncludeDialInProgress(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportMaxConnsPerHostIncludeDialInProgress.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (_, err) = w.Write(slice<byte>("foo"u8));
         if (err != nil) {
             t.Fatalf("Write: %v", err);
@@ -770,7 +715,7 @@ internal static partial void testTransportMaxConnsPerHostIncludeDialInProgress(�
     var stallDial = new channel<EmptyStruct>(0);
     var dialStartedʗ1 = dialStarted;
     var stallDialʗ1 = stallDial;
-    tr.Dial = (@string network, @string addr) => {
+    tr.Dial = [GoFunc("testTransportMaxConnsPerHostIncludeDialInProgress.func2")] (@string network, @string addr) => {
         dialStartedʗ1.ᐸꟷ(new EmptyStruct());
         ᐸꟷ(stallDialʗ1);
         return net.Dial(network, addr);
@@ -785,11 +730,11 @@ internal static partial void testTransportMaxConnsPerHostIncludeDialInProgress(�
     var reqCompleteʗ1 = reqComplete;
     var trʗ1 = tr;
     var tsʗ1 = ts;
-    void doReq(@string reqId) {
+    [GoFunc("testTransportMaxConnsPerHostIncludeDialInProgress.func3")] void doReq(@string reqId) {
         var (req, _) = NewRequest(getˢ2, tsʗ1.URL, default);
             var preDialʗ2 = preDialʗ1;
         var trace = Ꮡ(new httptrace.ClientTrace(
-            GetConn: (@string hostPort) => {
+            GetConn: [GoFunc("testTransportMaxConnsPerHostIncludeDialInProgress.func3.1")] (@string hostPort) => {
                 preDialʗ2.ᐸꟷ(new EmptyStruct());
             }
         ));
@@ -815,7 +760,7 @@ internal static partial void testTransportMaxConnsPerHostIncludeDialInProgress(�
     goǃ(doReqʗ2, req2ˢ2);
     ᐸꟷ(preDial);
     var dialStartedᴛ1 = dialStarted;
-    switch (trySelect(ᐸꟷ(dialStartedᴛ1, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(dialStartedᴛ1, ꓸꓸꓸ))) {
     case 0 when dialStartedᴛ1.ꟷᐳ(out _): {
         t.Error(req2DialStartedWhileReq1ˢ);
         return;
@@ -840,7 +785,7 @@ public static void TestTransportMaxConnsPerHost(ж<testing.T> t) {
 internal static partial void testTransportMaxConnsPerHost(ж<testing.T> t, testMode mode) {
     http_internal_test_package.CondSkipHTTP2(new http_test_package.testing_TжTB(t));
 
-    var h = new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var h = new Δhttp.HandlerFunc([GoFunc("testTransportMaxConnsPerHost.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (_, err) = w.Write(slice<byte>("foo"u8));
         if (err != nil) {
             t.Fatalf("Write: %v", err);
@@ -857,67 +802,52 @@ internal static partial void testTransportMaxConnsPerHost(ж<testing.T> t, testM
     ref var dialCnt = ref heap(new int32(), out var ᏑdialCnt);
     ref var gotConnCnt = ref heap(new int32(), out var ᏑgotConnCnt);
     ref var tlsHandshakeCnt = ref heap(new int32(), out var ᏑtlsHandshakeCnt);
-    tr.Dial = (@string network, @string addr) => {
-        GoFrame ᒐ = default;
-        try {
-            atomic.AddInt32(ᏑdialCnt, 1);
-            var (cΔ1, err) = net.Dial(network, addr);
-            Ꮡmu.Lock();
-            defer(Ꮡmu.Unlock, ref ᒐ);
-            Ꮡconns.ValueSlot = append(Ꮡconns.ValueSlot, cΔ1);
-            return (cΔ1, err);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    };
+    tr.Dial = [GoFunc("testTransportMaxConnsPerHost.func2")] (@string network, @string addr) => { GoFrame ᒐ = default; try {
+        atomic.AddInt32(ᏑdialCnt, 1);
+        var (cΔ1, err) = net.Dial(network, addr);
+        Ꮡmu.Lock();
+        defer(Ꮡmu.Unlock, ref ᒐ);
+        Ꮡconns.ValueSlot = append(Ꮡconns.ValueSlot, cΔ1);
+        return (cΔ1, err);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } };
 
     var cʗ1 = c;
     var tsʗ1 = ts;
-    void doReq() {
-        GoFrame ᒐ = default;
-        try {
+    [GoFunc("testTransportMaxConnsPerHost.func3")] void doReq() { GoFrame ᒐ = default; try {
 
-            var trace = Ꮡ(new httptrace.ClientTrace(
-                GotConn: (httptrace.GotConnInfo connInfo) => {
-                    if (!connInfo.Reused) {
-                        atomic.AddInt32(ᏑgotConnCnt, 1);
-                    }
-                },
-                TLSHandshakeStart: () => {
-                    atomic.AddInt32(ᏑtlsHandshakeCnt, 1);
+        var trace = Ꮡ(new httptrace.ClientTrace(
+            GotConn: [GoFunc("testTransportMaxConnsPerHost.func3.1")] (httptrace.GotConnInfo connInfo) => {
+                if (!connInfo.Reused) {
+                    atomic.AddInt32(ᏑgotConnCnt, 1);
                 }
-            ));
-            var (req, _) = NewRequest(getˢ2, tsʗ1.URL, default);
-            req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace));
+            },
+            TLSHandshakeStart: [GoFunc("testTransportMaxConnsPerHost.func3.2")] () => {
+                atomic.AddInt32(ᏑtlsHandshakeCnt, 1);
+            }
+        ));
+        var (req, _) = NewRequest(getˢ2, tsʗ1.URL, default);
+        req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace));
 
-            var (resp, err) = cʗ1.Do(req);
-            if (err != nil) {
-                t.Fatalf("request failed: %v", err);
-            }
-            var respʗ1 = resp;
-            defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
-            (_, err) = io.ReadAll(resp.Body);
-            if (err != nil) {
-                t.Fatalf("read body failed: %v", err);
-            }
+        var (resp, err) = cʗ1.Do(req);
+        if (err != nil) {
+            t.Fatalf("request failed: %v", err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+        var respʗ1 = resp;
+        defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
+        (_, err) = io.ReadAll(resp.Body);
+        if (err != nil) {
+            t.Fatalf("read body failed: %v", err);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     ref var wg = ref heap<sync.WaitGroup>(new sync.WaitGroup(), out var Ꮡwg);
     for (nint i = 0; i < 10; i++) {
         Ꮡwg.Add(1);
         var doReqʗ1 = doReq;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                doReqʗ1();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("testTransportMaxConnsPerHost.func4")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            doReqʗ1();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 
@@ -963,56 +893,51 @@ public static void TestTransportMaxConnsPerHostDialCancellation(ж<testing.T> t)
         slice<testMode>([http1Mode, https1Mode, http2Mode]));
 }
 
-internal static void testTransportMaxConnsPerHostDialCancellation(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        http_internal_test_package.CondSkipHTTP2(new http_test_package.testing_TжTB(t));
+internal static void testTransportMaxConnsPerHostDialCancellation(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    http_internal_test_package.CondSkipHTTP2(new http_test_package.testing_TжTB(t));
 
-        var h = new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            var (_, errΔ1) = w.Write(slice<byte>("foo"u8));
-            if (errΔ1 != nil) {
-                t.Fatalf("Write: %v", errΔ1);
-            }
-        });
-
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(h));
-        var cstʗ1 = cst;
-        defer(cstʗ1.close, ref ᒐ);
-        var ts = cst.ts;
-        var c = ts.Client();
-        var tr = c.Transport._<ж<Δhttp.Transport>>();
-        tr.MaxConnsPerHost = 1;
-
-        // This request is canceled when dial is queued, which preempts dialing.
-        var (ctx, cancel) = context.WithCancel(context.Background());
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        http_internal_test_package.SetPendingDialHooks(cancel, default);
-        defer(http_internal_test_package.SetPendingDialHooks, (Action)(default), (Action)(default), ref ᒐ);
-
-        var (req, _) = NewRequestWithContext(ctx, getˢ2, ts.URL, default);
-        var (_, err) = c.Do(req);
-        if (!errors.Is(err, context.Canceled)) {
-            t.Errorf("expected error %v, got %v", context.Canceled, err);
+    var h = new Δhttp.HandlerFunc([GoFunc("testTransportMaxConnsPerHostDialCancellation.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        var (_, errΔ1) = w.Write(slice<byte>("foo"u8));
+        if (errΔ1 != nil) {
+            t.Fatalf("Write: %v", errΔ1);
         }
+    });
 
-        // This request should succeed.
-        http_internal_test_package.SetPendingDialHooks(default, default);
-        (req, _) = NewRequest(getˢ2, ts.URL, default);
-        (var resp, err) = c.Do(req);
-        if (err != nil) {
-            t.Fatalf("request failed: %v", err);
-        }
-        var respʗ1 = resp;
-        defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
-        (_, err) = io.ReadAll(resp.Body);
-        if (err != nil) {
-            t.Fatalf("read body failed: %v", err);
-        }
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(h));
+    var cstʗ1 = cst;
+    defer(cstʗ1.close, ref ᒐ);
+    var ts = cst.ts;
+    var c = ts.Client();
+    var tr = c.Transport._<ж<Δhttp.Transport>>();
+    tr.MaxConnsPerHost = 1;
+
+    // This request is canceled when dial is queued, which preempts dialing.
+    var (ctx, cancel) = context.WithCancel(context.Background());
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    http_internal_test_package.SetPendingDialHooks(builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancel), default);
+    defer(http_internal_test_package.SetPendingDialHooks, (Action)(default), (Action)(default), ref ᒐ);
+
+    var (req, _) = NewRequestWithContext(ctx, getˢ2, ts.URL, default);
+    var (_, err) = c.Do(req);
+    if (!errors.Is(err, context.Canceled)) {
+        t.Errorf("expected error %v, got %v", context.Canceled, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // This request should succeed.
+    http_internal_test_package.SetPendingDialHooks(default, default);
+    (req, _) = NewRequest(getˢ2, ts.URL, default);
+    (var resp, err) = c.Do(req);
+    if (err != nil) {
+        t.Fatalf("request failed: %v", err);
+    }
+    var respʗ1 = resp;
+    defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
+    (_, err) = io.ReadAll(resp.Body);
+    if (err != nil) {
+        t.Fatalf("read body failed: %v", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportRemovesDeadIdleConnections(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportRemovesDeadIdleConnections(Δp0, Δp1), slice<testMode>([http1Mode]));
@@ -1024,7 +949,7 @@ internal static ref readonly @string secondˢ2 => ref secondˢ2ᵇ;
 private static readonly @string secondˢ2ᵇ = "second"u8;
 
 internal static void testTransportRemovesDeadIdleConnections(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportRemovesDeadIdleConnections.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), r.RemoteAddr);
     }))).ts;
 
@@ -1033,29 +958,24 @@ internal static void testTransportRemovesDeadIdleConnections(ж<testing.T> t, te
 
     var cʗ1 = c;
     var tsʗ1 = ts;
-    void doReq(@string name) {
-        GoFrame ᒐ = default;
-        try {
-            // Do a POST instead of a GET to prevent the Transport's
-            // idempotent request retry logic from kicking in...
-            var (res, err) = cʗ1.Post(tsʗ1.URL, ""u8, default);
-            if (err != nil) {
-                t.Fatalf("%s: %v", name, err);
-            }
-            if (res.StatusCode != 200) {
-                t.Fatalf("%s: %v", name, res.Status);
-            }
-            var resʗ1 = res;
-            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-            (var slurp, err) = io.ReadAll(res.Body);
-            if (err != nil) {
-                t.Fatalf("%s: %v", name, err);
-            }
-            t.Logf("%s: ok (%q)", name, slurp);
+    [GoFunc("testTransportRemovesDeadIdleConnections.func2")] void doReq(@string name) { GoFrame ᒐ = default; try {
+        // Do a POST instead of a GET to prevent the Transport's
+        // idempotent request retry logic from kicking in...
+        var (res, err) = cʗ1.Post(tsʗ1.URL, ""u8, default);
+        if (err != nil) {
+            t.Fatalf("%s: %v", name, err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+        if (res.StatusCode != 200) {
+            t.Fatalf("%s: %v", name, res.Status);
+        }
+        var resʗ1 = res;
+        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+        (var slurp, err) = io.ReadAll(res.Body);
+        if (err != nil) {
+            t.Fatalf("%s: %v", name, err);
+        }
+        t.Logf("%s: ok (%q)", name, slurp);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     doReq(firstˢ);
     var keys1 = tr.IdleConnKeysForTesting();
@@ -1065,7 +985,7 @@ internal static void testTransportRemovesDeadIdleConnections(ж<testing.T> t, te
     ref var keys2 = ref heap<slice<@string>>(out var Ꮡkeys2);
     var keys1ʗ1 = keys1;
     var trʗ1 = tr;
-    waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, (time.Duration d) => {
+    waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, [GoFunc("testTransportRemovesDeadIdleConnections.func3")] (time.Duration d) => {
         Ꮡkeys2.ValueSlot = trʗ1.IdleConnKeysForTesting();
         if (len(Ꮡkeys2.ValueSlot) != 0) {
             if (d > 0) {
@@ -1090,9 +1010,9 @@ internal static void testTransportServerClosingUnexpectedly(ж<testing.T> t, tes
 
     var cʗ1 = c;
     var tsʗ1 = ts;
-    @string fetch(nint n, nint retries) {
-        void condFatalf(@string format, params ꓸꓸꓸany argʗp) {
-            var arg = argʗp.sslice();
+    [GoFunc("testTransportServerClosingUnexpectedly.func1")] @string fetch(nint n, nint retries) {
+        [GoFunc("testTransportServerClosingUnexpectedly.func1.1")] void condFatalf(@string format, params ꓸꓸꓸany argʗp) {
+            var arg = argʗp.slice();
             if (retries <= 0) {
                 t.Fatalf(format, arg.ꓸꓸꓸ);
             }
@@ -1151,7 +1071,7 @@ internal static partial void testStressSurpriseServerCloses(ж<testing.T> t, tes
     if (testing.Short()) {
         t.Skip(skippingTestInShortModeˢ);
     }
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testStressSurpriseServerCloses.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(contentLengthˢ, "5");
         w.Header().Set(contentTypeˢ, textPlainˢ);
         w.Write(slice<byte>("Hello"u8));
@@ -1175,7 +1095,7 @@ internal static partial void testStressSurpriseServerCloses(ж<testing.T> t, tes
     for (nint i = 0; i < numClients; i++) {
         var cʗ1 = c;
         var tsʗ1 = ts;
-        goǃ(() => {
+        goǃ([GoFunc("testStressSurpriseServerCloses.func2")] () => {
             for (nint iΔ1 = 0; iΔ1 < reqsPerClient; iΔ1++) {
                 var (res, err) = cʗ1.Get(tsʗ1.URL);
                 if (err == nil) {
@@ -1200,7 +1120,7 @@ internal static partial void testStressSurpriseServerCloses(ж<testing.T> t, tes
 // with no bodies properly
 public static void TestTransportHeadResponses(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportHeadResponses(Δp0, Δp1)); }
 internal static void testTransportHeadResponses(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportHeadResponses.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         if (r.Method != "HEAD"u8) {
             throw panic("expected HEAD; got " + r.Method);
         }
@@ -1243,49 +1163,44 @@ public static void TestTransportHeadChunkedResponse(ж<testing.T> t) {
 internal static ref readonly @string xClientIpportˢ => ref xClientIpportˢᵇ;
 private static readonly @string xClientIpportˢᵇ = "x-client-ipport"u8;
 
-internal static void testTransportHeadChunkedResponse(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            if (r.Method != "HEAD"u8) {
-                throw panic("expected HEAD; got " + r.Method);
-            }
-            w.Header().Set(transferEncodingˢ, chunkedˢ); // client should ignore
-            w.Header().Set(xClientIpportˢ, r.RemoteAddr);
-            w.WriteHeader(200);
-        }))).ts;
-        var c = ts.Client();
-
-        // Ensure that we wait for the readLoop to complete before
-        // calling Head again
-        var didRead = new channel<bool>(0);
-        var didReadʗ1 = didRead;
-        http_internal_test_package.SetReadLoopBeforeNextReadHook(() => {
-            didReadʗ1.ᐸꟷ(true);
-        });
-        defer(http_internal_test_package.SetReadLoopBeforeNextReadHook, (Action)(default), ref ᒐ);
-
-        var (res1, err) = c.Head(ts.URL);
-        ᐸꟷ(didRead);
-
-        if (err != nil) {
-            t.Fatalf("request 1 error: %v", err);
+internal static void testTransportHeadChunkedResponse(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportHeadChunkedResponse.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        if (r.Method != "HEAD"u8) {
+            throw panic("expected HEAD; got " + r.Method);
         }
+        w.Header().Set(transferEncodingˢ, chunkedˢ); // client should ignore
+        w.Header().Set(xClientIpportˢ, r.RemoteAddr);
+        w.WriteHeader(200);
+    }))).ts;
+    var c = ts.Client();
 
-        (var res2, err) = c.Head(ts.URL);
-        ᐸꟷ(didRead);
+    // Ensure that we wait for the readLoop to complete before
+    // calling Head again
+    var didRead = new channel<bool>(0);
+    var didReadʗ1 = didRead;
+    http_internal_test_package.SetReadLoopBeforeNextReadHook([GoFunc("testTransportHeadChunkedResponse.func2")] () => {
+        didReadʗ1.ᐸꟷ(true);
+    });
+    defer(http_internal_test_package.SetReadLoopBeforeNextReadHook, (Action)(default), ref ᒐ);
 
-        if (err != nil) {
-            t.Fatalf("request 2 error: %v", err);
-        }
-        @string v1 = res1.Header.Get(xClientIpportˢ);
-        @string v2 = res2.Header.Get(xClientIpportˢ); if (v1 != v2) {
-            t.Errorf("ip/ports differed between head requests: %q vs %q", v1, v2);
-        }
+    var (res1, err) = c.Head(ts.URL);
+    ᐸꟷ(didRead);
+
+    if (err != nil) {
+        t.Fatalf("request 1 error: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    (var res2, err) = c.Head(ts.URL);
+    ᐸꟷ(didRead);
+
+    if (err != nil) {
+        t.Fatalf("request 2 error: %v", err);
+    }
+    @string v1 = res1.Header.Get(xClientIpportˢ);
+    @string v2 = res2.Header.Get(xClientIpportˢ); if (v1 != v2) {
+        t.Errorf("ip/ports differed between head requests: %q vs %q", v1, v2);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct roundTripTestsᴛ1 /*dyn*/ {
     internal @string accept;
@@ -1315,11 +1230,12 @@ private static readonly @string responseBodyᶜᵇ = "test response body"u8;
 
 internal static void testRoundTripGzip(ж<testing.T> t, testMode mode) {
     @string responseBody = responseBodyᶜ;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testRoundTripGzip.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
         @string accept = req.Header.Get(acceptEncodingˢ);
         @string expect = req.FormValue(expectAcceptˢ); if (accept != expect) {
+            var evalᴛ1 = req.FormValue(testnumˢ);
             t.Errorf("in handler, test %v: Accept-Encoding = %q, want %q",
-                req.FormValue(testnumˢ), accept, expect);
+                evalᴛ1, accept, expect);
         }
         if (accept == "gzip"u8) {
             rw.Header().Set(contentEncodingˢ, gzipˢ);
@@ -1396,42 +1312,37 @@ internal static void testTransportGzip(ж<testing.T> t, testMode mode) {
     }
     @string testString = testStringᶜ;
     const int64 nRandBytes = /* 1024 * 1024 */ 1048576;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
-        GoFrame ᒐ = default;
-        try {
-            if (req.Method == "HEAD"u8) {
-                @string g = req.Header.Get(acceptEncodingˢ); if (g != ""u8) {
-                    t.Errorf("HEAD request sent with Accept-Encoding of %q; want none", g);
-                }
-                return;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportGzip.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => { GoFrame ᒐ = default; try {
+        if (req.Method == "HEAD"u8) {
+            @string g = req.Header.Get(acceptEncodingˢ); if (g != ""u8) {
+                t.Errorf("HEAD request sent with Accept-Encoding of %q; want none", g);
             }
-            {
-                @string g = req.Header.Get(acceptEncodingˢ);
-                @string e = gzipˢ; if (g != e) {
-                    t.Errorf("Accept-Encoding = %q, want %q", g, e);
-                }
-            }
-            rw.Header().Set(contentEncodingˢ, gzipˢ);
-
-            io.Writer w = new http_test_package.http_ResponseWriterᴠWriter(rw);
-            ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-            if (req.FormValue(chunkedˢ) == "0"u8) {
-                w = new http_test_package.bytes_BufferжWriter(Ꮡbuf);
-                defer(io.Copy, new http_test_package.http_ResponseWriterᴠWriter(rw), new http_test_package.bytes_BufferжReader(Ꮡbuf), ref ᒐ);
-                defer(() => {
-                    rw.Header().Set(contentLengthˢ, strconv.Itoa(Ꮡbuf.Value.Len()));
-                }, ref ᒐ);
-            }
-            var gz = gzip.NewWriter(w);
-            gz.Write(slice<byte>(testString));
-            if (req.FormValue(bodyˢ) == "large"u8) {
-                io.CopyN(new http_test_package.gzip_WriterжWriter(gz), rand.Reader, nRandBytes);
-            }
-            gz.Close();
+            return;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }))).ts;
+        {
+            @string g = req.Header.Get(acceptEncodingˢ);
+            @string e = gzipˢ; if (g != e) {
+                t.Errorf("Accept-Encoding = %q, want %q", g, e);
+            }
+        }
+        rw.Header().Set(contentEncodingˢ, gzipˢ);
+
+        io.Writer w = new http_test_package.http_ResponseWriterᴠWriter(rw);
+        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+        if (req.FormValue(chunkedˢ) == "0"u8) {
+            w = new http_test_package.bytes_BufferжWriter(Ꮡbuf);
+            defer(io.Copy, new http_test_package.http_ResponseWriterᴠWriter(rw), new http_test_package.bytes_BufferжReader(Ꮡbuf), ref ᒐ);
+            defer([GoFunc("testTransportGzip.func1.1")] () => {
+                rw.Header().Set(contentLengthˢ, strconv.Itoa(Ꮡbuf.Value.Len()));
+            }, ref ᒐ);
+        }
+        var gz = gzip.NewWriter(w);
+        gz.Write(slice<byte>(testString));
+        if (req.FormValue(bodyˢ) == "large"u8) {
+            io.CopyN(new http_test_package.gzip_WriterжWriter(gz), rand.Reader, nRandBytes);
+        }
+        gz.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }))).ts;
     var c = ts.Client();
 
     foreach (var (_, chunked) in range(slice<@string>(["1", "0"]))) {
@@ -1518,75 +1429,63 @@ private static readonly @string transport100ContinueTestBodyᵇ = "request body"
 
 // newTransport100ContinueTest creates a Transport and sends an Expect: 100-continue
 // request on it.
-internal static partial ж<transport100ContinueTest> newTransport100ContinueTest(ж<testing.T> t, time.Duration timeout) {
-    GoFrame ᒐ = default;
-    try {
-        var ln = newLocalListener(t);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+internal static partial ж<transport100ContinueTest> newTransport100ContinueTest(ж<testing.T> t, time.Duration timeout) { GoFrame ᒐ = default; try {
+    var ln = newLocalListener(t);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
 
-        var test = Ꮡ(new transport100ContinueTest(
-            t: t,
-            reqdone: new channel<EmptyStruct>(0)
-        ));
+    var test = Ꮡ(new transport100ContinueTest(
+        t: t,
+        reqdone: new channel<EmptyStruct>(0)
+    ));
 
-        var tr = Ꮡ(new Transport(
-            ExpectContinueTimeout: timeout
-        ));
-        var lnʗ2 = ln;
-        var testʗ1 = test;
-        var trʗ1 = tr;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), testʗ1.reqdone, ref ᒐ);
-                var body = strings.NewReader(transport100ContinueTestBody);
-                var (req, _) = NewRequest(putˢ, "http://"u8 + lnʗ2.Addr().String(), new http_test_package.strings_ReaderжReader(body));
-                req.Header.Set(expectˢ, continueˢ);
-                req.ContentLength = (int64)len(transport100ContinueTestBody);
-                (testʗ1.resp, testʗ1.respErr) = trʗ1.RoundTrip(req);
-                testʗ1.resp.Body.Close();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+    var tr = Ꮡ(new Transport(
+        ExpectContinueTimeout: timeout
+    ));
+    var lnʗ2 = ln;
+    var testʗ1 = test;
+    var trʗ1 = tr;
+    goǃ([GoFunc("newTransport100ContinueTest.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), testʗ1.reqdone, ref ᒐ);
+        var body = strings.NewReader(transport100ContinueTestBody);
+        var (req, _) = NewRequest(putˢ, "http://"u8 + lnʗ2.Addr().String(), new http_test_package.strings_ReaderжReader(body));
+        req.Header.Set(expectˢ, continueˢ);
+        req.ContentLength = (int64)len(transport100ContinueTestBody);
+        (testʗ1.resp, testʗ1.respErr) = trʗ1.RoundTrip(req);
+        testʗ1.resp.Body.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
-        var (c, err) = ln.Accept();
-        if (err != nil) {
-            t.Fatalf("Accept: %v", err);
-        }
-        var cʗ1 = c;
-        t.Cleanup(() => {
-            cʗ1.Close();
-        });
-        var br = bufio.NewReader(new http_test_package.net_ConnᴠReader(c));
-        (_, err) = ReadRequest(br);
-        if (err != nil) {
-            t.Fatalf("ReadRequest: %v", err);
-        }
-        test.conn = c;
-        test.reader = br;
-        var testʗ2 = test;
-        var trʗ2 = tr;
-        t.Cleanup(() => {
-            ᐸꟷ(testʗ2.reqdone);
-            trʗ2.CloseIdleConnections();
-            var (got, _) = io.ReadAll(new http_test_package.bufio_ReaderжReader(testʗ2.reader));
-            if (len(got) > 0) {
-                t.Fatalf("Transport sent unexpected bytes: %q", got);
-            }
-        });
-
-        return test;
+    var (c, err) = ln.Accept();
+    if (err != nil) {
+        t.Fatalf("Accept: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var cʗ1 = c;
+    t.Cleanup([GoFunc("newTransport100ContinueTest.func2")] () => {
+        cʗ1.Close();
+    });
+    var br = bufio.NewReader(new http_test_package.net_ConnᴠReader(c));
+    (_, err) = ReadRequest(br);
+    if (err != nil) {
+        t.Fatalf("ReadRequest: %v", err);
+    }
+    test.conn = c;
+    test.reader = br;
+    var testʗ2 = test;
+    var trʗ2 = tr;
+    t.Cleanup([GoFunc("newTransport100ContinueTest.func3")] () => {
+        ᐸꟷ(testʗ2.reqdone);
+        trʗ2.CloseIdleConnections();
+        var (got, _) = io.ReadAll(new http_test_package.bufio_ReaderжReader(testʗ2.reader));
+        if (len(got) > 0) {
+            t.Fatalf("Transport sent unexpected bytes: %q", got);
+        }
+    });
 
-} partial class http_testᴛtransport100ContinueTest {
+    return test;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // respond sends response lines from the server to the transport.
-internal static void respond(this ref transport100ContinueTest test, params ꓸꓸꓸstring linesʗp) {
+internal static void respond⁔(/*this*/ ref transport100ContinueTest test, params ꓸꓸꓸstring linesʗp) {
     var lines = linesʗp.sslice();
 
     foreach (var (_, line) in range(lines)) {
@@ -1602,7 +1501,7 @@ internal static void respond(this ref transport100ContinueTest test, params ꓸ�
 }
 
 // wantBodySent ensures the transport has sent the request body to the server.
-internal static void wantBodySent(this ref transport100ContinueTest test) {
+internal static void wantBodySent⁔(/*this*/ ref transport100ContinueTest test) {
     var (got, err) = io.ReadAll(io.LimitReader(new http_test_package.bufio_ReaderжReader(test.reader), (int64)len(transport100ContinueTestBody)));
     if (err != nil) {
         test.t.Fatalf("unexpected error reading body: %v", err);
@@ -1614,7 +1513,7 @@ internal static void wantBodySent(this ref transport100ContinueTest test) {
 }
 
 // wantRequestDone ensures the Transport.RoundTrip has completed with the expected status.
-internal static void wantRequestDone(this ref transport100ContinueTest test, nint want) {
+internal static void wantRequestDone⁔(/*this*/ ref transport100ContinueTest test, nint want) {
     ᐸꟷ(test.reqdone);
     if (test.respErr != nil) {
         test.t.Fatalf("unexpected RoundTrip error: %v", test.respErr);
@@ -1623,8 +1522,6 @@ internal static void wantRequestDone(this ref transport100ContinueTest test, nin
         test.t.Fatalf("unexpected response code: got %v, want %v", got, want);
     }
 }
-
-} partial class http_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string http11100Continueˢ => ref http11100Continueˢᵇ;
@@ -1682,137 +1579,128 @@ public static void TestSOCKS5Proxy(ж<testing.T> t) {
 internal static ref readonly @string xSentinelˢ => ref xSentinelˢᵇ;
 private static readonly @string xSentinelˢᵇ = "X-Sentinel"u8;
 
-internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var ch = new channel<@string>(1);
-        var l = newLocalListener(t);
-        var lʗ1 = l;
-        defer(() => lʗ1.Close(), ref ᒐ);
-        defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
-        var chʗ1 = ch;
-        var lʗ2 = l;
-        [MethodImpl(MethodImplOptions.NoInlining)] void proxy(ж<testing.T> tΔ1) {
-            GoFrame ᒐ = default;
-            try {
-                var (s, errΔ1) = lʗ2.Accept();
-                if (errΔ1 != nil) {
-                    tΔ1.Errorf("socks5 proxy Accept(): %v", errΔ1);
-                    return;
-                }
-                var sʗ1 = s;
-                defer(() => sʗ1.Close(), ref ᒐ);
-                array<byte> buf = new(22);
-                var (_, errΔ2) = io.ReadFull(new http_test_package.net_ConnᴠReader(s), buf[..3]); if (errΔ2 != nil) {
-                    tΔ1.Errorf("socks5 proxy initial read: %v", errΔ2);
-                    return;
-                }
-                {
-                    var want = slice<byte>([5, 1, 0]); if (!bytes.Equal(buf[..3], want)) {
-                        tΔ1.Errorf("socks5 proxy initial read: got %v, want %v", buf[..3], want);
-                        return;
-                    }
-                }
-                var (_, errΔ3) = s.Write([5, 0]); if (errΔ3 != nil) {
-                    tΔ1.Errorf("socks5 proxy initial write: %v", errΔ3);
-                    return;
-                }
-                var (_, errΔ4) = io.ReadFull(new http_test_package.net_ConnᴠReader(s), buf[..4]); if (errΔ4 != nil) {
-                    tΔ1.Errorf("socks5 proxy second read: %v", errΔ4);
-                    return;
-                }
-                {
-                    var want = slice<byte>([5, 1, 0]); if (!bytes.Equal(buf[..3], want)) {
-                        tΔ1.Errorf("socks5 proxy second read: got %v, want %v", buf[..3], want);
-                        return;
-                    }
-                }
-                nint ipLen = default;
-                switch (buf[3]) {
-                case 1: {
-                    ipLen = net.IPv4len;
-                    break;
-                }
-                case 4: {
-                    ipLen = net.IPv6len;
-                    break;
-                }
-                default: {
-                    tΔ1.Errorf("socks5 proxy second read: unexpected address type %v", buf[4]);
-                    return;
-                }}
-                var (_, errΔ5) = io.ReadFull(new http_test_package.net_ConnᴠReader(s), buf.slice(4, ipLen + 6)); if (errΔ5 != nil) {
-                    tΔ1.Errorf("socks5 proxy address read: %v", errΔ5);
-                    return;
-                }
-                var ip = (net.IP)(buf.slice(4, ipLen + 4));
-                var port = binary.BigEndian.Uint16(buf.slice(ipLen + 4, ipLen + 6));
-                copy(buf[..3], slice<byte>([5, 0, 0]));
-                var (_, errΔ6) = s.Write(buf.slice(0, ipLen + 6)); if (errΔ6 != nil) {
-                    tΔ1.Errorf("socks5 proxy connect write: %v", errΔ6);
-                    return;
-                }
-                chʗ1.ᐸꟷ(fmt.Sprintf("proxy for %s:%d"u8, ip, port));
-
-                // Implement proxying.
-                @string targetHost = net.JoinHostPort(ip.String(), strconv.Itoa((nint)port));
-                (var targetConn, errΔ1) = net.Dial(tcpˢ, targetHost);
-                if (errΔ1 != nil) {
-                    tΔ1.Errorf("net.Dial failed");
-                    return;
-                }
-                goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new http_test_package.net_ConnᴠWriter(targetConn), new http_test_package.net_ConnᴠReader(s));
-                io.Copy(new http_test_package.net_ConnᴠWriter(s), new http_test_package.net_ConnᴠReader(targetConn)); // Wait for the client to close the socket.
-                targetConn.Close();
+internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var ch = new channel<@string>(1);
+    var l = newLocalListener(t);
+    var lʗ1 = l;
+    defer(() => lʗ1.Close(), ref ᒐ);
+    defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
+    var chʗ1 = ch;
+    var lʗ2 = l;
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testSOCKS5Proxy.func1")] void proxy(ж<testing.T> tΔ1) { GoFrame ᒐ = default; try {
+        var (s, errΔ1) = lʗ2.Accept();
+        if (errΔ1 != nil) {
+            tΔ1.Errorf("socks5 proxy Accept(): %v", errΔ1);
+            return;
+        }
+        var sʗ1 = s;
+        defer(() => sʗ1.Close(), ref ᒐ);
+        array<byte> buf = new(22);
+        var (_, errΔ2) = io.ReadFull(new http_test_package.net_ConnᴠReader(s), buf[..3]); if (errΔ2 != nil) {
+            tΔ1.Errorf("socks5 proxy initial read: %v", errΔ2);
+            return;
+        }
+        {
+            var want = slice<byte>([5, 1, 0]); if (!bytes.Equal(buf[..3], want)) {
+                tΔ1.Errorf("socks5 proxy initial read: got %v, want %v", buf[..3], want);
+                return;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
         }
+        var (_, errΔ3) = s.Write([5, 0]); if (errΔ3 != nil) {
+            tΔ1.Errorf("socks5 proxy initial write: %v", errΔ3);
+            return;
+        }
+        var (_, errΔ4) = io.ReadFull(new http_test_package.net_ConnᴠReader(s), buf[..4]); if (errΔ4 != nil) {
+            tΔ1.Errorf("socks5 proxy second read: %v", errΔ4);
+            return;
+        }
+        {
+            var want = slice<byte>([5, 1, 0]); if (!bytes.Equal(buf[..3], want)) {
+                tΔ1.Errorf("socks5 proxy second read: got %v, want %v", buf[..3], want);
+                return;
+            }
+        }
+        nint ipLen = default;
+        switch (buf[3]) {
+        case 1: {
+            ipLen = net.IPv4len;
+            break;
+        }
+        case 4: {
+            ipLen = net.IPv6len;
+            break;
+        }
+        default: {
+            tΔ1.Errorf("socks5 proxy second read: unexpected address type %v", buf[4]);
+            return;
+        }}
+        var (_, errΔ5) = io.ReadFull(new http_test_package.net_ConnᴠReader(s), buf.slice(4, ipLen + 6)); if (errΔ5 != nil) {
+            tΔ1.Errorf("socks5 proxy address read: %v", errΔ5);
+            return;
+        }
+        var ip = (net.IP)(buf.slice(4, ipLen + 4));
+        var port = binary.BigEndian.Uint16(buf.slice(ipLen + 4, ipLen + 6));
+        copy(buf[..3], slice<byte>([5, 0, 0]));
+        var (_, errΔ6) = s.Write(buf.slice(0, ipLen + 6)); if (errΔ6 != nil) {
+            tΔ1.Errorf("socks5 proxy connect write: %v", errΔ6);
+            return;
+        }
+        var evalᴛ1 = fmt.Sprintf("proxy for %s:%d"u8, ip, port);
+        chʗ1.ᐸꟷ(evalᴛ1);
 
-        var (pu, err) = url.Parse("socks5://"u8 + l.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
+        // Implement proxying.
+        @string targetHost = net.JoinHostPort(ip.String(), strconv.Itoa((nint)port));
+        (var targetConn, errΔ1) = net.Dial(tcpˢ, targetHost);
+        if (errΔ1 != nil) {
+            tΔ1.Errorf("net.Dial failed");
+            return;
         }
+        goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new http_test_package.net_ConnᴠWriter(targetConn), new http_test_package.net_ConnᴠReader(s));
+        io.Copy(new http_test_package.net_ConnᴠWriter(s), new http_test_package.net_ConnᴠReader(targetConn)); // Wait for the client to close the socket.
+        targetConn.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-        @string sentinelHeader = xSentinelˢ;
-        @string sentinelValue = "12345";
-        var h = new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            w.Header().Set(sentinelHeader, sentinelValue);
-        });
-        foreach (var (_, useTLS) in range(slice<bool>([false, true]))) {
-            var chʗ2 = ch;
-            var hʗ1 = h;
-            var proxyʗ1 = proxy;
-            var puʗ1 = pu;
-            t.Run(fmt.Sprintf("useTLS=%v"u8, useTLS), [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
-                var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ2), mode, new http_test_package.http_HandlerFuncᴠHandler(hʗ1)).ts;
-                var proxyʗ2 = proxyʗ1;
-                goǃ(proxyʗ2, tΔ2);
-                var c = ts.Client();
-                c.Transport._<ж<Δhttp.Transport>>().Proxy = ProxyURL(puʗ1);
-                var (r, errΔ7) = c.Head(ts.URL);
-                if (errΔ7 != nil) {
-                    tΔ2.Fatal(errΔ7);
-                }
-                if (r.Header.Get(sentinelHeader) != sentinelValue) {
-                    tΔ2.Errorf("Failed to retrieve sentinel value");
-                }
-                @string got = ᐸꟷ(chʗ2);
-                ts.Close();
-                (var tsu, errΔ7) = url.Parse(ts.URL);
-                if (errΔ7 != nil) {
-                    tΔ2.Fatal(errΔ7);
-                }
-                @string want = "proxy for "u8 + tsu.Host;
-                if (got != want) {
-                    tΔ2.Errorf("got %q, want %q", got, want);
-                }
-            });
-        }
+    var (pu, err) = url.Parse("socks5://"u8 + l.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string sentinelHeader = xSentinelˢ;
+    @string sentinelValue = "12345";
+    var h = new Δhttp.HandlerFunc([GoFunc("testSOCKS5Proxy.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        w.Header().Set(sentinelHeader, sentinelValue);
+    });
+    foreach (var (_, useTLS) in range(slice<bool>([false, true]))) {
+        var chʗ2 = ch;
+        var hʗ1 = h;
+        var proxyʗ1 = proxy;
+        var puʗ1 = pu;
+        t.Run(fmt.Sprintf("useTLS=%v"u8, useTLS), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testSOCKS5Proxy.func3")] (ж<testing.T> tΔ2) => {
+            var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ2), mode, new http_test_package.http_HandlerFuncᴠHandler(hʗ1)).ts;
+            var proxyʗ2 = proxyʗ1;
+            goǃ(proxyʗ2, tΔ2);
+            var c = ts.Client();
+            c.Transport._<ж<Δhttp.Transport>>().Proxy = ProxyURL(puʗ1);
+            var (r, errΔ7) = c.Head(ts.URL);
+            if (errΔ7 != nil) {
+                tΔ2.Fatal(errΔ7);
+            }
+            if (r.Header.Get(sentinelHeader) != sentinelValue) {
+                tΔ2.Errorf("Failed to retrieve sentinel value");
+            }
+            @string got = ᐸꟷ(chʗ2);
+            ts.Close();
+            (var tsu, errΔ7) = url.Parse(ts.URL);
+            if (errΔ7 != nil) {
+                tΔ2.Fatal(errΔ7);
+            }
+            @string want = "proxy for "u8 + tsu.Host;
+            if (got != want) {
+                tΔ2.Errorf("got %q, want %q", got, want);
+            }
+        });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object invalidSiteUrlˢ = (@string)"Invalid site URL"u8;
@@ -1821,133 +1709,128 @@ internal partial struct TestTransportProxy_testCases /*dyn*/ {
     internal testMode siteMode, proxyMode;
 }
 
-public static void TestTransportProxy(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        var testCases = slice<TestTransportProxy_testCases>([
-            new(http1Mode, http1Mode),
-            new(http1Mode, https1Mode),
-            new(https1Mode, http1Mode),
-            new(https1Mode, https1Mode)
-        ]);
-        foreach (var (_, testCase) in range(testCases)) {
-            testMode siteMode = testCase.siteMode;
-            testMode proxyMode = testCase.proxyMode;
-            t.Run(fmt.Sprintf("site=%v/proxy=%v"u8, siteMode, proxyMode), (ж<testing.T> tΔ1) => {
-                var siteCh = new channel<ж<Δhttp.Request>>(1);
-                var siteChʗ1 = siteCh;
-                var h1 = new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-                    siteChʗ1.ᐸꟷ(r);
-                });
-                var proxyCh = new channel<ж<Δhttp.Request>>(1);
-                var proxyChʗ1 = proxyCh;
-                var h2 = new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining)] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-                    proxyChʗ1.ᐸꟷ(r);
-                    // Implement an entire CONNECT proxy
-                    if (r.Method == "CONNECT"u8) {
-                        var (hijacker, ok) = w._<Hijacker>(ᐧ);
-                        if (!ok) {
-                            tΔ1.Errorf("hijack not allowed");
-                            return;
-                        }
-                        var (clientConn, _, errΔ1) = hijacker.Hijack();
-                        if (errΔ1 != nil) {
-                            tΔ1.Errorf("hijacking failed");
-                            return;
-                        }
-                        var res = Ꮡ(new Response(
-                            StatusCode: StatusOK,
-                            Proto: "HTTP/1.1",
-                            ProtoMajor: 1,
-                            ProtoMinor: 1,
-                            Header: new Δhttp.Header(0)
-                        ));
-
-                        (var targetConn, errΔ1) = net.Dial(tcpˢ, r.URL.Host);
-                        if (errΔ1 != nil) {
-                            tΔ1.Errorf("net.Dial(%q) failed: %v", r.URL.Host, errΔ1);
-                            return;
-                        }
-
-                        var errΔ2 = res.Write(new http_test_package.net_ConnᴠWriter(clientConn)); if (errΔ2 != nil) {
-                            tΔ1.Errorf("Writing 200 OK failed: %v", errΔ2);
-                            return;
-                        }
-
-                        goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new http_test_package.net_ConnᴠWriter(targetConn), new http_test_package.net_ConnᴠReader(clientConn));
-                        var clientConnʗ1 = clientConn;
-                        var targetConnʗ1 = targetConn;
-                        goǃ(() => {
-                            io.Copy(new http_test_package.net_ConnᴠWriter(clientConnʗ1), new http_test_package.net_ConnᴠReader(targetConnʗ1));
-                            targetConnʗ1.Close();
-                        });
+public static void TestTransportProxy(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    var testCases = slice<TestTransportProxy_testCases>([
+        new(http1Mode, http1Mode),
+        new(http1Mode, https1Mode),
+        new(https1Mode, http1Mode),
+        new(https1Mode, https1Mode)
+    ]);
+    foreach (var (_, testCase) in range(testCases)) {
+        testMode siteMode = testCase.siteMode;
+        testMode proxyMode = testCase.proxyMode;
+        t.Run(fmt.Sprintf("site=%v/proxy=%v"u8, siteMode, proxyMode), [GoFunc("TestTransportProxy.func1")] (ж<testing.T> tΔ1) => {
+            var siteCh = new channel<ж<Δhttp.Request>>(1);
+            var siteChʗ1 = siteCh;
+            var h1 = new Δhttp.HandlerFunc([GoFunc("TestTransportProxy.func1.1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+                siteChʗ1.ᐸꟷ(r);
+            });
+            var proxyCh = new channel<ж<Δhttp.Request>>(1);
+            var proxyChʗ1 = proxyCh;
+            var h2 = new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTransportProxy.func1.2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+                proxyChʗ1.ᐸꟷ(r);
+                // Implement an entire CONNECT proxy
+                if (r.Method == "CONNECT"u8) {
+                    var (hijacker, ok) = w._<Hijacker>(ᐧ);
+                    if (!ok) {
+                        tΔ1.Errorf("hijack not allowed");
+                        return;
                     }
-                });
-                var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), siteMode, new http_test_package.http_HandlerFuncᴠHandler(h1)).ts;
-                var proxy = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), proxyMode, new http_test_package.http_HandlerFuncᴠHandler(h2)).ts;
-
-                var (pu, err) = url.Parse(proxy.URL);
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-
-                // If neither server is HTTPS or both are, then c may be derived from either.
-                // If only one server is HTTPS, c must be derived from that server in order
-                // to ensure that it is configured to use the fake root CA from testcert.go.
-                var c = proxy.Client();
-                if (siteMode == https1Mode) {
-                    c = ts.Client();
-                }
-
-                c.Transport._<ж<Δhttp.Transport>>().Proxy = ProxyURL(pu);
-                {
-                    var (_, errΔ1) = c.Head(ts.URL); if (errΔ1 != nil) {
-                        tΔ1.Error(errΔ1);
+                    var (clientConn, _, errΔ1) = hijacker.Hijack();
+                    if (errΔ1 != nil) {
+                        tΔ1.Errorf("hijacking failed");
+                        return;
                     }
-                }
-                var got = ᐸꟷ(proxyCh);
-                c.Transport._<ж<Δhttp.Transport>>().CloseIdleConnections();
-                ts.Close();
-                proxy.Close();
-                if (siteMode == https1Mode) {
-                    // First message should be a CONNECT, asking for a socket to the real server,
-                    if (got.Method != "CONNECT"u8) {
-                        tΔ1.Errorf("Wrong method for secure proxying: %q", got.Method);
-                    }
-                    @string gotHost = got.URL.Host;
-                    var (puΔ1, errΔ2) = url.Parse(ts.URL);
-                    if (errΔ2 != nil) {
-                        tΔ1.Fatal(invalidSiteUrlˢ);
-                    }
-                    @string wantHost = puΔ1.Host; if (gotHost != wantHost) {
-                        tΔ1.Errorf("Got CONNECT host %q, want %q", gotHost, wantHost);
+                    var res = Ꮡ(new Response(
+                        StatusCode: StatusOK,
+                        Proto: "HTTP/1.1",
+                        ProtoMajor: 1,
+                        ProtoMinor: 1,
+                        Header: new Δhttp.Header(0)
+                    ));
+
+                    (var targetConn, errΔ1) = net.Dial(tcpˢ, r.URL.Host);
+                    if (errΔ1 != nil) {
+                        tΔ1.Errorf("net.Dial(%q) failed: %v", r.URL.Host, errΔ1);
+                        return;
                     }
 
-                    // The next message on the channel should be from the site's server.
-                    var next = ᐸꟷ(siteCh);
-                    if (next.Method != "HEAD"u8) {
-                        tΔ1.Errorf("Wrong method at destination: %s", next.Method);
+                    var errΔ2 = res.Write(new http_test_package.net_ConnᴠWriter(clientConn)); if (errΔ2 != nil) {
+                        tΔ1.Errorf("Writing 200 OK failed: %v", errΔ2);
+                        return;
                     }
-                    @string nextURL = next.URL.String(); if (nextURL != "/"u8) {
-                        tΔ1.Errorf("Wrong URL at destination: %s", nextURL);
-                    }
-                } else {
-                    if (got.Method != "HEAD"u8) {
-                        tΔ1.Errorf("Wrong method for destination: %q", got.Method);
-                    }
-                    @string gotURL = got.URL.String();
-                    @string wantURL = ts.URL + "/"u8;
-                    if (gotURL != wantURL) {
-                        tΔ1.Errorf("Got URL %q, want %q", gotURL, wantURL);
-                    }
+
+                    goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new http_test_package.net_ConnᴠWriter(targetConn), new http_test_package.net_ConnᴠReader(clientConn));
+                    var clientConnʗ1 = clientConn;
+                    var targetConnʗ1 = targetConn;
+                    goǃ([GoFunc("TestTransportProxy.func1.2.1")] () => {
+                        io.Copy(new http_test_package.net_ConnᴠWriter(clientConnʗ1), new http_test_package.net_ConnᴠReader(targetConnʗ1));
+                        targetConnʗ1.Close();
+                    });
                 }
             });
-        }
+            var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), siteMode, new http_test_package.http_HandlerFuncᴠHandler(h1)).ts;
+            var proxy = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), proxyMode, new http_test_package.http_HandlerFuncᴠHandler(h2)).ts;
+
+            var (pu, err) = url.Parse(proxy.URL);
+            if (err != nil) {
+                tΔ1.Fatal(err);
+            }
+
+            // If neither server is HTTPS or both are, then c may be derived from either.
+            // If only one server is HTTPS, c must be derived from that server in order
+            // to ensure that it is configured to use the fake root CA from testcert.go.
+            var c = proxy.Client();
+            if (siteMode == https1Mode) {
+                c = ts.Client();
+            }
+
+            c.Transport._<ж<Δhttp.Transport>>().Proxy = ProxyURL(pu);
+            {
+                var (_, errΔ1) = c.Head(ts.URL); if (errΔ1 != nil) {
+                    tΔ1.Error(errΔ1);
+                }
+            }
+            var got = ᐸꟷ(proxyCh);
+            c.Transport._<ж<Δhttp.Transport>>().CloseIdleConnections();
+            ts.Close();
+            proxy.Close();
+            if (siteMode == https1Mode) {
+                // First message should be a CONNECT, asking for a socket to the real server,
+                if (got.Method != "CONNECT"u8) {
+                    tΔ1.Errorf("Wrong method for secure proxying: %q", got.Method);
+                }
+                @string gotHost = got.URL.Host;
+                var (puΔ1, errΔ2) = url.Parse(ts.URL);
+                if (errΔ2 != nil) {
+                    tΔ1.Fatal(invalidSiteUrlˢ);
+                }
+                @string wantHost = puΔ1.Host; if (gotHost != wantHost) {
+                    tΔ1.Errorf("Got CONNECT host %q, want %q", gotHost, wantHost);
+                }
+
+                // The next message on the channel should be from the site's server.
+                var next = ᐸꟷ(siteCh);
+                if (next.Method != "HEAD"u8) {
+                    tΔ1.Errorf("Wrong method at destination: %s", next.Method);
+                }
+                @string nextURL = next.URL.String(); if (nextURL != "/"u8) {
+                    tΔ1.Errorf("Wrong URL at destination: %s", nextURL);
+                }
+            } else {
+                if (got.Method != "HEAD"u8) {
+                    tΔ1.Errorf("Wrong method for destination: %q", got.Method);
+                }
+                @string gotURL = got.URL.String();
+                @string wantURL = ts.URL + "/"u8;
+                if (gotURL != wantURL) {
+                    tΔ1.Errorf("Got URL %q, want %q", gotURL, wantURL);
+                }
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpsGolangFakeTldˢ => ref httpsGolangFakeTldˢᵇ;
@@ -1956,84 +1839,74 @@ private static readonly @string httpsGolangFakeTldˢᵇ = "https://golang.fake.t
 // Issue 74633: verify that a client will not indefinitely read a response from
 // a proxy server that writes an infinite byte of stream, rather than
 // responding with 200 OK.
-public static partial void TestProxyWithInfiniteHeader(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+public static partial void TestProxyWithInfiniteHeader(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
 
-        var ln = newLocalListener(t);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-        var cancelc = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), cancelc, ref ᒐ);
+    var ln = newLocalListener(t);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+    var cancelc = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), cancelc, ref ᒐ);
 
-        // Simulate a malicious / misbehaving proxy that writes an unlimited number
-        // of bytes rather than responding with 200 OK.
-        var cancelcʗ1 = cancelc;
-        var lnʗ2 = ln;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                var (cΔ1, errΔ1) = lnʗ2.Accept();
-                if (errΔ1 != nil) {
-                    t.Errorf("Accept: %v", errΔ1);
-                    return;
-                }
-                var cʗ1 = cΔ1;
-                defer(() => cʗ1.Close(), ref ᒐ);
-                // Read the CONNECT request
-                var br = bufio.NewReader(new http_test_package.net_ConnᴠReader(cΔ1));
-                (var cr, errΔ1) = ReadRequest(br);
-                if (errΔ1 != nil) {
-                    t.Errorf("proxy server failed to read CONNECT request");
-                    return;
-                }
-                if (cr.Method != "CONNECT"u8) {
-                    t.Errorf("unexpected method %q", cr.Method);
-                    return;
-                }
+    // Simulate a malicious / misbehaving proxy that writes an unlimited number
+    // of bytes rather than responding with 200 OK.
+    var cancelcʗ1 = cancelc;
+    var lnʗ2 = ln;
+    goǃ([GoFunc("TestProxyWithInfiniteHeader.func1")] () => { GoFrame ᒐ = default; try {
+        var (cΔ1, errΔ1) = lnʗ2.Accept();
+        if (errΔ1 != nil) {
+            t.Errorf("Accept: %v", errΔ1);
+            return;
+        }
+        var cʗ1 = cΔ1;
+        defer(() => cʗ1.Close(), ref ᒐ);
+        // Read the CONNECT request
+        var br = bufio.NewReader(new http_test_package.net_ConnᴠReader(cΔ1));
+        (var cr, errΔ1) = ReadRequest(br);
+        if (errΔ1 != nil) {
+            t.Errorf("proxy server failed to read CONNECT request");
+            return;
+        }
+        if (cr.Method != "CONNECT"u8) {
+            t.Errorf("unexpected method %q", cr.Method);
+            return;
+        }
 
-                // Keep writing bytes until the test exits.
-                for (;;) {
-                    // runtime.Gosched() is needed here. Otherwise, this test might
-                    // livelock in environments like WASM, where the one single thread
-                    // we have could be hogged by the infinite loop of writing bytes.
-                    runtime.Gosched();
-                    var cancelcᴛ1 = cancelcʗ1;
-                    switch (trySelect(ᐸꟷ(cancelcᴛ1, ꓸꓸꓸ))) {
-                    case 0 when cancelcᴛ1.ꟷᐳ(out _): {
-                        return;
-                    }
-                    default: {
-                        cΔ1.Write(slice<byte>("infinite stream of bytes"u8));
-                        break;
-                    }}
-                }
+        // Keep writing bytes until the test exits.
+        for (;;) {
+            // runtime.Gosched() is needed here. Otherwise, this test might
+            // livelock in environments like WASM, where the one single thread
+            // we have could be hogged by the infinite loop of writing bytes.
+            runtime.Gosched();
+            var cancelcᴛ1 = cancelcʗ1;
+            switch (builtin.trySelect(ᐸꟷ(cancelcᴛ1, ꓸꓸꓸ))) {
+            case 0 when cancelcᴛ1.ꟷᐳ(out _): {
+                return;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            default: {
+                cΔ1.Write(slice<byte>("infinite stream of bytes"u8));
+                break;
+            }}
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
-                var lnʗ3 = ln;
-        var c = Ꮡ(new Client(
-            Transport: new Δhttp.TransportжRoundTripper(Ꮡ(new Transport(
-                Proxy: (ж<Δhttp.Request> _Δp0) => url.Parse("http://"u8 + lnʗ3.Addr().String()),
-                // Limit MaxResponseHeaderBytes so the test returns quicker.
-                MaxResponseHeaderBytes: 1024
-            )))
-        ));
-        var (req, err) = NewRequest(getˢ2, httpsGolangFakeTldˢ, default);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (_, err) = c.Do(req);
-        if (err == nil) {
-            t.Errorf("unexpected Get success");
-        }
+            var lnʗ3 = ln;
+    var c = Ꮡ(new Client(
+        Transport: new Δhttp.TransportжRoundTripper(Ꮡ(new Transport(
+            Proxy: [GoFunc("TestProxyWithInfiniteHeader.func2")] (ж<Δhttp.Request> _Δp0) => url.Parse("http://"u8 + lnʗ3.Addr().String()),
+            // Limit MaxResponseHeaderBytes so the test returns quicker.
+            MaxResponseHeaderBytes: 1024
+        )))
+    ));
+    var (req, err) = NewRequest(getˢ2, httpsGolangFakeTldˢ, default);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (_, err) = c.Do(req);
+    if (err == nil) {
+        t.Errorf("unexpected Get success");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestOnProxyConnectResponse_type /*dyn*/ {
     internal nint proxyStatusCode;
@@ -2055,11 +1928,11 @@ public static void TestOnProxyConnectResponse(ж<testing.T> t) {
         ref var tcase = ref heap(new TestOnProxyConnectResponse_type(), out var Ꮡtcase);
         tcase = vᴛ1;
 
-        var h1 = new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        var h1 = new Δhttp.HandlerFunc([GoFunc("TestOnProxyConnectResponse.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         });
 
         var tcaseʗ1 = tcase;
-        var h2 = new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining)] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        var h2 = new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestOnProxyConnectResponse.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             // Implement an entire CONNECT proxy
             if (r.Method == "CONNECT"u8) {
                 if (tcaseʗ1.proxyStatusCode != StatusOK) {
@@ -2098,7 +1971,7 @@ public static void TestOnProxyConnectResponse(ж<testing.T> t) {
                 goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new http_test_package.net_ConnᴠWriter(targetConn), new http_test_package.net_ConnᴠReader(clientConn));
                 var clientConnʗ1 = clientConn;
                 var targetConnʗ1 = targetConn;
-                goǃ(() => {
+                goǃ([GoFunc("TestOnProxyConnectResponse.func2.1")] () => {
                     io.Copy(new http_test_package.net_ConnᴠWriter(clientConnʗ1), new http_test_package.net_ConnᴠReader(targetConnʗ1));
                     targetConnʗ1.Close();
                 });
@@ -2116,7 +1989,7 @@ public static void TestOnProxyConnectResponse(ж<testing.T> t) {
 
         ref var dials = ref heap(new atomic.Int32(), out var Ꮡdials);
         ref var closes = ref heap(new atomic.Int32(), out var Ꮡcloses);
-        c.Transport._<ж<Δhttp.Transport>>().DialContext = (net.Conn, error) (context.Context ctx, @string network, @string addr) => {
+        c.Transport._<ж<Δhttp.Transport>>().DialContext = [GoFunc("TestOnProxyConnectResponse.func3")] (net.Conn, error) (context.Context ctx, @string network, @string addr) => {
             var (conn, errΔ1) = net.Dial(network, addr);
             if (errΔ1 != nil) {
                 return (default, errΔ1);
@@ -2124,7 +1997,7 @@ public static void TestOnProxyConnectResponse(ж<testing.T> t) {
             Ꮡdials.Add(1);
             return (new noteCloseConn(
                 Conn: conn,
-                closeFunc: () => {
+                closeFunc: [GoFunc("TestOnProxyConnectResponse.func3.1")] () => {
                     Ꮡcloses.Add(1);
                 }
             ), default);
@@ -2134,7 +2007,7 @@ public static void TestOnProxyConnectResponse(ж<testing.T> t) {
         var puʗ1 = pu;
         var tcaseʗ2 = tcase;
         var tsʗ1 = ts;
-        c.Transport._<ж<Δhttp.Transport>>().OnProxyConnectResponse = (context.Context ctx, ж<url.URL> proxyURL, ж<Δhttp.Request> connectReq, ж<Δhttp.Response> connectRes) => {
+        c.Transport._<ж<Δhttp.Transport>>().OnProxyConnectResponse = [GoFunc("TestOnProxyConnectResponse.func4")] (context.Context ctx, ж<url.URL> proxyURL, ж<Δhttp.Request> connectReq, ж<Δhttp.Response> connectRes) => {
             if (proxyURL.String() != puʗ1.String()) {
                 t.Errorf("proxy url got %s, want %s", proxyURL.OrTypedNil(), puʗ1.OrTypedNil());
             }
@@ -2173,101 +2046,91 @@ public static void TestOnProxyConnectResponse(ж<testing.T> t) {
 
 // Issue 28012: verify that the Transport closes its TCP connection to http proxies
 // when they're slow to reply to HTTPS CONNECT responses.
-public static partial void TestTransportProxyHTTPSConnectLeak(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var cancelc = new channel<EmptyStruct>(0);
-        var cancelcʗ1 = cancelc;
-        http_internal_test_package.SetTestHookProxyConnectTimeout(t, [MethodImpl(MethodImplOptions.NoInlining)] (context.Context ctxʗp, time.Duration timeout) => {
-            ref var ctx = ref heap(ctxʗp, out var Ꮡctx);
-            (ctx, var cancel) = context.WithCancel(ctx);
-            var cancelʗ1 = cancel;
-            var cancelcʗ2 = cancelcʗ1;
-            goǃ(() => {
-                var cancelcᴛ1 = cancelcʗ2;
-                var selᴛ72 = Ꮡctx.ValueSlot.Done();
-                switch (select(ᐸꟷ(cancelcᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ72, ꓸꓸꓸ))) {
-                case 0 when cancelcᴛ1.ꟷᐳ(out _): {
-                    break;
-                }
-                case 1 when selᴛ72.ꟷᐳ(out _): {
-                    break;
-                }}
-                cancelʗ1();
-            });
-            return (ctx, cancel);
-        });
-
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-
-        var ln = newLocalListener(t);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-        var listenerDone = new channel<EmptyStruct>(0);
-        var cancelcʗ3 = cancelc;
-        var listenerDoneʗ1 = listenerDone;
-        var lnʗ2 = ln;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), listenerDoneʗ1, ref ᒐ);
-                var (cΔ1, errΔ1) = lnʗ2.Accept();
-                if (errΔ1 != nil) {
-                    t.Errorf("Accept: %v", errΔ1);
-                    return;
-                }
-                var cʗ1 = cΔ1;
-                defer(() => cʗ1.Close(), ref ᒐ);
-                // Read the CONNECT request
-                var br = bufio.NewReader(new http_test_package.net_ConnᴠReader(cΔ1));
-                (var cr, errΔ1) = ReadRequest(br);
-                if (errΔ1 != nil) {
-                    t.Errorf("proxy server failed to read CONNECT request");
-                    return;
-                }
-                if (cr.Method != "CONNECT"u8) {
-                    t.Errorf("unexpected method %q", cr.Method);
-                    return;
-                }
-
-                // Now hang and never write a response; instead, cancel the request and wait
-                // for the client to close.
-                // (Prior to Issue 28012 being fixed, we never closed.)
-                close(cancelcʗ3);
-                ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
-                (_, errΔ1) = br.Read(buf[..]);
-                if (!AreEqual(errΔ1, io.EOF)) {
-                    t.Errorf("proxy server Read err = %v; want EOF", errΔ1);
-                }
-                return;
+public static partial void TestTransportProxyHTTPSConnectLeak(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var cancelc = new channel<EmptyStruct>(0);
+    var cancelcʗ1 = cancelc;
+    http_internal_test_package.SetTestHookProxyConnectTimeout(t, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTransportProxyHTTPSConnectLeak.func1")] (context.Context ctx, time.Duration timeout) => {
+        (ctx, var cancel) = context.WithCancel(ctx);
+        var cancelʗ1 = cancel;
+        var cancelcʗ2 = cancelcʗ1;
+        var ctxʗ1 = ctx;
+        goǃ([GoFunc("TestTransportProxyHTTPSConnectLeak.func1.1")] () => {
+            var cancelcᴛ1 = cancelcʗ2;
+            var selᴛ72 = ctxʗ1.Done();
+            switch (select(ᐸꟷ(cancelcᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ72, ꓸꓸꓸ))) {
+            case 0 when cancelcᴛ1.ꟷᐳ(out _): {
+                break;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
+            case 1 when selᴛ72.ꟷᐳ(out _): {
+                break;
+            }}
+            cancelʗ1();
         });
+        return (ctx, cancel);
+    });
 
-                var lnʗ3 = ln;
-        var c = Ꮡ(new Client(
-            Transport: new Δhttp.TransportжRoundTripper(Ꮡ(new Transport(
-                Proxy: (ж<Δhttp.Request> _Δp0) => url.Parse("http://"u8 + lnʗ3.Addr().String())
-            )))
-        ));
-        var (req, err) = NewRequest(getˢ2, httpsGolangFakeTldˢ, default);
-        if (err != nil) {
-            t.Fatal(err);
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+
+    var ln = newLocalListener(t);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+    var listenerDone = new channel<EmptyStruct>(0);
+    var cancelcʗ3 = cancelc;
+    var listenerDoneʗ1 = listenerDone;
+    var lnʗ2 = ln;
+    goǃ([GoFunc("TestTransportProxyHTTPSConnectLeak.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), listenerDoneʗ1, ref ᒐ);
+        var (cΔ1, errΔ1) = lnʗ2.Accept();
+        if (errΔ1 != nil) {
+            t.Errorf("Accept: %v", errΔ1);
+            return;
         }
-        (_, err) = c.Do(req);
-        if (err == nil) {
-            t.Errorf("unexpected Get success");
+        var cʗ1 = cΔ1;
+        defer(() => cʗ1.Close(), ref ᒐ);
+        // Read the CONNECT request
+        var br = bufio.NewReader(new http_test_package.net_ConnᴠReader(cΔ1));
+        (var cr, errΔ1) = ReadRequest(br);
+        if (errΔ1 != nil) {
+            t.Errorf("proxy server failed to read CONNECT request");
+            return;
+        }
+        if (cr.Method != "CONNECT"u8) {
+            t.Errorf("unexpected method %q", cr.Method);
+            return;
         }
 
-        // Wait unconditionally for the listener goroutine to exit: this should never
-        // hang, so if it does we want a full goroutine dump — and that's exactly what
-        // the testing package will give us when the test run times out.
-        ᐸꟷ(listenerDone);
+        // Now hang and never write a response; instead, cancel the request and wait
+        // for the client to close.
+        // (Prior to Issue 28012 being fixed, we never closed.)
+        close(cancelcʗ3);
+        ref var buf = ref heap(new array<byte>(1), out var Ꮡbuf);
+        (_, errΔ1) = br.Read(buf[..]);
+        if (!AreEqual(errΔ1, io.EOF)) {
+            t.Errorf("proxy server Read err = %v; want EOF", errΔ1);
+        }
+        return;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+            var lnʗ3 = ln;
+    var c = Ꮡ(new Client(
+        Transport: new Δhttp.TransportжRoundTripper(Ꮡ(new Transport(
+            Proxy: [GoFunc("TestTransportProxyHTTPSConnectLeak.func3")] (ж<Δhttp.Request> _Δp0) => url.Parse("http://"u8 + lnʗ3.Addr().String())
+        )))
+    ));
+    var (req, err) = NewRequest(getˢ2, httpsGolangFakeTldˢ, default);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (_, err) = c.Do(req);
+    if (err == nil) {
+        t.Errorf("unexpected Get success");
+    }
+
+    // Wait unconditionally for the listener goroutine to exit: this should never
+    // hang, so if it does we want a full goroutine dump — and that's exactly what
+    // the testing package will give us when the test run times out.
+    ᐸꟷ(listenerDone);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string someDialErrorˢ => ref someDialErrorˢᵇ;
@@ -2279,49 +2142,44 @@ private static readonly @string httpFakeTldˢᵇ = "http://fake.tld"u8;
 internal static readonly object wantedANonNilErrorˢ = (@string)"wanted a non-nil error"u8;
 
 // Issue 16997: test transport dial preserves typed errors
-public static void TestTransportDialPreservesNetOpProxyError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+public static void TestTransportDialPreservesNetOpProxyError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
 
-        error errDial = errors.New(someDialErrorˢ);
+    error errDial = errors.New(someDialErrorˢ);
 
-            var errDialʗ1 = errDial;
-        var tr = Ꮡ(new Transport(
-            Proxy: (ж<Δhttp.Request> _Δp0) => url.Parse(httpProxyFakeTldˢ),
-            Dial: (@string _Δp0, @string _Δp1) => (default, errDialʗ1)
-        ));
-        var trʗ1 = tr;
-        defer(trʗ1.CloseIdleConnections, ref ᒐ);
+        var errDialʗ1 = errDial;
+    var tr = Ꮡ(new Transport(
+        Proxy: [GoFunc("TestTransportDialPreservesNetOpProxyError.func1")] (ж<Δhttp.Request> _Δp0) => url.Parse(httpProxyFakeTldˢ),
+        Dial: [GoFunc("TestTransportDialPreservesNetOpProxyError.func2")] (@string _Δp0, @string _Δp1) => (default, errDialʗ1)
+    ));
+    var trʗ1 = tr;
+    defer(trʗ1.CloseIdleConnections, ref ᒐ);
 
-        var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
-        var (req, _) = NewRequest(getˢ2, httpFakeTldˢ, default);
-        var (res, err) = c.Do(req);
-        if (err == nil) {
-            res.Body.Close();
-            t.Fatal(wantedANonNilErrorˢ);
-        }
-
-        var (uerr, ok) = err._<ж<url.Error>>(ᐧ);
-        if (!ok) {
-            t.Fatalf("got %T, want *url.Error", err);
-        }
-        (var oe, ok) = uerr.Err._<ж<net.OpError>>(ᐧ);
-        if (!ok) {
-            t.Fatalf("url.Error.Err =  %T; want *net.OpError", uerr.Err);
-        }
-        var want = Ꮡ(new net.OpError(
-            Op: "proxyconnect",
-            Net: "tcp",
-            Err: errDial // original error, unwrapped.
-        ));
-        if (!reflect.DeepEqual(oe.OrTypedNil(), want.OrTypedNil())) {
-            t.Errorf("Got error %#v; want %#v", oe.OrTypedNil(), want.OrTypedNil());
-        }
+    var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
+    var (req, _) = NewRequest(getˢ2, httpFakeTldˢ, default);
+    var (res, err) = c.Do(req);
+    if (err == nil) {
+        res.Body.Close();
+        t.Fatal(wantedANonNilErrorˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var (uerr, ok) = err._<ж<url.Error>>(ᐧ);
+    if (!ok) {
+        t.Fatalf("got %T, want *url.Error", err);
+    }
+    (var oe, ok) = uerr.Err._<ж<net.OpError>>(ᐧ);
+    if (!ok) {
+        t.Fatalf("url.Error.Err =  %T; want *net.OpError", uerr.Err);
+    }
+    var want = Ꮡ(new net.OpError(
+        Op: "proxyconnect",
+        Net: "tcp",
+        Err: errDial // original error, unwrapped.
+    ));
+    if (!reflect.DeepEqual(oe.OrTypedNil(), want.OrTypedNil())) {
+        t.Errorf("Got error %#v; want %#v", oe.OrTypedNil(), want.OrTypedNil());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 36431: calls to RoundTrip should not mutate t.ProxyConnectHeader.
 //
@@ -2336,43 +2194,38 @@ private static readonly @string aladdinˢ2ᵇ = "aladdin"u8;
 internal static ref readonly @string opensesameˢ => ref opensesameˢᵇ;
 private static readonly @string opensesameˢᵇ = "opensesame"u8;
 
-internal static void testTransportProxyDialDoesNotMutateProxyConnectHeader(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var proxy = newClientServerTest(new http_test_package.testing_TжTB(t), mode, NotFoundHandler()).ts;
-        var proxyʗ1 = proxy;
-        defer(proxyʗ1.Close, ref ᒐ);
-        var c = proxy.Client();
+internal static void testTransportProxyDialDoesNotMutateProxyConnectHeader(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var proxy = newClientServerTest(new http_test_package.testing_TжTB(t), mode, NotFoundHandler()).ts;
+    var proxyʗ1 = proxy;
+    defer(proxyʗ1.Close, ref ᒐ);
+    var c = proxy.Client();
 
-        var tr = c.Transport._<ж<Δhttp.Transport>>();
-        var proxyʗ2 = proxy;
-        tr.Proxy = (ж<url.URL>, error) (ж<Δhttp.Request> _Δp0) => {
-            var (u, _) = url.Parse(proxyʗ2.URL);
-            u.User = url.UserPassword(aladdinˢ2, opensesameˢ);
-            return (u, default);
-        };
-        var h = tr.ProxyConnectHeader;
-        if (h == nil) {
-            h = new Δhttp.Header(0);
-        }
-        tr.ProxyConnectHeader = h.Clone();
-
-        var (req, err) = NewRequest(getˢ2, httpsGolangFakeTldˢ, default);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (_, err) = c.Do(req);
-        if (err == nil) {
-            t.Errorf("unexpected Get success");
-        }
-
-        if (!reflect.DeepEqual(tr.ProxyConnectHeader, h)) {
-            t.Errorf("tr.ProxyConnectHeader = %v; want %v", tr.ProxyConnectHeader, h);
-        }
+    var tr = c.Transport._<ж<Δhttp.Transport>>();
+    var proxyʗ2 = proxy;
+    tr.Proxy = [GoFunc("testTransportProxyDialDoesNotMutateProxyConnectHeader.func1")] (ж<url.URL>, error) (ж<Δhttp.Request> _Δp0) => {
+        var (u, _) = url.Parse(proxyʗ2.URL);
+        u.User = url.UserPassword(aladdinˢ2, opensesameˢ);
+        return (u, default);
+    };
+    var h = tr.ProxyConnectHeader;
+    if (h == nil) {
+        h = new Δhttp.Header(0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    tr.ProxyConnectHeader = h.Clone();
+
+    var (req, err) = NewRequest(getˢ2, httpsGolangFakeTldˢ, default);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (_, err) = c.Do(req);
+    if (err == nil) {
+        t.Errorf("unexpected Get success");
+    }
+
+    if (!reflect.DeepEqual(tr.ProxyConnectHeader, h)) {
+        t.Errorf("tr.ProxyConnectHeader = %v; want %v", tr.ProxyConnectHeader, h);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // TestTransportGzipRecursive sends a gzip quine and checks that the
 // client gets the same value back. This is more cute than anything,
@@ -2380,7 +2233,7 @@ internal static void testTransportProxyDialDoesNotMutateProxyConnectHeader(ж<te
 // Content-Encoding is removed.
 public static void TestTransportGzipRecursive(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportGzipRecursive(Δp0, Δp1)); }
 internal static void testTransportGzipRecursive(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportGzipRecursive.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(contentEncodingˢ, gzipˢ);
         w.Write(rgz);
     }))).ts;
@@ -2410,32 +2263,27 @@ public static void TestTransportGzipShort(ж<testing.T> t) { run<TжTBRun>(t, (�
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectAnErrorFromReadingˢ = (@string)"Expect an error from reading a body."u8;
 
-internal static void testTransportGzipShort(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            w.Header().Set(contentEncodingˢ, gzipˢ);
-            w.Write([0x1f, 0x8b]);
-        }))).ts;
+internal static void testTransportGzipShort(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportGzipShort.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        w.Header().Set(contentEncodingˢ, gzipˢ);
+        w.Write([0x1f, 0x8b]);
+    }))).ts;
 
-        var c = ts.Client();
-        var (res, err) = c.Get(ts.URL);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-        (_, err) = io.ReadAll(res.Body);
-        if (err == nil) {
-            t.Fatal(expectAnErrorFromReadingˢ);
-        }
-        if (!AreEqual(err, io.ErrUnexpectedEOF)) {
-            t.Errorf("ReadAll error = %v; want io.ErrUnexpectedEOF", err);
-        }
+    var c = ts.Client();
+    var (res, err) = c.Get(ts.URL);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    (_, err) = io.ReadAll(res.Body);
+    if (err == nil) {
+        t.Fatal(expectAnErrorFromReadingˢ);
+    }
+    if (!AreEqual(err, io.ErrUnexpectedEOF)) {
+        t.Errorf("ReadAll error = %v; want io.ErrUnexpectedEOF", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Wait until number of goroutines is no greater than nmax, or time out.
 internal static nint waitNumGoroutine(nint nmax) {
@@ -2467,7 +2315,7 @@ internal static partial void testTransportPersistConnLeak(ж<testing.T> t, testM
     var unblockCh = new channel<bool>(numReq);
     var gotReqChʗ1 = gotReqCh;
     var unblockChʗ1 = unblockCh;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportPersistConnLeak.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         gotReqChʗ1.ᐸꟷ(true);
         ᐸꟷ(unblockChʗ1);
         w.Header().Set(contentLengthˢ, "0");
@@ -2485,7 +2333,7 @@ internal static partial void testTransportPersistConnLeak(ж<testing.T> t, testM
         var didReqChʗ1 = didReqCh;
         var failedʗ1 = failed;
         var tsʗ1 = ts;
-        goǃ(() => {
+        goǃ([GoFunc("testTransportPersistConnLeak.func2")] () => {
             var (res, err) = cʗ1.Get(tsʗ1.URL);
             didReqChʗ1.ᐸꟷ(true);
             if (err != nil) {
@@ -2550,7 +2398,7 @@ internal static void testTransportPersistConnLeakShortBody(ж<testing.T> t, test
     }
 
     // Not parallel: measures goroutines.
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportPersistConnLeakShortBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
     }))).ts;
     var c = ts.Client();
     var tr = c.Transport._<ж<Δhttp.Transport>>();
@@ -2594,67 +2442,43 @@ partial struct countingDialer {
     internal int64 total, live;
 }
 
-} partial class http_testᴛcountingDialer {
+internal static (net.Conn, error) DialContext⁔(/*this*/ ж<countingDialer> Ꮡd, context.Context ctx, @string network, @string address) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var d = ref Ꮡd.DerefOrNull();
 
-internal static (net.Conn, error) DialContext(this ж<countingDialer> Ꮡd, context.Context ctx, @string network, @string address) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
-
-        var (conn, err) = Ꮡd.Ꮡdialer.DialContext(ctx, network, address);
-        if (err != nil) {
-            return (default, err);
-        }
-
-        var counted = @new<countedConn>();
-        counted.Conn = conn;
-
-        d.mu.Lock();
-        ᒐd1 = true;
-        d.total++;
-        d.live++;
-
-        runtime.AddCleanup(counted, (ж<countingDialer> dd) => {
-            dd.decrement(nil);
-        }, Ꮡd);
-        return (new http_test_package.countedConnжConn(counted), default);
+    var (conn, err) = Ꮡd.Ꮡdialer.DialContext(ctx, network, address);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
 
-internal static void decrement(this ж<countingDialer> Ꮡd, ж<countedConn> _) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
+    var counted = @new<countedConn>();
+    counted.Conn = conn;
 
-        d.mu.Lock();
-        ᒐd1 = true;
-        d.live--;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    d.mu.Lock();
+    /* defer d.mu.Unlock() */ ᒐd1 = true;
+    d.total++;
+    d.live++;
 
-internal static (int64 total, int64 live) Read(this ж<countingDialer> Ꮡd) {
-    int64 total = default;
-    int64 live = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
+    runtime.AddCleanup(counted, [GoFunc("(*countingDialer).DialContext.func1")] (ж<countingDialer> dd) => {
+        dd.decrement(nil);
+    }, Ꮡd);
+    return (new http_test_package.countedConnжConn(counted), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-        d.mu.Lock();
-        defer(Ꮡd.Ꮡmu.Unlock, ref ᒐ);
-        (total, live) = (d.total, d.live);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (total, live);
-}
+internal static void decrement⁔(/*this*/ ж<countingDialer> Ꮡd, ж<countedConn> _) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var d = ref Ꮡd.DerefOrNull();
 
-} partial class http_test_package {
+    d.mu.Lock();
+    /* defer d.mu.Unlock() */ ᒐd1 = true;
+    d.live--;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static (int64 total, int64 live) Read⁔(/*this*/ ж<countingDialer> Ꮡd) { int64 total = default; int64 live = default; GoFrame ᒐ = default; try {
+    ref var d = ref Ꮡd.DerefOrNull();
+
+    d.mu.Lock();
+    defer(Ꮡd.Ꮡmu.Unlock, ref ᒐ);
+    (total, live) = (d.total, d.live);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (total, live); }
 
 public static void TestTransportPersistConnLeakNeverIdle(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportPersistConnLeakNeverIdle(Δp0, Δp1), slice<testMode>([http1Mode]));
@@ -2663,7 +2487,7 @@ public static void TestTransportPersistConnLeakNeverIdle(ж<testing.T> t) {
 internal static readonly object expectedBrokenConnectionˢ = (@string)"expected broken connection"u8;
 
 internal static void testTransportPersistConnLeakNeverIdle(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportPersistConnLeakNeverIdle.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         // Close every connection so that it cannot be kept alive.
         var (conn, _, err) = w._<Hijacker>().Hijack();
         if (err != nil) {
@@ -2709,58 +2533,35 @@ partial struct contextCounter {
     internal int64 live;
 }
 
-} partial class http_testᴛcontextCounter {
+internal static context.Context Track⁔(/*this*/ ж<contextCounter> Ꮡcc, context.Context ctx) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var cc = ref Ꮡcc.DerefOrNull();
 
-internal static context.Context Track(this ж<contextCounter> Ꮡcc, context.Context ctx) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var cc = ref Ꮡcc.DerefOrNull();
+    var counted = @new<countedContext>();
+    counted.Context = ctx;
+    cc.mu.Lock();
+    /* defer cc.mu.Unlock() */ ᒐd1 = true;
+    cc.live++;
+    runtime.AddCleanup(counted, [GoFunc("(*contextCounter).Track.func1")] (ж<contextCounter> c) => {
+        Ꮡcc.decrement(nil);
+    }, Ꮡcc, new object?[] { Ꮡcc });
+    return new http_test_package.countedContextжContext(counted);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡcc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-        var counted = @new<countedContext>();
-        counted.Context = ctx;
-        cc.mu.Lock();
-        ᒐd1 = true;
-        cc.live++;
-        runtime.AddCleanup(counted, (ж<contextCounter> c) => {
-            Ꮡcc.decrement(nil);
-        }, Ꮡcc, new object?[] { Ꮡcc });
-        return new http_test_package.countedContextжContext(counted);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡcc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+internal static void decrement⁔(/*this*/ ж<contextCounter> Ꮡcc, ж<countedContext> _) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var cc = ref Ꮡcc.DerefOrNull();
 
-internal static void decrement(this ж<contextCounter> Ꮡcc, ж<countedContext> _) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var cc = ref Ꮡcc.DerefOrNull();
+    cc.mu.Lock();
+    /* defer cc.mu.Unlock() */ ᒐd1 = true;
+    cc.live--;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡcc.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-        cc.mu.Lock();
-        ᒐd1 = true;
-        cc.live--;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡcc.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+internal static int64 /*live*/ Read⁔(/*this*/ ж<contextCounter> Ꮡcc) { int64 live = default; GoFrame ᒐ = default; try {
+    ref var cc = ref Ꮡcc.DerefOrNull();
 
-internal static int64 /*live*/ Read(this ж<contextCounter> Ꮡcc) {
-    int64 live = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var cc = ref Ꮡcc.DerefOrNull();
-
-        cc.mu.Lock();
-        defer(Ꮡcc.Ꮡmu.Unlock, ref ᒐ);
-        live = cc.live;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return live;
-}
-
-} partial class http_test_package {
+    cc.mu.Lock();
+    defer(Ꮡcc.Ꮡmu.Unlock, ref ᒐ);
+    live = cc.live;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return live; }
 
 public static void TestTransportPersistConnContextLeakMaxConnsPerHost(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportPersistConnContextLeakMaxConnsPerHost(Δp0, Δp1));
@@ -2773,7 +2574,7 @@ internal static void testTransportPersistConnContextLeakMaxConnsPerHost(ж<testi
         t.Skip(httpsGoDevIssue56021ˢ);
     }
 
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportPersistConnContextLeakMaxConnsPerHost.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         runtime.Gosched();
         w.WriteHeader(StatusOK);
     }))).ts;
@@ -2787,7 +2588,7 @@ internal static void testTransportPersistConnContextLeakMaxConnsPerHost(ж<testi
     var cʗ1 = c;
     var ctxʗ1 = ctx;
     var tsʗ1 = ts;
-    [MethodImpl(MethodImplOptions.NoInlining)] void doPosts(ж<contextCounter> cc) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testTransportPersistConnContextLeakMaxConnsPerHost.func2")] void doPosts(ж<contextCounter> cc) {
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
         for (nint n = 64; n > 0; n--) {
             Ꮡwg.Add(1);
@@ -2795,25 +2596,20 @@ internal static void testTransportPersistConnContextLeakMaxConnsPerHost(ж<testi
             var cʗ2 = cʗ1;
             var ctxʗ2 = ctxʗ1;
             var tsʗ2 = tsʗ1;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
+            goǃ([GoFunc("testTransportPersistConnContextLeakMaxConnsPerHost.func2.1")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
 
-                    var ctxΔ1 = cc.Track(ctxʗ2);
-                    var (req, err) = NewRequest(postˢ, tsʗ2.URL, new http_test_package.bytes_ReaderжReader(bytes.NewReader(bodyʗ2)));
-                    if (err != nil) {
-                        t.Error(err);
-                    }
-
-                    (_, err) = cʗ2.Do(req.WithContext(ctxΔ1));
-                    if (err != nil) {
-                        t.Errorf("Do failed with error: %v", err);
-                    }
+                var ctxΔ1 = cc.Track(ctxʗ2);
+                var (req, err) = NewRequest(postˢ, tsʗ2.URL, new http_test_package.bytes_ReaderжReader(bytes.NewReader(bodyʗ2)));
+                if (err != nil) {
+                    t.Error(err);
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+
+                (_, err) = cʗ2.Do(req.WithContext(ctxΔ1));
+                if (err != nil) {
+                    t.Errorf("Do failed with error: %v", err);
+                }
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
         Ꮡwg.Wait();
     }
@@ -2845,7 +2641,7 @@ internal static partial void testTransportIdleConnCrash(ж<testing.T> t, testMod
 
     var unblockCh = new channel<bool>(1);
     var unblockChʗ1 = unblockCh;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportIdleConnCrash.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         ᐸꟷ(unblockChʗ1);
         Ꮡtr.ValueSlot.CloseIdleConnections();
     }))).ts;
@@ -2856,7 +2652,7 @@ internal static partial void testTransportIdleConnCrash(ж<testing.T> t, testMod
     var cʗ1 = c;
     var didreqʗ1 = didreq;
     var tsʗ1 = ts;
-    goǃ(() => {
+    goǃ([GoFunc("testTransportIdleConnCrash.func2")] () => {
         var (res, err) = cʗ1.Get(tsʗ1.URL);
         if (err != nil) {
             t.Error(err);
@@ -2874,34 +2670,29 @@ internal static partial void testTransportIdleConnCrash(ж<testing.T> t, testMod
 // which sadly lacked a triggering test. The large response body made
 // the old race easier to trigger.
 public static void TestIssue3644(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testIssue3644(Δp0, Δp1)); }
-internal static void testIssue3644(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        UntypedInt numFoos = 5000;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            w.Header().Set(connectionˢ, closeˢ);
-            for (nint i = 0; i < numFoos; i++) {
-                w.Write(slice<byte>("foo "u8));
-            }
-        }))).ts;
-        var c = ts.Client();
-        var (res, err) = c.Get(ts.URL);
-        if (err != nil) {
-            t.Fatal(err);
+internal static void testIssue3644(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    UntypedInt numFoos = 5000;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testIssue3644.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        w.Header().Set(connectionˢ, closeˢ);
+        for (nint i = 0; i < numFoos; i++) {
+            w.Write(slice<byte>("foo "u8));
         }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-        (var bs, err) = io.ReadAll(res.Body);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (len(bs) != (nint)((nint)numFoos * len("foo "))) {
-            t.Errorf("unexpected response length");
-        }
+    }))).ts;
+    var c = ts.Client();
+    var (res, err) = c.Get(ts.URL);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    (var bs, err) = io.ReadAll(res.Body);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (len(bs) != (nint)((nint)numFoos * len("foo "))) {
+        t.Errorf("unexpected response length");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Test that a client receives a server's reply, even if the server doesn't read
 // the entire request body.
@@ -2923,49 +2714,44 @@ internal static void testIssue3595(ж<testing.T> t, testMode mode) {
         500 * time.Millisecond,
         time.Second,
         (time.Duration)(5000000000L)
-    ], error (ж<testing.T> tΔ1, time.Duration timeout) => {
-        GoFrame ᒐ = default;
-        try {
-            http_internal_test_package.SetRSTAvoidanceDelay(tΔ1, timeout);
-            tΔ1.Logf("set RST avoidance delay to %v", timeout);
+    ], [GoFunc("testIssue3595.func1")] error (ж<testing.T> tΔ1, time.Duration timeout) => { GoFrame ᒐ = default; try {
+        http_internal_test_package.SetRSTAvoidanceDelay(tΔ1, timeout);
+        tΔ1.Logf("set RST avoidance delay to %v", timeout);
 
-            @string deniedMsg = deniedMsgᶜ;
-            var cst = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-                Error(w, deniedMsg, StatusUnauthorized);
-            })));
-            // We need to close cst explicitly here so that in-flight server
-            // requests don't race with the call to SetRSTAvoidanceDelay for a retry.
-            var cstʗ1 = cst;
-            defer(cstʗ1.close, ref ᒐ);
-            var ts = cst.ts;
-            var c = ts.Client();
+        @string deniedMsg = deniedMsgᶜ;
+        var cst = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testIssue3595.func1.1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+            Error(w, deniedMsg, StatusUnauthorized);
+        })));
+        // We need to close cst explicitly here so that in-flight server
+        // requests don't race with the call to SetRSTAvoidanceDelay for a retry.
+        var cstʗ1 = cst;
+        defer(cstʗ1.close, ref ᒐ);
+        var ts = cst.ts;
+        var c = ts.Client();
 
-            var (res, err) = c.Post(ts.URL, applicationOctetStreamˢ, (neverEnding)(rune)'a');
-            if (err != nil) {
-                return fmt.Errorf("Post: %v"u8, err);
-            }
-            (var got, err) = io.ReadAll(res.Body);
-            if (err != nil) {
-                return fmt.Errorf("Body ReadAll: %v"u8, err);
-            }
-            tΔ1.Logf("server response:\n%s", got);
-            if (!strings.Contains((@string)got, deniedMsg)) {
-                // If we got an RST packet too early, we should have seen an error
-                // from io.ReadAll, not a silently-truncated body.
-                tΔ1.Errorf("Known bug: response %q does not contain %q", got, deniedMsg);
-            }
-            return default;
+        var (res, err) = c.Post(ts.URL, applicationOctetStreamˢ, (neverEnding)(rune)'a');
+        if (err != nil) {
+            return fmt.Errorf("Post: %v"u8, err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+        (var got, err) = io.ReadAll(res.Body);
+        if (err != nil) {
+            return fmt.Errorf("Body ReadAll: %v"u8, err);
+        }
+        tΔ1.Logf("server response:\n%s", got);
+        if (!strings.Contains((@string)got, deniedMsg)) {
+            // If we got an RST packet too early, we should have seen an error
+            // from io.ReadAll, not a silently-truncated body.
+            tΔ1.Errorf("Known bug: response %q does not contain %q", got, deniedMsg);
+        }
+        return default;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 }
 
 // From https://golang.org/issue/4454 ,
 // "client fails to handle requests with no body and chunked encoding"
 public static void TestChunkedNoContent(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testChunkedNoContent(Δp0, Δp1)); }
 internal static void testChunkedNoContent(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testChunkedNoContent.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.WriteHeader(StatusNoContent);
     }))).ts;
 
@@ -2994,127 +2780,118 @@ private static readonly @string echoˢᵇ = "echo"u8;
 internal static ref readonly @string connectionResetByPeerˢ => ref connectionResetByPeerˢᵇ;
 private static readonly @string connectionResetByPeerˢᵇ = ": connection reset by peer"u8;
 
-internal static partial void testTransportConcurrency(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        // Not parallel: uses global test hooks.
-        nint maxProcs = 16;
-        nint numReqs = 500;
-        if (testing.Short()) {
-            (maxProcs, numReqs) = (4, 50);
-        }
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(maxProcs), ref ᒐ);
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "%v"u8, r.FormValue(echoˢ));
-        }))).ts;
-
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(numReqs);
-
-        // Due to the Transport's "socket late binding" (see
-        // idleConnCh in transport.go), the numReqs HTTP requests
-        // below can finish with a dial still outstanding. To keep
-        // the leak checker happy, keep track of pending dials and
-        // wait for them to finish (and be closed or returned to the
-        // idle pool) before we close idle connections.
-        http_internal_test_package.SetPendingDialHooks(() => {
-            Ꮡwg.Add(1);
-        }, Ꮡwg.Done);
-        defer(http_internal_test_package.SetPendingDialHooks, (Action)(default), (Action)(default), ref ᒐ);
-
-        var c = ts.Client();
-        var reqs = new channel<@string>(0);
-        defer(ᴛ1 => close(ᴛ1), reqs, ref ᒐ);
-
-        for (nint i = 0; i < maxProcs * 2; i++) {
-            var cʗ1 = c;
-            var reqsʗ1 = reqs;
-            var tsʗ1 = ts;
-            goǃ(() => {
-                foreach (var req in reqsʗ1) {
-                    var (res, err) = cʗ1.Get(tsʗ1.URL + "/?echo="u8 + req);
-                    if (err != nil) {
-                        if (runtime.GOOS == "netbsd"u8 && strings.HasSuffix(err.Error(), connectionResetByPeerˢ)) {
-                            // https://go.dev/issue/52168: this test was observed to fail with
-                            // ECONNRESET errors in Dial on various netbsd builders.
-                            t.Logf("error on req %s: %v", req, err);
-                            t.Logf("(see https://go.dev/issue/52168)");
-                        } else {
-                            t.Errorf("error on req %s: %v", req, err);
-                        }
-                        Ꮡwg.Done();
-                        continue;
-                    }
-                    (var all, err) = io.ReadAll(res.Body);
-                    if (err != nil) {
-                        t.Errorf("read error on req %s: %v", req, err);
-                    } else if (((sstring)all) != req) {
-                        t.Errorf("body of req %s = %q; want %q", req, all, req);
-                    }
-                    res.Body.Close();
-                    Ꮡwg.Done();
-                }
-            });
-        }
-        for (nint i = 0; i < numReqs; i++) {
-            reqs.ᐸꟷ(fmt.Sprintf("request-%d"u8, i));
-        }
-        Ꮡwg.Wait();
+internal static partial void testTransportConcurrency(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    // Not parallel: uses global test hooks.
+    nint maxProcs = 16;
+    nint numReqs = 500;
+    if (testing.Short()) {
+        (maxProcs, numReqs) = (4, 50);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(maxProcs), ref ᒐ);
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportConcurrency.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "%v"u8, r.FormValue(echoˢ));
+    }))).ts;
+
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(numReqs);
+
+    // Due to the Transport's "socket late binding" (see
+    // idleConnCh in transport.go), the numReqs HTTP requests
+    // below can finish with a dial still outstanding. To keep
+    // the leak checker happy, keep track of pending dials and
+    // wait for them to finish (and be closed or returned to the
+    // idle pool) before we close idle connections.
+    http_internal_test_package.SetPendingDialHooks([GoFunc("testTransportConcurrency.func2")] () => {
+        Ꮡwg.Add(1);
+    }, Ꮡwg.Done);
+    defer(http_internal_test_package.SetPendingDialHooks, (Action)(default), (Action)(default), ref ᒐ);
+
+    var c = ts.Client();
+    var reqs = new channel<@string>(0);
+    defer(ᴛ1 => close(ᴛ1), reqs, ref ᒐ);
+
+    for (nint i = 0; i < maxProcs * 2; i++) {
+        var cʗ1 = c;
+        var reqsʗ1 = reqs;
+        var tsʗ1 = ts;
+        goǃ([GoFunc("testTransportConcurrency.func3")] () => {
+            foreach (var req in reqsʗ1) {
+                var (res, err) = cʗ1.Get(tsʗ1.URL + "/?echo="u8 + req);
+                if (err != nil) {
+                    if (runtime.GOOS == "netbsd"u8 && strings.HasSuffix(err.Error(), connectionResetByPeerˢ)) {
+                        // https://go.dev/issue/52168: this test was observed to fail with
+                        // ECONNRESET errors in Dial on various netbsd builders.
+                        t.Logf("error on req %s: %v", req, err);
+                        t.Logf("(see https://go.dev/issue/52168)");
+                    } else {
+                        t.Errorf("error on req %s: %v", req, err);
+                    }
+                    Ꮡwg.Done();
+                    continue;
+                }
+                (var all, err) = io.ReadAll(res.Body);
+                if (err != nil) {
+                    t.Errorf("read error on req %s: %v", req, err);
+                } else if (((sstring)all) != req) {
+                    t.Errorf("body of req %s = %q; want %q", req, all, req);
+                }
+                res.Body.Close();
+                Ꮡwg.Done();
+            }
+        });
+    }
+    for (nint i = 0; i < numReqs; i++) {
+        var evalᴛ1 = fmt.Sprintf("request-%d"u8, i);
+        reqs.ᐸꟷ(evalᴛ1);
+    }
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestIssue4191_InfiniteGetTimeout(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testIssue4191_InfiniteGetTimeout(Δp0, Δp1)); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string getˢ6 => ref getˢ6ᵇ;
 private static readonly @string getˢ6ᵇ = "/get"u8;
 
-internal static void testIssue4191_InfiniteGetTimeout(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var mux = NewServeMux();
-        mux.HandleFunc(getˢ6, (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), (neverEnding)(rune)'a');
-        });
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new Δhttp.ServeMuxжHandler(mux)).ts;
+internal static void testIssue4191_InfiniteGetTimeout(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var mux = NewServeMux();
+    mux.HandleFunc(getˢ6, [GoFunc("testIssue4191_InfiniteGetTimeout.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), (neverEnding)(rune)'a');
+    });
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new Δhttp.ServeMuxжHandler(mux)).ts;
 
-        var connc = new channel<net.Conn>(1);
-        var c = ts.Client();
-        var conncʗ1 = connc;
-        c.Transport._<ж<Δhttp.Transport>>().Dial = (net.Conn, error) (@string n, @string addr) => {
-            var (connΔ1, errΔ1) = net.Dial(n, addr);
-            if (errΔ1 != nil) {
-                return (default, errΔ1);
-            }
-            var conncᴛ1 = conncʗ1.ᐸꟷ(connΔ1, ꓸꓸꓸ);
-            switch (trySelect(conncᴛ1)) {
-            case 0: {
-                break;
-            }
-            default: {
-                break;
-            }}
-            return (connΔ1, default);
-        };
-
-        var (res, err) = c.Get(ts.URL + "/get"u8);
-        if (err != nil) {
-            t.Fatalf("Error issuing GET: %v", err);
+    var connc = new channel<net.Conn>(1);
+    var c = ts.Client();
+    var conncʗ1 = connc;
+    c.Transport._<ж<Δhttp.Transport>>().Dial = [GoFunc("testIssue4191_InfiniteGetTimeout.func2")] (net.Conn, error) (@string n, @string addr) => {
+        var (connΔ1, errΔ1) = net.Dial(n, addr);
+        if (errΔ1 != nil) {
+            return (default, errΔ1);
         }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-
-        var conn = ᐸꟷ(connc);
-        conn.SetDeadline(time.Now().Add(1 * time.Millisecond));
-        (_, err) = io.Copy(io.Discard, res.Body);
-        if (err == nil) {
-            t.Errorf("Unexpected successful copy");
+        var conncᴛ1 = conncʗ1.ᐸꟷ(connΔ1, ꓸꓸꓸ);
+        switch (builtin.trySelect(conncᴛ1)) {
+        case 0: {
+            break;
         }
+        default: {
+            break;
+        }}
+        return (connΔ1, default);
+    };
+
+    var (res, err) = c.Get(ts.URL + "/get"u8);
+    if (err != nil) {
+        t.Fatalf("Error issuing GET: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+
+    var conn = ᐸꟷ(connc);
+    conn.SetDeadline(time.Now().Add(1 * time.Millisecond));
+    (_, err) = io.Copy(io.Discard, res.Body);
+    if (err == nil) {
+        t.Errorf("Unexpected successful copy");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestIssue4191_InfiniteGetToPutTimeout(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testIssue4191_InfiniteGetToPutTimeout(Δp0, Δp1), slice<testMode>([http1Mode]));
@@ -3128,23 +2905,18 @@ private static readonly @string clientˢᵇ = "client"u8;
 internal static void testIssue4191_InfiniteGetToPutTimeout(ж<testing.T> t, testMode mode) {
     const bool debug = false;
     var mux = NewServeMux();
-    mux.HandleFunc(getˢ6, (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    mux.HandleFunc(getˢ6, [GoFunc("testIssue4191_InfiniteGetToPutTimeout.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), (neverEnding)(rune)'a');
     });
-    mux.HandleFunc(putˢ2, (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ0 => ᴛ0.Close(), r.Body, ref ᒐ);
-            io.Copy(io.Discard, r.Body);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    mux.HandleFunc(putˢ2, [GoFunc("testIssue4191_InfiniteGetToPutTimeout.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
+        defer(ᴛ0 => ᴛ0.Close(), r.Body, ref ᒐ);
+        io.Copy(io.Discard, r.Body);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new Δhttp.ServeMuxжHandler(mux)).ts;
     var timeout = 100 * time.Millisecond;
 
     var c = ts.Client();
-    c.Transport._<ж<Δhttp.Transport>>().Dial = (net.Conn, error) (@string n, @string addr) => {
+    c.Transport._<ж<Δhttp.Transport>>().Dial = [GoFunc("testIssue4191_InfiniteGetToPutTimeout.func3")] (net.Conn, error) (@string n, @string addr) => {
         var (conn, err) = net.Dial(n, addr);
         if (err != nil) {
             return (default, err);
@@ -3220,12 +2992,12 @@ internal static void testTransportResponseHeaderTimeout(ж<testing.T> t, testMod
         var inHandler = new channel<bool>(1);
         var mux = NewServeMux();
         var inHandlerʗ1 = inHandler;
-        mux.HandleFunc(fastˢ, (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        mux.HandleFunc(fastˢ, [GoFunc("testTransportResponseHeaderTimeout.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             inHandlerʗ1.ᐸꟷ(true);
             ᏑsrvWG.Done();
         });
         var inHandlerʗ2 = inHandler;
-        mux.HandleFunc(slowˢ, (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        mux.HandleFunc(slowˢ, [GoFunc("testTransportResponseHeaderTimeout.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             inHandlerʗ2.ᐸꟷ(true);
             ᐸꟷ(r.Context().Done());
             ᏑsrvWG.Done();
@@ -3303,14 +3075,14 @@ private static readonly @string transportCancelˢᵇ = "TransportCancel"u8;
 
 // runCancelTestTransport uses Transport.CancelRequest.
 internal static void runCancelTestTransport(ж<testing.T> t, testMode mode, Action<ж<testing.T>, cancelTest> f) {
-    t.Run(transportCancelˢ, (ж<testing.T> tΔ1) => {
+    t.Run(transportCancelˢ, [GoFunc("runCancelTestTransport.func1")] (ж<testing.T> tΔ1) => {
         f(tΔ1, new cancelTest(
             mode: mode,
-            newReq: (ж<Δhttp.Request> req) => req,
-            cancel: (ж<Δhttp.Transport> tr, ж<Δhttp.Request> req) => {
+            newReq: [GoFunc("runCancelTestTransport.func1.1")] (ж<Δhttp.Request> req) => req,
+            cancel: [GoFunc("runCancelTestTransport.func1.2")] (ж<Δhttp.Transport> tr, ж<Δhttp.Request> req) => {
                 tr.CancelRequest(req);
             },
-            checkErr: (@string when, error err) => {
+            checkErr: [GoFunc("runCancelTestTransport.func1.3")] (@string when, error err) => {
                 if (!errors.Is(err, http_internal_test_package.ExportErrRequestCanceled) && !errors.Is(err, http_internal_test_package.ExportErrRequestCanceledConn)) {
                     tΔ1.Errorf("%v error = %v, want errRequestCanceled or errRequestCanceledConn", when, err);
                 }
@@ -3323,7 +3095,7 @@ internal static void runCancelTestTransport(ж<testing.T> t, testMode mode, Acti
 internal static void runCancelTestChannel(ж<testing.T> t, testMode mode, Action<ж<testing.T>, cancelTest> f) {
     var cancelc = new channel<EmptyStruct>(0);
     var cancelcʗ1 = cancelc;
-    var cancelOnce = sync.OnceFunc(() => {
+    var cancelOnce = sync.OnceFunc([GoFunc("runCancelTestChannel.func1")] () => {
         close(cancelcʗ1);
     });
         var cancelcʗ2 = cancelc;
@@ -3332,14 +3104,14 @@ internal static void runCancelTestChannel(ж<testing.T> t, testMode mode, Action
 
     f(t, new cancelTest(
         mode: mode,
-        newReq: (ж<Δhttp.Request> req) => {
+        newReq: [GoFunc("runCancelTestChannel.func2")] (ж<Δhttp.Request> req) => {
             req.Cancel = cancelcʗ2.AsRecvOnly();
             return req;
         },
-        cancel: (ж<Δhttp.Transport> tr, ж<Δhttp.Request> req) => {
+        cancel: [GoFunc("runCancelTestChannel.func3")] (ж<Δhttp.Transport> tr, ж<Δhttp.Request> req) => {
             cancelOnceʗ1();
         },
-        checkErr: (@string when, error err) => {
+        checkErr: [GoFunc("runCancelTestChannel.func4")] (@string when, error err) => {
             if (!errors.Is(err, http_internal_test_package.ExportErrRequestCanceled) && !errors.Is(err, http_internal_test_package.ExportErrRequestCanceledConn)) {
                 t.Errorf("%v error = %v, want errRequestCanceled or errRequestCanceledConn", when, err);
             }
@@ -3356,11 +3128,11 @@ internal static void runCancelTestContext(ж<testing.T> t, testMode mode, Action
 
     f(t, new cancelTest(
         mode: mode,
-        newReq: (ж<Δhttp.Request> req) => req.WithContext(ctxʗ1),
-        cancel: (ж<Δhttp.Transport> tr, ж<Δhttp.Request> req) => {
+        newReq: [GoFunc("runCancelTestContext.func1")] (ж<Δhttp.Request> req) => req.WithContext(ctxʗ1),
+        cancel: [GoFunc("runCancelTestContext.func2")] (ж<Δhttp.Transport> tr, ж<Δhttp.Request> req) => {
             cancelʗ1();
         },
-        checkErr: (@string when, error err) => {
+        checkErr: [GoFunc("runCancelTestContext.func3")] (@string when, error err) => {
             if (!errors.Is(err, context.Canceled)) {
                 t.Errorf("%v error = %v, want context.Canceled", when, err);
             }
@@ -3375,19 +3147,19 @@ internal static ref readonly @string contextCancelˢ => ref contextCancelˢᵇ;
 private static readonly @string contextCancelˢᵇ = "ContextCancel"u8;
 
 internal static void runCancelTest(ж<testing.T> t, Action<ж<testing.T>, cancelTest> f, params ꓸꓸꓸany optsʗp) {
-    var opts = optsʗp.sslice();
+    var opts = optsʗp;
 
-    run<TжTBRun>(t, (TжTBRun tΔ1Δp, testMode mode) => {
+    run<TжTBRun>(t, [GoFunc("runCancelTest.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
         var tΔ1 = (ж<testing.T>)tΔ1Δp;
         if (mode == http1Mode) {
-            tΔ1.Run(transportCancelˢ, (ж<testing.T> tΔ2) => {
+            tΔ1.Run(transportCancelˢ, [GoFunc("runCancelTest.func1.1")] (ж<testing.T> tΔ2) => {
                 runCancelTestTransport(tΔ2, mode, f);
             });
         }
-        tΔ1.Run(requestCancelˢ, (ж<testing.T> tΔ3) => {
+        tΔ1.Run(requestCancelˢ, [GoFunc("runCancelTest.func1.2")] (ж<testing.T> tΔ3) => {
             runCancelTestChannel(tΔ3, mode, f);
         });
-        tΔ1.Run(contextCancelˢ, (ж<testing.T> tΔ4) => {
+        tΔ1.Run(contextCancelˢ, [GoFunc("runCancelTest.func1.3")] (ж<testing.T> tΔ4) => {
             runCancelTestContext(tΔ4, mode, f);
         });
     }, opts.ꓸꓸꓸ);
@@ -3405,128 +3177,113 @@ private static readonly @string bodyReadˢᵇ = "Body.Read"u8;
 internal static ref readonly @string msgᶜ2 => ref msgᶜ2ᵇ;
 private static readonly @string msgᶜ2ᵇ = "Hello"u8;
 
-internal static void testTransportCancelRequest(ж<testing.T> t, cancelTest test) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            t.Skip(skippingTestInShortModeˢ2);
-        }
+internal static void testTransportCancelRequest(ж<testing.T> t, cancelTest test) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        t.Skip(skippingTestInShortModeˢ2);
+    }
 
-        @string msg = msgᶜ2;
-        var unblockc = new channel<bool>(0);
-        var unblockcʗ1 = unblockc;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), msg);
-            w._<Flusher>().Flush(); // send headers and some body
-            ᐸꟷ(unblockcʗ1);
-        }))).ts;
-        defer(ᴛ1 => close(ᴛ1), unblockc, ref ᒐ);
+    @string msg = msgᶜ2;
+    var unblockc = new channel<bool>(0);
+    var unblockcʗ1 = unblockc;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportCancelRequest.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), msg);
+        w._<Flusher>().Flush(); // send headers and some body
+        ᐸꟷ(unblockcʗ1);
+    }))).ts;
+    defer(ᴛ1 => close(ᴛ1), unblockc, ref ᒐ);
 
-        var c = ts.Client();
-        var tr = c.Transport._<ж<Δhttp.Transport>>();
+    var c = ts.Client();
+    var tr = c.Transport._<ж<Δhttp.Transport>>();
 
-        var (req, _) = NewRequest(getˢ2, ts.URL, default);
-        req = test.newReq(req);
-        var (res, err) = c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var body = new slice<byte>(len(msg));
-        var (n, _) = io.ReadFull(res.Body, body);
-        if (n != len(body) || !bytes.Equal(body, slice<byte>(msg))) {
-            t.Errorf("Body = %q; want %q", body.slice(0, n), msg);
-        }
-        test.cancel(tr, req);
+    var (req, _) = NewRequest(getˢ2, ts.URL, default);
+    req = test.newReq(req);
+    var (res, err) = c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var body = new slice<byte>(len(msg));
+    var (n, _) = io.ReadFull(res.Body, body);
+    if (n != len(body) || !bytes.Equal(body, slice<byte>(msg))) {
+        t.Errorf("Body = %q; want %q", body.slice(0, n), msg);
+    }
+    test.cancel(tr, req);
 
-        (var tail, err) = io.ReadAll(res.Body);
-        res.Body.Close();
-        test.checkErr(bodyReadˢ, err);
-        if (len(tail) > 0) {
-            t.Errorf("Spurious bytes from Body.Read: %q", tail);
-        }
+    (var tail, err) = io.ReadAll(res.Body);
+    res.Body.Close();
+    test.checkErr(bodyReadˢ, err);
+    if (len(tail) > 0) {
+        t.Errorf("Spurious bytes from Body.Read: %q", tail);
+    }
 
-        // Verify no outstanding requests after readLoop/writeLoop
-        // goroutines shut down.
-        var trʗ1 = tr;
-        waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, (time.Duration d) => {
-            nint nΔ1 = trʗ1.NumPendingRequestsForTesting();
-            if (nΔ1 > 0) {
-                if (d > 0) {
-                    t.Logf("pending requests = %d after %v (want 0)", nΔ1, d);
-                }
-                return false;
+    // Verify no outstanding requests after readLoop/writeLoop
+    // goroutines shut down.
+    var trʗ1 = tr;
+    waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, [GoFunc("testTransportCancelRequest.func2")] (time.Duration d) => {
+        nint nΔ1 = trʗ1.NumPendingRequestsForTesting();
+        if (nΔ1 > 0) {
+            if (d > 0) {
+                t.Logf("pending requests = %d after %v (want 0)", nΔ1, d);
             }
+            return false;
+        }
+        return true;
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void testTransportCancelRequestInDo(ж<testing.T> t, cancelTest test, io.Reader body) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        t.Skip(skippingTestInShortModeˢ2);
+    }
+    var unblockc = new channel<bool>(0);
+    var unblockcʗ1 = unblockc;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportCancelRequestInDo.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        ᐸꟷ(unblockcʗ1);
+    }))).ts;
+    defer(ᴛ1 => close(ᴛ1), unblockc, ref ᒐ);
+
+    var c = ts.Client();
+    var tr = c.Transport._<ж<Δhttp.Transport>>();
+
+    var donec = new channel<bool>(0);
+    var (req, _) = NewRequest(getˢ2, ts.URL, body);
+    req = test.newReq(req);
+    var cʗ1 = c;
+    var donecʗ1 = donec;
+    var reqʗ1 = req;
+    goǃ([GoFunc("testTransportCancelRequestInDo.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), donecʗ1, ref ᒐ);
+        cʗ1.Do(reqʗ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    unblockc.ᐸꟷ(true);
+    var donecʗ2 = donec;
+    var reqʗ2 = req;
+    var testʗ1 = test;
+    var trʗ1 = tr;
+    waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, [GoFunc("testTransportCancelRequestInDo.func3")] (time.Duration d) => {
+        testʗ1.cancel(trʗ1, reqʗ2);
+        var donecᴛ1 = donecʗ2;
+        switch (builtin.trySelect(ᐸꟷ(donecᴛ1, ꓸꓸꓸ))) {
+        case 0 when donecᴛ1.ꟷᐳ(out _): {
             return true;
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static partial void testTransportCancelRequestInDo(ж<testing.T> t, cancelTest test, io.Reader body) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            t.Skip(skippingTestInShortModeˢ2);
         }
-        var unblockc = new channel<bool>(0);
-        var unblockcʗ1 = unblockc;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            ᐸꟷ(unblockcʗ1);
-        }))).ts;
-        defer(ᴛ1 => close(ᴛ1), unblockc, ref ᒐ);
-
-        var c = ts.Client();
-        var tr = c.Transport._<ж<Δhttp.Transport>>();
-
-        var donec = new channel<bool>(0);
-        var (req, _) = NewRequest(getˢ2, ts.URL, body);
-        req = test.newReq(req);
-        var cʗ1 = c;
-        var donecʗ1 = donec;
-        var reqʗ1 = req;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), donecʗ1, ref ᒐ);
-                cʗ1.Do(reqʗ1);
+        default: {
+            if (d > 0) {
+                t.Logf("Do of canceled request has not returned after %v", d);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        unblockc.ᐸꟷ(true);
-        var donecʗ2 = donec;
-        var reqʗ2 = req;
-        var testʗ1 = test;
-        var trʗ1 = tr;
-        waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, (time.Duration d) => {
-            testʗ1.cancel(trʗ1, reqʗ2);
-            var donecᴛ1 = donecʗ2;
-            switch (trySelect(ᐸꟷ(donecᴛ1, ꓸꓸꓸ))) {
-            case 0 when donecᴛ1.ꟷᐳ(out _): {
-                return true;
-            }
-            default: {
-                if (d > 0) {
-                    t.Logf("Do of canceled request has not returned after %v", d);
-                }
-                return false;
-            }}
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            return false;
+        }}
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportCancelRequestInDo(ж<testing.T> t) {
-    runCancelTest(t, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1, cancelTest test) => {
+    runCancelTest(t, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTransportCancelRequestInDo.func1")] (ж<testing.T> tΔ1, cancelTest test) => {
         testTransportCancelRequestInDo(tΔ1, test, default);
     });
 }
 
 public static void TestTransportCancelRequestWithBodyInDo(ж<testing.T> t) {
-    runCancelTest(t, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1, cancelTest test) => {
+    runCancelTest(t, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTransportCancelRequestWithBodyInDo.func1")] (ж<testing.T> tΔ1, cancelTest test) => {
         testTransportCancelRequestInDo(tΔ1, test, new http_test_package.bytes_BufferжReader(bytes.NewBuffer([0])));
     });
 }
@@ -3552,80 +3309,75 @@ Get error = true
 
 """u8.Raw();
 
-internal static partial void testTransportCancelRequestInDial(ж<testing.T> Ꮡt, cancelTest test) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static partial void testTransportCancelRequestInDial(ж<testing.T> Ꮡt, cancelTest test) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        defer(afterTest, new http_test_package.testing_TжTB(Ꮡt), ref ᒐ);
-        if (testing.Short()) {
-            Ꮡt.Skip(skippingTestInShortModeˢ2);
-        }
-        ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
-        var eventLog = log.New(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf), ""u8, 0);
+    defer(afterTest, new http_test_package.testing_TжTB(Ꮡt), ref ᒐ);
+    if (testing.Short()) {
+        Ꮡt.Skip(skippingTestInShortModeˢ2);
+    }
+    ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
+    var eventLog = log.New(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf), ""u8, 0);
 
-        var unblockDial = new channel<bool>(0);
-        defer(ᴛ1 => close(ᴛ1), unblockDial, ref ᒐ);
+    var unblockDial = new channel<bool>(0);
+    defer(ᴛ1 => close(ᴛ1), unblockDial, ref ᒐ);
 
-        var inDial = new channel<bool>(0);
-            var eventLogʗ1 = eventLog;
-            var inDialʗ1 = inDial;
-            var unblockDialʗ1 = unblockDial;
-        var tr = Ꮡ(new Transport(
-            Dial: (@string network, @string addr) => {
-                eventLogʗ1.Println(dialBlockingˢ);
-                if (!ᐸꟷ(inDialʗ1)) {
-                    return (default, errors.New(mainTestGoroutineExitedˢ));
-                }
-                ᐸꟷ(unblockDialʗ1);
-                return (default, errors.New(nopeˢ));
+    var inDial = new channel<bool>(0);
+        var eventLogʗ1 = eventLog;
+        var inDialʗ1 = inDial;
+        var unblockDialʗ1 = unblockDial;
+    var tr = Ꮡ(new Transport(
+        Dial: [GoFunc("testTransportCancelRequestInDial.func1")] (@string network, @string addr) => {
+            eventLogʗ1.Println(dialBlockingˢ);
+            if (!ᐸꟷ(inDialʗ1)) {
+                return (default, errors.New(mainTestGoroutineExitedˢ));
             }
-        ));
-        var cl = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
-        var gotres = new channel<bool>(0);
-        var (req, _) = NewRequest(getˢ2, httpSomethingNoNetworkˢ, default);
-        req = test.newReq(req);
-        var clʗ1 = cl;
-        var eventLogʗ2 = eventLog;
-        var gotresʗ1 = gotres;
-        var reqʗ1 = req;
-        var testʗ1 = test;
-        goǃ(() => {
-            var (_, err) = clʗ1.Do(reqʗ1);
-            eventLogʗ2.Printf("Get error = %v", err != nil);
-            testʗ1.checkErr(getˢ7, err);
-            gotresʗ1.ᐸꟷ(true);
-        });
-
-        inDial.ᐸꟷ(true);
-
-        eventLog.Printf("canceling");
-        test.cancel(tr, req);
-        test.cancel(tr, req); // used to panic on second call to Transport.Cancel
-
-        {
-            var (d, ok) = t.Deadline(); if (ok) {
-                // When the test's deadline is about to expire, log the pending events for
-                // better debugging.
-                var timeout = time.Until(d) * 19 / 20; // Allow 5% for cleanup.
-                var timer = time.AfterFunc(timeout, () => {
-                    throw panic(fmt.Sprintf("hang in %s. events are: %s"u8, Ꮡt.Name(), Ꮡlogbuf.Value.String()));
-                });
-                var timerʗ1 = timer;
-                defer(() => timerʗ1.Stop(), ref ᒐ);
-            }
+            ᐸꟷ(unblockDialʗ1);
+            return (default, errors.New(nopeˢ));
         }
-        ᐸꟷ(gotres);
+    ));
+    var cl = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
+    var gotres = new channel<bool>(0);
+    var (req, _) = NewRequest(getˢ2, httpSomethingNoNetworkˢ, default);
+    req = test.newReq(req);
+    var clʗ1 = cl;
+    var eventLogʗ2 = eventLog;
+    var gotresʗ1 = gotres;
+    var reqʗ1 = req;
+    var testʗ1 = test;
+    goǃ([GoFunc("testTransportCancelRequestInDial.func2")] () => {
+        var (_, err) = clʗ1.Do(reqʗ1);
+        eventLogʗ2.Printf("Get error = %v", err != nil);
+        testʗ1.checkErr(getˢ7, err);
+        gotresʗ1.ᐸꟷ(true);
+    });
 
-        @string got = logbuf.String();
-        @string want = dialBlockingCancelingGetˢ;
-        if (got != want) {
-            Ꮡt.Errorf("Got events:\n%s\nWant:\n%s", got, want);
+    inDial.ᐸꟷ(true);
+
+    eventLog.Printf("canceling");
+    test.cancel(tr, req);
+    test.cancel(tr, req); // used to panic on second call to Transport.Cancel
+
+    {
+        var (d, ok) = t.Deadline(); if (ok) {
+            // When the test's deadline is about to expire, log the pending events for
+            // better debugging.
+            var timeout = time.Until(d) * 19 / 20; // Allow 5% for cleanup.
+            var timer = time.AfterFunc(timeout, [GoFunc("testTransportCancelRequestInDial.func3")] () => {
+                throw panic(fmt.Sprintf("hang in %s. events are: %s"u8, Ꮡt.Name(), Ꮡlogbuf.Value.String()));
+            });
+            var timerʗ1 = timer;
+            defer(() => timerʗ1.Stop(), ref ᒐ);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    ᐸꟷ(gotres);
+
+    @string got = logbuf.String();
+    @string want = dialBlockingCancelingGetˢ;
+    if (got != want) {
+        Ꮡt.Errorf("Got events:\n%s\nWant:\n%s", got, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 51354
 public static void TestTransportCancelRequestWithBody(ж<testing.T> t) {
@@ -3639,99 +3391,89 @@ private static readonly @string withbodyˢᵇ = "withbody"u8;
 internal static ref readonly @string msgᶜ3 => ref msgᶜ3ᵇ;
 private static readonly @string msgᶜ3ᵇ = "Hello"u8;
 
-internal static void testTransportCancelRequestWithBody(ж<testing.T> t, cancelTest test) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            t.Skip(skippingTestInShortModeˢ2);
-        }
-
-        @string msg = msgᶜ3;
-        var unblockc = new channel<EmptyStruct>(0);
-        var unblockcʗ1 = unblockc;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), msg);
-            w._<Flusher>().Flush(); // send headers and some body
-            ᐸꟷ(unblockcʗ1);
-        }))).ts;
-        defer(ᴛ1 => close(ᴛ1), unblockc, ref ᒐ);
-
-        var c = ts.Client();
-        var tr = c.Transport._<ж<Δhttp.Transport>>();
-
-        var (req, _) = NewRequest(postˢ, ts.URL, new http_test_package.strings_ReaderжReader(strings.NewReader(withbodyˢ)));
-        req = test.newReq(req);
-
-        var (res, err) = c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var body = new slice<byte>(len(msg));
-        var (n, _) = io.ReadFull(res.Body, body);
-        if (n != len(body) || !bytes.Equal(body, slice<byte>(msg))) {
-            t.Errorf("Body = %q; want %q", body.slice(0, n), msg);
-        }
-        test.cancel(tr, req);
-
-        (var tail, err) = io.ReadAll(res.Body);
-        res.Body.Close();
-        test.checkErr(bodyReadˢ, err);
-        if (len(tail) > 0) {
-            t.Errorf("Spurious bytes from Body.Read: %q", tail);
-        }
-
-        // Verify no outstanding requests after readLoop/writeLoop
-        // goroutines shut down.
-        var trʗ1 = tr;
-        waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, (time.Duration d) => {
-            nint nΔ1 = trʗ1.NumPendingRequestsForTesting();
-            if (nΔ1 > 0) {
-                if (d > 0) {
-                    t.Logf("pending requests = %d after %v (want 0)", nΔ1, d);
-                }
-                return false;
-            }
-            return true;
-        });
+internal static void testTransportCancelRequestWithBody(ж<testing.T> t, cancelTest test) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        t.Skip(skippingTestInShortModeˢ2);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string msg = msgᶜ3;
+    var unblockc = new channel<EmptyStruct>(0);
+    var unblockcʗ1 = unblockc;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportCancelRequestWithBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), msg);
+        w._<Flusher>().Flush(); // send headers and some body
+        ᐸꟷ(unblockcʗ1);
+    }))).ts;
+    defer(ᴛ1 => close(ᴛ1), unblockc, ref ᒐ);
+
+    var c = ts.Client();
+    var tr = c.Transport._<ж<Δhttp.Transport>>();
+
+    var (req, _) = NewRequest(postˢ, ts.URL, new http_test_package.strings_ReaderжReader(strings.NewReader(withbodyˢ)));
+    req = test.newReq(req);
+
+    var (res, err) = c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var body = new slice<byte>(len(msg));
+    var (n, _) = io.ReadFull(res.Body, body);
+    if (n != len(body) || !bytes.Equal(body, slice<byte>(msg))) {
+        t.Errorf("Body = %q; want %q", body.slice(0, n), msg);
+    }
+    test.cancel(tr, req);
+
+    (var tail, err) = io.ReadAll(res.Body);
+    res.Body.Close();
+    test.checkErr(bodyReadˢ, err);
+    if (len(tail) > 0) {
+        t.Errorf("Spurious bytes from Body.Read: %q", tail);
+    }
+
+    // Verify no outstanding requests after readLoop/writeLoop
+    // goroutines shut down.
+    var trʗ1 = tr;
+    waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, [GoFunc("testTransportCancelRequestWithBody.func2")] (time.Duration d) => {
+        nint nΔ1 = trʗ1.NumPendingRequestsForTesting();
+        if (nΔ1 > 0) {
+            if (d > 0) {
+                t.Logf("pending requests = %d after %v (want 0)", nΔ1, d);
+            }
+            return false;
+        }
+        return true;
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportCancelRequestBeforeDo(ж<testing.T> t) {
     // We can't cancel a request that hasn't started using Transport.CancelRequest.
-    run<TжTBRun>(t, (TжTBRun tΔ1Δp, testMode mode) => {
+    run<TжTBRun>(t, [GoFunc("TestTransportCancelRequestBeforeDo.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
         var tΔ1 = (ж<testing.T>)tΔ1Δp;
-        tΔ1.Run(requestCancelˢ, (ж<testing.T> tΔ2) => {
+        tΔ1.Run(requestCancelˢ, [GoFunc("TestTransportCancelRequestBeforeDo.func1.1")] (ж<testing.T> tΔ2) => {
             runCancelTestChannel(tΔ2, mode, testTransportCancelRequestBeforeDo);
         });
-        tΔ1.Run(contextCancelˢ, (ж<testing.T> tΔ3) => {
+        tΔ1.Run(contextCancelˢ, [GoFunc("TestTransportCancelRequestBeforeDo.func1.2")] (ж<testing.T> tΔ3) => {
             runCancelTestContext(tΔ3, mode, testTransportCancelRequestBeforeDo);
         });
     });
 }
-internal static void testTransportCancelRequestBeforeDo(ж<testing.T> t, cancelTest test) {
-    GoFrame ᒐ = default;
-    try {
-        var unblockc = new channel<bool>(0);
-        var unblockcʗ1 = unblockc;
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            ᐸꟷ(unblockcʗ1);
-        })));
-        defer(ᴛ1 => close(ᴛ1), unblockc, ref ᒐ);
+internal static void testTransportCancelRequestBeforeDo(ж<testing.T> t, cancelTest test) { GoFrame ᒐ = default; try {
+    var unblockc = new channel<bool>(0);
+    var unblockcʗ1 = unblockc;
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportCancelRequestBeforeDo.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        ᐸꟷ(unblockcʗ1);
+    })));
+    defer(ᴛ1 => close(ᴛ1), unblockc, ref ᒐ);
 
-        var c = cst.ts.Client();
+    var c = cst.ts.Client();
 
-        var (req, _) = NewRequest(getˢ2, cst.ts.URL, default);
-        req = test.newReq(req);
-        test.cancel(cst.tr, req);
+    var (req, _) = NewRequest(getˢ2, cst.ts.URL, default);
+    req = test.newReq(req);
+    test.cancel(cst.tr, req);
 
-        var (_, err) = c.Do(req);
-        test.checkErr("Do", err);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var (_, err) = c.Do(req);
+    test.checkErr("Do", err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 11020. The returned error message should be errRequestCanceled
 public static void TestTransportCancelRequestBeforeResponseHeaders(ж<testing.T> t) {
@@ -3741,120 +3483,108 @@ public static void TestTransportCancelRequestBeforeResponseHeaders(ж<testing.T>
 internal static ref readonly @string roundTripˢ => ref roundTripˢᵇ;
 private static readonly @string roundTripˢᵇ = "RoundTrip"u8;
 
-internal static partial void testTransportCancelRequestBeforeResponseHeaders(ж<testing.T> t, cancelTest test) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+internal static partial void testTransportCancelRequestBeforeResponseHeaders(ж<testing.T> t, cancelTest test) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
 
-        var serverConnCh = new channel<net.Conn>(1);
-            var serverConnChʗ1 = serverConnCh;
-        var tr = Ꮡ(new Transport(
-            Dial: (@string network, @string addr) => {
-                var (cc, scΔ1) = net.Pipe();
-                serverConnChʗ1.ᐸꟷ(scΔ1);
-                return (cc, default);
-            }
-        ));
-        var trʗ1 = tr;
-        defer(trʗ1.CloseIdleConnections, ref ᒐ);
-        var errc = new channel<error>(1);
-        var (req, _) = NewRequest(getˢ2, httpExampleComˢ2, default);
-        req = test.newReq(req);
-        var errcʗ1 = errc;
-        var reqʗ1 = req;
-        var trʗ2 = tr;
-        goǃ(() => {
-            var (_, errΔ1) = trʗ2.RoundTrip(reqʗ1);
-            errcʗ1.ᐸꟷ(errΔ1);
-        });
-
-        var sc = ᐸꟷ(serverConnCh);
-        var verb = new slice<byte>(3);
-        var (_, errΔ2) = io.ReadFull(new http_test_package.net_ConnᴠReader(sc), verb); if (errΔ2 != nil) {
-            t.Errorf("Error reading HTTP verb from server: %v", errΔ2);
+    var serverConnCh = new channel<net.Conn>(1);
+        var serverConnChʗ1 = serverConnCh;
+    var tr = Ꮡ(new Transport(
+        Dial: [GoFunc("testTransportCancelRequestBeforeResponseHeaders.func1")] (@string network, @string addr) => {
+            var (cc, scΔ1) = net.Pipe();
+            serverConnChʗ1.ᐸꟷ(scΔ1);
+            return (cc, default);
         }
-        if (((sstring)verb) != "GET"u8) {
-            t.Errorf("server received %q; want GET", verb);
-        }
-        var scʗ1 = sc;
-        defer(() => scʗ1.Close(), ref ᒐ);
+    ));
+    var trʗ1 = tr;
+    defer(trʗ1.CloseIdleConnections, ref ᒐ);
+    var errc = new channel<error>(1);
+    var (req, _) = NewRequest(getˢ2, httpExampleComˢ2, default);
+    req = test.newReq(req);
+    var errcʗ1 = errc;
+    var reqʗ1 = req;
+    var trʗ2 = tr;
+    goǃ([GoFunc("testTransportCancelRequestBeforeResponseHeaders.func2")] () => {
+        var (_, errΔ1) = trʗ2.RoundTrip(reqʗ1);
+        errcʗ1.ᐸꟷ(errΔ1);
+    });
 
-        test.cancel(tr, req);
-
-        var err = ᐸꟷ(errc);
-        if (err == nil) {
-            t.Fatalf("unexpected success from RoundTrip");
-        }
-        test.checkErr(roundTripˢ, err);
+    var sc = ᐸꟷ(serverConnCh);
+    var verb = new slice<byte>(3);
+    var (_, errΔ2) = io.ReadFull(new http_test_package.net_ConnᴠReader(sc), verb); if (errΔ2 != nil) {
+        t.Errorf("Error reading HTTP verb from server: %v", errΔ2);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (((sstring)verb) != "GET"u8) {
+        t.Errorf("server received %q; want GET", verb);
+    }
+    var scʗ1 = sc;
+    defer(() => scʗ1.Close(), ref ᒐ);
+
+    test.cancel(tr, req);
+
+    var err = ᐸꟷ(errc);
+    if (err == nil) {
+        t.Fatalf("unexpected success from RoundTrip");
+    }
+    test.checkErr(roundTripˢ, err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // golang.org/issue/3672 -- Client can't close HTTP stream
 // Calling Close on a Response.Body used to just read until EOF.
 // Now it actually closes the TCP connection.
 public static void TestTransportCloseResponseBody(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportCloseResponseBody(Δp0, Δp1)); }
-internal static void testTransportCloseResponseBody(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var writeErr = new channel<error>(1);
-        var msg = slice<byte>("young\n"u8);
-        var msgʗ1 = msg;
-        var writeErrʗ1 = writeErr;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            for (;;) {
-                var (_, errΔ1) = w.Write(msgʗ1);
-                if (errΔ1 != nil) {
-                    writeErrʗ1.ᐸꟷ(errΔ1);
-                    return;
-                }
-                w._<Flusher>().Flush();
+internal static void testTransportCloseResponseBody(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var writeErr = new channel<error>(1);
+    var msg = slice<byte>("young\n"u8);
+    var msgʗ1 = msg;
+    var writeErrʗ1 = writeErr;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportCloseResponseBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        for (;;) {
+            var (_, errΔ1) = w.Write(msgʗ1);
+            if (errΔ1 != nil) {
+                writeErrʗ1.ᐸꟷ(errΔ1);
+                return;
             }
-        }))).ts;
-
-        var c = ts.Client();
-        var tr = c.Transport._<ж<Δhttp.Transport>>();
-
-        var (req, _) = NewRequest(getˢ2, ts.URL, default);
-        var trʗ1 = tr;
-        defer(trʗ1.CancelRequest, req, ref ᒐ);
-
-        var (res, err) = c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
+            w._<Flusher>().Flush();
         }
+    }))).ts;
 
-        const nint repeats = 3;
-        var buf = new slice<byte>(len(msg) * repeats);
-        var want = bytes.Repeat(msg, repeats);
+    var c = ts.Client();
+    var tr = c.Transport._<ж<Δhttp.Transport>>();
 
-        (_, err) = io.ReadFull(res.Body, buf);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (!bytes.Equal(buf, want)) {
-            t.Fatalf("read %q; want %q", buf, want);
-        }
+    var (req, _) = NewRequest(getˢ2, ts.URL, default);
+    var trʗ1 = tr;
+    defer(trʗ1.CancelRequest, req, ref ᒐ);
 
-        var errΔ2 = res.Body.Close(); if (errΔ2 != nil) {
-            t.Errorf("Close = %v", errΔ2);
-        }
-
-        var errΔ3 = ᐸꟷ(writeErr); if (errΔ3 == nil) {
-            t.Errorf("expected non-nil write error");
-        }
+    var (res, err) = c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    const nint repeats = 3;
+    var buf = new slice<byte>(len(msg) * repeats);
+    var want = bytes.Repeat(msg, repeats);
+
+    (_, err) = io.ReadFull(res.Body, buf);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (!bytes.Equal(buf, want)) {
+        t.Fatalf("read %q; want %q", buf, want);
+    }
+
+    var errΔ2 = res.Body.Close(); if (errΔ2 != nil) {
+        t.Errorf("Close = %v", errΔ2);
+    }
+
+    var errΔ3 = ᐸꟷ(writeErr); if (errΔ3 == nil) {
+        t.Errorf("expected non-nil write error");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct fooProto {
 }
 
-} partial class http_testᴛfooProto {
-
-internal static (ж<Δhttp.Response>, error) RoundTrip(this fooProto _, ж<Δhttp.Request> Ꮡreq) {
+internal static (ж<Δhttp.Response>, error) RoundTrip⁔(/*this*/ fooProto _, ж<Δhttp.Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     var res = Ꮡ(new Response(
@@ -3866,61 +3596,49 @@ internal static (ж<Δhttp.Response>, error) RoundTrip(this fooProto _, ж<Δhtt
     return (res, default);
 }
 
-} partial class http_test_package {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooBarComPathˢ => ref fooBarComPathˢᵇ;
 private static readonly @string fooBarComPathˢᵇ = "foo://bar.com/path"u8;
 internal static ref readonly @string youWantedFooBarComPathˢ => ref youWantedFooBarComPathˢᵇ;
 private static readonly @string youWantedFooBarComPathˢᵇ = "You wanted foo://bar.com/path"u8;
 
-public static void TestTransportAltProto(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        var tr = Ꮡ(new Transport());
-        var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
-        tr.RegisterProtocol(fooˢ, new fooProto());
-        var (res, err) = c.Get(fooBarComPathˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var bodyb, err) = io.ReadAll(res.Body);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        @string body = (@string)bodyb;
-        @string e = youWantedFooBarComPathˢ; if (body != e) {
-            t.Errorf("got response %q, want %q", body, e);
-        }
+public static void TestTransportAltProto(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    var tr = Ꮡ(new Transport());
+    var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
+    tr.RegisterProtocol(fooˢ, new fooProto());
+    var (res, err) = c.Get(fooBarComPathˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (var bodyb, err) = io.ReadAll(res.Body);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    @string body = (@string)bodyb;
+    @string e = youWantedFooBarComPathˢ; if (body != e) {
+        t.Errorf("got response %q, want %q", body, e);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpNoHostInRequestUrlˢ => ref httpNoHostInRequestUrlˢᵇ;
 private static readonly @string httpNoHostInRequestUrlˢᵇ = "http: no Host in request URL"u8;
 
-public static void TestTransportNoHost(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        var tr = Ꮡ(new Transport());
-        var (_, err) = tr.RoundTrip(Ꮡ(new Request(
-            Header: new Δhttp.Header(0),
-            URL: Ꮡ(new url.URL(
-                Scheme: "http"
-            ))
-        )));
-        @string want = httpNoHostInRequestUrlˢ;
-        @string got = fmt.Sprint(err); if (got != want) {
-            t.Errorf("error = %v; want %q", err, want);
-        }
+public static void TestTransportNoHost(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    var tr = Ꮡ(new Transport());
+    var (_, err) = tr.RoundTrip(Ꮡ(new Request(
+        Header: new Δhttp.Header(0),
+        URL: Ꮡ(new url.URL(
+            Scheme: "http"
+        ))
+    )));
+    @string want = httpNoHostInRequestUrlˢ;
+    @string got = fmt.Sprint(err); if (got != want) {
+        t.Errorf("error = %v; want %q", err, want);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 13311
 public static void TestTransportEmptyMethod(ж<testing.T> t) {
@@ -3947,106 +3665,101 @@ internal static ref readonly @string manuallyClosedˢ => ref manuallyClosedˢᵇ
 private static readonly @string manuallyClosedˢᵇ = "manually closed"u8;
 internal static readonly object noAddrOnFooRequestˢ = (@string)"No addr on /foo request"u8;
 
-internal static partial void testTransportSocketLateBinding(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var mux = NewServeMux();
-        var fooGate = new channel<bool>(1);
-        var fooGateʗ1 = fooGate;
-        mux.HandleFunc(fooˢ3, (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            w.Header().Set(fooIpportˢ, r.RemoteAddr);
-            w._<Flusher>().Flush();
-            ᐸꟷ(fooGateʗ1);
-        });
-        mux.HandleFunc(barˢ4, (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            w.Header().Set(barIpportˢ, r.RemoteAddr);
-        });
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new Δhttp.ServeMuxжHandler(mux)).ts;
+internal static partial void testTransportSocketLateBinding(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var mux = NewServeMux();
+    var fooGate = new channel<bool>(1);
+    var fooGateʗ1 = fooGate;
+    mux.HandleFunc(fooˢ3, [GoFunc("testTransportSocketLateBinding.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        w.Header().Set(fooIpportˢ, r.RemoteAddr);
+        w._<Flusher>().Flush();
+        ᐸꟷ(fooGateʗ1);
+    });
+    mux.HandleFunc(barˢ4, [GoFunc("testTransportSocketLateBinding.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        w.Header().Set(barIpportˢ, r.RemoteAddr);
+    });
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new Δhttp.ServeMuxжHandler(mux)).ts;
 
-        var dialGate = new channel<bool>(1);
-        var dialing = new channel<bool>(0);
-        var c = ts.Client();
-        var dialGateʗ1 = dialGate;
-        var dialingʗ1 = dialing;
-        c.Transport._<ж<Δhttp.Transport>>().Dial = (net.Conn, error) (@string n, @string addr) => {
-            for (;;) {
-                var dialGateᴛ1 = dialGateʗ1;
-                var dialingᴛ1 = dialingʗ1.ᐸꟷ(true, ꓸꓸꓸ);
-                switch (select(ᐸꟷ(dialGateᴛ1, ꓸꓸꓸ), dialingᴛ1)) {
-                case 0 when dialGateᴛ1.ꟷᐳ(out var ok): {
-                    if (!ok) {
-                        return (default, errors.New(manuallyClosedˢ));
-                    }
-                    return net.Dial(n, addr);
+    var dialGate = new channel<bool>(1);
+    var dialing = new channel<bool>(0);
+    var c = ts.Client();
+    var dialGateʗ1 = dialGate;
+    var dialingʗ1 = dialing;
+    c.Transport._<ж<Δhttp.Transport>>().Dial = [GoFunc("testTransportSocketLateBinding.func3")] (net.Conn, error) (@string n, @string addr) => {
+        for (;;) {
+            var dialGateᴛ1 = dialGateʗ1;
+            var dialingᴛ1 = dialingʗ1.ᐸꟷ(true, ꓸꓸꓸ);
+            switch (select(ᐸꟷ(dialGateᴛ1, ꓸꓸꓸ), dialingᴛ1)) {
+            case 0 when dialGateᴛ1.ꟷᐳ(out var ok): {
+                if (!ok) {
+                    return (default, errors.New(manuallyClosedˢ));
                 }
-                case 1: {
-                    break;
-                }}
+                return net.Dial(n, addr);
             }
-        };
-        defer(ᴛ1 => close(ᴛ1), dialGate, ref ᒐ);
-
-        dialGate.ᐸꟷ(true); // only allow one dial
-        var (fooRes, err) = c.Get(ts.URL + "/foo"u8);
-        if (err != nil) {
-            t.Fatal(err);
+            case 1: {
+                break;
+            }}
         }
-        @string fooAddr = fooRes.Header.Get(fooIpportˢ);
-        if (fooAddr == ""u8) {
-            t.Fatal(noAddrOnFooRequestˢ);
-        }
+    };
+    defer(ᴛ1 => close(ᴛ1), dialGate, ref ᒐ);
 
-        var fooDone = new channel<EmptyStruct>(0);
-        var dialingʗ2 = dialing;
-        var fooDoneʗ1 = fooDone;
-        var fooGateʗ2 = fooGate;
-        var fooResʗ1 = fooRes;
-        goǃ(() => {
-            // We know that the foo Dial completed and reached the handler because we
-            // read its header. Wait for the bar request to block in Dial, then
-            // let the foo response finish so we can use its connection for /bar.
-
-            if (mode == http2Mode) {
-                // In HTTP/2 mode, the second Dial won't happen because the protocol
-                // multiplexes the streams by default. Just sleep for an arbitrary time;
-                // the test should pass regardless of how far the bar request gets by this
-                // point.
-                var dialingᴛ2 = dialingʗ2;
-                var selᴛ80 = time.After(10 * time.Millisecond);
-                switch (select(ᐸꟷ(dialingᴛ2, ꓸꓸꓸ), ᐸꟷ(selᴛ80, ꓸꓸꓸ))) {
-                case 0 when dialingᴛ2.ꟷᐳ(out _): {
-                    t.Errorf("unexpected second Dial in HTTP/2 mode");
-                    break;
-                }
-                case 1 when selᴛ80.ꟷᐳ(out _): {
-                    break;
-                }}
-            } else {
-                ᐸꟷ(dialingʗ2);
-            }
-            fooGateʗ2.ᐸꟷ(true);
-            io.Copy(io.Discard, fooResʗ1.Body);
-            fooResʗ1.Body.Close();
-            close(fooDoneʗ1);
-        });
-        var fooDoneʗ2 = fooDone;
-        defer(() => {
-            ᐸꟷ(fooDoneʗ2);
-        }, ref ᒐ);
-
-        (var barRes, err) = c.Get(ts.URL + "/bar"u8);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        @string barAddr = barRes.Header.Get(barIpportˢ);
-        if (barAddr != fooAddr) {
-            t.Fatalf("/foo came from conn %q; /bar came from %q instead", fooAddr, barAddr);
-        }
-        barRes.Body.Close();
+    dialGate.ᐸꟷ(true); // only allow one dial
+    var (fooRes, err) = c.Get(ts.URL + "/foo"u8);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string fooAddr = fooRes.Header.Get(fooIpportˢ);
+    if (fooAddr == ""u8) {
+        t.Fatal(noAddrOnFooRequestˢ);
+    }
+
+    var fooDone = new channel<EmptyStruct>(0);
+    var dialingʗ2 = dialing;
+    var fooDoneʗ1 = fooDone;
+    var fooGateʗ2 = fooGate;
+    var fooResʗ1 = fooRes;
+    goǃ([GoFunc("testTransportSocketLateBinding.func4")] () => {
+        // We know that the foo Dial completed and reached the handler because we
+        // read its header. Wait for the bar request to block in Dial, then
+        // let the foo response finish so we can use its connection for /bar.
+
+        if (mode == http2Mode) {
+            // In HTTP/2 mode, the second Dial won't happen because the protocol
+            // multiplexes the streams by default. Just sleep for an arbitrary time;
+            // the test should pass regardless of how far the bar request gets by this
+            // point.
+            var dialingᴛ2 = dialingʗ2;
+            var selᴛ80 = time.After(10 * time.Millisecond);
+            switch (select(ᐸꟷ(dialingᴛ2, ꓸꓸꓸ), ᐸꟷ(selᴛ80, ꓸꓸꓸ))) {
+            case 0 when dialingᴛ2.ꟷᐳ(out _): {
+                t.Errorf("unexpected second Dial in HTTP/2 mode");
+                break;
+            }
+            case 1 when selᴛ80.ꟷᐳ(out _): {
+                break;
+            }}
+        } else {
+            ᐸꟷ(dialingʗ2);
+        }
+        fooGateʗ2.ᐸꟷ(true);
+        io.Copy(io.Discard, fooResʗ1.Body);
+        fooResʗ1.Body.Close();
+        close(fooDoneʗ1);
+    });
+    var fooDoneʗ2 = fooDone;
+    defer([GoFunc("testTransportSocketLateBinding.func5")] () => {
+        ᐸꟷ(fooDoneʗ2);
+    }, ref ᒐ);
+
+    (var barRes, err) = c.Get(ts.URL + "/bar"u8);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    @string barAddr = barRes.Header.Get(barIpportˢ);
+    if (barAddr != fooAddr) {
+        t.Fatalf("/foo came from conn %q; /bar came from %q instead", fooAddr, barAddr);
+    }
+    barRes.Body.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string requestIdˢ => ref requestIdˢᵇ;
@@ -4061,49 +3774,46 @@ internal static ref readonly @string httpDummyTldˢ2 => ref httpDummyTldˢ2ᵇ;
 private static readonly @string httpDummyTldˢ2ᵇ = "http://dummy.tld/"u8;
 
 // Issue 2184
-public static void TestTransportReading100Continue(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+public static void TestTransportReading100Continue(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
 
-        const nint numReqs = 5;
-        @string reqBody(nint n) => fmt.Sprintf("request body %d"u8, n);
-        @string reqID(nint n) => fmt.Sprintf("REQ-ID-%d"u8, n);
+    const nint numReqs = 5;
+    [GoFunc("TestTransportReading100Continue.func1")] @string reqBody(nint n) => fmt.Sprintf("request body %d"u8, n);
+    [GoFunc("TestTransportReading100Continue.func2")] @string reqID(nint n) => fmt.Sprintf("REQ-ID-%d"u8, n);
 
-        var reqBodyʗ1 = reqBody;
-        var reqIDʗ1 = reqID;
-        void send100Response(ж<io.PipeWriter> w, ж<io.PipeReader> r) {
-            GoFrame ᒐ = default;
-            try {
-                defer(() => w.Close(), ref ᒐ);
-                defer(() => r.Close(), ref ᒐ);
-                var br = bufio.NewReader(new io.PipeReaderжReader(r));
-                nint n = 0;
-                for (;;) {
-                    n++;
-                    var (req, err) = ReadRequest(br);
-                    if (AreEqual(err, io.EOF)) {
-                        return;
-                    }
-                    if (err != nil) {
-                        t.Error(err);
-                        return;
-                    }
-                    (var slurp, err) = io.ReadAll(req.Body);
-                    if (err != nil) {
-                        t.Errorf("Server request body slurp: %v", err);
-                        return;
-                    }
-                    @string id = req.Header.Get(requestIdˢ);
-                    @string resCode = req.Header.Get(xWantResponseCodeˢ);
-                    if (resCode == ""u8) {
-                        resCode = continueˢ2;
-                        if (((@string)slurp) != reqBodyʗ1(n)) {
-                            t.Errorf("Server got %q, %v; want %q", slurp, err, reqBodyʗ1(n));
-                        }
-                    }
-                    @string body = fmt.Sprintf("Response number %d"u8, n);
-                    var v = slice<byte>(strings.Replace(fmt.Sprintf("""
+    var reqBodyʗ1 = reqBody;
+    var reqIDʗ1 = reqID;
+    [GoFunc("TestTransportReading100Continue.func3")] void send100Response(ж<io.PipeWriter> w, ж<io.PipeReader> r) { GoFrame ᒐ = default; try {
+        defer(() => w.Close(), ref ᒐ);
+        defer(() => r.Close(), ref ᒐ);
+        var br = bufio.NewReader(new io.PipeReaderжReader(r));
+        nint n = 0;
+        for (;;) {
+            n++;
+            var (req, err) = ReadRequest(br);
+            if (AreEqual(err, io.EOF)) {
+                return;
+            }
+            if (err != nil) {
+                t.Error(err);
+                return;
+            }
+            (var slurp, err) = io.ReadAll(req.Body);
+            if (err != nil) {
+                t.Errorf("Server request body slurp: %v", err);
+                return;
+            }
+            @string id = req.Header.Get(requestIdˢ);
+            @string resCode = req.Header.Get(xWantResponseCodeˢ);
+            if (resCode == ""u8) {
+                resCode = continueˢ2;
+                if (((@string)slurp) != reqBodyʗ1(n)) {
+                    var evalᴛ1 = reqBodyʗ1(n);
+                    t.Errorf("Server got %q, %v; want %q", slurp, err, evalᴛ1);
+                }
+            }
+            @string body = fmt.Sprintf("Response number %d"u8, n);
+            var v = slice<byte>(strings.Replace(fmt.Sprintf("""
 HTTP/1.1 %s
 Date: Thu, 28 Feb 2013 17:55:41 GMT
 
@@ -4114,72 +3824,67 @@ Content-Length: %d
 
 %s
 """u8.Raw(), resCode, id, len(body), body), "\n", "\r\n", -1));
-                    w.Write(v);
-                    if (id == reqIDʗ1(numReqs)) {
-                        return;
-                    }
+            w.Write(v);
+            if (id == reqIDʗ1(numReqs)) {
+                return;
+            }
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+        var send100Responseʗ1 = send100Response;
+    var tr = Ꮡ(new Transport(
+        Dial: [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTransportReading100Continue.func4")] (@string n, @string addr) => {
+            var (sr, sw) = io.Pipe(); // server read/write
+            var (cr, cw) = io.Pipe(); // client read/write
+                var cwʗ1 = cw;
+                var swʗ1 = sw;
+            var conn = Ꮡ(new rwTestConn(
+                Reader: new io.PipeReaderжReader(cr),
+                Writer: new io.PipeWriterжWriter(sw),
+                closeFunc: [GoFunc("TestTransportReading100Continue.func4.1")] () => {
+                    swʗ1.Close();
+                    cwʗ1.Close();
+                    return default;
                 }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
+            ));
+            var send100Responseʗ2 = send100Responseʗ1;
+            goǃ(send100Responseʗ2, cw, sr);
+            return (new http_test_package.rwTestConnжConn(conn), default);
+        },
+        DisableKeepAlives: false
+    ));
+    var trʗ1 = tr;
+    defer(trʗ1.CloseIdleConnections, ref ᒐ);
+    var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
+
+    var cʗ1 = c;
+    [GoFunc("TestTransportReading100Continue.func5")] void testResponse(ж<Δhttp.Request> req, @string name, nint wantCode) {
+        t.Helper();
+        var (res, err) = cʗ1.Do(req);
+        if (err != nil) {
+            t.Fatalf("%s: Do: %v", name, err);
         }
-
-            var send100Responseʗ1 = send100Response;
-        var tr = Ꮡ(new Transport(
-            Dial: [MethodImpl(MethodImplOptions.NoInlining)] (@string n, @string addr) => {
-                var (sr, sw) = io.Pipe(); // server read/write
-                var (cr, cw) = io.Pipe(); // client read/write
-                    var cwʗ1 = cw;
-                    var swʗ1 = sw;
-                var conn = Ꮡ(new rwTestConn(
-                    Reader: new io.PipeReaderжReader(cr),
-                    Writer: new io.PipeWriterжWriter(sw),
-                    closeFunc: () => {
-                        swʗ1.Close();
-                        cwʗ1.Close();
-                        return default;
-                    }
-                ));
-                var send100Responseʗ2 = send100Responseʗ1;
-                goǃ(send100Responseʗ2, cw, sr);
-                return (new http_test_package.rwTestConnжConn(conn), default);
-            },
-            DisableKeepAlives: false
-        ));
-        var trʗ1 = tr;
-        defer(trʗ1.CloseIdleConnections, ref ᒐ);
-        var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
-
-        var cʗ1 = c;
-        void testResponse(ж<Δhttp.Request> req, @string name, nint wantCode) {
-            t.Helper();
-            var (res, err) = cʗ1.Do(req);
-            if (err != nil) {
-                t.Fatalf("%s: Do: %v", name, err);
-            }
-            if (res.StatusCode != wantCode) {
-                t.Fatalf("%s: Response Statuscode=%d; want %d", name, res.StatusCode, wantCode);
-            }
-            @string id = req.Header.Get(requestIdˢ);
-            @string idBack = res.Header.Get(echoRequestIdˢ); if (id != ""u8 && id != idBack) {
-                t.Errorf("%s: response id %q != request id %q", name, idBack, id);
-            }
-            (_, err) = io.ReadAll(res.Body);
-            if (err != nil) {
-                t.Fatalf("%s: Slurp error: %v", name, err);
-            }
+        if (res.StatusCode != wantCode) {
+            t.Fatalf("%s: Response Statuscode=%d; want %d", name, res.StatusCode, wantCode);
         }
-
-        // Few 100 responses, making sure we're not off-by-one.
-        for (nint i = 1; i <= numReqs; i++) {
-            var (req, _) = NewRequest(postˢ, httpDummyTldˢ2, new http_test_package.strings_ReaderжReader(strings.NewReader(reqBody(i))));
-            req.Header.Set(requestIdˢ, reqID(i));
-            testResponse(req, fmt.Sprintf("100, %d/%d"u8, i, (nint)(numReqs)), 200);
+        @string id = req.Header.Get(requestIdˢ);
+        @string idBack = res.Header.Get(echoRequestIdˢ); if (id != ""u8 && id != idBack) {
+            t.Errorf("%s: response id %q != request id %q", name, idBack, id);
+        }
+        (_, err) = io.ReadAll(res.Body);
+        if (err != nil) {
+            t.Fatalf("%s: Slurp error: %v", name, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Few 100 responses, making sure we're not off-by-one.
+    for (nint i = 1; i <= numReqs; i++) {
+        var (req, _) = NewRequest(postˢ, httpDummyTldˢ2, new http_test_package.strings_ReaderжReader(strings.NewReader(reqBody(i))));
+        var evalᴛ2 = reqID(i);
+        req.Header.Set(requestIdˢ, evalᴛ2);
+        testResponse(req, fmt.Sprintf("100, %d/%d"u8, i, (nint)(numReqs)), 200);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 17739: the HTTP client must ignore any unknown 1xx
 // informational responses before the actual response.
@@ -4190,42 +3895,37 @@ public static void TestTransportIgnore1xxResponses(ж<testing.T> t) {
 internal static ref readonly @string code123HeaderMapFooBarˢ => ref code123HeaderMapFooBarˢᵇ;
 private static readonly @string code123HeaderMapFooBarˢᵇ = "1xx: code=123, header=map[Foo:[bar]]\nHTTP/1.1 200 OK\r\nContent-Length: 5\r\nBar: baz\r\n\r\nHello"u8;
 
-internal static void testTransportIgnore1xxResponses(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            var (conn, buf, _) = w._<Hijacker>().Hijack();
-            buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 123 OneTwoThree\r\nFoo: bar\r\n\r\nHTTP/1.1 200 OK\r\nBar: baz\r\nContent-Length: 5\r\n\r\nHello"u8));
-            buf.Value.Writer.Value.Flush();
-            conn.Close();
-        })));
-        cst.tr.DisableKeepAlives = true; // prevent log spam; our test server is hanging up anyway
+internal static void testTransportIgnore1xxResponses(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportIgnore1xxResponses.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        var (conn, buf, _) = w._<Hijacker>().Hijack();
+        buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 123 OneTwoThree\r\nFoo: bar\r\n\r\nHTTP/1.1 200 OK\r\nBar: baz\r\nContent-Length: 5\r\n\r\nHello"u8));
+        buf.Value.Writer.Value.Flush();
+        conn.Close();
+    })));
+    cst.tr.DisableKeepAlives = true; // prevent log spam; our test server is hanging up anyway
 
-        ref var got = ref heap(new strings.Builder(), out var Ꮡgot);
+    ref var got = ref heap(new strings.Builder(), out var Ꮡgot);
 
-        var (req, _) = NewRequest(getˢ2, cst.ts.URL, default);
-        req = req.WithContext(httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
-            Got1xxResponse: (nint code, textproto.MIMEHeader header) => {
-                fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡgot), "1xx: code=%v, header=%v\n"u8, code, header);
-                return default;
-            }
-        ))));
-        var (res, err) = cst.c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
+    var (req, _) = NewRequest(getˢ2, cst.ts.URL, default);
+    req = req.WithContext(httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
+        Got1xxResponse: [GoFunc("testTransportIgnore1xxResponses.func2")] (nint code, textproto.MIMEHeader header) => {
+            fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡgot), "1xx: code=%v, header=%v\n"u8, code, header);
+            return default;
         }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-
-        res.Write(new http_test_package.strings_BuilderжWriter(Ꮡgot));
-        @string want = code123HeaderMapFooBarˢ;
-        if (got.String() != want) {
-            t.Errorf(" got: %q\nwant: %q\n", got.String(), want);
-        }
+    ))));
+    var (res, err) = cst.c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+
+    res.Write(new http_test_package.strings_BuilderжWriter(Ꮡgot));
+    @string want = code123HeaderMapFooBarˢ;
+    if (got.String() != want) {
+        t.Errorf(" got: %q\nwant: %q\n", got.String(), want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportLimits1xxResponses(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportLimits1xxResponses(Δp0, Δp1)); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -4233,7 +3933,7 @@ internal static ref readonly @string xHeaderˢ => ref xHeaderˢᵇ;
 private static readonly @string xHeaderˢᵇ = "X-Header"u8;
 
 internal static void testTransportLimits1xxResponses(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportLimits1xxResponses.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Add(xHeaderˢ, strings.Repeat("a", 100));
         for (nint i = 0; i < 10; i++) {
             w.WriteHeader(123);
@@ -4271,7 +3971,7 @@ internal static void testTransportDoesNotLimitDelivered1xxResponses(ж<testing.T
         t.Skip(skipUntilXNetHttp2ˢ);
     }
     const nint num1xx = 10;
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportDoesNotLimitDelivered1xxResponses.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Add(xHeaderˢ, strings.Repeat("a", 100));
         for (nint i = 0; i < 10; i++) {
             w.WriteHeader(123);
@@ -4283,7 +3983,7 @@ internal static void testTransportDoesNotLimitDelivered1xxResponses(ж<testing.T
 
     nint got1xx = 0;
     var ctx = httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
-        Got1xxResponse: (nint code, textproto.MIMEHeader header) => {
+        Got1xxResponse: [GoFunc("testTransportDoesNotLimitDelivered1xxResponses.func2")] (nint code, textproto.MIMEHeader header) => {
             got1xx++;
             return default;
         }
@@ -4304,29 +4004,24 @@ internal static void testTransportDoesNotLimitDelivered1xxResponses(ж<testing.T
 public static void TestTransportTreat101Terminal(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportTreat101Terminal(Δp0, Δp1), slice<testMode>([http1Mode]));
 }
-internal static void testTransportTreat101Terminal(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            var (conn, buf, _) = w._<Hijacker>().Hijack();
-            buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 101 Switching Protocols\r\n\r\n"u8));
-            buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 204 No Content\r\n\r\n"u8));
-            buf.Value.Writer.Value.Flush();
-            conn.Close();
-        })));
-        var (res, err) = cst.c.Get(cst.ts.URL);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-        if (res.StatusCode != StatusSwitchingProtocols) {
-            t.Errorf("StatusCode = %v; want 101 Switching Protocols", res.StatusCode);
-        }
+internal static void testTransportTreat101Terminal(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportTreat101Terminal.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        var (conn, buf, _) = w._<Hijacker>().Hijack();
+        buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 101 Switching Protocols\r\n\r\n"u8));
+        buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 204 No Content\r\n\r\n"u8));
+        buf.Value.Writer.Value.Flush();
+        conn.Close();
+    })));
+    var (res, err) = cst.c.Get(cst.ts.URL);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    if (res.StatusCode != StatusSwitchingProtocols) {
+        t.Errorf("StatusCode = %v; want 101 Switching Protocols", res.StatusCode);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct proxyFromEnvTest {
     internal @string req; // URL to fetch; blank means "http://example.com"
@@ -4338,15 +4033,9 @@ partial struct proxyFromEnvTest {
     internal error wanterr;
 }
 
-} partial class http_testᴛproxyFromEnvTest {
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string httpExampleComˢ => ref httpExampleComˢᵇ;
-private static readonly @string httpExampleComˢᵇ = "http://example.com"u8;
-
-internal static @string String(this proxyFromEnvTest t) {
+internal static @string String⁔(/*this*/ proxyFromEnvTest t) {
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-    void space() {
+    [GoFunc("proxyFromEnvTest.String.func1")] void space() {
         if (Ꮡbuf.Value.Len() > 0) {
             Ꮡbuf.WriteByte((byte)' ');
         }
@@ -4374,8 +4063,6 @@ internal static @string String(this proxyFromEnvTest t) {
     fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡbuf), "req=%q"u8, req);
     return strings.TrimSpace(buf.String());
 }
-
-} partial class http_test_package {
 
 internal static slice<proxyFromEnvTest> proxyFromEnvTests = slice<proxyFromEnvTest>([
     new(env: "127.0.0.1:8080", want: "http://127.0.0.1:8080"),
@@ -4436,29 +4123,24 @@ private static readonly @string noProxyˢᵇ = "NO_PROXY"u8;
 internal static ref readonly @string requestMethodˢ => ref requestMethodˢᵇ;
 private static readonly @string requestMethodˢᵇ = "REQUEST_METHOD"u8;
 
-public static void TestProxyFromEnvironment(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        http_internal_test_package.ResetProxyEnv();
-        defer(http_internal_test_package.ResetProxyEnv, ref ᒐ);
-        foreach (var (_, vᴛ1) in range(proxyFromEnvTests)) {
-            ref var tt = ref heap(new proxyFromEnvTest(), out var Ꮡtt);
-            tt = vᴛ1;
+public static void TestProxyFromEnvironment(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    http_internal_test_package.ResetProxyEnv();
+    defer(http_internal_test_package.ResetProxyEnv, ref ᒐ);
+    foreach (var (_, vᴛ1) in range(proxyFromEnvTests)) {
+        ref var tt = ref heap(new proxyFromEnvTest(), out var Ꮡtt);
+        tt = vᴛ1;
 
-            var ttʗ1 = tt;
-            testProxyForRequest(t, tt, (ж<Δhttp.Request> req) => {
-                os.Setenv(httpProxyˢ, ttʗ1.env);
-                os.Setenv(httpsProxyˢ, ttʗ1.httpsenv);
-                os.Setenv(noProxyˢ, ttʗ1.noenv);
-                os.Setenv(requestMethodˢ, ttʗ1.reqmeth);
-                http_internal_test_package.ResetCachedEnvironment();
-                return ProxyFromEnvironment(req);
-            });
-        }
+        var ttʗ1 = tt;
+        testProxyForRequest(t, tt, [GoFunc("TestProxyFromEnvironment.func1")] (ж<Δhttp.Request> req) => {
+            os.Setenv(httpProxyˢ, ttʗ1.env);
+            os.Setenv(httpsProxyˢ, ttʗ1.httpsenv);
+            os.Setenv(noProxyˢ, ttʗ1.noenv);
+            os.Setenv(requestMethodˢ, ttʗ1.reqmeth);
+            http_internal_test_package.ResetCachedEnvironment();
+            return ProxyFromEnvironment(req);
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpProxyˢ2 => ref httpProxyˢ2ᵇ;
@@ -4468,92 +4150,82 @@ private static readonly @string httpsProxyˢ2ᵇ = "https_proxy"u8;
 internal static ref readonly @string noProxyˢ2 => ref noProxyˢ2ᵇ;
 private static readonly @string noProxyˢ2ᵇ = "no_proxy"u8;
 
-public static void TestProxyFromEnvironmentLowerCase(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        http_internal_test_package.ResetProxyEnv();
-        defer(http_internal_test_package.ResetProxyEnv, ref ᒐ);
-        foreach (var (_, vᴛ1) in range(proxyFromEnvTests)) {
-            ref var tt = ref heap(new proxyFromEnvTest(), out var Ꮡtt);
-            tt = vᴛ1;
+public static void TestProxyFromEnvironmentLowerCase(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    http_internal_test_package.ResetProxyEnv();
+    defer(http_internal_test_package.ResetProxyEnv, ref ᒐ);
+    foreach (var (_, vᴛ1) in range(proxyFromEnvTests)) {
+        ref var tt = ref heap(new proxyFromEnvTest(), out var Ꮡtt);
+        tt = vᴛ1;
 
-            var ttʗ1 = tt;
-            testProxyForRequest(t, tt, (ж<Δhttp.Request> req) => {
-                os.Setenv(httpProxyˢ2, ttʗ1.env);
-                os.Setenv(httpsProxyˢ2, ttʗ1.httpsenv);
-                os.Setenv(noProxyˢ2, ttʗ1.noenv);
-                os.Setenv(requestMethodˢ, ttʗ1.reqmeth);
-                http_internal_test_package.ResetCachedEnvironment();
-                return ProxyFromEnvironment(req);
-            });
-        }
+        var ttʗ1 = tt;
+        testProxyForRequest(t, tt, [GoFunc("TestProxyFromEnvironmentLowerCase.func1")] (ж<Δhttp.Request> req) => {
+            os.Setenv(httpProxyˢ2, ttʗ1.env);
+            os.Setenv(httpsProxyˢ2, ttʗ1.httpsenv);
+            os.Setenv(noProxyˢ2, ttʗ1.noenv);
+            os.Setenv(requestMethodˢ, ttʗ1.reqmeth);
+            http_internal_test_package.ResetCachedEnvironment();
+            return ProxyFromEnvironment(req);
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestIdleConnChannelLeak(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testIdleConnChannelLeak(Δp0, Δp1), slice<testMode>([http1Mode]), testNotParallel);
 }
-internal static void testIdleConnChannelLeak(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        // Not parallel: uses global test hooks.
-        ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
-        nint n = default;
+internal static void testIdleConnChannelLeak(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    // Not parallel: uses global test hooks.
+    ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
+    nint n = default;
 
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            Ꮡmu.Lock();
-            n++;
-            Ꮡmu.Unlock();
-        }))).ts;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testIdleConnChannelLeak.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        Ꮡmu.Lock();
+        n++;
+        Ꮡmu.Unlock();
+    }))).ts;
 
-        const nint nReqs = 5;
-        var didRead = new channel<bool>(nReqs);
-        var didReadʗ1 = didRead;
-        http_internal_test_package.SetReadLoopBeforeNextReadHook(() => {
-            didReadʗ1.ᐸꟷ(true);
-        });
-        defer(http_internal_test_package.SetReadLoopBeforeNextReadHook, (Action)(default), ref ᒐ);
+    const nint nReqs = 5;
+    var didRead = new channel<bool>(nReqs);
+    var didReadʗ1 = didRead;
+    http_internal_test_package.SetReadLoopBeforeNextReadHook([GoFunc("testIdleConnChannelLeak.func2")] () => {
+        didReadʗ1.ᐸꟷ(true);
+    });
+    defer(http_internal_test_package.SetReadLoopBeforeNextReadHook, (Action)(default), ref ᒐ);
 
-        var c = ts.Client();
-        var tr = c.Transport._<ж<Δhttp.Transport>>();
-        var tsʗ1 = ts;
-        tr.Dial = (@string netw, @string addr) => net.Dial(netw, tsʗ1.Listener.Addr().String());
+    var c = ts.Client();
+    var tr = c.Transport._<ж<Δhttp.Transport>>();
+    var tsʗ1 = ts;
+    tr.Dial = [GoFunc("testIdleConnChannelLeak.func3")] (@string netw, @string addr) => net.Dial(netw, tsʗ1.Listener.Addr().String());
 
-        // First, without keep-alives.
-        foreach (var (_, disableKeep) in range(slice<bool>([true, false]))) {
-            tr.DisableKeepAlives = disableKeep;
-            for (nint i = 0; i < nReqs; i++) {
-                var (_, err) = c.Get(fmt.Sprintf("http://foo-host-%d.tld/"u8, i));
-                if (err != nil) {
-                    t.Fatal(err);
-                }
-                // Note: no res.Body.Close is needed here, since the
-                // response Content-Length is zero. Perhaps the test
-                // should be more explicit and use a HEAD, but tests
-                // elsewhere guarantee that zero byte responses generate
-                // a "Content-Length: 0" instead of chunking.
+    // First, without keep-alives.
+    foreach (var (_, disableKeep) in range(slice<bool>([true, false]))) {
+        tr.DisableKeepAlives = disableKeep;
+        for (nint i = 0; i < nReqs; i++) {
+            var (_, err) = c.Get(fmt.Sprintf("http://foo-host-%d.tld/"u8, i));
+            if (err != nil) {
+                t.Fatal(err);
             }
+            // Note: no res.Body.Close is needed here, since the
+            // response Content-Length is zero. Perhaps the test
+            // should be more explicit and use a HEAD, but tests
+            // elsewhere guarantee that zero byte responses generate
+            // a "Content-Length: 0" instead of chunking.
+        }
 
-            // At this point, each of the 5 Transport.readLoop goroutines
-            // are scheduling noting that there are no response bodies (see
-            // earlier comment), and are then calling putIdleConn, which
-            // decrements this count. Usually that happens quickly, which is
-            // why this test has seemed to work for ages. But it's still
-            // racey: we have wait for them to finish first. See Issue 10427
-            for (nint i = 0; i < nReqs; i++) {
-                ᐸꟷ(didRead);
-            }
+        // At this point, each of the 5 Transport.readLoop goroutines
+        // are scheduling noting that there are no response bodies (see
+        // earlier comment), and are then calling putIdleConn, which
+        // decrements this count. Usually that happens quickly, which is
+        // why this test has seemed to work for ages. But it's still
+        // racey: we have wait for them to finish first. See Issue 10427
+        for (nint i = 0; i < nReqs; i++) {
+            ᐸꟷ(didRead);
+        }
 
-            nint got = tr.IdleConnWaitMapSizeForTesting(); if (got != 0) {
-                t.Fatalf("for DisableKeepAlives = %v, map size = %d; want 0", disableKeep, got);
-            }
+        nint got = tr.IdleConnWaitMapSizeForTesting(); if (got != 0) {
+            t.Fatalf("for DisableKeepAlives = %v, map size = %d; want 0", disableKeep, got);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Verify the status quo: that the Client.Post function coerces its
 // body into a ReadCloser if it's a Closer, and that the Transport
@@ -4562,7 +4234,7 @@ public static void TestTransportClosesRequestBody(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportClosesRequestBody(Δp0, Δp1), slice<testMode>([http1Mode]));
 }
 internal static void testTransportClosesRequestBody(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportClosesRequestBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         io.Copy(io.Discard, r.Body);
     }))).ts;
 
@@ -4587,62 +4259,57 @@ internal static readonly object expectedErrorˢ = (@string)"expected error"u8;
 internal static ref readonly @string handshakeTimeoutˢ => ref handshakeTimeoutˢᵇ;
 private static readonly @string handshakeTimeoutˢᵇ = "handshake timeout"u8;
 
-public static partial void TestTransportTLSHandshakeTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        if (testing.Short()) {
-            t.Skip(skippingInShortModeˢ);
-        }
-        var ln = newLocalListener(t);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-        var testdonec = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), testdonec, ref ᒐ);
-
-        var lnʗ2 = ln;
-        var testdonecʗ1 = testdonec;
-        goǃ(() => {
-            var (c, errΔ1) = lnʗ2.Accept();
-            if (errΔ1 != nil) {
-                t.Error(errΔ1);
-                return;
-            }
-            ᐸꟷ(testdonecʗ1);
-            c.Close();
-        });
-
-            var lnʗ3 = ln;
-        var tr = Ꮡ(new Transport(
-            Dial: (@string _Δp0, @string _Δp1) => net.Dial(tcpˢ, lnʗ3.Addr().String()),
-            TLSHandshakeTimeout: 250 * time.Millisecond
-        ));
-        var cl = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
-        var (_, err) = cl.Get(httpsDummyTldˢ);
-        if (err == nil) {
-            t.Error(expectedErrorˢ);
-            return;
-        }
-        var (ue, ok) = err._<ж<url.Error>>(ᐧ);
-        if (!ok) {
-            t.Errorf("expected url.Error; got %#v", err);
-            return;
-        }
-        (var ne, ok) = ue.Err._<net.Error>(ᐧ);
-        if (!ok) {
-            t.Errorf("expected net.Error; got %#v", err);
-            return;
-        }
-        if (!ne.Timeout()) {
-            t.Errorf("expected timeout error; got %v", err);
-        }
-        if (!strings.Contains(err.Error(), handshakeTimeoutˢ)) {
-            t.Errorf("expected 'handshake timeout' in error; got %v", err);
-        }
+public static partial void TestTransportTLSHandshakeTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    if (testing.Short()) {
+        t.Skip(skippingInShortModeˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var ln = newLocalListener(t);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+    var testdonec = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), testdonec, ref ᒐ);
+
+    var lnʗ2 = ln;
+    var testdonecʗ1 = testdonec;
+    goǃ([GoFunc("TestTransportTLSHandshakeTimeout.func1")] () => {
+        var (c, errΔ1) = lnʗ2.Accept();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
+        }
+        ᐸꟷ(testdonecʗ1);
+        c.Close();
+    });
+
+        var lnʗ3 = ln;
+    var tr = Ꮡ(new Transport(
+        Dial: [GoFunc("TestTransportTLSHandshakeTimeout.func2")] (@string _Δp0, @string _Δp1) => net.Dial(tcpˢ, lnʗ3.Addr().String()),
+        TLSHandshakeTimeout: 250 * time.Millisecond
+    ));
+    var cl = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
+    var (_, err) = cl.Get(httpsDummyTldˢ);
+    if (err == nil) {
+        t.Error(expectedErrorˢ);
+        return;
+    }
+    var (ue, ok) = err._<ж<url.Error>>(ᐧ);
+    if (!ok) {
+        t.Errorf("expected url.Error; got %#v", err);
+        return;
+    }
+    (var ne, ok) = ue.Err._<net.Error>(ᐧ);
+    if (!ok) {
+        t.Errorf("expected net.Error; got %#v", err);
+        return;
+    }
+    if (!ne.Timeout()) {
+        t.Errorf("expected timeout error; got %v", err);
+    }
+    if (!strings.Contains(err.Error(), handshakeTimeoutˢ)) {
+        t.Errorf("expected 'handshake timeout' in error; got %v", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Trying to repro golang.org/issue/3514
 public static void TestTLSServerClosesConnection(ж<testing.T> t) {
@@ -4657,7 +4324,7 @@ internal static void testTLSServerClosesConnection(ж<testing.T> t, testMode mod
 
     var closedc = new channel<bool>(1);
     var closedcʗ1 = closedc;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTLSServerClosesConnection.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         if (strings.Contains(r.URL.Path, keepAliveThenDieˢ)) {
             var (conn, _, _) = w._<Hijacker>().Hijack();
             conn.Write(slice<byte>("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nfoo"u8));
@@ -4718,9 +4385,7 @@ internal static void testTLSServerClosesConnection(ж<testing.T> t, testMode mod
 // returns io.EOF.
 partial struct byteFromChanReader /*chan byte*/;
 
-} partial class http_testᴛbyteFromChanReader {
-
-internal static (nint n, error err) Read(this byteFromChanReader c, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ byteFromChanReader c, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -4734,8 +4399,6 @@ internal static (nint n, error err) Read(this byteFromChanReader c, slice<byte> 
     p[0] = b;
     return (1, default);
 }
-
-} partial class http_test_package {
 
 // Verifies that the Transport doesn't reuse a connection in the case
 // where the server replies before the request has been fully
@@ -4751,135 +4414,112 @@ internal partial struct testTransportNoReuseAfterEarlyResponse_sconn /*dyn*/ {
     internal net.Conn c;
 }
 
-internal static void testTransportNoReuseAfterEarlyResponse(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        defer((time.Duration d) => {
-            http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value = d;
-        }, http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value, ref ᒐ);
-        http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value = 10 * time.Millisecond;
-        ref var sconn = ref heap(new testTransportNoReuseAfterEarlyResponse_sconn(), out var Ꮡsconn);
-        bool getOkay = default;
-        ref var copying = ref heap(new sync.WaitGroup(), out var Ꮡcopying);
-        void closeConn() {
-            GoFrame ᒐ = default;
-            try {
-                Ꮡsconn.of(testTransportNoReuseAfterEarlyResponse_sconn.ᏑMutex).Lock();
-                defer(Ꮡsconn.of(testTransportNoReuseAfterEarlyResponse_sconn.ᏑMutex).Unlock, ref ᒐ);
-                if (Ꮡsconn.Value.c != nil) {
-                    Ꮡsconn.Value.c.Close();
-                    Ꮡsconn.Value.c = default;
-                    if (!getOkay) {
-                        t.Logf("Closed server connection");
-                    }
-                }
+internal static void testTransportNoReuseAfterEarlyResponse(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    defer([GoFunc("testTransportNoReuseAfterEarlyResponse.func1")] (time.Duration d) => {
+        http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value = d;
+    }, http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value, ref ᒐ);
+    http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value = 10 * time.Millisecond;
+    ref var sconn = ref heap(new testTransportNoReuseAfterEarlyResponse_sconn(), out var Ꮡsconn);
+    bool getOkay = default;
+    ref var copying = ref heap(new sync.WaitGroup(), out var Ꮡcopying);
+    [GoFunc("testTransportNoReuseAfterEarlyResponse.func2")] void closeConn() { GoFrame ᒐ = default; try {
+        Ꮡsconn.of(testTransportNoReuseAfterEarlyResponse_sconn.ᏑMutex).Lock();
+        defer(Ꮡsconn.of(testTransportNoReuseAfterEarlyResponse_sconn.ᏑMutex).Unlock, ref ᒐ);
+        if (Ꮡsconn.Value.c != nil) {
+            Ꮡsconn.Value.c.Close();
+            Ꮡsconn.Value.c = default;
+            if (!getOkay) {
+                t.Logf("Closed server connection");
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
         }
-        var closeConnʗ1 = closeConn;
-        defer(() => {
-            closeConnʗ1();
-            Ꮡcopying.Wait();
-        }, ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+    var closeConnʗ1 = closeConn;
+    defer([GoFunc("testTransportNoReuseAfterEarlyResponse.func3")] () => {
+        closeConnʗ1();
+        Ꮡcopying.Wait();
+    }, ref ᒐ);
 
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining)] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            if (r.Method == "GET"u8) {
-                io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), barˢ);
-                return;
-            }
-            var (conn, _, _) = w._<Hijacker>().Hijack();
-            Ꮡsconn.of(testTransportNoReuseAfterEarlyResponse_sconn.ᏑMutex).Lock();
-            Ꮡsconn.Value.c = conn;
-            Ꮡsconn.of(testTransportNoReuseAfterEarlyResponse_sconn.ᏑMutex).Unlock();
-            conn.Write(slice<byte>("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nfoo"u8)); // keep-alive
-
-            Ꮡcopying.Add(1);
-            var connʗ1 = conn;
-            goǃ(() => {
-                io.Copy(io.Discard, new http_test_package.net_ConnᴠReader(connʗ1));
-                Ꮡcopying.Done();
-            });
-        }))).ts;
-        var c = ts.Client();
-
-        UntypedInt bodySize = /* 256 << 10 */ 262144;
-        var finalBit = new byteFromChanReader(1);
-        var (req, _) = NewRequest(postˢ, ts.URL, io.MultiReader(io.LimitReader((neverEnding)(rune)'x', bodySize - 1), finalBit));
-        req.ContentLength = bodySize;
-        var (res, err) = c.Do(req);
-        var errΔ1 = wantBody(res, err, fooˢ); if (errΔ1 != nil) {
-            t.Errorf("POST response: %v", errΔ1);
-        }
-
-        (res, err) = c.Get(ts.URL);
-        var errΔ2 = wantBody(res, err, barˢ); if (errΔ2 != nil) {
-            t.Errorf("GET response: %v", errΔ2);
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testTransportNoReuseAfterEarlyResponse.func4")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        if (r.Method == "GET"u8) {
+            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), barˢ);
             return;
         }
-        getOkay = true;         // suppress test noise
-        finalBit.ᐸꟷ((byte)'x'); // unblock the writeloop of the first Post
-        close<byte>(finalBit);
+        var (conn, _, _) = w._<Hijacker>().Hijack();
+        Ꮡsconn.of(testTransportNoReuseAfterEarlyResponse_sconn.ᏑMutex).Lock();
+        Ꮡsconn.Value.c = conn;
+        Ꮡsconn.of(testTransportNoReuseAfterEarlyResponse_sconn.ᏑMutex).Unlock();
+        conn.Write(slice<byte>("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nfoo"u8)); // keep-alive
+
+        Ꮡcopying.Add(1);
+        var connʗ1 = conn;
+        goǃ([GoFunc("testTransportNoReuseAfterEarlyResponse.func4.1")] () => {
+            io.Copy(io.Discard, new http_test_package.net_ConnᴠReader(connʗ1));
+            Ꮡcopying.Done();
+        });
+    }))).ts;
+    var c = ts.Client();
+
+    UntypedInt bodySize = /* 256 << 10 */ 262144;
+    var finalBit = new byteFromChanReader(1);
+    var (req, _) = NewRequest(postˢ, ts.URL, io.MultiReader(io.LimitReader((neverEnding)(rune)'x', bodySize - 1), finalBit));
+    req.ContentLength = bodySize;
+    var (res, err) = c.Do(req);
+    var errΔ1 = wantBody(res, err, fooˢ); if (errΔ1 != nil) {
+        t.Errorf("POST response: %v", errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    (res, err) = c.Get(ts.URL);
+    var errΔ2 = wantBody(res, err, barˢ); if (errΔ2 != nil) {
+        t.Errorf("GET response: %v", errΔ2);
+        return;
+    }
+    getOkay = true;         // suppress test noise
+    finalBit.ᐸꟷ((byte)'x'); // unblock the writeloop of the first Post
+    close<byte>(finalBit);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Tests that we don't leak Transport persistConn.readLoop goroutines
 // when a server hangs up immediately after saying it would keep-alive.
 public static void TestTransportIssue10457(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportIssue10457(Δp0, Δp1), slice<testMode>([http1Mode])); }
-internal static void testTransportIssue10457(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            // Send a response with no body, keep-alive
-            // (implicit), and then lie and immediately close the
-            // connection. This forces the Transport's readLoop to
-            // immediately Peek an io.EOF and get to the point
-            // that used to hang.
-            var (conn, _, _) = w._<Hijacker>().Hijack();
-            conn.Write(slice<byte>("HTTP/1.1 200 OK\r\nFoo: Bar\r\nContent-Length: 0\r\n\r\n"u8)); // keep-alive
-            conn.Close();
-        }))).ts;
-        var c = ts.Client();
+internal static void testTransportIssue10457(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportIssue10457.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        // Send a response with no body, keep-alive
+        // (implicit), and then lie and immediately close the
+        // connection. This forces the Transport's readLoop to
+        // immediately Peek an io.EOF and get to the point
+        // that used to hang.
+        var (conn, _, _) = w._<Hijacker>().Hijack();
+        conn.Write(slice<byte>("HTTP/1.1 200 OK\r\nFoo: Bar\r\nContent-Length: 0\r\n\r\n"u8)); // keep-alive
+        conn.Close();
+    }))).ts;
+    var c = ts.Client();
 
-        var (res, err) = c.Get(ts.URL);
-        if (err != nil) {
-            t.Fatalf("Get: %v", err);
-        }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-
-        // Just a sanity check that we at least get the response. The real
-        // test here is that the "defer afterTest" above doesn't find any
-        // leaked goroutines.
-        @string got = res.Header.Get(fooˢ2);
-        @string want = barˢ2; if (got != want) {
-            t.Errorf("Foo header = %q; want %q", got, want);
-        }
+    var (res, err) = c.Get(ts.URL);
+    if (err != nil) {
+        t.Fatalf("Get: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+
+    // Just a sanity check that we at least get the response. The real
+    // test here is that the "defer afterTest" above doesn't find any
+    // leaked goroutines.
+    @string got = res.Header.Get(fooˢ2);
+    @string want = barˢ2; if (got != want) {
+        t.Errorf("Foo header = %q; want %q", got, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal delegate error closerFunc();
 
-} partial class http_testᴛcloserFunc {
-
-internal static partial error Close(this closerFunc f) { return f(); }
-
-} partial class http_test_package {
+internal static partial error Close⁔(/*this*/ closerFunc f) { return f(); }
 
 partial struct writerFuncConn {
     /*embed*/ public net_package.Conn Conn;
     internal Func<slice<byte>, (nint n, error err)> write;
 }
 
-} partial class http_testᴛwriterFuncConn {
-
-internal static (nint n, error err) Write(this writerFuncConn c, slice<byte> p) { return c.write(p); }
-
-} partial class http_test_package {
+internal static (nint n, error err) Write⁔(/*this*/ writerFuncConn c, slice<byte> p) { return c.write(p); }
 
 // Issues 4677, 18241, and 17844. If we try to reuse a connection that the
 // server is in the process of closing, we may end up successfully writing out
@@ -4918,7 +4558,7 @@ internal partial struct testRetryRequestsOnError_testCases /*dyn*/ {
 }
 
 internal static void testRetryRequestsOnError(ж<testing.T> t, testMode mode) {
-    ж<Δhttp.Request> newRequest(@string method, @string urlStr, io.Reader body) {
+    [GoFunc("testRetryRequestsOnError.func1")] ж<Δhttp.Request> newRequest(@string method, @string urlStr, io.Reader body) {
         var (req, err) = NewRequest(method, urlStr, body);
         if (err != nil) {
             t.Fatal(err);
@@ -4926,6 +4566,8 @@ internal static void testRetryRequestsOnError(ж<testing.T> t, testMode mode) {
         return req;
     }
 
+    var evalᴛ1 = errors.New(secondWriteFailsˢ);
+    var evalᴛ2 = errors.New(secondWriteFailsˢ);
             var newRequestʗ1 = newRequest;
 
             var newRequestʗ2 = newRequest;
@@ -4933,7 +4575,7 @@ internal static void testRetryRequestsOnError(ж<testing.T> t, testMode mode) {
             var newRequestʗ3 = newRequest;
 
             var newRequestʗ4 = newRequest;
-    var testCases = slice<testRetryRequestsOnError_testCases>([
+    var testCases = new testRetryRequestsOnError_testCases[]{
         new(
             name: "IdempotentNoBodySomeWritten",
             // Believe that we've written some bytes to the server, so we know we're
@@ -4941,7 +4583,7 @@ internal static void testRetryRequestsOnError(ж<testing.T> t, testMode mode) {
             failureN: 1,
             // Use the specific error that shouldRetryRequest looks for with idempotent requests.
             failureErr: http_internal_test_package.ExportErrServerClosedIdle,
-            req: () => newRequestʗ1(getˢ2, httpFakeGolangˢ, default),
+            req: [GoFunc("testRetryRequestsOnError.func2")] () => newRequestʗ1(getˢ2, httpFakeGolangˢ, default),
             reqString: @"GET / HTTP/1.1\r\nHost: fake.golang\r\nUser-Agent: Go-http-client/1.1\r\nAccept-Encoding: gzip\r\n\r\n"
         ),
         new(
@@ -4951,7 +4593,7 @@ internal static void testRetryRequestsOnError(ж<testing.T> t, testMode mode) {
             failureN: 1,
             // Use the specific error that shouldRetryRequest looks for with idempotent requests.
             failureErr: http_internal_test_package.ExportErrServerClosedIdle,
-            req: () => newRequestʗ2(getˢ2, httpFakeGolangˢ, new http_test_package.strings_ReaderжReader(strings.NewReader(fooˢ7))),
+            req: [GoFunc("testRetryRequestsOnError.func3")] () => newRequestʗ2(getˢ2, httpFakeGolangˢ, new http_test_package.strings_ReaderжReader(strings.NewReader(fooˢ7))),
             reqString: @"GET / HTTP/1.1\r\nHost: fake.golang\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 4\r\nAccept-Encoding: gzip\r\n\r\nfoo\n"
         ),
         new(
@@ -4959,8 +4601,8 @@ internal static void testRetryRequestsOnError(ж<testing.T> t, testMode mode) {
             // It's key that we return 0 here -- that's what enables Transport to know
             // that nothing was written, even though this is a non-idempotent request.
             failureN: 0,
-            failureErr: errors.New(secondWriteFailsˢ),
-            req: () => newRequestʗ3(deleteˢ, httpFakeGolangˢ, default),
+            failureErr: evalᴛ1,
+            req: [GoFunc("testRetryRequestsOnError.func4")] () => newRequestʗ3(deleteˢ, httpFakeGolangˢ, default),
             reqString: @"DELETE / HTTP/1.1\r\nHost: fake.golang\r\nUser-Agent: Go-http-client/1.1\r\nAccept-Encoding: gzip\r\n\r\n"
         ),
         new(
@@ -4968,100 +4610,93 @@ internal static void testRetryRequestsOnError(ж<testing.T> t, testMode mode) {
             // It's key that we return 0 here -- that's what enables Transport to know
             // that nothing was written, even though this is a non-idempotent request.
             failureN: 0,
-            failureErr: errors.New(secondWriteFailsˢ),
+            failureErr: evalᴛ2,
             // Note that NewRequest will set up GetBody for strings.Reader, which is
             // required for the retry to occur
-            req: () => newRequestʗ4(postˢ, httpFakeGolangˢ, new http_test_package.strings_ReaderжReader(strings.NewReader(fooˢ7))),
+            req: [GoFunc("testRetryRequestsOnError.func5")] () => newRequestʗ4(postˢ, httpFakeGolangˢ, new http_test_package.strings_ReaderжReader(strings.NewReader(fooˢ7))),
             reqString: @"POST / HTTP/1.1\r\nHost: fake.golang\r\nUser-Agent: Go-http-client/1.1\r\nContent-Length: 4\r\nAccept-Encoding: gzip\r\n\r\nfoo\n"
         )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(testCases)) {
         ref var tc = ref heap(new testRetryRequestsOnError_testCases(), out var Ꮡtc);
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
-                ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
-                void logf(@string format, params ꓸꓸꓸany argsʗp) {
-                    GoFrame ᒐ = default;
-                    try {
-                        var args = argsʗp.sslice();
-                        Ꮡmu.Lock();
-                        defer(Ꮡmu.Unlock, ref ᒐ);
-                        fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf), format, args.ꓸꓸꓸ);
-                        Ꮡlogbuf.WriteByte((byte)'\n');
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                }
-
-                var logfʗ1 = logf;
-                var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-                    logfʗ1("Handler");
-                    w.Header().Set(xStatusˢ, "ok");
-                }))).ts;
-
-                ref var writeNumAtomic = ref heap(new int32(), out var ᏑwriteNumAtomic);
-                var c = ts.Client();
-                var logfʗ2 = logf;
-                var tcʗ2 = tcʗ1;
-                var tsʗ1 = ts;
-                c.Transport._<ж<Δhttp.Transport>>().Dial = (net.Conn, error) (@string network, @string addr) => {
-                    logfʗ2("Dial");
-                    var (cΔ1, err) = net.Dial(network, tsʗ1.Listener.Addr().String());
-                    if (err != nil) {
-                        logfʗ2("Dial error: %v", err);
-                        return (default, err);
-                    }
-                        var cʗ1 = cΔ1;
-                        var logfʗ3 = logfʗ2;
-                        var tcʗ3 = tcʗ2;
-                    return (new http_test_package.writerFuncConnжConn(Ꮡ(new writerFuncConn(
-                        Conn: cΔ1,
-                        write: (slice<byte> p) => {
-                            if (atomic.AddInt32(ᏑwriteNumAtomic, 1) == 2) {
-                                logfʗ3("intentional write failure");
-                                return (tcʗ3.failureN, tcʗ3.failureErr);
-                            }
-                            logfʗ3("Write(%q)", p);
-                            return cʗ1.Write(p);
-                        }
-                    ))), default);
-                };
-
-                var logfʗ4 = logf;
-                http_internal_test_package.SetRoundTripRetried(() => {
-                    logfʗ4("Retried.");
-                });
-                defer(http_internal_test_package.SetRoundTripRetried, (Action)(default), ref ᒐ);
-
-                for (nint i = 0; i < 3; i++) {
-                    var t0 = time.Now();
-                    var req = tcʗ1.req();
-                    var (res, err) = c.Do(req);
-                    if (err != nil) {
-                        if (time.Since(t0) < http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value / 2) {
-                            Ꮡmu.Lock();
-                            @string gotΔ1 = Ꮡlogbuf.Value.String();
-                            Ꮡmu.Unlock();
-                            tΔ1.Fatalf("i=%d: Do = %v; log:\n%s", i, err, gotΔ1);
-                        }
-                        tΔ1.Skipf("connection likely wasn't recycled within %d, interfering with actual test; skipping", http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value);
-                    }
-                    res.Body.Close();
-                    if (res.Request != req) {
-                        tΔ1.Errorf("Response.Request != original request; want identical Request");
-                    }
-                }
-
+        t.Run(tc.name, [GoFunc("testRetryRequestsOnError.func6")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
+            ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
+            [GoFunc("testRetryRequestsOnError.func6.1")] void logf(@string format, params ꓸꓸꓸany argsʗp) { GoFrame ᒐ = default; try {
+                var args = argsʗp;
                 Ꮡmu.Lock();
-                @string got = Ꮡlogbuf.Value.String();
-                Ꮡmu.Unlock();
-                @string want = fmt.Sprintf("""
+                defer(Ꮡmu.Unlock, ref ᒐ);
+                fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf), format, args.ꓸꓸꓸ);
+                Ꮡlogbuf.WriteByte((byte)'\n');
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+            var logfʗ1 = logf;
+            var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testRetryRequestsOnError.func6.2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+                logfʗ1("Handler");
+                w.Header().Set(xStatusˢ, "ok");
+            }))).ts;
+
+            ref var writeNumAtomic = ref heap(new int32(), out var ᏑwriteNumAtomic);
+            var c = ts.Client();
+            var logfʗ2 = logf;
+            var tcʗ2 = tcʗ1;
+            var tsʗ1 = ts;
+            c.Transport._<ж<Δhttp.Transport>>().Dial = [GoFunc("testRetryRequestsOnError.func6.3")] (net.Conn, error) (@string network, @string addr) => {
+                logfʗ2("Dial");
+                var (cΔ1, err) = net.Dial(network, tsʗ1.Listener.Addr().String());
+                if (err != nil) {
+                    logfʗ2("Dial error: %v", err);
+                    return (default, err);
+                }
+                    var cʗ1 = cΔ1;
+                    var logfʗ3 = logfʗ2;
+                    var tcʗ3 = tcʗ2;
+                return (new http_test_package.writerFuncConnжConn(Ꮡ(new writerFuncConn(
+                    Conn: cΔ1,
+                    write: [GoFunc("testRetryRequestsOnError.func6.3.1")] (slice<byte> p) => {
+                        if (atomic.AddInt32(ᏑwriteNumAtomic, 1) == 2) {
+                            logfʗ3("intentional write failure");
+                            return (tcʗ3.failureN, tcʗ3.failureErr);
+                        }
+                        logfʗ3("Write(%q)", p);
+                        return cʗ1.Write(p);
+                    }
+                ))), default);
+            };
+
+            var logfʗ4 = logf;
+            http_internal_test_package.SetRoundTripRetried([GoFunc("testRetryRequestsOnError.func6.4")] () => {
+                logfʗ4("Retried.");
+            });
+            defer(http_internal_test_package.SetRoundTripRetried, (Action)(default), ref ᒐ);
+
+            for (nint i = 0; i < 3; i++) {
+                var t0 = time.Now();
+                var req = tcʗ1.req();
+                var (res, err) = c.Do(req);
+                if (err != nil) {
+                    if (time.Since(t0) < http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value / 2) {
+                        Ꮡmu.Lock();
+                        @string gotΔ1 = Ꮡlogbuf.Value.String();
+                        Ꮡmu.Unlock();
+                        tΔ1.Fatalf("i=%d: Do = %v; log:\n%s", i, err, gotΔ1);
+                    }
+                    tΔ1.Skipf("connection likely wasn't recycled within %d, interfering with actual test; skipping", http_internal_test_package.MaxWriteWaitBeforeConnReuse.Value);
+                }
+                res.Body.Close();
+                if (res.Request != req) {
+                    tΔ1.Errorf("Response.Request != original request; want identical Request");
+                }
+            }
+
+            Ꮡmu.Lock();
+            @string got = Ꮡlogbuf.Value.String();
+            Ꮡmu.Unlock();
+            @string want = fmt.Sprintf("""
 Dial
 Write("%s")
 Handler
@@ -5074,13 +4709,10 @@ Write("%s")
 Handler
 
 """u8.Raw(), tcʗ1.reqString, tcʗ1.reqString, tcʗ1.reqString);
-                if (got != want) {
-                    tΔ1.Errorf("Log of events differs. Got:\n%s\nWant:\n%s", got, want);
-                }
+            if (got != want) {
+                tΔ1.Errorf("Log of events differs. Got:\n%s\nWant:\n%s", got, want);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -5095,57 +4727,52 @@ internal partial struct testTransportClosesBodyOnError_body /*dyn*/ {
     /*embed*/ public io_package.Closer Closer;
 }
 
-internal static void testTransportClosesBodyOnError(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var readBody = new channel<error>(1);
-        var readBodyʗ1 = readBody;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            var (_, errΔ1) = io.ReadAll(r.Body);
-            readBodyʗ1.ᐸꟷ(errΔ1);
-        }))).ts;
-        var c = ts.Client();
-        var fakeErr = errors.New(fakeErrorˢ);
-        var didClose = new channel<bool>(1);
-            var didCloseʗ1 = didClose;
-        var (req, _) = NewRequest(postˢ, ts.URL, new testTransportClosesBodyOnError_body(
-            io.MultiReader(io.LimitReader((neverEnding)(rune)'x', (int64)1 << 20), iotest.ErrReader(fakeErr)),
-            new http_test_package.closerFuncᴠCloser(new closerFunc(() => {
-                var didCloseᴛ1 = didCloseʗ1.ᐸꟷ(true, ꓸꓸꓸ);
-                switch (trySelect(didCloseᴛ1)) {
-                case 0: {
-                    break;
-                }
-                default: {
-                    break;
-                }}
-                return default;
-            }))
-        ));
-        var (res, err) = c.Do(req);
-        if (res != nil) {
-            var resʗ1 = res;
-            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-        }
-        if (err == nil || !strings.Contains(err.Error(), fakeErr.Error())) {
-            t.Fatalf("Do error = %v; want something containing %q", err, fakeErr.Error());
-        }
-        var errΔ2 = ᐸꟷ(readBody); if (errΔ2 == nil) {
-            t.Errorf("Unexpected success reading request body from handler; want 'unexpected EOF reading trailer'");
-        }
-        var didCloseᴛ2 = didClose;
-        switch (trySelect(ᐸꟷ(didCloseᴛ2, ꓸꓸꓸ))) {
-        case 0 when didCloseᴛ2.ꟷᐳ(out _): {
-            break;
-        }
-        default: {
-            t.Errorf("didn't see Body.Close");
-            break;
-        }}
+internal static void testTransportClosesBodyOnError(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var readBody = new channel<error>(1);
+    var readBodyʗ1 = readBody;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportClosesBodyOnError.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        var (_, errΔ1) = io.ReadAll(r.Body);
+        readBodyʗ1.ᐸꟷ(errΔ1);
+    }))).ts;
+    var c = ts.Client();
+    var fakeErr = errors.New(fakeErrorˢ);
+    var didClose = new channel<bool>(1);
+        var didCloseʗ1 = didClose;
+    var (req, _) = NewRequest(postˢ, ts.URL, new testTransportClosesBodyOnError_body(
+        io.MultiReader(io.LimitReader((neverEnding)(rune)'x', (int64)1 << 20), iotest.ErrReader(fakeErr)),
+        new http_test_package.closerFuncᴠCloser(new closerFunc([GoFunc("testTransportClosesBodyOnError.func2")] () => {
+            var didCloseᴛ1 = didCloseʗ1.ᐸꟷ(true, ꓸꓸꓸ);
+            switch (builtin.trySelect(didCloseᴛ1)) {
+            case 0: {
+                break;
+            }
+            default: {
+                break;
+            }}
+            return default;
+        }))
+    ));
+    var (res, err) = c.Do(req);
+    if (res != nil) {
+        var resʗ1 = res;
+        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (err == nil || !strings.Contains(err.Error(), fakeErr.Error())) {
+        t.Fatalf("Do error = %v; want something containing %q", err, fakeErr.Error());
+    }
+    var errΔ2 = ᐸꟷ(readBody); if (errΔ2 == nil) {
+        t.Errorf("Unexpected success reading request body from handler; want 'unexpected EOF reading trailer'");
+    }
+    var didCloseᴛ2 = didClose;
+    switch (builtin.trySelect(ᐸꟷ(didCloseᴛ2, ꓸꓸꓸ))) {
+    case 0 when didCloseᴛ2.ꟷᐳ(out _): {
+        break;
+    }
+    default: {
+        t.Errorf("didn't see Body.Close");
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportDialTLS(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportDialTLS(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
@@ -5156,17 +4783,16 @@ internal static readonly object didnTUseDialHookˢ = (@string)"didn't use dial h
 
 internal static void testTransportDialTLS(ж<testing.T> t, testMode mode) {
     ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu); // guards following
-    bool gotReq = default;
-    bool didDial = default;
+    bool gotReq = default, didDial = default;
 
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportDialTLS.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         Ꮡmu.Lock();
         gotReq = true;
         Ꮡmu.Unlock();
     }))).ts;
     var c = ts.Client();
     var cʗ1 = c;
-    c.Transport._<ж<Δhttp.Transport>>().DialTLS = (@string netw, @string addr) => {
+    c.Transport._<ж<Δhttp.Transport>>().DialTLS = [GoFunc("testTransportDialTLS.func2")] (@string netw, @string addr) => {
         Ꮡmu.Lock();
         didDial = true;
         Ꮡmu.Unlock();
@@ -5203,13 +4829,13 @@ internal static void testTransportDialContext(ж<testing.T> t, testMode mode) {
     bool gotReq = default;
     ref var gotCtxValue = ref heap<any>(out var ᏑgotCtxValue);
 
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportDialContext.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         Ꮡmu.Lock();
         gotReq = true;
         Ꮡmu.Unlock();
     }))).ts;
     var c = ts.Client();
-    c.Transport._<ж<Δhttp.Transport>>().DialContext = (context.Context ctxΔ1, @string netw, @string addr) => {
+    c.Transport._<ж<Δhttp.Transport>>().DialContext = [GoFunc("testTransportDialContext.func2")] (context.Context ctxΔ1, @string netw, @string addr) => {
         Ꮡmu.Lock();
         ᏑgotCtxValue.ValueSlot = ctxΔ1.Value(ctxKey);
         Ꮡmu.Unlock();
@@ -5246,14 +4872,14 @@ internal static void testTransportDialTLSContext(ж<testing.T> t, testMode mode)
     bool gotReq = default;
     ref var gotCtxValue = ref heap<any>(out var ᏑgotCtxValue);
 
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportDialTLSContext.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         Ꮡmu.Lock();
         gotReq = true;
         Ꮡmu.Unlock();
     }))).ts;
     var c = ts.Client();
     var cʗ1 = c;
-    c.Transport._<ж<Δhttp.Transport>>().DialTLSContext = (context.Context ctxΔ1, @string netw, @string addr) => {
+    c.Transport._<ж<Δhttp.Transport>>().DialTLSContext = [GoFunc("testTransportDialTLSContext.func2")] (context.Context ctxΔ1, @string netw, @string addr) => {
         Ꮡmu.Lock();
         ᏑgotCtxValue.ValueSlot = ctxΔ1.Value(ctxKey);
         Ꮡmu.Unlock();
@@ -5292,7 +4918,7 @@ internal static readonly object expectedProxyErrorToBeˢ = (@string)"Expected pr
 // Test for issue 8755
 // Ensure that if a proxy returns an error, it is exposed by RoundTrip
 public static void TestRoundTripReturnsProxyError(ж<testing.T> t) {
-    var badProxy = (ж<url.URL>, error) (ж<Δhttp.Request> _Δp0) => (default, errors.New(errorMessageˢ));
+    var badProxy = [GoFunc("TestRoundTripReturnsProxyError.func1")] (ж<url.URL>, error) (ж<Δhttp.Request> _Δp0) => (default, errors.New(errorMessageˢ));
 
     var tr = Ꮡ(new Transport(Proxy: badProxy));
 
@@ -5327,7 +4953,7 @@ private static readonly @string afterFinalPutˢᵇ = "after final put"u8;
 public static void TestTransportCloseIdleConnsThenReturn(ж<testing.T> t) {
     var tr = Ꮡ(new Transport());
     var trʗ1 = tr;
-    bool wantIdle(@string when, nint n) {
+    [GoFunc("TestTransportCloseIdleConnsThenReturn.func1")] bool wantIdle(@string when, nint n) {
         nint got = trʗ1.IdleConnCountForTesting(httpˢ, exampleComˢ); // key used by PutIdleTestConn
         if (got == n) {
             return true;
@@ -5375,7 +5001,7 @@ private static readonly @string afterRoundTripˢᵇ = "after round trip"u8;
 public static void TestTransportTraceGotConnH2IdleConns(ж<testing.T> t) {
     var tr = Ꮡ(new Transport());
     var trʗ1 = tr;
-    bool wantIdle(@string when, nint n) {
+    [GoFunc("TestTransportTraceGotConnH2IdleConns.func1")] bool wantIdle(@string when, nint n) {
         nint got = trʗ1.IdleConnCountForTesting(httpsˢ, exampleCom443ˢ); // key used by PutIdleTestConnH2
         if (got == n) {
             return true;
@@ -5384,14 +5010,14 @@ public static void TestTransportTraceGotConnH2IdleConns(ж<testing.T> t) {
         return false;
     }
     wantIdle(startˢ, 0);
-    var alt = new funcRoundTripper(() => {
+    var alt = new funcRoundTripper([GoFunc("TestTransportTraceGotConnH2IdleConns.func2")] () => {
     });
     if (!tr.PutIdleTestConnH2(httpsˢ, exampleCom443ˢ, new http_test_package.funcRoundTripperᴠRoundTripper(alt))) {
         t.Fatal(putFailedˢ);
     }
     wantIdle(afterPutˢ, 1);
     var ctx = httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
-        GotConn: (httptrace.GotConnInfo _Δp0) => {
+        GotConn: [GoFunc("TestTransportTraceGotConnH2IdleConns.func3")] (httptrace.GotConnInfo _Δp0) => {
             // tr.getConn should leave it for the HTTP/2 alt to call GotConn.
             t.Error(gotConnCalledˢ);
         }
@@ -5423,10 +5049,10 @@ internal static partial void testTransportIdleConnRacesRequest(ж<testing.T> t, 
         t.Skip(removeSkipWhen70515Isˢ);
     }
     var timeout = 1 * time.Millisecond;
-    var trFunc = (ж<Δhttp.Transport> tr) => {
+    var trFunc = [GoFunc("testTransportIdleConnRacesRequest.func1")] (ж<Δhttp.Transport> tr) => {
         tr.IdleConnTimeout = timeout;
     };
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportIdleConnRacesRequest.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
     })), (trFunc).OrTypedNilFunc(), optFakeNet.OrTypedNil());
     cst.li.trackConns = true;
 
@@ -5436,12 +5062,12 @@ internal static partial void testTransportIdleConnRacesRequest(ж<testing.T> t, 
     // Then complete the dial.
     var dialc = new channel<EmptyStruct>(0);
     var dialcʗ1 = dialc;
-    cst.li.onDial = () => {
+    cst.li.onDial = [GoFunc("testTransportIdleConnRacesRequest.func3")] () => {
         ᐸꟷ(dialcʗ1);
     };
     var closec = new channel<EmptyStruct>(0);
     var closecʗ1 = closec;
-    cst.li.onClose = (ж<fakeNetConn> _Δp0) => {
+    cst.li.onClose = [GoFunc("testTransportIdleConnRacesRequest.func4")] (ж<fakeNetConn> _Δp0) => {
         ᐸꟷ(closecʗ1);
     };
     var (ctx, cancel) = context.WithCancel(context.Background());
@@ -5449,7 +5075,7 @@ internal static partial void testTransportIdleConnRacesRequest(ж<testing.T> t, 
     var cstʗ1 = cst;
     var ctxʗ1 = ctx;
     var req1cʗ1 = req1c;
-    goǃ(() => {
+    goǃ([GoFunc("testTransportIdleConnRacesRequest.func5")] () => {
         var (req, _) = NewRequestWithContext(ctxʗ1, getˢ2, cstʗ1.ts.URL, default);
         var (resp, err) = cstʗ1.c.Do(req);
         if (err == nil) {
@@ -5484,7 +5110,7 @@ internal static partial void testTransportIdleConnRacesRequest(ж<testing.T> t, 
     var req2c = new channel<error>(0);
     var cstʗ2 = cst;
     var req2cʗ1 = req2c;
-    goǃ(() => {
+    goǃ([GoFunc("testTransportIdleConnRacesRequest.func6")] () => {
         var (resp, err) = cstʗ2.c.Get(cstʗ2.ts.URL);
         if (err == nil) {
             resp.Body.Close();
@@ -5510,19 +5136,19 @@ internal static void testTransportRemovesConnsAfterIdle(ж<testing.T> t, testMod
     }
 
     var timeout = 1 * time.Second;
-    var trFunc = (ж<Δhttp.Transport> tr) => {
+    var trFunc = [GoFunc("testTransportRemovesConnsAfterIdle.func1")] (ж<Δhttp.Transport> tr) => {
         tr.MaxConnsPerHost = 1;
         tr.MaxIdleConnsPerHost = 1;
         tr.IdleConnTimeout = timeout;
     };
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportRemovesConnsAfterIdle.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(xAddrˢ, r.RemoteAddr);
     })), (trFunc).OrTypedNilFunc(), optFakeNet.OrTypedNil());
 
     // makeRequest returns the local address a request was made from
     // (unique for each connection).
     var cstʗ1 = cst;
-    @string makeRequest() {
+    [GoFunc("testTransportRemovesConnsAfterIdle.func3")] @string makeRequest() {
         var (resp, err) = cstʗ1.c.Get(cstʗ1.ts.URL);
         if (err != nil) {
             t.Fatalf("got error: %s", err);
@@ -5556,11 +5182,11 @@ internal static void testTransportRemovesConnsAfterBroken(ж<testing.T> t, testM
         t.Skip(skippingInShortModeˢ);
     }
 
-    var trFunc = (ж<Δhttp.Transport> tr) => {
+    var trFunc = [GoFunc("testTransportRemovesConnsAfterBroken.func1")] (ж<Δhttp.Transport> tr) => {
         tr.MaxConnsPerHost = 1;
         tr.MaxIdleConnsPerHost = 1;
     };
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportRemovesConnsAfterBroken.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(xAddrˢ, r.RemoteAddr);
     })), (trFunc).OrTypedNilFunc(), optFakeNet.OrTypedNil());
     cst.li.trackConns = true;
@@ -5568,7 +5194,7 @@ internal static void testTransportRemovesConnsAfterBroken(ж<testing.T> t, testM
     // makeRequest returns the local address a request was made from
     // (unique for each connection).
     var cstʗ1 = cst;
-    @string makeRequest() {
+    [GoFunc("testTransportRemovesConnsAfterBroken.func3")] @string makeRequest() {
         var (resp, err) = cstʗ1.c.Get(cstʗ1.ts.URL);
         if (err != nil) {
             t.Fatalf("got error: %s", err);
@@ -5605,7 +5231,7 @@ internal static ref readonly @string bytes711ˢ => ref bytes711ˢᵇ;
 private static readonly @string bytes711ˢᵇ = "bytes=7-11"u8;
 
 internal static void testTransportRangeAndGzip(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportRangeAndGzip.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         if (strings.Contains(r.Header.Get(acceptEncodingˢ), gzipˢ)) {
             t.Error(transportAdvertisedGzipˢ);
         }
@@ -5627,7 +5253,7 @@ internal static void testTransportRangeAndGzip(ж<testing.T> t, testMode mode) {
 // Test for issue 10474
 public static void TestTransportResponseCancelRace(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportResponseCancelRace(Δp0, Δp1)); }
 internal static void testTransportResponseCancelRace(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportResponseCancelRace.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         // important that this response has a body.
         array<byte> b = new(1024);
         w.Write(b[..]);
@@ -5671,9 +5297,9 @@ private static readonly @string encodedStringᶜᵇ = "Hello Gopher"u8;
 
 internal static void testTransportContentEncodingCaseInsensitive(ж<testing.T> t, testMode mode) {
     foreach (var (_, ce) in range(slice<@string>(["gzip", "GZIP"]))) {
-        t.Run(ce, (ж<testing.T> tΔ1) => {
+        t.Run(ce, [GoFunc("testTransportContentEncodingCaseInsensitive.func1")] (ж<testing.T> tΔ1) => {
             @string encodedString = encodedStringᶜ;
-            var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+            var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportContentEncodingCaseInsensitive.func1.1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
                 w.Header().Set(contentEncodingˢ, ce);
                 var gz = gzip.NewWriter(new http_test_package.http_ResponseWriterᴠWriter(w));
                 gz.Write(slice<byte>(encodedString));
@@ -5706,41 +5332,36 @@ public static void TestConnClosedBeforeRequestIsWritten(ж<testing.T> t) {
 internal static ref readonly @string errorˢ => ref errorˢᵇ;
 private static readonly @string errorˢᵇ = "error"u8;
 
-internal static void testConnClosedBeforeRequestIsWritten(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        })),
-            (ж<Δhttp.Transport> tr) => {
-                tr.DialContext = (net.Conn, error) (context.Context _Δp0, @string network, @string addr) => {
-                    // Connection immediately returns errors.
-                    return (new http_test_package.funcConnжConn(Ꮡ(new funcConn(
-                        read: (slice<byte> _Δp0) => (0, errors.New(errorˢ)),
-                        write: (slice<byte> _Δp0) => (0, errors.New(errorˢ))
-                    ))), default);
-                };
-            }).ts;
-        // Set a short delay in RoundTrip to give the persistConn time to notice
-        // the connection is broken. We want to exercise the path where writeLoop exits
-        // before it reads the request to send. If this delay is too short, we may instead
-        // exercise the path where writeLoop accepts the request and then fails to write it.
-        // That's fine, so long as we get the desired path often enough.
-        http_internal_test_package.SetEnterRoundTripHook(() => {
-            time.Sleep(1 * time.Millisecond);
-        });
-        defer(http_internal_test_package.SetEnterRoundTripHook, (Action)(default), ref ᒐ);
-        ref var closes = ref heap(new nint(), out var Ꮡcloses);
-        var (_, err) = ts.Client().Post(ts.URL, textPlainˢ, new countCloseReader(Ꮡcloses, new http_test_package.strings_ReaderжReader(strings.NewReader(helloˢ))));
-        if (err == nil) {
-            t.Fatalf("expected request to fail, but it did not");
-        }
-        if (closes != 1) {
-            t.Errorf("after RoundTrip, request body was closed %v times; want 1", closes);
-        }
+internal static void testConnClosedBeforeRequestIsWritten(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testConnClosedBeforeRequestIsWritten.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    })),
+        [GoFunc("testConnClosedBeforeRequestIsWritten.func2")] (ж<Δhttp.Transport> tr) => {
+            tr.DialContext = [GoFunc("testConnClosedBeforeRequestIsWritten.func2.1")] (net.Conn, error) (context.Context _Δp0, @string network, @string addr) => {
+                // Connection immediately returns errors.
+                return (new http_test_package.funcConnжConn(Ꮡ(new funcConn(
+                    read: [GoFunc("testConnClosedBeforeRequestIsWritten.func2.1.1")] (slice<byte> _Δp0) => (0, errors.New(errorˢ)),
+                    write: [GoFunc("testConnClosedBeforeRequestIsWritten.func2.1.2")] (slice<byte> _Δp0) => (0, errors.New(errorˢ))
+                ))), default);
+            };
+        }).ts;
+    // Set a short delay in RoundTrip to give the persistConn time to notice
+    // the connection is broken. We want to exercise the path where writeLoop exits
+    // before it reads the request to send. If this delay is too short, we may instead
+    // exercise the path where writeLoop accepts the request and then fails to write it.
+    // That's fine, so long as we get the desired path often enough.
+    http_internal_test_package.SetEnterRoundTripHook([GoFunc("testConnClosedBeforeRequestIsWritten.func3")] () => {
+        time.Sleep(1 * time.Millisecond);
+    });
+    defer(http_internal_test_package.SetEnterRoundTripHook, (Action)(default), ref ᒐ);
+    ref var closes = ref heap(new nint(), out var Ꮡcloses);
+    var (_, err) = ts.Client().Post(ts.URL, textPlainˢ, new countCloseReader(Ꮡcloses, new http_test_package.strings_ReaderжReader(strings.NewReader(helloˢ))));
+    if (err == nil) {
+        t.Fatalf("expected request to fail, but it did not");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (closes != 1) {
+        t.Errorf("after RoundTrip, request body was closed %v times; want 1", closes);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // logWritesConn is a net.Conn that logs each Write call to writes
 // and then proxies to w.
@@ -5754,55 +5375,43 @@ partial struct logWritesConn {
     internal slice<@string> writes;
 }
 
-} partial class http_testᴛlogWritesConn {
-
 // Go method set entry for the promoted 'Conn.LocalAddr()' - provided ONLY by the embedded
 // interface field in *logWritesConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr LocalAddr(this logWritesConn recvᴛ) => recvᴛ.Conn.LocalAddr();
+internal static net.Addr LocalAddr⁔(/*this*/ logWritesConn recvᴛ) => recvᴛ.Conn.LocalAddr();
 
 // Go method set entry for the promoted 'Conn.RemoteAddr()' - provided ONLY by the embedded
 // interface field in *logWritesConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr RemoteAddr(this logWritesConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
+internal static net.Addr RemoteAddr⁔(/*this*/ logWritesConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
 
 // Go method set entry for the promoted 'Conn.SetDeadline()' - provided ONLY by the embedded
 // interface field in *logWritesConn's method set; see the pointer-only satisfaction record.
-internal static error SetDeadline(this logWritesConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
+internal static error SetDeadline⁔(/*this*/ logWritesConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetReadDeadline()' - provided ONLY by the embedded
 // interface field in *logWritesConn's method set; see the pointer-only satisfaction record.
-internal static error SetReadDeadline(this logWritesConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
+internal static error SetReadDeadline⁔(/*this*/ logWritesConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetWriteDeadline()' - provided ONLY by the embedded
 // interface field in *logWritesConn's method set; see the pointer-only satisfaction record.
-internal static error SetWriteDeadline(this logWritesConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
+internal static error SetWriteDeadline⁔(/*this*/ logWritesConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
 
-internal static (nint n, error err) Write(this ж<logWritesConn> Ꮡc, slice<byte> p) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (nint n, error err) Write⁔(/*this*/ ж<logWritesConn> Ꮡc, slice<byte> p) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        c.mu.Lock();
-        defer(Ꮡc.Ꮡmu.Unlock, ref ᒐ);
-        c.writes = append(c.writes, (@string)p);
-        (n, err) = c.w.Write(p);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (n, err);
-}
+    c.mu.Lock();
+    defer(Ꮡc.Ꮡmu.Unlock, ref ᒐ);
+    c.writes = append(c.writes, (@string)p);
+    (n, err) = c.w.Write(p);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (n, err); }
 
-internal static (nint n, error err) Read(this ref logWritesConn c, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref logWritesConn c, slice<byte> p) {
     if (c.r == nil) {
         c.r = ᐸꟷ(c.rch);
     }
     return c.r.Read(p);
 }
 
-internal static error Close(this ref logWritesConn c) { return default; }
-
-} partial class http_test_package {
+internal static error Close⁔(/*this*/ ref logWritesConn c) { return default; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpLocalhost8080ˢ => ref httpLocalhost8080ˢᵇ;
@@ -5811,86 +5420,76 @@ internal static ref readonly @string http11204NoContentˢ => ref http11204NoCont
 private static readonly @string http11204NoContentˢᵇ = "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n"u8;
 
 // Issue 6574
-public static partial void TestTransportFlushesBodyChunks(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        var resBody = new channel<io.Reader>(1);
-        var (connr, connw) = io.Pipe(); // connection pipe pair
-        var lw = Ꮡ(new logWritesConn(
-            rch: resBody,
-            w: new io.PipeWriterжWriter(connw)
-        ));
-            var lwʗ1 = lw;
-        var tr = Ꮡ(new Transport(
-            Dial: (@string network, @string addr) => (new http_test_package.logWritesConnжConn(lwʗ1), default)
-        ));
-        var (bodyr, bodyw) = io.Pipe(); // body pipe pair
-        var bodywʗ1 = bodyw;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                var bodywʗ2 = bodywʗ1;
-                defer(() => bodywʗ2.Close(), ref ᒐ);
-                for (nint i = 0; i < 3; i++) {
-                    fmt.Fprintf(new io.PipeWriterжWriter(bodywʗ1), "num%d\n"u8, i);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var resc = new channel<ж<Δhttp.Response>>(0);
-        var bodyrʗ1 = bodyr;
-        var rescʗ1 = resc;
-        var trʗ1 = tr;
-        goǃ(() => {
-            var (reqΔ1, _) = NewRequest(postˢ, httpLocalhost8080ˢ, new io.PipeReaderжReader(bodyrʗ1));
-            reqΔ1.Header.Set(userAgentˢ2, "x"); // known value for test
-            var (resΔ1, errΔ1) = trʗ1.RoundTrip(reqΔ1);
-            if (errΔ1 != nil) {
-                t.Errorf("RoundTrip: %v", errΔ1);
-                close(rescʗ1);
-                return;
-            }
-            rescʗ1.ᐸꟷ(resΔ1);
-        });
-        // Fully consume the request before checking the Write log vs. want.
-        var (req, err) = ReadRequest(bufio.NewReader(new io.PipeReaderжReader(connr)));
-        if (err != nil) {
-            t.Fatal(err);
+public static partial void TestTransportFlushesBodyChunks(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    var resBody = new channel<io.Reader>(1);
+    var (connr, connw) = io.Pipe(); // connection pipe pair
+    var lw = Ꮡ(new logWritesConn(
+        rch: resBody,
+        w: new io.PipeWriterжWriter(connw)
+    ));
+        var lwʗ1 = lw;
+    var tr = Ꮡ(new Transport(
+        Dial: [GoFunc("TestTransportFlushesBodyChunks.func1")] (@string network, @string addr) => (new http_test_package.logWritesConnжConn(lwʗ1), default)
+    ));
+    var (bodyr, bodyw) = io.Pipe(); // body pipe pair
+    var bodywʗ1 = bodyw;
+    goǃ([GoFunc("TestTransportFlushesBodyChunks.func2")] () => { GoFrame ᒐ = default; try {
+        var bodywʗ2 = bodywʗ1;
+        defer(() => bodywʗ2.Close(), ref ᒐ);
+        for (nint i = 0; i < 3; i++) {
+            fmt.Fprintf(new io.PipeWriterжWriter(bodywʗ1), "num%d\n"u8, i);
         }
-        io.Copy(io.Discard, req.Body);
-
-        // Unblock the transport's roundTrip goroutine.
-        resBody.ᐸꟷ(new http_test_package.strings_ReaderжReader(strings.NewReader(http11204NoContentˢ)));
-        var (res, ok) = ᐸꟷ(resc, ꟷ);
-        if (!ok) {
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var resc = new channel<ж<Δhttp.Response>>(0);
+    var bodyrʗ1 = bodyr;
+    var rescʗ1 = resc;
+    var trʗ1 = tr;
+    goǃ([GoFunc("TestTransportFlushesBodyChunks.func3")] () => {
+        var (reqΔ1, _) = NewRequest(postˢ, httpLocalhost8080ˢ, new io.PipeReaderжReader(bodyrʗ1));
+        reqΔ1.Header.Set(userAgentˢ2, "x"); // known value for test
+        var (resΔ1, errΔ1) = trʗ1.RoundTrip(reqΔ1);
+        if (errΔ1 != nil) {
+            t.Errorf("RoundTrip: %v", errΔ1);
+            close(rescʗ1);
             return;
         }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-
-        var want = slice<@string>([
-            "POST / HTTP/1.1\r\nHost: localhost:8080\r\nUser-Agent: x\r\nTransfer-Encoding: chunked\r\nAccept-Encoding: gzip\r\n\r\n",
-            "5\r\nnum0\n\r\n",
-            "5\r\nnum1\n\r\n",
-            "5\r\nnum2\n\r\n",
-            "0\r\n\r\n"
-        ]);
-        if (!slices.Equal<slice<@string>, @string>(lw.writes, want)) {
-            t.Errorf("Writes differed.\n Got: %q\nWant: %q\n", lw.writes, want);
-        }
+        rescʗ1.ᐸꟷ(resΔ1);
+    });
+    // Fully consume the request before checking the Write log vs. want.
+    var (req, err) = ReadRequest(bufio.NewReader(new io.PipeReaderжReader(connr)));
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    io.Copy(io.Discard, req.Body);
+
+    // Unblock the transport's roundTrip goroutine.
+    resBody.ᐸꟷ(new http_test_package.strings_ReaderжReader(strings.NewReader(http11204NoContentˢ)));
+    var (res, ok) = ᐸꟷ(resc, ꟷ);
+    if (!ok) {
+        return;
+    }
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+
+    var want = slice<@string>([
+        "POST / HTTP/1.1\r\nHost: localhost:8080\r\nUser-Agent: x\r\nTransfer-Encoding: chunked\r\nAccept-Encoding: gzip\r\n\r\n",
+        "5\r\nnum0\n\r\n",
+        "5\r\nnum1\n\r\n",
+        "5\r\nnum2\n\r\n",
+        "0\r\n\r\n"
+    ]);
+    if (!slices.Equal<slice<@string>, @string>(lw.writes, want)) {
+        t.Errorf("Writes differed.\n Got: %q\nWant: %q\n", lw.writes, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 22088: flush Transport request headers if we're not sure the body won't block on read.
 public static void TestTransportFlushesRequestHeader(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportFlushesRequestHeader(Δp0, Δp1)); }
 internal static partial void testTransportFlushesRequestHeader(ж<testing.T> t, testMode mode) {
     var gotReq = new channel<EmptyStruct>(0);
     var gotReqʗ1 = gotReq;
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportFlushesRequestHeader.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         close(gotReqʗ1);
     })));
 
@@ -5903,20 +5502,15 @@ internal static partial void testTransportFlushesRequestHeader(ж<testing.T> t, 
     var cstʗ1 = cst;
     var gotResʗ1 = gotRes;
     var reqʗ1 = req;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ1 => close(ᴛ1), gotResʗ1, ref ᒐ);
-            var (res, errΔ1) = cstʗ1.tr.RoundTrip(reqʗ1);
-            if (errΔ1 != nil) {
-                t.Error(errΔ1);
-                return;
-            }
-            res.Body.Close();
+    goǃ([GoFunc("testTransportFlushesRequestHeader.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), gotResʗ1, ref ᒐ);
+        var (res, errΔ1) = cstʗ1.tr.RoundTrip(reqʗ1);
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        res.Body.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     ᐸꟷ(gotReq);
     pw.Close();
@@ -5929,9 +5523,7 @@ partial struct wgReadCloser {
     internal bool closed;
 }
 
-} partial class http_testᴛwgReadCloser {
-
-internal static error Close(this ref wgReadCloser c) {
+internal static error Close⁔(/*this*/ ref wgReadCloser c) {
     if (c.closed) {
         return net.ErrClosed;
     }
@@ -5939,8 +5531,6 @@ internal static error Close(this ref wgReadCloser c) {
     c.wg.Done();
     return default;
 }
-
-} partial class http_test_package {
 
 // Issue 11745.
 public static void TestTransportPrefersResponseOverWriteError(ж<testing.T> t) {
@@ -5961,67 +5551,62 @@ internal static void testTransportPrefersResponseOverWriteError(ж<testing.T> t,
         500 * time.Millisecond,
         time.Second,
         (time.Duration)(5000000000L)
-    ], error (ж<testing.T> tΔ1, time.Duration timeout) => {
-        GoFrame ᒐ = default;
-        try {
-            http_internal_test_package.SetRSTAvoidanceDelay(tΔ1, timeout);
-            tΔ1.Logf("set RST avoidance delay to %v", timeout);
+    ], [GoFunc("testTransportPrefersResponseOverWriteError.func1")] error (ж<testing.T> tΔ1, time.Duration timeout) => { GoFrame ᒐ = default; try {
+        http_internal_test_package.SetRSTAvoidanceDelay(tΔ1, timeout);
+        tΔ1.Logf("set RST avoidance delay to %v", timeout);
 
-            UntypedInt contentLengthLimit = /* 1024 * 1024 */ 1048576; // 1MB
-            var cst = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-                if (r.ContentLength >= contentLengthLimit) {
-                    w.WriteHeader(StatusBadRequest);
-                    r.Body.Close();
-                    return;
-                }
-                w.WriteHeader(StatusOK);
-            })));
-            // We need to close cst explicitly here so that in-flight server
-            // requests don't race with the call to SetRSTAvoidanceDelay for a retry.
-            var cstʗ1 = cst;
-            defer(cstʗ1.close, ref ᒐ);
-            var ts = cst.ts;
-            var c = ts.Client();
+        UntypedInt contentLengthLimit = /* 1024 * 1024 */ 1048576; // 1MB
+        var cst = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportPrefersResponseOverWriteError.func1.1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+            if (r.ContentLength >= contentLengthLimit) {
+                w.WriteHeader(StatusBadRequest);
+                r.Body.Close();
+                return;
+            }
+            w.WriteHeader(StatusOK);
+        })));
+        // We need to close cst explicitly here so that in-flight server
+        // requests don't race with the call to SetRSTAvoidanceDelay for a retry.
+        var cstʗ1 = cst;
+        defer(cstʗ1.close, ref ᒐ);
+        var ts = cst.ts;
+        var c = ts.Client();
 
-            nint count = 100;
+        nint count = 100;
 
-            @string bigBody = strings.Repeat("a", contentLengthLimit * 2);
-            ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-            defer(Ꮡwg.Wait, ref ᒐ);
-            var getBody = (io.ReadCloser, error) () => {
-                Ꮡwg.Add(1);
-                var body = Ꮡ(new wgReadCloser(
-                    Reader: new http_test_package.strings_ReaderжReader(strings.NewReader(bigBody)),
-                    wg: Ꮡwg
-                ));
-                return (new http_test_package.wgReadCloserжReadCloser(body), default);
-            };
+        @string bigBody = strings.Repeat("a", contentLengthLimit * 2);
+        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+        defer(Ꮡwg.Wait, ref ᒐ);
+        var getBody = [GoFunc("testTransportPrefersResponseOverWriteError.func1.2")] (io.ReadCloser, error) () => {
+            Ꮡwg.Add(1);
+            var body = Ꮡ(new wgReadCloser(
+                Reader: new http_test_package.strings_ReaderжReader(strings.NewReader(bigBody)),
+                wg: Ꮡwg
+            ));
+            return (new http_test_package.wgReadCloserжReadCloser(body), default);
+        };
 
-            for (nint i = 0; i < count; i++) {
-                var (reqBody, _) = getBody();
-                var (req, err) = NewRequest(putˢ, ts.URL, reqBody);
-                if (err != nil) {
-                    reqBody.Close();
-                    tΔ1.Fatal(err);
-                }
-                req.ContentLength = (int64)len(bigBody);
-                req.GetBody = getBody;
+        for (nint i = 0; i < count; i++) {
+            var (reqBody, _) = getBody();
+            var (req, err) = NewRequest(putˢ, ts.URL, reqBody);
+            if (err != nil) {
+                reqBody.Close();
+                tΔ1.Fatal(err);
+            }
+            req.ContentLength = (int64)len(bigBody);
+            req.GetBody = getBody;
 
-                (var resp, err) = c.Do(req);
-                if (err != nil) {
-                    return fmt.Errorf("Do %d: %v"u8, i, err);
-                } else {
-                    resp.Body.Close();
-                    if (resp.StatusCode != 400) {
-                        tΔ1.Errorf("Expected status code 400, got %v", resp.Status);
-                    }
+            (var resp, err) = c.Do(req);
+            if (err != nil) {
+                return fmt.Errorf("Do %d: %v"u8, i, err);
+            } else {
+                resp.Body.Close();
+                if (resp.StatusCode != 400) {
+                    tΔ1.Errorf("Expected status code 400, got %v", resp.Status);
                 }
             }
-            return default;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    });
+        return default;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 }
 
 public static void TestTransportAutomaticHTTP2(ж<testing.T> t) {
@@ -6074,7 +5659,7 @@ public static void TestTransportAutomaticHTTP2_DialContext(ж<testing.T> t) {
 
 public static void TestTransportAutomaticHTTP2_DialTLS(ж<testing.T> t) {
     testTransportAutoHTTP(t, Ꮡ(new Transport(
-        DialTLS: (@string network, @string addr) => {
+        DialTLS: [GoFunc("TestTransportAutomaticHTTP2_DialTLS.func1")] (@string network, @string addr) => {
             throw panic("unused");
         }
     )), false);
@@ -6107,7 +5692,7 @@ public static void TestTransportReuseConnEmptyResponseBody(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportReuseConnEmptyResponseBody(Δp0, Δp1));
 }
 internal static void testTransportReuseConnEmptyResponseBody(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportReuseConnEmptyResponseBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(xAddrˢ, r.RemoteAddr);
         // Empty response body.
     })));
@@ -6137,114 +5722,109 @@ private static readonly @string httpsFakeTldˢᵇ = "https://fake.tld/"u8;
 internal static readonly object fooRoundTripperShouldNotˢ = (@string)"foo RoundTripper should not be called"u8;
 
 // Issue 13839
-public static partial void TestNoCrashReturningTransportAltConn(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var cert = ref heap<tls.Certificate>(out var Ꮡcert);
-        (cert, var err) = tls.X509KeyPair(testcert.LocalhostCert, testcert.LocalhostKey);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var ln = newLocalListener(t);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        http_internal_test_package.SetPendingDialHooks(() => {
-            Ꮡwg.Add(1);
-        }, Ꮡwg.Done);
-        defer(http_internal_test_package.SetPendingDialHooks, (Action)(default), (Action)(default), ref ᒐ);
-
-        var testDone = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), testDone, ref ᒐ);
-        var certʗ1 = cert;
-        var lnʗ2 = ln;
-        var testDoneʗ1 = testDone;
-        goǃ(() => {
-            var tln = tls.NewListener(lnʗ2, Ꮡ(new tls.Config(
-                NextProtos: ["foo"],
-                Certificates: [certʗ1]
-            )));
-            var (sc, errΔ1) = tln.Accept();
-            if (errΔ1 != nil) {
-                t.Error(errΔ1);
-                return;
-            }
-            var errΔ2 = sc._<ж<tls.Conn>>().Handshake(); if (errΔ2 != nil) {
-                t.Error(errΔ2);
-                return;
-            }
-            ᐸꟷ(testDoneʗ1);
-            sc.Close();
-        });
-
-        @string addr = ln.Addr().String();
-
-        var (req, _) = NewRequest(getˢ2, httpsFakeTldˢ, default);
-        var cancel = new channel<EmptyStruct>(0);
-        req.Cancel = cancel.AsRecvOnly();
-
-        var doReturned = new channel<bool>(1);
-        var madeRoundTripper = new channel<bool>(1);
-
-                var madeRoundTripperʗ1 = madeRoundTripper;
-
-
-            var cancelʗ1 = cancel;
-            var doReturnedʗ1 = doReturned;
-        var tr = Ꮡ(new Transport(
-            DisableKeepAlives: true,
-            TLSNextProto: new map<@string, Func<@string, ж<tls.Conn>, Δhttp.RoundTripper>>{
-                ["foo"] = (@string authority, ж<tls.Conn> cΔ1) => {
-                    madeRoundTripperʗ1.ᐸꟷ(true);
-                    return new http_test_package.funcRoundTripperᴠRoundTripper(new funcRoundTripper(() => {
-                        t.Error(fooRoundTripperShouldNotˢ);
-                    }));
-                }
-            },
-            Dial: (@string _Δp0, @string _Δp1) => {
-                throw panic("shouldn't be called");
-            },
-            DialTLS: (@string _Δp0, @string _Δp1) => {
-                var (tc, errΔ3) = tls.Dial(tcpˢ, addr, Ꮡ(new tls.Config(
-                    InsecureSkipVerify: true,
-                    NextProtos: ["foo"]
-                )));
-                if (errΔ3 != nil) {
-                    return (default, errΔ3);
-                }
-                var errΔ4 = tc.Handshake(); if (errΔ4 != nil) {
-                    return (default, errΔ4);
-                }
-                close(cancelʗ1);
-                ᐸꟷ(doReturnedʗ1);
-                return (new tls.ConnжConn(tc), default);
-            }
-        ));
-        var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
-
-        (_, err) = c.Do(req);
-        var (ue, ok) = err._<ж<url.Error>>(ᐧ); if (!ok || !AreEqual(ue.Err, http_internal_test_package.ExportErrRequestCanceledConn)) {
-            t.Fatalf("Do error = %v; want url.Error with errRequestCanceledConn", err);
-        }
-
-        doReturned.ᐸꟷ(true);
-        ᐸꟷ(madeRoundTripper);
-        Ꮡwg.Wait();
+public static partial void TestNoCrashReturningTransportAltConn(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var cert = ref heap<tls.Certificate>(out var Ꮡcert);
+    (cert, var err) = tls.X509KeyPair(testcert.LocalhostCert, testcert.LocalhostKey);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var ln = newLocalListener(t);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    http_internal_test_package.SetPendingDialHooks([GoFunc("TestNoCrashReturningTransportAltConn.func1")] () => {
+        Ꮡwg.Add(1);
+    }, Ꮡwg.Done);
+    defer(http_internal_test_package.SetPendingDialHooks, (Action)(default), (Action)(default), ref ᒐ);
+
+    var testDone = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), testDone, ref ᒐ);
+    var certʗ1 = cert;
+    var lnʗ2 = ln;
+    var testDoneʗ1 = testDone;
+    goǃ([GoFunc("TestNoCrashReturningTransportAltConn.func2")] () => {
+        var tln = tls.NewListener(lnʗ2, Ꮡ(new tls.Config(
+            NextProtos: ["foo"],
+            Certificates: [certʗ1]
+        )));
+        var (sc, errΔ1) = tln.Accept();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
+        }
+        var errΔ2 = sc._<ж<tls.Conn>>().Handshake(); if (errΔ2 != nil) {
+            t.Error(errΔ2);
+            return;
+        }
+        ᐸꟷ(testDoneʗ1);
+        sc.Close();
+    });
+
+    @string addr = ln.Addr().String();
+
+    var (req, _) = NewRequest(getˢ2, httpsFakeTldˢ, default);
+    var cancel = new channel<EmptyStruct>(0);
+    req.Cancel = cancel.AsRecvOnly();
+
+    var doReturned = new channel<bool>(1);
+    var madeRoundTripper = new channel<bool>(1);
+
+            var madeRoundTripperʗ1 = madeRoundTripper;
+
+
+        var cancelʗ1 = cancel;
+        var doReturnedʗ1 = doReturned;
+    var tr = Ꮡ(new Transport(
+        DisableKeepAlives: true,
+        TLSNextProto: new map<@string, Func<@string, ж<tls.Conn>, Δhttp.RoundTripper>>{
+            ["foo"] = [GoFunc("TestNoCrashReturningTransportAltConn.func3")] (@string authority, ж<tls.Conn> cΔ1) => {
+                madeRoundTripperʗ1.ᐸꟷ(true);
+                return new http_test_package.funcRoundTripperᴠRoundTripper(new funcRoundTripper([GoFunc("TestNoCrashReturningTransportAltConn.func3.1")] () => {
+                    t.Error(fooRoundTripperShouldNotˢ);
+                }));
+            }
+        },
+        Dial: [GoFunc("TestNoCrashReturningTransportAltConn.func4")] (@string _Δp0, @string _Δp1) => {
+            throw panic("shouldn't be called");
+        },
+        DialTLS: [GoFunc("TestNoCrashReturningTransportAltConn.func5")] (@string _Δp0, @string _Δp1) => {
+            var (tc, errΔ3) = tls.Dial(tcpˢ, addr, Ꮡ(new tls.Config(
+                InsecureSkipVerify: true,
+                NextProtos: ["foo"]
+            )));
+            if (errΔ3 != nil) {
+                return (default, errΔ3);
+            }
+            var errΔ4 = tc.Handshake(); if (errΔ4 != nil) {
+                return (default, errΔ4);
+            }
+            close(cancelʗ1);
+            ᐸꟷ(doReturnedʗ1);
+            return (new tls.ConnжConn(tc), default);
+        }
+    ));
+    var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
+
+    (_, err) = c.Do(req);
+    var (ue, ok) = err._<ж<url.Error>>(ᐧ); if (!ok || !AreEqual(ue.Err, http_internal_test_package.ExportErrRequestCanceledConn)) {
+        t.Fatalf("Do error = %v; want url.Error with errRequestCanceledConn", err);
+    }
+
+    doReturned.ᐸꟷ(true);
+    ᐸꟷ(madeRoundTripper);
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportReuseConnection_Gzip_Chunked(ж<testing.T> t) {
-    run<TжTBRun>(t, (TжTBRun tΔ1Δp, testMode mode) => {
+    run<TжTBRun>(t, [GoFunc("TestTransportReuseConnection_Gzip_Chunked.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
         var tΔ1 = (ж<testing.T>)tΔ1Δp;
         testTransportReuseConnection_Gzip(tΔ1, mode, true);
     });
 }
 
 public static void TestTransportReuseConnection_Gzip_ContentLength(ж<testing.T> t) {
-    run<TжTBRun>(t, (TжTBRun tΔ1Δp, testMode mode) => {
+    run<TжTBRun>(t, [GoFunc("TestTransportReuseConnection_Gzip_ContentLength.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
         var tΔ1 = (ж<testing.T>)tΔ1Δp;
         testTransportReuseConnection_Gzip(tΔ1, mode, false);
     });
@@ -6254,7 +5834,7 @@ public static void TestTransportReuseConnection_Gzip_ContentLength(ж<testing.T>
 internal static void testTransportReuseConnection_Gzip(ж<testing.T> t, testMode mode, bool chunked) {
     var addr = new channel<@string>(2);
     var addrʗ1 = addr;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportReuseConnection_Gzip.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         addrʗ1.ᐸꟷ(r.RemoteAddr);
         w.Header().Set(contentEncodingˢ, gzipˢ);
         if (chunked) {
@@ -6269,19 +5849,19 @@ internal static void testTransportReuseConnection_Gzip(ж<testing.T> t, testMode
 
 
     var trace = Ꮡ(new httptrace.ClientTrace(
-        GetConn: (@string hostPort) => {
+        GetConn: [GoFunc("testTransportReuseConnection_Gzip.func2")] (@string hostPort) => {
             t.Logf("GetConn(%q)", hostPort);
         },
-        GotConn: (httptrace.GotConnInfo ci) => {
+        GotConn: [GoFunc("testTransportReuseConnection_Gzip.func3")] (httptrace.GotConnInfo ci) => {
             t.Logf("GotConn(%+v)", ci);
         },
-        PutIdleConn: (error err) => {
+        PutIdleConn: [GoFunc("testTransportReuseConnection_Gzip.func4")] (error err) => {
             t.Logf("PutIdleConn(%v)", err);
         },
-        ConnectStart: (@string network, @string addrΔ1) => {
+        ConnectStart: [GoFunc("testTransportReuseConnection_Gzip.func5")] (@string network, @string addrΔ1) => {
             t.Logf("ConnectStart(%q, %q)", network, addrΔ1);
         },
-        ConnectDone: (@string network, @string addrΔ2, error err) => {
+        ConnectDone: [GoFunc("testTransportReuseConnection_Gzip.func6")] (@string network, @string addrΔ2, error err) => {
             t.Logf("ConnectDone(%q, %q, %v)", network, addrΔ2, err);
         }
     ));
@@ -6317,48 +5897,43 @@ private static readonly @string longˢᵇ = "Long"u8;
 internal static ref readonly @string serverResponseHeadersˢ => ref serverResponseHeadersˢᵇ;
 private static readonly @string serverResponseHeadersˢᵇ = "server response headers exceeded 524288 bytes"u8;
 
-internal static void testTransportResponseHeaderLength(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        if (mode == http2Mode) {
-            t.Skip(http2TransportDoesnTˢ);
-        }
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            if (r.URL.Path == "/long"u8) {
-                w.Header().Set(longˢ, strings.Repeat("a", 1 << 20));
-            }
-        }))).ts;
-        var c = ts.Client();
-        c.Transport._<ж<Δhttp.Transport>>().MaxResponseHeaderBytes = (int64)512 << 10;
-
-        var (resΔ1, errΔ1) = c.Get(ts.URL); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        } else {
-            resΔ1.Body.Close();
-        }
-
-        var (res, err) = c.Get(ts.URL + "/long"u8);
-        if (err == nil) {
-            var resʗ1 = res;
-            defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-            int64 n = default;
-            foreach (var (k, vv) in res.Header) {
-                foreach (var (_, v) in range(vv)) {
-                    n += (int64)len(k) + (int64)len(v);
-                }
-            }
-            t.Fatalf("Unexpected success. Got %v and %d bytes of response headers", res.Status, n);
-        }
-        @string want = serverResponseHeadersˢ; if (!strings.Contains(err.Error(), want)) {
-            t.Errorf("got error: %v; want %q", err, want);
-        }
+internal static void testTransportResponseHeaderLength(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    if (mode == http2Mode) {
+        t.Skip(http2TransportDoesnTˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportResponseHeaderLength.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        if (r.URL.Path == "/long"u8) {
+            w.Header().Set(longˢ, strings.Repeat("a", 1 << 20));
+        }
+    }))).ts;
+    var c = ts.Client();
+    c.Transport._<ж<Δhttp.Transport>>().MaxResponseHeaderBytes = (int64)512 << 10;
+
+    var (resΔ1, errΔ1) = c.Get(ts.URL); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    } else {
+        resΔ1.Body.Close();
+    }
+
+    var (res, err) = c.Get(ts.URL + "/long"u8);
+    if (err == nil) {
+        var resʗ1 = res;
+        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+        int64 n = default;
+        foreach (var (k, vv) in res.Header) {
+            foreach (var (_, v) in range(vv)) {
+                n += (int64)len(k) + (int64)len(v);
+            }
+        }
+        t.Fatalf("Unexpected success. Got %v and %d bytes of response headers", res.Status, n);
+    }
+    @string want = serverResponseHeadersˢ; if (!strings.Contains(err.Error(), want)) {
+        t.Errorf("got error: %v; want %q", err, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportEventTrace(ж<testing.T> t) {
-    run<TжTBRun>(t, (TжTBRun tΔ1Δp, testMode mode) => {
+    run<TжTBRun>(t, [GoFunc("TestTransportEventTrace.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
         var tΔ1 = (ж<testing.T>)tΔ1Δp;
         testTransportEventTrace(tΔ1, mode, false);
     }, testNotParallel);
@@ -6366,7 +5941,7 @@ public static void TestTransportEventTrace(ж<testing.T> t) {
 
 // test a non-nil httptrace.ClientTrace but with all hooks set to zero.
 public static void TestTransportEventTrace_NoHooks(ж<testing.T> t) {
-    run<TжTBRun>(t, (TжTBRun tΔ1Δp, testMode mode) => {
+    run<TжTBRun>(t, [GoFunc("TestTransportEventTrace_NoHooks.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
         var tΔ1 = (ж<testing.T>)tΔ1Δp;
         testTransportEventTrace(tΔ1, mode, true);
     }, testNotParallel);
@@ -6412,249 +5987,239 @@ private static readonly @string gettingConnForDnsIsFakedˢᵇ = "Getting conn fo
 internal static ref readonly @string resBodyᶜ1 => ref resBodyᶜ1ᵇ;
 private static readonly @string resBodyᶜ1ᵇ = "some body"u8;
 
-internal static void testTransportEventTrace(ж<testing.T> t, testMode mode, bool noHooks) {
-    GoFrame ᒐ = default;
-    try {
-        @string resBody = resBodyᶜ1;
-        var gotWroteReqEvent = new channel<EmptyStruct>(500);
-        var gotWroteReqEventʗ1 = gotWroteReqEvent;
+internal static void testTransportEventTrace(ж<testing.T> t, testMode mode, bool noHooks) { GoFrame ᒐ = default; try {
+    @string resBody = resBodyᶜ1;
+    var gotWroteReqEvent = new channel<EmptyStruct>(500);
+    var gotWroteReqEventʗ1 = gotWroteReqEvent;
 
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            if (r.Method == "GET"u8) {
-                // Do nothing for the second request.
-                return;
-            }
-            var (_, errΔ1) = io.ReadAll(r.Body); if (errΔ1 != nil) {
-                t.Error(errΔ1);
-            }
-            if (!noHooks) {
-                ᐸꟷ(gotWroteReqEventʗ1);
-            }
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), resBody);
-        })), (ж<Δhttp.Transport> tr) => {
-            if (tr.TLSClientConfig != nil) {
-                tr.TLSClientConfig.InsecureSkipVerify = true;
-            }
-        });
-        var cstʗ1 = cst;
-        defer(cstʗ1.close, ref ᒐ);
-
-        cst.tr.ExpectContinueTimeout = 1 * time.Second;
-
-        ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu); // guards buf
-        ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-        void logf(@string format, params ꓸꓸꓸany argsʗp) {
-            GoFrame ᒐ = default;
-            try {
-                var args = argsʗp.sslice();
-                Ꮡmu.Lock();
-                defer(Ꮡmu.Unlock, ref ᒐ);
-                fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡbuf), format, args.ꓸꓸꓸ);
-                Ꮡbuf.WriteByte((byte)'\n');
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }
-
-        @string addrStr = cst.ts.Listener.Addr().String();
-        var (ip, port, err) = net.SplitHostPort(addrStr);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        // Install a fake DNS server.
-        var ctx = context.WithValue(context.Background(), new nettrace.LookupIPAltResolverKey(), (slice<net.IPAddr>, error) (context.Context ctxΔ1, @string network, @string host) => {
-            if (host != "dns-is-faked.golang"u8) {
-                t.Errorf("unexpected DNS host lookup for %q/%q", network, host);
-                return (default, default);
-            }
-            return (slice<net.IPAddr>([new(IP: net.ParseIP(ip))]), default);
-        });
-
-        @string body = someBodyˢ;
-        var (req, _) = NewRequest(postˢ, cst.scheme() + "://dns-is-faked.golang:"u8 + port, new http_test_package.strings_ReaderжReader(strings.NewReader(body)));
-        req.Header[xFooMultipleValsˢ] = ["bar", "baz"];
-            var logfʗ1 = logf;
-
-            var logfʗ2 = logf;
-
-            var logfʗ3 = logf;
-
-            var logfʗ4 = logf;
-
-            var logfʗ5 = logf;
-
-            var logfʗ6 = logf;
-
-            var logfʗ7 = logf;
-
-            var logfʗ8 = logf;
-
-            var logfʗ9 = logf;
-
-            var logfʗ10 = logf;
-
-            var logfʗ11 = logf;
-
-            var logfʗ12 = logf;
-
-            var gotWroteReqEventʗ2 = gotWroteReqEvent;
-            var logfʗ13 = logf;
-        var trace = Ꮡ(new httptrace.ClientTrace(
-            GetConn: (@string hostPort) => {
-                logfʗ1("Getting conn for %v ...", hostPort);
-            },
-            GotConn: (httptrace.GotConnInfo ci) => {
-                logfʗ2("got conn: %+v", ci);
-            },
-            GotFirstResponseByte: () => {
-                logfʗ3("first response byte");
-            },
-            PutIdleConn: (error errΔ2) => {
-                logfʗ4("PutIdleConn = %v", errΔ2);
-            },
-            DNSStart: (httptrace.DNSStartInfo e) => {
-                logfʗ5("DNS start: %+v", e);
-            },
-            DNSDone: (httptrace.DNSDoneInfo e) => {
-                logfʗ6("DNS done: %+v", e);
-            },
-            ConnectStart: (@string network, @string addr) => {
-                logfʗ7("ConnectStart: Connecting to %s %s ...", network, addr);
-            },
-            ConnectDone: (@string network, @string addr, error errΔ3) => {
-                if (errΔ3 != nil) {
-                    t.Errorf("ConnectDone: %v", errΔ3);
-                }
-                logfʗ8("ConnectDone: connected to %s %s = %v", network, addr, errΔ3);
-            },
-            WroteHeaderField: (@string key, slice<@string> value) => {
-                logfʗ9("WroteHeaderField: %s: %v", key, value);
-            },
-            WroteHeaders: () => {
-                logfʗ10("WroteHeaders");
-            },
-            Wait100Continue: () => {
-                logfʗ11("Wait100Continue");
-            },
-            Got100Continue: () => {
-                logfʗ12("Got100Continue");
-            },
-            WroteRequest: (httptrace.WroteRequestInfo e) => {
-                logfʗ13("WroteRequest: %+v", e);
-                gotWroteReqEventʗ2.ᐸꟷ(new EmptyStruct());
-            }
-        ));
-        if (mode == http2Mode) {
-            var logfʗ14 = logf;
-            trace.TLSHandshakeStart = () => {
-                logfʗ14("tls handshake start");
-            };
-            var logfʗ15 = logf;
-            trace.TLSHandshakeDone = (tls.ConnectionState s, error errΔ4) => {
-                logfʗ15("tls handshake done. ConnectionState = %v \n err = %v", s, errΔ4);
-            };
-        }
-        if (noHooks) {
-            // zero out all func pointers, trying to get some path to crash
-            trace.Value = new httptrace.ClientTrace();
-        }
-        req = req.WithContext(httptrace.WithClientTrace(ctx, trace));
-
-        req.Header.Set(expectˢ, continueˢ);
-        (var res, err) = cst.c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        logf("got roundtrip.response");
-        (var slurp, err) = io.ReadAll(res.Body);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        logf("consumed body");
-        if (((sstring)slurp) != resBody || res.StatusCode != 200) {
-            t.Fatalf("Got %q, %v; want %q, 200 OK", slurp, res.Status, resBody);
-        }
-        res.Body.Close();
-
-        if (noHooks) {
-            // Done at this point. Just testing a full HTTP
-            // requests can happen with a trace pointing to a zero
-            // ClientTrace, full of nil func pointers.
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportEventTrace.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        if (r.Method == "GET"u8) {
+            // Do nothing for the second request.
             return;
         }
+        var (_, errΔ1) = io.ReadAll(r.Body); if (errΔ1 != nil) {
+            t.Error(errΔ1);
+        }
+        if (!noHooks) {
+            ᐸꟷ(gotWroteReqEventʗ1);
+        }
+        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), resBody);
+    })), [GoFunc("testTransportEventTrace.func2")] (ж<Δhttp.Transport> tr) => {
+        if (tr.TLSClientConfig != nil) {
+            tr.TLSClientConfig.InsecureSkipVerify = true;
+        }
+    });
+    var cstʗ1 = cst;
+    defer(cstʗ1.close, ref ᒐ);
 
+    cst.tr.ExpectContinueTimeout = 1 * time.Second;
+
+    ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu); // guards buf
+    ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
+    [GoFunc("testTransportEventTrace.func3")] void logf(@string format, params ꓸꓸꓸany argsʗp) { GoFrame ᒐ = default; try {
+        var args = argsʗp;
         Ꮡmu.Lock();
-        @string got = buf.String();
-        Ꮡmu.Unlock();
+        defer(Ꮡmu.Unlock, ref ᒐ);
+        fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡbuf), format, args.ꓸꓸꓸ);
+        Ꮡbuf.WriteByte((byte)'\n');
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-        void wantOnce(@string subΔ1) {
-            if (strings.Count(got, subΔ1) != 1) {
-                t.Errorf("expected substring %q exactly once in output.", subΔ1);
+    @string addrStr = cst.ts.Listener.Addr().String();
+    var (ip, port, err) = net.SplitHostPort(addrStr);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    // Install a fake DNS server.
+    var ctx = context.WithValue(context.Background(), new nettrace.LookupIPAltResolverKey(), [GoFunc("testTransportEventTrace.func4")] (slice<net.IPAddr>, error) (context.Context ctxΔ1, @string network, @string host) => {
+        if (host != "dns-is-faked.golang"u8) {
+            t.Errorf("unexpected DNS host lookup for %q/%q", network, host);
+            return (default, default);
+        }
+        return (slice<net.IPAddr>([new(IP: net.ParseIP(ip))]), default);
+    });
+
+    @string body = someBodyˢ;
+    var (req, _) = NewRequest(postˢ, cst.scheme() + "://dns-is-faked.golang:"u8 + port, new http_test_package.strings_ReaderжReader(strings.NewReader(body)));
+    req.Header[xFooMultipleValsˢ] = ["bar", "baz"];
+        var logfʗ1 = logf;
+
+        var logfʗ2 = logf;
+
+        var logfʗ3 = logf;
+
+        var logfʗ4 = logf;
+
+        var logfʗ5 = logf;
+
+        var logfʗ6 = logf;
+
+        var logfʗ7 = logf;
+
+        var logfʗ8 = logf;
+
+        var logfʗ9 = logf;
+
+        var logfʗ10 = logf;
+
+        var logfʗ11 = logf;
+
+        var logfʗ12 = logf;
+
+        var gotWroteReqEventʗ2 = gotWroteReqEvent;
+        var logfʗ13 = logf;
+    var trace = Ꮡ(new httptrace.ClientTrace(
+        GetConn: [GoFunc("testTransportEventTrace.func5")] (@string hostPort) => {
+            logfʗ1("Getting conn for %v ...", hostPort);
+        },
+        GotConn: [GoFunc("testTransportEventTrace.func6")] (httptrace.GotConnInfo ci) => {
+            logfʗ2("got conn: %+v", ci);
+        },
+        GotFirstResponseByte: [GoFunc("testTransportEventTrace.func7")] () => {
+            logfʗ3("first response byte");
+        },
+        PutIdleConn: [GoFunc("testTransportEventTrace.func8")] (error errΔ2) => {
+            logfʗ4("PutIdleConn = %v", errΔ2);
+        },
+        DNSStart: [GoFunc("testTransportEventTrace.func9")] (httptrace.DNSStartInfo e) => {
+            logfʗ5("DNS start: %+v", e);
+        },
+        DNSDone: [GoFunc("testTransportEventTrace.func10")] (httptrace.DNSDoneInfo e) => {
+            logfʗ6("DNS done: %+v", e);
+        },
+        ConnectStart: [GoFunc("testTransportEventTrace.func11")] (@string network, @string addr) => {
+            logfʗ7("ConnectStart: Connecting to %s %s ...", network, addr);
+        },
+        ConnectDone: [GoFunc("testTransportEventTrace.func12")] (@string network, @string addr, error errΔ3) => {
+            if (errΔ3 != nil) {
+                t.Errorf("ConnectDone: %v", errΔ3);
             }
+            logfʗ8("ConnectDone: connected to %s %s = %v", network, addr, errΔ3);
+        },
+        WroteHeaderField: [GoFunc("testTransportEventTrace.func13")] (@string key, slice<@string> value) => {
+            logfʗ9("WroteHeaderField: %s: %v", key, value);
+        },
+        WroteHeaders: [GoFunc("testTransportEventTrace.func14")] () => {
+            logfʗ10("WroteHeaders");
+        },
+        Wait100Continue: [GoFunc("testTransportEventTrace.func15")] () => {
+            logfʗ11("Wait100Continue");
+        },
+        Got100Continue: [GoFunc("testTransportEventTrace.func16")] () => {
+            logfʗ12("Got100Continue");
+        },
+        WroteRequest: [GoFunc("testTransportEventTrace.func17")] (httptrace.WroteRequestInfo e) => {
+            logfʗ13("WroteRequest: %+v", e);
+            gotWroteReqEventʗ2.ᐸꟷ(new EmptyStruct());
         }
-        void wantOnceOrMore(@string subΔ2) {
-            if (strings.Count(got, subΔ2) == 0) {
-                t.Errorf("expected substring %q at least once in output.", subΔ2);
-            }
-        }
-        wantOnce("Getting conn for dns-is-faked.golang:"u8 + port);
-        wantOnce(dnsStartHostDnsIsFakedˢ);
-        wantOnce("DNS done: {Addrs:[{IP:"u8 + ip + " Zone:}] Err:<nil> Coalesced:false}"u8);
-        wantOnce(gotConnˢ);
-        wantOnceOrMore("Connecting to tcp "u8 + addrStr);
-        wantOnceOrMore("connected to tcp "u8 + addrStr + " = <nil>"u8);
-        wantOnce(reusedFalseWasIdleFalseˢ);
-        wantOnce(firstResponseByteˢ);
-        if (mode == http2Mode) {
-            wantOnce(tlsHandshakeStartˢ);
-            wantOnce(tlsHandshakeDoneˢ);
-        } else {
-            wantOnce(putIdleConnNilˢ);
-            wantOnce(wroteHeaderFieldUserˢ);
-            // TODO(meirf): issue 19761. Make these agnostic to h1/h2. (These are not h1 specific, but the
-            // WroteHeaderField hook is not yet implemented in h2.)
-            wantOnce(fmt.Sprintf("WroteHeaderField: Host: [dns-is-faked.golang:%s]"u8, port));
-            wantOnce(fmt.Sprintf("WroteHeaderField: Content-Length: [%d]"u8, len(body)));
-            wantOnce(wroteHeaderFieldXFooˢ);
-            wantOnce(wroteHeaderFieldAcceptˢ);
-        }
-        wantOnce(wroteHeadersˢ);
-        wantOnce(wait100Continueˢ);
-        wantOnce(got100Continueˢ);
-        wantOnce(wroteRequestErrNilˢ);
-        if (strings.Contains(got, toUdpˢ)) {
-            t.Errorf("should not see UDP (DNS) connections");
-        }
-        if (t.Failed()) {
-            t.Errorf("Output:\n%s", got);
-        }
+    ));
+    if (mode == http2Mode) {
+        var logfʗ14 = logf;
+        trace.TLSHandshakeStart = [GoFunc("testTransportEventTrace.func18")] () => {
+            logfʗ14("tls handshake start");
+        };
+        var logfʗ15 = logf;
+        trace.TLSHandshakeDone = [GoFunc("testTransportEventTrace.func19")] (tls.ConnectionState s, error errΔ4) => {
+            logfʗ15("tls handshake done. ConnectionState = %v \n err = %v", s, errΔ4);
+        };
+    }
+    if (noHooks) {
+        // zero out all func pointers, trying to get some path to crash
+        trace.Value = new httptrace.ClientTrace();
+    }
+    req = req.WithContext(httptrace.WithClientTrace(ctx, trace));
 
-        // And do a second request:
-        (req, _) = NewRequest(getˢ2, cst.scheme() + "://dns-is-faked.golang:"u8 + port, default);
-        req = req.WithContext(httptrace.WithClientTrace(ctx, trace));
-        (res, err) = cst.c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (res.StatusCode != 200) {
-            t.Fatal(res.Status);
-        }
-        res.Body.Close();
+    req.Header.Set(expectˢ, continueˢ);
+    (var res, err) = cst.c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    logf("got roundtrip.response");
+    (var slurp, err) = io.ReadAll(res.Body);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    logf("consumed body");
+    if (((sstring)slurp) != resBody || res.StatusCode != 200) {
+        t.Fatalf("Got %q, %v; want %q, 200 OK", slurp, res.Status, resBody);
+    }
+    res.Body.Close();
 
-        Ꮡmu.Lock();
-        got = buf.String();
-        Ꮡmu.Unlock();
+    if (noHooks) {
+        // Done at this point. Just testing a full HTTP
+        // requests can happen with a trace pointing to a zero
+        // ClientTrace, full of nil func pointers.
+        return;
+    }
 
-        @string sub = gettingConnForDnsIsFakedˢ;
-        nint gotn = strings.Count(got, sub);
-        nint want = 2; if (gotn != want) {
-            t.Errorf("substring %q appeared %d times; want %d. Log:\n%s", sub, gotn, want, got);
+    Ꮡmu.Lock();
+    @string got = buf.String();
+    Ꮡmu.Unlock();
+
+    [GoFunc("testTransportEventTrace.func20")] void wantOnce(@string subΔ1) {
+        if (strings.Count(got, subΔ1) != 1) {
+            t.Errorf("expected substring %q exactly once in output.", subΔ1);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    [GoFunc("testTransportEventTrace.func21")] void wantOnceOrMore(@string subΔ2) {
+        if (strings.Count(got, subΔ2) == 0) {
+            t.Errorf("expected substring %q at least once in output.", subΔ2);
+        }
+    }
+    wantOnce("Getting conn for dns-is-faked.golang:"u8 + port);
+    wantOnce(dnsStartHostDnsIsFakedˢ);
+    wantOnce("DNS done: {Addrs:[{IP:"u8 + ip + " Zone:}] Err:<nil> Coalesced:false}"u8);
+    wantOnce(gotConnˢ);
+    wantOnceOrMore("Connecting to tcp "u8 + addrStr);
+    wantOnceOrMore("connected to tcp "u8 + addrStr + " = <nil>"u8);
+    wantOnce(reusedFalseWasIdleFalseˢ);
+    wantOnce(firstResponseByteˢ);
+    if (mode == http2Mode) {
+        wantOnce(tlsHandshakeStartˢ);
+        wantOnce(tlsHandshakeDoneˢ);
+    } else {
+        wantOnce(putIdleConnNilˢ);
+        wantOnce(wroteHeaderFieldUserˢ);
+        // TODO(meirf): issue 19761. Make these agnostic to h1/h2. (These are not h1 specific, but the
+        // WroteHeaderField hook is not yet implemented in h2.)
+        wantOnce(fmt.Sprintf("WroteHeaderField: Host: [dns-is-faked.golang:%s]"u8, port));
+        wantOnce(fmt.Sprintf("WroteHeaderField: Content-Length: [%d]"u8, len(body)));
+        wantOnce(wroteHeaderFieldXFooˢ);
+        wantOnce(wroteHeaderFieldAcceptˢ);
+    }
+    wantOnce(wroteHeadersˢ);
+    wantOnce(wait100Continueˢ);
+    wantOnce(got100Continueˢ);
+    wantOnce(wroteRequestErrNilˢ);
+    if (strings.Contains(got, toUdpˢ)) {
+        t.Errorf("should not see UDP (DNS) connections");
+    }
+    if (t.Failed()) {
+        t.Errorf("Output:\n%s", got);
+    }
+
+    // And do a second request:
+    (req, _) = NewRequest(getˢ2, cst.scheme() + "://dns-is-faked.golang:"u8 + port, default);
+    req = req.WithContext(httptrace.WithClientTrace(ctx, trace));
+    (res, err) = cst.c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (res.StatusCode != 200) {
+        t.Fatal(res.Status);
+    }
+    res.Body.Close();
+
+    Ꮡmu.Lock();
+    got = buf.String();
+    Ꮡmu.Unlock();
+
+    @string sub = gettingConnForDnsIsFakedˢ;
+    nint gotn = strings.Count(got, sub);
+    nint want = 2; if (gotn != want) {
+        t.Errorf("substring %q appeared %d times; want %d. Log:\n%s", sub, gotn, want, got);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportEventTraceTLSVerify(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportEventTraceTLSVerify(Δp0, Δp1), slice<testMode>([https1Mode, http2Mode]));
@@ -6672,28 +6237,24 @@ private static readonly @string errTlsFailedToVerifyˢᵇ = "err = tls: failed t
 internal static void testTransportEventTraceTLSVerify(ж<testing.T> t, testMode mode) {
     ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-    void logf(@string format, params ꓸꓸꓸany argsʗp) {
-        GoFrame ᒐ = default;
-        try {
-            var args = argsʗp.sslice();
-            Ꮡmu.Lock();
-            defer(Ꮡmu.Unlock, ref ᒐ);
-            fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡbuf), format, args.ꓸꓸꓸ);
-            Ꮡbuf.WriteByte((byte)'\n');
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    [GoFunc("testTransportEventTraceTLSVerify.func1")] void logf(@string format, params ꓸꓸꓸany argsʗp) { GoFrame ᒐ = default; try {
+        var args = argsʗp;
+        Ꮡmu.Lock();
+        defer(Ꮡmu.Unlock, ref ᒐ);
+        fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡbuf), format, args.ꓸꓸꓸ);
+        Ꮡbuf.WriteByte((byte)'\n');
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     var logfʗ1 = logf;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportEventTraceTLSVerify.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         t.Error(unexpectedRequestˢ);
-    })), (ж<httptest.Server> tsΔ1) => {
+    })), [GoFunc("testTransportEventTraceTLSVerify.func3")] (ж<httptest.Server> tsΔ1) => {
         var logfʗ2 = logfʗ1;
-        tsΔ1.Config.ErrorLog = log.New(new http_test_package.funcWriterᴠWriter(new funcWriter((slice<byte> p) => {
+        var evalᴛ1 = log.New(new http_test_package.funcWriterᴠWriter(new funcWriter([GoFunc("testTransportEventTraceTLSVerify.func3.1")] (slice<byte> p) => {
             logfʗ2("%s", p);
             return (len(p), default);
         })), ""u8, 0);
+        tsΔ1.Config.ErrorLog = evalᴛ1;
     }).ts;
 
     var certpool = x509.NewCertPool();
@@ -6711,10 +6272,10 @@ internal static void testTransportEventTraceTLSVerify(ж<testing.T> t, testMode 
 
         var logfʗ4 = logf;
     var trace = Ꮡ(new httptrace.ClientTrace(
-        TLSHandshakeStart: () => {
+        TLSHandshakeStart: [GoFunc("testTransportEventTraceTLSVerify.func4")] () => {
             logfʗ3("TLSHandshakeStart");
         },
-        TLSHandshakeDone: (tls.ConnectionState s, error errΔ1) => {
+        TLSHandshakeDone: [GoFunc("testTransportEventTraceTLSVerify.func5")] (tls.ConnectionState s, error errΔ1) => {
             logfʗ4("TLSHandshakeDone: ConnectionState = %v \n err = %v", s, errΔ1);
         }
     ));
@@ -6730,7 +6291,7 @@ internal static void testTransportEventTraceTLSVerify(ж<testing.T> t, testMode 
     @string got = buf.String();
     Ꮡmu.Unlock();
 
-    void wantOnce(@string sub) {
+    [GoFunc("testTransportEventTraceTLSVerify.func6")] void wantOnce(@string sub) {
         if (strings.Count(got, sub) != 1) {
             t.Errorf("expected substring %q exactly once in output.", sub);
         }
@@ -6745,7 +6306,7 @@ internal static void testTransportEventTraceTLSVerify(ж<testing.T> t, testMode 
     }
 }
 
-internal static Func<bool> isDNSHijacked = sync.OnceValue(bool () => {
+internal static Func<bool> isDNSHijacked = sync.OnceValue([GoFunc("init.func9")] bool () => {
     var (addrs, _) = net.LookupHost("dns-should-not-resolve.golang");
     return len(addrs) != 0;
 });
@@ -6775,82 +6336,72 @@ private static readonly @string connectStartˢᵇ = "ConnectStart"u8;
 internal static ref readonly @string connectDoneˢ => ref connectDoneˢᵇ;
 private static readonly @string connectDoneˢᵇ = "ConnectDone"u8;
 
-public static void TestTransportEventTraceRealDNS(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        skipIfDNSHijacked(t);
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        var tr = Ꮡ(new Transport());
-        var trʗ1 = tr;
-        defer(trʗ1.CloseIdleConnections, ref ᒐ);
-        var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
+public static void TestTransportEventTraceRealDNS(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    skipIfDNSHijacked(t);
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    var tr = Ꮡ(new Transport());
+    var trʗ1 = tr;
+    defer(trʗ1.CloseIdleConnections, ref ᒐ);
+    var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
 
-        ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu); // guards buf
-        ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-        void logf(@string format, params ꓸꓸꓸany argsʗp) {
-            GoFrame ᒐ = default;
-            try {
-                var args = argsʗp.sslice();
-                Ꮡmu.Lock();
-                defer(Ꮡmu.Unlock, ref ᒐ);
-                fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡbuf), format, args.ꓸꓸꓸ);
-                Ꮡbuf.WriteByte((byte)'\n');
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }
-
-        var (req, _) = NewRequest(getˢ2, httpDnsShouldNotResolveˢ, default);
-            var logfʗ1 = logf;
-
-            var logfʗ2 = logf;
-
-            var logfʗ3 = logf;
-
-            var logfʗ4 = logf;
-        var trace = Ꮡ(new httptrace.ClientTrace(
-            DNSStart: (httptrace.DNSStartInfo e) => {
-                logfʗ1("DNSStart: %+v", e);
-            },
-            DNSDone: (httptrace.DNSDoneInfo e) => {
-                logfʗ2("DNSDone: %+v", e);
-            },
-            ConnectStart: (@string network, @string addr) => {
-                logfʗ3("ConnectStart: %s %s", network, addr);
-            },
-            ConnectDone: (@string network, @string addr, error errΔ1) => {
-                logfʗ4("ConnectDone: %s %s %v", network, addr, errΔ1);
-            }
-        ));
-        req = req.WithContext(httptrace.WithClientTrace(context.Background(), trace));
-
-        var (resp, err) = c.Do(req);
-        if (err == nil) {
-            resp.Body.Close();
-            t.Fatal(expectedErrorDuringDnsˢ);
-        }
-
+    ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu); // guards buf
+    ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
+    [GoFunc("TestTransportEventTraceRealDNS.func1")] void logf(@string format, params ꓸꓸꓸany argsʗp) { GoFrame ᒐ = default; try {
+        var args = argsʗp;
         Ꮡmu.Lock();
-        @string got = buf.String();
-        Ꮡmu.Unlock();
+        defer(Ꮡmu.Unlock, ref ᒐ);
+        fmt.Fprintf(new http_test_package.strings_BuilderжWriter(Ꮡbuf), format, args.ꓸꓸꓸ);
+        Ꮡbuf.WriteByte((byte)'\n');
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-        void wantSub(@string sub) {
-            if (!strings.Contains(got, sub)) {
-                t.Errorf("expected substring %q in output.", sub);
-            }
+    var (req, _) = NewRequest(getˢ2, httpDnsShouldNotResolveˢ, default);
+        var logfʗ1 = logf;
+
+        var logfʗ2 = logf;
+
+        var logfʗ3 = logf;
+
+        var logfʗ4 = logf;
+    var trace = Ꮡ(new httptrace.ClientTrace(
+        DNSStart: [GoFunc("TestTransportEventTraceRealDNS.func2")] (httptrace.DNSStartInfo e) => {
+            logfʗ1("DNSStart: %+v", e);
+        },
+        DNSDone: [GoFunc("TestTransportEventTraceRealDNS.func3")] (httptrace.DNSDoneInfo e) => {
+            logfʗ2("DNSDone: %+v", e);
+        },
+        ConnectStart: [GoFunc("TestTransportEventTraceRealDNS.func4")] (@string network, @string addr) => {
+            logfʗ3("ConnectStart: %s %s", network, addr);
+        },
+        ConnectDone: [GoFunc("TestTransportEventTraceRealDNS.func5")] (@string network, @string addr, error errΔ1) => {
+            logfʗ4("ConnectDone: %s %s %v", network, addr, errΔ1);
         }
-        wantSub(dnsStartHostDnsShouldNotˢ);
-        wantSub(dnsDoneAddrsErrˢ);
-        if (strings.Contains(got, connectStartˢ) || strings.Contains(got, connectDoneˢ)) {
-            t.Errorf("should not see Connect events");
-        }
-        if (t.Failed()) {
-            t.Errorf("Output:\n%s", got);
+    ));
+    req = req.WithContext(httptrace.WithClientTrace(context.Background(), trace));
+
+    var (resp, err) = c.Do(req);
+    if (err == nil) {
+        resp.Body.Close();
+        t.Fatal(expectedErrorDuringDnsˢ);
+    }
+
+    Ꮡmu.Lock();
+    @string got = buf.String();
+    Ꮡmu.Unlock();
+
+    [GoFunc("TestTransportEventTraceRealDNS.func6")] void wantSub(@string sub) {
+        if (!strings.Contains(got, sub)) {
+            t.Errorf("expected substring %q in output.", sub);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    wantSub(dnsStartHostDnsShouldNotˢ);
+    wantSub(dnsDoneAddrsErrˢ);
+    if (strings.Contains(got, connectStartˢ) || strings.Contains(got, connectDoneˢ)) {
+        t.Errorf("should not see Connect events");
+    }
+    if (t.Failed()) {
+        t.Errorf("Output:\n%s", got);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpDummyTld123fooBarˢ => ref httpDummyTld123fooBarˢᵇ;
@@ -6889,71 +6440,55 @@ internal static readonly object unexpectedErrorMakingˢ = (@string)"Unexpected e
 internal static readonly object expectedˢ = (@string)"Expected TLSHandshakeStart to be called, but wasn't"u8;
 internal static readonly object expectedTLSHandshakeDoneˢ = (@string)"Expected TLSHandshakeDone to be called, but wasn't"u8;
 
-internal static void testTLSHandshakeTrace(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
-        }))).ts;
+internal static void testTLSHandshakeTrace(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTLSHandshakeTrace.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
+    }))).ts;
 
-        ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
-        bool start = default;
-        bool done = default;
-        var trace = Ꮡ(new httptrace.ClientTrace(
-            TLSHandshakeStart: () => {
-                GoFrame ᒐ = default;
-                try {
-                    Ꮡmu.Lock();
-                    defer(Ꮡmu.Unlock, ref ᒐ);
-                    start = true;
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            },
-            TLSHandshakeDone: (tls.ConnectionState s, error errΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    Ꮡmu.Lock();
-                    defer(Ꮡmu.Unlock, ref ᒐ);
-                    done = true;
-                    if (errΔ1 != nil) {
-                        t.Fatal(expectedErrorToBeNilButˢ, errΔ1);
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
+    ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
+    bool start = default, done = default;
+    var trace = Ꮡ(new httptrace.ClientTrace(
+        TLSHandshakeStart: [GoFunc("testTLSHandshakeTrace.func2")] () => { GoFrame ᒐ = default; try {
+            Ꮡmu.Lock();
+            defer(Ꮡmu.Unlock, ref ᒐ);
+            start = true;
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } },
+        TLSHandshakeDone: [GoFunc("testTLSHandshakeTrace.func3")] (tls.ConnectionState s, error errΔ1) => { GoFrame ᒐ = default; try {
+            Ꮡmu.Lock();
+            defer(Ꮡmu.Unlock, ref ᒐ);
+            done = true;
+            if (errΔ1 != nil) {
+                t.Fatal(expectedErrorToBeNilButˢ, errΔ1);
             }
-        ));
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+    ));
 
-        var c = ts.Client();
-        var (req, err) = NewRequest(getˢ2, ts.URL, default);
-        if (err != nil) {
-            t.Fatal(unableToConstructTestˢ, err);
-        }
-        req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace));
-
-        (var r, err) = c.Do(req);
-        if (err != nil) {
-            t.Fatal(unexpectedErrorMakingˢ, err);
-        }
-        r.Body.Close();
-        Ꮡmu.Lock();
-        defer(Ꮡmu.Unlock, ref ᒐ);
-        if (!start) {
-            t.Fatal(expectedˢ);
-        }
-        if (!done) {
-            t.Fatal(expectedTLSHandshakeDoneˢ);
-        }
+    var c = ts.Client();
+    var (req, err) = NewRequest(getˢ2, ts.URL, default);
+    if (err != nil) {
+        t.Fatal(unableToConstructTestˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    req = req.WithContext(httptrace.WithClientTrace(req.Context(), trace));
+
+    (var r, err) = c.Do(req);
+    if (err != nil) {
+        t.Fatal(unexpectedErrorMakingˢ, err);
+    }
+    r.Body.Close();
+    Ꮡmu.Lock();
+    defer(Ꮡmu.Unlock, ref ᒐ);
+    if (!start) {
+        t.Fatal(expectedˢ);
+    }
+    if (!done) {
+        t.Fatal(expectedTLSHandshakeDoneˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportMaxIdleConns(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testTransportMaxIdleConns(Δp0, Δp1), slice<testMode>([http1Mode]));
 }
 internal static void testTransportMaxIdleConns(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportMaxIdleConns.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         // No body for convenience.
     }))).ts;
     var c = ts.Client();
@@ -6964,11 +6499,11 @@ internal static void testTransportMaxIdleConns(ж<testing.T> t, testMode mode) {
     if (err != nil) {
         t.Fatal(err);
     }
-    var ctx = context.WithValue(context.Background(), new nettrace.LookupIPAltResolverKey(), (slice<net.IPAddr>, error) (context.Context ctxΔ1, @string _Δp1, @string host) => (slice<net.IPAddr>([new(IP: net.ParseIP(ip))]), default));
+    var ctx = context.WithValue(context.Background(), new nettrace.LookupIPAltResolverKey(), [GoFunc("testTransportMaxIdleConns.func2")] (slice<net.IPAddr>, error) (context.Context ctxΔ1, @string _Δp1, @string host) => (slice<net.IPAddr>([new(IP: net.ParseIP(ip))]), default));
 
     var cʗ1 = c;
     var ctxʗ1 = ctx;
-    void hitHost(nint n) {
+    [GoFunc("testTransportMaxIdleConns.func3")] void hitHost(nint n) {
         var (req, _) = NewRequest(getˢ2, fmt.Sprintf("http://host-%d.dns-is-faked.golang:"u8 + port, n), default);
         req = req.WithContext(ctxʗ1);
         var (res, errΔ1) = cʗ1.Do(req);
@@ -7012,102 +6547,97 @@ public static void TestTransportIdleConnTimeout(ж<testing.T> t) { run<TжTBRun>
 internal static ref readonly @string useOfClosedNetworkˢ => ref useOfClosedNetworkˢᵇ;
 private static readonly @string useOfClosedNetworkˢᵇ = "use of closed network connection"u8;
 
-internal static void testTransportIdleConnTimeout(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            t.Skip(skippingInShortModeˢ);
-        }
-
-        var timeout = 1 * time.Millisecond;
-timeoutLoop:
-        for (;;) {
-            var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-                // No body for convenience.
-            })));
-            var tr = cst.tr;
-            tr.IdleConnTimeout = timeout;
-            var trʗ1 = tr;
-            defer(trʗ1.CloseIdleConnections, ref ᒐ);
-            var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
-
-            var trʗ2 = tr;
-            slice<@string> idleConns() {
-                if (mode == http2Mode) {
-                    return trʗ2.IdleConnStrsForTesting_h2();
-                } else {
-                    return trʗ2.IdleConnStrsForTesting();
-                }
-            }
-
-            @string conn = default;
-            var cʗ1 = c;
-            var cstʗ1 = cst;
-            var idleConnsʗ1 = idleConns;
-            bool /*timeoutOk*/ doReq(nint n) {
-                var (req, _) = NewRequest(getˢ2, cstʗ1.ts.URL, default);
-                req = req.WithContext(httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
-                    PutIdleConn: (error errΔ1) => {
-                        if (errΔ1 != nil) {
-                            t.Errorf("failed to keep idle conn: %v", errΔ1);
-                        }
-                    }
-                ))));
-                var (res, err) = cʗ1.Do(req);
-                if (err != nil) {
-                    if (strings.Contains(err.Error(), useOfClosedNetworkˢ)) {
-                        t.Logf("req %v: connection closed prematurely", n);
-                        return false;
-                    }
-                }
-                if (err == nil) {
-                    res.Body.Close();
-                }
-                var conns = idleConnsʗ1();
-                if (len(conns) != 1) {
-                    if (len(conns) == 0) {
-                        t.Logf("req %v: no idle conns", n);
-                        return false;
-                    }
-                    t.Fatalf("req %v: unexpected number of idle conns: %q", n, conns);
-                }
-                if (conn == ""u8) {
-                    conn = conns[0];
-                }
-                if (conn != conns[0]) {
-                    t.Logf("req %v: cached connection changed; expected the same one throughout the test", n);
-                    return false;
-                }
-                return true;
-            }
-            for (nint i = 0; i < 3; i++) {
-                if (!doReq(i)) {
-                    t.Logf("idle conn timeout %v appears to be too short; retrying with longer", timeout);
-                    timeout *= 2;
-                    cst.close();
-                    goto continue_timeoutLoop;
-                }
-                time.Sleep(timeout / 2);
-            }
-
-            var idleConnsʗ2 = idleConns;
-            waitCondition(new http_test_package.testing_TжTB(t), timeout / 2, (time.Duration d) => {
-                var got = idleConnsʗ2(); if (len(got) != 0) {
-                    if (d >= timeout * 3 / 2) {
-                        t.Logf("after %v, idle conns = %q", d, got);
-                    }
-                    return false;
-                }
-                return true;
-            });
-            break;
-continue_timeoutLoop:;
-        }
-break_timeoutLoop:;
+internal static void testTransportIdleConnTimeout(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        t.Skip(skippingInShortModeˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var timeout = 1 * time.Millisecond;
+timeoutLoop:
+    for (;;) {
+        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportIdleConnTimeout.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+            // No body for convenience.
+        })));
+        var tr = cst.tr;
+        tr.IdleConnTimeout = timeout;
+        var trʗ1 = tr;
+        defer(trʗ1.CloseIdleConnections, ref ᒐ);
+        var c = Ꮡ(new Client(Transport: new Δhttp.TransportжRoundTripper(tr)));
+
+        var trʗ2 = tr;
+        [GoFunc("testTransportIdleConnTimeout.func2")] slice<@string> idleConns() {
+            if (mode == http2Mode) {
+                return trʗ2.IdleConnStrsForTesting_h2();
+            } else {
+                return trʗ2.IdleConnStrsForTesting();
+            }
+        }
+
+        @string conn = default;
+        var cʗ1 = c;
+        var cstʗ1 = cst;
+        var idleConnsʗ1 = idleConns;
+        [GoFunc("testTransportIdleConnTimeout.func3")] bool /*timeoutOk*/ doReq(nint n) {
+            var (req, _) = NewRequest(getˢ2, cstʗ1.ts.URL, default);
+            req = req.WithContext(httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
+                PutIdleConn: [GoFunc("testTransportIdleConnTimeout.func3.1")] (error errΔ1) => {
+                    if (errΔ1 != nil) {
+                        t.Errorf("failed to keep idle conn: %v", errΔ1);
+                    }
+                }
+            ))));
+            var (res, err) = cʗ1.Do(req);
+            if (err != nil) {
+                if (strings.Contains(err.Error(), useOfClosedNetworkˢ)) {
+                    t.Logf("req %v: connection closed prematurely", n);
+                    return false;
+                }
+            }
+            if (err == nil) {
+                res.Body.Close();
+            }
+            var conns = idleConnsʗ1();
+            if (len(conns) != 1) {
+                if (len(conns) == 0) {
+                    t.Logf("req %v: no idle conns", n);
+                    return false;
+                }
+                t.Fatalf("req %v: unexpected number of idle conns: %q", n, conns);
+            }
+            if (conn == ""u8) {
+                conn = conns[0];
+            }
+            if (conn != conns[0]) {
+                t.Logf("req %v: cached connection changed; expected the same one throughout the test", n);
+                return false;
+            }
+            return true;
+        }
+        for (nint i = 0; i < 3; i++) {
+            if (!doReq(i)) {
+                t.Logf("idle conn timeout %v appears to be too short; retrying with longer", timeout);
+                timeout *= 2;
+                cst.close();
+                goto continue_timeoutLoop;
+            }
+            time.Sleep(timeout / 2);
+        }
+
+        var idleConnsʗ2 = idleConns;
+        waitCondition(new http_test_package.testing_TжTB(t), timeout / 2, [GoFunc("testTransportIdleConnTimeout.func4")] (time.Duration d) => {
+            var got = idleConnsʗ2(); if (len(got) != 0) {
+                if (d >= timeout * 3 / 2) {
+                    t.Logf("after %v, idle conns = %q", d, got);
+                }
+                return false;
+            }
+            return true;
+        });
+        break;
+continue_timeoutLoop:;
+    }
+break_timeoutLoop:;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 16208: Go 1.7 crashed after Transport.IdleConnTimeout if an
 // HTTP/2 connection was established but its caller no longer
@@ -7121,69 +6651,64 @@ break_timeoutLoop:;
 // know the successful tls.Dial from DialTLS will need to go into the
 // idle pool. Then we give it a of time to explode.
 public static void TestIdleConnH2Crash(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testIdleConnH2Crash(Δp0, Δp1), slice<testMode>([http2Mode])); }
-internal static void testIdleConnH2Crash(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            // nothing
-        })));
+internal static void testIdleConnH2Crash(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testIdleConnH2Crash.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        // nothing
+    })));
 
-        var (ctx, cancel) = context.WithCancel(context.Background());
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
+    var (ctx, cancel) = context.WithCancel(context.Background());
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
 
-        var sawDoErr = new channel<bool>(1);
-        var testDone = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), testDone, ref ᒐ);
+    var sawDoErr = new channel<bool>(1);
+    var testDone = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), testDone, ref ᒐ);
 
-        cst.tr.IdleConnTimeout = 5 * time.Millisecond;
-        var cancelʗ2 = cancel;
-        var sawDoErrʗ1 = sawDoErr;
-        var testDoneʗ1 = testDone;
-        cst.tr.DialTLS = (net.Conn, error) (@string network, @string addr) => {
-            var (c, errΔ1) = tls.Dial(network, addr, Ꮡ(new tls.Config(
-                InsecureSkipVerify: true,
-                NextProtos: ["h2"]
-            )));
-            if (errΔ1 != nil) {
-                t.Error(errΔ1);
-                return (default, errΔ1);
-            }
-            var cs = c.ConnectionState(); if (cs.NegotiatedProtocol != "h2"u8) {
-                t.Errorf("protocol = %q; want %q", cs.NegotiatedProtocol, (@string)"h2");
-                c.Close();
-                return (default, errors.New(bogusˢ));
-            }
-
-            cancelʗ2();
-
-            var sawDoErrᴛ1 = sawDoErrʗ1;
-            var testDoneᴛ1 = testDoneʗ1;
-            switch (select(ᐸꟷ(sawDoErrᴛ1, ꓸꓸꓸ), ᐸꟷ(testDoneᴛ1, ꓸꓸꓸ))) {
-            case 0 when sawDoErrᴛ1.ꟷᐳ(out _): {
-                break;
-            }
-            case 1 when testDoneᴛ1.ꟷᐳ(out _): {
-                break;
-            }}
-            return (new tls.ConnжConn(c), default);
-        };
-
-        var (req, _) = NewRequest(getˢ2, cst.ts.URL, default);
-        req = req.WithContext(ctx);
-        var (res, err) = cst.c.Do(req);
-        if (err == nil) {
-            res.Body.Close();
-            t.Fatal(unexpectedSuccessˢ);
+    cst.tr.IdleConnTimeout = 5 * time.Millisecond;
+    var cancelʗ2 = cancel;
+    var sawDoErrʗ1 = sawDoErr;
+    var testDoneʗ1 = testDone;
+    cst.tr.DialTLS = [GoFunc("testIdleConnH2Crash.func2")] (net.Conn, error) (@string network, @string addr) => {
+        var (c, errΔ1) = tls.Dial(network, addr, Ꮡ(new tls.Config(
+            InsecureSkipVerify: true,
+            NextProtos: ["h2"]
+        )));
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return (default, errΔ1);
         }
-        sawDoErr.ᐸꟷ(true);
+        var cs = c.ConnectionState(); if (cs.NegotiatedProtocol != "h2"u8) {
+            t.Errorf("protocol = %q; want %q", cs.NegotiatedProtocol, (@string)"h2");
+            c.Close();
+            return (default, errors.New(bogusˢ));
+        }
 
-        // Wait for the explosion.
-        time.Sleep(cst.tr.IdleConnTimeout * 10);
+        cancelʗ2();
+
+        var sawDoErrᴛ1 = sawDoErrʗ1;
+        var testDoneᴛ1 = testDoneʗ1;
+        switch (select(ᐸꟷ(sawDoErrᴛ1, ꓸꓸꓸ), ᐸꟷ(testDoneᴛ1, ꓸꓸꓸ))) {
+        case 0 when sawDoErrᴛ1.ꟷᐳ(out _): {
+            break;
+        }
+        case 1 when testDoneᴛ1.ꟷᐳ(out _): {
+            break;
+        }}
+        return (new tls.ConnжConn(c), default);
+    };
+
+    var (req, _) = NewRequest(getˢ2, cst.ts.URL, default);
+    req = req.WithContext(ctx);
+    var (res, err) = cst.c.Do(req);
+    if (err == nil) {
+        res.Body.Close();
+        t.Fatal(unexpectedSuccessˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    sawDoErr.ᐸꟷ(true);
+
+    // Wait for the explosion.
+    time.Sleep(cst.tr.IdleConnTimeout * 10);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct funcConn {
     /*embed*/ public net_package.Conn Conn;
@@ -7191,13 +6716,9 @@ partial struct funcConn {
     internal Func<slice<byte>, (nint, error)> write;
 }
 
-} partial class http_testᴛfuncConn {
-
-internal static (nint, error) Read(this funcConn c, slice<byte> p) { return c.read(p); }
-internal static (nint, error) Write(this funcConn c, slice<byte> p) { return c.write(p); }
-internal static error Close(this funcConn c) { return default; }
-
-} partial class http_test_package {
+internal static (nint, error) Read⁔(/*this*/ funcConn c, slice<byte> p) { return c.read(p); }
+internal static (nint, error) Write⁔(/*this*/ funcConn c, slice<byte> p) { return c.write(p); }
+internal static error Close⁔(/*this*/ funcConn c) { return default; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string specificErrorValueˢ => ref specificErrorValueˢᵇ;
@@ -7212,7 +6733,7 @@ public static void TestTransportReturnsPeekError(ж<testing.T> t) {
 
     var wrote = new channel<EmptyStruct>(0);
     var wroteʗ1 = wrote;
-    var wroteOnce = sync.OnceFunc(() => {
+    var wroteOnce = sync.OnceFunc([GoFunc("TestTransportReturnsPeekError.func1")] () => {
         close(wroteʗ1);
     });
 
@@ -7220,17 +6741,17 @@ public static void TestTransportReturnsPeekError(ж<testing.T> t) {
         var wroteʗ2 = wrote;
         var wroteOnceʗ1 = wroteOnce;
     var tr = Ꮡ(new Transport(
-        Dial: (@string network, @string addr) => {
+        Dial: [GoFunc("TestTransportReturnsPeekError.func2")] (@string network, @string addr) => {
                 var errValueʗ2 = errValueʗ1;
                 var wroteʗ3 = wroteʗ2;
 
                 var wroteOnceʗ2 = wroteOnceʗ1;
             var c = new funcConn(
-                read: (slice<byte> _Δp0) => {
+                read: [GoFunc("TestTransportReturnsPeekError.func2.1")] (slice<byte> _Δp0) => {
                     ᐸꟷ(wroteʗ3);
                     return (0, errValueʗ2);
                 },
-                write: (slice<byte> p) => {
+                write: [GoFunc("TestTransportReturnsPeekError.func2.2")] (slice<byte> p) => {
                     wroteOnceʗ2();
                     return (len(p), default);
                 }
@@ -7258,79 +6779,74 @@ private static readonly @string uniDomainᶜᵇ = "гофер.го"u8;
 internal static ref readonly @string punyDomainᶜ => ref punyDomainᶜᵇ;
 private static readonly @string punyDomainᶜᵇ = "xn--c1ae0ajs.xn--c1aw"u8;
 
-internal static void testTransportIDNA(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        @string uniDomain = uniDomainᶜ;
-        @string punyDomain = punyDomainᶜ;
+internal static void testTransportIDNA(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    @string uniDomain = uniDomainᶜ;
+    @string punyDomain = punyDomainᶜ;
 
-        @string port = default;
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            @string want = punyDomain + ":" + port;
-            if (r.Host != want) {
-                t.Errorf("Host header = %q; want %q", r.Host, want);
-            }
-            if (mode == http2Mode) {
-                if (r.TLS == nil) {
-                    t.Errorf("r.TLS == nil");
-                } else if (r.TLS.ServerName != punyDomain) {
-                    t.Errorf("TLS.ServerName = %q; want %q", r.TLS.ServerName, punyDomain);
-                }
-            }
-            w.Header().Set(hitHandlerˢ, "1");
-        })), (ж<Δhttp.Transport> tr) => {
-            if (tr.TLSClientConfig != nil) {
-                tr.TLSClientConfig.InsecureSkipVerify = true;
-            }
-        });
-
-        (var ip, port, var err) = net.SplitHostPort(cst.ts.Listener.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
+    @string port = default;
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportIDNA.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        @string want = punyDomain + ":" + port;
+        if (r.Host != want) {
+            t.Errorf("Host header = %q; want %q", r.Host, want);
         }
-
-        // Install a fake DNS server.
-        var ctx = context.WithValue(context.Background(), new nettrace.LookupIPAltResolverKey(), (slice<net.IPAddr>, error) (context.Context ctxΔ1, @string network, @string host) => {
-            if (host != punyDomain) {
-                t.Errorf("got DNS host lookup for %q/%q; want %q", network, host, punyDomain);
-                return (default, default);
+        if (mode == http2Mode) {
+            if (r.TLS == nil) {
+                t.Errorf("r.TLS == nil");
+            } else if (r.TLS.ServerName != punyDomain) {
+                t.Errorf("TLS.ServerName = %q; want %q", r.TLS.ServerName, punyDomain);
             }
-            return (slice<net.IPAddr>([new(IP: net.ParseIP(ip))]), default);
-        });
-
-        var (req, _) = NewRequest(getˢ2, cst.scheme() + "://"u8 + uniDomain + ":"u8 + port, default);
-        var trace = Ꮡ(new httptrace.ClientTrace(
-            GetConn: (@string hostPort) => {
-                @string want = net.JoinHostPort(punyDomain, port);
-                if (hostPort != want) {
-                    t.Errorf("getting conn for %q; want %q", hostPort, want);
-                }
-            },
-            DNSStart: (httptrace.DNSStartInfo e) => {
-                if (e.Host != punyDomain) {
-                    t.Errorf("DNSStart Host = %q; want %q", e.Host, punyDomain);
-                }
-            }
-        ));
-        req = req.WithContext(httptrace.WithClientTrace(ctx, trace));
-
-        (var res, err) = cst.tr.RoundTrip(req);
-        if (err != nil) {
-            t.Fatal(err);
         }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-        if (res.Header.Get(hitHandlerˢ) != "1"u8) {
-            var (@out, errΔ1) = httputil.DumpResponse(res, true);
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-            t.Errorf("Response body wasn't from Handler. Got:\n%s\n", @out);
+        w.Header().Set(hitHandlerˢ, "1");
+    })), [GoFunc("testTransportIDNA.func2")] (ж<Δhttp.Transport> tr) => {
+        if (tr.TLSClientConfig != nil) {
+            tr.TLSClientConfig.InsecureSkipVerify = true;
         }
+    });
+
+    (var ip, port, var err) = net.SplitHostPort(cst.ts.Listener.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Install a fake DNS server.
+    var ctx = context.WithValue(context.Background(), new nettrace.LookupIPAltResolverKey(), [GoFunc("testTransportIDNA.func3")] (slice<net.IPAddr>, error) (context.Context ctxΔ1, @string network, @string host) => {
+        if (host != punyDomain) {
+            t.Errorf("got DNS host lookup for %q/%q; want %q", network, host, punyDomain);
+            return (default, default);
+        }
+        return (slice<net.IPAddr>([new(IP: net.ParseIP(ip))]), default);
+    });
+
+    var (req, _) = NewRequest(getˢ2, cst.scheme() + "://"u8 + uniDomain + ":"u8 + port, default);
+    var trace = Ꮡ(new httptrace.ClientTrace(
+        GetConn: [GoFunc("testTransportIDNA.func4")] (@string hostPort) => {
+            @string want = net.JoinHostPort(punyDomain, port);
+            if (hostPort != want) {
+                t.Errorf("getting conn for %q; want %q", hostPort, want);
+            }
+        },
+        DNSStart: [GoFunc("testTransportIDNA.func5")] (httptrace.DNSStartInfo e) => {
+            if (e.Host != punyDomain) {
+                t.Errorf("DNSStart Host = %q; want %q", e.Host, punyDomain);
+            }
+        }
+    ));
+    req = req.WithContext(httptrace.WithClientTrace(ctx, trace));
+
+    (var res, err) = cst.tr.RoundTrip(req);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    if (res.Header.Get(hitHandlerˢ) != "1"u8) {
+        var (@out, errΔ1) = httputil.DumpResponse(res, true);
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
+        t.Errorf("Response body wasn't from Handler. Got:\n%s\n", @out);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 13290: send User-Agent in proxy CONNECT
 public static void TestTransportProxyConnectHeader(ж<testing.T> t) {
@@ -7339,7 +6855,7 @@ public static void TestTransportProxyConnectHeader(ж<testing.T> t) {
 internal static void testTransportProxyConnectHeader(ж<testing.T> t, testMode mode) {
     var reqc = new channel<ж<Δhttp.Request>>(1);
     var reqcʗ1 = reqc;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportProxyConnectHeader.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
         if (rΔ1.Method != "CONNECT"u8) {
             t.Errorf("method = %q; want CONNECT", rΔ1.Method);
         }
@@ -7354,7 +6870,7 @@ internal static void testTransportProxyConnectHeader(ж<testing.T> t, testMode m
 
     var c = ts.Client();
     var tsʗ1 = ts;
-    c.Transport._<ж<Δhttp.Transport>>().Proxy = (ж<Δhttp.Request> rΔ2) => url.Parse(tsʗ1.URL);
+    c.Transport._<ж<Δhttp.Transport>>().Proxy = [GoFunc("testTransportProxyConnectHeader.func2")] (ж<Δhttp.Request> rΔ2) => url.Parse(tsʗ1.URL);
     c.Transport._<ж<Δhttp.Transport>>().ProxyConnectHeader = new Header(new map<@string, slice<@string>>{
         ["User-Agent"] = ["foo"],
         ["Other"] = ["bar"]
@@ -7391,7 +6907,7 @@ private static readonly @string foo2ˢᵇ = "foo2"u8;
 internal static void testTransportProxyGetConnectHeader(ж<testing.T> t, testMode mode) {
     var reqc = new channel<ж<Δhttp.Request>>(1);
     var reqcʗ1 = reqc;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportProxyGetConnectHeader.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
         if (rΔ1.Method != "CONNECT"u8) {
             t.Errorf("method = %q; want CONNECT", rΔ1.Method);
         }
@@ -7406,13 +6922,13 @@ internal static void testTransportProxyGetConnectHeader(ж<testing.T> t, testMod
 
     var c = ts.Client();
     var tsʗ1 = ts;
-    c.Transport._<ж<Δhttp.Transport>>().Proxy = (ж<Δhttp.Request> rΔ2) => url.Parse(tsʗ1.URL);
+    c.Transport._<ж<Δhttp.Transport>>().Proxy = [GoFunc("testTransportProxyGetConnectHeader.func2")] (ж<Δhttp.Request> rΔ2) => url.Parse(tsʗ1.URL);
     // These should be ignored:
     c.Transport._<ж<Δhttp.Transport>>().ProxyConnectHeader = new Header(new map<@string, slice<@string>>{
         ["User-Agent"] = ["foo"],
         ["Other"] = ["bar"]
     });
-    c.Transport._<ж<Δhttp.Transport>>().GetProxyConnectHeader = (Δhttp.Header, error) (context.Context ctx, ж<url.URL> proxyURL, @string target) => (new Header(new map<@string, slice<@string>>{
+    c.Transport._<ж<Δhttp.Transport>>().GetProxyConnectHeader = [GoFunc("testTransportProxyGetConnectHeader.func3")] (Δhttp.Header, error) (context.Context ctx, ж<url.URL> proxyURL, @string target) => (new Header(new map<@string, slice<@string>>{
             ["User-Agent"] = ["foo2"],
             ["Other"] = ["bar2"]
         }), default);
@@ -7442,14 +6958,10 @@ internal static error errFakeRoundTrip = errors.New("fake roundtrip");
 
 internal delegate void funcRoundTripper();
 
-} partial class http_testᴛfuncRoundTripper {
-
-internal static (ж<Δhttp.Response>, error) RoundTrip(this funcRoundTripper fn, ж<Δhttp.Request> _) {
+internal static (ж<Δhttp.Response>, error) RoundTrip⁔(/*this*/ funcRoundTripper fn, ж<Δhttp.Request> _) {
     fn();
     return (default, errFakeRoundTrip);
 }
-
-} partial class http_test_package {
 
 internal static error wantBody(ж<Δhttp.Response> Ꮡres, error err, @string want) {
     ref var res = ref Ꮡres.DerefOrNull();
@@ -7490,14 +7002,10 @@ partial struct countCloseReader {
     /*embed*/ public io_package.Reader Reader;
 }
 
-} partial class http_testᴛcountCloseReader {
-
-internal static error Close(this countCloseReader cr) {
+internal static error Close⁔(/*this*/ countCloseReader cr) {
     (cr.n.Value)++;
     return default;
 }
-
-} partial class http_test_package {
 
 // rgz is a gzip quine that uncompresses to itself.
 internal static slice<byte> rgz = [
@@ -7557,21 +7065,16 @@ public static partial void TestMissingStatusNoPanic(ж<testing.T> t) {
 
     var doneʗ1 = done;
     var lnʗ1 = ln;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
+    goǃ([GoFunc("TestMissingStatusNoPanic.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
 
-            var (conn, _) = lnʗ1.Accept();
-            if (conn != nil) {
-                io.WriteString(new http_test_package.net_ConnᴠWriter(conn), raw);
-                io.ReadAll(new http_test_package.net_ConnᴠReader(conn));
-                conn.Close();
-            }
+        var (conn, _) = lnʗ1.Accept();
+        if (conn != nil) {
+            io.WriteString(new http_test_package.net_ConnᴠWriter(conn), raw);
+            io.ReadAll(new http_test_package.net_ConnᴠReader(conn));
+            conn.Close();
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     var (proxyURL, err) = url.Parse(fullAddrURL);
     if (err != nil) {
@@ -7598,23 +7101,14 @@ public static partial void TestMissingStatusNoPanic(ж<testing.T> t) {
     ᐸꟷ(done);
 }
 
-internal static (ж<Δhttp.Response> res, error err, bool panicked) doFetchCheckPanic(ж<Δhttp.Transport> tr, ж<Δhttp.Request> req) {
-    ж<Δhttp.Response> res = default;
-    error err = default;
-    bool panicked = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                panicked = true;
-            }
-        }, ref ᒐ);
-        (res, err) = tr.RoundTrip(req);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (res, err, panicked);
-}
+internal static (ж<Δhttp.Response> res, error err, bool panicked) doFetchCheckPanic(ж<Δhttp.Transport> tr, ж<Δhttp.Request> req) { ж<Δhttp.Response> res = default; error err = default; bool panicked = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("doFetchCheckPanic.func1")] () => {
+        var r = recover(); if (r != nil) {
+            panicked = true;
+        }
+    }, ref ᒐ);
+    (res, err) = tr.RoundTrip(req);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (res, err, panicked); }
 
 // Issue 22330: do not allow the response body to be read when the status code
 // forbids a response body.
@@ -7622,7 +7116,7 @@ public static void TestNoBodyOnChunked304Response(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testNoBodyOnChunked304Response(Δp0, Δp1), slice<testMode>([http1Mode]));
 }
 internal static void testNoBodyOnChunked304Response(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testNoBodyOnChunked304Response.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (conn, buf, _) = w._<Hijacker>().Hijack();
         buf.Value.Writer.Value.Write(slice<byte>("HTTP/1.1 304 NOT MODIFIED\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"u8));
         buf.Value.Writer.Value.Flush();
@@ -7647,28 +7141,20 @@ internal static void testNoBodyOnChunked304Response(ж<testing.T> t, testMode mo
 
 internal delegate (nint, error) funcWriter(slice<byte> _Δp0);
 
-} partial class http_testᴛfuncWriter {
-
-internal static partial (nint, error) Write(this funcWriter f, slice<byte> p) { return f(p); }
-
-} partial class http_test_package {
+internal static partial (nint, error) Write⁔(/*this*/ funcWriter f, slice<byte> p) { return f(p); }
 
 partial struct doneContext {
     /*embed*/ public context_package.Context Context;
     internal error err;
 }
 
-} partial class http_testᴛdoneContext {
-
-internal static /*<-*/channel<EmptyStruct> Done(this doneContext _) {
+internal static /*<-*/channel<EmptyStruct> Done⁔(/*this*/ doneContext _) {
     var c = new channel<EmptyStruct>(0);
     close(c);
     return c.AsRecvOnly();
 }
 
-internal static error Err(this doneContext d) { return d.err; }
-
-} partial class http_test_package {
+internal static error Err⁔(/*this*/ doneContext d) { return d.err; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpFakeExampleˢ => ref httpFakeExampleˢᵇ;
@@ -7708,40 +7194,35 @@ internal static void testClientTimeoutKillsConn_BeforeHeaders(ж<testing.T> t, t
         var cancelHandlerʗ1 = cancelHandler;
         var handlerDoneʗ1 = handlerDone;
         var inHandlerʗ1 = inHandler;
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            GoFrame ᒐ = default;
-            try {
-                ᐸꟷ(r.Context().Done());
+        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testClientTimeoutKillsConn_BeforeHeaders.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
+            ᐸꟷ(r.Context().Done());
 
-                var cancelHandlerᴛ1 = cancelHandlerʗ1;
-                var inHandlerᴛ1 = inHandlerʗ1.ᐸꟷ(true, ꓸꓸꓸ);
-                switch (select(ᐸꟷ(cancelHandlerᴛ1, ꓸꓸꓸ), inHandlerᴛ1)) {
-                case 0 when cancelHandlerᴛ1.ꟷᐳ(out _): {
-                    return;
-                }
-                case 1: {
-                    break;
-                }}
-                var handlerDoneʗ2 = handlerDoneʗ1;
-                defer(() => {
-                    handlerDoneʗ2.ᐸꟷ(true);
-                }, ref ᒐ);
-
-                // Read from the conn until EOF to verify that it was correctly closed.
-                var (conn, _, errΔ1) = w._<Hijacker>().Hijack();
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-                (var n, errΔ1) = conn.Read([0]);
-                if (n != 0 || !AreEqual(errΔ1, io.EOF)) {
-                    t.Errorf("unexpected Read result: %v, %v", n, errΔ1);
-                }
-                conn.Close();
+            var cancelHandlerᴛ1 = cancelHandlerʗ1;
+            var inHandlerᴛ1 = inHandlerʗ1.ᐸꟷ(true, ꓸꓸꓸ);
+            switch (select(ᐸꟷ(cancelHandlerᴛ1, ꓸꓸꓸ), inHandlerᴛ1)) {
+            case 0 when cancelHandlerᴛ1.ꟷᐳ(out _): {
+                return;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })));
+            case 1: {
+                break;
+            }}
+            var handlerDoneʗ2 = handlerDoneʗ1;
+            defer([GoFunc("testClientTimeoutKillsConn_BeforeHeaders.func1.1")] () => {
+                handlerDoneʗ2.ᐸꟷ(true);
+            }, ref ᒐ);
+
+            // Read from the conn until EOF to verify that it was correctly closed.
+            var (conn, _, errΔ1) = w._<Hijacker>().Hijack();
+            if (errΔ1 != nil) {
+                t.Error(errΔ1);
+                return;
+            }
+            (var n, errΔ1) = conn.Read([0]);
+            if (n != 0 || !AreEqual(errΔ1, io.EOF)) {
+                t.Errorf("unexpected Read result: %v, %v", n, errΔ1);
+            }
+            conn.Close();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
 
         cst.c.Timeout = timeout;
 
@@ -7790,47 +7271,42 @@ internal static void testClientTimeoutKillsConn_AfterHeaders(ж<testing.T> t, te
     var cancelHandlerʗ1 = cancelHandler;
     var handlerDoneʗ1 = handlerDone;
     var inHandlerʗ1 = inHandler;
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        GoFrame ᒐ = default;
-        try {
-            w.Header().Set(contentLengthˢ, "100");
-            w._<Flusher>().Flush();
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testClientTimeoutKillsConn_AfterHeaders.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
+        w.Header().Set(contentLengthˢ, "100");
+        w._<Flusher>().Flush();
 
-            var cancelHandlerᴛ1 = cancelHandlerʗ1;
-            var inHandlerᴛ1 = inHandlerʗ1.ᐸꟷ(true, ꓸꓸꓸ);
-            switch (select(ᐸꟷ(cancelHandlerᴛ1, ꓸꓸꓸ), inHandlerᴛ1)) {
-            case 0 when cancelHandlerᴛ1.ꟷᐳ(out _): {
-                return;
-            }
-            case 1: {
-                break;
-            }}
-            var handlerDoneʗ2 = handlerDoneʗ1;
-            defer(() => {
-                handlerDoneʗ2.ᐸꟷ(true);
-            }, ref ᒐ);
-
-            var (conn, _, errΔ1) = w._<Hijacker>().Hijack();
-            if (errΔ1 != nil) {
-                t.Error(errΔ1);
-                return;
-            }
-            conn.Write(slice<byte>("foo"u8));
-
-            (var n, errΔ1) = conn.Read([0]);
-            // The error should be io.EOF or "read tcp
-            // 127.0.0.1:35827->127.0.0.1:40290: read: connection
-            // reset by peer" depending on timing. Really we just
-            // care that it returns at all. But if it returns with
-            // data, that's weird.
-            if (n != 0 || errΔ1 == nil) {
-                t.Errorf("unexpected Read result: %v, %v", n, errΔ1);
-            }
-            conn.Close();
+        var cancelHandlerᴛ1 = cancelHandlerʗ1;
+        var inHandlerᴛ1 = inHandlerʗ1.ᐸꟷ(true, ꓸꓸꓸ);
+        switch (select(ᐸꟷ(cancelHandlerᴛ1, ꓸꓸꓸ), inHandlerᴛ1)) {
+        case 0 when cancelHandlerᴛ1.ꟷᐳ(out _): {
+            return;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    })));
+        case 1: {
+            break;
+        }}
+        var handlerDoneʗ2 = handlerDoneʗ1;
+        defer([GoFunc("testClientTimeoutKillsConn_AfterHeaders.func1.1")] () => {
+            handlerDoneʗ2.ᐸꟷ(true);
+        }, ref ᒐ);
+
+        var (conn, _, errΔ1) = w._<Hijacker>().Hijack();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
+        }
+        conn.Write(slice<byte>("foo"u8));
+
+        (var n, errΔ1) = conn.Read([0]);
+        // The error should be io.EOF or "read tcp
+        // 127.0.0.1:35827->127.0.0.1:40290: read: connection
+        // reset by peer" depending on timing. Really we just
+        // care that it returns at all. But if it returns with
+        // data, that's weird.
+        if (n != 0 || errΔ1 == nil) {
+            t.Errorf("unexpected Read result: %v, %v", n, errΔ1);
+        }
+        conn.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
 
     // Set Timeout to something very long but non-zero to exercise
     // the codepaths that check for it. But rather than wait for it to fire
@@ -7876,72 +7352,62 @@ private static readonly @string echoˢ2ᵇ = "echo\n"u8;
 internal static ref readonly @string echoˢ3 => ref echoˢ3ᵇ;
 private static readonly @string echoˢ3ᵇ = "ECHO"u8;
 
-internal static void testTransportResponseBodyWritableOnProtocolSwitch(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var done = new channel<EmptyStruct>(0);
-        defer(ᴛ1 => close(ᴛ1), done, ref ᒐ);
-        var doneʗ1 = done;
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            GoFrame ᒐ = default;
-            try {
-                var (conn, _, errΔ1) = w._<Hijacker>().Hijack();
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-                var connʗ1 = conn;
-                defer(() => connʗ1.Close(), ref ᒐ);
-                io.WriteString(new http_test_package.net_ConnᴠWriter(conn), http11101Switchingˢ);
-                var bsΔ1 = bufio.NewScanner(new http_test_package.net_ConnᴠReader(conn));
-                bsΔ1.Scan();
-                fmt.Fprintf(new http_test_package.net_ConnᴠWriter(conn), "%s\n"u8, strings.ToUpper(bsΔ1.Text()));
-                ᐸꟷ(doneʗ1);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })));
+internal static void testTransportResponseBodyWritableOnProtocolSwitch(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var done = new channel<EmptyStruct>(0);
+    defer(ᴛ1 => close(ᴛ1), done, ref ᒐ);
+    var doneʗ1 = done;
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportResponseBodyWritableOnProtocolSwitch.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
+        var (conn, _, errΔ1) = w._<Hijacker>().Hijack();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
+        }
+        var connʗ1 = conn;
+        defer(() => connʗ1.Close(), ref ᒐ);
+        io.WriteString(new http_test_package.net_ConnᴠWriter(conn), http11101Switchingˢ);
+        var bsΔ1 = bufio.NewScanner(new http_test_package.net_ConnᴠReader(conn));
+        bsΔ1.Scan();
+        fmt.Fprintf(new http_test_package.net_ConnᴠWriter(conn), "%s\n"u8, strings.ToUpper(bsΔ1.Text()));
+        ᐸꟷ(doneʗ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
 
-        var (req, _) = NewRequest(getˢ2, cst.ts.URL, default);
-        req.Header.Set(upgradeˢ, fooˢ);
-        req.Header.Set(connectionˢ, upgradeˢ2);
-        var (res, err) = cst.c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (res.StatusCode != 101) {
-            t.Fatalf("expected 101 switching protocols; got %v, %v", res.Status, res.Header);
-        }
-        var (rwc, ok) = res.Body._<io.ReadWriteCloser>(ᐧ);
-        if (!ok) {
-            t.Fatalf("expected a ReadWriteCloser; got a %T", res.Body);
-        }
-        var rwcʗ1 = rwc;
-        defer(() => rwcʗ1.Close(), ref ᒐ);
-        var bs = bufio.NewScanner(rwc);
-        if (!bs.Scan()) {
-            t.Fatalf("expected readable input");
-        }
-        {
-            @string got = bs.Text();
-            @string want = someBufferedDataˢ; if (got != want) {
-                t.Errorf("read %q; want %q", got, want);
-            }
-        }
-        io.WriteString(rwc, echoˢ2);
-        if (!bs.Scan()) {
-            t.Fatalf("expected another line");
-        }
-        {
-            @string got = bs.Text();
-            @string want = echoˢ3; if (got != want) {
-                t.Errorf("read %q; want %q", got, want);
-            }
+    var (req, _) = NewRequest(getˢ2, cst.ts.URL, default);
+    req.Header.Set(upgradeˢ, fooˢ);
+    req.Header.Set(connectionˢ, upgradeˢ2);
+    var (res, err) = cst.c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (res.StatusCode != 101) {
+        t.Fatalf("expected 101 switching protocols; got %v, %v", res.Status, res.Header);
+    }
+    var (rwc, ok) = res.Body._<io.ReadWriteCloser>(ᐧ);
+    if (!ok) {
+        t.Fatalf("expected a ReadWriteCloser; got a %T", res.Body);
+    }
+    var rwcʗ1 = rwc;
+    defer(() => rwcʗ1.Close(), ref ᒐ);
+    var bs = bufio.NewScanner(rwc);
+    if (!bs.Scan()) {
+        t.Fatalf("expected readable input");
+    }
+    {
+        @string got = bs.Text();
+        @string want = someBufferedDataˢ; if (got != want) {
+            t.Errorf("read %q; want %q", got, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    io.WriteString(rwc, echoˢ2);
+    if (!bs.Scan()) {
+        t.Fatalf("expected another line");
+    }
+    {
+        @string got = bs.Text();
+        @string want = echoˢ3; if (got != want) {
+            t.Errorf("read %q; want %q", got, want);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportCONNECTBidi(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportCONNECTBidi(Δp0, Δp1), slice<testMode>([http1Mode])); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -7952,81 +7418,71 @@ private static readonly @string connectˢᵇ = "CONNECT"u8;
 internal static ref readonly @string targetᶜ => ref targetᶜᵇ;
 private static readonly @string targetᶜᵇ = "backend:443"u8;
 
-internal static void testTransportCONNECTBidi(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        @string target = targetᶜ;
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            GoFrame ᒐ = default;
-            try {
-                if (r.Method != "CONNECT"u8) {
-                    t.Errorf("unexpected method %q", r.Method);
-                    w.WriteHeader(500);
-                    return;
-                }
-                if (r.RequestURI != target) {
-                    t.Errorf("unexpected CONNECT target %q", r.RequestURI);
-                    w.WriteHeader(500);
-                    return;
-                }
-                var (nc, brw, errΔ1) = w._<Hijacker>().Hijack();
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-                var ncʗ1 = nc;
-                defer(() => ncʗ1.Close(), ref ᒐ);
-                nc.Write(slice<byte>("HTTP/1.1 200 OK\r\n\r\n"u8));
-                // Switch to a little protocol that capitalize its input lines:
-                for (;;) {
-                    var (line, errΔ2) = brw.Value.Reader.Value.ReadString((byte)'\n');
-                    if (errΔ2 != nil) {
-                        if (!AreEqual(errΔ2, io.EOF)) {
-                            t.Error(errΔ2);
-                        }
-                        return;
-                    }
-                    io.WriteString(new http_test_package.bufio_ReadWriterжWriter(brw), strings.ToUpper(line));
-                    brw.Value.Writer.Value.Flush();
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })));
-        var (pr, pw) = io.Pipe();
-        var pwʗ1 = pw;
-        defer(() => pwʗ1.Close(), ref ᒐ);
-        var (req, err) = NewRequest(connectˢ, cst.ts.URL, new io.PipeReaderжReader(pr));
-        if (err != nil) {
-            t.Fatal(err);
+internal static void testTransportCONNECTBidi(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    @string target = targetᶜ;
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportCONNECTBidi.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
+        if (r.Method != "CONNECT"u8) {
+            t.Errorf("unexpected method %q", r.Method);
+            w.WriteHeader(500);
+            return;
         }
-        req.URL.Opaque = target;
-        (var res, err) = cst.c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
+        if (r.RequestURI != target) {
+            t.Errorf("unexpected CONNECT target %q", r.RequestURI);
+            w.WriteHeader(500);
+            return;
         }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-        if (res.StatusCode != 200) {
-            t.Fatalf("status code = %d; want 200", res.StatusCode);
+        var (nc, brw, errΔ1) = w._<Hijacker>().Hijack();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
         }
-        var br = bufio.NewReader(res.Body);
-        foreach (var (_, str) in range(slice<@string>(["foo", "bar", "baz"]))) {
-            fmt.Fprintf(new io.PipeWriterжWriter(pw), "%s\n"u8, str);
-            var (got, errΔ3) = br.ReadString((byte)'\n');
-            if (errΔ3 != nil) {
-                t.Fatal(errΔ3);
+        var ncʗ1 = nc;
+        defer(() => ncʗ1.Close(), ref ᒐ);
+        nc.Write(slice<byte>("HTTP/1.1 200 OK\r\n\r\n"u8));
+        // Switch to a little protocol that capitalize its input lines:
+        for (;;) {
+            var (line, errΔ2) = brw.Value.Reader.Value.ReadString((byte)'\n');
+            if (errΔ2 != nil) {
+                if (!AreEqual(errΔ2, io.EOF)) {
+                    t.Error(errΔ2);
+                }
+                return;
             }
-            got = strings.TrimSpace(got);
-            @string want = strings.ToUpper(str);
-            if (got != want) {
-                t.Fatalf("got %q; want %q", got, want);
-            }
+            io.WriteString(new http_test_package.bufio_ReadWriterжWriter(brw), strings.ToUpper(line));
+            brw.Value.Writer.Value.Flush();
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
+    var (pr, pw) = io.Pipe();
+    var pwʗ1 = pw;
+    defer(() => pwʗ1.Close(), ref ᒐ);
+    var (req, err) = NewRequest(connectˢ, cst.ts.URL, new io.PipeReaderжReader(pr));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    req.URL.Opaque = target;
+    (var res, err) = cst.c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    if (res.StatusCode != 200) {
+        t.Fatalf("status code = %d; want 200", res.StatusCode);
+    }
+    var br = bufio.NewReader(res.Body);
+    foreach (var (_, str) in range(slice<@string>(["foo", "bar", "baz"]))) {
+        fmt.Fprintf(new io.PipeWriterжWriter(pw), "%s\n"u8, str);
+        var (got, errΔ3) = br.ReadString((byte)'\n');
+        if (errΔ3 != nil) {
+            t.Fatal(errΔ3);
+        }
+        got = strings.TrimSpace(got);
+        @string want = strings.ToUpper(str);
+        if (got != want) {
+            t.Fatalf("got %q; want %q", got, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestTransportCONNECTRejected(ж<testing.T> t) {
     runSynctest(t, testTransportCONNECTRejected, slice<testMode>([http1Mode]));
@@ -8040,87 +7496,82 @@ internal partial struct testTransportCONNECTRejected_roundTripResult /*dyn*/ {
     internal error err;
 }
 
-internal static partial void testTransportCONNECTRejected(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var l = fakeNetListen();
-        var lʗ1 = l;
-        defer(() => lʗ1.Close(), ref ᒐ);
+internal static partial void testTransportCONNECTRejected(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var l = fakeNetListen();
+    var lʗ1 = l;
+    defer(() => lʗ1.Close(), ref ᒐ);
 
-            var lʗ2 = l;
-        var tr = Ꮡ(new Transport(
-            DialContext: (context.Context ctx, @string network, @string addr) => (new http_test_package.fakeNetConnжConn(lʗ2.connect()), default)
-        ));
-        var trʗ1 = tr;
-        defer(trʗ1.CloseIdleConnections, ref ᒐ);
+        var lʗ2 = l;
+    var tr = Ꮡ(new Transport(
+        DialContext: [GoFunc("testTransportCONNECTRejected.func1")] (context.Context ctx, @string network, @string addr) => (new http_test_package.fakeNetConnжConn(lʗ2.connect()), default)
+    ));
+    var trʗ1 = tr;
+    defer(trʗ1.CloseIdleConnections, ref ᒐ);
 
-        var sentReq = Ꮡ(new Request(
-            Method: "CONNECT",
-            URL: Ꮡ(new url.URL(
-                Scheme: "http",
-                Opaque: "backend.example.tld:80",
-                Host: "proxy.example.tld"
-            )),
-            Host: "proxy.example.tld",
-            Header: new Δhttp.Header(0)
-        ));
-        var respc = new channel<testTransportCONNECTRejected_roundTripResult>(1);
-        var respcʗ1 = respc;
-        var sentReqʗ1 = sentReq;
-        var trʗ2 = tr;
-        goǃ(() => {
-            var (resp, errΔ1) = trʗ2.RoundTrip(sentReqʗ1);
-            respcʗ1.ᐸꟷ(new testTransportCONNECTRejected_roundTripResult(resp, errΔ1));
-        });
+    var sentReq = Ꮡ(new Request(
+        Method: "CONNECT",
+        URL: Ꮡ(new url.URL(
+            Scheme: "http",
+            Opaque: "backend.example.tld:80",
+            Host: "proxy.example.tld"
+        )),
+        Host: "proxy.example.tld",
+        Header: new Δhttp.Header(0)
+    ));
+    var respc = new channel<testTransportCONNECTRejected_roundTripResult>(1);
+    var respcʗ1 = respc;
+    var sentReqʗ1 = sentReq;
+    var trʗ2 = tr;
+    goǃ([GoFunc("testTransportCONNECTRejected.func2")] () => {
+        var (resp, errΔ1) = trʗ2.RoundTrip(sentReqʗ1);
+        respcʗ1.ᐸꟷ(new testTransportCONNECTRejected_roundTripResult(resp, errΔ1));
+    });
 
-        var (srvConn, err) = l.Accept();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var srvConnʗ1 = srvConn;
-        defer(() => srvConnʗ1.Close(), ref ᒐ);
+    var (srvConn, err) = l.Accept();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var srvConnʗ1 = srvConn;
+    defer(() => srvConnʗ1.Close(), ref ᒐ);
 
-        var bufr = bufio.NewReader(new http_test_package.net_ConnᴠReader(srvConn));
-        (var recvReq, err) = ReadRequest(bufr);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        {
-            @string got = recvReq.URL.Path;
-            @string want = sentReq.URL.Path; if (got != want) {
-                t.Fatalf("read request path %q, want %q", got, want);
-            }
-        }
-
-        io.WriteString(new http_test_package.net_ConnᴠWriter(srvConn), http11405WeHaveNoˢ);
-
-        synctest.Wait();
-        var res = ᐸꟷ(respc);
-        if (res.err != nil) {
-            t.Fatalf("RoundTrip: %v", res.err);
-        }
-        res.resp.Body.Close();
-        {
-            nint got = res.resp.StatusCode;
-            nint want = 405; if (got != want) {
-                t.Fatalf("status = %v, want %v", got, want);
-            }
-        }
-
-        synctest.Wait();
-        var conn = srvConn._<ж<fakeNetConn>>();
-        if (!conn.IsClosedByPeer()) {
-            t.Errorf("connection not closed by peer");
-        }
-        {
-            var (got, errΔ2) = bufr.Peek(32); if (len(got) != 0 || !AreEqual(errΔ2, io.EOF)) {
-                t.Errorf("read from conn: %q, %v; expect conn to be closed", got, errΔ2);
-            }
+    var bufr = bufio.NewReader(new http_test_package.net_ConnᴠReader(srvConn));
+    (var recvReq, err) = ReadRequest(bufr);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    {
+        @string got = recvReq.URL.Path;
+        @string want = sentReq.URL.Path; if (got != want) {
+            t.Fatalf("read request path %q, want %q", got, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    io.WriteString(new http_test_package.net_ConnᴠWriter(srvConn), http11405WeHaveNoˢ);
+
+    synctest.Wait();
+    var res = ᐸꟷ(respc);
+    if (res.err != nil) {
+        t.Fatalf("RoundTrip: %v", res.err);
+    }
+    res.resp.Body.Close();
+    {
+        nint got = res.resp.StatusCode;
+        nint want = 405; if (got != want) {
+            t.Fatalf("status = %v, want %v", got, want);
+        }
+    }
+
+    synctest.Wait();
+    var conn = srvConn._<ж<fakeNetConn>>();
+    if (!conn.IsClosedByPeer()) {
+        t.Errorf("connection not closed by peer");
+    }
+    {
+        var (got, errΔ2) = bufr.Peek(32); if (len(got) != 0 || !AreEqual(errΔ2, io.EOF)) {
+            t.Errorf("read from conn: %q, %v; expect conn to be closed", got, errΔ2);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestTransportRequestReplayable_tests /*dyn*/ {
     internal @string name;
@@ -8172,7 +7623,7 @@ public static void TestTransportRequestReplayable(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestTransportRequestReplayable.func1")] (ж<testing.T> tΔ1) => {
             var got = ttʗ1.req.ExportIsReplayable();
             if (got != ttʗ1.want) {
                 tΔ1.Errorf("replyable = %v; want %v", got, ttʗ1.want);
@@ -8188,14 +7639,10 @@ partial struct testMockTCPConn {
     public bool ReadFromCalled;
 }
 
-} partial class http_testᴛtestMockTCPConn {
-
-internal static (int64, error) ReadFrom(this ref testMockTCPConn c, io.Reader r) {
+internal static (int64, error) ReadFrom⁔(/*this*/ ref testMockTCPConn c, io.Reader r) {
     c.ReadFromCalled = true;
     return c.TCPConn.ReadFrom(r);
 }
-
-} partial class http_test_package {
 
 public static void TestTransportRequestWriteRoundTrip(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportRequestWriteRoundTrip(Δp0, Δp1)); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -8211,7 +7658,7 @@ internal partial struct testTransportRequestWriteRoundTrip_cases /*dyn*/ {
 
 internal static void testTransportRequestWriteRoundTrip(ж<testing.T> t, testMode mode) {
     var nBytes = (int64)((int64)1 << 10);
-    var newFileFunc = (io.Reader r, Action done, error err) () => {
+    var newFileFunc = [GoFunc("testTransportRequestWriteRoundTrip.func1")] (io.Reader r, Action done, error err) () => {
         Action done = default;
         error err = default;
         (var f, err) = os.CreateTemp(""u8, netHttpNewfilefuncˢ);
@@ -8228,7 +7675,7 @@ internal static void testTransportRequestWriteRoundTrip(ж<testing.T> t, testMod
         }
 
         var fʗ1 = f;
-        done = () => {
+        done = [GoFunc("testTransportRequestWriteRoundTrip.func1.1")] () => {
             fʗ1.Close();
             os.Remove(fʗ1.Name());
         };
@@ -8236,7 +7683,7 @@ internal static void testTransportRequestWriteRoundTrip(ж<testing.T> t, testMod
         return (new http_test_package.os_FileжReader(f), done, default);
     };
 
-    var newBufferFunc = (io.Reader, Action, error) () => (new http_test_package.bytes_BufferжReader(bytes.NewBuffer(new slice<byte>((nint)(nBytes)))), () => {
+    var newBufferFunc = [GoFunc("testTransportRequestWriteRoundTrip.func2")] (io.Reader, Action, error) () => (new http_test_package.bytes_BufferжReader(bytes.NewBuffer(new slice<byte>((nint)(nBytes)))), [GoFunc("testTransportRequestWriteRoundTrip.func2.1")] () => {
         }, default);
 
     var cases = slice<testTransportRequestWriteRoundTrip_cases>([
@@ -8276,97 +7723,92 @@ internal static void testTransportRequestWriteRoundTrip(ж<testing.T> t, testMod
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var (r, cleanup, err) = tcʗ1.readerFunc();
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-                var cleanupʗ1 = cleanup;
-                defer(cleanupʗ1, ref ᒐ);
-
-                var tConn = Ꮡ(new testMockTCPConn());
-                var tConnʗ1 = tConn;
-                var trFunc = (ж<Δhttp.Transport> tr) => {
-                    var tConnʗ2 = tConnʗ1;
-                    tr.DialContext = (net.Conn, error) (context.Context ctx, @string network, @string addr) => {
-                        ref var d = ref heap(new net.Dialer(), out var Ꮡd);
-                        var (conn, errΔ1) = Ꮡd.DialContext(ctx, network, addr);
-                        if (errΔ1 != nil) {
-                            return (default, errΔ1);
-                        }
-
-                        var (tcpConn, ok) = conn._<ж<net.TCPConn>>(ᐧ);
-                        if (!ok) {
-                            return (default, fmt.Errorf("%s/%s does not provide a *net.TCPConn"u8, network, addr));
-                        }
-
-                        tConnʗ2.TCPConn = tcpConn;
-                        return (new http_test_package.testMockTCPConnжConn(tConnʗ2), default);
-                    };
-                };
-
-                var cst = newClientServerTest(
-                    new http_test_package.testing_TжTB(tΔ1),
-                    mode,
-                    new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
-                        io.Copy(io.Discard, rΔ1.Body);
-                        rΔ1.Body.Close();
-                        w.WriteHeader(200);
-                    })),
-                    (trFunc).OrTypedNilFunc());
-
-                (var req, err) = NewRequest(putˢ, cst.ts.URL, r);
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-                req.ContentLength = tcʗ1.contentLength;
-                req.Header.Set(contentTypeˢ, applicationOctetStreamˢ);
-                (var resp, err) = cst.c.Do(req);
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-                var respʗ1 = resp;
-                defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
-                if (resp.StatusCode != 200) {
-                    tΔ1.Fatalf("status code = %d; want 200", resp.StatusCode);
-                }
-
-                var expectedReadFrom = tcʗ1.expectedReadFrom;
-                if (mode != http1Mode) {
-                    expectedReadFrom = false;
-                }
-                if (!tConn.ReadFromCalled && expectedReadFrom) {
-                    tΔ1.Fatalf("did not call ReadFrom");
-                }
-
-                if (tConn.ReadFromCalled && !expectedReadFrom) {
-                    tΔ1.Fatalf("ReadFrom was unexpectedly invoked");
-                }
+        t.Run(tc.name, [GoFunc("testTransportRequestWriteRoundTrip.func3")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var (r, cleanup, err) = tcʗ1.readerFunc();
+            if (err != nil) {
+                tΔ1.Fatal(err);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var cleanupʗ1 = cleanup;
+            defer(cleanupʗ1, ref ᒐ);
+
+            var tConn = Ꮡ(new testMockTCPConn());
+            var tConnʗ1 = tConn;
+            var trFunc = [GoFunc("testTransportRequestWriteRoundTrip.func3.1")] (ж<Δhttp.Transport> tr) => {
+                var tConnʗ2 = tConnʗ1;
+                tr.DialContext = [GoFunc("testTransportRequestWriteRoundTrip.func3.1.1")] (net.Conn, error) (context.Context ctx, @string network, @string addr) => {
+                    ref var d = ref heap(new net.Dialer(), out var Ꮡd);
+                    var (conn, errΔ1) = Ꮡd.DialContext(ctx, network, addr);
+                    if (errΔ1 != nil) {
+                        return (default, errΔ1);
+                    }
+
+                    var (tcpConn, ok) = conn._<ж<net.TCPConn>>(ᐧ);
+                    if (!ok) {
+                        return (default, fmt.Errorf("%s/%s does not provide a *net.TCPConn"u8, network, addr));
+                    }
+
+                    tConnʗ2.TCPConn = tcpConn;
+                    return (new http_test_package.testMockTCPConnжConn(tConnʗ2), default);
+                };
+            };
+
+            var cst = newClientServerTest(
+                new http_test_package.testing_TжTB(tΔ1),
+                mode,
+                new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportRequestWriteRoundTrip.func3.2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
+                    io.Copy(io.Discard, rΔ1.Body);
+                    rΔ1.Body.Close();
+                    w.WriteHeader(200);
+                })),
+                (trFunc).OrTypedNilFunc());
+
+            (var req, err) = NewRequest(putˢ, cst.ts.URL, r);
+            if (err != nil) {
+                tΔ1.Fatal(err);
+            }
+            req.ContentLength = tcʗ1.contentLength;
+            req.Header.Set(contentTypeˢ, applicationOctetStreamˢ);
+            (var resp, err) = cst.c.Do(req);
+            if (err != nil) {
+                tΔ1.Fatal(err);
+            }
+            var respʗ1 = resp;
+            defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
+            if (resp.StatusCode != 200) {
+                tΔ1.Fatalf("status code = %d; want 200", resp.StatusCode);
+            }
+
+            var expectedReadFrom = tcʗ1.expectedReadFrom;
+            if (mode != http1Mode) {
+                expectedReadFrom = false;
+            }
+            if (!tConn.ReadFromCalled && expectedReadFrom) {
+                tΔ1.Fatalf("did not call ReadFrom");
+            }
+
+            if (tConn.ReadFromCalled && !expectedReadFrom) {
+                tΔ1.Fatalf("ReadFrom was unexpectedly invoked");
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
 public static void TestTransportClone(ж<testing.T> t) {
     var tr = Ꮡ(new Transport(
-        Proxy: (ж<Δhttp.Request> _Δp0) => {
+        Proxy: [GoFunc("TestTransportClone.func1")] (ж<Δhttp.Request> _Δp0) => {
             throw panic("");
         },
-        OnProxyConnectResponse: (context.Context ctx, ж<url.URL> proxyURL, ж<Δhttp.Request> connectReq, ж<Δhttp.Response> connectRes) => default,
-        DialContext: (context.Context ctx, @string network, @string addr) => {
+        OnProxyConnectResponse: [GoFunc("TestTransportClone.func2")] (context.Context ctx, ж<url.URL> proxyURL, ж<Δhttp.Request> connectReq, ж<Δhttp.Response> connectRes) => default,
+        DialContext: [GoFunc("TestTransportClone.func3")] (context.Context ctx, @string network, @string addr) => {
             throw panic("");
         },
-        Dial: (@string network, @string addr) => {
+        Dial: [GoFunc("TestTransportClone.func4")] (@string network, @string addr) => {
             throw panic("");
         },
-        DialTLS: (@string network, @string addr) => {
+        DialTLS: [GoFunc("TestTransportClone.func5")] (@string network, @string addr) => {
             throw panic("");
         },
-        DialTLSContext: (context.Context ctx, @string network, @string addr) => {
+        DialTLSContext: [GoFunc("TestTransportClone.func6")] (context.Context ctx, @string network, @string addr) => {
             throw panic("");
         },
         TLSClientConfig: @new<tls.Config>(),
@@ -8380,13 +7822,13 @@ public static void TestTransportClone(ж<testing.T> t) {
         ResponseHeaderTimeout: time.Second,
         ExpectContinueTimeout: time.Second,
         ProxyConnectHeader: new Header(new map<@string, slice<@string>>{}),
-        GetProxyConnectHeader: (context.Context _Δp0, ж<url.URL> _Δp1, @string _Δp2) => (default, default),
+        GetProxyConnectHeader: [GoFunc("TestTransportClone.func7")] (context.Context _Δp0, ж<url.URL> _Δp1, @string _Δp2) => (default, default),
         MaxResponseHeaderBytes: 1,
         ForceAttemptHTTP2: true,
         HTTP2: Ꮡ(new HTTP2Config(MaxConcurrentStreams: 1)),
         Protocols: Ꮡ(new Protocols()),
         TLSNextProto: new map<@string, Func<@string, ж<tls.Conn>, Δhttp.RoundTripper>>{
-            ["foo"] = (@string authority, ж<tls.Conn> c) => {
+            ["foo"] = [GoFunc("TestTransportClone.func8")] (@string authority, ж<tls.Conn> c) => {
                 throw panic("");
             }
         },
@@ -8450,69 +7892,59 @@ public static void TestTransportIgnores408(ж<testing.T> t) {
 internal static ref readonly @string targetᶜ1 => ref targetᶜ1ᵇ;
 private static readonly @string targetᶜ1ᵇ = "backend:443"u8;
 
-internal static void testTransportIgnores408(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        // Not parallel. Relies on mutating the log package's global Output.
-        defer(log.SetOutput, log.Writer(), ref ᒐ);
+internal static void testTransportIgnores408(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    // Not parallel. Relies on mutating the log package's global Output.
+    defer(log.SetOutput, log.Writer(), ref ᒐ);
 
-        ref var logout = ref heap(new strings.Builder(), out var Ꮡlogout);
-        log.SetOutput(new http_test_package.strings_BuilderжWriter(Ꮡlogout));
+    ref var logout = ref heap(new strings.Builder(), out var Ꮡlogout);
+    log.SetOutput(new http_test_package.strings_BuilderжWriter(Ꮡlogout));
 
-        @string target = targetᶜ1;
+    @string target = targetᶜ1;
 
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            GoFrame ᒐ = default;
-            try {
-                var (nc, _, errΔ1) = w._<Hijacker>().Hijack();
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-                var ncʗ1 = nc;
-                defer(() => ncʗ1.Close(), ref ᒐ);
-                nc.Write(slice<byte>("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"u8));
-                nc.Write(slice<byte>("HTTP/1.1 408 bye\r\n"u8)); // changing 408 to 409 makes test fail
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })));
-        var (req, err) = NewRequest(getˢ2, cst.ts.URL, default);
-        if (err != nil) {
-            t.Fatal(err);
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportIgnores408.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
+        var (nc, _, errΔ1) = w._<Hijacker>().Hijack();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
         }
-        (var res, err) = cst.c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var slurp, err) = io.ReadAll(res.Body);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (((sstring)slurp) != "ok"u8) {
-            t.Fatalf("got %q; want ok", slurp);
-        }
-
-        var cstʗ1 = cst;
-        waitCondition(new http_test_package.testing_TжTB(t), 1 * time.Millisecond, (time.Duration d) => {
-            nint n = cstʗ1.tr.IdleConnKeyCountForTesting(); if (n != 0) {
-                if (d > 0) {
-                    t.Logf("%v idle conns still present after %v", n, d);
-                }
-                return false;
-            }
-            return true;
-        });
-        @string got = logout.String(); if (got != ""u8) {
-            t.Fatalf("expected no log output; got: %s", got);
-        }
+        var ncʗ1 = nc;
+        defer(() => ncʗ1.Close(), ref ᒐ);
+        nc.Write(slice<byte>("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok"u8));
+        nc.Write(slice<byte>("HTTP/1.1 408 bye\r\n"u8)); // changing 408 to 409 makes test fail
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
+    var (req, err) = NewRequest(getˢ2, cst.ts.URL, default);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (var res, err) = cst.c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var slurp, err) = io.ReadAll(res.Body);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (((sstring)slurp) != "ok"u8) {
+        t.Fatalf("got %q; want ok", slurp);
+    }
+
+    var cstʗ1 = cst;
+    waitCondition(new http_test_package.testing_TжTB(t), 1 * time.Millisecond, [GoFunc("testTransportIgnores408.func2")] (time.Duration d) => {
+        nint n = cstʗ1.tr.IdleConnKeyCountForTesting(); if (n != 0) {
+            if (d > 0) {
+                t.Logf("%v idle conns still present after %v", n, d);
+            }
+            return false;
+        }
+        return true;
+    });
+    @string got = logout.String(); if (got != ""u8) {
+        t.Fatalf("expected no log output; got: %s", got);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestInvalidHeaderResponse(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testInvalidHeaderResponse(Δp0, Δp1), slice<testMode>([http1Mode]));
@@ -8521,49 +7953,40 @@ public static void TestInvalidHeaderResponse(ж<testing.T> t) {
 internal static ref readonly @string fooˢ8 => ref fooˢ8ᵇ;
 private static readonly @string fooˢ8ᵇ = "Foo "u8;
 
-internal static void testInvalidHeaderResponse(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            var (conn, buf, _) = w._<Hijacker>().Hijack();
-            buf.Value.Writer.Value.Write(slice<byte>((@string)("HTTP/1.1 200 OK\r\n"u8 + "Date: Wed, 30 Aug 2017 19:09:27 GMT\r\n"u8 + "Content-Type: text/html; charset=utf-8\r\n"u8 + "Content-Length: 0\r\n"u8 + "Foo : bar\r\n\r\n"u8)));
-            buf.Value.Writer.Value.Flush();
-            conn.Close();
-        })));
-        var (res, err) = cst.c.Get(cst.ts.URL);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-        {
-            @string v = res.Header.Get(fooˢ2); if (v != ""u8) {
-                t.Errorf(@"unexpected ""Foo"" header: %q", v);
-            }
-        }
-        {
-            @string v = res.Header.Get(fooˢ8); if (v != "bar"u8) {
-                t.Errorf(@"bad ""Foo "" header value: %q, want %q", v, barˢ);
-            }
+internal static void testInvalidHeaderResponse(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testInvalidHeaderResponse.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        var (conn, buf, _) = w._<Hijacker>().Hijack();
+        buf.Value.Writer.Value.Write(slice<byte>((@string)("HTTP/1.1 200 OK\r\n"u8 + "Date: Wed, 30 Aug 2017 19:09:27 GMT\r\n"u8 + "Content-Type: text/html; charset=utf-8\r\n"u8 + "Content-Length: 0\r\n"u8 + "Foo : bar\r\n\r\n"u8)));
+        buf.Value.Writer.Value.Flush();
+        conn.Close();
+    })));
+    var (res, err) = cst.c.Get(cst.ts.URL);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+    {
+        @string v = res.Header.Get(fooˢ2); if (v != ""u8) {
+            t.Errorf(@"unexpected ""Foo"" header: %q", v);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        @string v = res.Header.Get(fooˢ8); if (v != "bar"u8) {
+            t.Errorf(@"bad ""Foo "" header value: %q, want %q", v, barˢ);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct bodyCloser /*bool*/;
 
-} partial class http_testᴛbodyCloser {
-
-internal static error Close(this ref bodyCloser bc) {
+internal static error Close⁔(/*this*/ ref bodyCloser bc) {
     bc = true;
     return default;
 }
-internal static (nint n, error err) Read(this ref bodyCloser bc, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ref bodyCloser bc, slice<byte> b) {
     return (0, io.EOF);
 }
-
-} partial class http_test_package {
 
 // Issue 35015: ensure that Transport closes the body on any error
 // with an invalid request, as promised by Client.Do docs.
@@ -8581,7 +8004,7 @@ internal partial struct testTransportClosesBodyOnInvalidRequests_tests /*dyn*/ {
 }
 
 internal static void testTransportClosesBodyOnInvalidRequests(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportClosesBodyOnInvalidRequests.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         t.Errorf("Should not have been invoked");
     }))).ts;
 
@@ -8645,7 +8068,7 @@ internal static void testTransportClosesBodyOnInvalidRequests(ж<testing.T> t, t
 
         var cstʗ1 = cst;
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("testTransportClosesBodyOnInvalidRequests.func2")] (ж<testing.T> tΔ1) => {
             ref var bc = ref heap(new bodyCloser(), out var Ꮡbc);
             var req = ttʗ1.req;
             req.Body = new http_test_package.bodyCloserжReadCloser(Ꮡbc);
@@ -8671,76 +8094,60 @@ partial struct breakableConn {
     /*embed*/ internal ж<brokenState> brokenState;
 }
 
-} partial class http_testᴛbreakableConn {
-
 // Go method set entry for the promoted 'Conn.Close()' - provided ONLY by the embedded
 // interface field in *breakableConn's method set; see the pointer-only satisfaction record.
-internal static error Close(this breakableConn recvᴛ) => recvᴛ.Conn.Close();
+internal static error Close⁔(/*this*/ breakableConn recvᴛ) => recvᴛ.Conn.Close();
 
 // Go method set entry for the promoted 'Conn.LocalAddr()' - provided ONLY by the embedded
 // interface field in *breakableConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr LocalAddr(this breakableConn recvᴛ) => recvᴛ.Conn.LocalAddr();
+internal static net.Addr LocalAddr⁔(/*this*/ breakableConn recvᴛ) => recvᴛ.Conn.LocalAddr();
 
 // Go method set entry for the promoted 'Conn.Read()' - provided ONLY by the embedded
 // interface field in *breakableConn's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Read(this breakableConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
+internal static (nint, error) Read⁔(/*this*/ breakableConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
 
 // Go method set entry for the promoted 'Conn.RemoteAddr()' - provided ONLY by the embedded
 // interface field in *breakableConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr RemoteAddr(this breakableConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
+internal static net.Addr RemoteAddr⁔(/*this*/ breakableConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
 
 // Go method set entry for the promoted 'Conn.SetDeadline()' - provided ONLY by the embedded
 // interface field in *breakableConn's method set; see the pointer-only satisfaction record.
-internal static error SetDeadline(this breakableConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
+internal static error SetDeadline⁔(/*this*/ breakableConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetReadDeadline()' - provided ONLY by the embedded
 // interface field in *breakableConn's method set; see the pointer-only satisfaction record.
-internal static error SetReadDeadline(this breakableConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
+internal static error SetReadDeadline⁔(/*this*/ breakableConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetWriteDeadline()' - provided ONLY by the embedded
 // interface field in *breakableConn's method set; see the pointer-only satisfaction record.
-internal static error SetWriteDeadline(this breakableConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
-
-} partial class http_test_package {
+internal static error SetWriteDeadline⁔(/*this*/ breakableConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
 
 partial struct brokenState {
     /*embed*/ public global::go.sync_package.Mutex Mutex;
     internal bool broken;
 }
 
-} partial class http_testᴛbreakableConn {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string someWriteErrorˢ => ref someWriteErrorˢᵇ;
 private static readonly @string someWriteErrorˢᵇ = "some write error"u8;
 
-internal static (nint n, error err) Write(this ж<breakableConn> Ꮡw, slice<byte> b) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var w = ref Ꮡw.DerefOrNull();
+internal static (nint n, error err) Write⁔(/*this*/ ж<breakableConn> Ꮡw, slice<byte> b) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var w = ref Ꮡw.DerefOrNull();
 
-        w.brokenState.of(brokenState.ᏑMutex).Lock();
-        defer(Ꮡw.Value.brokenState.of(brokenState.ᏑMutex).Unlock, ref ᒐ);
-        if (w.broken) {
-            (n, err) = (0, errors.New(someWriteErrorˢ)); goto ᒐdone;
-        }
-        (n, err) = w.Conn.Write(b);
+    w.brokenState.of(brokenState.ᏑMutex).Lock();
+    defer(Ꮡw.Value.brokenState.of(brokenState.ᏑMutex).Unlock, ref ᒐ);
+    if (w.broken) {
+        (n, err) = (0, errors.New(someWriteErrorˢ)); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
-
-} partial class http_test_package {
+    (n, err) = w.Conn.Write(b);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
 
 // Issue 34978: don't cache a broken HTTP/2 connection
 public static void TestDontCacheBrokenHTTP2Conn(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testDontCacheBrokenHTTP2Conn(Δp0, Δp1), slice<testMode>([http2Mode]));
 }
 internal static void testDontCacheBrokenHTTP2Conn(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testDontCacheBrokenHTTP2Conn.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
     })), (optQuietLog).OrTypedNilFunc());
 
     ref var brokenState = ref heap(new brokenState(), out var ᏑbrokenState);
@@ -8749,7 +8156,7 @@ internal static void testDontCacheBrokenHTTP2Conn(ж<testing.T> t, testMode mode
     ref var numDials = ref heap(new uint32(), out var ᏑnumDials); // atomic
     ref var gotConns = ref heap(new uint32(), out var ᏑgotConns);
 
-    cst.tr.Dial = (@string netw, @string addr) => {
+    cst.tr.Dial = [GoFunc("testDontCacheBrokenHTTP2Conn.func2")] (@string netw, @string addr) => {
         atomic.AddUint32(ᏑnumDials, 1);
         var (c, err) = net.Dial(netw, addr);
         if (err != nil) {
@@ -8770,22 +8177,18 @@ internal static void testDontCacheBrokenHTTP2Conn(ж<testing.T> t, testMode mode
         var doBreak = i != numReqs;
 
         var ctx = httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
-            GotConn: (httptrace.GotConnInfo info) => {
-                t.Logf("got conn: %v, reused=%v, wasIdle=%v, idleTime=%v", info.Conn.LocalAddr(), info.Reused, info.WasIdle, info.IdleTime);
+            GotConn: [GoFunc("testDontCacheBrokenHTTP2Conn.func3")] (httptrace.GotConnInfo info) => {
+                var evalᴛ1 = info.Conn.LocalAddr();
+                t.Logf("got conn: %v, reused=%v, wasIdle=%v, idleTime=%v", evalᴛ1, info.Reused, info.WasIdle, info.IdleTime);
                 atomic.AddUint32(ᏑgotConns, 1);
             },
-            TLSHandshakeDone: (tls.ConnectionState cfg, error errΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    ᏑbrokenState.of(http_test_package.brokenState.ᏑMutex).Lock();
-                    defer(ᏑbrokenState.of(http_test_package.brokenState.ᏑMutex).Unlock, ref ᒐ);
-                    if (doBreak) {
-                        ᏑbrokenState.Value.broken = true;
-                    }
+            TLSHandshakeDone: [GoFunc("testDontCacheBrokenHTTP2Conn.func4")] (tls.ConnectionState cfg, error errΔ1) => { GoFrame ᒐ = default; try {
+                ᏑbrokenState.of(http_test_package.brokenState.ᏑMutex).Lock();
+                defer(ᏑbrokenState.of(http_test_package.brokenState.ᏑMutex).Unlock, ref ᒐ);
+                if (doBreak) {
+                    ᏑbrokenState.Value.broken = true;
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
         )));
         var (req, err) = NewRequestWithContext(ctx, getˢ2, cst.ts.URL, default);
         if (err != nil) {
@@ -8820,7 +8223,7 @@ public static void TestTransportDecrementConnWhenIdleConnRemoved(ж<testing.T> t
 internal static partial void testTransportDecrementConnWhenIdleConnRemoved(ж<testing.T> t, testMode mode) {
     http_internal_test_package.CondSkipHTTP2(new http_test_package.testing_TжTB(t));
 
-    var h = new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var h = new Δhttp.HandlerFunc([GoFunc("testTransportDecrementConnWhenIdleConnRemoved.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (_, err) = w.Write(slice<byte>("foo"u8));
         if (err != nil) {
             t.Fatalf("Write: %v", err);
@@ -8837,38 +8240,30 @@ internal static partial void testTransportDecrementConnWhenIdleConnRemoved(ж<te
     var cʗ1 = c;
     var errChʗ1 = errCh;
     var tsʗ1 = ts;
-    void doReq() {
-        GoFrame ᒐ = default;
-        try {
-            var (resp, err) = cʗ1.Get(tsʗ1.URL);
-            if (err != nil) {
-                errChʗ1.ᐸꟷ(fmt.Errorf("request failed: %v"u8, err));
-                return;
-            }
-            var respʗ1 = resp;
-            defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
-            (_, err) = io.ReadAll(resp.Body);
-            if (err != nil) {
-                errChʗ1.ᐸꟷ(fmt.Errorf("read body failed: %v"u8, err));
-            }
+    [GoFunc("testTransportDecrementConnWhenIdleConnRemoved.func2")] void doReq() { GoFrame ᒐ = default; try {
+        var (resp, err) = cʗ1.Get(tsʗ1.URL);
+        if (err != nil) {
+            var evalᴛ1 = fmt.Errorf("request failed: %v"u8, err);
+            errChʗ1.ᐸꟷ(evalᴛ1);
+            return;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+        var respʗ1 = resp;
+        defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
+        (_, err) = io.ReadAll(resp.Body);
+        if (err != nil) {
+            var evalᴛ2 = fmt.Errorf("read body failed: %v"u8, err);
+            errChʗ1.ᐸꟷ(evalᴛ2);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     for (nint i = 0; i < 300; i++) {
         Ꮡwg.Add(1);
         var doReqʗ1 = doReq;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                doReqʗ1();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("testTransportDecrementConnWhenIdleConnRemoved.func3")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            doReqʗ1();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
     close(errCh);
@@ -8888,50 +8283,37 @@ internal static readonly object requestUnexpectedlyˢ = (@string)"request unexpe
 // Issue 36820
 // Test that we use the older backward compatible cancellation protocol
 // when a RoundTripper is registered via RegisterProtocol.
-public static void TestAltProtoCancellation(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        var tr = Ꮡ(new Transport());
-        var c = Ꮡ(new Client(
-            Transport: new Δhttp.TransportжRoundTripper(tr),
-            Timeout: time.Millisecond
-        ));
-        tr.RegisterProtocol(cancelˢ, new cancelProto());
-        var (_, err) = c.Get(cancelBarComPathˢ);
-        if (err == nil) {
-            t.Error(requestUnexpectedlyˢ);
-        } else if (!strings.Contains(err.Error(), errCancelProto.Error())) {
-            t.Errorf("got error %q, does not contain expected string %q", err, errCancelProto);
-        }
+public static void TestAltProtoCancellation(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    var tr = Ꮡ(new Transport());
+    var c = Ꮡ(new Client(
+        Transport: new Δhttp.TransportжRoundTripper(tr),
+        Timeout: time.Millisecond
+    ));
+    tr.RegisterProtocol(cancelˢ, new cancelProto());
+    var (_, err) = c.Get(cancelBarComPathˢ);
+    if (err == nil) {
+        t.Error(requestUnexpectedlyˢ);
+    } else if (!strings.Contains(err.Error(), errCancelProto.Error())) {
+        t.Errorf("got error %q, does not contain expected string %q", err, errCancelProto);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static error errCancelProto = errors.New("canceled as expected");
 
 partial struct cancelProto {
 }
 
-} partial class http_testᴛcancelProto {
-
-internal static (ж<Δhttp.Response>, error) RoundTrip(this cancelProto _, ж<Δhttp.Request> Ꮡreq) {
+internal static (ж<Δhttp.Response>, error) RoundTrip⁔(/*this*/ cancelProto _, ж<Δhttp.Request> Ꮡreq) {
     ref var req = ref Ꮡreq.DerefOrNull();
 
     ᐸꟷ(req.Cancel);
     return (default, errCancelProto);
 }
 
-} partial class http_test_package {
-
 internal delegate (ж<Δhttp.Response>, error) roundTripFunc(ж<Δhttp.Request> r);
 
-} partial class http_testᴛroundTripFunc {
-
-internal static partial (ж<Δhttp.Response>, error) RoundTrip(this http_test_package.roundTripFunc f, ж<Δhttp.Request> r) { return f(r); }
-
-} partial class http_test_package {
+internal static partial (ж<Δhttp.Response>, error) RoundTrip⁔(/*this*/ http_test_package.roundTripFunc f, ж<Δhttp.Request> r) { return f(r); }
 
 // Issue 32441: body is not reset after ErrSkipAltProtocol
 public static void TestIssue32441(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testIssue32441(Δp0, Δp1), slice<testMode>([http1Mode])); }
@@ -8942,13 +8324,13 @@ internal static ref readonly @string dataˢ => ref dataˢᵇ;
 private static readonly @string dataˢᵇ = "data"u8;
 
 internal static void testIssue32441(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testIssue32441.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (n, _) = io.Copy(io.Discard, r.Body); if (n == 0) {
             t.Error(bodyLengthIsZeroˢ);
         }
     }))).ts;
     var c = ts.Client();
-    c.Transport._<ж<Δhttp.Transport>>().RegisterProtocol(httpˢ, new http_test_package.roundTripFuncᴠRoundTripper(new roundTripFunc((ж<Δhttp.Request> r) => {
+    c.Transport._<ж<Δhttp.Transport>>().RegisterProtocol(httpˢ, new http_test_package.roundTripFuncᴠRoundTripper(new roundTripFunc([GoFunc("testIssue32441.func2")] (ж<Δhttp.Request> r) => {
         // Draining body to trigger failure condition on actual request to server.
         var (n, _) = io.Copy(io.Discard, r.Body); if (n == 0) {
             t.Error(bodyLengthIsZeroDuringˢ);
@@ -8971,7 +8353,7 @@ internal static ref readonly @string badContentLength3ˢ => ref badContentLength
 private static readonly @string badContentLength3ˢᵇ = @"bad Content-Length ""+3"""u8;
 
 internal static void testTransportRejectsSignInContentLength(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportRejectsSignInContentLength.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(contentLengthˢ, "+3");
         w.Write(slice<byte>("abc"u8));
     }))).ts;
@@ -8993,16 +8375,12 @@ partial struct dumpConn {
     /*embed*/ public io_package.Reader Reader;
 }
 
-} partial class http_testᴛdumpConn {
-
-internal static error Close(this ref http_test_package.dumpConn c) { return default; }
-internal static net.Addr LocalAddr(this ref http_test_package.dumpConn c) { return default; }
-internal static net.Addr RemoteAddr(this ref http_test_package.dumpConn c) { return default; }
-internal static error SetDeadline(this ref http_test_package.dumpConn c, time.Time t) { return default; }
-internal static error SetReadDeadline(this ref http_test_package.dumpConn c, time.Time t) { return default; }
-internal static error SetWriteDeadline(this ref http_test_package.dumpConn c, time.Time t) { return default; }
-
-} partial class http_test_package {
+internal static error Close⁔(/*this*/ ref http_test_package.dumpConn c) { return default; }
+internal static net.Addr LocalAddr⁔(/*this*/ ref http_test_package.dumpConn c) { return default; }
+internal static net.Addr RemoteAddr⁔(/*this*/ ref http_test_package.dumpConn c) { return default; }
+internal static error SetDeadline⁔(/*this*/ ref http_test_package.dumpConn c, time.Time t) { return default; }
+internal static error SetReadDeadline⁔(/*this*/ ref http_test_package.dumpConn c, time.Time t) { return default; }
+internal static error SetWriteDeadline⁔(/*this*/ ref http_test_package.dumpConn c, time.Time t) { return default; }
 
 // delegateReader is a reader that delegates to another reader,
 // once it arrives on a channel.
@@ -9011,13 +8389,11 @@ partial struct delegateReader {
     internal io.Reader r; // nil until received from c
 }
 
-} partial class http_testᴛdelegateReader {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string delegateClosedˢ => ref delegateClosedˢᵇ;
 private static readonly @string delegateClosedˢᵇ = "delegate closed"u8;
 
-internal static (nint, error) Read(this ref http_test_package.delegateReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref http_test_package.delegateReader r, slice<byte> p) {
     if (r.r == nil) {
         bool ok = default;
         (r.r, ok) = ᐸꟷ(r.c, ꟷ); if (!ok) {
@@ -9027,104 +8403,88 @@ internal static (nint, error) Read(this ref http_test_package.delegateReader r, 
     return r.r.Read(p);
 }
 
-} partial class http_test_package {
+internal static partial void testTransportRace(ж<Δhttp.Request> Ꮡreq) { GoFrame ᒐ = default; try {
+    ref var req = ref Ꮡreq.DerefOrNull();
 
-internal static partial void testTransportRace(ж<Δhttp.Request> Ꮡreq) {
-    GoFrame ᒐ = default;
-    try {
-        ref var req = ref Ꮡreq.DerefOrNull();
+    var save = req.Body;
+    var (pr, pw) = io.Pipe();
+    var prʗ1 = pr;
+    defer(() => prʗ1.Close(), ref ᒐ);
+    var pwʗ1 = pw;
+    defer(() => pwʗ1.Close(), ref ᒐ);
+    var dr = Ꮡ(new delegateReader(c: new channel<io.Reader>(0)));
 
-        var save = req.Body;
-        var (pr, pw) = io.Pipe();
-        var prʗ1 = pr;
-        defer(() => prʗ1.Close(), ref ᒐ);
-        var pwʗ1 = pw;
-        defer(() => pwʗ1.Close(), ref ᒐ);
-        var dr = Ꮡ(new delegateReader(c: new channel<io.Reader>(0)));
+        var drʗ1 = dr;
+        var pwʗ2 = pw;
+    var t = Ꮡ(new Transport(
+        Dial: [GoFunc("testTransportRace.func1")] (@string netΔ1, @string addr) => (new http_test_package.dumpConnжConn(Ꮡ(new dumpConn(new io.PipeWriterжWriter(pwʗ2), new http_test_package.delegateReaderжReader(drʗ1)))), default)
+    ));
+    var tʗ1 = t;
+    defer(tʗ1.CloseIdleConnections, ref ᒐ);
 
-            var drʗ1 = dr;
-            var pwʗ2 = pw;
-        var t = Ꮡ(new Transport(
-            Dial: (@string netΔ1, @string addr) => (new http_test_package.dumpConnжConn(Ꮡ(new dumpConn(new io.PipeWriterжWriter(pwʗ2), new http_test_package.delegateReaderжReader(drʗ1)))), default)
-        ));
-        var tʗ1 = t;
-        defer(tʗ1.CloseIdleConnections, ref ᒐ);
+    var quitReadCh = new channel<EmptyStruct>(0);
+    // Wait for the request before replying with a dummy response:
+    var drʗ2 = dr;
+    var prʗ2 = pr;
+    var quitReadChʗ1 = quitReadCh;
+    goǃ([GoFunc("testTransportRace.func2")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), quitReadChʗ1, ref ᒐ);
 
-        var quitReadCh = new channel<EmptyStruct>(0);
-        // Wait for the request before replying with a dummy response:
-        var drʗ2 = dr;
-        var prʗ2 = pr;
-        var quitReadChʗ1 = quitReadCh;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(ᴛ1 => close(ᴛ1), quitReadChʗ1, ref ᒐ);
+        var (reqΔ1, err) = ReadRequest(bufio.NewReader(new io.PipeReaderжReader(prʗ2)));
+        if (err == nil) {
+            // Ensure all the body is read; otherwise
+            // we'll get a partial dump.
+            io.Copy(io.Discard, reqΔ1.Body);
+            reqΔ1.Body.Close();
+        }
+        var evalᴛ1 = strings.NewReader(http11204NoContentˢ);
+        var selᴛ91 = drʗ2.c.ᐸꟷ(new http_test_package.strings_ReaderжReader(evalᴛ1), ꓸꓸꓸ);
+        var quitReadChᴛ1 = quitReadChʗ1.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
+        switch (select(selᴛ91, quitReadChᴛ1)) {
+        case 0: {
+            break;
+        }
+        case 1: {
+            // Ensure delegate is closed so Read doesn't block forever.
+            close(drʗ2.c);
+            break;
+        }}
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
-                var (reqΔ1, err) = ReadRequest(bufio.NewReader(new io.PipeReaderжReader(prʗ2)));
-                if (err == nil) {
-                    // Ensure all the body is read; otherwise
-                    // we'll get a partial dump.
-                    io.Copy(io.Discard, reqΔ1.Body);
-                    reqΔ1.Body.Close();
-                }
-                var selᴛ91 = drʗ2.c.ᐸꟷ(new http_test_package.strings_ReaderжReader(strings.NewReader(http11204NoContentˢ)), ꓸꓸꓸ);
-                var quitReadChᴛ1 = quitReadChʗ1.ᐸꟷ(new EmptyStruct(), ꓸꓸꓸ);
-                switch (select(selᴛ91, quitReadChᴛ1)) {
-                case 0: {
-                    break;
-                }
-                case 1: {
-                    // Ensure delegate is closed so Read doesn't block forever.
-                    close(drʗ2.c);
-                    break;
-                }}
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+    t.RoundTrip(Ꮡreq);
 
-        t.RoundTrip(Ꮡreq);
+    // Ensure the reader returns before we reset req.Body to prevent
+    // a data race on req.Body.
+    pw.Close();
+    ᐸꟷ(quitReadCh);
 
-        // Ensure the reader returns before we reset req.Body to prevent
-        // a data race on req.Body.
-        pw.Close();
-        ᐸꟷ(quitReadCh);
-
-        req.Body = save;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    req.Body = save;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 37669
 // Test that a cancellation doesn't result in a data race due to the writeLoop
 // goroutine being left running, if the caller mutates the processed Request
 // upon completion.
-public static void TestErrorWriteLoopRace(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            return;
-        }
-        t.Parallel();
-        for (nint i = 0; i < 1000; i++) {
-            var delay = ((time.Duration)(int64)mrand.Intn(5)) * time.Millisecond;
-            var (ctx, cancel) = context.WithTimeout(context.Background(), delay);
-            var cancelʗ1 = cancel;
-            defer(() => cancelʗ1(), ref ᒐ);
-
-            var r = bytes.NewBuffer(new slice<byte>(10000));
-            var (req, err) = NewRequestWithContext(ctx, MethodPost, httpExampleComˢ, new http_test_package.bytes_BufferжReader(r));
-            if (err != nil) {
-                t.Fatal(err);
-            }
-
-            testTransportRace(req);
-        }
+public static void TestErrorWriteLoopRace(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    t.Parallel();
+    for (nint i = 0; i < 1000; i++) {
+        var delay = ((time.Duration)(int64)mrand.Intn(5)) * time.Millisecond;
+        var (ctx, cancel) = context.WithTimeout(context.Background(), delay);
+        var cancelʗ1 = cancel;
+        defer(() => cancelʗ1(), ref ᒐ);
+
+        var r = bytes.NewBuffer(new slice<byte>(10000));
+        var (req, err) = NewRequestWithContext(ctx, MethodPost, httpExampleComˢ, new http_test_package.bytes_BufferжReader(r));
+        if (err != nil) {
+            t.Fatal(err);
+        }
+
+        testTransportRace(req);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 41600
 // Test that a new request which uses the connection of an active request
@@ -9135,7 +8495,7 @@ public static void TestCancelRequestWhenSharingConnection(ж<testing.T> t) {
 internal static partial void testCancelRequestWhenSharingConnection(ж<testing.T> t, testMode mode) {
     var reqc = new channel<channel<EmptyStruct>>(2);
     var reqcʗ1 = reqc;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testCancelRequestWhenSharingConnection.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
         var ch = new channel<EmptyStruct>(1);
         reqcʗ1.ᐸꟷ(ch);
         ᐸꟷ(ch);
@@ -9156,32 +8516,27 @@ internal static partial void testCancelRequestWhenSharingConnection(ж<testing.T
     var putidlecʗ1 = putidlec;
     var reqerrcʗ1 = reqerrc;
     var tsʗ1 = ts;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-                var putidlecʗ2 = putidlecʗ1;
-            var ctx = httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
-                PutIdleConn: (error _Δp0) => {
-                    // Signal that the idle conn has been returned to the pool,
-                    // and wait for the order to proceed.
-                    var ch = new channel<EmptyStruct>(0);
-                    putidlecʗ2.ᐸꟷ(ch);
-                    close(putidlecʗ2); // panic if PutIdleConn runs twice for some reason
-                    ᐸꟷ(ch);
-                }
-            )));
-            var (req, _) = NewRequestWithContext(ctx, getˢ2, tsʗ1.URL, default);
-            var (res, err) = clientʗ1.Do(req);
-            if (err != nil) {
-                reqerrcʗ1.ᐸꟷ(err);
-            } else {
-                res.Body.Close();
+    goǃ([GoFunc("testCancelRequestWhenSharingConnection.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+            var putidlecʗ2 = putidlecʗ1;
+        var ctx = httptrace.WithClientTrace(context.Background(), Ꮡ(new httptrace.ClientTrace(
+            PutIdleConn: [GoFunc("testCancelRequestWhenSharingConnection.func2.1")] (error _Δp0) => {
+                // Signal that the idle conn has been returned to the pool,
+                // and wait for the order to proceed.
+                var ch = new channel<EmptyStruct>(0);
+                putidlecʗ2.ᐸꟷ(ch);
+                close(putidlecʗ2); // panic if PutIdleConn runs twice for some reason
+                ᐸꟷ(ch);
             }
+        )));
+        var (req, _) = NewRequestWithContext(ctx, getˢ2, tsʗ1.URL, default);
+        var (res, err) = clientʗ1.Do(req);
+        if (err != nil) {
+            reqerrcʗ1.ᐸꟷ(err);
+        } else {
+            res.Body.Close();
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // Wait for the first request to receive a response and return the
     // connection to the idle pool.
@@ -9214,25 +8569,20 @@ internal static partial void testCancelRequestWhenSharingConnection(ж<testing.T
     var clientʗ2 = client;
     var idlecʗ1 = idlec;
     var tsʗ2 = ts;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            var (req, _) = NewRequestWithContext(cancelctxʗ1, getˢ2, tsʗ2.URL, default);
-            var (res, err) = clientʗ2.Do(req);
-            if (err == nil) {
-                res.Body.Close();
-            }
-            if (!errors.Is(err, context.Canceled)) {
-                t.Errorf("request 2: got err %v, want Canceled", err);
-            }
-
-            // Unblock the first request.
-            close(idlecʗ1);
+    goǃ([GoFunc("testCancelRequestWhenSharingConnection.func3")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var (req, _) = NewRequestWithContext(cancelctxʗ1, getˢ2, tsʗ2.URL, default);
+        var (res, err) = clientʗ2.Do(req);
+        if (err == nil) {
+            res.Body.Close();
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        if (!errors.Is(err, context.Canceled)) {
+            t.Errorf("request 2: got err %v, want Canceled", err);
+        }
+
+        // Unblock the first request.
+        close(idlecʗ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // Wait for the second request to arrive at the server, and then cancel
     // the request context.
@@ -9247,7 +8597,7 @@ internal static partial void testCancelRequestWhenSharingConnection(ж<testing.T
 
 public static void TestHandlerAbortRacesBodyRead(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testHandlerAbortRacesBodyRead(Δp0, Δp1)); }
 internal static partial void testHandlerAbortRacesBodyRead(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining)] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testHandlerAbortRacesBodyRead.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
         goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), io.Discard, req.Body);
         throw panic(ErrAbortHandler);
     }))).ts;
@@ -9256,23 +8606,18 @@ internal static partial void testHandlerAbortRacesBodyRead(ж<testing.T> t, test
     for (nint i = 0; i < 2; i++) {
         Ꮡwg.Add(1);
         var tsʗ1 = ts;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (nint j = 0; j < 10; j++) {
-                    const int64 reqLen = /* 6 * 1024 * 1024 */ 6291456;
-                    var (req, _) = NewRequest(postˢ, tsʗ1.URL, new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: ((neverEnding)(rune)'x'), N: reqLen))));
-                    req.ContentLength = reqLen;
-                    var (resp, _) = tsʗ1.Client().Transport.RoundTrip(req);
-                    if (resp != nil) {
-                        resp.Body.Close();
-                    }
+        goǃ([GoFunc("testHandlerAbortRacesBodyRead.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (nint j = 0; j < 10; j++) {
+                const int64 reqLen = /* 6 * 1024 * 1024 */ 6291456;
+                var (req, _) = NewRequest(postˢ, tsʗ1.URL, new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: ((neverEnding)(rune)'x'), N: reqLen))));
+                req.ContentLength = reqLen;
+                var (resp, _) = tsʗ1.Client().Transport.RoundTrip(req);
+                if (resp != nil) {
+                    resp.Body.Close();
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -9290,7 +8635,7 @@ internal static void testRequestSanitization(ж<testing.T> t, testMode mode) {
         // Remove this after updating x/net.
         t.Skip(httpsGoDevIssue60374Testˢ);
     }
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter rw, ж<Δhttp.Request> reqΔ1) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testRequestSanitization.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> reqΔ1) => {
         var (h, ok) = reqΔ1.Header[xEvilˢ, ꟷ]; if (ok) {
             t.Errorf("request has X-Evil header: %q", h);
         }
@@ -9322,7 +8667,7 @@ private static readonly @string passwordᶜᵇ = "@/?!"u8;
 internal static void testProxyAuthHeader(ж<testing.T> t, testMode mode) {
     @string username = usernameᶜ;
     @string password = passwordᶜ;
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testProxyAuthHeader.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
         // Copy the Proxy-Authorization header to a new Request,
         // since Request.BasicAuth only parses the Authorization header.
         Δhttp.Request r2 = default;
@@ -9339,8 +8684,10 @@ internal static void testProxyAuthHeader(ж<testing.T> t, testMode mode) {
         t.Fatal(err);
     }
     u.User = url.UserPassword(username, password);
-    t.Setenv(httpProxyˢ, u.String());
-    cst.tr.Proxy = ProxyURL(u);
+    var evalᴛ1 = u.String();
+    t.Setenv(httpProxyˢ, evalᴛ1);
+    var evalᴛ2 = ProxyURL(u);
+    cst.tr.Proxy = evalᴛ2;
     (var resp, err) = cst.c.Get(httpˢ4);
     if (err != nil) {
         t.Fatal(err);
@@ -9353,77 +8700,72 @@ internal static ref readonly @string http11200ContentLength3ˢ => ref http11200C
 private static readonly @string http11200ContentLength3ˢᵇ = "HTTP/1.1 200\r\nContent-Length: 3\r\n\r\nfoo"u8;
 
 // Issue 61708
-public static partial void TestTransportReqCancelerCleanupOnRequestBodyWriteError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ln = newLocalListener(t);
-        @string addr = ln.Addr().String();
+public static partial void TestTransportReqCancelerCleanupOnRequestBodyWriteError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ln = newLocalListener(t);
+    @string addr = ln.Addr().String();
 
-        var done = new channel<EmptyStruct>(0);
-        var doneʗ1 = done;
-        var lnʗ1 = ln;
-        goǃ(() => {
-            var (conn, errΔ1) = lnʗ1.Accept();
-            if (errΔ1 != nil) {
-                t.Errorf("ln.Accept: %v", errΔ1);
-                return;
-            }
-            // Start reading request before sending response to avoid
-            // "Unsolicited response received on idle HTTP channel" RoundTrip error.
-            var (_, errΔ2) = io.ReadFull(new http_test_package.net_ConnᴠReader(conn), new slice<byte>(1)); if (errΔ2 != nil) {
-                t.Errorf("conn.Read: %v", errΔ2);
-                return;
-            }
-            io.WriteString(new http_test_package.net_ConnᴠWriter(conn), http11200ContentLength3ˢ);
-            ᐸꟷ(doneʗ1);
-            conn.Close();
-        });
-
-        var didRead = new channel<bool>(0);
-        var didReadʗ1 = didRead;
-        http_internal_test_package.SetReadLoopBeforeNextReadHook(() => {
-            didReadʗ1.ᐸꟷ(true);
-        });
-        defer(http_internal_test_package.SetReadLoopBeforeNextReadHook, (Action)(default), ref ᒐ);
-
-        var tr = Ꮡ(new Transport());
-
-        // Send a request with a body guaranteed to fail on write.
-        var (req, err) = NewRequest(postˢ, "http://"u8 + addr, io.LimitReader((neverEnding)(rune)'x', (int64)1 << 30));
-        if (err != nil) {
-            t.Fatalf("NewRequest: %v", err);
+    var done = new channel<EmptyStruct>(0);
+    var doneʗ1 = done;
+    var lnʗ1 = ln;
+    goǃ([GoFunc("TestTransportReqCancelerCleanupOnRequestBodyWriteError.func1")] () => {
+        var (conn, errΔ1) = lnʗ1.Accept();
+        if (errΔ1 != nil) {
+            t.Errorf("ln.Accept: %v", errΔ1);
+            return;
         }
-
-        (var resp, err) = tr.RoundTrip(req);
-        if (err != nil) {
-            t.Fatalf("tr.RoundTrip: %v", err);
+        // Start reading request before sending response to avoid
+        // "Unsolicited response received on idle HTTP channel" RoundTrip error.
+        var (_, errΔ2) = io.ReadFull(new http_test_package.net_ConnᴠReader(conn), new slice<byte>(1)); if (errΔ2 != nil) {
+            t.Errorf("conn.Read: %v", errΔ2);
+            return;
         }
+        io.WriteString(new http_test_package.net_ConnᴠWriter(conn), http11200ContentLength3ˢ);
+        ᐸꟷ(doneʗ1);
+        conn.Close();
+    });
 
-        close(done);
+    var didRead = new channel<bool>(0);
+    var didReadʗ1 = didRead;
+    http_internal_test_package.SetReadLoopBeforeNextReadHook([GoFunc("TestTransportReqCancelerCleanupOnRequestBodyWriteError.func2")] () => {
+        didReadʗ1.ᐸꟷ(true);
+    });
+    defer(http_internal_test_package.SetReadLoopBeforeNextReadHook, (Action)(default), ref ᒐ);
 
-        // Before closing response body wait for readLoopDone goroutine
-        // to complete due to closed connection by writeLoop.
-        ᐸꟷ(didRead);
+    var tr = Ꮡ(new Transport());
 
-        resp.Body.Close();
-
-        // Verify no outstanding requests after readLoop/writeLoop
-        // goroutines shut down.
-        var trʗ1 = tr;
-        waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, (time.Duration d) => {
-            nint n = trʗ1.NumPendingRequestsForTesting();
-            if (n > 0) {
-                if (d > 0) {
-                    t.Logf("pending requests = %d after %v (want 0)", n, d);
-                }
-                return false;
-            }
-            return true;
-        });
+    // Send a request with a body guaranteed to fail on write.
+    var (req, err) = NewRequest(postˢ, "http://"u8 + addr, io.LimitReader((neverEnding)(rune)'x', (int64)1 << 30));
+    if (err != nil) {
+        t.Fatalf("NewRequest: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    (var resp, err) = tr.RoundTrip(req);
+    if (err != nil) {
+        t.Fatalf("tr.RoundTrip: %v", err);
+    }
+
+    close(done);
+
+    // Before closing response body wait for readLoopDone goroutine
+    // to complete due to closed connection by writeLoop.
+    ᐸꟷ(didRead);
+
+    resp.Body.Close();
+
+    // Verify no outstanding requests after readLoop/writeLoop
+    // goroutines shut down.
+    var trʗ1 = tr;
+    waitCondition(new http_test_package.testing_TжTB(t), 10 * time.Millisecond, [GoFunc("TestTransportReqCancelerCleanupOnRequestBodyWriteError.func3")] (time.Duration d) => {
+        nint n = trʗ1.NumPendingRequestsForTesting();
+        if (n > 0) {
+            if (d > 0) {
+                t.Logf("pending requests = %d after %v (want 0)", n, d);
+            }
+            return false;
+        }
+        return true;
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestValidateClientRequestTrailers(ж<testing.T> t) {
     run<TжTBRun>(t, (Δp0, Δp1) => testValidateClientRequestTrailers(Δp0, Δp1));
@@ -9438,7 +8780,7 @@ internal partial struct testValidateClientRequestTrailers_cases /*dyn*/ {
 }
 
 internal static void testValidateClientRequestTrailers(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testValidateClientRequestTrailers.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
         rw.Write(slice<byte>("Hello"u8));
     }))).ts;
 
@@ -9454,7 +8796,7 @@ internal static void testValidateClientRequestTrailers(ж<testing.T> t, testMode
         @string testName = fmt.Sprintf("%s%d"u8, mode, i);
         var cstʗ1 = cst;
         var ttʗ1 = tt;
-        t.Run(testName, (ж<testing.T> tΔ1) => {
+        t.Run(testName, [GoFunc("testValidateClientRequestTrailers.func2")] (ж<testing.T> tΔ1) => {
             var (req, err) = NewRequest(getˢ2, cstʗ1.URL, default);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -9508,21 +8850,21 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     var certpool = x509.NewCertPool();
     certpool.AddCert(leafCert);
 
-    foreach (var (_, vᴛ1) in range(slice<TestTransportServerProtocols_type>([new(
+    foreach (var (_, vᴛ1) in range(new TestTransportServerProtocols_type[]{new(
         name: "http default",
         scheme: "http",
         want: "HTTP/1.1"
     ), new(
         name: "https default",
         scheme: "https",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func1")] (ж<Δhttp.Transport> tr) => {
             // Transport default is HTTP/1.
         },
         want: "HTTP/1.1"
     ), new(
         name: "https transport protocols include HTTP2",
         scheme: "https",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func2")] (ж<Δhttp.Transport> tr) => {
             // Server default is to support HTTP/2, so if the Transport enables
             // HTTP/2 we get it.
             tr.Protocols = Ꮡ(new Protocols());
@@ -9533,7 +8875,7 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "https transport protocols only include HTTP1",
         scheme: "https",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func3")] (ж<Δhttp.Transport> tr) => {
             // Explicitly enable only HTTP/1.
             tr.Protocols = Ꮡ(new Protocols());
             tr.Protocols.SetHTTP1(true);
@@ -9542,7 +8884,7 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "https transport ForceAttemptHTTP2",
         scheme: "https",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func4")] (ж<Δhttp.Transport> tr) => {
             // Pre-Protocols-field way of enabling HTTP/2.
             tr.ForceAttemptHTTP2 = true;
         },
@@ -9550,7 +8892,7 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "https transport protocols override TLSNextProto",
         scheme: "https",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func5")] (ж<Δhttp.Transport> tr) => {
             // Setting TLSNextProto to an empty map is the historical way
             // of disabling HTTP/2. Explicitly enabling HTTP2 in the Protocols
             // field takes precedence.
@@ -9563,7 +8905,7 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "https server disables HTTP2 with TLSNextProto",
         scheme: "https",
-        server: (ж<Δhttp.Server> srv) => {
+        server: [GoFunc("TestTransportServerProtocols.func6")] (ж<Δhttp.Server> srv) => {
             // Disable HTTP/2 on the server with TLSNextProto,
             // use default Protocols value.
             srv.TLSNextProto = new map<@string, Action<ж<Δhttp.Server>, ж<tls.Conn>, Δhttp.Handler>>{};
@@ -9572,7 +8914,7 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "https server Protocols overrides empty TLSNextProto",
         scheme: "https",
-        server: (ж<Δhttp.Server> srv) => {
+        server: [GoFunc("TestTransportServerProtocols.func7")] (ж<Δhttp.Server> srv) => {
             // Explicitly enabling HTTP2 in the Protocols field takes precedence
             // over setting an empty TLSNextProto.
             srv.Protocols = Ꮡ(new Protocols());
@@ -9584,7 +8926,7 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "https server protocols only include HTTP1",
         scheme: "https",
-        server: (ж<Δhttp.Server> srv) => {
+        server: [GoFunc("TestTransportServerProtocols.func8")] (ж<Δhttp.Server> srv) => {
             srv.Protocols = Ꮡ(new Protocols());
             srv.Protocols.SetHTTP1(true);
         },
@@ -9592,7 +8934,7 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "https server protocols include HTTP2",
         scheme: "https",
-        server: (ж<Δhttp.Server> srv) => {
+        server: [GoFunc("TestTransportServerProtocols.func9")] (ж<Δhttp.Server> srv) => {
             srv.Protocols = Ꮡ(new Protocols());
             srv.Protocols.SetHTTP1(true);
             srv.Protocols.SetHTTP2(true);
@@ -9601,10 +8943,10 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "GODEBUG disables HTTP2 client",
         scheme: "https",
-        setup: (ж<testing.T> tΔ1) => {
+        setup: [GoFunc("TestTransportServerProtocols.func10")] (ж<testing.T> tΔ1) => {
             tΔ1.Setenv(godebugˢ, http2client0ˢ);
         },
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func11")] (ж<Δhttp.Transport> tr) => {
             // Server default is to support HTTP/2, so if the Transport enables
             // HTTP/2 we get it.
             tr.Protocols = Ꮡ(new Protocols());
@@ -9615,10 +8957,10 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "GODEBUG disables HTTP2 server",
         scheme: "https",
-        setup: (ж<testing.T> tΔ2) => {
+        setup: [GoFunc("TestTransportServerProtocols.func12")] (ж<testing.T> tΔ2) => {
             tΔ2.Setenv(godebugˢ, http2server0ˢ);
         },
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func13")] (ж<Δhttp.Transport> tr) => {
             // Server default is to support HTTP/2, so if the Transport enables
             // HTTP/2 we get it.
             tr.Protocols = Ꮡ(new Protocols());
@@ -9629,11 +8971,11 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "unencrypted HTTP2 with prior knowledge",
         scheme: "http",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func14")] (ж<Δhttp.Transport> tr) => {
             tr.Protocols = Ꮡ(new Protocols());
             tr.Protocols.SetUnencryptedHTTP2(true);
         },
-        server: (ж<Δhttp.Server> srv) => {
+        server: [GoFunc("TestTransportServerProtocols.func15")] (ж<Δhttp.Server> srv) => {
             srv.Protocols = Ꮡ(new Protocols());
             srv.Protocols.SetHTTP1(true);
             srv.Protocols.SetUnencryptedHTTP2(true);
@@ -9642,11 +8984,11 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "unencrypted HTTP2 only on server",
         scheme: "http",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func16")] (ж<Δhttp.Transport> tr) => {
             tr.Protocols = Ꮡ(new Protocols());
             tr.Protocols.SetUnencryptedHTTP2(true);
         },
-        server: (ж<Δhttp.Server> srv) => {
+        server: [GoFunc("TestTransportServerProtocols.func17")] (ж<Δhttp.Server> srv) => {
             srv.Protocols = Ꮡ(new Protocols());
             srv.Protocols.SetUnencryptedHTTP2(true);
         },
@@ -9654,11 +8996,11 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "unencrypted HTTP2 with no server support",
         scheme: "http",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func18")] (ж<Δhttp.Transport> tr) => {
             tr.Protocols = Ꮡ(new Protocols());
             tr.Protocols.SetUnencryptedHTTP2(true);
         },
-        server: (ж<Δhttp.Server> srv) => {
+        server: [GoFunc("TestTransportServerProtocols.func19")] (ж<Δhttp.Server> srv) => {
             srv.Protocols = Ꮡ(new Protocols());
             srv.Protocols.SetHTTP1(true);
         },
@@ -9666,11 +9008,11 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "HTTP1 with no server support",
         scheme: "http",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func20")] (ж<Δhttp.Transport> tr) => {
             tr.Protocols = Ꮡ(new Protocols());
             tr.Protocols.SetHTTP1(true);
         },
-        server: (ж<Δhttp.Server> srv) => {
+        server: [GoFunc("TestTransportServerProtocols.func21")] (ж<Δhttp.Server> srv) => {
             srv.Protocols = Ꮡ(new Protocols());
             srv.Protocols.SetUnencryptedHTTP2(true);
         },
@@ -9678,31 +9020,31 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
     ), new(
         name: "HTTPS1 with no server support",
         scheme: "https",
-        transport: (ж<Δhttp.Transport> tr) => {
+        transport: [GoFunc("TestTransportServerProtocols.func22")] (ж<Δhttp.Transport> tr) => {
             tr.Protocols = Ꮡ(new Protocols());
             tr.Protocols.SetHTTP1(true);
         },
-        server: (ж<Δhttp.Server> srv) => {
+        server: [GoFunc("TestTransportServerProtocols.func23")] (ж<Δhttp.Server> srv) => {
             srv.Protocols = Ꮡ(new Protocols());
             srv.Protocols.SetHTTP2(true);
         },
         want: "error"
     )
-    ]))) {
+    }.slice())) {
         ref var test = ref heap(new TestTransportServerProtocols_type(), out var Ꮡtest);
         test = vᴛ1;
 
         var certʗ1 = cert;
         var certpoolʗ1 = certpool;
         var testʗ1 = test;
-        t.Run(test.name, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ3) => {
+        t.Run(test.name, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestTransportServerProtocols.func24")] (ж<testing.T> tΔ3) => {
             // We don't use httptest here because it makes its own decisions
             // about how to enable/disable HTTP/2.
             var srv = Ꮡ(new Server(
                 TLSConfig: Ꮡ(new tls.Config(
                     Certificates: [certʗ1]
                 )),
-                Handler: new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+                Handler: new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("TestTransportServerProtocols.func24.1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
                     w.Header().Set(xProtoˢ, req.Proto);
                 }))
             ));
@@ -9732,21 +9074,23 @@ public static void TestTransportServerProtocols(ж<testing.T> t) {
             var srvʗ1 = srv;
             var srvcʗ1 = srvc;
             var testʗ2 = testʗ1;
-            goǃ(() => {
+            goǃ([GoFunc("TestTransportServerProtocols.func24.2")] () => {
                 var exprᴛ1 = testʗ2.scheme;
                 switch (ᐧ) {
                 case {} when exprᴛ1 == "http"u8: {
-                    srvcʗ1.ᐸꟷ(srvʗ1.Serve(listenerʗ1));
+                    var evalᴛ1 = srvʗ1.Serve(listenerʗ1);
+                    srvcʗ1.ᐸꟷ(evalᴛ1);
                     break;
                 }
                 case {} when exprᴛ1 == "https"u8: {
-                    srvcʗ1.ᐸꟷ(srvʗ1.ServeTLS(listenerʗ1, ""u8, ""u8));
+                    var evalᴛ2 = srvʗ1.ServeTLS(listenerʗ1, ""u8, ""u8);
+                    srvcʗ1.ᐸꟷ(evalᴛ2);
                     break;
                 }}
             });
             var srvʗ2 = srv;
             var srvcʗ2 = srvc;
-            tΔ3.Cleanup(() => {
+            tΔ3.Cleanup([GoFunc("TestTransportServerProtocols.func24.3")] () => {
                 srvʗ2.Close();
                 ᐸꟷ(srvcʗ2);
             });
@@ -9772,45 +9116,35 @@ public static void TestIssue61474(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object testIsTooLargeˢ = (@string)"test is too large"u8;
 
-internal static void testIssue61474(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            return;
-        }
-
-        // This test reliably exercises the condition causing #61474,
-        // but requires many iterations to do so.
-        // Keep the test around for now, but don't run it by default.
-        t.Skip(testIsTooLargeˢ);
-
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
-        })), (ж<Δhttp.Transport> tr) => {
-            tr.MaxConnsPerHost = 1;
-        });
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        defer(Ꮡwg.Wait, ref ᒐ);
-        foreach (var _ᴛ1 in range(100000)) {
-            var cstʗ1 = cst;
-            Ꮡwg.Go(() => {
-                GoFrame ᒐ = default;
-                try {
-                    var (ctx, cancel) = context.WithTimeout(t.Context(), 1 * time.Millisecond);
-                    var cancelʗ1 = cancel;
-                    defer(() => cancelʗ1(), ref ᒐ);
-                    var (req, _) = NewRequestWithContext(ctx, getˢ2, cstʗ1.ts.URL, default);
-                    var (resp, err) = cstʗ1.c.Do(req);
-                    if (err == nil) {
-                        resp.Body.Close();
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
+internal static void testIssue61474(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // This test reliably exercises the condition causing #61474,
+    // but requires many iterations to do so.
+    // Keep the test around for now, but don't run it by default.
+    t.Skip(testIsTooLargeˢ);
+
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testIssue61474.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
+    })), [GoFunc("testIssue61474.func2")] (ж<Δhttp.Transport> tr) => {
+        tr.MaxConnsPerHost = 1;
+    });
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    defer(Ꮡwg.Wait, ref ᒐ);
+    foreach (var _ᴛ1 in range(100000)) {
+        var cstʗ1 = cst;
+        Ꮡwg.Go([GoFunc("testIssue61474.func3")] () => { GoFrame ᒐ = default; try {
+            var (ctx, cancel) = context.WithTimeout(t.Context(), 1 * time.Millisecond);
+            var cancelʗ1 = cancel;
+            defer(() => cancelʗ1(), ref ᒐ);
+            var (req, _) = NewRequestWithContext(ctx, getˢ2, cstʗ1.ts.URL, default);
+            var (resp, err) = cstʗ1.c.Do(req);
+            if (err == nil) {
+                resp.Body.Close();
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end http_test_package

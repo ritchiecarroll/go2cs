@@ -12,6 +12,9 @@ global using static global::go.math.rand_internal_test_package;
 
 using go;
 using static global::go.math.rand_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -37,7 +40,7 @@ using static global::go.math.rand_test_package;
 
 // The go statements whose goroutine the converter proved cannot recurse, by the file, line and column of
 // their goǃ call: go2cs-gen starts each on golib's bounded stack reservation rather than the Go-scale default.
-[assembly: GoBoundedGoroutine("default_test.cs", 180, 5, 5)]
+[assembly: GoBoundedGoroutine("default_test.cs", 160, 5, 5)]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -48,13 +51,15 @@ using static global::go.math.rand_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("math/rand/auto_test.go", "auto_test.cs", "AAsg2LKC7oKCgoKCgoI=")]
-[assembly: GoPositionMap("math/rand/default_test.go", "default_test.cs", "AB4oyIKmgoKCppSSgoKCgoKClIKClIIABRTCgoKmgoKmggAKFqaCgqKCoqSCgrKCouiCgrKCovqCgoKigqKkgoKygqLWtpKCpoKCgpQ=", "37-52:1;88-91:1;95-98:2;104-107:3;115-118:4;122-125:5;131-134:6")]
-[assembly: GoPositionMap("math/rand/race_test.go", "race_test.cs", "AAwewpiCgoKCooKCgoKCgoKCgoKCgoKClIKClLTE", "24-47:1")]
-[assembly: GoPositionMap("math/rand/rand_test.go", "rand_test.cs", "AB02wgAMEoKCgpSmuMKCgoKUgoKClMaCgpKCgpSCgqaCgoKCgriCgoKCgoKClJQAAxCygoKClKamgoKmpqaqkoK4goKCgoKUgoKCgoIABhaygoKClKamgpSCgqampqqSgriCgoKCggAFFPKCvIKClIKCgoKCgoKCgoKCgpSmwoK8goKUgoKCgoKCgoKCgoKClKyygoKUlIKCpqyygoKUlIKCpqaCgoCCpICCpICCyIKCgIKkgIKkgIIACgiCpNqU1pS4gqaCgoKCyoKCgoKClIKo/KaCgqamgqaCgsqCgoKCgpSCuIKCgoKClIKCgoKUgriCgoKCgpSCgoKClIK4lIKSgM7EgoKCgsqCgoKClPiSgoKClJKkgoK4ggANEoKUkJK4stqCgpSChJKCgqaCgoKClIK4goKCgoIAEw6mgoKCgoKCgsqCgoKCgoKCpoKCgoKCgs6ygriCgoLKooKCuKKCgriigoK4ooKCuKKCgriigoK4ooKCuKKCgriigoKCgpSQzMKCgoKC3KKCgoKCuKKCgoKCuKKCgoKCuIKCgoKCooKCtKQ=", "456-456:1;491-555:1;504-504:1.1;505-505:1.2;506-506:1.3;507-514:1.4;512-512:1.4.1;518-553:1.5;562-571:1;574-583:2;584-592:3;604-608:1;674-674:1;683-687:1;723-728:1")]
+[assembly: GoPositionMap("math/rand/default_test.go", "default_test.cs", "AB4oyIKmgoKCppSSgoKCgpKClIKClIIABRTCgoKmgoKmggAKFqaCgoKCgpSCgpKCktiCgpKCkuqSgoKCgoKUgoKSgpLGtpKCpoKCgpQ=", "37-52:1;88-91:1;95-98:2;104-107:3;115-118:4;122-125:5;131-134:6")]
+[assembly: GoPositionMap("math/rand/race_test.go", "race_test.cs", "AAweopiCgoKCgoKCgoKCgoKCgoKCgoKClIKClJSU", "24-47:1")]
+[assembly: GoPositionMap("math/rand/rand_test.go", "rand_test.cs", "ABw2wgAMEoKCgpSmmMKCgoKUgoKClKaCgoKCgpSCgqaCgoKCgriCgoKCgoKClJQAAxCygoKClKamgoKmpqaqkoK4goKCgoKUgoKCgoIABhaygoKClKamgpSCgqampqqSgriCgoKCggAFFPKCvIKClIKCgoKCgoKCgoKCgpSmwoK8goKUgoKCgoKCgoKCgoKClKyygoKUlIKCpqyygoKUlIKCpqaCgoCCpICCpICCyIKCgIKkgIKkgIIACgiCpNqU1pS4gqaCgoKCyoKCgoKClIKo/KaCgqamgqaCgsqCgoKCgpSCuIKCgoKClIKCgoKUgriCgoKCgpSCgoKClIK4lIKSgM7EgoKCgsqCgoKClPiSgoKClJKkgoK4ggANEoKUkJK4stqCgpSChJKCgqaCgoKClIK4goKCgoIAEw6mgoKCgoKCgsqCgoKCgoKCpoKCgoKCgs6ygriCgoLKooKCuKKCgriigoK4ooKCuKKCgriigoK4ooKCuKKCgriigoKCgpSQzMKCgoKC3KKCgoKCuKKCgoKCuKKCgoKCuIKCgoKCgoKClJQ=", "456-456:1;491-555:1;504-504:1.1;505-505:1.2;506-506:1.3;507-514:1.4;512-512:1.4.1;518-553:1.5;562-571:1;574-583:2;584-592:3;604-608:1;674-674:1;683-687:1;723-728:1")]
 [assembly: GoPositionMap("math/rand/regress_test.go", "regress_test.cs", "ABYs1KKCgoKClIKCgoKUgoKCgoKUgoKCgoKClLaCgpSCgoKClIKUtra2goK2gqaCgoKUgpSCgoKUgoKUlJSCgpSCpqaCuA==")]
 // </GoSourcePositionMaps>
 
 namespace go.math;
+
+using static global::go.math.rand_test_package;
 
 [GoPackage("rand_test")]
 public static partial class rand_test_package
@@ -111,5 +116,15 @@ public static partial class rand_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(rand_test_package.statsResults)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rand_testᴛstatsResults;
+[GoMethodHost(typeof(rand_test_package.statsResults)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rand_testᴛstatsResults;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class rand_testᴛstatsResults {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error checkSimilarDistribution(this ref statsResults sr, ж<statsResults> Ꮡexpected) => rand_test_package.checkSimilarDistribution⁔(ref sr, Ꮡexpected);
+}
+// </MethodForwarders>

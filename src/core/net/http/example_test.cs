@@ -16,7 +16,6 @@ using global::go.net;
 using global::go.os;
 using net = net_package;
 using static global::go.net.http_internal_test_package;
-using static http_test_package;
 
 partial class http_test_package {
 
@@ -29,35 +28,30 @@ internal static ref readonly @string nowWeReSpeakingRawTcpSayˢ => ref nowWeReSp
 private static readonly @string nowWeReSpeakingRawTcpSayˢᵇ = "Now we're speaking raw TCP. Say hi: "u8;
 
 public static void ExampleHijacker() {
-    Δhttp.HandleFunc(hijackˢ, (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        GoFrame ᒐ = default;
-        try {
-            var (hj, ok) = w._<Δhttp.Hijacker>(ᐧ);
-            if (!ok) {
-                Δhttp.Error(w, webserverDoesnTSupportˢ, Δhttp.StatusInternalServerError);
-                return;
-            }
-            var (conn, bufrw, err) = hj.Hijack();
-            if (err != nil) {
-                Δhttp.Error(w, err.Error(), Δhttp.StatusInternalServerError);
-                return;
-            }
-            // Don't forget to close the connection:
-            var connʗ1 = conn;
-            defer(() => connʗ1.Close(), ref ᒐ);
-            bufrw.Value.Writer.Value.WriteString(nowWeReSpeakingRawTcpSayˢ);
-            bufrw.Value.Writer.Value.Flush();
-            (var s, err) = bufrw.Value.Reader.Value.ReadString((byte)'\n');
-            if (err != nil) {
-                log.Printf("error reading string: %v", err);
-                return;
-            }
-            fmt.Fprintf(new http_test_package.bufio_ReadWriterжWriter(bufrw), "You said: %q\nBye.\n"u8, s);
-            bufrw.Value.Writer.Value.Flush();
+    Δhttp.HandleFunc(hijackˢ, [GoFunc("ExampleHijacker.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
+        var (hj, ok) = w._<Δhttp.Hijacker>(ᐧ);
+        if (!ok) {
+            Δhttp.Error(w, webserverDoesnTSupportˢ, Δhttp.StatusInternalServerError);
+            return;
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        var (conn, bufrw, err) = hj.Hijack();
+        if (err != nil) {
+            Δhttp.Error(w, err.Error(), Δhttp.StatusInternalServerError);
+            return;
+        }
+        // Don't forget to close the connection:
+        var connʗ1 = conn;
+        defer(() => connʗ1.Close(), ref ᒐ);
+        bufrw.Value.Writer.Value.WriteString(nowWeReSpeakingRawTcpSayˢ);
+        bufrw.Value.Writer.Value.Flush();
+        (var s, err) = bufrw.Value.Reader.Value.ReadString((byte)'\n');
+        if (err != nil) {
+            log.Printf("error reading string: %v", err);
+            return;
+        }
+        fmt.Fprintf(new http_test_package.bufio_ReadWriterжWriter(bufrw), "You said: %q\nBye.\n"u8, s);
+        bufrw.Value.Writer.Value.Flush();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -112,11 +106,7 @@ public static void ExampleStripPrefix() {
 partial struct apiHandler {
 }
 
-} partial class http_testᴛapiHandler {
-
-internal static void ServeHTTP(this apiHandler _Δp0, Δhttp.ResponseWriter _Δp1, ж<Δhttp.Request> _Δp2) { }
-
-} partial class http_test_package {
+internal static void ServeHTTP⁔(/*this*/ apiHandler _Δp0, Δhttp.ResponseWriter _Δp1, ж<Δhttp.Request> _Δp2) { }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string apiˢ => ref apiˢᵇ;
@@ -125,7 +115,7 @@ private static readonly @string apiˢᵇ = "/api/"u8;
 public static void ExampleServeMux_Handle() {
     var mux = Δhttp.NewServeMux();
     mux.Handle(apiˢ, new apiHandler());
-    mux.HandleFunc("/", (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+    mux.HandleFunc("/", [GoFunc("ExampleServeMux_Handle.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
         // The "/" pattern matches everything, so we need to check
         // that we're at the root here.
         if (req.URL.Path != "/"u8) {
@@ -162,7 +152,7 @@ private static readonly @string value3ˢᵇ = "value 3"u8;
 // after the HTTP response, instead of before.
 public static void ExampleResponseWriter_trailers() {
     var mux = Δhttp.NewServeMux();
-    mux.HandleFunc(sendstrailersˢ, (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+    mux.HandleFunc(sendstrailersˢ, [GoFunc("ExampleResponseWriter_trailers.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
         // Before any call to WriteHeader or Write, declare
         // the trailers you will set during the HTTP
         // response. These three headers are actually sent in
@@ -185,7 +175,7 @@ public static partial void ExampleServer_Shutdown() {
 
     var idleConnsClosed = new channel<EmptyStruct>(0);
     var idleConnsClosedʗ1 = idleConnsClosed;
-    goǃ(() => {
+    goǃ([GoFunc("ExampleServer_Shutdown.func1")] () => {
         var sigint = new channel<os.Signal>(1);
         signal.Notify(sigint.AsSendOnly(), os.Interrupt);
         ᐸꟷ(sigint);
@@ -217,7 +207,7 @@ internal static ref readonly @string keyPemˢ => ref keyPemˢᵇ;
 private static readonly @string keyPemˢᵇ = "key.pem"u8;
 
 public static void ExampleListenAndServeTLS() {
-    Δhttp.HandleFunc("/", (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+    Δhttp.HandleFunc("/", [GoFunc("ExampleListenAndServeTLS.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
         io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloTlsˢ);
     });
 
@@ -236,7 +226,7 @@ private static readonly @string helloˢ4ᵇ = "/hello"u8;
 public static void ExampleListenAndServe() {
     // Hello world, the web server
 
-    var helloHandler = (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+    var helloHandler = [GoFunc("ExampleListenAndServe.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
         io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloWorldˢ2);
     };
 
@@ -253,10 +243,10 @@ internal static ref readonly @string endpointˢ => ref endpointˢᵇ;
 private static readonly @string endpointˢᵇ = "/endpoint"u8;
 
 public static void ExampleHandleFunc() {
-    var h1 = (Δhttp.ResponseWriter w, ж<Δhttp.Request> _) => {
+    var h1 = [GoFunc("ExampleHandleFunc.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> _) => {
         io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloFromAHandleFunc1ˢ);
     };
-    var h2 = (Δhttp.ResponseWriter w, ж<Δhttp.Request> _) => {
+    var h2 = [GoFunc("ExampleHandleFunc.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> _) => {
         io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloFromAHandleFunc2ˢ);
     };
 
@@ -270,7 +260,7 @@ public static void ExampleHandleFunc() {
 internal static readonly object thisIsThePeopleHandlerˢ = (@string)"This is the people handler."u8;
 
 internal static Δhttp.Handler newPeopleHandler() {
-    return new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    return new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("newPeopleHandler.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         fmt.Fprintln(new http_test_package.http_ResponseWriterᴠWriter(w), thisIsThePeopleHandlerˢ);
     }));
 }
@@ -328,7 +318,7 @@ private static readonly @string requestAllowedˢᵇ = "request allowed\n"u8;
 public static void ExampleCrossOriginProtection() {
     var mux = Δhttp.NewServeMux();
 
-    mux.HandleFunc(helloˢ4, (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+    mux.HandleFunc(helloˢ4, [GoFunc("ExampleCrossOriginProtection.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
         io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), requestAllowedˢ);
     });
 

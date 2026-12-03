@@ -72,7 +72,8 @@ public static void TestHashPrefixes(ж<testing.T> t) {
             t.Fatal(err);
         }
         want = want.slice(0, len(want) - h.Size());
-        var got = hashPrefixes[h.String()];
+        var evalᴛ1 = h.String();
+        var got = hashPrefixes[evalᴛ1];
         if (!bytes.Equal(got, want)) {
             t.Errorf("%s: got %x, want %x", h, got, want);
         }

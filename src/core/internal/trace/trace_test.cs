@@ -40,7 +40,7 @@ internal partial struct TestTraceAnnotations_evDesc /*dyn*/ {
 }
 
 public static void TestTraceAnnotations(ж<testing.T> t) {
-    testTraceProg(t, annotationsGoˢ, (ж<testing.T> tΔ1, slice<byte> tb, slice<byte> _Δp2, @string _Δp3) => {
+    testTraceProg(t, annotationsGoˢ, [GoFunc("TestTraceAnnotations.func1")] (ж<testing.T> tΔ1, slice<byte> tb, slice<byte> _Δp2, @string _Δp3) => {
         var want = slice<TestTraceAnnotations_evDesc>([
             new(Δtrace.EventTaskBegin, (Δtrace.TaskID)1, ["task0"]),
             new(Δtrace.EventRegionBegin, (Δtrace.TaskID)1, ["region0"]),
@@ -130,7 +130,7 @@ private static readonly @string cpuProfileGoˢᵇ = "cpu-profile.go"u8;
 internal static readonly object cpuProfileDidNotIncludeˢ = (@string)"CPU profile did not include any samples while tracing was active"u8;
 
 public static void TestTraceCPUProfile(ж<testing.T> t) {
-    testTraceProg(t, cpuProfileGoˢ, (ж<testing.T> tΔ1, slice<byte> tb, slice<byte> stderr, @string _Δp3) => {
+    testTraceProg(t, cpuProfileGoˢ, [GoFunc("TestTraceCPUProfile.func1")] (ж<testing.T> tΔ1, slice<byte> tb, slice<byte> stderr, @string _Δp3) => {
         // Parse stderr which has a CPU profile summary, if everything went well.
         // (If it didn't, we shouldn't even make it here.)
         var scanner = bufio.NewScanner(new trace_test_package.bytes_ReaderжReader(bytes.NewReader(stderr)));
@@ -182,13 +182,20 @@ public static void TestTraceCPUProfile(ж<testing.T> t) {
                 totalTraceSamples++;
                 if (hogRegion != nil && ev.Goroutine() == hogRegion.Goroutine()) {
                     traceSamples++;
-                    slice<@string> fns = default;
-                    foreach (var frame in range<Δtrace.StackFrame>(ev.Stack().Frames().Invoke)) {
+                    ref var fns = ref heap<slice<@string>>(out var Ꮡfns);
+                    // for frame := range ev.Stack().Frames()
+                    var seqᴛ1 = ev.Stack().Frames();
+                    var rangeᴛ1 = new golib.RangeFuncState();
+                    seqᴛ1([GoFunc("TestTraceCPUProfile.func1-range1")] (Δtrace.StackFrame frame) => {
+                        rangeᴛ1.Enter();
                         if (frame.Func != "runtime.goexit"u8) {
-                            fns = append(fns, fmt.Sprintf("%s:%d"u8, frame.Func, frame.Line));
+                            var evalᴛ1 = fmt.Sprintf("%s:%d"u8, frame.Func, frame.Line);
+                            Ꮡfns.ValueSlot = append(Ꮡfns.ValueSlot, evalᴛ1);
                         }
-                    }
-                    @string stack = strings.Join(fns, "|");
+                        return rangeᴛ1.Continue();
+                    });
+                    rangeᴛ1.Exit();
+                    @string stack = strings.Join(Ꮡfns.ValueSlot, "|");
                     traceStacks[stack]++;
                 }
             }
@@ -249,7 +256,7 @@ private static readonly @string futileWakeupGoˢᵇ = "futile-wakeup.go"u8;
 internal static readonly object didNotSeeAGoroutineInAˢ = (@string)"did not see a goroutine in a the region 'special'"u8;
 
 public static void TestTraceFutileWakeup(ж<testing.T> t) {
-    testTraceProg(t, futileWakeupGoˢ, (ж<testing.T> tΔ1, slice<byte> tb, slice<byte> _Δp2, @string _Δp3) => {
+    testTraceProg(t, futileWakeupGoˢ, [GoFunc("TestTraceFutileWakeup.func1")] (ж<testing.T> tΔ1, slice<byte> tb, slice<byte> _Δp2, @string _Δp3) => {
         // Check to make sure that no goroutine in the "special" trace region
         // ends up blocking, unblocking, then immediately blocking again.
         //
@@ -382,7 +389,7 @@ internal partial struct TestTraceStacks_evDesc /*dyn*/ {
 }
 
 public static void TestTraceStacks(ж<testing.T> t) {
-    testTraceProg(t, stacksGoˢ, (ж<testing.T> tΔ1, slice<byte> tb, slice<byte> _, @string godebug) => {
+    testTraceProg(t, stacksGoˢ, [GoFunc("TestTraceStacks.func1")] (ж<testing.T> tΔ1, slice<byte> tb, slice<byte> _, @string godebug) => {
         // mainLine is the line number of `func main()` in testprog/stacks.go.
         UntypedInt mainLine = 21;
         var want = slice<TestTraceStacks_evDesc>([
@@ -515,7 +522,7 @@ public static void TestTraceStacks(ж<testing.T> t) {
                 want[len(want) - 1].frames = appendꓸꓸꓸ(slice<TestTraceStacks_frame>([new("syscall.syscall", 0)]), want[len(want) - 1].frames);
             }
         }
-        bool stackMatches(Δtrace.Stack stk, slice<TestTraceStacks_frame> frames) {
+        [GoFunc("TestTraceStacks.func1.1")] bool stackMatches(Δtrace.Stack stk, slice<TestTraceStacks_frame> frames) {
             foreach (var (i, f) in range(slices.Collect(stk.Frames()))) {
                 if (f.Func != frames[i].fn) {
                     return false;
@@ -642,7 +649,7 @@ public static void TestTraceIterPull(ж<testing.T> t) {
 
 internal static void checkReaderDeterminism(ж<testing.T> t, slice<byte> tb, slice<byte> _Δp2, @string _Δp3) {
     var tbʗ1 = tb;
-    slice<Δtrace.Event> events() {
+    [GoFunc("checkReaderDeterminism.func1")] slice<Δtrace.Event> events() {
         slice<Δtrace.Event> evs = default;
 
         var (r, err) = Δtrace.NewReader(new trace_test_package.bytes_ReaderжReader(bytes.NewReader(tbʗ1)));
@@ -728,7 +735,7 @@ internal static void testTraceProg(ж<testing.T> t, @string progName, Action<ж<
 
     @string testPath = filepath.Join(testdataTestprogˢ, progName);
     @string testName = progName;
-    void runTest(ж<testing.T> tΔ1, bool stress, @string extraGODEBUG) {
+    [GoFunc("testTraceProg.func1")] void runTest(ж<testing.T> tΔ1, bool stress, @string extraGODEBUG) {
         // Build the program.
         var (binFile, err) = os.CreateTemp(""u8, progName);
         if (err != nil) {
@@ -736,7 +743,7 @@ internal static void testTraceProg(ж<testing.T> t, @string progName, Action<ж<
         }
         @string bin = binFile.Name();
         binFile.Close();
-        tΔ1.Cleanup(() => {
+        tΔ1.Cleanup([GoFunc("testTraceProg.func1.1")] () => {
             os.Remove(bin);
         });
         var buildCmd = testenv.CommandContext(new trace_test_package.testing_TжTB(tΔ1), tΔ1.Context(), testenv.GoToolPath(new trace_test_package.testing_TжTB(tΔ1)), buildˢ, "-o", bin);
@@ -804,35 +811,36 @@ internal static void testTraceProg(ж<testing.T> t, @string progName, Action<ж<
 
         // Dump some more information on failure.
         if (tΔ1.Failed() || dumpTraces.Value) {
-            @string suffix(bool stressΔ1) {
+            [GoFunc("testTraceProg.func1.2")] @string suffix(bool stressΔ1) {
                 if (stressΔ1) {
                     return stressˢ;
                 }
                 return defaultˢ;
             }
-            testtrace.Dump(tΔ1, fmt.Sprintf("%s.%s"u8, testName, suffix(stress)), tb, dumpTraces.Value);
+            var evalᴛ1 = suffix(stress);
+            testtrace.Dump(tΔ1, fmt.Sprintf("%s.%s"u8, testName, evalᴛ1), tb, dumpTraces.Value);
         }
     }
     var runTestʗ1 = runTest;
-    t.Run(defaultˢ2, (ж<testing.T> tΔ2) => {
+    t.Run(defaultˢ2, [GoFunc("testTraceProg.func2")] (ж<testing.T> tΔ2) => {
         runTestʗ1(tΔ2, false, ""u8);
     });
     var runTestʗ2 = runTest;
-    t.Run(asyncPreemptOffˢ, (ж<testing.T> tΔ3) => {
+    t.Run(asyncPreemptOffˢ, [GoFunc("testTraceProg.func3")] (ж<testing.T> tΔ3) => {
         if (testing.Short() && Δruntime.NumCPU() < 2) {
             tΔ3.Skip(skippingTraceAsyncˢ);
         }
         runTestʗ2(tΔ3, false, asyncpreemptoff1ˢ);
     });
     var runTestʗ3 = runTest;
-    t.Run(stressˢ2, (ж<testing.T> tΔ4) => {
+    t.Run(stressˢ2, [GoFunc("testTraceProg.func4")] (ж<testing.T> tΔ4) => {
         if (testing.Short()) {
             tΔ4.Skip(skippingTraceStressTestsˢ);
         }
         runTestʗ3(tΔ4, true, ""u8);
     });
     var runTestʗ4 = runTest;
-    t.Run(allocFreeˢ, (ж<testing.T> tΔ5) => {
+    t.Run(allocFreeˢ, [GoFunc("testTraceProg.func5")] (ж<testing.T> tΔ5) => {
         if (!allocFree.Value) {
             tΔ5.Skip(skippingTraceAllocFreeˢ);
         }

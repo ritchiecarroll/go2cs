@@ -134,8 +134,7 @@ public static void BenchmarkConstantTimeSelect(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     nint x = (nint)benchmarkGlobal;
-    nint y = default;
-    nint z = default;
+    nint y = default, z = default;
 
     foreach (var _ᴛ1 in range(b.N)) {
         (y, z, x) = (ConstantTimeSelect(x, y, z), y, z);
@@ -147,8 +146,7 @@ public static void BenchmarkConstantTimeSelect(ж<testing.B> Ꮡb) {
 public static void BenchmarkConstantTimeByteEq(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    uint8 x = default;
-    uint8 y = default;
+    uint8 x = default, y = default;
 
     for (nint i = 0; i < b.N; i++) {
         (x, y) = ((uint8)ConstantTimeByteEq(x, y), x);
@@ -160,8 +158,7 @@ public static void BenchmarkConstantTimeByteEq(ж<testing.B> Ꮡb) {
 public static void BenchmarkConstantTimeEq(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    nint x = default;
-    nint y = default;
+    nint x = default, y = default;
 
     for (nint i = 0; i < b.N; i++) {
         (x, y) = (ConstantTimeEq((int32)x, (int32)y), x);
@@ -173,8 +170,7 @@ public static void BenchmarkConstantTimeEq(ж<testing.B> Ꮡb) {
 public static void BenchmarkConstantTimeLessOrEq(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    nint x = default;
-    nint y = default;
+    nint x = default, y = default;
 
     for (nint i = 0; i < b.N; i++) {
         (x, y) = (ConstantTimeLessOrEq(x, y), x);

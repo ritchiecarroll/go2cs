@@ -28,7 +28,6 @@ using encoding;
 using go.io;
 using go.testing;
 using static go.archive.tar_package;
-using static tar_internal_test_package;
 
 partial class tar_internal_test_package {
 
@@ -511,7 +510,7 @@ public static void TestWriter(ж<testing.T> t) {
     )
     ]);
 
-    bool equalError(error x, error y) {
+    [GoFunc("TestWriter.func1")] bool equalError(error x, error y) {
         var (_, ok1) = x._<headerError>(ᐧ);
         var (_, ok2) = y._<headerError>(ᐧ);
         if (ok1 || ok2) {
@@ -525,7 +524,7 @@ public static void TestWriter(ж<testing.T> t) {
 
         var equalErrorʗ1 = equalError;
         var vʗ1 = v;
-        t.Run(strings.TrimSuffix(path.Base(v.@file), base64ˢ), (ж<testing.T> tΔ1) => {
+        t.Run(strings.TrimSuffix(path.Base(v.@file), base64ˢ), [GoFunc("TestWriter.func2")] (ж<testing.T> tΔ1) => {
             const int64 maxSize = /* 10 << 10 */ 10240; // 10KiB
             var buf = @new<bytes.Buffer>();
             var tw = NewWriter(iotest.TruncateWriter(new tar_test_package.bytes_BufferжWriter(buf), maxSize));
@@ -917,17 +916,13 @@ public static void TestValidTypeflagWithPAXHeader(ж<testing.T> t) {
 // failOnceWriter fails exactly once and then always reports success.
 internal partial struct failOnceWriter /*bool*/;
 
-} partial class tar_internal_testᴛfailOnceWriter {
-
-internal static (nint, error) Write(this ref failOnceWriter w, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ref failOnceWriter w, slice<byte> b) {
     if (((failOnceWriter)(!(bool)w))) {
         return (0, io.ErrShortWrite);
     }
     w = true;
     return (len(b), default);
 }
-
-} partial class tar_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string headerOnlyˢ => ref headerOnlyˢᵇ;
@@ -946,7 +941,7 @@ internal static ref readonly @string persistenceˢ => ref persistenceˢᵇ;
 private static readonly @string persistenceˢᵇ = "Persistence"u8;
 
 public static void TestWriterErrors(ж<testing.T> t) {
-    t.Run(headerOnlyˢ, (ж<testing.T> tΔ1) => {
+    t.Run(headerOnlyˢ, [GoFunc("TestWriterErrors.func1")] (ж<testing.T> tΔ1) => {
         var tw = NewWriter(new tar_test_package.bytes_BufferжWriter(@new<bytes.Buffer>()));
         var hdr = Ꮡ(new Header(Name: "dir/", Typeflag: TypeDir));
         {
@@ -961,7 +956,7 @@ public static void TestWriterErrors(ж<testing.T> t) {
         }
     });
 
-    t.Run(negativeSizeˢ, (ж<testing.T> tΔ2) => {
+    t.Run(negativeSizeˢ, [GoFunc("TestWriterErrors.func2")] (ж<testing.T> tΔ2) => {
         var tw = NewWriter(new tar_test_package.bytes_BufferжWriter(@new<bytes.Buffer>()));
         var hdr = Ꮡ(new Header(Name: "small.txt", Size: -1));
         var err = tw.WriteHeader(hdr); if (err == nil) {
@@ -969,14 +964,14 @@ public static void TestWriterErrors(ж<testing.T> t) {
         }
     });
 
-    t.Run(beforeHeaderˢ, (ж<testing.T> tΔ3) => {
+    t.Run(beforeHeaderˢ, [GoFunc("TestWriterErrors.func3")] (ж<testing.T> tΔ3) => {
         var tw = NewWriter(new tar_test_package.bytes_BufferжWriter(@new<bytes.Buffer>()));
         var (_, err) = tw.Write(slice<byte>("Kilts"u8)); if (!AreEqual(err, ErrWriteTooLong)) {
             tΔ3.Fatalf("Write() = %v, want %v", err, ErrWriteTooLong);
         }
     });
 
-    t.Run(afterCloseˢ, (ж<testing.T> tΔ4) => {
+    t.Run(afterCloseˢ, [GoFunc("TestWriterErrors.func4")] (ж<testing.T> tΔ4) => {
         var tw = NewWriter(new tar_test_package.bytes_BufferжWriter(@new<bytes.Buffer>()));
         var hdr = Ꮡ(new Header(Name: "small.txt"));
         {
@@ -1006,7 +1001,7 @@ public static void TestWriterErrors(ж<testing.T> t) {
         }
     });
 
-    t.Run(prematureFlushˢ, (ж<testing.T> tΔ5) => {
+    t.Run(prematureFlushˢ, [GoFunc("TestWriterErrors.func5")] (ж<testing.T> tΔ5) => {
         var tw = NewWriter(new tar_test_package.bytes_BufferжWriter(@new<bytes.Buffer>()));
         var hdr = Ꮡ(new Header(Name: "small.txt", Size: 5));
         {
@@ -1021,7 +1016,7 @@ public static void TestWriterErrors(ж<testing.T> t) {
         }
     });
 
-    t.Run(prematureCloseˢ, (ж<testing.T> tΔ6) => {
+    t.Run(prematureCloseˢ, [GoFunc("TestWriterErrors.func6")] (ж<testing.T> tΔ6) => {
         var tw = NewWriter(new tar_test_package.bytes_BufferжWriter(@new<bytes.Buffer>()));
         var hdr = Ꮡ(new Header(Name: "small.txt", Size: 5));
         {
@@ -1036,7 +1031,7 @@ public static void TestWriterErrors(ж<testing.T> t) {
         }
     });
 
-    t.Run(persistenceˢ, (ж<testing.T> tΔ7) => {
+    t.Run(persistenceˢ, [GoFunc("TestWriterErrors.func7")] (ж<testing.T> tΔ7) => {
         var tw = NewWriter(new tar_internal_test_package.failOnceWriterжWriter(@new<failOnceWriter>()));
         {
             var err = tw.WriteHeader(Ꮡ(new Header())); if (!AreEqual(err, io.ErrShortWrite)) {
@@ -1188,20 +1183,16 @@ internal partial struct testNonEmptyWriter {
     /*embed*/ public io_package.Writer Writer;
 }
 
-} partial class tar_internal_testᴛtestNonEmptyWriter {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unexpectedEmptyWriteCallˢ => ref unexpectedEmptyWriteCallˢᵇ;
 private static readonly @string unexpectedEmptyWriteCallˢᵇ = "unexpected empty Write call"u8;
 
-internal static (nint, error) Write(this testNonEmptyWriter w, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ testNonEmptyWriter w, slice<byte> b) {
     if (len(b) == 0) {
         return (0, errors.New(unexpectedEmptyWriteCallˢ));
     }
     return w.Writer.Write(b);
 }
-
-} partial class tar_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object cdeXˢ = (@string)"cdeX"u8;

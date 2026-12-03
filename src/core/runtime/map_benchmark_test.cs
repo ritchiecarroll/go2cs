@@ -249,7 +249,7 @@ internal static void benchmarkMapStringKeysEight(ж<testing.B> Ꮡb, nint keySiz
 public static void BenchmarkMapFirst(ж<testing.B> b) {
     for (nint nᴛ1 = 1; nᴛ1 <= 16; nᴛ1++) {
         var n = nᴛ1;
-        b.Run(fmt.Sprintf("%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%d"u8, n), [GoFunc("BenchmarkMapFirst.func1")] (ж<testing.B> bΔ1) => {
             var m = new map<nint, bool>();
             for (nint i = 0; i < n; i++) {
                 m[i] = true;
@@ -264,7 +264,7 @@ public static void BenchmarkMapFirst(ж<testing.B> b) {
 public static void BenchmarkMapMid(ж<testing.B> b) {
     for (nint nᴛ1 = 1; nᴛ1 <= 16; nᴛ1++) {
         var n = nᴛ1;
-        b.Run(fmt.Sprintf("%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%d"u8, n), [GoFunc("BenchmarkMapMid.func1")] (ж<testing.B> bΔ1) => {
             var m = new map<nint, bool>();
             for (nint i = 0; i < n; i++) {
                 m[i] = true;
@@ -279,7 +279,7 @@ public static void BenchmarkMapMid(ж<testing.B> b) {
 public static void BenchmarkMapLast(ж<testing.B> b) {
     for (nint nᴛ1 = 1; nᴛ1 <= 16; nᴛ1++) {
         var n = nᴛ1;
-        b.Run(fmt.Sprintf("%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%d"u8, n), [GoFunc("BenchmarkMapLast.func1")] (ж<testing.B> bΔ1) => {
             var m = new map<nint, bool>();
             for (nint i = 0; i < n; i++) {
                 m[i] = true;
@@ -372,14 +372,14 @@ internal static ref readonly @string intIntˢ => ref intIntˢᵇ;
 private static readonly @string intIntˢᵇ = "[Int]Int"u8;
 
 public static void BenchmarkMakeMap(ж<testing.B> b) {
-    b.Run(byteByteˢ, (ж<testing.B> bΔ1) => {
+    b.Run(byteByteˢ, [GoFunc("BenchmarkMakeMap.func1")] (ж<testing.B> bΔ1) => {
         map<byte, byte> m = default;
         for (nint i = 0; i < (~bΔ1).N; i++) {
             m = new map<byte, byte>(10);
         }
         hugeSink = m;
     });
-    b.Run(intIntˢ, (ж<testing.B> bΔ2) => {
+    b.Run(intIntˢ, [GoFunc("BenchmarkMakeMap.func2")] (ж<testing.B> bΔ2) => {
         map<nint, nint> m = default;
         for (nint i = 0; i < (~bΔ2).N; i++) {
             m = new map<nint, nint>(10);
@@ -437,7 +437,7 @@ public static void BenchmarkSmallKeyMap(ж<testing.B> Ꮡb) {
 public static void BenchmarkMapPopulate(ж<testing.B> b) {
     for (nint sizeᴛ1 = 1; sizeᴛ1 < 1000000; sizeᴛ1 *= 10) {
         var size = sizeᴛ1;
-        b.Run(strconv.Itoa(size), (ж<testing.B> bΔ1) => {
+        b.Run(strconv.Itoa(size), [GoFunc("BenchmarkMapPopulate.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var m = new map<nint, bool>();
@@ -477,10 +477,10 @@ internal static ref readonly @string nonReflexiveˢ => ref nonReflexiveˢᵇ;
 private static readonly @string nonReflexiveˢᵇ = "NonReflexive"u8;
 
 public static void BenchmarkGoMapClear(ж<testing.B> b) {
-    b.Run(reflexiveˢ, (ж<testing.B> bΔ1) => {
+    b.Run(reflexiveˢ, [GoFunc("BenchmarkGoMapClear.func1")] (ж<testing.B> bΔ1) => {
         for (nint sizeᴛ1 = 1; sizeᴛ1 < 100000; sizeᴛ1 *= 10) {
             var size = sizeᴛ1;
-            bΔ1.Run(strconv.Itoa(size), (ж<testing.B> bΔ2) => {
+            bΔ1.Run(strconv.Itoa(size), [GoFunc("BenchmarkGoMapClear.func1.1")] (ж<testing.B> bΔ2) => {
                 var m = new map<nint, nint>(size);
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     m[0] = size; // Add one element so len(m) != 0 avoiding fast paths.
@@ -489,10 +489,10 @@ public static void BenchmarkGoMapClear(ж<testing.B> b) {
             });
         }
     });
-    b.Run(nonReflexiveˢ, (ж<testing.B> bΔ3) => {
+    b.Run(nonReflexiveˢ, [GoFunc("BenchmarkGoMapClear.func2")] (ж<testing.B> bΔ3) => {
         for (nint sizeᴛ2 = 1; sizeᴛ2 < 100000; sizeᴛ2 *= 10) {
             var size = sizeᴛ2;
-            bΔ3.Run(strconv.Itoa(size), (ж<testing.B> bΔ4) => {
+            bΔ3.Run(strconv.Itoa(size), [GoFunc("BenchmarkGoMapClear.func2.1")] (ж<testing.B> bΔ4) => {
                 var m = new map<float64, nint>(size);
                 for (nint i = 0; i < (~bΔ4).N; i++) {
                     m[1.0D] = size; // Add one element so len(m) != 0 avoiding fast paths.
@@ -519,19 +519,19 @@ internal partial struct BenchmarkMapStringConversion_stringarray /*[1]@string*/;
 
 public static void BenchmarkMapStringConversion(ж<testing.B> b) {
     foreach (var (_, length) in range(slice<nint>([32, 64]))) {
-        b.Run(strconv.Itoa(length), (ж<testing.B> bΔ1) => {
+        b.Run(strconv.Itoa(length), [GoFunc("BenchmarkMapStringConversion.func1")] (ж<testing.B> bΔ1) => {
             var bytes = new slice<byte>(length);
             var bytesʗ1 = bytes;
-            bΔ1.Run(simpleˢ, (ж<testing.B> bΔ2) => {
+            bΔ1.Run(simpleˢ, [GoFunc("BenchmarkMapStringConversion.func1.1")] (ж<testing.B> bΔ2) => {
                 bΔ2.ReportAllocs();
                 var m = new map<@string, nint>();
                 m[((@string)bytesʗ1)] = 0;
                 for (nint i = 0; i < (~bΔ2).N; i++) {
-                    _ = m[tmpstring(bytesʗ1)];
+                    _ = m[builtin.tmpstring(bytesʗ1)];
                 }
             });
             var bytesʗ2 = bytes;
-            bΔ1.Run(structˢ4, (ж<testing.B> bΔ3) => {
+            bΔ1.Run(structˢ4, [GoFunc("BenchmarkMapStringConversion.func1.2")] (ж<testing.B> bΔ3) => {
                 bΔ3.ReportAllocs();
                 var m = new map<BenchmarkMapStringConversion_stringstruct, nint>();
                 m[new BenchmarkMapStringConversion_stringstruct((@string)bytesʗ2)] = 0;
@@ -540,7 +540,7 @@ public static void BenchmarkMapStringConversion(ж<testing.B> b) {
                 }
             });
             var bytesʗ3 = bytes;
-            bΔ1.Run(arrayˢ, (ж<testing.B> bΔ4) => {
+            bΔ1.Run(arrayˢ, [GoFunc("BenchmarkMapStringConversion.func1.3")] (ж<testing.B> bΔ4) => {
                 bΔ4.ReportAllocs();
                 var m = new map<BenchmarkMapStringConversion_stringarray, nint>();
                 m[new BenchmarkMapStringConversion_stringarray(new @string[]{(@string)bytesʗ3}.array())] = 0;
@@ -648,10 +648,10 @@ internal static Action<ж<testing.B>> benchSizes(Action<ж<testing.B>, nint> f) 
 
     var byDefaultʗ1 = byDefault;
     var casesʗ1 = cases;
-    return (ж<testing.B> b) => {
+    return [GoFunc("benchSizes.func1")] (ж<testing.B> b) => {
         foreach (var (_, n) in range(casesʗ1)) {
             var byDefaultʗ2 = byDefaultʗ1;
-            b.Run("len="u8 + strconv.Itoa(n), (ж<testing.B> bΔ1) => {
+            b.Run("len="u8 + strconv.Itoa(n), [GoFunc("benchSizes.func1.1")] (ж<testing.B> bΔ1) => {
                 if (!mapbench.Value && !byDefaultʗ2[n]) {
                     bΔ1.Skip(skippedBecauseMapbenchˢ);
                 }
@@ -662,10 +662,10 @@ internal static Action<ж<testing.B>> benchSizes(Action<ж<testing.B>, nint> f) 
     };
 }
 internal static Action<ж<testing.B>> smallBenchSizes(Action<ж<testing.B>, nint> f) {
-    return (ж<testing.B> b) => {
+    return [GoFunc("smallBenchSizes.func1")] (ж<testing.B> b) => {
         for (nint nᴛ1 = 1; nᴛ1 <= 8; nᴛ1++) {
             var n = nᴛ1;
-            b.Run("len="u8 + strconv.Itoa(n), (ж<testing.B> bΔ1) => {
+            b.Run("len="u8 + strconv.Itoa(n), [GoFunc("smallBenchSizes.func1.1")] (ж<testing.B> bΔ1) => {
                 f(bΔ1, n);
             });
         }
@@ -698,7 +698,7 @@ internal static slice<T> genIntValues<T>(nint start, nint end)
 {
     var vals = new slice<T>(0, end - start);
     for (nint i = start; i < end; i++) {
-        vals = append(vals, ConvertToType<T>(i));
+        vals = append(vals, builtin.ConvertToType<T>(i));
     }
     return vals;
 }
@@ -757,13 +757,13 @@ internal static slice<slice<T>> genIntSliceValues<T>(nint start, nint end)
 {
     var vals = new slice<slice<T>>(0, end - start);
     for (nint i = start; i < end; i++) {
-        vals = append(vals, slice<T>([ConvertToType<T>(i)]));
+        vals = append(vals, slice<T>([builtin.ConvertToType<T>(i)]));
     }
     return vals;
 }
 
 internal static slice<T> genValues<T>(nint start, nint end) {
-    T t = GoZero<T>();
+    T t = builtin.GoZero<T>();
     switch (((any)t).type()) {
     case int32: {
         return ((any)genIntValues<int32>(start, end))._<slice<T>>();
@@ -806,7 +806,7 @@ internal static partial ж<T> newSink<T>() {
 internal static map<K, E> fillMap<K, E>(slice<K> keys, slice<E> elems) {
     var m = new map<K, E>(len(keys));
     foreach (var i in range(len(keys))) {
-        m[keys[i]] = elems[i];
+        m[keys[i]] = elems[i].ΔCopy();
     }
     return m;
 }
@@ -826,9 +826,9 @@ internal static nint iterCount(ж<testing.B> Ꮡb, nint n) {
 }
 
 internal static void checkAllocSize<K, E>(ж<testing.B> b, nint n) {
-    K k = GoZero<K>();
+    K k = builtin.GoZero<K>();
     var size = (uint64)n * (uint64)@unsafe.Sizeof(k);
-    E e = GoZero<E>();
+    E e = builtin.GoZero<E>();
     size += (uint64)n * (uint64)@unsafe.Sizeof(e);
 
     if (size >= (uint64)1 << 30) {
@@ -849,9 +849,11 @@ internal static partial void benchmarkMapIter<K, E>(ж<testing.B> Ꮡb, nint n) 
     b.ResetTimer();
 
     for (nint i = 0; i < iterations; i++) {
-        foreach (var (kΔ1, eΔ1) in m) {
-            sinkK.ValueSlot = kΔ1;
-            sinkE.ValueSlot = eΔ1;
+        foreach (var (kΔ1, vᴛ1) in m) {
+            var eΔ1 = vᴛ1.ΔCopy();
+
+            sinkK.ValueSlot = kΔ1.ΔCopy();
+            sinkE.ValueSlot = eΔ1.ΔCopy();
         }
     }
 }
@@ -900,7 +902,7 @@ internal static partial void benchmarkMapIterLowLoad<K, E>(ж<testing.B> Ꮡb, n
 
     var m = new map<K, E>(n);
     foreach (var i in range(len(k))) {
-        m[k[i]] = e[i];
+        m[k[i]] = e[i].ΔCopy();
     }
 
     nint iterations = iterCount(Ꮡb, n);
@@ -909,9 +911,11 @@ internal static partial void benchmarkMapIterLowLoad<K, E>(ж<testing.B> Ꮡb, n
     b.ResetTimer();
 
     for (nint i = 0; i < iterations; i++) {
-        foreach (var (kΔ1, eΔ1) in m) {
-            sinkK.ValueSlot = kΔ1;
-            sinkE.ValueSlot = eΔ1;
+        foreach (var (kΔ1, vᴛ1) in m) {
+            var eΔ1 = vᴛ1.ΔCopy();
+
+            sinkK.ValueSlot = kΔ1.ΔCopy();
+            sinkE.ValueSlot = eΔ1.ΔCopy();
         }
     }
 }
@@ -946,7 +950,7 @@ internal static partial void benchmarkMapAccessHit<K, E>(ж<testing.B> Ꮡb, nin
     b.ResetTimer();
 
     for (nint i = 0; i < b.N; i++) {
-        sink.ValueSlot = m[k[rem(i, n)]];
+        sink.ValueSlot = m[k[rem(i, n)], builtin.GoZero<E>].ΔCopy();
     }
 }
 
@@ -1016,7 +1020,7 @@ internal static void benchmarkMapAssignExists<K, E>(ж<testing.B> Ꮡb, nint n) 
     b.ResetTimer();
 
     for (nint i = 0; i < b.N; i++) {
-        m[k[rem(i, n)]] = e[rem(i, n)];
+        m[k[rem(i, n)]] = e[rem(i, n)].ΔCopy();
     }
 }
 
@@ -1058,7 +1062,7 @@ internal static void benchmarkMapAssignFillNoHint<K, E>(ж<testing.B> Ꮡb, nint
         if (rem(i, n) == 0) {
             m = new map<K, E>();
         }
-        m[k[rem(i, n)]] = e[rem(i, n)];
+        m[k[rem(i, n)]] = e[rem(i, n)].ΔCopy();
     }
 }
 
@@ -1112,7 +1116,7 @@ internal static void benchmarkMapAssignGrowLatency<K, E>(ж<testing.B> Ꮡb, nin
             m = new map<K, E>();
         }
         var start = runtime_internal_test_package.Nanotime();
-        m[k[rem(i, n)]] = e[rem(i, n)];
+        m[k[rem(i, n)]] = e[rem(i, n)].ΔCopy();
         var end = runtime_internal_test_package.Nanotime();
         sample[i] = end - start;
     }
@@ -1163,7 +1167,7 @@ internal static void benchmarkMapAssignFillHint<K, E>(ж<testing.B> Ꮡb, nint n
         if (rem(i, n) == 0) {
             m = new map<K, E>(n);
         }
-        m[k[rem(i, n)]] = e[rem(i, n)];
+        m[k[rem(i, n)]] = e[rem(i, n)].ΔCopy();
     }
 }
 
@@ -1200,7 +1204,7 @@ internal static void benchmarkMapAssignFillClear<K, E>(ж<testing.B> Ꮡb, nint 
         if (rem(i, n) == 0) {
             clear(m);
         }
-        m[k[rem(i, n)]] = e[rem(i, n)];
+        m[k[rem(i, n)]] = e[rem(i, n)].ΔCopy();
     }
 }
 
@@ -1305,7 +1309,7 @@ internal static void benchmarkMapDelete<K, E>(ж<testing.B> Ꮡb, nint n) {
             // it is way too expensive and thus makes the benchmark
             // take a long time. See https://go.dev/issue/20875.
             foreach (var j in range(len(k))) {
-                m[k[j]] = e[j];
+                m[k[j]] = e[j].ΔCopy();
             }
         }
         delete(m, k[rem(i, n)]);
@@ -1345,10 +1349,12 @@ internal static void benchmarkMapPop<K, E>(ж<testing.B> Ꮡb, nint n) {
             // it is way too expensive and thus makes the benchmark
             // take a long time. See https://go.dev/issue/20875.
             foreach (var j in range(len(k))) {
-                m[k[j]] = e[j];
+                m[k[j]] = e[j].ΔCopy();
             }
         }
-        foreach (var (key, _) in m) {
+        foreach (var (kᴛ1, _) in m) {
+            var key = kᴛ1.ΔCopy();
+
             delete(m, key);
             break;
         }
@@ -1399,7 +1405,7 @@ internal static void mapAccessZeroBenchmark<K>(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     map<K, uint64> m = default;
-    K key = GoZero<K>();
+    K key = builtin.GoZero<K>();
     for (nint i = 0; i < b.N; i++) {
         sink = m[key];
     }
@@ -1429,11 +1435,13 @@ internal static void mapAccessEmptyBenchmark<K>(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     var m = new map<K, uint64>();
-    foreach (var (i, v) in range(genValues<K>(0, 1000))) {
+    foreach (var (i, vᴛ1) in range(genValues<K>(0, 1000))) {
+        var v = vᴛ1.ΔCopy();
+
         m[v] = (uint64)i;
     }
     clear(m);
-    K key = GoZero<K>();
+    K key = builtin.GoZero<K>();
     for (nint i = 0; i < b.N; i++) {
         sink = m[key];
     }

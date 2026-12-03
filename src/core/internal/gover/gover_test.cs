@@ -141,18 +141,22 @@ internal partial struct testCase3<In1, In2, In3, Out> {
 
 internal static void test1<In, Out>(ж<testing.T> t, slice<testCase1<In, Out>> tests, @string name, Func<In, Out> f) {
     t.Helper();
-    foreach (var (_, tt) in range(tests)) {
-        var @out = f(tt.@in); if (!reflect.DeepEqual((@out).OrTypedNilOf(), (tt.@out).OrTypedNilOf())) {
-            t.Errorf("%s(%v) = %v, want %v", name, (tt.@in).OrTypedNilOf(), (@out).OrTypedNilOf(), (tt.@out).OrTypedNilOf());
+    foreach (var (_, vᴛ1) in range(tests)) {
+        var tt = vᴛ1.ΔClone();
+
+        var @out = f(tt.@in); if (!reflect.DeepEqual((@out.ΔCopy()).OrTypedNilOf(), (tt.@out.ΔCopy()).OrTypedNilOf())) {
+            t.Errorf("%s(%v) = %v, want %v", name, (tt.@in.ΔCopy()).OrTypedNilOf(), (@out).OrTypedNilOf(), (tt.@out.ΔCopy()).OrTypedNilOf());
         }
     }
 }
 
 internal static void test2<In1, In2, Out>(ж<testing.T> t, slice<testCase2<In1, In2, Out>> tests, @string name, Func<In1, In2, Out> f) {
     t.Helper();
-    foreach (var (_, tt) in range(tests)) {
-        var @out = f(tt.in1, tt.in2); if (!reflect.DeepEqual((@out).OrTypedNilOf(), (tt.@out).OrTypedNilOf())) {
-            t.Errorf("%s(%+v, %+v) = %+v, want %+v", name, (tt.in1).OrTypedNilOf(), (tt.in2).OrTypedNilOf(), (@out).OrTypedNilOf(), (tt.@out).OrTypedNilOf());
+    foreach (var (_, vᴛ1) in range(tests)) {
+        var tt = vᴛ1.ΔClone();
+
+        var @out = f(tt.in1, tt.in2); if (!reflect.DeepEqual((@out.ΔCopy()).OrTypedNilOf(), (tt.@out.ΔCopy()).OrTypedNilOf())) {
+            t.Errorf("%s(%+v, %+v) = %+v, want %+v", name, (tt.in1.ΔCopy()).OrTypedNilOf(), (tt.in2.ΔCopy()).OrTypedNilOf(), (@out).OrTypedNilOf(), (tt.@out.ΔCopy()).OrTypedNilOf());
         }
     }
 }

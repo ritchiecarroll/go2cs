@@ -160,9 +160,15 @@ public static void ExampleMethodSet() {
     var celsius = pkg.Scope().Lookup(celsiusˢ).Type();
     foreach (var (_, t) in range(slice<types.Type>([celsius, new types.PointerжType(types.NewPointer(celsius))]))) {
         fmt.Printf("Method set of %s:\n"u8, t);
-        foreach (var m in range<ж<types.Selection>>(types.NewMethodSet(t).Methods().Invoke)) {
+        // for m := range types.NewMethodSet(t).Methods()
+        var seqᴛ1 = types.NewMethodSet(t).Methods();
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("ExampleMethodSet-range1")] (ж<types.Selection> m) => {
+            rangeᴛ1.Enter();
             fmt.Println(m.OrTypedNil());
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
         fmt.Println();
     }
 

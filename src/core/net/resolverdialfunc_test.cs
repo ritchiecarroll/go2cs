@@ -16,7 +16,6 @@ using time = time_package;
 using dnsmessage = vendor.golang.org.x.net.dns.dnsmessage_package;
 using static go.net_package;
 using vendor.golang.org.x.net.dns;
-using static net_internal_test_package;
 
 partial class net_internal_test_package {
 
@@ -40,28 +39,29 @@ public static void TestResolverDialFunc(ж<testing.T> t) {
     var r = Ꮡ(new Resolver(
         PreferGo: true,
         Dial: newResolverDialFunc(Ꮡ(new resolverDialHandler(
-            StartDial: (@string network, @string address) => {
+            StartDial: [GoFunc("TestResolverDialFunc.func1")] (@string network, @string address) => {
                 t.Logf("StartDial(%q, %q) ...", network, address);
                 return default;
             },
-            Question: (dnsmessage.Header h, dnsmessage.Question q) => {
+            Question: [GoFunc("TestResolverDialFunc.func2")] (dnsmessage.Header h, dnsmessage.Question q) => {
                 q = q.ΔClone();
+                var evalᴛ1 = q.Name.String();
                 t.Logf("Header: %+v for %q (type=%v, class=%v)", h,
-                    q.Name.String(), q.Type, q.Class);
+                    evalᴛ1, q.Type, q.Class);
             },
             // TODO: add test without HandleA* hooks specified at all, that Go
             // doesn't issue retries; map to something terminal.
-            HandleA: (AWriter w, @string name) => {
-                w.AddIP(new byte[]{1, 2, 3, 4}.array());
-                w.AddIP(new byte[]{5, 6, 7, 8}.array());
+            HandleA: [GoFunc("TestResolverDialFunc.func3")] (AWriter w, @string name) => {
+                w.AddIP(array<byte>([1, 2, 3, 4]));
+                w.AddIP(array<byte>([5, 6, 7, 8]));
                 return default;
             },
-            HandleAAAA: (AAAAWriter w, @string name) => {
+            HandleAAAA: [GoFunc("TestResolverDialFunc.func4")] (AAAAWriter w, @string name) => {
                 w.AddIP(new array<byte>(16){[1] = 1, [15] = 15});
                 w.AddIP(new array<byte>(16){[2] = 2, [14] = 14});
                 return default;
             },
-            HandleSRV: (SRVWriter w, @string name) => {
+            HandleSRV: [GoFunc("TestResolverDialFunc.func5")] (SRVWriter w, @string name) => {
                 w.AddSRV(1, 2, 80, fooBarˢ);
                 w.AddSRV(2, 3, 81, barBazˢ);
                 return default;
@@ -73,7 +73,7 @@ public static void TestResolverDialFunc(ж<testing.T> t) {
 
     var ctxʗ1 = ctx;
     var rʗ1 = r;
-    t.Run(lookupIPˢ, (ж<testing.T> tΔ1) => {
+    t.Run(lookupIPˢ, [GoFunc("TestResolverDialFunc.func6")] (ж<testing.T> tΔ1) => {
         var (ips, err) = rʗ1.LookupIP(ctxʗ1, "ip", fakeDomain);
         if (err != nil) {
             tΔ1.Fatal(err);
@@ -85,7 +85,7 @@ public static void TestResolverDialFunc(ж<testing.T> t) {
 
     var ctxʗ2 = ctx;
     var rʗ2 = r;
-    t.Run(lookupSRVˢ, (ж<testing.T> tΔ2) => {
+    t.Run(lookupSRVˢ, [GoFunc("TestResolverDialFunc.func7")] (ж<testing.T> tΔ2) => {
         var (_, got, err) = rʗ2.LookupSRV(ctxʗ2, someServiceˢ, tcpˢ, fakeDomain);
         if (err != nil) {
             tΔ2.Fatal(err);
@@ -121,7 +121,7 @@ internal static slice<@string> sortedIPStrings(slice<global::go.net_package.IP> 
 }
 
 internal static Func<context.Context, @string, @string, (global::go.net_package.Conn, error)> newResolverDialFunc(ж<resolverDialHandler> h) {
-    return (context.Context ctx, @string network, @string address) => {
+    return [GoFunc("newResolverDialFunc.func1")] (context.Context ctx, @string network, @string address) => {
         var a = Ꮡ(new resolverFuncConn(
             h: h,
             network: network,
@@ -153,9 +153,7 @@ public partial struct ResponseWriter {
     internal ж<resolverFuncConn> a;
 }
 
-} partial class net_internal_testᴛResponseWriter {
-
-internal static dnsmessage.ResourceHeader header(this ResponseWriter w) {
+internal static dnsmessage.ResourceHeader header⁔(/*this*/ ResponseWriter w) {
     var q = w.a.q.ΔClone();
     return new dnsmessage.ResourceHeader(
         Name: q.Name.ΔClone(),
@@ -169,7 +167,7 @@ internal static dnsmessage.ResourceHeader header(this ResponseWriter w) {
 // Once a resource has been written, SetTTL calls are no-ops.
 // That is, it can only be called at most once, before anything
 // else is written.
-public static void SetTTL(this ResponseWriter w, uint32 seconds) {
+internal static void SetTTL⁔(/*this*/ ResponseWriter w, uint32 seconds) {
     // ... intention is last one wins and mutates all previously
     // written records too, but that's a little annoying.
     // But it's also annoying if the requirement is it needs to be set
@@ -182,59 +180,50 @@ public static void SetTTL(this ResponseWriter w, uint32 seconds) {
     w.a.ttl = seconds;
 }
 
-} partial class net_internal_test_package {
-
 public partial struct AWriter {
     /*embed*/ public ResponseWriter ResponseWriter;
 }
 
-} partial class net_internal_testᴛAWriter {
-
-public static void AddIP(this AWriter w, /*[4]*/ array<byte> v4) {
+internal static void AddIP⁔(/*this*/ AWriter w, /*[4]*/ array<byte> v4) {
     v4 = v4.Clone();
 
     w.a.wrote = true;
-    var err = w.a.builder.AResource(w.header(), new dnsmessage.AResource(A: v4.Clone()));
+    var evalᴛ1 = w.header();
+    var err = w.a.builder.AResource(evalᴛ1, new dnsmessage.AResource(A: v4.Clone()));
     if (err != nil) {
         throw panic(err);
     }
 }
-
-} partial class net_internal_test_package {
 
 public partial struct AAAAWriter {
     /*embed*/ public ResponseWriter ResponseWriter;
 }
 
-} partial class net_internal_testᴛAAAAWriter {
-
-public static void AddIP(this AAAAWriter w, /*[16]*/ array<byte> v6) {
+internal static void AddIP⁔(/*this*/ AAAAWriter w, /*[16]*/ array<byte> v6) {
     v6 = v6.Clone();
 
     w.a.wrote = true;
-    var err = w.a.builder.AAAAResource(w.header(), new dnsmessage.AAAAResource(AAAA: v6.Clone()));
+    var evalᴛ1 = w.header();
+    var err = w.a.builder.AAAAResource(evalᴛ1, new dnsmessage.AAAAResource(AAAA: v6.Clone()));
     if (err != nil) {
         throw panic(err);
     }
 }
 
-} partial class net_internal_test_package {
-
 public partial struct SRVWriter {
     /*embed*/ public ResponseWriter ResponseWriter;
 }
 
-} partial class net_internal_testᴛSRVWriter {
-
 // AddSRV adds a SRV record. The target name must end in a period and
 // be 63 bytes or fewer.
-public static error AddSRV(this SRVWriter w, uint16 priority, uint16 weight, uint16 port, @string target) {
+internal static error AddSRV⁔(/*this*/ SRVWriter w, uint16 priority, uint16 weight, uint16 port, @string target) {
     var (targetName, err) = dnsmessage.NewName(target);
     if (err != nil) {
         return err;
     }
     w.a.wrote = true;
-    err = w.a.builder.SRVResource(w.header(), new dnsmessage.SRVResource(
+    var evalᴛ1 = w.header();
+    err = w.a.builder.SRVResource(evalᴛ1, new dnsmessage.SRVResource(
         Priority: priority,
         Weight: weight,
         Port: port,
@@ -245,8 +234,6 @@ public static error AddSRV(this SRVWriter w, uint16 priority, uint16 weight, uin
     }
     return default;
 }
-
-} partial class net_internal_test_package {
 
 public static error ErrNotExist = errors.New("name does not exist"); // maps to RCode3, NXDOMAIN
 public static error ErrRefused = errors.New("refused");              // maps to RCode5, REFUSED
@@ -262,20 +249,18 @@ internal partial struct resolverFuncConn {
     internal bytes.Buffer rbuf;
 }
 
-} partial class net_internal_testᴛresolverFuncConn {
+internal static error Close⁔(/*this*/ ref resolverFuncConn _) { return default; }
+internal static global::go.net_package.Addr LocalAddr⁔(/*this*/ ref resolverFuncConn _) { return new someaddr(); }
+internal static global::go.net_package.Addr RemoteAddr⁔(/*this*/ ref resolverFuncConn _) { return new someaddr(); }
+internal static error SetDeadline⁔(/*this*/ ref resolverFuncConn _, time.Time t) { return default; }
+internal static error SetReadDeadline⁔(/*this*/ ref resolverFuncConn _, time.Time t) { return default; }
+internal static error SetWriteDeadline⁔(/*this*/ ref resolverFuncConn _, time.Time t) { return default; }
 
-internal static error Close(this ref resolverFuncConn _) { return default; }
-internal static global::go.net_package.Addr LocalAddr(this ref resolverFuncConn _) { return new someaddr(); }
-internal static global::go.net_package.Addr RemoteAddr(this ref resolverFuncConn _) { return new someaddr(); }
-internal static error SetDeadline(this ref resolverFuncConn _, time.Time t) { return default; }
-internal static error SetReadDeadline(this ref resolverFuncConn _, time.Time t) { return default; }
-internal static error SetWriteDeadline(this ref resolverFuncConn _, time.Time t) { return default; }
-
-internal static (nint n, error err) Read(this ref resolverFuncConn a, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref resolverFuncConn a, slice<byte> p) {
     return a.rbuf.Read(p);
 }
 
-internal static (nint n, error err) Write(this ж<resolverFuncConn> Ꮡa, slice<byte> packet) {
+internal static (nint n, error err) Write⁔(/*this*/ ж<resolverFuncConn> Ꮡa, slice<byte> packet) {
     nint n = default;
     error err = default;
     ref var a = ref Ꮡa.DerefOrNull();
@@ -328,19 +313,22 @@ internal static (nint n, error err) Write(this ж<resolverFuncConn> Ꮡa, slice<
         switch (q.Type) {
         case var ᴛ when ᴛ == dnsmessage.TypeA: {
             if (a.h.HandleA != nil) {
-                resh.RCode = mapRCode(a.h.HandleA(new AWriter(new ResponseWriter(Ꮡa)), q.Name.String()));
+                var evalᴛ1 = q.Name.String();
+                resh.RCode = mapRCode(a.h.HandleA(new AWriter(new ResponseWriter(Ꮡa)), evalᴛ1));
             }
             break;
         }
         case var ᴛ when ᴛ == dnsmessage.TypeAAAA: {
             if (a.h.HandleAAAA != nil) {
-                resh.RCode = mapRCode(a.h.HandleAAAA(new AAAAWriter(new ResponseWriter(Ꮡa)), q.Name.String()));
+                var evalᴛ2 = q.Name.String();
+                resh.RCode = mapRCode(a.h.HandleAAAA(new AAAAWriter(new ResponseWriter(Ꮡa)), evalᴛ2));
             }
             break;
         }
         case var ᴛ when ᴛ == dnsmessage.TypeSRV: {
             if (a.h.HandleSRV != nil) {
-                resh.RCode = mapRCode(a.h.HandleSRV(new SRVWriter(new ResponseWriter(Ꮡa)), q.Name.String()));
+                var evalᴛ3 = q.Name.String();
+                resh.RCode = mapRCode(a.h.HandleSRV(new SRVWriter(new ResponseWriter(Ꮡa)), evalᴛ3));
             }
             break;
         }}
@@ -358,25 +346,19 @@ internal static (nint n, error err) Write(this ж<resolverFuncConn> Ꮡa, slice<
     return (len(packet), default);
 }
 
-} partial class net_internal_test_package {
-
 internal partial struct someaddr {
 }
-
-} partial class net_internal_testᴛsomeaddr {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unusedˢ => ref unusedˢᵇ;
 private static readonly @string unusedˢᵇ = "unused"u8;
 
-internal static @string Network(this someaddr _) { return unusedˢ; }
+internal static @string Network⁔(/*this*/ someaddr _) { return unusedˢ; }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unusedSomeaddrˢ => ref unusedSomeaddrˢᵇ;
 private static readonly @string unusedSomeaddrˢᵇ = "unused-someaddr"u8;
 
-internal static @string String(this someaddr _) { return unusedSomeaddrˢ; }
-
-} partial class net_internal_test_package {
+internal static @string String⁔(/*this*/ someaddr _) { return unusedSomeaddrˢ; }
 
 internal static dnsmessage.RCode mapRCode(error err) {
     switch (err) {

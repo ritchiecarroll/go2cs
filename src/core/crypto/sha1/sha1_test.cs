@@ -196,23 +196,15 @@ internal static slice<unmarshalTest> largeUnmarshalTests = [
     )
 ];
 
-internal static (slice<byte> sum, error err) safeSum(hash.Hash h) {
-    slice<byte> sum = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                err = fmt.Errorf("sum panic: %v"u8, r);
-            }
-        }, ref ᒐ);
+internal static (slice<byte> sum, error err) safeSum(hash.Hash h) { slice<byte> sum = default; error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("safeSum.func1")] () => {
+        var r = recover(); if (r != nil) {
+            err = fmt.Errorf("sum panic: %v"u8, r);
+        }
+    }, ref ᒐ);
 
-        (sum, err) = (h.Sum(default), default);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (sum, err);
-}
+    (sum, err) = (h.Sum(default), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (sum, err); }
 
 public static void TestLargeHashes(ж<testing.T> t) {
     cryptotest.TestAllImplementations(t, sha1ˢ, testLargeHashes);
@@ -244,7 +236,7 @@ public static void TestAllocations(ж<testing.T> t) {
     var h = New();
     var hʗ1 = h;
     var inʗ1 = @in;
-    nint n = (nint)testing.AllocsPerRun(10, () => {
+    nint n = (nint)testing.AllocsPerRun(10, [GoFunc("TestAllocations.func1")] () => {
         hʗ1.Reset();
         hʗ1.Write(inʗ1);
         Ꮡout.ValueSlot = hʗ1.Sum(Ꮡout.ValueSlot[..0]);
@@ -255,8 +247,8 @@ public static void TestAllocations(ж<testing.T> t) {
 }
 
 public static void TestSHA1Hash(ж<testing.T> t) {
-    cryptotest.TestAllImplementations(t, sha1ˢ, (ж<testing.T> tΔ1) => {
-        cryptotest.TestHash(tΔ1, new Func<hash.Hash>(New));
+    cryptotest.TestAllImplementations(t, sha1ˢ, [GoFunc("TestSHA1Hash.func1")] (ж<testing.T> tΔ1) => {
+        cryptotest.TestHash(tΔ1, new cryptotest.MakeHash(New));
     });
 }
 
@@ -298,7 +290,7 @@ private static readonly @string sumˢᵇ = "Sum"u8;
 internal static void benchmarkSize(ж<testing.B> b, nint size) {
     var sum = new slice<byte>(bench.Size());
     var sumʗ1 = sum;
-    b.Run(newˢ, (ж<testing.B> bΔ1) => {
+    b.Run(newˢ, [GoFunc("benchmarkSize.func1")] (ж<testing.B> bΔ1) => {
         bΔ1.ReportAllocs();
         bΔ1.SetBytes((int64)size);
         for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -307,7 +299,7 @@ internal static void benchmarkSize(ж<testing.B> b, nint size) {
             bench.Sum(sumʗ1[..0]);
         }
     });
-    b.Run(sumˢ, (ж<testing.B> bΔ2) => {
+    b.Run(sumˢ, [GoFunc("benchmarkSize.func2")] (ж<testing.B> bΔ2) => {
         bΔ2.ReportAllocs();
         bΔ2.SetBytes((int64)size);
         for (nint i = 0; i < (~bΔ2).N; i++) {

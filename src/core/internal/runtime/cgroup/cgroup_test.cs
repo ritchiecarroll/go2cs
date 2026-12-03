@@ -59,7 +59,7 @@ public static void TestParseV1Number(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestParseV1Number.func1")] (ж<testing.T> tΔ1) => {
             var (got, err) = cgroup_internal_test_package.ParseV1Number(slice<byte>(tcʗ1.contents));
             if (tcʗ1.wantErr) {
                 if (err == nil) {
@@ -144,7 +144,7 @@ public static void TestParseV2Limit(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestParseV2Limit.func1")] (ж<testing.T> tΔ1) => {
             var (got, gotOK, err) = cgroup_internal_test_package.ParseV2Limit(slice<byte>(tcʗ1.contents));
             if (tcʗ1.wantErr) {
                 if (err == nil) {
@@ -170,7 +170,7 @@ public static void TestParseV2Limit(ж<testing.T> t) {
 internal static Func<nint, slice<byte>, (nint, uintptr)> readString(@string contents) {
     var r = strings.NewReader(contents);
     var rʗ1 = r;
-    return (nint fd, slice<byte> b) => {
+    return [GoFunc("readString.func1")] (nint fd, slice<byte> b) => {
         var (n, err) = rʗ1.Read(b);
         if (err != nil && !AreEqual(err, io.EOF)) {
             uintptr dummyErrno = 42;
@@ -242,7 +242,7 @@ public static void TestParseCPUCgroup(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestParseCPUCgroup.func1")] (ж<testing.T> tΔ1) => {
             array<byte> got = new(4096); /* cgroup.PathSize */
             array<byte> scratch = new(65536); /* cgroup.ParseSize */
             var (n, gotVer, err) = cgroup_internal_test_package.ParseCPUCgroup(0, readString(tcʗ1.contents), got[..], scratch[..]);
@@ -269,7 +269,7 @@ public static void TestParseCPUCgroupMalformed(ж<testing.T> t) {
         "0::\n",
         "0::a\n"
     ]))) {
-        t.Run(""u8, (ж<testing.T> tΔ1) => {
+        t.Run(""u8, [GoFunc("TestParseCPUCgroupMalformed.func1")] (ж<testing.T> tΔ1) => {
             array<byte> got = new(4096); /* cgroup.PathSize */
             array<byte> scratch = new(65536); /* cgroup.ParseSize */
             var (n, v, err) = cgroup_internal_test_package.ParseCPUCgroup(0, readString(contents), got[..], scratch[..]);
@@ -322,7 +322,7 @@ public static void TestContainsCPU(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.@in, (ж<testing.T> tΔ1) => {
+        t.Run(tc.@in, [GoFunc("TestContainsCPU.func1")] (ж<testing.T> tΔ1) => {
             var got = cgroup_internal_test_package.ContainsCPU(slice<byte>(tcʗ1.@in));
             if (got != tcʗ1.want) {
                 tΔ1.Errorf("containsCPU(%q) got %v want %v", tcʗ1.@in, got, tcʗ1.want);
@@ -613,7 +613,7 @@ public static void TestParseCPUMount(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestParseCPUMount.func1")] (ж<testing.T> tΔ1) => {
             array<byte> got = new(4096); /* cgroup.PathSize */
             array<byte> scratch = new(65536); /* cgroup.ParseSize */
             nint n = copy(got[..], tcʗ1.cgroup);
@@ -644,7 +644,7 @@ public static void TestParseCPUMountMalformed(ж<testing.T> t) {
         "22 1 8:1 / /cgroup rw - cgroup cgroup\n",
         "22 1 8:1 a /cgroup rw - cgroup cgroup cpu\n"
     ]))) {
-        t.Run(""u8, (ж<testing.T> tΔ1) => {
+        t.Run(""u8, [GoFunc("TestParseCPUMountMalformed.func1")] (ж<testing.T> tΔ1) => {
             array<byte> got = new(4096); /* cgroup.PathSize */
             array<byte> scratch = new(65536); /* cgroup.ParseSize */
             var (n, err) = cgroup_internal_test_package.ParseCPUMount(0, readString(contents), got[..], slice<byte>("/"u8), cgroup.V1, scratch[..]);
@@ -737,13 +737,13 @@ b/c
     ]);
 
     var testsʗ1 = tests;
-    t.Run(escapePathˢ, (ж<testing.T> tΔ1) => {
+    t.Run(escapePathˢ, [GoFunc("TestEscapePath.func1")] (ж<testing.T> tΔ1) => {
         foreach (var (_, vᴛ1) in range(testsʗ1)) {
             ref var tc = ref heap(new TestEscapePath_tests(), out var Ꮡtc);
             tc = vᴛ1;
 
             var tcʗ1 = tc;
-            tΔ1.Run(tc.name, (ж<testing.T> tΔ2) => {
+            tΔ1.Run(tc.name, [GoFunc("TestEscapePath.func1.1")] (ж<testing.T> tΔ2) => {
                 @string got = escapePath(tcʗ1.unescaped);
                 if (got != tcʗ1.escaped) {
                     tΔ2.Errorf("escapePath got %q want %q", got, tcʗ1.escaped);
@@ -753,13 +753,13 @@ b/c
     });
 
     var testsʗ2 = tests;
-    t.Run(unescapePathˢ, (ж<testing.T> tΔ3) => {
+    t.Run(unescapePathˢ, [GoFunc("TestEscapePath.func2")] (ж<testing.T> tΔ3) => {
         foreach (var (_, vᴛ2) in range(testsʗ2)) {
             ref var tc = ref heap(new TestEscapePath_tests(), out var Ꮡtc);
             tc = vᴛ2;
 
             var tcʗ2 = tc;
-            void runTest(slice<byte> @in, slice<byte> @out) {
+            [GoFunc("TestEscapePath.func2.1")] void runTest(slice<byte> @in, slice<byte> @out) {
                 var (n, err) = cgroup_internal_test_package.UnescapePath(@out, @in);
                 if (err != nil) {
                     tΔ3.Errorf("unescapePath got err %v want nil", err);
@@ -771,14 +771,14 @@ b/c
             }
             var runTestʗ1 = runTest;
             var tcʗ3 = tc;
-            tΔ3.Run(tc.name, (ж<testing.T> tΔ4) => {
+            tΔ3.Run(tc.name, [GoFunc("TestEscapePath.func2.2")] (ж<testing.T> tΔ4) => {
                 var @in = slice<byte>(tcʗ3.escaped);
                 var @out = new slice<byte>(len(@in));
                 runTestʗ1(@in, @out);
             });
             var runTestʗ2 = runTest;
             var tcʗ4 = tc;
-            tΔ3.Run("inplace/"u8 + tc.name, (ж<testing.T> tΔ5) => {
+            tΔ3.Run("inplace/"u8 + tc.name, [GoFunc("TestEscapePath.func2.3")] (ж<testing.T> tΔ5) => {
                 var @in = slice<byte>(tcʗ4.escaped);
                 runTestʗ2(@in, @in);
             });
@@ -798,7 +798,7 @@ public static void TestUnescapeInvalidPath(ж<testing.T> t) {
     ]))) {
         var @out = new slice<byte>(8);
         var outʗ1 = @out;
-        t.Run(@in, (ж<testing.T> tΔ1) => {
+        t.Run(@in, [GoFunc("TestUnescapeInvalidPath.func1")] (ж<testing.T> tΔ1) => {
             var (_, err) = cgroup_internal_test_package.UnescapePath(outʗ1, slice<byte>(@in));
             if (err == nil) {
                 tΔ1.Errorf("unescapePath got nil err, want non-nil");

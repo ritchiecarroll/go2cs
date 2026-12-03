@@ -12,7 +12,6 @@ using testing = testing_package;
 using go.math;
 using io = io_package;
 using static go.image.jpeg_package;
-using static jpeg_internal_test_package;
 
 partial class jpeg_internal_test_package {
 
@@ -93,14 +92,14 @@ public static void TestDCT(ж<testing.T> t) {
     // Scaling reduces the rounding errors in the conversion.
     // The “fast” ones are not inverses because the fast IDCT
     // is optimized for 8-bit inputs, not full 16-bit ones.
-    var slowRoundTrip = (ж<global::go.image.jpeg_package.block> b) => {
+    var slowRoundTrip = [GoFunc("TestDCT.func1")] (ж<global::go.image.jpeg_package.block> b) => {
         slowFDCT(b);
         slowIDCT(b);
         foreach (var j in range(b, 64)) {
             b.Value[j] = b.Value[j] / 8 + 128;
         }
     };
-    var nop = (ж<global::go.image.jpeg_package.block> _) => {
+    var nop = [GoFunc("TestDCT.func2")] (ж<global::go.image.jpeg_package.block> _) => {
     };
     testDCT(t, idctFdctˢ, blocks, slowRoundTrip, nop, 1, 8);
 
@@ -116,7 +115,7 @@ public static void TestDCT(ж<testing.T> t) {
 
 internal static void testDCT(ж<testing.T> t, @string name, slice<global::go.image.jpeg_package.block> blocks, Action<ж<global::go.image.jpeg_package.block>> fhave, Action<ж<global::go.image.jpeg_package.block>> fwant, int32 tolerance, nint maxCloseCalls) {
     var blocksʗ1 = blocks;
-    t.Run(name, (ж<testing.T> tΔ1) => {
+    t.Run(name, [GoFunc("testDCT.func1")] (ж<testing.T> tΔ1) => {
         nint totalClose = 0;
         foreach (var (i, vᴛ1) in range(blocksʗ1)) {
             ref var b = ref heap(new global::go.image.jpeg_package.block(), out var Ꮡb);
@@ -197,7 +196,7 @@ internal static ж<big.Float> bigAlpha(nint i) {
     return bigFloatSqrt2;
 }
 
-internal static array<float64> cosines = new float64[]{
+internal static array<float64> cosines = array<float64>([
     +1.0000000000000000000000000000000000000000000000000000000000000000D, // cos(π/16 *  0)
     +0.9807852804032304491261822361342390369739337308933360950029160885D, // cos(π/16 *  1)
     +0.9238795325112867561281831893967882868224166258636424861150977312D, // cos(π/16 *  2)
@@ -207,14 +206,14 @@ internal static array<float64> cosines = new float64[]{
     +0.3826834323650897717284599840303988667613445624856270414338006356D, // cos(π/16 *  6)
     +0.1950903220161282678482848684770222409276916177519548077545020894D, // cos(π/16 *  7)
 
-    -0.0000000000000000000000000000000000000000000000000000000000000000D, // cos(π/16 *  8)
-    -0.1950903220161282678482848684770222409276916177519548077545020894D, // cos(π/16 *  9)
-    -0.3826834323650897717284599840303988667613445624856270414338006356D, // cos(π/16 * 10)
-    -0.5555702330196022247428308139485328743749371907548040459241535282D, // cos(π/16 * 11)
-    -0.7071067811865475244008443621048490392848359376884740365883398689D, // cos(π/16 * 12)
-    -0.8314696123025452370787883776179057567385608119872499634461245902D, // cos(π/16 * 13)
-    -0.9238795325112867561281831893967882868224166258636424861150977312D, // cos(π/16 * 14)
-    -0.9807852804032304491261822361342390369739337308933360950029160885D, // cos(π/16 * 15)
+    /* -0.0000000000000000000000000000000000000000000000000000000000000000 */ 0.0000000000000000000000000000000000000000000000000000000000000000D, // cos(π/16 *  8)
+    -0.1950903220161282678482848684770222409276916177519548077545020894D,                                                                          // cos(π/16 *  9)
+    -0.3826834323650897717284599840303988667613445624856270414338006356D,                                                                          // cos(π/16 * 10)
+    -0.5555702330196022247428308139485328743749371907548040459241535282D,                                                                          // cos(π/16 * 11)
+    -0.7071067811865475244008443621048490392848359376884740365883398689D,                                                                          // cos(π/16 * 12)
+    -0.8314696123025452370787883776179057567385608119872499634461245902D,                                                                          // cos(π/16 * 13)
+    -0.9238795325112867561281831893967882868224166258636424861150977312D,                                                                          // cos(π/16 * 14)
+    -0.9807852804032304491261822361342390369739337308933360950029160885D,                                                                          // cos(π/16 * 15)
 
     -1.0000000000000000000000000000000000000000000000000000000000000000D, // cos(π/16 * 16)
     -0.9807852804032304491261822361342390369739337308933360950029160885D, // cos(π/16 * 17)
@@ -233,7 +232,7 @@ internal static array<float64> cosines = new float64[]{
     +0.8314696123025452370787883776179057567385608119872499634461245902D, // cos(π/16 * 29)
     +0.9238795325112867561281831893967882868224166258636424861150977312D, // cos(π/16 * 30)
     +0.9807852804032304491261822361342390369739337308933360950029160885D  // cos(π/16 * 31)
-}.array();
+]);
 
 internal static ж<big.Float> bigFloat(@string s) {
     var (f, ok) = @new<big.Float>().SetString(s);
@@ -246,7 +245,7 @@ internal static ж<big.Float> bigFloat(@string s) {
 internal static ж<big.Float> bigFloat1 = big.NewFloat(1D);
 internal static ж<big.Float> bigFloatSqrt2 = bigFloat("1.41421356237309504880168872420969807856967187537694807317667974");
 
-internal static array<ж<big.Float>> bigCosines = new ж<big.Float>[]{
+internal static array<ж<big.Float>> bigCosines = array<ж<big.Float>>([
     bigFloat("+1.0000000000000000000000000000000000000000000000000000000000000000"), // cos(π/16 *  0)
     bigFloat("+0.9807852804032304491261822361342390369739337308933360950029160885"), // cos(π/16 *  1)
     bigFloat("+0.9238795325112867561281831893967882868224166258636424861150977312"), // cos(π/16 *  2)
@@ -282,7 +281,7 @@ internal static array<ж<big.Float>> bigCosines = new ж<big.Float>[]{
     bigFloat("+0.8314696123025452370787883776179057567385608119872499634461245902"), // cos(π/16 * 29)
     bigFloat("+0.9238795325112867561281831893967882868224166258636424861150977312"), // cos(π/16 * 30)
     bigFloat("+0.9807852804032304491261822361342390369739337308933360950029160885")  // cos(π/16 * 31)
-}.array();
+]);
 
 // slowFDCT performs the 8*8 2-dimensional forward discrete cosine transform:
 //
@@ -403,9 +402,7 @@ internal static void slowerIDCT(ж<global::go.image.jpeg_package.block> Ꮡb) {
     b.Assign(dst);
 }
 
-} partial class jpeg_internal_testᴛblock {
-
-internal static @string String(this ref global::go.image.jpeg_package.block b) {
+internal static @string String⁔(/*this*/ ref global::go.image.jpeg_package.block b) {
     var s = Ꮡ(new strings.Builder());
     fmt.Fprintf(new jpeg_internal_test_package.strings_BuilderжWriter(s), "{\n"u8);
     for (nint y = 0; y < 8; y++) {
@@ -418,8 +415,6 @@ internal static @string String(this ref global::go.image.jpeg_package.block b) {
     fmt.Fprintf(new jpeg_internal_test_package.strings_BuilderжWriter(s), "}"u8);
     return s.String();
 }
-
-} partial class jpeg_internal_test_package {
 
 // testBlocks are the first 10 pre-IDCT blocks from ../testdata/video-001.jpeg.
 internal static array<global::go.image.jpeg_package.block> testBlocks = new global::go.image.jpeg_package.block[]{

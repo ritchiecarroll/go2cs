@@ -40,7 +40,6 @@ using global::go.os;
 using global::go.path;
 using global::go.testing;
 using static global::go.net.http_internal_test_package;
-using static http_test_package;
 
 partial class http_test_package {
 
@@ -99,7 +98,7 @@ internal static ref readonly @string boundaryˢ => ref boundaryˢᵇ;
 private static readonly @string boundaryˢᵇ = "boundary"u8;
 
 internal static void testServeFile(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeFile.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         ServeFile(w, r, testdataFileˢ);
     }))).ts;
     var c = ts.Client();
@@ -342,13 +341,9 @@ partial struct testFileSystem {
     internal Func<@string, (Δhttp.File, error)> open;
 }
 
-} partial class http_testᴛtestFileSystem {
-
-internal static (Δhttp.File, error) Open(this ref testFileSystem fs, @string name) {
+internal static (Δhttp.File, error) Open⁔(/*this*/ ref testFileSystem fs, @string name) {
     return fs.open(name);
 }
-
-} partial class http_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fileDoesNotExistˢ => ref fileDoesNotExistˢᵇ;
@@ -360,35 +355,30 @@ internal partial struct TestFileServerCleans_tests /*dyn*/ {
     internal @string reqPath, openArg;
 }
 
-public static void TestFileServerCleans(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        var ch = new channel<@string>(1);
-        var chʗ1 = ch;
-        var fs = FileServer(new http_test_package.testFileSystemжFileSystem(Ꮡ(new testFileSystem((@string name) => {
-            chʗ1.ᐸꟷ(name);
-            return (default, errors.New(fileDoesNotExistˢ));
-        }
-        ))));
-        var tests = slice<TestFileServerCleans_tests>([
-            new("/foo.txt", "/foo.txt"),
-            new("//foo.txt", "/foo.txt"),
-            new("/../foo.txt", "/foo.txt")
-        ]);
-        var (req, _) = NewRequest(getˢ2, httpExampleComˢ, default);
-        foreach (var (n, test) in range(tests)) {
-            var rec = httptest.NewRecorder();
-            req.URL.Path = test.reqPath;
-            fs.ServeHTTP(new http_test_package.httptest_ResponseRecorderжResponseWriter(rec), req);
-            @string got = ᐸꟷ(ch); if (got != test.openArg) {
-                t.Errorf("test %d: got %q, want %q", n, got, test.openArg);
-            }
+public static void TestFileServerCleans(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    var ch = new channel<@string>(1);
+    var chʗ1 = ch;
+    var fs = FileServer(new http_test_package.testFileSystemжFileSystem(Ꮡ(new testFileSystem([GoFunc("TestFileServerCleans.func1")] (@string name) => {
+        chʗ1.ᐸꟷ(name);
+        return (default, errors.New(fileDoesNotExistˢ));
+    }
+    ))));
+    var tests = slice<TestFileServerCleans_tests>([
+        new("/foo.txt", "/foo.txt"),
+        new("//foo.txt", "/foo.txt"),
+        new("/../foo.txt", "/foo.txt")
+    ]);
+    var (req, _) = NewRequest(getˢ2, httpExampleComˢ, default);
+    foreach (var (n, test) in range(tests)) {
+        var rec = httptest.NewRecorder();
+        req.URL.Path = test.reqPath;
+        fs.ServeHTTP(new http_test_package.httptest_ResponseRecorderжResponseWriter(rec), req);
+        @string got = ᐸꟷ(ch); if (got != test.openArg) {
+            t.Errorf("test %d: got %q, want %q", n, got, test.openArg);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestFileServerEscapesNames(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerEscapesNames(Δp0, Δp1)); }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
@@ -418,12 +408,16 @@ internal static void testFileServerEscapesNames(ж<testing.T> t, testMode mode) 
     ref var fs = ref heap<fakeFS>(new fakeFS(0), out var Ꮡfs);
     foreach (var (i, test) in range(tests)) {
         var testFile = Ꮡ(new fakeFileInfo(basename: test.name));
-        fs[fmt.Sprintf("/%d"u8, i)] = Ꮡ(new fakeFileInfo(
+        var evalᴛ1 = fmt.Sprintf("/%d"u8, i);
+        var evalᴛ2 = time.Unix(1000000000, 0);
+        var evalᴛ3 = evalᴛ2.UTC();
+        fs[evalᴛ1] = Ꮡ(new fakeFileInfo(
             dir: true,
-            modtime: time.Unix(1000000000, 0).UTC(),
+            modtime: evalᴛ3,
             ents: [testFile]
         ));
-        fs[fmt.Sprintf("/%d/%s"u8, i, test.name)] = testFile;
+        var evalᴛ4 = fmt.Sprintf("/%d/%s"u8, i, test.name);
+        fs[evalᴛ4] = testFile;
     }
 
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer(new http_test_package.fakeFSжFileSystem(Ꮡfs))).ts;
@@ -457,50 +451,45 @@ private static readonly @string aHrefAAAAHrefBBAˢᵇ = "<a href=\"a\">a</a>\n<a
 internal static ref readonly @string contentsᶜ => ref contentsᶜᵇ;
 private static readonly @string contentsᶜᵇ = "I am a fake file"u8;
 
-internal static void testFileServerSortsNames(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        @string contents = contentsᶜ;
-        ref var dirMod = ref heap<time.Time>(time.Unix(123, 0).UTC(), out var ᏑdirMod);
-        var fileMod = time.Unix(1000000000, 0).UTC();
-        ref var fs = ref heap<fakeFS>(new fakeFS(new map<@string, ж<fakeFileInfo>>{
-            ["/"] = Ꮡ(new fakeFileInfo(
-                dir: true,
-                modtime: dirMod,
-                ents: [
-                    Ꮡ(new fakeFileInfo(
-                        basename: "b",
-                        modtime: fileMod,
-                        contents: contents)),
-                    Ꮡ(new fakeFileInfo(
-                        basename: "a",
-                        modtime: fileMod,
-                        contents: contents))
-                ]
-            ))
-        }), out var Ꮡfs);
+internal static void testFileServerSortsNames(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    @string contents = contentsᶜ;
+    ref var dirMod = ref heap<time.Time>(time.Unix(123, 0).UTC(), out var ᏑdirMod);
+    var fileMod = time.Unix(1000000000, 0).UTC();
+    ref var fs = ref heap<fakeFS>(new fakeFS(new map<@string, ж<fakeFileInfo>>{
+        ["/"] = Ꮡ(new fakeFileInfo(
+            dir: true,
+            modtime: dirMod,
+            ents: [
+                Ꮡ(new fakeFileInfo(
+                    basename: "b",
+                    modtime: fileMod,
+                    contents: contents)),
+                Ꮡ(new fakeFileInfo(
+                    basename: "a",
+                    modtime: fileMod,
+                    contents: contents))
+            ]
+        ))
+    }), out var Ꮡfs);
 
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer(new http_test_package.fakeFSжFileSystem(Ꮡfs))).ts;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer(new http_test_package.fakeFSжFileSystem(Ꮡfs))).ts;
 
-        var (res, err) = ts.Client().Get(ts.URL);
-        if (err != nil) {
-            t.Fatalf("Get: %v", err);
-        }
-        var resʗ1 = res;
-        defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
-
-        (var b, err) = io.ReadAll(res.Body);
-        if (err != nil) {
-            t.Fatalf("read Body: %v", err);
-        }
-        @string s = (@string)b;
-        if (!strings.Contains(s, aHrefAAAAHrefBBAˢ)) {
-            t.Errorf("output appears to be unsorted:\n%s", s);
-        }
+    var (res, err) = ts.Client().Get(ts.URL);
+    if (err != nil) {
+        t.Fatalf("Get: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var resʗ1 = res;
+    defer(ᴛ0 => ᴛ0.Close(), resʗ1.Body, ref ᒐ);
+
+    (var b, err) = io.ReadAll(res.Body);
+    if (err != nil) {
+        t.Fatalf("read Body: %v", err);
+    }
+    @string s = (@string)b;
+    if (!strings.Contains(s, aHrefAAAAHrefBBAˢ)) {
+        t.Errorf("output appears to be unsorted:\n%s", s);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void mustRemoveAll(@string dir) {
     var err = os.RemoveAll(dir);
@@ -528,9 +517,11 @@ internal static void testFileServerImplicitLeadingSlash(ж<testing.T> t, testMod
             t.Fatalf("WriteFile: %v", err);
         }
     }
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, StripPrefix(barˢ3, FileServer((Δhttp.Dir)tempDir))).ts;
+    var evalᴛ1 = FileServer((Δhttp.Dir)tempDir);
+    var evalᴛ2 = StripPrefix(barˢ3, evalᴛ1);
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, evalᴛ2).ts;
     var tsʗ1 = ts;
-    @string get(@string suffix) {
+    [GoFunc("testFileServerImplicitLeadingSlash.func1")] @string get(@string suffix) {
         var (res, err) = tsʗ1.Client().Get(tsʗ1.URL + suffix);
         if (err != nil) {
             t.Fatalf("Get %s: %v", suffix, err);
@@ -579,26 +570,21 @@ public static void TestDirJoin(ж<testing.T> t) {
         t.Skip(skippingTestNoEtcHostsˢ);
     }
     var wfiʗ1 = wfi;
-    void test(Δhttp.Dir d, @string name) {
-        GoFrame ᒐ = default;
-        try {
-            var (f, errΔ1) = d.Open(name);
-            if (errΔ1 != nil) {
-                t.Fatalf("open of %s: %v", name, errΔ1);
-            }
-            var fʗ1 = f;
-            defer(() => fʗ1.Close(), ref ᒐ);
-            (var gfi, errΔ1) = f.Stat();
-            if (errΔ1 != nil) {
-                t.Fatalf("stat of %s: %v", name, errΔ1);
-            }
-            if (!os.SameFile(gfi, wfiʗ1)) {
-                t.Errorf("%s got different file", name);
-            }
+    [GoFunc("TestDirJoin.func1")] void test(Δhttp.Dir d, @string name) { GoFrame ᒐ = default; try {
+        var (f, errΔ1) = d.Open(name);
+        if (errΔ1 != nil) {
+            t.Fatalf("open of %s: %v", name, errΔ1);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+        var fʗ1 = f;
+        defer(() => fʗ1.Close(), ref ᒐ);
+        (var gfi, errΔ1) = f.Stat();
+        if (errΔ1 != nil) {
+            t.Fatalf("stat of %s: %v", name, errΔ1);
+        }
+        if (!os.SameFile(gfi, wfiʗ1)) {
+            t.Errorf("%s got different file", name);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     test((Δhttp.Dir)(@string)etcˢ, hostsˢ);
     test((Δhttp.Dir)(@string)etcˢ, hostsˢ2);
     test((Δhttp.Dir)(@string)etcˢ, hostsˢ3);
@@ -618,20 +604,15 @@ internal static ref readonly @string fsTestGoˢ => ref fsTestGoˢᵇ;
 private static readonly @string fsTestGoˢᵇ = "fs_test.go"u8;
 
 public static void TestEmptyDirOpenCWD(ж<testing.T> t) {
-    void test(Δhttp.Dir d) {
-        GoFrame ᒐ = default;
-        try {
-            @string name = fsTestGoˢ;
-            var (f, err) = d.Open(name);
-            if (err != nil) {
-                t.Fatalf("open of %s: %v", name, err);
-            }
-            var fʗ1 = f;
-            defer(() => fʗ1.Close(), ref ᒐ);
+    [GoFunc("TestEmptyDirOpenCWD.func1")] void test(Δhttp.Dir d) { GoFrame ᒐ = default; try {
+        @string name = fsTestGoˢ;
+        var (f, err) = d.Open(name);
+        if (err != nil) {
+            t.Fatalf("open of %s: %v", name, err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+        var fʗ1 = f;
+        defer(() => fʗ1.Close(), ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     test((Δhttp.Dir)(@string)""u8);
     test((Δhttp.Dir)(@string)".");
     test((Δhttp.Dir)(@string)"./");
@@ -648,7 +629,7 @@ private static readonly @string ctypeᶜᵇ = "icecream/chocolate"u8;
 
 internal static void testServeFileContentType(ж<testing.T> t, testMode mode) {
     @string ctype = ctypeᶜ;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeFileContentType.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var exprᴛ1 = r.FormValue(overrideˢ);
         switch (ᐧ) {
         case {} when exprᴛ1 == "1"u8: {
@@ -663,7 +644,7 @@ internal static void testServeFileContentType(ж<testing.T> t, testMode mode) {
         ServeFile(w, r, testdataFileˢ);
     }))).ts;
     var tsʗ1 = ts;
-    void get(@string @override, slice<@string> want) {
+    [GoFunc("testServeFileContentType.func2")] void get(@string @override, slice<@string> want) {
         var (resp, err) = tsʗ1.Client().Get(tsʗ1.URL + "?override="u8 + @override);
         if (err != nil) {
             t.Fatal(err);
@@ -686,7 +667,7 @@ internal static ref readonly @string textCssCharsetUtf8ˢ => ref textCssCharsetU
 private static readonly @string textCssCharsetUtf8ˢᵇ = "text/css; charset=utf-8"u8;
 
 internal static void testServeFileMimeType(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeFileMimeType.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         ServeFile(w, r, testdataStyleCssˢ);
     }))).ts;
     var (resp, err) = ts.Client().Get(ts.URL);
@@ -702,7 +683,7 @@ internal static void testServeFileMimeType(ж<testing.T> t, testMode mode) {
 
 public static void TestServeFileFromCWD(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeFileFromCWD(Δp0, Δp1)); }
 internal static void testServeFileFromCWD(ж<testing.T> t, testMode mode) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeFileFromCWD.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
         ServeFile(w, rΔ1, fsTestGoˢ);
     }))).ts;
     var (r, err) = ts.Client().Get(ts.URL);
@@ -723,7 +704,7 @@ private static readonly @string testdataˢ2ᵇ = "/testdata/"u8;
 
 internal static void testServeDirWithoutTrailingSlash(ж<testing.T> t, testMode mode) {
     @string e = testdataˢ2;
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeDirWithoutTrailingSlash.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
         ServeFile(w, rΔ1, ".");
     }))).ts;
     var (r, err) = ts.Client().Get(ts.URL + "/testdata"u8);
@@ -740,7 +721,7 @@ internal static void testServeDirWithoutTrailingSlash(ж<testing.T> t, testMode 
 // specified.
 public static void TestServeFileWithContentEncoding(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServeFileWithContentEncoding(Δp0, Δp1)); }
 internal static void testServeFileWithContentEncoding(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeFileWithContentEncoding.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(contentEncodingˢ, fooˢ);
         ServeFile(w, r, testdataFileˢ);
 
@@ -774,7 +755,7 @@ private static readonly @string ifNoneMatchˢᵇ = "If-None-Match"u8;
 internal static readonly object readingBodyˢ = (@string)"reading Body:"u8;
 
 internal static void testServeFileNotModified(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeFileNotModified.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(contentTypeˢ, applicationJsonˢ);
         w.Header().Set(contentEncodingˢ, fooˢ);
         w.Header().Set(etagˢ, @"""123""");
@@ -852,7 +833,7 @@ internal static void testServeIndexHtml(ж<testing.T> t, testMode mode) {
             name = dirFSˢ;
             break;
         }}
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("testServeIndexHtml.func1")] (ж<testing.T> tΔ1) => {
             @string want = wantᶜ;
             var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, Ꮡh.ValueSlot).ts;
 
@@ -879,65 +860,55 @@ public static void TestServeIndexHtmlFS(ж<testing.T> t) { run<TжTBRun>(t, (Δp
 internal static ref readonly @string wantᶜ1 => ref wantᶜ1ᵇ;
 private static readonly @string wantᶜ1ᵇ = "index.html says hello\n"u8;
 
-internal static void testServeIndexHtmlFS(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        @string want = wantᶜ1;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer((Δhttp.Dir)(@string)".")).ts;
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
+internal static void testServeIndexHtmlFS(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    @string want = wantᶜ1;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer((Δhttp.Dir)(@string)".")).ts;
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
 
-        foreach (var (_, path) in range(slice<@string>(["/testdata/", "/testdata/index.html"]))) {
-            var (res, err) = ts.Client().Get(ts.URL + path);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            (var b, err) = io.ReadAll(res.Body);
-            if (err != nil) {
-                t.Fatal(readingBodyˢ, err);
-            }
-            @string s = (@string)b; if (s != want) {
-                t.Errorf("for path %q got %q, want %q", path, s, want);
-            }
-            res.Body.Close();
+    foreach (var (_, path) in range(slice<@string>(["/testdata/", "/testdata/index.html"]))) {
+        var (res, err) = ts.Client().Get(ts.URL + path);
+        if (err != nil) {
+            t.Fatal(err);
         }
+        (var b, err) = io.ReadAll(res.Body);
+        if (err != nil) {
+            t.Fatal(readingBodyˢ, err);
+        }
+        @string s = (@string)b; if (s != want) {
+            t.Errorf("for path %q got %q, want %q", path, s, want);
+        }
+        res.Body.Close();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestFileServerZeroByte(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerZeroByte(Δp0, Δp1)); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object readResponseˢ = (@string)"ReadResponse: "u8;
 
-internal static void testFileServerZeroByte(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer((Δhttp.Dir)(@string)".")).ts;
+internal static void testFileServerZeroByte(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer((Δhttp.Dir)(@string)".")).ts;
 
-        var (c, err) = net.Dial(tcpˢ, ts.Listener.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-        (_, err) = fmt.Fprintf(new http_test_package.net_ConnᴠWriter(c), "GET /..\x00 HTTP/1.0\r\n\r\n"u8);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        ref var got = ref heap(new bytes.Buffer(), out var Ꮡgot);
-        var bufr = bufio.NewReader(io.TeeReader(new http_test_package.net_ConnᴠReader(c), new http_test_package.bytes_BufferжWriter(Ꮡgot)));
-        (var res, err) = ReadResponse(bufr, nil);
-        if (err != nil) {
-            t.Fatal(readResponseˢ, err);
-        }
-        if (res.StatusCode == 200) {
-            t.Errorf("got status 200; want an error. Body is:\n%s", got.Bytes());
-        }
+    var (c, err) = net.Dial(tcpˢ, ts.Listener.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+    (_, err) = fmt.Fprintf(new http_test_package.net_ConnᴠWriter(c), "GET /..\x00 HTTP/1.0\r\n\r\n"u8);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    ref var got = ref heap(new bytes.Buffer(), out var Ꮡgot);
+    var bufr = bufio.NewReader(io.TeeReader(new http_test_package.net_ConnᴠReader(c), new http_test_package.bytes_BufferжWriter(Ꮡgot)));
+    (var res, err) = ReadResponse(bufr, nil);
+    if (err != nil) {
+        t.Fatal(readResponseˢ, err);
+    }
+    if (res.StatusCode == 200) {
+        t.Errorf("got status 200; want an error. Body is:\n%s", got.Bytes());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestFileServerNullByte(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerNullByte(Δp0, Δp1)); }
 internal static void testFileServerNullByte(ж<testing.T> t, testMode mode) {
@@ -986,25 +957,21 @@ partial struct fakeFileInfo {
     internal error err;
 }
 
-} partial class http_testᴛfakeFileInfo {
-
-internal static @string Name(this ref fakeFileInfo f) { return f.basename; }
-internal static any Sys(this ref fakeFileInfo f) { return default; }
-internal static time.Time ModTime(this ref fakeFileInfo f) { return f.modtime; }
-internal static bool IsDir(this ref fakeFileInfo f) { return f.dir; }
-internal static int64 Size(this ref fakeFileInfo f) { return (int64)len(f.contents); }
-internal static fs.FileMode Mode(this ref fakeFileInfo f) {
+internal static @string Name⁔(/*this*/ ref fakeFileInfo f) { return f.basename; }
+internal static any Sys⁔(/*this*/ ref fakeFileInfo f) { return default; }
+internal static time.Time ModTime⁔(/*this*/ ref fakeFileInfo f) { return f.modtime; }
+internal static bool IsDir⁔(/*this*/ ref fakeFileInfo f) { return f.dir; }
+internal static int64 Size⁔(/*this*/ ref fakeFileInfo f) { return (int64)len(f.contents); }
+internal static fs.FileMode Mode⁔(/*this*/ ref fakeFileInfo f) {
     if (f.dir) {
         return (fs.FileMode)(493 | fs.ModeDir);
     }
     return 420;
 }
 
-internal static @string String(this ж<fakeFileInfo> Ꮡf) {
+internal static @string String⁔(/*this*/ ж<fakeFileInfo> Ꮡf) {
     return fs.FormatFileInfo(new http_test_package.fakeFileInfoжFileInfo(Ꮡf));
 }
-
-} partial class http_test_package {
 
 partial struct fakeFile {
     /*embed*/ public io_package.ReadSeeker ReadSeeker;
@@ -1013,11 +980,9 @@ partial struct fakeFile {
     internal nint entpos;
 }
 
-} partial class http_testᴛfakeFile {
-
-internal static error Close(this ref fakeFile f) { return default; }
-internal static (fs.FileInfo, error) Stat(this ref fakeFile f) { return (new http_test_package.fakeFileInfoжFileInfo(f.fi), default); }
-internal static (slice<fs.FileInfo>, error) Readdir(this ref fakeFile f, nint count) {
+internal static error Close⁔(/*this*/ ref fakeFile f) { return default; }
+internal static (fs.FileInfo, error) Stat⁔(/*this*/ ref fakeFile f) { return (new http_test_package.fakeFileInfoжFileInfo(f.fi), default); }
+internal static (slice<fs.FileInfo>, error) Readdir⁔(/*this*/ ref fakeFile f, nint count) {
     if (!f.fi.dir) {
         return (default, fs.ErrInvalid);
     }
@@ -1038,13 +1003,9 @@ internal static (slice<fs.FileInfo>, error) Readdir(this ref fakeFile f, nint co
     }
 }
 
-} partial class http_test_package {
-
 partial struct fakeFS /*map[@string, ж<fakeFileInfo>]*/;
 
-} partial class http_testᴛfakeFS {
-
-internal static (Δhttp.File, error) Open(this fakeFS fsys, @string name) {
+internal static (Δhttp.File, error) Open⁔(/*this*/ fakeFS fsys, @string name) {
     name = path.Clean(name);
     var (f, ok) = fsys[name, ꟷ];
     if (!ok) {
@@ -1055,8 +1016,6 @@ internal static (Δhttp.File, error) Open(this fakeFS fsys, @string name) {
     }
     return (new http_test_package.fakeFileжFile(Ꮡ(new fakeFile(ReadSeeker: new http_test_package.strings_ReaderжReadSeeker(strings.NewReader(f.contents)), fi: f, path: name))), default);
 }
-
-} partial class http_test_package {
 
 public static void TestDirectoryIfNotModified(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testDirectoryIfNotModified(Δp0, Δp1)); }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -1171,304 +1130,300 @@ internal partial struct testServeContent_testCase /*dyn*/ {
     internal nint wantStatus;
 }
 
-internal static void testServeContent(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var servec = new channel<testServeContent_serveParam>(1);
-        var servecʗ1 = servec;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            var p = ᐸꟷ(servecʗ1);
-            if (p.etag != ""u8) {
-                w.Header().Set(eTagˢ, p.etag);
+internal static void testServeContent(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var servec = new channel<testServeContent_serveParam>(1);
+    var servecʗ1 = servec;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeContent.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        var p = ᐸꟷ(servecʗ1);
+        if (p.etag != ""u8) {
+            w.Header().Set(eTagˢ, p.etag);
+        }
+        if (p.contentType != ""u8) {
+            w.Header().Set(contentTypeˢ, p.contentType);
+        }
+        ServeContent(w, r, p.name, p.modtime, p.content);
+    }))).ts;
+    var htmlModTime = mustStat(t, testdataIndexHtmlˢ).ModTime();
+    var tests = new map<@string, testServeContent_testCase>{
+        ["no_last_modified"] = new(
+            @file: "testdata/style.css",
+            wantContentType: "text/css; charset=utf-8",
+            wantStatus: 200
+        ),
+        ["with_last_modified"] = new(
+            @file: "testdata/index.html",
+            wantContentType: "text/html; charset=utf-8",
+            modtime: htmlModTime,
+            wantLastMod: htmlModTime.UTC().Format(TimeFormat),
+            wantStatus: 200
+        ),
+        ["not_modified_modtime"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""foo""", // Last-Modified sent only when no ETag
+            modtime: htmlModTime,
+            reqHeader: new map<@string, @string>{
+                ["If-Modified-Since"] = htmlModTime.UTC().Format(TimeFormat)
+            },
+            wantStatus: 304
+        ),
+        ["not_modified_modtime_with_contenttype"] = new(
+            @file: "testdata/style.css",
+            serveContentType: "text/css", // explicit content type
+            serveETag: @"""foo""",        // Last-Modified sent only when no ETag
+            modtime: htmlModTime,
+            reqHeader: new map<@string, @string>{
+                ["If-Modified-Since"] = htmlModTime.UTC().Format(TimeFormat)
+            },
+            wantStatus: 304
+        ),
+        ["not_modified_etag"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""foo""",
+            reqHeader: new map<@string, @string>{
+                ["If-None-Match"] = @"""foo"""
+            },
+            wantStatus: 304
+        ),
+        ["not_modified_etag_no_seek"] = new(
+            content: new panicOnSeek((io.ReadSeeker)(default)), // should never be called
+            serveETag: @"W/""foo""",                            // If-None-Match uses weak ETag comparison
+            reqHeader: new map<@string, @string>{
+                ["If-None-Match"] = @"""baz"", W/""foo"""
+            },
+            wantStatus: 304
+        ),
+        ["if_none_match_mismatch"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""foo""",
+            reqHeader: new map<@string, @string>{
+                ["If-None-Match"] = @"""Foo"""
+            },
+            wantStatus: 200,
+            wantContentType: "text/css; charset=utf-8"
+        ),
+        ["if_none_match_malformed"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""foo""",
+            reqHeader: new map<@string, @string>{
+                ["If-None-Match"] = @","
+            },
+            wantStatus: 200,
+            wantContentType: "text/css; charset=utf-8"
+        ),
+        ["range_good"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""A""",
+            reqHeader: new map<@string, @string>{
+                ["Range"] = "bytes=0-4"
+            },
+            wantStatus: StatusPartialContent,
+            wantContentType: "text/css; charset=utf-8",
+            wantContentRange: "bytes 0-4/8"
+        ),
+        ["range_match"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""A""",
+            reqHeader: new map<@string, @string>{
+                ["Range"] = "bytes=0-4",
+                ["If-Range"] = @"""A"""
+            },
+            wantStatus: StatusPartialContent,
+            wantContentType: "text/css; charset=utf-8",
+            wantContentRange: "bytes 0-4/8"
+        ),
+        ["range_match_weak_etag"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"W/""A""",
+            reqHeader: new map<@string, @string>{
+                ["Range"] = "bytes=0-4",
+                ["If-Range"] = @"W/""A"""
+            },
+            wantStatus: 200,
+            wantContentType: "text/css; charset=utf-8"
+        ),
+        ["range_no_overlap"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""A""",
+            reqHeader: new map<@string, @string>{
+                ["Range"] = "bytes=10-20"
+            },
+            wantStatus: StatusRequestedRangeNotSatisfiable,
+            wantContentType: "text/plain; charset=utf-8",
+            wantContentRange: "bytes */8"
+        ),
+        // An If-Range resource for entity "A", but entity "B" is now current.
+        // The Range request should be ignored.
+        ["range_no_match"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""A""",
+            reqHeader: new map<@string, @string>{
+                ["Range"] = "bytes=0-4",
+                ["If-Range"] = @"""B"""
+            },
+            wantStatus: 200,
+            wantContentType: "text/css; charset=utf-8"
+        ),
+        ["range_with_modtime"] = new(
+            @file: "testdata/style.css",
+            modtime: time.Date(2014, 6, 25, 17, 12, 18, 0, /* nanos */ time.UTC),
+            reqHeader: new map<@string, @string>{
+                ["Range"] = "bytes=0-4",
+                ["If-Range"] = "Wed, 25 Jun 2014 17:12:18 GMT"
+            },
+            wantStatus: StatusPartialContent,
+            wantContentType: "text/css; charset=utf-8",
+            wantContentRange: "bytes 0-4/8",
+            wantLastMod: "Wed, 25 Jun 2014 17:12:18 GMT"
+        ),
+        ["range_with_modtime_mismatch"] = new(
+            @file: "testdata/style.css",
+            modtime: time.Date(2014, 6, 25, 17, 12, 18, 0, /* nanos */ time.UTC),
+            reqHeader: new map<@string, @string>{
+                ["Range"] = "bytes=0-4",
+                ["If-Range"] = "Wed, 25 Jun 2014 17:12:19 GMT"
+            },
+            wantStatus: StatusOK,
+            wantContentType: "text/css; charset=utf-8",
+            wantLastMod: "Wed, 25 Jun 2014 17:12:18 GMT"
+        ),
+        ["range_with_modtime_nanos"] = new(
+            @file: "testdata/style.css",
+            modtime: time.Date(2014, 6, 25, 17, 12, 18, 123, /* nanos */ time.UTC),
+            reqHeader: new map<@string, @string>{
+                ["Range"] = "bytes=0-4",
+                ["If-Range"] = "Wed, 25 Jun 2014 17:12:18 GMT"
+            },
+            wantStatus: StatusPartialContent,
+            wantContentType: "text/css; charset=utf-8",
+            wantContentRange: "bytes 0-4/8",
+            wantLastMod: "Wed, 25 Jun 2014 17:12:18 GMT"
+        ),
+        ["unix_zero_modtime"] = new(
+            content: new http_test_package.strings_ReaderжReadSeeker(strings.NewReader(htmlFooˢ)),
+            modtime: time.Unix(0, 0),
+            wantStatus: StatusOK,
+            wantContentType: "text/html; charset=utf-8"
+        ),
+        ["ifmatch_matches"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""A""",
+            reqHeader: new map<@string, @string>{
+                ["If-Match"] = @"""Z"", ""A"""
+            },
+            wantStatus: 200,
+            wantContentType: "text/css; charset=utf-8"
+        ),
+        ["ifmatch_star"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""A""",
+            reqHeader: new map<@string, @string>{
+                ["If-Match"] = @"*"
+            },
+            wantStatus: 200,
+            wantContentType: "text/css; charset=utf-8"
+        ),
+        ["ifmatch_failed"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"""A""",
+            reqHeader: new map<@string, @string>{
+                ["If-Match"] = @"""B"""
+            },
+            wantStatus: 412
+        ),
+        ["ifmatch_fails_on_weak_etag"] = new(
+            @file: "testdata/style.css",
+            serveETag: @"W/""A""",
+            reqHeader: new map<@string, @string>{
+                ["If-Match"] = @"W/""A"""
+            },
+            wantStatus: 412
+        ),
+        ["if_unmodified_since_true"] = new(
+            @file: "testdata/style.css",
+            modtime: htmlModTime,
+            reqHeader: new map<@string, @string>{
+                ["If-Unmodified-Since"] = htmlModTime.UTC().Format(TimeFormat)
+            },
+            wantStatus: 200,
+            wantContentType: "text/css; charset=utf-8",
+            wantLastMod: htmlModTime.UTC().Format(TimeFormat)
+        ),
+        ["if_unmodified_since_false"] = new(
+            @file: "testdata/style.css",
+            modtime: htmlModTime,
+            reqHeader: new map<@string, @string>{
+                ["If-Unmodified-Since"] = htmlModTime.Add(-2 * time.Second).UTC().Format(TimeFormat)
+            },
+            wantStatus: 412,
+            wantLastMod: htmlModTime.UTC().Format(TimeFormat)
+        )
+    };
+    foreach (var (testName, tt) in tests) {
+        io.ReadSeeker content = default;
+        if (tt.@file != ""u8) {
+            var (f, err) = os.Open(tt.@file);
+            if (err != nil) {
+                t.Fatalf("test %q: %v", testName, err);
             }
-            if (p.contentType != ""u8) {
-                w.Header().Set(contentTypeˢ, p.contentType);
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+            content = new http_test_package.os_FileжReadSeeker(f);
+        } else {
+            content = tt.content;
+        }
+        foreach (var (_, method) in range(slice<@string>(["GET", "HEAD"]))) {
+            //restore content in case it is consumed by previous method
+            var (contentΔ1, ok) = content._<ж<strings.Reader>>(ᐧ); if (ok) {
+                contentΔ1.Seek(0, io.SeekStart);
             }
-            ServeContent(w, r, p.name, p.modtime, p.content);
-        }))).ts;
-        var htmlModTime = mustStat(t, testdataIndexHtmlˢ).ModTime();
-        var tests = new map<@string, testServeContent_testCase>{
-            ["no_last_modified"] = new(
-                @file: "testdata/style.css",
-                wantContentType: "text/css; charset=utf-8",
-                wantStatus: 200
-            ),
-            ["with_last_modified"] = new(
-                @file: "testdata/index.html",
-                wantContentType: "text/html; charset=utf-8",
-                modtime: htmlModTime,
-                wantLastMod: htmlModTime.UTC().Format(TimeFormat),
-                wantStatus: 200
-            ),
-            ["not_modified_modtime"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""foo""", // Last-Modified sent only when no ETag
-                modtime: htmlModTime,
-                reqHeader: new map<@string, @string>{
-                    ["If-Modified-Since"] = htmlModTime.UTC().Format(TimeFormat)
-                },
-                wantStatus: 304
-            ),
-            ["not_modified_modtime_with_contenttype"] = new(
-                @file: "testdata/style.css",
-                serveContentType: "text/css", // explicit content type
-                serveETag: @"""foo""",        // Last-Modified sent only when no ETag
-                modtime: htmlModTime,
-                reqHeader: new map<@string, @string>{
-                    ["If-Modified-Since"] = htmlModTime.UTC().Format(TimeFormat)
-                },
-                wantStatus: 304
-            ),
-            ["not_modified_etag"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""foo""",
-                reqHeader: new map<@string, @string>{
-                    ["If-None-Match"] = @"""foo"""
-                },
-                wantStatus: 304
-            ),
-            ["not_modified_etag_no_seek"] = new(
-                content: new panicOnSeek((io.ReadSeeker)(default)), // should never be called
-                serveETag: @"W/""foo""",                            // If-None-Match uses weak ETag comparison
-                reqHeader: new map<@string, @string>{
-                    ["If-None-Match"] = @"""baz"", W/""foo"""
-                },
-                wantStatus: 304
-            ),
-            ["if_none_match_mismatch"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""foo""",
-                reqHeader: new map<@string, @string>{
-                    ["If-None-Match"] = @"""Foo"""
-                },
-                wantStatus: 200,
-                wantContentType: "text/css; charset=utf-8"
-            ),
-            ["if_none_match_malformed"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""foo""",
-                reqHeader: new map<@string, @string>{
-                    ["If-None-Match"] = @","
-                },
-                wantStatus: 200,
-                wantContentType: "text/css; charset=utf-8"
-            ),
-            ["range_good"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""A""",
-                reqHeader: new map<@string, @string>{
-                    ["Range"] = "bytes=0-4"
-                },
-                wantStatus: StatusPartialContent,
-                wantContentType: "text/css; charset=utf-8",
-                wantContentRange: "bytes 0-4/8"
-            ),
-            ["range_match"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""A""",
-                reqHeader: new map<@string, @string>{
-                    ["Range"] = "bytes=0-4",
-                    ["If-Range"] = @"""A"""
-                },
-                wantStatus: StatusPartialContent,
-                wantContentType: "text/css; charset=utf-8",
-                wantContentRange: "bytes 0-4/8"
-            ),
-            ["range_match_weak_etag"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"W/""A""",
-                reqHeader: new map<@string, @string>{
-                    ["Range"] = "bytes=0-4",
-                    ["If-Range"] = @"W/""A"""
-                },
-                wantStatus: 200,
-                wantContentType: "text/css; charset=utf-8"
-            ),
-            ["range_no_overlap"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""A""",
-                reqHeader: new map<@string, @string>{
-                    ["Range"] = "bytes=10-20"
-                },
-                wantStatus: StatusRequestedRangeNotSatisfiable,
-                wantContentType: "text/plain; charset=utf-8",
-                wantContentRange: "bytes */8"
-            ),
-            // An If-Range resource for entity "A", but entity "B" is now current.
-            // The Range request should be ignored.
-            ["range_no_match"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""A""",
-                reqHeader: new map<@string, @string>{
-                    ["Range"] = "bytes=0-4",
-                    ["If-Range"] = @"""B"""
-                },
-                wantStatus: 200,
-                wantContentType: "text/css; charset=utf-8"
-            ),
-            ["range_with_modtime"] = new(
-                @file: "testdata/style.css",
-                modtime: time.Date(2014, 6, 25, 17, 12, 18, 0, /* nanos */ time.UTC),
-                reqHeader: new map<@string, @string>{
-                    ["Range"] = "bytes=0-4",
-                    ["If-Range"] = "Wed, 25 Jun 2014 17:12:18 GMT"
-                },
-                wantStatus: StatusPartialContent,
-                wantContentType: "text/css; charset=utf-8",
-                wantContentRange: "bytes 0-4/8",
-                wantLastMod: "Wed, 25 Jun 2014 17:12:18 GMT"
-            ),
-            ["range_with_modtime_mismatch"] = new(
-                @file: "testdata/style.css",
-                modtime: time.Date(2014, 6, 25, 17, 12, 18, 0, /* nanos */ time.UTC),
-                reqHeader: new map<@string, @string>{
-                    ["Range"] = "bytes=0-4",
-                    ["If-Range"] = "Wed, 25 Jun 2014 17:12:19 GMT"
-                },
-                wantStatus: StatusOK,
-                wantContentType: "text/css; charset=utf-8",
-                wantLastMod: "Wed, 25 Jun 2014 17:12:18 GMT"
-            ),
-            ["range_with_modtime_nanos"] = new(
-                @file: "testdata/style.css",
-                modtime: time.Date(2014, 6, 25, 17, 12, 18, 123, /* nanos */ time.UTC),
-                reqHeader: new map<@string, @string>{
-                    ["Range"] = "bytes=0-4",
-                    ["If-Range"] = "Wed, 25 Jun 2014 17:12:18 GMT"
-                },
-                wantStatus: StatusPartialContent,
-                wantContentType: "text/css; charset=utf-8",
-                wantContentRange: "bytes 0-4/8",
-                wantLastMod: "Wed, 25 Jun 2014 17:12:18 GMT"
-            ),
-            ["unix_zero_modtime"] = new(
-                content: new http_test_package.strings_ReaderжReadSeeker(strings.NewReader(htmlFooˢ)),
-                modtime: time.Unix(0, 0),
-                wantStatus: StatusOK,
-                wantContentType: "text/html; charset=utf-8"
-            ),
-            ["ifmatch_matches"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""A""",
-                reqHeader: new map<@string, @string>{
-                    ["If-Match"] = @"""Z"", ""A"""
-                },
-                wantStatus: 200,
-                wantContentType: "text/css; charset=utf-8"
-            ),
-            ["ifmatch_star"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""A""",
-                reqHeader: new map<@string, @string>{
-                    ["If-Match"] = @"*"
-                },
-                wantStatus: 200,
-                wantContentType: "text/css; charset=utf-8"
-            ),
-            ["ifmatch_failed"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"""A""",
-                reqHeader: new map<@string, @string>{
-                    ["If-Match"] = @"""B"""
-                },
-                wantStatus: 412
-            ),
-            ["ifmatch_fails_on_weak_etag"] = new(
-                @file: "testdata/style.css",
-                serveETag: @"W/""A""",
-                reqHeader: new map<@string, @string>{
-                    ["If-Match"] = @"W/""A"""
-                },
-                wantStatus: 412
-            ),
-            ["if_unmodified_since_true"] = new(
-                @file: "testdata/style.css",
-                modtime: htmlModTime,
-                reqHeader: new map<@string, @string>{
-                    ["If-Unmodified-Since"] = htmlModTime.UTC().Format(TimeFormat)
-                },
-                wantStatus: 200,
-                wantContentType: "text/css; charset=utf-8",
-                wantLastMod: htmlModTime.UTC().Format(TimeFormat)
-            ),
-            ["if_unmodified_since_false"] = new(
-                @file: "testdata/style.css",
-                modtime: htmlModTime,
-                reqHeader: new map<@string, @string>{
-                    ["If-Unmodified-Since"] = htmlModTime.Add(-2 * time.Second).UTC().Format(TimeFormat)
-                },
-                wantStatus: 412,
-                wantLastMod: htmlModTime.UTC().Format(TimeFormat)
-            )
-        };
-        foreach (var (testName, tt) in tests) {
-            io.ReadSeeker content = default;
-            if (tt.@file != ""u8) {
-                var (f, err) = os.Open(tt.@file);
-                if (err != nil) {
-                    t.Fatalf("test %q: %v", testName, err);
-                }
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
-                content = new http_test_package.os_FileжReadSeeker(f);
-            } else {
-                content = tt.content;
-            }
-            foreach (var (_, method) in range(slice<@string>(["GET", "HEAD"]))) {
-                //restore content in case it is consumed by previous method
-                var (contentΔ1, ok) = content._<ж<strings.Reader>>(ᐧ); if (ok) {
-                    contentΔ1.Seek(0, io.SeekStart);
-                }
 
-                servec.ᐸꟷ(new testServeContent_serveParam(
-                    name: filepath.Base(tt.@file),
-                    content: content,
-                    modtime: tt.modtime,
-                    etag: tt.serveETag,
-                    contentType: tt.serveContentType
-                ));
-                var (req, err) = NewRequest(method, ts.URL, default);
-                if (err != nil) {
-                    t.Fatal(err);
-                }
-                foreach (var (k, v) in tt.reqHeader) {
-                    req.Header.Set(k, v);
-                }
+            var evalᴛ1 = filepath.Base(tt.@file);
+            servec.ᐸꟷ(new testServeContent_serveParam(
+                name: evalᴛ1,
+                content: content,
+                modtime: tt.modtime,
+                etag: tt.serveETag,
+                contentType: tt.serveContentType
+            ));
+            var (req, err) = NewRequest(method, ts.URL, default);
+            if (err != nil) {
+                t.Fatal(err);
+            }
+            foreach (var (k, v) in tt.reqHeader) {
+                req.Header.Set(k, v);
+            }
 
-                var c = ts.Client();
-                (var res, err) = c.Do(req);
-                if (err != nil) {
-                    t.Fatal(err);
+            var c = ts.Client();
+            (var res, err) = c.Do(req);
+            if (err != nil) {
+                t.Fatal(err);
+            }
+            io.Copy(io.Discard, res.Body);
+            res.Body.Close();
+            if (res.StatusCode != tt.wantStatus) {
+                t.Errorf("test %q using %q: got status = %d; want %d", testName, method, res.StatusCode, tt.wantStatus);
+            }
+            {
+                @string g = res.Header.Get(contentTypeˢ);
+                @string e = tt.wantContentType; if (g != e) {
+                    t.Errorf("test %q using %q: got content-type = %q, want %q", testName, method, g, e);
                 }
-                io.Copy(io.Discard, res.Body);
-                res.Body.Close();
-                if (res.StatusCode != tt.wantStatus) {
-                    t.Errorf("test %q using %q: got status = %d; want %d", testName, method, res.StatusCode, tt.wantStatus);
+            }
+            {
+                @string g = res.Header.Get(contentRangeˢ);
+                @string e = tt.wantContentRange; if (g != e) {
+                    t.Errorf("test %q using %q: got content-range = %q, want %q", testName, method, g, e);
                 }
-                {
-                    @string g = res.Header.Get(contentTypeˢ);
-                    @string e = tt.wantContentType; if (g != e) {
-                        t.Errorf("test %q using %q: got content-type = %q, want %q", testName, method, g, e);
-                    }
-                }
-                {
-                    @string g = res.Header.Get(contentRangeˢ);
-                    @string e = tt.wantContentRange; if (g != e) {
-                        t.Errorf("test %q using %q: got content-range = %q, want %q", testName, method, g, e);
-                    }
-                }
-                {
-                    @string g = res.Header.Get(lastModifiedˢ);
-                    @string e = tt.wantLastMod; if (g != e) {
-                        t.Errorf("test %q using %q: got last-modified = %q, want %q", testName, method, g, e);
-                    }
+            }
+            {
+                @string g = res.Header.Get(lastModifiedˢ);
+                @string e = tt.wantLastMod; if (g != e) {
+                    t.Errorf("test %q using %q: got last-modified = %q, want %q", testName, method, g, e);
                 }
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpFooˢ => ref httpFooˢᵇ;
@@ -1494,22 +1449,14 @@ public static void TestServerFileStatError(ж<testing.T> t) {
 partial struct issue12991FS {
 }
 
-} partial class http_testᴛissue12991FS {
-
-internal static (Δhttp.File, error) Open(this issue12991FS _Δp0, @string _Δp1) { return (new issue12991File(), default); }
-
-} partial class http_test_package {
+internal static (Δhttp.File, error) Open⁔(/*this*/ issue12991FS _Δp0, @string _Δp1) { return (new issue12991File(), default); }
 
 partial struct issue12991File {
     /*embed*/ public global::go.net.http_package.File File;
 }
 
-} partial class http_testᴛissue12991File {
-
-internal static (fs.FileInfo, error) Stat(this issue12991File _) { return (default, fs.ErrPermission); }
-internal static error Close(this issue12991File _) { return default; }
-
-} partial class http_test_package {
+internal static (fs.FileInfo, error) Stat⁔(/*this*/ issue12991File _) { return (default, fs.ErrPermission); }
+internal static error Close⁔(/*this*/ issue12991File _) { return default; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string keepheaders0ˢ => ref keepheaders0ˢᵇ;
@@ -1518,12 +1465,12 @@ internal static ref readonly @string keepheaders1ˢ => ref keepheaders1ˢᵇ;
 private static readonly @string keepheaders1ˢᵇ = "keepheaders=1"u8;
 
 public static void TestFileServerErrorMessages(ж<testing.T> t) {
-    run<TжTBRun>(t, (TжTBRun tΔ1Δp, testMode mode) => {
+    run<TжTBRun>(t, [GoFunc("TestFileServerErrorMessages.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
         var tΔ1 = (ж<testing.T>)tΔ1Δp;
-        tΔ1.Run(keepheaders0ˢ, (ж<testing.T> tΔ2) => {
+        tΔ1.Run(keepheaders0ˢ, [GoFunc("TestFileServerErrorMessages.func1.1")] (ж<testing.T> tΔ2) => {
             testFileServerErrorMessages(tΔ2, mode, false);
         });
-        tΔ1.Run(keepheaders1ˢ, (ж<testing.T> tΔ3) => {
+        tΔ1.Run(keepheaders1ˢ, [GoFunc("TestFileServerErrorMessages.func1.2")] (ж<testing.T> tΔ3) => {
             testFileServerErrorMessages(tΔ3, mode, true);
         });
     }, testNotParallel);
@@ -1560,14 +1507,14 @@ internal static void testFileServerErrorMessages(ж<testing.T> t, testMode mode,
     });
     var server = FileServer(fsΔ1);
     var serverʗ1 = server;
-    var h = (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var h = [GoFunc("testFileServerErrorMessages.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(etagˢ, tudeˢ);
         w.Header().Set(cacheControlˢ, yesˢ);
         w.Header().Set(contentTypeˢ, awesomeˢ);
         w.Header().Set(lastModifiedˢ, yesterdayˢ);
         serverʗ1.ServeHTTP(w, r);
     };
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(h))).ts;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(h))).ts;
     var c = ts.Client();
     foreach (var (_, code) in range(slice<nint>([403, 404, 500]))) {
         var (res, err) = c.Get(fmt.Sprintf("%s/%d"u8, ts.URL, code));
@@ -1604,75 +1551,70 @@ internal static ref readonly @string bN64Sendfile64ˢ => ref bN64Sendfile64ˢᵇ
 private static readonly @string bN64Sendfile64ˢᵇ = @"\b(n64:)?sendfile(64)?\("u8;
 
 // verifies that sendfile is being used on Linux
-public static void TestLinuxSendfile(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        setParallel(t);
-        defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
-        if (runtime.GOOS != "linux"u8) {
-            t.Skip(skippingLinuxOnlyTestˢ);
-        }
-        var (_, errΔ1) = exec.LookPath(straceˢ); if (errΔ1 != nil) {
-            t.Skip(skippingStraceNotFoundInˢ);
-        }
-
-        var (ln, err) = net.Listen(tcpˢ, "127.0.0.1:0");
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var lnf, err) = ln._<ж<net.TCPListener>>().File();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-
-        // Attempt to run strace, and skip on failure - this test requires SYS_PTRACE.
-        var errΔ2 = testenv.Command(new http_test_package.testing_TжTB(t), straceˢ, "-f", "-q", os.Args[0], testRunˢ).Run(); if (errΔ2 != nil) {
-            t.Skipf("skipping; failed to run strace: %v", errΔ2);
-        }
-
-        @string filename = fmt.Sprintf("1kb-%d"u8, os.Getpid());
-        @string filepath = path.Join(os.TempDir(), filename);
-
-        var errΔ3 = os.WriteFile(filepath, bytes.Repeat([(byte)'a'], 1 << 10), 493); if (errΔ3 != nil) {
-            t.Fatal(errΔ3);
-        }
-        defer(os.Remove, filepath, ref ᒐ);
-
-        ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-        var child = testenv.Command(new http_test_package.testing_TжTB(t), straceˢ, "-f", "-q", os.Args[0], testRunˢ2);
-        child.ExtraFiles = append(child.ExtraFiles, lnf);
-        child.Env = appendꓸꓸꓸ(slice<@string>(["GO_WANT_HELPER_PROCESS=1"]), os.Environ());
-        child.Stdout = new http_test_package.strings_BuilderжWriter(Ꮡbuf);
-        child.Stderr = new http_test_package.strings_BuilderжWriter(Ꮡbuf);
-        var errΔ4 = child.Start(); if (errΔ4 != nil) {
-            t.Skipf("skipping; failed to start straced child: %v", errΔ4);
-        }
-
-        (var res, err) = Get(fmt.Sprintf("http://%s/%s"u8, ln.Addr(), filename));
-        if (err != nil) {
-            t.Fatalf("http client error: %v", err);
-        }
-        (_, err) = io.Copy(io.Discard, res.Body);
-        if (err != nil) {
-            t.Fatalf("client body read error: %v", err);
-        }
-        res.Body.Close();
-
-        // Force child to exit cleanly.
-        Post(fmt.Sprintf("http://%s/quit"u8, ln.Addr()), ""u8, default);
-        child.Wait();
-
-        var rx = regexp.MustCompile(bN64Sendfile64ˢ);
-        @string @out = buf.String();
-        if (!rx.MatchString(@out)) {
-            t.Errorf("no sendfile system call found in:\n%s", @out);
-        }
+public static void TestLinuxSendfile(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    setParallel(t);
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+    if (runtime.GOOS != "linux"u8) {
+        t.Skip(skippingLinuxOnlyTestˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var (_, errΔ1) = exec.LookPath(straceˢ); if (errΔ1 != nil) {
+        t.Skip(skippingStraceNotFoundInˢ);
+    }
+
+    var (ln, err) = net.Listen(tcpˢ, "127.0.0.1:0");
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var lnf, err) = ln._<ж<net.TCPListener>>().File();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    // Attempt to run strace, and skip on failure - this test requires SYS_PTRACE.
+    var errΔ2 = testenv.Command(new http_test_package.testing_TжTB(t), straceˢ, "-f", "-q", os.Args[0], testRunˢ).Run(); if (errΔ2 != nil) {
+        t.Skipf("skipping; failed to run strace: %v", errΔ2);
+    }
+
+    @string filename = fmt.Sprintf("1kb-%d"u8, os.Getpid());
+    @string filepath = path.Join(os.TempDir(), filename);
+
+    var errΔ3 = os.WriteFile(filepath, bytes.Repeat([(byte)'a'], 1 << 10), 493); if (errΔ3 != nil) {
+        t.Fatal(errΔ3);
+    }
+    defer(os.Remove, filepath, ref ᒐ);
+
+    ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
+    var child = testenv.Command(new http_test_package.testing_TжTB(t), straceˢ, "-f", "-q", os.Args[0], testRunˢ2);
+    child.ExtraFiles = append(child.ExtraFiles, lnf);
+    child.Env = appendꓸꓸꓸ(slice<@string>(["GO_WANT_HELPER_PROCESS=1"]), os.Environ());
+    child.Stdout = new http_test_package.strings_BuilderжWriter(Ꮡbuf);
+    child.Stderr = new http_test_package.strings_BuilderжWriter(Ꮡbuf);
+    var errΔ4 = child.Start(); if (errΔ4 != nil) {
+        t.Skipf("skipping; failed to start straced child: %v", errΔ4);
+    }
+
+    (var res, err) = Get(fmt.Sprintf("http://%s/%s"u8, ln.Addr(), filename));
+    if (err != nil) {
+        t.Fatalf("http client error: %v", err);
+    }
+    (_, err) = io.Copy(io.Discard, res.Body);
+    if (err != nil) {
+        t.Fatalf("client body read error: %v", err);
+    }
+    res.Body.Close();
+
+    // Force child to exit cleanly.
+    Post(fmt.Sprintf("http://%s/quit"u8, ln.Addr()), ""u8, default);
+    child.Wait();
+
+    var rx = regexp.MustCompile(bN64Sendfile64ˢ);
+    @string @out = buf.String();
+    if (!rx.MatchString(@out)) {
+        t.Errorf("no sendfile system call found in:\n%s", @out);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static (ж<Δhttp.Response>, slice<byte>) getBody(ж<testing.T> t, @string testName, Δhttp.Request reqʗp, ж<Δhttp.Client> client) {
     ref var req = ref heap(reqʗp, out var Ꮡreq);
@@ -1698,42 +1640,37 @@ private static readonly @string quitˢᵇ = "/quit"u8;
 
 // TestLinuxSendfileChild isn't a real test. It's used as a helper process
 // for TestLinuxSendfile.
-public static void TestLinuxSendfileChild(ж<testing.T> _) {
-    GoFrame ᒐ = default;
-    try {
-        if (os.Getenv(goWantHelperProcessˢ) != "1"u8) {
-            return;
-        }
-        defer(os.Exit, (nint)0, ref ᒐ);
-        var fd3 = os.NewFile(3, ephemeralPortListenerˢ);
-        var (ln, err) = net.FileListener(fd3);
-        if (err != nil) {
-            throw panic(err);
-        }
-        var mux = NewServeMux();
-        mux.Handle("/", FileServer((Δhttp.Dir)os.TempDir()));
-        mux.HandleFunc(quitˢ, (Δhttp.ResponseWriter _Δp0, ж<Δhttp.Request> _Δp1) => {
-            os.Exit(0);
-        });
-        var s = Ꮡ(new Server(Handler: new Δhttp.ServeMuxжHandler(mux)));
-        err = s.Serve(ln);
-        if (err != nil) {
-            throw panic(err);
-        }
+public static void TestLinuxSendfileChild(ж<testing.T> _) { GoFrame ᒐ = default; try {
+    if (os.Getenv(goWantHelperProcessˢ) != "1"u8) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(os.Exit, (nint)0, ref ᒐ);
+    var fd3 = os.NewFile(3, ephemeralPortListenerˢ);
+    var (ln, err) = net.FileListener(fd3);
+    if (err != nil) {
+        throw panic(err);
+    }
+    var mux = NewServeMux();
+    mux.Handle("/", FileServer((Δhttp.Dir)os.TempDir()));
+    mux.HandleFunc(quitˢ, [GoFunc("TestLinuxSendfileChild.func1")] (Δhttp.ResponseWriter _Δp0, ж<Δhttp.Request> _Δp1) => {
+        os.Exit(0);
+    });
+    var s = Ꮡ(new Server(Handler: new Δhttp.ServeMuxжHandler(mux)));
+    err = s.Serve(ln);
+    if (err != nil) {
+        throw panic(err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issues 18984, 49552: tests that requests for paths beyond files return not-found errors
 public static void TestFileServerNotDirError(ж<testing.T> t) {
-    run<TжTBRun>(t, (TжTBRun tΔ1Δp, testMode mode) => {
+    run<TжTBRun>(t, [GoFunc("TestFileServerNotDirError.func1")] (TжTBRun tΔ1Δp, testMode mode) => {
         var tΔ1 = (ж<testing.T>)tΔ1Δp;
-        tΔ1.Run(dirˢ, (ж<testing.T> tΔ2) => {
-            testFileServerNotDirError(tΔ2, mode, (@string path) => ((Δhttp.Dir)path));
+        tΔ1.Run(dirˢ, [GoFunc("TestFileServerNotDirError.func1.1")] (ж<testing.T> tΔ2) => {
+            testFileServerNotDirError(tΔ2, mode, [GoFunc("TestFileServerNotDirError.func1.1.1")] (@string path) => ((Δhttp.Dir)path));
         });
-        tΔ1.Run("FS", (ж<testing.T> tΔ3) => {
-            testFileServerNotDirError(tΔ3, mode, (@string path) => FS(os.DirFS(path)));
+        tΔ1.Run("FS", [GoFunc("TestFileServerNotDirError.func1.2")] (ж<testing.T> tΔ3) => {
+            testFileServerNotDirError(tΔ3, mode, [GoFunc("TestFileServerNotDirError.func1.2.1")] (@string path) => FS(os.DirFS(path)));
         });
     });
 }
@@ -1751,7 +1688,9 @@ internal static ref readonly @string absolutePathˢ => ref absolutePathˢᵇ;
 private static readonly @string absolutePathˢᵇ = "AbsolutePath"u8;
 
 internal static void testFileServerNotDirError(ж<testing.T> t, testMode mode, Func<@string, Δhttp.FileSystem> newfs) {
-    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, FileServer(newfs(testdataˢ))).ts;
+    var evalᴛ1 = newfs(testdataˢ);
+    var evalᴛ2 = FileServer(evalᴛ1);
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, evalᴛ2).ts;
 
     ref var err = ref heap<error>(out var Ꮡerr);
     (var res, err) = ts.Client().Get(ts.URL + "/index.html/not-a-file"u8);
@@ -1763,15 +1702,16 @@ internal static void testFileServerNotDirError(ж<testing.T> t, testMode mode, F
         t.Errorf("StatusCode = %v; want 404", res.StatusCode);
     }
 
-    void test(@string name, Δhttp.FileSystem fsys) {
-        t.Run(name, (ж<testing.T> tΔ1) => {
+    [GoFunc("testFileServerNotDirError.func1")] void test(@string name, Δhttp.FileSystem fsys) {
+        t.Run(name, [GoFunc("testFileServerNotDirError.func1.1")] (ж<testing.T> tΔ1) => {
             (_, Ꮡerr.ValueSlot) = fsys.Open(indexHtmlNotAFileˢ);
             if (Ꮡerr.ValueSlot == nil) {
                 tΔ1.Fatal(errNilWantNilˢ);
             }
             if (!errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist)) {
+                var evalᴛ3 = errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist);
                 tΔ1.Errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", Ꮡerr.ValueSlot,
-                    errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist));
+                    evalᴛ3);
             }
 
             (_, Ꮡerr.ValueSlot) = fsys.Open(indexHtmlNotADirNotAFileˢ);
@@ -1779,8 +1719,9 @@ internal static void testFileServerNotDirError(ж<testing.T> t, testMode mode, F
                 tΔ1.Fatal(errNilWantNilˢ);
             }
             if (!errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist)) {
+                var evalᴛ4 = errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist);
                 tΔ1.Errorf("err = %v; errors.Is(err, fs.ErrNotExist) = %v; want true", Ꮡerr.ValueSlot,
-                    errors.Is(Ꮡerr.ValueSlot, fs.ErrNotExist));
+                    evalᴛ4);
             }
         });
     }
@@ -1824,9 +1765,7 @@ partial struct fileServerCleanPathDir {
     internal ж<slice<@string>> log;
 }
 
-} partial class http_testᴛfileServerCleanPathDir {
-
-internal static (Δhttp.File, error) Open(this fileServerCleanPathDir d, @string path) {
+internal static (Δhttp.File, error) Open⁔(/*this*/ fileServerCleanPathDir d, @string path) {
     (d.log).ValueSlot = append((d.log).ValueSlot, path);
     if (path == "/"u8 || path == "/dir"u8 || path == "/dir/"u8) {
         // Just return back something that's a directory.
@@ -1834,8 +1773,6 @@ internal static (Δhttp.File, error) Open(this fileServerCleanPathDir d, @string
     }
     return (default, fs.ErrNotExist);
 }
-
-} partial class http_test_package {
 
 partial struct panicOnSeek {
     /*embed*/ public io_package.ReadSeeker ReadSeeker;
@@ -1897,7 +1834,7 @@ internal static void testServeFileRejectsInvalidSuffixLengths(ж<testing.T> t, t
 
         var cstʗ1 = cst;
         var ttʗ1 = tt;
-        t.Run(tt.r, (ж<testing.T> tΔ1) => {
+        t.Run(tt.r, [GoFunc("testServeFileRejectsInvalidSuffixLengths.func1")] (ж<testing.T> tΔ1) => {
             var (req, err) = NewRequest(getˢ2, cstʗ1.URL + "/index.html"u8, default);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -1982,140 +1919,116 @@ internal static void testFileServerMethods(ж<testing.T> t, testMode mode) {
 internal static ref readonly @string indexHtmlˢ => ref indexHtmlˢᵇ;
 private static readonly @string indexHtmlˢᵇ = "index.html"u8;
 
-public static void TestFileServerFS(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string filename = indexHtmlˢ;
-        var contents = slice<byte>("index.html says hello"u8);
-        var fsys = new fstest.MapFS(new map<@string, ж<fstest.MapFile>>{
-            [filename] = Ꮡ(new fstest.MapFile(Data: contents))
-        });
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, FileServerFS(new http_test_package.fstest_MapFSᴠFS(fsys))).ts;
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
+public static void TestFileServerFS(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string filename = indexHtmlˢ;
+    var contents = slice<byte>("index.html says hello"u8);
+    var fsys = new fstest.MapFS(new map<@string, ж<fstest.MapFile>>{
+        [filename] = Ꮡ(new fstest.MapFile(Data: contents))
+    });
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, FileServerFS(new http_test_package.fstest_MapFSᴠFS(fsys))).ts;
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
 
-        var (res, err) = ts.Client().Get(ts.URL + "/"u8 + filename);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var b, err) = io.ReadAll(res.Body);
-        if (err != nil) {
-            t.Fatal(readingBodyˢ, err);
-        }
-        @string s = (@string)b; if (s != ((sstring)contents)) {
-            t.Errorf("for path %q got %q, want %q", filename, s, contents);
-        }
-        res.Body.Close();
+    var (res, err) = ts.Client().Get(ts.URL + "/"u8 + filename);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestServeFileFS(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string filename = indexHtmlˢ;
-        var contents = slice<byte>("index.html says hello"u8);
-        var fsys = new fstest.MapFS(new map<@string, ж<fstest.MapFile>>{
-            [filename] = Ꮡ(new fstest.MapFile(Data: contents))
-        });
-        var fsysʗ1 = fsys;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            ServeFileFS(w, r, new http_test_package.fstest_MapFSᴠFS(fsysʗ1), filename);
-        }))).ts;
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
-
-        var (res, err) = ts.Client().Get(ts.URL + "/"u8 + filename);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var b, err) = io.ReadAll(res.Body);
-        if (err != nil) {
-            t.Fatal(readingBodyˢ, err);
-        }
-        @string s = (@string)b; if (s != ((sstring)contents)) {
-            t.Errorf("for path %q got %q, want %q", filename, s, contents);
-        }
-        res.Body.Close();
+    (var b, err) = io.ReadAll(res.Body);
+    if (err != nil) {
+        t.Fatal(readingBodyˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestServeFileZippingResponseWriter(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // This test exercises a pattern which is incorrect,
-        // but has been observed enough in the world that we don't want to break it.
-        //
-        // The server is setting "Content-Encoding: gzip",
-        // wrapping the ResponseWriter in an implementation which gzips data written to it,
-        // and passing this ResponseWriter to ServeFile.
-        //
-        // This means ServeFile cannot properly set a Content-Length header, because it
-        // doesn't know what content it is going to send--the ResponseWriter is modifying
-        // the bytes sent.
-        //
-        // Range requests are always going to be broken in this scenario,
-        // but verify that we can serve non-range requests correctly.
-        @string filename = indexHtmlˢ;
-        var contents = slice<byte>("contents will be sent with Content-Encoding: gzip"u8);
-        var fsys = new fstest.MapFS(new map<@string, ж<fstest.MapFile>>{
-            [filename] = Ꮡ(new fstest.MapFile(Data: contents))
-        });
-        var fsysʗ1 = fsys;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            GoFrame ᒐ = default;
-            try {
-                w.Header().Set(contentEncodingˢ, gzipˢ);
-                var gzw = gzip.NewWriter(new http_test_package.http_ResponseWriterᴠWriter(w));
-                var gzwʗ1 = gzw;
-                defer(() => gzwʗ1.Close(), ref ᒐ);
-                ServeFileFS(new gzipResponseWriter(w: gzw, ResponseWriter: w), r, new http_test_package.fstest_MapFSᴠFS(fsysʗ1), filename);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }))).ts;
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
-
-        var (res, err) = ts.Client().Get(ts.URL + "/"u8 + filename);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var b, err) = io.ReadAll(res.Body);
-        if (err != nil) {
-            t.Fatal(readingBodyˢ, err);
-        }
-        @string s = (@string)b; if (s != ((sstring)contents)) {
-            t.Errorf("for path %q got %q, want %q", filename, s, contents);
-        }
-        res.Body.Close();
+    @string s = (@string)b; if (s != ((sstring)contents)) {
+        t.Errorf("for path %q got %q, want %q", filename, s, contents);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    res.Body.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestServeFileFS(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string filename = indexHtmlˢ;
+    var contents = slice<byte>("index.html says hello"u8);
+    var fsys = new fstest.MapFS(new map<@string, ж<fstest.MapFile>>{
+        [filename] = Ꮡ(new fstest.MapFile(Data: contents))
+    });
+    var fsysʗ1 = fsys;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("TestServeFileFS.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        ServeFileFS(w, r, new http_test_package.fstest_MapFSᴠFS(fsysʗ1), filename);
+    }))).ts;
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
+
+    var (res, err) = ts.Client().Get(ts.URL + "/"u8 + filename);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var b, err) = io.ReadAll(res.Body);
+    if (err != nil) {
+        t.Fatal(readingBodyˢ, err);
+    }
+    @string s = (@string)b; if (s != ((sstring)contents)) {
+        t.Errorf("for path %q got %q, want %q", filename, s, contents);
+    }
+    res.Body.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestServeFileZippingResponseWriter(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // This test exercises a pattern which is incorrect,
+    // but has been observed enough in the world that we don't want to break it.
+    //
+    // The server is setting "Content-Encoding: gzip",
+    // wrapping the ResponseWriter in an implementation which gzips data written to it,
+    // and passing this ResponseWriter to ServeFile.
+    //
+    // This means ServeFile cannot properly set a Content-Length header, because it
+    // doesn't know what content it is going to send--the ResponseWriter is modifying
+    // the bytes sent.
+    //
+    // Range requests are always going to be broken in this scenario,
+    // but verify that we can serve non-range requests correctly.
+    @string filename = indexHtmlˢ;
+    var contents = slice<byte>("contents will be sent with Content-Encoding: gzip"u8);
+    var fsys = new fstest.MapFS(new map<@string, ж<fstest.MapFile>>{
+        [filename] = Ꮡ(new fstest.MapFile(Data: contents))
+    });
+    var fsysʗ1 = fsys;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("TestServeFileZippingResponseWriter.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
+        w.Header().Set(contentEncodingˢ, gzipˢ);
+        var gzw = gzip.NewWriter(new http_test_package.http_ResponseWriterᴠWriter(w));
+        var gzwʗ1 = gzw;
+        defer(() => gzwʗ1.Close(), ref ᒐ);
+        ServeFileFS(new gzipResponseWriter(w: gzw, ResponseWriter: w), r, new http_test_package.fstest_MapFSᴠFS(fsysʗ1), filename);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }))).ts;
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
+
+    var (res, err) = ts.Client().Get(ts.URL + "/"u8 + filename);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var b, err) = io.ReadAll(res.Body);
+    if (err != nil) {
+        t.Fatal(readingBodyˢ, err);
+    }
+    @string s = (@string)b; if (s != ((sstring)contents)) {
+        t.Errorf("for path %q got %q, want %q", filename, s, contents);
+    }
+    res.Body.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct gzipResponseWriter {
     /*embed*/ public global::go.net.http_package.ResponseWriter ResponseWriter;
     internal ж<gzip.Writer> w;
 }
 
-} partial class http_testᴛgzipResponseWriter {
-
-internal static (nint, error) Write(this gzipResponseWriter grw, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ gzipResponseWriter grw, slice<byte> b) {
     return grw.w.Write(b);
 }
 
-internal static void Flush(this gzipResponseWriter grw) {
+internal static void Flush⁔(/*this*/ gzipResponseWriter grw) {
     grw.w.Flush();
     var (fw, ok) = grw.ResponseWriter._<Δhttp.Flusher>(ᐧ); if (ok) {
         fw.Flush();
     }
 }
-
-} partial class http_test_package {
 
 // Issue 63769
 public static void TestFileServerDirWithRootFile(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testFileServerDirWithRootFile(Δp0, Δp1)); }
@@ -2126,43 +2039,38 @@ internal static ref readonly @string fileServerFSˢ => ref fileServerFSˢᵇ;
 private static readonly @string fileServerFSˢᵇ = "FileServerFS"u8;
 
 internal static void testFileServerDirWithRootFile(ж<testing.T> t, testMode mode) {
-    void testDirFile(ж<testing.T> tΔ1, Δhttp.Handler h) {
-        GoFrame ᒐ = default;
-        try {
-            var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, h).ts;
-            var tsʗ1 = ts;
-            defer(tsʗ1.Close, ref ᒐ);
+    [GoFunc("testFileServerDirWithRootFile.func1")] void testDirFile(ж<testing.T> tΔ1, Δhttp.Handler h) { GoFrame ᒐ = default; try {
+        var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, h).ts;
+        var tsʗ1 = ts;
+        defer(tsʗ1.Close, ref ᒐ);
 
-            var (res, err) = ts.Client().Get(ts.URL);
-            if (err != nil) {
-                tΔ1.Fatal(err);
-            }
-            nint g = res.StatusCode;
-            nint w = StatusInternalServerError; if (g != w) {
-                tΔ1.Errorf("StatusCode mismatch: got %d, want: %d", g, w);
-            }
-            res.Body.Close();
+        var (res, err) = ts.Client().Get(ts.URL);
+        if (err != nil) {
+            tΔ1.Fatal(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+        nint g = res.StatusCode;
+        nint w = StatusInternalServerError; if (g != w) {
+            tΔ1.Errorf("StatusCode mismatch: got %d, want: %d", g, w);
+        }
+        res.Body.Close();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     var testDirFileʗ1 = testDirFile;
-    t.Run(fileServerˢ, (ж<testing.T> tΔ2) => {
+    t.Run(fileServerˢ, [GoFunc("testFileServerDirWithRootFile.func2")] (ж<testing.T> tΔ2) => {
         testDirFileʗ1(tΔ2, FileServer((Δhttp.Dir)(@string)testdataIndexHtmlˢ));
     });
 
     var testDirFileʗ2 = testDirFile;
-    t.Run(fileServerFSˢ, (ж<testing.T> tΔ3) => {
+    t.Run(fileServerFSˢ, [GoFunc("testFileServerDirWithRootFile.func3")] (ж<testing.T> tΔ3) => {
         testDirFileʗ2(tΔ3, FileServerFS(os.DirFS(testdataIndexHtmlˢ)));
     });
 }
 
 public static void TestServeContentHeadersWithError(ж<testing.T> t) {
-    t.Run(keepheaders0ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(keepheaders0ˢ, [GoFunc("TestServeContentHeadersWithError.func1")] (ж<testing.T> tΔ1) => {
         testServeContentHeadersWithError(tΔ1, false);
     });
-    t.Run(keepheaders1ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(keepheaders1ˢ, [GoFunc("TestServeContentHeadersWithError.func2")] (ж<testing.T> tΔ2) => {
         testServeContentHeadersWithError(tΔ2, true);
     });
 }
@@ -2186,111 +2094,106 @@ private static readonly @string invalidRangeFailedToˢᵇ = "invalid range: fail
 internal static ref readonly @string bytes7ˢ => ref bytes7ˢᵇ;
 private static readonly @string bytes7ˢᵇ = "bytes */7"u8;
 
-internal static void testServeContentHeadersWithError(ж<testing.T> t, bool keepHeaders) {
-    GoFrame ᒐ = default;
-    try {
+internal static void testServeContentHeadersWithError(ж<testing.T> t, bool keepHeaders) { GoFrame ᒐ = default; try {
+    if (keepHeaders) {
+        t.Setenv(godebugˢ, "httpservecontentkeepheaders=1");
+    }
+    var contents = slice<byte>("content"u8);
+    var contentsʗ1 = contents;
+    var ts = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServeContentHeadersWithError.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        w.Header().Set(contentTypeˢ, applicationOctetStreamˢ);
+        w.Header().Set(contentLengthˢ, strconv.Itoa(len(contentsʗ1)));
+        w.Header().Set(contentEncodingˢ, gzipˢ);
+        w.Header().Set(etagˢ, abcdefghˢ);
+        w.Header().Set(lastModifiedˢ, wed21Oct2015072800Gmtˢ);
+        w.Header().Set(cacheControlˢ, immutableˢ);
+        w.Header().Set(otherHeaderˢ, testˢ2);
+        ServeContent(w, r, ""u8, new time.Time(), new http_test_package.bytes_ReaderжReadSeeker(bytes.NewReader(contentsʗ1)));
+    }))).ts;
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
+
+    var (req, err) = NewRequest(getˢ2, ts.URL, default);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    req.Header.Set(rangeˢ, bytes10010000ˢ);
+
+    var c = ts.Client();
+    (var res, err) = c.Do(req);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    var (@out, _) = io.ReadAll(res.Body);
+    res.Body.Close();
+
+    [GoFunc("testServeContentHeadersWithError.func2")] @string ifKept(@string s) {
         if (keepHeaders) {
-            t.Setenv(godebugˢ, "httpservecontentkeepheaders=1");
+            return s;
         }
-        var contents = slice<byte>("content"u8);
-        var contentsʗ1 = contents;
-        var ts = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            w.Header().Set(contentTypeˢ, applicationOctetStreamˢ);
-            w.Header().Set(contentLengthˢ, strconv.Itoa(len(contentsʗ1)));
-            w.Header().Set(contentEncodingˢ, gzipˢ);
-            w.Header().Set(etagˢ, abcdefghˢ);
-            w.Header().Set(lastModifiedˢ, wed21Oct2015072800Gmtˢ);
-            w.Header().Set(cacheControlˢ, immutableˢ);
-            w.Header().Set(otherHeaderˢ, testˢ2);
-            ServeContent(w, r, ""u8, new time.Time(), new http_test_package.bytes_ReaderжReadSeeker(bytes.NewReader(contentsʗ1)));
-        }))).ts;
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
-
-        var (req, err) = NewRequest(getˢ2, ts.URL, default);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        req.Header.Set(rangeˢ, bytes10010000ˢ);
-
-        var c = ts.Client();
-        (var res, err) = c.Do(req);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        var (@out, _) = io.ReadAll(res.Body);
-        res.Body.Close();
-
-        @string ifKept(@string s) {
-            if (keepHeaders) {
-                return s;
-            }
-            return ""u8;
-        }
-        {
-            nint g = res.StatusCode;
-            nint e = 416; if (g != e) {
-                t.Errorf("got status = %d; want %d", g, e);
-            }
-        }
-        {
-            @string g = (@string)@out;
-            @string e = invalidRangeFailedToˢ; if (g != e) {
-                t.Errorf("got body = %q; want %q", g, e);
-            }
-        }
-        {
-            @string g = res.Header.Get(contentTypeˢ);
-            @string e = textPlainCharsetUtf8ˢ; if (g != e) {
-                t.Errorf("got content-type = %q, want %q", g, e);
-            }
-        }
-        {
-            @string g = res.Header.Get(contentLengthˢ);
-            @string e = strconv.Itoa(len(@out)); if (g != e) {
-                t.Errorf("got content-length = %q, want %q", g, e);
-            }
-        }
-        {
-            @string g = res.Header.Get(contentEncodingˢ);
-            @string e = ifKept(gzipˢ); if (g != e) {
-                t.Errorf("got content-encoding = %q, want %q", g, e);
-            }
-        }
-        {
-            @string g = res.Header.Get(etagˢ);
-            @string e = ifKept(abcdefghˢ); if (g != e) {
-                t.Errorf("got etag = %q, want %q", g, e);
-            }
-        }
-        {
-            @string g = res.Header.Get(lastModifiedˢ);
-            @string e = ifKept(wed21Oct2015072800Gmtˢ); if (g != e) {
-                t.Errorf("got last-modified = %q, want %q", g, e);
-            }
-        }
-        {
-            @string g = res.Header.Get(cacheControlˢ);
-            @string e = ifKept(immutableˢ); if (g != e) {
-                t.Errorf("got cache-control = %q, want %q", g, e);
-            }
-        }
-        {
-            @string g = res.Header.Get(contentRangeˢ);
-            @string e = bytes7ˢ; if (g != e) {
-                t.Errorf("got content-range = %q, want %q", g, e);
-            }
-        }
-        {
-            @string g = res.Header.Get(otherHeaderˢ);
-            @string e = testˢ2; if (g != e) {
-                t.Errorf("got other-header = %q, want %q", g, e);
-            }
+        return ""u8;
+    }
+    {
+        nint g = res.StatusCode;
+        nint e = 416; if (g != e) {
+            t.Errorf("got status = %d; want %d", g, e);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        @string g = (@string)@out;
+        @string e = invalidRangeFailedToˢ; if (g != e) {
+            t.Errorf("got body = %q; want %q", g, e);
+        }
+    }
+    {
+        @string g = res.Header.Get(contentTypeˢ);
+        @string e = textPlainCharsetUtf8ˢ; if (g != e) {
+            t.Errorf("got content-type = %q, want %q", g, e);
+        }
+    }
+    {
+        @string g = res.Header.Get(contentLengthˢ);
+        @string e = strconv.Itoa(len(@out)); if (g != e) {
+            t.Errorf("got content-length = %q, want %q", g, e);
+        }
+    }
+    {
+        @string g = res.Header.Get(contentEncodingˢ);
+        @string e = ifKept(gzipˢ); if (g != e) {
+            t.Errorf("got content-encoding = %q, want %q", g, e);
+        }
+    }
+    {
+        @string g = res.Header.Get(etagˢ);
+        @string e = ifKept(abcdefghˢ); if (g != e) {
+            t.Errorf("got etag = %q, want %q", g, e);
+        }
+    }
+    {
+        @string g = res.Header.Get(lastModifiedˢ);
+        @string e = ifKept(wed21Oct2015072800Gmtˢ); if (g != e) {
+            t.Errorf("got last-modified = %q, want %q", g, e);
+        }
+    }
+    {
+        @string g = res.Header.Get(cacheControlˢ);
+        @string e = ifKept(immutableˢ); if (g != e) {
+            t.Errorf("got cache-control = %q, want %q", g, e);
+        }
+    }
+    {
+        @string g = res.Header.Get(contentRangeˢ);
+        @string e = bytes7ˢ; if (g != e) {
+            t.Errorf("got content-range = %q, want %q", g, e);
+        }
+    }
+    {
+        @string g = res.Header.Get(otherHeaderˢ);
+        @string e = testˢ2; if (g != e) {
+            t.Errorf("got other-header = %q, want %q", g, e);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end http_test_package

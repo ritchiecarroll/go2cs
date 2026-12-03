@@ -664,8 +664,9 @@ public static void TestGdbBacktrace(ж<testing.T> t) {
     // anyway if someone is trying to investigate and fix the GDB bug.
     var cmdʗ1 = cmd;
     var startʗ1 = start;
-    cmd.Cancel = () => {
-        t.Logf("GDB command timed out after %v: %v", time.Since(startʗ1), cmdʗ1.OrTypedNil());
+    cmd.Cancel = [GoFunc("TestGdbBacktrace.func1")] () => {
+        var evalᴛ1 = time.Since(startʗ1);
+        t.Logf("GDB command timed out after %v: %v", evalᴛ1, cmdʗ1.OrTypedNil());
         return cmdʗ1.Process.Kill();
     };
 

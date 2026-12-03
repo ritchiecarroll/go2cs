@@ -17,11 +17,11 @@ partial class pprof_internal_test_package {
 
 internal static slice<label.Label> labelsSorted(context.Context ctx) {
     ref var ls = ref heap<slice<label.Label>>(slice<label.Label>([]), out var Ꮡls);
-    ForLabels(ctx, (@string key, @string value) => {
+    ForLabels(ctx, [GoFunc("labelsSorted.func1")] (@string key, @string value) => {
         Ꮡls.ValueSlot = append(Ꮡls.ValueSlot, new label.Label(Key: key, Value: value));
         return true;
     });
-    slices.SortFunc(ls, (label.Label a, label.Label b) => strings.Compare(a.Key, b.Key));
+    slices.SortFunc(ls, [GoFunc("labelsSorted.func2")] (label.Label a, label.Label b) => strings.Compare(a.Key, b.Key));
     return ls;
 }
 
@@ -174,33 +174,33 @@ internal static ref readonly @string overwriteManyˢ => ref overwriteManyˢᵇ;
 private static readonly @string overwriteManyˢᵇ = "overwrite-many"u8;
 
 public static void BenchmarkLabels(ж<testing.B> b) {
-    b.Run(setOneˢ, (ж<testing.B> bΔ1) => {
+    b.Run(setOneˢ, [GoFunc("BenchmarkLabels.func1")] (ж<testing.B> bΔ1) => {
         bΔ1.ReportAllocs();
         bΔ1.ResetTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
-            Do(context.Background(), Labels(keyˢ, valueˢ), (context.Context _) => {
+            Do(context.Background(), Labels(keyˢ, valueˢ), [GoFunc("BenchmarkLabels.func1.1")] (context.Context _) => {
             });
         }
     });
 
-    b.Run(mergeOneˢ, (ж<testing.B> bΔ2) => {
+    b.Run(mergeOneˢ, [GoFunc("BenchmarkLabels.func2")] (ж<testing.B> bΔ2) => {
         var ctx = WithLabels(context.Background(), Labels(key1ˢ, val1ˢ));
 
         bΔ2.ReportAllocs();
         bΔ2.ResetTimer();
         for (nint i = 0; i < (~bΔ2).N; i++) {
-            Do(ctx, Labels(key2ˢ, value2ˢ), (context.Context _) => {
+            Do(ctx, Labels(key2ˢ, value2ˢ), [GoFunc("BenchmarkLabels.func2.1")] (context.Context _) => {
             });
         }
     });
 
-    b.Run(overwriteOneˢ, (ж<testing.B> bΔ3) => {
+    b.Run(overwriteOneˢ, [GoFunc("BenchmarkLabels.func3")] (ж<testing.B> bΔ3) => {
         var ctx = WithLabels(context.Background(), Labels(keyˢ, valˢ));
 
         bΔ3.ReportAllocs();
         bΔ3.ResetTimer();
         for (nint i = 0; i < (~bΔ3).N; i++) {
-            Do(ctx, Labels(keyˢ, valueˢ), (context.Context _) => {
+            Do(ctx, Labels(keyˢ, valueˢ), [GoFunc("BenchmarkLabels.func3.1")] (context.Context _) => {
             });
         }
     });
@@ -208,40 +208,42 @@ public static void BenchmarkLabels(ж<testing.B> b) {
     foreach (var (_, scenario) in range(slice<@string>(["ordered", "unordered"]))) {
         ref var labels = ref heap<slice<@string>>(out var Ꮡlabels);
         for (nint i = 0; i < 10; i++) {
-            labels = append(labels, fmt.Sprintf("key%03d"u8, i), fmt.Sprintf("value%03d"u8, i));
+            var evalᴛ1 = fmt.Sprintf("key%03d"u8, i);
+            var evalᴛ2 = fmt.Sprintf("value%03d"u8, i);
+            labels = append(labels, evalᴛ1, evalᴛ2);
         }
         if (scenario == "unordered"u8) {
             (labels[0], labels[len(labels) - 1]) = (labels[len(labels) - 1], labels[0]);
         }
 
-        b.Run(scenario, (ж<testing.B> bΔ4) => {
-            bΔ4.Run(setManyˢ, (ж<testing.B> bΔ5) => {
+        b.Run(scenario, [GoFunc("BenchmarkLabels.func4")] (ж<testing.B> bΔ4) => {
+            bΔ4.Run(setManyˢ, [GoFunc("BenchmarkLabels.func4.1")] (ж<testing.B> bΔ5) => {
                 bΔ5.ReportAllocs();
                 bΔ5.ResetTimer();
                 for (nint i = 0; i < (~bΔ5).N; i++) {
-                    Do(context.Background(), Labels(Ꮡlabels.ValueSlot.ꓸꓸꓸ), (context.Context _) => {
+                    Do(context.Background(), Labels(Ꮡlabels.ValueSlot.ꓸꓸꓸ), [GoFunc("BenchmarkLabels.func4.1.1")] (context.Context _) => {
                     });
                 }
             });
 
-            bΔ4.Run(mergeManyˢ, (ж<testing.B> bΔ6) => {
+            bΔ4.Run(mergeManyˢ, [GoFunc("BenchmarkLabels.func4.2")] (ж<testing.B> bΔ6) => {
                 var ctx = WithLabels(context.Background(), Labels(Ꮡlabels.ValueSlot.slice(0, len(Ꮡlabels.ValueSlot) / 2).ꓸꓸꓸ));
 
                 bΔ6.ResetTimer();
                 bΔ6.ReportAllocs();
                 for (nint i = 0; i < (~bΔ6).N; i++) {
-                    Do(ctx, Labels(Ꮡlabels.ValueSlot.slice(len(Ꮡlabels.ValueSlot) / 2).ꓸꓸꓸ), (context.Context _) => {
+                    Do(ctx, Labels(Ꮡlabels.ValueSlot.slice(len(Ꮡlabels.ValueSlot) / 2).ꓸꓸꓸ), [GoFunc("BenchmarkLabels.func4.2.1")] (context.Context _) => {
                     });
                 }
             });
 
-            bΔ4.Run(overwriteManyˢ, (ж<testing.B> bΔ7) => {
+            bΔ4.Run(overwriteManyˢ, [GoFunc("BenchmarkLabels.func4.3")] (ж<testing.B> bΔ7) => {
                 var ctx = WithLabels(context.Background(), Labels(Ꮡlabels.ValueSlot.ꓸꓸꓸ));
 
                 bΔ7.ReportAllocs();
                 bΔ7.ResetTimer();
                 for (nint i = 0; i < (~bΔ7).N; i++) {
-                    Do(ctx, Labels(Ꮡlabels.ValueSlot.ꓸꓸꓸ), (context.Context _) => {
+                    Do(ctx, Labels(Ꮡlabels.ValueSlot.ꓸꓸꓸ), [GoFunc("BenchmarkLabels.func4.3.1")] (context.Context _) => {
                     });
                 }
             });

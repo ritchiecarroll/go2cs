@@ -273,7 +273,7 @@ public static void BenchmarkEncode(ж<testing.B> b) {
         sink = new slice<byte>(2 * size);
 
         var srcʗ1 = src;
-        b.Run(fmt.Sprintf("%v"u8, size), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%v"u8, size), [GoFunc("BenchmarkEncode.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)size);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 Encode(sink, srcʗ1);
@@ -288,7 +288,7 @@ public static void BenchmarkDecode(ж<testing.B> b) {
         sink = new slice<byte>(size / 2);
 
         var srcʗ1 = src;
-        b.Run(fmt.Sprintf("%v"u8, size), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%v"u8, size), [GoFunc("BenchmarkDecode.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)size);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 Decode(sink, srcʗ1);
@@ -300,7 +300,7 @@ public static void BenchmarkDecode(ж<testing.B> b) {
 public static void BenchmarkDecodeString(ж<testing.B> b) {
     foreach (var (_, size) in range(slice<nint>([256, 1024, 4096, 16384]))) {
         @string src = strings.Repeat("2b744faa", size / 8);
-        b.Run(fmt.Sprintf("%v"u8, size), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%v"u8, size), [GoFunc("BenchmarkDecodeString.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)size);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 (sink, _) = DecodeString(src);
@@ -314,7 +314,7 @@ public static void BenchmarkDump(ж<testing.B> b) {
         var src = bytes.Repeat([2, 3, 5, 7, 9, 11, 13, 17], size / 8);
 
         var srcʗ1 = src;
-        b.Run(fmt.Sprintf("%v"u8, size), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%v"u8, size), [GoFunc("BenchmarkDump.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)size);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 Dump(srcʗ1);

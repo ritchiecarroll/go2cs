@@ -13,63 +13,58 @@ using static go.os_internal_test_package;
 
 partial class os_test_package {
 
-public static void TestRawConnReadWrite(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestRawConnReadWrite(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var (r, w, err) = Δos.Pipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        var wʗ1 = w;
-        defer(() => wʗ1.Close(), ref ᒐ);
-
-        (var rconn, err) = r.SyscallConn();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var wconn, err) = w.SyscallConn();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        ref var operr = ref heap<error>(out var Ꮡoperr);
-        err = wconn.Write((uintptr s) => {
-            (_, Ꮡoperr.ValueSlot) = syscall.Write((syscallDescriptor)s, [(byte)'b']);
-            return !AreEqual(Ꮡoperr.ValueSlot, syscall.EAGAIN);
-        });
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (operr != nil) {
-            t.Fatal(err);
-        }
-
-        nint n = default;
-        var buf = new slice<byte>(1);
-        var bufʗ1 = buf;
-        err = rconn.Read((uintptr s) => {
-            (n, Ꮡoperr.ValueSlot) = syscall.Read((syscallDescriptor)s, bufʗ1);
-            return !AreEqual(Ꮡoperr.ValueSlot, syscall.EAGAIN);
-        });
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (operr != nil) {
-            t.Fatal(operr);
-        }
-        if (n != 1) {
-            t.Errorf("read %d bytes, expected 1", n);
-        }
-        if (buf[0] != 'b') {
-            t.Errorf("read %q, expected %q", buf, (@string)"b");
-        }
+    var (r, w, err) = Δos.Pipe();
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    var wʗ1 = w;
+    defer(() => wʗ1.Close(), ref ᒐ);
+
+    (var rconn, err) = r.SyscallConn();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var wconn, err) = w.SyscallConn();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    ref var operr = ref heap<error>(out var Ꮡoperr);
+    err = wconn.Write([GoFunc("TestRawConnReadWrite.func1")] (uintptr s) => {
+        (_, Ꮡoperr.ValueSlot) = syscall.Write((syscallDescriptor)s, [(byte)'b']);
+        return !AreEqual(Ꮡoperr.ValueSlot, syscall.EAGAIN);
+    });
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (operr != nil) {
+        t.Fatal(err);
+    }
+
+    nint n = default;
+    var buf = new slice<byte>(1);
+    var bufʗ1 = buf;
+    err = rconn.Read([GoFunc("TestRawConnReadWrite.func2")] (uintptr s) => {
+        (n, Ꮡoperr.ValueSlot) = syscall.Read((syscallDescriptor)s, bufʗ1);
+        return !AreEqual(Ꮡoperr.ValueSlot, syscall.EAGAIN);
+    });
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (operr != nil) {
+        t.Fatal(operr);
+    }
+    if (n != 1) {
+        t.Errorf("read %d bytes, expected 1", n);
+    }
+    if (buf[0] != 'b') {
+        t.Errorf("read %q, expected %q", buf, (@string)"b");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end os_test_package

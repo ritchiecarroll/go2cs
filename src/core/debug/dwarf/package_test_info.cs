@@ -47,9 +47,9 @@ using static global::go.debug.dwarf_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("debug/dwarf/entry_test.go", "entry_test.cs", "ABcgyoKCgoKUgpiigoKUggAUFoIABxCUypTKlLjmggAIEuaCAAgSpoKCgoKCgoKUgpSmgoKClIIAEAqCACNWgoKUgoKCgqaCpoKUgoKClIKUpoIACwq4AC9qgoKCpoKClIIACwq4goKUgoKCgoKCgoKUgpSClIKClLiCgoLcggBgwgGCggAHEIKCgoKUgtyC4riCgpSC+LKCgpSCgqaCgoKCgoKUgpSClIKCgpSClIKUgsqCgoKClIK4goI=", "294-322:1")]
-[assembly: GoPositionMap("debug/dwarf/line_test.go", "line_test.cs", "AA8egoKW7gASJpSm3IKCpgASJsoACgbcgoKCgpSCgqYAEiaU5twAECKUppSCAA4elAAOBoKmgoKUgoKokoKCgpSCgoKUlLiCgoKCuIKCgoKClIKCgsqClIKCgpSmgoKCgoIADQyEkoKCgoKCgqaCgtyCpoKCgoKmgoKCgoKUpoKUuIKCgoKCgpTKgoKCgoK4goKUgoKUgpSU5oKCgoKUuIKCgoKmgriClIKClIKCgoKmpoKCAAgSACBCgoKCgsqI8qaUgoKClIKCgpSCgpSC", "95-100:1")]
-[assembly: GoPositionMap("debug/dwarf/type_test.go", "type_test.cs", "ABIiABgyyoKCgqaCgpSmgoKCpoKClKaCgoKmgoKUAAgGggAIBoLmguaCgoKCgoKUgpSCgoKUgoKClKaCgpSCgriCuIKCAAgKAAgOgoKCgoKClIKUlNqSgoKCygAJDMqCgoKCgoKUgpSCgoKCgoKUgoKClIKClISmgoKCgqaCgsrKyoKCpoKC5oKCpoKC5oKCpoKCgoKClIKmgoKCppSCgoKUgpSmlIKUgoKCuILKAAcaAAkCgg==", "290-299:1", "", "251=Size/1/1/1,FormatInt/1/1/1")]
+[assembly: GoPositionMap("debug/dwarf/entry_test.go", "entry_test.cs", "ABcgyoKCgoKUgpiigoKUggAUFoIABxCUypTKlLjmggAIEuaCAAgSpoKCgoKCgoKUgpSmgoKClIIAEAqCACNWgoKUgoKCgqaCpoKUgoKClIKUpoIACwq4AC9qgoKCpoKClIIACwq4goKUgoKCgoKCgoKUgpSClIKClLiCgoLcggBgwgGCggAHEIKCgoKUgtyCgriCgpSC+LKCgpSCgqaCgoKCgoKUgpSClIKCgpSClIKUgsqCgoKClIK4goI=", "294-322:1")]
+[assembly: GoPositionMap("debug/dwarf/line_test.go", "line_test.cs", "AA8egoKW7gASJpSm3IKCpgASJsoACgbcgoKCgpSCgqYAEiaU5twAECKUppSCAA4elAAOBoKmgoKUgoKokoKCgpSCgoKUlLiCgoKCuIKCgoKClIKCgsqClIKCgpSmgoKCgoIADQyEkoKCgoKCgqaCgtyCpoKCgoKmgoKCgoKUpoKUuIKSgoKCgpTKgoKCgoK4goKUgoKUgpSU5oKCgoKUuIKCgoKmgriClIKClIKCgoKmpoKCAAgSACBCgoKCgsqIsqaUgoKClIKCgpSCgpSC", "95-100:1")]
+[assembly: GoPositionMap("debug/dwarf/type_test.go", "type_test.cs", "ABIiABgyyoKCgqaCgpSmgoKCpoKClKaCgoKmgoKUAAgGggAIBoLmguaCgoKCgoKUgpSCgoKUgoKClKaCgpSCgriCuIKCAAgKAAgOgoKCgoKClIKUlNqSgoKCygAJDMqCgoKCgoKUgpSCgoKCgoKUgoKClIKClLSmgoKCgqaCgsrKyoKCpoKC5oKCpoKC5oKCpoKCgoKClIKmgoKCppSCgoKUgpSmlIKUgoKCuILKAAcaAAkCgg==", "290-299:1", "", "251=Size/1/1/1,FormatInt/1/1/1")]
 // </GoSourcePositionMaps>
 
 namespace go.debug;

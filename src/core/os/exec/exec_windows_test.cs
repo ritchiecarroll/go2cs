@@ -16,7 +16,7 @@ using testing = testing_package;
 using @internal;
 using go.os;
 using static go.os.exec_internal_test_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class exec_test_package {
 
@@ -120,7 +120,7 @@ public static void TestChildCriticalEnv(ж<testing.T> t) {
             env = append(envᴷ, env, kv);
         }
     }
-    env = move2heap(envᴷ, env);
+    env = builtin.move2heap(envᴷ, env);
     cmd.Env = env;
 
     var (@out, err) = cmd.CombinedOutput();

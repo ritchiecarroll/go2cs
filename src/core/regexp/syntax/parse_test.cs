@@ -18,7 +18,7 @@ internal partial struct parseTest {
 }
 
 internal static slice<parseTest> parseTests;
-internal static void initᴛparseTests() { parseTests = slice<parseTest>([
+internal static void initᴛparseTests() { parseTests = new parseTest[]{
     // Base cases
     new(@"a", @"lit{a}"),
     new(@"a.", @"cat{lit{a}dot{}}"),
@@ -117,8 +117,8 @@ internal static void initᴛparseTests() { parseTests = slice<parseTest>([
     new(@"\p{Any}", @"dot{}"),
     new(@"\p{^Any}", @"cc{}"),
     new(@"(?i)\p{ascii}", @"cc{0x0-0x7f 0x17f 0x212a}"),
-    new(@"\p{Assigned}", mkCharClass((rune r) => !unicode.In(r, unicode.Cn))),
-    new(@"\p{^Assigned}", mkCharClass((rune r) => unicode.In(r, unicode.Cn))),
+    new(@"\p{Assigned}", mkCharClass([GoFunc("init.func1")] (rune r) => !unicode.In(r, unicode.Cn))),
+    new(@"\p{^Assigned}", mkCharClass([GoFunc("init.func2")] (rune r) => unicode.In(r, unicode.Cn))),
 
     // Hex, octal.
     new(@"[\012-\234]\141", @"cat{cc{0xa-0x9c}lit{a}}"),
@@ -220,7 +220,7 @@ internal static void initᴛparseTests() { parseTests = slice<parseTest>([
     new(strings.Repeat("(", 999) + strings.Repeat(")", 999), @""),
     new(strings.Repeat("(?:", 999) + strings.Repeat(")*", 999), @""),
     new("("u8 + strings.Repeat("|", 12345) + ")"u8, @"") // not nested at all
-]); }
+}.slice(); }
 
 internal static global::go.regexp.syntax_package.Flags testFlags => /* MatchNL | PerlX | UnicodeGroups */ 204;
 

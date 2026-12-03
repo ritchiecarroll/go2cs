@@ -32,11 +32,11 @@ partial interface decapsulationKey<E>
 }
 
 public static void TestRoundTrip(ж<testing.T> t) {
-    t.Run("768", (ж<testing.T> tΔ1) => {
-        testRoundTrip<encapsulationKey, decapsulationKey<encapsulationKey>>(tΔ1, widenResult<ж<global::go.crypto.mlkem_package.DecapsulationKey768>, decapsulationKey<encapsulationKey>>(GenerateKey768, elemᴛ1 => new mlkem_DecapsulationKey768жdecapsulationKey(elemᴛ1)), widen<slice<byte>, ж<global::go.crypto.mlkem_package.EncapsulationKey768>, encapsulationKey>(NewEncapsulationKey768, elemᴛ2 => new mlkem_EncapsulationKey768жencapsulationKey(elemᴛ2)), widen<slice<byte>, ж<global::go.crypto.mlkem_package.DecapsulationKey768>, decapsulationKey<encapsulationKey>>(NewDecapsulationKey768, elemᴛ3 => new mlkem_DecapsulationKey768жdecapsulationKey(elemᴛ3)));
+    t.Run("768", [GoFunc("TestRoundTrip.func1")] (ж<testing.T> tΔ1) => {
+        testRoundTrip<encapsulationKey, decapsulationKey<encapsulationKey>>(tΔ1, builtin.widenResult<ж<global::go.crypto.mlkem_package.DecapsulationKey768>, decapsulationKey<encapsulationKey>>(GenerateKey768, elemᴛ1 => new mlkem_DecapsulationKey768жdecapsulationKey(elemᴛ1)), builtin.widen<slice<byte>, ж<global::go.crypto.mlkem_package.EncapsulationKey768>, encapsulationKey>(NewEncapsulationKey768, elemᴛ2 => new mlkem_EncapsulationKey768жencapsulationKey(elemᴛ2)), builtin.widen<slice<byte>, ж<global::go.crypto.mlkem_package.DecapsulationKey768>, decapsulationKey<encapsulationKey>>(NewDecapsulationKey768, elemᴛ3 => new mlkem_DecapsulationKey768жdecapsulationKey(elemᴛ3)));
     });
-    t.Run("1024", (ж<testing.T> tΔ2) => {
-        testRoundTrip<encapsulationKey, decapsulationKey<encapsulationKey>>(tΔ2, widenResult<ж<global::go.crypto.mlkem_package.DecapsulationKey1024>, decapsulationKey<encapsulationKey>>(GenerateKey1024, elemᴛ1 => new mlkem_DecapsulationKey1024жdecapsulationKey(elemᴛ1)), widen<slice<byte>, ж<global::go.crypto.mlkem_package.EncapsulationKey1024>, encapsulationKey>(NewEncapsulationKey1024, elemᴛ2 => new mlkem_EncapsulationKey1024жencapsulationKey(elemᴛ2)), widen<slice<byte>, ж<global::go.crypto.mlkem_package.DecapsulationKey1024>, decapsulationKey<encapsulationKey>>(NewDecapsulationKey1024, elemᴛ3 => new mlkem_DecapsulationKey1024жdecapsulationKey(elemᴛ3)));
+    t.Run("1024", [GoFunc("TestRoundTrip.func2")] (ж<testing.T> tΔ2) => {
+        testRoundTrip<encapsulationKey, decapsulationKey<encapsulationKey>>(tΔ2, builtin.widenResult<ж<global::go.crypto.mlkem_package.DecapsulationKey1024>, decapsulationKey<encapsulationKey>>(GenerateKey1024, elemᴛ1 => new mlkem_DecapsulationKey1024жdecapsulationKey(elemᴛ1)), builtin.widen<slice<byte>, ж<global::go.crypto.mlkem_package.EncapsulationKey1024>, encapsulationKey>(NewEncapsulationKey1024, elemᴛ2 => new mlkem_EncapsulationKey1024жencapsulationKey(elemᴛ2)), builtin.widen<slice<byte>, ж<global::go.crypto.mlkem_package.DecapsulationKey1024>, decapsulationKey<encapsulationKey>>(NewDecapsulationKey1024, elemᴛ3 => new mlkem_DecapsulationKey1024жdecapsulationKey(elemᴛ3)));
     });
 }
 
@@ -102,11 +102,11 @@ internal static void testRoundTrip<E, D>(ж<testing.T> t, Func<(D, error)> gener
 }
 
 public static void TestBadLengths(ж<testing.T> t) {
-    t.Run("768", (ж<testing.T> tΔ1) => {
-        testBadLengths<encapsulationKey, decapsulationKey<encapsulationKey>>(tΔ1, widenResult<ж<global::go.crypto.mlkem_package.DecapsulationKey768>, decapsulationKey<encapsulationKey>>(GenerateKey768, elemᴛ1 => new mlkem_DecapsulationKey768жdecapsulationKey(elemᴛ1)), widen<slice<byte>, ж<global::go.crypto.mlkem_package.EncapsulationKey768>, encapsulationKey>(NewEncapsulationKey768, elemᴛ2 => new mlkem_EncapsulationKey768жencapsulationKey(elemᴛ2)), widen<slice<byte>, ж<global::go.crypto.mlkem_package.DecapsulationKey768>, decapsulationKey<encapsulationKey>>(NewDecapsulationKey768, elemᴛ3 => new mlkem_DecapsulationKey768жdecapsulationKey(elemᴛ3)));
+    t.Run("768", [GoFunc("TestBadLengths.func1")] (ж<testing.T> tΔ1) => {
+        testBadLengths<encapsulationKey, decapsulationKey<encapsulationKey>>(tΔ1, builtin.widenResult<ж<global::go.crypto.mlkem_package.DecapsulationKey768>, decapsulationKey<encapsulationKey>>(GenerateKey768, elemᴛ1 => new mlkem_DecapsulationKey768жdecapsulationKey(elemᴛ1)), builtin.widen<slice<byte>, ж<global::go.crypto.mlkem_package.EncapsulationKey768>, encapsulationKey>(NewEncapsulationKey768, elemᴛ2 => new mlkem_EncapsulationKey768жencapsulationKey(elemᴛ2)), builtin.widen<slice<byte>, ж<global::go.crypto.mlkem_package.DecapsulationKey768>, decapsulationKey<encapsulationKey>>(NewDecapsulationKey768, elemᴛ3 => new mlkem_DecapsulationKey768жdecapsulationKey(elemᴛ3)));
     });
-    t.Run("1024", (ж<testing.T> tΔ2) => {
-        testBadLengths<encapsulationKey, decapsulationKey<encapsulationKey>>(tΔ2, widenResult<ж<global::go.crypto.mlkem_package.DecapsulationKey1024>, decapsulationKey<encapsulationKey>>(GenerateKey1024, elemᴛ1 => new mlkem_DecapsulationKey1024жdecapsulationKey(elemᴛ1)), widen<slice<byte>, ж<global::go.crypto.mlkem_package.EncapsulationKey1024>, encapsulationKey>(NewEncapsulationKey1024, elemᴛ2 => new mlkem_EncapsulationKey1024жencapsulationKey(elemᴛ2)), widen<slice<byte>, ж<global::go.crypto.mlkem_package.DecapsulationKey1024>, decapsulationKey<encapsulationKey>>(NewDecapsulationKey1024, elemᴛ3 => new mlkem_DecapsulationKey1024жdecapsulationKey(elemᴛ3)));
+    t.Run("1024", [GoFunc("TestBadLengths.func2")] (ж<testing.T> tΔ2) => {
+        testBadLengths<encapsulationKey, decapsulationKey<encapsulationKey>>(tΔ2, builtin.widenResult<ж<global::go.crypto.mlkem_package.DecapsulationKey1024>, decapsulationKey<encapsulationKey>>(GenerateKey1024, elemᴛ1 => new mlkem_DecapsulationKey1024жdecapsulationKey(elemᴛ1)), builtin.widen<slice<byte>, ж<global::go.crypto.mlkem_package.EncapsulationKey1024>, encapsulationKey>(NewEncapsulationKey1024, elemᴛ2 => new mlkem_EncapsulationKey1024жencapsulationKey(elemᴛ2)), builtin.widen<slice<byte>, ж<global::go.crypto.mlkem_package.DecapsulationKey1024>, decapsulationKey<encapsulationKey>>(NewDecapsulationKey1024, elemᴛ3 => new mlkem_DecapsulationKey1024жdecapsulationKey(elemᴛ3)));
     });
 }
 
@@ -236,7 +236,9 @@ public static void BenchmarkKeyGen(ж<testing.B> Ꮡb) {
     b.ResetTimer();
     for (nint i = 0; i < b.N; i++) {
         var dk = Δmlkem.GenerateKeyInternal768(Ꮡd, Ꮡz);
-        sink ^= (byte)(dk.EncapsulationKey().Bytes()[0]);
+        var evalᴛ1 = dk.EncapsulationKey();
+        var evalᴛ2 = evalᴛ1.Bytes();
+        sink ^= (byte)(evalᴛ2[0]);
     }
 }
 
@@ -296,7 +298,7 @@ public static void BenchmarkRoundTrip(ж<testing.B> b) {
     }
     var cʗ1 = c;
     var dkʗ1 = dk;
-    b.Run(aliceˢ, (ж<testing.B> bΔ1) => {
+    b.Run(aliceˢ, [GoFunc("BenchmarkRoundTrip.func1")] (ж<testing.B> bΔ1) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             var (dkS, errΔ1) = GenerateKey768();
             if (errΔ1 != nil) {
@@ -313,7 +315,7 @@ public static void BenchmarkRoundTrip(ж<testing.B> b) {
         }
     });
     var ekBytesʗ1 = ekBytes;
-    b.Run(bobˢ, (ж<testing.B> bΔ2) => {
+    b.Run(bobˢ, [GoFunc("BenchmarkRoundTrip.func2")] (ж<testing.B> bΔ2) => {
         for (nint i = 0; i < (~bΔ2).N; i++) {
             var (ekΔ1, errΔ2) = NewEncapsulationKey768(ekBytesʗ1);
             if (errΔ2 != nil) {

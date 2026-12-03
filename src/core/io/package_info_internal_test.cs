@@ -5,6 +5,7 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using Δio = go.io_package;
 // </ImportedTypeAliases>
 
 using go;

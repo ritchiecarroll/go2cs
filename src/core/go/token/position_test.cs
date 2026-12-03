@@ -197,9 +197,10 @@ public static void TestFiles(ж<testing.T> t) {
         }
         fset.AddFile(test.filename, @base, test.size);
         nint j = 0;
-        fset.Iterate((ж<global::go.go.token_package.File> f) => {
+        fset.Iterate([GoFunc("TestFiles.func1")] (ж<global::go.go.token_package.File> f) => {
             if (f.Name() != tests[j].filename) {
-                t.Errorf("got filename = %s; want %s", f.Name(), tests[j].filename);
+                var evalᴛ1 = f.Name();
+                t.Errorf("got filename = %s; want %s", evalᴛ1, tests[j].filename);
             }
             j++;
             return true;
@@ -241,7 +242,9 @@ public static void TestFileSetCacheUnlikely(ж<testing.T> t) {
 public static partial void TestFileSetRace(ж<testing.T> t) {
     var fset = NewFileSet();
     for (nint i = 0; i < 100; i++) {
-        fset.AddFile(fmt.Sprintf("file-%d"u8, i), fset.Base(), 1031);
+        var evalᴛ1 = fmt.Sprintf("file-%d"u8, i);
+        var evalᴛ2 = fset.Base();
+        fset.AddFile(evalᴛ1, evalᴛ2, 1031);
     }
     var max = (int32)fset.Base();
     ref var stop = ref heap(new sync.WaitGroup(), out var Ꮡstop);
@@ -251,9 +254,10 @@ public static partial void TestFileSetRace(ж<testing.T> t) {
         Ꮡstop.Add(1);
         var fsetʗ1 = fset;
         var rʗ1 = rΔ1;
-        goǃ(() => {
+        goǃ([GoFunc("TestFileSetRace.func1")] () => {
             for (nint iΔ1 = 0; iΔ1 < 1000; iΔ1++) {
-                fsetʗ1.Position((global::go.go.token_package.Pos)(nint)rʗ1.Int31n(max));
+                var evalᴛ3 = rʗ1.Int31n(max);
+                fsetʗ1.Position((global::go.go.token_package.Pos)(nint)evalᴛ3);
             }
             Ꮡstop.Done();
         });
@@ -271,7 +275,7 @@ public static partial void TestFileSetRace2(ж<testing.T> t) {
 
     var chʗ1 = ch;
     var fileʗ1 = @file;
-    goǃ(() => {
+    goǃ([GoFunc("TestFileSetRace2.func1")] () => {
         for (nint i = 0; i < N; i++) {
             fileʗ1.AddLine(i);
         }
@@ -281,7 +285,7 @@ public static partial void TestFileSetRace2(ж<testing.T> t) {
     var chʗ2 = ch;
     var fileʗ2 = @file;
     var fsetʗ1 = fset;
-    goǃ(() => {
+    goǃ([GoFunc("TestFileSetRace2.func2")] () => {
         global::go.go.token_package.Pos pos = fileʗ2.Pos(0);
         for (nint i = 0; i < N; i++) {
             fsetʗ1.PositionFor(pos, false);
@@ -416,15 +420,15 @@ public static void TestRemoveFile(ж<testing.T> t) {
     b.SetLinesForContent(contentB);
 
     var fsetʗ1 = fset;
-    void checkPos(global::go.go.token_package.Pos pos, @string want) {
+    [GoFunc("TestRemoveFile.func1")] void checkPos(global::go.go.token_package.Pos pos, @string want) {
         @string got = fsetʗ1.Position(pos).String(); if (got != want) {
             t.Errorf("Position(%d) = %s, want %s", pos, got, want);
         }
     }
     var fsetʗ2 = fset;
-    void checkNumFiles(nint want) {
+    [GoFunc("TestRemoveFile.func2")] void checkNumFiles(nint want) {
         nint got = 0;
-        fsetʗ2.Iterate((ж<global::go.go.token_package.File> _) => {
+        fsetʗ2.Iterate([GoFunc("TestRemoveFile.func2.1")] (ж<global::go.go.token_package.File> _) => {
             got++;
             return true;
         });
@@ -541,7 +545,7 @@ public static void TestFileAddLineColumnInfo(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestFileAddLineColumnInfo.func1")] (ж<testing.T> tΔ1) => {
             var fs = NewFileSet();
             var f = fs.AddFile(filename, -1, filesize);
             foreach (var (_, info) in range(testʗ1.infos)) {
@@ -554,87 +558,82 @@ public static void TestFileAddLineColumnInfo(ж<testing.T> t) {
     }
 }
 
-public static void TestIssue57490(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // If debug is set, this test is expected to panic.
-        if (debug) {
-            defer(() => {
-                if (recover() == nil) {
-                    t.Errorf("got no panic");
-                }
-            }, ref ᒐ);
+public static void TestIssue57490(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // If debug is set, this test is expected to panic.
+    if (debug) {
+        defer([GoFunc("TestIssue57490.func1")] () => {
+            if (recover() == nil) {
+                t.Errorf("got no panic");
+            }
+        }, ref ᒐ);
+    }
+
+    UntypedInt fsize = 5;
+    var fset = NewFileSet();
+    nint @base = fset.Base();
+    var f = fset.AddFile("f", @base, fsize);
+
+    // out-of-bounds positions must not lead to a panic when calling f.Offset
+    {
+        nint got = f.Offset(NoPos); if (got != 0) {
+            t.Errorf("offset = %d, want %d", got, (nint)0);
+        }
+    }
+    {
+        nint got = f.Offset((global::go.go.token_package.Pos)(-1)); if (got != 0) {
+            t.Errorf("offset = %d, want %d", got, (nint)0);
+        }
+    }
+    {
+        nint got = f.Offset((global::go.go.token_package.Pos)(@base + (nint)fsize + 1)); if (got != fsize) {
+            t.Errorf("offset = %d, want %d", got, (nint)(fsize));
+        }
+    }
+
+    // out-of-bounds offsets must not lead to a panic when calling f.Pos
+    {
+        global::go.go.token_package.Pos got = f.Pos(-1); if (got != ((global::go.go.token_package.Pos)@base)) {
+            t.Errorf("pos = %d, want %d", got, @base);
+        }
+    }
+    {
+        global::go.go.token_package.Pos got = f.Pos(fsize + 1); if (got != ((global::go.go.token_package.Pos)(@base + (nint)fsize))) {
+            t.Errorf("pos = %d, want %d", got, @base + (nint)fsize);
+        }
+    }
+
+    // out-of-bounds Pos values must not lead to a panic when calling f.Position
+    @string want = fmt.Sprintf("%s:1:1"u8, f.Name());
+    {
+        @string got = f.Position((global::go.go.token_package.Pos)(-1)).String(); if (got != want) {
+            t.Errorf("position = %s, want %s", got, want);
+        }
+    }
+    want = fmt.Sprintf("%s:1:%d"u8, f.Name(), (nint)(fsize + 1));
+    {
+        @string got = f.Position((global::go.go.token_package.Pos)(fsize + 1)).String(); if (got != want) {
+            t.Errorf("position = %s, want %s", got, want);
+        }
+    }
+
+    // check invariants
+    UntypedInt xsize = /* fsize + 5 */ 10;
+    for (nint offset = -xsize; offset < xsize; offset++) {
+        nint want1 = f.Offset((global::go.go.token_package.Pos)(f.@base + offset));
+        {
+            nint got = f.Offset(f.Pos(offset)); if (got != want1) {
+                t.Errorf("offset = %d, want %d", got, want1);
+            }
         }
 
-        UntypedInt fsize = 5;
-        var fset = NewFileSet();
-        nint @base = fset.Base();
-        var f = fset.AddFile("f", @base, fsize);
-
-        // out-of-bounds positions must not lead to a panic when calling f.Offset
+        global::go.go.token_package.Pos want2 = f.Pos(offset);
         {
-            nint got = f.Offset(NoPos); if (got != 0) {
-                t.Errorf("offset = %d, want %d", got, (nint)0);
-            }
-        }
-        {
-            nint got = f.Offset((global::go.go.token_package.Pos)(-1)); if (got != 0) {
-                t.Errorf("offset = %d, want %d", got, (nint)0);
-            }
-        }
-        {
-            nint got = f.Offset((global::go.go.token_package.Pos)(@base + (nint)fsize + 1)); if (got != fsize) {
-                t.Errorf("offset = %d, want %d", got, (nint)(fsize));
-            }
-        }
-
-        // out-of-bounds offsets must not lead to a panic when calling f.Pos
-        {
-            global::go.go.token_package.Pos got = f.Pos(-1); if (got != ((global::go.go.token_package.Pos)@base)) {
-                t.Errorf("pos = %d, want %d", got, @base);
-            }
-        }
-        {
-            global::go.go.token_package.Pos got = f.Pos(fsize + 1); if (got != ((global::go.go.token_package.Pos)(@base + (nint)fsize))) {
-                t.Errorf("pos = %d, want %d", got, @base + (nint)fsize);
-            }
-        }
-
-        // out-of-bounds Pos values must not lead to a panic when calling f.Position
-        @string want = fmt.Sprintf("%s:1:1"u8, f.Name());
-        {
-            @string got = f.Position((global::go.go.token_package.Pos)(-1)).String(); if (got != want) {
-                t.Errorf("position = %s, want %s", got, want);
-            }
-        }
-        want = fmt.Sprintf("%s:1:%d"u8, f.Name(), (nint)(fsize + 1));
-        {
-            @string got = f.Position((global::go.go.token_package.Pos)(fsize + 1)).String(); if (got != want) {
-                t.Errorf("position = %s, want %s", got, want);
-            }
-        }
-
-        // check invariants
-        UntypedInt xsize = /* fsize + 5 */ 10;
-        for (nint offset = -xsize; offset < xsize; offset++) {
-            nint want1 = f.Offset((global::go.go.token_package.Pos)(f.@base + offset));
-            {
-                nint got = f.Offset(f.Pos(offset)); if (got != want1) {
-                    t.Errorf("offset = %d, want %d", got, want1);
-                }
-            }
-
-            global::go.go.token_package.Pos want2 = f.Pos(offset);
-            {
-                global::go.go.token_package.Pos got = f.Pos(f.Offset(want2)); if (got != want2) {
-                    t.Errorf("pos = %d, want %d", got, want2);
-                }
+            global::go.go.token_package.Pos got = f.Pos(f.Offset(want2)); if (got != want2) {
+                t.Errorf("pos = %d, want %d", got, want2);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string afterAddFileAbˢ => ref afterAddFileAbˢᵇ;
@@ -656,7 +655,7 @@ public static partial void TestFileSet_AddExistingFiles(ж<testing.T> t) {
     var fset = NewFileSet();
 
     var fsetʗ1 = fset;
-    void check(@string descr, @string want) {
+    [GoFunc("TestFileSet_AddExistingFiles.func1")] void check(@string descr, @string want) {
         t.Helper();
         @string got = fsetString(fsetʗ1); if (got != want) {
             t.Errorf("%s: got %s, want %s", descr, got, want);
@@ -685,8 +684,11 @@ internal static @string fsetString(ж<global::go.go.token_package.FileSet> fset)
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
     Ꮡbuf.WriteRune('{');
     @string sep = ""u8;
-    fset.Iterate((ж<global::go.go.token_package.File> f) => {
-        fmt.Fprintf(new token_test_package.strings_BuilderжWriter(Ꮡbuf), "%s%s:%d-%d"u8, sep, f.Name(), f.Base(), f.End());
+    fset.Iterate([GoFunc("fsetString.func1")] (ж<global::go.go.token_package.File> f) => {
+        var evalᴛ1 = f.Name();
+        var evalᴛ2 = f.Base();
+        var evalᴛ3 = f.End();
+        fmt.Fprintf(new token_test_package.strings_BuilderжWriter(Ꮡbuf), "%s%s:%d-%d"u8, sep, evalᴛ1, evalᴛ2, evalᴛ3);
         sep = " ";
         return true;
     });
@@ -712,7 +714,7 @@ public static partial void TestRemoveFileRace(ж<testing.T> t) {
     var race1ʗ1 = race1;
     var race2ʗ1 = race2;
     var startʗ1 = start;
-    goǃ(() => {
+    goǃ([GoFunc("TestRemoveFileRace.func1")] () => {
         foreach (var (_, f) in range(filesʗ1)) {
             ᐸꟷ(startʗ1);
             race1ʗ1.ᐸꟷ(f);
@@ -725,16 +727,18 @@ public static partial void TestRemoveFileRace(ж<testing.T> t) {
 
     var fsetʗ1 = fset;
     var race1ʗ2 = race1;
-    goǃ(() => {
+    goǃ([GoFunc("TestRemoveFileRace.func2")] () => {
         foreach (var f in race1ʗ2) {
-            fsetʗ1.File(((global::go.go.token_package.Pos)f.Base()) + 5); // populates s.last with f
+            var evalᴛ1 = f.Base();
+            fsetʗ1.File(((global::go.go.token_package.Pos)evalᴛ1) + 5); // populates s.last with f
         }
     });
 
     start.ᐸꟷ(new EmptyStruct());
     foreach (var f in race2) {
         fset.RemoveFile(f);
-        var got = fset.File(((global::go.go.token_package.Pos)f.Base()) + 5);
+        var evalᴛ2 = f.Base();
+        var got = fset.File(((global::go.go.token_package.Pos)evalᴛ2) + 5);
         if (got != nil) {
             t.Fatalf("file was not removed correctly");
         }
@@ -755,7 +759,7 @@ public static void TestRemovedFileFileReturnsNil(ж<testing.T> t) {
     }
 
     var filesʗ1 = files;
-    rand.Shuffle(len(files), (nint i, nint j) => {
+    rand.Shuffle(len(files), [GoFunc("TestRemovedFileFileReturnsNil.func1")] (nint i, nint j) => {
         (filesʗ1[i], filesʗ1[j]) = (filesʗ1[j], filesʗ1[i]);
     });
 

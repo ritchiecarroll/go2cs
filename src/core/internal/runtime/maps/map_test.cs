@@ -566,12 +566,12 @@ private static readonly @string splitˢᵇ = "split"u8;
 // Grow should not allow duplicate keys to appear.
 public static void TestTableIterationGrowDuplicate(ж<testing.T> t) {
     // Small grow, only enough to cause table grow.
-    t.Run(growˢ, (ж<testing.T> tΔ1) => {
+    t.Run(growˢ, [GoFunc("TestTableIterationGrowDuplicate.func1")] (ж<testing.T> tΔ1) => {
         testTableIterationGrowDuplicate(tΔ1, 32);
     });
 
     // Large grow, to cause table split.
-    t.Run(splitˢ, (ж<testing.T> tΔ2) => {
+    t.Run(splitˢ, [GoFunc("TestTableIterationGrowDuplicate.func2")] (ж<testing.T> tΔ2) => {
         testTableIterationGrowDuplicate(tΔ2, 2 * maps_internal_test_package.MaxTableCapacity);
     });
 }
@@ -685,11 +685,11 @@ public static void TestMapIndirect(ж<testing.T> t) {
         elem[0] += 1;
         var (got, ok) = m.Get(typ, @unsafe.Pointer.FromPinnedBox(Ꮡkey));
         if (!ok) {
-            t.Errorf("Get(%v) got ok false want true", key);
+            t.Errorf("Get(%v) got ok false want true", key.Clone());
         }
         var gotElem = (TestMapIndirect_big)@unsafe.Pointer.LoadArray<byte>(got, 256);
         if (gotElem != elem) {
-            t.Errorf("Get(%v) got elem %v want %v", key, gotElem, elem);
+            t.Errorf("Get(%v) got elem %v want %v", key.Clone(), gotElem.Clone(), elem.Clone());
         }
     }
 }
@@ -728,8 +728,10 @@ internal static bool alwaysFalse;
 internal static any escapeSink;
 
 internal static T escape<T>(T x) {
+    x = x.ΔCopy();
+
     if (alwaysFalse) {
-        escapeSink = (x).OrTypedNilOf();
+        escapeSink = (x.ΔCopy()).OrTypedNilOf();
     }
     return x;
 }
@@ -860,7 +862,7 @@ public static void TestTableGroupCount(ж<testing.T> t) {
         )
     ]);
 
-    void testMap(ж<testing.T> tΔ1, map<nint, nint> mʗp, nint n, TestTableGroupCount_mapCount initial, TestTableGroupCount_mapCount after) {
+    [GoFunc("TestTableGroupCount.func1")] void testMap(ж<testing.T> tΔ1, map<nint, nint> mʗp, nint n, TestTableGroupCount_mapCount initial, TestTableGroupCount_mapCount after) {
         ref var m = ref heap(mʗp, out var Ꮡm);
         var mm = ~Ꮡm.Reinterpret<map<nint, nint>, ж<maps.Map>>();
 
@@ -891,17 +893,17 @@ public static void TestTableGroupCount(ж<testing.T> t) {
 
     var testCasesʗ1 = testCases;
     var testMapʗ1 = testMap;
-    t.Run(mapliteralˢ, (ж<testing.T> tΔ2) => {
+    t.Run(mapliteralˢ, [GoFunc("TestTableGroupCount.func2")] (ж<testing.T> tΔ2) => {
         foreach (var (_, vᴛ1) in range(testCasesʗ1)) {
             ref var tc = ref heap(new TestTableGroupCount_type(), out var Ꮡtc);
             tc = vᴛ1;
 
             var tcʗ1 = tc;
             var testMapʗ2 = testMapʗ1;
-            tΔ2.Run(fmt.Sprintf("n=%d"u8, tc.n), (ж<testing.T> tΔ3) => {
+            tΔ2.Run(fmt.Sprintf("n=%d"u8, tc.n), [GoFunc("TestTableGroupCount.func2.1")] (ж<testing.T> tΔ3) => {
                 var tcʗ2 = tcʗ1;
                 var testMapʗ3 = testMapʗ2;
-                tΔ3.Run(escapeˢ, (ж<testing.T> tΔ4) => {
+                tΔ3.Run(escapeˢ, [GoFunc("TestTableGroupCount.func2.1.1")] (ж<testing.T> tΔ4) => {
                     var m = escape(new map<nint, nint>{});
                     testMapʗ3(tΔ4, m, tcʗ2.n, tcʗ2.escape.initialLit, tcʗ2.escape.after);
                 });
@@ -910,17 +912,17 @@ public static void TestTableGroupCount(ж<testing.T> t) {
     });
     var testCasesʗ2 = testCases;
     var testMapʗ4 = testMap;
-    t.Run(nohintˢ, (ж<testing.T> tΔ5) => {
+    t.Run(nohintˢ, [GoFunc("TestTableGroupCount.func3")] (ж<testing.T> tΔ5) => {
         foreach (var (_, vᴛ2) in range(testCasesʗ2)) {
             ref var tc = ref heap(new TestTableGroupCount_type(), out var Ꮡtc);
             tc = vᴛ2;
 
             var tcʗ3 = tc;
             var testMapʗ5 = testMapʗ4;
-            tΔ5.Run(fmt.Sprintf("n=%d"u8, tc.n), (ж<testing.T> tΔ6) => {
+            tΔ5.Run(fmt.Sprintf("n=%d"u8, tc.n), [GoFunc("TestTableGroupCount.func3.1")] (ж<testing.T> tΔ6) => {
                 var tcʗ4 = tcʗ3;
                 var testMapʗ6 = testMapʗ5;
-                tΔ6.Run(escapeˢ, (ж<testing.T> tΔ7) => {
+                tΔ6.Run(escapeˢ, [GoFunc("TestTableGroupCount.func3.1.1")] (ж<testing.T> tΔ7) => {
                     var m = escape(new map<nint, nint>());
                     testMapʗ6(tΔ7, m, tcʗ4.n, tcʗ4.escape.initialLit, tcʗ4.escape.after);
                 });
@@ -929,17 +931,17 @@ public static void TestTableGroupCount(ж<testing.T> t) {
     });
     var testCasesʗ3 = testCases;
     var testMapʗ7 = testMap;
-    t.Run(makemapˢ, (ж<testing.T> tΔ8) => {
+    t.Run(makemapˢ, [GoFunc("TestTableGroupCount.func4")] (ж<testing.T> tΔ8) => {
         foreach (var (_, vᴛ3) in range(testCasesʗ3)) {
             ref var tc = ref heap(new TestTableGroupCount_type(), out var Ꮡtc);
             tc = vᴛ3;
 
             var tcʗ5 = tc;
             var testMapʗ8 = testMapʗ7;
-            tΔ8.Run(fmt.Sprintf("n=%d"u8, tc.n), (ж<testing.T> tΔ9) => {
+            tΔ8.Run(fmt.Sprintf("n=%d"u8, tc.n), [GoFunc("TestTableGroupCount.func4.1")] (ж<testing.T> tΔ9) => {
                 var tcʗ6 = tcʗ5;
                 var testMapʗ9 = testMapʗ8;
-                tΔ9.Run(escapeˢ, (ж<testing.T> tΔ10) => {
+                tΔ9.Run(escapeˢ, [GoFunc("TestTableGroupCount.func4.1.1")] (ж<testing.T> tΔ10) => {
                     var m = escape(new map<nint, nint>(tcʗ6.n));
                     testMapʗ9(tΔ10, m, tcʗ6.n, tcʗ6.escape.initialHint, tcʗ6.escape.after);
                 });
@@ -948,17 +950,17 @@ public static void TestTableGroupCount(ж<testing.T> t) {
     });
     var testCasesʗ4 = testCases;
     var testMapʗ10 = testMap;
-    t.Run(makemap64ˢ, (ж<testing.T> tΔ11) => {
+    t.Run(makemap64ˢ, [GoFunc("TestTableGroupCount.func5")] (ж<testing.T> tΔ11) => {
         foreach (var (_, vᴛ4) in range(testCasesʗ4)) {
             ref var tc = ref heap(new TestTableGroupCount_type(), out var Ꮡtc);
             tc = vᴛ4;
 
             var tcʗ7 = tc;
             var testMapʗ11 = testMapʗ10;
-            tΔ11.Run(fmt.Sprintf("n=%d"u8, tc.n), (ж<testing.T> tΔ12) => {
+            tΔ11.Run(fmt.Sprintf("n=%d"u8, tc.n), [GoFunc("TestTableGroupCount.func5.1")] (ж<testing.T> tΔ12) => {
                 var tcʗ8 = tcʗ7;
                 var testMapʗ12 = testMapʗ11;
-                tΔ12.Run(escapeˢ, (ж<testing.T> tΔ13) => {
+                tΔ12.Run(escapeˢ, [GoFunc("TestTableGroupCount.func5.1.1")] (ж<testing.T> tΔ13) => {
                     var m = escape(new map<nint, nint>((nint)((int64)tcʗ8.n)));
                     testMapʗ12(tΔ13, m, tcʗ8.n, tcʗ8.escape.initialHint, tcʗ8.escape.after);
                 });
@@ -989,8 +991,8 @@ public static void TestTombstoneGrow(ж<testing.T> t) {
                 initialElems = capacity;
                 break;
             }}
-            t.Run(fmt.Sprintf("tableSize=%d/elems=%d/load=%0.3f"u8, tableSize, initialElems, (float64)initialElems / (float64)tableSize), (ж<testing.T> tΔ1) => {
-                var allocs = testing.AllocsPerRun(1, () => {
+            t.Run(fmt.Sprintf("tableSize=%d/elems=%d/load=%0.3f"u8, tableSize, initialElems, (float64)initialElems / (float64)tableSize), [GoFunc("TestTombstoneGrow.func1")] (ж<testing.T> tΔ1) => {
+                var allocs = testing.AllocsPerRun(1, [GoFunc("TestTombstoneGrow.func1.1")] () => {
                     // Fill the map with elements.
                     var m = new map<nint, nint>(capacity);
                     foreach (var i in range(initialElems)) {

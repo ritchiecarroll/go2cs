@@ -312,44 +312,39 @@ internal static readonly object skippingTestThatModifiesˢ = (@string)"skipping 
 
 // This test assumes registry state of NtfsDisable8dot3NameCreation is 2,
 // the default (Volume level setting).
-public static void TestEvalSymlinksCanonicalNamesWith8dot3Disabled(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (!runFSModifyTests.Value) {
-            t.Skip(skippingTestThatModifiesˢ);
-        }
-        @string tempVol = filepath.VolumeName(os.TempDir());
-        if (len(tempVol) != 2) {
-            t.Fatalf("unexpected temp volume name %q", tempVol);
-        }
-
-        var err = checkVolume8dot3Setting(tempVol, true);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        err = setVolume8dot3Setting(tempVol, false);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(() => {
-            var errΔ1 = setVolume8dot3Setting(tempVol, true);
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-            errΔ1 = checkVolume8dot3Setting(tempVol, true);
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-        }, ref ᒐ);
-        err = checkVolume8dot3Setting(tempVol, false);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        TestEvalSymlinksCanonicalNames(t);
+public static void TestEvalSymlinksCanonicalNamesWith8dot3Disabled(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (!runFSModifyTests.Value) {
+        t.Skip(skippingTestThatModifiesˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string tempVol = filepath.VolumeName(os.TempDir());
+    if (len(tempVol) != 2) {
+        t.Fatalf("unexpected temp volume name %q", tempVol);
+    }
+
+    var err = checkVolume8dot3Setting(tempVol, true);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    err = setVolume8dot3Setting(tempVol, false);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    defer([GoFunc("TestEvalSymlinksCanonicalNamesWith8dot3Disabled.func1")] () => {
+        var errΔ1 = setVolume8dot3Setting(tempVol, true);
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
+        errΔ1 = checkVolume8dot3Setting(tempVol, true);
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
+    }, ref ᒐ);
+    err = checkVolume8dot3Setting(tempVol, false);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    TestEvalSymlinksCanonicalNames(t);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tmpTestFooBarˢ => ref tmpTestFooBarˢᵇ;
@@ -373,7 +368,7 @@ internal partial struct TestToNorm_testsDir /*dyn*/ {
 }
 
 public static void TestToNorm(ж<testing.T> t) {
-    var stubBase = (@string, error) (@string path) => {
+    var stubBase = [GoFunc("TestToNorm.func1")] (@string, error) (@string path) => {
         @string vol = filepath.VolumeName(path);
         path = path.slice(len(vol));
 
@@ -515,17 +510,12 @@ public static void TestToNorm(ж<testing.T> t) {
     }
 }
 
-public static void TestUNC(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that this doesn't go into an infinite recursion.
-        // See golang.org/issue/15879.
-        defer(debug.SetMaxStack, debug.SetMaxStack(1000000), ref ᒐ);
-        filepath.Glob(@"\\?\c:\*");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestUNC(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Test that this doesn't go into an infinite recursion.
+    // See golang.org/issue/15879.
+    defer(debug.SetMaxStack, debug.SetMaxStack(1000000), ref ᒐ);
+    filepath.Glob(@"\\?\c:\*");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string cmdˢ => ref cmdˢᵇ;
@@ -538,7 +528,7 @@ internal static void testWalkMklink(ж<testing.T> t, @string linktype) {
     if (!strings.Contains((@string)output, fmt.Sprintf(" /%s "u8, linktype))) {
         t.Skipf(@"skipping test; mklink does not supports /%s parameter", linktype);
     }
-    testWalkSymlink(t, error (@string target, @string link) => {
+    testWalkSymlink(t, [GoFunc("testWalkMklink.func1")] error (@string target, @string link) => {
         var (outputΔ1, err) = exec.Command(cmdˢ, "/c", mklinkˢ, "/" + linktype, link, target).CombinedOutput();
         if (err != nil) {
             return fmt.Errorf(@"""mklink /%s %v %v"" command failed: %v\n%v"u8, linktype, link, target, err, (@string)outputΔ1);
@@ -570,8 +560,9 @@ internal static readonly object skippingTestBecauseˢ = (@string)"skipping test 
 
 internal static slice<byte> createMountPartition(ж<testing.T> t, @string vhd, @string args) {
     testenv.MustHaveExecPath(new filepath_test_package.testing_TжTB(t), powershellˢ);
-    t.Cleanup(() => {
-        var cmdΔ1 = testenv.Command(new filepath_test_package.testing_TжTB(t), powershellˢ, commandˢ, fmt.Sprintf("Dismount-VHD %q"u8, vhd));
+    t.Cleanup([GoFunc("createMountPartition.func1")] () => {
+        var evalᴛ1 = fmt.Sprintf("Dismount-VHD %q"u8, vhd);
+        var cmdΔ1 = testenv.Command(new filepath_test_package.testing_TжTB(t), powershellˢ, commandˢ, evalᴛ1);
         var (@out, errΔ1) = cmdΔ1.CombinedOutput();
         if (errΔ1 != nil) {
             if (t.Skipped()) {

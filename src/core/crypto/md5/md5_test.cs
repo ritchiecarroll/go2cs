@@ -224,23 +224,15 @@ internal static slice<unmarshalTest> largeUnmarshalTests = [
     )
 ];
 
-internal static (slice<byte> sum, error err) safeSum(hash.Hash h) {
-    slice<byte> sum = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                err = fmt.Errorf("sum panic: %v"u8, r);
-            }
-        }, ref ᒐ);
+internal static (slice<byte> sum, error err) safeSum(hash.Hash h) { slice<byte> sum = default; error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("safeSum.func1")] () => {
+        var r = recover(); if (r != nil) {
+            err = fmt.Errorf("sum panic: %v"u8, r);
+        }
+    }, ref ᒐ);
 
-        (sum, err) = (h.Sum(default), default);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (sum, err);
-}
+    (sum, err) = (h.Sum(default), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (sum, err); }
 
 public static void TestLargeHashes(ж<testing.T> t) {
     foreach (var (i, test) in range(largeUnmarshalTests)) {
@@ -269,7 +261,7 @@ public static void TestAllocations(ж<testing.T> t) {
     var h = New();
     var hʗ1 = h;
     var inʗ1 = @in;
-    nint n = (nint)testing.AllocsPerRun(10, () => {
+    nint n = (nint)testing.AllocsPerRun(10, [GoFunc("TestAllocations.func1")] () => {
         hʗ1.Reset();
         hʗ1.Write(inʗ1);
         Ꮡout.ValueSlot = hʗ1.Sum(Ꮡout.ValueSlot[..0]);
@@ -280,7 +272,7 @@ public static void TestAllocations(ж<testing.T> t) {
 }
 
 public static void TestMD5Hash(ж<testing.T> t) {
-    cryptotest.TestHash(t, new Func<hash.Hash>(New));
+    cryptotest.TestHash(t, new cryptotest.MakeHash(New));
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

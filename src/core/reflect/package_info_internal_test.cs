@@ -5,11 +5,15 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using token = go.go.token_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.reflect_package;
 using static go.reflect_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4128297d", "TestTypeAssert_type")]
@@ -136,10 +140,14 @@ using static go.reflect_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("reflect/export_test.go", "export_test.cs", "AA8ekoKokraeABICgoKCpLaCgqaCuIKClJSCgriCgoKCgqbmooKCgoKCgqa2AAoM/JSClIKClIKCgpQACRyC7oKmwoKCgoKCgoKmpKSkgoI=", "51-56:1")]
+[assembly: GoPositionMap("reflect/export_test.go", "export_test.cs", "AA4ekoKokraeABICgoKCpLaCgqaCuIKClJSCgriCgoKCgqbmooKCgoKCgqa2AAgM3JSClIKClIKCgpQACRyC7oKmwoKCgoKCgoKmpKSkgoI=", "51-56:1")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static global::go.reflect_package;
+using static global::go.reflect_internal_test_package;
+using token = global::go.go.token_package;
 
 [GoPackage("reflect")]
 public static partial class reflect_internal_test_package
@@ -197,5 +205,15 @@ public static partial class reflect_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(reflect_internal_test_package.EmbedWithUnexpMeth)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class reflect_internal_testᴛEmbedWithUnexpMeth;
+[GoMethodHost(typeof(reflect_internal_test_package.EmbedWithUnexpMeth)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflect_internal_testᴛEmbedWithUnexpMeth;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class reflect_internal_testᴛEmbedWithUnexpMeth {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void f(this EmbedWithUnexpMeth _) => reflect_internal_test_package.f⁔(_);
+}
+// </MethodForwarders>

@@ -39,7 +39,6 @@ using html;
 using path;
 using static go.crypto.tls_package;
 using vendor.golang.org.x.crypto;
-using static tls_internal_test_package;
 
 partial class tls_internal_test_package {
 
@@ -131,18 +130,14 @@ internal static ж<stringSlice> flagStringSlice(@string name, @string usage) {
     return f;
 }
 
-} partial class tls_internal_testᴛstringSlice {
-
-internal static @string String(this ref stringSlice saf) {
+internal static @string String⁔(/*this*/ ref stringSlice saf) {
     return strings.Join(saf, ",");
 }
 
-internal static error Set(this ref stringSlice saf, @string s) {
+internal static error Set⁔(/*this*/ ref stringSlice saf, @string s) {
     saf = append(saf, s);
     return default;
 }
-
-} partial class tls_internal_test_package {
 
 internal partial struct intSlice /*[]int64*/;
 
@@ -152,13 +147,11 @@ internal static ж<intSlice> flagIntSlice(@string name, @string usage) {
     return f;
 }
 
-} partial class tls_internal_testᴛintSlice {
-
-internal static @string String(this ref intSlice sf) {
+internal static @string String⁔(/*this*/ ref intSlice sf) {
     return strings.Join(strings.Split(fmt.Sprint(sf), " "), ",");
 }
 
-internal static error Set(this ref intSlice sf, @string s) {
+internal static error Set⁔(/*this*/ ref intSlice sf, @string s) {
     var (i, err) = strconv.ParseInt(s, 10, 64);
     if (err != nil) {
         return err;
@@ -166,8 +159,6 @@ internal static error Set(this ref intSlice sf, @string s) {
     sf = append(sf, i);
     return default;
 }
-
-} partial class tls_internal_test_package {
 
 internal partial struct base64Flag /*[]byte*/;
 
@@ -177,13 +168,11 @@ internal static ж<base64Flag> flagBase64(@string name, @string usage) {
     return f;
 }
 
-} partial class tls_internal_testᴛbase64Flag {
-
-internal static @string String(this ref base64Flag f) {
+internal static @string String⁔(/*this*/ ref base64Flag f) {
     return base64.StdEncoding.EncodeToString(f);
 }
 
-internal static error Set(this ref base64Flag f, @string s) {
+internal static error Set⁔(/*this*/ ref base64Flag f, @string s) {
     if (f != nil) {
         return fmt.Errorf("multiple base64 values not supported"u8);
     }
@@ -194,8 +183,6 @@ internal static error Set(this ref base64Flag f, @string s) {
     f = b;
     return default;
 }
-
-} partial class tls_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object echServerConfigEchServerˢ = (@string)"-ech-server-config, -ech-server-key, and -ech-is-retry-config mismatch"u8;
@@ -211,351 +198,347 @@ internal static readonly object expectedHrrButDidNotDoItˢ = (@string)"expected 
 internal static readonly object expectedNoHrrButDidDoItˢ = (@string)"expected no HRR but did do it"u8;
 internal static readonly object unexpectedSessionˢ = (@string)"unexpected session resumption"u8;
 
-internal static void bogoShim() {
-    GoFrame ᒐ = default;
-    try {
-        if (isHandshakerSupported.Value) {
-            fmt.Println("No");
-            return;
-        }
+internal static void bogoShim() { GoFrame ᒐ = default; try {
+    if (isHandshakerSupported.Value) {
+        fmt.Println("No");
+        return;
+    }
 
-        fmt.Printf("BoGo shim flags: %q"u8, os.Args[1..]);
+    fmt.Printf("BoGo shim flags: %q"u8, os.Args[1..]);
 
-        // Test with both the default and insecure cipher suites.
-        slice<uint16> ciphersuites = default;
-        foreach (var (_, s) in range(appendꓸꓸꓸ(CipherSuites(), InsecureCipherSuites()))) {
-            ciphersuites = append(ciphersuites, s.ID);
-        }
+    // Test with both the default and insecure cipher suites.
+    slice<uint16> ciphersuites = default;
+    foreach (var (_, s) in range(appendꓸꓸꓸ(CipherSuites(), InsecureCipherSuites()))) {
+        ciphersuites = append(ciphersuites, s.ID);
+    }
 
-        var cfg = Ꮡ(new Config(
-            ServerName: "test",
+    var evalᴛ1 = NewLRUClientSessionCache(0);
+    var cfg = Ꮡ(new Config(
+        ServerName: "test",
 
-            MinVersion: (uint16)(minVersion.Value),
-            MaxVersion: (uint16)(maxVersion.Value),
+        MinVersion: (uint16)(minVersion.Value),
+        MaxVersion: (uint16)(maxVersion.Value),
 
-            ClientSessionCache: NewLRUClientSessionCache(0),
+        ClientSessionCache: evalᴛ1,
 
-            CipherSuites: ciphersuites,
+        CipherSuites: ciphersuites,
 
-            GetConfigForClient: (ж<global::go.crypto.tls_package.ClientHelloInfo> chi) => {
-                if (expectAdvertisedALPN.Value != ""u8) {
-                    var s = (cryptobyte.String)slice<byte>(expectAdvertisedALPN.Value);
+        GetConfigForClient: [GoFunc("bogoShim.func1")] (ж<global::go.crypto.tls_package.ClientHelloInfo> chi) => {
+            if (expectAdvertisedALPN.Value != ""u8) {
+                var s = (cryptobyte.String)slice<byte>(expectAdvertisedALPN.Value);
 
-                    slice<@string> expectedALPNs = default;
+                slice<@string> expectedALPNs = default;
 
-                    while (!s.Empty()) {
-                        ref var alpn = ref heap<cryptobyte.String>(out var Ꮡalpn);
-                        if (!s.ReadUint8LengthPrefixed(Ꮡalpn)) {
-                            return (default, fmt.Errorf("unexpected error while parsing arguments for -expect-advertised-alpn"u8));
-                        }
-                        expectedALPNs = append(expectedALPNs, (@string)(slice<byte>)alpn);
+                while (!s.Empty()) {
+                    ref var alpn = ref heap<cryptobyte.String>(out var Ꮡalpn);
+                    if (!s.ReadUint8LengthPrefixed(Ꮡalpn)) {
+                        return (default, fmt.Errorf("unexpected error while parsing arguments for -expect-advertised-alpn"u8));
                     }
-
-                    if (!slices.Equal<slice<@string>, @string>(chi.SupportedProtos, expectedALPNs)) {
-                        return (default, fmt.Errorf("unexpected ALPN: got %q, want %q"u8, chi.SupportedProtos, expectedALPNs));
-                    }
+                    expectedALPNs = append(expectedALPNs, (@string)(slice<byte>)alpn);
                 }
-                return (default, default);
-            }
-        ));
 
-        if (noTLS1.Value) {
-            cfg.MinVersion = VersionTLS11;
-            if (noTLS11.Value) {
-                cfg.MinVersion = VersionTLS12;
-                if (noTLS12.Value) {
-                    cfg.MinVersion = VersionTLS13;
-                    if (noTLS13.Value) {
-                        log.Fatalf("no supported versions enabled");
-                    }
+                if (!slices.Equal<slice<@string>, @string>(chi.SupportedProtos, expectedALPNs)) {
+                    return (default, fmt.Errorf("unexpected ALPN: got %q, want %q"u8, chi.SupportedProtos, expectedALPNs));
                 }
             }
-        } else if (noTLS13.Value) {
-            cfg.MaxVersion = VersionTLS12;
+            return (default, default);
+        }
+    ));
+
+    if (noTLS1.Value) {
+        cfg.MinVersion = VersionTLS11;
+        if (noTLS11.Value) {
+            cfg.MinVersion = VersionTLS12;
             if (noTLS12.Value) {
-                cfg.MaxVersion = VersionTLS11;
-                if (noTLS11.Value) {
-                    cfg.MaxVersion = VersionTLS10;
-                    if (noTLS1.Value) {
-                        log.Fatalf("no supported versions enabled");
-                    }
+                cfg.MinVersion = VersionTLS13;
+                if (noTLS13.Value) {
+                    log.Fatalf("no supported versions enabled");
                 }
             }
         }
-
-        if (advertiseALPN.Value != ""u8) {
-            @string alpns = advertiseALPN.Value;
-            while (len(alpns) > 0) {
-                nint alpnLen = (nint)alpns[0];
-                cfg.NextProtos = append(cfg.NextProtos, alpns.slice(1, 1 + alpnLen));
-                alpns = alpns.slice(alpnLen + 1);
-            }
-        }
-
-        if (rejectALPN.Value) {
-            cfg.NextProtos = ["unnegotiableprotocol"];
-        }
-
-        if (declineALPN.Value) {
-            cfg.NextProtos = [];
-        }
-        if (selectALPN.Value != ""u8) {
-            cfg.NextProtos = [selectALPN.Value];
-        }
-
-        if (hostName.Value != ""u8) {
-            cfg.ServerName = hostName.Value;
-        }
-
-        if (keyfile.Value != ""u8 || certfile.Value != ""u8) {
-            ref var pair = ref heap<global::go.crypto.tls_package.Certificate>(out var Ꮡpair);
-            (pair, var err) = LoadX509KeyPair(certfile.Value, keyfile.Value);
-            if (err != nil) {
-                log.Fatalf("load key-file err: %s", err);
-            }
-            foreach (var (_, id) in range<int64>(signingPrefs.ValueSlot)) {
-                pair.SupportedSignatureAlgorithms = append(pair.SupportedSignatureAlgorithms, (global::go.crypto.tls_package.SignatureScheme)(uint16)id);
-            }
-            pair.OCSPStaple = ocspResponse.ValueSlot;
-            // Use Get[Client]Certificate to force the use of the certificate, which
-            // more closely matches the BoGo expectations (e.g. handshake failure if
-            // no client certificates are compatible).
-            cfg.GetCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> chi) => {
-                if (expectedPeerSigAlg.ValueSlot != nil) {
-                    if (len(chi.SignatureSchemes) != len(expectedPeerSigAlg.ValueSlot)) {
-                        return (default, fmt.Errorf("unexpected signature algorithms: got %s, want %v"u8, chi.SignatureSchemes, expectedPeerSigAlg.ValueSlot));
-                    }
-                    foreach (var i in range(len(expectedPeerSigAlg.ValueSlot))) {
-                        if (chi.SignatureSchemes[i] != ((global::go.crypto.tls_package.SignatureScheme)(uint16)(expectedPeerSigAlg.ValueSlot)[i])) {
-                            return (default, fmt.Errorf("unexpected signature algorithms: got %s, want %v"u8, chi.SignatureSchemes, expectedPeerSigAlg.ValueSlot));
-                        }
-                    }
-                }
-                return (Ꮡpair, default);
-            };
-            cfg.GetClientCertificate = (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => {
-                if (expectedPeerSigAlg.ValueSlot != nil) {
-                    if (len(cri.SignatureSchemes) != len(expectedPeerSigAlg.ValueSlot)) {
-                        return (default, fmt.Errorf("unexpected signature algorithms: got %s, want %v"u8, cri.SignatureSchemes, expectedPeerSigAlg.ValueSlot));
-                    }
-                    foreach (var i in range(len(expectedPeerSigAlg.ValueSlot))) {
-                        if (cri.SignatureSchemes[i] != ((global::go.crypto.tls_package.SignatureScheme)(uint16)(expectedPeerSigAlg.ValueSlot)[i])) {
-                            return (default, fmt.Errorf("unexpected signature algorithms: got %s, want %v"u8, cri.SignatureSchemes, expectedPeerSigAlg.ValueSlot));
-                        }
-                    }
-                }
-                return (Ꮡpair, default);
-            };
-        }
-        if (trustCert.Value != ""u8) {
-            var pool = Δx509.NewCertPool();
-            var (certFile, err) = os.ReadFile(trustCert.Value);
-            if (err != nil) {
-                log.Fatalf("load trust-cert err: %s", err);
-            }
-            var (block, _) = pem.Decode(certFile);
-            (var cert, err) = Δx509.ParseCertificate(block.Bytes);
-            if (err != nil) {
-                log.Fatalf("parse trust-cert err: %s", err);
-            }
-            pool.AddCert(cert);
-            cfg.RootCAs = pool;
-        }
-
-        if (requireAnyClientCertificate.Value) {
-            cfg.ClientAuth = RequireAnyClientCert;
-        }
-        if (verifyPeer.Value) {
-            cfg.ClientAuth = VerifyClientCertIfGiven;
-        }
-
-        if (echConfigList.ValueSlot != nil) {
-            cfg.EncryptedClientHelloConfigList = echConfigList.ValueSlot;
-            cfg.MinVersion = VersionTLS13;
-        }
-
-        if (curves.ValueSlot != nil) {
-            foreach (var (_, id) in range<int64>(curves.ValueSlot)) {
-                cfg.CurvePreferences = append(cfg.CurvePreferences, (global::go.crypto.tls_package.CurveID)(uint16)id);
-            }
-        }
-
-        if (verifyPrefs.ValueSlot != nil) {
-            foreach (var (_, id) in range<int64>(verifyPrefs.ValueSlot)) {
-                testingOnlySupportedSignatureAlgorithms = append(testingOnlySupportedSignatureAlgorithms, (global::go.crypto.tls_package.SignatureScheme)(uint16)id);
-            }
-        }
-
-        if (echServerConfig.ValueSlot != nil) {
-            if (len(echServerConfig.ValueSlot) != len(echServerKey.ValueSlot) || len(echServerConfig.ValueSlot) != len(echServerRetryConfig.ValueSlot)) {
-                log.Fatal(echServerConfigEchServerˢ);
-            }
-
-            foreach (var (i, c) in range<@string>(echServerConfig.ValueSlot)) {
-                var (configBytes, err) = base64.StdEncoding.DecodeString(c);
-                if (err != nil) {
-                    log.Fatalf("parse ech-server-config err: %s", err);
-                }
-                (var privBytes, err) = base64.StdEncoding.DecodeString((echServerKey.ValueSlot)[i]);
-                if (err != nil) {
-                    log.Fatalf("parse ech-server-key err: %s", err);
-                }
-
-                cfg.EncryptedClientHelloKeys = append(cfg.EncryptedClientHelloKeys, new EncryptedClientHelloKey(
-                    Config: configBytes,
-                    PrivateKey: privBytes,
-                    SendAsRetry: (echServerRetryConfig.ValueSlot)[i] == "1"
-                ));
-            }
-        }
-
-        for (nint i = 0; i < resumeCount.Value + 1; i++) {
-            if (i > 0 && onResumeECHConfigList.ValueSlot != nil) {
-                cfg.EncryptedClientHelloConfigList = onResumeECHConfigList.ValueSlot;
-            }
-
-            var (conn, err) = net.Dial(tcpˢ, net.JoinHostPort(localhostˢ, port.Value));
-            if (err != nil) {
-                log.Fatalf("dial err: %s", err);
-            }
-            var connʗ1 = conn;
-            defer(() => connʗ1.Close(), ref ᒐ);
-
-            // Write the shim ID we were passed as a little endian uint64
-            var shimIDBytes = new slice<byte>(8);
-            byteorder.LEPutUint64(shimIDBytes, shimID.Value);
-            var (_, errΔ1) = conn.Write(shimIDBytes); if (errΔ1 != nil) {
-                log.Fatalf("failed to write shim id: %s", errΔ1);
-            }
-
-            ж<global::go.crypto.tls_package.Conn> tlsConn = default;
-            if (server.Value) {
-                tlsConn = Server(conn, cfg);
-            } else {
-                tlsConn = Client(conn, cfg);
-            }
-
-            if (i == 0 && shimWritesFirst.Value) {
-                var (_, errΔ2) = tlsConn.Write(slice<byte>("hello"u8)); if (errΔ2 != nil) {
-                    log.Fatalf("write err: %s", errΔ2);
-                }
-            }
-
-            // If we were instructed to wait for a debugger, then send SIGSTOP to ourselves.
-            // When the debugger attaches it will continue the process.
-            if (waitForDebugger.Value) {
-                pauseProcess();
-            }
-
-            for (;;) {
-                var buf = new slice<byte>(500);
-                nint n = default;
-                (n, err) = tlsConn.Read(buf);
-                if (err != nil) {
-                    break;
-                }
-                buf = buf.slice(0, n);
-                foreach (var iΔ1 in range(len(buf))) {
-                    buf[iΔ1] ^= (byte)(0xff);
-                }
-                (_, err) = tlsConn.Write(buf); if (err != nil) {
-                    break;
-                }
-            }
-            if (!AreEqual(err, io.EOF)) {
-                // Flush the TLS conn and then perform a graceful shutdown of the
-                // TCP connection to avoid the runner side hitting an unexpected
-                // write error before it has processed the alert we may have
-                // generated for the error condition.
-                orderlyShutdown(tlsConn);
-
-                var (retryErr, ok) = err._<ж<global::go.crypto.tls_package.ECHRejectionError>>(ᐧ);
-                if (!ok) {
-                    log.Fatal(err);
-                }
-                if (expectNoECHRetryConfigs.Value && len(retryErr.RetryConfigList) > 0) {
-                    log.Fatalf("expected no ECH retry configs, got some");
-                }
-                if (expectedECHRetryConfigs.Value != ""u8) {
-                    var (expectedRetryConfigs, errΔ3) = base64.StdEncoding.DecodeString(expectedECHRetryConfigs.Value);
-                    if (errΔ3 != nil) {
-                        log.Fatalf("failed to decode expected retry configs: %s", errΔ3);
-                    }
-                    if (!bytes.Equal(retryErr.RetryConfigList, expectedRetryConfigs)) {
-                        log.Fatalf("unexpected retry list returned: got %x, want %x", retryErr.RetryConfigList, expectedRetryConfigs);
-                    }
-                }
-                log.Fatalf("conn error: %s", err);
-            }
-
-            var cs = tlsConn.ConnectionState();
-            if (cs.HandshakeComplete) {
-                if (expectALPN.Value != ""u8 && cs.NegotiatedProtocol != expectALPN.Value) {
-                    log.Fatalf("unexpected protocol negotiated: want %q, got %q", expectALPN.Value, cs.NegotiatedProtocol);
-                }
-
-                if (selectALPN.Value != ""u8 && cs.NegotiatedProtocol != selectALPN.Value) {
-                    log.Fatalf("unexpected protocol negotiated: want %q, got %q", selectALPN.Value, cs.NegotiatedProtocol);
-                }
-
-                if (expectVersion.Value != 0 && cs.Version != (uint16)(expectVersion.Value)) {
-                    log.Fatalf("expected ssl version %d, got %d", expectVersion.Value, cs.Version);
-                }
-                if (declineALPN.Value && cs.NegotiatedProtocol != ""u8) {
-                    log.Fatal(unexpectedAlpnProtocolˢ);
-                }
-                if (expectECHAccepted.Value && !cs.ECHAccepted) {
-                    log.Fatal(expectedEchToBeAcceptedˢ);
-                } else if (i == 0 && onInitialExpectECHAccepted.Value && !cs.ECHAccepted) {
-                    log.Fatal(expectedEchToBeAcceptedˢ);
-                } else if (i > 0 && onResumeExpectECHAccepted.Value && !cs.ECHAccepted) {
-                    log.Fatal(expectedEchToBeAcceptedˢ2);
-                } else if (i == 0 && !expectECHAccepted.Value && cs.ECHAccepted) {
-                    log.Fatal(didNotExpectEchButItWasˢ);
-                }
-
-                if (expectHRR.Value && !cs.HelloRetryRequest) {
-                    log.Fatal(expectedHrrButDidNotDoItˢ);
-                }
-
-                if (expectNoHRR.Value && cs.HelloRetryRequest) {
-                    log.Fatal(expectedNoHrrButDidDoItˢ);
-                }
-
-                if (expectSessionMiss.Value && cs.DidResume) {
-                    log.Fatal(unexpectedSessionˢ);
-                }
-
-                if (expectedServerName.Value != ""u8 && cs.ServerName != expectedServerName.Value) {
-                    log.Fatalf("unexpected server name: got %q, want %q", cs.ServerName, expectedServerName.Value);
-                }
-            }
-
-            if (expectedCurve.Value != ""u8) {
-                var (expectedCurveID, errΔ4) = strconv.Atoi(expectedCurve.Value);
-                if (errΔ4 != nil) {
-                    log.Fatalf("failed to parse -expect-curve-id: %s", errΔ4);
-                }
-                if (cs.CurveID != ((global::go.crypto.tls_package.CurveID)(uint16)expectedCurveID)) {
-                    log.Fatalf("unexpected curve id: want %d, got %d", expectedCurveID, tlsConn.curveID);
-                }
-            }
-
-            // TODO: implement testingOnlyPeerSignatureAlgorithm on resumption.
-            if (expectedSigAlg.Value != ""u8 && !cs.DidResume) {
-                var (expectedSigAlgID, errΔ5) = strconv.Atoi(expectedSigAlg.Value);
-                if (errΔ5 != nil) {
-                    log.Fatalf("failed to parse -expect-peer-signature-algorithm: %s", errΔ5);
-                }
-                if (cs.testingOnlyPeerSignatureAlgorithm != ((global::go.crypto.tls_package.SignatureScheme)(uint16)expectedSigAlgID)) {
-                    log.Fatalf("unexpected peer signature algorithm: want %s, got %s", (global::go.crypto.tls_package.SignatureScheme)(uint16)expectedSigAlgID, cs.testingOnlyPeerSignatureAlgorithm);
+    } else if (noTLS13.Value) {
+        cfg.MaxVersion = VersionTLS12;
+        if (noTLS12.Value) {
+            cfg.MaxVersion = VersionTLS11;
+            if (noTLS11.Value) {
+                cfg.MaxVersion = VersionTLS10;
+                if (noTLS1.Value) {
+                    log.Fatalf("no supported versions enabled");
                 }
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    if (advertiseALPN.Value != ""u8) {
+        @string alpns = advertiseALPN.Value;
+        while (len(alpns) > 0) {
+            nint alpnLen = (nint)alpns[0];
+            cfg.NextProtos = append(cfg.NextProtos, alpns.slice(1, 1 + alpnLen));
+            alpns = alpns.slice(alpnLen + 1);
+        }
+    }
+
+    if (rejectALPN.Value) {
+        cfg.NextProtos = ["unnegotiableprotocol"];
+    }
+
+    if (declineALPN.Value) {
+        cfg.NextProtos = [];
+    }
+    if (selectALPN.Value != ""u8) {
+        cfg.NextProtos = [selectALPN.Value];
+    }
+
+    if (hostName.Value != ""u8) {
+        cfg.ServerName = hostName.Value;
+    }
+
+    if (keyfile.Value != ""u8 || certfile.Value != ""u8) {
+        ref var pair = ref heap<global::go.crypto.tls_package.Certificate>(out var Ꮡpair);
+        (pair, var err) = LoadX509KeyPair(certfile.Value, keyfile.Value);
+        if (err != nil) {
+            log.Fatalf("load key-file err: %s", err);
+        }
+        foreach (var (_, id) in range<int64>(signingPrefs.ValueSlot)) {
+            pair.SupportedSignatureAlgorithms = append(pair.SupportedSignatureAlgorithms, (global::go.crypto.tls_package.SignatureScheme)(uint16)id);
+        }
+        pair.OCSPStaple = ocspResponse.ValueSlot;
+        // Use Get[Client]Certificate to force the use of the certificate, which
+        // more closely matches the BoGo expectations (e.g. handshake failure if
+        // no client certificates are compatible).
+        cfg.GetCertificate = [GoFunc("bogoShim.func2")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.ClientHelloInfo> chi) => {
+            if (expectedPeerSigAlg.ValueSlot != nil) {
+                if (len(chi.SignatureSchemes) != len(expectedPeerSigAlg.ValueSlot)) {
+                    return (default, fmt.Errorf("unexpected signature algorithms: got %s, want %v"u8, chi.SignatureSchemes, expectedPeerSigAlg.ValueSlot));
+                }
+                foreach (var i in range(len(expectedPeerSigAlg.ValueSlot))) {
+                    if (chi.SignatureSchemes[i] != ((global::go.crypto.tls_package.SignatureScheme)(uint16)(expectedPeerSigAlg.ValueSlot)[i])) {
+                        return (default, fmt.Errorf("unexpected signature algorithms: got %s, want %v"u8, chi.SignatureSchemes, expectedPeerSigAlg.ValueSlot));
+                    }
+                }
+            }
+            return (Ꮡpair, default);
+        };
+        cfg.GetClientCertificate = [GoFunc("bogoShim.func3")] (ж<global::go.crypto.tls_package.Certificate>, error) (ж<global::go.crypto.tls_package.CertificateRequestInfo> cri) => {
+            if (expectedPeerSigAlg.ValueSlot != nil) {
+                if (len(cri.SignatureSchemes) != len(expectedPeerSigAlg.ValueSlot)) {
+                    return (default, fmt.Errorf("unexpected signature algorithms: got %s, want %v"u8, cri.SignatureSchemes, expectedPeerSigAlg.ValueSlot));
+                }
+                foreach (var i in range(len(expectedPeerSigAlg.ValueSlot))) {
+                    if (cri.SignatureSchemes[i] != ((global::go.crypto.tls_package.SignatureScheme)(uint16)(expectedPeerSigAlg.ValueSlot)[i])) {
+                        return (default, fmt.Errorf("unexpected signature algorithms: got %s, want %v"u8, cri.SignatureSchemes, expectedPeerSigAlg.ValueSlot));
+                    }
+                }
+            }
+            return (Ꮡpair, default);
+        };
+    }
+    if (trustCert.Value != ""u8) {
+        var pool = Δx509.NewCertPool();
+        var (certFile, err) = os.ReadFile(trustCert.Value);
+        if (err != nil) {
+            log.Fatalf("load trust-cert err: %s", err);
+        }
+        var (block, _) = pem.Decode(certFile);
+        (var cert, err) = Δx509.ParseCertificate(block.Bytes);
+        if (err != nil) {
+            log.Fatalf("parse trust-cert err: %s", err);
+        }
+        pool.AddCert(cert);
+        cfg.RootCAs = pool;
+    }
+
+    if (requireAnyClientCertificate.Value) {
+        cfg.ClientAuth = RequireAnyClientCert;
+    }
+    if (verifyPeer.Value) {
+        cfg.ClientAuth = VerifyClientCertIfGiven;
+    }
+
+    if (echConfigList.ValueSlot != nil) {
+        cfg.EncryptedClientHelloConfigList = echConfigList.ValueSlot;
+        cfg.MinVersion = VersionTLS13;
+    }
+
+    if (curves.ValueSlot != nil) {
+        foreach (var (_, id) in range<int64>(curves.ValueSlot)) {
+            cfg.CurvePreferences = append(cfg.CurvePreferences, (global::go.crypto.tls_package.CurveID)(uint16)id);
+        }
+    }
+
+    if (verifyPrefs.ValueSlot != nil) {
+        foreach (var (_, id) in range<int64>(verifyPrefs.ValueSlot)) {
+            testingOnlySupportedSignatureAlgorithms = append(testingOnlySupportedSignatureAlgorithms, (global::go.crypto.tls_package.SignatureScheme)(uint16)id);
+        }
+    }
+
+    if (echServerConfig.ValueSlot != nil) {
+        if (len(echServerConfig.ValueSlot) != len(echServerKey.ValueSlot) || len(echServerConfig.ValueSlot) != len(echServerRetryConfig.ValueSlot)) {
+            log.Fatal(echServerConfigEchServerˢ);
+        }
+
+        foreach (var (i, c) in range<@string>(echServerConfig.ValueSlot)) {
+            var (configBytes, err) = base64.StdEncoding.DecodeString(c);
+            if (err != nil) {
+                log.Fatalf("parse ech-server-config err: %s", err);
+            }
+            (var privBytes, err) = base64.StdEncoding.DecodeString((echServerKey.ValueSlot)[i]);
+            if (err != nil) {
+                log.Fatalf("parse ech-server-key err: %s", err);
+            }
+
+            cfg.EncryptedClientHelloKeys = append(cfg.EncryptedClientHelloKeys, new EncryptedClientHelloKey(
+                Config: configBytes,
+                PrivateKey: privBytes,
+                SendAsRetry: (echServerRetryConfig.ValueSlot)[i] == "1"
+            ));
+        }
+    }
+
+    for (nint i = 0; i < resumeCount.Value + 1; i++) {
+        if (i > 0 && onResumeECHConfigList.ValueSlot != nil) {
+            cfg.EncryptedClientHelloConfigList = onResumeECHConfigList.ValueSlot;
+        }
+
+        var (conn, err) = net.Dial(tcpˢ, net.JoinHostPort(localhostˢ, port.Value));
+        if (err != nil) {
+            log.Fatalf("dial err: %s", err);
+        }
+        var connʗ1 = conn;
+        defer(() => connʗ1.Close(), ref ᒐ);
+
+        // Write the shim ID we were passed as a little endian uint64
+        var shimIDBytes = new slice<byte>(8);
+        byteorder.LEPutUint64(shimIDBytes, shimID.Value);
+        var (_, errΔ1) = conn.Write(shimIDBytes); if (errΔ1 != nil) {
+            log.Fatalf("failed to write shim id: %s", errΔ1);
+        }
+
+        ж<global::go.crypto.tls_package.Conn> tlsConn = default;
+        if (server.Value) {
+            tlsConn = Server(conn, cfg);
+        } else {
+            tlsConn = Client(conn, cfg);
+        }
+
+        if (i == 0 && shimWritesFirst.Value) {
+            var (_, errΔ2) = tlsConn.Write(slice<byte>("hello"u8)); if (errΔ2 != nil) {
+                log.Fatalf("write err: %s", errΔ2);
+            }
+        }
+
+        // If we were instructed to wait for a debugger, then send SIGSTOP to ourselves.
+        // When the debugger attaches it will continue the process.
+        if (waitForDebugger.Value) {
+            pauseProcess();
+        }
+
+        for (;;) {
+            var buf = new slice<byte>(500);
+            nint n = default;
+            (n, err) = tlsConn.Read(buf);
+            if (err != nil) {
+                break;
+            }
+            buf = buf.slice(0, n);
+            foreach (var iΔ1 in range(len(buf))) {
+                buf[iΔ1] ^= (byte)(0xff);
+            }
+            (_, err) = tlsConn.Write(buf); if (err != nil) {
+                break;
+            }
+        }
+        if (!AreEqual(err, io.EOF)) {
+            // Flush the TLS conn and then perform a graceful shutdown of the
+            // TCP connection to avoid the runner side hitting an unexpected
+            // write error before it has processed the alert we may have
+            // generated for the error condition.
+            orderlyShutdown(tlsConn);
+
+            var (retryErr, ok) = err._<ж<global::go.crypto.tls_package.ECHRejectionError>>(ᐧ);
+            if (!ok) {
+                log.Fatal(err);
+            }
+            if (expectNoECHRetryConfigs.Value && len(retryErr.RetryConfigList) > 0) {
+                log.Fatalf("expected no ECH retry configs, got some");
+            }
+            if (expectedECHRetryConfigs.Value != ""u8) {
+                var (expectedRetryConfigs, errΔ3) = base64.StdEncoding.DecodeString(expectedECHRetryConfigs.Value);
+                if (errΔ3 != nil) {
+                    log.Fatalf("failed to decode expected retry configs: %s", errΔ3);
+                }
+                if (!bytes.Equal(retryErr.RetryConfigList, expectedRetryConfigs)) {
+                    log.Fatalf("unexpected retry list returned: got %x, want %x", retryErr.RetryConfigList, expectedRetryConfigs);
+                }
+            }
+            log.Fatalf("conn error: %s", err);
+        }
+
+        var cs = tlsConn.ConnectionState();
+        if (cs.HandshakeComplete) {
+            if (expectALPN.Value != ""u8 && cs.NegotiatedProtocol != expectALPN.Value) {
+                log.Fatalf("unexpected protocol negotiated: want %q, got %q", expectALPN.Value, cs.NegotiatedProtocol);
+            }
+
+            if (selectALPN.Value != ""u8 && cs.NegotiatedProtocol != selectALPN.Value) {
+                log.Fatalf("unexpected protocol negotiated: want %q, got %q", selectALPN.Value, cs.NegotiatedProtocol);
+            }
+
+            if (expectVersion.Value != 0 && cs.Version != (uint16)(expectVersion.Value)) {
+                log.Fatalf("expected ssl version %d, got %d", expectVersion.Value, cs.Version);
+            }
+            if (declineALPN.Value && cs.NegotiatedProtocol != ""u8) {
+                log.Fatal(unexpectedAlpnProtocolˢ);
+            }
+            if (expectECHAccepted.Value && !cs.ECHAccepted) {
+                log.Fatal(expectedEchToBeAcceptedˢ);
+            } else if (i == 0 && onInitialExpectECHAccepted.Value && !cs.ECHAccepted) {
+                log.Fatal(expectedEchToBeAcceptedˢ);
+            } else if (i > 0 && onResumeExpectECHAccepted.Value && !cs.ECHAccepted) {
+                log.Fatal(expectedEchToBeAcceptedˢ2);
+            } else if (i == 0 && !expectECHAccepted.Value && cs.ECHAccepted) {
+                log.Fatal(didNotExpectEchButItWasˢ);
+            }
+
+            if (expectHRR.Value && !cs.HelloRetryRequest) {
+                log.Fatal(expectedHrrButDidNotDoItˢ);
+            }
+
+            if (expectNoHRR.Value && cs.HelloRetryRequest) {
+                log.Fatal(expectedNoHrrButDidDoItˢ);
+            }
+
+            if (expectSessionMiss.Value && cs.DidResume) {
+                log.Fatal(unexpectedSessionˢ);
+            }
+
+            if (expectedServerName.Value != ""u8 && cs.ServerName != expectedServerName.Value) {
+                log.Fatalf("unexpected server name: got %q, want %q", cs.ServerName, expectedServerName.Value);
+            }
+        }
+
+        if (expectedCurve.Value != ""u8) {
+            var (expectedCurveID, errΔ4) = strconv.Atoi(expectedCurve.Value);
+            if (errΔ4 != nil) {
+                log.Fatalf("failed to parse -expect-curve-id: %s", errΔ4);
+            }
+            if (cs.CurveID != ((global::go.crypto.tls_package.CurveID)(uint16)expectedCurveID)) {
+                log.Fatalf("unexpected curve id: want %d, got %d", expectedCurveID, tlsConn.curveID);
+            }
+        }
+
+        // TODO: implement testingOnlyPeerSignatureAlgorithm on resumption.
+        if (expectedSigAlg.Value != ""u8 && !cs.DidResume) {
+            var (expectedSigAlgID, errΔ5) = strconv.Atoi(expectedSigAlg.Value);
+            if (errΔ5 != nil) {
+                log.Fatalf("failed to parse -expect-peer-signature-algorithm: %s", errΔ5);
+            }
+            if (cs.testingOnlyPeerSignatureAlgorithm != ((global::go.crypto.tls_package.SignatureScheme)(uint16)expectedSigAlgID)) {
+                log.Fatalf("unexpected peer signature algorithm: want %s, got %s", (global::go.crypto.tls_package.SignatureScheme)(uint16)expectedSigAlgID, cs.testingOnlyPeerSignatureAlgorithm);
+            }
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // If the test case produces an error, we don't want to immediately close the
 // TCP connection after generating an alert. The runner side may try to write
@@ -700,7 +683,7 @@ public static void TestBogoSuite(ж<testing.T> t) {
         // This is not really the intended way to do this... but... it works?
         var assertResultsʗ1 = assertResults;
         var resultʗ1 = result;
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestBogoSuite.func1")] (ж<testing.T> tΔ1) => {
             if (resultʗ1.Actual == "FAIL"u8 && resultʗ1.IsUnexpected) {
                 tΔ1.Fail();
             }
@@ -719,7 +702,7 @@ public static void TestBogoSuite(ж<testing.T> t) {
     if (bogoFilter.Value == ""u8) {
         // Anything still in assertResults did not show up in the results, so we should fail
         foreach (var (name, expectedResult) in assertResults) {
-            t.Run(name, (ж<testing.T> tΔ2) => {
+            t.Run(name, [GoFunc("TestBogoSuite.func2")] (ж<testing.T> tΔ2) => {
                 tΔ2.Fatalf("expected test to run with result %s, but it was not present in the test results", expectedResult);
             });
         }
@@ -790,29 +773,24 @@ internal static void ensureLocalBogo(ж<testing.T> t, @string localBogoDir) {
 internal static ref readonly @string reportˢ => ref reportˢᵇ;
 private static readonly @string reportˢᵇ = "report"u8;
 
-internal static error generateReport(bogoResults results, @string outPath) {
-    GoFrame ᒐ = default;
-    try {
-        var data = new reportData(
-            Results: results,
-            Timestamp: time.Unix((int64)results.SecondsSinceEpoch, 0).Format("2006-01-02 15:04:05"),
-            Revision: boringsslModVer
-        );
+internal static error generateReport(bogoResults results, @string outPath) { GoFrame ᒐ = default; try {
+    var data = new reportData(
+        Results: results,
+        Timestamp: time.Unix((int64)results.SecondsSinceEpoch, 0).Format("2006-01-02 15:04:05"),
+        Revision: boringsslModVer
+    );
 
-        var (ᴛ1, ᴛ2) = template.New(reportˢ).Parse(reportTemplate);
-        var tmpl = template.Must(ᴛ1, ᴛ2);
-        var (@file, err) = os.Create(outPath);
-        if (err != nil) {
-            return err;
-        }
-        var fileʗ1 = @file;
-        defer(() => fileʗ1.Close(), ref ᒐ);
-
-        return tmpl.Execute(new os.FileжWriter(@file), data);
+    var (ᴛ1, ᴛ2) = template.New(reportˢ).Parse(reportTemplate);
+    var tmpl = template.Must(ᴛ1, ᴛ2);
+    var (@file, err) = os.Create(outPath);
+    if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fileʗ1 = @file;
+    defer(() => fileʗ1.Close(), ref ᒐ);
+
+    return tmpl.Execute(new os.FileжWriter(@file), data);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 public partial struct bogoResults_Tests /*dyn*/ {
     public @string Actual; /*`json:"actual"`*/

@@ -24,9 +24,9 @@ private static readonly @string desˢᵇ = "DES"u8;
 
 // Test CBC Blockmode against the general cipher.BlockMode interface tester
 public static void TestCBCBlockMode(ж<testing.T> t) {
-    cryptotest.TestAllImplementations(t, aesˢ, (ж<testing.T> tΔ1) => {
+    cryptotest.TestAllImplementations(t, aesˢ, [GoFunc("TestCBCBlockMode.func1")] (ж<testing.T> tΔ1) => {
         foreach (var (_, keylen) in range(slice<nint>([128, 192, 256]))) {
-            tΔ1.Run(fmt.Sprintf("AES-%d"u8, keylen), (ж<testing.T> tΔ2) => {
+            tΔ1.Run(fmt.Sprintf("AES-%d"u8, keylen), [GoFunc("TestCBCBlockMode.func1.1")] (ж<testing.T> tΔ2) => {
                 var rng = newRandReader(tΔ2);
 
                 var key = new slice<byte>(keylen / 8);
@@ -37,12 +37,12 @@ public static void TestCBCBlockMode(ж<testing.T> t) {
                     throw panic(err);
                 }
 
-                cryptotest.TestBlockMode(tΔ2, block, new Func<cipher.Block, slice<byte>, cipher.BlockMode>(cipher.NewCBCEncrypter), new Func<cipher.Block, slice<byte>, cipher.BlockMode>(cipher.NewCBCDecrypter));
+                cryptotest.TestBlockMode(tΔ2, block, new cryptotest.MakeBlockMode(cipher.NewCBCEncrypter), new cryptotest.MakeBlockMode(cipher.NewCBCDecrypter));
             });
         }
     });
 
-    t.Run(desˢ, (ж<testing.T> tΔ3) => {
+    t.Run(desˢ, [GoFunc("TestCBCBlockMode.func2")] (ж<testing.T> tΔ3) => {
         var rng = newRandReader(tΔ3);
 
         var key = new slice<byte>(8);
@@ -53,7 +53,7 @@ public static void TestCBCBlockMode(ж<testing.T> t) {
             throw panic(err);
         }
 
-        cryptotest.TestBlockMode(tΔ3, block, new Func<cipher.Block, slice<byte>, cipher.BlockMode>(cipher.NewCBCEncrypter), new Func<cipher.Block, slice<byte>, cipher.BlockMode>(cipher.NewCBCDecrypter));
+        cryptotest.TestBlockMode(tΔ3, block, new cryptotest.MakeBlockMode(cipher.NewCBCEncrypter), new cryptotest.MakeBlockMode(cipher.NewCBCDecrypter));
     });
 }
 

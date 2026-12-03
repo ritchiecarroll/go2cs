@@ -29,8 +29,7 @@ using global::go.os;
 using global::go.path;
 using io;
 using io = io_package;
-using ꓸꓸꓸstring = Span<@string>;
-using static gcimporter_test_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class gcimporter_test_package {
 
@@ -53,7 +52,7 @@ private static readonly @string importcfgˢᵇ = "-importcfg"u8;
 // and writes the output file to outdirname.
 // compile gives the resulting package a packagepath of testdata/<filebasename>.
 internal static @string compile(ж<testing.T> t, @string dirname, @string filename, @string outdirname, map<@string, @string> packageFiles, params ꓸꓸꓸstring pkgImportsʗp) {
-    var pkgImports = pkgImportsʗp.sslice();
+    var pkgImports = pkgImportsʗp.slice();
 
     // filename must end with ".go"
     var (basename, ok) = strings.CutSuffix(filepath.Base(filename), ".go");
@@ -92,7 +91,7 @@ internal static ж<types.Package> testPath(ж<testing.T> t, @string path, @strin
     return pkg;
 }
 
-internal static array<@string> pkgExts = new @string[]{".a", ".o"}.array(); // keep in sync with gcimporter.go
+internal static array<@string> pkgExts = array<@string>([".a", ".o"]); // keep in sync with gcimporter.go
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string gcimporterTestˢ => ref gcimporterTestˢᵇ;
@@ -115,45 +114,40 @@ internal static @string mktmpdir(ж<testing.T> t) {
 private static ref readonly @string exportsGoˢ => ref exportsGoˢᵇ;
 private static readonly @string exportsGoˢᵇ = "exports.go"u8;
 
-public static void TestImportTestdata(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // This package only handles gc export data.
-        if (runtime.Compiler != "gc") {
-            t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
-        }
+public static void TestImportTestdata(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // This package only handles gc export data.
+    if (runtime.Compiler != "gc") {
+        t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
+    }
 
-        testenv.MustHaveGoBuild(new testing_TжTB(t));
+    testenv.MustHaveGoBuild(new testing_TжTB(t));
 
-        var testfiles = new map<@string, slice<@string>>{
-            ["exports.go"] = ["go/ast", "go/token"],
-            ["generics.go"] = default
-        };
-        testfiles[exportsGoˢ] = ["go/ast"];
+    var testfiles = new map<@string, slice<@string>>{
+        ["exports.go"] = ["go/ast", "go/token"],
+        ["generics.go"] = default
+    };
+    testfiles[exportsGoˢ] = ["go/ast"];
 
-        foreach (var (testfile, wantImports) in testfiles) {
-            @string tmpdir = mktmpdir(t);
-            defer(os.RemoveAll, tmpdir, ref ᒐ);
+    foreach (var (testfile, wantImports) in testfiles) {
+        @string tmpdir = mktmpdir(t);
+        defer(os.RemoveAll, tmpdir, ref ᒐ);
 
-            compile(t, "testdata"u8, testfile, filepath.Join(tmpdir, testdataˢ), default, wantImports.ꓸꓸꓸ);
-            @string path = "./testdata/"u8 + strings.TrimSuffix(testfile, ".go");
+        compile(t, "testdata"u8, testfile, filepath.Join(tmpdir, testdataˢ), default, wantImports.ꓸꓸꓸ);
+        @string path = "./testdata/"u8 + strings.TrimSuffix(testfile, ".go");
 
-            var pkg = testPath(t, path, tmpdir); if (pkg != nil) {
-                // The package's Imports list must include all packages
-                // explicitly imported by testfile, plus all packages
-                // referenced indirectly via exported objects in testfile.
-                @string got = fmt.Sprint(pkg.Imports());
-                foreach (var (_, want) in range(wantImports)) {
-                    if (!strings.Contains(got, want)) {
-                        t.Errorf(@"Package(""exports"").Imports() = %s, does not contain %s", got, want);
-                    }
+        var pkg = testPath(t, path, tmpdir); if (pkg != nil) {
+            // The package's Imports list must include all packages
+            // explicitly imported by testfile, plus all packages
+            // referenced indirectly via exported objects in testfile.
+            @string got = fmt.Sprint(pkg.Imports());
+            foreach (var (_, want) in range(wantImports)) {
+                if (!strings.Contains(got, want)) {
+                    t.Errorf(@"Package(""exports"").Imports() = %s, does not contain %s", got, want);
                 }
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string testˢ => ref testˢᵇ;
@@ -163,103 +157,101 @@ private static readonly @string versionˢᵇ = "VERSION"u8;
 private static ref readonly @string typeparamˢ => ref typeparamˢᵇ;
 private static readonly @string typeparamˢᵇ = "typeparam"u8;
 
-public static void TestImportTypeparamTests(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (testing.Short()) {
-            t.Skipf("in short mode, skipping test that requires export data for all of std");
-        }
+public static void TestImportTypeparamTests(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (testing.Short()) {
+        t.Skipf("in short mode, skipping test that requires export data for all of std");
+    }
 
-        // This package only handles gc export data.
-        if (runtime.Compiler != "gc") {
-            t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
-        }
+    // This package only handles gc export data.
+    if (runtime.Compiler != "gc") {
+        t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
+    }
 
-        // cmd/distpack removes the GOROOT/test directory, so skip if it isn't there.
-        // cmd/distpack also requires the presence of GOROOT/VERSION, so use that to
-        // avoid false-positive skips.
-        @string gorootTest = filepath.Join(testenv.GOROOT(new testing_TжTB(t)), testˢ);
-        var (_, errΔ1) = os.Stat(gorootTest); if (os.IsNotExist(errΔ1)) {
-            var (_, errΔ2) = os.Stat(filepath.Join(testenv.GOROOT(new testing_TжTB(t)), versionˢ)); if (errΔ2 == nil) {
-                t.Skipf("skipping: GOROOT/test not present");
-            }
-        }
-
-        testenv.MustHaveGoBuild(new testing_TжTB(t));
-
-        @string tmpdir = mktmpdir(t);
-        defer(os.RemoveAll, tmpdir, ref ᒐ);
-
-        // Check go files in test/typeparam, except those that fail for a known
-        // reason.
-        @string rootDir = filepath.Join(gorootTest, typeparamˢ);
-        var (list, err) = os.ReadDir(rootDir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        foreach (var (_, entry) in range(list)) {
-            if (entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go")) {
-                // For now, only consider standalone go files.
-                continue;
-            }
-
-            var entryʗ1 = entry;
-            t.Run(entry.Name(), (ж<testing.T> tΔ1) => {
-                @string filename = filepath.Join(rootDir, entryʗ1.Name());
-                var (src, errΔ3) = os.ReadFile(filename);
-                if (errΔ3 != nil) {
-                    tΔ1.Fatal(errΔ3);
-                }
-                if (!bytes.HasPrefix(src, slice<byte>("// run"u8)) && !bytes.HasPrefix(src, slice<byte>("// compile"u8))) {
-                    // We're bypassing the logic of run.go here, so be conservative about
-                    // the files we consider in an attempt to make this test more robust to
-                    // changes in test/typeparams.
-                    tΔ1.Skipf("not detected as a run test");
-                }
-
-                // Compile and import, and compare the resulting package with the package
-                // that was type-checked directly.
-                compile(tΔ1, rootDir, entryʗ1.Name(), filepath.Join(tmpdir, testdataˢ), default, filename);
-                @string pkgName = strings.TrimSuffix(entryʗ1.Name(), ".go");
-                var imported = importPkg(tΔ1, "./testdata/"u8 + pkgName, tmpdir);
-                var @checked = checkFile(tΔ1, filename, src);
-
-                var seen = new map<@string, bool>();
-                foreach (var (_, name) in range(imported.Scope().Names())) {
-                    if (!token.IsExported(name)) {
-                        continue; // ignore synthetic names like .inittask and .dict.*
-                    }
-                    seen[name] = true;
-
-                    var importedObj = imported.Scope().Lookup(name);
-                    @string got = types.ObjectString(importedObj, types.RelativeTo(imported));
-                    got = sanitizeObjectString(got);
-
-                    var checkedObj = @checked.Scope().Lookup(name);
-                    if (checkedObj == nil) {
-                        tΔ1.Fatalf("imported object %q was not type-checked", name);
-                    }
-                    @string want = types.ObjectString(checkedObj, types.RelativeTo(@checked));
-                    want = sanitizeObjectString(want);
-
-                    if (got != want) {
-                        tΔ1.Errorf("imported %q as %q, want %q", name, got, want);
-                    }
-                }
-
-                foreach (var (_, name) in range(@checked.Scope().Names())) {
-                    if (!token.IsExported(name) || seen[name]) {
-                        continue;
-                    }
-                    tΔ1.Errorf("did not import object %q", name);
-                }
-            });
+    // cmd/distpack removes the GOROOT/test directory, so skip if it isn't there.
+    // cmd/distpack also requires the presence of GOROOT/VERSION, so use that to
+    // avoid false-positive skips.
+    @string gorootTest = filepath.Join(testenv.GOROOT(new testing_TжTB(t)), testˢ);
+    var (_, errΔ1) = os.Stat(gorootTest); if (os.IsNotExist(errΔ1)) {
+        var (_, errΔ2) = os.Stat(filepath.Join(testenv.GOROOT(new testing_TжTB(t)), versionˢ)); if (errΔ2 == nil) {
+            t.Skipf("skipping: GOROOT/test not present");
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    testenv.MustHaveGoBuild(new testing_TжTB(t));
+
+    @string tmpdir = mktmpdir(t);
+    defer(os.RemoveAll, tmpdir, ref ᒐ);
+
+    // Check go files in test/typeparam, except those that fail for a known
+    // reason.
+    @string rootDir = filepath.Join(gorootTest, typeparamˢ);
+    var (list, err) = os.ReadDir(rootDir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    foreach (var (_, entry) in range(list)) {
+        if (entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go")) {
+            // For now, only consider standalone go files.
+            continue;
+        }
+
+        var entryʗ1 = entry;
+        t.Run(entry.Name(), [GoFunc("TestImportTypeparamTests.func1")] (ж<testing.T> tΔ1) => {
+            var evalᴛ1 = entryʗ1.Name();
+            @string filename = filepath.Join(rootDir, evalᴛ1);
+            var (src, errΔ3) = os.ReadFile(filename);
+            if (errΔ3 != nil) {
+                tΔ1.Fatal(errΔ3);
+            }
+            if (!bytes.HasPrefix(src, slice<byte>("// run"u8)) && !bytes.HasPrefix(src, slice<byte>("// compile"u8))) {
+                // We're bypassing the logic of run.go here, so be conservative about
+                // the files we consider in an attempt to make this test more robust to
+                // changes in test/typeparams.
+                tΔ1.Skipf("not detected as a run test");
+            }
+
+            // Compile and import, and compare the resulting package with the package
+            // that was type-checked directly.
+            var evalᴛ2 = entryʗ1.Name();
+            var evalᴛ3 = filepath.Join(tmpdir, testdataˢ);
+            compile(tΔ1, rootDir, evalᴛ2, evalᴛ3, default, filename);
+            @string pkgName = strings.TrimSuffix(entryʗ1.Name(), ".go");
+            var imported = importPkg(tΔ1, "./testdata/"u8 + pkgName, tmpdir);
+            var @checked = checkFile(tΔ1, filename, src);
+
+            var seen = new map<@string, bool>();
+            foreach (var (_, name) in range(imported.Scope().Names())) {
+                if (!token.IsExported(name)) {
+                    continue; // ignore synthetic names like .inittask and .dict.*
+                }
+                seen[name] = true;
+
+                var importedObj = imported.Scope().Lookup(name);
+                @string got = types.ObjectString(importedObj, types.RelativeTo(imported));
+                got = sanitizeObjectString(got);
+
+                var checkedObj = @checked.Scope().Lookup(name);
+                if (checkedObj == nil) {
+                    tΔ1.Fatalf("imported object %q was not type-checked", name);
+                }
+                @string want = types.ObjectString(checkedObj, types.RelativeTo(@checked));
+                want = sanitizeObjectString(want);
+
+                if (got != want) {
+                    tΔ1.Errorf("imported %q as %q, want %q", name, got, want);
+                }
+            }
+
+            foreach (var (_, name) in range(@checked.Scope().Names())) {
+                if (!token.IsExported(name) || seen[name]) {
+                    continue;
+                }
+                tΔ1.Errorf("did not import object %q", name);
+            }
+        });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // sanitizeObjectString removes type parameter debugging markers from an object
 // string, to normalize it for comparison.
@@ -311,116 +303,111 @@ private static readonly @string versionSkewˢᵇ = "version skew"u8;
 private static ref readonly @string dirᶜ => ref dirᶜᵇ;
 private static readonly @string dirᶜᵇ = "./testdata/versions"u8;
 
-public static void TestVersionHandling(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveGoBuild(new testing_TжTB(t));
+public static void TestVersionHandling(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveGoBuild(new testing_TжTB(t));
 
-        // This package only handles gc export data.
-        if (runtime.Compiler != "gc") {
-            t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
+    // This package only handles gc export data.
+    if (runtime.Compiler != "gc") {
+        t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
+    }
+
+    @string dir = dirᶜ;
+    var (list, err) = os.ReadDir(dir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    @string tmpdir = mktmpdir(t);
+    defer(os.RemoveAll, tmpdir, ref ᒐ);
+    @string corruptdir = filepath.Join(tmpdir, testdataˢ, versionsˢ);
+    var errΔ1 = os.Mkdir(corruptdir, 448); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+
+    var fset = token.NewFileSet();
+
+    foreach (var (_, f) in range(list)) {
+        @string name = f.Name();
+        if (!strings.HasSuffix(name, ".a")) {
+            continue; // not a package file
+        }
+        if (strings.Contains(name, corruptedˢ)) {
+            continue; // don't process a leftover corrupted file
+        }
+        @string pkgpath = "./" + name.slice(0, len(name) - 2);
+
+        if (testing.Verbose()) {
+            t.Logf("importing %s", name);
         }
 
-        @string dir = dirᶜ;
-        var (list, err) = os.ReadDir(dir);
-        if (err != nil) {
-            t.Fatal(err);
+        // test that export data can be imported
+        var (_, errΔ2) = Import(fset, new map<@string, ж<types.Package>>(), pkgpath, dir, default);
+        if (errΔ2 != nil) {
+            // ok to fail if it fails with a 'not the start of an archive file' error for select files
+            if (strings.Contains(errΔ2.Error(), notTheStartOfAnArchiveˢ)) {
+                switch (ᐧ) {
+                case {} when name == "test_go1.8_4.a"u8 || name == "test_go1.8_5.a"u8: {
+                    continue;
+                    break;
+                }}
+                // fall through
+            }
+            // ok to fail if it fails with a 'no longer supported' error for select files
+            if (strings.Contains(errΔ2.Error(), noLongerSupportedˢ)) {
+                switch (ᐧ) {
+                case {} when name == "test_go1.7_0.a"u8 || name == "test_go1.7_1.a"u8 || name == "test_go1.8_4.a"u8 || name == "test_go1.8_5.a"u8 || name == "test_go1.11_0i.a"u8 || name == "test_go1.11_6b.a"u8 || name == "test_go1.11_999b.a"u8 || name == "test_go1.11_999i.a"u8: {
+                    continue;
+                    break;
+                }}
+                // fall through
+            }
+            // ok to fail if it fails with a 'newer version' error for select files
+            if (strings.Contains(errΔ2.Error(), newerVersionˢ)) {
+                switch (ᐧ) {
+                case {} when name == "test_go1.11_999i.a"u8: {
+                    continue;
+                    break;
+                }}
+                // fall through
+            }
+            t.Errorf("import %q failed: %v", pkgpath, errΔ2);
+            continue;
         }
 
-        @string tmpdir = mktmpdir(t);
-        defer(os.RemoveAll, tmpdir, ref ᒐ);
-        @string corruptdir = filepath.Join(tmpdir, testdataˢ, versionsˢ);
-        var errΔ1 = os.Mkdir(corruptdir, 448); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
+        // create file with corrupted export data
+        // 1) read file
+        (var data, errΔ2) = os.ReadFile(filepath.Join(dir, name));
+        if (errΔ2 != nil) {
+            t.Fatal(errΔ2);
         }
+        // 2) find export data
+        nint i = bytes.Index(data, slice<byte>("\n$$B\n"u8)) + 5;
+        // Export data can contain "\n$$\n" in string constants, however,
+        // searching for the next end of section marker "\n$$\n" is good enough for tests.
+        nint j = bytes.Index(data.slice(i), slice<byte>("\n$$\n"u8)) + i;
+        if (i < 0 || j < 0 || i > j) {
+            t.Fatalf("export data section not found (i = %d, j = %d)", i, j);
+        }
+        // 3) corrupt the data (increment every 7th byte)
+        for (nint k = j - 13; k >= i; k -= 7) {
+            data[k]++;
+        }
+        // 4) write the file
+        pkgpath += "_corrupted"u8;
+        @string filename = filepath.Join(corruptdir, pkgpath) + ".a"u8;
+        os.WriteFile(filename, data, 438);
 
-        var fset = token.NewFileSet();
-
-        foreach (var (_, f) in range(list)) {
-            @string name = f.Name();
-            if (!strings.HasSuffix(name, ".a")) {
-                continue; // not a package file
-            }
-            if (strings.Contains(name, corruptedˢ)) {
-                continue; // don't process a leftover corrupted file
-            }
-            @string pkgpath = "./" + name.slice(0, len(name) - 2);
-
-            if (testing.Verbose()) {
-                t.Logf("importing %s", name);
-            }
-
-            // test that export data can be imported
-            var (_, errΔ2) = Import(fset, new map<@string, ж<types.Package>>(), pkgpath, dir, default);
-            if (errΔ2 != nil) {
-                // ok to fail if it fails with a 'not the start of an archive file' error for select files
-                if (strings.Contains(errΔ2.Error(), notTheStartOfAnArchiveˢ)) {
-                    switch (ᐧ) {
-                    case {} when name == "test_go1.8_4.a"u8 || name == "test_go1.8_5.a"u8: {
-                        continue;
-                        break;
-                    }}
-                    // fall through
-                }
-                // ok to fail if it fails with a 'no longer supported' error for select files
-                if (strings.Contains(errΔ2.Error(), noLongerSupportedˢ)) {
-                    switch (ᐧ) {
-                    case {} when name == "test_go1.7_0.a"u8 || name == "test_go1.7_1.a"u8 || name == "test_go1.8_4.a"u8 || name == "test_go1.8_5.a"u8 || name == "test_go1.11_0i.a"u8 || name == "test_go1.11_6b.a"u8 || name == "test_go1.11_999b.a"u8 || name == "test_go1.11_999i.a"u8: {
-                        continue;
-                        break;
-                    }}
-                    // fall through
-                }
-                // ok to fail if it fails with a 'newer version' error for select files
-                if (strings.Contains(errΔ2.Error(), newerVersionˢ)) {
-                    switch (ᐧ) {
-                    case {} when name == "test_go1.11_999i.a"u8: {
-                        continue;
-                        break;
-                    }}
-                    // fall through
-                }
-                t.Errorf("import %q failed: %v", pkgpath, errΔ2);
-                continue;
-            }
-
-            // create file with corrupted export data
-            // 1) read file
-            (var data, errΔ2) = os.ReadFile(filepath.Join(dir, name));
-            if (errΔ2 != nil) {
-                t.Fatal(errΔ2);
-            }
-            // 2) find export data
-            nint i = bytes.Index(data, slice<byte>("\n$$B\n"u8)) + 5;
-            // Export data can contain "\n$$\n" in string constants, however,
-            // searching for the next end of section marker "\n$$\n" is good enough for tests.
-            nint j = bytes.Index(data.slice(i), slice<byte>("\n$$\n"u8)) + i;
-            if (i < 0 || j < 0 || i > j) {
-                t.Fatalf("export data section not found (i = %d, j = %d)", i, j);
-            }
-            // 3) corrupt the data (increment every 7th byte)
-            for (nint k = j - 13; k >= i; k -= 7) {
-                data[k]++;
-            }
-            // 4) write the file
-            pkgpath += "_corrupted"u8;
-            @string filename = filepath.Join(corruptdir, pkgpath) + ".a"u8;
-            os.WriteFile(filename, data, 438);
-
-            // test that importing the corrupted file results in an error
-            (_, errΔ2) = Import(fset, new map<@string, ж<types.Package>>(), pkgpath, corruptdir, default);
-            if (errΔ2 == nil) {
-                t.Errorf("import corrupted %q succeeded", pkgpath);
-            } else {
-                @string msg = errΔ2.Error(); if (!strings.Contains(msg, versionSkewˢ)) {
-                    t.Errorf("import %q error incorrect (%s)", pkgpath, msg);
-                }
+        // test that importing the corrupted file results in an error
+        (_, errΔ2) = Import(fset, new map<@string, ж<types.Package>>(), pkgpath, corruptdir, default);
+        if (errΔ2 == nil) {
+            t.Errorf("import corrupted %q succeeded", pkgpath);
+        } else {
+            @string msg = errΔ2.Error(); if (!strings.Contains(msg, versionSkewˢ)) {
+                t.Errorf("import %q error incorrect (%s)", pkgpath, msg);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object theImportsCanBeExpensiveˢ = (@string)"the imports can be expensive, and this test is especially slow when the build cache is empty"u8;
@@ -456,8 +443,11 @@ public static void TestImportStdLib(ж<testing.T> t) {
 
     nint nimports = default;
     foreach (var (_, pkg) in range(pkgs)) {
-        t.Run(pkg, (ж<testing.T> tΔ1) => {
-            if (testPath(tΔ1, pkg, filepath.Join(testenv.GOROOT(new testing_TжTB(tΔ1)), srcˢ, path.Dir(pkg))) != nil) {
+        t.Run(pkg, [GoFunc("TestImportStdLib.func1")] (ж<testing.T> tΔ1) => {
+            var evalᴛ1 = testenv.GOROOT(new testing_TжTB(tΔ1));
+            var evalᴛ2 = path.Dir(pkg);
+            var evalᴛ3 = filepath.Join(evalᴛ1, srcˢ, evalᴛ2);
+            if (testPath(tΔ1, pkg, evalᴛ3) != nil) {
                 nimports++;
             }
         });
@@ -652,44 +642,39 @@ private static readonly @string encodingJsonˢᵇ = "encoding/json"u8;
 private static ref readonly @string testdataBˢ => ref testdataBˢᵇ;
 private static readonly @string testdataBˢᵇ = "./testdata/b"u8;
 
-public static void TestIssue13566(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveGoBuild(new testing_TжTB(t));
+public static void TestIssue13566(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveGoBuild(new testing_TжTB(t));
 
-        // This package only handles gc export data.
-        if (runtime.Compiler != "gc") {
-            t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
-        }
+    // This package only handles gc export data.
+    if (runtime.Compiler != "gc") {
+        t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
+    }
 
-        @string tmpdir = mktmpdir(t);
-        defer(os.RemoveAll, tmpdir, ref ᒐ);
-        @string testoutdir = filepath.Join(tmpdir, testdataˢ);
+    @string tmpdir = mktmpdir(t);
+    defer(os.RemoveAll, tmpdir, ref ᒐ);
+    @string testoutdir = filepath.Join(tmpdir, testdataˢ);
 
-        // b.go needs to be compiled from the output directory so that the compiler can
-        // find the compiled package a. We pass the full path to compile() so that we
-        // don't have to copy the file to that directory.
-        var (bpath, err) = filepath.Abs(filepath.Join(testdataˢ, bGoˢ));
-        if (err != nil) {
-            t.Fatal(err);
-        }
+    // b.go needs to be compiled from the output directory so that the compiler can
+    // find the compiled package a. We pass the full path to compile() so that we
+    // don't have to copy the file to that directory.
+    var (bpath, err) = filepath.Abs(filepath.Join(testdataˢ, bGoˢ));
+    if (err != nil) {
+        t.Fatal(err);
+    }
 
-        compile(t, testdataˢ, aGoˢ, testoutdir, default, encodingJsonˢ);
-        compile(t, testoutdir, bpath, testoutdir, new map<@string, @string>{["testdata/a"] = filepath.Join(testoutdir, "a.o")}, encodingJsonˢ);
+    compile(t, testdataˢ, aGoˢ, testoutdir, default, encodingJsonˢ);
+    compile(t, testoutdir, bpath, testoutdir, new map<@string, @string>{["testdata/a"] = filepath.Join(testoutdir, "a.o")}, encodingJsonˢ);
 
-        // import must succeed (test for issue at hand)
-        var pkg = importPkg(t, testdataBˢ, tmpdir);
+    // import must succeed (test for issue at hand)
+    var pkg = importPkg(t, testdataBˢ, tmpdir);
 
-        // make sure all indirectly imported packages have names
-        foreach (var (_, imp) in range(pkg.Imports())) {
-            if (imp.Name() == ""u8) {
-                t.Errorf("no name for %s package", imp.Path());
-            }
+    // make sure all indirectly imported packages have names
+    foreach (var (_, imp) in range(pkg.Imports())) {
+        if (imp.Name() == ""u8) {
+            t.Errorf("no name for %s package", imp.Path());
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string gGoˢ => ref gGoˢᵇ;
@@ -697,28 +682,23 @@ private static readonly @string gGoˢᵇ = "g.go"u8;
 private static ref readonly @string testdataGˢ => ref testdataGˢᵇ;
 private static readonly @string testdataGˢᵇ = "./testdata/g"u8;
 
-public static void TestTypeNamingOrder(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveGoBuild(new testing_TжTB(t));
+public static void TestTypeNamingOrder(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveGoBuild(new testing_TжTB(t));
 
-        // This package only handles gc export data.
-        if (runtime.Compiler != "gc") {
-            t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
-        }
-
-        @string tmpdir = mktmpdir(t);
-        defer(os.RemoveAll, tmpdir, ref ᒐ);
-        @string testoutdir = filepath.Join(tmpdir, testdataˢ);
-
-        compile(t, testdataˢ, gGoˢ, testoutdir, default);
-
-        // import must succeed (test for issue at hand)
-        _ = importPkg(t, testdataGˢ, tmpdir);
+    // This package only handles gc export data.
+    if (runtime.Compiler != "gc") {
+        t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string tmpdir = mktmpdir(t);
+    defer(os.RemoveAll, tmpdir, ref ᒐ);
+    @string testoutdir = filepath.Join(tmpdir, testdataˢ);
+
+    compile(t, testdataˢ, gGoˢ, testoutdir, default);
+
+    // import must succeed (test for issue at hand)
+    _ = importPkg(t, testdataGˢ, tmpdir);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string goInternalGcimporterˢ => ref goInternalGcimporterˢᵇ;
@@ -782,44 +762,39 @@ private static readonly @string pGoˢᵇ = "p.go"u8;
 private static ref readonly @string testdataPˢ => ref testdataPˢᵇ;
 private static readonly @string testdataPˢᵇ = "./././testdata/p"u8;
 
-public static void TestIssue15517(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveGoBuild(new testing_TжTB(t));
+public static void TestIssue15517(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveGoBuild(new testing_TжTB(t));
 
-        // This package only handles gc export data.
-        if (runtime.Compiler != "gc") {
-            t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
-        }
+    // This package only handles gc export data.
+    if (runtime.Compiler != "gc") {
+        t.Skipf("gc-built packages not available (compiler = %s)", runtime.Compiler);
+    }
 
-        @string tmpdir = mktmpdir(t);
-        defer(os.RemoveAll, tmpdir, ref ᒐ);
+    @string tmpdir = mktmpdir(t);
+    defer(os.RemoveAll, tmpdir, ref ᒐ);
 
-        compile(t, testdataˢ, pGoˢ, filepath.Join(tmpdir, testdataˢ), default);
+    compile(t, testdataˢ, pGoˢ, filepath.Join(tmpdir, testdataˢ), default);
 
-        // Multiple imports of p must succeed without redeclaration errors.
-        // We use an import path that's not cleaned up so that the eventual
-        // file path for the package is different from the package path; this
-        // will expose the error if it is present.
-        //
-        // (Issue: Both the textual and the binary importer used the file path
-        // of the package to be imported as key into the shared packages map.
-        // However, the binary importer then used the package path to identify
-        // the imported package to mark it as complete; effectively marking the
-        // wrong package as complete. By using an "unclean" package path, the
-        // file and package path are different, exposing the problem if present.
-        // The same issue occurs with vendoring.)
-        var imports = new map<@string, ж<types.Package>>();
-        var fset = token.NewFileSet();
-        for (nint i = 0; i < 3; i++) {
-            var (_, err) = Import(fset, imports, testdataPˢ, tmpdir, default); if (err != nil) {
-                t.Fatal(err);
-            }
+    // Multiple imports of p must succeed without redeclaration errors.
+    // We use an import path that's not cleaned up so that the eventual
+    // file path for the package is different from the package path; this
+    // will expose the error if it is present.
+    //
+    // (Issue: Both the textual and the binary importer used the file path
+    // of the package to be imported as key into the shared packages map.
+    // However, the binary importer then used the package path to identify
+    // the imported package to mark it as complete; effectively marking the
+    // wrong package as complete. By using an "unclean" package path, the
+    // file and package path are different, exposing the problem if present.
+    // The same issue occurs with vendoring.)
+    var imports = new map<@string, ж<types.Package>>();
+    var fset = token.NewFileSet();
+    for (nint i = 0; i < 3; i++) {
+        var (_, err) = Import(fset, imports, testdataPˢ, tmpdir, default); if (err != nil) {
+            t.Fatal(err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string issue15920ˢ => ref issue15920ˢᵇ;
@@ -910,18 +885,13 @@ internal static ж<types.Package> importPkg(ж<testing.T> t, @string path, @stri
     return pkg;
 }
 
-internal static ж<types.Package> compileAndImportPkg(ж<testing.T> t, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        t.Helper();
-        @string tmpdir = mktmpdir(t);
-        defer(os.RemoveAll, tmpdir, ref ᒐ);
-        compile(t, testdataˢ, name + ".go"u8, filepath.Join(tmpdir, testdataˢ), default);
-        return importPkg(t, "./testdata/"u8 + name, tmpdir);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+internal static ж<types.Package> compileAndImportPkg(ж<testing.T> t, @string name) { GoFrame ᒐ = default; try {
+    t.Helper();
+    @string tmpdir = mktmpdir(t);
+    defer(os.RemoveAll, tmpdir, ref ᒐ);
+    compile(t, testdataˢ, name + ".go"u8, filepath.Join(tmpdir, testdataˢ), default);
+    return importPkg(t, "./testdata/"u8 + name, tmpdir);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static types.Object lookupObj(ж<testing.T> t, ж<types.Scope> Ꮡscope, @string name) {
     ref var scope = ref Ꮡscope.DerefOrNull();
@@ -937,11 +907,7 @@ internal static types.Object lookupObj(ж<testing.T> t, ж<types.Scope> Ꮡscope
 // importMap implements the types.Importer interface.
 partial struct importMap /*map[@string, ж<types.Package>]*/;
 
-} partial class gcimporter_testᴛimportMap {
-
-internal static (ж<types.Package>, error) Import(this importMap m, @string path) { return (m[path], default); }
-
-} partial class gcimporter_test_package {
+internal static (ж<types.Package>, error) Import⁔(/*this*/ importMap m, @string path) { return (m[path], default); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string issue69912Goˢ => ref issue69912Goˢᵇ;
@@ -986,7 +952,7 @@ public static partial void TestIssue69912(ж<testing.T> t) {
     }
 
     var fsetʗ1 = fset;
-    (ж<types.Package>, error) check(@string pkgname, @string src, importMap imports) {
+    [GoFunc("TestIssue69912.func1")] (ж<types.Package>, error) check(@string pkgname, @string src, importMap imports) {
         var (f, errΔ2) = parser.ParseFile(fsetʗ1, aGoˢ, src, 0);
         if (errΔ2 != nil) {
             return (default, errΔ2);
@@ -1008,17 +974,12 @@ public static partial void TestIssue69912(ж<testing.T> t) {
         Ꮡwg.Add(1);
         var checkʗ1 = check;
         var importerʗ1 = importer;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var (_, errΔ3) = checkʗ1("p", pSrc, importerʗ1); if (errΔ3 != nil) {
-                    t.Errorf("Check failed: %v", errΔ3);
-                }
+        goǃ([GoFunc("TestIssue69912.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var (_, errΔ3) = checkʗ1("p", pSrc, importerʗ1); if (errΔ3 != nil) {
+                t.Errorf("Check failed: %v", errΔ3);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }

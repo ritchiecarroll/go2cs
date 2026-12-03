@@ -127,7 +127,7 @@ private static readonly @string decrypterˢᵇ = "Decrypter"u8;
 
 public static void TestCFBStream(ж<testing.T> t) {
     foreach (var (_, keylen) in range(slice<nint>([128, 192, 256]))) {
-        t.Run(fmt.Sprintf("AES-%d"u8, keylen), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("AES-%d"u8, keylen), [GoFunc("TestCFBStream.func1")] (ж<testing.T> tΔ1) => {
             var rng = newRandReader(tΔ1);
 
             var key = new slice<byte>(keylen / 8);
@@ -139,17 +139,17 @@ public static void TestCFBStream(ж<testing.T> t) {
             }
 
             var blockʗ1 = block;
-            tΔ1.Run(encrypterˢ, (ж<testing.T> tΔ2) => {
+            tΔ1.Run(encrypterˢ, [GoFunc("TestCFBStream.func1.1")] (ж<testing.T> tΔ2) => {
                 cryptotest.TestStreamFromBlock(tΔ2, blockʗ1, cipher.NewCFBEncrypter);
             });
             var blockʗ2 = block;
-            tΔ1.Run(decrypterˢ, (ж<testing.T> tΔ3) => {
+            tΔ1.Run(decrypterˢ, [GoFunc("TestCFBStream.func1.2")] (ж<testing.T> tΔ3) => {
                 cryptotest.TestStreamFromBlock(tΔ3, blockʗ2, cipher.NewCFBDecrypter);
             });
         });
     }
 
-    t.Run(desˢ, (ж<testing.T> tΔ4) => {
+    t.Run(desˢ, [GoFunc("TestCFBStream.func2")] (ж<testing.T> tΔ4) => {
         var rng = newRandReader(tΔ4);
 
         var key = new slice<byte>(8);
@@ -161,11 +161,11 @@ public static void TestCFBStream(ж<testing.T> t) {
         }
 
         var blockʗ3 = block;
-        tΔ4.Run(encrypterˢ, (ж<testing.T> tΔ5) => {
+        tΔ4.Run(encrypterˢ, [GoFunc("TestCFBStream.func2.1")] (ж<testing.T> tΔ5) => {
             cryptotest.TestStreamFromBlock(tΔ5, blockʗ3, cipher.NewCFBEncrypter);
         });
         var blockʗ4 = block;
-        tΔ4.Run(decrypterˢ, (ж<testing.T> tΔ6) => {
+        tΔ4.Run(decrypterˢ, [GoFunc("TestCFBStream.func2.2")] (ж<testing.T> tΔ6) => {
             cryptotest.TestStreamFromBlock(tΔ6, blockʗ4, cipher.NewCFBDecrypter);
         });
     });

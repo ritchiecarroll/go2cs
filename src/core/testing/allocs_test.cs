@@ -14,23 +14,23 @@ partial struct allocsPerRunTestsᴛ1 /*dyn*/ {
     internal Action fn;
     internal float64 allocs;
 }
-internal static slice<allocsPerRunTestsᴛ1> allocsPerRunTests = [
-    new("alloc *byte", () => {
+internal static slice<allocsPerRunTestsᴛ1> allocsPerRunTests = new allocsPerRunTestsᴛ1[]{
+    new("alloc *byte", [GoFunc("init.func1")] () => {
         global = @new<ж<byte>>();
     }, 1D),
-    new("alloc complex128", () => {
+    new("alloc complex128", [GoFunc("init.func2")] () => {
         global = @new<complex128>();
     }, 1D),
-    new("alloc float64", () => {
+    new("alloc float64", [GoFunc("init.func3")] () => {
         global = @new<float64>();
     }, 1D),
-    new("alloc int32", () => {
+    new("alloc int32", [GoFunc("init.func4")] () => {
         global = @new<int32>();
     }, 1D),
-    new("alloc byte", () => {
+    new("alloc byte", [GoFunc("init.func5")] () => {
         global = @new<byte>();
     }, 1D)
-];
+}.slice();
 
 public static void TestAllocsPerRun(ж<testing.T> t) {
     foreach (var (_, tt) in range(allocsPerRunTests)) {

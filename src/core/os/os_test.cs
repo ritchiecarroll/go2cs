@@ -67,7 +67,7 @@ partial struct sysDir {
     internal slice<@string> files;
 }
 
-internal static ж<sysDir> sysdir = func(ж<sysDir> () => {
+internal static ж<sysDir> sysdir = func([GoFunc("init.func1")] ж<sysDir> () => {
     var exprᴛ1 = Δruntime.GOOS;
     switch (ᐧ) {
     case {} when exprᴛ1 == "android"u8: {
@@ -151,28 +151,23 @@ internal static ж<sysDir> sysdir = func(ж<sysDir> () => {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object openFailedˢ = (@string)"open failed:"u8;
 
-internal static int64 size(@string name, ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (@file, err) = Open(name);
-        if (err != nil) {
-            t.Fatal(openFailedˢ, err);
-        }
-        var fileʗ1 = @file;
-        defer(() => {
-            var errΔ1 = fileʗ1.Close(); if (errΔ1 != nil) {
-                t.Error(errΔ1);
-            }
-        }, ref ᒐ);
-        (var n, err) = Δio.Copy(Δio.Discard, new os_test_package.os_FileжReader(@file));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        return n;
+internal static int64 size(@string name, ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var (@file, err) = Open(name);
+    if (err != nil) {
+        t.Fatal(openFailedˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fileʗ1 = @file;
+    defer([GoFunc("size.func1")] () => {
+        var errΔ1 = fileʗ1.Close(); if (errΔ1 != nil) {
+            t.Error(errΔ1);
+        }
+    }, ref ᒐ);
+    (var n, err) = Δio.Copy(Δio.Discard, new os_test_package.os_FileжReader(@file));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    return n;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static bool /*r*/ equal(@string name1, @string name2) {
     bool r = default;
@@ -199,7 +194,7 @@ internal static ж<Δos.File> /*f*/ newFile(ж<Δtesting.T> t) {
         t.Fatal(err);
     }
     var fʗ1 = f;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("newFile.func1")] () => {
         var errΔ1 = fʗ1.Close(); if (errΔ1 != nil && !errors.Is(errΔ1, ErrClosed)) {
             t.Fatal(errΔ1);
         }
@@ -226,8 +221,10 @@ public static void TestStat(ж<Δtesting.T> t) {
     if (err != nil) {
         t.Fatal(statFailedˢ, err);
     }
-    if (!equal(sfname, dir.Name())) {
-        t.Error(nameShouldBeˢ, sfname, (@string)"; is", dir.Name());
+    var evalᴛ1 = dir.Name();
+    if (!equal(sfname, evalᴛ1)) {
+        var evalᴛ2 = dir.Name();
+        t.Error(nameShouldBeˢ, sfname, (@string)"; is", evalᴛ2);
     }
     var filesize = size(path, t);
     if (dir.Size() != filesize) {
@@ -282,63 +279,55 @@ public static void TestStatError(ж<Δtesting.T> t) {
     }
 }
 
-public static void TestStatSymlinkLoop(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
-        t.Chdir(t.TempDir());
+public static void TestStatSymlinkLoop(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
+    t.Chdir(t.TempDir());
 
-        var err = Symlink("x", "y");
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(Remove, (@string)"y", ref ᒐ);
-
-        err = Symlink("y", "x");
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(Remove, (@string)"x", ref ᒐ);
-
-        (_, err) = Stat("x");
-        var (_, ok) = err._<ж<fs.PathError>>(ᐧ); if (!ok) {
-            t.Errorf("expected *PathError, got %T: %v\n", err, err);
-        }
+    var err = Symlink("x", "y");
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Remove, (@string)"y", ref ᒐ);
+
+    err = Symlink("y", "x");
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    defer(Remove, (@string)"x", ref ᒐ);
+
+    (_, err) = Stat("x");
+    var (_, ok) = err._<ж<fs.PathError>>(ᐧ); if (!ok) {
+        t.Errorf("expected *PathError, got %T: %v\n", err, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object fstatFailedˢ = (@string)"fstat failed:"u8;
 
-public static void TestFstat(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestFstat(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        @string path = sfdir + "/"u8 + sfname;
-        var (@file, err1) = Open(path);
-        if (err1 != nil) {
-            t.Fatal(openFailedˢ, err1);
-        }
-        var fileʗ1 = @file;
-        defer(() => fileʗ1.Close(), ref ᒐ);
-        var (dir, err2) = @file.Stat();
-        if (err2 != nil) {
-            t.Fatal(fstatFailedˢ, err2);
-        }
-        if (!equal(sfname, dir.Name())) {
-            t.Error(nameShouldBeˢ, sfname, (@string)"; is", dir.Name());
-        }
-        var filesize = size(path, t);
-        if (dir.Size() != filesize) {
-            t.Error(sizeShouldBeˢ, filesize, (@string)"; is", dir.Size());
-        }
+    @string path = sfdir + "/"u8 + sfname;
+    var (@file, err1) = Open(path);
+    if (err1 != nil) {
+        t.Fatal(openFailedˢ, err1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fileʗ1 = @file;
+    defer(() => fileʗ1.Close(), ref ᒐ);
+    var (dir, err2) = @file.Stat();
+    if (err2 != nil) {
+        t.Fatal(fstatFailedˢ, err2);
+    }
+    var evalᴛ1 = dir.Name();
+    if (!equal(sfname, evalᴛ1)) {
+        var evalᴛ2 = dir.Name();
+        t.Error(nameShouldBeˢ, sfname, (@string)"; is", evalᴛ2);
+    }
+    var filesize = size(path, t);
+    if (dir.Size() != filesize) {
+        t.Error(sizeShouldBeˢ, filesize, (@string)"; is", dir.Size());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object lstatFailedˢ = (@string)"lstat failed:"u8;
@@ -351,8 +340,10 @@ public static void TestLstat(ж<Δtesting.T> t) {
     if (err != nil) {
         t.Fatal(lstatFailedˢ, err);
     }
-    if (!equal(sfname, dir.Name())) {
-        t.Error(nameShouldBeˢ, sfname, (@string)"; is", dir.Name());
+    var evalᴛ1 = dir.Name();
+    if (!equal(sfname, evalᴛ1)) {
+        var evalᴛ2 = dir.Name();
+        t.Error(nameShouldBeˢ, sfname, (@string)"; is", evalᴛ2);
     }
     if ((fs.FileMode)(dir.Mode() & ModeSymlink) == 0) {
         var filesize = size(path, t);
@@ -363,33 +354,28 @@ public static void TestLstat(ж<Δtesting.T> t) {
 }
 
 // Read with length 0 should not return EOF.
-public static void TestRead0(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestRead0(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        @string path = sfdir + "/"u8 + sfname;
-        var (f, err) = Open(path);
-        if (err != nil) {
-            t.Fatal(openFailedˢ, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        var b = new slice<byte>(0);
-        (var n, err) = f.Read(b);
-        if (n != 0 || err != nil) {
-            t.Errorf("Read(0) = %d, %v, want 0, nil", n, err);
-        }
-        b = new slice<byte>(100);
-        (n, err) = f.Read(b);
-        if (n <= 0 || err != nil) {
-            t.Errorf("Read(100) = %d, %v, want >0, nil", n, err);
-        }
+    @string path = sfdir + "/"u8 + sfname;
+    var (f, err) = Open(path);
+    if (err != nil) {
+        t.Fatal(openFailedˢ, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    var b = new slice<byte>(0);
+    (var n, err) = f.Read(b);
+    if (n != 0 || err != nil) {
+        t.Errorf("Read(0) = %d, %v, want 0, nil", n, err);
+    }
+    b = new slice<byte>(100);
+    (n, err) = f.Read(b);
+    if (n <= 0 || err != nil) {
+        t.Errorf("Read(100) = %d, %v, want >0, nil", n, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Reading a closed file should return ErrClosed error
 public static void TestReadClosed(ж<Δtesting.T> t) {
@@ -418,46 +404,41 @@ internal static readonly object readdirnamesReturnedNilˢ = (@string)"Readdirnam
 
 internal static Action<ж<Δtesting.T>> testReaddirnames(@string dir, slice<@string> contents) {
     var contentsʗ1 = contents;
-    return (ж<Δtesting.T> t) => {
-        GoFrame ᒐ = default;
-        try {
-            t.Parallel();
+    return [GoFunc("testReaddirnames.func1")] (ж<Δtesting.T> t) => { GoFrame ᒐ = default; try {
+        t.Parallel();
 
-            var (@file, err) = Open(dir);
-            if (err != nil) {
-                t.Fatalf("open %q failed: %v", dir, err);
-            }
-            var fileʗ1 = @file;
-            defer(() => fileʗ1.Close(), ref ᒐ);
-            var (s, err2) = @file.Readdirnames(-1);
-            if (err2 != nil) {
-                t.Fatalf("Readdirnames %q failed: %v", dir, err2);
-            }
-            foreach (var (_, m) in range(contentsʗ1)) {
-                var found = false;
-                foreach (var (_, n) in range(s)) {
-                    if (n == "."u8 || n == ".."u8) {
-                        t.Errorf("got %q in directory", n);
-                    }
-                    if (!equal(m, n)) {
-                        continue;
-                    }
-                    if (found) {
-                        t.Error(presentTwiceˢ, m);
-                    }
-                    found = true;
+        var (@file, err) = Open(dir);
+        if (err != nil) {
+            t.Fatalf("open %q failed: %v", dir, err);
+        }
+        var fileʗ1 = @file;
+        defer(() => fileʗ1.Close(), ref ᒐ);
+        var (s, err2) = @file.Readdirnames(-1);
+        if (err2 != nil) {
+            t.Fatalf("Readdirnames %q failed: %v", dir, err2);
+        }
+        foreach (var (_, m) in range(contentsʗ1)) {
+            var found = false;
+            foreach (var (_, n) in range(s)) {
+                if (n == "."u8 || n == ".."u8) {
+                    t.Errorf("got %q in directory", n);
                 }
-                if (!found) {
-                    t.Error(couldNotFindˢ, m);
+                if (!equal(m, n)) {
+                    continue;
                 }
+                if (found) {
+                    t.Error(presentTwiceˢ, m);
+                }
+                found = true;
             }
-            if (s == nil) {
-                t.Error(readdirnamesReturnedNilˢ);
+            if (!found) {
+                t.Error(couldNotFindˢ, m);
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+        if (s == nil) {
+            t.Error(readdirnamesReturnedNilˢ);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -465,46 +446,41 @@ internal static readonly object readdirReturnedNilˢ = (@string)"Readdir returne
 
 internal static Action<ж<Δtesting.T>> testReaddir(@string dir, slice<@string> contents) {
     var contentsʗ1 = contents;
-    return (ж<Δtesting.T> t) => {
-        GoFrame ᒐ = default;
-        try {
-            t.Parallel();
+    return [GoFunc("testReaddir.func1")] (ж<Δtesting.T> t) => { GoFrame ᒐ = default; try {
+        t.Parallel();
 
-            var (@file, err) = Open(dir);
-            if (err != nil) {
-                t.Fatalf("open %q failed: %v", dir, err);
-            }
-            var fileʗ1 = @file;
-            defer(() => fileʗ1.Close(), ref ᒐ);
-            var (s, err2) = @file.Readdir(-1);
-            if (err2 != nil) {
-                t.Fatalf("Readdir %q failed: %v", dir, err2);
-            }
-            foreach (var (_, m) in range(contentsʗ1)) {
-                var found = false;
-                foreach (var (_, n) in range(s)) {
-                    if (n.Name() == "."u8 || n.Name() == ".."u8) {
-                        t.Errorf("got %q in directory", n.Name());
-                    }
-                    if (!equal(m, n.Name())) {
-                        continue;
-                    }
-                    if (found) {
-                        t.Error(presentTwiceˢ, m);
-                    }
-                    found = true;
+        var (@file, err) = Open(dir);
+        if (err != nil) {
+            t.Fatalf("open %q failed: %v", dir, err);
+        }
+        var fileʗ1 = @file;
+        defer(() => fileʗ1.Close(), ref ᒐ);
+        var (s, err2) = @file.Readdir(-1);
+        if (err2 != nil) {
+            t.Fatalf("Readdir %q failed: %v", dir, err2);
+        }
+        foreach (var (_, m) in range(contentsʗ1)) {
+            var found = false;
+            foreach (var (_, n) in range(s)) {
+                if (n.Name() == "."u8 || n.Name() == ".."u8) {
+                    t.Errorf("got %q in directory", n.Name());
                 }
-                if (!found) {
-                    t.Error(couldNotFindˢ, m);
+                if (!equal(m, n.Name())) {
+                    continue;
                 }
+                if (found) {
+                    t.Error(presentTwiceˢ, m);
+                }
+                found = true;
             }
-            if (s == nil) {
-                t.Error(readdirReturnedNilˢ);
+            if (!found) {
+                t.Error(couldNotFindˢ, m);
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+        if (s == nil) {
+            t.Error(readdirReturnedNilˢ);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -512,64 +488,59 @@ internal static readonly object readDirReturnedNilˢ = (@string)"ReadDir returne
 
 internal static Action<ж<Δtesting.T>> testReadDir(@string dir, slice<@string> contents) {
     var contentsʗ1 = contents;
-    return (ж<Δtesting.T> t) => {
-        GoFrame ᒐ = default;
-        try {
-            t.Parallel();
+    return [GoFunc("testReadDir.func1")] (ж<Δtesting.T> t) => { GoFrame ᒐ = default; try {
+        t.Parallel();
 
-            var (@file, err) = Open(dir);
-            if (err != nil) {
-                t.Fatalf("open %q failed: %v", dir, err);
-            }
-            var fileʗ1 = @file;
-            defer(() => fileʗ1.Close(), ref ᒐ);
-            var (s, err2) = @file.ReadDir(-1);
-            if (err2 != nil) {
-                t.Fatalf("ReadDir %q failed: %v", dir, err2);
-            }
-            foreach (var (_, m) in range(contentsʗ1)) {
-                var found = false;
-                foreach (var (_, n) in range(s)) {
-                    if (n.Name() == "."u8 || n.Name() == ".."u8) {
-                        t.Errorf("got %q in directory", n);
-                    }
-                    if (!equal(m, n.Name())) {
-                        continue;
-                    }
-                    if (found) {
-                        t.Error(presentTwiceˢ, m);
-                    }
-                    found = true;
-                    var (lstat, errΔ1) = Lstat(dir + "/"u8 + m);
-                    if (errΔ1 != nil) {
-                        t.Fatal(errΔ1);
-                    }
-                    if (n.IsDir() != lstat.IsDir()) {
-                        t.Errorf("%s: IsDir=%v, want %v", m, n.IsDir(), lstat.IsDir());
-                    }
-                    if (n.Type() != lstat.Mode().Type()) {
-                        t.Errorf("%s: IsDir=%v, want %v", m, n.Type(), lstat.Mode().Type());
-                    }
-                    (var info, errΔ1) = n.Info();
-                    if (errΔ1 != nil) {
-                        t.Errorf("%s: Info: %v", m, errΔ1);
-                        continue;
-                    }
-                    if (!SameFile(info, lstat)) {
-                        t.Errorf("%s: Info: SameFile(info, lstat) = false", m);
-                    }
+        var (@file, err) = Open(dir);
+        if (err != nil) {
+            t.Fatalf("open %q failed: %v", dir, err);
+        }
+        var fileʗ1 = @file;
+        defer(() => fileʗ1.Close(), ref ᒐ);
+        var (s, err2) = @file.ReadDir(-1);
+        if (err2 != nil) {
+            t.Fatalf("ReadDir %q failed: %v", dir, err2);
+        }
+        foreach (var (_, m) in range(contentsʗ1)) {
+            var found = false;
+            foreach (var (_, n) in range(s)) {
+                if (n.Name() == "."u8 || n.Name() == ".."u8) {
+                    t.Errorf("got %q in directory", n);
                 }
-                if (!found) {
-                    t.Error(couldNotFindˢ, m);
+                if (!equal(m, n.Name())) {
+                    continue;
+                }
+                if (found) {
+                    t.Error(presentTwiceˢ, m);
+                }
+                found = true;
+                var (lstat, errΔ1) = Lstat(dir + "/"u8 + m);
+                if (errΔ1 != nil) {
+                    t.Fatal(errΔ1);
+                }
+                if (n.IsDir() != lstat.IsDir()) {
+                    t.Errorf("%s: IsDir=%v, want %v", m, n.IsDir(), lstat.IsDir());
+                }
+                if (n.Type() != lstat.Mode().Type()) {
+                    t.Errorf("%s: IsDir=%v, want %v", m, n.Type(), lstat.Mode().Type());
+                }
+                (var info, errΔ1) = n.Info();
+                if (errΔ1 != nil) {
+                    t.Errorf("%s: Info: %v", m, errΔ1);
+                    continue;
+                }
+                if (!SameFile(info, lstat)) {
+                    t.Errorf("%s: Info: SameFile(info, lstat) = false", m);
                 }
             }
-            if (s == nil) {
-                t.Error(readDirReturnedNilˢ);
+            if (!found) {
+                t.Error(couldNotFindˢ, m);
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+        if (s == nil) {
+            t.Error(readDirReturnedNilˢ);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -762,64 +733,59 @@ private static readonly @string systemRootˢᵇ = "SystemRoot"u8;
 
 // Check that reading a directory one entry at a time gives the same result
 // as reading it all at once.
-public static void TestReaddirnamesOneAtATime(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestReaddirnamesOneAtATime(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        // big directory that doesn't change often.
-        @string dir = usrBinˢ;
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "android"u8: {
-            dir = systemBinˢ;
-            break;
+    // big directory that doesn't change often.
+    @string dir = usrBinˢ;
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "android"u8: {
+        dir = systemBinˢ;
+        break;
+    }
+    case {} when exprᴛ1 == "ios"u8 || exprᴛ1 == "wasip1"u8: {
+        var (wd, errΔ2) = Getwd();
+        if (errΔ2 != nil) {
+            t.Fatal(errΔ2);
         }
-        case {} when exprᴛ1 == "ios"u8 || exprᴛ1 == "wasip1"u8: {
-            var (wd, errΔ2) = Getwd();
-            if (errΔ2 != nil) {
-                t.Fatal(errΔ2);
-            }
-            dir = wd;
-            break;
-        }
-        case {} when exprᴛ1 == "plan9"u8: {
-            dir = binˢ;
-            break;
-        }
-        case {} when exprᴛ1 == "windows"u8: {
-            dir = Getenv(systemRootˢ) + "\\system32"u8;
-            break;
-        }}
-        var (@file, err) = Open(dir);
-        if (err != nil) {
-            t.Fatalf("open %q failed: %v", dir, err);
-        }
-        var fileʗ1 = @file;
-        defer(() => fileʗ1.Close(), ref ᒐ);
-        var (all, err1) = @file.Readdirnames(-1);
-        if (err1 != nil) {
-            t.Fatalf("readdirnames %q failed: %v", dir, err1);
-        }
-        var (file1, err2) = Open(dir);
-        if (err2 != nil) {
-            t.Fatalf("open %q failed: %v", dir, err2);
-        }
-        var file1ʗ1 = file1;
-        defer(() => file1ʗ1.Close(), ref ᒐ);
-        var small = smallReaddirnames(file1, len(all) + 100, t); // +100 in case we screw up
-        if (len(small) < len(all)) {
-            t.Fatalf("len(small) is %d, less than %d", len(small), len(all));
-        }
-        foreach (var (i, n) in range(all)) {
-            if (small[i] != n) {
-                t.Errorf("small read %q mismatch: %v", small[i], n);
-            }
+        dir = wd;
+        break;
+    }
+    case {} when exprᴛ1 == "plan9"u8: {
+        dir = binˢ;
+        break;
+    }
+    case {} when exprᴛ1 == "windows"u8: {
+        dir = Getenv(systemRootˢ) + "\\system32"u8;
+        break;
+    }}
+    var (@file, err) = Open(dir);
+    if (err != nil) {
+        t.Fatalf("open %q failed: %v", dir, err);
+    }
+    var fileʗ1 = @file;
+    defer(() => fileʗ1.Close(), ref ᒐ);
+    var (all, err1) = @file.Readdirnames(-1);
+    if (err1 != nil) {
+        t.Fatalf("readdirnames %q failed: %v", dir, err1);
+    }
+    var (file1, err2) = Open(dir);
+    if (err2 != nil) {
+        t.Fatalf("open %q failed: %v", dir, err2);
+    }
+    var file1ʗ1 = file1;
+    defer(() => file1ʗ1.Close(), ref ᒐ);
+    var small = smallReaddirnames(file1, len(all) + 100, t); // +100 in case we screw up
+    if (len(small) < len(all)) {
+        t.Fatalf("len(small) is %d, less than %d", len(small), len(all));
+    }
+    foreach (var (i, n) in range(all)) {
+        if (small[i] != n) {
+            t.Errorf("small read %q mismatch: %v", small[i], n);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object testShortSkippingˢ = (@string)"test.short; skipping"u8;
@@ -841,7 +807,7 @@ public static void TestReaddirNValues(ж<Δtesting.T> t) {
     }
 
     ref var d = ref heap<ж<Δos.File>>(out var Ꮡd);
-    void openDir() {
+    [GoFunc("TestReaddirNValues.func1")] void openDir() {
         error err = default;
         (Ꮡd.ValueSlot, err) = Open(dir);
         if (err != nil) {
@@ -849,7 +815,7 @@ public static void TestReaddirNValues(ж<Δtesting.T> t) {
         }
     }
 
-    var readdirExpect = (nint n, nint want, error wantErr) => {
+    var readdirExpect = [GoFunc("TestReaddirNValues.func2")] (nint n, nint want, error wantErr) => {
         t.Helper();
         var (fi, err) = Ꮡd.ValueSlot.Readdir(n);
         if (!AreEqual(err, wantErr)) {
@@ -861,7 +827,7 @@ public static void TestReaddirNValues(ж<Δtesting.T> t) {
         }
     };
 
-    var readDirExpect = (nint n, nint want, error wantErr) => {
+    var readDirExpect = [GoFunc("TestReaddirNValues.func3")] (nint n, nint want, error wantErr) => {
         t.Helper();
         var (de, err) = Ꮡd.ValueSlot.ReadDir(n);
         if (!AreEqual(err, wantErr)) {
@@ -873,7 +839,7 @@ public static void TestReaddirNValues(ж<Δtesting.T> t) {
         }
     };
 
-    var readdirnamesExpect = (nint n, nint want, error wantErr) => {
+    var readdirnamesExpect = [GoFunc("TestReaddirNValues.func4")] (nint n, nint want, error wantErr) => {
         t.Helper();
         var (fi, err) = Ꮡd.ValueSlot.Readdirnames(n);
         if (!AreEqual(err, wantErr)) {
@@ -944,7 +910,7 @@ public static void TestReaddirStatFailures(ж<Δtesting.T> t) {
     }}
 
     ref var xerr = ref heap<error>(out var Ꮡxerr); // error to return for x
-    os_internal_test_package.SetStatHook(new os_test_package.testing_Tжcleanuper(t), (ж<Δos.File> f, @string path) => {
+    os_internal_test_package.SetStatHook(new os_test_package.testing_Tжcleanuper(t), [GoFunc("TestReaddirStatFailures.func1")] (ж<Δos.File> f, @string path) => {
         if (Ꮡxerr.ValueSlot != nil && strings.HasSuffix(path, "x")) {
             return (default, Ꮡxerr.ValueSlot);
         }
@@ -952,32 +918,30 @@ public static void TestReaddirStatFailures(ж<Δtesting.T> t) {
     });
 
     @string dir = t.TempDir();
-    touch(t, filepath.Join(dir, good1ˢ));
-    touch(t, filepath.Join(dir, "x")); // will disappear or have an error
-    touch(t, filepath.Join(dir, good2ˢ));
-    (slice<fs.FileInfo>, error) readDir() {
-        GoFrame ᒐ = default;
-        try {
-            var (d, err) = Open(dir);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            var dʗ1 = d;
-            defer(() => dʗ1.Close(), ref ᒐ);
-            return d.Readdir(-1);
+    var evalᴛ1 = filepath.Join(dir, good1ˢ);
+    touch(t, evalᴛ1);
+    var evalᴛ2 = filepath.Join(dir, "x");
+    touch(t, evalᴛ2); // will disappear or have an error
+    var evalᴛ3 = filepath.Join(dir, good2ˢ);
+    touch(t, evalᴛ3);
+    [GoFunc("TestReaddirStatFailures.func2")] (slice<fs.FileInfo>, error) readDir() { GoFrame ᒐ = default; try {
+        var (d, err) = Open(dir);
+        if (err != nil) {
+            t.Fatal(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-        finally { ᒐ.Run(); }
-    }
+        var dʗ1 = d;
+        defer(() => dʗ1.Close(), ref ᒐ);
+        return d.Readdir(-1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
     var readDirʗ1 = readDir;
-    slice<fs.FileInfo> mustReadDir(@string testName) {
+    [GoFunc("TestReaddirStatFailures.func3")] slice<fs.FileInfo> mustReadDir(@string testName) {
         var (fis, err) = readDirʗ1();
         if (err != nil) {
             t.Fatalf("%s: Readdir: %v", testName, err);
         }
         return fis;
     }
-    slice<@string> names(slice<fs.FileInfo> fis) {
+    [GoFunc("TestReaddirStatFailures.func4")] slice<@string> names(slice<fs.FileInfo> fis) {
         var s = new slice<@string>(len(fis));
         foreach (var (i, fi) in range(fis)) {
             s[i] = fi.Name();
@@ -1013,38 +977,33 @@ private static readonly @string goReaddirOfFileˢᵇ = "_Go_ReaddirOfFile"u8;
 internal static readonly object readdirnamesSucceededˢ = (@string)"Readdirnames succeeded; want non-nil error"u8;
 
 // Readdir on a regular file should fail.
-public static void TestReaddirOfFile(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestReaddirOfFile(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var (f, err) = CreateTemp(t.TempDir(), goReaddirOfFileˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        f.Write(slice<byte>("foo"u8));
-        f.Close();
-        (var reg, err) = Open(f.Name());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var regʗ1 = reg;
-        defer(() => regʗ1.Close(), ref ᒐ);
-
-        (var names, err) = reg.Readdirnames(-1);
-        if (err == nil) {
-            t.Error(readdirnamesSucceededˢ);
-        }
-        var (pe, ok) = errors.AsType<ж<fs.PathError>>(err); if (!ok || pe.Path != f.Name()) {
-            t.Errorf("Readdirnames returned %q; want a PathError with path %q", err, f.Name());
-        }
-        if (len(names) > 0) {
-            t.Errorf("unexpected dir names in regular file: %q", names);
-        }
+    var (f, err) = CreateTemp(t.TempDir(), goReaddirOfFileˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    f.Write(slice<byte>("foo"u8));
+    f.Close();
+    (var reg, err) = Open(f.Name());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var regʗ1 = reg;
+    defer(() => regʗ1.Close(), ref ᒐ);
+
+    (var names, err) = reg.Readdirnames(-1);
+    if (err == nil) {
+        t.Error(readdirnamesSucceededˢ);
+    }
+    var (pe, ok) = errors.AsType<ж<fs.PathError>>(err); if (!ok || pe.Path != f.Name()) {
+        t.Errorf("Readdirnames returned %q; want a PathError with path %q", err, f.Name());
+    }
+    if (len(names) > 0) {
+        t.Errorf("unexpected dir names in regular file: %q", names);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestHardLink(ж<Δtesting.T> t) {
     testMaybeRooted(t, testHardLink);
@@ -1409,23 +1368,23 @@ internal partial struct TestRenameCaseDifference_tests /*dyn*/ {
 public static void TestRenameCaseDifference(ж<Δtesting.T> pt) {
     @string from = renameFROMˢ;
     @string to = renamEfromˢ;
-    var tests = slice<TestRenameCaseDifference_tests>([
-        new("dir", () => Mkdir(from, 511)),
-        new("file", () => {
+    var tests = new TestRenameCaseDifference_tests[]{
+        new("dir", [GoFunc("TestRenameCaseDifference.func1")] () => Mkdir(from, 511)),
+        new("file", [GoFunc("TestRenameCaseDifference.func2")] () => {
             var (fd, err) = Create(from);
             if (err != nil) {
                 return err;
             }
             return fd.Close();
         })
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var test = ref heap(new TestRenameCaseDifference_tests(), out var Ꮡtest);
         test = vᴛ1;
 
         var testʗ1 = test;
-        pt.Run(test.name, (ж<Δtesting.T> t) => {
+        pt.Run(test.name, [GoFunc("TestRenameCaseDifference.func3")] (ж<Δtesting.T> t) => {
             t.Chdir(t.TempDir());
 
             var errΔ1 = testʗ1.create(); if (errΔ1 != nil) {
@@ -1470,39 +1429,34 @@ public static void TestRenameCaseDifference(ж<Δtesting.T> pt) {
 
 internal static Action<ж<Δtesting.T>> testStartProcess(@string dir, @string cmd, slice<@string> args, @string expect) {
     var argsʗ1 = args;
-    return (ж<Δtesting.T> t) => {
-        GoFrame ᒐ = default;
-        try {
-            t.Parallel();
+    return [GoFunc("testStartProcess.func1")] (ж<Δtesting.T> t) => { GoFrame ᒐ = default; try {
+        t.Parallel();
 
-            var (r, w, err) = Pipe();
-            if (err != nil) {
-                t.Fatalf("Pipe: %v", err);
-            }
-            var rʗ1 = r;
-            defer(() => rʗ1.Close(), ref ᒐ);
-            var attr = Ꮡ(new ProcAttr(Dir: dir, Files: [default, w, Stderr]));
-            (var p, err) = StartProcess(cmd, argsʗ1, attr);
-            if (err != nil) {
-                t.Fatalf("StartProcess: %v", err);
-            }
-            w.Close();
-
-            ref var b = ref heap(new strings.Builder(), out var Ꮡb);
-            Δio.Copy(new os_test_package.strings_BuilderжWriter(Ꮡb), new os_test_package.os_FileжReader(r));
-            @string output = b.String();
-
-            var (fi1, _) = Stat(strings.TrimSpace(output));
-            var (fi2, _) = Stat(expect);
-            if (!SameFile(fi1, fi2)) {
-                t.Errorf("exec %q returned %q wanted %q",
-                    strings.Join(appendꓸꓸꓸ(slice<@string>([cmd]), argsʗ1), " "), output, expect);
-            }
-            p.Wait();
+        var (r, w, err) = Pipe();
+        if (err != nil) {
+            t.Fatalf("Pipe: %v", err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+        var rʗ1 = r;
+        defer(() => rʗ1.Close(), ref ᒐ);
+        var attr = Ꮡ(new ProcAttr(Dir: dir, Files: [default, w, Stderr]));
+        (var p, err) = StartProcess(cmd, argsʗ1, attr);
+        if (err != nil) {
+            t.Fatalf("StartProcess: %v", err);
+        }
+        w.Close();
+
+        ref var b = ref heap(new strings.Builder(), out var Ꮡb);
+        Δio.Copy(new os_test_package.strings_BuilderжWriter(Ꮡb), new os_test_package.os_FileжReader(r));
+        @string output = b.String();
+
+        var (fi1, _) = Stat(strings.TrimSpace(output));
+        var (fi2, _) = Stat(expect);
+        if (!SameFile(fi1, fi2)) {
+            t.Errorf("exec %q returned %q wanted %q",
+                strings.Join(appendꓸꓸꓸ(slice<@string>([cmd]), argsʗ1), " "), output, expect);
+        }
+        p.Wait();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -1520,8 +1474,7 @@ public static void TestStartProcess(ж<Δtesting.T> t) {
     testenv.MustHaveExec(new os_test_package.testing_TжTB(t));
     t.Parallel();
 
-    @string dir = default;
-    @string cmd = default;
+    @string dir = default, cmd = default;
     slice<@string> args = default;
     var exprᴛ1 = Δruntime.GOOS;
     switch (ᐧ) {
@@ -1655,7 +1608,7 @@ private static readonly @string nonexistentˢᵇ = "nonexistent"u8;
 public static partial void TestTruncateNonexistentFile(ж<Δtesting.T> t) {
     t.Parallel();
 
-    void assertPathError(Δtesting.TB tΔ1, @string pathΔ1, error errΔ1) {
+    [GoFunc("TestTruncateNonexistentFile.func1")] void assertPathError(Δtesting.TB tΔ1, @string pathΔ1, error errΔ1) {
         tΔ1.Helper();
         var (pe, ok) = errΔ1._<ж<fs.PathError>>(ᐧ); if (!ok || !IsNotExist(errΔ1) || pe.Path != pathΔ1) {
             tΔ1.Errorf("got error: %v\nwant an ErrNotExist PathError with path %q", errΔ1, pathΔ1);
@@ -1672,7 +1625,7 @@ public static partial void TestTruncateNonexistentFile(ж<Δtesting.T> t) {
     assertPathError(new os_test_package.testing_TжTB(t), path, err);
 }
 
-internal static Func<bool> hasNoatime = Δsync.OnceValue(bool () => {
+internal static Func<bool> hasNoatime = Δsync.OnceValue([GoFunc("init.func2")] bool () => {
     // A sloppy way to check if noatime flag is set (as all filesystems are
     // checked, not just the one we're interested in). A correct way
     // would be to use statvfs syscall and check if flags has ST_NOATIME,
@@ -1734,8 +1687,7 @@ internal static void testChtimesOmit(ж<Δtesting.T> t, bool omitAt, bool omitMt
         break;
     }}
 
-    time.Time setAtime = default; // Zero value means omit.
-    time.Time setMtime = default;
+    time.Time setAtime = default, setMtime = default; // Zero value means omit.
     if (!omitAt) {
         wantAtime = wantAtime.Add(-1 * time.Second);
         setAtime = wantAtime;
@@ -1907,50 +1859,45 @@ public static void TestChtimesToUnixZero(ж<Δtesting.T> t) {
     }
 }
 
-public static void TestFileChdir(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (wd, err) = Getwd();
-        if (err != nil) {
-            t.Fatalf("Getwd: %s", err);
-        }
-        t.Chdir("."); // Ensure wd is restored after the test.
-
-        (var fd, err) = Open(".");
-        if (err != nil) {
-            t.Fatalf("Open .: %s", err);
-        }
-        var fdʗ1 = fd;
-        defer(() => fdʗ1.Close(), ref ᒐ);
-
-        var errΔ1 = Chdir("/"); if (errΔ1 != nil) {
-            t.Fatalf("Chdir /: %s", errΔ1);
-        }
-
-        var errΔ2 = fd.Chdir(); if (errΔ2 != nil) {
-            t.Fatalf("fd.Chdir: %s", errΔ2);
-        }
-
-        (var wdNew, err) = Getwd();
-        if (err != nil) {
-            t.Fatalf("Getwd: %s", err);
-        }
-
-        (var wdInfo, err) = fd.Stat();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var newInfo, err) = Stat(wdNew);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (!SameFile(wdInfo, newInfo)) {
-            t.Fatalf("fd.Chdir failed: got %s, want %s", wdNew, wd);
-        }
+public static void TestFileChdir(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var (wd, err) = Getwd();
+    if (err != nil) {
+        t.Fatalf("Getwd: %s", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    t.Chdir("."); // Ensure wd is restored after the test.
+
+    (var fd, err) = Open(".");
+    if (err != nil) {
+        t.Fatalf("Open .: %s", err);
+    }
+    var fdʗ1 = fd;
+    defer(() => fdʗ1.Close(), ref ᒐ);
+
+    var errΔ1 = Chdir("/"); if (errΔ1 != nil) {
+        t.Fatalf("Chdir /: %s", errΔ1);
+    }
+
+    var errΔ2 = fd.Chdir(); if (errΔ2 != nil) {
+        t.Fatalf("fd.Chdir: %s", errΔ2);
+    }
+
+    (var wdNew, err) = Getwd();
+    if (err != nil) {
+        t.Fatalf("Getwd: %s", err);
+    }
+
+    (var wdInfo, err) = fd.Stat();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var newInfo, err) = Stat(wdNew);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (!SameFile(wdInfo, newInfo)) {
+        t.Fatalf("fd.Chdir failed: got %s, want %s", wdNew, wd);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string goTestFileChdirTestlogˢ => ref goTestFileChdirTestlogˢᵇ;
@@ -1966,54 +1913,49 @@ private static readonly @string chdirˢᵇ = "chdir "u8;
 // just like os.Chdir does. cmd/go's test cache relies on every working
 // directory change being recorded so that relative paths logged by later
 // Open/Stat calls can be resolved against the correct directory.
-public static void TestFileChdirTestlog(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Getenv(goTestFileChdirTestlogˢ) == "1"u8) {
-            var (fd, errΔ1) = Open(".");
-            if (errΔ1 != nil) {
-                t.Fatalf("Open .: %s", errΔ1);
-            }
-            var fdʗ1 = fd;
-            defer(() => fdʗ1.Close(), ref ᒐ);
-            var errΔ2 = Chdir(TempDir()); if (errΔ2 != nil) {
-                t.Fatalf("Chdir: %s", errΔ2);
-            }
-            var errΔ3 = fd.Chdir(); if (errΔ3 != nil) {
-                t.Fatalf("fd.Chdir: %s", errΔ3);
-            }
-            return;
+public static void TestFileChdirTestlog(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    if (Getenv(goTestFileChdirTestlogˢ) == "1"u8) {
+        var (fd, errΔ1) = Open(".");
+        if (errΔ1 != nil) {
+            t.Fatalf("Open .: %s", errΔ1);
         }
+        var fdʗ1 = fd;
+        defer(() => fdʗ1.Close(), ref ᒐ);
+        var errΔ2 = Chdir(TempDir()); if (errΔ2 != nil) {
+            t.Fatalf("Chdir: %s", errΔ2);
+        }
+        var errΔ3 = fd.Chdir(); if (errΔ3 != nil) {
+            t.Fatalf("fd.Chdir: %s", errΔ3);
+        }
+        return;
+    }
 
-        testenv.MustHaveExec(new os_test_package.testing_TжTB(t));
-        @string exe = testenv.Executable(new os_test_package.testing_TжTB(t));
-        @string logfile = filepath.Join(t.TempDir(), testlogTxtˢ);
-        var cmd = testenv.Command(new os_test_package.testing_TжTB(t), exe,
-            testRunˢ2,
-            "-test.testlogfile=" + logfile);
-        cmd = testenv.CleanCmdEnv(cmd);
-        cmd.Env = append(cmd.Env, (@string)"GO_TEST_FILE_CHDIR_TESTLOG=1");
-        var (@out, errΔ4) = cmd.CombinedOutput(); if (errΔ4 != nil) {
-            t.Fatalf("helper failed: %v\n%s", errΔ4, @out);
-        }
+    testenv.MustHaveExec(new os_test_package.testing_TжTB(t));
+    @string exe = testenv.Executable(new os_test_package.testing_TжTB(t));
+    @string logfile = filepath.Join(t.TempDir(), testlogTxtˢ);
+    var cmd = testenv.Command(new os_test_package.testing_TжTB(t), exe,
+        testRunˢ2,
+        "-test.testlogfile=" + logfile);
+    cmd = testenv.CleanCmdEnv(cmd);
+    cmd.Env = append(cmd.Env, (@string)"GO_TEST_FILE_CHDIR_TESTLOG=1");
+    var (@out, errΔ4) = cmd.CombinedOutput(); if (errΔ4 != nil) {
+        t.Fatalf("helper failed: %v\n%s", errΔ4, @out);
+    }
 
-        var (data, err) = ReadFile(logfile);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        nint chdirs = 0;
-        foreach (var (_, line) in range(strings.Split((@string)data, "\n"))) {
-            if (strings.HasPrefix(line, chdirˢ)) {
-                chdirs++;
-            }
-        }
-        if (chdirs < 2) {
-            t.Fatalf("got %d chdir testlog entries, want at least 2; testlog:\n%s", chdirs, data);
+    var (data, err) = ReadFile(logfile);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    nint chdirs = 0;
+    foreach (var (_, line) in range(strings.Split((@string)data, "\n"))) {
+        if (strings.HasPrefix(line, chdirˢ)) {
+            chdirs++;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (chdirs < 2) {
+        t.Fatalf("got %d chdir testlog entries, want at least 2; testlog:\n%s", chdirs, data);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string pwdˢ2 => ref pwdˢ2ᵇ;
@@ -2084,97 +2026,89 @@ public static void TestChdirAndGetwd(ж<Δtesting.T> t) {
 }
 
 // Test that Chdir+Getwd is program-wide.
-public static partial void TestProgWideChdir(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        const nint N = 10;
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        var hold = new channel<EmptyStruct>(0);
-        var done = new channel<EmptyStruct>(0);
+public static partial void TestProgWideChdir(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    const nint N = 10;
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    var hold = new channel<EmptyStruct>(0);
+    var done = new channel<EmptyStruct>(0);
 
-        @string d = t.TempDir();
-        t.Chdir(d);
+    @string d = t.TempDir();
+    t.Chdir(d);
 
-        // Note the deferred Wait must be called after the deferred close(done),
-        // to ensure the N goroutines have been released even if the main goroutine
-        // calls Fatalf. It must be called before the Chdir back to the original
-        // directory, and before the deferred deletion implied by TempDir,
-        // so as not to interfere while the N goroutines are still running.
-        defer(Ꮡwg.Wait, ref ᒐ);
-        defer(ᴛ1 => close(ᴛ1), done, ref ᒐ);
+    // Note the deferred Wait must be called after the deferred close(done),
+    // to ensure the N goroutines have been released even if the main goroutine
+    // calls Fatalf. It must be called before the Chdir back to the original
+    // directory, and before the deferred deletion implied by TempDir,
+    // so as not to interfere while the N goroutines are still running.
+    defer(Ꮡwg.Wait, ref ᒐ);
+    defer(ᴛ1 => close(ᴛ1), done, ref ᒐ);
 
-        for (nint i = 0; i < N; i++) {
-            Ꮡwg.Add(1);
-            var doneʗ1 = done;
-            var holdʗ1 = hold;
-            goǃ((nint iΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    // Lock half the goroutines in their own operating system
-                    // thread to exercise more scheduler possibilities.
-                    if (iΔ1 % 2 == 1) {
-                        // On Plan 9, after calling LockOSThread, the goroutines
-                        // run on different processes which don't share the working
-                        // directory. This used to be an issue because Go expects
-                        // the working directory to be program-wide.
-                        // See issue 9428.
-                        Δruntime.LockOSThread();
-                    }
-                    var doneᴛ1 = doneʗ1;
-                    var holdᴛ1 = holdʗ1;
-                    switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(holdᴛ1, ꓸꓸꓸ))) {
-                    case 0 when doneᴛ1.ꟷᐳ(out _): {
-                        return;
-                    }
-                    case 1 when holdᴛ1.ꟷᐳ(out _): {
-                        break;
-                    }}
-                    // Getwd might be wrong
-                    var (f0, errΔ1) = Stat(".");
-                    if (errΔ1 != nil) {
-                        t.Error(errΔ1);
-                        return;
-                    }
-                    (var pwd, errΔ1) = Getwd();
-                    if (errΔ1 != nil) {
-                        t.Errorf("Getwd: %v", errΔ1);
-                        return;
-                    }
-                    if (pwd != d) {
-                        t.Errorf("Getwd() = %q, want %q", pwd, d);
-                        return;
-                    }
-                    (var f1, errΔ1) = Stat(pwd);
-                    if (errΔ1 != nil) {
-                        t.Error(errΔ1);
-                        return;
-                    }
-                    if (!SameFile(f0, f1)) {
-                        t.Errorf(@"Samefile(Stat("".""), Getwd()) reports false (%s != %s)", f0.Name(), f1.Name());
-                        return;
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, i);
-        }
-        error err = default;
-        err = Chdir(d); if (err != nil) {
-            t.Fatalf("Chdir: %v", err);
-        }
-        // OS X sets TMPDIR to a symbolic link.
-        // So we resolve our working directory again before the test.
-        (d, err) = Getwd();
-        if (err != nil) {
-            t.Fatalf("Getwd: %v", err);
-        }
-        close(hold);
-        Ꮡwg.Wait();
+    for (nint i = 0; i < N; i++) {
+        Ꮡwg.Add(1);
+        var doneʗ1 = done;
+        var holdʗ1 = hold;
+        goǃ([GoFunc("TestProgWideChdir.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            // Lock half the goroutines in their own operating system
+            // thread to exercise more scheduler possibilities.
+            if (iΔ1 % 2 == 1) {
+                // On Plan 9, after calling LockOSThread, the goroutines
+                // run on different processes which don't share the working
+                // directory. This used to be an issue because Go expects
+                // the working directory to be program-wide.
+                // See issue 9428.
+                Δruntime.LockOSThread();
+            }
+            var doneᴛ1 = doneʗ1;
+            var holdᴛ1 = holdʗ1;
+            switch (select(ᐸꟷ(doneᴛ1, ꓸꓸꓸ), ᐸꟷ(holdᴛ1, ꓸꓸꓸ))) {
+            case 0 when doneᴛ1.ꟷᐳ(out _): {
+                return;
+            }
+            case 1 when holdᴛ1.ꟷᐳ(out _): {
+                break;
+            }}
+            // Getwd might be wrong
+            var (f0, errΔ1) = Stat(".");
+            if (errΔ1 != nil) {
+                t.Error(errΔ1);
+                return;
+            }
+            (var pwd, errΔ1) = Getwd();
+            if (errΔ1 != nil) {
+                t.Errorf("Getwd: %v", errΔ1);
+                return;
+            }
+            if (pwd != d) {
+                t.Errorf("Getwd() = %q, want %q", pwd, d);
+                return;
+            }
+            (var f1, errΔ1) = Stat(pwd);
+            if (errΔ1 != nil) {
+                t.Error(errΔ1);
+                return;
+            }
+            if (!SameFile(f0, f1)) {
+                var evalᴛ1 = f0.Name();
+                var evalᴛ2 = f1.Name();
+                t.Errorf(@"Samefile(Stat("".""), Getwd()) reports false (%s != %s)", evalᴛ1, evalᴛ2);
+                return;
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    error err = default;
+    err = Chdir(d); if (err != nil) {
+        t.Fatalf("Chdir: %v", err);
+    }
+    // OS X sets TMPDIR to a symbolic link.
+    // So we resolve our working directory again before the test.
+    (d, err) = Getwd();
+    if (err != nil) {
+        t.Fatalf("Getwd: %v", err);
+    }
+    close(hold);
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string dataᶜ => ref dataᶜᵇ;
@@ -2265,10 +2199,10 @@ public static void TestOpenError(ж<Δtesting.T> t) {
         "is-a-file",
         "is-a-dir/"
     ]);
-    t.Run(noRootˢ, (ж<Δtesting.T> tΔ1) => {
+    t.Run(noRootˢ, [GoFunc("TestOpenError.func1")] (ж<Δtesting.T> tΔ1) => {
         testOpenError(tΔ1, dir, false);
     });
-    t.Run(inRootˢ, (ж<Δtesting.T> tΔ2) => {
+    t.Run(inRootˢ, [GoFunc("TestOpenError.func2")] (ж<Δtesting.T> tΔ2) => {
         testOpenError(tΔ2, dir, true);
     });
 }
@@ -2282,83 +2216,78 @@ internal partial struct testOpenError_type /*dyn*/ {
     internal error error;
 }
 
-internal static void testOpenError(ж<Δtesting.T> t, @string dir, bool rooted) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-        ж<Δos.Root> r = default;
-        if (rooted) {
-            error err = default;
-            (r, err) = OpenRoot(dir);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            var rʗ1 = r;
-            defer(() => rʗ1.Close(), ref ᒐ);
+internal static void testOpenError(ж<Δtesting.T> t, @string dir, bool rooted) { GoFrame ᒐ = default; try {
+    t.Parallel();
+    ж<Δos.Root> r = default;
+    if (rooted) {
+        error err = default;
+        (r, err) = OpenRoot(dir);
+        if (err != nil) {
+            t.Fatal(err);
         }
-        foreach (var (_, tt) in range(slice<testOpenError_type>([new(
-            "no-such-file",
-            O_RDONLY,
-            syscall.ENOENT
-        ), new(
-            "is-a-dir",
-            O_WRONLY,
-            syscall.EISDIR
-        ), new(
-            "is-a-file/no-such-file",
-            O_WRONLY,
-            syscall.ENOTDIR
-        )
-        ]))) {
-            ж<Δos.File> f = default;
-            error err = default;
-            @string name = default;
-            if (rooted) {
-                name = fmt.Sprintf("Root(%q).OpenFile(%q, %d)"u8, dir, tt.path, tt.mode);
-                (f, err) = r.OpenFile(tt.path, tt.mode, 0);
-            } else {
-                @string path = filepath.Join(dir, tt.path);
-                name = fmt.Sprintf("OpenFile(%q, %d)"u8, path, tt.mode);
-                (f, err) = OpenFile(path, tt.mode, 0);
-            }
-            if (err == nil) {
-                t.Errorf("%v succeeded", name);
-                f.Close();
-                continue;
-            }
-            var (perr, ok) = err._<ж<fs.PathError>>(ᐧ);
-            if (!ok) {
-                t.Errorf("%v returns error of %T type; want *PathError", name, err);
-            }
-            if (!AreEqual(perr.Err, tt.error)) {
-                if (Δruntime.GOOS == "plan9"u8) {
-                    @string syscallErrStr = perr.Err.Error();
-                    @string expectedErrStr = strings.Replace(tt.error.Error(), fileˢ, ""u8, 1);
-                    if (!strings.HasSuffix(syscallErrStr, expectedErrStr)) {
-                        // Some Plan 9 file servers incorrectly return
-                        // EPERM or EACCES rather than EISDIR when a directory is
-                        // opened for write.
-                        if (AreEqual(tt.error, syscall.EISDIR) && (strings.HasSuffix(syscallErrStr, syscall.EPERM.Error()) || strings.HasSuffix(syscallErrStr, syscall.EACCES.Error()))) {
-                            continue;
-                        }
-                        t.Errorf("%v = _, %q; want suffix %q", name, syscallErrStr, expectedErrStr);
-                    }
-                    continue;
-                }
-                if (Δruntime.GOOS == "dragonfly"u8) {
-                    // DragonFly incorrectly returns EACCES rather
-                    // EISDIR when a directory is opened for write.
-                    if (AreEqual(tt.error, syscall.EISDIR) && AreEqual(perr.Err, syscall.EACCES)) {
+        var rʗ1 = r;
+        defer(() => rʗ1.Close(), ref ᒐ);
+    }
+    foreach (var (_, tt) in range(slice<testOpenError_type>([new(
+        "no-such-file",
+        O_RDONLY,
+        syscall.ENOENT
+    ), new(
+        "is-a-dir",
+        O_WRONLY,
+        syscall.EISDIR
+    ), new(
+        "is-a-file/no-such-file",
+        O_WRONLY,
+        syscall.ENOTDIR
+    )
+    ]))) {
+        ж<Δos.File> f = default;
+        error err = default;
+        @string name = default;
+        if (rooted) {
+            name = fmt.Sprintf("Root(%q).OpenFile(%q, %d)"u8, dir, tt.path, tt.mode);
+            (f, err) = r.OpenFile(tt.path, tt.mode, 0);
+        } else {
+            @string path = filepath.Join(dir, tt.path);
+            name = fmt.Sprintf("OpenFile(%q, %d)"u8, path, tt.mode);
+            (f, err) = OpenFile(path, tt.mode, 0);
+        }
+        if (err == nil) {
+            t.Errorf("%v succeeded", name);
+            f.Close();
+            continue;
+        }
+        var (perr, ok) = err._<ж<fs.PathError>>(ᐧ);
+        if (!ok) {
+            t.Errorf("%v returns error of %T type; want *PathError", name, err);
+        }
+        if (!AreEqual(perr.Err, tt.error)) {
+            if (Δruntime.GOOS == "plan9"u8) {
+                @string syscallErrStr = perr.Err.Error();
+                @string expectedErrStr = strings.Replace(tt.error.Error(), fileˢ, ""u8, 1);
+                if (!strings.HasSuffix(syscallErrStr, expectedErrStr)) {
+                    // Some Plan 9 file servers incorrectly return
+                    // EPERM or EACCES rather than EISDIR when a directory is
+                    // opened for write.
+                    if (AreEqual(tt.error, syscall.EISDIR) && (strings.HasSuffix(syscallErrStr, syscall.EPERM.Error()) || strings.HasSuffix(syscallErrStr, syscall.EACCES.Error()))) {
                         continue;
                     }
+                    t.Errorf("%v = _, %q; want suffix %q", name, syscallErrStr, expectedErrStr);
                 }
-                t.Errorf("%v = _, %q; want %q", name, perr.Err.Error(), tt.error.Error());
+                continue;
             }
+            if (Δruntime.GOOS == "dragonfly"u8) {
+                // DragonFly incorrectly returns EACCES rather
+                // EISDIR when a directory is opened for write.
+                if (AreEqual(tt.error, syscall.EISDIR) && AreEqual(perr.Err, syscall.EACCES)) {
+                    continue;
+                }
+            }
+            t.Errorf("%v = _, %q; want %q", name, perr.Err.Error(), tt.error.Error());
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object openSucceededˢ = (@string)@"Open("""") succeeded"u8;
@@ -2376,58 +2305,53 @@ internal static ref readonly @string hostnameˢ => ref hostnameˢᵇ;
 private static readonly @string hostnameˢᵇ = "hostname"u8;
 internal static readonly object skippingTestTestRequiresˢ = (@string)"skipping test; test requires hostname but it does not exist"u8;
 
-internal static @string runBinHostname(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Run /bin/hostname and collect output.
-        var (r, w, err) = Pipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-
-        (var path, err) = exec.LookPath(hostnameˢ);
-        if (err != nil) {
-            if (errors.Is(err, exec.ErrNotFound)) {
-                t.Skip(skippingTestTestRequiresˢ);
-            }
-            t.Fatal(err);
-        }
-
-        var argv = slice<@string>(["hostname"]);
-        if (Δruntime.GOOS == "aix"u8) {
-            argv = ["hostname", "-s"];
-        }
-        (var p, err) = StartProcess(path, argv, Ꮡ(new ProcAttr(Files: [default, w, Stderr])));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        w.Close();
-
-        ref var b = ref heap(new strings.Builder(), out var Ꮡb);
-        Δio.Copy(new os_test_package.strings_BuilderжWriter(Ꮡb), new os_test_package.os_FileжReader(r));
-        (_, err) = p.Wait();
-        if (err != nil) {
-            t.Fatalf("run hostname Wait: %v", err);
-        }
-        err = p.Kill();
-        if (err == nil) {
-            t.Errorf("expected an error from Kill running 'hostname'");
-        }
-        @string output = b.String();
-        nint n = len(output); if (n > 0 && output[n - 1] == '\n') {
-            output = output.slice(0, n - 1);
-        }
-        if (output == ""u8) {
-            t.Fatalf("/bin/hostname produced no output");
-        }
-
-        return output;
+internal static @string runBinHostname(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // Run /bin/hostname and collect output.
+    var (r, w, err) = Pipe();
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+
+    (var path, err) = exec.LookPath(hostnameˢ);
+    if (err != nil) {
+        if (errors.Is(err, exec.ErrNotFound)) {
+            t.Skip(skippingTestTestRequiresˢ);
+        }
+        t.Fatal(err);
+    }
+
+    var argv = slice<@string>(["hostname"]);
+    if (Δruntime.GOOS == "aix"u8) {
+        argv = ["hostname", "-s"];
+    }
+    (var p, err) = StartProcess(path, argv, Ꮡ(new ProcAttr(Files: [default, w, Stderr])));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    w.Close();
+
+    ref var b = ref heap(new strings.Builder(), out var Ꮡb);
+    Δio.Copy(new os_test_package.strings_BuilderжWriter(Ꮡb), new os_test_package.os_FileжReader(r));
+    (_, err) = p.Wait();
+    if (err != nil) {
+        t.Fatalf("run hostname Wait: %v", err);
+    }
+    err = p.Kill();
+    if (err == nil) {
+        t.Errorf("expected an error from Kill running 'hostname'");
+    }
+    @string output = b.String();
+    nint n = len(output); if (n > 0 && output[n - 1] == '\n') {
+        output = output.slice(0, n - 1);
+    }
+    if (output == ""u8) {
+        t.Fatalf("/bin/hostname produced no output");
+    }
+
+    return output;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static void testWindowsHostname(ж<Δtesting.T> t, @string hostname) {
     var cmd = testenv.Command(new os_test_package.testing_TжTB(t), hostnameˢ);
@@ -2623,28 +2547,24 @@ public static partial void TestWriteAtConcurrent(ж<Δtesting.T> t) {
     foreach (var i in range(10)) {
         Ꮡwg.Add(1);
         var fʗ1 = f;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var (n, errΔ1) = fʗ1.WriteAt(slice<byte>(strconv.Itoa(i)), (int64)i);
-                if (errΔ1 != nil || n != 1) {
-                    t.Errorf("WriteAt %d: %d, %v", i, n, errΔ1);
-                }
-                (n, errΔ1) = Δio.WriteString(new Δos.FileжWriter(fʗ1), "!"); // test that WriteAt doesn't change the file offset
-                if (errΔ1 != nil || n != 1) {
-                    t.Error(errΔ1);
-                }
+        goǃ([GoFunc("TestWriteAtConcurrent.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var (n, errΔ1) = fʗ1.WriteAt(slice<byte>(strconv.Itoa(i)), (int64)i);
+            if (errΔ1 != nil || n != 1) {
+                t.Errorf("WriteAt %d: %d, %v", i, n, errΔ1);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            (n, errΔ1) = Δio.WriteString(new Δos.FileжWriter(fʗ1), "!"); // test that WriteAt doesn't change the file offset
+            if (errΔ1 != nil || n != 1) {
+                t.Error(errΔ1);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 
     var (got, err) = ReadFile(f.Name());
     if (err != nil) {
-        t.Fatalf("ReadFile %s: %v", f.Name(), err);
+        var evalᴛ1 = f.Name();
+        t.Fatalf("ReadFile %s: %v", evalᴛ1, err);
     }
     @string want = "0123456789!!!!!!!!!!";
     if (((sstring)got) != want) {
@@ -2675,25 +2595,20 @@ internal static ref readonly @string writeAtInAppendModeTxtˢ => ref writeAtInAp
 private static readonly @string writeAtInAppendModeTxtˢᵇ = "write_at_in_append_mode.txt"u8;
 
 // Verify that WriteAt doesn't work in append mode.
-public static void TestWriteAtInAppendMode(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Chdir(t.TempDir());
-        var (f, err) = OpenFile(writeAtInAppendModeTxtˢ, (nint)(O_APPEND | O_CREATE), 438);
-        if (err != nil) {
-            t.Fatalf("OpenFile: %v", err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (_, err) = f.WriteAt(slice<byte>(""u8), 1);
-        if (!AreEqual(err, os_internal_test_package.ErrWriteAtInAppendMode)) {
-            t.Fatalf("f.WriteAt returned %v, expected %v", err, os_internal_test_package.ErrWriteAtInAppendMode);
-        }
+public static void TestWriteAtInAppendMode(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Chdir(t.TempDir());
+    var (f, err) = OpenFile(writeAtInAppendModeTxtˢ, (nint)(O_APPEND | O_CREATE), 438);
+    if (err != nil) {
+        t.Fatalf("OpenFile: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (_, err) = f.WriteAt(slice<byte>(""u8), 1);
+    if (!AreEqual(err, os_internal_test_package.ErrWriteAtInAppendMode)) {
+        t.Fatalf("f.WriteAt returned %v, expected %v", err, os_internal_test_package.ErrWriteAtInAppendMode);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static @string writeFile(ж<Δtesting.T> t, ж<Δos.Root> r, @string fname, nint flag, @string text) {
     t.Helper();
@@ -2737,7 +2652,7 @@ internal static ref readonly @string fᶜ => ref fᶜᵇ;
 private static readonly @string fᶜᵇ = "append.txt"u8;
 
 public static void TestAppend(ж<Δtesting.T> t) {
-    testMaybeRooted(t, (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => {
+    testMaybeRooted(t, [GoFunc("TestAppend.func1")] (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => {
         @string f = fᶜ;
         @string s = writeFile(tΔ1, r, f, (nint)((nint)(nint)(O_CREATE | O_TRUNC) | O_RDWR), newˢ);
         if (s != "new"u8) {
@@ -2796,7 +2711,7 @@ public static void TestFilePermissions(ж<Δtesting.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestFilePermissions.func1")] (ж<Δtesting.T> tΔ1) => {
             var exprᴛ1 = Δruntime.GOOS;
             switch (ᐧ) {
             case {} when exprᴛ1 == "windows"u8: {
@@ -2810,7 +2725,7 @@ public static void TestFilePermissions(ж<Δtesting.T> t) {
                 break;
             }}
             var testʗ2 = testʗ1;
-            testMaybeRooted(tΔ1, (ж<Δtesting.T> tΔ2, ж<Δos.Root> r) => {
+            testMaybeRooted(tΔ1, [GoFunc("TestFilePermissions.func1.1")] (ж<Δtesting.T> tΔ2, ж<Δos.Root> r) => {
                 @string filename = filenameᶜ;
                 ж<Δos.File> f = default;
                 error err = default;
@@ -2872,7 +2787,7 @@ private static readonly @string linkᶜᵇ = "link"u8;
 
 public static void TestOpenFileCreateExclDanglingSymlink(ж<Δtesting.T> t) {
     testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
-    testMaybeRooted(t, (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => {
+    testMaybeRooted(t, [GoFunc("TestOpenFileCreateExclDanglingSymlink.func1")] (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => {
         @string link = linkᶜ;
         {
             var errΔ1 = Symlink(doesNotExistˢ, link); if (errΔ1 != nil) {
@@ -2920,72 +2835,67 @@ public static void TestFileRDWRFlags(ж<Δtesting.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestFileRDWRFlags.func1")] (ж<Δtesting.T> tΔ1) => {
             var testʗ2 = testʗ1;
-            testMaybeRooted(tΔ1, (ж<Δtesting.T> tΔ2, ж<Δos.Root> r) => {
-                GoFrame ᒐ = default;
-                try {
-                    @string filename = filenameᶜ1;
-                    var content = slice<byte>("content"u8);
-                    {
-                        var errΔ1 = WriteFile(filename, content, 438); if (errΔ1 != nil) {
-                            tΔ2.Fatal(errΔ1);
-                        }
-                    }
-                    ж<Δos.File> f = default;
-                    error err = default;
-                    if (r == nil) {
-                        (f, err) = OpenFile(filename, testʗ2.flag, 0);
-                    } else {
-                        (f, err) = r.OpenFile(filename, testʗ2.flag, 0);
-                    }
-                    if (err != nil) {
-                        tΔ2.Fatal(err);
-                    }
-                    var fʗ1 = f;
-                    defer(() => fʗ1.Close(), ref ᒐ);
-                    (var got, err) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
-                    if (testʗ2.flag == O_WRONLY) {
-                        if (err == nil) {
-                            tΔ2.Errorf("read file: %q, %v; want error", got, err);
-                        }
-                    } else {
-                        if (err != nil || !bytes.Equal(got, content)) {
-                            tΔ2.Errorf("read file: %q, %v; want %q, <nil>", got, err, content);
-                        }
-                    }
-                    {
-                        var (_, errΔ1) = f.Seek(0, 0); if (errΔ1 != nil) {
-                            tΔ2.Fatalf("f.Seek: %v", errΔ1);
-                        }
-                    }
-                    var newcontent = slice<byte>("CONTENT"u8);
-                    (_, err) = f.Write(newcontent);
-                    if (testʗ2.flag == O_RDONLY) {
-                        if (err == nil) {
-                            tΔ2.Errorf("write file: succeeded, want error");
-                        }
-                    } else {
-                        if (err != nil) {
-                            tΔ2.Errorf("write file: %v, want success", err);
-                        }
-                    }
-                    f.Close();
-                    (got, err) = ReadFile(filename);
-                    if (err != nil) {
-                        tΔ2.Fatal(err);
-                    }
-                    var want = content;
-                    if (testʗ2.flag != O_RDONLY) {
-                        want = newcontent;
-                    }
-                    if (!bytes.Equal(got, want)) {
-                        tΔ2.Fatalf("after write, file contains %q, want %q", got, want);
+            testMaybeRooted(tΔ1, [GoFunc("TestFileRDWRFlags.func1.1")] (ж<Δtesting.T> tΔ2, ж<Δos.Root> r) => { GoFrame ᒐ = default; try {
+                @string filename = filenameᶜ1;
+                var content = slice<byte>("content"u8);
+                {
+                    var errΔ1 = WriteFile(filename, content, 438); if (errΔ1 != nil) {
+                        tΔ2.Fatal(errΔ1);
                     }
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+                ж<Δos.File> f = default;
+                error err = default;
+                if (r == nil) {
+                    (f, err) = OpenFile(filename, testʗ2.flag, 0);
+                } else {
+                    (f, err) = r.OpenFile(filename, testʗ2.flag, 0);
+                }
+                if (err != nil) {
+                    tΔ2.Fatal(err);
+                }
+                var fʗ1 = f;
+                defer(() => fʗ1.Close(), ref ᒐ);
+                (var got, err) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
+                if (testʗ2.flag == O_WRONLY) {
+                    if (err == nil) {
+                        tΔ2.Errorf("read file: %q, %v; want error", got, err);
+                    }
+                } else {
+                    if (err != nil || !bytes.Equal(got, content)) {
+                        tΔ2.Errorf("read file: %q, %v; want %q, <nil>", got, err, content);
+                    }
+                }
+                {
+                    var (_, errΔ1) = f.Seek(0, 0); if (errΔ1 != nil) {
+                        tΔ2.Fatalf("f.Seek: %v", errΔ1);
+                    }
+                }
+                var newcontent = slice<byte>("CONTENT"u8);
+                (_, err) = f.Write(newcontent);
+                if (testʗ2.flag == O_RDONLY) {
+                    if (err == nil) {
+                        tΔ2.Errorf("write file: succeeded, want error");
+                    }
+                } else {
+                    if (err != nil) {
+                        tΔ2.Errorf("write file: %v, want success", err);
+                    }
+                }
+                f.Close();
+                (got, err) = ReadFile(filename);
+                if (err != nil) {
+                    tΔ2.Fatal(err);
+                }
+                var want = content;
+                if (testʗ2.flag != O_RDONLY) {
+                    want = newcontent;
+                }
+                if (!bytes.Equal(got, want)) {
+                    tΔ2.Fatalf("after write, file contains %q, want %q", got, want);
+                }
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         });
     }
 }
@@ -3079,31 +2989,26 @@ private static readonly @string fStatˢᵇ = "f.Stat"u8;
 internal static ref readonly @string statˢ => ref statˢᵇ;
 private static readonly @string statˢᵇ = "Stat"u8;
 
-internal static void testDevNullFile(ж<Δtesting.T> t, @string devNullName) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = Open(devNullName);
-        if (err != nil) {
-            t.Fatalf("Open(%s): %v", devNullName, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (var fi, err) = f.Stat();
-        if (err != nil) {
-            t.Fatalf("Stat(%s): %v", devNullName, err);
-        }
-        testDevNullFileInfo(t, fStatˢ, devNullName, fi);
-
-        (fi, err) = Stat(devNullName);
-        if (err != nil) {
-            t.Fatalf("Stat(%s): %v", devNullName, err);
-        }
-        testDevNullFileInfo(t, statˢ, devNullName, fi);
+internal static void testDevNullFile(ж<Δtesting.T> t, @string devNullName) { GoFrame ᒐ = default; try {
+    var (f, err) = Open(devNullName);
+    if (err != nil) {
+        t.Fatalf("Open(%s): %v", devNullName, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (var fi, err) = f.Stat();
+    if (err != nil) {
+        t.Fatalf("Stat(%s): %v", devNullName, err);
+    }
+    testDevNullFileInfo(t, fStatˢ, devNullName, fi);
+
+    (fi, err) = Stat(devNullName);
+    if (err != nil) {
+        t.Fatalf("Stat(%s): %v", devNullName, err);
+    }
+    testDevNullFileInfo(t, statˢ, devNullName, fi);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string nulˢ => ref nulˢᵇ;
@@ -3240,61 +3145,56 @@ internal static ref readonly @string targetˢ => ref targetˢᵇ;
 private static readonly @string targetˢᵇ = "target"u8;
 internal static readonly object statDoesnTFollowRelativeˢ = (@string)"Stat doesn't follow relative symlink"u8;
 
-public static void TestStatRelativeSymlink(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
-        t.Parallel();
+public static void TestStatRelativeSymlink(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
+    t.Parallel();
 
-        @string tmpdir = t.TempDir();
-        @string target = filepath.Join(tmpdir, targetˢ);
-        var (f, err) = Create(target);
+    @string tmpdir = t.TempDir();
+    @string target = filepath.Join(tmpdir, targetˢ);
+    var (f, err) = Create(target);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (var st, err) = f.Stat();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    @string link = filepath.Join(tmpdir, linkˢ);
+    err = Symlink(filepath.Base(target), link);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    (var st1, err) = Stat(link);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    if (!SameFile(st, st1)) {
+        t.Error(statDoesnTFollowRelativeˢ);
+    }
+
+    if (Δruntime.GOOS == "windows"u8) {
+        Remove(link);
+        err = Symlink(target.slice(len(filepath.VolumeName(target))), link);
         if (err != nil) {
             t.Fatal(err);
         }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
 
-        (var st, err) = f.Stat();
-        if (err != nil) {
-            t.Fatal(err);
+        var (st1Δ1, errΔ1) = Stat(link);
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
         }
 
-        @string link = filepath.Join(tmpdir, linkˢ);
-        err = Symlink(filepath.Base(target), link);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        (var st1, err) = Stat(link);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        if (!SameFile(st, st1)) {
+        if (!SameFile(st, st1Δ1)) {
             t.Error(statDoesnTFollowRelativeˢ);
         }
-
-        if (Δruntime.GOOS == "windows"u8) {
-            Remove(link);
-            err = Symlink(target.slice(len(filepath.VolumeName(target))), link);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-
-            var (st1Δ1, errΔ1) = Stat(link);
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-
-            if (!SameFile(st, st1Δ1)) {
-                t.Error(statDoesnTFollowRelativeˢ);
-            }
-        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestReadAtEOF(ж<Δtesting.T> t) {
     t.Parallel();
@@ -3328,7 +3228,7 @@ public static void TestLongPath(ж<Δtesting.T> t) {
         tmpdir += "/dir3456789"u8;
     }
     foreach (var (_, sz) in range(sizes)) {
-        t.Run(fmt.Sprintf("length=%d"u8, sz), (ж<Δtesting.T> tΔ1) => {
+        t.Run(fmt.Sprintf("length=%d"u8, sz), [GoFunc("TestLongPath.func1")] (ж<Δtesting.T> tΔ1) => {
             var namesᴷ = new stackAppend<@string>();
             @string sizedTempDir = tmpdir.slice(0, sz - 1) + "x"; // Ensure it does not end with a slash.
 
@@ -3397,48 +3297,45 @@ public static void TestLongPath(ж<Δtesting.T> t) {
     }
 }
 
-internal static void testKillProcess(ж<Δtesting.T> t, Action<ж<Δos.Process>> processKiller) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+internal static void testKillProcess(ж<Δtesting.T> t, Action<ж<Δos.Process>> processKiller) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        // Re-exec the test binary to start a process that hangs until stdin is closed.
-        var cmd = testenv.Command(new os_test_package.testing_TжTB(t), testenv.Executable(new os_test_package.testing_TжTB(t)));
-        cmd.Env = append(cmd.Environ(), (@string)"GO_OS_TEST_DRAIN_STDIN=1");
-        var (stdout, err) = cmd.StdoutPipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var stdin, err) = cmd.StdinPipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        err = cmd.Start();
-        if (err != nil) {
-            t.Fatalf("Failed to start test process: %v", err);
-        }
-
-        var cmdʗ1 = cmd;
-        var stdinʗ1 = stdin;
-        defer(() => {
-            var errΔ1 = cmdʗ1.Wait(); if (errΔ1 == nil) {
-                t.Errorf("Test process succeeded, but expected to fail");
-            }
-            stdinʗ1.Close(); // Keep stdin alive until the process has finished dying.
-        }, ref ᒐ);
-
-        // Wait for the process to be started.
-        // (It will close its stdout when it reaches TestMain.)
-        Δio.Copy(Δio.Discard, stdout);
-
-        processKiller(cmd.Process);
+    // Re-exec the test binary to start a process that hangs until stdin is closed.
+    var evalᴛ1 = testenv.Executable(new os_test_package.testing_TжTB(t));
+    var cmd = testenv.Command(new os_test_package.testing_TжTB(t), evalᴛ1);
+    var evalᴛ2 = cmd.Environ();
+    cmd.Env = append(evalᴛ2, (@string)"GO_OS_TEST_DRAIN_STDIN=1");
+    var (stdout, err) = cmd.StdoutPipe();
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (var stdin, err) = cmd.StdinPipe();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    err = cmd.Start();
+    if (err != nil) {
+        t.Fatalf("Failed to start test process: %v", err);
+    }
+
+    var cmdʗ1 = cmd;
+    var stdinʗ1 = stdin;
+    defer([GoFunc("testKillProcess.func1")] () => {
+        var errΔ1 = cmdʗ1.Wait(); if (errΔ1 == nil) {
+            t.Errorf("Test process succeeded, but expected to fail");
+        }
+        stdinʗ1.Close(); // Keep stdin alive until the process has finished dying.
+    }, ref ᒐ);
+
+    // Wait for the process to be started.
+    // (It will close its stdout when it reaches TestMain.)
+    Δio.Copy(Δio.Discard, stdout);
+
+    processKiller(cmd.Process);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestKillStartProcess(ж<Δtesting.T> t) {
-    testKillProcess(t, (ж<Δos.Process> p) => {
+    testKillProcess(t, [GoFunc("TestKillStartProcess.func1")] (ж<Δos.Process> p) => {
         var err = p.Kill();
         if (err != nil) {
             t.Fatalf("Failed to kill test process: %v", err);
@@ -3480,7 +3377,7 @@ public static void TestGetppid(ж<Δtesting.T> t) {
 }
 
 public static void TestKillFindProcess(ж<Δtesting.T> t) {
-    testKillProcess(t, (ж<Δos.Process> p) => {
+    testKillProcess(t, [GoFunc("TestKillFindProcess.func1")] (ж<Δos.Process> p) => {
         var (p2, err) = FindProcess(p.Pid);
         if (err != nil) {
             t.Fatalf("Failed to find test process: %v", err);
@@ -3496,50 +3393,50 @@ partial struct nilFileMethodTestsᴛ1 /*dyn*/ {
     internal @string name;
     internal Func<ж<Δos.File>, error> f;
 }
-internal static slice<nilFileMethodTestsᴛ1> nilFileMethodTests = [
-    new("Chdir", (ж<Δos.File> f) => f.Chdir()),
-    new("Close", (ж<Δos.File> f) => f.Close()),
-    new("Chmod", (ж<Δos.File> f) => f.Chmod(0)),
-    new("Chown", (ж<Δos.File> f) => f.Chown(0, 0)),
-    new("Read", (ж<Δos.File> f) => {
+internal static slice<nilFileMethodTestsᴛ1> nilFileMethodTests = new nilFileMethodTestsᴛ1[]{
+    new("Chdir", [GoFunc("init.func3")] (ж<Δos.File> f) => f.Chdir()),
+    new("Close", [GoFunc("init.func4")] (ж<Δos.File> f) => f.Close()),
+    new("Chmod", [GoFunc("init.func5")] (ж<Δos.File> f) => f.Chmod(0)),
+    new("Chown", [GoFunc("init.func6")] (ж<Δos.File> f) => f.Chown(0, 0)),
+    new("Read", [GoFunc("init.func7")] (ж<Δos.File> f) => {
         var (_, err) = f.Read(new slice<byte>(0));
         return err;
     }),
-    new("ReadAt", (ж<Δos.File> f) => {
+    new("ReadAt", [GoFunc("init.func8")] (ж<Δos.File> f) => {
         var (_, err) = f.ReadAt(new slice<byte>(0), 0);
         return err;
     }),
-    new("Readdir", (ж<Δos.File> f) => {
+    new("Readdir", [GoFunc("init.func9")] (ж<Δos.File> f) => {
         var (_, err) = f.Readdir(1);
         return err;
     }),
-    new("Readdirnames", (ж<Δos.File> f) => {
+    new("Readdirnames", [GoFunc("init.func10")] (ж<Δos.File> f) => {
         var (_, err) = f.Readdirnames(1);
         return err;
     }),
-    new("Seek", (ж<Δos.File> f) => {
+    new("Seek", [GoFunc("init.func11")] (ж<Δos.File> f) => {
         var (_, err) = f.Seek(0, Δio.SeekStart);
         return err;
     }),
-    new("Stat", (ж<Δos.File> f) => {
+    new("Stat", [GoFunc("init.func12")] (ж<Δos.File> f) => {
         var (_, err) = f.Stat();
         return err;
     }),
-    new("Sync", (ж<Δos.File> f) => f.Sync()),
-    new("Truncate", (ж<Δos.File> f) => f.Truncate(0)),
-    new("Write", (ж<Δos.File> f) => {
+    new("Sync", [GoFunc("init.func13")] (ж<Δos.File> f) => f.Sync()),
+    new("Truncate", [GoFunc("init.func14")] (ж<Δos.File> f) => f.Truncate(0)),
+    new("Write", [GoFunc("init.func15")] (ж<Δos.File> f) => {
         var (_, err) = f.Write(new slice<byte>(0));
         return err;
     }),
-    new("WriteAt", (ж<Δos.File> f) => {
+    new("WriteAt", [GoFunc("init.func16")] (ж<Δos.File> f) => {
         var (_, err) = f.WriteAt(new slice<byte>(0), 0);
         return err;
     }),
-    new("WriteString", (ж<Δos.File> f) => {
+    new("WriteString", [GoFunc("init.func17")] (ж<Δos.File> f) => {
         var (_, err) = f.WriteString("");
         return err;
     })
-];
+}.slice();
 
 // Test that all File methods give ErrInvalid if the receiver is nil.
 public static void TestNilFileMethods(ж<Δtesting.T> t) {
@@ -3573,49 +3470,39 @@ internal static readonly object skippingOnWindowsˢ = (@string)"skipping on wind
 
 // Test that simultaneous RemoveAll do not report an error.
 // As long as it gets removed, we should be happy.
-public static partial void TestRemoveAllRace(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOOS == "windows"u8) {
-            // Windows has very strict rules about things like
-            // removing directories while someone else has
-            // them open. The racing doesn't work out nicely
-            // like it does on Unix.
-            t.Skip(skippingOnWindowsˢ);
-        }
-        if (Δruntime.GOOS == "dragonfly"u8) {
-            testenv.SkipFlaky(new os_test_package.testing_TжTB(t), 52301);
-        }
-
-        nint n = Δruntime.GOMAXPROCS(16);
-        defer(Δruntime.GOMAXPROCS, n, ref ᒐ);
-        @string root = t.TempDir();
-        mkdirTree(t, root, 1, 6);
-        var hold = new channel<EmptyStruct>(0);
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        for (nint i = 0; i < 4; i++) {
-            Ꮡwg.Add(1);
-            var holdʗ1 = hold;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    ᐸꟷ(holdʗ1);
-                    var err = RemoveAll(root);
-                    if (err != nil) {
-                        t.Errorf("unexpected error: %T, %q", err, err);
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
-        close(hold); // let workers race to remove root
-        Ꮡwg.Wait();
+public static partial void TestRemoveAllRace(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOOS == "windows"u8) {
+        // Windows has very strict rules about things like
+        // removing directories while someone else has
+        // them open. The racing doesn't work out nicely
+        // like it does on Unix.
+        t.Skip(skippingOnWindowsˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (Δruntime.GOOS == "dragonfly"u8) {
+        testenv.SkipFlaky(new os_test_package.testing_TжTB(t), 52301);
+    }
+
+    nint n = Δruntime.GOMAXPROCS(16);
+    defer(Δruntime.GOMAXPROCS, n, ref ᒐ);
+    @string root = t.TempDir();
+    mkdirTree(t, root, 1, 6);
+    var hold = new channel<EmptyStruct>(0);
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    for (nint i = 0; i < 4; i++) {
+        Ꮡwg.Add(1);
+        var holdʗ1 = hold;
+        goǃ([GoFunc("TestRemoveAllRace.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ᐸꟷ(holdʗ1);
+            var err = RemoveAll(root);
+            if (err != nil) {
+                t.Errorf("unexpected error: %T, %q", err, err);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+    close(hold); // let workers race to remove root
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingOnAixIssue70131ˢ = (@string)"skipping on aix; issue 70131"u8;
@@ -3626,108 +3513,103 @@ internal static readonly object skippingOnJsNoSupportForˢ = (@string)"skipping 
 internal static readonly object skippingOnWasip1Noˢ = (@string)"skipping on wasip1; no support for os.Pipe"u8;
 
 // Test that reading from a pipe doesn't use up a thread.
-public static partial void TestPipeThreads(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "aix"u8: {
-            t.Skip(skippingOnAixIssue70131ˢ);
-            break;
-        }
-        case {} when exprᴛ1 == "illumos"u8 || exprᴛ1 == "solaris"u8: {
-            t.Skip(skippingOnSolarisAndˢ);
-            break;
-        }
-        case {} when exprᴛ1 == "windows"u8: {
-            t.Skip(skippingOnWindowsIssueˢ);
-            break;
-        }
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skip(skippingOnPlan9DoesNotˢ);
-            break;
-        }
-        case {} when exprᴛ1 == "js"u8: {
-            t.Skip(skippingOnJsNoSupportForˢ);
-            break;
-        }
-        case {} when exprᴛ1 == "wasip1"u8: {
-            t.Skip(skippingOnWasip1Noˢ);
-            break;
-        }}
-
-        nint threads = 100;
-
-        var r = new slice<ж<Δos.File>>(threads);
-        var w = new slice<ж<Δos.File>>(threads);
-        for (nint i = 0; i < threads; i++) {
-            var (rp, wp, err) = Pipe();
-            if (err != nil) {
-                for (nint j = 0; j < i; j++) {
-                    r[j].Close();
-                    w[j].Close();
-                }
-                t.Fatal(err);
-            }
-            r[i] = rp;
-            w[i] = wp;
-        }
-
-        defer(debug.SetMaxThreads, debug.SetMaxThreads(threads / 2), ref ᒐ);
-
-        var creading = new channel<bool>(threads);
-        var cdone = new channel<bool>(threads);
-        for (nint i = 0; i < threads; i++) {
-            var cdoneʗ1 = cdone;
-            var creadingʗ1 = creading;
-            var rʗ1 = r;
-            goǃ((nint iΔ1) => {
-                ref var b = ref heap(new array<byte>(1), out var Ꮡb);
-                creadingʗ1.ᐸꟷ(true);
-                {
-                    var (_, err) = rʗ1[iΔ1].Read(b[..]); if (err != nil) {
-                        t.Error(err);
-                    }
-                }
-                {
-                    var err = rʗ1[iΔ1].Close(); if (err != nil) {
-                        t.Error(err);
-                    }
-                }
-                cdoneʗ1.ᐸꟷ(true);
-            }, i);
-        }
-
-        for (nint i = 0; i < threads; i++) {
-            ᐸꟷ(creading);
-        }
-
-        // If we are still alive, it means that the 100 goroutines did
-        // not require 100 threads.
-
-        for (nint i = 0; i < threads; i++) {
-            {
-                var (_, err) = w[i].Write([0]); if (err != nil) {
-                    t.Error(err);
-                }
-            }
-            {
-                var err = w[i].Close(); if (err != nil) {
-                    t.Error(err);
-                }
-            }
-            ᐸꟷ(cdone);
-        }
+public static partial void TestPipeThreads(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "aix"u8: {
+        t.Skip(skippingOnAixIssue70131ˢ);
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case {} when exprᴛ1 == "illumos"u8 || exprᴛ1 == "solaris"u8: {
+        t.Skip(skippingOnSolarisAndˢ);
+        break;
+    }
+    case {} when exprᴛ1 == "windows"u8: {
+        t.Skip(skippingOnWindowsIssueˢ);
+        break;
+    }
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skip(skippingOnPlan9DoesNotˢ);
+        break;
+    }
+    case {} when exprᴛ1 == "js"u8: {
+        t.Skip(skippingOnJsNoSupportForˢ);
+        break;
+    }
+    case {} when exprᴛ1 == "wasip1"u8: {
+        t.Skip(skippingOnWasip1Noˢ);
+        break;
+    }}
+
+    nint threads = 100;
+
+    var r = new slice<ж<Δos.File>>(threads);
+    var w = new slice<ж<Δos.File>>(threads);
+    for (nint i = 0; i < threads; i++) {
+        var (rp, wp, err) = Pipe();
+        if (err != nil) {
+            for (nint j = 0; j < i; j++) {
+                r[j].Close();
+                w[j].Close();
+            }
+            t.Fatal(err);
+        }
+        r[i] = rp;
+        w[i] = wp;
+    }
+
+    defer(debug.SetMaxThreads, debug.SetMaxThreads(threads / 2), ref ᒐ);
+
+    var creading = new channel<bool>(threads);
+    var cdone = new channel<bool>(threads);
+    for (nint i = 0; i < threads; i++) {
+        var cdoneʗ1 = cdone;
+        var creadingʗ1 = creading;
+        var rʗ1 = r;
+        goǃ([GoFunc("TestPipeThreads.func1")] (nint iΔ1) => {
+            ref var b = ref heap(new array<byte>(1), out var Ꮡb);
+            creadingʗ1.ᐸꟷ(true);
+            {
+                var (_, err) = rʗ1[iΔ1].Read(b[..]); if (err != nil) {
+                    t.Error(err);
+                }
+            }
+            {
+                var err = rʗ1[iΔ1].Close(); if (err != nil) {
+                    t.Error(err);
+                }
+            }
+            cdoneʗ1.ᐸꟷ(true);
+        }, i);
+    }
+
+    for (nint i = 0; i < threads; i++) {
+        ᐸꟷ(creading);
+    }
+
+    // If we are still alive, it means that the 100 goroutines did
+    // not require 100 threads.
+
+    for (nint i = 0; i < threads; i++) {
+        {
+            var (_, err) = w[i].Write([0]); if (err != nil) {
+                t.Error(err);
+            }
+        }
+        {
+            var err = w[i].Close(); if (err != nil) {
+                t.Error(err);
+            }
+        }
+        ᐸꟷ(cdone);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object secondCloseDidNotFailˢ = (@string)"second Close did not fail"u8;
 
 internal static Action<ж<Δtesting.T>> testDoubleCloseError(@string path) {
-    return (ж<Δtesting.T> t) => {
+    return [GoFunc("testDoubleCloseError.func1")] (ж<Δtesting.T> t) => {
         t.Parallel();
 
         var (@file, err) = Open(path);
@@ -4007,25 +3889,20 @@ private static readonly @string rootOpenFileˢᵇ = "RootOpenFile"u8;
 
 // Test that opening a file does not change its permissions.  Issue 38225.
 public static void TestOpenFileKeepsPermissions(ж<Δtesting.T> t) {
-    t.Run(openFileˢ, (ж<Δtesting.T> tΔ1) => {
+    t.Run(openFileˢ, [GoFunc("TestOpenFileKeepsPermissions.func1")] (ж<Δtesting.T> tΔ1) => {
         testOpenFileKeepsPermissions(tΔ1, OpenFile);
     });
-    t.Run(rootOpenFileˢ, (ж<Δtesting.T> tΔ2) => {
-        testOpenFileKeepsPermissions(tΔ2, (@string name, nint flag, fs.FileMode perm) => {
-            GoFrame ᒐ = default;
-            try {
-                var (dir, @file) = filepath.Split(name);
-                var (r, err) = OpenRoot(dir);
-                if (err != nil) {
-                    return (default, err);
-                }
-                var rʗ1 = r;
-                defer(() => rʗ1.Close(), ref ᒐ);
-                return r.OpenFile(@file, flag, perm);
+    t.Run(rootOpenFileˢ, [GoFunc("TestOpenFileKeepsPermissions.func2")] (ж<Δtesting.T> tΔ2) => {
+        testOpenFileKeepsPermissions(tΔ2, [GoFunc("TestOpenFileKeepsPermissions.func2.1")] (@string name, nint flag, fs.FileMode perm) => { GoFrame ᒐ = default; try {
+            var (dir, @file) = filepath.Split(name);
+            var (r, err) = OpenRoot(dir);
+            if (err != nil) {
+                return (default, err);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
-        });
+            var rʗ1 = r;
+            defer(() => rʗ1.Close(), ref ᒐ);
+            return r.OpenFile(@file, flag, perm);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     });
 }
 internal static void testOpenFileKeepsPermissions(ж<Δtesting.T> t, Func<@string, nint, fs.FileMode, (ж<Δos.File>, error)> openf) {
@@ -4073,7 +3950,7 @@ internal static void forceMFTUpdateOnWindows(ж<Δtesting.T> t, @string path) {
     // On Windows, we force the MFT to update by reading the actual metadata from GetFileInformationByHandle and then
     // explicitly setting that. Otherwise it might get out of sync with FindFirstFile. See golang.org/issues/42637.
     {
-        var err = filepath.WalkDir(path, (@string pathΔ1, fs.DirEntry d, error errΔ1) => {
+        var err = filepath.WalkDir(path, [GoFunc("forceMFTUpdateOnWindows.func1")] (@string pathΔ1, fs.DirEntry d, error errΔ1) => {
             if (errΔ1 != nil) {
                 t.Fatal(errΔ1);
             }
@@ -4107,21 +3984,16 @@ public static void TestDirFS(ж<Δtesting.T> t) {
     testDirFS(t, DirFS(testdataDirfsˢ));
 }
 
-public static void TestRootDirFS(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-        var (r, err) = OpenRoot(testdataDirfsˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-        testDirFS(t, r.FS());
+public static void TestRootDirFS(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+    var (r, err) = OpenRoot(testdataDirfsˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+    testDirFS(t, r.FS());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string dirXˢ => ref dirXˢᵇ;
@@ -4239,11 +4111,13 @@ public static void TestDirFSPathsValid(ж<Δtesting.T> t) {
     }
 
     var fsys = DirFS(d);
-    var err = fs.WalkDir(fsys, ".", (@string path, fs.DirEntry e, error errΔ3) => {
+    var err = fs.WalkDir(fsys, ".", [GoFunc("TestDirFSPathsValid.func1")] (@string path, fs.DirEntry e, error errΔ3) => {
         if (fs.ValidPath(e.Name())) {
-            t.Logf("%q ok", e.Name());
+            var evalᴛ1 = e.Name();
+            t.Logf("%q ok", evalᴛ1);
         } else {
-            t.Errorf("%q INVALID", e.Name());
+            var evalᴛ2 = e.Name();
+            t.Errorf("%q INVALID", evalᴛ2);
         }
         return default;
     });
@@ -4305,30 +4179,25 @@ private static readonly @string whiteboardTxtˢᵇ = "whiteboard.txt"u8;
 internal static ref readonly @string iWillNotAllocateWhenˢ => ref iWillNotAllocateWhenˢᵇ;
 private static readonly @string iWillNotAllocateWhenˢᵇ = "I will not allocate when passed a string longer than 32 bytes.\n"u8;
 
-public static void TestWriteStringAlloc(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δruntime.GOOS == "js"u8) {
-            t.Skip(jsAllocatesALotDuringˢ);
-        }
-        @string d = t.TempDir();
-        var (f, err) = Create(filepath.Join(d, whiteboardTxtˢ));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        var fʗ2 = f;
-        var allocs = Δtesting.AllocsPerRun(100, () => {
-            fʗ2.WriteString(iWillNotAllocateWhenˢ);
-        });
-        if (allocs != 0D) {
-            t.Errorf("expected 0 allocs for File.WriteString, got %v", allocs);
-        }
+public static void TestWriteStringAlloc(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    if (Δruntime.GOOS == "js"u8) {
+        t.Skip(jsAllocatesALotDuringˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string d = t.TempDir();
+    var (f, err) = Create(filepath.Join(d, whiteboardTxtˢ));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    var fʗ2 = f;
+    var allocs = Δtesting.AllocsPerRun(100, [GoFunc("TestWriteStringAlloc.func1")] () => {
+        fʗ2.WriteString(iWillNotAllocateWhenˢ);
+    });
+    if (allocs != 0D) {
+        t.Errorf("expected 0 allocs for File.WriteString, got %v", allocs);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testTxtˢ => ref testTxtˢᵇ;
@@ -4343,21 +4212,21 @@ public static void TestFileIOCloseRace(ж<Δtesting.T> t) {
     }
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     var fileʗ1 = @file;
-    Ꮡwg.Go(() => {
+    Ꮡwg.Go([GoFunc("TestFileIOCloseRace.func1")] () => {
         array<byte> tmp = new(100);
         var (_, errΔ1) = fileʗ1.Write(tmp[..]); if (errΔ1 != nil && !errors.Is(errΔ1, ErrClosed)) {
             t.Error(errΔ1);
         }
     });
     var fileʗ2 = @file;
-    Ꮡwg.Go(() => {
+    Ꮡwg.Go([GoFunc("TestFileIOCloseRace.func2")] () => {
         array<byte> tmp = new(100);
         var (_, errΔ2) = fileʗ2.Read(tmp[..]); if (errΔ2 != nil && !AreEqual(errΔ2, Δio.EOF) && !errors.Is(errΔ2, ErrClosed)) {
             t.Error(errΔ2);
         }
     });
     var fileʗ3 = @file;
-    Ꮡwg.Go(() => {
+    Ꮡwg.Go([GoFunc("TestFileIOCloseRace.func3")] () => {
         var errΔ3 = fileʗ3.Close(); if (errΔ3 != nil) {
             t.Error(errΔ3);
         }
@@ -4390,82 +4259,67 @@ public static partial void TestPipeIOCloseRace(ж<Δtesting.T> t) {
     Ꮡwg.Add(3);
 
     var wʗ1 = w;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            for (;;) {
-                var (n, errΔ1) = wʗ1.Write(slice<byte>("hi"u8));
-                if (errΔ1 != nil) {
-                    // We look at error strings as the
-                    // expected errors are OS-specific.
-                    switch (ᐧ) {
-                    case {} when (errors.Is(errΔ1, ErrClosed)) || (strings.Contains(errΔ1.Error(), brokenPipeˢ)) || (strings.Contains(errΔ1.Error(), pipeIsBeingClosedˢ)) || (strings.Contains(errΔ1.Error(), hungupChannelˢ)): {
-                        // Ignore an expected error.
-                        break;
-                    }
-                    default: {
-                        // Unexpected error.
-                        t.Error(errΔ1);
-                        break;
-                    }}
-                    return;
+    goǃ([GoFunc("TestPipeIOCloseRace.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        for (;;) {
+            var (n, errΔ1) = wʗ1.Write(slice<byte>("hi"u8));
+            if (errΔ1 != nil) {
+                // We look at error strings as the
+                // expected errors are OS-specific.
+                switch (ᐧ) {
+                case {} when (errors.Is(errΔ1, ErrClosed)) || (strings.Contains(errΔ1.Error(), brokenPipeˢ)) || (strings.Contains(errΔ1.Error(), pipeIsBeingClosedˢ)) || (strings.Contains(errΔ1.Error(), hungupChannelˢ)): {
+                    // Ignore an expected error.
+                    break;
                 }
-                if (n != 2) {
-                    t.Errorf("wrote %d bytes, expected 2", n);
-                    return;
-                }
+                default: {
+                    // Unexpected error.
+                    t.Error(errΔ1);
+                    break;
+                }}
+                return;
+            }
+            if (n != 2) {
+                t.Errorf("wrote %d bytes, expected 2", n);
+                return;
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     var rʗ1 = r;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            for (;;) {
-                ref var buf = ref heap(new array<byte>(2), out var Ꮡbuf);
-                var (n, errΔ2) = rʗ1.Read(buf[..]);
-                if (errΔ2 != nil) {
-                    if (!AreEqual(errΔ2, Δio.EOF) && !errors.Is(errΔ2, ErrClosed)) {
-                        t.Error(errΔ2);
-                    }
-                    return;
+    goǃ([GoFunc("TestPipeIOCloseRace.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        for (;;) {
+            ref var buf = ref heap(new array<byte>(2), out var Ꮡbuf);
+            var (n, errΔ2) = rʗ1.Read(buf[..]);
+            if (errΔ2 != nil) {
+                if (!AreEqual(errΔ2, Δio.EOF) && !errors.Is(errΔ2, ErrClosed)) {
+                    t.Error(errΔ2);
                 }
-                if (n != 2) {
-                    t.Errorf("read %d bytes, want 2", n);
-                }
+                return;
+            }
+            if (n != 2) {
+                t.Errorf("read %d bytes, want 2", n);
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     var rʗ2 = r;
     var wʗ2 = w;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
+    goǃ([GoFunc("TestPipeIOCloseRace.func3")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
 
-            // Let the other goroutines start. This is just to get
-            // a better test, the test will still pass if they
-            // don't start.
-            time.Sleep(time.Millisecond);
+        // Let the other goroutines start. This is just to get
+        // a better test, the test will still pass if they
+        // don't start.
+        time.Sleep(time.Millisecond);
 
-            var errΔ3 = rʗ2.Close(); if (errΔ3 != nil) {
-                t.Error(errΔ3);
-            }
-            var errΔ4 = wʗ2.Close(); if (errΔ4 != nil) {
-                t.Error(errΔ4);
-            }
+        var errΔ3 = rʗ2.Close(); if (errΔ3 != nil) {
+            t.Error(errΔ3);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        var errΔ4 = wʗ2.Close(); if (errΔ4 != nil) {
+            t.Error(errΔ4);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     Ꮡwg.Wait();
 }
@@ -4487,16 +4341,13 @@ public static partial void TestPipeCloseRace(ж<Δtesting.T> t) {
     var cʗ1 = c;
     var rʗ1 = r;
     var wʗ1 = w;
-    void f() {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            cʗ1.ᐸꟷ(rʗ1.Close());
-            cʗ1.ᐸꟷ(wʗ1.Close());
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    [GoFunc("TestPipeCloseRace.func1")] void f() { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var evalᴛ1 = rʗ1.Close();
+        cʗ1.ᐸꟷ(evalᴛ1);
+        var evalᴛ2 = wʗ1.Close();
+        cʗ1.ᐸꟷ(evalᴛ2);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     Ꮡwg.Add(2);
     var fʗ1 = f;
     goǃ(fʗ1);
@@ -4633,111 +4484,103 @@ private static readonly @string tmpˢ2ᵇ = "tmp"u8;
 
 // verifyCopyFS checks the content and permission of each file inside copied FS to ensure
 // the copied files satisfy the convention stipulated in CopyFS.
-internal static error verifyCopyFS(ж<Δtesting.T> t, fs.FS originFS, fs.FS copiedFS) {
-    GoFrame ᒐ = default;
-    try {
-        @string testDir = filepath.Join(t.TempDir(), testˢ);
-        // umask doesn't apply to the wasip and windows and there is no general way to get masked perm,
-        // so create a dir and a file to compare the permission after umask if any
-        var errΔ1 = Mkdir(testDir, ModePerm); if (errΔ1 != nil) {
-            return fmt.Errorf("mkdir %q failed: %v"u8, testDir, errΔ1);
-        }
-        var (dirStat, err) = Stat(testDir);
-        if (err != nil) {
-            return fmt.Errorf("stat dir %q failed: %v"u8, testDir, err);
-        }
-        var wantDirMode = dirStat.Mode();
+internal static error verifyCopyFS(ж<Δtesting.T> t, fs.FS originFS, fs.FS copiedFS) { GoFrame ᒐ = default; try {
+    @string testDir = filepath.Join(t.TempDir(), testˢ);
+    // umask doesn't apply to the wasip and windows and there is no general way to get masked perm,
+    // so create a dir and a file to compare the permission after umask if any
+    var errΔ1 = Mkdir(testDir, ModePerm); if (errΔ1 != nil) {
+        return fmt.Errorf("mkdir %q failed: %v"u8, testDir, errΔ1);
+    }
+    var (dirStat, err) = Stat(testDir);
+    if (err != nil) {
+        return fmt.Errorf("stat dir %q failed: %v"u8, testDir, err);
+    }
+    var wantDirMode = dirStat.Mode();
 
-        (var f, err) = Create(filepath.Join(testDir, tmpˢ2));
-        if (err != nil) {
-            return fmt.Errorf("open %q failed: %v"u8, filepath.Join(testDir, tmpˢ2), err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var wantFileRWStat, err) = f.Stat();
-        if (err != nil) {
-            return fmt.Errorf("stat file %q failed: %v"u8, f.Name(), err);
-        }
-        var wantFileRWMode = wantFileRWStat.Mode();
+    (var f, err) = Create(filepath.Join(testDir, tmpˢ2));
+    if (err != nil) {
+        return fmt.Errorf("open %q failed: %v"u8, filepath.Join(testDir, tmpˢ2), err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var wantFileRWStat, err) = f.Stat();
+    if (err != nil) {
+        return fmt.Errorf("stat file %q failed: %v"u8, f.Name(), err);
+    }
+    var wantFileRWMode = wantFileRWStat.Mode();
 
-        var wantFileRWStatʗ1 = wantFileRWStat;
-        return fs.WalkDir(originFS, ".", error (@string path, fs.DirEntry d, error errΔ2) => {
-            GoFrame ᒐ = default;
-            try {
-                if (d.IsDir()) {
-                    // the dir . is not the dir created by CopyFS so skip checking its permission
-                    if (d.Name() == "."u8) {
-                        return default;
-                    }
-
-                    var (dinfo, errΔ3) = fs.Stat(copiedFS, path);
-                    if (errΔ3 != nil) {
-                        return errΔ3;
-                    }
-
-                    if (dinfo.Mode() != wantDirMode) {
-                        return fmt.Errorf("dir %q mode is %v, want %v"u8,
-                            d.Name(), dinfo.Mode(), wantDirMode);
-                    }
-                    return default;
-                }
-
-                (var fInfo, errΔ2) = originFS.Open(path);
-                if (errΔ2 != nil) {
-                    return errΔ2;
-                }
-                var fInfoʗ1 = fInfo;
-                defer(() => fInfoʗ1.Close(), ref ᒐ);
-                (var copiedInfo, errΔ2) = copiedFS.Open(path);
-                if (errΔ2 != nil) {
-                    return errΔ2;
-                }
-                var copiedInfoʗ1 = copiedInfo;
-                defer(() => copiedInfoʗ1.Close(), ref ᒐ);
-
-                // verify the file contents are the same
-                (var data, errΔ2) = Δio.ReadAll(new os_test_package.fs_FileᴠReader(fInfo));
-                if (errΔ2 != nil) {
-                    return errΔ2;
-                }
-                (var newData, errΔ2) = Δio.ReadAll(new os_test_package.fs_FileᴠReader(copiedInfo));
-                if (errΔ2 != nil) {
-                    return errΔ2;
-                }
-                if (!bytes.Equal(data, newData)) {
-                    return fmt.Errorf("file %q content is %s, want %s"u8, path, newData, data);
-                }
-
-                (var fStat, errΔ2) = fInfo.Stat();
-                if (errΔ2 != nil) {
-                    return errΔ2;
-                }
-                (var copiedStat, errΔ2) = copiedInfo.Stat();
-                if (errΔ2 != nil) {
-                    return errΔ2;
-                }
-
-                // check whether the execute permission is inherited from original FS
-
-                if ((fs.FileMode)((fs.FileMode)(copiedStat.Mode() & 73) & wantFileRWMode) != (fs.FileMode)((fs.FileMode)(fStat.Mode() & 73) & wantFileRWMode)) {
-                    return fmt.Errorf("file %q execute mode is %v, want %v"u8,
-                        path, (fs.FileMode)(copiedStat.Mode() & 73), (fs.FileMode)(fStat.Mode() & 73));
-                }
-
-                var rwMode = (fs.FileMode)(copiedStat.Mode() & ~73); // unset the executable permission from file mode
-                if (rwMode != wantFileRWMode) {
-                    return fmt.Errorf("file %q rw mode is %v, want %v"u8,
-                        path, rwMode, wantFileRWStatʗ1.Mode());
-                }
+    var wantFileRWStatʗ1 = wantFileRWStat;
+    return fs.WalkDir(originFS, ".", [GoFunc("verifyCopyFS.func1")] error (@string path, fs.DirEntry d, error errΔ2) => { GoFrame ᒐ = default; try {
+        if (d.IsDir()) {
+            // the dir . is not the dir created by CopyFS so skip checking its permission
+            if (d.Name() == "."u8) {
                 return default;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+            var (dinfo, errΔ3) = fs.Stat(copiedFS, path);
+            if (errΔ3 != nil) {
+                return errΔ3;
+            }
+
+            if (dinfo.Mode() != wantDirMode) {
+                return fmt.Errorf("dir %q mode is %v, want %v"u8,
+                    d.Name(), dinfo.Mode(), wantDirMode);
+            }
+            return default;
+        }
+
+        (var fInfo, errΔ2) = originFS.Open(path);
+        if (errΔ2 != nil) {
+            return errΔ2;
+        }
+        var fInfoʗ1 = fInfo;
+        defer(() => fInfoʗ1.Close(), ref ᒐ);
+        (var copiedInfo, errΔ2) = copiedFS.Open(path);
+        if (errΔ2 != nil) {
+            return errΔ2;
+        }
+        var copiedInfoʗ1 = copiedInfo;
+        defer(() => copiedInfoʗ1.Close(), ref ᒐ);
+
+        // verify the file contents are the same
+        (var data, errΔ2) = Δio.ReadAll(new os_test_package.fs_FileᴠReader(fInfo));
+        if (errΔ2 != nil) {
+            return errΔ2;
+        }
+        (var newData, errΔ2) = Δio.ReadAll(new os_test_package.fs_FileᴠReader(copiedInfo));
+        if (errΔ2 != nil) {
+            return errΔ2;
+        }
+        if (!bytes.Equal(data, newData)) {
+            return fmt.Errorf("file %q content is %s, want %s"u8, path, newData, data);
+        }
+
+        (var fStat, errΔ2) = fInfo.Stat();
+        if (errΔ2 != nil) {
+            return errΔ2;
+        }
+        (var copiedStat, errΔ2) = copiedInfo.Stat();
+        if (errΔ2 != nil) {
+            return errΔ2;
+        }
+
+        // check whether the execute permission is inherited from original FS
+
+        var evalᴛ1 = copiedStat.Mode();
+        var evalᴛ2 = fStat.Mode();
+        if ((fs.FileMode)((fs.FileMode)(evalᴛ1 & 73) & wantFileRWMode) != (fs.FileMode)((fs.FileMode)(evalᴛ2 & 73) & wantFileRWMode)) {
+            return fmt.Errorf("file %q execute mode is %v, want %v"u8,
+                path, (fs.FileMode)(copiedStat.Mode() & 73), (fs.FileMode)(fStat.Mode() & 73));
+        }
+
+        var rwMode = (fs.FileMode)(copiedStat.Mode() & ~73); // unset the executable permission from file mode
+        if (rwMode != wantFileRWMode) {
+            return fmt.Errorf("file %q rw mode is %v, want %v"u8,
+                path, rwMode, wantFileRWStatʗ1.Mode());
+        }
+        return default;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string copyfsOutˢ => ref copyfsOutˢᵇ;
@@ -4849,7 +4692,7 @@ public static void TestCopyFSWithSymlinks(ж<Δtesting.T> t) {
     {
         var fsysʗ1 = fsys;
         var tmpFsysʗ1 = tmpFsys;
-        var errΔ13 = fs.WalkDir(fsys, ".", error (@string path, fs.DirEntry d, error errΔ14) => {
+        var errΔ13 = fs.WalkDir(fsys, ".", [GoFunc("TestCopyFSWithSymlinks.func1")] error (@string path, fs.DirEntry d, error errΔ14) => {
             if (d.IsDir()) {
                 return default;
             }
@@ -4916,7 +4759,7 @@ internal static ref readonly @string helloWorldˢ => ref helloWorldˢᵇ;
 private static readonly @string helloWorldˢᵇ = "hello world"u8;
 
 public static void TestAppendDoesntOverwrite(ж<Δtesting.T> t) {
-    testMaybeRooted(t, (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => {
+    testMaybeRooted(t, [GoFunc("TestAppendDoesntOverwrite.func1")] (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => {
         @string name = fileˢ2;
         {
             var errΔ1 = WriteFile(name, slice<byte>("hello"u8), 438); if (errΔ1 != nil) {
@@ -4954,7 +4797,7 @@ public static void TestAppendDoesntOverwrite(ж<Δtesting.T> t) {
 }
 
 public static void TestRemoveReadOnlyFile(ж<Δtesting.T> t) {
-    testMaybeRooted(t, (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => {
+    testMaybeRooted(t, [GoFunc("TestRemoveReadOnlyFile.func1")] (ж<Δtesting.T> tΔ1, ж<Δos.Root> r) => {
         {
             var errΔ1 = WriteFile(fileˢ2, slice<byte>("1"u8), 0); if (errΔ1 != nil) {
                 tΔ1.Fatal(errΔ1);
@@ -5057,11 +4900,11 @@ public static void TestReadFileContents(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestReadFileContents.func1")] (ж<Δtesting.T> tΔ1) => {
             ref var remain = ref heap<slice<TestReadFileContents_readStep>>(ttʗ1.reads, out var Ꮡremain);
             nint i = -1;
             var ttʗ2 = ttʗ1;
-            var (got, err) = os_internal_test_package.ExportReadFileContents(ttʗ1.statSize, (slice<byte> buf) => {
+            var (got, err) = os_internal_test_package.ExportReadFileContents(ttʗ1.statSize, [GoFunc("TestReadFileContents.func1.1")] (slice<byte> buf) => {
                 i++;
                 tΔ1.Logf("read[%d] with buf size %d", i, len(buf));
                 if (len(Ꮡremain.ValueSlot) == 0) {

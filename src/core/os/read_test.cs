@@ -56,37 +56,32 @@ public static void TestReadFile(ж<Δtesting.T> t) {
 internal static ref readonly @string osTestˢ => ref osTestˢᵇ;
 private static readonly @string osTestˢᵇ = "os-test"u8;
 
-public static void TestWriteFile(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestWriteFile(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var (f, err) = CreateTemp(""u8, osTestˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        defer(Remove, f.Name(), ref ᒐ);
-
-        @string msg = "Programming today is a race between software engineers striving to "u8 + "build bigger and better idiot-proof programs, and the Universe trying "u8 + "to produce bigger and better idiots. So far, the Universe is winning."u8;
-
-        var errΔ1 = WriteFile(f.Name(), slice<byte>(msg), 420); if (errΔ1 != nil) {
-            t.Fatalf("WriteFile %s: %v", f.Name(), errΔ1);
-        }
-
-        (var data, err) = ReadFile(f.Name());
-        if (err != nil) {
-            t.Fatalf("ReadFile %s: %v", f.Name(), err);
-        }
-
-        if (((sstring)data) != msg) {
-            t.Fatalf("ReadFile: wrong data:\nhave %q\nwant %q", (@string)data, msg);
-        }
+    var (f, err) = CreateTemp(""u8, osTestˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    defer(Remove, f.Name(), ref ᒐ);
+
+    @string msg = "Programming today is a race between software engineers striving to "u8 + "build bigger and better idiot-proof programs, and the Universe trying "u8 + "to produce bigger and better idiots. So far, the Universe is winning."u8;
+
+    var errΔ1 = WriteFile(f.Name(), slice<byte>(msg), 420); if (errΔ1 != nil) {
+        t.Fatalf("WriteFile %s: %v", f.Name(), errΔ1);
+    }
+
+    (var data, err) = ReadFile(f.Name());
+    if (err != nil) {
+        t.Fatalf("ReadFile %s: %v", f.Name(), err);
+    }
+
+    if (((sstring)data) != msg) {
+        t.Fatalf("ReadFile: wrong data:\nhave %q\nwant %q", (@string)data, msg);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string blurpTxtˢ => ref blurpTxtˢᵇ;

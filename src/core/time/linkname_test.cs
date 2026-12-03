@@ -5,7 +5,7 @@ namespace go;
 
 using Δtesting = testing_package;
 using Δtime = time_package;
-/* blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards) */ // for linkname
+/* import _ "unsafe" (nothing to initialize) */ // for linkname
 using static go.time_internal_test_package;
 
 partial class time_test_package {

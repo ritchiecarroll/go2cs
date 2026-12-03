@@ -14,8 +14,14 @@ public static void BenchmarkSplitSeqEmptySeparator(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     foreach (var _ᴛ1 in range(b.N)) {
-        foreach (var _ᴛ2 in range<@string>(SplitSeq(benchInputHard, ""u8).Invoke)) {
-        }
+        // for range SplitSeq(benchInputHard, "")
+        var seqᴛ1 = SplitSeq(benchInputHard, ""u8);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("BenchmarkSplitSeqEmptySeparator-range1")] (@string _) => {
+            rangeᴛ1.Enter();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -23,8 +29,14 @@ public static void BenchmarkSplitSeqSingleByteSeparator(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     foreach (var _ᴛ1 in range(b.N)) {
-        foreach (var _ᴛ2 in range<@string>(SplitSeq(benchInputHard, "/").Invoke)) {
-        }
+        // for range SplitSeq(benchInputHard, "/")
+        var seqᴛ1 = SplitSeq(benchInputHard, "/");
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("BenchmarkSplitSeqSingleByteSeparator-range1")] (@string _) => {
+            rangeᴛ1.Enter();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -32,8 +44,14 @@ public static void BenchmarkSplitSeqMultiByteSeparator(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     foreach (var _ᴛ1 in range(b.N)) {
-        foreach (var _ᴛ2 in range<@string>(SplitSeq(benchInputHard, helloˢ).Invoke)) {
-        }
+        // for range SplitSeq(benchInputHard, "hello")
+        var seqᴛ1 = SplitSeq(benchInputHard, helloˢ);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("BenchmarkSplitSeqMultiByteSeparator-range1")] (@string _) => {
+            rangeᴛ1.Enter();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -41,8 +59,14 @@ public static void BenchmarkSplitAfterSeqEmptySeparator(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     foreach (var _ᴛ1 in range(b.N)) {
-        foreach (var _ᴛ2 in range<@string>(SplitAfterSeq(benchInputHard, ""u8).Invoke)) {
-        }
+        // for range SplitAfterSeq(benchInputHard, "")
+        var seqᴛ1 = SplitAfterSeq(benchInputHard, ""u8);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("BenchmarkSplitAfterSeqEmptySeparator-range1")] (@string _) => {
+            rangeᴛ1.Enter();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -50,8 +74,14 @@ public static void BenchmarkSplitAfterSeqSingleByteSeparator(ж<testing.B> Ꮡb)
     ref var b = ref Ꮡb.DerefOrNull();
 
     foreach (var _ᴛ1 in range(b.N)) {
-        foreach (var _ᴛ2 in range<@string>(SplitAfterSeq(benchInputHard, "/").Invoke)) {
-        }
+        // for range SplitAfterSeq(benchInputHard, "/")
+        var seqᴛ1 = SplitAfterSeq(benchInputHard, "/");
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("BenchmarkSplitAfterSeqSingleByteSeparator-range1")] (@string _) => {
+            rangeᴛ1.Enter();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -59,8 +89,14 @@ public static void BenchmarkSplitAfterSeqMultiByteSeparator(ж<testing.B> Ꮡb) 
     ref var b = ref Ꮡb.DerefOrNull();
 
     foreach (var _ᴛ1 in range(b.N)) {
-        foreach (var _ᴛ2 in range<@string>(SplitAfterSeq(benchInputHard, helloˢ).Invoke)) {
-        }
+        // for range SplitAfterSeq(benchInputHard, "hello")
+        var seqᴛ1 = SplitAfterSeq(benchInputHard, helloˢ);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        seqᴛ1([GoFunc("BenchmarkSplitAfterSeqMultiByteSeparator-range1")] (@string _) => {
+            rangeᴛ1.Enter();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -74,10 +110,23 @@ internal static @string findKvBySplit(@string s, @string k) {
 }
 
 internal static @string findKvBySplitSeq(@string s, @string k) {
-    foreach (var kv in range<@string>(SplitSeq(s, ",").Invoke)) {
+    @string retᴛ1 = default;
+    // for kv := range SplitSeq(s, ",")
+    var seqᴛ1 = SplitSeq(s, ",");
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    seqᴛ1([GoFunc("findKvBySplitSeq-range1")] (@string kv) => {
+        rangeᴛ1.Enter();
         if (HasPrefix(kv, k)) {
-            return kv;
+            retᴛ1 = kv;
+            nextᴛ1 = -1;
+            return rangeᴛ1.Break();
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return retᴛ1;
     }
     return ""u8;
 }
@@ -109,7 +158,7 @@ public static void BenchmarkSplitAndSplitSeq(ж<testing.B> b) {
         testCase = vᴛ1;
 
         var testCaseʗ1 = testCase;
-        b.Run("bySplit "u8 + testCase.name, (ж<testing.B> bΔ1) => {
+        b.Run("bySplit "u8 + testCase.name, [GoFunc("BenchmarkSplitAndSplitSeq.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ResetTimer();
             bΔ1.ReportAllocs();
             while (bΔ1.Loop()) {
@@ -118,7 +167,7 @@ public static void BenchmarkSplitAndSplitSeq(ж<testing.B> b) {
         });
 
         var testCaseʗ2 = testCase;
-        b.Run("bySplitSeq "u8 + testCase.name, (ж<testing.B> bΔ2) => {
+        b.Run("bySplitSeq "u8 + testCase.name, [GoFunc("BenchmarkSplitAndSplitSeq.func2")] (ж<testing.B> bΔ2) => {
             bΔ2.ResetTimer();
             bΔ2.ReportAllocs();
             while (bΔ2.Loop()) {

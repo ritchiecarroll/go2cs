@@ -11,8 +11,7 @@ using testing = testing_package;
 using slices = slices_package;
 using iter = iter_package;
 using static global::go.net.http_package;
-using ꓸꓸꓸstring = Span<@string>;
-using static http_internal_test_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class http_internal_test_package {
 
@@ -151,7 +150,7 @@ internal static ref readonly @string aBWˢ2 => ref aBWˢ2ᵇ;
 private static readonly @string aBWˢ2ᵇ = "/a/b/{w...}"u8;
 
 public static partial void TestRoutingNodeMatch(ж<testing.T> t) {
-    void test(ж<global::go.net.http_package.routingNode> treeΔ1, slice<testCase> tests) {
+    [GoFunc("TestRoutingNodeMatch.func1")] void test(ж<global::go.net.http_package.routingNode> treeΔ1, slice<testCase> tests) {
         t.Helper();
         foreach (var (_, testΔ1) in range(tests)) {
             var (gotNode, gotMatches) = treeΔ1.match(testΔ1.host, testΔ1.method, testΔ1.path);
@@ -326,7 +325,7 @@ public static void TestMatchingMethods(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestMatchingMethods.func1")] (ж<testing.T> tΔ1) => {
             var ms = new map<@string, bool>{};
             testʗ1.tree.matchingMethods(testʗ1.host, testʗ1.path, ms);
             @string got = strings.Join(slices.Sorted(maps.Keys<map<@string, bool>, @string, bool>(ms)), ",");
@@ -337,9 +336,7 @@ public static void TestMatchingMethods(ж<testing.T> t) {
     }
 }
 
-} partial class http_internal_testᴛroutingNode {
-
-internal static void print(this ж<global::go.net.http_package.routingNode> Ꮡn, io.Writer w, nint level) {
+internal static void print⁔(/*this*/ ж<global::go.net.http_package.routingNode> Ꮡn, io.Writer w, nint level) {
     ref var n = ref Ꮡn.DerefOrNull();
 
     @string indent = strings.Repeat("    ", level);
@@ -352,7 +349,7 @@ internal static void print(this ж<global::go.net.http_package.routingNode> Ꮡn
     }
 
     ref var keys = ref heap<slice<@string>>(out var Ꮡkeys);
-    Ꮡn.Ꮡchildren.eachPair((@string k, ж<global::go.net.http_package.routingNode> _Δp1) => {
+    Ꮡn.Ꮡchildren.eachPair([GoFunc("(*routingNode).print.func1")] (@string k, ж<global::go.net.http_package.routingNode> _Δp1) => {
         Ꮡkeys.ValueSlot = append(Ꮡkeys.ValueSlot, k);
         return true;
     });
@@ -370,4 +367,4 @@ internal static void print(this ж<global::go.net.http_package.routingNode> Ꮡn
     }
 }
 
-} // end http_internal_testᴛroutingNode
+} // end http_internal_test_package

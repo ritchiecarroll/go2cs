@@ -49,8 +49,8 @@ using static global::go.image_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("image/decode_example_test.go", "decode_example_test.cs", "ABowgoKCgpQACQYABxCCgoKUntKCgqaCgoLKgqI=")]
-[assembly: GoPositionMap("image/decode_test.go", "decode_test.cs", "ABo0ABImooKClJLWooKClJLWgoKClKaCgoKCgoKCpoKCgqaCgoKCgoKCgoKUlIKCgpSCgoKUgoKClLi4lIKCgpSCgg==", "82-85:1", "", "126=At/1/2/1,Invoke/1/2/1,At/2/2/1,Invoke/2/2/1", "54:21,69:21")]
+[assembly: GoPositionMap("image/decode_example_test.go", "decode_example_test.cs", "ABowgpKCgpQACQYABxCSgoKUntKCgqaCgoLKgqI=")]
+[assembly: GoPositionMap("image/decode_test.go", "decode_test.cs", "ABo0ABImgoKClJKmgoKClJKmgoKClKaCgoKCgoKCpoKCgqaCgoKCgoKCgoKUlIKCgpSCgoKUgoKClLi4lIKCgpSCgg==", "82-85:1", "", "116=At/1/2/1,Invoke/1/2/1,At/2/2/1,Invoke/2/2/1", "52:17,62:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

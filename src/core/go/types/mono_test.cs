@@ -20,7 +20,7 @@ internal static error checkMono(ж<testing.T> t, @string body) {
 
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
     ref var conf = ref heap<types.Config>(new types.Config(
-        Error: (error err) => {
+        Error: [GoFunc("checkMono.func1")] (error err) => {
             fmt.Fprintln(new types_test_package.strings_BuilderжWriter(Ꮡbuf), err);
         },
         Importer: defaultImporter(fset) // TODO(adonovan): use same FileSet as typecheck

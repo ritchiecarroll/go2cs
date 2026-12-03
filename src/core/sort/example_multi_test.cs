@@ -6,7 +6,7 @@ namespace go;
 using fmt = fmt_package;
 using sort = sort_package;
 using static go.sort_internal_test_package;
-using static sort_test_package;
+using ꓸꓸꓸlessFunc = variadic<sort_test_package.lessFunc>;
 
 partial class sort_test_package {
 
@@ -17,29 +17,25 @@ partial struct Change {
     internal nint lines;
 }
 
-// type lessFunc is a methodless func type — rendered inline as its base delegate
+public delegate bool lessFunc(ж<Change> p1, ж<Change> p2);
 
 // multiSorter implements the Sort interface, sorting the changes within.
 public partial struct multiSorter {
     internal slice<Change> changes;
-    internal slice<Func<ж<Change>, ж<Change>, bool>> less;
+    internal slice<lessFunc> less;
 }
 
-} partial class sort_testᴛmultiSorter {
-
 // Sort sorts the argument slice according to the less functions passed to OrderedBy.
-public static void Sort(this ж<multiSorter> Ꮡms, slice<Change> changes) {
+internal static void Sort⁔(/*this*/ ж<multiSorter> Ꮡms, slice<Change> changes) {
     ref var ms = ref Ꮡms.DerefOrNull();
 
     ms.changes = changes;
     sort.Sort(new sort_test_package.multiSorterжInterface(Ꮡms));
 }
 
-} partial class sort_test_package {
-
 // OrderedBy returns a Sorter that sorts using the less functions, in order.
 // Call its Sort method to sort the data.
-public static ж<multiSorter> OrderedBy(params Span<Func<ж<Change>, ж<Change>, bool>> lessʗp) {
+public static ж<multiSorter> OrderedBy(params ꓸꓸꓸlessFunc lessʗp) {
     var less = lessʗp.slice();
 
     return Ꮡ(new multiSorter(
@@ -47,15 +43,13 @@ public static ж<multiSorter> OrderedBy(params Span<Func<ж<Change>, ж<Change>,
     ));
 }
 
-} partial class sort_testᴛmultiSorter {
-
 // Len is part of sort.Interface.
-public static nint Len(this ref multiSorter ms) {
+internal static nint Len⁔(/*this*/ ref multiSorter ms) {
     return len(ms.changes);
 }
 
 // Swap is part of sort.Interface.
-public static void Swap(this ref multiSorter ms, nint i, nint j) {
+internal static void Swap⁔(/*this*/ ref multiSorter ms, nint i, nint j) {
     (ms.changes[i], ms.changes[j]) = (ms.changes[j], ms.changes[i]);
 }
 
@@ -65,7 +59,7 @@ public static void Swap(this ref multiSorter ms, nint i, nint j) {
 // less functions twice per call. We could change the functions to return
 // -1, 0, 1 and reduce the number of calls for greater efficiency: an
 // exercise for the reader.
-public static bool Less(this ref multiSorter ms, nint i, nint j) {
+internal static bool Less⁔(/*this*/ ref multiSorter ms, nint i, nint j) {
     var (p, q) = (Ꮡ(ms.changes, i), Ꮡ(ms.changes, j));
     // Try all but the last comparison.
     nint k = default;
@@ -86,8 +80,6 @@ public static bool Less(this ref multiSorter ms, nint i, nint j) {
     // the final comparison reports.
     return ms.less[k](p, q);
 }
-
-} partial class sort_test_package {
 
 internal static slice<Change> changes = [
     new("gri", "Go", 100),
@@ -113,28 +105,28 @@ internal static readonly object byLanguageLinesUserˢ = (@string)"By language,<l
 // which compares a single field.
 public static void Example_sortMultiKeys() {
     // Closures that order the Change structure.
-    var user = (ж<Change> c1, ж<Change> c2) => c1.user < c2.user;
-    var language = (ж<Change> c1, ж<Change> c2) => c1.language < c2.language;
-    var increasingLines = (ж<Change> c1, ж<Change> c2) => c1.lines < c2.lines;
-    var decreasingLines = (ж<Change> c1, ж<Change> c2) => {
+    var user = [GoFunc("Example_sortMultiKeys.func1")] (ж<Change> c1, ж<Change> c2) => c1.user < c2.user;
+    var language = [GoFunc("Example_sortMultiKeys.func2")] (ж<Change> c1, ж<Change> c2) => c1.language < c2.language;
+    var increasingLines = [GoFunc("Example_sortMultiKeys.func3")] (ж<Change> c1, ж<Change> c2) => c1.lines < c2.lines;
+    var decreasingLines = [GoFunc("Example_sortMultiKeys.func4")] (ж<Change> c1, ж<Change> c2) => {
         return c1.lines > c2.lines; // Note: > orders downwards.
     };
 
     // Simple use: Sort by user.
-    OrderedBy(user).Sort(changes);
+    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(user)).Sort(changes);
     fmt.Println(byUserˢ, changes);
 
     // More examples.
-    OrderedBy(user, increasingLines).Sort(changes);
+    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(user), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(increasingLines)).Sort(changes);
     fmt.Println(byUserLinesˢ, changes);
 
-    OrderedBy(user, decreasingLines).Sort(changes);
+    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(user), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(decreasingLines)).Sort(changes);
     fmt.Println(byUserLinesˢ2, changes);
 
-    OrderedBy(language, increasingLines).Sort(changes);
+    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(language), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(increasingLines)).Sort(changes);
     fmt.Println(byLanguageLinesˢ, changes);
 
-    OrderedBy(language, increasingLines, user).Sort(changes);
+    OrderedBy(builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(language), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(increasingLines), builtin.NilSafeDelegateConversion<lessFunc, Func<ж<Change>, ж<Change>, bool>>(user)).Sort(changes);
     fmt.Println(byLanguageLinesUserˢ, changes);
 
     // Output:

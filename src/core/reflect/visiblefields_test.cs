@@ -320,7 +320,7 @@ public static void TestFields(ж<Δtesting.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.testName, (ж<Δtesting.T> tΔ1) => {
+        t.Run(test.testName, [GoFunc("TestFields.func1")] (ж<Δtesting.T> tΔ1) => {
             var typ = TypeOf(testʗ1.val);
             var fields = VisibleFields(typ);
             nint got = len(fields);

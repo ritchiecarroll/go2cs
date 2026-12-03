@@ -10,14 +10,14 @@ partial class time_internal_test_package {
 
 public static void ForceAusFromTZIForTesting() {
     ResetLocalOnceForTest();
-    ᏑlocalOnce.Do(() => {
+    ᏑlocalOnce.Do([GoFunc("ForceAusFromTZIForTesting.func1")] () => {
         initLocalFromTZI(Ꮡaus);
     });
 }
 
 public static void ForceUSPacificFromTZIForTesting() {
     ResetLocalOnceForTest();
-    ᏑlocalOnce.Do(() => {
+    ᏑlocalOnce.Do([GoFunc("ForceUSPacificFromTZIForTesting.func1")] () => {
         initLocalFromTZI(ᏑusPacific);
     });
 }

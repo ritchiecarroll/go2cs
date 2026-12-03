@@ -98,7 +98,7 @@ func main() { tls.Dial("", "", nil) }
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestLinkerGC.func1")] (ж<testing.T> tΔ1) => {
             var errΔ1 = os.WriteFile(goFile, slice<byte>(ttʗ1.program), 420); if (errΔ1 != nil) {
                 tΔ1.Fatal(errΔ1);
             }

@@ -48,7 +48,7 @@ using static global::go.debug.gosym_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("debug/gosym/pclntab_test.go", "pclntab_test.cs", "ACQ0gpSCpoKUgoKClIKCgoKCgoK4goKCgryi6MiCgoKmlIKClAALBqKCgpSCgoKUgoKCpoKCgoKm9oKUgpS4goLKgoKClIKClIKCpoKCpoKCgoKUlIK4gpSClKa4goKCgriCpoKUppSCgoKCAA0MooKUgpKCgoK4goKCgoKUgoKCgoKCyoKCgoKCgoKClIKCgoKUgpSCgpSClIKCgqa01IKUgoKUgoIACBwACQKCgpSCgoKUgoKClPiSgoKCgoKUgoKCgpSClIKUggAQEoKClJKCgriCkoKCgoKCypKCpqKCgoKCgoKUgpSClILKkoKCgoKUgpSC", "347-352:1;355-364:2;371-390:3;392-406:4", "", "", "251:21")]
+[assembly: GoPositionMap("debug/gosym/pclntab_test.go", "pclntab_test.cs", "ACQ0gpSCpoKUgoKClIKCgoKCgoK4goKCgryi6MiCgoKmlIKClAALBqKCgpSCgoKUgoKCpoKCgoKm9oKUgpS4goLKgoKClIKClIKCpoKCpoKCgoKUlIK4gpSClKa4goKCgriCpoKUppSCgoKCAA0MgoKUgpKCgoK4goKCgoKUgoKCgoKCyoKCgoKCgoKClIKCgoKUgpSCgpSClIKCgqaUxIKUgoKUgoIACBwACQKCgpSCgoKUgoKClPiSgoKCgoKUgoKCgpSClIKUggAQEoKClJKCgriCkoKCgoKCypKCpqKCgoKCgoKUgpSClILKkoKCgoKUgpSC", "347-352:1;355-364:2;371-390:3;392-406:4", "", "", "249:17")]
 [assembly: GoPositionMap("debug/gosym/symtab_test.go", "symtab_test.cs", "AAsYgoL4goKCgoKCAAgGgoKCgoKCABAGgoKCgoKCgoKCgoKCgoKCggAIBoKCgoKCgvaCAA8mog==")]
 // </GoSourcePositionMaps>
 

@@ -12,6 +12,9 @@ global using static global::go.flag_internal_test_package;
 
 using go;
 using static global::go.flag_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -46,12 +49,14 @@ using static global::go.flag_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("flag/example_test.go", "example_test.cs", "ABIi/oKYggAHEKLsAAgMgpSCgoKUlAAKEqam")]
-[assembly: GoPositionMap("flag/example_value_test.go", "example_value_test.cs", "ABQigoKUpoKClJTGAAkEgoKUgg==")]
-[assembly: GoPositionMap("flag/flag_test.go", "flag_test.cs", "ACEwgoKUADAGgoKCgoKCgoKCgoKUgoKCgoKClLS0tLSkgriCgoKCpoKCgoKCuIKCgoKCgoKCgoKCgoKCgqiSgJKCuIKCgoKCgoKCgpSCgoKCgpSktLS0tLS0tKSCuOaCgoCSgpSCACcIooKUgoKCgoKCgoKCggALGIKUgpSClIKUgpSClIKUgpSClIKUgpSCgoLogoCS5oL8gqaCggAJBoKCgoKCgoKUgpSCggAICIKCgoKCgpSAgqSClIKClpKCgoKmgoKYgIK2gIKCgIIACQiCgoKAkoKCAAoSgqaCgpSmgsaCgoKCgoKCgoK4gqaC+IKCgoKCgoKUgoKCgpSUgoKCgviCgoKCgoKCAAkMwoCSgpCSgoKClIKCgoKUgrQAFgaSgoKAkoKUgoKUgpSCgqaCgpSClIKWkoKCgoKUggAMFoKCpoKClABSTIKCgoKCgoKCgoKCgoKCgoKCgoKCgoL6koKUgoKCgIKkgIIACAqygoKCgJKCgoKCtAAIBIKCgoKUgpSClIKmgoKCgpSClIKUggALCIKCgoKCgoKCgoKUgoKCgpSCAAgKgu6CgoKCgoKClIKCgpSCABIKgpSCgoKCgpSCpgAYOqKCuoKUgpSC3KKCgqS0gta2ovSCAAocspSCgpSigpSCAA0KggAKHIKUgoKUgpSSlIIACQqCgoKCgoKUgIKkgpSCgpaSgoKCpoKCmICCtoCCgoCCABEIgpSmkg==", "41-41:1;42-42:2;46-66:3;103-103:4;120-149:1;155-155:1;231-231:1;273-276:1;297-299:2;315-315:1;403-403:1;405-405:2;426-426:1;566-566:1;725-736:1;762-765:1;797-799:1;810-813:1;834-836:2;855-857:1", "", "1013=Environ/1/1/1", "", "590:21,591:13,839:39,840:13,1034:21,1035:13")]
+[assembly: GoPositionMap("flag/example_test.go", "example_test.cs", "ABEi/oKYggAFEKLsAAgMgpSCgoKUlAAIEqam")]
+[assembly: GoPositionMap("flag/example_value_test.go", "example_value_test.cs", "ABEigoKUpoKClJSmAAkEgoKUgg==")]
+[assembly: GoPositionMap("flag/flag_test.go", "flag_test.cs", "ACAwgoKUADAGgoKCgoKCgoKCgoKUgoKCgoKClLS0tLSkgsiCgoKCpoKCgoKCuIKCgoKCgoKCgoKCgoKCgqiSgJKCuIKCgoKCgoKCgpSCgoKCgpSktLS0tLS0tKSC2OaCgoCSgpSCACcIooKUgoKCgoKCgoKCggALGIKUgpSClIKUgpSClIKUgpSClIKUgpSCgoLogoCS5oLcgqaCgvaCgoKCgoKClIKUgoIACAiCgoKCgoKUgIKkgpSCgpaSgoKCpoKCmICCtoCCgoCCAAkIgoKCgJKCggAIEoKmgoKUpoKmgoKCgoKCgoKCuIKmgviCgoKCgoKClIKCgoKUlIKCgoL4goKCgoKCggAJDKKAkoKQkoKCgpSCgoKClIKUABUGkoKCgJKClIKClIKUgoKmgoKUgpSClpKCgoKClIIAChaCgqaCgpQAUEyCgoKCgoKCgoKCgoKCgoKCgoKCgoKC+pKClIKCgoCCpICCAAgKkoKCgoCSgoKCgpT0goKCgpSClIKUgqaCgoKClIKUgpSCAAsIgoKCgoKCgoKCgpSCgoKClIIACAqC7oKCgoKCgoKUgoKClIIAEgqClIKCgoKClIKmABg6ooK6gpSClILcgoKCpLSC1raC5IIAChyylIKClKKClIIADQqCAAocgpSCgpSClJKUggAJCoKCgoKCgpSAgqSClIKClpKCgoKmgoKYgIK2gIKCgIIAEQiClKaS", "41-41:1;42-42:2;46-66:3;103-103:4;120-149:1;155-155:1;231-231:1;273-276:1;297-299:2;315-315:1;403-403:1;405-405:2;426-426:1;566-566:1;725-736:1;762-765:1;797-799:1;810-813:1;834-836:2;855-857:1", "", "993=Environ/1/1/1", "", "582:52,583:9,822:69,823:9,1012:45,1013:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static global::go.flag_test_package;
 
 [GoPackage("flag_test")]
 public static partial class flag_test_package
@@ -113,9 +118,37 @@ public static partial class flag_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(flag_test_package.URLValue)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class flag_testᴛURLValue;
-[GoMethodHost(typeof(flag_test_package.boolFlagVar)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class flag_testᴛboolFlagVar;
-[GoMethodHost(typeof(flag_test_package.flagVar)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class flag_testᴛflagVar;
-[GoMethodHost(typeof(flag_test_package.interval)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class flag_testᴛinterval;
-[GoMethodHost(typeof(flag_test_package.zeroPanicker)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class flag_testᴛzeroPanicker;
+[GoMethodHost(typeof(flag_test_package.URLValue)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class flag_testᴛURLValue;
+[GoMethodHost(typeof(flag_test_package.boolFlagVar)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class flag_testᴛboolFlagVar;
+[GoMethodHost(typeof(flag_test_package.flagVar)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class flag_testᴛflagVar;
+[GoMethodHost(typeof(flag_test_package.interval)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class flag_testᴛinterval;
+[GoMethodHost(typeof(flag_test_package.zeroPanicker)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class flag_testᴛzeroPanicker;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class flag_testᴛURLValue {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string String(this URLValue v) => flag_test_package.String⁔(v);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Set(this URLValue v, @string s) => flag_test_package.Set⁔(v, s);
+}
+partial class flag_testᴛboolFlagVar {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this ref boolFlagVar b) => flag_test_package.String⁔(ref b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Set(this ref boolFlagVar b, @string value) => flag_test_package.Set⁔(ref b, value);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool IsBoolFlag(this ref boolFlagVar b) => flag_test_package.IsBoolFlag⁔(ref b);
+}
+partial class flag_testᴛflagVar {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this ref flagVar f) => flag_test_package.String⁔(ref f);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Set(this ref flagVar f, @string value) => flag_test_package.Set⁔(ref f, value);
+}
+partial class flag_testᴛinterval {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this ref interval i) => flag_test_package.String⁔(ref i);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Set(this ref interval i, @string value) => flag_test_package.Set⁔(ref i, value);
+}
+partial class flag_testᴛzeroPanicker {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Set(this ref zeroPanicker f, @string s) => flag_test_package.Set⁔(ref f, s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this ref zeroPanicker f) => flag_test_package.String⁔(ref f);
+}
+// </MethodForwarders>

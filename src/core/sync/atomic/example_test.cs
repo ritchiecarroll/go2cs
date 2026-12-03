@@ -24,7 +24,7 @@ public static partial void ExampleValue_config() {
     ref var config = ref heap(new atomic.Value(), out var Ꮡconfig); // holds current server configuration
     // Create initial config value and store into config.
     Ꮡconfig.Store(loadConfig());
-    goǃ(() => {
+    goǃ([GoFunc("ExampleValue_config.func1")] () => {
         // Reload config every 10 seconds
         // and update config value with the new version.
         for (;;) {
@@ -35,7 +35,7 @@ public static partial void ExampleValue_config() {
     // Create worker goroutines that handle incoming requests
     // using the latest config value.
     for (nint i = 0; i < 10; i++) {
-        goǃ(() => {
+        goǃ([GoFunc("ExampleValue_config.func2")] () => {
             foreach (var r in requests()) {
                 var c = Ꮡconfig.Load();
                 // Handle request r using config c.
@@ -55,30 +55,25 @@ public static void ExampleValue_readMostly() {
     Ꮡm.Store(new ExampleValue_readMostly_Map(0));
     ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu); // used only by writers
     // read function can be used to read the data without further synchronization
-    var read = @string (@string key) => {
+    var read = [GoFunc("ExampleValue_readMostly.func1")] @string (@string key) => {
         var m1 = Ꮡm.Load()._<ExampleValue_readMostly_Map>();
         return m1[key];
     };
     // insert function can be used to update the data without further synchronization
-    var insert = (@string key, @string val) => {
-        GoFrame ᒐ = default;
-        try {
-            Ꮡmu.Lock(); // synchronize with other potential writers
-            defer(Ꮡmu.Unlock, ref ᒐ);
-            var m1 = Ꮡm.Load()._<ExampleValue_readMostly_Map>(); // load current value of the data structure
-            var m2 = new ExampleValue_readMostly_Map(0);         // create a new value
-            foreach (var (k, v) in m1) {
-                m2[k] = v; // copy all data from the current object to the new one
-            }
-            m2[key] = val; // do the update that we need
-            Ꮡm.Store(m2);  // atomically replace the current object with the new one
-            // At this point all new readers start working with the new version.
-            // The old version will be garbage collected once the existing readers
-            // (if any) are done with it.
+    var insert = [GoFunc("ExampleValue_readMostly.func2")] (@string key, @string val) => { GoFrame ᒐ = default; try {
+        Ꮡmu.Lock(); // synchronize with other potential writers
+        defer(Ꮡmu.Unlock, ref ᒐ);
+        var m1 = Ꮡm.Load()._<ExampleValue_readMostly_Map>(); // load current value of the data structure
+        var m2 = new ExampleValue_readMostly_Map(0);         // create a new value
+        foreach (var (k, v) in m1) {
+            m2[k] = v; // copy all data from the current object to the new one
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+        m2[key] = val; // do the update that we need
+        Ꮡm.Store(m2);  // atomically replace the current object with the new one
+        // At this point all new readers start working with the new version.
+        // The old version will be garbage collected once the existing readers
+        // (if any) are done with it.
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
     _ = read;
     _ = insert;
 }

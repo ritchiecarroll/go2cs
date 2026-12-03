@@ -17,12 +17,14 @@ internal static byte testAllocationsSink;
 public static void TestEdwards25519Allocations(ж<testing.T> t) {
     cryptotest.SkipTestAllocations(t);
     {
-        var allocs = testing.AllocsPerRun(100, () => {
+        var allocs = testing.AllocsPerRun(100, [GoFunc("TestEdwards25519Allocations.func1")] () => {
             var p = NewIdentityPoint();
             p.Add(p, NewGeneratorPoint());
             var s = NewScalar();
-            testAllocationsSink ^= (byte)(s.Bytes()[0]);
-            testAllocationsSink ^= (byte)(p.Bytes()[0]);
+            var evalᴛ1 = s.Bytes();
+            testAllocationsSink ^= (byte)(evalᴛ1[0]);
+            var evalᴛ2 = p.Bytes();
+            testAllocationsSink ^= (byte)(evalᴛ2[0]);
         }); if (allocs > 0D) {
             t.Errorf("expected zero allocations, got %0.1v", allocs);
         }

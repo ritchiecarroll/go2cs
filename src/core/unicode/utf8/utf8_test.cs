@@ -445,7 +445,7 @@ public static void TestRuneCount(ж<testing.T> t) {
 
 public static void TestRuneCountNonASCIIAllocation(ж<testing.T> t) {
     {
-        var n = testing.AllocsPerRun(10, () => {
+        var n = testing.AllocsPerRun(10, [GoFunc("TestRuneCountNonASCIIAllocation.func1")] () => {
             var s = slice<byte>("日本語日本語日本語日"u8);
             _ = RuneCount(s);
         }); if (n > 0D) {
@@ -508,11 +508,18 @@ internal static slice<ValidTest> validTests = [
 
 [GoInit] internal static void init() {
     foreach (var i in range(100)) {
-        validTests = append(validTests, new ValidTest(@in: strings.Repeat("a", i), @out: true));
-        validTests = append(validTests, new ValidTest(@in: strings.Repeat("a", i) + "Ж"u8, @out: true));
-        validTests = append(validTests, new ValidTest(@in: strings.Repeat("a", i) + ((@string)(new byte[]{0xe2})), @out: false));
-        validTests = append(validTests, new ValidTest(@in: strings.Repeat("a", i) + "Ж"u8 + strings.Repeat("b", i), @out: true));
-        validTests = append(validTests, new ValidTest(@in: strings.Repeat("a", i) + ((@string)(new byte[]{0xe2})) + strings.Repeat("b", i), @out: false));
+        var evalᴛ1 = strings.Repeat("a", i);
+        validTests = append(validTests, new ValidTest(@in: evalᴛ1, @out: true));
+        var evalᴛ2 = strings.Repeat("a", i);
+        validTests = append(validTests, new ValidTest(@in: evalᴛ2 + "Ж"u8, @out: true));
+        var evalᴛ3 = strings.Repeat("a", i);
+        validTests = append(validTests, new ValidTest(@in: evalᴛ3 + ((@string)(new byte[]{0xe2})), @out: false));
+        var evalᴛ4 = strings.Repeat("a", i);
+        var evalᴛ5 = strings.Repeat("b", i);
+        validTests = append(validTests, new ValidTest(@in: evalᴛ4 + "Ж"u8 + evalᴛ5, @out: true));
+        var evalᴛ6 = strings.Repeat("a", i);
+        var evalᴛ7 = strings.Repeat("b", i);
+        validTests = append(validTests, new ValidTest(@in: evalᴛ6 + ((@string)(new byte[]{0xe2})) + evalᴛ7, @out: false));
     }
 }
 
@@ -877,7 +884,7 @@ public static void BenchmarkFullRune(ж<testing.B> b) {
         bm = vᴛ1;
 
         var bmʗ1 = bm;
-        b.Run(bm.name, (ж<testing.B> bΔ1) => {
+        b.Run(bm.name, [GoFunc("BenchmarkFullRune.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 boolSink = FullRune(bmʗ1.data);
             }

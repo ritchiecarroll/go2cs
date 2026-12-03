@@ -74,56 +74,52 @@ func main() {
 
 """u8.Raw();
 
-public static partial void TestCtrlBreak(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // create source file
-        @string source = sourceᶜ;
-        @string tmp = t.TempDir();
+public static partial void TestCtrlBreak(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // create source file
+    @string source = sourceᶜ;
+    @string tmp = t.TempDir();
 
-        // write ctrlbreak.go
-        @string name = filepath.Join(tmp, ctlbreakˢ);
-        @string src = name + ".go"u8;
-        var (f, err) = os.Create(src);
-        if (err != nil) {
-            t.Fatalf("Failed to create %v: %v", src, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        f.Write(slice<byte>(source));
-
-        // compile it
-        @string exe = name + ".exe"u8;
-        defer(os.Remove, exe, ref ᒐ);
-        (var o, err) = testenv.Command(new signal_test_package.testing_TжTB(t), testenv.GoToolPath(new signal_test_package.testing_TжTB(t)), buildˢ, "-o", exe, src).CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("Failed to compile: %v\n%v", err, (@string)o);
-        }
-
-        // run it
-        var cmd = testenv.Command(new signal_test_package.testing_TжTB(t), exe);
-        ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-        cmd.Stdout = new signal_test_package.strings_BuilderжWriter(Ꮡbuf);
-        cmd.Stderr = new signal_test_package.strings_BuilderжWriter(Ꮡbuf);
-        cmd.SysProcAttr = Ꮡ(new syscall.SysProcAttr(
-            CreationFlags: syscall.CREATE_NEW_PROCESS_GROUP
-        ));
-        err = cmd.Start();
-        if (err != nil) {
-            t.Fatalf("Start failed: %v", err);
-        }
-        var cmdʗ1 = cmd;
-        goǃ(() => {
-            time.Sleep(1 * time.Second);
-            sendCtrlBreak(t, cmdʗ1.Process.Pid);
-        });
-        err = cmd.Wait();
-        if (err != nil) {
-            t.Fatalf("Program exited with error: %v\n%v", err, buf.String());
-        }
+    // write ctrlbreak.go
+    @string name = filepath.Join(tmp, ctlbreakˢ);
+    @string src = name + ".go"u8;
+    var (f, err) = os.Create(src);
+    if (err != nil) {
+        t.Fatalf("Failed to create %v: %v", src, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    f.Write(slice<byte>(source));
+
+    // compile it
+    @string exe = name + ".exe"u8;
+    defer(os.Remove, exe, ref ᒐ);
+    (var o, err) = testenv.Command(new signal_test_package.testing_TжTB(t), testenv.GoToolPath(new signal_test_package.testing_TжTB(t)), buildˢ, "-o", exe, src).CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("Failed to compile: %v\n%v", err, (@string)o);
+    }
+
+    // run it
+    var cmd = testenv.Command(new signal_test_package.testing_TжTB(t), exe);
+    ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
+    cmd.Stdout = new signal_test_package.strings_BuilderжWriter(Ꮡbuf);
+    cmd.Stderr = new signal_test_package.strings_BuilderжWriter(Ꮡbuf);
+    cmd.SysProcAttr = Ꮡ(new syscall.SysProcAttr(
+        CreationFlags: syscall.CREATE_NEW_PROCESS_GROUP
+    ));
+    err = cmd.Start();
+    if (err != nil) {
+        t.Fatalf("Start failed: %v", err);
+    }
+    var cmdʗ1 = cmd;
+    goǃ([GoFunc("TestCtrlBreak.func1")] () => {
+        time.Sleep(1 * time.Second);
+        sendCtrlBreak(t, cmdʗ1.Process.Pid);
+    });
+    err = cmd.Wait();
+    if (err != nil) {
+        var evalᴛ1 = buf.String();
+        t.Fatalf("Program exited with error: %v\n%v", err, evalᴛ1);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end signal_internal_test_package

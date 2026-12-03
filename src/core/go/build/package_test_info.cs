@@ -11,6 +11,9 @@ global using static global::go.go.build_package;
 
 using go;
 using static global::go.go.build_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6374787420676f2f6275696c642e436f6e746578743b206e616d6520737472696e673b206461746120737472696e673b206d6174636820626f6f6c7d", "matchFileTestsᴛ1")]
@@ -53,14 +56,16 @@ using static global::go.go.build_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("go/build/build_test.go", "build_test.cs", "ABkqgoIACAaCgoKCgoKClIKmgoKCgpSCuIKClIKCgoKCggALBoKCgpSCpoKClIKUgoL4goKClIKUggAICIKCggAKCIKUgoKUyoK4gqaCpoL4goKmgoKmgoKUggALCACIAfwCgrKSgoKCggALFIKCgoKClIIACRCCyIL2ABAsgrKCkoKUlJKUgoIACwqCgqaCgpSCusYADB6CgoKClAAJCoIACRqCgoKUggAYDsKClJSClAAGFpSCkpSClIKCgoKUlIK4gqaC6gAMBIKUlIKCgpSCgoKUgoK4opSUgoKClIKCgoKCggAKCoKUlIKCgpSCgoKmgoK4gpSUgoKClJSCgpSClIKCABAOsri4goCCpICCtoKCgoKUgoCCgoCClAAJDNiCgqaC/NiCgqaCABAOsoKCgpSCgpSClIKCgsrKlIL+soKCgoKUgoIAEBLCgoKCgoKUgoKUgoKmgoKCgpSClIKC+IKCgpSCABcIgoKCpoKClIKCgqaUlA==", "29-38:1;39-48:2;346-357:1;411-416:1;417-419:2;521-548:1;814-823:1", "", "148=FromSlash/1/1/1;546=Join/1/2/6,Join/2/2/8")]
-[assembly: GoPositionMap("go/build/deps_test.go", "deps_test.cs", "AOYGuA2UpIKCgqaCgqaCgqaClICCpKaClIKCgpSUgpSCgoKClIKUgoKCgqaCyvSCgoKUgoKClIKCgpSCgoKUlIKUuIKClIKCgpSClIKUgoKCgriCqJKCgpSqopSCgoKmgoLMkoKClIKCgoKCgqY=", "865-882:1", "", "971=Join/1/1/1")]
+[assembly: GoPositionMap("go/build/build_test.go", "build_test.cs", "ABgqgoIACAaCgoKCgoKClIKmgoKCgpSCuIKClIKCgoKCggALBoKCgpSCpoKClIKUgoL4goKClIKUggAICIKCggAKCIKUgoKUyoK4gqaCpoL4goKmgoKmgoKUggALCACIAfwCgrKSgoKCggALFIKCgoKClIIABxCCqIL2ABAsgrKCkoKUlJKUgoIACwqCgqaCgpSCusYADB6CgoKClAAJCoIACRqCgoKUggAWDqKClJSClAAGFpSCkpSClIKCgoKUlIK4gqaCygALBIKUlIKCgpSCgoKUgoK4opSUgoKClIKCgoKCggAKCoKUlIKCgpSCgoKmgoK4gpSUgoKClJSCgpSClIKCABAOsri4goCCpICCtoKCgoKUgoCCgoCClAAJDNiCgqaC/NiCgqaCAA4OsoKCgpSCgpSClIKCgsrKlIL+soKCgoKUgoIAEBLCgoKCgoKUgoKUgoKmgoKCgpSClIKC+IKCgpSCABcIgoKCpoKClIKCgqaUlA==", "29-38:1;39-48:2;346-357:1;411-416:1;417-419:2;521-548:1;814-823:1", "", "147=FromSlash/1/1/1;537=Join/1/2/6,Join/2/2/8")]
+[assembly: GoPositionMap("go/build/deps_test.go", "deps_test.cs", "AOAGuA2UpIKCgqaCgqaCgqaSlICCpKaClIKCgpSUgpSCgoKClIKUgoKCgqaCytSCgoKUgoKClIKCgpSCgoKUlIKUuIKClIKCgpSClIKUgoKCgriCqJKCgpSqopSCgoKmgoLMkoKClIKCgoKCgqY=", "865-882:1", "", "964=Join/1/1/1")]
 [assembly: GoPositionMap("go/build/read_test.go", "read_test.cs", "ABguADtoADBagoKCgpSCgqaCgoKCgoKUlIKCpoKCyoKCgoK4gqYARoYBuIKCgoKCpoKCgugAWJoBgoKCuIKCgpSCgoKClIKCgg==", "154-158:1;244-248:1")]
 [assembly: GoPositionMap("go/build/syslist_test.go", "syslist_test.cs", "AA0egpaCgpSmgoKUAAcQABEkgoKC")]
-[assembly: GoPositionMap("go/build/vendor_test.go", "vendor_test.cs", "ABYoABAQkoKCgoKClIKCgoKCpoIAChKCgoKm9oIABhSCgg==")]
+[assembly: GoPositionMap("go/build/vendor_test.go", "vendor_test.cs", "ABYoAA4QkoKCgoKClIKCgoKCpoIAChKCgoKm9oIABhSCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
+
+using static global::go.go.build_internal_test_package;
 
 [GoPackage("build")]
 public static partial class build_internal_test_package
@@ -113,5 +118,15 @@ public static partial class build_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(build_internal_test_package.readNopCloser)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class build_internal_testᴛreadNopCloser;
+[GoMethodHost(typeof(build_internal_test_package.readNopCloser)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class build_internal_testᴛreadNopCloser;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class build_internal_testᴛreadNopCloser {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this readNopCloser r) => build_internal_test_package.Close⁔(r);
+}
+// </MethodForwarders>

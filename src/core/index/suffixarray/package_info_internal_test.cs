@@ -10,6 +10,9 @@
 using go;
 using static go.index.suffixarray_package;
 using static go.index.suffixarray_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -29,10 +32,13 @@ using static go.index.suffixarray_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("index/suffixarray/suffixarray_test.go", "suffixarray_test.cs", "AB82AFWuAbKClIKCgpSCpraigqaCAAgSgoKCgoKUgriUgoKC3KKCpoIACBKCgoKCuJSCgoLuooKCggAJEIKCgoKUuILGooK4soKUgpSCgoKmqOKCgIKkgoKAgqSCpoKCpoKCgIKkgriCgoCCpIKm1oKygoKCgoKCgriCpqKCgpSipIKCgoKCgpS4goKCgoKClAANDKK4goKUgoKUpgALGIKCgoKClIKCgoKClLiCpqaCgoKClIK4poKCgoKUgs7CgoKUpoKCgoLOwpKCgqaCgoKUgoKClIKCuNiCnNKCgoKCgoKCuIKCgviCgpSCgoLGgoKCgpSUlILGtIKCtqaCgpSUgriCgoKCgpSClIKClIKCgpSSgoKUsoKkgoKCtAAIEIKCgoKUgoKUsoKkgoKCgoKCgoKCgIKkgoCC1g==", "267-269:1;312-314:1;319-327:1;331-339:1;345-358:1;360-392:2;394-406:3;408-420:4;445-450:1;507-516:1;537-539:1;544-579:1;561-577:1.1;566-575:1.1.1;593-614:1", "", "", "", "299:21,300:13,356:21,357:13,507:21,508:13")]
+[assembly: GoPositionMap("index/suffixarray/suffixarray_test.go", "suffixarray_test.cs", "AB42AFWuAbKClIKCgpSCpraigqaCAAgSgoKCgoKUgriUgoKC3KKCpoIACBKCgoKCuJSCgoLuooKCggAHEIKCgoKUuIK2ooK4soKUgpSCgoKmqMKCgIKkgoKAgqSCpoKCpoKCgIKkgriCgoCCpIKmpoKygoKCgoKCgriCpoKCgpSClIKCgoKCgpS4goKCgoKClAANDKK4goKUgoKUpgALGIKCgoKClIKCgoKClLiCpqaCgoKClIK4poKCgoKUgs7CgoKUpoKCgoLOopKCgqaCgoKUgoKClIKCuKiCnNKCgoKCgoKCuIKCgviCgpSCgoLGgoKCgpSUlILGtIKCxqaCgpSUgriCgoKCgpSClIKClIKCgpSSgoKUkoKkgoKClAAHEIKCgoKkgoKUkoKkgoKCgoKCgoKCgIKkgoCCtg==", "267-269:1;312-314:1;319-327:1;331-339:1;345-358:1;360-392:2;394-406:3;408-420:4;445-450:1;507-516:1;537-539:1;544-579:1;561-577:1.1;566-575:1.1.1;593-614:1", "", "", "", "293:51,294:9,345:47,346:9,491:42,492:9")]
 // </GoSourcePositionMaps>
 
 namespace go.index;
+
+using static go.index.suffixarray_package;
+using static go.index.suffixarray_internal_test_package;
 
 [GoPackage("suffixarray")]
 public static partial class suffixarray_internal_test_package
@@ -74,5 +80,18 @@ public static partial class suffixarray_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(suffixarray_internal_test_package.index)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class suffixarray_internal_testᴛindex;
+[GoMethodHost(typeof(suffixarray_internal_test_package.index)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class suffixarray_internal_testᴛindex;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class suffixarray_internal_testᴛindex {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint Len(this ref index x) => suffixarray_internal_test_package.Len⁔(ref x);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Less(this ref index x, nint i, nint j) => suffixarray_internal_test_package.Less⁔(ref x, i, j);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void Swap(this ref index x, nint i, nint j) => suffixarray_internal_test_package.Swap⁔(ref x, i, j);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> at(this ref index x, nint i) => suffixarray_internal_test_package.at⁔(ref x, i);
+}
+// </MethodForwarders>

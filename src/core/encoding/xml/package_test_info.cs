@@ -9,10 +9,14 @@ global using static global::go.encoding.xml_internal_test_package;
 
 // <ImportedTypeAliases>
 global using Token = object;
+using xml = go.encoding.xml_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.encoding.xml_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b4920696e747d", "Child_G")]
@@ -63,11 +67,14 @@ using static global::go.encoding.xml_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("encoding/xml/example_marshaling_test.go", "example_marshaling_test.cs", "ABcsooKClKS0tLYACgaCgpS0tKQAGAaCAAAWhoKmgoKm")]
-[assembly: GoPositionMap("encoding/xml/example_text_marshaling_test.go", "example_text_marshaling_test.cs", "ABcsgqS0tKQACgaCgpS0tKQAGAaCAAAWhoKmgoKm")]
+[assembly: GoPositionMap("encoding/xml/example_marshaling_test.go", "example_marshaling_test.cs", "ABQsooKClKS0tLYACgaCgpS0tKQAFgaCAAAWhoKmgoKm")]
+[assembly: GoPositionMap("encoding/xml/example_text_marshaling_test.go", "example_text_marshaling_test.cs", "ABQsgqS0tKQACgaCgpS0tKQAFgaCAAAWhoKmgoKm")]
 // </GoSourcePositionMaps>
 
 namespace go.encoding;
+
+using static global::go.encoding.xml_test_package;
+using xml = go.encoding.xml_package;
 
 [GoPackage("xml_test")]
 public static partial class xml_test_package
@@ -124,6 +131,21 @@ public static partial class xml_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(xml_test_package.Animal)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_testᴛAnimal;
-[GoMethodHost(typeof(xml_test_package.Size)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class xml_testᴛSize;
+[GoMethodHost(typeof(xml_test_package.Animal)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_testᴛAnimal;
+[GoMethodHost(typeof(xml_test_package.Size)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class xml_testᴛSize;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class xml_testᴛAnimal {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalXML(this ref Animal a, ж<xml.Decoder> Ꮡd, xml.StartElement startʗp) => xml_test_package.UnmarshalXML⁔(ref a, Ꮡd, startʗp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error MarshalXML(this Animal a, ж<xml.Encoder> Ꮡe, xml.StartElement start) => xml_test_package.MarshalXML⁔(a, Ꮡe, start);
+}
+partial class xml_testᴛSize {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalText(this ref Size s, slice<byte> text) => xml_test_package.UnmarshalText⁔(ref s, text);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) MarshalText(this Size s) => xml_test_package.MarshalText⁔(s);
+}
+// </MethodForwarders>

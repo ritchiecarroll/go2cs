@@ -17,8 +17,7 @@ using FieldOffsetAttribute = global::System.Runtime.InteropServices.FieldOffsetA
 using LayoutKind = global::System.Runtime.InteropServices.LayoutKind;
 using StructLayoutAttribute = global::System.Runtime.InteropServices.StructLayoutAttribute;
 using static go.encoding.xml_package;
-using ꓸꓸꓸany = Span<any>;
-using static xml_internal_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class xml_internal_test_package {
 
@@ -321,33 +320,25 @@ public partial struct MyMarshalerTest {
 
 internal static global::go.encoding.xml_package.Marshaler _ᴛ1ʗ = new xml_internal_test_package.MyMarshalerTestжMarshaler(((ж<MyMarshalerTest>)nil));
 
-} partial class xml_internal_testᴛMyMarshalerTest {
-
-public static error MarshalXML(this ref MyMarshalerTest m, ж<global::go.encoding.xml_package.Encoder> e, global::go.encoding.xml_package.StartElement start) {
+internal static error MarshalXML⁔(/*this*/ ref MyMarshalerTest m, ж<global::go.encoding.xml_package.Encoder> e, global::go.encoding.xml_package.StartElement start) {
     e.EncodeToken(start);
     e.EncodeToken((global::go.encoding.xml_package.CharData)slice<byte>("hello world"u8));
     e.EncodeToken(new EndElement(start.Name));
     return default;
 }
 
-} partial class xml_internal_test_package {
-
 public partial struct MyMarshalerAttrTest {
 }
 
 internal static global::go.encoding.xml_package.MarshalerAttr _ᴛ2ʗ = new xml_internal_test_package.MyMarshalerAttrTestжMarshalerAttr(((ж<MyMarshalerAttrTest>)nil));
 
-} partial class xml_internal_testᴛMyMarshalerAttrTest {
-
-public static (global::go.encoding.xml_package.Attr, error) MarshalXMLAttr(this ref MyMarshalerAttrTest m, global::go.encoding.xml_package.Name name) {
+internal static (global::go.encoding.xml_package.Attr, error) MarshalXMLAttr⁔(/*this*/ ref MyMarshalerAttrTest m, global::go.encoding.xml_package.Name name) {
     return (new Attr(name, "hello world"), default);
 }
 
-public static error UnmarshalXMLAttr(this ref MyMarshalerAttrTest m, global::go.encoding.xml_package.Attr attr) {
+internal static error UnmarshalXMLAttr⁔(/*this*/ ref MyMarshalerAttrTest m, global::go.encoding.xml_package.Attr attr) {
     return default;
 }
-
-} partial class xml_internal_test_package {
 
 public partial struct MarshalerStruct {
     public MyMarshalerAttrTest Foo; /*`xml:",attr"`*/
@@ -610,10 +601,10 @@ internal static void initᴛmarshalTests() { marshalTests = slice<marshalTests�
     new(Value: Ꮡ(new Plain(slice<byte>("gopher"u8))), ExpectXML: @"<Plain><V>gopher</V></Plain>"),
     new(Value: Ꮡ(new Plain((@string)"</>")), ExpectXML: @"<Plain><V>&lt;/&gt;</V></Plain>"),
     new(Value: Ꮡ(new Plain(slice<byte>("</>"u8))), ExpectXML: @"<Plain><V>&lt;/&gt;</V></Plain>"),
-    new(Value: Ꮡ(new Plain(new byte[]{(byte)'<', (byte)'/', (byte)'>'}.array())), ExpectXML: @"<Plain><V>&lt;/&gt;</V></Plain>"),
+    new(Value: Ꮡ(new Plain(array<byte>([(byte)'<', (byte)'/', (byte)'>']))), ExpectXML: @"<Plain><V>&lt;/&gt;</V></Plain>"),
     new(Value: Ꮡ(new Plain((NamedType)(@string)"potato")), ExpectXML: @"<Plain><V>potato</V></Plain>"),
     new(Value: Ꮡ(new Plain(slice<nint>([1, 2, 3]))), ExpectXML: @"<Plain><V>1</V><V>2</V><V>3</V></Plain>"),
-    new(Value: Ꮡ(new Plain(new nint[]{1, 2, 3}.array())), ExpectXML: @"<Plain><V>1</V><V>2</V><V>3</V></Plain>"),
+    new(Value: Ꮡ(new Plain(array<nint>([1, 2, 3]))), ExpectXML: @"<Plain><V>1</V><V>2</V><V>3</V></Plain>"),
     new(Value: ifaceptr(true), MarshalOnly: true, ExpectXML: @"<bool>true</bool>"),
 
     // Test time.
@@ -1575,7 +1566,7 @@ public static void TestMarshal(ж<testing.T> t) {
         }
 
         var testʗ1 = test;
-        t.Run(fmt.Sprintf("%d"u8, idx), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%d"u8, idx), [GoFunc("TestMarshal.func1")] (ж<testing.T> tΔ1) => {
             var (data, err) = Marshal(testʗ1.Value);
             if (err != nil) {
                 if (testʗ1.MarshalError == ""u8) {
@@ -1712,7 +1703,7 @@ public static void TestUnmarshal(ж<testing.T> t) {
         var destʗ1 = dest;
         var errʗ1 = err;
         var testʗ1 = test;
-        t.Run(fmt.Sprintf("%d"u8, i), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%d"u8, i), [GoFunc("TestUnmarshal.func1")] (ж<testing.T> tΔ1) => {
             switch (destʗ1.type()) {
             case ж<Feed> fix: {
                 fix.Author.InnerXML = ""u8;
@@ -1758,13 +1749,11 @@ internal partial struct limitedBytesWriter {
     internal nint remain; // until writes fail
 }
 
-} partial class xml_internal_testᴛlimitedBytesWriter {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string writeLimitHitˢ => ref writeLimitHitˢᵇ;
 private static readonly @string writeLimitHitˢᵇ = "write limit hit"u8;
 
-internal static (nint n, error err) Write(this ref limitedBytesWriter lw, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref limitedBytesWriter lw, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -1782,8 +1771,6 @@ internal static (nint n, error err) Write(this ref limitedBytesWriter lw, slice<
     lw.remain -= n;
     return (n, err);
 }
-
-} partial class xml_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedAnErrorˢ = (@string)"expected an error"u8;
@@ -1858,7 +1845,7 @@ public static void BenchmarkMarshal(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     b.ReportAllocs();
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkMarshal.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             Marshal(atomValue.OrTypedNil());
         }
@@ -1871,7 +1858,7 @@ public static void BenchmarkUnmarshal(ж<testing.B> Ꮡb) {
     b.ReportAllocs();
     var xml = slice<byte>(atomXML);
     var xmlʗ1 = xml;
-    Ꮡb.RunParallel((ж<testing.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkUnmarshal.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             Unmarshal(xmlʗ1, Ꮡ(new Feed()));
         }
@@ -2318,9 +2305,11 @@ loop:
             }
         }
         var ttʗ1 = tt;
-        void errorf(@string f, params ꓸꓸꓸany aʗp) {
-            var a = aʗp.sslice();
-            t.Errorf("#%d %s token #%d:%s", i, ttʗ1.desc, len(ttʗ1.toks) - 1, fmt.Sprintf(f, a.ꓸꓸꓸ));
+        [GoFunc("TestEncodeToken.func1")] void errorf(@string f, params ꓸꓸꓸany aʗp) {
+            var a = aʗp;
+            var evalᴛ1 = len(ttʗ1.toks);
+            var evalᴛ2 = fmt.Sprintf(f, a.ꓸꓸꓸ);
+            t.Errorf("#%d %s token #%d:%s", i, ttʗ1.desc, evalᴛ1 - 1, evalᴛ2);
         }
         switch (ᐧ) {
         case {} when tt.err != ""u8 && err == nil: {
@@ -2410,7 +2399,7 @@ public static partial void TestRace9796(ж<testing.T> t) {
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     for (nint i = 0; i < 2; i++) {
         Ꮡwg.Add(1);
-        goǃ(() => {
+        goǃ([GoFunc("TestRace9796.func1")] () => {
             Marshal(new TestRace9796_B([new()]));
             Ꮡwg.Done();
         });
@@ -2612,7 +2601,7 @@ public static void TestClose(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.desc, (ж<testing.T> tΔ1) => {
+        t.Run(tt.desc, [GoFunc("TestClose.func1")] (ж<testing.T> tΔ1) => {
             ref var @out = ref heap(new strings.Builder(), out var Ꮡout);
             var enc = NewEncoder(new xml_test_package.strings_BuilderжWriter(Ꮡout));
             foreach (var (j, tok) in range(ttʗ1.toks)) {

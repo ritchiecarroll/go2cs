@@ -19,15 +19,13 @@ using global::go.net;
 using global::go.net.http;
 using global::go.testing;
 using static global::go.net.http_internal_test_package;
-using time = time_package;
-using ꓸꓸꓸany = Span<any>;
-using static http_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class http_test_package {
 
 // Successive requests use the same HTTP/1 connection.
 public static void TestTransportPoolConnReusePriorConnection(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolConnReusePriorConnection.func1")] (ж<testing.T> tΔ1) => {
         var dt = newTransportDialTester(tΔ1, http1Mode);
 
         // First request creates a new connection.
@@ -46,7 +44,7 @@ public static void TestTransportPoolConnReusePriorConnection(ж<testing.T> t) {
 
 // Two HTTP/1 requests made at the same time use different connections.
 public static void TestTransportPoolConnCannotReuseConnectionInUse(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolConnCannotReuseConnectionInUse.func1")] (ж<testing.T> tΔ1) => {
         var dt = newTransportDialTester(tΔ1, http1Mode);
 
         // First request creates a new connection.
@@ -67,8 +65,8 @@ public static void TestTransportPoolConnCannotReuseConnectionInUse(ж<testing.T>
 // When an HTTP/2 connection is at its stream limit
 // a new request is made on a new connection.
 internal static void testTransportPoolConnHTTP2NoStrictMaxConcurrentRequests(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
-        var dt = newTransportDialTester(tΔ1, http2Mode, (ж<Δhttp.Server> srv) => {
+    synctest.Test(t, [GoFunc("testTransportPoolConnHTTP2NoStrictMaxConcurrentRequests.func1")] (ж<testing.T> tΔ1) => {
+        var dt = newTransportDialTester(tΔ1, http2Mode, [GoFunc("testTransportPoolConnHTTP2NoStrictMaxConcurrentRequests.func1.1")] (ж<Δhttp.Server> srv) => {
             srv.HTTP2 = Ꮡ(new Δhttp.HTTP2Config(
                 MaxConcurrentStreams: 2
             ));
@@ -116,10 +114,10 @@ internal static readonly object skippedUntilH2BundleGoˢ = (@string)"skipped unt
 public static void TestTransportPoolConnHTTP2StrictMaxConcurrentRequests(ж<testing.T> t) {
     t.Skip(skippedUntilH2BundleGoˢ);
 
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
-        var dt = newTransportDialTester(tΔ1, http2Mode, (ж<Δhttp.Server> srv) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolConnHTTP2StrictMaxConcurrentRequests.func1")] (ж<testing.T> tΔ1) => {
+        var dt = newTransportDialTester(tΔ1, http2Mode, [GoFunc("TestTransportPoolConnHTTP2StrictMaxConcurrentRequests.func1.1")] (ж<Δhttp.Server> srv) => {
             srv.HTTP2.MaxConcurrentStreams = 2;
-        }, (ж<Δhttp.Transport> tr) => {
+        }, [GoFunc("TestTransportPoolConnHTTP2StrictMaxConcurrentRequests.func1.2")] (ж<Δhttp.Transport> tr) => {
             tr.HTTP2 = Ꮡ(new Δhttp.HTTP2Config(
                 StrictMaxConcurrentRequests: true
             ));
@@ -149,8 +147,8 @@ public static void TestTransportPoolConnHTTP2StrictMaxConcurrentRequests(ж<test
 
 // A new request made while an HTTP/2 dial is in progress will start a second dial.
 public static void TestTransportPoolConnHTTP2Startup(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
-        var dt = newTransportDialTester(tΔ1, http2Mode, (ж<Δhttp.Server> srv) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolConnHTTP2Startup.func1")] (ж<testing.T> tΔ1) => {
+        var dt = newTransportDialTester(tΔ1, http2Mode, [GoFunc("TestTransportPoolConnHTTP2Startup.func1.1")] (ж<Δhttp.Server> srv) => {
         });
 
         // Two requests start.
@@ -174,7 +172,7 @@ public static void TestTransportPoolConnHTTP2Startup(ж<testing.T> t) {
 // When a request finishes using an HTTP/1 connection,
 // a pending request attempting to dial a new connection will use the newly-available one.
 public static void TestTransportPoolConnConnectionBecomesAvailableDuringDial(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolConnConnectionBecomesAvailableDuringDial.func1")] (ж<testing.T> tΔ1) => {
         var dt = newTransportDialTester(tΔ1, http1Mode);
 
         // First request creates a new connection.
@@ -206,8 +204,8 @@ public static void TestTransportPoolConnConnectionBecomesAvailableDuringDial(ж<
 
 // Connections are not reused when DisableKeepAlives = true.
 public static void TestTransportPoolDisableKeepAlives(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
-        var dt = newTransportDialTester(tΔ1, http1Mode, (ж<Δhttp.Transport> tr) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolDisableKeepAlives.func1")] (ж<testing.T> tΔ1) => {
+        var dt = newTransportDialTester(tΔ1, http1Mode, [GoFunc("TestTransportPoolDisableKeepAlives.func1.1")] (ж<Δhttp.Transport> tr) => {
             tr.DisableKeepAlives = true;
         });
 
@@ -224,7 +222,7 @@ public static void TestTransportPoolDisableKeepAlives(ж<testing.T> t) {
 
 // Canceling a request before its connection is created returns the conn to the pool.
 public static void TestTransportPoolCancelRequestReusesConn(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolCancelRequestReusesConn.func1")] (ж<testing.T> tΔ1) => {
         var dt = newTransportDialTester(tΔ1, http1Mode);
 
         // First request is canceled before its connection is created.
@@ -246,8 +244,8 @@ public static void TestTransportPoolCancelRequestReusesConn(ж<testing.T> t) {
 
 // Connections are not reused when DisableKeepAlives = true.
 public static void TestTransportPoolCancelRequestWithDisableKeepAlives(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
-        var dt = newTransportDialTester(tΔ1, http1Mode, (ж<Δhttp.Transport> tr) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolCancelRequestWithDisableKeepAlives.func1")] (ж<testing.T> tΔ1) => {
+        var dt = newTransportDialTester(tΔ1, http1Mode, [GoFunc("TestTransportPoolCancelRequestWithDisableKeepAlives.func1.1")] (ж<Δhttp.Transport> tr) => {
             tr.DisableKeepAlives = true;
         });
 
@@ -271,7 +269,7 @@ public static void TestTransportPoolCancelRequestWithDisableKeepAlives(ж<testin
 
 // Connections are not reused after an error.
 public static void TestTransportPoolConnectionBroken(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolConnectionBroken.func1")] (ж<testing.T> tΔ1) => {
         var dt = newTransportDialTester(tΔ1, http1Mode);
 
         // First request creates a new connection.
@@ -299,8 +297,8 @@ internal static readonly object host2FakeTldˢ = (@string)"host2.fake.tld"u8;
 
 // MaxIdleConnsPerHost limits the number of idle connections.
 public static void TestTransportPoolClosesConnsPastMaxIdleConnsPerHost(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
-        var dt = newTransportDialTester(tΔ1, http1Mode, (ж<Δhttp.Transport> tr) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolClosesConnsPastMaxIdleConnsPerHost.func1")] (ж<testing.T> tΔ1) => {
+        var dt = newTransportDialTester(tΔ1, http1Mode, [GoFunc("TestTransportPoolClosesConnsPastMaxIdleConnsPerHost.func1.1")] (ж<Δhttp.Transport> tr) => {
             tr.MaxIdleConnsPerHost = 1;
         });
 
@@ -344,14 +342,14 @@ internal static readonly object skippedUntilH2BundleGoˢ2 = (@string)"skipped un
 // Current (but probably wrong) behavior:
 // MaxIdleConnsPerHost doesn't apply to HTTP/2 connections.
 public static void TestTransportPoolMaxIdleConnsPerHostHTTP2(ж<testing.T> t) {
-    synctest.Test(t, (ж<testing.T> tΔ1) => {
+    synctest.Test(t, [GoFunc("TestTransportPoolMaxIdleConnsPerHostHTTP2.func1")] (ж<testing.T> tΔ1) => {
         tΔ1.Skip(skippedUntilH2BundleGoˢ2);
 
-        var dt = newTransportDialTester(tΔ1, http2Mode, (ж<Δhttp.Server> srv) => {
+        var dt = newTransportDialTester(tΔ1, http2Mode, [GoFunc("TestTransportPoolMaxIdleConnsPerHostHTTP2.func1.1")] (ж<Δhttp.Server> srv) => {
             srv.HTTP2 = Ꮡ(new Δhttp.HTTP2Config(
                 MaxConcurrentStreams: 1
             ));
-        }, (ж<Δhttp.Transport> tr) => {
+        }, [GoFunc("TestTransportPoolMaxIdleConnsPerHostHTTP2.func1.2")] (ж<Δhttp.Transport> tr) => {
             tr.MaxIdleConnsPerHost = 1;
         });
 
@@ -393,11 +391,11 @@ partial struct transportDialTester {
 // A transportDialTesterRoundTrip is a RoundTrip made as part of a dial test.
 partial struct transportDialTesterRoundTrip {
     internal ж<testing.T> t;
-    internal nint roundTripID;       // distinguishes RoundTrips in logs
-    internal Action cancel;          // cancels the Request context
-    internal io.WriteCloser reqBody; // write half of the Request.Body
-    internal bool respBodyClosed;    // set when the user calls Response.Body.Close
-    internal bool returned;          // set when RoundTrip returns
+    internal nint roundTripID;          // distinguishes RoundTrips in logs
+    internal context.CancelFunc cancel; // cancels the Request context
+    internal io.WriteCloser reqBody;    // write half of the Request.Body
+    internal bool respBodyClosed;       // set when the user calls Response.Body.Close
+    internal bool returned;             // set when RoundTrip returns
     internal ж<Δhttp.Response> res;
     internal error err;
     internal ж<transportDialTesterConn> conn;
@@ -426,7 +424,7 @@ internal static ж<transportDialTester> newTransportDialTester(ж<testing.T> t, 
         t: t
     ));
     var dtʗ1 = dt;
-    (ж<transportDialTesterConn>, error) dialContext(context.Context _Δp0, @string network, @string address) {
+    [GoFunc("newTransportDialTester.func1")] (ж<transportDialTesterConn>, error) dialContext(context.Context _Δp0, @string network, @string address) {
         var c = Ꮡ(new transportDialTesterConn(
             t: t,
             ready: new channel<error>(0),
@@ -452,36 +450,31 @@ internal static ж<transportDialTester> newTransportDialTester(ж<testing.T> t, 
             return (default, errors.New(testFinishedˢ));
         }}
 
-        c.fakeNetConn = dtʗ1.cst.li.connect();
+        var evalᴛ1 = dtʗ1.cst.li.connect();
+        c.fakeNetConn = evalᴛ1;
         var cʗ1 = c;
-        t.Cleanup(() => {
+        t.Cleanup([GoFunc("newTransportDialTester.func1.1")] () => {
             cʗ1.fakeNetConn.Close();
         });
         // Use the *transportDialTesterConn as the net.Conn,
         // to let tests associate requests with connections.
         return (c, default);
     }
-
     var dialContextʗ1 = dialContext;
     var dtʗ2 = dt;
-    dt.cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var evalᴛ2 = appendꓸꓸꓸ(new any[]{optFakeNet.OrTypedNil(), [GoFunc("newTransportDialTester.func3")] (ж<Δhttp.Transport> tr) => {
         // Write response headers when we receive a request.
-        Δhttp.NewResponseController(w).EnableFullDuplex();
-        w.WriteHeader(200);
-        Δhttp.NewResponseController(w).Flush();
         // Wait for the client to send the request body,
         // to synchronize with the rest of the test.
-        io.ReadAll(r.Body);
-    })), appendꓸꓸꓸ(slice<any>([optFakeNet.OrTypedNil(), (ж<Δhttp.Transport> tr) => {
         var dialContextʗ2 = dialContextʗ1;
         var dtʗ3 = dtʗ2;
-        tr.DialContext = (net.Conn, error) (context.Context ctx, @string network, @string addr) => {
+        tr.DialContext = [GoFunc("newTransportDialTester.func3.1")] (net.Conn, error) (context.Context ctx, @string network, @string addr) => {
             var (ᴛ1, ᴛ2) = dialContextʗ2(ctx, network, dtʗ3.cst.ts.Listener.Addr().String());
             return (new http_test_package.transportDialTesterConnжConn(ᴛ1), ᴛ2);
         };
         var dialContextʗ3 = dialContextʗ1;
         var dtʗ4 = dtʗ2;
-        tr.DialTLSContext = (net.Conn, error) (context.Context ctx, @string network, @string addr) => {
+        tr.DialTLSContext = [GoFunc("newTransportDialTester.func3.2")] (net.Conn, error) (context.Context ctx, @string network, @string addr) => {
             var (conn, err) = dialContextʗ3(ctx, network, dtʗ4.cst.ts.Listener.Addr().String());
             if (err != nil) {
                 return (default, err);
@@ -500,25 +493,24 @@ internal static ж<transportDialTester> newTransportDialTester(ж<testing.T> t, 
             return (new tls.ConnжConn(tc), default);
         };
     }
-    ]), opts).ꓸꓸꓸ);
+    }.slice(), opts);
+    var evalᴛ3 = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("newTransportDialTester.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        Δhttp.NewResponseController(w).EnableFullDuplex();
+        w.WriteHeader(200);
+        Δhttp.NewResponseController(w).Flush();
+        io.ReadAll(r.Body);
+    })), evalᴛ2.ꓸꓸꓸ);
+    dt.cst = evalᴛ3;
     return dt;
 }
-
-} partial class http_testᴛtransportDialTester {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fakeTldˢ => ref fakeTldˢᵇ;
 private static readonly @string fakeTldˢᵇ = "fake.tld"u8;
-internal static ref readonly @string postˢ => ref postˢᵇ;
-private static readonly @string postˢᵇ = "POST"u8;
-internal static ref readonly @string contentTypeˢ => ref contentTypeˢᵇ;
-private static readonly @string contentTypeˢᵇ = "Content-Type"u8;
-internal static ref readonly @string textPlainˢ => ref textPlainˢᵇ;
-private static readonly @string textPlainˢᵇ = "text/plain"u8;
 
 // roundTrip starts a RoundTrip.
 // It returns immediately, without waiting for the RoundTrip call to complete.
-internal static partial ж<transportDialTesterRoundTrip> roundTrip(this ж<transportDialTester> Ꮡdt, params ꓸꓸꓸany optsʗp) {
+internal static partial ж<transportDialTesterRoundTrip> roundTrip⁔(/*this*/ ж<transportDialTester> Ꮡdt, params ꓸꓸꓸany optsʗp) {
     var opts = optsʗp.sslice();
     ref var dt = ref Ꮡdt.DerefOrNull();
 
@@ -548,16 +540,16 @@ internal static partial ж<transportDialTesterRoundTrip> roundTrip(this ж<trans
     ));
     dt.t.Logf("RoundTrip %v: started", rt.roundTripID);
     var rtʗ1 = rt;
-    dt.t.Cleanup(() => {
+    dt.t.Cleanup([GoFunc("(*transportDialTester).roundTrip.func1")] () => {
         rtʗ1.cancel();
         rtʗ1.finish();
     });
     var prʗ1 = pr;
     var rtʗ2 = rt;
-    goǃ(() => {
+    goǃ([GoFunc("(*transportDialTester).roundTrip.func2")] () => {
             var rtʗ3 = rtʗ2;
         Ꮡctx.ValueSlot = httptrace.WithClientTrace(Ꮡctx.ValueSlot, Ꮡ(new httptrace.ClientTrace(
-            GotConn: (httptrace.GotConnInfo info) => {
+            GotConn: [GoFunc("(*transportDialTester).roundTrip.func2.1")] (httptrace.GotConnInfo info) => {
                 var c = info.Conn;
                 var (tlsConn, ok) = c._<ж<tls.Conn>>(ᐧ); if (ok) {
                     c = tlsConn.NetConn();
@@ -575,10 +567,8 @@ internal static partial ж<transportDialTesterRoundTrip> roundTrip(this ж<trans
     return rt;
 }
 
-} partial class http_testᴛtransportDialTesterRoundTrip {
-
 // wantDone indicates that a RoundTrip should have returned.
-internal static void wantDone(this ref transportDialTesterRoundTrip rt, ж<transportDialTesterConn> Ꮡc, @string wantProto) {
+internal static void wantDone⁔(/*this*/ ref transportDialTesterRoundTrip rt, ж<transportDialTesterConn> Ꮡc, @string wantProto) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     rt.t.Helper();
@@ -606,7 +596,7 @@ internal static void wantDone(this ref transportDialTesterRoundTrip rt, ж<trans
 }
 
 // wantError indicates that a RoundTrip should have returned with an error.
-internal static void wantError(this ref transportDialTesterRoundTrip rt) {
+internal static void wantError⁔(/*this*/ ref transportDialTesterRoundTrip rt) {
     rt.t.Helper();
     synctest.Wait();
     if (!rt.returned) {
@@ -619,7 +609,7 @@ internal static void wantError(this ref transportDialTesterRoundTrip rt) {
 
 // finish completes a RoundTrip by sending the request body, consuming the response body,
 // and closing the response body.
-internal static void finish(this ref transportDialTesterRoundTrip rt) {
+internal static void finish⁔(/*this*/ ref transportDialTesterRoundTrip rt) {
     rt.t.Helper();
 
     synctest.Wait();
@@ -640,51 +630,41 @@ internal static void finish(this ref transportDialTesterRoundTrip rt) {
     rt.t.Logf("RoundTrip %v: closed request body", rt.roundTripID);
 }
 
-} partial class http_testᴛtransportDialTester {
-
 // wantDial waits for the Transport to start a Dial.
-internal static ж<transportDialTesterConn> wantDial(this ж<transportDialTester> Ꮡdt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var dt = ref Ꮡdt.DerefOrNull();
+internal static ж<transportDialTesterConn> wantDial⁔(/*this*/ ж<transportDialTester> Ꮡdt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var dt = ref Ꮡdt.DerefOrNull();
 
-        dt.t.Helper();
-        synctest.Wait();
-        dt.dialsMu.Lock();
-        ᒐd1 = true;
-        if (len(dt.dials) == 0) {
-            dt.t.Fatalf("no dial started, want one");
-        }
-        var c = dt.dials[0];
-        dt.dials = dt.dials[1..];
-        dt.dialCount++;
-        c.connID = dt.dialCount;
-        dt.t.Logf("Dial %v: started", c.connID);
-        return c;
+    dt.t.Helper();
+    synctest.Wait();
+    dt.dialsMu.Lock();
+    /* defer dt.dialsMu.Unlock() */ ᒐd1 = true;
+    if (len(dt.dials) == 0) {
+        dt.t.Fatalf("no dial started, want one");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡdt.DerefOrNull().dialsMu.Unlock(); ᒐ.Run(); }
-}
-
-} partial class http_testᴛtransportDialTesterConn {
+    var c = dt.dials[0];
+    dt.dials = dt.dials[1..];
+    dt.dialCount++;
+    c.connID = dt.dialCount;
+    dt.t.Logf("Dial %v: started", c.connID);
+    return c;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡdt.DerefOrNull().dialsMu.Unlock(); ᒐ.Run(); } }
 
 // finish completes a Dial.
-internal static void finish(this ref transportDialTesterConn c, error err) {
+internal static void finish⁔(/*this*/ ref transportDialTesterConn c, error err) {
     c.t.Helper();
     c.t.Logf("Dial %v: finished (err:%v)", c.connID, err);
     c.ready.ᐸꟷ(err);
     close(c.ready);
 }
 
-internal static partial void wantClosed(this ref transportDialTesterConn c) {
+internal static partial void wantClosed⁔(/*this*/ ref transportDialTesterConn c) {
     c.t.Helper();
     ᐸꟷ(c.closed);
 }
 
-internal static error Close(this ref transportDialTesterConn c) {
+internal static error Close⁔(/*this*/ ref transportDialTesterConn c) {
     var selᴛ64 = c.closed;
-    switch (trySelect(ᐸꟷ(selᴛ64, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ64, ꓸꓸꓸ))) {
     case 0 when selᴛ64.ꟷᐳ(out _): {
         break;
     }
@@ -696,4 +676,4 @@ internal static error Close(this ref transportDialTesterConn c) {
     return default;
 }
 
-} // end http_testᴛtransportDialTesterConn
+} // end http_test_package

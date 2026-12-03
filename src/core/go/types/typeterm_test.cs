@@ -13,7 +13,7 @@ using token = global::go.go.token_package;
 partial class types_internal_test_package {
 
 internal static global::go.go.types_package.Type myInt;
-internal static void initᴛmyInt() { myInt = func(global::go.go.types_package.Type () => {
+internal static void initᴛmyInt() { myInt = func([GoFunc("init.func1")] global::go.go.types_package.Type () => {
     var tname = NewTypeName(nopos, nil, "myInt", default);
     return new global::go.go.types_package.NamedжType(NewNamed(tname, new global::go.go.types_package.BasicжType(Typ[Int]), default));
 })(); }

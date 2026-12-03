@@ -37,7 +37,7 @@ using static global::go.go.importer_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("go/importer/importer_test.go", "importer_test.cs", "ABUigoIAHAaClIKCgpSClIKmlJKCgoKUgsqCgoKCgpSCgsrakqaCgpSCgpSUgoKCuII=", "39-63:1;65-94:2;74-83:2.1")]
+[assembly: GoPositionMap("go/importer/importer_test.go", "importer_test.cs", "ABUigoIAHAaClIKCgpSClIKmlJKCgoKUgsqCkoKCgpSCgsrakqaCgpSCgpSUgoKCuII=", "39-63:1;65-94:2;74-83:2.1")]
 // </GoSourcePositionMaps>
 
 namespace go.go;

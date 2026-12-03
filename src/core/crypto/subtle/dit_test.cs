@@ -28,12 +28,12 @@ public static void TestWithDataIndependentTiming(ж<testing.T> t) {
 
     var ditAlreadyEnabled = sys.DITEnabled();
 
-    WithDataIndependentTiming(() => {
+    WithDataIndependentTiming([GoFunc("TestWithDataIndependentTiming.func1")] () => {
         if (!sys.DITEnabled()) {
             t.Fatal(ditNotEnabledWithinˢ);
         }
 
-        WithDataIndependentTiming(() => {
+        WithDataIndependentTiming([GoFunc("TestWithDataIndependentTiming.func1.1")] () => {
             if (!sys.DITEnabled()) {
                 t.Fatal(ditNotEnabledWithinˢ2);
             }
@@ -53,36 +53,31 @@ public static void TestWithDataIndependentTiming(ж<testing.T> t) {
 internal static readonly object didnTPanicˢ = (@string)"didn't panic"u8;
 internal static readonly object ditStillEnabledAfterˢ = (@string)"DIT still enabled after panic inside of WithDataIndependentTiming closure"u8;
 
-public static void TestDITPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (!cpu.ARM64.HasDIT) {
-            t.Skip(cpuDoesNotSupportDitˢ);
+public static void TestDITPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (!cpu.ARM64.HasDIT) {
+        t.Skip(cpuDoesNotSupportDitˢ);
+    }
+
+    var ditAlreadyEnabled = sys.DITEnabled();
+
+    defer([GoFunc("TestDITPanic.func1")] () => {
+        var e = recover();
+        if (e == nil) {
+            t.Fatal(didnTPanicˢ);
+        }
+        if (!ditAlreadyEnabled && sys.DITEnabled()) {
+            t.Error(ditStillEnabledAfterˢ);
+        }
+    }, ref ᒐ);
+
+    WithDataIndependentTiming([GoFunc("TestDITPanic.func2")] () => {
+        if (!sys.DITEnabled()) {
+            t.Fatal(ditNotEnabledWithinˢ);
         }
 
-        var ditAlreadyEnabled = sys.DITEnabled();
-
-        defer(() => {
-            var e = recover();
-            if (e == nil) {
-                t.Fatal(didnTPanicˢ);
-            }
-            if (!ditAlreadyEnabled && sys.DITEnabled()) {
-                t.Error(ditStillEnabledAfterˢ);
-            }
-        }, ref ᒐ);
-
-        WithDataIndependentTiming(() => {
-            if (!sys.DITEnabled()) {
-                t.Fatal(ditNotEnabledWithinˢ);
-            }
-
-            throw panic("bad");
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        throw panic("bad");
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object ditNotEnabledInNewˢ = (@string)"DIT not enabled in new goroutine"u8;
@@ -95,10 +90,10 @@ public static void TestDITGoroutineInheritance(ж<testing.T> t) {
 
     var ditAlreadyEnabled = sys.DITEnabled();
 
-    WithDataIndependentTiming([MethodImpl(MethodImplOptions.NoInlining)] () => {
+    WithDataIndependentTiming([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestDITGoroutineInheritance.func1")] () => {
         var done = new channel<EmptyStruct>(0);
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestDITGoroutineInheritance.func1.1")] () => {
             if (!sys.DITEnabled()) {
                 t.Error(ditNotEnabledInNewˢ);
             }

@@ -94,7 +94,7 @@ internal static slice<parseMACTestsᴛ1> parseMACTests = [
 ];
 
 public static void TestParseMAC(ж<testing.T> t) {
-    bool match(error err, @string s) {
+    [GoFunc("TestParseMAC.func1")] bool match(error err, @string s) {
         if (s == ""u8) {
             return err == nil;
         }

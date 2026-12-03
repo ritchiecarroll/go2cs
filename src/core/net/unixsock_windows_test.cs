@@ -20,78 +20,67 @@ internal partial struct TestUnixConnLocalWindows_type /*dyn*/ {
     internal global::go.net_package.Addr got, want;
 }
 
-public static void TestUnixConnLocalWindows(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (!windows.SupportUnixSocket()) {
-            t.Skip(unixTestˢ);
+public static void TestUnixConnLocalWindows(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (!windows.SupportUnixSocket()) {
+        t.Skip(unixTestˢ);
+    }
+    var handler = [GoFunc("TestUnixConnLocalWindows.func1")] (ж<localServer> ls, global::go.net_package.Listener ln) => {
+    };
+    foreach (var (_, vᴛ1) in range(slice<@string>(["", testUnixAddr(new net_test_package.testing_TжTB(t))]))) {
+        ref var laddr = ref heap(new @string(), out var Ꮡladdr);
+        laddr = vᴛ1;
+
+        @string taddr = testUnixAddr(new net_test_package.testing_TжTB(t));
+        var (ta, err) = ResolveUnixAddr(unixˢ, taddr);
+        if (err != nil) {
+            t.Fatal(err);
         }
-        var handler = (ж<localServer> ls, global::go.net_package.Listener ln) => {
-        };
-        foreach (var (_, vᴛ1) in range(slice<@string>(["", testUnixAddr(new net_test_package.testing_TжTB(t))]))) {
-            ref var laddr = ref heap(new @string(), out var Ꮡladdr);
-            laddr = vᴛ1;
+        (var ln, err) = ListenUnix(unixˢ, ta);
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        var ls = (Ꮡ(new streamListener(Listener: new global::go.net_package.UnixListenerжListener(ln)))).newLocalServer();
+        var lsʗ1 = ls;
+        defer(() => lsʗ1.teardown(), ref ᒐ);
+        var errΔ1 = ls.buildup(handler); if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
 
-            @string taddr = testUnixAddr(new net_test_package.testing_TжTB(t));
-            var (ta, err) = ResolveUnixAddr(unixˢ, taddr);
-            if (err != nil) {
-                t.Fatal(err);
+        (var la, err) = ResolveUnixAddr(unixˢ, laddr);
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        (var c, err) = DialUnix(unixˢ, la, ta);
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        var cʗ1 = c;
+        var laʗ1 = la;
+        defer([GoFunc("TestUnixConnLocalWindows.func2")] () => { GoFrame ᒐ = default; try {
+            cʗ1.of(global::go.net_package.UnixConn.Ꮡconn).Close();
+            if (laʗ1 != nil) {
+                defer(Δos.Remove, Ꮡladdr.Value, ref ᒐ);
             }
-            (var ln, err) = ListenUnix(unixˢ, ta);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            var ls = (Ꮡ(new streamListener(Listener: new global::go.net_package.UnixListenerжListener(ln)))).newLocalServer();
-            var lsʗ1 = ls;
-            defer(() => lsʗ1.teardown(), ref ᒐ);
-            var errΔ1 = ls.buildup(handler); if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, ref ᒐ);
+        var (_, errΔ2) = c.of(global::go.net_package.UnixConn.Ꮡconn).Write(slice<byte>("UNIXCONN LOCAL AND REMOTE NAME TEST"u8)); if (errΔ2 != nil) {
+            t.Fatal(errΔ2);
+        }
 
-            (var la, err) = ResolveUnixAddr(unixˢ, laddr);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            (var c, err) = DialUnix(unixˢ, la, ta);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            var cʗ1 = c;
-            var laʗ1 = la;
-            var laddrʗ1 = laddr;
-            defer(() => {
-                GoFrame ᒐ = default;
-                try {
-                    cʗ1.of(global::go.net_package.UnixConn.Ꮡconn).Close();
-                    if (laʗ1 != nil) {
-                        defer(Δos.Remove, laddrʗ1, ref ᒐ);
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, ref ᒐ);
-            var (_, errΔ2) = c.of(global::go.net_package.UnixConn.Ꮡconn).Write(slice<byte>("UNIXCONN LOCAL AND REMOTE NAME TEST"u8)); if (errΔ2 != nil) {
-                t.Fatal(errΔ2);
-            }
-
-            if (laddr == ""u8) {
-                laddr = "@";
-            }
-            array<TestUnixConnLocalWindows_type> connAddrs = new TestUnixConnLocalWindows_type[]{
-                new(ln.Addr(), new global::go.net_package.UnixAddrжAddr(ta)),
-                new(c.of(global::go.net_package.UnixConn.Ꮡconn).LocalAddr(), new global::go.net_package.UnixAddrжAddr(Ꮡ(new UnixAddr(Name: laddr, Net: "unix")))),
-                new(c.of(global::go.net_package.UnixConn.Ꮡconn).RemoteAddr(), new global::go.net_package.UnixAddrжAddr(ta))
-            }.array();
-            foreach (var (_, ca) in range(connAddrs.ΔRangeSnapshot())) {
-                if (!reflect.DeepEqual(ca.got, ca.want)) {
-                    t.Fatalf("got %#v, expected %#v", ca.got, ca.want);
-                }
+        if (laddr == ""u8) {
+            laddr = "@";
+        }
+        array<TestUnixConnLocalWindows_type> connAddrs = array<TestUnixConnLocalWindows_type>([
+            new(ln.Addr(), new global::go.net_package.UnixAddrжAddr(ta)),
+            new(c.of(global::go.net_package.UnixConn.Ꮡconn).LocalAddr(), new global::go.net_package.UnixAddrжAddr(Ꮡ(new UnixAddr(Name: laddr, Net: "unix")))),
+            new(c.of(global::go.net_package.UnixConn.Ꮡconn).RemoteAddr(), new global::go.net_package.UnixAddrжAddr(ta))
+        ]);
+        foreach (var (_, ca) in range(connAddrs.ΔRangeSnapshot())) {
+            if (!reflect.DeepEqual(ca.got, ca.want)) {
+                t.Fatalf("got %#v, expected %#v", ca.got, ca.want);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestUnixAbstractLongNameNulStart(ж<testing.T> t) {
     if (!windows.SupportUnixSocket()) {
@@ -114,34 +103,29 @@ public static void TestUnixAbstractLongNameNulStart(ж<testing.T> t) {
     c.Close();
 }
 
-public static void TestModeSocket(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (!windows.SupportUnixSocket()) {
-            t.Skip(unixTestˢ);
-        }
-
-        @string addr = testUnixAddr(new net_test_package.testing_TжTB(t));
-
-        var (l, err) = Listen(unixˢ, addr);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var lʗ1 = l;
-        defer(() => lʗ1.Close(), ref ᒐ);
-
-        (var stat, err) = Δos.Stat(addr);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        var mode = stat.Mode();
-        if ((fs.FileMode)(mode & Δos.ModeSocket) == 0) {
-            t.Fatalf("%v should have ModeSocket", mode);
-        }
+public static void TestModeSocket(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (!windows.SupportUnixSocket()) {
+        t.Skip(unixTestˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string addr = testUnixAddr(new net_test_package.testing_TжTB(t));
+
+    var (l, err) = Listen(unixˢ, addr);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var lʗ1 = l;
+    defer(() => lʗ1.Close(), ref ᒐ);
+
+    (var stat, err) = Δos.Stat(addr);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    var mode = stat.Mode();
+    if ((fs.FileMode)(mode & Δos.ModeSocket) == 0) {
+        t.Fatalf("%v should have ModeSocket", mode);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end net_internal_test_package

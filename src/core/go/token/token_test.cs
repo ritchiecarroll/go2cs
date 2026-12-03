@@ -32,7 +32,7 @@ public static void TestIsIdentifier(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestIsIdentifier.func1")] (ж<testing.T> tΔ1) => {
             var got = IsIdentifier(testʗ1.@in); if (got != testʗ1.want) {
                 tΔ1.Fatalf("IsIdentifier(%q) = %t, want %v", testʗ1.@in, got, testʗ1.want);
             }

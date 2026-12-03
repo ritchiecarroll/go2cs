@@ -12,7 +12,7 @@ using fstest = go.testing.fstest_package;
 using fs = go.io.fs_package;
 using go.io;
 using go.testing;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class embedtest_internal_test_package {
 
@@ -193,28 +193,23 @@ public static void TestHidden(ж<testing.T> t) {
         fortuneTxtˢ, moreˢ); // but not .more or _more
 }
 
-public static void TestUninitialized(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        embed.FS uninitialized = default;
-        testDir(t, uninitialized, ".");
-        var (f, err) = uninitialized.Open(".");
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var fi, err) = f.Stat();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (!fi.IsDir()) {
-            t.Errorf("in uninitialized embed.FS, . is not a directory");
-        }
+public static void TestUninitialized(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    embed.FS uninitialized = default;
+    testDir(t, uninitialized, ".");
+    var (f, err) = uninitialized.Open(".");
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var fi, err) = f.Stat();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (!fi.IsDir()) {
+        t.Errorf("in uninitialized embed.FS, . is not a directory");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 //go:embed "testdata/hello.txt"
 internal static slice<T> helloT = go.embed_package.ΔEmbedBytes<T>(typeof(embedtest_internal_test_package).Assembly, "go.embed/embed/internal/embedtest_test/", "testdata/hello.txt");
@@ -243,11 +238,12 @@ public static void TestAliases(ж<testing.T> t) {
         t.Fatal(readFileˢ, e);
     }
     var wantʗ1 = want;
-    void check(any g) {
+    [GoFunc("TestAliases.func1")] void check(any g) {
         var got = reflect.ValueOf(g);
         for (nint i = 0; i < got.Len(); i++) {
             if ((byte)got.Index(i).Uint() != wantʗ1[i]) {
-                t.Fatalf("got %v want %v", got.Bytes(), wantʗ1);
+                var evalᴛ1 = got.Bytes();
+                t.Fatalf("got %v want %v", evalᴛ1, wantʗ1);
             }
         }
     }

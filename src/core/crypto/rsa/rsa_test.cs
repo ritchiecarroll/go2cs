@@ -34,7 +34,6 @@ using hash = hash_package;
 using math;
 using rsa = go.crypto.rsa_package;
 using static go.crypto.rsa_internal_test_package;
-using static rsa_test_package;
 
 partial class rsa_test_package {
 
@@ -44,7 +43,7 @@ public static void TestKeyGeneration(ж<testing.T> t) {
         sizes = sizes[..2];
     }
     foreach (var (_, size) in range(sizes)) {
-        t.Run(fmt.Sprintf("%d"u8, size), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%d"u8, size), [GoFunc("TestKeyGeneration.func1")] (ж<testing.T> tΔ1) => {
             if (size < 1024) {
                 var (_, errΔ1) = GenerateKey(rand.Reader, size);
                 if (errΔ1 == nil) {
@@ -162,43 +161,38 @@ public static void TestGnuTLSKey(ж<testing.T> t) {
     testKeyBasics(t, priv);
 }
 
-internal static void testKeyBasics(ж<testing.T> t, ж<rsa.PrivateKey> Ꮡpriv) {
-    GoFrame ᒐ = default;
-    try {
-        ref var priv = ref Ꮡpriv.DerefOrNull();
+internal static void testKeyBasics(ж<testing.T> t, ж<rsa.PrivateKey> Ꮡpriv) { GoFrame ᒐ = default; try {
+    ref var priv = ref Ꮡpriv.DerefOrNull();
 
-        defer(() => {
-            if (t.Failed()) {
-                t.Logf("failed key: %#v", Ꮡpriv.OrTypedNil());
-            }
-        }, ref ᒐ);
+    defer([GoFunc("testKeyBasics.func1")] () => {
+        if (t.Failed()) {
+            t.Logf("failed key: %#v", Ꮡpriv.OrTypedNil());
+        }
+    }, ref ᒐ);
 
-        var errΔ1 = priv.Validate(); if (errΔ1 != nil) {
-            t.Errorf("Validate() failed: %s", errΔ1);
-        }
-        if (priv.D.Cmp(priv.N) > 0) {
-            t.Errorf("private exponent too large");
-        }
-
-        var msg = slice<byte>("hi!"u8);
-        var (enc, err) = EncryptPKCS1v15(rand.Reader, Ꮡpriv.ᏑPublicKey, msg);
-        if (err != nil) {
-            t.Errorf("EncryptPKCS1v15: %v", err);
-            return;
-        }
-
-        (var dec, err) = DecryptPKCS1v15(default, Ꮡpriv, enc);
-        if (err != nil) {
-            t.Errorf("DecryptPKCS1v15: %v", err);
-            return;
-        }
-        if (!bytes.Equal(dec, msg)) {
-            t.Errorf("got:%x want:%x (%+v)", dec, msg, Ꮡpriv.OrTypedNil());
-        }
+    var errΔ1 = priv.Validate(); if (errΔ1 != nil) {
+        t.Errorf("Validate() failed: %s", errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (priv.D.Cmp(priv.N) > 0) {
+        t.Errorf("private exponent too large");
+    }
+
+    var msg = slice<byte>("hi!"u8);
+    var (enc, err) = EncryptPKCS1v15(rand.Reader, Ꮡpriv.ᏑPublicKey, msg);
+    if (err != nil) {
+        t.Errorf("EncryptPKCS1v15: %v", err);
+        return;
+    }
+
+    (var dec, err) = DecryptPKCS1v15(default, Ꮡpriv, enc);
+    if (err != nil) {
+        t.Errorf("DecryptPKCS1v15: %v", err);
+        return;
+    }
+    if (!bytes.Equal(dec, msg)) {
+        t.Errorf("got:%x want:%x (%+v)", dec, msg, Ꮡpriv.OrTypedNil());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestAllocations(ж<testing.T> t) {
     cryptotest.SkipTestAllocations(t);
@@ -212,7 +206,7 @@ public static void TestAllocations(ж<testing.T> t) {
     {
         var cʗ1 = c;
         var mʗ1 = m;
-        var allocs = testing.AllocsPerRun(100, () => {
+        var allocs = testing.AllocsPerRun(100, [GoFunc("TestAllocations.func1")] () => {
             var (p, errΔ1) = DecryptPKCS1v15(default, test2048Key, cʗ1);
             if (errΔ1 != nil) {
                 t.Fatal(errΔ1);
@@ -233,7 +227,7 @@ public static void TestEverything(ж<testing.T> t) {
         // Skip key generation, but still test real sizes.
         foreach (var (_, key) in range(slice<ж<rsa.PrivateKey>>([test1024Key, test2048Key]))) {
             var keyʗ1 = key;
-            t.Run(fmt.Sprintf("%d"u8, key.N.BitLen()), (ж<testing.T> tΔ1) => {
+            t.Run(fmt.Sprintf("%d"u8, key.N.BitLen()), [GoFunc("TestEverything.func1")] (ж<testing.T> tΔ1) => {
                 tΔ1.Parallel();
                 testEverything(tΔ1, keyʗ1);
             });
@@ -249,7 +243,7 @@ public static void TestEverything(ж<testing.T> t) {
     }
     for (nint sizeᴛ1 = min; sizeᴛ1 <= max; sizeᴛ1++) {
         var size = sizeᴛ1;
-        t.Run(fmt.Sprintf("%d"u8, size), (ж<testing.T> tΔ2) => {
+        t.Run(fmt.Sprintf("%d"u8, size), [GoFunc("TestEverything.func2")] (ж<testing.T> tΔ2) => {
             tΔ2.Parallel();
             var (priv, err) = GenerateKey(rand.Reader, size);
             if (err != nil) {
@@ -459,7 +453,7 @@ internal static ref readonly @string insecureˢ => ref insecureˢᵇ;
 private static readonly @string insecureˢᵇ = "insecure"u8;
 
 public static partial void TestKeyTooSmall(ж<testing.T> t) {
-    void checkErr(error err) {
+    [GoFunc("TestKeyTooSmall.func1")] void checkErr(error err) {
         t.Helper();
         if (err == nil) {
             t.Error(expectedErrorˢ);
@@ -469,7 +463,7 @@ public static partial void TestKeyTooSmall(ж<testing.T> t) {
         }
     }
     var checkErrʗ1 = checkErr;
-    [MethodImpl(MethodImplOptions.NoInlining)] void checkErr2(slice<byte> _, error err) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestKeyTooSmall.func2")] void checkErr2(slice<byte> _, error err) {
         t.Helper();
         checkErrʗ1(err);
     }
@@ -723,13 +717,13 @@ Axreud3rJ0rekUp6rI1joG717Wls
 """u8.Raw()));
 
 public static void BenchmarkDecryptPKCS1v15(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkDecryptPKCS1v15.func1")] (ж<testing.B> bΔ1) => {
         benchmarkDecryptPKCS1v15(bΔ1, test2048Key);
     });
-    b.Run("3072", (ж<testing.B> bΔ2) => {
+    b.Run("3072", [GoFunc("BenchmarkDecryptPKCS1v15.func2")] (ж<testing.B> bΔ2) => {
         benchmarkDecryptPKCS1v15(bΔ2, test3072Key);
     });
-    b.Run("4096", (ж<testing.B> bΔ3) => {
+    b.Run("4096", [GoFunc("BenchmarkDecryptPKCS1v15.func3")] (ж<testing.B> bΔ3) => {
         benchmarkDecryptPKCS1v15(bΔ3, test4096Key);
     });
 }
@@ -760,7 +754,7 @@ internal static void benchmarkDecryptPKCS1v15(ж<testing.B> Ꮡb, ж<rsa.Private
 }
 
 public static void BenchmarkEncryptPKCS1v15(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkEncryptPKCS1v15.func1")] (ж<testing.B> bΔ1) => {
         var r = bufio.NewReaderSize(rand.Reader, 1 << 15);
         var m = slice<byte>("Hello Gophers"u8);
 
@@ -776,7 +770,7 @@ public static void BenchmarkEncryptPKCS1v15(ж<testing.B> b) {
 }
 
 public static void BenchmarkDecryptOAEP(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkDecryptOAEP.func1")] (ж<testing.B> bΔ1) => {
         var r = bufio.NewReaderSize(rand.Reader, 1 << 15);
 
         var m = slice<byte>("Hello Gophers"u8);
@@ -801,7 +795,7 @@ public static void BenchmarkDecryptOAEP(ж<testing.B> b) {
 }
 
 public static void BenchmarkEncryptOAEP(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkEncryptOAEP.func1")] (ж<testing.B> bΔ1) => {
         var r = bufio.NewReaderSize(rand.Reader, 1 << 15);
         var m = slice<byte>("Hello Gophers"u8);
 
@@ -825,18 +819,18 @@ internal static ref readonly @string noprecompAllValuesˢ => ref noprecompAllVal
 private static readonly @string noprecompAllValuesˢᵇ = "2048/noprecomp/AllValues"u8;
 
 public static void BenchmarkSignPKCS1v15(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkSignPKCS1v15.func1")] (ж<testing.B> bΔ1) => {
         benchmarkSignPKCS1v15(bΔ1, test2048Key);
     });
-    b.Run(noprecompOnlyDˢ, (ж<testing.B> bΔ2) => {
+    b.Run(noprecompOnlyDˢ, [GoFunc("BenchmarkSignPKCS1v15.func2")] (ж<testing.B> bΔ2) => {
         benchmarkSignPKCS1v15(bΔ2, test2048KeyOnlyD);
     });
-    b.Run(noprecompPrimesˢ, (ж<testing.B> bΔ3) => {
+    b.Run(noprecompPrimesˢ, [GoFunc("BenchmarkSignPKCS1v15.func3")] (ж<testing.B> bΔ3) => {
         benchmarkSignPKCS1v15(bΔ3, test2048KeyWithoutPrecomputed);
     });
     // This is different from "2048" because it's only the public precomputed
     // values, and not the crypto/internal/fips140/rsa.PrivateKey.
-    b.Run(noprecompAllValuesˢ, (ж<testing.B> bΔ4) => {
+    b.Run(noprecompAllValuesˢ, [GoFunc("BenchmarkSignPKCS1v15.func4")] (ж<testing.B> bΔ4) => {
         benchmarkSignPKCS1v15(bΔ4, test2048KeyWithPrecomputed);
     });
 }
@@ -858,7 +852,7 @@ internal static void benchmarkSignPKCS1v15(ж<testing.B> Ꮡb, ж<rsa.PrivateKey
 }
 
 public static void BenchmarkVerifyPKCS1v15(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkVerifyPKCS1v15.func1")] (ж<testing.B> bΔ1) => {
         var hashed = sha256.Sum256(slice<byte>("testing"u8));
         var (s, err) = SignPKCS1v15(rand.Reader, test2048Key, crypto.SHA256, hashed[..]);
         if (err != nil) {
@@ -876,7 +870,7 @@ public static void BenchmarkVerifyPKCS1v15(ж<testing.B> b) {
 }
 
 public static void BenchmarkSignPSS(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkSignPSS.func1")] (ж<testing.B> bΔ1) => {
         var hashed = sha256.Sum256(slice<byte>("testing"u8));
 
         byte sink = default;
@@ -892,7 +886,7 @@ public static void BenchmarkSignPSS(ж<testing.B> b) {
 }
 
 public static void BenchmarkVerifyPSS(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkVerifyPSS.func1")] (ж<testing.B> bΔ1) => {
         var hashed = sha256.Sum256(slice<byte>("testing"u8));
         var (s, err) = SignPSS(rand.Reader, test2048Key, crypto.SHA256, hashed[..], nil);
         if (err != nil) {
@@ -910,7 +904,7 @@ public static void BenchmarkVerifyPSS(ж<testing.B> b) {
 }
 
 public static void BenchmarkParsePKCS8PrivateKey(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkParsePKCS8PrivateKey.func1")] (ж<testing.B> bΔ1) => {
         var (p, _) = pem.Decode(slice<byte>(test2048KeyPEM));
         bΔ1.ResetTimer();
         for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -926,7 +920,7 @@ internal static ref readonly @string testdataKeygen2048Txtˢ => ref testdataKeyg
 private static readonly @string testdataKeygen2048Txtˢᵇ = "testdata/keygen2048.txt"u8;
 
 public static void BenchmarkGenerateKey(ж<testing.B> b) {
-    b.Run("2048", (ж<testing.B> bΔ1) => {
+    b.Run("2048", [GoFunc("BenchmarkGenerateKey.func1")] (ж<testing.B> bΔ1) => {
         var (primes, err) = os.ReadFile(testdataKeygen2048Txtˢ);
         if (err != nil) {
             bΔ1.Fatal(err);
@@ -946,9 +940,7 @@ partial struct testPrimeReader {
     internal @string primes;
 }
 
-} partial class rsa_testᴛtestPrimeReader {
-
-internal static (nint n, error err) Read(this ref testPrimeReader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref testPrimeReader r, slice<byte> p) {
     error err = default;
 
     // Neutralize randutil.MaybeReadByte.
@@ -980,8 +972,6 @@ internal static (nint n, error err) Read(this ref testPrimeReader r, slice<byte>
     copy(p, b);
     return (len(p), default);
 }
-
-} partial class rsa_test_package {
 
 partial struct testEncryptOAEPMessage {
     internal slice<byte> @in;
@@ -1371,13 +1361,13 @@ internal static ref readonly @string allValuesˢ => ref allValuesˢᵇ;
 private static readonly @string allValuesˢᵇ = "AllValues"u8;
 
 public static void TestNotPrecomputed(ж<testing.T> t) {
-    t.Run(onlyDˢ, (ж<testing.T> tΔ1) => {
+    t.Run(onlyDˢ, [GoFunc("TestNotPrecomputed.func1")] (ж<testing.T> tΔ1) => {
         testEverything(tΔ1, test2048KeyOnlyD);
         ref var k = ref heap<rsa.PrivateKey>(test2048KeyOnlyD.Value, out var Ꮡk);
         k.Precompute();
         testEverything(tΔ1, Ꮡk);
     });
-    t.Run(primesˢ, (ж<testing.T> tΔ2) => {
+    t.Run(primesˢ, [GoFunc("TestNotPrecomputed.func2")] (ж<testing.T> tΔ2) => {
         testEverything(tΔ2, test2048KeyWithoutPrecomputed);
         ref var k = ref heap<rsa.PrivateKey>(test2048KeyWithoutPrecomputed.Value, out var Ꮡk);
         k.Precompute();
@@ -1386,7 +1376,7 @@ public static void TestNotPrecomputed(ж<testing.T> t) {
         }
         testEverything(tΔ2, Ꮡk);
     });
-    t.Run(allValuesˢ, (ж<testing.T> tΔ3) => {
+    t.Run(allValuesˢ, [GoFunc("TestNotPrecomputed.func3")] (ж<testing.T> tΔ3) => {
         testEverything(tΔ3, test2048KeyWithPrecomputed);
         ref var k = ref heap<rsa.PrivateKey>(test2048KeyWithoutPrecomputed.Value, out var Ꮡk);
         k.Precompute();
@@ -1418,91 +1408,97 @@ public static void TestModifiedPrivateKey(ж<testing.T> t) {
         t.Fatal(test512KeyShouldBeValidˢ);
     }
 
-    t.Run(publicKeyMismatchˢ, (ж<testing.T> tΔ1) => {
-        testModifiedPrivateKey(tΔ1, (ж<rsa.PrivateKey> k) => {
+    t.Run(publicKeyMismatchˢ, [GoFunc("TestModifiedPrivateKey.func1")] (ж<testing.T> tΔ1) => {
+        testModifiedPrivateKey(tΔ1, [GoFunc("TestModifiedPrivateKey.func1.1")] (ж<rsa.PrivateKey> k) => {
             k.PublicKey = test512KeyTwo.PublicKey;
         });
     });
-    t.Run(precomputedMismatchˢ, (ж<testing.T> tΔ2) => {
-        testModifiedPrivateKey(tΔ2, (ж<rsa.PrivateKey> k) => {
+    t.Run(precomputedMismatchˢ, [GoFunc("TestModifiedPrivateKey.func2")] (ж<testing.T> tΔ2) => {
+        testModifiedPrivateKey(tΔ2, [GoFunc("TestModifiedPrivateKey.func2.1")] (ж<rsa.PrivateKey> k) => {
             k.Precomputed = test512KeyTwo.Precomputed;
         });
     });
 
-    t.Run("D+2", (ж<testing.T> tΔ3) => {
+    t.Run("D+2", [GoFunc("TestModifiedPrivateKey.func3")] (ж<testing.T> tΔ3) => {
         if (fips140.Version() == "v1.0.0"u8) {
             tΔ3.Skip(thisWasFixedAfterV100ˢ);
         }
-        testModifiedPrivateKey(tΔ3, (ж<rsa.PrivateKey> k) => {
-            k.D = @new<big.Int>().Add(k.D, big.NewInt(2));
+        testModifiedPrivateKey(tΔ3, [GoFunc("TestModifiedPrivateKey.func3.1")] (ж<rsa.PrivateKey> k) => {
+            var evalᴛ1 = big.NewInt(2);
+            k.D = @new<big.Int>().Add(k.D, evalᴛ1);
         });
     });
-    t.Run("D=0", (ж<testing.T> tΔ4) => {
-        testModifiedPrivateKey(tΔ4, (ж<rsa.PrivateKey> k) => {
+    t.Run("D=0", [GoFunc("TestModifiedPrivateKey.func4")] (ж<testing.T> tΔ4) => {
+        testModifiedPrivateKey(tΔ4, [GoFunc("TestModifiedPrivateKey.func4.1")] (ж<rsa.PrivateKey> k) => {
             k.D = @new<big.Int>();
         });
     });
-    t.Run(dIsNilˢ, (ж<testing.T> tΔ5) => {
-        testModifiedPrivateKey(tΔ5, (ж<rsa.PrivateKey> k) => {
+    t.Run(dIsNilˢ, [GoFunc("TestModifiedPrivateKey.func5")] (ж<testing.T> tΔ5) => {
+        testModifiedPrivateKey(tΔ5, [GoFunc("TestModifiedPrivateKey.func5.1")] (ж<rsa.PrivateKey> k) => {
             k.D = default;
         });
     });
 
-    t.Run("N+2", (ж<testing.T> tΔ6) => {
-        testModifiedPrivateKey(tΔ6, (ж<rsa.PrivateKey> k) => {
-            k.N = @new<big.Int>().Add(k.N, big.NewInt(2));
+    t.Run("N+2", [GoFunc("TestModifiedPrivateKey.func6")] (ж<testing.T> tΔ6) => {
+        testModifiedPrivateKey(tΔ6, [GoFunc("TestModifiedPrivateKey.func6.1")] (ж<rsa.PrivateKey> k) => {
+            var evalᴛ2 = big.NewInt(2);
+            k.N = @new<big.Int>().Add(k.N, evalᴛ2);
         });
     });
-    t.Run("N=0", (ж<testing.T> tΔ7) => {
-        testModifiedPrivateKey(tΔ7, (ж<rsa.PrivateKey> k) => {
+    t.Run("N=0", [GoFunc("TestModifiedPrivateKey.func7")] (ж<testing.T> tΔ7) => {
+        testModifiedPrivateKey(tΔ7, [GoFunc("TestModifiedPrivateKey.func7.1")] (ж<rsa.PrivateKey> k) => {
             k.N = @new<big.Int>();
         });
     });
-    t.Run(nIsNilˢ, (ж<testing.T> tΔ8) => {
-        testModifiedPrivateKey(tΔ8, (ж<rsa.PrivateKey> k) => {
+    t.Run(nIsNilˢ, [GoFunc("TestModifiedPrivateKey.func8")] (ж<testing.T> tΔ8) => {
+        testModifiedPrivateKey(tΔ8, [GoFunc("TestModifiedPrivateKey.func8.1")] (ж<rsa.PrivateKey> k) => {
             k.N = default;
         });
     });
 
-    t.Run("P+2", (ж<testing.T> tΔ9) => {
-        testModifiedPrivateKey(tΔ9, (ж<rsa.PrivateKey> k) => {
-            k.Primes[0] = @new<big.Int>().Add(k.Primes[0], big.NewInt(2));
+    t.Run("P+2", [GoFunc("TestModifiedPrivateKey.func9")] (ж<testing.T> tΔ9) => {
+        testModifiedPrivateKey(tΔ9, [GoFunc("TestModifiedPrivateKey.func9.1")] (ж<rsa.PrivateKey> k) => {
+            var evalᴛ3 = big.NewInt(2);
+            var evalᴛ4 = @new<big.Int>().Add(k.Primes[0], evalᴛ3);
+            k.Primes[0] = evalᴛ4;
         });
     });
-    t.Run("P=0", (ж<testing.T> tΔ10) => {
-        testModifiedPrivateKey(tΔ10, (ж<rsa.PrivateKey> k) => {
+    t.Run("P=0", [GoFunc("TestModifiedPrivateKey.func10")] (ж<testing.T> tΔ10) => {
+        testModifiedPrivateKey(tΔ10, [GoFunc("TestModifiedPrivateKey.func10.1")] (ж<rsa.PrivateKey> k) => {
             k.Primes[0] = @new<big.Int>();
         });
     });
-    t.Run(pIsNilˢ, (ж<testing.T> tΔ11) => {
-        testModifiedPrivateKey(tΔ11, (ж<rsa.PrivateKey> k) => {
+    t.Run(pIsNilˢ, [GoFunc("TestModifiedPrivateKey.func11")] (ж<testing.T> tΔ11) => {
+        testModifiedPrivateKey(tΔ11, [GoFunc("TestModifiedPrivateKey.func11.1")] (ж<rsa.PrivateKey> k) => {
             k.Primes[0] = default;
         });
     });
 
-    t.Run("Q+2", (ж<testing.T> tΔ12) => {
-        testModifiedPrivateKey(tΔ12, (ж<rsa.PrivateKey> k) => {
-            k.Primes[1] = @new<big.Int>().Add(k.Primes[1], big.NewInt(2));
+    t.Run("Q+2", [GoFunc("TestModifiedPrivateKey.func12")] (ж<testing.T> tΔ12) => {
+        testModifiedPrivateKey(tΔ12, [GoFunc("TestModifiedPrivateKey.func12.1")] (ж<rsa.PrivateKey> k) => {
+            var evalᴛ5 = big.NewInt(2);
+            var evalᴛ6 = @new<big.Int>().Add(k.Primes[1], evalᴛ5);
+            k.Primes[1] = evalᴛ6;
         });
     });
-    t.Run("Q=0", (ж<testing.T> tΔ13) => {
-        testModifiedPrivateKey(tΔ13, (ж<rsa.PrivateKey> k) => {
+    t.Run("Q=0", [GoFunc("TestModifiedPrivateKey.func13")] (ж<testing.T> tΔ13) => {
+        testModifiedPrivateKey(tΔ13, [GoFunc("TestModifiedPrivateKey.func13.1")] (ж<rsa.PrivateKey> k) => {
             k.Primes[1] = @new<big.Int>();
         });
     });
-    t.Run(qIsNilˢ, (ж<testing.T> tΔ14) => {
-        testModifiedPrivateKey(tΔ14, (ж<rsa.PrivateKey> k) => {
+    t.Run(qIsNilˢ, [GoFunc("TestModifiedPrivateKey.func14")] (ж<testing.T> tΔ14) => {
+        testModifiedPrivateKey(tΔ14, [GoFunc("TestModifiedPrivateKey.func14.1")] (ж<rsa.PrivateKey> k) => {
             k.Primes[1] = default;
         });
     });
 
-    t.Run("E+2", (ж<testing.T> tΔ15) => {
-        testModifiedPrivateKey(tΔ15, (ж<rsa.PrivateKey> k) => {
+    t.Run("E+2", [GoFunc("TestModifiedPrivateKey.func15")] (ж<testing.T> tΔ15) => {
+        testModifiedPrivateKey(tΔ15, [GoFunc("TestModifiedPrivateKey.func15.1")] (ж<rsa.PrivateKey> k) => {
             k.E += 2;
         });
     });
-    t.Run("E=0", (ж<testing.T> tΔ16) => {
-        testModifiedPrivateKey(tΔ16, (ж<rsa.PrivateKey> k) => {
+    t.Run("E=0", [GoFunc("TestModifiedPrivateKey.func16")] (ж<testing.T> tΔ16) => {
+        testModifiedPrivateKey(tΔ16, [GoFunc("TestModifiedPrivateKey.func16.1")] (ж<rsa.PrivateKey> k) => {
             k.E = 0;
         });
     });

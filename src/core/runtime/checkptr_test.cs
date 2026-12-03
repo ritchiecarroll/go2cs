@@ -60,7 +60,7 @@ public static void TestCheckPtr(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.cmd, (ж<testing.T> tΔ1) => {
+        t.Run(tc.cmd, [GoFunc("TestCheckPtr.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             var (got, errΔ1) = testenv.CleanCmdEnv(exec.Command(exe, tcʗ1.cmd)).CombinedOutput();
             if (errΔ1 != nil) {
@@ -112,7 +112,7 @@ public static void TestCheckPtr2(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.cmd, (ж<testing.T> tΔ1) => {
+        t.Run(tc.cmd, [GoFunc("TestCheckPtr2.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             var (got, errΔ1) = testenv.CleanCmdEnv(exec.Command(exe, tcʗ1.cmd)).CombinedOutput();
             if (errΔ1 != nil) {

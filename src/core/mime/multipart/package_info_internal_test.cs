@@ -10,6 +10,9 @@
 using go;
 using static go.mime.multipart_package;
 using static go.mime.multipart_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -37,12 +40,15 @@ using static go.mime.multipart_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("mime/multipart/formdata_test.go", "formdata_test.cs", "ACMkooKCgoKUkoCSpICSpIKClIKCgpSi5KKCgoKClKSStKaygoKCgpSkgoKUotaygoKCgpSClKSStKS0goKCgpSkkrTkooKUgpSCgpSCgoKUgpQAJHiCgoKelIKClAAMFrKClIKCAAkKooKUgoIACQyKwoKCgoKClIKUgoKUlAAPCqKsgoLKgoKCgsqCgviSgoKCgpSCgoIABRCiggAICqKCgqaigoKCgoKCgpSUgpSCgoKClIKCgpSCgoKUgoKmgoKCpoKClJKCgpSCgpSClIKUgoKUgrQAEASCABAogoKUsoKUgoKCgpSCgpSCgpSClIKUgoKCpIK0ABEIggANGpKCgoKCgqiCgoIACRCCgpQACQaCrIKC3IKC+JK4goKCgIKkkoKCgoKClA==", "270-274:1;277-283:2;286-291:3;293-305:4;419-451:1;469-484:1;503-508:1;511-516:2;518-542:3;529-540:3.1", "", "530=Sprintf/1/1/1;593=NewReader/1/1/1", "46:21,88:21,110:21,139:21,161:21,452:21,546:33")]
-[assembly: GoPositionMap("mime/multipart/multipart_test.go", "multipart_test.cs", "ABsmgoKClIKUgpSClIK4goKmgoKUuIIACRSigoKAkqSAktoAJgSCAAA8gqaCgqaCgqaCggAfBoKCgqaCgoKUgIKkgIKkgIKkgoKmgoKUpqaCgoKUkpSCgpSCgqaCuIKCgpSClIKClLiCgoK4goKUgviCAAkUgoqUgoKCgoKUgoKUgoKCpoKClIIAEBqCgoKClAAIBoKCgoKClIKUgriCABUggoKUgoKUgoIAChKCgpQACxCCgoKUAB0MsgAAEIqC7oKSgoKmgpSCgoKUppSk6AAIBtyWlIKCgpSCgoKUgsqCgoIACgqUgoKCgpSClIKCgpSCgoIAFwimAAEYuIKClIKUgoKClJSCgriCgpSCpoKCgpSUgoL61oKClJKCgoK4goKClICCpIKClICCtoKCuIKCpoKCtP6CAA4eAMIC5gSCgoKCgoKCgpSCgpSCgoKUlIKCgoKCgoIACRCCgoKCgpSClIKClPiCgoKClIKCgoKCgoKCgoKCgoKCgpSCgpSCyoIACRSCgoKCgpSCgqaCgoLmgoKCkg==", "151-156:1;375-390:1;432-434:1", "", "56=escapeString/1/2/1,escapeString/2/2/1;256=String/1/1/1;466=NewReader/1/3/2,NewReader/2/3/4,MultiReader/1/1/1;730=formData/1/9/12,formData/2/9/13,formData/3/9/14,formData/4/9/15,formData/5/9/16,formData/6/9/17,formData/7/9/18,formData/8/9/19,formData/9/9/20,Replace/1/11/111,Replace/2/11/140,Replace/3/11/158,Repeat/1/8/183,Replace/4/11/179,Repeat/2/8/186,Repeat/3/8/199,Replace/5/11/195,Repeat/4/8/202,Repeat/5/8/217,Replace/6/11/213,Repeat/6/8/220,Replace/7/11/235,Repeat/7/8/240,Replace/8/11/241,Repeat/8/8/250,Replace/9/11/263,Replace/10/11/276,Replace/11/11/291,roundTripParseTest/1/1/304;1147=formData/1/5/3,formData/2/5/4,formData/3/5/5,formData/4/5/6,formData/5/5/7", "661:21")]
+[assembly: GoPositionMap("mime/multipart/formdata_test.go", "formdata_test.cs", "ACIkgoKCgoKUkoCSpICSpIKClIKCgpSC1IKCgoKClKSSlJaSgoKCgpSkgoKUgsaSgoKCgpSClKSSlJSUgoKCgpSkkpTUooKUgpSCgpSCgoKUgpQAJHiCgoKelIKClAAKFrKClIKC+qKClIKCAAkMisKCgoKCgpSClIKClJQADQqirIKCyoKCgoLKgoL4koKCgoKUgoKCAAUQooIACAqigoKmgoKCgoKCgoKUlIKUgoKCgpSCgoKUgoKClIKCpoKCgqaCgpSSgoKUgoKUgpSClIKClIKUAAkEggAQKIKClJKClIKCgoKUgoKUgoKUgpSClIKCgqSClAAQCIIADRqSgoKCgoKogoKCAAcQgoKU9oKsgoLcgoL4kriCgoKAgqSSgoKCgoKU", "270-274:1;277-283:2;286-291:3;293-305:4;419-451:1;469-484:1;503-508:1;511-516:2;518-542:3;529-540:3.1", "", "485=Sprintf/1/1/1;545=NewReader/1/1/1", "43:17,80:17,97:17,121:17,138:17,418:17,501:29")]
+[assembly: GoPositionMap("mime/multipart/multipart_test.go", "multipart_test.cs", "ABomgoKClIKUgpSClIK4goKmgoKUuIIACRSigoKAkqSAktoAJgSCAAA8gqaCgqaCgqaCggAdBoKCgqaCgoKUgIKkgIKkgIKkgoKmgoKUpqaCgoKUkpSCgpSCgqaCuIKCgpSClIKClLiCgoK4goKUgviCAAkUgoqUgoKCgoKUgoKUgoKCpoKClIIADhqCgoKClOaCgoKCgpSClIK4ggAVIIKClIKClIKCAAgSgoKUAAcQgoKClAAbDLIAABCKgu6CkoKCpoKUgpKClKaUpOgACAbclpSCgoKUgoKClILKgoKCAAoKlIKCgoKUgpSCgoKUgoKCABcIpgABGLiCgpSClIKCgpSUgoK4goKUgqaCgoKUlIKC+raCgpSSgoKCuIKCgpSAgqSCgpSAgraCgriCgqaCgpTuggAOHgDCAuYEgoKCgoKCgoKUgoKUgoKClJSCgoKCgoKCAAkQgoKCgoKUgpSCgpT4goKCgpSCgoKCgoKCgoKCgoKCgoKUgoKUgsqCAAkUgoKCgoKUgoKmgoKC5oKCgpI=", "151-156:1;375-390:1;432-434:1", "", "55=escapeString/1/2/1,escapeString/2/2/1;253=String/1/1/1;451=NewReader/1/3/2,NewReader/2/3/4,MultiReader/1/1/1;711=formData/1/9/12,formData/2/9/13,formData/3/9/14,formData/4/9/15,formData/5/9/16,formData/6/9/17,formData/7/9/18,formData/8/9/19,formData/9/9/20,Replace/1/11/111,Replace/2/11/140,Replace/3/11/158,Repeat/1/8/183,Replace/4/11/179,Repeat/2/8/186,Repeat/3/8/199,Replace/5/11/195,Repeat/4/8/202,Repeat/5/8/217,Replace/6/11/213,Repeat/6/8/220,Replace/7/11/235,Repeat/7/8/240,Replace/8/11/241,Repeat/8/8/250,Replace/9/11/263,Replace/10/11/276,Replace/11/11/291,roundTripParseTest/1/1/304;1128=formData/1/5/3,formData/2/5/4,formData/3/5/5,formData/4/5/6,formData/5/5/7", "645:17")]
 [assembly: GoPositionMap("mime/multipart/writer_test.go", "writer_test.cs", "ABoggpSCgoKCgpSCgoKUgoKClIKClIK4lIKClICSpIKClICStoKClICSpIKClICStoKCAAsIggAMIIKCgoKCgoKCgoKmgoKCgoKCgIK2goKCAAkMyoKCooKUggAIBoKCgoKmAAcQgoKUlJSCggAJCIIABxiCgg==", "139-142:1", "", "115=Repeat/1/2/8,Repeat/2/2/9")]
 // </GoSourcePositionMaps>
 
 namespace go.mime;
+
+using static go.mime.multipart_package;
+using static go.mime.multipart_internal_test_package;
 
 [GoPackage("multipart")]
 public static partial class multipart_internal_test_package
@@ -84,9 +90,31 @@ public static partial class multipart_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(multipart_internal_test_package.failOnReadAfterErrorReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛfailOnReadAfterErrorReader;
-[GoMethodHost(typeof(multipart_internal_test_package.maliciousReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛmaliciousReader;
-[GoMethodHost(typeof(multipart_internal_test_package.neverendingReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛneverendingReader;
-[GoMethodHost(typeof(multipart_internal_test_package.sentinelReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛsentinelReader;
-[GoMethodHost(typeof(multipart_internal_test_package.slowReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛslowReader;
+[GoMethodHost(typeof(multipart_internal_test_package.failOnReadAfterErrorReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛfailOnReadAfterErrorReader;
+[GoMethodHost(typeof(multipart_internal_test_package.maliciousReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛmaliciousReader;
+[GoMethodHost(typeof(multipart_internal_test_package.neverendingReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛneverendingReader;
+[GoMethodHost(typeof(multipart_internal_test_package.sentinelReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛsentinelReader;
+[GoMethodHost(typeof(multipart_internal_test_package.slowReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class multipart_internal_testᴛslowReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class multipart_internal_testᴛfailOnReadAfterErrorReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref failOnReadAfterErrorReader r, slice<byte> p) => multipart_internal_test_package.Read⁔(ref r, p);
+}
+partial class multipart_internal_testᴛmaliciousReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref maliciousReader mr, slice<byte> b) => multipart_internal_test_package.Read⁔(ref mr, b);
+}
+partial class multipart_internal_testᴛneverendingReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this neverendingReader r, slice<byte> p) => multipart_internal_test_package.Read⁔(r, p);
+}
+partial class multipart_internal_testᴛsentinelReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref sentinelReader s, slice<byte> _) => multipart_internal_test_package.Read⁔(ref s, _);
+}
+partial class multipart_internal_testᴛslowReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref slowReader s, slice<byte> p) => multipart_internal_test_package.Read⁔(ref s, p);
+}
+// </MethodForwarders>

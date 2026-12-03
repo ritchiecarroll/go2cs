@@ -40,7 +40,7 @@ public static void TestReaderGolden(ж<testing.T> t) {
         if (errΔ1 != nil) {
             t.Fatalf("failed to relativize testdata path: %v", errΔ1);
         }
-        t.Run(testName, (ж<testing.T> tΔ1) => {
+        t.Run(testName, [GoFunc("TestReaderGolden.func1")] (ж<testing.T> tΔ1) => {
             var (tr, ver, exp, errΔ2) = testtrace.ParseFile(testPath);
             if (errΔ2 != nil) {
                 tΔ1.Fatalf("failed to parse test file at %s: %v", testPath, errΔ2);
@@ -58,7 +58,7 @@ public static void FuzzReader(ж<testing.F> f) {
     // reject invalid traces.
     const bool testGetters = false;
 
-    f.Fuzz((ж<testing.T> t, slice<byte> b) => {
+    f.Fuzz([GoFunc("FuzzReader.func1")] (ж<testing.T> t, slice<byte> b) => {
         var (r, err) = Δtrace.NewReader(new trace_test_package.bytes_ReaderжReader(bytes.NewReader(b)));
         if (err != nil) {
             return;
@@ -170,9 +170,9 @@ internal partial struct TestTraceGenSync_sync /*dyn*/ {
 }
 
 public static void TestTraceGenSync(ж<testing.T> t) {
-    void runTest(@string testName, slice<TestTraceGenSync_sync> wantSyncs) {
+    [GoFunc("TestTraceGenSync.func1")] void runTest(@string testName, slice<TestTraceGenSync_sync> wantSyncs) {
         var wantSyncsʗ1 = wantSyncs;
-        t.Run(testName, (ж<testing.T> tΔ1) => {
+        t.Run(testName, [GoFunc("TestTraceGenSync.func1.1")] (ж<testing.T> tΔ1) => {
             @string testPath = "testdata/tests/"u8 + testName;
             var (r, _, _, err) = testtrace.ParseFile(testPath);
             if (err != nil) {

@@ -41,7 +41,7 @@ public static void TestExamples(ж<testing.T> t) {
         t.Fatal(err);
     }
     foreach (var (_, filename) in range(filenames)) {
-        t.Run(strings.TrimSuffix(filepath.Base(filename), ".go"), (ж<testing.T> tΔ1) => {
+        t.Run(strings.TrimSuffix(filepath.Base(filename), ".go"), [GoFunc("TestExamples.func1")] (ж<testing.T> tΔ1) => {
             var fset = token.NewFileSet();
             var (astFile, errΔ1) = parser.ParseFile(fset, filename, default, parser.ParseComments);
             if (errΔ1 != nil) {
@@ -328,15 +328,19 @@ public static void TestClassifyExamples(ж<testing.T> t) {
     var got = new map<@string, slice<@string>>{};
     got[""u8] = exampleNames(p.Examples);
     foreach (var (_, f) in range(p.Funcs)) {
-        got[f.Name] = exampleNames(f.Examples);
+        var evalᴛ1 = exampleNames(f.Examples);
+        got[f.Name] = evalᴛ1;
     }
     foreach (var (_, tΔ1) in range(p.Types)) {
-        got[tΔ1.Name] = exampleNames(tΔ1.Examples);
+        var evalᴛ2 = exampleNames(tΔ1.Examples);
+        got[tΔ1.Name] = evalᴛ2;
         foreach (var (_, f) in range(tΔ1.Funcs)) {
-            got[f.Name] = exampleNames(f.Examples);
+            var evalᴛ3 = exampleNames(f.Examples);
+            got[f.Name] = evalᴛ3;
         }
         foreach (var (_, m) in range(tΔ1.Methods)) {
-            got[tΔ1.Name + "."u8 + m.Name] = exampleNames(m.Examples);
+            var evalᴛ4 = exampleNames(m.Examples);
+            got[tΔ1.Name + "."u8 + m.Name] = evalᴛ4;
         }
     }
 

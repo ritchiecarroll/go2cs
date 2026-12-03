@@ -36,7 +36,7 @@ public static void TestNextStdChunk(ж<Δtesting.T> t) {
     // markChunks returns format with each detected
     // 'format chunk' parenthesized.
     // For example showChunks("2006-01-02") == "(2006)-(01)-(02)".
-    @string markChunks(@string format) {
+    [GoFunc("TestNextStdChunk.func1")] @string markChunks(@string format) {
         // Note that NextStdChunk and StdChunkNames
         // are not part of time's public API.
         // They are exported in export_test for this test.
@@ -52,7 +52,7 @@ public static void TestNextStdChunk(ж<Δtesting.T> t) {
         return @out;
     }
 
-    var noParens = (rune r) => {
+    var noParens = [GoFunc("TestNextStdChunk.func2")] (rune r) => {
         if (r == '(' || r == ')') {
             return -1;
         }
@@ -467,8 +467,7 @@ public static void TestParseInLocation(ж<Δtesting.T> t) {
         t.Fatal(err);
     }
 
-    Δtime.Time t1 = default;
-    Δtime.Time t2 = default;
+    Δtime.Time t1 = default, t2 = default;
 
     (t1, err) = ParseInLocation(jan022006Mstˢ, feb012013Astˢ, baghdad);
     if (err != nil) {
@@ -518,21 +517,16 @@ public static void TestParseInLocation(ж<Δtesting.T> t) {
 internal static ref readonly @string australiaSydneyˢ => ref australiaSydneyˢᵇ;
 private static readonly @string australiaSydneyˢᵇ = "Australia/Sydney"u8;
 
-public static void TestLoadLocationZipFile(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var undo = time_internal_test_package.DisablePlatformSources();
-        var undoʗ1 = undo;
-        defer(undoʗ1, ref ᒐ);
+public static void TestLoadLocationZipFile(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var undo = time_internal_test_package.DisablePlatformSources();
+    var undoʗ1 = undo;
+    defer(undoʗ1, ref ᒐ);
 
-        var (_, err) = LoadLocation(australiaSydneyˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
+    var (_, err) = LoadLocation(australiaSydneyˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<ParseTest> rubyTests = [
     new("RubyDate", RubyDate, "Thu Feb 04 21:00:57 -0800 2010", true, true, 1, 0),
@@ -562,22 +556,28 @@ internal static void checkTime(Δtime.Time time, ж<ParseTest> Ꮡtest, ж<Δtes
 
     // The time should be Thu Feb  4 21:00:57 PST 2010
     if (test.yearSign >= 0 && test.yearSign * time.Year() != 2010) {
-        t.Errorf("%s: bad year: %d not %d", test.name, time.Year(), (nint)2010);
+        var evalᴛ1 = time.Year();
+        t.Errorf("%s: bad year: %d not %d", test.name, evalᴛ1, (nint)2010);
     }
     if (time.Month() != February) {
-        t.Errorf("%s: bad month: %s not %s", test.name, time.Month(), February);
+        var evalᴛ2 = time.Month();
+        t.Errorf("%s: bad month: %s not %s", test.name, evalᴛ2, February);
     }
     if (time.Day() != 4) {
-        t.Errorf("%s: bad day: %d not %d", test.name, time.Day(), (nint)4);
+        var evalᴛ3 = time.Day();
+        t.Errorf("%s: bad day: %d not %d", test.name, evalᴛ3, (nint)4);
     }
     if (time.Hour() != 21) {
-        t.Errorf("%s: bad hour: %d not %d", test.name, time.Hour(), (nint)21);
+        var evalᴛ4 = time.Hour();
+        t.Errorf("%s: bad hour: %d not %d", test.name, evalᴛ4, (nint)21);
     }
     if (time.Minute() != 0) {
-        t.Errorf("%s: bad minute: %d not %d", test.name, time.Minute(), (nint)0);
+        var evalᴛ5 = time.Minute();
+        t.Errorf("%s: bad minute: %d not %d", test.name, evalᴛ5, (nint)0);
     }
     if (time.Second() != 57) {
-        t.Errorf("%s: bad second: %d not %d", test.name, time.Second(), (nint)57);
+        var evalᴛ6 = time.Second();
+        t.Errorf("%s: bad second: %d not %d", test.name, evalᴛ6, (nint)57);
     }
     // Nanoseconds must be checked against the precision of the input.
     var (nanosec, err) = strconv.ParseUint(((@string)"012345678"u8.slice(0, test.fracDigits)) + "000000000"u8.slice(0, 9 - test.fracDigits), 10, 0);
@@ -585,14 +585,16 @@ internal static void checkTime(Δtime.Time time, ж<ParseTest> Ꮡtest, ж<Δtes
         throw panic(err);
     }
     if (time.Nanosecond() != (nint)nanosec) {
-        t.Errorf("%s: bad nanosecond: %d not %d", test.name, time.Nanosecond(), nanosec);
+        var evalᴛ7 = time.Nanosecond();
+        t.Errorf("%s: bad nanosecond: %d not %d", test.name, evalᴛ7, nanosec);
     }
     var (name, offset) = time.Zone();
     if (test.hasTZ && offset != -28800) {
         t.Errorf("%s: bad tz offset: %s %d not %d", test.name, name, offset, (nint)(-28800));
     }
     if (test.hasWD && time.Weekday() != Thursday) {
-        t.Errorf("%s: bad weekday: %s not %s", test.name, time.Weekday(), Thursday);
+        var evalᴛ8 = time.Weekday();
+        t.Errorf("%s: bad weekday: %s not %s", test.name, evalᴛ8, Thursday);
     }
 }
 
@@ -602,7 +604,7 @@ private static readonly @string fmtᶜᵇ = "Mon MST 2006-01-02T15:04:05Z07:00";
 
 public static void TestFormatAndParse(ж<Δtesting.T> t) {
     @string fmt = fmtᶜ; // all fields
-    var f = (int64 sec) => {
+    var f = [GoFunc("TestFormatAndParse.func1")] (int64 sec) => {
         var t1 = Unix(sec / 2, 0);
         if (t1.Year() < 1000 || t1.Year() > 9999 || t1.Unix() != sec) {
             // not required to work
@@ -614,13 +616,15 @@ public static void TestFormatAndParse(ж<Δtesting.T> t) {
             return false;
         }
         if (t1.Unix() != t2.Unix() || t1.Nanosecond() != t2.Nanosecond()) {
-            t.Errorf("FormatAndParse %d: %q(%d) %q(%d)", sec, t1, t1.Unix(), t2, t2.Unix());
+            var evalᴛ1 = t1.Unix();
+            var evalᴛ2 = t2.Unix();
+            t.Errorf("FormatAndParse %d: %q(%d) %q(%d)", sec, t1, evalᴛ1, t2, evalᴛ2);
             return false;
         }
         return true;
     };
     var fʗ1 = f;
-    var f32 = (int32 sec) => fʗ1((int64)sec);
+    var f32 = [GoFunc("TestFormatAndParse.func2")] (int32 sec) => fʗ1((int64)sec);
     var cfg = Ꮡ(new quick.Config(MaxCount: 10000));
 
     // Try a reasonable date first, then the huge ones.
@@ -1098,11 +1102,11 @@ public static void FuzzFormatRFC3339(ж<Δtesting.F> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
     foreach (var (_, vᴛ1) in range(GoReflect.WithElemDims(new array<int64>[]{
-        new int64[]{Δmath.MinInt64, Δmath.MinInt64}.array(), // 292277026304-08-26T15:42:51Z
-        new int64[]{-62167219200L, 0}.array(),               // 0000-01-01T00:00:00Z
-        new int64[]{1661201140, 676836973}.array(),          // 2022-08-22T20:45:40.676836973Z
-        new int64[]{253402300799L, 999999999}.array(),       // 9999-12-31T23:59:59.999999999Z
-        new int64[]{Δmath.MaxInt64, Δmath.MaxInt64}.array()  // -292277022365-05-08T08:17:07Z
+        array<int64>([Δmath.MinInt64, Δmath.MinInt64]), // 292277026304-08-26T15:42:51Z
+        array<int64>([-62167219200L, 0]),               // 0000-01-01T00:00:00Z
+        array<int64>([1661201140, 676836973]),          // 2022-08-22T20:45:40.676836973Z
+        array<int64>([253402300799L, 999999999]),       // 9999-12-31T23:59:59.999999999Z
+        array<int64>([Δmath.MaxInt64, Δmath.MaxInt64])  // -292277022365-05-08T08:17:07Z
     }.slice(), 2))) {
         var ts = vᴛ1.Clone();
 
@@ -1114,7 +1118,7 @@ public static void FuzzFormatRFC3339(ж<Δtesting.F> Ꮡf) {
         }
     }
 
-    Ꮡf.Fuzz((ж<Δtesting.T> t, int64 sec, int64 nsec, bool useUTC, bool useLocal, nint tzOffset) => {
+    Ꮡf.Fuzz([GoFunc("FuzzFormatRFC3339.func1")] (ж<Δtesting.T> t, int64 sec, int64 nsec, bool useUTC, bool useLocal, nint tzOffset) => {
         ж<Δtime.Location> loc = default;
         switch (ᐧ) {
         case {} when useUTC: {
@@ -1161,9 +1165,9 @@ public static void FuzzParseRFC3339(ж<Δtesting.F> Ꮡf) {
         f.Add(tt.value);
     }
 
-    Ꮡf.Fuzz((ж<Δtesting.T> t, @string s) => {
+    Ꮡf.Fuzz([GoFunc("FuzzParseRFC3339.func1")] (ж<Δtesting.T> t, @string s) => {
         // equalTime is like time.Time.Equal, but also compares the time zone.
-        bool equalTime(Δtime.Time t1, Δtime.Time t2) {
+        [GoFunc("FuzzParseRFC3339.func1.1")] bool equalTime(Δtime.Time t1, Δtime.Time t2) {
             var (name1, offset1) = t1.Zone();
             var (name2, offset2) = t2.Zone();
             return t1.Equal(t2) && name1 == name2 && offset1 == offset2;
@@ -1186,7 +1190,7 @@ public static void FuzzParseRFC3339(ж<Δtesting.F> Ꮡf) {
             // TODO(https://go.dev/issue/54580):
             // Remove these checks after ParseAny rejects all invalid RFC 3339.
             if (err1 == nil) {
-                byte num2(@string sΔ1) => (byte)(10 * (sΔ1[0] - '0') + (sΔ1[1] - '0'));
+                [GoFunc("FuzzParseRFC3339.func1.2")] byte num2(@string sΔ1) => (byte)(10 * (sΔ1[0] - '0') + (sΔ1[1] - '0'));
                 switch (ᐧ) {
                 case {} when len(s) > 12 && s[12] == (byte)':': {
                     t.Skipf("ParseAny(%q) incorrectly allows single-digit hour fields", s);

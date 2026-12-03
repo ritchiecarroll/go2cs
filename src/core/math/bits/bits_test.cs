@@ -636,7 +636,7 @@ public static void TestReverseBytes(ж<testing.T> t) {
         new(0x0123456789UL, (uint64)unchecked((nint)0x8967452301L) << 24),
         new(0x0123456789abUL, (uint64)unchecked((nint)0xab8967452301L) << 16),
         new(0x0123456789abcdUL, (uint64)unchecked((nint)0xcdab8967452301L) << 8),
-        new(0x0123456789abcdefUL, (uint64)(nuint)0xefcdab8967452301UL << 0)
+        new(0x0123456789abcdefUL, (uint64)unchecked((nuint)0xefcdab8967452301UL) << 0)
     ]))) {
         testReverseBytes(t, test.x, test.r);
         testReverseBytes(t, test.r, test.x);
@@ -799,7 +799,7 @@ internal partial struct TestAddSubUint_type /*dyn*/ {
 }
 
 public static void TestAddSubUint(ж<testing.T> t) {
-    void test(@string msg, Func<nuint, nuint, nuint, (nuint, nuint)> f, nuint x, nuint y, nuint c, nuint z, nuint cout) {
+    [GoFunc("TestAddSubUint.func1")] void test(@string msg, Func<nuint, nuint, nuint, (nuint, nuint)> f, nuint x, nuint y, nuint c, nuint z, nuint cout) {
         var (z1, cout1) = f(x, y, c);
         if (z1 != z || cout1 != cout) {
             t.Errorf("%s: got z:cout = %#x:%#x; want %#x:%#x", msg, z1, cout1, z, cout);
@@ -824,10 +824,10 @@ public static void TestAddSubUint(ж<testing.T> t) {
         test(subSymmetricˢ, Sub, a.z, a.y, a.c, a.x, a.cout);
         // The above code can't test intrinsic implementation, because the passed function is not called directly.
         // The following code uses a closure to test the intrinsic version in case the function is intrinsified.
-        test(addIntrinsicˢ, (nuint x, nuint y, nuint c) => Add(x, y, c), a.x, a.y, a.c, a.z, a.cout);
-        test(addIntrinsicSymmetricˢ, (nuint x, nuint y, nuint c) => Add(x, y, c), a.y, a.x, a.c, a.z, a.cout);
-        test(subIntrinsicˢ, (nuint x, nuint y, nuint c) => Sub(x, y, c), a.z, a.x, a.c, a.y, a.cout);
-        test(subIntrinsicSymmetricˢ, (nuint x, nuint y, nuint c) => Sub(x, y, c), a.z, a.y, a.c, a.x, a.cout);
+        test(addIntrinsicˢ, [GoFunc("TestAddSubUint.func2")] (nuint x, nuint y, nuint c) => Add(x, y, c), a.x, a.y, a.c, a.z, a.cout);
+        test(addIntrinsicSymmetricˢ, [GoFunc("TestAddSubUint.func3")] (nuint x, nuint y, nuint c) => Add(x, y, c), a.y, a.x, a.c, a.z, a.cout);
+        test(subIntrinsicˢ, [GoFunc("TestAddSubUint.func4")] (nuint x, nuint y, nuint c) => Sub(x, y, c), a.z, a.x, a.c, a.y, a.cout);
+        test(subIntrinsicSymmetricˢ, [GoFunc("TestAddSubUint.func5")] (nuint x, nuint y, nuint c) => Sub(x, y, c), a.z, a.y, a.c, a.x, a.cout);
     }
 }
 
@@ -846,7 +846,7 @@ internal partial struct TestAddSubUint32_type /*dyn*/ {
 }
 
 public static void TestAddSubUint32(ж<testing.T> t) {
-    void test(@string msg, Func<uint32, uint32, uint32, (uint32, uint32)> f, uint32 x, uint32 y, uint32 c, uint32 z, uint32 cout) {
+    [GoFunc("TestAddSubUint32.func1")] void test(@string msg, Func<uint32, uint32, uint32, (uint32, uint32)> f, uint32 x, uint32 y, uint32 c, uint32 z, uint32 cout) {
         var (z1, cout1) = f(x, y, c);
         if (z1 != z || cout1 != cout) {
             t.Errorf("%s: got z:cout = %#x:%#x; want %#x:%#x", msg, z1, cout1, z, cout);
@@ -895,7 +895,7 @@ internal partial struct TestAddSubUint64_type /*dyn*/ {
 }
 
 public static void TestAddSubUint64(ж<testing.T> t) {
-    void test(@string msg, Func<uint64, uint64, uint64, (uint64, uint64)> f, uint64 x, uint64 y, uint64 c, uint64 z, uint64 cout) {
+    [GoFunc("TestAddSubUint64.func1")] void test(@string msg, Func<uint64, uint64, uint64, (uint64, uint64)> f, uint64 x, uint64 y, uint64 c, uint64 z, uint64 cout) {
         var (z1, cout1) = f(x, y, c);
         if (z1 != z || cout1 != cout) {
             t.Errorf("%s: got z:cout = %#x:%#x; want %#x:%#x", msg, z1, cout1, z, cout);
@@ -920,79 +920,74 @@ public static void TestAddSubUint64(ж<testing.T> t) {
         test(sub64Symmetricˢ, Sub64, a.z, a.y, a.c, a.x, a.cout);
         // The above code can't test intrinsic implementation, because the passed function is not called directly.
         // The following code uses a closure to test the intrinsic version in case the function is intrinsified.
-        test(add64Intrinsicˢ, (uint64 x, uint64 y, uint64 c) => Add64(x, y, c), a.x, a.y, a.c, a.z, a.cout);
-        test(add64IntrinsicSymmetricˢ, (uint64 x, uint64 y, uint64 c) => Add64(x, y, c), a.y, a.x, a.c, a.z, a.cout);
-        test(sub64Intrinsicˢ, (uint64 x, uint64 y, uint64 c) => Sub64(x, y, c), a.z, a.x, a.c, a.y, a.cout);
-        test(sub64IntrinsicSymmetricˢ, (uint64 x, uint64 y, uint64 c) => Sub64(x, y, c), a.z, a.y, a.c, a.x, a.cout);
+        test(add64Intrinsicˢ, [GoFunc("TestAddSubUint64.func2")] (uint64 x, uint64 y, uint64 c) => Add64(x, y, c), a.x, a.y, a.c, a.z, a.cout);
+        test(add64IntrinsicSymmetricˢ, [GoFunc("TestAddSubUint64.func3")] (uint64 x, uint64 y, uint64 c) => Add64(x, y, c), a.y, a.x, a.c, a.z, a.cout);
+        test(sub64Intrinsicˢ, [GoFunc("TestAddSubUint64.func4")] (uint64 x, uint64 y, uint64 c) => Sub64(x, y, c), a.z, a.x, a.c, a.y, a.cout);
+        test(sub64IntrinsicSymmetricˢ, [GoFunc("TestAddSubUint64.func5")] (uint64 x, uint64 y, uint64 c) => Sub64(x, y, c), a.z, a.y, a.c, a.x, a.cout);
     }
 }
 
 public static void TestAdd64OverflowPanic(ж<testing.T> t) {
     // Test that 64-bit overflow panics fire correctly.
     // These are designed to improve coverage of compiler intrinsics.
-    var tests = slice<Func<uint64, uint64, uint64>>([
-        (uint64 a, uint64 b) => {
+    var tests = new Func<uint64, uint64, uint64>[]{
+        [GoFunc("TestAdd64OverflowPanic.func1")] (uint64 a, uint64 b) => {
             var (x, c) = Add64(a, b, 0);
             if (c > 0) {
                 throw panic("overflow");
             }
             return x;
         },
-        (uint64 a, uint64 b) => {
+        [GoFunc("TestAdd64OverflowPanic.func2")] (uint64 a, uint64 b) => {
             var (x, c) = Add64(a, b, 0);
             if (c != 0) {
                 throw panic("overflow");
             }
             return x;
         },
-        (uint64 a, uint64 b) => {
+        [GoFunc("TestAdd64OverflowPanic.func3")] (uint64 a, uint64 b) => {
             var (x, c) = Add64(a, b, 0);
             if (c == 1) {
                 throw panic("overflow");
             }
             return x;
         },
-        (uint64 a, uint64 b) => {
+        [GoFunc("TestAdd64OverflowPanic.func4")] (uint64 a, uint64 b) => {
             var (x, c) = Add64(a, b, 0);
             if (c != 1) {
                 return x;
             }
             throw panic("overflow");
         },
-        (uint64 a, uint64 b) => {
+        [GoFunc("TestAdd64OverflowPanic.func5")] (uint64 a, uint64 b) => {
             var (x, c) = Add64(a, b, 0);
             if (c == 0) {
                 return x;
             }
             throw panic("overflow");
         }
-    ]);
+    }.slice();
     foreach (var (_, test) in range(tests)) {
-        void shouldPanic(Action f) {
-            GoFrame ᒐ = default;
-            try {
-                defer(() => {
-                    var err = recover(); if (err == nil) {
-                        t.Fatalf("expected panic");
-                    }
-                }, ref ᒐ);
-                f();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }
+        [GoFunc("TestAdd64OverflowPanic.func6")] void shouldPanic(Action f) { GoFrame ᒐ = default; try {
+            defer([GoFunc("TestAdd64OverflowPanic.func6.1")] () => {
+                var err = recover(); if (err == nil) {
+                    t.Fatalf("expected panic");
+                }
+            }, ref ᒐ);
+            f();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
         // overflow
         var testʗ1 = test;
-        shouldPanic(() => {
+        shouldPanic([GoFunc("TestAdd64OverflowPanic.func7")] () => {
             testʗ1(_M64, 1);
         });
         var testʗ2 = test;
-        shouldPanic(() => {
+        shouldPanic([GoFunc("TestAdd64OverflowPanic.func8")] () => {
             testʗ2(1, _M64);
         });
         var testʗ3 = test;
-        shouldPanic(() => {
+        shouldPanic([GoFunc("TestAdd64OverflowPanic.func9")] () => {
             testʗ3(_M64, _M64);
         });
 
@@ -1006,69 +1001,64 @@ public static void TestAdd64OverflowPanic(ж<testing.T> t) {
 public static void TestSub64OverflowPanic(ж<testing.T> t) {
     // Test that 64-bit overflow panics fire correctly.
     // These are designed to improve coverage of compiler intrinsics.
-    var tests = slice<Func<uint64, uint64, uint64>>([
-        (uint64 a, uint64 b) => {
+    var tests = new Func<uint64, uint64, uint64>[]{
+        [GoFunc("TestSub64OverflowPanic.func1")] (uint64 a, uint64 b) => {
             var (x, c) = Sub64(a, b, 0);
             if (c > 0) {
                 throw panic("overflow");
             }
             return x;
         },
-        (uint64 a, uint64 b) => {
+        [GoFunc("TestSub64OverflowPanic.func2")] (uint64 a, uint64 b) => {
             var (x, c) = Sub64(a, b, 0);
             if (c != 0) {
                 throw panic("overflow");
             }
             return x;
         },
-        (uint64 a, uint64 b) => {
+        [GoFunc("TestSub64OverflowPanic.func3")] (uint64 a, uint64 b) => {
             var (x, c) = Sub64(a, b, 0);
             if (c == 1) {
                 throw panic("overflow");
             }
             return x;
         },
-        (uint64 a, uint64 b) => {
+        [GoFunc("TestSub64OverflowPanic.func4")] (uint64 a, uint64 b) => {
             var (x, c) = Sub64(a, b, 0);
             if (c != 1) {
                 return x;
             }
             throw panic("overflow");
         },
-        (uint64 a, uint64 b) => {
+        [GoFunc("TestSub64OverflowPanic.func5")] (uint64 a, uint64 b) => {
             var (x, c) = Sub64(a, b, 0);
             if (c == 0) {
                 return x;
             }
             throw panic("overflow");
         }
-    ]);
+    }.slice();
     foreach (var (_, test) in range(tests)) {
-        void shouldPanic(Action f) {
-            GoFrame ᒐ = default;
-            try {
-                defer(() => {
-                    var err = recover(); if (err == nil) {
-                        t.Fatalf("expected panic");
-                    }
-                }, ref ᒐ);
-                f();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }
+        [GoFunc("TestSub64OverflowPanic.func6")] void shouldPanic(Action f) { GoFrame ᒐ = default; try {
+            defer([GoFunc("TestSub64OverflowPanic.func6.1")] () => {
+                var err = recover(); if (err == nil) {
+                    t.Fatalf("expected panic");
+                }
+            }, ref ᒐ);
+            f();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
         // overflow
         var testʗ1 = test;
-        shouldPanic(() => {
+        shouldPanic([GoFunc("TestSub64OverflowPanic.func7")] () => {
             testʗ1(0, 1);
         });
         var testʗ2 = test;
-        shouldPanic(() => {
+        shouldPanic([GoFunc("TestSub64OverflowPanic.func8")] () => {
             testʗ2(1, _M64);
         });
         var testʗ3 = test;
-        shouldPanic(() => {
+        shouldPanic([GoFunc("TestSub64OverflowPanic.func9")] () => {
             testʗ3(_M64 - 1, _M64);
         });
 
@@ -1103,13 +1093,13 @@ internal partial struct TestMulDiv_type /*dyn*/ {
 }
 
 public static void TestMulDiv(ж<testing.T> t) {
-    void testMul(@string msg, Func<nuint, nuint, (nuint, nuint)> f, nuint x, nuint y, nuint hi, nuint lo) {
+    [GoFunc("TestMulDiv.func1")] void testMul(@string msg, Func<nuint, nuint, (nuint, nuint)> f, nuint x, nuint y, nuint hi, nuint lo) {
         var (hi1, lo1) = f(x, y);
         if (hi1 != hi || lo1 != lo) {
             t.Errorf("%s: got hi:lo = %#x:%#x; want %#x:%#x", msg, hi1, lo1, hi, lo);
         }
     }
-    void testDiv(@string msg, Func<nuint, nuint, nuint, (nuint, nuint)> f, nuint hi, nuint lo, nuint y, nuint q, nuint r) {
+    [GoFunc("TestMulDiv.func2")] void testDiv(@string msg, Func<nuint, nuint, nuint, (nuint, nuint)> f, nuint hi, nuint lo, nuint y, nuint q, nuint r) {
         var (q1, r1) = f(hi, lo, y);
         if (q1 != q || r1 != r) {
             t.Errorf("%s: got q:r = %#x:%#x; want %#x:%#x", msg, q1, r1, q, r);
@@ -1125,10 +1115,10 @@ public static void TestMulDiv(ж<testing.T> t) {
         testDiv(divSymmetricˢ, Div, a.hi, a.lo + a.r, a.x, a.y, a.r);
         // The above code can't test intrinsic implementation, because the passed function is not called directly.
         // The following code uses a closure to test the intrinsic version in case the function is intrinsified.
-        testMul(mulIntrinsicˢ, (nuint x, nuint y) => Mul(x, y), a.x, a.y, a.hi, a.lo);
-        testMul(mulIntrinsicSymmetricˢ, (nuint x, nuint y) => Mul(x, y), a.y, a.x, a.hi, a.lo);
-        testDiv(divIntrinsicˢ, (nuint hi, nuint lo, nuint y) => Div(hi, lo, y), a.hi, a.lo + a.r, a.y, a.x, a.r);
-        testDiv(divIntrinsicSymmetricˢ, (nuint hi, nuint lo, nuint y) => Div(hi, lo, y), a.hi, a.lo + a.r, a.x, a.y, a.r);
+        testMul(mulIntrinsicˢ, [GoFunc("TestMulDiv.func3")] (nuint x, nuint y) => Mul(x, y), a.x, a.y, a.hi, a.lo);
+        testMul(mulIntrinsicSymmetricˢ, [GoFunc("TestMulDiv.func4")] (nuint x, nuint y) => Mul(x, y), a.y, a.x, a.hi, a.lo);
+        testDiv(divIntrinsicˢ, [GoFunc("TestMulDiv.func5")] (nuint hi, nuint lo, nuint y) => Div(hi, lo, y), a.hi, a.lo + a.r, a.y, a.x, a.r);
+        testDiv(divIntrinsicSymmetricˢ, [GoFunc("TestMulDiv.func6")] (nuint hi, nuint lo, nuint y) => Div(hi, lo, y), a.hi, a.lo + a.r, a.x, a.y, a.r);
     }
 }
 
@@ -1148,13 +1138,13 @@ internal partial struct TestMulDiv32_type /*dyn*/ {
 }
 
 public static void TestMulDiv32(ж<testing.T> t) {
-    void testMul(@string msg, Func<uint32, uint32, (uint32, uint32)> f, uint32 x, uint32 y, uint32 hi, uint32 lo) {
+    [GoFunc("TestMulDiv32.func1")] void testMul(@string msg, Func<uint32, uint32, (uint32, uint32)> f, uint32 x, uint32 y, uint32 hi, uint32 lo) {
         var (hi1, lo1) = f(x, y);
         if (hi1 != hi || lo1 != lo) {
             t.Errorf("%s: got hi:lo = %#x:%#x; want %#x:%#x", msg, hi1, lo1, hi, lo);
         }
     }
-    void testDiv(@string msg, Func<uint32, uint32, uint32, (uint32, uint32)> f, uint32 hi, uint32 lo, uint32 y, uint32 q, uint32 r) {
+    [GoFunc("TestMulDiv32.func2")] void testDiv(@string msg, Func<uint32, uint32, uint32, (uint32, uint32)> f, uint32 hi, uint32 lo, uint32 y, uint32 q, uint32 r) {
         var (q1, r1) = f(hi, lo, y);
         if (q1 != q || r1 != r) {
             t.Errorf("%s: got q:r = %#x:%#x; want %#x:%#x", msg, q1, r1, q, r);
@@ -1196,13 +1186,13 @@ internal partial struct TestMulDiv64_type /*dyn*/ {
 }
 
 public static void TestMulDiv64(ж<testing.T> t) {
-    void testMul(@string msg, Func<uint64, uint64, (uint64, uint64)> f, uint64 x, uint64 y, uint64 hi, uint64 lo) {
+    [GoFunc("TestMulDiv64.func1")] void testMul(@string msg, Func<uint64, uint64, (uint64, uint64)> f, uint64 x, uint64 y, uint64 hi, uint64 lo) {
         var (hi1, lo1) = f(x, y);
         if (hi1 != hi || lo1 != lo) {
             t.Errorf("%s: got hi:lo = %#x:%#x; want %#x:%#x", msg, hi1, lo1, hi, lo);
         }
     }
-    void testDiv(@string msg, Func<uint64, uint64, uint64, (uint64, uint64)> f, uint64 hi, uint64 lo, uint64 y, uint64 q, uint64 r) {
+    [GoFunc("TestMulDiv64.func2")] void testDiv(@string msg, Func<uint64, uint64, uint64, (uint64, uint64)> f, uint64 hi, uint64 lo, uint64 y, uint64 q, uint64 r) {
         var (q1, r1) = f(hi, lo, y);
         if (q1 != q || r1 != r) {
             t.Errorf("%s: got q:r = %#x:%#x; want %#x:%#x", msg, q1, r1, q, r);
@@ -1219,10 +1209,10 @@ public static void TestMulDiv64(ж<testing.T> t) {
         testDiv(div64Symmetricˢ, Div64, a.hi, a.lo + a.r, a.x, a.y, a.r);
         // The above code can't test intrinsic implementation, because the passed function is not called directly.
         // The following code uses a closure to test the intrinsic version in case the function is intrinsified.
-        testMul(mul64Intrinsicˢ, (uint64 x, uint64 y) => Mul64(x, y), a.x, a.y, a.hi, a.lo);
-        testMul(mul64IntrinsicSymmetricˢ, (uint64 x, uint64 y) => Mul64(x, y), a.y, a.x, a.hi, a.lo);
-        testDiv(div64Intrinsicˢ, (uint64 hi, uint64 lo, uint64 y) => Div64(hi, lo, y), a.hi, a.lo + a.r, a.y, a.x, a.r);
-        testDiv(div64IntrinsicSymmetricˢ, (uint64 hi, uint64 lo, uint64 y) => Div64(hi, lo, y), a.hi, a.lo + a.r, a.x, a.y, a.r);
+        testMul(mul64Intrinsicˢ, [GoFunc("TestMulDiv64.func3")] (uint64 x, uint64 y) => Mul64(x, y), a.x, a.y, a.hi, a.lo);
+        testMul(mul64IntrinsicSymmetricˢ, [GoFunc("TestMulDiv64.func4")] (uint64 x, uint64 y) => Mul64(x, y), a.y, a.x, a.hi, a.lo);
+        testDiv(div64Intrinsicˢ, [GoFunc("TestMulDiv64.func5")] (uint64 hi, uint64 lo, uint64 y) => Div64(hi, lo, y), a.hi, a.lo + a.r, a.y, a.x, a.r);
+        testDiv(div64IntrinsicSymmetricˢ, [GoFunc("TestMulDiv64.func6")] (uint64 hi, uint64 lo, uint64 y) => Div64(hi, lo, y), a.hi, a.lo + a.r, a.x, a.y, a.r);
     }
 }
 
@@ -1234,128 +1224,104 @@ private static readonly @string overflowErrorᵇ = "runtime error: integer overf
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object divShouldHavePanickedˢ = (@string)"Div should have panicked when y<=hi"u8;
 
-public static void TestDivPanicOverflow(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Expect a panic
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Error(divShouldHavePanickedˢ);
-            } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != overflowError)) {
-                t.Errorf("Div expected panic: %q, got: %q ", overflowError, e.Error());
-            }
-        }, ref ᒐ);
-        var (q, r) = Div(1, 0, 1);
-        t.Errorf("undefined q, r = %v, %v calculated when Div should have panicked", q, r);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestDivPanicOverflow(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Expect a panic
+    defer([GoFunc("TestDivPanicOverflow.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Error(divShouldHavePanickedˢ);
+        } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != overflowError)) {
+            var evalᴛ1 = e.Error();
+            t.Errorf("Div expected panic: %q, got: %q ", overflowError, evalᴛ1);
+        }
+    }, ref ᒐ);
+    var (q, r) = Div(1, 0, 1);
+    t.Errorf("undefined q, r = %v, %v calculated when Div should have panicked", q, r);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object div32ShouldHavePanickedˢ = (@string)"Div32 should have panicked when y<=hi"u8;
 
-public static void TestDiv32PanicOverflow(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Expect a panic
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Error(div32ShouldHavePanickedˢ);
-            } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != overflowError)) {
-                t.Errorf("Div32 expected panic: %q, got: %q ", overflowError, e.Error());
-            }
-        }, ref ᒐ);
-        var (q, r) = Div32(1, 0, 1);
-        t.Errorf("undefined q, r = %v, %v calculated when Div32 should have panicked", q, r);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestDiv32PanicOverflow(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Expect a panic
+    defer([GoFunc("TestDiv32PanicOverflow.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Error(div32ShouldHavePanickedˢ);
+        } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != overflowError)) {
+            var evalᴛ1 = e.Error();
+            t.Errorf("Div32 expected panic: %q, got: %q ", overflowError, evalᴛ1);
+        }
+    }, ref ᒐ);
+    var (q, r) = Div32(1, 0, 1);
+    t.Errorf("undefined q, r = %v, %v calculated when Div32 should have panicked", q, r);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object div64ShouldHavePanickedˢ = (@string)"Div64 should have panicked when y<=hi"u8;
 
-public static void TestDiv64PanicOverflow(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Expect a panic
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Error(div64ShouldHavePanickedˢ);
-            } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != overflowError)) {
-                t.Errorf("Div64 expected panic: %q, got: %q ", overflowError, e.Error());
-            }
-        }, ref ᒐ);
-        var (q, r) = Div64(1, 0, 1);
-        t.Errorf("undefined q, r = %v, %v calculated when Div64 should have panicked", q, r);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestDiv64PanicOverflow(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Expect a panic
+    defer([GoFunc("TestDiv64PanicOverflow.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Error(div64ShouldHavePanickedˢ);
+        } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != overflowError)) {
+            var evalᴛ1 = e.Error();
+            t.Errorf("Div64 expected panic: %q, got: %q ", overflowError, evalᴛ1);
+        }
+    }, ref ᒐ);
+    var (q, r) = Div64(1, 0, 1);
+    t.Errorf("undefined q, r = %v, %v calculated when Div64 should have panicked", q, r);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object divShouldHavePanickedˢ2 = (@string)"Div should have panicked when y==0"u8;
 
-public static void TestDivPanicZero(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Expect a panic
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Error(divShouldHavePanickedˢ2);
-            } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != divZeroError)) {
-                t.Errorf("Div expected panic: %q, got: %q ", divZeroError, e.Error());
-            }
-        }, ref ᒐ);
-        var (q, r) = Div(1, 1, 0);
-        t.Errorf("undefined q, r = %v, %v calculated when Div should have panicked", q, r);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestDivPanicZero(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Expect a panic
+    defer([GoFunc("TestDivPanicZero.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Error(divShouldHavePanickedˢ2);
+        } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != divZeroError)) {
+            var evalᴛ1 = e.Error();
+            t.Errorf("Div expected panic: %q, got: %q ", divZeroError, evalᴛ1);
+        }
+    }, ref ᒐ);
+    var (q, r) = Div(1, 1, 0);
+    t.Errorf("undefined q, r = %v, %v calculated when Div should have panicked", q, r);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object div32ShouldHavePanickedˢ2 = (@string)"Div32 should have panicked when y==0"u8;
 
-public static void TestDiv32PanicZero(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Expect a panic
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Error(div32ShouldHavePanickedˢ2);
-            } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != divZeroError)) {
-                t.Errorf("Div32 expected panic: %q, got: %q ", divZeroError, e.Error());
-            }
-        }, ref ᒐ);
-        var (q, r) = Div32(1, 1, 0);
-        t.Errorf("undefined q, r = %v, %v calculated when Div32 should have panicked", q, r);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestDiv32PanicZero(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Expect a panic
+    defer([GoFunc("TestDiv32PanicZero.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Error(div32ShouldHavePanickedˢ2);
+        } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != divZeroError)) {
+            var evalᴛ1 = e.Error();
+            t.Errorf("Div32 expected panic: %q, got: %q ", divZeroError, evalᴛ1);
+        }
+    }, ref ᒐ);
+    var (q, r) = Div32(1, 1, 0);
+    t.Errorf("undefined q, r = %v, %v calculated when Div32 should have panicked", q, r);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object div64ShouldHavePanickedˢ2 = (@string)"Div64 should have panicked when y==0"u8;
 
-public static void TestDiv64PanicZero(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Expect a panic
-        defer(() => {
-            var err = recover(); if (err == nil) {
-                t.Error(div64ShouldHavePanickedˢ2);
-            } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != divZeroError)) {
-                t.Errorf("Div64 expected panic: %q, got: %q ", divZeroError, e.Error());
-            }
-        }, ref ᒐ);
-        var (q, r) = Div64(1, 1, 0);
-        t.Errorf("undefined q, r = %v, %v calculated when Div64 should have panicked", q, r);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestDiv64PanicZero(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Expect a panic
+    defer([GoFunc("TestDiv64PanicZero.func1")] () => {
+        var err = recover(); if (err == nil) {
+            t.Error(div64ShouldHavePanickedˢ2);
+        } else if (err._<runtime.Error>(ᐧ) is var (e, ok) && (!ok || e.Error() != divZeroError)) {
+            var evalᴛ1 = e.Error();
+            t.Errorf("Div64 expected panic: %q, got: %q ", divZeroError, evalᴛ1);
+        }
+    }, ref ᒐ);
+    var (q, r) = Div64(1, 1, 0);
+    t.Errorf("undefined q, r = %v, %v calculated when Div64 should have panicked", q, r);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestRem32(ж<testing.T> t) {
     // Sanity check: for non-overflowing dividends, the result is the
@@ -1432,8 +1398,7 @@ public static void TestRem64Overflow(ж<testing.T> t) {
 public static void BenchmarkAdd(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    nuint z = default;
-    nuint c = default;
+    nuint z = default, c = default;
     for (nint i = 0; i < b.N; i++) {
         (z, c) = Add((nuint)Input, (nuint)i, c);
     }
@@ -1443,8 +1408,7 @@ public static void BenchmarkAdd(ж<testing.B> Ꮡb) {
 public static void BenchmarkAdd32(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    uint32 z = default;
-    uint32 c = default;
+    uint32 z = default, c = default;
     for (nint i = 0; i < b.N; i++) {
         (z, c) = Add32((uint32)Input, (uint32)i, c);
     }
@@ -1454,8 +1418,7 @@ public static void BenchmarkAdd32(ж<testing.B> Ꮡb) {
 public static void BenchmarkAdd64(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    uint64 z = default;
-    uint64 c = default;
+    uint64 z = default, c = default;
     for (nint i = 0; i < b.N; i++) {
         (z, c) = Add64((uint64)Input, (uint64)i, c);
     }
@@ -1482,8 +1445,7 @@ public static void BenchmarkAdd64multiple(ж<testing.B> Ꮡb) {
 public static void BenchmarkSub(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    nuint z = default;
-    nuint c = default;
+    nuint z = default, c = default;
     for (nint i = 0; i < b.N; i++) {
         (z, c) = Sub((nuint)Input, (nuint)i, c);
     }
@@ -1493,8 +1455,7 @@ public static void BenchmarkSub(ж<testing.B> Ꮡb) {
 public static void BenchmarkSub32(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    uint32 z = default;
-    uint32 c = default;
+    uint32 z = default, c = default;
     for (nint i = 0; i < b.N; i++) {
         (z, c) = Sub32((uint32)Input, (uint32)i, c);
     }
@@ -1504,8 +1465,7 @@ public static void BenchmarkSub32(ж<testing.B> Ꮡb) {
 public static void BenchmarkSub64(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    uint64 z = default;
-    uint64 c = default;
+    uint64 z = default, c = default;
     for (nint i = 0; i < b.N; i++) {
         (z, c) = Sub64((uint64)Input, (uint64)i, c);
     }
@@ -1532,8 +1492,7 @@ public static void BenchmarkSub64multiple(ж<testing.B> Ꮡb) {
 public static void BenchmarkMul(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    nuint hi = default;
-    nuint lo = default;
+    nuint hi = default, lo = default;
     for (nint i = 0; i < b.N; i++) {
         (hi, lo) = Mul((nuint)Input, (nuint)i);
     }
@@ -1543,8 +1502,7 @@ public static void BenchmarkMul(ж<testing.B> Ꮡb) {
 public static void BenchmarkMul32(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    uint32 hi = default;
-    uint32 lo = default;
+    uint32 hi = default, lo = default;
     for (nint i = 0; i < b.N; i++) {
         (hi, lo) = Mul32((uint32)Input, (uint32)i);
     }
@@ -1554,8 +1512,7 @@ public static void BenchmarkMul32(ж<testing.B> Ꮡb) {
 public static void BenchmarkMul64(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    uint64 hi = default;
-    uint64 lo = default;
+    uint64 hi = default, lo = default;
     for (nint i = 0; i < b.N; i++) {
         (hi, lo) = Mul64((uint64)Input, (uint64)i);
     }
@@ -1565,8 +1522,7 @@ public static void BenchmarkMul64(ж<testing.B> Ꮡb) {
 public static void BenchmarkDiv(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    nuint q = default;
-    nuint r = default;
+    nuint q = default, r = default;
     for (nint i = 0; i < b.N; i++) {
         (q, r) = Div(1, (nuint)i, (nuint)Input);
     }
@@ -1576,8 +1532,7 @@ public static void BenchmarkDiv(ж<testing.B> Ꮡb) {
 public static void BenchmarkDiv32(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    uint32 q = default;
-    uint32 r = default;
+    uint32 q = default, r = default;
     for (nint i = 0; i < b.N; i++) {
         (q, r) = Div32(1, (uint32)i, (uint32)Input);
     }
@@ -1587,8 +1542,7 @@ public static void BenchmarkDiv32(ж<testing.B> Ꮡb) {
 public static void BenchmarkDiv64(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    uint64 q = default;
-    uint64 r = default;
+    uint64 q = default, r = default;
     for (nint i = 0; i < b.N; i++) {
         (q, r) = Div64(1, (uint64)i, (uint64)Input);
     }

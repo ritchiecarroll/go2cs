@@ -67,13 +67,13 @@ public static void BenchmarkNamed(ж<testing.B> b) {
     ]);
 
     var testsʗ1 = tests;
-    b.Run(underlyingˢ, (ж<testing.B> bΔ1) => {
+    b.Run(underlyingˢ, [GoFunc("BenchmarkNamed.func1")] (ж<testing.B> bΔ1) => {
         foreach (var (_, vᴛ1) in range(testsʗ1)) {
             ref var test = ref heap(new BenchmarkNamed_tests(), out var Ꮡtest);
             test = vᴛ1;
 
             var testʗ1 = test;
-            bΔ1.Run(test.name, (ж<testing.B> bΔ2) => {
+            bΔ1.Run(test.name, [GoFunc("BenchmarkNamed.func1.1")] (ж<testing.B> bΔ2) => {
                 // Access underlying once, to trigger any lazy calculation.
                 _ = testʗ1.typ.Underlying();
                 bΔ2.ResetTimer();
@@ -85,13 +85,13 @@ public static void BenchmarkNamed(ж<testing.B> b) {
     });
 
     var testsʗ2 = tests;
-    b.Run(newMethodSetˢ, (ж<testing.B> bΔ3) => {
+    b.Run(newMethodSetˢ, [GoFunc("BenchmarkNamed.func2")] (ж<testing.B> bΔ3) => {
         foreach (var (_, vᴛ2) in range(testsʗ2)) {
             ref var test = ref heap(new BenchmarkNamed_tests(), out var Ꮡtest);
             test = vᴛ2;
 
             var testʗ2 = test;
-            bΔ3.Run(test.name, (ж<testing.B> bΔ4) => {
+            bΔ3.Run(test.name, [GoFunc("BenchmarkNamed.func2.1")] (ж<testing.B> bΔ4) => {
                 // Access underlying once, to trigger any lazy calculation.
                 _ = NewMethodSet(testʗ2.typ);
                 bΔ4.ResetTimer();
@@ -103,7 +103,7 @@ public static void BenchmarkNamed(ж<testing.B> b) {
     });
 }
 
-internal static types.Type mustInstantiate(testing.TB tb, types.Type orig, params Span<types.Type> targsʗp) {
+internal static types.Type mustInstantiate(testing.TB tb, types.Type orig, params variadic<types.Type> targsʗp) {
     var targs = targsʗp.slice();
 
     var (inst, err) = Instantiate(nil, orig, targs, true);
@@ -146,7 +146,7 @@ public static void TestFiniteTypeExpansion(ж<testing.T> t) {
         t.Fatal(err);
     }
 
-    ж<types.Named> firstFieldType(ж<types.Named> n) => n.Underlying()._<ж<types.Struct>>().Field(0).Type()._<ж<types.Pointer>>().Elem()._<ж<types.Named>>();
+    [GoFunc("TestFiniteTypeExpansion.func1")] ж<types.Named> firstFieldType(ж<types.Named> n) => n.Underlying()._<ж<types.Struct>>().Field(0).Type()._<ж<types.Pointer>>().Elem()._<ж<types.Named>>();
 
     var Inst = Unalias(pkg.Scope().Lookup(instˢ).Type())._<ж<types.Pointer>>().Elem()._<ж<types.Named>>();
     var Node = firstFieldType(Inst);

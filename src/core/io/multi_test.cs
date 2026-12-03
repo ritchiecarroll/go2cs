@@ -18,7 +18,6 @@ using crypto;
 using hash = hash_package;
 using static go.io_internal_test_package;
 using Δio = io_package;
-using static io_test_package;
 
 partial class io_test_package {
 
@@ -32,7 +31,7 @@ public static void TestMultiReader(ж<testing.T> t) {
     ref var mr = ref heap<Δio.Reader>(out var Ꮡmr);
     ref var buf = ref heap<slice<byte>>(out var Ꮡbuf);
     nint nread = 0;
-    void withFooBar(Action tests) {
+    [GoFunc("TestMultiReader.func1")] void withFooBar(Action tests) {
         var r1 = strings.NewReader(fooˢ2);
         var r2 = strings.NewReader(""u8);
         var r3 = strings.NewReader(barˢ);
@@ -40,7 +39,7 @@ public static void TestMultiReader(ж<testing.T> t) {
         Ꮡbuf.ValueSlot = new slice<byte>(20);
         tests();
     }
-    void expectRead(nint size, @string expected, error eerr) {
+    [GoFunc("TestMultiReader.func2")] void expectRead(nint size, @string expected, error eerr) {
         nread++;
         var (n, gerr) = Ꮡmr.ValueSlot.Read(Ꮡbuf.ValueSlot.slice(0, size));
         if (n != len(expected)) {
@@ -59,21 +58,21 @@ public static void TestMultiReader(ж<testing.T> t) {
         Ꮡbuf.ValueSlot = Ꮡbuf.ValueSlot.slice(n);
     }
     var expectReadʗ1 = expectRead;
-    withFooBar(() => {
+    withFooBar([GoFunc("TestMultiReader.func3")] () => {
         expectReadʗ1(2, "fo", default);
         expectReadʗ1(5, "o ", default);
         expectReadʗ1(5, barˢ, default);
         expectReadʗ1(5, ""u8, EOF);
     });
     var expectReadʗ2 = expectRead;
-    withFooBar(() => {
+    withFooBar([GoFunc("TestMultiReader.func4")] () => {
         expectReadʗ2(4, fooˢ2, default);
         expectReadʗ2(1, "b", default);
         expectReadʗ2(3, "ar", default);
         expectReadʗ2(1, ""u8, EOF);
     });
     var expectReadʗ3 = expectRead;
-    withFooBar(() => {
+    withFooBar([GoFunc("TestMultiReader.func5")] () => {
         expectReadʗ3(5, fooˢ2, default);
     });
 }
@@ -128,7 +127,7 @@ public static void TestMultiWriter_WriteStringSingleAlloc(ж<testing.T> t) {
     ref var sink2 = ref heap(new bytes.Buffer(), out var Ꮡsink2);
     var mw = MultiWriter(new TestMultiWriter_WriteStringSingleAlloc_simpleWriter(new io_test_package.bytes_BufferжWriter(Ꮡsink1)), new TestMultiWriter_WriteStringSingleAlloc_simpleWriter(new io_test_package.bytes_BufferжWriter(Ꮡsink2)));
     var mwʗ1 = mw;
-    nint allocs = (nint)testing.AllocsPerRun(1000, () => {
+    nint allocs = (nint)testing.AllocsPerRun(1000, [GoFunc("TestMultiWriter_WriteStringSingleAlloc.func1")] () => {
         WriteString(mwʗ1, fooˢ);
     });
     if (allocs != 1) {
@@ -140,18 +139,14 @@ partial struct writeStringChecker {
     internal bool called;
 }
 
-} partial class io_testᴛwriteStringChecker {
-
-internal static (nint n, error err) WriteString(this ref writeStringChecker c, @string s) {
+internal static (nint n, error err) WriteString⁔(/*this*/ ref writeStringChecker c, @string s) {
     c.called = true;
     return (len(s), default);
 }
 
-internal static (nint n, error err) Write(this ref writeStringChecker c, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref writeStringChecker c, slice<byte> p) {
     return (len(p), default);
 }
-
-} partial class io_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object didNotSeeWriteStringCallˢ = (@string)"did not see WriteString call to writeStringChecker"u8;
@@ -205,13 +200,9 @@ internal static void testMultiWriter(ж<testing.T> t, testMultiWriter_sink sink)
 // writerFunc is a Writer implemented by the underlying func.
 internal delegate (nint, error) writerFunc(slice<byte> p);
 
-} partial class io_testᴛwriterFunc {
-
-internal static partial (nint, error) Write(this writerFunc f, slice<byte> p) {
+internal static partial (nint, error) Write⁔(/*this*/ writerFunc f, slice<byte> p) {
     return f(p);
 }
-
-} partial class io_test_package {
 
 // Test that MultiWriter properly flattens chained multiWriters.
 public static partial void TestMultiWriterSingleChainFlatten(ж<testing.T> t) {
@@ -221,9 +212,11 @@ public static partial void TestMultiWriterSingleChainFlatten(ж<testing.T> t) {
     nint writeDepth = default; // will contain the depth from which writerFunc.Writer was called
 
     var pcʗ1 = pc;
-    Δio.Writer w = MultiWriter(new io_test_package.writerFuncᴠWriter(new writerFunc([MethodImpl(MethodImplOptions.NoInlining)] (slice<byte> p) => {
+    Δio.Writer w = MultiWriter(new io_test_package.writerFuncᴠWriter(new writerFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestMultiWriterSingleChainFlatten.func1")] (slice<byte> p) => {
         nint nΔ1 = Δruntime.Callers(1, pcʗ1);
-        writeDepth += callDepth(pcʗ1.slice(0, nΔ1));
+        var evalᴛ1 = pcʗ1.slice(0, nΔ1);
+        var evalᴛ2 = callDepth(evalᴛ1);
+        writeDepth += evalᴛ2;
         return (0, default);
     })));
 
@@ -243,8 +236,8 @@ public static partial void TestMultiWriterSingleChainFlatten(ж<testing.T> t) {
 }
 
 public static void TestMultiWriterError(ж<testing.T> t) {
-    var f1 = new writerFunc((slice<byte> p) => (len(p) / 2, ErrShortWrite));
-    var f2 = new writerFunc((slice<byte> p) => {
+    var f1 = new writerFunc([GoFunc("TestMultiWriterError.func1")] (slice<byte> p) => (len(p) / 2, ErrShortWrite));
+    var f2 = new writerFunc([GoFunc("TestMultiWriterError.func2")] (slice<byte> p) => {
         t.Errorf("MultiWriter called f2.Write");
         return (len(p), default);
     });
@@ -288,13 +281,9 @@ public static void TestMultiWriterCopy(ж<testing.T> t) {
 // readerFunc is a Reader implemented by the underlying func.
 internal delegate (nint, error) readerFunc(slice<byte> p);
 
-} partial class io_testᴛreaderFunc {
-
-internal static partial (nint, error) Read(this readerFunc f, slice<byte> p) {
+internal static partial (nint, error) Read⁔(/*this*/ readerFunc f, slice<byte> p) {
     return f(p);
 }
-
-} partial class io_test_package {
 
 // callDepth returns the logical call depth for the given PCs.
 internal static nint /*depth*/ callDepth(slice<uintptr> callers) {
@@ -321,7 +310,7 @@ public static partial void TestMultiReaderFlatten(ж<testing.T> t) {
     nint readDepth = default; // will contain the depth from which fakeReader.Read was called
 
     var pcʗ1 = pc;
-    Δio.Reader r = MultiReader(new io_test_package.readerFuncᴠReader(new readerFunc([MethodImpl(MethodImplOptions.NoInlining)] (slice<byte> p) => {
+    Δio.Reader r = MultiReader(new io_test_package.readerFuncᴠReader(new readerFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestMultiReaderFlatten.func1")] (slice<byte> p) => {
         nint nΔ1 = Δruntime.Callers(1, pcʗ1);
         readDepth = callDepth(pcʗ1.slice(0, nΔ1));
         return (0, errors.New(irrelevantˢ));
@@ -344,9 +333,7 @@ public static partial void TestMultiReaderFlatten(ж<testing.T> t) {
 // byte) and EOF at once in its Read call.
 partial struct byteAndEOFReader /*num:byte*/;
 
-} partial class io_testᴛbyteAndEOFReader {
-
-internal static (nint n, error err) Read(this byteAndEOFReader b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ byteAndEOFReader b, slice<byte> p) {
     if (len(p) == 0) {
         // Read(0 bytes) is useless. We expect no such useless
         // calls in this test.
@@ -355,8 +342,6 @@ internal static (nint n, error err) Read(this byteAndEOFReader b, slice<byte> p)
     p[0] = (byte)b;
     return (1, EOF);
 }
-
-} partial class io_test_package {
 
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string wantᶜ => ref wantᶜᵇ;
@@ -396,11 +381,11 @@ public static void TestMultiReaderFreesExhaustedReaders(ж<testing.T> t) {
     // on our stack after MultiReader is inlined (Issue 18819).  This
     // is a work around for a limitation in liveness analysis.
     var closedʗ1 = closed;
-    func(() => {
+    func([GoFunc("TestMultiReaderFreesExhaustedReaders.func1")] () => {
         var buf1 = bytes.NewReader(slice<byte>("foo"u8));
         var buf2 = bytes.NewReader(slice<byte>("bar"u8));
         Ꮡmr.ValueSlot = MultiReader(new io_test_package.bytes_ReaderжReader(buf1), new io_test_package.bytes_ReaderжReader(buf2));
-        Δruntime.AddCleanup(buf1, (channel<EmptyStruct> ch) => {
+        Δruntime.AddCleanup(buf1, [GoFunc("TestMultiReaderFreesExhaustedReaders.func1.1")] (channel<EmptyStruct> ch) => {
             close(ch);
         }, closedʗ1);
     })();

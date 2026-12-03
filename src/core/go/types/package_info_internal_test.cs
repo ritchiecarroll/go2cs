@@ -5,6 +5,8 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using ast = go.go.ast_package;
+using types = go.go.types_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -31,13 +33,13 @@ using static go.go.types_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("go/types/context_test.go", "context_test.cs", "ABEcgoIAChzSlIKUlIKUlIKCpqaCgILagILagILIgII=")]
-[assembly: GoPositionMap("go/types/errors_test.go", "errors_test.cs", "ABQYgoKCgIK2goKAgraCgoCCAAgIggAGEoKC")]
+[assembly: GoPositionMap("go/types/context_test.go", "context_test.cs", "ABEcgoIAChyylIKUlIKUlIKCpqaCgILagILagILIgII=")]
+[assembly: GoPositionMap("go/types/errors_test.go", "errors_test.cs", "ABIYgoKCgIK2goKAgraCgoCCAAgIggAGEoKC")]
 [assembly: GoPositionMap("go/types/sizeof_test.go", "sizeof_test.cs", "ABEakpQAH0iCgoKClII=")]
 [assembly: GoPositionMap("go/types/termlist_test.go", "termlist_test.cs", "AA0gkoKCgoKUpoKCuIIAChaCyoIACBKCgoLKggAJFIKCggAICoIADSCCgoIACAqCAA8mgoKCggAICoIAESqCgoKCAAkKggAKHIKCgoIACQqCAAwggoKCggAJCoIAFjSCgoKCAAkKggARKoKCgoI=")]
 [assembly: GoPositionMap("go/types/token_test.go", "token_test.cs", "AA4eAA0chJKCuJSCgoKCgg==")]
 [assembly: GoPositionMap("go/types/typeset_test.go", "typeset_test.cs", "ABEcgoL4ggAbOIKCgoKokoKCuIKClIKCuIKC")]
-[assembly: GoPositionMap("go/types/typeterm_test.go", "typeterm_test.cs", "AA8egoK2AAkUgoKCyoKCgpSmgoKClKaCAA8ggoKCgoCCtoKAgtqCACBCgoKCgoKCyoIAESSCgoKCgIK2goCC2oIACRSCgoKCgsqCABImgoKCgoLKggALGIKCgoKAgraCgII=")]
+[assembly: GoPositionMap("go/types/typeterm_test.go", "typeterm_test.cs", "AA8egoK2AAkUgoKCyoKCgpSmgoKClKaCAA8ggoKCgoCCtoKAgtqCACBCgoKCgoKCyoIAESSCgoKCgIK2goCC2oIACRSCgoKCgsqCABImgoKCgoLKggALGIKCgoKAgraCgII=", "", "", "16=Invoke/1/1/3")]
 [assembly: GoPositionMap("go/types/util_test.go", "util_test.cs", "AA8ilKCi")]
 // </GoSourcePositionMaps>
 

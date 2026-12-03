@@ -237,7 +237,7 @@ public static void TestParsePAXTime(ж<testing.T> t) {
         new("-1.000000001", time.Unix(-1, -1 + 0), true),
         new("-1.000001", time.Unix(-1, -1000 + 0), true),
         new("-1.001000", time.Unix(-1, -1000000 + 0), true),
-        new("-1", time.Unix(-1, -0 + 0), true),
+        new("-1", time.Unix(-1, /* -0e0 */ 0 + 0), true),
         new("-1.999000", time.Unix(-1, -1000000000 + 1000000), true),
         new("-1.999999", time.Unix(-1, -1000000000 + 1000), true),
         new("-1.999999999", time.Unix(-1, -1000000000 + 1), true),
@@ -332,7 +332,7 @@ public static void TestFormatPAXTime(ж<testing.T> t) {
         new(-1, -1000000000 + 1, "-1.999999999"),
         new(-1, -1000000000 + 1000, "-1.999999"),
         new(-1, -1000000000 + 1000000, "-1.999"),
-        new(-1, -0 + 0, "-1"),
+        new(-1, /* -0e0 */ 0 + 0, "-1"),
         new(-1, -1000000 + 0, "-1.001"),
         new(-1, -1000 + 0, "-1.000001"),
         new(-1, -1 + 0, "-1.000000001"),
@@ -510,7 +510,7 @@ public static void BenchmarkParsePAXTime(ж<testing.B> b) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        b.Run(tt.name, (ж<testing.B> bΔ1) => {
+        b.Run(tt.name, [GoFunc("BenchmarkParsePAXTime.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             while (bΔ1.Loop()) {
                 var (ts, err) = parsePAXTime(ttʗ1.@in);

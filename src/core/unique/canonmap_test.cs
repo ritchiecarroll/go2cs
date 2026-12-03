@@ -17,15 +17,15 @@ using static go.unique_package;
 partial class unique_internal_test_package {
 
 public static void TestCanonMap(ж<testing.T> t) {
-    testCanonMap(t, () => newCanonMap<@string>());
+    testCanonMap(t, [GoFunc("TestCanonMap.func1")] () => newCanonMap<@string>());
 }
 
 public static void TestCanonMapBadHash(ж<testing.T> t) {
-    testCanonMap(t, () => newBadCanonMap<@string>());
+    testCanonMap(t, [GoFunc("TestCanonMapBadHash.func1")] () => newBadCanonMap<@string>());
 }
 
 public static void TestCanonMapTruncHash(ж<testing.T> t) {
-    testCanonMap(t, () => {
+    testCanonMap(t, [GoFunc("TestCanonMapTruncHash.func1")] () => {
         // Stub out the good hash function with a different terrible one
         // (truncated hash). Everything should still work as expected.
         // This is useful to test independently to catch issues with
@@ -45,15 +45,15 @@ internal static ref readonly @string concurrentUnsharedKeysˢ => ref concurrentU
 private static readonly @string concurrentUnsharedKeysˢᵇ = "ConcurrentUnsharedKeys"u8;
 
 internal static void testCanonMap(ж<testing.T> t, Func<ж<global::go.unique_package.canonMap<@string>>> newMap) {
-    t.Run(loadEmptyˢ, (ж<testing.T> tΔ1) => {
+    t.Run(loadEmptyˢ, [GoFunc("testCanonMap.func1")] (ж<testing.T> tΔ1) => {
         var m = newMap();
 
         foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
             expectMissing(tΔ1, s)(m.Load(s));
         }
     });
-    t.Run(loadOrStoreˢ, (ж<testing.T> tΔ2) => {
-        tΔ2.Run(sequentialˢ, (ж<testing.T> tΔ3) => {
+    t.Run(loadOrStoreˢ, [GoFunc("testCanonMap.func2")] (ж<testing.T> tΔ2) => {
+        tΔ2.Run(sequentialˢ, [GoFunc("testCanonMap.func2.1")] (ж<testing.T> tΔ3) => {
             var refsᴷ = new stackAppend<ж<@string>>();
             var m = newMap();
 
@@ -77,8 +77,8 @@ internal static void testCanonMap(ж<testing.T> t, Func<ж<global::go.unique_pac
                 expectPresent(tΔ3, s)(m.LoadOrStore(s));
             }
         });
-        tΔ2.Run(concurrentUnsharedKeysˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ4) => {
-            @string makeKey(@string s, nint id) => s + "-"u8 + strconv.Itoa(id);
+        tΔ2.Run(concurrentUnsharedKeysˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("testCanonMap.func2.2")] (ж<testing.T> tΔ4) => {
+            [GoFunc("testCanonMap.func2.2.1")] @string makeKey(@string s, nint id) => s + "-"u8 + strconv.Itoa(id);
 
             // Expand and shrink the map multiple times to try to get
             // insertions and cleanups to overlap.
@@ -90,36 +90,31 @@ internal static void testCanonMap(ж<testing.T> t, Func<ж<global::go.unique_pac
                     Ꮡwg.Add(1);
                     var mʗ1 = m;
                     var makeKeyʗ1 = makeKey;
-                    goǃ((nint id) => {
-                        GoFrame ᒐ = default;
-                        try {
-                            var refsᴷ = new stackAppend<ж<@string>>();
-                            defer(Ꮡwg.Done, ref ᒐ);
+                    goǃ([GoFunc("testCanonMap.func2.2.2")] (nint id) => { GoFrame ᒐ = default; try {
+                        var refsᴷ = new stackAppend<ж<@string>>();
+                        defer(Ꮡwg.Done, ref ᒐ);
 
-                            slice<ж<@string>> refs = default;
-                            foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
-                                @string key = makeKeyʗ1(s, id);
-                                if (@try == 0) {
-                                    expectMissing(tΔ4, key)(mʗ1.Load(key));
-                                }
-                                refs = append(refsᴷ, refs, expectPresent(tΔ4, key)(mʗ1.LoadOrStore(key)));
-                                expectPresent(tΔ4, key)(mʗ1.Load(key));
-                                expectPresent(tΔ4, key)(mʗ1.LoadOrStore(key));
+                        slice<ж<@string>> refs = default;
+                        foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
+                            @string key = makeKeyʗ1(s, id);
+                            if (@try == 0) {
+                                expectMissing(tΔ4, key)(mʗ1.Load(key));
                             }
-                            foreach (var (iΔ1, s) in range(testData.ΔRangeSnapshot())) {
-                                @string key = makeKeyʗ1(s, id);
-                                expectPresent(tΔ4, key)(mʗ1.Load(key));
-                                var (got, want) = (expectPresent(tΔ4, key)(mʗ1.LoadOrStore(key)), refs[iΔ1]); if (got != want) {
-                                    tΔ4.Errorf("canonical entry %p did not match ref %p", got.OrTypedNil(), want.OrTypedNil());
-                                }
-                            }
-                            // N.B. We avoid trying to test entry cleanup here
-                            // because it's going to be very flaky, especially
-                            // in the bad hash cases.
+                            refs = append(refsᴷ, refs, expectPresent(tΔ4, key)(mʗ1.LoadOrStore(key)));
+                            expectPresent(tΔ4, key)(mʗ1.Load(key));
+                            expectPresent(tΔ4, key)(mʗ1.LoadOrStore(key));
                         }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    }, i);
+                        foreach (var (iΔ1, s) in range(testData.ΔRangeSnapshot())) {
+                            @string key = makeKeyʗ1(s, id);
+                            expectPresent(tΔ4, key)(mʗ1.Load(key));
+                            var (got, want) = (expectPresent(tΔ4, key)(mʗ1.LoadOrStore(key)), refs[iΔ1]); if (got != want) {
+                                tΔ4.Errorf("canonical entry %p did not match ref %p", got.OrTypedNil(), want.OrTypedNil());
+                            }
+                        }
+                        // N.B. We avoid trying to test entry cleanup here
+                        // because it's going to be very flaky, especially
+                        // in the bad hash cases.
+                    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
                 }
                 Ꮡwg.Wait();
             }
@@ -148,7 +143,7 @@ internal static void testCanonMap(ж<testing.T> t, Func<ж<global::go.unique_pac
 
             // Double-check that it's all gone.
             foreach (var id in range(gmp)) {
-                @string makeKeyΔ1(@string s) => s + "-"u8 + strconv.Itoa(id);
+                [GoFunc("testCanonMap.func2.2.3")] @string makeKeyΔ1(@string s) => s + "-"u8 + strconv.Itoa(id);
                 foreach (var (_, s) in range(testData.ΔRangeSnapshot())) {
                     @string key = makeKeyΔ1(s);
                     expectMissing(tΔ4, key)(m.Load(key));
@@ -159,26 +154,30 @@ internal static void testCanonMap(ж<testing.T> t, Func<ж<global::go.unique_pac
 }
 
 internal static Action<ж<T>> expectMissing<T>(ж<testing.T> t, T key) {
+    key = key.ΔCopy();
+
     t.Helper();
-    return (ж<T> got) => {
+    return [GoFunc("expectMissing[...].func1")] (ж<T> got) => {
         t.Helper();
 
         if (got != nil) {
-            t.Errorf("expected key %v to be missing from map, got %p", (key).OrTypedNilOf(), got.OrTypedNil());
+            t.Errorf("expected key %v to be missing from map, got %p", (key.ΔCopy()).OrTypedNilOf(), got.OrTypedNil());
         }
     };
 }
 
 internal static Func<ж<T>, ж<T>> expectPresent<T>(ж<testing.T> t, T key) {
+    key = key.ΔCopy();
+
     t.Helper();
-    return (ж<T> got) => {
+    return [GoFunc("expectPresent[...].func1")] (ж<T> got) => {
         t.Helper();
 
         if (got == nil) {
-            t.Errorf("expected key %v to be present in map, got %p", (key).OrTypedNilOf(), got.OrTypedNil());
+            t.Errorf("expected key %v to be present in map, got %p", (key.ΔCopy()).OrTypedNilOf(), got.OrTypedNil());
         }
         if (got != nil && !AreEqual(got.ValueSlot, key)) {
-            t.Errorf("key %v is present in map, but canonical version has the wrong value: got %v, want %v", (key).OrTypedNilOf(), (got.ValueSlot).OrTypedNilOf(), (key).OrTypedNilOf());
+            t.Errorf("key %v is present in map, but canonical version has the wrong value: got %v, want %v", (key.ΔCopy()).OrTypedNilOf(), (got.ValueSlot.ΔCopy()).OrTypedNilOf(), (key.ΔCopy()).OrTypedNilOf());
         }
         return got;
     };
@@ -190,7 +189,7 @@ internal static ж<global::go.unique_package.canonMap<T>> newBadCanonMap<T>() {
     // Stub out the good hash function with a terrible one.
     // Everything should still work as expected.
     var m = newCanonMap<T>();
-    m.hash = uintptr (@unsafe.Pointer _Δp0, uintptr _Δp1) => (uintptr)(0);
+    m.hash = [GoFunc("newBadCanonMap[...].func1")] uintptr (@unsafe.Pointer _Δp0, uintptr _Δp1) => (uintptr)(0);
     return m;
 }
 
@@ -204,7 +203,7 @@ internal static ж<global::go.unique_package.canonMap<T>> newTruncCanonMap<T>() 
     var mapType = abi.TypeOf(mx).MapType();
     var hasher = mapType.Hasher;
     var hasherʗ1 = hasher;
-    m.hash = (@unsafe.Pointer p, uintptr n) => (uintptr)(hasherʗ1(p, n) & (uintptr)(((uintptr)1 << 4) - 1));
+    m.hash = [GoFunc("newTruncCanonMap[...].func1")] (@unsafe.Pointer p, uintptr n) => (uintptr)(hasherʗ1(p, n) & (uintptr)(((uintptr)1 << 4) - 1));
     return m;
 }
 

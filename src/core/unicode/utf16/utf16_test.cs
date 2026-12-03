@@ -135,7 +135,7 @@ public static void TestAllocationsDecode(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        var allocs = testing.AllocsPerRun(10, () => {
+        var allocs = testing.AllocsPerRun(10, [GoFunc("TestAllocationsDecode.func1")] () => {
             var @out = Decode(ttʗ1.@in);
             if (@out == nil) {
                 t.Errorf("Decode(%x) = nil", ttʗ1.@in);

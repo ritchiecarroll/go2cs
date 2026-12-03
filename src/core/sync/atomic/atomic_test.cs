@@ -2299,49 +2299,39 @@ internal static void hammerCompareAndSwapUintptr32Method(ж<uint32> uaddr, nint 
 private static ref readonly @string swapˢ => ref swapˢᵇ;
 private static readonly @string swapˢᵇ = "Swap"u8;
 
-public static partial void TestHammer32(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        UntypedInt p = 4;
-        nint n = 100000;
-        if (testing.Short()) {
-            n = 1000;
-        }
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(p), ref ᒐ);
+public static partial void TestHammer32(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    UntypedInt p = 4;
+    nint n = 100000;
+    if (testing.Short()) {
+        n = 1000;
+    }
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(p), ref ᒐ);
 
-        foreach (var (name, testf) in hammer32) {
-            var c = new channel<nint>(0);
-            ref var val = ref heap(new uint32(), out var Ꮡval);
-            for (nint i = 0; i < p; i++) {
-                var cʗ1 = c;
-                var testfʗ1 = testf;
-                goǃ(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        var cʗ2 = cʗ1;
-                        defer(() => {
-                            var err = recover(); if (err != nil) {
-                                t.Error(err._<@string>());
-                            }
-                            cʗ2.ᐸꟷ(1);
-                        }, ref ᒐ);
-                        testfʗ1(Ꮡval, n);
+    foreach (var (name, testf) in hammer32) {
+        var c = new channel<nint>(0);
+        ref var val = ref heap(new uint32(), out var Ꮡval);
+        for (nint i = 0; i < p; i++) {
+            var cʗ1 = c;
+            var testfʗ1 = testf;
+            goǃ([GoFunc("TestHammer32.func1")] () => { GoFrame ᒐ = default; try {
+                var cʗ2 = cʗ1;
+                defer([GoFunc("TestHammer32.func1.1")] () => {
+                    var err = recover(); if (err != nil) {
+                        t.Error(err._<@string>());
                     }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-            }
-            for (nint i = 0; i < p; i++) {
-                ᐸꟷ(c);
-            }
-            if (!strings.HasPrefix(name, swapˢ) && val != (uint32)n * (uint32)p) {
-                t.Fatalf("%s: val=%d want %d", name, val, n * (nint)p);
-            }
+                    cʗ2.ᐸꟷ(1);
+                }, ref ᒐ);
+                testfʗ1(Ꮡval, n);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        }
+        for (nint i = 0; i < p; i++) {
+            ᐸꟷ(c);
+        }
+        if (!strings.HasPrefix(name, swapˢ) && val != (uint32)n * (uint32)p) {
+            t.Fatalf("%s: val=%d want %d", name, val, n * (nint)p);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static map<@string, Action<ж<uint64>, nint>> hammer64 = new map<@string, Action<ж<uint64>, nint>>{
     ["SwapInt64"] = hammerSwapInt64,
@@ -2591,49 +2581,39 @@ internal static void hammerCompareAndSwapUintptr64Method(ж<uint64> uaddr, nint 
     }
 }
 
-public static partial void TestHammer64(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        UntypedInt p = 4;
-        nint n = 100000;
-        if (testing.Short()) {
-            n = 1000;
-        }
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(p), ref ᒐ);
+public static partial void TestHammer64(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    UntypedInt p = 4;
+    nint n = 100000;
+    if (testing.Short()) {
+        n = 1000;
+    }
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(p), ref ᒐ);
 
-        foreach (var (name, testf) in hammer64) {
-            var c = new channel<nint>(0);
-            ref var val = ref heap(new uint64(), out var Ꮡval);
-            for (nint i = 0; i < p; i++) {
-                var cʗ1 = c;
-                var testfʗ1 = testf;
-                goǃ(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        var cʗ2 = cʗ1;
-                        defer(() => {
-                            var err = recover(); if (err != nil) {
-                                t.Error(err._<@string>());
-                            }
-                            cʗ2.ᐸꟷ(1);
-                        }, ref ᒐ);
-                        testfʗ1(Ꮡval, n);
+    foreach (var (name, testf) in hammer64) {
+        var c = new channel<nint>(0);
+        ref var val = ref heap(new uint64(), out var Ꮡval);
+        for (nint i = 0; i < p; i++) {
+            var cʗ1 = c;
+            var testfʗ1 = testf;
+            goǃ([GoFunc("TestHammer64.func1")] () => { GoFrame ᒐ = default; try {
+                var cʗ2 = cʗ1;
+                defer([GoFunc("TestHammer64.func1.1")] () => {
+                    var err = recover(); if (err != nil) {
+                        t.Error(err._<@string>());
                     }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-            }
-            for (nint i = 0; i < p; i++) {
-                ᐸꟷ(c);
-            }
-            if (!strings.HasPrefix(name, swapˢ) && val != (uint64)n * (uint64)p) {
-                t.Fatalf("%s: val=%d want %d", name, val, n * (nint)p);
-            }
+                    cʗ2.ᐸꟷ(1);
+                }, ref ᒐ);
+                testfʗ1(Ꮡval, n);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        }
+        for (nint i = 0; i < p; i++) {
+            ᐸꟷ(c);
+        }
+        if (!strings.HasPrefix(name, swapˢ) && val != (uint64)n * (uint64)p) {
+            t.Fatalf("%s: val=%d want %d", name, val, n * (nint)p);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void hammerStoreLoadInt32(ж<testing.T> t, @unsafe.Pointer paddr) {
     var addr = @unsafe.Pointer.To<int32>(paddr);
@@ -2856,145 +2836,132 @@ internal static void hammerStoreLoadPointerMethod(ж<testing.T> t, @unsafe.Point
     addr.Store(@unsafe.Pointer.To<byte>((@unsafe.Pointer)@new));
 }
 
-public static partial void TestHammerStoreLoad(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var tests = slice<Action<ж<testing.T>, @unsafe.Pointer>>([
-            hammerStoreLoadInt32, hammerStoreLoadUint32,
-            hammerStoreLoadUintptr, hammerStoreLoadPointer,
-            hammerStoreLoadInt32Method, hammerStoreLoadUint32Method,
-            hammerStoreLoadUintptrMethod, hammerStoreLoadPointerMethod,
-            hammerStoreLoadInt64, hammerStoreLoadUint64,
-            hammerStoreLoadInt64Method, hammerStoreLoadUint64Method
-        ]);
-        nint n = (nint)1000000;
-        if (testing.Short()) {
-            n = (nint)10000;
-        }
-        const nint procs = 8;
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(procs), ref ᒐ);
-        // Disable the GC because hammerStoreLoadPointer invokes
-        // write barriers on values that aren't real pointers.
-        defer(debug.SetGCPercent, debug.SetGCPercent(-1), ref ᒐ);
-        // Ensure any in-progress GC is finished.
-        runtime.GC();
-        foreach (var (_, tt) in range(tests)) {
-            var c = new channel<nint>(0);
-            ref var val = ref heap(new uint64(), out var Ꮡval);
-            for (nint p = 0; p < procs; p++) {
-                var cʗ1 = c;
-                var ttʗ1 = tt;
-                goǃ(() => {
-                    for (nint i = 0; i < n; i++) {
-                        ttʗ1(t, @unsafe.Pointer.FromPinnedBox(Ꮡval));
-                    }
-                    cʗ1.ᐸꟷ(1);
-                });
-            }
-            for (nint p = 0; p < procs; p++) {
-                ᐸꟷ(c);
-            }
-        }
+public static partial void TestHammerStoreLoad(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var tests = slice<Action<ж<testing.T>, @unsafe.Pointer>>([
+        hammerStoreLoadInt32, hammerStoreLoadUint32,
+        hammerStoreLoadUintptr, hammerStoreLoadPointer,
+        hammerStoreLoadInt32Method, hammerStoreLoadUint32Method,
+        hammerStoreLoadUintptrMethod, hammerStoreLoadPointerMethod,
+        hammerStoreLoadInt64, hammerStoreLoadUint64,
+        hammerStoreLoadInt64Method, hammerStoreLoadUint64Method
+    ]);
+    nint n = (nint)1000000;
+    if (testing.Short()) {
+        n = (nint)10000;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static partial void TestStoreLoadSeqCst32(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (runtime.NumCPU() == 1) {
-            t.Skipf("Skipping test on %v processor machine", runtime.NumCPU());
-        }
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
-        var N = (int32)1000;
-        if (testing.Short()) {
-            N = (int32)100;
-        }
-        var c = new channel<bool>(2);
-        ref var X = ref heap<array<int32>>(new int32[]{}.array(2), out var ᏑX);
-        ref var ack = ref heap<array<array<int32>>>(new array<int32>[]{new int32[]{-1, -1, -1}.array(), new int32[]{-1, -1, -1}.array()}.array(), out var Ꮡack);
-        for (nint p = 0; p < 2; p++) {
+    const nint procs = 8;
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(procs), ref ᒐ);
+    // Disable the GC because hammerStoreLoadPointer invokes
+    // write barriers on values that aren't real pointers.
+    defer(debug.SetGCPercent, debug.SetGCPercent(-1), ref ᒐ);
+    // Ensure any in-progress GC is finished.
+    runtime.GC();
+    foreach (var (_, tt) in range(tests)) {
+        var c = new channel<nint>(0);
+        ref var val = ref heap(new uint64(), out var Ꮡval);
+        for (nint p = 0; p < procs; p++) {
             var cʗ1 = c;
-            goǃ((nint me) => {
-                nint he = 1 - me;
-                for (var i = (int32)1; i < N; i++) {
-                    StoreInt32(ᏑX.at<int32>(me), i);
-                    var my = LoadInt32(ᏑX.at<int32>(he));
-                    StoreInt32(Ꮡack.at<array<int32>>(me).at<int32>((nint)(i % 3)), my);
-                    for (nint w = 1; LoadInt32(Ꮡack.at<array<int32>>(he).at<int32>((nint)(i % 3))) == -1; w++) {
-                        if (w % 1000 == 0) {
-                            runtime.Gosched();
-                        }
-                    }
-                    var his = LoadInt32(Ꮡack.at<array<int32>>(he).at<int32>((nint)(i % 3)));
-                    if ((my != i && my != i - 1) || (his != i && his != i - 1)) {
-                        t.Errorf("invalid values: %d/%d (%d)", my, his, i);
-                        break;
-                    }
-                    if (my != i && his != i) {
-                        t.Errorf("store/load are not sequentially consistent: %d/%d (%d)", my, his, i);
-                        break;
-                    }
-                    StoreInt32(Ꮡack.at<array<int32>>(me).at<int32>((nint)((i - 1) % 3)), -1);
+            var ttʗ1 = tt;
+            goǃ([GoFunc("TestHammerStoreLoad.func1")] () => {
+                for (nint i = 0; i < n; i++) {
+                    ttʗ1(t, @unsafe.Pointer.FromPinnedBox(Ꮡval));
                 }
-                cʗ1.ᐸꟷ(true);
-            }, p);
+                cʗ1.ᐸꟷ(1);
+            });
         }
-        ᐸꟷ(c);
-        ᐸꟷ(c);
+        for (nint p = 0; p < procs; p++) {
+            ᐸꟷ(c);
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static partial void TestStoreLoadSeqCst64(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (runtime.NumCPU() == 1) {
-            t.Skipf("Skipping test on %v processor machine", runtime.NumCPU());
-        }
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
-        var N = (int64)1000;
-        if (testing.Short()) {
-            N = (int64)100;
-        }
-        var c = new channel<bool>(2);
-        ref var X = ref heap<array<int64>>(new int64[]{}.array(2), out var ᏑX);
-        ref var ack = ref heap<array<array<int64>>>(new array<int64>[]{new int64[]{-1, -1, -1}.array(), new int64[]{-1, -1, -1}.array()}.array(), out var Ꮡack);
-        for (nint p = 0; p < 2; p++) {
-            var cʗ1 = c;
-            goǃ((nint me) => {
-                nint he = 1 - me;
-                for (var i = (int64)1; i < N; i++) {
-                    StoreInt64(ᏑX.at<int64>(me), i);
-                    var my = LoadInt64(ᏑX.at<int64>(he));
-                    StoreInt64(Ꮡack.at<array<int64>>(me).at<int64>((nint)(i % 3)), my);
-                    for (nint w = 1; LoadInt64(Ꮡack.at<array<int64>>(he).at<int64>((nint)(i % 3))) == -1; w++) {
-                        if (w % 1000 == 0) {
-                            runtime.Gosched();
-                        }
-                    }
-                    var his = LoadInt64(Ꮡack.at<array<int64>>(he).at<int64>((nint)(i % 3)));
-                    if ((my != i && my != i - 1) || (his != i && his != i - 1)) {
-                        t.Errorf("invalid values: %d/%d (%d)", my, his, i);
-                        break;
-                    }
-                    if (my != i && his != i) {
-                        t.Errorf("store/load are not sequentially consistent: %d/%d (%d)", my, his, i);
-                        break;
-                    }
-                    StoreInt64(Ꮡack.at<array<int64>>(me).at<int64>((nint)((i - 1) % 3)), -1);
-                }
-                cʗ1.ᐸꟷ(true);
-            }, p);
-        }
-        ᐸꟷ(c);
-        ᐸꟷ(c);
+public static partial void TestStoreLoadSeqCst32(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (runtime.NumCPU() == 1) {
+        var evalᴛ1 = runtime.NumCPU();
+        t.Skipf("Skipping test on %v processor machine", evalᴛ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
+    var N = (int32)1000;
+    if (testing.Short()) {
+        N = (int32)100;
+    }
+    var c = new channel<bool>(2);
+    ref var X = ref heap<array<int32>>(new int32[]{}.array(2), out var ᏑX);
+    ref var ack = ref heap<array<array<int32>>>(new array<int32>[]{array<int32>([-1, -1, -1]), array<int32>([-1, -1, -1])}.array(), out var Ꮡack);
+    for (nint p = 0; p < 2; p++) {
+        var cʗ1 = c;
+        goǃ([GoFunc("TestStoreLoadSeqCst32.func1")] (nint me) => {
+            nint he = 1 - me;
+            for (var i = (int32)1; i < N; i++) {
+                StoreInt32(ᏑX.at<int32>(me), i);
+                var my = LoadInt32(ᏑX.at<int32>(he));
+                StoreInt32(Ꮡack.at<array<int32>>(me).at<int32>((nint)(i % 3)), my);
+                for (nint w = 1; LoadInt32(Ꮡack.at<array<int32>>(he).at<int32>((nint)(i % 3))) == -1; w++) {
+                    if (w % 1000 == 0) {
+                        runtime.Gosched();
+                    }
+                }
+                var his = LoadInt32(Ꮡack.at<array<int32>>(he).at<int32>((nint)(i % 3)));
+                if ((my != i && my != i - 1) || (his != i && his != i - 1)) {
+                    t.Errorf("invalid values: %d/%d (%d)", my, his, i);
+                    break;
+                }
+                if (my != i && his != i) {
+                    t.Errorf("store/load are not sequentially consistent: %d/%d (%d)", my, his, i);
+                    break;
+                }
+                StoreInt32(Ꮡack.at<array<int32>>(me).at<int32>((nint)((i - 1) % 3)), -1);
+            }
+            cʗ1.ᐸꟷ(true);
+        }, p);
+    }
+    ᐸꟷ(c);
+    ᐸꟷ(c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static partial void TestStoreLoadSeqCst64(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (runtime.NumCPU() == 1) {
+        var evalᴛ1 = runtime.NumCPU();
+        t.Skipf("Skipping test on %v processor machine", evalᴛ1);
+    }
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
+    var N = (int64)1000;
+    if (testing.Short()) {
+        N = (int64)100;
+    }
+    var c = new channel<bool>(2);
+    ref var X = ref heap<array<int64>>(new int64[]{}.array(2), out var ᏑX);
+    ref var ack = ref heap<array<array<int64>>>(new array<int64>[]{array<int64>([-1, -1, -1]), array<int64>([-1, -1, -1])}.array(), out var Ꮡack);
+    for (nint p = 0; p < 2; p++) {
+        var cʗ1 = c;
+        goǃ([GoFunc("TestStoreLoadSeqCst64.func1")] (nint me) => {
+            nint he = 1 - me;
+            for (var i = (int64)1; i < N; i++) {
+                StoreInt64(ᏑX.at<int64>(me), i);
+                var my = LoadInt64(ᏑX.at<int64>(he));
+                StoreInt64(Ꮡack.at<array<int64>>(me).at<int64>((nint)(i % 3)), my);
+                for (nint w = 1; LoadInt64(Ꮡack.at<array<int64>>(he).at<int64>((nint)(i % 3))) == -1; w++) {
+                    if (w % 1000 == 0) {
+                        runtime.Gosched();
+                    }
+                }
+                var his = LoadInt64(Ꮡack.at<array<int64>>(he).at<int64>((nint)(i % 3)));
+                if ((my != i && my != i - 1) || (his != i && his != i - 1)) {
+                    t.Errorf("invalid values: %d/%d (%d)", my, his, i);
+                    break;
+                }
+                if (my != i && his != i) {
+                    t.Errorf("store/load are not sequentially consistent: %d/%d (%d)", my, his, i);
+                    break;
+                }
+                StoreInt64(Ꮡack.at<array<int64>>(me).at<int64>((nint)((i - 1) % 3)), -1);
+            }
+            cʗ1.ᐸꟷ(true);
+        }, p);
+    }
+    ᐸꟷ(c);
+    ᐸꟷ(c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestStoreLoadRelAcq32_Data /*dyn*/ {
     internal int32 signal;
@@ -3004,50 +2971,46 @@ internal partial struct TestStoreLoadRelAcq32_Data /*dyn*/ {
     internal float32 data2;
 }
 
-public static partial void TestStoreLoadRelAcq32(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (runtime.NumCPU() == 1) {
-            t.Skipf("Skipping test on %v processor machine", runtime.NumCPU());
-        }
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
-        var N = (int32)1000;
-        if (testing.Short()) {
-            N = (int32)100;
-        }
-        var c = new channel<bool>(2);
-        ref var X = ref heap(new TestStoreLoadRelAcq32_Data(), out var ᏑX);
-        for (var p = (int32)0; p < 2; p++) {
-            var cʗ1 = c;
-            goǃ((int32 pΔ1) => {
-                for (var i = (int32)1; i < N; i++) {
-                    if ((i + pΔ1) % 2 == 0) {
-                        ᏑX.Value.data1 = i;
-                        ᏑX.Value.data2 = (float32)i;
-                        StoreInt32(ᏑX.Ꮡsignal, i);
-                    } else {
-                        for (nint w = 1; LoadInt32(ᏑX.Ꮡsignal) != i; w++) {
-                            if (w % 1000 == 0) {
-                                runtime.Gosched();
-                            }
-                        }
-                        var d1 = ᏑX.Value.data1;
-                        var d2 = ᏑX.Value.data2;
-                        if (d1 != i || d2 != (float32)i) {
-                            t.Errorf("incorrect data: %d/%g (%d)", d1, d2, i);
-                            break;
+public static partial void TestStoreLoadRelAcq32(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (runtime.NumCPU() == 1) {
+        var evalᴛ1 = runtime.NumCPU();
+        t.Skipf("Skipping test on %v processor machine", evalᴛ1);
+    }
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
+    var N = (int32)1000;
+    if (testing.Short()) {
+        N = (int32)100;
+    }
+    var c = new channel<bool>(2);
+    ref var X = ref heap(new TestStoreLoadRelAcq32_Data(), out var ᏑX);
+    for (var p = (int32)0; p < 2; p++) {
+        var cʗ1 = c;
+        goǃ([GoFunc("TestStoreLoadRelAcq32.func1")] (int32 pΔ1) => {
+            for (var i = (int32)1; i < N; i++) {
+                if ((i + pΔ1) % 2 == 0) {
+                    ᏑX.Value.data1 = i;
+                    ᏑX.Value.data2 = (float32)i;
+                    StoreInt32(ᏑX.Ꮡsignal, i);
+                } else {
+                    for (nint w = 1; LoadInt32(ᏑX.Ꮡsignal) != i; w++) {
+                        if (w % 1000 == 0) {
+                            runtime.Gosched();
                         }
                     }
+                    var d1 = ᏑX.Value.data1;
+                    var d2 = ᏑX.Value.data2;
+                    if (d1 != i || d2 != (float32)i) {
+                        t.Errorf("incorrect data: %d/%g (%d)", d1, d2, i);
+                        break;
+                    }
                 }
-                cʗ1.ᐸꟷ(true);
-            }, p);
-        }
-        ᐸꟷ(c);
-        ᐸꟷ(c);
+            }
+            cʗ1.ᐸꟷ(true);
+        }, p);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    ᐸꟷ(c);
+    ᐸꟷ(c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestStoreLoadRelAcq64_Data /*dyn*/ {
     internal int64 signal;
@@ -3057,75 +3020,66 @@ internal partial struct TestStoreLoadRelAcq64_Data /*dyn*/ {
     internal float64 data2;
 }
 
-public static partial void TestStoreLoadRelAcq64(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (runtime.NumCPU() == 1) {
-            t.Skipf("Skipping test on %v processor machine", runtime.NumCPU());
-        }
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
-        var N = (int64)1000;
-        if (testing.Short()) {
-            N = (int64)100;
-        }
-        var c = new channel<bool>(2);
-        ref var X = ref heap(new TestStoreLoadRelAcq64_Data(), out var ᏑX);
-        for (var p = (int64)0; p < 2; p++) {
-            var cʗ1 = c;
-            goǃ((int64 pΔ1) => {
-                for (var i = (int64)1; i < N; i++) {
-                    if ((i + pΔ1) % 2 == 0) {
-                        ᏑX.Value.data1 = i;
-                        ᏑX.Value.data2 = (float64)i;
-                        StoreInt64(ᏑX.Ꮡsignal, i);
-                    } else {
-                        for (nint w = 1; LoadInt64(ᏑX.Ꮡsignal) != i; w++) {
-                            if (w % 1000 == 0) {
-                                runtime.Gosched();
-                            }
-                        }
-                        var d1 = ᏑX.Value.data1;
-                        var d2 = ᏑX.Value.data2;
-                        if (d1 != i || d2 != (float64)i) {
-                            t.Errorf("incorrect data: %d/%g (%d)", d1, d2, i);
-                            break;
+public static partial void TestStoreLoadRelAcq64(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (runtime.NumCPU() == 1) {
+        var evalᴛ1 = runtime.NumCPU();
+        t.Skipf("Skipping test on %v processor machine", evalᴛ1);
+    }
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(4), ref ᒐ);
+    var N = (int64)1000;
+    if (testing.Short()) {
+        N = (int64)100;
+    }
+    var c = new channel<bool>(2);
+    ref var X = ref heap(new TestStoreLoadRelAcq64_Data(), out var ᏑX);
+    for (var p = (int64)0; p < 2; p++) {
+        var cʗ1 = c;
+        goǃ([GoFunc("TestStoreLoadRelAcq64.func1")] (int64 pΔ1) => {
+            for (var i = (int64)1; i < N; i++) {
+                if ((i + pΔ1) % 2 == 0) {
+                    ᏑX.Value.data1 = i;
+                    ᏑX.Value.data2 = (float64)i;
+                    StoreInt64(ᏑX.Ꮡsignal, i);
+                } else {
+                    for (nint w = 1; LoadInt64(ᏑX.Ꮡsignal) != i; w++) {
+                        if (w % 1000 == 0) {
+                            runtime.Gosched();
                         }
                     }
+                    var d1 = ᏑX.Value.data1;
+                    var d2 = ᏑX.Value.data2;
+                    if (d1 != i || d2 != (float64)i) {
+                        t.Errorf("incorrect data: %d/%g (%d)", d1, d2, i);
+                        break;
+                    }
                 }
-                cʗ1.ᐸꟷ(true);
-            }, p);
-        }
-        ᐸꟷ(c);
-        ᐸꟷ(c);
+            }
+            cʗ1.ᐸꟷ(true);
+        }, p);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    ᐸꟷ(c);
+    ᐸꟷ(c);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static ref readonly @string unaligned64BitAtomicˢ => ref unaligned64BitAtomicˢᵇ;
 private static readonly @string unaligned64BitAtomicˢᵇ = "unaligned 64-bit atomic operation"u8;
 
-internal static void shouldPanic(ж<testing.T> t, @string name, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            // Check that all GC maps are sane.
-            runtime.GC();
+internal static void shouldPanic(ж<testing.T> t, @string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("shouldPanic.func1")] () => {
+        // Check that all GC maps are sane.
+        runtime.GC();
 
-            var err = recover();
-            @string want = unaligned64BitAtomicˢ;
-            if (err == nil) {
-                t.Errorf("%s did not panic", name);
-            } else if (err._<@string>(ᐧ) is var (s, _) && s != want) {
-                t.Errorf("%s: wanted panic %q, got %q", name, want, err);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        var err = recover();
+        @string want = unaligned64BitAtomicˢ;
+        if (err == nil) {
+            t.Errorf("%s did not panic", name);
+        } else if (err._<@string>(ᐧ) is var (s, _) && s != want) {
+            t.Errorf("%s: wanted panic %q, got %q", name, want, err);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object testOnlyRunsOn32Bitˢ = (@string)"test only runs on 32-bit systems"u8;
@@ -3156,35 +3110,35 @@ public static void TestUnaligned64(ж<testing.T> t) {
     var p = Ꮡ(x, 1).Reinterpret<uint32, uint64>(); // misaligned
 
     var pʗ1 = p;
-    shouldPanic(t, loadUint64ˢ, () => {
+    shouldPanic(t, loadUint64ˢ, [GoFunc("TestUnaligned64.func1")] () => {
         LoadUint64(pʗ1);
     });
     var pʗ2 = p;
-    shouldPanic(t, loadUint64Methodˢ, () => {
+    shouldPanic(t, loadUint64Methodˢ, [GoFunc("TestUnaligned64.func2")] () => {
         (pʗ2.Reinterpret<uint64, atomic.Uint64>()).Load();
     });
     var pʗ3 = p;
-    shouldPanic(t, storeUint64ˢ, () => {
+    shouldPanic(t, storeUint64ˢ, [GoFunc("TestUnaligned64.func3")] () => {
         StoreUint64(pʗ3, 1);
     });
     var pʗ4 = p;
-    shouldPanic(t, storeUint64Methodˢ, () => {
+    shouldPanic(t, storeUint64Methodˢ, [GoFunc("TestUnaligned64.func4")] () => {
         (pʗ4.Reinterpret<uint64, atomic.Uint64>()).Store(1);
     });
     var pʗ5 = p;
-    shouldPanic(t, compareAndSwapUint64ˢ, () => {
+    shouldPanic(t, compareAndSwapUint64ˢ, [GoFunc("TestUnaligned64.func5")] () => {
         CompareAndSwapUint64(pʗ5, 1, 2);
     });
     var pʗ6 = p;
-    shouldPanic(t, "CompareAndSwapUint64Method", () => {
+    shouldPanic(t, "CompareAndSwapUint64Method", [GoFunc("TestUnaligned64.func6")] () => {
         (pʗ6.Reinterpret<uint64, atomic.Uint64>()).CompareAndSwap(1, 2);
     });
     var pʗ7 = p;
-    shouldPanic(t, addUint64ˢ, () => {
+    shouldPanic(t, addUint64ˢ, [GoFunc("TestUnaligned64.func7")] () => {
         AddUint64(pʗ7, 3);
     });
     var pʗ8 = p;
-    shouldPanic(t, addUint64Methodˢ, () => {
+    shouldPanic(t, addUint64Methodˢ, [GoFunc("TestUnaligned64.func8")] () => {
         (pʗ8.Reinterpret<uint64, atomic.Uint64>()).Add(3);
     });
 }
@@ -3227,195 +3181,190 @@ public static void TestAutoAligned64(ж<testing.T> t) {
 
 public static void TestNilDeref(ж<testing.T> t) {
     var funcs = new Action[]{
-        () => {
+        [GoFunc("TestNilDeref.func1")] () => {
             CompareAndSwapInt32(nil, 0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func2")] () => {
             (((ж<atomic.Int32>)nil)).CompareAndSwap(0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func3")] () => {
             CompareAndSwapInt64(nil, 0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func4")] () => {
             (((ж<atomic.Int64>)nil)).CompareAndSwap(0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func5")] () => {
             CompareAndSwapUint32(nil, 0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func6")] () => {
             (((ж<atomic.Uint32>)nil)).CompareAndSwap(0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func7")] () => {
             CompareAndSwapUint64(nil, 0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func8")] () => {
             (((ж<atomic.Uint64>)nil)).CompareAndSwap(0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func9")] () => {
             CompareAndSwapUintptr(nil, 0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func10")] () => {
             (((ж<atomic.Uintptr>)nil)).CompareAndSwap(0, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func11")] () => {
             CompareAndSwapPointer(nil, nil, nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func12")] () => {
             (((ж<atomic.Pointer<byte>>)nil)).CompareAndSwap(nil, nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func13")] () => {
             SwapInt32(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func14")] () => {
             (((ж<atomic.Int32>)nil)).Swap(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func15")] () => {
             SwapUint32(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func16")] () => {
             (((ж<atomic.Uint32>)nil)).Swap(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func17")] () => {
             SwapInt64(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func18")] () => {
             (((ж<atomic.Int64>)nil)).Swap(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func19")] () => {
             SwapUint64(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func20")] () => {
             (((ж<atomic.Uint64>)nil)).Swap(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func21")] () => {
             SwapUintptr(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func22")] () => {
             (((ж<atomic.Uintptr>)nil)).Swap(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func23")] () => {
             SwapPointer(nil, nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func24")] () => {
             (((ж<atomic.Pointer<byte>>)nil)).Swap(nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func25")] () => {
             AddInt32(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func26")] () => {
             (((ж<atomic.Int32>)nil)).Add(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func27")] () => {
             AddUint32(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func28")] () => {
             (((ж<atomic.Uint32>)nil)).Add(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func29")] () => {
             AddInt64(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func30")] () => {
             (((ж<atomic.Int64>)nil)).Add(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func31")] () => {
             AddUint64(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func32")] () => {
             (((ж<atomic.Uint64>)nil)).Add(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func33")] () => {
             AddUintptr(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func34")] () => {
             (((ж<atomic.Uintptr>)nil)).Add(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func35")] () => {
             LoadInt32(nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func36")] () => {
             (((ж<atomic.Int32>)nil)).Load();
         },
-        () => {
+        [GoFunc("TestNilDeref.func37")] () => {
             LoadInt64(nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func38")] () => {
             (((ж<atomic.Int64>)nil)).Load();
         },
-        () => {
+        [GoFunc("TestNilDeref.func39")] () => {
             LoadUint32(nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func40")] () => {
             (((ж<atomic.Uint32>)nil)).Load();
         },
-        () => {
+        [GoFunc("TestNilDeref.func41")] () => {
             LoadUint64(nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func42")] () => {
             (((ж<atomic.Uint64>)nil)).Load();
         },
-        () => {
+        [GoFunc("TestNilDeref.func43")] () => {
             LoadUintptr(nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func44")] () => {
             (((ж<atomic.Uintptr>)nil)).Load();
         },
-        () => {
+        [GoFunc("TestNilDeref.func45")] () => {
             LoadPointer(nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func46")] () => {
             (((ж<atomic.Pointer<byte>>)nil)).Load();
         },
-        () => {
+        [GoFunc("TestNilDeref.func47")] () => {
             StoreInt32(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func48")] () => {
             (((ж<atomic.Int32>)nil)).Store(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func49")] () => {
             StoreInt64(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func50")] () => {
             (((ж<atomic.Int64>)nil)).Store(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func51")] () => {
             StoreUint32(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func52")] () => {
             (((ж<atomic.Uint32>)nil)).Store(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func53")] () => {
             StoreUint64(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func54")] () => {
             (((ж<atomic.Uint64>)nil)).Store(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func55")] () => {
             StoreUintptr(nil, 0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func56")] () => {
             (((ж<atomic.Uintptr>)nil)).Store(0);
         },
-        () => {
+        [GoFunc("TestNilDeref.func57")] () => {
             StorePointer(nil, nil);
         },
-        () => {
+        [GoFunc("TestNilDeref.func58")] () => {
             (((ж<atomic.Pointer<byte>>)nil)).Store(nil);
         }
     }.array();
     foreach (var (_, f) in range(funcs.ΔRangeSnapshot())) {
         var fʗ1 = f;
-        func(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(() => {
-                    runtime.GC();
-                    recover();
-                }, ref ᒐ);
-                fʗ1();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        })();
+        func([GoFunc("TestNilDeref.func59")] () => { GoFrame ᒐ = default; try {
+            defer([GoFunc("TestNilDeref.func59.1")] () => {
+                runtime.GC();
+                recover();
+            }, ref ᒐ);
+            fʗ1();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     }
 }
 

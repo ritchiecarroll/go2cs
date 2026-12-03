@@ -11,6 +11,9 @@ global using static global::go.net.textproto_package;
 
 using go;
 using static global::go.net.textproto_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -45,11 +48,13 @@ using static global::go.net.textproto_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("net/textproto/header_test.go", "header_test.cs", "AA4aABYugoKCAAgMkqaCgoI=")]
-[assembly: GoPositionMap("net/textproto/reader_test.go", "reader_test.cs", "ABQoguaCgoKClIKClIKCuIKCgoKClIL4goKCgpSCgpSCgpSCgviCgoKClIKClIKClIKUgoL4goKCgoKmgoKC+IKCgoKCpoKCgviCgoK4gviCgoKCggAIDKIAFjKCgoIACAqCgoKCgviCgoKUgoKCgpSCgry0ioLugriCAA0cgoKCyoKCgoKClLS0tMa0pIKCpoKCgoKUtLS0pIKCzMiegoKUyoK6koKCgoKSgoKClIK4ggAJELSUyoKUpoKCAAoWABk6koKCgoKClIKUggAIDJKcnJSCgpSClIKUgviCgoKCpoKCkoKmgujcgsqCpJSmlIK4AA4aABIYooLukoKClIKCggANDqKCgoKCgoKCgpSC", "359-364:1;465-469:1;488-491:1;536-547:1", "", "409=NewReader/1/3/2,MultiReader/1/1/1")]
+[assembly: GoPositionMap("net/textproto/reader_test.go", "reader_test.cs", "ABMoguaCgoKClIKClIKCuIKCgoKClIL4goKCgpSCgpSCgpSCgviCgoKClIKClIKClIKUgoL4goKCgoKmgoKC+IKCgoKCpoKCgviCgoK4gviCgoKCggAIDKIAFjKCgoIACAqCgoKCgviCgoKUgoKCgpSCgry0ioLugriCAA0cgoKCyoKCgoKClLS0tMa0pIKCpoKCgoKUtLS0pIKCzMiegoKUyoK6koKCgoKSgoKClIK4ggAHEJSUyoKUpoKCAAoWABk6koKCgoKClIKUggAIDJKcnJSCgpSClIKUgviCgoKCpoKCkoKmgujcgsqCpJSmlIK4AA4aABIYooLukoKClIKCggANDqKCgoKCgoKCgpSC", "359-364:1;465-469:1;488-491:1;536-547:1", "", "404=NewReader/1/3/2,MultiReader/1/1/1")]
 [assembly: GoPositionMap("net/textproto/writer_test.go", "writer_test.cs", "ABEagoKCgoL4goKCgoKClIKCgriCgoKCgoKUgoKCuIKCgoKCgoI=")]
 // </GoSourcePositionMaps>
 
 namespace go.net;
+
+using static global::go.net.textproto_internal_test_package;
 
 [GoPackage("textproto")]
 public static partial class textproto_internal_test_package
@@ -97,5 +102,15 @@ public static partial class textproto_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(textproto_internal_test_package.testReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class textproto_internal_testᴛtestReader;
+[GoMethodHost(typeof(textproto_internal_test_package.testReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class textproto_internal_testᴛtestReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class textproto_internal_testᴛtestReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this testReader r, slice<byte> p) => textproto_internal_test_package.Read⁔(r, p);
+}
+// </MethodForwarders>

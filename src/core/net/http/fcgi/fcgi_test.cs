@@ -449,47 +449,43 @@ internal static readonly object fastCGIChildClosedˢ = (@string)"FastCGI child c
 
 // Test whether server properly closes connection when processing slow
 // requests
-public static partial void TestSlowRequest(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (pr, pw) = io.Pipe();
+public static partial void TestSlowRequest(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (pr, pw) = io.Pipe();
 
-        var writerDone = new channel<EmptyStruct>(0);
-        var pwʗ1 = pw;
-        var writerDoneʗ1 = writerDone;
-        goǃ([GoFunc("TestSlowRequest.func1")] () => {
-            foreach (var (_, buf) in range(slice<slice<byte>>([
-                streamBeginTypeStdin,
-                makeRecord(typeStdin, 1, default)
-            ]))) {
-                pwʗ1.Write(buf);
-                time.Sleep(100 * time.Millisecond);
-            }
-            close(writerDoneʗ1);
-        });
-        var pwʗ2 = pw;
-        var writerDoneʗ2 = writerDone;
-        defer([GoFunc("TestSlowRequest.func2")] () => {
-            ᐸꟷ(writerDoneʗ2);
-            pwʗ2.Close();
-        }, ref ᒐ);
+    var writerDone = new channel<EmptyStruct>(0);
+    var pwʗ1 = pw;
+    var writerDoneʗ1 = writerDone;
+    goǃ([GoFunc("TestSlowRequest.func1")] () => {
+        var evalᴛ1 = makeRecord(typeStdin, 1, default);
+        foreach (var (_, buf) in range(slice<slice<byte>>([
+            streamBeginTypeStdin,
+            evalᴛ1
+        ]))) {
+            pwʗ1.Write(buf);
+            time.Sleep(100 * time.Millisecond);
+        }
+        close(writerDoneʗ1);
+    });
+    var pwʗ2 = pw;
+    var writerDoneʗ2 = writerDone;
+    defer([GoFunc("TestSlowRequest.func2")] () => {
+        ᐸꟷ(writerDoneʗ2);
+        pwʗ2.Close();
+    }, ref ᒐ);
 
-        var rc = Ꮡ(new signalingNopWriteCloser(new io.PipeReaderжReadCloser(pr), new channel<bool>(0)));
-        var handlerDone = new channel<bool>(0);
+    var rc = Ꮡ(new signalingNopWriteCloser(new io.PipeReaderжReadCloser(pr), new channel<bool>(0)));
+    var handlerDone = new channel<bool>(0);
 
-        var handlerDoneʗ1 = handlerDone;
-        var c = newChild(new fcgi_internal_test_package.signalingNopWriteCloserжReadWriteCloser(rc), new fcgi_internal_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("TestSlowRequest.func3")] (http.ResponseWriter w, ж<http.Request> r) => {
-            w.WriteHeader(200);
-            close(handlerDoneʗ1);
-        })));
-        c.serve();
+    var handlerDoneʗ1 = handlerDone;
+    var c = newChild(new fcgi_internal_test_package.signalingNopWriteCloserжReadWriteCloser(rc), new fcgi_internal_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("TestSlowRequest.func3")] (http.ResponseWriter w, ж<http.Request> r) => {
+        w.WriteHeader(200);
+        close(handlerDoneʗ1);
+    })));
+    c.serve();
 
-        ᐸꟷ(handlerDone);
-        ᐸꟷ(rc.closed);
-        t.Log(fastCGIChildClosedˢ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    ᐸꟷ(handlerDone);
+    ᐸꟷ(rc.closed);
+    t.Log(fastCGIChildClosedˢ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end fcgi_internal_test_package

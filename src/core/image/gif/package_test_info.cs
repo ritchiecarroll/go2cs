@@ -7,10 +7,14 @@
 global using static global::go.image.gif_package;
 
 // <ImportedTypeAliases>
+using image = go.image_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.image.gif_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b66696c656e616d6520737472696e673b20746f6c6572616e636520696e7436347d", "testCaseᴛ1")]
@@ -54,11 +58,14 @@ using static global::go.image.gif_internal_test_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("image/gif/fuzz_test.go", "fuzz_test.cs", "ABogooKmgoKUgoKUgoKUpoKCgpSClIKClKKCgoKUgoKUgoKC", "36-64:1")]
-[assembly: GoPositionMap("image/gif/reader_test.go", "reader_test.cs", "AChClpKCgoCCpICCpAAQBojEABM4goKCyoKCgoKUuKa4ppSClIKUgoK4gpQABhKC3IKCgoKClIKCpoKCgpSCgpSUgoKUgoKCyoKUgoKC3AAPIIKCgoKUggAJCJSClIKCuIKCgqaCgpTmgriCpqaCgoKUlOaCgqaCpqaCgoKUpoKClLiCpoIACBKmpoKCgpSUAAwGggAaRLKSgoKUgoKClIKClIKUggALDIKCgoKUgoKUgvyygoLKgoKUgoCCpIKCgoKAgqSCgrTkooKClIKClIKCgoK4goKClIKClIKC", "357-377:1", "", "145=Rect/1/1/3")]
-[assembly: GoPositionMap("image/gif/writer_test.go", "writer_test.cs", "ABgqooKClJKC1qKCgpSS1oKCgpSqooKqopKCgoKCgoKCgoKmytQABRKCgoKCgpSCgoKClIKCgpSCgqaCgoLKgoKClIKCgoKUgoKUgpSCvKKCgpSCgqaCgoKmgoKCpqb6gqTKgoKClIKCpu6CgpSCgoKUyqaCgpSCgoKUgoKmgpSClJKmgpSClIKUgpSCpoKCgpSSgpSCgpSCyoKC1IKCgqa4gIK2yoKUgIL4goK4gsqCAAgSgoKCpoLcgu6CuIKCgpSCgoKUgtyCgriCgoKCgpSCgoKUgoKClICCgraSlMqAgqSAgtoACRSCpriCgoKmgtyCkgAPJgAPIIKClIKClIKUgoLKgpKCgoKCgrgADBqCgoIACQyCgoKCyoKUgoKCgIKkgIKkgpSCuKaCAAoWgoKCgIKCpICCAAwUgsaCgoK4goKCgpSCgpSCgrgACRSCgoKClIKCpgAJFIKCuKKCgoKmgoKCgriigoKCgoIACBKCgoKC+KKCgpSCgpSCgoKCuKKCgpTKgpSCgoKC", "398-402:1", "", "210=Bounds/1/1/1;347=Rect/1/3/1,NewPaletted/1/3/1,Rect/2/3/2,NewPaletted/2/3/2,Rect/3/3/3,NewPaletted/3/3/3;384=Add/1/1/2;407=Add/1/1/2;468=Rect/1/1/1,NewPaletted/1/1/1;507=Rect/1/4/2,NewPaletted/1/4/2,Rect/2/4/3,NewPaletted/2/4/3,Rect/3/4/4,NewPaletted/3/4/4,Rect/4/4/5,NewPaletted/4/4/5;553=Rect/1/1/2,NewPaletted/1/1/2;616=Rect/1/9/1,Rect/2/9/2,Rect/3/9/3,Rect/4/9/4,Rect/5/9/5,Rect/6/9/6,Rect/7/9/7,Rect/8/9/8,Rect/9/9/9;742=Intn/1/3/1,Intn/2/3/2,Intn/3/3/3", "33:21,49:21")]
+[assembly: GoPositionMap("image/gif/reader_test.go", "reader_test.cs", "AChClpKCgoCCpICCpAAQBojEABM4goKCyoKCgoKUuKa4ppSClIKUgoK4gpQABhKC3IKCgoKClIKCpoKCgpSCgpSUgoKUgoKCyoKUgoKC3AAPIIKCgoKUgviUgpSCgriCgoKmgoKUpoK4gqamgoKClJTmgoKmgqamgoKClKaCgpS4gqaCAAgSpqaCgoKUlAAMBoIAGkSykoKClIKCgpSCgpSClIIACwyCgoKClIKClIL8koKCyoKClIKAgqSCgoKCgIKkgoKU1KKCgpSCgpSCgoKCuIKCgpSCgpSCgg==", "357-377:1", "", "145=Rect/1/1/3")]
+[assembly: GoPositionMap("image/gif/writer_test.go", "writer_test.cs", "ABcqgoKClJKCpoKCgpSSpoKCgpSqooKqooKCgoKCgoKCgoKmytQABRKCgoKCgpSCgoKClIKCgpSCgqaCgoLKgoKClIKCgoKUgoKUgpSCvKKCgpSCgqaCgoKmgoKCpqb6gqTKgoKClIKCpu6CgpSCgoKUyqaCgpSCgoKUgoKmgpSClJKmgpSClIKUgpSCpoKCgpSSgpSCgpSCyoKC1IKCgqa4gIK2yoKUgIL4goK4gsqCAAgSgoKCpoLcgu6CuIKCgpSCgoKUgtyCgriCgoKCgpSCgoKUgoKClICCgraSlMqAgqSAgtoACRSCpriCgoKmgtyCkgAPJgAPIIKClIKClIKUgoLKgpKCgoKCgrgADhqCgoIACQyCgoKCyoKUgoKCgIKkgIKkgpSCuKaCAAoWgoKCgIKCpICCAAoUgqaCgoK4goKCgpSCgpSCgrgACRSCgoKClIKCpgAJFIKCuKKCgoK2goKCgriigoKCgoIACBKCgoKC+KKCgpSCgpSCgoKCuKKCgpTKgpSCgoKC", "398-402:1", "", "198=Bounds/1/1/1;335=Rect/1/3/1,NewPaletted/1/3/1,Rect/2/3/2,NewPaletted/2/3/2,Rect/3/3/3,NewPaletted/3/3/3;372=Add/1/1/2;395=Add/1/1/2;456=Rect/1/1/1,NewPaletted/1/1/1;495=Rect/1/4/2,NewPaletted/1/4/2,Rect/2/4/3,NewPaletted/2/4/3,Rect/3/4/4,NewPaletted/3/4/4,Rect/4/4/5,NewPaletted/4/4/5;541=Rect/1/1/2,NewPaletted/1/1/2;606=Rect/1/9/1,Rect/2/9/2,Rect/3/9/3,Rect/4/9/4,Rect/5/9/5,Rect/6/9/6,Rect/7/9/7,Rect/8/9/8,Rect/9/9/9;729=Intn/1/3/1,Intn/2/3/2,Intn/3/3/3", "30:17,41:17")]
 // </GoSourcePositionMaps>
 
 namespace go.image;
+
+using static global::go.image.gif_internal_test_package;
+using image = go.image_package;
 
 [GoPackage("gif")]
 public static partial class gif_internal_test_package
@@ -113,5 +120,15 @@ public static partial class gif_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(gif_internal_test_package.offsetImage)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class gif_internal_testᴛoffsetImage;
+[GoMethodHost(typeof(gif_internal_test_package.offsetImage)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class gif_internal_testᴛoffsetImage;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class gif_internal_testᴛoffsetImage {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static image.Rectangle Bounds(this offsetImage i) => gif_internal_test_package.Bounds⁔(i);
+}
+// </MethodForwarders>

@@ -22,7 +22,6 @@ using encoding;
 using go.os;
 using io = io_package;
 using static go.runtime.pprof_package;
-using static pprof_internal_test_package;
 
 partial class pprof_internal_test_package {
 
@@ -113,7 +112,7 @@ internal static (uint64 addr1, uint64 addr2, ж<profile.Mapping> map1, ж<profil
         }
         ref var mappings = ref heap<slice<ж<profile.Mapping>>>(out var Ꮡmappings);
         ref var id = ref heap<uint64>((uint64)1, out var Ꮡid);
-        parseProcSelfMaps(mmap, (uint64 lo, uint64 hi, uint64 offset, @string @file, @string buildID) => {
+        parseProcSelfMaps(mmap, [GoFunc("testPCs.func1")] (uint64 lo, uint64 hi, uint64 offset, @string @file, @string buildID) => {
             Ꮡmappings.ValueSlot = append(Ꮡmappings.ValueSlot, Ꮡ(new profile.Mapping(
                 ID: Ꮡid.Value,
                 Start: lo,
@@ -356,7 +355,7 @@ internal static ref readonly @string withDeletedFileˢ => ref withDeletedFileˢ�
 private static readonly @string withDeletedFileˢᵇ = "WithDeletedFile"u8;
 
 public static void TestProcSelfMaps(ж<testing.T> t) {
-    void f(ж<testing.T> tΔ1, @string input) {
+    [GoFunc("TestProcSelfMaps.func1")] void f(ж<testing.T> tΔ1, @string input) {
         foreach (var (tx, tt) in range(strings.Split(input, "\n\n"))) {
             var (@in, @out, ok) = strings.Cut(tt, "->\n");
             if (!ok) {
@@ -366,7 +365,7 @@ public static void TestProcSelfMaps(ж<testing.T> t) {
                 @out += "\n"u8;
             }
             ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-            parseProcSelfMaps(slice<byte>(@in), (uint64 lo, uint64 hi, uint64 offset, @string @file, @string buildID) => {
+            parseProcSelfMaps(slice<byte>(@in), [GoFunc("TestProcSelfMaps.func1.1")] (uint64 lo, uint64 hi, uint64 offset, @string @file, @string buildID) => {
                 fmt.Fprintf(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡbuf), "%08x %08x %08x %s\n"u8, lo, hi, offset, @file);
             });
             if (Ꮡbuf.Value.String() != @out) {
@@ -376,12 +375,12 @@ public static void TestProcSelfMaps(ж<testing.T> t) {
     }
 
     var fʗ1 = f;
-    t.Run(normalˢ, (ж<testing.T> tΔ2) => {
+    t.Run(normalˢ, [GoFunc("TestProcSelfMaps.func2")] (ж<testing.T> tΔ2) => {
         fʗ1(tΔ2, profSelfMapsTests);
     });
 
     var fʗ2 = f;
-    t.Run(withDeletedFileˢ, (ж<testing.T> tΔ3) => {
+    t.Run(withDeletedFileˢ, [GoFunc("TestProcSelfMaps.func3")] (ж<testing.T> tΔ3) => {
         fʗ2(tΔ3, profSelfMapsTestsWithDeleted);
     });
 }
@@ -409,7 +408,7 @@ public static void TestMapping(ж<testing.T> t) {
     // GoOnly includes only Go symbols that runtime will symbolize.
     // Go+C includes C symbols that runtime will not symbolize.
     foreach (var (_, traceback) in range(slice<@string>(["GoOnly", "Go+C"]))) {
-        t.Run("traceback"u8 + traceback, (ж<testing.T> tΔ1) => {
+        t.Run("traceback"u8 + traceback, [GoFunc("TestMapping.func1")] (ж<testing.T> tΔ1) => {
             var cmd = exec.Command(testenv.GoToolPath(new pprof_internal_test_package.testing_TжTB(tΔ1)), runˢ, prog);
             if (traceback != "GoOnly"u8) {
                 cmd.Env = append(os.Environ(), (@string)"SETCGOTRACEBACK=1");
@@ -538,11 +537,7 @@ internal static error errWrite = errors.New("error from writer");
 internal partial struct errWriter {
 }
 
-} partial class pprof_internal_testᴛerrWriter {
-
-internal static (nint, error) Write(this errWriter _, slice<byte> p) { return (0, errWrite); }
-
-} partial class pprof_internal_test_package {
+internal static (nint, error) Write⁔(/*this*/ errWriter _, slice<byte> p) { return (0, errWrite); }
 
 public static partial void TestWriteToErr(ж<testing.T> t) {
     var err = Lookup(heapˢ).WriteTo(new pprof_internal_test_package.errWriterжWriter(Ꮡ(new errWriter())), 0);

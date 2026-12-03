@@ -47,8 +47,8 @@ public static void TestCmp(ж<testing.T> t) {
     }
 }
 
-// type funNN is a methodless func type — rendered inline as its base delegate
-// type funSNN is a methodless func type — rendered inline as its base delegate
+internal delegate global::go.math.big_package.nat funNN(global::go.math.big_package.nat z, global::go.math.big_package.nat x, global::go.math.big_package.nat y);
+internal delegate global::go.math.big_package.nat funSNN(global::go.math.big_package.nat z, ж<global::go.math.big_package.stack> stk, global::go.math.big_package.nat x, global::go.math.big_package.nat y);
 internal partial struct argNN {
     internal global::go.math.big_package.nat z, x, y;
 }
@@ -68,7 +68,7 @@ internal static void initᴛprodNN() { prodNN = appendꓸꓸꓸ(prodTests(), pro
 internal static void permute<E>(slice<E> x) {
     var @out = new slice<E>(len(x));
     foreach (var (i, j) in range(Δrand.Perm(len(x)))) {
-        @out[i] = x[j];
+        @out[i] = x[j].ΔCopy();
     }
     copy(x, @out);
 }
@@ -98,8 +98,7 @@ internal static global::go.math.big_package.nat testMul(global::go.math.big_pack
 internal static slice<argNN> prodTests() {
     slice<argNN> tests = default;
     foreach (var size in range(10)) {
-        global::go.math.big_package.nat x = default;
-        global::go.math.big_package.nat y = default;
+        global::go.math.big_package.nat x = default, y = default;
         foreach (var i in range(size)) {
             x = append(x, (global::go.math.big_package.Word)(nuint)(i + 1));
             y = append(y, (global::go.math.big_package.Word)(nuint)(i + 1 + size));
@@ -187,37 +186,32 @@ public static void TestSet(ж<testing.T> t) {
     }
 }
 
-internal static partial void testFunNN(ж<testing.T> t, @string msg, Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat> f, argNN a) {
+internal static partial void testFunNN(ж<testing.T> t, @string msg, funNN f, argNN a) {
     var z = f(default, a.x, a.y);
     if (z.cmp(a.z) != 0) {
         t.Errorf("%s%+v\n\tgot z = %v; want %v", msg, a, z, a.z);
     }
 }
 
-internal static void testFunSNN(ж<testing.T> t, @string msg, Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat> f, argNN a) {
-    GoFrame ᒐ = default;
-    try {
-        t.Helper();
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
-        var z = f(default, stk, a.x, a.y);
-        if (z.cmp(a.z) != 0) {
-            t.Fatalf("%s%+v\n\tgot z = %v; want %v", msg, a, z, a.z);
-        }
+internal static void testFunSNN(ж<testing.T> t, @string msg, funSNN f, argNN a) { GoFrame ᒐ = default; try {
+    t.Helper();
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
+    var z = f(default, stk, a.x, a.y);
+    if (z.cmp(a.z) != 0) {
+        t.Fatalf("%s%+v\n\tgot z = %v; want %v", msg, a, z, a.z);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void setDuringTest<V>(ж<testing.T> t, ж<V> Ꮡp, V v) {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    var old = p;
-    p = v;
+    var old = p.ΔCopy();
+    p = v.ΔCopy();
     var oldʗ1 = old;
-    t.Cleanup(() => {
-        Ꮡp.ValueSlot = oldʗ1;
+    t.Cleanup([GoFunc("setDuringTest[...].func1")] () => {
+        Ꮡp.ValueSlot = oldʗ1.ΔCopy();
     });
 }
 
@@ -229,9 +223,9 @@ public static void TestAdd(ж<testing.T> t) {
     foreach (var (_, vᴛ1) in range(sumNN)) {
         var a = vᴛ1;
 
-        testFunNN(t, addˢ, new Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.add))), a);
+        testFunNN(t, addˢ, new funNN(((Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.add))), a);
         (a.x, a.y) = (a.y, a.x);
-        testFunNN(t, addˢ, new Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.add))), a);
+        testFunNN(t, addˢ, new funNN(((Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.add))), a);
     }
 }
 
@@ -244,10 +238,10 @@ public static void TestSub(ж<testing.T> t) {
         var a = vᴛ1;
 
         (a.x, a.z) = (a.z, a.x);
-        testFunNN(t, subˢ, new Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.sub))), a);
+        testFunNN(t, subˢ, new funNN(((Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.sub))), a);
 
         (a.y, a.z) = (a.z, a.y);
-        testFunNN(t, subˢ, new Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.sub))), a);
+        testFunNN(t, subˢ, new funNN(((Func<global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.sub))), a);
     }
 }
 
@@ -262,7 +256,7 @@ internal static ref readonly @string mulˢ2 => ref mulˢ2ᵇ;
 private static readonly @string mulˢ2ᵇ = "Mul"u8;
 
 public static void TestNatMul(ж<testing.T> t) {
-    t.Run(basicˢ, (ж<testing.T> tΔ1) => {
+    t.Run(basicˢ, [GoFunc("TestNatMul.func1")] (ж<testing.T> tΔ1) => {
         setDuringTest(tΔ1, ᏑkaratsubaThreshold, (nint)1000000000);
         foreach (var (_, vᴛ1) in range(prodNN)) {
             var a = vᴛ1;
@@ -270,58 +264,53 @@ public static void TestNatMul(ж<testing.T> t) {
             if (len(a.z) >= 100) {
                 continue;
             }
-            testFunSNN(tΔ1, mulˢ, new Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
+            testFunSNN(tΔ1, mulˢ, new funSNN(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
             (a.x, a.y) = (a.y, a.x);
-            testFunSNN(tΔ1, mulˢ, new Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
+            testFunSNN(tΔ1, mulˢ, new funSNN(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
         }
     });
-    t.Run(karatsubaˢ2, (ж<testing.T> tΔ2) => {
+    t.Run(karatsubaˢ2, [GoFunc("TestNatMul.func2")] (ж<testing.T> tΔ2) => {
         setDuringTest(tΔ2, ᏑkaratsubaThreshold, 2);
         foreach (var (_, vᴛ2) in range(prodNN)) {
             var a = vᴛ2;
 
-            testFunSNN(tΔ2, mulˢ, new Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
+            testFunSNN(tΔ2, mulˢ, new funSNN(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
             (a.x, a.y) = (a.y, a.x);
-            testFunSNN(tΔ2, mulˢ, new Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
+            testFunSNN(tΔ2, mulˢ, new funSNN(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
         }
     });
 
-    t.Run(mulˢ2, (ж<testing.T> tΔ3) => {
+    t.Run(mulˢ2, [GoFunc("TestNatMul.func3")] (ж<testing.T> tΔ3) => {
         foreach (var (_, vᴛ3) in range(prodNN)) {
             var a = vᴛ3;
 
-            testFunSNN(tΔ3, mulˢ, new Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
+            testFunSNN(tΔ3, mulˢ, new funSNN(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
             (a.x, a.y) = (a.y, a.x);
-            testFunSNN(tΔ3, mulˢ, new Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
+            testFunSNN(tΔ3, mulˢ, new funSNN(((Func<global::go.math.big_package.nat, ж<global::go.math.big_package.stack>, global::go.math.big_package.nat, global::go.math.big_package.nat, global::go.math.big_package.nat>)(global::go.math.bigᴛnat.mul))), a);
         }
     });
 }
 
-internal static void testSqr(ж<testing.T> t, global::go.math.big_package.nat x) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+internal static void testSqr(ж<testing.T> t, global::go.math.big_package.nat x) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        var got = new global::go.math.big_package.nat(2 * len(x));
-        var want = new global::go.math.big_package.nat(2 * len(x));
-        got = got.sqr(stk, x);
-        want = want.mul(stk, x, x);
-        if (got.cmp(want) != 0) {
-            t.Errorf("basicSqr(%v), got %v, want %v", x, got, want);
-        }
+    var got = new global::go.math.big_package.nat(2 * len(x));
+    var want = new global::go.math.big_package.nat(2 * len(x));
+    got = got.sqr(stk, x);
+    want = want.mul(stk, x, x);
+    if (got.cmp(want) != 0) {
+        t.Errorf("basicSqr(%v), got %v, want %v", x, got, want);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string sqrˢ => ref sqrˢᵇ;
 private static readonly @string sqrˢᵇ = "Sqr"u8;
 
 public static void TestNatSqr(ж<testing.T> t) {
-    t.Run(basicˢ, (ж<testing.T> tΔ1) => {
+    t.Run(basicˢ, [GoFunc("TestNatSqr.func1")] (ж<testing.T> tΔ1) => {
         setDuringTest(tΔ1, ᏑbasicSqrThreshold, 0);
         setDuringTest(tΔ1, ᏑkaratsubaSqrThreshold, (nint)1000000000);
         foreach (var (_, a) in range(prodNN)) {
@@ -333,7 +322,7 @@ public static void TestNatSqr(ж<testing.T> t) {
             testSqr(tΔ1, a.z);
         }
     });
-    t.Run(karatsubaˢ2, (ж<testing.T> tΔ2) => {
+    t.Run(karatsubaˢ2, [GoFunc("TestNatSqr.func2")] (ж<testing.T> tΔ2) => {
         setDuringTest(tΔ2, ᏑbasicSqrThreshold, 2);
         setDuringTest(tΔ2, ᏑkaratsubaSqrThreshold, 2);
         foreach (var (_, a) in range(prodNN)) {
@@ -342,7 +331,7 @@ public static void TestNatSqr(ж<testing.T> t) {
             testSqr(tΔ2, a.z);
         }
     });
-    t.Run(sqrˢ, (ж<testing.T> tΔ3) => {
+    t.Run(sqrˢ, [GoFunc("TestNatSqr.func3")] (ж<testing.T> tΔ3) => {
         foreach (var (_, a) in range(prodNN)) {
             testSqr(tΔ3, a.x);
             testSqr(tΔ3, a.y);
@@ -377,23 +366,18 @@ internal static slice<mulRangesNᴛ1> mulRangesN = [
     new(math.MaxUint64 - 3, math.MaxUint64, "115792089237316195360799967654821100226821973275796746098729803619699194331160")
 ];
 
-public static void TestMulRangeN(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void TestMulRangeN(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        foreach (var (i, r) in range(mulRangesN)) {
-            @string prod = (@string)((global::go.math.big_package.nat)default).mulRange(stk, r.a, r.b).utoa(10);
-            if (prod != r.prod) {
-                t.Errorf("#%d: got %s; want %s", i, prod, r.prod);
-            }
+    foreach (var (i, r) in range(mulRangesN)) {
+        @string prod = (@string)((global::go.math.big_package.nat)default).mulRange(stk, r.a, r.b).utoa(10);
+        if (prod != r.prod) {
+            t.Errorf("#%d: got %s; want %s", i, prod, r.prod);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // allocBytes returns the number of bytes allocated by invoking f.
 internal static uint64 allocBytes(Action f) {
@@ -408,30 +392,25 @@ internal static uint64 allocBytes(Action f) {
 // TestMulUnbalanced tests that multiplying numbers of different lengths
 // does not cause deep recursion and in turn allocate too much memory.
 // Test case for issue 3807.
-public static void TestMulUnbalanced(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void TestMulUnbalanced(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(1), ref ᒐ);
-        var x = rndNat(50000);
-        var y = rndNat(40);
-        var stkʗ2 = stk;
-        var xʗ1 = x;
-        var yʗ1 = y;
-        var allocSize = allocBytes(() => {
-            ((global::go.math.big_package.nat)default).mul(stkʗ2, xʗ1, yʗ1);
-        });
-        var inputSize = (uint64)(len(x) + len(y)) * (uint64)_S;
-        var ratio = allocSize / (uint64)inputSize; if (ratio > 10) {
-            t.Errorf("multiplication uses too much memory (%d > %d times the size of inputs)", allocSize, ratio);
-        }
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(1), ref ᒐ);
+    var x = rndNat(50000);
+    var y = rndNat(40);
+    var stkʗ2 = stk;
+    var xʗ1 = x;
+    var yʗ1 = y;
+    var allocSize = allocBytes([GoFunc("TestMulUnbalanced.func1")] () => {
+        ((global::go.math.big_package.nat)default).mul(stkʗ2, xʗ1, yʗ1);
+    });
+    var inputSize = (uint64)(len(x) + len(y)) * (uint64)_S;
+    var ratio = allocSize / (uint64)inputSize; if (ratio > 10) {
+        t.Errorf("multiplication uses too much memory (%d > %d times the size of inputs)", allocSize, ratio);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // rndNat returns a random nat value >= 0 of (usually) n words in length.
 // In extremely unlikely cases it may be smaller than n words if the top-
@@ -469,7 +448,7 @@ public static void BenchmarkNatMul(ж<testing.B> b) {
         if (isRaceBuilder && n > 1000) {
             continue;
         }
-        b.Run(fmt.Sprintf("%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%d"u8, n), [GoFunc("BenchmarkNatMul.func1")] (ж<testing.B> bΔ1) => {
             benchmarkNatMul(bΔ1, n);
         });
     }
@@ -552,28 +531,28 @@ public static void BenchmarkZeroShifts(ж<testing.B> b) {
     var x = rndNat(800);
 
     var xʗ1 = x;
-    b.Run(lshˢ, (ж<testing.B> bΔ1) => {
+    b.Run(lshˢ, [GoFunc("BenchmarkZeroShifts.func1")] (ж<testing.B> bΔ1) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             global::go.math.big_package.nat z = default;
             z.lsh(xʗ1, 0);
         }
     });
     var xʗ2 = x;
-    b.Run(lshSameˢ, (ж<testing.B> bΔ2) => {
+    b.Run(lshSameˢ, [GoFunc("BenchmarkZeroShifts.func2")] (ж<testing.B> bΔ2) => {
         for (nint i = 0; i < (~bΔ2).N; i++) {
             xʗ2.lsh(xʗ2, 0);
         }
     });
 
     var xʗ3 = x;
-    b.Run(rshˢ, (ж<testing.B> bΔ3) => {
+    b.Run(rshˢ, [GoFunc("BenchmarkZeroShifts.func3")] (ж<testing.B> bΔ3) => {
         for (nint i = 0; i < (~bΔ3).N; i++) {
             global::go.math.big_package.nat z = default;
             z.rsh(xʗ3, 0);
         }
     });
     var xʗ4 = x;
-    b.Run(rshSameˢ, (ж<testing.B> bΔ4) => {
+    b.Run(rshSameˢ, [GoFunc("BenchmarkZeroShifts.func4")] (ж<testing.B> bΔ4) => {
         for (nint i = 0; i < (~bΔ4).N; i++) {
             xʗ4.rsh(xʗ4, 0);
         }
@@ -688,76 +667,71 @@ internal static slice<montgomeryTestsᴛ1> montgomeryTests = [
     )
 ];
 
-public static void TestMontgomery(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var xᴷ = new stackAppend<global::go.math.big_package.Word>();
-        var yᴷ = new stackAppend<global::go.math.big_package.Word>();
+public static void TestMontgomery(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var xᴷ = new stackAppend<global::go.math.big_package.Word>();
+    var yᴷ = new stackAppend<global::go.math.big_package.Word>();
 
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        var one = NewInt(1);
-        var _B = @new<global::go.math.big_package.Int>().Lsh(one, _W);
-        foreach (var (i, test) in range(montgomeryTests)) {
-            var x = natFromString(test.x);
-            var y = natFromString(test.y);
-            var m = natFromString(test.m);
-            while (len(x) < len(m)) {
-                x = append(xᴷ, x, (global::go.math.big_package.Word)0);
-            }
-            while (len(y) < len(m)) {
-                y = append(yᴷ, y, (global::go.math.big_package.Word)0);
-            }
+    var one = NewInt(1);
+    var _B = @new<global::go.math.big_package.Int>().Lsh(one, _W);
+    foreach (var (i, test) in range(montgomeryTests)) {
+        var x = natFromString(test.x);
+        var y = natFromString(test.y);
+        var m = natFromString(test.m);
+        while (len(x) < len(m)) {
+            x = append(xᴷ, x, (global::go.math.big_package.Word)0);
+        }
+        while (len(y) < len(m)) {
+            y = append(yᴷ, y, (global::go.math.big_package.Word)0);
+        }
 
-            if (x.cmp(m) > 0) {
-                var (_, r) = ((global::go.math.big_package.nat)default).div(stk, default, x, m);
-                t.Errorf("#%d: x > m (0x%s > 0x%s; use 0x%s)", i, x.utoa(16), m.utoa(16), r.utoa(16));
-            }
-            if (y.cmp(m) > 0) {
-                var (_, r) = ((global::go.math.big_package.nat)default).div(stk, default, x, m);
-                t.Errorf("#%d: y > m (0x%s > 0x%s; use 0x%s)", i, y.utoa(16), m.utoa(16), r.utoa(16));
-            }
+        if (x.cmp(m) > 0) {
+            var (_, r) = ((global::go.math.big_package.nat)default).div(stk, default, x, m);
+            t.Errorf("#%d: x > m (0x%s > 0x%s; use 0x%s)", i, x.utoa(16), m.utoa(16), r.utoa(16));
+        }
+        if (y.cmp(m) > 0) {
+            var (_, r) = ((global::go.math.big_package.nat)default).div(stk, default, x, m);
+            t.Errorf("#%d: y > m (0x%s > 0x%s; use 0x%s)", i, y.utoa(16), m.utoa(16), r.utoa(16));
+        }
 
-            global::go.math.big_package.nat @out = default;
-            if (_W == 32) {
-                @out = natFromString(test.out32);
-            } else {
-                @out = natFromString(test.out64);
-            }
+        global::go.math.big_package.nat @out = default;
+        if (_W == 32) {
+            @out = natFromString(test.out32);
+        } else {
+            @out = natFromString(test.out64);
+        }
 
-            // t.Logf("#%d: len=%d\n", i, len(m))
+        // t.Logf("#%d: len=%d\n", i, len(m))
 
-            // check output in table
-            var xi = Ꮡ(new Int(abs: x));
-            var yi = Ꮡ(new Int(abs: y));
-            var mi = Ꮡ(new Int(abs: m));
-            var p = @new<global::go.math.big_package.Int>().Mod(@new<global::go.math.big_package.Int>().Mul(xi, @new<global::go.math.big_package.Int>().Mul(yi, @new<global::go.math.big_package.Int>().ModInverse(@new<global::go.math.big_package.Int>().Lsh(one, (nuint)len(m) * (nuint)_W), mi))), mi);
-            if (@out.cmp(p.abs.norm()) != 0) {
-                t.Errorf("#%d: out in table=0x%s, computed=0x%s", i, @out.utoa(16), p.abs.norm().utoa(16));
-            }
+        // check output in table
+        var xi = Ꮡ(new Int(abs: x));
+        var yi = Ꮡ(new Int(abs: y));
+        var mi = Ꮡ(new Int(abs: m));
+        var p = @new<global::go.math.big_package.Int>().Mod(@new<global::go.math.big_package.Int>().Mul(xi, @new<global::go.math.big_package.Int>().Mul(yi, @new<global::go.math.big_package.Int>().ModInverse(@new<global::go.math.big_package.Int>().Lsh(one, (nuint)len(m) * (nuint)_W), mi))), mi);
+        if (@out.cmp(p.abs.norm()) != 0) {
+            t.Errorf("#%d: out in table=0x%s, computed=0x%s", i, @out.utoa(16), p.abs.norm().utoa(16));
+        }
 
-            // check k0 in table
-            var k = @new<global::go.math.big_package.Int>().Mod(Ꮡ(new Int(abs: m)), _B);
-            k = @new<global::go.math.big_package.Int>().Sub(_B, k);
-            k = @new<global::go.math.big_package.Int>().Mod(k, _B);
-            global::go.math.big_package.Word k0 = (global::go.math.big_package.Word)(nuint)@new<global::go.math.big_package.Int>().ModInverse(k, _B).Uint64();
-            if (k0 != ((global::go.math.big_package.Word)(nuint)test.k0)) {
-                t.Errorf("#%d: k0 in table=%#x, computed=%#x\n", i, test.k0, k0);
-            }
+        // check k0 in table
+        var k = @new<global::go.math.big_package.Int>().Mod(Ꮡ(new Int(abs: m)), _B);
+        k = @new<global::go.math.big_package.Int>().Sub(_B, k);
+        k = @new<global::go.math.big_package.Int>().Mod(k, _B);
+        global::go.math.big_package.Word k0 = (global::go.math.big_package.Word)(nuint)@new<global::go.math.big_package.Int>().ModInverse(k, _B).Uint64();
+        if (k0 != ((global::go.math.big_package.Word)(nuint)test.k0)) {
+            t.Errorf("#%d: k0 in table=%#x, computed=%#x\n", i, test.k0, k0);
+        }
 
-            // check montgomery with correct k0 produces correct output
-            var z = ((global::go.math.big_package.nat)default).montgomery(x, y, m, k0, len(m));
-            z = z.norm();
-            if (z.cmp(@out) != 0) {
-                t.Errorf("#%d: got 0x%s want 0x%s", i, z.utoa(16), @out.utoa(16));
-            }
+        // check montgomery with correct k0 produces correct output
+        var z = ((global::go.math.big_package.nat)default).montgomery(x, y, m, k0, len(m));
+        z = z.norm();
+        if (z.cmp(@out) != 0) {
+            t.Errorf("#%d: got 0x%s want 0x%s", i, z.utoa(16), @out.utoa(16));
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<expTestsᴛ1> expNNTests = [
     new("0", "0", "0", "1"),
@@ -791,35 +765,30 @@ internal static slice<expTestsᴛ1> expNNTests = [
     new("0xffff", "0x300030003000300030003000300030003000302a3000300030003000300030003000300030003000300030003000300030003030623066307f3030783062303430383064303630343036", "0x300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "0xa3f94c08b0b90e87af637cacc9383f7ea032352b8961fc036a52b659b6c9b33491b335ffd74c927f64ddd62cfca0001")
 ];
 
-public static void TestExpNN(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void TestExpNN(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        foreach (var (i, test) in range(expNNTests)) {
-            var x = natFromString(test.x);
-            var y = natFromString(test.y);
-            var @out = natFromString(test.@out);
+    foreach (var (i, test) in range(expNNTests)) {
+        var x = natFromString(test.x);
+        var y = natFromString(test.y);
+        var @out = natFromString(test.@out);
 
-            global::go.math.big_package.nat m = default;
-            if (len(test.m) > 0) {
-                m = natFromString(test.m);
-            }
+        global::go.math.big_package.nat m = default;
+        if (len(test.m) > 0) {
+            m = natFromString(test.m);
+        }
 
-            var z = ((global::go.math.big_package.nat)default).expNN(stk, x, y, m, false);
-            if (z.cmp(@out) != 0) {
-                t.Errorf("#%d got %s want %s", i, z.utoa(10), @out.utoa(10));
-            }
+        var z = ((global::go.math.big_package.nat)default).expNN(stk, x, y, m, false);
+        if (z.cmp(@out) != 0) {
+            t.Errorf("#%d got %s want %s", i, z.utoa(10), @out.utoa(10));
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void FuzzExpMont(ж<testing.F> f) {
-    f.Fuzz((ж<testing.T> t, nuint x1, nuint x2, nuint x3, nuint y1, nuint y2, nuint y3, nuint m1, nuint m2, nuint m3) => {
+    f.Fuzz([GoFunc("FuzzExpMont.func1")] (ж<testing.T> t, nuint x1, nuint x2, nuint x3, nuint y1, nuint y2, nuint y3, nuint m1, nuint m2, nuint m3) => {
         if (m1 == 0 && m2 == 0 && m3 == 0) {
             return;
         }
@@ -834,29 +803,24 @@ public static void FuzzExpMont(ж<testing.F> f) {
     });
 }
 
-public static void BenchmarkExp3Power(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void BenchmarkExp3Power(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        UntypedInt x = 3;
-        foreach (var (_, y) in range(slice<global::go.math.big_package.Word>([
-            0x10, 0x40, 0x100, 0x400, 0x1000, 0x4000, 0x10000, 0x40000, 0x100000, 0x400000
-        ]))) {
-            var stkʗ2 = stk;
-            b.Run(fmt.Sprintf("%#x"u8, y), (ж<testing.B> bΔ1) => {
-                global::go.math.big_package.nat z = default;
-                for (nint i = 0; i < (~bΔ1).N; i++) {
-                    z.expWW(stkʗ2, x, y);
-                }
-            });
-        }
+    UntypedInt x = 3;
+    foreach (var (_, y) in range(slice<global::go.math.big_package.Word>([
+        0x10, 0x40, 0x100, 0x400, 0x1000, 0x4000, 0x10000, 0x40000, 0x100000, 0x400000
+    ]))) {
+        var stkʗ2 = stk;
+        b.Run(fmt.Sprintf("%#x"u8, y), [GoFunc("BenchmarkExp3Power.func1")] (ж<testing.B> bΔ1) => {
+            global::go.math.big_package.nat z = default;
+            for (nint i = 0; i < (~bΔ1).N; i++) {
+                z.expWW(stkʗ2, x, y);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static global::go.math.big_package.nat fibo(nint n) {
     switch (n) {
@@ -1009,7 +973,7 @@ public static void BenchmarkNatSqr(ж<testing.B> b) {
         if (isRaceBuilder && n > 1000) {
             continue;
         }
-        b.Run(fmt.Sprintf("%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%d"u8, n), [GoFunc("BenchmarkNatSqr.func1")] (ж<testing.B> bΔ1) => {
             benchmarkNatSqr(bΔ1, n);
         });
     }
@@ -1035,7 +999,7 @@ internal static slice<subMod2NTestsᴛ1> subMod2NTests = [
 
 public static void TestNatSubMod2N(ж<testing.T> t) {
     foreach (var (_, mode) in range(slice<@string>(["noalias", "aliasX", "aliasY"]))) {
-        t.Run(mode, (ж<testing.T> tΔ1) => {
+        t.Run(mode, [GoFunc("TestNatSubMod2N.func1")] (ж<testing.T> tΔ1) => {
             foreach (var (_, tt) in range(subMod2NTests)) {
                 var x0 = natFromString(tt.x);
                 var y0 = natFromString(tt.y);
@@ -1081,7 +1045,7 @@ public static void BenchmarkNatSetBytes(ж<testing.B> b) {
     foreach (var (_, l) in range(lengths)) {
         var bufʗ1 = buf;
         var nʗ1 = n;
-        b.Run(fmt.Sprint(l), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint(l), [GoFunc("BenchmarkNatSetBytes.func1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 nʗ1.setBytes(bufʗ1.slice(0, l));
             }
@@ -1089,95 +1053,79 @@ public static void BenchmarkNatSetBytes(ж<testing.B> b) {
     }
 }
 
-public static void TestNatDiv(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void TestNatDiv(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        var sizes = slice<nint>([
-            1, 2, 5, 8, 15, 25, 40, 65, 100,
-            200, 500, 800, 1500, 2500, 4000, 6500, 10000
-        ]);
-        foreach (var (_, i) in range(sizes)) {
-            foreach (var (_, j) in range(sizes)) {
-                var a = rndNat1(i);
-                var b = rndNat1(j);
-                // the test requires b >= 2
-                if (len(b) == 1 && b[0] == 1) {
-                    b[0] = 2;
-                }
-                // choose a remainder c < b
-                var c = rndNat1(len(b));
-                if (len(c) == len(b) && c[len(c) - 1] >= b[len(b) - 1]) {
-                    c[len(c) - 1] = 0;
-                    c = c.norm();
-                }
-                // compute x = a*b+c
-                var x = ((global::go.math.big_package.nat)default).mul(stk, a, b);
-                x = x.add(x, c);
+    var sizes = slice<nint>([
+        1, 2, 5, 8, 15, 25, 40, 65, 100,
+        200, 500, 800, 1500, 2500, 4000, 6500, 10000
+    ]);
+    foreach (var (_, i) in range(sizes)) {
+        foreach (var (_, j) in range(sizes)) {
+            var a = rndNat1(i);
+            var b = rndNat1(j);
+            // the test requires b >= 2
+            if (len(b) == 1 && b[0] == 1) {
+                b[0] = 2;
+            }
+            // choose a remainder c < b
+            var c = rndNat1(len(b));
+            if (len(c) == len(b) && c[len(c) - 1] >= b[len(b) - 1]) {
+                c[len(c) - 1] = 0;
+                c = c.norm();
+            }
+            // compute x = a*b+c
+            var x = ((global::go.math.big_package.nat)default).mul(stk, a, b);
+            x = x.add(x, c);
 
-                global::go.math.big_package.nat q = default;
-                global::go.math.big_package.nat r = default;
-                (q, r) = q.div(stk, r, x, b);
-                if (q.cmp(a) != 0) {
-                    t.Fatalf("wrong quotient: got %s; want %s for %s/%s", q.utoa(10), a.utoa(10), x.utoa(10), b.utoa(10));
-                }
-                if (r.cmp(c) != 0) {
-                    t.Fatalf("wrong remainder: got %s; want %s for %s/%s", r.utoa(10), c.utoa(10), x.utoa(10), b.utoa(10));
-                }
+            global::go.math.big_package.nat q = default, r = default;
+            (q, r) = q.div(stk, r, x, b);
+            if (q.cmp(a) != 0) {
+                t.Fatalf("wrong quotient: got %s; want %s for %s/%s", q.utoa(10), a.utoa(10), x.utoa(10), b.utoa(10));
+            }
+            if (r.cmp(c) != 0) {
+                t.Fatalf("wrong remainder: got %s; want %s for %s/%s", r.utoa(10), c.utoa(10), x.utoa(10), b.utoa(10));
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // TestIssue37499 triggers the edge case of divBasic where
 // the inaccurate estimate of the first word's quotient
 // happens at the very beginning of the loop.
-public static void TestIssue37499(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void TestIssue37499(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        // Choose u and v such that v is slightly larger than u >> N.
-        // This tricks divBasic into choosing 1 as the first word
-        // of the quotient. This works in both 32-bit and 64-bit settings.
-        var u = natFromString("0x2b6c385a05be027f5c22005b63c42a1165b79ff510e1706b39f8489c1d28e57bb5ba4ef9fd9387a3e344402c0a453381");
-        var v = natFromString("0x2b6c385a05be027f5c22005b63c42a1165b79ff510e1706c");
+    // Choose u and v such that v is slightly larger than u >> N.
+    // This tricks divBasic into choosing 1 as the first word
+    // of the quotient. This works in both 32-bit and 64-bit settings.
+    var u = natFromString("0x2b6c385a05be027f5c22005b63c42a1165b79ff510e1706b39f8489c1d28e57bb5ba4ef9fd9387a3e344402c0a453381");
+    var v = natFromString("0x2b6c385a05be027f5c22005b63c42a1165b79ff510e1706c");
 
-        var q = ((global::go.math.big_package.nat)default).make(8);
-        q.divBasic(stk, u, v);
-        q = q.norm();
-        @string s = (@string)q.utoa(16); if (s != "fffffffffffffffffffffffffffffffffffffffffffffffb"u8) {
-            t.Fatalf("incorrect quotient: %s", s);
-        }
+    var q = ((global::go.math.big_package.nat)default).make(8);
+    q.divBasic(stk, u, v);
+    q = q.norm();
+    @string s = (@string)q.utoa(16); if (s != "fffffffffffffffffffffffffffffffffffffffffffffffb"u8) {
+        t.Fatalf("incorrect quotient: %s", s);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // TestIssue42552 triggers an edge case of recursive division
 // where the first division loop is never entered, and correcting
 // the remainder takes exactly two iterations in the final loop.
-public static void TestIssue42552(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void TestIssue42552(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        var u = natFromString("0xc23b166884c3869092a520eceedeced2b00847bd256c9cf3b2c5e2227c15bd5e6ee7ef8a2f49236ad0eedf2c8a3b453cf6e0706f64285c526b372c4b1321245519d430540804a50b7ca8b6f1b34a2ec05cdbc24de7599af112d3e3c8db347e8799fe70f16e43c6566ba3aeb169463a3ecc486172deb2d9b80a3699c776e44fef20036bd946f1b4d054dd88a2c1aeb986199b0b2b7e58c42288824b74934d112fe1fc06e06b4d99fe1c5e725946b23210521e209cd507cce90b5f39a523f27e861f9e232aee50c3f585208b4573dcc0b897b6177f2ba20254fd5c50a033e849dee1b3a93bd2dc44ba8ca836cab2c2ae50e50b126284524fa0187af28628ff0face68d87709200329db1392852c8b8963fbe3d05fb1efe19f0ed5ca9fadc2f96f82187c24bb2512b2e85a66333a7e176605695211e1c8e0b9b9e82813e50654964945b1e1e66a90840396c7d10e23e47f364d2d3f660fa54598e18d1ca2ea4fe4f35a40a11f69f201c80b48eaee3e2e9b0eda63decf92bec08a70f731587d4ed0f218d5929285c8b2ccbc497e20db42de73885191fa453350335990184d8df805072f958d5354debda38f5421effaaafd6cb9b721ace74be0892d77679f62a4a126697cd35797f6858193da4ba1770c06aea2e5c59ec04b8ea26749e61b72ecdde403f3bc7e5e546cd799578cc939fa676dfd5e648576d4a06cbadb028adc2c0b461f145b2321f42e5e0f3b4fb898ecd461df07a6f5154067787bf74b5cc5c03704a1ce47494961931f0263b0aac32505102595957531a2de69dd71aac51f8a49902f81f21283dbe8e21e01e5d82517868826f86acf338d935aa6b4d5a25c8d540389b277dd9d64569d68baf0f71bd03dba45b92a7fc052601d1bd011a2fc6790a23f97c6fa5caeea040ab86841f268d39ce4f7caf01069df78bba098e04366492f0c2ac24f1bf16828752765fa523c9a4d42b71109d123e6be8c7b1ab3ccf8ea03404075fe1a9596f1bba1d267f9a7879ceece514818316c9c0583469d2367831fc42b517ea028a28df7c18d783d16ea2436cee2b15d52db68b5dfdee6b4d26f0905f9b030c911a04d078923a4136afea96eed6874462a482917353264cc9bee298f167ac65a6db4e4eda88044b39cc0b33183843eaa946564a00c3a0ab661f2c915e70bf0bb65bfbb6fa2eea20aed16bf2c1a1d00ec55fb4ff2f76b8e462ea70c19efa579c9ee78194b86708fdae66a9ce6e2cf3d366037798cfb50277ba6d2fd4866361022fd788ab7735b40b8b61d55e32243e06719e53992e9ac16c9c4b6e6933635c3c47c8f7e73e17dd54d0dd8aeba5d76de46894e7b3f9d3ec25ad78ee82297ba69905ea0fa094b8667faa2b8885e2187b3da80268aa1164761d7b0d6de206b676777348152b8ae1d4afed753bc63c739a5ca8ce7afb2b241a226bd9e502baba391b5b13f5054f070b65a9cf3a67063bfaa803ba390732cd03888f664023f888741d04d564e0b5674b0a183ace81452001b3fbb4214c77d42ca75376742c471e58f67307726d56a1032bd236610cbcbcd03d0d7a452900136897dc55bb3ce959d10d4e6a10fb635006bd8c41cd9ded2d3dfdd8f2e229590324a7370cb2124210b2330f4c56155caa09a2564932ceded8d92c79664dcdeb87faad7d3da006cc2ea267ee3df41e9677789cc5a8cc3b83add6491561b3047919e0648b1b2e97d7ad6f6c2aa80cab8e9ae10e1f75b1fdd0246151af709d259a6a0ed0b26bd711024965ecad7c41387de45443defce53f66612948694a6032279131c257119ed876a8e805dfb49576ef5c563574115ee87050d92d191bc761ef51d966918e2ef925639400069e3959d8fe19f36136e947ff430bf74e71da0aa5923b00000000");
-        var v = natFromString("0x838332321d443a3d30373d47301d47073847473a383d3030f25b3d3d3e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002e00000000000000000041603038331c3d32f5303441e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e01c0a5459bfc7b9be9fcbb9d2383840464319434707303030f43a32f53034411c0a5459413820878787878787878787878787878787878787878787878787878787878787878787870630303a3a30334036605b923a6101f83638413943413960204337602043323801526040523241846038414143015238604060328452413841413638523c0240384141364036605b923a6101f83638413943413960204334602043323801526040523241846038414143015238604060328452413841413638523c02403841413638433030f25a8b83838383838383838383838383838383837d838383ffffffffffffffff838383838383838383000000000000000000030000007d26e27c7c8b83838383838383838383838383838383837d838383ffffffffffffffff83838383838383838383838383838383838383838383435960f535073030f3343200000000000000011881301938343030fa398383300000002300000000000000000000f11af4600c845252904141364138383c60406032414443095238010241414303364443434132305b595a15434160b042385341ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff47476043410536613603593a6005411c437405fcfcfcfcfcfcfc0000000000005a3b075815054359000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
-        var q = ((global::go.math.big_package.nat)default).make(16);
-        q.div(stk, q, u, v);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var u = natFromString("0xc23b166884c3869092a520eceedeced2b00847bd256c9cf3b2c5e2227c15bd5e6ee7ef8a2f49236ad0eedf2c8a3b453cf6e0706f64285c526b372c4b1321245519d430540804a50b7ca8b6f1b34a2ec05cdbc24de7599af112d3e3c8db347e8799fe70f16e43c6566ba3aeb169463a3ecc486172deb2d9b80a3699c776e44fef20036bd946f1b4d054dd88a2c1aeb986199b0b2b7e58c42288824b74934d112fe1fc06e06b4d99fe1c5e725946b23210521e209cd507cce90b5f39a523f27e861f9e232aee50c3f585208b4573dcc0b897b6177f2ba20254fd5c50a033e849dee1b3a93bd2dc44ba8ca836cab2c2ae50e50b126284524fa0187af28628ff0face68d87709200329db1392852c8b8963fbe3d05fb1efe19f0ed5ca9fadc2f96f82187c24bb2512b2e85a66333a7e176605695211e1c8e0b9b9e82813e50654964945b1e1e66a90840396c7d10e23e47f364d2d3f660fa54598e18d1ca2ea4fe4f35a40a11f69f201c80b48eaee3e2e9b0eda63decf92bec08a70f731587d4ed0f218d5929285c8b2ccbc497e20db42de73885191fa453350335990184d8df805072f958d5354debda38f5421effaaafd6cb9b721ace74be0892d77679f62a4a126697cd35797f6858193da4ba1770c06aea2e5c59ec04b8ea26749e61b72ecdde403f3bc7e5e546cd799578cc939fa676dfd5e648576d4a06cbadb028adc2c0b461f145b2321f42e5e0f3b4fb898ecd461df07a6f5154067787bf74b5cc5c03704a1ce47494961931f0263b0aac32505102595957531a2de69dd71aac51f8a49902f81f21283dbe8e21e01e5d82517868826f86acf338d935aa6b4d5a25c8d540389b277dd9d64569d68baf0f71bd03dba45b92a7fc052601d1bd011a2fc6790a23f97c6fa5caeea040ab86841f268d39ce4f7caf01069df78bba098e04366492f0c2ac24f1bf16828752765fa523c9a4d42b71109d123e6be8c7b1ab3ccf8ea03404075fe1a9596f1bba1d267f9a7879ceece514818316c9c0583469d2367831fc42b517ea028a28df7c18d783d16ea2436cee2b15d52db68b5dfdee6b4d26f0905f9b030c911a04d078923a4136afea96eed6874462a482917353264cc9bee298f167ac65a6db4e4eda88044b39cc0b33183843eaa946564a00c3a0ab661f2c915e70bf0bb65bfbb6fa2eea20aed16bf2c1a1d00ec55fb4ff2f76b8e462ea70c19efa579c9ee78194b86708fdae66a9ce6e2cf3d366037798cfb50277ba6d2fd4866361022fd788ab7735b40b8b61d55e32243e06719e53992e9ac16c9c4b6e6933635c3c47c8f7e73e17dd54d0dd8aeba5d76de46894e7b3f9d3ec25ad78ee82297ba69905ea0fa094b8667faa2b8885e2187b3da80268aa1164761d7b0d6de206b676777348152b8ae1d4afed753bc63c739a5ca8ce7afb2b241a226bd9e502baba391b5b13f5054f070b65a9cf3a67063bfaa803ba390732cd03888f664023f888741d04d564e0b5674b0a183ace81452001b3fbb4214c77d42ca75376742c471e58f67307726d56a1032bd236610cbcbcd03d0d7a452900136897dc55bb3ce959d10d4e6a10fb635006bd8c41cd9ded2d3dfdd8f2e229590324a7370cb2124210b2330f4c56155caa09a2564932ceded8d92c79664dcdeb87faad7d3da006cc2ea267ee3df41e9677789cc5a8cc3b83add6491561b3047919e0648b1b2e97d7ad6f6c2aa80cab8e9ae10e1f75b1fdd0246151af709d259a6a0ed0b26bd711024965ecad7c41387de45443defce53f66612948694a6032279131c257119ed876a8e805dfb49576ef5c563574115ee87050d92d191bc761ef51d966918e2ef925639400069e3959d8fe19f36136e947ff430bf74e71da0aa5923b00000000");
+    var v = natFromString("0x838332321d443a3d30373d47301d47073847473a383d3030f25b3d3d3e00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002e00000000000000000041603038331c3d32f5303441e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e01c0a5459bfc7b9be9fcbb9d2383840464319434707303030f43a32f53034411c0a5459413820878787878787878787878787878787878787878787878787878787878787878787870630303a3a30334036605b923a6101f83638413943413960204337602043323801526040523241846038414143015238604060328452413841413638523c0240384141364036605b923a6101f83638413943413960204334602043323801526040523241846038414143015238604060328452413841413638523c02403841413638433030f25a8b83838383838383838383838383838383837d838383ffffffffffffffff838383838383838383000000000000000000030000007d26e27c7c8b83838383838383838383838383838383837d838383ffffffffffffffff83838383838383838383838383838383838383838383435960f535073030f3343200000000000000011881301938343030fa398383300000002300000000000000000000f11af4600c845252904141364138383c60406032414443095238010241414303364443434132305b595a15434160b042385341ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff47476043410536613603593a6005411c437405fcfcfcfcfcfcfc0000000000005a3b075815054359000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
+    var q = ((global::go.math.big_package.nat)default).make(16);
+    q.div(stk, q, u, v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end big_internal_test_package

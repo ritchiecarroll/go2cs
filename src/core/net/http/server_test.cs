@@ -12,7 +12,6 @@ using time = time_package;
 using global::go.net;
 using io = io_package;
 using static global::go.net.http_package;
-using static http_internal_test_package;
 
 partial class http_internal_test_package {
 
@@ -74,11 +73,7 @@ internal partial struct handler {
     internal nint i;
 }
 
-} partial class http_internal_testᴛhandler {
-
-internal static void ServeHTTP(this handler _Δp0, global::go.net.http_package.ResponseWriter _Δp1, ж<global::go.net.http_package.Request> _Δp2) { }
-
-} partial class http_internal_test_package {
+internal static void ServeHTTP⁔(/*this*/ handler _Δp0, global::go.net.http_package.ResponseWriter _Δp1, ж<global::go.net.http_package.Request> _Δp2) { }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string exampleComˢ => ref exampleComˢᵇ;
@@ -177,7 +172,7 @@ public static void TestRegisterErr(ж<testing.T> t) {
 
         var muxʗ1 = mux;
         var testʗ1 = test;
-        t.Run(fmt.Sprintf("%s:%#v"u8, test.pattern, test.handler), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%s:%#v"u8, test.pattern, test.handler), [GoFunc("TestRegisterErr.func1")] (ж<testing.T> tΔ1) => {
             var err = muxʗ1.registerErr(testʗ1.pattern, testʗ1.handler);
             if (err == nil) {
                 tΔ1.Fatal(gotNilErrorˢ);
@@ -256,51 +251,46 @@ public static void TestEscapedPathsAndPatterns(ж<testing.T> t) {
     ]);
 
     var matchesʗ1 = matches;
-    void run(ж<testing.T> tΔ1, bool test121) {
-        GoFrame ᒐ = default;
-        try {
-            defer((bool u) => {
-                use121 = u;
-            }, use121, ref ᒐ);
-            use121 = test121;
+    [GoFunc("TestEscapedPathsAndPatterns.func1")] void run(ж<testing.T> tΔ1, bool test121) { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestEscapedPathsAndPatterns.func1.1")] (bool u) => {
+            use121 = u;
+        }, use121, ref ᒐ);
+        use121 = test121;
 
-            var mux = NewServeMux();
-            foreach (var (_, m) in range(matchesʗ1)) {
-                mux.HandleFunc(m.pattern, (global::go.net.http_package.ResponseWriter w, ж<global::go.net.http_package.Request> r) => {
-                });
+        var mux = NewServeMux();
+        foreach (var (_, m) in range(matchesʗ1)) {
+            mux.HandleFunc(m.pattern, [GoFunc("TestEscapedPathsAndPatterns.func1.2")] (global::go.net.http_package.ResponseWriter w, ж<global::go.net.http_package.Request> r) => {
+            });
+        }
+
+        foreach (var (_, m) in range(matchesʗ1)) {
+            var paths = m.paths;
+            if (use121) {
+                paths = m.paths121;
             }
-
-            foreach (var (_, m) in range(matchesʗ1)) {
-                var paths = m.paths;
-                if (use121) {
-                    paths = m.paths121;
+            foreach (var (_, p) in range(paths)) {
+                var (u, err) = url.ParseRequestURI(p);
+                if (err != nil) {
+                    tΔ1.Fatal(err);
                 }
-                foreach (var (_, p) in range(paths)) {
-                    var (u, err) = url.ParseRequestURI(p);
-                    if (err != nil) {
-                        tΔ1.Fatal(err);
-                    }
-                    var req = Ꮡ(new Request(
-                        URL: u
-                    ));
-                    var (_, gotPattern) = mux.Handler(req);
-                    @string g = gotPattern;
-                    @string w = m.pattern; if (g != w) {
-                        tΔ1.Errorf("%s: pattern: got %q, want %q", p, g, w);
-                    }
+                var req = Ꮡ(new Request(
+                    URL: u
+                ));
+                var (_, gotPattern) = mux.Handler(req);
+                @string g = gotPattern;
+                @string w = m.pattern; if (g != w) {
+                    tΔ1.Errorf("%s: pattern: got %q, want %q", p, g, w);
                 }
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     var runʗ1 = run;
-    t.Run(latestˢ, (ж<testing.T> tΔ2) => {
+    t.Run(latestˢ, [GoFunc("TestEscapedPathsAndPatterns.func2")] (ж<testing.T> tΔ2) => {
         runʗ1(tΔ2, false);
     });
     var runʗ2 = run;
-    t.Run("1.21", (ж<testing.T> tΔ3) => {
+    t.Run("1.21", [GoFunc("TestEscapedPathsAndPatterns.func3")] (ж<testing.T> tΔ3) => {
         runʗ2(tΔ3, true);
     });
 }
@@ -361,7 +351,7 @@ internal static readonly object impossibleˢ = (@string)"impossible"u8;
 public static void BenchmarkServerMatch(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    var fn = (global::go.net.http_package.ResponseWriter w, ж<global::go.net.http_package.Request> r) => {
+    var fn = [GoFunc("BenchmarkServerMatch.func1")] (global::go.net.http_package.ResponseWriter w, ж<global::go.net.http_package.Request> r) => {
         fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "OK"u8);
     };
     var mux = NewServeMux();

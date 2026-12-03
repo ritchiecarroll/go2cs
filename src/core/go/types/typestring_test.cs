@@ -172,13 +172,13 @@ public static void TestQualifiedTypeString(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        var qualifier = @string (ж<types.Package> pkg) => {
+        var qualifier = [GoFunc("TestQualifiedTypeString.func1")] @string (ж<types.Package> pkg) => {
             if (pkg != testʗ1.@this) {
                 return pkg.Name();
             }
             return ""u8;
         };
-        @string got = TypeString(test.typ, qualifier); if (got != test.want) {
+        @string got = TypeString(test.typ, builtin.NilSafeDelegateConversion<types.Qualifier, Func<ж<types.Package>, @string>>(qualifier)); if (got != test.want) {
             t.Errorf("TypeString(%s, %s) = %s, want %s",
                 test.@this.OrTypedNil(), test.typ, got, test.want);
         }

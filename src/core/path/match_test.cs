@@ -90,7 +90,7 @@ public static void BenchmarkMatch(ж<testing.B> b) {
 
         @string name = fmt.Sprintf("%q %q"u8, tt.pattern, tt.s);
         var ttʗ1 = tt;
-        b.Run(name, (ж<testing.B> bΔ1) => {
+        b.Run(name, [GoFunc("BenchmarkMatch.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             foreach (var _ᴛ1 in range((~bΔ1).N)) {
                 (bSink, errSink) = Match(ttʗ1.pattern, ttʗ1.s);

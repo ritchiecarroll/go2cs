@@ -22,7 +22,7 @@ internal static ж<Δhttp.Request> httptestNewRequest(@string method, @string ta
     return req;
 }
 
-internal static Δhttp.HandlerFunc okHandler = new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+internal static Δhttp.HandlerFunc okHandler = new Δhttp.HandlerFunc([GoFunc("init.func3")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
     w.WriteHeader(Δhttp.StatusOK);
 });
 
@@ -67,7 +67,7 @@ public static void TestCrossOriginProtectionSecFetchSite(ж<testing.T> t) {
 
         var handlerʗ1 = handler;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestCrossOriginProtectionSecFetchSite.func1")] (ж<testing.T> tΔ1) => {
             var req = httptestNewRequest(tcʗ1.method, httpsExampleComˢ);
             if (tcʗ1.secFetchSite != ""u8) {
                 req.Header.Set(secFetchSiteˢ, tcʗ1.secFetchSite);
@@ -118,7 +118,7 @@ public static void TestCrossOriginProtectionTrustedOriginBypass(ж<testing.T> t)
 
         var handlerʗ1 = handler;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestCrossOriginProtectionTrustedOriginBypass.func1")] (ж<testing.T> tΔ1) => {
             var req = httptestNewRequest(postˢ, httpsExampleComˢ);
             req.Header.Set(originˢ, tcʗ1.origin);
             if (tcʗ1.secFetchSite != ""u8) {
@@ -202,7 +202,7 @@ public static void TestCrossOriginProtectionPatternBypass(ж<testing.T> t) {
 
         var handlerʗ1 = handler;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestCrossOriginProtectionPatternBypass.func1")] (ж<testing.T> tΔ1) => {
             var req = httptestNewRequest(postˢ, "https://example.com"u8 + tcʗ1.path);
             req.Header.Set(originˢ, httpsAttackerExampleˢ);
             if (tcʗ1.secFetchSite != ""u8) {
@@ -240,7 +240,7 @@ public static void TestCrossOriginProtectionSetDenyHandler(ж<testing.T> t) {
         t.Errorf("got status %d, want %d", w.Code, (nint)(Δhttp.StatusForbidden));
     }
 
-    var customErrHandler = new Δhttp.HandlerFunc((Δhttp.ResponseWriter wΔ1, ж<Δhttp.Request> r) => {
+    var customErrHandler = new Δhttp.HandlerFunc([GoFunc("TestCrossOriginProtectionSetDenyHandler.func1")] (Δhttp.ResponseWriter wΔ1, ж<Δhttp.Request> r) => {
         wΔ1.WriteHeader(Δhttp.StatusTeapot);
         io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(wΔ1), customErrorˢ);
     });
@@ -309,7 +309,7 @@ public static void TestCrossOriginProtectionAddTrustedOriginErrors(ж<testing.T>
 
         var protectionʗ1 = protection;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestCrossOriginProtectionAddTrustedOriginErrors.func1")] (ж<testing.T> tΔ1) => {
             var err = protectionʗ1.AddTrustedOrigin(tcʗ1.origin);
             if ((err != nil) != tcʗ1.wantErr) {
                 tΔ1.Errorf("AddTrustedOrigin(%q) error = %v, wantErr %v", tcʗ1.origin, err, tcʗ1.wantErr);
@@ -345,19 +345,14 @@ public static partial void TestCrossOriginProtectionAddingBypassesConcurrently(�
     var handlerʗ1 = handler;
     var reqʗ1 = req;
     var startʗ1 = start;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            close(startʗ1);
-            defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
-            foreach (var _ᴛ1 in range(10)) {
-                var wΔ1 = httptest.NewRecorder();
-                handlerʗ1.ServeHTTP(new http_test_package.httptest_ResponseRecorderжResponseWriter(wΔ1), reqʗ1);
-            }
+    goǃ([GoFunc("TestCrossOriginProtectionAddingBypassesConcurrently.func1")] () => { GoFrame ᒐ = default; try {
+        close(startʗ1);
+        defer(ᴛ1 => close(ᴛ1), doneʗ1, ref ᒐ);
+        foreach (var _ᴛ1 in range(10)) {
+            var wΔ1 = httptest.NewRecorder();
+            handlerʗ1.ServeHTTP(new http_test_package.httptest_ResponseRecorderжResponseWriter(wΔ1), reqʗ1);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // Add bypasses while the requests are in flight.
     ᐸꟷ(start);
@@ -382,63 +377,53 @@ internal partial struct TestCrossOriginProtectionServer_tests /*dyn*/ {
     internal nint expectedStatus;
 }
 
-public static void TestCrossOriginProtectionServer(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var protection = Δhttp.NewCrossOriginProtection();
-        protection.AddTrustedOrigin(httpsTrustedExampleˢ);
-        protection.AddInsecureBypassPattern(bypassˢ);
-        var handler = protection.Handler(new http_test_package.http_HandlerFuncᴠHandler(okHandler));
+public static void TestCrossOriginProtectionServer(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var protection = Δhttp.NewCrossOriginProtection();
+    protection.AddTrustedOrigin(httpsTrustedExampleˢ);
+    protection.AddInsecureBypassPattern(bypassˢ);
+    var handler = protection.Handler(new http_test_package.http_HandlerFuncᴠHandler(okHandler));
 
-        var ts = httptest.NewServer(handler);
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
+    var ts = httptest.NewServer(handler);
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
 
-        var tests = slice<TestCrossOriginProtectionServer_tests>([
-            new("cross-site", "POST", ts.URL, "https://attacker.example", "cross-site", Δhttp.StatusForbidden),
-            new("same-origin", "POST", ts.URL, "", "same-origin", Δhttp.StatusOK),
-            new("origin matches host", "POST", ts.URL, ts.URL, "", Δhttp.StatusOK),
-            new("trusted origin", "POST", ts.URL, "https://trusted.example", "", Δhttp.StatusOK),
-            new("untrusted origin", "POST", ts.URL, "https://attacker.example", "", Δhttp.StatusForbidden),
-            new("bypass path", "POST", ts.URL + "/bypass/"u8, "https://attacker.example", "", Δhttp.StatusOK)
-        ]);
+    var tests = slice<TestCrossOriginProtectionServer_tests>([
+        new("cross-site", "POST", ts.URL, "https://attacker.example", "cross-site", Δhttp.StatusForbidden),
+        new("same-origin", "POST", ts.URL, "", "same-origin", Δhttp.StatusOK),
+        new("origin matches host", "POST", ts.URL, ts.URL, "", Δhttp.StatusOK),
+        new("trusted origin", "POST", ts.URL, "https://trusted.example", "", Δhttp.StatusOK),
+        new("untrusted origin", "POST", ts.URL, "https://attacker.example", "", Δhttp.StatusForbidden),
+        new("bypass path", "POST", ts.URL + "/bypass/"u8, "https://attacker.example", "", Δhttp.StatusOK)
+    ]);
 
-        foreach (var (_, vᴛ1) in range(tests)) {
-            ref var tc = ref heap(new TestCrossOriginProtectionServer_tests(), out var Ꮡtc);
-            tc = vᴛ1;
+    foreach (var (_, vᴛ1) in range(tests)) {
+        ref var tc = ref heap(new TestCrossOriginProtectionServer_tests(), out var Ꮡtc);
+        tc = vᴛ1;
 
-            var tcʗ1 = tc;
-            t.Run(tc.name, (ж<testing.T> tΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    var (req, err) = Δhttp.NewRequest(tcʗ1.method, tcʗ1.url, default);
-                    if (err != nil) {
-                        tΔ1.Fatalf("NewRequest: %v", err);
-                    }
-                    if (tcʗ1.origin != ""u8) {
-                        req.Header.Set(originˢ, tcʗ1.origin);
-                    }
-                    if (tcʗ1.secFetchSite != ""u8) {
-                        req.Header.Set(secFetchSiteˢ, tcʗ1.secFetchSite);
-                    }
-                    var client = Ꮡ(new Δhttp.Client());
-                    (var resp, err) = client.Do(req);
-                    if (err != nil) {
-                        tΔ1.Fatalf("Do: %v", err);
-                    }
-                    var respʗ1 = resp;
-                    defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
-                    if (resp.StatusCode != tcʗ1.expectedStatus) {
-                        tΔ1.Errorf("got status %d, want %d", resp.StatusCode, tcʗ1.expectedStatus);
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
+        var tcʗ1 = tc;
+        t.Run(tc.name, [GoFunc("TestCrossOriginProtectionServer.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var (req, err) = Δhttp.NewRequest(tcʗ1.method, tcʗ1.url, default);
+            if (err != nil) {
+                tΔ1.Fatalf("NewRequest: %v", err);
+            }
+            if (tcʗ1.origin != ""u8) {
+                req.Header.Set(originˢ, tcʗ1.origin);
+            }
+            if (tcʗ1.secFetchSite != ""u8) {
+                req.Header.Set(secFetchSiteˢ, tcʗ1.secFetchSite);
+            }
+            var client = Ꮡ(new Δhttp.Client());
+            (var resp, err) = client.Do(req);
+            if (err != nil) {
+                tΔ1.Fatalf("Do: %v", err);
+            }
+            var respʗ1 = resp;
+            defer(ᴛ0 => ᴛ0.Close(), respʗ1.Body, ref ᒐ);
+            if (resp.StatusCode != tcʗ1.expectedStatus) {
+                tΔ1.Errorf("got status %d, want %d", resp.StatusCode, tcʗ1.expectedStatus);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end http_test_package

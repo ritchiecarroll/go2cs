@@ -250,127 +250,117 @@ public static void TestRemoveAllDotDot(ж<Δtesting.T> t) {
 internal static readonly object subdirectoryWasNotˢ = (@string)"subdirectory was not removed"u8;
 
 // Issue #29178.
-public static void TestRemoveReadOnlyDir(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestRemoveReadOnlyDir(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        @string tempDir = t.TempDir();
-        @string subdir = filepath.Join(tempDir, "x");
-        {
-            var err = Mkdir(subdir, 0); if (err != nil) {
-                t.Fatal(err);
-            }
-        }
-
-        // If an error occurs make it more likely that removing the
-        // temporary directory will succeed.
-        defer(Chmod, subdir, (fs.FileMode)511, ref ᒐ);
-
-        {
-            var err = RemoveAll(subdir); if (err != nil) {
-                t.Fatal(err);
-            }
-        }
-
-        {
-            var (_, err) = Stat(subdir); if (err == nil) {
-                t.Error(subdirectoryWasNotˢ);
-            }
+    @string tempDir = t.TempDir();
+    @string subdir = filepath.Join(tempDir, "x");
+    {
+        var err = Mkdir(subdir, 0); if (err != nil) {
+            t.Fatal(err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // If an error occurs make it more likely that removing the
+    // temporary directory will succeed.
+    defer(Chmod, subdir, (fs.FileMode)511, ref ᒐ);
+
+    {
+        var err = RemoveAll(subdir); if (err != nil) {
+            t.Fatal(err);
+        }
+    }
+
+    {
+        var (_, err) = Stat(subdir); if (err == nil) {
+            t.Error(subdirectoryWasNotˢ);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object removeAllSucceededˢ = (@string)"RemoveAll succeeded unexpectedly"u8;
 
 // Issue #29983.
-public static void TestRemoveAllButReadOnlyAndPathError(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testRequiresPermissions(t);
+public static void TestRemoveAllButReadOnlyAndPathError(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    testRequiresPermissions(t);
 
-        t.Parallel();
+    t.Parallel();
 
-        @string tempDir = t.TempDir();
-        var dirs = slice<@string>([
-            "a",
-            "a/x",
-            "a/x/1",
-            "b",
-            "b/y",
-            "b/y/2",
-            "c",
-            "c/z",
-            "c/z/3"
-        ]);
-        var @readonly = slice<@string>([
-            "b"
-        ]);
-        var readonlyʗ1 = @readonly;
-        bool inReadonly(@string d) {
-            foreach (var (_, ro) in range(readonlyʗ1)) {
-                if (d == ro) {
-                    return true;
-                }
-                var (dd, _) = filepath.Split(d);
-                if (filepath.Clean(dd) == ro) {
-                    return true;
-                }
+    @string tempDir = t.TempDir();
+    var dirs = slice<@string>([
+        "a",
+        "a/x",
+        "a/x/1",
+        "b",
+        "b/y",
+        "b/y/2",
+        "c",
+        "c/z",
+        "c/z/3"
+    ]);
+    var @readonly = slice<@string>([
+        "b"
+    ]);
+    var readonlyʗ1 = @readonly;
+    [GoFunc("TestRemoveAllButReadOnlyAndPathError.func1")] bool inReadonly(@string d) {
+        foreach (var (_, ro) in range(readonlyʗ1)) {
+            if (d == ro) {
+                return true;
             }
-            return false;
-        }
-
-        foreach (var (_, dir) in range(dirs)) {
-            var errΔ1 = Mkdir(filepath.Join(tempDir, dir), 511); if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
+            var (dd, _) = filepath.Split(d);
+            if (filepath.Clean(dd) == ro) {
+                return true;
             }
         }
-        foreach (var (_, dir) in range(@readonly)) {
-            @string d = filepath.Join(tempDir, dir);
-            var errΔ2 = Chmod(d, 365); if (errΔ2 != nil) {
-                t.Fatal(errΔ2);
-            }
+        return false;
+    }
 
-            // Defer changing the mode back so that the deferred
-            // RemoveAll(tempDir) can succeed.
-            defer(Chmod, d, (fs.FileMode)511, ref ᒐ);
+    foreach (var (_, dir) in range(dirs)) {
+        var errΔ1 = Mkdir(filepath.Join(tempDir, dir), 511); if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
+    }
+    foreach (var (_, dir) in range(@readonly)) {
+        @string d = filepath.Join(tempDir, dir);
+        var errΔ2 = Chmod(d, 365); if (errΔ2 != nil) {
+            t.Fatal(errΔ2);
         }
 
-        var err = RemoveAll(tempDir);
-        if (err == nil) {
-            t.Fatal(removeAllSucceededˢ);
-        }
+        // Defer changing the mode back so that the deferred
+        // RemoveAll(tempDir) can succeed.
+        defer(Chmod, d, (fs.FileMode)511, ref ᒐ);
+    }
 
-        // The error should be of type *PathError.
-        // see issue 30491 for details.
-        var (pathErr, ok) = err._<ж<fs.PathError>>(ᐧ); if (ok) {
-            @string want = filepath.Join(tempDir, "b", "y");
-            if (pathErr.Path != want) {
-                t.Errorf("RemoveAll(%q): err.Path=%q, want %q", tempDir, pathErr.Path, want);
+    var err = RemoveAll(tempDir);
+    if (err == nil) {
+        t.Fatal(removeAllSucceededˢ);
+    }
+
+    // The error should be of type *PathError.
+    // see issue 30491 for details.
+    var (pathErr, ok) = err._<ж<fs.PathError>>(ᐧ); if (ok) {
+        @string want = filepath.Join(tempDir, "b", "y");
+        if (pathErr.Path != want) {
+            t.Errorf("RemoveAll(%q): err.Path=%q, want %q", tempDir, pathErr.Path, want);
+        }
+    } else {
+        t.Errorf("RemoveAll(%q): error has type %T, want *fs.PathError", tempDir, err);
+    }
+
+    foreach (var (_, dir) in range(dirs)) {
+        var (_, errΔ3) = Stat(filepath.Join(tempDir, dir));
+        if (inReadonly(dir)) {
+            if (errΔ3 != nil) {
+                t.Errorf("file %q was deleted but should still exist", dir);
             }
         } else {
-            t.Errorf("RemoveAll(%q): error has type %T, want *fs.PathError", tempDir, err);
-        }
-
-        foreach (var (_, dir) in range(dirs)) {
-            var (_, errΔ3) = Stat(filepath.Join(tempDir, dir));
-            if (inReadonly(dir)) {
-                if (errΔ3 != nil) {
-                    t.Errorf("file %q was deleted but should still exist", dir);
-                }
-            } else {
-                if (errΔ3 == nil) {
-                    t.Errorf("file %q still exists but should have been deleted", dir);
-                }
+            if (errΔ3 == nil) {
+                t.Errorf("file %q still exists but should have been deleted", dir);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestRemoveUnreadableDir(ж<Δtesting.T> t) {
     var exprᴛ1 = Δruntime.GOOS;
@@ -409,72 +399,67 @@ public static void TestRemoveUnreadableDir(ж<Δtesting.T> t) {
 internal static readonly object removeAllReadOnlyˢ = (@string)"RemoveAll(<read-only directory>) = nil; want error"u8;
 
 // Issue 29921
-public static void TestRemoveAllWithMoreErrorThanReqSize(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δtesting.Short()) {
-            t.Skip(skippingInShortModeˢ);
+public static void TestRemoveAllWithMoreErrorThanReqSize(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    if (Δtesting.Short()) {
+        t.Skip(skippingInShortModeˢ);
+    }
+    t.Parallel();
+
+    @string tmpDir = t.TempDir();
+    @string path = filepath.Join(tmpDir, "_TestRemoveAllWithMoreErrorThanReqSize_");
+
+    // Make directory with 1025 read-only files.
+    var errΔ1 = MkdirAll(path, 511); if (errΔ1 != nil) {
+        t.Fatalf("MkdirAll %q: %s", path, errΔ1);
+    }
+    for (nint i = 0; i < 1025; i++) {
+        @string fpath = filepath.Join(path, fmt.Sprintf("file%d"u8, i));
+        var (fd, errΔ2) = Create(fpath);
+        if (errΔ2 != nil) {
+            t.Fatalf("create %q: %s", fpath, errΔ2);
         }
-        t.Parallel();
+        fd.Close();
+    }
 
-        @string tmpDir = t.TempDir();
-        @string path = filepath.Join(tmpDir, "_TestRemoveAllWithMoreErrorThanReqSize_");
+    // Make the parent directory read-only. On some platforms, this is what
+    // prevents Remove from removing the files within that directory.
+    var errΔ3 = Chmod(path, 365); if (errΔ3 != nil) {
+        t.Fatal(errΔ3);
+    }
+    defer(Chmod, path, (fs.FileMode)493, ref ᒐ);
 
-        // Make directory with 1025 read-only files.
-        var errΔ1 = MkdirAll(path, 511); if (errΔ1 != nil) {
-            t.Fatalf("MkdirAll %q: %s", path, errΔ1);
-        }
-        for (nint i = 0; i < 1025; i++) {
-            @string fpath = filepath.Join(path, fmt.Sprintf("file%d"u8, i));
-            var (fd, errΔ2) = Create(fpath);
-            if (errΔ2 != nil) {
-                t.Fatalf("create %q: %s", fpath, errΔ2);
-            }
-            fd.Close();
-        }
+    // This call should not hang, even on a platform that disallows file deletion
+    // from read-only directories.
+    var err = RemoveAll(path);
 
-        // Make the parent directory read-only. On some platforms, this is what
-        // prevents Remove from removing the files within that directory.
-        var errΔ3 = Chmod(path, 365); if (errΔ3 != nil) {
-            t.Fatal(errΔ3);
-        }
-        defer(Chmod, path, (fs.FileMode)493, ref ᒐ);
-
-        // This call should not hang, even on a platform that disallows file deletion
-        // from read-only directories.
-        var err = RemoveAll(path);
-
-        if (Getuid() == 0) {
-            // On many platforms, root can remove files from read-only directories.
+    if (Getuid() == 0) {
+        // On many platforms, root can remove files from read-only directories.
+        return;
+    }
+    if (err == nil) {
+        if (Δruntime.GOOS == "windows"u8 || Δruntime.GOOS == "wasip1"u8) {
+            // Marking a directory as read-only in Windows does not prevent the RemoveAll
+            // from creating or removing files within it.
+            //
+            // For wasip1, there is no support for file permissions so we cannot prevent
+            // RemoveAll from removing the files.
             return;
         }
-        if (err == nil) {
-            if (Δruntime.GOOS == "windows"u8 || Δruntime.GOOS == "wasip1"u8) {
-                // Marking a directory as read-only in Windows does not prevent the RemoveAll
-                // from creating or removing files within it.
-                //
-                // For wasip1, there is no support for file permissions so we cannot prevent
-                // RemoveAll from removing the files.
-                return;
-            }
-            t.Fatal(removeAllReadOnlyˢ);
-        }
-
-        (var dir, err) = Open(path);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var dirʗ1 = dir;
-        defer(() => dirʗ1.Close(), ref ᒐ);
-
-        var (names, _) = dir.Readdirnames(1025);
-        if (len(names) < 1025) {
-            t.Fatalf("RemoveAll(<read-only directory>) unexpectedly removed %d read-only files from that directory", 1025 - len(names));
-        }
+        t.Fatal(removeAllReadOnlyˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    (var dir, err) = Open(path);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var dirʗ1 = dir;
+    defer(() => dirʗ1.Close(), ref ᒐ);
+
+    var (names, _) = dir.Readdirnames(1025);
+    if (len(names) < 1025) {
+        t.Fatalf("RemoveAll(<read-only directory>) unexpectedly removed %d read-only files from that directory", 1025 - len(names));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string binStraceˢ => ref binStraceˢᵇ;
@@ -578,31 +563,26 @@ public static void TestRemoveAllTrailingSlash(ж<Δtesting.T> t) {
     }
 }
 
-public static void TestRemoveAllSymlinkRemovalFailure(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testRequiresPermissions(t);
-        @string dir = makefs(t, [
-            "parent/",
-            "parent/link => target"
-        ]);
-        var errΔ1 = Chmod(dir + "/parent"u8, 365); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        defer(() => {
-            Chmod(dir + "/parent"u8, 493);
-        }, ref ᒐ);
-
-        var err = RemoveAll(dir + "/parent/link"u8);
-        if (!errors.Is(err, ErrPermission)) {
-            t.Fatalf("RemoveAll = %v; want ErrPermission", err);
-        }
-        // Issue #78490: RemoveAll leaked errSymlink, which panics when printed.
-        _ = err.Error();
+public static void TestRemoveAllSymlinkRemovalFailure(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    testRequiresPermissions(t);
+    @string dir = makefs(t, [
+        "parent/",
+        "parent/link => target"
+    ]);
+    var errΔ1 = Chmod(dir + "/parent"u8, 365); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("TestRemoveAllSymlinkRemovalFailure.func1")] () => {
+        Chmod(dir + "/parent"u8, 493);
+    }, ref ᒐ);
+
+    var err = RemoveAll(dir + "/parent/link"u8);
+    if (!errors.Is(err, ErrPermission)) {
+        t.Fatalf("RemoveAll = %v; want ErrPermission", err);
+    }
+    // Issue #78490: RemoveAll leaked errSymlink, which panics when printed.
+    _ = err.Error();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingTestRunningAsˢ = (@string)"skipping test: running as root (which ignores file permissions)"u8;

@@ -20,7 +20,7 @@ using @internal;
 using go.os;
 using iter = iter_package;
 using static go.net_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class net_internal_test_package {
 
@@ -51,162 +51,147 @@ private static readonly @string abcˢᵇ = "abc"u8;
 // TestAcceptIgnoreSomeErrors tests that windows TCPListener.AcceptTCP
 // handles broken connections. It verifies that broken connections do
 // not affect future connections.
-public static partial void TestAcceptIgnoreSomeErrors(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        (@string, error) recv(global::go.net_package.Listener lnΔ1, bool ignoreSomeReadErrors) {
-            GoFrame ᒐ = default;
-            try {
-                var (c, errΔ1) = lnΔ1.Accept();
-                if (errΔ1 != nil) {
-                    // Display windows errno in error message.
-                    var (errnoΔ1, okΔ1) = toErrno(errΔ1);
-                    if (!okΔ1) {
-                        return ("", errΔ1);
-                    }
-                    return ("", fmt.Errorf("%v (windows errno=%d)"u8, errΔ1, errnoΔ1));
-                }
-                var cʗ1 = c;
-                defer(() => cʗ1.Close(), ref ᒐ);
-
-                var b = new slice<byte>(100);
-                (var n, errΔ1) = c.Read(b);
-                if (errΔ1 == nil || AreEqual(errΔ1, Δio.EOF)) {
-                    return ((@string)(b.slice(0, n)), default);
-                }
-                var (errno, ok) = toErrno(errΔ1);
-                if (ok && ignoreSomeReadErrors && (errno == syscall.ERROR_NETNAME_DELETED || errno == syscall.WSAECONNRESET)) {
-                    return ("", default);
-                }
+public static partial void TestAcceptIgnoreSomeErrors(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    [GoFunc("TestAcceptIgnoreSomeErrors.func1")] (@string, error) recv(global::go.net_package.Listener lnΔ1, bool ignoreSomeReadErrors) { GoFrame ᒐ = default; try {
+        var (c, errΔ1) = lnΔ1.Accept();
+        if (errΔ1 != nil) {
+            // Display windows errno in error message.
+            var (errnoΔ1, okΔ1) = toErrno(errΔ1);
+            if (!okΔ1) {
                 return ("", errΔ1);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
+            return ("", fmt.Errorf("%v (windows errno=%d)"u8, errΔ1, errnoΔ1));
         }
+        var cʗ1 = c;
+        defer(() => cʗ1.Close(), ref ᒐ);
 
-        error send(@string addr, @string data) {
-            GoFrame ᒐ = default;
-            try {
-                var (c, errΔ2) = Dial(tcpˢ, addr);
-                if (errΔ2 != nil) {
-                    return errΔ2;
-                }
-                var cʗ2 = c;
-                defer(() => cʗ2.Close(), ref ᒐ);
-
-                var b = slice<byte>(data);
-                (var n, errΔ2) = c.Write(b);
-                if (errΔ2 != nil) {
-                    return errΔ2;
-                }
-                if (n != len(b)) {
-                    return fmt.Errorf(@"Only %d chars of string ""%s"" sent"u8, n, data);
-                }
-                return default;
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-            finally { ᒐ.Run(); }
+        var b = new slice<byte>(100);
+        (var n, errΔ1) = c.Read(b);
+        if (errΔ1 == nil || AreEqual(errΔ1, Δio.EOF)) {
+            return ((@string)(b.slice(0, n)), default);
         }
-
-        @string envaddr = Δos.Getenv(gotestDialAddrˢ); if (envaddr != ""u8) {
-            // In child process.
-            var (c, errΔ3) = Dial(tcpˢ, envaddr);
-            if (errΔ3 != nil) {
-                t.Fatal(errΔ3);
-            }
-            fmt.Printf("sleeping\n"u8);
-            time.Sleep(time.Minute); // process will be killed here
-            c.Close();
+        var (errno, ok) = toErrno(errΔ1);
+        if (ok && ignoreSomeReadErrors && (errno == syscall.ERROR_NETNAME_DELETED || errno == syscall.WSAECONNRESET)) {
+            return ("", default);
         }
+        return ("", errΔ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-        var (ln, err) = Listen(tcpˢ, "127.0.0.1:0");
-        if (err != nil) {
-            t.Fatal(err);
+    [GoFunc("TestAcceptIgnoreSomeErrors.func2")] error send(@string addr, @string data) { GoFrame ᒐ = default; try {
+        var (c, errΔ2) = Dial(tcpˢ, addr);
+        if (errΔ2 != nil) {
+            return errΔ2;
         }
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+        var cʗ2 = c;
+        defer(() => cʗ2.Close(), ref ᒐ);
 
-        // Start child process that connects to our listener.
-        var cmd = exec.Command(testenv.Executable(new net_test_package.testing_TжTB(t)), testRunˢ);
-        cmd.Env = append(Δos.Environ(), "GOTEST_DIAL_ADDR="u8 + ln.Addr().String());
-        (var stdout, err) = cmd.StdoutPipe();
-        if (err != nil) {
-            t.Fatalf("cmd.StdoutPipe failed: %v", err);
+        var b = slice<byte>(data);
+        (var n, errΔ2) = c.Write(b);
+        if (errΔ2 != nil) {
+            return errΔ2;
         }
-        err = cmd.Start();
-        if (err != nil) {
-            t.Fatalf("cmd.Start failed: %v\n", err);
+        if (n != len(b)) {
+            return fmt.Errorf(@"Only %d chars of string ""%s"" sent"u8, n, data);
         }
-        var outReader = bufio.NewReader(stdout);
-        for (;;) {
-            var (sΔ1, errΔ4) = outReader.ReadString((byte)'\n');
-            if (errΔ4 != nil) {
-                t.Fatalf("reading stdout failed: %v", errΔ4);
-            }
-            if (sΔ1 == "sleeping\n"u8) {
-                break;
-            }
-        }
-        var cmdʗ1 = cmd;
-        defer(() => cmdʗ1.Wait(), ref ᒐ); // ignore error - we know it is getting killed
+        return default;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-        time.Duration alittle = /* 100 * time.Millisecond */ 100000000;
-        time.Sleep(alittle);
-        cmd.Process.Kill(); // the only way to trigger the errors
-        time.Sleep(alittle);
-
-        // Send second connection data (with delay in a separate goroutine).
-        var result = new channel<error>(0);
-        var lnʗ2 = ln;
-        var resultʗ1 = result;
-        var sendʗ1 = send;
-        goǃ(() => {
-            time.Sleep(alittle);
-            var errΔ5 = sendʗ1(lnʗ2.Addr().String(), abcˢ);
-            if (errΔ5 != nil) {
-                resultʗ1.ᐸꟷ(errΔ5);
-            }
-            resultʗ1.ᐸꟷ(default);
-        });
-        var resultʗ2 = result;
-        defer(() => {
-            var errΔ6 = ᐸꟷ(resultʗ2);
-            if (errΔ6 != nil) {
-                t.Fatalf("send failed: %v", errΔ6);
-            }
-        }, ref ᒐ);
-
-        // Receive first or second connection.
-        (var s, err) = recv(ln, true);
-        if (err != nil) {
-            t.Fatalf("recv failed: %v", err);
+    @string envaddr = Δos.Getenv(gotestDialAddrˢ); if (envaddr != ""u8) {
+        // In child process.
+        var (c, errΔ3) = Dial(tcpˢ, envaddr);
+        if (errΔ3 != nil) {
+            t.Fatal(errΔ3);
         }
-        switch (ᐧ) {
-        case {} when s == ""u8: {
-            // First connection data is received, let's get second connection data.
+        fmt.Printf("sleeping\n"u8);
+        time.Sleep(time.Minute); // process will be killed here
+        c.Close();
+    }
+
+    var (ln, err) = Listen(tcpˢ, "127.0.0.1:0");
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    // Start child process that connects to our listener.
+    var cmd = exec.Command(testenv.Executable(new net_test_package.testing_TжTB(t)), testRunˢ);
+    cmd.Env = append(Δos.Environ(), "GOTEST_DIAL_ADDR="u8 + ln.Addr().String());
+    (var stdout, err) = cmd.StdoutPipe();
+    if (err != nil) {
+        t.Fatalf("cmd.StdoutPipe failed: %v", err);
+    }
+    err = cmd.Start();
+    if (err != nil) {
+        t.Fatalf("cmd.Start failed: %v\n", err);
+    }
+    var outReader = bufio.NewReader(stdout);
+    for (;;) {
+        var (sΔ1, errΔ4) = outReader.ReadString((byte)'\n');
+        if (errΔ4 != nil) {
+            t.Fatalf("reading stdout failed: %v", errΔ4);
+        }
+        if (sΔ1 == "sleeping\n"u8) {
             break;
-        }
-        case {} when s == "abc"u8: {
-            // First connection is lost forever, but that is ok.
-            return;
-        }
-        default: {
-            t.Fatalf(@"""%s"" received from recv, but """" or ""abc"" expected", s);
-            break;
-        }}
-
-        // Get second connection data.
-        (s, err) = recv(ln, false);
-        if (err != nil) {
-            t.Fatalf("recv failed: %v", err);
-        }
-        if (s != "abc"u8) {
-            t.Fatalf(@"""%s"" received from recv, but ""abc"" expected", s);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var cmdʗ1 = cmd;
+    defer(() => cmdʗ1.Wait(), ref ᒐ); // ignore error - we know it is getting killed
+
+    time.Duration alittle = /* 100 * time.Millisecond */ 100000000;
+    time.Sleep(alittle);
+    cmd.Process.Kill(); // the only way to trigger the errors
+    time.Sleep(alittle);
+
+    // Send second connection data (with delay in a separate goroutine).
+    var result = new channel<error>(0);
+    var lnʗ2 = ln;
+    var resultʗ1 = result;
+    var sendʗ1 = send;
+    goǃ([GoFunc("TestAcceptIgnoreSomeErrors.func3")] () => {
+        time.Sleep(alittle);
+        var errΔ5 = sendʗ1(lnʗ2.Addr().String(), abcˢ);
+        if (errΔ5 != nil) {
+            resultʗ1.ᐸꟷ(errΔ5);
+        }
+        resultʗ1.ᐸꟷ(default);
+    });
+    var resultʗ2 = result;
+    defer([GoFunc("TestAcceptIgnoreSomeErrors.func4")] () => {
+        var errΔ6 = ᐸꟷ(resultʗ2);
+        if (errΔ6 != nil) {
+            t.Fatalf("send failed: %v", errΔ6);
+        }
+    }, ref ᒐ);
+
+    // Receive first or second connection.
+    (var s, err) = recv(ln, true);
+    if (err != nil) {
+        t.Fatalf("recv failed: %v", err);
+    }
+    switch (ᐧ) {
+    case {} when s == ""u8: {
+        // First connection data is received, let's get second connection data.
+        break;
+    }
+    case {} when s == "abc"u8: {
+        // First connection is lost forever, but that is ok.
+        return;
+    }
+    default: {
+        t.Fatalf(@"""%s"" received from recv, but """" or ""abc"" expected", s);
+        break;
+    }}
+
+    // Get second connection data.
+    (s, err) = recv(ln, false);
+    if (err != nil) {
+        t.Fatalf("recv failed: %v", err);
+    }
+    if (s != "abc"u8) {
+        t.Fatalf(@"""%s"" received from recv, but ""abc"" expected", s);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string netcmdˢ => ref netcmdˢᵇ;
@@ -216,48 +201,45 @@ private static readonly @string powershellˢᵇ = "powershell"u8;
 internal static ref readonly @string commandˢ => ref commandˢᵇ;
 private static readonly @string commandˢᵇ = "-Command"u8;
 
-internal static (slice<byte>, error) runCmd(params ꓸꓸꓸstring argsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var args = argsʗp.slice();
+internal static (slice<byte>, error) runCmd(params ꓸꓸꓸstring argsʗp) { GoFrame ᒐ = default; try {
+    var args = argsʗp.slice();
 
-        slice<byte> removeUTF8BOM(slice<byte> b) {
-            if (len(b) >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) {
-                return b[3..];
-            }
-            return b;
+    [GoFunc("runCmd.func1")] slice<byte> removeUTF8BOM(slice<byte> b) {
+        if (len(b) >= 3 && b[0] == 0xEF && b[1] == 0xBB && b[2] == 0xBF) {
+            return b[3..];
         }
-        var (f, err) = Δos.CreateTemp(""u8, netcmdˢ);
-        if (err != nil) {
-            return (default, err);
-        }
-        f.Close();
-        defer(Δos.Remove, f.Name(), ref ᒐ);
-        @string cmd = fmt.Sprintf(@"%s | Out-File ""%s"" -encoding UTF8"u8, strings.Join(args, " "), f.Name());
-        (var @out, err) = exec.Command(powershellˢ, commandˢ, cmd).CombinedOutput();
-        if (err != nil) {
-            if (len(@out) != 0) {
-                return (default, fmt.Errorf("%s failed: %v: %q"u8, args[0], err, (@string)removeUTF8BOM(@out)));
-            }
-            error err2 = default;
-            (@out, err2) = Δos.ReadFile(f.Name());
-            if (err2 != nil) {
-                return (default, err2);
-            }
-            if (len(@out) != 0) {
-                return (default, fmt.Errorf("%s failed: %v: %q"u8, args[0], err, (@string)removeUTF8BOM(@out)));
-            }
-            return (default, fmt.Errorf("%s failed: %v"u8, args[0], err));
-        }
-        (@out, err) = Δos.ReadFile(f.Name());
-        if (err != nil) {
-            return (default, err);
-        }
-        return (removeUTF8BOM(@out), default);
+        return b;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var (f, err) = Δos.CreateTemp(""u8, netcmdˢ);
+    if (err != nil) {
+        return (default, err);
+    }
+    f.Close();
+    defer(Δos.Remove, f.Name(), ref ᒐ);
+    @string cmd = fmt.Sprintf(@"%s | Out-File ""%s"" -encoding UTF8"u8, strings.Join(args, " "), f.Name());
+    (var @out, err) = exec.Command(powershellˢ, commandˢ, cmd).CombinedOutput();
+    if (err != nil) {
+        if (len(@out) != 0) {
+            var evalᴛ1 = removeUTF8BOM(@out);
+            return (default, fmt.Errorf("%s failed: %v: %q"u8, args[0], err, (@string)evalᴛ1));
+        }
+        error err2 = default;
+        (@out, err2) = Δos.ReadFile(f.Name());
+        if (err2 != nil) {
+            return (default, err2);
+        }
+        if (len(@out) != 0) {
+            var evalᴛ2 = removeUTF8BOM(@out);
+            return (default, fmt.Errorf("%s failed: %v: %q"u8, args[0], err, (@string)evalᴛ2));
+        }
+        return (default, fmt.Errorf("%s failed: %v"u8, args[0], err));
+    }
+    (@out, err) = Δos.ReadFile(f.Name());
+    if (err != nil) {
+        return (default, err);
+    }
+    return (removeUTF8BOM(@out), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string netshˢ => ref netshˢᵇ;
@@ -294,6 +276,7 @@ internal static ref readonly @string levelVerboseˢ => ref levelVerboseˢᵇ;
 private static readonly @string levelVerboseˢᵇ = "level=verbose"u8;
 
 internal static error netshInterfaceIPShowInterface(@string ipver, map<@string, bool> ifaces) {
+    ref var retᴛ1 = ref heap<error>(out var Ꮡretᴛ1);
     var (@out, err) = runCmd(netshˢ, interfaceˢ, ipver, showˢ, interfaceˢ, levelVerboseˢ);
     if (err != nil) {
         return err;
@@ -308,12 +291,18 @@ internal static error netshInterfaceIPShowInterface(@string ipver, map<@string, 
     //Metric                             : 10
     //...
     @string name = default;
-    foreach (var line in range<slice<byte>>(bytes.SplitSeq(@out, [(byte)'\r', (byte)'\n']).Invoke)) {
+    // for line := range bytes.SplitSeq(out, []byte{…})
+    var seqᴛ1 = bytes.SplitSeq(@out, [(byte)'\r', (byte)'\n']);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    nint nextᴛ1 = default;
+    var ifacesʗ1 = ifaces;
+    seqᴛ1([GoFunc("netshInterfaceIPShowInterface-range1")] (slice<byte> line) => {
+        rangeᴛ1.Enter();
         if (bytes.HasPrefix(line, slice<byte>("Interface "u8)) && bytes.HasSuffix(line, slice<byte>(" Parameters"u8))) {
             var f = line[(int)(len("Interface "))..];
             f = f.slice(0, len(f) - len(" Parameters"));
             name = (@string)f;
-            continue;
+            return rangeᴛ1.Continue();
         }
         bool isup = default;
         var exprᴛ1 = ((sstring)line);
@@ -327,16 +316,22 @@ internal static error netshInterfaceIPShowInterface(@string ipver, map<@string, 
             break;
         }
         default: {
-            continue;
-            break;
+            return rangeᴛ1.Continue();
         }}
         if (name != ""u8) {
-            var (v, ok) = ifaces[name, ꟷ]; if (ok && v != isup) {
-                return fmt.Errorf("%s:%s isup=%v: ipv4 and ipv6 report different interface state"u8, ipver, name, isup);
+            var (v, ok) = ifacesʗ1[name, ꟷ]; if (ok && v != isup) {
+                Ꮡretᴛ1.ValueSlot = fmt.Errorf("%s:%s isup=%v: ipv4 and ipv6 report different interface state"u8, ipver, name, isup);
+                nextᴛ1 = -1;
+                return rangeᴛ1.Break();
             }
-            ifaces[name] = isup;
+            ifacesʗ1[name] = isup;
             name = ""u8;
         }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
+    if (nextᴛ1 == -1) {
+        return retᴛ1;
     }
     return default;
 }
@@ -350,7 +345,7 @@ private static readonly @string ipv4ˢᵇ = "ipv4"u8;
 public static void TestInterfacesWithNetsh(ж<testing.T> t) {
     checkNetsh(t);
 
-    @string toString(@string name, bool isup) {
+    [GoFunc("TestInterfacesWithNetsh.func1")] @string toString(@string name, bool isup) {
         if (isup) {
             return name + ":up"u8;
         }
@@ -406,23 +401,26 @@ internal static slice<@string> netshInterfaceIPv4ShowAddress(@string name, slice
     //    Subnet Prefix:                        127.0.0.0/8 (mask 255.0.0.0)
     //    InterfaceMetric:                      50
     //
-    var addrs = new slice<@string>(0);
-    @string addr = default;
-    @string subnetprefix = default;
+    ref var addrs = ref heap<slice<@string>>(new slice<@string>(0), out var Ꮡaddrs);
+    @string addr = default, subnetprefix = default;
     bool processingOurInterface = default;
-    foreach (var line in range<slice<byte>>(bytes.SplitSeq(netshOutput, [(byte)'\r', (byte)'\n']).Invoke)) {
+    // for line := range bytes.SplitSeq(netshOutput, []byte{…})
+    var seqᴛ1 = bytes.SplitSeq(netshOutput, [(byte)'\r', (byte)'\n']);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("netshInterfaceIPv4ShowAddress-range1")] (slice<byte> line) => {
+        rangeᴛ1.Enter();
         if (!processingOurInterface) {
             if (!bytes.HasPrefix(line, slice<byte>("Configuration for interface"u8))) {
-                continue;
+                return rangeᴛ1.Continue();
             }
             if (!bytes.Contains(line, slice<byte>(@"""" + name + @""""))) {
-                continue;
+                return rangeᴛ1.Continue();
             }
             processingOurInterface = true;
-            continue;
+            return rangeᴛ1.Continue();
         }
         if (len(line) == 0) {
-            break;
+            return rangeᴛ1.Break();
         }
         if (bytes.Contains(line, slice<byte>("Subnet Prefix:"u8))) {
             var f = bytes.Split(line, [(byte)':']);
@@ -433,7 +431,7 @@ internal static slice<@string> netshInterfaceIPv4ShowAddress(@string name, slice
                     if (len(f) == 2) {
                         subnetprefix = (@string)bytes.TrimSpace(f[1]);
                         if (addr != ""u8 && subnetprefix != ""u8) {
-                            addrs = append(addrs, addr + "/"u8 + subnetprefix);
+                            Ꮡaddrs.ValueSlot = append(Ꮡaddrs.ValueSlot, addr + "/"u8 + subnetprefix);
                         }
                     }
                 }
@@ -446,7 +444,9 @@ internal static slice<@string> netshInterfaceIPv4ShowAddress(@string name, slice
                 addr = (@string)bytes.TrimSpace(f[1]);
             }
         }
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return addrs;
 }
 
@@ -480,29 +480,33 @@ internal static slice<@string> netshInterfaceIPv6ShowAddress(@string name, slice
 
     // TODO: need to test ipv6 netmask too, but netsh does not outputs it
     @string addr = default;
-    var addrs = new slice<@string>(0);
-    foreach (var line in range<slice<byte>>(bytes.SplitSeq(netshOutput, [(byte)'\r', (byte)'\n']).Invoke)) {
+    ref var addrs = ref heap<slice<@string>>(new slice<@string>(0), out var Ꮡaddrs);
+    // for line := range bytes.SplitSeq(netshOutput, []byte{…})
+    var seqᴛ1 = bytes.SplitSeq(netshOutput, [(byte)'\r', (byte)'\n']);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    seqᴛ1([GoFunc("netshInterfaceIPv6ShowAddress-range1")] (slice<byte> line) => {
+        rangeᴛ1.Enter();
         if (addr != ""u8) {
             if (len(line) == 0) {
                 addr = ""u8;
-                continue;
+                return rangeᴛ1.Continue();
             }
             if (((@string)line) != "Interface Luid     : "u8 + name) {
-                continue;
+                return rangeᴛ1.Continue();
             }
-            addrs = append(addrs, addr);
+            Ꮡaddrs.ValueSlot = append(Ꮡaddrs.ValueSlot, addr);
             addr = ""u8;
-            continue;
+            return rangeᴛ1.Continue();
         }
         if (!bytes.HasPrefix(line, slice<byte>("Address"u8))) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         if (!bytes.HasSuffix(line, slice<byte>("Parameters"u8))) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         var f = bytes.Split(line, [(byte)' ']);
         if (len(f) != 3) {
-            continue;
+            return rangeᴛ1.Continue();
         }
         // remove scope ID if present
         f = bytes.Split(f[1], [(byte)'%']);
@@ -515,7 +519,9 @@ internal static slice<@string> netshInterfaceIPv6ShowAddress(@string name, slice
         }
 
         addr = (@string)bytes.ToLower(bytes.TrimSpace(f[0]));
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     return addrs;
 }
 
@@ -663,7 +669,7 @@ public static void TestInterfaceHardwareAddrWithGetmac(ж<testing.T> t) {
     //
     var want = new map<@string, @string>();
     ref var group = ref heap<map<@string, @string>>(new map<@string, @string>(), out var Ꮡgroup); // name / values for single adapter
-    @string getValue(@string name) {
+    [GoFunc("TestInterfaceHardwareAddrWithGetmac.func1")] @string getValue(@string name) {
         var (value, found) = Ꮡgroup.ValueSlot[name, ꟷ];
         if (!found) {
             t.Fatalf("%q has no %q line in it", Ꮡgroup.ValueSlot, name);
@@ -675,7 +681,7 @@ public static void TestInterfaceHardwareAddrWithGetmac(ж<testing.T> t) {
     }
     var getValueʗ1 = getValue;
     var wantʗ1 = want;
-    void processGroup() {
+    [GoFunc("TestInterfaceHardwareAddrWithGetmac.func2")] void processGroup() {
         if (len(Ꮡgroup.ValueSlot) == 0) {
             return;
         }
@@ -694,17 +700,24 @@ public static void TestInterfaceHardwareAddrWithGetmac(ж<testing.T> t) {
         wantʗ1[cname] = addr;
         Ꮡgroup.ValueSlot = new map<@string, @string>();
     }
-    foreach (var line in range<slice<byte>>(bytes.SplitSeq(@out, [(byte)'\r', (byte)'\n']).Invoke)) {
+    // for line := range bytes.SplitSeq(out, []byte{…})
+    var seqᴛ1 = bytes.SplitSeq(@out, [(byte)'\r', (byte)'\n']);
+    var rangeᴛ1 = new golib.RangeFuncState();
+    var processGroupʗ1 = processGroup;
+    seqᴛ1([GoFunc("TestInterfaceHardwareAddrWithGetmac-range1")] (slice<byte> line) => {
+        rangeᴛ1.Enter();
         if (len(line) == 0) {
-            processGroup();
-            continue;
+            processGroupʗ1();
+            return rangeᴛ1.Continue();
         }
         nint i = bytes.IndexByte(line, (byte)':');
         if (i == -1) {
             t.Fatalf("line %q has no : in it", line);
         }
-        group[((@string)(line.slice(0, i)))] = (@string)bytes.TrimSpace(line.slice(i + 1));
-    }
+        Ꮡgroup.ValueSlot[((@string)(line.slice(0, i)))] = (@string)bytes.TrimSpace(line.slice(i + 1));
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
     processGroup();
 
     var dups = new map<@string, slice<@string>>();

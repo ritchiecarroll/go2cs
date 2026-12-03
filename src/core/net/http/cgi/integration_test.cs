@@ -21,7 +21,6 @@ using go.@internal;
 using go.net;
 using go.net.http;
 using static go.net.http.cgi_package;
-using static cgi_internal_test_package;
 
 partial class cgi_internal_test_package {
 
@@ -80,26 +79,20 @@ internal partial struct customWriterRecorder {
     /*embed*/ public ж<net.http.httptest_package.ResponseRecorder> ResponseRecorder;
 }
 
-} partial class cgi_internal_testᴛcustomWriterRecorder {
-
-internal static (nint n, error err) Write(this ref customWriterRecorder r, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref customWriterRecorder r, slice<byte> p) {
     return r.w.Write(p);
 }
-
-} partial class cgi_internal_test_package {
 
 internal partial struct limitWriter {
     internal io.Writer w;
     internal nint n;
 }
 
-} partial class cgi_internal_testᴛlimitWriter {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string pastWriteLimitˢ => ref pastWriteLimitˢᵇ;
 private static readonly @string pastWriteLimitˢᵇ = "past write limit"u8;
 
-internal static (nint n, error err) Write(this ref limitWriter w, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref limitWriter w, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -115,8 +108,6 @@ internal static (nint n, error err) Write(this ref limitWriter w, slice<byte> p)
     }
     return (n, err);
 }
-
-} partial class cgi_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpExampleComTestGoˢ => ref httpExampleComTestGoˢᵇ;
@@ -228,7 +219,7 @@ public static void TestChildContentType(ж<testing.T> t) {
 
         var hʗ1 = h;
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestChildContentType.func1")] (ж<testing.T> tΔ1) => {
             var expectedMap = new map<@string, @string>{["_body"] = ttʗ1.body};
             @string req = fmt.Sprintf("GET /test.go?exact-body=%s HTTP/1.0\nHost: example.com\n\n"u8, url.QueryEscape(ttʗ1.body));
             var replay = runCgiTest(tΔ1, hʗ1, req, expectedMap);

@@ -16,7 +16,6 @@ using compress;
 using encoding;
 using go.image;
 using static go.image.png_package;
-using static png_internal_test_package;
 
 partial class png_internal_test_package {
 
@@ -138,7 +137,7 @@ public static void TestWriterPaletted(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(fmt.Sprintf("plen-%d"u8, tc.plen), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("plen-%d"u8, tc.plen), [GoFunc("TestWriterPaletted.func1")] (ж<testing.T> tΔ1) => {
             // Create a paletted image with the correct palette length
             var palette = new color.Palette(tcʗ1.plen);
             foreach (var iΔ1 in range(len(palette))) {
@@ -299,7 +298,7 @@ public static void TestWriteRGBA(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestWriteRGBA.func1")] (ж<testing.T> tΔ1) => {
             var m0 = tcʗ1.img;
             var (m1, err) = encodeDecode(m0);
             if (err != nil) {
@@ -329,19 +328,15 @@ internal partial struct pool {
     internal ж<global::go.image.png_package.EncoderBuffer> b;
 }
 
-} partial class png_internal_testᴛpool {
-
-internal static ж<global::go.image.png_package.EncoderBuffer> Get(this ref pool p) {
+internal static ж<global::go.image.png_package.EncoderBuffer> Get⁔(/*this*/ ref pool p) {
     return p.b;
 }
 
-internal static void Put(this ref pool p, ж<global::go.image.png_package.EncoderBuffer> Ꮡb) {
+internal static void Put⁔(/*this*/ ref pool p, ж<global::go.image.png_package.EncoderBuffer> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     p.b = Ꮡb;
 }
-
-} partial class png_internal_test_package {
 
 public static void BenchmarkEncodeGrayWithBufferPool(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();

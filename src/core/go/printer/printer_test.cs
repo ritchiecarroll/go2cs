@@ -21,7 +21,6 @@ using global::go.@internal;
 using global::go.go;
 using path;
 using static global::go.go.printer_package;
-using static printer_internal_test_package;
 
 partial class printer_internal_test_package {
 
@@ -151,7 +150,7 @@ internal static partial void check(ж<testing.T> t, @string source, @string gold
     // run the test
     var cc = new channel<nint>(1);
     var ccʗ1 = cc;
-    goǃ(() => {
+    goǃ([GoFunc("check.func1")] () => {
         runcheck(t, source, golden, mode);
         ccʗ1.ᐸꟷ(0);
     });
@@ -208,7 +207,7 @@ public static void TestFiles(ж<testing.T> t) {
         @string source = filepath.Join(dataDir, e.source);
         @string golden = filepath.Join(dataDir, e.golden);
         checkMode mode = e.mode;
-        t.Run(e.source, (ж<testing.T> tΔ1) => {
+        t.Run(e.source, [GoFunc("TestFiles.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             check(tΔ1, source, golden, mode);
             // TODO(gri) check that golden is idempotent
@@ -316,7 +315,8 @@ internal static void testComment(ж<testing.T> t, ж<ast.File> Ꮡf, nint srclen
         }
         {
             var (_, err) = parser.ParseFile(fset, ""u8, buf.Bytes(), 0); if (err != nil) {
-                t.Fatalf("incorrect program for pos = %d:\n%s", comment.Slash, Ꮡbuf.String());
+                var evalᴛ1 = Ꮡbuf.String();
+                t.Fatalf("incorrect program for pos = %d:\n%s", comment.Slash, evalᴛ1);
             }
         }
         // Position information is just an offset.
@@ -375,22 +375,18 @@ public static void TestBadComments(ж<testing.T> t) {
 
 internal partial struct visitor /*chan ж<ast.Ident>*/;
 
-} partial class printer_internal_testᴛvisitor {
-
-internal static ast.Visitor /*w*/ Visit(this visitor v, ast.Node n) {
+internal static ast.Visitor /*w*/ Visit⁔(/*this*/ visitor v, ast.Node n) {
     var (ident, ok) = n._<ж<ast.Ident>>(ᐧ); if (ok) {
         v.ᐸꟷ(ident);
     }
     return v;
 }
 
-} partial class printer_internal_test_package {
-
 // idents is an iterator that returns all idents in f via the result channel.
 internal static partial /*<-*/channel<ж<ast.Ident>> idents(ж<ast.File> f) {
     var v = new visitor(0);
     var vʗ1 = v;
-    goǃ(() => {
+    goǃ([GoFunc("idents.func1")] () => {
         ast.Walk(vʗ1, new ast.FileжNode(f));
         close<ж<ast.Ident>>(vʗ1);
     });
@@ -477,8 +473,10 @@ public static void TestSourcePos(ж<testing.T> t) {
         }
 
         // here we care about the relative (line-directive adjusted) positions
-        nint l1 = fset.Position(i1.Pos()).Line;
-        nint l2 = fset.Position(i2.Pos()).Line;
+        var evalᴛ1 = i1.Pos();
+        nint l1 = fset.Position(evalᴛ1).Line;
+        var evalᴛ2 = i2.Pos();
+        nint l2 = fset.Position(evalᴛ2).Line;
         if (l2 != l1) {
             t.Errorf("got line %d; want %d for %s", l2, l1, i1.Name);
         }
@@ -629,7 +627,7 @@ public static void TestBaseIndent(ж<testing.T> t) {
         indent = indentᴛ1;
         var fileʗ1 = @file;
         var indentʗ1 = indent;
-        t.Run(fmt.Sprint(indent), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(indent), [GoFunc("TestBaseIndent.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             (Ꮡ(new Config(Tabwidth: tabwidth, Indent: indentʗ1))).Fprint(new printer_test_package.bytes_BufferжWriter(Ꮡbuf), fset, fileʗ1.OrTypedNil());
@@ -723,9 +721,7 @@ internal partial struct limitWriter {
     internal nint errCount;
 }
 
-} partial class printer_internal_testᴛlimitWriter {
-
-internal static (nint n, error err) Write(this ref limitWriter l, slice<byte> buf) {
+internal static (nint n, error err) Write⁔(/*this*/ ref limitWriter l, slice<byte> buf) {
     nint n = default;
     error err = default;
 
@@ -738,8 +734,6 @@ internal static (nint n, error err) Write(this ref limitWriter l, slice<byte> bu
     l.remaining -= n;
     return (n, err);
 }
-
-} partial class printer_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object writesContinuedAfterˢ = (@string)"Writes continued after first error returned"u8;

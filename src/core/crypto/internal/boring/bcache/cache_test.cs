@@ -27,7 +27,7 @@ internal static ж<T> next<T>()
     where T : /* int | int32 */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
 {
     var x = @new<T>();
-    x.ValueSlot = ConvertToType<T>(Ꮡseq.Add(1));
+    x.ValueSlot = builtin.ConvertToType<T>(Ꮡseq.Add(1));
     return x;
 }
 
@@ -74,14 +74,19 @@ public static partial void TestCache(ж<testing.T> t) {
     // Check results.
     foreach (var (k, v) in m) {
         var cv = c.Get(k); if (cv != v) {
-            t.Fatalf("c.Get(%v) = %v, want %v", str(k), str(cv), str(v));
+            var evalᴛ1 = str(k);
+            var evalᴛ2 = str(cv);
+            var evalᴛ3 = str(v);
+            t.Fatalf("c.Get(%v) = %v, want %v", evalᴛ1, evalᴛ2, evalᴛ3);
         }
     }
 
     c.Clear();
     foreach (var (k, _) in m) {
         var cv = c.Get(k); if (cv != nil) {
-            t.Fatalf("after GC, c.Get(%v) = %v, want nil", str(k), str(cv));
+            var evalᴛ4 = str(k);
+            var evalᴛ5 = str(cv);
+            t.Fatalf("after GC, c.Get(%v) = %v, want nil", evalᴛ4, evalᴛ5);
         }
     }
 
@@ -93,7 +98,9 @@ public static partial void TestCache(ж<testing.T> t) {
     runtime.GC();
     foreach (var (k, _) in m) {
         var cv = c.Get(k); if (cv != nil) {
-            t.Fatalf("after Clear, c.Get(%v) = %v, want nil", str(k), str(cv));
+            var evalᴛ6 = str(k);
+            var evalᴛ7 = str(cv);
+            t.Fatalf("after Clear, c.Get(%v) = %v, want nil", evalᴛ6, evalᴛ7);
         }
     }
 
@@ -110,30 +117,28 @@ public static partial void TestCache(ж<testing.T> t) {
     ref var lost = ref heap(new int32(), out var Ꮡlost);
     for (nint i = 0; i < N; i++) {
         var cʗ1 = c;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
+        goǃ([GoFunc("TestCache.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
 
-                var mΔ1 = new map<ж<nint>, ж<int32>>();
-                for (nint j = 0; j < cacheSize; j++) {
-                    var (k, v) = (next<nint>(), next<int32>());
-                    mΔ1[k] = v;
-                    cʗ1.Put(k, v);
-                }
-                Ꮡbarrier.Done();
-                Ꮡbarrier.Wait();
+            var mΔ1 = new map<ж<nint>, ж<int32>>();
+            for (nint j = 0; j < cacheSize; j++) {
+                var (k, v) = (next<nint>(), next<int32>());
+                mΔ1[k] = v;
+                cʗ1.Put(k, v);
+            }
+            Ꮡbarrier.Done();
+            Ꮡbarrier.Wait();
 
-                foreach (var (k, v) in mΔ1) {
-                    var cv = cʗ1.Get(k); if (cv != v) {
-                        t.Errorf("c.Get(%v) = %v, want %v", str(k), str(cv), str(v));
-                        atomic.AddInt32(Ꮡlost, +1);
-                    }
+            foreach (var (k, v) in mΔ1) {
+                var cv = cʗ1.Get(k); if (cv != v) {
+                    var evalᴛ8 = str(k);
+                    var evalᴛ9 = str(cv);
+                    var evalᴛ10 = str(v);
+                    t.Errorf("c.Get(%v) = %v, want %v", evalᴛ8, evalᴛ9, evalᴛ10);
+                    atomic.AddInt32(Ꮡlost, +1);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
     if (lost != 0) {

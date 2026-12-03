@@ -116,7 +116,7 @@ internal static (slice<fakeTimeFrame>, error) parseFakeTime(slice<byte> x) {
         x = x.slice((nint)(dlen));
         frames = append(framesᴷ, frames, new fakeTimeFrame(time, data));
     }
-    frames = move2heap(framesᴷ, frames);
+    frames = builtin.move2heap(framesᴷ, frames);
     return (frames, default);
 }
 
@@ -133,7 +133,7 @@ public static void TestTimeTimerType(ж<testing.T> t) {
     var runtimeTimeTimer = reflect.TypeOf(new TimeTimer());
 
     var runtimeTimeTimerʗ1 = runtimeTimeTimer;
-    void check(@string name, reflect.Type typ) {
+    [GoFunc("TestTimeTimerType.func1")] void check(@string name, reflect.Type typ) {
         nint n1 = runtimeTimeTimerʗ1.NumField();
         nint n2 = typ.NumField();
         if (n1 != n2 + 1) {

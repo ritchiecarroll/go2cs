@@ -15,7 +15,6 @@ using testing = testing_package;
 using encoding;
 using net;
 using static go.mime.multipart_package;
-using static multipart_internal_test_package;
 
 partial class multipart_internal_test_package {
 
@@ -59,14 +58,14 @@ internal static partial void expectEq(ж<testing.T> t, @string expected, @string
 
 public static void TestNameAccessors(ж<testing.T> t) {
     var tests = new array<@string>[]{
-        new @string[]{@"form-data; name=""foo""", "foo", ""}.array(),
-        new @string[]{@" form-data ; name=foo", "foo", ""}.array(),
-        new @string[]{@"FORM-DATA;name=""foo""", "foo", ""}.array(),
-        new @string[]{@" FORM-DATA ; name=""foo""", "foo", ""}.array(),
-        new @string[]{@" FORM-DATA ; name=""foo""", "foo", ""}.array(),
-        new @string[]{@" FORM-DATA ; name=foo", "foo", ""}.array(),
-        new @string[]{@" FORM-DATA ; filename=""foo.txt""; name=foo; baz=quux", "foo", "foo.txt"}.array(),
-        new @string[]{@" not-form-data ; filename=""bar.txt""; name=foo; baz=quux", "", "bar.txt"}.array()
+        array<@string>([@"form-data; name=""foo""", "foo", ""]),
+        array<@string>([@" form-data ; name=foo", "foo", ""]),
+        array<@string>([@"FORM-DATA;name=""foo""", "foo", ""]),
+        array<@string>([@" FORM-DATA ; name=""foo""", "foo", ""]),
+        array<@string>([@" FORM-DATA ; name=""foo""", "foo", ""]),
+        array<@string>([@" FORM-DATA ; name=foo", "foo", ""]),
+        array<@string>([@" FORM-DATA ; filename=""foo.txt""; name=foo; baz=quux", "foo", "foo.txt"]),
+        array<@string>([@" not-form-data ; filename=""bar.txt""; name=foo; baz=quux", "", "bar.txt"])
     }.array();
     foreach (var (i, vᴛ1) in range(tests.ΔRangeSnapshot())) {
         var test = vᴛ1.Clone();
@@ -166,8 +165,6 @@ internal static ref readonly @string valueOfFirstPartˢ => ref valueOfFirstPart�
 private static readonly @string valueOfFirstPartˢᵇ = "Value of first part"u8;
 internal static ref readonly @string bigsectionˢ => ref bigsectionˢᵇ;
 private static readonly @string bigsectionˢᵇ = "bigsection"u8;
-internal static ref readonly @string nameˢ => ref nameˢᵇ;
-private static readonly @string nameˢᵇ = "name"u8;
 internal static readonly object expectedPart3ˢ = (@string)"Expected part3"u8;
 internal static readonly object expectedFooBarBazbˢ = (@string)"Expected foo-bar: bazb"u8;
 internal static ref readonly @string line1Line2Line3EndsInAˢ => ref line1Line2Line3EndsInAˢᵇ;
@@ -208,7 +205,7 @@ internal static void testMultipart(ж<testing.T> t, io.Reader r, bool onlyNewlin
         t.Errorf("part 1 copy: %v", errΔ1);
     }
 
-    @string adjustNewlines(@string sΔ1) {
+    [GoFunc("testMultipart.func1")] @string adjustNewlines(@string sΔ1) {
         if (onlyNewlines) {
             return strings.ReplaceAll(sΔ1, "\r\n", "\n");
         }
@@ -278,7 +275,7 @@ internal static ref readonly @string boundaryˢ2 => ref boundaryˢ2ᵇ;
 private static readonly @string boundaryˢ2ᵇ = "BOUNDARY"u8;
 
 public static void TestVariousTextLineEndings(ж<testing.T> t) {
-    var tests = new @string[]{
+    var tests = array<@string>([
         "Foo\nBar",
         "Foo\nBar\n",
         "Foo\r\nBar",
@@ -286,7 +283,7 @@ public static void TestVariousTextLineEndings(ж<testing.T> t) {
         "Foo\rBar",
         "Foo\rBar\r",
         "\x00\x01\x02\x09\x0a\x0b\x0c\x0d\x0e\x0f\x10"
-    }.array();
+    ]);
 
     foreach (var (testNum, expectedBody) in range(tests.ΔRangeSnapshot())) {
         @string body = "--BOUNDARY\r\n"u8 + "Content-Disposition: form-data; name=\"value\"\r\n"u8 + "\r\n"u8 + expectedBody + "\r\n--BOUNDARY--\r\n"u8;
@@ -326,12 +323,10 @@ internal partial struct maliciousReader {
 
 internal static UntypedInt maxReadThreshold => /* 1 << 20 */ 1048576;
 
-} partial class multipart_internal_testᴛmaliciousReader {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object tooMuchWasReadˢ = (@string)"too much was read"u8;
 
-internal static (nint n, error err) Read(this ref maliciousReader mr, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ref maliciousReader mr, slice<byte> b) {
     mr.n += len(b);
     if (mr.n >= maxReadThreshold) {
         mr.t.Fatal(tooMuchWasReadˢ);
@@ -339,8 +334,6 @@ internal static (nint n, error err) Read(this ref maliciousReader mr, slice<byte
     }
     return (len(b), default);
 }
-
-} partial class multipart_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fooBoundaryˢ => ref fooBoundaryˢᵇ;
@@ -403,33 +396,25 @@ internal partial struct slowReader {
     internal io.Reader r;
 }
 
-} partial class multipart_internal_testᴛslowReader {
-
-internal static (nint, error) Read(this ref slowReader s, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref slowReader s, slice<byte> p) {
     if (len(p) == 0) {
         return s.r.Read(p);
     }
     return s.r.Read(p[..1]);
 }
 
-} partial class multipart_internal_test_package {
-
 internal partial struct sentinelReader {
     // done is closed when this reader is read from.
     internal channel<EmptyStruct> done;
 }
 
-} partial class multipart_internal_testᴛsentinelReader {
-
-internal static (nint, error) Read(this ref sentinelReader s, slice<byte> _) {
+internal static (nint, error) Read⁔(/*this*/ ref sentinelReader s, slice<byte> _) {
     if (s.done != nil) {
         close(s.done);
         s.done = default;
     }
     return (0, io.EOF);
 }
-
-} partial class multipart_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string thisIsAMultiPartMessageˢ2 => ref thisIsAMultiPartMessageˢ2ᵇ;
@@ -472,7 +457,7 @@ public static void TestMultipartStreamReadahead(ж<testing.T> t) {
 
     nint i = default;
     var readerʗ1 = reader;
-    void readPart(textproto.MIMEHeader hdr, @string body) {
+    [GoFunc("TestMultipartStreamReadahead.func1")] void readPart(textproto.MIMEHeader hdr, @string body) {
         var (part, err) = readerʗ1.NextPart();
         if (part == nil || err != nil) {
             t.Fatalf("Part %d: NextPart failed: %v", i, err);
@@ -482,7 +467,8 @@ public static void TestMultipartStreamReadahead(ж<testing.T> t) {
             t.Errorf("Part %d: part.Header = %v, want %v", i, part.Header, hdr);
         }
         (var data, err) = io.ReadAll(new global::go.mime.multipart_package.PartжReader(part));
-        expectEq(t, body, (@string)data, fmt.Sprintf("Part %d body"u8, i));
+        var evalᴛ1 = fmt.Sprintf("Part %d body"u8, i);
+        expectEq(t, body, (@string)data, evalᴛ1);
         if (err != nil) {
             t.Fatalf("Part %d: ReadAll failed: %v", i, err);
         }
@@ -492,7 +478,7 @@ public static void TestMultipartStreamReadahead(ж<testing.T> t) {
     readPart(new textproto.MIMEHeader(new map<@string, slice<@string>>{["Foo-Bar"] = ["baz"]}), bodyˢ);
 
     var done1ᴛ1 = done1;
-    switch (trySelect(ᐸꟷ(done1ᴛ1, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(done1ᴛ1, ꓸꓸꓸ))) {
     case 0 when done1ᴛ1.ꟷᐳ(out _): {
         t.Errorf("Reader read past second boundary");
         break;
@@ -538,7 +524,7 @@ public static void TestLineContinuation(ж<testing.T> t) {
 
 public static void TestQuotedPrintableEncoding(ж<testing.T> t) {
     foreach (var (_, cte) in range(slice<@string>(["quoted-printable", "Quoted-PRINTABLE"]))) {
-        t.Run(cte, (ж<testing.T> tΔ1) => {
+        t.Run(cte, [GoFunc("TestQuotedPrintableEncoding.func1")] (ж<testing.T> tΔ1) => {
             testQuotedPrintableEncoding(tΔ1, cte);
         });
     }
@@ -648,63 +634,58 @@ internal static ref readonly @string testdataNestedMimeˢ => ref testdataNestedM
 private static readonly @string testdataNestedMimeˢᵇ = "testdata/nested-mime"u8;
 
 // Test parsing an image attachment from gmail, which previously failed.
-public static void TestNested(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // nested-mime is the body part of a multipart/mixed email
-        // with boundary e89a8ff1c1e83553e304be640612
-        var (f, err) = os.Open(testdataNestedMimeˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        var mr = NewReader(new multipart_test_package.os_FileжReader(f), "e89a8ff1c1e83553e304be640612");
-        (var p, err) = mr.NextPart();
-        if (err != nil) {
-            t.Fatalf("error reading first section (alternative): %v", err);
-        }
+public static void TestNested(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // nested-mime is the body part of a multipart/mixed email
+    // with boundary e89a8ff1c1e83553e304be640612
+    var (f, err) = os.Open(testdataNestedMimeˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    var mr = NewReader(new multipart_test_package.os_FileжReader(f), "e89a8ff1c1e83553e304be640612");
+    (var p, err) = mr.NextPart();
+    if (err != nil) {
+        t.Fatalf("error reading first section (alternative): %v", err);
+    }
 
-        // Read the inner text/plain and text/html sections of the multipart/alternative.
-        var mr2 = NewReader(new global::go.mime.multipart_package.PartжReader(p), "e89a8ff1c1e83553e004be640610");
-        (p, err) = mr2.NextPart();
-        if (err != nil) {
-            t.Fatalf("reading text/plain part: %v", err);
-        }
-        {
-            var (b, errΔ1) = io.ReadAll(new global::go.mime.multipart_package.PartжReader(p)); if (((sstring)b) != "*body*\r\n"u8 || errΔ1 != nil) {
-                t.Fatalf("reading text/plain part: got %q, %v", b, errΔ1);
-            }
-        }
-        (p, err) = mr2.NextPart();
-        if (err != nil) {
-            t.Fatalf("reading text/html part: %v", err);
-        }
-        {
-            var (b, errΔ2) = io.ReadAll(new global::go.mime.multipart_package.PartжReader(p)); if (((sstring)b) != "<b>body</b>\r\n"u8 || errΔ2 != nil) {
-                t.Fatalf("reading text/html part: got %q, %v", b, errΔ2);
-            }
-        }
-
-        (p, err) = mr2.NextPart();
-        if (!AreEqual(err, io.EOF)) {
-            t.Fatalf("final inner NextPart = %v; want io.EOF", err);
-        }
-
-        // Back to the outer multipart/mixed, reading the image attachment.
-        (_, err) = mr.NextPart();
-        if (err != nil) {
-            t.Fatalf("error reading the image attachment at the end: %v", err);
-        }
-
-        (_, err) = mr.NextPart();
-        if (!AreEqual(err, io.EOF)) {
-            t.Fatalf("final outer NextPart = %v; want io.EOF", err);
+    // Read the inner text/plain and text/html sections of the multipart/alternative.
+    var mr2 = NewReader(new global::go.mime.multipart_package.PartжReader(p), "e89a8ff1c1e83553e004be640610");
+    (p, err) = mr2.NextPart();
+    if (err != nil) {
+        t.Fatalf("reading text/plain part: %v", err);
+    }
+    {
+        var (b, errΔ1) = io.ReadAll(new global::go.mime.multipart_package.PartжReader(p)); if (((sstring)b) != "*body*\r\n"u8 || errΔ1 != nil) {
+            t.Fatalf("reading text/plain part: got %q, %v", b, errΔ1);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (p, err) = mr2.NextPart();
+    if (err != nil) {
+        t.Fatalf("reading text/html part: %v", err);
+    }
+    {
+        var (b, errΔ2) = io.ReadAll(new global::go.mime.multipart_package.PartжReader(p)); if (((sstring)b) != "<b>body</b>\r\n"u8 || errΔ2 != nil) {
+            t.Fatalf("reading text/html part: got %q, %v", b, errΔ2);
+        }
+    }
+
+    (p, err) = mr2.NextPart();
+    if (!AreEqual(err, io.EOF)) {
+        t.Fatalf("final inner NextPart = %v; want io.EOF", err);
+    }
+
+    // Back to the outer multipart/mixed, reading the image attachment.
+    (_, err) = mr.NextPart();
+    if (err != nil) {
+        t.Fatalf("error reading the image attachment at the end: %v", err);
+    }
+
+    (_, err) = mr.NextPart();
+    if (!AreEqual(err, io.EOF)) {
+        t.Fatalf("final outer NextPart = %v; want io.EOF", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct headerBody {
     internal textproto.MIMEHeader header;

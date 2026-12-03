@@ -32,7 +32,7 @@ public static void TestWindow(ж<testing.T> t) {
                     var aʗ1 = a;
                     var bʗ1 = b;
                     var cʗ1 = c;
-                    t.Run(fmt.Sprintf("%d-%d-%d-%d"u8, size, i, j, k), (ж<testing.T> tΔ1) => {
+                    t.Run(fmt.Sprintf("%d-%d-%d-%d"u8, size, i, j, k), [GoFunc("TestWindow.func1")] (ж<testing.T> tΔ1) => {
                         testWindow(tΔ1, size, aʗ1, bʗ1, cʗ1);
                     });
                 }
@@ -64,8 +64,7 @@ internal static void testWindow(ж<testing.T> t, nint size, slice<byte> a, slice
         t.Errorf("wrong data length: got: %d, want: %d", w.len(), len(tail));
     }
 
-    uint32 from = default;
-    uint32 to = default;
+    uint32 from = default, to = default;
     for (from = 0; from <= (uint32)len(tail); from++) {
         for (to = from; to <= (uint32)len(tail); to++) {
             var got = w.appendTo(default, from, to);

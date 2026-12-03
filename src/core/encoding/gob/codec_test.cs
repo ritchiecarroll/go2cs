@@ -16,8 +16,7 @@ using @unsafe = unsafe_package;
 using go.math;
 using io = io_package;
 using static go.encoding.gob_package;
-using ꓸꓸꓸany = Span<any>;
-using static gob_internal_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class gob_internal_test_package {
 
@@ -48,18 +47,13 @@ internal static slice<EncodeT> encodeT = [
 
 // testError is meant to be used as a deferred function to turn a panic(gobError) into a
 // plain test.Error call.
-internal static partial void testError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
+internal static partial void testError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var calledByDefer = GoFrame.TakeDeferredCall(); // Go: is this call the deferred one?
 
-        var e = recover(calledByDefer); if (e != nil) {
-            t.Error(e._<gobError>().err); // Will re-panic if not one of our errors, such as a runtime error.
-        }
+    var e = recover(calledByDefer); if (e != nil) {
+        t.Error(e._<gobError>().err); // Will re-panic if not one of our errors, such as a runtime error.
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static ж<global::go.encoding.gob_package.decBuffer> newDecBuffer(slice<byte> data) {
     return Ꮡ(new decBuffer(
@@ -68,52 +62,42 @@ internal static ж<global::go.encoding.gob_package.decBuffer> newDecBuffer(slice
 }
 
 // Test basic encode/decode routines for unsigned integers
-public static void TestUintCodec(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(testError, t, ref ᒐ, recovers: true);
-        var b = @new<global::go.encoding.gob_package.encBuffer>();
-        var encState = newEncoderState(b);
-        foreach (var (_, tt) in range(encodeT)) {
-            b.Reset();
-            encState.encodeUint(tt.x);
-            if (!bytes.Equal(tt.b, b.Bytes())) {
-                t.Errorf("encodeUint: %#x encode: expected % x got % x", tt.x, tt.b, b.Bytes());
-            }
-        }
-        for (var u = (uint64)0; ; u = (u + 1) * 7) {
-            b.Reset();
-            encState.encodeUint(u);
-            var decState = newDecodeState(newDecBuffer(b.Bytes()));
-            var v = decState.decodeUint();
-            if (u != v) {
-                t.Errorf("Encode/Decode: sent %#x received %#x", u, v);
-            }
-            if ((uint64)(u & ((uint64)1 << 63)) != 0) {
-                break;
-            }
+public static void TestUintCodec(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(testError, t, ref ᒐ, recovers: true);
+    var b = @new<global::go.encoding.gob_package.encBuffer>();
+    var encState = newEncoderState(b);
+    foreach (var (_, tt) in range(encodeT)) {
+        b.Reset();
+        encState.encodeUint(tt.x);
+        if (!bytes.Equal(tt.b, b.Bytes())) {
+            t.Errorf("encodeUint: %#x encode: expected % x got % x", tt.x, tt.b, b.Bytes());
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-internal static void verifyInt(int64 i, ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(testError, t, ref ᒐ, recovers: true);
-        ж<global::go.encoding.gob_package.encBuffer> b = @new<global::go.encoding.gob_package.encBuffer>();
-        var encState = newEncoderState(b);
-        encState.encodeInt(i);
+    for (var u = (uint64)0; ; u = (u + 1) * 7) {
+        b.Reset();
+        encState.encodeUint(u);
         var decState = newDecodeState(newDecBuffer(b.Bytes()));
-        var j = decState.decodeInt();
-        if (i != j) {
-            t.Errorf("Encode/Decode: sent %#x received %#x", (uint64)i, (uint64)j);
+        var v = decState.decodeUint();
+        if (u != v) {
+            t.Errorf("Encode/Decode: sent %#x received %#x", u, v);
+        }
+        if ((uint64)(u & ((uint64)1 << 63)) != 0) {
+            break;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void verifyInt(int64 i, ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(testError, t, ref ᒐ, recovers: true);
+    ж<global::go.encoding.gob_package.encBuffer> b = @new<global::go.encoding.gob_package.encBuffer>();
+    var encState = newEncoderState(b);
+    encState.encodeInt(i);
+    var decState = newDecodeState(newDecBuffer(b.Bytes()));
+    var j = decState.decodeInt();
+    if (i != j) {
+        t.Errorf("Encode/Decode: sent %#x received %#x", (uint64)i, (uint64)j);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Test basic encode/decode routines for signed integers
 public static void TestIntCodec(ж<testing.T> t) {
@@ -171,11 +155,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     // bool
     {
         bool data = true;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encBool), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encBool), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(boolResult, b.Bytes())) {
-            t.Errorf("bool enc instructions: expected % x got % x", boolResult, b.Bytes());
+        var evalᴛ1 = b.Bytes();
+        if (!bytes.Equal(boolResult, evalᴛ1)) {
+            var evalᴛ2 = b.Bytes();
+            t.Errorf("bool enc instructions: expected % x got % x", boolResult, evalᴛ2);
         }
     }
 
@@ -183,11 +169,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         nint data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encInt), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encInt), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(signedResult, b.Bytes())) {
-            t.Errorf("int enc instructions: expected % x got % x", signedResult, b.Bytes());
+        var evalᴛ3 = b.Bytes();
+        if (!bytes.Equal(signedResult, evalᴛ3)) {
+            var evalᴛ4 = b.Bytes();
+            t.Errorf("int enc instructions: expected % x got % x", signedResult, evalᴛ4);
         }
     }
 
@@ -195,11 +183,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         nuint data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encUint), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encUint), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(unsignedResult, b.Bytes())) {
-            t.Errorf("uint enc instructions: expected % x got % x", unsignedResult, b.Bytes());
+        var evalᴛ5 = b.Bytes();
+        if (!bytes.Equal(unsignedResult, evalᴛ5)) {
+            var evalᴛ6 = b.Bytes();
+            t.Errorf("uint enc instructions: expected % x got % x", unsignedResult, evalᴛ6);
         }
     }
 
@@ -207,11 +197,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         int8 data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encInt), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encInt), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(signedResult, b.Bytes())) {
-            t.Errorf("int8 enc instructions: expected % x got % x", signedResult, b.Bytes());
+        var evalᴛ7 = b.Bytes();
+        if (!bytes.Equal(signedResult, evalᴛ7)) {
+            var evalᴛ8 = b.Bytes();
+            t.Errorf("int8 enc instructions: expected % x got % x", signedResult, evalᴛ8);
         }
     }
 
@@ -219,11 +211,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         uint8 data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encUint), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encUint), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(unsignedResult, b.Bytes())) {
-            t.Errorf("uint8 enc instructions: expected % x got % x", unsignedResult, b.Bytes());
+        var evalᴛ9 = b.Bytes();
+        if (!bytes.Equal(unsignedResult, evalᴛ9)) {
+            var evalᴛ10 = b.Bytes();
+            t.Errorf("uint8 enc instructions: expected % x got % x", unsignedResult, evalᴛ10);
         }
     }
 
@@ -231,11 +225,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         int16 data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encInt), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encInt), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(signedResult, b.Bytes())) {
-            t.Errorf("int16 enc instructions: expected % x got % x", signedResult, b.Bytes());
+        var evalᴛ11 = b.Bytes();
+        if (!bytes.Equal(signedResult, evalᴛ11)) {
+            var evalᴛ12 = b.Bytes();
+            t.Errorf("int16 enc instructions: expected % x got % x", signedResult, evalᴛ12);
         }
     }
 
@@ -243,11 +239,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         uint16 data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encUint), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encUint), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(unsignedResult, b.Bytes())) {
-            t.Errorf("uint16 enc instructions: expected % x got % x", unsignedResult, b.Bytes());
+        var evalᴛ13 = b.Bytes();
+        if (!bytes.Equal(unsignedResult, evalᴛ13)) {
+            var evalᴛ14 = b.Bytes();
+            t.Errorf("uint16 enc instructions: expected % x got % x", unsignedResult, evalᴛ14);
         }
     }
 
@@ -255,11 +253,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         int32 data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encInt), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encInt), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(signedResult, b.Bytes())) {
-            t.Errorf("int32 enc instructions: expected % x got % x", signedResult, b.Bytes());
+        var evalᴛ15 = b.Bytes();
+        if (!bytes.Equal(signedResult, evalᴛ15)) {
+            var evalᴛ16 = b.Bytes();
+            t.Errorf("int32 enc instructions: expected % x got % x", signedResult, evalᴛ16);
         }
     }
 
@@ -267,11 +267,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         uint32 data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encUint), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encUint), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(unsignedResult, b.Bytes())) {
-            t.Errorf("uint32 enc instructions: expected % x got % x", unsignedResult, b.Bytes());
+        var evalᴛ17 = b.Bytes();
+        if (!bytes.Equal(unsignedResult, evalᴛ17)) {
+            var evalᴛ18 = b.Bytes();
+            t.Errorf("uint32 enc instructions: expected % x got % x", unsignedResult, evalᴛ18);
         }
     }
 
@@ -279,11 +281,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         int64 data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encInt), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encInt), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(signedResult, b.Bytes())) {
-            t.Errorf("int64 enc instructions: expected % x got % x", signedResult, b.Bytes());
+        var evalᴛ19 = b.Bytes();
+        if (!bytes.Equal(signedResult, evalᴛ19)) {
+            var evalᴛ20 = b.Bytes();
+            t.Errorf("int64 enc instructions: expected % x got % x", signedResult, evalᴛ20);
         }
     }
 
@@ -291,11 +295,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         uint64 data = 17;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encUint), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encUint), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(unsignedResult, b.Bytes())) {
-            t.Errorf("uint64 enc instructions: expected % x got % x", unsignedResult, b.Bytes());
+        var evalᴛ21 = b.Bytes();
+        if (!bytes.Equal(unsignedResult, evalᴛ21)) {
+            var evalᴛ22 = b.Bytes();
+            t.Errorf("uint64 enc instructions: expected % x got % x", unsignedResult, evalᴛ22);
         }
     }
 
@@ -303,11 +309,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         float32 data = 17F;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encFloat), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encFloat), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(floatResult, b.Bytes())) {
-            t.Errorf("float32 enc instructions: expected % x got % x", floatResult, b.Bytes());
+        var evalᴛ23 = b.Bytes();
+        if (!bytes.Equal(floatResult, evalᴛ23)) {
+            var evalᴛ24 = b.Bytes();
+            t.Errorf("float32 enc instructions: expected % x got % x", floatResult, evalᴛ24);
         }
     }
 
@@ -315,11 +323,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         float64 data = 17D;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encFloat), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encFloat), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(floatResult, b.Bytes())) {
-            t.Errorf("float64 enc instructions: expected % x got % x", floatResult, b.Bytes());
+        var evalᴛ25 = b.Bytes();
+        if (!bytes.Equal(floatResult, evalᴛ25)) {
+            var evalᴛ26 = b.Bytes();
+            t.Errorf("float64 enc instructions: expected % x got % x", floatResult, evalᴛ26);
         }
     }
 
@@ -327,11 +337,13 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         var data = slice<byte>("hello"u8);
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encUint8Array), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encUint8Array), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(bytesResult, b.Bytes())) {
-            t.Errorf("bytes enc instructions: expected % x got % x", bytesResult, b.Bytes());
+        var evalᴛ27 = b.Bytes();
+        if (!bytes.Equal(bytesResult, evalᴛ27)) {
+            var evalᴛ28 = b.Bytes();
+            t.Errorf("bytes enc instructions: expected % x got % x", bytesResult, evalᴛ28);
         }
     }
 
@@ -339,32 +351,29 @@ public static void TestScalarEncInstructions(ж<testing.T> t) {
     {
         b.Reset();
         @string data = helloˢ;
-        var instr = Ꮡ(new encInstr(new Action<ж<global::go.encoding.gob_package.encInstr>, ж<global::go.encoding.gob_package.encoderState>, reflect.Value>(encString), 6, default, 0));
+        var instr = Ꮡ(new encInstr(new global::go.encoding.gob_package.encOp(encString), 6, default, 0));
         var state = newEncoderState(b);
         instr.op(instr, state, reflect.ValueOf(data));
-        if (!bytes.Equal(bytesResult, b.Bytes())) {
-            t.Errorf("string enc instructions: expected % x got % x", bytesResult, b.Bytes());
+        var evalᴛ29 = b.Bytes();
+        if (!bytes.Equal(bytesResult, evalᴛ29)) {
+            var evalᴛ30 = b.Bytes();
+            t.Errorf("string enc instructions: expected % x got % x", bytesResult, evalᴛ30);
         }
     }
 }
 
-internal static void execDec(ж<global::go.encoding.gob_package.decInstr> Ꮡinstr, ж<global::go.encoding.gob_package.decoderState> Ꮡstate, ж<testing.T> t, reflect.Value value) {
-    GoFrame ᒐ = default;
-    try {
-        ref var instr = ref Ꮡinstr.DerefOrNull();
-        ref var state = ref Ꮡstate.DerefOrNull();
+internal static void execDec(ж<global::go.encoding.gob_package.decInstr> Ꮡinstr, ж<global::go.encoding.gob_package.decoderState> Ꮡstate, ж<testing.T> t, reflect.Value value) { GoFrame ᒐ = default; try {
+    ref var instr = ref Ꮡinstr.DerefOrNull();
+    ref var state = ref Ꮡstate.DerefOrNull();
 
-        defer(testError, t, ref ᒐ, recovers: true);
-        nint v = (nint)state.decodeUint();
-        if (v + state.fieldnum != 6) {
-            t.Fatalf("decoding field number %d, got %d", (nint)6, v + state.fieldnum);
-        }
-        instr.op(Ꮡinstr, Ꮡstate, value.Elem());
-        state.fieldnum = 6;
+    defer(testError, t, ref ᒐ, recovers: true);
+    nint v = (nint)state.decodeUint();
+    if (v + state.fieldnum != 6) {
+        t.Fatalf("decoding field number %d, got %d", (nint)6, v + state.fieldnum);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    instr.op(Ꮡinstr, Ꮡstate, value.Elem());
+    state.fieldnum = 6;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static ж<global::go.encoding.gob_package.decoderState> newDecodeStateFromData(slice<byte> data) {
     var b = newDecBuffer(data);
@@ -385,7 +394,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // bool
     {
         ref var data = ref heap(new bool(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decBool), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decBool), 6, default, ovfl));
         var state = newDecodeStateFromData(boolResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != true) {
@@ -417,7 +426,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // int8
     {
         ref var data = ref heap(new int8(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decInt8), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decInt8), 6, default, ovfl));
         var state = newDecodeStateFromData(signedResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17) {
@@ -428,7 +437,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // uint8
     {
         ref var data = ref heap(new uint8(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decUint8), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decUint8), 6, default, ovfl));
         var state = newDecodeStateFromData(unsignedResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17) {
@@ -439,7 +448,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // int16
     {
         ref var data = ref heap(new int16(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decInt16), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decInt16), 6, default, ovfl));
         var state = newDecodeStateFromData(signedResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17) {
@@ -450,7 +459,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // uint16
     {
         ref var data = ref heap(new uint16(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decUint16), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decUint16), 6, default, ovfl));
         var state = newDecodeStateFromData(unsignedResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17) {
@@ -461,7 +470,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // int32
     {
         ref var data = ref heap(new int32(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decInt32), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decInt32), 6, default, ovfl));
         var state = newDecodeStateFromData(signedResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17) {
@@ -472,7 +481,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // uint32
     {
         ref var data = ref heap(new uint32(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decUint32), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decUint32), 6, default, ovfl));
         var state = newDecodeStateFromData(unsignedResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17) {
@@ -494,7 +503,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // int64
     {
         ref var data = ref heap(new int64(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decInt64), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decInt64), 6, default, ovfl));
         var state = newDecodeStateFromData(signedResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17) {
@@ -505,7 +514,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // uint64
     {
         ref var data = ref heap(new uint64(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decUint64), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decUint64), 6, default, ovfl));
         var state = newDecodeStateFromData(unsignedResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17) {
@@ -516,7 +525,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // float32
     {
         ref var data = ref heap(new float32(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decFloat32), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decFloat32), 6, default, ovfl));
         var state = newDecodeStateFromData(floatResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17F) {
@@ -527,7 +536,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // float64
     {
         ref var data = ref heap(new float64(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decFloat64), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decFloat64), 6, default, ovfl));
         var state = newDecodeStateFromData(floatResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != 17D) {
@@ -560,7 +569,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // bytes == []uint8
     {
         ref var data = ref heap<slice<byte>>(out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decUint8Slice), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decUint8Slice), 6, default, ovfl));
         var state = newDecodeStateFromData(bytesResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (((sstring)data) != "hello"u8) {
@@ -571,7 +580,7 @@ public static void TestScalarDecInstructions(ж<testing.T> t) {
     // string
     {
         ref var data = ref heap(new @string(), out var Ꮡdata);
-        var instr = Ꮡ(new decInstr(new Action<ж<global::go.encoding.gob_package.decInstr>, ж<global::go.encoding.gob_package.decoderState>, reflect.Value>(decString), 6, default, ovfl));
+        var instr = Ꮡ(new decInstr(new global::go.encoding.gob_package.decOp(decString), 6, default, ovfl));
         var state = newDecodeStateFromData(bytesResult);
         execDec(instr, state, t, reflect.ValueOf(Ꮡdata));
         if (data != "hello"u8) {
@@ -648,8 +657,8 @@ public static void TestEndToEnd(ж<testing.T> t) {
         Mcomp: new map<complex128, complex128>{[comp1] = comp2, [comp2] = comp1},
         Marr: new map<array<@string>, array<ж<float64>>>{[arr1.Clone()] = floatArr1.Clone(), [arr2.Clone()] = floatArr2.Clone()},
         EmptyMap: new map<@string, nint>(),
-        N: Ꮡ(new float64[]{1.5D, 2.5D, 3.5D}.array()),
-        Strs: Ꮡ(new @string[]{s1, s2}.array()),
+        N: Ꮡ(array<float64>([1.5D, 2.5D, 3.5D])),
+        Strs: Ꮡ(array<@string>([s1, s2])),
         Int64s: Ꮡ(slice<int64>([77, 89, 123412342134L])),
         RI: 17F + -23F.i(),
         S: "Now is the time",
@@ -1069,7 +1078,7 @@ public static void TestIgnoredFields(ж<testing.T> t) {
     it0.Ignore_m = new map<@string, nint>{["one"] = 1, ["two"] = 2};
 
     var b = @new<bytes.Buffer>();
-    NewEncoder(new gob_test_package.bytes_BufferжWriter(b)).Encode(it0);
+    NewEncoder(new gob_test_package.bytes_BufferжWriter(b)).Encode(it0.ΔClone());
     var dec = NewDecoder(new gob_test_package.bytes_BufferжReader(b));
     ref var rt1 = ref heap(new RT1(), out var Ꮡrt1);
     // Wire type is IT0, local type is RT1.
@@ -1078,7 +1087,7 @@ public static void TestIgnoredFields(ж<testing.T> t) {
         t.Error(errorˢ, err);
     }
     if ((nint)it0.A != rt1.A || it0.B != rt1.B || it0.C != rt1.C) {
-        t.Errorf("rt0->rt1: expected %v; got %v", it0, rt1);
+        t.Errorf("rt0->rt1: expected %v; got %v", it0.ΔClone(), rt1);
     }
 }
 
@@ -1134,7 +1143,7 @@ public static void TestIndirectSliceMapArray(ж<testing.T> t) {
     i.A = @new<ж<ж<array<nint>>>>();
     i.A.ValueSlot = @new<ж<array<nint>>>();
     (i.A.ValueSlot).ValueSlot = Ꮡ(new array<nint>(3));
-    ((i.A.ValueSlot).ValueSlot).Assign(new nint[]{1, 2, 3}.array());
+    ((i.A.ValueSlot).ValueSlot).Assign(array<nint>([1, 2, 3]));
     i.S = @new<ж<ж<slice<nint>>>>();
     i.S.ValueSlot = @new<ж<slice<nint>>>();
     (i.S.ValueSlot).ValueSlot = @new<slice<nint>>();
@@ -1153,7 +1162,7 @@ public static void TestIndirectSliceMapArray(ж<testing.T> t) {
         t.Error(errorˢ, err);
     }
     if (len(d.A) != 3 || d.A[0] != 1 || d.A[1] != 2 || d.A[2] != 3) {
-        t.Errorf("indirect to direct: d.A is %v not %v", d.A, ((i.A.ValueSlot).ValueSlot).Value);
+        t.Errorf("indirect to direct: d.A is %v not %v", d.A.Clone(), ((i.A.ValueSlot).ValueSlot).Value.Clone());
     }
     if (len(d.S) != 3 || d.S[0] != 4 || d.S[1] != 5 || d.S[2] != 6) {
         t.Errorf("indirect to direct: d.S is %v not %v", d.S, ((i.S.ValueSlot).ValueSlot).ValueSlot);
@@ -1162,19 +1171,19 @@ public static void TestIndirectSliceMapArray(ж<testing.T> t) {
         t.Errorf("indirect to direct: d.M is %v not %v", d.M, ((i.M.ValueSlot).ValueSlot).ValueSlot.OrTypedNil());
     }
     // Marshal direct, unmarshal to indirect.
-    d.A.Assign(new nint[]{11, 22, 33}.array());
+    d.A.Assign(array<nint>([11, 22, 33]));
     d.S = [44, 55, 66];
     d.M = new map<@string, nint>{["four"] = 4, ["five"] = 5, ["six"] = 6};
     i = @new<Indirect>();
     b.Reset();
-    NewEncoder(new gob_test_package.bytes_BufferжWriter(b)).Encode(d);
+    NewEncoder(new gob_test_package.bytes_BufferжWriter(b)).Encode(d.ΔClone());
     dec = NewDecoder(new gob_test_package.bytes_BufferжReader(b));
     err = dec.Decode(Ꮡi);
     if (err != nil) {
         t.Fatal(errorˢ, err);
     }
     if (len(((i.A.ValueSlot).ValueSlot).Value) != 3 || (((i.A.ValueSlot).ValueSlot).Value)[0] != 11 || (((i.A.ValueSlot).ValueSlot).Value)[1] != 22 || (((i.A.ValueSlot).ValueSlot).Value)[2] != 33) {
-        t.Errorf("direct to indirect: ***i.A is %v not %v", ((i.A.ValueSlot).ValueSlot).Value, d.A);
+        t.Errorf("direct to indirect: ***i.A is %v not %v", ((i.A.ValueSlot).ValueSlot).Value.Clone(), d.A.Clone());
     }
     if (len(((i.S.ValueSlot).ValueSlot).ValueSlot) != 3 || (((i.S.ValueSlot).ValueSlot).ValueSlot)[0] != 44 || (((i.S.ValueSlot).ValueSlot).ValueSlot)[1] != 55 || (((i.S.ValueSlot).ValueSlot).ValueSlot)[2] != 66) {
         t.Errorf("direct to indirect: ***i.S is %v not %v", ((i.S.ValueSlot).ValueSlot).ValueSlot, ((i.S.ValueSlot).ValueSlot).ValueSlot);
@@ -1191,29 +1200,19 @@ public partial interface Squarer {
 
 public partial struct Int /*num:nint*/;
 
-} partial class gob_internal_testᴛInt {
-
-public static nint Square(this Int i) {
+internal static nint Square⁔(/*this*/ Int i) {
     return (nint)(i * i);
 }
 
-} partial class gob_internal_test_package {
-
 public partial struct Float /*num:float64*/;
 
-} partial class gob_internal_testᴛFloat {
-
-public static nint Square(this Float f) {
+internal static nint Square⁔(/*this*/ Float f) {
     return (nint)(f * f);
 }
 
-} partial class gob_internal_test_package {
-
 public partial struct Vector /*[]nint*/;
 
-} partial class gob_internal_testᴛVector {
-
-public static nint Square(this Vector v) {
+internal static nint Square⁔(/*this*/ Vector v) {
     nint sum = 0;
     foreach (var (_, x) in range<nint>(v)) {
         sum += x * x;
@@ -1221,19 +1220,13 @@ public static nint Square(this Vector v) {
     return sum;
 }
 
-} partial class gob_internal_test_package {
-
 public partial struct Point {
     public nint X, Y;
 }
 
-} partial class gob_internal_testᴛPoint {
-
-public static nint Square(this Point p) {
+internal static nint Square⁔(/*this*/ Point p) {
     return p.X * p.X + p.Y * p.Y;
 }
-
-} partial class gob_internal_test_package {
 
 // A struct with interfaces in it.
 public partial struct InterfaceItem {
@@ -1478,7 +1471,7 @@ internal static slice<any> singletons = [
     (nuint)10,
     3.2D,
     (@string)"hello",
-    new nint[]{11, 22, 33}.array(),
+    array<nint>([11, 22, 33]),
     slice<float32>([0.5F, 0.25F, 0.125F]),
     new map<@string, nint>{["one"] = 1, ["two"] = 2}
 ];
@@ -1525,7 +1518,7 @@ internal static DT newDT() {
     dt.J = new OnTheFly(3);
     dt.I_nil = default;
     dt.M = new map<@string, nint>{["one"] = 1, ["two"] = 2};
-    dt.T.Assign(new nint[]{11, 22, 33}.array());
+    dt.T.Assign(array<nint>([11, 22, 33]));
     dt.S = ["hi", "joe"];
     return dt.ΔClone();
 }
@@ -1537,7 +1530,7 @@ public static void TestDebugStruct(ж<testing.T> t) {
     Register(new OnTheFly());
     var dt = newDT();
     var b = @new<bytes.Buffer>();
-    var err = NewEncoder(new gob_test_package.bytes_BufferжWriter(b)).Encode(dt);
+    var err = NewEncoder(new gob_test_package.bytes_BufferжWriter(b)).Encode(dt.ΔClone());
     if (err != nil) {
         t.Fatal(encodeˢ, err);
     }
@@ -1636,7 +1629,7 @@ public static void TestFuzzOneByte(ж<testing.T> t) {
     Register(new OnTheFly());
     var dt = newDT();
     {
-        var err = NewEncoder(new gob_test_package.strings_BuilderжWriter(buf)).Encode(dt); if (err != nil) {
+        var err = NewEncoder(new gob_test_package.strings_BuilderжWriter(buf)).Encode(dt.ΔClone()); if (err != nil) {
             t.Fatal(err);
         }
     }
@@ -1667,21 +1660,16 @@ public static void TestFuzzOneByte(ж<testing.T> t) {
             b[i] ^= (byte)((byte)j);
             ref var e = ref heap(new DT(), out var Ꮡe);
             var bʗ1 = b;
-            func(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(() => {
-                        var p = recover(); if (p != nil) {
-                            t.Errorf("crash for b[%d] ^= 0x%x", i, j);
-                            throw panic(p);
-                        }
-                    }, ref ᒐ);
-                    var err = NewDecoder(new gob_test_package.bytes_ReaderжReader(bytes.NewReader(bʗ1))).Decode(Ꮡe);
-                    _ = err;
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            })();
+            func([GoFunc("TestFuzzOneByte.func1")] () => { GoFrame ᒐ = default; try {
+                defer([GoFunc("TestFuzzOneByte.func1.1")] () => {
+                    var p = recover(); if (p != nil) {
+                        t.Errorf("crash for b[%d] ^= 0x%x", i, j);
+                        throw panic(p);
+                    }
+                }, ref ᒐ);
+                var err = NewDecoder(new gob_test_package.bytes_ReaderжReader(bytes.NewReader(bʗ1))).Decode(Ꮡe);
+                _ = err;
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
         }
     }
 }
@@ -1752,7 +1740,7 @@ internal static ref readonly @string stringˢ => ref stringˢᵇ;
 private static readonly @string stringˢᵇ = "string"u8;
 
 public static void TestLargeSlice(ж<testing.T> t) {
-    t.Run(byteˢ, (ж<testing.T> tΔ1) => {
+    t.Run(byteˢ, [GoFunc("TestLargeSlice.func1")] (ж<testing.T> tΔ1) => {
         if (/* unsafe.Sizeof(uintptr(0)) */ (uintptr)8 > 4) {
             tΔ1.Parallel(); // Only run in parallel in a large address space
         }
@@ -1764,7 +1752,7 @@ public static void TestLargeSlice(ж<testing.T> t) {
         var rt = Ꮡ(new LargeSliceByte());
         testEncodeDecode(tΔ1, st.OrTypedNil(), rt.OrTypedNil());
     });
-    t.Run(int8ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(int8ˢ, [GoFunc("TestLargeSlice.func2")] (ж<testing.T> tΔ2) => {
         if (/* unsafe.Sizeof(uintptr(0)) */ (uintptr)8 > 4) {
             tΔ2.Parallel();
         }
@@ -1776,7 +1764,7 @@ public static void TestLargeSlice(ж<testing.T> t) {
         var rt = Ꮡ(new LargeSliceInt8());
         testEncodeDecode(tΔ2, st.OrTypedNil(), rt.OrTypedNil());
     });
-    t.Run(structˢ, (ж<testing.T> tΔ3) => {
+    t.Run(structˢ, [GoFunc("TestLargeSlice.func3")] (ж<testing.T> tΔ3) => {
         if (/* unsafe.Sizeof(uintptr(0)) */ (uintptr)8 > 4) {
             tΔ3.Parallel();
         }
@@ -1789,7 +1777,7 @@ public static void TestLargeSlice(ж<testing.T> t) {
         var rt = Ꮡ(new LargeSliceStruct());
         testEncodeDecode(tΔ3, st.OrTypedNil(), rt.OrTypedNil());
     });
-    t.Run(stringˢ, (ж<testing.T> tΔ4) => {
+    t.Run(stringˢ, [GoFunc("TestLargeSlice.func4")] (ж<testing.T> tΔ4) => {
         if (/* unsafe.Sizeof(uintptr(0)) */ (uintptr)8 > 4) {
             tΔ4.Parallel();
         }

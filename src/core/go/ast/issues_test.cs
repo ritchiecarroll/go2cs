@@ -27,7 +27,7 @@ public static void TestIssue33649(ж<testing.T> t) {
 
         // find corresponding token.File
         ref var tf = ref heap<ж<token.File>>(out var Ꮡtf);
-        fset.Iterate((ж<token.File> fΔ1) => {
+        fset.Iterate([GoFunc("TestIssue33649.func1")] (ж<token.File> fΔ1) => {
             Ꮡtf.ValueSlot = fΔ1;
             return true;
         });

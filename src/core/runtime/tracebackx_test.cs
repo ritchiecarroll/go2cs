@@ -14,7 +14,7 @@ public static partial void XTestSPWrite(TestingT t) {
     // Start a goroutine to minimize the initial stack and ensure we grow the stack.
     var done = new channel<bool>(0);
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("XTestSPWrite.func1")] () => {
         testSPWrite(); // Defined in assembly
         doneʗ1.ᐸꟷ(true);
     });

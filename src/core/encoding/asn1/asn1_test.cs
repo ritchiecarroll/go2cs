@@ -1218,7 +1218,7 @@ public static void TestBMPString(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestBMPString.func1")] (ж<testing.T> tΔ1) => {
             var (encoded, err) = hex.DecodeString(testʗ1.encodedHex);
             if (err != nil) {
                 tΔ1.Fatalf("failed to decode from hex string: %s", err);
@@ -1346,7 +1346,7 @@ public static void TestUnmarshalNestingLimitSlice(ж<testing.T> t) {
         limit = 5000;
     }
 
-    slice<byte> makeData(ж<testing.T> tΔ1, nint depth) {
+    [GoFunc("TestUnmarshalNestingLimitSlice.func1")] slice<byte> makeData(ж<testing.T> tΔ1, nint depth) {
         TestUnmarshalNestingLimitSlice_Recursive r = default;
         foreach (var _ᴛ1 in range(depth - 1)) {
             r = new TestUnmarshalNestingLimitSlice_Recursive(new TestUnmarshalNestingLimitSlice_Recursive[]{r}.slice());
@@ -1359,7 +1359,7 @@ public static void TestUnmarshalNestingLimitSlice(ж<testing.T> t) {
     }
 
     var makeDataʗ1 = makeData;
-    t.Run(belowLimitˢ, (ж<testing.T> tΔ2) => {
+    t.Run(belowLimitˢ, [GoFunc("TestUnmarshalNestingLimitSlice.func2")] (ж<testing.T> tΔ2) => {
         var data = makeDataʗ1(tΔ2, limit);
         ref var r = ref heap<TestUnmarshalNestingLimitSlice_Recursive>(out var Ꮡr);
         var (_, err) = Unmarshal(data, Ꮡr); if (err != nil) {
@@ -1368,7 +1368,7 @@ public static void TestUnmarshalNestingLimitSlice(ж<testing.T> t) {
     });
 
     var makeDataʗ2 = makeData;
-    t.Run(aboveLimitˢ, (ж<testing.T> tΔ3) => {
+    t.Run(aboveLimitˢ, [GoFunc("TestUnmarshalNestingLimitSlice.func3")] (ж<testing.T> tΔ3) => {
         var data = makeDataʗ2(tΔ3, limit + 1);
         ref var r = ref heap<TestUnmarshalNestingLimitSlice_Recursive>(out var Ꮡr);
         var (_, err) = Unmarshal(data, Ꮡr);
@@ -1395,7 +1395,7 @@ public static void TestUnmarshalNestingLimitStruct(ж<testing.T> t) {
         limit = 2500;
     }
 
-    slice<byte> makeData(ж<testing.T> tΔ1, nint depth) {
+    [GoFunc("TestUnmarshalNestingLimitStruct.func1")] slice<byte> makeData(ж<testing.T> tΔ1, nint depth) {
         TestUnmarshalNestingLimitStruct_Recursive r = default;
         foreach (var _ᴛ1 in range(depth - 1)) {
             r = new TestUnmarshalNestingLimitStruct_Recursive(Next: [r]);
@@ -1408,7 +1408,7 @@ public static void TestUnmarshalNestingLimitStruct(ж<testing.T> t) {
     }
 
     var makeDataʗ1 = makeData;
-    t.Run(belowLimitˢ, (ж<testing.T> tΔ2) => {
+    t.Run(belowLimitˢ, [GoFunc("TestUnmarshalNestingLimitStruct.func2")] (ж<testing.T> tΔ2) => {
         var data = makeDataʗ1(tΔ2, limit);
         ref var r = ref heap(new TestUnmarshalNestingLimitStruct_Recursive(), out var Ꮡr);
         var (_, err) = Unmarshal(data, Ꮡr); if (err != nil) {
@@ -1417,7 +1417,7 @@ public static void TestUnmarshalNestingLimitStruct(ж<testing.T> t) {
     });
 
     var makeDataʗ2 = makeData;
-    t.Run(aboveLimitˢ, (ж<testing.T> tΔ3) => {
+    t.Run(aboveLimitˢ, [GoFunc("TestUnmarshalNestingLimitStruct.func3")] (ж<testing.T> tΔ3) => {
         var data = makeDataʗ2(tΔ3, limit + 1);
         ref var r = ref heap(new TestUnmarshalNestingLimitStruct_Recursive(), out var Ꮡr);
         var (_, err) = Unmarshal(data, Ꮡr);

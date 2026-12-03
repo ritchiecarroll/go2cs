@@ -10,10 +10,10 @@ using static go.os_internal_test_package;
 partial class os_test_package {
 
 [GoInit] internal static void initΔ2() {
-    pipeDeadlinesTestCases = [
+    pipeDeadlinesTestCases = new pipeDeadlineTest[]{
         new(
             "named overlapped pipe",
-            (ж<Δtesting.T> t) => {
+            [GoFunc("init.2.func1")] (ж<Δtesting.T> t) => {
                 ж<Δos.File> r = default;
                 ж<Δos.File> w = default;
                 @string name = pipeName();
@@ -22,7 +22,7 @@ partial class os_test_package {
                 return (r, w);
             }
         )
-    ];
+    }.slice();
 }
 
 } // end os_test_package

@@ -9,9 +9,9 @@ using Δimage = image_package;
 using color = go.image.color_package;
 using os = os_package;
 using testing = testing_package;
-// blank import: go.image.gif_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.image.jpeg_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
-// blank import: go.image.png_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "image/gif" (init forced in ImportInitializers)
+// import _ "image/jpeg" (init forced in ImportInitializers)
+// import _ "image/png" (init forced in ImportInitializers)
 using go.image;
 using static go.image_internal_test_package;
 using Δio = io_package;
@@ -43,35 +43,25 @@ internal static slice<imageTest> imageTests = [
     new("testdata/video-005.gray.png", "testdata/video-005.gray.png", 0)
 ];
 
-internal static (Δimage.Image, @string, error) decode(@string filename) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(filename);
-        if (err != nil) {
-            return (default, "", err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return Δimage.Decode(new image_test_package.bufio_ReaderжReader(bufio.NewReader(new image_test_package.os_FileжReader(f))));
+internal static (Δimage.Image, @string, error) decode(@string filename) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(filename);
+    if (err != nil) {
+        return (default, "", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return Δimage.Decode(new image_test_package.bufio_ReaderжReader(bufio.NewReader(new image_test_package.os_FileжReader(f))));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-internal static (Δimage.Config, @string, error) decodeConfig(@string filename) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.Open(filename);
-        if (err != nil) {
-            return (new Δimage.Config(), "", err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        return Δimage.DecodeConfig(new image_test_package.bufio_ReaderжReader(bufio.NewReader(new image_test_package.os_FileжReader(f))));
+internal static (Δimage.Config, @string, error) decodeConfig(@string filename) { GoFrame ᒐ = default; try {
+    var (f, err) = os.Open(filename);
+    if (err != nil) {
+        return (new Δimage.Config(), "", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    return Δimage.DecodeConfig(new image_test_package.bufio_ReaderжReader(bufio.NewReader(new image_test_package.os_FileжReader(f))));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static nint delta(uint32 u0, uint32 u1) {
     nint d = (nint)u0 - (nint)u1;
@@ -92,7 +82,7 @@ internal static bool withinTolerance(color.Color c0, color.Color c1, nint tolera
 }
 
 public static void TestDecode(ж<testing.T> t) {
-    @string rgba(color.Color c) {
+    [GoFunc("TestDecode.func1")] @string rgba(color.Color c) {
         var (r, g, b, a) = c.RGBA();
         return fmt.Sprintf("rgba = 0x%04x, 0x%04x, 0x%04x, 0x%04x for %T%v"u8, r, g, b, a, c, c);
     }

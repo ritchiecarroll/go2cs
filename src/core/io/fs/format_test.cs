@@ -8,7 +8,6 @@ using testing = testing_package;
 using time = time_package;
 using fs = go.io.fs_package;
 using go.io;
-using static fs_test_package;
 
 partial class fs_test_package {
 
@@ -22,41 +21,37 @@ partial struct formatTest {
     internal bool isDir;
 }
 
-} partial class fs_testᴛformatTest {
-
-internal static @string Name(this ref formatTest fs) {
+internal static @string Name⁔(/*this*/ ref formatTest fs) {
     return fs.name;
 }
 
-internal static int64 Size(this ref formatTest fs) {
+internal static int64 Size⁔(/*this*/ ref formatTest fs) {
     return fs.size;
 }
 
-internal static fs.FileMode Mode(this ref formatTest fs) {
+internal static fs.FileMode Mode⁔(/*this*/ ref formatTest fs) {
     return fs.mode;
 }
 
-internal static time.Time ModTime(this ref formatTest fs) {
+internal static time.Time ModTime⁔(/*this*/ ref formatTest fs) {
     return fs.modTime;
 }
 
-internal static bool IsDir(this ref formatTest fs) {
+internal static bool IsDir⁔(/*this*/ ref formatTest fs) {
     return fs.isDir;
 }
 
-internal static any Sys(this ref formatTest fs) {
+internal static any Sys⁔(/*this*/ ref formatTest fs) {
     return default;
 }
 
-internal static fs.FileMode Type(this ref formatTest fs) {
+internal static fs.FileMode Type⁔(/*this*/ ref formatTest fs) {
     return fs.mode.Type();
 }
 
-internal static (fs.FileInfo, error) Info(this ж<formatTest> Ꮡfs) {
+internal static (fs.FileInfo, error) Info⁔(/*this*/ ж<formatTest> Ꮡfs) {
     return (new formatTestжFileInfo(Ꮡfs), default);
 }
-
-} partial class fs_test_package {
 
 partial struct formatTestsᴛ1 /*dyn*/ {
     internal formatTest input;

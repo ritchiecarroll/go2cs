@@ -107,7 +107,7 @@ public static void TestOFB(ж<testing.T> t) {
 
 public static void TestOFBStream(ж<testing.T> t) {
     foreach (var (_, keylen) in range(slice<nint>([128, 192, 256]))) {
-        t.Run(fmt.Sprintf("AES-%d"u8, keylen), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("AES-%d"u8, keylen), [GoFunc("TestOFBStream.func1")] (ж<testing.T> tΔ1) => {
             var rng = newRandReader(tΔ1);
 
             var key = new slice<byte>(keylen / 8);
@@ -122,7 +122,7 @@ public static void TestOFBStream(ж<testing.T> t) {
         });
     }
 
-    t.Run(desˢ, (ж<testing.T> tΔ2) => {
+    t.Run(desˢ, [GoFunc("TestOFBStream.func2")] (ж<testing.T> tΔ2) => {
         var rng = newRandReader(tΔ2);
 
         var key = new slice<byte>(8);

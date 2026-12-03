@@ -18,8 +18,7 @@ using fs = global::go.io.fs_package;
 using global::go.@internal;
 using global::go.path;
 using static global::go.go.build_package;
-using ꓸꓸꓸstring = Span<@string>;
-using static build_internal_test_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class build_internal_test_package {
 
@@ -37,7 +36,7 @@ private static readonly @string modifiedˢᵇ = "modified"u8;
 public static partial void TestMatch(ж<testing.T> t) {
     ref var ctxt = ref heap<global::go.go.build_package.Context>(Default, out var Ꮡctxt);
     @string what = defaultˢ;
-    void match(@string tag, map<@string, bool> want) {
+    [GoFunc("TestMatch.func1")] void match(@string tag, map<@string, bool> want) {
         t.Helper();
         var m = new map<@string, bool>();
         if (!Ꮡctxt.matchAuto(tag, m)) {
@@ -47,7 +46,7 @@ public static partial void TestMatch(ж<testing.T> t) {
             t.Errorf("%s tags = %v, want %v", tag, m, want);
         }
     }
-    void nomatch(@string tag, map<@string, bool> want) {
+    [GoFunc("TestMatch.func2")] void nomatch(@string tag, map<@string, bool> want) {
         t.Helper();
         var m = new map<@string, bool>();
         if (Ꮡctxt.matchAuto(tag, m)) {
@@ -342,7 +341,7 @@ public static void TestShouldBuild(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestShouldBuild.func1")] (ж<testing.T> tΔ1) => {
             var ctx = Ꮡ(new Context(BuildTags: ["yes"]));
             var tags = new map<@string, bool>{};
             var (shouldBuild, binaryOnly, err) = ctx.shouldBuild(slice<byte>(ttʗ1.content), tags);
@@ -375,13 +374,9 @@ internal partial struct readNopCloser {
     /*embed*/ public io_package.Reader Reader;
 }
 
-} partial class build_internal_testᴛreadNopCloser {
-
-internal static error Close(this readNopCloser r) {
+internal static error Close⁔(/*this*/ readNopCloser r) {
     return default;
 }
-
-} partial class build_internal_test_package {
 
 internal static global::go.go.build_package.Context ctxtP9 = new Context(GOARCH: "arm", GOOS: "plan9");
 internal static global::go.go.build_package.Context ctxtAndroid = new Context(GOARCH: "arm", GOOS: "android");
@@ -416,13 +411,13 @@ public static void TestMatchFile(ж<testing.T> t) {
 
         ref var ctxt = ref heap<global::go.go.build_package.Context>(tt.ctxt, out var Ꮡctxt);
         var ttʗ1 = tt;
-        ctxt.OpenFile = (io.ReadCloser r, error err) (@string path) => {
+        ctxt.OpenFile = [GoFunc("TestMatchFile.func1")] (io.ReadCloser r, error err) (@string path) => {
             if (path != "x+"u8 + ttʗ1.name) {
                 t.Fatalf("OpenFile asked for %q, expected %q", path, "x+" + ttʗ1.name);
             }
             return (new build_internal_test_package.readNopCloserжReadCloser(Ꮡ(new readNopCloser(new build_internal_test_package.strings_ReaderжReader(strings.NewReader(ttʗ1.data))))), default);
         };
-        ctxt.JoinPath = @string (params ꓸꓸꓸstring elemʗp) => {
+        ctxt.JoinPath = [GoFunc("TestMatchFile.func2")] @string (params ꓸꓸꓸstring elemʗp) => {
             var elem = elemʗp.slice();
             return strings.Join(elem, "+");
         };
@@ -513,8 +508,6 @@ public static void TestShellSafety(ж<testing.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string srcGoBuildˢ => ref srcGoBuildˢᵇ;
 private static readonly @string srcGoBuildˢᵇ = "src/go/build"u8;
-internal static ref readonly @string go111moduleˢ => ref go111moduleˢᵇ;
-private static readonly @string go111moduleˢᵇ = "GO111MODULE"u8;
 internal static ref readonly @string cannotFindPackageˢ => ref cannotFindPackageˢᵇ;
 private static readonly @string cannotFindPackageˢᵇ = "cannot find package"u8;
 internal static ref readonly @string cannotFindPackageErrorˢ => ref cannotFindPackageErrorˢᵇ;
@@ -532,61 +525,56 @@ internal partial struct TestImportDirNotExist_tests /*dyn*/ {
 
 // Want to get a "cannot find package" error when directory for package does not exist.
 // There should be valid partial information in the returned non-nil *Package.
-public static void TestImportDirNotExist(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveGoBuild(new build_internal_test_package.testing_TжTB(t)); // Need 'go list' internally.
-        ref var ctxt = ref heap<global::go.go.build_package.Context>(Default, out var Ꮡctxt);
+public static void TestImportDirNotExist(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveGoBuild(new build_internal_test_package.testing_TжTB(t)); // Need 'go list' internally.
+    ref var ctxt = ref heap<global::go.go.build_package.Context>(Default, out var Ꮡctxt);
 
-        @string emptyDir = t.TempDir();
+    @string emptyDir = t.TempDir();
 
-        ctxt.GOPATH = emptyDir;
-        ctxt.Dir = emptyDir;
+    ctxt.GOPATH = emptyDir;
+    ctxt.Dir = emptyDir;
 
-        var tests = slice<TestImportDirNotExist_tests>([
-            new("Import(full, 0)", "go/build/doesnotexist", "", 0),
-            new("Import(local, 0)", "./doesnotexist", filepath.Join(ctxt.GOROOT, srcGoBuildˢ), 0),
-            new("Import(full, FindOnly)", "go/build/doesnotexist", "", FindOnly),
-            new("Import(local, FindOnly)", "./doesnotexist", filepath.Join(ctxt.GOROOT, srcGoBuildˢ), FindOnly)
-        ]);
+    var tests = slice<TestImportDirNotExist_tests>([
+        new("Import(full, 0)", "go/build/doesnotexist", "", 0),
+        new("Import(local, 0)", "./doesnotexist", filepath.Join(ctxt.GOROOT, srcGoBuildˢ), 0),
+        new("Import(full, FindOnly)", "go/build/doesnotexist", "", FindOnly),
+        new("Import(local, FindOnly)", "./doesnotexist", filepath.Join(ctxt.GOROOT, srcGoBuildˢ), FindOnly)
+    ]);
 
-        defer(os.Setenv, go111moduleˢ, os.Getenv(go111moduleˢ), ref ᒐ);
+    defer(os.Setenv, go111moduleˢ, os.Getenv(go111moduleˢ), ref ᒐ);
 
-        foreach (var (_, GO111MODULE) in range(slice<@string>(["off", "on"]))) {
-            var testsʗ1 = tests;
-            t.Run("GO111MODULE="u8 + GO111MODULE, (ж<testing.T> tΔ1) => {
-                os.Setenv(go111moduleˢ, GO111MODULE);
+    foreach (var (_, GO111MODULE) in range(slice<@string>(["off", "on"]))) {
+        var testsʗ1 = tests;
+        t.Run("GO111MODULE="u8 + GO111MODULE, [GoFunc("TestImportDirNotExist.func1")] (ж<testing.T> tΔ1) => {
+            os.Setenv(go111moduleˢ, GO111MODULE);
 
-                foreach (var (_, test) in range(testsʗ1)) {
-                    var (p, err) = Ꮡctxt.Import(test.path, test.srcDir, test.mode);
+            foreach (var (_, test) in range(testsʗ1)) {
+                var (p, err) = Ꮡctxt.Import(test.path, test.srcDir, test.mode);
 
-                    var errOk = (err != nil && strings.HasPrefix(err.Error(), cannotFindPackageˢ));
-                    @string wantErr = cannotFindPackageErrorˢ;
-                    if (test.srcDir == ""u8) {
-                        if (err != nil && strings.Contains(err.Error(), isNotInStdˢ)) {
-                            errOk = true;
-                        }
-                        wantErr = cannotFindPackageOrIsNotˢ;
+                var errOk = (err != nil && strings.HasPrefix(err.Error(), cannotFindPackageˢ));
+                @string wantErr = cannotFindPackageErrorˢ;
+                if (test.srcDir == ""u8) {
+                    if (err != nil && strings.Contains(err.Error(), isNotInStdˢ)) {
+                        errOk = true;
                     }
-                    if (!errOk) {
-                        tΔ1.Errorf("%s got error: %q, want %s", test.label, err, wantErr);
-                    }
-                    // If an error occurs, build.Import is documented to return
-                    // a non-nil *Package containing partial information.
-                    if (p == nil) {
-                        tΔ1.Fatalf(@"%s got nil p, want non-nil *Package", test.label);
-                    }
-                    // Verify partial information in p.
-                    if (p.ImportPath != "go/build/doesnotexist"u8) {
-                        tΔ1.Errorf(@"%s got p.ImportPath: %q, want ""go/build/doesnotexist""", test.label, p.ImportPath);
-                    }
+                    wantErr = cannotFindPackageOrIsNotˢ;
                 }
-            });
-        }
+                if (!errOk) {
+                    tΔ1.Errorf("%s got error: %q, want %s", test.label, err, wantErr);
+                }
+                // If an error occurs, build.Import is documented to return
+                // a non-nil *Package containing partial information.
+                if (p == nil) {
+                    tΔ1.Fatalf(@"%s got nil p, want non-nil *Package", test.label);
+                }
+                // Verify partial information in p.
+                if (p.ImportPath != "go/build/doesnotexist"u8) {
+                    tΔ1.Errorf(@"%s got p.ImportPath: %q, want ""go/build/doesnotexist""", test.label, p.ImportPath);
+                }
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string offˢ => ref offˢᵇ;
@@ -793,8 +781,6 @@ public static void TestIssue56509(ж<testing.T> t) {
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string goModˢ => ref goModˢᵇ;
-private static readonly @string goModˢᵇ = "go.mod"u8;
 internal static ref readonly @string gonoproxyˢ => ref gonoproxyˢᵇ;
 private static readonly @string gonoproxyˢᵇ = "GONOPROXY"u8;
 internal static ref readonly @string noneˢ => ref noneˢᵇ;
@@ -950,7 +936,7 @@ public static partial void TestDirectives(ж<testing.T> t) {
         t.Fatalf("could not import testdata: %v", err);
     }
 
-    void check(@string name, slice<global::go.go.build_package.Directive> list, @string want) {
+    [GoFunc("TestDirectives.func1")] void check(@string name, slice<global::go.go.build_package.Directive> list, @string want) {
         if (runtime.GOOS == "windows"u8) {
             want = strings.ReplaceAll(want, testdataDirectivesˢ2, testdataDirectivesˢ3);
         }

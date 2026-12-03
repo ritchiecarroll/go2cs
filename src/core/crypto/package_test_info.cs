@@ -8,10 +8,15 @@ global using static global::go.crypto_package;
 
 // <ImportedTypeAliases>
 global using cryptoꓸPublicKey = object;
+using Δcrypto = go.crypto_package;
+using Δio = go.io_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.crypto_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -47,12 +52,16 @@ using static global::go.crypto_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/crypto_test.go", "crypto_test.cs", "ACU6guaCpoKCgoIAKAaCAAE4lJSCgpSCgpSCpoKClIIADwgAChaUgoKUgJKClIKUgqaCgqaCgoKUppQ=", "115-140:1")]
-[assembly: GoPositionMap("crypto/issue21104_test.go", "issue21104_test.cs", "ABEclIKCgpTUgtSC1ILUgpSUgpKCgpSCAAkEooKCgpKCgpSCgqai", "50-59:1", "", "", "", "82:21,83:13")]
+[assembly: GoPositionMap("crypto/crypto_test.go", "crypto_test.cs", "ACI6guaCpoKCgoIAJgaCAAE4lJSCgpSCgpSCpoKClIIADwgAChaUgoKUgJKClIKUgqaCgqaCgICAkIKClIKQlJQ=", "115-140:1;132-137:1.1")]
+[assembly: GoPositionMap("crypto/issue21104_test.go", "issue21104_test.cs", "ABEclIKCgpTUgtSC1ILUgpSUgoKCgpSCAAkEgoKCgpKCgpSCgqaC", "50-59:1", "", "", "", "79:40,80:9")]
 [assembly: GoPositionMap("crypto/purego_test.go", "purego_test.cs", "ACAowoKCgoKCgpSUgoKCgpSCgoKmgoKmggAHEIKClIKU", "", "", "66=GOROOT/1/1/3")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static global::go.crypto_test_package;
+using Δcrypto = global::go.crypto_package;
+using Δio = global::go.io_package;
 
 [GoPackage("crypto_test")]
 public static partial class crypto_test_package
@@ -111,5 +120,17 @@ public static partial class crypto_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(crypto_test_package.messageSignerOnly)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class crypto_testᴛmessageSignerOnly;
+[GoMethodHost(typeof(crypto_test_package.messageSignerOnly)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class crypto_testᴛmessageSignerOnly;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class crypto_testᴛmessageSignerOnly {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static cryptoꓸPublicKey Public(this ref messageSignerOnly s) => crypto_test_package.Public⁔(ref s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<byte>, error) Sign(this ref messageSignerOnly s, Δio.Reader _Δp1, slice<byte> _Δp2, Δcrypto.SignerOpts _Δp3) => crypto_test_package.Sign⁔(ref s, _Δp1, _Δp2, _Δp3);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<byte>, error) SignMessage(this ref messageSignerOnly s, Δio.Reader rand, slice<byte> msg, Δcrypto.SignerOpts opts) => crypto_test_package.SignMessage⁔(ref s, rand, msg, opts);
+}
+// </MethodForwarders>

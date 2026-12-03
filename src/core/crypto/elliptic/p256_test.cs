@@ -78,7 +78,11 @@ public static void TestP256Mult(ж<testing.T> t) {
 }
 
 public static void TestIssue52075(ж<testing.T> t) {
-    var (Gx, Gy) = (P256().Params().Gx, P256().Params().Gy);
+    var evalᴛ1 = P256();
+    var evalᴛ2 = evalᴛ1.Params();
+    var evalᴛ3 = P256();
+    var evalᴛ4 = evalᴛ3.Params();
+    var (Gx, Gy) = (evalᴛ2.Gx, evalᴛ4.Gy);
     var scalar = new slice<byte>(33);
     scalar[32] = 1;
     var (x, y) = P256().ScalarBaseMult(scalar);

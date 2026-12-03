@@ -81,39 +81,39 @@ public static void TestCoverageApis(ж<testing.T> t) {
 
     // Sub-tests for each API we want to inspect, plus
     // extras for error testing.
-    t.Run(emitToDirˢ, (ж<testing.T> tΔ1) => {
+    t.Run(emitToDirˢ, [GoFunc("TestCoverageApis.func1")] (ж<testing.T> tΔ1) => {
         tΔ1.Parallel();
         testEmitToDir(tΔ1, atomicHarnessPath, dir);
     });
-    t.Run(emitToWriterˢ, (ж<testing.T> tΔ2) => {
+    t.Run(emitToWriterˢ, [GoFunc("TestCoverageApis.func2")] (ж<testing.T> tΔ2) => {
         tΔ2.Parallel();
         testEmitToWriter(tΔ2, atomicHarnessPath, dir);
     });
-    t.Run(emitToNonexistentDirˢ, (ж<testing.T> tΔ3) => {
+    t.Run(emitToNonexistentDirˢ, [GoFunc("TestCoverageApis.func3")] (ж<testing.T> tΔ3) => {
         tΔ3.Parallel();
         testEmitToNonexistentDir(tΔ3, atomicHarnessPath, dir);
     });
-    t.Run(emitToNilWriterˢ, (ж<testing.T> tΔ4) => {
+    t.Run(emitToNilWriterˢ, [GoFunc("TestCoverageApis.func4")] (ж<testing.T> tΔ4) => {
         tΔ4.Parallel();
         testEmitToNilWriter(tΔ4, atomicHarnessPath, dir);
     });
-    t.Run(emitToFailingWriterˢ, (ж<testing.T> tΔ5) => {
+    t.Run(emitToFailingWriterˢ, [GoFunc("TestCoverageApis.func5")] (ж<testing.T> tΔ5) => {
         tΔ5.Parallel();
         testEmitToFailingWriter(tΔ5, atomicHarnessPath, dir);
     });
-    t.Run(emitWithCounterClearˢ, (ж<testing.T> tΔ6) => {
+    t.Run(emitWithCounterClearˢ, [GoFunc("TestCoverageApis.func6")] (ж<testing.T> tΔ6) => {
         tΔ6.Parallel();
         testEmitWithCounterClear(tΔ6, atomicHarnessPath, dir);
     });
-    t.Run(emitToDirNonAtomicˢ, (ж<testing.T> tΔ7) => {
+    t.Run(emitToDirNonAtomicˢ, [GoFunc("TestCoverageApis.func7")] (ж<testing.T> tΔ7) => {
         tΔ7.Parallel();
         testEmitToDirNonAtomic(tΔ7, nonAtomicHarnessPath, nonAtomicMode, dir);
     });
-    t.Run(emitToWriterNonAtomicˢ, (ж<testing.T> tΔ8) => {
+    t.Run(emitToWriterNonAtomicˢ, [GoFunc("TestCoverageApis.func8")] (ж<testing.T> tΔ8) => {
         tΔ8.Parallel();
         testEmitToWriterNonAtomic(tΔ8, nonAtomicHarnessPath, nonAtomicMode, dir);
     });
-    t.Run("emitWithCounterClearNonAtomic", (ж<testing.T> tΔ9) => {
+    t.Run("emitWithCounterClearNonAtomic", [GoFunc("TestCoverageApis.func9")] (ж<testing.T> tΔ9) => {
         tΔ9.Parallel();
         testEmitWithCounterClearNonAtomic(tΔ9, nonAtomicHarnessPath, nonAtomicMode, dir);
     });
@@ -270,7 +270,7 @@ internal static ref readonly @string atomicˢ => ref atomicˢᵇ;
 private static readonly @string atomicˢᵇ = "atomic"u8;
 
 internal static void testEmitToDir(ж<testing.T> t, @string harnessPath, @string dir) {
-    withAndWithoutRunner((bool setGoCoverDir, @string tag) => {
+    withAndWithoutRunner([GoFunc("testEmitToDir.func1")] (bool setGoCoverDir, @string tag) => {
         @string tp = emitToDirˢ;
         var (rdir, edir) = mktestdirs(t, tag, tp, dir);
         var (output, err) = runHarness(t, harnessPath, tp,
@@ -313,7 +313,7 @@ internal static void testEmitToDir(ж<testing.T> t, @string harnessPath, @string
 }
 
 internal static void testEmitToWriter(ж<testing.T> t, @string harnessPath, @string dir) {
-    withAndWithoutRunner((bool setGoCoverDir, @string tag) => {
+    withAndWithoutRunner([GoFunc("testEmitToWriter.func1")] (bool setGoCoverDir, @string tag) => {
         @string tp = emitToWriterˢ;
         var (rdir, edir) = mktestdirs(t, tag, tp, dir);
         var (output, err) = runHarness(t, harnessPath, tp, setGoCoverDir, rdir, edir);
@@ -332,7 +332,7 @@ internal static void testEmitToWriter(ж<testing.T> t, @string harnessPath, @str
 }
 
 internal static void testEmitToNonexistentDir(ж<testing.T> t, @string harnessPath, @string dir) {
-    withAndWithoutRunner((bool setGoCoverDir, @string tag) => {
+    withAndWithoutRunner([GoFunc("testEmitToNonexistentDir.func1")] (bool setGoCoverDir, @string tag) => {
         @string tp = emitToNonexistentDirˢ;
         var (rdir, edir) = mktestdirs(t, tag, tp, dir);
         var (output, err) = runHarness(t, harnessPath, tp, setGoCoverDir, rdir, edir);
@@ -350,33 +350,28 @@ internal static ref readonly @string emitToUnwritableDirˢ => ref emitToUnwritab
 private static readonly @string emitToUnwritableDirˢᵇ = "emitToUnwritableDir"u8;
 
 internal static void testEmitToUnwritableDir(ж<testing.T> t, @string harnessPath, @string dir) {
-    withAndWithoutRunner((bool setGoCoverDir, @string tag) => {
-        GoFrame ᒐ = default;
-        try {
-            @string tp = emitToUnwritableDirˢ;
-            var (rdir, edir) = mktestdirs(t, tag, tp, dir);
+    withAndWithoutRunner([GoFunc("testEmitToUnwritableDir.func1")] (bool setGoCoverDir, @string tag) => { GoFrame ᒐ = default; try {
+        @string tp = emitToUnwritableDirˢ;
+        var (rdir, edir) = mktestdirs(t, tag, tp, dir);
 
-            // Make edir unwritable.
-            var errΔ1 = os.Chmod(edir, 365); if (errΔ1 != nil) {
-                t.Fatalf("chmod failed: %v", errΔ1);
-            }
-            defer(os.Chmod, edir, (fs.FileMode)511, ref ᒐ);
-
-            var (output, err) = runHarness(t, harnessPath, tp, setGoCoverDir, rdir, edir);
-            if (err != nil) {
-                t.Logf("%s", output);
-                t.Fatalf("running 'harness -tp %s': %v", tp, err);
-            }
-            upmergeCoverData(t, edir, atomicˢ);
-            upmergeCoverData(t, rdir, atomicˢ);
+        // Make edir unwritable.
+        var errΔ1 = os.Chmod(edir, 365); if (errΔ1 != nil) {
+            t.Fatalf("chmod failed: %v", errΔ1);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        defer(os.Chmod, edir, (fs.FileMode)511, ref ᒐ);
+
+        var (output, err) = runHarness(t, harnessPath, tp, setGoCoverDir, rdir, edir);
+        if (err != nil) {
+            t.Logf("%s", output);
+            t.Fatalf("running 'harness -tp %s': %v", tp, err);
+        }
+        upmergeCoverData(t, edir, atomicˢ);
+        upmergeCoverData(t, rdir, atomicˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 internal static void testEmitToNilWriter(ж<testing.T> t, @string harnessPath, @string dir) {
-    withAndWithoutRunner((bool setGoCoverDir, @string tag) => {
+    withAndWithoutRunner([GoFunc("testEmitToNilWriter.func1")] (bool setGoCoverDir, @string tag) => {
         @string tp = emitToNilWriterˢ;
         var (rdir, edir) = mktestdirs(t, tag, tp, dir);
         var (output, err) = runHarness(t, harnessPath, tp, setGoCoverDir, rdir, edir);
@@ -390,7 +385,7 @@ internal static void testEmitToNilWriter(ж<testing.T> t, @string harnessPath, @
 }
 
 internal static void testEmitToFailingWriter(ж<testing.T> t, @string harnessPath, @string dir) {
-    withAndWithoutRunner((bool setGoCoverDir, @string tag) => {
+    withAndWithoutRunner([GoFunc("testEmitToFailingWriter.func1")] (bool setGoCoverDir, @string tag) => {
         @string tp = emitToFailingWriterˢ;
         var (rdir, edir) = mktestdirs(t, tag, tp, dir);
         var (output, err) = runHarness(t, harnessPath, tp, setGoCoverDir, rdir, edir);
@@ -404,7 +399,7 @@ internal static void testEmitToFailingWriter(ж<testing.T> t, @string harnessPat
 }
 
 internal static void testEmitWithCounterClear(ж<testing.T> t, @string harnessPath, @string dir) {
-    withAndWithoutRunner((bool setGoCoverDir, @string tag) => {
+    withAndWithoutRunner([GoFunc("testEmitWithCounterClear.func1")] (bool setGoCoverDir, @string tag) => {
         @string tp = emitWithCounterClearˢ;
         var (rdir, edir) = mktestdirs(t, tag, tp, dir);
         var (output, err) = runHarness(t, harnessPath, tp,

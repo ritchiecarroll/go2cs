@@ -58,7 +58,7 @@ public static void TestStructOfEmbeddedIfaceMethodCall(ж<Δtesting.T> t) {
 
     var x = v.Interface()._<TestStructOfEmbeddedIfaceMethodCall_Named>();
     var xʗ1 = x;
-    shouldPanic(structOfDoesNotSupportˢ, () => {
+    shouldPanic(structOfDoesNotSupportˢ, [GoFunc("TestStructOfEmbeddedIfaceMethodCall.func1")] () => {
         _ = xʗ1.Name();
     });
 }
@@ -130,7 +130,7 @@ public static void TestIsRegularMemory(ж<Δtesting.T> Ꮡt) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        Ꮡt.Run(tt.name, (ж<Δtesting.T> tΔ1) => {
+        Ꮡt.Run(tt.name, [GoFunc("TestIsRegularMemory.func1")] (ж<Δtesting.T> tΔ1) => {
             var got = reflect_internal_test_package.IsRegularMemory(ttʗ1.args.t); if (got != ttʗ1.want) {
                 tΔ1.Errorf("isRegularMemory() = %v, want %v", got, ttʗ1.want);
             }
@@ -167,10 +167,10 @@ internal partial struct TestType_CanSeq_tests /*dyn*/ {
 }
 
 public static void TestType_CanSeq(ж<Δtesting.T> t) {
-    var tests = slice<TestType_CanSeq_tests>([
-        new("func(func(int) bool)", Δreflect.TypeOf((Func<nint, bool> _) => {
+    var tests = new TestType_CanSeq_tests[]{
+        new("func(func(int) bool)", Δreflect.TypeOf([GoFunc("TestType_CanSeq.func1")] (Func<nint, bool> _) => {
         }), true),
-        new("func(func(int))", Δreflect.TypeOf((Action<nint> _) => {
+        new("func(func(int))", Δreflect.TypeOf([GoFunc("TestType_CanSeq.func2")] (Action<nint> _) => {
         }), false),
         new("methodIter.Seq", Δreflect.ValueOf(new methodIter()).MethodByName(seqˢ).Type(), true),
         new("methodIter.NonSeq", Δreflect.ValueOf(new methodIter()).MethodByName(nonSeqˢ).Type(), false),
@@ -181,13 +181,13 @@ public static void TestType_CanSeq(ж<Δtesting.T> t) {
         new("map[int]int", Δreflect.TypeOf(new map<nint, nint>()), true),
         new("string", Δreflect.TypeOf((@string)""u8), true),
         new("[]int", Δreflect.TypeOf(slice<nint>([])), true)
-    ]);
+    }.slice();
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new TestType_CanSeq_tests(), out var Ꮡtt);
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestType_CanSeq.func3")] (ж<Δtesting.T> tΔ1) => {
             var got = ttʗ1.tr.CanSeq(); if (got != ttʗ1.want) {
                 tΔ1.Errorf("Type.CanSeq() = %v, want %v", got, ttʗ1.want);
             }
@@ -206,10 +206,10 @@ internal partial struct TestType_CanSeq2_tests /*dyn*/ {
 }
 
 public static void TestType_CanSeq2(ж<Δtesting.T> t) {
-    var tests = slice<TestType_CanSeq2_tests>([
-        new("func(func(int, int) bool)", Δreflect.TypeOf((Func<nint, nint, bool> _) => {
+    var tests = new TestType_CanSeq2_tests[]{
+        new("func(func(int, int) bool)", Δreflect.TypeOf([GoFunc("TestType_CanSeq2.func1")] (Func<nint, nint, bool> _) => {
         }), true),
-        new("func(func(int, int))", Δreflect.TypeOf((Action<nint, nint> _) => {
+        new("func(func(int, int))", Δreflect.TypeOf([GoFunc("TestType_CanSeq2.func2")] (Action<nint, nint> _) => {
         }), false),
         new("methodIter2.Seq2", Δreflect.ValueOf(new methodIter2()).MethodByName(seq2ˢ).Type(), true),
         new("methodIter2.NonSeq2", Δreflect.ValueOf(new methodIter2()).MethodByName(nonSeq2ˢ).Type(), false),
@@ -220,13 +220,13 @@ public static void TestType_CanSeq2(ж<Δtesting.T> t) {
         new("map[int]int", Δreflect.TypeOf(new map<nint, nint>()), true),
         new("string", Δreflect.TypeOf((@string)""u8), true),
         new("[]int", Δreflect.TypeOf(slice<nint>([])), true)
-    ]);
+    }.slice();
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new TestType_CanSeq2_tests(), out var Ꮡtt);
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestType_CanSeq2.func3")] (ж<Δtesting.T> tΔ1) => {
             var got = ttʗ1.tr.CanSeq2(); if (got != ttʗ1.want) {
                 tΔ1.Errorf("Type.CanSeq2() = %v, want %v", got, ttʗ1.want);
             }

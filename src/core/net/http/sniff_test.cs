@@ -15,7 +15,6 @@ using testing = testing_package;
 using global::go.net;
 using static global::go.net.http_internal_test_package;
 using Δhttp = global::go.net.http_package;
-using static http_test_package;
 
 partial class http_test_package {
 
@@ -93,56 +92,51 @@ public static void TestDetectContentType(ж<testing.T> t) {
 }
 
 public static void TestServerContentTypeSniff(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServerContentTypeSniff(Δp0, Δp1)); }
-internal static void testServerContentTypeSniff(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            var (i, _) = strconv.Atoi(r.FormValue("i"));
-            var tt = sniffTests[i];
-            var (n, err) = w.Write(tt.data);
-            if (n != len(tt.data) || err != nil) {
-                log.Fatalf("%v: Write(%q) = %v, %v want %d, nil", tt.desc, tt.data, n, err, len(tt.data));
-            }
-        })));
-        var cstʗ1 = cst;
-        defer(cstʗ1.close, ref ᒐ);
-
-        foreach (var (i, tt) in range(sniffTests)) {
-            var (resp, err) = cst.c.Get(cst.ts.URL + "/?i="u8 + strconv.Itoa(i));
-            if (err != nil) {
-                t.Errorf("%v: %v", tt.desc, err);
-                continue;
-            }
-            // DetectContentType is defined to return
-            // text/plain; charset=utf-8 for an empty body,
-            // but as of Go 1.10 the HTTP server has been changed
-            // to return no content-type at all for an empty body.
-            // Adjust the expectation here.
-            @string wantContentType = tt.contentType;
-            if (len(tt.data) == 0) {
-                wantContentType = ""u8;
-            }
-            @string ct = resp.Header.Get(contentTypeˢ); if (ct != wantContentType) {
-                t.Errorf("%v: Content-Type = %q, want %q", tt.desc, ct, wantContentType);
-            }
-            (var data, err) = io.ReadAll(resp.Body);
-            if (err != nil) {
-                t.Errorf("%v: reading body: %v", tt.desc, err);
-            } else if (!bytes.Equal(data, tt.data)) {
-                t.Errorf("%v: data is %q, want %q", tt.desc, data, tt.data);
-            }
-            resp.Body.Close();
+internal static void testServerContentTypeSniff(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServerContentTypeSniff.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        var (i, _) = strconv.Atoi(r.FormValue("i"));
+        var tt = sniffTests[i];
+        var (n, err) = w.Write(tt.data);
+        if (n != len(tt.data) || err != nil) {
+            log.Fatalf("%v: Write(%q) = %v, %v want %d, nil", tt.desc, tt.data, n, err, len(tt.data));
         }
+    })));
+    var cstʗ1 = cst;
+    defer(cstʗ1.close, ref ᒐ);
+
+    foreach (var (i, tt) in range(sniffTests)) {
+        var (resp, err) = cst.c.Get(cst.ts.URL + "/?i="u8 + strconv.Itoa(i));
+        if (err != nil) {
+            t.Errorf("%v: %v", tt.desc, err);
+            continue;
+        }
+        // DetectContentType is defined to return
+        // text/plain; charset=utf-8 for an empty body,
+        // but as of Go 1.10 the HTTP server has been changed
+        // to return no content-type at all for an empty body.
+        // Adjust the expectation here.
+        @string wantContentType = tt.contentType;
+        if (len(tt.data) == 0) {
+            wantContentType = ""u8;
+        }
+        @string ct = resp.Header.Get(contentTypeˢ); if (ct != wantContentType) {
+            t.Errorf("%v: Content-Type = %q, want %q", tt.desc, ct, wantContentType);
+        }
+        (var data, err) = io.ReadAll(resp.Body);
+        if (err != nil) {
+            t.Errorf("%v: reading body: %v", tt.desc, err);
+        } else if (!bytes.Equal(data, tt.data)) {
+            t.Errorf("%v: data is %q, want %q", tt.desc, data, tt.data);
+        }
+        resp.Body.Close();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Issue 5953: shouldn't sniff if the handler set a Content-Type header,
 // even if it's the empty string.
 public static void TestServerIssue5953(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testServerIssue5953(Δp0, Δp1)); }
 internal static void testServerIssue5953(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testServerIssue5953.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header()[contentTypeˢ] = [""];
         fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "<html><head></head><body>hi</body></html>"u8);
     })));
@@ -164,9 +158,7 @@ partial struct byteAtATimeReader {
     internal slice<byte> buf;
 }
 
-} partial class http_testᴛbyteAtATimeReader {
-
-internal static (nint n, error err) Read(this ref byteAtATimeReader b, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref byteAtATimeReader b, slice<byte> p) {
     if (len(p) < 1) {
         return (0, default);
     }
@@ -177,8 +169,6 @@ internal static (nint n, error err) Read(this ref byteAtATimeReader b, slice<byt
     b.buf = b.buf[1..];
     return (1, default);
 }
-
-} partial class http_test_package {
 
 public static void TestContentTypeWithVariousSources(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testContentTypeWithVariousSources(Δp0, Δp1)); }
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
@@ -203,9 +193,9 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
     @string input = inputᶜ;
     @string expected = expectedᶜ;
 
-    foreach (var (_, vᴛ1) in range(slice<testContentTypeWithVariousSources_type>([new(
+    foreach (var (_, vᴛ1) in range(new testContentTypeWithVariousSources_type[]{new(
         name: "write",
-        handler: (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        handler: [GoFunc("testContentTypeWithVariousSources.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             // Write the whole input at once.
             var (n, err) = w.Write(slice<byte>(input));
             if ((nint)n != len(input) || err != nil) {
@@ -214,7 +204,7 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
         }
     ), new(
         name: "write one byte at a time",
-        handler: (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        handler: [GoFunc("testContentTypeWithVariousSources.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             // Write the input one byte at a time.
             var buf = slice<byte>(input);
             foreach (var i in range(len(buf))) {
@@ -226,7 +216,7 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
         }
     ), new(
         name: "copy from Reader",
-        handler: (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        handler: [GoFunc("testContentTypeWithVariousSources.func3")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             var buf = bytes.NewBuffer(slice<byte>(input));
             var (n, err) = io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), new testContentTypeWithVariousSources_readerOnly(new http_test_package.bytes_BufferжReader(buf)));
             if ((nint)n != len(input) || err != nil) {
@@ -235,7 +225,7 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
         }
     ), new(
         name: "copy from bytes.Buffer",
-        handler: (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        handler: [GoFunc("testContentTypeWithVariousSources.func4")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             // Use io.Copy from a bytes.Buffer to trigger ReadFrom.
             var buf = bytes.NewBuffer(slice<byte>(input));
             var (n, err) = io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), new http_test_package.bytes_BufferжReader(buf));
@@ -245,7 +235,7 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
         }
     ), new(
         name: "copy one byte at a time",
-        handler: (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        handler: [GoFunc("testContentTypeWithVariousSources.func5")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             // Use io.Copy from a Reader that returns one byte at a time.
             var (n, err) = io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), new http_test_package.byteAtATimeReaderжReader(Ꮡ(new byteAtATimeReader(slice<byte>(input)))));
             if ((nint)n != len(input) || err != nil) {
@@ -253,13 +243,13 @@ internal static void testContentTypeWithVariousSources(ж<testing.T> t, testMode
             }
         }
     )
-    ]))) {
+    }.slice())) {
         ref var test = ref heap(new testContentTypeWithVariousSources_type(), out var Ꮡtest);
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
-            var cst = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(testʗ1.handler)));
+        t.Run(test.name, [GoFunc("testContentTypeWithVariousSources.func6")] (ж<testing.T> tΔ1) => {
+            var cst = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(testʗ1.handler)));
 
             var (resp, err) = cst.c.Get(cst.ts.URL);
             if (err != nil) {
@@ -289,7 +279,7 @@ internal static ref readonly @string sizeˢ => ref sizeˢᵇ;
 private static readonly @string sizeˢᵇ = "size"u8;
 
 internal static void testSniffWriteSize(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testSniffWriteSize.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         var (size, _) = strconv.Atoi(r.FormValue(sizeˢ));
         var (written, err) = io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), strings.Repeat("a", size));
         if (err != nil) {

@@ -22,7 +22,6 @@ using go.testing;
 using go.unicode;
 using math;
 using static go.bufio_internal_test_package;
-using static bufio_test_package;
 
 partial class bufio_test_package {
 
@@ -37,9 +36,7 @@ internal static ж<rot13Reader> newRot13Reader(Δio.Reader r) {
     return r13;
 }
 
-} partial class bufio_testᴛrot13Reader {
-
-internal static (nint, error) Read(this ref rot13Reader r13, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref rot13Reader r13, slice<byte> p) {
     var (n, err) = r13.r.Read(p);
     for (nint i = 0; i < n; i++) {
         var c = (byte)(p[i] | 0x20); // lowercase byte
@@ -51,8 +48,6 @@ internal static (nint, error) Read(this ref rot13Reader r13, slice<byte> p) {
     }
     return (n, err);
 }
-
-} partial class bufio_test_package {
 
 // Call ReadByte to accumulate the text of a file
 internal static @string readBytes(ж<bufio.Reader> Ꮡbuf) {
@@ -101,13 +96,13 @@ partial struct readMaker {
     internal Func<Δio.Reader, Δio.Reader> fn;
 }
 
-internal static slice<readMaker> readMakers = [
-    new("full", (Δio.Reader r) => r),
+internal static slice<readMaker> readMakers = new readMaker[]{
+    new("full", [GoFunc("init.func1")] (Δio.Reader r) => r),
     new("byte", iotest.OneByteReader),
     new("half", iotest.HalfReader),
     new("data+err", iotest.DataErrReader),
     new("timeout", iotest.TimeoutReader)
-];
+}.slice();
 
 // Call ReadString (which ends up calling everything else)
 // to accumulate the text of a file.
@@ -149,16 +144,16 @@ partial struct bufReader {
     internal Func<ж<bufio.Reader>, @string> fn;
 }
 
-internal static slice<bufReader> bufreaders = [
-    new("1", (ж<bufio.Reader> b) => reads(b, 1)),
-    new("2", (ж<bufio.Reader> b) => reads(b, 2)),
-    new("3", (ж<bufio.Reader> b) => reads(b, 3)),
-    new("4", (ж<bufio.Reader> b) => reads(b, 4)),
-    new("5", (ж<bufio.Reader> b) => reads(b, 5)),
-    new("7", (ж<bufio.Reader> b) => reads(b, 7)),
+internal static slice<bufReader> bufreaders = new bufReader[]{
+    new("1", [GoFunc("init.func2")] (ж<bufio.Reader> b) => reads(b, 1)),
+    new("2", [GoFunc("init.func3")] (ж<bufio.Reader> b) => reads(b, 2)),
+    new("3", [GoFunc("init.func4")] (ж<bufio.Reader> b) => reads(b, 3)),
+    new("4", [GoFunc("init.func5")] (ж<bufio.Reader> b) => reads(b, 4)),
+    new("5", [GoFunc("init.func6")] (ж<bufio.Reader> b) => reads(b, 5)),
+    new("7", [GoFunc("init.func7")] (ж<bufio.Reader> b) => reads(b, 7)),
     new("bytes", readBytes),
     new("lines", readLines)
-];
+}.slice();
 
 internal static UntypedInt minReadBufferSize => 16;
 
@@ -201,13 +196,9 @@ public static void TestReader(ж<Δtesting.T> t) {
 partial struct zeroReader {
 }
 
-} partial class bufio_testᴛzeroReader {
-
-internal static (nint, error) Read(this zeroReader _, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ zeroReader _, slice<byte> p) {
     return (0, default);
 }
-
-} partial class bufio_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object errorExpectedˢ = (@string)"error expected"u8;
@@ -221,7 +212,7 @@ public static partial void TestZeroReader(ж<Δtesting.T> t) {
     var c = new channel<error>(0);
     var cʗ1 = c;
     var rʗ1 = r;
-    goǃ(() => {
+    goǃ([GoFunc("TestZeroReader.func1")] () => {
         var (_, err) = rʗ1.ReadByte();
         cʗ1.ᐸꟷ(err);
     });
@@ -249,9 +240,7 @@ partial struct StringReader {
     internal nint step;
 }
 
-} partial class bufio_testᴛStringReader {
-
-public static (nint n, error err) Read(this ref StringReader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref StringReader r, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -264,8 +253,6 @@ public static (nint n, error err) Read(this ref StringReader r, slice<byte> p) {
     }
     return (n, err);
 }
-
-} partial class bufio_test_package {
 
 internal static void readRuneSegments(ж<Δtesting.T> t, slice<@string> segments) {
     @string got = ""u8;
@@ -488,10 +475,10 @@ private static readonly @string efgˢᵇ = "efg"u8;
 
 public static void TestUnreadByteOthers(ж<Δtesting.T> t) {
     // A list of readers to use in conjunction with UnreadByte.
-    slice<Func<ж<bufio.Reader>, byte, (slice<byte>, error)>> readers = slice<Func<ж<bufio.Reader>, byte, (slice<byte>, error)>>([
+    slice<Func<ж<bufio.Reader>, byte, (slice<byte>, error)>> readers = new Func<ж<bufio.Reader>, byte, (slice<byte>, error)>[]{
         ((Func<ж<bufio.Reader>, byte, (slice<byte>, error)>)(global::go.bufioᴛReader.ReadBytes)),
         ((Func<ж<bufio.Reader>, byte, (slice<byte>, error)>)(global::go.bufioᴛReader.ReadSlice)),
-        (ж<bufio.Reader> r, byte delim) => {
+        [GoFunc("TestUnreadByteOthers.func1")] (ж<bufio.Reader> r, byte delim) => {
             var (data, err) = r.ReadString(delim);
             return (slice<byte>(data), err);
         }
@@ -500,7 +487,7 @@ public static void TestUnreadByteOthers(ж<Δtesting.T> t) {
         // the ReadSlice test since ReadLine simply calls
         // ReadSlice, and it's that function that handles
         // the last byte.
-    ]);
+    }.slice();
 
     // Try all readers with UnreadByte.
     foreach (var (rno, read) in range(readers)) {
@@ -514,7 +501,7 @@ public static void TestUnreadByteOthers(ж<Δtesting.T> t) {
         var r = NewReaderSize(new bufio_test_package.bytes_BufferжReader(Ꮡbuf), minReadBufferSize);
         var rʗ1 = r;
         var readʗ1 = read;
-        void readTo(byte delim, @string want) {
+        [GoFunc("TestUnreadByteOthers.func2")] void readTo(byte delim, @string want) {
             var (data, errΔ1) = readʗ1(rʗ1, delim);
             if (errΔ1 != nil) {
                 t.Fatalf("#%d: unexpected error reading to %c: %v", rno, delim, errΔ1);
@@ -709,7 +696,7 @@ public static void TestReadStringAllocs(ж<Δtesting.T> t) {
     var buf = NewReader(new bufio_test_package.strings_ReaderжReader(r));
     var bufʗ1 = buf;
     var rʗ1 = r;
-    var allocs = Δtesting.AllocsPerRun(100, () => {
+    var allocs = Δtesting.AllocsPerRun(100, [GoFunc("TestReadStringAllocs.func1")] () => {
         rʗ1.Seek(0, Δio.SeekStart);
         bufʗ1.Reset(new bufio_test_package.strings_ReaderжReader(rʗ1));
 
@@ -804,13 +791,9 @@ partial struct errorWriterTest {
     internal error expect;
 }
 
-} partial class bufio_testᴛerrorWriterTest {
-
-internal static (nint, error) Write(this errorWriterTest w, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ errorWriterTest w, slice<byte> p) {
     return (quo(len(p) * w.n, w.m), w.err);
 }
-
-} partial class bufio_test_package {
 
 internal static slice<errorWriterTest> errorWriterTests = [
     new(0, 1, default, Δio.ErrShortWrite),
@@ -945,19 +928,17 @@ partial struct teststringwriter {
     internal @string writeString;
 }
 
-} partial class bufio_testᴛteststringwriter {
-
-internal static (nint, error) Write(this ref teststringwriter w, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ref teststringwriter w, slice<byte> b) {
     w.write += ((@string)b);
     return (len(b), default);
 }
 
-internal static (nint, error) WriteString(this ref teststringwriter w, @string s) {
+internal static (nint, error) WriteString⁔(/*this*/ ref teststringwriter w, @string s) {
     w.writeString += s;
     return (len(s), default);
 }
 
-internal static void check(this ref teststringwriter w, ж<Δtesting.T> t, @string write, @string writeString) {
+internal static void check⁔(/*this*/ ref teststringwriter w, ж<Δtesting.T> t, @string write, @string writeString) {
     t.Helper();
     if (w.write != write) {
         t.Errorf("write: expected %q, got %q", write, w.write);
@@ -966,8 +947,6 @@ internal static void check(this ref teststringwriter w, ж<Δtesting.T> t, @stri
         t.Errorf("writeString: expected %q, got %q", writeString, w.writeString);
     }
 }
-
-} partial class bufio_test_package {
 
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string longStringᶜ => ref longStringᶜᵇ;
@@ -1085,13 +1064,9 @@ public static void TestPeek(ж<Δtesting.T> t) {
 
 partial struct dataAndEOFReader /*@string*/;
 
-} partial class bufio_testᴛdataAndEOFReader {
-
-internal static (nint, error) Read(this dataAndEOFReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ dataAndEOFReader r, slice<byte> p) {
     return (copy(p, r), Δio.EOF);
 }
-
-} partial class bufio_test_package {
 
 public static void TestPeekThenUnreadRune(ж<Δtesting.T> t) {
     // This sequence used to cause a crash.
@@ -1112,9 +1087,7 @@ partial struct testReader {
     internal nint stride;
 }
 
-} partial class bufio_testᴛtestReader {
-
-internal static (nint n, error err) Read(this ref testReader t, slice<byte> buf) {
+internal static (nint n, error err) Read⁔(/*this*/ ref testReader t, slice<byte> buf) {
     nint n = default;
     error err = default;
 
@@ -1132,8 +1105,6 @@ internal static (nint n, error err) Read(this ref testReader t, slice<byte> buf)
     }
     return (n, err);
 }
-
-} partial class bufio_test_package {
 
 internal static void testReadLine(ж<Δtesting.T> t, slice<byte> input) {
     for (nint stride = 1; stride < 2; stride++) {
@@ -1346,17 +1317,13 @@ partial struct errorWriterToTest {
     internal error expected;
 }
 
-} partial class bufio_testᴛerrorWriterToTest {
-
-internal static (nint, error) Read(this errorWriterToTest r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ errorWriterToTest r, slice<byte> p) {
     return (len(p) * r.rn, r.rerr);
 }
 
-internal static (nint, error) Write(this errorWriterToTest w, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ errorWriterToTest w, slice<byte> p) {
     return (len(p) * w.wn, w.werr);
 }
-
-} partial class bufio_test_package {
 
 internal static slice<errorWriterToTest> errorWriterToTests = [
     new(1, 0, default, Δio.ErrClosedPipe, Δio.ErrClosedPipe),
@@ -1375,15 +1342,15 @@ public static void TestReaderWriteToErrors(ж<Δtesting.T> t) {
 }
 
 public static void TestWriterReadFrom(ж<Δtesting.T> t) {
-    var ws = slice<Func<Δio.Writer, Δio.Writer>>([
-        (Δio.Writer w) => new onlyWriter(w),
-        (Δio.Writer w) => w
-    ]);
+    var ws = new Func<Δio.Writer, Δio.Writer>[]{
+        [GoFunc("TestWriterReadFrom.func1")] (Δio.Writer w) => new onlyWriter(w),
+        [GoFunc("TestWriterReadFrom.func2")] (Δio.Writer w) => w
+    }.slice();
 
-    var rs = slice<Func<Δio.Reader, Δio.Reader>>([
+    var rs = new Func<Δio.Reader, Δio.Reader>[]{
         iotest.DataErrReader,
-        (Δio.Reader r) => r
-    ]);
+        [GoFunc("TestWriterReadFrom.func3")] (Δio.Reader r) => r
+    }.slice();
 
     foreach (var (ri, rfunc) in range(rs)) {
         foreach (var (wi, wfunc) in range(ws)) {
@@ -1417,17 +1384,13 @@ partial struct errorReaderFromTest {
     internal error expected;
 }
 
-} partial class bufio_testᴛerrorReaderFromTest {
-
-internal static (nint, error) Read(this errorReaderFromTest r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ errorReaderFromTest r, slice<byte> p) {
     return (len(p) * r.rn, r.rerr);
 }
 
-internal static (nint, error) Write(this errorReaderFromTest w, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ errorReaderFromTest w, slice<byte> p) {
     return (len(p) * w.wn, w.werr);
 }
-
-} partial class bufio_test_package {
 
 internal static slice<errorReaderFromTest> errorReaderFromTests = [
     new(0, 1, Δio.EOF, default, default),
@@ -1499,58 +1462,45 @@ public static void TestWriterReadFromCounts(ж<Δtesting.T> t) {
 // Write is called on it.
 partial struct writeCountingDiscard /*num:nint*/;
 
-} partial class bufio_testᴛwriteCountingDiscard {
-
-internal static (nint, error) Write(this ref writeCountingDiscard w, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ref writeCountingDiscard w, slice<byte> p) {
     w++;
     return (len(p), default);
 }
 
-} partial class bufio_test_package {
-
 partial struct negativeReader /*num:nint*/;
 
-} partial class bufio_testᴛnegativeReader {
-
-internal static (nint, error) Read(this ref negativeReader r, slice<byte> _) { return (-1, default); }
-
-} partial class bufio_test_package {
+internal static (nint, error) Read⁔(/*this*/ ref negativeReader r, slice<byte> _) { return (-1, default); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object readDidNotPanicˢ = (@string)"read did not panic"u8;
 internal static ref readonly @string readerReturnedNegativeˢ => ref readerReturnedNegativeˢᵇ;
 private static readonly @string readerReturnedNegativeˢᵇ = "reader returned negative count from Read"u8;
 
-public static void TestNegativeRead(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // should panic with a description pointing at the reader, not at itself.
-        // (should NOT panic with slice index error, for example.)
-        var b = NewReader(new bufio_test_package.negativeReaderжReader(@new<negativeReader>()));
-        defer(() => {
-            var switchᴛ1 = recover();
-            switch (switchᴛ1.type()) {
-            case null: {
-                t.Fatal(readDidNotPanicˢ);
-                break;
+public static void TestNegativeRead(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // should panic with a description pointing at the reader, not at itself.
+    // (should NOT panic with slice index error, for example.)
+    var b = NewReader(new bufio_test_package.negativeReaderжReader(@new<negativeReader>()));
+    defer([GoFunc("TestNegativeRead.func1")] () => {
+        var switchᴛ1 = recover();
+        switch (switchᴛ1.type()) {
+        case null: {
+            t.Fatal(readDidNotPanicˢ);
+            break;
+        }
+        case {} Δerr when Δerr._<error>(out var err): {
+            if (!strings.Contains(err.Error(), readerReturnedNegativeˢ)) {
+                t.Fatalf("wrong panic: %v", err);
             }
-            case {} Δerr when Δerr._<error>(out var err): {
-                if (!strings.Contains(err.Error(), readerReturnedNegativeˢ)) {
-                    t.Fatalf("wrong panic: %v", err);
-                }
-                break;
-            }
-            default: {
-                var err = switchᴛ1;
-                t.Fatalf("unexpected panic value: %T(%v)", err, err);
-                break;
-            }}
-        }, ref ᒐ);
-        b.Read(new slice<byte>(100));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+            break;
+        }
+        default: {
+            var err = switchᴛ1;
+            t.Fatalf("unexpected panic value: %T(%v)", err, err);
+            break;
+        }}
+    }, ref ᒐ);
+    b.Read(new slice<byte>(100));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static error errFake = errors.New("fake error");
 
@@ -1559,9 +1509,7 @@ partial struct errorThenGoodReader {
     internal nint nread;
 }
 
-} partial class bufio_testᴛerrorThenGoodReader {
-
-internal static (nint, error) Read(this ref errorThenGoodReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref errorThenGoodReader r, slice<byte> p) {
     r.nread++;
     if (!r.didErr) {
         r.didErr = true;
@@ -1569,8 +1517,6 @@ internal static (nint, error) Read(this ref errorThenGoodReader r, slice<byte> p
     }
     return (len(p), default);
 }
-
-} partial class bufio_test_package {
 
 public static void TestReaderClearError(ж<Δtesting.T> t) {
     var r = Ꮡ(new errorThenGoodReader());
@@ -1628,17 +1574,13 @@ partial struct emptyThenNonEmptyReader {
     internal nint n;
 }
 
-} partial class bufio_testᴛemptyThenNonEmptyReader {
-
-internal static (nint, error) Read(this ref emptyThenNonEmptyReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref emptyThenNonEmptyReader r, slice<byte> p) {
     if (r.n <= 0) {
         return r.r.Read(p);
     }
     r.n--;
     return (0, default);
 }
-
-} partial class bufio_test_package {
 
 // Test for golang.org/issue/7611
 public static void TestWriterReadFromUntilEOF(ж<Δtesting.T> t) {
@@ -1688,22 +1630,18 @@ partial struct readFromWriter {
     internal nint readFromBytes;
 }
 
-} partial class bufio_testᴛreadFromWriter {
-
-internal static (nint, error) Write(this ref readFromWriter w, slice<byte> p) {
+internal static (nint, error) Write⁔(/*this*/ ref readFromWriter w, slice<byte> p) {
     w.buf = appendꓸꓸꓸ(w.buf, p);
     w.writeBytes += len(p);
     return (len(p), default);
 }
 
-internal static (int64, error) ReadFrom(this ref readFromWriter w, Δio.Reader r) {
+internal static (int64, error) ReadFrom⁔(/*this*/ ref readFromWriter w, Δio.Reader r) {
     var (b, err) = Δio.ReadAll(r);
     w.buf = appendꓸꓸꓸ(w.buf, b);
     w.readFromBytes += len(b);
     return ((int64)len(b), err);
 }
-
-} partial class bufio_test_package {
 
 // Test that calling (*Writer).ReadFrom with a partially-filled buffer
 // fills the buffer before switching over to ReadFrom.
@@ -1742,11 +1680,11 @@ public static void TestWriterReadFromWithBufferedData(ж<Δtesting.T> t) {
 
 public static void TestReadZero(ж<Δtesting.T> t) {
     foreach (var (_, size) in range(slice<nint>([100, 2]))) {
-        t.Run(fmt.Sprintf("bufsize=%d"u8, size), (ж<Δtesting.T> tΔ1) => {
+        t.Run(fmt.Sprintf("bufsize=%d"u8, size), [GoFunc("TestReadZero.func1")] (ж<Δtesting.T> tΔ1) => {
             var r = Δio.MultiReader(new bufio_test_package.strings_ReaderжReader(strings.NewReader(abcˢ)), new bufio_test_package.emptyThenNonEmptyReaderжReader(Ꮡ(new emptyThenNonEmptyReader(r: new bufio_test_package.strings_ReaderжReader(strings.NewReader(defˢ)), n: 1))));
             var br = NewReaderSize(r, size);
             var brʗ1 = br;
-            void want(@string s, error wantErr) {
+            [GoFunc("TestReadZero.func1.1")] void want(@string s, error wantErr) {
                 var p = new slice<byte>(50);
                 var (n, err) = brʗ1.Read(p);
                 if (!AreEqual(err, wantErr) || n != len(s) || ((sstring)(p.slice(0, n))) != s) {
@@ -1773,7 +1711,7 @@ internal static ref readonly @string recur2ˢ => ref recur2ˢᵇ;
 private static readonly @string recur2ˢᵇ = "recur2"u8;
 
 public static partial void TestReaderReset(ж<Δtesting.T> t) {
-    void checkAll(ж<bufio.Reader> rΔ1, @string want) {
+    [GoFunc("TestReaderReset.func1")] void checkAll(ж<bufio.Reader> rΔ1, @string want) {
         t.Helper();
         var (all, err) = Δio.ReadAll(new bufio_test_package.bufio_ReaderжReader(rΔ1));
         if (err != nil) {
@@ -1876,10 +1814,38 @@ internal partial struct TestReaderDiscard_tests /*dyn*/ {
 }
 
 public static void TestReaderDiscard(ж<Δtesting.T> t) {
+    var evalᴛ1 = strings.NewReader("abcdefghijklmnopqrstuvwxyz");
+    var evalᴛ2 = strings.NewReader("abcdefghijklmnopqrstuvwxyz");
+    var evalᴛ3 = strings.NewReader("abcdefghijklmnopqrstuvwxyz");
+    var evalᴛ4 = strings.NewReader("abcdefghijklmnopqrstuvwxyz");
+    var evalᴛ5 = newScriptedReader([GoFunc("TestReaderDiscard.func1")] (slice<byte> p) => {
+        // Any error from filling shouldn't show up until we
+        // get past the valid bytes. Here we return 5 valid bytes at the same time
+        // as an error, but test that we don't see the error from Discard.
+        if (len(p) < 5) {
+            throw panic("unexpected small read");
+        }
+        return (5, errors.New(thenErrorˢ));
+    });
+    var evalᴛ6 = newScriptedReader([GoFunc("TestReaderDiscard.func2")] (slice<byte> p) => {
+        if (len(p) < 5) {
+            throw panic("unexpected small read");
+        }
+        return (5, errors.New(thenErrorˢ));
+    });
+    var evalᴛ7 = newScriptedReader([GoFunc("TestReaderDiscard.func3")] (slice<byte> p) => {
+        if (len(p) < 5) {
+            throw panic("unexpected small read");
+        }
+        return (5, errors.New(thenErrorˢ));
+    });
+    var evalᴛ8 = errors.New(thenErrorˢ);
+    var evalᴛ9 = newScriptedReader();
+    var evalᴛ10 = newScriptedReader();
     var tests = slice<TestReaderDiscard_tests>([
         new(
             name: "normal case",
-            r: new bufio_test_package.strings_ReaderжReader(strings.NewReader("abcdefghijklmnopqrstuvwxyz")),
+            r: new bufio_test_package.strings_ReaderжReader(evalᴛ1),
             peekSize: 16,
             n: 6,
             want: 6,
@@ -1887,37 +1853,29 @@ public static void TestReaderDiscard(ж<Δtesting.T> t) {
         ),
         new(
             name: "discard causing read",
-            r: new bufio_test_package.strings_ReaderжReader(strings.NewReader("abcdefghijklmnopqrstuvwxyz")),
+            r: new bufio_test_package.strings_ReaderжReader(evalᴛ2),
             n: 6,
             want: 6,
             wantBuffered: 10
         ),
         new(
             name: "discard all without peek",
-            r: new bufio_test_package.strings_ReaderжReader(strings.NewReader("abcdefghijklmnopqrstuvwxyz")),
+            r: new bufio_test_package.strings_ReaderжReader(evalᴛ3),
             n: 26,
             want: 26,
             wantBuffered: 0
         ),
         new(
             name: "discard more than end",
-            r: new bufio_test_package.strings_ReaderжReader(strings.NewReader("abcdefghijklmnopqrstuvwxyz")),
+            r: new bufio_test_package.strings_ReaderжReader(evalᴛ4),
             n: 27,
             want: 26,
             wantErr: Δio.EOF,
             wantBuffered: 0
         ),
-        // Any error from filling shouldn't show up until we
-        // get past the valid bytes. Here we return 5 valid bytes at the same time
-        // as an error, but test that we don't see the error from Discard.
         new(
             name: "fill error, discard less",
-            r: newScriptedReader((slice<byte> p) => {
-                if (len(p) < 5) {
-                    throw panic("unexpected small read");
-                }
-                return (5, errors.New(thenErrorˢ));
-            }),
+            r: evalᴛ5,
             n: 4,
             want: 4,
             wantErr: default,
@@ -1925,12 +1883,7 @@ public static void TestReaderDiscard(ж<Δtesting.T> t) {
         ),
         new(
             name: "fill error, discard equal",
-            r: newScriptedReader((slice<byte> p) => {
-                if (len(p) < 5) {
-                    throw panic("unexpected small read");
-                }
-                return (5, errors.New(thenErrorˢ));
-            }),
+            r: evalᴛ6,
             n: 5,
             want: 5,
             wantErr: default,
@@ -1938,21 +1891,16 @@ public static void TestReaderDiscard(ж<Δtesting.T> t) {
         ),
         new(
             name: "fill error, discard more",
-            r: newScriptedReader((slice<byte> p) => {
-                if (len(p) < 5) {
-                    throw panic("unexpected small read");
-                }
-                return (5, errors.New(thenErrorˢ));
-            }),
+            r: evalᴛ7,
             n: 6,
             want: 5,
-            wantErr: errors.New(thenErrorˢ),
+            wantErr: evalᴛ8,
             wantBuffered: 0
         ),
         // Discard of 0 shouldn't cause a read:
         new(
             name: "discard zero",
-            r: newScriptedReader(), // will panic on Read
+            r: evalᴛ9, // will panic on Read
             n: 0,
             want: 0,
             wantErr: default,
@@ -1960,7 +1908,7 @@ public static void TestReaderDiscard(ж<Δtesting.T> t) {
         ),
         new(
             name: "discard negative",
-            r: newScriptedReader(), // will panic on Read
+            r: evalᴛ10, // will panic on Read
             n: -1,
             want: 0,
             wantErr: ErrNegativeCount,
@@ -2035,9 +1983,7 @@ partial struct onlyWriter {
 // A scriptedReader is an io.Reader that executes its steps sequentially.
 partial struct scriptedReader /*[]Func<slice<byte>, (nint n, error err)>*/;
 
-} partial class bufio_testᴛscriptedReader {
-
-internal static (nint n, error err) Read(this ref scriptedReader sr, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref scriptedReader sr, slice<byte> p) {
     if (len(sr) == 0) {
         throw panic("too many Read calls on scripted Reader. No steps remain.");
     }
@@ -2046,9 +1992,7 @@ internal static (nint n, error err) Read(this ref scriptedReader sr, slice<byte>
     return step(p);
 }
 
-} partial class bufio_test_package {
-
-internal static Δio.Reader newScriptedReader(params Span<Func<slice<byte>, (nint, error)>> stepsʗp) {
+internal static Δio.Reader newScriptedReader(params variadic<Func<slice<byte>, (nint, error)>> stepsʗp) {
     var steps = stepsʗp.slice();
 
     ref var sr = ref heap<scriptedReader>((scriptedReader)steps, out var Ꮡsr);
@@ -2060,9 +2004,7 @@ partial struct eofReader {
     internal slice<byte> buf;
 }
 
-} partial class bufio_testᴛeofReader {
-
-internal static (nint, error) Read(this ref eofReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref eofReader r, slice<byte> p) {
     nint read = copy(p, r.buf);
     r.buf = r.buf.slice(read);
 
@@ -2076,8 +2018,6 @@ internal static (nint, error) Read(this ref eofReader r, slice<byte> p) {
 
     return (read, default);
 }
-
-} partial class bufio_test_package {
 
 public static void TestPartialReadEOF(ж<Δtesting.T> t) {
     var src = new slice<byte>(10);
@@ -2122,21 +2062,17 @@ public static void TestPartialReadEOF(ж<Δtesting.T> t) {
 partial struct writerWithReadFromError {
 }
 
-} partial class bufio_testᴛwriterWithReadFromError {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string writerWithReadFromErrorˢ => ref writerWithReadFromErrorˢᵇ;
 private static readonly @string writerWithReadFromErrorˢᵇ = "writerWithReadFromError error"u8;
 
-internal static (int64, error) ReadFrom(this writerWithReadFromError w, Δio.Reader r) {
+internal static (int64, error) ReadFrom⁔(/*this*/ writerWithReadFromError w, Δio.Reader r) {
     return (0, errors.New(writerWithReadFromErrorˢ));
 }
 
-internal static (nint n, error err) Write(this writerWithReadFromError w, slice<byte> b) {
+internal static (nint n, error err) Write⁔(/*this*/ writerWithReadFromError w, slice<byte> b) {
     return (10, default);
 }
-
-} partial class bufio_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string test2ˢ => ref test2ˢᵇ;
@@ -2161,17 +2097,13 @@ public static void TestWriterReadFromMustSetUnderlyingError(ж<Δtesting.T> t) {
 partial struct writeErrorOnlyWriter {
 }
 
-} partial class bufio_testᴛwriteErrorOnlyWriter {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string writeErrorOnlyWriterˢ => ref writeErrorOnlyWriterˢᵇ;
 private static readonly @string writeErrorOnlyWriterˢᵇ = "writeErrorOnlyWriter error"u8;
 
-internal static (nint n, error err) Write(this writeErrorOnlyWriter w, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ writeErrorOnlyWriter w, slice<byte> p) {
     return (0, errors.New(writeErrorOnlyWriterˢ));
 }
-
-} partial class bufio_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string test1ˢ => ref test1ˢᵇ;

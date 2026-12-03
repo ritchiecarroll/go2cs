@@ -25,7 +25,7 @@ public static partial void TestSetGoroutineLabels(ж<testing.T> t) {
         }
     }
     var syncʗ1 = sync;
-    goǃ(() => {
+    goǃ([GoFunc("TestSetGoroutineLabels.func1")] () => {
         var gotLabels = getProfLabel(); if (!maps.Equal<map<@string, @string>, map<@string, @string>, @string, @string>(gotLabels, ᏑwantLabels.ValueSlot)) {
             t.Errorf("Expected child goroutine's profile labels to be empty before test, got %v", gotLabels);
         }
@@ -42,7 +42,7 @@ public static partial void TestSetGoroutineLabels(ж<testing.T> t) {
         }
     }
     var syncʗ2 = sync;
-    goǃ(() => {
+    goǃ([GoFunc("TestSetGoroutineLabels.func2")] () => {
         var gotLabels = getProfLabel(); if (!maps.Equal<map<@string, @string>, map<@string, @string>, @string, @string>(gotLabels, ᏑwantLabels.ValueSlot)) {
             t.Errorf("child goroutine's profile labels: got %v, want %v", gotLabels, ᏑwantLabels.ValueSlot);
         }
@@ -59,7 +59,7 @@ public static partial void TestSetGoroutineLabels(ж<testing.T> t) {
         }
     }
     var syncʗ3 = sync;
-    goǃ(() => {
+    goǃ([GoFunc("TestSetGoroutineLabels.func3")] () => {
         var gotLabels = getProfLabel(); if (!maps.Equal<map<@string, @string>, map<@string, @string>, @string, @string>(gotLabels, ᏑwantLabels.ValueSlot)) {
             t.Errorf("Expected child goroutine's profile labels to be empty, got %v", gotLabels);
         }
@@ -76,7 +76,7 @@ public static void TestDo(ж<testing.T> t) {
         }
     }
 
-    Do(context.Background(), Labels(key1ˢ, value1ˢ, key2ˢ, value2ˢ), [MethodImpl(MethodImplOptions.NoInlining)] (context.Context ctx) => {
+    Do(context.Background(), Labels(key1ˢ, value1ˢ, key2ˢ, value2ˢ), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestDo.func1")] (context.Context ctx) => {
         var wantLabelsΔ1 = new map<@string, @string>{["key1"] = "value1", ["key2"] = "value2"};
         {
             var gotLabels = getProfLabel(); if (!maps.Equal<map<@string, @string>, map<@string, @string>, @string, @string>(gotLabels, wantLabelsΔ1)) {
@@ -86,7 +86,7 @@ public static void TestDo(ж<testing.T> t) {
 
         var sync = new channel<EmptyStruct>(0);
         var syncʗ1 = sync;
-        goǃ(() => {
+        goǃ([GoFunc("TestDo.func1.1")] () => {
             var wantLabelsΔ2 = new map<@string, @string>{["key1"] = "value1", ["key2"] = "value2"};
             var gotLabels = getProfLabel(); if (!maps.Equal<map<@string, @string>, map<@string, @string>, @string, @string>(gotLabels, wantLabelsΔ2)) {
                 t.Errorf("child goroutine's profile labels: got %v, want %v", gotLabels, wantLabelsΔ2);

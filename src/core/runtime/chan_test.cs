@@ -18,221 +18,216 @@ using static global::go.runtime_internal_test_package;
 
 partial class runtime_test_package {
 
-public static partial void TestChan(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(4), ref ᒐ);
-        nint N = 200;
-        if (testing.Short()) {
-            N = 20;
+public static partial void TestChan(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(4), ref ᒐ);
+    nint N = 200;
+    if (testing.Short()) {
+        N = 20;
+    }
+    for (nint chanCap = 0; chanCap < N; chanCap++) {
+        {
+            // Ensure that receive from empty chan blocks.
+            var c = new channel<nint>(chanCap);
+            var recv1 = false;
+            var cʗ1 = c;
+            goǃ([GoFunc("TestChan.func1")] () => {
+                _ = ᐸꟷ(cʗ1);
+                recv1 = true;
+            });
+            var recv2 = false;
+            var cʗ2 = c;
+            goǃ([GoFunc("TestChan.func2")] () => {
+                (_, _) = ᐸꟷ(cʗ2, ꟷ);
+                recv2 = true;
+            });
+            time.Sleep(time.Millisecond);
+            if (recv1 || recv2) {
+                t.Fatalf("chan[%d]: receive from empty chan", chanCap);
+            }
+            // Ensure that non-blocking receive does not block.
+            var cᴛ1 = c;
+            switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+            case 0 when cᴛ1.ꟷᐳ(out _): {
+                t.Fatalf("chan[%d]: receive from empty chan", chanCap);
+                break;
+            }
+            default: {
+                break;
+            }}
+            var cᴛ2 = c;
+            switch (builtin.trySelect(ᐸꟷ(cᴛ2, ꓸꓸꓸ))) {
+            case 0 when cᴛ2.ꟷᐳ(out _, out _): {
+                t.Fatalf("chan[%d]: receive from empty chan", chanCap);
+                break;
+            }
+            default: {
+                break;
+            }}
+            c.ᐸꟷ(0);
+            c.ᐸꟷ(0);
         }
-        for (nint chanCap = 0; chanCap < N; chanCap++) {
-            {
-                // Ensure that receive from empty chan blocks.
-                var c = new channel<nint>(chanCap);
-                var recv1 = false;
-                var cʗ1 = c;
-                goǃ(() => {
-                    _ = ᐸꟷ(cʗ1);
-                    recv1 = true;
-                });
-                var recv2 = false;
-                var cʗ2 = c;
-                goǃ(() => {
-                    (_, _) = ᐸꟷ(cʗ2, ꟷ);
-                    recv2 = true;
-                });
-                time.Sleep(time.Millisecond);
-                if (recv1 || recv2) {
-                    t.Fatalf("chan[%d]: receive from empty chan", chanCap);
-                }
-                // Ensure that non-blocking receive does not block.
-                var cᴛ1 = c;
-                switch (trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
-                case 0 when cᴛ1.ꟷᐳ(out _): {
-                    t.Fatalf("chan[%d]: receive from empty chan", chanCap);
-                    break;
-                }
-                default: {
-                    break;
-                }}
-                var cᴛ2 = c;
-                switch (trySelect(ᐸꟷ(cᴛ2, ꓸꓸꓸ))) {
-                case 0 when cᴛ2.ꟷᐳ(out _, out _): {
-                    t.Fatalf("chan[%d]: receive from empty chan", chanCap);
-                    break;
-                }
-                default: {
-                    break;
-                }}
-                c.ᐸꟷ(0);
-                c.ᐸꟷ(0);
-            }
 
-            {
-                // Ensure that send to full chan blocks.
-                var c = new channel<nint>(chanCap);
-                for (nint i = 0; i < chanCap; i++) {
-                    c.ᐸꟷ(i);
-                }
-                ref var sent = ref heap<uint32>((uint32)0, out var Ꮡsent);
-                var cʗ3 = c;
-                goǃ(() => {
-                    cʗ3.ᐸꟷ(0);
-                    atomic.StoreUint32(Ꮡsent, 1);
-                });
-                time.Sleep(time.Millisecond);
-                if (atomic.LoadUint32(Ꮡsent) != 0) {
-                    t.Fatalf("chan[%d]: send to full chan", chanCap);
-                }
-                // Ensure that non-blocking send does not block.
-                var cᴛ3 = c.ᐸꟷ(0, ꓸꓸꓸ);
-                switch (trySelect(cᴛ3)) {
-                case 0: {
-                    t.Fatalf("chan[%d]: send to full chan", chanCap);
-                    break;
-                }
-                default: {
-                    break;
-                }}
-                ᐸꟷ(c);
+        {
+            // Ensure that send to full chan blocks.
+            var c = new channel<nint>(chanCap);
+            for (nint i = 0; i < chanCap; i++) {
+                c.ᐸꟷ(i);
             }
+            ref var sent = ref heap<uint32>((uint32)0, out var Ꮡsent);
+            var cʗ3 = c;
+            goǃ([GoFunc("TestChan.func3")] () => {
+                cʗ3.ᐸꟷ(0);
+                atomic.StoreUint32(Ꮡsent, 1);
+            });
+            time.Sleep(time.Millisecond);
+            if (atomic.LoadUint32(Ꮡsent) != 0) {
+                t.Fatalf("chan[%d]: send to full chan", chanCap);
+            }
+            // Ensure that non-blocking send does not block.
+            var cᴛ3 = c.ᐸꟷ(0, ꓸꓸꓸ);
+            switch (builtin.trySelect(cᴛ3)) {
+            case 0: {
+                t.Fatalf("chan[%d]: send to full chan", chanCap);
+                break;
+            }
+            default: {
+                break;
+            }}
+            ᐸꟷ(c);
+        }
 
-            {
-                // Ensure that we receive 0 from closed chan.
-                var c = new channel<nint>(chanCap);
-                for (nint i = 0; i < chanCap; i++) {
-                    c.ᐸꟷ(i);
-                }
-                close(c);
-                for (nint i = 0; i < chanCap; i++) {
-                    nint v = ᐸꟷ(c);
-                    if (v != i) {
-                        t.Fatalf("chan[%d]: received %v, expected %v", chanCap, v, i);
-                    }
-                }
-                {
-                    nint v = ᐸꟷ(c); if (v != 0) {
-                        t.Fatalf("chan[%d]: received %v, expected %v", chanCap, v, (nint)0);
-                    }
-                }
-                {
-                    var (v, ok) = ᐸꟷ(c, ꟷ); if (v != 0 || ok) {
-                        t.Fatalf("chan[%d]: received %v/%v, expected %v/%v", chanCap, v, ok, (nint)0, false);
-                    }
+        {
+            // Ensure that we receive 0 from closed chan.
+            var c = new channel<nint>(chanCap);
+            for (nint i = 0; i < chanCap; i++) {
+                c.ᐸꟷ(i);
+            }
+            close(c);
+            for (nint i = 0; i < chanCap; i++) {
+                nint v = ᐸꟷ(c);
+                if (v != i) {
+                    t.Fatalf("chan[%d]: received %v, expected %v", chanCap, v, i);
                 }
             }
-
             {
-                // Ensure that close unblocks receive.
-                var c = new channel<nint>(chanCap);
-                var done = new channel<bool>(0);
-                var cʗ4 = c;
-                var doneʗ1 = done;
-                goǃ(() => {
-                    var (v, ok) = ᐸꟷ(cʗ4, ꟷ);
-                    doneʗ1.ᐸꟷ(v == 0 && ok == false);
-                });
-                time.Sleep(time.Millisecond);
-                close(c);
-                if (!ᐸꟷ(done)) {
-                    t.Fatalf("chan[%d]: received non zero from closed chan", chanCap);
+                nint v = ᐸꟷ(c); if (v != 0) {
+                    t.Fatalf("chan[%d]: received %v, expected %v", chanCap, v, (nint)0);
                 }
             }
-
             {
-                // Send 100 integers,
-                // ensure that we receive them non-corrupted in FIFO order.
-                var c = new channel<nint>(chanCap);
-                var cʗ5 = c;
-                goǃ(() => {
-                    for (nint i = 0; i < 100; i++) {
-                        cʗ5.ᐸꟷ(i);
-                    }
-                });
+                var (v, ok) = ᐸꟷ(c, ꟷ); if (v != 0 || ok) {
+                    t.Fatalf("chan[%d]: received %v/%v, expected %v/%v", chanCap, v, ok, (nint)0, false);
+                }
+            }
+        }
+
+        {
+            // Ensure that close unblocks receive.
+            var c = new channel<nint>(chanCap);
+            var done = new channel<bool>(0);
+            var cʗ4 = c;
+            var doneʗ1 = done;
+            goǃ([GoFunc("TestChan.func4")] () => {
+                var (v, ok) = ᐸꟷ(cʗ4, ꟷ);
+                doneʗ1.ᐸꟷ(v == 0 && ok == false);
+            });
+            time.Sleep(time.Millisecond);
+            close(c);
+            if (!ᐸꟷ(done)) {
+                t.Fatalf("chan[%d]: received non zero from closed chan", chanCap);
+            }
+        }
+
+        {
+            // Send 100 integers,
+            // ensure that we receive them non-corrupted in FIFO order.
+            var c = new channel<nint>(chanCap);
+            var cʗ5 = c;
+            goǃ([GoFunc("TestChan.func5")] () => {
                 for (nint i = 0; i < 100; i++) {
-                    nint v = ᐸꟷ(c);
-                    if (v != i) {
-                        t.Fatalf("chan[%d]: received %v, expected %v", chanCap, v, i);
-                    }
+                    cʗ5.ᐸꟷ(i);
                 }
-
-                // Same, but using recv2.
-                var cʗ6 = c;
-                goǃ(() => {
-                    for (nint i = 0; i < 100; i++) {
-                        cʗ6.ᐸꟷ(i);
-                    }
-                });
-                for (nint i = 0; i < 100; i++) {
-                    var (v, ok) = ᐸꟷ(c, ꟷ);
-                    if (!ok) {
-                        t.Fatalf("chan[%d]: receive failed, expected %v", chanCap, i);
-                    }
-                    if (v != i) {
-                        t.Fatalf("chan[%d]: received %v, expected %v", chanCap, v, i);
-                    }
-                }
-
-                // Send 1000 integers in 4 goroutines,
-                // ensure that we receive what we send.
-                const nint P = 4;
-                const nint L = 1000;
-                for (nint p = 0; p < P; p++) {
-                    var cʗ7 = c;
-                    goǃ(() => {
-                        for (nint i = 0; i < L; i++) {
-                            cʗ7.ᐸꟷ(i);
-                        }
-                    });
-                }
-                var done = new channel<map<nint, nint>>(0);
-                for (nint p = 0; p < P; p++) {
-                    var cʗ8 = c;
-                    var doneʗ2 = done;
-                    goǃ(() => {
-                        var recvΔ1 = new map<nint, nint>();
-                        for (nint i = 0; i < L; i++) {
-                            nint v = ᐸꟷ(cʗ8);
-                            recvΔ1[v] = recvΔ1[v] + 1;
-                        }
-                        doneʗ2.ᐸꟷ(recvΔ1);
-                    });
-                }
-                var recv = new map<nint, nint>();
-                for (nint p = 0; p < P; p++) {
-                    foreach (var (k, v) in ᐸꟷ(done)) {
-                        recv[k] = recv[k] + v;
-                    }
-                }
-                if (len(recv) != L) {
-                    t.Fatalf("chan[%d]: received %v values, expected %v", chanCap, len(recv), (nint)(L));
-                }
-                foreach (var (_, v) in recv) {
-                    if (v != P) {
-                        t.Fatalf("chan[%d]: received %v values, expected %v", chanCap, v, (nint)(P));
-                    }
+            });
+            for (nint i = 0; i < 100; i++) {
+                nint v = ᐸꟷ(c);
+                if (v != i) {
+                    t.Fatalf("chan[%d]: received %v, expected %v", chanCap, v, i);
                 }
             }
 
-            {
-                // Test len/cap.
-                var c = new channel<nint>(chanCap);
-                if (len(c) != 0 || cap(c) != chanCap) {
-                    t.Fatalf("chan[%d]: bad len/cap, expect %v/%v, got %v/%v", chanCap, (nint)0, chanCap, len(c), cap(c));
+            // Same, but using recv2.
+            var cʗ6 = c;
+            goǃ([GoFunc("TestChan.func6")] () => {
+                for (nint i = 0; i < 100; i++) {
+                    cʗ6.ᐸꟷ(i);
                 }
-                for (nint i = 0; i < chanCap; i++) {
-                    c.ᐸꟷ(i);
+            });
+            for (nint i = 0; i < 100; i++) {
+                var (v, ok) = ᐸꟷ(c, ꟷ);
+                if (!ok) {
+                    t.Fatalf("chan[%d]: receive failed, expected %v", chanCap, i);
                 }
-                if (len(c) != chanCap || cap(c) != chanCap) {
-                    t.Fatalf("chan[%d]: bad len/cap, expect %v/%v, got %v/%v", chanCap, chanCap, chanCap, len(c), cap(c));
+                if (v != i) {
+                    t.Fatalf("chan[%d]: received %v, expected %v", chanCap, v, i);
                 }
+            }
+
+            // Send 1000 integers in 4 goroutines,
+            // ensure that we receive what we send.
+            const nint P = 4;
+            const nint L = 1000;
+            for (nint p = 0; p < P; p++) {
+                var cʗ7 = c;
+                goǃ([GoFunc("TestChan.func7")] () => {
+                    for (nint i = 0; i < L; i++) {
+                        cʗ7.ᐸꟷ(i);
+                    }
+                });
+            }
+            var done = new channel<map<nint, nint>>(0);
+            for (nint p = 0; p < P; p++) {
+                var cʗ8 = c;
+                var doneʗ2 = done;
+                goǃ([GoFunc("TestChan.func8")] () => {
+                    var recvΔ1 = new map<nint, nint>();
+                    for (nint i = 0; i < L; i++) {
+                        nint v = ᐸꟷ(cʗ8);
+                        recvΔ1[v] = recvΔ1[v] + 1;
+                    }
+                    doneʗ2.ᐸꟷ(recvΔ1);
+                });
+            }
+            var recv = new map<nint, nint>();
+            for (nint p = 0; p < P; p++) {
+                foreach (var (k, v) in ᐸꟷ(done)) {
+                    recv[k] = recv[k] + v;
+                }
+            }
+            if (len(recv) != L) {
+                t.Fatalf("chan[%d]: received %v values, expected %v", chanCap, len(recv), (nint)(L));
+            }
+            foreach (var (_, v) in recv) {
+                if (v != P) {
+                    t.Fatalf("chan[%d]: received %v values, expected %v", chanCap, v, (nint)(P));
+                }
+            }
+        }
+
+        {
+            // Test len/cap.
+            var c = new channel<nint>(chanCap);
+            if (len(c) != 0 || cap(c) != chanCap) {
+                t.Fatalf("chan[%d]: bad len/cap, expect %v/%v, got %v/%v", chanCap, (nint)0, chanCap, len(c), cap(c));
+            }
+            for (nint i = 0; i < chanCap; i++) {
+                c.ᐸꟷ(i);
+            }
+            if (len(c) != chanCap || cap(c) != chanCap) {
+                t.Fatalf("chan[%d]: bad len/cap, expect %v/%v, got %v/%v", chanCap, chanCap, chanCap, len(c), cap(c));
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object chanIsNotReadyˢ = (@string)"chan is not ready"u8;
@@ -246,9 +241,9 @@ public static partial void TestNonblockRecvRace(ж<testing.T> t) {
         var c = new channel<nint>(1);
         c.ᐸꟷ(1);
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("TestNonblockRecvRace.func1")] () => {
             var cᴛ1 = cʗ1;
-            switch (trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
             case 0 when cᴛ1.ꟷᐳ(out _): {
                 break;
             }
@@ -295,10 +290,10 @@ public static partial void TestNonblockSelectRace(ж<testing.T> t) {
         var c1ʗ1 = c1;
         var c2ʗ1 = c2;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestNonblockSelectRace.func1")] () => {
             var c1ᴛ1 = c1ʗ1;
             var c2ᴛ1 = c2ʗ1;
-            switch (trySelect(ᐸꟷ(c1ᴛ1, ꓸꓸꓸ), ᐸꟷ(c2ᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(c1ᴛ1, ꓸꓸꓸ), ᐸꟷ(c2ᴛ1, ꓸꓸꓸ))) {
             case 0 when c1ᴛ1.ꟷᐳ(out _): {
                 break;
             }
@@ -313,7 +308,7 @@ public static partial void TestNonblockSelectRace(ж<testing.T> t) {
         });
         c2.ᐸꟷ(1);
         var c1ᴛ2 = c1;
-        switch (trySelect(ᐸꟷ(c1ᴛ2, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(c1ᴛ2, ꓸꓸꓸ))) {
         case 0 when c1ᴛ2.ꟷᐳ(out _): {
             break;
         }
@@ -340,10 +335,10 @@ public static partial void TestNonblockSelectRace2(ж<testing.T> t) {
         var c1ʗ1 = c1;
         var c2ʗ1 = c2;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestNonblockSelectRace2.func1")] () => {
             var c1ᴛ1 = c1ʗ1;
             var c2ᴛ1 = c2ʗ1;
-            switch (trySelect(ᐸꟷ(c1ᴛ1, ꓸꓸꓸ), ᐸꟷ(c2ᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(c1ᴛ1, ꓸꓸꓸ), ᐸꟷ(c2ᴛ1, ꓸꓸꓸ))) {
             case 0 when c1ᴛ1.ꟷᐳ(out _): {
                 break;
             }
@@ -358,7 +353,7 @@ public static partial void TestNonblockSelectRace2(ж<testing.T> t) {
         });
         close(c2);
         var c1ᴛ2 = c1;
-        switch (trySelect(ᐸꟷ(c1ᴛ2, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(c1ᴛ2, ꓸꓸꓸ))) {
         case 0 when c1ᴛ2.ꟷᐳ(out _): {
             break;
         }
@@ -371,191 +366,176 @@ public static partial void TestNonblockSelectRace2(ж<testing.T> t) {
     }
 }
 
-public static partial void TestSelfSelect(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Ensure that send/recv on the same chan in select
-        // does not crash nor deadlock.
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
-        foreach (var (_, chanCap) in range(slice<nint>([0, 10]))) {
-            ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-            Ꮡwg.Add(2);
-            var c = new channel<nint>(chanCap);
-            for (nint pᴛ1 = 0; pᴛ1 < 2; pᴛ1++) {
-                var p = pᴛ1;
-                var cʗ1 = c;
-                goǃ(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(Ꮡwg.Done, ref ᒐ);
-                        for (nint i = 0; i < 1000; i++) {
-                            if (p == 0 || i % 2 == 0) {
-                                var cᴛ1 = cʗ1.ᐸꟷ(p, ꓸꓸꓸ);
-                                var cᴛ2 = cʗ1;
-                                switch (select(cᴛ1, ᐸꟷ(cᴛ2, ꓸꓸꓸ))) {
-                                case 0: {
-                                    break;
-                                }
-                                case 1 when cᴛ2.ꟷᐳ(out var v): {
-                                    if (chanCap == 0 && v == p) {
-                                        t.Errorf("self receive");
-                                        return;
-                                    }
-                                    break;
-                                }}
-                            } else {
-                                var cᴛ3 = cʗ1;
-                                var cᴛ4 = cʗ1.ᐸꟷ(p, ꓸꓸꓸ);
-                                switch (select(ᐸꟷ(cᴛ3, ꓸꓸꓸ), cᴛ4)) {
-                                case 0 when cᴛ3.ꟷᐳ(out var v): {
-                                    if (chanCap == 0 && v == p) {
-                                        t.Errorf("self receive");
-                                        return;
-                                    }
-                                    break;
-                                }
-                                case 1: {
-                                    break;
-                                }}
-                            }
-                        }
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-            }
-            Ꮡwg.Wait();
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static partial void TestSelectStress(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(10), ref ᒐ);
-        ref var c = ref heap(new array<channel<nint>>(4), out var Ꮡc);
-        c[0] = new channel<nint>(0);
-        c[1] = new channel<nint>(0);
-        c[2] = new channel<nint>(2);
-        c[3] = new channel<nint>(3);
-        nint N = (nint)100000;
-        if (testing.Short()) {
-            N /= 10;
-        }
-        // There are 4 goroutines that send N values on each of the chans,
-        // + 4 goroutines that receive N values on each of the chans,
-        // + 1 goroutine that sends N values on each of the chans in a single select,
-        // + 1 goroutine that receives N values on each of the chans in a single select.
-        // All these sends, receives and selects interact chaotically at runtime,
-        // but we are careful that this whole construct does not deadlock.
+public static partial void TestSelfSelect(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Ensure that send/recv on the same chan in select
+    // does not crash nor deadlock.
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(2), ref ᒐ);
+    foreach (var (_, chanCap) in range(slice<nint>([0, 10]))) {
         ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(10);
-        for (nint kᴛ1 = 0; kᴛ1 < 4; kᴛ1++) {
-            var k = kᴛ1;
+        Ꮡwg.Add(2);
+        var c = new channel<nint>(chanCap);
+        for (nint pᴛ1 = 0; pᴛ1 < 2; pᴛ1++) {
+            var p = pᴛ1;
             var cʗ1 = c;
-            goǃ(() => {
-                for (nint i = 0; i < N; i++) {
-                    cʗ1[k].ᐸꟷ(0);
+            goǃ([GoFunc("TestSelfSelect.func1")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                for (nint i = 0; i < 1000; i++) {
+                    if (p == 0 || i % 2 == 0) {
+                        var cᴛ1 = cʗ1.ᐸꟷ(p, ꓸꓸꓸ);
+                        var cᴛ2 = cʗ1;
+                        switch (select(cᴛ1, ᐸꟷ(cᴛ2, ꓸꓸꓸ))) {
+                        case 0: {
+                            break;
+                        }
+                        case 1 when cᴛ2.ꟷᐳ(out var v): {
+                            if (chanCap == 0 && v == p) {
+                                t.Errorf("self receive");
+                                return;
+                            }
+                            break;
+                        }}
+                    } else {
+                        var cᴛ3 = cʗ1;
+                        var cᴛ4 = cʗ1.ᐸꟷ(p, ꓸꓸꓸ);
+                        switch (select(ᐸꟷ(cᴛ3, ꓸꓸꓸ), cᴛ4)) {
+                        case 0 when cᴛ3.ꟷᐳ(out var v): {
+                            if (chanCap == 0 && v == p) {
+                                t.Errorf("self receive");
+                                return;
+                            }
+                            break;
+                        }
+                        case 1: {
+                            break;
+                        }}
+                    }
                 }
-                Ꮡwg.Done();
-            });
-            var cʗ2 = c;
-            goǃ(() => {
-                for (nint i = 0; i < N; i++) {
-                    ᐸꟷ(cʗ2[k]);
-                }
-                Ꮡwg.Done();
-            });
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
-        var cʗ3 = c;
-        goǃ(() => {
-            ref var n = ref heap(new array<nint>(4), out var Ꮡn);
-            ref var c1 = ref heap<array<channel<nint>>>(cʗ3.Clone(), out var Ꮡc1);
-            for (nint i = 0; i < 4 * N; i++) {
-                var selᴛ15 = c1[3].ᐸꟷ(0, ꓸꓸꓸ);
-                var selᴛ16 = c1[2].ᐸꟷ(0, ꓸꓸꓸ);
-                var selᴛ17 = c1[0].ᐸꟷ(0, ꓸꓸꓸ);
-                var selᴛ18 = c1[1].ᐸꟷ(0, ꓸꓸꓸ);
-                switch (select(selᴛ15, selᴛ16, selᴛ17, selᴛ18)) {
-                case 0: {
-                    n[3]++;
-                    if (n[3] == N) {
-                        c1[3] = default;
-                    }
-                    break;
-                }
-                case 1: {
-                    n[2]++;
-                    if (n[2] == N) {
-                        c1[2] = default;
-                    }
-                    break;
-                }
-                case 2: {
-                    n[0]++;
-                    if (n[0] == N) {
-                        c1[0] = default;
-                    }
-                    break;
-                }
-                case 3: {
-                    n[1]++;
-                    if (n[1] == N) {
-                        c1[1] = default;
-                    }
-                    break;
-                }}
-            }
-            Ꮡwg.Done();
-        });
-        var cʗ4 = c;
-        goǃ(() => {
-            ref var n = ref heap(new array<nint>(4), out var Ꮡn);
-            ref var c1 = ref heap<array<channel<nint>>>(cʗ4.Clone(), out var Ꮡc1);
-            for (nint i = 0; i < 4 * N; i++) {
-                var selᴛ19 = c1[0];
-                var selᴛ20 = c1[1];
-                var selᴛ21 = c1[2];
-                var selᴛ22 = c1[3];
-                switch (select(ᐸꟷ(selᴛ19, ꓸꓸꓸ), ᐸꟷ(selᴛ20, ꓸꓸꓸ), ᐸꟷ(selᴛ21, ꓸꓸꓸ), ᐸꟷ(selᴛ22, ꓸꓸꓸ))) {
-                case 0 when selᴛ19.ꟷᐳ(out _): {
-                    n[0]++;
-                    if (n[0] == N) {
-                        c1[0] = default;
-                    }
-                    break;
-                }
-                case 1 when selᴛ20.ꟷᐳ(out _): {
-                    n[1]++;
-                    if (n[1] == N) {
-                        c1[1] = default;
-                    }
-                    break;
-                }
-                case 2 when selᴛ21.ꟷᐳ(out _): {
-                    n[2]++;
-                    if (n[2] == N) {
-                        c1[2] = default;
-                    }
-                    break;
-                }
-                case 3 when selᴛ22.ꟷᐳ(out _): {
-                    n[3]++;
-                    if (n[3] == N) {
-                        c1[3] = default;
-                    }
-                    break;
-                }}
-            }
-            Ꮡwg.Done();
-        });
         Ꮡwg.Wait();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static partial void TestSelectStress(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(10), ref ᒐ);
+    ref var c = ref heap(new array<channel<nint>>(4), out var Ꮡc);
+    c[0] = new channel<nint>(0);
+    c[1] = new channel<nint>(0);
+    c[2] = new channel<nint>(2);
+    c[3] = new channel<nint>(3);
+    nint N = (nint)100000;
+    if (testing.Short()) {
+        N /= 10;
+    }
+    // There are 4 goroutines that send N values on each of the chans,
+    // + 4 goroutines that receive N values on each of the chans,
+    // + 1 goroutine that sends N values on each of the chans in a single select,
+    // + 1 goroutine that receives N values on each of the chans in a single select.
+    // All these sends, receives and selects interact chaotically at runtime,
+    // but we are careful that this whole construct does not deadlock.
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(10);
+    for (nint kᴛ1 = 0; kᴛ1 < 4; kᴛ1++) {
+        var k = kᴛ1;
+        var cʗ1 = c;
+        goǃ([GoFunc("TestSelectStress.func1")] () => {
+            for (nint i = 0; i < N; i++) {
+                cʗ1[k].ᐸꟷ(0);
+            }
+            Ꮡwg.Done();
+        });
+        var cʗ2 = c;
+        goǃ([GoFunc("TestSelectStress.func2")] () => {
+            for (nint i = 0; i < N; i++) {
+                ᐸꟷ(cʗ2[k]);
+            }
+            Ꮡwg.Done();
+        });
+    }
+    var cʗ3 = c;
+    goǃ([GoFunc("TestSelectStress.func3")] () => {
+        ref var n = ref heap(new array<nint>(4), out var Ꮡn);
+        ref var c1 = ref heap<array<channel<nint>>>(cʗ3.Clone(), out var Ꮡc1);
+        for (nint i = 0; i < 4 * N; i++) {
+            var selᴛ15 = c1[3].ᐸꟷ(0, ꓸꓸꓸ);
+            var selᴛ16 = c1[2].ᐸꟷ(0, ꓸꓸꓸ);
+            var selᴛ17 = c1[0].ᐸꟷ(0, ꓸꓸꓸ);
+            var selᴛ18 = c1[1].ᐸꟷ(0, ꓸꓸꓸ);
+            switch (select(selᴛ15, selᴛ16, selᴛ17, selᴛ18)) {
+            case 0: {
+                n[3]++;
+                if (n[3] == N) {
+                    c1[3] = default;
+                }
+                break;
+            }
+            case 1: {
+                n[2]++;
+                if (n[2] == N) {
+                    c1[2] = default;
+                }
+                break;
+            }
+            case 2: {
+                n[0]++;
+                if (n[0] == N) {
+                    c1[0] = default;
+                }
+                break;
+            }
+            case 3: {
+                n[1]++;
+                if (n[1] == N) {
+                    c1[1] = default;
+                }
+                break;
+            }}
+        }
+        Ꮡwg.Done();
+    });
+    var cʗ4 = c;
+    goǃ([GoFunc("TestSelectStress.func4")] () => {
+        ref var n = ref heap(new array<nint>(4), out var Ꮡn);
+        ref var c1 = ref heap<array<channel<nint>>>(cʗ4.Clone(), out var Ꮡc1);
+        for (nint i = 0; i < 4 * N; i++) {
+            var selᴛ19 = c1[0];
+            var selᴛ20 = c1[1];
+            var selᴛ21 = c1[2];
+            var selᴛ22 = c1[3];
+            switch (select(ᐸꟷ(selᴛ19, ꓸꓸꓸ), ᐸꟷ(selᴛ20, ꓸꓸꓸ), ᐸꟷ(selᴛ21, ꓸꓸꓸ), ᐸꟷ(selᴛ22, ꓸꓸꓸ))) {
+            case 0 when selᴛ19.ꟷᐳ(out _): {
+                n[0]++;
+                if (n[0] == N) {
+                    c1[0] = default;
+                }
+                break;
+            }
+            case 1 when selᴛ20.ꟷᐳ(out _): {
+                n[1]++;
+                if (n[1] == N) {
+                    c1[1] = default;
+                }
+                break;
+            }
+            case 2 when selᴛ21.ꟷᐳ(out _): {
+                n[2]++;
+                if (n[2] == N) {
+                    c1[2] = default;
+                }
+                break;
+            }
+            case 3 when selᴛ22.ꟷᐳ(out _): {
+                n[3]++;
+                if (n[3] == N) {
+                    c1[3] = default;
+                }
+                break;
+            }}
+        }
+        Ꮡwg.Done();
+    });
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static partial void TestSelectFairness(ж<testing.T> t) {
     UntypedInt trials = 10000;
@@ -580,43 +560,38 @@ public static partial void TestSelectFairness(ж<testing.T> t) {
     var c4ʗ1 = c4;
     var doneʗ1 = done;
     var outʗ1 = @out;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            for (;;) {
-                byte b = default;
-                var c3ᴛ1 = c3ʗ1;
-                var c4ᴛ1 = c4ʗ1;
-                var c1ᴛ1 = c1ʗ1;
-                var c2ᴛ1 = c2ʗ1;
-                switch (select(ᐸꟷ(c3ᴛ1, ꓸꓸꓸ), ᐸꟷ(c4ᴛ1, ꓸꓸꓸ), ᐸꟷ(c1ᴛ1, ꓸꓸꓸ), ᐸꟷ(c2ᴛ1, ꓸꓸꓸ))) {
-                case 0 when c3ᴛ1.ꟷᐳ(out b): {
-                    break;
-                }
-                case 1 when c4ᴛ1.ꟷᐳ(out b): {
-                    break;
-                }
-                case 2 when c1ᴛ1.ꟷᐳ(out b): {
-                    break;
-                }
-                case 3 when c2ᴛ1.ꟷᐳ(out b): {
-                    break;
-                }}
-                var outᴛ1 = outʗ1.ᐸꟷ(b, ꓸꓸꓸ);
-                var doneᴛ1 = doneʗ1;
-                switch (select(outᴛ1, ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                case 0: {
-                    break;
-                }
-                case 1 when doneᴛ1.ꟷᐳ(out _): {
-                    return;
-                }}
+    goǃ([GoFunc("TestSelectFairness.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        for (;;) {
+            byte b = default;
+            var c3ᴛ1 = c3ʗ1;
+            var c4ᴛ1 = c4ʗ1;
+            var c1ᴛ1 = c1ʗ1;
+            var c2ᴛ1 = c2ʗ1;
+            switch (select(ᐸꟷ(c3ᴛ1, ꓸꓸꓸ), ᐸꟷ(c4ᴛ1, ꓸꓸꓸ), ᐸꟷ(c1ᴛ1, ꓸꓸꓸ), ᐸꟷ(c2ᴛ1, ꓸꓸꓸ))) {
+            case 0 when c3ᴛ1.ꟷᐳ(out b): {
+                break;
             }
+            case 1 when c4ᴛ1.ꟷᐳ(out b): {
+                break;
+            }
+            case 2 when c1ᴛ1.ꟷᐳ(out b): {
+                break;
+            }
+            case 3 when c2ᴛ1.ꟷᐳ(out b): {
+                break;
+            }}
+            var outᴛ1 = outʗ1.ᐸꟷ(b, ꓸꓸꓸ);
+            var doneᴛ1 = doneʗ1;
+            switch (select(outᴛ1, ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+            case 0: {
+                break;
+            }
+            case 1 when doneᴛ1.ꟷᐳ(out _): {
+                return;
+            }}
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     nint cnt1 = 0;
     nint cnt2 = 0;
     for (nint i = 0; i < trials; i++) {
@@ -658,7 +633,7 @@ public static void TestChanSendInterface(ж<testing.T> t) {
     var c = new channel<any>(1);
     c.ᐸꟷ(m.OrTypedNil());
     var cᴛ1 = c.ᐸꟷ(m.OrTypedNil(), ꓸꓸꓸ);
-    switch (trySelect(cᴛ1)) {
+    switch (builtin.trySelect(cᴛ1)) {
     case 0: {
         break;
     }
@@ -667,7 +642,7 @@ public static void TestChanSendInterface(ж<testing.T> t) {
     }}
     var cᴛ2 = c.ᐸꟷ(m.OrTypedNil(), ꓸꓸꓸ);
     var cᴛ3 = c.ᐸꟷ(Ꮡ(new TestChanSendInterface_mt()), ꓸꓸꓸ);
-    switch (trySelect(cᴛ2, cᴛ3)) {
+    switch (builtin.trySelect(cᴛ2, cᴛ3)) {
     case 0: {
         break;
     }
@@ -688,10 +663,11 @@ public static partial void TestPseudoRandomSend(ж<testing.T> t) {
         Ꮡm.Lock();
         var cʗ1 = c;
         var lʗ1 = l;
-        goǃ(() => {
+        goǃ([GoFunc("TestPseudoRandomSend.func1")] () => {
             for (nint i = 0; i < n; i++) {
                 Δruntime.Gosched();
-                lʗ1[i] = ᐸꟷ(cʗ1);
+                var evalᴛ1 = ᐸꟷ(cʗ1);
+                lʗ1[i] = evalᴛ1;
             }
             Ꮡm.Unlock();
         });
@@ -735,7 +711,7 @@ public static partial void TestMultiConsumer(ж<testing.T> t) {
         var pnʗ1 = pn;
         var qʗ1 = q;
         var rʗ1 = r;
-        goǃ((nint w) => {
+        goǃ([GoFunc("TestMultiConsumer.func1")] (nint w) => {
             foreach (var v in qʗ1) {
                 // mess with the fifo-ish nature of range
                 if (pnʗ1[w % len(pnʗ1)] == v) {
@@ -752,7 +728,7 @@ public static partial void TestMultiConsumer(ж<testing.T> t) {
     var pnʗ2 = pn;
     var qʗ2 = q;
     var rʗ2 = r;
-    goǃ(() => {
+    goǃ([GoFunc("TestMultiConsumer.func2")] () => {
         for (nint i = 0; i < niter; i++) {
             nint v = pnʗ2[i % len(pnʗ2)];
             expect += v;
@@ -787,7 +763,7 @@ public static partial void TestShrinkStackDuringBlockedSend(ж<testing.T> t) {
 
     var cʗ1 = c;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestShrinkStackDuringBlockedSend.func1")] () => {
         for (nint i = 0; i < n; i++) {
             cʗ1.ᐸꟷ(i);
             // use lots of stack, briefly.
@@ -836,7 +812,7 @@ public static partial void TestNoShrinkStackWhileParking(ж<testing.T> t) {
     // either need a ridiculous number of iterations, or we add
     // "usleep(1000)" to park_m, just before the unlockf call.
     UntypedInt n = 10;
-    void send(channel/*<-*/<nint> c, channel<EmptyStruct> done) {
+    [GoFunc("TestNoShrinkStackWhileParking.func1")] void send(channel/*<-*/<nint> c, channel<EmptyStruct> done) {
         for (nint i = 0; i < n; i++) {
             c.ᐸꟷ(i);
             // Use lots of stack briefly so that
@@ -849,7 +825,7 @@ public static partial void TestNoShrinkStackWhileParking(ж<testing.T> t) {
         }
         done.ᐸꟷ(new EmptyStruct());
     }
-    void recv(/*<-*/channel<nint> c, channel<EmptyStruct> done) {
+    [GoFunc("TestNoShrinkStackWhileParking.func2")] void recv(/*<-*/channel<nint> c, channel<EmptyStruct> done) {
         for (nint i = 0; i < n; i++) {
             // Sleep here so that the sender always
             // fully blocks.
@@ -886,7 +862,7 @@ public static partial void TestSelectDuplicateChannel(ж<testing.T> t) {
     var cʗ1 = c;
     var dʗ1 = d;
     var eʗ1 = e;
-    goǃ(() => {
+    goǃ([GoFunc("TestSelectDuplicateChannel.func1")] () => {
         var cᴛ1 = cʗ1;
         var cᴛ2 = cʗ1;
         var dᴛ1 = dʗ1;
@@ -906,7 +882,7 @@ public static partial void TestSelectDuplicateChannel(ж<testing.T> t) {
 
     // goroutine B
     var cʗ2 = c;
-    goǃ(() => {
+    goǃ([GoFunc("TestSelectDuplicateChannel.func2")] () => {
         ᐸꟷ(cʗ2);
     });
     time.Sleep(time.Millisecond); // make sure goroutine B gets queued on c before continuing
@@ -931,7 +907,7 @@ public static partial void TestSelectStackAdjust(ж<testing.T> t) {
 
     var cʗ1 = c;
     var dʗ1 = d;
-    void f(channel<bool> ready, bool dup) {
+    [GoFunc("TestSelectStackAdjust.func1")] void f(channel<bool> ready, bool dup) {
         // Temporarily grow the stack to 10K.
         stackGrowthRecursive((10 << 10) / (128 * 8));
 
@@ -1015,43 +991,43 @@ internal static ref readonly @string structˢ3 => ref structˢ3ᵇ;
 private static readonly @string structˢ3ᵇ = "Struct"u8;
 
 public static void BenchmarkMakeChan(ж<testing.B> b) {
-    b.Run(byteˢ, (ж<testing.B> bΔ1) => {
+    b.Run(byteˢ, [GoFunc("BenchmarkMakeChan.func1")] (ж<testing.B> bΔ1) => {
         channel<byte> x = default;
         for (nint i = 0; i < (~bΔ1).N; i++) {
             x = new channel<byte>(8);
         }
         close(x);
     });
-    b.Run(intˢ, (ж<testing.B> bΔ2) => {
+    b.Run(intˢ, [GoFunc("BenchmarkMakeChan.func2")] (ж<testing.B> bΔ2) => {
         channel<nint> x = default;
         for (nint i = 0; i < (~bΔ2).N; i++) {
             x = new channel<nint>(8);
         }
         close(x);
     });
-    b.Run(ptrˢ, (ж<testing.B> bΔ3) => {
+    b.Run(ptrˢ, [GoFunc("BenchmarkMakeChan.func3")] (ж<testing.B> bΔ3) => {
         channel<ж<byte>> x = default;
         for (nint i = 0; i < (~bΔ3).N; i++) {
             x = new channel<ж<byte>>(8);
         }
         close(x);
     });
-    b.Run(structˢ3, (ж<testing.B> bΔ4) => {
-        bΔ4.Run("0", (ж<testing.B> bΔ5) => {
+    b.Run(structˢ3, [GoFunc("BenchmarkMakeChan.func4")] (ж<testing.B> bΔ4) => {
+        bΔ4.Run("0", [GoFunc("BenchmarkMakeChan.func4.1")] (ж<testing.B> bΔ5) => {
             channel<struct0> x = default;
             for (nint i = 0; i < (~bΔ5).N; i++) {
                 x = new channel<struct0>(8);
             }
             close(x);
         });
-        bΔ4.Run("32", (ж<testing.B> bΔ6) => {
+        bΔ4.Run("32", [GoFunc("BenchmarkMakeChan.func4.2")] (ж<testing.B> bΔ6) => {
             channel<struct32> x = default;
             for (nint i = 0; i < (~bΔ6).N; i++) {
                 x = new channel<struct32>(8);
             }
             close(x);
         });
-        bΔ4.Run("40", (ж<testing.B> bΔ7) => {
+        bΔ4.Run("40", [GoFunc("BenchmarkMakeChan.func4.3")] (ж<testing.B> bΔ7) => {
             channel<struct40> x = default;
             for (nint i = 0; i < (~bΔ7).N; i++) {
                 x = new channel<struct40>(8);
@@ -1064,10 +1040,10 @@ public static void BenchmarkMakeChan(ж<testing.B> b) {
 public static void BenchmarkChanNonblocking(ж<testing.B> b) {
     var myc = new channel<nint>(0);
     var mycʗ1 = myc;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkChanNonblocking.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             var mycᴛ1 = mycʗ1;
-            switch (trySelect(ᐸꟷ(mycᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(mycᴛ1, ꓸꓸꓸ))) {
             case 0 when mycᴛ1.ꟷᐳ(out _): {
                 break;
             }
@@ -1079,7 +1055,7 @@ public static void BenchmarkChanNonblocking(ж<testing.B> b) {
 }
 
 public static void BenchmarkSelectUncontended(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSelectUncontended.func1")] (ж<testing.PB> pb) => {
         var myc1 = new channel<nint>(1);
         var myc2 = new channel<nint>(1);
         myc1.ᐸꟷ(0);
@@ -1108,12 +1084,12 @@ public static void BenchmarkSelectSyncContended(ж<testing.B> b) {
     var myc1ʗ1 = myc1;
     var myc2ʗ1 = myc2;
     var myc3ʗ1 = myc3;
-    b.RunParallel([MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.PB> pb) => {
+    b.RunParallel([MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkSelectSyncContended.func1")] (ж<testing.PB> pb) => {
         var doneʗ2 = doneʗ1;
         var myc1ʗ2 = myc1ʗ1;
         var myc2ʗ2 = myc2ʗ1;
         var myc3ʗ2 = myc3ʗ1;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkSelectSyncContended.func1.1")] () => {
             for (;;) {
                 var myc1ᴛ1 = myc1ʗ2.ᐸꟷ(0, ꓸꓸꓸ);
                 var myc2ᴛ1 = myc2ʗ2.ᐸꟷ(0, ꓸꓸꓸ);
@@ -1159,7 +1135,7 @@ public static void BenchmarkSelectAsyncContended(ж<testing.B> b) {
     var myc2 = new channel<nint>(procs);
     var myc1ʗ1 = myc1;
     var myc2ʗ1 = myc2;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSelectAsyncContended.func1")] (ж<testing.PB> pb) => {
         myc1ʗ1.ᐸꟷ(0);
         while (pb.Next()) {
             var myc1ᴛ1 = myc1ʗ1;
@@ -1186,10 +1162,10 @@ public static void BenchmarkSelectNonblock(ж<testing.B> b) {
     var myc2ʗ1 = myc2;
     var myc3ʗ1 = myc3;
     var myc4ʗ1 = myc4;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkSelectNonblock.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             var myc1ᴛ1 = myc1ʗ1;
-            switch (trySelect(ᐸꟷ(myc1ᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(myc1ᴛ1, ꓸꓸꓸ))) {
             case 0 when myc1ᴛ1.ꟷᐳ(out _): {
                 break;
             }
@@ -1197,7 +1173,7 @@ public static void BenchmarkSelectNonblock(ж<testing.B> b) {
                 break;
             }}
             var myc2ᴛ1 = myc2ʗ1.ᐸꟷ(0, ꓸꓸꓸ);
-            switch (trySelect(myc2ᴛ1)) {
+            switch (builtin.trySelect(myc2ᴛ1)) {
             case 0: {
                 break;
             }
@@ -1205,7 +1181,7 @@ public static void BenchmarkSelectNonblock(ж<testing.B> b) {
                 break;
             }}
             var myc3ᴛ1 = myc3ʗ1;
-            switch (trySelect(ᐸꟷ(myc3ᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(myc3ᴛ1, ꓸꓸꓸ))) {
             case 0 when myc3ᴛ1.ꟷᐳ(out _): {
                 break;
             }
@@ -1213,7 +1189,7 @@ public static void BenchmarkSelectNonblock(ж<testing.B> b) {
                 break;
             }}
             var myc4ᴛ1 = myc4ʗ1.ᐸꟷ(0, ꓸꓸꓸ);
-            switch (trySelect(myc4ᴛ1)) {
+            switch (builtin.trySelect(myc4ᴛ1)) {
             case 0: {
                 break;
             }
@@ -1226,7 +1202,7 @@ public static void BenchmarkSelectNonblock(ж<testing.B> b) {
 
 public static void BenchmarkChanUncontended(ж<testing.B> b) {
     const nint C = 100;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkChanUncontended.func1")] (ж<testing.PB> pb) => {
         var myc = new channel<nint>(C);
         while (pb.Next()) {
             for (nint i = 0; i < C; i++) {
@@ -1243,7 +1219,7 @@ public static void BenchmarkChanContended(ж<testing.B> b) {
     const nint C = 100;
     var myc = new channel<nint>(C * Δruntime.GOMAXPROCS(0));
     var mycʗ1 = myc;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkChanContended.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             for (nint i = 0; i < C; i++) {
                 mycʗ1.ᐸꟷ(0);
@@ -1266,7 +1242,7 @@ internal static partial void benchmarkChanSync(ж<testing.B> Ꮡb, nint work) {
     for (nint p = 0; p < procs; p++) {
         var cʗ1 = c;
         var mycʗ1 = myc;
-        goǃ(() => {
+        goǃ([GoFunc("benchmarkChanSync.func1")] () => {
             for (;;) {
                 var i = atomic.AddInt32(ᏑN, -1);
                 if (i < 0) {
@@ -1313,7 +1289,7 @@ internal static partial void benchmarkChanProdCons(ж<testing.B> Ꮡb, nint chan
     for (nint p = 0; p < procs; p++) {
         var cʗ1 = c;
         var mycʗ1 = myc;
-        goǃ(() => {
+        goǃ([GoFunc("benchmarkChanProdCons.func1")] () => {
             nint foo = 0;
             while (atomic.AddInt32(ᏑN, -1) >= 0) {
                 for (nint g = 0; g < CallsPerSched; g++) {
@@ -1329,7 +1305,7 @@ internal static partial void benchmarkChanProdCons(ж<testing.B> Ꮡb, nint chan
         });
         var cʗ2 = c;
         var mycʗ2 = myc;
-        goǃ(() => {
+        goǃ([GoFunc("benchmarkChanProdCons.func2")] () => {
             nint foo = 0;
             for (;;) {
                 nint v = ᐸꟷ(mycʗ2);
@@ -1387,7 +1363,7 @@ public static partial void BenchmarkSelectProdCons(ж<testing.B> Ꮡb) {
         var cʗ1 = c;
         var mycʗ1 = myc;
         var mycloseʗ1 = myclose;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkSelectProdCons.func1")] () => {
             // Producer: sends to myc.
             nint foo = 0;
             // Intended to not fire during benchmarking.
@@ -1420,7 +1396,7 @@ public static partial void BenchmarkSelectProdCons(ж<testing.B> Ꮡb) {
         var cʗ2 = c;
         var mycʗ2 = myc;
         var mycloseʗ2 = myclose;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkSelectProdCons.func2")] () => {
             // Consumer: receives from myc.
             nint foo = 0;
             // Intended to not fire during benchmarking.
@@ -1476,7 +1452,7 @@ public static void BenchmarkReceiveDataFromClosedChan(ж<testing.B> Ꮡb) {
 }
 
 public static void BenchmarkChanCreation(ж<testing.B> b) {
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkChanCreation.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             var myc = new channel<nint>(1);
             myc.ᐸꟷ(0);
@@ -1491,7 +1467,7 @@ internal partial struct BenchmarkChanSem_Empty /*dyn*/ {
 public static void BenchmarkChanSem(ж<testing.B> b) {
     var myc = new channel<BenchmarkChanSem_Empty>(Δruntime.GOMAXPROCS(0));
     var mycʗ1 = myc;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkChanSem.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             mycʗ1.ᐸꟷ(new BenchmarkChanSem_Empty());
             ᐸꟷ(mycʗ1);
@@ -1513,7 +1489,7 @@ public static partial void BenchmarkChanPopular(ж<testing.B> Ꮡb) {
         a = append(aᴷ, a, d);
         var cʗ1 = c;
         var dʗ1 = d;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkChanPopular.func1")] () => {
             for (nint i = 0; i < Ꮡb.Value.N; i++) {
                 var cᴛ1 = cʗ1;
                 var dᴛ1 = dʗ1;
@@ -1543,10 +1519,10 @@ public static void BenchmarkChanClosed(ж<testing.B> b) {
     var c = new channel<EmptyStruct>(0);
     close(c);
     var cʗ1 = c;
-    b.RunParallel((ж<testing.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkChanClosed.func1")] (ж<testing.PB> pb) => {
         while (pb.Next()) {
             var cᴛ1 = cʗ1;
-            switch (trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
             case 0 when cᴛ1.ꟷᐳ(out _): {
                 break;
             }

@@ -18,7 +18,6 @@ using @internal;
 using go.math;
 using go.runtime;
 using static go.compress.flate_package;
-using static flate_internal_test_package;
 
 partial class flate_internal_test_package {
 
@@ -123,7 +122,8 @@ public static void TestDeflate(ж<testing.T> t) {
         w.Write(h.@in);
         w.Close();
         if (!bytes.Equal(buf.Bytes(), h.@out)) {
-            t.Errorf("Deflate(%d, %x) = \n%#v, want \n%#v", h.level, h.@in, buf.Bytes(), h.@out);
+            var evalᴛ1 = buf.Bytes();
+            t.Errorf("Deflate(%d, %x) = \n%#v, want \n%#v", h.level, h.@in, evalᴛ1, h.@out);
         }
     }
 }
@@ -173,9 +173,7 @@ internal partial struct sparseReader {
     internal int64 cur;
 }
 
-} partial class flate_internal_testᴛsparseReader {
-
-internal static (nint n, error err) Read(this ref sparseReader r, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ref sparseReader r, slice<byte> b) {
     nint n = default;
     error err = default;
 
@@ -198,8 +196,6 @@ internal static (nint n, error err) Read(this ref sparseReader r, slice<byte> b)
     r.cur = cur;
     return (n, err);
 }
-
-} partial class flate_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingSparseChunkˢ = (@string)"skipping sparse chunk during short test"u8;
@@ -230,9 +226,7 @@ internal static ж<syncBuffer> newSyncBuffer() {
     return Ꮡ(new syncBuffer(ready: new channel<bool>(1)));
 }
 
-} partial class flate_internal_testᴛsyncBuffer {
-
-internal static (nint n, error err) Read(this ж<syncBuffer> Ꮡb, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ж<syncBuffer> Ꮡb, slice<byte> p) {
     nint n = default;
     error err = default;
     ref var b = ref Ꮡb.DerefOrNull();
@@ -248,9 +242,9 @@ internal static (nint n, error err) Read(this ж<syncBuffer> Ꮡb, slice<byte> p
     }
 }
 
-internal static void signal(this ref syncBuffer b) {
+internal static void signal⁔(/*this*/ ref syncBuffer b) {
     var selᴛ1 = b.ready.ᐸꟷ(true, ꓸꓸꓸ);
-    switch (trySelect(selᴛ1)) {
+    switch (builtin.trySelect(selᴛ1)) {
     case 0: {
         break;
     }
@@ -259,7 +253,7 @@ internal static void signal(this ref syncBuffer b) {
     }}
 }
 
-internal static (nint n, error err) Write(this ref syncBuffer b, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref syncBuffer b, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -268,24 +262,22 @@ internal static (nint n, error err) Write(this ref syncBuffer b, slice<byte> p) 
     return (n, err);
 }
 
-internal static void WriteMode(this ж<syncBuffer> Ꮡb) {
+internal static void WriteMode⁔(/*this*/ ж<syncBuffer> Ꮡb) {
     Ꮡb.Ꮡmu.Lock();
 }
 
-internal static void ReadMode(this ж<syncBuffer> Ꮡb) {
+internal static void ReadMode⁔(/*this*/ ж<syncBuffer> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     Ꮡb.Ꮡmu.Unlock();
     b.signal();
 }
 
-internal static error Close(this ref syncBuffer b) {
+internal static error Close⁔(/*this*/ ref syncBuffer b) {
     b.closed = true;
     b.signal();
     return default;
 }
-
-} partial class flate_internal_test_package {
 
 internal static void testSync(ж<testing.T> t, nint level, slice<byte> input, @string name) {
     if (len(input) == 0) {
@@ -305,8 +297,7 @@ internal static void testSync(ж<testing.T> t, nint level, slice<byte> input, @s
 
     // Write half the input and read back.
     for (nint i = 0; i < 2; i++) {
-        nint lo = default;
-        nint hi = default;
+        nint lo = default, hi = default;
         if (i == 0) {
             (lo, hi) = (0, (len(input) + 1) / 2);
         } else {
@@ -420,7 +411,8 @@ public static void TestDeflateInflate(ж<testing.T> t) {
         if (testing.Short() && len(h.@in) > 10000) {
             continue;
         }
-        testToFromWithLimit(t, h.@in, fmt.Sprintf("#%d"u8, i), new nint[]{}.array(11));
+        var evalᴛ1 = fmt.Sprintf("#%d"u8, i);
+        testToFromWithLimit(t, h.@in, evalᴛ1, new nint[]{}.array(11));
     }
 }
 
@@ -443,12 +435,12 @@ internal static slice<deflateInflateStringTest> deflateInflateStringTests = [
     new(
         "../testdata/e.txt",
         "2.718281828...",
-        new nint[]{100018, 50650, 50960, 51150, 50930, 50790, 50790, 50790, 50790, 50790, 43683}.array()
+        array<nint>([100018, 50650, 50960, 51150, 50930, 50790, 50790, 50790, 50790, 50790, 43683])
     ),
     new(
         "../../testdata/Isaac.Newton-Opticks.txt",
         "Isaac.Newton-Opticks",
-        new nint[]{567248, 218338, 198211, 193152, 181100, 175427, 175427, 173597, 173422, 173422, 325240}.array()
+        array<nint>([567248, 218338, 198211, 193152, 181100, 175427, 175427, 173597, 173422, 173422, 325240])
     )
 ];
 
@@ -608,15 +600,15 @@ public static void TestWriterReset(ж<testing.T> t) {
 
     var levels = slice<nint>([0, 1, 2, 5, 9]);
     foreach (var (_, level) in range(levels)) {
-        t.Run(fmt.Sprint(level), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprint(level), [GoFunc("TestWriterReset.func1")] (ж<testing.T> tΔ1) => {
             testResetOutput(tΔ1, level, default);
         });
     }
 
     var levelsʗ1 = levels;
-    t.Run(dictˢ, (ж<testing.T> tΔ2) => {
+    t.Run(dictˢ, [GoFunc("TestWriterReset.func2")] (ж<testing.T> tΔ2) => {
         foreach (var (_, level) in range(levelsʗ1)) {
-            tΔ2.Run(fmt.Sprint(level), (ж<testing.T> tΔ3) => {
+            tΔ2.Run(fmt.Sprint(level), [GoFunc("TestWriterReset.func2.1")] (ж<testing.T> tΔ3) => {
                 testResetOutput(tΔ3, level, default);
             });
         }
@@ -627,7 +619,7 @@ public static void TestWriterReset(ж<testing.T> t) {
 internal static readonly object stoppingˢ = (@string)"Stopping"u8;
 
 internal static void testResetOutput(ж<testing.T> t, nint level, slice<byte> dict) {
-    void writeData(ж<global::go.compress.flate_package.Writer> wΔ1) {
+    [GoFunc("testResetOutput.func1")] void writeData(ж<global::go.compress.flate_package.Writer> wΔ1) {
         var msg = slice<byte>("now is the time for all good gophers"u8);
         wΔ1.Write(msg);
         wΔ1.Flush();
@@ -775,17 +767,13 @@ internal partial struct failWriter {
     internal nint n;
 }
 
-} partial class flate_internal_testᴛfailWriter {
-
-internal static (nint, error) Write(this ref failWriter w, slice<byte> b) {
+internal static (nint, error) Write⁔(/*this*/ ref failWriter w, slice<byte> b) {
     w.n--;
     if (w.n == -1) {
         return (0, errIO);
     }
     return (len(b), default);
 }
-
-} partial class flate_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testdataIsaacNewtonˢ => ref testdataIsaacNewtonˢᵇ;
@@ -1031,7 +1019,7 @@ public static void TestBestSpeedMaxMatchOffset(ж<testing.T> t) {
         foreach (var (_, extra) in range(slice<nint>([0, inputMargin - 1, inputMargin, inputMargin + 1, 2 * inputMargin]))) {
             for (nint offsetAdjᴛ1 = -5; offsetAdjᴛ1 <= +5; offsetAdjᴛ1++) {
                 var offsetAdj = offsetAdjᴛ1;
-                void report(@string desc, error errΔ1) {
+                [GoFunc("TestBestSpeedMaxMatchOffset.func1")] void report(@string desc, error errΔ1) {
                     t.Errorf("matchBefore=%t, extra=%d, offsetAdj=%d: %s%v",
                         matchBefore, extra, offsetAdj, desc, errΔ1);
                 }
@@ -1143,45 +1131,35 @@ public static void TestBestSpeedShiftOffsets(ж<testing.T> t) {
     }
 }
 
-public static partial void TestMaxStackSize(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // This test must not run in parallel with other tests as debug.SetMaxStack
-        // affects all goroutines.
-        nint n = debug.SetMaxStack(1 << 16);
-        defer(debug.SetMaxStack, n, ref ᒐ);
+public static partial void TestMaxStackSize(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // This test must not run in parallel with other tests as debug.SetMaxStack
+    // affects all goroutines.
+    nint n = debug.SetMaxStack(1 << 16);
+    defer(debug.SetMaxStack, n, ref ᒐ);
 
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        defer(Ꮡwg.Wait, ref ᒐ);
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    defer(Ꮡwg.Wait, ref ᒐ);
 
-        var b = new slice<byte>((1 << 20));
-        for (nint level = HuffmanOnly; level <= BestCompression; level++) {
-            // Run in separate goroutine to increase probability of stack regrowth.
-            Ꮡwg.Add(1);
-            var bʗ1 = b;
-            goǃ((nint levelΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    var (zw, err) = NewWriter(io.Discard, levelΔ1);
-                    if (err != nil) {
-                        t.Errorf("level %d, NewWriter() = %v, want nil", levelΔ1, err);
-                    }
-                    var (nΔ1, errΔ1) = zw.Write(bʗ1); if (nΔ1 != len(bʗ1) || errΔ1 != nil) {
-                        t.Errorf("level %d, Write() = (%d, %v), want (%d, nil)", levelΔ1, nΔ1, errΔ1, len(bʗ1));
-                    }
-                    var errΔ2 = zw.Close(); if (errΔ2 != nil) {
-                        t.Errorf("level %d, Close() = %v, want nil", levelΔ1, errΔ2);
-                    }
-                    zw.Reset(io.Discard);
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, level);
-        }
+    var b = new slice<byte>((1 << 20));
+    for (nint level = HuffmanOnly; level <= BestCompression; level++) {
+        // Run in separate goroutine to increase probability of stack regrowth.
+        Ꮡwg.Add(1);
+        var bʗ1 = b;
+        goǃ([GoFunc("TestMaxStackSize.func1")] (nint levelΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var (zw, err) = NewWriter(io.Discard, levelΔ1);
+            if (err != nil) {
+                t.Errorf("level %d, NewWriter() = %v, want nil", levelΔ1, err);
+            }
+            var (nΔ1, errΔ1) = zw.Write(bʗ1); if (nΔ1 != len(bʗ1) || errΔ1 != nil) {
+                t.Errorf("level %d, Write() = (%d, %v), want (%d, nil)", levelΔ1, nΔ1, errΔ1, len(bʗ1));
+            }
+            var errΔ2 = zw.Close(); if (errΔ2 != nil) {
+                t.Errorf("level %d, Close() = %v, want nil", levelΔ1, errΔ2);
+            }
+            zw.Reset(io.Discard);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, level);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end flate_internal_test_package

@@ -28,7 +28,7 @@ using static go.crypto.fips140_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/fips140/fips140_test.go", "fips140_test.cs", "ABkaooCkgoKUgoKUgqaCgpSCpoKClIKmgoKUgrQ=", "14-14:1", "", "", "", "29:30,30:13")]
+[assembly: GoPositionMap("crypto/fips140/fips140_test.go", "fips140_test.cs", "ABkagoCkgoKUgoKUgqaCgpSCpoKClIKmgoKUgpQ=", "14-14:1", "", "", "", "27:65,28:9")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;

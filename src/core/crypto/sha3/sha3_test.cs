@@ -31,7 +31,7 @@ internal static map<@string, Func<ж<sha3.SHA3>>> testDigests = new map<@string,
     ["SHA3-256"] = New256,
     ["SHA3-384"] = New384,
     ["SHA3-512"] = New512,
-    ["SHA3-Zero"] = () => Ꮡ(new SHA3())
+    ["SHA3-Zero"] = [GoFunc("init.func1")] () => Ꮡ(new SHA3())
 };
 
 // testShakes contains functions that return *sha3.SHAKE instances for
@@ -47,7 +47,7 @@ internal static map<@string, testShakesᴛ1> testShakes = new map<@string, testS
     ["SHAKE256"] = new(NewCSHAKE256, "", ""),
     ["cSHAKE128"] = new(NewCSHAKE128, "CSHAKE128", "CustomString"),
     ["cSHAKE256"] = new(NewCSHAKE256, "CSHAKE256", "CustomString"),
-    ["SHAKE-Zero"] = new((slice<byte> N, slice<byte> S) => Ꮡ(new SHAKE()), "", "")
+    ["SHAKE-Zero"] = new([GoFunc("init.func2")] (slice<byte> N, slice<byte> S) => Ꮡ(new SHAKE()), "", "")
 };
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -55,12 +55,12 @@ private static ref readonly @string sha3ˢ => ref sha3ˢᵇ;
 private static readonly @string sha3ˢᵇ = "sha3"u8;
 
 public static void TestSHA3Hash(ж<testing.T> t) {
-    cryptotest.TestAllImplementations(t, sha3ˢ, (ж<testing.T> tΔ1) => {
+    cryptotest.TestAllImplementations(t, sha3ˢ, [GoFunc("TestSHA3Hash.func1")] (ж<testing.T> tΔ1) => {
         foreach (var (name, f) in testDigests) {
             var fʗ1 = f;
-            tΔ1.Run(name, (ж<testing.T> tΔ2) => {
+            tΔ1.Run(name, [GoFunc("TestSHA3Hash.func1.1")] (ж<testing.T> tΔ2) => {
                 var fʗ2 = fʗ1;
-                cryptotest.TestHash(tΔ2, () => new sha3.SHA3жHash(fʗ2()));
+                cryptotest.TestHash(tΔ2, [GoFunc("TestSHA3Hash.func1.1.1")] () => new sha3.SHA3жHash(fʗ2()));
             });
         }
     });
@@ -83,7 +83,7 @@ internal static void testUnalignedWrite(ж<testing.T> t) {
         for (nint i = 0; i < len(buf); ) {
             // Cycle through offsets which make a 137 byte sequence.
             // Because 137 is prime this sequence should exercise all corner cases.
-            var offsets = new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1}.array();
+            var offsets = array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1]);
             foreach (var (_, vᴛ1) in range(offsets.ΔRangeSnapshot())) {
                 var j = vᴛ1;
 
@@ -113,7 +113,7 @@ internal static void testUnalignedWrite(ж<testing.T> t) {
         for (nint i = 0; i < len(buf); ) {
             // Cycle through offsets which make a 137 byte sequence.
             // Because 137 is prime this sequence should exercise all corner cases.
-            var offsets = new nint[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1}.array();
+            var offsets = array<nint>([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1]);
             foreach (var (_, vᴛ2) in range(offsets.ΔRangeSnapshot())) {
                 var j = vᴛ2;
 
@@ -255,9 +255,9 @@ private static readonly @string sumSHAKEˢᵇ = "SumSHAKE"u8;
 
 public static void TestAllocations(ж<testing.T> t) {
     cryptotest.SkipTestAllocations(t);
-    t.Run(newˢ, (ж<testing.T> tΔ1) => {
+    t.Run(newˢ, [GoFunc("TestAllocations.func1")] (ж<testing.T> tΔ1) => {
         {
-            var allocs = testing.AllocsPerRun(10, () => {
+            var allocs = testing.AllocsPerRun(10, [GoFunc("TestAllocations.func1.1")] () => {
                 var h = New256();
                 var b = slice<byte>("ABC"u8);
                 h.Write(b);
@@ -269,9 +269,9 @@ public static void TestAllocations(ж<testing.T> t) {
             }
         }
     });
-    t.Run(newSHAKEˢ, (ж<testing.T> tΔ2) => {
+    t.Run(newSHAKEˢ, [GoFunc("TestAllocations.func2")] (ж<testing.T> tΔ2) => {
         {
-            var allocs = testing.AllocsPerRun(10, () => {
+            var allocs = testing.AllocsPerRun(10, [GoFunc("TestAllocations.func2.1")] () => {
                 var h = NewSHAKE128();
                 var b = slice<byte>("ABC"u8);
                 h.Write(b);
@@ -283,9 +283,9 @@ public static void TestAllocations(ж<testing.T> t) {
             }
         }
     });
-    t.Run(sumˢ, (ж<testing.T> tΔ3) => {
+    t.Run(sumˢ, [GoFunc("TestAllocations.func3")] (ж<testing.T> tΔ3) => {
         {
-            var allocs = testing.AllocsPerRun(10, () => {
+            var allocs = testing.AllocsPerRun(10, [GoFunc("TestAllocations.func3.1")] () => {
                 var b = slice<byte>("ABC"u8);
                 var @out = Sum256(b);
                 sinkSHA3 ^= (byte)(@out[0]);
@@ -294,9 +294,9 @@ public static void TestAllocations(ж<testing.T> t) {
             }
         }
     });
-    t.Run(sumSHAKEˢ, (ж<testing.T> tΔ4) => {
+    t.Run(sumSHAKEˢ, [GoFunc("TestAllocations.func4")] (ж<testing.T> tΔ4) => {
         {
-            var allocs = testing.AllocsPerRun(10, () => {
+            var allocs = testing.AllocsPerRun(10, [GoFunc("TestAllocations.func4.1")] () => {
                 var b = slice<byte>("ABC"u8);
                 var @out = SumSHAKE128(b, 10);
                 sinkSHA3 ^= (byte)(@out[0]);
@@ -357,12 +357,12 @@ public static void TestCSHAKEAccumulated(ж<testing.T> t) {
     //    }
     //    console.log(bytesToHex(acc.xof(32)));
     //
-    cryptotest.TestAllImplementations(t, sha3ˢ, (ж<testing.T> tΔ1) => {
-        tΔ1.Run(cSHAKE128ˢ, (ж<testing.T> tΔ2) => {
+    cryptotest.TestAllImplementations(t, sha3ˢ, [GoFunc("TestCSHAKEAccumulated.func1")] (ж<testing.T> tΔ1) => {
+        tΔ1.Run(cSHAKE128ˢ, [GoFunc("TestCSHAKEAccumulated.func1.1")] (ж<testing.T> tΔ2) => {
             testCSHAKEAccumulated(tΔ2, NewCSHAKE128, (1600 - 256) / 8,
                 "bb14f8657c6ec5403d0b0e2ef3d3393497e9d3b1a9a9e8e6c81dbaa5fd809252");
         });
-        tΔ1.Run(cSHAKE256ˢ, (ж<testing.T> tΔ3) => {
+        tΔ1.Run(cSHAKE256ˢ, [GoFunc("TestCSHAKEAccumulated.func1.2")] (ж<testing.T> tΔ3) => {
             testCSHAKEAccumulated(tΔ3, NewCSHAKE256, (1600 - 512) / 8,
                 "0baaf9250c6e25f0c14ea5c7f9bfde54c8a922c8276437db28f3895bdf6eeeef");
         });
@@ -451,29 +451,29 @@ private static ref readonly @string shake256ˢ => ref shake256ˢᵇ;
 private static readonly @string shake256ˢᵇ = "SHAKE256"u8;
 
 public static void TestMarshalUnmarshal(ж<testing.T> t) {
-    cryptotest.TestAllImplementations(t, sha3ˢ, (ж<testing.T> tΔ1) => {
-        tΔ1.Run(sha3224ˢ, (ж<testing.T> tΔ2) => {
+    cryptotest.TestAllImplementations(t, sha3ˢ, [GoFunc("TestMarshalUnmarshal.func1")] (ж<testing.T> tΔ1) => {
+        tΔ1.Run(sha3224ˢ, [GoFunc("TestMarshalUnmarshal.func1.1")] (ж<testing.T> tΔ2) => {
             testMarshalUnmarshal(tΔ2, New224());
         });
-        tΔ1.Run(sha3256ˢ, (ж<testing.T> tΔ3) => {
+        tΔ1.Run(sha3256ˢ, [GoFunc("TestMarshalUnmarshal.func1.2")] (ж<testing.T> tΔ3) => {
             testMarshalUnmarshal(tΔ3, New256());
         });
-        tΔ1.Run(sha3384ˢ, (ж<testing.T> tΔ4) => {
+        tΔ1.Run(sha3384ˢ, [GoFunc("TestMarshalUnmarshal.func1.3")] (ж<testing.T> tΔ4) => {
             testMarshalUnmarshal(tΔ4, New384());
         });
-        tΔ1.Run(sha3512ˢ, (ж<testing.T> tΔ5) => {
+        tΔ1.Run(sha3512ˢ, [GoFunc("TestMarshalUnmarshal.func1.4")] (ж<testing.T> tΔ5) => {
             testMarshalUnmarshal(tΔ5, New512());
         });
-        tΔ1.Run(shake128ˢ, (ж<testing.T> tΔ6) => {
+        tΔ1.Run(shake128ˢ, [GoFunc("TestMarshalUnmarshal.func1.5")] (ж<testing.T> tΔ6) => {
             testMarshalUnmarshalSHAKE(tΔ6, NewSHAKE128());
         });
-        tΔ1.Run(shake256ˢ, (ж<testing.T> tΔ7) => {
+        tΔ1.Run(shake256ˢ, [GoFunc("TestMarshalUnmarshal.func1.6")] (ж<testing.T> tΔ7) => {
             testMarshalUnmarshalSHAKE(tΔ7, NewSHAKE256());
         });
-        tΔ1.Run(cSHAKE128ˢ, (ж<testing.T> tΔ8) => {
+        tΔ1.Run(cSHAKE128ˢ, [GoFunc("TestMarshalUnmarshal.func1.7")] (ж<testing.T> tΔ8) => {
             testMarshalUnmarshalSHAKE(tΔ8, NewCSHAKE128(slice<byte>("N"u8), slice<byte>("S"u8)));
         });
-        tΔ1.Run(cSHAKE256ˢ, (ж<testing.T> tΔ9) => {
+        tΔ1.Run(cSHAKE256ˢ, [GoFunc("TestMarshalUnmarshal.func1.8")] (ж<testing.T> tΔ9) => {
             testMarshalUnmarshalSHAKE(tΔ9, NewCSHAKE256(slice<byte>("N"u8), slice<byte>("S"u8)));
         });
     });

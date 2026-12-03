@@ -8,6 +8,8 @@ global using static global::go.image.draw_package;
 global using static global::go.image.draw_internal_test_package;
 
 // <ImportedTypeAliases>
+using color = go.image.color_package;
+using image = go.image_package;
 // </ImportedTypeAliases>
 
 using go;

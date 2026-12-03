@@ -292,7 +292,7 @@ public static void TestIPAppendTextNoAllocs(ж<testing.T> t) {
     // except the invalid IP
     foreach (var (_, tt) in range(ipStringTests.slice(0, len(ipStringTests) - 1))) {
         var ttʗ1 = tt;
-        nint allocs = (nint)testing.AllocsPerRun(1000, () => {
+        nint allocs = (nint)testing.AllocsPerRun(1000, [GoFunc("TestIPAppendTextNoAllocs.func1")] () => {
             var buf = new slice<byte>(0, 64);
             (_, _) = (~ttʗ1).@in.AppendText(buf);
         });
@@ -311,7 +311,7 @@ internal static ref readonly @string iPv6Longˢ => ref iPv6Longˢᵇ;
 private static readonly @string iPv6Longˢᵇ = "IPv6_long"u8;
 
 public static void BenchmarkIPMarshalText(ж<testing.B> b) {
-    b.Run(iPv4ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(iPv4ˢ, [GoFunc("BenchmarkIPMarshalText.func1")] (ж<testing.B> bΔ1) => {
         bΔ1.ReportAllocs();
         bΔ1.ResetTimer();
         var ip = new IP(new byte[]{192, 0, 2, 1}.slice());
@@ -319,7 +319,7 @@ public static void BenchmarkIPMarshalText(ж<testing.B> b) {
             (_, _) = ip.MarshalText();
         }
     });
-    b.Run(iPv6ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(iPv6ˢ, [GoFunc("BenchmarkIPMarshalText.func2")] (ж<testing.B> bΔ2) => {
         bΔ2.ReportAllocs();
         bΔ2.ResetTimer();
         var ip = new IP(new byte[]{0x20, 0x1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0xa, 0, 0xb, 0, 0xc, 0, 0xd}.slice());
@@ -327,7 +327,7 @@ public static void BenchmarkIPMarshalText(ж<testing.B> b) {
             (_, _) = ip.MarshalText();
         }
     });
-    b.Run(iPv6Longˢ, (ж<testing.B> bΔ3) => {
+    b.Run(iPv6Longˢ, [GoFunc("BenchmarkIPMarshalText.func3")] (ж<testing.B> bΔ3) => {
         bΔ3.ReportAllocs();
         bΔ3.ResetTimer();
         // fd7a:115c:a1e0:ab12:4843:cd96:626b:430b
@@ -343,11 +343,11 @@ internal static @string sink;
 public static void BenchmarkIPString(ж<testing.B> b) {
     ᏑtestHookUninstaller.Do(uninstallTestHooks);
 
-    b.Run(iPv4ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(iPv4ˢ, [GoFunc("BenchmarkIPString.func1")] (ж<testing.B> bΔ1) => {
         benchmarkIPString(bΔ1, IPv4len);
     });
 
-    b.Run(iPv6ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(iPv6ˢ, [GoFunc("BenchmarkIPString.func2")] (ж<testing.B> bΔ2) => {
         benchmarkIPString(bΔ2, IPv6len);
     });
 }
@@ -859,10 +859,10 @@ public static void TestIPAddrScope(ж<testing.T> t) {
 }
 
 public static void BenchmarkIPEqual(ж<testing.B> b) {
-    b.Run(iPv4ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(iPv4ˢ, [GoFunc("BenchmarkIPEqual.func1")] (ж<testing.B> bΔ1) => {
         benchmarkIPEqual(bΔ1, IPv4len);
     });
-    b.Run(iPv6ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(iPv6ˢ, [GoFunc("BenchmarkIPEqual.func2")] (ж<testing.B> bΔ2) => {
         benchmarkIPEqual(bΔ2, IPv6len);
     });
 }

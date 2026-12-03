@@ -9,6 +9,7 @@ global using static global::go.debug.buildinfo_internal_test_package;
 
 // <ImportedTypeAliases>
 global using buildinfoꓸBuildInfo = go.runtime.debug_package.BuildInfo;
+using io = go.io_package;
 // </ImportedTypeAliases>
 
 using go;

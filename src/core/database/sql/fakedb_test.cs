@@ -18,8 +18,7 @@ using testing = testing_package;
 using time = time_package;
 using go.database.sql;
 using static go.database.sql_package;
-using ꓸꓸꓸany = Span<any>;
-using static sql_internal_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class sql_internal_test_package {
 
@@ -62,15 +61,13 @@ internal partial struct fakeConnector {
     internal bool closed;
 }
 
-} partial class sql_internal_testᴛfakeConnector {
-
-internal static (driver.Conn, error) Connect(this ref fakeConnector c, context.Context _) {
+internal static (driver.Conn, error) Connect⁔(/*this*/ ref fakeConnector c, context.Context _) {
     var (conn, err) = fdriver.Open(c.name);
     conn._<ж<fakeConn>>().waiter = c.waiter;
     return (conn, err);
 }
 
-internal static driver.Driver Driver(this ref fakeConnector c) {
+internal static driver.Driver Driver⁔(/*this*/ ref fakeConnector c) {
     return fdriver;
 }
 
@@ -78,7 +75,7 @@ internal static driver.Driver Driver(this ref fakeConnector c) {
 internal static ref readonly @string fakedbConnectorIsClosedˢ => ref fakedbConnectorIsClosedˢᵇ;
 private static readonly @string fakedbConnectorIsClosedˢᵇ = "fakedb: connector is closed"u8;
 
-internal static error Close(this ref fakeConnector c) {
+internal static error Close⁔(/*this*/ ref fakeConnector c) {
     if (c.closed) {
         return errors.New(fakedbConnectorIsClosedˢ);
     }
@@ -86,21 +83,15 @@ internal static error Close(this ref fakeConnector c) {
     return default;
 }
 
-} partial class sql_internal_test_package {
-
 internal partial struct fakeDriverCtx {
     /*embed*/ internal fakeDriver fakeDriver;
 }
 
 internal static driver.DriverContext _ᴛ1ʗ = new sql_internal_test_package.fakeDriverCtxжDriverContext(Ꮡ(new fakeDriverCtx()));
 
-} partial class sql_internal_testᴛfakeDriverCtx {
-
-internal static (driver.Connector, error) OpenConnector(this ref fakeDriverCtx cc, @string name) {
+internal static (driver.Connector, error) OpenConnector⁔(/*this*/ ref fakeDriverCtx cc, @string name) {
     return (new sql_internal_test_package.fakeConnectorжConnector(Ꮡ(new fakeConnector(name: name))), default);
 }
-
-} partial class sql_internal_test_package {
 
 internal partial struct fakeDB {
     internal @string name;
@@ -115,17 +106,13 @@ internal partial struct fakeError {
     public error Wrapped;
 }
 
-} partial class sql_internal_testᴛfakeError {
-
-internal static @string Error(this fakeError err) {
+internal static @string Error⁔(/*this*/ fakeError err) {
     return err.Message;
 }
 
-internal static error Unwrap(this fakeError err) {
+internal static error Unwrap⁔(/*this*/ fakeError err) {
     return err.Wrapped;
 }
-
-} partial class sql_internal_test_package {
 
 internal partial struct table {
     internal sync.Mutex mu;
@@ -134,13 +121,9 @@ internal partial struct table {
     internal slice<ж<row>> rows;
 }
 
-} partial class sql_internal_testᴛtable {
-
-internal static nint columnIndex(this ref table t, @string name) {
+internal static nint columnIndex⁔(/*this*/ ref table t, @string name) {
     return slices.Index(t.colname, name);
 }
-
-} partial class sql_internal_test_package {
 
 internal partial struct row {
     internal slice<any> cols; // must be same size as its table colname + coltype
@@ -174,13 +157,11 @@ internal partial struct fakeConn {
     internal Action<context.Context> waiter;
 }
 
-} partial class sql_internal_testᴛfakeConn {
-
-internal static void touchMem(this ref fakeConn c) {
+internal static void touchMem⁔(/*this*/ ref fakeConn c) {
     c.line++;
 }
 
-internal static void incrStat(this ж<fakeConn> Ꮡc, ж<nint> Ꮡv) {
+internal static void incrStat⁔(/*this*/ ж<fakeConn> Ꮡc, ж<nint> Ꮡv) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var v = ref Ꮡv.DerefOrNull();
 
@@ -188,8 +169,6 @@ internal static void incrStat(this ж<fakeConn> Ꮡc, ж<nint> Ꮡv) {
     v++;
     c.mu.Unlock();
 }
-
-} partial class sql_internal_test_package {
 
 internal partial struct fakeTx {
     internal ж<fakeConn> c;
@@ -253,18 +232,11 @@ partial struct hookOpenErrᴛ1 /*dyn*/ {
 internal static readonly ж<hookOpenErrᴛ1> ᏑhookOpenErr = new StaticBox<hookOpenErrᴛ1>(new hookOpenErrᴛ1(nil));
 internal static ref hookOpenErrᴛ1 hookOpenErr => ref ((StaticBox<hookOpenErrᴛ1>)ᏑhookOpenErr).ValueSlot;
 
-internal static void setHookOpenErr(Func<error> fn) {
-    GoFrame ᒐ = default;
-    try {
-        ᏑhookOpenErr.of(hookOpenErrᴛ1.ᏑMutex).Lock();
-        defer(ᏑhookOpenErr.of(hookOpenErrᴛ1.ᏑMutex).Unlock, ref ᒐ);
-        hookOpenErr.fn = fn;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-} partial class sql_internal_testᴛfakeDriver {
+internal static void setHookOpenErr(Func<error> fn) { GoFrame ᒐ = default; try {
+    ᏑhookOpenErr.of(hookOpenErrᴛ1.ᏑMutex).Lock();
+    defer(ᏑhookOpenErr.of(hookOpenErrᴛ1.ᏑMutex).Unlock, ref ᒐ);
+    hookOpenErr.fn = fn;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fakedbNoDatabaseNameˢ => ref fakedbNoDatabaseNameˢᵇ;
@@ -276,7 +248,7 @@ private static readonly @string fakedbNoDatabaseNameˢᵇ = "fakedb: no database
 //	<dbname>;<opts>  (only currently supported option is `badConn`,
 //	                  which causes driver.ErrBadConn to be returned on
 //	                  every other conn.Begin())
-internal static (driver.Conn, error) Open(this ж<fakeDriver> Ꮡd, @string dsn) {
+internal static (driver.Conn, error) Open⁔(/*this*/ ж<fakeDriver> Ꮡd, @string dsn) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     ᏑhookOpenErr.of(hookOpenErrᴛ1.ᏑMutex).Lock();
@@ -312,71 +284,51 @@ internal static (driver.Conn, error) Open(this ж<fakeDriver> Ꮡd, @string dsn)
     return (new sql_internal_test_package.fakeConnжConn(conn), default);
 }
 
-internal static ж<fakeDB> getDB(this ж<fakeDriver> Ꮡd, @string name) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var d = ref Ꮡd.DerefOrNull();
+internal static ж<fakeDB> getDB⁔(/*this*/ ж<fakeDriver> Ꮡd, @string name) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var d = ref Ꮡd.DerefOrNull();
 
-        d.mu.Lock();
-        ᒐd1 = true;
-        if (d.dbs == nil) {
-            d.dbs = new map<@string, ж<fakeDB>>();
-        }
-        var (db, ok) = d.dbs[name, ꟷ];
-        if (!ok) {
-            db = Ꮡ(new fakeDB(name: name));
-            d.dbs[name] = db;
-        }
-        return db;
+    d.mu.Lock();
+    /* defer d.mu.Unlock() */ ᒐd1 = true;
+    if (d.dbs == nil) {
+        d.dbs = new map<@string, ж<fakeDB>>();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
-
-} partial class sql_internal_testᴛfakeDB {
-
-internal static void wipe(this ж<fakeDB> Ꮡdb) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var db = ref Ꮡdb.DerefOrNull();
-
-        db.mu.Lock();
-        ᒐd1 = true;
-        db.tables = default;
+    var (db, ok) = d.dbs[name, ꟷ];
+    if (!ok) {
+        db = Ꮡ(new fakeDB(name: name));
+        d.dbs[name] = db;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return db;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡd.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static error createTable(this ж<fakeDB> Ꮡdb, @string name, slice<@string> columnNames, slice<@string> columnTypes) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var db = ref Ꮡdb.DerefOrNull();
+internal static void wipe⁔(/*this*/ ж<fakeDB> Ꮡdb) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var db = ref Ꮡdb.DerefOrNull();
 
-        db.mu.Lock();
-        ᒐd1 = true;
-        if (db.tables == nil) {
-            db.tables = new map<@string, ж<table>>();
-        }
-        var (_, exist) = db.tables[name, ꟷ]; if (exist) {
-            return fmt.Errorf("fakedb: table %q already exists"u8, name);
-        }
-        if (len(columnNames) != len(columnTypes)) {
-            return fmt.Errorf("fakedb: create table of %q len(names) != len(types): %d vs %d"u8,
-                name, len(columnNames), len(columnTypes));
-        }
-        db.tables[name] = Ꮡ(new table(colname: columnNames, coltype: columnTypes));
-        return default;
+    db.mu.Lock();
+    /* defer db.mu.Unlock() */ ᒐd1 = true;
+    db.tables = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
+
+internal static error createTable⁔(/*this*/ ж<fakeDB> Ꮡdb, @string name, slice<@string> columnNames, slice<@string> columnTypes) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var db = ref Ꮡdb.DerefOrNull();
+
+    db.mu.Lock();
+    /* defer db.mu.Unlock() */ ᒐd1 = true;
+    if (db.tables == nil) {
+        db.tables = new map<@string, ж<table>>();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    var (_, exist) = db.tables[name, ꟷ]; if (exist) {
+        return fmt.Errorf("fakedb: table %q already exists"u8, name);
+    }
+    if (len(columnNames) != len(columnTypes)) {
+        return fmt.Errorf("fakedb: create table of %q len(names) != len(types): %d vs %d"u8,
+            name, len(columnNames), len(columnTypes));
+    }
+    db.tables[name] = Ꮡ(new table(colname: columnNames, coltype: columnTypes));
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡdb.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // must be called with db.mu lock held
-internal static (ж<table>, bool) table(this ref fakeDB db, @string table) {
+internal static (ж<table>, bool) table⁔(/*this*/ ref fakeDB db, @string table) {
     if (db.tables == nil) {
         return (default, false);
     }
@@ -384,32 +336,22 @@ internal static (ж<table>, bool) table(this ref fakeDB db, @string table) {
     return (t, ok);
 }
 
-internal static (@string typ, bool ok) columnType(this ж<fakeDB> Ꮡdb, @string table, @string column) {
-    @string typ = default;
-    bool ok = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var db = ref Ꮡdb.DerefOrNull();
+internal static (@string typ, bool ok) columnType⁔(/*this*/ ж<fakeDB> Ꮡdb, @string table, @string column) { @string typ = default; bool ok = default; GoFrame ᒐ = default; try {
+    ref var db = ref Ꮡdb.DerefOrNull();
 
-        db.mu.Lock();
-        defer(Ꮡdb.Ꮡmu.Unlock, ref ᒐ);
-        (var t, ok) = db.table(table);
-        if (!ok) {
-            goto ᒐdone;
-        }
-        nint i = slices.Index(t.colname, column); if (i != -1) {
-            (typ, ok) = (t.coltype[i], true); goto ᒐdone;
-        }
-        (typ, ok) = ("", false);
+    db.mu.Lock();
+    defer(Ꮡdb.Ꮡmu.Unlock, ref ᒐ);
+    (var t, ok) = db.table(table);
+    if (!ok) {
+        goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (typ, ok);
-}
+    nint i = slices.Index(t.colname, column); if (i != -1) {
+        (typ, ok) = (t.coltype[i], true); goto ᒐdone;
+    }
+    (typ, ok) = ("", false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (typ, ok); }
 
-} partial class sql_internal_testᴛfakeConn {
-
-internal static bool isBad(this ref fakeConn c) {
+internal static bool isBad⁔(/*this*/ ref fakeConn c) {
     if (c.stickyBad) {
         return true;
     } else if (c.bad) {
@@ -424,7 +366,7 @@ internal static bool isBad(this ref fakeConn c) {
     }
 }
 
-internal static bool isDirtyAndMark(this ref fakeConn c) {
+internal static bool isDirtyAndMark⁔(/*this*/ ref fakeConn c) {
     if (c.skipDirtySession) {
         return false;
     }
@@ -443,7 +385,7 @@ internal static bool isDirtyAndMark(this ref fakeConn c) {
 internal static ref readonly @string fakedbAlreadyInAˢ => ref fakedbAlreadyInAˢᵇ;
 private static readonly @string fakedbAlreadyInAˢᵇ = "fakedb: already in a transaction"u8;
 
-internal static (driver.Tx, error) Begin(this ж<fakeConn> Ꮡc) {
+internal static (driver.Tx, error) Begin⁔(/*this*/ ж<fakeConn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.isBad()) {
@@ -457,8 +399,6 @@ internal static (driver.Tx, error) Begin(this ж<fakeConn> Ꮡc) {
     return (new sql_internal_test_package.fakeTxжTx(c.currTx), default);
 }
 
-} partial class sql_internal_test_package {
-
 partial struct hookPostCloseConnᴛ1 /*dyn*/ {
     /*embed*/ public sync_package.Mutex Mutex;
     internal Action<ж<fakeConn>, error> fn;
@@ -466,16 +406,11 @@ partial struct hookPostCloseConnᴛ1 /*dyn*/ {
 internal static readonly ж<hookPostCloseConnᴛ1> ᏑhookPostCloseConn = new StaticBox<hookPostCloseConnᴛ1>(new hookPostCloseConnᴛ1(nil));
 internal static ref hookPostCloseConnᴛ1 hookPostCloseConn => ref ((StaticBox<hookPostCloseConnᴛ1>)ᏑhookPostCloseConn).ValueSlot;
 
-internal static void setHookpostCloseConn(Action<ж<fakeConn>, error> fn) {
-    GoFrame ᒐ = default;
-    try {
-        ᏑhookPostCloseConn.of(hookPostCloseConnᴛ1.ᏑMutex).Lock();
-        defer(ᏑhookPostCloseConn.of(hookPostCloseConnᴛ1.ᏑMutex).Unlock, ref ᒐ);
-        hookPostCloseConn.fn = fn;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void setHookpostCloseConn(Action<ж<fakeConn>, error> fn) { GoFrame ᒐ = default; try {
+    ᏑhookPostCloseConn.of(hookPostCloseConnᴛ1.ᏑMutex).Lock();
+    defer(ᏑhookPostCloseConn.of(hookPostCloseConnᴛ1.ᏑMutex).Unlock, ref ᒐ);
+    hookPostCloseConn.fn = fn;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static ж<testing.T> testStrictClose;
 
@@ -485,9 +420,7 @@ internal static void setStrictFakeConnClose(ж<testing.T> t) {
     testStrictClose = t;
 }
 
-} partial class sql_internal_testᴛfakeConn {
-
-internal static error ResetSession(this ref fakeConn c, context.Context ctx) {
+internal static error ResetSession⁔(/*this*/ ref fakeConn c, context.Context ctx) {
     c.dirtySession = false;
     c.currTx = default;
     if (c.isBad()) {
@@ -496,13 +429,9 @@ internal static error ResetSession(this ref fakeConn c, context.Context ctx) {
     return default;
 }
 
-} partial class sql_internal_test_package {
-
 internal static driver.Validator _ᴛ2ʗ = new sql_internal_test_package.fakeConnжValidator(((ж<fakeConn>)nil));
 
-} partial class sql_internal_testᴛfakeConn {
-
-internal static bool IsValid(this ref fakeConn c) {
+internal static bool IsValid⁔(/*this*/ ref fakeConn c) {
     return !c.isBad();
 }
 
@@ -514,49 +443,40 @@ private static readonly @string fakedbCanTCloseFakeConnˢ2ᵇ = "fakedb: can't c
 internal static ref readonly @string fakedbCanTCloseDanglingˢ => ref fakedbCanTCloseDanglingˢᵇ;
 private static readonly @string fakedbCanTCloseDanglingˢᵇ = "fakedb: can't close; dangling statement(s)"u8;
 
-internal static error /*err*/ Close(this ж<fakeConn> Ꮡc) {
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static error /*err*/ Close⁔(/*this*/ ж<fakeConn> Ꮡc) { error err = default; GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        var drv = fdriver._<ж<fakeDriver>>();
-        var drvʗ1 = drv;
-        defer(() => {
-            if (err != nil && testStrictClose != nil) {
-                testStrictClose.Errorf("failed to close a test fakeConn: %v", err);
-            }
-            ᏑhookPostCloseConn.of(hookPostCloseConnᴛ1.ᏑMutex).Lock();
-            var fn = hookPostCloseConn.fn;
-            ᏑhookPostCloseConn.of(hookPostCloseConnᴛ1.ᏑMutex).Unlock();
-            if (fn != nil) {
-                fn(Ꮡc, err);
-            }
-            if (err == nil) {
-                drvʗ1.Ꮡmu.Lock();
-                drvʗ1.closeCount++;
-                drvʗ1.Ꮡmu.Unlock();
-            }
-        }, ref ᒐ);
-        c.touchMem();
-        if (c.currTx != nil) {
-            err = errors.New(fakedbCanTCloseFakeConnˢ); goto ᒐdone;
+    var drv = fdriver._<ж<fakeDriver>>();
+    var drvʗ1 = drv;
+    defer([GoFunc("(*fakeConn).Close.func1")] () => {
+        if (err != nil && testStrictClose != nil) {
+            testStrictClose.Errorf("failed to close a test fakeConn: %v", err);
         }
-        if (c.db == nil) {
-            err = errors.New(fakedbCanTCloseFakeConnˢ2); goto ᒐdone;
+        ᏑhookPostCloseConn.of(hookPostCloseConnᴛ1.ᏑMutex).Lock();
+        var fn = hookPostCloseConn.fn;
+        ᏑhookPostCloseConn.of(hookPostCloseConnᴛ1.ᏑMutex).Unlock();
+        if (fn != nil) {
+            fn(Ꮡc, err);
         }
-        if (c.stmtsMade > c.stmtsClosed) {
-            err = errors.New(fakedbCanTCloseDanglingˢ); goto ᒐdone;
+        if (err == nil) {
+            drvʗ1.Ꮡmu.Lock();
+            drvʗ1.closeCount++;
+            drvʗ1.Ꮡmu.Unlock();
         }
-        c.db = default;
-        err = default;
+    }, ref ᒐ);
+    c.touchMem();
+    if (c.currTx != nil) {
+        err = errors.New(fakedbCanTCloseFakeConnˢ); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return err;
-}
-
-} partial class sql_internal_test_package {
+    if (c.db == nil) {
+        err = errors.New(fakedbCanTCloseFakeConnˢ2); goto ᒐdone;
+    }
+    if (c.stmtsMade > c.stmtsClosed) {
+        err = errors.New(fakedbCanTCloseDanglingˢ); goto ᒐdone;
+    }
+    c.db = default;
+    err = default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return err; }
 
 internal static error checkSubsetTypes(bool allowAny, slice<driver.NamedValue> args) {
     foreach (var (_, arg) in range(args)) {
@@ -580,14 +500,12 @@ internal static error checkSubsetTypes(bool allowAny, slice<driver.NamedValue> a
     return default;
 }
 
-} partial class sql_internal_testᴛfakeConn {
-
-internal static (driver.Result, error) Exec(this ref fakeConn c, @string query, slice<driverꓸValue> args) {
+internal static (driver.Result, error) Exec⁔(/*this*/ ref fakeConn c, @string query, slice<driverꓸValue> args) {
     // Ensure that ExecContext is called if available.
     throw panic("ExecContext was not called.");
 }
 
-internal static (driver.Result, error) ExecContext(this ref fakeConn c, context.Context ctx, @string query, slice<driver.NamedValue> args) {
+internal static (driver.Result, error) ExecContext⁔(/*this*/ ref fakeConn c, context.Context ctx, @string query, slice<driver.NamedValue> args) {
     // This is an optional interface, but it's implemented here
     // just to check that all the args are of the proper types.
     // ErrSkip is returned so the caller acts as if we didn't
@@ -599,12 +517,12 @@ internal static (driver.Result, error) ExecContext(this ref fakeConn c, context.
     return (default, driver.ErrSkip);
 }
 
-internal static (driver.Rows, error) Query(this ref fakeConn c, @string query, slice<driverꓸValue> args) {
+internal static (driver.Rows, error) Query⁔(/*this*/ ref fakeConn c, @string query, slice<driverꓸValue> args) {
     // Ensure that ExecContext is called if available.
     throw panic("QueryContext was not called.");
 }
 
-internal static (driver.Rows, error) QueryContext(this ref fakeConn c, context.Context ctx, @string query, slice<driver.NamedValue> args) {
+internal static (driver.Rows, error) QueryContext⁔(/*this*/ ref fakeConn c, context.Context ctx, @string query, slice<driver.NamedValue> args) {
     // This is an optional interface, but it's implemented here
     // just to check that all the args are of the proper types.
     // ErrSkip is returned so the caller acts as if we didn't
@@ -616,20 +534,16 @@ internal static (driver.Rows, error) QueryContext(this ref fakeConn c, context.C
     return (default, driver.ErrSkip);
 }
 
-} partial class sql_internal_test_package {
-
 internal static error errf(@string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     return errors.New("fakedb: "u8 + fmt.Sprintf(msg, args.ꓸꓸꓸ));
 }
 
-} partial class sql_internal_testᴛfakeConn {
-
 // parts are table|selectCol1,selectCol2|whereCol=?,whereCol2=?
 // (note that where columns must always contain ? marks,
 // just a limitation for fakedb)
-internal static (ж<fakeStmt>, error) prepareSelect(this ref fakeConn c, ж<fakeStmt> Ꮡstmt, slice<@string> parts) {
+internal static (ж<fakeStmt>, error) prepareSelect⁔(/*this*/ ref fakeConn c, ж<fakeStmt> Ꮡstmt, slice<@string> parts) {
     ref var stmt = ref Ꮡstmt.DerefOrNull();
 
     if (len(parts) != 3) {
@@ -667,7 +581,7 @@ internal static (ж<fakeStmt>, error) prepareSelect(this ref fakeConn c, ж<fake
 }
 
 // parts are table|col=type,col2=type2
-internal static (ж<fakeStmt>, error) prepareCreate(this ref fakeConn c, ж<fakeStmt> Ꮡstmt, slice<@string> parts) {
+internal static (ж<fakeStmt>, error) prepareCreate⁔(/*this*/ ref fakeConn c, ж<fakeStmt> Ꮡstmt, slice<@string> parts) {
     ref var stmt = ref Ꮡstmt.DerefOrNull();
 
     if (len(parts) != 2) {
@@ -688,7 +602,7 @@ internal static (ж<fakeStmt>, error) prepareCreate(this ref fakeConn c, ж<fake
 }
 
 // parts are table|col=?,col2=val
-internal static (ж<fakeStmt>, error) prepareInsert(this ж<fakeConn> Ꮡc, context.Context ctx, ж<fakeStmt> Ꮡstmt, slice<@string> parts) {
+internal static (ж<fakeStmt>, error) prepareInsert⁔(/*this*/ ж<fakeConn> Ꮡc, context.Context ctx, ж<fakeStmt> Ꮡstmt, slice<@string> parts) {
     ref var c = ref Ꮡc.DerefOrNull();
     ref var stmt = ref Ꮡstmt.DerefOrNull();
 
@@ -756,26 +670,23 @@ internal static (ж<fakeStmt>, error) prepareInsert(this ж<fakeConn> Ꮡc, cont
             stmt.colValue = append(stmt.colValue, subsetVal);
         } else {
             stmt.placeholders++;
-            stmt.placeholderConverter = append(stmt.placeholderConverter, converterForType(ctype));
+            var evalᴛ1 = converterForType(ctype);
+            stmt.placeholderConverter = append(stmt.placeholderConverter, evalᴛ1);
             stmt.colValue = append(stmt.colValue, (any)(value));
         }
     }
     return (Ꮡstmt, default);
 }
 
-} partial class sql_internal_test_package {
-
 // hook to simulate broken connections
 internal static readonly ж<Func<bool>> ᏑhookPrepareBadConn = new StaticBox<Func<bool>>(default(Func<bool>));
 internal static ref Func<bool> hookPrepareBadConn => ref ((StaticBox<Func<bool>>)ᏑhookPrepareBadConn).ValueSlot;
 
-} partial class sql_internal_testᴛfakeConn {
-
-internal static (driver.Stmt, error) Prepare(this ref fakeConn c, @string query) {
+internal static (driver.Stmt, error) Prepare⁔(/*this*/ ref fakeConn c, @string query) {
     throw panic("use PrepareContext");
 }
 
-internal static (driver.Stmt, error) PrepareContext(this ж<fakeConn> Ꮡc, context.Context ctx, @string query) {
+internal static (driver.Stmt, error) PrepareContext⁔(/*this*/ ж<fakeConn> Ꮡc, context.Context ctx, @string query) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     c.numPrepare++;
@@ -788,8 +699,7 @@ internal static (driver.Stmt, error) PrepareContext(this ж<fakeConn> Ꮡc, cont
     }
 
     c.touchMem();
-    ж<fakeStmt> firstStmt = default;
-    ж<fakeStmt> prev = default;
+    ж<fakeStmt> firstStmt = default, prev = default;
     foreach (var (_, vᴛ1) in range(strings.Split(query, ";"))) {
         ref var queryΔ1 = ref heap(new @string(), out var ᏑqueryΔ1);
         queryΔ1 = vᴛ1;
@@ -885,9 +795,7 @@ internal static (driver.Stmt, error) PrepareContext(this ж<fakeConn> Ꮡc, cont
     return (new sql_internal_test_package.fakeStmtжStmt(firstStmt), default);
 }
 
-} partial class sql_internal_testᴛfakeStmt {
-
-internal static driver.ValueConverter ColumnConverter(this ref fakeStmt s, nint idx) {
+internal static driver.ValueConverter ColumnConverter⁔(/*this*/ ref fakeStmt s, nint idx) {
     if (s.panic == "ColumnConverter"u8) {
         throw panic(s.panic);
     }
@@ -897,7 +805,7 @@ internal static driver.ValueConverter ColumnConverter(this ref fakeStmt s, nint 
     return s.placeholderConverter[idx];
 }
 
-internal static error Close(this ref fakeStmt s) {
+internal static error Close⁔(/*this*/ ref fakeStmt s) {
     if (s.panic == "Close"u8) {
         throw panic(s.panic);
     }
@@ -918,27 +826,19 @@ internal static error Close(this ref fakeStmt s) {
     return default;
 }
 
-} partial class sql_internal_test_package {
-
 internal static error errClosed = errors.New("fakedb: statement has been closed");
 
 // hook to simulate broken connections
 internal static readonly ж<Func<bool>> ᏑhookExecBadConn = new StaticBox<Func<bool>>(default(Func<bool>));
 internal static ref Func<bool> hookExecBadConn => ref ((StaticBox<Func<bool>>)ᏑhookExecBadConn).ValueSlot;
 
-} partial class sql_internal_testᴛfakeStmt {
-
-internal static (driver.Result, error) Exec(this ref fakeStmt s, slice<driverꓸValue> args) {
+internal static (driver.Result, error) Exec⁔(/*this*/ ref fakeStmt s, slice<driverꓸValue> args) {
     throw panic("Using ExecContext");
 }
 
-} partial class sql_internal_test_package {
-
 internal static error errFakeConnSessionDirty = errors.New("fakedb: session is dirty");
 
-} partial class sql_internal_testᴛfakeStmt {
-
-internal static (driver.Result, error) ExecContext(this ж<fakeStmt> Ꮡs, context.Context ctx, slice<driver.NamedValue> args) {
+internal static (driver.Result, error) ExecContext⁔(/*this*/ ж<fakeStmt> Ꮡs, context.Context ctx, slice<driver.NamedValue> args) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.panic == "Exec"u8) {
@@ -966,7 +866,7 @@ internal static (driver.Result, error) ExecContext(this ж<fakeStmt> Ꮡs, conte
     }
 
     var selᴛ3 = ctx.Done();
-    switch (trySelect(ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ3, ꓸꓸꓸ))) {
     case 0 when selᴛ3.ꟷᐳ(out _): {
         return (default, ctx.Err());
     }
@@ -998,8 +898,6 @@ internal static (driver.Result, error) ExecContext(this ж<fakeStmt> Ꮡs, conte
     return (default, fmt.Errorf("fakedb: unimplemented statement Exec command type of %q"u8, s.cmd));
 }
 
-} partial class sql_internal_test_package {
-
 internal static driverꓸValue valueFromPlaceholderName(slice<driver.NamedValue> args, @string name) {
     foreach (var i in range(len(args))) {
         if (args[i].Name == name) {
@@ -1009,78 +907,67 @@ internal static driverꓸValue valueFromPlaceholderName(slice<driver.NamedValue>
     return default;
 }
 
-} partial class sql_internal_testᴛfakeStmt {
-
 // When doInsert is true, add the row to the table.
 // When doInsert is false do prep-work and error checking, but don't
 // actually add the row to the table.
-internal static (driver.Result, error) execInsert(this ж<fakeStmt> Ꮡs, slice<driver.NamedValue> args, bool doInsert) {
-    GoFrame ᒐ = default;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static (driver.Result, error) execInsert⁔(/*this*/ ж<fakeStmt> Ꮡs, slice<driver.NamedValue> args, bool doInsert) { GoFrame ᒐ = default; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        var db = s.c.db;
-        if (len(args) != s.placeholders) {
-            throw panic("error in pkg db; should only get here if size is correct");
-        }
-        db.Ꮡmu.Lock();
-        var (t, ok) = db.table(s.table);
-        db.Ꮡmu.Unlock();
-        if (!ok) {
-            return (default, fmt.Errorf("fakedb: table %q doesn't exist"u8, s.table));
-        }
-
-        t.Ꮡmu.Lock();
-        var tʗ1 = t;
-        defer(tʗ1.Ꮡmu.Unlock, ref ᒐ);
-
-        slice<any> cols = default;
-        if (doInsert) {
-            cols = new slice<any>(len(t.colname));
-        }
-        nint argPos = 0;
-        foreach (var (n, colname) in range(s.colName)) {
-            nint colidx = t.columnIndex(colname);
-            if (colidx == -1) {
-                return (default, fmt.Errorf("fakedb: column %q doesn't exist or dropped since prepared statement was created"u8, colname));
-            }
-            any val = default;
-            var (strvalue, okΔ1) = s.colValue[n]._<@string>(ᐧ); if (okΔ1 && strings.HasPrefix(strvalue, "?")) {
-                if (strvalue == "?"u8) {
-                    val = args[argPos].Value;
-                } else {
-                    // Assign value from argument placeholder name.
-                    var v = valueFromPlaceholderName(args, strvalue[1..]); if (v != nil) {
-                        val = v;
-                    }
-                }
-                argPos++;
-            } else {
-                val = s.colValue[n];
-            }
-            if (doInsert) {
-                cols[colidx] = val;
-            }
-        }
-
-        if (doInsert) {
-            t.rows = append(t.rows, Ꮡ(new row(cols: cols)));
-        }
-        return (((driver.RowsAffected)1), default);
+    var db = s.c.db;
+    if (len(args) != s.placeholders) {
+        throw panic("error in pkg db; should only get here if size is correct");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    db.Ꮡmu.Lock();
+    var (t, ok) = db.table(s.table);
+    db.Ꮡmu.Unlock();
+    if (!ok) {
+        return (default, fmt.Errorf("fakedb: table %q doesn't exist"u8, s.table));
+    }
 
-} partial class sql_internal_test_package {
+    t.Ꮡmu.Lock();
+    var tʗ1 = t;
+    defer(tʗ1.Ꮡmu.Unlock, ref ᒐ);
+
+    slice<any> cols = default;
+    if (doInsert) {
+        cols = new slice<any>(len(t.colname));
+    }
+    nint argPos = 0;
+    foreach (var (n, colname) in range(s.colName)) {
+        nint colidx = t.columnIndex(colname);
+        if (colidx == -1) {
+            return (default, fmt.Errorf("fakedb: column %q doesn't exist or dropped since prepared statement was created"u8, colname));
+        }
+        any val = default;
+        var (strvalue, okΔ1) = s.colValue[n]._<@string>(ᐧ); if (okΔ1 && strings.HasPrefix(strvalue, "?")) {
+            if (strvalue == "?"u8) {
+                val = args[argPos].Value;
+            } else {
+                // Assign value from argument placeholder name.
+                var v = valueFromPlaceholderName(args, strvalue[1..]); if (v != nil) {
+                    val = v;
+                }
+            }
+            argPos++;
+        } else {
+            val = s.colValue[n];
+        }
+        if (doInsert) {
+            cols[colidx] = val;
+        }
+    }
+
+    if (doInsert) {
+        t.rows = append(t.rows, Ꮡ(new row(cols: cols)));
+    }
+    return (((driver.RowsAffected)1), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // hook to simulate broken connections
 internal static readonly ж<Func<bool>> ᏑhookQueryBadConn = new StaticBox<Func<bool>>(default(Func<bool>));
 internal static ref Func<bool> hookQueryBadConn => ref ((StaticBox<Func<bool>>)ᏑhookQueryBadConn).ValueSlot;
 
-} partial class sql_internal_testᴛfakeStmt {
-
-internal static (driver.Rows, error) Query(this ref fakeStmt s, slice<driverꓸValue> args) {
+internal static (driver.Rows, error) Query⁔(/*this*/ ref fakeStmt s, slice<driverꓸValue> args) {
     throw panic("Use QueryContext");
 }
 
@@ -1090,7 +977,7 @@ private static readonly @string autocommitˢᵇ = "autocommit"u8;
 internal static ref readonly @string transactionˢ => ref transactionˢᵇ;
 private static readonly @string transactionˢᵇ = "transaction"u8;
 
-internal static (driver.Rows, error) QueryContext(this ж<fakeStmt> Ꮡs, context.Context ctx, slice<driver.NamedValue> args) {
+internal static (driver.Rows, error) QueryContext⁔(/*this*/ ж<fakeStmt> Ꮡs, context.Context ctx, slice<driver.NamedValue> args) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     if (s.panic == "Query"u8) {
@@ -1218,7 +1105,8 @@ break_rows:;
 
         slice<@string> colType = default;
         foreach (var (_, column) in range(s.colName)) {
-            colType = append(colType, t.coltype[t.columnIndex(column)]);
+            var evalᴛ1 = t.columnIndex(column);
+            colType = append(colType, t.coltype[evalᴛ1]);
         }
 
         t.Ꮡmu.Unlock();
@@ -1245,22 +1133,18 @@ break_rows:;
     return (new sql_internal_test_package.rowsCursorжRows(cursor), default);
 }
 
-internal static nint NumInput(this ref fakeStmt s) {
+internal static nint NumInput⁔(/*this*/ ref fakeStmt s) {
     if (s.panic == "NumInput"u8) {
         throw panic(s.panic);
     }
     return s.placeholders;
 }
 
-} partial class sql_internal_test_package {
-
 // hook to simulate broken connections
 internal static readonly ж<Func<bool>> ᏑhookCommitBadConn = new StaticBox<Func<bool>>(default(Func<bool>));
 internal static ref Func<bool> hookCommitBadConn => ref ((StaticBox<Func<bool>>)ᏑhookCommitBadConn).ValueSlot;
 
-} partial class sql_internal_testᴛfakeTx {
-
-internal static error Commit(this ref fakeTx tx) {
+internal static error Commit⁔(/*this*/ ref fakeTx tx) {
     tx.c.currTx = default;
     if (hookCommitBadConn != nil && hookCommitBadConn()) {
         return new fakeError(Message: "Commit: Hook Bad Conn", Wrapped: driver.ErrBadConn);
@@ -1269,15 +1153,11 @@ internal static error Commit(this ref fakeTx tx) {
     return default;
 }
 
-} partial class sql_internal_test_package {
-
 // hook to simulate broken connections
 internal static readonly ж<Func<bool>> ᏑhookRollbackBadConn = new StaticBox<Func<bool>>(default(Func<bool>));
 internal static ref Func<bool> hookRollbackBadConn => ref ((StaticBox<Func<bool>>)ᏑhookRollbackBadConn).ValueSlot;
 
-} partial class sql_internal_testᴛfakeTx {
-
-internal static error Rollback(this ref fakeTx tx) {
+internal static error Rollback⁔(/*this*/ ref fakeTx tx) {
     tx.c.currTx = default;
     if (hookRollbackBadConn != nil && hookRollbackBadConn()) {
         return new fakeError(Message: "Rollback: Hook Bad Conn", Wrapped: driver.ErrBadConn);
@@ -1285,8 +1165,6 @@ internal static error Rollback(this ref fakeTx tx) {
     tx.c.touchMem();
     return default;
 }
-
-} partial class sql_internal_test_package {
 
 internal partial struct rowsCursor {
     internal ж<fakeDB> db;
@@ -1312,14 +1190,12 @@ internal partial struct rowsCursor {
     internal error closeErr;
 }
 
-} partial class sql_internal_testᴛrowsCursor {
-
-internal static void touchMem(this ref rowsCursor rc) {
+internal static void touchMem⁔(/*this*/ ref rowsCursor rc) {
     rc.parentMem.touchMem();
     rc.line++;
 }
 
-internal static void invalidateDriverOwnedMemory(this ref rowsCursor rc) {
+internal static void invalidateDriverOwnedMemory⁔(/*this*/ ref rowsCursor rc) {
     foreach (var (_, buf) in range(rc.driverOwnedMemory)) {
         foreach (var i in range(len(buf))) {
             buf[i] = (byte)'x';
@@ -1328,7 +1204,7 @@ internal static void invalidateDriverOwnedMemory(this ref rowsCursor rc) {
     rc.driverOwnedMemory = default;
 }
 
-internal static error Close(this ref rowsCursor rc) {
+internal static error Close⁔(/*this*/ ref rowsCursor rc) {
     rc.touchMem();
     rc.parentMem.touchMem();
     rc.invalidateDriverOwnedMemory();
@@ -1336,25 +1212,21 @@ internal static error Close(this ref rowsCursor rc) {
     return rc.closeErr;
 }
 
-internal static slice<@string> Columns(this ref rowsCursor rc) {
+internal static slice<@string> Columns⁔(/*this*/ ref rowsCursor rc) {
     return rc.cols[rc.posSet];
 }
 
-internal static reflect.Type ColumnTypeScanType(this ref rowsCursor rc, nint index) {
+internal static reflect.Type ColumnTypeScanType⁔(/*this*/ ref rowsCursor rc, nint index) {
     return colTypeToReflectType(rc.colType[rc.posSet][index]);
 }
 
-} partial class sql_internal_test_package {
-
 internal static Func<slice<driverꓸValue>, error> rowsCursorNextHook;
-
-} partial class sql_internal_testᴛrowsCursor {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fakedbCursorIsClosedˢ => ref fakedbCursorIsClosedˢᵇ;
 private static readonly @string fakedbCursorIsClosedˢᵇ = "fakedb: cursor is closed"u8;
 
-internal static error Next(this ref rowsCursor rc, slice<driverꓸValue> dest) {
+internal static error Next⁔(/*this*/ ref rowsCursor rc, slice<driverꓸValue> dest) {
     if (rowsCursorNextHook != nil) {
         return rowsCursorNextHook(dest);
     }
@@ -1392,12 +1264,12 @@ internal static error Next(this ref rowsCursor rc, slice<driverꓸValue> dest) {
     return default;
 }
 
-internal static bool HasNextResultSet(this ref rowsCursor rc) {
+internal static bool HasNextResultSet⁔(/*this*/ ref rowsCursor rc) {
     rc.touchMem();
     return rc.posSet < len(rc.rows) - 1;
 }
 
-internal static error NextResultSet(this ref rowsCursor rc) {
+internal static error NextResultSet⁔(/*this*/ ref rowsCursor rc) {
     rc.touchMem();
     if (rc.HasNextResultSet()) {
         rc.posSet++;
@@ -1406,8 +1278,6 @@ internal static error NextResultSet(this ref rowsCursor rc) {
     }
     return io.EOF; // Per interface spec.
 }
-
-} partial class sql_internal_test_package {
 
 // fakeDriverString is like driver.String, but indirects pointers like
 // DefaultValueConverter.
@@ -1418,9 +1288,7 @@ internal static error NextResultSet(this ref rowsCursor rc) {
 internal partial struct fakeDriverString {
 }
 
-} partial class sql_internal_testᴛfakeDriverString {
-
-internal static (driverꓸValue, error) ConvertValue(this fakeDriverString _, any v) {
+internal static (driverꓸValue, error) ConvertValue⁔(/*this*/ fakeDriverString _, any v) {
     switch (v.type()) {
     case @string _:
     case slice<byte> _: {
@@ -1436,18 +1304,12 @@ internal static (driverꓸValue, error) ConvertValue(this fakeDriverString _, an
     return (fmt.Sprintf("%v"u8, v), default);
 }
 
-} partial class sql_internal_test_package {
-
 internal partial struct anyTypeConverter {
 }
 
-} partial class sql_internal_testᴛanyTypeConverter {
-
-internal static (driverꓸValue, error) ConvertValue(this anyTypeConverter _, any v) {
+internal static (driverꓸValue, error) ConvertValue⁔(/*this*/ anyTypeConverter _, any v) {
     return (v, default);
 }
-
-} partial class sql_internal_test_package {
 
 internal static driver.ValueConverter converterForType(@string typ) {
     switch (ᐧ) {

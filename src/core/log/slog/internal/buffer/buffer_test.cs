@@ -17,25 +17,20 @@ private static readonly @string helloˢᵇ = "hello"u8;
 internal static ref readonly @string helloWorldˢ => ref helloWorldˢᵇ;
 private static readonly @string helloWorldˢᵇ = "hello, world"u8;
 
-public static void Test(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var b = New();
-        var bʗ1 = b;
-        defer(bʗ1.Free, ref ᒐ);
-        b.WriteString(helloˢ);
-        b.WriteByte((byte)',');
-        b.Write(slice<byte>(" world"u8));
+public static void Test(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var b = New();
+    var bʗ1 = b;
+    defer(bʗ1.Free, ref ᒐ);
+    b.WriteString(helloˢ);
+    b.WriteByte((byte)',');
+    b.Write(slice<byte>(" world"u8));
 
-        @string got = b.String();
-        @string want = helloWorldˢ;
-        if (got != want) {
-            t.Errorf("got %q, want %q", got, want);
-        }
+    @string got = b.String();
+    @string want = helloWorldˢ;
+    if (got != want) {
+        t.Errorf("got %q, want %q", got, want);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingTestInRaceModeˢ = (@string)"skipping test in race mode"u8;
@@ -47,17 +42,12 @@ public static void TestAlloc(ж<testing.T> t) {
         t.Skip(skippingTestInRaceModeˢ);
     }
     testenv.SkipIfOptimizationOff(new buffer_internal_test_package.testing_TжTB(t));
-    nint got = (nint)testing.AllocsPerRun(5, () => {
-        GoFrame ᒐ = default;
-        try {
-            var b = New();
-            var bʗ1 = b;
-            defer(bʗ1.Free, ref ᒐ);
-            b.WriteString(not1kWorthOfBytesˢ);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    nint got = (nint)testing.AllocsPerRun(5, [GoFunc("TestAlloc.func1")] () => { GoFrame ᒐ = default; try {
+        var b = New();
+        var bʗ1 = b;
+        defer(bʗ1.Free, ref ᒐ);
+        b.WriteString(not1kWorthOfBytesˢ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     if (got != 0) {
         t.Errorf("got %d allocs, want 0", got);
     }

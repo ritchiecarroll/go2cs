@@ -20,15 +20,15 @@ partial struct bench {
 }
 
 internal static void benchMap(ж<Δtesting.B> b, bench bench) {
-    foreach (var (_, vᴛ1) in range(new mapInterface[]{new sync_test_package.DeepCopyMapжmapInterface(Ꮡ(new DeepCopyMap())), new sync_test_package.RWMutexMapжmapInterface(Ꮡ(new RWMutexMap())), new sync_test_package.sync_HashTrieMapжmapInterface(Ꮡ(new isync.HashTrieMap<any, any>())), new sync_test_package.sync_MapжmapInterface(Ꮡ(new Δsync.Map()))}.array())) {
-        var m = vᴛ1;
+    foreach (var (_, vᴛ1) in range(array<mapInterface>([new sync_test_package.DeepCopyMapжmapInterface(Ꮡ(new DeepCopyMap())), new sync_test_package.RWMutexMapжmapInterface(Ꮡ(new RWMutexMap())), new sync_test_package.sync_HashTrieMapжmapInterface(Ꮡ(new isync.HashTrieMap<any, any>())), new sync_test_package.sync_MapжmapInterface(Ꮡ(new Δsync.Map()))]))) {
+        ref var m = ref heap<mapInterface>(out var Ꮡm);
+        m = vᴛ1;
 
         var benchʗ1 = bench;
-        var mʗ1 = m;
-        b.Run(fmt.Sprintf("%T"u8, m), (ж<Δtesting.B> bΔ1) => {
-            mʗ1 = reflect.New(reflect.TypeOf(mʗ1).Elem()).Interface()._<mapInterface>();
+        b.Run(fmt.Sprintf("%T"u8, m), [GoFunc("benchMap.func1")] (ж<Δtesting.B> bΔ1) => {
+            Ꮡm.ValueSlot = reflect.New(reflect.TypeOf(Ꮡm.ValueSlot).Elem()).Interface()._<mapInterface>();
             if (benchʗ1.setup != nil) {
-                benchʗ1.setup(bΔ1, mʗ1);
+                benchʗ1.setup(bΔ1, Ꮡm.ValueSlot);
             }
 
             bΔ1.ReportAllocs();
@@ -36,10 +36,9 @@ internal static void benchMap(ж<Δtesting.B> b, bench bench) {
 
             ref var i = ref heap(new int64(), out var Ꮡi);
             var benchʗ2 = benchʗ1;
-            var mʗ2 = mʗ1;
-            bΔ1.RunParallel((ж<Δtesting.PB> pb) => {
+            bΔ1.RunParallel([GoFunc("benchMap.func1.1")] (ж<Δtesting.PB> pb) => {
                 nint id = (nint)(atomic.AddInt64(Ꮡi, 1) - 1);
-                benchʗ2.perG(bΔ1, pb, id * (~bΔ1).N, mʗ2);
+                benchʗ2.perG(bΔ1, pb, id * (~bΔ1).N, Ꮡm.ValueSlot);
             });
         });
     }
@@ -50,7 +49,7 @@ public static void BenchmarkMapLoadMostlyHits(ж<Δtesting.B> b) {
     UntypedInt misses = 1;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapLoadMostlyHits.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             for (nint i = 0; i < hits; i++) {
                 m.LoadOrStore(i, i);
             }
@@ -60,7 +59,7 @@ public static void BenchmarkMapLoadMostlyHits(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapLoadMostlyHits.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 m.Load(i % (nint)(hits + misses));
             }
@@ -73,7 +72,7 @@ public static void BenchmarkMapLoadMostlyMisses(ж<Δtesting.B> b) {
     UntypedInt misses = 1023;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapLoadMostlyMisses.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             for (nint i = 0; i < hits; i++) {
                 m.LoadOrStore(i, i);
             }
@@ -83,7 +82,7 @@ public static void BenchmarkMapLoadMostlyMisses(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapLoadMostlyMisses.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 m.Load(i % (nint)(hits + misses));
             }
@@ -99,7 +98,7 @@ public static void BenchmarkMapLoadOrStoreBalanced(ж<Δtesting.B> b) {
     UntypedInt misses = 128;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> bΔ1, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapLoadOrStoreBalanced.func1")] (ж<Δtesting.B> bΔ1, mapInterface m) => {
             var (_, ok) = m._<ж<DeepCopyMap>>(ᐧ); if (ok) {
                 bΔ1.Skip(deepCopyMapHasQuadraticˢ);
             }
@@ -112,7 +111,7 @@ public static void BenchmarkMapLoadOrStoreBalanced(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapLoadOrStoreBalanced.func2")] (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 nint j = i % (nint)(hits + misses);
                 if (j < hits) {
@@ -131,13 +130,13 @@ public static void BenchmarkMapLoadOrStoreBalanced(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapLoadOrStoreUnique(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> bΔ1, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapLoadOrStoreUnique.func1")] (ж<Δtesting.B> bΔ1, mapInterface m) => {
             var (_, ok) = m._<ж<DeepCopyMap>>(ᐧ); if (ok) {
                 bΔ1.Skip(deepCopyMapHasQuadraticˢ);
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapLoadOrStoreUnique.func2")] (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 m.LoadOrStore(i, i);
             }
@@ -147,11 +146,11 @@ public static void BenchmarkMapLoadOrStoreUnique(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapLoadOrStoreCollision(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapLoadOrStoreCollision.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             m.LoadOrStore((nint)0, (nint)0);
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapLoadOrStoreCollision.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 m.LoadOrStore((nint)0, (nint)0);
             }
@@ -164,7 +163,7 @@ public static void BenchmarkMapLoadAndDeleteBalanced(ж<Δtesting.B> b) {
     UntypedInt misses = 128;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> bΔ1, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapLoadAndDeleteBalanced.func1")] (ж<Δtesting.B> bΔ1, mapInterface m) => {
             var (_, ok) = m._<ж<DeepCopyMap>>(ᐧ); if (ok) {
                 bΔ1.Skip(deepCopyMapHasQuadraticˢ);
             }
@@ -177,7 +176,7 @@ public static void BenchmarkMapLoadAndDeleteBalanced(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapLoadAndDeleteBalanced.func2")] (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 nint j = i % (nint)(hits + misses);
                 if (j < hits) {
@@ -192,13 +191,13 @@ public static void BenchmarkMapLoadAndDeleteBalanced(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapLoadAndDeleteUnique(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> bΔ1, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapLoadAndDeleteUnique.func1")] (ж<Δtesting.B> bΔ1, mapInterface m) => {
             var (_, ok) = m._<ж<DeepCopyMap>>(ᐧ); if (ok) {
                 bΔ1.Skip(deepCopyMapHasQuadraticˢ);
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapLoadAndDeleteUnique.func2")] (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 m.LoadAndDelete(i);
             }
@@ -208,11 +207,11 @@ public static void BenchmarkMapLoadAndDeleteUnique(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapLoadAndDeleteCollision(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _Δp0, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapLoadAndDeleteCollision.func1")] (ж<Δtesting.B> _Δp0, mapInterface m) => {
             m.LoadOrStore((nint)0, (nint)0);
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapLoadAndDeleteCollision.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 var (_, loaded) = m.LoadAndDelete((nint)0); if (loaded) {
                     m.Store((nint)0, (nint)0);
@@ -226,15 +225,15 @@ public static void BenchmarkMapRange(ж<Δtesting.B> b) {
     const nint mapSize = /* 1 << 10 */ 1024;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapRange.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             for (nint i = 0; i < mapSize; i++) {
                 m.Store(i, i);
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapRange.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
-                m.Range((any _Δp0, any _Δp1) => true);
+                m.Range([GoFunc("BenchmarkMapRange.func2.1")] (any _Δp0, any _Δp1) => true);
             }
         }
     ));
@@ -247,9 +246,8 @@ public static void BenchmarkMapRange(ж<Δtesting.B> b) {
 // This forces the Load calls to always acquire the map's mutex.
 public static void BenchmarkMapAdversarialAlloc(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
-            int64 stores = default;
-            int64 loadsSinceStore = default;
+        perG: [GoFunc("BenchmarkMapAdversarialAlloc.func1")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+            int64 stores = default, loadsSinceStore = default;
             for (; pb.Next(); i++) {
                 m.Load(i);
                 loadsSinceStore++; if (loadsSinceStore > stores) {
@@ -271,18 +269,18 @@ public static void BenchmarkMapAdversarialDelete(ж<Δtesting.B> b) {
     const nint mapSize = /* 1 << 10 */ 1024;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapAdversarialDelete.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             for (nint i = 0; i < mapSize; i++) {
                 m.Store(i, i);
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapAdversarialDelete.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 m.Load(i);
 
                 if (i % mapSize == 0) {
-                    m.Range((any k, any _) => {
+                    m.Range([GoFunc("BenchmarkMapAdversarialDelete.func2.1")] (any k, any _) => {
                         m.Delete(k);
                         return false;
                     });
@@ -295,11 +293,11 @@ public static void BenchmarkMapAdversarialDelete(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapDeleteCollision(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapDeleteCollision.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             m.LoadOrStore((nint)0, (nint)0);
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapDeleteCollision.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 m.Delete((nint)0);
             }
@@ -309,11 +307,11 @@ public static void BenchmarkMapDeleteCollision(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapSwapCollision(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapSwapCollision.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             m.LoadOrStore((nint)0, (nint)0);
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapSwapCollision.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 m.Swap((nint)0, (nint)0);
             }
@@ -326,7 +324,7 @@ public static void BenchmarkMapSwapMostlyHits(ж<Δtesting.B> b) {
     UntypedInt misses = 1;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapSwapMostlyHits.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             for (nint i = 0; i < hits; i++) {
                 m.LoadOrStore(i, i);
             }
@@ -336,7 +334,7 @@ public static void BenchmarkMapSwapMostlyHits(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapSwapMostlyHits.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 if (i % (nint)(hits + misses) < hits) {
                     nint v = i % (nint)(hits + misses);
@@ -355,7 +353,7 @@ public static void BenchmarkMapSwapMostlyMisses(ж<Δtesting.B> b) {
     UntypedInt misses = 1023;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapSwapMostlyMisses.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             for (nint i = 0; i < hits; i++) {
                 m.LoadOrStore(i, i);
             }
@@ -365,7 +363,7 @@ public static void BenchmarkMapSwapMostlyMisses(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapSwapMostlyMisses.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 if (i % (nint)(hits + misses) < hits) {
                     nint v = i % (nint)(hits + misses);
@@ -381,11 +379,11 @@ public static void BenchmarkMapSwapMostlyMisses(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapCompareAndSwapCollision(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapCompareAndSwapCollision.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             m.LoadOrStore((nint)0, (nint)0);
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapCompareAndSwapCollision.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             while (pb.Next()) {
                 if (m.CompareAndSwap((nint)0, (nint)0, (nint)42)) {
                     m.CompareAndSwap((nint)0, (nint)42, (nint)0);
@@ -397,7 +395,7 @@ public static void BenchmarkMapCompareAndSwapCollision(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapCompareAndSwapNoExistingKey(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapCompareAndSwapNoExistingKey.func1")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 if (m.CompareAndSwap(i, (nint)0, (nint)0)) {
                     m.Delete(i);
@@ -409,11 +407,11 @@ public static void BenchmarkMapCompareAndSwapNoExistingKey(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapCompareAndSwapValueNotEqual(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapCompareAndSwapValueNotEqual.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             m.Store((nint)0, (nint)0);
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapCompareAndSwapValueNotEqual.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 m.CompareAndSwap((nint)0, (nint)1, (nint)2);
             }
@@ -426,7 +424,7 @@ public static void BenchmarkMapCompareAndSwapMostlyHits(ж<Δtesting.B> b) {
     UntypedInt misses = 1;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> bΔ1, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapCompareAndSwapMostlyHits.func1")] (ж<Δtesting.B> bΔ1, mapInterface m) => {
             var (_, ok) = m._<ж<DeepCopyMap>>(ᐧ); if (ok) {
                 bΔ1.Skip(deepCopyMapHasQuadraticˢ);
             }
@@ -440,7 +438,7 @@ public static void BenchmarkMapCompareAndSwapMostlyHits(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapCompareAndSwapMostlyHits.func2")] (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 nint v = i;
                 if (i % (nint)(hits + misses) < hits) {
@@ -457,7 +455,7 @@ public static void BenchmarkMapCompareAndSwapMostlyMisses(ж<Δtesting.B> b) {
     UntypedInt misses = 1023;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapCompareAndSwapMostlyMisses.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             for (nint i = 0; i < hits; i++) {
                 m.LoadOrStore(i, i);
             }
@@ -467,7 +465,7 @@ public static void BenchmarkMapCompareAndSwapMostlyMisses(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapCompareAndSwapMostlyMisses.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 nint v = i;
                 if (i % (nint)(hits + misses) < hits) {
@@ -481,11 +479,11 @@ public static void BenchmarkMapCompareAndSwapMostlyMisses(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapCompareAndDeleteCollision(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapCompareAndDeleteCollision.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             m.LoadOrStore((nint)0, (nint)0);
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapCompareAndDeleteCollision.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 if (m.CompareAndDelete((nint)0, (nint)0)) {
                     m.Store((nint)0, (nint)0);
@@ -500,7 +498,7 @@ public static void BenchmarkMapCompareAndDeleteMostlyHits(ж<Δtesting.B> b) {
     UntypedInt misses = 1;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> bΔ1, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapCompareAndDeleteMostlyHits.func1")] (ж<Δtesting.B> bΔ1, mapInterface m) => {
             var (_, ok) = m._<ж<DeepCopyMap>>(ᐧ); if (ok) {
                 bΔ1.Skip(deepCopyMapHasQuadraticˢ);
             }
@@ -514,7 +512,7 @@ public static void BenchmarkMapCompareAndDeleteMostlyHits(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapCompareAndDeleteMostlyHits.func2")] (ж<Δtesting.B> bΔ2, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 nint v = i;
                 if (i % (nint)(hits + misses) < hits) {
@@ -533,7 +531,7 @@ public static void BenchmarkMapCompareAndDeleteMostlyMisses(ж<Δtesting.B> b) {
     UntypedInt misses = 1023;
 
     benchMap(b, new bench(
-        setup: (ж<Δtesting.B> _, mapInterface m) => {
+        setup: [GoFunc("BenchmarkMapCompareAndDeleteMostlyMisses.func1")] (ж<Δtesting.B> _, mapInterface m) => {
             for (nint i = 0; i < hits; i++) {
                 m.LoadOrStore(i, i);
             }
@@ -543,7 +541,7 @@ public static void BenchmarkMapCompareAndDeleteMostlyMisses(ж<Δtesting.B> b) {
             }
         },
 
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapCompareAndDeleteMostlyMisses.func2")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 nint v = i;
                 if (i % (nint)(hits + misses) < hits) {
@@ -559,7 +557,7 @@ public static void BenchmarkMapCompareAndDeleteMostlyMisses(ж<Δtesting.B> b) {
 
 public static void BenchmarkMapClear(ж<Δtesting.B> b) {
     benchMap(b, new bench(
-        perG: (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
+        perG: [GoFunc("BenchmarkMapClear.func1")] (ж<Δtesting.B> bΔ1, ж<Δtesting.PB> pb, nint i, mapInterface m) => {
             for (; pb.Next(); i++) {
                 nint k = i % 256;
                 nint v = i % 256;

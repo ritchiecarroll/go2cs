@@ -10,16 +10,13 @@ using strconv = strconv_package;
 using strings = strings_package;
 using testing = testing_package;
 using static go.math.big_package;
-using static big_internal_test_package;
 
 partial class big_internal_test_package {
 
 // Verify that ErrNaN implements the error interface.
 internal static error _ᴛ1ʗ = new big_test_package.big_ErrNaNᴠerror(new ErrNaN());
 
-} partial class big_internal_testᴛFloat {
-
-internal static uint64 uint64(this ж<global::go.math.big_package.Float> Ꮡx) {
+internal static uint64 uint64⁔(/*this*/ ж<global::go.math.big_package.Float> Ꮡx) {
     var (u, acc) = Ꮡx.Uint64();
     if (acc != Exact) {
         throw panic(fmt.Sprintf("%s is not a uint64"u8, Ꮡx.Text((byte)'g', 10)));
@@ -27,15 +24,13 @@ internal static uint64 uint64(this ж<global::go.math.big_package.Float> Ꮡx) {
     return u;
 }
 
-internal static int64 int64(this ж<global::go.math.big_package.Float> Ꮡx) {
+internal static int64 int64⁔(/*this*/ ж<global::go.math.big_package.Float> Ꮡx) {
     var (i, acc) = Ꮡx.Int64();
     if (acc != Exact) {
         throw panic(fmt.Sprintf("%s is not an int64"u8, Ꮡx.Text((byte)'g', 10)));
     }
     return i;
 }
-
-} partial class big_internal_test_package {
 
 internal partial struct TestFloatZeroValue_type /*dyn*/ {
     internal nint z, x, y, want;
@@ -56,7 +51,7 @@ public static void TestFloatZeroValue(ж<testing.T> t) {
     }
 
     // zero value can be used in any and all positions of binary operations
-    ж<global::go.math.big_package.Float> make(nint xΔ1) {
+    [GoFunc("TestFloatZeroValue.func1")] ж<global::go.math.big_package.Float> make(nint xΔ1) {
         ref var f = ref heap(new global::go.math.big_package.Float(), out var Ꮡf);
         if (xΔ1 != 0) {
             Ꮡf.SetInt64((int64)xΔ1);
@@ -652,67 +647,65 @@ public static void TestFloatSetInt64(ж<testing.T> t) {
     }
 }
 
-public static void TestFloatSetFloat64(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        foreach (var (_, vᴛ1) in range(slice<float64>([
-            0D,
-            1D,
-            2D,
-            12345D,
-            1e10D,
-            1e100D,
-            3.14159265e10D,
-            2.718281828e-123D,
-            1.0D / 3D,
-            math.MaxFloat32,
-            math.MaxFloat64,
-            math.SmallestNonzeroFloat32,
-            math.SmallestNonzeroFloat64,
-            math.Inf(-1),
-            math.Inf(0),
-            -math.Inf(1)
-        ]))) {
-            var want = vᴛ1;
+public static void TestFloatSetFloat64(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    foreach (var (_, vᴛ1) in range(slice<float64>([
+        0D,
+        1D,
+        2D,
+        12345D,
+        1e10D,
+        1e100D,
+        3.14159265e10D,
+        2.718281828e-123D,
+        1.0D / 3D,
+        math.MaxFloat32,
+        math.MaxFloat64,
+        math.SmallestNonzeroFloat32,
+        math.SmallestNonzeroFloat64,
+        math.Inf(-1),
+        math.Inf(0),
+        -math.Inf(1)
+    ]))) {
+        var want = vᴛ1;
 
-            foreach (var i in range(len(new nint[]{}.array(2)))) {
-                if ((i & 1) != 0) {
-                    want = -want;
-                }
-                ref var fΔ1 = ref heap(new global::go.math.big_package.Float(), out var ᏑfΔ1);
-                ᏑfΔ1.SetFloat64(want);
-                var (got, acc) = ᏑfΔ1.Float64(); if (got != want || acc != Exact) {
-                    t.Errorf("got %g (%s, %s); want %g (Exact)", got, ᏑfΔ1.Text((byte)'p', 0), acc, want);
-                }
+        foreach (var i in range(len(new nint[]{}.array(2)))) {
+            if ((i & 1) != 0) {
+                want = -want;
+            }
+            ref var fΔ1 = ref heap(new global::go.math.big_package.Float(), out var ᏑfΔ1);
+            ᏑfΔ1.SetFloat64(want);
+            var (got, acc) = ᏑfΔ1.Float64(); if (got != want || acc != Exact) {
+                var evalᴛ1 = ᏑfΔ1.Text((byte)'p', 0);
+                t.Errorf("got %g (%s, %s); want %g (Exact)", got, evalᴛ1, acc, want);
             }
         }
-
-        // test basic rounding behavior (exhaustive rounding testing is done elsewhere)
-        const uint64 x = 0x8765432143218; // 53 bits needed
-        for (nuint prec = (nuint)1; prec <= 52; prec++) {
-            var fΔ2 = @new<global::go.math.big_package.Float>().SetPrec(prec).SetMode(ToZero).SetFloat64((float64)x);
-            var (got, _) = fΔ2.Float64();
-            var want = (float64)(x & ~(((uint64)1).Lsh((52 - prec)) - 1)); // cut off (round to zero) low 53-prec bits
-            if (got != want) {
-                t.Errorf("got %g (%s); want %g", got, fΔ2.Text((byte)'p', 0), want);
-            }
-        }
-
-        // test NaN
-        defer(() => {
-            ref var p = ref heap<global::go.math.big_package.ErrNaN>(out var Ꮡp);
-            (p, var ok) = recover()._<ErrNaN>(ᐧ); if (!ok) {
-                t.Errorf("got %v; want ErrNaN panic", p);
-            }
-        }, ref ᒐ);
-        ref var f = ref heap(new global::go.math.big_package.Float(), out var Ꮡf);
-        Ꮡf.SetFloat64(math.NaN());
-        // should not reach here
-        t.Errorf("got %s; want ErrNaN panic", Ꮡf.Text((byte)'p', 0));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // test basic rounding behavior (exhaustive rounding testing is done elsewhere)
+    const uint64 x = 0x8765432143218; // 53 bits needed
+    for (nuint prec = (nuint)1; prec <= 52; prec++) {
+        var fΔ2 = @new<global::go.math.big_package.Float>().SetPrec(prec).SetMode(ToZero).SetFloat64((float64)x);
+        var (got, _) = fΔ2.Float64();
+        var want = (float64)(x & ~(((uint64)1).Lsh((52 - prec)) - 1)); // cut off (round to zero) low 53-prec bits
+        if (got != want) {
+            var evalᴛ2 = fΔ2.Text((byte)'p', 0);
+            t.Errorf("got %g (%s); want %g", got, evalᴛ2, want);
+        }
+    }
+
+    // test NaN
+    defer([GoFunc("TestFloatSetFloat64.func1")] () => {
+        ref var p = ref heap<global::go.math.big_package.ErrNaN>(out var Ꮡp);
+        (p, var ok) = recover()._<ErrNaN>(ᐧ); if (!ok) {
+            t.Errorf("got %v; want ErrNaN panic", p);
+        }
+    }, ref ᒐ);
+    ref var f = ref heap(new global::go.math.big_package.Float(), out var Ꮡf);
+    Ꮡf.SetFloat64(math.NaN());
+    // should not reach here
+    var evalᴛ3 = Ꮡf.Text((byte)'p', 0);
+    t.Errorf("got %s; want ErrNaN panic", evalᴛ3);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestFloatSetInt(ж<testing.T> t) {
     foreach (var (_, want) in range(slice<@string>([
@@ -1117,8 +1110,8 @@ public static void TestFloatFloat64(ж<testing.T> t) {
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string nilˢ => ref nilˢᵇ;
-private static readonly @string nilˢᵇ = "nil"u8;
+internal static ref readonly @string nilˢ2 => ref nilˢ2ᵇ;
+private static readonly @string nilˢ2ᵇ = "nil"u8;
 
 internal partial struct TestFloatInt_type /*dyn*/ {
     internal @string x;
@@ -1148,7 +1141,7 @@ public static void TestFloatInt(ж<testing.T> t) {
     ]))) {
         var x = makeFloat(test.x);
         var (res, acc) = x.Int(nil);
-        @string got = nilˢ;
+        @string got = nilˢ2;
         if (res != nil) {
             got = res.String();
         }
@@ -1191,7 +1184,7 @@ public static void TestFloatRat(ж<testing.T> t) {
     ]))) {
         var x = makeFloat(test.x).SetPrec(64);
         var (res, acc) = x.Rat(nil);
-        @string got = nilˢ;
+        @string got = nilˢ2;
         if (res != nil) {
             got = res.String();
         }
@@ -1290,11 +1283,11 @@ public static void TestFloatInc(ж<testing.T> t) {
 }
 
 // Selected precisions with which to run various tests.
-internal static array<nuint> precList = new nuint[]{1, 2, 5, 8, 10, 16, 23, 24, 32, 50, 53, 64, 100, 128, 500, 511, 512, 513, 1000, 10000}.array();
+internal static array<nuint> precList = array<nuint>([1, 2, 5, 8, 10, 16, 23, 24, 32, 50, 53, 64, 100, 128, 500, 511, 512, 513, 1000, 10000]);
 
 // Selected bits with which to run various tests.
 // Each entry is a list of bits representing a floating-point number (see fromBits).
-internal static array<Bits> bitsList = new Bits[]{
+internal static array<Bits> bitsList = array<Bits>([
     slice<nint>([]),           // = 0
     slice<nint>([0]),          // = 1
     slice<nint>([1]),          // = 2
@@ -1304,7 +1297,7 @@ internal static array<Bits> bitsList = new Bits[]{
     slice<nint>([100, 10, 1]), // = 2**100 + 2**10 + 2**1
     slice<nint>([0, -1, -2, -10])
     // TODO(gri) add more test cases
-}.array();
+]);
 
 // TestFloatAdd tests Float.Add/Sub by comparing the result of a "manual"
 // addition/subtraction of arguments represented by Bits values with the
@@ -1319,7 +1312,7 @@ public static void TestFloatAdd(ж<testing.T> t) {
             var zbits = xbits.add(ybits);
             var z = zbits.Float();
 
-            foreach (var (i, mode) in range(new global::go.math.big_package.RoundingMode[]{ToZero, ToNearestEven, AwayFromZero}.array())) {
+            foreach (var (i, mode) in range(array<global::go.math.big_package.RoundingMode>([ToZero, ToNearestEven, AwayFromZero]))) {
                 foreach (var (_, prec) in range(precList.ΔRangeSnapshot())) {
                     var got = @new<global::go.math.big_package.Float>().SetPrec(prec).SetMode(mode);
                     got.Add(x, y);
@@ -1345,7 +1338,7 @@ public static void TestFloatAdd(ж<testing.T> t) {
 // x + (-x) or x - x for non-zero x should be +0 in all cases except when
 // the rounding mode is ToNegativeInf in which case it should be -0.
 public static void TestFloatAddRoundZero(ж<testing.T> t) {
-    foreach (var (_, mode) in range(new global::go.math.big_package.RoundingMode[]{ToNearestEven, ToNearestAway, ToZero, AwayFromZero, ToPositiveInf, ToNegativeInf}.array())) {
+    foreach (var (_, mode) in range(array<global::go.math.big_package.RoundingMode>([ToNearestEven, ToNearestAway, ToZero, AwayFromZero, ToPositiveInf, ToNegativeInf]))) {
         var x = NewFloat(5.0D);
         var y = @new<global::go.math.big_package.Float>().Neg(x);
         var want = NewFloat(0.0D);
@@ -1374,7 +1367,7 @@ public static void TestFloatAdd32(ж<testing.T> t) {
     UntypedInt @base = /* 1<<26 - 0x10 */ 67108848; // 11...110000 (26 bits)
     for (nint d = 0; d <= 0x10; d++) {
         foreach (var i in range(len(new nint[]{}.array(2)))) {
-            var (x0, y0) = ((float64)@base, (float64)d);
+            var (x0, y0) = ((float64)((float64)@base), (float64)d);
             if ((i & 1) != 0) {
                 (x0, y0) = (y0, x0);
             }
@@ -1407,7 +1400,7 @@ public static void TestFloatAdd64(ж<testing.T> t) {
     UntypedInt @base = /* 1<<55 - 0x10 */ 36028797018963952; // 11...110000 (55 bits)
     for (nint d = 0; d <= 0x10; d++) {
         foreach (var i in range(len(new nint[]{}.array(2)))) {
-            var (x0, y0) = ((float64)@base, (float64)d);
+            var (x0, y0) = ((float64)((float64)@base), (float64)d);
             if ((i & 1) != 0) {
                 (x0, y0) = (y0, x0);
             }
@@ -1475,7 +1468,7 @@ public static void TestFloatMul(ж<testing.T> t) {
             var zbits = xbits.mul(ybits);
             var z = zbits.Float();
 
-            foreach (var (i, mode) in range(new global::go.math.big_package.RoundingMode[]{ToZero, ToNearestEven, AwayFromZero}.array())) {
+            foreach (var (i, mode) in range(array<global::go.math.big_package.RoundingMode>([ToZero, ToNearestEven, AwayFromZero]))) {
                 foreach (var (_, prec) in range(precList.ΔRangeSnapshot())) {
                     var got = @new<global::go.math.big_package.Float>().SetPrec(prec).SetMode(mode);
                     got.Mul(x, y);
@@ -1625,7 +1618,7 @@ public static void TestFloatQuo(ж<testing.T> t) {
 
         // round accurate z for a variety of precisions and
         // modes and compare against result of x / y.
-        foreach (var (_, mode) in range(new global::go.math.big_package.RoundingMode[]{ToZero, ToNearestEven, AwayFromZero}.array())) {
+        foreach (var (_, mode) in range(array<global::go.math.big_package.RoundingMode>([ToZero, ToNearestEven, AwayFromZero]))) {
             for (nint d = -5; d < 5; d++) {
                 nuint prec = (nuint)(preci + d);
                 var got = @new<global::go.math.big_package.Float>().SetPrec(prec).SetMode(mode).Quo(x, y);
@@ -1740,20 +1733,15 @@ public static void TestFloatArithmeticSpecialValues(ж<testing.T> t) {
                 var gotʗ1 = got;
                 var xxʗ1 = xx;
                 var yyʗ1 = yy;
-                func(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(() => {
-                            var p = recover(); if (p != nil) {
-                                _ = p._<ErrNaN>(); // re-panic if not ErrNaN
-                                errnan = true;
-                            }
-                        }, ref ᒐ);
-                        Ꮡf.ValueSlot(gotʗ1, xxʗ1, yyʗ1);
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                })();
+                func([GoFunc("TestFloatArithmeticSpecialValues.func1")] () => { GoFrame ᒐ = default; try {
+                    defer([GoFunc("TestFloatArithmeticSpecialValues.func1.1")] () => {
+                        var p = recover(); if (p != nil) {
+                            _ = p._<ErrNaN>(); // re-panic if not ErrNaN
+                            errnan = true;
+                        }
+                    }, ref ᒐ);
+                    Ꮡf.ValueSlot(gotʗ1, xxʗ1, yyʗ1);
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
                 if (math.IsNaN(z)) {
                     if (!errnan) {
                         t.Errorf("%5g %s %5g = %5s; want ErrNaN panic", x, op, y, got.OrTypedNil());
@@ -1964,7 +1952,7 @@ public static void BenchmarkFloatAdd(ж<testing.B> b) {
         var xʗ1 = x;
         var yʗ1 = y;
         var zʗ1 = z;
-        b.Run(fmt.Sprintf("%v"u8, prec), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%v"u8, prec), [GoFunc("BenchmarkFloatAdd.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 zʗ1.Add(xʗ1, yʗ1);
@@ -1986,7 +1974,7 @@ public static void BenchmarkFloatSub(ж<testing.B> b) {
         var xʗ1 = x;
         var yʗ1 = y;
         var zʗ1 = z;
-        b.Run(fmt.Sprintf("%v"u8, prec), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%v"u8, prec), [GoFunc("BenchmarkFloatSub.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 zʗ1.Sub(xʗ1, yʗ1);

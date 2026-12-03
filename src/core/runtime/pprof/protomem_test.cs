@@ -82,7 +82,7 @@ public static void TestConvertMemProfile(ж<testing.T> t) {
         var sampleTypeʗ1 = sampleType;
         var samplesʗ1 = samples;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestConvertMemProfile.func1")] (ж<testing.T> tΔ1) => {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             var errΔ1 = writeHeapProto(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡbuf), recʗ1, rate, tcʗ1.defaultSampleType); if (errΔ1 != nil) {
                 tΔ1.Fatalf("writing profile: %v", errΔ1);
@@ -112,7 +112,7 @@ internal static slice<@string> profileToStrings(ж<profile.Profile> Ꮡp) {
     foreach (var (_, s) in range(p.Sample)) {
         res = append(resᴷ, res, sampleToString(s));
     }
-    res = move2heap(resᴷ, res);
+    res = builtin.move2heap(resᴷ, res);
     return res;
 }
 
@@ -135,56 +135,51 @@ internal static slice<@string> locationToStrings(ж<profile.Location> Ꮡloc, sl
         var line = loc.Line[len(loc.Line) - 1 - j];
         funcs = append(funcsᴷ, funcs, line.Function.Name);
     }
-    funcs = move2heap(funcsᴷ, funcs);
+    funcs = builtin.move2heap(funcsᴷ, funcs);
     return funcs;
 }
 
 // This is a regression test for https://go.dev/issue/64528.
-public static void TestGenericsHashKeyInPprofBuilder(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (asan.Enabled) {
-            t.Skip(extraAllocationsWithAsanˢ);
-        }
-        nint previousRate = runtime.MemProfileRate;
-        runtime.MemProfileRate = 1;
-        defer(() => {
-            runtime.MemProfileRate = previousRate;
-        }, ref ᒐ);
-        foreach (var (_, sz) in range(slice<nint>([128, 256]))) {
-            genericAllocFunc<uint32>(sz / 4);
-        }
-        foreach (var (_, sz) in range(slice<nint>([64, 128]))) {
-            genericAllocFunc<uint64>(sz / 8);
-        }
+public static void TestGenericsHashKeyInPprofBuilder(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (asan.Enabled) {
+        t.Skip(extraAllocationsWithAsanˢ);
+    }
+    nint previousRate = runtime.MemProfileRate;
+    runtime.MemProfileRate = 1;
+    defer([GoFunc("TestGenericsHashKeyInPprofBuilder.func1")] () => {
+        runtime.MemProfileRate = previousRate;
+    }, ref ᒐ);
+    foreach (var (_, sz) in range(slice<nint>([128, 256]))) {
+        genericAllocFunc<uint32>(sz / 4);
+    }
+    foreach (var (_, sz) in range(slice<nint>([64, 128]))) {
+        genericAllocFunc<uint64>(sz / 8);
+    }
 
-        runtime.GC();
-        var buf = bytes.NewBuffer(default);
-        var errΔ1 = WriteHeapProfile(new pprof_internal_test_package.bytes_BufferжWriter(buf)); if (errΔ1 != nil) {
-            t.Fatalf("writing profile: %v", errΔ1);
-        }
-        var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(buf));
-        if (err != nil) {
-            t.Fatalf("profile.Parse: %v", err);
-        }
+    runtime.GC();
+    var buf = bytes.NewBuffer(default);
+    var errΔ1 = WriteHeapProfile(new pprof_internal_test_package.bytes_BufferжWriter(buf)); if (errΔ1 != nil) {
+        t.Fatalf("writing profile: %v", errΔ1);
+    }
+    var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(buf));
+    if (err != nil) {
+        t.Fatalf("profile.Parse: %v", err);
+    }
 
-        var actual = profileToStrings(p);
-        var expected = slice<@string>([
-            "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint32] [1 128 0 0]",
-            "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint32] [1 256 0 0]",
-            "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint64] [1 64 0 0]",
-            "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint64] [1 128 0 0]"
-        ]);
+    var actual = profileToStrings(p);
+    var expected = slice<@string>([
+        "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint32] [1 128 0 0]",
+        "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint32] [1 256 0 0]",
+        "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint64] [1 64 0 0]",
+        "testing.tRunner;runtime/pprof.TestGenericsHashKeyInPprofBuilder;runtime/pprof.genericAllocFunc[go.shape.uint64] [1 128 0 0]"
+    ]);
 
-        foreach (var (_, l) in range(expected)) {
-            if (!slices.Contains(actual, l)) {
-                t.Errorf("profile = %v\nwant = %v", strings.Join(actual, "\n"), l);
-            }
+    foreach (var (_, l) in range(expected)) {
+        if (!slices.Contains(actual, l)) {
+            t.Errorf("profile = %v\nwant = %v", strings.Join(actual, "\n"), l);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct opAlloc {
     internal array<byte> buf = new(128);
@@ -222,59 +217,54 @@ private static readonly @string expectedLocationᶜᵇ = "runtime/pprof.nonRecur
 internal static ref readonly @string expectedLocationNewInlinerᶜ => ref expectedLocationNewInlinerᶜᵇ;
 private static readonly @string expectedLocationNewInlinerᶜᵇ = "runtime/pprof.TestGenericsInlineLocations;runtime/pprof.nonRecursiveGenericAllocFunction[go.shape.struct {},go.shape.struct { runtime/pprof.buf [128]uint8 }];runtime/pprof.nonRecursiveGenericAllocFunction[go.shape.struct { runtime/pprof.buf [128]uint8 },go.shape.struct {}];runtime/pprof.storeAlloc";
 
-public static void TestGenericsInlineLocations(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (asan.Enabled) {
-            t.Skip(extraAllocationsWithAsanˢ);
-        }
-        if (testenv.OptimizationOff()) {
-            t.Skip(skippingTestWithˢ);
-        }
+public static void TestGenericsInlineLocations(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (asan.Enabled) {
+        t.Skip(extraAllocationsWithAsanˢ);
+    }
+    if (testenv.OptimizationOff()) {
+        t.Skip(skippingTestWithˢ);
+    }
 
-        nint previousRate = runtime.MemProfileRate;
-        runtime.MemProfileRate = 1;
-        defer(() => {
-            runtime.MemProfileRate = previousRate;
-            sink = default;
-        }, ref ᒐ);
+    nint previousRate = runtime.MemProfileRate;
+    runtime.MemProfileRate = 1;
+    defer([GoFunc("TestGenericsInlineLocations.func1")] () => {
+        runtime.MemProfileRate = previousRate;
+        sink = default;
+    }, ref ᒐ);
 
-        nonRecursiveGenericAllocFunction<opAlloc, opCall>(true);
-        nonRecursiveGenericAllocFunction<opCall, opAlloc>(false);
+    nonRecursiveGenericAllocFunction<opAlloc, opCall>(true);
+    nonRecursiveGenericAllocFunction<opCall, opAlloc>(false);
 
-        runtime.GC();
+    runtime.GC();
 
-        var buf = bytes.NewBuffer(default);
-        var errΔ1 = WriteHeapProfile(new pprof_internal_test_package.bytes_BufferжWriter(buf)); if (errΔ1 != nil) {
-            t.Fatalf("writing profile: %v", errΔ1);
-        }
-        var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(buf));
-        if (err != nil) {
-            t.Fatalf("profile.Parse: %v", err);
-        }
+    var buf = bytes.NewBuffer(default);
+    var errΔ1 = WriteHeapProfile(new pprof_internal_test_package.bytes_BufferжWriter(buf)); if (errΔ1 != nil) {
+        t.Fatalf("writing profile: %v", errΔ1);
+    }
+    var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(buf));
+    if (err != nil) {
+        t.Fatalf("profile.Parse: %v", err);
+    }
 
-        @string expectedSample = expectedSampleᶜ;
-        @string expectedLocation = expectedLocationᶜ;
-        @string expectedLocationNewInliner = expectedLocationNewInlinerᶜ;
-        ж<profile.Sample> s = default;
-        foreach (var (_, sample) in range(p.Sample)) {
-            if (sampleToString(sample) == expectedSample) {
-                s = sample;
-                break;
-            }
-        }
-        if (s == nil) {
-            t.Fatalf("expected \n%s\ngot\n%s", expectedSample, strings.Join(profileToStrings(p), "\n"));
-        }
-        var loc = s.Location[0];
-        @string actual = strings.Join(locationToStrings(loc, default), ";");
-        if (expectedLocation != actual && expectedLocationNewInliner != actual) {
-            t.Errorf("expected a location with at least 3 functions\n%s\ngot\n%s\n", expectedLocation, actual);
+    @string expectedSample = expectedSampleᶜ;
+    @string expectedLocation = expectedLocationᶜ;
+    @string expectedLocationNewInliner = expectedLocationNewInlinerᶜ;
+    ж<profile.Sample> s = default;
+    foreach (var (_, sample) in range(p.Sample)) {
+        if (sampleToString(sample) == expectedSample) {
+            s = sample;
+            break;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (s == nil) {
+        t.Fatalf("expected \n%s\ngot\n%s", expectedSample, strings.Join(profileToStrings(p), "\n"));
+    }
+    var loc = s.Location[0];
+    @string actual = strings.Join(locationToStrings(loc, default), ";");
+    if (expectedLocation != actual && expectedLocationNewInliner != actual) {
+        t.Errorf("expected a location with at least 3 functions\n%s\ngot\n%s\n", expectedLocation, actual);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void growMap() {
     var m = new map<nint, nint>();
@@ -291,55 +281,50 @@ private static readonly @string mapassignˢᵇ = "mapassign"u8;
 
 // Runtime frames are hidden in heap profiles.
 // This is a regression test for https://go.dev/issue/71174.
-public static void TestHeapRuntimeFrames(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        nint previousRate = runtime.MemProfileRate;
-        runtime.MemProfileRate = 1;
-        defer(() => {
-            runtime.MemProfileRate = previousRate;
-        }, ref ᒐ);
+public static void TestHeapRuntimeFrames(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    nint previousRate = runtime.MemProfileRate;
+    runtime.MemProfileRate = 1;
+    defer([GoFunc("TestHeapRuntimeFrames.func1")] () => {
+        runtime.MemProfileRate = previousRate;
+    }, ref ᒐ);
 
-        growMap();
+    growMap();
 
-        runtime.GC();
-        var buf = bytes.NewBuffer(default);
-        var errΔ1 = WriteHeapProfile(new pprof_internal_test_package.bytes_BufferжWriter(buf)); if (errΔ1 != nil) {
-            t.Fatalf("writing profile: %v", errΔ1);
+    runtime.GC();
+    var buf = bytes.NewBuffer(default);
+    var errΔ1 = WriteHeapProfile(new pprof_internal_test_package.bytes_BufferжWriter(buf)); if (errΔ1 != nil) {
+        t.Fatalf("writing profile: %v", errΔ1);
+    }
+    var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(buf));
+    if (err != nil) {
+        t.Fatalf("profile.Parse: %v", err);
+    }
+
+    var actual = profileToStrings(p);
+
+    // We must see growMap at least once.
+    var foundGrowMap = false;
+    foreach (var (_, l) in range(actual)) {
+        if (!strings.Contains(l, runtimePprofGrowMapˢ)) {
+            continue;
         }
-        var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(buf));
-        if (err != nil) {
-            t.Fatalf("profile.Parse: %v", err);
+        foundGrowMap = true;
+
+        // Runtime frames like mapassign and map internals should be hidden.
+        if (strings.Contains(l, runtimeˢ)) {
+            t.Errorf("Sample got %s, want no runtime frames", l);
         }
-
-        var actual = profileToStrings(p);
-
-        // We must see growMap at least once.
-        var foundGrowMap = false;
-        foreach (var (_, l) in range(actual)) {
-            if (!strings.Contains(l, runtimePprofGrowMapˢ)) {
-                continue;
-            }
-            foundGrowMap = true;
-
-            // Runtime frames like mapassign and map internals should be hidden.
-            if (strings.Contains(l, runtimeˢ)) {
-                t.Errorf("Sample got %s, want no runtime frames", l);
-            }
-            if (strings.Contains(l, internalRuntimeˢ)) {
-                t.Errorf("Sample got %s, want no runtime frames", l);
-            }
-            if (strings.Contains(l, mapassignˢ)) { // in case mapassign moves to a package not matching above paths.
-                t.Errorf("Sample got %s, want no mapassign frames", l);
-            }
+        if (strings.Contains(l, internalRuntimeˢ)) {
+            t.Errorf("Sample got %s, want no runtime frames", l);
         }
-
-        if (!foundGrowMap) {
-            t.Errorf("Profile got:\n%s\nwant sample in runtime/pprof.growMap", strings.Join(actual, "\n"));
+        if (strings.Contains(l, mapassignˢ)) { // in case mapassign moves to a package not matching above paths.
+            t.Errorf("Sample got %s, want no mapassign frames", l);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    if (!foundGrowMap) {
+        t.Errorf("Profile got:\n%s\nwant sample in runtime/pprof.growMap", strings.Join(actual, "\n"));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end pprof_internal_test_package

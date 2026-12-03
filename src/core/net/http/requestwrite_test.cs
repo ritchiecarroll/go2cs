@@ -18,7 +18,6 @@ using time = time_package;
 using global::go.net;
 using global::go.testing;
 using static global::go.net.http_package;
-using static http_internal_test_package;
 
 partial class http_internal_test_package {
 
@@ -171,7 +170,7 @@ internal static readonly ж<slice<reqWriteTest>> ᏑreqWriteTests = new StaticBo
             ContentLength: 0 // as if unset by user
         ),
 
-        Body: io.ReadCloser () => io.NopCloser(io.LimitReader(new http_test_package.strings_ReaderжReader(strings.NewReader("xx")), 0)),
+        Body: [GoFunc("init.func18")] io.ReadCloser () => io.NopCloser(io.LimitReader(new http_test_package.strings_ReaderжReader(strings.NewReader("xx")), 0)),
 
         WantWrite: "POST / HTTP/1.1\r\n"u8 + "Host: example.com\r\n"u8 + "User-Agent: Go-http-client/1.1\r\n"u8 + "Transfer-Encoding: chunked\r\n"u8 + "\r\n0\r\n\r\n"u8,
 
@@ -189,7 +188,7 @@ internal static readonly ж<slice<reqWriteTest>> ᏑreqWriteTests = new StaticBo
             ContentLength: 0 // as if unset by user
         ),
 
-        Body: io.ReadCloser () => default,
+        Body: [GoFunc("init.func19")] io.ReadCloser () => default,
 
         WantWrite: "POST / HTTP/1.1\r\n"u8 + "Host: example.com\r\n"u8 + "User-Agent: Go-http-client/1.1\r\n"u8 + "Content-Length: 0\r\n"u8 + "\r\n"u8,
 
@@ -207,7 +206,7 @@ internal static readonly ж<slice<reqWriteTest>> ᏑreqWriteTests = new StaticBo
             ContentLength: 0 // as if unset by user
         ),
 
-        Body: io.ReadCloser () => io.NopCloser(io.LimitReader(new http_test_package.strings_ReaderжReader(strings.NewReader("xx")), 1)),
+        Body: [GoFunc("init.func20")] io.ReadCloser () => io.NopCloser(io.LimitReader(new http_test_package.strings_ReaderжReader(strings.NewReader("xx")), 1)),
 
         WantWrite: "POST / HTTP/1.1\r\n"u8 + "Host: example.com\r\n"u8 + "User-Agent: Go-http-client/1.1\r\n"u8 + "Transfer-Encoding: chunked\r\n\r\n"u8 + chunk("x") + chunk(""),
 
@@ -266,7 +265,7 @@ internal static readonly ж<slice<reqWriteTest>> ᏑreqWriteTests = new StaticBo
             ContentLength: 0 // as if unset by user
         ),
 
-        Body: io.ReadCloser () => {
+        Body: [GoFunc("init.func21")] io.ReadCloser () => {
             var err = errors.New("Custom reader error");
             var errReader = iotest.ErrReader(err);
             return io.NopCloser(io.MultiReader(new http_test_package.strings_ReaderжReader(strings.NewReader("x")), errReader));
@@ -286,7 +285,7 @@ internal static readonly ж<slice<reqWriteTest>> ᏑreqWriteTests = new StaticBo
             ContentLength: 0 // as if unset by user
         ),
 
-        Body: io.ReadCloser () => {
+        Body: [GoFunc("init.func22")] io.ReadCloser () => {
             var err = errors.New("Custom reader error");
             var errReader = iotest.ErrReader(err);
             return io.NopCloser(errReader);
@@ -497,17 +496,20 @@ public static void TestRequestWrite(ж<testing.T> t) {
         var tt = Ꮡ(reqWriteTests, i);
 
         var ttʗ1 = tt;
-        void setBody() {
+        [GoFunc("TestRequestWrite.func1")] void setBody() {
             if (ttʗ1.Body == nil) {
                 return;
             }
             switch (ttʗ1.Body.type()) {
             case slice<byte> b: {
-                ttʗ1.Req.Body = io.NopCloser(new http_test_package.bytes_ReaderжReader(bytes.NewReader(b)));
+                var evalᴛ1 = bytes.NewReader(b);
+                var evalᴛ2 = io.NopCloser(new http_test_package.bytes_ReaderжReader(evalᴛ1));
+                ttʗ1.Req.Body = evalᴛ2;
                 break;
             }
-            case {} Δb when Δb._<Func<io.ReadCloser>>(out var b): {
-                ttʗ1.Req.Body = b();
+            case {} Δb when Δb._ᶠ<Func<io.ReadCloser>>(out var b): {
+                var evalᴛ3 = b();
+                ttʗ1.Req.Body = evalᴛ3;
                 break;
             }}
         }
@@ -562,16 +564,14 @@ public static void TestRequestWriteTransport(ж<testing.T> t) {
     synctest.Test(t, testRequestWriteTransport);
 }
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string contentLengthˢ2 => ref contentLengthˢ2ᵇ;
-private static readonly @string contentLengthˢ2ᵇ = "Content-Length: "u8;
-internal static ref readonly @string transferEncodingˢ => ref transferEncodingˢᵇ;
-private static readonly @string transferEncodingˢᵇ = "Transfer-Encoding: "u8;
+internal static ref readonly @string transferEncodingˢ2 => ref transferEncodingˢ2ᵇ;
+private static readonly @string transferEncodingˢ2ᵇ = "Transfer-Encoding: "u8;
 internal static ref readonly @string foobodyˢ => ref foobodyˢᵇ;
 private static readonly @string foobodyˢᵇ = "foobody"u8;
 internal static ref readonly @string contentLength7ˢ => ref contentLength7ˢᵇ;
 private static readonly @string contentLength7ˢᵇ = "Content-Length: 7"u8;
-internal static ref readonly @string transferEncodingChunkedˢ => ref transferEncodingChunkedˢᵇ;
-private static readonly @string transferEncodingChunkedˢᵇ = "Transfer-Encoding: chunked"u8;
+internal static ref readonly @string transferEncodingChunkedˢ2 => ref transferEncodingChunkedˢ2ᵇ;
+private static readonly @string transferEncodingChunkedˢ2ᵇ = "Transfer-Encoding: chunked"u8;
 internal static ref readonly @string oobodyˢ => ref oobodyˢᵇ;
 private static readonly @string oobodyˢᵇ = "oobody"u8;
 
@@ -586,27 +586,27 @@ internal partial struct testRequestWriteTransport_testCase /*dyn*/ {
 }
 
 internal static void testRequestWriteTransport(ж<testing.T> t) {
-    Func<@string, error> matchSubstr(@string substr) => error (@string written) => {
+    [GoFunc("testRequestWriteTransport.func1")] Func<@string, error> matchSubstr(@string substr) => [GoFunc("testRequestWriteTransport.func1.1")] error (@string written) => {
             if (!strings.Contains(written, substr)) {
                 return fmt.Errorf("expected substring %q in request: %s"u8, substr, written);
             }
             return default;
         };
 
-    var noContentLengthOrTransferEncoding = error (@string req) => {
-        if (strings.Contains(req, contentLengthˢ2)) {
+    var noContentLengthOrTransferEncoding = [GoFunc("testRequestWriteTransport.func2")] error (@string req) => {
+        if (strings.Contains(req, contentLengthˢ3)) {
             return fmt.Errorf("unexpected Content-Length in request: %s"u8, req);
         }
-        if (strings.Contains(req, transferEncodingˢ)) {
+        if (strings.Contains(req, transferEncodingˢ2)) {
             return fmt.Errorf("unexpected Transfer-Encoding in request: %s"u8, req);
         }
         return default;
     };
 
-    Func<@string, error> all(params Span<Func<@string, error>> checksʗp) {
+    [GoFunc("testRequestWriteTransport.func3")] Func<@string, error> all(params variadic<Func<@string, error>> checksʗp) {
         var checks = checksʗp.slice();
         var checksʗ1 = checks;
-        return error (@string req) => {
+        return [GoFunc("testRequestWriteTransport.func3.1")] error (@string req) => {
             foreach (var (_, c) in range(checksʗ1)) {
                 var err = c(req); if (err != nil) {
                     return err;
@@ -616,7 +616,7 @@ internal static void testRequestWriteTransport(ж<testing.T> t) {
         };
     }
 
-    var tests = slice<testRequestWriteTransport_testCase>([
+    var tests = new testRequestWriteTransport_testCase[]{
         new(
             method: "GET",
             want: noContentLengthOrTransferEncoding
@@ -645,7 +645,7 @@ internal static void testRequestWriteTransport(ж<testing.T> t) {
             method: "GET",
             clen: -1,
             body: io.NopCloser(new http_test_package.strings_ReaderжReader(strings.NewReader(foobodyˢ))),
-            want: all(matchSubstr(transferEncodingChunkedˢ),
+            want: all(matchSubstr(transferEncodingChunkedˢ2),
                 matchSubstr("\r\n1\r\nf\r\n"),
                 matchSubstr(oobodyˢ))
         ),
@@ -655,30 +655,30 @@ internal static void testRequestWriteTransport(ж<testing.T> t) {
             method: "POST",
             clen: -1,
             body: io.NopCloser(new http_test_package.strings_ReaderжReader(strings.NewReader(foobodyˢ))),
-            want: all(matchSubstr(transferEncodingChunkedˢ),
+            want: all(matchSubstr(transferEncodingChunkedˢ2),
                 matchSubstr(foobodyˢ))
         ),
         new(
             method: "POST",
             clen: -1,
             body: io.NopCloser(new http_test_package.strings_ReaderжReader(strings.NewReader(""u8))),
-            want: all(matchSubstr(transferEncodingChunkedˢ))
+            want: all(matchSubstr(transferEncodingChunkedˢ2))
         ),
         // Verify that a blocking Request.Body doesn't block forever.
         new(
             method: "GET",
             clen: -1,
-            init: (ж<testRequestWriteTransport_testCase> tt) => {
+            init: [GoFunc("testRequestWriteTransport.func4")] (ж<testRequestWriteTransport_testCase> tt) => {
                 var (pr, pw) = io.Pipe();
                 var pwʗ1 = pw;
-                tt.afterReqRead = () => {
+                tt.afterReqRead = [GoFunc("testRequestWriteTransport.func4.1")] () => {
                     pwʗ1.Close();
                 };
                 tt.body = io.NopCloser(new io.PipeReaderжReader(pr));
             },
-            want: matchSubstr(transferEncodingChunkedˢ)
+            want: matchSubstr(transferEncodingChunkedˢ2)
         )
-    ]);
+    }.slice();
 
     foreach (var (i, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new testRequestWriteTransport_testCase(), out var Ꮡtt);
@@ -713,20 +713,14 @@ internal partial struct closeChecker {
     internal bool closed;
 }
 
-} partial class http_internal_testᴛcloseChecker {
-
-internal static error Close(this ref closeChecker rc) {
+internal static error Close⁔(/*this*/ ref closeChecker rc) {
     rc.closed = true;
     return default;
 }
 
-} partial class http_internal_test_package {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string myBodyˢ => ref myBodyˢᵇ;
 private static readonly @string myBodyˢᵇ = "my body"u8;
-internal static ref readonly @string postˢ => ref postˢᵇ;
-private static readonly @string postˢᵇ = "POST"u8;
 internal static ref readonly @string httpFooComˢ => ref httpFooComˢᵇ;
 private static readonly @string httpFooComˢᵇ = "http://foo.com/"u8;
 internal static readonly object bodyNotClosedAfterWriteˢ = (@string)"body not closed after write"u8;
@@ -767,11 +761,7 @@ internal static ж<url.URL> mustParseURL(@string s) {
 
 internal delegate (nint, error) writerFunc(slice<byte> _);
 
-} partial class http_internal_testᴛwriterFunc {
-
-internal static partial (nint, error) Write(this writerFunc f, slice<byte> p) { return f(p); }
-
-} partial class http_internal_test_package {
+internal static partial (nint, error) Write⁔(/*this*/ writerFunc f, slice<byte> p) { return f(p); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string fakeWriteFailureˢ => ref fakeWriteFailureˢᵇ;
@@ -795,7 +785,7 @@ public static void TestRequestWriteError(ж<testing.T> t) {
         var errFailʗ1 = errFail;
     var w = new TestRequestWriteError_w(
         default,
-        new http_internal_test_package.writerFuncᴠWriter(new writerFunc((slice<byte> p) => {
+        new http_internal_test_package.writerFuncᴠWriter(new writerFunc([GoFunc("TestRequestWriteError.func1")] (slice<byte> p) => {
             error err = default;
             writeCount++;
             if (failAfter == 0) {
@@ -844,56 +834,52 @@ private static readonly @string http11204NoContentˢᵇ = "HTTP/1.1 204 No Conte
 // Unlike the original, this version doesn't mutate the req.Body and
 // try to restore it. It always dumps the whole body.
 // And it doesn't support https.
-internal static partial (slice<byte>, error) dumpRequestOut(ж<global::go.net.http_package.Request> req, Action onReadHeaders) {
-    GoFrame ᒐ = default;
-    try {
-        // Use the actual Transport code to record what we would send
-        // on the wire, but not using TCP.  Use a Transport with a
-        // custom dialer that returns a fake net.Conn that waits
-        // for the full input (and recording it), and then responds
-        // with a dummy response.
-        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf); // records the output
-        var (pr, pw) = io.Pipe();
-        var prʗ1 = pr;
-        defer(() => prʗ1.Close(), ref ᒐ);
-        var pwʗ1 = pw;
-        defer(() => pwʗ1.Close(), ref ᒐ);
-        var dr = Ꮡ(new delegateReader(c: new channel<io.Reader>(0)));
+internal static partial (slice<byte>, error) dumpRequestOut(ж<global::go.net.http_package.Request> req, Action onReadHeaders) { GoFrame ᒐ = default; try {
+    // Use the actual Transport code to record what we would send
+    // on the wire, but not using TCP.  Use a Transport with a
+    // custom dialer that returns a fake net.Conn that waits
+    // for the full input (and recording it), and then responds
+    // with a dummy response.
+    ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf); // records the output
+    var (pr, pw) = io.Pipe();
+    var prʗ1 = pr;
+    defer(() => prʗ1.Close(), ref ᒐ);
+    var pwʗ1 = pw;
+    defer(() => pwʗ1.Close(), ref ᒐ);
+    var dr = Ꮡ(new delegateReader(c: new channel<io.Reader>(0)));
 
-            var drʗ1 = dr;
-            var pwʗ2 = pw;
-        var t = Ꮡ(new Transport(
-            Dial: (@string netΔ1, @string addr) => (new http_internal_test_package.dumpConnжConn(Ꮡ(new dumpConn(io.MultiWriter(new http_test_package.bytes_BufferжWriter(Ꮡbuf), new io.PipeWriterжWriter(pwʗ2)), new http_internal_test_package.delegateReaderжReader(drʗ1)))), default)
-        ));
-        var tʗ1 = t;
-        defer(tʗ1.CloseIdleConnections, ref ᒐ);
+        var drʗ1 = dr;
+        var pwʗ2 = pw;
+    var t = Ꮡ(new Transport(
+        Dial: [GoFunc("dumpRequestOut.func1")] (@string netΔ1, @string addr) => (new http_internal_test_package.dumpConnжConn(Ꮡ(new dumpConn(io.MultiWriter(new http_test_package.bytes_BufferжWriter(Ꮡbuf), new io.PipeWriterжWriter(pwʗ2)), new http_internal_test_package.delegateReaderжReader(drʗ1)))), default)
+    ));
+    var tʗ1 = t;
+    defer(tʗ1.CloseIdleConnections, ref ᒐ);
 
-        // Wait for the request before replying with a dummy response:
-        var drʗ2 = dr;
-        var prʗ2 = pr;
-        goǃ(() => {
-            var (reqΔ1, errΔ1) = ReadRequest(bufio.NewReader(new io.PipeReaderжReader(prʗ2)));
-            if (errΔ1 == nil) {
-                if (onReadHeaders != nil) {
-                    onReadHeaders();
-                }
-                // Ensure all the body is read; otherwise
-                // we'll get a partial dump.
-                io.Copy(io.Discard, reqΔ1.Body);
-                reqΔ1.Body.Close();
+    // Wait for the request before replying with a dummy response:
+    var drʗ2 = dr;
+    var prʗ2 = pr;
+    goǃ([GoFunc("dumpRequestOut.func2")] () => {
+        var (reqΔ1, errΔ1) = ReadRequest(bufio.NewReader(new io.PipeReaderжReader(prʗ2)));
+        if (errΔ1 == nil) {
+            if (onReadHeaders != nil) {
+                onReadHeaders();
             }
-            drʗ2.c.ᐸꟷ(new http_test_package.strings_ReaderжReader(strings.NewReader(http11204NoContentˢ)));
-        });
-
-        var (_, err) = t.RoundTrip(req);
-        if (err != nil) {
-            return (default, err);
+            // Ensure all the body is read; otherwise
+            // we'll get a partial dump.
+            io.Copy(io.Discard, reqΔ1.Body);
+            reqΔ1.Body.Close();
         }
-        return (buf.Bytes(), default);
+        var evalᴛ1 = strings.NewReader(http11204NoContentˢ);
+        drʗ2.c.ᐸꟷ(new http_test_package.strings_ReaderжReader(evalᴛ1));
+    });
+
+    var (_, err) = t.RoundTrip(req);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return (buf.Bytes(), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // delegateReader is a reader that delegates to another reader,
 // once it arrives on a channel.
@@ -902,16 +888,12 @@ internal partial struct delegateReader {
     internal io.Reader r; // nil until received from c
 }
 
-} partial class http_internal_testᴛdelegateReader {
-
-internal static (nint, error) Read(this ref delegateReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref delegateReader r, slice<byte> p) {
     if (r.r == nil) {
         r.r = ᐸꟷ(r.c);
     }
     return r.r.Read(p);
 }
-
-} partial class http_internal_test_package {
 
 // dumpConn is a net.Conn that writes to Writer and reads from Reader.
 internal partial struct dumpConn {
@@ -919,13 +901,11 @@ internal partial struct dumpConn {
     /*embed*/ public io_package.Reader Reader;
 }
 
-} partial class http_internal_testᴛdumpConn {
+internal static error Close⁔(/*this*/ ref dumpConn c) { return default; }
+internal static net.Addr LocalAddr⁔(/*this*/ ref dumpConn c) { return default; }
+internal static net.Addr RemoteAddr⁔(/*this*/ ref dumpConn c) { return default; }
+internal static error SetDeadline⁔(/*this*/ ref dumpConn c, time.Time t) { return default; }
+internal static error SetReadDeadline⁔(/*this*/ ref dumpConn c, time.Time t) { return default; }
+internal static error SetWriteDeadline⁔(/*this*/ ref dumpConn c, time.Time t) { return default; }
 
-internal static error Close(this ref dumpConn c) { return default; }
-internal static net.Addr LocalAddr(this ref dumpConn c) { return default; }
-internal static net.Addr RemoteAddr(this ref dumpConn c) { return default; }
-internal static error SetDeadline(this ref dumpConn c, time.Time t) { return default; }
-internal static error SetReadDeadline(this ref dumpConn c, time.Time t) { return default; }
-internal static error SetWriteDeadline(this ref dumpConn c, time.Time t) { return default; }
-
-} // end http_internal_testᴛdumpConn
+} // end http_internal_test_package

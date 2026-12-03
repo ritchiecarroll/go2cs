@@ -80,49 +80,68 @@ internal static void testVV(ж<testing.T> t, @string name, Func<slice<global::go
         var xx = new slice<global::go.math.big_package.Word>(1 + size + 1);
         var yy = new slice<global::go.math.big_package.Word>(1 + size + 1);
         var zz = new slice<global::go.math.big_package.Word>(1 + size + 1);
-        var words = words4;
+        ref var words = ref heap<slice<global::go.math.big_package.Word>>(words4, out var Ꮡwords);
         if (size > 5) {
             words = words2;
         }
         if (size > 10) {
             words = default; // random
         }
-        foreach (var x in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
-            foreach (var y in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
+        // for x := range nats(words, size)
+        var seqᴛ1 = nats(words, size);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var xxʗ1 = xx;
+        var yyʗ1 = yy;
+        var zzʗ1 = zz;
+        seqᴛ1([GoFunc("testVV-range1")] (slice<global::go.math.big_package.Word> x) => {
+            rangeᴛ1.Enter();
+            // for y := range nats(words, size)
+            var seqᴛ2 = nats(Ꮡwords.ValueSlot, size);
+            var rangeᴛ2 = new golib.RangeFuncState();
+            var xʗ1 = x;
+            var xxʗ2 = xxʗ1;
+            var yyʗ2 = yyʗ1;
+            var zzʗ2 = zzʗ1;
+            seqᴛ2([GoFunc("testVV-range2")] (slice<global::go.math.big_package.Word> y) => {
+                rangeᴛ2.Enter();
                 var wantZ = new slice<global::go.math.big_package.Word>(size);
-                global::go.math.big_package.Word wantC = @ref(wantZ, x, y);
+                global::go.math.big_package.Word wantC = @ref(wantZ, xʗ1, y);
 
                 foreach (var (_, inplace) in range(slice<bool>([false, true]))) {
                     @string nameΔ1 = name;
                     if (inplace) {
                         nameΔ1 = "in-place "u8 + nameΔ1;
                     }
-                    setSlice(xx, 1, x);
-                    setSlice(yy, 2, y);
-                    var zzΔ1 = zz;
+                    setSlice(xxʗ2, 1, xʗ1);
+                    setSlice(yyʗ2, 2, y);
+                    var zzΔ1 = zzʗ2;
                     if (inplace) {
-                        zzΔ1 = xx;
+                        zzΔ1 = xxʗ2;
                     } else {
                         foreach (var i in range(len(zzΔ1))) {
                             zzΔ1[i] = 0x9876;
                         }
                     }
                     setSlice(zzΔ1, 3, default);
-                    global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xx.slice(1, 1 + size), yy.slice(1, 1 + size));
+                    global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xxʗ2.slice(1, 1 + size), yyʗ2.slice(1, 1 + size));
                     if (!slices.Equal<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word>(zzΔ1.slice(1, 1 + size), wantZ) || c != wantC) {
-                        t.Errorf("%s(%#x, %#x) = %#x, %#x, want %#x, %#x", nameΔ1, x, y, zzΔ1.slice(1, 1 + size), c, wantZ, wantC);
+                        t.Errorf("%s(%#x, %#x) = %#x, %#x, want %#x, %#x", nameΔ1, xʗ1, y, zzΔ1.slice(1, 1 + size), c, wantZ, wantC);
                     }
                     if (!inplace) {
-                        checkSlice(t, nameΔ1, "x", xx, 1, x);
+                        checkSlice(t, nameΔ1, "x", xxʗ2, 1, xʗ1);
                     }
-                    checkSlice(t, nameΔ1, "y", yy, 2, y);
+                    checkSlice(t, nameΔ1, "y", yyʗ2, 2, y);
                     checkSlice(t, nameΔ1, "z", zzΔ1, 3, default);
                     if (t.Failed()) {
                         t.FailNow();
                     }
                 }
-            }
-        }
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -132,31 +151,48 @@ internal static void testVV2(ж<testing.T> t, @string name, Func<slice<global::g
         var yy = new slice<global::go.math.big_package.Word>(1 + size + 1);
         var zz1 = new slice<global::go.math.big_package.Word>(1 + size + 1);
         var zz2 = new slice<global::go.math.big_package.Word>(1 + size + 1);
-        var words = words4;
+        ref var words = ref heap<slice<global::go.math.big_package.Word>>(words4, out var Ꮡwords);
         if (size > 5) {
             words = words2;
         }
         if (size > 10) {
             words = default; // random
         }
-        foreach (var x in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
-            foreach (var y in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
+        // for x := range nats(words, size)
+        var seqᴛ1 = nats(words, size);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var xxʗ1 = xx;
+        var yyʗ1 = yy;
+        var zz1ʗ1 = zz1;
+        var zz2ʗ1 = zz2;
+        seqᴛ1([GoFunc("testVV2-range1")] (slice<global::go.math.big_package.Word> x) => {
+            rangeᴛ1.Enter();
+            // for y := range nats(words, size)
+            var seqᴛ2 = nats(Ꮡwords.ValueSlot, size);
+            var rangeᴛ2 = new golib.RangeFuncState();
+            var xʗ1 = x;
+            var xxʗ2 = xxʗ1;
+            var yyʗ2 = yyʗ1;
+            var zz1ʗ2 = zz1ʗ1;
+            var zz2ʗ2 = zz2ʗ1;
+            seqᴛ2([GoFunc("testVV2-range2")] (slice<global::go.math.big_package.Word> y) => {
+                rangeᴛ2.Enter();
                 var wantZ1 = new slice<global::go.math.big_package.Word>(size);
                 var wantZ2 = new slice<global::go.math.big_package.Word>(size);
-                var (wantC1, wantC2) = @ref(wantZ1, wantZ2, x, y);
+                var (wantC1, wantC2) = @ref(wantZ1, wantZ2, xʗ1, y);
 
                 foreach (var (_, inplace) in range(slice<bool>([false, true]))) {
                     @string nameΔ1 = name;
                     if (inplace) {
                         nameΔ1 = "in-place "u8 + nameΔ1;
                     }
-                    setSlice(xx, 1, x);
-                    setSlice(yy, 2, y);
-                    var zz1Δ1 = zz1;
-                    var zz2Δ1 = zz2;
+                    setSlice(xxʗ2, 1, xʗ1);
+                    setSlice(yyʗ2, 2, y);
+                    var zz1Δ1 = zz1ʗ2;
+                    var zz2Δ1 = zz2ʗ2;
                     if (inplace) {
-                        zz1Δ1 = xx;
-                        zz2Δ1 = yy;
+                        zz1Δ1 = xxʗ2;
+                        zz2Δ1 = yyʗ2;
                     } else {
                         foreach (var i in range(len(zz1Δ1))) {
                             zz1Δ1[i] = 0x9876;
@@ -167,13 +203,13 @@ internal static void testVV2(ж<testing.T> t, @string name, Func<slice<global::g
                     }
                     setSlice(zz1Δ1, 3, default);
                     setSlice(zz2Δ1, 4, default);
-                    var (c1, c2) = fn(zz1Δ1.slice(1, 1 + size), zz2Δ1.slice(1, 1 + size), xx.slice(1, 1 + size), yy.slice(1, 1 + size));
+                    var (c1, c2) = fn(zz1Δ1.slice(1, 1 + size), zz2Δ1.slice(1, 1 + size), xxʗ2.slice(1, 1 + size), yyʗ2.slice(1, 1 + size));
                     if (!slices.Equal<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word>(zz1Δ1.slice(1, 1 + size), wantZ1) || !slices.Equal<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word>(zz2Δ1.slice(1, 1 + size), wantZ2) || c1 != wantC1 || c2 != wantC2) {
-                        t.Errorf("%s(%#x, %#x) = %#x, %#x, %#x, %#x, want %#x, %#x, %#x, %#x", nameΔ1, x, y, zz1Δ1.slice(1, 1 + size), zz2Δ1.slice(1, 1 + size), c1, c2, wantZ1, wantZ2, wantC1, wantC2);
+                        t.Errorf("%s(%#x, %#x) = %#x, %#x, %#x, %#x, want %#x, %#x, %#x, %#x", nameΔ1, xʗ1, y, zz1Δ1.slice(1, 1 + size), zz2Δ1.slice(1, 1 + size), c1, c2, wantZ1, wantZ2, wantC1, wantC2);
                     }
                     if (!inplace) {
-                        checkSlice(t, nameΔ1, "x", xx, 1, x);
-                        checkSlice(t, nameΔ1, "y", yy, 2, y);
+                        checkSlice(t, nameΔ1, "x", xxʗ2, 1, xʗ1);
+                        checkSlice(t, nameΔ1, "y", yyʗ2, 2, y);
                     }
                     checkSlice(t, nameΔ1, "z1", zz1Δ1, 3, default);
                     checkSlice(t, nameΔ1, "z2", zz2Δ1, 4, default);
@@ -181,8 +217,12 @@ internal static void testVV2(ж<testing.T> t, @string name, Func<slice<global::g
                         t.FailNow();
                     }
                 }
-            }
-        }
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -200,33 +240,40 @@ internal static void testVW(ж<testing.T> t, @string name, Func<slice<global::go
         if (size > 10) {
             words = default; // random
         }
-        foreach (var x in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
-            foreach (var (_, w) in range(ws)) {
+        // for x := range nats(words, size)
+        var seqᴛ1 = nats(words, size);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var wsʗ1 = ws;
+        var xxʗ1 = xx;
+        var zzʗ1 = zz;
+        seqᴛ1([GoFunc("testVW-range1")] (slice<global::go.math.big_package.Word> x) => {
+            rangeᴛ1.Enter();
+            foreach (var (_, w) in range(wsʗ1)) {
                 var wantZ = new slice<global::go.math.big_package.Word>(size);
                 global::go.math.big_package.Word wantC = @ref(wantZ, x, w);
 
-                copy(xx[1..], x);
+                copy(xxʗ1[1..], x);
                 foreach (var (_, inplace) in range(slice<bool>([false, true]))) {
                     @string nameΔ1 = name;
                     if (inplace) {
                         nameΔ1 = "in-place "u8 + nameΔ1;
                     }
-                    setSlice(xx, 1, x);
-                    var zzΔ1 = zz;
+                    setSlice(xxʗ1, 1, x);
+                    var zzΔ1 = zzʗ1;
                     if (inplace) {
-                        zzΔ1 = xx;
+                        zzΔ1 = xxʗ1;
                     } else {
                         foreach (var i in range(len(zzΔ1))) {
                             zzΔ1[i] = 0x9876;
                         }
                     }
                     setSlice(zzΔ1, 2, default);
-                    global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xx.slice(1, 1 + size), w);
+                    global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xxʗ1.slice(1, 1 + size), w);
                     if (!slices.Equal<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word>(zzΔ1.slice(1, 1 + size), wantZ) || c != wantC) {
                         t.Errorf("%s(%#x, %#x) = %#x, %#x, want %#x, %#x", nameΔ1, x, w, zzΔ1.slice(1, 1 + size), c, wantZ, wantC);
                     }
                     if (!inplace) {
-                        checkSlice(t, nameΔ1, "x", xx, 1, x);
+                        checkSlice(t, nameΔ1, "x", xxʗ1, 1, x);
                     }
                     checkSlice(t, nameΔ1, "z", zzΔ1, 2, default);
                     if (t.Failed()) {
@@ -234,7 +281,9 @@ internal static void testVW(ж<testing.T> t, @string name, Func<slice<global::go
                     }
                 }
             }
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -244,8 +293,8 @@ internal static void testVU(ж<testing.T> t, @string name, Func<slice<global::go
         wys[i] = (global::go.math.big_package.Word)y;
     }
     testVW(t, name,
-        (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, global::go.math.big_package.Word y) => fn(z, x, (nuint)y),
-        (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, global::go.math.big_package.Word y) => @ref(z, x, (nuint)y),
+        [GoFunc("testVU.func1")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, global::go.math.big_package.Word y) => fn(z, x, (nuint)y),
+        [GoFunc("testVU.func2")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, global::go.math.big_package.Word y) => @ref(z, x, (nuint)y),
         wys);
 }
 
@@ -263,34 +312,41 @@ internal static void testVWW(ж<testing.T> t, @string name, Func<slice<global::g
         if (size > 10) {
             words = default; // random
         }
-        foreach (var x in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
-            foreach (var (_, y) in range(ys)) {
-                foreach (var (_, r) in range(ys)) {
+        // for x := range nats(words, size)
+        var seqᴛ1 = nats(words, size);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var xxʗ1 = xx;
+        var ysʗ1 = ys;
+        var zzʗ1 = zz;
+        seqᴛ1([GoFunc("testVWW-range1")] (slice<global::go.math.big_package.Word> x) => {
+            rangeᴛ1.Enter();
+            foreach (var (_, y) in range(ysʗ1)) {
+                foreach (var (_, r) in range(ysʗ1)) {
                     var wantZ = new slice<global::go.math.big_package.Word>(size);
                     global::go.math.big_package.Word wantC = @ref(wantZ, x, y, r);
 
-                    copy(xx[1..], x);
+                    copy(xxʗ1[1..], x);
                     foreach (var (_, inplace) in range(slice<bool>([false, true]))) {
                         @string nameΔ1 = name;
                         if (inplace) {
                             nameΔ1 = "in-place "u8 + nameΔ1;
                         }
-                        setSlice(xx, 1, x);
-                        var zzΔ1 = zz;
+                        setSlice(xxʗ1, 1, x);
+                        var zzΔ1 = zzʗ1;
                         if (inplace) {
-                            zzΔ1 = xx;
+                            zzΔ1 = xxʗ1;
                         } else {
                             foreach (var i in range(len(zzΔ1))) {
                                 zzΔ1[i] = 0x9876;
                             }
                         }
                         setSlice(zzΔ1, 2, default);
-                        global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xx.slice(1, 1 + size), y, r);
+                        global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xxʗ1.slice(1, 1 + size), y, r);
                         if (!slices.Equal<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word>(zzΔ1.slice(1, 1 + size), wantZ) || c != wantC) {
                             t.Errorf("%s(%#x, %#x, %#x) = %#x, %#x, want %#x, %#x", nameΔ1, x, y, r, zzΔ1.slice(1, 1 + size), c, wantZ, wantC);
                         }
                         if (!inplace) {
-                            checkSlice(t, nameΔ1, "x", xx, 1, x);
+                            checkSlice(t, nameΔ1, "x", xxʗ1, 1, x);
                         }
                         checkSlice(t, nameΔ1, "z", zzΔ1, 2, default);
                         if (t.Failed()) {
@@ -299,7 +355,9 @@ internal static void testVWW(ж<testing.T> t, @string name, Func<slice<global::g
                     }
                 }
             }
-        }
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -308,51 +366,72 @@ internal static void testVVU(ж<testing.T> t, @string name, Func<slice<global::g
         var xx = new slice<global::go.math.big_package.Word>(1 + size + 1);
         var yy = new slice<global::go.math.big_package.Word>(1 + size + 1);
         var zz = new slice<global::go.math.big_package.Word>(1 + size + 1);
-        var words = words4;
+        ref var words = ref heap<slice<global::go.math.big_package.Word>>(words4, out var Ꮡwords);
         if (size > 5) {
             words = words2;
         }
         if (size > 10) {
             words = default; // random
         }
-        foreach (var x in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
-            foreach (var y in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
-                foreach (var (_, s) in range(shifts)) {
+        // for x := range nats(words, size)
+        var seqᴛ1 = nats(words, size);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var shiftsʗ1 = shifts;
+        var xxʗ1 = xx;
+        var yyʗ1 = yy;
+        var zzʗ1 = zz;
+        seqᴛ1([GoFunc("testVVU-range1")] (slice<global::go.math.big_package.Word> x) => {
+            rangeᴛ1.Enter();
+            // for y := range nats(words, size)
+            var seqᴛ2 = nats(Ꮡwords.ValueSlot, size);
+            var rangeᴛ2 = new golib.RangeFuncState();
+            var shiftsʗ2 = shiftsʗ1;
+            var xʗ1 = x;
+            var xxʗ2 = xxʗ1;
+            var yyʗ2 = yyʗ1;
+            var zzʗ2 = zzʗ1;
+            seqᴛ2([GoFunc("testVVU-range2")] (slice<global::go.math.big_package.Word> y) => {
+                rangeᴛ2.Enter();
+                foreach (var (_, s) in range(shiftsʗ2)) {
                     var wantZ = new slice<global::go.math.big_package.Word>(size);
-                    global::go.math.big_package.Word wantC = @ref(wantZ, x, y, s);
+                    global::go.math.big_package.Word wantC = @ref(wantZ, xʗ1, y, s);
 
                     foreach (var (_, inplace) in range(slice<bool>([false, true]))) {
                         @string nameΔ1 = name;
                         if (inplace) {
                             nameΔ1 = "in-place "u8 + nameΔ1;
                         }
-                        setSlice(xx, 1, x);
-                        setSlice(yy, 2, y);
-                        var zzΔ1 = zz;
+                        setSlice(xxʗ2, 1, xʗ1);
+                        setSlice(yyʗ2, 2, y);
+                        var zzΔ1 = zzʗ2;
                         if (inplace) {
-                            zzΔ1 = xx;
+                            zzΔ1 = xxʗ2;
                         } else {
                             foreach (var i in range(len(zzΔ1))) {
                                 zzΔ1[i] = 0x9876;
                             }
                         }
                         setSlice(zzΔ1, 3, default);
-                        global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xx.slice(1, 1 + size), yy.slice(1, 1 + size), s);
+                        global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xxʗ2.slice(1, 1 + size), yyʗ2.slice(1, 1 + size), s);
                         if (!slices.Equal<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word>(zzΔ1.slice(1, 1 + size), wantZ) || c != wantC) {
-                            t.Errorf("%s(%#x, %#x, %#x) = %#x, %#x, want %#x, %#x", nameΔ1, x, y, s, zzΔ1.slice(1, 1 + size), c, wantZ, wantC);
+                            t.Errorf("%s(%#x, %#x, %#x) = %#x, %#x, want %#x, %#x", nameΔ1, xʗ1, y, s, zzΔ1.slice(1, 1 + size), c, wantZ, wantC);
                         }
                         if (!inplace) {
-                            checkSlice(t, nameΔ1, "x", xx, 1, x);
+                            checkSlice(t, nameΔ1, "x", xxʗ2, 1, xʗ1);
                         }
-                        checkSlice(t, nameΔ1, "y", yy, 2, y);
+                        checkSlice(t, nameΔ1, "y", yyʗ2, 2, y);
                         checkSlice(t, nameΔ1, "z", zzΔ1, 3, default);
                         if (t.Failed()) {
                             t.FailNow();
                         }
                     }
                 }
-            }
-        }
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -361,44 +440,63 @@ internal static void testVVWW(ж<testing.T> t, @string name, Func<slice<global::
         var zz = new slice<global::go.math.big_package.Word>(1 + size + 1);
         var xx = new slice<global::go.math.big_package.Word>(1 + size + 1);
         var yy = new slice<global::go.math.big_package.Word>(1 + size + 1);
-        var words = words4;
+        ref var words = ref heap<slice<global::go.math.big_package.Word>>(words4, out var Ꮡwords);
         if (size > 3) {
             words = words2;
         }
         if (size > 7) {
             words = default; // random
         }
-        foreach (var x in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
-            foreach (var y in range<slice<global::go.math.big_package.Word>>(nats(words, size).Invoke)) {
-                foreach (var (_, m) in range(ms)) {
-                    foreach (var (_, a) in range(@as)) {
+        // for x := range nats(words, size)
+        var seqᴛ1 = nats(words, size);
+        var rangeᴛ1 = new golib.RangeFuncState();
+        var asʗ1 = @as;
+        var msʗ1 = ms;
+        var xxʗ1 = xx;
+        var yyʗ1 = yy;
+        var zzʗ1 = zz;
+        seqᴛ1([GoFunc("testVVWW-range1")] (slice<global::go.math.big_package.Word> x) => {
+            rangeᴛ1.Enter();
+            // for y := range nats(words, size)
+            var seqᴛ2 = nats(Ꮡwords.ValueSlot, size);
+            var rangeᴛ2 = new golib.RangeFuncState();
+            var asʗ2 = asʗ1;
+            var msʗ2 = msʗ1;
+            var xʗ1 = x;
+            var xxʗ2 = xxʗ1;
+            var yyʗ2 = yyʗ1;
+            var zzʗ2 = zzʗ1;
+            seqᴛ2([GoFunc("testVVWW-range2")] (slice<global::go.math.big_package.Word> y) => {
+                rangeᴛ2.Enter();
+                foreach (var (_, m) in range(msʗ2)) {
+                    foreach (var (_, a) in range(asʗ2)) {
                         var wantZ = new slice<global::go.math.big_package.Word>(size);
-                        global::go.math.big_package.Word wantC = @ref(wantZ, x, y, m, a);
+                        global::go.math.big_package.Word wantC = @ref(wantZ, xʗ1, y, m, a);
 
                         foreach (var (_, inplace) in range(slice<bool>([false, true]))) {
                             @string nameΔ1 = name;
                             if (inplace) {
                                 nameΔ1 = "in-place "u8 + nameΔ1;
                             }
-                            setSlice(xx, 1, x);
-                            setSlice(yy, 2, y);
-                            var zzΔ1 = zz;
+                            setSlice(xxʗ2, 1, xʗ1);
+                            setSlice(yyʗ2, 2, y);
+                            var zzΔ1 = zzʗ2;
                             if (inplace) {
-                                zzΔ1 = xx;
+                                zzΔ1 = xxʗ2;
                             } else {
                                 foreach (var i in range(len(zzΔ1))) {
                                     zzΔ1[i] = 0x9876;
                                 }
                             }
                             setSlice(zzΔ1, 3, default);
-                            global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xx.slice(1, 1 + size), yy.slice(1, 1 + size), m, a);
+                            global::go.math.big_package.Word c = fn(zzΔ1.slice(1, 1 + size), xxʗ2.slice(1, 1 + size), yyʗ2.slice(1, 1 + size), m, a);
                             if (!slices.Equal<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word>(zzΔ1.slice(1, 1 + size), wantZ) || c != wantC) {
-                                t.Errorf("%s(%#x, %#x, %#x, %#x) = %#x, %#x, want %#x, %#x", nameΔ1, x, y, m, a, zzΔ1.slice(1, 1 + size), c, wantZ, wantC);
+                                t.Errorf("%s(%#x, %#x, %#x, %#x) = %#x, %#x, want %#x, %#x", nameΔ1, xʗ1, y, m, a, zzΔ1.slice(1, 1 + size), c, wantZ, wantC);
                             }
                             if (!inplace) {
-                                checkSlice(t, nameΔ1, "x", xx, 1, x);
+                                checkSlice(t, nameΔ1, "x", xxʗ2, 1, xʗ1);
                             }
-                            checkSlice(t, nameΔ1, "y", yy, 2, y);
+                            checkSlice(t, nameΔ1, "y", yyʗ2, 2, y);
                             checkSlice(t, nameΔ1, "z", zzΔ1, 3, default);
                             if (t.Failed()) {
                                 t.FailNow();
@@ -406,8 +504,12 @@ internal static void testVVWW(ж<testing.T> t, @string name, Func<slice<global::
                         }
                     }
                 }
-            }
-        }
+                return rangeᴛ2.Continue();
+            });
+            rangeᴛ2.Exit();
+            return rangeᴛ1.Continue();
+        });
+        rangeᴛ1.Exit();
     }
 }
 
@@ -444,7 +546,7 @@ internal static void checkSlice(ж<testing.T> t, @string name, @string val, slic
 //   - ten random values
 internal static iter.Seq<slice<global::go.math.big_package.Word>> nats(slice<global::go.math.big_package.Word> words, nint size) {
     var wordsʗ1 = words;
-    return (Func<slice<global::go.math.big_package.Word>, bool> yield) => {
+    return [GoFunc("nats.func1")] (Func<slice<global::go.math.big_package.Word>, bool> yield) => {
         if (size == 0) {
             yield(default);
             return;
@@ -471,7 +573,7 @@ internal static iter.Seq<slice<global::go.math.big_package.Word>> nats(slice<glo
         ref var generate = ref heap<Func<nint, bool>>(out var Ꮡgenerate);
         var wʗ1 = w;
         var wordsʗ2 = wordsʗ1;
-        Ꮡgenerate.ValueSlot = (nint i) => {
+        Ꮡgenerate.ValueSlot = [GoFunc("nats.func1.1")] (nint i) => {
             if (i >= len(wʗ1)) {
                 return yield(wʗ1);
             }
@@ -491,7 +593,8 @@ internal static iter.Seq<slice<global::go.math.big_package.Word>> nats(slice<glo
         // ten random values
         foreach (var _ᴛ1 in range(10)) {
             foreach (var i in range(len(w))) {
-                w[i] = (global::go.math.big_package.Word)rnd.Uint();
+                var evalᴛ1 = rnd.Uint();
+                w[i] = (global::go.math.big_package.Word)evalᴛ1;
             }
             if (!yield(w)) {
                 return;
@@ -609,26 +712,21 @@ public static void TestShiftOverlap(ж<testing.T> t) {
     }
 }
 
-public static void TestIssue31084(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var stk = getStack();
-        var stkʗ1 = stk;
-        defer(stkʗ1.free, ref ᒐ);
+public static void TestIssue31084(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var stk = getStack();
+    var stkʗ1 = stk;
+    defer(stkʗ1.free, ref ᒐ);
 
-        // compute 10^n via 5^n << n.
-        UntypedInt n = 165;
-        var p = ((global::go.math.big_package.nat)default).expNN(stk, new nat(new global::go.math.big_package.Word[]{5}.slice()), new nat(new global::go.math.big_package.Word[]{n}.slice()), default, false);
-        p = p.lsh(p, n);
-        @string got = (@string)p.utoa(10);
-        @string want = "1"u8 + strings.Repeat("0", n);
-        if (got != want) {
-            t.Errorf("lsh(%v, %v)\n\tgot  %s\n\twant %s", p, (nint)(n), got, want);
-        }
+    // compute 10^n via 5^n << n.
+    UntypedInt n = 165;
+    var p = ((global::go.math.big_package.nat)default).expNN(stk, new nat(new global::go.math.big_package.Word[]{5}.slice()), new nat(new global::go.math.big_package.Word[]{n}.slice()), default, false);
+    p = p.lsh(p, n);
+    @string got = (@string)p.utoa(10);
+    @string want = "1"u8 + strings.Repeat("0", n);
+    if (got != want) {
+        t.Errorf("lsh(%v, %v)\n\tgot  %s\n\twant %s", p, (nint)(n), got, want);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static ref readonly @string issue42838Value => ref issue42838Valueᵇ;
 private static readonly @string issue42838Valueᵇ = "159309191113245227702888039776771180559110455519261878607388585338616290151305816094308987472018268594098344692611135542392730712890625"u8;
@@ -644,7 +742,7 @@ public static void TestIssue42838(ж<testing.T> t) {
     }
 }
 
-// type funVWW is a methodless func type — rendered inline as its base delegate
+internal delegate global::go.math.big_package.Word /*c*/ funVWW(slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, global::go.math.big_package.Word y, global::go.math.big_package.Word r);
 internal partial struct argVWW {
     internal global::go.math.big_package.nat z, x;
     internal global::go.math.big_package.Word y, r;
@@ -677,7 +775,7 @@ internal static slice<argVWW> prodVWW = [
     new(new nat(new global::go.math.big_package.Word[]{unchecked((nuint)(18446744073709551552UL)), _M, _M, _M}.slice()), new nat(new global::go.math.big_package.Word[]{_M, _M, _M, _M}.slice()), (global::go.math.big_package.Word)((nuint)1 << 7), (global::go.math.big_package.Word)((nuint)1 << 6), (nuint)(/* _M >> (_W - 7) */ 127UL))
 ];
 
-internal static void testFunVWW(ж<testing.T> t, @string msg, Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word, global::go.math.big_package.Word> f, argVWW a) {
+internal static void testFunVWW(ж<testing.T> t, @string msg, funVWW f, argVWW a) {
     var z = new global::go.math.big_package.nat(len(a.z));
     global::go.math.big_package.Word c = f(z, a.x, a.y, a.r);
     foreach (var (i, zi) in range<global::go.math.big_package.Word>(z)) {
@@ -691,7 +789,7 @@ internal static void testFunVWW(ж<testing.T> t, @string msg, Func<slice<global:
     }
 }
 
-// type funWVW is a methodless func type — rendered inline as its base delegate
+internal delegate global::go.math.big_package.Word /*r*/ funWVW(slice<global::go.math.big_package.Word> z, global::go.math.big_package.Word xn, slice<global::go.math.big_package.Word> x, global::go.math.big_package.Word y);
 // TODO(gri) mulAddVWW and divWVW are symmetric operations but
 // their signature is not symmetric. Try to unify.
 internal partial struct argWVW {
@@ -702,7 +800,7 @@ internal partial struct argWVW {
     internal global::go.math.big_package.Word r;
 }
 
-internal static void testFunWVW(ж<testing.T> t, @string msg, Func<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word> f, argWVW a) {
+internal static void testFunWVW(ж<testing.T> t, @string msg, funWVW f, argWVW a) {
     var z = new global::go.math.big_package.nat(len(a.z));
     global::go.math.big_package.Word r = f(z, a.xn, a.x, a.y);
     if (!slices.Equal<global::go.math.big_package.nat, global::go.math.big_package.Word>(z, a.z) || r != a.r) {
@@ -721,12 +819,12 @@ private static readonly @string divWVWˢᵇ = "divWVW"u8;
 public static void TestFunVWW(ж<testing.T> t) {
     foreach (var (_, a) in range(prodVWW)) {
         var arg = a;
-        testFunVWW(t, mulAddVWWGˢ, new Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word, global::go.math.big_package.Word>(mulAddVWW_g), arg);
-        testFunVWW(t, mulAddVWWˢ, new Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word, global::go.math.big_package.Word>(mulAddVWW), arg);
+        testFunVWW(t, mulAddVWWGˢ, new funVWW(mulAddVWW_g), arg);
+        testFunVWW(t, mulAddVWWˢ, new funVWW(mulAddVWW), arg);
 
         if (a.y != 0 && a.r < a.y) {
             var argΔ1 = new argWVW(a.x, a.c, a.z, a.y, a.r);
-            testFunWVW(t, divWVWˢ, new Func<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word>(divWVW), argΔ1);
+            testFunWVW(t, divWVWˢ, new funWVW(divWVW), argΔ1);
         }
     }
 }
@@ -813,7 +911,7 @@ internal static slice<nint> benchSizes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 32,
 // A benchFunc is a function to be benchmarked.
 // It takes one output buffer and two input buffers,
 // but it does not have to use any of them.
-// type benchFunc is a methodless func type — rendered inline as its base delegate
+internal delegate void benchFunc(slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y);
 
 // bench runs benchmarks of fn for a variety of word sizes.
 // It adds the given suffix (for example "/impl=go") to the benchmark names it creates,
@@ -821,7 +919,7 @@ internal static slice<nint> benchSizes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 32,
 // all benchmarks with a specific word size
 // (go test -run=NONE '-bench=V/words=100$')
 // even if different benchmarks have different numbers of other parameters.
-internal static void bench(ж<testing.B> b, @string suffix, Action<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>> fn) {
+internal static void bench(ж<testing.B> b, @string suffix, benchFunc fn) {
     foreach (var (_, n) in range(benchSizes)) {
         if (isRaceBuilder && n > 1000) {
             continue;
@@ -829,7 +927,7 @@ internal static void bench(ж<testing.B> b, @string suffix, Action<slice<global:
         ref var z = ref heap<slice<global::go.math.big_package.Word>>(out var Ꮡz);
         ref var x = ref heap<slice<global::go.math.big_package.Word>>(out var Ꮡx);
         ref var y = ref heap<slice<global::go.math.big_package.Word>>(out var Ꮡy);
-        b.Run(fmt.Sprintf("words=%d%s"u8, n, suffix), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("words=%d%s"u8, n, suffix), [GoFunc("bench.func1")] (ж<testing.B> bΔ1) => {
             if (Ꮡz.ValueSlot == nil) {
                 Ꮡz.ValueSlot = new slice<global::go.math.big_package.Word>(n);
                 Ꮡx.ValueSlot = rndV(n);
@@ -869,16 +967,7 @@ internal static global::go.math.big_package.Word copyVV(slice<global::go.math.bi
 public static void BenchmarkArithVV(ж<testing.B> b) { bench(b, ""u8, benchVV(arithVV)); }
 
 internal static global::go.math.big_package.Word arithVV(slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) {
-    global::go.math.big_package.Word a = default;
-    global::go.math.big_package.Word b = default;
-    global::go.math.big_package.Word c = default;
-    global::go.math.big_package.Word d = default;
-    global::go.math.big_package.Word e = default;
-    global::go.math.big_package.Word f = default;
-    global::go.math.big_package.Word g = default;
-    global::go.math.big_package.Word h = default;
-    global::go.math.big_package.Word i = default;
-    global::go.math.big_package.Word j = default;
+    global::go.math.big_package.Word a = default, b = default, c = default, d = default, e = default, f = default, g = default, h = default, i = default, j = default;
     if (len(z) >= 8) {
         (a, b, c, d, e, f, g, h, i, j) = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
     }
@@ -923,8 +1012,8 @@ public static void BenchmarkSubVV(ж<testing.B> b) {
     bench(b, implGoˢ, benchVV(subVV_g));
 }
 
-internal static Action<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>> benchVV(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word> fn) {
-    return (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
+internal static benchFunc benchVV(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word> fn) {
+    return [GoFunc("benchVV.func1")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
         fn(z, x, y);
     };
 }
@@ -949,14 +1038,14 @@ public static void BenchmarkSubVW(ж<testing.B> b) {
     bench(b, dataShortcutˢ, benchShortVW(subVW, 123));
 }
 
-internal static Action<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>> benchVW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w) {
-    return (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
+internal static benchFunc benchVW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w) {
+    return [GoFunc("benchVW.func1")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
         fn(z, x, w);
     };
 }
 
-internal static Action<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>> benchCarryVW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word xi, global::go.math.big_package.Word w) {
-    return (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
+internal static benchFunc benchCarryVW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word xi, global::go.math.big_package.Word w) {
+    return [GoFunc("benchCarryVW.func1")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
         // Fill x with xi the first time we are called with a given x.
         // Otherwise x is random, so checking the first two elements is good enough.
         // Assume this is the warmup, so we don't need to worry about it taking longer.
@@ -969,9 +1058,9 @@ internal static Action<slice<global::go.math.big_package.Word>, slice<global::go
     };
 }
 
-internal static Action<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>> benchShortVW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w) {
+internal static benchFunc benchShortVW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w) {
     // Note: calling fn with x not z, to benchmark in-place overwriting.
-    return (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
+    return [GoFunc("benchShortVW.func1")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
         fn(x, x, w);
     };
 }
@@ -986,8 +1075,8 @@ public static void BenchmarkRshVU(ж<testing.B> b) {
     bench(b, implGoˢ, benchVU(rshVU_g, 3));
 }
 
-internal static Action<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>> benchVU(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, nuint, global::go.math.big_package.Word> fn, nuint s) {
-    return (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
+internal static benchFunc benchVU(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, nuint, global::go.math.big_package.Word> fn, nuint s) {
+    return [GoFunc("benchVU.func1")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
         fn(z, x, s);
     };
 }
@@ -997,8 +1086,8 @@ public static void BenchmarkMulAddVWW(ж<testing.B> b) {
     bench(b, implGoˢ, benchVWW(mulAddVWW_g, 42, 100));
 }
 
-internal static Action<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>> benchVWW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w1, global::go.math.big_package.Word w2) {
-    return (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
+internal static benchFunc benchVWW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w1, global::go.math.big_package.Word w2) {
+    return [GoFunc("benchVWW.func1")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
         fn(z, x, w1, w2);
     };
 }
@@ -1008,8 +1097,8 @@ public static void BenchmarkAddMulVVWW(ж<testing.B> b) {
     bench(b, implGoˢ, benchVVWW(addMulVVWW_g, 42, 100));
 }
 
-internal static Action<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>> benchVVWW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w1, global::go.math.big_package.Word w2) {
-    return (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
+internal static benchFunc benchVVWW(Func<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w1, global::go.math.big_package.Word w2) {
+    return [GoFunc("benchVVWW.func1")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
         fn(z, x, y, w1, w2);
     };
 }
@@ -1018,8 +1107,8 @@ public static void BenchmarkDivWVW(ж<testing.B> b) {
     bench(b, ""u8, benchWVW(divWVW, 100, 200));
 }
 
-internal static Action<slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>, slice<global::go.math.big_package.Word>> benchWVW(Func<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w1, global::go.math.big_package.Word w2) {
-    return (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
+internal static benchFunc benchWVW(Func<slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, slice<global::go.math.big_package.Word>, global::go.math.big_package.Word, global::go.math.big_package.Word> fn, global::go.math.big_package.Word w1, global::go.math.big_package.Word w2) {
+    return [GoFunc("benchWVW.func1")] (slice<global::go.math.big_package.Word> z, slice<global::go.math.big_package.Word> x, slice<global::go.math.big_package.Word> y) => {
         fn(z, w1, x, w2);
     };
 }

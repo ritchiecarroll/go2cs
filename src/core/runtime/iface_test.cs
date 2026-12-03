@@ -6,7 +6,6 @@ namespace go;
 using Δruntime = runtime_package;
 using testing = testing_package;
 using static global::go.runtime_internal_test_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
@@ -23,22 +22,12 @@ partial struct TS /*num:uint16*/;
 partial struct TM /*num:uintptr*/;
 partial struct TL /*[2]uintptr*/;
 
-} partial class runtime_testᴛTS {
-
-public static void Method1(this TS _) { }
-public static void Method2(this TS _) { }
-
-} partial class runtime_testᴛTM {
-
-public static void Method1(this TM _) { }
-public static void Method2(this TM _) { }
-
-} partial class runtime_testᴛTL {
-
-public static void Method1(this TL _) { }
-public static void Method2(this TL _) { }
-
-} partial class runtime_test_package {
+internal static void Method1⁔(/*this*/ TS _) { }
+internal static void Method2⁔(/*this*/ TS _) { }
+internal static void Method1⁔(/*this*/ TM _) { }
+internal static void Method2⁔(/*this*/ TM _) { }
+internal static void Method1⁔(/*this*/ TL _) { }
+internal static void Method2⁔(/*this*/ TL _) { }
 
 partial struct T8 /*num:uint8*/;
 partial struct T16 /*num:uint16*/;
@@ -47,31 +36,12 @@ partial struct T64 /*num:uint64*/;
 partial struct Tstr /*@string*/;
 partial struct Tslice /*[]byte*/;
 
-} partial class runtime_testᴛT8 {
-
-public static void Method1(this T8 _) { }
-
-} partial class runtime_testᴛT16 {
-
-public static void Method1(this T16 _) { }
-
-} partial class runtime_testᴛT32 {
-
-public static void Method1(this T32 _) { }
-
-} partial class runtime_testᴛT64 {
-
-public static void Method1(this T64 _) { }
-
-} partial class runtime_testᴛTstr {
-
-public static void Method1(this Tstr _) { }
-
-} partial class runtime_testᴛTslice {
-
-public static void Method1(this Tslice _) { }
-
-} partial class runtime_test_package {
+internal static void Method1⁔(/*this*/ T8 _) { }
+internal static void Method1⁔(/*this*/ T16 _) { }
+internal static void Method1⁔(/*this*/ T32 _) { }
+internal static void Method1⁔(/*this*/ T64 _) { }
+internal static void Method1⁔(/*this*/ Tstr _) { }
+internal static void Method1⁔(/*this*/ Tslice _) { }
 
 internal static any e;
 internal static any e_;
@@ -91,7 +61,7 @@ public static void TestCmpIfaceConcreteAlloc(ж<testing.T> t) {
         t.Skip(skippingOnNonGcCompilerˢ);
     }
 
-    var n = testing.AllocsPerRun(100, () => {
+    var n = testing.AllocsPerRun(100, [GoFunc("TestCmpIfaceConcreteAlloc.func1")] () => {
         _ = AreEqual(e, ts);
         _ = AreEqual(i1, ts);
         _ = AreEqual(e, (nint)1);
@@ -141,12 +111,12 @@ internal static ref readonly @string uint8ˢ => ref uint8ˢᵇ;
 private static readonly @string uint8ˢᵇ = "uint8"u8;
 
 public static void BenchmarkConvT2EByteSized(ж<testing.B> b) {
-    b.Run(boolˢ, (ж<testing.B> bΔ1) => {
+    b.Run(boolˢ, [GoFunc("BenchmarkConvT2EByteSized.func1")] (ж<testing.B> bΔ1) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             e = yes;
         }
     });
-    b.Run(uint8ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(uint8ˢ, [GoFunc("BenchmarkConvT2EByteSized.func2")] (ж<testing.B> bΔ2) => {
         for (nint i = 0; i < (~bΔ2).N; i++) {
             e = eight8;
         }
@@ -347,7 +317,7 @@ public static void TestNonEscapingConvT2E(ж<testing.T> t) {
     }
 
     var mʗ1 = m;
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestNonEscapingConvT2E.func1")] () => {
         if (mʗ1[(nint)0]) {
             t.Fatalf("0 is present in the map");
         }
@@ -368,7 +338,7 @@ public static void TestNonEscapingConvT2I(ж<testing.T> t) {
     }
 
     var mʗ1 = m;
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestNonEscapingConvT2I.func1")] () => {
         if (mʗ1[((TM)0)]) {
             t.Fatalf("0 is present in the map");
         }
@@ -387,57 +357,57 @@ internal partial struct TestZeroConvT2x_tests /*dyn*/ {
 }
 
 public static void TestZeroConvT2x(ж<testing.T> t) {
-    var tests = slice<TestZeroConvT2x_tests>([
-        new(name: "E8", fn: () => {
+    var tests = new TestZeroConvT2x_tests[]{
+        new(name: "E8", fn: [GoFunc("TestZeroConvT2x.func1")] () => {
             e = eight8;
         }), // any byte-sized value does not allocate
-        new(name: "E16", fn: () => {
+        new(name: "E16", fn: [GoFunc("TestZeroConvT2x.func2")] () => {
             e = zero16;
         }), // zero values do not allocate
-        new(name: "E32", fn: () => {
+        new(name: "E32", fn: [GoFunc("TestZeroConvT2x.func3")] () => {
             e = zero32;
         }),
-        new(name: "E64", fn: () => {
+        new(name: "E64", fn: [GoFunc("TestZeroConvT2x.func4")] () => {
             e = zero64;
         }),
-        new(name: "Estr", fn: () => {
+        new(name: "Estr", fn: [GoFunc("TestZeroConvT2x.func5")] () => {
             e = zerostr;
         }),
-        new(name: "Eslice", fn: () => {
+        new(name: "Eslice", fn: [GoFunc("TestZeroConvT2x.func6")] () => {
             e = zeroslice;
         }),
-        new(name: "Econstflt", fn: () => {
+        new(name: "Econstflt", fn: [GoFunc("TestZeroConvT2x.func7")] () => {
             e = 99.0D;
         }), // constants do not allocate
-        new(name: "Econststr", fn: () => {
+        new(name: "Econststr", fn: [GoFunc("TestZeroConvT2x.func8")] () => {
             e = changeˢ;
         }),
-        new(name: "I8", fn: () => {
+        new(name: "I8", fn: [GoFunc("TestZeroConvT2x.func9")] () => {
             i1 = eight8I;
         }),
-        new(name: "I16", fn: () => {
+        new(name: "I16", fn: [GoFunc("TestZeroConvT2x.func10")] () => {
             i1 = zero16I;
         }),
-        new(name: "I32", fn: () => {
+        new(name: "I32", fn: [GoFunc("TestZeroConvT2x.func11")] () => {
             i1 = zero32I;
         }),
-        new(name: "I64", fn: () => {
+        new(name: "I64", fn: [GoFunc("TestZeroConvT2x.func12")] () => {
             i1 = zero64I;
         }),
-        new(name: "Istr", fn: () => {
+        new(name: "Istr", fn: [GoFunc("TestZeroConvT2x.func13")] () => {
             i1 = zerostrI;
         }),
-        new(name: "Islice", fn: () => {
+        new(name: "Islice", fn: [GoFunc("TestZeroConvT2x.func14")] () => {
             i1 = zerosliceI;
         })
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var test = ref heap(new TestZeroConvT2x_tests(), out var Ꮡtest);
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestZeroConvT2x.func15")] (ж<testing.T> tΔ1) => {
             var n = testing.AllocsPerRun(1000, testʗ1.fn);
             if (n != 0D) {
                 tΔ1.Errorf("want zero allocs, got %v", n);
@@ -493,84 +463,84 @@ internal static ref readonly @string largeintˢ => ref largeintˢᵇ;
 private static readonly @string largeintˢᵇ = "largeint"u8;
 
 public static void BenchmarkConvT2Ezero(ж<testing.B> b) {
-    b.Run(zeroˢ, (ж<testing.B> bΔ1) => {
-        bΔ1.Run("16", (ж<testing.B> bΔ2) => {
+    b.Run(zeroˢ, [GoFunc("BenchmarkConvT2Ezero.func1")] (ж<testing.B> bΔ1) => {
+        bΔ1.Run("16", [GoFunc("BenchmarkConvT2Ezero.func1.1")] (ж<testing.B> bΔ2) => {
             for (nint i = 0; i < (~bΔ2).N; i++) {
                 e = zero16;
             }
         });
-        bΔ1.Run("32", (ж<testing.B> bΔ3) => {
+        bΔ1.Run("32", [GoFunc("BenchmarkConvT2Ezero.func1.2")] (ж<testing.B> bΔ3) => {
             for (nint i = 0; i < (~bΔ3).N; i++) {
                 e = zero32;
             }
         });
-        bΔ1.Run("64", (ж<testing.B> bΔ4) => {
+        bΔ1.Run("64", [GoFunc("BenchmarkConvT2Ezero.func1.3")] (ж<testing.B> bΔ4) => {
             for (nint i = 0; i < (~bΔ4).N; i++) {
                 e = zero64;
             }
         });
-        bΔ1.Run(strˢ, (ж<testing.B> bΔ5) => {
+        bΔ1.Run(strˢ, [GoFunc("BenchmarkConvT2Ezero.func1.4")] (ж<testing.B> bΔ5) => {
             for (nint i = 0; i < (~bΔ5).N; i++) {
                 e = zerostr;
             }
         });
-        bΔ1.Run(sliceˢ, (ж<testing.B> bΔ6) => {
+        bΔ1.Run(sliceˢ, [GoFunc("BenchmarkConvT2Ezero.func1.5")] (ж<testing.B> bΔ6) => {
             for (nint i = 0; i < (~bΔ6).N; i++) {
                 e = zeroslice;
             }
         });
-        bΔ1.Run(bigˢ, (ж<testing.B> bΔ7) => {
+        bΔ1.Run(bigˢ, [GoFunc("BenchmarkConvT2Ezero.func1.6")] (ж<testing.B> bΔ7) => {
             for (nint i = 0; i < (~bΔ7).N; i++) {
                 e = zerobig.Clone();
             }
         });
     });
-    b.Run(nonzeroˢ, (ж<testing.B> bΔ8) => {
-        bΔ8.Run(strˢ, (ж<testing.B> bΔ9) => {
+    b.Run(nonzeroˢ, [GoFunc("BenchmarkConvT2Ezero.func2")] (ж<testing.B> bΔ8) => {
+        bΔ8.Run(strˢ, [GoFunc("BenchmarkConvT2Ezero.func2.1")] (ж<testing.B> bΔ9) => {
             for (nint i = 0; i < (~bΔ9).N; i++) {
                 e = nzstr;
             }
         });
-        bΔ8.Run(sliceˢ, (ж<testing.B> bΔ10) => {
+        bΔ8.Run(sliceˢ, [GoFunc("BenchmarkConvT2Ezero.func2.2")] (ж<testing.B> bΔ10) => {
             for (nint i = 0; i < (~bΔ10).N; i++) {
                 e = nzslice;
             }
         });
-        bΔ8.Run(bigˢ, (ж<testing.B> bΔ11) => {
+        bΔ8.Run(bigˢ, [GoFunc("BenchmarkConvT2Ezero.func2.3")] (ж<testing.B> bΔ11) => {
             for (nint i = 0; i < (~bΔ11).N; i++) {
                 e = nzbig.Clone();
             }
         });
     });
-    b.Run(smallintˢ, (ж<testing.B> bΔ12) => {
-        bΔ12.Run("16", (ж<testing.B> bΔ13) => {
+    b.Run(smallintˢ, [GoFunc("BenchmarkConvT2Ezero.func3")] (ж<testing.B> bΔ12) => {
+        bΔ12.Run("16", [GoFunc("BenchmarkConvT2Ezero.func3.1")] (ж<testing.B> bΔ13) => {
             for (nint i = 0; i < (~bΔ13).N; i++) {
                 e = one16;
             }
         });
-        bΔ12.Run("32", (ж<testing.B> bΔ14) => {
+        bΔ12.Run("32", [GoFunc("BenchmarkConvT2Ezero.func3.2")] (ж<testing.B> bΔ14) => {
             for (nint i = 0; i < (~bΔ14).N; i++) {
                 e = one32;
             }
         });
-        bΔ12.Run("64", (ж<testing.B> bΔ15) => {
+        bΔ12.Run("64", [GoFunc("BenchmarkConvT2Ezero.func3.3")] (ж<testing.B> bΔ15) => {
             for (nint i = 0; i < (~bΔ15).N; i++) {
                 e = one64;
             }
         });
     });
-    b.Run(largeintˢ, (ж<testing.B> bΔ16) => {
-        bΔ16.Run("16", (ж<testing.B> bΔ17) => {
+    b.Run(largeintˢ, [GoFunc("BenchmarkConvT2Ezero.func4")] (ж<testing.B> bΔ16) => {
+        bΔ16.Run("16", [GoFunc("BenchmarkConvT2Ezero.func4.1")] (ж<testing.B> bΔ17) => {
             for (nint i = 0; i < (~bΔ17).N; i++) {
                 e = thousand16;
             }
         });
-        bΔ16.Run("32", (ж<testing.B> bΔ18) => {
+        bΔ16.Run("32", [GoFunc("BenchmarkConvT2Ezero.func4.2")] (ж<testing.B> bΔ18) => {
             for (nint i = 0; i < (~bΔ18).N; i++) {
                 e = thousand32;
             }
         });
-        bΔ16.Run("64", (ж<testing.B> bΔ19) => {
+        bΔ16.Run("64", [GoFunc("BenchmarkConvT2Ezero.func4.3")] (ж<testing.B> bΔ19) => {
             for (nint i = 0; i < (~bΔ19).N; i++) {
                 e = thousand64;
             }

@@ -10,6 +10,9 @@
 using go;
 using static go.crypto.ecdsa_package;
 using static go.crypto.ecdsa_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -29,10 +32,13 @@ using static go.crypto.ecdsa_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/ecdsa/ecdsa_test.go", "ecdsa_test.cs", "ACo2ggAGFIKUsoKikoIABRTCgqaCpoKCgpSCuIKmgpSCgoKCpoKmgoK4gqaClIKCgoKmgqaCgriCpoKUgoKCgqaCgoKCppSmgvy0goKmgqaClIKCgoKmgoKCpoKmgriCgoKUpoIACgbugqaCgqaUgoKCgpKUgoKCgpSUlIKUlIKmgoKUlLS0tLS2lLS0tLS0tqaCppSCxrS0tLSCgoKCgsbagqaCgoKmgoKClIK4gqaClIKCuIKCuIK4gqaCgoKmgriCpoKUgoKUgoKmgoK4gqaClIKClIKCpoKCuIKmgpSCgpSCgqaCggATCIKC7gAHEAALGAAIEu4ABxCC7gAHEILuAAkUggAHEIKCgpSCgpSCuIL2goKUlIKClIKUgoKUgqaCgpSCgpSCpoKCgqaCgpSClIKmgoKUgpSCyoIACgaCgoKAgraCgIKkgoKAgraCgoKAgraCgoKCgIK2goKCgsqCAAoGgoKCgIK2goCCtoKCgoKAgraCgoCCtoKCgIK2goKAggAKCoIABBCCgpLKgoKCgoKUlIKCgoKCpvqCgoKCgpSCgoKmgoKCgtyCgoKCgoKC", "43-48:1;44-47:1.1;440-455:1;456-491:2;492-507:3;508-523:4;621-636:1;637-651:2;652-658:3;666-676:1;677-690:2;691-702:3;716-718:1;723-741:1;745-764:1;768-777:1", "", "44=P256/1/2/4,P224/1/1/5,P384/1/1/6,P521/1/1/7,P256/2/2/8,genericParamsForCurve/1/1/8;608=fromHex/1/3/1,fromHex/2/3/4,fromHex/3/3/5;835=P256/1/1/4,P384/1/1/5,P521/1/1/6")]
+[assembly: GoPositionMap("crypto/ecdsa/ecdsa_test.go", "ecdsa_test.cs", "ACk2ggAGFIKUsoKikoIABRTCgqaCpoKCgpSCuIKmgpSCgoKCpoKmgoK4gqaClIKCgoKmgqaCgriCpoKUgoKCgqaCgoKCppSmgtyUgoKmgqaClIKCgoKmgoKCpoKmgriCgoKUpoIACgbugqaCgqaUgoKCgoKUgoKCgpSUlIKUlIKmgoKUlLS0tLS2lLS0tLS0tqaCppSCxrS0tLSCgoKCgsbagqaCgoKmgoKClIK4gqaClIKCuIKCuIK4gqaCgoKmgriCpoKUgoKUgoKmgoK4gqaClIKClIKCpoKCuIKmgpSCgpSCgqaCggATCIKC7gAHEAALGAAIEu4ABxCC7gAHEILuAAkUggAHEIKCgpSCgpSCuIL2goKUlIKClIKUgoKUgqaCgpSCgpSCpoKCgqaCgpSClIKmgoKUgpSCyoIACgaCgqKAgraCgIKkgoKAgraCgpKAgraCgoKCgIK2goKCgsqCAAoGgoKygIK2goCCtoKigoKAgraCgoCCtoKCgIK2goKAggAKCoIABBCCgpLKgoKCgoKUlIKCgoKCpvqCgoKCgpSCgoKmgoKCgtyCgoKCgoKC", "43-48:1;44-47:1.1;440-455:1;456-491:2;492-507:3;508-523:4;621-636:1;637-651:2;652-658:3;666-676:1;677-690:2;691-702:3;716-718:1;723-741:1;745-764:1;768-777:1", "", "43=P256/1/2/4,P224/1/1/5,P384/1/1/6,P521/1/1/7,P256/2/2/8,genericParamsForCurve/1/1/8;602=fromHex/1/3/1,fromHex/2/3/4,fromHex/3/3/5;837=P256/1/1/4,P384/1/1/5,P521/1/1/6")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;
+
+using static go.crypto.ecdsa_package;
+using static go.crypto.ecdsa_internal_test_package;
 
 [GoPackage("ecdsa")]
 public static partial class ecdsa_internal_test_package
@@ -82,5 +88,15 @@ public static partial class ecdsa_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(ecdsa_internal_test_package.readerFunc)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class ecdsa_internal_testᴛreaderFunc;
+[GoMethodHost(typeof(ecdsa_internal_test_package.readerFunc)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class ecdsa_internal_testᴛreaderFunc;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class ecdsa_internal_testᴛreaderFunc {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this readerFunc f, slice<byte> b) => ecdsa_internal_test_package.Read⁔(f, b);
+}
+// </MethodForwarders>

@@ -7,10 +7,15 @@
 global using static global::go.testing.quick_package;
 
 // <ImportedTypeAliases>
+using rand = go.math.rand_package;
+using reflect = go.reflect_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.testing.quick_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -35,10 +40,14 @@ using static global::go.testing.quick_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("testing/quick/quick_test.go", "quick_test.cs", "AA4aoMigpLiUuJS4lLiUuJS4lLiUuJS4lLiUuJSigpSCypS4lLjuuJS4lLiUuJS4lLiUuJSCggBdCIKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoIAChKCxtSCpoKCgoKUgqaCgpSCpqKClIKmgoKUggANDKIAABamgoIAChCCgvyyjoKCuIKSgoKUgpSUgoKC", "228-228:1;245-245:2;245-245:3;253-253:4;253-253:5;275-275:1;280-280:1;290-290:1;302-304:1;313-321:1")]
+[assembly: GoPositionMap("testing/quick/quick_test.go", "quick_test.cs", "AA0aoMigpLiUuJS4lLiUuJS4lLiUuJS4lLiUuJSigpSCypS4lLjuuJS4lLiUuJS4lLiUuJSCggBdCIKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoIACBKCptSCpoKCgoKUgqaCgpSCpqKClIKmgoKUggANDKIAABamgoIAChCCgvyyjoKCuIKCgoKUgpSUgoKC", "228-228:1;245-245:2;245-245:3;253-253:4;253-253:5;275-275:1;280-280:1;290-290:1;302-304:1;313-321:1")]
 // </GoSourcePositionMaps>
 
 namespace go.testing;
+
+using static global::go.testing.quick_internal_test_package;
+using rand = go.math.rand_package;
+using reflect = go.reflect_package;
 
 [GoPackage("quick")]
 public static partial class quick_internal_test_package
@@ -81,5 +90,15 @@ public static partial class quick_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(quick_internal_test_package.myStruct)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class quick_internal_testᴛmyStruct;
+[GoMethodHost(typeof(quick_internal_test_package.myStruct)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class quick_internal_testᴛmyStruct;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class quick_internal_testᴛmyStruct {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static reflect.Value Generate(this myStruct m, ж<rand.Rand> Ꮡr, nint _) => quick_internal_test_package.Generate⁔(m, Ꮡr, _);
+}
+// </MethodForwarders>

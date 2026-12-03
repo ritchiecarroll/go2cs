@@ -35,7 +35,7 @@ using static global::go.go.version_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("go/version/version_test.go", "version_test.cs", "AA8YlAAjQJQADRSUAB08goKCgsqCgoKC")]
+[assembly: GoPositionMap("go/version/version_test.go", "version_test.cs", "AA8YlAAjQJQADRSUAB08goKigsqCgqKC")]
 // </GoSourcePositionMaps>
 
 namespace go.go;
@@ -50,6 +50,8 @@ public static partial class version_internal_test_package
     // via declarations below.
 
     // <TypeAccessibility>
+    [GoValueClone("@in", "@out")] partial struct testCase1<In, Out> {}
+    [GoValueClone("in1", "in2", "@out")] partial struct testCase2<In1, In2, Out> {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

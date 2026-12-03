@@ -53,17 +53,17 @@ internal static void benchmarkAESGCMOpen(ж<testing.B> Ꮡb, slice<byte> buf, ni
 
 public static void BenchmarkAESGCM(ж<testing.B> b) {
     foreach (var (_, length) in range(slice<nint>([64, 1350, 8 * 1024]))) {
-        b.Run("Open-128-"u8 + strconv.Itoa(length), (ж<testing.B> bΔ1) => {
+        b.Run("Open-128-"u8 + strconv.Itoa(length), [GoFunc("BenchmarkAESGCM.func1")] (ж<testing.B> bΔ1) => {
             benchmarkAESGCMOpen(bΔ1, new slice<byte>(length), 128 / 8);
         });
-        b.Run("Seal-128-"u8 + strconv.Itoa(length), (ж<testing.B> bΔ2) => {
+        b.Run("Seal-128-"u8 + strconv.Itoa(length), [GoFunc("BenchmarkAESGCM.func2")] (ж<testing.B> bΔ2) => {
             benchmarkAESGCMSeal(bΔ2, new slice<byte>(length), 128 / 8);
         });
 
-        b.Run("Open-256-"u8 + strconv.Itoa(length), (ж<testing.B> bΔ3) => {
+        b.Run("Open-256-"u8 + strconv.Itoa(length), [GoFunc("BenchmarkAESGCM.func3")] (ж<testing.B> bΔ3) => {
             benchmarkAESGCMOpen(bΔ3, new slice<byte>(length), 256 / 8);
         });
-        b.Run("Seal-256-"u8 + strconv.Itoa(length), (ж<testing.B> bΔ4) => {
+        b.Run("Seal-256-"u8 + strconv.Itoa(length), [GoFunc("BenchmarkAESGCM.func4")] (ж<testing.B> bΔ4) => {
             benchmarkAESGCMSeal(bΔ4, new slice<byte>(length), 256 / 8);
         });
     }
@@ -95,14 +95,14 @@ internal static UntypedInt almost8K => /* 8*1024 - 5 */ 8187;
 public static void BenchmarkAESCTR(ж<testing.B> b) {
     foreach (var (_, keyBits) in range(slice<nint>([128, 192, 256]))) {
         nint keySize = keyBits / 8;
-        b.Run(strconv.Itoa(keyBits), (ж<testing.B> bΔ1) => {
-            bΔ1.Run("50", (ж<testing.B> bΔ2) => {
+        b.Run(strconv.Itoa(keyBits), [GoFunc("BenchmarkAESCTR.func1")] (ж<testing.B> bΔ1) => {
+            bΔ1.Run("50", [GoFunc("BenchmarkAESCTR.func1.1")] (ж<testing.B> bΔ2) => {
                 benchmarkAESStream(bΔ2, cipher.NewCTR, new slice<byte>(50), keySize);
             });
-            bΔ1.Run("1K", (ж<testing.B> bΔ3) => {
+            bΔ1.Run("1K", [GoFunc("BenchmarkAESCTR.func1.2")] (ж<testing.B> bΔ3) => {
                 benchmarkAESStream(bΔ3, cipher.NewCTR, new slice<byte>(almost1K), keySize);
             });
-            bΔ1.Run("8K", (ж<testing.B> bΔ4) => {
+            bΔ1.Run("8K", [GoFunc("BenchmarkAESCTR.func1.3")] (ж<testing.B> bΔ4) => {
                 benchmarkAESStream(bΔ4, cipher.NewCTR, new slice<byte>(almost8K), keySize);
             });
         });

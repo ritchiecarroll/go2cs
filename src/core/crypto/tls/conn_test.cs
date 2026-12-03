@@ -9,7 +9,6 @@ using net = net_package;
 using testing = testing_package;
 using static go.crypto.tls_package;
 using time = time_package;
-using static tls_internal_test_package;
 
 partial class tls_internal_test_package {
 
@@ -26,7 +25,7 @@ public static partial void TestRoundUp(ж<testing.T> t) {
 internal static array<byte> padding255Bad = new byte[]{}.array(256);
 
 // will be initialized with {255, 255, 255, ..., 255}
-internal static array<byte> padding255Good = new byte[]{255}.array(256);
+internal static array<byte> padding255Good = array<byte>(256, [255]);
 
 partial struct paddingTestsᴛ1 /*dyn*/ {
     internal slice<byte> @in;
@@ -101,7 +100,7 @@ public static void TestCertificateSelection(ж<testing.T> t) {
 
     config.BuildNameToCertificate();
 
-    nint pointerToIndex(ж<global::go.crypto.tls_package.Certificate> c) {
+    [GoFunc("TestCertificateSelection.func1")] nint pointerToIndex(ж<global::go.crypto.tls_package.Certificate> c) {
         foreach (var i in range(len(Ꮡconfig.Value.Certificates))) {
             if (c == Ꮡ(Ꮡconfig.Value.Certificates, i)) {
                 return i;
@@ -110,7 +109,7 @@ public static void TestCertificateSelection(ж<testing.T> t) {
         return -1;
     }
 
-    ж<global::go.crypto.tls_package.Certificate> certificateForName(@string name) {
+    [GoFunc("TestCertificateSelection.func2")] ж<global::go.crypto.tls_package.Certificate> certificateForName(@string name) {
         var clientHello = Ꮡ(new ClientHelloInfo(
             ServerName: name
         ));
@@ -145,134 +144,124 @@ public static void TestCertificateSelection(ж<testing.T> t) {
 }
 
 // Run with multiple crypto configs to test the logic for computing TLS record overheads.
-internal static partial void runDynamicRecordSizingTest(ж<testing.T> t, ж<global::go.crypto.tls_package.Config> config) {
-    GoFrame ᒐ = default;
-    try {
-        var (clientConn, serverConn) = localPipe(new tls_test_package.testing_TжTB(t));
+internal static partial void runDynamicRecordSizingTest(ж<testing.T> t, ж<global::go.crypto.tls_package.Config> config) { GoFrame ᒐ = default; try {
+    var (clientConn, serverConn) = localPipe(new tls_test_package.testing_TжTB(t));
 
-        var serverConfig = config.Clone();
-        serverConfig.DynamicRecordSizingDisabled = false;
-        var tlsConn = Server(serverConn, serverConfig);
+    var serverConfig = config.Clone();
+    serverConfig.DynamicRecordSizingDisabled = false;
+    var tlsConn = Server(serverConn, serverConfig);
 
-        var handshakeDone = new channel<EmptyStruct>(0);
-        var recordSizesChan = new channel<slice<nint>>(1);
-        var recordSizesChanʗ1 = recordSizesChan;
-        defer(() => {
-            ᐸꟷ(recordSizesChanʗ1);
-        }, ref ᒐ); // wait for the goroutine to exit
-        var clientConnʗ1 = clientConn;
-        var handshakeDoneʗ1 = handshakeDone;
-        var recordSizesChanʗ2 = recordSizesChan;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                // This goroutine performs a TLS handshake over clientConn and
-                // then reads TLS records until EOF. It writes a slice that
-                // contains all the record sizes to recordSizesChan.
-                defer(ᴛ1 => close(ᴛ1), recordSizesChanʗ2, ref ᒐ);
-                var clientConnʗ2 = clientConnʗ1;
-                defer(() => clientConnʗ2.Close(), ref ᒐ);
+    var handshakeDone = new channel<EmptyStruct>(0);
+    var recordSizesChan = new channel<slice<nint>>(1);
+    var recordSizesChanʗ1 = recordSizesChan;
+    defer([GoFunc("runDynamicRecordSizingTest.func1")] () => {
+        ᐸꟷ(recordSizesChanʗ1);
+    }, ref ᒐ); // wait for the goroutine to exit
+    var clientConnʗ1 = clientConn;
+    var handshakeDoneʗ1 = handshakeDone;
+    var recordSizesChanʗ2 = recordSizesChan;
+    goǃ([GoFunc("runDynamicRecordSizingTest.func2")] () => { GoFrame ᒐ = default; try {
+        // This goroutine performs a TLS handshake over clientConn and
+        // then reads TLS records until EOF. It writes a slice that
+        // contains all the record sizes to recordSizesChan.
+        defer(ᴛ1 => close(ᴛ1), recordSizesChanʗ2, ref ᒐ);
+        var clientConnʗ2 = clientConnʗ1;
+        defer(() => clientConnʗ2.Close(), ref ᒐ);
 
-                var tlsConnΔ1 = Client(clientConnʗ1, config);
-                {
-                    var err = tlsConnΔ1.Handshake(); if (err != nil) {
-                        t.Errorf("Error from client handshake: %v", err);
-                        return;
-                    }
-                }
-                close(handshakeDoneʗ1);
-
-                ref var recordHeader = ref heap(new array<byte>(5), out var ᏑrecordHeader);
-                slice<byte> record = default;
-                slice<nint> recordSizesΔ1 = default;
-
-                for (;;) {
-                    var (n, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(clientConnʗ1), recordHeader[..]);
-                    if (AreEqual(err, io.EOF)) {
-                        break;
-                    }
-                    if (err != nil || n != len(recordHeader)) {
-                        t.Errorf("io.ReadFull = %d, %v", n, err);
-                        return;
-                    }
-
-                    nint length = (nint)recordHeader[3] << 8 | (nint)recordHeader[4];
-                    if (len(record) < length) {
-                        record = new slice<byte>(length);
-                    }
-
-                    (n, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(clientConnʗ1), record.slice(0, length));
-                    if (err != nil || n != length) {
-                        t.Errorf("io.ReadFull = %d, %v", n, err);
-                        return;
-                    }
-
-                    recordSizesΔ1 = append(recordSizesΔ1, (nint)recordHeaderLen + length);
-                }
-
-                recordSizesChanʗ2.ᐸꟷ(recordSizesΔ1);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
+        var tlsConnΔ1 = Client(clientConnʗ1, config);
         {
-            var err = tlsConn.Handshake(); if (err != nil) {
-                t.Fatalf("Error from server handshake: %s", err);
+            var err = tlsConnΔ1.Handshake(); if (err != nil) {
+                t.Errorf("Error from client handshake: %v", err);
+                return;
             }
         }
-        ᐸꟷ(handshakeDone);
+        close(handshakeDoneʗ1);
 
-        // The server writes these plaintexts in order.
-        var plaintext = bytes.Join(slice<slice<byte>>([
-            bytes.Repeat(slice<byte>("x"u8), recordSizeBoostThreshold),
-            bytes.Repeat(slice<byte>("y"u8), maxPlaintext * 2),
-            bytes.Repeat(slice<byte>("z"u8), maxPlaintext)
-        ]), default);
+        ref var recordHeader = ref heap(new array<byte>(5), out var ᏑrecordHeader);
+        slice<byte> record = default;
+        slice<nint> recordSizesΔ1 = default;
 
-        {
-            var (_, err) = tlsConn.Write(plaintext); if (err != nil) {
-                t.Fatalf("Error from server write: %s", err);
+        for (;;) {
+            var (n, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(clientConnʗ1), recordHeader[..]);
+            if (AreEqual(err, io.EOF)) {
+                break;
             }
-        }
-        {
-            var err = tlsConn.Close(); if (err != nil) {
-                t.Fatalf("Error from server close: %s", err);
+            if (err != nil || n != len(recordHeader)) {
+                t.Errorf("io.ReadFull = %d, %v", n, err);
+                return;
             }
-        }
 
-        var recordSizes = ᐸꟷ(recordSizesChan);
-        if (recordSizes == nil) {
-            t.Fatalf("Client encountered an error");
-        }
-
-        // Drop the size of the second to last record, which is likely to be
-        // truncated, and the last record, which is a close_notify alert.
-        recordSizes = recordSizes.slice(0, len(recordSizes) - 2);
-
-        // recordSizes should contain a series of records smaller than
-        // tcpMSSEstimate followed by some larger than maxPlaintext.
-        var seenLargeRecord = false;
-        foreach (var (i, size) in range(recordSizes)) {
-            if (!seenLargeRecord) {
-                if (size > (i + 1) * (nint)tcpMSSEstimate) {
-                    t.Fatalf("Record #%d has size %d, which is too large too soon", i, size);
-                }
-                if (size >= maxPlaintext) {
-                    seenLargeRecord = true;
-                }
-            } else if (size <= maxPlaintext) {
-                t.Fatalf("Record #%d has size %d but should be full sized", i, size);
+            nint length = (nint)recordHeader[3] << 8 | (nint)recordHeader[4];
+            if (len(record) < length) {
+                record = new slice<byte>(length);
             }
+
+            (n, err) = io.ReadFull(new tls_test_package.net_ConnᴠReader(clientConnʗ1), record.slice(0, length));
+            if (err != nil || n != length) {
+                t.Errorf("io.ReadFull = %d, %v", n, err);
+                return;
+            }
+
+            recordSizesΔ1 = append(recordSizesΔ1, (nint)recordHeaderLen + length);
         }
 
-        if (!seenLargeRecord) {
-            t.Fatalf("No large records observed");
+        recordSizesChanʗ2.ᐸꟷ(recordSizesΔ1);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    {
+        var err = tlsConn.Handshake(); if (err != nil) {
+            t.Fatalf("Error from server handshake: %s", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    ᐸꟷ(handshakeDone);
+
+    // The server writes these plaintexts in order.
+    var plaintext = bytes.Join(slice<slice<byte>>([
+        bytes.Repeat(slice<byte>("x"u8), recordSizeBoostThreshold),
+        bytes.Repeat(slice<byte>("y"u8), maxPlaintext * 2),
+        bytes.Repeat(slice<byte>("z"u8), maxPlaintext)
+    ]), default);
+
+    {
+        var (_, err) = tlsConn.Write(plaintext); if (err != nil) {
+            t.Fatalf("Error from server write: %s", err);
+        }
+    }
+    {
+        var err = tlsConn.Close(); if (err != nil) {
+            t.Fatalf("Error from server close: %s", err);
+        }
+    }
+
+    var recordSizes = ᐸꟷ(recordSizesChan);
+    if (recordSizes == nil) {
+        t.Fatalf("Client encountered an error");
+    }
+
+    // Drop the size of the second to last record, which is likely to be
+    // truncated, and the last record, which is a close_notify alert.
+    recordSizes = recordSizes.slice(0, len(recordSizes) - 2);
+
+    // recordSizes should contain a series of records smaller than
+    // tcpMSSEstimate followed by some larger than maxPlaintext.
+    var seenLargeRecord = false;
+    foreach (var (i, size) in range(recordSizes)) {
+        if (!seenLargeRecord) {
+            if (size > (i + 1) * (nint)tcpMSSEstimate) {
+                t.Fatalf("Record #%d has size %d, which is too large too soon", i, size);
+            }
+            if (size >= maxPlaintext) {
+                seenLargeRecord = true;
+            }
+        } else if (size <= maxPlaintext) {
+            t.Fatalf("Record #%d has size %d but should be full sized", i, size);
+        }
+    }
+
+    if (!seenLargeRecord) {
+        t.Fatalf("No large records observed");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestDynamicRecordSizingWithStreamCipher(ж<testing.T> t) {
     skipFIPS(t); // No RC4 in FIPS mode.
@@ -311,162 +300,140 @@ internal partial struct hairpinConn {
     internal ж<global::go.crypto.tls_package.Conn> tlsConn;
 }
 
-} partial class tls_internal_testᴛhairpinConn {
-
 // Go method set entry for the promoted 'Conn.LocalAddr()' - provided ONLY by the embedded
 // interface field in *hairpinConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr LocalAddr(this hairpinConn recvᴛ) => recvᴛ.Conn.LocalAddr();
+internal static net.Addr LocalAddr⁔(/*this*/ hairpinConn recvᴛ) => recvᴛ.Conn.LocalAddr();
 
 // Go method set entry for the promoted 'Conn.Read()' - provided ONLY by the embedded
 // interface field in *hairpinConn's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Read(this hairpinConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
+internal static (nint, error) Read⁔(/*this*/ hairpinConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Read(b);
 
 // Go method set entry for the promoted 'Conn.RemoteAddr()' - provided ONLY by the embedded
 // interface field in *hairpinConn's method set; see the pointer-only satisfaction record.
-internal static net.Addr RemoteAddr(this hairpinConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
+internal static net.Addr RemoteAddr⁔(/*this*/ hairpinConn recvᴛ) => recvᴛ.Conn.RemoteAddr();
 
 // Go method set entry for the promoted 'Conn.SetDeadline()' - provided ONLY by the embedded
 // interface field in *hairpinConn's method set; see the pointer-only satisfaction record.
-internal static error SetDeadline(this hairpinConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
+internal static error SetDeadline⁔(/*this*/ hairpinConn recvᴛ, time.Time t) => recvᴛ.Conn.SetDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetReadDeadline()' - provided ONLY by the embedded
 // interface field in *hairpinConn's method set; see the pointer-only satisfaction record.
-internal static error SetReadDeadline(this hairpinConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
+internal static error SetReadDeadline⁔(/*this*/ hairpinConn recvᴛ, time.Time t) => recvᴛ.Conn.SetReadDeadline(t);
 
 // Go method set entry for the promoted 'Conn.SetWriteDeadline()' - provided ONLY by the embedded
 // interface field in *hairpinConn's method set; see the pointer-only satisfaction record.
-internal static error SetWriteDeadline(this hairpinConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
+internal static error SetWriteDeadline⁔(/*this*/ hairpinConn recvᴛ, time.Time t) => recvᴛ.Conn.SetWriteDeadline(t);
 
 // Go method set entry for the promoted 'Conn.Write()' - provided ONLY by the embedded
 // interface field in *hairpinConn's method set; see the pointer-only satisfaction record.
-internal static (nint, error) Write(this hairpinConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Write(b);
+internal static (nint, error) Write⁔(/*this*/ hairpinConn recvᴛ, slice<byte> b) => recvᴛ.Conn.Write(b);
 
-internal static error Close(this ref hairpinConn conn) {
+internal static error Close⁔(/*this*/ ref hairpinConn conn) {
     conn.tlsConn.ConnectionState();
     return default;
 }
 
-} partial class tls_internal_test_package {
+public static void TestHairpinInClose(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // This tests that the underlying net.Conn can call back into the
+    // tls.Conn when being closed without deadlocking.
+    var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
+    var serverʗ1 = server;
+    defer(() => serverʗ1.Close(), ref ᒐ);
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
 
-public static void TestHairpinInClose(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // This tests that the underlying net.Conn can call back into the
-        // tls.Conn when being closed without deadlocking.
-        var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
-        var serverʗ1 = server;
-        defer(() => serverʗ1.Close(), ref ᒐ);
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
+    var conn = Ꮡ(new hairpinConn(client, nil));
+    var tlsConn = Server(new tls_internal_test_package.hairpinConnжConn(conn), Ꮡ(new Config(
+        GetCertificate: [GoFunc("TestHairpinInClose.func1")] (ж<global::go.crypto.tls_package.ClientHelloInfo> _) => {
+            throw panic("unreachable");
+        }
+    )));
+    conn.tlsConn = tlsConn;
 
-        var conn = Ꮡ(new hairpinConn(client, nil));
-        var tlsConn = Server(new tls_internal_test_package.hairpinConnжConn(conn), Ꮡ(new Config(
-            GetCertificate: (ж<global::go.crypto.tls_package.ClientHelloInfo> _) => {
-                throw panic("unreachable");
-            }
-        )));
-        conn.tlsConn = tlsConn;
-
-        // This call should not deadlock.
-        tlsConn.Close();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // This call should not deadlock.
+    tlsConn.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tlsReceivedRecordWithˢ => ref tlsReceivedRecordWithˢᵇ;
 private static readonly @string tlsReceivedRecordWithˢᵇ = "tls: received record with version 1111 when expecting version 303"u8;
 
-public static partial void TestRecordBadVersionTLS13(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
-        var serverʗ1 = server;
-        defer(() => serverʗ1.Close(), ref ᒐ);
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
+public static partial void TestRecordBadVersionTLS13(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
+    var serverʗ1 = server;
+    defer(() => serverʗ1.Close(), ref ᒐ);
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
 
-        var config = testConfig.Clone();
-        (config.MinVersion, config.MaxVersion) = (VersionTLS13, VersionTLS13);
+    var config = testConfig.Clone();
+    (config.MinVersion, config.MaxVersion) = (VersionTLS13, VersionTLS13);
 
-        var clientʗ2 = client;
-        var configʗ1 = config;
-        goǃ(() => {
-            var tlsConnΔ1 = Client(clientʗ2, configʗ1);
-            var errΔ1 = tlsConnΔ1.Handshake(); if (errΔ1 != nil) {
-                t.Errorf("Error from client handshake: %v", errΔ1);
-                return;
-            }
-            tlsConnΔ1.vers = 0x1111;
-            tlsConnΔ1.Write([1]);
-        });
-
-        var tlsConn = Server(server, config);
-        var errΔ2 = tlsConn.Handshake(); if (errΔ2 != nil) {
-            t.Errorf("Error from client handshake: %v", errΔ2);
+    var clientʗ2 = client;
+    var configʗ1 = config;
+    goǃ([GoFunc("TestRecordBadVersionTLS13.func1")] () => {
+        var tlsConnΔ1 = Client(clientʗ2, configʗ1);
+        var errΔ1 = tlsConnΔ1.Handshake(); if (errΔ1 != nil) {
+            t.Errorf("Error from client handshake: %v", errΔ1);
             return;
         }
+        tlsConnΔ1.vers = 0x1111;
+        tlsConnΔ1.Write([1]);
+    });
 
-        @string expectedErr = tlsReceivedRecordWithˢ;
-
-        var (_, err) = tlsConn.Read(new slice<byte>(10));
-        if (err.Error() != expectedErr) {
-            t.Fatalf("unexpected error: got %q, want %q", err, expectedErr);
-        }
+    var tlsConn = Server(server, config);
+    var errΔ2 = tlsConn.Handshake(); if (errΔ2 != nil) {
+        t.Errorf("Error from client handshake: %v", errΔ2);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string tlsTooManyNonAdvancingˢ => ref tlsTooManyNonAdvancingˢᵇ;
-private static readonly @string tlsTooManyNonAdvancingˢᵇ = "tls: too many non-advancing records"u8;
+    @string expectedErr = tlsReceivedRecordWithˢ;
+
+    var (_, err) = tlsConn.Read(new slice<byte>(10));
+    if (err.Error() != expectedErr) {
+        t.Fatalf("unexpected error: got %q, want %q", err, expectedErr);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // TestKeyUpdateSpamPostHandshakeTLS13 tests that TLS 1.3 KeyUpdate messages do
 // not count as a state-advancing message after a handshake has been completed.
-public static partial void TestKeyUpdateSpamPostHandshakeTLS13(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
-        var serverʗ1 = server;
-        defer(() => serverʗ1.Close(), ref ᒐ);
-        var clientʗ1 = client;
-        defer(() => clientʗ1.Close(), ref ᒐ);
+public static partial void TestKeyUpdateSpamPostHandshakeTLS13(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (client, server) = localPipe(new tls_test_package.testing_TжTB(t));
+    var serverʗ1 = server;
+    defer(() => serverʗ1.Close(), ref ᒐ);
+    var clientʗ1 = client;
+    defer(() => clientʗ1.Close(), ref ᒐ);
 
-        var clientʗ2 = client;
-        goǃ(() => {
-            var c = Client(clientʗ2, testConfig.Clone());
-            var errΔ1 = c.Handshake(); if (errΔ1 != nil) {
-                t.Error(errΔ1);
-                return;
-            }
-            var (ku, err) = (Ꮡ(new keyUpdateMsg())).marshal();
-            if (err != nil) {
-                t.Error(err);
-                return;
-            }
-            var cs = cipherSuiteTLS13ByID(c.cipherSuite);
-            for (nint i = 0; i <= maxUselessRecords; i++) {
-                c.writeRecordLocked(recordTypeHandshake, ku);
-                c.setWriteTrafficSecret(cs, QUICEncryptionLevelInitial, cs.nextTrafficSecret(c.@out.trafficSecret));
-            }
-        });
-        var s = Server(server, testConfig.Clone());
-        {
-            var err = s.Handshake(); if (err != nil) {
-                t.Fatal(err);
-            }
+    var clientʗ2 = client;
+    goǃ([GoFunc("TestKeyUpdateSpamPostHandshakeTLS13.func1")] () => {
+        var evalᴛ1 = testConfig.Clone();
+        var c = Client(clientʗ2, evalᴛ1);
+        var errΔ1 = c.Handshake(); if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
         }
-        @string expectedErr = tlsTooManyNonAdvancingˢ;
-        {
-            var (_, err) = s.Read(new slice<byte>(1)); if (err == nil || err.Error() != expectedErr) {
-                t.Fatalf("unexpected error: got %v, want %q", err, expectedErr);
-            }
+        var (ku, err) = (Ꮡ(new keyUpdateMsg())).marshal();
+        if (err != nil) {
+            t.Error(err);
+            return;
+        }
+        var cs = cipherSuiteTLS13ByID(c.cipherSuite);
+        for (nint i = 0; i <= maxUselessRecords; i++) {
+            c.writeRecordLocked(recordTypeHandshake, ku);
+            c.setWriteTrafficSecret(cs, QUICEncryptionLevelInitial, cs.nextTrafficSecret(c.@out.trafficSecret));
+        }
+    });
+    var s = Server(server, testConfig.Clone());
+    {
+        var err = s.Handshake(); if (err != nil) {
+            t.Fatal(err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string expectedErr = tlsTooManyNonAdvancingˢ;
+    {
+        var (_, err) = s.Read(new slice<byte>(1)); if (err == nil || err.Error() != expectedErr) {
+            t.Fatalf("unexpected error: got %v, want %q", err, expectedErr);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end tls_internal_test_package

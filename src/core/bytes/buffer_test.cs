@@ -16,7 +16,6 @@ using bytes = bytes_package;
 using go.math;
 using go.unicode;
 using static go.bytes_internal_test_package;
-using static bytes_test_package;
 
 partial class bytes_test_package {
 
@@ -27,11 +26,7 @@ internal static slice<byte> testBytes; // test data; same as testString but as a
 partial struct negativeReader {
 }
 
-} partial class bytes_testᴛnegativeReader {
-
-internal static (nint, error) Read(this ref negativeReader r, slice<byte> _) { return (-1, default); }
-
-} partial class bytes_test_package {
+internal static (nint, error) Read⁔(/*this*/ ref negativeReader r, slice<byte> _) { return (-1, default); }
 
 [GoInit] internal static void init() {
     testBytes = new slice<byte>(N);
@@ -123,7 +118,7 @@ internal static ref bytes.Buffer buf => ref ((StaticBox<bytes.Buffer>)Ꮡbuf).Va
 // This can be used to reset the underlying []byte of an existing Buffer.
 public static void TestNewBufferShallow(ж<testing.T> t) {
     testenv.SkipIfOptimizationOff(new bytes_test_package.testing_TжTB(t));
-    var n = testing.AllocsPerRun(1000, () => {
+    var n = testing.AllocsPerRun(1000, [GoFunc("TestNewBufferShallow.func1")] () => {
         buf = NewBuffer(testBytes).Value;
     });
     if (n > 0D) {
@@ -378,16 +373,12 @@ partial struct panicReader {
     internal bool panic;
 }
 
-} partial class bytes_testᴛpanicReader {
-
-internal static (nint, error) Read(this panicReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ panicReader r, slice<byte> p) {
     if (r.panic) {
         throw panic("oops");
     }
     return (0, Δio.EOF);
 }
-
-} partial class bytes_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testReadFromPanicReader1ˢ => ref testReadFromPanicReader1ˢᵇ;
@@ -397,68 +388,59 @@ private static readonly @string testReadFromPanicReader2ˢᵇ = "TestReadFromPan
 
 // Make sure that an empty Buffer remains empty when
 // it is "grown" before a Read that panics
-public static void TestReadFromPanicReader(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // First verify non-panic behaviour
-        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-        var (i, err) = buf.ReadFrom(new panicReader());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (i != 0) {
-            t.Fatalf("unexpected return from bytes.ReadFrom (1): got: %d, want %d", i, (nint)0);
-        }
-        check(t, testReadFromPanicReader1ˢ, Ꮡbuf, ""u8);
-
-        // Confirm that when Reader panics, the empty buffer remains empty
-        ref var buf2 = ref heap(new bytes.Buffer(), out var Ꮡbuf2);
-        defer(() => {
-            recover();
-            check(t, testReadFromPanicReader2ˢ, Ꮡbuf2, ""u8);
-        }, ref ᒐ);
-        buf2.ReadFrom(new panicReader(panic: true));
+public static void TestReadFromPanicReader(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // First verify non-panic behaviour
+    ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+    var (i, err) = buf.ReadFrom(new panicReader());
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (i != 0) {
+        t.Fatalf("unexpected return from bytes.ReadFrom (1): got: %d, want %d", i, (nint)0);
+    }
+    check(t, testReadFromPanicReader1ˢ, Ꮡbuf, ""u8);
+
+    // Confirm that when Reader panics, the empty buffer remains empty
+    ref var buf2 = ref heap(new bytes.Buffer(), out var Ꮡbuf2);
+    defer([GoFunc("TestReadFromPanicReader.func1")] () => {
+        recover();
+        check(t, testReadFromPanicReader2ˢ, Ꮡbuf2, ""u8);
+    }, ref ᒐ);
+    buf2.ReadFrom(new panicReader(panic: true));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object bytesBufferReadFromDidnTˢ = (@string)"bytes.Buffer.ReadFrom didn't panic"u8;
 internal static ref readonly @string bytesBufferReaderˢ => ref bytesBufferReaderˢᵇ;
 private static readonly @string bytesBufferReaderˢᵇ = "bytes.Buffer: reader returned negative count from Read"u8;
 
-public static void TestReadFromNegativeReader(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        bytes.Buffer b = default;
-        defer(() => {
-            var switchᴛ1 = recover();
-            switch (switchᴛ1.type()) {
-            case null: {
-                t.Fatal(bytesBufferReadFromDidnTˢ);
-                break;
+public static void TestReadFromNegativeReader(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    bytes.Buffer b = default;
+    defer([GoFunc("TestReadFromNegativeReader.func1")] () => {
+        var switchᴛ1 = recover();
+        switch (switchᴛ1.type()) {
+        case null: {
+            t.Fatal(bytesBufferReadFromDidnTˢ);
+            break;
+        }
+        case {} Δerr when Δerr._<error>(out var err): {
+            // this is the error string of errNegativeRead
+            @string wantError = bytesBufferReaderˢ;
+            if (err.Error() != wantError) {
+                var evalᴛ1 = err.Error();
+                t.Fatalf("recovered panic: got %v, want %v", evalᴛ1, wantError);
             }
-            case {} Δerr when Δerr._<error>(out var err): {
-                // this is the error string of errNegativeRead
-                @string wantError = bytesBufferReaderˢ;
-                if (err.Error() != wantError) {
-                    t.Fatalf("recovered panic: got %v, want %v", err.Error(), wantError);
-                }
-                break;
-            }
-            default: {
-                var err = switchᴛ1;
-                t.Fatalf("unexpected panic value: %#v", err);
-                break;
-            }}
-        }, ref ᒐ);
+            break;
+        }
+        default: {
+            var err = switchᴛ1;
+            t.Fatalf("unexpected panic value: %#v", err);
+            break;
+        }}
+    }, ref ᒐ);
 
-        b.ReadFrom(new bytes_test_package.negativeReaderжReader(@new<negativeReader>()));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    b.ReadFrom(new bytes_test_package.negativeReaderжReader(@new<negativeReader>()));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testWriteTo1ˢ => ref testWriteTo1ˢᵇ;
@@ -490,7 +472,7 @@ public static void TestWriteAppend(ж<testing.T> t) {
     }
 
     // With a sufficiently sized buffer, there should be no allocations.
-    var n = testing.AllocsPerRun(100, () => {
+    var n = testing.AllocsPerRun(100, [GoFunc("TestWriteAppend.func1")] () => {
         Ꮡgot.Value.Reset();
         for (nint i = 0; i < 1000; i++) {
             var b = Ꮡgot.Value.AvailableBuffer();
@@ -741,7 +723,7 @@ public static void TestGrow(ж<testing.T> t) {
             var yBytes = Repeat(y, growLen);
             var bufʗ1 = buf;
             var yBytesʗ1 = yBytes;
-            var allocs = testing.AllocsPerRun(100, () => {
+            var allocs = testing.AllocsPerRun(100, [GoFunc("TestGrow.func1")] () => {
                 bufʗ1.Grow(growLen);
                 bufʗ1.Write(yBytesʗ1);
             });
@@ -760,22 +742,17 @@ public static void TestGrow(ж<testing.T> t) {
     }
 }
 
-public static void TestGrowOverflow(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var err = recover(); if (!AreEqual(err, ErrTooLarge)) {
-                t.Errorf("after too-large Grow, recover() = %v; want %v", err, ErrTooLarge);
-            }
-        }, ref ᒐ);
+public static void TestGrowOverflow(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestGrowOverflow.func1")] () => {
+        var err = recover(); if (!AreEqual(err, ErrTooLarge)) {
+            t.Errorf("after too-large Grow, recover() = %v; want %v", err, ErrTooLarge);
+        }
+    }, ref ᒐ);
 
-        var buf = NewBuffer(new slice<byte>(1));
-        nint maxInt = /* int(^uint(0) >> 1) */ unchecked((nint)9223372036854775807);
-        buf.Grow(maxInt);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var buf = NewBuffer(new slice<byte>(1));
+    nint maxInt = /* int(^uint(0) >> 1) */ unchecked((nint)9223372036854775807);
+    buf.Grow(maxInt);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Was a bug: used to give EOF reading empty slice at EOF.
 public static void TestReadEmptyAtEOF(ж<testing.T> t) {
@@ -924,7 +901,7 @@ public static void BenchmarkBufferWriteBlock(ж<testing.B> b) {
     var block = new slice<byte>(1024);
     foreach (var (_, n) in range(slice<nint>([1 << 12, 1 << 16, 1 << 20]))) {
         var blockʗ1 = block;
-        b.Run(fmt.Sprintf("N%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("N%d"u8, n), [GoFunc("BenchmarkBufferWriteBlock.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 bytes.Buffer bb = default;

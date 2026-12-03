@@ -7,16 +7,16 @@ using maps = maps_package;
 using strings = strings_package;
 using testing = testing_package;
 using static go.mime_package;
-using ꓸꓸꓸstring = Span<@string>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class mime_internal_test_package {
 
 public static void TestConsumeToken(ж<testing.T> t) {
     var tests = new array<@string>[]{
-        new @string[]{"foo bar", "foo", " bar"}.array(),
-        new @string[]{"bar", "bar", ""}.array(),
-        new @string[]{"", "", ""}.array(),
-        new @string[]{" foo", "", " foo"}.array()
+        array<@string>(["foo bar", "foo", " bar"]),
+        array<@string>(["bar", "bar", ""]),
+        array<@string>(["", "", ""]),
+        array<@string>([" foo", "", " foo"])
     }.array();
     foreach (var (_, vᴛ1) in range(tests.ΔRangeSnapshot())) {
         var test = vᴛ1.Clone();
@@ -36,16 +36,16 @@ public static void TestConsumeToken(ж<testing.T> t) {
 
 public static void TestConsumeValue(ж<testing.T> t) {
     var tests = new array<@string>[]{
-        new @string[]{"foo bar", "foo", " bar"}.array(),
-        new @string[]{"bar", "bar", ""}.array(),
-        new @string[]{" bar ", "", " bar "}.array(),
-        new @string[]{@"""My value""end", "My value", "end"}.array(),
-        new @string[]{@"""My value"" end", "My value", " end"}.array(),
-        new @string[]{@"""\\"" rest", "\\", " rest"}.array(),
-        new @string[]{@"""My \"" value""end", "My \" value", "end"}.array(),
-        new @string[]{@"""\"" rest", "", @"""\"" rest"}.array(),
-        new @string[]{@"""C:\dev\go\robots.txt""", @"C:\dev\go\robots.txt", ""}.array(),
-        new @string[]{@"""C:\新建文件夹\中文第二次测试.mp4""", @"C:\新建文件夹\中文第二次测试.mp4", ""}.array()
+        array<@string>(["foo bar", "foo", " bar"]),
+        array<@string>(["bar", "bar", ""]),
+        array<@string>([" bar ", "", " bar "]),
+        array<@string>([@"""My value""end", "My value", "end"]),
+        array<@string>([@"""My value"" end", "My value", " end"]),
+        array<@string>([@"""\\"" rest", "\\", " rest"]),
+        array<@string>([@"""My \"" value""end", "My \" value", "end"]),
+        array<@string>([@"""\"" rest", "", @"""\"" rest"]),
+        array<@string>([@"""C:\dev\go\robots.txt""", @"C:\dev\go\robots.txt", ""]),
+        array<@string>([@"""C:\新建文件夹\中文第二次测试.mp4""", @"C:\新建文件夹\中文第二次测试.mp4", ""])
     }.array();
     foreach (var (_, vᴛ1) in range(tests.ΔRangeSnapshot())) {
         var test = vᴛ1.Clone();
@@ -65,17 +65,17 @@ public static void TestConsumeValue(ж<testing.T> t) {
 
 public static void TestConsumeMediaParam(ж<testing.T> t) {
     var tests = new array<@string>[]{
-        new @string[]{" ; foo=bar", "foo", "bar", ""}.array(),
-        new @string[]{"; foo=bar", "foo", "bar", ""}.array(),
-        new @string[]{";foo=bar", "foo", "bar", ""}.array(),
-        new @string[]{";FOO=bar", "foo", "bar", ""}.array(),
-        new @string[]{@";foo=""bar""", "foo", "bar", ""}.array(),
-        new @string[]{@";foo=""bar""; ", "foo", "bar", "; "}.array(),
-        new @string[]{@";foo=""bar""; foo=baz", "foo", "bar", "; foo=baz"}.array(),
-        new @string[]{@" ; boundary=----CUT;", "boundary", "----CUT", ";"}.array(),
-        new @string[]{@" ; key=value;  blah=""value"";name=""foo"" ", "key", "value", @";  blah=""value"";name=""foo"" "}.array(),
-        new @string[]{@";  blah=""value"";name=""foo"" ", "blah", "value", @";name=""foo"" "}.array(),
-        new @string[]{@";name=""foo"" ", "name", "foo", @" "}.array()
+        array<@string>([" ; foo=bar", "foo", "bar", ""]),
+        array<@string>(["; foo=bar", "foo", "bar", ""]),
+        array<@string>([";foo=bar", "foo", "bar", ""]),
+        array<@string>([";FOO=bar", "foo", "bar", ""]),
+        array<@string>([@";foo=""bar""", "foo", "bar", ""]),
+        array<@string>([@";foo=""bar""; ", "foo", "bar", "; "]),
+        array<@string>([@";foo=""bar""; foo=baz", "foo", "bar", "; foo=baz"]),
+        array<@string>([@" ; boundary=----CUT;", "boundary", "----CUT", ";"]),
+        array<@string>([@" ; key=value;  blah=""value"";name=""foo"" ", "key", "value", @";  blah=""value"";name=""foo"" "]),
+        array<@string>([@";  blah=""value"";name=""foo"" ", "blah", "value", @";name=""foo"" "]),
+        array<@string>([@";name=""foo"" ", "name", "foo", @" "])
     }.array();
     foreach (var (_, vᴛ1) in range(tests.ΔRangeSnapshot())) {
         var test = vᴛ1.Clone();
@@ -107,7 +107,7 @@ internal static slice<mediaTypeTest> parseMediaTypeTests;
 
 [GoInit] internal static void init() {
     // Convenience map initializer
-    map<@string, @string> m(params ꓸꓸꓸstring sʗp) {
+    [GoFunc("init.1.func1")] map<@string, @string> m(params ꓸꓸꓸstring sʗp) {
         var s = sʗp.sslice();
         var sm = new map<@string, @string>();
         for (nint i = 0; i < len(s); i += 2) {

@@ -49,7 +49,7 @@ using static global::go.crypto.ecdsa_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/ecdsa/equal_test.go", "equal_test.cs", "ABIggoKUgpSClIKmgoKUgoKUgpSCpoKClILKgoKClJSCAA0IgoCSgpSAkoCSgA==", "68-68:1;72-72:2;73-73:3;74-74:4")]
+[assembly: GoPositionMap("crypto/ecdsa/equal_test.go", "equal_test.cs", "ABEggoKUgpSClIKmgoKUgoKUgpSCpoKClILKgoKSlJSCAA0IgoCSgpSAkoCSgA==", "68-68:1;72-72:2;73-73:3;74-74:4")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;

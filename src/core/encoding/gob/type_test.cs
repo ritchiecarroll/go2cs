@@ -27,20 +27,15 @@ internal static void initᴛbasicTypes() { basicTypes = [
     new(tString, "string")
 ]; }
 
-internal static global::go.encoding.gob_package.gobType getTypeUnlocked(@string name, reflect.Type rt) {
-    GoFrame ᒐ = default;
-    try {
-        ᏑtypeLock.Lock();
-        defer(ᏑtypeLock.Unlock, ref ᒐ);
-        var (t, err) = getBaseType(name, rt);
-        if (err != nil) {
-            throw panic("getTypeUnlocked: " + err.Error());
-        }
-        return t;
+internal static global::go.encoding.gob_package.gobType getTypeUnlocked(@string name, reflect.Type rt) { GoFrame ᒐ = default; try {
+    ᏑtypeLock.Lock();
+    defer(ᏑtypeLock.Unlock, ref ᒐ);
+    var (t, err) = getBaseType(name, rt);
+    if (err != nil) {
+        throw panic("getTypeUnlocked: " + err.Error());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return t;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Sanity checks
 public static void TestBasic(ж<testing.T> t) {
@@ -84,18 +79,18 @@ private static readonly @string boolˢᵇ = "[3]bool"u8;
 
 public static void TestArrayType(ж<testing.T> t) {
     array<nint> a3 = new(3);
-    var a3int = getTypeUnlocked(fooˢ, reflect.TypeOf(a3));
-    var newa3int = getTypeUnlocked(barˢ, reflect.TypeOf(a3));
+    var a3int = getTypeUnlocked(fooˢ, reflect.TypeOf(a3.Clone()));
+    var newa3int = getTypeUnlocked(barˢ, reflect.TypeOf(a3.Clone()));
     if (!AreEqual(a3int, newa3int)) {
         t.Errorf("second registration of [3]int creates new type");
     }
     array<nint> a4 = new(4);
-    var a4int = getTypeUnlocked(gooˢ, reflect.TypeOf(a4));
+    var a4int = getTypeUnlocked(gooˢ, reflect.TypeOf(a4.Clone()));
     if (AreEqual(a3int, a4int)) {
         t.Errorf("registration of [3]int creates same type as [4]int");
     }
     array<bool> b3 = new(3);
-    var a3bool = getTypeUnlocked(""u8, reflect.TypeOf(b3));
+    var a3bool = getTypeUnlocked(""u8, reflect.TypeOf(b3.Clone()));
     if (AreEqual(a3int, a3bool)) {
         t.Errorf("registration of [3]bool creates same type as [3]int");
     }
@@ -252,7 +247,7 @@ public static partial void TestStressParallel(ж<testing.T> t) {
     const nint N = 10;
     for (nint i = 0; i < N; i++) {
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("TestStressParallel.func1")] () => {
             var p = @new<TestStressParallel_T2>();
             Register(p.OrTypedNil());
             var b = @new<bytes.Buffer>();
@@ -284,51 +279,46 @@ public static partial void TestTypeRace(ж<testing.T> t) {
     for (nint i = 0; i < 2; i++) {
         Ꮡwg.Add(1);
         var cʗ1 = c;
-        goǃ((nint iΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
-                var enc = NewEncoder(new gob_test_package.bytes_BufferжWriter(Ꮡbuf));
-                var dec = NewDecoder(new gob_test_package.bytes_BufferжReader(Ꮡbuf));
-                any x = default;
-                switch (iΔ1) {
-                case 0: {
-                    x = Ꮡ(new N1());
-                    break;
-                }
-                case 1: {
-                    x = Ꮡ(new N2());
-                    break;
-                }
-                default: {
-                    t.Errorf("bad i %d", iΔ1);
+        goǃ([GoFunc("TestTypeRace.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+            var enc = NewEncoder(new gob_test_package.bytes_BufferжWriter(Ꮡbuf));
+            var dec = NewDecoder(new gob_test_package.bytes_BufferжReader(Ꮡbuf));
+            any x = default;
+            switch (iΔ1) {
+            case 0: {
+                x = Ꮡ(new N1());
+                break;
+            }
+            case 1: {
+                x = Ꮡ(new N2());
+                break;
+            }
+            default: {
+                t.Errorf("bad i %d", iΔ1);
+                return;
+            }}
+            ref var m = ref heap<map<@string, @string>>(new map<@string, @string>(), out var Ꮡm);
+            ᐸꟷ(cʗ1);
+            {
+                var err = enc.Encode(x); if (err != nil) {
+                    t.Error(err);
                     return;
-                }}
-                ref var m = ref heap<map<@string, @string>>(new map<@string, @string>(), out var Ꮡm);
-                ᐸꟷ(cʗ1);
-                {
-                    var err = enc.Encode(x); if (err != nil) {
-                        t.Error(err);
-                        return;
-                    }
-                }
-                {
-                    var err = enc.Encode(x); if (err != nil) {
-                        t.Error(err);
-                        return;
-                    }
-                }
-                {
-                    var err = dec.Decode(Ꮡm); if (err == nil) {
-                        t.Error(decodeUnexpectedlyˢ);
-                        return;
-                    }
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+            {
+                var err = enc.Encode(x); if (err != nil) {
+                    t.Error(err);
+                    return;
+                }
+            }
+            {
+                var err = dec.Decode(Ꮡm); if (err == nil) {
+                    t.Error(decodeUnexpectedlyˢ);
+                    return;
+                }
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
     close(c);
     Ꮡwg.Wait();

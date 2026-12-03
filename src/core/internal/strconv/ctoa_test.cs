@@ -45,18 +45,13 @@ public static void TestFormatComplex(ж<testing.T> t) {
     }
 }
 
-public static void TestFormatComplexInvalidBitSize(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r == nil) {
-                t.Fatalf("expected panic due to invalid bitSize");
-            }
-        }, ref ᒐ);
-        _ = FormatComplex(1D + 2D.i(), (byte)'g', -1, 100);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestFormatComplexInvalidBitSize(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestFormatComplexInvalidBitSize.func1")] () => {
+        var r = recover(); if (r == nil) {
+            t.Fatalf("expected panic due to invalid bitSize");
+        }
+    }, ref ᒐ);
+    _ = FormatComplex(1D + 2D.i(), (byte)'g', -1, 100);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end strconv_test_package

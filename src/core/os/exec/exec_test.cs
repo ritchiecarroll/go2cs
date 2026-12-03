@@ -40,8 +40,7 @@ using go.runtime;
 using go.sync;
 using path;
 using static go.os.exec_internal_test_package;
-using ꓸꓸꓸstring = Span<@string>;
-using static exec_test_package;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class exec_test_package {
 
@@ -169,7 +168,7 @@ internal static void maySkipHelperCommand(@string name) {
 
 // helperCommand returns an exec.Cmd that will run the named helper command.
 internal static partial ж<Δexec.Cmd> helperCommand(ж<testing.T> t, @string name, params ꓸꓸꓸstring argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp;
 
     t.Helper();
     return helperCommandContext(t, default, name, args.ꓸꓸꓸ);
@@ -230,32 +229,27 @@ internal static void cmdEchoEnv(params ꓸꓸꓸstring argsʗp) {
     }
 }
 
-internal static void cmdCat(params ꓸꓸꓸstring argsʗp) {
-    GoFrame ᒐ = default;
-    try {
-        var args = argsʗp.sslice();
+internal static void cmdCat(params ꓸꓸꓸstring argsʗp) { GoFrame ᒐ = default; try {
+    var args = argsʗp.sslice();
 
-        if (len(args) == 0) {
-            io.Copy(new os.FileжWriter(os.Stdout), new exec_test_package.os_FileжReader(os.Stdin));
-            return;
-        }
-        nint exit = 0;
-        foreach (var (_, fn) in range(args)) {
-            var (f, err) = os.Open(fn);
-            if (err != nil) {
-                fmt.Fprintf(new os.FileжWriter(os.Stderr), "Error: %v\n"u8, err);
-                exit = 2;
-            } else {
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
-                io.Copy(new os.FileжWriter(os.Stdout), new exec_test_package.os_FileжReader(f));
-            }
-        }
-        os.Exit(exit);
+    if (len(args) == 0) {
+        io.Copy(new os.FileжWriter(os.Stdout), new exec_test_package.os_FileжReader(os.Stdin));
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    nint exit = 0;
+    foreach (var (_, fn) in range(args)) {
+        var (f, err) = os.Open(fn);
+        if (err != nil) {
+            fmt.Fprintf(new os.FileжWriter(os.Stderr), "Error: %v\n"u8, err);
+            exit = 2;
+        } else {
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+            io.Copy(new os.FileжWriter(os.Stdout), new exec_test_package.os_FileжReader(f));
+        }
+    }
+    os.Exit(exit);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void cmdPipeTest(params ꓸꓸꓸstring ʗp) {
     var bufr = bufio.NewReader(new exec_test_package.os_FileжReader(os.Stdin));
@@ -429,15 +423,10 @@ public static partial void TestEchoFileRace(ж<testing.T> t) {
     var wrote = new channel<bool>(0);
     var stdinʗ1 = stdin;
     var wroteʗ1 = wrote;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ1 => close(ᴛ1), wroteʗ1, ref ᒐ);
-            fmt.Fprint(stdinʗ1, echoˢ2);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    goǃ([GoFunc("TestEchoFileRace.func1")] () => { GoFrame ᒐ = default; try {
+        defer(ᴛ1 => close(ᴛ1), wroteʗ1, ref ᒐ);
+        fmt.Fprint(stdinʗ1, echoˢ2);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     var errΔ2 = cmd.Wait(); if (errΔ2 != nil) {
         t.Fatalf("Wait: %v", errΔ2);
     }
@@ -606,7 +595,7 @@ private static readonly @string waitˢᵇ = "Wait"u8;
 public static void TestPipes(ж<testing.T> t) {
     t.Parallel();
 
-    void check(@string what, error errΔ1) {
+    [GoFunc("TestPipes.func1")] void check(@string what, error errΔ1) {
         if (errΔ1 != nil) {
             t.Fatalf("%s: %v", what, errΔ1);
         }
@@ -622,7 +611,7 @@ public static void TestPipes(ж<testing.T> t) {
 
     var outbr = bufio.NewReader(stdout);
     var errbr = bufio.NewReader(stderr);
-    @string line(@string what, ж<bufio.Reader> br) {
+    [GoFunc("TestPipes.func2")] @string line(@string what, ж<bufio.Reader> br) {
         var (lineΔ1, _, errΔ2) = br.ReadLine();
         if (errΔ2 != nil) {
             t.Fatalf("%s: %v", what, errΔ2);
@@ -680,52 +669,42 @@ internal partial interface TestStdinClose_type /*dyn*/ {
 }
 
 // Issue 6270.
-public static partial void TestStdinClose(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static partial void TestStdinClose(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        void check(@string what, error errΔ1) {
-            if (errΔ1 != nil) {
-                t.Fatalf("%s: %v", what, errΔ1);
-            }
+    [GoFunc("TestStdinClose.func1")] void check(@string what, error errΔ1) {
+        if (errΔ1 != nil) {
+            t.Fatalf("%s: %v", what, errΔ1);
         }
-        var cmd = helperCommand(t, stdinCloseˢ);
-        var (stdin, err) = cmd.StdinPipe();
-        check(stdinPipeˢ, err);
-        // Check that we can access methods of the underlying os.File.`
-        var (_, ok) = stdin._<TestStdinClose_type>(ᐧ); if (!ok) {
-            t.Error(canTAccessMethodsOfˢ);
-        }
-        check(startˢ, cmd.Start());
-
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(1);
-        defer(Ꮡwg.Wait, ref ᒐ);
-        var checkʗ1 = check;
-        var stdinʗ1 = stdin;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-
-                var (_, errΔ2) = io.Copy(stdinʗ1, new exec_test_package.strings_ReaderжReader(strings.NewReader(stdinCloseTestString)));
-                checkʗ1(copyˢ, errΔ2);
-
-                // Before the fix, this next line would race with cmd.Wait.
-                var errΔ3 = stdinʗ1.Close(); if (errΔ3 != nil && !errors.Is(errΔ3, os.ErrClosed)) {
-                    t.Errorf("Close: %v", errΔ3);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        check(waitˢ, cmd.Wait());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var cmd = helperCommand(t, stdinCloseˢ);
+    var (stdin, err) = cmd.StdinPipe();
+    check(stdinPipeˢ, err);
+    // Check that we can access methods of the underlying os.File.`
+    var (_, ok) = stdin._<TestStdinClose_type>(ᐧ); if (!ok) {
+        t.Error(canTAccessMethodsOfˢ);
+    }
+    check(startˢ, cmd.Start());
+
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(1);
+    defer(Ꮡwg.Wait, ref ᒐ);
+    var checkʗ1 = check;
+    var stdinʗ1 = stdin;
+    goǃ([GoFunc("TestStdinClose.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+
+        var (_, errΔ2) = io.Copy(stdinʗ1, new exec_test_package.strings_ReaderжReader(strings.NewReader(stdinCloseTestString)));
+        checkʗ1(copyˢ, errΔ2);
+
+        // Before the fix, this next line would race with cmd.Wait.
+        var errΔ3 = stdinʗ1.Close(); if (errΔ3 != nil && !errors.Is(errΔ3, os.ErrClosed)) {
+            t.Errorf("Close: %v", errΔ3);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    check(waitˢ, cmd.Wait());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string unexpectedStringˢ => ref unexpectedStringˢᵇ;
@@ -737,67 +716,53 @@ private static readonly @string unexpectedStringˢᵇ = "unexpected string"u8;
 // that also used to fail when run under the race detector.
 // This test is run by cmd/dist under the race detector to verify that
 // the race detector no longer reports any problems.
-public static partial void TestStdinCloseRace(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static partial void TestStdinCloseRace(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var cmd = helperCommand(t, stdinCloseˢ);
-        var (stdin, err) = cmd.StdinPipe();
-        if (err != nil) {
-            t.Fatalf("StdinPipe: %v", err);
-        }
-        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-            t.Fatalf("Start: %v", errΔ1);
-        }
-
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(2);
-        defer(Ꮡwg.Wait, ref ᒐ);
-
-        var cmdʗ1 = cmd;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                // We don't check the error return of Kill. It is
-                // possible that the process has already exited, in
-                // which case Kill will return an error "process
-                // already finished". The purpose of this test is to
-                // see whether the race detector reports an error; it
-                // doesn't matter whether this Kill succeeds or not.
-                cmdʗ1.Process.Kill();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        var stdinʗ1 = stdin;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                // Send the wrong string, so that the child fails even
-                // if the other goroutine doesn't manage to kill it first.
-                // This test is to check that the race detector does not
-                // falsely report an error, so it doesn't matter how the
-                // child process fails.
-                io.Copy(stdinʗ1, new exec_test_package.strings_ReaderжReader(strings.NewReader(unexpectedStringˢ)));
-                var errΔ2 = stdinʗ1.Close(); if (errΔ2 != nil && !errors.Is(errΔ2, os.ErrClosed)) {
-                    t.Errorf("stdin.Close: %v", errΔ2);
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-
-        var errΔ3 = cmd.Wait(); if (errΔ3 == nil) {
-            t.Fatalf("Wait: succeeded unexpectedly");
-        }
+    var cmd = helperCommand(t, stdinCloseˢ);
+    var (stdin, err) = cmd.StdinPipe();
+    if (err != nil) {
+        t.Fatalf("StdinPipe: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+        t.Fatalf("Start: %v", errΔ1);
+    }
+
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(2);
+    defer(Ꮡwg.Wait, ref ᒐ);
+
+    var cmdʗ1 = cmd;
+    goǃ([GoFunc("TestStdinCloseRace.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        // We don't check the error return of Kill. It is
+        // possible that the process has already exited, in
+        // which case Kill will return an error "process
+        // already finished". The purpose of this test is to
+        // see whether the race detector reports an error; it
+        // doesn't matter whether this Kill succeeds or not.
+        cmdʗ1.Process.Kill();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    var stdinʗ1 = stdin;
+    goǃ([GoFunc("TestStdinCloseRace.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        // Send the wrong string, so that the child fails even
+        // if the other goroutine doesn't manage to kill it first.
+        // This test is to check that the race detector does not
+        // falsely report an error, so it doesn't matter how the
+        // child process fails.
+        var evalᴛ1 = strings.NewReader(unexpectedStringˢ);
+        io.Copy(stdinʗ1, new exec_test_package.strings_ReaderжReader(evalᴛ1));
+        var errΔ2 = stdinʗ1.Close(); if (errΔ2 != nil && !errors.Is(errΔ2, os.ErrClosed)) {
+            t.Errorf("stdin.Close: %v", errΔ2);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    var errΔ3 = cmd.Wait(); if (errΔ3 == nil) {
+        t.Fatalf("Wait: succeeded unexpectedly");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object weDonTCurrentlySupporeˢ = (@string)"we don't currently suppore counting open handles on windows"u8;
@@ -812,7 +777,7 @@ public static void TestPipeLookPathLeak(ж<testing.T> t) {
     }
     // Not parallel: checks for leaked file descriptors
 
-    slice<uintptr> openFDs() {
+    [GoFunc("TestPipeLookPathLeak.func1")] slice<uintptr> openFDs() {
         var fdsᴷ = new stackAppend<uintptr>(moves: true);
         slice<uintptr> fds = default;
         for (var i = (uintptr)0; i < 100; i++) {
@@ -820,7 +785,7 @@ public static void TestPipeLookPathLeak(ж<testing.T> t) {
                 fds = append(fdsᴷ, fds, i);
             }
         }
-        fds = move2heap(fdsᴷ, fds);
+        fds = builtin.move2heap(fdsᴷ, fds);
         return fds;
     }
 
@@ -866,157 +831,153 @@ private static readonly @string read3Goˢᵇ = "read3.go"u8;
 internal static ref readonly @string textᶜ => ref textᶜᵇ;
 private static readonly @string textᶜᵇ = "Hello, fd 3!"u8;
 
-public static void TestExtraFiles(ж<testing.T> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+public static void TestExtraFiles(ж<testing.T> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        if (testing.Short()) {
-            Ꮡt.Skipf("skipping test in short mode that would build a helper binary");
-        }
+    if (testing.Short()) {
+        Ꮡt.Skipf("skipping test in short mode that would build a helper binary");
+    }
 
-        if (haveUnexpectedFDs) {
-            // The point of this test is to make sure that any
-            // descriptors we open are marked close-on-exec.
-            // If haveUnexpectedFDs is true then there were other
-            // descriptors open when we started the test,
-            // so those descriptors are clearly not close-on-exec,
-            // and they will confuse the test. We could modify
-            // the test to expect those descriptors to remain open,
-            // but since we don't know where they came from or what
-            // they are doing, that seems fragile. For example,
-            // perhaps they are from the startup code on this
-            // system for some reason. Also, this test is not
-            // system-specific; as long as most systems do not skip
-            // the test, we will still be testing what we care about.
-            Ꮡt.Skip(skippingTestBecauseTestˢ);
-        }
+    if (haveUnexpectedFDs) {
+        // The point of this test is to make sure that any
+        // descriptors we open are marked close-on-exec.
+        // If haveUnexpectedFDs is true then there were other
+        // descriptors open when we started the test,
+        // so those descriptors are clearly not close-on-exec,
+        // and they will confuse the test. We could modify
+        // the test to expect those descriptors to remain open,
+        // but since we don't know where they came from or what
+        // they are doing, that seems fragile. For example,
+        // perhaps they are from the startup code on this
+        // system for some reason. Also, this test is not
+        // system-specific; as long as most systems do not skip
+        // the test, we will still be testing what we care about.
+        Ꮡt.Skip(skippingTestBecauseTestˢ);
+    }
 
-        testenv.MustHaveExec(new exec_test_package.testing_TжTB(Ꮡt));
-        testenv.MustHaveGoBuild(new exec_test_package.testing_TжTB(Ꮡt));
+    testenv.MustHaveExec(new exec_test_package.testing_TжTB(Ꮡt));
+    testenv.MustHaveGoBuild(new exec_test_package.testing_TжTB(Ꮡt));
 
-        // This test runs with cgo disabled. External linking needs cgo, so
-        // it doesn't work if external linking is required.
-        //
-        // N.B. go build below explictly doesn't pass through
-        // -asan/-msan/-race, so we don't care about those.
-        testenv.MustInternalLink(new exec_test_package.testing_TжTB(Ꮡt), testenv.NoSpecialBuildTypes);
+    // This test runs with cgo disabled. External linking needs cgo, so
+    // it doesn't work if external linking is required.
+    //
+    // N.B. go build below explictly doesn't pass through
+    // -asan/-msan/-race, so we don't care about those.
+    testenv.MustInternalLink(new exec_test_package.testing_TжTB(Ꮡt), testenv.NoSpecialBuildTypes);
 
-        if (runtime.GOOS == "windows"u8) {
-            Ꮡt.Skipf("skipping test on %q", runtime.GOOS);
-        }
+    if (runtime.GOOS == "windows"u8) {
+        Ꮡt.Skipf("skipping test on %q", runtime.GOOS);
+    }
 
-        // Force network usage, to verify the epoll (or whatever) fd
-        // doesn't leak to the child,
-        var (ln, err) = net.Listen(tcpˢ, "127.0.0.1:0");
-        if (err != nil) {
-            Ꮡt.Fatal(err);
-        }
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+    // Force network usage, to verify the epoll (or whatever) fd
+    // doesn't leak to the child,
+    var (ln, err) = net.Listen(tcpˢ, "127.0.0.1:0");
+    if (err != nil) {
+        Ꮡt.Fatal(err);
+    }
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
 
-        // Make sure duplicated fds don't leak to the child.
-        (var f, err) = ln._<ж<net.TCPListener>>().File();
-        if (err != nil) {
-            Ꮡt.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var ln2, err) = net.FileListener(f);
-        if (err != nil) {
-            Ꮡt.Fatal(err);
-        }
-        var ln2ʗ1 = ln2;
-        defer(() => ln2ʗ1.Close(), ref ᒐ);
+    // Make sure duplicated fds don't leak to the child.
+    (var f, err) = ln._<ж<net.TCPListener>>().File();
+    if (err != nil) {
+        Ꮡt.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var ln2, err) = net.FileListener(f);
+    if (err != nil) {
+        Ꮡt.Fatal(err);
+    }
+    var ln2ʗ1 = ln2;
+    defer(() => ln2ʗ1.Close(), ref ᒐ);
 
-        // Force TLS root certs to be loaded (which might involve
-        // cgo), to make sure none of that potential C code leaks fds.
-        var ts = httptest.NewUnstartedServer(new exec_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc((http.ResponseWriter w, ж<http.Request> r) => {
-        })));
-        // quiet expected TLS handshake error "remote error: bad certificate"
-        ts.Config.ErrorLog = log.New(io.Discard, ""u8, 0);
-        ts.StartTLS();
-        var tsʗ1 = ts;
-        defer(tsʗ1.Close, ref ᒐ);
-        (_, err) = http.Get(ts.URL);
-        if (err == nil) {
-            Ꮡt.Errorf("success trying to fetch %s; want an error", ts.URL);
-        }
+    // Force TLS root certs to be loaded (which might involve
+    // cgo), to make sure none of that potential C code leaks fds.
+    var ts = httptest.NewUnstartedServer(new exec_test_package.http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("TestExtraFiles.func1")] (http.ResponseWriter w, ж<http.Request> r) => {
+    })));
+    // quiet expected TLS handshake error "remote error: bad certificate"
+    var evalᴛ1 = log.New(io.Discard, ""u8, 0);
+    ts.Config.ErrorLog = evalᴛ1;
+    ts.StartTLS();
+    var tsʗ1 = ts;
+    defer(tsʗ1.Close, ref ᒐ);
+    (_, err) = http.Get(ts.URL);
+    if (err == nil) {
+        Ꮡt.Errorf("success trying to fetch %s; want an error", ts.URL);
+    }
 
-        (var tf, err) = os.CreateTemp(""u8, ""u8);
-        if (err != nil) {
-            Ꮡt.Fatalf("TempFile: %v", err);
-        }
-        defer(os.Remove, tf.Name(), ref ᒐ);
-        var tfʗ1 = tf;
-        defer(() => tfʗ1.Close(), ref ᒐ);
+    (var tf, err) = os.CreateTemp(""u8, ""u8);
+    if (err != nil) {
+        Ꮡt.Fatalf("TempFile: %v", err);
+    }
+    defer(os.Remove, tf.Name(), ref ᒐ);
+    var tfʗ1 = tf;
+    defer(() => tfʗ1.Close(), ref ᒐ);
 
-        @string text = textᶜ;
-        (_, err) = tf.Write(slice<byte>(text));
-        if (err != nil) {
-            Ꮡt.Fatalf("Write: %v", err);
-        }
-        (_, err) = tf.Seek(0, io.SeekStart);
-        if (err != nil) {
-            Ꮡt.Fatalf("Seek: %v", err);
-        }
+    @string text = textᶜ;
+    (_, err) = tf.Write(slice<byte>(text));
+    if (err != nil) {
+        Ꮡt.Fatalf("Write: %v", err);
+    }
+    (_, err) = tf.Seek(0, io.SeekStart);
+    if (err != nil) {
+        Ꮡt.Fatalf("Seek: %v", err);
+    }
 
-        @string tempdir = Ꮡt.TempDir();
-        @string exe = filepath.Join(tempdir, read3Exeˢ);
+    @string tempdir = Ꮡt.TempDir();
+    @string exe = filepath.Join(tempdir, read3Exeˢ);
 
-        var c = testenv.Command(new exec_test_package.testing_TжTB(Ꮡt), testenv.GoToolPath(new exec_test_package.testing_TжTB(Ꮡt)), buildˢ, "-o", exe, read3Goˢ);
-        // Build the test without cgo, so that C library functions don't
-        // open descriptors unexpectedly. See issue 25628.
-        c.Env = append(os.Environ(), (@string)"CGO_ENABLED=0");
-        var (output, errΔ1) = c.CombinedOutput(); if (errΔ1 != nil) {
-            Ꮡt.Logf("go build -o %s read3.go\n%s", exe, output);
-            Ꮡt.Fatalf("go build failed: %v", errΔ1);
-        }
+    var c = testenv.Command(new exec_test_package.testing_TжTB(Ꮡt), testenv.GoToolPath(new exec_test_package.testing_TжTB(Ꮡt)), buildˢ, "-o", exe, read3Goˢ);
+    // Build the test without cgo, so that C library functions don't
+    // open descriptors unexpectedly. See issue 25628.
+    c.Env = append(os.Environ(), (@string)"CGO_ENABLED=0");
+    var (output, errΔ1) = c.CombinedOutput(); if (errΔ1 != nil) {
+        Ꮡt.Logf("go build -o %s read3.go\n%s", exe, output);
+        Ꮡt.Fatalf("go build failed: %v", errΔ1);
+    }
 
-        // Use a deadline to try to get some output even if the program hangs.
-        var ctx = context.Background();
-        {
-            var (deadline, ok) = t.Deadline(); if (ok) {
-                // Leave a 20% grace period to flush output, which may be large on the
-                // linux/386 builders because we're running the subprocess under strace.
-                deadline = deadline.Add(-time.Until(deadline) / 5);
+    // Use a deadline to try to get some output even if the program hangs.
+    var ctx = context.Background();
+    {
+        var (deadline, ok) = t.Deadline(); if (ok) {
+            // Leave a 20% grace period to flush output, which may be large on the
+            // linux/386 builders because we're running the subprocess under strace.
+            deadline = deadline.Add(-time.Until(deadline) / 5);
 
-                Action cancel = default;
-                (ctx, cancel) = context.WithDeadline(ctx, deadline);
-                var cancelʗ1 = cancel;
-                defer(() => cancelʗ1(), ref ᒐ);
-            }
-        }
-
-        c = Δexec.CommandContext(ctx, exe);
-        ref var stdout = ref heap(new strings.Builder(), out var Ꮡstdout);
-        ref var stderr = ref heap(new strings.Builder(), out var Ꮡstderr);
-        c.Stdout = new exec_test_package.strings_BuilderжWriter(Ꮡstdout);
-        c.Stderr = new exec_test_package.strings_BuilderжWriter(Ꮡstderr);
-        c.ExtraFiles = [tf];
-        if (runtime.GOOS == "illumos"u8) {
-            // Some facilities in illumos are implemented via access
-            // to /proc by libc; such accesses can briefly occupy a
-            // low-numbered fd.  If this occurs concurrently with the
-            // test that checks for leaked descriptors, the check can
-            // become confused and report a spurious leaked descriptor.
-            // (See issue #42431 for more detailed analysis.)
-            //
-            // Attempt to constrain the use of additional threads in the
-            // child process to make this test less flaky:
-            c.Env = append(os.Environ(), (@string)"GOMAXPROCS=1");
-        }
-        err = c.Run();
-        if (err != nil) {
-            Ꮡt.Fatalf("Run: %v\n--- stdout:\n%s--- stderr:\n%s", err, stdout.String(), stderr.String());
-        }
-        if (stdout.String() != text) {
-            Ꮡt.Errorf("got stdout %q, stderr %q; want %q on stdout", stdout.String(), stderr.String(), text);
+            context.CancelFunc cancel = default;
+            (ctx, cancel) = context.WithDeadline(ctx, deadline);
+            var cancelʗ1 = cancel;
+            defer(() => cancelʗ1(), ref ᒐ);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    c = Δexec.CommandContext(ctx, exe);
+    ref var stdout = ref heap(new strings.Builder(), out var Ꮡstdout);
+    ref var stderr = ref heap(new strings.Builder(), out var Ꮡstderr);
+    c.Stdout = new exec_test_package.strings_BuilderжWriter(Ꮡstdout);
+    c.Stderr = new exec_test_package.strings_BuilderжWriter(Ꮡstderr);
+    c.ExtraFiles = [tf];
+    if (runtime.GOOS == "illumos"u8) {
+        // Some facilities in illumos are implemented via access
+        // to /proc by libc; such accesses can briefly occupy a
+        // low-numbered fd.  If this occurs concurrently with the
+        // test that checks for leaked descriptors, the check can
+        // become confused and report a spurious leaked descriptor.
+        // (See issue #42431 for more detailed analysis.)
+        //
+        // Attempt to constrain the use of additional threads in the
+        // child process to make this test less flaky:
+        c.Env = append(os.Environ(), (@string)"GOMAXPROCS=1");
+    }
+    err = c.Run();
+    if (err != nil) {
+        Ꮡt.Fatalf("Run: %v\n--- stdout:\n%s--- stderr:\n%s", err, stdout.String(), stderr.String());
+    }
+    if (stdout.String() != text) {
+        Ꮡt.Errorf("got stdout %q, stderr %q; want %q on stdout", stdout.String(), stderr.String(), text);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string describefilesˢ => ref describefilesˢᵇ;
@@ -1030,21 +991,21 @@ public static partial void TestExtraFilesRace(ж<testing.T> t) {
     }
     t.Parallel();
 
-    net.Listener listen() {
+    [GoFunc("TestExtraFilesRace.func1")] net.Listener listen() {
         var (ln, err) = net.Listen(tcpˢ, "127.0.0.1:0");
         if (err != nil) {
             t.Fatal(err);
         }
         return ln;
     }
-    ж<os.File> listenerFile(net.Listener ln) {
+    [GoFunc("TestExtraFilesRace.func2")] ж<os.File> listenerFile(net.Listener ln) {
         var (f, err) = ln._<ж<net.TCPListener>>().File();
         if (err != nil) {
             t.Fatal(err);
         }
         return f;
     }
-    void runCommand(ж<Δexec.Cmd> c, channel/*<-*/<@string> @out) {
+    [GoFunc("TestExtraFilesRace.func3")] void runCommand(ж<Δexec.Cmd> c, channel/*<-*/<@string> @out) {
         var (bout, err) = c.CombinedOutput();
         if (err != nil) {
             @out.ᐸꟷ("ERROR:"u8 + err.Error());
@@ -1095,17 +1056,13 @@ public static partial void TestExtraFilesRace(ж<testing.T> t) {
 partial struct delayedInfiniteReader {
 }
 
-} partial class exec_testᴛdelayedInfiniteReader {
-
-internal static (nint, error) Read(this delayedInfiniteReader _, slice<byte> b) {
+internal static (nint, error) Read⁔(/*this*/ delayedInfiniteReader _, slice<byte> b) {
     time.Sleep(100 * time.Millisecond);
     foreach (var i in range(len(b))) {
         b[i] = (byte)'x';
     }
     return (len(b), default);
 }
-
-} partial class exec_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string infiniteˢ => ref infiniteˢᵇ;
@@ -1115,7 +1072,7 @@ private static readonly @string infiniteˢᵇ = "Infinite"u8;
 public static void TestIgnorePipeErrorOnSuccess(ж<testing.T> t) {
     t.Parallel();
 
-    Action<ж<testing.T>> testWith(io.Reader r) => (ж<testing.T> tΔ1) => {
+    [GoFunc("TestIgnorePipeErrorOnSuccess.func1")] Action<ж<testing.T>> testWith(io.Reader r) => [GoFunc("TestIgnorePipeErrorOnSuccess.func1.1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
 
             var cmd = helperCommand(tΔ1, echoˢ, fooˢ);
@@ -1137,13 +1094,9 @@ public static void TestIgnorePipeErrorOnSuccess(ж<testing.T> t) {
 partial struct badWriter {
 }
 
-} partial class exec_testᴛbadWriter {
-
-internal static (nint, error) Write(this ref badWriter w, slice<byte> data) {
+internal static (nint, error) Write⁔(/*this*/ ref badWriter w, slice<byte> data) {
     return (0, io.ErrUnexpectedEOF);
 }
-
-} partial class exec_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string yesˢ => ref yesˢᵇ;
@@ -1223,75 +1176,70 @@ internal static ref readonly @string systemˢ => ref systemˢᵇ;
 private static readonly @string systemˢᵇ = "system"u8;
 internal static readonly object programUnexpectedlyˢ = (@string)"program unexpectedly exited successfully"u8;
 
-public static void TestContextCancel(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (runtime.GOOS == "netbsd"u8 && runtime.GOARCH == "arm64"u8) {
-            maySkipHelperCommand(catˢ);
-            testenv.SkipFlaky(new exec_test_package.testing_TжTB(t), 42061);
-        }
-
-        // To reduce noise in the final goroutine dump,
-        // let other parallel tests complete if possible.
-        t.Parallel();
-
-        var (ctx, cancel) = context.WithCancel(context.Background());
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        var c = helperCommandContext(t, ctx, catˢ);
-
-        var (stdin, err) = c.StdinPipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var stdinʗ1 = stdin;
-        defer(() => stdinʗ1.Close(), ref ᒐ);
-
-        var errΔ1 = c.Start(); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-
-        // At this point the process is alive. Ensure it by sending data to stdin.
-        var (_, errΔ2) = io.WriteString(stdin, echoˢ); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
-
-        cancel();
-
-        // Calling cancel should have killed the process, so writes
-        // should now fail.  Give the process a little while to die.
-        var start = time.Now();
-        var delay = 1 * time.Millisecond;
-        for (;;) {
-            var (_, errΔ3) = io.WriteString(stdin, echoˢ); if (errΔ3 != nil) {
-                break;
-            }
-
-            if (time.Since(start) > time.Minute) {
-                // Panic instead of calling t.Fatal so that we get a goroutine dump.
-                // We want to know exactly what the os/exec goroutines got stuck on.
-                debug.SetTraceback(systemˢ);
-                throw panic("canceling context did not stop program");
-            }
-
-            // Back off exponentially (up to 1-second sleeps) to give the OS time to
-            // terminate the process.
-            delay *= 2;
-            if (delay > 1 * time.Second) {
-                delay = 1 * time.Second;
-            }
-            time.Sleep(delay);
-        }
-
-        var errΔ4 = c.Wait(); if (errΔ4 == nil) {
-            t.Error(programUnexpectedlyˢ);
-        } else {
-            t.Logf("exit status: %v", errΔ4);
-        }
+public static void TestContextCancel(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (runtime.GOOS == "netbsd"u8 && runtime.GOARCH == "arm64"u8) {
+        maySkipHelperCommand(catˢ);
+        testenv.SkipFlaky(new exec_test_package.testing_TжTB(t), 42061);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // To reduce noise in the final goroutine dump,
+    // let other parallel tests complete if possible.
+    t.Parallel();
+
+    var (ctx, cancel) = context.WithCancel(context.Background());
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    var c = helperCommandContext(t, ctx, catˢ);
+
+    var (stdin, err) = c.StdinPipe();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var stdinʗ1 = stdin;
+    defer(() => stdinʗ1.Close(), ref ᒐ);
+
+    var errΔ1 = c.Start(); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+
+    // At this point the process is alive. Ensure it by sending data to stdin.
+    var (_, errΔ2) = io.WriteString(stdin, echoˢ); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+
+    cancel();
+
+    // Calling cancel should have killed the process, so writes
+    // should now fail.  Give the process a little while to die.
+    var start = time.Now();
+    var delay = 1 * time.Millisecond;
+    for (;;) {
+        var (_, errΔ3) = io.WriteString(stdin, echoˢ); if (errΔ3 != nil) {
+            break;
+        }
+
+        if (time.Since(start) > time.Minute) {
+            // Panic instead of calling t.Fatal so that we get a goroutine dump.
+            // We want to know exactly what the os/exec goroutines got stuck on.
+            debug.SetTraceback(systemˢ);
+            throw panic("canceling context did not stop program");
+        }
+
+        // Back off exponentially (up to 1-second sleeps) to give the OS time to
+        // terminate the process.
+        delay *= 2;
+        if (delay > 1 * time.Second) {
+            delay = 1 * time.Second;
+        }
+        time.Sleep(delay);
+    }
+
+    var errΔ4 = c.Wait(); if (errΔ4 == nil) {
+        t.Error(programUnexpectedlyˢ);
+    } else {
+        t.Logf("exit status: %v", errΔ4);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string echoenvˢ => ref echoenvˢᵇ;
@@ -1347,11 +1295,11 @@ public static void TestString(ж<testing.T> t) {
     if (err != nil) {
         t.Skip(err);
     }
-    var tests = new TestString_tests[]{
+    var tests = array<TestString_tests>([
         new("echo", default, echoPath),
         new("echo", ["a"], echoPath + " a"u8),
         new("echo", ["a", "b"], echoPath + " a b"u8)
-    }.array();
+    ]);
     foreach (var (_, test) in range(tests.ΔRangeSnapshot())) {
         var cmd = Δexec.Command(test.path, test.args.ꓸꓸꓸ);
         @string got = cmd.String(); if (got != test.want) {
@@ -1424,7 +1372,7 @@ public static partial void TestDoubleStartLeavesPipesOpen(ж<testing.T> t) {
         t.Fatal(errΔ1);
     }
     var cmdʗ1 = cmd;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("TestDoubleStartLeavesPipesOpen.func1")] () => {
         var errΔ2 = cmdʗ1.Wait(); if (errΔ2 != nil) {
             t.Error(errΔ2);
         }
@@ -1437,7 +1385,7 @@ public static partial void TestDoubleStartLeavesPipesOpen(ж<testing.T> t) {
     var outc = new channel<slice<byte>>(1);
     var outʗ1 = @out;
     var outcʗ1 = outc;
-    goǃ(() => {
+    goǃ([GoFunc("TestDoubleStartLeavesPipesOpen.func2")] () => {
         var (bΔ1, errΔ4) = io.ReadAll(outʗ1);
         if (errΔ4 != nil) {
             t.Error(errΔ4);
@@ -1503,7 +1451,7 @@ internal static partial void cmdHang(params ꓸꓸꓸstring argsʗp) {
         var c = new channel<os.Signal>(1);
         signal.Notify(c.AsSendOnly(), os.Interrupt);
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("cmdHang.func1")] () => {
             var sig = ᐸꟷ(cʗ1);
             fmt.Fprintf(new os.FileжWriter(os.Stderr), "%d: received %v\n"u8, pid, sig);
             os.Exit(0);
@@ -1536,7 +1484,7 @@ internal static partial void cmdHang(params ꓸꓸꓸstring argsʗp) {
     if (probe.Value != 0) {
         var ticker = time.NewTicker(probe.Value);
         var tickerʗ1 = ticker;
-        goǃ(() => {
+        goǃ([GoFunc("cmdHang.func2")] () => {
             foreach (var _ᴛ1 in tickerʗ1.C) {
                 var (_, errΔ4) = fmt.Fprintf(new os.FileжWriter(os.Stderr), "%d: ok\n"u8, pid); if (errΔ4 != nil) {
                     os.Exit(1);
@@ -1563,13 +1511,12 @@ internal static ж<tickReader> newTickReader(time.Duration interval) {
     return Ꮡ(new tickReader(interval: interval));
 }
 
-} partial class exec_testᴛtickReader {
-
-internal static (nint n, error err) Read(this ref tickReader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref tickReader r, slice<byte> p) {
     nint n = default;
 
     if (len(r.s) == 0) {
-        var d = r.interval - time.Since(r.lastTick); if (d > 0) {
+        var evalᴛ1 = time.Since(r.lastTick);
+        var d = r.interval - evalᴛ1; if (d > 0) {
             time.Sleep(d);
         }
         r.lastTick = time.Now();
@@ -1581,8 +1528,6 @@ internal static (nint n, error err) Read(this ref tickReader r, slice<byte> p) {
     return (n, default);
 }
 
-} partial class exec_test_package {
-
 internal static ж<Δexec.Cmd> startHang(ж<testing.T> t, context.Context ctx, time.Duration hangTime, os.Signal interrupt, time.Duration waitDelay, params ꓸꓸꓸstring flagsʗp) {
     var flags = flagsʗp.sslice();
 
@@ -1590,13 +1535,14 @@ internal static ж<Δexec.Cmd> startHang(ж<testing.T> t, context.Context ctx, t
 
     var args = appendꓸꓸꓸ(slice<@string>([hangTime.String()]), flags);
     var cmd = helperCommandContext(t, ctx, "hang"u8, args.ꓸꓸꓸ);
-    cmd.Stdin = new exec_test_package.tickReaderжReader(newTickReader(1 * time.Millisecond));
+    var evalᴛ1 = newTickReader(1 * time.Millisecond);
+    cmd.Stdin = new exec_test_package.tickReaderжReader(evalᴛ1);
     cmd.Stderr = new exec_test_package.strings_BuilderжWriter(@new<strings.Builder>());
     if (interrupt == nil) {
         cmd.Cancel = default;
     } else {
         var cmdʗ1 = cmd;
-        cmd.Cancel = () => cmdʗ1.Process.Signal(interrupt);
+        cmd.Cancel = [GoFunc("startHang.func1")] () => cmdʗ1.Process.Signal(interrupt);
     }
     cmd.WaitDelay = waitDelay;
     var (@out, err) = cmd.StdoutPipe();
@@ -1658,7 +1604,7 @@ public static void TestWaitInterrupt(ж<testing.T> t) {
 
     // Control case: with no cancellation and no WaitDelay, we should wait for the
     // process to exit.
-    t.Run(waitˢ, (ж<testing.T> tΔ1) => {
+    t.Run(waitˢ, [GoFunc("TestWaitInterrupt.func1")] (ж<testing.T> tΔ1) => {
         tΔ1.Parallel();
         var cmd = startHang(tΔ1, context.Background(), 1 * time.Millisecond, os.Kill, 0);
         var err = cmd.Wait();
@@ -1679,7 +1625,7 @@ public static void TestWaitInterrupt(ж<testing.T> t) {
 
     // With a very long WaitDelay and no Cancel function, we should wait for the
     // process to exit even if the command's Context is canceled.
-    t.Run(waitDelayˢ, (ж<testing.T> tΔ2) => {
+    t.Run(waitDelayˢ, [GoFunc("TestWaitInterrupt.func2")] (ж<testing.T> tΔ2) => {
         if (runtime.GOOS == "windows"u8) {
             tΔ2.Skipf("skipping: os.Interrupt is not implemented on Windows");
         }
@@ -1722,7 +1668,7 @@ public static void TestWaitInterrupt(ж<testing.T> t) {
     // the process should be terminated immediately, and its output
     // pipes should be closed (causing Wait to return) after WaitDelay
     // even if a child process is still writing to them.
-    t.Run(sigkillHangˢ, (ж<testing.T> tΔ3) => {
+    t.Run(sigkillHangˢ, [GoFunc("TestWaitInterrupt.func3")] (ж<testing.T> tΔ3) => {
         tΔ3.Parallel();
 
         var (ctx, cancel) = context.WithCancel(context.Background());
@@ -1747,7 +1693,7 @@ public static void TestWaitInterrupt(ж<testing.T> t) {
     // closing the pipes and returning.  Wait should return ErrWaitDelay
     // to indicate that the piped output may be incomplete even though the
     // command returned a “success” code.
-    t.Run(exitHangˢ, (ж<testing.T> tΔ4) => {
+    t.Run(exitHangˢ, [GoFunc("TestWaitInterrupt.func4")] (ж<testing.T> tΔ4) => {
         tΔ4.Parallel();
 
         var cmd = startHang(tΔ4, context.Background(), 1 * time.Millisecond, default, 10 * time.Millisecond, subsleep10mˢ, probe1msˢ);
@@ -1767,7 +1713,7 @@ public static void TestWaitInterrupt(ж<testing.T> t) {
     // If the Cancel function sends a signal that the process can handle, and it
     // handles that signal without actually exiting, then it should be terminated
     // after the WaitDelay.
-    t.Run(sigintIgnoredˢ, (ж<testing.T> tΔ5) => {
+    t.Run(sigintIgnoredˢ, [GoFunc("TestWaitInterrupt.func5")] (ж<testing.T> tΔ5) => {
         if (runtime.GOOS == "windows"u8) {
             tΔ5.Skipf("skipping: os.Interrupt is not implemented on Windows");
         }
@@ -1791,7 +1737,7 @@ public static void TestWaitInterrupt(ж<testing.T> t) {
     // Wait should report a non-nil error (because the process had to be
     // interrupted), and it should be a context error (because there is no error
     // to report from the child process itself).
-    t.Run(sigintHandledˢ, (ж<testing.T> tΔ6) => {
+    t.Run(sigintHandledˢ, [GoFunc("TestWaitInterrupt.func6")] (ж<testing.T> tΔ6) => {
         if (runtime.GOOS == "windows"u8) {
             tΔ6.Skipf("skipping: os.Interrupt is not implemented on Windows");
         }
@@ -1819,7 +1765,7 @@ public static void TestWaitInterrupt(ж<testing.T> t) {
     // If the Cancel function sends SIGQUIT, it should be handled in the usual
     // way: a Go program should dump its goroutines and exit with non-success
     // status. (We expect SIGQUIT to be a common pattern in real-world use.)
-    t.Run(sigquitˢ, (ж<testing.T> tΔ7) => {
+    t.Run(sigquitˢ, [GoFunc("TestWaitInterrupt.func7")] (ж<testing.T> tΔ7) => {
         if (quitSignal == nil) {
             tΔ7.Skipf("skipping: SIGQUIT is not supported on %v", runtime.GOOS);
         }
@@ -1870,251 +1816,226 @@ public static void TestCancelErrors(ж<testing.T> t) {
 
     // If Cancel returns a non-ErrProcessDone error and the process
     // exits successfully, Wait should wrap the error from Cancel.
-    t.Run(successAfterErrorˢ, (ж<testing.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            tΔ1.Parallel();
+    t.Run(successAfterErrorˢ, [GoFunc("TestCancelErrors.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+        tΔ1.Parallel();
 
-            var (ctx, cancel) = context.WithCancel(context.Background());
-            var cancelʗ1 = cancel;
-            defer(() => cancelʗ1(), ref ᒐ);
+        var (ctx, cancel) = context.WithCancel(context.Background());
+        var cancelʗ1 = cancel;
+        defer(() => cancelʗ1(), ref ᒐ);
 
-            var cmd = helperCommandContext(tΔ1, ctx, pipetestˢ);
-            var (stdin, err) = cmd.StdinPipe();
-            if (err != nil) {
-                tΔ1.Fatal(err);
-            }
-
-            var errArbitrary = errors.New(arbitraryErrorˢ);
-            var errArbitraryʗ1 = errArbitrary;
-            var stdinʗ1 = stdin;
-            cmd.Cancel = () => {
-                stdinʗ1.Close();
-                tΔ1.Logf("Cancel returning %v", errArbitraryʗ1);
-                return errArbitraryʗ1;
-            };
-            var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-                tΔ1.Fatal(errΔ1);
-            }
-            cancel();
-
-            err = cmd.Wait();
-            tΔ1.Logf("[%d] %v", cmd.Process.Pid, err);
-            if (!errors.Is(err, errArbitrary) || AreEqual(err, errArbitrary)) {
-                tΔ1.Errorf("Wait error = %v; want an error wrapping %v", err, errArbitrary);
-            }
+        var cmd = helperCommandContext(tΔ1, ctx, pipetestˢ);
+        var (stdin, err) = cmd.StdinPipe();
+        if (err != nil) {
+            tΔ1.Fatal(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+
+        var errArbitrary = errors.New(arbitraryErrorˢ);
+        var errArbitraryʗ1 = errArbitrary;
+        var stdinʗ1 = stdin;
+        cmd.Cancel = [GoFunc("TestCancelErrors.func1.1")] () => {
+            stdinʗ1.Close();
+            tΔ1.Logf("Cancel returning %v", errArbitraryʗ1);
+            return errArbitraryʗ1;
+        };
+        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+            tΔ1.Fatal(errΔ1);
+        }
+        cancel();
+
+        err = cmd.Wait();
+        tΔ1.Logf("[%d] %v", cmd.Process.Pid, err);
+        if (!errors.Is(err, errArbitrary) || AreEqual(err, errArbitrary)) {
+            tΔ1.Errorf("Wait error = %v; want an error wrapping %v", err, errArbitrary);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // If Cancel returns an error equivalent to ErrProcessDone,
     // Wait should ignore that error. (ErrProcessDone indicates that the
     // process was already done before we tried to interrupt it — maybe we
     // just didn't notice because Wait hadn't been called yet.)
-    t.Run(successAfterˢ, (ж<testing.T> tΔ2) => {
-        GoFrame ᒐ = default;
-        try {
-            tΔ2.Parallel();
+    t.Run(successAfterˢ, [GoFunc("TestCancelErrors.func2")] (ж<testing.T> tΔ2) => { GoFrame ᒐ = default; try {
+        tΔ2.Parallel();
 
-            var (ctx, cancel) = context.WithCancel(context.Background());
-            var cancelʗ2 = cancel;
-            defer(() => cancelʗ2(), ref ᒐ);
+        var (ctx, cancel) = context.WithCancel(context.Background());
+        var cancelʗ2 = cancel;
+        defer(() => cancelʗ2(), ref ᒐ);
 
-            var cmd = helperCommandContext(tΔ2, ctx, pipetestˢ);
-            var (stdin, err) = cmd.StdinPipe();
-            if (err != nil) {
-                tΔ2.Fatal(err);
-            }
-
-            (var stdout, err) = cmd.StdoutPipe();
-            if (err != nil) {
-                tΔ2.Fatal(err);
-            }
-
-            // We intentionally race Cancel against the process exiting,
-            // but ensure that the process wins the race (and return ErrProcessDone
-            // from Cancel to report that).
-            var interruptCalled = new channel<EmptyStruct>(0);
-            var done = new channel<EmptyStruct>(0);
-            var doneʗ1 = done;
-            var interruptCalledʗ1 = interruptCalled;
-            cmd.Cancel = () => {
-                close(interruptCalledʗ1);
-                ᐸꟷ(doneʗ1);
-                tΔ2.Logf("Cancel returning an error wrapping ErrProcessDone");
-                return fmt.Errorf("%w: stdout closed"u8, os.ErrProcessDone);
-            };
-
-            var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-                tΔ2.Fatal(errΔ1);
-            }
-
-            cancel();
-            ᐸꟷ(interruptCalled);
-            stdin.Close();
-            io.Copy(io.Discard, stdout); // reaches EOF when the process exits
-            close(done);
-
-            err = cmd.Wait();
-            tΔ2.Logf("[%d] %v", cmd.Process.Pid, err);
-            if (err != nil) {
-                tΔ2.Errorf("Wait error = %v; want nil", err);
-            }
+        var cmd = helperCommandContext(tΔ2, ctx, pipetestˢ);
+        var (stdin, err) = cmd.StdinPipe();
+        if (err != nil) {
+            tΔ2.Fatal(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+
+        (var stdout, err) = cmd.StdoutPipe();
+        if (err != nil) {
+            tΔ2.Fatal(err);
+        }
+
+        // We intentionally race Cancel against the process exiting,
+        // but ensure that the process wins the race (and return ErrProcessDone
+        // from Cancel to report that).
+        var interruptCalled = new channel<EmptyStruct>(0);
+        var done = new channel<EmptyStruct>(0);
+        var doneʗ1 = done;
+        var interruptCalledʗ1 = interruptCalled;
+        cmd.Cancel = [GoFunc("TestCancelErrors.func2.1")] () => {
+            close(interruptCalledʗ1);
+            ᐸꟷ(doneʗ1);
+            tΔ2.Logf("Cancel returning an error wrapping ErrProcessDone");
+            return fmt.Errorf("%w: stdout closed"u8, os.ErrProcessDone);
+        };
+
+        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+            tΔ2.Fatal(errΔ1);
+        }
+
+        cancel();
+        ᐸꟷ(interruptCalled);
+        stdin.Close();
+        io.Copy(io.Discard, stdout); // reaches EOF when the process exits
+        close(done);
+
+        err = cmd.Wait();
+        tΔ2.Logf("[%d] %v", cmd.Process.Pid, err);
+        if (err != nil) {
+            tΔ2.Errorf("Wait error = %v; want nil", err);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // If Cancel returns an error and the process is killed after
     // WaitDelay, Wait should report the usual SIGKILL ExitError, not the
     // error from Cancel.
-    t.Run(killedAfterErrorˢ, (ж<testing.T> tΔ3) => {
-        GoFrame ᒐ = default;
-        try {
-            tΔ3.Parallel();
+    t.Run(killedAfterErrorˢ, [GoFunc("TestCancelErrors.func3")] (ж<testing.T> tΔ3) => { GoFrame ᒐ = default; try {
+        tΔ3.Parallel();
 
-            var (ctx, cancel) = context.WithCancel(context.Background());
-            var cancelʗ3 = cancel;
-            defer(() => cancelʗ3(), ref ᒐ);
+        var (ctx, cancel) = context.WithCancel(context.Background());
+        var cancelʗ3 = cancel;
+        defer(() => cancelʗ3(), ref ᒐ);
 
-            var cmd = helperCommandContext(tΔ3, ctx, pipetestˢ);
-            var (stdin, err) = cmd.StdinPipe();
-            if (err != nil) {
-                tΔ3.Fatal(err);
-            }
-            var stdinʗ2 = stdin;
-            defer(() => stdinʗ2.Close(), ref ᒐ);
-
-            var errArbitrary = errors.New(arbitraryErrorˢ);
-            ref var interruptCalled = ref heap(new atomic.Bool(), out var ᏑinterruptCalled);
-            var errArbitraryʗ2 = errArbitrary;
-            cmd.Cancel = () => {
-                tΔ3.Logf("Cancel called");
-                ᏑinterruptCalled.Store(true);
-                return errArbitraryʗ2;
-            };
-            cmd.WaitDelay = 1 * time.Millisecond;
-            var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-                tΔ3.Fatal(errΔ1);
-            }
-            cancel();
-
-            err = cmd.Wait();
-            tΔ3.Logf("[%d] %v", cmd.Process.Pid, err);
-
-            // Ensure that Cancel actually had the opportunity to
-            // return the error.
-            if (!ᏑinterruptCalled.Load()) {
-                tΔ3.Errorf("Cancel was not called when the context was canceled");
-            }
-
-            // This test should kill the child process after 1ms,
-            // To maximize compatibility with existing uses of exec.CommandContext, the
-            // resulting error should be an exec.ExitError without additional wrapping.
-            var (_, ok) = err._<ж<Δexec.ExitError>>(ᐧ); if (!ok) {
-                tΔ3.Errorf("Wait error = %v; want *exec.ExitError", err);
-            }
+        var cmd = helperCommandContext(tΔ3, ctx, pipetestˢ);
+        var (stdin, err) = cmd.StdinPipe();
+        if (err != nil) {
+            tΔ3.Fatal(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        var stdinʗ2 = stdin;
+        defer(() => stdinʗ2.Close(), ref ᒐ);
+
+        var errArbitrary = errors.New(arbitraryErrorˢ);
+        ref var interruptCalled = ref heap(new atomic.Bool(), out var ᏑinterruptCalled);
+        var errArbitraryʗ2 = errArbitrary;
+        cmd.Cancel = [GoFunc("TestCancelErrors.func3.1")] () => {
+            tΔ3.Logf("Cancel called");
+            ᏑinterruptCalled.Store(true);
+            return errArbitraryʗ2;
+        };
+        cmd.WaitDelay = 1 * time.Millisecond;
+        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+            tΔ3.Fatal(errΔ1);
+        }
+        cancel();
+
+        err = cmd.Wait();
+        tΔ3.Logf("[%d] %v", cmd.Process.Pid, err);
+
+        // Ensure that Cancel actually had the opportunity to
+        // return the error.
+        if (!ᏑinterruptCalled.Load()) {
+            tΔ3.Errorf("Cancel was not called when the context was canceled");
+        }
+
+        // This test should kill the child process after 1ms,
+        // To maximize compatibility with existing uses of exec.CommandContext, the
+        // resulting error should be an exec.ExitError without additional wrapping.
+        var (_, ok) = err._<ж<Δexec.ExitError>>(ᐧ); if (!ok) {
+            tΔ3.Errorf("Wait error = %v; want *exec.ExitError", err);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // If Cancel returns ErrProcessDone but the process is not actually done
     // (and has to be killed), Wait should report the usual SIGKILL ExitError,
     // not the error from Cancel.
-    t.Run(killedAfterSpuriousˢ, (ж<testing.T> tΔ4) => {
-        GoFrame ᒐ = default;
-        try {
-            tΔ4.Parallel();
+    t.Run(killedAfterSpuriousˢ, [GoFunc("TestCancelErrors.func4")] (ж<testing.T> tΔ4) => { GoFrame ᒐ = default; try {
+        tΔ4.Parallel();
 
-            var (ctx, cancel) = context.WithCancel(context.Background());
-            var cancelʗ4 = cancel;
-            defer(() => cancelʗ4(), ref ᒐ);
+        var (ctx, cancel) = context.WithCancel(context.Background());
+        var cancelʗ4 = cancel;
+        defer(() => cancelʗ4(), ref ᒐ);
 
-            var cmd = helperCommandContext(tΔ4, ctx, pipetestˢ);
-            var (stdin, err) = cmd.StdinPipe();
-            if (err != nil) {
-                tΔ4.Fatal(err);
-            }
-            var stdinʗ3 = stdin;
-            defer(() => stdinʗ3.Close(), ref ᒐ);
-
-            ref var interruptCalled = ref heap(new atomic.Bool(), out var ᏑinterruptCalled);
-            cmd.Cancel = () => {
-                tΔ4.Logf("Cancel returning an error wrapping ErrProcessDone");
-                ᏑinterruptCalled.Store(true);
-                return fmt.Errorf("%w: stdout closed"u8, os.ErrProcessDone);
-            };
-            cmd.WaitDelay = 1 * time.Millisecond;
-            var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-                tΔ4.Fatal(errΔ1);
-            }
-            cancel();
-
-            err = cmd.Wait();
-            tΔ4.Logf("[%d] %v", cmd.Process.Pid, err);
-
-            // Ensure that Cancel actually had the opportunity to
-            // return the error.
-            if (!ᏑinterruptCalled.Load()) {
-                tΔ4.Errorf("Cancel was not called when the context was canceled");
-            }
-
-            // This test should kill the child process after 1ms,
-            // To maximize compatibility with existing uses of exec.CommandContext, the
-            // resulting error should be an exec.ExitError without additional wrapping.
-            var (ee, ok) = err._<ж<Δexec.ExitError>>(ᐧ); if (!ok) {
-                tΔ4.Errorf("Wait error of type %T; want %T", err, ee.OrTypedNil());
-            }
+        var cmd = helperCommandContext(tΔ4, ctx, pipetestˢ);
+        var (stdin, err) = cmd.StdinPipe();
+        if (err != nil) {
+            tΔ4.Fatal(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        var stdinʗ3 = stdin;
+        defer(() => stdinʗ3.Close(), ref ᒐ);
+
+        ref var interruptCalled = ref heap(new atomic.Bool(), out var ᏑinterruptCalled);
+        cmd.Cancel = [GoFunc("TestCancelErrors.func4.1")] () => {
+            tΔ4.Logf("Cancel returning an error wrapping ErrProcessDone");
+            ᏑinterruptCalled.Store(true);
+            return fmt.Errorf("%w: stdout closed"u8, os.ErrProcessDone);
+        };
+        cmd.WaitDelay = 1 * time.Millisecond;
+        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+            tΔ4.Fatal(errΔ1);
+        }
+        cancel();
+
+        err = cmd.Wait();
+        tΔ4.Logf("[%d] %v", cmd.Process.Pid, err);
+
+        // Ensure that Cancel actually had the opportunity to
+        // return the error.
+        if (!ᏑinterruptCalled.Load()) {
+            tΔ4.Errorf("Cancel was not called when the context was canceled");
+        }
+
+        // This test should kill the child process after 1ms,
+        // To maximize compatibility with existing uses of exec.CommandContext, the
+        // resulting error should be an exec.ExitError without additional wrapping.
+        var (ee, ok) = err._<ж<Δexec.ExitError>>(ᐧ); if (!ok) {
+            tΔ4.Errorf("Wait error of type %T; want %T", err, ee.OrTypedNil());
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // If Cancel returns an error and the process exits with an
     // unsuccessful exit code, the process error should take precedence over the
     // Cancel error.
-    t.Run(nonzeroExitAfterErrorˢ, (ж<testing.T> tΔ5) => {
-        GoFrame ᒐ = default;
-        try {
-            tΔ5.Parallel();
+    t.Run(nonzeroExitAfterErrorˢ, [GoFunc("TestCancelErrors.func5")] (ж<testing.T> tΔ5) => { GoFrame ᒐ = default; try {
+        tΔ5.Parallel();
 
-            var (ctx, cancel) = context.WithCancel(context.Background());
-            var cancelʗ5 = cancel;
-            defer(() => cancelʗ5(), ref ᒐ);
+        var (ctx, cancel) = context.WithCancel(context.Background());
+        var cancelʗ5 = cancel;
+        defer(() => cancelʗ5(), ref ᒐ);
 
-            var cmd = helperCommandContext(tΔ5, ctx, stderrfailˢ);
-            var (stderr, err) = cmd.StderrPipe();
-            if (err != nil) {
-                tΔ5.Fatal(err);
-            }
-
-            var errArbitrary = errors.New(arbitraryErrorˢ);
-            var interrupted = new channel<EmptyStruct>(0);
-            var errArbitraryʗ3 = errArbitrary;
-            var interruptedʗ1 = interrupted;
-            cmd.Cancel = () => {
-                close(interruptedʗ1);
-                return errArbitraryʗ3;
-            };
-            var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-                tΔ5.Fatal(errΔ1);
-            }
-            cancel();
-            ᐸꟷ(interrupted);
-            io.Copy(io.Discard, stderr);
-
-            err = cmd.Wait();
-            tΔ5.Logf("[%d] %v", cmd.Process.Pid, err);
-
-            var (ee, ok) = err._<ж<Δexec.ExitError>>(ᐧ); if (!ok || ee.ProcessState.ExitCode() != 1) {
-                tΔ5.Errorf("Wait error = %v; want exit status 1", err);
-            }
+        var cmd = helperCommandContext(tΔ5, ctx, stderrfailˢ);
+        var (stderr, err) = cmd.StderrPipe();
+        if (err != nil) {
+            tΔ5.Fatal(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+
+        var errArbitrary = errors.New(arbitraryErrorˢ);
+        var interrupted = new channel<EmptyStruct>(0);
+        var errArbitraryʗ3 = errArbitrary;
+        var interruptedʗ1 = interrupted;
+        cmd.Cancel = [GoFunc("TestCancelErrors.func5.1")] () => {
+            close(interruptedʗ1);
+            return errArbitraryʗ3;
+        };
+        var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+            tΔ5.Fatal(errΔ1);
+        }
+        cancel();
+        ᐸꟷ(interrupted);
+        io.Copy(io.Discard, stderr);
+
+        err = cmd.Wait();
+        tΔ5.Logf("[%d] %v", cmd.Process.Pid, err);
+
+        var (ee, ok) = err._<ж<Δexec.ExitError>>(ᐧ); if (!ok || ee.ProcessState.ExitCode() != 1) {
+            tΔ5.Errorf("Wait error = %v; want exit status 1", err);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // TestConcurrentExec is a regression test for https://go.dev/issue/61080.
@@ -2147,55 +2068,45 @@ public static partial void TestConcurrentExec(ж<testing.T> t) {
 
     for (nint i = 0; i < nHangs; i++) {
         var ctxʗ1 = ctx;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡhangs.Done, ref ᒐ);
+        goǃ([GoFunc("TestConcurrentExec.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡhangs.Done, ref ᒐ);
 
-                var cmd = helperCommandContext(t, ctxʗ1, pipetestˢ);
-                var (stdin, err) = cmd.StdinPipe();
-                if (err != nil) {
-                    Ꮡready.Done();
-                    t.Error(err);
-                    return;
-                }
-                var stdinʗ1 = stdin;
-                                cmd.Cancel = stdinʗ1.Close;
+            var cmd = helperCommandContext(t, ctxʗ1, pipetestˢ);
+            var (stdin, err) = cmd.StdinPipe();
+            if (err != nil) {
                 Ꮡready.Done();
-
-                Ꮡready.Wait();
-                var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
-                    if (!errors.Is(errΔ1, context.Canceled)) {
-                        t.Error(errΔ1);
-                    }
-                    return;
-                }
-
-                cmd.Wait();
+                t.Error(err);
+                return;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var stdinʗ1 = stdin;
+                        cmd.Cancel = stdinʗ1.Close;
+            Ꮡready.Done();
+
+            Ꮡready.Wait();
+            var errΔ1 = cmd.Start(); if (errΔ1 != nil) {
+                if (!errors.Is(errΔ1, context.Canceled)) {
+                    t.Error(errΔ1);
+                }
+                return;
+            }
+
+            cmd.Wait();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 
     for (nint i = 0; i < nExits; i++) {
         var ctxʗ2 = ctx;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡexits.Done, ref ᒐ);
+        goǃ([GoFunc("TestConcurrentExec.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡexits.Done, ref ᒐ);
 
-                var cmd = helperCommandContext(t, ctxʗ2, exitˢ, "0");
-                Ꮡready.Done();
+            var cmd = helperCommandContext(t, ctxʗ2, exitˢ, "0");
+            Ꮡready.Done();
 
-                Ꮡready.Wait();
-                var err = cmd.Run(); if (err != nil) {
-                    t.Error(err);
-                }
+            Ꮡready.Wait();
+            var err = cmd.Run(); if (err != nil) {
+                t.Error(err);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 
     Ꮡexits.Wait();
@@ -2211,7 +2122,7 @@ public static partial void TestPathRace(ж<testing.T> t) {
     var done = new channel<EmptyStruct>(0);
     var cmdʗ1 = cmd;
     var doneʗ1 = done;
-    goǃ(() => {
+    goǃ([GoFunc("TestPathRace.func1")] () => {
         var (@out, err) = cmdʗ1.CombinedOutput();
         t.Logf("%v: %v\n%s", cmdʗ1.OrTypedNil(), err, @out);
         close(doneʗ1);
@@ -2261,7 +2172,7 @@ public static void TestAbsPathExec(ж<testing.T> t) {
 
     // A simple exec after modifying Cmd.Path should work.
     // This broke on Windows. See go.dev/issue/68314.
-    t.Run(modifiedˢ, (ж<testing.T> tΔ1) => {
+    t.Run(modifiedˢ, [GoFunc("TestAbsPathExec.func1")] (ж<testing.T> tΔ1) => {
         if (Δexec.Command(filepath.Join(testenv.GOROOT(new exec_test_package.testing_TжTB(tΔ1)), binGoˢ)).Run() == nil) {
             // The implementation of the test case below relies on the go binary
             // exiting with a non-zero exit code when run without any arguments.

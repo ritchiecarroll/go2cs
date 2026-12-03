@@ -547,10 +547,10 @@ internal static ref readonly @string negˢ => ref negˢᵇ;
 private static readonly @string negˢᵇ = "Neg"u8;
 
 public static void BenchmarkParseInt(ж<testing.B> b) {
-    b.Run(posˢ, (ж<testing.B> bΔ1) => {
+    b.Run(posˢ, [GoFunc("BenchmarkParseInt.func1")] (ж<testing.B> bΔ1) => {
         benchmarkParseInt(bΔ1, 1);
     });
-    b.Run(negˢ, (ж<testing.B> bΔ2) => {
+    b.Run(negˢ, [GoFunc("BenchmarkParseInt.func2")] (ж<testing.B> bΔ2) => {
         benchmarkParseInt(bΔ2, -1);
     });
 }
@@ -573,7 +573,7 @@ internal static void benchmarkParseInt(ж<testing.B> b, nint neg) {
         cs = vᴛ1;
 
         var csʗ1 = cs;
-        b.Run(cs.name, (ж<testing.B> bΔ1) => {
+        b.Run(cs.name, [GoFunc("benchmarkParseInt.func1")] (ж<testing.B> bΔ1) => {
             @string s = fmt.Sprintf("%d"u8, csʗ1.num * (int64)neg);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var (@out, _) = ParseInt(s, 10, 64);
@@ -584,10 +584,10 @@ internal static void benchmarkParseInt(ж<testing.B> b, nint neg) {
 }
 
 public static void BenchmarkAtoi(ж<testing.B> b) {
-    b.Run(posˢ, (ж<testing.B> bΔ1) => {
+    b.Run(posˢ, [GoFunc("BenchmarkAtoi.func1")] (ж<testing.B> bΔ1) => {
         benchmarkAtoi(bΔ1, 1);
     });
-    b.Run(negˢ, (ж<testing.B> bΔ2) => {
+    b.Run(negˢ, [GoFunc("BenchmarkAtoi.func2")] (ж<testing.B> bΔ2) => {
         benchmarkAtoi(bΔ2, -1);
     });
 }
@@ -609,7 +609,7 @@ internal static void benchmarkAtoi(ж<testing.B> b, nint neg) {
         cs = vᴛ1;
 
         var csʗ1 = cs;
-        b.Run(cs.name, (ж<testing.B> bΔ1) => {
+        b.Run(cs.name, [GoFunc("benchmarkAtoi.func1")] (ж<testing.B> bΔ1) => {
             @string s = fmt.Sprintf("%d"u8, csʗ1.num * (int64)neg);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var (@out, _) = Atoi(s);

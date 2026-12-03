@@ -76,8 +76,10 @@ internal static readonly object v0ValueV1Valueˢ = (@string)"v0.Value != v1.Valu
 internal static readonly object v0V1ˢ = (@string)"v0 != v1"u8;
 
 internal static void testHandle<T, Tᴺ>(ж<testing.T> t, T value) {
+    value = value.ΔCopy();
+
     @string name = reflect.TypeFor<Tᴺ>().Name();
-    t.Run(fmt.Sprintf("%s/%#v"u8, name, (value).OrTypedNilOf()), [GoFunc("testHandle[...].func1")] (ж<testing.T> tΔ1) => {
+    t.Run(fmt.Sprintf("%s/%#v"u8, name, (value.ΔCopy()).OrTypedNilOf()), [GoFunc("testHandle[...].func1")] (ж<testing.T> tΔ1) => {
         var v0 = Make<T>(value);
         var v1 = Make<T>(value);
 
@@ -85,7 +87,7 @@ internal static void testHandle<T, Tᴺ>(ж<testing.T> t, T value) {
             tΔ1.Error(v0ValueV1Valueˢ);
         }
         if (!AreEqual(v0.Value(), value)) {
-            tΔ1.Errorf("v0.Value not %#v", (value).OrTypedNilOf());
+            tΔ1.Errorf("v0.Value not %#v", (value.ΔCopy()).OrTypedNilOf());
         }
         if (v0 != v1) {
             tΔ1.Error(v0V1ˢ);
@@ -114,6 +116,8 @@ internal static partial void drainCleanupQueue(ж<testing.T> t) {
 }
 
 internal static void checkMapsFor<T>(ж<testing.T> t, T value) {
+    value = value.ΔCopy();
+
     // Manually load the value out of the map.
     var typ = abi.TypeFor<T>();
     var (a, ok) = ᏑuniqueMaps.Load(typ);
@@ -200,17 +204,17 @@ public static void TestNestedHandle(ж<testing.T> t) {
 
     {
         var v = n3.next.Value(); if (v != n2) {
-            t.Errorf("n3.Value != n2: %#v vs. %#v", v, n2);
+            t.Errorf("n3.Value != n2: %#v vs. %#v", v.ΔClone(), n2.ΔClone());
         }
     }
     {
         var v = n2.next.Value(); if (v != n1) {
-            t.Errorf("n2.Value != n1: %#v vs. %#v", v, n1);
+            t.Errorf("n2.Value != n1: %#v vs. %#v", v.ΔClone(), n1.ΔClone());
         }
     }
     {
         var v = n1.next.Value(); if (v != n0) {
-            t.Errorf("n1.Value != n0: %#v vs. %#v", v, n0);
+            t.Errorf("n1.Value != n0: %#v vs. %#v", v.ΔClone(), n0.ΔClone());
         }
     }
 

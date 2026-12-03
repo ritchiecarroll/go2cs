@@ -12,7 +12,7 @@ using static go.@internal.coverage.slicewriter_package;
 partial class slicewriter_internal_test_package {
 
 public static void TestSliceWriter(ж<testing.T> t) {
-    void sleq(ж<testing.T> tΔ1, slice<byte> got, slice<byte> want) {
+    [GoFunc("TestSliceWriter.func1")] void sleq(ж<testing.T> tΔ1, slice<byte> got, slice<byte> want) {
         tΔ1.Helper();
         if (len(got) != len(want)) {
             tΔ1.Fatalf("bad length got %d want %d", len(got), len(want));
@@ -24,7 +24,7 @@ public static void TestSliceWriter(ж<testing.T> t) {
         }
     }
 
-    void wf(ж<testing.T> tΔ2, ж<global::go.@internal.coverage.slicewriter_package.WriteSeeker> wsΔ1, slice<byte> p) {
+    [GoFunc("TestSliceWriter.func2")] void wf(ж<testing.T> tΔ2, ж<global::go.@internal.coverage.slicewriter_package.WriteSeeker> wsΔ1, slice<byte> p) {
         tΔ2.Helper();
         var (nw, werr) = wsΔ1.Write(p);
         if (werr != nil) {
@@ -36,7 +36,7 @@ public static void TestSliceWriter(ж<testing.T> t) {
     }
 
     var sleqʗ1 = sleq;
-    [MethodImpl(MethodImplOptions.NoInlining)] void rf(ж<testing.T> tΔ3, ж<global::go.@internal.coverage.slicewriter_package.WriteSeeker> wsΔ2, slice<byte> p) {
+    [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestSliceWriter.func3")] void rf(ж<testing.T> tΔ3, ж<global::go.@internal.coverage.slicewriter_package.WriteSeeker> wsΔ2, slice<byte> p) {
         tΔ3.Helper();
         var b = new slice<byte>(len(p));
         var (nr, rerr) = wsΔ2.Read(b);
@@ -49,7 +49,7 @@ public static void TestSliceWriter(ж<testing.T> t) {
         sleqʗ1(tΔ3, b, p);
     }
 
-    int64 sk(ж<testing.T> tΔ4, ж<global::go.@internal.coverage.slicewriter_package.WriteSeeker> wsΔ3, int64 offset, nint whence) {
+    [GoFunc("TestSliceWriter.func4")] int64 sk(ж<testing.T> tΔ4, ж<global::go.@internal.coverage.slicewriter_package.WriteSeeker> wsΔ3, int64 offset, nint whence) {
         tΔ4.Helper();
         var (offΔ1, errΔ1) = wsΔ3.Seek(offset, whence);
         if (errΔ1 != nil) {

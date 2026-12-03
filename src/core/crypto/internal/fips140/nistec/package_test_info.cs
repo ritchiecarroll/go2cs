@@ -45,7 +45,7 @@ using static global::go.crypto.@internal.fips140.nistec_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/internal/fips140/nistec/benchmark_test.go", "benchmark_test.cs", "ACIugoKUgpSClIK4woKCgoKCuIKClIKUgpSCuMKCgoKCgg==", "24-26:1;27-29:2;30-32:3;33-35:4;49-51:1;52-54:2;55-57:3;58-60:4")]
+[assembly: GoPositionMap("crypto/internal/fips140/nistec/benchmark_test.go", "benchmark_test.cs", "ACIugoKUgpSClIK40oKCgoKCuIKClIKUgpSCuNKCgoKCgg==", "24-26:1;27-29:2;30-32:3;33-35:4;49-51:1;52-54:2;55-57:3;58-60:4")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto.@internal.fips140;

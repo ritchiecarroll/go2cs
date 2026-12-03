@@ -27,7 +27,7 @@ using sync = sync_package;
 using atomic = go.sync.atomic_package;
 using testing = testing_package;
 using time = time_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using @internal;
 using @internal.runtime.pprof;
 using @internal.syscall;
@@ -39,9 +39,8 @@ using go.os;
 using go.runtime;
 using go.sync;
 using static go.runtime.pprof_package;
-using ꓸꓸꓸany = Span<any>;
-using ꓸꓸꓸstring = Span<@string>;
-using static pprof_internal_test_package;
+using ꓸꓸꓸany = variadic<any>;
+using ꓸꓸꓸstring = variadic<@string>;
 
 partial class pprof_internal_test_package {
 
@@ -107,31 +106,26 @@ internal static slice<@string> avoidFunctions() {
 }
 
 public static void TestCPUProfile(ж<testing.T> t) {
-    var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContains), ["runtime/pprof.cpuHog1"], avoidFunctions());
-    testCPUProfile(t, matches, (time.Duration dur) => {
+    var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContains), ["runtime/pprof.cpuHog1"], avoidFunctions());
+    testCPUProfile(t, matches, [GoFunc("TestCPUProfile.func1")] (time.Duration dur) => {
         cpuHogger(cpuHog1, Ꮡsalt1, dur);
     });
 }
 
-public static void TestCPUProfileMultithreaded(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(2), ref ᒐ);
-        var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContains), ["runtime/pprof.cpuHog1", "runtime/pprof.cpuHog2"], avoidFunctions());
-        testCPUProfile(t, matches, [MethodImpl(MethodImplOptions.NoInlining)] (time.Duration dur) => {
-            var c = new channel<nint>(0);
-            var cʗ1 = c;
-            goǃ(() => {
-                cpuHogger(cpuHog1, Ꮡsalt1, dur);
-                cʗ1.ᐸꟷ(1);
-            });
-            cpuHogger(cpuHog2, Ꮡsalt2, dur);
-            ᐸꟷ(c);
+public static void TestCPUProfileMultithreaded(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(2), ref ᒐ);
+    var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContains), ["runtime/pprof.cpuHog1", "runtime/pprof.cpuHog2"], avoidFunctions());
+    testCPUProfile(t, matches, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCPUProfileMultithreaded.func1")] (time.Duration dur) => {
+        var c = new channel<nint>(0);
+        var cʗ1 = c;
+        goǃ([GoFunc("TestCPUProfileMultithreaded.func1.1")] () => {
+            cpuHogger(cpuHog1, Ꮡsalt1, dur);
+            cʗ1.ᐸꟷ(1);
         });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        cpuHogger(cpuHog2, Ꮡsalt2, dur);
+        ᐸꟷ(c);
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object issue35057IsOnlyˢ = (@string)"issue 35057 is only confirmed on Linux"u8;
@@ -141,153 +135,142 @@ internal partial struct TestCPUProfileMultithreadMagnitude_type /*dyn*/ {
     internal nint workers;
 }
 
-public static void TestCPUProfileMultithreadMagnitude(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (runtime.GOOS != "linux"u8) {
-            t.Skip(issue35057IsOnlyˢ);
+public static void TestCPUProfileMultithreadMagnitude(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (runtime.GOOS != "linux"u8) {
+        t.Skip(issue35057IsOnlyˢ);
+    }
+
+    defer([GoFunc("TestCPUProfileMultithreadMagnitude.func1")] () => {
+        if (t.Failed()) {
+            t.Logf("Failure of this test may indicate that your system suffers from a known Linux kernel bug fixed on newer kernels. See https://golang.org/issue/49065.");
         }
+    }, ref ᒐ);
 
-        defer(() => {
-            if (t.Failed()) {
-                t.Logf("Failure of this test may indicate that your system suffers from a known Linux kernel bug fixed on newer kernels. See https://golang.org/issue/49065.");
-            }
-        }, ref ᒐ);
-
-        // Disable on affected builders to avoid flakiness, but otherwise keep
-        // it enabled to potentially warn users that they are on a broken
-        // kernel.
-        if (testenv.Builder() != ""u8 && (runtime.GOARCH == "386"u8 || runtime.GOARCH == "amd64"u8)) {
-            // Linux [5.9,5.16) has a kernel bug that can break CPU timers on newly
-            // created threads, breaking our CPU accounting.
-            if (unix.KernelVersionGE(5, 9) && !unix.KernelVersionGE(5, 16)) {
-                testenv.SkipFlaky(new pprof_internal_test_package.testing_TжTB(t), 49065);
-            }
-        }
-
-        // Run a workload in a single goroutine, then run copies of the same
-        // workload in several goroutines. For both the serial and parallel cases,
-        // the CPU time the process measures with its own profiler should match the
-        // total CPU usage that the OS reports.
-        //
-        // We could also check that increases in parallelism (GOMAXPROCS) lead to a
-        // linear increase in the CPU usage reported by both the OS and the
-        // profiler, but without a guarantee of exclusive access to CPU resources
-        // that is likely to be a flaky test.
-
-        // Require the smaller value to be within 10%, or 40% in short mode.
-        var maxDiff = 0.10D;
-        if (testing.Short()) {
-            maxDiff = 0.40D;
-        }
-
-        error compare(time.Duration a, time.Duration b, float64 maxDiffΔ1) {
-            if (a <= 0 || b <= 0) {
-                return fmt.Errorf("Expected both time reports to be positive"u8);
-            }
-
-            if (a < b) {
-                (a, b) = (b, a);
-            }
-
-            var diff = (float64)(a - b) / (float64)a;
-            if (diff > maxDiffΔ1) {
-                return fmt.Errorf("CPU usage reports are too different (limit -%.1f%%, got -%.1f%%)"u8, maxDiffΔ1 * 100D, diff * 100D);
-            }
-
-            return default;
-        }
-
-        foreach (var (_, vᴛ1) in range(slice<TestCPUProfileMultithreadMagnitude_type>([
-            new(
-                name: "serial",
-                workers: 1
-            ),
-            new(
-                name: "parallel",
-                workers: runtime.GOMAXPROCS(0)
-            )
-        ]))) {
-            ref var tc = ref heap(new TestCPUProfileMultithreadMagnitude_type(), out var Ꮡtc);
-            tc = vᴛ1;
-
-            // check that the OS's perspective matches what the Go runtime measures.
-            var compareʗ1 = compare;
-            var tcʗ1 = tc;
-            t.Run(tc.name, (ж<testing.T> tΔ1) => {
-                tΔ1.Logf("Running with %d workers", tcʗ1.workers);
-
-                time.Duration userTime = default;
-                time.Duration systemTime = default;
-                var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContains), ["runtime/pprof.cpuHog1"], avoidFunctions());
-                var compareʗ2 = compareʗ1;
-                var matchesʗ1 = matches;
-                var acceptProfile = (ж<testing.T> tΔ2, ж<profile.Profile> p) => {
-                    if (!matchesʗ1(tΔ2, p)) {
-                        return false;
-                    }
-
-                    var ok = true;
-                    foreach (var (i, unit) in range(slice<@string>(["count", "nanoseconds"]))) {
-                        @string have = p.SampleType[i].Unit;
-                        @string want = unit; if (have != want) {
-                            tΔ2.Logf("pN SampleType[%d]; %q != %q", i, have, want);
-                            ok = false;
-                        }
-                    }
-
-                    // cpuHog1 called below is the primary source of CPU
-                    // load, but there may be some background work by the
-                    // runtime. Since the OS rusage measurement will
-                    // include all work done by the process, also compare
-                    // against all samples in our profile.
-                    time.Duration value = default;
-                    foreach (var (_, sample) in range(p.Sample)) {
-                        value += ((time.Duration)(~sample).Value[1]) * time.Nanosecond;
-                    }
-
-                    var totalTime = userTime + systemTime;
-                    tΔ2.Logf("compare %s user + %s system = %s vs %s", userTime, systemTime, totalTime, value);
-                    var err = compareʗ2(totalTime, value, maxDiff); if (err != nil) {
-                        tΔ2.Logf("compare got %v want nil", err);
-                        ok = false;
-                    }
-
-                    return ok;
-                };
-
-                var tcʗ2 = tcʗ1;
-                testCPUProfile(tΔ1, acceptProfile, (time.Duration dur) => {
-                    var tcʗ3 = tcʗ2;
-                    (userTime, systemTime) = diffCPUTime(tΔ1, [MethodImpl(MethodImplOptions.NoInlining)] () => {
-                        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-                        ref var once = ref heap(new sync.Once(), out var Ꮡonce);
-                        for (nint i = 0; i < tcʗ3.workers; i++) {
-                            Ꮡwg.Add(1);
-                            goǃ(() => {
-                                GoFrame ᒐ = default;
-                                try {
-                                    defer(Ꮡwg.Done, ref ᒐ);
-                                    ref var salt = ref heap(new nint(), out var Ꮡsalt);
-                                    salt = 0;
-                                    cpuHogger(cpuHog1, Ꮡsalt, dur);
-                                    Ꮡonce.Do(() => {
-                                        salt1 = Ꮡsalt.Value;
-                                    });
-                                }
-                                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                                finally { ᒐ.Run(); }
-                            });
-                        }
-                        Ꮡwg.Wait();
-                    });
-                });
-            });
+    // Disable on affected builders to avoid flakiness, but otherwise keep
+    // it enabled to potentially warn users that they are on a broken
+    // kernel.
+    if (testenv.Builder() != ""u8 && (runtime.GOARCH == "386"u8 || runtime.GOARCH == "amd64"u8)) {
+        // Linux [5.9,5.16) has a kernel bug that can break CPU timers on newly
+        // created threads, breaking our CPU accounting.
+        if (unix.KernelVersionGE(5, 9) && !unix.KernelVersionGE(5, 16)) {
+            testenv.SkipFlaky(new pprof_internal_test_package.testing_TжTB(t), 49065);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // Run a workload in a single goroutine, then run copies of the same
+    // workload in several goroutines. For both the serial and parallel cases,
+    // the CPU time the process measures with its own profiler should match the
+    // total CPU usage that the OS reports.
+    //
+    // We could also check that increases in parallelism (GOMAXPROCS) lead to a
+    // linear increase in the CPU usage reported by both the OS and the
+    // profiler, but without a guarantee of exclusive access to CPU resources
+    // that is likely to be a flaky test.
+
+    // Require the smaller value to be within 10%, or 40% in short mode.
+    var maxDiff = 0.10D;
+    if (testing.Short()) {
+        maxDiff = 0.40D;
+    }
+
+    [GoFunc("TestCPUProfileMultithreadMagnitude.func2")] error compare(time.Duration a, time.Duration b, float64 maxDiffΔ1) {
+        if (a <= 0 || b <= 0) {
+            return fmt.Errorf("Expected both time reports to be positive"u8);
+        }
+
+        if (a < b) {
+            (a, b) = (b, a);
+        }
+
+        var diff = (float64)(a - b) / (float64)a;
+        if (diff > maxDiffΔ1) {
+            return fmt.Errorf("CPU usage reports are too different (limit -%.1f%%, got -%.1f%%)"u8, maxDiffΔ1 * 100D, diff * 100D);
+        }
+
+        return default;
+    }
+
+    foreach (var (_, vᴛ1) in range(slice<TestCPUProfileMultithreadMagnitude_type>([
+        new(
+            name: "serial",
+            workers: 1
+        ),
+        new(
+            name: "parallel",
+            workers: runtime.GOMAXPROCS(0)
+        )
+    ]))) {
+        ref var tc = ref heap(new TestCPUProfileMultithreadMagnitude_type(), out var Ꮡtc);
+        tc = vᴛ1;
+
+        // check that the OS's perspective matches what the Go runtime measures.
+        var compareʗ1 = compare;
+        var tcʗ1 = tc;
+        t.Run(tc.name, [GoFunc("TestCPUProfileMultithreadMagnitude.func3")] (ж<testing.T> tΔ1) => {
+            tΔ1.Logf("Running with %d workers", tcʗ1.workers);
+
+            time.Duration userTime = default, systemTime = default;
+            var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContains), ["runtime/pprof.cpuHog1"], avoidFunctions());
+            var compareʗ2 = compareʗ1;
+            var matchesʗ1 = matches;
+            var acceptProfile = [GoFunc("TestCPUProfileMultithreadMagnitude.func3.1")] (ж<testing.T> tΔ2, ж<profile.Profile> p) => {
+                if (!matchesʗ1(tΔ2, p)) {
+                    return false;
+                }
+
+                var ok = true;
+                foreach (var (i, unit) in range(slice<@string>(["count", "nanoseconds"]))) {
+                    @string have = p.SampleType[i].Unit;
+                    @string want = unit; if (have != want) {
+                        tΔ2.Logf("pN SampleType[%d]; %q != %q", i, have, want);
+                        ok = false;
+                    }
+                }
+
+                // cpuHog1 called below is the primary source of CPU
+                // load, but there may be some background work by the
+                // runtime. Since the OS rusage measurement will
+                // include all work done by the process, also compare
+                // against all samples in our profile.
+                time.Duration value = default;
+                foreach (var (_, sample) in range(p.Sample)) {
+                    value += ((time.Duration)(~sample).Value[1]) * time.Nanosecond;
+                }
+
+                var totalTime = userTime + systemTime;
+                tΔ2.Logf("compare %s user + %s system = %s vs %s", userTime, systemTime, totalTime, value);
+                var err = compareʗ2(totalTime, value, maxDiff); if (err != nil) {
+                    tΔ2.Logf("compare got %v want nil", err);
+                    ok = false;
+                }
+
+                return ok;
+            };
+
+            var tcʗ2 = tcʗ1;
+            testCPUProfile(tΔ1, builtin.NilSafeDelegateConversion<profileMatchFunc, Func<ж<testing.T>, ж<profile.Profile>, bool>>(acceptProfile), [GoFunc("TestCPUProfileMultithreadMagnitude.func3.2")] (time.Duration dur) => {
+                var tcʗ3 = tcʗ2;
+                (userTime, systemTime) = diffCPUTime(tΔ1, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestCPUProfileMultithreadMagnitude.func3.2.1")] () => {
+                    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+                    ref var once = ref heap(new sync.Once(), out var Ꮡonce);
+                    for (nint i = 0; i < tcʗ3.workers; i++) {
+                        Ꮡwg.Add(1);
+                        goǃ([GoFunc("TestCPUProfileMultithreadMagnitude.func3.2.1.1")] () => { GoFrame ᒐ = default; try {
+                            defer(Ꮡwg.Done, ref ᒐ);
+                            ref var salt = ref heap(new nint(), out var Ꮡsalt);
+                            salt = 0;
+                            cpuHogger(cpuHog1, Ꮡsalt, dur);
+                            Ꮡonce.Do([GoFunc("TestCPUProfileMultithreadMagnitude.func3.2.1.1.1")] () => {
+                                salt1 = Ꮡsalt.Value;
+                            });
+                        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+                    }
+                    Ꮡwg.Wait();
+                });
+            });
+        });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // containsInlinedCall reports whether the function body for the function f is
 // known to contain an inlined function call within the first maxBytes bytes.
@@ -334,8 +317,8 @@ public static void TestCPUProfileInlining(ж<testing.T> t) {
         t.Skip(canTDetermineWhetherˢ);
     }
 
-    var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContains), ["runtime/pprof.inlinedCallee", "runtime/pprof.inlinedCaller"], avoidFunctions());
-    var p = testCPUProfile(t, matches, (time.Duration dur) => {
+    var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContains), ["runtime/pprof.inlinedCallee", "runtime/pprof.inlinedCaller"], avoidFunctions());
+    var p = testCPUProfile(t, matches, [GoFunc("TestCPUProfileInlining.func1")] (time.Duration dur) => {
         cpuHogger(inlinedCaller, Ꮡsalt1, dur);
     });
 
@@ -391,13 +374,9 @@ internal partial interface inlineWrapperInterface {
 internal partial struct inlineWrapper {
 }
 
-} partial class pprof_internal_testᴛinlineWrapper {
-
-internal static partial void dump(this inlineWrapper h, slice<uintptr> pcs) {
+internal static partial void dump⁔(/*this*/ inlineWrapper h, slice<uintptr> pcs) {
     dumpCallers(pcs);
 }
-
-} partial class pprof_internal_test_package {
 
 internal static void inlinedWrapperCallerDump(slice<uintptr> pcs) {
     ref var h = ref heap<inlineWrapperInterface>(out var Ꮡh);
@@ -411,8 +390,8 @@ internal static void inlinedWrapperCallerDump(slice<uintptr> pcs) {
 }
 
 public static void TestCPUProfileRecursion(ж<testing.T> t) {
-    var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContains), ["runtime/pprof.inlinedCallee", "runtime/pprof.recursionCallee", "runtime/pprof.recursionCaller"], avoidFunctions());
-    var p = testCPUProfile(t, matches, (time.Duration dur) => {
+    var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContains), ["runtime/pprof.inlinedCallee", "runtime/pprof.recursionCallee", "runtime/pprof.recursionCaller"], avoidFunctions());
+    var p = testCPUProfile(t, matches, [GoFunc("TestCPUProfileRecursion.func1")] (time.Duration dur) => {
         cpuHogger(recursionCaller, Ꮡsalt1, dur);
     });
 
@@ -485,7 +464,7 @@ internal static readonly object ignoreTheFailureInQemuˢ = (@string)"ignore the 
 
 // testCPUProfile runs f under the CPU profiler, checking for some conditions specified by need,
 // as interpreted by matches, and returns the parsed profile.
-internal static ж<profile.Profile> testCPUProfile(ж<testing.T> Ꮡt, Func<ж<testing.T>, ж<profile.Profile>, bool> matches, Action<time.Duration> f) {
+internal static ж<profile.Profile> testCPUProfile(ж<testing.T> Ꮡt, profileMatchFunc matches, Action<time.Duration> f) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     var exprᴛ1 = runtime.GOOS;
@@ -588,12 +567,12 @@ internal static bool stackContains(@string spec, uintptr count, slice<ж<profile
     return false;
 }
 
-// type sampleMatchFunc is a methodless func type — rendered inline as its base delegate
+internal delegate bool sampleMatchFunc(@string spec, uintptr count, slice<ж<profile.Location>> stk, map<@string, slice<@string>> labels);
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object tooFewSamplesOnWindowsˢ = (@string)"too few samples on Windows (golang.org/issue/10842)"u8;
 
-internal static (ж<profile.Profile>, bool ok) profileOk(ж<testing.T> t, Func<ж<testing.T>, ж<profile.Profile>, bool> matches, ж<bytes.Buffer> Ꮡprof, time.Duration duration) {
+internal static (ж<profile.Profile>, bool ok) profileOk(ж<testing.T> t, profileMatchFunc matches, ж<bytes.Buffer> Ꮡprof, time.Duration duration) {
     bool ok = default;
     ref var prof = ref Ꮡprof.DerefOrNull();
 
@@ -601,14 +580,15 @@ internal static (ж<profile.Profile>, bool ok) profileOk(ж<testing.T> t, Func<�
 
     uintptr samples = default;
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-    var p = parseProfile(t, prof.Bytes(), (uintptr count, slice<ж<profile.Location>> stk, map<@string, slice<@string>> labels) => {
+    var p = parseProfile(t, prof.Bytes(), [GoFunc("profileOk.func1")] (uintptr count, slice<ж<profile.Location>> stk, map<@string, slice<@string>> labels) => {
         fmt.Fprintf(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡbuf), "%d:"u8, count);
         fprintStack(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡbuf), stk);
         fmt.Fprintf(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡbuf), " labels: %v\n"u8, labels);
         samples += count;
         fmt.Fprintf(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡbuf), "\n"u8);
     });
-    t.Logf("total %d CPU profile samples collected:\n%s", samples, buf.String());
+    var evalᴛ1 = buf.String();
+    t.Logf("total %d CPU profile samples collected:\n%s", samples, evalᴛ1);
 
     if (samples < 10 && runtime.GOOS == "windows"u8) {
         // On some windows machines we end up with
@@ -635,12 +615,12 @@ internal static (ж<profile.Profile>, bool ok) profileOk(ж<testing.T> t, Func<�
     return (p, ok);
 }
 
-// type profileMatchFunc is a methodless func type — rendered inline as its base delegate
+internal delegate bool profileMatchFunc(ж<testing.T> _Δp0, ж<profile.Profile> _Δp1);
 
-internal static Func<ж<testing.T>, ж<profile.Profile>, bool> matchAndAvoidStacks(Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool> matches, slice<@string> need, slice<@string> avoid) {
+internal static profileMatchFunc matchAndAvoidStacks(sampleMatchFunc matches, slice<@string> need, slice<@string> avoid) {
     var avoidʗ1 = avoid;
     var needʗ1 = need;
-    return (ж<testing.T> t, ж<profile.Profile> p) => {
+    return [GoFunc("matchAndAvoidStacks.func1")] (ж<testing.T> t, ж<profile.Profile> p) => {
         bool ok = default;
         ok = true;
 
@@ -706,51 +686,46 @@ internal static Func<ж<testing.T>, ж<profile.Profile>, bool> matchAndAvoidStac
 
 // Fork can hang if preempted with signals frequently enough (see issue 5517).
 // Ensure that we do not do this.
-public static partial void TestCPUProfileWithFork(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveExec(new pprof_internal_test_package.testing_TжTB(t));
+public static partial void TestCPUProfileWithFork(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveExec(new pprof_internal_test_package.testing_TжTB(t));
 
-        var (exe, err) = os.Executable();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        nint heap = 1 << 30;
-        if (runtime.GOOS == "android"u8) {
-            // Use smaller size for Android to avoid crash.
-            heap = 100 << 20;
-        }
-        if (testing.Short()) {
-            heap = 100 << 20;
-        }
-        // This makes fork slower.
-        var garbage = new slice<byte>(heap);
-        // Need to touch the slice, otherwise it won't be paged in.
-        var done = new channel<bool>(0);
-        var doneʗ1 = done;
-        var garbageʗ1 = garbage;
-        goǃ(() => {
-            foreach (var i in range(len(garbageʗ1))) {
-                garbageʗ1[i] = 42;
-            }
-            doneʗ1.ᐸꟷ(true);
-        });
-        ᐸꟷ(done);
-
-        ref var prof = ref builtin.heap(new bytes.Buffer(), out var Ꮡprof);
-        var errΔ1 = StartCPUProfile(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡprof)); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        defer(StopCPUProfile, ref ᒐ);
-
-        for (nint i = 0; i < 10; i++) {
-            testenv.Command(new pprof_internal_test_package.testing_TжTB(t), exe, "-h").CombinedOutput();
-        }
+    var (exe, err) = os.Executable();
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    nint heap = 1 << 30;
+    if (runtime.GOOS == "android"u8) {
+        // Use smaller size for Android to avoid crash.
+        heap = 100 << 20;
+    }
+    if (testing.Short()) {
+        heap = 100 << 20;
+    }
+    // This makes fork slower.
+    var garbage = new slice<byte>(heap);
+    // Need to touch the slice, otherwise it won't be paged in.
+    var done = new channel<bool>(0);
+    var doneʗ1 = done;
+    var garbageʗ1 = garbage;
+    goǃ([GoFunc("TestCPUProfileWithFork.func1")] () => {
+        foreach (var i in range(len(garbageʗ1))) {
+            garbageʗ1[i] = 42;
+        }
+        doneʗ1.ᐸꟷ(true);
+    });
+    ᐸꟷ(done);
+
+    ref var prof = ref builtin.heap(new bytes.Buffer(), out var Ꮡprof);
+    var errΔ1 = StartCPUProfile(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡprof)); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+    defer(StopCPUProfile, ref ᒐ);
+
+    for (nint i = 0; i < 10; i++) {
+        testenv.Command(new pprof_internal_test_package.testing_TжTB(t), exe, "-h").CombinedOutput();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object notApplicableForGccgoˢ = (@string)"not applicable for gccgo"u8;
@@ -784,7 +759,8 @@ public static void TestGoroutineSwitch(ж<testing.T> t) {
         // "runtime.gogo" is OK, because that's the part of the context switch
         // before the actual switch begins. But we should not see "gogo",
         // aka "gogo<>(SB)", which does the actual switch and is marked SPWRITE.
-        parseProfile(t, prof.Bytes(), (uintptr countΔ1, slice<ж<profile.Location>> stk, map<@string, slice<@string>> _) => {
+        var evalᴛ1 = prof.Bytes();
+        parseProfile(t, evalᴛ1, [GoFunc("TestGoroutineSwitch.func1")] (uintptr countΔ1, slice<ж<profile.Location>> stk, map<@string, slice<@string>> _) => {
             // An entry with two frames with 'System' in its top frame
             // exists to record a PC without a traceback. Those are okay.
             if (len(stk) == 2) {
@@ -806,7 +782,8 @@ public static void TestGoroutineSwitch(ж<testing.T> t) {
             if (name == "gogo"u8) {
                 ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
                 fprintStack(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡbuf), stk);
-                t.Fatalf("found profile entry for gogo:\n%s", buf.String());
+                var evalᴛ2 = buf.String();
+                t.Fatalf("found profile entry for gogo:\n%s", evalᴛ2);
             }
         });
     }
@@ -831,7 +808,7 @@ internal static void fprintStack(io.Writer w, slice<ж<profile.Location>> stk) {
 
 // Test that profiling of division operations is okay, especially on ARM. See issue 6681.
 public static void TestMathBigDivide(ж<testing.T> t) {
-    testCPUProfile(t, default, (time.Duration duration) => {
+    testCPUProfile(t, default, [GoFunc("TestMathBigDivide.func1")] (time.Duration duration) => {
         var tΔ1 = time.After(duration);
         var pi = @new<big.Int>();
         for (;;) {
@@ -841,7 +818,7 @@ public static void TestMathBigDivide(ж<testing.T> t) {
                 pi.Div(n, d);
             }
             var tᴛ1 = tΔ1;
-            switch (trySelect(ᐸꟷ(tᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(tᴛ1, ꓸꓸꓸ))) {
             case 0 when tᴛ1.ꟷᐳ(out _): {
                 return;
             }
@@ -863,13 +840,13 @@ internal static bool stackContainsAll(@string spec, uintptr count, slice<ж<prof
 }
 
 public static void TestMorestack(ж<testing.T> t) {
-    var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContainsAll), ["runtime.newstack,runtime/pprof.growstack"], avoidFunctions());
-    testCPUProfile(t, matches, [MethodImpl(MethodImplOptions.NoInlining)] (time.Duration duration) => {
+    var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContainsAll), ["runtime.newstack,runtime/pprof.growstack"], avoidFunctions());
+    testCPUProfile(t, matches, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestMorestack.func1")] (time.Duration duration) => {
         var tΔ1 = time.After(duration);
         var c = new channel<bool>(0);
         for (;;) {
             var cʗ1 = c;
-            goǃ(() => {
+            goǃ([GoFunc("TestMorestack.func1.1")] () => {
                 growstack1();
                 // NOTE(vsaioc): This goroutine may leak without this select.
                 var cᴛ1 = cʗ1.ᐸꟷ(true, ꓸꓸꓸ);
@@ -925,19 +902,17 @@ internal partial struct TestBlockProfile_TestCase /*dyn*/ {
     internal @string re;
 }
 
-public static void TestBlockProfile(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        ref var tests = ref heap<array<TestBlockProfile_TestCase>>(new TestBlockProfile_TestCase[]{
-            new(
-                name: "chan recv",
-                f: blockChanRecv,
-                stk: [
-                    "runtime.chanrecv1",
-                    "runtime/pprof.blockChanRecv",
-                    "runtime/pprof.TestBlockProfile"
-                ],
-                re: """
+public static void TestBlockProfile(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    ref var tests = ref heap<array<TestBlockProfile_TestCase>>(array<TestBlockProfile_TestCase>([
+        new(
+            name: "chan recv",
+            f: blockChanRecv,
+            stk: [
+                "runtime.chanrecv1",
+                "runtime/pprof.blockChanRecv",
+                "runtime/pprof.TestBlockProfile"
+            ],
+            re: """
 
 [0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+
 #	0x[0-9a-f]+	runtime\.chanrecv1\+0x[0-9a-f]+	.*runtime/chan.go:[0-9]+
@@ -945,15 +920,15 @@ public static void TestBlockProfile(ж<testing.T> t) {
 #	0x[0-9a-f]+	runtime/pprof\.TestBlockProfile\+0x[0-9a-f]+	.*runtime/pprof/pprof_test.go:[0-9]+
 
 """u8.Raw()),
-            new(
-                name: "chan send",
-                f: blockChanSend,
-                stk: [
-                    "runtime.chansend1",
-                    "runtime/pprof.blockChanSend",
-                    "runtime/pprof.TestBlockProfile"
-                ],
-                re: """
+        new(
+            name: "chan send",
+            f: blockChanSend,
+            stk: [
+                "runtime.chansend1",
+                "runtime/pprof.blockChanSend",
+                "runtime/pprof.TestBlockProfile"
+            ],
+            re: """
 
 [0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+
 #	0x[0-9a-f]+	runtime\.chansend1\+0x[0-9a-f]+	.*runtime/chan.go:[0-9]+
@@ -961,15 +936,15 @@ public static void TestBlockProfile(ж<testing.T> t) {
 #	0x[0-9a-f]+	runtime/pprof\.TestBlockProfile\+0x[0-9a-f]+	.*runtime/pprof/pprof_test.go:[0-9]+
 
 """u8.Raw()),
-            new(
-                name: "chan close",
-                f: blockChanClose,
-                stk: [
-                    "runtime.chanrecv1",
-                    "runtime/pprof.blockChanClose",
-                    "runtime/pprof.TestBlockProfile"
-                ],
-                re: """
+        new(
+            name: "chan close",
+            f: blockChanClose,
+            stk: [
+                "runtime.chanrecv1",
+                "runtime/pprof.blockChanClose",
+                "runtime/pprof.TestBlockProfile"
+            ],
+            re: """
 
 [0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+
 #	0x[0-9a-f]+	runtime\.chanrecv1\+0x[0-9a-f]+	.*runtime/chan.go:[0-9]+
@@ -977,15 +952,15 @@ public static void TestBlockProfile(ж<testing.T> t) {
 #	0x[0-9a-f]+	runtime/pprof\.TestBlockProfile\+0x[0-9a-f]+	.*runtime/pprof/pprof_test.go:[0-9]+
 
 """u8.Raw()),
-            new(
-                name: "select recv async",
-                f: blockSelectRecvAsync,
-                stk: [
-                    "runtime.selectgo",
-                    "runtime/pprof.blockSelectRecvAsync",
-                    "runtime/pprof.TestBlockProfile"
-                ],
-                re: """
+        new(
+            name: "select recv async",
+            f: blockSelectRecvAsync,
+            stk: [
+                "runtime.selectgo",
+                "runtime/pprof.blockSelectRecvAsync",
+                "runtime/pprof.TestBlockProfile"
+            ],
+            re: """
 
 [0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+
 #	0x[0-9a-f]+	runtime\.selectgo\+0x[0-9a-f]+	.*runtime/select.go:[0-9]+
@@ -993,15 +968,15 @@ public static void TestBlockProfile(ж<testing.T> t) {
 #	0x[0-9a-f]+	runtime/pprof\.TestBlockProfile\+0x[0-9a-f]+	.*runtime/pprof/pprof_test.go:[0-9]+
 
 """u8.Raw()),
-            new(
-                name: "select send sync",
-                f: blockSelectSendSync,
-                stk: [
-                    "runtime.selectgo",
-                    "runtime/pprof.blockSelectSendSync",
-                    "runtime/pprof.TestBlockProfile"
-                ],
-                re: """
+        new(
+            name: "select send sync",
+            f: blockSelectSendSync,
+            stk: [
+                "runtime.selectgo",
+                "runtime/pprof.blockSelectSendSync",
+                "runtime/pprof.TestBlockProfile"
+            ],
+            re: """
 
 [0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+
 #	0x[0-9a-f]+	runtime\.selectgo\+0x[0-9a-f]+	.*runtime/select.go:[0-9]+
@@ -1009,15 +984,15 @@ public static void TestBlockProfile(ж<testing.T> t) {
 #	0x[0-9a-f]+	runtime/pprof\.TestBlockProfile\+0x[0-9a-f]+	.*runtime/pprof/pprof_test.go:[0-9]+
 
 """u8.Raw()),
-            new(
-                name: "mutex",
-                f: blockMutex,
-                stk: [
-                    "sync.(*Mutex).Lock",
-                    "runtime/pprof.blockMutex",
-                    "runtime/pprof.TestBlockProfile"
-                ],
-                re: """
+        new(
+            name: "mutex",
+            f: blockMutex,
+            stk: [
+                "sync.(*Mutex).Lock",
+                "runtime/pprof.blockMutex",
+                "runtime/pprof.TestBlockProfile"
+            ],
+            re: """
 
 [0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+
 #	0x[0-9a-f]+	sync\.\(\*Mutex\)\.Lock\+0x[0-9a-f]+	.*sync/mutex\.go:[0-9]+
@@ -1025,15 +1000,15 @@ public static void TestBlockProfile(ж<testing.T> t) {
 #	0x[0-9a-f]+	runtime/pprof\.TestBlockProfile\+0x[0-9a-f]+	.*runtime/pprof/pprof_test.go:[0-9]+
 
 """u8.Raw()),
-            new(
-                name: "cond",
-                f: blockCond,
-                stk: [
-                    "sync.(*Cond).Wait",
-                    "runtime/pprof.blockCond",
-                    "runtime/pprof.TestBlockProfile"
-                ],
-                re: """
+        new(
+            name: "cond",
+            f: blockCond,
+            stk: [
+                "sync.(*Cond).Wait",
+                "runtime/pprof.blockCond",
+                "runtime/pprof.TestBlockProfile"
+            ],
+            re: """
 
 [0-9]+ [0-9]+ @( 0x[[:xdigit:]]+)+
 #	0x[0-9a-f]+	sync\.\(\*Cond\)\.Wait\+0x[0-9a-f]+	.*sync/cond\.go:[0-9]+
@@ -1041,61 +1016,58 @@ public static void TestBlockProfile(ж<testing.T> t) {
 #	0x[0-9a-f]+	runtime/pprof\.TestBlockProfile\+0x[0-9a-f]+	.*runtime/pprof/pprof_test.go:[0-9]+
 
 """u8.Raw())
-        }.array(), out var Ꮡtests);
+    ]), out var Ꮡtests);
 
-        // Generate block profile
-        runtime.SetBlockProfileRate(1);
-        defer(runtime.SetBlockProfileRate, (nint)0, ref ᒐ);
-        foreach (var (_, test) in range(tests.ΔRangeSnapshot())) {
-            test.f(t);
+    // Generate block profile
+    runtime.SetBlockProfileRate(1);
+    defer(runtime.SetBlockProfileRate, (nint)0, ref ᒐ);
+    foreach (var (_, test) in range(tests.ΔRangeSnapshot())) {
+        test.f(t);
+    }
+
+    var testsʗ1 = tests;
+    t.Run(debug1ˢ, [GoFunc("TestBlockProfile.func1")] (ж<testing.T> tΔ1) => {
+        ref var w = ref heap(new strings.Builder(), out var Ꮡw);
+        Lookup(blockˢ).WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
+        @string prof = w.String();
+
+        if (!strings.HasPrefix(prof, contentionCyclesSecondˢ)) {
+            tΔ1.Fatalf("Bad profile header:\n%v", prof);
         }
 
-        var testsʗ1 = tests;
-        t.Run(debug1ˢ, (ж<testing.T> tΔ1) => {
-            ref var w = ref heap(new strings.Builder(), out var Ꮡw);
-            Lookup(blockˢ).WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-            @string prof = w.String();
+        if (strings.HasSuffix(prof, "#\t0x0\n\n")) {
+            tΔ1.Errorf("Useless 0 suffix:\n%v", prof);
+        }
 
-            if (!strings.HasPrefix(prof, contentionCyclesSecondˢ)) {
-                tΔ1.Fatalf("Bad profile header:\n%v", prof);
+        foreach (var (_, test) in range(testsʗ1.ΔRangeSnapshot())) {
+            if (!regexp.MustCompile(strings.ReplaceAll(test.re, "\t", "\t+")).MatchString(prof)) {
+                tΔ1.Errorf("Bad %v entry, expect:\n%v\ngot:\n%v", test.name, test.re, prof);
             }
+        }
+    });
 
-            if (strings.HasSuffix(prof, "#\t0x0\n\n")) {
-                tΔ1.Errorf("Useless 0 suffix:\n%v", prof);
-            }
+    var testsʗ2 = tests;
+    t.Run(protoˢ, [GoFunc("TestBlockProfile.func2")] (ж<testing.T> tΔ2) => {
+        // proto format
+        ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
+        Lookup(blockˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
+        var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
+        if (err != nil) {
+            tΔ2.Fatalf("failed to parse profile: %v", err);
+        }
+        tΔ2.Logf("parsed proto: %s", p.OrTypedNil());
+        var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
+            tΔ2.Fatalf("invalid profile: %v", errΔ1);
+        }
 
-            foreach (var (_, test) in range(testsʗ1.ΔRangeSnapshot())) {
-                if (!regexp.MustCompile(strings.ReplaceAll(test.re, "\t", "\t+")).MatchString(prof)) {
-                    tΔ1.Errorf("Bad %v entry, expect:\n%v\ngot:\n%v", test.name, test.re, prof);
-                }
+        var stks = profileStacks(p);
+        foreach (var (_, test) in range(testsʗ2.ΔRangeSnapshot())) {
+            if (!containsStack(stks, test.stk)) {
+                tΔ2.Errorf("No matching stack entry for %v, want %+v", test.name, test.stk);
             }
-        });
-
-        var testsʗ2 = tests;
-        t.Run(protoˢ, (ж<testing.T> tΔ2) => {
-            // proto format
-            ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
-            Lookup(blockˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
-            var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
-            if (err != nil) {
-                tΔ2.Fatalf("failed to parse profile: %v", err);
-            }
-            tΔ2.Logf("parsed proto: %s", p.OrTypedNil());
-            var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
-                tΔ2.Fatalf("invalid profile: %v", errΔ1);
-            }
-
-            var stks = profileStacks(p);
-            foreach (var (_, test) in range(testsʗ2.ΔRangeSnapshot())) {
-                if (!containsStack(stks, test.stk)) {
-                    tΔ2.Errorf("No matching stack entry for %v, want %+v", test.name, test.stk);
-                }
-            }
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        }
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<slice<@string>> /*res*/ profileStacks(ж<profile.Profile> Ꮡp) {
     slice<slice<@string>> res = default;
@@ -1131,7 +1103,7 @@ internal static partial slice<slice<@string>> /*res*/ blockRecordStacks(slice<ru
         }
         res = append(resᴷ, res, stk);
     }
-    res = move2heap(resᴷ, res);
+    res = builtin.move2heap(resᴷ, res);
     return res;
 }
 
@@ -1159,47 +1131,42 @@ private static readonly @string allˢᵇ = "all"u8;
 // awaitBlockedGoroutine spins on runtime.Gosched until a runtime stack dump
 // shows a goroutine in the given state with a stack frame in
 // runtime/pprof.<fName>.
-internal static partial void awaitBlockedGoroutine(ж<testing.T> Ꮡt, @string state, @string fName, nint count) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static partial void awaitBlockedGoroutine(ж<testing.T> Ꮡt, @string state, @string fName, nint count) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        @string re = fmt.Sprintf(@"(?m)^goroutine \d+ \[%s\]:\n(?:.+\n\t.+\n)*runtime/pprof\.%s"u8, regexp.QuoteMeta(state), fName);
-        var r = regexp.MustCompile(re);
+    @string re = fmt.Sprintf(@"(?m)^goroutine \d+ \[%s\]:\n(?:.+\n\t.+\n)*runtime/pprof\.%s"u8, regexp.QuoteMeta(state), fName);
+    var r = regexp.MustCompile(re);
 
-        {
-            var (deadline, ok) = t.Deadline(); if (ok) {
-                {
-                    var d = time.Until(deadline); if (d > 1 * time.Second) {
-                        var timer = time.AfterFunc(d - 1 * time.Second, () => {
-                            debug.SetTraceback(allˢ);
-                            throw panic(fmt.Sprintf("timed out waiting for %#q"u8, re));
-                        });
-                        var timerʗ1 = timer;
-                        defer(() => timerʗ1.Stop(), ref ᒐ);
-                    }
+    {
+        var (deadline, ok) = t.Deadline(); if (ok) {
+            {
+                var d = time.Until(deadline); if (d > 1 * time.Second) {
+                    var timer = time.AfterFunc(d - 1 * time.Second, [GoFunc("awaitBlockedGoroutine.func1")] () => {
+                        debug.SetTraceback(allˢ);
+                        throw panic(fmt.Sprintf("timed out waiting for %#q"u8, re));
+                    });
+                    var timerʗ1 = timer;
+                    defer(() => timerʗ1.Stop(), ref ᒐ);
                 }
             }
         }
+    }
 
-        var buf = new slice<byte>((64 << 10));
-        for (;;) {
-            runtime.Gosched();
-            nint n = runtime.Stack(buf, true);
-            if (n == len(buf)) {
-                // Buffer wasn't large enough for a full goroutine dump.
-                // Resize it and try again.
-                buf = new slice<byte>(2 * len(buf));
-                continue;
-            }
-            if (len(r.FindAll(buf.slice(0, n), -1)) >= count) {
-                return;
-            }
+    var buf = new slice<byte>((64 << 10));
+    for (;;) {
+        runtime.Gosched();
+        nint n = runtime.Stack(buf, true);
+        if (n == len(buf)) {
+            // Buffer wasn't large enough for a full goroutine dump.
+            // Resize it and try again.
+            buf = new slice<byte>(2 * len(buf));
+            continue;
+        }
+        if (len(r.FindAll(buf.slice(0, n), -1)) >= count) {
+            return;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string chanReceiveˢ => ref chanReceiveˢᵇ;
@@ -1210,7 +1177,7 @@ private static readonly @string blockChanRecvˢᵇ = "blockChanRecv"u8;
 internal static partial void blockChanRecv(ж<testing.T> t) {
     var c = new channel<bool>(0);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("blockChanRecv.func1")] () => {
         awaitBlockedGoroutine(t, chanReceiveˢ, blockChanRecvˢ, 1);
         cʗ1.ᐸꟷ(true);
     });
@@ -1226,7 +1193,7 @@ private static readonly @string blockChanSendˢᵇ = "blockChanSend"u8;
 internal static partial void blockChanSend(ж<testing.T> t) {
     var c = new channel<bool>(0);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("blockChanSend.func1")] () => {
         awaitBlockedGoroutine(t, chanSendˢ, blockChanSendˢ, 1);
         ᐸꟷ(cʗ1);
     });
@@ -1240,7 +1207,7 @@ private static readonly @string blockChanCloseˢᵇ = "blockChanClose"u8;
 internal static partial void blockChanClose(ж<testing.T> t) {
     var c = new channel<bool>(0);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("blockChanClose.func1")] () => {
         awaitBlockedGoroutine(t, chanReceiveˢ, blockChanCloseˢ, 1);
         close(cʗ1);
     });
@@ -1258,7 +1225,7 @@ internal static partial void blockSelectRecvAsync(ж<testing.T> t) {
     var c = new channel<bool>(1);
     var c2 = new channel<bool>(1);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("blockSelectRecvAsync.func1")] () => {
         for (nint i = 0; i < numTries; i++) {
             awaitBlockedGoroutine(t, selectˢ, blockSelectRecvAsyncˢ, 1);
             cʗ1.ᐸꟷ(true);
@@ -1285,7 +1252,7 @@ internal static partial void blockSelectSendSync(ж<testing.T> t) {
     var c = new channel<bool>(0);
     var c2 = new channel<bool>(0);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("blockSelectSendSync.func1")] () => {
         awaitBlockedGoroutine(t, selectˢ, blockSelectSendSyncˢ, 1);
         ᐸꟷ(cʗ1);
     });
@@ -1309,7 +1276,7 @@ private static readonly @string blockMutexˢᵇ = "blockMutex"u8;
 internal static partial void blockMutex(ж<testing.T> t) {
     ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
     Ꮡmu.Lock();
-    goǃ(() => {
+    goǃ([GoFunc("blockMutex.func1")] () => {
         awaitBlockedGoroutine(t, syncMutexLockˢ, blockMutexˢ, 1);
         Ꮡmu.Unlock();
     });
@@ -1324,7 +1291,7 @@ internal static partial void blockMutexN(ж<testing.T> t, nint n, time.Duration 
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
     Ꮡmu.Lock();
-    goǃ(() => {
+    goǃ([GoFunc("blockMutexN.func1")] () => {
         awaitBlockedGoroutine(t, syncMutexLockˢ, blockMutexˢ, n);
         time.Sleep(d);
         Ꮡmu.Unlock();
@@ -1335,16 +1302,11 @@ internal static partial void blockMutexN(ж<testing.T> t, nint n, time.Duration 
     // as this is blocked before the unlock happens, it's okay.
     for (nint i = 0; i < n; i++) {
         Ꮡwg.Add(1);
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                Ꮡmu.Lock();
-                Ꮡmu.Unlock();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("blockMutexN.func2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            Ꮡmu.Lock();
+            Ꮡmu.Unlock();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -1360,7 +1322,7 @@ internal static partial void blockCond(ж<testing.T> t) {
     var c = sync.NewCond(new sync.MutexжLocker(Ꮡmu));
     Ꮡmu.Lock();
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("blockCond.func1")] () => {
         awaitBlockedGoroutine(t, syncCondWaitˢ, blockCondˢ, 1);
         Ꮡmu.Lock();
         cʗ1.Signal();
@@ -1375,57 +1337,52 @@ internal static readonly object blockProfileHasLessThan2ˢ = (@string)"block pro
 internal static readonly object blockProfileIsMissingˢ = (@string)"block profile is missing expected functions"u8;
 
 // See http://golang.org/cl/299991.
-public static void TestBlockProfileBias(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        nint rate = (nint)1000; // arbitrary value
-        runtime.SetBlockProfileRate(rate);
-        defer(runtime.SetBlockProfileRate, (nint)0, ref ᒐ);
+public static void TestBlockProfileBias(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    nint rate = (nint)1000; // arbitrary value
+    runtime.SetBlockProfileRate(rate);
+    defer(runtime.SetBlockProfileRate, (nint)0, ref ᒐ);
 
-        // simulate blocking events
-        blockFrequentShort(rate);
-        blockInfrequentLong(rate);
+    // simulate blocking events
+    blockFrequentShort(rate);
+    blockInfrequentLong(rate);
 
-        ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
-        Lookup(blockˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
-        var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
-        if (err != nil) {
-            t.Fatalf("failed to parse profile: %v", err);
-        }
-        t.Logf("parsed proto: %s", p.OrTypedNil());
+    ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
+    Lookup(blockˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
+    var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
+    if (err != nil) {
+        t.Fatalf("failed to parse profile: %v", err);
+    }
+    t.Logf("parsed proto: %s", p.OrTypedNil());
 
-        var il = (float64)(-1D); // blockInfrequentLong duration
-        var fs = (float64)(-1D); // blockFrequentShort duration
-        foreach (var (_, s) in range(p.Sample)) {
-            foreach (var (_, l) in range(s.Location)) {
-                foreach (var (_, line) in range(l.Line)) {
-                    if (len((~s).Value) < 2) {
-                        t.Fatal(blockProfileHasLessThan2ˢ);
-                    }
+    var il = (float64)(-1D); // blockInfrequentLong duration
+    var fs = (float64)(-1D); // blockFrequentShort duration
+    foreach (var (_, s) in range(p.Sample)) {
+        foreach (var (_, l) in range(s.Location)) {
+            foreach (var (_, line) in range(l.Line)) {
+                if (len((~s).Value) < 2) {
+                    t.Fatal(blockProfileHasLessThan2ˢ);
+                }
 
-                    if (line.Function.Name == "runtime/pprof.blockInfrequentLong"u8) {
-                        il = (float64)(~s).Value[1];
-                    } else if (line.Function.Name == "runtime/pprof.blockFrequentShort"u8) {
-                        fs = (float64)(~s).Value[1];
-                    }
+                if (line.Function.Name == "runtime/pprof.blockInfrequentLong"u8) {
+                    il = (float64)(~s).Value[1];
+                } else if (line.Function.Name == "runtime/pprof.blockFrequentShort"u8) {
+                    fs = (float64)(~s).Value[1];
                 }
             }
         }
-        if (il == -1D || fs == -1D) {
-            t.Fatal(blockProfileIsMissingˢ);
-        }
-
-        // stddev of bias from 100 runs on local machine multiplied by 10x
-        const float64 threshold = 0.2;
-        var bias = (il - fs) / il; if (math.Abs(bias) > threshold) {
-            t.Fatalf("bias: abs(%f) > %f", bias, (float64)(threshold));
-        } else {
-            t.Logf("bias: abs(%f) < %f", bias, (float64)(threshold));
-        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (il == -1D || fs == -1D) {
+        t.Fatal(blockProfileIsMissingˢ);
+    }
+
+    // stddev of bias from 100 runs on local machine multiplied by 10x
+    const float64 threshold = 0.2;
+    var bias = (il - fs) / il; if (math.Abs(bias) > threshold) {
+        t.Fatalf("bias: abs(%f) > %f", bias, (float64)(threshold));
+    } else {
+        t.Logf("bias: abs(%f) < %f", bias, (float64)(threshold));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // blockFrequentShort produces 100000 block events with an average duration of
 // rate / 10.
@@ -1460,193 +1417,182 @@ private static readonly @string runtimePprofBlockMutexˢᵇ = "^#.*runtime/pprof
 internal static ref readonly @string recordsˢ => ref recordsˢᵇ;
 private static readonly @string recordsˢᵇ = "records"u8;
 
-public static void TestMutexProfile(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Generate mutex profile
+public static void TestMutexProfile(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Generate mutex profile
 
-        nint old = runtime.SetMutexProfileFraction(1);
-        defer(runtime.SetMutexProfileFraction, old, ref ᒐ);
-        if (old != 0) {
-            t.Fatalf("need MutexProfileRate 0, got %d", old);
+    nint old = runtime.SetMutexProfileFraction(1);
+    defer(runtime.SetMutexProfileFraction, old, ref ᒐ);
+    if (old != 0) {
+        t.Fatalf("need MutexProfileRate 0, got %d", old);
+    }
+
+    UntypedInt N = 100;
+    time.Duration D = /* 100 * time.Millisecond */ 100000000;
+    var start = time.Now();
+    blockMutexN(t, N, D);
+    var blockMutexNTime = time.Since(start);
+
+    t.Run(debug1ˢ, [GoFunc("TestMutexProfile.func1")] (ж<testing.T> tΔ1) => {
+        ref var w = ref heap(new strings.Builder(), out var Ꮡw);
+        Lookup(mutexˢ).WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
+        @string prof = w.String();
+        tΔ1.Logf("received profile: %v", prof);
+
+        if (!strings.HasPrefix(prof, mutexCyclesSecondˢ)) {
+            tΔ1.Errorf("Bad profile header:\n%v", prof);
+        }
+        prof = strings.Trim(prof, "\n");
+        var lines = strings.Split(prof, "\n");
+        if (len(lines) < 6) {
+            tΔ1.Fatalf("expected >=6 lines, got %d %q\n%s", len(lines), prof, prof);
+        }
+        // checking that the line is like "35258904 1 @ 0x48288d 0x47cd28 0x458931"
+        @string r2 = dD0xXdigitˢ;
+        {
+            var (ok, err) = regexp.MatchString(r2, lines[3]); if (err != nil || !ok) {
+                tΔ1.Errorf("%q didn't match %q", lines[3], r2);
+            }
+        }
+        @string r3 = runtimePprofBlockMutexˢ;
+        {
+            var (ok, err) = regexp.MatchString(r3, lines[5]); if (err != nil || !ok) {
+                tΔ1.Errorf("%q didn't match %q", lines[5], r3);
+            }
+        }
+        tΔ1.Log(prof);
+    });
+    t.Run(protoˢ, [GoFunc("TestMutexProfile.func2")] (ж<testing.T> tΔ2) => {
+        // proto format
+        ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
+        Lookup(mutexˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
+        var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
+        if (err != nil) {
+            tΔ2.Fatalf("failed to parse profile: %v", err);
+        }
+        tΔ2.Logf("parsed proto: %s", p.OrTypedNil());
+        var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
+            tΔ2.Fatalf("invalid profile: %v", errΔ1);
         }
 
-        UntypedInt N = 100;
-        time.Duration D = /* 100 * time.Millisecond */ 100000000;
-        var start = time.Now();
-        blockMutexN(t, N, D);
-        var blockMutexNTime = time.Since(start);
-
-        t.Run(debug1ˢ, (ж<testing.T> tΔ1) => {
-            ref var w = ref heap(new strings.Builder(), out var Ꮡw);
-            Lookup(mutexˢ).WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-            @string prof = w.String();
-            tΔ1.Logf("received profile: %v", prof);
-
-            if (!strings.HasPrefix(prof, mutexCyclesSecondˢ)) {
-                tΔ1.Errorf("Bad profile header:\n%v", prof);
-            }
-            prof = strings.Trim(prof, "\n");
-            var lines = strings.Split(prof, "\n");
-            if (len(lines) < 6) {
-                tΔ1.Fatalf("expected >=6 lines, got %d %q\n%s", len(lines), prof, prof);
-            }
-            // checking that the line is like "35258904 1 @ 0x48288d 0x47cd28 0x458931"
-            @string r2 = dD0xXdigitˢ;
-            {
-                var (ok, err) = regexp.MatchString(r2, lines[3]); if (err != nil || !ok) {
-                    tΔ1.Errorf("%q didn't match %q", lines[3], r2);
-                }
-            }
-            @string r3 = runtimePprofBlockMutexˢ;
-            {
-                var (ok, err) = regexp.MatchString(r3, lines[5]); if (err != nil || !ok) {
-                    tΔ1.Errorf("%q didn't match %q", lines[5], r3);
-                }
-            }
-            tΔ1.Log(prof);
-        });
-        t.Run(protoˢ, (ж<testing.T> tΔ2) => {
-            // proto format
-            ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
-            Lookup(mutexˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
-            var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
-            if (err != nil) {
-                tΔ2.Fatalf("failed to parse profile: %v", err);
-            }
-            tΔ2.Logf("parsed proto: %s", p.OrTypedNil());
-            var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
-                tΔ2.Fatalf("invalid profile: %v", errΔ1);
-            }
-
-            var stks = profileStacks(p);
-            foreach (var (_, want) in range(slice<slice<@string>>([
-                ["sync.(*Mutex).Unlock", "runtime/pprof.blockMutexN.func1"]
-            ]))) {
-                if (!containsStack(stks, want)) {
-                    tΔ2.Errorf("No matching stack entry for %+v", want);
-                }
-            }
-
-            nint i = 0;
-            for (; i < len(p.SampleType); i++) {
-                if (p.SampleType[i].Unit == "nanoseconds"u8) {
-                    break;
-                }
-            }
-            if (i >= len(p.SampleType)) {
-                tΔ2.Fatalf("profile did not contain nanoseconds sample");
-            }
-            var total = (int64)0;
-            foreach (var (_, s) in range(p.Sample)) {
-                total += (~s).Value[i];
-            }
-            // Want d to be at least N*D, but give some wiggle-room to avoid
-            // a test flaking. Set an upper-bound proportional to the total
-            // wall time spent in blockMutexN. Generally speaking, the total
-            // contention time could be arbitrarily high when considering
-            // OS scheduler delays, or any other delays from the environment:
-            // time keeps ticking during these delays. By making the upper
-            // bound proportional to the wall time in blockMutexN, in theory
-            // we're accounting for all these possible delays.
-            var d = (time.Duration)total;
-            var lo = (time.Duration)(9000000000L);
-            var hi = ((time.Duration)N) * blockMutexNTime * 11 / 10;
-            if (d < lo || d > hi) {
-                foreach (var (_, s) in range(p.Sample)) {
-                    tΔ2.Logf("sample: %s", (time.Duration)(~s).Value[i]);
-                }
-                tΔ2.Fatalf("profile samples total %v, want within range [%v, %v] (target: %v)", d, lo, hi, (time.Duration)(10000000000L));
-            }
-        });
-
-        t.Run(recordsˢ, (ж<testing.T> tΔ3) => {
-            // Record a mutex profile using the structured record API.
-            slice<runtime.BlockProfileRecord> records = default;
-            for (;;) {
-                var (n, ok) = runtime.MutexProfile(records);
-                if (ok) {
-                    records = records.slice(0, n);
-                    break;
-                }
-                records = new slice<runtime.BlockProfileRecord>(n * 2, () => new(nil));
-            }
-
-            // Check that we see the same stack trace as the proto profile. For
-            // historical reason we expect a runtime.goexit root frame here that is
-            // omitted in the proto profile.
-            var stks = blockRecordStacks(records);
-            var want = slice<@string>(["sync.(*Mutex).Unlock", "runtime/pprof.blockMutexN.func1", "runtime.goexit"]);
+        var stks = profileStacks(p);
+        foreach (var (_, want) in range(slice<slice<@string>>([
+            ["sync.(*Mutex).Unlock", "runtime/pprof.blockMutexN.func1"]
+        ]))) {
             if (!containsStack(stks, want)) {
-                tΔ3.Errorf("No matching stack entry for %+v", want);
+                tΔ2.Errorf("No matching stack entry for %+v", want);
             }
-        });
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        }
+
+        nint i = 0;
+        for (; i < len(p.SampleType); i++) {
+            if (p.SampleType[i].Unit == "nanoseconds"u8) {
+                break;
+            }
+        }
+        if (i >= len(p.SampleType)) {
+            tΔ2.Fatalf("profile did not contain nanoseconds sample");
+        }
+        var total = (int64)0;
+        foreach (var (_, s) in range(p.Sample)) {
+            total += (~s).Value[i];
+        }
+        // Want d to be at least N*D, but give some wiggle-room to avoid
+        // a test flaking. Set an upper-bound proportional to the total
+        // wall time spent in blockMutexN. Generally speaking, the total
+        // contention time could be arbitrarily high when considering
+        // OS scheduler delays, or any other delays from the environment:
+        // time keeps ticking during these delays. By making the upper
+        // bound proportional to the wall time in blockMutexN, in theory
+        // we're accounting for all these possible delays.
+        var d = (time.Duration)total;
+        var lo = (time.Duration)(9000000000L);
+        var hi = ((time.Duration)N) * blockMutexNTime * 11 / 10;
+        if (d < lo || d > hi) {
+            foreach (var (_, s) in range(p.Sample)) {
+                tΔ2.Logf("sample: %s", (time.Duration)(~s).Value[i]);
+            }
+            tΔ2.Fatalf("profile samples total %v, want within range [%v, %v] (target: %v)", d, lo, hi, (time.Duration)(10000000000L));
+        }
+    });
+
+    t.Run(recordsˢ, [GoFunc("TestMutexProfile.func3")] (ж<testing.T> tΔ3) => {
+        // Record a mutex profile using the structured record API.
+        slice<runtime.BlockProfileRecord> records = default;
+        for (;;) {
+            var (n, ok) = runtime.MutexProfile(records);
+            if (ok) {
+                records = records.slice(0, n);
+                break;
+            }
+            records = new slice<runtime.BlockProfileRecord>(n * 2, () => new(nil));
+        }
+
+        // Check that we see the same stack trace as the proto profile. For
+        // historical reason we expect a runtime.goexit root frame here that is
+        // omitted in the proto profile.
+        var stks = blockRecordStacks(records);
+        var want = slice<@string>(["sync.(*Mutex).Unlock", "runtime/pprof.blockMutexN.func1", "runtime.goexit"]);
+        if (!containsStack(stks, want)) {
+            tΔ3.Errorf("No matching stack entry for %+v", want);
+        }
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object didNotSeeExpectedˢ = (@string)"did not see expected function in profile"u8;
 
-public static void TestMutexProfileRateAdjust(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        nint old = runtime.SetMutexProfileFraction(1);
-        defer(runtime.SetMutexProfileFraction, old, ref ᒐ);
-        if (old != 0) {
-            t.Fatalf("need MutexProfileRate 0, got %d", old);
+public static void TestMutexProfileRateAdjust(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    nint old = runtime.SetMutexProfileFraction(1);
+    defer(runtime.SetMutexProfileFraction, old, ref ᒐ);
+    if (old != 0) {
+        t.Fatalf("need MutexProfileRate 0, got %d", old);
+    }
+
+    [GoFunc("TestMutexProfileRateAdjust.func1")] (int64 contentions, int64 delay) readProfile() {
+        int64 contentionsΔ1 = default;
+        int64 delayΔ1 = default;
+        ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
+        Lookup(mutexˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
+        var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
+        if (err != nil) {
+            t.Fatalf("failed to parse profile: %v", err);
+        }
+        t.Logf("parsed proto: %s", p.OrTypedNil());
+        var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
+            t.Fatalf("invalid profile: %v", errΔ1);
         }
 
-        (int64 contentions, int64 delay) readProfile() {
-            int64 contentionsΔ1 = default;
-            int64 delayΔ1 = default;
-            ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
-            Lookup(mutexˢ).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
-            var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
-            if (err != nil) {
-                t.Fatalf("failed to parse profile: %v", err);
-            }
-            t.Logf("parsed proto: %s", p.OrTypedNil());
-            var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
-                t.Fatalf("invalid profile: %v", errΔ1);
-            }
-
-            foreach (var (_, s) in range(p.Sample)) {
-                bool match = default;
-                bool runtimeInternal = default;
-                foreach (var (_, l) in range(s.Location)) {
-                    foreach (var (_, line) in range(l.Line)) {
-                        if (line.Function.Name == "runtime/pprof.blockMutex.func1"u8) {
-                            match = true;
-                        }
-                        if (line.Function.Name == "runtime.unlock"u8) {
-                            runtimeInternal = true;
-                        }
+        foreach (var (_, s) in range(p.Sample)) {
+            bool match = default, runtimeInternal = default;
+            foreach (var (_, l) in range(s.Location)) {
+                foreach (var (_, line) in range(l.Line)) {
+                    if (line.Function.Name == "runtime/pprof.blockMutex.func1"u8) {
+                        match = true;
+                    }
+                    if (line.Function.Name == "runtime.unlock"u8) {
+                        runtimeInternal = true;
                     }
                 }
-                if (match && !runtimeInternal) {
-                    contentionsΔ1 += (~s).Value[0];
-                    delayΔ1 += (~s).Value[1];
-                }
             }
-            return (contentionsΔ1, delayΔ1);
+            if (match && !runtimeInternal) {
+                contentionsΔ1 += (~s).Value[0];
+                delayΔ1 += (~s).Value[1];
+            }
         }
-
-        blockMutex(t);
-        var (contentions, delay) = readProfile();
-        if (contentions == 0) { // low-resolution timers can have delay of 0 in mutex profile
-            t.Fatal(didNotSeeExpectedˢ);
-        }
-        runtime.SetMutexProfileFraction(0);
-        var (newContentions, newDelay) = readProfile();
-        if (newContentions != contentions || newDelay != delay) {
-            t.Fatalf("sample value changed: got [%d, %d], want [%d, %d]", newContentions, newDelay, contentions, delay);
-        }
+        return (contentionsΔ1, delayΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    blockMutex(t);
+    var (contentions, delay) = readProfile();
+    if (contentions == 0) { // low-resolution timers can have delay of 0 in mutex profile
+        t.Fatal(didNotSeeExpectedˢ);
+    }
+    runtime.SetMutexProfileFraction(0);
+    var (newContentions, newDelay) = readProfile();
+    if (newContentions != contentions || newDelay != delay) {
+        t.Fatalf("sample value changed: got [%d, %d], want [%d, %d]", newContentions, newDelay, contentions, delay);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void func1(channel<nint> c) { ᐸꟷ(c); }
 internal static void func2(channel<nint> c) { ᐸꟷ(c); }
@@ -1665,28 +1611,51 @@ private static readonly @string fingLabelˢᵇ = "fing-label"u8;
 internal static ref readonly @string fingValueˢ => ref fingValueˢᵇ;
 private static readonly @string fingValueˢᵇ = "fing-value"u8;
 
-public static partial void TestGoroutineCounts(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var orderedPrefixᴷ = new stackAppend<@string>();
+public static partial void TestGoroutineCounts(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var orderedPrefixᴷ = new stackAppend<@string>();
 
-        // Setting GOMAXPROCS to 1 ensures we can force all goroutines to the
-        // desired blocking point.
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(1), ref ᒐ);
+    // Setting GOMAXPROCS to 1 ensures we can force all goroutines to the
+    // desired blocking point.
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(1), ref ᒐ);
 
-        var c = new channel<nint>(0);
-        for (nint i = 0; i < 100; i++) {
+    var c = new channel<nint>(0);
+    for (nint i = 0; i < 100; i++) {
+        switch (ᐧ) {
+        case {} when i % 10 is 0: {
+            goǃ(func1, c);
+            break;
+        }
+        case {} when i % 2 is 0: {
+            goǃ(func2, c);
+            break;
+        }
+        default: {
+            goǃ(func3, c);
+            break;
+        }}
+        // Let goroutines block on channel
+        for (nint j = 0; j < 5; j++) {
+            runtime.Gosched();
+        }
+    }
+    var ctx = context.Background();
+
+    // ... and again, with labels this time (just with fewer iterations to keep
+    // sorting deterministic).
+    var cʗ1 = c;
+    Do(ctx, Labels(labelˢ, valueˢ), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineCounts.func1")] (context.Context _) => {
+        for (nint i = 0; i < 89; i++) {
             switch (ᐧ) {
             case {} when i % 10 is 0: {
-                goǃ(func1, c);
+                goǃ(func1, cʗ1);
                 break;
             }
             case {} when i % 2 is 0: {
-                goǃ(func2, c);
+                goǃ(func2, cʗ1);
                 break;
             }
             default: {
-                goǃ(func3, c);
+                goǃ(func3, cʗ1);
                 break;
             }}
             // Let goroutines block on channel
@@ -1694,113 +1663,85 @@ public static partial void TestGoroutineCounts(ж<testing.T> t) {
                 runtime.Gosched();
             }
         }
-        var ctx = context.Background();
+    });
 
-        // ... and again, with labels this time (just with fewer iterations to keep
-        // sorting deterministic).
-        var cʗ1 = c;
-        Do(ctx, Labels(labelˢ, valueˢ), [MethodImpl(MethodImplOptions.NoInlining)] (context.Context _) => {
-            for (nint i = 0; i < 89; i++) {
-                switch (ᐧ) {
-                case {} when i % 10 is 0: {
-                    goǃ(func1, cʗ1);
-                    break;
-                }
-                case {} when i % 2 is 0: {
-                    goǃ(func2, cʗ1);
-                    break;
-                }
-                default: {
-                    goǃ(func3, cʗ1);
-                    break;
-                }}
-                // Let goroutines block on channel
-                for (nint j = 0; j < 5; j++) {
-                    runtime.Gosched();
-                }
-            }
+    SetGoroutineLabels(WithLabels(context.Background(), Labels(selfLabelˢ, selfValueˢ)));
+    defer(SetGoroutineLabels, context.Background(), ref ᒐ);
+
+    var garbage = @new<ж<nint>>();
+    var fingReady = new channel<EmptyStruct>(0);
+    var cʗ2 = c;
+    var fingReadyʗ1 = fingReady;
+    runtime.SetFinalizer(garbage.OrTypedNil(), [GoFunc("TestGoroutineCounts.func2")] (ж<ж<nint>> v) => {
+        var cʗ3 = cʗ2;
+        var fingReadyʗ2 = fingReadyʗ1;
+        Do(context.Background(), Labels(fingLabelˢ, fingValueˢ), [GoFunc("TestGoroutineCounts.func2.1")] (context.Context ctxΔ1) => {
+            close(fingReadyʗ2);
+            ᐸꟷ(cʗ3);
         });
-
-        SetGoroutineLabels(WithLabels(context.Background(), Labels(selfLabelˢ, selfValueˢ)));
-        defer(SetGoroutineLabels, context.Background(), ref ᒐ);
-
-        var garbage = @new<ж<nint>>();
-        var fingReady = new channel<EmptyStruct>(0);
-        var cʗ2 = c;
-        var fingReadyʗ1 = fingReady;
-        runtime.SetFinalizer(garbage.OrTypedNil(), (ж<ж<nint>> v) => {
-            var cʗ3 = cʗ2;
-            var fingReadyʗ2 = fingReadyʗ1;
-            Do(context.Background(), Labels(fingLabelˢ, fingValueˢ), (context.Context ctxΔ1) => {
-                close(fingReadyʗ2);
-                ᐸꟷ(cʗ3);
-            });
-        });
-        garbage = default;
-        for (nint i = 0; i < 2; i++) {
-            runtime.GC();
-        }
-        ᐸꟷ(fingReady);
-
-        ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
-        var goroutineProf = Lookup(goroutineˢ);
-
-        // Check debug profile
-        goroutineProf.WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 1);
-        @string prof = Ꮡw.String();
-
-        ref var labels = ref heap<global::go.runtime.pprof_package.labelMap>(new labelMap(label.NewSet(Labels(labelˢ, valueˢ).list)), out var Ꮡlabels);
-        @string labelStr = "\n# labels: "u8 + Ꮡlabels.String();
-        ref var selfLabel = ref heap<global::go.runtime.pprof_package.labelMap>(new labelMap(label.NewSet(Labels(selfLabelˢ, selfValueˢ).list)), out var ᏑselfLabel);
-        @string selfLabelStr = "\n# labels: "u8 + ᏑselfLabel.String();
-        ref var fingLabel = ref heap<global::go.runtime.pprof_package.labelMap>(new labelMap(label.NewSet(Labels(fingLabelˢ, fingValueˢ).list)), out var ᏑfingLabel);
-        @string fingLabelStr = "\n# labels: "u8 + ᏑfingLabel.String();
-        var orderedPrefix = slice<@string>([
-            "\n50 @ ",
-            "\n44 @", labelStr,
-            "\n40 @",
-            "\n36 @", labelStr,
-            "\n10 @",
-            "\n9 @", labelStr,
-            "\n1 @"]);
-        if (!containsInOrder(prof, append(orderedPrefixᴷ, orderedPrefix, selfLabelStr).ꓸꓸꓸ)) {
-            t.Errorf("expected sorted goroutine counts with Labels:\n%s", prof);
-        }
-        if (!containsInOrder(prof, append(orderedPrefix, fingLabelStr).ꓸꓸꓸ)) {
-            t.Errorf("expected sorted goroutine counts with Labels:\n%s", prof);
-        }
-
-        // Check proto profile
-        w.Reset();
-        goroutineProf.WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
-        var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
-        if (err != nil) {
-            t.Errorf("error parsing protobuf profile: %v", err);
-        }
-        var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
-            t.Errorf("protobuf profile is invalid: %v", errΔ1);
-        }
-        var expectedLabels = new map<int64, map<@string, @string>>{
-            [50] = new map<@string, @string>{},
-            [44] = new map<@string, @string>{["label"] = "value"},
-            [40] = new map<@string, @string>{},
-            [36] = new map<@string, @string>{["label"] = "value"},
-            [10] = new map<@string, @string>{},
-            [9] = new map<@string, @string>{["label"] = "value"},
-            [1] = new map<@string, @string>{["self-label"] = "self-value", ["fing-label"] = "fing-value"}
-        };
-        if (!containsCountsLabels(p, expectedLabels)) {
-            t.Errorf("expected count profile to contain goroutines with counts and labels %v, got %v",
-                expectedLabels, p.OrTypedNil());
-        }
-
-        close(c);
-
-        time.Sleep(10 * time.Millisecond); // let goroutines exit
+    });
+    garbage = default;
+    for (nint i = 0; i < 2; i++) {
+        runtime.GC();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    ᐸꟷ(fingReady);
+
+    ref var w = ref heap(new bytes.Buffer(), out var Ꮡw);
+    var goroutineProf = Lookup(goroutineˢ);
+
+    // Check debug profile
+    goroutineProf.WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 1);
+    @string prof = Ꮡw.String();
+
+    ref var labels = ref heap<global::go.runtime.pprof_package.labelMap>(new labelMap(label.NewSet(Labels(labelˢ, valueˢ).list)), out var Ꮡlabels);
+    @string labelStr = "\n# labels: "u8 + Ꮡlabels.String();
+    ref var selfLabel = ref heap<global::go.runtime.pprof_package.labelMap>(new labelMap(label.NewSet(Labels(selfLabelˢ, selfValueˢ).list)), out var ᏑselfLabel);
+    @string selfLabelStr = "\n# labels: "u8 + ᏑselfLabel.String();
+    ref var fingLabel = ref heap<global::go.runtime.pprof_package.labelMap>(new labelMap(label.NewSet(Labels(fingLabelˢ, fingValueˢ).list)), out var ᏑfingLabel);
+    @string fingLabelStr = "\n# labels: "u8 + ᏑfingLabel.String();
+    var orderedPrefix = slice<@string>([
+        "\n50 @ ",
+        "\n44 @", labelStr,
+        "\n40 @",
+        "\n36 @", labelStr,
+        "\n10 @",
+        "\n9 @", labelStr,
+        "\n1 @"]);
+    if (!containsInOrder(prof, append(orderedPrefixᴷ, orderedPrefix, selfLabelStr).ꓸꓸꓸ)) {
+        t.Errorf("expected sorted goroutine counts with Labels:\n%s", prof);
+    }
+    if (!containsInOrder(prof, append(orderedPrefix, fingLabelStr).ꓸꓸꓸ)) {
+        t.Errorf("expected sorted goroutine counts with Labels:\n%s", prof);
+    }
+
+    // Check proto profile
+    w.Reset();
+    goroutineProf.WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw), 0);
+    var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_BufferжReader(Ꮡw));
+    if (err != nil) {
+        t.Errorf("error parsing protobuf profile: %v", err);
+    }
+    var errΔ1 = p.CheckValid(); if (errΔ1 != nil) {
+        t.Errorf("protobuf profile is invalid: %v", errΔ1);
+    }
+    var expectedLabels = new map<int64, map<@string, @string>>{
+        [50] = new map<@string, @string>{},
+        [44] = new map<@string, @string>{["label"] = "value"},
+        [40] = new map<@string, @string>{},
+        [36] = new map<@string, @string>{["label"] = "value"},
+        [10] = new map<@string, @string>{},
+        [9] = new map<@string, @string>{["label"] = "value"},
+        [1] = new map<@string, @string>{["self-label"] = "self-value", ["fing-label"] = "fing-value"}
+    };
+    if (!containsCountsLabels(p, expectedLabels)) {
+        t.Errorf("expected count profile to contain goroutines with counts and labels %v, got %v",
+            expectedLabels, p.OrTypedNil());
+    }
+
+    close(c);
+
+    time.Sleep(10 * time.Millisecond); // let goroutines exit
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool containsInOrder(@string s, params ꓸꓸꓸstring allʗp) {
     var all = allʗp.sslice();
@@ -1908,7 +1849,7 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
     // We use this helper to count the total number of leaked goroutines in a text profile.
     var regexLeakCountʗ1 = regexLeakCount;
     var whiteSpaceʗ1 = whiteSpace;
-    int64 countLeaks(ж<testing.T> tΔ1, @string profText) {
+    [GoFunc("TestGoroutineLeakProfileConcurrency.func1")] int64 countLeaks(ж<testing.T> tΔ1, @string profText) {
         tΔ1.Helper();
 
         // Strip the profile header
@@ -1930,7 +1871,7 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
     //
     // i is the location index in the profile and j is the location line index for the location.
     // (Inlining may cause aliasing to the same location.)
-    void checkFrame(ж<testing.T> tΔ2, nint i, nint j, slice<ж<profile.Location>> locations, @string funcName) {
+    [GoFunc("TestGoroutineLeakProfileConcurrency.func2")] void checkFrame(ж<testing.T> tΔ2, nint i, nint j, slice<ж<profile.Location>> locations, @string funcName) {
         if (len(locations) <= i) {
             tΔ2.Errorf("leaked goroutine stack locations: out of range index %d, length %d", i, len(locations));
             return;
@@ -1948,9 +1889,9 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
     // checkLeakStack hooks into profile parsing and performs validation, looking for specific stacks for
     // the goroutines we'll leak in this test.
     var checkFrameʗ1 = checkFrame;
-    Action<uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>> checkLeakStack(ж<testing.T> tΔ3) {
+    [GoFunc("TestGoroutineLeakProfileConcurrency.func3")] Action<uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>> checkLeakStack(ж<testing.T> tΔ3) {
         var checkFrameʗ2 = checkFrameʗ1;
-        return (uintptr pc, slice<ж<profile.Location>> locations, map<@string, slice<@string>> _) => {
+        return [GoFunc("TestGoroutineLeakProfileConcurrency.func3.1")] (uintptr pc, slice<ж<profile.Location>> locations, map<@string, slice<@string>> _) => {
             if (pc != leakCount) {
                 tΔ3.Errorf("expected %d leaked goroutines with specific stack configurations, but found %d", (nint)(leakCount), pc);
                 return;
@@ -1980,7 +1921,7 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
     UntypedInt totalLeaked = /* leakCount * 2 */ 6;
     for (nint i = 0; i < leakCount; i++) {
         goǃ(goroutineLeakExample);
-        goǃ(() => {
+        goǃ([GoFunc("TestGoroutineLeakProfileConcurrency.func4")] () => {
             // Leak another goroutine that will feature a slightly different stack.
             // This includes the frame runtime/pprof.TestGoroutineLeakProfileConcurrency.func1.
             goroutineLeakExample();
@@ -2019,7 +1960,7 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
 
     var checkLeakStackʗ1 = checkLeakStack;
     var goroutineLeakProfʗ1 = goroutineLeakProf;
-    t.Run(profileContainsLeakˢ, (ж<testing.T> tΔ4) => {
+    t.Run(profileContainsLeakˢ, [GoFunc("TestGoroutineLeakProfileConcurrency.func5")] (ж<testing.T> tΔ4) => {
         ref var w = ref heap(new strings.Builder(), out var Ꮡw);
         goroutineLeakProfʗ1.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 0);
         parseProfile(tΔ4, slice<byte>(w.String()), checkLeakStackʗ1(tΔ4));
@@ -2027,7 +1968,7 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
 
     var checkLeakStackʗ2 = checkLeakStack;
     var goroutineLeakProfʗ2 = goroutineLeakProf;
-    t.Run(leakPersistsBetweenˢ, (ж<testing.T> tΔ5) => {
+    t.Run(leakPersistsBetweenˢ, [GoFunc("TestGoroutineLeakProfileConcurrency.func6")] (ж<testing.T> tΔ5) => {
         for (nint i = 0; i < 2; i++) {
             ref var w = ref heap(new strings.Builder(), out var Ꮡw);
             goroutineLeakProfʗ2.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 0);
@@ -2037,7 +1978,7 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
 
     // Concurrent calls to the goroutine leak profiler should not trigger data races
     // or corruption.
-    void quickCheckForGoroutine(ж<testing.T> tΔ6, @string profType, @string leak, @string profText) {
+    [GoFunc("TestGoroutineLeakProfileConcurrency.func7")] void quickCheckForGoroutine(ж<testing.T> tΔ6, @string profType, @string leak, @string profText) {
         if (!strings.Contains(profText, leak)) {
             tΔ6.Errorf("%s profile does not contain expected leaked goroutine %s: %s", profType, leak, profText);
         }
@@ -2045,47 +1986,44 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
     var countLeaksʗ1 = countLeaks;
     var goroutineLeakProfʗ3 = goroutineLeakProf;
     var quickCheckForGoroutineʗ1 = quickCheckForGoroutine;
-    t.Run(overlappingProfileˢ, (ж<testing.T> tΔ7) => {
-        GoFrame ᒐ = default;
-        try {
-            ref var ctx = ref heap<context.Context>(context.Background(), out var Ꮡctx);
-            (Ꮡctx.ValueSlot, var cancel) = context.WithTimeout(Ꮡctx.ValueSlot, time.Second);
-            var cancelʗ1 = cancel;
-            defer(() => cancelʗ1(), ref ᒐ);
+    t.Run(overlappingProfileˢ, [GoFunc("TestGoroutineLeakProfileConcurrency.func8")] (ж<testing.T> tΔ7) => { GoFrame ᒐ = default; try {
+        var ctx = context.Background();
+        (ctx, var cancel) = context.WithTimeout(ctx, time.Second);
+        var cancelʗ1 = cancel;
+        defer(() => cancelʗ1(), ref ᒐ);
 
-            ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-            for (nint i = 0; i < 2; i++) {
-                Ꮡwg.Add(1);
-                var countLeaksʗ2 = countLeaksʗ1;
-                var goroutineLeakProfʗ4 = goroutineLeakProfʗ3;
-                var quickCheckForGoroutineʗ2 = quickCheckForGoroutineʗ1;
-                Do(Ꮡctx.ValueSlot, Labels("i", fmt.Sprint(i)), [MethodImpl(MethodImplOptions.NoInlining)] (context.Context _) => {
-                    var countLeaksʗ3 = countLeaksʗ2;
-                    var goroutineLeakProfʗ5 = goroutineLeakProfʗ4;
-                    var quickCheckForGoroutineʗ3 = quickCheckForGoroutineʗ2;
-                    goǃ(() => {
-                        GoFrame ᒐ = default;
-                        try {
-                            defer(Ꮡwg.Done, ref ᒐ);
-                            while (Ꮡctx.ValueSlot.Err() == nil) {
-                                ref var w = ref heap(new strings.Builder(), out var Ꮡw);
-                                goroutineLeakProfʗ5.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-                                var n = countLeaksʗ3(tΔ7, w.String()); if (n != totalLeaked) {
-                                    tΔ7.Errorf("expected %d goroutines leaked, got %d: %s", (nint)(totalLeaked), n, w.String());
-                                }
-                                quickCheckForGoroutineʗ3(tΔ7, goroutineleakˢ, runtimePprofˢ, w.String());
-                            }
+        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+        for (nint i = 0; i < 2; i++) {
+            Ꮡwg.Add(1);
+            var evalᴛ1 = fmt.Sprint(i);
+            var evalᴛ2 = Labels("i", evalᴛ1);
+            var countLeaksʗ2 = countLeaksʗ1;
+            var ctxʗ1 = ctx;
+            var goroutineLeakProfʗ4 = goroutineLeakProfʗ3;
+            var quickCheckForGoroutineʗ2 = quickCheckForGoroutineʗ1;
+            Do(ctx, evalᴛ2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineLeakProfileConcurrency.func8.1")] (context.Context _) => {
+                var countLeaksʗ3 = countLeaksʗ2;
+                var ctxʗ2 = ctxʗ1;
+                var goroutineLeakProfʗ5 = goroutineLeakProfʗ4;
+                var quickCheckForGoroutineʗ3 = quickCheckForGoroutineʗ2;
+                goǃ([GoFunc("TestGoroutineLeakProfileConcurrency.func8.1.1")] () => { GoFrame ᒐ = default; try {
+                    defer(Ꮡwg.Done, ref ᒐ);
+                    while (ctxʗ2.Err() == nil) {
+                        ref var w = ref heap(new strings.Builder(), out var Ꮡw);
+                        goroutineLeakProfʗ5.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
+                        var evalᴛ3 = w.String();
+                        var n = countLeaksʗ3(tΔ7, evalᴛ3); if (n != totalLeaked) {
+                            var evalᴛ4 = w.String();
+                            tΔ7.Errorf("expected %d goroutines leaked, got %d: %s", (nint)(totalLeaked), n, evalᴛ4);
                         }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    });
-                });
-            }
-            Ꮡwg.Wait();
+                        var evalᴛ5 = w.String();
+                        quickCheckForGoroutineʗ3(tΔ7, goroutineleakˢ, runtimePprofˢ, evalᴛ5);
+                    }
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+            });
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        Ꮡwg.Wait();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // Concurrent calls to the goroutine leak profiler should not trigger data races
     // or corruption, or interfere with regular goroutine profiles.
@@ -2093,66 +2031,60 @@ public static partial void TestGoroutineLeakProfileConcurrency(ж<testing.T> t) 
     var goroutineLeakProfʗ6 = goroutineLeakProf;
     var goroutineProfʗ1 = goroutineProf;
     var quickCheckForGoroutineʗ4 = quickCheckForGoroutine;
-    t.Run(overlappingGoroutineAndˢ, (ж<testing.T> tΔ8) => {
-        GoFrame ᒐ = default;
-        try {
-            ref var ctx = ref heap<context.Context>(context.Background(), out var Ꮡctx);
-            (Ꮡctx.ValueSlot, var cancel) = context.WithTimeout(Ꮡctx.ValueSlot, time.Second);
-            var cancelʗ2 = cancel;
-            defer(() => cancelʗ2(), ref ᒐ);
+    t.Run(overlappingGoroutineAndˢ, [GoFunc("TestGoroutineLeakProfileConcurrency.func9")] (ж<testing.T> tΔ8) => { GoFrame ᒐ = default; try {
+        var ctx = context.Background();
+        (ctx, var cancel) = context.WithTimeout(ctx, time.Second);
+        var cancelʗ2 = cancel;
+        defer(() => cancelʗ2(), ref ᒐ);
 
-            ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-            for (nint i = 0; i < 2; i++) {
-                Ꮡwg.Add(2);
-                var countLeaksʗ5 = countLeaksʗ4;
-                var goroutineLeakProfʗ7 = goroutineLeakProfʗ6;
-                var goroutineProfʗ2 = goroutineProfʗ1;
-                var quickCheckForGoroutineʗ5 = quickCheckForGoroutineʗ4;
-                Do(Ꮡctx.ValueSlot, Labels("i", fmt.Sprint(i)), [MethodImpl(MethodImplOptions.NoInlining)] (context.Context _) => {
-                    var countLeaksʗ6 = countLeaksʗ5;
-                    var goroutineLeakProfʗ8 = goroutineLeakProfʗ7;
-                    var quickCheckForGoroutineʗ6 = quickCheckForGoroutineʗ5;
-                    goǃ(() => {
-                        GoFrame ᒐ = default;
-                        try {
-                            defer(Ꮡwg.Done, ref ᒐ);
-                            while (Ꮡctx.ValueSlot.Err() == nil) {
-                                ref var w = ref heap(new strings.Builder(), out var Ꮡw);
-                                goroutineLeakProfʗ8.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-                                var n = countLeaksʗ6(tΔ8, w.String()); if (n != totalLeaked) {
-                                    tΔ8.Errorf("expected %d goroutines leaked, got %d: %s", (nint)(totalLeaked), n, w.String());
-                                }
-                                quickCheckForGoroutineʗ6(tΔ8, goroutineleakˢ, runtimePprofˢ, w.String());
-                            }
+        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+        for (nint i = 0; i < 2; i++) {
+            Ꮡwg.Add(2);
+            var evalᴛ6 = fmt.Sprint(i);
+            var evalᴛ7 = Labels("i", evalᴛ6);
+            var countLeaksʗ5 = countLeaksʗ4;
+            var ctxʗ3 = ctx;
+            var goroutineLeakProfʗ7 = goroutineLeakProfʗ6;
+            var goroutineProfʗ2 = goroutineProfʗ1;
+            var quickCheckForGoroutineʗ5 = quickCheckForGoroutineʗ4;
+            Do(ctx, evalᴛ7, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineLeakProfileConcurrency.func9.1")] (context.Context _) => {
+                var countLeaksʗ6 = countLeaksʗ5;
+                var ctxʗ4 = ctxʗ3;
+                var goroutineLeakProfʗ8 = goroutineLeakProfʗ7;
+                var quickCheckForGoroutineʗ6 = quickCheckForGoroutineʗ5;
+                goǃ([GoFunc("TestGoroutineLeakProfileConcurrency.func9.1.1")] () => { GoFrame ᒐ = default; try {
+                    defer(Ꮡwg.Done, ref ᒐ);
+                    while (ctxʗ4.Err() == nil) {
+                        ref var w = ref heap(new strings.Builder(), out var Ꮡw);
+                        goroutineLeakProfʗ8.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
+                        var evalᴛ8 = w.String();
+                        var n = countLeaksʗ6(tΔ8, evalᴛ8); if (n != totalLeaked) {
+                            var evalᴛ9 = w.String();
+                            tΔ8.Errorf("expected %d goroutines leaked, got %d: %s", (nint)(totalLeaked), n, evalᴛ9);
                         }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    });
-                    var goroutineProfʗ3 = goroutineProfʗ2;
-                    var quickCheckForGoroutineʗ7 = quickCheckForGoroutineʗ5;
-                    goǃ(() => {
-                        GoFrame ᒐ = default;
-                        try {
-                            defer(Ꮡwg.Done, ref ᒐ);
-                            while (Ꮡctx.ValueSlot.Err() == nil) {
-                                ref var w = ref heap(new strings.Builder(), out var Ꮡw);
-                                goroutineProfʗ3.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-                                // The regular goroutine profile should see the leaked
-                                // goroutines. We simply check that the goroutine leak
-                                // profile does not corrupt the goroutine profile state.
-                                quickCheckForGoroutineʗ7(tΔ8, goroutineˢ, runtimePprofˢ, w.String());
-                            }
-                        }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    });
-                });
-            }
-            Ꮡwg.Wait();
+                        var evalᴛ10 = w.String();
+                        quickCheckForGoroutineʗ6(tΔ8, goroutineleakˢ, runtimePprofˢ, evalᴛ10);
+                    }
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+                var ctxʗ5 = ctxʗ3;
+                var goroutineProfʗ3 = goroutineProfʗ2;
+                var quickCheckForGoroutineʗ7 = quickCheckForGoroutineʗ5;
+                goǃ([GoFunc("TestGoroutineLeakProfileConcurrency.func9.1.2")] () => { GoFrame ᒐ = default; try {
+                    defer(Ꮡwg.Done, ref ᒐ);
+                    while (ctxʗ5.Err() == nil) {
+                        ref var w = ref heap(new strings.Builder(), out var Ꮡw);
+                        goroutineProfʗ3.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
+                        // The regular goroutine profile should see the leaked
+                        // goroutines. We simply check that the goroutine leak
+                        // profile does not corrupt the goroutine profile state.
+                        var evalᴛ11 = w.String();
+                        quickCheckForGoroutineʗ7(tΔ8, goroutineˢ, runtimePprofˢ, evalᴛ11);
+                    }
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+            });
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        Ꮡwg.Wait();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -2179,63 +2111,57 @@ public static void TestGoroutineProfileConcurrency(ж<testing.T> t) {
 
     var goroutineProf = Lookup(goroutineˢ);
 
-    nint profilerCalls(@string s) => strings.Count(s, runtimePprofRuntimeˢ);
+    [GoFunc("TestGoroutineProfileConcurrency.func1")] nint profilerCalls(@string s) => strings.Count(s, runtimePprofRuntimeˢ);
 
-    bool includesFinalizerOrCleanup(@string s) => strings.Contains(s, runtimeRunFinalizersˢ) || strings.Contains(s, runtimeRunCleanupsˢ);
+    [GoFunc("TestGoroutineProfileConcurrency.func2")] bool includesFinalizerOrCleanup(@string s) => strings.Contains(s, runtimeRunFinalizersˢ) || strings.Contains(s, runtimeRunCleanupsˢ);
 
     // Concurrent calls to the goroutine profiler should not trigger data races
     // or corruption.
     var goroutineProfʗ1 = goroutineProf;
     var profilerCallsʗ1 = profilerCalls;
-    t.Run(overlappingProfileˢ, (ж<testing.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            ref var ctx = ref heap<context.Context>(context.Background(), out var Ꮡctx);
-            (Ꮡctx.ValueSlot, var cancel) = context.WithTimeout(Ꮡctx.ValueSlot, (time.Duration)(10000000000L));
-            var cancelʗ1 = cancel;
-            defer(() => cancelʗ1(), ref ᒐ);
+    t.Run(overlappingProfileˢ, [GoFunc("TestGoroutineProfileConcurrency.func3")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+        var ctx = context.Background();
+        (ctx, var cancel) = context.WithTimeout(ctx, (time.Duration)(10000000000L));
+        var cancelʗ1 = cancel;
+        defer(() => cancelʗ1(), ref ᒐ);
 
-            ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-            for (nint i = 0; i < 2; i++) {
-                Ꮡwg.Add(1);
-                var cancelʗ2 = cancel;
-                var goroutineProfʗ2 = goroutineProfʗ1;
-                var profilerCallsʗ2 = profilerCallsʗ1;
-                Do(Ꮡctx.ValueSlot, Labels("i", fmt.Sprint(i)), [MethodImpl(MethodImplOptions.NoInlining)] (context.Context _Δp0) => {
-                    var cancelʗ3 = cancelʗ2;
-                    var goroutineProfʗ3 = goroutineProfʗ2;
-                    var profilerCallsʗ3 = profilerCallsʗ2;
-                    goǃ(() => {
-                        GoFrame ᒐ = default;
-                        try {
-                            defer(Ꮡwg.Done, ref ᒐ);
-                            while (Ꮡctx.ValueSlot.Err() == nil) {
-                                ref var w = ref heap(new strings.Builder(), out var Ꮡw);
-                                goroutineProfʗ3.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-                                @string prof = w.String();
-                                nint count = profilerCallsʗ3(prof);
-                                if (count >= 2) {
-                                    tΔ1.Logf("prof %d\n%s", count, prof);
-                                    cancelʗ3();
-                                }
-                            }
+        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+        for (nint i = 0; i < 2; i++) {
+            Ꮡwg.Add(1);
+            var evalᴛ1 = fmt.Sprint(i);
+            var evalᴛ2 = Labels("i", evalᴛ1);
+            var cancelʗ2 = cancel;
+            var ctxʗ1 = ctx;
+            var goroutineProfʗ2 = goroutineProfʗ1;
+            var profilerCallsʗ2 = profilerCallsʗ1;
+            Do(ctx, evalᴛ2, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineProfileConcurrency.func3.1")] (context.Context _Δp0) => {
+                var cancelʗ3 = cancelʗ2;
+                var ctxʗ2 = ctxʗ1;
+                var goroutineProfʗ3 = goroutineProfʗ2;
+                var profilerCallsʗ3 = profilerCallsʗ2;
+                goǃ([GoFunc("TestGoroutineProfileConcurrency.func3.1.1")] () => { GoFrame ᒐ = default; try {
+                    defer(Ꮡwg.Done, ref ᒐ);
+                    while (ctxʗ2.Err() == nil) {
+                        ref var w = ref heap(new strings.Builder(), out var Ꮡw);
+                        goroutineProfʗ3.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
+                        @string prof = w.String();
+                        nint count = profilerCallsʗ3(prof);
+                        if (count >= 2) {
+                            tΔ1.Logf("prof %d\n%s", count, prof);
+                            cancelʗ3();
                         }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    });
-                });
-            }
-            Ꮡwg.Wait();
+                    }
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+            });
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        Ꮡwg.Wait();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // The finalizer goroutine should not show up in most profiles, since it's
     // marked as a system goroutine when idle.
     var goroutineProfʗ4 = goroutineProf;
     var includesFinalizerOrCleanupʗ1 = includesFinalizerOrCleanup;
-    t.Run(finalizerNotPresentˢ, (ж<testing.T> tΔ2) => {
+    t.Run(finalizerNotPresentˢ, [GoFunc("TestGoroutineProfileConcurrency.func4")] (ж<testing.T> tΔ2) => {
         ref var w = ref heap(new strings.Builder(), out var Ꮡw);
         goroutineProfʗ4.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
         @string prof = w.String();
@@ -2247,158 +2173,152 @@ public static void TestGoroutineProfileConcurrency(ж<testing.T> t) {
     // The finalizer goroutine should show up when it's running user code.
     var goroutineProfʗ5 = goroutineProf;
     var includesFinalizerOrCleanupʗ2 = includesFinalizerOrCleanup;
-    t.Run(finalizerPresentˢ, (ж<testing.T> tΔ3) => {
-        GoFrame ᒐ = default;
-        try {
-            var obj = @new<TestGoroutineProfileConcurrency_T>();
-            var (ch1, ch2) = (new channel<nint>(0), new channel<nint>(0));
-            defer(ᴛ1 => close(ᴛ1), ch2, ref ᒐ);
-            var ch1ʗ1 = ch1;
-            var ch2ʗ1 = ch2;
-            runtime.SetFinalizer(obj.OrTypedNil(), (any _Δp0) => {
-                close(ch1ʗ1);
-                ᐸꟷ(ch2ʗ1);
-            });
-            obj = default;
-            for (nint i = 10; i >= 0; i--) {
-                var ch1ᴛ1 = ch1;
-                switch (trySelect(ᐸꟷ(ch1ᴛ1, ꓸꓸꓸ))) {
-                case 0 when ch1ᴛ1.ꟷᐳ(out _): {
-                    break;
+    t.Run(finalizerPresentˢ, [GoFunc("TestGoroutineProfileConcurrency.func5")] (ж<testing.T> tΔ3) => { GoFrame ᒐ = default; try {
+        var obj = @new<TestGoroutineProfileConcurrency_T>();
+        var (ch1, ch2) = (new channel<nint>(0), new channel<nint>(0));
+        defer(ᴛ1 => close(ᴛ1), ch2, ref ᒐ);
+        var ch1ʗ1 = ch1;
+        var ch2ʗ1 = ch2;
+        runtime.SetFinalizer(obj.OrTypedNil(), [GoFunc("TestGoroutineProfileConcurrency.func5.1")] (any _Δp0) => {
+            close(ch1ʗ1);
+            ᐸꟷ(ch2ʗ1);
+        });
+        obj = default;
+        for (nint i = 10; i >= 0; i--) {
+            var ch1ᴛ1 = ch1;
+            switch (builtin.trySelect(ᐸꟷ(ch1ᴛ1, ꓸꓸꓸ))) {
+            case 0 when ch1ᴛ1.ꟷᐳ(out _): {
+                break;
+            }
+            default: {
+                if (i == 0) {
+                    tΔ3.Fatalf("finalizer did not run");
                 }
-                default: {
-                    if (i == 0) {
-                        tΔ3.Fatalf("finalizer did not run");
-                    }
-                    runtime.GC();
-                    break;
-                }}
-            }
-            ref var w = ref heap(new strings.Builder(), out var Ꮡw);
-            goroutineProfʗ5.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-            @string prof = w.String();
-            if (!includesFinalizerOrCleanupʗ2(prof)) {
-                tΔ3.Errorf("profile does not include finalizer (and it should be marked as user):\n%s", prof);
-            }
+                runtime.GC();
+                break;
+            }}
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+        ref var w = ref heap(new strings.Builder(), out var Ꮡw);
+        goroutineProfʗ5.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
+        @string prof = w.String();
+        if (!includesFinalizerOrCleanupʗ2(prof)) {
+            tΔ3.Errorf("profile does not include finalizer (and it should be marked as user):\n%s", prof);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // Check that new goroutines only show up in order.
     var goroutineProfʗ6 = goroutineProf;
-    var testLaunches = [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ4) => {
-        GoFrame ᒐ = default;
-        try {
-            ref var done = ref heap(new sync.WaitGroup(), out var Ꮡdone);
-            defer(Ꮡdone.Wait, ref ᒐ);
+    var testLaunches = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineProfileConcurrency.func6")] (ж<testing.T> tΔ4) => { GoFrame ᒐ = default; try {
+        ref var done = ref heap(new sync.WaitGroup(), out var Ꮡdone);
+        defer(Ꮡdone.Wait, ref ᒐ);
 
-            ref var ctx = ref heap<context.Context>(context.Background(), out var Ꮡctx);
-            (Ꮡctx.ValueSlot, var cancel) = context.WithCancel(Ꮡctx.ValueSlot);
-            var cancelʗ4 = cancel;
-            defer(() => cancelʗ4(), ref ᒐ);
+        var ctx = context.Background();
+        (ctx, var cancel) = context.WithCancel(ctx);
+        var cancelʗ4 = cancel;
+        defer(() => cancelʗ4(), ref ᒐ);
 
-            var ch = new channel<nint>(0);
-            defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
+        var ch = new channel<nint>(0);
+        defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
 
-            ref var ready = ref heap(new sync.WaitGroup(), out var Ꮡready);
+        ref var ready = ref heap(new sync.WaitGroup(), out var Ꮡready);
 
-            // These goroutines all survive until the end of the subtest, so we can
-            // check that a (numbered) goroutine appearing in the profile implies
-            // that all older goroutines also appear in the profile.
-            Ꮡready.Add(1);
-            Ꮡdone.Add(1);
-            var chʗ1 = ch;
-            goǃ([MethodImpl(MethodImplOptions.NoInlining)] () => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡdone.Done, ref ᒐ);
-                    for (nint i = 0; Ꮡctx.ValueSlot.Err() == nil; i++) {
-                        // Use SetGoroutineLabels rather than Do we can always expect an
-                        // extra goroutine (this one) with most recent label.
-                        SetGoroutineLabels(WithLabels(Ꮡctx.ValueSlot, Labels(tΔ4.Name() + "-loop-i"u8, fmt.Sprint(i))));
-                        Ꮡdone.Add(1);
-                        var chʗ2 = chʗ1;
-                        goǃ(() => {
-                            ᐸꟷ(chʗ2);
-                            Ꮡdone.Done();
-                        });
-                        for (nint j = 0; j < i; j++) {
-                            // Spin for longer and longer as the test goes on. This
-                            // goroutine will do O(N^2) work with the number of
-                            // goroutines it launches. This should be slow relative to
-                            // the work involved in collecting a goroutine profile,
-                            // which is O(N) with the high-water mark of the number of
-                            // goroutines in this process (in the allgs slice).
-                            runtime.Gosched();
-                        }
-                        if (i == 0) {
-                            Ꮡready.Done();
-                        }
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-
-            // Short-lived goroutines exercise different code paths (goroutines with
-            // status _Gdead, for instance). This churn doesn't have behavior that
-            // we can test directly, but does help to shake out data races.
-            Ꮡready.Add(1);
-            ref var churn = ref heap<Action<nint>>(out var Ꮡchurn);
-            Ꮡchurn.ValueSlot = [MethodImpl(MethodImplOptions.NoInlining)] (nint i) => {
-                SetGoroutineLabels(WithLabels(Ꮡctx.ValueSlot, Labels(tΔ4.Name() + "-churn-i"u8, fmt.Sprint(i))));
-                if (i == 0) {
-                    Ꮡready.Done();
-                } else if (i % 16 == 0) {
-                    // Yield on occasion so this sequence of goroutine launches
-                    // doesn't monopolize a P. See issue #52934.
+        // These goroutines all survive until the end of the subtest, so we can
+        // check that a (numbered) goroutine appearing in the profile implies
+        // that all older goroutines also appear in the profile.
+        Ꮡready.Add(1);
+        Ꮡdone.Add(1);
+        var chʗ1 = ch;
+        var ctxʗ3 = ctx;
+        goǃ([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineProfileConcurrency.func6.1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡdone.Done, ref ᒐ);
+            for (nint i = 0; ctxʗ3.Err() == nil; i++) {
+                // Use SetGoroutineLabels rather than Do we can always expect an
+                // extra goroutine (this one) with most recent label.
+                var evalᴛ3 = tΔ4.Name();
+                var evalᴛ4 = fmt.Sprint(i);
+                var evalᴛ5 = Labels(evalᴛ3 + "-loop-i"u8, evalᴛ4);
+                SetGoroutineLabels(WithLabels(ctxʗ3, evalᴛ5));
+                Ꮡdone.Add(1);
+                var chʗ2 = chʗ1;
+                goǃ([GoFunc("TestGoroutineProfileConcurrency.func6.1.1")] () => {
+                    ᐸꟷ(chʗ2);
+                    Ꮡdone.Done();
+                });
+                for (nint j = 0; j < i; j++) {
+                    // Spin for longer and longer as the test goes on. This
+                    // goroutine will do O(N^2) work with the number of
+                    // goroutines it launches. This should be slow relative to
+                    // the work involved in collecting a goroutine profile,
+                    // which is O(N) with the high-water mark of the number of
+                    // goroutines in this process (in the allgs slice).
                     runtime.Gosched();
                 }
-                if (Ꮡctx.ValueSlot.Err() == nil) {
-                    goǃ(Ꮡchurn.ValueSlot, i + 1);
+                if (i == 0) {
+                    Ꮡready.Done();
                 }
-            };
-            goǃ(() => {
-                Ꮡchurn.ValueSlot(0);
-            });
-
-            Ꮡready.Wait();
-
-            ref var w = ref heap(new array<bytes.Buffer>(3), out var Ꮡw);
-            foreach (var i in range(len(w))) {
-                goroutineProfʗ6.WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw.at<bytes.Buffer>(i)), 0);
             }
-            foreach (var i in range(len(w))) {
-                var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_ReaderжReader(bytes.NewReader(w[i].Bytes())));
-                if (err != nil) {
-                    tΔ4.Errorf("error parsing protobuf profile: %v", err);
-                }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
-                // High-numbered loop-i goroutines imply that every lower-numbered
-                // loop-i goroutine should be present in the profile too.
-                var counts = new map<@string, nint>();
-                foreach (var (_, s) in range(p.Sample)) {
-                    var label = s.Label[tΔ4.Name() + "-loop-i"u8];
-                    if (len(label) > 0) {
-                        counts[label[0]]++;
-                    }
+        // Short-lived goroutines exercise different code paths (goroutines with
+        // status _Gdead, for instance). This churn doesn't have behavior that
+        // we can test directly, but does help to shake out data races.
+        Ꮡready.Add(1);
+        ref var churn = ref heap<Action<nint>>(out var Ꮡchurn);
+        var ctxʗ4 = ctx;
+        Ꮡchurn.ValueSlot = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineProfileConcurrency.func6.2")] (nint i) => {
+            var evalᴛ6 = tΔ4.Name();
+            var evalᴛ7 = fmt.Sprint(i);
+            var evalᴛ8 = Labels(evalᴛ6 + "-churn-i"u8, evalᴛ7);
+            SetGoroutineLabels(WithLabels(ctxʗ4, evalᴛ8));
+            if (i == 0) {
+                Ꮡready.Done();
+            } else if (i % 16 == 0) {
+                // Yield on occasion so this sequence of goroutine launches
+                // doesn't monopolize a P. See issue #52934.
+                runtime.Gosched();
+            }
+            if (ctxʗ4.Err() == nil) {
+                goǃ(Ꮡchurn.ValueSlot, i + 1);
+            }
+        };
+        goǃ([GoFunc("TestGoroutineProfileConcurrency.func6.3")] () => {
+            Ꮡchurn.ValueSlot(0);
+        });
+
+        Ꮡready.Wait();
+
+        ref var w = ref heap(new array<bytes.Buffer>(3), out var Ꮡw);
+        foreach (var i in range(len(w))) {
+            goroutineProfʗ6.WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡw.at<bytes.Buffer>(i)), 0);
+        }
+        foreach (var i in range(len(w))) {
+            var (p, err) = profile.Parse(new pprof_internal_test_package.bytes_ReaderжReader(bytes.NewReader(w[i].Bytes())));
+            if (err != nil) {
+                tΔ4.Errorf("error parsing protobuf profile: %v", err);
+            }
+
+            // High-numbered loop-i goroutines imply that every lower-numbered
+            // loop-i goroutine should be present in the profile too.
+            var counts = new map<@string, nint>();
+            foreach (var (_, s) in range(p.Sample)) {
+                var evalᴛ9 = tΔ4.Name();
+                var label = s.Label[evalᴛ9 + "-loop-i"u8];
+                if (len(label) > 0) {
+                    counts[label[0]]++;
                 }
-                for ((nint j, nint max) = (0, len(counts) - 1); j <= max; j++) {
-                    nint n = counts[fmt.Sprint(j)];
-                    if (n == 1 || (n == 2 && j == max)) {
-                        continue;
-                    }
-                    tΔ4.Errorf("profile #%d's goroutines with label loop-i:%d; %d != 1 (or 2 for the last entry, %d)",
-                        i + 1, j, n, max);
-                    tΔ4.Logf("counts %v", counts);
-                    break;
+            }
+            for ((nint j, nint max) = (0, len(counts) - 1); j <= max; j++) {
+                nint n = counts[fmt.Sprint(j)];
+                if (n == 1 || (n == 2 && j == max)) {
+                    continue;
                 }
+                tΔ4.Errorf("profile #%d's goroutines with label loop-i:%d; %d != 1 (or 2 for the last entry, %d)",
+                    i + 1, j, n, max);
+                tΔ4.Logf("counts %v", counts);
+                break;
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    };
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
 
     nint runs = 100;
     if (testing.Short()) {
@@ -2417,53 +2337,43 @@ public static partial void TestGoroutineProfileCoro(ж<testing.T> t) {
     var goroutineProf = Lookup(goroutineˢ);
 
     // Set up a goroutine to just create and run coroutine goroutines all day.
-    void iterFunc() {
-        GoFrame ᒐ = default;
-        try {
-            var (p, stop) = iter.Pull2(
-                (Func<nint, nint, bool> yield) => {
-                    for (nint i = 0; i < 10000; i++) {
-                        if (!yield(i, i)) {
-                            return;
-                        }
+    [GoFunc("TestGoroutineProfileCoro.func1")] void iterFunc() { GoFrame ᒐ = default; try {
+        var (p, stop) = iter.Pull2(
+            [GoFunc("TestGoroutineProfileCoro.func1.1")] (Func<nint, nint, bool> yield) => {
+                for (nint i = 0; i < 10000; i++) {
+                    if (!yield(i, i)) {
+                        return;
                     }
-                });
-            var stopʗ1 = stop;
-            defer(stopʗ1, ref ᒐ);
-            for (;;) {
-                var (_, _, ok) = p();
-                if (!ok) {
-                    break;
                 }
+            });
+        var stopʗ1 = stop;
+        defer(stopʗ1, ref ᒐ);
+        for (;;) {
+            var (_, _, ok) = p();
+            if (!ok) {
+                break;
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     var done = new channel<EmptyStruct>(0);
     Ꮡwg.Add(1);
     var doneʗ1 = done;
     var iterFuncʗ1 = iterFunc;
-    goǃ(() => {
-        GoFrame ᒐ = default;
-        try {
-            defer(Ꮡwg.Done, ref ᒐ);
-            for (;;) {
-                iterFuncʗ1();
-                var doneᴛ1 = doneʗ1;
-                switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                case 0 when doneᴛ1.ꟷᐳ(out _): {
-                    break;
-                }
-                default: {
-                    break;
-                }}
+    goǃ([GoFunc("TestGoroutineProfileCoro.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        for (;;) {
+            iterFuncʗ1();
+            var doneᴛ1 = doneʗ1;
+            switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+            case 0 when doneᴛ1.ꟷᐳ(out _): {
+                break;
             }
+            default: {
+                break;
+            }}
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     // Take a goroutine profile. If the bug in #69998 is present, this will crash
     // with high probability. We don't care about the output for this bug.
@@ -2496,7 +2406,7 @@ public static void TestGoroutineProfileIssue74090(ж<testing.T> t) {
         slice<ж<TestGoroutineProfileIssue74090_T>> objs = default;
         foreach (var _ᴛ2 in range(10000)) {
             var obj = @new<TestGoroutineProfileIssue74090_T>();
-            runtime.SetFinalizer(obj.OrTypedNil(), (any _) => {
+            runtime.SetFinalizer(obj.OrTypedNil(), [GoFunc("TestGoroutineProfileIssue74090.func1")] (any _) => {
             });
             objs = append(objsᴷ, objs, obj);
         }
@@ -2519,75 +2429,68 @@ internal static ref readonly @string concurrentLaunchesOpˢ => ref concurrentLau
 private static readonly @string concurrentLaunchesOpˢᵇ = "concurrent_launches/op"u8;
 
 public static void BenchmarkGoroutine(ж<testing.B> b) {
-    Action<ж<testing.B>> withIdle(nint n, Action<ж<testing.B>> fn) => [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var c = new channel<nint>(0);
-                ref var ready = ref heap(new sync.WaitGroup(), out var Ꮡready);
-                ref var done = ref heap(new sync.WaitGroup(), out var Ꮡdone);
-                var cʗ1 = c;
-                defer(() => {
-                    close(cʗ1);
-                    Ꮡdone.Wait();
-                }, ref ᒐ);
+    [GoFunc("BenchmarkGoroutine.func1")] Action<ж<testing.B>> withIdle(nint n, Action<ж<testing.B>> fn) => [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkGoroutine.func1.1")] (ж<testing.B> bΔ1) => { GoFrame ᒐ = default; try {
+            var c = new channel<nint>(0);
+            ref var ready = ref heap(new sync.WaitGroup(), out var Ꮡready);
+            ref var done = ref heap(new sync.WaitGroup(), out var Ꮡdone);
+            var cʗ1 = c;
+            defer([GoFunc("BenchmarkGoroutine.func1.1.1")] () => {
+                close(cʗ1);
+                Ꮡdone.Wait();
+            }, ref ᒐ);
 
-                for (nint i = 0; i < n; i++) {
-                    Ꮡready.Add(1);
-                    Ꮡdone.Add(1);
-                    var cʗ2 = c;
-                    goǃ(() => {
-                        Ꮡready.Done();
-                        ᐸꟷ(cʗ2);
-                        Ꮡdone.Done();
-                    });
-                }
-                // Let goroutines block on channel
-                Ꮡready.Wait();
-                for (nint i = 0; i < 5; i++) {
-                    runtime.Gosched();
-                }
-
-                fn(bΔ1);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        };
-
-    Action<ж<testing.B>> withChurn(Action<ж<testing.B>> fn) => [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ2) => {
-            GoFrame ᒐ = default;
-            try {
-                ref var ctx = ref heap<context.Context>(context.Background(), out var Ꮡctx);
-                (Ꮡctx.ValueSlot, var cancel) = context.WithCancel(Ꮡctx.ValueSlot);
-                var cancelʗ1 = cancel;
-                defer(() => cancelʗ1(), ref ᒐ);
-
-                ref var ready = ref heap(new sync.WaitGroup(), out var Ꮡready);
+            for (nint i = 0; i < n; i++) {
                 Ꮡready.Add(1);
-                ref var count = ref heap(new int64(), out var Ꮡcount);
-                ref var churn = ref heap<Action<nint>>(out var Ꮡchurn);
-                Ꮡchurn.ValueSlot = [MethodImpl(MethodImplOptions.NoInlining)] (nint i) => {
-                    SetGoroutineLabels(WithLabels(Ꮡctx.ValueSlot, Labels(churnIˢ, fmt.Sprint(i))));
-                    atomic.AddInt64(Ꮡcount, 1);
-                    if (i == 0) {
-                        Ꮡready.Done();
-                    }
-                    if (Ꮡctx.ValueSlot.Err() == nil) {
-                        goǃ(Ꮡchurn.ValueSlot, i + 1);
-                    }
-                };
-                goǃ(() => {
-                    Ꮡchurn.ValueSlot(0);
+                Ꮡdone.Add(1);
+                var cʗ2 = c;
+                goǃ([GoFunc("BenchmarkGoroutine.func1.1.2")] () => {
+                    Ꮡready.Done();
+                    ᐸꟷ(cʗ2);
+                    Ꮡdone.Done();
                 });
-                Ꮡready.Wait();
-
-                fn(bΔ2);
-                bΔ2.ReportMetric((float64)atomic.LoadInt64(Ꮡcount) / (float64)(~bΔ2).N, concurrentLaunchesOpˢ);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        };
+            // Let goroutines block on channel
+            Ꮡready.Wait();
+            for (nint i = 0; i < 5; i++) {
+                runtime.Gosched();
+            }
 
-    var benchWriteTo = (ж<testing.B> bΔ3) => {
+            fn(bΔ1);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
+
+    [GoFunc("BenchmarkGoroutine.func2")] Action<ж<testing.B>> withChurn(Action<ж<testing.B>> fn) => [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkGoroutine.func2.1")] (ж<testing.B> bΔ2) => { GoFrame ᒐ = default; try {
+            var ctx = context.Background();
+            (ctx, var cancel) = context.WithCancel(ctx);
+            var cancelʗ1 = cancel;
+            defer(() => cancelʗ1(), ref ᒐ);
+
+            ref var ready = ref heap(new sync.WaitGroup(), out var Ꮡready);
+            Ꮡready.Add(1);
+            ref var count = ref heap(new int64(), out var Ꮡcount);
+            ref var churn = ref heap<Action<nint>>(out var Ꮡchurn);
+            var ctxʗ1 = ctx;
+            Ꮡchurn.ValueSlot = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkGoroutine.func2.1.1")] (nint i) => {
+                var evalᴛ1 = fmt.Sprint(i);
+                var evalᴛ2 = Labels(churnIˢ, evalᴛ1);
+                SetGoroutineLabels(WithLabels(ctxʗ1, evalᴛ2));
+                atomic.AddInt64(Ꮡcount, 1);
+                if (i == 0) {
+                    Ꮡready.Done();
+                }
+                if (ctxʗ1.Err() == nil) {
+                    goǃ(Ꮡchurn.ValueSlot, i + 1);
+                }
+            };
+            goǃ([GoFunc("BenchmarkGoroutine.func2.1.2")] () => {
+                Ꮡchurn.ValueSlot(0);
+            });
+            Ꮡready.Wait();
+
+            fn(bΔ2);
+            bΔ2.ReportMetric((float64)atomic.LoadInt64(Ꮡcount) / (float64)(~bΔ2).N, concurrentLaunchesOpˢ);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
+
+    var benchWriteTo = [GoFunc("BenchmarkGoroutine.func3")] (ж<testing.B> bΔ3) => {
         var goroutineProf = Lookup(goroutineˢ);
         bΔ3.ResetTimer();
         for (nint i = 0; i < (~bΔ3).N; i++) {
@@ -2596,7 +2499,7 @@ public static void BenchmarkGoroutine(ж<testing.B> b) {
         bΔ3.StopTimer();
     };
 
-    var benchGoroutineProfile = (ж<testing.B> bΔ4) => {
+    var benchGoroutineProfile = [GoFunc("BenchmarkGoroutine.func4")] (ж<testing.B> bΔ4) => {
         var p = new slice<runtime.StackRecord>(10000, () => new());
         bΔ4.ResetTimer();
         for (nint i = 0; i < (~bΔ4).N; i++) {
@@ -2662,9 +2565,9 @@ internal static bool stackContainsLabeled(@string spec, uintptr count, slice<ж<
 }
 
 public static void TestCPUProfileLabel(ж<testing.T> t) {
-    var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContainsLabeled), ["runtime/pprof.cpuHogger;key=value"], avoidFunctions());
-    testCPUProfile(t, matches, (time.Duration dur) => {
-        Do(context.Background(), Labels(keyˢ, valueˢ), (context.Context _) => {
+    var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContainsLabeled), ["runtime/pprof.cpuHogger;key=value"], avoidFunctions());
+    testCPUProfile(t, matches, [GoFunc("TestCPUProfileLabel.func1")] (time.Duration dur) => {
+        Do(context.Background(), Labels(keyˢ, valueˢ), [GoFunc("TestCPUProfileLabel.func1.1")] (context.Context _) => {
             cpuHogger(cpuHog1, Ꮡsalt1, dur);
         });
     });
@@ -2675,16 +2578,16 @@ public static void TestLabelRace(ж<testing.T> t) {
     // Test the race detector annotations for synchronization
     // between setting labels and consuming them from the
     // profile.
-    var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContainsLabeled), ["runtime/pprof.cpuHogger;key=value"], default);
-    testCPUProfile(t, matches, [MethodImpl(MethodImplOptions.NoInlining)] (time.Duration dur) => {
+    var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContainsLabeled), ["runtime/pprof.cpuHogger;key=value"], default);
+    testCPUProfile(t, matches, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestLabelRace.func1")] (time.Duration dur) => {
         var start = time.Now();
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
         while (time.Since(start) < dur) {
             ref var salts = ref heap(new array<nint>(10), out var Ꮡsalts);
             for (nint i = 0; i < 10; i++) {
                 Ꮡwg.Add(1);
-                goǃ((nint j) => {
-                    Do(context.Background(), Labels(keyˢ, valueˢ), (context.Context _) => {
+                goǃ([GoFunc("TestLabelRace.func1.1")] (nint j) => {
+                    Do(context.Background(), Labels(keyˢ, valueˢ), [GoFunc("TestLabelRace.func1.1.1")] (context.Context _) => {
                         cpuHogger(cpuHog1, Ꮡsalts.at<nint>(j), time.Millisecond);
                     });
                     Ꮡwg.Done();
@@ -2709,69 +2612,65 @@ public static void TestGoroutineProfileLabelRace(ж<testing.T> t) {
     // between setting labels and consuming them from the
     // goroutine profile. See issue #50292.
 
-    t.Run(resetˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            ref var ctx = ref heap<context.Context>(context.Background(), out var Ꮡctx);
-            (Ꮡctx.ValueSlot, var cancel) = context.WithCancel(Ꮡctx.ValueSlot);
-            var cancelʗ1 = cancel;
-            defer(() => cancelʗ1(), ref ᒐ);
+    t.Run(resetˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineProfileLabelRace.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+        var ctx = context.Background();
+        (ctx, var cancel) = context.WithCancel(ctx);
+        var cancelʗ1 = cancel;
+        defer(() => cancelʗ1(), ref ᒐ);
 
-            var cancelʗ2 = cancel;
-            goǃ(() => {
-                var goroutineProf = Lookup(goroutineˢ);
-                while (Ꮡctx.ValueSlot.Err() == nil) {
-                    ref var w = ref heap(new strings.Builder(), out var Ꮡw);
-                    goroutineProf.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
-                    @string prof = w.String();
-                    if (strings.Contains(prof, loopIˢ)) {
-                        cancelʗ2();
-                    }
-                }
-            });
-
-            for (nint i = 0; Ꮡctx.ValueSlot.Err() == nil; i++) {
-                Do(Ꮡctx.ValueSlot, Labels(loopIˢ, fmt.Sprint(i)), (context.Context ctxΔ1) => {
-                });
-            }
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
-
-    t.Run(churnˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ2) => {
-        GoFrame ᒐ = default;
-        try {
-            ref var ctx = ref heap<context.Context>(context.Background(), out var Ꮡctx);
-            (Ꮡctx.ValueSlot, var cancel) = context.WithCancel(Ꮡctx.ValueSlot);
-            var cancelʗ3 = cancel;
-            defer(() => cancelʗ3(), ref ᒐ);
-
-            ref var ready = ref heap(new sync.WaitGroup(), out var Ꮡready);
-            Ꮡready.Add(1);
-            ref var churn = ref heap<Action<nint>>(out var Ꮡchurn);
-            Ꮡchurn.ValueSlot = [MethodImpl(MethodImplOptions.NoInlining)] (nint i) => {
-                SetGoroutineLabels(WithLabels(Ꮡctx.ValueSlot, Labels(churnIˢ, fmt.Sprint(i))));
-                if (i == 0) {
-                    Ꮡready.Done();
-                }
-                if (Ꮡctx.ValueSlot.Err() == nil) {
-                    goǃ(Ꮡchurn.ValueSlot, i + 1);
-                }
-            };
-            goǃ(() => {
-                Ꮡchurn.ValueSlot(0);
-            });
-            Ꮡready.Wait();
-
+        var cancelʗ2 = cancel;
+        var ctxʗ1 = ctx;
+        goǃ([GoFunc("TestGoroutineProfileLabelRace.func1.1")] () => {
             var goroutineProf = Lookup(goroutineˢ);
-            for (nint i = 0; i < 10; i++) {
-                goroutineProf.WriteTo(io.Discard, 1);
+            while (ctxʗ1.Err() == nil) {
+                ref var w = ref heap(new strings.Builder(), out var Ꮡw);
+                goroutineProf.WriteTo(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡw), 1);
+                @string prof = w.String();
+                if (strings.Contains(prof, loopIˢ)) {
+                    cancelʗ2();
+                }
             }
+        });
+
+        for (nint i = 0; ctx.Err() == nil; i++) {
+            var evalᴛ1 = fmt.Sprint(i);
+            var evalᴛ2 = Labels(loopIˢ, evalᴛ1);
+            Do(ctx, evalᴛ2, [GoFunc("TestGoroutineProfileLabelRace.func1.2")] (context.Context ctxΔ1) => {
+            });
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    t.Run(churnˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineProfileLabelRace.func2")] (ж<testing.T> tΔ2) => { GoFrame ᒐ = default; try {
+        var ctx = context.Background();
+        (ctx, var cancel) = context.WithCancel(ctx);
+        var cancelʗ3 = cancel;
+        defer(() => cancelʗ3(), ref ᒐ);
+
+        ref var ready = ref heap(new sync.WaitGroup(), out var Ꮡready);
+        Ꮡready.Add(1);
+        ref var churn = ref heap<Action<nint>>(out var Ꮡchurn);
+        var ctxʗ2 = ctx;
+        Ꮡchurn.ValueSlot = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGoroutineProfileLabelRace.func2.1")] (nint i) => {
+            var evalᴛ3 = fmt.Sprint(i);
+            var evalᴛ4 = Labels(churnIˢ, evalᴛ3);
+            SetGoroutineLabels(WithLabels(ctxʗ2, evalᴛ4));
+            if (i == 0) {
+                Ꮡready.Done();
+            }
+            if (ctxʗ2.Err() == nil) {
+                goǃ(Ꮡchurn.ValueSlot, i + 1);
+            }
+        };
+        goǃ([GoFunc("TestGoroutineProfileLabelRace.func2.2")] () => {
+            Ꮡchurn.ValueSlot(0);
+        });
+        Ꮡready.Wait();
+
+        var goroutineProf = Lookup(goroutineˢ);
+        for (nint i = 0; i < 10; i++) {
+            goroutineProf.WriteTo(io.Discard, 1);
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -2790,9 +2689,9 @@ public static void TestLabelSystemstack(ж<testing.T> t) {
     nint gogc = debug.SetGCPercent(100);
     debug.SetGCPercent(gogc);
 
-    var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContainsLabeled), ["runtime.systemstack;key=value"], avoidFunctions());
-    var p = testCPUProfile(t, matches, (time.Duration dur) => {
-        Do(context.Background(), Labels(keyˢ, valueˢ), [MethodImpl(MethodImplOptions.NoInlining)] (context.Context ctx) => {
+    var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContainsLabeled), ["runtime.systemstack;key=value"], avoidFunctions());
+    var p = testCPUProfile(t, matches, [GoFunc("TestLabelSystemstack.func1")] (time.Duration dur) => {
+        Do(context.Background(), Labels(keyˢ, valueˢ), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestLabelSystemstack.func1.1")] (context.Context ctx) => {
             parallelLabelHog(ctx, dur, gogc);
         });
     });
@@ -2852,11 +2751,13 @@ public static void TestLabelSystemstack(ж<testing.T> t) {
             }
         }
         var sʗ1 = s;
-        void errorStack(@string f, params ꓸꓸꓸany argsʗp) {
-            var args = argsʗp.sslice();
+        [GoFunc("TestLabelSystemstack.func2")] void errorStack(@string f, params ꓸꓸꓸany argsʗp) {
+            var args = argsʗp;
             ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
             fprintStack(new pprof_internal_test_package.strings_BuilderжWriter(Ꮡbuf), sʗ1.Location);
-            t.Errorf("%s: %s", fmt.Sprintf(f, args.ꓸꓸꓸ), buf.String());
+            var evalᴛ1 = fmt.Sprintf(f, args.ꓸꓸꓸ);
+            var evalᴛ2 = buf.String();
+            t.Errorf("%s: %s", evalᴛ1, evalᴛ2);
         }
         if (mustBeLabeled != ""u8 && mustNotBeLabeled != ""u8) {
             errorStack(sampleContainsBothSWhichˢ, mustBeLabeled, mustNotBeLabeled);
@@ -2888,7 +2789,7 @@ internal static void labelHog(channel<EmptyStruct> stop, nint gogc) {
 
     for (nint i = 0; ; i++) {
         var stopᴛ1 = stop;
-        switch (trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
+        switch (builtin.trySelect(ᐸꟷ(stopᴛ1, ꓸꓸꓸ))) {
         case 0 when stopᴛ1.ꟷᐳ(out _): {
             return;
         }
@@ -2906,15 +2807,10 @@ internal static partial void parallelLabelHog(context.Context ctx, time.Duration
     for (nint i = 0; i < runtime.GOMAXPROCS(0); i++) {
         Ꮡwg.Add(1);
         var stopʗ1 = stop;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                labelHog(stopʗ1, gogc);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("parallelLabelHog.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            labelHog(stopʗ1, gogc);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 
     time.Sleep(dur);
@@ -2928,85 +2824,75 @@ private static readonly @string profatomicˢᵇ = "profatomic"u8;
 
 // Check that there is no deadlock when the program receives SIGPROF while in
 // 64bit atomics' critical section. Used to happen on mips{,le}. See #20146.
-public static partial void TestAtomicLoadStore64(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.CreateTemp(""u8, profatomicˢ);
-        if (err != nil) {
-            t.Fatalf("TempFile: %v", err);
-        }
-        defer(os.Remove, f.Name(), ref ᒐ);
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        var errΔ1 = StartCPUProfile(new os.FileжWriter(f)); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        defer(StopCPUProfile, ref ᒐ);
-
-        ref var flag = ref heap(new uint64(), out var Ꮡflag);
-        var done = new channel<bool>(1);
-
-        var doneʗ1 = done;
-        goǃ(() => {
-            while (atomic.LoadUint64(Ꮡflag) == 0) {
-                runtime.Gosched();
-            }
-            doneʗ1.ᐸꟷ(true);
-        });
-        time.Sleep(50 * time.Millisecond);
-        atomic.StoreUint64(Ꮡflag, 1);
-        ᐸꟷ(done);
+public static partial void TestAtomicLoadStore64(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (f, err) = os.CreateTemp(""u8, profatomicˢ);
+    if (err != nil) {
+        t.Fatalf("TempFile: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(os.Remove, f.Name(), ref ᒐ);
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    var errΔ1 = StartCPUProfile(new os.FileжWriter(f)); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+    defer(StopCPUProfile, ref ᒐ);
+
+    ref var flag = ref heap(new uint64(), out var Ꮡflag);
+    var done = new channel<bool>(1);
+
+    var doneʗ1 = done;
+    goǃ([GoFunc("TestAtomicLoadStore64.func1")] () => {
+        while (atomic.LoadUint64(Ꮡflag) == 0) {
+            runtime.Gosched();
+        }
+        doneʗ1.ᐸꟷ(true);
+    });
+    time.Sleep(50 * time.Millisecond);
+    atomic.StoreUint64(Ꮡflag, 1);
+    ᐸꟷ(done);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string proftracebackˢ => ref proftracebackˢᵇ;
 private static readonly @string proftracebackˢᵇ = "proftraceback"u8;
 
-public static partial void TestTracebackAll(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // With gccgo, if a profiling signal arrives at the wrong time
-        // during traceback, it may crash or hang. See issue #29448.
-        var (f, err) = os.CreateTemp(""u8, proftracebackˢ);
-        if (err != nil) {
-            t.Fatalf("TempFile: %v", err);
-        }
-        defer(os.Remove, f.Name(), ref ᒐ);
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        var errΔ1 = StartCPUProfile(new os.FileжWriter(f)); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        defer(StopCPUProfile, ref ᒐ);
-
-        var ch = new channel<nint>(0);
-        defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
-
-        nint count = 10;
-        for (nint i = 0; i < count; i++) {
-            var chʗ1 = ch;
-            goǃ(() => {
-                ᐸꟷ(chʗ1); // block
-            });
-        }
-
-        nint N = 10000;
-        if (testing.Short()) {
-            N = 500;
-        }
-        var buf = new slice<byte>(10 * 1024);
-        for (nint i = 0; i < N; i++) {
-            runtime.Stack(buf, true);
-        }
+public static partial void TestTracebackAll(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // With gccgo, if a profiling signal arrives at the wrong time
+    // during traceback, it may crash or hang. See issue #29448.
+    var (f, err) = os.CreateTemp(""u8, proftracebackˢ);
+    if (err != nil) {
+        t.Fatalf("TempFile: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(os.Remove, f.Name(), ref ᒐ);
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    var errΔ1 = StartCPUProfile(new os.FileжWriter(f)); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+    defer(StopCPUProfile, ref ᒐ);
+
+    var ch = new channel<nint>(0);
+    defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
+
+    nint count = 10;
+    for (nint i = 0; i < count; i++) {
+        var chʗ1 = ch;
+        goǃ([GoFunc("TestTracebackAll.func1")] () => {
+            ᐸꟷ(chʗ1); // block
+        });
+    }
+
+    nint N = 10000;
+    if (testing.Short()) {
+        N = 500;
+    }
+    var buf = new slice<byte>(10 * 1024);
+    for (nint i = 0; i < N; i++) {
+        runtime.Stack(buf, true);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object canTDetermineWhetherˢ2 = (@string)"Can't determine whether anything was inlined into inlinedCallerDump."u8;
@@ -3229,7 +3115,7 @@ public static void TestTryAdd(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestTryAdd.func1")] (ж<testing.T> tΔ1) => {
             var (p, err) = translateCPUProfile(tcʗ1.input, tcʗ1.count);
             if (err != nil) {
                 tΔ1.Fatalf("translating profile: %v", err);
@@ -3279,8 +3165,8 @@ public static void TestTimeVDSO(ж<testing.T> t) {
         testenv.SkipFlaky(new pprof_internal_test_package.testing_TжTB(t), 48655);
     }
 
-    var matches = matchAndAvoidStacks(new Func<@string, uintptr, slice<ж<profile.Location>>, map<@string, slice<@string>>, bool>(stackContains), ["time.now"], avoidFunctions());
-    var p = testCPUProfile(t, matches, (time.Duration dur) => {
+    var matches = matchAndAvoidStacks(new sampleMatchFunc(stackContains), ["time.now"], avoidFunctions());
+    var p = testCPUProfile(t, matches, [GoFunc("TestTimeVDSO.func1")] (time.Duration dur) => {
         var t0 = time.Now();
         for (;;) {
             var tΔ1 = time.Now();
@@ -3338,7 +3224,7 @@ public static partial void TestProfilerStackDepth(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.profiler, (ж<testing.T> tΔ1) => {
+        t.Run(test.profiler, [GoFunc("TestProfilerStackDepth.func1")] (ж<testing.T> tΔ1) => {
             var matchedStacksᴷ = new stackAppend<slice<@string>>(moves: true);
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             var errΔ1 = Lookup(testʗ1.profiler).WriteTo(new pprof_internal_test_package.bytes_BufferжWriter(Ꮡbuf), 0); if (errΔ1 != nil) {
@@ -3371,7 +3257,7 @@ public static partial void TestProfilerStackDepth(ж<testing.T> t) {
                 // Found what we wanted
                 return;
             }
-            matchedStacks = move2heap(matchedStacksᴷ, matchedStacks);
+            matchedStacks = builtin.move2heap(matchedStacksᴷ, matchedStacks);
             foreach (var (_, stk) in range(matchedStacks)) {
                 tΔ1.Logf("matched stack=%s", stk);
                 if (len(stk) != depth) {
@@ -3418,7 +3304,7 @@ internal static partial void blockChanDeep(ж<testing.T> t, nint n) {
     }
     var ch = new channel<EmptyStruct>(0);
     var chʗ1 = ch;
-    goǃ(() => {
+    goǃ([GoFunc("blockChanDeep.func1")] () => {
         awaitBlockedGoroutine(t, chanReceiveˢ, blockChanDeepˢ, 1);
         chʗ1.ᐸꟷ(new EmptyStruct());
     });
@@ -3437,7 +3323,7 @@ internal static partial void blockMutexDeep(ж<testing.T> t, nint n) {
         return;
     }
     ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
-    goǃ(() => {
+    goǃ([GoFunc("blockMutexDeep.func1")] () => {
         Ꮡmu.Lock();
         Ꮡmu.Lock();
     });
@@ -3454,7 +3340,7 @@ internal static void goroutineDeep(ж<testing.T> t, nint n) {
     }
     var wait = new channel<EmptyStruct>(1);
     var waitʗ1 = wait;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("goroutineDeep.func1")] () => {
         waitʗ1.ᐸꟷ(new EmptyStruct());
     });
     ᐸꟷ(wait);
@@ -3516,96 +3402,81 @@ internal static partial slice<@string> getProfileStacks(Func<slice<runtime.Block
         }
         stacks = append(stacksᴷ, stacks, stack.String());
     }
-    stacks = move2heap(stacksᴷ, stacks);
+    stacks = builtin.move2heap(stacksᴷ, stacks);
     return stacks;
 }
 
-public static partial void TestMutexBlockFullAggregation(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // This regression test is adapted from
-        // https://github.com/grafana/pyroscope-go/issues/103,
-        // authored by Tolya Korniltsev
+public static partial void TestMutexBlockFullAggregation(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // This regression test is adapted from
+    // https://github.com/grafana/pyroscope-go/issues/103,
+    // authored by Tolya Korniltsev
 
-        ref var m = ref heap(new sync.Mutex(), out var Ꮡm);
+    ref var m = ref heap(new sync.Mutex(), out var Ꮡm);
 
-        nint prev = runtime.SetMutexProfileFraction(-1);
-        defer(runtime.SetMutexProfileFraction, prev, ref ᒐ);
+    nint prev = runtime.SetMutexProfileFraction(-1);
+    defer(runtime.SetMutexProfileFraction, prev, ref ᒐ);
 
-        const nint fraction = 1;
-        const nint iters = 100;
-        const nint workers = 2;
+    const nint fraction = 1;
+    const nint iters = 100;
+    const nint workers = 2;
 
-        runtime.SetMutexProfileFraction(fraction);
-        runtime.SetBlockProfileRate(1);
-        defer(runtime.SetBlockProfileRate, (nint)0, ref ᒐ);
+    runtime.SetMutexProfileFraction(fraction);
+    runtime.SetBlockProfileRate(1);
+    defer(runtime.SetBlockProfileRate, (nint)0, ref ᒐ);
 
-        ref var wg = ref heap<sync.WaitGroup>(new sync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(workers);
-        foreach (var _ᴛ1 in range(workers)) {
-            goǃ(() => {
-                foreach (var _ᴛ2 in range(iters)) {
-                    Ꮡm.Lock();
-                    // Wait at least 1 millisecond to pass the
-                    // starvation threshold for the mutex
-                    time.Sleep(time.Millisecond);
-                    Ꮡm.Unlock();
-                }
-                Ꮡwg.Done();
-            });
-        }
-        Ꮡwg.Wait();
-
-        void assertNoDuplicates(@string name, Func<slice<runtime.BlockProfileRecord>, (nint, bool)> collect) {
-            var stacks = getProfileStacks(collect, true, true);
-            var seen = new map<@string, EmptyStruct>();
-            foreach (var (_, s) in range(stacks)) {
-                var (_, ok) = seen[s, ꟷ]; if (ok) {
-                    t.Errorf("saw duplicate entry in %s profile with stack:\n%s", name, s);
-                }
-                seen[s] = new EmptyStruct();
+    ref var wg = ref heap<sync.WaitGroup>(new sync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(workers);
+    foreach (var _ᴛ1 in range(workers)) {
+        goǃ([GoFunc("TestMutexBlockFullAggregation.func1")] () => {
+            foreach (var _ᴛ2 in range(iters)) {
+                Ꮡm.Lock();
+                // Wait at least 1 millisecond to pass the
+                // starvation threshold for the mutex
+                time.Sleep(time.Millisecond);
+                Ꮡm.Unlock();
             }
-            if (len(seen) == 0) {
-                t.Errorf("did not see any samples in %s profile for this test", name);
-            }
-        }
-        var assertNoDuplicatesʗ1 = assertNoDuplicates;
-        t.Run(mutexˢ, (ж<testing.T> tΔ1) => {
-            assertNoDuplicatesʗ1(mutexˢ, runtime.MutexProfile);
-        });
-        var assertNoDuplicatesʗ2 = assertNoDuplicates;
-        t.Run(blockˢ, (ж<testing.T> tΔ2) => {
-            assertNoDuplicatesʗ2(blockˢ, runtime.BlockProfile);
+            Ꮡwg.Done();
         });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    Ꮡwg.Wait();
+
+    [GoFunc("TestMutexBlockFullAggregation.func2")] void assertNoDuplicates(@string name, Func<slice<runtime.BlockProfileRecord>, (nint, bool)> collect) {
+        var stacks = getProfileStacks(collect, true, true);
+        var seen = new map<@string, EmptyStruct>();
+        foreach (var (_, s) in range(stacks)) {
+            var (_, ok) = seen[s, ꟷ]; if (ok) {
+                t.Errorf("saw duplicate entry in %s profile with stack:\n%s", name, s);
+            }
+            seen[s] = new EmptyStruct();
+        }
+        if (len(seen) == 0) {
+            t.Errorf("did not see any samples in %s profile for this test", name);
+        }
+    }
+    var assertNoDuplicatesʗ1 = assertNoDuplicates;
+    t.Run(mutexˢ, [GoFunc("TestMutexBlockFullAggregation.func3")] (ж<testing.T> tΔ1) => {
+        assertNoDuplicatesʗ1(mutexˢ, runtime.MutexProfile);
+    });
+    var assertNoDuplicatesʗ2 = assertNoDuplicates;
+    t.Run(blockˢ, [GoFunc("TestMutexBlockFullAggregation.func4")] (ж<testing.T> tΔ2) => {
+        assertNoDuplicatesʗ2(blockˢ, runtime.BlockProfile);
+    });
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void inlineA(ж<sync.Mutex> mu, ж<sync.WaitGroup> wg) { inlineB(mu, wg); }
 internal static void inlineB(ж<sync.Mutex> mu, ж<sync.WaitGroup> wg) { inlineC(mu, wg); }
-internal static void inlineC(ж<sync.Mutex> mu, ж<sync.WaitGroup> wg) {
-    GoFrame ᒐ = default;
-    try {
-        defer(wg.Done, ref ᒐ);
-        mu.Lock();
-        mu.Unlock();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void inlineC(ж<sync.Mutex> mu, ж<sync.WaitGroup> wg) { GoFrame ᒐ = default; try {
+    defer(wg.Done, ref ᒐ);
+    mu.Lock();
+    mu.Unlock();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void inlineD(ж<sync.Mutex> mu, ж<sync.WaitGroup> wg) { inlineE(mu, wg); }
 internal static void inlineE(ж<sync.Mutex> mu, ж<sync.WaitGroup> wg) { inlineF(mu, wg); }
-internal static void inlineF(ж<sync.Mutex> mu, ж<sync.WaitGroup> wg) {
-    GoFrame ᒐ = default;
-    try {
-        defer(wg.Done, ref ᒐ);
-        mu.Unlock();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void inlineF(ж<sync.Mutex> mu, ж<sync.WaitGroup> wg) { GoFrame ᒐ = default; try {
+    defer(wg.Done, ref ᒐ);
+    mu.Unlock();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string inlineCˢ => ref inlineCˢᵇ;
@@ -3618,68 +3489,63 @@ internal partial struct TestBlockMutexProfileInlineExpansion_tcs /*dyn*/ {
     public @string SubStack;
 }
 
-public static partial void TestBlockMutexProfileInlineExpansion(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        runtime.SetBlockProfileRate(1);
-        defer(runtime.SetBlockProfileRate, (nint)0, ref ᒐ);
-        nint prev = runtime.SetMutexProfileFraction(1);
-        defer(runtime.SetMutexProfileFraction, prev, ref ᒐ);
+public static partial void TestBlockMutexProfileInlineExpansion(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    runtime.SetBlockProfileRate(1);
+    defer(runtime.SetBlockProfileRate, (nint)0, ref ᒐ);
+    nint prev = runtime.SetMutexProfileFraction(1);
+    defer(runtime.SetMutexProfileFraction, prev, ref ᒐ);
 
-        ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
-        ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(2);
-        Ꮡmu.Lock();
-        goǃ(inlineA, Ꮡmu, Ꮡwg);
-        awaitBlockedGoroutine(t, syncMutexLockˢ, inlineCˢ, 1);
-        // inlineD will unblock inlineA
-        goǃ(inlineD, Ꮡmu, Ꮡwg);
-        Ꮡwg.Wait();
+    ref var mu = ref heap(new sync.Mutex(), out var Ꮡmu);
+    ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(2);
+    Ꮡmu.Lock();
+    goǃ(inlineA, Ꮡmu, Ꮡwg);
+    awaitBlockedGoroutine(t, syncMutexLockˢ, inlineCˢ, 1);
+    // inlineD will unblock inlineA
+    goǃ(inlineD, Ꮡmu, Ꮡwg);
+    Ꮡwg.Wait();
 
-        var tcs = slice<TestBlockMutexProfileInlineExpansion_tcs>([
-            new(
-                Name: "mutex",
-                Collect: runtime.MutexProfile,
-                SubStack: """
+    var tcs = slice<TestBlockMutexProfileInlineExpansion_tcs>([
+        new(
+            Name: "mutex",
+            Collect: runtime.MutexProfile,
+            SubStack: """
 sync.(*Mutex).Unlock
 runtime/pprof.inlineF
 runtime/pprof.inlineE
 runtime/pprof.inlineD
 """u8.Raw()
-            ),
-            new(
-                Name: "block",
-                Collect: runtime.BlockProfile,
-                SubStack: """
+        ),
+        new(
+            Name: "block",
+            Collect: runtime.BlockProfile,
+            SubStack: """
 sync.(*Mutex).Lock
 runtime/pprof.inlineC
 runtime/pprof.inlineB
 runtime/pprof.inlineA
 """u8.Raw()
-            )
-        ]);
+        )
+    ]);
 
-        foreach (var (_, vᴛ1) in range(tcs)) {
-            ref var tc = ref heap(new TestBlockMutexProfileInlineExpansion_tcs(), out var Ꮡtc);
-            tc = vᴛ1;
+    foreach (var (_, vᴛ1) in range(tcs)) {
+        ref var tc = ref heap(new TestBlockMutexProfileInlineExpansion_tcs(), out var Ꮡtc);
+        tc = vᴛ1;
 
-            var tcʗ1 = tc;
-            t.Run(tc.Name, (ж<testing.T> tΔ1) => {
-                var stacks = getProfileStacks(tcʗ1.Collect, false, false);
-                foreach (var (_, s) in range(stacks)) {
-                    if (strings.Contains(s, tcʗ1.SubStack)) {
-                        return;
-                    }
+        var tcʗ1 = tc;
+        t.Run(tc.Name, [GoFunc("TestBlockMutexProfileInlineExpansion.func1")] (ж<testing.T> tΔ1) => {
+            var stacks = getProfileStacks(tcʗ1.Collect, false, false);
+            foreach (var (_, s) in range(stacks)) {
+                if (strings.Contains(s, tcʗ1.SubStack)) {
+                    return;
                 }
-                tΔ1.Error(didNotSeeExpectedStackˢ);
-                tΔ1.Logf("wanted:\n%s", tcʗ1.SubStack);
-                tΔ1.Logf("got: %s", stacks);
-            });
-        }
+            }
+            tΔ1.Error(didNotSeeExpectedStackˢ);
+            tΔ1.Logf("wanted:\n%s", tcʗ1.SubStack);
+            tΔ1.Logf("got: %s", stacks);
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string mutexProfileˢ => ref mutexProfileˢᵇ;
@@ -3705,8 +3571,8 @@ public static void TestProfileRecordNullPadding(ж<testing.T> t) {
     testProfileRecordNullPadding<runtime.BlockProfileRecord>(t, mutexProfileˢ, runtime.MutexProfile);
     testProfileRecordNullPadding<runtime.StackRecord>(t, goroutineProfileˢ, runtime.GoroutineProfile);
     testProfileRecordNullPadding<runtime.BlockProfileRecord>(t, blockProfileˢ, runtime.BlockProfile);
-    testProfileRecordNullPadding(t, memProfileInUseZeroTrueˢ, (slice<runtime.MemProfileRecord> p) => runtime.MemProfile(p, true));
-    testProfileRecordNullPadding(t, memProfileInUseZeroFalseˢ, (slice<runtime.MemProfileRecord> p) => runtime.MemProfile(p, false));
+    testProfileRecordNullPadding(t, memProfileInUseZeroTrueˢ, [GoFunc("TestProfileRecordNullPadding.func1")] (slice<runtime.MemProfileRecord> p) => runtime.MemProfile(p, true));
+    testProfileRecordNullPadding(t, memProfileInUseZeroFalseˢ, [GoFunc("TestProfileRecordNullPadding.func2")] (slice<runtime.MemProfileRecord> p) => runtime.MemProfile(p, false));
     // Not testing ThreadCreateProfile because it is broken, see issue 6104.
 }
 
@@ -3716,7 +3582,7 @@ internal static readonly object noRecordsFoundˢ = (@string)"no records found"u8
 internal static void testProfileRecordNullPadding<T>(ж<testing.T> t, @string name, Func<slice<T>, (nint, bool)> fn)
     where T : /* runtime.StackRecord | runtime.MemProfileRecord | runtime.BlockProfileRecord */ new()
 {
-    ж<array<uintptr>> stack0(ж<T> sr) {
+    [GoFunc("testProfileRecordNullPadding[...].func1")] ж<array<uintptr>> stack0(ж<T> sr) {
         var switchᴛ1 = ((any)sr.OrTypedNil());
         switch (switchᴛ1.type()) {
         case ж<runtime.StackRecord> tΔ1: {
@@ -3736,7 +3602,7 @@ internal static void testProfileRecordNullPadding<T>(ж<testing.T> t, @string na
     }
 
     var stack0ʗ1 = stack0;
-    t.Run(name, (ж<testing.T> tΔ2) => {
+    t.Run(name, [GoFunc("testProfileRecordNullPadding[...].func2")] (ж<testing.T> tΔ2) => {
         slice<T> p = default;
         for (;;) {
             var (n, ok) = fn(p);
@@ -3759,12 +3625,11 @@ internal static void testProfileRecordNullPadding<T>(ж<testing.T> t, @string na
         }
 
         foreach (var (_, vᴛ1) in range(p)) {
-            ref var sr = ref heap<T>(out var Ꮡsr);
-            sr = vᴛ1;
+            ref var sr = ref heap(vᴛ1.ΔCopy(), out var Ꮡsr);
 
             foreach (var (i, v) in range(stack0ʗ1(Ꮡsr).Value)) {
                 if (v == ~(uintptr)0) {
-                    tΔ2.Fatalf("record p[%d].Stack0 is not null padded: %+v", i, sr);
+                    tΔ2.Fatalf("record p[%d].Stack0 is not null padded: %+v", i, sr.ΔCopy());
                 }
             }
         }
@@ -3778,7 +3643,7 @@ internal static Action disableSampling() {
     runtime.MemProfileRate = 1;
     runtime.SetBlockProfileRate(1);
     nint oldMutexRate = runtime.SetMutexProfileFraction(1);
-    return () => {
+    return [GoFunc("disableSampling.func1")] () => {
         runtime.MemProfileRate = oldMemRate;
         runtime.SetBlockProfileRate(0);
         runtime.SetMutexProfileFraction(oldMutexRate);

@@ -177,7 +177,7 @@ public static void TestPageCacheAlloc(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestPageCacheAlloc.func1")] (ж<testing.T> tΔ1) => {
             ref var c = ref heap<global::go.runtime_internal_test_package.PageCache>(testʗ1.cache, out var Ꮡc);
             foreach (var (i, h) in range(testʗ1.hits)) {
                 var (b, s) = Ꮡc.Alloc(h.npages);
@@ -196,7 +196,7 @@ public static void TestPageCacheFlush(ж<testing.T> t) {
     if (GOOS == "openbsd"u8 && testing.Short()) {
         t.Skip(skippingBecauseVirtualˢ);
     }
-    slice<global::go.runtime_internal_test_package.BitRange> bits64ToBitRanges(uint64 bits, nuint @base) {
+    [GoFunc("TestPageCacheFlush.func1")] slice<global::go.runtime_internal_test_package.BitRange> bits64ToBitRanges(uint64 bits, nuint @base) {
         slice<global::go.runtime_internal_test_package.BitRange> ranges = default;
         nuint start = (nuint)0;
         nuint size = (nuint)0;
@@ -219,42 +219,37 @@ public static void TestPageCacheFlush(ж<testing.T> t) {
         return ranges;
     }
     var bits64ToBitRangesʗ1 = bits64ToBitRanges;
-    void runTest(ж<testing.T> tΔ1, nuint @base, uint64 cache, uint64 scav) {
-        GoFrame ᒐ = default;
-        try {
-            // Set up the before state.
-            var beforeAlloc = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
-                [runtime_internal_test_package.BaseChunkIdx] = [new(@base, 64)]
-            };
-            var beforeScav = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
-                [runtime_internal_test_package.BaseChunkIdx] = []
-            };
-            var b = runtime_internal_test_package.NewPageAlloc(beforeAlloc, beforeScav);
-            defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
+    [GoFunc("TestPageCacheFlush.func2")] void runTest(ж<testing.T> tΔ1, nuint @base, uint64 cache, uint64 scav) { GoFrame ᒐ = default; try {
+        // Set up the before state.
+        var beforeAlloc = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
+            [runtime_internal_test_package.BaseChunkIdx] = [new(@base, 64)]
+        };
+        var beforeScav = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
+            [runtime_internal_test_package.BaseChunkIdx] = []
+        };
+        var b = runtime_internal_test_package.NewPageAlloc(beforeAlloc, beforeScav);
+        defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
 
-            // Create and flush the cache.
-            ref var c = ref heap<global::go.runtime_internal_test_package.PageCache>(runtime_internal_test_package.NewPageCache(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, @base), cache, scav), out var Ꮡc);
-            Ꮡc.Flush(b);
-            if (!Ꮡc.Empty()) {
-                tΔ1.Errorf("pageCache flush did not clear cache");
-            }
-
-            // Set up the expected after state.
-            var afterAlloc = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
-                [runtime_internal_test_package.BaseChunkIdx] = bits64ToBitRangesʗ1(~cache, @base)
-            };
-            var afterScav = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
-                [runtime_internal_test_package.BaseChunkIdx] = bits64ToBitRangesʗ1(scav, @base)
-            };
-            var want = runtime_internal_test_package.NewPageAlloc(afterAlloc, afterScav);
-            defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
-
-            // Check to see if it worked.
-            checkPageAlloc(tΔ1, want, b);
+        // Create and flush the cache.
+        ref var c = ref heap<global::go.runtime_internal_test_package.PageCache>(runtime_internal_test_package.NewPageCache(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, @base), cache, scav), out var Ꮡc);
+        Ꮡc.Flush(b);
+        if (!Ꮡc.Empty()) {
+            tΔ1.Errorf("pageCache flush did not clear cache");
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+
+        // Set up the expected after state.
+        var afterAlloc = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
+            [runtime_internal_test_package.BaseChunkIdx] = bits64ToBitRangesʗ1(~cache, @base)
+        };
+        var afterScav = new map<global::go.runtime_internal_test_package.ChunkIdx, slice<global::go.runtime_internal_test_package.BitRange>>{
+            [runtime_internal_test_package.BaseChunkIdx] = bits64ToBitRangesʗ1(scav, @base)
+        };
+        var want = runtime_internal_test_package.NewPageAlloc(afterAlloc, afterScav);
+        defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
+
+        // Check to see if it worked.
+        checkPageAlloc(tΔ1, want, b);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     // Empty.
     runTest(t, 0, 0, 0);
@@ -439,26 +434,21 @@ public static void TestPageAllocAllocToCache(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var b = runtime_internal_test_package.NewPageAlloc(vʗ1.beforeAlloc, vʗ1.beforeScav);
-                defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
+        t.Run(name, [GoFunc("TestPageAllocAllocToCache.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var b = runtime_internal_test_package.NewPageAlloc(vʗ1.beforeAlloc, vʗ1.beforeScav);
+            defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
 
-                foreach (var (_, expect) in range(vʗ1.hits)) {
-                    checkPageCache(tΔ1, b.AllocToCache(), expect);
-                    if (tΔ1.Failed()) {
-                        return;
-                    }
+            foreach (var (_, expect) in range(vʗ1.hits)) {
+                checkPageCache(tΔ1, b.AllocToCache(), expect);
+                if (tΔ1.Failed()) {
+                    return;
                 }
-                var want = runtime_internal_test_package.NewPageAlloc(vʗ1.afterAlloc, vʗ1.afterScav);
-                defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
-
-                checkPageAlloc(tΔ1, want, b);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var want = runtime_internal_test_package.NewPageAlloc(vʗ1.afterAlloc, vʗ1.afterScav);
+            defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
+
+            checkPageAlloc(tΔ1, want, b);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 

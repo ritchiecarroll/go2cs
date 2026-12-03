@@ -18,70 +18,65 @@ using global::go.sync;
 using global::go.testing;
 using net = net_package;
 using static global::go.net.http_internal_test_package;
-using ꓸꓸꓸany = Span<any>;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class http_test_package {
 
 public static void TestTransportNewClientConnRoundTrip(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testTransportNewClientConnRoundTrip(Δp0, Δp1)); }
-internal static void testTransportNewClientConnRoundTrip(ж<testing.T> t, testMode mode) {
-    GoFrame ᒐ = default;
-    try {
-        var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> reqΔ1) => {
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), reqΔ1.Host);
-        })), optFakeNet.OrTypedNil());
+internal static void testTransportNewClientConnRoundTrip(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportNewClientConnRoundTrip.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> reqΔ1) => {
+        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), reqΔ1.Host);
+    })), optFakeNet.OrTypedNil());
 
-        @string scheme = mode.Scheme(); // http or https
-        var (cc, err) = cst.tr.NewClientConn(t.Context(), scheme, cst.ts.Listener.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var ccʗ1 = cc;
-        defer(() => ccʗ1.Close(), ref ᒐ);
-
-        // Send requests for a couple different domains.
-        // All use the same connection.
-        foreach (var (_, host) in range(slice<@string>(["example.tld", "go.dev"]))) {
-            var (reqΔ2, _) = Δhttp.NewRequest(getˢ2, fmt.Sprintf("%v://%v/"u8, scheme, host), default);
-            var (respΔ1, errΔ1) = cc.RoundTrip(reqΔ2);
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-            var (got, _) = io.ReadAll(respΔ1.Body);
-            if (((sstring)got) != host) {
-                t.Errorf("got response body %q, want %v", got, host);
-            }
-            respΔ1.Body.Close();
-
-            // CloseIdleConnections does not close connections created by NewClientConn.
-            cst.tr.CloseIdleConnections();
-        }
-
-        var errΔ2 = cc.Err(); if (errΔ2 != nil) {
-            t.Errorf("before close: ClientConn.Err() = %v, want nil", errΔ2);
-        }
-
-        cc.Close();
-        var errΔ3 = cc.Err(); if (errΔ3 == nil) {
-            t.Errorf("after close: ClientConn.Err() = nil, want error");
-        }
-
-        var (req, _) = Δhttp.NewRequest(getˢ2, scheme + "://example.tld/"u8, default);
-        (var resp, err) = cc.RoundTrip(req);
-        if (err == nil) {
-            resp.Body.Close();
-            t.Errorf("after close: cc.RoundTrip succeeded, want error");
-        }
-        t.Log(err);
+    @string scheme = mode.Scheme(); // http or https
+    var (cc, err) = cst.tr.NewClientConn(t.Context(), scheme, cst.ts.Listener.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var ccʗ1 = cc;
+    defer(() => ccʗ1.Close(), ref ᒐ);
+
+    // Send requests for a couple different domains.
+    // All use the same connection.
+    foreach (var (_, host) in range(slice<@string>(["example.tld", "go.dev"]))) {
+        var (reqΔ2, _) = Δhttp.NewRequest(getˢ2, fmt.Sprintf("%v://%v/"u8, scheme, host), default);
+        var (respΔ1, errΔ1) = cc.RoundTrip(reqΔ2);
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
+        var (got, _) = io.ReadAll(respΔ1.Body);
+        if (((sstring)got) != host) {
+            t.Errorf("got response body %q, want %v", got, host);
+        }
+        respΔ1.Body.Close();
+
+        // CloseIdleConnections does not close connections created by NewClientConn.
+        cst.tr.CloseIdleConnections();
+    }
+
+    var errΔ2 = cc.Err(); if (errΔ2 != nil) {
+        t.Errorf("before close: ClientConn.Err() = %v, want nil", errΔ2);
+    }
+
+    cc.Close();
+    var errΔ3 = cc.Err(); if (errΔ3 == nil) {
+        t.Errorf("after close: ClientConn.Err() = nil, want error");
+    }
+
+    var (req, _) = Δhttp.NewRequest(getˢ2, scheme + "://example.tld/"u8, default);
+    (var resp, err) = cc.RoundTrip(req);
+    if (err == nil) {
+        resp.Body.Close();
+        t.Errorf("after close: cc.RoundTrip succeeded, want error");
+    }
+    t.Log(err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static (ж<clientServerTest>, ж<Δhttp.ClientConn>) newClientConnTest(testing.TB t, testMode mode, Δhttp.HandlerFunc h, params ꓸꓸꓸany optsʗp) {
-    var opts = optsʗp.sslice();
+    var opts = optsʗp;
 
     if (h == nil) {
-        h = (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+        h = [GoFunc("newClientConnTest.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
         };
     }
     var cst = newClientServerTest(t, mode, new http_test_package.http_HandlerFuncᴠHandler(h), opts.ꓸꓸꓸ);
@@ -90,7 +85,7 @@ internal static (ж<clientServerTest>, ж<Δhttp.ClientConn>) newClientConnTest(
         t.Fatal(err);
     }
     var ccʗ1 = cc;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("newClientConnTest.func2")] () => {
         ccʗ1.Close();
     });
     synctest.Wait();
@@ -100,7 +95,7 @@ internal static (ж<clientServerTest>, ж<Δhttp.ClientConn>) newClientConnTest(
 // TestClientConnReserveAll reserves every concurrency slot on a connection.
 public static void TestClientConnReserveAll(ж<testing.T> t) { runSynctest(t, testClientConnReserveAll); }
 internal static void testClientConnReserveAll(ж<testing.T> t, testMode mode) {
-    var (cst, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, default, optFakeNet.OrTypedNil(), (ж<Δhttp.Server> s) => {
+    var (cst, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, default, optFakeNet.OrTypedNil(), [GoFunc("testClientConnReserveAll.func1")] (ж<Δhttp.Server> s) => {
         s.HTTP2 = Ꮡ(new Δhttp.HTTP2Config(
             MaxConcurrentStreams: 3
         ));
@@ -148,7 +143,7 @@ internal static void testClientConnReserveAll(ж<testing.T> t, testMode mode) {
 // concurrency slot on a connection.
 public static void TestClientConnReserveParallel(ж<testing.T> t) { runSynctest(t, testClientConnReserveParallel); }
 internal static void testClientConnReserveParallel(ж<testing.T> t, testMode mode) {
-    var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, default, optFakeNet.OrTypedNil(), (ж<Δhttp.Server> s) => {
+    var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, default, optFakeNet.OrTypedNil(), [GoFunc("testClientConnReserveParallel.func1")] (ж<Δhttp.Server> s) => {
         s.HTTP2 = Ꮡ(new Δhttp.HTTP2Config(
             MaxConcurrentStreams: 3
         ));
@@ -161,21 +156,16 @@ internal static void testClientConnReserveParallel(ж<testing.T> t, testMode mod
     const nint extra = 2;
     foreach (var _ᴛ1 in range(available + extra)) {
         var ccʗ1 = cc;
-        Ꮡwg.Go(() => {
-            GoFrame ᒐ = default;
-            try {
-                var err = ccʗ1.Reserve();
-                Ꮡmu.Lock();
-                defer(Ꮡmu.Unlock, ref ᒐ);
-                if (err == nil) {
-                    success++;
-                } else {
-                    failure++;
-                }
+        Ꮡwg.Go([GoFunc("testClientConnReserveParallel.func2")] () => { GoFrame ᒐ = default; try {
+            var err = ccʗ1.Reserve();
+            Ꮡmu.Lock();
+            defer(Ꮡmu.Unlock, ref ᒐ);
+            if (err == nil) {
+                success++;
+            } else {
+                failure++;
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 
@@ -196,7 +186,7 @@ internal static void testClientConnReserveParallel(ж<testing.T> t, testMode mod
 // TestClientConnReserveRelease repeatedly reserves and releases concurrency slots.
 public static void TestClientConnReserveRelease(ж<testing.T> t) { runSynctest(t, testClientConnReserveRelease); }
 internal static void testClientConnReserveRelease(ж<testing.T> t, testMode mode) {
-    var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, default, optFakeNet.OrTypedNil(), (ж<Δhttp.Server> s) => {
+    var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, default, optFakeNet.OrTypedNil(), [GoFunc("testClientConnReserveRelease.func1")] (ж<Δhttp.Server> s) => {
         s.HTTP2 = Ꮡ(new Δhttp.HTTP2Config(
             MaxConcurrentStreams: 3
         ));
@@ -232,16 +222,16 @@ internal partial struct TestClientConnReserveAndConsume_type /*dyn*/ {
 public static void TestClientConnReserveAndConsume(ж<testing.T> t) {
 
 
-    foreach (var (_, vᴛ1) in range(slice<TestClientConnReserveAndConsume_type>([new(
+    foreach (var (_, vᴛ1) in range(new TestClientConnReserveAndConsume_type[]{new(
         // Explicit release.
         name: "release",
-        consume: (ж<testing.T> tΔ1, ж<Δhttp.ClientConn> cc, testMode mode) => {
+        consume: [GoFunc("TestClientConnReserveAndConsume.func1")] (ж<testing.T> tΔ1, ж<Δhttp.ClientConn> cc, testMode mode) => {
             cc.Release();
         }
     ), new(
         // Invalid request sent to RoundTrip.
         name: "invalid field name",
-        consume: (ж<testing.T> tΔ2, ж<Δhttp.ClientConn> cc, testMode mode) => {
+        consume: [GoFunc("TestClientConnReserveAndConsume.func2")] (ж<testing.T> tΔ2, ж<Δhttp.ClientConn> cc, testMode mode) => {
             var (req, _) = Δhttp.NewRequest(getˢ2, mode.Scheme() + "://example.tld/"u8, default);
             req.Header[invalidFieldNameˢ] = ["x"];
             var (_, err) = cc.RoundTrip(req);
@@ -252,7 +242,7 @@ public static void TestClientConnReserveAndConsume(ж<testing.T> t) {
     ), new(
         // Successful request/response cycle.
         name: "body close",
-        consume: (ж<testing.T> tΔ3, ж<Δhttp.ClientConn> cc, testMode mode) => {
+        consume: [GoFunc("TestClientConnReserveAndConsume.func3")] (ж<testing.T> tΔ3, ж<Δhttp.ClientConn> cc, testMode mode) => {
             var (req, _) = Δhttp.NewRequest(getˢ2, mode.Scheme() + "://example.tld/"u8, default);
             var (resp, err) = cc.RoundTrip(req);
             if (err != nil) {
@@ -263,10 +253,10 @@ public static void TestClientConnReserveAndConsume(ж<testing.T> t) {
     ), new(
         // Request context canceled before headers received.
         name: "cancel",
-        consume: [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ4, ж<Δhttp.ClientConn> cc, testMode mode) => {
+        consume: [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestClientConnReserveAndConsume.func4")] (ж<testing.T> tΔ4, ж<Δhttp.ClientConn> cc, testMode mode) => {
             var (ctx, cancel) = context.WithCancel(tΔ4.Context());
             var ctxʗ1 = ctx;
-            goǃ(() => {
+            goǃ([GoFunc("TestClientConnReserveAndConsume.func4.1")] () => {
                 var (req, _) = Δhttp.NewRequestWithContext(ctxʗ1, getˢ2, mode.Scheme() + "://example.tld/"u8, default);
                 var (_, err) = cc.RoundTrip(req);
                 if (err == nil) {
@@ -276,7 +266,7 @@ public static void TestClientConnReserveAndConsume(ж<testing.T> t) {
             synctest.Wait();
             cancel();
         },
-        handler: (Δhttp.ResponseWriter w, ж<Δhttp.Request> req, channel<EmptyStruct> donec) => {
+        handler: [GoFunc("TestClientConnReserveAndConsume.func5")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req, channel<EmptyStruct> donec) => {
             ᐸꟷ(donec);
         },
         // An HTTP/1 connection is closed after a request is canceled on it.
@@ -284,7 +274,7 @@ public static void TestClientConnReserveAndConsume(ж<testing.T> t) {
     ), new(
         // Response body closed before full response received.
         name: "early body close",
-        consume: (ж<testing.T> tΔ5, ж<Δhttp.ClientConn> cc, testMode mode) => {
+        consume: [GoFunc("TestClientConnReserveAndConsume.func6")] (ж<testing.T> tΔ5, ж<Δhttp.ClientConn> cc, testMode mode) => {
             var (req, _) = Δhttp.NewRequest(getˢ2, mode.Scheme() + "://example.tld/"u8, default);
             var (resp, err) = cc.RoundTrip(req);
             if (err != nil) {
@@ -293,7 +283,7 @@ public static void TestClientConnReserveAndConsume(ж<testing.T> t) {
             tΔ5.Logf("%T", resp.Body);
             resp.Body.Close();
         },
-        handler: (Δhttp.ResponseWriter w, ж<Δhttp.Request> req, channel<EmptyStruct> donec) => {
+        handler: [GoFunc("TestClientConnReserveAndConsume.func7")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req, channel<EmptyStruct> donec) => {
             w.WriteHeader(200);
             Δhttp.NewResponseController(w).Flush();
             ᐸꟷ(donec);
@@ -301,101 +291,96 @@ public static void TestClientConnReserveAndConsume(ж<testing.T> t) {
         // An HTTP/1 connection is closed after a request is canceled on it.
         h1Closed: true
     )
-    ]))) {
+    }.slice())) {
         ref var test = ref heap(new TestClientConnReserveAndConsume_type(), out var Ꮡtest);
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ6) => {
+        t.Run(test.name, [GoFunc("TestClientConnReserveAndConsume.func8")] (ж<testing.T> tΔ6) => {
             var testʗ2 = testʗ1;
-            runSynctest(tΔ6, (ж<testing.T> tΔ7, testMode mode) => {
-                GoFrame ᒐ = default;
-                try {
-                    var donec = new channel<EmptyStruct>(0);
-                    defer(ᴛ1 => close(ᴛ1), donec, ref ᒐ);
-                    var donecʗ1 = donec;
-                    var testʗ3 = testʗ2;
-                    var handler = (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
-                        if (testʗ3.handler != nil) {
-                            testʗ3.handler(w, req, donecʗ1);
-                        }
-                    };
-
-                    var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(tΔ7), mode, NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(handler), optFakeNet.OrTypedNil());
-                    nint stateHookCalls = 0;
-                    cc.SetStateHook((ж<Δhttp.ClientConn> ccΔ1) => {
-                        stateHookCalls++;
-                    });
-                    synctest.Wait();
-                    stateHookCalls = 0; // ignore any initial update call
-
-                    nint avail = cc.Available();
-                    {
-                        var err = cc.Reserve(); if (err != nil) {
-                            tΔ7.Fatalf("cc.Reserve() = %v, want nil", err);
-                        }
+            runSynctest(tΔ6, [GoFunc("TestClientConnReserveAndConsume.func8.1")] (ж<testing.T> tΔ7, testMode mode) => { GoFrame ᒐ = default; try {
+                var donec = new channel<EmptyStruct>(0);
+                defer(ᴛ1 => close(ᴛ1), donec, ref ᒐ);
+                var donecʗ1 = donec;
+                var testʗ3 = testʗ2;
+                var handler = [GoFunc("TestClientConnReserveAndConsume.func8.1.1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+                    if (testʗ3.handler != nil) {
+                        testʗ3.handler(w, req, donecʗ1);
                     }
-                    synctest.Wait();
-                    {
-                        nint got = stateHookCalls;
-                        nint want = 0; if (got != want) {
-                            tΔ7.Errorf("connection state hook calls: %v, want %v", got, want);
-                        }
-                    }
+                };
 
-                    testʗ2.consume(tΔ7, cc, mode);
-                    synctest.Wait();
+                var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(tΔ7), mode, builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(handler), optFakeNet.OrTypedNil());
+                nint stateHookCalls = 0;
+                cc.SetStateHook([GoFunc("TestClientConnReserveAndConsume.func8.1.2")] (ж<Δhttp.ClientConn> ccΔ1) => {
+                    stateHookCalls++;
+                });
+                synctest.Wait();
+                stateHookCalls = 0; // ignore any initial update call
 
-                    // State hook should be called, either to report the
-                    // connection availability increasing or the connection closing,
-                    // or both.
-                    if (stateHookCalls == 0) {
-                        tΔ7.Errorf("connection state hook calls: %v, want >1", stateHookCalls);
-                    }
-
-                    if (testʗ2.h1Closed && (mode == http1Mode || mode == https1Mode)) {
-                        {
-                            nint got = cc.Available();
-                            nint want = 0; if (got != want) {
-                                tΔ7.Errorf("cc.Available() = %v, want %v", got, want);
-                            }
-                        }
-                        {
-                            nint got = cc.InFlight();
-                            nint want = 0; if (got != want) {
-                                tΔ7.Errorf("cc.InFlight() = %v, want %v", got, want);
-                            }
-                        }
-                        var err = cc.Err(); if (err == nil) {
-                            tΔ7.Errorf("cc.Err() = nil, want closed connection");
-                        }
-                    } else {
-                        {
-                            nint got = cc.Available();
-                            nint want = avail; if (got != want) {
-                                tΔ7.Errorf("cc.Available() = %v, want %v", got, want);
-                            }
-                        }
-                        {
-                            nint got = cc.InFlight();
-                            nint want = 0; if (got != want) {
-                                tΔ7.Errorf("cc.InFlight() = %v, want %v", got, want);
-                            }
-                        }
-                        var err = cc.Err(); if (err != nil) {
-                            tΔ7.Errorf("cc.Err() = %v, want nil", err);
-                        }
-                    }
-
-                    if (cc.Available() > 0) {
-                        var err = cc.Reserve(); if (err != nil) {
-                            tΔ7.Errorf("cc.Reserve() = %v, want success", err);
-                        }
+                nint avail = cc.Available();
+                {
+                    var err = cc.Reserve(); if (err != nil) {
+                        tΔ7.Fatalf("cc.Reserve() = %v, want nil", err);
                     }
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+                synctest.Wait();
+                {
+                    nint got = stateHookCalls;
+                    nint want = 0; if (got != want) {
+                        tΔ7.Errorf("connection state hook calls: %v, want %v", got, want);
+                    }
+                }
+
+                testʗ2.consume(tΔ7, cc, mode);
+                synctest.Wait();
+
+                // State hook should be called, either to report the
+                // connection availability increasing or the connection closing,
+                // or both.
+                if (stateHookCalls == 0) {
+                    tΔ7.Errorf("connection state hook calls: %v, want >1", stateHookCalls);
+                }
+
+                if (testʗ2.h1Closed && (mode == http1Mode || mode == https1Mode)) {
+                    {
+                        nint got = cc.Available();
+                        nint want = 0; if (got != want) {
+                            tΔ7.Errorf("cc.Available() = %v, want %v", got, want);
+                        }
+                    }
+                    {
+                        nint got = cc.InFlight();
+                        nint want = 0; if (got != want) {
+                            tΔ7.Errorf("cc.InFlight() = %v, want %v", got, want);
+                        }
+                    }
+                    var err = cc.Err(); if (err == nil) {
+                        tΔ7.Errorf("cc.Err() = nil, want closed connection");
+                    }
+                } else {
+                    {
+                        nint got = cc.Available();
+                        nint want = avail; if (got != want) {
+                            tΔ7.Errorf("cc.Available() = %v, want %v", got, want);
+                        }
+                    }
+                    {
+                        nint got = cc.InFlight();
+                        nint want = 0; if (got != want) {
+                            tΔ7.Errorf("cc.InFlight() = %v, want %v", got, want);
+                        }
+                    }
+                    var err = cc.Err(); if (err != nil) {
+                        tΔ7.Errorf("cc.Err() = %v, want nil", err);
+                    }
+                }
+
+                if (cc.Available() > 0) {
+                    var err = cc.Reserve(); if (err != nil) {
+                        tΔ7.Errorf("cc.Reserve() = %v, want success", err);
+                    }
+                }
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         });
     }
 }
@@ -407,11 +392,11 @@ internal static partial void testClientConnRoundTripBlocks(ж<testing.T> t, test
     ref var handlerCalls = ref heap(new atomic.Int64(), out var ᏑhandlerCalls);
     var requestc = new channel<EmptyStruct>(0);
     var requestcʗ1 = requestc;
-    var handler = (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
+    var handler = [GoFunc("testClientConnRoundTripBlocks.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> req) => {
         ᏑhandlerCalls.Add(1);
         ᐸꟷ(requestcʗ1);
     };
-    var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(handler), optFakeNet.OrTypedNil(), (ж<Δhttp.Server> s) => {
+    var (_, cc) = newClientConnTest(new http_test_package.testing_TжTB(t), mode, builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(handler), optFakeNet.OrTypedNil(), [GoFunc("testClientConnRoundTripBlocks.func2")] (ж<Δhttp.Server> s) => {
         s.HTTP2 = Ꮡ(new Δhttp.HTTP2Config(
             MaxConcurrentStreams: 3
         ));
@@ -422,7 +407,7 @@ internal static partial void testClientConnRoundTripBlocks(ж<testing.T> t, test
     const nint extra = 2;
     foreach (var _ᴛ1 in range(available + extra)) {
         var ccʗ1 = cc;
-        goǃ(() => {
+        goǃ([GoFunc("testClientConnRoundTripBlocks.func3")] () => {
             var (req, _) = Δhttp.NewRequest(getˢ2, mode.Scheme() + "://example.tld/"u8, default);
             var (resp, err) = ccʗ1.RoundTrip(req);
             Ꮡresponses.Add(1);

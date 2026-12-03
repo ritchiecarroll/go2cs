@@ -279,7 +279,7 @@ public static void TestObjects(ж<testing.T> t) {
     };
 
     var objectsʗ1 = objects;
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("TestObjects.func1")] (ast.Node n) => {
         var (ident, ok) = n._<ж<ast.Ident>>(ᐧ); if (ok) {
             var obj = ident.Obj;
             if (obj == nil) {
@@ -575,10 +575,9 @@ public static void TestIssue9979(ж<testing.T> t) {
             t.Fatal(err);
         }
 
-        token.Pos pos = default;
-        token.Pos end = default;
+        token.Pos pos = default, end = default;
         var fsetʗ1 = fset;
-        ast.Inspect(new ast.FileжNode(f), (ast.Node x) => {
+        ast.Inspect(new ast.FileжNode(f), [GoFunc("TestIssue9979.func1")] (ast.Node x) => {
             switch (x.type()) {
             case ж<ast.BlockStmt> s: {
                 (pos, end) = (s.Pos() + 1, s.End() - 1); // exclude "{", "}"
@@ -591,10 +590,13 @@ public static void TestIssue9979(ж<testing.T> t) {
             case ж<ast.EmptyStmt> s: {
                 // check containment
                 if (s.Pos() < pos || s.End() > end) {
-                    t.Errorf("%s: %T[%d, %d] not inside [%d, %d]", src, s.OrTypedNil(), s.Pos(), s.End(), pos, end);
+                    var evalᴛ1 = s.Pos();
+                    var evalᴛ2 = s.End();
+                    t.Errorf("%s: %T[%d, %d] not inside [%d, %d]", src, s.OrTypedNil(), evalᴛ1, evalᴛ2, pos, end);
                 }
                 // check semicolon
-                nint offs = fsetʗ1.Position(s.Pos()).Offset;
+                var evalᴛ3 = s.Pos();
+                nint offs = fsetʗ1.Position(evalᴛ3).Offset;
                 var ch = src[offs]; if (ch != ';' != s.Implicit) {
                     @string want = wantˢ;
                     if (s.Implicit) {
@@ -689,7 +691,7 @@ public static void TestIncompleteSelection(ж<testing.T> t) {
         }
 
         ref var sel = ref heap<ж<ast.SelectorExpr>>(out var Ꮡsel);
-        ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+        ast.Inspect(new ast.FileжNode(f), [GoFunc("TestIncompleteSelection.func1")] (ast.Node n) => {
             var (nΔ1, ok) = n._<ж<ast.SelectorExpr>>(ᐧ); if (ok) {
                 Ꮡsel.ValueSlot = nΔ1;
             }
@@ -821,7 +823,7 @@ public static void TestParseDepthLimit(ж<testing.T> t) {
 
         foreach (var (_, size) in range(slice<@string>(["small", "big"]))) {
             var ttʗ1 = tt;
-            t.Run(tt.name + "/"u8 + size, (ж<testing.T> tΔ1) => {
+            t.Run(tt.name + "/"u8 + size, [GoFunc("TestParseDepthLimit.func1")] (ж<testing.T> tΔ1) => {
                 nint n = maxNestLev + 1;
                 if (ttʗ1.parseMultiplier > 0) {
                     n = quo(n, ttʗ1.parseMultiplier);
@@ -875,7 +877,7 @@ public static void TestScopeDepthLimit(ж<testing.T> t) {
         }
         foreach (var (_, size) in range(slice<@string>(["small", "big"]))) {
             var ttʗ1 = tt;
-            t.Run(tt.name + "/"u8 + size, (ж<testing.T> tΔ1) => {
+            t.Run(tt.name + "/"u8 + size, [GoFunc("TestScopeDepthLimit.func1")] (ж<testing.T> tΔ1) => {
                 nint n = maxScopeDepth + 1;
                 if (ttʗ1.scopeMultiplier > 0) {
                     n = quo(n, ttʗ1.scopeMultiplier);
@@ -937,12 +939,13 @@ public static void TestRangePos(ж<testing.T> t) {
         }
 
         var fsetʗ1 = fset;
-        ast.Inspect(new ast.FileжNode(f), (ast.Node x) => {
+        ast.Inspect(new ast.FileжNode(f), [GoFunc("TestRangePos.func1")] (ast.Node x) => {
             switch (x.type()) {
             case ж<ast.RangeStmt> s: {
                 var pos = fsetʗ1.Position(s.Range);
                 if (pos.Offset != strings.Index(src, rangeˢ)) {
-                    t.Errorf("%s: got offset %v, want %v", src, pos.Offset, strings.Index(src, rangeˢ));
+                    var evalᴛ1 = strings.Index(src, rangeˢ);
+                    t.Errorf("%s: got offset %v, want %v", src, pos.Offset, evalᴛ1);
                 }
                 break;
             }}
@@ -1193,25 +1196,32 @@ public static void TestBasicLit_End(ж<testing.T> t) {
 
     var fset = token.NewFileSet();
     var (f, _) = ParseFile(fset, ""u8, src, (global::go.go.parser_package.Mode)(ParseComments | SkipObjectResolution));
-    var tokFile = fset.File(f.Pos());
+    var evalᴛ1 = f.Pos();
+    var tokFile = fset.File(evalᴛ1);
 
     nint count = 0;
     var fsetʗ1 = fset;
     var tokFileʗ1 = tokFile;
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("TestBasicLit_End.func1")] (ast.Node n) => {
         var (lit, ok) = n._<ж<ast.BasicLit>>(ᐧ); if (ok) {
             count++;
-            nint start = tokFileʗ1.Offset(lit.Pos());
-            nint end = tokFileʗ1.Offset(lit.End());
+            var evalᴛ2 = lit.Pos();
+            nint start = tokFileʗ1.Offset(evalᴛ2);
+            var evalᴛ3 = lit.End();
+            nint end = tokFileʗ1.Offset(evalᴛ3);
 
             // Check BasicLit.Value.
             @string want = abcˢ; if ((~lit).Value != want) {
-                t.Errorf("%s: BasicLit.Value = %q, want %q", fsetʗ1.Position(lit.Pos()), (~lit).Value, want);
+                var evalᴛ4 = lit.Pos();
+                var evalᴛ5 = fsetʗ1.Position(evalᴛ4);
+                t.Errorf("%s: BasicLit.Value = %q, want %q", evalᴛ5, (~lit).Value, want);
             }
 
             // Check source extent.
             @string got = src.slice(start, end); if (got != stringlit) {
-                t.Errorf("%s: src[BasicLit.Pos:End] = %q, want %q", fsetʗ1.Position(lit.Pos()), got, stringlit);
+                var evalᴛ6 = lit.Pos();
+                var evalᴛ7 = fsetʗ1.Position(evalᴛ6);
+                t.Errorf("%s: src[BasicLit.Pos:End] = %q, want %q", evalᴛ7, got, stringlit);
             }
         }
         return true;

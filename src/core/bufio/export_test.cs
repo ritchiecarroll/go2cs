@@ -7,7 +7,6 @@ namespace go;
 using utf8 = unicode.utf8_package;
 using static go.bufio_package;
 using unicode;
-using static bufio_internal_test_package;
 
 partial class bufio_internal_test_package {
 
@@ -16,9 +15,7 @@ public static ref Func<rune, bool> IsSpace => ref ((StaticBox<Func<rune, bool>>)
 
 public static UntypedInt DefaultBufSize => /* defaultBufSize */ 4096;
 
-} partial class bufio_internal_testᴛScanner {
-
-internal static void MaxTokenSize(this ref global::go.bufio_package.Scanner s, nint n) {
+internal static void MaxTokenSize⁔(/*this*/ ref global::go.bufio_package.Scanner s, nint n) {
     if (n < utf8.UTFMax || n > 1000000000) {
         throw panic("bad max token size");
     }
@@ -29,8 +26,8 @@ internal static void MaxTokenSize(this ref global::go.bufio_package.Scanner s, n
 }
 
 // ErrOrEOF is like Err, but returns EOF. Used to test a corner case.
-internal static error ErrOrEOF(this ref global::go.bufio_package.Scanner s) {
+internal static error ErrOrEOF⁔(/*this*/ ref global::go.bufio_package.Scanner s) {
     return s.err;
 }
 
-} // end bufio_internal_testᴛScanner
+} // end bufio_internal_test_package

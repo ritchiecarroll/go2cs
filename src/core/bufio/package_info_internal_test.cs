@@ -5,11 +5,16 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using Δio = go.io_package;
+using Δtesting = go.testing_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.bufio_package;
 using static go.bufio_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b696e70757420737472696e673b20657870656374205b5d627566696f5f746573742e726561644c696e65526573756c747d", "readLineNewlinesTestsᴛ1")]
@@ -29,10 +34,15 @@ using static go.bufio_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("bufio/export_test.go", "export_test.cs", "AA0Y6IKClIKUqJI=")]
+[assembly: GoPositionMap("bufio/export_test.go", "export_test.cs", "AAwYyIKClIKUqJI=")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.bufio_package;
+using static go.bufio_internal_test_package;
+using Δio = go.io_package;
+using Δtesting = go.testing_package;
 
 [GoPackage("bufio")]
 public static partial class bufio_internal_test_package
@@ -76,5 +86,16 @@ public static partial class bufio_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(global::go.bufio_package.Scanner)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_internal_testᴛScanner;
+[GoMethodHost(typeof(global::go.bufio_package.Scanner)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_internal_testᴛScanner;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class bufio_internal_testᴛScanner {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void MaxTokenSize(this ref global::go.bufio_package.Scanner s, nint n) => bufio_internal_test_package.MaxTokenSize⁔(ref s, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ErrOrEOF(this ref global::go.bufio_package.Scanner s) => bufio_internal_test_package.ErrOrEOF⁔(ref s);
+}
+// </MethodForwarders>

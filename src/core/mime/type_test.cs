@@ -16,7 +16,7 @@ partial class mime_internal_test_package {
 internal static Action /*cleanup*/ setMimeInit(Action fn) {
     once = new Δsync.Once();
     testInitMime = fn;
-    return () => {
+    return [GoFunc("setMimeInit.func1")] () => {
         testInitMime = default;
         once = new Δsync.Once();
     };
@@ -67,36 +67,31 @@ private static readonly @string barˢ2ᵇ = ".Bar"u8;
 internal static ref readonly @string xBarCapital1ˢ => ref xBarCapital1ˢᵇ;
 private static readonly @string xBarCapital1ˢᵇ = "x/bar; capital=1"u8;
 
-public static void TestTypeByExtension_LocalData(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var cleanup = setMimeInit(() => {
-            clearMimeTypes();
-            setType(fooˢ, xFooˢ);
-            setType(barˢ, xBarˢ);
-            setType(barˢ2, xBarCapital1ˢ);
-        });
-        var cleanupʗ1 = cleanup;
-        defer(cleanupʗ1, ref ᒐ);
+public static void TestTypeByExtension_LocalData(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var cleanup = setMimeInit([GoFunc("TestTypeByExtension_LocalData.func1")] () => {
+        clearMimeTypes();
+        setType(fooˢ, xFooˢ);
+        setType(barˢ, xBarˢ);
+        setType(barˢ2, xBarCapital1ˢ);
+    });
+    var cleanupʗ1 = cleanup;
+    defer(cleanupʗ1, ref ᒐ);
 
-        var tests = new map<@string, @string>{
-            [".foo"] = "x/foo",
-            [".bar"] = "x/bar",
-            [".Bar"] = "x/bar; capital=1",
-            [".sdlkfjskdlfj"] = "",
-            [".t1"] = "" // testdata shouldn't be used
-        };
+    var tests = new map<@string, @string>{
+        [".foo"] = "x/foo",
+        [".bar"] = "x/bar",
+        [".Bar"] = "x/bar; capital=1",
+        [".sdlkfjskdlfj"] = "",
+        [".t1"] = "" // testdata shouldn't be used
+    };
 
-        foreach (var (ext, want) in tests) {
-            @string val = TypeByExtension(ext);
-            if (val != want) {
-                t.Errorf("TypeByExtension(%q) = %q, want %q", ext, val, want);
-            }
+    foreach (var (ext, want) in tests) {
+        @string val = TypeByExtension(ext);
+        if (val != want) {
+            t.Errorf("TypeByExtension(%q) = %q, want %q", ext, val, want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testˢ => ref testˢᵇ;
@@ -114,42 +109,37 @@ private static readonly @string customᶜᵇ = "test/test; charset=iso-8859-1"u8
 internal static ref readonly @string capsᶜ => ref capsᶜᵇ;
 private static readonly @string capsᶜᵇ = "test/test; WAS=ALLCAPS"u8;
 
-public static void TestTypeByExtensionCase(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string custom = customᶜ;
-        @string caps = capsᶜ;
+public static void TestTypeByExtensionCase(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string custom = customᶜ;
+    @string caps = capsᶜ;
 
-        var cleanup = setMimeInit(() => {
-            clearMimeTypes();
-            setType(testˢ, caps);
-            setType(tesTˢ, custom);
-        });
-        var cleanupʗ1 = cleanup;
-        defer(cleanupʗ1, ref ᒐ);
+    var cleanup = setMimeInit([GoFunc("TestTypeByExtensionCase.func1")] () => {
+        clearMimeTypes();
+        setType(testˢ, caps);
+        setType(tesTˢ, custom);
+    });
+    var cleanupʗ1 = cleanup;
+    defer(cleanupʗ1, ref ᒐ);
 
-        // case-sensitive lookup
-        {
-            @string got = TypeByExtension(tesTˢ); if (got != custom) {
-                t.Fatalf("for .tesT, got %q; want %q", got, custom);
-            }
-        }
-        {
-            @string got = TypeByExtension(testˢ); if (got != caps) {
-                t.Fatalf("for .TEST, got %q; want %s", got, caps);
-            }
-        }
-
-        // case-insensitive
-        {
-            @string got = TypeByExtension(tesTˢ2); if (got != custom) {
-                t.Fatalf("for .TesT, got %q; want %q", got, custom);
-            }
+    // case-sensitive lookup
+    {
+        @string got = TypeByExtension(tesTˢ); if (got != custom) {
+            t.Fatalf("for .tesT, got %q; want %q", got, custom);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        @string got = TypeByExtension(testˢ); if (got != caps) {
+            t.Fatalf("for .TEST, got %q; want %s", got, caps);
+        }
+    }
+
+    // case-insensitive
+    {
+        @string got = TypeByExtension(tesTˢ2); if (got != custom) {
+            t.Fatalf("for .TesT, got %q; want %q", got, custom);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string gifˢ => ref gifˢᵇ;
@@ -169,48 +159,43 @@ internal partial struct TestExtensionsByType_tests /*dyn*/ {
     internal @string wantErr;
 }
 
-public static void TestExtensionsByType(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var cleanup = setMimeInit(() => {
-            clearMimeTypes();
-            setType(gifˢ, imageGifˢ);
-            setType(".a", fooLetterˢ);
-            setType(".b", fooLetterˢ);
-            setType(".B", fooLetterˢ);
-            setType(pngˢ, imagePngˢ);
-        });
-        var cleanupʗ1 = cleanup;
-        defer(cleanupʗ1, ref ᒐ);
+public static void TestExtensionsByType(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var cleanup = setMimeInit([GoFunc("TestExtensionsByType.func1")] () => {
+        clearMimeTypes();
+        setType(gifˢ, imageGifˢ);
+        setType(".a", fooLetterˢ);
+        setType(".b", fooLetterˢ);
+        setType(".B", fooLetterˢ);
+        setType(pngˢ, imagePngˢ);
+    });
+    var cleanupʗ1 = cleanup;
+    defer(cleanupʗ1, ref ᒐ);
 
-        var tests = slice<TestExtensionsByType_tests>([
-            new(typ: "image/gif", want: [".gif"]),
-            new(typ: "image/png", want: [".png"]), // lowercase
-            new(typ: "foo/letter", want: [".a", ".b"]),
-            new(typ: "x/unknown", want: default)
-        ]);
+    var tests = slice<TestExtensionsByType_tests>([
+        new(typ: "image/gif", want: [".gif"]),
+        new(typ: "image/png", want: [".png"]), // lowercase
+        new(typ: "foo/letter", want: [".a", ".b"]),
+        new(typ: "x/unknown", want: default)
+    ]);
 
-        foreach (var (_, tt) in range(tests)) {
-            var (got, err) = ExtensionsByType(tt.typ);
-            if (err != nil && tt.wantErr != ""u8 && strings.Contains(err.Error(), tt.wantErr)) {
-                continue;
-            }
-            if (err != nil) {
-                t.Errorf("ExtensionsByType(%q) error: %v", tt.typ, err);
-                continue;
-            }
-            if (tt.wantErr != ""u8) {
-                t.Errorf("ExtensionsByType(%q) = %q, %v; want error substring %q", tt.typ, got, err, tt.wantErr);
-                continue;
-            }
-            if (!slices.Equal<slice<@string>, @string>(got, tt.want)) {
-                t.Errorf("ExtensionsByType(%q) = %q; want %q", tt.typ, got, tt.want);
-            }
+    foreach (var (_, tt) in range(tests)) {
+        var (got, err) = ExtensionsByType(tt.typ);
+        if (err != nil && tt.wantErr != ""u8 && strings.Contains(err.Error(), tt.wantErr)) {
+            continue;
+        }
+        if (err != nil) {
+            t.Errorf("ExtensionsByType(%q) error: %v", tt.typ, err);
+            continue;
+        }
+        if (tt.wantErr != ""u8) {
+            t.Errorf("ExtensionsByType(%q) = %q, %v; want error substring %q", tt.typ, got, err, tt.wantErr);
+            continue;
+        }
+        if (!slices.Equal<slice<@string>, @string>(got, tt.want)) {
+            t.Errorf("ExtensionsByType(%q) = %q; want %q", tt.typ, got, tt.want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object testAllocatesMoreWithˢ = (@string)"test allocates more with -asan; see #70079"u8;
@@ -223,7 +208,7 @@ public static void TestLookupMallocs(ж<testing.T> t) {
     if (asan.Enabled) {
         t.Skip(testAllocatesMoreWithˢ);
     }
-    var n = testing.AllocsPerRun(10000, () => {
+    var n = testing.AllocsPerRun(10000, [GoFunc("TestLookupMallocs.func1")] () => {
         TypeByExtension(htmlˢ);
         TypeByExtension(htMLˢ);
     });
@@ -243,8 +228,8 @@ public static void BenchmarkTypeByExtension(ж<testing.B> Ꮡb) {
         ".HTML",
         ".unused"
     ]))) {
-        Ꮡb.Run(ext, (ж<testing.B> bΔ1) => {
-            bΔ1.RunParallel((ж<testing.PB> pb) => {
+        Ꮡb.Run(ext, [GoFunc("BenchmarkTypeByExtension.func1")] (ж<testing.B> bΔ1) => {
+            bΔ1.RunParallel([GoFunc("BenchmarkTypeByExtension.func1.1")] (ж<testing.PB> pb) => {
                 while (pb.Next()) {
                     TypeByExtension(ext);
                 }
@@ -264,8 +249,8 @@ public static void BenchmarkExtensionsByType(ж<testing.B> Ꮡb) {
         "text/html; charset=utf-8",
         "application/octet-stream"
     ]))) {
-        Ꮡb.Run(typ, (ж<testing.B> bΔ1) => {
-            bΔ1.RunParallel((ж<testing.PB> pb) => {
+        Ꮡb.Run(typ, [GoFunc("BenchmarkExtensionsByType.func1")] (ж<testing.B> bΔ1) => {
+            bΔ1.RunParallel([GoFunc("BenchmarkExtensionsByType.func1.1")] (ж<testing.PB> pb) => {
                 while (pb.Next()) {
                     var (_, err) = ExtensionsByType(typ); if (err != nil) {
                         bΔ1.Fatal(err);
@@ -281,78 +266,73 @@ internal partial struct TestExtensionsByType2_tests /*dyn*/ {
     internal slice<@string> want;
 }
 
-public static void TestExtensionsByType2(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var cleanup = setMimeInit(() => {
-            clearMimeTypes();
-            // Initialize built-in types like in type.go before osInitMime.
-            setMimeTypes(builtinTypesLower, builtinTypesLower);
-        });
-        var cleanupʗ1 = cleanup;
-        defer(cleanupʗ1, ref ᒐ);
+public static void TestExtensionsByType2(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var cleanup = setMimeInit([GoFunc("TestExtensionsByType2.func1")] () => {
+        clearMimeTypes();
+        // Initialize built-in types like in type.go before osInitMime.
+        setMimeTypes(builtinTypesLower, builtinTypesLower);
+    });
+    var cleanupʗ1 = cleanup;
+    defer(cleanupʗ1, ref ᒐ);
 
-        var tests = slice<TestExtensionsByType2_tests>([
-            new(typ: "application/postscript", want: [".ai", ".eps", ".ps"]),
-            new(typ: "application/vnd.android.package-archive", want: [".apk"]),
-            new(typ: "image/apng", want: [".apng"]),
-            new(typ: "image/avif", want: [".avif"]),
-            new(typ: "application/octet-stream", want: [".bin", ".com", ".exe"]),
-            new(typ: "image/bmp", want: [".bmp"]),
-            new(typ: "text/css; charset=utf-8", want: [".css"]),
-            new(typ: "text/csv; charset=utf-8", want: [".csv"]),
-            new(typ: "application/msword", want: [".doc"]),
-            new(typ: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", want: [".docx"]),
-            new(typ: "text/html; charset=utf-8", want: [".ehtml", ".htm", ".html", ".shtml"]),
-            new(typ: "message/rfc822", want: [".eml"]),
-            new(typ: "audio/flac", want: [".flac"]),
-            new(typ: "image/gif", want: [".gif"]),
-            new(typ: "application/gzip", want: [".gz"]),
-            new(typ: "image/vnd.microsoft.icon", want: [".ico"]),
-            new(typ: "text/calendar; charset=utf-8", want: [".ics"]),
-            new(typ: "image/jpeg", want: [".jfif", ".jpeg", ".jpg", ".pjp", ".pjpeg"]),
-            new(typ: "text/javascript; charset=utf-8", want: [".js", ".mjs"]),
-            new(typ: "application/json", want: [".json"]),
-            new(typ: "audio/mp4", want: [".m4a"]),
-            new(typ: "audio/mpeg", want: [".mp3"]),
-            new(typ: "video/mp4", want: [".mp4"]),
-            new(typ: "audio/ogg", want: [".oga", ".ogg", ".opus"]),
-            new(typ: "video/ogg", want: [".ogv"]),
-            new(typ: "application/pdf", want: [".pdf"]),
-            new(typ: "image/png", want: [".png"]),
-            new(typ: "application/vnd.ms-powerpoint", want: [".ppt"]),
-            new(typ: "application/vnd.openxmlformats-officedocument.presentationml.presentation", want: [".pptx"]),
-            new(typ: "application/rdf+xml", want: [".rdf"]),
-            new(typ: "application/rtf", want: [".rtf"]),
-            new(typ: "image/svg+xml", want: [".svg"]),
-            new(typ: "text/plain; charset=utf-8", want: [".text", ".txt"]),
-            new(typ: "image/tiff", want: [".tif", ".tiff"]),
-            new(typ: "text/vtt; charset=utf-8", want: [".vtt"]),
-            new(typ: "application/wasm", want: [".wasm"]),
-            new(typ: "audio/wav", want: [".wav"]),
-            new(typ: "audio/webm", want: [".webm"]),
-            new(typ: "image/webp", want: [".webp"]),
-            new(typ: "text/xml; charset=utf-8", want: [".xbl", ".xml", ".xsl"]),
-            new(typ: "image/x-xbitmap", want: [".xbm"]),
-            new(typ: "application/xhtml+xml", want: [".xht", ".xhtml"]),
-            new(typ: "application/vnd.ms-excel", want: [".xls"]),
-            new(typ: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", want: [".xlsx"]),
-            new(typ: "application/zip", want: [".zip"])
-        ]);
+    var tests = slice<TestExtensionsByType2_tests>([
+        new(typ: "application/postscript", want: [".ai", ".eps", ".ps"]),
+        new(typ: "application/vnd.android.package-archive", want: [".apk"]),
+        new(typ: "image/apng", want: [".apng"]),
+        new(typ: "image/avif", want: [".avif"]),
+        new(typ: "application/octet-stream", want: [".bin", ".com", ".exe"]),
+        new(typ: "image/bmp", want: [".bmp"]),
+        new(typ: "text/css; charset=utf-8", want: [".css"]),
+        new(typ: "text/csv; charset=utf-8", want: [".csv"]),
+        new(typ: "application/msword", want: [".doc"]),
+        new(typ: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", want: [".docx"]),
+        new(typ: "text/html; charset=utf-8", want: [".ehtml", ".htm", ".html", ".shtml"]),
+        new(typ: "message/rfc822", want: [".eml"]),
+        new(typ: "audio/flac", want: [".flac"]),
+        new(typ: "image/gif", want: [".gif"]),
+        new(typ: "application/gzip", want: [".gz"]),
+        new(typ: "image/vnd.microsoft.icon", want: [".ico"]),
+        new(typ: "text/calendar; charset=utf-8", want: [".ics"]),
+        new(typ: "image/jpeg", want: [".jfif", ".jpeg", ".jpg", ".pjp", ".pjpeg"]),
+        new(typ: "text/javascript; charset=utf-8", want: [".js", ".mjs"]),
+        new(typ: "application/json", want: [".json"]),
+        new(typ: "audio/mp4", want: [".m4a"]),
+        new(typ: "audio/mpeg", want: [".mp3"]),
+        new(typ: "video/mp4", want: [".mp4"]),
+        new(typ: "audio/ogg", want: [".oga", ".ogg", ".opus"]),
+        new(typ: "video/ogg", want: [".ogv"]),
+        new(typ: "application/pdf", want: [".pdf"]),
+        new(typ: "image/png", want: [".png"]),
+        new(typ: "application/vnd.ms-powerpoint", want: [".ppt"]),
+        new(typ: "application/vnd.openxmlformats-officedocument.presentationml.presentation", want: [".pptx"]),
+        new(typ: "application/rdf+xml", want: [".rdf"]),
+        new(typ: "application/rtf", want: [".rtf"]),
+        new(typ: "image/svg+xml", want: [".svg"]),
+        new(typ: "text/plain; charset=utf-8", want: [".text", ".txt"]),
+        new(typ: "image/tiff", want: [".tif", ".tiff"]),
+        new(typ: "text/vtt; charset=utf-8", want: [".vtt"]),
+        new(typ: "application/wasm", want: [".wasm"]),
+        new(typ: "audio/wav", want: [".wav"]),
+        new(typ: "audio/webm", want: [".webm"]),
+        new(typ: "image/webp", want: [".webp"]),
+        new(typ: "text/xml; charset=utf-8", want: [".xbl", ".xml", ".xsl"]),
+        new(typ: "image/x-xbitmap", want: [".xbm"]),
+        new(typ: "application/xhtml+xml", want: [".xht", ".xhtml"]),
+        new(typ: "application/vnd.ms-excel", want: [".xls"]),
+        new(typ: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", want: [".xlsx"]),
+        new(typ: "application/zip", want: [".zip"])
+    ]);
 
-        foreach (var (_, tt) in range(tests)) {
-            var (got, err) = ExtensionsByType(tt.typ);
-            if (err != nil) {
-                t.Errorf("ExtensionsByType(%q): %v", tt.typ, err);
-                continue;
-            }
-            if (!slices.Equal<slice<@string>, @string>(got, tt.want)) {
-                t.Errorf("ExtensionsByType(%q) = %q; want %q", tt.typ, got, tt.want);
-            }
+    foreach (var (_, tt) in range(tests)) {
+        var (got, err) = ExtensionsByType(tt.typ);
+        if (err != nil) {
+            t.Errorf("ExtensionsByType(%q): %v", tt.typ, err);
+            continue;
+        }
+        if (!slices.Equal<slice<@string>, @string>(got, tt.want)) {
+            t.Errorf("ExtensionsByType(%q) = %q; want %q", tt.typ, got, tt.want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end mime_internal_test_package

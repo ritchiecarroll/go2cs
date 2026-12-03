@@ -60,37 +60,32 @@ internal static ref readonly @string ipNoprivˢ => ref ipNoprivˢᵇ;
 private static readonly @string ipNoprivˢᵇ = "ip+nopriv"u8;
 internal static readonly object ipNoprivTestˢ = (@string)"ip+nopriv test"u8;
 
-public static void TestResolveIPAddr(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (!testableNetwork(ipNoprivˢ)) {
-            t.Skip(ipNoprivTestˢ);
+public static void TestResolveIPAddr(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (!testableNetwork(ipNoprivˢ)) {
+        t.Skip(ipNoprivTestˢ);
+    }
+
+    var origTestHookLookupIP = testHookLookupIP;
+    var origTestHookLookupIPʗ1 = origTestHookLookupIP;
+    defer([GoFunc("TestResolveIPAddr.func1")] () => {
+        testHookLookupIP = origTestHookLookupIPʗ1;
+    }, ref ᒐ);
+    testHookLookupIP = lookupLocalhost;
+
+    foreach (var (_, tt) in range(resolveIPAddrTests)) {
+        var (addr, err) = ResolveIPAddr(tt.network, tt.litAddrOrName);
+        if (!reflect.DeepEqual(addr.OrTypedNil(), tt.addr.OrTypedNil()) || !reflect.DeepEqual(err, tt.err)) {
+            t.Errorf("ResolveIPAddr(%q, %q) = %#v, %v, want %#v, %v", tt.network, tt.litAddrOrName, addr.OrTypedNil(), err, tt.addr.OrTypedNil(), tt.err);
+            continue;
         }
-
-        var origTestHookLookupIP = testHookLookupIP;
-        var origTestHookLookupIPʗ1 = origTestHookLookupIP;
-        defer(() => {
-            testHookLookupIP = origTestHookLookupIPʗ1;
-        }, ref ᒐ);
-        testHookLookupIP = lookupLocalhost;
-
-        foreach (var (_, tt) in range(resolveIPAddrTests)) {
-            var (addr, err) = ResolveIPAddr(tt.network, tt.litAddrOrName);
-            if (!reflect.DeepEqual(addr.OrTypedNil(), tt.addr.OrTypedNil()) || !reflect.DeepEqual(err, tt.err)) {
-                t.Errorf("ResolveIPAddr(%q, %q) = %#v, %v, want %#v, %v", tt.network, tt.litAddrOrName, addr.OrTypedNil(), err, tt.addr.OrTypedNil(), tt.err);
-                continue;
-            }
-            if (err == nil) {
-                var (addr2, errΔ1) = ResolveIPAddr(addr.Network(), addr.String());
-                if (!reflect.DeepEqual(addr2.OrTypedNil(), tt.addr.OrTypedNil()) || !AreEqual(errΔ1, tt.err)) {
-                    t.Errorf("(%q, %q): ResolveIPAddr(%q, %q) = %#v, %v, want %#v, %v", tt.network, tt.litAddrOrName, addr.Network(), addr.String(), addr2.OrTypedNil(), errΔ1, tt.addr.OrTypedNil(), tt.err);
-                }
+        if (err == nil) {
+            var (addr2, errΔ1) = ResolveIPAddr(addr.Network(), addr.String());
+            if (!reflect.DeepEqual(addr2.OrTypedNil(), tt.addr.OrTypedNil()) || !AreEqual(errΔ1, tt.err)) {
+                t.Errorf("(%q, %q): ResolveIPAddr(%q, %q) = %#v, %v, want %#v, %v", tt.network, tt.litAddrOrName, addr.Network(), addr.String(), addr2.OrTypedNil(), errΔ1, tt.addr.OrTypedNil(), tt.err);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct ipConnLocalNameTestsᴛ1 /*dyn*/ {
     internal @string net;
@@ -106,62 +101,52 @@ internal static void initᴛipConnLocalNameTests() { ipConnLocalNameTests = slic
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object shouldNotFailˢ = (@string)"should not fail"u8;
 
-public static void TestIPConnLocalName(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        foreach (var (_, tt) in range(ipConnLocalNameTests)) {
-            if (!testableNetwork(tt.net)) {
-                t.Logf("skipping %s test", tt.net);
-                continue;
-            }
-            var (c, err) = ListenIP(tt.net, tt.laddr);
-            if (testenv.SyscallIsNotSupported(err)) {
-                // May be inside a container that disallows creating a socket.
-                t.Logf("skipping %s test: %v", tt.net, err);
-                continue;
-            } else if (err != nil) {
-                t.Fatal(err);
-            }
-            var cʗ1 = c;
-            defer(() => cʗ1.of(global::go.net_package.IPConn.Ꮡconn).Close(), ref ᒐ);
-            var la = c.of(global::go.net_package.IPConn.Ꮡconn).LocalAddr(); if (la == nil) {
-                t.Fatal(shouldNotFailˢ);
-            }
+public static void TestIPConnLocalName(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    foreach (var (_, tt) in range(ipConnLocalNameTests)) {
+        if (!testableNetwork(tt.net)) {
+            t.Logf("skipping %s test", tt.net);
+            continue;
         }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string ipTcpˢ => ref ipTcpˢᵇ;
-private static readonly @string ipTcpˢᵇ = "ip:tcp"u8;
-
-public static void TestIPConnRemoteName(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string network = ipTcpˢ;
-        if (!testableNetwork(network)) {
-            t.Skipf("skipping %s test", network);
-        }
-
-        var raddr = Ꮡ(new IPAddr(IP: IPv4(127, 0, 0, 1).To4()));
-        var (c, err) = DialIP(network, Ꮡ(new IPAddr(IP: IPv4(127, 0, 0, 1))), raddr);
+        var (c, err) = ListenIP(tt.net, tt.laddr);
         if (testenv.SyscallIsNotSupported(err)) {
             // May be inside a container that disallows creating a socket.
-            t.Skipf("skipping %s test: %v", network, err);
+            t.Logf("skipping %s test: %v", tt.net, err);
+            continue;
         } else if (err != nil) {
             t.Fatal(err);
         }
         var cʗ1 = c;
         defer(() => cʗ1.of(global::go.net_package.IPConn.Ꮡconn).Close(), ref ᒐ);
-        if (!reflect.DeepEqual(raddr.OrTypedNil(), c.of(global::go.net_package.IPConn.Ꮡconn).RemoteAddr())) {
-            t.Fatalf("got %#v; want %#v", c.of(global::go.net_package.IPConn.Ꮡconn).RemoteAddr(), raddr.OrTypedNil());
+        var la = c.of(global::go.net_package.IPConn.Ꮡconn).LocalAddr(); if (la == nil) {
+            t.Fatal(shouldNotFailˢ);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+internal static ref readonly @string ipTcpˢ => ref ipTcpˢᵇ;
+private static readonly @string ipTcpˢᵇ = "ip:tcp"u8;
+
+public static void TestIPConnRemoteName(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string network = ipTcpˢ;
+    if (!testableNetwork(network)) {
+        t.Skipf("skipping %s test", network);
+    }
+
+    var raddr = Ꮡ(new IPAddr(IP: IPv4(127, 0, 0, 1).To4()));
+    var (c, err) = DialIP(network, Ꮡ(new IPAddr(IP: IPv4(127, 0, 0, 1))), raddr);
+    if (testenv.SyscallIsNotSupported(err)) {
+        // May be inside a container that disallows creating a socket.
+        t.Skipf("skipping %s test: %v", network, err);
+    } else if (err != nil) {
+        t.Fatal(err);
+    }
+    var cʗ1 = c;
+    defer(() => cʗ1.of(global::go.net_package.IPConn.Ꮡconn).Close(), ref ᒐ);
+    if (!reflect.DeepEqual(raddr.OrTypedNil(), c.of(global::go.net_package.IPConn.Ꮡconn).RemoteAddr())) {
+        t.Fatalf("got %#v; want %#v", c.of(global::go.net_package.IPConn.Ꮡconn).RemoteAddr(), raddr.OrTypedNil());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestDialListenIPArgs_test /*dyn*/ {
     internal /*[2]*/ slice<array<@string>> argLists;
@@ -179,18 +164,18 @@ public static void TestDialListenIPArgs(ж<testing.T> t) {
     var tests = slice<TestDialListenIPArgs_test>([
         new(
             argLists: GoReflect.WithElemDims(new array<@string>[]{
-                new @string[]{"ip", "127.0.0.1"}.array(),
-                new @string[]{"ip:", "127.0.0.1"}.array(),
-                new @string[]{"ip::", "127.0.0.1"}.array(),
-                new @string[]{"ip", "::1"}.array(),
-                new @string[]{"ip:", "::1"}.array(),
-                new @string[]{"ip::", "::1"}.array(),
-                new @string[]{"ip4", "127.0.0.1"}.array(),
-                new @string[]{"ip4:", "127.0.0.1"}.array(),
-                new @string[]{"ip4::", "127.0.0.1"}.array(),
-                new @string[]{"ip6", "::1"}.array(),
-                new @string[]{"ip6:", "::1"}.array(),
-                new @string[]{"ip6::", "::1"}.array()
+                array<@string>(["ip", "127.0.0.1"]),
+                array<@string>(["ip:", "127.0.0.1"]),
+                array<@string>(["ip::", "127.0.0.1"]),
+                array<@string>(["ip", "::1"]),
+                array<@string>(["ip:", "::1"]),
+                array<@string>(["ip::", "::1"]),
+                array<@string>(["ip4", "127.0.0.1"]),
+                array<@string>(["ip4:", "127.0.0.1"]),
+                array<@string>(["ip4::", "127.0.0.1"]),
+                array<@string>(["ip6", "::1"]),
+                array<@string>(["ip6:", "::1"]),
+                array<@string>(["ip6::", "::1"])
             }.slice(), 2),
             shouldFail: true
         )
@@ -198,8 +183,8 @@ public static void TestDialListenIPArgs(ж<testing.T> t) {
     if (testableNetwork("ip")) {
         var priv = new TestDialListenIPArgs_test(shouldFail: false);
         foreach (var (_, vᴛ1) in range(slice<TestDialListenIPArgs_type>([
-            new("ip4:47", "127.0.0.1", new @string[]{"ip4:47", "127.0.0.1"}.array()),
-            new("ip6:47", "::1", new @string[]{"ip6:47", "::1"}.array())
+            new("ip4:47", "127.0.0.1", array<@string>(["ip4:47", "127.0.0.1"])),
+            new("ip6:47", "::1", array<@string>(["ip6:47", "::1"]))
         ]))) {
             var tt = vᴛ1.ΔClone();
 

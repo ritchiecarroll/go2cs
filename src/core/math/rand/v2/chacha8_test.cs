@@ -201,7 +201,7 @@ public static void TestChaCha8MarshalRead(ж<testing.T> t) {
 public static void BenchmarkChaCha8(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    var p = NewChaCha8(new byte[]{1, 2, 3, 4, 5}.array(32));
+    var p = NewChaCha8(array<byte>(32, [1, 2, 3, 4, 5]));
     uint64 t = default;
     for (nint n = b.N; n > 0; n--) {
         t += p.Uint64();
@@ -212,7 +212,7 @@ public static void BenchmarkChaCha8(ж<testing.B> Ꮡb) {
 public static void BenchmarkChaCha8Read(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    var p = NewChaCha8(new byte[]{1, 2, 3, 4, 5}.array(32));
+    var p = NewChaCha8(array<byte>(32, [1, 2, 3, 4, 5]));
     var buf = new slice<byte>(32);
     b.SetBytes(32);
     uint8 t = default;
@@ -229,7 +229,6 @@ internal static array<byte> chacha8seed = new array<byte>(slice<byte>("ABCDEFGHI
 
 internal static nint chacha8outlen = 2976;
 internal static slice<byte> chacha8hash = hex.DecodeString("bfec3d418b829afe5df2d8887d1508348409c293b73758d7efd841dd995fe021").Item1;
-internal static error _ᴛ1ʗ;
 
 internal static slice<uint64> chacha8output = [
     0xb773b6063d4616a5UL, 0x1160af22a66abc3cUL, 0x8c2599d9418d287cUL, 0x7ee07e037edc5cd6UL,

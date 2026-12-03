@@ -8,6 +8,9 @@ global using static global::go.net.http.httputil_package;
 global using static global::go.net.http.httputil_internal_test_package;
 
 // <ImportedTypeAliases>
+using bufio = go.bufio_package;
+using http = go.net.http_package;
+using net = go.net_package;
 // </ImportedTypeAliases>
 
 using go;

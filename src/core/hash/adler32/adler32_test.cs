@@ -15,7 +15,7 @@ using static go.hash.adler32_package;
 partial class adler32_internal_test_package {
 
 public static void TestHashInterface(ж<testing.T> t) {
-    testhash.TestHash(t, () => new adler32_internal_test_package.hash_Hash32ᴠHash(New()));
+    testhash.TestHash(t, [GoFunc("TestHashInterface.func1")] () => new adler32_internal_test_package.hash_Hash32ᴠHash(New()));
 }
 
 partial struct goldenᴛ1 /*dyn*/ {

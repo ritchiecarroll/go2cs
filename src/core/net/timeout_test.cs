@@ -25,7 +25,7 @@ partial class net_internal_test_package {
     // Without this, systems with a very large timer granularity — such as
     // Windows — may be able to accept connections without measurably exceeding
     // even an implausibly short deadline.
-    testHookStepTime = () => {
+    testHookStepTime = [GoFunc("init.2.func1")] () => {
         var now = time.Now();
         while (time.Since(now) == 0) {
             time.Sleep(1 * time.Nanosecond);
@@ -50,148 +50,140 @@ internal static slice<dialTimeoutTestsᴛ1> dialTimeoutTests = [
     new(1 * time.Millisecond, (time.Duration)(5000000000L)) // timeout over deadline
 ];
 
-public static void TestDialTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
+public static void TestDialTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
 
-        t.Parallel();
+    t.Parallel();
 
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => {
-            var err = lnʗ1.Close(); if (err != nil) {
-                t.Error(err);
-            }
-        }, ref ᒐ);
-
-        foreach (var (_, vᴛ1) in range(dialTimeoutTests)) {
-            ref var tt = ref heap(new dialTimeoutTestsᴛ1(), out var Ꮡtt);
-            tt = vᴛ1;
-
-            var lnʗ2 = ln;
-            var ttʗ1 = tt;
-            t.Run(fmt.Sprintf("%v/%v"u8, tt.initialTimeout, tt.initialDelta), (ж<testing.T> tΔ1) => {
-                // We don't run these subtests in parallel because we don't know how big
-                // the kernel's accept queue is, and we don't want to accidentally saturate
-                // it with concurrent calls. (That could cause the Dial to fail with
-                // ECONNREFUSED or ECONNRESET instead of a timeout error.)
-                ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(Timeout: ttʗ1.initialTimeout), out var Ꮡd);
-                var delta = ttʗ1.initialDelta;
-
-                time.Time beforeDial = default;
-                time.Time afterDial = default;
-                error err = default;
-                for (;;) {
-                    if (delta != 0) {
-                        d.Deadline = time.Now().Add(delta);
-                    }
-
-                    beforeDial = time.Now();
-
-                    global::go.net_package.Conn c = default;
-                    (c, err) = Ꮡd.Dial(lnʗ2.Addr().Network(), lnʗ2.Addr().String());
-                    afterDial = time.Now();
-
-                    if (err != nil) {
-                        break;
-                    }
-
-                    // Even though we're not calling Accept on the Listener, the kernel may
-                    // spuriously accept connections on its behalf. If that happens, we will
-                    // close the connection (to try to get it out of the kernel's accept
-                    // queue) and try a shorter timeout.
-                    //
-                    // We assume that we will reach a point where the call actually does
-                    // time out, although in theory (since this socket is on a loopback
-                    // address) a sufficiently clever kernel could notice that no Accept
-                    // call is pending and bypass both the queue and the timeout to return
-                    // another error immediately.
-                    tΔ1.Logf("closing spurious connection from Dial");
-                    c.Close();
-
-                    if (delta <= 1 && d.Timeout <= 1) {
-                        tΔ1.Fatalf("can't reduce Timeout or Deadline");
-                    }
-                    if (delta > 1) {
-                        delta /= 2;
-                        tΔ1.Logf("reducing Deadline delta to %v", delta);
-                    }
-                    if (d.Timeout > 1) {
-                        d.Timeout /= 2;
-                        tΔ1.Logf("reducing Timeout to %v", d.Timeout);
-                    }
-                }
-
-                if (d.Deadline.IsZero() || afterDial.Before(d.Deadline)) {
-                    var delay = afterDial.Sub(beforeDial);
-                    if (delay < d.Timeout) {
-                        tΔ1.Errorf("Dial returned after %v; want ≥%v", delay, d.Timeout);
-                    }
-                }
-
-                var perr = parseDialError(err); if (perr != nil) {
-                    tΔ1.Errorf("unexpected error from Dial: %v", perr);
-                }
-                var (nerr, ok) = err._<Error>(ᐧ); if (!ok || !nerr.Timeout()) {
-                    tΔ1.Errorf("Dial: %v, want timeout", err);
-                }
-            });
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer([GoFunc("TestDialTimeout.func1")] () => {
+        var err = lnʗ1.Close(); if (err != nil) {
+            t.Error(err);
         }
+    }, ref ᒐ);
+
+    foreach (var (_, vᴛ1) in range(dialTimeoutTests)) {
+        ref var tt = ref heap(new dialTimeoutTestsᴛ1(), out var Ꮡtt);
+        tt = vᴛ1;
+
+        var evalᴛ1 = fmt.Sprintf("%v/%v"u8, tt.initialTimeout, tt.initialDelta);
+        var lnʗ2 = ln;
+        var ttʗ1 = tt;
+        t.Run(evalᴛ1, [GoFunc("TestDialTimeout.func2")] (ж<testing.T> tΔ1) => {
+            // We don't run these subtests in parallel because we don't know how big
+            // the kernel's accept queue is, and we don't want to accidentally saturate
+            // it with concurrent calls. (That could cause the Dial to fail with
+            // ECONNREFUSED or ECONNRESET instead of a timeout error.)
+            ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(Timeout: ttʗ1.initialTimeout), out var Ꮡd);
+            var delta = ttʗ1.initialDelta;
+
+            time.Time beforeDial = default;
+            time.Time afterDial = default;
+            error err = default;
+            for (;;) {
+                if (delta != 0) {
+                    d.Deadline = time.Now().Add(delta);
+                }
+
+                beforeDial = time.Now();
+
+                global::go.net_package.Conn c = default;
+                (c, err) = Ꮡd.Dial(lnʗ2.Addr().Network(), lnʗ2.Addr().String());
+                afterDial = time.Now();
+
+                if (err != nil) {
+                    break;
+                }
+
+                // Even though we're not calling Accept on the Listener, the kernel may
+                // spuriously accept connections on its behalf. If that happens, we will
+                // close the connection (to try to get it out of the kernel's accept
+                // queue) and try a shorter timeout.
+                //
+                // We assume that we will reach a point where the call actually does
+                // time out, although in theory (since this socket is on a loopback
+                // address) a sufficiently clever kernel could notice that no Accept
+                // call is pending and bypass both the queue and the timeout to return
+                // another error immediately.
+                tΔ1.Logf("closing spurious connection from Dial");
+                c.Close();
+
+                if (delta <= 1 && d.Timeout <= 1) {
+                    tΔ1.Fatalf("can't reduce Timeout or Deadline");
+                }
+                if (delta > 1) {
+                    delta /= 2;
+                    tΔ1.Logf("reducing Deadline delta to %v", delta);
+                }
+                if (d.Timeout > 1) {
+                    d.Timeout /= 2;
+                    tΔ1.Logf("reducing Timeout to %v", d.Timeout);
+                }
+            }
+
+            if (d.Deadline.IsZero() || afterDial.Before(d.Deadline)) {
+                var delay = afterDial.Sub(beforeDial);
+                if (delay < d.Timeout) {
+                    tΔ1.Errorf("Dial returned after %v; want ≥%v", delay, d.Timeout);
+                }
+            }
+
+            var perr = parseDialError(err); if (perr != nil) {
+                tΔ1.Errorf("unexpected error from Dial: %v", perr);
+            }
+            var (nerr, ok) = err._<Error>(ᐧ); if (!ok || !nerr.Timeout()) {
+                tΔ1.Errorf("Dial: %v, want timeout", err);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestDialTimeoutMaxDuration_type /*dyn*/ {
     internal time.Duration timeout;
     internal time.Duration delta; // for deadline
 }
 
-public static void TestDialTimeoutMaxDuration(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => {
-            var err = lnʗ1.Close(); if (err != nil) {
-                t.Error(err);
-            }
-        }, ref ᒐ);
-
-        foreach (var (_, vᴛ1) in range(slice<TestDialTimeoutMaxDuration_type>([
-            // Large timeouts that will overflow an int64 unix nanos.
-            new((time.Duration)(9223372036854775807L), 0),
-            new(0, (time.Duration)(9223372036854775807L))
-        ]))) {
-            ref var tt = ref heap(new TestDialTimeoutMaxDuration_type(), out var Ꮡtt);
-            tt = vᴛ1;
-
-            var lnʗ2 = ln;
-            var ttʗ1 = tt;
-            t.Run(fmt.Sprintf("timeout=%s/delta=%s"u8, tt.timeout, tt.delta), (ж<testing.T> tΔ1) => {
-                ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(Timeout: ttʗ1.timeout), out var Ꮡd);
-                if (ttʗ1.delta != 0) {
-                    d.Deadline = time.Now().Add(ttʗ1.delta);
-                }
-                var (c, err) = Ꮡd.Dial(lnʗ2.Addr().Network(), lnʗ2.Addr().String());
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-                var errΔ1 = c.Close(); if (errΔ1 != nil) {
-                    tΔ1.Error(errΔ1);
-                }
-            });
+public static void TestDialTimeoutMaxDuration(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer([GoFunc("TestDialTimeoutMaxDuration.func1")] () => {
+        var err = lnʗ1.Close(); if (err != nil) {
+            t.Error(err);
         }
+    }, ref ᒐ);
+
+    foreach (var (_, vᴛ1) in range(slice<TestDialTimeoutMaxDuration_type>([
+        // Large timeouts that will overflow an int64 unix nanos.
+        new((time.Duration)(9223372036854775807L), 0),
+        new(0, (time.Duration)(9223372036854775807L))
+    ]))) {
+        ref var tt = ref heap(new TestDialTimeoutMaxDuration_type(), out var Ꮡtt);
+        tt = vᴛ1;
+
+        var evalᴛ1 = fmt.Sprintf("timeout=%s/delta=%s"u8, tt.timeout, tt.delta);
+        var lnʗ2 = ln;
+        var ttʗ1 = tt;
+        t.Run(evalᴛ1, [GoFunc("TestDialTimeoutMaxDuration.func2")] (ж<testing.T> tΔ1) => {
+            ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(Timeout: ttʗ1.timeout), out var Ꮡd);
+            if (ttʗ1.delta != 0) {
+                d.Deadline = time.Now().Add(ttʗ1.delta);
+            }
+            var (c, err) = Ꮡd.Dial(lnʗ2.Addr().Network(), lnʗ2.Addr().String());
+            if (err != nil) {
+                tΔ1.Fatal(err);
+            }
+            var errΔ1 = c.Close(); if (errΔ1 != nil) {
+                tΔ1.Error(errΔ1);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object wantedDeadlineExceededˢ = (@string)"wanted deadline exceeded"u8;
@@ -212,184 +204,167 @@ public static void TestAcceptTimeout(ж<testing.T> t) {
     ]);
 
     foreach (var (_, timeout) in range(timeouts)) {
-        t.Run(fmt.Sprintf("%v"u8, timeout), [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                tΔ1.Parallel();
+        t.Run(fmt.Sprintf("%v"u8, timeout), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAcceptTimeout.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            tΔ1.Parallel();
 
-                var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), tcpˢ);
-                var lnʗ1 = ln;
-                defer(() => lnʗ1.Close(), ref ᒐ);
+            var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), tcpˢ);
+            var lnʗ1 = ln;
+            defer(() => lnʗ1.Close(), ref ᒐ);
 
-                if (timeout >= 0) {
-                    // Don't dial the listener at all, so that Accept will hang.
-                } else {
-                    // A deadline in the past should cause Accept to fail even if there are
-                    // incoming connections available. Try to make one available before the
-                    // call to Accept happens. (It's ok if the timing doesn't always work
-                    // out that way, though: the test should pass regardless.)
-                    var (ctx, cancel) = context.WithCancel(context.Background());
-                    var dialDone = new channel<EmptyStruct>(0);
+            if (timeout >= 0) {
+                // Don't dial the listener at all, so that Accept will hang.
+            } else {
+                // A deadline in the past should cause Accept to fail even if there are
+                // incoming connections available. Try to make one available before the
+                // call to Accept happens. (It's ok if the timing doesn't always work
+                // out that way, though: the test should pass regardless.)
+                var (ctx, cancel) = context.WithCancel(context.Background());
+                var dialDone = new channel<EmptyStruct>(0);
 
-                    // Ensure that our background Dial returns before we close the listener.
-                    // Otherwise, the listener's port could be reused immediately and we
-                    // might spuriously Dial some completely unrelated socket, causing some
-                    // other test to see an unexpected extra connection.
-                    var cancelʗ1 = cancel;
-                    var dialDoneʗ1 = dialDone;
-                    defer(() => {
-                        cancelʗ1();
-                        ᐸꟷ(dialDoneʗ1);
-                    }, ref ᒐ);
+                // Ensure that our background Dial returns before we close the listener.
+                // Otherwise, the listener's port could be reused immediately and we
+                // might spuriously Dial some completely unrelated socket, causing some
+                // other test to see an unexpected extra connection.
+                var cancelʗ1 = cancel;
+                var dialDoneʗ1 = dialDone;
+                defer([GoFunc("TestAcceptTimeout.func1.1")] () => {
+                    cancelʗ1();
+                    ᐸꟷ(dialDoneʗ1);
+                }, ref ᒐ);
 
-                    var ctxʗ1 = ctx;
-                    var dialDoneʗ2 = dialDone;
-                    var lnʗ2 = ln;
-                    goǃ(() => {
-                        GoFrame ᒐ = default;
-                        try {
-                            defer(ᴛ1 => close(ᴛ1), dialDoneʗ2, ref ᒐ);
-                            ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(), out var Ꮡd);
-                            var (cΔ1, errΔ1) = Ꮡd.DialContext(ctxʗ1, lnʗ2.Addr().Network(), lnʗ2.Addr().String());
-                            if (errΔ1 != nil) {
-                                // If the timing didn't work out, it is possible for this Dial
-                                // to return an error (depending on the kernel's buffering behavior).
-                                // In https://go.dev/issue/65240 we saw failures with ECONNREFUSED
-                                // and ECONNRESET.
-                                //
-                                // What this test really cares about is the behavior of Accept, not
-                                // Dial, so just log the error and ignore it.
-                                tΔ1.Logf("DialContext: %v", errΔ1);
-                                return;
-                            }
-                            tΔ1.Logf("Dialed %v -> %v", cΔ1.LocalAddr(), cΔ1.RemoteAddr());
-                            cΔ1.Close();
-                        }
-                        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                        finally { ᒐ.Run(); }
-                    });
+                var ctxʗ1 = ctx;
+                var dialDoneʗ2 = dialDone;
+                var lnʗ2 = ln;
+                goǃ([GoFunc("TestAcceptTimeout.func1.2")] () => { GoFrame ᒐ = default; try {
+                    defer(ᴛ1 => close(ᴛ1), dialDoneʗ2, ref ᒐ);
+                    ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(), out var Ꮡd);
+                    var (cΔ1, errΔ1) = Ꮡd.DialContext(ctxʗ1, lnʗ2.Addr().Network(), lnʗ2.Addr().String());
+                    if (errΔ1 != nil) {
+                        // If the timing didn't work out, it is possible for this Dial
+                        // to return an error (depending on the kernel's buffering behavior).
+                        // In https://go.dev/issue/65240 we saw failures with ECONNREFUSED
+                        // and ECONNRESET.
+                        //
+                        // What this test really cares about is the behavior of Accept, not
+                        // Dial, so just log the error and ignore it.
+                        tΔ1.Logf("DialContext: %v", errΔ1);
+                        return;
+                    }
+                    var evalᴛ1 = cΔ1.LocalAddr();
+                    var evalᴛ2 = cΔ1.RemoteAddr();
+                    tΔ1.Logf("Dialed %v -> %v", evalᴛ1, evalᴛ2);
+                    cΔ1.Close();
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
-                    time.Sleep(10 * time.Millisecond);
-                }
-
-                var errΔ2 = ln._<ж<global::go.net_package.TCPListener>>().SetDeadline(time.Now().Add(timeout)); if (errΔ2 != nil) {
-                    tΔ1.Fatal(errΔ2);
-                }
-                tΔ1.Logf("ln.SetDeadline(time.Now().Add(%v))", timeout);
-
-                var (c, err) = ln.Accept();
-                if (err == nil) {
-                    c.Close();
-                }
-                tΔ1.Logf("ln.Accept: %v", err);
-
-                var perr = parseAcceptError(err); if (perr != nil) {
-                    tΔ1.Error(perr);
-                }
-                if (!isDeadlineExceeded(err)) {
-                    tΔ1.Error(wantedDeadlineExceededˢ);
-                }
+                time.Sleep(10 * time.Millisecond);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+
+            var errΔ2 = ln._<ж<global::go.net_package.TCPListener>>().SetDeadline(time.Now().Add(timeout)); if (errΔ2 != nil) {
+                tΔ1.Fatal(errΔ2);
+            }
+            tΔ1.Logf("ln.SetDeadline(time.Now().Add(%v))", timeout);
+
+            var (c, err) = ln.Accept();
+            if (err == nil) {
+                c.Close();
+            }
+            tΔ1.Logf("ln.Accept: %v", err);
+
+            var perr = parseAcceptError(err); if (perr != nil) {
+                tΔ1.Error(perr);
+            }
+            if (!isDeadlineExceeded(err)) {
+                tΔ1.Error(wantedDeadlineExceededˢ);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
-public static void TestAcceptTimeoutMustReturn(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestAcceptTimeoutMustReturn(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
 
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
 
-        var errΔ1 = ln._<ж<global::go.net_package.TCPListener>>().SetDeadline(noDeadline); if (errΔ1 != nil) {
+    var errΔ1 = ln._<ж<global::go.net_package.TCPListener>>().SetDeadline(noDeadline); if (errΔ1 != nil) {
+        t.Error(errΔ1);
+    }
+    var errΔ2 = ln._<ж<global::go.net_package.TCPListener>>().SetDeadline(time.Now().Add(10 * time.Millisecond)); if (errΔ2 != nil) {
+        t.Error(errΔ2);
+    }
+    var (c, err) = ln.Accept();
+    if (err == nil) {
+        c.Close();
+    }
+
+    var perr = parseAcceptError(err); if (perr != nil) {
+        t.Error(perr);
+    }
+    if (!isDeadlineExceeded(err)) {
+        t.Fatal(err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static partial void TestAcceptTimeoutMustNotReturn(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
+
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    var maxch = new channel<ж<time.Timer>>(0);
+    var ch = new channel<error>(0);
+    var chʗ1 = ch;
+    var lnʗ2 = ln;
+    var maxchʗ1 = maxch;
+    goǃ([GoFunc("TestAcceptTimeoutMustNotReturn.func1")] () => {
+        var errΔ1 = lnʗ2._<ж<global::go.net_package.TCPListener>>().SetDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ1 != nil) {
             t.Error(errΔ1);
         }
-        var errΔ2 = ln._<ж<global::go.net_package.TCPListener>>().SetDeadline(time.Now().Add(10 * time.Millisecond)); if (errΔ2 != nil) {
+        var errΔ2 = lnʗ2._<ж<global::go.net_package.TCPListener>>().SetDeadline(noDeadline); if (errΔ2 != nil) {
             t.Error(errΔ2);
         }
-        var (c, err) = ln.Accept();
-        if (err == nil) {
-            c.Close();
-        }
+        var evalᴛ1 = time.NewTimer(100 * time.Millisecond);
+        maxchʗ1.ᐸꟷ(evalᴛ1);
+        var (_, err) = lnʗ2.Accept();
+        chʗ1.ᐸꟷ(err);
+    });
 
+    var max = ᐸꟷ(maxch);
+    var maxʗ1 = max;
+    defer(() => maxʗ1.Stop(), ref ᒐ);
+
+    var chᴛ1 = ch;
+    var selᴛ16 = max.C;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ16, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var err): {
         var perr = parseAcceptError(err); if (perr != nil) {
             t.Error(perr);
         }
-        if (!isDeadlineExceeded(err)) {
-            t.Fatal(err);
-        }
+        t.Fatalf("expected Accept to not return, but it returned with %v", err);
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static partial void TestAcceptTimeoutMustNotReturn(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
-
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-
-        var maxch = new channel<ж<time.Timer>>(0);
-        var ch = new channel<error>(0);
-        var chʗ1 = ch;
-        var lnʗ2 = ln;
-        var maxchʗ1 = maxch;
-        goǃ(() => {
-            var errΔ1 = lnʗ2._<ж<global::go.net_package.TCPListener>>().SetDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ1 != nil) {
-                t.Error(errΔ1);
-            }
-            var errΔ2 = lnʗ2._<ж<global::go.net_package.TCPListener>>().SetDeadline(noDeadline); if (errΔ2 != nil) {
-                t.Error(errΔ2);
-            }
-            maxchʗ1.ᐸꟷ(time.NewTimer(100 * time.Millisecond));
-            var (_, err) = lnʗ2.Accept();
-            chʗ1.ᐸꟷ(err);
-        });
-
-        var max = ᐸꟷ(maxch);
-        var maxʗ1 = max;
-        defer(() => maxʗ1.Stop(), ref ᒐ);
-
-        var chᴛ1 = ch;
-        var selᴛ16 = max.C;
-        switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ16, ꓸꓸꓸ))) {
-        case 0 when chᴛ1.ꟷᐳ(out var err): {
-            var perr = parseAcceptError(err); if (perr != nil) {
-                t.Error(perr);
-            }
-            t.Fatalf("expected Accept to not return, but it returned with %v", err);
-            break;
-        }
-        case 1 when selᴛ16.ꟷᐳ(out _): {
-            ln.Close();
-            ᐸꟷ(ch); // wait for tester goroutine to stop
-            break;
-        }}
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    case 1 when selᴛ16.ꟷᐳ(out _): {
+        ln.Close();
+        ᐸꟷ(ch); // wait for tester goroutine to stop
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct readTimeoutTestsᴛ1 /*dyn*/ {
     internal time.Duration timeout;
@@ -398,303 +373,233 @@ partial struct readTimeoutTestsᴛ1 /*dyn*/ {
 internal static slice<readTimeoutTestsᴛ1> readTimeoutTests = [
     // Tests that read deadlines work, even if there's data ready
     // to be read.
-    new((time.Duration)(-5000000000L), new error[]{Δos.ErrDeadlineExceeded, Δos.ErrDeadlineExceeded}.array()),
+    new((time.Duration)(-5000000000L), array<error>([Δos.ErrDeadlineExceeded, Δos.ErrDeadlineExceeded])),
 
-    new(50 * time.Millisecond, new error[]{default, Δos.ErrDeadlineExceeded}.array())
+    new(50 * time.Millisecond, array<error>([default, Δos.ErrDeadlineExceeded]))
 ];
 
 // There is a very similar copy of this in os/timeout_test.go.
-public static void TestReadTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var handler = (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => {
-            GoFrame ᒐ = default;
-            try {
-                var (cΔ1, errΔ1) = ln.Accept();
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                    return;
-                }
-                cΔ1.Write(slice<byte>("READ TIMEOUT TEST"u8));
-                var cʗ1 = cΔ1;
-                defer(() => cʗ1.Close(), ref ᒐ);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        };
-        var ls = newLocalServer(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lsʗ1 = ls;
-        defer(() => lsʗ1.teardown(), ref ᒐ);
-        var errΔ2 = ls.buildup(handler); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
+public static void TestReadTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var handler = [GoFunc("TestReadTimeout.func1")] (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => { GoFrame ᒐ = default; try {
+        var (cΔ1, errΔ1) = ln.Accept();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
         }
+        cΔ1.Write(slice<byte>("READ TIMEOUT TEST"u8));
+        var cʗ1 = cΔ1;
+        defer(() => cʗ1.Close(), ref ᒐ);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
+    var ls = newLocalServer(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lsʗ1 = ls;
+    defer(() => lsʗ1.teardown(), ref ᒐ);
+    var errΔ2 = ls.buildup(handler); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
 
-        var (c, err) = Dial(ls.Listener.Addr().Network(), ls.Listener.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
+    var (c, err) = Dial(ls.Listener.Addr().Network(), ls.Listener.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var cʗ2 = c;
+    defer(() => cʗ2.Close(), ref ᒐ);
+
+    foreach (var (i, vᴛ1) in range(readTimeoutTests)) {
+        var tt = vᴛ1.ΔClone();
+
+        var errΔ3 = c.SetReadDeadline(time.Now().Add(tt.timeout)); if (errΔ3 != nil) {
+            t.Fatalf("#%d: %v", i, errΔ3);
         }
-        var cʗ2 = c;
-        defer(() => cʗ2.Close(), ref ᒐ);
-
-        foreach (var (i, vᴛ1) in range(readTimeoutTests)) {
-            var tt = vᴛ1.ΔClone();
-
-            var errΔ3 = c.SetReadDeadline(time.Now().Add(tt.timeout)); if (errΔ3 != nil) {
-                t.Fatalf("#%d: %v", i, errΔ3);
-            }
-            array<byte> b = new(1);
-            foreach (var (j, xerr) in range(tt.xerrs.ΔRangeSnapshot())) {
-                for (;;) {
-                    var (n, errΔ4) = c.Read(b[..]);
-                    if (xerr != nil) {
-                        var perr = parseReadError(errΔ4); if (perr != nil) {
-                            t.Errorf("#%d/%d: %v", i, j, perr);
-                        }
-                        if (!isDeadlineExceeded(errΔ4)) {
-                            t.Fatalf("#%d/%d: %v", i, j, errΔ4);
-                        }
+        array<byte> b = new(1);
+        foreach (var (j, xerr) in range(tt.xerrs.ΔRangeSnapshot())) {
+            for (;;) {
+                var (n, errΔ4) = c.Read(b[..]);
+                if (xerr != nil) {
+                    var perr = parseReadError(errΔ4); if (perr != nil) {
+                        t.Errorf("#%d/%d: %v", i, j, perr);
                     }
-                    if (errΔ4 == nil) {
-                        time.Sleep(tt.timeout / 3);
-                        continue;
+                    if (!isDeadlineExceeded(errΔ4)) {
+                        t.Fatalf("#%d/%d: %v", i, j, errΔ4);
                     }
-                    if (n != 0) {
-                        t.Fatalf("#%d/%d: read %d; want 0", i, j, n);
-                    }
-                    break;
                 }
+                if (errΔ4 == nil) {
+                    time.Sleep(tt.timeout / 3);
+                    continue;
+                }
+                if (n != 0) {
+                    t.Fatalf("#%d/%d: read %d; want 0", i, j, n);
+                }
+                break;
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // There is a very similar copy of this in os/timeout_test.go.
-public static partial void TestReadTimeoutMustNotReturn(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static partial void TestReadTimeoutMustNotReturn(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
 
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
 
-        var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-
-        var maxch = new channel<ж<time.Timer>>(0);
-        var ch = new channel<error>(0);
-        var cʗ2 = c;
-        var chʗ1 = ch;
-        var maxchʗ1 = maxch;
-        goǃ(() => {
-            var errΔ1 = cʗ2.SetDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ1 != nil) {
-                t.Error(errΔ1);
-            }
-            var errΔ2 = cʗ2.SetWriteDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ2 != nil) {
-                t.Error(errΔ2);
-            }
-            var errΔ3 = cʗ2.SetReadDeadline(noDeadline); if (errΔ3 != nil) {
-                t.Error(errΔ3);
-            }
-            maxchʗ1.ᐸꟷ(time.NewTimer(100 * time.Millisecond));
-            ref var b = ref heap(new array<byte>(1), out var Ꮡb);
-            var (_, errΔ4) = cʗ2.Read(b[..]);
-            chʗ1.ᐸꟷ(errΔ4);
-        });
-
-        var max = ᐸꟷ(maxch);
-        var maxʗ1 = max;
-        defer(() => maxʗ1.Stop(), ref ᒐ);
-
-        var chᴛ1 = ch;
-        var selᴛ18 = max.C;
-        switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ18, ꓸꓸꓸ))) {
-        case 0 when chᴛ1.ꟷᐳ(out var errΔ5): {
-            {
-                var perr = parseReadError(errΔ5); if (perr != nil) {
-                    t.Error(perr);
-                }
-            }
-            t.Fatalf("expected Read to not return, but it returned with %v", errΔ5);
-            break;
-        }
-        case 1 when selᴛ18.ꟷᐳ(out _): {
-            c.Close();
-            var errΔ6 = ᐸꟷ(ch); // wait for tester goroutine to stop
-            {
-                var perr = parseReadError(errΔ6); if (perr != nil) {
-                    t.Error(perr);
-                }
-            }
-            var (nerr, ok) = errΔ6._<Error>(ᐧ); if (!ok || nerr.Timeout() || nerr.Temporary()) {
-                t.Fatal(errΔ6);
-            }
-            break;
-        }}
+    var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+
+    var maxch = new channel<ж<time.Timer>>(0);
+    var ch = new channel<error>(0);
+    var cʗ2 = c;
+    var chʗ1 = ch;
+    var maxchʗ1 = maxch;
+    goǃ([GoFunc("TestReadTimeoutMustNotReturn.func1")] () => {
+        var evalᴛ1 = time.Now();
+        var evalᴛ2 = evalᴛ1.Add((time.Duration)(-5000000000L));
+        var errΔ1 = cʗ2.SetDeadline(evalᴛ2); if (errΔ1 != nil) {
+            t.Error(errΔ1);
+        }
+        var evalᴛ3 = time.Now();
+        var evalᴛ4 = evalᴛ3.Add((time.Duration)(-5000000000L));
+        var errΔ2 = cʗ2.SetWriteDeadline(evalᴛ4); if (errΔ2 != nil) {
+            t.Error(errΔ2);
+        }
+        var errΔ3 = cʗ2.SetReadDeadline(noDeadline); if (errΔ3 != nil) {
+            t.Error(errΔ3);
+        }
+        var evalᴛ5 = time.NewTimer(100 * time.Millisecond);
+        maxchʗ1.ᐸꟷ(evalᴛ5);
+        ref var b = ref heap(new array<byte>(1), out var Ꮡb);
+        var (_, errΔ4) = cʗ2.Read(b[..]);
+        chʗ1.ᐸꟷ(errΔ4);
+    });
+
+    var max = ᐸꟷ(maxch);
+    var maxʗ1 = max;
+    defer(() => maxʗ1.Stop(), ref ᒐ);
+
+    var chᴛ1 = ch;
+    var selᴛ18 = max.C;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ18, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var errΔ5): {
+        {
+            var perr = parseReadError(errΔ5); if (perr != nil) {
+                t.Error(perr);
+            }
+        }
+        t.Fatalf("expected Read to not return, but it returned with %v", errΔ5);
+        break;
+    }
+    case 1 when selᴛ18.ꟷᐳ(out _): {
+        c.Close();
+        var errΔ6 = ᐸꟷ(ch); // wait for tester goroutine to stop
+        {
+            var perr = parseReadError(errΔ6); if (perr != nil) {
+                t.Error(perr);
+            }
+        }
+        var (nerr, ok) = errΔ6._<Error>(ᐧ); if (!ok || nerr.Timeout() || nerr.Temporary()) {
+            t.Fatal(errΔ6);
+        }
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<readTimeoutTestsᴛ1> readFromTimeoutTests = [
     // Tests that read deadlines work, even if there's data ready
     // to be read.
-    new((time.Duration)(-5000000000L), new error[]{Δos.ErrDeadlineExceeded, Δos.ErrDeadlineExceeded}.array()),
+    new((time.Duration)(-5000000000L), array<error>([Δos.ErrDeadlineExceeded, Δos.ErrDeadlineExceeded])),
 
-    new(50 * time.Millisecond, new error[]{default, Δos.ErrDeadlineExceeded}.array())
+    new(50 * time.Millisecond, array<error>([default, Δos.ErrDeadlineExceeded]))
 ];
 
-public static void TestReadFromTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ch = new channel<global::go.net_package.Addr>(0);
-        defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
-        var chʗ1 = ch;
-        var handler = (ж<localPacketServer> lsΔ1, global::go.net_package.PacketConn cΔ1) => {
-            var (dst, ok) = ᐸꟷ(chʗ1, ꟷ); if (ok) {
-                cΔ1.WriteTo(slice<byte>("READFROM TIMEOUT TEST"u8), dst);
-            }
-        };
-        var ls = newLocalPacketServer(new net_test_package.testing_TжTB(t), udpˢ);
-        var lsʗ1 = ls;
-        defer(() => lsʗ1.teardown(), ref ᒐ);
-        var errΔ1 = ls.buildup(handler); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
+public static void TestReadFromTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ch = new channel<global::go.net_package.Addr>(0);
+    defer(ᴛ1 => close(ᴛ1), ch, ref ᒐ);
+    var chʗ1 = ch;
+    var handler = [GoFunc("TestReadFromTimeout.func1")] (ж<localPacketServer> lsΔ1, global::go.net_package.PacketConn cΔ1) => {
+        var (dst, ok) = ᐸꟷ(chʗ1, ꟷ); if (ok) {
+            cΔ1.WriteTo(slice<byte>("READFROM TIMEOUT TEST"u8), dst);
         }
+    };
+    var ls = newLocalPacketServer(new net_test_package.testing_TжTB(t), udpˢ);
+    var lsʗ1 = ls;
+    defer(() => lsʗ1.teardown(), ref ᒐ);
+    var errΔ1 = ls.buildup(handler); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
 
-        var (host, _, err) = SplitHostPort(ls.PacketConn.LocalAddr().String());
-        if (err != nil) {
-            t.Fatal(err);
+    var (host, _, err) = SplitHostPort(ls.PacketConn.LocalAddr().String());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var c, err) = ListenPacket(ls.PacketConn.LocalAddr().Network(), JoinHostPort(host, "0"));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+    var evalᴛ1 = c.LocalAddr();
+    ch.ᐸꟷ(evalᴛ1);
+
+    foreach (var (i, vᴛ1) in range(readFromTimeoutTests)) {
+        var tt = vᴛ1.ΔClone();
+
+        var errΔ2 = c.SetReadDeadline(time.Now().Add(tt.timeout)); if (errΔ2 != nil) {
+            t.Fatalf("#%d: %v", i, errΔ2);
         }
-        (var c, err) = ListenPacket(ls.PacketConn.LocalAddr().Network(), JoinHostPort(host, "0"));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-        ch.ᐸꟷ(c.LocalAddr());
-
-        foreach (var (i, vᴛ1) in range(readFromTimeoutTests)) {
-            var tt = vᴛ1.ΔClone();
-
-            var errΔ2 = c.SetReadDeadline(time.Now().Add(tt.timeout)); if (errΔ2 != nil) {
-                t.Fatalf("#%d: %v", i, errΔ2);
-            }
-            array<byte> b = new(1);
-            foreach (var (j, xerr) in range(tt.xerrs.ΔRangeSnapshot())) {
-                for (;;) {
-                    var (n, _, errΔ3) = c.ReadFrom(b[..]);
-                    if (xerr != nil) {
-                        var perr = parseReadError(errΔ3); if (perr != nil) {
-                            t.Errorf("#%d/%d: %v", i, j, perr);
-                        }
-                        if (!isDeadlineExceeded(errΔ3)) {
-                            t.Fatalf("#%d/%d: %v", i, j, errΔ3);
-                        }
+        array<byte> b = new(1);
+        foreach (var (j, xerr) in range(tt.xerrs.ΔRangeSnapshot())) {
+            for (;;) {
+                var (n, _, errΔ3) = c.ReadFrom(b[..]);
+                if (xerr != nil) {
+                    var perr = parseReadError(errΔ3); if (perr != nil) {
+                        t.Errorf("#%d/%d: %v", i, j, perr);
                     }
-                    if (errΔ3 == nil) {
-                        time.Sleep(tt.timeout / 3);
-                        continue;
+                    if (!isDeadlineExceeded(errΔ3)) {
+                        t.Fatalf("#%d/%d: %v", i, j, errΔ3);
                     }
-                    var (nerr, ok) = errΔ3._<Error>(ᐧ); if (ok && nerr.Timeout() && n != 0) {
-                        t.Fatalf("#%d/%d: read %d; want 0", i, j, n);
-                    }
-                    break;
                 }
+                if (errΔ3 == nil) {
+                    time.Sleep(tt.timeout / 3);
+                    continue;
+                }
+                var (nerr, ok) = errΔ3._<Error>(ᐧ); if (ok && nerr.Timeout() && n != 0) {
+                    t.Fatalf("#%d/%d: read %d; want 0", i, j, n);
+                }
+                break;
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<readTimeoutTestsᴛ1> writeTimeoutTests = [
     // Tests that write deadlines work, even if there's buffer
     // space available to write.
-    new((time.Duration)(-5000000000L), new error[]{Δos.ErrDeadlineExceeded, Δos.ErrDeadlineExceeded}.array()),
+    new((time.Duration)(-5000000000L), array<error>([Δos.ErrDeadlineExceeded, Δos.ErrDeadlineExceeded])),
 
-    new(10 * time.Millisecond, new error[]{default, Δos.ErrDeadlineExceeded}.array())
+    new(10 * time.Millisecond, array<error>([default, Δos.ErrDeadlineExceeded]))
 ];
 
 // There is a very similar copy of this in os/timeout_test.go.
-public static void TestWriteTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestWriteTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
 
-        foreach (var (i, vᴛ1) in range(writeTimeoutTests)) {
-            var tt = vᴛ1.ΔClone();
-
-            var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            var cʗ1 = c;
-            defer(() => cʗ1.Close(), ref ᒐ);
-
-            var errΔ1 = c.SetWriteDeadline(time.Now().Add(tt.timeout)); if (errΔ1 != nil) {
-                t.Fatalf("#%d: %v", i, errΔ1);
-            }
-            foreach (var (j, xerr) in range(tt.xerrs.ΔRangeSnapshot())) {
-                for (;;) {
-                    var (n, errΔ2) = c.Write(slice<byte>("WRITE TIMEOUT TEST"u8));
-                    if (xerr != nil) {
-                        var perr = parseWriteError(errΔ2); if (perr != nil) {
-                            t.Errorf("#%d/%d: %v", i, j, perr);
-                        }
-                        if (!isDeadlineExceeded(errΔ2)) {
-                            t.Fatalf("#%d/%d: %v", i, j, errΔ2);
-                        }
-                    }
-                    if (errΔ2 == nil) {
-                        time.Sleep(tt.timeout / 3);
-                        continue;
-                    }
-                    if (n != 0) {
-                        t.Fatalf("#%d/%d: wrote %d; want 0", i, j, n);
-                    }
-                    break;
-                }
-            }
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-// There is a very similar copy of this in os/timeout_test.go.
-public static partial void TestWriteTimeoutMustNotReturn(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
-
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+    foreach (var (i, vᴛ1) in range(writeTimeoutTests)) {
+        var tt = vᴛ1.ΔClone();
 
         var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
         if (err != nil) {
@@ -703,143 +608,184 @@ public static partial void TestWriteTimeoutMustNotReturn(ж<testing.T> t) {
         var cʗ1 = c;
         defer(() => cʗ1.Close(), ref ᒐ);
 
-        var maxch = new channel<ж<time.Timer>>(0);
-        var ch = new channel<error>(0);
-        var cʗ2 = c;
-        var chʗ1 = ch;
-        var maxchʗ1 = maxch;
-        goǃ(() => {
-            var errΔ1 = cʗ2.SetDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ1 != nil) {
-                t.Error(errΔ1);
-            }
-            var errΔ2 = cʗ2.SetReadDeadline(time.Now().Add((time.Duration)(-5000000000L))); if (errΔ2 != nil) {
-                t.Error(errΔ2);
-            }
-            var errΔ3 = cʗ2.SetWriteDeadline(noDeadline); if (errΔ3 != nil) {
-                t.Error(errΔ3);
-            }
-            maxchʗ1.ᐸꟷ(time.NewTimer(100 * time.Millisecond));
-            ref var b = ref heap(new array<byte>(1024), out var Ꮡb);
+        var errΔ1 = c.SetWriteDeadline(time.Now().Add(tt.timeout)); if (errΔ1 != nil) {
+            t.Fatalf("#%d: %v", i, errΔ1);
+        }
+        foreach (var (j, xerr) in range(tt.xerrs.ΔRangeSnapshot())) {
             for (;;) {
-                var (_, errΔ4) = cʗ2.Write(b[..]); if (errΔ4 != nil) {
-                    chʗ1.ᐸꟷ(errΔ4);
-                    break;
-                }
-            }
-        });
-
-        var max = ᐸꟷ(maxch);
-        var maxʗ1 = max;
-        defer(() => maxʗ1.Stop(), ref ᒐ);
-
-        var chᴛ1 = ch;
-        var selᴛ20 = max.C;
-        switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ20, ꓸꓸꓸ))) {
-        case 0 when chᴛ1.ꟷᐳ(out var errΔ5): {
-            {
-                var perr = parseWriteError(errΔ5); if (perr != nil) {
-                    t.Error(perr);
-                }
-            }
-            t.Fatalf("expected Write to not return, but it returned with %v", errΔ5);
-            break;
-        }
-        case 1 when selᴛ20.ꟷᐳ(out _): {
-            c.Close();
-            var errΔ6 = ᐸꟷ(ch); // wait for tester goroutine to stop
-            {
-                var perr = parseWriteError(errΔ6); if (perr != nil) {
-                    t.Error(perr);
-                }
-            }
-            var (nerr, ok) = errΔ6._<Error>(ᐧ); if (!ok || nerr.Timeout() || nerr.Temporary()) {
-                t.Fatal(errΔ6);
-            }
-            break;
-        }}
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestWriteToTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-
-        var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(t), udpˢ);
-        var c1ʗ1 = c1;
-        defer(() => c1ʗ1.Close(), ref ᒐ);
-
-        var (host, _, err) = SplitHostPort(c1.LocalAddr().String());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        var timeouts = slice<time.Duration>([
-            (time.Duration)(-5000000000L),
-            10 * time.Millisecond
-        ]);
-
-        foreach (var (_, timeout) in range(timeouts)) {
-            var c1ʗ2 = c1;
-            t.Run(fmt.Sprint(timeout), (ж<testing.T> tΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    var (c2, errΔ1) = ListenPacket(c1ʗ2.LocalAddr().Network(), JoinHostPort(host, "0"));
-                    if (errΔ1 != nil) {
-                        tΔ1.Fatal(errΔ1);
+                var (n, errΔ2) = c.Write(slice<byte>("WRITE TIMEOUT TEST"u8));
+                if (xerr != nil) {
+                    var perr = parseWriteError(errΔ2); if (perr != nil) {
+                        t.Errorf("#%d/%d: %v", i, j, perr);
                     }
-                    var c2ʗ1 = c2;
-                    defer(() => c2ʗ1.Close(), ref ᒐ);
-
-                    var errΔ2 = c2.SetWriteDeadline(time.Now().Add(timeout)); if (errΔ2 != nil) {
-                        tΔ1.Fatalf("SetWriteDeadline: %v", errΔ2);
-                    }
-                    var backoff = 1 * time.Millisecond;
-                    nint nDeadlineExceeded = 0;
-                    for (nint j = 0; nDeadlineExceeded < 2; j++) {
-                        var (n, errΔ3) = c2.WriteTo(slice<byte>("WRITETO TIMEOUT TEST"u8), c1ʗ2.LocalAddr());
-                        tΔ1.Logf("#%d: WriteTo: %d, %v", j, n, errΔ3);
-                        if (errΔ3 == nil && timeout >= 0 && nDeadlineExceeded == 0) {
-                            // If the timeout is nonnegative, some number of WriteTo calls may
-                            // succeed before the timeout takes effect.
-                            tΔ1.Logf("WriteTo succeeded; sleeping %v", timeout / 3);
-                            time.Sleep(timeout / 3);
-                            continue;
-                        }
-                        if (isENOBUFS(errΔ3)) {
-                            tΔ1.Logf("WriteTo: %v", errΔ3);
-                            // We're looking for a deadline exceeded error, but if the kernel's
-                            // network buffers are saturated we may see ENOBUFS instead (see
-                            // https://go.dev/issue/49930). Give it some time to unsaturate.
-                            time.Sleep(backoff);
-                            backoff *= 2;
-                            continue;
-                        }
-                        var perr = parseWriteError(errΔ3); if (perr != nil) {
-                            tΔ1.Errorf("failed to parse error: %v", perr);
-                        }
-                        if (!isDeadlineExceeded(errΔ3)) {
-                            tΔ1.Errorf("error is not 'deadline exceeded'");
-                        }
-                        if (n != 0) {
-                            tΔ1.Errorf("unexpectedly wrote %d bytes", n);
-                        }
-                        if (!tΔ1.Failed()) {
-                            tΔ1.Logf("WriteTo timed out as expected");
-                        }
-                        nDeadlineExceeded++;
+                    if (!isDeadlineExceeded(errΔ2)) {
+                        t.Fatalf("#%d/%d: %v", i, j, errΔ2);
                     }
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+                if (errΔ2 == nil) {
+                    time.Sleep(tt.timeout / 3);
+                    continue;
+                }
+                if (n != 0) {
+                    t.Fatalf("#%d/%d: wrote %d; want 0", i, j, n);
+                }
+                break;
+            }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+// There is a very similar copy of this in os/timeout_test.go.
+public static partial void TestWriteTimeoutMustNotReturn(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
+
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+
+    var maxch = new channel<ж<time.Timer>>(0);
+    var ch = new channel<error>(0);
+    var cʗ2 = c;
+    var chʗ1 = ch;
+    var maxchʗ1 = maxch;
+    goǃ([GoFunc("TestWriteTimeoutMustNotReturn.func1")] () => {
+        var evalᴛ1 = time.Now();
+        var evalᴛ2 = evalᴛ1.Add((time.Duration)(-5000000000L));
+        var errΔ1 = cʗ2.SetDeadline(evalᴛ2); if (errΔ1 != nil) {
+            t.Error(errΔ1);
+        }
+        var evalᴛ3 = time.Now();
+        var evalᴛ4 = evalᴛ3.Add((time.Duration)(-5000000000L));
+        var errΔ2 = cʗ2.SetReadDeadline(evalᴛ4); if (errΔ2 != nil) {
+            t.Error(errΔ2);
+        }
+        var errΔ3 = cʗ2.SetWriteDeadline(noDeadline); if (errΔ3 != nil) {
+            t.Error(errΔ3);
+        }
+        var evalᴛ5 = time.NewTimer(100 * time.Millisecond);
+        maxchʗ1.ᐸꟷ(evalᴛ5);
+        ref var b = ref heap(new array<byte>(1024), out var Ꮡb);
+        for (;;) {
+            var (_, errΔ4) = cʗ2.Write(b[..]); if (errΔ4 != nil) {
+                chʗ1.ᐸꟷ(errΔ4);
+                break;
+            }
+        }
+    });
+
+    var max = ᐸꟷ(maxch);
+    var maxʗ1 = max;
+    defer(() => maxʗ1.Stop(), ref ᒐ);
+
+    var chᴛ1 = ch;
+    var selᴛ20 = max.C;
+    switch (select(ᐸꟷ(chᴛ1, ꓸꓸꓸ), ᐸꟷ(selᴛ20, ꓸꓸꓸ))) {
+    case 0 when chᴛ1.ꟷᐳ(out var errΔ5): {
+        {
+            var perr = parseWriteError(errΔ5); if (perr != nil) {
+                t.Error(perr);
+            }
+        }
+        t.Fatalf("expected Write to not return, but it returned with %v", errΔ5);
+        break;
+    }
+    case 1 when selᴛ20.ꟷᐳ(out _): {
+        c.Close();
+        var errΔ6 = ᐸꟷ(ch); // wait for tester goroutine to stop
+        {
+            var perr = parseWriteError(errΔ6); if (perr != nil) {
+                t.Error(perr);
+            }
+        }
+        var (nerr, ok) = errΔ6._<Error>(ᐧ); if (!ok || nerr.Timeout() || nerr.Temporary()) {
+            t.Fatal(errΔ6);
+        }
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestWriteToTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+
+    var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(t), udpˢ);
+    var c1ʗ1 = c1;
+    defer(() => c1ʗ1.Close(), ref ᒐ);
+
+    var (host, _, err) = SplitHostPort(c1.LocalAddr().String());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    var timeouts = slice<time.Duration>([
+        (time.Duration)(-5000000000L),
+        10 * time.Millisecond
+    ]);
+
+    foreach (var (_, timeout) in range(timeouts)) {
+        var c1ʗ2 = c1;
+        t.Run(fmt.Sprint(timeout), [GoFunc("TestWriteToTimeout.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var (c2, errΔ1) = ListenPacket(c1ʗ2.LocalAddr().Network(), JoinHostPort(host, "0"));
+            if (errΔ1 != nil) {
+                tΔ1.Fatal(errΔ1);
+            }
+            var c2ʗ1 = c2;
+            defer(() => c2ʗ1.Close(), ref ᒐ);
+
+            var errΔ2 = c2.SetWriteDeadline(time.Now().Add(timeout)); if (errΔ2 != nil) {
+                tΔ1.Fatalf("SetWriteDeadline: %v", errΔ2);
+            }
+            var backoff = 1 * time.Millisecond;
+            nint nDeadlineExceeded = 0;
+            for (nint j = 0; nDeadlineExceeded < 2; j++) {
+                var (n, errΔ3) = c2.WriteTo(slice<byte>("WRITETO TIMEOUT TEST"u8), c1ʗ2.LocalAddr());
+                tΔ1.Logf("#%d: WriteTo: %d, %v", j, n, errΔ3);
+                if (errΔ3 == nil && timeout >= 0 && nDeadlineExceeded == 0) {
+                    // If the timeout is nonnegative, some number of WriteTo calls may
+                    // succeed before the timeout takes effect.
+                    tΔ1.Logf("WriteTo succeeded; sleeping %v", timeout / 3);
+                    time.Sleep(timeout / 3);
+                    continue;
+                }
+                if (isENOBUFS(errΔ3)) {
+                    tΔ1.Logf("WriteTo: %v", errΔ3);
+                    // We're looking for a deadline exceeded error, but if the kernel's
+                    // network buffers are saturated we may see ENOBUFS instead (see
+                    // https://go.dev/issue/49930). Give it some time to unsaturate.
+                    time.Sleep(backoff);
+                    backoff *= 2;
+                    continue;
+                }
+                var perr = parseWriteError(errΔ3); if (perr != nil) {
+                    tΔ1.Errorf("failed to parse error: %v", perr);
+                }
+                if (!isDeadlineExceeded(errΔ3)) {
+                    tΔ1.Errorf("error is not 'deadline exceeded'");
+                }
+                if (n != 0) {
+                    tΔ1.Errorf("unexpectedly wrote %d bytes", n);
+                }
+                if (!tΔ1.Failed()) {
+                    tΔ1.Logf("WriteTo timed out as expected");
+                }
+                nDeadlineExceeded++;
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // minDynamicTimeout is the minimum timeout to attempt for
 // tests that automatically increase timeouts until success.
@@ -893,221 +839,206 @@ internal static (time.Duration next, bool ok) nextTimeout(time.Duration actual) 
 }
 
 // There is a very similar copy of this in os/timeout_test.go.
-public static void TestReadTimeoutFluctuation(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+public static void TestReadTimeoutFluctuation(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
 
-        var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-
-        var d = minDynamicTimeout;
-        var b = new slice<byte>(256);
-        for (;;) {
-            t.Logf("SetReadDeadline(+%v)", d);
-            var t0 = time.Now();
-            var deadline = t0.Add(d);
-            err = c.SetReadDeadline(deadline); if (err != nil) {
-                t.Fatalf("SetReadDeadline(%v): %v", deadline, err);
-            }
-            nint n = default;
-            (n, err) = c.Read(b);
-            var t1 = time.Now();
-
-            if (n != 0 || err == nil || !err._<Error>().Timeout()) {
-                t.Errorf("Read did not return (0, timeout): (%d, %v)", n, err);
-            }
-            var perr = parseReadError(err); if (perr != nil) {
-                t.Error(perr);
-            }
-            if (!isDeadlineExceeded(err)) {
-                t.Errorf("Read error is not DeadlineExceeded: %v", err);
-            }
-
-            var actual = t1.Sub(t0);
-            if (t1.Before(deadline)) {
-                t.Errorf("Read took %s; expected at least %s", actual, d);
-            }
-            if (t.Failed()) {
-                return;
-            }
-            var want = timeoutUpperBound(d); if (actual > want) {
-                var (next, ok) = nextTimeout(actual);
-                if (!ok) {
-                    t.Fatalf("Read took %s; expected at most %v", actual, want);
-                }
-                // Maybe this machine is too slow to reliably schedule goroutines within
-                // the requested duration. Increase the timeout and try again.
-                t.Logf("Read took %s (expected %s); trying with longer timeout", actual, d);
-                d = next;
-                continue;
-            }
-
-            break;
-        }
+    var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+
+    var d = minDynamicTimeout;
+    var b = new slice<byte>(256);
+    for (;;) {
+        t.Logf("SetReadDeadline(+%v)", d);
+        var t0 = time.Now();
+        var deadline = t0.Add(d);
+        err = c.SetReadDeadline(deadline); if (err != nil) {
+            t.Fatalf("SetReadDeadline(%v): %v", deadline, err);
+        }
+        nint n = default;
+        (n, err) = c.Read(b);
+        var t1 = time.Now();
+
+        if (n != 0 || err == nil || !err._<Error>().Timeout()) {
+            t.Errorf("Read did not return (0, timeout): (%d, %v)", n, err);
+        }
+        var perr = parseReadError(err); if (perr != nil) {
+            t.Error(perr);
+        }
+        if (!isDeadlineExceeded(err)) {
+            t.Errorf("Read error is not DeadlineExceeded: %v", err);
+        }
+
+        var actual = t1.Sub(t0);
+        if (t1.Before(deadline)) {
+            t.Errorf("Read took %s; expected at least %s", actual, d);
+        }
+        if (t.Failed()) {
+            return;
+        }
+        var want = timeoutUpperBound(d); if (actual > want) {
+            var (next, ok) = nextTimeout(actual);
+            if (!ok) {
+                t.Fatalf("Read took %s; expected at most %v", actual, want);
+            }
+            // Maybe this machine is too slow to reliably schedule goroutines within
+            // the requested duration. Increase the timeout and try again.
+            t.Logf("Read took %s (expected %s); trying with longer timeout", actual, d);
+            d = next;
+            continue;
+        }
+
+        break;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // There is a very similar copy of this in os/timeout_test.go.
-public static void TestReadFromTimeoutFluctuation(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(t), udpˢ);
-        var c1ʗ1 = c1;
-        defer(() => c1ʗ1.Close(), ref ᒐ);
+public static void TestReadFromTimeoutFluctuation(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var c1 = newLocalPacketListener(new net_test_package.testing_TжTB(t), udpˢ);
+    var c1ʗ1 = c1;
+    defer(() => c1ʗ1.Close(), ref ᒐ);
 
-        var (c2, err) = Dial(c1.LocalAddr().Network(), c1.LocalAddr().String());
-        if (err != nil) {
-            t.Fatal(err);
+    var (c2, err) = Dial(c1.LocalAddr().Network(), c1.LocalAddr().String());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var c2ʗ1 = c2;
+    defer(() => c2ʗ1.Close(), ref ᒐ);
+
+    var d = minDynamicTimeout;
+    var b = new slice<byte>(256);
+    for (;;) {
+        t.Logf("SetReadDeadline(+%v)", d);
+        var t0 = time.Now();
+        var deadline = t0.Add(d);
+        err = c2.SetReadDeadline(deadline); if (err != nil) {
+            t.Fatalf("SetReadDeadline(%v): %v", deadline, err);
         }
-        var c2ʗ1 = c2;
-        defer(() => c2ʗ1.Close(), ref ᒐ);
+        nint n = default;
+        (n, _, err) = c2._<PacketConn>().ReadFrom(b);
+        var t1 = time.Now();
 
-        var d = minDynamicTimeout;
-        var b = new slice<byte>(256);
+        if (n != 0 || err == nil || !err._<Error>().Timeout()) {
+            t.Errorf("ReadFrom did not return (0, timeout): (%d, %v)", n, err);
+        }
+        var perr = parseReadError(err); if (perr != nil) {
+            t.Error(perr);
+        }
+        if (!isDeadlineExceeded(err)) {
+            t.Errorf("ReadFrom error is not DeadlineExceeded: %v", err);
+        }
+
+        var actual = t1.Sub(t0);
+        if (t1.Before(deadline)) {
+            t.Errorf("ReadFrom took %s; expected at least %s", actual, d);
+        }
+        if (t.Failed()) {
+            return;
+        }
+        var want = timeoutUpperBound(d); if (actual > want) {
+            var (next, ok) = nextTimeout(actual);
+            if (!ok) {
+                t.Fatalf("ReadFrom took %s; expected at most %s", actual, want);
+            }
+            // Maybe this machine is too slow to reliably schedule goroutines within
+            // the requested duration. Increase the timeout and try again.
+            t.Logf("ReadFrom took %s (expected %s); trying with longer timeout", actual, d);
+            d = next;
+            continue;
+        }
+
+        break;
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestWriteTimeoutFluctuation(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
+
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+
+    var d = minDynamicTimeout;
+    for (;;) {
+        t.Logf("SetWriteDeadline(+%v)", d);
+        var t0 = time.Now();
+        var deadline = t0.Add(d);
+        var errΔ1 = c.SetWriteDeadline(deadline); if (errΔ1 != nil) {
+            t.Fatalf("SetWriteDeadline(%v): %v", deadline, errΔ1);
+        }
+        int64 n = default;
+        error errΔ2 = default;
         for (;;) {
-            t.Logf("SetReadDeadline(+%v)", d);
-            var t0 = time.Now();
-            var deadline = t0.Add(d);
-            err = c2.SetReadDeadline(deadline); if (err != nil) {
-                t.Fatalf("SetReadDeadline(%v): %v", deadline, err);
+            nint dn = default;
+            (dn, errΔ2) = c.Write(slice<byte>("TIMEOUT TRANSMITTER"u8));
+            n += (int64)dn;
+            if (errΔ2 != nil) {
+                break;
             }
-            nint n = default;
-            (n, _, err) = c2._<PacketConn>().ReadFrom(b);
-            var t1 = time.Now();
+        }
+        var t1 = time.Now();
+        // Inv: err != nil
+        if (!errΔ2._<Error>().Timeout()) {
+            t.Fatalf("Write did not return (any, timeout): (%d, %v)", n, errΔ2);
+        }
+        var perr = parseWriteError(errΔ2); if (perr != nil) {
+            t.Error(perr);
+        }
+        if (!isDeadlineExceeded(errΔ2)) {
+            t.Errorf("Write error is not DeadlineExceeded: %v", errΔ2);
+        }
 
-            if (n != 0 || err == nil || !err._<Error>().Timeout()) {
-                t.Errorf("ReadFrom did not return (0, timeout): (%d, %v)", n, err);
-            }
-            var perr = parseReadError(err); if (perr != nil) {
-                t.Error(perr);
-            }
-            if (!isDeadlineExceeded(err)) {
-                t.Errorf("ReadFrom error is not DeadlineExceeded: %v", err);
-            }
-
-            var actual = t1.Sub(t0);
-            if (t1.Before(deadline)) {
-                t.Errorf("ReadFrom took %s; expected at least %s", actual, d);
-            }
-            if (t.Failed()) {
-                return;
-            }
-            var want = timeoutUpperBound(d); if (actual > want) {
-                var (next, ok) = nextTimeout(actual);
-                if (!ok) {
-                    t.Fatalf("ReadFrom took %s; expected at most %s", actual, want);
+        var actual = t1.Sub(t0);
+        if (t1.Before(deadline)) {
+            t.Errorf("Write took %s; expected at least %s", actual, d);
+        }
+        if (t.Failed()) {
+            return;
+        }
+        var want = timeoutUpperBound(d); if (actual > want) {
+            if (n > 0) {
+                // SetWriteDeadline specifies a time “after which I/O operations fail
+                // instead of blocking”. However, the kernel's send buffer is not yet
+                // full, we may be able to write some arbitrary (but finite) number of
+                // bytes to it without blocking.
+                t.Logf("Wrote %d bytes into send buffer; retrying until buffer is full", n);
+                if (d <= maxDynamicTimeout / 2) {
+                    // We don't know how long the actual write loop would have taken if
+                    // the buffer were full, so just guess and double the duration so that
+                    // the next attempt can make twice as much progress toward filling it.
+                    d *= 2;
                 }
+            } else if (nextTimeout(actual) is var (next, ok) && !ok) {
+                t.Fatalf("Write took %s; expected at most %s", actual, want);
+            } else {
                 // Maybe this machine is too slow to reliably schedule goroutines within
                 // the requested duration. Increase the timeout and try again.
-                t.Logf("ReadFrom took %s (expected %s); trying with longer timeout", actual, d);
+                t.Logf("Write took %s (expected %s); trying with longer timeout", actual, d);
                 d = next;
-                continue;
             }
-
-            break;
+            continue;
         }
+
+        break;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestWriteTimeoutFluctuation(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
-
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-
-        var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
-
-        var d = minDynamicTimeout;
-        for (;;) {
-            t.Logf("SetWriteDeadline(+%v)", d);
-            var t0 = time.Now();
-            var deadline = t0.Add(d);
-            var errΔ1 = c.SetWriteDeadline(deadline); if (errΔ1 != nil) {
-                t.Fatalf("SetWriteDeadline(%v): %v", deadline, errΔ1);
-            }
-            int64 n = default;
-            error errΔ2 = default;
-            for (;;) {
-                nint dn = default;
-                (dn, errΔ2) = c.Write(slice<byte>("TIMEOUT TRANSMITTER"u8));
-                n += (int64)dn;
-                if (errΔ2 != nil) {
-                    break;
-                }
-            }
-            var t1 = time.Now();
-            // Inv: err != nil
-            if (!errΔ2._<Error>().Timeout()) {
-                t.Fatalf("Write did not return (any, timeout): (%d, %v)", n, errΔ2);
-            }
-            var perr = parseWriteError(errΔ2); if (perr != nil) {
-                t.Error(perr);
-            }
-            if (!isDeadlineExceeded(errΔ2)) {
-                t.Errorf("Write error is not DeadlineExceeded: %v", errΔ2);
-            }
-
-            var actual = t1.Sub(t0);
-            if (t1.Before(deadline)) {
-                t.Errorf("Write took %s; expected at least %s", actual, d);
-            }
-            if (t.Failed()) {
-                return;
-            }
-            var want = timeoutUpperBound(d); if (actual > want) {
-                if (n > 0) {
-                    // SetWriteDeadline specifies a time “after which I/O operations fail
-                    // instead of blocking”. However, the kernel's send buffer is not yet
-                    // full, we may be able to write some arbitrary (but finite) number of
-                    // bytes to it without blocking.
-                    t.Logf("Wrote %d bytes into send buffer; retrying until buffer is full", n);
-                    if (d <= maxDynamicTimeout / 2) {
-                        // We don't know how long the actual write loop would have taken if
-                        // the buffer were full, so just guess and double the duration so that
-                        // the next attempt can make twice as much progress toward filling it.
-                        d *= 2;
-                    }
-                } else if (nextTimeout(actual) is var (next, ok) && !ok) {
-                    t.Fatalf("Write took %s; expected at most %s", actual, want);
-                } else {
-                    // Maybe this machine is too slow to reliably schedule goroutines within
-                    // the requested duration. Increase the timeout and try again.
-                    t.Logf("Write took %s (expected %s); trying with longer timeout", actual, d);
-                    d = next;
-                }
-                continue;
-            }
-
-            break;
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // There is a very similar copy of this in os/timeout_test.go.
 public static void TestVariousDeadlines(ж<testing.T> t) {
@@ -1119,355 +1050,300 @@ public static void TestVariousDeadlines(ж<testing.T> t) {
 internal static readonly object skippingInShortModeˢ = (@string)"skipping in short mode"u8;
 
 // There is a very similar copy of this in os/timeout_test.go.
-public static void TestVariousDeadlines1Proc(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Cannot use t.Parallel - modifies global GOMAXPROCS.
-        if (testing.Short()) {
-            t.Skip(skippingInShortModeˢ);
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(1), ref ᒐ);
-        testVariousDeadlines(t);
+public static void TestVariousDeadlines1Proc(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Cannot use t.Parallel - modifies global GOMAXPROCS.
+    if (testing.Short()) {
+        t.Skip(skippingInShortModeˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(1), ref ᒐ);
+    testVariousDeadlines(t);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // There is a very similar copy of this in os/timeout_test.go.
-public static void TestVariousDeadlines4Proc(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Cannot use t.Parallel - modifies global GOMAXPROCS.
-        if (testing.Short()) {
-            t.Skip(skippingInShortModeˢ);
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(4), ref ᒐ);
-        testVariousDeadlines(t);
+public static void TestVariousDeadlines4Proc(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Cannot use t.Parallel - modifies global GOMAXPROCS.
+    if (testing.Short()) {
+        t.Skip(skippingInShortModeˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(4), ref ᒐ);
+    testVariousDeadlines(t);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-internal static void testVariousDeadlines(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var handler = (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => {
-            for (;;) {
-                var (c, err) = ln.Accept();
-                if (err != nil) {
-                    break;
-                }
-                c.Read(new slice<byte>(1)); // wait for client to close connection
-                c.Close();
+internal static void testVariousDeadlines(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var handler = [GoFunc("testVariousDeadlines.func1")] (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => {
+        for (;;) {
+            var (c, err) = ln.Accept();
+            if (err != nil) {
+                break;
             }
-        };
-        var ls = newLocalServer(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lsʗ1 = ls;
-        defer(() => lsʗ1.teardown(), ref ᒐ);
-        {
-            var err = ls.buildup(handler); if (err != nil) {
+            c.Read(new slice<byte>(1)); // wait for client to close connection
+            c.Close();
+        }
+    };
+    var ls = newLocalServer(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lsʗ1 = ls;
+    defer(() => lsʗ1.teardown(), ref ᒐ);
+    {
+        var err = ls.buildup(handler); if (err != nil) {
+            t.Fatal(err);
+        }
+    }
+
+    foreach (var (_, timeout) in range(slice<time.Duration>([
+        1 * time.Nanosecond,
+        2 * time.Nanosecond,
+        5 * time.Nanosecond,
+        50 * time.Nanosecond,
+        100 * time.Nanosecond,
+        200 * time.Nanosecond,
+        500 * time.Nanosecond,
+        750 * time.Nanosecond,
+        1 * time.Microsecond,
+        5 * time.Microsecond,
+        25 * time.Microsecond,
+        250 * time.Microsecond,
+        500 * time.Microsecond,
+        1 * time.Millisecond,
+        5 * time.Millisecond,
+        100 * time.Millisecond,
+        250 * time.Millisecond,
+        500 * time.Millisecond,
+        1 * time.Second
+    ]))) {
+        nint numRuns = 3;
+        if (testing.Short()) {
+            numRuns = 1;
+            if (timeout > 500 * time.Microsecond) {
+                continue;
+            }
+        }
+        for (nint run = 0; run < numRuns; run++) {
+            @string name = fmt.Sprintf("%v %d/%d"u8, timeout, run, numRuns);
+            t.Log(name);
+
+            var (c, err) = Dial(ls.Listener.Addr().Network(), ls.Listener.Addr().String());
+            if (err != nil) {
                 t.Fatal(err);
             }
-        }
 
-        foreach (var (_, timeout) in range(slice<time.Duration>([
-            1 * time.Nanosecond,
-            2 * time.Nanosecond,
-            5 * time.Nanosecond,
-            50 * time.Nanosecond,
-            100 * time.Nanosecond,
-            200 * time.Nanosecond,
-            500 * time.Nanosecond,
-            750 * time.Nanosecond,
-            1 * time.Microsecond,
-            5 * time.Microsecond,
-            25 * time.Microsecond,
-            250 * time.Microsecond,
-            500 * time.Microsecond,
-            1 * time.Millisecond,
-            5 * time.Millisecond,
-            100 * time.Millisecond,
-            250 * time.Millisecond,
-            500 * time.Millisecond,
-            1 * time.Second
-        ]))) {
-            nint numRuns = 3;
-            if (testing.Short()) {
-                numRuns = 1;
-                if (timeout > 500 * time.Microsecond) {
-                    continue;
-                }
+            var t0 = time.Now();
+            var errΔ1 = c.SetDeadline(t0.Add(timeout)); if (errΔ1 != nil) {
+                t.Error(errΔ1);
             }
-            for (nint run = 0; run < numRuns; run++) {
-                @string name = fmt.Sprintf("%v %d/%d"u8, timeout, run, numRuns);
-                t.Log(name);
+            (var n, err) = Δio.Copy(Δio.Discard, new net_test_package.net_ConnᴠReader(c));
+            var dt = time.Since(t0);
+            c.Close();
 
-                var (c, err) = Dial(ls.Listener.Addr().Network(), ls.Listener.Addr().String());
-                if (err != nil) {
-                    t.Fatal(err);
-                }
-
-                var t0 = time.Now();
-                var errΔ1 = c.SetDeadline(t0.Add(timeout)); if (errΔ1 != nil) {
-                    t.Error(errΔ1);
-                }
-                (var n, err) = Δio.Copy(Δio.Discard, new net_test_package.net_ConnᴠReader(c));
-                var dt = time.Since(t0);
-                c.Close();
-
-                var (nerr, ok) = err._<Error>(ᐧ); if (ok && nerr.Timeout()) {
-                    t.Logf("%v: good timeout after %v; %d bytes", name, dt, n);
-                } else {
-                    t.Fatalf("%v: Copy = %d, %v; want timeout", name, n, err);
-                }
+            var (nerr, ok) = err._<Error>(ᐧ); if (ok && nerr.Timeout()) {
+                t.Logf("%v: good timeout after %v; %d bytes", name, dt, n);
+            } else {
+                t.Fatalf("%v: Copy = %d, %v; want timeout", name, n, err);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // TestReadWriteProlongedTimeout tests concurrent deadline
 // modification. Known to cause data races in the past.
-public static void TestReadWriteProlongedTimeout(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestReadWriteProlongedTimeout(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
 
-        var handler = [MethodImpl(MethodImplOptions.NoInlining)] (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => {
-            GoFrame ᒐ = default;
-            try {
-                var (cΔ1, errΔ1) = ln.Accept();
-                if (errΔ1 != nil) {
-                    t.Error(errΔ1);
+    var handler = [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestReadWriteProlongedTimeout.func1")] (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => { GoFrame ᒐ = default; try {
+        var (cΔ1, errΔ1) = ln.Accept();
+        if (errΔ1 != nil) {
+            t.Error(errΔ1);
+            return;
+        }
+        var cʗ1 = cΔ1;
+        defer(() => cʗ1.Close(), ref ᒐ);
+
+        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+        Ꮡwg.Add(2);
+        var cʗ2 = cΔ1;
+        goǃ([GoFunc("TestReadWriteProlongedTimeout.func1.1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var bΔ1 = ref heap(new array<byte>(1), out var ᏑbΔ1);
+            for (;;) {
+                var evalᴛ1 = time.Now();
+                var evalᴛ2 = evalᴛ1.Add(time.Hour);
+                var errΔ2 = cʗ2.SetReadDeadline(evalᴛ2); if (errΔ2 != nil) {
+                    var perr = parseCommonError(errΔ2); if (perr != nil) {
+                        t.Error(perr);
+                    }
+                    t.Error(errΔ2);
                     return;
                 }
-                var cʗ1 = cΔ1;
-                defer(() => cʗ1.Close(), ref ᒐ);
-
-                ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-                Ꮡwg.Add(2);
-                var cʗ2 = cΔ1;
-                goǃ(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(Ꮡwg.Done, ref ᒐ);
-                        ref var bΔ1 = ref heap(new array<byte>(1), out var ᏑbΔ1);
-                        for (;;) {
-                            var errΔ2 = cʗ2.SetReadDeadline(time.Now().Add(time.Hour)); if (errΔ2 != nil) {
-                                var perr = parseCommonError(errΔ2); if (perr != nil) {
-                                    t.Error(perr);
-                                }
-                                t.Error(errΔ2);
-                                return;
-                            }
-                            var (_, errΔ3) = cʗ2.Read(bΔ1[..]); if (errΔ3 != nil) {
-                                var perr = parseReadError(errΔ3); if (perr != nil) {
-                                    t.Error(perr);
-                                }
-                                return;
-                            }
-                        }
+                var (_, errΔ3) = cʗ2.Read(bΔ1[..]); if (errΔ3 != nil) {
+                    var perr = parseReadError(errΔ3); if (perr != nil) {
+                        t.Error(perr);
                     }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-                var cʗ3 = cΔ1;
-                goǃ(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(Ꮡwg.Done, ref ᒐ);
-                        ref var bΔ2 = ref heap(new array<byte>(1), out var ᏑbΔ2);
-                        for (;;) {
-                            var errΔ4 = cʗ3.SetWriteDeadline(time.Now().Add(time.Hour)); if (errΔ4 != nil) {
-                                var perr = parseCommonError(errΔ4); if (perr != nil) {
-                                    t.Error(perr);
-                                }
-                                t.Error(errΔ4);
-                                return;
-                            }
-                            var (_, errΔ5) = cʗ3.Write(bΔ2[..]); if (errΔ5 != nil) {
-                                var perr = parseWriteError(errΔ5); if (perr != nil) {
-                                    t.Error(perr);
-                                }
-                                return;
-                            }
-                        }
-                    }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
-                Ꮡwg.Wait();
+                    return;
+                }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        };
-        var ls = newLocalServer(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lsʗ1 = ls;
-        defer(() => lsʗ1.teardown(), ref ᒐ);
-        var errΔ6 = ls.buildup(handler); if (errΔ6 != nil) {
-            t.Fatal(errΔ6);
-        }
-
-        var (c, err) = Dial(ls.Listener.Addr().Network(), ls.Listener.Addr().String());
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var cʗ4 = c;
-        defer(() => cʗ4.Close(), ref ᒐ);
-
-        array<byte> b = new(1);
-        for (nint i = 0; i < 1000; i++) {
-            c.Write(b[..]);
-            c.Read(b[..]);
-        }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        var cʗ3 = cΔ1;
+        goǃ([GoFunc("TestReadWriteProlongedTimeout.func1.2")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            ref var bΔ2 = ref heap(new array<byte>(1), out var ᏑbΔ2);
+            for (;;) {
+                var evalᴛ3 = time.Now();
+                var evalᴛ4 = evalᴛ3.Add(time.Hour);
+                var errΔ4 = cʗ3.SetWriteDeadline(evalᴛ4); if (errΔ4 != nil) {
+                    var perr = parseCommonError(errΔ4); if (perr != nil) {
+                        t.Error(perr);
+                    }
+                    t.Error(errΔ4);
+                    return;
+                }
+                var (_, errΔ5) = cʗ3.Write(bΔ2[..]); if (errΔ5 != nil) {
+                    var perr = parseWriteError(errΔ5); if (perr != nil) {
+                        t.Error(perr);
+                    }
+                    return;
+                }
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+        Ꮡwg.Wait();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } };
+    var ls = newLocalServer(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lsʗ1 = ls;
+    defer(() => lsʗ1.teardown(), ref ᒐ);
+    var errΔ6 = ls.buildup(handler); if (errΔ6 != nil) {
+        t.Fatal(errΔ6);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var (c, err) = Dial(ls.Listener.Addr().Network(), ls.Listener.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var cʗ4 = c;
+    defer(() => cʗ4.Close(), ref ᒐ);
+
+    array<byte> b = new(1);
+    for (nint i = 0; i < 1000; i++) {
+        c.Write(b[..]);
+        c.Read(b[..]);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // There is a very similar copy of this in os/timeout_test.go.
-public static partial void TestReadWriteDeadlineRace(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static partial void TestReadWriteDeadlineRace(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        nint N = 1000;
-        if (testing.Short()) {
-            N = 50;
+    nint N = 1000;
+    if (testing.Short()) {
+        N = 50;
+    }
+
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
+
+    var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var cʗ1 = c;
+    defer(() => cʗ1.Close(), ref ᒐ);
+
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(3);
+    var cʗ2 = c;
+    goǃ([GoFunc("TestReadWriteDeadlineRace.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var tic = time.NewTicker(2 * time.Microsecond);
+        var ticʗ1 = tic;
+        defer(ticʗ1.Stop, ref ᒐ);
+        for (nint i = 0; i < N; i++) {
+            var evalᴛ1 = time.Now();
+            var evalᴛ2 = evalᴛ1.Add(2 * time.Microsecond);
+            var errΔ1 = cʗ2.SetReadDeadline(evalᴛ2); if (errΔ1 != nil) {
+                var perr = parseCommonError(errΔ1); if (perr != nil) {
+                    t.Error(perr);
+                }
+                break;
+            }
+            var evalᴛ3 = time.Now();
+            var evalᴛ4 = evalᴛ3.Add(2 * time.Microsecond);
+            var errΔ2 = cʗ2.SetWriteDeadline(evalᴛ4); if (errΔ2 != nil) {
+                var perr = parseCommonError(errΔ2); if (perr != nil) {
+                    t.Error(perr);
+                }
+                break;
+            }
+            ᐸꟷ(tic.C);
         }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var cʗ3 = c;
+    goǃ([GoFunc("TestReadWriteDeadlineRace.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        ref var b = ref heap(new array<byte>(1), out var Ꮡb);
+        for (nint i = 0; i < N; i++) {
+            cʗ3.Read(b[..]); // ignore possible timeout errors
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var cʗ4 = c;
+    goǃ([GoFunc("TestReadWriteDeadlineRace.func3")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        ref var b = ref heap(new array<byte>(1), out var Ꮡb);
+        for (nint i = 0; i < N; i++) {
+            cʗ4.Write(b[..]); // ignore possible timeout errors
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    Ꮡwg.Wait(); // wait for tester goroutine to stop
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
+// Issue 35367.
+public static partial void TestConcurrentSetDeadline(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+    var lnʗ1 = ln;
+    defer(() => lnʗ1.Close(), ref ᒐ);
 
-        var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
+    const nint goroutines = 8;
+    UntypedInt conns = 10;
+    const nint tries = 100;
+
+    ref var c = ref heap(new array<global::go.net_package.Conn>(10), out var Ꮡc);
+    for (nint iᴛ1 = 0; iᴛ1 < conns; iᴛ1++) {
+        var i = iᴛ1;
+        error err = default;
+        (c[i], err) = Dial(ln.Addr().Network(), ln.Addr().String());
         if (err != nil) {
             t.Fatal(err);
         }
         var cʗ1 = c;
-        defer(() => cʗ1.Close(), ref ᒐ);
+        defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);
+    }
 
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(3);
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(goroutines);
+    ref var now = ref heap<time.Time>(time.Now(), out var Ꮡnow);
+    for (nint i = 0; i < goroutines; i++) {
         var cʗ2 = c;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var tic = time.NewTicker(2 * time.Microsecond);
-                var ticʗ1 = tic;
-                defer(ticʗ1.Stop, ref ᒐ);
-                for (nint i = 0; i < N; i++) {
-                    var errΔ1 = cʗ2.SetReadDeadline(time.Now().Add(2 * time.Microsecond)); if (errΔ1 != nil) {
-                        var perr = parseCommonError(errΔ1); if (perr != nil) {
-                            t.Error(perr);
-                        }
-                        break;
-                    }
-                    var errΔ2 = cʗ2.SetWriteDeadline(time.Now().Add(2 * time.Microsecond)); if (errΔ2 != nil) {
-                        var perr = parseCommonError(errΔ2); if (perr != nil) {
-                            t.Error(perr);
-                        }
-                        break;
-                    }
-                    ᐸꟷ(tic.C);
+        var nowʗ1 = now;
+        goǃ([GoFunc("TestConcurrentSetDeadline.func1")] (nint iΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            // Make the deadlines steadily earlier,
+            // to trigger runtime adjusttimers calls.
+            for (nint j = tries; j > 0; j--) {
+                for (nint k = 0; k < conns; k++) {
+                    var evalᴛ1 = nowʗ1.Add((time.Duration)(7200000000000L) + ((time.Duration)(int64)(iΔ1 * j * k)) * time.Second);
+                    cʗ2[k].SetReadDeadline(evalᴛ1);
+                    var evalᴛ2 = nowʗ1.Add((time.Duration)(3600000000000L) + ((time.Duration)(int64)(iΔ1 * j * k)) * time.Second);
+                    cʗ2[k].SetWriteDeadline(evalᴛ2);
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var cʗ3 = c;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var b = ref heap(new array<byte>(1), out var Ꮡb);
-                for (nint i = 0; i < N; i++) {
-                    cʗ3.Read(b[..]); // ignore possible timeout errors
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var cʗ4 = c;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                ref var b = ref heap(new array<byte>(1), out var Ꮡb);
-                for (nint i = 0; i < N; i++) {
-                    cʗ4.Write(b[..]); // ignore possible timeout errors
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        Ꮡwg.Wait(); // wait for tester goroutine to stop
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-// Issue 35367.
-public static partial void TestConcurrentSetDeadline(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-        var lnʗ1 = ln;
-        defer(() => lnʗ1.Close(), ref ᒐ);
-
-        const nint goroutines = 8;
-        UntypedInt conns = 10;
-        const nint tries = 100;
-
-        ref var c = ref heap(new array<global::go.net_package.Conn>(10), out var Ꮡc);
-        for (nint iᴛ1 = 0; iᴛ1 < conns; iᴛ1++) {
-            var i = iᴛ1;
-            error err = default;
-            (c[i], err) = Dial(ln.Addr().Network(), ln.Addr().String());
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            var cʗ1 = c;
-            defer(ᴛ0 => ᴛ0.Close(), cʗ1[i], ref ᒐ);
-        }
-
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(goroutines);
-        ref var now = ref heap<time.Time>(time.Now(), out var Ꮡnow);
-        for (nint i = 0; i < goroutines; i++) {
-            var cʗ2 = c;
-            var nowʗ1 = now;
-            goǃ((nint iΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    // Make the deadlines steadily earlier,
-                    // to trigger runtime adjusttimers calls.
-                    for (nint j = tries; j > 0; j--) {
-                        for (nint k = 0; k < conns; k++) {
-                            cʗ2[k].SetReadDeadline(nowʗ1.Add((time.Duration)(7200000000000L) + ((time.Duration)(int64)(iΔ1 * j * k)) * time.Second));
-                            cʗ2[k].SetWriteDeadline(nowʗ1.Add((time.Duration)(3600000000000L) + ((time.Duration)(int64)(iΔ1 * j * k)) * time.Second));
-                        }
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, i);
-        }
-        Ꮡwg.Wait();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    Ꮡwg.Wait();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // isDeadlineExceeded reports whether err is or wraps os.ErrDeadlineExceeded.
 // We also check that the error implements net.Error, and that the

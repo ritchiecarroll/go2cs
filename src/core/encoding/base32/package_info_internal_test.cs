@@ -10,6 +10,9 @@
 using go;
 using static go.encoding.base32_package;
 using static go.encoding.base32_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -29,10 +32,13 @@ using static go.encoding.base32_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("encoding/base32/base32_test.go", "base32_test.cs", "ABYqABQqyqKCgoKUAAgGgoKCgoK4goKCgoKCAA0IgoKCgoKCgoKUgoKUgoL4goKCgpSCgpSClMqCgoKCgpSCgpSClAAYCoKCgoKCgoKUlIKClIKClIKCgoIADQqCgoKCgoKUgoKClAAMJPKCgpSClIKUgoKClIIAEQqiggAycLKCgoKClJSCgoKCgoKCuIIACQyigoKCgoKCgoIACg6igoKCgoKCgoKCgoKC+IKCgoKCgoKCgpSClAAOCIIAGDiCgoKCgpSUlMQACQqCgoKCgpSCgoKClIKClIKCpoKCgoKmuIKCgoKClIIACgqUAAoWprjWggAMFpSCgoKmgoKCgqaCuKKCgoKCuKKCgoK4ooKCgoKCpqKCgoK4goKCgpSClILKgoKCgpSClILKgtyChIKUgoKmggAIDIKUgoKmgoIACQiCADRygoKmooKUpoKUggAKDIIAGjyygqKClKaClIKCggAKCqKCABU2lIK0gqSCggAKCqKCABAslIK0gqSCgsqCyoKEgoKClIKCppSC3ILKgoKCgqaCgqaC3ILKgoKCgoKmlJSCgoKCgpSCuII=", "663-668:1;713-718:1", "", "681=WithPadding/1/2/2,WithPadding/2/2/3;959=WithPadding/1/1/2;986=WithPadding/1/1/2;1011=WithPadding/1/1/2")]
+[assembly: GoPositionMap("encoding/base32/base32_test.go", "base32_test.cs", "ABUqABQqyqKCgoKUAAgGgoKCgoK4goKCgoKCAA0IgoKCgoKCgoKUgoKUgoIACAiCgoKSlIKClIKUyoKCgoKClIKClIKUABgKgoKCgoKCgpSUgoKUgoKUgoKCggANCoKCkoKCgpSCgoKUAAok8oKClIKUgpSCgoKUggAPCqKCADJwsoKCgoKUlIKCgoKCgoK4ggAJDKKCgoKCgoKCggAKDqKCgoKCgoKCgoKCgoL4goKSgoKCgoKClIKUAA4IggAYOIKCgoKClJSUxAAJCoKCgoKClIKCgoKUgoKUgoKmgoKCgqa4goKCgoKUggAKCpQAChamuNaCAAwWlJKCgqaSgoKCpoK4ooKCgoK4ooKCgriigoKCgoKmooKCgriCgoKClIKUgsqCgoKClIKUgsqC/IKEgpSCgqaCAAgMgpSCgqaCggAJCIIANHKCgqaigpSmgpSCAAoMggAaPLKCooKUpoKUgoKCAAoKooIAFTaUgrSCpIKCAAoKooIAECyUgrSCpIKCyoLagoSCgoKUgoKmlILcgtqCgoKCpoKCpoLcgtqCgoKCgqaUlIKCgoKClIK4gg==", "663-668:1;713-718:1", "", "682=WithPadding/1/2/2,WithPadding/2/2/3;962=WithPadding/1/1/2;990=WithPadding/1/1/2;1016=WithPadding/1/1/2")]
 // </GoSourcePositionMaps>
 
 namespace go.encoding;
+
+using static go.encoding.base32_package;
+using static go.encoding.base32_internal_test_package;
 
 [GoPackage("base32")]
 public static partial class base32_internal_test_package
@@ -72,5 +78,15 @@ public static partial class base32_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(base32_internal_test_package.badReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class base32_internal_testᴛbadReader;
+[GoMethodHost(typeof(base32_internal_test_package.badReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class base32_internal_testᴛbadReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class base32_internal_testᴛbadReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref badReader b, slice<byte> p) => base32_internal_test_package.Read⁔(ref b, p);
+}
+// </MethodForwarders>

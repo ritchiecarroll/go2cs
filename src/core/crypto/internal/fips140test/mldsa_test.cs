@@ -52,47 +52,47 @@ private static readonly @string mlDsa8760mˢᵇ = "ML-DSA-87/60M"u8;
 //
 // If setting -60million, remember to also set -timeout 0.
 public static void TestMLDSAAccumulated(ж<testing.T> t) {
-    t.Run(mlDsa44100ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(mlDsa44100ˢ, [GoFunc("TestMLDSAAccumulated.func1")] (ж<testing.T> tΔ1) => {
         testMLDSAAccumulated(tΔ1, NewPrivateKey44, NewPublicKey44, 100,
             "d51148e1f9f4fa1a723a6cf42e25f2a99eb5c1b378b3d2dbbd561b1203beeae4");
     });
-    t.Run(mlDsa65100ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(mlDsa65100ˢ, [GoFunc("TestMLDSAAccumulated.func2")] (ж<testing.T> tΔ2) => {
         testMLDSAAccumulated(tΔ2, NewPrivateKey65, NewPublicKey65, 100,
             "8358a1843220194417cadbc2651295cd8fc65125b5a5c1a239a16dc8b57ca199");
     });
-    t.Run(mlDsa87100ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(mlDsa87100ˢ, [GoFunc("TestMLDSAAccumulated.func3")] (ж<testing.T> tΔ3) => {
         testMLDSAAccumulated(tΔ3, NewPrivateKey87, NewPublicKey87, 100,
             "8c3ad714777622b8f21ce31bb35f71394f23bc0fcf3c78ace5d608990f3b061b");
     });
     if (!testing.Short()) {
-        t.Run(mlDsa4410kˢ, (ж<testing.T> tΔ4) => {
+        t.Run(mlDsa4410kˢ, [GoFunc("TestMLDSAAccumulated.func4")] (ж<testing.T> tΔ4) => {
             tΔ4.Parallel();
             testMLDSAAccumulated(tΔ4, NewPrivateKey44, NewPublicKey44, 10000,
                 "e7fd21f6a59bcba60d65adc44404bb29a7c00e5d8d3ec06a732c00a306a7d143");
         });
-        t.Run(mlDsa6510kˢ, (ж<testing.T> tΔ5) => {
+        t.Run(mlDsa6510kˢ, [GoFunc("TestMLDSAAccumulated.func5")] (ж<testing.T> tΔ5) => {
             tΔ5.Parallel();
             testMLDSAAccumulated(tΔ5, NewPrivateKey65, NewPublicKey65, 10000,
                 "5ff5e196f0b830c3b10a9eb5358e7c98a3a20136cb677f3ae3b90175c3ace329");
         });
-        t.Run(mlDsa8710kˢ, (ж<testing.T> tΔ6) => {
+        t.Run(mlDsa8710kˢ, [GoFunc("TestMLDSAAccumulated.func6")] (ж<testing.T> tΔ6) => {
             tΔ6.Parallel();
             testMLDSAAccumulated(tΔ6, NewPrivateKey87, NewPublicKey87, 10000,
                 "80a8cf39317f7d0be0e24972c51ac152bd2a3e09bc0c32ce29dd82c4e7385e60");
         });
     }
     if (sixtyMillionFlag.Value) {
-        t.Run(mlDsa4460mˢ, (ж<testing.T> tΔ7) => {
+        t.Run(mlDsa4460mˢ, [GoFunc("TestMLDSAAccumulated.func7")] (ж<testing.T> tΔ7) => {
             tΔ7.Parallel();
             testMLDSAAccumulated(tΔ7, NewPrivateKey44, NewPublicKey44, 60000000,
                 "080b48049257f5cd30dee17d6aa393d6c42fe52a29099df84a460ebaf4b02330");
         });
-        t.Run(mlDsa6560mˢ, (ж<testing.T> tΔ8) => {
+        t.Run(mlDsa6560mˢ, [GoFunc("TestMLDSAAccumulated.func8")] (ж<testing.T> tΔ8) => {
             tΔ8.Parallel();
             testMLDSAAccumulated(tΔ8, NewPrivateKey65, NewPublicKey65, 60000000,
                 "0af0165db2b180f7a83dbecad1ccb758b9c2d834b7f801fc49dd572a9d4b1e83");
         });
-        t.Run(mlDsa8760mˢ, (ж<testing.T> tΔ9) => {
+        t.Run(mlDsa8760mˢ, [GoFunc("TestMLDSAAccumulated.func9")] (ж<testing.T> tΔ9) => {
             tΔ9.Parallel();
             testMLDSAAccumulated(tΔ9, NewPrivateKey87, NewPublicKey87, 60000000,
                 "011166e9d5032c9bdc5c9bbb5dbb6c86df1c3d9bf3570b65ebae942dd9830057");
@@ -123,7 +123,8 @@ internal static void testMLDSAAccumulated(ж<testing.T> t, Func<slice<byte>, (ж
         if (err != nil) {
             t.Fatalf("NewPublicKey: %v", err);
         }
-        if (pub.Value != dk.PublicKey().Value) {
+        var evalᴛ1 = dk.PublicKey();
+        if (pub.Value != evalᴛ1.Value) {
             t.Fatalf("public key mismatch");
         }
         var errΔ1 = Verify(dk.PublicKey(), msg, sig, ""u8); if (errΔ1 != nil) {
@@ -146,13 +147,13 @@ internal static ref readonly @string mlDsa87ˢ => ref mlDsa87ˢᵇ;
 private static readonly @string mlDsa87ˢᵇ = "ML-DSA-87"u8;
 
 public static void TestMLDSAGenerateKey(ж<testing.T> t) {
-    t.Run(mlDsa44ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(mlDsa44ˢ, [GoFunc("TestMLDSAGenerateKey.func1")] (ж<testing.T> tΔ1) => {
         testMLDSAGenerateKey(tΔ1, GenerateKey44, NewPrivateKey44);
     });
-    t.Run(mlDsa65ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(mlDsa65ˢ, [GoFunc("TestMLDSAGenerateKey.func2")] (ж<testing.T> tΔ2) => {
         testMLDSAGenerateKey(tΔ2, GenerateKey65, NewPrivateKey65);
     });
-    t.Run(mlDsa87ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(mlDsa87ˢ, [GoFunc("TestMLDSAGenerateKey.func3")] (ж<testing.T> tΔ3) => {
         testMLDSAGenerateKey(tΔ3, GenerateKey87, NewPrivateKey87);
     });
 }
@@ -184,7 +185,7 @@ public static void TestMLDSAAllocations(ж<testing.T> t) {
     }
     cryptotest.SkipTestAllocations(t);
     {
-        var allocs = testing.AllocsPerRun(100, () => {
+        var allocs = testing.AllocsPerRun(100, [GoFunc("TestMLDSAAllocations.func1")] () => {
             var k = GenerateKey44();
             var seed = k.Bytes();
             var (kk, err) = NewPrivateKey44(seed);
@@ -220,13 +221,13 @@ public static void BenchmarkMLDSASign(ж<testing.B> b) {
     // a series of representative operations, engineered to have the same
     // distribution of rejection counts and reasons as the average case. See also
     // https://words.filippo.io/rsa-keygen-bench/ for a similar approach.
-    b.Run(mlDsa44ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(mlDsa44ˢ, [GoFunc("BenchmarkMLDSASign.func1")] (ж<testing.B> bΔ1) => {
         benchmarkMLDSASign(bΔ1, NewPrivateKey44, benchmarkMessagesMLDSA44);
     });
-    b.Run(mlDsa65ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(mlDsa65ˢ, [GoFunc("BenchmarkMLDSASign.func2")] (ж<testing.B> bΔ2) => {
         benchmarkMLDSASign(bΔ2, NewPrivateKey65, benchmarkMessagesMLDSA65);
     });
-    b.Run(mlDsa87ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(mlDsa87ˢ, [GoFunc("BenchmarkMLDSASign.func3")] (ж<testing.B> bΔ3) => {
         benchmarkMLDSASign(bΔ3, NewPrivateKey87, benchmarkMessagesMLDSA87);
     });
 }
@@ -238,7 +239,7 @@ internal static void benchmarkMLDSASign(ж<testing.B> b, Func<slice<byte>, (ж<m
         b.Fatalf("NewPrivateKey: %v", err);
     }
     var messagesʗ1 = messages;
-    rand.Shuffle(len(messages), (nint iΔ1, nint j) => {
+    rand.Shuffle(len(messages), [GoFunc("benchmarkMLDSASign.func1")] (nint iΔ1, nint j) => {
         (messagesʗ1[iΔ1], messagesʗ1[j]) = (messagesʗ1[j], messagesʗ1[iΔ1]);
     });
     nint i = 0;
@@ -255,13 +256,13 @@ internal static void benchmarkMLDSASign(ж<testing.B> b, Func<slice<byte>, (ж<m
 // since pre-computation can be easily moved between the two, but in practice
 // most uses of verification are for fresh public keys (unlike signing).
 public static void BenchmarkMLDSAVerify(ж<testing.B> b) {
-    b.Run(mlDsa44ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(mlDsa44ˢ, [GoFunc("BenchmarkMLDSAVerify.func1")] (ж<testing.B> bΔ1) => {
         benchmarkMLDSAVerify(bΔ1, GenerateKey44, NewPublicKey44);
     });
-    b.Run(mlDsa65ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(mlDsa65ˢ, [GoFunc("BenchmarkMLDSAVerify.func2")] (ж<testing.B> bΔ2) => {
         benchmarkMLDSAVerify(bΔ2, GenerateKey65, NewPublicKey65);
     });
-    b.Run(mlDsa87ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(mlDsa87ˢ, [GoFunc("BenchmarkMLDSAVerify.func3")] (ж<testing.B> bΔ3) => {
         benchmarkMLDSAVerify(bΔ3, GenerateKey87, NewPublicKey87);
     });
 }
@@ -290,17 +291,17 @@ internal static void benchmarkMLDSAVerify(ж<testing.B> b, Func<ж<mldsa.Private
 }
 
 public static void BenchmarkMLDSAKeygen(ж<testing.B> b) {
-    b.Run(mlDsa44ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(mlDsa44ˢ, [GoFunc("BenchmarkMLDSAKeygen.func1")] (ж<testing.B> bΔ1) => {
         while (bΔ1.Loop()) {
             NewPrivateKey44(new slice<byte>(32));
         }
     });
-    b.Run(mlDsa65ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(mlDsa65ˢ, [GoFunc("BenchmarkMLDSAKeygen.func2")] (ж<testing.B> bΔ2) => {
         while (bΔ2.Loop()) {
             NewPrivateKey65(new slice<byte>(32));
         }
     });
-    b.Run(mlDsa87ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(mlDsa87ˢ, [GoFunc("BenchmarkMLDSAKeygen.func3")] (ж<testing.B> bΔ3) => {
         while (bΔ3.Loop()) {
             NewPrivateKey87(new slice<byte>(32));
         }

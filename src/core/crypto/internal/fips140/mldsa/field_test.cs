@@ -310,16 +310,14 @@ internal static (uint32 R1, int32 R0) SpecDecompose(global::go.crypto.@internal.
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string mlDsa44ˢ => ref mlDsa44ˢᵇ;
-private static readonly @string mlDsa44ˢᵇ = "ML-DSA-44"u8;
 internal static ref readonly @string mlDsa6587ˢ => ref mlDsa6587ˢᵇ;
 private static readonly @string mlDsa6587ˢᵇ = "ML-DSA-65,87"u8;
 
 public static void TestDecompose(ж<testing.T> t) {
-    t.Run(mlDsa44ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(mlDsa44ˢ, [GoFunc("TestDecompose.func1")] (ж<testing.T> tΔ1) => {
         testDecompose(tΔ1, params44);
     });
-    t.Run(mlDsa6587ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(mlDsa6587ˢ, [GoFunc("TestDecompose.func2")] (ж<testing.T> tΔ2) => {
         testDecompose(tΔ2, params65);
     });
 }

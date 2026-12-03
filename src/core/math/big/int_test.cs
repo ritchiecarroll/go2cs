@@ -31,7 +31,7 @@ internal static bool isNormalized(ж<global::go.math.big_package.Int> Ꮡx) {
     return x.abs[len(x.abs) - 1] != 0;
 }
 
-// type funZZ is a methodless func type — rendered inline as its base delegate
+internal delegate ж<global::go.math.big_package.Int> funZZ(ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y);
 internal partial struct argZZ {
     internal ж<global::go.math.big_package.Int> z, x, y;
 }
@@ -93,7 +93,7 @@ public static void TestAbsZ(ж<testing.T> t) {
     }
 }
 
-internal static void testFunZZ(ж<testing.T> t, @string msg, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>> f, argZZ a) {
+internal static void testFunZZ(ж<testing.T> t, @string msg, funZZ f, argZZ a) {
     ref var z = ref heap(new global::go.math.big_package.Int(), out var Ꮡz);
     f(Ꮡz, a.x, a.y);
     if (!isNormalized(Ꮡz)) {
@@ -115,20 +115,20 @@ internal static ref readonly @string subZZSymmetricˢ => ref subZZSymmetricˢᵇ
 private static readonly @string subZZSymmetricˢᵇ = "SubZZ symmetric"u8;
 
 public static void TestSumZZ(ж<testing.T> t) {
-    var AddZZ = (ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y) => z.Add(x, y);
-    var SubZZ = (ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y) => z.Sub(x, y);
+    var AddZZ = [GoFunc("TestSumZZ.func1")] (ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y) => z.Add(x, y);
+    var SubZZ = [GoFunc("TestSumZZ.func2")] (ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y) => z.Sub(x, y);
     foreach (var (_, a) in range(sumZZ)) {
         var arg = a;
-        testFunZZ(t, addZZˢ, AddZZ, arg);
+        testFunZZ(t, addZZˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(AddZZ), arg);
 
         arg = new argZZ(a.z, a.y, a.x);
-        testFunZZ(t, addZZSymmetricˢ, AddZZ, arg);
+        testFunZZ(t, addZZSymmetricˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(AddZZ), arg);
 
         arg = new argZZ(a.x, a.z, a.y);
-        testFunZZ(t, subZZˢ, SubZZ, arg);
+        testFunZZ(t, subZZˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(SubZZ), arg);
 
         arg = new argZZ(a.y, a.z, a.x);
-        testFunZZ(t, subZZSymmetricˢ, SubZZ, arg);
+        testFunZZ(t, subZZSymmetricˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(SubZZ), arg);
     }
 }
 
@@ -139,13 +139,13 @@ internal static ref readonly @string mulZZSymmetricˢ => ref mulZZSymmetricˢᵇ
 private static readonly @string mulZZSymmetricˢᵇ = "MulZZ symmetric"u8;
 
 public static void TestProdZZ(ж<testing.T> t) {
-    var MulZZ = (ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y) => z.Mul(x, y);
+    var MulZZ = [GoFunc("TestProdZZ.func1")] (ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y) => z.Mul(x, y);
     foreach (var (_, a) in range(prodZZ)) {
         var arg = a;
-        testFunZZ(t, mulZZˢ, MulZZ, arg);
+        testFunZZ(t, mulZZˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(MulZZ), arg);
 
         arg = new argZZ(a.z, a.y, a.x);
-        testFunZZ(t, mulZZSymmetricˢ, MulZZ, arg);
+        testFunZZ(t, mulZZSymmetricˢ, builtin.NilSafeDelegateConversion<funZZ, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>>(MulZZ), arg);
     }
 }
 
@@ -670,10 +670,8 @@ public static void TestExp(ж<testing.T> t) {
         var (x, ok1) = @new<global::go.math.big_package.Int>().SetString(test.x, 0);
         var (y, ok2) = @new<global::go.math.big_package.Int>().SetString(test.y, 0);
 
-        bool ok3 = default;
-        bool ok4 = default;
-        ж<global::go.math.big_package.Int> @out = default;
-        ж<global::go.math.big_package.Int> m = default;
+        bool ok3 = default, ok4 = default;
+        ж<global::go.math.big_package.Int> @out = default, m = default;
 
         if (len(test.@out) == 0) {
             (@out, ok3) = (default, true);
@@ -756,7 +754,7 @@ public static void BenchmarkExpMont(ж<testing.B> b) {
         var outʗ1 = @out;
         var xʗ1 = x;
         var yʗ1 = y;
-        b.Run(mod.name, (ж<testing.B> bΔ1) => {
+        b.Run(mod.name, [GoFunc("BenchmarkExpMont.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 outʗ1.Exp(xʗ1, yʗ1, nʗ1);
@@ -1357,9 +1355,9 @@ internal static slice<bitwiseTestsᴛ1> bitwiseTests = [
     )
 ];
 
-// type bitFun is a methodless func type — rendered inline as its base delegate
+internal delegate ж<global::go.math.big_package.Int> bitFun(ж<global::go.math.big_package.Int> z, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y);
 
-internal static void testBitFun(ж<testing.T> t, @string msg, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>> f, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y, @string exp) {
+internal static void testBitFun(ж<testing.T> t, @string msg, bitFun f, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y, @string exp) {
     var expected = @new<global::go.math.big_package.Int>();
     expected.SetString(exp, 0);
 
@@ -1369,7 +1367,7 @@ internal static void testBitFun(ж<testing.T> t, @string msg, Func<ж<global::go
     }
 }
 
-internal static void testBitFunSelf(ж<testing.T> t, @string msg, Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>> f, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y, @string exp) {
+internal static void testBitFunSelf(ж<testing.T> t, @string msg, bitFun f, ж<global::go.math.big_package.Int> x, ж<global::go.math.big_package.Int> y, @string exp) {
     var self = @new<global::go.math.big_package.Int>();
     self.Set(x);
     var expected = @new<global::go.math.big_package.Int>();
@@ -1630,14 +1628,14 @@ public static void TestBitwise(ж<testing.T> t) {
         x.SetString(test.x, 0);
         y.SetString(test.y, 0);
 
-        testBitFun(t, andˢ, new Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.And))), x, y, test.and);
-        testBitFunSelf(t, andˢ, new Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.And))), x, y, test.and);
-        testBitFun(t, andNotˢ, new Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.AndNot))), x, y, test.andNot);
-        testBitFunSelf(t, andNotˢ, new Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.AndNot))), x, y, test.andNot);
-        testBitFun(t, "or", new Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.Or))), x, y, test.or);
-        testBitFunSelf(t, "or", new Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.Or))), x, y, test.or);
-        testBitFun(t, xorˢ, new Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.Xor))), x, y, test.xor);
-        testBitFunSelf(t, xorˢ, new Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.Xor))), x, y, test.xor);
+        testBitFun(t, andˢ, new bitFun(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.And))), x, y, test.and);
+        testBitFunSelf(t, andˢ, new bitFun(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.And))), x, y, test.and);
+        testBitFun(t, andNotˢ, new bitFun(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.AndNot))), x, y, test.andNot);
+        testBitFunSelf(t, andNotˢ, new bitFun(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.AndNot))), x, y, test.andNot);
+        testBitFun(t, "or", new bitFun(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.Or))), x, y, test.or);
+        testBitFunSelf(t, "or", new bitFun(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.Or))), x, y, test.or);
+        testBitFun(t, xorˢ, new bitFun(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.Xor))), x, y, test.xor);
+        testBitFunSelf(t, xorˢ, new bitFun(((Func<ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>, ж<global::go.math.big_package.Int>>)(global::go.math.bigᴛInt.Xor))), x, y, test.xor);
     }
 }
 
@@ -1876,26 +1874,21 @@ public static void TestJacobi(ж<testing.T> t) {
 internal static ref readonly @string failureMsgᶜ => ref failureMsgᶜᵇ;
 private static readonly @string failureMsgᶜᵇ = "test failure"u8;
 
-public static void TestJacobiPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string failureMsg = failureMsgᶜ;
-        defer(() => {
-            var msg = recover();
-            if (msg == nil || AreEqual(msg, failureMsg)) {
-                throw panic(msg);
-            }
-            t.Log(msg);
-        }, ref ᒐ);
-        var x = NewInt(1);
-        var y = NewInt(2);
-        // Jacobi should panic when the second argument is even.
-        Jacobi(x, y);
-        throw panic(failureMsg);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestJacobiPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string failureMsg = failureMsgᶜ;
+    defer([GoFunc("TestJacobiPanic.func1")] () => {
+        var msg = recover();
+        if (msg == nil || AreEqual(msg, failureMsg)) {
+            throw panic(msg);
+        }
+        t.Log(msg);
+    }, ref ᒐ);
+    var x = NewInt(1);
+    var y = NewInt(2);
+    // Jacobi should panic when the second argument is even.
+    Jacobi(x, y);
+    throw panic(failureMsg);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestIssue2607(ж<testing.T> t) {
     // This code sequence used to hang.
@@ -1983,7 +1976,7 @@ public static void BenchmarkIntSqr(ж<testing.B> b) {
         if (isRaceBuilder && n > 1000) {
             continue;
         }
-        b.Run(fmt.Sprintf("%d"u8, n), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%d"u8, n), [GoFunc("BenchmarkIntSqr.func1")] (ж<testing.B> bΔ1) => {
             benchmarkIntSqr(bΔ1, n);
         });
     }
@@ -2014,34 +2007,27 @@ public static void BenchmarkDiv(ж<testing.B> b) {
     ]);
     foreach (var (_, i) in range(sizes)) {
         nint j = 2 * i;
-        b.Run(fmt.Sprintf("%d/%d"u8, j, i), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%d/%d"u8, j, i), [GoFunc("BenchmarkDiv.func1")] (ж<testing.B> bΔ1) => {
             benchmarkDiv(bΔ1, j, i);
         });
     }
 }
 
 public static void TestFillBytes(ж<testing.T> t) {
-    void checkResult(ж<testing.T> tΔ1, slice<byte> buf, ж<global::go.math.big_package.Int> want) {
+    [GoFunc("TestFillBytes.func1")] void checkResult(ж<testing.T> tΔ1, slice<byte> buf, ж<global::go.math.big_package.Int> want) {
         tΔ1.Helper();
         var got = @new<global::go.math.big_package.Int>().SetBytes(buf);
         if (got.CmpAbs(want) != 0) {
             tΔ1.Errorf("got 0x%x, want 0x%x: %x", got.OrTypedNil(), want.OrTypedNil(), buf);
         }
     }
-    bool /*panic*/ panics(Action f) {
-        bool panicΔ1 = default;
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                panicΔ1 = recover() != nil;
-            }, ref ᒐ);
-            f();
-            goto ᒐdone;
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-        ᒐdone: return panicΔ1;
-    }
+    [GoFunc("TestFillBytes.func2")] bool /*panic*/ panics(Action f) { bool panicΔ1 = default; GoFrame ᒐ = default; try {
+        defer([GoFunc("TestFillBytes.func2.1")] () => {
+            panicΔ1 = recover() != nil;
+        }, ref ᒐ);
+        f();
+        goto ᒐdone;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return panicΔ1; }
 
     foreach (var (_, n) in range(slice<@string>([
         "0",
@@ -2055,11 +2041,11 @@ public static void TestFillBytes(ж<testing.T> t) {
     ]))) {
         var checkResultʗ1 = checkResult;
         var panicsʗ1 = panics;
-        t.Run(n, (ж<testing.T> tΔ2) => {
+        t.Run(n, [GoFunc("TestFillBytes.func3")] (ж<testing.T> tΔ2) => {
             tΔ2.Log(n);
             var (x, ok) = @new<global::go.math.big_package.Int>().SetString(n, 0);
             if (!ok) {
-                throw panic("invalid test entry");
+                throw builtin.panic("invalid test entry");
             }
 
             // Perfectly sized buffer.
@@ -2078,7 +2064,7 @@ public static void TestFillBytes(ж<testing.T> t) {
             if (byteLen > 0) {
                 Ꮡbuf.ValueSlot = new slice<byte>(byteLen - 1);
                 var xʗ1 = x;
-                if (!panicsʗ1(() => {
+                if (!panicsʗ1([GoFunc("TestFillBytes.func3.1")] () => {
                     xʗ1.FillBytes(Ꮡbuf.ValueSlot);
                 })) {
                     tΔ2.Errorf("expected panic for small buffer and value %x", x.OrTypedNil());
@@ -2101,11 +2087,12 @@ public static void TestNewIntAllocs(ж<testing.T> t) {
     foreach (var (_, n) in range(slice<int64>([0, 7, -7, (int64)1 << 30, (int64)(-1) << 30, 1125899906842624L, -1125899906842624L]))) {
         var x = NewInt(3);
         var xʗ1 = x;
-        var got = testing.AllocsPerRun(100, () => {
+        var got = testing.AllocsPerRun(100, [GoFunc("TestNewIntAllocs.func1")] () => {
             // NewInt should inline, and all its allocations
             // can happen on the stack. Passing the result of NewInt
             // to Add should not cause any of those allocations to escape.
-            xʗ1.Add(xʗ1, NewInt(n));
+            var evalᴛ1 = NewInt(n);
+            xʗ1.Add(xʗ1, evalᴛ1);
         });
         if (got != 0D) {
             t.Errorf("x.Add(x, NewInt(%d)), wanted 0 allocations, got %f", n, got);

@@ -16,7 +16,6 @@ using time = time_package;
 using bufio = bufio_package;
 using global::go.net;
 using static global::go.net.http_package;
-using static http_internal_test_package;
 
 partial class http_internal_test_package {
 
@@ -64,7 +63,7 @@ internal static void initᴛMaxWriteWaitBeforeConnReuse() { MaxWriteWaitBeforeCo
     // and never assigned to.
     testHookMu = new sync.MutexжLocker(@new<sync.Mutex>());
 
-    testHookClientDoResult = (ж<global::go.net.http_package.Response> res, error err) => {
+    testHookClientDoResult = [GoFunc("init.2.func1")] (ж<global::go.net.http_package.Response> res, error err) => {
         if (err != nil) {
             var (_, ok) = err._<ж<url.Error>>(ᐧ); if (!ok) {
                 throw panic(fmt.Sprintf("unexpected Client.Do error of type %T; want *url.Error"u8, err));
@@ -116,10 +115,10 @@ public static void SetPendingDialHooks(Action beforeʗp, Action afterʗp) {
 
 public static void SetTestHookServerServe(Action<ж<global::go.net.http_package.Server>, net.Listener> fn) { testHookServerServe = fn; }
 
-public static void SetTestHookProxyConnectTimeout(ж<testing.T> t, Func<context.Context, time.Duration, (context.Context, Action)> f) {
+public static void SetTestHookProxyConnectTimeout(ж<testing.T> t, Func<context.Context, time.Duration, (context.Context, context.CancelFunc)> f) {
     var orig = testHookProxyConnectTimeout;
     var origʗ1 = orig;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("SetTestHookProxyConnectTimeout.func1")] () => {
         testHookProxyConnectTimeout = origʗ1;
     });
     testHookProxyConnectTimeout = f;
@@ -137,160 +136,110 @@ public static void ResetCachedEnvironment() {
     resetProxyConfig();
 }
 
-} partial class http_internal_testᴛTransport {
+internal static nint NumPendingRequestsForTesting⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-internal static nint NumPendingRequestsForTesting(this ж<global::go.net.http_package.Transport> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+    t.reqMu.Lock();
+    /* defer t.reqMu.Unlock() */ ᒐd1 = true;
+    return len(t.reqCanceler);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().reqMu.Unlock(); ᒐ.Run(); } }
 
-        t.reqMu.Lock();
-        ᒐd1 = true;
-        return len(t.reqCanceler);
+internal static slice<@string> /*keys*/ IdleConnKeysForTesting⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt) { slice<@string> keys = default; GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    keys = new slice<@string>(0);
+    t.idleMu.Lock();
+    defer(Ꮡt.ᏑidleMu.Unlock, ref ᒐ);
+    foreach (var (key, _) in t.idleConn) {
+        keys = append(keys, key.String());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().reqMu.Unlock(); ᒐ.Run(); }
-}
+    slices.Sort<slice<@string>, @string>(keys);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return keys; }
 
-internal static slice<@string> /*keys*/ IdleConnKeysForTesting(this ж<global::go.net.http_package.Transport> Ꮡt) {
-    slice<@string> keys = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static nint IdleConnKeyCountForTesting⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        keys = new slice<@string>(0);
-        t.idleMu.Lock();
-        defer(Ꮡt.ᏑidleMu.Unlock, ref ᒐ);
-        foreach (var (key, _) in t.idleConn) {
-            keys = append(keys, key.String());
+    t.idleMu.Lock();
+    /* defer t.idleMu.Unlock() */ ᒐd1 = true;
+    return len(t.idleConn);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); } }
+
+internal static slice<@string> IdleConnStrsForTesting⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    slice<@string> ret = default;
+    t.idleMu.Lock();
+    /* defer t.idleMu.Unlock() */ ᒐd1 = true;
+    foreach (var (_, conns) in t.idleConn) {
+        foreach (var (_, pc) in range(conns)) {
+            ret = append(ret, pc.conn.LocalAddr().String() + "/"u8 + pc.conn.RemoteAddr().String());
         }
-        slices.Sort<slice<@string>, @string>(keys);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return keys;
-}
+    slices.Sort<slice<@string>, @string>(ret);
+    return ret;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); } }
 
-internal static nint IdleConnKeyCountForTesting(this ж<global::go.net.http_package.Transport> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static slice<@string> IdleConnStrsForTesting_h2⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.idleMu.Lock();
-        ᒐd1 = true;
-        return len(t.idleConn);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); }
-}
+    slice<@string> ret = default;
+    var noDialPool = t.h2transport._<global::go.net.http_package.h2Transport, ж<global::go.net.http_package.http2Transport>>().ConnPool._<global::go.net.http_package.http2ClientConnPool, http2noDialClientConnPool>();
+    var pool = noDialPool.http2clientConnPool;
 
-internal static slice<@string> IdleConnStrsForTesting(this ж<global::go.net.http_package.Transport> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+    pool.Ꮡmu.Lock();
+    var poolʗ1 = pool;
+    defer(poolʗ1.Ꮡmu.Unlock, ref ᒐ);
 
-        slice<@string> ret = default;
-        t.idleMu.Lock();
-        ᒐd1 = true;
-        foreach (var (_, conns) in t.idleConn) {
-            foreach (var (_, pc) in range(conns)) {
-                ret = append(ret, pc.conn.LocalAddr().String() + "/"u8 + pc.conn.RemoteAddr().String());
+    foreach (var (k, ccs) in pool.conns) {
+        foreach (var (_, cc) in range(ccs)) {
+            if (cc.idleState().canTakeNewRequest) {
+                ret = append(ret, k);
             }
         }
-        slices.Sort<slice<@string>, @string>(ret);
-        return ret;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); }
-}
 
-internal static slice<@string> IdleConnStrsForTesting_h2(this ж<global::go.net.http_package.Transport> Ꮡt) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+    slices.Sort<slice<@string>, @string>(ret);
+    return ret;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
-        slice<@string> ret = default;
-        var noDialPool = t.h2transport._<global::go.net.http_package.h2Transport, ж<global::go.net.http_package.http2Transport>>().ConnPool._<global::go.net.http_package.http2ClientConnPool, http2noDialClientConnPool>();
-        var pool = noDialPool.http2clientConnPool;
+internal static nint IdleConnCountForTesting⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt, @string scheme, @string addr) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        pool.Ꮡmu.Lock();
-        var poolʗ1 = pool;
-        defer(poolʗ1.Ꮡmu.Unlock, ref ᒐ);
-
-        foreach (var (k, ccs) in pool.conns) {
-            foreach (var (_, cc) in range(ccs)) {
-                if (cc.idleState().canTakeNewRequest) {
-                    ret = append(ret, k);
-                }
-            }
+    t.idleMu.Lock();
+    /* defer t.idleMu.Unlock() */ ᒐd1 = true;
+    var key = new connectMethodKey("", scheme, addr, false);
+    @string cacheKey = key.String();
+    foreach (var (k, conns) in t.idleConn) {
+        if (k.String() == cacheKey) {
+            return len(conns);
         }
-
-        slices.Sort<slice<@string>, @string>(ret);
-        return ret;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    return 0;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); } }
 
-internal static nint IdleConnCountForTesting(this ж<global::go.net.http_package.Transport> Ꮡt, @string scheme, @string addr) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static nint IdleConnWaitMapSizeForTesting⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.idleMu.Lock();
-        ᒐd1 = true;
-        var key = new connectMethodKey("", scheme, addr, false);
-        @string cacheKey = key.String();
-        foreach (var (k, conns) in t.idleConn) {
-            if (k.String() == cacheKey) {
-                return len(conns);
-            }
-        }
-        return 0;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); }
-}
+    t.idleMu.Lock();
+    /* defer t.idleMu.Unlock() */ ᒐd1 = true;
+    return len(t.idleConnWait);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); } }
 
-internal static nint IdleConnWaitMapSizeForTesting(this ж<global::go.net.http_package.Transport> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static bool IsIdleForTesting⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.idleMu.Lock();
-        ᒐd1 = true;
-        return len(t.idleConnWait);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); }
-}
+    t.idleMu.Lock();
+    /* defer t.idleMu.Unlock() */ ᒐd1 = true;
+    return t.closeIdle;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); } }
 
-internal static bool IsIdleForTesting(this ж<global::go.net.http_package.Transport> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
-
-        t.idleMu.Lock();
-        ᒐd1 = true;
-        return t.closeIdle;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().idleMu.Unlock(); ᒐ.Run(); }
-}
-
-internal static void QueueForIdleConnForTesting(this ж<global::go.net.http_package.Transport> Ꮡt) {
+internal static void QueueForIdleConnForTesting⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt) {
     Ꮡt.queueForIdleConn(nil);
 }
 
 // PutIdleTestConn reports whether it was able to insert a fresh
 // persistConn for scheme, addr into the idle connection pool.
-internal static bool PutIdleTestConn(this ж<global::go.net.http_package.Transport> Ꮡt, @string scheme, @string addr) {
+internal static bool PutIdleTestConn⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt, @string scheme, @string addr) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     var (c, _) = net.Pipe();
@@ -318,7 +267,7 @@ internal static bool PutIdleTestConn(this ж<global::go.net.http_package.Transpo
 
 // PutIdleTestConnH2 reports whether it was able to insert a fresh
 // HTTP/2 persistConn for scheme, addr into the idle connection pool.
-internal static bool PutIdleTestConnH2(this ж<global::go.net.http_package.Transport> Ꮡt, @string scheme, @string addr, global::go.net.http_package.RoundTripper alt) {
+internal static bool PutIdleTestConnH2⁔(/*this*/ ж<global::go.net.http_package.Transport> Ꮡt, @string scheme, @string addr, global::go.net.http_package.RoundTripper alt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     ref var key = ref heap<global::go.net.http_package.connectMethodKey>(new connectMethodKey("", scheme, addr, false), out var Ꮡkey);
@@ -342,8 +291,6 @@ internal static bool PutIdleTestConnH2(this ж<global::go.net.http_package.Trans
     ))) == nil;
 }
 
-} partial class http_internal_test_package {
-
 // All test hooks must be non-nil so they can be called directly,
 // but the tests use nil to mean hook disabled.
 internal static void unnilTestHook(ж<Action> Ꮡf) {
@@ -355,7 +302,7 @@ internal static void unnilTestHook(ж<Action> Ꮡf) {
 }
 
 internal static Action<Action> hookSetter(ж<Action> dst) {
-    return (Action fnʗp) => {
+    return [GoFunc("hookSetter.func1")] (Action fnʗp) => {
         ref var fn = ref heap(fnʗp, out var Ꮡfn);
         unnilTestHook(Ꮡfn);
         dst.ValueSlot = fn;
@@ -373,68 +320,46 @@ public static error ExportHttp2ConfigureTransport(ж<global::go.net.http_package
     return default;
 }
 
-} partial class http_internal_testᴛServer {
+internal static bool ExportAllConnsIdle⁔(/*this*/ ж<global::go.net.http_package.Server> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-internal static bool ExportAllConnsIdle(this ж<global::go.net.http_package.Server> Ꮡs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
-
-        s.mu.Lock();
-        ᒐd1 = true;
-        foreach (var (c, _) in s.activeConn) {
-            var (st, unixSec) = c.getState();
-            if (unixSec == 0 || st != StateIdle) {
-                return false;
-            }
+    s.mu.Lock();
+    /* defer s.mu.Unlock() */ ᒐd1 = true;
+    foreach (var (c, _) in s.activeConn) {
+        var (st, unixSec) = c.getState();
+        if (unixSec == 0 || st != StateIdle) {
+            return false;
         }
-        return true;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return true;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-internal static map<global::go.net.http_package.ConnState, nint> ExportAllConnsByState(this ж<global::go.net.http_package.Server> Ꮡs) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var s = ref Ꮡs.DerefOrNull();
+internal static map<global::go.net.http_package.ConnState, nint> ExportAllConnsByState⁔(/*this*/ ж<global::go.net.http_package.Server> Ꮡs) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var s = ref Ꮡs.DerefOrNull();
 
-        var states = new map<global::go.net.http_package.ConnState, nint>{};
-        s.mu.Lock();
-        ᒐd1 = true;
-        foreach (var (c, _) in s.activeConn) {
-            var (st, _) = c.getState();
-            states[st] += 1;
-        }
-        return states;
+    var states = new map<global::go.net.http_package.ConnState, nint>{};
+    s.mu.Lock();
+    /* defer s.mu.Unlock() */ ᒐd1 = true;
+    foreach (var (c, _) in s.activeConn) {
+        var (st, _) = c.getState();
+        states[st] += 1;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return states;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡs.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
-} partial class http_internal_testᴛRequest {
-
-internal static ж<global::go.net.http_package.Request> WithT(this ref global::go.net.http_package.Request r, ж<testing.T> t) {
+internal static ж<global::go.net.http_package.Request> WithT⁔(/*this*/ ref global::go.net.http_package.Request r, ж<testing.T> t) {
     return r.WithContext(context.WithValue(r.Context(), new tLogKey(), t.Logf));
 }
-
-} partial class http_internal_test_package {
 
 public static Action /*restore*/ ExportSetH2GoawayTimeout(time.Duration d) {
     var old = http2goAwayTimeout;
     http2goAwayTimeout = d;
-    return () => {
+    return [GoFunc("ExportSetH2GoawayTimeout.func1")] () => {
         http2goAwayTimeout = old;
     };
 }
 
-} partial class http_internal_testᴛRequest {
-
-internal static bool ExportIsReplayable(this ref global::go.net.http_package.Request r) { return r.isReplayable(); }
-
-} partial class http_internal_test_package {
+internal static bool ExportIsReplayable⁔(/*this*/ ref global::go.net.http_package.Request r) { return r.isReplayable(); }
 
 // ExportCloseTransportConnsAbruptly closes all idle connections from
 // tr in an abrupt way, just reaching into the underlying Conns and
@@ -474,7 +399,7 @@ public static (net.Conn c, bool ok) ResponseWriterConnForTesting(global::go.net.
 // CloseWrite on a connection and fully closing the connection.
 public static void SetRSTAvoidanceDelay(ж<testing.T> t, time.Duration d) {
     var prevDelay = rstAvoidanceDelay;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("SetRSTAvoidanceDelay.func1")] () => {
         rstAvoidanceDelay = prevDelay;
     });
     rstAvoidanceDelay = d;

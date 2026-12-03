@@ -94,47 +94,42 @@ public static void TestMMUTrace(ж<testing.T> t) {
         // test input too big for all.bash
         t.Skip(skippingInShortModeˢ);
     }
-    void check(ж<testing.T> tΔ1, slice<slice<Δtrace.MutatorUtil>> mu) {
-        GoFrame ᒐ = default;
-        try {
-            var mmuCurve = Δtrace.NewMMUCurve(mu);
+    [GoFunc("TestMMUTrace.func1")] void check(ж<testing.T> tΔ1, slice<slice<Δtrace.MutatorUtil>> mu) { GoFrame ᒐ = default; try {
+        var mmuCurve = Δtrace.NewMMUCurve(mu);
 
-            // Test the optimized implementation against the "obviously
-            // correct" implementation.
-            for (var window = time.Nanosecond; window < (time.Duration)(10000000000L); window *= 10) {
-                var want = mmuSlow(mu[0], window);
-                var got = mmuCurve.MMU(window);
-                if (!aeq(want, got)) {
-                    tΔ1.Errorf("want %f, got %f mutator utilization in window %s", want, got, window);
-                }
+        // Test the optimized implementation against the "obviously
+        // correct" implementation.
+        for (var window = time.Nanosecond; window < (time.Duration)(10000000000L); window *= 10) {
+            var want = mmuSlow(mu[0], window);
+            var got = mmuCurve.MMU(window);
+            if (!aeq(want, got)) {
+                tΔ1.Errorf("want %f, got %f mutator utilization in window %s", want, got, window);
             }
+        }
 
-            // Test MUD with band optimization against MUD without band
-            // optimization. We don't have a simple testing implementation
-            // of MUDs (the simplest implementation is still quite
-            // complex), but this is still a pretty good test.
-            defer((nint old) => {
-                trace_internal_test_package.BandsPerSeries = old;
-            }, trace_internal_test_package.BandsPerSeries, ref ᒐ);
-            trace_internal_test_package.BandsPerSeries = 1;
-            var mmuCurve2 = Δtrace.NewMMUCurve(mu);
-            var quantiles = slice<float64>([0D, /* 1 - .999 */ 0.001D, /* 1 - .99 */ 0.01D]);
-            for (var window = time.Microsecond; window < time.Second; window *= 10) {
-                var mud1 = mmuCurve.MUD(window, quantiles);
-                var mud2 = mmuCurve2.MUD(window, quantiles);
-                foreach (var i in range(len(mud1))) {
-                    if (!aeq(mud1[i], mud2[i])) {
-                        tΔ1.Errorf("for quantiles %v at window %v, want %v, got %v", quantiles, window, mud2, mud1);
-                        break;
-                    }
+        // Test MUD with band optimization against MUD without band
+        // optimization. We don't have a simple testing implementation
+        // of MUDs (the simplest implementation is still quite
+        // complex), but this is still a pretty good test.
+        defer([GoFunc("TestMMUTrace.func1.1")] (nint old) => {
+            trace_internal_test_package.BandsPerSeries = old;
+        }, trace_internal_test_package.BandsPerSeries, ref ᒐ);
+        trace_internal_test_package.BandsPerSeries = 1;
+        var mmuCurve2 = Δtrace.NewMMUCurve(mu);
+        var quantiles = slice<float64>([0D, /* 1 - .999 */ 0.001D, /* 1 - .99 */ 0.01D]);
+        for (var window = time.Microsecond; window < time.Second; window *= 10) {
+            var mud1 = mmuCurve.MUD(window, quantiles);
+            var mud2 = mmuCurve2.MUD(window, quantiles);
+            foreach (var i in range(len(mud1))) {
+                if (!aeq(mud1[i], mud2[i])) {
+                    tΔ1.Errorf("for quantiles %v at window %v, want %v, got %v", quantiles, window, mud2, mud1);
+                    break;
                 }
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
     var checkʗ1 = check;
-    t.Run("V2", (ж<testing.T> tΔ2) => {
+    t.Run("V2", [GoFunc("TestMMUTrace.func2")] (ж<testing.T> tΔ2) => {
         @string testPath = testdataTestsGo122Gcˢ;
         var (r, _, _, err) = testtrace.ParseFile(testPath);
         if (err != nil) {
@@ -171,7 +166,7 @@ internal static float64 /*mmu*/ mmuSlow(slice<Δtrace.MutatorUtil> util, time.Du
 
     // muInWindow returns the mean mutator utilization between
     // util[0].Time and end.
-    float64 muInWindow(slice<Δtrace.MutatorUtil> utilΔ1, int64 end) {
+    [GoFunc("mmuSlow.func1")] float64 muInWindow(slice<Δtrace.MutatorUtil> utilΔ1, int64 end) {
         var total = 0.0D;
         Δtrace.MutatorUtil prevU = default;
         foreach (var (_, u) in range(utilΔ1)) {
@@ -185,12 +180,14 @@ internal static float64 /*mmu*/ mmuSlow(slice<Δtrace.MutatorUtil> util, time.Du
         return total / (float64)(end - utilΔ1[0].Time);
     }
     var muInWindowʗ1 = muInWindow;
-    void update() {
+    [GoFunc("mmuSlow.func2")] void update() {
         foreach (var (i, u) in range(util)) {
             if (u.Time + (int64)window > util[len(util) - 1].Time) {
                 break;
             }
-            mmu = math.Min(mmu, muInWindowʗ1(util.slice(i), u.Time + (int64)window));
+            var evalᴛ1 = util.slice(i);
+            var evalᴛ2 = muInWindowʗ1(evalᴛ1, u.Time + (int64)window);
+            mmu = math.Min(mmu, evalᴛ2);
         }
     }
 

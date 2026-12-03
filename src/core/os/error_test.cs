@@ -12,7 +12,6 @@ using Δtesting = testing_package;
 using go.io;
 using go.path;
 using static go.os_internal_test_package;
-using static os_test_package;
 
 partial class os_test_package {
 
@@ -24,31 +23,26 @@ private static readonly @string openShouldHaveFailedˢᵇ = "Open should have fa
 internal static ref readonly @string osIsExistˢ => ref osIsExistˢᵇ;
 private static readonly @string osIsExistˢᵇ = "os.IsExist"u8;
 
-public static void TestErrIsExist(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestErrIsExist(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var (f, err) = Δos.CreateTemp(""u8, goErrIsExistˢ);
-        if (err != nil) {
-            t.Fatalf("open ErrIsExist tempfile: %s", err);
-            return;
-        }
-        defer(Δos.Remove, f.Name(), ref ᒐ);
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var f2, err) = Δos.OpenFile(f.Name(), (nint)((nint)(nint)(Δos.O_RDWR | Δos.O_CREATE) | Δos.O_EXCL), 384);
-        if (err == nil) {
-            f2.Close();
-            t.Fatal(openShouldHaveFailedˢ);
-        }
-        @string s = checkErrorPredicate(osIsExistˢ, Δos.IsExist, err, fs.ErrExist); if (s != ""u8) {
-            t.Fatal(s);
-        }
+    var (f, err) = Δos.CreateTemp(""u8, goErrIsExistˢ);
+    if (err != nil) {
+        t.Fatalf("open ErrIsExist tempfile: %s", err);
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Δos.Remove, f.Name(), ref ᒐ);
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var f2, err) = Δos.OpenFile(f.Name(), (nint)((nint)(nint)(Δos.O_RDWR | Δos.O_CREATE) | Δos.O_EXCL), 384);
+    if (err == nil) {
+        f2.Close();
+        t.Fatal(openShouldHaveFailedˢ);
+    }
+    @string s = checkErrorPredicate(osIsExistˢ, Δos.IsExist, err, fs.ErrExist); if (s != ""u8) {
+        t.Fatal(s);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string osIsNotExistˢ => ref osIsNotExistˢᵇ;
@@ -201,37 +195,32 @@ internal static readonly object tempFileShouldHaveFailedˢ = (@string)"TempFile 
 internal static ref readonly @string goErrPathNULˢ2 => ref goErrPathNULˢ2ᵇ;
 private static readonly @string goErrPathNULˢ2ᵇ = "_Go_ErrPathNUL"u8;
 
-public static void TestErrPathNUL(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestErrPathNUL(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var (f, err) = Δos.CreateTemp(""u8, goErrPathNULˢ);
-        if (err == nil) {
-            f.Close();
-            t.Fatal(tempFileShouldHaveFailedˢ);
-        }
-        (f, err) = Δos.CreateTemp(""u8, goErrPathNULˢ2);
-        if (err != nil) {
-            t.Fatalf("open ErrPathNUL tempfile: %s", err);
-        }
-        defer(Δos.Remove, f.Name(), ref ᒐ);
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        (var f2, err) = Δos.OpenFile(f.Name(), Δos.O_RDWR, 384);
-        if (err != nil) {
-            t.Fatalf("open ErrPathNUL: %s", err);
-        }
-        f2.Close();
-        (f2, err) = Δos.OpenFile(f.Name() + "\x00"u8, Δos.O_RDWR, 384);
-        if (err == nil) {
-            f2.Close();
-            t.Fatal(openShouldHaveFailedˢ);
-        }
+    var (f, err) = Δos.CreateTemp(""u8, goErrPathNULˢ);
+    if (err == nil) {
+        f.Close();
+        t.Fatal(tempFileShouldHaveFailedˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (f, err) = Δos.CreateTemp(""u8, goErrPathNULˢ2);
+    if (err != nil) {
+        t.Fatalf("open ErrPathNUL tempfile: %s", err);
+    }
+    defer(Δos.Remove, f.Name(), ref ᒐ);
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    (var f2, err) = Δos.OpenFile(f.Name(), Δos.O_RDWR, 384);
+    if (err != nil) {
+        t.Fatalf("open ErrPathNUL: %s", err);
+    }
+    f2.Close();
+    (f2, err) = Δos.OpenFile(f.Name() + "\x00"u8, Δos.O_RDWR, 384);
+    if (err == nil) {
+        f2.Close();
+        t.Fatal(openShouldHaveFailedˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object errorsIsFailedWantedˢ = (@string)"errors.Is failed, wanted success"u8;
@@ -247,11 +236,7 @@ partial struct myErrorIs {
     /*embed*/ internal error error;
 }
 
-} partial class os_testᴛmyErrorIs {
-
-internal static bool Is(this myErrorIs e, error target) { return AreEqual(target, e.error); }
-
-} partial class os_test_package {
+internal static bool Is⁔(/*this*/ myErrorIs e, error target) { return AreEqual(target, e.error); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object osIsPermissionErrTrueˢ = (@string)"os.IsPermission(err) = true when err.Is(fs.ErrPermission), wanted false"u8;

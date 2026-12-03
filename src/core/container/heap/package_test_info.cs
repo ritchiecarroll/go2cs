@@ -8,6 +8,7 @@ global using static global::go.container.heap_package;
 global using static global::go.container.heap_internal_test_package;
 
 // <ImportedTypeAliases>
+using testing = go.testing_package;
 // </ImportedTypeAliases>
 
 using go;

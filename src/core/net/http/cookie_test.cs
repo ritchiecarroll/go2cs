@@ -16,7 +16,6 @@ using time = time_package;
 using encoding;
 using io = io_package;
 using static global::go.net.http_package;
-using static http_internal_test_package;
 
 partial class http_internal_test_package {
 
@@ -175,46 +174,37 @@ internal static slice<writeSetCookiesTestsᴛ1> writeSetCookiesTests = slice<wri
 internal static ref readonly @string droppingDomainAttributeˢ => ref droppingDomainAttributeˢᵇ;
 private static readonly @string droppingDomainAttributeˢᵇ = "dropping domain attribute"u8;
 
-public static void TestWriteSetCookies(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(log.SetOutput, new os.FileжWriter(os.Stderr), ref ᒐ);
-        ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
-        log.SetOutput(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf));
+public static void TestWriteSetCookies(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(log.SetOutput, new os.FileжWriter(os.Stderr), ref ᒐ);
+    ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
+    log.SetOutput(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf));
 
-        foreach (var (i, tt) in range(writeSetCookiesTests)) {
-            @string g = tt.Cookie.String();
-            @string e = tt.Raw; if (g != e) {
-                t.Errorf("Test %d, expecting:\n%s\nGot:\n%s\n", i, e, g);
-            }
-        }
-
-        @string got = logbuf.String();
-        @string sub = droppingDomainAttributeˢ; if (!strings.Contains(got, sub)) {
-            t.Errorf("Expected substring %q in log output. Got:\n%s", sub, got);
+    foreach (var (i, tt) in range(writeSetCookiesTests)) {
+        @string g = tt.Cookie.String();
+        @string e = tt.Raw; if (g != e) {
+            t.Errorf("Test %d, expecting:\n%s\nGot:\n%s\n", i, e, g);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string got = logbuf.String();
+    @string sub = droppingDomainAttributeˢ; if (!strings.Contains(got, sub)) {
+        t.Errorf("Expected substring %q in log output. Got:\n%s", sub, got);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct headerOnlyResponseWriter /*global::go.net.http_package.Header*/;
 
-} partial class http_internal_testᴛheaderOnlyResponseWriter {
-
-internal static global::go.net.http_package.Header Header(this headerOnlyResponseWriter ho) {
+internal static global::go.net.http_package.Header Header⁔(/*this*/ headerOnlyResponseWriter ho) {
     return (global::go.net.http_package.Header)ho;
 }
 
-internal static (nint, error) Write(this headerOnlyResponseWriter ho, slice<byte> _) {
+internal static (nint, error) Write⁔(/*this*/ headerOnlyResponseWriter ho, slice<byte> _) {
     throw panic("NOIMPL");
 }
 
-internal static void WriteHeader(this headerOnlyResponseWriter ho, nint _) {
+internal static void WriteHeader⁔(/*this*/ headerOnlyResponseWriter ho, nint _) {
     throw panic("NOIMPL");
 }
-
-} partial class http_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string cookie1OnePathRestrictedˢ => ref cookie1OnePathRestrictedˢᵇ;
@@ -614,78 +604,68 @@ internal partial struct TestCookieSanitizeValue_tests /*dyn*/ {
     internal @string want;
 }
 
-public static void TestCookieSanitizeValue(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(log.SetOutput, new os.FileжWriter(os.Stderr), ref ᒐ);
-        ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
-        log.SetOutput(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf));
+public static void TestCookieSanitizeValue(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(log.SetOutput, new os.FileжWriter(os.Stderr), ref ᒐ);
+    ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
+    log.SetOutput(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf));
 
-        var tests = slice<TestCookieSanitizeValue_tests>([
-            new("foo", false, "foo"),
-            new("foo;bar", false, "foobar"),
-            new("foo\\bar", false, "foobar"),
-            new("foo\"bar", false, "foobar"),
-            new(((@string)(new byte[]{0x00, 0x7e, 0x7f, 0x80})), false, "\x7e"),
-            new(@"withquotes", true, @"""withquotes"""),
-            new(@"""withquotes""", true, @"""withquotes"""), // double quotes are not valid octets
-            new("a z", false, @"""a z"""),
-            new(" z", false, @""" z"""),
-            new("a ", false, @"""a """),
-            new("a,z", false, @"""a,z"""),
-            new(",z", false, @""",z"""),
-            new("a,", false, @"""a,"""),
-            new("", true, @"""""")
-        ]);
-        foreach (var (_, tt) in range(tests)) {
-            @string got = sanitizeCookieValue(tt.@in, tt.quoted); if (got != tt.want) {
-                t.Errorf("sanitizeCookieValue(%q) = %q; want %q", tt.@in, got, tt.want);
-            }
-        }
-
-        {
-            @string got = logbuf.String();
-            @string sub = droppingInvalidBytesˢ; if (!strings.Contains(got, sub)) {
-                t.Errorf("Expected substring %q in log output. Got:\n%s", sub, got);
-            }
+    var tests = slice<TestCookieSanitizeValue_tests>([
+        new("foo", false, "foo"),
+        new("foo;bar", false, "foobar"),
+        new("foo\\bar", false, "foobar"),
+        new("foo\"bar", false, "foobar"),
+        new(((@string)(new byte[]{0x00, 0x7e, 0x7f, 0x80})), false, "\x7e"),
+        new(@"withquotes", true, @"""withquotes"""),
+        new(@"""withquotes""", true, @"""withquotes"""), // double quotes are not valid octets
+        new("a z", false, @"""a z"""),
+        new(" z", false, @""" z"""),
+        new("a ", false, @"""a """),
+        new("a,z", false, @"""a,z"""),
+        new(",z", false, @""",z"""),
+        new("a,", false, @"""a,"""),
+        new("", true, @"""""")
+    ]);
+    foreach (var (_, tt) in range(tests)) {
+        @string got = sanitizeCookieValue(tt.@in, tt.quoted); if (got != tt.want) {
+            t.Errorf("sanitizeCookieValue(%q) = %q; want %q", tt.@in, got, tt.want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    {
+        @string got = logbuf.String();
+        @string sub = droppingInvalidBytesˢ; if (!strings.Contains(got, sub)) {
+            t.Errorf("Expected substring %q in log output. Got:\n%s", sub, got);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestCookieSanitizePath_tests /*dyn*/ {
     internal @string @in, want;
 }
 
-public static void TestCookieSanitizePath(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(log.SetOutput, new os.FileжWriter(os.Stderr), ref ᒐ);
-        ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
-        log.SetOutput(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf));
+public static void TestCookieSanitizePath(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(log.SetOutput, new os.FileжWriter(os.Stderr), ref ᒐ);
+    ref var logbuf = ref heap(new strings.Builder(), out var Ꮡlogbuf);
+    log.SetOutput(new http_test_package.strings_BuilderжWriter(Ꮡlogbuf));
 
-        var tests = slice<TestCookieSanitizePath_tests>([
-            new("/path", "/path"),
-            new("/path with space/", "/path with space/"),
-            new("/just;no;semicolon\x00orstuff/", "/justnosemicolonorstuff/")
-        ]);
-        foreach (var (_, tt) in range(tests)) {
-            @string got = sanitizeCookiePath(tt.@in); if (got != tt.want) {
-                t.Errorf("sanitizeCookiePath(%q) = %q; want %q", tt.@in, got, tt.want);
-            }
-        }
-
-        {
-            @string got = logbuf.String();
-            @string sub = droppingInvalidBytesˢ; if (!strings.Contains(got, sub)) {
-                t.Errorf("Expected substring %q in log output. Got:\n%s", sub, got);
-            }
+    var tests = slice<TestCookieSanitizePath_tests>([
+        new("/path", "/path"),
+        new("/path with space/", "/path with space/"),
+        new("/just;no;semicolon\x00orstuff/", "/justnosemicolonorstuff/")
+    ]);
+    foreach (var (_, tt) in range(tests)) {
+        @string got = sanitizeCookiePath(tt.@in); if (got != tt.want) {
+            t.Errorf("sanitizeCookiePath(%q) = %q; want %q", tt.@in, got, tt.want);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    {
+        @string got = logbuf.String();
+        @string sub = droppingInvalidBytesˢ; if (!strings.Contains(got, sub)) {
+            t.Errorf("Expected substring %q in log output. Got:\n%s", sub, got);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestCookieValid_tests /*dyn*/ {
     internal ж<global::go.net.http_package.Cookie> cookie;
@@ -823,6 +803,17 @@ internal partial struct TestParseCookie_tests /*dyn*/ {
 }
 
 public static void TestParseCookie(ж<testing.T> t) {
+    var evalᴛ1 = strings.Repeat(";a=", defaultCookieMaxNum + 1);
+    var evalᴛ2 = evalᴛ1[1..];
+    var evalᴛ3 = strings.Repeat(";a=", 10);
+    var evalᴛ4 = evalᴛ3[1..];
+    var evalᴛ5 = strings.Repeat(";a=", defaultCookieMaxNum + 1);
+    var evalᴛ6 = evalᴛ5[1..];
+    var evalᴛ7 = slices.Repeat<slice<ж<global::go.net.http_package.Cookie>>, ж<global::go.net.http_package.Cookie>>(slice<ж<global::go.net.http_package.Cookie>>([Ꮡ(new global::go.net.http_package.Cookie(Name: "a", Value: "", Quoted: false))]), defaultCookieMaxNum + 1);
+    var evalᴛ8 = strings.Repeat(";a=", defaultCookieMaxNum + 1);
+    var evalᴛ9 = evalᴛ8[1..];
+    var evalᴛ10 = slices.Repeat<slice<ж<global::go.net.http_package.Cookie>>, ж<global::go.net.http_package.Cookie>>(slice<ж<global::go.net.http_package.Cookie>>([Ꮡ(new global::go.net.http_package.Cookie(Name: "a", Value: "", Quoted: false))]), defaultCookieMaxNum + 1);
+    var evalᴛ11 = fmt.Sprintf("httpcookiemaxnum=%v"u8, (nint)(defaultCookieMaxNum + 1));
     var tests = slice<TestParseCookie_tests>([
         new(
             line: "Cookie-1=v$1",
@@ -857,23 +848,23 @@ public static void TestParseCookie(ж<testing.T> t) {
             err: errInvalidCookieValue
         ),
         new(
-            line: strings.Repeat(";a=", defaultCookieMaxNum + 1)[1..],
+            line: evalᴛ2,
             err: errCookieNumLimitExceeded
         ),
         new(
-            line: strings.Repeat(";a=", 10)[1..],
+            line: evalᴛ4,
             err: errCookieNumLimitExceeded,
             godebug: "httpcookiemaxnum=5"
         ),
         new(
-            line: strings.Repeat(";a=", defaultCookieMaxNum + 1)[1..],
-            cookies: slices.Repeat<slice<ж<global::go.net.http_package.Cookie>>, ж<global::go.net.http_package.Cookie>>(slice<ж<global::go.net.http_package.Cookie>>([Ꮡ(new global::go.net.http_package.Cookie(Name: "a", Value: "", Quoted: false))]), defaultCookieMaxNum + 1),
+            line: evalᴛ6,
+            cookies: evalᴛ7,
             godebug: "httpcookiemaxnum=0"
         ),
         new(
-            line: strings.Repeat(";a=", defaultCookieMaxNum + 1)[1..],
-            cookies: slices.Repeat<slice<ж<global::go.net.http_package.Cookie>>, ж<global::go.net.http_package.Cookie>>(slice<ж<global::go.net.http_package.Cookie>>([Ꮡ(new global::go.net.http_package.Cookie(Name: "a", Value: "", Quoted: false))]), defaultCookieMaxNum + 1),
-            godebug: fmt.Sprintf("httpcookiemaxnum=%v"u8, (nint)(defaultCookieMaxNum + 1))
+            line: evalᴛ9,
+            cookies: evalᴛ10,
+            godebug: evalᴛ11
         )
     ]);
     foreach (var (i, tt) in range(tests)) {

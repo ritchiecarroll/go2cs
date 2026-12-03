@@ -10,7 +10,6 @@ using testing = testing_package;
 using static go.strings_internal_test_package;
 using strings = strings_package;
 using Δio = io_package;
-using static strings_test_package;
 
 partial class strings_test_package {
 
@@ -132,7 +131,7 @@ public static void TestReplacer(ж<testing.T> t) {
     slice<TestReplacer_testCase> testCases = default;
 
     // str converts 0xff to "\xff". This isn't just string(b) since that converts to UTF-8.
-    @string str(byte b) => (@string)slice<byte>([b]);
+    [GoFunc("TestReplacer.func1")] @string str(byte b) => (@string)slice<byte>([b]);
     slice<@string> s = default;
 
     // inc maps "\x00"->"\x01", ..., "a"->"b", "b"->"c", ..., "\xff"->"\x00".
@@ -143,16 +142,19 @@ public static void TestReplacer(ж<testing.T> t) {
     var inc = NewReplacer(s.ꓸꓸꓸ);
 
     // Test cases with 1-byte old strings, 1-byte new strings.
+    var evalᴛ1 = Repeat("a", (32 << 10) + 123);
+    var evalᴛ2 = Repeat("A", (32 << 10) + 123);
+    var evalᴛ3 = NewReplacer("a", "1", "a", "2");
     testCases = append(testCases,
         new TestReplacer_testCase(capitalLetters, "brad", "BrAd"),
-        new TestReplacer_testCase(capitalLetters, Repeat("a", (32 << 10) + 123), Repeat("A", (32 << 10) + 123)),
+        new TestReplacer_testCase(capitalLetters, evalᴛ1, evalᴛ2),
         new TestReplacer_testCase(capitalLetters, "", ""),
 
         new TestReplacer_testCase(inc, "brad", "csbe"),
         new TestReplacer_testCase(inc, ((@string)(new byte[]{0x00, 0xff})), "\x01\x00"),
         new TestReplacer_testCase(inc, "", ""),
 
-        new TestReplacer_testCase(NewReplacer("a", "1", "a", "2"), "brad", "br1d"));
+        new TestReplacer_testCase(evalᴛ3, "brad", "br1d"));
 
     // repeat maps "a"->"a", "b"->"bb", "c"->"ccc", ...
     s = default;
@@ -166,6 +168,7 @@ public static void TestReplacer(ж<testing.T> t) {
     var repeat = NewReplacer(s.ꓸꓸꓸ);
 
     // Test cases with 1-byte old strings, variable length new strings.
+    var evalᴛ4 = NewReplacer("a", "11", "a", "22");
     testCases = append(testCases,
         new TestReplacer_testCase(htmlEscaper, "No changes", "No changes"),
         new TestReplacer_testCase(htmlEscaper, "I <3 escaping & stuff", "I &lt;3 escaping &amp; stuff"),
@@ -176,20 +179,23 @@ public static void TestReplacer(ж<testing.T> t) {
         new TestReplacer_testCase(repeat, "abba", "abbbba"),
         new TestReplacer_testCase(repeat, "", ""),
 
-        new TestReplacer_testCase(NewReplacer("a", "11", "a", "22"), "brad", "br11d"));
+        new TestReplacer_testCase(evalᴛ4, "brad", "br11d"));
 
     // The remaining test cases have variable length old strings.
 
+    var evalᴛ5 = NewReplacer("a", "1", "a", "2", xxxˢ, xxxˢ);
+    var evalᴛ6 = NewReplacer("a", "1", "aa", "2", aaaˢ, "3");
+    var evalᴛ7 = NewReplacer(aaaˢ, "3", "aa", "2", "a", "1");
     testCases = append(testCases,
         new TestReplacer_testCase(htmlUnescaper, "&amp;amp;", "&amp;"),
         new TestReplacer_testCase(htmlUnescaper, "&lt;b&gt;HTML&apos;s neat&lt;/b&gt;", "<b>HTML's neat</b>"),
         new TestReplacer_testCase(htmlUnescaper, "", ""),
 
-        new TestReplacer_testCase(NewReplacer("a", "1", "a", "2", xxxˢ, xxxˢ), "brad", "br1d"),
+        new TestReplacer_testCase(evalᴛ5, "brad", "br1d"),
 
-        new TestReplacer_testCase(NewReplacer("a", "1", "aa", "2", aaaˢ, "3"), "aaaa", "1111"),
+        new TestReplacer_testCase(evalᴛ6, "aaaa", "1111"),
 
-        new TestReplacer_testCase(NewReplacer(aaaˢ, "3", "aa", "2", "a", "1"), "aaaa", "31"));
+        new TestReplacer_testCase(evalᴛ7, "aaaa", "31"));
 
     // gen1 has multiple old strings of variable length. There is no
     // overall non-empty common prefix, but some pairwise common prefixes.
@@ -396,13 +402,9 @@ public static void TestPickAlgorithm(ж<testing.T> t) {
 partial struct errWriter {
 }
 
-} partial class strings_testᴛerrWriter {
-
-internal static (nint n, error err) Write(this errWriter _, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ errWriter _, slice<byte> p) {
     return (0, fmt.Errorf("unwritable"u8));
 }
-
-} partial class strings_test_package {
 
 // TestWriteStringError tests that WriteString returns an error
 // received from the underlying io.Writer.
@@ -649,7 +651,7 @@ public static void BenchmarkByteByteMap(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     @string str = Repeat("a", 100) + Repeat("b", 100);
-    var fn = (rune r) => {
+    var fn = [GoFunc("BenchmarkByteByteMap.func1")] (rune r) => {
         switch (r) {
         case 'a': {
             return (rune)'A';
@@ -679,17 +681,17 @@ internal static ref readonly @string changeˢ => ref changeˢᵇ;
 private static readonly @string changeˢᵇ = "change"u8;
 
 public static void BenchmarkMap(ж<testing.B> b) {
-    var mapidentity = (rune r) => r;
+    var mapidentity = [GoFunc("BenchmarkMap.func1")] (rune r) => r;
 
     var mapidentityʗ1 = mapidentity;
-    b.Run(identityˢ, (ж<testing.B> bΔ1) => {
+    b.Run(identityˢ, [GoFunc("BenchmarkMap.func2")] (ж<testing.B> bΔ1) => {
         foreach (var (_, vᴛ1) in range(mapdata)) {
             ref var md = ref heap(new mapdataᴛ1(), out var Ꮡmd);
             md = vᴛ1;
 
             var mapidentityʗ2 = mapidentityʗ1;
             var mdʗ1 = md;
-            bΔ1.Run(md.name, (ж<testing.B> bΔ2) => {
+            bΔ1.Run(md.name, [GoFunc("BenchmarkMap.func2.1")] (ж<testing.B> bΔ2) => {
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     Map(mapidentityʗ2, mdʗ1.data);
                 }
@@ -697,7 +699,7 @@ public static void BenchmarkMap(ж<testing.B> b) {
         }
     });
 
-    var mapchange = (rune r) => {
+    var mapchange = [GoFunc("BenchmarkMap.func3")] (rune r) => {
         if ('a' <= r && r <= 'z') {
             return r + 'A' - 'a';
         }
@@ -708,14 +710,14 @@ public static void BenchmarkMap(ж<testing.B> b) {
     };
 
     var mapchangeʗ1 = mapchange;
-    b.Run(changeˢ, (ж<testing.B> bΔ3) => {
+    b.Run(changeˢ, [GoFunc("BenchmarkMap.func4")] (ж<testing.B> bΔ3) => {
         foreach (var (_, vᴛ2) in range(mapdata)) {
             ref var md = ref heap(new mapdataᴛ1(), out var Ꮡmd);
             md = vᴛ2;
 
             var mapchangeʗ2 = mapchangeʗ1;
             var mdʗ2 = md;
-            bΔ3.Run(md.name, (ж<testing.B> bΔ4) => {
+            bΔ3.Run(md.name, [GoFunc("BenchmarkMap.func4.1")] (ж<testing.B> bΔ4) => {
                 for (nint i = 0; i < (~bΔ4).N; i++) {
                     Map(mapchangeʗ2, mdʗ2.data);
                 }

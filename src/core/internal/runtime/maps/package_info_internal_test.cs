@@ -5,11 +5,15 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using abi = go.@internal.abi_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.@internal.runtime.maps_package;
 using static go.@internal.runtime.maps_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -28,10 +32,14 @@ using static go.@internal.runtime.maps_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/runtime/maps/export_test.go", "export_test.cs", "ABEgAAkSgoKCgqaCgsaCgpSokoKClKaCgoKCgpSClAACEPKCpoKCgoKUlIKCgoK4goKUgoKUyqiygqaCgsaCqJKokg==")]
+[assembly: GoPositionMap("internal/runtime/maps/export_test.go", "export_test.cs", "ABAgAAkSgoKCgqaCgqaCgpSokoKClKaCgoKCgpSClAACEPKCpoKCgoKUlIKCgoK4goKUgoKUyqiygqaCgqaCqJKokg==")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal.runtime;
+
+using static go.@internal.runtime.maps_package;
+using static go.@internal.runtime.maps_internal_test_package;
+using abi = go.@internal.abi_package;
 
 [GoPackage("maps")]
 public static partial class maps_internal_test_package
@@ -70,6 +78,24 @@ public static partial class maps_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(global::go.@internal.runtime.maps_package.Map)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class maps_internal_testᴛMap;
-[GoMethodHost(typeof(global::go.@internal.runtime.maps_package.table)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class maps_internal_testᴛtable;
+[GoMethodHost(typeof(global::go.@internal.runtime.maps_package.Map)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class maps_internal_testᴛMap;
+[GoMethodHost(typeof(global::go.@internal.runtime.maps_package.table)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class maps_internal_testᴛtable;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class maps_internal_testᴛMap {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint TableCount(this ref global::go.@internal.runtime.maps_package.Map m) => maps_internal_test_package.TableCount⁔(ref m);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 GroupCount(this ref global::go.@internal.runtime.maps_package.Map m) => maps_internal_test_package.GroupCount⁔(ref m);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static unsafe_package.Pointer KeyFromFullGroup(this ref global::go.@internal.runtime.maps_package.Map m, ж<abi.MapType> Ꮡtyp) => maps_internal_test_package.KeyFromFullGroup⁔(ref m, Ꮡtyp);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<global::go.@internal.runtime.maps_package.table> TableFor(this ref global::go.@internal.runtime.maps_package.Map m, ж<abi.MapType> Ꮡtyp, unsafe_package.Pointer key) => maps_internal_test_package.TableFor⁔(ref m, Ꮡtyp, key);
+}
+partial class maps_internal_testᴛtable {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uint64 GrowthLeft(this ref global::go.@internal.runtime.maps_package.table t) => maps_internal_test_package.GrowthLeft⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static unsafe_package.Pointer GroupsStart(this ref global::go.@internal.runtime.maps_package.table t) => maps_internal_test_package.GroupsStart⁔(ref t);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static uintptr GroupsLength(this ref global::go.@internal.runtime.maps_package.table t) => maps_internal_test_package.GroupsLength⁔(ref t);
+}
+// </MethodForwarders>

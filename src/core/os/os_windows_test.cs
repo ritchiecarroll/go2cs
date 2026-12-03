@@ -41,7 +41,6 @@ using go.path;
 using go.sync;
 using static go.os_internal_test_package;
 using unicode;
-using static os_test_package;
 
 partial class os_test_package {
 
@@ -182,47 +181,43 @@ partial struct namePosition {
     internal uint16 length;
 }
 
-} partial class os_testᴛreparseData {
-
-internal static uint16 /*offset*/ addUTF16s(this ref reparseData rd, slice<uint16> s) {
+internal static uint16 /*offset*/ addUTF16s⁔(/*this*/ ref reparseData rd, slice<uint16> s) {
     nint off = len(rd.pathBuf) * 2;
     rd.pathBuf = appendꓸꓸꓸ(rd.pathBuf, s);
     return (uint16)off;
 }
 
-internal static (uint16 offset, uint16 length) addString(this ref reparseData rd, @string s) {
+internal static (uint16 offset, uint16 length) addString⁔(/*this*/ ref reparseData rd, @string s) {
     var p = syscall.StringToUTF16(s);
     return (rd.addUTF16s(p), (uint16)((uint16)(len(p) - 1) * 2)); // do not include terminating NUL in the length (as per PrintNameLength and SubstituteNameLength documentation)
 }
 
-internal static void addSubstituteName(this ref reparseData rd, @string name) {
+internal static void addSubstituteName⁔(/*this*/ ref reparseData rd, @string name) {
     (rd.substituteName.offset, rd.substituteName.length) = rd.addString(name);
 }
 
-internal static void addPrintName(this ref reparseData rd, @string name) {
+internal static void addPrintName⁔(/*this*/ ref reparseData rd, @string name) {
     (rd.printName.offset, rd.printName.length) = rd.addString(name);
 }
 
-internal static (uint16 offset, uint16 length) addStringNoNUL(this ref reparseData rd, @string s) {
+internal static (uint16 offset, uint16 length) addStringNoNUL⁔(/*this*/ ref reparseData rd, @string s) {
     var p = syscall.StringToUTF16(s);
     p = p.slice(0, len(p) - 1);
     return (rd.addUTF16s(p), (uint16)((uint16)len(p) * 2));
 }
 
-internal static void addSubstituteNameNoNUL(this ref reparseData rd, @string name) {
+internal static void addSubstituteNameNoNUL⁔(/*this*/ ref reparseData rd, @string name) {
     (rd.substituteName.offset, rd.substituteName.length) = rd.addStringNoNUL(name);
 }
 
-internal static void addPrintNameNoNUL(this ref reparseData rd, @string name) {
+internal static void addPrintNameNoNUL⁔(/*this*/ ref reparseData rd, @string name) {
     (rd.printName.offset, rd.printName.length) = rd.addStringNoNUL(name);
 }
 
 // pathBuffeLen returns length of rd pathBuf in bytes.
-internal static uint16 pathBuffeLen(this ref reparseData rd) {
+internal static uint16 pathBuffeLen⁔(/*this*/ ref reparseData rd) {
     return (uint16)((uint16)len(rd.pathBuf) * 2);
 }
-
-} partial class os_test_package {
 
 // Windows REPARSE_DATA_BUFFER contains union member, and cannot be
 // translated into Go directly. _REPARSE_DATA_BUFFER type is to help
@@ -233,32 +228,27 @@ partial struct _REPARSE_DATA_BUFFER {
     internal array<byte> detail = new(syscall.MAXIMUM_REPARSE_DATA_BUFFER_SIZE);
 }
 
-internal static error createDirLink(@string link, ж<_REPARSE_DATA_BUFFER> Ꮡrdb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var rdb = ref Ꮡrdb.DerefOrNull();
+internal static error createDirLink(@string link, ж<_REPARSE_DATA_BUFFER> Ꮡrdb) { GoFrame ᒐ = default; try {
+    ref var rdb = ref Ꮡrdb.DerefOrNull();
 
-        var err = Δos.Mkdir(link, 511);
-        if (err != nil) {
-            return err;
-        }
-
-        var linkp = syscall.StringToUTF16(link);
-        (var fd, err) = syscall.CreateFile(Ꮡ(linkp, 0), syscall.GENERIC_WRITE, 0, nil, syscall.OPEN_EXISTING,
-            (uint32)((uint32)syscall.FILE_FLAG_OPEN_REPARSE_POINT | (uint32)syscall.FILE_FLAG_BACKUP_SEMANTICS), 0);
-        if (err != nil) {
-            return err;
-        }
-        defer(syscall.CloseHandle, fd, ref ᒐ);
-
-        var buflen = (uint32)rdb.header.ReparseDataLength + (uint32)/* unsafe.Sizeof(rdb.header) */ (uintptr)8;
-        ref var bytesReturned = ref heap(new uint32(), out var ᏑbytesReturned);
-        return syscall.DeviceIoControl(fd, windows.FSCTL_SET_REPARSE_POINT,
-            Ꮡrdb.Ꮡheader.Reinterpret<windows.REPARSE_DATA_BUFFER_HEADER, byte>(), buflen, nil, 0, ᏑbytesReturned, nil);
+    var err = Δos.Mkdir(link, 511);
+    if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+
+    var linkp = syscall.StringToUTF16(link);
+    (var fd, err) = syscall.CreateFile(Ꮡ(linkp, 0), syscall.GENERIC_WRITE, 0, nil, syscall.OPEN_EXISTING,
+        (uint32)((uint32)syscall.FILE_FLAG_OPEN_REPARSE_POINT | (uint32)syscall.FILE_FLAG_BACKUP_SEMANTICS), 0);
+    if (err != nil) {
+        return err;
+    }
+    defer(syscall.CloseHandle, fd, ref ᒐ);
+
+    var buflen = (uint32)rdb.header.ReparseDataLength + (uint32)/* unsafe.Sizeof(rdb.header) */ (uintptr)8;
+    ref var bytesReturned = ref heap(new uint32(), out var ᏑbytesReturned);
+    return syscall.DeviceIoControl(fd, windows.FSCTL_SET_REPARSE_POINT,
+        Ꮡrdb.Ꮡheader.Reinterpret<windows.REPARSE_DATA_BUFFER_HEADER, byte>(), buflen, nil, 0, ᏑbytesReturned, nil);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static error createMountPoint(@string link, ж<reparseData> Ꮡtarget) {
     ref var target = ref Ꮡtarget.DerefOrNull();
@@ -292,12 +282,12 @@ internal static readonly object skippingUseMklinkCmdTestˢ = (@string)@"skipping
 public static void TestDirectoryJunction(ж<Δtesting.T> t) {
     var testsᴷ = new stackAppend<dirLinkTest>();
 
-    slice<dirLinkTest> tests = slice<dirLinkTest>([
+    slice<dirLinkTest> tests = new dirLinkTest[]{
         new(
             // Create link similar to what mklink does, by inserting \??\ at the front of absolute target.
             name: "standard",
             isMountPoint: true,
-            mklink: (@string link, @string target) => {
+            mklink: [GoFunc("TestDirectoryJunction.func1")] (@string link, @string target) => {
                 ref var tΔ1 = ref heap(new reparseData(), out var ᏑtΔ1);
                 tΔ1.addSubstituteName(@"\??\"u8 + target);
                 tΔ1.addPrintName(target);
@@ -308,14 +298,14 @@ public static void TestDirectoryJunction(ж<Δtesting.T> t) {
             // Do as junction utility https://learn.microsoft.com/en-us/sysinternals/downloads/junction does - set PrintNameLength to 0.
             name: "have_blank_print_name",
             isMountPoint: true,
-            mklink: (@string link, @string target) => {
+            mklink: [GoFunc("TestDirectoryJunction.func2")] (@string link, @string target) => {
                 ref var tΔ2 = ref heap(new reparseData(), out var ᏑtΔ2);
                 tΔ2.addSubstituteName(@"\??\"u8 + target);
                 tΔ2.addPrintName(""u8);
                 return createMountPoint(link, ᏑtΔ2);
             }
         )
-    ]);
+    }.slice();
     var (output, _) = testenv.Command(new os_test_package.testing_TжTB(t), cmdˢ, "/c", mklinkˢ, "/?").Output();
     var mklinkSupportsJunctionLinks = strings.Contains((@string)output, " /J ");
     if (mklinkSupportsJunctionLinks) {
@@ -323,7 +313,7 @@ public static void TestDirectoryJunction(ж<Δtesting.T> t) {
             new dirLinkTest(
                 name: "use_mklink_cmd",
                 isMountPoint: true,
-                mklink: (@string link, @string target) => {
+                mklink: [GoFunc("TestDirectoryJunction.func3")] (@string link, @string target) => {
                     var (outputΔ1, err) = testenv.Command(new os_test_package.testing_TжTB(t), cmdˢ, "/c", mklinkˢ, "/J", link, target).CombinedOutput();
                     if (err != nil) {
                         t.Errorf("failed to run mklink %v %v: %v %q", link, target, err, outputΔ1);
@@ -337,37 +327,32 @@ public static void TestDirectoryJunction(ж<Δtesting.T> t) {
     testDirLinks(t, tests);
 }
 
-internal static error enableCurrentThreadPrivilege(@string privilegeName) {
-    GoFrame ᒐ = default;
-    try {
-        var (ct, err) = windows.GetCurrentThread();
-        if (err != nil) {
-            return err;
-        }
-        ref var t = ref heap(new syscall.Token(), out var Ꮡt);
-        err = windows.OpenThreadToken(ct, (uint32)((uint32)syscall.TOKEN_QUERY | (uint32)windows.TOKEN_ADJUST_PRIVILEGES), false, Ꮡt);
-        if (err != nil) {
-            return err;
-        }
-        defer(syscall.CloseHandle, (syscall.Handle)(uintptr)t, ref ᒐ);
-
-        ref var tp = ref heap(new windows.TOKEN_PRIVILEGES(), out var Ꮡtp);
-
-        (var privStr, err) = syscall.UTF16PtrFromString(privilegeName);
-        if (err != nil) {
-            return err;
-        }
-        err = windows.LookupPrivilegeValue(nil, privStr, Ꮡtp.at(windows.TOKEN_PRIVILEGES.ᏑPrivileges, 0).ᏑLuid);
-        if (err != nil) {
-            return err;
-        }
-        tp.PrivilegeCount = 1;
-        tp.Privileges[0].Attributes = windows.SE_PRIVILEGE_ENABLED;
-        return windows.AdjustTokenPrivileges(t, false, Ꮡtp, 0, nil, nil);
+internal static error enableCurrentThreadPrivilege(@string privilegeName) { GoFrame ᒐ = default; try {
+    var (ct, err) = windows.GetCurrentThread();
+    if (err != nil) {
+        return err;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    ref var t = ref heap(new syscall.Token(), out var Ꮡt);
+    err = windows.OpenThreadToken(ct, (uint32)((uint32)syscall.TOKEN_QUERY | (uint32)windows.TOKEN_ADJUST_PRIVILEGES), false, Ꮡt);
+    if (err != nil) {
+        return err;
+    }
+    defer(syscall.CloseHandle, (syscall.Handle)(uintptr)t, ref ᒐ);
+
+    ref var tp = ref heap(new windows.TOKEN_PRIVILEGES(), out var Ꮡtp);
+
+    (var privStr, err) = syscall.UTF16PtrFromString(privilegeName);
+    if (err != nil) {
+        return err;
+    }
+    err = windows.LookupPrivilegeValue(nil, privStr, Ꮡtp.at(windows.TOKEN_PRIVILEGES.ᏑPrivileges, 0).ᏑLuid);
+    if (err != nil) {
+        return err;
+    }
+    tp.PrivilegeCount = 1;
+    tp.Privileges[0].Attributes = windows.SE_PRIVILEGE_ENABLED;
+    return windows.AdjustTokenPrivileges(t, false, Ꮡtp, 0, nil, nil);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal static error createSymbolicLink(@string link, ж<reparseData> Ꮡtarget, bool isrelative) {
     ref var target = ref Ꮡtarget.DerefOrNull();
@@ -397,219 +382,204 @@ internal static error createSymbolicLink(@string link, ж<reparseData> Ꮡtarget
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingUseMklinkCmdTestˢ2 = (@string)@"skipping ""use_mklink_cmd"" test, mklink does not supports directory symbolic links"u8;
 
-public static void TestDirectorySymbolicLink(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var testsᴷ = new stackAppend<dirLinkTest>();
+public static void TestDirectorySymbolicLink(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var testsᴷ = new stackAppend<dirLinkTest>();
 
-        slice<dirLinkTest> tests = default;
-        var (output, _) = testenv.Command(new os_test_package.testing_TжTB(t), cmdˢ, "/c", mklinkˢ, "/?").Output();
-        var mklinkSupportsDirectorySymbolicLinks = strings.Contains((@string)output, " /D ");
-        if (mklinkSupportsDirectorySymbolicLinks) {
-            tests = append(testsᴷ, tests,
-                new dirLinkTest(
-                    name: "use_mklink_cmd",
-                    mklink: (@string link, @string target) => {
-                        var (outputΔ1, errΔ1) = testenv.Command(new os_test_package.testing_TжTB(t), cmdˢ, "/c", mklinkˢ, "/D", link, target).CombinedOutput();
-                        if (errΔ1 != nil) {
-                            t.Errorf("failed to run mklink %v %v: %v %q", link, target, errΔ1, outputΔ1);
-                        }
-                        return default;
+    slice<dirLinkTest> tests = default;
+    var (output, _) = testenv.Command(new os_test_package.testing_TжTB(t), cmdˢ, "/c", mklinkˢ, "/?").Output();
+    var mklinkSupportsDirectorySymbolicLinks = strings.Contains((@string)output, " /D ");
+    if (mklinkSupportsDirectorySymbolicLinks) {
+        tests = append(testsᴷ, tests,
+            new dirLinkTest(
+                name: "use_mklink_cmd",
+                mklink: [GoFunc("TestDirectorySymbolicLink.func1")] (@string link, @string target) => {
+                    var (outputΔ1, errΔ1) = testenv.Command(new os_test_package.testing_TжTB(t), cmdˢ, "/c", mklinkˢ, "/D", link, target).CombinedOutput();
+                    if (errΔ1 != nil) {
+                        t.Errorf("failed to run mklink %v %v: %v %q", link, target, errΔ1, outputΔ1);
                     }
-                ));
-        } else {
-            t.Log(skippingUseMklinkCmdTestˢ2);
-        }
-
-        // The rest of these test requires SeCreateSymbolicLinkPrivilege to be held.
-        Δruntime.LockOSThread();
-        defer(Δruntime.UnlockOSThread, ref ᒐ);
-
-        var err = windows.ImpersonateSelf(windows.SecurityImpersonation);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(() => windows.RevertToSelf(), ref ᒐ);
-
-        err = enableCurrentThreadPrivilege("SeCreateSymbolicLinkPrivilege");
-        if (err != nil) {
-            t.Skipf(@"skipping some tests, could not enable ""SeCreateSymbolicLinkPrivilege"": %v", err);
-        }
-        tests = append(tests,
-            new dirLinkTest(
-                name: "use_os_pkg",
-                mklink: (@string link, @string target) => Δos.Symlink(target, link)
-            ),
-            new dirLinkTest(
-                // Create link similar to what mklink does, by inserting \??\ at the front of absolute target.
-                name: "standard",
-                mklink: (@string link, @string target) => {
-                    ref var tΔ1 = ref heap(new reparseData(), out var ᏑtΔ1);
-                    tΔ1.addPrintName(target);
-                    tΔ1.addSubstituteName(@"\??\"u8 + target);
-                    return createSymbolicLink(link, ᏑtΔ1, false);
-                }
-            ),
-            new dirLinkTest(
-                name: "relative",
-                mklink: (@string link, @string target) => {
-                    ref var tΔ2 = ref heap(new reparseData(), out var ᏑtΔ2);
-                    tΔ2.addSubstituteNameNoNUL(filepath.Base(target));
-                    tΔ2.addPrintNameNoNUL(filepath.Base(target));
-                    return createSymbolicLink(link, ᏑtΔ2, true);
+                    return default;
                 }
             ));
-        testDirLinks(t, tests);
+    } else {
+        t.Log(skippingUseMklinkCmdTestˢ2);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    // The rest of these test requires SeCreateSymbolicLinkPrivilege to be held.
+    Δruntime.LockOSThread();
+    defer(Δruntime.UnlockOSThread, ref ᒐ);
+
+    var err = windows.ImpersonateSelf(windows.SecurityImpersonation);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    defer(() => windows.RevertToSelf(), ref ᒐ);
+
+    err = enableCurrentThreadPrivilege("SeCreateSymbolicLinkPrivilege");
+    if (err != nil) {
+        t.Skipf(@"skipping some tests, could not enable ""SeCreateSymbolicLinkPrivilege"": %v", err);
+    }
+    tests = append(tests,
+        new dirLinkTest(
+            name: "use_os_pkg",
+            mklink: [GoFunc("TestDirectorySymbolicLink.func2")] (@string link, @string target) => Δos.Symlink(target, link)
+        ),
+        new dirLinkTest(
+            // Create link similar to what mklink does, by inserting \??\ at the front of absolute target.
+            name: "standard",
+            mklink: [GoFunc("TestDirectorySymbolicLink.func3")] (@string link, @string target) => {
+                ref var tΔ1 = ref heap(new reparseData(), out var ᏑtΔ1);
+                tΔ1.addPrintName(target);
+                tΔ1.addSubstituteName(@"\??\"u8 + target);
+                return createSymbolicLink(link, ᏑtΔ1, false);
+            }
+        ),
+        new dirLinkTest(
+            name: "relative",
+            mklink: [GoFunc("TestDirectorySymbolicLink.func4")] (@string link, @string target) => {
+                ref var tΔ2 = ref heap(new reparseData(), out var ᏑtΔ2);
+                tΔ2.addSubstituteNameNoNUL(filepath.Base(target));
+                tΔ2.addPrintNameNoNUL(filepath.Base(target));
+                return createSymbolicLink(link, ᏑtΔ2, true);
+            }
+        ));
+    testDirLinks(t, tests);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string lanmanWorkstationˢ => ref lanmanWorkstationˢᵇ;
 private static readonly @string lanmanWorkstationˢᵇ = "LanmanWorkstation"u8;
 internal static readonly object requiresTheWindowsˢ = (@string)"Requires the Windows service Workstation, but it is detected that it is not enabled."u8;
 
-internal static void mustHaveWorkstation(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (mar, err) = windows.OpenSCManager(nil, nil, windows.SERVICE_QUERY_STATUS);
-        if (err != nil) {
-            return;
-        }
-        defer(syscall.CloseHandle, mar, ref ᒐ);
-        //LanmanWorkstation is the service name, and Workstation is the display name.
-        (var srv, err) = windows.OpenService(mar, syscall.StringToUTF16Ptr(lanmanWorkstationˢ), windows.SERVICE_QUERY_STATUS);
-        if (err != nil) {
-            return;
-        }
-        defer(syscall.CloseHandle, srv, ref ᒐ);
-        ref var state = ref heap(new windows.SERVICE_STATUS(), out var Ꮡstate);
-        err = windows.QueryServiceStatus(srv, Ꮡstate);
-        if (err != nil) {
-            return;
-        }
-        if (state.CurrentState != windows.SERVICE_RUNNING) {
-            t.Skip(requiresTheWindowsˢ);
-        }
+internal static void mustHaveWorkstation(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var (mar, err) = windows.OpenSCManager(nil, nil, windows.SERVICE_QUERY_STATUS);
+    if (err != nil) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(syscall.CloseHandle, mar, ref ᒐ);
+    //LanmanWorkstation is the service name, and Workstation is the display name.
+    (var srv, err) = windows.OpenService(mar, syscall.StringToUTF16Ptr(lanmanWorkstationˢ), windows.SERVICE_QUERY_STATUS);
+    if (err != nil) {
+        return;
+    }
+    defer(syscall.CloseHandle, srv, ref ᒐ);
+    ref var state = ref heap(new windows.SERVICE_STATUS(), out var Ꮡstate);
+    err = windows.QueryServiceStatus(srv, Ꮡstate);
+    if (err != nil) {
+        return;
+    }
+    if (state.CurrentState != windows.SERVICE_RUNNING) {
+        t.Skip(requiresTheWindowsˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testDirˢ => ref testDirˢᵇ;
 private static readonly @string testDirˢᵇ = "TestDir"u8;
 
-public static void TestNetworkSymbolicLink(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
+public static void TestNetworkSymbolicLink(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
 
-        syscall.Errno _NERR_ServerNotStarted = /* syscall.Errno(2114) */ 2114;
+    syscall.Errno _NERR_ServerNotStarted = /* syscall.Errno(2114) */ 2114;
 
-        @string dir = t.TempDir();
-        t.Chdir(dir);
+    @string dir = t.TempDir();
+    t.Chdir(dir);
 
-        nint pid = Δos.Getpid();
-        @string shareName = fmt.Sprintf("GoSymbolicLinkTestShare%d"u8, pid);
-        @string sharePath = filepath.Join(dir, shareName);
-        @string testDir = testDirˢ;
+    nint pid = Δos.Getpid();
+    @string shareName = fmt.Sprintf("GoSymbolicLinkTestShare%d"u8, pid);
+    @string sharePath = filepath.Join(dir, shareName);
+    @string testDir = testDirˢ;
 
-        var err = Δos.MkdirAll(filepath.Join(sharePath, testDir), 511);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        (var wShareName, err) = syscall.UTF16PtrFromString(shareName);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var wSharePath, err) = syscall.UTF16PtrFromString(sharePath);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        // Per https://learn.microsoft.com/en-us/windows/win32/api/lmshare/ns-lmshare-share_info_2:
-        //
-        // “[The shi2_permissions field] indicates the shared resource's permissions
-        // for servers running with share-level security. A server running user-level
-        // security ignores this member.
-        // …
-        // Note that Windows does not support share-level security.”
-        //
-        // So it shouldn't matter what permissions we set here.
-        const uint32 permissions = 0;
-
-        ref var p = ref heap<windows.SHARE_INFO_2>(new windows.SHARE_INFO_2(
-            Netname: wShareName,
-            Type: (uint32)((uint32)windows.STYPE_DISKTREE | (uint32)windows.STYPE_TEMPORARY),
-            Remark: nil,
-            Permissions: permissions,
-            MaxUses: 1,
-            CurrentUses: 0,
-            Path: wSharePath,
-            Passwd: nil
-        ), out var Ꮡp);
-
-        err = windows.NetShareAdd(nil, 2, Ꮡp.Reinterpret<windows.SHARE_INFO_2, byte>(), nil);
-        if (err != nil) {
-            if (AreEqual(err, syscall.ERROR_ACCESS_DENIED) || AreEqual(err, _NERR_ServerNotStarted)) {
-                t.Skipf("skipping: NetShareAdd: %v", err);
-            }
-            t.Fatal(err);
-        }
-        var wShareNameʗ1 = wShareName;
-        defer(() => {
-            var errΔ1 = windows.NetShareDel(nil, wShareNameʗ1, 0);
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-        }, ref ᒐ);
-
-        @string UNCPath = @"\\localhost\"u8 + shareName + @"\"u8;
-
-        (var fi1, err) = Δos.Stat(sharePath);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var fi2, err) = Δos.Stat(UNCPath);
-        if (err != nil) {
-            mustHaveWorkstation(t);
-            t.Fatal(err);
-        }
-        if (!Δos.SameFile(fi1, fi2)) {
-            t.Fatalf("%q and %q should be the same directory, but not", sharePath, UNCPath);
-        }
-
-        @string target = filepath.Join(UNCPath, testDir);
-        @string link = linkˢ;
-
-        err = Δos.Symlink(target, link);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(Δos.Remove, link, ref ᒐ);
-
-        (var got, err) = Δos.Readlink(link);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (got != target) {
-            t.Errorf(@"os.Readlink(%#q): got %v, want %v", link, got, target);
-        }
-
-        (got, err) = filepath.EvalSymlinks(link);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (got != target) {
-            t.Errorf(@"filepath.EvalSymlinks(%#q): got %v, want %v", link, got, target);
-        }
+    var err = Δos.MkdirAll(filepath.Join(sharePath, testDir), 511);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    (var wShareName, err) = syscall.UTF16PtrFromString(shareName);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var wSharePath, err) = syscall.UTF16PtrFromString(sharePath);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    // Per https://learn.microsoft.com/en-us/windows/win32/api/lmshare/ns-lmshare-share_info_2:
+    //
+    // “[The shi2_permissions field] indicates the shared resource's permissions
+    // for servers running with share-level security. A server running user-level
+    // security ignores this member.
+    // …
+    // Note that Windows does not support share-level security.”
+    //
+    // So it shouldn't matter what permissions we set here.
+    const uint32 permissions = 0;
+
+    ref var p = ref heap<windows.SHARE_INFO_2>(new windows.SHARE_INFO_2(
+        Netname: wShareName,
+        Type: (uint32)((uint32)windows.STYPE_DISKTREE | (uint32)windows.STYPE_TEMPORARY),
+        Remark: nil,
+        Permissions: permissions,
+        MaxUses: 1,
+        CurrentUses: 0,
+        Path: wSharePath,
+        Passwd: nil
+    ), out var Ꮡp);
+
+    err = windows.NetShareAdd(nil, 2, Ꮡp.Reinterpret<windows.SHARE_INFO_2, byte>(), nil);
+    if (err != nil) {
+        if (AreEqual(err, syscall.ERROR_ACCESS_DENIED) || AreEqual(err, _NERR_ServerNotStarted)) {
+            t.Skipf("skipping: NetShareAdd: %v", err);
+        }
+        t.Fatal(err);
+    }
+    var wShareNameʗ1 = wShareName;
+    defer([GoFunc("TestNetworkSymbolicLink.func1")] () => {
+        var errΔ1 = windows.NetShareDel(nil, wShareNameʗ1, 0);
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
+        }
+    }, ref ᒐ);
+
+    @string UNCPath = @"\\localhost\"u8 + shareName + @"\"u8;
+
+    (var fi1, err) = Δos.Stat(sharePath);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var fi2, err) = Δos.Stat(UNCPath);
+    if (err != nil) {
+        mustHaveWorkstation(t);
+        t.Fatal(err);
+    }
+    if (!Δos.SameFile(fi1, fi2)) {
+        t.Fatalf("%q and %q should be the same directory, but not", sharePath, UNCPath);
+    }
+
+    @string target = filepath.Join(UNCPath, testDir);
+    @string link = linkˢ;
+
+    err = Δos.Symlink(target, link);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    defer(Δos.Remove, link, ref ᒐ);
+
+    (var got, err) = Δos.Readlink(link);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (got != target) {
+        t.Errorf(@"os.Readlink(%#q): got %v, want %v", link, got, target);
+    }
+
+    (got, err) = filepath.EvalSymlinks(link);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (got != target) {
+        t.Errorf(@"filepath.EvalSymlinks(%#q): got %v, want %v", link, got, target);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string wslˢ => ref wslˢᵇ;
@@ -667,22 +637,17 @@ public static void TestStatLxSymLink(ж<Δtesting.T> t) {
     }
 }
 
-public static void TestStartProcessAttr(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestStartProcessAttr(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var (p, err) = Δos.StartProcess(Δos.Getenv(comspecˢ), ["/c", "cd"], @new<Δos.ProcAttr>());
-        if (err != nil) {
-            return;
-        }
-        var pʗ1 = p;
-        defer(() => pʗ1.Wait(), ref ᒐ);
-        t.Fatalf("StartProcess expected to fail, but succeeded.");
+    var (p, err) = Δos.StartProcess(Δos.Getenv(comspecˢ), ["/c", "cd"], @new<Δos.ProcAttr>());
+    if (err != nil) {
+        return;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var pʗ1 = p;
+    defer(() => pʗ1.Wait(), ref ᒐ);
+    t.Fatalf("StartProcess expected to fail, but succeeded.");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object slowTestThatUsesNetworkˢ = (@string)"slow test that uses network; skipping"u8;
@@ -718,76 +683,66 @@ public static partial void TestBadNetPathError(ж<Δtesting.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object raceConditionOccurredˢ = (@string)"race condition occurred"u8;
 
-public static void TestStatDir(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Chdir(t.TempDir());
+public static void TestStatDir(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Chdir(t.TempDir());
 
-        var (f, err) = Δos.Open(".");
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
+    var (f, err) = Δos.Open(".");
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
 
-        (var fi, err) = f.Stat();
-        if (err != nil) {
-            t.Fatal(err);
-        }
+    (var fi, err) = f.Stat();
+    if (err != nil) {
+        t.Fatal(err);
+    }
 
-        err = Δos.Chdir("..");
-        if (err != nil) {
-            t.Fatal(err);
-        }
+    err = Δos.Chdir("..");
+    if (err != nil) {
+        t.Fatal(err);
+    }
 
-        (var fi2, err) = f.Stat();
-        if (err != nil) {
-            t.Fatal(err);
-        }
+    (var fi2, err) = f.Stat();
+    if (err != nil) {
+        t.Fatal(err);
+    }
 
-        if (!Δos.SameFile(fi, fi2)) {
-            t.Fatal(raceConditionOccurredˢ);
+    if (!Δos.SameFile(fi, fi2)) {
+        t.Fatal(raceConditionOccurredˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestOpenVolumeName(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    @string tmpdir = t.TempDir();
+    t.Chdir(tmpdir);
+
+    var want = slice<@string>(["file1", "file2", "file3", "gopher.txt"]);
+    slices.Sort<slice<@string>, @string>(want);
+    foreach (var (_, name) in range(want)) {
+        var errΔ1 = Δos.WriteFile(filepath.Join(tmpdir, name), default, 511);
+        if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
 
-public static void TestOpenVolumeName(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string tmpdir = t.TempDir();
-        t.Chdir(tmpdir);
-
-        var want = slice<@string>(["file1", "file2", "file3", "gopher.txt"]);
-        slices.Sort<slice<@string>, @string>(want);
-        foreach (var (_, name) in range(want)) {
-            var errΔ1 = Δos.WriteFile(filepath.Join(tmpdir, name), default, 511);
-            if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-        }
-
-        var (f, err) = Δos.Open(filepath.VolumeName(tmpdir));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (var have, err) = f.Readdirnames(-1);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        slices.Sort<slice<@string>, @string>(have);
-
-        if (!slices.Equal<slice<@string>, @string>(want, have)) {
-            t.Fatalf("unexpected file list %q, want %q", have, want);
-        }
+    var (f, err) = Δos.Open(filepath.VolumeName(tmpdir));
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (var have, err) = f.Readdirnames(-1);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    slices.Sort<slice<@string>, @string>(have);
+
+    if (!slices.Equal<slice<@string>, @string>(want, have)) {
+        t.Fatalf("unexpected file list %q, want %q", have, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestDeleteReadOnly(ж<Δtesting.T> t) {
     t.Parallel();
@@ -809,91 +764,86 @@ public static void TestDeleteReadOnly(ж<Δtesting.T> t) {
     }
 }
 
-public static void TestReadStdin(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var old = poll.ReadConsole;
-        var oldʗ1 = old;
-        defer(() => {
-            poll.ReadConsole = oldʗ1;
-        }, ref ᒐ);
+public static void TestReadStdin(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    var old = poll.ReadConsole;
+    var oldʗ1 = old;
+    defer([GoFunc("TestReadStdin.func1")] () => {
+        poll.ReadConsole = oldʗ1;
+    }, ref ᒐ);
 
-        var (p, err) = syscall.GetCurrentProcess();
-        if (err != nil) {
-            t.Fatalf("Unable to get handle to current process: %v", err);
-        }
-        ref var stdinDuplicate = ref heap(new syscall.Handle(), out var ᏑstdinDuplicate);
-        err = syscall.DuplicateHandle(p, syscall.Stdin, p, ᏑstdinDuplicate, 0, false, syscall.DUPLICATE_SAME_ACCESS);
-        if (err != nil) {
-            t.Fatalf("Unable to duplicate stdin: %v", err);
-        }
-        var testConsole = os_internal_test_package.NewConsoleFile(stdinDuplicate, testˢ);
+    var (p, err) = syscall.GetCurrentProcess();
+    if (err != nil) {
+        t.Fatalf("Unable to get handle to current process: %v", err);
+    }
+    ref var stdinDuplicate = ref heap(new syscall.Handle(), out var ᏑstdinDuplicate);
+    err = syscall.DuplicateHandle(p, syscall.Stdin, p, ᏑstdinDuplicate, 0, false, syscall.DUPLICATE_SAME_ACCESS);
+    if (err != nil) {
+        t.Fatalf("Unable to duplicate stdin: %v", err);
+    }
+    var testConsole = os_internal_test_package.NewConsoleFile(stdinDuplicate, testˢ);
 
-        slice<@string> tests = slice<@string>([
-            "abc",
-            "äöü",
-            "\u3042",
-            "“hi”™",
-            "hello\x1aworld",
-            "\U0001F648\U0001F649\U0001F64A"
-        ]);
+    slice<@string> tests = slice<@string>([
+        "abc",
+        "äöü",
+        "\u3042",
+        "“hi”™",
+        "hello\x1aworld",
+        "\U0001F648\U0001F649\U0001F64A"
+    ]);
 
-        foreach (var (_, consoleSize) in range(slice<nint>([1, 2, 3, 10, 16, 100, 1000]))) {
-            foreach (var (_, readSize) in range(slice<nint>([1, 2, 3, 4, 5, 8, 10, 16, 20, 50, 100]))) {
-                foreach (var (_, s) in range(tests)) {
-                    var testConsoleʗ1 = testConsole;
-                    t.Run(fmt.Sprintf("c%d/r%d/%s"u8, consoleSize, readSize, s), (ж<Δtesting.T> tΔ1) => {
-                        ref var s16 = ref heap<slice<uint16>>(utf16.Encode(slice<rune>(s)), out var Ꮡs16);
-                        poll.ReadConsole = error (syscall.Handle h, ж<uint16> bufΔ1, uint32 toread, ж<uint32> read, ж<byte> inputControl) => {
-                            if (inputControl != nil) {
-                                tΔ1.Fatalf("inputControl not nil");
-                            }
-                            nint n = (nint)toread;
-                            if (n > consoleSize) {
-                                n = consoleSize;
-                            }
-                            n = copy(array<uint16>.AliasPointer(bufΔ1, 10000).slice(0, n, n), Ꮡs16.ValueSlot);
-                            Ꮡs16.ValueSlot = Ꮡs16.ValueSlot.slice(n);
-                            read.Value = (uint32)n;
-                            tΔ1.Logf("read %d -> %d", toread, read.Value);
-                            return default;
-                        };
-
-                        slice<@string> all = default;
-                        slice<byte> buf = default;
-                        var chunk = new slice<byte>(readSize);
-                        for (;;) {
-                            var (n, errΔ1) = testConsoleʗ1.Read(chunk);
-                            buf = appendꓸꓸꓸ(buf, chunk.slice(0, n));
-                            if (AreEqual(errΔ1, Δio.EOF)) {
-                                all = append(all, (@string)buf);
-                                if (len(all) >= 5) {
-                                    break;
-                                }
-                                buf = buf[..0];
-                            } else if (errΔ1 != nil) {
-                                tΔ1.Fatalf("reading %q: error: %v", s, errΔ1);
-                            }
-                            if (len(buf) >= 2000) {
-                                tΔ1.Fatalf("reading %q: stuck in loop: %q", s, buf);
-                            }
+    foreach (var (_, consoleSize) in range(slice<nint>([1, 2, 3, 10, 16, 100, 1000]))) {
+        foreach (var (_, readSize) in range(slice<nint>([1, 2, 3, 4, 5, 8, 10, 16, 20, 50, 100]))) {
+            foreach (var (_, s) in range(tests)) {
+                var testConsoleʗ1 = testConsole;
+                t.Run(fmt.Sprintf("c%d/r%d/%s"u8, consoleSize, readSize, s), [GoFunc("TestReadStdin.func2")] (ж<Δtesting.T> tΔ1) => {
+                    ref var s16 = ref heap<slice<uint16>>(utf16.Encode(slice<rune>(s)), out var Ꮡs16);
+                    poll.ReadConsole = [GoFunc("TestReadStdin.func2.1")] error (syscall.Handle h, ж<uint16> bufΔ1, uint32 toread, ж<uint32> read, ж<byte> inputControl) => {
+                        if (inputControl != nil) {
+                            tΔ1.Fatalf("inputControl not nil");
                         }
+                        nint n = (nint)toread;
+                        if (n > consoleSize) {
+                            n = consoleSize;
+                        }
+                        n = copy(array<uint16>.AliasPointer(bufΔ1, 10000).slice(0, n, n), Ꮡs16.ValueSlot);
+                        Ꮡs16.ValueSlot = Ꮡs16.ValueSlot.slice(n);
+                        read.Value = (uint32)n;
+                        tΔ1.Logf("read %d -> %d", toread, read.Value);
+                        return default;
+                    };
 
-                        var want = strings.Split(s, "\x1a");
-                        while (len(want) < 5) {
-                            want = append(want, ""u8);
+                    slice<@string> all = default;
+                    slice<byte> buf = default;
+                    var chunk = new slice<byte>(readSize);
+                    for (;;) {
+                        var (n, errΔ1) = testConsoleʗ1.Read(chunk);
+                        buf = appendꓸꓸꓸ(buf, chunk.slice(0, n));
+                        if (AreEqual(errΔ1, Δio.EOF)) {
+                            all = append(all, (@string)buf);
+                            if (len(all) >= 5) {
+                                break;
+                            }
+                            buf = buf[..0];
+                        } else if (errΔ1 != nil) {
+                            tΔ1.Fatalf("reading %q: error: %v", s, errΔ1);
                         }
-                        if (!slices.Equal<slice<@string>, @string>(all, want)) {
-                            tΔ1.Errorf("reading %q:\nhave %x\nwant %x", s, all, want);
+                        if (len(buf) >= 2000) {
+                            tΔ1.Fatalf("reading %q: stuck in loop: %q", s, buf);
                         }
-                    });
-                }
+                    }
+
+                    var want = strings.Split(s, "\x1a");
+                    while (len(want) < 5) {
+                        want = append(want, ""u8);
+                    }
+                    if (!slices.Equal<slice<@string>, @string>(all, want)) {
+                        tΔ1.Errorf("reading %q:\nhave %x\nwant %x", s, all, want);
+                    }
+                });
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingBecauseCPagefileˢ = (@string)@"skipping because c:\pagefile.sys is not found"u8;
@@ -922,28 +872,23 @@ public static void TestStatPagefile(ж<Δtesting.T> t) {
 
 // syscallCommandLineToArgv calls syscall.CommandLineToArgv
 // and converts returned result into []string.
-internal static (slice<@string>, error) syscallCommandLineToArgv(@string cmd) {
-    GoFrame ᒐ = default;
-    try {
-        var argsᴷ = new stackAppend<@string>(moves: true);
+internal static (slice<@string>, error) syscallCommandLineToArgv(@string cmd) { GoFrame ᒐ = default; try {
+    var argsᴷ = new stackAppend<@string>(moves: true);
 
-        ref var argc = ref heap(new int32(), out var Ꮡargc);
-        var (argv, err) = syscall.CommandLineToArgv(Ꮡ(syscall.StringToUTF16(cmd), 0), Ꮡargc);
-        if (err != nil) {
-            return (default, err);
-        }
-        defer(syscall.LocalFree, (syscall.Handle)(uintptr)argv, ref ᒐ);
-
-        slice<@string> args = default;
-        foreach (var (_, v) in range((argv.Value).slice(0, argc))) {
-            args = append(argsᴷ, args, syscall.UTF16ToString((v.Value)[..]));
-        }
-        args = move2heap(argsᴷ, args);
-        return (args, default);
+    ref var argc = ref heap(new int32(), out var Ꮡargc);
+    var (argv, err) = syscall.CommandLineToArgv(Ꮡ(syscall.StringToUTF16(cmd), 0), Ꮡargc);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(syscall.LocalFree, (syscall.Handle)(uintptr)argv, ref ᒐ);
+
+    slice<@string> args = default;
+    foreach (var (_, v) in range((argv.Value).slice(0, argc))) {
+        args = append(argsᴷ, args, syscall.UTF16ToString((v.Value)[..]));
+    }
+    args = builtin.move2heap(argsᴷ, args);
+    return (args, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // compareCommandLineToArgvWithSyscall ensures that
 // os.CommandLineToArgv(cmd) and syscall.CommandLineToArgv(cmd)
@@ -1084,37 +1029,32 @@ private static readonly @string userFolderˢᵇ = "UserFolder"u8;
 internal static ref readonly @string onedrivekeyᶜ => ref onedrivekeyᶜᵇ;
 private static readonly @string onedrivekeyᶜᵇ = @"SOFTWARE\Microsoft\OneDrive"u8;
 
-internal static (@string, error) findOneDriveDir() {
-    GoFrame ᒐ = default;
-    try {
-        // as per https://stackoverflow.com/questions/42519624/how-to-determine-location-of-onedrive-on-windows-7-and-8-in-c
-        @string onedrivekey = onedrivekeyᶜ;
-        var (k, err) = registry.OpenKey(registry.CURRENT_USER, onedrivekey, registry.READ);
-        if (err != nil) {
-            return ("", fmt.Errorf("OpenKey(%q) failed: %v"u8, onedrivekey, err));
-        }
-        defer(() => k.Close(), ref ᒐ);
-
-        (var path, var valtype, err) = k.GetStringValue(userFolderˢ);
-        if (err != nil) {
-            return ("", fmt.Errorf("reading UserFolder failed: %v"u8, err));
-        }
-
-        // REG_SZ values may also contain environment variables that need to be expanded.
-        // It's recommended but not required to use REG_EXPAND_SZ for paths that contain environment variables.
-        if (valtype == registry.EXPAND_SZ || valtype == registry.SZ) {
-            var (expanded, errΔ1) = registry.ExpandString(path);
-            if (errΔ1 != nil) {
-                return ("", fmt.Errorf("expanding UserFolder failed: %v"u8, errΔ1));
-            }
-            path = expanded;
-        }
-
-        return (path, default);
+internal static (@string, error) findOneDriveDir() { GoFrame ᒐ = default; try {
+    // as per https://stackoverflow.com/questions/42519624/how-to-determine-location-of-onedrive-on-windows-7-and-8-in-c
+    @string onedrivekey = onedrivekeyᶜ;
+    var (k, err) = registry.OpenKey(registry.CURRENT_USER, onedrivekey, registry.READ);
+    if (err != nil) {
+        return ("", fmt.Errorf("OpenKey(%q) failed: %v"u8, onedrivekey, err));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    defer(ᴛ0 => ᴛ0.Close(), k, ref ᒐ);
+
+    (var path, var valtype, err) = k.GetStringValue(userFolderˢ);
+    if (err != nil) {
+        return ("", fmt.Errorf("reading UserFolder failed: %v"u8, err));
+    }
+
+    // REG_SZ values may also contain environment variables that need to be expanded.
+    // It's recommended but not required to use REG_EXPAND_SZ for paths that contain environment variables.
+    if (valtype == registry.EXPAND_SZ || valtype == registry.SZ) {
+        var (expanded, errΔ1) = registry.ExpandString(path);
+        if (errΔ1 != nil) {
+            return ("", fmt.Errorf("expanding UserFolder failed: %v"u8, errΔ1));
+        }
+        path = expanded;
+    }
+
+    return (path, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // TestOneDrive verifies that OneDrive folder is a directory and not a symlink.
 public static void TestOneDrive(ж<Δtesting.T> t) {
@@ -1133,66 +1073,56 @@ private static readonly @string nulˢ4ᵇ = "NUL"u8;
 internal static ref readonly @string nulˢ5 => ref nulˢ5ᵇ;
 private static readonly @string nulˢ5ᵇ = "nul"u8;
 
-public static void TestWindowsDevNullFile(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
+public static void TestWindowsDevNullFile(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
 
-        var (f1, err) = Δos.Open(nulˢ4);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var f1ʗ1 = f1;
-        defer(() => f1ʗ1.Close(), ref ᒐ);
-
-        (var fi1, err) = f1.Stat();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        (var f2, err) = Δos.Open(nulˢ5);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var f2ʗ1 = f2;
-        defer(() => f2ʗ1.Close(), ref ᒐ);
-
-        (var fi2, err) = f2.Stat();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        if (!Δos.SameFile(fi1, fi2)) {
-            t.Errorf(@"""NUL"" and ""nul"" are not the same file");
-        }
+    var (f1, err) = Δos.Open(nulˢ4);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var f1ʗ1 = f1;
+    defer(() => f1ʗ1.Close(), ref ᒐ);
 
-public static void TestFileStatNUL(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-
-        var (f, err) = Δos.Open(nulˢ4);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (var fi, err) = f.Stat();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var (got, want) = (fi.Mode(), (fs.FileMode)((fs.FileMode)(Δos.ModeDevice | Δos.ModeCharDevice) | 438)); if (got != want) {
-            t.Errorf("Open(%q).Stat().Mode() = %v, want %v", nulˢ4, got, want);
-        }
+    (var fi1, err) = f1.Stat();
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    (var f2, err) = Δos.Open(nulˢ5);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var f2ʗ1 = f2;
+    defer(() => f2ʗ1.Close(), ref ᒐ);
+
+    (var fi2, err) = f2.Stat();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    if (!Δos.SameFile(fi1, fi2)) {
+        t.Errorf(@"""NUL"" and ""nul"" are not the same file");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestFileStatNUL(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+
+    var (f, err) = Δos.Open(nulˢ4);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (var fi, err) = f.Stat();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var (got, want) = (fi.Mode(), (fs.FileMode)((fs.FileMode)(Δos.ModeDevice | Δos.ModeCharDevice) | 438)); if (got != want) {
+        t.Errorf("Open(%q).Stat().Mode() = %v, want %v", nulˢ4, got, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestStatNUL(ж<Δtesting.T> t) {
     t.Parallel();
@@ -1238,42 +1168,37 @@ public static void TestSymlinkCreation(ж<Δtesting.T> t) {
 // drive root (beginning with "\" but no volume name) are created with the
 // correct symlink type.
 // (See https://golang.org/issue/39183#issuecomment-632175728.)
-public static void TestRootRelativeDirSymlink(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
-        t.Parallel();
+public static void TestRootRelativeDirSymlink(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
+    t.Parallel();
 
-        @string temp = t.TempDir();
-        @string dir = filepath.Join(temp, dirˢ);
-        var errΔ1 = Δos.Mkdir(dir, 493); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-
-        @string volumeRelDir = strings.TrimPrefix(dir, filepath.VolumeName(dir)); // leaves leading backslash
-
-        @string link = filepath.Join(temp, linkˢ);
-        var err = Δos.Symlink(volumeRelDir, link);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        t.Logf("Symlink(%#q, %#q)", volumeRelDir, link);
-
-        (var f, err) = Δos.Open(link);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        var (fi, errΔ2) = f.Stat(); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        } else if (!fi.IsDir()) {
-            t.Errorf("Open(%#q).Stat().IsDir() = false; want true", f.Name());
-        }
+    @string temp = t.TempDir();
+    @string dir = filepath.Join(temp, dirˢ);
+    var errΔ1 = Δos.Mkdir(dir, 493); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string volumeRelDir = strings.TrimPrefix(dir, filepath.VolumeName(dir)); // leaves leading backslash
+
+    @string link = filepath.Join(temp, linkˢ);
+    var err = Δos.Symlink(volumeRelDir, link);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    t.Logf("Symlink(%#q, %#q)", volumeRelDir, link);
+
+    (var f, err) = Δos.Open(link);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    var (fi, errΔ2) = f.Stat(); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    } else if (!fi.IsDir()) {
+        t.Errorf("Open(%#q).Stat().IsDir() = false; want true", f.Name());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string dirSubˢ => ref dirSubˢᵇ;
@@ -1283,81 +1208,76 @@ private static readonly @string dirSubˢᵇ = @"dir\sub"u8;
 // to the current working directory for the drive, such as "C:File.txt", are
 // correctly converted to absolute links of the correct symlink type (per
 // https://docs.microsoft.com/en-us/windows/win32/fileio/creating-symbolic-links).
-public static void TestWorkingDirectoryRelativeSymlink(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
+public static void TestWorkingDirectoryRelativeSymlink(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveSymlink(new os_test_package.testing_TжTB(t));
 
-        // Construct a directory to be symlinked.
-        @string temp = t.TempDir();
-        @string v = filepath.VolumeName(temp); if (len(v) < 2 || v[1] != ':') {
-            t.Skipf("Can't test relative symlinks: t.TempDir() (%#q) does not begin with a drive letter.", temp);
-        }
-
-        @string absDir = filepath.Join(temp, dirSubˢ);
-        var errΔ1 = Δos.MkdirAll(absDir, 493); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-
-        // Change to the temporary directory and construct a
-        // working-directory-relative symlink.
-        var (oldwd, err) = Δos.Getwd();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        t.Chdir(temp);
-        t.Logf("Chdir(%#q)", temp);
-
-        @string wdRelDir = filepath.VolumeName(temp) + @"dir\sub"u8; // no backslash after volume.
-        @string absLink = filepath.Join(temp, linkˢ);
-        err = Δos.Symlink(wdRelDir, absLink);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        t.Logf("Symlink(%#q, %#q)", wdRelDir, absLink);
-
-        // Now change back to the original working directory and verify that the
-        // symlink still refers to its original path and is correctly marked as a
-        // directory.
-        var errΔ2 = Δos.Chdir(oldwd); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
-        t.Logf("Chdir(%#q)", oldwd);
-
-        (var resolved, err) = Δos.Readlink(absLink);
-        if (err != nil) {
-            t.Errorf("Readlink(%#q): %v", absLink, err);
-        } else if (resolved != absDir) {
-            t.Errorf("Readlink(%#q) = %#q; want %#q", absLink, resolved, absDir);
-        }
-
-        (var linkFile, err) = Δos.Open(absLink);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var linkFileʗ1 = linkFile;
-        defer(() => linkFileʗ1.Close(), ref ᒐ);
-
-        (var linkInfo, err) = linkFile.Stat();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (!linkInfo.IsDir()) {
-            t.Errorf("Open(%#q).Stat().IsDir() = false; want true", absLink);
-        }
-
-        (var absInfo, err) = Δos.Stat(absDir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        if (!Δos.SameFile(absInfo, linkInfo)) {
-            t.Errorf("SameFile(Stat(%#q), Open(%#q).Stat()) = false; want true", absDir, absLink);
-        }
+    // Construct a directory to be symlinked.
+    @string temp = t.TempDir();
+    @string v = filepath.VolumeName(temp); if (len(v) < 2 || v[1] != ':') {
+        t.Skipf("Can't test relative symlinks: t.TempDir() (%#q) does not begin with a drive letter.", temp);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string absDir = filepath.Join(temp, dirSubˢ);
+    var errΔ1 = Δos.MkdirAll(absDir, 493); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+
+    // Change to the temporary directory and construct a
+    // working-directory-relative symlink.
+    var (oldwd, err) = Δos.Getwd();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    t.Chdir(temp);
+    t.Logf("Chdir(%#q)", temp);
+
+    @string wdRelDir = filepath.VolumeName(temp) + @"dir\sub"u8; // no backslash after volume.
+    @string absLink = filepath.Join(temp, linkˢ);
+    err = Δos.Symlink(wdRelDir, absLink);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    t.Logf("Symlink(%#q, %#q)", wdRelDir, absLink);
+
+    // Now change back to the original working directory and verify that the
+    // symlink still refers to its original path and is correctly marked as a
+    // directory.
+    var errΔ2 = Δos.Chdir(oldwd); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+    t.Logf("Chdir(%#q)", oldwd);
+
+    (var resolved, err) = Δos.Readlink(absLink);
+    if (err != nil) {
+        t.Errorf("Readlink(%#q): %v", absLink, err);
+    } else if (resolved != absDir) {
+        t.Errorf("Readlink(%#q) = %#q; want %#q", absLink, resolved, absDir);
+    }
+
+    (var linkFile, err) = Δos.Open(absLink);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var linkFileʗ1 = linkFile;
+    defer(() => linkFileʗ1.Close(), ref ᒐ);
+
+    (var linkInfo, err) = linkFile.Stat();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (!linkInfo.IsDir()) {
+        t.Errorf("Open(%#q).Stat().IsDir() = false; want true", absLink);
+    }
+
+    (var absInfo, err) = Δos.Stat(absDir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    if (!Δos.SameFile(absInfo, linkInfo)) {
+        t.Errorf("SameFile(Stat(%#q), Open(%#q).Stat()) = false; want true", absDir, absLink);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object osStatGoUnexpectedlyˢ = (@string)@"os.Stat(""*.go"") unexpectedly succeeded"u8;
@@ -1492,7 +1412,7 @@ public static void TestReadlink(ж<Δtesting.T> t) {
         }
 
         var ttʗ1 = ttΔ1;
-        t.Run(name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestReadlink.func1")] (ж<Δtesting.T> tΔ1) => {
             if (!ttʗ1.junction) {
                 testenv.MustHaveSymlink(new os_test_package.testing_TжTB(tΔ1));
             }
@@ -1735,17 +1655,17 @@ public static void TestIllformedUTF16FileName(ж<Δtesting.T> t) {
 }
 
 public static partial void TestUTF16Alloc(ж<Δtesting.T> t) {
-    void allowsPerRun(nint want, Action f) {
+    [GoFunc("TestUTF16Alloc.func1")] void allowsPerRun(nint want, Action f) {
         t.Helper();
         nint got = (nint)Δtesting.AllocsPerRun(5, f);
         if (got != want) {
             t.Errorf("got %d allocs, want %d", got, want);
         }
     }
-    allowsPerRun(1, () => {
+    allowsPerRun(1, [GoFunc("TestUTF16Alloc.func2")] () => {
         syscall.UTF16ToString(['a', 'b', 'c']);
     });
-    allowsPerRun(1, () => {
+    allowsPerRun(1, [GoFunc("TestUTF16Alloc.func3")] () => {
         syscall.UTF16FromString(abcˢ);
     });
 }
@@ -1777,170 +1697,155 @@ public static void TestReadDirPipe(ж<Δtesting.T> t) {
     }
 }
 
-public static void TestReadDirNoFileID(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        os_internal_test_package.AllowReadDirFileID.Value = false;
-        defer(() => {
-            os_internal_test_package.AllowReadDirFileID.Value = true;
-        }, ref ᒐ);
+public static void TestReadDirNoFileID(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    os_internal_test_package.AllowReadDirFileID.Value = false;
+    defer([GoFunc("TestReadDirNoFileID.func1")] () => {
+        os_internal_test_package.AllowReadDirFileID.Value = true;
+    }, ref ᒐ);
 
-        @string dir = t.TempDir();
-        @string pathA = filepath.Join(dir, "a");
-        @string pathB = filepath.Join(dir, "b");
-        var errΔ1 = Δos.WriteFile(pathA, default, 438); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-        var errΔ2 = Δos.WriteFile(pathB, default, 438); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
-
-        var (files, err) = Δos.ReadDir(dir);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (len(files) != 2) {
-            t.Fatalf("ReadDir(%q) = %v; want 2 files", dir, files);
-        }
-
-        // Check that os.SameFile works with files returned by os.ReadDir.
-        (var f1, err) = files[0].Info();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var f2, err) = files[1].Info();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (!Δos.SameFile(f1, f1)) {
-            t.Errorf("SameFile(%v, %v) = false; want true", f1, f1);
-        }
-        if (!Δos.SameFile(f2, f2)) {
-            t.Errorf("SameFile(%v, %v) = false; want true", f2, f2);
-        }
-        if (Δos.SameFile(f1, f2)) {
-            t.Errorf("SameFile(%v, %v) = true; want false", f1, f2);
-        }
-
-        // Check that os.SameFile works with a mix of os.ReadDir and os.Stat files.
-        (var f1s, err) = Δos.Stat(pathA);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var f2s, err) = Δos.Stat(pathB);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (!Δos.SameFile(f1, f1s)) {
-            t.Errorf("SameFile(%v, %v) = false; want true", f1, f1s);
-        }
-        if (!Δos.SameFile(f2, f2s)) {
-            t.Errorf("SameFile(%v, %v) = false; want true", f2, f2s);
-        }
+    @string dir = t.TempDir();
+    @string pathA = filepath.Join(dir, "a");
+    @string pathB = filepath.Join(dir, "b");
+    var errΔ1 = Δos.WriteFile(pathA, default, 438); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestReadWriteFileOverlapped(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // See https://go.dev/issue/15388.
-        t.Parallel();
-
-        @string name = filepath.Join(t.TempDir(), testTxtˢ);
-        var (f, err) = Δos.OpenFile(name, (nint)((nint)(nint)(Δos.O_RDWR | Δos.O_CREATE) | (nint)windows.O_FILE_FLAG_OVERLAPPED), 438);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        var data = slice<byte>("test"u8);
-        (var n, err) = f.Write(data);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (n != len(data)) {
-            t.Fatalf("Write = %d; want %d", n, len(data));
-        }
-
-        var (_, errΔ1) = f.Seek(0, Δio.SeekStart); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-
-        (var got, err) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        if (!bytes.Equal(got, data)) {
-            t.Fatalf("Read = %q; want %q", got, data);
-        }
+    var errΔ2 = Δos.WriteFile(pathB, default, 438); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var (files, err) = Δos.ReadDir(dir);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (len(files) != 2) {
+        t.Fatalf("ReadDir(%q) = %v; want 2 files", dir, files);
+    }
+
+    // Check that os.SameFile works with files returned by os.ReadDir.
+    (var f1, err) = files[0].Info();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var f2, err) = files[1].Info();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (!Δos.SameFile(f1, f1)) {
+        t.Errorf("SameFile(%v, %v) = false; want true", f1, f1);
+    }
+    if (!Δos.SameFile(f2, f2)) {
+        t.Errorf("SameFile(%v, %v) = false; want true", f2, f2);
+    }
+    if (Δos.SameFile(f1, f2)) {
+        t.Errorf("SameFile(%v, %v) = true; want false", f1, f2);
+    }
+
+    // Check that os.SameFile works with a mix of os.ReadDir and os.Stat files.
+    (var f1s, err) = Δos.Stat(pathA);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var f2s, err) = Δos.Stat(pathB);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (!Δos.SameFile(f1, f1s)) {
+        t.Errorf("SameFile(%v, %v) = false; want true", f1, f1s);
+    }
+    if (!Δos.SameFile(f2, f2s)) {
+        t.Errorf("SameFile(%v, %v) = false; want true", f2, f2s);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestReadWriteFileOverlapped(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // See https://go.dev/issue/15388.
+    t.Parallel();
+
+    @string name = filepath.Join(t.TempDir(), testTxtˢ);
+    var (f, err) = Δos.OpenFile(name, (nint)((nint)(nint)(Δos.O_RDWR | Δos.O_CREATE) | (nint)windows.O_FILE_FLAG_OVERLAPPED), 438);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    var data = slice<byte>("test"u8);
+    (var n, err) = f.Write(data);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (n != len(data)) {
+        t.Fatalf("Write = %d; want %d", n, len(data));
+    }
+
+    var (_, errΔ1) = f.Seek(0, Δio.SeekStart); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+
+    (var got, err) = Δio.ReadAll(new os_test_package.os_FileжReader(f));
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    if (!bytes.Equal(got, data)) {
+        t.Fatalf("Read = %q; want %q", got, data);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testVˢ => ref testVˢᵇ;
 private static readonly @string testVˢᵇ = "-test.v"u8;
 
-public static void TestStdinOverlappedPipe(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that we can read from a named pipe open with FILE_FLAG_OVERLAPPED.
-        // See https://go.dev/issue/15388.
-        if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
-            ref var buf = ref heap(new @string(), out var Ꮡbuf);
-            var (_, errΔ1) = fmt.Scanln(Ꮡbuf);
-            if (errΔ1 != nil) {
-                fmt.Print(errΔ1);
-                Δos.Exit(1);
-            }
-            fmt.Println(buf);
-            Δos.Exit(0);
+public static void TestStdinOverlappedPipe(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // Test that we can read from a named pipe open with FILE_FLAG_OVERLAPPED.
+    // See https://go.dev/issue/15388.
+    if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
+        ref var buf = ref heap(new @string(), out var Ꮡbuf);
+        var (_, errΔ1) = fmt.Scanln(Ꮡbuf);
+        if (errΔ1 != nil) {
+            fmt.Print(errΔ1);
+            Δos.Exit(1);
         }
-
-        t.Parallel();
-        @string name = pipeName();
-
-        // Create the read handle inherited by the child process.
-        var r = newPipe(new os_test_package.testing_TжTB(t), name, false, true);
-        var rʗ1 = r;
-        defer(() => rʗ1.Close(), ref ᒐ);
-
-        // Create a write handle.
-        var (w, err) = Δos.OpenFile(name, Δos.O_WRONLY, 438);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var wʗ1 = w;
-        defer(() => wʗ1.Close(), ref ᒐ);
-
-        // Write some data to the pipe. The child process will read it.
-        var want = slice<byte>("test\n"u8);
-        var (_, errΔ2) = w.Write(want); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
-
-        // Create a child process that will read from the pipe
-        // and write the data to stdout.
-        var cmd = testenv.Command(new os_test_package.testing_TжTB(t), testenv.Executable(new os_test_package.testing_TжTB(t)), fmt.Sprintf("-test.run=^%s$"u8, t.Name()), testVˢ);
-        cmd = testenv.CleanCmdEnv(cmd);
-        cmd.Env = append(cmd.Env, (@string)"GO_WANT_HELPER_PROCESS=1");
-        cmd.Stdin = new os_test_package.os_FileжReader(r);
-        (var got, err) = cmd.CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("running %q failed: %v\n%s", cmd.OrTypedNil(), err, got);
-        }
-
-        if (!bytes.Contains(got, want)) {
-            t.Fatalf("output %q does not contain %q", got, want);
-        }
+        fmt.Println(buf);
+        Δos.Exit(0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    t.Parallel();
+    @string name = pipeName();
+
+    // Create the read handle inherited by the child process.
+    var r = newPipe(new os_test_package.testing_TжTB(t), name, false, true);
+    var rʗ1 = r;
+    defer(() => rʗ1.Close(), ref ᒐ);
+
+    // Create a write handle.
+    var (w, err) = Δos.OpenFile(name, Δos.O_WRONLY, 438);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var wʗ1 = w;
+    defer(() => wʗ1.Close(), ref ᒐ);
+
+    // Write some data to the pipe. The child process will read it.
+    var want = slice<byte>("test\n"u8);
+    var (_, errΔ2) = w.Write(want); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+
+    // Create a child process that will read from the pipe
+    // and write the data to stdout.
+    var cmd = testenv.Command(new os_test_package.testing_TжTB(t), testenv.Executable(new os_test_package.testing_TжTB(t)), fmt.Sprintf("-test.run=^%s$"u8, t.Name()), testVˢ);
+    cmd = testenv.CleanCmdEnv(cmd);
+    cmd.Env = append(cmd.Env, (@string)"GO_WANT_HELPER_PROCESS=1");
+    cmd.Stdin = new os_test_package.os_FileжReader(r);
+    (var got, err) = cmd.CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("running %q failed: %v\n%s", cmd.OrTypedNil(), err, got);
+    }
+
+    if (!bytes.Contains(got, want)) {
+        t.Fatalf("output %q does not contain %q", got, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static ж<Δos.File> newFileOverlapped(Δtesting.TB t, @string name, bool overlapped) {
     nint flags = (nint)(Δos.O_RDWR | Δos.O_CREATE);
@@ -1952,7 +1857,7 @@ internal static ж<Δos.File> newFileOverlapped(Δtesting.TB t, @string name, bo
         t.Fatal(err);
     }
     var fʗ1 = f;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("newFileOverlapped.func1")] () => {
         var errΔ1 = fʗ1.Close(); if (errΔ1 != nil && !errors.Is(errΔ1, Δos.ErrClosed)) {
             t.Fatal(errΔ1);
         }
@@ -1960,7 +1865,7 @@ internal static ж<Δos.File> newFileOverlapped(Δtesting.TB t, @string name, bo
     return f;
 }
 
-internal static Func<@string> currentProcess = Δsync.OnceValue(@string () => {
+internal static Func<@string> currentProcess = Δsync.OnceValue([GoFunc("init.func18")] @string () => {
     // Convert the process ID to a string.
     return strconv.FormatUint((uint64)Δos.Getpid(), 10);
 });
@@ -2000,7 +1905,7 @@ internal static ж<Δos.File> newPipe(Δtesting.TB t, @string name, bool message
     }
     var f = Δos.NewFile((uintptr)h, name);
     var fʗ1 = f;
-    t.Cleanup(() => {
+    t.Cleanup([GoFunc("newPipe.func1")] () => {
         var errΔ1 = fʗ1.Close(); if (errΔ1 != nil && !errors.Is(errΔ1, Δos.ErrClosed)) {
             t.Fatal(errΔ1);
         }
@@ -2013,7 +1918,7 @@ internal static partial void testReadWrite(ж<Δtesting.T> t, ж<Δos.File> fdr,
     var read = new channel<EmptyStruct>(1);
     var readʗ1 = read;
     var writeʗ1 = write;
-    goǃ(() => {
+    goǃ([GoFunc("testReadWrite.func1")] () => {
         foreach (var s in writeʗ1) {
             var (n, err) = fdw.Write(slice<byte>(s));
             readʗ1.ᐸꟷ(new EmptyStruct());
@@ -2052,7 +1957,7 @@ internal static partial void testPreadPwrite(ж<Δtesting.T> t, ж<Δos.File> fd
     var read = new channel<EmptyStruct>(1);
     var readʗ1 = read;
     var writeʗ1 = write;
-    goǃ(() => {
+    goǃ([GoFunc("testPreadPwrite.func1")] () => {
         foreach (var iᴛ1 in writeʗ1) {
             ref var o = ref heap(new testPreadPwrite_op(), out var Ꮡo);
             o = iᴛ1;
@@ -2130,7 +2035,7 @@ public static void TestFile(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestFile.func1")] (ж<Δtesting.T> tΔ1) => {
             tΔ1.Parallel();
             @string name = filepath.Join(tΔ1.TempDir(), fooˢ);
             var rh = newFileOverlapped(new os_test_package.testing_TжTB(tΔ1), name, ttʗ1.overlappedRead);
@@ -2199,58 +2104,48 @@ public static void TestFileOverlappedSeek(ж<Δtesting.T> t) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingTestAccessDeniedˢ = (@string)"skipping test: access denied"u8;
 
-public static void TestFileOverlappedReadAtSeekVolume(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that we can use File.ReadAt and File.Seek with an overlapped volume handle.
-        // See https://go.dev/issues/74951.
-        t.Parallel();
-        @string name = @"\\.\"u8 + filepath.VolumeName(t.TempDir());
-        var (f, err) = Δos.OpenFile(name, (nint)((nint)(nint)(Δos.O_RDWR | Δos.O_CREATE) | (nint)windows.O_FILE_FLAG_OVERLAPPED), 438);
-        if (err != nil) {
-            if (errors.Is(err, syscall.ERROR_ACCESS_DENIED)) {
-                t.Skip(skippingTestAccessDeniedˢ);
-            }
-            t.Fatal(err);
+public static void TestFileOverlappedReadAtSeekVolume(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // Test that we can use File.ReadAt and File.Seek with an overlapped volume handle.
+    // See https://go.dev/issues/74951.
+    t.Parallel();
+    @string name = @"\\.\"u8 + filepath.VolumeName(t.TempDir());
+    var (f, err) = Δos.OpenFile(name, (nint)((nint)(nint)(Δos.O_RDWR | Δos.O_CREATE) | (nint)windows.O_FILE_FLAG_OVERLAPPED), 438);
+    if (err != nil) {
+        if (errors.Is(err, syscall.ERROR_ACCESS_DENIED)) {
+            t.Skip(skippingTestAccessDeniedˢ);
         }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
+        t.Fatal(err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
 
-        array<byte> buf = new(0);
-        var (_, errΔ1) = f.ReadAt(buf[..], 0); if (errΔ1 != nil) {
+    array<byte> buf = new(0);
+    var (_, errΔ1) = f.ReadAt(buf[..], 0); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+    var (_, errΔ2) = f.Seek(0, Δio.SeekCurrent); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static void TestPipe(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+    var (r, w, err) = Δos.Pipe();
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var rʗ1 = r;
+    var wʗ1 = w;
+    defer([GoFunc("TestPipe.func1")] () => {
+        var errΔ1 = rʗ1.Close(); if (errΔ1 != nil) {
             t.Fatal(errΔ1);
         }
-        var (_, errΔ2) = f.Seek(0, Δio.SeekCurrent); if (errΔ2 != nil) {
+        var errΔ2 = wʗ1.Close(); if (errΔ2 != nil) {
             t.Fatal(errΔ2);
         }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static void TestPipe(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-        var (r, w, err) = Δos.Pipe();
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var rʗ1 = r;
-        var wʗ1 = w;
-        defer(() => {
-            var errΔ1 = rʗ1.Close(); if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-            var errΔ2 = wʗ1.Close(); if (errΔ2 != nil) {
-                t.Fatal(errΔ2);
-            }
-        }, ref ᒐ);
-        testReadWrite(t, r, w);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    }, ref ᒐ);
+    testReadWrite(t, r, w);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestNamedPipe_tests /*dyn*/ {
     internal @string name;
@@ -2271,7 +2166,7 @@ public static void TestNamedPipe(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestNamedPipe.func1")] (ж<Δtesting.T> tΔ1) => {
             tΔ1.Parallel();
             @string name = pipeName();
             var pipe = newBytePipe(new os_test_package.testing_TжTB(tΔ1), name, ttʗ1.overlappedWrite);
@@ -2349,10 +2244,10 @@ public static partial void TestPipeCanceled(ж<Δtesting.T> t) {
     var ch = new channel<EmptyStruct>(1);
     var chʗ1 = ch;
     var fileʗ1 = @file;
-    goǃ(() => {
+    goǃ([GoFunc("TestPipeCanceled.func1")] () => {
         for (;;) {
             var chᴛ1 = chʗ1;
-            switch (trySelect(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
+            switch (builtin.trySelect(ᐸꟷ(chᴛ1, ꓸꓸꓸ))) {
             case 0 when chᴛ1.ꟷᐳ(out _): {
                 return;
             }
@@ -2363,7 +2258,7 @@ public static partial void TestPipeCanceled(ж<Δtesting.T> t) {
                     return;
                 }
                 {
-                    var errΔ2 = sc.Control((uintptr fd) => {
+                    var errΔ2 = sc.Control([GoFunc("TestPipeCanceled.func1.1")] (uintptr fd) => {
                         syscall.CancelIoEx((syscall.Handle)fd, nil);
                     }); if (errΔ2 != nil) {
                         t.Error(errΔ2);
@@ -2395,159 +2290,143 @@ internal static error iocpAssociateFile(ж<Δos.File> f, syscall.Handle iocp) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object unexpectedQueuedˢ = (@string)"unexpected queued completion"u8;
 
-public static partial void TestFileAssociatedWithExternalIOCP(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that a caller can associate an overlapped handle to an external IOCP
-        // after the handle has been passed to os.NewFile.
-        // Also test that the File can perform I/O after it is associated with the
-        // external IOCP and that those operations do not post to the external IOCP.
-        t.Parallel();
-        @string name = pipeName();
-        var pipe = newMessagePipe(new os_test_package.testing_TжTB(t), name, true);
-        _ = newFileOverlapped(new os_test_package.testing_TжTB(t), name, true); // just open a pipe client
+public static partial void TestFileAssociatedWithExternalIOCP(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    // Test that a caller can associate an overlapped handle to an external IOCP
+    // after the handle has been passed to os.NewFile.
+    // Also test that the File can perform I/O after it is associated with the
+    // external IOCP and that those operations do not post to the external IOCP.
+    t.Parallel();
+    @string name = pipeName();
+    var pipe = newMessagePipe(new os_test_package.testing_TжTB(t), name, true);
+    _ = newFileOverlapped(new os_test_package.testing_TжTB(t), name, true); // just open a pipe client
 
-        // Use a file to exercise WriteAt.
-        var @file = newFileOverlapped(new os_test_package.testing_TжTB(t), filepath.Join(t.TempDir(), "a"), true);
+    // Use a file to exercise WriteAt.
+    var evalᴛ1 = t.TempDir();
+    var evalᴛ2 = filepath.Join(evalᴛ1, "a");
+    var @file = newFileOverlapped(new os_test_package.testing_TжTB(t), evalᴛ2, true);
 
-        var (iocp, err) = windows.CreateIoCompletionPort(syscall.InvalidHandle, 0, 0, 0);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(() => {
-            if (iocp == syscall.InvalidHandle) {
-                // Already closed at the end of the test.
-                return;
-            }
-            var errΔ1 = syscall.CloseHandle(iocp); if (errΔ1 != nil) {
-                t.Fatal(errΔ1);
-            }
-        }, ref ᒐ);
-
-        var ch = new channel<error>(1);
-        var chʗ1 = ch;
-        goǃ(() => {
-            ref var bytes = ref heap(new uint32(), out var Ꮡbytes);
-            ref var key = ref heap(new uint32(), out var Ꮡkey);
-            ref var overlapped = ref heap<ж<syscall.Overlapped>>(out var Ꮡoverlapped);
-            var errΔ2 = syscall.GetQueuedCompletionStatus(iocp, Ꮡbytes, Ꮡkey, Ꮡoverlapped, syscall.INFINITE);
-            chʗ1.ᐸꟷ(errΔ2);
-        });
-
-        var errΔ3 = iocpAssociateFile(pipe, iocp); if (errΔ3 != nil) {
-            t.Fatal(errΔ3);
-        }
-        var errΔ4 = iocpAssociateFile(@file, iocp); if (errΔ4 != nil) {
-            t.Fatal(errΔ4);
-        }
-
-        var (_, errΔ5) = pipe.Write(slice<byte>("hello"u8)); if (errΔ5 != nil) {
-            t.Fatal(errΔ5);
-        }
-        var (_, errΔ6) = @file.Write(slice<byte>("hello"u8)); if (errΔ6 != nil) {
-            t.Fatal(errΔ6);
-        }
-        var (_, errΔ7) = @file.WriteAt(slice<byte>("hello"u8), 0); if (errΔ7 != nil) {
-            t.Fatal(errΔ7);
-        }
-
-        // Wait fot he goroutine to call GetQueuedCompletionStatus.
-        time.Sleep(100 * time.Millisecond);
-
-        // Trigger ERROR_ABANDONED_WAIT_0.
-        var errΔ8 = syscall.CloseHandle(iocp); if (errΔ8 != nil) {
-            t.Fatal(errΔ8);
-        }
-
-        // Wait for the completion to be posted to the IOCP.
-        err = ᐸꟷ(ch);
-        iocp = syscall.InvalidHandle;
-        syscall.Errno ERROR_ABANDONED_WAIT_0 = /* syscall.Errno(735) */ 735;
-        switch (err) {
-        case var ᴛ when AreEqual(ᴛ, ERROR_ABANDONED_WAIT_0): {
-            // This is what we expect.
-            break;
-        }
-        case var ᴛ when AreEqual(ᴛ, default): {
-            t.Error(unexpectedQueuedˢ);
-            break;
-        }
-        default: {
-            t.Error(err);
-            break;
-        }}
+    var (iocp, err) = windows.CreateIoCompletionPort(syscall.InvalidHandle, 0, 0, 0);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
-
-public static partial void TestFileWriteFdRace(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-
-        var f = newFileOverlapped(new os_test_package.testing_TжTB(t), filepath.Join(t.TempDir(), "a"), true);
-
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        Ꮡwg.Add(2);
-
-        var fʗ1 = f;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var (n, errΔ1) = fʗ1.Write(slice<byte>("hi"u8));
-                if (errΔ1 != nil) {
-                    // We look at error strings as the
-                    // expected errors are OS-specific.
-                    switch (ᐧ) {
-                    case {} when errors.Is(errΔ1, windows.ERROR_INVALID_HANDLE): {
-                        // Ignore an expected error.
-                        break;
-                    }
-                    default: {
-                        // Unexpected error.
-                        t.Error(errΔ1);
-                        break;
-                    }}
-                    return;
-                }
-                if (n != 2) {
-                    t.Errorf("wrote %d bytes, expected 2", n);
-                    return;
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var fʗ2 = f;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                fʗ2.Fd();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        Ꮡwg.Wait();
-
-        var (iocp, err) = windows.CreateIoCompletionPort(syscall.InvalidHandle, 0, 0, 0);
-        if (err != nil) {
-            t.Fatal(err);
+    defer([GoFunc("TestFileAssociatedWithExternalIOCP.func1")] () => {
+        if (iocp == syscall.InvalidHandle) {
+            // Already closed at the end of the test.
+            return;
         }
-        defer(syscall.CloseHandle, iocp, ref ᒐ);
-        var errΔ2 = iocpAssociateFile(f, iocp); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
+        var errΔ1 = syscall.CloseHandle(iocp); if (errΔ1 != nil) {
+            t.Fatal(errΔ1);
         }
+    }, ref ᒐ);
 
-        var (_, errΔ3) = f.Write(slice<byte>("hi"u8)); if (errΔ3 != nil) {
-            t.Error(errΔ3);
-        }
+    var ch = new channel<error>(1);
+    var chʗ1 = ch;
+    goǃ([GoFunc("TestFileAssociatedWithExternalIOCP.func2")] () => {
+        ref var bytes = ref heap(new uint32(), out var Ꮡbytes);
+        ref var key = ref heap(new uint32(), out var Ꮡkey);
+        ref var overlapped = ref heap<ж<syscall.Overlapped>>(out var Ꮡoverlapped);
+        var errΔ2 = syscall.GetQueuedCompletionStatus(iocp, Ꮡbytes, Ꮡkey, Ꮡoverlapped, syscall.INFINITE);
+        chʗ1.ᐸꟷ(errΔ2);
+    });
+
+    var errΔ3 = iocpAssociateFile(pipe, iocp); if (errΔ3 != nil) {
+        t.Fatal(errΔ3);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var errΔ4 = iocpAssociateFile(@file, iocp); if (errΔ4 != nil) {
+        t.Fatal(errΔ4);
+    }
+
+    var (_, errΔ5) = pipe.Write(slice<byte>("hello"u8)); if (errΔ5 != nil) {
+        t.Fatal(errΔ5);
+    }
+    var (_, errΔ6) = @file.Write(slice<byte>("hello"u8)); if (errΔ6 != nil) {
+        t.Fatal(errΔ6);
+    }
+    var (_, errΔ7) = @file.WriteAt(slice<byte>("hello"u8), 0); if (errΔ7 != nil) {
+        t.Fatal(errΔ7);
+    }
+
+    // Wait fot he goroutine to call GetQueuedCompletionStatus.
+    time.Sleep(100 * time.Millisecond);
+
+    // Trigger ERROR_ABANDONED_WAIT_0.
+    var errΔ8 = syscall.CloseHandle(iocp); if (errΔ8 != nil) {
+        t.Fatal(errΔ8);
+    }
+
+    // Wait for the completion to be posted to the IOCP.
+    err = ᐸꟷ(ch);
+    iocp = syscall.InvalidHandle;
+    syscall.Errno ERROR_ABANDONED_WAIT_0 = /* syscall.Errno(735) */ 735;
+    switch (err) {
+    case var ᴛ when AreEqual(ᴛ, ERROR_ABANDONED_WAIT_0): {
+        // This is what we expect.
+        break;
+    }
+    case var ᴛ when AreEqual(ᴛ, default): {
+        t.Error(unexpectedQueuedˢ);
+        break;
+    }
+    default: {
+        t.Error(err);
+        break;
+    }}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+public static partial void TestFileWriteFdRace(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+
+    var evalᴛ1 = t.TempDir();
+    var evalᴛ2 = filepath.Join(evalᴛ1, "a");
+    var f = newFileOverlapped(new os_test_package.testing_TжTB(t), evalᴛ2, true);
+
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(2);
+
+    var fʗ1 = f;
+    goǃ([GoFunc("TestFileWriteFdRace.func1")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        var (n, errΔ1) = fʗ1.Write(slice<byte>("hi"u8));
+        if (errΔ1 != nil) {
+            // We look at error strings as the
+            // expected errors are OS-specific.
+            switch (ᐧ) {
+            case {} when errors.Is(errΔ1, windows.ERROR_INVALID_HANDLE): {
+                // Ignore an expected error.
+                break;
+            }
+            default: {
+                // Unexpected error.
+                t.Error(errΔ1);
+                break;
+            }}
+            return;
+        }
+        if (n != 2) {
+            t.Errorf("wrote %d bytes, expected 2", n);
+            return;
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var fʗ2 = f;
+    goǃ([GoFunc("TestFileWriteFdRace.func2")] () => { GoFrame ᒐ = default; try {
+        defer(Ꮡwg.Done, ref ᒐ);
+        fʗ2.Fd();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    Ꮡwg.Wait();
+
+    var (iocp, err) = windows.CreateIoCompletionPort(syscall.InvalidHandle, 0, 0, 0);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    defer(syscall.CloseHandle, iocp, ref ᒐ);
+    var errΔ2 = iocpAssociateFile(f, iocp); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+
+    var (_, errΔ3) = f.Write(slice<byte>("hi"u8)); if (errΔ3 != nil) {
+        t.Error(errΔ3);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestSplitPath_type /*dyn*/ {
     internal @string path, wantDir, wantBase;
@@ -2616,28 +2495,23 @@ public static void TestOpenFileFlags(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(strconv.Itoa(i), (ж<Δtesting.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                tΔ1.Parallel();
-                var (f, err) = Δos.OpenFile(filepath.Join(tΔ1.TempDir(), testTxtˢ), (nint)((nint)(nint)((nint)syscall.O_RDWR | (nint)syscall.O_CREAT) | (nint)ttʗ1.flag), 438);
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
-                ref var info = ref heap(new windows.FILE_MODE_INFORMATION(), out var Ꮡinfo);
-                var errΔ1 = windows.NtQueryInformationFile((syscall.Handle)f.Fd(), Ꮡ(new windows.IO_STATUS_BLOCK()),
-                    @unsafe.Pointer.FromPinnedBox(Ꮡinfo), (uint32)/* unsafe.Sizeof(info) */ (uintptr)4, windows.FileModeInformation); if (errΔ1 != nil) {
-                    tΔ1.Fatal(errΔ1);
-                }
-                if (info.Mode != ttʗ1.wantMode) {
-                    tΔ1.Errorf("file mode = 0x%x; want 0x%x", info.Mode, ttʗ1.wantMode);
-                }
+        t.Run(strconv.Itoa(i), [GoFunc("TestOpenFileFlags.func1")] (ж<Δtesting.T> tΔ1) => { GoFrame ᒐ = default; try {
+            tΔ1.Parallel();
+            var (f, err) = Δos.OpenFile(filepath.Join(tΔ1.TempDir(), testTxtˢ), (nint)((nint)(nint)((nint)syscall.O_RDWR | (nint)syscall.O_CREAT) | (nint)ttʗ1.flag), 438);
+            if (err != nil) {
+                tΔ1.Fatal(err);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
+            ref var info = ref heap(new windows.FILE_MODE_INFORMATION(), out var Ꮡinfo);
+            var errΔ1 = windows.NtQueryInformationFile((syscall.Handle)f.Fd(), Ꮡ(new windows.IO_STATUS_BLOCK()),
+                @unsafe.Pointer.FromPinnedBox(Ꮡinfo), (uint32)/* unsafe.Sizeof(info) */ (uintptr)4, windows.FileModeInformation); if (errΔ1 != nil) {
+                tΔ1.Fatal(errΔ1);
+            }
+            if (info.Mode != ttʗ1.wantMode) {
+                tΔ1.Errorf("file mode = 0x%x; want 0x%x", info.Mode, ttʗ1.wantMode);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -2669,24 +2543,19 @@ public static void TestOpenFileFlagInvalid(ж<Δtesting.T> t) {
     f.Close();
 }
 
-public static void TestOpenFileTruncateNamedPipe(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        t.Parallel();
-        @string name = pipeName();
-        var pipe = newBytePipe(new os_test_package.testing_TжTB(t), name, false);
-        var pipeʗ1 = pipe;
-        defer(() => pipeʗ1.Close(), ref ᒐ);
+public static void TestOpenFileTruncateNamedPipe(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    t.Parallel();
+    @string name = pipeName();
+    var pipe = newBytePipe(new os_test_package.testing_TжTB(t), name, false);
+    var pipeʗ1 = pipe;
+    defer(() => pipeʗ1.Close(), ref ᒐ);
 
-        var (f, err) = Δos.OpenFile(name, (nint)((nint)(nint)(Δos.O_TRUNC | Δos.O_RDWR) | Δos.O_CREATE), 438);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        f.Close();
+    var (f, err) = Δos.OpenFile(name, (nint)((nint)(nint)(Δos.O_TRUNC | Δos.O_RDWR) | Δos.O_CREATE), 438);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    f.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object newFileReturnedNilˢ = (@string)"NewFile returned nil"u8;
@@ -2714,64 +2583,59 @@ public static void TestFileKeepsCompletionNotificationModes(ж<Δtesting.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<Δtesting.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                tΔ1.Parallel();
-                @string name = filepath.Join(tΔ1.TempDir(), fileˢ2);
-                var (namep, err) = syscall.UTF16PtrFromString(name);
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-                (var h, err) = syscall.CreateFile(namep, (uint32)((uint32)syscall.GENERIC_READ | (uint32)syscall.GENERIC_WRITE),
-                    0, nil, syscall.CREATE_ALWAYS, syscall.FILE_FLAG_OVERLAPPED, 0);
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-                var errΔ1 = syscall.SetFileCompletionNotificationModes(h, ttʗ1.modes); if (errΔ1 != nil) {
-                    syscall.CloseHandle(h);
-                    tΔ1.Fatal(errΔ1);
-                }
-                var f = Δos.NewFile((uintptr)h, name);
-                if (f == nil) {
-                    syscall.CloseHandle(h);
-                    tΔ1.Fatal(newFileReturnedNilˢ);
-                }
-                var fʗ1 = f;
-                defer(() => fʗ1.Close(), ref ᒐ);
+        t.Run(tt.name, [GoFunc("TestFileKeepsCompletionNotificationModes.func1")] (ж<Δtesting.T> tΔ1) => { GoFrame ᒐ = default; try {
+            tΔ1.Parallel();
+            @string name = filepath.Join(tΔ1.TempDir(), fileˢ2);
+            var (namep, err) = syscall.UTF16PtrFromString(name);
+            if (err != nil) {
+                tΔ1.Fatal(err);
+            }
+            (var h, err) = syscall.CreateFile(namep, (uint32)((uint32)syscall.GENERIC_READ | (uint32)syscall.GENERIC_WRITE),
+                0, nil, syscall.CREATE_ALWAYS, syscall.FILE_FLAG_OVERLAPPED, 0);
+            if (err != nil) {
+                tΔ1.Fatal(err);
+            }
+            var errΔ1 = syscall.SetFileCompletionNotificationModes(h, ttʗ1.modes); if (errΔ1 != nil) {
+                syscall.CloseHandle(h);
+                tΔ1.Fatal(errΔ1);
+            }
+            var f = Δos.NewFile((uintptr)h, name);
+            if (f == nil) {
+                syscall.CloseHandle(h);
+                tΔ1.Fatal(newFileReturnedNilˢ);
+            }
+            var fʗ1 = f;
+            defer(() => fʗ1.Close(), ref ᒐ);
 
-                // Query h directly: calling f.Fd would disassociate it from the poller.
-                ref var info = ref heap(new windows.FILE_IO_COMPLETION_NOTIFICATION_INFORMATION(), out var Ꮡinfo);
-                var errΔ2 = windows.NtQueryInformationFile(h, Ꮡ(new windows.IO_STATUS_BLOCK()),
-                    @unsafe.Pointer.FromPinnedBox(Ꮡinfo), (uint32)/* unsafe.Sizeof(info) */ (uintptr)4, windows.FileIoCompletionNotificationInformation); if (errΔ2 != nil) {
-                    tΔ1.Fatal(errΔ2);
-                }
-                if (info.Flags != (uint32)ttʗ1.modes) {
-                    tΔ1.Fatalf("completion modes = %#x; want %#x", info.Flags, ttʗ1.modes);
-                }
-                // Check that NewFile has initialized the runtime poller.
-                var errΔ3 = f.SetDeadline(new time.Time()); if (errΔ3 != nil) {
-                    tΔ1.Fatal(errΔ3);
-                }
-                @string want = wantᶜ;
-                {
-                    var (n, errΔ4) = f.Write(slice<byte>(want)); if (errΔ4 != nil || n != len(want)) {
-                        tΔ1.Fatalf("Write = %d, %v; want %d, nil", n, errΔ4, len(want));
-                    }
-                }
-                var buf = new slice<byte>(len(want));
-                {
-                    var (n, errΔ5) = f.ReadAt(buf, 0); if (errΔ5 != nil || n != len(want)) {
-                        tΔ1.Fatalf("ReadAt = %d, %v; want %d, nil", n, errΔ5, len(want));
-                    }
-                }
-                if (((sstring)buf) != want) {
-                    tΔ1.Fatalf("ReadAt returned %q; want %q", buf, want);
+            // Query h directly: calling f.Fd would disassociate it from the poller.
+            ref var info = ref heap(new windows.FILE_IO_COMPLETION_NOTIFICATION_INFORMATION(), out var Ꮡinfo);
+            var errΔ2 = windows.NtQueryInformationFile(h, Ꮡ(new windows.IO_STATUS_BLOCK()),
+                @unsafe.Pointer.FromPinnedBox(Ꮡinfo), (uint32)/* unsafe.Sizeof(info) */ (uintptr)4, windows.FileIoCompletionNotificationInformation); if (errΔ2 != nil) {
+                tΔ1.Fatal(errΔ2);
+            }
+            if (info.Flags != (uint32)ttʗ1.modes) {
+                tΔ1.Fatalf("completion modes = %#x; want %#x", info.Flags, ttʗ1.modes);
+            }
+            // Check that NewFile has initialized the runtime poller.
+            var errΔ3 = f.SetDeadline(new time.Time()); if (errΔ3 != nil) {
+                tΔ1.Fatal(errΔ3);
+            }
+            @string want = wantᶜ;
+            {
+                var (n, errΔ4) = f.Write(slice<byte>(want)); if (errΔ4 != nil || n != len(want)) {
+                    tΔ1.Fatalf("Write = %d, %v; want %d, nil", n, errΔ4, len(want));
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var buf = new slice<byte>(len(want));
+            {
+                var (n, errΔ5) = f.ReadAt(buf, 0); if (errΔ5 != nil || n != len(want)) {
+                    tΔ1.Fatalf("ReadAt = %d, %v; want %d, nil", n, errΔ5, len(want));
+                }
+            }
+            if (((sstring)buf) != want) {
+                tΔ1.Fatalf("ReadAt returned %q; want %q", buf, want);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -2793,7 +2657,7 @@ public static void TestNewFileStdinBlocked(ж<Δtesting.T> t) {
 
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     var stdinʗ1 = stdin;
-    Ꮡwg.Go(() => {
+    Ꮡwg.Go([GoFunc("TestNewFileStdinBlocked.func1")] () => {
         // Block stdin on a read.
         var (_, err) = stdinʗ1.Read(new slice<byte>(1)); if (err != nil) {
             t.Error(err);
@@ -2801,7 +2665,11 @@ public static void TestNewFileStdinBlocked(ж<Δtesting.T> t) {
     });
 
     time.Sleep(100 * time.Millisecond); // Give time for the read to start.
-    var cmd = testenv.CommandContext(new os_test_package.testing_TжTB(t), t.Context(), testenv.Executable(new os_test_package.testing_TжTB(t)), fmt.Sprintf("-test.run=^%s$"u8, t.Name()));
+    var evalᴛ1 = t.Context();
+    var evalᴛ2 = testenv.Executable(new os_test_package.testing_TжTB(t));
+    var evalᴛ3 = t.Name();
+    var evalᴛ4 = fmt.Sprintf("-test.run=^%s$"u8, evalᴛ3);
+    var cmd = testenv.CommandContext(new os_test_package.testing_TжTB(t), evalᴛ1, evalᴛ2, evalᴛ4);
     cmd.Env = cmd.Environ();
     cmd.Env = append(cmd.Env, (@string)"GO_WANT_HELPER_PROCESS=1");
     cmd.Stdin = new os_test_package.os_FileжReader(stdin);

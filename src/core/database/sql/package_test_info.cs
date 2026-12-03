@@ -9,6 +9,10 @@ global using static global::go.database.sql_internal_test_package;
 
 // <ImportedTypeAliases>
 global using driverꓸValue = object;
+using context = go.context_package;
+using driver = go.database.sql.driver_package;
+using reflect = go.reflect_package;
+using testing = go.testing_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -55,8 +59,8 @@ using static global::go.database.sql_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("database/sql/example_cli_test.go", "example_cli_test.cs", "ACMmooKClIKUgpSmgqaUlIKClIKkgpSigqaUoqjCgqSCtAAICMKCpIKCgpSi", "51-54:1", "", "", "58:21,66:21,93:21,116:21")]
-[assembly: GoPositionMap("database/sql/example_test.go", "example_test.cs", "ABcqwoKCgpSSlIKCppTKgoK4gpSi5IKCgoKClLS0AAgIgoKCgpSCgpSCAB0IooIAACqCgpSkgpiClJSClMqCmIKUlIK05AALFIKkgoKUogAMBKIABhSCgpSkgoLG9KIABhSCgpSkgoKUpIKCpoK09IKCgpSCgoKClIL4xoKClJKCgoKUgoKUgrTkgoKClIKCgoKUlIIACgiCgoKUgoKCgpSUgoKClJSC+LSCgpS2goKClLS0xKS0goKUtoKCgpS0tMSkwoKCgpSkgoKCgpSmgpSi", "", "", "", "35:21,144:21,196:21,233:21,265:21,272:21,322:21,407:21,440:21,475:21")]
+[assembly: GoPositionMap("database/sql/example_cli_test.go", "example_cli_test.cs", "ACMmgoKClIKUgpSmgqaUlIKClIKkgpSigqaUgpiigqSClPiigqSCkoKUgg==", "51-54:1", "", "", "56:17,64:17,86:17,104:17")]
+[assembly: GoPositionMap("database/sql/example_test.go", "example_test.cs", "ABcqooKCgpSSlIKCppTKgoK4gpSC1IKCgoKClLS0AAgIgoKCgpSCgpSCAB0IgoIAACqCgpSkgpiClJSClMqCmIKUlIKU1AAJFIKkgoKUggALBIIABhSCgpSkgoKm5IIABhSCgpSkgoKUpIKCpoKU5IKCgpSCgoKClIL4poKClJKCgoKUgoKUgpTUgoKClIKCgoKUlIIACgiCgoKUgoKCgpSUgoKClJSC+JSCgpS2goKClLS0pJSUgoKUtoKCgpS0tKSUooKCgpSkgoKCgpSmgpSC", "", "", "", "33:17,137:17,184:17,216:17,243:17,250:17,295:17,375:17,403:17,433:17")]
 // </GoSourcePositionMaps>
 
 namespace go.database;

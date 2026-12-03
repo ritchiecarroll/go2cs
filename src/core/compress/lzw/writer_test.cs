@@ -24,93 +24,83 @@ internal static slice<@string> filenames = [
 
 // testFile tests that compressing and then decompressing the given file with
 // the given options yields equivalent bytes to the original file.
-internal static partial void testFile(ж<testing.T> t, @string fn, global::go.compress.lzw_package.Order order, nint litWidth) {
-    GoFrame ᒐ = default;
-    try {
-        // Read the file, as golden output.
-        var (golden, err) = os.Open(fn);
-        if (err != nil) {
-            t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err);
-            return;
-        }
-        var goldenʗ1 = golden;
-        defer(() => goldenʗ1.Close(), ref ᒐ);
+internal static partial void testFile(ж<testing.T> t, @string fn, global::go.compress.lzw_package.Order order, nint litWidth) { GoFrame ᒐ = default; try {
+    // Read the file, as golden output.
+    var (golden, err) = os.Open(fn);
+    if (err != nil) {
+        t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err);
+        return;
+    }
+    var goldenʗ1 = golden;
+    defer(() => goldenʗ1.Close(), ref ᒐ);
 
-        // Read the file again, and push it through a pipe that compresses at the write end, and decompresses at the read end.
-        (var raw, err) = os.Open(fn);
-        if (err != nil) {
-            t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err);
-            return;
-        }
+    // Read the file again, and push it through a pipe that compresses at the write end, and decompresses at the read end.
+    (var raw, err) = os.Open(fn);
+    if (err != nil) {
+        t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err);
+        return;
+    }
 
-        var (piper, pipew) = io.Pipe();
-        var piperʗ1 = piper;
-        defer(() => piperʗ1.Close(), ref ᒐ);
-        var pipewʗ1 = pipew;
-        var rawʗ1 = raw;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                var rawʗ2 = rawʗ1;
-                defer(() => rawʗ2.Close(), ref ᒐ);
-                var pipewʗ2 = pipewʗ1;
-                defer(() => pipewʗ2.Close(), ref ᒐ);
-                var lzww = NewWriter(new io.PipeWriterжWriter(pipewʗ1), order, litWidth);
-                var lzwwʗ1 = lzww;
-                defer(() => lzwwʗ1.Close(), ref ᒐ);
-                ref var b = ref heap(new array<byte>(4096), out var Ꮡb);
-                for (;;) {
-                    var (n, err0Δ1) = rawʗ1.Read(b[..]);
-                    if (err0Δ1 != nil && !AreEqual(err0Δ1, io.EOF)) {
-                        t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err0Δ1);
-                        return;
-                    }
-                    var (_, err1Δ1) = lzww.Write(b.slice(0, n));
-                    if (err1Δ1 != nil) {
-                        t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err1Δ1);
-                        return;
-                    }
-                    if (AreEqual(err0Δ1, io.EOF)) {
-                        break;
-                    }
-                }
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
-        var lzwr = NewReader(new io.PipeReaderжReader(piper), order, litWidth);
-        var lzwrʗ1 = lzwr;
-        defer(() => lzwrʗ1.Close(), ref ᒐ);
-
-        // Compare the two.
-        var (b0, err0) = io.ReadAll(new lzw_internal_test_package.os_FileжReader(golden));
-        var (b1, err1) = io.ReadAll(lzwr);
-        if (err0 != nil) {
-            t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err0);
-            return;
-        }
-        if (err1 != nil) {
-            t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err1);
-            return;
-        }
-        if (len(b1) != len(b0)) {
-            t.Errorf("%s (order=%d litWidth=%d): length mismatch %d != %d", fn, order, litWidth, len(b1), len(b0));
-            return;
-        }
-        for (nint i = 0; i < len(b0); i++) {
-            if (b1[i] != b0[i]) {
-                t.Errorf("%s (order=%d litWidth=%d): mismatch at %d, 0x%02x != 0x%02x\n", fn, order, litWidth, i, b1[i], b0[i]);
+    var (piper, pipew) = io.Pipe();
+    var piperʗ1 = piper;
+    defer(() => piperʗ1.Close(), ref ᒐ);
+    var pipewʗ1 = pipew;
+    var rawʗ1 = raw;
+    goǃ([GoFunc("testFile.func1")] () => { GoFrame ᒐ = default; try {
+        var rawʗ2 = rawʗ1;
+        defer(() => rawʗ2.Close(), ref ᒐ);
+        var pipewʗ2 = pipewʗ1;
+        defer(() => pipewʗ2.Close(), ref ᒐ);
+        var lzww = NewWriter(new io.PipeWriterжWriter(pipewʗ1), order, litWidth);
+        var lzwwʗ1 = lzww;
+        defer(() => lzwwʗ1.Close(), ref ᒐ);
+        ref var b = ref heap(new array<byte>(4096), out var Ꮡb);
+        for (;;) {
+            var (n, err0Δ1) = rawʗ1.Read(b[..]);
+            if (err0Δ1 != nil && !AreEqual(err0Δ1, io.EOF)) {
+                t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err0Δ1);
                 return;
             }
+            var (_, err1Δ1) = lzww.Write(b.slice(0, n));
+            if (err1Δ1 != nil) {
+                t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err1Δ1);
+                return;
+            }
+            if (AreEqual(err0Δ1, io.EOF)) {
+                break;
+            }
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    var lzwr = NewReader(new io.PipeReaderжReader(piper), order, litWidth);
+    var lzwrʗ1 = lzwr;
+    defer(() => lzwrʗ1.Close(), ref ᒐ);
+
+    // Compare the two.
+    var (b0, err0) = io.ReadAll(new lzw_internal_test_package.os_FileжReader(golden));
+    var (b1, err1) = io.ReadAll(lzwr);
+    if (err0 != nil) {
+        t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err0);
+        return;
+    }
+    if (err1 != nil) {
+        t.Errorf("%s (order=%d litWidth=%d): %v", fn, order, litWidth, err1);
+        return;
+    }
+    if (len(b1) != len(b0)) {
+        t.Errorf("%s (order=%d litWidth=%d): length mismatch %d != %d", fn, order, litWidth, len(b1), len(b0));
+        return;
+    }
+    for (nint i = 0; i < len(b0); i++) {
+        if (b1[i] != b0[i]) {
+            t.Errorf("%s (order=%d litWidth=%d): mismatch at %d, 0x%02x != 0x%02x\n", fn, order, litWidth, i, b1[i], b0[i]);
+            return;
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestWriter(ж<testing.T> t) {
     foreach (var (_, filename) in range(filenames)) {
-        foreach (var (_, order) in range(new global::go.compress.lzw_package.Order[]{LSB, MSB}.array())) {
+        foreach (var (_, order) in range(array<global::go.compress.lzw_package.Order>([LSB, MSB]))) {
             // The test data "2.71828 etcetera" is ASCII text requiring at least 6 bits.
             for (nint litWidth = 6; litWidth <= 8; litWidth++) {
                 if (filename == "../testdata/gettysburg.txt"u8 && litWidth == 6) {
@@ -126,11 +116,11 @@ public static void TestWriter(ж<testing.T> t) {
 }
 
 public static void TestWriterReset(ж<testing.T> t) {
-    foreach (var (_, order) in range(new global::go.compress.lzw_package.Order[]{LSB, MSB}.array())) {
-        t.Run(fmt.Sprintf("Order %d"u8, order), (ж<testing.T> tΔ1) => {
+    foreach (var (_, order) in range(array<global::go.compress.lzw_package.Order>([LSB, MSB]))) {
+        t.Run(fmt.Sprintf("Order %d"u8, order), [GoFunc("TestWriterReset.func1")] (ж<testing.T> tΔ1) => {
             for (nint litWidthᴛ1 = 6; litWidthᴛ1 <= 8; litWidthᴛ1++) {
                 var litWidth = litWidthᴛ1;
-                tΔ1.Run(fmt.Sprintf("LitWidth %d"u8, litWidth), (ж<testing.T> tΔ2) => {
+                tΔ1.Run(fmt.Sprintf("LitWidth %d"u8, litWidth), [GoFunc("TestWriterReset.func1.1")] (ж<testing.T> tΔ2) => {
                     slice<byte> data = default;
                     if (litWidth == 6) {
                         data = [1, 2, 3];
@@ -253,7 +243,7 @@ public static void BenchmarkEncoder(ж<testing.B> b) {
         buf0 = default;
         runtime.GC();
         var buf1ʗ1 = buf1;
-        b.Run(fmt.Sprint("1e", e), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprint("1e", e), [GoFunc("BenchmarkEncoder.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.SetBytes((int64)n);
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 var w = NewWriter(io.Discard, LSB, 8);
@@ -262,7 +252,7 @@ public static void BenchmarkEncoder(ж<testing.B> b) {
             }
         });
         var buf1ʗ2 = buf1;
-        b.Run(fmt.Sprint(reuseˢ, e), (ж<testing.B> bΔ2) => {
+        b.Run(fmt.Sprint(reuseˢ, e), [GoFunc("BenchmarkEncoder.func2")] (ж<testing.B> bΔ2) => {
             bΔ2.SetBytes((int64)n);
             var w = NewWriter(io.Discard, LSB, 8);
             for (nint i = 0; i < (~bΔ2).N; i++) {

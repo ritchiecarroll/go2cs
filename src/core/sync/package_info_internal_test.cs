@@ -5,11 +5,16 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using rand = go.math.rand_package;
+using reflect = go.reflect_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.sync_package;
 using static go.sync_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6e616d6520737472696e673b20662066756e6328297d", "misuseTestsᴛ1")]
@@ -31,10 +36,15 @@ using static go.sync_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("sync/export_test.go", "export_test.cs", "AAwQkpKSAAkSgsqCxoKmgqaCxoLGgoKmgqaC")]
+[assembly: GoPositionMap("sync/export_test.go", "export_test.cs", "AAsQkpKSAAkSgsqCpoKmgqaCpoKmgoKmgqaC")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.sync_package;
+using static go.sync_internal_test_package;
+using rand = go.math.rand_package;
+using reflect = go.reflect_package;
 
 [GoPackage("sync")]
 public static partial class sync_internal_test_package
@@ -84,6 +94,23 @@ public static partial class sync_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(global::go.sync_package.poolChain)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class sync_internal_testᴛpoolChain;
-[GoMethodHost(typeof(global::go.sync_package.poolDequeue)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class sync_internal_testᴛpoolDequeue;
+[GoMethodHost(typeof(global::go.sync_package.poolChain)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class sync_internal_testᴛpoolChain;
+[GoMethodHost(typeof(global::go.sync_package.poolDequeue)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class sync_internal_testᴛpoolDequeue;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class sync_internal_testᴛpoolChain {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool PushHead(this ж<global::go.sync_package.poolChain> Ꮡc, any val) => sync_internal_test_package.PushHead⁔(Ꮡc, val);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (any, bool) PopHead(this ref global::go.sync_package.poolChain c) => sync_internal_test_package.PopHead⁔(ref c);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (any, bool) PopTail(this ж<global::go.sync_package.poolChain> Ꮡc) => sync_internal_test_package.PopTail⁔(Ꮡc);
+}
+partial class sync_internal_testᴛpoolDequeue {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool PushHead(this ж<global::go.sync_package.poolDequeue> Ꮡd, any val) => sync_internal_test_package.PushHead⁔(Ꮡd, val);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (any, bool) PopHead(this ж<global::go.sync_package.poolDequeue> Ꮡd) => sync_internal_test_package.PopHead⁔(Ꮡd);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (any, bool) PopTail(this ж<global::go.sync_package.poolDequeue> Ꮡd) => sync_internal_test_package.PopTail⁔(Ꮡd);
+}
+// </MethodForwarders>

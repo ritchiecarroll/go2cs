@@ -164,7 +164,7 @@ internal static void testGoldenMarshal(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("testGoldenMarshal.func1")] (ж<testing.T> tΔ1) => {
             foreach (var (_, g) in range(ttʗ1.gold)) {
                 var h = ttʗ1.newHash();
                 var h2 = ttʗ1.newHash();
@@ -329,23 +329,15 @@ internal static slice<unmarshalTest> largeUnmarshalTests = [
     )
 ];
 
-internal static (slice<byte> sum, error err) safeSum(hash.Hash h) {
-    slice<byte> sum = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover(); if (r != nil) {
-                err = fmt.Errorf("sum panic: %v"u8, r);
-            }
-        }, ref ᒐ);
+internal static (slice<byte> sum, error err) safeSum(hash.Hash h) { slice<byte> sum = default; error err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("safeSum.func1")] () => {
+        var r = recover(); if (r != nil) {
+            err = fmt.Errorf("sum panic: %v"u8, r);
+        }
+    }, ref ᒐ);
 
-        (sum, err) = (h.Sum(default), default);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (sum, err);
-}
+    (sum, err) = (h.Sum(default), default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (sum, err); }
 public static void TestLargeHashes(ж<testing.T> t) {
     foreach (var (i, test) in range(largeUnmarshalTests)) {
         var h = New();
@@ -369,7 +361,7 @@ public static void TestLargeHashes(ж<testing.T> t) {
 public static void TestAllocations(ж<testing.T> t) {
     cryptotest.SkipTestAllocations(t);
     {
-        var n = testing.AllocsPerRun(10, () => {
+        var n = testing.AllocsPerRun(10, [GoFunc("TestAllocations.func1")] () => {
             var @in = slice<byte>("hello, world!"u8);
             var @out = new slice<byte>(0, Size);
 
@@ -417,14 +409,14 @@ internal static ref readonly @string sha256ˢ2 => ref sha256ˢ2ᵇ;
 private static readonly @string sha256ˢ2ᵇ = "SHA-256"u8;
 
 public static void TestHash(ж<testing.T> t) {
-    t.Run(sha224ˢ, (ж<testing.T> tΔ1) => {
-        cryptotest.TestAllImplementations(tΔ1, sha256ˢ, (ж<testing.T> tΔ2) => {
-            cryptotest.TestHash(tΔ2, new Func<hash.Hash>(New224));
+    t.Run(sha224ˢ, [GoFunc("TestHash.func1")] (ж<testing.T> tΔ1) => {
+        cryptotest.TestAllImplementations(tΔ1, sha256ˢ, [GoFunc("TestHash.func1.1")] (ж<testing.T> tΔ2) => {
+            cryptotest.TestHash(tΔ2, new cryptotest.MakeHash(New224));
         });
     });
-    t.Run(sha256ˢ2, (ж<testing.T> tΔ3) => {
-        cryptotest.TestAllImplementations(tΔ3, sha256ˢ, (ж<testing.T> tΔ4) => {
-            cryptotest.TestHash(tΔ4, new Func<hash.Hash>(New));
+    t.Run(sha256ˢ2, [GoFunc("TestHash.func2")] (ж<testing.T> tΔ3) => {
+        cryptotest.TestAllImplementations(tΔ3, sha256ˢ, [GoFunc("TestHash.func2.1")] (ж<testing.T> tΔ4) => {
+            cryptotest.TestHash(tΔ4, new cryptotest.MakeHash(New));
         });
     });
 }
@@ -438,14 +430,14 @@ internal static ref readonly @string appendBinaryˢ => ref appendBinaryˢᵇ;
 private static readonly @string appendBinaryˢᵇ = "AppendBinary"u8;
 
 public static void TestExtraMethods(ж<testing.T> t) {
-    t.Run(sha224ˢ, (ж<testing.T> tΔ1) => {
-        cryptotest.TestAllImplementations(tΔ1, sha256ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(sha224ˢ, [GoFunc("TestExtraMethods.func1")] (ж<testing.T> tΔ1) => {
+        cryptotest.TestAllImplementations(tΔ1, sha256ˢ, [GoFunc("TestExtraMethods.func1.1")] (ж<testing.T> tΔ2) => {
             var h = maybeCloner(New224());
             cryptotest.NoExtraMethods(tΔ2, h, marshalBinaryˢ, unmarshalBinaryˢ, appendBinaryˢ);
         });
     });
-    t.Run(sha256ˢ2, (ж<testing.T> tΔ3) => {
-        cryptotest.TestAllImplementations(tΔ3, sha256ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(sha256ˢ2, [GoFunc("TestExtraMethods.func2")] (ж<testing.T> tΔ3) => {
+        cryptotest.TestAllImplementations(tΔ3, sha256ˢ, [GoFunc("TestExtraMethods.func2.1")] (ж<testing.T> tΔ4) => {
             var h = maybeCloner(New());
             cryptotest.NoExtraMethods(tΔ4, h, marshalBinaryˢ, unmarshalBinaryˢ, appendBinaryˢ);
         });
@@ -477,7 +469,7 @@ internal static void benchmarkSize(ж<testing.B> b, nint size) {
     var sum = new slice<byte>(bench.Size());
     var bufʗ1 = buf;
     var sumʗ1 = sum;
-    b.Run(newˢ, (ж<testing.B> bΔ1) => {
+    b.Run(newˢ, [GoFunc("benchmarkSize.func1")] (ж<testing.B> bΔ1) => {
         bΔ1.ReportAllocs();
         bΔ1.SetBytes((int64)size);
         for (nint i = 0; i < (~bΔ1).N; i++) {
@@ -487,7 +479,7 @@ internal static void benchmarkSize(ж<testing.B> b, nint size) {
         }
     });
     var bufʗ2 = buf;
-    b.Run(sum224ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(sum224ˢ, [GoFunc("benchmarkSize.func2")] (ж<testing.B> bΔ2) => {
         bΔ2.ReportAllocs();
         bΔ2.SetBytes((int64)size);
         for (nint i = 0; i < (~bΔ2).N; i++) {
@@ -495,7 +487,7 @@ internal static void benchmarkSize(ж<testing.B> b, nint size) {
         }
     });
     var bufʗ3 = buf;
-    b.Run(sum256ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(sum256ˢ, [GoFunc("benchmarkSize.func3")] (ж<testing.B> bΔ3) => {
         bΔ3.ReportAllocs();
         bΔ3.SetBytes((int64)size);
         for (nint i = 0; i < (~bΔ3).N; i++) {
@@ -526,7 +518,7 @@ public static void BenchmarkHash1M(ж<testing.B> b) {
 
 public static void TestAllocatonsWithTypeAsserts(ж<testing.T> t) {
     cryptotest.SkipTestAllocations(t);
-    var allocs = testing.AllocsPerRun(100, () => {
+    var allocs = testing.AllocsPerRun(100, [GoFunc("TestAllocatonsWithTypeAsserts.func1")] () => {
         var h = New();
         h.Write([1, 2, 3]);
         var (marshaled, _) = h._<encoding.BinaryMarshaler>().MarshalBinary();

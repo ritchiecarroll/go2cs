@@ -6,7 +6,6 @@ namespace go.@internal;
 using slices = slices_package;
 using testing = testing_package;
 using static go.@internal.profile_package;
-using static profile_internal_test_package;
 
 partial class profile_internal_test_package {
 
@@ -64,19 +63,17 @@ internal partial struct packedInts {
     internal slice<int64> int64s;
 }
 
-} partial class profile_internal_testᴛpackedInts {
-
-internal static slice<Func<ж<global::go.@internal.profile_package.buffer>, global::go.@internal.profile_package.message, error>> decoder(this ref packedInts u) {
-    return [
+internal static slice<global::go.@internal.profile_package.decoder> decoder⁔(/*this*/ ref packedInts u) {
+    return new global::go.@internal.profile_package.decoder[]{
         default,
-        (ж<global::go.@internal.profile_package.buffer> b, global::go.@internal.profile_package.message m) => decodeUint64s(ref (b).DerefOrNull(), m._<global::go.@internal.profile_package.message, ж<packedInts>>().Ꮡuint64s),
-        (ж<global::go.@internal.profile_package.buffer> b, global::go.@internal.profile_package.message m) => decodeInt64s(ref (b).DerefOrNull(), m._<global::go.@internal.profile_package.message, ж<packedInts>>().Ꮡint64s)
-    ];
+        [GoFunc("(*packedInts).decoder.func1")] (ж<global::go.@internal.profile_package.buffer> b, global::go.@internal.profile_package.message m) => decodeUint64s(ref (b).DerefOrNull(), m._<global::go.@internal.profile_package.message, ж<packedInts>>().Ꮡuint64s),
+        [GoFunc("(*packedInts).decoder.func2")] (ж<global::go.@internal.profile_package.buffer> b, global::go.@internal.profile_package.message m) => decodeInt64s(ref (b).DerefOrNull(), m._<global::go.@internal.profile_package.message, ж<packedInts>>().Ꮡint64s)
+    }.slice();
 }
 
-internal static void encode(this ref packedInts u, ж<global::go.@internal.profile_package.buffer> b) {
+internal static void encode⁔(/*this*/ ref packedInts u, ж<global::go.@internal.profile_package.buffer> b) {
     encodeUint64s(ref (b).DerefOrNull(), 1, u.uint64s);
     encodeInt64s(ref (b).DerefOrNull(), 2, u.int64s);
 }
 
-} // end profile_internal_testᴛpackedInts
+} // end profile_internal_test_package

@@ -19,7 +19,6 @@ using fmt = fmt_package;
 using go.testing;
 using go.unicode;
 using static go.fmt_internal_test_package;
-using static fmt_test_package;
 
 partial class fmt_test_package {
 
@@ -122,14 +121,12 @@ internal static ref renamedComplex128 renamedComplex128Val => ref ((StaticBox<re
 // Xs accepts any non-empty run of the verb character
 partial struct Xs /*@string*/;
 
-} partial class fmt_testᴛXs {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string syntaxErrorForXsˢ => ref syntaxErrorForXsˢᵇ;
 private static readonly @string syntaxErrorForXsˢᵇ = "syntax error for xs"u8;
 
-public static error Scan(this ref Xs x, fmt.ScanState state, rune verb) {
-    var (tok, err) = state.Token(true, (rune r) => r == verb);
+internal static error Scan⁔(/*this*/ ref Xs x, fmt.ScanState state, rune verb) {
+    var (tok, err) = state.Token(true, [GoFunc("(*Xs).Scan.func1")] (rune r) => r == verb);
     if (err != nil) {
         return err;
     }
@@ -141,8 +138,6 @@ public static error Scan(this ref Xs x, fmt.ScanState state, rune verb) {
     return default;
 }
 
-} partial class fmt_test_package {
-
 internal static readonly ж<Xs> ᏑxVal = new StaticBox<Xs>(default(Xs));
 internal static ref Xs xVal => ref ((StaticBox<Xs>)ᏑxVal).ValueSlot;
 
@@ -153,9 +148,7 @@ partial struct IntString {
     internal @string s;
 }
 
-} partial class fmt_testᴛIntString {
-
-public static error Scan(this ж<IntString> Ꮡs, fmt.ScanState state, rune verb) {
+internal static error Scan⁔(/*this*/ ж<IntString> Ꮡs, fmt.ScanState state, rune verb) {
     ref var s = ref Ꮡs.DerefOrNull();
 
     var (_, errΔ1) = Fscan(new fmt_test_package.fmt_ScanStateᴠReader(state), Ꮡs.Ꮡi); if (errΔ1 != nil) {
@@ -169,8 +162,6 @@ public static error Scan(this ж<IntString> Ꮡs, fmt.ScanState state, rune verb
     s.s = (@string)tok;
     return default;
 }
-
-} partial class fmt_test_package {
 
 internal static readonly ж<IntString> ᏑintStringVal = new StaticBox<IntString>(default(IntString));
 internal static ref IntString intStringVal => ref ((StaticBox<IntString>)ᏑintStringVal).ValueSlot;
@@ -566,12 +557,12 @@ partial struct readersᴛ1 /*dyn*/ {
 internal partial struct readers_type /*dyn*/ {
     /*embed*/ public io_package.Reader Reader;
 }
-internal static slice<readersᴛ1> readers = [
-    new("StringReader", (@string s) => new fmt_test_package.strings_ReaderжReader(strings.NewReader(s))),
-    new("ReaderOnly", (@string s) => new readers_type(new fmt_test_package.strings_ReaderжReader(strings.NewReader(s)))),
-    new("OneByteReader", (@string s) => iotest.OneByteReader(new fmt_test_package.strings_ReaderжReader(strings.NewReader(s)))),
-    new("DataErrReader", (@string s) => iotest.DataErrReader(new fmt_test_package.strings_ReaderжReader(strings.NewReader(s))))
-];
+internal static slice<readersᴛ1> readers = new readersᴛ1[]{
+    new("StringReader", [GoFunc("init.func27")] (@string s) => new fmt_test_package.strings_ReaderжReader(strings.NewReader(s))),
+    new("ReaderOnly", [GoFunc("init.func28")] (@string s) => new readers_type(new fmt_test_package.strings_ReaderжReader(strings.NewReader(s)))),
+    new("OneByteReader", [GoFunc("init.func29")] (@string s) => iotest.OneByteReader(new fmt_test_package.strings_ReaderжReader(strings.NewReader(s)))),
+    new("DataErrReader", [GoFunc("init.func30")] (@string s) => iotest.DataErrReader(new fmt_test_package.strings_ReaderжReader(strings.NewReader(s))))
+}.slice();
 
 internal static void testScan(ж<Δtesting.T> t, Func<@string, Δio.Reader> f, Funcꓸꓸꓸ<Δio.Reader, any, (nint, error)> scan) {
     foreach (var (_, test) in range(scanTests)) {
@@ -607,7 +598,7 @@ public static void TestScan(ж<Δtesting.T> t) {
         r = vᴛ1;
 
         var rʗ1 = r;
-        t.Run(r.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(r.name, [GoFunc("TestScan.func1")] (ж<Δtesting.T> tΔ1) => {
             testScan(tΔ1, rʗ1.f, Fscan);
         });
     }
@@ -619,7 +610,7 @@ public static void TestScanln(ж<Δtesting.T> t) {
         r = vᴛ1;
 
         var rʗ1 = r;
-        t.Run(r.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(r.name, [GoFunc("TestScanln.func1")] (ж<Δtesting.T> tΔ1) => {
             testScan(tΔ1, rʗ1.f, Fscanln);
         });
     }
@@ -762,7 +753,7 @@ public static void TestScanfMulti(ж<Δtesting.T> t) {
         r = vᴛ1;
 
         var rʗ1 = r;
-        t.Run(r.name, (ж<Δtesting.T> tΔ1) => {
+        t.Run(r.name, [GoFunc("TestScanfMulti.func1")] (ж<Δtesting.T> tΔ1) => {
             testScanfMulti(tΔ1, rʗ1.f);
         });
     }
@@ -884,9 +875,7 @@ partial struct eofCounter {
     internal nint eofCount;
 }
 
-} partial class fmt_testᴛeofCounter {
-
-internal static (nint n, error err) Read(this ref eofCounter ec, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ref eofCounter ec, slice<byte> b) {
     nint n = default;
     error err = default;
 
@@ -896,8 +885,6 @@ internal static (nint n, error err) Read(this ref eofCounter ec, slice<byte> b) 
     }
     return (n, err);
 }
-
-} partial class fmt_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object unexpectedErrorˢ = (@string)"unexpected error"u8;
@@ -1027,11 +1014,9 @@ public static void TestUnreadRuneWithBufio(ж<Δtesting.T> t) {
 
 partial struct TwoLines /*@string*/;
 
-} partial class fmt_testᴛTwoLines {
-
 // Scan attempts to read two lines into the object. Scanln should prevent this
 // because it stops at newline; Scan and Scanf should be fine.
-public static error Scan(this ref TwoLines t, fmt.ScanState state, rune verb) {
+internal static error Scan⁔(/*this*/ ref TwoLines t, fmt.ScanState state, rune verb) {
     var charsᴷ = new stackAppend<rune>();
 
     var chars = new slice<rune>(0, 100);
@@ -1048,8 +1033,6 @@ public static error Scan(this ref TwoLines t, fmt.ScanState state, rune verb) {
     t = (TwoLines)((@string)chars);
     return default;
 }
-
-} partial class fmt_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string abcDefˢ => ref abcDefˢᵇ;
@@ -1126,16 +1109,12 @@ partial struct runeScanner {
     internal nint size;
 }
 
-} partial class fmt_testᴛruneScanner {
-
-internal static error Scan(this ref runeScanner rs, fmt.ScanState state, rune verb) {
+internal static error Scan⁔(/*this*/ ref runeScanner rs, fmt.ScanState state, rune verb) {
     var (r, size, err) = state.ReadRune();
     rs.rune = r;
     rs.size = size;
     return err;
 }
-
-} partial class fmt_test_package {
 
 public static void TestScanStateCount(ж<Δtesting.T> t) {
     ref var a = ref heap(new runeScanner(), out var Ꮡa);
@@ -1164,9 +1143,7 @@ partial struct RecursiveInt {
     internal ж<RecursiveInt> next;
 }
 
-} partial class fmt_testᴛRecursiveInt {
-
-public static error /*err*/ Scan(this ж<RecursiveInt> Ꮡr, fmt.ScanState state, rune verb) {
+internal static error /*err*/ Scan⁔(/*this*/ ж<RecursiveInt> Ꮡr, fmt.ScanState state, rune verb) {
     error err = default;
     ref var r = ref Ꮡr.DerefOrNull();
 
@@ -1185,8 +1162,6 @@ public static error /*err*/ Scan(this ж<RecursiveInt> Ꮡr, fmt.ScanState state
     r.next = next;
     return err;
 }
-
-} partial class fmt_test_package {
 
 // scanInts performs the same scanning task as RecursiveInt.Scan
 // but without recurring through scanner, so we can compare
@@ -1230,7 +1205,7 @@ internal static slice<byte> makeInts(nint n) {
 
 public static void TestScanInts(ж<Δtesting.T> t) {
     testScanInts(t, scanInts);
-    testScanInts(t, (ж<RecursiveInt> r, ж<bytes.Buffer> b) => {
+    testScanInts(t, [GoFunc("TestScanInts.func1")] (ж<RecursiveInt> r, ж<bytes.Buffer> b) => {
         error err = default;
         (_, err) = Fscan(new fmt_test_package.bytes_BufferжReader(b), r.OrTypedNil());
         return err;
@@ -1330,7 +1305,7 @@ public static void TestHexBytes(ж<Δtesting.T> t) {
     if (n != 1 || err != nil) {
         t.Errorf("simple: got count, err = %d, %v; expected 1, nil", n, err);
     }
-    void check(@string msg, slice<byte> x) {
+    [GoFunc("TestHexBytes.func1")] void check(@string msg, slice<byte> x) {
         if (len(x) != 4) {
             t.Errorf("%s: bad length %d", msg, len(x));
         }
@@ -1507,10 +1482,8 @@ public static void TestScanfNewlineMatchFormat(ж<Δtesting.T> t) {
 
 partial struct hexBytes /*[2]byte*/;
 
-} partial class fmt_testᴛhexBytes {
-
 // Test for issue 12090: Was unreading at EOF, double-scanning a byte.
-internal static error Scan(this ref hexBytes h, fmt.ScanState ss, rune verb) {
+internal static error Scan⁔(/*this*/ ref hexBytes h, fmt.ScanState ss, rune verb) {
     ref var b = ref heap<slice<byte>>(out var Ꮡb);
     var (_, err) = Fscanf(new fmt_test_package.fmt_ScanStateᴠReader(ss), "%4x"u8, Ꮡb);
     if (err != nil) {
@@ -1519,8 +1492,6 @@ internal static error Scan(this ref hexBytes h, fmt.ScanState ss, rune verb) {
     copy((h)[..], b);
     return err;
 }
-
-} partial class fmt_test_package {
 
 public static void TestHexByte(ж<Δtesting.T> t) {
     ref var h = ref heap(new hexBytes(), out var Ꮡh);
@@ -1532,7 +1503,7 @@ public static void TestHexByte(ж<Δtesting.T> t) {
         t.Fatalf("expected 1 item; scanned %d", n);
     }
     if (h[0] != 0x01 || h[1] != 0x23) {
-        t.Fatalf("expected 0123 got %x", h);
+        t.Fatalf("expected 0123 got %x", h.Clone());
     }
 }
 

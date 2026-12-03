@@ -29,11 +29,16 @@ public static void TestSpecs(ж<testing.T> t) {
         t.Fatalf("max experimental event (%d) is < max event (%d)", tracev2.MaxExperimentalEvent, tracev2.MaxEvent);
     }
     var specs = tracev2.Specs();
-    foreach (var ev in range<tracev2.EventType>(allEvents().Invoke)) {
-        var spec = Ꮡ(specs, ev);
+    // for ev := range allEvents()
+    var seqᴛ1 = allEvents();
+    var rangeᴛ1 = new golib.RangeFuncState();
+    var specsʗ1 = specs;
+    seqᴛ1([GoFunc("TestSpecs-range1")] (tracev2.EventType ev) => {
+        rangeᴛ1.Enter();
+        var spec = Ꮡ(specsʗ1, ev);
         if (spec.Name == ""u8) {
             t.Errorf("expected event %d to be defined in specs", ev);
-            continue;
+            return rangeᴛ1.Continue();
         }
         if (spec.IsTimedEvent && spec.Args[0] != "dt") {
             t.Errorf("%s is a timed event, but its first argument is not 'dt'", spec.Name);
@@ -88,11 +93,13 @@ public static void TestSpecs(ж<testing.T> t) {
                 t.Errorf("found string argument %s in %s at index %d not listed in StringIDs", arg, spec.Name, i);
             }
         }
-    }
+        return rangeᴛ1.Continue();
+    });
+    rangeᴛ1.Exit();
 }
 
 internal static iter.Seq<tracev2.EventType> allEvents() {
-    return (Func<tracev2.EventType, bool> yield) => {
+    return [GoFunc("allEvents.func1")] (Func<tracev2.EventType, bool> yield) => {
         for (var ev = (tracev2.EventType)(tracev2.EvNone + 1); ev < tracev2.NumEvents; ev++) {
             if (!yield(ev)) {
                 return;

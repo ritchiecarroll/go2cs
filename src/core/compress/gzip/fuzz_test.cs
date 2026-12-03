@@ -65,7 +65,7 @@ public static void FuzzReader(ж<testing.F> Ꮡf) {
         f.Add(b);
     }
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
+    Ꮡf.Fuzz([GoFunc("FuzzReader.func1")] (ж<testing.T> t, slice<byte> b) => {
         foreach (var (_, multistream) in range(slice<bool>([true, false]))) {
             var (r, errΔ3) = NewReader(new gzip_test_package.bytes_BufferжReader(bytes.NewBuffer(b)));
             if (errΔ3 != nil) {

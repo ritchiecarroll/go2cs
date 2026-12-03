@@ -22,7 +22,6 @@ using testing = testing_package;
 using time = time_package;
 using go.math;
 using static go.encoding.json_package;
-using static json_internal_test_package;
 
 partial class json_internal_test_package {
 
@@ -62,19 +61,13 @@ public partial struct PP {
 
 public partial struct SS /*@string*/;
 
-} partial class json_internal_testᴛSS {
-
-public static error UnmarshalJSON(this ref SS _, slice<byte> data) {
+internal static error UnmarshalJSON⁔(/*this*/ ref SS _, slice<byte> data) {
     return new global::go.encoding.json_package.UnmarshalTypeErrorжerror(Ꮡ(new UnmarshalTypeError(Value: "number", Type: reflect.TypeFor<SS>())));
 }
 
-} partial class json_internal_test_package {
-
 public partial struct TAlias /*T*/;
 
-} partial class json_internal_testᴛTAlias {
-
-public static error UnmarshalJSON(this ref TAlias tt, slice<byte> data) {
+internal static error UnmarshalJSON⁔(/*this*/ ref TAlias tt, slice<byte> data) {
     ref var t = ref heap<T>(new T(), out var Ꮡt);
     var err = Unmarshal(data, Ꮡt); if (err != nil) {
         return err;
@@ -82,8 +75,6 @@ public static error UnmarshalJSON(this ref TAlias tt, slice<byte> data) {
     tt = (TAlias)t;
     return default;
 }
-
-} partial class json_internal_test_package {
 
 public partial struct TOuter {
     public TAlias T;
@@ -116,14 +107,10 @@ public partial struct unmarshaler {
     public bool T;
 }
 
-} partial class json_internal_testᴛunmarshaler {
-
-public static error UnmarshalJSON(this ref unmarshaler u, slice<byte> b) {
+internal static error UnmarshalJSON⁔(/*this*/ ref unmarshaler u, slice<byte> b) {
     u = new unmarshaler(true); // All we need to see that UnmarshalJSON is called.
     return default;
 }
-
-} partial class json_internal_test_package {
 
 internal partial struct ustruct {
     public unmarshaler M;
@@ -133,10 +120,8 @@ public partial struct unmarshalerText {
     public @string A, B;
 }
 
-} partial class json_internal_testᴛunmarshalerText {
-
 // needed for re-marshaling tests
-public static (slice<byte>, error) MarshalText(this unmarshalerText u) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ unmarshalerText u) {
     return (slice<byte>(u.A + ":" + u.B), default);
 }
 
@@ -144,7 +129,7 @@ public static (slice<byte>, error) MarshalText(this unmarshalerText u) {
 internal static ref readonly @string missingSeparatorˢ => ref missingSeparatorˢᵇ;
 private static readonly @string missingSeparatorˢᵇ = "missing separator"u8;
 
-public static error UnmarshalText(this ref unmarshalerText u, slice<byte> b) {
+internal static error UnmarshalText⁔(/*this*/ ref unmarshalerText u, slice<byte> b) {
     nint pos = bytes.IndexByte(b, (byte)':');
     if (pos == -1) {
         return errors.New(missingSeparatorˢ);
@@ -152,8 +137,6 @@ public static error UnmarshalText(this ref unmarshalerText u, slice<byte> b) {
     (u.A, u.B) = ((@string)(b.slice(0, pos)), (@string)(b.slice(pos + 1)));
     return default;
 }
-
-} partial class json_internal_test_package {
 
 internal static encoding.TextUnmarshaler _ᴛ1ʗ = new json_internal_test_package.unmarshalerTextжTextUnmarshaler(((ж<unmarshalerText>)nil));
 
@@ -164,19 +147,13 @@ internal partial struct ustructText {
 // u8marshal is an integer type that can marshal/unmarshal itself.
 internal partial struct u8marshal /*num:uint8*/;
 
-} partial class json_internal_testᴛu8marshal {
-
-internal static (slice<byte>, error) MarshalText(this u8marshal u8) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ u8marshal u8) {
     return (slice<byte>(fmt.Sprintf("u%d"u8, u8)), default);
 }
 
-} partial class json_internal_test_package {
-
 internal static error errMissingU8Prefix = errors.New("missing 'u' prefix");
 
-} partial class json_internal_testᴛu8marshal {
-
-internal static error UnmarshalText(this ref u8marshal u8, slice<byte> b) {
+internal static error UnmarshalText⁔(/*this*/ ref u8marshal u8, slice<byte> b) {
     if (!bytes.HasPrefix(b, [(byte)'u'])) {
         return errMissingU8Prefix;
     }
@@ -187,8 +164,6 @@ internal static error UnmarshalText(this ref u8marshal u8, slice<byte> b) {
     u8 = (u8marshal)(uint8)n;
     return default;
 }
-
-} partial class json_internal_test_package {
 
 internal static encoding.TextUnmarshaler _ᴛ2ʗ = new json_internal_test_package.u8marshalжTextUnmarshaler(((ж<u8marshal>)nil));
 
@@ -319,21 +294,15 @@ public partial struct XYZ {
 internal partial struct unexportedWithMethods {
 }
 
-} partial class json_internal_testᴛunexportedWithMethods {
-
-internal static void F(this unexportedWithMethods _) { }
-
-} partial class json_internal_test_package {
+internal static void F⁔(/*this*/ unexportedWithMethods _) { }
 
 internal partial struct byteWithMarshalJSON /*num:byte*/;
 
-} partial class json_internal_testᴛbyteWithMarshalJSON {
-
-internal static (slice<byte>, error) MarshalJSON(this byteWithMarshalJSON b) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ byteWithMarshalJSON b) {
     return (slice<byte>(fmt.Sprintf(@"""Z%.2x"""u8, (byte)b)), default);
 }
 
-internal static error UnmarshalJSON(this ref byteWithMarshalJSON b, slice<byte> data) {
+internal static error UnmarshalJSON⁔(/*this*/ ref byteWithMarshalJSON b, slice<byte> data) {
     if (len(data) != 5 || data[0] != '"' || data[1] != 'Z' || data[4] != '"') {
         return fmt.Errorf("bad quoted string"u8);
     }
@@ -345,31 +314,23 @@ internal static error UnmarshalJSON(this ref byteWithMarshalJSON b, slice<byte> 
     return default;
 }
 
-} partial class json_internal_test_package {
-
 internal partial struct byteWithPtrMarshalJSON /*num:byte*/;
 
-} partial class json_internal_testᴛbyteWithPtrMarshalJSON {
-
-internal static (slice<byte>, error) MarshalJSON(this ref byteWithPtrMarshalJSON b) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ ref byteWithPtrMarshalJSON b) {
     return ((byteWithMarshalJSON)(byte)(b)).MarshalJSON();
 }
 
-internal static error UnmarshalJSON(this ж<byteWithPtrMarshalJSON> Ꮡb, slice<byte> data) {
+internal static error UnmarshalJSON⁔(/*this*/ ж<byteWithPtrMarshalJSON> Ꮡb, slice<byte> data) {
     return (Ꮡb.Reinterpret<byteWithPtrMarshalJSON, byteWithMarshalJSON>()).UnmarshalJSON(data);
 }
 
-} partial class json_internal_test_package {
-
 internal partial struct byteWithMarshalText /*num:byte*/;
 
-} partial class json_internal_testᴛbyteWithMarshalText {
-
-internal static (slice<byte>, error) MarshalText(this byteWithMarshalText b) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ byteWithMarshalText b) {
     return (slice<byte>(fmt.Sprintf(@"Z%.2x"u8, (byte)b)), default);
 }
 
-internal static error UnmarshalText(this ref byteWithMarshalText b, slice<byte> data) {
+internal static error UnmarshalText⁔(/*this*/ ref byteWithMarshalText b, slice<byte> data) {
     if (len(data) != 3 || data[0] != 'Z') {
         return fmt.Errorf("bad quoted string"u8);
     }
@@ -381,31 +342,23 @@ internal static error UnmarshalText(this ref byteWithMarshalText b, slice<byte> 
     return default;
 }
 
-} partial class json_internal_test_package {
-
 internal partial struct byteWithPtrMarshalText /*num:byte*/;
 
-} partial class json_internal_testᴛbyteWithPtrMarshalText {
-
-internal static (slice<byte>, error) MarshalText(this ref byteWithPtrMarshalText b) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ ref byteWithPtrMarshalText b) {
     return ((byteWithMarshalText)(byte)(b)).MarshalText();
 }
 
-internal static error UnmarshalText(this ж<byteWithPtrMarshalText> Ꮡb, slice<byte> data) {
+internal static error UnmarshalText⁔(/*this*/ ж<byteWithPtrMarshalText> Ꮡb, slice<byte> data) {
     return (Ꮡb.Reinterpret<byteWithPtrMarshalText, byteWithMarshalText>()).UnmarshalText(data);
 }
 
-} partial class json_internal_test_package {
-
 internal partial struct intWithMarshalJSON /*num:nint*/;
 
-} partial class json_internal_testᴛintWithMarshalJSON {
-
-internal static (slice<byte>, error) MarshalJSON(this intWithMarshalJSON b) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ intWithMarshalJSON b) {
     return (slice<byte>(fmt.Sprintf(@"""Z%.2x"""u8, (nint)b)), default);
 }
 
-internal static error UnmarshalJSON(this ref intWithMarshalJSON b, slice<byte> data) {
+internal static error UnmarshalJSON⁔(/*this*/ ref intWithMarshalJSON b, slice<byte> data) {
     if (len(data) != 5 || data[0] != '"' || data[1] != 'Z' || data[4] != '"') {
         return fmt.Errorf("bad quoted string"u8);
     }
@@ -417,31 +370,23 @@ internal static error UnmarshalJSON(this ref intWithMarshalJSON b, slice<byte> d
     return default;
 }
 
-} partial class json_internal_test_package {
-
 internal partial struct intWithPtrMarshalJSON /*num:nint*/;
 
-} partial class json_internal_testᴛintWithPtrMarshalJSON {
-
-internal static (slice<byte>, error) MarshalJSON(this ref intWithPtrMarshalJSON b) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ ref intWithPtrMarshalJSON b) {
     return ((intWithMarshalJSON)(nint)(b)).MarshalJSON();
 }
 
-internal static error UnmarshalJSON(this ж<intWithPtrMarshalJSON> Ꮡb, slice<byte> data) {
+internal static error UnmarshalJSON⁔(/*this*/ ж<intWithPtrMarshalJSON> Ꮡb, slice<byte> data) {
     return (Ꮡb.Reinterpret<intWithPtrMarshalJSON, intWithMarshalJSON>()).UnmarshalJSON(data);
 }
 
-} partial class json_internal_test_package {
-
 internal partial struct intWithMarshalText /*num:nint*/;
 
-} partial class json_internal_testᴛintWithMarshalText {
-
-internal static (slice<byte>, error) MarshalText(this intWithMarshalText b) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ intWithMarshalText b) {
     return (slice<byte>(fmt.Sprintf(@"Z%.2x"u8, (nint)b)), default);
 }
 
-internal static error UnmarshalText(this ref intWithMarshalText b, slice<byte> data) {
+internal static error UnmarshalText⁔(/*this*/ ref intWithMarshalText b, slice<byte> data) {
     if (len(data) != 3 || data[0] != 'Z') {
         return fmt.Errorf("bad quoted string"u8);
     }
@@ -453,21 +398,15 @@ internal static error UnmarshalText(this ref intWithMarshalText b, slice<byte> d
     return default;
 }
 
-} partial class json_internal_test_package {
-
 internal partial struct intWithPtrMarshalText /*num:nint*/;
 
-} partial class json_internal_testᴛintWithPtrMarshalText {
-
-internal static (slice<byte>, error) MarshalText(this ref intWithPtrMarshalText b) {
+internal static (slice<byte>, error) MarshalText⁔(/*this*/ ref intWithPtrMarshalText b) {
     return ((intWithMarshalText)(nint)(b)).MarshalText();
 }
 
-internal static error UnmarshalText(this ж<intWithPtrMarshalText> Ꮡb, slice<byte> data) {
+internal static error UnmarshalText⁔(/*this*/ ж<intWithPtrMarshalText> Ꮡb, slice<byte> data) {
     return (Ꮡb.Reinterpret<intWithPtrMarshalText, intWithMarshalText>()).UnmarshalText(data);
 }
-
-} partial class json_internal_test_package {
 
 internal partial struct mapStringToStringData {
     public map<@string, @string> Data; /*`json:"data"`*/
@@ -592,9 +531,9 @@ internal static void initᴛunmarshalTests() { unmarshalTests = slice<unmarshalT
     new(CaseName: Name(""), @in: " \"string\" \x01", err: new global::go.encoding.json_package.SyntaxErrorжerror(Ꮡ(new SyntaxError("invalid character '\\x01' after top-level value", 11)))),
 
     // array tests
-    new(CaseName: Name(""), @in: @"[1, 2, 3]", ptr: Ꮡ(new array<nint>(3)), @out: new nint[]{1, 2, 3}.array()),
-    new(CaseName: Name(""), @in: @"[1, 2, 3]", ptr: Ꮡ(new array<nint>(1)), @out: new nint[]{1}.array()),
-    new(CaseName: Name(""), @in: @"[1, 2, 3]", ptr: Ꮡ(new array<nint>(5)), @out: new nint[]{1, 2, 3, 0, 0}.array()),
+    new(CaseName: Name(""), @in: @"[1, 2, 3]", ptr: Ꮡ(new array<nint>(3)), @out: array<nint>([1, 2, 3])),
+    new(CaseName: Name(""), @in: @"[1, 2, 3]", ptr: Ꮡ(new array<nint>(1)), @out: array<nint>([1])),
+    new(CaseName: Name(""), @in: @"[1, 2, 3]", ptr: Ꮡ(new array<nint>(5)), @out: array<nint>([1, 2, 3, 0, 0])),
     new(CaseName: Name(""), @in: @"[1, 2, 3]", ptr: @new<MustNotUnmarshalJSON>(), err: errors.New("MustNotUnmarshalJSON was used")),
 
     // empty array to interface test
@@ -1410,10 +1349,10 @@ public static void TestMarshalInvalidUTF8(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestMarshalInvalidUTF8.func1")] (ж<testing.T> tΔ1) => {
             var (got, err) = Marshal(ttʗ1.@in);
             if (((sstring)got) != ttʗ1.want || err != nil) {
-                tΔ1.Errorf("%s: Marshal(%q):\n\tgot:  (%q, %v)\n\twant: (%q, nil)", ttʗ1.Where, ttʗ1.@in, got, err, ttʗ1.want);
+                tΔ1.Errorf("%s: Marshal(%q):\n\tgot:  (%q, %v)\n\twant: (%q, nil)", ttʗ1.Where.ΔClone(), ttʗ1.@in, got, err, ttʗ1.want);
             }
         });
     }
@@ -1478,7 +1417,7 @@ public static void TestMarshalEmbeds(ж<testing.T> t) {
 }
 
 internal static bool equalError(error a, error b) {
-    bool isJSONError(error err) {
+    [GoFunc("equalError.func1")] bool isJSONError(error err) {
         switch (err.type()) {
         case ж<global::go.encoding.json_package.InvalidUTF8Error> _:
         case ж<global::go.encoding.json_package.InvalidUnmarshalError> _:
@@ -1511,91 +1450,97 @@ public static void TestUnmarshal(ж<testing.T> t) {
         ref var tt = ref heap(new unmarshalTestsᴛ1(), out var Ꮡtt);
         tt = vᴛ1.ΔClone();
 
-        var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
-            var @in = slice<byte>(ttʗ1.@in);
+        t.Run(tt.Name, [GoFunc("TestUnmarshal.func1")] (ж<testing.T> tΔ1) => {
+            var @in = slice<byte>(Ꮡtt.Value.@in);
             ref var scan = ref heap(new global::go.encoding.json_package.scanner(), out var Ꮡscan);
             {
                 var err = checkValid(@in, Ꮡscan); if (err != nil) {
-                    if (!equalError(err, ttʗ1.err)) {
-                        tΔ1.Fatalf("%s: checkValid error:\n\tgot  %#v\n\twant %#v", ttʗ1.Where, err, ttʗ1.err);
+                    if (!equalError(err, Ꮡtt.Value.err)) {
+                        tΔ1.Fatalf("%s: checkValid error:\n\tgot  %#v\n\twant %#v", Ꮡtt.Value.Where.ΔClone(), err, Ꮡtt.Value.err);
                     }
                 }
             }
-            if (ttʗ1.ptr == nil) {
+            if (Ꮡtt.Value.ptr == nil) {
                 return;
             }
 
-            var typ = reflect.TypeOf(ttʗ1.ptr);
+            var typ = reflect.TypeOf(Ꮡtt.Value.ptr);
             if (typ.Kind() != reflect.Pointer) {
-                tΔ1.Fatalf("%s: unmarshalTest.ptr %T is not a pointer type", ttʗ1.Where, ttʗ1.ptr);
+                tΔ1.Fatalf("%s: unmarshalTest.ptr %T is not a pointer type", Ꮡtt.Value.Where.ΔClone(), Ꮡtt.Value.ptr);
             }
             typ = typ.Elem();
 
             // v = new(right-type)
             var v = reflect.New(typ);
 
-            if (!reflect.DeepEqual(ttʗ1.ptr, v.Interface())) {
+            var evalᴛ1 = v.Interface();
+            if (!reflect.DeepEqual(Ꮡtt.Value.ptr, evalᴛ1)) {
                 // There's no reason for ptr to point to non-zero data,
                 // as we decode into new(right-type), so the data is
                 // discarded.
                 // This can easily mean tests that silently don't test
                 // what they should. To test decoding into existing
                 // data, see TestPrefilled.
-                tΔ1.Fatalf("%s: unmarshalTest.ptr %#v is not a pointer to a zero value", ttʗ1.Where, ttʗ1.ptr);
+                tΔ1.Fatalf("%s: unmarshalTest.ptr %#v is not a pointer to a zero value", Ꮡtt.Value.Where.ΔClone(), Ꮡtt.Value.ptr);
             }
 
             var dec = NewDecoder(new json_test_package.bytes_ReaderжReader(bytes.NewReader(@in)));
-            if (ttʗ1.useNumber) {
+            if (Ꮡtt.Value.useNumber) {
                 dec.UseNumber();
             }
-            if (ttʗ1.disallowUnknownFields) {
+            if (Ꮡtt.Value.disallowUnknownFields) {
                 dec.DisallowUnknownFields();
             }
-            if (ttʗ1.err != nil && strings.Contains(ttʗ1.err.Error(), unexpectedEndOfJsonInputˢ)) {
+            if (Ꮡtt.Value.err != nil && strings.Contains(Ꮡtt.Value.err.Error(), unexpectedEndOfJsonInputˢ)) {
                 // In streaming mode, we expect EOF or ErrUnexpectedEOF instead.
-                if (strings.TrimSpace(ttʗ1.@in) == ""u8) {
-                    ttʗ1.err = io.EOF;
+                if (strings.TrimSpace(Ꮡtt.Value.@in) == ""u8) {
+                    Ꮡtt.Value.err = io.EOF;
                 } else {
-                    ttʗ1.err = io.ErrUnexpectedEOF;
+                    Ꮡtt.Value.err = io.ErrUnexpectedEOF;
                 }
             }
             {
-                var err = dec.Decode(v.Interface()); if (!equalError(err, ttʗ1.err)) {
-                    tΔ1.Fatalf("%s: Decode error:\n\tgot:  %v\n\twant: %v\n\n\tgot:  %#v\n\twant: %#v", ttʗ1.Where, err, ttʗ1.err, err, ttʗ1.err);
-                } else if (err != nil && ttʗ1.@out == nil) {
+                var err = dec.Decode(v.Interface()); if (!equalError(err, Ꮡtt.Value.err)) {
+                    tΔ1.Fatalf("%s: Decode error:\n\tgot:  %v\n\twant: %v\n\n\tgot:  %#v\n\twant: %#v", Ꮡtt.Value.Where.ΔClone(), err, Ꮡtt.Value.err, err, Ꮡtt.Value.err);
+                } else if (err != nil && Ꮡtt.Value.@out == nil) {
                     // Initialize tt.out during an error where there are no mutations,
                     // so the output is just the zero value of the input type.
-                    ttʗ1.@out = reflect.Zero(v.Elem().Type()).Interface();
+                    Ꮡtt.Value.@out = reflect.Zero(v.Elem().Type()).Interface();
                 }
             }
-            var got = v.Elem().Interface(); if (!reflect.DeepEqual(got, ttʗ1.@out)) {
+            var got = v.Elem().Interface(); if (!reflect.DeepEqual(got, Ꮡtt.Value.@out)) {
                 var (gotJSON, _) = Marshal(got);
-                var (wantJSON, _) = Marshal(ttʗ1.@out);
-                tΔ1.Fatalf("%s: Decode:\n\tgot:  %#+v\n\twant: %#+v\n\n\tgotJSON:  %s\n\twantJSON: %s", ttʗ1.Where, got, ttʗ1.@out, gotJSON, wantJSON);
+                var (wantJSON, _) = Marshal(Ꮡtt.Value.@out);
+                tΔ1.Fatalf("%s: Decode:\n\tgot:  %#+v\n\twant: %#+v\n\n\tgotJSON:  %s\n\twantJSON: %s", Ꮡtt.Value.Where.ΔClone(), got, Ꮡtt.Value.@out, gotJSON, wantJSON);
             }
 
             // Check round trip also decodes correctly.
-            if (ttʗ1.err == nil) {
+            if (Ꮡtt.Value.err == nil) {
                 var (enc, err) = Marshal(v.Interface());
                 if (err != nil) {
-                    tΔ1.Fatalf("%s: Marshal error after roundtrip: %v", ttʗ1.Where, err);
+                    tΔ1.Fatalf("%s: Marshal error after roundtrip: %v", Ꮡtt.Value.Where.ΔClone(), err);
                 }
-                if (ttʗ1.golden && !bytes.Equal(enc, @in)) {
-                    tΔ1.Errorf("%s: Marshal:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, enc, @in);
+                if (Ꮡtt.Value.golden && !bytes.Equal(enc, @in)) {
+                    tΔ1.Errorf("%s: Marshal:\n\tgot:  %s\n\twant: %s", Ꮡtt.Value.Where.ΔClone(), enc, @in);
                 }
-                var vv = reflect.New(reflect.TypeOf(ttʗ1.ptr).Elem());
+                var vv = reflect.New(reflect.TypeOf(Ꮡtt.Value.ptr).Elem());
                 dec = NewDecoder(new json_test_package.bytes_ReaderжReader(bytes.NewReader(enc)));
-                if (ttʗ1.useNumber) {
+                if (Ꮡtt.Value.useNumber) {
                     dec.UseNumber();
                 }
                 var errΔ1 = dec.Decode(vv.Interface()); if (errΔ1 != nil) {
-                    tΔ1.Fatalf("%s: Decode(%#q) error after roundtrip: %v", ttʗ1.Where, enc, errΔ1);
+                    tΔ1.Fatalf("%s: Decode(%#q) error after roundtrip: %v", Ꮡtt.Value.Where.ΔClone(), enc, errΔ1);
                 }
                 if (!reflect.DeepEqual(v.Elem().Interface(), vv.Elem().Interface())) {
+                    var evalᴛ2 = v.Elem();
+                    var evalᴛ3 = evalᴛ2.Interface();
+                    var evalᴛ4 = vv.Elem();
+                    var evalᴛ5 = evalᴛ4.Interface();
+                    var evalᴛ6 = stripWhitespace((@string)enc);
+                    var evalᴛ7 = stripWhitespace((@string)@in);
                     tΔ1.Fatalf("%s: Decode:\n\tgot:  %#+v\n\twant: %#+v\n\n\tgotJSON:  %s\n\twantJSON: %s",
-                        ttʗ1.Where, v.Elem().Interface(), vv.Elem().Interface(),
-                        stripWhitespace((@string)enc), stripWhitespace((@string)@in));
+                        Ꮡtt.Value.Where.ΔClone(), evalᴛ3, evalᴛ5,
+                        evalᴛ6, evalᴛ7);
                 }
             }
         });
@@ -1640,23 +1585,23 @@ public static void TestNumberAccessors(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestNumberAccessors.func1")] (ж<testing.T> tΔ1) => {
             global::go.encoding.json_package.Number n = (global::go.encoding.json_package.Number)ttʗ1.@in;
             @string got = n.String(); if (got != ttʗ1.@in) {
-                tΔ1.Errorf("%s: Number(%q).String() = %s, want %s", ttʗ1.Where, ttʗ1.@in, got, ttʗ1.@in);
+                tΔ1.Errorf("%s: Number(%q).String() = %s, want %s", ttʗ1.Where.ΔClone(), ttʗ1.@in, got, ttʗ1.@in);
             }
             {
                 var (i, err) = n.Int64(); if (err == nil && ttʗ1.intErr == ""u8 && i != ttʗ1.i) {
-                    tΔ1.Errorf("%s: Number(%q).Int64() = %d, want %d", ttʗ1.Where, ttʗ1.@in, i, ttʗ1.i);
+                    tΔ1.Errorf("%s: Number(%q).Int64() = %d, want %d", ttʗ1.Where.ΔClone(), ttʗ1.@in, i, ttʗ1.i);
                 } else if ((err == nil && ttʗ1.intErr != ""u8) || (err != nil && err.Error() != ttʗ1.intErr)) {
-                    tΔ1.Errorf("%s: Number(%q).Int64() error:\n\tgot:  %v\n\twant: %v", ttʗ1.Where, ttʗ1.@in, err, ttʗ1.intErr);
+                    tΔ1.Errorf("%s: Number(%q).Int64() error:\n\tgot:  %v\n\twant: %v", ttʗ1.Where.ΔClone(), ttʗ1.@in, err, ttʗ1.intErr);
                 }
             }
             {
                 var (f, err) = n.Float64(); if (err == nil && ttʗ1.floatErr == ""u8 && f != ttʗ1.f) {
-                    tΔ1.Errorf("%s: Number(%q).Float64() = %g, want %g", ttʗ1.Where, ttʗ1.@in, f, ttʗ1.f);
+                    tΔ1.Errorf("%s: Number(%q).Float64() = %g, want %g", ttʗ1.Where.ΔClone(), ttʗ1.@in, f, ttʗ1.f);
                 } else if ((err == nil && ttʗ1.floatErr != ""u8) || (err != nil && err.Error() != ttʗ1.floatErr)) {
-                    tΔ1.Errorf("%s: Number(%q).Float64() error:\n\tgot  %v\n\twant: %v", ttʗ1.Where, ttʗ1.@in, err, ttʗ1.floatErr);
+                    tΔ1.Errorf("%s: Number(%q).Float64() error:\n\tgot  %v\n\twant: %v", ttʗ1.Where.ΔClone(), ttʗ1.@in, err, ttʗ1.floatErr);
                 }
             }
         });
@@ -1756,13 +1701,13 @@ public static void TestErrorMessageFromMisusedString(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestErrorMessageFromMisusedString.func1")] (ж<testing.T> tΔ1) => {
             var r = strings.NewReader(ttʗ1.@in);
             ref var s = ref heap(new TestErrorMessageFromMisusedString_WrongString(), out var Ꮡs);
             var err = NewDecoder(new json_test_package.strings_ReaderжReader(r)).Decode(Ꮡs);
             @string got = fmt.Sprintf("%v"u8, err);
             if (got != ttʗ1.err) {
-                tΔ1.Errorf("%s: Decode error:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, got, ttʗ1.err);
+                tΔ1.Errorf("%s: Decode error:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), got, ttʗ1.err);
             }
         });
     }
@@ -2165,7 +2110,7 @@ public static void TestNullString(ж<testing.T> t) {
 }
 
 internal static ж<T> addr<T>(T vʗp) {
-    ref var v = ref heap(vʗp, out var Ꮡv);
+    ref var v = ref heap(vʗp.ΔCopy(), out var Ꮡv);
 
     return Ꮡv;
 }
@@ -2239,17 +2184,17 @@ public static void TestInterfaceSet(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestInterfaceSet.func1")] (ж<testing.T> tΔ1) => {
             ref var b = ref heap<TestInterfaceSet_b>(new TestInterfaceSet_b(ttʗ1.pre), out var Ꮡb);
             @string blob = @"{""X"":"u8 + ttʗ1.json + @"}"u8;
             var err = Unmarshal(slice<byte>(blob), Ꮡb); if (err != nil) {
                 var (wantErr, _) = ttʗ1.post._<error>(ᐧ); if (equalError(err, wantErr)) {
                     return;
                 }
-                tΔ1.Fatalf("%s: Unmarshal(%#q) error: %v", ttʗ1.Where, blob, err);
+                tΔ1.Fatalf("%s: Unmarshal(%#q) error: %v", ttʗ1.Where.ΔClone(), blob, err);
             }
             if (!reflect.DeepEqual(b.X, ttʗ1.post)) {
-                tΔ1.Errorf("%s: Unmarshal(%#q):\n\tpre.X:  %#v\n\tgot.X:  %#v\n\twant.X: %#v", ttʗ1.Where, blob, ttʗ1.pre, b.X, ttʗ1.post);
+                tΔ1.Errorf("%s: Unmarshal(%#q):\n\tpre.X:  %#v\n\tgot.X:  %#v\n\twant.X: %#v", ttʗ1.Where.ΔClone(), blob, ttʗ1.pre, b.X, ttʗ1.post);
             }
         });
     }
@@ -2416,32 +2361,24 @@ public static void TestUnmarshalNulls(ж<testing.T> t) {
 public partial struct MustNotUnmarshalJSON {
 }
 
-} partial class json_internal_testᴛMustNotUnmarshalJSON {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string mustNotUnmarshalJSONWasˢ => ref mustNotUnmarshalJSONWasˢᵇ;
 private static readonly @string mustNotUnmarshalJSONWasˢᵇ = "MustNotUnmarshalJSON was used"u8;
 
-public static error UnmarshalJSON(this MustNotUnmarshalJSON x, slice<byte> data) {
+internal static error UnmarshalJSON⁔(/*this*/ MustNotUnmarshalJSON x, slice<byte> data) {
     return errors.New(mustNotUnmarshalJSONWasˢ);
 }
 
-} partial class json_internal_test_package {
-
 public partial struct MustNotUnmarshalText {
 }
-
-} partial class json_internal_testᴛMustNotUnmarshalText {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string mustNotUnmarshalTextWasˢ => ref mustNotUnmarshalTextWasˢᵇ;
 private static readonly @string mustNotUnmarshalTextWasˢᵇ = "MustNotUnmarshalText was used"u8;
 
-public static error UnmarshalText(this MustNotUnmarshalText x, slice<byte> text) {
+internal static error UnmarshalText⁔(/*this*/ MustNotUnmarshalText x, slice<byte> text) {
     return errors.New(mustNotUnmarshalTextWasˢ);
 }
-
-} partial class json_internal_test_package {
 
 internal partial struct TestStringKind_stringKind /*@string*/;
 
@@ -2487,7 +2424,7 @@ internal partial struct TestSliceOfCustomByte_Uint8 /*num:uint8*/;
 // The fix for issue 8962 introduced a regression.
 // Issue 12921.
 public static void TestSliceOfCustomByte(ж<testing.T> t) {
-    var want = widen<uint8, TestSliceOfCustomByte_Uint8>(slice<uint8>((@string)"hello"u8), elemᴛ0 => (TestSliceOfCustomByte_Uint8)elemᴛ0);
+    var want = builtin.widen<uint8, TestSliceOfCustomByte_Uint8>(slice<uint8>((@string)"hello"u8), elemᴛ0 => (TestSliceOfCustomByte_Uint8)elemᴛ0);
     var (data, err) = Marshal(want);
     if (err != nil) {
         t.Fatalf("Marshal error: %v", err);
@@ -2522,11 +2459,11 @@ public static void TestUnmarshalTypeError(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestUnmarshalTypeError.func1")] (ж<testing.T> tΔ1) => {
             var err = Unmarshal(slice<byte>(ttʗ1.@in), ttʗ1.dest);
             var (_, ok) = err._<ж<global::go.encoding.json_package.UnmarshalTypeError>>(ᐧ); if (!ok) {
                 tΔ1.Errorf("%s: Unmarshal(%#q, %T):\n\tgot:  %T\n\twant: %T",
-                    ttʗ1.Where, ttʗ1.@in, ttʗ1.dest, err, @new<global::go.encoding.json_package.UnmarshalTypeError>());
+                    ttʗ1.Where.ΔClone(), ttʗ1.@in, ttʗ1.dest, err, @new<global::go.encoding.json_package.UnmarshalTypeError>());
             }
         });
     }
@@ -2554,11 +2491,11 @@ public static void TestUnmarshalSyntax(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestUnmarshalSyntax.func1")] (ж<testing.T> tΔ1) => {
             var err = Unmarshal(slice<byte>(ttʗ1.@in), Ꮡx);
             var (_, ok) = err._<ж<global::go.encoding.json_package.SyntaxError>>(ᐧ); if (!ok) {
                 tΔ1.Errorf("%s: Unmarshal(%#q, any):\n\tgot:  %T\n\twant: %T",
-                    ttʗ1.Where, ttʗ1.@in, err, @new<global::go.encoding.json_package.SyntaxError>());
+                    ttʗ1.Where.ΔClone(), ttʗ1.@in, err, @new<global::go.encoding.json_package.SyntaxError>());
             }
         });
     }
@@ -2595,9 +2532,7 @@ public static void TestUnmarshalUnexported(ж<testing.T> t) {
 // as an RFC 3339 time in UTC.
 public partial struct Time3339 /*global::go.time_package.Time*/;
 
-} partial class json_internal_testᴛTime3339 {
-
-public static error UnmarshalJSON(this ref Time3339 t, slice<byte> b) {
+internal static error UnmarshalJSON⁔(/*this*/ ref Time3339 t, slice<byte> b) {
     if (len(b) < 2 || b[0] != '"' || b[len(b) - 1] != '"') {
         return fmt.Errorf("types: failed to unmarshal non-string value %q as an RFC 3339 time"u8, b);
     }
@@ -2608,8 +2543,6 @@ public static error UnmarshalJSON(this ref Time3339 t, slice<byte> b) {
     t = (Time3339)tm;
     return default;
 }
-
-} partial class json_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string rangeˢ => ref rangeˢᵇ;
@@ -2677,13 +2610,13 @@ public static void TestPrefilled(ж<testing.T> t) {
     ), new(
         CaseName: Name(""u8),
         @in: @"[2, 3]",
-        ptr: Ꮡ(new nint[]{1}.array()),
-        @out: Ꮡ(new nint[]{2}.array())
+        ptr: Ꮡ(array<nint>([1])),
+        @out: Ꮡ(array<nint>([2]))
     ), new(
         CaseName: Name(""u8),
         @in: @"[3]",
-        ptr: Ꮡ(new nint[]{1, 2}.array()),
-        @out: Ꮡ(new nint[]{3, 0}.array())
+        ptr: Ꮡ(array<nint>([1, 2])),
+        @out: Ꮡ(array<nint>([3, 0]))
     )
     ]);
     foreach (var (_, vᴛ1) in range(tests)) {
@@ -2691,14 +2624,14 @@ public static void TestPrefilled(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestPrefilled.func1")] (ж<testing.T> tΔ1) => {
             @string ptrstr = fmt.Sprintf("%v"u8, ttʗ1.ptr);
             var err = Unmarshal(slice<byte>(ttʗ1.@in), ttʗ1.ptr); // tt.ptr edited here
             if (err != nil) {
-                tΔ1.Errorf("%s: Unmarshal error: %v", ttʗ1.Where, err);
+                tΔ1.Errorf("%s: Unmarshal error: %v", ttʗ1.Where.ΔClone(), err);
             }
             if (!reflect.DeepEqual(ttʗ1.ptr, ttʗ1.@out)) {
-                tΔ1.Errorf("%s: Unmarshal(%#q, %T):\n\tgot:  %v\n\twant: %v", ttʗ1.Where, ttʗ1.@in, ptrstr, ttʗ1.ptr, ttʗ1.@out);
+                tΔ1.Errorf("%s: Unmarshal(%#q, %T):\n\tgot:  %v\n\twant: %v", ttʗ1.Where.ΔClone(), ttʗ1.@in, ptrstr, ttʗ1.ptr, ttʗ1.@out);
             }
         });
     }
@@ -2726,15 +2659,15 @@ public static void TestInvalidUnmarshal(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestInvalidUnmarshal.func1")] (ж<testing.T> tΔ1) => {
             var gotErr = Unmarshal(slice<byte>(ttʗ1.@in), ttʗ1.v);
             switch (ᐧ) {
             case {} when gotErr == nil: {
-                tΔ1.Fatalf("%s: Unmarshal error: got nil, want non-nil", ttʗ1.Where);
+                tΔ1.Fatalf("%s: Unmarshal error: got nil, want non-nil", ttʗ1.Where.ΔClone());
                 break;
             }
             case {} when !reflect.DeepEqual(gotErr, ttʗ1.wantErr): {
-                tΔ1.Errorf("%s: Unmarshal error:\n\tgot:  %#v\n\twant: %#v", ttʗ1.Where, gotErr, ttʗ1.wantErr);
+                tΔ1.Errorf("%s: Unmarshal error:\n\tgot:  %#v\n\twant: %#v", ttʗ1.Where.ΔClone(), gotErr, ttʗ1.wantErr);
                 break;
             }}
         });
@@ -2756,7 +2689,7 @@ public static void TestInvalidStringOption(ж<testing.T> t) {
     ref var num = ref heap<nint>(0, out var Ꮡnum);
     ref var item = ref heap<TestInvalidStringOption_item>(new TestInvalidStringOption_item(M: new map<@string, @string>(), S: new slice<@string>(0), I: num, P: Ꮡnum), out var Ꮡitem);
 
-    var (data, err) = Marshal(item);
+    var (data, err) = Marshal(item.ΔClone());
     if (err != nil) {
         t.Fatalf("Marshal error: %v", err);
     }
@@ -2917,13 +2850,13 @@ public static void TestUnmarshalEmbeddedUnexported(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestUnmarshalEmbeddedUnexported.func1")] (ж<testing.T> tΔ1) => {
             var err = Unmarshal(slice<byte>(ttʗ1.@in), ttʗ1.ptr);
             if (!equalError(err, ttʗ1.err)) {
-                tΔ1.Errorf("%s: Unmarshal error:\n\tgot:  %v\n\twant: %v", ttʗ1.Where, err, ttʗ1.err);
+                tΔ1.Errorf("%s: Unmarshal error:\n\tgot:  %v\n\twant: %v", ttʗ1.Where.ΔClone(), err, ttʗ1.err);
             }
             if (!reflect.DeepEqual(ttʗ1.ptr, ttʗ1.@out)) {
-                tΔ1.Errorf("%s: Unmarshal:\n\tgot:  %#+v\n\twant: %#+v", ttʗ1.Where, ttʗ1.ptr, ttʗ1.@out);
+                tΔ1.Errorf("%s: Unmarshal:\n\tgot:  %#+v\n\twant: %#+v", ttʗ1.Where.ΔClone(), ttʗ1.ptr, ttʗ1.@out);
             }
         });
     }
@@ -2963,7 +2896,7 @@ public static void TestUnmarshalErrorAfterMultipleJSON(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestUnmarshalErrorAfterMultipleJSON.func1")] (ж<testing.T> tΔ1) => {
             var dec = NewDecoder(new json_test_package.strings_ReaderжReader(strings.NewReader(ttʗ1.@in)));
             error err = default;
             while (err == nil) {
@@ -2971,7 +2904,7 @@ public static void TestUnmarshalErrorAfterMultipleJSON(ж<testing.T> t) {
                 err = dec.Decode(Ꮡv);
             }
             if (!reflect.DeepEqual(err, ttʗ1.err)) {
-                tΔ1.Errorf("%s: Decode error:\n\tgot:  %v\n\twant: %v", ttʗ1.Where, err, ttʗ1.err);
+                tΔ1.Errorf("%s: Decode error:\n\tgot:  %v\n\twant: %v", ttʗ1.Where.ΔClone(), err, ttʗ1.err);
             }
         });
     }
@@ -2980,26 +2913,17 @@ public static void TestUnmarshalErrorAfterMultipleJSON(ж<testing.T> t) {
 internal partial struct unmarshalPanic {
 }
 
-} partial class json_internal_testᴛunmarshalPanic {
+internal static error UnmarshalJSON⁔(/*this*/ unmarshalPanic _Δp0, slice<byte> _Δp1) { throw panic((nint)0xdead); }
 
-internal static error UnmarshalJSON(this unmarshalPanic _Δp0, slice<byte> _Δp1) { throw panic((nint)0xdead); }
-
-} partial class json_internal_test_package {
-
-public static void TestUnmarshalPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var got = recover(); if (!reflect.DeepEqual(got, (nint)0xdead)) {
-                t.Errorf("panic() = (%T)(%v), want 0xdead", got, got);
-            }
-        }, ref ᒐ);
-        Unmarshal(slice<byte>("{}"u8), Ꮡ(new unmarshalPanic()));
-        t.Fatalf("Unmarshal should have panicked");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestUnmarshalPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestUnmarshalPanic.func1")] () => {
+        var got = recover(); if (!reflect.DeepEqual(got, (nint)0xdead)) {
+            t.Errorf("panic() = (%T)(%v), want 0xdead", got, got);
+        }
+    }, ref ᒐ);
+    Unmarshal(slice<byte>("{}"u8), Ꮡ(new unmarshalPanic()));
+    t.Fatalf("Unmarshal should have panicked");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // The decoder used to hang if decoding into an interface pointing to its own address.
 // See golang.org/issues/31740.
@@ -3015,14 +2939,10 @@ public static void TestUnmarshalRecursivePointer(ж<testing.T> t) {
 
 internal partial struct textUnmarshalerString /*@string*/;
 
-} partial class json_internal_testᴛtextUnmarshalerString {
-
-internal static error UnmarshalText(this ref textUnmarshalerString m, slice<byte> text) {
+internal static error UnmarshalText⁔(/*this*/ ref textUnmarshalerString m, slice<byte> text) {
     m = (textUnmarshalerString)strings.ToLower((@string)text);
     return default;
 }
-
-} partial class json_internal_test_package {
 
 // Test unmarshal to a map, where the map key is a user defined type.
 // See golang.org/issues/34437.
@@ -3097,8 +3017,6 @@ internal static ref readonly @string typedMissingFieldˢ => ref typedMissingFiel
 private static readonly @string typedMissingFieldˢᵇ = "typed missing field"u8;
 internal static ref readonly @string customUnmarshalerˢ => ref customUnmarshalerˢᵇ;
 private static readonly @string customUnmarshalerˢᵇ = "custom unmarshaler"u8;
-internal static ref readonly @string exceededMaxDepthˢ => ref exceededMaxDepthˢᵇ;
-private static readonly @string exceededMaxDepthˢᵇ = "exceeded max depth"u8;
 
 internal partial struct TestUnmarshalMaxDepth_tests /*dyn*/ {
     /*embed*/ public CaseName CaseName;
@@ -3147,32 +3065,32 @@ public static void TestUnmarshalMaxDepth(ж<testing.T> t) {
     )
     ]);
 
-    var targets = slice<TestUnmarshalMaxDepth_targets>([new(
+    var targets = new TestUnmarshalMaxDepth_targets[]{new(
         CaseName: Name(unstructuredˢ),
-        newValue: () => {
+        newValue: [GoFunc("TestUnmarshalMaxDepth.func1")] () => {
             ref var v = ref heap<any>(out var Ꮡv);
             return Ꮡv;
         }
     ), new(
         CaseName: Name(typedNamedFieldˢ),
-        newValue: () => {
+        newValue: [GoFunc("TestUnmarshalMaxDepth.func2")] () => {
             ref var v = ref heap<TestUnmarshalMaxDepth_v>(new TestUnmarshalMaxDepth_v(), out var Ꮡv);
             return Ꮡv;
         }
     ), new(
         CaseName: Name(typedMissingFieldˢ),
-        newValue: () => {
+        newValue: [GoFunc("TestUnmarshalMaxDepth.func3")] () => {
             ref var v = ref heap<TestUnmarshalMaxDepth_vᴛ1>(new TestUnmarshalMaxDepth_vᴛ1(), out var Ꮡv);
             return Ꮡv;
         }
     ), new(
         CaseName: Name(customUnmarshalerˢ),
-        newValue: () => {
+        newValue: [GoFunc("TestUnmarshalMaxDepth.func4")] () => {
             ref var v = ref heap<unmarshaler>(new unmarshaler(), out var Ꮡv);
             return Ꮡv;
         }
     )
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new TestUnmarshalMaxDepth_tests(), out var Ꮡtt);
@@ -3184,15 +3102,15 @@ public static void TestUnmarshalMaxDepth(ж<testing.T> t) {
 
             var targetʗ1 = target;
             var ttʗ1 = tt;
-            t.Run(target.Name + "-"u8 + tt.Name, (ж<testing.T> tΔ1) => {
+            t.Run(target.Name + "-"u8 + tt.Name, [GoFunc("TestUnmarshalMaxDepth.func5")] (ж<testing.T> tΔ1) => {
                 var err = Unmarshal(slice<byte>(ttʗ1.data), targetʗ1.newValue());
                 if (!ttʗ1.errMaxDepth) {
                     if (err != nil) {
-                        tΔ1.Errorf("%s: %s: Unmarshal error: %v", ttʗ1.Where, targetʗ1.Where, err);
+                        tΔ1.Errorf("%s: %s: Unmarshal error: %v", ttʗ1.Where.ΔClone(), targetʗ1.Where.ΔClone(), err);
                     }
                 } else {
                     if (err == nil || !strings.Contains(err.Error(), exceededMaxDepthˢ)) {
-                        tΔ1.Errorf("%s: %s: Unmarshal error:\n\tgot:  %v\n\twant: exceeded max depth", ttʗ1.Where, targetʗ1.Where, err);
+                        tΔ1.Errorf("%s: %s: Unmarshal error:\n\tgot:  %v\n\twant: exceeded max depth", ttʗ1.Where.ΔClone(), targetʗ1.Where.ΔClone(), err);
                     }
                 }
             });

@@ -44,49 +44,44 @@ public static void TestConvertDump(ж<testing.T> t) {
     }
 }
 
-internal static error convertDump(@string inPath, @string outPath) {
-    GoFrame ᒐ = default;
-    try {
-        var (@in, err) = os.Open(inPath);
-        if (err != nil) {
-            return fmt.Errorf("error opening input: %v"u8, err);
-        }
-        var inʗ1 = @in;
-        defer(() => inʗ1.Close(), ref ᒐ);
-
-        (var @out, err) = os.Create(outPath);
-        if (err != nil) {
-            return fmt.Errorf("error creating output: %v"u8, err);
-        }
-        var outʗ1 = @out;
-        defer(() => outʗ1.Close(), ref ᒐ);
-
-        (var tr, err) = raw.NewTextReader(new testtrace_internal_test_package.os_FileжReader(@in));
-        if (err != nil) {
-            return fmt.Errorf("error creating text reader: %v"u8, err);
-        }
-        (var tw, err) = raw.NewWriter(new os.FileжWriter(@out), tr.Version());
-        if (err != nil) {
-            return fmt.Errorf("error creating raw writer: %v"u8, err);
-        }
-
-        for (;;) {
-            var (ev, errΔ1) = tr.ReadEvent();
-            if (AreEqual(errΔ1, io.EOF)) {
-                break;
-            }
-            if (errΔ1 != nil) {
-                return fmt.Errorf("bad trace file: %v"u8, errΔ1);
-            }
-            var errΔ2 = tw.WriteEvent(ev); if (errΔ2 != nil) {
-                return fmt.Errorf("failed to write trace bytes: %v"u8, errΔ2);
-            }
-        }
-
-        return default;
+internal static error convertDump(@string inPath, @string outPath) { GoFrame ᒐ = default; try {
+    var (@in, err) = os.Open(inPath);
+    if (err != nil) {
+        return fmt.Errorf("error opening input: %v"u8, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var inʗ1 = @in;
+    defer(() => inʗ1.Close(), ref ᒐ);
+
+    (var @out, err) = os.Create(outPath);
+    if (err != nil) {
+        return fmt.Errorf("error creating output: %v"u8, err);
+    }
+    var outʗ1 = @out;
+    defer(() => outʗ1.Close(), ref ᒐ);
+
+    (var tr, err) = raw.NewTextReader(new testtrace_internal_test_package.os_FileжReader(@in));
+    if (err != nil) {
+        return fmt.Errorf("error creating text reader: %v"u8, err);
+    }
+    (var tw, err) = raw.NewWriter(new os.FileжWriter(@out), tr.Version());
+    if (err != nil) {
+        return fmt.Errorf("error creating raw writer: %v"u8, err);
+    }
+
+    for (;;) {
+        var (ev, errΔ1) = tr.ReadEvent();
+        if (AreEqual(errΔ1, io.EOF)) {
+            break;
+        }
+        if (errΔ1 != nil) {
+            return fmt.Errorf("bad trace file: %v"u8, errΔ1);
+        }
+        var errΔ2 = tw.WriteEvent(ev); if (errΔ2 != nil) {
+            return fmt.Errorf("failed to write trace bytes: %v"u8, errΔ2);
+        }
+    }
+
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 } // end testtrace_internal_test_package

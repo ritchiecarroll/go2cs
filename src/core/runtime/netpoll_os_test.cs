@@ -24,7 +24,7 @@ public static partial void BenchmarkNetpollBreak(ж<testing.B> Ꮡb) {
     for (nint i = 0; i < b.N; i++) {
         for (nint j = 0; j < 10; j++) {
             Ꮡwg.Add(1);
-            goǃ(() => {
+            goǃ([GoFunc("BenchmarkNetpollBreak.func1")] () => {
                 runtime_internal_test_package.NetpollBreak();
                 Ꮡwg.Done();
             });

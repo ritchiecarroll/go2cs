@@ -20,7 +20,7 @@ internal static @string indentNewlines(@string s) {
 }
 
 internal static @string stripWhitespace(@string s) {
-    return strings.Map((rune r) => {
+    return strings.Map([GoFunc("stripWhitespace.func1")] (rune r) => {
         if (r == ' ' || r == '\n' || r == '\r' || r == '\t') {
             return -1;
         }
@@ -48,9 +48,9 @@ public static void TestValid(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestValid.func1")] (ж<testing.T> tΔ1) => {
             var ok = Valid(slice<byte>(ttʗ1.data)); if (ok != ttʗ1.ok) {
-                tΔ1.Errorf("%s: Valid(`%s`) = %v, want %v", ttʗ1.Where, ttʗ1.data, ok, ttʗ1.ok);
+                tΔ1.Errorf("%s: Valid(`%s`) = %v, want %v", ttʗ1.Where.ΔClone(), ttʗ1.data, ok, ttʗ1.ok);
             }
         });
     }
@@ -92,14 +92,16 @@ public static void TestCompactAndIndent(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestCompactAndIndent.func1")] (ж<testing.T> tΔ1) => {
             Ꮡbuf.Value.Reset();
             {
                 var err = Compact(Ꮡbuf, slice<byte>(ttʗ1.compact)); if (err != nil) {
-                    tΔ1.Errorf("%s: Compact error: %v", ttʗ1.Where, err);
+                    tΔ1.Errorf("%s: Compact error: %v", ttʗ1.Where.ΔClone(), err);
                 } else {
                     @string got = Ꮡbuf.String(); if (got != ttʗ1.compact) {
-                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, indentNewlines(got), indentNewlines(ttʗ1.compact));
+                        var evalᴛ1 = indentNewlines(got);
+                        var evalᴛ2 = indentNewlines(ttʗ1.compact);
+                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ1, evalᴛ2);
                     }
                 }
             }
@@ -107,10 +109,12 @@ public static void TestCompactAndIndent(ж<testing.T> t) {
             Ꮡbuf.Value.Reset();
             {
                 var err = Compact(Ꮡbuf, slice<byte>(ttʗ1.indent)); if (err != nil) {
-                    tΔ1.Errorf("%s: Compact error: %v", ttʗ1.Where, err);
+                    tΔ1.Errorf("%s: Compact error: %v", ttʗ1.Where.ΔClone(), err);
                 } else {
                     @string got = Ꮡbuf.String(); if (got != ttʗ1.compact) {
-                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, indentNewlines(got), indentNewlines(ttʗ1.compact));
+                        var evalᴛ3 = indentNewlines(got);
+                        var evalᴛ4 = indentNewlines(ttʗ1.compact);
+                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ3, evalᴛ4);
                     }
                 }
             }
@@ -118,10 +122,12 @@ public static void TestCompactAndIndent(ж<testing.T> t) {
             Ꮡbuf.Value.Reset();
             {
                 var err = Indent(Ꮡbuf, slice<byte>(ttʗ1.indent), ""u8, "\t"); if (err != nil) {
-                    tΔ1.Errorf("%s: Indent error: %v", ttʗ1.Where, err);
+                    tΔ1.Errorf("%s: Indent error: %v", ttʗ1.Where.ΔClone(), err);
                 } else {
                     @string got = Ꮡbuf.String(); if (got != ttʗ1.indent) {
-                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, indentNewlines(got), indentNewlines(ttʗ1.indent));
+                        var evalᴛ5 = indentNewlines(got);
+                        var evalᴛ6 = indentNewlines(ttʗ1.indent);
+                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ5, evalᴛ6);
                     }
                 }
             }
@@ -129,10 +135,12 @@ public static void TestCompactAndIndent(ж<testing.T> t) {
             Ꮡbuf.Value.Reset();
             {
                 var err = Indent(Ꮡbuf, slice<byte>(ttʗ1.compact), ""u8, "\t"); if (err != nil) {
-                    tΔ1.Errorf("%s: Indent error: %v", ttʗ1.Where, err);
+                    tΔ1.Errorf("%s: Indent error: %v", ttʗ1.Where.ΔClone(), err);
                 } else {
                     @string got = Ꮡbuf.String(); if (got != strings.TrimRight(ttʗ1.indent, " \n\r\t")) {
-                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, indentNewlines(got), indentNewlines(ttʗ1.indent));
+                        var evalᴛ7 = indentNewlines(got);
+                        var evalᴛ8 = indentNewlines(ttʗ1.indent);
+                        tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ7, evalᴛ8);
                     }
                 }
             }
@@ -157,13 +165,15 @@ public static void TestCompactSeparators(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestCompactSeparators.func1")] (ж<testing.T> tΔ1) => {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             var err = Compact(Ꮡbuf, slice<byte>(ttʗ1.@in)); if (err != nil) {
-                tΔ1.Errorf("%s: Compact error: %v", ttʗ1.Where, err);
+                tΔ1.Errorf("%s: Compact error: %v", ttʗ1.Where.ΔClone(), err);
             } else {
                 @string got = Ꮡbuf.String(); if (got != ttʗ1.compact) {
-                    tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where, indentNewlines(got), indentNewlines(ttʗ1.compact));
+                    var evalᴛ1 = indentNewlines(got);
+                    var evalᴛ2 = indentNewlines(ttʗ1.compact);
+                    tΔ1.Errorf("%s: Compact:\n\tgot:  %s\n\twant: %s", ttʗ1.Where.ΔClone(), evalᴛ1, evalᴛ2);
                 }
             }
         });
@@ -253,12 +263,12 @@ public static void TestIndentErrors(ж<testing.T> t) {
         tt = vᴛ1.ΔClone();
 
         var ttʗ1 = tt;
-        t.Run(tt.Name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.Name, [GoFunc("TestIndentErrors.func1")] (ж<testing.T> tΔ1) => {
             var Δslice = new slice<uint8>(0);
             var buf = bytes.NewBuffer(Δslice);
             var err = Indent(buf, slice<uint8>(ttʗ1.@in), ""u8, ""u8); if (err != nil) {
                 if (!reflect.DeepEqual(err, ttʗ1.err)) {
-                    tΔ1.Fatalf("%s: Indent error:\n\tgot:  %v\n\twant: %v", ttʗ1.Where, err, ttʗ1.err);
+                    tΔ1.Fatalf("%s: Indent error:\n\tgot:  %v\n\twant: %v", ttʗ1.Where.ΔClone(), err, ttʗ1.err);
                 }
             }
         });

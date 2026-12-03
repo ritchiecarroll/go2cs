@@ -12,7 +12,6 @@ using testing = testing_package;
 using iotest = go.testing.iotest_package;
 using go.testing;
 using static go.net.http.internal_package;
-using static internal_internal_test_package;
 
 partial class internal_internal_test_package {
 
@@ -160,7 +159,7 @@ public static void TestChunkReaderAllocs(ж<testing.T> t) {
     var bufrʗ1 = bufr;
     var byterʗ1 = byter;
     var readBufʗ1 = readBuf;
-    var mallocs = testing.AllocsPerRun(100, () => {
+    var mallocs = testing.AllocsPerRun(100, [GoFunc("TestChunkReaderAllocs.func1")] () => {
         byterʗ1.Seek(0, io.SeekStart);
         bufrʗ1.Reset(new internal_internal_test_package.bytes_ReaderжReader(byterʗ1));
         var r = NewChunkedReader(new internal_internal_test_package.bufio_ReaderжReader(bufrʗ1));
@@ -239,7 +238,7 @@ private static readonly @string malformedˢᵇ = "malformed"u8;
 public static partial void TestChunkReadPartial(ж<testing.T> t) {
     var (pr, pw) = io.Pipe();
     var pwʗ1 = pw;
-    goǃ(() => {
+    goǃ([GoFunc("TestChunkReadPartial.func1")] () => {
         pwʗ1.Write(slice<byte>("7\r\n1234567"u8));
     });
     var cr = NewChunkedReader(new io.PipeReaderжReader(pr));
@@ -253,7 +252,7 @@ public static partial void TestChunkReadPartial(ж<testing.T> t) {
         t.Fatalf("Read: %v %q; want %d, %q", n, readBuf.slice(0, n), len(want), want);
     }
     var pwʗ2 = pw;
-    goǃ(() => {
+    goǃ([GoFunc("TestChunkReadPartial.func2")] () => {
         pwʗ2.Write(slice<byte>("xx"u8));
     });
     (_, err) = cr.Read(readBuf);
@@ -309,7 +308,7 @@ public static void TestChunkReaderTooMuchOverhead(ж<testing.T> t) {
     chunk = append(chunk, ((@string)"\r\nX\r\n").ꓸꓸꓸ);
     const nint bodylen = /* 1 << 20 */ 1048576;
     var chunkʗ1 = chunk;
-    var r = NewChunkedReader(new internal_internal_test_package.funcReaderжReader(Ꮡ(new funcReader(f: (nint i) => {
+    var r = NewChunkedReader(new internal_internal_test_package.funcReaderжReader(Ꮡ(new funcReader(f: [GoFunc("TestChunkReaderTooMuchOverhead.func1")] (nint i) => {
         if (i < bodylen) {
             return (chunkʗ1, default);
         }
@@ -325,7 +324,7 @@ public static void TestChunkReaderTooMuchOverhead(ж<testing.T> t) {
 public static void TestChunkReaderByteAtATime(ж<testing.T> t) {
     // Sending one byte per chunk should not trip the excess-overhead detection.
     const nint bodylen = /* 1 << 20 */ 1048576;
-    var r = NewChunkedReader(new internal_internal_test_package.funcReaderжReader(Ꮡ(new funcReader(f: (nint i) => {
+    var r = NewChunkedReader(new internal_internal_test_package.funcReaderжReader(Ꮡ(new funcReader(f: [GoFunc("TestChunkReaderByteAtATime.func1")] (nint i) => {
         if (i < bodylen) {
             return (slice<byte>("1\r\nX\r\n"u8), default);
         }
@@ -365,7 +364,7 @@ public static void TestChunkInvalidInputs(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestChunkInvalidInputs.func1")] (ж<testing.T> tΔ1) => {
             var r = NewChunkedReader(new internal_internal_test_package.strings_ReaderжReader(strings.NewReader(testʗ1.b)));
             var (got, err) = io.ReadAll(r);
             if (err == nil) {
@@ -382,9 +381,7 @@ internal partial struct funcReader {
     internal error err;
 }
 
-} partial class internal_internal_testᴛfuncReader {
-
-internal static (nint n, error err) Read(this ref funcReader r, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ ref funcReader r, slice<byte> p) {
     nint n = default;
 
     if (len(r.b) == 0 && r.err == nil) {
@@ -399,4 +396,4 @@ internal static (nint n, error err) Read(this ref funcReader r, slice<byte> p) {
     return (n, r.err);
 }
 
-} // end internal_internal_testᴛfuncReader
+} // end internal_internal_test_package

@@ -14,13 +14,13 @@ using vendor.golang.org.x.net;
 partial class net_test_package {
 
 public static void TestPipe(ж<testing.T> t) {
-    nettest.TestConn(t, () => {
+    nettest.TestConn(t, [GoFunc("TestPipe.func1")] () => {
         Δnet.Conn c1 = default;
         Δnet.Conn c2 = default;
         Action stop = default;
         error err = default;
         (c1, c2) = Δnet.Pipe();
-        stop = () => {
+        stop = [GoFunc("TestPipe.func1.1")] () => {
             c1.Close();
             c2.Close();
         };

@@ -107,8 +107,8 @@ public static void BenchmarkEfaceCmpDiff(ж<testing.B> Ꮡb) {
 public static void BenchmarkEfaceCmpDiffIndirect(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    efaceCmp1 = new nint[]{1, 2}.array();
-    efaceCmp2 = new nint[]{1, 2}.array();
+    efaceCmp1 = array<nint>([1, 2]);
+    efaceCmp2 = array<nint>([1, 2]);
     for (nint i = 0; i < b.N; i++) {
         for (nint j = 0; j < 100; j++) {
             if (!AreEqual(efaceCmp1, efaceCmp2)) {
@@ -126,18 +126,13 @@ public static void BenchmarkDefer(ж<testing.B> Ꮡb) {
     }
 }
 
-internal static void defer1() {
-    GoFrame ᒐ = default;
-    try {
-        defer((nint x, nint y, nint z) => {
-            if (recover() != nil || x != 1 || y != 2 || z != 3) {
-                throw panic("bad recover");
-            }
-        }, (nint)1, (nint)2, (nint)3, ref ᒐ);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void defer1() { GoFrame ᒐ = default; try {
+    defer([GoFunc("defer1.func1")] (nint x, nint y, nint z) => {
+        if (recover() != nil || x != 1 || y != 2 || z != 3) {
+            throw panic("bad recover");
+        }
+    }, (nint)1, (nint)2, (nint)3, ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkDefer10(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -147,37 +142,27 @@ public static void BenchmarkDefer10(ж<testing.B> Ꮡb) {
     }
 }
 
-internal static void defer2() {
-    GoFrame ᒐ = default;
-    try {
-        for (nint i = 0; i < 10; i++) {
-            defer((nint x, nint y, nint z) => {
-                if (recover() != nil || x != 1 || y != 2 || z != 3) {
-                    throw panic("bad recover");
-                }
-            }, (nint)1, (nint)2, (nint)3, ref ᒐ);
-        }
+internal static void defer2() { GoFrame ᒐ = default; try {
+    for (nint i = 0; i < 10; i++) {
+        defer([GoFunc("defer2.func1")] (nint x, nint y, nint z) => {
+            if (recover() != nil || x != 1 || y != 2 || z != 3) {
+                throw panic("bad recover");
+            }
+        }, (nint)1, (nint)2, (nint)3, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void BenchmarkDeferMany(ж<testing.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+public static void BenchmarkDeferMany(ж<testing.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        for (nint i = 0; i < b.N; i++) {
-            defer((nint x, nint y, nint z) => {
-                if (recover() != nil || x != 1 || y != 2 || z != 3) {
-                    throw panic("bad recover");
-                }
-            }, (nint)1, (nint)2, (nint)3, ref ᒐ);
-        }
+    for (nint i = 0; i < b.N; i++) {
+        defer([GoFunc("BenchmarkDeferMany.func1")] (nint x, nint y, nint z) => {
+            if (recover() != nil || x != 1 || y != 2 || z != 3) {
+                throw panic("bad recover");
+            }
+        }, (nint)1, (nint)2, (nint)3, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkPanicRecover(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -187,19 +172,14 @@ public static void BenchmarkPanicRecover(ж<testing.B> Ꮡb) {
     }
 }
 
-internal static void defer3() {
-    GoFrame ᒐ = default;
-    try {
-        defer((nint x, nint y, nint z) => {
-            if (recover() == nil) {
-                throw panic("failed recover");
-            }
-        }, (nint)1, (nint)2, (nint)3, ref ᒐ);
-        throw panic("hi");
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+internal static void defer3() { GoFrame ᒐ = default; try {
+    defer([GoFunc("defer3.func1")] (nint x, nint y, nint z) => {
+        if (recover() == nil) {
+            throw panic("failed recover");
+        }
+    }, (nint)1, (nint)2, (nint)3, ref ᒐ);
+    throw panic("hi");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // golang.org/issue/7063
 public static void TestStopCPUProfilingWithProfilerOff(ж<testing.T> t) {
@@ -242,52 +222,42 @@ internal static slice<uint64> faultAddrs = [
     0x8000000000000001UL
 ];
 
-public static void TestSetPanicOnFault(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var old = Δdebug.SetPanicOnFault(true);
-        defer(Δdebug.SetPanicOnFault, old, ref ᒐ);
+public static void TestSetPanicOnFault(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var old = Δdebug.SetPanicOnFault(true);
+    defer(Δdebug.SetPanicOnFault, old, ref ᒐ);
 
-        ref var nfault = ref heap<nint>(0, out var Ꮡnfault);
-        foreach (var (_, addr) in range(faultAddrs)) {
-            testSetPanicOnFault(t, (uintptr)addr, Ꮡnfault);
-        }
-        if (nfault == 0) {
-            t.Fatalf("none of the addresses faulted");
-        }
+    ref var nfault = ref heap<nint>(0, out var Ꮡnfault);
+    foreach (var (_, addr) in range(faultAddrs)) {
+        testSetPanicOnFault(t, (uintptr)addr, Ꮡnfault);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (nfault == 0) {
+        t.Fatalf("none of the addresses faulted");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // testSetPanicOnFault tests one potentially faulting address.
 // It deliberately constructs and uses an invalid pointer,
 // so mark it as nocheckptr.
 //
 //go:nocheckptr
-internal static void testSetPanicOnFault(ж<testing.T> t, uintptr addr, ж<nint> nfault) {
-    GoFrame ᒐ = default;
-    try {
-        if (GOOS == "js"u8 || GOOS == "wasip1"u8) {
-            t.Skip(GOOS + " does not support catching faults");
-        }
-
-        defer(() => {
-            var err = recover(); if (err != nil) {
-                nfault.Value++;
-            }
-        }, ref ᒐ);
-
-        // The read should fault, except that sometimes we hit
-        // addresses that have had C or kernel pages mapped there
-        // readable by user code. So just log the content.
-        // If no addresses fault, we'll fail the test.
-        var v = ~@unsafe.Pointer.To<byte>((@unsafe.Pointer)addr);
-        t.Logf("addr %#x: %#x\n", addr, v);
+internal static void testSetPanicOnFault(ж<testing.T> t, uintptr addr, ж<nint> nfault) { GoFrame ᒐ = default; try {
+    if (GOOS == "js"u8 || GOOS == "wasip1"u8) {
+        t.Skip(GOOS + " does not support catching faults");
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    defer([GoFunc("testSetPanicOnFault.func1")] () => {
+        var err = recover(); if (err != nil) {
+            nfault.Value++;
+        }
+    }, ref ᒐ);
+
+    // The read should fault, except that sometimes we hit
+    // addresses that have had C or kernel pages mapped there
+    // readable by user code. So just log the content.
+    // If no addresses fault, we'll fail the test.
+    var v = ~@unsafe.Pointer.To<byte>((@unsafe.Pointer)addr);
+    t.Logf("addr %#x: %#x\n", addr, v);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static bool eqstring_generic(@string s1, @string s2) {
     if (len(s1) != len(s2)) {
@@ -375,7 +345,7 @@ public static void TestTrailingZero(ж<testing.T> t) {
 
 public static void TestAppendGrowthHeap(ж<testing.T> t) {
     ref var x = ref heap<slice<int64>>(out var Ꮡx);
-    void check(nint wantΔ1) {
+    [GoFunc("TestAppendGrowthHeap.func1")] void check(nint wantΔ1) {
         if (cap(Ꮡx.ValueSlot) != wantΔ1) {
             t.Errorf("len=%d, cap=%d, want cap=%d", len(Ꮡx.ValueSlot), cap(Ꮡx.ValueSlot), wantΔ1);
         }
@@ -403,7 +373,7 @@ public static void TestAppendGrowthStack(ж<testing.T> t) {
         t.Skip(instrumentationBreaksˢ);
     }
     ref var x = ref heap<slice<int64>>(out var Ꮡx);
-    void check(nint wantΔ1) {
+    [GoFunc("TestAppendGrowthStack.func1")] void check(nint wantΔ1) {
         if (cap(Ꮡx.ValueSlot) != wantΔ1) {
             t.Errorf("len=%d, cap=%d, want cap=%d", len(Ꮡx.ValueSlot), cap(Ꮡx.ValueSlot), wantΔ1);
         }
@@ -428,7 +398,7 @@ public static ref slice<int64> One => ref ((StaticBox<slice<int64>>)ᏑOne).Valu
 
 public static void TestAppendSliceGrowth(ж<testing.T> t) {
     ref var x = ref heap<slice<int64>>(out var Ꮡx);
-    void check(nint wantΔ1) {
+    [GoFunc("TestAppendSliceGrowth.func1")] void check(nint wantΔ1) {
         if (cap(Ꮡx.ValueSlot) != wantΔ1) {
             t.Errorf("len=%d, cap=%d, want cap=%d", len(Ꮡx.ValueSlot), cap(Ꮡx.ValueSlot), wantΔ1);
         }
@@ -486,8 +456,8 @@ internal static ref readonly @string sparseˢ => ref sparseˢᵇ;
 private static readonly @string sparseˢᵇ = "sparse"u8;
 
 public static partial void BenchmarkGoroutineProfile(ж<testing.B> b) {
-    Action<ж<testing.B>> run(Func<bool> fn) {
-        var runOne = (ж<testing.B> bΔ1) => {
+    [GoFunc("BenchmarkGoroutineProfile.func1")] Action<ж<testing.B>> run(Func<bool> fn) {
+        var runOne = [GoFunc("BenchmarkGoroutineProfile.func1.1")] (ж<testing.B> bΔ1) => {
             var latenciesᴷ = new stackAppend<time.Duration>();
             var latencies = new slice<time.Duration>(0, (~bΔ1).N);
 
@@ -509,11 +479,11 @@ public static partial void BenchmarkGoroutineProfile(ж<testing.B> b) {
             bΔ1.ReportMetric((float64)latencies[len(latencies) * 99 / 100], p99Nsˢ);
         };
         var runOneʗ1 = runOne;
-        return (ж<testing.B> bΔ2) => {
+        return [GoFunc("BenchmarkGoroutineProfile.func1.2")] (ж<testing.B> bΔ2) => {
             bΔ2.Run(idleˢ, runOneʗ1);
 
             var runOneʗ2 = runOneʗ1;
-            bΔ2.Run(loadedˢ, (ж<testing.B> bΔ3) => {
+            bΔ2.Run(loadedˢ, [GoFunc("BenchmarkGoroutineProfile.func1.2.1")] (ж<testing.B> bΔ3) => {
                 var stop = applyGCLoad(bΔ3);
                 runOneʗ2(bΔ3);
                 // Make sure to stop the timer before we wait! The load created above
@@ -526,7 +496,7 @@ public static partial void BenchmarkGoroutineProfile(ж<testing.B> b) {
     }
 
     // Measure the cost of counting goroutines
-    b.Run(smallNilˢ, run(() => {
+    b.Run(smallNilˢ, run([GoFunc("BenchmarkGoroutineProfile.func2")] () => {
         GoroutineProfile(default);
         return true;
     }));
@@ -534,7 +504,7 @@ public static partial void BenchmarkGoroutineProfile(ж<testing.B> b) {
     // Measure the cost with a small set of goroutines
     nint n = NumGoroutine();
     ref var p = ref heap<slice<Δruntime.StackRecord>>(new slice<Δruntime.StackRecord>(2 * n + 2 * GOMAXPROCS(0), () => new()), out var Ꮡp);
-    b.Run(smallˢ, run(() => {
+    b.Run(smallˢ, run([GoFunc("BenchmarkGoroutineProfile.func3")] () => {
         var (_, ok) = GoroutineProfile(Ꮡp.ValueSlot);
         return ok;
     }));
@@ -547,7 +517,7 @@ public static partial void BenchmarkGoroutineProfile(ж<testing.B> b) {
         Ꮡready.Add(1);
         Ꮡdone.Add(1);
         var chʗ1 = ch;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkGoroutineProfile.func4")] () => {
             Ꮡready.Done();
             ᐸꟷ(chʗ1);
             Ꮡdone.Done();
@@ -556,14 +526,14 @@ public static partial void BenchmarkGoroutineProfile(ж<testing.B> b) {
     Ꮡready.Wait();
 
     // Count goroutines with a large allgs list
-    b.Run(largeNilˢ, run(() => {
+    b.Run(largeNilˢ, run([GoFunc("BenchmarkGoroutineProfile.func5")] () => {
         GoroutineProfile(default);
         return true;
     }));
 
     n = NumGoroutine();
     p = new slice<Δruntime.StackRecord>(2 * n + 2 * GOMAXPROCS(0), () => new());
-    b.Run(largeˢ, run(() => {
+    b.Run(largeˢ, run([GoFunc("BenchmarkGoroutineProfile.func6")] () => {
         var (_, ok) = GoroutineProfile(Ꮡp.ValueSlot);
         return ok;
     }));
@@ -572,7 +542,7 @@ public static partial void BenchmarkGoroutineProfile(ж<testing.B> b) {
     Ꮡdone.Wait();
 
     // Count goroutines with a large (but unused) allgs list
-    b.Run(sparseNilˢ, run(() => {
+    b.Run(sparseNilˢ, run([GoFunc("BenchmarkGoroutineProfile.func7")] () => {
         GoroutineProfile(default);
         return true;
     }));
@@ -580,7 +550,7 @@ public static partial void BenchmarkGoroutineProfile(ж<testing.B> b) {
     // Measure the cost of a large (but unused) allgs list
     n = NumGoroutine();
     p = new slice<Δruntime.StackRecord>(2 * n + 2 * GOMAXPROCS(0), () => new());
-    b.Run(sparseˢ, run(() => {
+    b.Run(sparseˢ, run([GoFunc("BenchmarkGoroutineProfile.func8")] () => {
         var (_, ok) = GoroutineProfile(Ꮡp.ValueSlot);
         return ok;
     }));
@@ -595,7 +565,7 @@ public static partial void TestVersion(ж<testing.T> t) {
 }
 
 public static void BenchmarkProcYield(ж<testing.B> b) {
-    Action<ж<testing.B>> benchN(uint32 n) => (ж<testing.B> bΔ1) => {
+    [GoFunc("BenchmarkProcYield.func1")] Action<ж<testing.B>> benchN(uint32 n) => [GoFunc("BenchmarkProcYield.func1.1")] (ж<testing.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 runtime_internal_test_package.ProcYield(n);
             }
@@ -645,22 +615,17 @@ public static partial void BenchmarkMutexContention(ж<testing.B> b) {
     ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
     foreach (var _ᴛ1 in range(procs)) {
         Ꮡwg.Add(1);
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                for (;;) {
-                    runtime_internal_test_package.Lock(Ꮡstate.of(BenchmarkMutexContention_state.Ꮡlock));
-                    var ours = Ꮡstate.of(BenchmarkMutexContention_state.Ꮡcount).Add(1);
-                    runtime_internal_test_package.Unlock(Ꮡstate.of(BenchmarkMutexContention_state.Ꮡlock));
-                    if (ours >= (int64)b.Value.N) {
-                        return;
-                    }
+        goǃ([GoFunc("BenchmarkMutexContention.func1")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (;;) {
+                runtime_internal_test_package.Lock(Ꮡstate.of(BenchmarkMutexContention_state.Ꮡlock));
+                var ours = Ꮡstate.of(BenchmarkMutexContention_state.Ꮡcount).Add(1);
+                runtime_internal_test_package.Unlock(Ꮡstate.of(BenchmarkMutexContention_state.Ꮡlock));
+                if (ours >= (int64)b.Value.N) {
+                    return;
                 }
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
     Ꮡwg.Wait();
 }
@@ -708,7 +673,7 @@ public static partial void BenchmarkMutexCapture(ж<testing.B> Ꮡb) {
     foreach (var _ᴛ1 in range(procs)) {
         Ꮡwg.Add(1);
         var histogramsʗ1 = histograms;
-        goǃ(() => {
+        goǃ([GoFunc("BenchmarkMutexCapture.func1")] () => {
             int64 prev = default;
             int64 streak = default;
             ref var histogramΔ1 = ref heap(new array<array<nint>>(2, () => new(65)), out var ᏑhistogramΔ1);
@@ -751,7 +716,7 @@ public static partial void BenchmarkMutexCapture(ж<testing.B> Ꮡb) {
         }
     }
 
-    nint percentile([GoArrayDims(65)] array<nint> h, float64 p) {
+    [GoFunc("BenchmarkMutexCapture.func2")] nint percentile([GoArrayDims(65)] array<nint> h, float64 p) {
         h = h.Clone();
         nint sum = 0;
         foreach (var (i, v) in range(h.ΔRangeSnapshot())) {
@@ -777,10 +742,14 @@ public static partial void BenchmarkMutexCapture(ж<testing.B> Ꮡb) {
     }
 
     var perOp = (float64)b.Elapsed().Nanoseconds() / (float64)b.N;
-    b.ReportMetric(perOp * (float64)percentile(histogram[0], 1.0D), nsStreakP100ˢ);
-    b.ReportMetric(perOp * (float64)percentile(histogram[0], 0.9D), nsStreakP90ˢ);
-    b.ReportMetric(perOp * (float64)percentile(histogram[1], 1.0D), nsStarveP100ˢ);
-    b.ReportMetric(perOp * (float64)percentile(histogram[1], 0.9D), nsStarveP90ˢ);
+    var evalᴛ1 = percentile(histogram[0], 1.0D);
+    b.ReportMetric(perOp * (float64)evalᴛ1, nsStreakP100ˢ);
+    var evalᴛ2 = percentile(histogram[0], 0.9D);
+    b.ReportMetric(perOp * (float64)evalᴛ2, nsStreakP90ˢ);
+    var evalᴛ3 = percentile(histogram[1], 1.0D);
+    b.ReportMetric(perOp * (float64)evalᴛ3, nsStarveP100ˢ);
+    var evalᴛ4 = percentile(histogram[1], 0.9D);
+    b.ReportMetric(perOp * (float64)evalᴛ4, nsStarveP90ˢ);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -800,7 +769,7 @@ internal partial struct BenchmarkMutexHandoff_state /*dyn*/ {
 }
 
 public static void BenchmarkMutexHandoff(ж<testing.B> b) {
-    Action<ж<testing.B>> testcase(Action<ж<Mutex>> delay) => [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.B> bΔ1) => {
+    [GoFunc("BenchmarkMutexHandoff.func1")] Action<ж<testing.B>> testcase(Action<ж<Mutex>> delay) => [MethodImpl(MethodImplOptions.NoInlining), GoFunc("BenchmarkMutexHandoff.func1.1")] (ж<testing.B> bΔ1) => {
             nint workers = 2; if (GOMAXPROCS(0) < workers) {
                 bΔ1.Skipf("requires GOMAXPROCS >= %d", workers);
             }
@@ -835,64 +804,55 @@ public static void BenchmarkMutexHandoff(ж<testing.B> b) {
             //  - wait a bit more so the worker can commit to its sleep
             //  - release the mutex and wait for it to be our turn (0 mod 4) again
             Ꮡwg.Add(1);
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    int64 t = default;
-                    foreach (var _ᴛ1 in range((~bΔ1).N)) {
-                        runtime_internal_test_package.Lock(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
-                        Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Add(2);
-                        delay(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
-                        t -= runtime_internal_test_package.Nanotime(); // start the timer
-                        runtime_internal_test_package.Unlock(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
-                        while ((Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Load() & 0x2) != 0) {
-                        }
+            goǃ([GoFunc("BenchmarkMutexHandoff.func1.1.1")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                int64 t = default;
+                foreach (var _ᴛ1 in range((~bΔ1).N)) {
+                    runtime_internal_test_package.Lock(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
+                    Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Add(2);
+                    delay(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
+                    t -= runtime_internal_test_package.Nanotime(); // start the timer
+                    runtime_internal_test_package.Unlock(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
+                    while ((Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Load() & 0x2) != 0) {
                     }
-                    Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Add(1);
-                    Ꮡdelta.Add(t);
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+                Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Add(1);
+                Ꮡdelta.Add(t);
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
             // worker:
             //  - wait until its our turn (2 mod 4)
             //  - acquire and release the mutex
             //  - switch the turn counter back to the coordinator (0 mod 4)
             Ꮡwg.Add(1);
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    int64 t = default;
-                    for (;;) {
-                        switch ((Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Load() & 0x3)) {
-                        case 0: {
-                            break;
-                        }
-                        case 1 or 3: {
-                            Ꮡdelta.Add(t);
-                            return;
-                        }
-                        case 2: {
-                            runtime_internal_test_package.Lock(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
-                            t += runtime_internal_test_package.Nanotime(); // stop the timer
-                            runtime_internal_test_package.Unlock(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
-                            Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Add(2);
-                            break;
-                        }}
+            goǃ([GoFunc("BenchmarkMutexHandoff.func1.1.2")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
+                int64 t = default;
+                for (;;) {
+                    switch ((Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Load() & 0x3)) {
+                    case 0: {
+                        break;
                     }
+                    case 1 or 3: {
+                        Ꮡdelta.Add(t);
+                        return;
+                    }
+                    case 2: {
+                        runtime_internal_test_package.Lock(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
+                        t += runtime_internal_test_package.Nanotime(); // stop the timer
+                        runtime_internal_test_package.Unlock(Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡlock));
+                        Ꮡstate.of(BenchmarkMutexHandoff_state.Ꮡturn).Add(2);
+                        break;
+                    }}
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
             Ꮡwg.Wait();
-            bΔ1.ReportMetric((float64)Ꮡdelta.Load() / (float64)(~bΔ1).N, nsOpˢ);
+            var evalᴛ1 = Ꮡdelta.Load();
+            bΔ1.ReportMetric((float64)evalᴛ1 / (float64)(~bΔ1).N, nsOpˢ);
         };
 
-    b.Run(soloˢ, (ж<testing.B> bΔ2) => {
+    b.Run(soloˢ, [GoFunc("BenchmarkMutexHandoff.func2")] (ж<testing.B> bΔ2) => {
         ref var @lock = ref heap(new Mutex(), out var Ꮡlock);
         foreach (var _ᴛ2 in range((~bΔ2).N)) {
             runtime_internal_test_package.Lock(Ꮡlock);
@@ -900,9 +860,9 @@ public static void BenchmarkMutexHandoff(ж<testing.B> b) {
         }
     });
 
-    b.Run(fastPingPongˢ, testcase((ж<Mutex> l) => {
+    b.Run(fastPingPongˢ, testcase([GoFunc("BenchmarkMutexHandoff.func3")] (ж<Mutex> l) => {
     }));
-    b.Run(slowPingPongˢ, testcase((ж<Mutex> l) => {
+    b.Run(slowPingPongˢ, testcase([GoFunc("BenchmarkMutexHandoff.func4")] (ж<Mutex> l) => {
         // Wait for the worker to stop spinning and prepare to sleep
         while (!runtime_internal_test_package.MutexContended(l)) {
         }

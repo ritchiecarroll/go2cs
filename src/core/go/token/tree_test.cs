@@ -75,7 +75,7 @@ public static void TestTree(ж<testing.T> t) {
     }
 
     // Check that the sequence is the same.
-    files = slices.DeleteFunc(files, (ж<global::go.go.token_package.File> f) => f == nil);
+    files = slices.DeleteFunc(files, [GoFunc("TestTree.func1")] (ж<global::go.go.token_package.File> f) => f == nil);
     if (!slices.Equal<slice<ж<global::go.go.token_package.File>>, ж<global::go.go.token_package.File>>(slices.Collect(Ꮡtr.all()), files)) {
         t.Fatalf("incorrect tree.all sequence");
     }
@@ -85,7 +85,7 @@ public static void Shuffle<T>(ж<rand.Rand> Ꮡrng, slice<ж<T>> Δslice) {
     ref var rng = ref Ꮡrng.DerefOrNull();
 
     var sliceʗ1 = Δslice;
-    rng.Shuffle(len(Δslice), (nint i, nint j) => {
+    rng.Shuffle(len(Δslice), [GoFunc("Shuffle[...].func1")] (nint i, nint j) => {
         (sliceʗ1[i], sliceʗ1[j]) = (sliceʗ1[j], sliceʗ1[i]);
     });
 }

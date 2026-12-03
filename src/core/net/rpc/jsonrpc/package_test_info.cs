@@ -7,10 +7,14 @@
 global using static global::go.net.rpc.jsonrpc_package;
 
 // <ImportedTypeAliases>
+using net = go.net_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.net.rpc.jsonrpc_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b696f2e5265616465723b20696f2e5772697465723b20696f2e436c6f7365727d", "TestServerErrorHasNullResult_conn")]
@@ -55,10 +59,13 @@ using static global::go.net.rpc.jsonrpc_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/rpc/jsonrpc/all_test.go", "all_test.cs", "ACdGsoKmsoLmsoKUgqaCAAkKooKmooKmooLGgoKmooKSgpSCgoKUgrSkooKSgpSCgoKUgrSkooKSgqaCgoKCgpSClIKUgsYADATGgpSCtoKCgoKUgqaCgoKClIK4goKCgpSCgpSCpoKClIK4goKUgoKCtAAKBKKClIK2goKCgpSCuIKCgpSAgsiCgoKUgILEpIKCktaigpKUgqSCgoKCtAAUBIKCAAQSgoKUgoLKgpSClIL4goKSqJKClAAPFIKmgsaCgoKClKaCpoLmgqaCpoI=", "", "", "377=NewReader/1/1/5,NopCloser/1/1/7", "115:21,137:21,159:21,206:21,283:21,327:15,339:19,340:19,344:21,411:21")]
+[assembly: GoPositionMap("net/rpc/jsonrpc/all_test.go", "all_test.cs", "ACRGsoKmsoLmsoKUgqaC2qKCpqKCpqKCpoKCpoKCkoKUgoKClIKUlIKCkoKUgoKClIKUlIKCkoKmgoKCgoKUgpSClIKmAAsEpoKUgraCgoKClIKmgoKCgpSCuIKCgoKUgoKUgqaCgpSCuIKClIKCgpQACQSCgpSCtoKCgoKUgriCgoKUgILIgoKClICCpJSCgpLWgoKSlIKkgoKCgpQAEwSCggAEEoKClIKCyoKUgpSC+IKCoqiSgpQADRSCpoKmgoKCgpSmgqaC5oKmgqaC", "", "", "338=NewReader/1/1/5,NopCloser/1/1/7", "104:17,121:17,138:17,180:17,252:17,293:15,303:15,304:15,308:17,373:21")]
 // </GoSourcePositionMaps>
 
 namespace go.net.rpc;
+
+using static global::go.net.rpc.jsonrpc_internal_test_package;
+using net = global::go.net_package;
 
 [GoPackage("jsonrpc")]
 public static partial class jsonrpc_internal_test_package
@@ -105,8 +112,38 @@ public static partial class jsonrpc_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(jsonrpc_internal_test_package.Arith)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class jsonrpc_internal_testᴛArith;
-[GoMethodHost(typeof(jsonrpc_internal_test_package.BuiltinTypes)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class jsonrpc_internal_testᴛBuiltinTypes;
-[GoMethodHost(typeof(jsonrpc_internal_test_package.pipe)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class jsonrpc_internal_testᴛpipe;
-[GoMethodHost(typeof(jsonrpc_internal_test_package.pipeAddr)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class jsonrpc_internal_testᴛpipeAddr;
+[GoMethodHost(typeof(jsonrpc_internal_test_package.Arith)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonrpc_internal_testᴛArith;
+[GoMethodHost(typeof(jsonrpc_internal_test_package.BuiltinTypes)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonrpc_internal_testᴛBuiltinTypes;
+[GoMethodHost(typeof(jsonrpc_internal_test_package.pipe)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonrpc_internal_testᴛpipe;
+[GoMethodHost(typeof(jsonrpc_internal_test_package.pipeAddr)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class jsonrpc_internal_testᴛpipeAddr;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class jsonrpc_internal_testᴛArith {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Add(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) => jsonrpc_internal_test_package.Add⁔(ref t, Ꮡargs, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Mul(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) => jsonrpc_internal_test_package.Mul⁔(ref t, Ꮡargs, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Div(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) => jsonrpc_internal_test_package.Div⁔(ref t, Ꮡargs, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Error(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) => jsonrpc_internal_test_package.Error⁔(ref t, Ꮡargs, Ꮡreply);
+}
+partial class jsonrpc_internal_testᴛBuiltinTypes {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Map(this BuiltinTypes _, nint i, ж<map<nint, nint>> Ꮡreply) => jsonrpc_internal_test_package.Map⁔(_, i, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Slice(this BuiltinTypes _, nint i, ж<slice<nint>> Ꮡreply) => jsonrpc_internal_test_package.Slice⁔(_, i, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Array(this BuiltinTypes _, nint i, /*[1]*/ ж<array<nint>> Ꮡreply) => jsonrpc_internal_test_package.Array⁔(_, i, Ꮡreply);
+}
+partial class jsonrpc_internal_testᴛpipe {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref pipe p) => jsonrpc_internal_test_package.Close⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr LocalAddr(this ref pipe p) => jsonrpc_internal_test_package.LocalAddr⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static net.Addr RemoteAddr(this ref pipe p) => jsonrpc_internal_test_package.RemoteAddr⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetTimeout(this ref pipe p, int64 nsec) => jsonrpc_internal_test_package.SetTimeout⁔(ref p, nsec);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetReadTimeout(this ref pipe p, int64 nsec) => jsonrpc_internal_test_package.SetReadTimeout⁔(ref p, nsec);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error SetWriteTimeout(this ref pipe p, int64 nsec) => jsonrpc_internal_test_package.SetWriteTimeout⁔(ref p, nsec);
+}
+partial class jsonrpc_internal_testᴛpipeAddr {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Network(this pipeAddr _) => jsonrpc_internal_test_package.Network⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string String(this pipeAddr _) => jsonrpc_internal_test_package.String⁔(_);
+}
+// </MethodForwarders>

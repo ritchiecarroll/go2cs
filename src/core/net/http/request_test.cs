@@ -30,7 +30,6 @@ using global::go.mime;
 using global::go.net;
 using global::go.net.http;
 using static global::go.net.http_internal_test_package;
-using static http_test_package;
 
 partial class http_test_package {
 
@@ -160,11 +159,13 @@ public static void TestParseFormUnknownContentType(ж<testing.T> t) {
 
             var testʗ1 = test;
         t.Run(test.name,
-            (ж<testing.T> tΔ1) => {
+            [GoFunc("TestParseFormUnknownContentType.func1")] (ж<testing.T> tΔ1) => {
+                var evalᴛ1 = strings.NewReader(bodyˢ);
+                var evalᴛ2 = io.NopCloser(new http_test_package.strings_ReaderжReader(evalᴛ1));
                 var req = Ꮡ(new Request(
                     Method: "POST",
                     Header: testʗ1.contentType,
-                    Body: io.NopCloser(new http_test_package.strings_ReaderжReader(strings.NewReader(bodyˢ)))
+                    Body: evalᴛ2
                 ));
                 var err = req.ParseForm();
                 switch (ᐧ) {
@@ -367,7 +368,7 @@ private static readonly @string myfileTxtˢᵇ = "myfile.txt"u8;
 
 internal static void testMaxInt64ForMultipartFormMaxMemoryOverflow(ж<testing.T> t, testMode mode) {
     nint payloadSize = 1 << 10;
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter rw, ж<Δhttp.Request> reqΔ1) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testMaxInt64ForMultipartFormMaxMemoryOverflow.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> reqΔ1) => {
         // The combination of:
         //      MaxInt64 + payloadSize + (internal spare of 10MiB)
         // triggers the overflow. See issue https://golang.org/issue/40430/
@@ -392,7 +393,8 @@ internal static void testMaxInt64ForMultipartFormMaxMemoryOverflow(ж<testing.T>
     if (err != nil) {
         t.Fatal(err);
     }
-    req.Header.Set(contentTypeˢ, mw.FormDataContentType());
+    var evalᴛ1 = mw.FormDataContentType();
+    req.Header.Set(contentTypeˢ, evalᴛ1);
     (var res, err) = cst.Client().Do(req);
     if (err != nil) {
         t.Fatal(err);
@@ -410,7 +412,7 @@ internal static ref readonly @string fooˢ6 => ref fooˢ6ᵇ;
 private static readonly @string fooˢ6ᵇ = "/foo/$"u8;
 
 internal static void testRequestRedirect(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testRequestRedirect.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> rΔ1) => {
         var exprᴛ1 = rΔ1.URL.Path;
         switch (ᐧ) {
         case {} when exprᴛ1 == "/"u8: {
@@ -463,70 +465,55 @@ public static void TestSetBasicAuth(ж<testing.T> t) {
 internal static readonly object parseMultipartFormFirstˢ = (@string)"ParseMultipartForm first call:"u8;
 internal static readonly object parseMultipartFormSecondˢ = (@string)"ParseMultipartForm second call:"u8;
 
-public static void TestMultipartRequest(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that we can read the values and files of a
-        // multipart request with FormValue and FormFile,
-        // and that ParseMultipartForm can be called multiple times.
-        var req = newTestMultipartRequest(t);
-        {
-            var err = req.ParseMultipartForm(25); if (err != nil) {
-                t.Fatal(parseMultipartFormFirstˢ, err);
-            }
+public static void TestMultipartRequest(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Test that we can read the values and files of a
+    // multipart request with FormValue and FormFile,
+    // and that ParseMultipartForm can be called multiple times.
+    var req = newTestMultipartRequest(t);
+    {
+        var err = req.ParseMultipartForm(25); if (err != nil) {
+            t.Fatal(parseMultipartFormFirstˢ, err);
         }
-        var reqʗ1 = req;
-        defer(ᴛ0 => ᴛ0.RemoveAll(), reqʗ1.MultipartForm, ref ᒐ);
-        validateTestMultipartContents(t, req, false);
-        {
-            var err = req.ParseMultipartForm(25); if (err != nil) {
-                t.Fatal(parseMultipartFormSecondˢ, err);
-            }
-        }
-        validateTestMultipartContents(t, req, false);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var reqʗ1 = req;
+    defer(ᴛ0 => ᴛ0.RemoveAll(), reqʗ1.MultipartForm, ref ᒐ);
+    validateTestMultipartContents(t, req, false);
+    {
+        var err = req.ParseMultipartForm(25); if (err != nil) {
+            t.Fatal(parseMultipartFormSecondˢ, err);
+        }
+    }
+    validateTestMultipartContents(t, req, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object parseMultipartFormˢ = (@string)"ParseMultipartForm expected error due to invalid semicolon, got nil"u8;
 
 // Issue #25192: Test that ParseMultipartForm fails but still parses the
 // multi-part form when a URL containing a semicolon is provided.
-public static void TestParseMultipartFormSemicolonSeparator(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var req = newTestMultipartRequest(t);
-        req.URL = Ꮡ(new url.URL(RawQuery: "q=foo;q=bar"));
-        var err = req.ParseMultipartForm(25); if (err == nil) {
-            t.Fatal(parseMultipartFormˢ);
-        }
-        var reqʗ1 = req;
-        defer(ᴛ0 => ᴛ0.RemoveAll(), reqʗ1.MultipartForm, ref ᒐ);
-        validateTestMultipartContents(t, req, false);
+public static void TestParseMultipartFormSemicolonSeparator(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var req = newTestMultipartRequest(t);
+    req.URL = Ꮡ(new url.URL(RawQuery: "q=foo;q=bar"));
+    var err = req.ParseMultipartForm(25); if (err == nil) {
+        t.Fatal(parseMultipartFormˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var reqʗ1 = req;
+    defer(ᴛ0 => ᴛ0.RemoveAll(), reqʗ1.MultipartForm, ref ᒐ);
+    validateTestMultipartContents(t, req, false);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static void TestMultipartRequestAuto(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Test that FormValue and FormFile automatically invoke
-        // ParseMultipartForm and return the right values.
-        var req = newTestMultipartRequest(t);
-        var reqʗ1 = req;
-        defer(() => {
-            if (reqʗ1.MultipartForm != nil) {
-                reqʗ1.MultipartForm.RemoveAll();
-            }
-        }, ref ᒐ);
-        validateTestMultipartContents(t, req, true);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestMultipartRequestAuto(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Test that FormValue and FormFile automatically invoke
+    // ParseMultipartForm and return the right values.
+    var req = newTestMultipartRequest(t);
+    var reqʗ1 = req;
+    defer([GoFunc("TestMultipartRequestAuto.func1")] () => {
+        if (reqʗ1.MultipartForm != nil) {
+            reqʗ1.MultipartForm.RemoveAll();
+        }
+    }, ref ᒐ);
+    validateTestMultipartContents(t, req, true);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestMissingFileMultipartRequest(ж<testing.T> t) {
     // Test that FormFile returns an error if
@@ -595,26 +582,21 @@ internal static readonly object expectedAnErrorFromˢ2 = (@string)"expected an e
 
 // Test that MultipartReader errors if called
 // after ParseMultipartForm on the same request.
-public static void TestMultipartReaderOrder(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var req = newTestMultipartRequest(t);
-        {
-            var err = req.ParseMultipartForm(25); if (err != nil) {
-                t.Fatalf("ParseMultipartForm: %v", err);
-            }
-        }
-        var reqʗ1 = req;
-        defer(ᴛ0 => ᴛ0.RemoveAll(), reqʗ1.MultipartForm, ref ᒐ);
-        {
-            var (_, err) = req.MultipartReader(); if (err == nil) {
-                t.Fatal(expectedAnErrorFromˢ2);
-            }
+public static void TestMultipartReaderOrder(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var req = newTestMultipartRequest(t);
+    {
+        var err = req.ParseMultipartForm(25); if (err != nil) {
+            t.Fatalf("ParseMultipartForm: %v", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var reqʗ1 = req;
+    defer(ᴛ0 => ᴛ0.RemoveAll(), reqʗ1.MultipartForm, ref ᒐ);
+    {
+        var (_, err) = req.MultipartReader(); if (err == nil) {
+            t.Fatal(expectedAnErrorFromˢ2);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object expectedAnErrorFromˢ3 = (@string)"expected an error from FormFile after call to MultipartReader"u8;
@@ -774,34 +756,47 @@ private static readonly @string xyzˢᵇ = "xyz"u8;
 internal static ref readonly @string httpLocalhostˢ => ref httpLocalhostˢᵇ;
 private static readonly @string httpLocalhostˢᵇ = "http://localhost/"u8;
 
+// Not detected. During Go 1.8 we tried to make these set to -1, but
+// due to Issue 18117, we keep these returning 0, even though they're
+// unknown.
+internal partial struct TestNewRequestContentLength_type /*dyn*/ {
+    /*embed*/ public io_package.Reader Reader;
+}
+
 internal partial struct TestNewRequestContentLength_tests /*dyn*/ {
     internal io.Reader r;
     internal int64 want;
 }
 
-internal partial struct TestNewRequestContentLength_type /*dyn*/ {
-    /*embed*/ public io_package.Reader Reader;
-}
-
 public static void TestNewRequestContentLength(ж<testing.T> t) {
-    io.Reader readByte(io.Reader r) {
+    [GoFunc("TestNewRequestContentLength.func1")] io.Reader readByte(io.Reader r) {
         array<byte> b = new(1);
         r.Read(b[..]);
         return r;
     }
+    var evalᴛ1 = slice<byte>("123"u8);
+    var evalᴛ2 = bytes.NewReader(evalᴛ1);
+    var evalᴛ3 = slice<byte>("1234"u8);
+    var evalᴛ4 = bytes.NewBuffer(evalᴛ3);
+    var evalᴛ5 = strings.NewReader("12345");
+    var evalᴛ6 = strings.NewReader(""u8);
+    var evalᴛ7 = strings.NewReader(xyzˢ);
+    var evalᴛ8 = new TestNewRequestContentLength_type(new http_test_package.strings_ReaderжReader(evalᴛ7));
+    var evalᴛ9 = strings.NewReader("x");
+    var evalᴛ10 = io.NewSectionReader(new http_test_package.strings_ReaderжReaderAt(evalᴛ9), 0, 6);
+    var evalᴛ11 = strings.NewReader("xy");
+    var evalᴛ12 = io.NewSectionReader(new http_test_package.strings_ReaderжReaderAt(evalᴛ11), 0, 6);
+    var evalᴛ13 = readByte(new io.SectionReaderжReader(evalᴛ12));
     var tests = slice<TestNewRequestContentLength_tests>([
-        new(new http_test_package.bytes_ReaderжReader(bytes.NewReader(slice<byte>("123"u8))), 3),
-        new(new http_test_package.bytes_BufferжReader(bytes.NewBuffer(slice<byte>("1234"u8))), 4),
-        new(new http_test_package.strings_ReaderжReader(strings.NewReader("12345")), 5),
-        new(new http_test_package.strings_ReaderжReader(strings.NewReader(""u8)), 0),
+        new(new http_test_package.bytes_ReaderжReader(evalᴛ2), 3),
+        new(new http_test_package.bytes_BufferжReader(evalᴛ4), 4),
+        new(new http_test_package.strings_ReaderжReader(evalᴛ5), 5),
+        new(new http_test_package.strings_ReaderжReader(evalᴛ6), 0),
         new(new http_test_package.http_noBodyᴠReader(NoBody), 0),
 
-        // Not detected. During Go 1.8 we tried to make these set to -1, but
-        // due to Issue 18117, we keep these returning 0, even though they're
-        // unknown.
-        new(new TestNewRequestContentLength_type(new http_test_package.strings_ReaderжReader(strings.NewReader(xyzˢ))), 0),
-        new(new io.SectionReaderжReader(io.NewSectionReader(new http_test_package.strings_ReaderжReaderAt(strings.NewReader("x")), 0, 6)), 0),
-        new(readByte(new io.SectionReaderжReader(io.NewSectionReader(new http_test_package.strings_ReaderжReaderAt(strings.NewReader("xy")), 0, 6))), 0)
+        new(evalᴛ8, 0),
+        new(new io.SectionReaderжReader(evalᴛ10), 0),
+        new(evalᴛ13, 0)
     ]);
     foreach (var (i, tt) in range(tests)) {
         var (req, err) = NewRequest(postˢ, httpLocalhostˢ, tt.r);
@@ -933,19 +928,15 @@ partial struct logWrites {
     internal ж<slice<@string>> dst;
 }
 
-} partial class http_testᴛlogWrites {
-
-internal static partial error WriteByte(this logWrites l, byte c) {
+internal static partial error WriteByte⁔(/*this*/ logWrites l, byte c) {
     l.t.Fatalf("unexpected WriteByte call");
     return default;
 }
 
-internal static (nint n, error err) Write(this logWrites l, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ logWrites l, slice<byte> p) {
     l.dst.ValueSlot = append(l.dst.ValueSlot, (@string)p);
     return (len(p), default);
 }
-
-} partial class http_test_package {
 
 public static void TestRequestWriteBufferedWriter(ж<testing.T> t) {
     ref var got = ref heap<slice<@string>>(slice<@string>([]), out var Ꮡgot);
@@ -1068,12 +1059,8 @@ partial struct responseWriterJustWriter {
     /*embed*/ public io_package.Writer Writer;
 }
 
-} partial class http_testᴛresponseWriterJustWriter {
-
-internal static Δhttp.Header Header(this responseWriterJustWriter _) { throw panic("should not be called"); }
-internal static void WriteHeader(this responseWriterJustWriter _Δp0, nint _Δp1) { throw panic("should not be called"); }
-
-} partial class http_test_package {
+internal static Δhttp.Header Header⁔(/*this*/ responseWriterJustWriter _) { throw panic("should not be called"); }
+internal static void WriteHeader⁔(/*this*/ responseWriterJustWriter _Δp0, nint _Δp1) { throw panic("should not be called"); }
 
 // delayedEOFReader never returns (n > 0, io.EOF), instead putting
 // off the io.EOF until a subsequent Read call.
@@ -1081,9 +1068,7 @@ partial struct delayedEOFReader {
     internal io.Reader r;
 }
 
-} partial class http_testᴛdelayedEOFReader {
-
-internal static (nint n, error err) Read(this delayedEOFReader dr, slice<byte> p) {
+internal static (nint n, error err) Read⁔(/*this*/ delayedEOFReader dr, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -1093,8 +1078,6 @@ internal static (nint n, error err) Read(this delayedEOFReader dr, slice<byte> p
     }
     return (n, err);
 }
-
-} partial class http_test_package {
 
 public static void TestIssue10884_MaxBytesEOF(ж<testing.T> t) {
     var dst = io.Discard;
@@ -1115,7 +1098,7 @@ internal partial struct TestMaxBytesReaderStickyError_tests /*dyn*/ {
 // Issue 14981: MaxBytesReader's return error wasn't sticky. It
 // doesn't technically need to be, but people expected it to be.
 public static void TestMaxBytesReaderStickyError(ж<testing.T> t) {
-    error isSticky(io.Reader r) {
+    [GoFunc("TestMaxBytesReaderStickyError.func1")] error isSticky(io.Reader r) {
         ref var log = ref heap(new bytes.Buffer(), out var Ꮡlog);
         var buf = new slice<byte>(1000);
         error firstErr = default;
@@ -1132,7 +1115,8 @@ public static void TestMaxBytesReaderStickyError(ж<testing.T> t) {
             if (!reflect.DeepEqual(err, firstErr)) {
                 return fmt.Errorf("non-sticky error. got log:\n%s"u8, log.Bytes());
             }
-            t.Logf("Got log: %s", log.Bytes());
+            var evalᴛ1 = log.Bytes();
+            t.Logf("Got log: %s", evalᴛ1);
             return default;
         }
     }
@@ -1344,7 +1328,7 @@ public static void TestRequestClonePathValue(ж<testing.T> t) {
 // Issue 34878: verify we don't panic when including basic auth (Go 1.13 regression)
 public static void TestNoPanicOnRoundTripWithBasicAuth(ж<testing.T> t) { run<TжTBRun>(t, (Δp0, Δp1) => testNoPanicWithBasicAuth(Δp0, Δp1)); }
 internal static void testNoPanicWithBasicAuth(ж<testing.T> t, testMode mode) {
-    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testNoPanicWithBasicAuth.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
     })));
 
     var (u, err) = url.Parse(cst.ts.URL);
@@ -1456,52 +1440,47 @@ private static readonly @string filebˢᵇ = "fileb"u8;
 internal static ref readonly @string filebTxtˢ => ref filebTxtˢᵇ;
 private static readonly @string filebTxtˢᵇ = "fileb.txt"u8;
 
-internal static void validateTestMultipartContents(ж<testing.T> t, ж<Δhttp.Request> req, bool allMem) {
-    GoFrame ᒐ = default;
-    try {
-        {
-            @string g = req.FormValue(textaˢ);
-            @string e = textaValue; if (g != e) {
-                t.Errorf("texta value = %q, want %q", g, e);
-            }
+internal static void validateTestMultipartContents(ж<testing.T> t, ж<Δhttp.Request> req, bool allMem) { GoFrame ᒐ = default; try {
+    {
+        @string g = req.FormValue(textaˢ);
+        @string e = textaValue; if (g != e) {
+            t.Errorf("texta value = %q, want %q", g, e);
         }
-        {
-            @string g = req.FormValue(textbˢ);
-            @string e = textbValue; if (g != e) {
-                t.Errorf("textb value = %q, want %q", g, e);
-            }
-        }
-        {
-            @string g = req.FormValue(missingˢ); if (g != ""u8) {
-                t.Errorf("missing value = %q, want empty string", g);
-            }
-        }
-
-        void assertMem(@string n, multipart.File fd) {
-            var (_, ok) = fd._<ж<os.File>>(ᐧ); if (ok) {
-                t.Error(n, isOsFileShouldNotBeˢ);
-            }
-        }
-        var fda = testMultipartFile(t, req, fileaˢ, fileaTxtˢ, fileaContents);
-        var fdaʗ1 = fda;
-        defer(() => fdaʗ1.Close(), ref ᒐ);
-        assertMem(fileaˢ, fda);
-        var fdb = testMultipartFile(t, req, filebˢ, filebTxtˢ, filebContents);
-        var fdbʗ1 = fdb;
-        defer(() => fdbʗ1.Close(), ref ᒐ);
-        if (allMem) {
-            assertMem(filebˢ, fdb);
-        } else {
-            var (_, ok) = fdb._<ж<os.File>>(ᐧ); if (!ok) {
-                t.Errorf("fileb has unexpected underlying type %T", fdb);
-            }
-        }
-
-        testMissingFile(t, req);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        @string g = req.FormValue(textbˢ);
+        @string e = textbValue; if (g != e) {
+            t.Errorf("textb value = %q, want %q", g, e);
+        }
+    }
+    {
+        @string g = req.FormValue(missingˢ); if (g != ""u8) {
+            t.Errorf("missing value = %q, want empty string", g);
+        }
+    }
+
+    [GoFunc("validateTestMultipartContents.func1")] void assertMem(@string n, multipart.File fd) {
+        var (_, ok) = fd._<ж<os.File>>(ᐧ); if (ok) {
+            t.Error(n, isOsFileShouldNotBeˢ);
+        }
+    }
+    var fda = testMultipartFile(t, req, fileaˢ, fileaTxtˢ, fileaContents);
+    var fdaʗ1 = fda;
+    defer(() => fdaʗ1.Close(), ref ᒐ);
+    assertMem(fileaˢ, fda);
+    var fdb = testMultipartFile(t, req, filebˢ, filebTxtˢ, filebContents);
+    var fdbʗ1 = fdb;
+    defer(() => fdbʗ1.Close(), ref ᒐ);
+    if (allMem) {
+        assertMem(filebˢ, fdb);
+    } else {
+        var (_, ok) = fdb._<ж<os.File>>(ᐧ); if (!ok) {
+            t.Errorf("fileb has unexpected underlying type %T", fdb);
+        }
+    }
+
+    testMissingFile(t, req);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object copyingContentsˢ = (@string)"copying contents:"u8;
@@ -1622,7 +1601,7 @@ public static void TestRequestCookiesByName(ж<testing.T> t) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.filter, (ж<testing.T> tΔ1) => {
+        t.Run(tt.filter, [GoFunc("TestRequestCookiesByName.func1")] (ж<testing.T> tΔ1) => {
             var (req, err) = NewRequest(getˢ2, httpExampleComˢ2, default);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -1634,7 +1613,7 @@ public static void TestRequestCookiesByName(ж<testing.T> t) {
             var got = req.CookiesNamed(ttʗ1.filter);
 
             if (!reflect.DeepEqual(got, ttʗ1.want)) {
-                @string asStr(any v) {
+                [GoFunc("TestRequestCookiesByName.func1.1")] @string asStr(any v) {
                     var (blob, _) = json.MarshalIndent(v, ""u8, "  ");
                     return (@string)blob;
                 }
@@ -1682,15 +1661,11 @@ partial struct infiniteReader {
     internal nint offset;
 }
 
-} partial class http_testᴛinfiniteReader {
-
-internal static (nint, error) Read(this ref infiniteReader r, slice<byte> b) {
+internal static (nint, error) Read⁔(/*this*/ ref infiniteReader r, slice<byte> b) {
     nint n = copy(b, r.buf.slice(r.offset));
     r.offset = (r.offset + n) % len(r.buf);
     return (n, default);
 }
-
-} partial class http_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string getHttp11HostLocalhostˢ => ref getHttp11HostLocalhostˢᵇ;
@@ -1788,53 +1763,43 @@ public static void BenchmarkFileAndServer_64MB(ж<testing.B> b) {
 internal static ref readonly @string goBenchHttpFileAndServerˢ => ref goBenchHttpFileAndServerˢᵇ;
 private static readonly @string goBenchHttpFileAndServerˢᵇ = "go-bench-http-file-and-server"u8;
 
-internal static void benchmarkFileAndServer(ж<testing.B> b, int64 n) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = os.CreateTemp(os.TempDir(), goBenchHttpFileAndServerˢ);
-        if (err != nil) {
-            b.Fatalf("Failed to create temp file: %v", err);
-        }
-
-        var fʗ1 = f;
-        defer(() => {
-            fʗ1.Close();
-            os.RemoveAll(fʗ1.Name());
-        }, ref ᒐ);
-
-        var (_, errΔ1) = io.CopyN(new os.FileжWriter(f), rand.Reader, n); if (errΔ1 != nil) {
-            b.Fatalf("Failed to copy %d bytes: %v", n, errΔ1);
-        }
-
-        var fʗ2 = f;
-        run<BжTBRun>(b, (BжTBRun bΔ1Δp, testMode mode) => {
-            var bΔ1 = (ж<testing.B>)bΔ1Δp;
-            runFileAndServerBenchmarks(bΔ1, mode, fʗ2, n);
-        }, slice<testMode>([http1Mode, https1Mode, http2Mode]));
+internal static void benchmarkFileAndServer(ж<testing.B> b, int64 n) { GoFrame ᒐ = default; try {
+    var (f, err) = os.CreateTemp(os.TempDir(), goBenchHttpFileAndServerˢ);
+    if (err != nil) {
+        b.Fatalf("Failed to create temp file: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var fʗ1 = f;
+    defer([GoFunc("benchmarkFileAndServer.func1")] () => {
+        fʗ1.Close();
+        os.RemoveAll(fʗ1.Name());
+    }, ref ᒐ);
+
+    var (_, errΔ1) = io.CopyN(new os.FileжWriter(f), rand.Reader, n); if (errΔ1 != nil) {
+        b.Fatalf("Failed to copy %d bytes: %v", n, errΔ1);
+    }
+
+    var fʗ2 = f;
+    run<BжTBRun>(b, [GoFunc("benchmarkFileAndServer.func2")] (BжTBRun bΔ1Δp, testMode mode) => {
+        var bΔ1 = (ж<testing.B>)bΔ1Δp;
+        runFileAndServerBenchmarks(bΔ1, mode, fʗ2, n);
+    }, slice<testMode>([http1Mode, https1Mode, http2Mode]));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static void runFileAndServerBenchmarks(ж<testing.B> Ꮡb, testMode mode, ж<os.File> f, int64 n) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    var handler = new Δhttp.HandlerFunc((Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => {
-        GoFrame ᒐ = default;
-        try {
-            defer(ᴛ0 => ᴛ0.Close(), req.Body, ref ᒐ);
-            var (nc, err) = io.Copy(io.Discard, req.Body);
-            if (err != nil) {
-                throw panic(err);
-            }
-
-            if (nc != n) {
-                throw panic(fmt.Errorf("Copied %d Wanted %d bytes"u8, nc, n));
-            }
+    var handler = new Δhttp.HandlerFunc([GoFunc("runFileAndServerBenchmarks.func1")] (Δhttp.ResponseWriter rw, ж<Δhttp.Request> req) => { GoFrame ᒐ = default; try {
+        defer(ᴛ0 => ᴛ0.Close(), req.Body, ref ᒐ);
+        var (nc, err) = io.Copy(io.Discard, req.Body);
+        if (err != nil) {
+            throw panic(err);
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+
+        if (nc != n) {
+            throw panic(fmt.Errorf("Copied %d Wanted %d bytes"u8, nc, n));
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
     var cst = newClientServerTest(new http_test_package.testing_BжTB(Ꮡb), mode, new http_test_package.http_HandlerFuncᴠHandler(handler)).ts;
 
@@ -1898,110 +1863,100 @@ internal partial struct TestPathValueAndPattern_type /*dyn*/ {
     internal map<@string, @string> want;
 }
 
-public static void TestPathValueAndPattern(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        foreach (var (_, vᴛ1) in range(slice<TestPathValueAndPattern_type>([
-            new(
-                "/{a}/is/{b}/{c...}",
-                "/now/is/the/time/for/all",
-                new map<@string, @string>{
-                    ["a"] = "now",
-                    ["b"] = "the",
-                    ["c"] = "time/for/all",
-                    ["d"] = ""
-                }
-            ),
-            new(
-                "/names/{name}/{other...}",
-                "/names/%2fjohn/address",
-                new map<@string, @string>{
-                    ["name"] = "/john",
-                    ["other"] = "address"
-                }
-            ),
-            new(
-                "/names/{name}/{other...}",
-                "/names/john%2Fdoe/there/is%2F/more",
-                new map<@string, @string>{
-                    ["name"] = "john/doe",
-                    ["other"] = "there/is//more"
-                }
-            ),
-            new(
-                "/names/{name}/{other...}",
-                "/names/n/*",
-                new map<@string, @string>{
-                    ["name"] = "n",
-                    ["other"] = "*"
-                }
-            )
-        ]))) {
-            ref var test = ref heap(new TestPathValueAndPattern_type(), out var Ꮡtest);
-            test = vᴛ1;
-
-            var mux = NewServeMux();
-            var testʗ1 = test;
-            mux.HandleFunc(test.pattern, (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-                foreach (var (name, want) in testʗ1.want) {
-                    @string got = r.PathValue(name);
-                    if (got != want) {
-                        t.Errorf("%q, %q: got %q, want %q", testʗ1.pattern, name, got, want);
-                    }
-                }
-                if (r.Pattern != testʗ1.pattern) {
-                    t.Errorf("pattern: got %s, want %s", r.Pattern, testʗ1.pattern);
-                }
-            });
-            var server = httptest.NewServer(new Δhttp.ServeMuxжHandler(mux));
-            var serverʗ1 = server;
-            defer(serverʗ1.Close, ref ᒐ);
-            var (res, err) = Get(server.URL + test.url);
-            if (err != nil) {
-                t.Fatal(err);
+public static void TestPathValueAndPattern(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    foreach (var (_, vᴛ1) in range(slice<TestPathValueAndPattern_type>([
+        new(
+            "/{a}/is/{b}/{c...}",
+            "/now/is/the/time/for/all",
+            new map<@string, @string>{
+                ["a"] = "now",
+                ["b"] = "the",
+                ["c"] = "time/for/all",
+                ["d"] = ""
             }
-            res.Body.Close();
-        }
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        ),
+        new(
+            "/names/{name}/{other...}",
+            "/names/%2fjohn/address",
+            new map<@string, @string>{
+                ["name"] = "/john",
+                ["other"] = "address"
+            }
+        ),
+        new(
+            "/names/{name}/{other...}",
+            "/names/john%2Fdoe/there/is%2F/more",
+            new map<@string, @string>{
+                ["name"] = "john/doe",
+                ["other"] = "there/is//more"
+            }
+        ),
+        new(
+            "/names/{name}/{other...}",
+            "/names/n/*",
+            new map<@string, @string>{
+                ["name"] = "n",
+                ["other"] = "*"
+            }
+        )
+    ]))) {
+        ref var test = ref heap(new TestPathValueAndPattern_type(), out var Ꮡtest);
+        test = vᴛ1;
 
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string aBCDˢ => ref aBCDˢᵇ;
-private static readonly @string aBCDˢᵇ = "/a/{b}/c/{d...}"u8;
-
-public static void TestSetPathValue(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
         var mux = NewServeMux();
-        mux.HandleFunc(aBCDˢ, (Δhttp.ResponseWriter _, ж<Δhttp.Request> r) => {
-            var kvs = new map<@string, @string>{
-                ["b"] = "X",
-                ["d"] = "Y",
-                ["a"] = "Z"
-            };
-            foreach (var (k, v) in kvs) {
-                r.SetPathValue(k, v);
-            }
-            foreach (var (k, w) in kvs) {
-                @string g = r.PathValue(k); if (g != w) {
-                    t.Errorf("got %q, want %q", g, w);
+        var testʗ1 = test;
+        mux.HandleFunc(test.pattern, [GoFunc("TestPathValueAndPattern.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+            foreach (var (name, want) in testʗ1.want) {
+                @string got = r.PathValue(name);
+                if (got != want) {
+                    t.Errorf("%q, %q: got %q, want %q", testʗ1.pattern, name, got, want);
                 }
+            }
+            if (r.Pattern != testʗ1.pattern) {
+                t.Errorf("pattern: got %s, want %s", r.Pattern, testʗ1.pattern);
             }
         });
         var server = httptest.NewServer(new Δhttp.ServeMuxжHandler(mux));
         var serverʗ1 = server;
         defer(serverʗ1.Close, ref ᒐ);
-        var (res, err) = Get(server.URL + "/a/b/c/d/e"u8);
+        var (res, err) = Get(server.URL + test.url);
         if (err != nil) {
             t.Fatal(err);
         }
         res.Body.Close();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+internal static ref readonly @string aBCDˢ => ref aBCDˢᵇ;
+private static readonly @string aBCDˢᵇ = "/a/{b}/c/{d...}"u8;
+
+public static void TestSetPathValue(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var mux = NewServeMux();
+    mux.HandleFunc(aBCDˢ, [GoFunc("TestSetPathValue.func1")] (Δhttp.ResponseWriter _, ж<Δhttp.Request> r) => {
+        var kvs = new map<@string, @string>{
+            ["b"] = "X",
+            ["d"] = "Y",
+            ["a"] = "Z"
+        };
+        foreach (var (k, v) in kvs) {
+            r.SetPathValue(k, v);
+        }
+        foreach (var (k, w) in kvs) {
+            @string g = r.PathValue(k); if (g != w) {
+                t.Errorf("got %q, want %q", g, w);
+            }
+        }
+    });
+    var server = httptest.NewServer(new Δhttp.ServeMuxжHandler(mux));
+    var serverʗ1 = server;
+    defer(serverʗ1.Close, ref ᒐ);
+    var (res, err) = Get(server.URL + "/a/b/c/d/e"u8);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    res.Body.Close();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string getGˢ => ref getGˢᵇ;
@@ -2023,61 +1978,56 @@ internal partial struct TestStatus_type /*dyn*/ {
     internal @string wantAllow;
 }
 
-public static void TestStatus(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // The main purpose of this test is to check 405 responses and the Allow header.
-        var h = new Δhttp.HandlerFunc((Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        });
-        var mux = NewServeMux();
-        mux.Handle(getGˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
-        mux.Handle(postPˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
-        mux.Handle(patchPˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
-        mux.Handle(putRˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
-        mux.Handle(getRˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
-        var server = httptest.NewServer(new Δhttp.ServeMuxжHandler(mux));
-        var serverʗ1 = server;
-        defer(serverʗ1.Close, ref ᒐ);
+public static void TestStatus(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // The main purpose of this test is to check 405 responses and the Allow header.
+    var h = new Δhttp.HandlerFunc([GoFunc("TestStatus.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+    });
+    var mux = NewServeMux();
+    mux.Handle(getGˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
+    mux.Handle(postPˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
+    mux.Handle(patchPˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
+    mux.Handle(putRˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
+    mux.Handle(getRˢ, new http_test_package.http_HandlerFuncᴠHandler(h));
+    var server = httptest.NewServer(new Δhttp.ServeMuxжHandler(mux));
+    var serverʗ1 = server;
+    defer(serverʗ1.Close, ref ᒐ);
 
-        foreach (var (_, test) in range(slice<TestStatus_type>([
-            new("GET", "/g", 200, ""),
-            new("HEAD", "/g", 200, ""),
-            new("POST", "/g", 405, "GET, HEAD"),
-            new("GET", "/x", 404, ""),
-            new("GET", "/p", 405, "PATCH, POST"),
-            new("GET", "/./p", 405, "PATCH, POST"),
-            new("GET", "/r/", 200, ""),
-            new("GET", "/r", 200, ""), // redirected
-            new("HEAD", "/r/", 200, ""),
-            new("HEAD", "/r", 200, ""), // redirected
-            new("PUT", "/r/", 405, "GET, HEAD"),
-            new("PUT", "/r", 200, "")
-        ]))) {
-            var (req, err) = Δhttp.NewRequest(test.method, server.URL + test.path, default);
-            if (err != nil) {
-                t.Fatal(err);
+    foreach (var (_, test) in range(slice<TestStatus_type>([
+        new("GET", "/g", 200, ""),
+        new("HEAD", "/g", 200, ""),
+        new("POST", "/g", 405, "GET, HEAD"),
+        new("GET", "/x", 404, ""),
+        new("GET", "/p", 405, "PATCH, POST"),
+        new("GET", "/./p", 405, "PATCH, POST"),
+        new("GET", "/r/", 200, ""),
+        new("GET", "/r", 200, ""), // redirected
+        new("HEAD", "/r/", 200, ""),
+        new("HEAD", "/r", 200, ""), // redirected
+        new("PUT", "/r/", 405, "GET, HEAD"),
+        new("PUT", "/r", 200, "")
+    ]))) {
+        var (req, err) = Δhttp.NewRequest(test.method, server.URL + test.path, default);
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        (var res, err) = Δhttp.DefaultClient.Do(req);
+        if (err != nil) {
+            t.Fatal(err);
+        }
+        res.Body.Close();
+        {
+            nint g = res.StatusCode;
+            nint w = test.wantStatus; if (g != w) {
+                t.Errorf("%s %s: got %d, want %d", test.method, test.path, g, w);
             }
-            (var res, err) = Δhttp.DefaultClient.Do(req);
-            if (err != nil) {
-                t.Fatal(err);
-            }
-            res.Body.Close();
-            {
-                nint g = res.StatusCode;
-                nint w = test.wantStatus; if (g != w) {
-                    t.Errorf("%s %s: got %d, want %d", test.method, test.path, g, w);
-                }
-            }
-            {
-                @string g = res.Header.Get(allowˢ);
-                @string w = test.wantAllow; if (g != w) {
-                    t.Errorf("%s %s, Allow: got %q, want %q", test.method, test.path, g, w);
-                }
+        }
+        {
+            @string g = res.Header.Get(allowˢ);
+            @string w = test.wantAllow; if (g != w) {
+                t.Errorf("%s %s, Allow: got %q, want %q", test.method, test.path, g, w);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end http_test_package

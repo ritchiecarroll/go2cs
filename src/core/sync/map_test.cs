@@ -17,7 +17,6 @@ using go.math;
 using go.sync;
 using go.testing;
 using static go.sync_internal_test_package;
-using static sync_test_package;
 
 partial class sync_test_package {
 
@@ -42,7 +41,7 @@ private static readonly mapOp opCompareAndDeleteᵇ = "CompareAndDelete"u8;
 internal static ref readonly mapOp opClear => ref opClearᵇ;
 private static readonly mapOp opClearᵇ = "Clear"u8;
 
-internal static array<mapOp> mapOps = new mapOp[]{
+internal static array<mapOp> mapOps = array<mapOp>([
     opLoad,
     opStore,
     opLoadOrStore,
@@ -52,7 +51,7 @@ internal static array<mapOp> mapOps = new mapOp[]{
     opCompareAndSwap,
     opCompareAndDelete,
     opClear
-}.array();
+]);
 
 // mapCall is a quick.Generator for calls on mapInterface.
 partial struct mapCall {
@@ -60,9 +59,7 @@ partial struct mapCall {
     internal any k, v;
 }
 
-} partial class sync_testᴛmapCall {
-
-internal static (any, bool) apply(this mapCall c, mapInterface m) {
+internal static (any, bool) apply⁔(/*this*/ mapCall c, mapInterface m) {
     var exprᴛ1 = c.op;
     switch (ᐧ) {
     case {} when exprᴛ1 == opLoad: {
@@ -110,8 +107,6 @@ internal static (any, bool) apply(this mapCall c, mapInterface m) {
     }}
 }
 
-} partial class sync_test_package {
-
 partial struct mapResult {
     internal any value;
     internal bool ok;
@@ -127,10 +122,10 @@ internal static any randValue(ж<rand.Rand> Ꮡr) {
     return (@string)b;
 }
 
-} partial class sync_testᴛmapCall {
-
-internal static reflect.Value Generate(this mapCall _, ж<rand.Rand> r, nint size) {
-    var c = new mapCall(op: mapOps[rand.Intn(len(mapOps))], k: randValue(r));
+internal static reflect.Value Generate⁔(/*this*/ mapCall _, ж<rand.Rand> r, nint size) {
+    var evalᴛ1 = rand.Intn(len(mapOps));
+    var evalᴛ2 = randValue(r);
+    var c = new mapCall(op: mapOps[evalᴛ1], k: evalᴛ2);
     var exprᴛ1 = c.op;
     switch (ᐧ) {
     case {} when exprᴛ1 == opStore || exprᴛ1 == opLoadOrStore: {
@@ -139,8 +134,6 @@ internal static reflect.Value Generate(this mapCall _, ж<rand.Rand> r, nint siz
     }}
     return reflect.ValueOf(c);
 }
-
-} partial class sync_test_package {
 
 internal static (slice<mapResult> results, map<any, any> final) applyCalls(mapInterface m, slice<mapCall> calls) {
     slice<mapResult> results = default;
@@ -154,12 +147,12 @@ internal static (slice<mapResult> results, map<any, any> final) applyCalls(mapIn
 
     final = new map<any, any>();
     var finalʗ1 = final;
-    m.Range((any k, any v) => {
+    m.Range([GoFunc("applyCalls.func1")] (any k, any v) => {
         finalʗ1[k] = v;
         return true;
     });
 
-    results = move2heap(resultsᴷ, results);
+    results = builtin.move2heap(resultsᴷ, results);
     return (results, final);
 }
 
@@ -197,84 +190,74 @@ public static partial void TestMapMatchesHashTrieMap(ж<Δtesting.T> t) {
     }
 }
 
-public static partial void TestConcurrentRange(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        UntypedInt mapSize = /* 1 << 10 */ 1024;
+public static partial void TestConcurrentRange(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    UntypedInt mapSize = /* 1 << 10 */ 1024;
 
-        var m = @new<Δsync.Map>();
-        for (var n = (int64)1; n <= mapSize; n++) {
-            m.Store(n, n);
-        }
+    var m = @new<Δsync.Map>();
+    for (var n = (int64)1; n <= mapSize; n++) {
+        m.Store(n, n);
+    }
 
-        var done = new channel<EmptyStruct>(0);
-        ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
-        var doneʗ1 = done;
-        defer(() => {
-            close(doneʗ1);
-            Ꮡwg.Wait();
-        }, ref ᒐ);
-        for (var g = (int64)Δruntime.GOMAXPROCS(0); g > 0; g--) {
-            var r = rand.New(rand.NewSource(g));
-            Ꮡwg.Add(1);
-            var doneʗ2 = done;
-            var mʗ1 = m;
-            var rʗ1 = r;
-            goǃ((int64 gΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
-                    for (var i = (int64)0; ; i++) {
-                        var doneᴛ1 = doneʗ2;
-                        switch (trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
-                        case 0 when doneᴛ1.ꟷᐳ(out _): {
-                            return;
-                        }
-                        default: {
-                            break;
-                        }}
-                        for (var n = (int64)1; n < mapSize; n++) {
-                            if (rʗ1.Int63n(mapSize) == 0) {
-                                mʗ1.Store(n, n * i * gΔ1);
-                            } else {
-                                mʗ1.Load(n);
-                            }
-                        }
+    var done = new channel<EmptyStruct>(0);
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    var doneʗ1 = done;
+    defer([GoFunc("TestConcurrentRange.func1")] () => {
+        close(doneʗ1);
+        Ꮡwg.Wait();
+    }, ref ᒐ);
+    for (var g = (int64)Δruntime.GOMAXPROCS(0); g > 0; g--) {
+        var r = rand.New(rand.NewSource(g));
+        Ꮡwg.Add(1);
+        var doneʗ2 = done;
+        var mʗ1 = m;
+        var rʗ1 = r;
+        goǃ([GoFunc("TestConcurrentRange.func2")] (int64 gΔ1) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            for (var i = (int64)0; ; i++) {
+                var doneᴛ1 = doneʗ2;
+                switch (builtin.trySelect(ᐸꟷ(doneᴛ1, ꓸꓸꓸ))) {
+                case 0 when doneᴛ1.ꟷᐳ(out _): {
+                    return;
+                }
+                default: {
+                    break;
+                }}
+                for (var n = (int64)1; n < mapSize; n++) {
+                    if (rʗ1.Int63n(mapSize) == 0) {
+                        mʗ1.Store(n, n * i * gΔ1);
+                    } else {
+                        mʗ1.Load(n);
                     }
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            }, g);
-        }
-
-        nint iters = 1 << 10;
-        if (Δtesting.Short()) {
-            iters = 16;
-        }
-        for (nint n = iters; n > 0; n--) {
-            var seen = new map<int64, bool>(mapSize);
-
-            var seenʗ1 = seen;
-            m.Range((any ki, any vi) => {
-                var (k, v) = (ki._<int64>(), vi._<int64>());
-                if (rem(v, k) != 0) {
-                    t.Fatalf("while Storing multiples of %v, Range saw value %v", k, v);
-                }
-                if (seenʗ1[k]) {
-                    t.Fatalf("Range visited key %v twice", k);
-                }
-                seenʗ1[k] = true;
-                return true;
-            });
-
-            if (len(seen) != mapSize) {
-                t.Fatalf("Range visited %v elements of %v-element Map", len(seen), (nint)(mapSize));
             }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, g);
+    }
+
+    nint iters = 1 << 10;
+    if (Δtesting.Short()) {
+        iters = 16;
+    }
+    for (nint n = iters; n > 0; n--) {
+        var seen = new map<int64, bool>(mapSize);
+
+        var seenʗ1 = seen;
+        m.Range([GoFunc("TestConcurrentRange.func3")] (any ki, any vi) => {
+            var (k, v) = (ki._<int64>(), vi._<int64>());
+            if (rem(v, k) != 0) {
+                t.Fatalf("while Storing multiples of %v, Range saw value %v", k, v);
+            }
+            if (seenʗ1[k]) {
+                t.Fatalf("Range visited key %v twice", k);
+            }
+            seenʗ1[k] = true;
+            return true;
+        });
+
+        if (len(seen) != mapSize) {
+            t.Fatalf("Range visited %v elements of %v-element Map", len(seen), (nint)(mapSize));
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestIssue40999(ж<Δtesting.T> t) {
     ref var m = ref heap(new Δsync.Map(), out var Ꮡm);
@@ -290,7 +273,7 @@ public static void TestIssue40999(ж<Δtesting.T> t) {
     // indicates that keys have not been leaked.
     while (atomic.LoadUint32(ᏑcleanedUp) == 0) {
         var p = @new<nint>();
-        Δruntime.AddCleanup(p, (ж<uint32> c) => {
+        Δruntime.AddCleanup(p, [GoFunc("TestIssue40999.func1")] (ж<uint32> c) => {
             atomic.AddUint32(c, 1);
         }, ᏑcleanedUp);
         Ꮡm.Store(p.OrTypedNil(), new EmptyStruct());
@@ -307,11 +290,11 @@ private static readonly @string syncMapˢᵇ = "sync.Map"u8;
 public static void TestMapRangeNestedCall(ж<Δtesting.T> t) {
     // Issue 46399
     ref var m = ref heap(new Δsync.Map(), out var Ꮡm);
-    foreach (var (i, v) in range(new @string[]{"hello", "world", "Go"}.array())) {
+    foreach (var (i, v) in range(array<@string>(["hello", "world", "Go"]))) {
         Ꮡm.Store(i, v);
     }
-    Ꮡm.Range((any key, any value) => {
-        Ꮡm.Range((any keyΔ1, any valueΔ1) => {
+    Ꮡm.Range([GoFunc("TestMapRangeNestedCall.func1")] (any key, any value) => {
+        Ꮡm.Range([GoFunc("TestMapRangeNestedCall.func1.1")] (any keyΔ1, any valueΔ1) => {
             // We should be able to load the key offered in the Range callback,
             // because there are no concurrent Delete involved in this tested map.
             {
@@ -351,7 +334,7 @@ public static void TestMapRangeNestedCall(ж<Δtesting.T> t) {
     // After a Range of Delete, all keys should be removed and any
     // further Range won't invoke the callback. Hence length remains 0.
     nint length = 0;
-    Ꮡm.Range((any key, any value) => {
+    Ꮡm.Range([GoFunc("TestMapRangeNestedCall.func2")] (any key, any value) => {
         length++;
         return true;
     });
@@ -373,8 +356,8 @@ public static void TestMapRangeNoAllocations(ж<Δtesting.T> t) {
     // Issue 62404
     testenv.SkipIfOptimizationOff(new sync_test_package.testing_TжTB(t));
     ref var m = ref heap(new Δsync.Map(), out var Ꮡm);
-    var allocs = Δtesting.AllocsPerRun(10, () => {
-        Ꮡm.Range((any key, any value) => true);
+    var allocs = Δtesting.AllocsPerRun(10, [GoFunc("TestMapRangeNoAllocations.func1")] () => {
+        Ꮡm.Range([GoFunc("TestMapRangeNoAllocations.func1.1")] (any key, any value) => true);
     });
     if (allocs > 0D) {
         t.Errorf("AllocsPerRun of m.Range = %v; want 0", allocs);
@@ -391,52 +374,37 @@ public static partial void TestConcurrentClear(ж<Δtesting.T> t) {
 
     // Writing data to the map concurrently
     for (nint i = 0; i < 10; i++) {
-        goǃ((nint k, nint v) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                Ꮡm.Store(k, v);
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i, i * 10);
+        goǃ([GoFunc("TestConcurrentClear.func1")] (nint k, nint v) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            Ꮡm.Store(k, v);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i, i * 10);
     }
 
     // Reading data from the map concurrently
     for (nint i = 0; i < 10; i++) {
-        goǃ((nint k) => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                var (value, ok) = Ꮡm.Load(k); if (ok) {
-                    t.Logf("Key: %v, Value: %v\n", k, value);
-                } else {
-                    t.Logf("Key: %v not found\n", k);
-                }
+        goǃ([GoFunc("TestConcurrentClear.func2")] (nint k) => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            var (value, ok) = Ꮡm.Load(k); if (ok) {
+                t.Logf("Key: %v, Value: %v\n", k, value);
+            } else {
+                t.Logf("Key: %v not found\n", k);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        }, i);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }, i);
     }
 
     // Clearing data from the map concurrently
     for (nint i = 0; i < 10; i++) {
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                defer(Ꮡwg.Done, ref ᒐ);
-                Ꮡm.Clear();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestConcurrentClear.func3")] () => { GoFrame ᒐ = default; try {
+            defer(Ꮡwg.Done, ref ᒐ);
+            Ꮡm.Clear();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 
     Ꮡwg.Wait();
 
     Ꮡm.Clear();
 
-    Ꮡm.Range((any k, any v) => {
+    Ꮡm.Range([GoFunc("TestConcurrentClear.func4")] (any k, any v) => {
         t.Errorf("after Clear, Map contains (%v, %v); expected to be empty", k, v);
 
         return true;
@@ -446,7 +414,7 @@ public static partial void TestConcurrentClear(ж<Δtesting.T> t) {
 public static void TestMapClearOneAllocation(ж<Δtesting.T> t) {
     testenv.SkipIfOptimizationOff(new sync_test_package.testing_TжTB(t));
     ref var m = ref heap(new Δsync.Map(), out var Ꮡm);
-    var allocs = Δtesting.AllocsPerRun(10, () => {
+    var allocs = Δtesting.AllocsPerRun(10, [GoFunc("TestMapClearOneAllocation.func1")] () => {
         Ꮡm.Clear();
     });
     if (allocs > 1D) {

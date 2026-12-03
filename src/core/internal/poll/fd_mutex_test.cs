@@ -70,7 +70,7 @@ public static partial void TestMutexCloseUnblock(ж<testing.T> t) {
     Ꮡmu.RWLock(true);
     for (nint i = 0; i < 4; i++) {
         var cʗ1 = c;
-        goǃ(() => {
+        goǃ([GoFunc("TestMutexCloseUnblock.func1")] () => {
             if (Ꮡmu.RWLock(true)) {
                 t.Error(brokenˢ);
                 return;
@@ -81,7 +81,7 @@ public static partial void TestMutexCloseUnblock(ж<testing.T> t) {
     // Concurrent goroutines must not be able to read lock the mutex.
     time.Sleep(time.Millisecond);
     var cᴛ1 = c;
-    switch (trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(cᴛ1, ꓸꓸꓸ))) {
     case 0 when cᴛ1.ꟷᐳ(out _): {
         t.Fatal(brokenˢ);
         break;
@@ -114,42 +114,37 @@ public static partial void TestMutexCloseUnblock(ж<testing.T> t) {
 internal static readonly object doesNotPanicˢ = (@string)"does not panic"u8;
 
 public static void TestMutexPanic(ж<testing.T> t) {
-    void ensurePanics(Action f) {
-        GoFrame ᒐ = default;
-        try {
-            defer(() => {
-                if (recover() == nil) {
-                    t.Fatal(doesNotPanicˢ);
-                }
-            }, ref ᒐ);
-            f();
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+    [GoFunc("TestMutexPanic.func1")] void ensurePanics(Action f) { GoFrame ᒐ = default; try {
+        defer([GoFunc("TestMutexPanic.func1.1")] () => {
+            if (recover() == nil) {
+                t.Fatal(doesNotPanicˢ);
+            }
+        }, ref ᒐ);
+        f();
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     ref var mu = ref heap(new global::go.@internal.poll_internal_test_package.XFDMutex(), out var Ꮡmu);
-    ensurePanics(() => {
+    ensurePanics([GoFunc("TestMutexPanic.func2")] () => {
         Ꮡmu.Decref();
     });
-    ensurePanics(() => {
+    ensurePanics([GoFunc("TestMutexPanic.func3")] () => {
         Ꮡmu.RWUnlock(true);
     });
-    ensurePanics(() => {
+    ensurePanics([GoFunc("TestMutexPanic.func4")] () => {
         Ꮡmu.RWUnlock(false);
     });
 
-    ensurePanics(() => {
+    ensurePanics([GoFunc("TestMutexPanic.func5")] () => {
         Ꮡmu.Incref();
         Ꮡmu.Decref();
         Ꮡmu.Decref();
     });
-    ensurePanics(() => {
+    ensurePanics([GoFunc("TestMutexPanic.func6")] () => {
         Ꮡmu.RWLock(true);
         Ꮡmu.RWUnlock(true);
         Ꮡmu.RWUnlock(true);
     });
-    ensurePanics(() => {
+    ensurePanics([GoFunc("TestMutexPanic.func7")] () => {
         Ꮡmu.RWLock(false);
         Ꮡmu.RWUnlock(false);
         Ꮡmu.RWUnlock(false);
@@ -171,125 +166,111 @@ private static readonly @string tooManyˢᵇ = "too many"u8;
 internal static ref readonly @string inconsistentˢ => ref inconsistentˢᵇ;
 private static readonly @string inconsistentˢᵇ = "inconsistent"u8;
 
-public static void TestMutexOverflowPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            var r = recover();
-            if (r == nil) {
-                t.Fatal(didNotPanicˢ);
-            }
-            var (msg, ok) = r._<@string>(ᐧ);
-            if (!ok) {
-                t.Fatalf("unexpected panic type %T", r);
-            }
-            if (!strings.Contains(msg, tooManyˢ) || strings.Contains(msg, inconsistentˢ)) {
-                t.Fatalf("wrong panic message %q", msg);
-            }
-        }, ref ᒐ);
-
-        ref var mu1 = ref heap(new global::go.@internal.poll_internal_test_package.XFDMutex(), out var Ꮡmu1);
-        for (nint i = 0; i < 1 << 21; i++) {
-            Ꮡmu1.Incref();
+public static void TestMutexOverflowPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestMutexOverflowPanic.func1")] () => {
+        var r = recover();
+        if (r == nil) {
+            t.Fatal(didNotPanicˢ);
         }
+        var (msg, ok) = r._<@string>(ᐧ);
+        if (!ok) {
+            t.Fatalf("unexpected panic type %T", r);
+        }
+        if (!strings.Contains(msg, tooManyˢ) || strings.Contains(msg, inconsistentˢ)) {
+            t.Fatalf("wrong panic message %q", msg);
+        }
+    }, ref ᒐ);
+
+    ref var mu1 = ref heap(new global::go.@internal.poll_internal_test_package.XFDMutex(), out var Ꮡmu1);
+    for (nint i = 0; i < 1 << 21; i++) {
+        Ꮡmu1.Incref();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-public static partial void TestMutexStress(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        nint P = 8;
-        nint N = (nint)1000000;
-        if (testing.Short()) {
-            P = 4;
-            N = 10000;
-        }
-        defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(P), ref ᒐ);
-        var done = new channel<bool>(P);
-        ref var mu = ref heap(new global::go.@internal.poll_internal_test_package.XFDMutex(), out var Ꮡmu);
-        ref var readState = ref heap(new array<uint64>(2), out var ᏑreadState);
-        ref var writeState = ref heap(new array<uint64>(2), out var ᏑwriteState);
-        for (nint p = 0; p < P; p++) {
-            var doneʗ1 = done;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    var doneʗ2 = doneʗ1;
-                    defer(() => {
-                        doneʗ2.ᐸꟷ(!t.Failed());
-                    }, ref ᒐ);
-                    var r = rand.New(rand.NewSource(rand.Int63()));
-                    for (nint i = 0; i < N; i++) {
-                        switch (r.Intn(3)) {
-                        case 0: {
-                            if (!Ꮡmu.Incref()) {
-                                t.Error(brokenˢ);
-                                return;
-                            }
-                            if (Ꮡmu.Decref()) {
-                                t.Error(brokenˢ);
-                                return;
-                            }
-                            break;
-                        }
-                        case 1: {
-                            if (!Ꮡmu.RWLock(true)) {
-                                t.Error(brokenˢ);
-                                return;
-                            }
-                            // Ensure that it provides mutual exclusion for readers.
-                            if (ᏑreadState.Value[0] != ᏑreadState.Value[1]) {
-                                t.Error(brokenˢ);
-                                return;
-                            }
-                            ᏑreadState.Value[0]++;
-                            ᏑreadState.Value[1]++;
-                            if (Ꮡmu.RWUnlock(true)) {
-                                t.Error(brokenˢ);
-                                return;
-                            }
-                            break;
-                        }
-                        case 2: {
-                            if (!Ꮡmu.RWLock(false)) {
-                                t.Error(brokenˢ);
-                                return;
-                            }
-                            // Ensure that it provides mutual exclusion for writers.
-                            if (ᏑwriteState.Value[0] != ᏑwriteState.Value[1]) {
-                                t.Error(brokenˢ);
-                                return;
-                            }
-                            ᏑwriteState.Value[0]++;
-                            ᏑwriteState.Value[1]++;
-                            if (Ꮡmu.RWUnlock(false)) {
-                                t.Error(brokenˢ);
-                                return;
-                            }
-                            break;
-                        }}
+public static partial void TestMutexStress(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    nint P = 8;
+    nint N = (nint)1000000;
+    if (testing.Short()) {
+        P = 4;
+        N = 10000;
+    }
+    defer(Δruntime.GOMAXPROCS, Δruntime.GOMAXPROCS(P), ref ᒐ);
+    var done = new channel<bool>(P);
+    ref var mu = ref heap(new global::go.@internal.poll_internal_test_package.XFDMutex(), out var Ꮡmu);
+    ref var readState = ref heap(new array<uint64>(2), out var ᏑreadState);
+    ref var writeState = ref heap(new array<uint64>(2), out var ᏑwriteState);
+    for (nint p = 0; p < P; p++) {
+        var doneʗ1 = done;
+        goǃ([GoFunc("TestMutexStress.func1")] () => { GoFrame ᒐ = default; try {
+            var doneʗ2 = doneʗ1;
+            defer([GoFunc("TestMutexStress.func1.1")] () => {
+                var evalᴛ1 = t.Failed();
+                doneʗ2.ᐸꟷ(!evalᴛ1);
+            }, ref ᒐ);
+            var r = rand.New(rand.NewSource(rand.Int63()));
+            for (nint i = 0; i < N; i++) {
+                switch (r.Intn(3)) {
+                case 0: {
+                    if (!Ꮡmu.Incref()) {
+                        t.Error(brokenˢ);
+                        return;
                     }
+                    if (Ꮡmu.Decref()) {
+                        t.Error(brokenˢ);
+                        return;
+                    }
+                    break;
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
-        for (nint p = 0; p < P; p++) {
-            if (!ᐸꟷ(done)) {
-                t.FailNow();
+                case 1: {
+                    if (!Ꮡmu.RWLock(true)) {
+                        t.Error(brokenˢ);
+                        return;
+                    }
+                    // Ensure that it provides mutual exclusion for readers.
+                    if (ᏑreadState.Value[0] != ᏑreadState.Value[1]) {
+                        t.Error(brokenˢ);
+                        return;
+                    }
+                    ᏑreadState.Value[0]++;
+                    ᏑreadState.Value[1]++;
+                    if (Ꮡmu.RWUnlock(true)) {
+                        t.Error(brokenˢ);
+                        return;
+                    }
+                    break;
+                }
+                case 2: {
+                    if (!Ꮡmu.RWLock(false)) {
+                        t.Error(brokenˢ);
+                        return;
+                    }
+                    // Ensure that it provides mutual exclusion for writers.
+                    if (ᏑwriteState.Value[0] != ᏑwriteState.Value[1]) {
+                        t.Error(brokenˢ);
+                        return;
+                    }
+                    ᏑwriteState.Value[0]++;
+                    ᏑwriteState.Value[1]++;
+                    if (Ꮡmu.RWUnlock(false)) {
+                        t.Error(brokenˢ);
+                        return;
+                    }
+                    break;
+                }}
             }
-        }
-        if (!Ꮡmu.IncrefAndClose()) {
-            t.Fatal(brokenˢ);
-        }
-        if (!Ꮡmu.Decref()) {
-            t.Fatal(brokenˢ);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+    for (nint p = 0; p < P; p++) {
+        if (!ᐸꟷ(done)) {
+            t.FailNow();
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!Ꮡmu.IncrefAndClose()) {
+        t.Fatal(brokenˢ);
+    }
+    if (!Ꮡmu.Decref()) {
+        t.Fatal(brokenˢ);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end poll_test_package

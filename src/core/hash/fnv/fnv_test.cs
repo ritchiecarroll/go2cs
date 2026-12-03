@@ -22,8 +22,8 @@ internal partial struct TestHashInterface_test /*dyn*/ {
 }
 
 public static void TestHashInterface(ж<testing.T> t) {
-    Func<hash.Hash> fn32(Func<hash.Hash32> fn) => () => new fnv_internal_test_package.hash_Hash32ᴠHash(fn());
-    Func<hash.Hash> fn64(Func<hash.Hash64> fn) => () => new fnv_internal_test_package.hash_Hash64ᴠHash(fn());
+    [GoFunc("TestHashInterface.func1")] Func<hash.Hash> fn32(Func<hash.Hash32> fn) => [GoFunc("TestHashInterface.func1.1")] () => new fnv_internal_test_package.hash_Hash32ᴠHash(fn());
+    [GoFunc("TestHashInterface.func2")] Func<hash.Hash> fn64(Func<hash.Hash64> fn) => [GoFunc("TestHashInterface.func2.1")] () => new fnv_internal_test_package.hash_Hash64ᴠHash(fn());
     var tests = slice<TestHashInterface_test>([
         new("32", fn32(New32)),
         new("32a", fn32(New32a)),
@@ -37,8 +37,8 @@ public static void TestHashInterface(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
-            testhash.TestHash(tΔ1, testʗ1.fn);
+        t.Run(test.name, [GoFunc("TestHashInterface.func3")] (ж<testing.T> tΔ1) => {
+            testhash.TestHash(tΔ1, builtin.NilSafeDelegateConversion<testhash.MakeHash, Func<hash.Hash>>(testʗ1.fn));
         });
     }
 }
@@ -138,20 +138,20 @@ internal partial struct TestGoldenMarshal_tests /*dyn*/ {
 }
 
 public static void TestGoldenMarshal(ж<testing.T> t) {
-    var tests = slice<TestGoldenMarshal_tests>([
-        new("32", () => new fnv_internal_test_package.hash_Hash32ᴠHash(New32()), golden32),
-        new("32a", () => new fnv_internal_test_package.hash_Hash32ᴠHash(New32a()), golden32a),
-        new("64", () => new fnv_internal_test_package.hash_Hash64ᴠHash(New64()), golden64),
-        new("64a", () => new fnv_internal_test_package.hash_Hash64ᴠHash(New64a()), golden64a),
-        new("128", () => New128(), golden128),
-        new("128a", () => New128a(), golden128a)
-    ]);
+    var tests = new TestGoldenMarshal_tests[]{
+        new("32", [GoFunc("TestGoldenMarshal.func1")] () => new fnv_internal_test_package.hash_Hash32ᴠHash(New32()), golden32),
+        new("32a", [GoFunc("TestGoldenMarshal.func2")] () => new fnv_internal_test_package.hash_Hash32ᴠHash(New32a()), golden32a),
+        new("64", [GoFunc("TestGoldenMarshal.func3")] () => new fnv_internal_test_package.hash_Hash64ᴠHash(New64()), golden64),
+        new("64a", [GoFunc("TestGoldenMarshal.func4")] () => new fnv_internal_test_package.hash_Hash64ᴠHash(New64a()), golden64a),
+        new("128", [GoFunc("TestGoldenMarshal.func5")] () => New128(), golden128),
+        new("128a", [GoFunc("TestGoldenMarshal.func6")] () => New128a(), golden128a)
+    }.slice();
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new TestGoldenMarshal_tests(), out var Ꮡtt);
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestGoldenMarshal.func7")] (ж<testing.T> tΔ1) => {
             foreach (var (_, g) in range(ttʗ1.gold)) {
                 var h = ttʗ1.newHash();
                 var h2 = ttʗ1.newHash();

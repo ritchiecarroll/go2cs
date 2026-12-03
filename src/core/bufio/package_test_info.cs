@@ -8,10 +8,15 @@ global using static global::go.bufio_package;
 global using static global::go.bufio_internal_test_package;
 
 // <ImportedTypeAliases>
+using Δio = go.io_package;
+using Δtesting = go.testing_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.bufio_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b696e70757420737472696e673b20657870656374205b5d627566696f5f746573742e726561644c696e65526573756c747d", "readLineNewlinesTestsᴛ1")]
@@ -80,11 +85,15 @@ using static global::go.bufio_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("bufio/bufio_test.go", "bufio_test.cs", "ACE4goKCxoKCgoKCgoKmyLKCgoKCgpSCgoKCpuaCgoKAgraCgIIACRIABxTCgoKCgpSClJSosoKCgoKCgqYABxAADBq4goKCgoKCgpSUgoKCgoKCgoKCgoKCAA0WggAJBoKClIKigqa0goKCxgAMFLKCgoKUlMaCgoKCgoKCgpSUlIK4AAoWgoIACAiCgoKClIKCgoKUlJSClIKClIKmggAICIKCgoKC6IKCgoKC6IKCgoKC6IKCgoKC6IKCgoLogoKCgviCgoKClIKCgoKUlJSClIKClIKmgriCgoKClIKCgpSCuIKCuICCAA0KhMiCAAkUhJKCgqaCooKClILKgoKCgpSUuIKCABYMkoKCgpSCgpSClIKmgoKUgoKUgqaCgpSCgoKmgqaCgpSCgpSCgpSCpoKClIKClIL4lIKCgoKCgoKCuIKCgpSCgoKCgpSCppSUgoKCgsqmgoKCgoKCAAkKgoKUgoKigpSCgqaCuIKUgpSCgoKC3IKCgoKCgpSCpoKClIKCgoLugoKCgoKUgoLKgriCgoKUlIIADBiCxgAIEoKCgoKCgqaCgoIACQyCgpSCgqaCgviCgpSCgqaCguiCgoKCgoKCgoKClIKCAAkIgoKCgoKCgoKCgpSCgoKClIKCgoKCgpSCgoKCgoIAChKCgqaCgqaCgoKUggAJCIKCgoKClIKCAAsIgpSCgIKkgIKkgIKkgIKkgIKkgIKkgIKkgIKkgIKkgIKkgIKkgILIgoCCpICCpICCpICCAAgMgsaUgoKCgqaCggAJELKCgpSClIKCgpTGgoKCgoKCgoKUgpSCgpSUgpSUgsqCgqaCgoKUgoKCgpSCgoKUgoKClIKCAAkIgoKCgoKCgoKClIKClIK4goKCgriCgoKCgqaCgviCgoKCggAPGAAPJoKCuIKCgoKCgpSCgpSCgsqCgriCgqamgoKCgoKmgoIADBaCpoLG7oKCgoLKgsrKgoKCgoKCgIKCpICCgqSSAA0YgqaCxgAHEIKCgoIABBLCgoKCgpSCgpSCgpSCgqaCgoKCgpSCgpSCgpSCgpSCggAJEIKCAAgKAAgExoKCpLSC1raipAAIDoKCgoKUxoKCgoKAgqSAgqSAgqSAgqSC+pKCpoKCuIKCAAoSgoKUgsiSgqaCgriCgoKUgpK4goKmgoK4goKCAAsUgoKCpoKCgoLKopSCgpSCgpSCgpSCpoCSpICSyIKCgoKCkoKCgpSUgoKCAA4KgoKCgoKUgriCgoKCpoKUgoKmgoKCgoIACAaCwoKUgoKCgpSCpoKCgoKClIK4goKCgoKUgoKCgoIAEgiCACRigpQACRSClAAJFIKUABgygoKCgoKClIKCpoKSgpSCzIKAkqSAksiCgJKkgJIAEyKCgpSCgsaiggAJEIKClMqmxoKCgqaCgoKUgILIgIK2gILIgoKUggAMDIKmggAKBoKCgIKkgIIADQyCAAoKooKCgoCCpICCpICCpIK4tIKCgoKCgoKCuLSCgoKCgoKCgriigoKCgoKCgoKC6KKCgoKCgpSCgoKCgpSCyqKCgoKCgpSCgsq0goKCgoKCgoK4ooKCgoKCgoKCuKKCgoKCgoKCgoLoooKCgoKCgpSCyqKCgoKCgoKCgoKCgoKCuKKCgoKCgg==", "188-191:1;407-410:1;428-436:2;594-602:1;1167-1167:1;1168-1168:2;1173-1173:3;1294-1305:1;1468-1483:1;1471-1478:1.1;1488-1497:1;1614-1619:1;1627-1632:2;1640-1645:3", "", "1879=NewReader/1/4/15,NewReader/2/4/23,NewReader/3/4/30,NewReader/4/4/37,newScriptedReader/1/5/48,newScriptedReader/2/5/61,newScriptedReader/3/5/74,New/1/1/82,newScriptedReader/4/5/88,newScriptedReader/5/5/96", "", "1530:21,1531:13")]
-[assembly: GoPositionMap("bufio/scan_test.go", "scan_test.cs", "ABYqkoKCygALGIKCgoKCgoKCpoKUgoLMkoKCgoKSlLKClIKCgqaClIKClIKCygAKGJKCgoKCgoKCgpSCgqaClIKUgoIADRiCgpTM0oKCgpSCgoKUlIKClLqkgoKCgoKCgpSUgpSCgoKCgoKClJSCgqaCgrqSlIKCgoKCgoKClIKCgoKCgoKUlIKCpoKCupKCgoKCgoKmgoL6koK46JKCuOiSgsrokoLKptakgoKCgpSClIKWkoKCgoKCgriClIKC+pKUwoKCgpSUlIKUggAJDoL2goKClIKCAAkOgsaCgoKUgoL4goKCgoKCgpSCvqKCgqamgoKCgoKClIKmgpSCuIKmgqaCgpQACQaigpSCgoKUgqaCgqaCtKSCgoKCpoL8goKClMiSgoKClIKUgrqSgoKCgoKCpoIACRCCgoKClIKUgoKU+qKCgoKCgoKCpoIAChCCyqKClII=", "315-324:1;350-359:1;469-477:1", "", "", "", "535:21,536:13")]
+[assembly: GoPositionMap("bufio/bufio_test.go", "bufio_test.cs", "ACA4goKCpoKCgoKCgoKmqLKCgoKCgpSCgoKCpuaCgoKAgraCgIIACRIABxTCgoKCgpSClJSosoKCgoKCgqYABxAADBq4goKCgoKCgpSUgoKCgoKCgoKCgoKCAAsWgvaCgpSCooKmtIKCgsYAChSygoKClJSmgoKCgoKCgoKUlJSCuAAKFoKCAAgIgoKCgpSCgoKClJSUgpSCgpSCpoIACAiCgoKCguiCgoKCguiCgoKCguiCgoKCguiCgoKC6IKCgoL4goKCgpSCgoKClJSUgpSCgpSCpoK4goKCgpSCgoKUgriCgriAggANCoTIggAJFISSgoKmgqKCgpSCyoKCgoKUlLiCggAWDJKCgoKUgoKUgpSCpoKClIKClIKmgoKUgoKCpoKmgoKUgoKUgoKUgqaCgpSCgpSC+JSCgoKCgoKCgriCgoKUgoKCgoKUgqaUlIKCgoLKpoKCgoKCggAJCoKClIKCooKUgoKmgriClIKUgoKCgtyCgoKCgoKUgqaCgpSCgoKC7oKCgoKClIKCyoK4goKClJSCAAoYgqYACBKCgoKCgoKmgoKCAAkMgoKUgoKmgoL4goKUgoKmgoLogoKCgoKCgoKCgpSCggAJCIKCgoKCgoKCgoKUgoKCgpSCgoKCgoKUgoKCgoKCAAgSgoKmgoKmgoKClIL4goKCgoKUgoIACwiClIKAgqSAgqSAgqSAgqSAgqSAgqSAgqSAgqSAgqSAgqSAgqSAgsiCgIKkgIKkgIKkgILsgqaUgoKCgqaCggAHELKCgpSClIKCgpSmgoKCgoKCgoKUgpSCgpSUgpSUgsqCgqaCgoKUgoKCgpSCgoKUgoKClIKCAAkIgoKCgoKCgoKClIKClIK4goKCgriCgoKCgqaCgviCgoKCggAPGAAPJoKCuIKCgoKCgpSCgpSCgsqCgriCgqamgoKCgoKmgoIAChaCpoKm7oKCgoLKgsrKgoKCgoKCgIKCpICCgqSSAAsYgqaCpgAHEIKCgoIABBLCgoKCgpSCgpSCgpSCgqaCgoKCgpSCgpSCgpSCgpSCggAHEIKCyuSmgoKktILWtoKU7oKCgoKUpoKCgoKAgqSAgqSAgqSAgqSC+pKCpoKCuIKCAAgSgoKUgqiSgqaCgriCgoKUgpK4goKmgoK4goKCAAkUgoKCpoKCgoKqopSCgpSCgpSCgpSCpoCSpICSyIKCgoKCkoKCgpSUgoKCAA4KgoKCgoKUgriCgoKCpoKUgoKmgoKCgoIACAaCwoKUgoKCgpSCpoKCgoKClIK4goKCgoKUgoKCgoIAEgiCAAdigpQAAhSClAACFIKUAE0ygoKCgoKClIKCpoKSgpSCzIKAkqSAksiCgJKkgJIAESKCgpSCgqaiggAHEIKClMqmpoKCgqaCgoKUgILIgIK2gILIgoKUggAKDIKmggAIBoKCgIKkgIIACwyCAAgKooKCgoCCpICCpICCpIK4tIKCgoKCgoKCuLSCgoKCgoKCgriigoKCgoKCgoKC6KKCgoKCgpSCgoKCgpSCyqKCgoKCgpSCgsq0goKCgoKCgoK4ooKCgoKCgoKCuKKCgoKCgoKCgoLoooKCgoKCgpSCyqKCgoKCgoKCgoKCgoKCuKKCgoKCgg==", "188-191:1;407-410:1;428-436:2;594-602:1;1167-1167:1;1168-1168:2;1173-1173:3;1294-1305:1;1468-1483:1;1471-1478:1.1;1488-1497:1;1614-1619:1;1627-1632:2;1640-1645:3", "", "1817=NewReader/1/4/15,NewReader/2/4/23,NewReader/3/4/30,NewReader/4/4/37,newScriptedReader/1/5/48,newScriptedReader/2/5/61,newScriptedReader/3/5/74,New/1/1/82,newScriptedReader/4/5/88,newScriptedReader/5/5/96", "", "1483:52,1484:9")]
+[assembly: GoPositionMap("bufio/scan_test.go", "scan_test.cs", "ABUqkoKCygALGIKCgoKCgoKCpoKUgoLMkoKCgoKClLKClIKCgqaClIKClIKCygAKGJKCgoKCgoKCgpSCgqaClIKUgoIACxiCgpSs0oKCgpSCgoKUlIKClLqkgoKCgoKCgpSUgpSCgoKCgoKClJSCgqaCgrqSlIKCgoKCgoKClIKCgoKCgoKUlIKCpoKCupKCgoKCgoKmgoL6koK46JKCuOiSgsrokoLKptakgoKCgpSClIKWkoKCgoKCgriClIKC+pKUwoKCgpSUlIKUggAIDoLWgoKClIKC/oKmgoKClIKC+IKCgoKCgoKUgr6igoKmpoKCgoKCgpSCtoKUgriCpoKmgoKUAAkGgoKUgoKClIKmgoKmgqSUgoKCgqaC3IKCgpSokoKCgpSClIK6koKCgoKCgqaCAAcQgoKCgpSClIKClNqigoKCgoKCgqaCAAgQgqqigpSC", "315-324:1;350-359:1;469-477:1", "", "", "", "521:55,522:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static global::go.bufio_test_package;
+using Δio = go.io_package;
+using Δtesting = go.testing_package;
 
 [GoPackage("bufio_test")]
 public static partial class bufio_test_package
@@ -166,28 +175,113 @@ public static partial class bufio_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(bufio_test_package.StringReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛStringReader;
-[GoMethodHost(typeof(bufio_test_package.alwaysError)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛalwaysError;
-[GoMethodHost(typeof(bufio_test_package.countdown)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛcountdown;
-[GoMethodHost(typeof(bufio_test_package.dataAndEOFReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛdataAndEOFReader;
-[GoMethodHost(typeof(bufio_test_package.emptyThenNonEmptyReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛemptyThenNonEmptyReader;
-[GoMethodHost(typeof(bufio_test_package.endlessZeros)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛendlessZeros;
-[GoMethodHost(typeof(bufio_test_package.eofReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛeofReader;
-[GoMethodHost(typeof(bufio_test_package.errorReaderFromTest)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛerrorReaderFromTest;
-[GoMethodHost(typeof(bufio_test_package.errorThenGoodReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛerrorThenGoodReader;
-[GoMethodHost(typeof(bufio_test_package.errorWriterTest)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛerrorWriterTest;
-[GoMethodHost(typeof(bufio_test_package.errorWriterToTest)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛerrorWriterToTest;
-[GoMethodHost(typeof(bufio_test_package.largeReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛlargeReader;
-[GoMethodHost(typeof(bufio_test_package.negativeEOFReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛnegativeEOFReader;
-[GoMethodHost(typeof(bufio_test_package.negativeReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛnegativeReader;
-[GoMethodHost(typeof(bufio_test_package.readFromWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛreadFromWriter;
-[GoMethodHost(typeof(bufio_test_package.rot13Reader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛrot13Reader;
-[GoMethodHost(typeof(bufio_test_package.scriptedReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛscriptedReader;
-[GoMethodHost(typeof(bufio_test_package.slowReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛslowReader;
-[GoMethodHost(typeof(bufio_test_package.testReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛtestReader;
-[GoMethodHost(typeof(bufio_test_package.teststringwriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛteststringwriter;
-[GoMethodHost(typeof(bufio_test_package.writeCountingDiscard)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛwriteCountingDiscard;
-[GoMethodHost(typeof(bufio_test_package.writeErrorOnlyWriter)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛwriteErrorOnlyWriter;
-[GoMethodHost(typeof(bufio_test_package.writerWithReadFromError)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛwriterWithReadFromError;
-[GoMethodHost(typeof(bufio_test_package.zeroReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class bufio_testᴛzeroReader;
+[GoMethodHost(typeof(bufio_test_package.StringReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛStringReader;
+[GoMethodHost(typeof(bufio_test_package.alwaysError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛalwaysError;
+[GoMethodHost(typeof(bufio_test_package.countdown)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛcountdown;
+[GoMethodHost(typeof(bufio_test_package.dataAndEOFReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛdataAndEOFReader;
+[GoMethodHost(typeof(bufio_test_package.emptyThenNonEmptyReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛemptyThenNonEmptyReader;
+[GoMethodHost(typeof(bufio_test_package.endlessZeros)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛendlessZeros;
+[GoMethodHost(typeof(bufio_test_package.eofReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛeofReader;
+[GoMethodHost(typeof(bufio_test_package.errorReaderFromTest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛerrorReaderFromTest;
+[GoMethodHost(typeof(bufio_test_package.errorThenGoodReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛerrorThenGoodReader;
+[GoMethodHost(typeof(bufio_test_package.errorWriterTest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛerrorWriterTest;
+[GoMethodHost(typeof(bufio_test_package.errorWriterToTest)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛerrorWriterToTest;
+[GoMethodHost(typeof(bufio_test_package.largeReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛlargeReader;
+[GoMethodHost(typeof(bufio_test_package.negativeEOFReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛnegativeEOFReader;
+[GoMethodHost(typeof(bufio_test_package.negativeReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛnegativeReader;
+[GoMethodHost(typeof(bufio_test_package.readFromWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛreadFromWriter;
+[GoMethodHost(typeof(bufio_test_package.rot13Reader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛrot13Reader;
+[GoMethodHost(typeof(bufio_test_package.scriptedReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛscriptedReader;
+[GoMethodHost(typeof(bufio_test_package.slowReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛslowReader;
+[GoMethodHost(typeof(bufio_test_package.testReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛtestReader;
+[GoMethodHost(typeof(bufio_test_package.teststringwriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛteststringwriter;
+[GoMethodHost(typeof(bufio_test_package.writeCountingDiscard)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛwriteCountingDiscard;
+[GoMethodHost(typeof(bufio_test_package.writeErrorOnlyWriter)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛwriteErrorOnlyWriter;
+[GoMethodHost(typeof(bufio_test_package.writerWithReadFromError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛwriterWithReadFromError;
+[GoMethodHost(typeof(bufio_test_package.zeroReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class bufio_testᴛzeroReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class bufio_testᴛStringReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint n, error err) Read(this ref StringReader r, slice<byte> p) => bufio_test_package.Read⁔(ref r, p);
+}
+partial class bufio_testᴛalwaysError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this alwaysError _, slice<byte> p) => bufio_test_package.Read⁔(_, p);
+}
+partial class bufio_testᴛcountdown {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint advance, slice<byte> token, error err) split(this ref countdown c, slice<byte> data, bool atEOF) => bufio_test_package.split⁔(ref c, data, atEOF);
+}
+partial class bufio_testᴛdataAndEOFReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this dataAndEOFReader r, slice<byte> p) => bufio_test_package.Read⁔(r, p);
+}
+partial class bufio_testᴛemptyThenNonEmptyReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref emptyThenNonEmptyReader r, slice<byte> p) => bufio_test_package.Read⁔(ref r, p);
+}
+partial class bufio_testᴛendlessZeros {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this endlessZeros _, slice<byte> p) => bufio_test_package.Read⁔(_, p);
+}
+partial class bufio_testᴛeofReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref eofReader r, slice<byte> p) => bufio_test_package.Read⁔(ref r, p);
+}
+partial class bufio_testᴛerrorReaderFromTest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this errorReaderFromTest r, slice<byte> p) => bufio_test_package.Read⁔(r, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this errorReaderFromTest w, slice<byte> p) => bufio_test_package.Write⁔(w, p);
+}
+partial class bufio_testᴛerrorThenGoodReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref errorThenGoodReader r, slice<byte> p) => bufio_test_package.Read⁔(ref r, p);
+}
+partial class bufio_testᴛerrorWriterTest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this errorWriterTest w, slice<byte> p) => bufio_test_package.Write⁔(w, p);
+}
+partial class bufio_testᴛerrorWriterToTest {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this errorWriterToTest r, slice<byte> p) => bufio_test_package.Read⁔(r, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this errorWriterToTest w, slice<byte> p) => bufio_test_package.Write⁔(w, p);
+}
+partial class bufio_testᴛlargeReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this largeReader _, slice<byte> p) => bufio_test_package.Read⁔(_, p);
+}
+partial class bufio_testᴛnegativeEOFReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref negativeEOFReader r, slice<byte> p) => bufio_test_package.Read⁔(ref r, p);
+}
+partial class bufio_testᴛnegativeReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref negativeReader r, slice<byte> _) => bufio_test_package.Read⁔(ref r, _);
+}
+partial class bufio_testᴛreadFromWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref readFromWriter w, slice<byte> p) => bufio_test_package.Write⁔(ref w, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (int64, error) ReadFrom(this ref readFromWriter w, Δio.Reader r) => bufio_test_package.ReadFrom⁔(ref w, r);
+}
+partial class bufio_testᴛrot13Reader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref rot13Reader r13, slice<byte> p) => bufio_test_package.Read⁔(ref r13, p);
+}
+partial class bufio_testᴛscriptedReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref scriptedReader sr, slice<byte> p) => bufio_test_package.Read⁔(ref sr, p);
+}
+partial class bufio_testᴛslowReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref slowReader sr, slice<byte> p) => bufio_test_package.Read⁔(ref sr, p);
+}
+partial class bufio_testᴛtestReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Read(this ref testReader t, slice<byte> buf) => bufio_test_package.Read⁔(ref t, buf);
+}
+partial class bufio_testᴛteststringwriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref teststringwriter w, slice<byte> b) => bufio_test_package.Write⁔(ref w, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) WriteString(this ref teststringwriter w, @string s) => bufio_test_package.WriteString⁔(ref w, s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void check(this ref teststringwriter w, ж<Δtesting.T> Ꮡt, @string write, @string writeString) => bufio_test_package.check⁔(ref w, Ꮡt, write, writeString);
+}
+partial class bufio_testᴛwriteCountingDiscard {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this ref writeCountingDiscard w, slice<byte> p) => bufio_test_package.Write⁔(ref w, p);
+}
+partial class bufio_testᴛwriteErrorOnlyWriter {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this writeErrorOnlyWriter w, slice<byte> p) => bufio_test_package.Write⁔(w, p);
+}
+partial class bufio_testᴛwriterWithReadFromError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (int64, error) ReadFrom(this writerWithReadFromError w, Δio.Reader r) => bufio_test_package.ReadFrom⁔(w, r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint n, error err) Write(this writerWithReadFromError w, slice<byte> b) => bufio_test_package.Write⁔(w, b);
+}
+partial class bufio_testᴛzeroReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this zeroReader _, slice<byte> p) => bufio_test_package.Read⁔(_, p);
+}
+// </MethodForwarders>

@@ -5,11 +5,16 @@
 // production and external-test types stay in package_test_info.cs.
 
 // <ImportedTypeAliases>
+using ast = go.go.ast_package;
+using token = go.go.token_package;
 // </ImportedTypeAliases>
 
 using go;
 using static go.@internal.reflectlite_package;
 using static go.@internal.reflectlite_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b4628297d", "Δtypeᴛ30")]
@@ -73,10 +78,15 @@ using static go.@internal.reflectlite_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/reflectlite/export_test.go", "export_test.cs", "ABFssoKUggAENvL6/JSClIKClIKCgpQ=")]
+[assembly: GoPositionMap("internal/reflectlite/export_test.go", "export_test.cs", "ABBssoKUggAENvLa3JSClIKClIKCgpQ=")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;
+
+using static global::go.@internal.reflectlite_package;
+using static global::go.@internal.reflectlite_internal_test_package;
+using ast = global::go.go.ast_package;
+using token = global::go.go.token_package;
 
 [GoPackage("reflectlite")]
 public static partial class reflectlite_internal_test_package
@@ -127,5 +137,15 @@ public static partial class reflectlite_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(reflectlite_internal_test_package.EmbedWithUnexpMeth)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class reflectlite_internal_testᴛEmbedWithUnexpMeth;
+[GoMethodHost(typeof(reflectlite_internal_test_package.EmbedWithUnexpMeth)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class reflectlite_internal_testᴛEmbedWithUnexpMeth;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class reflectlite_internal_testᴛEmbedWithUnexpMeth {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void f(this EmbedWithUnexpMeth _) => reflectlite_internal_test_package.f⁔(_);
+}
+// </MethodForwarders>

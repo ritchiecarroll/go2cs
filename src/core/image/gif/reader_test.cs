@@ -231,8 +231,6 @@ internal static void @try(ж<testing.T> t, slice<byte> b, @string want) {
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string gifFrameBoundsLargerThanˢ => ref gifFrameBoundsLargerThanˢᵇ;
-private static readonly @string gifFrameBoundsLargerThanˢᵇ = "gif: frame bounds larger than image bounds"u8;
 internal static ref readonly @string gifTooMuchImageDataˢ => ref gifTooMuchImageDataˢᵇ;
 private static readonly @string gifTooMuchImageDataˢᵇ = "gif: too much image data"u8;
 
@@ -259,10 +257,6 @@ public static void TestBounds(ж<testing.T> t) {
     }
     @try(t, gif, want);
 }
-
-// Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string gifNoColorTableˢ => ref gifNoColorTableˢᵇ;
-private static readonly @string gifNoColorTableˢᵇ = "gif: no color table"u8;
 
 public static void TestNoPalette(ж<testing.T> t) {
     var b = Ꮡ(new bytes.Buffer());
@@ -391,7 +385,7 @@ public static void TestLoopCount(ж<testing.T> t) {
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestLoopCount.func1")] (ж<testing.T> tΔ1) => {
             var (img, err) = DecodeAll(new gif_internal_test_package.bytes_ReaderжReader(bytes.NewReader(tcʗ1.data)));
             if (err != nil) {
                 tΔ1.Fatal(decodeAllˢ, err);
@@ -441,43 +435,38 @@ public static void TestUnexpectedEOF(ж<testing.T> t) {
 internal static readonly object decodeˢ = (@string)"Decode:"u8;
 
 // See golang.org/issue/22237
-public static void TestDecodeMemoryConsumption(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        const nint frames = 3000;
-        var img = image.NewPaletted(new image.Rectangle(Max: new image.Point(1, 1)), palette.WebSafe);
-        var hugeGIF = Ꮡ(new GIF(
-            Image: new slice<ж<image.Paletted>>(frames),
-            Delay: new slice<nint>(frames),
-            Disposal: new slice<byte>(frames)
-        ));
-        for (nint i = 0; i < frames; i++) {
-            hugeGIF.Image[i] = img;
-            hugeGIF.Delay[i] = 60;
-        }
-        var buf = @new<bytes.Buffer>();
-        {
-            var err = EncodeAll(new gif_internal_test_package.bytes_BufferжWriter(buf), hugeGIF); if (err != nil) {
-                t.Fatal(encodeAllˢ, err);
-            }
-        }
-        var (s0, s1) = (@new<runtime.MemStats>(), @new<runtime.MemStats>());
-        runtime.GC();
-        defer(debug.SetGCPercent, debug.SetGCPercent(5), ref ᒐ);
-        runtime.ReadMemStats(s0);
-        {
-            var (_, err) = Decode(new gif_internal_test_package.bytes_BufferжReader(buf)); if (err != nil) {
-                t.Fatal(decodeˢ, err);
-            }
-        }
-        runtime.ReadMemStats(s1);
-        var heapDiff = (int64)(s1.HeapAlloc - s0.HeapAlloc); if (heapDiff > (int64)30 << 20) {
-            t.Fatalf("Decode of %d frames increased heap by %dMB", (nint)(frames), heapDiff >> 20);
+public static void TestDecodeMemoryConsumption(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    const nint frames = 3000;
+    var img = image.NewPaletted(new image.Rectangle(Max: new image.Point(1, 1)), palette.WebSafe);
+    var hugeGIF = Ꮡ(new GIF(
+        Image: new slice<ж<image.Paletted>>(frames),
+        Delay: new slice<nint>(frames),
+        Disposal: new slice<byte>(frames)
+    ));
+    for (nint i = 0; i < frames; i++) {
+        hugeGIF.Image[i] = img;
+        hugeGIF.Delay[i] = 60;
+    }
+    var buf = @new<bytes.Buffer>();
+    {
+        var err = EncodeAll(new gif_internal_test_package.bytes_BufferжWriter(buf), hugeGIF); if (err != nil) {
+            t.Fatal(encodeAllˢ, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var (s0, s1) = (@new<runtime.MemStats>(), @new<runtime.MemStats>());
+    runtime.GC();
+    defer(debug.SetGCPercent, debug.SetGCPercent(5), ref ᒐ);
+    runtime.ReadMemStats(s0);
+    {
+        var (_, err) = Decode(new gif_internal_test_package.bytes_BufferжReader(buf)); if (err != nil) {
+            t.Fatal(decodeˢ, err);
+        }
+    }
+    runtime.ReadMemStats(s1);
+    var heapDiff = (int64)(s1.HeapAlloc - s0.HeapAlloc); if (heapDiff > (int64)30 << 20) {
+        t.Fatalf("Decode of %d frames increased heap by %dMB", (nint)(frames), heapDiff >> 20);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string testdataVideo001Gifˢ => ref testdataVideo001Gifˢᵇ;

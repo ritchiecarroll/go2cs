@@ -11,7 +11,6 @@ using time = time_package;
 using iter = iter_package;
 using static global::go.reflect_internal_test_package;
 using Δreflect = reflect_package;
-using static reflect_test_package;
 
 partial class reflect_test_package {
 
@@ -128,7 +127,7 @@ public static void BenchmarkDeepEqual(ж<Δtesting.B> b) {
         bb = vᴛ1;
 
         var bbʗ1 = bb;
-        b.Run(ValueOf(bb.x).Type().String(), (ж<Δtesting.B> bΔ1) => {
+        b.Run(ValueOf(bb.x).Type().String(), [GoFunc("BenchmarkDeepEqual.func1")] (ж<Δtesting.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 sink = DeepEqual(bbʗ1.x, bbʗ1.y);
@@ -195,14 +194,15 @@ internal partial struct BenchmarkIsZero_s /*dyn*/ {
 public static void BenchmarkIsZero(ж<Δtesting.B> b) {
     var s = new BenchmarkIsZero_s();
     s.ArrayInt_1024_NoZero[512] = 1;
-    var source = ValueOf(s);
+    var source = ValueOf(s.ΔClone());
 
+    // range over func on a coroutine: body can park
     foreach (var (field, vᴛ1) in range<Δreflect.StructField, Δreflect.Value>(source.Fields().Invoke)) {
         ref var value = ref heap(new Δreflect.Value(), out var Ꮡvalue);
         value = vᴛ1;
 
         var valueʗ1 = value;
-        b.Run(field.Name, (ж<Δtesting.B> bΔ1) => {
+        b.Run(field.Name, [GoFunc("BenchmarkIsZero.func1")] (ж<Δtesting.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 sink = valueʗ1.IsZero();
             }
@@ -234,6 +234,7 @@ internal partial struct BenchmarkSetZero_type /*dyn*/ {
 public static void BenchmarkSetZero(ж<Δtesting.B> b) {
     var source = ValueOf(@new<BenchmarkSetZero_type>()).Elem();
 
+    // range over func on a coroutine: body can park
     foreach (var (field, vᴛ1) in range<Δreflect.StructField, Δreflect.Value>(source.Fields().Invoke)) {
         ref var value = ref heap(new Δreflect.Value(), out var Ꮡvalue);
         value = vᴛ1;
@@ -241,22 +242,24 @@ public static void BenchmarkSetZero(ж<Δtesting.B> b) {
         @string name = field.Name;
         ref var zero = ref heap<Δreflect.Value>(Zero(value.Type()), out var Ꮡzero);
         var valueʗ1 = value;
-        b.Run(name + "/Direct"u8, (ж<Δtesting.B> bΔ1) => {
+        b.Run(name + "/Direct"u8, [GoFunc("BenchmarkSetZero.func1")] (ж<Δtesting.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 valueʗ1.SetZero();
             }
         });
         var valueʗ2 = value;
         var zeroʗ1 = zero;
-        b.Run(name + "/CachedZero"u8, (ж<Δtesting.B> bΔ2) => {
+        b.Run(name + "/CachedZero"u8, [GoFunc("BenchmarkSetZero.func2")] (ж<Δtesting.B> bΔ2) => {
             for (nint i = 0; i < (~bΔ2).N; i++) {
                 valueʗ2.Set(zeroʗ1);
             }
         });
         var valueʗ3 = value;
-        b.Run(name + "/NewZero"u8, (ж<Δtesting.B> bΔ3) => {
+        b.Run(name + "/NewZero"u8, [GoFunc("BenchmarkSetZero.func3")] (ж<Δtesting.B> bΔ3) => {
             for (nint i = 0; i < (~bΔ3).N; i++) {
-                valueʗ3.Set(Zero(valueʗ3.Type()));
+                var evalᴛ1 = valueʗ3.Type();
+                var evalᴛ2 = Zero(evalᴛ1);
+                valueʗ3.Set(evalᴛ2);
             }
         });
     }
@@ -296,16 +299,16 @@ internal partial struct BenchmarkZero_Big /*dyn*/ {
 // but the inputs are set up differently to exercise
 // different optimizations.
 public static void BenchmarkZero(ж<Δtesting.B> b) {
-    BenchmarkZero_bm entry(@string name, any zero, any nonZero) => new BenchmarkZero_bm(name, ValueOf(zero), ValueOf(nonZero).Elem(), (nint)TypeOf(zero).Size());
-    ж<time.Time> nonZeroTime() {
+    [GoFunc("BenchmarkZero.func1")] BenchmarkZero_bm entry(@string name, any zero, any nonZero) => new BenchmarkZero_bm(name, ValueOf(zero), ValueOf(nonZero).Elem(), (nint)TypeOf(zero).Size());
+    [GoFunc("BenchmarkZero.func2")] ж<time.Time> nonZeroTime() {
         ref var t = ref heap<time.Time>(time.Now(), out var Ꮡt);
         return Ꮡt;
     }
 
     var bms = slice<BenchmarkZero_bm>([
-        entry(byteArrayˢ, new byte[]{}.array(16), Ꮡ(new byte[]{1}.array(16))),
-        entry(byteArrayˢ, new byte[]{}.array(64), Ꮡ(new byte[]{1}.array(64))),
-        entry(byteArrayˢ, new byte[]{}.array(1024), Ꮡ(new byte[]{1}.array(1024))),
+        entry(byteArrayˢ, new byte[]{}.array(16), Ꮡ(array<byte>(16, [1]))),
+        entry(byteArrayˢ, new byte[]{}.array(64), Ꮡ(array<byte>(64, [1]))),
+        entry(byteArrayˢ, new byte[]{}.array(1024), Ꮡ(array<byte>(1024, [1]))),
         entry(bigStructˢ, new BenchmarkZero_Big(), Ꮡ(new BenchmarkZero_Big(A: 1))),
         entry(smallStructˢ, new BenchmarkZero_Small(), Ꮡ(new BenchmarkZero_Small(A: 1))),
         entry(smallStructArrayˢ, new BenchmarkZero_Small[]{}.array(4), Ꮡ(new array<BenchmarkZero_Small>(4){[0] = new(A: 1)})),
@@ -318,7 +321,7 @@ public static void BenchmarkZero(ж<Δtesting.B> b) {
         bm = vᴛ1;
 
         var bmʗ1 = bm;
-        b.Run(fmt.Sprintf("IsZero/%s/size=%d"u8, bm.name, bm.size), (ж<Δtesting.B> bΔ1) => {
+        b.Run(fmt.Sprintf("IsZero/%s/size=%d"u8, bm.name, bm.size), [GoFunc("BenchmarkZero.func3")] (ж<Δtesting.B> bΔ1) => {
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 bmʗ1.zero.IsZero();
             }
@@ -329,7 +332,7 @@ public static void BenchmarkZero(ж<Δtesting.B> b) {
         bm = vᴛ2;
 
         var bmʗ2 = bm;
-        b.Run(fmt.Sprintf("SetZero/%s/size=%d"u8, bm.name, bm.size), (ж<Δtesting.B> bΔ2) => {
+        b.Run(fmt.Sprintf("SetZero/%s/size=%d"u8, bm.name, bm.size), [GoFunc("BenchmarkZero.func4")] (ж<Δtesting.B> bΔ2) => {
             for (nint i = 0; i < (~bΔ2).N; i++) {
                 bmʗ2.nonZero.Set(bmʗ2.zero);
             }
@@ -342,14 +345,15 @@ public static void BenchmarkSelect(ж<Δtesting.B> b) {
     close(Δchannel);
     slice<Δreflect.SelectCase> cases = default;
     for (nint i = 0; i < 8; i++) {
+        var evalᴛ1 = ValueOf(Δchannel);
         cases = append(cases, new SelectCase(
             Dir: SelectRecv,
-            Chan: ValueOf(Δchannel)
+            Chan: evalᴛ1
         ));
     }
     foreach (var (_, numCases) in range(slice<nint>([1, 4, 8]))) {
         var casesʗ1 = cases;
-        b.Run(strconv.Itoa(numCases), (ж<Δtesting.B> bΔ1) => {
+        b.Run(strconv.Itoa(numCases), [GoFunc("BenchmarkSelect.func1")] (ж<Δtesting.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 (_, _, _) = Select(casesʗ1.slice(0, numCases));
@@ -361,11 +365,11 @@ public static void BenchmarkSelect(ж<Δtesting.B> b) {
 public static void BenchmarkCall(ж<Δtesting.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
-    ref var fv = ref heap<Δreflect.Value>(ValueOf((@string a, @string bΔ1) => {
+    ref var fv = ref heap<Δreflect.Value>(ValueOf([GoFunc("BenchmarkCall.func1")] (@string a, @string bΔ1) => {
     }), out var Ꮡfv);
     b.ReportAllocs();
     var fvʗ1 = fv;
-    Ꮡb.RunParallel((ж<Δtesting.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkCall.func2")] (ж<Δtesting.PB> pb) => {
         var args = slice<Δreflect.Value>([ValueOf("a"), ValueOf("b")]);
         while (pb.Next()) {
             fvʗ1.Call(args);
@@ -375,13 +379,9 @@ public static void BenchmarkCall(ж<Δtesting.B> Ꮡb) {
 
 partial struct myint /*num:int64*/;
 
-} partial class reflect_testᴛmyint {
-
-internal static void inc(this ref myint i) {
+internal static void inc⁔(/*this*/ ref myint i) {
     i = i + 1;
 }
-
-} partial class reflect_test_package {
 
 public static void BenchmarkCallMethod(ж<Δtesting.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -401,21 +401,21 @@ internal partial struct BenchmarkCallArgCopy_sizes /*dyn*/ {
 }
 
 public static void BenchmarkCallArgCopy(ж<Δtesting.B> b) {
-    Δreflect.Value byteArray(nint n) => Zero(ArrayOf(n, TypeOf((byte)0)));
+    [GoFunc("BenchmarkCallArgCopy.func1")] Δreflect.Value byteArray(nint n) => Zero(ArrayOf(n, TypeOf((byte)0)));
     var sizes = new BenchmarkCallArgCopy_sizes[]{
-        new(ValueOf(([GoArrayDims(128)] array<byte> a) => {
+        new(ValueOf([GoFunc("BenchmarkCallArgCopy.func2")] ([GoArrayDims(128)] array<byte> a) => {
             a = a.Clone();
         }), byteArray(128)),
-        new(ValueOf(([GoArrayDims(256)] array<byte> a) => {
+        new(ValueOf([GoFunc("BenchmarkCallArgCopy.func3")] ([GoArrayDims(256)] array<byte> a) => {
             a = a.Clone();
         }), byteArray(256)),
-        new(ValueOf(([GoArrayDims(1024)] array<byte> a) => {
+        new(ValueOf([GoFunc("BenchmarkCallArgCopy.func4")] ([GoArrayDims(1024)] array<byte> a) => {
             a = a.Clone();
         }), byteArray(1024)),
-        new(ValueOf(([GoArrayDims(4096)] array<byte> a) => {
+        new(ValueOf([GoFunc("BenchmarkCallArgCopy.func5")] ([GoArrayDims(4096)] array<byte> a) => {
             a = a.Clone();
         }), byteArray(4096)),
-        new(ValueOf(([GoArrayDims(65536)] array<byte> a) => {
+        new(ValueOf([GoFunc("BenchmarkCallArgCopy.func6")] ([GoArrayDims(65536)] array<byte> a) => {
             a = a.Clone();
         }), byteArray(65536))
     }.array();
@@ -424,13 +424,13 @@ public static void BenchmarkCallArgCopy(ж<Δtesting.B> b) {
         size = vᴛ1;
 
         var sizeʗ1 = size;
-        var bench = (ж<Δtesting.B> bΔ1) => {
+        var bench = [GoFunc("BenchmarkCallArgCopy.func7")] (ж<Δtesting.B> bΔ1) => {
             var args = slice<Δreflect.Value>([sizeʗ1.arg]);
             bΔ1.SetBytes((int64)sizeʗ1.arg.Len());
             bΔ1.ResetTimer();
             var argsʗ1 = args;
             var sizeʗ2 = sizeʗ1;
-            bΔ1.RunParallel((ж<Δtesting.PB> pb) => {
+            bΔ1.RunParallel([GoFunc("BenchmarkCallArgCopy.func7.1")] (ж<Δtesting.PB> pb) => {
                 while (pb.Next()) {
                     sizeʗ2.fv.Call(argsʗ1);
                 }
@@ -467,7 +467,7 @@ public static void BenchmarkPtrTo(ж<Δtesting.B> Ꮡb) {
     // Now benchmark calling PointerTo on it: we'll have to hit the ptrMap cache on
     // every call.
     var tʗ1 = t;
-    Ꮡb.RunParallel((ж<Δtesting.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkPtrTo.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             PointerTo(tʗ1);
         }
@@ -483,7 +483,7 @@ partial struct B1 {
 public static void BenchmarkFieldByName1(ж<Δtesting.B> b) {
     var t = TypeOf(new B1());
     var tʗ1 = t;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFieldByName1.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             tʗ1.FieldByName("Z");
         }
@@ -493,7 +493,7 @@ public static void BenchmarkFieldByName1(ж<Δtesting.B> b) {
 public static void BenchmarkFieldByName2(ж<Δtesting.B> b) {
     var t = TypeOf(new S3());
     var tʗ1 = t;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFieldByName2.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             tʗ1.FieldByName("B");
         }
@@ -503,7 +503,7 @@ public static void BenchmarkFieldByName2(ж<Δtesting.B> b) {
 public static void BenchmarkFieldByName3(ж<Δtesting.B> b) {
     var t = TypeOf(new R0());
     var tʗ1 = t;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkFieldByName3.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             tʗ1.FieldByName("X");
         }
@@ -520,7 +520,7 @@ public static void BenchmarkInterfaceBig(ж<Δtesting.B> Ꮡb) {
 
     ref var v = ref heap<Δreflect.Value>(ValueOf(new S()), out var Ꮡv);
     var vʗ1 = v;
-    Ꮡb.RunParallel((ж<Δtesting.PB> pb) => {
+    Ꮡb.RunParallel([GoFunc("BenchmarkInterfaceBig.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             vʗ1.Interface();
         }
@@ -531,7 +531,7 @@ public static void BenchmarkInterfaceBig(ж<Δtesting.B> Ꮡb) {
 public static void BenchmarkInterfaceSmall(ж<Δtesting.B> b) {
     ref var v = ref heap<Δreflect.Value>(ValueOf((int64)0), out var Ꮡv);
     var vʗ1 = v;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkInterfaceSmall.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             vʗ1.Interface();
         }
@@ -541,7 +541,7 @@ public static void BenchmarkInterfaceSmall(ж<Δtesting.B> b) {
 public static void BenchmarkNew(ж<Δtesting.B> b) {
     var v = TypeOf(new XM());
     var vʗ1 = v;
-    b.RunParallel((ж<Δtesting.PB> pb) => {
+    b.RunParallel([GoFunc("BenchmarkNew.func1")] (ж<Δtesting.PB> pb) => {
         while (pb.Next()) {
             New(vʗ1);
         }
@@ -596,22 +596,24 @@ public static void BenchmarkMap(ж<Δtesting.B> b) {
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        b.Run(tt.label, (ж<Δtesting.B> bΔ1) => {
+        b.Run(tt.label, [GoFunc("BenchmarkMap.func1")] (ж<Δtesting.B> bΔ1) => {
             var ttʗ2 = ttʗ1;
-            bΔ1.Run(mapIndexˢ, (ж<Δtesting.B> bΔ2) => {
+            bΔ1.Run(mapIndexˢ, [GoFunc("BenchmarkMap.func1.1")] (ж<Δtesting.B> bΔ2) => {
                 bΔ2.ReportAllocs();
                 for (nint i = 0; i < (~bΔ2).N; i++) {
                     for (nint j = ttʗ2.keys.Len() - 1; j >= 0; j--) {
-                        ttʗ2.m.MapIndex(ttʗ2.keys.Index(j));
+                        var evalᴛ1 = ttʗ2.keys.Index(j);
+                        ttʗ2.m.MapIndex(evalᴛ1);
                     }
                 }
             });
             var ttʗ3 = ttʗ1;
-            bΔ1.Run(setMapIndexˢ, (ж<Δtesting.B> bΔ3) => {
+            bΔ1.Run(setMapIndexˢ, [GoFunc("BenchmarkMap.func1.2")] (ж<Δtesting.B> bΔ3) => {
                 bΔ3.ReportAllocs();
                 for (nint i = 0; i < (~bΔ3).N; i++) {
                     for (nint j = ttʗ3.keys.Len() - 1; j >= 0; j--) {
-                        ttʗ3.m.SetMapIndex(ttʗ3.keys.Index(j), ttʗ3.value);
+                        var evalᴛ2 = ttʗ3.keys.Index(j);
+                        ttʗ3.m.SetMapIndex(evalᴛ2, ttʗ3.value);
                     }
                 }
             });

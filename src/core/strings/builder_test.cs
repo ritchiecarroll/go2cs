@@ -131,49 +131,44 @@ public static void TestBuilderReset(ж<testing.T> t) {
     }
 }
 
-public static void TestBuilderGrow(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        foreach (var (_, growLen) in range(slice<nint>([0, 100, 1000, 10000, 100000]))) {
-            if (asan.Enabled) {
-                t.Logf("skipping allocs check for growLen %d: extra allocs with -asan; see #70079", growLen);
-                continue;
-            }
-            var p = bytes.Repeat([(byte)'a'], growLen);
-            var pʗ1 = p;
-            var allocs = testing.AllocsPerRun(100, () => {
-                ref var b = ref heap(new strings.Builder(), out var Ꮡb);
-                Ꮡb.Grow(growLen); // should be only alloc, when growLen > 0
-                if (b.Cap() < growLen) {
-                    t.Fatalf("growLen=%d: Cap() is lower than growLen", growLen);
-                }
-                Ꮡb.Write(pʗ1);
-                if (b.String() != ((@string)pʗ1)) {
-                    t.Fatalf("growLen=%d: bad data written after Grow", growLen);
-                }
-            });
-            nint wantAllocs = 1;
-            if (growLen == 0) {
-                wantAllocs = 0;
-            }
-            nint g = (nint)allocs;
-            nint w = wantAllocs; if (g != w) {
-                t.Errorf("growLen=%d: got %d allocs during Write; want %v", growLen, g, w);
-            }
+public static void TestBuilderGrow(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    foreach (var (_, growLen) in range(slice<nint>([0, 100, 1000, 10000, 100000]))) {
+        if (asan.Enabled) {
+            t.Logf("skipping allocs check for growLen %d: extra allocs with -asan; see #70079", growLen);
+            continue;
         }
-        // when growLen < 0, should panic
-        ref var a = ref heap(new strings.Builder(), out var Ꮡa);
-        nint n = -1;
-        defer(() => {
-            var r = recover(); if (r == nil) {
-                t.Errorf("a.Grow(%d) should panic()", n);
+        var p = bytes.Repeat([(byte)'a'], growLen);
+        var pʗ1 = p;
+        var allocs = testing.AllocsPerRun(100, [GoFunc("TestBuilderGrow.func1")] () => {
+            ref var b = ref heap(new strings.Builder(), out var Ꮡb);
+            Ꮡb.Grow(growLen); // should be only alloc, when growLen > 0
+            if (b.Cap() < growLen) {
+                t.Fatalf("growLen=%d: Cap() is lower than growLen", growLen);
             }
-        }, ref ᒐ);
-        Ꮡa.Grow(n);
+            Ꮡb.Write(pʗ1);
+            if (b.String() != ((@string)pʗ1)) {
+                t.Fatalf("growLen=%d: bad data written after Grow", growLen);
+            }
+        });
+        nint wantAllocs = 1;
+        if (growLen == 0) {
+            wantAllocs = 0;
+        }
+        nint g = (nint)allocs;
+        nint w = wantAllocs; if (g != w) {
+            t.Errorf("growLen=%d: got %d allocs during Write; want %v", growLen, g, w);
+        }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // when growLen < 0, should panic
+    ref var a = ref heap(new strings.Builder(), out var Ꮡa);
+    nint n = -1;
+    defer([GoFunc("TestBuilderGrow.func2")] () => {
+        var r = recover(); if (r == nil) {
+            t.Errorf("a.Grow(%d) should panic()", n);
+        }
+    }, ref ᒐ);
+    Ꮡa.Grow(n);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string s0ᶜ => ref s0ᶜᵇ;
@@ -188,37 +183,37 @@ internal partial struct TestBuilderWrite2_type /*dyn*/ {
 
 public static void TestBuilderWrite2(ж<testing.T> t) {
     @string s0 = s0ᶜ;
-    foreach (var (_, vᴛ1) in range(slice<TestBuilderWrite2_type>([
+    foreach (var (_, vᴛ1) in range(new TestBuilderWrite2_type[]{
         new(
             "Write",
-            (ж<strings.Builder> b) => b.Write(slice<byte>(s0)),
+            [GoFunc("TestBuilderWrite2.func1")] (ж<strings.Builder> b) => b.Write(slice<byte>(s0)),
             len(s0),
             s0
         ),
         new(
             "WriteRune",
-            (ж<strings.Builder> b) => b.WriteRune('a'),
+            [GoFunc("TestBuilderWrite2.func2")] (ж<strings.Builder> b) => b.WriteRune('a'),
             1,
             "a"
         ),
         new(
             "WriteRuneWide",
-            (ж<strings.Builder> b) => b.WriteRune('世'),
+            [GoFunc("TestBuilderWrite2.func3")] (ж<strings.Builder> b) => b.WriteRune('世'),
             3,
             "世"
         ),
         new(
             "WriteString",
-            (ж<strings.Builder> b) => b.WriteString(s0),
+            [GoFunc("TestBuilderWrite2.func4")] (ж<strings.Builder> b) => b.WriteString(s0),
             len(s0),
             s0
         )
-    ]))) {
+    }.slice())) {
         ref var tt = ref heap(new TestBuilderWrite2_type(), out var Ꮡtt);
         tt = vᴛ1;
 
         var ttʗ1 = tt;
-        t.Run(tt.name, (ж<testing.T> tΔ1) => {
+        t.Run(tt.name, [GoFunc("TestBuilderWrite2.func5")] (ж<testing.T> tΔ1) => {
             ref var b = ref heap(new strings.Builder(), out var Ꮡb);
             var (n, err) = ttʗ1.fn(Ꮡb);
             if (err != nil) {
@@ -267,7 +262,7 @@ public static void TestBuilderAllocs(ж<testing.T> t) {
     }
     // Issue 23382; verify that copyCheck doesn't force the
     // Builder to escape and be heap allocated.
-    var n = testing.AllocsPerRun(10000, () => {
+    var n = testing.AllocsPerRun(10000, [GoFunc("TestBuilderAllocs.func1")] () => {
         ref var b = ref heap(new strings.Builder(), out var Ꮡb);
         Ꮡb.Grow(5);
         Ꮡb.WriteString(abcdeˢ);
@@ -285,11 +280,11 @@ internal partial struct TestBuilderCopyPanic_tests /*dyn*/ {
 }
 
 public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
-    var tests = slice<TestBuilderCopyPanic_tests>([
+    var tests = new TestBuilderCopyPanic_tests[]{
         new(
             name: "String",
             wantPanic: false,
-            fn: () => {
+            fn: [GoFunc("TestBuilderCopyPanic.func1")] () => {
                 ref var a = ref heap(new strings.Builder(), out var Ꮡa);
                 Ꮡa.WriteByte((byte)'x');
                 var b = a;
@@ -299,7 +294,7 @@ public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
         new(
             name: "Len",
             wantPanic: false,
-            fn: () => {
+            fn: [GoFunc("TestBuilderCopyPanic.func2")] () => {
                 ref var a = ref heap(new strings.Builder(), out var Ꮡa);
                 Ꮡa.WriteByte((byte)'x');
                 var b = a;
@@ -309,7 +304,7 @@ public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
         new(
             name: "Cap",
             wantPanic: false,
-            fn: () => {
+            fn: [GoFunc("TestBuilderCopyPanic.func3")] () => {
                 ref var a = ref heap(new strings.Builder(), out var Ꮡa);
                 Ꮡa.WriteByte((byte)'x');
                 var b = a;
@@ -319,7 +314,7 @@ public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
         new(
             name: "Reset",
             wantPanic: false,
-            fn: () => {
+            fn: [GoFunc("TestBuilderCopyPanic.func4")] () => {
                 ref var a = ref heap(new strings.Builder(), out var Ꮡa);
                 Ꮡa.WriteByte((byte)'x');
                 ref var b = ref heap<strings.Builder>(a, out var Ꮡb);
@@ -330,7 +325,7 @@ public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
         new(
             name: "Write",
             wantPanic: true,
-            fn: () => {
+            fn: [GoFunc("TestBuilderCopyPanic.func5")] () => {
                 ref var a = ref heap(new strings.Builder(), out var Ꮡa);
                 Ꮡa.Write(slice<byte>("x"u8));
                 ref var b = ref heap<strings.Builder>(a, out var Ꮡb);
@@ -340,7 +335,7 @@ public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
         new(
             name: "WriteByte",
             wantPanic: true,
-            fn: () => {
+            fn: [GoFunc("TestBuilderCopyPanic.func6")] () => {
                 ref var a = ref heap(new strings.Builder(), out var Ꮡa);
                 Ꮡa.WriteByte((byte)'x');
                 ref var b = ref heap<strings.Builder>(a, out var Ꮡb);
@@ -350,7 +345,7 @@ public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
         new(
             name: "WriteString",
             wantPanic: true,
-            fn: () => {
+            fn: [GoFunc("TestBuilderCopyPanic.func7")] () => {
                 ref var a = ref heap(new strings.Builder(), out var Ꮡa);
                 Ꮡa.WriteString("x");
                 ref var b = ref heap<strings.Builder>(a, out var Ꮡb);
@@ -360,7 +355,7 @@ public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
         new(
             name: "WriteRune",
             wantPanic: true,
-            fn: () => {
+            fn: [GoFunc("TestBuilderCopyPanic.func8")] () => {
                 ref var a = ref heap(new strings.Builder(), out var Ꮡa);
                 Ꮡa.WriteRune('x');
                 ref var b = ref heap<strings.Builder>(a, out var Ꮡb);
@@ -370,14 +365,14 @@ public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
         new(
             name: "Grow",
             wantPanic: true,
-            fn: () => {
+            fn: [GoFunc("TestBuilderCopyPanic.func9")] () => {
                 ref var a = ref heap(new strings.Builder(), out var Ꮡa);
                 Ꮡa.Grow(1);
                 ref var b = ref heap<strings.Builder>(a, out var Ꮡb);
                 Ꮡb.Grow(2);
             }
         )
-    ]);
+    }.slice();
     foreach (var (_, vᴛ1) in range(tests)) {
         ref var tt = ref heap(new TestBuilderCopyPanic_tests(), out var Ꮡtt);
         tt = vᴛ1;
@@ -385,18 +380,13 @@ public static partial void TestBuilderCopyPanic(ж<testing.T> t) {
         var didPanic = new channel<bool>(0);
         var didPanicʗ1 = didPanic;
         var ttʗ1 = tt;
-        goǃ(() => {
-            GoFrame ᒐ = default;
-            try {
-                var didPanicʗ2 = didPanicʗ1;
-                defer(() => {
-                    didPanicʗ2.ᐸꟷ(recover() != nil);
-                }, ref ᒐ);
-                ttʗ1.fn();
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+        goǃ([GoFunc("TestBuilderCopyPanic.func10")] () => { GoFrame ᒐ = default; try {
+            var didPanicʗ2 = didPanicʗ1;
+            defer([GoFunc("TestBuilderCopyPanic.func10.1")] () => {
+                didPanicʗ2.ᐸꟷ(recover() != nil);
+            }, ref ᒐ);
+            ttʗ1.fn();
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var got = ᐸꟷ(didPanic); if (got != tt.wantPanic) {
             t.Errorf("%s: panicked = %v; want %v", tt.name, got, tt.wantPanic);
         }
@@ -426,22 +416,22 @@ internal static ref readonly @string growˢ => ref growˢᵇ;
 private static readonly @string growˢᵇ = "3Write_Grow"u8;
 
 internal static void benchmarkBuilder(ж<testing.B> b, Action<ж<testing.B>, nint, bool> f) {
-    b.Run(noGrowˢ, (ж<testing.B> bΔ1) => {
+    b.Run(noGrowˢ, [GoFunc("benchmarkBuilder.func1")] (ж<testing.B> bΔ1) => {
         bΔ1.ReportAllocs();
         f(bΔ1, 1, false);
     });
-    b.Run(noGrowˢ2, (ж<testing.B> bΔ2) => {
+    b.Run(noGrowˢ2, [GoFunc("benchmarkBuilder.func2")] (ж<testing.B> bΔ2) => {
         bΔ2.ReportAllocs();
         f(bΔ2, 3, false);
     });
-    b.Run(growˢ, (ж<testing.B> bΔ3) => {
+    b.Run(growˢ, [GoFunc("benchmarkBuilder.func3")] (ж<testing.B> bΔ3) => {
         bΔ3.ReportAllocs();
         f(bΔ3, 3, true);
     });
 }
 
 public static void BenchmarkBuildString_Builder(ж<testing.B> b) {
-    benchmarkBuilder(b, (ж<testing.B> bΔ1, nint numWrite, bool grow) => {
+    benchmarkBuilder(b, [GoFunc("BenchmarkBuildString_Builder.func1")] (ж<testing.B> bΔ1, nint numWrite, bool grow) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
             if (grow) {
@@ -457,7 +447,7 @@ public static void BenchmarkBuildString_Builder(ж<testing.B> b) {
 
 public static void BenchmarkBuildString_WriteString(ж<testing.B> b) {
     @string someString = (@string)someBytes;
-    benchmarkBuilder(b, (ж<testing.B> bΔ1, nint numWrite, bool grow) => {
+    benchmarkBuilder(b, [GoFunc("BenchmarkBuildString_WriteString.func1")] (ж<testing.B> bΔ1, nint numWrite, bool grow) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
             if (grow) {
@@ -472,7 +462,7 @@ public static void BenchmarkBuildString_WriteString(ж<testing.B> b) {
 }
 
 public static void BenchmarkBuildString_ByteBuffer(ж<testing.B> b) {
-    benchmarkBuilder(b, (ж<testing.B> bΔ1, nint numWrite, bool grow) => {
+    benchmarkBuilder(b, [GoFunc("BenchmarkBuildString_ByteBuffer.func1")] (ж<testing.B> bΔ1, nint numWrite, bool grow) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
             if (grow) {
@@ -491,7 +481,7 @@ public static void TestBuilderGrowSizeclasses(ж<testing.T> t) {
         t.Skip(testAllocatesMoreWithˢ);
     }
     @string s = Repeat("a", 19);
-    var allocs = testing.AllocsPerRun(100, () => {
+    var allocs = testing.AllocsPerRun(100, [GoFunc("TestBuilderGrowSizeclasses.func1")] () => {
         ref var b = ref heap(new strings.Builder(), out var Ꮡb);
         Ꮡb.Grow(18);
         Ꮡb.WriteString(s);

@@ -42,7 +42,7 @@ internal static ж<global::go.runtime_internal_test_package.PallocData> makePall
 }
 
 public static void TestFillAligned(ж<testing.T> t) {
-    uint64 fillAlignedSlow(uint64 x, nuint m) {
+    [GoFunc("TestFillAligned.func1")] uint64 fillAlignedSlow(uint64 x, nuint m) {
         if (m == 1) {
             return x;
         }
@@ -58,7 +58,7 @@ public static void TestFillAligned(ж<testing.T> t) {
         return @out;
     }
     var fillAlignedSlowʗ1 = fillAlignedSlow;
-    void check(uint64 x, nuint m) {
+    [GoFunc("TestFillAligned.func2")] void check(uint64 x, nuint m) {
         var want = fillAlignedSlowʗ1(x, m);
         var got = runtime_internal_test_package.FillAligned(x, m); if (got != want) {
             t.Logf("got:  %064b", got);
@@ -313,7 +313,7 @@ public static void TestPallocDataFindScavengeCandidate(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
+        t.Run(name, [GoFunc("TestPallocDataFindScavengeCandidate.func1")] (ж<testing.T> tΔ1) => {
             var b = makePallocData(vʗ1.alloc, vʗ1.scavenged);
             var (start, size) = b.FindScavengeCandidate(runtime_internal_test_package.PallocChunkPages - 1, vʗ1.min, vʗ1.max);
             var got = new runtime_internal_test_package.BitRange(start, size);
@@ -485,25 +485,20 @@ public static void TestPageAllocScavenge(ж<testing.T> t) {
         v = vᴛ1;
 
         var vʗ1 = v;
-        t.Run(name, (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                var b = runtime_internal_test_package.NewPageAlloc(vʗ1.beforeAlloc, vʗ1.beforeScav);
-                defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
+        t.Run(name, [GoFunc("TestPageAllocScavenge.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            var b = runtime_internal_test_package.NewPageAlloc(vʗ1.beforeAlloc, vʗ1.beforeScav);
+            defer(runtime_internal_test_package.FreePageAlloc, b, ref ᒐ);
 
-                foreach (var (iter, h) in range(vʗ1.expect)) {
-                    var got = b.Scavenge(h.request); if (got != h.expect) {
-                        tΔ1.Fatalf("bad scavenge #%d: want %d, got %d", iter + 1, h.expect, got);
-                    }
+            foreach (var (iter, h) in range(vʗ1.expect)) {
+                var got = b.Scavenge(h.request); if (got != h.expect) {
+                    tΔ1.Fatalf("bad scavenge #%d: want %d, got %d", iter + 1, h.expect, got);
                 }
-                var want = runtime_internal_test_package.NewPageAlloc(vʗ1.beforeAlloc, vʗ1.afterScav);
-                defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
-
-                checkPageAlloc(tΔ1, want, b);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            var want = runtime_internal_test_package.NewPageAlloc(vʗ1.beforeAlloc, vʗ1.afterScav);
+            defer(runtime_internal_test_package.FreePageAlloc, want, ref ᒐ);
+
+            checkPageAlloc(tΔ1, want, b);
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -513,7 +508,7 @@ internal static readonly object timedOutWaitingForˢ = (@string)"timed out waiti
 public static void TestScavenger(ж<testing.T> t) {
     // workedTime is a standard conversion of bytes of scavenge
     // work to time elapsed.
-    int64 workedTime(uintptr bytes) => (int64)((bytes + 4095) / 4096) * (int64)(10 * time.Microsecond);
+    [GoFunc("TestScavenger.func1")] int64 workedTime(uintptr bytes) => (int64)((bytes + 4095) / 4096) * (int64)(10 * time.Microsecond);
 
     // Set up a bunch of state that we're going to track and verify
     // throughout the test.
@@ -525,12 +520,12 @@ public static void TestScavenger(ж<testing.T> t) {
 
     // Set up the scavenger.
     ref var s = ref heap(new global::go.runtime_internal_test_package.Scavenger(), out var Ꮡs);
-    s.Sleep = (int64 ns) => {
+    s.Sleep = [GoFunc("TestScavenger.func2")] (int64 ns) => {
         ᏑtotalSlept.Add(ns);
         return ns;
     };
     var workedTimeʗ1 = workedTime;
-    s.Scavenge = (uintptr bytes) => {
+    s.Scavenge = [GoFunc("TestScavenger.func3")] (uintptr bytes) => {
         var avail = ᏑavailableWork.Load();
         if ((uint64)bytes > avail) {
             bytes = (uintptr)avail;
@@ -542,16 +537,16 @@ public static void TestScavenger(ж<testing.T> t) {
         }
         return (bytes, tΔ1);
     };
-    s.ShouldStop = () => {
+    s.ShouldStop = [GoFunc("TestScavenger.func4")] () => {
         if (ᏑavailableWork.Load() <= ᏑstopAt.Load()) {
             return true;
         }
         return false;
     };
-    s.GoMaxProcs = () => 1;
+    s.GoMaxProcs = [GoFunc("TestScavenger.func5")] () => 1;
 
     // Define a helper for verifying that various properties hold.
-    void verifyScavengerState(ж<testing.T> tΔ2, uint64 expWork) {
+    [GoFunc("TestScavenger.func6")] void verifyScavengerState(ж<testing.T> tΔ2, uint64 expWork) {
         tΔ2.Helper();
 
         // Check to make sure it did the amount of work we expected.
@@ -559,7 +554,7 @@ public static void TestScavenger(ж<testing.T> t) {
             tΔ2.Errorf("want %d bytes of work done, got %d", expWork, workDone);
         }
         // Check to make sure the scavenger is meeting its CPU target.
-        var idealFraction = (float64)runtime_internal_test_package.ScavengePercent / 100.0D;
+        float64 idealFraction = (float64)runtime_internal_test_package.ScavengePercent / 100.0D;
         var cpuFraction = (float64)ᏑtotalWorked.Load() / (float64)(ᏑtotalWorked.Load() + ᏑtotalSlept.Load());
         if (cpuFraction < idealFraction - 0.005D || cpuFraction > idealFraction + 0.005D) {
             tΔ2.Errorf("want %f CPU fraction, got %f", idealFraction, cpuFraction);
@@ -624,26 +619,26 @@ private static readonly @string bgMarkInterleavedˢᵇ = "Bg/MarkInterleaved"u8;
 internal static ref readonly @string forceMarkInterleavedˢ => ref forceMarkInterleavedˢᵇ;
 private static readonly @string forceMarkInterleavedˢᵇ = "Force/MarkInterleaved"u8;
 
+// markFunc is a function that makes the address range [base, limit)
+// available for scavenging in a test index.
+[GoLocalName("markFunc")] public delegate void TestScavengeIndex_markFunc(uintptr @base, uintptr limit);
+
+// findFunc is a function that searches for the next available page
+// to scavenge in the index. It asserts that the page is found in
+// chunk "ci" at page "offset."
+[GoLocalName("findFunc")] public delegate void TestScavengeIndex_findFunc(global::go.runtime_internal_test_package.ChunkIdx ci, nuint offset);
+
 // Each of these test cases calls mark and then find once.
 internal partial struct TestScavengeIndex_testCase /*dyn*/ {
     internal @string name;
-    internal Action<Action<uintptr, uintptr>> mark;
-    internal Action<Action<global::go.runtime_internal_test_package.ChunkIdx, nuint>> find;
+    internal Action<TestScavengeIndex_markFunc> mark;
+    internal Action<TestScavengeIndex_findFunc> find;
 }
 
 public static void TestScavengeIndex(ж<testing.T> t) {
     var testsᴷ = new stackAppend<TestScavengeIndex_testCase>();
 
     // This test suite tests the scavengeIndex data structure.
-
-    // markFunc is a function that makes the address range [base, limit)
-    // available for scavenging in a test index.
-    // type markFunc is a methodless func type — rendered inline as its base delegate
-
-    // findFunc is a function that searches for the next available page
-    // to scavenge in the index. It asserts that the page is found in
-    // chunk "ci" at page "offset."
-    // type findFunc is a methodless func type — rendered inline as its base delegate
 
     // The structure of the tests below is as follows:
     //
@@ -658,9 +653,9 @@ public static void TestScavengeIndex(ж<testing.T> t) {
     //
     // There are a few additional tests that interleave mark and find operations,
     // so they're defined separately, but use the same infrastructure.
-    (Action<uintptr, uintptr> mark, Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find, Action nextGen) setup(ж<testing.T> tΔ1, bool force) {
-        Action<uintptr, uintptr> mark = default;
-        Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find = default;
+    [GoFunc("TestScavengeIndex.func1")] (TestScavengeIndex_markFunc mark, TestScavengeIndex_findFunc find, Action nextGen) setup(ж<testing.T> tΔ1, bool force) {
+        TestScavengeIndex_markFunc mark = default;
+        TestScavengeIndex_findFunc find = default;
         Action nextGen = default;
         tΔ1.Helper();
 
@@ -670,9 +665,13 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         // Initialize all the chunks as dense and empty.
         //
         // Also, reset search addresses so that we can get page offsets.
-        si.AllocRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0));
+        var evalᴛ1 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+        var evalᴛ2 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0);
+        si.AllocRange(evalᴛ1, evalᴛ2);
         si.NextGen();
-        si.FreeRange(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0));
+        var evalᴛ3 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0);
+        var evalᴛ4 = runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 64, 0);
+        si.FreeRange(evalᴛ3, evalᴛ4);
         for (global::go.runtime_internal_test_package.ChunkIdx ci = runtime_internal_test_package.BaseChunkIdx; ci < runtime_internal_test_package.BaseChunkIdx + 64; ci++) {
             si.SetEmpty(ci);
         }
@@ -680,14 +679,14 @@ public static void TestScavengeIndex(ж<testing.T> t) {
 
         // Create and return test functions.
         var siʗ1 = si;
-        mark = (uintptr @base, uintptr limit) => {
+        mark = [GoFunc("TestScavengeIndex.func1.1")] (uintptr @base, uintptr limit) => {
             tΔ1.Helper();
 
             siʗ1.AllocRange(@base, limit);
             siʗ1.FreeRange(@base, limit);
         };
         var siʗ2 = si;
-        find = (global::go.runtime_internal_test_package.ChunkIdx want, nuint wantOffset) => {
+        find = [GoFunc("TestScavengeIndex.func1.2")] (global::go.runtime_internal_test_package.ChunkIdx want, nuint wantOffset) => {
             tΔ1.Helper();
 
             var (got, gotOffset) = siʗ2.Find(force);
@@ -703,7 +702,7 @@ public static void TestScavengeIndex(ж<testing.T> t) {
             siʗ2.SetEmpty(got);
         };
         var siʗ3 = si;
-        nextGen = () => {
+        nextGen = [GoFunc("TestScavengeIndex.func1.3")] () => {
             tΔ1.Helper();
 
             siʗ3.NextGen();
@@ -735,65 +734,65 @@ public static void TestScavengeIndex(ж<testing.T> t) {
 
 
 
-    var tests = slice<TestScavengeIndex_testCase>([
+    var tests = new TestScavengeIndex_testCase[]{
         new(
             name: "Uninitialized",
-            mark: (Action<uintptr, uintptr> _Δp0) => {
+            mark: [GoFunc("TestScavengeIndex.func2")] (TestScavengeIndex_markFunc _Δp0) => {
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> _Δp0) => {
+            find: [GoFunc("TestScavengeIndex.func3")] (TestScavengeIndex_findFunc _Δp0) => {
             }
         ),
         new(
             name: "OnePage",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func4")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 3), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 4));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func5")] (TestScavengeIndex_findFunc find) => {
                 find(runtime_internal_test_package.BaseChunkIdx, 3);
             }
         ),
         new(
             name: "FirstPage",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func6")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 1));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func7")] (TestScavengeIndex_findFunc find) => {
                 find(runtime_internal_test_package.BaseChunkIdx, 0);
             }
         ),
         new(
             name: "SeveralPages",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func8")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 9), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 14));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func9")] (TestScavengeIndex_findFunc find) => {
                 find(runtime_internal_test_package.BaseChunkIdx, 13);
             }
         ),
         new(
             name: "WholeChunk",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func10")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func11")] (TestScavengeIndex_findFunc find) => {
                 find(runtime_internal_test_package.BaseChunkIdx, runtime_internal_test_package.PallocChunkPages - 1);
             }
         ),
         new(
             name: "LastPage",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func12")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, runtime_internal_test_package.PallocChunkPages - 1), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func13")] (TestScavengeIndex_findFunc find) => {
                 find(runtime_internal_test_package.BaseChunkIdx, runtime_internal_test_package.PallocChunkPages - 1);
             }
         ),
         new(
             name: "SevenChunksOffset",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func14")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 6, 11), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 13, 15));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func15")] (TestScavengeIndex_findFunc find) => {
                 find(runtime_internal_test_package.BaseChunkIdx + 13, 14);
                 for (global::go.runtime_internal_test_package.ChunkIdx i = runtime_internal_test_package.BaseChunkIdx + 12; i >= runtime_internal_test_package.BaseChunkIdx + 6; i--) {
                     find(i, runtime_internal_test_package.PallocChunkPages - 1);
@@ -802,10 +801,10 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         ),
         new(
             name: "ThirtyTwoChunks",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func16")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 32, 0));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func17")] (TestScavengeIndex_findFunc find) => {
                 for (global::go.runtime_internal_test_package.ChunkIdx i = runtime_internal_test_package.BaseChunkIdx + 31; i >= runtime_internal_test_package.BaseChunkIdx; i--) {
                     find(i, runtime_internal_test_package.PallocChunkPages - 1);
                 }
@@ -813,10 +812,10 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         ),
         new(
             name: "ThirtyTwoChunksOffset",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func18")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 3, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 35, 0));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func19")] (TestScavengeIndex_findFunc find) => {
                 for (global::go.runtime_internal_test_package.ChunkIdx i = runtime_internal_test_package.BaseChunkIdx + 34; i >= runtime_internal_test_package.BaseChunkIdx + 3; i--) {
                     find(i, runtime_internal_test_package.PallocChunkPages - 1);
                 }
@@ -824,12 +823,12 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         ),
         new(
             name: "Mark",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func20")] (TestScavengeIndex_markFunc mark) => {
                 for (global::go.runtime_internal_test_package.ChunkIdx i = runtime_internal_test_package.BaseChunkIdx; i < runtime_internal_test_package.BaseChunkIdx + 32; i++) {
                     mark(runtime_internal_test_package.PageBase(i, 0), runtime_internal_test_package.PageBase(i + 1, 0));
                 }
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func21")] (TestScavengeIndex_findFunc find) => {
                 for (global::go.runtime_internal_test_package.ChunkIdx i = runtime_internal_test_package.BaseChunkIdx + 31; i >= runtime_internal_test_package.BaseChunkIdx; i--) {
                     find(i, runtime_internal_test_package.PallocChunkPages - 1);
                 }
@@ -837,21 +836,21 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         ),
         new(
             name: "MarkIdempotentOneChunk",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func22")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0));
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 0));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func23")] (TestScavengeIndex_findFunc find) => {
                 find(runtime_internal_test_package.BaseChunkIdx, runtime_internal_test_package.PallocChunkPages - 1);
             }
         ),
         new(
             name: "MarkIdempotentThirtyTwoChunks",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func24")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 32, 0));
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 32, 0));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func25")] (TestScavengeIndex_findFunc find) => {
                 for (global::go.runtime_internal_test_package.ChunkIdx i = runtime_internal_test_package.BaseChunkIdx + 31; i >= runtime_internal_test_package.BaseChunkIdx; i--) {
                     find(i, runtime_internal_test_package.PallocChunkPages - 1);
                 }
@@ -859,17 +858,17 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         ),
         new(
             name: "MarkIdempotentThirtyTwoChunksOffset",
-            mark: (Action<uintptr, uintptr> mark) => {
+            mark: [GoFunc("TestScavengeIndex.func26")] (TestScavengeIndex_markFunc mark) => {
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 4, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 31, 0));
                 mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 5, 0), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 36, 0));
             },
-            find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+            find: [GoFunc("TestScavengeIndex.func27")] (TestScavengeIndex_findFunc find) => {
                 for (global::go.runtime_internal_test_package.ChunkIdx i = runtime_internal_test_package.BaseChunkIdx + 35; i >= runtime_internal_test_package.BaseChunkIdx + 4; i--) {
                     find(i, runtime_internal_test_package.PallocChunkPages - 1);
                 }
             }
         )
-    ]);
+    }.slice();
     if (runtime_internal_test_package.PallocChunkPages >= 512) {
 
 
@@ -877,20 +876,20 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         tests = append(testsᴷ, tests,
             new TestScavengeIndex_testCase(
                 name: "TwoChunks",
-                mark: (Action<uintptr, uintptr> mark) => {
+                mark: [GoFunc("TestScavengeIndex.func28")] (TestScavengeIndex_markFunc mark) => {
                     mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx, 128), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 1, 128));
                 },
-                find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+                find: [GoFunc("TestScavengeIndex.func29")] (TestScavengeIndex_findFunc find) => {
                     find(runtime_internal_test_package.BaseChunkIdx + 1, 127);
                     find(runtime_internal_test_package.BaseChunkIdx, runtime_internal_test_package.PallocChunkPages - 1);
                 }
             ),
             new TestScavengeIndex_testCase(
                 name: "TwoChunksOffset",
-                mark: (Action<uintptr, uintptr> mark) => {
+                mark: [GoFunc("TestScavengeIndex.func30")] (TestScavengeIndex_markFunc mark) => {
                     mark(runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 7, 128), runtime_internal_test_package.PageBase(runtime_internal_test_package.BaseChunkIdx + 8, 129));
                 },
-                find: (Action<global::go.runtime_internal_test_package.ChunkIdx, nuint> find) => {
+                find: [GoFunc("TestScavengeIndex.func31")] (TestScavengeIndex_findFunc find) => {
                     find(runtime_internal_test_package.BaseChunkIdx + 8, 128);
                     find(runtime_internal_test_package.BaseChunkIdx + 7, runtime_internal_test_package.PallocChunkPages - 1);
                 }
@@ -902,7 +901,7 @@ public static void TestScavengeIndex(ж<testing.T> t) {
 
         var setupʗ1 = setup;
         var testʗ1 = test;
-        t.Run("Bg/"u8 + test.name, (ж<testing.T> tΔ2) => {
+        t.Run("Bg/"u8 + test.name, [GoFunc("TestScavengeIndex.func32")] (ж<testing.T> tΔ2) => {
             var (mark, find, nextGen) = setupʗ1(tΔ2, false);
             testʗ1.mark(mark);
             find(0, 0);        // Make sure we find nothing at this point.
@@ -912,7 +911,7 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         });
         var setupʗ2 = setup;
         var testʗ2 = test;
-        t.Run("Force/"u8 + test.name, (ж<testing.T> tΔ3) => {
+        t.Run("Force/"u8 + test.name, [GoFunc("TestScavengeIndex.func33")] (ж<testing.T> tΔ3) => {
             var (mark, find, _) = setupʗ2(tΔ3, true);
             testʗ2.mark(mark);
             testʗ2.find(find); // Finding should always work when forced.
@@ -920,7 +919,7 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         });
     }
     var setupʗ3 = setup;
-    t.Run(bgMarkInterleavedˢ, (ж<testing.T> tΔ4) => {
+    t.Run(bgMarkInterleavedˢ, [GoFunc("TestScavengeIndex.func34")] (ж<testing.T> tΔ4) => {
         var (mark, find, nextGen) = setupʗ3(tΔ4, false);
         for (global::go.runtime_internal_test_package.ChunkIdx i = runtime_internal_test_package.BaseChunkIdx; i < runtime_internal_test_package.BaseChunkIdx + 32; i++) {
             mark(runtime_internal_test_package.PageBase(i, 0), runtime_internal_test_package.PageBase(i + 1, 0));
@@ -930,7 +929,7 @@ public static void TestScavengeIndex(ж<testing.T> t) {
         find(0, 0);
     });
     var setupʗ4 = setup;
-    t.Run(forceMarkInterleavedˢ, (ж<testing.T> tΔ5) => {
+    t.Run(forceMarkInterleavedˢ, [GoFunc("TestScavengeIndex.func35")] (ж<testing.T> tΔ5) => {
         var (mark, find, _) = setupʗ4(tΔ5, true);
         for (global::go.runtime_internal_test_package.ChunkIdx i = runtime_internal_test_package.BaseChunkIdx; i < runtime_internal_test_package.BaseChunkIdx + 32; i++) {
             mark(runtime_internal_test_package.PageBase(i, 0), runtime_internal_test_package.PageBase(i + 1, 0));
@@ -958,9 +957,9 @@ public static void TestScavChunkDataPack(ж<testing.T> t) {
 public static void FuzzPIController(ж<testing.F> Ꮡf) {
     ref var f = ref Ꮡf.DerefOrNull();
 
-    bool isNormal(float64 x) => !Δmath.IsInf(x, 0) && !Δmath.IsNaN(x);
+    [GoFunc("FuzzPIController.func1")] bool isNormal(float64 x) => !Δmath.IsInf(x, 0) && !Δmath.IsNaN(x);
     var isNormalʗ1 = isNormal;
-    bool isPositive(float64 x) => isNormalʗ1(x) && x > 0D;
+    [GoFunc("FuzzPIController.func2")] bool isPositive(float64 x) => isNormalʗ1(x) && x > 0D;
     // Seed with constants from controllers in the runtime.
     // It's not critical that we keep these in sync, they're just
     // reasonable seed inputs.
@@ -968,7 +967,7 @@ public static void FuzzPIController(ж<testing.F> Ꮡf) {
     f.Add(0.9D, 4.0D, 1000.0D, -1000.0D, 1000.0D, 0.84D);
     var isNormalʗ2 = isNormal;
     var isPositiveʗ1 = isPositive;
-    Ꮡf.Fuzz((ж<testing.T> t, float64 kp, float64 ti, float64 tt, float64 min, float64 max, float64 setPoint) => {
+    Ꮡf.Fuzz([GoFunc("FuzzPIController.func3")] (ж<testing.T> t, float64 kp, float64 ti, float64 tt, float64 min, float64 max, float64 setPoint) => {
         // Ignore uninteresting invalid parameters. These parameters
         // are constant, so in practice surprising values will be documented
         // or will be other otherwise immediately visible.
@@ -984,7 +983,7 @@ public static void FuzzPIController(ж<testing.F> Ꮡf) {
         // Use a random source, but make it deterministic.
         var rs = rand.New(rand.NewSource(800));
         var rsʗ1 = rs;
-        float64 randFloat64() => Δmath.Float64frombits(rsʗ1.Uint64());
+        [GoFunc("FuzzPIController.func3.1")] float64 randFloat64() => Δmath.Float64frombits(rsʗ1.Uint64());
         var p = runtime_internal_test_package.NewPIController(kp, ti, tt, min, max);
         var state = (float64)0D;
         for (nint i = 0; i < 100; i++) {

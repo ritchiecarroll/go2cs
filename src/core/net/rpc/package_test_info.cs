@@ -11,6 +11,9 @@ global using static global::go.net.rpc_package;
 
 using go;
 using static global::go.net.rpc_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -43,11 +46,13 @@ using static global::go.net.rpc_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/rpc/client_test.go", "client_test.cs", "ABYogsKCgpSCgvaCgoKCgoIADRiiggAOBqKCgoKUgqaUgoKUlIKCpoKCgqaClKI=", "55-63:1", "", "", "", "85:21,86:13")]
-[assembly: GoPositionMap("net/rpc/server_test.go", "server_test.cs", "ADRcsoKmsoLmooKUgqaygqaigqaCpqKCAAgKooIADRKygqaygqaygoLGgoKClPaCgoKClIKCgpSCAAkGgoKCgoKUgoKClILWgoKCpoKCgoKCACQGooKClLaCgoKClIK4goKCgpSCuIKClIKCgriCgoKCgoK4goKCgpSCgpSCpoKClIK4goKUgoKCuIKCgoKCqJKCgoKCgoK4goKCgpSCgqaCgoKClIK4goKCgpSCtOSigoKUtoKCgoKUgrSkgoKCgqaigoKClJSClLaCgoKClIK0AAoEopSCgpS2goKCgpSCuIKCgoKUgILIgoKCgpSAgsQADhjCgoKCgoKClJSClKaigoKmgoKUgqaigpSUpoLGgoKCgqaigpSCgoKClIKmgoK0AAsQgsaCxoLGggANCJKCgpSCgpSCgpSCgoKCAAsMlKaCtoK2gvaigqSCooKClLSkxKSigpSCgqKkgqaC1qKCgoKUpIKCsoKClIIACwqCgpSClKaCgpSClAAIDoKmgoLmggAKBqKCgqSCgoKUgpSi1KKUgoKUpIKCgoKUgoK01IKUgoKUgoKUgoK6koKCgpSCgoLmgoKCgsKSgoKUopKCgpSCgqaCgqSCgoKCgu6CgoKCgoLowoKCgpS2gpSigoKCgpSC2KTCgpSCgoKClLaCgoKCgoKCgpSCwoKCgqaigoKCgoKClIKCpqaipIKmgqaCpoI=", "546-550:1;560-562:1;586-594:1;705-712:1;760-771:1;798-804:1;805-820:2", "", "", "270:21,418:21,456:21,491:21,611:21,733:21,792:21,874:21,903:21,967:25,1027:21,1067:21", "761:21,762:13")]
+[assembly: GoPositionMap("net/rpc/client_test.go", "client_test.cs", "ABMogsKCgpSCgtaCgoKCgoIACxiiggAMBoKCgoKUgqaUgoKUlIKCpoKCgqaClII=", "55-63:1", "", "", "", "74:48,75:9")]
+[assembly: GoPositionMap("net/rpc/server_test.go", "server_test.cs", "ADBcsoKmsoLmooKUgqaygqaigqaCpqKCyqKCAAkSsoKmsoKmsoKCpoKCgpT2goKCgpSCgoKUggAJBoKCgoKClIKCgpSC1oKCgqaCgoKCggAkBoKCgpS2goKCgpSCuIKCgoKUgriCgpSCgoK4goKCgoKCuIKCgoKUgoKUgqaCgpSCuIKClIKCgriCgoKCgqiSgoKCgoKCuIKCgoKUgoKmgoKCgpSCuIKCgoKUgpTUgoKClLaCgoKClIKUlIKCgoKmgoKCgpSUgpS2goKCgpSClAAJBIKUgoKUtoKCgoKUgriCgoKClICCyIKCgoKUgIKkAAsYwoKCgoKCgpSUgpSmooKCpoKClIKmooKUlKaCpoKCgoKmgoKUgoKCgpSCpoKClAAIEIKmgqaCpoIACwiSgoKUgoKUgoKUgoKCggAJDJSmgraCtoLWgoKkgqKCgpS0pKSUgoKUgoKClIKmgtaCgoKClKSCgrKCgqSCAAgKgoKUgpSmgoKUgpTugqaCguaCAAgGgoKCpIKCgpSClILEgpSCgpSkgoKCgpSCgpTEgpSCgpSCgpSCgrqSgoKClIKCguaCgoKCopKCgpSCgoKClIKCpoKCpIKCgoKC7oKCgoKCguiigoKClLaClKKCgoKCpIK4lKKClIKCgoKUtoKCgoKCgoKClILCgoKCpqKCgoKCgoKUgoKmpoKUgqaCpoKmgg==", "546-550:1;560-562:1;586-594:1;705-712:1;760-771:1;798-804:1;805-820:2", "", "", "254:17,397:17,430:17,460:17,571:17,674:17,723:17,797:17,821:17,880:21,935:17,971:17", "697:52,698:9")]
 // </GoSourcePositionMaps>
 
 namespace go.net;
+
+using static global::go.net.rpc_internal_test_package;
 
 [GoPackage("rpc")]
 public static partial class rpc_internal_test_package
@@ -98,16 +103,79 @@ public static partial class rpc_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(rpc_internal_test_package.ArgNotPublic)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛArgNotPublic;
-[GoMethodHost(typeof(rpc_internal_test_package.Arith)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛArith;
-[GoMethodHost(typeof(rpc_internal_test_package.BuiltinTypes)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛBuiltinTypes;
-[GoMethodHost(typeof(rpc_internal_test_package.CodecEmulator)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛCodecEmulator;
-[GoMethodHost(typeof(rpc_internal_test_package.NeedsPtrType)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛNeedsPtrType;
-[GoMethodHost(typeof(rpc_internal_test_package.ReplyNotPointer)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛReplyNotPointer;
-[GoMethodHost(typeof(rpc_internal_test_package.ReplyNotPublic)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛReplyNotPublic;
-[GoMethodHost(typeof(rpc_internal_test_package.S)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛS;
-[GoMethodHost(typeof(rpc_internal_test_package.WriteFailCodec)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛWriteFailCodec;
-[GoMethodHost(typeof(rpc_internal_test_package.hidden)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛhidden;
-[GoMethodHost(typeof(rpc_internal_test_package.shutdownCodec)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛshutdownCodec;
-[GoMethodHost(typeof(rpc_internal_test_package.writeCrasher)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛwriteCrasher;
+[GoMethodHost(typeof(rpc_internal_test_package.ArgNotPublic)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛArgNotPublic;
+[GoMethodHost(typeof(rpc_internal_test_package.Arith)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛArith;
+[GoMethodHost(typeof(rpc_internal_test_package.BuiltinTypes)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛBuiltinTypes;
+[GoMethodHost(typeof(rpc_internal_test_package.CodecEmulator)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛCodecEmulator;
+[GoMethodHost(typeof(rpc_internal_test_package.NeedsPtrType)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛNeedsPtrType;
+[GoMethodHost(typeof(rpc_internal_test_package.ReplyNotPointer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛReplyNotPointer;
+[GoMethodHost(typeof(rpc_internal_test_package.ReplyNotPublic)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛReplyNotPublic;
+[GoMethodHost(typeof(rpc_internal_test_package.S)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛS;
+[GoMethodHost(typeof(rpc_internal_test_package.WriteFailCodec)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛWriteFailCodec;
+[GoMethodHost(typeof(rpc_internal_test_package.hidden)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛhidden;
+[GoMethodHost(typeof(rpc_internal_test_package.shutdownCodec)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛshutdownCodec;
+[GoMethodHost(typeof(rpc_internal_test_package.writeCrasher)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class rpc_internal_testᴛwriteCrasher;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class rpc_internal_testᴛArgNotPublic {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ArgNotPublic(this ref ArgNotPublic t, ж<local> Ꮡargs, ж<Reply> Ꮡreply) => rpc_internal_test_package.ArgNotPublic⁔(ref t, Ꮡargs, Ꮡreply);
+}
+partial class rpc_internal_testᴛArith {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Add(this ref Arith t, Args args, ж<Reply> Ꮡreply) => rpc_internal_test_package.Add⁔(ref t, args, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Mul(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) => rpc_internal_test_package.Mul⁔(ref t, Ꮡargs, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Div(this ref Arith t, Args args, ж<Reply> Ꮡreply) => rpc_internal_test_package.Div⁔(ref t, args, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error String(this ref Arith t, ж<Args> Ꮡargs, ж<@string> Ꮡreply) => rpc_internal_test_package.String⁔(ref t, Ꮡargs, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error /*err*/ Scan(this ref Arith t, @string args, ж<Reply> Ꮡreply) => rpc_internal_test_package.Scan⁔(ref t, args, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Error(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) => rpc_internal_test_package.Error⁔(ref t, Ꮡargs, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error SleepMilli(this ref Arith t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) => rpc_internal_test_package.SleepMilli⁔(ref t, Ꮡargs, Ꮡreply);
+}
+partial class rpc_internal_testᴛBuiltinTypes {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Map(this BuiltinTypes _, ж<Args> Ꮡargs, ж<map<nint, nint>> Ꮡreply) => rpc_internal_test_package.Map⁔(_, Ꮡargs, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Slice(this BuiltinTypes _, ж<Args> Ꮡargs, ж<slice<nint>> Ꮡreply) => rpc_internal_test_package.Slice⁔(_, Ꮡargs, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Array(this BuiltinTypes _, ж<Args> Ꮡargs, /*[2]*/ ж<array<nint>> Ꮡreply) => rpc_internal_test_package.Array⁔(_, Ꮡargs, Ꮡreply);
+}
+partial class rpc_internal_testᴛCodecEmulator {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Call(this ж<CodecEmulator> Ꮡcodec, @string serviceMethod, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) => rpc_internal_test_package.Call⁔(Ꮡcodec, serviceMethod, Ꮡargs, Ꮡreply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ReadRequestHeader(this ref CodecEmulator codec, ж<global::go.net.rpc_package.Request> Ꮡreq) => rpc_internal_test_package.ReadRequestHeader⁔(ref codec, Ꮡreq);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ReadRequestBody(this ref CodecEmulator codec, any argv) => rpc_internal_test_package.ReadRequestBody⁔(ref codec, argv);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error WriteResponse(this ref CodecEmulator codec, ж<global::go.net.rpc_package.Response> Ꮡresp, any reply) => rpc_internal_test_package.WriteResponse⁔(ref codec, Ꮡresp, reply);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this ref CodecEmulator codec) => rpc_internal_test_package.Close⁔(ref codec);
+}
+partial class rpc_internal_testᴛNeedsPtrType {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error NeedsPtrType(this ref NeedsPtrType t, ж<Args> Ꮡargs, ж<Reply> Ꮡreply) => rpc_internal_test_package.NeedsPtrType⁔(ref t, Ꮡargs, Ꮡreply);
+}
+partial class rpc_internal_testᴛReplyNotPointer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ReplyNotPointer(this ref ReplyNotPointer t, ж<Args> Ꮡargs, Reply reply) => rpc_internal_test_package.ReplyNotPointer⁔(ref t, Ꮡargs, reply);
+}
+partial class rpc_internal_testᴛReplyNotPublic {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ReplyNotPublic(this ref ReplyNotPublic t, ж<Args> Ꮡargs, ж<local> Ꮡreply) => rpc_internal_test_package.ReplyNotPublic⁔(ref t, Ꮡargs, Ꮡreply);
+}
+partial class rpc_internal_testᴛS {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Recv(this ref S s, ж<EmptyStruct> Ꮡnul, ж<R> Ꮡreply) => rpc_internal_test_package.Recv⁔(ref s, Ꮡnul, Ꮡreply);
+}
+partial class rpc_internal_testᴛWriteFailCodec {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error WriteRequest(this WriteFailCodec _Δp0, ж<global::go.net.rpc_package.Request> _Δp1, any _Δp2) => rpc_internal_test_package.WriteRequest⁔(_Δp0, _Δp1, _Δp2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ReadResponseHeader(this WriteFailCodec _Δp0, ж<global::go.net.rpc_package.Response> _Δp1) => rpc_internal_test_package.ReadResponseHeader⁔(_Δp0, _Δp1);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error ReadResponseBody(this WriteFailCodec _Δp0, any _Δp1) => rpc_internal_test_package.ReadResponseBody⁔(_Δp0, _Δp1);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Close(this WriteFailCodec _) => rpc_internal_test_package.Close⁔(_);
+}
+partial class rpc_internal_testᴛhidden {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Exported(this ref hidden t, Args args, ж<Reply> Ꮡreply) => rpc_internal_test_package.Exported⁔(ref t, args, Ꮡreply);
+}
+partial class rpc_internal_testᴛshutdownCodec {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error WriteRequest(this ref shutdownCodec c, ж<global::go.net.rpc_package.Request> _Δp1, any _Δp2) => rpc_internal_test_package.WriteRequest⁔(ref c, _Δp1, _Δp2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error ReadResponseBody(this ref shutdownCodec c, any _) => rpc_internal_test_package.ReadResponseBody⁔(ref c, _);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error ReadResponseHeader(this ref shutdownCodec c, ж<global::go.net.rpc_package.Response> _) => rpc_internal_test_package.ReadResponseHeader⁔(ref c, _);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this ref shutdownCodec c) => rpc_internal_test_package.Close⁔(ref c);
+}
+partial class rpc_internal_testᴛwriteCrasher {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static error Close(this writeCrasher _) => rpc_internal_test_package.Close⁔(_);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref writeCrasher w, slice<byte> p) => rpc_internal_test_package.Read⁔(ref w, p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Write(this writeCrasher _, slice<byte> p) => rpc_internal_test_package.Write⁔(_, p);
+}
+// </MethodForwarders>

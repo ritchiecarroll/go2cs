@@ -28,7 +28,6 @@ using fs = global::go.io.fs_package;
 using global::go.os;
 using path;
 using static global::go.runtime_internal_test_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
@@ -45,9 +44,7 @@ public static ж<DLL> GetDLL(ж<testing.T> t, @string name) {
     return Ꮡ(new DLL(ΔDLL: d, t: t));
 }
 
-} partial class runtime_testᴛDLL {
-
-public static ж<syscall.Proc> Proc(this ж<DLL> Ꮡd, @string name) {
+internal static ж<syscall.Proc> Proc⁔(/*this*/ ж<DLL> Ꮡd, @string name) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     var (p, e) = d.ΔDLL.FindProc(name);
@@ -56,8 +53,6 @@ public static ж<syscall.Proc> Proc(this ж<DLL> Ꮡd, @string name) {
     }
     return p;
 }
-
-} partial class runtime_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string user32Dllˢ => ref user32Dllˢᵇ;
@@ -123,8 +118,7 @@ public static void Test64BitReturnStdCall(ж<testing.T> t) {
 
     var d = GetDLL(t, kernel32Dllˢ);
 
-    uintptr m1 = default;
-    uintptr m2 = default;
+    uintptr m1 = default, m2 = default;
     var VerSetConditionMask = d.Proc(verSetConditionMaskˢ);
     (m1, m2, _) = VerSetConditionMask.Call(m1, m2, VER_MAJORVERSION, VER_GREATER_EQUAL);
     (m1, m2, _) = VerSetConditionMask.Call(m1, m2, VER_MINORVERSION, VER_GREATER_EQUAL);
@@ -182,7 +176,7 @@ public static void TestEnumWindows(ж<testing.T> t) {
     var isWindows = d.Proc(isWindowˢ);
     nint counter = 0;
     var isWindowsʗ1 = isWindows;
-    var cb = syscall.NewCallback(uintptr (syscall.Handle hwnd, uintptr lparam) => {
+    var cb = syscall.NewCallback([GoFunc("TestEnumWindows.func1")] uintptr (syscall.Handle hwnd, uintptr lparam) => {
         if (lparam != 888) {
             t.Error(lparamWasNotPassedToˢ);
         }
@@ -214,28 +208,23 @@ internal static ref readonly @string enumTimeFormatsExˢ => ref enumTimeFormatsE
 private static readonly @string enumTimeFormatsExˢᵇ = "EnumTimeFormatsEx"u8;
 
 // nestedCall calls into Windows, back into Go, and finally to f.
-internal static void nestedCall(ж<testing.T> t, Action fʗp) {
-    GoFrame ᒐ = default;
-    try {
-        ref var f = ref heap(fʗp, out var Ꮡf);
+internal static void nestedCall(ж<testing.T> t, Action fʗp) { GoFrame ᒐ = default; try {
+    ref var f = ref heap(fʗp, out var Ꮡf);
 
-        var c = syscall.NewCallback(callback);
-        var d = GetDLL(t, kernel32Dllˢ);
-        var dʗ1 = d;
-        defer(() => dʗ1.Value.ΔDLL.Value.Release(), ref ᒐ);
-        uintptr LOCALE_NAME_USER_DEFAULT = 0;
-        d.Proc(enumTimeFormatsExˢ).Call(c, LOCALE_NAME_USER_DEFAULT, 0, (uintptr)(~Ꮡ(@unsafe.Pointer.OfFunc(f))));
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var c = syscall.NewCallback(callback);
+    var d = GetDLL(t, kernel32Dllˢ);
+    var dʗ1 = d;
+    defer(() => dʗ1.Value.ΔDLL.Value.Release(), ref ᒐ);
+    uintptr LOCALE_NAME_USER_DEFAULT = 0;
+    d.Proc(enumTimeFormatsExˢ).Call(c, LOCALE_NAME_USER_DEFAULT, 0, (uintptr)(~Ꮡ(@unsafe.Pointer.OfFunc(f))));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object nestedCallDidNotCallFuncˢ = (@string)"nestedCall did not call func"u8;
 
 public static void TestCallback(ж<testing.T> t) {
     bool x = false;
-    nestedCall(t, () => {
+    nestedCall(t, [GoFunc("TestCallback.func1")] () => {
         x = true;
     });
     if (!x) {
@@ -252,67 +241,57 @@ internal static readonly object runtimeLockOSThreadDidnTˢ = (@string)"runtime.L
 internal static readonly object wrongPanicˢ = (@string)"wrong panic:"u8;
 internal static readonly object lostLockOnOsThreadAfterˢ = (@string)"lost lock on OS thread after panic"u8;
 
-public static void TestCallbackPanicLocked(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        Δruntime.LockOSThread();
-        defer(Δruntime.UnlockOSThread, ref ᒐ);
+public static void TestCallbackPanicLocked(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    Δruntime.LockOSThread();
+    defer(Δruntime.UnlockOSThread, ref ᒐ);
 
-        if (!runtime_internal_test_package.LockedOSThread()) {
-            t.Fatal(runtimeLockOSThreadDidnTˢ);
-        }
-        defer(() => {
-            var s = recover();
-            if (s == nil) {
-                t.Fatal(didNotPanicˢ);
-            }
-            if (s._<@string>() != "callback panic"u8) {
-                t.Fatal(wrongPanicˢ, s);
-            }
-            if (!runtime_internal_test_package.LockedOSThread()) {
-                t.Fatal(lostLockOnOsThreadAfterˢ);
-            }
-        }, ref ᒐ);
-        nestedCall(t, () => {
-            throw panic("callback panic");
-        });
-        throw panic("nestedCall returned");
+    if (!runtime_internal_test_package.LockedOSThread()) {
+        t.Fatal(runtimeLockOSThreadDidnTˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("TestCallbackPanicLocked.func1")] () => {
+        var s = recover();
+        if (s == nil) {
+            t.Fatal(didNotPanicˢ);
+        }
+        if (s._<@string>() != "callback panic"u8) {
+            t.Fatal(wrongPanicˢ, s);
+        }
+        if (!runtime_internal_test_package.LockedOSThread()) {
+            t.Fatal(lostLockOnOsThreadAfterˢ);
+        }
+    }, ref ᒐ);
+    nestedCall(t, [GoFunc("TestCallbackPanicLocked.func2")] () => {
+        throw panic("callback panic");
+    });
+    throw panic("nestedCall returned");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object lockedOsThreadOnEntryToˢ = (@string)"locked OS thread on entry to TestCallbackPanic"u8;
 internal static readonly object lockedOsThreadOnExitFromˢ = (@string)"locked OS thread on exit from TestCallbackPanic"u8;
 
-public static void TestCallbackPanic(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // Make sure panic during callback unwinds properly.
-        if (runtime_internal_test_package.LockedOSThread()) {
-            t.Fatal(lockedOsThreadOnEntryToˢ);
-        }
-        defer(() => {
-            var s = recover();
-            if (s == nil) {
-                t.Fatal(didNotPanicˢ);
-            }
-            if (s._<@string>() != "callback panic"u8) {
-                t.Fatal(wrongPanicˢ, s);
-            }
-            if (runtime_internal_test_package.LockedOSThread()) {
-                t.Fatal(lockedOsThreadOnExitFromˢ);
-            }
-        }, ref ᒐ);
-        nestedCall(t, () => {
-            throw panic("callback panic");
-        });
-        throw panic("nestedCall returned");
+public static void TestCallbackPanic(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // Make sure panic during callback unwinds properly.
+    if (runtime_internal_test_package.LockedOSThread()) {
+        t.Fatal(lockedOsThreadOnEntryToˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer([GoFunc("TestCallbackPanic.func1")] () => {
+        var s = recover();
+        if (s == nil) {
+            t.Fatal(didNotPanicˢ);
+        }
+        if (s._<@string>() != "callback panic"u8) {
+            t.Fatal(wrongPanicˢ, s);
+        }
+        if (runtime_internal_test_package.LockedOSThread()) {
+            t.Fatal(lockedOsThreadOnExitFromˢ);
+        }
+    }, ref ᒐ);
+    nestedCall(t, [GoFunc("TestCallbackPanic.func2")] () => {
+        throw panic("callback panic");
+    });
+    throw panic("nestedCall returned");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestCallbackPanicLoop(ж<testing.T> t) {
     // Make sure we don't blow out m->g0 stack.
@@ -324,13 +303,14 @@ public static void TestCallbackPanicLoop(ж<testing.T> t) {
 public static partial void TestBlockingCallback(ж<testing.T> t) {
     var c = new channel<nint>(0);
     var cʗ1 = c;
-    goǃ(() => {
+    goǃ([GoFunc("TestBlockingCallback.func1")] () => {
         for (nint i = 0; i < 10; i++) {
-            cʗ1.ᐸꟷ(ᐸꟷ(cʗ1));
+            var evalᴛ1 = ᐸꟷ(cʗ1);
+            cʗ1.ᐸꟷ(evalᴛ1);
         }
     });
     var cʗ2 = c;
-    nestedCall(t, () => {
+    nestedCall(t, [GoFunc("TestBlockingCallback.func2")] () => {
         for (nint i = 0; i < 10; i++) {
             cʗ2.ᐸꟷ(i);
             nint j = ᐸꟷ(cʗ2); if (j != i) {
@@ -346,52 +326,45 @@ private static readonly @string createThreadˢᵇ = "CreateThread"u8;
 internal static ref readonly @string getExitCodeThreadˢ => ref getExitCodeThreadˢᵇ;
 private static readonly @string getExitCodeThreadˢᵇ = "GetExitCodeThread"u8;
 
-public static void TestCallbackInAnotherThread(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var d = GetDLL(t, kernel32Dllˢ);
+public static void TestCallbackInAnotherThread(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var d = GetDLL(t, kernel32Dllˢ);
 
-        var f = (uintptr p) => p;
-        var (r, _, err) = d.Proc(createThreadˢ).Call(0, 0, syscall.NewCallback((f).OrTypedNilFunc()), 123, 0, 0);
-        if (r == 0) {
-            t.Fatalf("CreateThread failed: %v", err);
-        }
-        var h = (syscall.Handle)r;
-        defer(syscall.CloseHandle, h, ref ᒐ);
-
-        var (s, errΔ1) = syscall.WaitForSingleObject(h, syscall.INFINITE);
-        switch (s) {
-        case var ᴛ when ᴛ == syscall.WAIT_OBJECT_0: {
-            break;
-            break;
-        }
-        case var ᴛ when ᴛ == syscall.WAIT_FAILED: {
-            t.Fatalf("WaitForSingleObject failed: %v", errΔ1);
-            break;
-        }
-        default: {
-            t.Fatalf("WaitForSingleObject returns unexpected value %v", s);
-            break;
-        }}
-
-        ref var ec = ref heap(new uint32(), out var Ꮡec);
-        (r, _, err) = d.Proc(getExitCodeThreadˢ).Call((uintptr)h, (uintptr)Ꮡec);
-        if (r == 0) {
-            t.Fatalf("GetExitCodeThread failed: %v", err);
-        }
-        if (ec != 123) {
-            t.Fatalf("expected 123, but got %d", ec);
-        }
+    var f = [GoFunc("TestCallbackInAnotherThread.func1")] (uintptr p) => p;
+    var (r, _, err) = d.Proc(createThreadˢ).Call(0, 0, syscall.NewCallback((f).OrTypedNilFunc()), 123, 0, 0);
+    if (r == 0) {
+        t.Fatalf("CreateThread failed: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var h = (syscall.Handle)r;
+    defer(syscall.CloseHandle, h, ref ᒐ);
+
+    var (s, errΔ1) = syscall.WaitForSingleObject(h, syscall.INFINITE);
+    switch (s) {
+    case var ᴛ when ᴛ == syscall.WAIT_OBJECT_0: {
+        break;
+        break;
+    }
+    case var ᴛ when ᴛ == syscall.WAIT_FAILED: {
+        t.Fatalf("WaitForSingleObject failed: %v", errΔ1);
+        break;
+    }
+    default: {
+        t.Fatalf("WaitForSingleObject returns unexpected value %v", s);
+        break;
+    }}
+
+    ref var ec = ref heap(new uint32(), out var Ꮡec);
+    (r, _, err) = d.Proc(getExitCodeThreadˢ).Call((uintptr)h, (uintptr)Ꮡec);
+    if (r == 0) {
+        t.Fatalf("GetExitCodeThread failed: %v", err);
+    }
+    if (ec != 123) {
+        t.Fatalf("expected 123, but got %d", ec);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct cbFunc {
     internal any goFunc;
 }
-
-} partial class runtime_testᴛcbFunc {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string stdcallˢ => ref stdcallˢᵇ;
@@ -399,7 +372,7 @@ private static readonly @string stdcallˢᵇ = "stdcall"u8;
 internal static ref readonly @string cdeclˢ => ref cdeclˢᵇ;
 private static readonly @string cdeclˢᵇ = "cdecl"u8;
 
-internal static @string cName(this cbFunc f, bool cdecl) {
+internal static @string cName⁔(/*this*/ cbFunc f, bool cdecl) {
     @string name = stdcallˢ;
     if (cdecl) {
         name = cdeclˢ;
@@ -417,7 +390,7 @@ private static readonly @string stdcallˢ2ᵇ = "__stdcall"u8;
 internal static ref readonly @string cdeclˢ2 => ref cdeclˢ2ᵇ;
 private static readonly @string cdeclˢ2ᵇ = "__cdecl"u8;
 
-internal static void cSrc(this cbFunc f, Δio.Writer w, bool cdecl) {
+internal static void cSrc⁔(/*this*/ cbFunc f, Δio.Writer w, bool cdecl) {
     // Construct a C function that takes a callback with
     // f.goFunc's signature, and calls it with integers 1..N.
     @string funcname = f.cName(cdecl);
@@ -449,7 +422,7 @@ uintptr_t %s(%s f) {
 """u8.Raw(), attr, typename, strings.Join(cTypes, ","), funcname, typename, strings.Join(cArgs, ","));
 }
 
-internal static void testOne(this cbFunc f, ж<testing.T> t, ж<syscall.DLL> dll, bool cdecl, uintptr cb) {
+internal static void testOne⁔(/*this*/ cbFunc f, ж<testing.T> t, ж<syscall.DLL> dll, bool cdecl, uintptr cb) {
     var (r1, _, _) = dll.MustFindProc(f.cName(cdecl)).Call(cb);
 
     nint want = 0;
@@ -461,33 +434,31 @@ internal static void testOne(this cbFunc f, ж<testing.T> t, ж<syscall.DLL> dll
     }
 }
 
-} partial class runtime_test_package {
-
 partial struct uint8Pair {
     internal uint8 x, y;
 }
 
-internal static slice<cbFunc> cbFuncs = [
-    new(uintptr (uintptr i1, uintptr i2) => i1 + i2),
-    new(uintptr (uintptr i1, uintptr i2, uintptr i3) => i1 + i2 + i3),
-    new(uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4) => i1 + i2 + i3 + i4),
-    new(uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5) => i1 + i2 + i3 + i4 + i5),
-    new(uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5, uintptr i6) => i1 + i2 + i3 + i4 + i5 + i6),
-    new(uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5, uintptr i6, uintptr i7) => i1 + i2 + i3 + i4 + i5 + i6 + i7),
-    new(uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5, uintptr i6, uintptr i7, uintptr i8) => i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8),
-    new(uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5, uintptr i6, uintptr i7, uintptr i8, uintptr i9) => i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9),
+internal static slice<cbFunc> cbFuncs = new cbFunc[]{
+    new([GoFunc("init.func5")] uintptr (uintptr i1, uintptr i2) => i1 + i2),
+    new([GoFunc("init.func6")] uintptr (uintptr i1, uintptr i2, uintptr i3) => i1 + i2 + i3),
+    new([GoFunc("init.func7")] uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4) => i1 + i2 + i3 + i4),
+    new([GoFunc("init.func8")] uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5) => i1 + i2 + i3 + i4 + i5),
+    new([GoFunc("init.func9")] uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5, uintptr i6) => i1 + i2 + i3 + i4 + i5 + i6),
+    new([GoFunc("init.func10")] uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5, uintptr i6, uintptr i7) => i1 + i2 + i3 + i4 + i5 + i6 + i7),
+    new([GoFunc("init.func11")] uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5, uintptr i6, uintptr i7, uintptr i8) => i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8),
+    new([GoFunc("init.func12")] uintptr (uintptr i1, uintptr i2, uintptr i3, uintptr i4, uintptr i5, uintptr i6, uintptr i7, uintptr i8, uintptr i9) => i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9),
 
     // Non-uintptr parameters.
-    new(uintptr (uint8 i1, uint8 i2, uint8 i3, uint8 i4, uint8 i5, uint8 i6, uint8 i7, uint8 i8, uint8 i9) => (uintptr)((uint8)(i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9))),
-    new(uintptr (uint16 i1, uint16 i2, uint16 i3, uint16 i4, uint16 i5, uint16 i6, uint16 i7, uint16 i8, uint16 i9) => (uintptr)((uint16)(i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9))),
-    new(uintptr (int8 i1, int8 i2, int8 i3, int8 i4, int8 i5, int8 i6, int8 i7, int8 i8, int8 i9) => (uintptr)((int8)(i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9))),
-    new(uintptr (int8 i1, int16 i2, int32 i3, uintptr i4, uintptr i5) => (uintptr)i1 + (uintptr)i2 + (uintptr)i3 + i4 + i5),
-    new(uintptr (uint8Pair i1, uint8Pair i2, uint8Pair i3, uint8Pair i4, uint8Pair i5) => (uintptr)((uint8)(i1.x + i1.y + i2.x + i2.y + i3.x + i3.y + i4.x + i4.y + i5.x + i5.y))),
-    new(uintptr (uint32 i1, uint32 i2, uint32 i3, uint32 i4, uint32 i5, uint32 i6, uint32 i7, uint32 i8, uint32 i9) => {
+    new([GoFunc("init.func13")] uintptr (uint8 i1, uint8 i2, uint8 i3, uint8 i4, uint8 i5, uint8 i6, uint8 i7, uint8 i8, uint8 i9) => (uintptr)((uint8)(i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9))),
+    new([GoFunc("init.func14")] uintptr (uint16 i1, uint16 i2, uint16 i3, uint16 i4, uint16 i5, uint16 i6, uint16 i7, uint16 i8, uint16 i9) => (uintptr)((uint16)(i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9))),
+    new([GoFunc("init.func15")] uintptr (int8 i1, int8 i2, int8 i3, int8 i4, int8 i5, int8 i6, int8 i7, int8 i8, int8 i9) => (uintptr)((int8)(i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9))),
+    new([GoFunc("init.func16")] uintptr (int8 i1, int16 i2, int32 i3, uintptr i4, uintptr i5) => (uintptr)i1 + (uintptr)i2 + (uintptr)i3 + i4 + i5),
+    new([GoFunc("init.func17")] uintptr (uint8Pair i1, uint8Pair i2, uint8Pair i3, uint8Pair i4, uint8Pair i5) => (uintptr)((uint8)(i1.x + i1.y + i2.x + i2.y + i3.x + i3.y + i4.x + i4.y + i5.x + i5.y))),
+    new([GoFunc("init.func18")] uintptr (uint32 i1, uint32 i2, uint32 i3, uint32 i4, uint32 i5, uint32 i6, uint32 i7, uint32 i8, uint32 i9) => {
         Δruntime.GC();
         return (uintptr)(i1 + i2 + i3 + i4 + i5 + i6 + i7 + i8 + i9);
     })
-];
+}.slice();
 
 //go:registerparams
 internal static uintptr sum2(uintptr i1, uintptr i2) {
@@ -603,8 +574,6 @@ partial struct cbDLL {
     internal Func<@string, @string, slice<@string>> buildArgs;
 }
 
-} partial class runtime_testᴛcbDLL {
-
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object includeStdintHTypedefˢ = (@string)"""
 
@@ -613,27 +582,22 @@ typedef struct { uint8_t x, y; } uint8Pair_t;
 
 """u8.Raw();
 
-internal static void makeSrc(this ref cbDLL d, ж<testing.T> t, @string path) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = Δos.Create(path);
-        if (err != nil) {
-            t.Fatalf("failed to create source file: %v", err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        fmt.Fprint(new Δos.FileжWriter(f), includeStdintHTypedefˢ);
-        foreach (var (_, cbf) in range(getCallbackTestFuncs())) {
-            cbf.cSrc(new Δos.FileжWriter(f), false);
-            cbf.cSrc(new Δos.FileжWriter(f), true);
-        }
+internal static void makeSrc⁔(/*this*/ ref cbDLL d, ж<testing.T> t, @string path) { GoFrame ᒐ = default; try {
+    var (f, err) = Δos.Create(path);
+    if (err != nil) {
+        t.Fatalf("failed to create source file: %v", err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
 
-internal static @string build(this ref cbDLL d, ж<testing.T> t, @string dir) {
+    fmt.Fprint(new Δos.FileжWriter(f), includeStdintHTypedefˢ);
+    foreach (var (_, cbf) in range(getCallbackTestFuncs())) {
+        cbf.cSrc(new Δos.FileжWriter(f), false);
+        cbf.cSrc(new Δos.FileжWriter(f), true);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static @string build⁔(/*this*/ ref cbDLL d, ж<testing.T> t, @string dir) {
     @string srcname = d.name + ".c"u8;
     d.makeSrc(t, filepath.Join(dir, srcname));
     @string outname = d.name + ".dll"u8;
@@ -647,70 +611,58 @@ internal static @string build(this ref cbDLL d, ж<testing.T> t, @string dir) {
     return filepath.Join(dir, outname);
 }
 
-} partial class runtime_test_package {
-
-internal static slice<cbDLL> cbDLLs = [
+internal static slice<cbDLL> cbDLLs = new cbDLL[]{
     new(
         "test",
-        (@string @out, @string src) => slice<@string>(["gcc", "-shared", "-s", "-Werror", "-o", @out, src])
+        [GoFunc("init.func19")] (@string @out, @string src) => slice<@string>(["gcc", "-shared", "-s", "-Werror", "-o", @out, src])
     ),
     new(
         "testO2",
-        (@string @out, @string src) => slice<@string>(["gcc", "-shared", "-s", "-Werror", "-o", @out, "-O2", src])
+        [GoFunc("init.func20")] (@string @out, @string src) => slice<@string>(["gcc", "-shared", "-s", "-Werror", "-o", @out, "-O2", src])
     )
-];
+}.slice();
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object skippingTestGccIsMissingˢ = (@string)"skipping test: gcc is missing"u8;
 
-public static void TestStdcallAndCDeclCallbacks(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (_, err) = exec.LookPath(gccˢ); if (err != nil) {
-            t.Skip(skippingTestGccIsMissingˢ);
-        }
-        @string tmp = t.TempDir();
-
-        nint oldRegs = runtime_internal_test_package.SetIntArgRegs(abi.IntArgRegs);
-        defer(runtime_internal_test_package.SetIntArgRegs, oldRegs, ref ᒐ);
-
-        foreach (var (_, vᴛ1) in range(cbDLLs)) {
-            ref var dll = ref heap(new cbDLL(), out var Ꮡdll);
-            dll = vᴛ1;
-
-            t.Run(dll.name, (ж<testing.T> tΔ1) => {
-                GoFrame ᒐ = default;
-                try {
-                    @string dllPath = Ꮡdll.Value.build(tΔ1, tmp);
-                    var dllΔ1 = syscall.MustLoadDLL(dllPath);
-                    var dllʗ1 = dllΔ1;
-                    defer(() => dllʗ1.Release(), ref ᒐ);
-                    foreach (var (_, vᴛ2) in range(getCallbackTestFuncs())) {
-                        ref var cbf = ref heap(new cbFunc(), out var Ꮡcbf);
-                        cbf = vᴛ2;
-
-                        var cbfʗ1 = cbf;
-                        var dllʗ2 = dllΔ1;
-                        tΔ1.Run(cbf.cName(false), (ж<testing.T> tΔ2) => {
-                            var stdcall = syscall.NewCallback(cbfʗ1.goFunc);
-                            cbfʗ1.testOne(tΔ2, dllʗ2, false, stdcall);
-                        });
-                        var cbfʗ2 = cbf;
-                        var dllʗ3 = dllΔ1;
-                        tΔ1.Run(cbf.cName(true), (ж<testing.T> tΔ3) => {
-                            var cdecl = syscall.NewCallbackCDecl(cbfʗ2.goFunc);
-                            cbfʗ2.testOne(tΔ3, dllʗ3, true, cdecl);
-                        });
-                    }
-                }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
-        }
+public static void TestStdcallAndCDeclCallbacks(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (_, err) = exec.LookPath(gccˢ); if (err != nil) {
+        t.Skip(skippingTestGccIsMissingˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string tmp = t.TempDir();
+
+    nint oldRegs = runtime_internal_test_package.SetIntArgRegs(abi.IntArgRegs);
+    defer(runtime_internal_test_package.SetIntArgRegs, oldRegs, ref ᒐ);
+
+    foreach (var (_, vᴛ1) in range(cbDLLs)) {
+        ref var dll = ref heap(new cbDLL(), out var Ꮡdll);
+        dll = vᴛ1;
+
+        t.Run(dll.name, [GoFunc("TestStdcallAndCDeclCallbacks.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            @string dllPath = Ꮡdll.Value.build(tΔ1, tmp);
+            var dllΔ1 = syscall.MustLoadDLL(dllPath);
+            var dllʗ1 = dllΔ1;
+            defer(() => dllʗ1.Release(), ref ᒐ);
+            foreach (var (_, vᴛ2) in range(getCallbackTestFuncs())) {
+                ref var cbf = ref heap(new cbFunc(), out var Ꮡcbf);
+                cbf = vᴛ2;
+
+                var cbfʗ1 = cbf;
+                var dllʗ2 = dllΔ1;
+                tΔ1.Run(cbf.cName(false), [GoFunc("TestStdcallAndCDeclCallbacks.func1.1")] (ж<testing.T> tΔ2) => {
+                    var stdcall = syscall.NewCallback(cbfʗ1.goFunc);
+                    cbfʗ1.testOne(tΔ2, dllʗ2, false, stdcall);
+                });
+                var cbfʗ2 = cbf;
+                var dllʗ3 = dllΔ1;
+                tΔ1.Run(cbf.cName(true), [GoFunc("TestStdcallAndCDeclCallbacks.func1.2")] (ж<testing.T> tΔ3) => {
+                    var cdecl = syscall.NewCallbackCDecl(cbfʗ2.goFunc);
+                    cbfʗ2.testOne(tΔ3, dllʗ3, true, cdecl);
+                });
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string getModuleHandleWˢ => ref getModuleHandleWˢᵇ;
@@ -742,7 +694,7 @@ public static void TestRegisterClass(ж<testing.T> t) {
     var kernel32 = GetDLL(t, kernel32Dllˢ);
     var user32 = GetDLL(t, user32Dllˢ);
     var (mh, _, _) = kernel32.Proc(getModuleHandleWˢ).Call(0);
-    var cb = syscall.NewCallback(uintptr (syscall.Handle hwnd, uint32 msg, uintptr wparam, uintptr lparam) => {
+    var cb = syscall.NewCallback([GoFunc("TestRegisterClass.func1")] uintptr (syscall.Handle hwnd, uint32 msg, uintptr wparam, uintptr lparam) => {
         t.Fatal(callbackShouldNeverGetˢ);
         return (uintptr)(0);
     });
@@ -870,7 +822,7 @@ internal static nint /*r*/ forceStackCopy() {
     nint r = default;
 
     ref var f = ref heap<Func<nint, nint>>(out var Ꮡf);
-    f = (nint i) => {
+    f = [GoFunc("forceStackCopy.func1")] (nint i) => {
         array<byte> buf = new(256);
         use(buf[..]);
         if (i == 0) {
@@ -916,60 +868,55 @@ internal partial struct TestReturnAfterStackGrowInCallback_result /*dyn*/ {
     internal syscall.Errno err;
 }
 
-public static partial void TestReturnAfterStackGrowInCallback(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (_, errΔ1) = exec.LookPath(gccˢ); if (errΔ1 != nil) {
-            t.Skip(skippingTestGccIsMissingˢ);
-        }
-
-        @string src = srcᶜ;
-        @string tmpdir = t.TempDir();
-
-        @string srcname = mydllCˢ;
-        var err = Δos.WriteFile(filepath.Join(tmpdir, srcname), slice<byte>(src), 0);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        @string outname = mydllDllˢ;
-        var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
-        cmd.Dir = tmpdir;
-        (var @out, err) = cmd.CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build dll: %v - %v", err, (@string)@out);
-        }
-        @string dllpath = filepath.Join(tmpdir, outname);
-
-        var dll = syscall.MustLoadDLL(dllpath);
-        var dllʗ1 = dll;
-        defer(() => dllʗ1.Release(), ref ᒐ);
-
-        var proc = dll.MustFindProc(cfuncˢ);
-
-        var cb = syscall.NewCallback(uintptr (uintptr n) => {
-            forceStackCopy();
-            return n;
-        });
-        ref var want = ref heap<TestReturnAfterStackGrowInCallback_result>(new TestReturnAfterStackGrowInCallback_result(
-            // Make it large enough to test issue #29331.
-            r: ((~(uintptr)0) >> 24),
-            err: 333
-        ), out var Ꮡwant);
-        var c = new channel<TestReturnAfterStackGrowInCallback_result>(0);
-        var cʗ1 = c;
-        var procʗ1 = proc;
-        var wantʗ1 = want;
-        goǃ(() => {
-            var (r, _, errΔ2) = procʗ1.Call(cb, wantʗ1.r);
-            cʗ1.ᐸꟷ(new TestReturnAfterStackGrowInCallback_result(r, errΔ2._<syscall.Errno>()));
-        });
-        var got = ᐸꟷ(c); if (got != want) {
-            t.Errorf("got %d want %d", got, want);
-        }
+public static partial void TestReturnAfterStackGrowInCallback(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (_, errΔ1) = exec.LookPath(gccˢ); if (errΔ1 != nil) {
+        t.Skip(skippingTestGccIsMissingˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    @string src = srcᶜ;
+    @string tmpdir = t.TempDir();
+
+    @string srcname = mydllCˢ;
+    var err = Δos.WriteFile(filepath.Join(tmpdir, srcname), slice<byte>(src), 0);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    @string outname = mydllDllˢ;
+    var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
+    cmd.Dir = tmpdir;
+    (var @out, err) = cmd.CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build dll: %v - %v", err, (@string)@out);
+    }
+    @string dllpath = filepath.Join(tmpdir, outname);
+
+    var dll = syscall.MustLoadDLL(dllpath);
+    var dllʗ1 = dll;
+    defer(() => dllʗ1.Release(), ref ᒐ);
+
+    var proc = dll.MustFindProc(cfuncˢ);
+
+    var cb = syscall.NewCallback([GoFunc("TestReturnAfterStackGrowInCallback.func1")] uintptr (uintptr n) => {
+        forceStackCopy();
+        return n;
+    });
+    ref var want = ref heap<TestReturnAfterStackGrowInCallback_result>(new TestReturnAfterStackGrowInCallback_result(
+        // Make it large enough to test issue #29331.
+        r: ((~(uintptr)0) >> 24),
+        err: 333
+    ), out var Ꮡwant);
+    var c = new channel<TestReturnAfterStackGrowInCallback_result>(0);
+    var cʗ1 = c;
+    var procʗ1 = proc;
+    var wantʗ1 = want;
+    goǃ([GoFunc("TestReturnAfterStackGrowInCallback.func2")] () => {
+        var (r, _, errΔ2) = procʗ1.Call(cb, wantʗ1.r);
+        cʗ1.ᐸꟷ(new TestReturnAfterStackGrowInCallback_result(r, errΔ2._<syscall.Errno>()));
+    });
+    var got = ᐸꟷ(c); if (got != want) {
+        t.Errorf("got %d want %d", got, want);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestSyscallN(ж<testing.T> t) {
     {
@@ -983,58 +930,53 @@ public static void TestSyscallN(ж<testing.T> t) {
 
     for (nint arglen = 0; arglen <= windows.MaxArgs; arglen++) {
         nint arglenΔ1 = arglen;
-        t.Run(fmt.Sprintf("arg-%d"u8, arglenΔ1), (ж<testing.T> tΔ1) => {
-            GoFrame ᒐ = default;
-            try {
-                tΔ1.Parallel();
-                var args = new slice<@string>(arglenΔ1);
-                var rets = new slice<@string>(arglenΔ1 + 1);
-                var @params = new slice<uintptr>(arglenΔ1);
-                foreach (var i in range(len(args))) {
-                    args[i] = fmt.Sprintf("int a%d"u8, i);
-                    rets[i] = fmt.Sprintf("(a%d == %d)"u8, i, i);
-                    @params[i] = (uintptr)i;
-                }
-                rets[arglenΔ1] = "1"; // for arglen == 0
+        t.Run(fmt.Sprintf("arg-%d"u8, arglenΔ1), [GoFunc("TestSyscallN.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+            tΔ1.Parallel();
+            var args = new slice<@string>(arglenΔ1);
+            var rets = new slice<@string>(arglenΔ1 + 1);
+            var @params = new slice<uintptr>(arglenΔ1);
+            foreach (var i in range(len(args))) {
+                args[i] = fmt.Sprintf("int a%d"u8, i);
+                rets[i] = fmt.Sprintf("(a%d == %d)"u8, i, i);
+                @params[i] = (uintptr)i;
+            }
+            rets[arglenΔ1] = "1"; // for arglen == 0
 
-                @string src = fmt.Sprintf("""
+            @string src = fmt.Sprintf("""
 
 		#include <stdint.h>
 		#include <windows.h>
 		int cfunc(%s) { return %s; }
 """u8.Raw(), strings.Join(args, ", "), strings.Join(rets, " && "));
 
-                @string tmpdir = tΔ1.TempDir();
+            @string tmpdir = tΔ1.TempDir();
 
-                @string srcname = mydllCˢ;
-                var err = Δos.WriteFile(filepath.Join(tmpdir, srcname), slice<byte>(src), 0);
-                if (err != nil) {
-                    tΔ1.Fatal(err);
-                }
-                @string outname = mydllDllˢ;
-                var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
-                cmd.Dir = tmpdir;
-                (var @out, err) = cmd.CombinedOutput();
-                if (err != nil) {
-                    tΔ1.Fatalf("failed to build dll: %v\n%s", err, @out);
-                }
-                @string dllpath = filepath.Join(tmpdir, outname);
-
-                var dll = syscall.MustLoadDLL(dllpath);
-                var dllʗ1 = dll;
-                defer(() => dllʗ1.Release(), ref ᒐ);
-
-                var proc = dll.MustFindProc(cfuncˢ);
-
-                // proc.Call() will call SyscallN() internally.
-                (var r, _, err) = proc.Call(@params.ꓸꓸꓸ);
-                if (r != 1) {
-                    tΔ1.Errorf("got %d want 1 (err=%v)", r, err);
-                }
+            @string srcname = mydllCˢ;
+            var err = Δos.WriteFile(filepath.Join(tmpdir, srcname), slice<byte>(src), 0);
+            if (err != nil) {
+                tΔ1.Fatal(err);
             }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+            @string outname = mydllDllˢ;
+            var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
+            cmd.Dir = tmpdir;
+            (var @out, err) = cmd.CombinedOutput();
+            if (err != nil) {
+                tΔ1.Fatalf("failed to build dll: %v\n%s", err, @out);
+            }
+            @string dllpath = filepath.Join(tmpdir, outname);
+
+            var dll = syscall.MustLoadDLL(dllpath);
+            var dllʗ1 = dll;
+            defer(() => dllʗ1.Release(), ref ᒐ);
+
+            var proc = dll.MustFindProc(cfuncˢ);
+
+            // proc.Call() will call SyscallN() internally.
+            (var r, _, err) = proc.Call(@params.ꓸꓸꓸ);
+            if (r != 1) {
+                tΔ1.Errorf("got %d want 1 (err=%v)", r, err);
+            }
+        } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     }
 }
 
@@ -1054,51 +996,46 @@ uintptr_t cfunc(uintptr_t a, double b, float c, double d) {
 
 """u8.Raw();
 
-public static void TestFloatArgs(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (_, errΔ1) = exec.LookPath(gccˢ); if (errΔ1 != nil) {
-            t.Skip(skippingTestGccIsMissingˢ);
-        }
-        if (Δruntime.GOARCH != "amd64"u8) {
-            t.Skipf("skipping test: GOARCH=%s", Δruntime.GOARCH);
-        }
-
-        @string src = srcᶜ1;
-        @string tmpdir = t.TempDir();
-
-        @string srcname = mydllCˢ;
-        var err = Δos.WriteFile(filepath.Join(tmpdir, srcname), slice<byte>(src), 0);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        @string outname = mydllDllˢ;
-        var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
-        cmd.Dir = tmpdir;
-        (var @out, err) = cmd.CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build dll: %v - %v", err, (@string)@out);
-        }
-        @string dllpath = filepath.Join(tmpdir, outname);
-
-        var dll = syscall.MustLoadDLL(dllpath);
-        var dllʗ1 = dll;
-        defer(() => dllʗ1.Release(), ref ᒐ);
-
-        var proc = dll.MustFindProc(cfuncˢ);
-
-        (var r, _, err) = proc.Call(
-            1,
-            (uintptr)Δmath.Float64bits(2.2D),
-            (uintptr)Δmath.Float32bits(3.3F),
-            (uintptr)Δmath.Float64bits(4.4e44D));
-        if (r != 1) {
-            t.Errorf("got %d want 1 (err=%v)", r, err);
-        }
+public static void TestFloatArgs(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (_, errΔ1) = exec.LookPath(gccˢ); if (errΔ1 != nil) {
+        t.Skip(skippingTestGccIsMissingˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (Δruntime.GOARCH != "amd64"u8) {
+        t.Skipf("skipping test: GOARCH=%s", Δruntime.GOARCH);
+    }
+
+    @string src = srcᶜ1;
+    @string tmpdir = t.TempDir();
+
+    @string srcname = mydllCˢ;
+    var err = Δos.WriteFile(filepath.Join(tmpdir, srcname), slice<byte>(src), 0);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    @string outname = mydllDllˢ;
+    var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
+    cmd.Dir = tmpdir;
+    (var @out, err) = cmd.CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build dll: %v - %v", err, (@string)@out);
+    }
+    @string dllpath = filepath.Join(tmpdir, outname);
+
+    var dll = syscall.MustLoadDLL(dllpath);
+    var dllʗ1 = dll;
+    defer(() => dllʗ1.Release(), ref ᒐ);
+
+    var proc = dll.MustFindProc(cfuncˢ);
+
+    (var r, _, err) = proc.Call(
+        1,
+        (uintptr)Δmath.Float64bits(2.2D),
+        (uintptr)Δmath.Float32bits(3.3F),
+        (uintptr)Δmath.Float64bits(4.4e44D));
+    if (r != 1) {
+        t.Errorf("got %d want 1 (err=%v)", r, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string cfuncFloatˢ => ref cfuncFloatˢᵇ;
@@ -1129,64 +1066,59 @@ double cfuncDouble(uintptr_t a, double b, float c, double d) {
 
 """u8.Raw();
 
-public static void TestFloatReturn(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (_, errΔ1) = exec.LookPath(gccˢ); if (errΔ1 != nil) {
-            t.Skip(skippingTestGccIsMissingˢ);
-        }
-        if (Δruntime.GOARCH != "amd64"u8) {
-            t.Skipf("skipping test: GOARCH=%s", Δruntime.GOARCH);
-        }
-
-        @string src = srcᶜ2;
-        @string tmpdir = t.TempDir();
-
-        @string srcname = mydllCˢ;
-        var err = Δos.WriteFile(filepath.Join(tmpdir, srcname), slice<byte>(src), 0);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        @string outname = mydllDllˢ;
-        var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
-        cmd.Dir = tmpdir;
-        (var @out, err) = cmd.CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build dll: %v - %v", err, (@string)@out);
-        }
-        @string dllpath = filepath.Join(tmpdir, outname);
-
-        var dll = syscall.MustLoadDLL(dllpath);
-        var dllʗ1 = dll;
-        defer(() => dllʗ1.Release(), ref ᒐ);
-
-        var proc = dll.MustFindProc(cfuncFloatˢ);
-
-        (_, var r, err) = proc.Call(
-            1,
-            (uintptr)Δmath.Float64bits(2.2D),
-            (uintptr)Δmath.Float32bits(3.3F),
-            (uintptr)Δmath.Float64bits(4.4e44D));
-        var fr = Δmath.Float32frombits((uint32)r);
-        if (fr != 1.5F) {
-            t.Errorf("got %f want 1.5 (err=%v)", fr, err);
-        }
-
-        proc = dll.MustFindProc(cfuncDoubleˢ);
-
-        (_, r, err) = proc.Call(
-            1,
-            (uintptr)Δmath.Float64bits(2.2D),
-            (uintptr)Δmath.Float32bits(3.3F),
-            (uintptr)Δmath.Float64bits(4.4e44D));
-        var dr = Δmath.Float64frombits((uint64)r);
-        if (dr != 2.5D) {
-            t.Errorf("got %f want 2.5 (err=%v)", dr, err);
-        }
+public static void TestFloatReturn(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (_, errΔ1) = exec.LookPath(gccˢ); if (errΔ1 != nil) {
+        t.Skip(skippingTestGccIsMissingˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (Δruntime.GOARCH != "amd64"u8) {
+        t.Skipf("skipping test: GOARCH=%s", Δruntime.GOARCH);
+    }
+
+    @string src = srcᶜ2;
+    @string tmpdir = t.TempDir();
+
+    @string srcname = mydllCˢ;
+    var err = Δos.WriteFile(filepath.Join(tmpdir, srcname), slice<byte>(src), 0);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    @string outname = mydllDllˢ;
+    var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
+    cmd.Dir = tmpdir;
+    (var @out, err) = cmd.CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build dll: %v - %v", err, (@string)@out);
+    }
+    @string dllpath = filepath.Join(tmpdir, outname);
+
+    var dll = syscall.MustLoadDLL(dllpath);
+    var dllʗ1 = dll;
+    defer(() => dllʗ1.Release(), ref ᒐ);
+
+    var proc = dll.MustFindProc(cfuncFloatˢ);
+
+    (_, var r, err) = proc.Call(
+        1,
+        (uintptr)Δmath.Float64bits(2.2D),
+        (uintptr)Δmath.Float32bits(3.3F),
+        (uintptr)Δmath.Float64bits(4.4e44D));
+    var fr = Δmath.Float32frombits((uint32)r);
+    if (fr != 1.5F) {
+        t.Errorf("got %f want 1.5 (err=%v)", fr, err);
+    }
+
+    proc = dll.MustFindProc(cfuncDoubleˢ);
+
+    (_, r, err) = proc.Call(
+        1,
+        (uintptr)Δmath.Float64bits(2.2D),
+        (uintptr)Δmath.Float32bits(3.3F),
+        (uintptr)Δmath.Float64bits(4.4e44D));
+    var dr = Δmath.Float64frombits((uint64)r);
+    if (dr != 2.5D) {
+        t.Errorf("got %f want 2.5 (err=%v)", dr, err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static partial void TestTimeBeginPeriod(ж<testing.T> t) {
     const uint32 TIMERR_NOERROR = 0;
@@ -1231,49 +1163,44 @@ internal partial struct resumeChildThread_ThreadEntry32 /*dyn*/ {
     public uint32 Flags;
 }
 
-internal static error resumeChildThread(ж<syscall.DLL> kernel32, nint childpid) {
-    GoFrame ᒐ = default;
-    try {
-        var _OpenThread = kernel32.MustFindProc(openThreadˢ);
-        var _ResumeThread = kernel32.MustFindProc(resumeThreadˢ);
-        var _Thread32First = kernel32.MustFindProc(thread32Firstˢ);
-        var _Thread32Next = kernel32.MustFindProc(thread32Nextˢ);
+internal static error resumeChildThread(ж<syscall.DLL> kernel32, nint childpid) { GoFrame ᒐ = default; try {
+    var _OpenThread = kernel32.MustFindProc(openThreadˢ);
+    var _ResumeThread = kernel32.MustFindProc(resumeThreadˢ);
+    var _Thread32First = kernel32.MustFindProc(thread32Firstˢ);
+    var _Thread32Next = kernel32.MustFindProc(thread32Nextˢ);
 
-        var (snapshot, err) = syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPTHREAD, 0);
-        if (err != nil) {
-            return err;
-        }
-        defer(syscall.CloseHandle, snapshot, ref ᒐ);
+    var (snapshot, err) = syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPTHREAD, 0);
+    if (err != nil) {
+        return err;
+    }
+    defer(syscall.CloseHandle, snapshot, ref ᒐ);
 
-        uintptr _THREAD_SUSPEND_RESUME = 0x0002;
+    uintptr _THREAD_SUSPEND_RESUME = 0x0002;
 
-        ref var te = ref heap(new resumeChildThread_ThreadEntry32(), out var Ꮡte);
-        te.Size = (uint32)/* unsafe.Sizeof(te) */ (uintptr)28;
-        (var ret, _, err) = _Thread32First.Call((uintptr)snapshot, (uintptr)Ꮡte);
+    ref var te = ref heap(new resumeChildThread_ThreadEntry32(), out var Ꮡte);
+    te.Size = (uint32)/* unsafe.Sizeof(te) */ (uintptr)28;
+    (var ret, _, err) = _Thread32First.Call((uintptr)snapshot, (uintptr)Ꮡte);
+    if (ret == 0) {
+        return err;
+    }
+    while (te.OwnerProcessID != (uint32)childpid) {
+        (ret, _, err) = _Thread32Next.Call((uintptr)snapshot, (uintptr)Ꮡte);
         if (ret == 0) {
             return err;
         }
-        while (te.OwnerProcessID != (uint32)childpid) {
-            (ret, _, err) = _Thread32Next.Call((uintptr)snapshot, (uintptr)Ꮡte);
-            if (ret == 0) {
-                return err;
-            }
-        }
-        (var h, _, err) = _OpenThread.Call(_THREAD_SUSPEND_RESUME, 1, (uintptr)te.ThreadID);
-        if (h == 0) {
-            return err;
-        }
-        defer(syscall.Close, (syscall.Handle)h, ref ᒐ);
-
-        (ret, _, err) = _ResumeThread.Call(h);
-        if (ret == 0xffffffffU) {
-            return err;
-        }
-        return default;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    (var h, _, err) = _OpenThread.Call(_THREAD_SUSPEND_RESUME, 1, (uintptr)te.ThreadID);
+    if (h == 0) {
+        return err;
+    }
+    defer(syscall.Close, (syscall.Handle)h, ref ᒐ);
+
+    (ret, _, err) = _ResumeThread.Call(h);
+    if (ret == 0xffffffffU) {
+        return err;
+    }
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string goWantHelperProcessˢ => ref goWantHelperProcessˢᵇ;
@@ -1285,101 +1212,99 @@ private static readonly @string setProcessAffinityMaskˢᵇ = "SetProcessAffinit
 internal static ref readonly @string testRunTestNumCPUˢ => ref testRunTestNumCPUˢᵇ;
 private static readonly @string testRunTestNumCPUˢᵇ = "-test.run=^TestNumCPU$"u8;
 
-public static void TestNumCPU(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
-            // in child process
-            fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "%d"u8, Δruntime.NumCPU());
-            Δos.Exit(0);
-        }
-
-        var n = runtime_internal_test_package.NumberOfProcessors();
-        switch (ᐧ) {
-        case {} when n is < 1: {
-            t.Fatalf("system cannot have %d cpu(s)", n);
-            break;
-        }
-        case {} when n is 1: {
-            if (Δruntime.NumCPU() != 1) {
-                t.Fatalf("runtime.NumCPU() returns %d on single cpu system", Δruntime.NumCPU());
-            }
-            return;
-        }}
-
-        const uint32 _CREATE_SUSPENDED = 0x00000004;
-        const uint32 _PROCESS_ALL_ACCESS = /* syscall.STANDARD_RIGHTS_REQUIRED | syscall.SYNCHRONIZE | 0xfff */ 2035711;
-
-        var kernel32 = syscall.MustLoadDLL(kernel32Dllˢ);
-        var _GetProcessAffinityMask = kernel32.MustFindProc(getProcessAffinityMaskˢ);
-        var _SetProcessAffinityMask = kernel32.MustFindProc(setProcessAffinityMaskˢ);
-
-        var cmd = exec.Command(testenv.Executable(new runtime_test_package.testing_TжTB(t)), testRunTestNumCPUˢ);
-        cmd.Env = append(Δos.Environ(), (@string)"GO_WANT_HELPER_PROCESS=1");
-        ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-        cmd.Stdout = new runtime_test_package.strings_BuilderжWriter(Ꮡbuf);
-        cmd.Stderr = new runtime_test_package.strings_BuilderжWriter(Ꮡbuf);
-        cmd.SysProcAttr = Ꮡ(new syscall.SysProcAttr(CreationFlags: _CREATE_SUSPENDED));
-        ref var err = ref heap<error>(cmd.Start(), out var Ꮡerr);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        var cmdʗ1 = cmd;
-        defer(() => {
-            Ꮡerr.ValueSlot = cmdʗ1.Wait();
-            @string childOutput = Ꮡbuf.Value.String();
-            if (Ꮡerr.ValueSlot != nil) {
-                t.Fatalf("child failed: %v: %v", Ꮡerr.ValueSlot, childOutput);
-            }
-            // removeOneCPU should have decreased child cpu count by 1
-            @string want = fmt.Sprintf("%d"u8, Δruntime.NumCPU() - 1);
-            if (childOutput != want) {
-                t.Fatalf("child output: want %q, got %q", want, childOutput);
-            }
-        }, ref ᒐ);
-
-        var cmdʗ2 = cmd;
-        var kernel32ʗ1 = kernel32;
-        defer(() => {
-            Ꮡerr.ValueSlot = resumeChildThread(kernel32ʗ1, cmdʗ2.Process.Pid);
-            if (Ꮡerr.ValueSlot != nil) {
-                t.Fatal(Ꮡerr.ValueSlot);
-            }
-        }, ref ᒐ);
-
-        (var ph, err) = syscall.OpenProcess(_PROCESS_ALL_ACCESS, false, (uint32)cmd.Process.Pid);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(syscall.CloseHandle, ph, ref ᒐ);
-
-        ref var mask = ref heap(new uintptr(), out var Ꮡmask);
-        ref var sysmask = ref heap(new uintptr(), out var Ꮡsysmask);
-        (var ret, _, err) = _GetProcessAffinityMask.Call((uintptr)ph, (uintptr)@unsafe.Pointer.FromBox(Ꮡmask), (uintptr)@unsafe.Pointer.FromBox(Ꮡsysmask));
-        if (ret == 0) {
-            t.Fatal(err);
-        }
-
-        (var newmask, err) = removeOneCPU(mask);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        (ret, _, err) = _SetProcessAffinityMask.Call((uintptr)ph, newmask);
-        if (ret == 0) {
-            t.Fatal(err);
-        }
-        (ret, _, err) = _GetProcessAffinityMask.Call((uintptr)ph, (uintptr)@unsafe.Pointer.FromBox(Ꮡmask), (uintptr)@unsafe.Pointer.FromBox(Ꮡsysmask));
-        if (ret == 0) {
-            t.Fatal(err);
-        }
-        if (newmask != mask) {
-            t.Fatalf("SetProcessAffinityMask didn't set newmask of 0x%x. Current mask is 0x%x.", newmask, mask);
-        }
+public static void TestNumCPU(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    if (Δos.Getenv(goWantHelperProcessˢ) == "1"u8) {
+        // in child process
+        var evalᴛ1 = Δruntime.NumCPU();
+        fmt.Fprintf(new Δos.FileжWriter(Δos.Stderr), "%d"u8, evalᴛ1);
+        Δos.Exit(0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var n = runtime_internal_test_package.NumberOfProcessors();
+    switch (ᐧ) {
+    case {} when n is < 1: {
+        t.Fatalf("system cannot have %d cpu(s)", n);
+        break;
+    }
+    case {} when n is 1: {
+        if (Δruntime.NumCPU() != 1) {
+            var evalᴛ2 = Δruntime.NumCPU();
+            t.Fatalf("runtime.NumCPU() returns %d on single cpu system", evalᴛ2);
+        }
+        return;
+    }}
+
+    const uint32 _CREATE_SUSPENDED = 0x00000004;
+    const uint32 _PROCESS_ALL_ACCESS = /* syscall.STANDARD_RIGHTS_REQUIRED | syscall.SYNCHRONIZE | 0xfff */ 2035711;
+
+    var kernel32 = syscall.MustLoadDLL(kernel32Dllˢ);
+    var _GetProcessAffinityMask = kernel32.MustFindProc(getProcessAffinityMaskˢ);
+    var _SetProcessAffinityMask = kernel32.MustFindProc(setProcessAffinityMaskˢ);
+
+    var cmd = exec.Command(testenv.Executable(new runtime_test_package.testing_TжTB(t)), testRunTestNumCPUˢ);
+    var evalᴛ3 = Δos.Environ();
+    cmd.Env = append(evalᴛ3, (@string)"GO_WANT_HELPER_PROCESS=1");
+    ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
+    cmd.Stdout = new runtime_test_package.strings_BuilderжWriter(Ꮡbuf);
+    cmd.Stderr = new runtime_test_package.strings_BuilderжWriter(Ꮡbuf);
+    cmd.SysProcAttr = Ꮡ(new syscall.SysProcAttr(CreationFlags: _CREATE_SUSPENDED));
+    ref var err = ref heap<error>(cmd.Start(), out var Ꮡerr);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var cmdʗ1 = cmd;
+    defer([GoFunc("TestNumCPU.func1")] () => {
+        Ꮡerr.ValueSlot = cmdʗ1.Wait();
+        @string childOutput = Ꮡbuf.Value.String();
+        if (Ꮡerr.ValueSlot != nil) {
+            t.Fatalf("child failed: %v: %v", Ꮡerr.ValueSlot, childOutput);
+        }
+        // removeOneCPU should have decreased child cpu count by 1
+        @string want = fmt.Sprintf("%d"u8, Δruntime.NumCPU() - 1);
+        if (childOutput != want) {
+            t.Fatalf("child output: want %q, got %q", want, childOutput);
+        }
+    }, ref ᒐ);
+
+    var cmdʗ2 = cmd;
+    var kernel32ʗ1 = kernel32;
+    defer([GoFunc("TestNumCPU.func2")] () => {
+        Ꮡerr.ValueSlot = resumeChildThread(kernel32ʗ1, cmdʗ2.Process.Pid);
+        if (Ꮡerr.ValueSlot != nil) {
+            t.Fatal(Ꮡerr.ValueSlot);
+        }
+    }, ref ᒐ);
+
+    (var ph, err) = syscall.OpenProcess(_PROCESS_ALL_ACCESS, false, (uint32)cmd.Process.Pid);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    defer(syscall.CloseHandle, ph, ref ᒐ);
+
+    ref var mask = ref heap(new uintptr(), out var Ꮡmask);
+    ref var sysmask = ref heap(new uintptr(), out var Ꮡsysmask);
+    (var ret, _, err) = _GetProcessAffinityMask.Call((uintptr)ph, (uintptr)@unsafe.Pointer.FromBox(Ꮡmask), (uintptr)@unsafe.Pointer.FromBox(Ꮡsysmask));
+    if (ret == 0) {
+        t.Fatal(err);
+    }
+
+    (var newmask, err) = removeOneCPU(mask);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    (ret, _, err) = _SetProcessAffinityMask.Call((uintptr)ph, newmask);
+    if (ret == 0) {
+        t.Fatal(err);
+    }
+    (ret, _, err) = _GetProcessAffinityMask.Call((uintptr)ph, (uintptr)@unsafe.Pointer.FromBox(Ꮡmask), (uintptr)@unsafe.Pointer.FromBox(Ꮡsysmask));
+    if (ret == 0) {
+        t.Fatal(err);
+    }
+    if (newmask != mask) {
+        t.Fatalf("SetProcessAffinityMask didn't set newmask of 0x%x. Current mask is 0x%x.", newmask, mask);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string nojackCˢ => ref nojackCˢᵇ;
@@ -1465,49 +1390,44 @@ private static readonly @string bigStackˢᵇ = "bigStack"u8;
 // stacks and call back in to Go without crashing. See issue #20975.
 //
 // See also TestBigStackCallbackCgo.
-public static void TestBigStackCallbackSyscall(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (_, errΔ1) = exec.LookPath(gccˢ); if (errΔ1 != nil) {
-            t.Skip(skippingTestGccIsMissingˢ);
-        }
-
-        var (srcname, err) = filepath.Abs(testdataTestprogcgoˢ);
-        if (err != nil) {
-            t.Fatal(absFailedˢ, err);
-        }
-
-        @string tmpdir = t.TempDir();
-
-        @string outname = mydllDllˢ;
-        var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
-        cmd.Dir = tmpdir;
-        (var @out, err) = cmd.CombinedOutput();
-        if (err != nil) {
-            t.Fatalf("failed to build dll: %v - %v", err, (@string)@out);
-        }
-        @string dllpath = filepath.Join(tmpdir, outname);
-
-        var dll = syscall.MustLoadDLL(dllpath);
-        var dllʗ1 = dll;
-        defer(() => dllʗ1.Release(), ref ᒐ);
-
-        bool ok = default;
-        var proc = dll.MustFindProc(bigStackˢ);
-        var cb = syscall.NewCallback(uintptr () => {
-            // Do something interesting to force stack checks.
-            forceStackCopy();
-            ok = true;
-            return (uintptr)(0);
-        });
-        proc.Call(cb);
-        if (!ok) {
-            t.Fatalf("callback not called");
-        }
+public static void TestBigStackCallbackSyscall(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (_, errΔ1) = exec.LookPath(gccˢ); if (errΔ1 != nil) {
+        t.Skip(skippingTestGccIsMissingˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var (srcname, err) = filepath.Abs(testdataTestprogcgoˢ);
+    if (err != nil) {
+        t.Fatal(absFailedˢ, err);
+    }
+
+    @string tmpdir = t.TempDir();
+
+    @string outname = mydllDllˢ;
+    var cmd = exec.Command(gccˢ, sharedˢ, "-s", werrorˢ, "-o", outname, srcname);
+    cmd.Dir = tmpdir;
+    (var @out, err) = cmd.CombinedOutput();
+    if (err != nil) {
+        t.Fatalf("failed to build dll: %v - %v", err, (@string)@out);
+    }
+    @string dllpath = filepath.Join(tmpdir, outname);
+
+    var dll = syscall.MustLoadDLL(dllpath);
+    var dllʗ1 = dll;
+    defer(() => dllʗ1.Release(), ref ᒐ);
+
+    bool ok = default;
+    var proc = dll.MustFindProc(bigStackˢ);
+    var cb = syscall.NewCallback([GoFunc("TestBigStackCallbackSyscall.func1")] uintptr () => {
+        // Do something interesting to force stack checks.
+        forceStackCopy();
+        ok = true;
+        return (uintptr)(0);
+    });
+    proc.Call(cb);
+    if (!ok) {
+        t.Fatalf("callback not called");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestSyscallStackUsage(ж<testing.T> t) {
     // Test that the stack usage of a syscall doesn't exceed the limit.
@@ -1548,7 +1468,7 @@ public static partial void BenchmarkChanToSyscallPing(ж<testing.B> Ꮡb) {
         Ꮡb.Fatal(err);
     }
     var chʗ1 = ch;
-    goǃ(() => {
+    goǃ([GoFunc("BenchmarkChanToSyscallPing.func1")] () => {
         for (nint i = 0; i < n; i++) {
             syscall.WaitForSingleObject(@event, syscall.INFINITE);
             chʗ1.ᐸꟷ(1);
@@ -1575,7 +1495,7 @@ public static partial void BenchmarkSyscallToSyscallPing(ж<testing.B> Ꮡb) {
     if (err != nil) {
         Ꮡb.Fatal(err);
     }
-    goǃ(() => {
+    goǃ([GoFunc("BenchmarkSyscallToSyscallPing.func1")] () => {
         for (nint i = 0; i < n; i++) {
             syscall.WaitForSingleObject(event1, syscall.INFINITE);
             var errΔ1 = setEvent(event2); if (errΔ1 != nil) {
@@ -1603,7 +1523,7 @@ public static partial void BenchmarkChanToChanPing(ж<testing.B> Ꮡb) {
     var ch2 = new channel<nint>(0);
     var ch1ʗ1 = ch1;
     var ch2ʗ1 = ch2;
-    goǃ(() => {
+    goǃ([GoFunc("BenchmarkChanToChanPing.func1")] () => {
         for (nint i = 0; i < n; i++) {
             ᐸꟷ(ch1ʗ1);
             ch2ʗ1.ᐸꟷ(1);

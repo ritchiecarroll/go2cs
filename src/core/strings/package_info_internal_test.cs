@@ -10,6 +10,9 @@
 using go;
 using static go.strings_package;
 using static go.strings_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6120737472696e673b206220737472696e673b206920696e747d", "compareTestsᴛ1")]
@@ -47,10 +50,13 @@ using static go.strings_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("strings/export_test.go", "export_test.cs", "AAwOooKmooKCxrKClJSUgoKCgoKCgrjGgqaCgg==")]
+[assembly: GoPositionMap("strings/export_test.go", "export_test.cs", "AAkOooKmooKCprKClJSUgoKCgoKCgrimgqaCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
+
+using static go.strings_package;
+using static go.strings_internal_test_package;
 
 [GoPackage("strings")]
 public static partial class strings_internal_test_package
@@ -95,6 +101,20 @@ public static partial class strings_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(global::go.strings_package.Replacer)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class strings_internal_testᴛReplacer;
-[GoMethodHost(typeof(global::go.strings_package.genericReplacer)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class strings_internal_testᴛgenericReplacer;
+[GoMethodHost(typeof(global::go.strings_package.Replacer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class strings_internal_testᴛReplacer;
+[GoMethodHost(typeof(global::go.strings_package.genericReplacer)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class strings_internal_testᴛgenericReplacer;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class strings_internal_testᴛReplacer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static any Replacer(this ж<global::go.strings_package.Replacer> Ꮡr) => strings_internal_test_package.Replacer⁔(Ꮡr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string PrintTrie(this ж<global::go.strings_package.Replacer> Ꮡr) => strings_internal_test_package.PrintTrie⁔(Ꮡr);
+}
+partial class strings_internal_testᴛgenericReplacer {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string /*s*/ printNode(this ref global::go.strings_package.genericReplacer r, ж<global::go.strings_package.trieNode> Ꮡt, nint depth) => strings_internal_test_package.printNode⁔(ref r, Ꮡt, depth);
+}
+// </MethodForwarders>

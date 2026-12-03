@@ -18,7 +18,6 @@ using go.crypto;
 using go.math;
 using go.testing;
 using static go.crypto.tls_package;
-using static tls_internal_test_package;
 
 partial class tls_internal_test_package {
 
@@ -44,7 +43,7 @@ public static void TestMarshalUnmarshal(ж<testing.T> t) {
         var mʗ1 = m;
         var randʗ1 = randΔ1;
         var tyʗ1 = ty;
-        t.Run(ty.String(), (ж<testing.T> tΔ1) => {
+        t.Run(ty.String(), [GoFunc("TestMarshalUnmarshal.func1")] (ж<testing.T> tΔ1) => {
             nint n = 100;
             if (testing.Short()) {
                 n = 5;
@@ -138,9 +137,7 @@ internal static @string randomString(nint n, ж<rand.Rand> randΔ1) {
     return (@string)b;
 }
 
-} partial class tls_internal_testᴛclientHelloMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.clientHelloMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.clientHelloMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new clientHelloMsg());
@@ -166,7 +163,8 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.cl
     m.supportedPoints = randomBytes(randΔ1.Intn(5) + 1, Ꮡrand);
     m.supportedCurves = new slice<global::go.crypto.tls_package.CurveID>(randΔ1.Intn(5) + 1);
     foreach (var i in range(len(m.supportedCurves))) {
-        m.supportedCurves[i] = (global::go.crypto.tls_package.CurveID)(uint16)(randΔ1.Intn(30000) + 1);
+        var evalᴛ1 = randΔ1.Intn(30000);
+        m.supportedCurves[i] = (global::go.crypto.tls_package.CurveID)(uint16)(evalᴛ1 + 1);
     }
     if (randΔ1.Intn(10) > 5) {
         m.ticketSupported = true;
@@ -183,7 +181,9 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.cl
         m.supportedSignatureAlgorithmsCert = supportedSignatureAlgorithms(VersionTLS12);
     }
     for (nint i = 0; i < randΔ1.Intn(5); i++) {
-        m.alpnProtocols = append(m.alpnProtocols, randomString(randΔ1.Intn(20) + 1, Ꮡrand));
+        var evalᴛ2 = randΔ1.Intn(20);
+        var evalᴛ3 = randomString(evalᴛ2 + 1, Ꮡrand);
+        m.alpnProtocols = append(m.alpnProtocols, evalᴛ3);
     }
     if (randΔ1.Intn(10) > 5) {
         m.scts = true;
@@ -196,7 +196,8 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.cl
         m.extendedMasterSecret = true;
     }
     for (nint i = 0; i < randΔ1.Intn(5); i++) {
-        m.supportedVersions = append(m.supportedVersions, (uint16)(randΔ1.Intn(0xffff) + 1));
+        var evalᴛ4 = randΔ1.Intn(0xffff);
+        m.supportedVersions = append(m.supportedVersions, (uint16)(evalᴛ4 + 1));
     }
     if (randΔ1.Intn(10) > 5) {
         m.cookie = randomBytes(randΔ1.Intn(500) + 1, Ꮡrand);
@@ -230,7 +231,9 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.cl
         psk.obfuscatedTicketAge = (uint32)randΔ1.Intn(500000);
         psk.label = randomBytes(randΔ1.Intn(500) + 1, Ꮡrand);
         m.pskIdentities = append(m.pskIdentities, psk);
-        m.pskBinders = append(m.pskBinders, randomBytes(randΔ1.Intn(50) + 32, Ꮡrand));
+        var evalᴛ5 = randΔ1.Intn(50);
+        var evalᴛ6 = randomBytes(evalᴛ5 + 32, Ꮡrand);
+        m.pskBinders = append(m.pskBinders, evalᴛ6);
     }
     if (randΔ1.Intn(10) > 5) {
         m.quicTransportParameters = randomBytes(randΔ1.Intn(500), Ꮡrand);
@@ -242,9 +245,7 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.cl
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛserverHelloMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.serverHelloMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.serverHelloMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new serverHelloMsg());
@@ -266,7 +267,9 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.se
     }
 
     for (nint i = 0; i < randΔ1.Intn(4); i++) {
-        m.scts = append(m.scts, randomBytes(randΔ1.Intn(500) + 1, Ꮡrand));
+        var evalᴛ1 = randΔ1.Intn(500);
+        var evalᴛ2 = randomBytes(evalᴛ1 + 1, Ꮡrand);
+        m.scts = append(m.scts, evalᴛ2);
     }
 
     if (randΔ1.Intn(10) > 5) {
@@ -304,9 +307,7 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.se
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛencryptedExtensionsMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.encryptedExtensionsMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.encryptedExtensionsMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new encryptedExtensionsMsg());
@@ -321,36 +322,34 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.en
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛcertificateMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.certificateMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.certificateMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new certificateMsg());
     nint numCerts = randΔ1.Intn(20);
     m.certificates = new slice<slice<byte>>(numCerts);
     for (nint i = 0; i < numCerts; i++) {
-        m.certificates[i] = randomBytes(randΔ1.Intn(10) + 1, Ꮡrand);
+        var evalᴛ1 = randΔ1.Intn(10);
+        var evalᴛ2 = randomBytes(evalᴛ1 + 1, Ꮡrand);
+        m.certificates[i] = evalᴛ2;
     }
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛcertificateRequestMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.certificateRequestMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.certificateRequestMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new certificateRequestMsg());
     m.certificateTypes = randomBytes(randΔ1.Intn(5) + 1, Ꮡrand);
     for (nint i = 0; i < randΔ1.Intn(100); i++) {
-        m.certificateAuthorities = append(m.certificateAuthorities, randomBytes(randΔ1.Intn(15) + 1, Ꮡrand));
+        var evalᴛ1 = randΔ1.Intn(15);
+        var evalᴛ2 = randomBytes(evalᴛ1 + 1, Ꮡrand);
+        m.certificateAuthorities = append(m.certificateAuthorities, evalᴛ2);
     }
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛcertificateVerifyMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.certificateVerifyMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.certificateVerifyMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new certificateVerifyMsg());
@@ -360,9 +359,7 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.ce
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛcertificateStatusMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.certificateStatusMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.certificateStatusMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new certificateStatusMsg());
@@ -370,9 +367,7 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.ce
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛclientKeyExchangeMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.clientKeyExchangeMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.clientKeyExchangeMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new clientKeyExchangeMsg());
@@ -380,25 +375,19 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.cl
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛfinishedMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.finishedMsg _, ж<rand.Rand> randΔ1, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.finishedMsg _, ж<rand.Rand> randΔ1, nint size) {
     var m = Ꮡ(new finishedMsg());
     m.verifyData = randomBytes(12, randΔ1);
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛnewSessionTicketMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.newSessionTicketMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.newSessionTicketMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new newSessionTicketMsg());
     m.ticket = randomBytes(randΔ1.Intn(4), Ꮡrand);
     return reflect.ValueOf(m.OrTypedNil());
 }
-
-} partial class tls_internal_test_package {
 
 internal static slice<ж<Δx509.Certificate>> sessionTestCerts;
 
@@ -415,9 +404,7 @@ internal static slice<ж<Δx509.Certificate>> sessionTestCerts;
     sessionTestCerts = append(sessionTestCerts, cert);
 }
 
-} partial class tls_internal_testᴛSessionState {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.SessionState _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.SessionState _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var s = Ꮡ(new SessionState());
@@ -432,7 +419,9 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.Se
     s.createdAt = (uint64)randΔ1.Int63();
     s.secret = randomBytes(randΔ1.Intn(100) + 1, Ꮡrand);
     for ((nint n, nint i) = (randΔ1.Intn(3), 0); i < n; i++) {
-        s.Extra = append(s.Extra, randomBytes(randΔ1.Intn(100), Ꮡrand));
+        var evalᴛ1 = randΔ1.Intn(100);
+        var evalᴛ2 = randomBytes(evalᴛ1, Ꮡrand);
+        s.Extra = append(s.Extra, evalᴛ2);
     }
     if (randΔ1.Intn(10) > 5) {
         s.EarlyData = true;
@@ -452,7 +441,9 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.Se
     }
     if (randΔ1.Intn(10) > 5 && s.peerCertificates != nil) {
         for (nint i = 0; i < randΔ1.Intn(2) + 1; i++) {
-            s.scts = append(s.scts, randomBytes(randΔ1.Intn(500) + 1, Ꮡrand));
+            var evalᴛ3 = randΔ1.Intn(500);
+            var evalᴛ4 = randomBytes(evalᴛ3 + 1, Ꮡrand);
+            s.scts = append(s.scts, evalᴛ4);
         }
     }
     if (len(s.peerCertificates) > 0) {
@@ -478,8 +469,8 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.Se
     return reflect.ValueOf(s.OrTypedNil());
 }
 
-internal static (slice<byte>, error) marshal(this ж<global::go.crypto.tls_package.SessionState> Ꮡs) { return Ꮡs.Bytes(); }
-internal static bool unmarshal(this ref global::go.crypto.tls_package.SessionState s, slice<byte> b) {
+internal static (slice<byte>, error) marshal⁔(/*this*/ ж<global::go.crypto.tls_package.SessionState> Ꮡs) { return Ꮡs.Bytes(); }
+internal static bool unmarshal⁔(/*this*/ ref global::go.crypto.tls_package.SessionState s, slice<byte> b) {
     var (ss, err) = ParseSessionState(b);
     if (err != nil) {
         return false;
@@ -488,16 +479,12 @@ internal static bool unmarshal(this ref global::go.crypto.tls_package.SessionSta
     return true;
 }
 
-} partial class tls_internal_testᴛendOfEarlyDataMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.endOfEarlyDataMsg _, ж<rand.Rand> randΔ1, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.endOfEarlyDataMsg _, ж<rand.Rand> randΔ1, nint size) {
     var m = Ꮡ(new endOfEarlyDataMsg());
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛkeyUpdateMsg {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.keyUpdateMsg _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.keyUpdateMsg _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new keyUpdateMsg());
@@ -505,9 +492,7 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.ke
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛnewSessionTicketMsgTLS13 {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.newSessionTicketMsgTLS13 _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.newSessionTicketMsgTLS13 _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new newSessionTicketMsgTLS13());
@@ -521,9 +506,7 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.ne
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛcertificateRequestMsgTLS13 {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.certificateRequestMsgTLS13 _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.certificateRequestMsgTLS13 _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new certificateRequestMsgTLS13());
@@ -542,21 +525,23 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.ce
     if (randΔ1.Intn(10) > 5) {
         m.certificateAuthorities = new slice<slice<byte>>(3);
         for (nint i = 0; i < 3; i++) {
-            m.certificateAuthorities[i] = randomBytes(randΔ1.Intn(10) + 1, Ꮡrand);
+            var evalᴛ1 = randΔ1.Intn(10);
+            var evalᴛ2 = randomBytes(evalᴛ1 + 1, Ꮡrand);
+            m.certificateAuthorities[i] = evalᴛ2;
         }
     }
     return reflect.ValueOf(m.OrTypedNil());
 }
 
-} partial class tls_internal_testᴛcertificateMsgTLS13 {
-
-internal static reflect.Value Generate(this ref global::go.crypto.tls_package.certificateMsgTLS13 _, ж<rand.Rand> Ꮡrand, nint size) {
+internal static reflect.Value Generate⁔(/*this*/ ref global::go.crypto.tls_package.certificateMsgTLS13 _, ж<rand.Rand> Ꮡrand, nint size) {
     ref var randΔ1 = ref Ꮡrand.DerefOrNull();
 
     var m = Ꮡ(new certificateMsgTLS13());
     for (nint i = 0; i < randΔ1.Intn(2) + 1; i++) {
+        var evalᴛ1 = randΔ1.Intn(500);
+        var evalᴛ2 = randomBytes(evalᴛ1 + 1, Ꮡrand);
         m.certificate.ΔCertificate = append(
-            m.certificate.ΔCertificate, randomBytes(randΔ1.Intn(500) + 1, Ꮡrand));
+            m.certificate.ΔCertificate, evalᴛ2);
     }
     if (randΔ1.Intn(10) > 5) {
         m.ocspStapling = true;
@@ -565,14 +550,14 @@ internal static reflect.Value Generate(this ref global::go.crypto.tls_package.ce
     if (randΔ1.Intn(10) > 5) {
         m.scts = true;
         for (nint i = 0; i < randΔ1.Intn(2) + 1; i++) {
+            var evalᴛ3 = randΔ1.Intn(500);
+            var evalᴛ4 = randomBytes(evalᴛ3 + 1, Ꮡrand);
             m.certificate.SignedCertificateTimestamps = append(
-                m.certificate.SignedCertificateTimestamps, randomBytes(randΔ1.Intn(500) + 1, Ꮡrand));
+                m.certificate.SignedCertificateTimestamps, evalᴛ4);
         }
     }
     return reflect.ValueOf(m.OrTypedNil());
 }
-
-} partial class tls_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object failedToUnmarshalInitialˢ = (@string)"Failed to unmarshal initial message"u8;
@@ -730,7 +715,7 @@ public static void TestECHRemoveOuterPSK(ж<testing.T> t) {
 
         var rʗ1 = r;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestECHRemoveOuterPSK.func1")] (ж<testing.T> tΔ1) => {
             var ch = (Ꮡ(new clientHelloMsg())).Generate(rʗ1, 0).Interface()._<ж<global::go.crypto.tls_package.clientHelloMsg>>();
 
             ch.pskBinders = [slice<byte>("test"u8)];

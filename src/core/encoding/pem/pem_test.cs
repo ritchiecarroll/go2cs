@@ -53,7 +53,7 @@ public static void TestDecode(ж<testing.T> t) {
         t.Errorf("#1 got:%#v want:%#v", result.OrTypedNil(), privateKey.OrTypedNil());
     }
 
-    bool isEmpty(ж<global::go.encoding.pem_package.Block> block) => block != nil && block.Type == "EMPTY"u8 && len(block.Headers) == 0 && len(block.Bytes) == 0;
+    [GoFunc("TestDecode.func1")] bool isEmpty(ж<global::go.encoding.pem_package.Block> block) => block != nil && block.Type == "EMPTY"u8 && len(block.Headers) == 0 && len(block.Bytes) == 0;
     (result, remainder) = Decode(remainder);
     if (!isEmpty(result)) {
         t.Errorf("#2 should be empty but got:%#v", result.OrTypedNil());
@@ -262,10 +262,10 @@ public static void TestLineBreaker(ж<testing.T> t) {
 public static void TestFuzz(ж<testing.T> t) {
     // PEM is a text-based format. Assume header fields with leading/trailing spaces
     // or embedded newlines will not round trip correctly and don't need to be tested.
-    bool isBad(@string s) => strings.ContainsAny(s, "\r\n") || strings.TrimSpace(s) != s;
+    [GoFunc("TestFuzz.func1")] bool isBad(@string s) => strings.ContainsAny(s, "\r\n") || strings.TrimSpace(s) != s;
 
     var isBadʗ1 = isBad;
-    var testRoundtrip = (global::go.encoding.pem_package.Block blockʗp) => {
+    var testRoundtrip = [GoFunc("TestFuzz.func2")] (global::go.encoding.pem_package.Block blockʗp) => {
         ref var block = ref heap(blockʗp, out var Ꮡblock);
         // Reject bad Type
         // Type with colons will proceed as key/val pair and cause an error.
@@ -763,7 +763,7 @@ aGVsbG8=
 
         var sentinelBytesʗ1 = sentinelBytes;
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestDecodeStrangeCases.func1")] (ж<testing.T> tΔ1) => {
             var (block, _) = Decode(slice<byte>(tcʗ1.pem));
             if (block == nil) {
                 tΔ1.Fatal(expectedValidBlockˢ);
@@ -796,7 +796,7 @@ public static void TestJustEnd(ж<testing.T> t) {
 }
 
 public static void FuzzDecode(ж<testing.F> f) {
-    f.Fuzz((ж<testing.T> t, slice<byte> data) => {
+    f.Fuzz([GoFunc("FuzzDecode.func1")] (ж<testing.T> t, slice<byte> data) => {
         Decode(data);
     });
 }

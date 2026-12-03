@@ -173,7 +173,7 @@ public static void FuzzTable(ж<testing.F> Ꮡf) {
         )
     ]));
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> @in) => {
+    Ꮡf.Fuzz([GoFunc("FuzzTable.func1")] (ж<testing.T> t, slice<byte> @in) => {
         var fc = decode(@in);
         if (len(fc) == 0) {
             return;

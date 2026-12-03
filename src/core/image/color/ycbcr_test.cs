@@ -173,17 +173,17 @@ public static void BenchmarkYCbCrToRGB(ж<testing.B> b) {
     // YCbCrToRGB does saturating arithmetic.
     // Low, middle, and high values can take
     // different paths through the generated code.
-    b.Run("0", (ж<testing.B> bΔ1) => {
+    b.Run("0", [GoFunc("BenchmarkYCbCrToRGB.func1")] (ж<testing.B> bΔ1) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             (sink8, sink8, sink8) = YCbCrToRGB(0, 0, 0);
         }
     });
-    b.Run("128", (ж<testing.B> bΔ2) => {
+    b.Run("128", [GoFunc("BenchmarkYCbCrToRGB.func2")] (ж<testing.B> bΔ2) => {
         for (nint i = 0; i < (~bΔ2).N; i++) {
             (sink8, sink8, sink8) = YCbCrToRGB(128, 128, 128);
         }
     });
-    b.Run("255", (ж<testing.B> bΔ3) => {
+    b.Run("255", [GoFunc("BenchmarkYCbCrToRGB.func3")] (ж<testing.B> bΔ3) => {
         for (nint i = 0; i < (~bΔ3).N; i++) {
             (sink8, sink8, sink8) = YCbCrToRGB(255, 255, 255);
         }
@@ -194,17 +194,17 @@ public static void BenchmarkRGBToYCbCr(ж<testing.B> b) {
     // RGBToYCbCr does saturating arithmetic.
     // Different values can take different paths
     // through the generated code.
-    b.Run("0", (ж<testing.B> bΔ1) => {
+    b.Run("0", [GoFunc("BenchmarkRGBToYCbCr.func1")] (ж<testing.B> bΔ1) => {
         for (nint i = 0; i < (~bΔ1).N; i++) {
             (sink8, sink8, sink8) = RGBToYCbCr(0, 0, 0);
         }
     });
-    b.Run("Cb", (ж<testing.B> bΔ2) => {
+    b.Run("Cb", [GoFunc("BenchmarkRGBToYCbCr.func2")] (ж<testing.B> bΔ2) => {
         for (nint i = 0; i < (~bΔ2).N; i++) {
             (sink8, sink8, sink8) = RGBToYCbCr(0, 0, 255);
         }
     });
-    b.Run("Cr", (ж<testing.B> bΔ3) => {
+    b.Run("Cr", [GoFunc("BenchmarkRGBToYCbCr.func3")] (ж<testing.B> bΔ3) => {
         for (nint i = 0; i < (~bΔ3).N; i++) {
             (sink8, sink8, sink8) = RGBToYCbCr(255, 0, 0);
         }
@@ -215,19 +215,19 @@ public static void BenchmarkYCbCrToRGBA(ж<testing.B> b) {
     // RGB does saturating arithmetic.
     // Low, middle, and high values can take
     // different paths through the generated code.
-    b.Run("0", (ж<testing.B> bΔ1) => {
+    b.Run("0", [GoFunc("BenchmarkYCbCrToRGBA.func1")] (ж<testing.B> bΔ1) => {
         var c = new YCbCr(0, 0, 0);
         for (nint i = 0; i < (~bΔ1).N; i++) {
             (sink32, sink32, sink32, sink32) = c.RGBA();
         }
     });
-    b.Run("128", (ж<testing.B> bΔ2) => {
+    b.Run("128", [GoFunc("BenchmarkYCbCrToRGBA.func2")] (ж<testing.B> bΔ2) => {
         var c = new YCbCr(128, 128, 128);
         for (nint i = 0; i < (~bΔ2).N; i++) {
             (sink32, sink32, sink32, sink32) = c.RGBA();
         }
     });
-    b.Run("255", (ж<testing.B> bΔ3) => {
+    b.Run("255", [GoFunc("BenchmarkYCbCrToRGBA.func3")] (ж<testing.B> bΔ3) => {
         var c = new YCbCr(255, 255, 255);
         for (nint i = 0; i < (~bΔ3).N; i++) {
             (sink32, sink32, sink32, sink32) = c.RGBA();
@@ -239,19 +239,19 @@ public static void BenchmarkNYCbCrAToRGBA(ж<testing.B> b) {
     // RGBA does saturating arithmetic.
     // Low, middle, and high values can take
     // different paths through the generated code.
-    b.Run("0", (ж<testing.B> bΔ1) => {
+    b.Run("0", [GoFunc("BenchmarkNYCbCrAToRGBA.func1")] (ж<testing.B> bΔ1) => {
         var c = new NYCbCrA(new YCbCr(0, 0, 0), 0xff);
         for (nint i = 0; i < (~bΔ1).N; i++) {
             (sink32, sink32, sink32, sink32) = c.RGBA();
         }
     });
-    b.Run("128", (ж<testing.B> bΔ2) => {
+    b.Run("128", [GoFunc("BenchmarkNYCbCrAToRGBA.func2")] (ж<testing.B> bΔ2) => {
         var c = new NYCbCrA(new YCbCr(128, 128, 128), 0xff);
         for (nint i = 0; i < (~bΔ2).N; i++) {
             (sink32, sink32, sink32, sink32) = c.RGBA();
         }
     });
-    b.Run("255", (ж<testing.B> bΔ3) => {
+    b.Run("255", [GoFunc("BenchmarkNYCbCrAToRGBA.func3")] (ж<testing.B> bΔ3) => {
         var c = new NYCbCrA(new YCbCr(255, 255, 255), 0xff);
         for (nint i = 0; i < (~bΔ3).N; i++) {
             (sink32, sink32, sink32, sink32) = c.RGBA();

@@ -13,19 +13,14 @@ using testing = testing_package;
 using go.crypto;
 using go.crypto.@internal;
 using io = io_package;
-using static cipher_test_package;
 
 partial class cipher_test_package {
 
 partial struct noopBlock /*num:nint*/;
 
-} partial class cipher_testᴛnoopBlock {
-
-internal static nint BlockSize(this noopBlock b) { return (nint)b; }
-internal static void Encrypt(this noopBlock _, slice<byte> dst, slice<byte> src) { copy(dst, src); }
-internal static void Decrypt(this noopBlock _, slice<byte> dst, slice<byte> src) { throw panic("unreachable"); }
-
-} partial class cipher_test_package {
+internal static nint BlockSize⁔(/*this*/ noopBlock b) { return (nint)b; }
+internal static void Encrypt⁔(/*this*/ noopBlock _, slice<byte> dst, slice<byte> src) { copy(dst, src); }
+internal static void Decrypt⁔(/*this*/ noopBlock _, slice<byte> dst, slice<byte> src) { throw panic("unreachable"); }
 
 internal static void inc(slice<byte> b) {
     for (nint i = len(b) - 1; i >= 0; i++) {
@@ -66,9 +61,9 @@ public static void TestCTR(ж<testing.T> t) {
 }
 
 public static void TestCTRStream(ж<testing.T> t) {
-    cryptotest.TestAllImplementations(t, aesˢ, (ж<testing.T> tΔ1) => {
+    cryptotest.TestAllImplementations(t, aesˢ, [GoFunc("TestCTRStream.func1")] (ж<testing.T> tΔ1) => {
         foreach (var (_, keylen) in range(slice<nint>([128, 192, 256]))) {
-            tΔ1.Run(fmt.Sprintf("AES-%d"u8, keylen), (ж<testing.T> tΔ2) => {
+            tΔ1.Run(fmt.Sprintf("AES-%d"u8, keylen), [GoFunc("TestCTRStream.func1.1")] (ж<testing.T> tΔ2) => {
                 var rng = newRandReader(tΔ2);
 
                 var key = new slice<byte>(keylen / 8);
@@ -84,7 +79,7 @@ public static void TestCTRStream(ж<testing.T> t) {
         }
     });
 
-    t.Run(desˢ, (ж<testing.T> tΔ3) => {
+    t.Run(desˢ, [GoFunc("TestCTRStream.func2")] (ж<testing.T> tΔ3) => {
         var rng = newRandReader(tΔ3);
 
         var key = new slice<byte>(8);

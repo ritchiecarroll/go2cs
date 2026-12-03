@@ -22,11 +22,9 @@ using MethodImplAttribute = global::System.Runtime.CompilerServices.MethodImplAt
 using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOptions;
 using global::go.@internal;
 using global::go.go;
-using io = io_package;
 using iter = iter_package;
 using static global::go.go.types_internal_test_package;
 using types = global::go.go.types_package;
-using static types_test_package;
 
 partial class types_test_package {
 
@@ -53,7 +51,7 @@ internal static (ж<types.Package>, error) typecheck(@string src, ж<types.Confi
     var f = mustParse(fset, src);
     if (Ꮡconf == nil) {
         Ꮡconf = Ꮡ(new Config(
-            Error: (error err) => {
+            Error: [GoFunc("typecheck.func1")] (error err) => {
             }, // collect all errors
             Importer: defaultImporter(fset)
         )); conf = ref Ꮡconf.DerefOrNull();
@@ -791,23 +789,25 @@ public static void TestInstanceInfo(ж<testing.T> t) {
         var importsʗ1 = imports;
         var instMapʗ1 = instMap;
         var useMapʗ1 = useMap;
-        ж<types.Package> makePkg(@string src) {
+        [GoFunc("TestInstanceInfo.func1")] ж<types.Package> makePkg(@string src) {
             var (pkgΔ1, err) = typecheck(src, Ꮡconf, Ꮡ(new Info(Instances: instMapʗ1, Uses: useMapʗ1)));
             // allow error for issue51803
             if (err != nil && (pkgΔ1 == nil || pkgΔ1.Name() != "issue51803"u8)) {
                 t.Fatal(err);
             }
-            importsʗ1[pkgΔ1.Name()] = pkgΔ1;
+            var evalᴛ1 = pkgΔ1.Name();
+            importsʗ1[evalᴛ1] = pkgΔ1;
             return pkgΔ1;
         }
         makePkg(lib);
         var pkg = makePkg(test.src);
 
+        var evalᴛ2 = pkg.Name();
         var instMapʗ2 = instMap;
         var pkgʗ1 = pkg;
         var testʗ1 = test;
         var useMapʗ2 = useMap;
-        t.Run(pkg.Name(), (ж<testing.T> tΔ1) => {
+        t.Run(evalᴛ2, [GoFunc("TestInstanceInfo.func2")] (ж<testing.T> tΔ1) => {
             // Sort instances in source order for stability.
             var instances = sortedInstances(instMapʗ2);
             {
@@ -875,7 +875,7 @@ internal static slice<recordedInstance> /*instances*/ sortedInstances(map<ж<ast
     foreach (var (id, inst) in m) {
         instances = append(instances, new recordedInstance(id, inst));
     }
-    slices.SortFunc(instances, (recordedInstance a, recordedInstance b) => types_internal_test_package.CmpPos(a.Ident.Pos(), b.Ident.Pos()));
+    slices.SortFunc(instances, [GoFunc("sortedInstances.func1")] (recordedInstance a, recordedInstance b) => types_internal_test_package.CmpPos(a.Ident.Pos(), b.Ident.Pos()));
     return instances;
 }
 
@@ -1044,8 +1044,7 @@ public static void TestGenericMethodInfo(ж<testing.T> t) {
     }
 
     // Collect objects from info.
-    ж<types.Func> dm = default;                          // the declared methods
-    ж<types.Func> dn = default;
+    ж<types.Func> dm = default, dn = default;            // the declared methods
     ref var dmm = ref heap<ж<types.Func>>(out var Ꮡdmm); // the methods used in the body of m
     ref var dmn = ref heap<ж<types.Func>>(out var Ꮡdmn);
     foreach (var (_, decl) in range(f.Decls)) {
@@ -1058,16 +1057,18 @@ public static void TestGenericMethodInfo(ж<testing.T> t) {
         switch (ᐧ) {
         case {} when exprᴛ1 == "m"u8: {
             dm = def;
-            ast.Inspect(new ast.BlockStmtжNode(fdecl.Body), (ast.Node n) => {
+            ast.Inspect(new ast.BlockStmtжNode(fdecl.Body), [GoFunc("TestGenericMethodInfo.func1")] (ast.Node n) => {
                 var (call, okΔ2) = n._<ж<ast.CallExpr>>(ᐧ); if (okΔ2) {
                     var sel = call.Fun._<ж<ast.SelectorExpr>>();
                     var use = Ꮡinfo.Value.Uses[sel.Sel]._<ж<types.Func>>();
                     var selection = Ꮡinfo.Value.Selections[sel];
                     if (selection.Kind() != MethodVal) {
-                        t.Errorf("Selection kind = %v, want %v", selection.Kind(), MethodVal);
+                        var evalᴛ1 = selection.Kind();
+                        t.Errorf("Selection kind = %v, want %v", evalᴛ1, MethodVal);
                     }
                     if (!AreEqual(selection.Obj(), use)) {
-                        t.Errorf("info.Selections contains %v, want %v", selection.Obj(), use.OrTypedNil());
+                        var evalᴛ2 = selection.Obj();
+                        t.Errorf("info.Selections contains %v, want %v", evalᴛ2, use.OrTypedNil());
                     }
                     var exprᴛ2 = sel.Sel.Name;
                     switch (ᐧ) {
@@ -1299,7 +1300,7 @@ private static readonly @string invalidˢᵇ = "invalid"u8;
 
 internal static @string predString(types.TypeAndValue tv) {
     ref var buf = ref heap(new strings.Builder(), out var Ꮡbuf);
-    void pred(bool b, @string s) {
+    [GoFunc("predString.func1")] void pred(bool b, @string s) {
         if (b) {
             if (Ꮡbuf.Value.Len() > 0) {
                 Ꮡbuf.WriteString(", ");
@@ -1817,16 +1818,12 @@ public static void TestFiles(ж<testing.T> t) {
 
 partial struct testImporter /*map[@string, ж<types.Package>]*/;
 
-} partial class types_testᴛtestImporter {
-
-internal static (ж<types.Package>, error) Import(this testImporter m, @string path) {
+internal static (ж<types.Package>, error) Import⁔(/*this*/ testImporter m, @string path) {
     var pkg = m[path]; if (pkg != nil) {
         return (pkg, default);
     }
     return (default, fmt.Errorf("package %q not found"u8, path));
 }
-
-} partial class types_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string libˢ => ref libˢᵇ;
@@ -1937,7 +1934,7 @@ public static void TestSelection(ж<testing.T> t) {
     var fsetʗ1 = fset;
     var importsʗ1 = imports;
     var selectionsʗ1 = selections;
-    void makePkg(@string path, @string src) {
+    [GoFunc("TestSelection.func1")] void makePkg(@string path, @string src) {
         var (pkg, err) = Ꮡconf.Check(path, fsetʗ1, slice<ж<ast.File>>([mustParse(fsetʗ1, src)]), Ꮡ(new Info(Selections: selectionsʗ1)));
         if (err != nil) {
             t.Fatal(err);
@@ -1949,36 +1946,36 @@ public static void TestSelection(ж<testing.T> t) {
     @string mainSrc = mainSrcᶜ;
 
     var wantOut = new map<@string, array<@string>>{
-        ["lib.T.M"] = new @string[]{"method expr (lib.T) M(lib.T)", ".[0]"}.array(),
+        ["lib.T.M"] = array<@string>(["method expr (lib.T) M(lib.T)", ".[0]"]),
 
-        ["A{}.B"] = new @string[]{"field (main.A) B *main.B", ".[0]"}.array(),
-        ["new(A).B"] = new @string[]{"field (*main.A) B *main.B", "->[0]"}.array(),
-        ["A{}.C"] = new @string[]{"field (main.A) C main.C", ".[1]"}.array(),
-        ["new(A).C"] = new @string[]{"field (*main.A) C main.C", "->[1]"}.array(),
-        ["A{}.b"] = new @string[]{"field (main.A) b int", "->[0 0]"}.array(),
-        ["new(A).b"] = new @string[]{"field (*main.A) b int", "->[0 0]"}.array(),
-        ["A{}.c"] = new @string[]{"field (main.A) c int", ".[1 0]"}.array(),
-        ["new(A).c"] = new @string[]{"field (*main.A) c int", "->[1 0]"}.array(),
-        ["Inst.p"] = new @string[]{"field (main.G[int]) p int", ".[0]"}.array(),
+        ["A{}.B"] = array<@string>(["field (main.A) B *main.B", ".[0]"]),
+        ["new(A).B"] = array<@string>(["field (*main.A) B *main.B", "->[0]"]),
+        ["A{}.C"] = array<@string>(["field (main.A) C main.C", ".[1]"]),
+        ["new(A).C"] = array<@string>(["field (*main.A) C main.C", "->[1]"]),
+        ["A{}.b"] = array<@string>(["field (main.A) b int", "->[0 0]"]),
+        ["new(A).b"] = array<@string>(["field (*main.A) b int", "->[0 0]"]),
+        ["A{}.c"] = array<@string>(["field (main.A) c int", ".[1 0]"]),
+        ["new(A).c"] = array<@string>(["field (*main.A) c int", "->[1 0]"]),
+        ["Inst.p"] = array<@string>(["field (main.G[int]) p int", ".[0]"]),
 
-        ["A{}.f"] = new @string[]{"method (main.A) f(int)", "->[0 0]"}.array(),
-        ["new(A).f"] = new @string[]{"method (*main.A) f(int)", "->[0 0]"}.array(),
-        ["A{}.g"] = new @string[]{"method (main.A) g()", ".[1 0]"}.array(),
-        ["new(A).g"] = new @string[]{"method (*main.A) g()", "->[1 0]"}.array(),
-        ["new(A).h"] = new @string[]{"method (*main.A) h()", "->[1 1]"}.array(), // TODO(gri) should this report .[1 1] ?
-        ["B{}.f"] = new @string[]{"method (main.B) f(int)", ".[0]"}.array(),
-        ["new(B).f"] = new @string[]{"method (*main.B) f(int)", "->[0]"}.array(),
-        ["C{}.g"] = new @string[]{"method (main.C) g()", ".[0]"}.array(),
-        ["new(C).g"] = new @string[]{"method (*main.C) g()", "->[0]"}.array(),
-        ["new(C).h"] = new @string[]{"method (*main.C) h()", "->[1]"}.array(), // TODO(gri) should this report .[1] ?
-        ["Inst.m"] = new @string[]{"method (main.G[int]) m(int)", ".[0]"}.array(),
+        ["A{}.f"] = array<@string>(["method (main.A) f(int)", "->[0 0]"]),
+        ["new(A).f"] = array<@string>(["method (*main.A) f(int)", "->[0 0]"]),
+        ["A{}.g"] = array<@string>(["method (main.A) g()", ".[1 0]"]),
+        ["new(A).g"] = array<@string>(["method (*main.A) g()", "->[1 0]"]),
+        ["new(A).h"] = array<@string>(["method (*main.A) h()", "->[1 1]"]), // TODO(gri) should this report .[1 1] ?
+        ["B{}.f"] = array<@string>(["method (main.B) f(int)", ".[0]"]),
+        ["new(B).f"] = array<@string>(["method (*main.B) f(int)", "->[0]"]),
+        ["C{}.g"] = array<@string>(["method (main.C) g()", ".[0]"]),
+        ["new(C).g"] = array<@string>(["method (*main.C) g()", "->[0]"]),
+        ["new(C).h"] = array<@string>(["method (*main.C) h()", "->[1]"]), // TODO(gri) should this report .[1] ?
+        ["Inst.m"] = array<@string>(["method (main.G[int]) m(int)", ".[0]"]),
 
-        ["A.f"] = new @string[]{"method expr (main.A) f(main.A, int)", "->[0 0]"}.array(),
-        ["(*A).f"] = new @string[]{"method expr (*main.A) f(*main.A, int)", "->[0 0]"}.array(),
-        ["B.f"] = new @string[]{"method expr (main.B) f(main.B, int)", ".[0]"}.array(),
-        ["(*B).f"] = new @string[]{"method expr (*main.B) f(*main.B, int)", "->[0]"}.array(),
-        ["G[string].m"] = new @string[]{"method expr (main.G[string]) m(main.G[string], string)", ".[0]"}.array(),
-        ["G[string]{}.p"] = new @string[]{"field (main.G[string]) p string", ".[0]"}.array()
+        ["A.f"] = array<@string>(["method expr (main.A) f(main.A, int)", "->[0 0]"]),
+        ["(*A).f"] = array<@string>(["method expr (*main.A) f(*main.A, int)", "->[0 0]"]),
+        ["B.f"] = array<@string>(["method expr (main.B) f(main.B, int)", ".[0]"]),
+        ["(*B).f"] = array<@string>(["method expr (*main.B) f(*main.B, int)", "->[0]"]),
+        ["G[string].m"] = array<@string>(["method expr (main.G[string]) m(main.G[string], string)", ".[0]"]),
+        ["G[string]{}.p"] = array<@string>(["field (main.G[string]) p string", ".[0]"])
     };
 
     makePkg(libˢ, libSrc);
@@ -1987,21 +1984,23 @@ public static void TestSelection(ж<testing.T> t) {
     foreach (var (e, sel) in selections) {
         _ = sel.String(); // assertion: must not panic
 
-        nint start = fset.Position(e.Pos()).Offset;
-        nint end = fset.Position(e.End()).Offset;
+        var evalᴛ1 = e.Pos();
+        nint start = fset.Position(evalᴛ1).Offset;
+        var evalᴛ2 = e.End();
+        nint end = fset.Position(evalᴛ2).Offset;
         @string syntax = mainSrc.slice(start, end); // (all SelectorExprs are in main, not lib)
 
         @string direct = ".";
         if (sel.Indirect()) {
             direct = "->";
         }
-        var got = new @string[]{
+        var got = array<@string>([
             sel.String(),
             fmt.Sprintf("%s%v"u8, direct, sel.Index())
-        }.array();
+        ]);
         var want = wantOut[syntax, () => new array<@string>(2)].Clone();
         if (want != got) {
-            t.Errorf("%s: got %q; want %q", syntax, got, want);
+            t.Errorf("%s: got %q; want %q", syntax, got.Clone(), want.Clone());
         }
         delete(wantOut, syntax);
 
@@ -2016,7 +2015,9 @@ public static void TestSelection(ж<testing.T> t) {
                 t.Errorf("%s: Recv() = %s, want %s", syntax, gotΔ1, wantΔ1);
             }
         } else if (sig != nil && sig.Recv() != nil) {
-            t.Errorf("%s: signature has receiver %s", sig.OrTypedNil(), sig.Recv().Type());
+            var evalᴛ3 = sig.Recv();
+            var evalᴛ4 = evalᴛ3.Type();
+            t.Errorf("%s: signature has receiver %s", sig.OrTypedNil(), evalᴛ4);
         }
     }
     // Assert that all wantOut entries were used exactly once.
@@ -2051,14 +2052,14 @@ public static void TestIssue8518(ж<testing.T> t) {
     var fset = token.NewFileSet();
     var imports = new testImporter(0);
     ref var conf = ref heap<types.Config>(new Config(
-        Error: (error err) => {
+        Error: [GoFunc("TestIssue8518.func1")] (error err) => {
             t.Log(err);
         }, // don't exit after first error
         Importer: imports
     ), out var Ꮡconf);
     var fsetʗ1 = fset;
     var importsʗ1 = imports;
-    void makePkg(@string path, @string src) {
+    [GoFunc("TestIssue8518.func2")] void makePkg(@string path, @string src) {
         (importsʗ1[path], _) = Ꮡconf.Check(path, fsetʗ1, slice<ж<ast.File>>([mustParse(fsetʗ1, src)]), nil); // errors logged via conf.Error
     }
 
@@ -2093,14 +2094,14 @@ public static void TestIssue59603(ж<testing.T> t) {
     var fset = token.NewFileSet();
     var imports = new testImporter(0);
     ref var conf = ref heap<types.Config>(new Config(
-        Error: (error err) => {
+        Error: [GoFunc("TestIssue59603.func1")] (error err) => {
             t.Log(err);
         }, // don't exit after first error
         Importer: imports
     ), out var Ꮡconf);
     var fsetʗ1 = fset;
     var importsʗ1 = imports;
-    void makePkg(@string path, @string src) {
+    [GoFunc("TestIssue59603.func2")] void makePkg(@string path, @string src) {
         (importsʗ1[path], _) = Ꮡconf.Check(path, fsetʗ1, slice<ж<ast.File>>([mustParse(fsetʗ1, src)]), nil); // errors logged via conf.Error
     }
 
@@ -2116,22 +2117,17 @@ public static void TestIssue59603(ж<testing.T> t) {
 internal static ref readonly @string wantᶜ => ref wantᶜᵇ;
 private static readonly @string wantᶜᵇ = "LookupFieldOrMethod on nil type"u8;
 
-public static void TestLookupFieldOrMethodOnNil(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // LookupFieldOrMethod on a nil type is expected to produce a run-time panic.
-        defer(() => {
-            @string want = wantᶜ;
-            var p = recover();
-            var (s, ok) = p._<@string>(ᐧ); if (!ok || s != want) {
-                t.Fatalf("got %v, want %s", p, want);
-            }
-        }, ref ᒐ);
-        LookupFieldOrMethod(default, false, nil, ""u8);
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+public static void TestLookupFieldOrMethodOnNil(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // LookupFieldOrMethod on a nil type is expected to produce a run-time panic.
+    defer([GoFunc("TestLookupFieldOrMethodOnNil.func1")] () => {
+        @string want = wantᶜ;
+        var p = recover();
+        var (s, ok) = p._<@string>(ᐧ); if (!ok || s != want) {
+            t.Fatalf("got %v, want %s", p, want);
+        }
+    }, ref ᒐ);
+    LookupFieldOrMethod(default, false, nil, ""u8);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestLookupFieldOrMethod_type /*dyn*/ {
     internal @string src;
@@ -2273,18 +2269,31 @@ internal partial struct TestConvertibleTo_type /*dyn*/ {
 public static void TestConvertibleTo(ж<testing.T> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
+    var evalᴛ1 = newDefined(new types.BasicжType(Typ[Int]));
+    var evalᴛ2 = newDefined(new types.StructжType(@new<types.Struct>()));
+    var evalᴛ3 = newDefined(new types.BasicжType(Typ[Int]));
+    var evalᴛ4 = NewSlice(new types.BasicжType(Typ[Int]));
+    var evalᴛ5 = NewArray(new types.BasicжType(Typ[Int]), 10);
+    var evalᴛ6 = NewSlice(new types.BasicжType(Typ[Int]));
+    var evalᴛ7 = NewArray(new types.BasicжType(Typ[Uint]), 10);
+    var evalᴛ8 = NewSlice(new types.BasicжType(Typ[Int]));
+    var evalᴛ9 = NewArray(new types.BasicжType(Typ[Int]), 10);
+    var evalᴛ10 = NewPointer(new types.ArrayжType(evalᴛ9));
+    var evalᴛ11 = NewSlice(new types.BasicжType(Typ[Int]));
+    var evalᴛ12 = NewArray(new types.BasicжType(Typ[Uint]), 10);
+    var evalᴛ13 = NewPointer(new types.ArrayжType(evalᴛ12));
     foreach (var (_, test) in range(slice<TestConvertibleTo_type>([
         new(new types.BasicжType(Typ[Int]), new types.BasicжType(Typ[Int]), true),
         new(new types.BasicжType(Typ[Int]), new types.BasicжType(Typ[Float32]), true),
         new(new types.BasicжType(Typ[Int]), new types.BasicжType(Typ[String]), true),
-        new(new types.NamedжType(newDefined(new types.BasicжType(Typ[Int]))), new types.BasicжType(Typ[Int]), true),
-        new(new types.NamedжType(newDefined(new types.StructжType(@new<types.Struct>()))), new types.StructжType(@new<types.Struct>()), true),
-        new(new types.NamedжType(newDefined(new types.BasicжType(Typ[Int]))), new types.StructжType(@new<types.Struct>()), false),
+        new(new types.NamedжType(evalᴛ1), new types.BasicжType(Typ[Int]), true),
+        new(new types.NamedжType(evalᴛ2), new types.StructжType(@new<types.Struct>()), true),
+        new(new types.NamedжType(evalᴛ3), new types.StructжType(@new<types.Struct>()), false),
         new(new types.BasicжType(Typ[ΔUntypedInt]), new types.BasicжType(Typ[Int]), true),
-        new(new types.SliceжType(NewSlice(new types.BasicжType(Typ[Int]))), new types.ArrayжType(NewArray(new types.BasicжType(Typ[Int]), 10)), true),
-        new(new types.SliceжType(NewSlice(new types.BasicжType(Typ[Int]))), new types.ArrayжType(NewArray(new types.BasicжType(Typ[Uint]), 10)), false),
-        new(new types.SliceжType(NewSlice(new types.BasicжType(Typ[Int]))), new types.PointerжType(NewPointer(new types.ArrayжType(NewArray(new types.BasicжType(Typ[Int]), 10)))), true),
-        new(new types.SliceжType(NewSlice(new types.BasicжType(Typ[Int]))), new types.PointerжType(NewPointer(new types.ArrayжType(NewArray(new types.BasicжType(Typ[Uint]), 10)))), false),
+        new(new types.SliceжType(evalᴛ4), new types.ArrayжType(evalᴛ5), true),
+        new(new types.SliceжType(evalᴛ6), new types.ArrayжType(evalᴛ7), false),
+        new(new types.SliceжType(evalᴛ8), new types.PointerжType(evalᴛ10), true),
+        new(new types.SliceжType(evalᴛ11), new types.PointerжType(evalᴛ13), false),
         // Untyped string values are not permitted by the spec, so the behavior below is undefined.
         new(new types.BasicжType(Typ[UntypedString]), new types.BasicжType(Typ[String]), true)
     ]))) {
@@ -2302,11 +2311,13 @@ internal partial struct TestAssignableTo_type /*dyn*/ {
 public static void TestAssignableTo(ж<testing.T> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
+    var evalᴛ1 = newDefined(new types.BasicжType(Typ[Int]));
+    var evalᴛ2 = newDefined(new types.StructжType(@new<types.Struct>()));
     foreach (var (_, test) in range(slice<TestAssignableTo_type>([
         new(new types.BasicжType(Typ[Int]), new types.BasicжType(Typ[Int]), true),
         new(new types.BasicжType(Typ[Int]), new types.BasicжType(Typ[Float32]), false),
-        new(new types.NamedжType(newDefined(new types.BasicжType(Typ[Int]))), new types.BasicжType(Typ[Int]), false),
-        new(new types.NamedжType(newDefined(new types.StructжType(@new<types.Struct>()))), new types.StructжType(@new<types.Struct>()), true),
+        new(new types.NamedжType(evalᴛ1), new types.BasicжType(Typ[Int]), false),
+        new(new types.NamedжType(evalᴛ2), new types.StructжType(@new<types.Struct>()), true),
         new(new types.BasicжType(Typ[UntypedBool]), new types.BasicжType(Typ[Bool]), true),
         new(new types.BasicжType(Typ[UntypedString]), new types.BasicжType(Typ[Bool]), false),
         // Neither untyped string nor untyped numeric assignments arise during
@@ -2411,7 +2422,7 @@ public static void TestIdenticalUnions(ж<testing.T> t) {
         ["myInt"] = NewTerm(false, new types.NamedжType(myInt))
     };
     var tmapʗ1 = tmap;
-    ж<types.Union> makeUnion(@string s) {
+    [GoFunc("TestIdenticalUnions.func1")] ж<types.Union> makeUnion(@string s) {
         var parts = strings.Split(s, "|");
         slice<ж<types.Term>> terms = default;
         foreach (var (_, p) in range(parts)) {
@@ -2478,7 +2489,7 @@ public static void TestIssue15305(ж<testing.T> t) {
     var fset = token.NewFileSet();
     var f = mustParse(fset, src);
     ref var conf = ref heap<types.Config>(new Config(
-        Error: (error err) => {
+        Error: [GoFunc("TestIssue15305.func1")] (error err) => {
         } // allow errors
     ), out var Ꮡconf);
     var info = Ꮡ(new Info(
@@ -2526,7 +2537,7 @@ public static void TestCompositeLitTypes(ж<testing.T> t) {
 
         var testʗ1 = test;
         var typesʗ1 = types;
-        void cmptype(ast.Expr x, @string want) {
+        [GoFunc("TestCompositeLitTypes.func1")] void cmptype(ast.Expr x, @string want) {
             var (tv, ok) = typesʗ1[x, ꟷ];
             if (!ok) {
                 t.Errorf("%s: no Types entry found", testʗ1.lit);
@@ -2663,7 +2674,7 @@ public static void TestFailedImport(ж<testing.T> t) {
     foreach (var (_, compiler) in range(slice<@string>(["gc", "gccgo", "source"]))) {
         nint errcount = 0;
         ref var conf = ref heap<types.Config>(new Config(
-            Error: (error err) => {
+            Error: [GoFunc("TestFailedImport.func1")] (error err) => {
                 // we should only see the import error
                 if (errcount > 0 || !strings.Contains(err.Error(), couldNotImportˢ)) {
                     t.Errorf("for %s importer, got unexpected error: %v", compiler, err);
@@ -2689,7 +2700,8 @@ public static void TestFailedImport(ж<testing.T> t) {
         }
         var imp = imports[0];
         if (imp.Name() != "foo"u8) {
-            t.Errorf(@"for %s importer, got %q, want ""foo""", compiler, imp.Name());
+            var evalᴛ1 = imp.Name();
+            t.Errorf(@"for %s importer, got %q, want ""foo""", compiler, evalᴛ1);
             continue;
         }
 
@@ -2698,7 +2710,8 @@ public static void TestFailedImport(ж<testing.T> t) {
             if (ident.Name == "foo"u8) {
                 var (objΔ1, ok) = obj._<ж<types.PkgName>>(ᐧ); if (ok) {
                     if (objΔ1.Imported() != imp) {
-                        t.Errorf("%s resolved to %v; want %v", ident.OrTypedNil(), objΔ1.Imported().OrTypedNil(), imp.OrTypedNil());
+                        var evalᴛ2 = objΔ1.Imported();
+                        t.Errorf("%s resolved to %v; want %v", ident.OrTypedNil(), evalᴛ2.OrTypedNil(), imp.OrTypedNil());
                     }
                 } else {
                     t.Errorf("%s resolved to %v; want package name", ident.OrTypedNil(), objΔ1.OrTypedNil());
@@ -2772,19 +2785,17 @@ public static partial void TestInstantiateConcurrent(ж<testing.T> t) {
             var i = iᴛ1;
             Ꮡwg.Add(1);
             var instʗ1 = inst;
-            goǃ(() => {
-                GoFrame ᒐ = default;
-                try {
-                    defer(Ꮡwg.Done, ref ᒐ);
+            goǃ([GoFunc("TestInstantiateConcurrent.func1")] () => { GoFrame ᒐ = default; try {
+                defer(Ꮡwg.Done, ref ᒐ);
 
-                    Ꮡcounts.Value[i] = instʗ1.NumMethods();
-                    for (nint mi = 0; mi < Ꮡcounts.Value[i]; mi++) {
-                        Ꮡmethods.Value[i] = append(Ꮡmethods.Value[i], instʗ1.Method(mi).String());
-                    }
+                var evalᴛ1 = instʗ1.NumMethods();
+                Ꮡcounts.Value[i] = evalᴛ1;
+                for (nint mi = 0; mi < Ꮡcounts.Value[i]; mi++) {
+                    var evalᴛ2 = instʗ1.Method(mi);
+                    var evalᴛ3 = evalᴛ2.String();
+                    Ꮡmethods.Value[i] = append(Ꮡmethods.Value[i], evalᴛ3);
                 }
-                catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                finally { ᒐ.Run(); }
-            });
+            } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         }
         Ꮡwg.Wait();
 
@@ -2808,11 +2819,13 @@ internal partial struct TestInstantiateErrors_tests /*dyn*/ {
 }
 
 public static void TestInstantiateErrors(ж<testing.T> t) {
+    var evalᴛ1 = NewSlice(new types.BasicжType(Typ[String]));
+    var evalᴛ2 = NewSlice(new types.BasicжType(Typ[String]));
     var tests = slice<TestInstantiateErrors_tests>([
         new("type T[P interface{~string}] int", [new types.BasicжType(Typ[Int])], 0),
         new("type T[P1 interface{int}, P2 interface{~string}] int", [new types.BasicжType(Typ[Int]), new types.BasicжType(Typ[Int])], 1),
-        new("type T[P1 any, P2 interface{~[]P1}] int", slice<types.Type>([new types.BasicжType(Typ[Int]), new types.SliceжType(NewSlice(new types.BasicжType(Typ[String])))]), 1),
-        new("type T[P1 interface{~[]P2}, P2 any] int", slice<types.Type>([new types.SliceжType(NewSlice(new types.BasicжType(Typ[String]))), new types.BasicжType(Typ[Int])]), 0)
+        new("type T[P1 any, P2 interface{~[]P1}] int", slice<types.Type>([new types.BasicжType(Typ[Int]), new types.SliceжType(evalᴛ1)]), 1),
+        new("type T[P1 interface{~[]P2}, P2 any] int", slice<types.Type>([new types.SliceжType(evalᴛ2), new types.BasicжType(Typ[Int])]), 0)
     ]);
 
     foreach (var (_, test) in range(tests)) {
@@ -2867,7 +2880,7 @@ public static void TestInstanceIdentity(ж<testing.T> t) {
     var imports = new testImporter(0);
     ref var conf = ref heap<types.Config>(new Config(Importer: imports), out var Ꮡconf);
     var importsʗ1 = imports;
-    void makePkg(@string src) {
+    [GoFunc("TestInstanceIdentity.func1")] void makePkg(@string src) {
         var fset = token.NewFileSet();
         var f = mustParse(fset, src);
         @string name = f.Name.Name;
@@ -2883,7 +2896,9 @@ public static void TestInstanceIdentity(ж<testing.T> t) {
     var a = imports["a"].Scope().Lookup("A");
     var b = imports["b"].Scope().Lookup("B");
     if (!Identical(a.Type(), b.Type())) {
-        t.Errorf("mismatching types: a.A: %s, b.B: %s", a.Type(), b.Type());
+        var evalᴛ1 = a.Type();
+        var evalᴛ2 = b.Type();
+        t.Errorf("mismatching types: a.A: %s, b.B: %s", evalᴛ1, evalᴛ2);
     }
 }
 
@@ -2945,7 +2960,7 @@ public static void TestInstantiatedObjects(ж<testing.T> t) {
     }
 
     var pkgʗ1 = pkg;
-    types.Type lookup(@string name) => pkgʗ1.Scope().Lookup(name).Type();
+    [GoFunc("TestInstantiatedObjects.func1")] types.Type lookup(@string name) => pkgʗ1.Scope().Lookup(name).Type();
     var fnScope = pkg.Scope().Lookup("fn")._<ж<types.Func>>().Scope();
 
     var tests = slice<TestInstantiatedObjects_tests>([
@@ -2974,7 +2989,7 @@ public static void TestInstantiatedObjects(ж<testing.T> t) {
     // Collect all identifiers by name.
     var idents = new map<@string, slice<ж<ast.Ident>>>();
     var identsʗ1 = idents;
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("TestInstantiatedObjects.func2")] (ast.Node n) => {
         var (id, ok) = n._<ж<ast.Ident>>(ᐧ); if (ok) {
             identsʗ1[id.Name] = append(identsʗ1[id.Name], id);
         }
@@ -2988,7 +3003,7 @@ public static void TestInstantiatedObjects(ж<testing.T> t) {
         var identsʗ2 = idents;
         var infoʗ1 = info;
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestInstantiatedObjects.func3")] (ж<testing.T> tΔ1) => {
             nint got = len(identsʗ2[testʗ1.name]); if (got != 1) {
                 tΔ1.Fatalf("found %d identifiers named %s, want 1", got, testʗ1.name);
             }
@@ -3097,12 +3112,12 @@ public static void TestImplements(ж<testing.T> t) {
 
     var fset = token.NewFileSet();
     var f = mustParse(fset, src);
-    ref var conf = ref heap<types.Config>(new Config(Error: (error _Δp0) => {
+    ref var conf = ref heap<types.Config>(new Config(Error: [GoFunc("TestImplements.func1")] (error _Δp0) => {
     }), out var Ꮡconf);
     var (pkg, _) = Ꮡconf.Check(f.Name.Name, fset, [f], nil);
 
     var pkgʗ1 = pkg;
-    types.Type lookup(@string tname) => pkgʗ1.Scope().Lookup(tname).Type();
+    [GoFunc("TestImplements.func2")] types.Type lookup(@string tname) => pkgʗ1.Scope().Lookup(tname).Type();
     ж<types.Interface> EmptyIface = lookup(emptyIfaceˢ).Underlying()._<ж<types.Interface>>();
     ж<types.Named> I = lookup("I")._<ж<types.Named>>();
     ж<types.Interface> II = I.Underlying()._<ж<types.Interface>>();
@@ -3202,7 +3217,7 @@ public static void TestMissingMethodAlternative(ж<testing.T> t) {
     var T = pkg.Scope().Lookup("T").Type().Underlying()._<ж<types.Interface>>();
     var Tʗ1 = T;
     var pkgʗ1 = pkg;
-    (ж<types.Func>, bool) lookup(@string name) => MissingMethod(pkgʗ1.Scope().Lookup(name).Type(), Tʗ1, true);
+    [GoFunc("TestMissingMethodAlternative.func1")] (ж<types.Func>, bool) lookup(@string name) => MissingMethod(pkgʗ1.Scope().Lookup(name).Type(), Tʗ1, true);
 
     // V0 has method m with correct signature. Should not report wrongType.
     var (method, wrongType) = lookup("V0");
@@ -3211,7 +3226,7 @@ public static void TestMissingMethodAlternative(ж<testing.T> t) {
     }
 
     var lookupʗ1 = lookup;
-    void checkMissingMethod(@string tname, bool reportWrongType) {
+    [GoFunc("TestMissingMethodAlternative.func2")] void checkMissingMethod(@string tname, bool reportWrongType) {
         var (methodΔ1, wrongTypeΔ1) = lookupʗ1(tname);
         if (methodΔ1 == nil || methodΔ1.Name() != "m"u8 || wrongTypeΔ1 != reportWrongType) {
             t.Fatalf("%s: got method = %v, wrongType = %v", tname, methodΔ1.OrTypedNil(), wrongTypeΔ1);
@@ -3409,7 +3424,7 @@ public static void TestTooNew(ж<testing.T> t) {
         ref var errs = ref heap<slice<error>>(out var Ꮡerrs);
         ref var conf = ref heap<types.Config>(new Config(
             GoVersion: test.goVersion,
-            Error: (error err) => {
+            Error: [GoFunc("TestTooNew.func1")] (error err) => {
                 Ꮡerrs.ValueSlot = append(Ꮡerrs.ValueSlot, err);
             }
         ), out var Ꮡconf);
@@ -3501,24 +3516,20 @@ private static readonly @string packagePVarXAnyˢᵇ = "package p; var x any"u8;
 // checking.
 public static void TestAnyHijacking_Check(ж<testing.T> t) {
     foreach (var (_, enableAlias) in range(slice<bool>([false, true]))) {
-        t.Run(fmt.Sprintf("EnableAlias=%t"u8, enableAlias), [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("EnableAlias=%t"u8, enableAlias), [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestAnyHijacking_Check.func1")] (ж<testing.T> tΔ1) => {
             setGotypesalias(tΔ1, enableAlias);
             ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
             for (nint i = 0; i < 10; i++) {
                 Ꮡwg.Add(1);
-                goǃ(() => {
-                    GoFrame ᒐ = default;
-                    try {
-                        defer(Ꮡwg.Done, ref ᒐ);
-                        var pkg = mustTypecheck(packagePVarXAnyˢ, nil, nil);
-                        var x = pkg.Scope().Lookup("x");
-                        var (_, gotAlias) = x.Type()._<ж<types.Alias>>(ᐧ); if (gotAlias != enableAlias) {
-                            tΔ1.Errorf(@"Lookup(""x"").Type() is %T: got Alias: %t, want %t", x.Type(), gotAlias, enableAlias);
-                        }
+                goǃ([GoFunc("TestAnyHijacking_Check.func1.1")] () => { GoFrame ᒐ = default; try {
+                    defer(Ꮡwg.Done, ref ᒐ);
+                    var pkg = mustTypecheck(packagePVarXAnyˢ, nil, nil);
+                    var x = pkg.Scope().Lookup("x");
+                    var (_, gotAlias) = x.Type()._<ж<types.Alias>>(ᐧ); if (gotAlias != enableAlias) {
+                        var evalᴛ1 = x.Type();
+                        tΔ1.Errorf(@"Lookup(""x"").Type() is %T: got Alias: %t, want %t", evalᴛ1, gotAlias, enableAlias);
                     }
-                    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-                    finally { ᒐ.Run(); }
-                });
+                } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
             }
             Ꮡwg.Wait();
         });
@@ -3533,7 +3544,7 @@ private static readonly @string anyˢᵇ = "any"u8;
 // Scope.Lookup outside of type checking.
 public static void TestAnyHijacking_Lookup(ж<testing.T> t) {
     foreach (var (_, enableAlias) in range(slice<bool>([false, true]))) {
-        t.Run(fmt.Sprintf("EnableAlias=%t"u8, enableAlias), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("EnableAlias=%t"u8, enableAlias), [GoFunc("TestAnyHijacking_Lookup.func1")] (ж<testing.T> tΔ1) => {
             setGotypesalias(tΔ1, enableAlias);
             var a = Universe.Lookup(anyˢ);
             var (_, gotAlias) = a.Type()._<ж<types.Alias>>(ᐧ); if (gotAlias != enableAlias) {
@@ -3568,7 +3579,7 @@ public static void TestVersionIssue69477(ж<testing.T> t) {
     var (f, _) = parser.ParseFile(fset, aGoˢ, packagePConstK123ˢ, 0);
 
     // Set an invalid Pos on the BasicLit.
-    ast.Inspect(new ast.FileжNode(f), (ast.Node n) => {
+    ast.Inspect(new ast.FileжNode(f), [GoFunc("TestVersionIssue69477.func1")] (ast.Node n) => {
         var (lit, ok) = n._<ж<ast.BasicLit>>(ᐧ); if (ok) {
             lit.ValuePos = 99999;
         }

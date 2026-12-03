@@ -24,32 +24,27 @@ internal static partial void checkUser(ж<testing.T> t) {
     }
 }
 
-public static void TestCurrent(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        nint old = userBuffer;
-        defer(() => {
-            userBuffer = old;
-        }, ref ᒐ);
-        userBuffer = 1; // force use of retry code
-        var (u, err) = Current();
-        if (err != nil) {
-            if (hasCgo || (hasUSER && hasHOME)) {
-                t.Fatalf("Current: %v (got %#v)", err, u.OrTypedNil());
-            } else {
-                t.Skipf("skipping: %v", err);
-            }
-        }
-        if (u.HomeDir == ""u8) {
-            t.Errorf("didn't get a HomeDir");
-        }
-        if (u.Username == ""u8) {
-            t.Errorf("didn't get a username");
+public static void TestCurrent(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    nint old = userBuffer;
+    defer([GoFunc("TestCurrent.func1")] () => {
+        userBuffer = old;
+    }, ref ᒐ);
+    userBuffer = 1; // force use of retry code
+    var (u, err) = Current();
+    if (err != nil) {
+        if (hasCgo || (hasUSER && hasHOME)) {
+            t.Fatalf("Current: %v (got %#v)", err, u.OrTypedNil());
+        } else {
+            t.Skipf("skipping: %v", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (u.HomeDir == ""u8) {
+        t.Errorf("didn't get a HomeDir");
+    }
+    if (u.Username == ""u8) {
+        t.Errorf("didn't get a username");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void BenchmarkCurrent(ж<testing.B> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
@@ -132,48 +127,43 @@ internal static partial void checkGroup(ж<testing.T> t) {
     }
 }
 
-public static void TestLookupGroup(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        nint old = groupBuffer;
-        defer(() => {
-            groupBuffer = old;
-        }, ref ᒐ);
-        groupBuffer = 1; // force use of retry code
-        checkGroup(t);
+public static void TestLookupGroup(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    nint old = groupBuffer;
+    defer([GoFunc("TestLookupGroup.func1")] () => {
+        groupBuffer = old;
+    }, ref ᒐ);
+    groupBuffer = 1; // force use of retry code
+    checkGroup(t);
 
-        var (user, err) = Current();
-        if (err != nil) {
-            if (hasCgo || (hasUSER && hasHOME)) {
-                t.Fatalf("Current: %v", err);
-            } else {
-                t.Skipf("skipping: %v", err);
-            }
-        }
-
-        (var g1, err) = LookupGroupId(user.Gid);
-        if (err != nil) {
-            // NOTE(rsc): Maybe the group isn't defined. That's fine.
-            // On my OS X laptop, rsc logs in with group 5000 even
-            // though there's no name for group 5000. Such is Unix.
-            t.Logf("LookupGroupId(%q): %v", user.Gid, err);
-            return;
-        }
-        if (g1.Gid != user.Gid) {
-            t.Errorf("LookupGroupId(%q).Gid = %s; want %s", user.Gid, g1.Gid, user.Gid);
-        }
-
-        (var g2, err) = LookupGroup(g1.Name);
-        if (err != nil) {
-            t.Fatalf("LookupGroup(%q): %v", g1.Name, err);
-        }
-        if (g1.Gid != g2.Gid || g1.Name != g2.Name) {
-            t.Errorf("LookupGroup(%q) = %+v; want %+v", g1.Name, g2.OrTypedNil(), g1.OrTypedNil());
+    var (user, err) = Current();
+    if (err != nil) {
+        if (hasCgo || (hasUSER && hasHOME)) {
+            t.Fatalf("Current: %v", err);
+        } else {
+            t.Skipf("skipping: %v", err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    (var g1, err) = LookupGroupId(user.Gid);
+    if (err != nil) {
+        // NOTE(rsc): Maybe the group isn't defined. That's fine.
+        // On my OS X laptop, rsc logs in with group 5000 even
+        // though there's no name for group 5000. Such is Unix.
+        t.Logf("LookupGroupId(%q): %v", user.Gid, err);
+        return;
+    }
+    if (g1.Gid != user.Gid) {
+        t.Errorf("LookupGroupId(%q).Gid = %s; want %s", user.Gid, g1.Gid, user.Gid);
+    }
+
+    (var g2, err) = LookupGroup(g1.Name);
+    if (err != nil) {
+        t.Fatalf("LookupGroup(%q): %v", g1.Name, err);
+    }
+    if (g1.Gid != g2.Gid || g1.Name != g2.Name) {
+        t.Errorf("LookupGroup(%q) = %+v; want %+v", g1.Name, g2.OrTypedNil(), g1.OrTypedNil());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object userGroupListNotˢ = (@string)"user: group list not implemented; skipping test"u8;

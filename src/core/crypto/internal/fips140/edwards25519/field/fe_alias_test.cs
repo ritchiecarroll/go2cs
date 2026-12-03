@@ -11,7 +11,7 @@ using static go.crypto.@internal.fips140.edwards25519.field_package;
 partial class field_internal_test_package {
 
 internal static Func<global::go.crypto.@internal.fips140.edwards25519.field_package.Element, global::go.crypto.@internal.fips140.edwards25519.field_package.Element, bool> checkAliasingOneArg(Func<ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>> f) {
-    return (global::go.crypto.@internal.fips140.edwards25519.field_package.Element vʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element xʗp) => {
+    return [GoFunc("checkAliasingOneArg.func1")] (global::go.crypto.@internal.fips140.edwards25519.field_package.Element vʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element xʗp) => {
         ref var v = ref heap(vʗp, out var Ꮡv);
         ref var x = ref heap(xʗp, out var Ꮡx);
         var x1 = x;
@@ -38,7 +38,7 @@ internal static Func<global::go.crypto.@internal.fips140.edwards25519.field_pack
 }
 
 internal static Func<global::go.crypto.@internal.fips140.edwards25519.field_package.Element, global::go.crypto.@internal.fips140.edwards25519.field_package.Element, global::go.crypto.@internal.fips140.edwards25519.field_package.Element, bool> checkAliasingTwoArgs(Func<ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>> f) {
-    return (global::go.crypto.@internal.fips140.edwards25519.field_package.Element vʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element xʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element yʗp) => {
+    return [GoFunc("checkAliasingTwoArgs.func1")] (global::go.crypto.@internal.fips140.edwards25519.field_package.Element vʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element xʗp, global::go.crypto.@internal.fips140.edwards25519.field_package.Element yʗp) => {
         ref var v = ref heap(vʗp, out var Ꮡv);
         ref var x = ref heap(xʗp, out var Ꮡx);
         ref var y = ref heap(yʗp, out var Ꮡy);
@@ -120,7 +120,7 @@ internal partial struct TestAliasing_target /*dyn*/ {
 //
 // without any of the inputs getting clobbered by the output being written.
 public static void TestAliasing(ж<testing.T> t) {
-    foreach (var (_, tt) in range(slice<TestAliasing_target>([
+    foreach (var (_, tt) in range(new TestAliasing_target[]{
         new(name: "Absolute", oneArgF: ((Func<ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>>)(global::go.crypto.@internal.fips140.edwards25519.fieldᴛElement.Absolute))),
         new(name: "Invert", oneArgF: ((Func<ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>>)(global::go.crypto.@internal.fips140.edwards25519.fieldᴛElement.Invert))),
         new(name: "Negate", oneArgF: ((Func<ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>>)(global::go.crypto.@internal.fips140.edwards25519.fieldᴛElement.Negate))),
@@ -129,27 +129,27 @@ public static void TestAliasing(ж<testing.T> t) {
         new(name: "Pow22523", oneArgF: ((Func<ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>>)(global::go.crypto.@internal.fips140.edwards25519.fieldᴛElement.Pow22523))),
         new(
             name: "Mult32",
-            oneArgF: (ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> v, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> x) => v.Mult32(x, 0xffffffffU)
+            oneArgF: [GoFunc("TestAliasing.func1")] (ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> v, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> x) => v.Mult32(x, 0xffffffffU)
         ),
         new(name: "Multiply", twoArgsF: ((Func<ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>>)(global::go.crypto.@internal.fips140.edwards25519.fieldᴛElement.Multiply))),
         new(name: "Add", twoArgsF: ((Func<ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>>)(global::go.crypto.@internal.fips140.edwards25519.fieldᴛElement.Add))),
         new(name: "Subtract", twoArgsF: ((Func<ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element>>)(global::go.crypto.@internal.fips140.edwards25519.fieldᴛElement.Subtract))),
         new(
             name: "SqrtRatio",
-            twoArgsF: (ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> v, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> x, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> y) => {
+            twoArgsF: [GoFunc("TestAliasing.func2")] (ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> v, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> x, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> y) => {
                 var (r, _) = v.SqrtRatio(x, y);
                 return r;
             }
         ),
         new(
             name: "Select0",
-            twoArgsF: (ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> v, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> x, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> y) => v.Select(x, y, 0)
+            twoArgsF: [GoFunc("TestAliasing.func3")] (ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> v, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> x, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> y) => v.Select(x, y, 0)
         ),
         new(
             name: "Select1",
-            twoArgsF: (ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> v, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> x, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> y) => v.Select(x, y, 1)
+            twoArgsF: [GoFunc("TestAliasing.func4")] (ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> v, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> x, ж<global::go.crypto.@internal.fips140.edwards25519.field_package.Element> y) => v.Select(x, y, 1)
         )
-    ]))) {
+    }.slice())) {
         error err = default;
         switch (ᐧ) {
         case {} when tt.oneArgF != nil: {

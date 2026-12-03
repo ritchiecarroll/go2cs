@@ -106,7 +106,7 @@ public static void TestCertPoolEqual(ж<testing.T> t) {
         tcΔ1 = vᴛ1;
 
         var tcʗ1 = tcΔ1;
-        t.Run(tcΔ1.name, (ж<testing.T> tΔ1) => {
+        t.Run(tcΔ1.name, [GoFunc("TestCertPoolEqual.func1")] (ж<testing.T> tΔ1) => {
             var equal = tcʗ1.a.Equal(tcʗ1.b);
             if (equal != tcʗ1.equal) {
                 tΔ1.Errorf("Unexpected Equal result: got %t, want %t", equal, tcʗ1.equal);

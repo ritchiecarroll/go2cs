@@ -4,7 +4,7 @@
 namespace go;
 
 using testing = testing_package;
-// blank import: unsafe_package (side effects only; no using emitted — a `using _` alias hijacks C# discards)
+// import _ "unsafe" (nothing to initialize)
 using static global::go.runtime_internal_test_package;
 
 partial class runtime_test_package {

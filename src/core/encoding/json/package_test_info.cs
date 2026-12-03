@@ -12,6 +12,9 @@ global using static global::go.encoding.json_internal_test_package;
 
 using go;
 using static global::go.encoding.json_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b4120656e636f64696e672f6a736f6e2e4e756d62657220226a736f6e3a5c222c737472696e675c22227d", "Δtypeᴛ1")]
@@ -58,11 +61,13 @@ using static global::go.encoding.json_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("encoding/json/example_marshaling_test.go", "example_marshaling_test.cs", "ABgwgoKClKS0tLYACgaCgpS0tLYACAaCgoKCpoKCpg==")]
-[assembly: GoPositionMap("encoding/json/example_text_marshaling_test.go", "example_text_marshaling_test.cs", "ABkwgqS0tKQACgaCgpS0tKQACAaCgoKCpoKCpg==")]
+[assembly: GoPositionMap("encoding/json/example_marshaling_test.go", "example_marshaling_test.cs", "ABUwgoKClKS0tLYACgaCgpS0tLbmgoKCgqaCgqY=")]
+[assembly: GoPositionMap("encoding/json/example_text_marshaling_test.go", "example_text_marshaling_test.cs", "ABUwgqS0tKQACgaCgpS0tKTmgoKCgqaCgqY=")]
 // </GoSourcePositionMaps>
 
 namespace go.encoding;
+
+using static global::go.encoding.json_test_package;
 
 [GoPackage("json_test")]
 public static partial class json_test_package
@@ -131,6 +136,21 @@ public static partial class json_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(json_test_package.Animal)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class json_testᴛAnimal;
-[GoMethodHost(typeof(json_test_package.Size)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class json_testᴛSize;
+[GoMethodHost(typeof(json_test_package.Animal)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class json_testᴛAnimal;
+[GoMethodHost(typeof(json_test_package.Size)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class json_testᴛSize;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class json_testᴛAnimal {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalJSON(this ref Animal a, slice<byte> b) => json_test_package.UnmarshalJSON⁔(ref a, b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) MarshalJSON(this Animal a) => json_test_package.MarshalJSON⁔(a);
+}
+partial class json_testᴛSize {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error UnmarshalText(this ref Size s, slice<byte> text) => json_test_package.UnmarshalText⁔(ref s, text);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) MarshalText(this Size s) => json_test_package.MarshalText⁔(s);
+}
+// </MethodForwarders>

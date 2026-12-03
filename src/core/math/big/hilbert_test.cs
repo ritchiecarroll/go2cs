@@ -9,7 +9,6 @@ namespace go.math;
 using fmt = fmt_package;
 using testing = testing_package;
 using static go.math.big_package;
-using static big_internal_test_package;
 
 partial class big_internal_test_package {
 
@@ -18,23 +17,19 @@ internal partial struct matrix {
     internal slice<ж<global::go.math.big_package.Rat>> a;
 }
 
-} partial class big_internal_testᴛmatrix {
-
-internal static ж<global::go.math.big_package.Rat> at(this ref matrix a, nint i, nint j) {
+internal static ж<global::go.math.big_package.Rat> at⁔(/*this*/ ref matrix a, nint i, nint j) {
     if (!(0 <= i && i < a.n && 0 <= j && j < a.m)) {
         throw panic("index out of range");
     }
     return a.a[i * a.m + j];
 }
 
-internal static void set(this ref matrix a, nint i, nint j, ж<global::go.math.big_package.Rat> x) {
+internal static void set⁔(/*this*/ ref matrix a, nint i, nint j, ж<global::go.math.big_package.Rat> x) {
     if (!(0 <= i && i < a.n && 0 <= j && j < a.m)) {
         throw panic("index out of range");
     }
     a.a[i * a.m + j] = x;
 }
-
-} partial class big_internal_test_package {
 
 internal static ж<matrix> newMatrix(nint n, nint m) {
     if (!(0 <= n && 0 <= m)) {
@@ -95,9 +90,7 @@ internal static ж<matrix> newInverseHilbert(nint n) {
     return a;
 }
 
-} partial class big_internal_testᴛmatrix {
-
-internal static ж<matrix> mul(this ref matrix a, ж<matrix> Ꮡb) {
+internal static ж<matrix> mul⁔(/*this*/ ref matrix a, ж<matrix> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     if (a.m != b.n) {
@@ -116,7 +109,7 @@ internal static ж<matrix> mul(this ref matrix a, ж<matrix> Ꮡb) {
     return c;
 }
 
-internal static bool eql(this ref matrix a, ж<matrix> Ꮡb) {
+internal static bool eql⁔(/*this*/ ref matrix a, ж<matrix> Ꮡb) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     if (a.n != b.n || a.m != b.m) {
@@ -132,7 +125,7 @@ internal static bool eql(this ref matrix a, ж<matrix> Ꮡb) {
     return true;
 }
 
-internal static @string String(this ref matrix a) {
+internal static @string String⁔(/*this*/ ref matrix a) {
     @string s = ""u8;
     for (nint i = 0; i < a.n; i++) {
         for (nint j = 0; j < a.m; j++) {
@@ -142,8 +135,6 @@ internal static @string String(this ref matrix a) {
     }
     return s;
 }
-
-} partial class big_internal_test_package {
 
 internal static void doHilbert(ж<testing.T> t, nint n) {
     var a = newHilbert(n);

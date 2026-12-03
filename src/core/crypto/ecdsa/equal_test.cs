@@ -9,7 +9,6 @@ using elliptic = go.crypto.elliptic_package;
 using rand = go.crypto.rand_package;
 using Δx509 = go.crypto.x509_package;
 using testing = testing_package;
-using big = math.big_package;
 using go.crypto;
 using io = io_package;
 using static go.crypto.ecdsa_internal_test_package;
@@ -57,7 +56,8 @@ internal static void testEqual(ж<testing.T> t, elliptic.Curve c) {
     // aren't considered Equal.
     var differentCurve = Ꮡ(new ecdsa.PublicKey());
     differentCurve.Value = @public.Value; // make a copy of the public key
-    if (AreEqual(differentCurve.Curve, elliptic.P256())) {
+    var evalᴛ1 = elliptic.P256();
+    if (AreEqual(differentCurve.Curve, evalᴛ1)) {
         differentCurve.Curve = elliptic.P224();
     } else {
         differentCurve.Curve = elliptic.P256();
@@ -78,19 +78,19 @@ internal static ref readonly @string p521ˢ => ref p521ˢᵇ;
 private static readonly @string p521ˢᵇ = "P521"u8;
 
 public static void TestEqual(ж<testing.T> t) {
-    t.Run(p224ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(p224ˢ, [GoFunc("TestEqual.func1")] (ж<testing.T> tΔ1) => {
         testEqual(tΔ1, elliptic.P224());
     });
     if (testing.Short()) {
         return;
     }
-    t.Run(p256ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(p256ˢ, [GoFunc("TestEqual.func2")] (ж<testing.T> tΔ2) => {
         testEqual(tΔ2, elliptic.P256());
     });
-    t.Run(p384ˢ, (ж<testing.T> tΔ3) => {
+    t.Run(p384ˢ, [GoFunc("TestEqual.func3")] (ж<testing.T> tΔ3) => {
         testEqual(tΔ3, elliptic.P384());
     });
-    t.Run(p521ˢ, (ж<testing.T> tΔ4) => {
+    t.Run(p521ˢ, [GoFunc("TestEqual.func4")] (ж<testing.T> tΔ4) => {
         testEqual(tΔ4, elliptic.P521());
     });
 }

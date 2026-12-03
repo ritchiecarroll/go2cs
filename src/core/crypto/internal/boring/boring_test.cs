@@ -17,25 +17,20 @@ public static void TestInit(ж<testing.T> t) { }
 internal static readonly object expectedUnreachableToˢ = (@string)"expected Unreachable to panic"u8;
 
 // Test that Unreachable panics.
-public static void TestUnreachable(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            if (Enabled) {
-                var err = recover(); if (err == nil) {
-                    t.Fatal(expectedUnreachableToˢ);
-                }
-            } else {
-                var err = recover(); if (err != nil) {
-                    t.Fatalf("expected Unreachable to be a no-op");
-                }
+public static void TestUnreachable(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer([GoFunc("TestUnreachable.func1")] () => {
+        if (Enabled) {
+            var err = recover(); if (err == nil) {
+                t.Fatal(expectedUnreachableToˢ);
             }
-        }, ref ᒐ);
-        Unreachable();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        } else {
+            var err = recover(); if (err != nil) {
+                t.Fatalf("expected Unreachable to be a no-op");
+            }
+        }
+    }, ref ᒐ);
+    Unreachable();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Test that UnreachableExceptTests does not panic (this is a test).
 public static void TestUnreachableExceptTests(ж<testing.T> t) {

@@ -110,7 +110,10 @@ public static void TestCompare(ж<testing.T> t) {
 public static void TestSort(ж<testing.T> t) {
     // Test that our comparison function is consistent with
     // sort.Float64s.
-    var input = slice<float64>([1.0D, 0.0D, negzero, Δmath.Inf(1), Δmath.Inf(-1), Δmath.NaN()]);
+    var evalᴛ1 = Δmath.Inf(1);
+    var evalᴛ2 = Δmath.Inf(-1);
+    var evalᴛ3 = Δmath.NaN();
+    var input = slice<float64>([1.0D, 0.0D, negzero, evalᴛ1, evalᴛ2, evalᴛ3]);
     sort.Float64s(input);
     for (nint i = 0; i < len(input) - 1; i++) {
         if (cmp.Less(input[i + 1], input[i])) {
@@ -181,7 +184,7 @@ public static void ExampleOr_sort() {
         new("foo", "bob", 4.00D)
     ]);
     // Sort by customer first, product second, and last by higher price
-    slices.SortFunc(orders, (ExampleOr_sort_Order a, ExampleOr_sort_Order b) => cmp.Or(
+    slices.SortFunc(orders, [GoFunc("ExampleOr_sort.func1")] (ExampleOr_sort_Order a, ExampleOr_sort_Order b) => cmp.Or(
             strings.Compare(a.Customer, b.Customer),
             strings.Compare(a.Product, b.Product),
             cmp.Compare(b.Price, a.Price)));

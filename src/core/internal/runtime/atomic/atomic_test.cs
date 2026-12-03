@@ -13,27 +13,22 @@ using go.@internal.runtime;
 
 partial class atomic_test_package {
 
-internal static partial void runParallel(nint N, nint iter, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS((nint)N), ref ᒐ);
-        var done = new channel<bool>(0);
-        for (nint i = 0; i < N; i++) {
-            var doneʗ1 = done;
-            goǃ(() => {
-                for (nint j = 0; j < iter; j++) {
-                    f();
-                }
-                doneʗ1.ᐸꟷ(true);
-            });
-        }
-        for (nint i = 0; i < N; i++) {
-            ᐸꟷ(done);
-        }
+internal static partial void runParallel(nint N, nint iter, Action f) { GoFrame ᒐ = default; try {
+    defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS((nint)N), ref ᒐ);
+    var done = new channel<bool>(0);
+    for (nint i = 0; i < N; i++) {
+        var doneʗ1 = done;
+        goǃ([GoFunc("runParallel.func1")] () => {
+            for (nint j = 0; j < iter; j++) {
+                f();
+            }
+            doneʗ1.ᐸꟷ(true);
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    for (nint i = 0; i < N; i++) {
+        ᐸꟷ(done);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestXadduintptr(ж<testing.T> t) {
     nint N = 20;
@@ -44,14 +39,14 @@ public static void TestXadduintptr(ж<testing.T> t) {
     }
     var inc = (uintptr)100;
     ref var total = ref heap<uintptr>((uintptr)0, out var Ꮡtotal);
-    runParallel(N, iter, () => {
+    runParallel(N, iter, [GoFunc("TestXadduintptr.func1")] () => {
         atomic.Xadduintptr(Ꮡtotal, inc);
     });
     var want = (uintptr)(N * iter) * inc; if (want != total) {
         t.Fatalf("xadduintpr error, want %d, got %d", want, total);
     }
     total = 0;
-    runParallel(N, iter, () => {
+    runParallel(N, iter, [GoFunc("TestXadduintptr.func2")] () => {
         atomic.Xadduintptr(Ꮡtotal, inc);
         atomic.Xadduintptr(Ꮡtotal, (uintptr)(-(int64)inc));
     });
@@ -85,26 +80,21 @@ public static void TestXadduintptrOnUint64(ж<testing.T> t) {
 private static ref readonly @string unaligned64BitAtomicˢ => ref unaligned64BitAtomicˢᵇ;
 private static readonly @string unaligned64BitAtomicˢᵇ = "unaligned 64-bit atomic operation"u8;
 
-internal static void shouldPanic(ж<testing.T> t, @string name, Action f) {
-    GoFrame ᒐ = default;
-    try {
-        defer(() => {
-            // Check that all GC maps are sane.
-            runtime.GC();
+internal static void shouldPanic(ж<testing.T> t, @string name, Action f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("shouldPanic.func1")] () => {
+        // Check that all GC maps are sane.
+        runtime.GC();
 
-            var err = recover();
-            @string want = unaligned64BitAtomicˢ;
-            if (err == nil) {
-                t.Errorf("%s did not panic", name);
-            } else if (err._<@string>(ᐧ) is var (s, _) && s != want) {
-                t.Errorf("%s: wanted panic %q, got %q", name, want, err);
-            }
-        }, ref ᒐ);
-        f();
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+        var err = recover();
+        @string want = unaligned64BitAtomicˢ;
+        if (err == nil) {
+            t.Errorf("%s did not panic", name);
+        } else if (err._<@string>(ᐧ) is var (s, _) && s != want) {
+            t.Errorf("%s: wanted panic %q, got %q", name, want, err);
+        }
+    }, ref ᒐ);
+    f();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly object testOnlyRunsOn32Bitˢ = (@string)"test only runs on 32-bit systems"u8;
@@ -138,27 +128,27 @@ public static void TestUnaligned64(ж<testing.T> t) {
     var p64 = @unsafe.Pointer.To<int64>(u);   // misaligned
 
     var up64ʗ1 = up64;
-    shouldPanic(t, load64ˢ, () => {
+    shouldPanic(t, load64ˢ, [GoFunc("TestUnaligned64.func1")] () => {
         atomic.Load64(up64ʗ1);
     });
     var p64ʗ1 = p64;
-    shouldPanic(t, loadint64ˢ, () => {
+    shouldPanic(t, loadint64ˢ, [GoFunc("TestUnaligned64.func2")] () => {
         atomic.Loadint64(p64ʗ1);
     });
     var up64ʗ2 = up64;
-    shouldPanic(t, store64ˢ, () => {
+    shouldPanic(t, store64ˢ, [GoFunc("TestUnaligned64.func3")] () => {
         atomic.Store64(up64ʗ2, 0);
     });
     var up64ʗ3 = up64;
-    shouldPanic(t, xadd64ˢ, () => {
+    shouldPanic(t, xadd64ˢ, [GoFunc("TestUnaligned64.func4")] () => {
         atomic.Xadd64(up64ʗ3, 1);
     });
     var up64ʗ4 = up64;
-    shouldPanic(t, xchg64ˢ, () => {
+    shouldPanic(t, xchg64ˢ, [GoFunc("TestUnaligned64.func5")] () => {
         atomic.Xchg64(up64ʗ4, 1);
     });
     var up64ʗ5 = up64;
-    shouldPanic(t, cas64ˢ, () => {
+    shouldPanic(t, cas64ˢ, [GoFunc("TestUnaligned64.func6")] () => {
         atomic.Cas64(up64ʗ5, 1, 2);
     });
 }
@@ -185,7 +175,7 @@ public static partial void TestAnd8(ж<testing.T> t) {
         var m = (uint8)(((uint8)(~(uint8)(((uint8)1).Lsh((int64)(i))))));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestAnd8.func1")] () => {
             foreach (var iΔ1 in range(len(aʗ1))) {
                 atomic.And8(Ꮡ(aʗ1, iΔ1), m);
             }
@@ -226,7 +216,7 @@ public static partial void TestAnd(ж<testing.T> t) {
         var m = ~(uint32)(((uint32)1).Lsh((int64)(i)));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestAnd.func1")] () => {
             foreach (var iΔ1 in range(len(aʗ1))) {
                 atomic.And(Ꮡ(aʗ1, iΔ1), m);
             }
@@ -264,7 +254,7 @@ public static partial void TestOr8(ж<testing.T> t) {
         var m = (uint8)(((uint8)1).Lsh((int64)(i)));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestOr8.func1")] () => {
             foreach (var iΔ1 in range(len(aʗ1))) {
                 atomic.Or8(Ꮡ(aʗ1, iΔ1), m);
             }
@@ -302,7 +292,7 @@ public static partial void TestOr(ж<testing.T> t) {
         var m = (uint32)(((uint32)1).Lsh((int64)(i)));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestOr.func1")] () => {
             foreach (var iΔ1 in range(len(aʗ1))) {
                 atomic.Or(Ꮡ(aʗ1, iΔ1), m);
             }
@@ -337,7 +327,7 @@ public static partial void TestBitwiseContended8(ж<testing.T> t) {
         var m = (uint8)(((uint8)1).Lsh((int64)(i)));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestBitwiseContended8.func1")] () => {
             for (nint n = 0; n < N; n++) {
                 foreach (var iΔ1 in range(len(aʗ1))) {
                     atomic.Or8(Ꮡ(aʗ1, iΔ1), m);
@@ -381,7 +371,7 @@ public static partial void TestBitwiseContended(ж<testing.T> t) {
         var m = (uint32)(((uint32)1).Lsh((int64)(i)));
         var aʗ1 = a;
         var doneʗ1 = done;
-        goǃ(() => {
+        goǃ([GoFunc("TestBitwiseContended.func1")] () => {
             for (nint n = 0; n < N; n++) {
                 foreach (var iΔ1 in range(len(aʗ1))) {
                     atomic.Or(Ꮡ(aʗ1, iΔ1), m);

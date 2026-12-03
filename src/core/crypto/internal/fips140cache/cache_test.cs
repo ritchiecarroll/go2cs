@@ -10,7 +10,7 @@ using sync = sync_package;
 using testing = testing_package;
 using time = time_package;
 using static go.crypto.@internal.fips140cache_package;
-using ꓸꓸꓸжvalue = Span<ж<fips140cache_internal_test_package.value>>;
+using ꓸꓸꓸжvalue = variadic<ж<fips140cache_internal_test_package.value>>;
 
 partial class fips140cache_internal_test_package {
 
@@ -21,9 +21,9 @@ private static readonly @string errorˢᵇ = "error"u8;
 
 public static partial void TestCache(ж<testing.T> t) {
     var c = @new<global::go.crypto.@internal.fips140cache_package.Cache<key, value>>();
-    var checkTrue = (ж<value> _Δp0) => true;
-    var checkFalse = (ж<value> _Δp0) => false;
-    var newNotCalled = (ж<value>, error) () => {
+    var checkTrue = [GoFunc("TestCache.func1")] (ж<value> _Δp0) => true;
+    var checkFalse = [GoFunc("TestCache.func2")] (ж<value> _Δp0) => false;
+    var newNotCalled = [GoFunc("TestCache.func3")] (ж<value>, error) () => {
         t.Helper();
         t.Fatal(newCalledˢ);
         return (default, default);
@@ -33,7 +33,7 @@ public static partial void TestCache(ж<testing.T> t) {
     var v1 = Ꮡ(new value());
 
     var v1ʗ1 = v1;
-    var (v, err) = c.Get(k1, () => (v1ʗ1, default), checkTrue);
+    var (v, err) = c.Get(k1, [GoFunc("TestCache.func4")] () => (v1ʗ1, default), checkTrue);
     expectValue(t, v, err, v1);
 
     // Cached value is returned if check is true.
@@ -43,7 +43,7 @@ public static partial void TestCache(ж<testing.T> t) {
     // New value is returned and cached if check is false.
     var v2 = Ꮡ(new value());
     var v2ʗ1 = v2;
-    (v, err) = c.Get(k1, () => (v2ʗ1, default), checkFalse);
+    (v, err) = c.Get(k1, [GoFunc("TestCache.func5")] () => (v2ʗ1, default), checkFalse);
     expectValue(t, v, err, v2);
     (v, err) = c.Get(k1, newNotCalled, checkTrue);
     expectValue(t, v, err, v2);
@@ -57,7 +57,7 @@ public static partial void TestCache(ж<testing.T> t) {
     ref var k2 = ref heap<ж<key>>(newKey(), out var Ꮡk2);
     var err1 = errors.New(errorˢ);
     var err1ʗ1 = err1;
-    (_, err) = c.Get(k2, () => (default, err1ʗ1), checkTrue);
+    (_, err) = c.Get(k2, [GoFunc("TestCache.func6")] () => (default, err1ʗ1), checkTrue);
     if (!AreEqual(err, err1)) {
         t.Errorf("got %v, want %v", err, err1);
     }
@@ -65,11 +65,11 @@ public static partial void TestCache(ж<testing.T> t) {
 
     // Value is not replaced if check is false and new returns an error.
     var v1ʗ2 = v1;
-    (v, err) = c.Get(k2, () => (v1ʗ2, default), checkTrue);
+    (v, err) = c.Get(k2, [GoFunc("TestCache.func7")] () => (v1ʗ2, default), checkTrue);
     expectValue(t, v, err, v1);
     var err1ʗ2 = err1;
     var v2ʗ2 = v2;
-    (_, err) = c.Get(k2, () => (v2ʗ2, err1ʗ2), checkFalse);
+    (_, err) = c.Get(k2, [GoFunc("TestCache.func8")] () => (v2ʗ2, err1ʗ2), checkFalse);
     if (!AreEqual(err, err1)) {
         t.Errorf("got %v, want %v", err, err1);
     }
@@ -80,7 +80,7 @@ public static partial void TestCache(ж<testing.T> t) {
     // Cache is evicted for keys used only once.
     ref var k3 = ref heap<ж<key>>(newKey(), out var Ꮡk3);
     var v1ʗ3 = v1;
-    (v, err) = c.Get(k3, () => (v1ʗ3, default), checkTrue);
+    (v, err) = c.Get(k3, [GoFunc("TestCache.func9")] () => (v1ʗ3, default), checkTrue);
     expectValue(t, v, err, v1);
     expectMapSize(t, c, 2);
     waitUnreachable(t, Ꮡk2);
@@ -91,7 +91,8 @@ public static partial void TestCache(ж<testing.T> t) {
     // but the map must shrink to 0.
     var keys = new slice<ж<key>>(100);
     foreach (var i in range(len(keys))) {
-        keys[i] = newKey();
+        var evalᴛ1 = newKey();
+        keys[i] = evalᴛ1;
         var (v1Δ1, v2Δ1) = (Ꮡ(new value()), Ꮡ(new value()));
         var start = new channel<EmptyStruct>(0);
         ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
@@ -102,10 +103,10 @@ public static partial void TestCache(ж<testing.T> t) {
         var startʗ1 = start;
         var v1ʗ4 = v1Δ1;
         var v2ʗ3 = v2Δ1;
-        goǃ(() => {
+        goǃ([GoFunc("TestCache.func10")] () => {
             ᐸꟷ(startʗ1);
             var v1ʗ5 = v1ʗ4;
-            var (vΔ1, errΔ1) = cʗ1.Get(keysʗ1[i], () => (v1ʗ5, default), checkTrueʗ1);
+            var (vΔ1, errΔ1) = cʗ1.Get(keysʗ1[i], [GoFunc("TestCache.func10.1")] () => (v1ʗ5, default), checkTrueʗ1);
             expectValue(t, vΔ1, errΔ1, v1ʗ4, v2ʗ3);
             Ꮡwg.Done();
         });
@@ -115,10 +116,10 @@ public static partial void TestCache(ж<testing.T> t) {
         var startʗ2 = start;
         var v1ʗ6 = v1Δ1;
         var v2ʗ4 = v2Δ1;
-        goǃ(() => {
+        goǃ([GoFunc("TestCache.func11")] () => {
             ᐸꟷ(startʗ2);
             var v2ʗ5 = v2ʗ4;
-            var (vΔ2, errΔ2) = cʗ2.Get(keysʗ2[i], () => (v2ʗ5, default), checkTrueʗ2);
+            var (vΔ2, errΔ2) = cʗ2.Get(keysʗ2[i], [GoFunc("TestCache.func11.1")] () => (v2ʗ5, default), checkTrueʗ2);
             expectValue(t, vΔ2, errΔ2, v1ʗ6, v2ʗ4);
             Ꮡwg.Done();
         });
@@ -126,7 +127,7 @@ public static partial void TestCache(ж<testing.T> t) {
         Ꮡwg.Wait();
         var v3 = Ꮡ(new value());
         var v3ʗ1 = v3;
-        var (vΔ3, errΔ3) = c.Get(keys[i], () => (v3ʗ1, default), checkTrue);
+        var (vΔ3, errΔ3) = c.Get(keys[i], [GoFunc("TestCache.func12")] () => (v3ʗ1, default), checkTrue);
         expectValue(t, vΔ3, errΔ3, v1Δ1, v2Δ1);
     }
     foreach (var i in range(len(keys))) {
@@ -171,7 +172,7 @@ internal static void expectMapSize(ж<testing.T> t, ж<global::go.crypto.@intern
     // Loop a few times because the AddCleanup might not be done yet.
     foreach (var _ᴛ1 in range(10)) {
         size = 0;
-        c.Ꮡm.Range((any _Δp0, any _Δp1) => {
+        c.Ꮡm.Range([GoFunc("expectMapSize.func1")] (any _Δp0, any _Δp1) => {
             size++;
             return true;
         });
@@ -183,28 +184,23 @@ internal static void expectMapSize(ж<testing.T> t, ж<global::go.crypto.@intern
     t.Errorf("got %d, want %d", size, want);
 }
 
-internal static void waitUnreachable(ж<testing.T> t, ж<ж<key>> Ꮡk) {
-    GoFrame ᒐ = default;
-    try {
-        ref var k = ref Ꮡk.DerefOrNull();
+internal static void waitUnreachable(ж<testing.T> t, ж<ж<key>> Ꮡk) { GoFrame ᒐ = default; try {
+    ref var k = ref Ꮡk.DerefOrNull();
 
-        var (ctx, cancel) = context.WithCancel(t.Context());
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        var cancelʗ2 = cancel;
-        runtime.AddCleanup(k, (ж<nint> _) => {
-            cancelʗ2();
-        }, (ж<nint>)(nil));
-        k = default;
-        while (ctx.Err() == nil) {
-            runtime.GC();
-        }
-        if (!AreEqual(ctx.Err(), context.Canceled)) {
-            t.Fatal(ctx.Err());
-        }
+    var (ctx, cancel) = context.WithCancel(t.Context());
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    var cancelʗ2 = cancel;
+    runtime.AddCleanup(k, [GoFunc("waitUnreachable.func1")] (ж<nint> _) => {
+        cancelʗ2();
+    }, (ж<nint>)(nil));
+    k = default;
+    while (ctx.Err() == nil) {
+        runtime.GC();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    if (!AreEqual(ctx.Err(), context.Canceled)) {
+        t.Fatal(ctx.Err());
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end fips140cache_internal_test_package

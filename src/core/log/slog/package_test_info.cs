@@ -8,10 +8,15 @@ global using static global::go.log.slog_package;
 global using static global::go.log.slog_internal_test_package;
 
 // <ImportedTypeAliases>
+using context = go.context_package;
+using Δslog = go.log.slog_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.log.slog_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -45,12 +50,16 @@ using static global::go.log.slog_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("log/slog/example_level_handler_test.go", "example_level_handler_test.cs", "ABYstIKUyqKosqiSqJKokgAKFgAIAoKClJSCgoI=", "65-70:1")]
+[assembly: GoPositionMap("log/slog/example_level_handler_test.go", "example_level_handler_test.cs", "ABUstIKUqqKosqiSuJK4kgAIFgAIAoKClJSCgoI=", "65-70:1")]
 [assembly: GoPositionMap("log/slog/example_wrap_test.go", "example_wrap_test.cs", "ABQm0oKUgoKC1oKUgqaCgpSUgg==", "30-41:1")]
-[assembly: GoPositionMap("log/slog/slogtest_test.go", "slogtest_test.cs", "ABskggAGEJKCgpKCgpSUgILsgoKCgpSCgpSUpoKCgpQAAhLigoKCgoKClJSCgoKCgoKUgoKolIKU", "24-24:1;25-25:2;27-40:3;30-36:3.1")]
+[assembly: GoPositionMap("log/slog/slogtest_test.go", "slogtest_test.cs", "ABskggAGEJKCgpKCgpSUgILsgICCgoCAgICAgoKUgoKAgJSCkICAkqaCgoKUAAIS4oKCgoKCgpSUgoKCgoKClIKCqJSClA==", "24-24:1;25-25:2;27-40:3;30-36:3.1;46-55:1")]
 // </GoSourcePositionMaps>
 
 namespace go.log;
+
+using static global::go.log.slog_test_package;
+using context = go.context_package;
+using Δslog = go.log.slog_package;
 
 [GoPackage("slog_test")]
 public static partial class slog_test_package
@@ -117,5 +126,19 @@ public static partial class slog_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(slog_test_package.LevelHandler)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class slog_testᴛLevelHandler;
+[GoMethodHost(typeof(slog_test_package.LevelHandler)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class slog_testᴛLevelHandler;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class slog_testᴛLevelHandler {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool Enabled(this ref LevelHandler h, context.Context _, Δslog.Level level) => slog_test_package.Enabled⁔(ref h, _, level);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static error Handle(this ref LevelHandler h, context.Context ctx, Δslog.Record r) => slog_test_package.Handle⁔(ref h, ctx, r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Δslog.Handler WithAttrs(this ref LevelHandler h, slice<Δslog.Attr> attrs) => slog_test_package.WithAttrs⁔(ref h, attrs);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Δslog.Handler WithGroup(this ref LevelHandler h, @string name) => slog_test_package.WithGroup⁔(ref h, name);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Δslog.Handler Handler(this ref LevelHandler h) => slog_test_package.Handler⁔(ref h);
+}
+// </MethodForwarders>

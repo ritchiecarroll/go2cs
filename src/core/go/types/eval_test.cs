@@ -60,7 +60,8 @@ internal static void testEval(ж<testing.T> t, ж<token.FileSet> fset, ж<types.
 public static void TestEvalBasic(ж<testing.T> t) {
     var fset = token.NewFileSet();
     foreach (var (_, typ) in range(Typ[(int)(Bool)..(int)(String + 1)])) {
-        testEval(t, fset, nil, nopos, typ.Name(), new types.BasicжType(typ), ""u8, ""u8);
+        var evalᴛ1 = typ.Name();
+        testEval(t, fset, nil, nopos, evalᴛ1, new types.BasicжType(typ), ""u8, ""u8);
     }
 }
 
@@ -294,7 +295,7 @@ public static void TestCheckExpr(ж<testing.T> t) {
 
     var fsetʗ1 = fset;
     var pkgʗ1 = pkg;
-    (types.Object, error) checkExpr(token.Pos pos, @string str) {
+    [GoFunc("TestCheckExpr.func1")] (types.Object, error) checkExpr(token.Pos pos, @string str) {
         var (expr, errΔ1) = parser.ParseExprFrom(fsetʗ1, evalˢ, str, 0);
         if (errΔ1 != nil) {
             return (default, errΔ1);

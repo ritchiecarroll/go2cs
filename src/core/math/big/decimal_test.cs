@@ -141,7 +141,7 @@ public static void BenchmarkFloatString(ж<testing.B> b) {
     foreach (var (_, prec) in range(slice<nuint>([100, 1000, 10000, 100000]))) {
         x.SetPrec(prec).SetRat(NewRat(1, 3));
         var xʗ1 = x;
-        b.Run(fmt.Sprintf("%v"u8, prec), (ж<testing.B> bΔ1) => {
+        b.Run(fmt.Sprintf("%v"u8, prec), [GoFunc("BenchmarkFloatString.func1")] (ж<testing.B> bΔ1) => {
             bΔ1.ReportAllocs();
             for (nint i = 0; i < (~bΔ1).N; i++) {
                 sink = xʗ1.String();

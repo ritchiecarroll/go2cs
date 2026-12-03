@@ -21,39 +21,39 @@ partial struct mallocTestᴛ1 /*dyn*/ {
     internal Action fn;
 }
 internal static slice<mallocTestᴛ1> mallocTest;
-internal static void initᴛmallocTest() { mallocTest = [
-    new(0, @"AppendInt(localBuf[:0], 123, 10)", () => {
+internal static void initᴛmallocTest() { mallocTest = new mallocTestᴛ1[]{
+    new(0, @"AppendInt(localBuf[:0], 123, 10)", [GoFunc("init.func1")] () => {
         array<byte> localBuf = new(64);
         AppendInt(localBuf[..0], 123, 10);
     }),
-    new(0, @"AppendInt(globalBuf[:0], 123, 10)", () => {
+    new(0, @"AppendInt(globalBuf[:0], 123, 10)", [GoFunc("init.func2")] () => {
         AppendInt(globalBuf[..0], 123, 10);
     }),
-    new(0, @"AppendFloat(localBuf[:0], 1.23, 'g', 5, 64)", () => {
+    new(0, @"AppendFloat(localBuf[:0], 1.23, 'g', 5, 64)", [GoFunc("init.func3")] () => {
         array<byte> localBuf = new(64);
         AppendFloat(localBuf[..0], 1.23D, (byte)'g', 5, 64);
     }),
-    new(0, @"AppendFloat(globalBuf[:0], 1.23, 'g', 5, 64)", () => {
+    new(0, @"AppendFloat(globalBuf[:0], 1.23, 'g', 5, 64)", [GoFunc("init.func4")] () => {
         AppendFloat(globalBuf[..0], 1.23D, (byte)'g', 5, 64);
     }),
     // In practice we see 7 for the next one, but allow some slop.
     // Before pre-allocation in appendQuotedWith, we saw 39.
-    new(10, @"AppendQuoteToASCII(nil, oneMB)", () => {
+    new(10, @"AppendQuoteToASCII(nil, oneMB)", [GoFunc("init.func5")] () => {
         AppendQuoteToASCII(default, (@string)oneMB);
     }),
-    new(0, @"ParseFloat(""123.45"", 64)", () => {
+    new(0, @"ParseFloat(""123.45"", 64)", [GoFunc("init.func6")] () => {
         ParseFloat("123.45", 64);
     }),
-    new(0, @"ParseFloat(""123.456789123456789"", 64)", () => {
+    new(0, @"ParseFloat(""123.456789123456789"", 64)", [GoFunc("init.func7")] () => {
         ParseFloat("123.456789123456789", 64);
     }),
-    new(0, @"ParseFloat(""1.000000000000000111022302462515654042363166809082031251"", 64)", () => {
+    new(0, @"ParseFloat(""1.000000000000000111022302462515654042363166809082031251"", 64)", [GoFunc("init.func8")] () => {
         ParseFloat("1.000000000000000111022302462515654042363166809082031251", 64);
     }),
-    new(0, @"ParseFloat(""1.0000000000000001110223024625156540423631668090820312500...001"", 64)", () => {
+    new(0, @"ParseFloat(""1.0000000000000001110223024625156540423631668090820312500...001"", 64)", [GoFunc("init.func9")] () => {
         ParseFloat(nextToOne, 64);
     })
-]; }
+}.slice(); }
 
 internal static slice<byte> oneMB; // Will be allocated to 1MB of random data by TestCountMallocs.
 
@@ -126,7 +126,7 @@ public static void TestAllocationsFromBytes(ж<testing.T> t) {
         Buffer: new slice<byte>(1024)
     ), out var Ꮡbytes);
 
-    Action<ж<testing.T>> checkNoAllocs(Action f) => (ж<testing.T> tΔ1) => {
+    [GoFunc("TestAllocationsFromBytes.func1")] Action<ж<testing.T>> checkNoAllocs(Action f) => [GoFunc("TestAllocationsFromBytes.func1.1")] (ж<testing.T> tΔ1) => {
             tΔ1.Helper();
             var allocs = testing.AllocsPerRun(runsPerTest, f); if (allocs != 0D) {
                 tΔ1.Errorf("got %v allocs, want 0 allocs", allocs);
@@ -134,43 +134,43 @@ public static void TestAllocationsFromBytes(ж<testing.T> t) {
         };
 
     var bytesʗ1 = bytes;
-    t.Run(atoiˢ, checkNoAllocs(() => {
+    t.Run(atoiˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func2")] () => {
         (Sink.Int, Sink.Error) = Atoi((@string)bytesʗ1.Number);
     }));
     var bytesʗ2 = bytes;
-    t.Run(parseBoolˢ, checkNoAllocs(() => {
+    t.Run(parseBoolˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func3")] () => {
         (Sink.Bool, Sink.Error) = ParseBool((@string)bytesʗ2.Bool);
     }));
     var bytesʗ3 = bytes;
-    t.Run(parseIntˢ, checkNoAllocs(() => {
+    t.Run(parseIntˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func4")] () => {
         (Sink.Int64, Sink.Error) = ParseInt((@string)bytesʗ3.Number, 10, 64);
     }));
     var bytesʗ4 = bytes;
-    t.Run(parseUintˢ, checkNoAllocs(() => {
+    t.Run(parseUintˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func5")] () => {
         (Sink.Uint64, Sink.Error) = ParseUint((@string)bytesʗ4.Number, 10, 64);
     }));
     var bytesʗ5 = bytes;
-    t.Run(parseFloatˢ, checkNoAllocs(() => {
+    t.Run(parseFloatˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func6")] () => {
         (Sink.Float64, Sink.Error) = ParseFloat((@string)bytesʗ5.Number, 64);
     }));
     var bytesʗ6 = bytes;
-    t.Run(parseComplexˢ, checkNoAllocs(() => {
+    t.Run(parseComplexˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func7")] () => {
         (Sink.Complex128, Sink.Error) = ParseComplex((@string)bytesʗ6.Number, 128);
     }));
     var bytesʗ7 = bytes;
-    t.Run(canBackquoteˢ, checkNoAllocs(() => {
+    t.Run(canBackquoteˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func8")] () => {
         Sink.Bool = CanBackquote((@string)bytesʗ7.String);
     }));
     var bytesʗ8 = bytes;
-    t.Run(appendQuoteˢ, checkNoAllocs(() => {
+    t.Run(appendQuoteˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func9")] () => {
         Sink.Bytes = AppendQuote(bytesʗ8.Buffer[..0], (@string)bytesʗ8.String);
     }));
     var bytesʗ9 = bytes;
-    t.Run(appendQuoteToASCIIˢ, checkNoAllocs(() => {
+    t.Run(appendQuoteToASCIIˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func10")] () => {
         Sink.Bytes = AppendQuoteToASCII(bytesʗ9.Buffer[..0], (@string)bytesʗ9.String);
     }));
     var bytesʗ10 = bytes;
-    t.Run(appendQuoteToGraphicˢ, checkNoAllocs(() => {
+    t.Run(appendQuoteToGraphicˢ, checkNoAllocs([GoFunc("TestAllocationsFromBytes.func11")] () => {
         Sink.Bytes = AppendQuoteToGraphic(bytesʗ10.Buffer[..0], (@string)bytesʗ10.String);
     }));
 }

@@ -20,7 +20,6 @@ using @internal;
 using fs = go.io.fs_package;
 using go.io;
 using static go.archive.zip_package;
-using static zip_internal_test_package;
 
 partial class zip_internal_test_package {
 
@@ -146,7 +145,8 @@ public static void TestFileHeaderRoundTripModified(ж<testing.T> t) {
         t.Fatal(err);
     }
     {
-        var (got, want) = (fh2.Modified, fh.Modified.UTC()); if (got != want) {
+        var evalᴛ1 = fh.Modified.UTC();
+        var (got, want) = (fh2.Modified, evalᴛ1); if (got != want) {
             t.Errorf("Modified: got %s, want %s\n", got, want);
         }
     }
@@ -194,9 +194,7 @@ internal partial struct rleBuffer {
     internal slice<repeatedByte> buf;
 }
 
-} partial class zip_internal_testᴛrleBuffer {
-
-internal static int64 Size(this ref rleBuffer r) {
+internal static int64 Size⁔(/*this*/ ref rleBuffer r) {
     if (len(r.buf) == 0) {
         return 0;
     }
@@ -204,7 +202,7 @@ internal static int64 Size(this ref rleBuffer r) {
     return last.off + last.n;
 }
 
-internal static (nint n, error err) Write(this ref rleBuffer r, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref rleBuffer r, slice<byte> p) {
     ж<repeatedByte> rp = default;
     if (len(r.buf) > 0) {
         rp = Ꮡ(r.buf, len(r.buf) - 1);
@@ -219,7 +217,8 @@ internal static (nint n, error err) Write(this ref rleBuffer r, slice<byte> p) {
 
     foreach (var (_, b) in range(p)) {
         if (rp == nil || rp.b != b) {
-            r.buf = append(r.buf, new repeatedByte(r.Size(), b, 1));
+            var evalᴛ1 = r.Size();
+            r.buf = append(r.buf, new repeatedByte(evalᴛ1, b, 1));
             rp = Ꮡ(r.buf, len(r.buf) - 1);
         } else {
             rp.n++;
@@ -227,8 +226,6 @@ internal static (nint n, error err) Write(this ref rleBuffer r, slice<byte> p) {
     }
     return (len(p), default);
 }
-
-} partial class zip_internal_test_package {
 
 internal static void memset(slice<byte> a, byte b) {
     if (len(a) == 0) {
@@ -242,16 +239,14 @@ internal static void memset(slice<byte> a, byte b) {
     }
 }
 
-} partial class zip_internal_testᴛrleBuffer {
-
-internal static (nint n, error err) ReadAt(this ref rleBuffer r, slice<byte> p, int64 off) {
+internal static (nint n, error err) ReadAt⁔(/*this*/ ref rleBuffer r, slice<byte> p, int64 off) {
     nint n = default;
     error err = default;
 
     if (len(p) == 0) {
         return (n, err);
     }
-    var (skipParts, _) = slices.BinarySearchFunc(r.buf, off, (repeatedByte rb, int64 offΔ1) => cmp.Compare(rb.off + rb.n, offΔ1));
+    var (skipParts, _) = slices.BinarySearchFunc(r.buf, off, [GoFunc("(*rleBuffer).ReadAt.func1")] (repeatedByte rb, int64 offΔ1) => cmp.Compare(rb.off + rb.n, offΔ1));
     var parts = r.buf.slice(skipParts);
     if (len(parts) > 0) {
         var skipBytes = off - parts[0].off;
@@ -270,8 +265,6 @@ internal static (nint n, error err) ReadAt(this ref rleBuffer r, slice<byte> p, 
     }
     return (n, err);
 }
-
-} partial class zip_internal_test_package {
 
 // Just testing the rleBuffer used in the Zip64 test above. Not used by the zip code.
 public static void TestRLEBuffer(ж<testing.T> t) {
@@ -305,12 +298,8 @@ internal partial struct fakeHash32 {
     /*embed*/ public hash_package.Hash32 Hash32;
 }
 
-} partial class zip_internal_testᴛfakeHash32 {
-
-internal static (nint, error) Write(this fakeHash32 _, slice<byte> p) { return (len(p), default); }
-internal static uint32 Sum32(this fakeHash32 _) { return 0; }
-
-} partial class zip_internal_test_package {
+internal static (nint, error) Write⁔(/*this*/ fakeHash32 _, slice<byte> p) { return (len(p), default); }
+internal static uint32 Sum32⁔(/*this*/ fakeHash32 _) { return 0; }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object slowTestSkippingˢ = (@string)"slow test; skipping"u8;
@@ -360,8 +349,8 @@ public static void TestZip64DirectoryOffset(ж<testing.T> t) {
     }
     t.Parallel();
     @string filename = filenameᶜ;
-    Action<ж<global::go.archive.zip_package.Writer>> gen(uint64 wantOff) => (ж<global::go.archive.zip_package.Writer> w) => {
-            w.testHookCloseSizeOffset = (uint64 sizeΔ1, uint64 off) => {
+    [GoFunc("TestZip64DirectoryOffset.func1")] Action<ж<global::go.archive.zip_package.Writer>> gen(uint64 wantOff) => [GoFunc("TestZip64DirectoryOffset.func1.1")] (ж<global::go.archive.zip_package.Writer> w) => {
+            w.testHookCloseSizeOffset = [GoFunc("TestZip64DirectoryOffset.func1.1.1")] (uint64 sizeΔ1, uint64 off) => {
                 if (off != wantOff) {
                     t.Errorf("central directory offset = %d (%x); want %d", off, off, wantOff);
                 }
@@ -383,14 +372,14 @@ public static void TestZip64DirectoryOffset(ж<testing.T> t) {
             }
         };
     var genʗ1 = gen;
-    t.Run(uint32max2NoZip64ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(uint32max2NoZip64ˢ, [GoFunc("TestZip64DirectoryOffset.func2")] (ж<testing.T> tΔ1) => {
         tΔ1.Parallel();
         if (generatesZip64(tΔ1, genʗ1(0xfffffffeU))) {
             tΔ1.Error(unexpectedZip64ˢ);
         }
     });
     var genʗ2 = gen;
-    t.Run(uint32max1Zip64ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(uint32max1Zip64ˢ, [GoFunc("TestZip64DirectoryOffset.func3")] (ж<testing.T> tΔ2) => {
         tΔ2.Parallel();
         if (!generatesZip64(tΔ2, genʗ2(0xffffffffU))) {
             tΔ2.Error(expectedZip64ˢ);
@@ -410,7 +399,7 @@ public static void TestZip64ManyRecords(ж<testing.T> t) {
         t.Skip(skippingInShortModeˢ);
     }
     t.Parallel();
-    Action<ж<global::go.archive.zip_package.Writer>> gen(nint numRec) => (ж<global::go.archive.zip_package.Writer> w) => {
+    [GoFunc("TestZip64ManyRecords.func1")] Action<ж<global::go.archive.zip_package.Writer>> gen(nint numRec) => [GoFunc("TestZip64ManyRecords.func1.1")] (ж<global::go.archive.zip_package.Writer> w) => {
             for (nint i = 0; i < numRec; i++) {
                 var (_, err) = w.CreateHeader(Ꮡ(new FileHeader(
                     Name: "a.txt",
@@ -428,7 +417,7 @@ public static void TestZip64ManyRecords(ж<testing.T> t) {
         };
     // 16k-1 records shouldn't make a zip64:
     var genʗ1 = gen;
-    t.Run(uint16max1NoZip64ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(uint16max1NoZip64ˢ, [GoFunc("TestZip64ManyRecords.func2")] (ж<testing.T> tΔ1) => {
         tΔ1.Parallel();
         if (generatesZip64(tΔ1, genʗ1(0xfffe))) {
             tΔ1.Error(unexpectedZip64ˢ);
@@ -436,7 +425,7 @@ public static void TestZip64ManyRecords(ж<testing.T> t) {
     });
     // 16k records should make a zip64:
     var genʗ2 = gen;
-    t.Run(uint16maxZip64ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(uint16maxZip64ˢ, [GoFunc("TestZip64ManyRecords.func3")] (ж<testing.T> tΔ2) => {
         tΔ2.Parallel();
         if (!generatesZip64(tΔ2, genʗ2(0xffff))) {
             tΔ2.Error(expectedZip64ˢ);
@@ -454,17 +443,11 @@ internal partial struct suffixSaver {
     internal int64 size;
 }
 
-} partial class zip_internal_testᴛsuffixSaver {
-
-internal static int64 Size(this ref suffixSaver ss) { return ss.size; }
-
-} partial class zip_internal_test_package {
+internal static int64 Size⁔(/*this*/ ref suffixSaver ss) { return ss.size; }
 
 internal static error errDiscardedBytes = errors.New("ReadAt of discarded bytes");
 
-} partial class zip_internal_testᴛsuffixSaver {
-
-internal static (nint n, error err) ReadAt(this ref suffixSaver ss, slice<byte> p, int64 off) {
+internal static (nint n, error err) ReadAt⁔(/*this*/ ref suffixSaver ss, slice<byte> p, int64 off) {
     nint n = default;
     error err = default;
 
@@ -480,7 +463,7 @@ internal static (nint n, error err) ReadAt(this ref suffixSaver ss, slice<byte> 
     return (n, err);
 }
 
-internal static slice<byte> Suffix(this ref suffixSaver ss) {
+internal static slice<byte> Suffix⁔(/*this*/ ref suffixSaver ss) {
     if (len(ss.buf) < ss.keep) {
         return ss.buf;
     }
@@ -490,7 +473,7 @@ internal static slice<byte> Suffix(this ref suffixSaver ss) {
     return buf;
 }
 
-internal static (nint n, error err) Write(this ref suffixSaver ss, slice<byte> p) {
+internal static (nint n, error err) Write⁔(/*this*/ ref suffixSaver ss, slice<byte> p) {
     nint n = default;
     error err = default;
 
@@ -515,8 +498,6 @@ internal static (nint n, error err) Write(this ref suffixSaver ss, slice<byte> p
     }
     return (n, err);
 }
-
-} partial class zip_internal_test_package {
 
 // generatesZip64 reports whether f wrote a zip64 file.
 // f is also responsible for closing w.
@@ -588,8 +569,8 @@ public static void TestZip64LargeDirectory(ж<testing.T> t) {
     t.Parallel();
     // gen returns a func that writes a zip with a wantLen bytes
     // of central directory.
-    Action<ж<global::go.archive.zip_package.Writer>> gen(int64 wantLen) => (ж<global::go.archive.zip_package.Writer> w) => {
-            w.testHookCloseSizeOffset = (uint64 size, uint64 off) => {
+    [GoFunc("TestZip64LargeDirectory.func1")] Action<ж<global::go.archive.zip_package.Writer>> gen(int64 wantLen) => [GoFunc("TestZip64LargeDirectory.func1.1")] (ж<global::go.archive.zip_package.Writer> w) => {
+            w.testHookCloseSizeOffset = [GoFunc("TestZip64LargeDirectory.func1.1.1")] (uint64 size, uint64 off) => {
                 if (size != (uint64)wantLen) {
                     t.Errorf("Close central directory size = %d; want %d", size, wantLen);
                 }
@@ -622,14 +603,14 @@ public static void TestZip64LargeDirectory(ж<testing.T> t) {
             }
         };
     var genʗ1 = gen;
-    t.Run(uint32max1NoZip64ˢ, (ж<testing.T> tΔ1) => {
+    t.Run(uint32max1NoZip64ˢ, [GoFunc("TestZip64LargeDirectory.func2")] (ж<testing.T> tΔ1) => {
         tΔ1.Parallel();
         if (generatesZip64(tΔ1, genʗ1(4294967294L))) {
             tΔ1.Error(unexpectedZip64ˢ);
         }
     });
     var genʗ2 = gen;
-    t.Run(uint32maxHasZip64ˢ, (ж<testing.T> tΔ2) => {
+    t.Run(uint32maxHasZip64ˢ, [GoFunc("TestZip64LargeDirectory.func3")] (ж<testing.T> tΔ2) => {
         tΔ2.Parallel();
         if (!generatesZip64(tΔ2, genʗ2(uint32max))) {
             tΔ2.Error(expectedZip64ˢ);
@@ -813,15 +794,17 @@ internal partial struct TestHeaderTooLongErr_type /*dyn*/ {
 }
 
 public static void TestHeaderTooLongErr(ж<testing.T> t) {
+    var evalᴛ1 = strings.Repeat("x", 1 << 16);
+    var evalᴛ2 = bytes.Repeat([0xff], 1 << 16);
     slice<TestHeaderTooLongErr_type> headerTests = slice<TestHeaderTooLongErr_type>([
         new(
-            name: strings.Repeat("x", 1 << 16),
+            name: evalᴛ1,
             extra: [],
             wanterr: errLongName
         ),
         new(
             name: "long_extra",
-            extra: bytes.Repeat([0xff], 1 << 16),
+            extra: evalᴛ2,
             wanterr: errLongExtra
         )
     ]);
@@ -883,8 +866,8 @@ public static void BenchmarkZip64Test(ж<testing.B> Ꮡb) {
 
 public static void BenchmarkZip64TestSizes(ж<testing.B> b) {
     foreach (var (_, size) in range(slice<int64>([(int64)1 << 12, (int64)1 << 20, (int64)1 << 26]))) {
-        b.Run(fmt.Sprint(size), (ж<testing.B> bΔ1) => {
-            bΔ1.RunParallel((ж<testing.PB> pb) => {
+        b.Run(fmt.Sprint(size), [GoFunc("BenchmarkZip64TestSizes.func1")] (ж<testing.B> bΔ1) => {
+            bΔ1.RunParallel([GoFunc("BenchmarkZip64TestSizes.func1.1")] (ж<testing.PB> pb) => {
                 while (pb.Next()) {
                     testZip64(new zip_test_package.testing_BжTB(bΔ1), size);
                 }
@@ -936,11 +919,9 @@ public static void TestSuffixSaver(ж<testing.T> t) {
 internal partial struct zeros {
 }
 
-} partial class zip_internal_testᴛzeros {
-
-internal static (nint, error) Read(this zeros _, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ zeros _, slice<byte> p) {
     clear(p);
     return (len(p), default);
 }
 
-} // end zip_internal_testᴛzeros
+} // end zip_internal_test_package

@@ -15,8 +15,7 @@ using fs = io.fs_package;
 using io = io_package;
 using static global::go.go.types_internal_test_package;
 using types = global::go.go.types_package;
-using ꓸꓸꓸany = Span<any>;
-using static types_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class types_test_package {
 
@@ -76,10 +75,8 @@ partial struct gen {
     /*embed*/ public bytes_package.Buffer Buffer;
 }
 
-} partial class types_testᴛgen {
-
-internal static void p(this ж<gen> Ꮡg, @string format, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+internal static void p⁔(/*this*/ ж<gen> Ꮡg, @string format, params ꓸꓸꓸany argsʗp) {
+    var args = argsʗp;
 
     fmt.Fprintf(new types_test_package.bytes_BufferжWriter(Ꮡg.ᏑBuffer), format, args.ꓸꓸꓸ);
 }
@@ -96,7 +93,7 @@ private static readonly @string hDDˢᵇ = "h%d_%d"u8;
 internal static ref readonly @string iotaDˢ => ref iotaDˢᵇ;
 private static readonly @string iotaDˢᵇ = "1.0/(iota + %d)"u8;
 
-internal static void hilbert(this ж<gen> Ꮡg, nint n) {
+internal static void hilbert⁔(/*this*/ ж<gen> Ꮡg, nint n) {
     Ꮡg.p(hilbertMatrixNDConstˢ, n);
     for (nint i = 0; i < n; i++) {
         Ꮡg.p("\t");
@@ -130,7 +127,7 @@ const (
 internal static ref readonly @string iDDSDBDDBDDBDDBDDˢ => ref iDDSDBDDBDDBDDBDDˢᵇ;
 private static readonly @string iDDSDBDDBDDBDDBDDˢᵇ = "\ti%d_%d = %s%d * b%d_%d * b%d_%d * b%d_%d * b%d_%d\n"u8;
 
-internal static void inverse(this ж<gen> Ꮡg, nint n) {
+internal static void inverse⁔(/*this*/ ж<gen> Ꮡg, nint n) {
     Ꮡg.p(inverseHilbertMatrixˢ);
     for (nint i = 0; i < n; i++) {
         for (nint j = 0; j < n; j++) {
@@ -158,7 +155,7 @@ private static readonly @string pDDˢᵇ = "\tp%d_%d = "u8;
 internal static ref readonly @string hDDIDDˢ => ref hDDIDDˢᵇ;
 private static readonly @string hDDIDDˢᵇ = "h%d_%d*i%d_%d"u8;
 
-internal static void product(this ж<gen> Ꮡg, nint n) {
+internal static void product⁔(/*this*/ ж<gen> Ꮡg, nint n) {
     Ꮡg.p(productMatrixConstˢ);
     for (nint i = 0; i < n; i++) {
         for (nint j = 0; j < n; j++) {
@@ -190,7 +187,7 @@ private static readonly @string trueˢ2ᵇ = "\ttrue\n\n"u8;
 internal static ref readonly @string constAssertOkˢ => ref constAssertOkˢᵇ;
 private static readonly @string constAssertOkˢᵇ = "const _ = assert(ok)\n\n"u8;
 
-internal static void verify(this ж<gen> Ꮡg, nint n) {
+internal static void verify⁔(/*this*/ ж<gen> Ꮡg, nint n) {
     Ꮡg.p(verifyThatProductIsTheˢ);
     for (nint i = 0; i < n; i++) {
         for (nint j = 0; j < n; j++) {
@@ -223,7 +220,7 @@ private static readonly @string printlnˢᵇ = "\tprintln("u8;
 internal static ref readonly @string pDDˢ2 => ref pDDˢ2ᵇ;
 private static readonly @string pDDˢ2ᵇ = "p%d_%d"u8;
 
-internal static void printProduct(this ж<gen> Ꮡg, nint n) {
+internal static void printProduct⁔(/*this*/ ж<gen> Ꮡg, nint n) {
     Ꮡg.p(funcPrintProductˢ);
     for (nint i = 0; i < n; i++) {
         Ꮡg.p(printlnˢ);
@@ -248,7 +245,7 @@ const (
 internal static ref readonly @string bDDFDFDFDˢ => ref bDDFDFDFDˢᵇ;
 private static readonly @string bDDFDFDFDˢᵇ = "\tb%d_%d = f%d / (f%d*f%d)\n"u8;
 
-internal static void binomials(this ж<gen> Ꮡg, nint n) {
+internal static void binomials⁔(/*this*/ ж<gen> Ꮡg, nint n) {
     Ꮡg.p(binomialsConstˢ);
     for (nint j = 0; j <= n; j++) {
         if (j > 0) {
@@ -273,7 +270,7 @@ const (
 internal static ref readonly @string fDFDDˢ => ref fDFDDˢᵇ;
 private static readonly @string fDFDDˢᵇ = "\tf%d = f%d * %d\n"u8;
 
-internal static void factorials(this ж<gen> Ꮡg, nint n) {
+internal static void factorials⁔(/*this*/ ж<gen> Ꮡg, nint n) {
     Ꮡg.p(factorialsConstF01F11ˢ);
     for (nint i = 2; i <= n; i++) {
         Ꮡg.p(fDFDDˢ, i, i - 1, i);
@@ -281,4 +278,4 @@ internal static void factorials(this ж<gen> Ꮡg, nint n) {
     Ꮡg.p(")\n\n");
 }
 
-} // end types_testᴛgen
+} // end types_test_package

@@ -12,7 +12,7 @@ partial class color_internal_test_package {
 
 public static void TestSqDiff(ж<testing.T> t) {
     // canonical sqDiff implementation
-    var orig = (uint32 x, uint32 y) => {
+    var orig = [GoFunc("TestSqDiff.func1")] (uint32 x, uint32 y) => {
         uint32 d = default;
         if (x > y) {
             d = (uint32)(x - y);

@@ -42,7 +42,7 @@ public static void FuzzReader(ж<testing.F> Ꮡf) {
         f.Add(b);
     }
 
-    Ꮡf.Fuzz((ж<testing.T> t, slice<byte> b) => {
+    Ꮡf.Fuzz([GoFunc("FuzzReader.func1")] (ж<testing.T> t, slice<byte> b) => {
         var filesᴷ = new stackAppend<FuzzReader_file>(moves: true);
         var (r, errΔ2) = NewReader(new zip_test_package.bytes_ReaderжReaderAt(bytes.NewReader(b)), (int64)len(b));
         if (errΔ2 != nil) {
@@ -72,7 +72,7 @@ public static void FuzzReader(ж<testing.F> Ꮡf) {
         }
 
         var w = NewWriter(io.Discard);
-        files = move2heap(filesᴷ, files);
+        files = builtin.move2heap(filesᴷ, files);
         foreach (var (_, fΔ2) in range(files)) {
             var (ww, errΔ5) = w.CreateHeader(fΔ2.header);
             if (errΔ5 != nil) {

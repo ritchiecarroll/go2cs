@@ -16,7 +16,6 @@ using time = time_package;
 using global::go.@internal;
 using global::go.net;
 using static global::go.net.http_internal_test_package;
-using static http_test_package;
 
 partial class http_test_package {
 
@@ -43,9 +42,7 @@ partial struct fakeNetListener {
     internal slice<ж<fakeNetConn>> conns;
 }
 
-} partial class http_testᴛfakeNetListener {
-
-internal static void @lock(this ref fakeNetListener li) {
+internal static void lock⁔(/*this*/ ref fakeNetListener li) {
     var selᴛ16 = li.setc;
     var selᴛ17 = li.unsetc;
     switch (select(ᐸꟷ(selᴛ16, ꓸꓸꓸ), ᐸꟷ(selᴛ17, ꓸꓸꓸ))) {
@@ -57,7 +54,7 @@ internal static void @lock(this ref fakeNetListener li) {
     }}
 }
 
-internal static void unlock(this ref fakeNetListener li) {
+internal static void unlock⁔(/*this*/ ref fakeNetListener li) {
     if (li.closed || len(li.queue) > 0) {
         li.setc.ᐸꟷ(new EmptyStruct());
     } else {
@@ -65,71 +62,51 @@ internal static void unlock(this ref fakeNetListener li) {
     }
 }
 
-internal static ж<fakeNetConn> connect(this ж<fakeNetListener> Ꮡli) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var li = ref Ꮡli.DerefOrNull();
+internal static ж<fakeNetConn> connect⁔(/*this*/ ж<fakeNetListener> Ꮡli) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var li = ref Ꮡli.DerefOrNull();
 
-        if (li.onDial != nil) {
-            li.onDial();
-        }
-        li.@lock();
-        ᒐd1 = true;
-        var locAddr = netip.AddrPortFrom(netip.AddrFrom4(new byte[]{127, 0, 0, 1}.array()), li.locPort);
-        li.locPort++;
-        var (c0, c1) = fakeNetPipe(li.addr, locAddr);
-        c0.onClose = li.onClose;
-        c1.onClose = li.onClose;
-        li.queue = append(li.queue, (net.Conn)(new http_test_package.fakeNetConnжConn(c0)));
-        if (li.trackConns) {
-            li.conns = append(li.conns, c0);
-        }
-        return c1;
+    if (li.onDial != nil) {
+        li.onDial();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡli.DerefOrNull().unlock(); ᒐ.Run(); }
-}
-
-internal static (net.Conn, error) Accept(this ж<fakeNetListener> Ꮡli) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var li = ref Ꮡli.DerefOrNull();
-
-        ᐸꟷ(li.setc);
-        ᒐd1 = true;
-        if (li.closed) {
-            return (default, net.ErrClosed);
-        }
-        var c = li.queue[0];
-        li.queue = li.queue[1..];
-        return (c, default);
+    li.@lock();
+    /* defer li.unlock() */ ᒐd1 = true;
+    var locAddr = netip.AddrPortFrom(netip.AddrFrom4(array<byte>([127, 0, 0, 1])), li.locPort);
+    li.locPort++;
+    var (c0, c1) = fakeNetPipe(li.addr, locAddr);
+    c0.onClose = li.onClose;
+    c1.onClose = li.onClose;
+    li.queue = append(li.queue, (net.Conn)(new http_test_package.fakeNetConnжConn(c0)));
+    if (li.trackConns) {
+        li.conns = append(li.conns, c0);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡli.DerefOrNull().unlock(); ᒐ.Run(); }
-}
+    return c1;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡli.DerefOrNull().unlock(); ᒐ.Run(); } }
 
-internal static error Close(this ж<fakeNetListener> Ꮡli) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var li = ref Ꮡli.DerefOrNull();
+internal static (net.Conn, error) Accept⁔(/*this*/ ж<fakeNetListener> Ꮡli) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var li = ref Ꮡli.DerefOrNull();
 
-        li.@lock();
-        ᒐd1 = true;
-        li.closed = true;
-        return default;
+    ᐸꟷ(li.setc);
+    /* defer li.unlock() */ ᒐd1 = true;
+    if (li.closed) {
+        return (default, net.ErrClosed);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡli.DerefOrNull().unlock(); ᒐ.Run(); }
-}
+    var c = li.queue[0];
+    li.queue = li.queue[1..];
+    return (c, default);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡli.DerefOrNull().unlock(); ᒐ.Run(); } }
 
-internal static net.Addr Addr(this ref fakeNetListener li) {
+internal static error Close⁔(/*this*/ ж<fakeNetListener> Ꮡli) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var li = ref Ꮡli.DerefOrNull();
+
+    li.@lock();
+    /* defer li.unlock() */ ᒐd1 = true;
+    li.closed = true;
+    return default;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡli.DerefOrNull().unlock(); ᒐ.Run(); } }
+
+internal static net.Addr Addr⁔(/*this*/ ref fakeNetListener li) {
     return new net.TCPAddrжAddr(net.TCPAddrFromAddrPort(li.addr));
 }
-
-} partial class http_test_package {
 
 // fakeNetPipe creates an in-memory, full duplex network connection.
 //
@@ -161,10 +138,8 @@ partial struct fakeNetConn {
     internal Action<ж<fakeNetConn>> onClose; // called when closing
 }
 
-} partial class http_testᴛfakeNetConn {
-
 // Read reads data from the connection.
-internal static (nint n, error err) Read(this ref fakeNetConn c, slice<byte> b) {
+internal static (nint n, error err) Read⁔(/*this*/ ref fakeNetConn c, slice<byte> b) {
     if (c.autoWait) {
         synctest.Wait();
     }
@@ -173,7 +148,7 @@ internal static (nint n, error err) Read(this ref fakeNetConn c, slice<byte> b) 
 
 // Peek returns the available unread read buffer,
 // without consuming its contents.
-internal static slice<byte> Peek(this ref fakeNetConn c) {
+internal static slice<byte> Peek⁔(/*this*/ ref fakeNetConn c) {
     if (c.autoWait) {
         synctest.Wait();
     }
@@ -181,45 +156,31 @@ internal static slice<byte> Peek(this ref fakeNetConn c) {
 }
 
 // Write writes data to the connection.
-internal static (nint n, error err) Write(this ж<fakeNetConn> Ꮡc, slice<byte> b) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static (nint n, error err) Write⁔(/*this*/ ж<fakeNetConn> Ꮡc, slice<byte> b) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        if (c.autoWait) {
-            defer(synctest.Wait, ref ᒐ);
-        }
-        (n, err) = c.rem.write(b);
+    if (c.autoWait) {
+        defer(synctest.Wait, ref ᒐ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    return (n, err);
-}
+    (n, err) = c.rem.write(b);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (n, err); }
 
 // IsClosed reports whether the peer has closed its end of the connection.
-internal static bool IsClosedByPeer(this ж<fakeNetConn> Ꮡc) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var c = ref Ꮡc.DerefOrNull();
+internal static bool IsClosedByPeer⁔(/*this*/ ж<fakeNetConn> Ꮡc) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var c = ref Ꮡc.DerefOrNull();
 
-        if (c.autoWait) {
-            synctest.Wait();
-        }
-        c.rem.@lock();
-        ᒐd1 = true;
-        // If the remote half of the conn is returning ErrClosed,
-        // the peer has closed the connection.
-        return AreEqual(c.rem.readErr, net.ErrClosed);
+    if (c.autoWait) {
+        synctest.Wait();
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡc.DerefOrNull().rem.unlock(); ᒐ.Run(); }
-}
+    c.rem.@lock();
+    /* defer c.rem.unlock() */ ᒐd1 = true;
+    // If the remote half of the conn is returning ErrClosed,
+    // the peer has closed the connection.
+    return AreEqual(c.rem.readErr, net.ErrClosed);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡc.DerefOrNull().rem.unlock(); ᒐ.Run(); } }
 
 // Close closes the connection.
-internal static error Close(this ж<fakeNetConn> Ꮡc) {
+internal static error Close⁔(/*this*/ ж<fakeNetConn> Ꮡc) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     if (c.onClose != nil) {
@@ -245,47 +206,45 @@ internal static error Close(this ж<fakeNetConn> Ꮡc) {
 }
 
 // LocalAddr returns the (fake) local network address.
-internal static net.Addr LocalAddr(this ref fakeNetConn c) {
+internal static net.Addr LocalAddr⁔(/*this*/ ref fakeNetConn c) {
     return c.loc.addr;
 }
 
 // LocalAddr returns the (fake) remote network address.
-internal static net.Addr RemoteAddr(this ref fakeNetConn c) {
+internal static net.Addr RemoteAddr⁔(/*this*/ ref fakeNetConn c) {
     return c.rem.addr;
 }
 
 // SetDeadline sets the read and write deadlines for the connection.
-internal static error SetDeadline(this ref fakeNetConn c, time.Time t) {
+internal static error SetDeadline⁔(/*this*/ ref fakeNetConn c, time.Time t) {
     c.SetReadDeadline(t);
     c.SetWriteDeadline(t);
     return default;
 }
 
 // SetReadDeadline sets the read deadline for the connection.
-internal static error SetReadDeadline(this ref fakeNetConn c, time.Time t) {
+internal static error SetReadDeadline⁔(/*this*/ ref fakeNetConn c, time.Time t) {
     c.loc.Ꮡrctx.setDeadline(t);
     return default;
 }
 
 // SetWriteDeadline sets the write deadline for the connection.
-internal static error SetWriteDeadline(this ref fakeNetConn c, time.Time t) {
+internal static error SetWriteDeadline⁔(/*this*/ ref fakeNetConn c, time.Time t) {
     c.rem.Ꮡwctx.setDeadline(t);
     return default;
 }
 
 // SetReadBufferSize sets the read buffer limit for the connection.
 // Writes by the peer will block so long as the buffer is full.
-internal static void SetReadBufferSize(this ref fakeNetConn c, nint size) {
+internal static void SetReadBufferSize⁔(/*this*/ ref fakeNetConn c, nint size) {
     c.loc.setReadBufferSize(size);
 }
 
-internal static void SetReadError(this ref fakeNetConn c, error err) {
+internal static void SetReadError⁔(/*this*/ ref fakeNetConn c, error err) {
     c.loc.@lock();
     c.loc.readErr = err;
     c.loc.unlock();
 }
-
-} partial class http_test_package {
 
 // fakeNetConnHalf is one data flow in the connection created by fakeNetPipe.
 // Each half contains a buffer. Writes to the half push to the buffer, and reads pull from it.
@@ -322,10 +281,8 @@ internal static ж<fakeNetConnHalf> newSynctestNetConnHalf(net.Addr addr) {
     return h;
 }
 
-} partial class http_testᴛfakeNetConnHalf {
-
 // lock locks h.
-internal static void @lock(this ref fakeNetConnHalf h) {
+internal static void lock⁔(/*this*/ ref fakeNetConnHalf h) {
     var selᴛ18 = h.lockw;
     var selᴛ19 = h.lockr;
     var selᴛ20 = h.lockrw;
@@ -346,7 +303,7 @@ internal static void @lock(this ref fakeNetConnHalf h) {
 }
 
 // h unlocks h.
-internal static void unlock(this ref fakeNetConnHalf h) {
+internal static void unlock⁔(/*this*/ ref fakeNetConnHalf h) {
     var canRead = h.readErr != nil || h.buf.Len() > 0;
     var canWrite = h.writeErr != nil || h.bufMax > h.buf.Len();
     switch (ᐧ) {
@@ -369,14 +326,14 @@ internal static void unlock(this ref fakeNetConnHalf h) {
 }
 
 // waitAndLockForRead waits until h is readable and locks it.
-internal static error waitAndLockForRead(this ж<fakeNetConnHalf> Ꮡh) {
+internal static error waitAndLockForRead⁔(/*this*/ ж<fakeNetConnHalf> Ꮡh) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     // First a non-blocking select to see if we can make immediate progress.
     // This permits using a canceled context for a non-blocking operation.
     var selᴛ22 = h.lockr;
     var selᴛ23 = h.lockrw;
-    switch (trySelect(ᐸꟷ(selᴛ22, ꓸꓸꓸ), ᐸꟷ(selᴛ23, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ22, ꓸꓸꓸ), ᐸꟷ(selᴛ23, ꓸꓸꓸ))) {
     case 0 when selᴛ22.ꟷᐳ(out _): {
         return default; // readable
     }
@@ -405,14 +362,14 @@ internal static error waitAndLockForRead(this ж<fakeNetConnHalf> Ꮡh) {
 }
 
 // waitAndLockForWrite waits until h is writable and locks it.
-internal static error waitAndLockForWrite(this ж<fakeNetConnHalf> Ꮡh) {
+internal static error waitAndLockForWrite⁔(/*this*/ ж<fakeNetConnHalf> Ꮡh) {
     ref var h = ref Ꮡh.DerefOrNull();
 
     // First a non-blocking select to see if we can make immediate progress.
     // This permits using a canceled context for a non-blocking operation.
     var selᴛ27 = h.lockw;
     var selᴛ28 = h.lockrw;
-    switch (trySelect(ᐸꟷ(selᴛ27, ꓸꓸꓸ), ᐸꟷ(selᴛ28, ꓸꓸꓸ))) {
+    switch (builtin.trySelect(ᐸꟷ(selᴛ27, ꓸꓸꓸ), ᐸꟷ(selᴛ28, ꓸꓸꓸ))) {
     case 0 when selᴛ27.ꟷᐳ(out _): {
         return default; // writable
     }
@@ -440,56 +397,36 @@ internal static error waitAndLockForWrite(this ж<fakeNetConnHalf> Ꮡh) {
     return default;
 }
 
-internal static slice<byte> peek(this ж<fakeNetConnHalf> Ꮡh) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var h = ref Ꮡh.DerefOrNull();
+internal static slice<byte> peek⁔(/*this*/ ж<fakeNetConnHalf> Ꮡh) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var h = ref Ꮡh.DerefOrNull();
 
-        h.@lock();
-        ᒐd1 = true;
-        return h.buf.Bytes();
+    h.@lock();
+    /* defer h.unlock() */ ᒐd1 = true;
+    return h.buf.Bytes();
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡh.DerefOrNull().unlock(); ᒐ.Run(); } }
+
+internal static (nint n, error err) read⁔(/*this*/ ж<fakeNetConnHalf> Ꮡh, slice<byte> b) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var h = ref Ꮡh.DerefOrNull();
+
+    var errΔ1 = Ꮡh.waitAndLockForRead(); if (errΔ1 != nil) {
+        (n, err) = (0, errΔ1); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡh.DerefOrNull().unlock(); ᒐ.Run(); }
-}
-
-internal static (nint n, error err) read(this ж<fakeNetConnHalf> Ꮡh, slice<byte> b) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var h = ref Ꮡh.DerefOrNull();
-
-        var errΔ1 = Ꮡh.waitAndLockForRead(); if (errΔ1 != nil) {
-            (n, err) = (0, errΔ1); goto ᒐdone;
-        }
-        defer(Ꮡh.unlock, ref ᒐ);
-        if (h.buf.Len() == 0 && h.readErr != nil) {
-            (n, err) = (0, h.readErr); goto ᒐdone;
-        }
-        (n, err) = h.buf.Read(b);
+    defer(Ꮡh.unlock, ref ᒐ);
+    if (h.buf.Len() == 0 && h.readErr != nil) {
+        (n, err) = (0, h.readErr); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
+    (n, err) = h.buf.Read(b);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
 
-internal static void setReadBufferSize(this ж<fakeNetConnHalf> Ꮡh, nint size) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var h = ref Ꮡh.DerefOrNull();
+internal static void setReadBufferSize⁔(/*this*/ ж<fakeNetConnHalf> Ꮡh, nint size) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var h = ref Ꮡh.DerefOrNull();
 
-        h.@lock();
-        ᒐd1 = true;
-        h.bufMax = size;
-    }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { if (ᒐd1) Ꮡh.DerefOrNull().unlock(); ᒐ.Run(); }
-}
+    h.@lock();
+    /* defer h.unlock() */ ᒐd1 = true;
+    h.bufMax = size;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { if (ᒐd1) Ꮡh.DerefOrNull().unlock(); ᒐ.Run(); } }
 
-internal static (nint n, error err) write(this ж<fakeNetConnHalf> Ꮡh, slice<byte> b) {
+internal static (nint n, error err) write⁔(/*this*/ ж<fakeNetConnHalf> Ꮡh, slice<byte> b) {
     nint n = default;
 
     while (n < len(b)) {
@@ -502,109 +439,85 @@ internal static (nint n, error err) write(this ж<fakeNetConnHalf> Ꮡh, slice<b
     return (n, default);
 }
 
-internal static (nint n, error err) writePartial(this ж<fakeNetConnHalf> Ꮡh, slice<byte> b) {
-    nint n = default;
-    error err = default;
-    GoFrame ᒐ = default;
-    try {
-        ref var h = ref Ꮡh.DerefOrNull();
+internal static (nint n, error err) writePartial⁔(/*this*/ ж<fakeNetConnHalf> Ꮡh, slice<byte> b) { nint n = default; error err = default; GoFrame ᒐ = default; try {
+    ref var h = ref Ꮡh.DerefOrNull();
 
-        var errΔ1 = Ꮡh.waitAndLockForWrite(); if (errΔ1 != nil) {
-            (n, err) = (0, errΔ1); goto ᒐdone;
-        }
-        defer(Ꮡh.unlock, ref ᒐ);
-        if (h.writeErr != nil) {
-            (n, err) = (0, h.writeErr); goto ᒐdone;
-        }
-        nint writeMax = h.bufMax - h.buf.Len();
-        if (writeMax < len(b)) {
-            b = b.slice(0, writeMax);
-        }
-        (n, err) = h.buf.Write(b);
+    var errΔ1 = Ꮡh.waitAndLockForWrite(); if (errΔ1 != nil) {
+        (n, err) = (0, errΔ1); goto ᒐdone;
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-    ᒐdone: return (n, err);
-}
-
-} partial class http_test_package {
+    defer(Ꮡh.unlock, ref ᒐ);
+    if (h.writeErr != nil) {
+        (n, err) = (0, h.writeErr); goto ᒐdone;
+    }
+    var evalᴛ1 = h.buf.Len();
+    nint writeMax = h.bufMax - evalᴛ1;
+    if (writeMax < len(b)) {
+        b = b.slice(0, writeMax);
+    }
+    (n, err) = h.buf.Write(b);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, err); }
 
 // deadlineContext converts a changable deadline (as in net.Conn.SetDeadline) into a Context.
 partial struct deadlineContext {
     internal sync.Mutex mu;
     internal context.Context ctx;
-    internal Action<error> cancel;
+    internal context.CancelCauseFunc cancel;
     internal ж<time.Timer> timer;
 }
 
-} partial class http_testᴛdeadlineContext {
-
 // context returns a Context which expires when the deadline does.
-internal static context.Context context(this ж<deadlineContext> Ꮡt) {
-    GoFrame ᒐ = default;
-    bool ᒐd1 = false;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static context.Context context⁔(/*this*/ ж<deadlineContext> Ꮡt) { GoFrame ᒐ = default; bool ᒐd1 = false; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.mu.Lock();
-        ᒐd1 = true;
-        if (t.ctx == nil) {
-            (t.ctx, t.cancel) = context_package.WithCancelCause(context_package.Background());
-        }
-        return t.ctx;
+    t.mu.Lock();
+    /* defer t.mu.Unlock() */ ᒐd1 = true;
+    if (t.ctx == nil) {
+        (t.ctx, t.cancel) = context.WithCancelCause(context.Background());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); }
-}
+    return t.ctx;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { if (ᒐd1) Ꮡt.DerefOrNull().mu.Unlock(); ᒐ.Run(); } }
 
 // setDeadline sets the current deadline.
-internal static void setDeadline(this ж<deadlineContext> Ꮡt, time.Time deadline) {
-    GoFrame ᒐ = default;
-    try {
-        ref var t = ref Ꮡt.DerefOrNull();
+internal static void setDeadline⁔(/*this*/ ж<deadlineContext> Ꮡt, time.Time deadline) { GoFrame ᒐ = default; try {
+    ref var t = ref Ꮡt.DerefOrNull();
 
-        t.mu.Lock();
-        defer(Ꮡt.Ꮡmu.Unlock, ref ᒐ);
-        // If t.ctx is non-nil and t.cancel is nil, then t.ctx was canceled
-        // and we should create a new one.
-        if (t.ctx == nil || t.cancel == nil) {
-            (t.ctx, t.cancel) = context_package.WithCancelCause(context_package.Background());
-        }
-        // Stop any existing deadline from expiring.
-        if (t.timer != nil) {
-            t.timer.Stop();
-        }
-        if (deadline.IsZero()) {
-            // No deadline.
-            return;
-        }
-        var now = time.Now();
-        if (!deadline.After(now)) {
-            // Deadline has already expired.
-            t.cancel(os.ErrDeadlineExceeded);
-            t.cancel = default;
-            return;
-        }
-        if (t.timer != nil) {
-            // Reuse existing deadline timer.
-            t.timer.Reset(deadline.Sub(now));
-            return;
-        }
-        // Create a new timer to cancel the context at the deadline.
-        t.timer = time.AfterFunc(deadline.Sub(now), () => {
-            GoFrame ᒐ = default;
-            try {
-                Ꮡt.Value.mu.Lock();
-                defer(Ꮡt.Ꮡmu.Unlock, ref ᒐ);
-                Ꮡt.Value.cancel(os.ErrDeadlineExceeded);
-                Ꮡt.Value.cancel = default;
-            }
-            catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-            finally { ᒐ.Run(); }
-        });
+    t.mu.Lock();
+    defer(Ꮡt.Ꮡmu.Unlock, ref ᒐ);
+    // If t.ctx is non-nil and t.cancel is nil, then t.ctx was canceled
+    // and we should create a new one.
+    if (t.ctx == nil || t.cancel == nil) {
+        (t.ctx, t.cancel) = context.WithCancelCause(context.Background());
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    // Stop any existing deadline from expiring.
+    if (t.timer != nil) {
+        t.timer.Stop();
+    }
+    if (deadline.IsZero()) {
+        // No deadline.
+        return;
+    }
+    var now = time.Now();
+    if (!deadline.After(now)) {
+        // Deadline has already expired.
+        t.cancel(os.ErrDeadlineExceeded);
+        t.cancel = default;
+        return;
+    }
+    if (t.timer != nil) {
+        // Reuse existing deadline timer.
+        var evalᴛ1 = deadline.Sub(now);
+        t.timer.Reset(evalᴛ1);
+        return;
+    }
+    // Create a new timer to cancel the context at the deadline.
+    var evalᴛ2 = deadline.Sub(now);
+    var evalᴛ3 = time.AfterFunc(evalᴛ2, [GoFunc("(*deadlineContext).setDeadline.func1")] () => { GoFrame ᒐ = default; try {
+        Ꮡt.Value.mu.Lock();
+        defer(Ꮡt.Ꮡmu.Unlock, ref ᒐ);
+        Ꮡt.Value.cancel(os.ErrDeadlineExceeded);
+        Ꮡt.Value.cancel = default;
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+    t.timer = evalᴛ3;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
-} // end http_testᴛdeadlineContext
+} // end http_test_package

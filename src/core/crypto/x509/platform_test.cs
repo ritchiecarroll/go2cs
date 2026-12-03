@@ -217,7 +217,7 @@ public static void TestPlatformVerifier(ж<testing.T> t) {
         var tcʗ1 = tc;
         var testRootʗ1 = testRoot;
         var testRootKeyʗ1 = testRootKey;
-        t.Run(tc.name, (ж<testing.T> tΔ1) => {
+        t.Run(tc.name, [GoFunc("TestPlatformVerifier.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             var parent = testRootʗ1;
             if (tcʗ1.selfSigned) {

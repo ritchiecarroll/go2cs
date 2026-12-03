@@ -13,13 +13,10 @@ using testing = testing_package;
 using time = time_package;
 using @internal;
 using static go.net_package;
-using static net_internal_test_package;
 
 partial class net_internal_test_package {
 
-} partial class net_internal_testᴛTCPListener {
-
-internal static @string port(this ref global::go.net_package.TCPListener ln) {
+internal static @string port⁔(/*this*/ ref global::go.net_package.TCPListener ln) {
     var (_, port, err) = SplitHostPort(ln.Addr().String());
     if (err != nil) {
         return ""u8;
@@ -27,17 +24,13 @@ internal static @string port(this ref global::go.net_package.TCPListener ln) {
     return port;
 }
 
-} partial class net_internal_testᴛUDPConn {
-
-internal static @string port(this ж<global::go.net_package.UDPConn> Ꮡc) {
+internal static @string port⁔(/*this*/ ж<global::go.net_package.UDPConn> Ꮡc) {
     var (_, port, err) = SplitHostPort(Ꮡc.of(global::go.net_package.UDPConn.Ꮡconn).LocalAddr().String());
     if (err != nil) {
         return ""u8;
     }
     return port;
 }
-
-} partial class net_internal_test_package {
 
 internal static slice<prohibitionaryDialArgTestsᴛ1> tcpListenerTests = [
     new("tcp", ""),
@@ -248,8 +241,7 @@ public static void TestDualStackTCPListener(ж<testing.T> t) {
         if (!supportsIPv4map() && differentWildcardAddr(tt.address1, tt.address2)) {
             tt.xerr = default;
         }
-        error firstErr = default;
-        error secondErr = default;
+        error firstErr = default, secondErr = default;
         for (nint i = 0; i < 5; i++) {
             var (lns, err) = newDualStackListener();
             if (err != nil) {
@@ -339,8 +331,7 @@ public static void TestDualStackUDPListener(ж<testing.T> t) {
         if (!supportsIPv4map() && differentWildcardAddr(tt.address1, tt.address2)) {
             tt.xerr = default;
         }
-        error firstErr = default;
-        error secondErr = default;
+        error firstErr = default, secondErr = default;
         for (nint i = 0; i < 5; i++) {
             var (cs, err) = newDualStackPacketListener();
             if (err != nil) {
@@ -497,8 +488,10 @@ internal static error checkDualStackAddrFamily(ж<global::go.net_package.netFD> 
                 return fmt.Errorf("Listen(%s, %v) returns %v; want %v"u8, fd.net, fd.laddr, fd.family, (nint)(syscall.AF_INET6));
             }
         } else {
-            if (fd.family != a.family()) {
-                return fmt.Errorf("Listen(%s, %v) returns %v; want %v"u8, fd.net, fd.laddr, fd.family, a.family());
+            var evalᴛ1 = a.family();
+            if (fd.family != evalᴛ1) {
+                var evalᴛ2 = a.family();
+                return fmt.Errorf("Listen(%s, %v) returns %v; want %v"u8, fd.net, fd.laddr, fd.family, evalᴛ2);
             }
         }
         break;
@@ -513,8 +506,10 @@ internal static error checkDualStackAddrFamily(ж<global::go.net_package.netFD> 
                 return fmt.Errorf("ListenPacket(%s, %v) returns %v; want %v"u8, fd.net, fd.laddr, fd.family, (nint)(syscall.AF_INET6));
             }
         } else {
-            if (fd.family != a.family()) {
-                return fmt.Errorf("ListenPacket(%s, %v) returns %v; want %v"u8, fd.net, fd.laddr, fd.family, a.family());
+            var evalᴛ3 = a.family();
+            if (fd.family != evalᴛ3) {
+                var evalᴛ4 = a.family();
+                return fmt.Errorf("ListenPacket(%s, %v) returns %v; want %v"u8, fd.net, fd.laddr, fd.family, evalᴛ4);
             }
         }
         break;
@@ -530,53 +525,48 @@ internal static error checkDualStackAddrFamily(ж<global::go.net_package.netFD> 
 internal static ref readonly @string ipIcmpˢ => ref ipIcmpˢᵇ;
 private static readonly @string ipIcmpˢᵇ = "ip:icmp"u8;
 
-public static void TestWildWildcardListener(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
+public static void TestWildWildcardListener(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    testenv.MustHaveExternalNetwork(new net_test_package.testing_TжTB(t));
 
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("not supported on %s", Δruntime.GOOS);
-            break;
-        }}
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("not supported on %s", Δruntime.GOOS);
+        break;
+    }}
 
-        defer(() => {
-            var p = recover(); if (p != nil) {
-                t.Fatalf("panicked: %v", p);
-            }
-        }, ref ᒐ);
+    defer([GoFunc("TestWildWildcardListener.func1")] () => {
+        var p = recover(); if (p != nil) {
+            t.Fatalf("panicked: %v", p);
+        }
+    }, ref ᒐ);
 
-        {
-            var (ln, err) = Listen(tcpˢ, ""u8); if (err == nil) {
-                ln.Close();
-            }
-        }
-        {
-            var (ln, err) = ListenPacket(udpˢ, ""u8); if (err == nil) {
-                ln.Close();
-            }
-        }
-        {
-            var (ln, err) = ListenTCP(tcpˢ, nil); if (err == nil) {
-                ln.Close();
-            }
-        }
-        {
-            var (ln, err) = ListenUDP(udpˢ, nil); if (err == nil) {
-                ln.of(global::go.net_package.UDPConn.Ꮡconn).Close();
-            }
-        }
-        {
-            var (ln, err) = ListenIP(ipIcmpˢ, nil); if (err == nil) {
-                ln.of(global::go.net_package.IPConn.Ꮡconn).Close();
-            }
+    {
+        var (ln, err) = Listen(tcpˢ, ""u8); if (err == nil) {
+            ln.Close();
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        var (ln, err) = ListenPacket(udpˢ, ""u8); if (err == nil) {
+            ln.Close();
+        }
+    }
+    {
+        var (ln, err) = ListenTCP(tcpˢ, nil); if (err == nil) {
+            ln.Close();
+        }
+    }
+    {
+        var (ln, err) = ListenUDP(udpˢ, nil); if (err == nil) {
+            ln.of(global::go.net_package.UDPConn.Ꮡconn).Close();
+        }
+    }
+    {
+        var (ln, err) = ListenIP(ipIcmpˢ, nil); if (err == nil) {
+            ln.of(global::go.net_package.IPConn.Ꮡconn).Close();
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 partial struct ipv4MulticastListenerTestsᴛ1 /*dyn*/ {
     internal @string net;
@@ -608,7 +598,7 @@ public static void TestIPv4MulticastListener(ж<testing.T> t) {
         t.Skip(iPv4IsNotSupportedˢ);
     }
 
-    void closer(slice<ж<global::go.net_package.UDPConn>> cs) {
+    [GoFunc("TestIPv4MulticastListener.func1")] void closer(slice<ж<global::go.net_package.UDPConn>> cs) {
         foreach (var (_, c) in range(cs)) {
             if (c != nil) {
                 c.of(global::go.net_package.UDPConn.Ꮡconn).Close();
@@ -688,7 +678,7 @@ public static void TestIPv6MulticastListener(ж<testing.T> t) {
         t.Skip(mustBeRootˢ);
     }
 
-    void closer(slice<ж<global::go.net_package.UDPConn>> cs) {
+    [GoFunc("TestIPv6MulticastListener.func1")] void closer(slice<ж<global::go.net_package.UDPConn>> cs) {
         foreach (var (_, c) in range(cs)) {
             if (c != nil) {
                 c.of(global::go.net_package.UDPConn.Ꮡconn).Close();
@@ -784,7 +774,7 @@ public static partial void TestClosingListener(ж<testing.T> t) {
     var addr = ln.Addr();
 
     var lnʗ1 = ln;
-    goǃ(() => {
+    goǃ([GoFunc("TestClosingListener.func1")] () => {
         for (;;) {
             var (c, errΔ1) = lnʗ1.Accept();
             if (errΔ1 != nil) {
@@ -822,7 +812,7 @@ public static void TestListenConfigControl(ж<testing.T> t) {
         break;
     }}
 
-    t.Run(streamListenˢ, (ж<testing.T> tΔ1) => {
+    t.Run(streamListenˢ, [GoFunc("TestListenConfigControl.func1")] (ж<testing.T> tΔ1) => {
         foreach (var (_, network) in range(slice<@string>(["tcp", "tcp4", "tcp6", "unix", "unixpacket"]))) {
             if (!testableNetwork(network)) {
                 continue;
@@ -831,7 +821,7 @@ public static void TestListenConfigControl(ж<testing.T> t) {
             ln.Close();
         }
     });
-    t.Run(packetListenˢ, (ж<testing.T> tΔ2) => {
+    t.Run(packetListenˢ, [GoFunc("TestListenConfigControl.func2")] (ж<testing.T> tΔ2) => {
         foreach (var (_, network) in range(slice<@string>(["udp", "udp4", "udp6", "unixgram"]))) {
             if (!testableNetwork(network)) {
                 continue;

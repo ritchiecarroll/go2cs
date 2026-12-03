@@ -22,7 +22,6 @@ using fs = global::go.io.fs_package;
 using global::go.go;
 using static global::go.runtime_internal_test_package;
 using Δio = io_package;
-using static runtime_test_package;
 
 partial class runtime_test_package {
 
@@ -122,9 +121,7 @@ partial struct Visitor {
     internal ж<testing.T> t;
 }
 
-} partial class runtime_testᴛVisitor {
-
-public static ast.Visitor Visit(this ж<Visitor> Ꮡv, ast.Node n) {
+internal static ast.Visitor Visit⁔(/*this*/ ж<Visitor> Ꮡv, ast.Node n) {
     ref var v = ref Ꮡv.DerefOrNull();
 
     var (c, ok) = n._<ж<ast.CallExpr>>(ᐧ);
@@ -158,13 +155,16 @@ public static ast.Visitor Visit(this ж<Visitor> Ꮡv, ast.Node n) {
     }
 
     // Other cases there's nothing we can check. Assume we're ok.
-    v.t.Logf("unchecked atomic operation %s %v", v.fset.Position(n.Pos()), v.print(n));
+    var evalᴛ1 = n.Pos();
+    var evalᴛ2 = v.fset.Position(evalᴛ1);
+    var evalᴛ3 = v.print(n);
+    v.t.Logf("unchecked atomic operation %s %v", evalᴛ2, evalᴛ3);
 
     return new runtime_test_package.VisitorжVisitor(Ꮡv);
 }
 
 // checkAddr checks to make sure n is a properly aligned address for a 64-bit atomic operation.
-internal static void checkAddr(this ref Visitor v, ast.Node n) {
+internal static void checkAddr⁔(/*this*/ ref Visitor v, ast.Node n) {
     switch (n.type()) {
     case ж<ast.IndexExpr> nΔ1: {
         // Alignment of an array element is the same as the whole array.
@@ -174,7 +174,9 @@ internal static void checkAddr(this ref Visitor v, ast.Node n) {
     case ж<ast.Ident> nΔ1: {
         @string key = "var "u8 + v.print(new ast.IdentжNode(nΔ1));
         if (!v.@checked[key]) {
-            v.t.Errorf("unchecked variable %s %s", v.fset.Position(nΔ1.Pos()), key);
+            var evalᴛ1 = nΔ1.Pos();
+            var evalᴛ2 = v.fset.Position(evalᴛ1);
+            v.t.Errorf("unchecked variable %s %s", evalᴛ2, key);
         }
         return;
     }
@@ -193,28 +195,33 @@ internal static void checkAddr(this ref Visitor v, ast.Node n) {
             v.checkAddr(nΔ1.X);
         }
         if (AreEqual(t.Underlying(), t)) {
-            v.t.Errorf("analysis can't handle unnamed type %s %v", v.fset.Position(nΔ1.Pos()), t);
+            var evalᴛ3 = nΔ1.Pos();
+            var evalᴛ4 = v.fset.Position(evalᴛ3);
+            v.t.Errorf("analysis can't handle unnamed type %s %v", evalᴛ4, t);
         }
         @string key = "field "u8 + t.String() + "."u8 + nΔ1.Sel.Name;
         if (!v.@checked[key]) {
-            v.t.Errorf("unchecked field %s %s", v.fset.Position(nΔ1.Pos()), key);
+            var evalᴛ5 = nΔ1.Pos();
+            var evalᴛ6 = v.fset.Position(evalᴛ5);
+            v.t.Errorf("unchecked field %s %s", evalᴛ6, key);
         }
         break;
     }
     default: {
         var nΔ1 = n;
-        v.t.Errorf("unchecked atomic address %s %v", v.fset.Position(nΔ1.Pos()), v.print(nΔ1));
+        var evalᴛ7 = nΔ1.Pos();
+        var evalᴛ8 = v.fset.Position(evalᴛ7);
+        var evalᴛ9 = v.print(nΔ1);
+        v.t.Errorf("unchecked atomic address %s %v", evalᴛ8, evalᴛ9);
         break;
     }}
 }
 
-internal static @string print(this ref Visitor v, ast.Node n) {
+internal static @string print⁔(/*this*/ ref Visitor v, ast.Node n) {
     ref var b = ref heap(new strings.Builder(), out var Ꮡb);
     printer.Fprint(new runtime_test_package.strings_BuilderжWriter(Ꮡb), v.fset, n);
     return b.String();
 }
-
-} partial class runtime_test_package {
 
 // buildableFiles returns the list of files in the given directory
 // that are actually used for the build, given GOOS/GOARCH restrictions.

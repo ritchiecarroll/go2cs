@@ -112,8 +112,8 @@ public static void TestAESBlock(ж<testing.T> t) {
 
 internal static void testAESBlock(ж<testing.T> t) {
     foreach (var (_, keylen) in range(slice<nint>([128, 192, 256]))) {
-        t.Run(fmt.Sprintf("AES-%d"u8, keylen), (ж<testing.T> tΔ1) => {
-            cryptotest.TestBlock(tΔ1, keylen / 8, new Func<slice<byte>, (cipher.Block, error)>(NewCipher));
+        t.Run(fmt.Sprintf("AES-%d"u8, keylen), [GoFunc("testAESBlock.func1")] (ж<testing.T> tΔ1) => {
+            cryptotest.TestBlock(tΔ1, keylen / 8, new cryptotest.MakeBlock(NewCipher));
         });
     }
 }
@@ -125,7 +125,7 @@ public static void TestExtraMethods(ж<testing.T> t) {
     if (boring.Enabled) {
         t.Skip(goBoringCryptoStillUsesˢ);
     }
-    cryptotest.TestAllImplementations(t, aesˢ, (ж<testing.T> tΔ1) => {
+    cryptotest.TestAllImplementations(t, aesˢ, [GoFunc("TestExtraMethods.func1")] (ж<testing.T> tΔ1) => {
         ref var b = ref heap<crypto.cipher_package.Block>(out var Ꮡb);
         (b, _) = NewCipher(new slice<byte>(16));
         cryptotest.NoExtraMethods(tΔ1, Ꮡb);
@@ -141,13 +141,13 @@ internal static ref readonly @string aes256ˢ => ref aes256ˢᵇ;
 private static readonly @string aes256ˢᵇ = "AES-256"u8;
 
 public static void BenchmarkEncrypt(ж<testing.B> b) {
-    b.Run(aes128ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(aes128ˢ, [GoFunc("BenchmarkEncrypt.func1")] (ж<testing.B> bΔ1) => {
         benchmarkEncrypt(bΔ1, encryptTests[1]);
     });
-    b.Run(aes192ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(aes192ˢ, [GoFunc("BenchmarkEncrypt.func2")] (ж<testing.B> bΔ2) => {
         benchmarkEncrypt(bΔ2, encryptTests[2]);
     });
-    b.Run(aes256ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(aes256ˢ, [GoFunc("BenchmarkEncrypt.func3")] (ж<testing.B> bΔ3) => {
         benchmarkEncrypt(bΔ3, encryptTests[3]);
     });
 }
@@ -171,13 +171,13 @@ internal static void benchmarkEncrypt(ж<testing.B> Ꮡb, CryptTest tt) {
 }
 
 public static void BenchmarkDecrypt(ж<testing.B> b) {
-    b.Run(aes128ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(aes128ˢ, [GoFunc("BenchmarkDecrypt.func1")] (ж<testing.B> bΔ1) => {
         benchmarkDecrypt(bΔ1, encryptTests[1]);
     });
-    b.Run(aes192ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(aes192ˢ, [GoFunc("BenchmarkDecrypt.func2")] (ж<testing.B> bΔ2) => {
         benchmarkDecrypt(bΔ2, encryptTests[2]);
     });
-    b.Run(aes256ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(aes256ˢ, [GoFunc("BenchmarkDecrypt.func3")] (ж<testing.B> bΔ3) => {
         benchmarkDecrypt(bΔ3, encryptTests[3]);
     });
 }
@@ -198,13 +198,13 @@ internal static void benchmarkDecrypt(ж<testing.B> Ꮡb, CryptTest tt) {
 }
 
 public static void BenchmarkCreateCipher(ж<testing.B> b) {
-    b.Run(aes128ˢ, (ж<testing.B> bΔ1) => {
+    b.Run(aes128ˢ, [GoFunc("BenchmarkCreateCipher.func1")] (ж<testing.B> bΔ1) => {
         benchmarkCreateCipher(bΔ1, encryptTests[1]);
     });
-    b.Run(aes192ˢ, (ж<testing.B> bΔ2) => {
+    b.Run(aes192ˢ, [GoFunc("BenchmarkCreateCipher.func2")] (ж<testing.B> bΔ2) => {
         benchmarkCreateCipher(bΔ2, encryptTests[2]);
     });
-    b.Run(aes256ˢ, (ж<testing.B> bΔ3) => {
+    b.Run(aes256ˢ, [GoFunc("BenchmarkCreateCipher.func3")] (ж<testing.B> bΔ3) => {
         benchmarkCreateCipher(bΔ3, encryptTests[3]);
     });
 }

@@ -38,20 +38,20 @@ public static void TestTestdata(ж<testing.T> t) {
         ["italicword"] = "",
         ["linkedword"] = "https://example.com/linkedword"
     };
-    p.LookupPackage = (@string importPath, bool ok) (@string name) => {
+    p.LookupPackage = [GoFunc("TestTestdata.func1")] (@string importPath, bool ok) (@string name) => {
         if (name == "comment"u8) {
             return (goDocCommentˢ, true);
         }
         return DefaultLookupPackage(name);
     };
-    p.LookupSym = (@string recv, @string name) => {
+    p.LookupSym = [GoFunc("TestTestdata.func2")] (@string recv, @string name) => {
         if (recv == "Parser"u8 && name == "Parse"u8 || recv == ""u8 && name == "Doc"u8 || recv == ""u8 && name == "NoURL"u8) {
             return true;
         }
         return false;
     };
 
-    slice<byte> stripDollars(slice<byte> b) {
+    [GoFunc("TestTestdata.func3")] slice<byte> stripDollars(slice<byte> b) {
         // Remove trailing $ on lines.
         // They make it easier to see lines with trailing spaces,
         // as well as turning them into lines without trailing spaces,
@@ -60,7 +60,7 @@ public static void TestTestdata(ж<testing.T> t) {
     }
     foreach (var (_, @file) in range(files)) {
         var stripDollarsʗ1 = stripDollars;
-        t.Run(filepath.Base(@file), (ж<testing.T> tΔ1) => {
+        t.Run(filepath.Base(@file), [GoFunc("TestTestdata.func4")] (ж<testing.T> tΔ1) => {
             ref var pr = ref heap(new global::go.go.doc.comment_package.Printer(), out var Ꮡpr);
             var (a, err) = txtar.ParseFile(@file);
             if (err != nil) {
@@ -109,7 +109,8 @@ public static void TestTestdata(ж<testing.T> t) {
                     break;
                 }}
                 if (((sstring)@out) != ((sstring)want)) {
-                    tΔ1.Errorf("%s: %s", @file, diff.Diff(f.Name, want, haveˢ, @out));
+                    var evalᴛ1 = diff.Diff(f.Name, want, haveˢ, @out);
+                    tΔ1.Errorf("%s: %s", @file, evalᴛ1);
                 }
             }
         });

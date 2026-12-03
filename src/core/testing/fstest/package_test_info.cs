@@ -7,10 +7,14 @@
 global using static global::go.testing.fstest_package;
 
 // <ImportedTypeAliases>
+using fs = go.io.fs_package;
 // </ImportedTypeAliases>
 
 using go;
 using static global::go.testing.fstest_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("696e746572666163657b556e777261702829205b5d6572726f723b206572726f727d", "TestTestFSWrappedErrors_wrapper")]
@@ -44,11 +48,14 @@ using static global::go.testing.fstest_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("testing/fstest/mapfs_test.go", "mapfs_test.cs", "ABkcgriCuIK4gpKCgpSClOqCggAJCIKmgoKCggAPCIKC3IKmgoKUgoCCpIKClICSpICCtoKClICSpICCtoKClICSpICCtoKClICSpICC", "30-37:1")]
-[assembly: GoPositionMap("testing/fstest/testfs_test.go", "testfs_test.cs", "ABskgpSClICCtoCCpICCtoCCAAgIgqaC/IKCgpQACgqC3IYADAaCyoIACQ6CgpQADwaCgoKUlIKaioKUpoI=", "68-70:1")]
+[assembly: GoPositionMap("testing/fstest/mapfs_test.go", "mapfs_test.cs", "ABkcgriCuIK4gpKCgpSSlOqCggAJCIKmgoKCggAPCIKC3IKmgoKUgoCCpIKClICSpICCtoKClICSpICCtoKClICSpICCtoKClICSpICC", "30-37:1")]
+[assembly: GoPositionMap("testing/fstest/testfs_test.go", "testfs_test.cs", "ABokgpSClICCtoCCpICCtoCCAAgIgqaC3IKCgpTqgtyGAAoGgsqC/oKClAANBoKCgpSUgpqKgpSmgg==", "68-70:1")]
 // </GoSourcePositionMaps>
 
 namespace go.testing;
+
+using static global::go.testing.fstest_internal_test_package;
+using fs = go.io.fs_package;
 
 [GoPackage("fstest")]
 public static partial class fstest_internal_test_package
@@ -96,7 +103,23 @@ public static partial class fstest_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(fstest_internal_test_package.failPermFS)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class fstest_internal_testᴛfailPermFS;
-[GoMethodHost(typeof(fstest_internal_test_package.shuffledFS)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class fstest_internal_testᴛshuffledFS;
-[GoMethodHost(typeof(fstest_internal_test_package.shuffledFile)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class fstest_internal_testᴛshuffledFile;
+[GoMethodHost(typeof(fstest_internal_test_package.failPermFS)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fstest_internal_testᴛfailPermFS;
+[GoMethodHost(typeof(fstest_internal_test_package.shuffledFS)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fstest_internal_testᴛshuffledFS;
+[GoMethodHost(typeof(fstest_internal_test_package.shuffledFile)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class fstest_internal_testᴛshuffledFile;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class fstest_internal_testᴛfailPermFS {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (fs.File, error) Open(this failPermFS f, @string name) => fstest_internal_test_package.Open⁔(f, name);
+}
+partial class fstest_internal_testᴛshuffledFS {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (fs.File, error) Open(this shuffledFS fsys, @string name) => fstest_internal_test_package.Open⁔(fsys, name);
+}
+partial class fstest_internal_testᴛshuffledFile {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (slice<fs.DirEntry>, error) ReadDir(this ref shuffledFile f, nint n) => fstest_internal_test_package.ReadDir⁔(ref f, n);
+}
+// </MethodForwarders>

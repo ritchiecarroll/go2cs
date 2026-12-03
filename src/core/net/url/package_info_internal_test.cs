@@ -10,6 +10,9 @@
 using go;
 using static go.net.url_package;
 using static go.net.url_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoDynamicTypeLift("7374727563747b6261736520737472696e673b2072656620737472696e673b20657870656374656420737472696e677d", "resolvePathTestsᴛ1")]
@@ -37,10 +40,13 @@ using static go.net.url_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("net/url/url_test.go", "url_test.cs", "AB02APAE5AmykoKCgqa4ooKCgoKCgpSClIKCgpSCgsqCgoKCgpSCAAsOADl6goKCgoKCuIKClIL4ACJMgoKCgoKUgoKUgoK4ooIAEAqCADNwspKSAAsYAEeIAYKCgoKmgoKCgoKClIKCgpSCuIKCygAeOIKCgoK4goLKACVMgoKCgriCggAOIAAWLoKCgsqCspKCggAIDAAOIoKCgoIADgqCgoKmgoKCgoKmgoKCgoL6AIgBjgKCgoKClJSCgoKCgoCCtoKmgoKCgIKClLaCgqaCgoKCgpQAEgqCgoKClICStoCSpICSpICSpICCpICCpICCpICCpIKAkgAKFABaqgGCspKCgoKClJSClIKCgoKUgoKUgoIAERCCABIsgoKCgoKUgoKUgoKClIKUkgAJFAB06gGCgoKCAAgKhJKCgoIACAiCADBogoKCgpSUgsySgoKUkgAJFAA3cIKCggAOEoIADQyCAA4OAAgEACZWkoKCgoKUgoKUggAKCoIAGj6CgpKClILKgoLUgoKClIKCAAkUgoKClIK4goKClIKCgqaCgoKUgviigoK4lIKmgIK2gIK2gILE5IKCkviCyoKCgoLKgIIACQoAHkaCspKCgoKUgoLegrKSgoKClIKC3oKykoKCgpSCgt6CspKCgoKUgoIAEQ6CAHf4AaKCgpSCgqaCgoKUlJSUgoIADAqClAAFELKSgoI=", "904-908:1;1158-1163:1;1194-1198:1;1199-1206:2;1207-1214:3;1353-1359:1;1530-1558:1;2077-2081:1;2167-2178:1;2184-2195:1;2201-2212:1;2218-2229:1;2398-2403:1", "", "30=User/1/3/48,User/2/3/59,User/3/3/180,UserPassword/1/7/203,UserPassword/2/7/213,UserPassword/3/7/223,UserPassword/4/7/232,UserPassword/5/7/315,UserPassword/6/7/607,UserPassword/7/7/617;872=UserPassword/1/2/11,User/1/1/21,UserPassword/2/2/31;2311=Repeat/1/3/29,Repeat/2/3/30,Repeat/3/3/31", "", "2234:21,2235:13")]
+[assembly: GoPositionMap("net/url/url_test.go", "url_test.cs", "ABw2APAE5AmygoKCgqa4ooKCgoKCgpSClIKCgpSCgsqCgoKCgpSCAAsOADl6goKCgoKCuIKClIL4ACJMgoKCgoKUgoKUgoK4ooIAEAqCADNwspKSAAsYAEeIAYKCgoKmgoKCgoKClIKCgpSCuIKCygAeOIKCgoK4goLKACVMgoKCgriCggAOIAAWLoKCgsqCspKCggAIDAAOIoKCgoIADgqCgoKmgoKCgoKmgoKCgoL6AIgBjgKCgoKClJSCgoKCgoCCtoKmgoKCgIKClLaCgqaCgoKCgpQAEgqCgoKClICStoCSpICSpICSpICCpICCpICCpICCpIKAkgAKFABaqgGCspKCgoKClJSClIKCgoKUgoKUgoIAERCCABIsgoKCgoKUgoKUgoKClIKUkgAJFAB06gGCgoKCAAgKhJKCgoIACAiCADBogoKCgpSUgsySgoKUkgAJFAA3cIKCggAMEoIACQyCAAoO5AAmVpKCgoKClIKClIIACgqCABo+goKSgpSCyoKC1IKCgpSCggAJFIKCgpSCuIKCgpSCgoKmgoKClIL4goKCuJSCpoCCtoCCtoCCpNSCgpL4gsqCgoKCyoCCAAkKAB5GgrKSgoKClIKC3oKykoKCgpSCgt6CspKCgoKUgoLegrKSgoKClIKCABEOggB3+AGigoKUgoKmgoKClJSUlIKCAAwKgpQABRCykoKC", "904-908:1;1158-1163:1;1194-1198:1;1199-1206:2;1207-1214:3;1353-1359:1;1530-1558:1;2077-2081:1;2167-2178:1;2184-2195:1;2201-2212:1;2218-2229:1;2398-2403:1", "", "29=User/1/3/48,User/2/3/59,User/3/3/180,UserPassword/1/7/203,UserPassword/2/7/213,UserPassword/3/7/223,UserPassword/4/7/232,UserPassword/5/7/315,UserPassword/6/7/607,UserPassword/7/7/617;870=UserPassword/1/2/11,User/1/1/21,UserPassword/2/2/31;2292=Repeat/1/3/29,Repeat/2/3/30,Repeat/3/3/31", "", "2218:47,2219:9")]
 // </GoSourcePositionMaps>
 
 namespace go.net;
+
+using static go.net.url_package;
+using static go.net.url_internal_test_package;
 
 [GoPackage("url")]
 public static partial class url_internal_test_package
@@ -63,7 +69,7 @@ public static partial class url_internal_test_package
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
     [GoInit] internal static void initᴛᴛimportꓸencodingꓸgob() => builtin.initPackage(typeof(go.encoding.gob_package));
-    [GoInit] internal static void initᴛᴛimportꓸencodingꓸjson() => builtin.initPackage(typeof(encoding.json_package));
+    [GoInit] internal static void initᴛᴛimportꓸencodingꓸjson() => builtin.initPackage(typeof(global::go.encoding.json_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸlog() => builtin.initPackage(typeof(log_package));
@@ -83,7 +89,25 @@ public static partial class url_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(url_internal_test_package.temporaryError)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class url_internal_testᴛtemporaryError;
-[GoMethodHost(typeof(url_internal_test_package.timeoutError)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class url_internal_testᴛtimeoutError;
-[GoMethodHost(typeof(url_internal_test_package.timeoutTemporaryError)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class url_internal_testᴛtimeoutTemporaryError;
+[GoMethodHost(typeof(url_internal_test_package.temporaryError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class url_internal_testᴛtemporaryError;
+[GoMethodHost(typeof(url_internal_test_package.timeoutError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class url_internal_testᴛtimeoutError;
+[GoMethodHost(typeof(url_internal_test_package.timeoutTemporaryError)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class url_internal_testᴛtimeoutTemporaryError;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class url_internal_testᴛtemporaryError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this ref temporaryError e) => url_internal_test_package.Error⁔(ref e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Temporary(this ref temporaryError e) => url_internal_test_package.Temporary⁔(ref e);
+}
+partial class url_internal_testᴛtimeoutError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this ref timeoutError e) => url_internal_test_package.Error⁔(ref e);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool Timeout(this ref timeoutError e) => url_internal_test_package.Timeout⁔(ref e);
+}
+partial class url_internal_testᴛtimeoutTemporaryError {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static @string Error(this ref timeoutTemporaryError e) => url_internal_test_package.Error⁔(ref e);
+}
+// </MethodForwarders>

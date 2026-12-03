@@ -36,54 +36,49 @@ public static void TestMain(ж<testing.M> m) {
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static readonly object todo48504FixAndReEnableˢ = (@string)"TODO(48504): fix and re-enable"u8;
 
-public static void BenchmarkWorkerFuzzOverhead(ж<testing.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+public static void BenchmarkWorkerFuzzOverhead(ж<testing.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        if (race.Enabled) {
-            Ꮡb.Skip(todo48504FixAndReEnableˢ);
-        }
-        @string origEnv = os.Getenv(godebugˢ);
-        defer(() => {
-            os.Setenv(godebugˢ, origEnv);
-        }, ref ᒐ);
-        os.Setenv(godebugˢ, fmt.Sprintf("%s,fuzzseed=123"u8, origEnv));
-
-        var ws = Ꮡ(new workerServer(
-            fuzzFn: (CorpusEntry _) => (time.Second, default),
-            workerComm: new workerComm(memMu: new channel<ж<global::go.@internal.fuzz_package.sharedMem>>(1))
-        ));
-
-        var (mem, err) = sharedMemTempFile(workerSharedMemSize);
-        if (err != nil) {
-            Ꮡb.Fatalf("failed to create temporary shared memory file: %s", err);
-        }
-        var memʗ1 = mem;
-        defer(() => {
-            var errΔ1 = memʗ1.Close(); if (errΔ1 != nil) {
-                Ꮡb.Error(errΔ1);
-            }
-        }, ref ᒐ);
-
-        var initialVal = slice<any>([new slice<byte>(32)]);
-        var encodedVals = marshalCorpusFile(initialVal.ꓸꓸꓸ);
-        mem.setValue(encodedVals);
-
-        ws.memMu.ᐸꟷ(mem);
-
-        b.ResetTimer();
-        for (nint i = 0; i < b.N; i++) {
-            ws.m = newMutator();
-            mem.setValue(encodedVals);
-            mem.header().count = 0;
-
-            ws.fuzz(context.Background(), new fuzzArgs(Limit: 1));
-        }
+    if (race.Enabled) {
+        Ꮡb.Skip(todo48504FixAndReEnableˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    @string origEnv = os.Getenv(godebugˢ);
+    defer([GoFunc("BenchmarkWorkerFuzzOverhead.func1")] () => {
+        os.Setenv(godebugˢ, origEnv);
+    }, ref ᒐ);
+    os.Setenv(godebugˢ, fmt.Sprintf("%s,fuzzseed=123"u8, origEnv));
+
+    var ws = Ꮡ(new workerServer(
+        fuzzFn: [GoFunc("BenchmarkWorkerFuzzOverhead.func2")] (CorpusEntry _) => (time.Second, default),
+        workerComm: new workerComm(memMu: new channel<ж<global::go.@internal.fuzz_package.sharedMem>>(1))
+    ));
+
+    var (mem, err) = sharedMemTempFile(workerSharedMemSize);
+    if (err != nil) {
+        Ꮡb.Fatalf("failed to create temporary shared memory file: %s", err);
+    }
+    var memʗ1 = mem;
+    defer([GoFunc("BenchmarkWorkerFuzzOverhead.func3")] () => {
+        var errΔ1 = memʗ1.Close(); if (errΔ1 != nil) {
+            Ꮡb.Error(errΔ1);
+        }
+    }, ref ᒐ);
+
+    var initialVal = slice<any>([new slice<byte>(32)]);
+    var encodedVals = marshalCorpusFile(initialVal.ꓸꓸꓸ);
+    mem.setValue(encodedVals);
+
+    ws.memMu.ᐸꟷ(mem);
+
+    b.ResetTimer();
+    for (nint i = 0; i < b.N; i++) {
+        ws.m = newMutator();
+        mem.setValue(encodedVals);
+        mem.header().count = 0;
+
+        ws.fuzz(context.Background(), new fuzzArgs(Limit: 1));
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // BenchmarkWorkerPing acts as the coordinator and measures the time it takes
 // a worker to respond to N pings. This is a rough measure of our RPC latency.
@@ -96,7 +91,8 @@ public static void BenchmarkWorkerPing(ж<testing.B> Ꮡb) {
     b.SetParallelism(1);
     var w = newWorkerForTest(new fuzz_internal_test_package.testing_BжTB(Ꮡb));
     for (nint i = 0; i < b.N; i++) {
-        var err = w.client.ping(context.Background()); if (err != nil) {
+        var evalᴛ1 = context.Background();
+        var err = w.client.ping(evalᴛ1); if (err != nil) {
             Ꮡb.Fatal(err);
         }
     }
@@ -158,16 +154,17 @@ internal static ж<global::go.@internal.fuzz_package.worker> newWorkerForTest(te
         tb.Fatal(err);
     }
     var wʗ1 = w;
-    tb.Cleanup(() => {
+    tb.Cleanup([GoFunc("newWorkerForTest.func1")] () => {
         var errΔ1 = wʗ1.cleanup(); if (errΔ1 != nil) {
             tb.Error(errΔ1);
         }
     });
-    var errΔ2 = w.startAndPing(context.Background()); if (errΔ2 != nil) {
+    var evalᴛ1 = context.Background();
+    var errΔ2 = w.startAndPing(evalᴛ1); if (errΔ2 != nil) {
         tb.Fatal(errΔ2);
     }
     var wʗ2 = w;
-    tb.Cleanup(() => {
+    tb.Cleanup([GoFunc("newWorkerForTest.func2")] () => {
         var errΔ3 = wʗ2.stop(); if (errΔ3 != nil) {
             tb.Error(errΔ3);
         }
@@ -175,77 +172,68 @@ internal static ж<global::go.@internal.fuzz_package.worker> newWorkerForTest(te
     return w;
 }
 
-internal static void runBenchmarkWorker() {
-    GoFrame ᒐ = default;
-    try {
-        var (ctx, cancel) = signal.NotifyContext(context.Background(), os.Interrupt);
-        var cancelʗ1 = cancel;
-        defer(() => cancelʗ1(), ref ᒐ);
-        var fn = error (CorpusEntry _) => default;
-        var err = RunFuzzWorker(ctx, fn); if (err != nil && !AreEqual(err, ctx.Err())) {
-            throw panic(err);
-        }
+internal static void runBenchmarkWorker() { GoFrame ᒐ = default; try {
+    var (ctx, cancel) = signal.NotifyContext(context.Background(), os.Interrupt);
+    var cancelʗ1 = cancel;
+    defer(() => cancelʗ1(), ref ᒐ);
+    var fn = [GoFunc("runBenchmarkWorker.func1")] error (CorpusEntry _) => default;
+    var err = RunFuzzWorker(ctx, fn); if (err != nil && !AreEqual(err, ctx.Err())) {
+        throw panic(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string initialFailureForDeflakeˢ => ref initialFailureForDeflakeˢᵇ;
 private static readonly @string initialFailureForDeflakeˢᵇ = "initial failure for deflake"u8;
 
-public static void BenchmarkWorkerMinimize(ж<testing.B> b) {
-    GoFrame ᒐ = default;
-    try {
-        if (race.Enabled) {
-            b.Skip(todo48504FixAndReEnableˢ);
-        }
-
-        var ws = Ꮡ(new workerServer(
-            workerComm: new workerComm(memMu: new channel<ж<global::go.@internal.fuzz_package.sharedMem>>(1))
-        ));
-
-        ref var mem = ref heap<ж<global::go.@internal.fuzz_package.sharedMem>>(out var Ꮡmem);
-        (mem, var err) = sharedMemTempFile(workerSharedMemSize);
-        if (err != nil) {
-            b.Fatalf("failed to create temporary shared memory file: %s", err);
-        }
-        defer(() => {
-            var errΔ1 = Ꮡmem.ValueSlot.Close(); if (errΔ1 != nil) {
-                b.Error(errΔ1);
-            }
-        }, ref ᒐ);
-        ws.memMu.ᐸꟷ(mem);
-
-        var bytes = new slice<byte>(1024);
-        var ctx = context.Background();
-        for (nint szᴛ1 = 1; szᴛ1 <= len(bytes); szᴛ1 <<= 1) {
-            var sz = szᴛ1;
-            var input = slice<any>([bytes.slice(0, sz)]);
-            var encodedVals = marshalCorpusFile(input.ꓸꓸꓸ);
-            mem = ᐸꟷ(ws.memMu);
-            mem.setValue(encodedVals);
-            ws.memMu.ᐸꟷ(mem);
-            var ctxʗ1 = ctx;
-            var wsʗ1 = ws;
-            b.Run(strconv.Itoa(sz), (ж<testing.B> bΔ1) => {
-                nint i = 0;
-                wsʗ1.fuzzFn = (CorpusEntry _) => {
-                    if (i == 0) {
-                        i++;
-                        return (time.Second, errors.New(initialFailureForDeflakeˢ));
-                    }
-                    return (time.Second, default);
-                };
-                for (nint iΔ1 = 0; iΔ1 < (~bΔ1).N; iΔ1++) {
-                    bΔ1.SetBytes((int64)sz);
-                    wsʗ1.minimize(ctxʗ1, new minimizeArgs());
-                }
-            });
-        }
+public static void BenchmarkWorkerMinimize(ж<testing.B> b) { GoFrame ᒐ = default; try {
+    if (race.Enabled) {
+        b.Skip(todo48504FixAndReEnableˢ);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var ws = Ꮡ(new workerServer(
+        workerComm: new workerComm(memMu: new channel<ж<global::go.@internal.fuzz_package.sharedMem>>(1))
+    ));
+
+    ref var mem = ref heap<ж<global::go.@internal.fuzz_package.sharedMem>>(out var Ꮡmem);
+    (mem, var err) = sharedMemTempFile(workerSharedMemSize);
+    if (err != nil) {
+        b.Fatalf("failed to create temporary shared memory file: %s", err);
+    }
+    defer([GoFunc("BenchmarkWorkerMinimize.func1")] () => {
+        var errΔ1 = Ꮡmem.ValueSlot.Close(); if (errΔ1 != nil) {
+            b.Error(errΔ1);
+        }
+    }, ref ᒐ);
+    ws.memMu.ᐸꟷ(mem);
+
+    var bytes = new slice<byte>(1024);
+    var ctx = context.Background();
+    for (nint szᴛ1 = 1; szᴛ1 <= len(bytes); szᴛ1 <<= 1) {
+        var sz = szᴛ1;
+        var input = slice<any>([bytes.slice(0, sz)]);
+        var encodedVals = marshalCorpusFile(input.ꓸꓸꓸ);
+        mem = ᐸꟷ(ws.memMu);
+        mem.setValue(encodedVals);
+        ws.memMu.ᐸꟷ(mem);
+        var evalᴛ1 = strconv.Itoa(sz);
+        var ctxʗ1 = ctx;
+        var wsʗ1 = ws;
+        b.Run(evalᴛ1, [GoFunc("BenchmarkWorkerMinimize.func2")] (ж<testing.B> bΔ1) => {
+            nint i = 0;
+            wsʗ1.fuzzFn = [GoFunc("BenchmarkWorkerMinimize.func2.1")] (CorpusEntry _) => {
+                if (i == 0) {
+                    i++;
+                    return (time.Second, errors.New(initialFailureForDeflakeˢ));
+                }
+                return (time.Second, default);
+            };
+            for (nint iΔ1 = 0; iΔ1 < (~bΔ1).N; iΔ1++) {
+                bΔ1.SetBytes((int64)sz);
+                wsʗ1.minimize(ctxʗ1, new minimizeArgs());
+            }
+        });
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end fuzz_internal_test_package

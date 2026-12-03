@@ -74,7 +74,7 @@ public static void TestPredefinedTables(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.name, (ж<testing.T> tΔ1) => {
+        t.Run(test.name, [GoFunc("TestPredefinedTables.func1")] (ж<testing.T> tΔ1) => {
             ref var r = ref heap(new global::go.@internal.zstd_package.Reader(), out var Ꮡr);
             var table = new slice<global::go.@internal.zstd_package.fseEntry>(((nint)1).Lsh((int64)(testʗ1.tableBits)));
             {

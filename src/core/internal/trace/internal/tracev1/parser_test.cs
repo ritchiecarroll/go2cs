@@ -121,7 +121,7 @@ public static void TestBuckets(ж<testing.T> t) {
     }
 
     nint n = default;
-    Ꮡevs.All()((ж<global::go.@internal.trace.@internal.tracev1_package.Event> evΔ1) => {
+    Ꮡevs.All()([GoFunc("TestBuckets.func1")] (ж<global::go.@internal.trace.@internal.tracev1_package.Event> evΔ1) => {
         n++;
         return true;
     });

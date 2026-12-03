@@ -39,7 +39,7 @@ using static global::go.@internal.diff_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("internal/diff/diff_test.go", "diff_test.cs", "AA8cgoKCAAoGgoKCpoKCgoKUgpSCgoI=", "27-41:1", "", "48=Diff/1/1/1")]
+[assembly: GoPositionMap("internal/diff/diff_test.go", "diff_test.cs", "AA8cgoKCAAoGgoKCpoKCgoKUgpSigoI=", "27-41:1", "", "50=Diff/1/1/1")]
 // </GoSourcePositionMaps>
 
 namespace go.@internal;

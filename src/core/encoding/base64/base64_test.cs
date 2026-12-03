@@ -18,8 +18,7 @@ using MethodImplAttribute = global::System.Runtime.CompilerServices.MethodImplAt
 using MethodImplOptions = global::System.Runtime.CompilerServices.MethodImplOptions;
 using runtime;
 using static go.encoding.base64_package;
-using ꓸꓸꓸany = Span<any>;
-using static base64_internal_test_package;
+using ꓸꓸꓸany = variadic<any>;
 
 partial class base64_internal_test_package {
 
@@ -111,7 +110,7 @@ internal static testpair bigtest = new testpair(
 );
 
 internal static bool testEqual(ж<testing.T> t, @string msg, params ꓸꓸꓸany argsʗp) {
-    var args = argsʗp.sslice();
+    var args = argsʗp.slice();
 
     t.Helper();
     if (!AreEqual(args[len(args) - 2], args[len(args) - 1])) {
@@ -174,7 +173,8 @@ public static void TestEncoderBuffering(ж<testing.T> t) {
         }
         var err = encoder.Close();
         testEqual(t, closeGaveErrorVWantVˢ, err, (error)default);
-        testEqual(t, encodingDOfQQWantQˢ, bs, bigtest.decoded, bb.String(), bigtest.encoded);
+        var evalᴛ1 = bb.String();
+        testEqual(t, encodingDOfQQWantQˢ, bs, bigtest.decoded, evalᴛ1, bigtest.encoded);
     }
 }
 
@@ -235,7 +235,8 @@ private static readonly @string readFromQVWantVˢᵇ = "Read from %q = %v, want 
 
 public static void TestDecoder(ж<testing.T> t) {
     foreach (var (_, p) in range(pairs)) {
-        var decoder = NewDecoder(StdEncoding, new base64_test_package.strings_ReaderжReader(strings.NewReader(p.encoded)));
+        var evalᴛ1 = strings.NewReader(p.encoded);
+        var decoder = NewDecoder(StdEncoding, new base64_test_package.strings_ReaderжReader(evalᴛ1));
         var dbuf = new slice<byte>(StdEncoding.DecodedLen(len(p.encoded)));
         var (count, err) = decoder.Read(dbuf);
         if (err != nil && !AreEqual(err, io.EOF)) {
@@ -256,7 +257,8 @@ private static readonly @string decodingDOfQQWantQˢᵇ = "Decoding/%d of %q = %
 
 public static void TestDecoderBuffering(ж<testing.T> t) {
     for (nint bs = 1; bs <= 12; bs++) {
-        var decoder = NewDecoder(StdEncoding, new base64_test_package.strings_ReaderжReader(strings.NewReader(bigtest.encoded)));
+        var evalᴛ1 = strings.NewReader(bigtest.encoded);
+        var decoder = NewDecoder(StdEncoding, new base64_test_package.strings_ReaderжReader(evalᴛ1));
         var buf = new slice<byte>(len(bigtest.decoded) + 12);
         nint total = default;
         nint n = default;
@@ -332,24 +334,20 @@ public static void TestDecodeCorrupt(ж<testing.T> t) {
     }
 }
 
-public static void TestDecodeBounds(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        array<byte> buf = new(32);
-        @string s = StdEncoding.EncodeToString(buf[..]);
-        defer([MethodImpl(MethodImplOptions.NoInlining)] () => {
-            var errΔ1 = recover(); if (errΔ1 != nil) {
-                t.Fatalf("Decode panicked unexpectedly: %v\n%s", errΔ1, debug.Stack());
-            }
-        }, ref ᒐ);
-        var (n, err) = StdEncoding.Decode(buf[..], slice<byte>(s));
-        if (n != len(buf) || err != nil) {
-            t.Fatalf("StdEncoding.Decode = %d, %v, want %d, nil", n, err, len(buf));
+public static void TestDecodeBounds(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    array<byte> buf = new(32);
+    @string s = StdEncoding.EncodeToString(buf[..]);
+    defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestDecodeBounds.func1")] () => {
+        var errΔ1 = recover(); if (errΔ1 != nil) {
+            var evalᴛ1 = debug.Stack();
+            t.Fatalf("Decode panicked unexpectedly: %v\n%s", errΔ1, evalᴛ1);
         }
+    }, ref ᒐ);
+    var (n, err) = StdEncoding.Decode(buf[..], slice<byte>(s));
+    if (n != len(buf) || err != nil) {
+        t.Fatalf("StdEncoding.Decode = %d, %v, want %d, nil", n, err, len(buf));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal partial struct TestEncodedLen_test /*dyn*/ {
     internal ж<global::go.encoding.base64_package.Encoding> enc;
@@ -511,9 +509,7 @@ internal partial struct faultInjectReader {
     internal /*<-*/channel<nextRead> nextc = /*<-*/channel<nextRead>.RecvOnly;
 }
 
-} partial class base64_internal_testᴛfaultInjectReader {
-
-internal static (nint, error) Read(this ref faultInjectReader r, slice<byte> p) {
+internal static (nint, error) Read⁔(/*this*/ ref faultInjectReader r, slice<byte> p) {
     var nr = ᐸꟷ(r.nextc);
     if (len(p) > nr.n) {
         p = p.slice(0, nr.n);
@@ -522,8 +518,6 @@ internal static (nint, error) Read(this ref faultInjectReader r, slice<byte> p) 
     r.source = r.source.slice(n);
     return (n, nr.err);
 }
-
-} partial class base64_internal_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string myErrorˢ => ref myErrorˢᵇ;
@@ -543,7 +537,7 @@ public static partial void TestDecoderIssue3577(ж<testing.T> t) {
     var errc = new channel<error>(1);
     var dʗ1 = d;
     var errcʗ1 = errc;
-    goǃ(() => {
+    goǃ([GoFunc("TestDecoderIssue3577.func1")] () => {
         var (_, err) = io.ReadAll(dʗ1);
         errcʗ1.ᐸꟷ(err);
     });
@@ -588,13 +582,15 @@ public static void TestDecoderIssue4779(ж<testing.T> t) {
     @string encoded = cpEat8aaaefˢ;
     @string encodedShort = strings.ReplaceAll(encoded, "\n", ""u8);
 
-    var dec = NewDecoder(StdEncoding, new base64_test_package.strings_ReaderжReader(strings.NewReader(encoded)));
+    var evalᴛ1 = strings.NewReader(encoded);
+    var dec = NewDecoder(StdEncoding, new base64_test_package.strings_ReaderжReader(evalᴛ1));
     var (res1, err) = io.ReadAll(dec);
     if (err != nil) {
         t.Errorf("ReadAll failed: %v", err);
     }
 
-    dec = NewDecoder(StdEncoding, new base64_test_package.strings_ReaderжReader(strings.NewReader(encodedShort)));
+    var evalᴛ2 = strings.NewReader(encodedShort);
+    dec = NewDecoder(StdEncoding, new base64_test_package.strings_ReaderжReader(evalᴛ2));
     slice<byte> res2 = default;
     (res2, err) = io.ReadAll(dec);
     if (err != nil) {
@@ -655,7 +651,7 @@ public static void BenchmarkEncodeToString(ж<testing.B> Ꮡb) {
 
 public static void BenchmarkDecodeString(ж<testing.B> b) {
     var sizes = slice<nint>([2, 4, 8, 64, 8192]);
-    void benchFunc(ж<testing.B> bΔ1, nint benchSize) {
+    [GoFunc("BenchmarkDecodeString.func1")] void benchFunc(ж<testing.B> bΔ1, nint benchSize) {
         @string data = StdEncoding.EncodeToString(new slice<byte>(benchSize));
         bΔ1.SetBytes((int64)len(data));
         bΔ1.ResetTimer();
@@ -665,7 +661,7 @@ public static void BenchmarkDecodeString(ж<testing.B> b) {
     }
     foreach (var (_, size) in range(sizes)) {
         var benchFuncʗ1 = benchFunc;
-        b.Run(fmt.Sprintf("%d"u8, size), (ж<testing.B> bΔ2) => {
+        b.Run(fmt.Sprintf("%d"u8, size), [GoFunc("BenchmarkDecodeString.func2")] (ж<testing.B> bΔ2) => {
             benchFuncʗ1(bΔ2, size);
         });
     }
@@ -698,14 +694,18 @@ public static void TestDecoderRaw(ж<testing.T> t) {
     }
 
     // Through reader. Used to fail.
-    var r = NewDecoder(RawURLEncoding, new base64_test_package.bytes_ReaderжReader(bytes.NewReader(slice<byte>(source))));
+    var evalᴛ1 = slice<byte>(source);
+    var evalᴛ2 = bytes.NewReader(evalᴛ1);
+    var r = NewDecoder(RawURLEncoding, new base64_test_package.bytes_ReaderжReader(evalᴛ2));
     (var dec2, err) = io.ReadAll(io.LimitReader(r, 100));
     if (err != nil || !bytes.Equal(dec2, want)) {
         t.Errorf("reading NewDecoder(RawURLEncoding, %q) = %x, %v, want %x, nil", source, dec2, err, want);
     }
 
     // Should work with padding.
-    r = NewDecoder(URLEncoding, new base64_test_package.bytes_ReaderжReader(bytes.NewReader(slice<byte>(source + "=="))));
+    var evalᴛ3 = slice<byte>(source + "==");
+    var evalᴛ4 = bytes.NewReader(evalᴛ3);
+    r = NewDecoder(URLEncoding, new base64_test_package.bytes_ReaderжReader(evalᴛ4));
     (var dec3, err) = io.ReadAll(r);
     if (err != nil || !bytes.Equal(dec3, want)) {
         t.Errorf("reading NewDecoder(URLEncoding, %q) = %x, %v, want %x, nil", source + "==", dec3, err, want);

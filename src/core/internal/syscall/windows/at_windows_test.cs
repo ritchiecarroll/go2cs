@@ -68,19 +68,19 @@ internal partial struct TestDeleteAt_testCases /*dyn*/ {
 }
 
 public static void TestDeleteAt(ж<testing.T> t) {
-    var testCases = slice<TestDeleteAt_testCases>([
-        new("DeleteAt removes normal file", (ж<testing.T> tΔ1, @string name) => {
+    var testCases = new TestDeleteAt_testCases[]{
+        new("DeleteAt removes normal file", [GoFunc("TestDeleteAt.func1")] (ж<testing.T> tΔ1, @string name) => {
         }),
         new("DeleteAt removes file with no read permission", makeFileNotReadable),
         new("DeleteAt removes readonly file", makeFileReadonly)
-    ]);
+    }.slice();
 
     foreach (var (_, vᴛ1) in range(testCases)) {
         ref var tc = ref heap(new TestDeleteAt_testCases(), out var Ꮡtc);
         tc = vᴛ1;
 
         var tcʗ1 = tc;
-        t.Run(tc.name, (ж<testing.T> tΔ2) => {
+        t.Run(tc.name, [GoFunc("TestDeleteAt.func2")] (ж<testing.T> tΔ2) => {
             tΔ2.Parallel();
 
             @string dir = tΔ2.TempDir();
@@ -129,62 +129,57 @@ private static readonly @string s131ˢᵇ = "S-1-3-1"u8;
 private static ref readonly @string s110ˢ => ref s110ˢᵇ;
 private static readonly @string s110ˢᵇ = "S-1-1-0"u8;
 
-internal static void makeFileNotReadable(ж<testing.T> t, @string name) {
-    GoFrame ᒐ = default;
-    try {
-        var (creatorOwnerSID, err) = syscall.StringToSid(s130ˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var creatorGroupSID, err) = syscall.StringToSid(s131ˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        (var everyoneSID, err) = syscall.StringToSid(s110ˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-
-        Δwindows.EXPLICIT_ACCESS entryForSid(ж<syscall.SID> sid) => new Δwindows.EXPLICIT_ACCESS(
-                AccessPermissions: 0,
-                AccessMode: Δwindows.GRANT_ACCESS,
-                Inheritance: Δwindows.SUB_CONTAINERS_AND_OBJECTS_INHERIT,
-                Trustee: new Δwindows.TRUSTEE(
-                    TrusteeForm: Δwindows.TRUSTEE_IS_SID,
-                    Name: (uintptr)sid
-                )
-            );
-
-        var entries = slice<Δwindows.EXPLICIT_ACCESS>([
-            entryForSid(creatorOwnerSID),
-            entryForSid(creatorGroupSID),
-            entryForSid(everyoneSID)
-        ]);
-
-        ж<Δwindows.ACL> oldAcl = default;
-        ref var newAcl = ref heap<ж<Δwindows.ACL>>(out var ᏑnewAcl);
-        var errΔ1 = Δwindows.SetEntriesInAcl(
-            (uint32)len(entries),
-            Ꮡ(entries, 0),
-            oldAcl,
-            ᏑnewAcl); if (errΔ1 != nil) {
-            t.Fatal(errΔ1);
-        }
-
-        defer(syscall.LocalFree, (syscall.Handle)(uintptr)newAcl, ref ᒐ);
-        var errΔ2 = Δwindows.SetNamedSecurityInfo(
-            name,
-            Δwindows.SE_FILE_OBJECT,
-            (uint32)((uint32)Δwindows.DACL_SECURITY_INFORMATION | (uint32)Δwindows.PROTECTED_DACL_SECURITY_INFORMATION),
-            nil,
-            nil,
-            newAcl,
-            nil); if (errΔ2 != nil) {
-            t.Fatal(errΔ2);
-        }
+internal static void makeFileNotReadable(ж<testing.T> t, @string name) { GoFrame ᒐ = default; try {
+    var (creatorOwnerSID, err) = syscall.StringToSid(s130ˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    (var creatorGroupSID, err) = syscall.StringToSid(s131ˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    (var everyoneSID, err) = syscall.StringToSid(s110ˢ);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+
+    [GoFunc("makeFileNotReadable.func1")] Δwindows.EXPLICIT_ACCESS entryForSid(ж<syscall.SID> sid) => new Δwindows.EXPLICIT_ACCESS(
+            AccessPermissions: 0,
+            AccessMode: Δwindows.GRANT_ACCESS,
+            Inheritance: Δwindows.SUB_CONTAINERS_AND_OBJECTS_INHERIT,
+            Trustee: new Δwindows.TRUSTEE(
+                TrusteeForm: Δwindows.TRUSTEE_IS_SID,
+                Name: (uintptr)sid
+            )
+        );
+
+    var entries = slice<Δwindows.EXPLICIT_ACCESS>([
+        entryForSid(creatorOwnerSID),
+        entryForSid(creatorGroupSID),
+        entryForSid(everyoneSID)
+    ]);
+
+    ж<Δwindows.ACL> oldAcl = default;
+    ref var newAcl = ref heap<ж<Δwindows.ACL>>(out var ᏑnewAcl);
+    var errΔ1 = Δwindows.SetEntriesInAcl(
+        (uint32)len(entries),
+        Ꮡ(entries, 0),
+        oldAcl,
+        ᏑnewAcl); if (errΔ1 != nil) {
+        t.Fatal(errΔ1);
+    }
+
+    defer(syscall.LocalFree, (syscall.Handle)(uintptr)newAcl, ref ᒐ);
+    var errΔ2 = Δwindows.SetNamedSecurityInfo(
+        name,
+        Δwindows.SE_FILE_OBJECT,
+        (uint32)((uint32)Δwindows.DACL_SECURITY_INFORMATION | (uint32)Δwindows.PROTECTED_DACL_SECURITY_INFORMATION),
+        nil,
+        nil,
+        newAcl,
+        nil); if (errΔ2 != nil) {
+        t.Fatal(errΔ2);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end windows_test_package

@@ -40,12 +40,13 @@ public static void TestMapFSChmodDot(ж<testing.T> t) {
     });
     var buf = @new<strings.Builder>();
     var bufʗ1 = buf;
-    fs.WalkDir(new fstest_internal_test_package.fstest_MapFSᴠFS(m), ".", error (@string path, fs.DirEntry d, error err) => {
+    fs.WalkDir(new fstest_internal_test_package.fstest_MapFSᴠFS(m), ".", [GoFunc("TestMapFSChmodDot.func1")] error (@string path, fs.DirEntry d, error err) => {
         (var fi, err) = d.Info();
         if (err != nil) {
             return err;
         }
-        fmt.Fprintf(new fstest_internal_test_package.strings_BuilderжWriter(bufʗ1), "%s: %v\n"u8, path, fi.Mode());
+        var evalᴛ1 = fi.Mode();
+        fmt.Fprintf(new fstest_internal_test_package.strings_BuilderжWriter(bufʗ1), "%s: %v\n"u8, path, evalᴛ1);
         return default;
     });
     @string want = """

@@ -10,6 +10,9 @@
 using go;
 using static go.encoding.base64_package;
 using static go.encoding.base64_internal_test_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 // </ExportedTypeAliases>
@@ -29,10 +32,13 @@ using static go.encoding.base64_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("encoding/base64/base64_test.go", "base64_test.cs", "AB0yABk2kqiSgoKokqiS/JSCAAgQAAwayqKCgoKUAAgGgoKCgoKCyoKCgoKCggANCIKCgoKCgoKClIKClIKCABUIgoKCgoKCgoKUgoKUgoKUgoKCggAODIKCgoKCgpSCgoKU+IKCgoKCgoKCgpSClAAOCIIAGTqCgoKCgpSUlMTaooKCgoKmgoK0AAgEogANJpSCtIKkgoIACgqiAAoglIK0gqSCggAICoKCgoKClIKCgoKUgoKUgoKmgoKCgqb4hJIADBqCgoKClIIAEiKCgoKUgoIACAiSgoKCgoK4gqKClLSCxgAaCIIAACCUgoKCpoKCgoKmgviCgoKClIIACQiCgoKClIKClIKCuKKCgoK4goKCgoKCgqaCksqigoKCggAICoKCpoKCuIKCgriCgoI=", "269-273:1;442-445:1;530-537:1;539-541:2", "", "95=Strict/1/5/6,Strict/2/5/7,Strict/3/5/8,Strict/4/5/9,Strict/5/5/10", "", "340:64,341:13")]
+[assembly: GoPositionMap("encoding/base64/base64_test.go", "base64_test.cs", "ABwyABk2kqiSgoKokqiS/JSCAAgQAAwayqKCgoKUAAgGgoKCgoKCyoKCgoKCggANCIKCgoKCgoKClIKClIKCABYIgoKCgoKCgoKUgoKUgoKUgoKCggAODIKCkoKCgpSCgoKU+IKCkoKCgoKCgpSClAAOCIIAGTqCgoKCgpSUlMTagoKCgoK2goKU9KIADSaUgrSCpIKCAAoKogAKIJSCtIKkgoIACAqCgoKCgpSCgoKClIKClIKCpoKCgoKm+ISSAAwagoKCgpSCABAigoKClIKC6JKCgoKCgriCooKUtILGABoIggAAIJSSgoKmkoKCgqaC+IKCgoKUggAJCIKCgoKUgoKUgoK4ooKCgriCgoKCgoKCpoKSyqKCgoKCAAgKgoKmgoK4ooKCuKKCgg==", "269-273:1;442-445:1;530-537:1;539-541:2", "", "94=Strict/1/5/6,Strict/2/5/7,Strict/3/5/8,Strict/4/5/9,Strict/5/5/10", "", "340:94,341:9")]
 // </GoSourcePositionMaps>
 
 namespace go.encoding;
+
+using static go.encoding.base64_package;
+using static go.encoding.base64_internal_test_package;
 
 [GoPackage("base64")]
 public static partial class base64_internal_test_package
@@ -76,5 +82,15 @@ public static partial class base64_internal_test_package
 // in Go's declaration order.
 
 // <MethodHolders>
-[GoMethodHost(typeof(base64_internal_test_package.faultInjectReader)), global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)] public static partial class base64_internal_testᴛfaultInjectReader;
+[GoMethodHost(typeof(base64_internal_test_package.faultInjectReader)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class base64_internal_testᴛfaultInjectReader;
 // </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class base64_internal_testᴛfaultInjectReader {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint, error) Read(this ref faultInjectReader r, slice<byte> p) => base64_internal_test_package.Read⁔(ref r, p);
+}
+// </MethodForwarders>

@@ -36,7 +36,7 @@ using static global::go.compress.bzip2_internal_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("compress/bzip2/bzip2_test.go", "bzip2_test.cs", "ABMkgoKClKaCgoKClKaCgpSmgoKClAAXBoIAH3iCgpQAFDqCgpSCgpSmggAKCoIACyCCgoKCgoKUpoIACQqCAAcWgoKCgoLKgoKCgrqCgpa0goKmgoKUgoK4goI=", "110-116:1")]
+[assembly: GoPositionMap("compress/bzip2/bzip2_test.go", "bzip2_test.cs", "ABMkgoKClKaCgoKClKaCgpSmgoKClAAXBoIAH3iCgpQAFDqCgpSCgpSmggAKCoIACyCCgoKCgoKUpoIACQqCAAcWgoKCgoLKgoKCgrqCgpa0goKmgoKUgoLIgoI=", "110-116:1", "", "74=mustDecodeHex/1/9/7,mustDecodeHex/2/9/14,mustDecodeHex/3/9/23,mustDecodeHex/4/9/30,mustLoadFile/1/6/37,mustLoadFile/2/6/38,mustLoadFile/3/6/41,mustLoadFile/4/6/42,mustDecodeHex/5/9/45,mustDecodeHex/6/9/51,mustLoadFile/5/6/58,Invoke/1/1/65,mustLoadFile/6/6/68,mustDecodeHex/7/9/72,mustDecodeHex/8/9/79,mustDecodeHex/9/9/86")]
 // </GoSourcePositionMaps>
 
 namespace go.compress;

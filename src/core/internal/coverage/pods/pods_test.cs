@@ -33,7 +33,7 @@ private static readonly @string devNullˢᵇ = "/dev/null"u8;
 public static void TestPodCollection(ж<testing.T> t) {
     //testenv.MustHaveGoBuild(t)
 
-    @string mkdir(@string d, fs.FileMode perm) {
+    [GoFunc("TestPodCollection.func1")] @string mkdir(@string d, fs.FileMode perm) {
         @string dp = filepath.Join(t.TempDir(), d);
         var errΔ1 = os.Mkdir(dp, perm); if (errΔ1 != nil) {
             t.Fatal(errΔ1);
@@ -41,7 +41,7 @@ public static void TestPodCollection(ж<testing.T> t) {
         return dp;
     }
 
-    @string mkfile(@string d, @string fn) {
+    [GoFunc("TestPodCollection.func2")] @string mkfile(@string d, @string fn) {
         @string fp = filepath.Join(d, fn);
         var errΔ2 = os.WriteFile(fp, slice<byte>("foo"u8), 438); if (errΔ2 != nil) {
             t.Fatal(errΔ2);
@@ -50,7 +50,7 @@ public static void TestPodCollection(ж<testing.T> t) {
     }
 
     var mkfileʗ1 = mkfile;
-    @string mkmeta(@string dir, @string tag) {
+    [GoFunc("TestPodCollection.func3")] @string mkmeta(@string dir, @string tag) {
         var h = fnv.New128a();
         h.Write(slice<byte>(tag));
         var hash = h.Sum(default);
@@ -59,7 +59,7 @@ public static void TestPodCollection(ж<testing.T> t) {
     }
 
     var mkfileʗ2 = mkfile;
-    @string mkcounter(@string dir, @string tag, nint nt, nint pid) {
+    [GoFunc("TestPodCollection.func4")] @string mkcounter(@string dir, @string tag, nint nt, nint pid) {
         var h = fnv.New128a();
         h.Write(slice<byte>(tag));
         var hash = h.Sum(default);
@@ -67,7 +67,7 @@ public static void TestPodCollection(ж<testing.T> t) {
         return mkfileʗ2(dir, fn);
     }
 
-    @string trim(@string path) {
+    [GoFunc("TestPodCollection.func5")] @string trim(@string path) {
         @string b = filepath.Base(path);
         @string d = filepath.Dir(path);
         @string db = filepath.Base(d);
@@ -75,7 +75,7 @@ public static void TestPodCollection(ж<testing.T> t) {
     }
 
     var trimʗ1 = trim;
-    @string podToString(pods.Pod p) {
+    [GoFunc("TestPodCollection.func6")] @string podToString(pods.Pod p) {
         @string rv = trimʗ1(p.MetaFile) + " [\n"u8;
         foreach (var (k, df) in range(p.CounterDataFiles)) {
             rv += trimʗ1(df);

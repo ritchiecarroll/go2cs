@@ -28,7 +28,6 @@ using go.crypto;
 using go.crypto.@internal;
 using go.crypto.@internal.fips140.aes;
 using go.os;
-using static cipher_test_package;
 
 partial class cipher_test_package {
 
@@ -38,13 +37,9 @@ partial struct wrapper {
     internal cipher.Block block;
 }
 
-} partial class cipher_testᴛwrapper {
-
-internal static nint BlockSize(this ref wrapper w) { return w.block.BlockSize(); }
-internal static void Encrypt(this ref wrapper w, slice<byte> dst, slice<byte> src) { w.block.Encrypt(dst, src); }
-internal static void Decrypt(this ref wrapper w, slice<byte> dst, slice<byte> src) { w.block.Decrypt(dst, src); }
-
-} partial class cipher_test_package {
+internal static nint BlockSize⁔(/*this*/ ref wrapper w) { return w.block.BlockSize(); }
+internal static void Encrypt⁔(/*this*/ ref wrapper w, slice<byte> dst, slice<byte> src) { w.block.Encrypt(dst, src); }
+internal static void Decrypt⁔(/*this*/ ref wrapper w, slice<byte> dst, slice<byte> src) { w.block.Decrypt(dst, src); }
 
 // wrap wraps the Block so that it does not type-asserts to *aes.Block.
 internal static cipher.Block wrap(cipher.Block b) {
@@ -58,8 +53,8 @@ private static ref readonly @string fallbackˢ => ref fallbackˢᵇ;
 private static readonly @string fallbackˢᵇ = "Fallback"u8;
 
 internal static void testAllImplementations(ж<testing.T> t, Action<ж<testing.T>, Func<slice<byte>, cipher.Block>> f) {
-    cryptotest.TestAllImplementations(t, gcmˢ, (ж<testing.T> tΔ1) => {
-        f(tΔ1, (slice<byte> b) => {
+    cryptotest.TestAllImplementations(t, gcmˢ, [GoFunc("testAllImplementations.func1")] (ж<testing.T> tΔ1) => {
+        f(tΔ1, [GoFunc("testAllImplementations.func1.1")] (slice<byte> b) => {
             var (c, err) = aes.NewCipher(b);
             if (err != nil) {
                 tΔ1.Fatal(err);
@@ -67,8 +62,8 @@ internal static void testAllImplementations(ж<testing.T> t, Action<ж<testing.T
             return c;
         });
     });
-    t.Run(fallbackˢ, (ж<testing.T> tΔ2) => {
-        f(tΔ2, (slice<byte> b) => {
+    t.Run(fallbackˢ, [GoFunc("testAllImplementations.func2")] (ж<testing.T> tΔ2) => {
+        f(tΔ2, [GoFunc("testAllImplementations.func2.1")] (slice<byte> b) => {
             var (c, err) = aes.NewCipher(b);
             if (err != nil) {
                 tΔ2.Fatal(err);
@@ -642,7 +637,7 @@ public static void TestGCMAsm(ж<testing.T> t) {
 
     // Create a new pair of AEADs, one using the assembly implementation
     // and one using the generic Go implementation.
-    (cipher.AEAD asm, cipher.AEAD generic, error err) newAESGCM(slice<byte> keyΔ1) {
+    [GoFunc("TestGCMAsm.func1")] (cipher.AEAD asm, cipher.AEAD generic, error err) newAESGCM(slice<byte> keyΔ1) {
         cipher.AEAD asmΔ1 = default;
         cipher.AEAD genericΔ1 = default;
         error errΔ1 = default;
@@ -689,7 +684,7 @@ public static void TestGCMAsm(ж<testing.T> t) {
 
     // run test for all permutations
     var newAESGCMʗ1 = newAESGCM;
-    error test(nint ks, slice<byte> pt, slice<byte> ad) {
+    [GoFunc("TestGCMAsm.func2")] error test(nint ks, slice<byte> pt, slice<byte> ad) {
         var keyΔ2 = new slice<byte>(ks);
         var (_, errΔ2) = io.ReadFull(rand.Reader, keyΔ2); if (errΔ2 != nil) {
             return errΔ2;
@@ -759,7 +754,7 @@ internal static void testGCMAEAD(ж<testing.T> t, Func<slice<byte>, cipher.Block
 
     foreach (var (_, keySize) in range(slice<nint>([128, 192, 256]))) {
         // Use AES as underlying block cipher at different key sizes for GCM.
-        t.Run(fmt.Sprintf("AES-%d"u8, keySize), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("AES-%d"u8, keySize), [GoFunc("testGCMAEAD.func1")] (ж<testing.T> tΔ1) => {
             var rng = newRandReader(tΔ1);
 
             var key = new slice<byte>(keySize / 8);
@@ -770,32 +765,32 @@ internal static void testGCMAEAD(ж<testing.T> t, Func<slice<byte>, cipher.Block
             // Test GCM with the current AES block with the standard nonce and tag
             // sizes.
             var blockʗ1 = block;
-            cryptotest.TestAEAD(tΔ1, () => cipher.NewGCM(blockʗ1));
+            cryptotest.TestAEAD(tΔ1, [GoFunc("testGCMAEAD.func1.1")] () => cipher.NewGCM(blockʗ1));
 
             // Test non-standard tag sizes.
             var blockʗ2 = block;
-            tΔ1.Run(minTagSizeˢ, (ж<testing.T> tΔ2) => {
+            tΔ1.Run(minTagSizeˢ, [GoFunc("testGCMAEAD.func1.2")] (ж<testing.T> tΔ2) => {
                 var blockʗ3 = blockʗ2;
-                cryptotest.TestAEAD(tΔ2, () => cipher.NewGCMWithTagSize(blockʗ3, minTagSize));
+                cryptotest.TestAEAD(tΔ2, [GoFunc("testGCMAEAD.func1.2.1")] () => cipher.NewGCMWithTagSize(blockʗ3, minTagSize));
             });
 
             // Test non-standard nonce sizes.
             foreach (var (_, nonceSize) in range(slice<nint>([1, 16, 100]))) {
                 var blockʗ4 = block;
-                tΔ1.Run(fmt.Sprintf("NonceSize-%d"u8, nonceSize), (ж<testing.T> tΔ3) => {
+                tΔ1.Run(fmt.Sprintf("NonceSize-%d"u8, nonceSize), [GoFunc("testGCMAEAD.func1.3")] (ж<testing.T> tΔ3) => {
                     var blockʗ5 = blockʗ4;
-                    cryptotest.TestAEAD(tΔ3, () => cipher.NewGCMWithNonceSize(blockʗ5, nonceSize));
+                    cryptotest.TestAEAD(tΔ3, [GoFunc("testGCMAEAD.func1.3.1")] () => cipher.NewGCMWithNonceSize(blockʗ5, nonceSize));
                 });
             }
 
             // Test NewGCMWithRandomNonce.
             var blockʗ6 = block;
-            tΔ1.Run(gcmWithRandomNonceˢ, (ж<testing.T> tΔ4) => {
+            tΔ1.Run(gcmWithRandomNonceˢ, [GoFunc("testGCMAEAD.func1.4")] (ж<testing.T> tΔ4) => {
                 var (_, ok) = blockʗ6._<ж<wrapper>>(ᐧ); if (ok || boring.Enabled) {
                     tΔ4.Skip(newGCMWithRandomNonceˢ);
                 }
                 var blockʗ7 = blockʗ6;
-                cryptotest.TestAEAD(tΔ4, () => cipher.NewGCMWithRandomNonce(blockʗ7));
+                cryptotest.TestAEAD(tΔ4, [GoFunc("testGCMAEAD.func1.4.1")] () => cipher.NewGCMWithRandomNonce(blockʗ7));
             });
         });
     }
@@ -812,23 +807,23 @@ private static ref readonly @string newGCMWithRandomNonceˢ2 => ref newGCMWithRa
 private static readonly @string newGCMWithRandomNonceˢ2ᵇ = "NewGCMWithRandomNonce"u8;
 
 public static void TestGCMExtraMethods(ж<testing.T> t) {
-    testAllImplementations(t, (ж<testing.T> tΔ1, Func<slice<byte>, cipher.Block> newCipher) => {
-        tΔ1.Run(newGCMˢ, (ж<testing.T> tΔ2) => {
+    testAllImplementations(t, [GoFunc("TestGCMExtraMethods.func1")] (ж<testing.T> tΔ1, Func<slice<byte>, cipher.Block> newCipher) => {
+        tΔ1.Run(newGCMˢ, [GoFunc("TestGCMExtraMethods.func1.1")] (ж<testing.T> tΔ2) => {
             ref var a = ref heap<cipher.AEAD>(out var Ꮡa);
             (a, _) = cipher.NewGCM(newCipher(new slice<byte>(16)));
             cryptotest.NoExtraMethods(tΔ2, Ꮡa);
         });
-        tΔ1.Run(newGCMWithTagSizeˢ, (ж<testing.T> tΔ3) => {
+        tΔ1.Run(newGCMWithTagSizeˢ, [GoFunc("TestGCMExtraMethods.func1.2")] (ж<testing.T> tΔ3) => {
             ref var a = ref heap<cipher.AEAD>(out var Ꮡa);
             (a, _) = cipher.NewGCMWithTagSize(newCipher(new slice<byte>(16)), 12);
             cryptotest.NoExtraMethods(tΔ3, Ꮡa);
         });
-        tΔ1.Run(newGCMWithNonceSizeˢ, (ж<testing.T> tΔ4) => {
+        tΔ1.Run(newGCMWithNonceSizeˢ, [GoFunc("TestGCMExtraMethods.func1.3")] (ж<testing.T> tΔ4) => {
             ref var a = ref heap<cipher.AEAD>(out var Ꮡa);
             (a, _) = cipher.NewGCMWithNonceSize(newCipher(new slice<byte>(16)), 12);
             cryptotest.NoExtraMethods(tΔ4, Ꮡa);
         });
-        tΔ1.Run(newGCMWithRandomNonceˢ2, (ж<testing.T> tΔ5) => {
+        tΔ1.Run(newGCMWithRandomNonceˢ2, [GoFunc("TestGCMExtraMethods.func1.4")] (ж<testing.T> tΔ5) => {
             var block = newCipher(new slice<byte>(16));
             var (_, ok) = block._<ж<wrapper>>(ᐧ); if (ok || boring.Enabled) {
                 tΔ5.Skip(newGCMWithRandomNonceˢ);
@@ -861,40 +856,35 @@ public static void TestGCMNoncesFIPSV1(ж<testing.T> t) {
         return;
     }
 
-    bool tryNonce(cipher.AEAD aead, slice<byte> nonce) {
+    [GoFunc("TestGCMNoncesFIPSV1.func1")] bool tryNonce(cipher.AEAD aead, slice<byte> nonce) {
         fips140.ResetServiceIndicator();
         aead.Seal(default, nonce, slice<byte>("x"u8), default);
         return fips140.ServiceIndicator();
     }
     var tryNonceʗ1 = tryNonce;
-    void expectOK(ж<testing.T> tΔ1, cipher.AEAD aead, slice<byte> nonce) {
+    [GoFunc("TestGCMNoncesFIPSV1.func2")] void expectOK(ж<testing.T> tΔ1, cipher.AEAD aead, slice<byte> nonce) {
         tΔ1.Helper();
         if (!tryNonceʗ1(aead, nonce)) {
             tΔ1.Errorf("expected service indicator true for %x", nonce);
         }
     }
     var tryNonceʗ2 = tryNonce;
-    void expectPanic(ж<testing.T> tΔ2, cipher.AEAD aead, slice<byte> nonce) {
-        GoFrame ᒐ = default;
-        try {
+    [GoFunc("TestGCMNoncesFIPSV1.func3")] void expectPanic(ж<testing.T> tΔ2, cipher.AEAD aead, slice<byte> nonce) { GoFrame ᒐ = default; try {
+        tΔ2.Helper();
+        var nonceʗ1 = nonce;
+        defer([GoFunc("TestGCMNoncesFIPSV1.func3.1")] () => {
             tΔ2.Helper();
-            var nonceʗ1 = nonce;
-            defer(() => {
-                tΔ2.Helper();
-                if (recover() == nil) {
-                    tΔ2.Errorf("expected panic for %x", nonceʗ1);
-                }
-            }, ref ᒐ);
-            tryNonceʗ2(aead, nonce);
-        }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    }
+            if (recover() == nil) {
+                tΔ2.Errorf("expected panic for %x", nonceʗ1);
+            }
+        }, ref ᒐ);
+        tryNonceʗ2(aead, nonce);
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
     var expectOKʗ1 = expectOK;
     var expectPanicʗ1 = expectPanic;
-    t.Run(newGCMWithCounterNonceˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ3) => {
-        cipher.AEAD newGCM() {
+    t.Run(newGCMWithCounterNonceˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGCMNoncesFIPSV1.func4")] (ж<testing.T> tΔ3) => {
+        [GoFunc("TestGCMNoncesFIPSV1.func4.1")] cipher.AEAD newGCM() {
             var key = new slice<byte>(16);
             var (block, _) = fipsaes.New(key);
             var (aead, _) = gcm.NewGCMWithCounterNonce(block);
@@ -943,15 +933,15 @@ public static void TestGCMNoncesFIPSV1(ж<testing.T> t) {
 
     var expectOKʗ2 = expectOK;
     var expectPanicʗ2 = expectPanic;
-    t.Run(newGCMForSSHˢ, [MethodImpl(MethodImplOptions.NoInlining)] (ж<testing.T> tΔ4) => {
-        cipher.AEAD newGCM() {
+    t.Run(newGCMForSSHˢ, [MethodImpl(MethodImplOptions.NoInlining), GoFunc("TestGCMNoncesFIPSV1.func5")] (ж<testing.T> tΔ4) => {
+        [GoFunc("TestGCMNoncesFIPSV1.func5.1")] cipher.AEAD newGCM() {
             var key = new slice<byte>(16);
             var (block, _) = fipsaes.New(key);
             var (aeadΔ1, _) = gcm.NewGCMForSSH(block);
             return new gcm_GCMWithCounterNonceжAEAD(aeadΔ1);
         }
         // incIV from x/crypto/ssh/cipher.go.
-        void incIV(slice<byte> ivΔ1) {
+        [GoFunc("TestGCMNoncesFIPSV1.func5.2")] void incIV(slice<byte> ivΔ1) {
             for (nint i = 4 + 7; i >= 4; i--) {
                 ivΔ1[i]++;
                 if (ivΔ1[i] != 0) {

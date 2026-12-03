@@ -10,7 +10,6 @@ using log = log_package;
 using strings = strings_package;
 using go.encoding;
 using static go.encoding.json_internal_test_package;
-using static json_test_package;
 
 partial class json_test_package {
 
@@ -20,9 +19,7 @@ public static Animal Unknown => /* iota */ 0;
 public static Animal Gopher => 1;
 public static Animal Zebra => 2;
 
-} partial class json_testᴛAnimal {
-
-public static error UnmarshalJSON(this ref Animal a, slice<byte> b) {
+internal static error UnmarshalJSON⁔(/*this*/ ref Animal a, slice<byte> b) {
     ref var s = ref heap(new @string(), out var Ꮡs);
     var err = json.Unmarshal(b, Ꮡs); if (err != nil) {
         return err;
@@ -53,7 +50,7 @@ private static readonly @string gopherˢᵇ = "gopher"u8;
 internal static ref readonly @string zebraˢ => ref zebraˢᵇ;
 private static readonly @string zebraˢᵇ = "zebra"u8;
 
-public static (slice<byte>, error) MarshalJSON(this Animal a) {
+internal static (slice<byte>, error) MarshalJSON⁔(/*this*/ Animal a) {
     @string s = default;
     switch (a) {
     default: {
@@ -71,8 +68,6 @@ public static (slice<byte>, error) MarshalJSON(this Animal a) {
 
     return json.Marshal(s);
 }
-
-} partial class json_test_package {
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string gopherArmadilloZebraˢ => ref gopherArmadilloZebraˢᵇ;

@@ -43,8 +43,9 @@ public static void TestInlining(ж<testing.T> t) {
     }
     var got = new map<@string, bool>{};
     var gotʗ1 = got;
-    regexp.MustCompile(canInlineSˢ).ReplaceAllFunc(@out, (slice<byte> match) => {
-        gotʗ1[strings.TrimPrefix((@string)match, canInlineˢ)] = true;
+    regexp.MustCompile(canInlineSˢ).ReplaceAllFunc(@out, [GoFunc("TestInlining.func1")] (slice<byte> match) => {
+        var evalᴛ1 = strings.TrimPrefix((@string)match, canInlineˢ);
+        gotʗ1[evalᴛ1] = true;
         return default;
     });
     var wantInlinable = slice<@string>([

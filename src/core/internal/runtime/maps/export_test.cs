@@ -9,7 +9,6 @@ using abi = go.@internal.abi_package;
 using @unsafe = unsafe_package;
 using go.@internal;
 using static go.@internal.runtime.maps_package;
-using static maps_internal_test_package;
 
 partial class maps_internal_test_package {
 
@@ -37,9 +36,7 @@ public static (ж<global::go.@internal.runtime.maps_package.Map>, ж<abi.MapType
     return (NewMap(mt, hint, nil, maxAllocTest), mt);
 }
 
-} partial class maps_internal_testᴛMap {
-
-internal static nint TableCount(this ref global::go.@internal.runtime.maps_package.Map m) {
+internal static nint TableCount⁔(/*this*/ ref global::go.@internal.runtime.maps_package.Map m) {
     if (m.dirLen <= 0) {
         return 0;
     }
@@ -47,7 +44,7 @@ internal static nint TableCount(this ref global::go.@internal.runtime.maps_packa
 }
 
 // Total group count, summed across all tables.
-internal static uint64 GroupCount(this ref global::go.@internal.runtime.maps_package.Map m) {
+internal static uint64 GroupCount⁔(/*this*/ ref global::go.@internal.runtime.maps_package.Map m) {
     if (m.dirLen <= 0) {
         if (m.dirPtr == nil) {
             return 0;
@@ -73,7 +70,7 @@ internal static uint64 GroupCount(this ref global::go.@internal.runtime.maps_pac
 // Returns nil if there are no full groups.
 // Returns nil if a group is full but contains entirely deleted slots.
 // Returns nil if the map is small.
-internal static @unsafe.Pointer KeyFromFullGroup(this ref global::go.@internal.runtime.maps_package.Map m, ж<abi.MapType> Ꮡtyp) {
+internal static @unsafe.Pointer KeyFromFullGroup⁔(/*this*/ ref global::go.@internal.runtime.maps_package.Map m, ж<abi.MapType> Ꮡtyp) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     if (m.dirLen <= 0) {
@@ -102,7 +99,7 @@ internal static @unsafe.Pointer KeyFromFullGroup(this ref global::go.@internal.r
                 }
                 @unsafe.Pointer slotKey = g.key(Ꮡtyp, j);
                 if (typ.IndirectKey()) {
-                    slotKey = (@unsafe.Pointer.To<@unsafe.Pointer>(slotKey)).Value;
+                    slotKey = @unsafe.Pointer.LoadWord((@unsafe.Pointer.To<@unsafe.Pointer>(slotKey)));
                 }
                 return slotKey;
             }
@@ -113,7 +110,7 @@ internal static @unsafe.Pointer KeyFromFullGroup(this ref global::go.@internal.r
 }
 
 // Returns nil if the map is small.
-internal static ж<global::go.@internal.runtime.maps_package.table> TableFor(this ref global::go.@internal.runtime.maps_package.Map m, ж<abi.MapType> Ꮡtyp, @unsafe.Pointer key) {
+internal static ж<global::go.@internal.runtime.maps_package.table> TableFor⁔(/*this*/ ref global::go.@internal.runtime.maps_package.Map m, ж<abi.MapType> Ꮡtyp, @unsafe.Pointer key) {
     ref var typ = ref Ꮡtyp.DerefOrNull();
 
     if (m.dirLen <= 0) {
@@ -125,20 +122,18 @@ internal static ж<global::go.@internal.runtime.maps_package.table> TableFor(thi
     return m.directoryAt(idx);
 }
 
-} partial class maps_internal_testᴛtable {
-
-internal static uint64 GrowthLeft(this ref global::go.@internal.runtime.maps_package.table t) {
+internal static uint64 GrowthLeft⁔(/*this*/ ref global::go.@internal.runtime.maps_package.table t) {
     return (uint64)t.growthLeft;
 }
 
 // Returns the start address of the groups array.
-internal static @unsafe.Pointer GroupsStart(this ref global::go.@internal.runtime.maps_package.table t) {
+internal static @unsafe.Pointer GroupsStart⁔(/*this*/ ref global::go.@internal.runtime.maps_package.table t) {
     return t.groups.data;
 }
 
 // Returns the length of the groups array.
-internal static uintptr GroupsLength(this ref global::go.@internal.runtime.maps_package.table t) {
+internal static uintptr GroupsLength⁔(/*this*/ ref global::go.@internal.runtime.maps_package.table t) {
     return (uintptr)(t.groups.lengthMask + 1);
 }
 
-} // end maps_internal_testᴛtable
+} // end maps_internal_test_package

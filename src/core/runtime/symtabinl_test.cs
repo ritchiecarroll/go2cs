@@ -124,8 +124,7 @@ internal static nint lineNumber() {
 // Below here is the test data for XTestInlineUnwinder
 internal static nint tiuStart;
 internal static void initᴛtiuStart() { tiuStart = lineNumber(); } // +0
-internal static nint tiu2;                                        // +1
-internal static nint tiu3;
+internal static nint tiu2, tiu3;                                  // +1
 internal static void tiuInlined1(nint i) {
     // +2
     tiu1[i]++; // +3

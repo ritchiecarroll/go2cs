@@ -107,19 +107,19 @@ internal static ref readonly @string boomˢ => ref boomˢᵇ;
 private static readonly @string boomˢᵇ = "boom"u8;
 
 public static void BenchmarkExpand(ж<Δtesting.B> b) {
-    b.Run(noopˢ, (ж<Δtesting.B> bΔ1) => {
+    b.Run(noopˢ, [GoFunc("BenchmarkExpand.func1")] (ж<Δtesting.B> bΔ1) => {
         @string s = default;
         bΔ1.ReportAllocs();
         for (nint i = 0; i < (~bΔ1).N; i++) {
-            s = Expand(tickTickTickTickˢ, (@string _) => ""u8);
+            s = Expand(tickTickTickTickˢ, [GoFunc("BenchmarkExpand.func1.1")] (@string _) => ""u8);
         }
         global = s;
     });
-    b.Run(multipleˢ, (ж<Δtesting.B> bΔ2) => {
+    b.Run(multipleˢ, [GoFunc("BenchmarkExpand.func2")] (ж<Δtesting.B> bΔ2) => {
         @string s = default;
         bΔ2.ReportAllocs();
         for (nint i = 0; i < (~bΔ2).N; i++) {
-            s = Expand(aAAAˢ, (@string _) => boomˢ);
+            s = Expand(aAAAˢ, [GoFunc("BenchmarkExpand.func2.1")] (@string _) => boomˢ);
         }
         global = s;
     });
@@ -145,7 +145,7 @@ private static readonly @string testKeyᶜᵇ = "GO_TEST_UNSETENV"u8;
 
 public static void TestUnsetenv(ж<Δtesting.T> t) {
     @string testKey = testKeyᶜ;
-    bool set() {
+    [GoFunc("TestUnsetenv.func1")] bool set() {
         @string prefix = testKey + "=";
         foreach (var (_, key) in range(Environ())) {
             if (strings.HasPrefix(key, prefix)) {
@@ -180,44 +180,39 @@ private static readonly @string testKeyᶜ1ᵇ = "GO_TEST_CLEARENV"u8;
 internal static ref readonly @string testValueᶜ => ref testValueᶜᵇ;
 private static readonly @string testValueᶜᵇ = "1"u8;
 
-public static void TestClearenv(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string testKey = testKeyᶜ1;
-        @string testValue = testValueᶜ;
+public static void TestClearenv(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    @string testKey = testKeyᶜ1;
+    @string testValue = testValueᶜ;
 
-        // reset env
-        defer((slice<@string> origEnv) => {
-            foreach (var (_, pair) in range(origEnv)) {
-                // Environment variables on Windows can begin with =
-                // https://devblogs.microsoft.com/oldnewthing/20100506-00/?p=14133
-                nint i = strings.Index(pair[1..], "=") + 1;
-                var err = Setenv(pair.slice(0, i), pair.slice(i + 1)); if (err != nil) {
-                    t.Errorf("Setenv(%q, %q) failed during reset: %v", pair.slice(0, i), pair.slice(i + 1), err);
-                }
-            }
-        }, Environ(), ref ᒐ);
-
-        {
-            var err = Setenv(testKey, testValue); if (err != nil) {
-                t.Fatalf("Setenv(%q, %q) failed: %v", testKey, testValue, err);
+    // reset env
+    defer([GoFunc("TestClearenv.func1")] (slice<@string> origEnv) => {
+        foreach (var (_, pair) in range(origEnv)) {
+            // Environment variables on Windows can begin with =
+            // https://devblogs.microsoft.com/oldnewthing/20100506-00/?p=14133
+            nint i = strings.Index(pair[1..], "=") + 1;
+            var err = Setenv(pair.slice(0, i), pair.slice(i + 1)); if (err != nil) {
+                t.Errorf("Setenv(%q, %q) failed during reset: %v", pair.slice(0, i), pair.slice(i + 1), err);
             }
         }
-        {
-            var (_, ok) = LookupEnv(testKey); if (!ok) {
-                t.Errorf("Setenv(%q, %q) didn't set $%s", testKey, testValue, testKey);
-            }
-        }
-        Clearenv();
-        {
-            var (val, ok) = LookupEnv(testKey); if (ok) {
-                t.Errorf("Clearenv() didn't clear $%s, remained with value %q", testKey, val);
-            }
+    }, Environ(), ref ᒐ);
+
+    {
+        var err = Setenv(testKey, testValue); if (err != nil) {
+            t.Fatalf("Setenv(%q, %q) failed: %v", testKey, testValue, err);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    {
+        var (_, ok) = LookupEnv(testKey); if (!ok) {
+            t.Errorf("Setenv(%q, %q) didn't set $%s", testKey, testValue, testKey);
+        }
+    }
+    Clearenv();
+    {
+        var (val, ok) = LookupEnv(testKey); if (ok) {
+            t.Errorf("Clearenv() didn't clear $%s, remained with value %q", testKey, val);
+        }
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string virusˢ => ref virusˢᵇ;
@@ -227,27 +222,22 @@ private static readonly @string virusˢᵇ = "virus"u8;
 internal static ref readonly @string smallpoxᶜ => ref smallpoxᶜᵇ;
 private static readonly @string smallpoxᶜᵇ = "SMALLPOX"u8;
 
-public static void TestLookupEnv(ж<Δtesting.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string smallpox = smallpoxᶜ;          // No one has smallpox.
-        var (value, ok) = LookupEnv(smallpox); // Should not exist.
-        if (ok || value != ""u8) {
-            t.Fatalf("%s=%q", smallpox, value);
-        }
-        defer(Unsetenv, (@string)smallpox, ref ᒐ);
-        var err = Setenv(smallpox, virusˢ);
-        if (err != nil) {
-            t.Fatalf("failed to release smallpox virus");
-        }
-        (_, ok) = LookupEnv(smallpox);
-        if (!ok) {
-            t.Errorf("smallpox release failed; world remains safe but LookupEnv is broken");
-        }
+public static void TestLookupEnv(ж<Δtesting.T> t) { GoFrame ᒐ = default; try {
+    @string smallpox = smallpoxᶜ;          // No one has smallpox.
+    var (value, ok) = LookupEnv(smallpox); // Should not exist.
+    if (ok || value != ""u8) {
+        t.Fatalf("%s=%q", smallpox, value);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Unsetenv, (@string)smallpox, ref ᒐ);
+    var err = Setenv(smallpox, virusˢ);
+    if (err != nil) {
+        t.Fatalf("failed to release smallpox virus");
+    }
+    (_, ok) = LookupEnv(smallpox);
+    if (!ok) {
+        t.Errorf("smallpox release failed; world remains safe but LookupEnv is broken");
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // On Windows, Environ was observed to report keys with a single leading "=".
 // Check that they are properly reported by LookupEnv and can be set by SetEnv.

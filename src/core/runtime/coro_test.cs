@@ -26,7 +26,7 @@ public static void TestCoroLockOSThread(ж<testing.T> t) {
         "CoroLockOSThreadStopLocked",
         "CoroLockOSThreadStopLockedIterNested"
     ]))) {
-        t.Run(test, (ж<testing.T> tΔ1) => {
+        t.Run(test, [GoFunc("TestCoroLockOSThread.func1")] (ж<testing.T> tΔ1) => {
             checkCoroTestProgOutput(tΔ1, runTestProg(tΔ1, testprogˢ, test));
         });
     }
@@ -56,7 +56,7 @@ public static void TestCoroCgoCallback(ж<testing.T> t) {
         "CoroCgoStopCallback",
         "CoroCgoStopCallbackIterNested"
     ]))) {
-        t.Run(test, (ж<testing.T> tΔ1) => {
+        t.Run(test, [GoFunc("TestCoroCgoCallback.func1")] (ж<testing.T> tΔ1) => {
             checkCoroTestProgOutput(tΔ1, runTestProg(tΔ1, testprogcgoˢ, test));
         });
     }

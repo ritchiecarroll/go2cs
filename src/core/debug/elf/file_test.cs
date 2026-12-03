@@ -500,112 +500,102 @@ internal static readonly ж<slice<fileTest>> ᏑfileTests = new StaticBox<slice<
 ]);
 internal static ref slice<fileTest> fileTests => ref ((StaticBox<slice<fileTest>>)ᏑfileTests).ValueSlot;
 
-public static void TestOpen(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        foreach (var i in range(len(fileTests))) {
-            var tt = Ꮡ(fileTests, i);
+public static void TestOpen(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    foreach (var i in range(len(fileTests))) {
+        var tt = Ꮡ(fileTests, i);
 
-            ж<global::go.debug.elf_package.File> f = default;
-            error err = default;
-            if (path.Ext(tt.@file) == ".gz"u8) {
-                io.ReaderAt r = default;
-                (r, err) = decompress(tt.@file); if (err == nil) {
-                    (f, err) = NewFile(r);
-                }
-            } else {
-                (f, err) = Open(tt.@file);
+        ж<global::go.debug.elf_package.File> f = default;
+        error err = default;
+        if (path.Ext(tt.@file) == ".gz"u8) {
+            io.ReaderAt r = default;
+            (r, err) = decompress(tt.@file); if (err == nil) {
+                (f, err) = NewFile(r);
             }
+        } else {
+            (f, err) = Open(tt.@file);
+        }
+        if (err != nil) {
+            t.Errorf("cannot open file %s: %v", tt.@file, err);
+            continue;
+        }
+        var fʗ1 = f;
+        defer(() => fʗ1.Close(), ref ᒐ);
+        if (f.FileHeader != tt.hdr) {
+            t.Errorf("open %s:\n\thave %#v\n\twant %#v\n", tt.@file, f.FileHeader, tt.hdr);
+            continue;
+        }
+        foreach (var (iΔ1, s) in range(f.Sections)) {
+            if (iΔ1 >= len(tt.sections)) {
+                break;
+            }
+            var sh = tt.sections[iΔ1];
+            if (s.SectionHeader != sh) {
+                t.Errorf("open %s, section %d:\n\thave %#v\n\twant %#v\n", tt.@file, iΔ1, s.SectionHeader, sh);
+            }
+        }
+        foreach (var (iΔ2, p) in range(f.Progs)) {
+            if (iΔ2 >= len(tt.progs)) {
+                break;
+            }
+            var ph = tt.progs[iΔ2];
+            if (p.ProgHeader != ph) {
+                t.Errorf("open %s, program %d:\n\thave %#v\n\twant %#v\n", tt.@file, iΔ2, p.ProgHeader, ph);
+            }
+        }
+        nint tn = len(tt.sections);
+        nint fn = len(f.Sections);
+        if (tn != fn) {
+            t.Errorf("open %s: len(Sections) = %d, want %d", tt.@file, fn, tn);
+        }
+        tn = len(tt.progs);
+        fn = len(f.Progs);
+        if (tn != fn) {
+            t.Errorf("open %s: len(Progs) = %d, want %d", tt.@file, fn, tn);
+        }
+        var tl = tt.needed;
+        (var fl, err) = f.ImportedLibraries();
+        if (err != nil) {
+            t.Error(err);
+        }
+        if (!reflect.DeepEqual(tl, fl)) {
+            t.Errorf("open %s: DT_NEEDED = %v, want %v", tt.@file, tl, fl);
+        }
+        (var symbols, err) = f.Symbols();
+        if (tt.symbols == nil) {
+            if (!errors.Is(err, ErrNoSymbols)) {
+                t.Errorf("open %s: Symbols() expected ErrNoSymbols, have nil", tt.@file);
+            }
+            if (symbols != nil) {
+                t.Errorf("open %s: Symbols() expected no symbols, have %v", tt.@file, symbols);
+            }
+        } else {
             if (err != nil) {
-                t.Errorf("cannot open file %s: %v", tt.@file, err);
-                continue;
+                t.Errorf("open %s: Symbols() unexpected error %v", tt.@file, err);
             }
-            var fʗ1 = f;
-            defer(() => fʗ1.Close(), ref ᒐ);
-            if (f.FileHeader != tt.hdr) {
-                t.Errorf("open %s:\n\thave %#v\n\twant %#v\n", tt.@file, f.FileHeader, tt.hdr);
-                continue;
-            }
-            foreach (var (iΔ1, s) in range(f.Sections)) {
-                if (iΔ1 >= len(tt.sections)) {
-                    break;
-                }
-                var sh = tt.sections[iΔ1];
-                if (s.SectionHeader != sh) {
-                    t.Errorf("open %s, section %d:\n\thave %#v\n\twant %#v\n", tt.@file, iΔ1, s.SectionHeader, sh);
-                }
-            }
-            foreach (var (iΔ2, p) in range(f.Progs)) {
-                if (iΔ2 >= len(tt.progs)) {
-                    break;
-                }
-                var ph = tt.progs[iΔ2];
-                if (p.ProgHeader != ph) {
-                    t.Errorf("open %s, program %d:\n\thave %#v\n\twant %#v\n", tt.@file, iΔ2, p.ProgHeader, ph);
-                }
-            }
-            nint tn = len(tt.sections);
-            nint fn = len(f.Sections);
-            if (tn != fn) {
-                t.Errorf("open %s: len(Sections) = %d, want %d", tt.@file, fn, tn);
-            }
-            tn = len(tt.progs);
-            fn = len(f.Progs);
-            if (tn != fn) {
-                t.Errorf("open %s: len(Progs) = %d, want %d", tt.@file, fn, tn);
-            }
-            var tl = tt.needed;
-            (var fl, err) = f.ImportedLibraries();
-            if (err != nil) {
-                t.Error(err);
-            }
-            if (!reflect.DeepEqual(tl, fl)) {
-                t.Errorf("open %s: DT_NEEDED = %v, want %v", tt.@file, tl, fl);
-            }
-            (var symbols, err) = f.Symbols();
-            if (tt.symbols == nil) {
-                if (!errors.Is(err, ErrNoSymbols)) {
-                    t.Errorf("open %s: Symbols() expected ErrNoSymbols, have nil", tt.@file);
-                }
-                if (symbols != nil) {
-                    t.Errorf("open %s: Symbols() expected no symbols, have %v", tt.@file, symbols);
-                }
-            } else {
-                if (err != nil) {
-                    t.Errorf("open %s: Symbols() unexpected error %v", tt.@file, err);
-                }
-                if (!slices.Equal<slice<global::go.debug.elf_package.Symbol>, global::go.debug.elf_package.Symbol>(symbols, tt.symbols)) {
-                    t.Errorf("open %s: Symbols() = %v, want %v", tt.@file, symbols, tt.symbols);
-                }
+            if (!slices.Equal<slice<global::go.debug.elf_package.Symbol>, global::go.debug.elf_package.Symbol>(symbols, tt.symbols)) {
+                t.Errorf("open %s: Symbols() = %v, want %v", tt.@file, symbols, tt.symbols);
             }
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // elf.NewFile requires io.ReaderAt, which compress/gzip cannot
 // provide. Decompress the file to a bytes.Reader.
-internal static (io.ReaderAt, error) decompress(@string gz) {
-    GoFrame ᒐ = default;
-    try {
-        var (@in, err) = os.Open(gz);
-        if (err != nil) {
-            return (default, err);
-        }
-        var inʗ1 = @in;
-        defer(() => inʗ1.Close(), ref ᒐ);
-        (var r, err) = gzip.NewReader(new elf_internal_test_package.os_FileжReader(@in));
-        if (err != nil) {
-            return (default, err);
-        }
-        ref var @out = ref heap(new bytes.Buffer(), out var Ꮡout);
-        (_, err) = io.Copy(new elf_internal_test_package.bytes_BufferжWriter(Ꮡout), new elf_internal_test_package.gzip_ReaderжReader(r));
-        return (new elf_internal_test_package.bytes_ReaderжReaderAt(bytes.NewReader(@out.Bytes())), err);
+internal static (io.ReaderAt, error) decompress(@string gz) { GoFrame ᒐ = default; try {
+    var (@in, err) = os.Open(gz);
+    if (err != nil) {
+        return (default, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); return default; }
-    finally { ᒐ.Run(); }
-}
+    var inʗ1 = @in;
+    defer(() => inʗ1.Close(), ref ᒐ);
+    (var r, err) = gzip.NewReader(new elf_internal_test_package.os_FileжReader(@in));
+    if (err != nil) {
+        return (default, err);
+    }
+    ref var @out = ref heap(new bytes.Buffer(), out var Ꮡout);
+    (_, err) = io.Copy(new elf_internal_test_package.bytes_BufferжWriter(Ꮡout), new elf_internal_test_package.gzip_ReaderжReader(r));
+    return (new elf_internal_test_package.bytes_ReaderжReaderAt(bytes.NewReader(@out.Bytes())), err);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } }
 
 internal partial struct relocationTestEntry {
     internal nint entryNumber;
@@ -637,7 +627,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x6}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x6])}.slice(), 2)
             )
         ]
     ),
@@ -659,7 +649,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x5}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x5])}.slice(), 2)
             )
         ]
     ),
@@ -681,7 +671,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x6}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x6])}.slice(), 2)
             )
         ]
     ),
@@ -703,7 +693,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x24}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x24])}.slice(), 2)
             )
         ]
     ),
@@ -725,7 +715,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x28}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x28])}.slice(), 2)
             )
         ]
     ),
@@ -747,7 +737,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrHighpc, Val: (int64)0x30, Class: dwarf.ClassConstant)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x30}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x30])}.slice(), 2)
             )
         ]
     ),
@@ -769,7 +759,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x44}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x44])}.slice(), 2)
             )
         ]
     ),
@@ -791,7 +781,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x24}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x24])}.slice(), 2)
             )
         ]
     ),
@@ -813,7 +803,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x64}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x64])}.slice(), 2)
             )
         ]
     ),
@@ -835,7 +825,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x3a}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x3a])}.slice(), 2)
             )
         ]
     ),
@@ -857,7 +847,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x2c}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x2c])}.slice(), 2)
             )
         ]
     ),
@@ -879,7 +869,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x58}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x58])}.slice(), 2)
             )
         ]
     ),
@@ -901,7 +891,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x5c}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x5c])}.slice(), 2)
             )
         ]
     ),
@@ -923,7 +913,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x64}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x64])}.slice(), 2)
             )
         ]
     ),
@@ -945,7 +935,7 @@ internal static slice<relocationTest> relocationTests = [
                         new(Attr: dwarf.AttrStmtList, Val: (int64)0, Class: dwarf.ClassLinePtr)
                     ]
                 )),
-                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{new uint64[]{0x0, 0x2c}.array()}.slice(), 2)
+                pcRanges: GoReflect.WithElemDims(new array<uint64>[]{array<uint64>([0x0, 0x2c])}.slice(), 2)
             )
         ]
     ),
@@ -1022,8 +1012,8 @@ internal static slice<relocationTest> relocationTests = [
                     ]
                 )),
                 pcRanges: GoReflect.WithElemDims(new array<uint64>[]{
-                    new uint64[]{0x765, 0x777}.array(),
-                    new uint64[]{0x7e1, 0x7ec}.array()
+                    array<uint64>([0x765, 0x777]),
+                    array<uint64>([0x7e1, 0x7ec])
                 }.slice(), 2)
             )
         ]
@@ -1047,8 +1037,8 @@ internal static slice<relocationTest> relocationTests = [
                     ]
                 )),
                 pcRanges: GoReflect.WithElemDims(new array<uint64>[]{
-                    new uint64[]{0x765, 0x777}.array(),
-                    new uint64[]{0x7e1, 0x7ec}.array()
+                    array<uint64>([0x765, 0x777]),
+                    array<uint64>([0x7e1, 0x7ec])
                 }.slice(), 2)
             )
         ]
@@ -1072,7 +1062,7 @@ internal static slice<relocationTest> relocationTests = [
                     ]
                 )),
                 pcRanges: GoReflect.WithElemDims(new array<uint64>[]{
-                    new uint64[]{0, 0x44}.array()
+                    array<uint64>([0, 0x44])
                 }.slice(), 2)
             )
         ]
@@ -1085,7 +1075,7 @@ public static void TestDWARFRelocations(ж<testing.T> t) {
         test = vᴛ1;
 
         var testʗ1 = test;
-        t.Run(test.@file, (ж<testing.T> tΔ1) => {
+        t.Run(test.@file, [GoFunc("TestDWARFRelocations.func1")] (ж<testing.T> tΔ1) => {
             tΔ1.Parallel();
             var (f, err) = Open(testʗ1.@file);
             if (err != nil) {
@@ -1309,8 +1299,6 @@ public static void TestNoSectionOverlaps(ж<testing.T> t) {
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
-internal static ref readonly @string unexpectedReadFromShtˢ => ref unexpectedReadFromShtˢᵇ;
-private static readonly @string unexpectedReadFromShtˢᵇ = "unexpected read from SHT_NOBITS section"u8;
 internal static ref readonly @string bssˢ => ref bssˢᵇ;
 private static readonly @string bssˢᵇ = ".bss"u8;
 
@@ -1318,286 +1306,276 @@ private static readonly @string bssˢᵇ = ".bss"u8;
 internal static ref readonly @string testdataᶜ => ref testdataᶜᵇ;
 private static readonly @string testdataᶜᵇ = "testdata/gcc-amd64-linux-exec"u8;
 
-public static void TestNobitsSection(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string testdata = testdataᶜ;
-        var (f, err) = Open(testdata);
-        if (err != nil) {
-            t.Fatalf("could not read %s: %v", testdata, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        @string wantError = unexpectedReadFromShtˢ;
-        var bss = f.Section(bssˢ);
-
-        (_, err) = bss.Data();
-        if (err == nil || err.Error() != wantError) {
-            t.Fatalf("bss.Data() got error %q, want error %q", err, wantError);
-        }
-
-        var r = bss.Open();
-        var p = new slice<byte>(1);
-        (_, err) = r.Read(p);
-        if (err == nil || err.Error() != wantError) {
-            t.Fatalf("r.Read(p) got error %q, want error %q", err, wantError);
-        }
+public static void TestNobitsSection(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string testdata = testdataᶜ;
+    var (f, err) = Open(testdata);
+    if (err != nil) {
+        t.Fatalf("could not read %s: %v", testdata, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    @string wantError = unexpectedReadFromShtˢ;
+    var bss = f.Section(bssˢ);
+
+    (_, err) = bss.Data();
+    if (err == nil || err.Error() != wantError) {
+        t.Fatalf("bss.Data() got error %q, want error %q", err, wantError);
+    }
+
+    var r = bss.Open();
+    var p = new slice<byte>(1);
+    (_, err) = r.Read(p);
+    if (err == nil || err.Error() != wantError) {
+        t.Fatalf("r.Read(p) got error %q, want error %q", err, wantError);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // TestLargeNumberOfSections tests the case that a file has greater than or
 // equal to 65280 (0xff00) sections.
-public static void TestLargeNumberOfSections(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        // A file with >= 0xff00 sections is too big, so we will construct it on the
-        // fly. The original file "y.o" is generated by these commands:
-        // 1. generate "y.c":
-        //   for i in `seq 1 65288`; do
-        //     printf -v x "%04x" i;
-        //     echo "int var_$x __attribute__((section(\"section_$x\"))) = $i;"
-        //   done > y.c
-        // 2. compile: gcc -c y.c -m32
-        //
-        // $readelf -h y.o
-        // ELF Header:
-        //   Magic:   7f 45 4c 46 01 01 01 00 00 00 00 00 00 00 00 00
-        //   Class:                             ELF32
-        //   Data:                              2's complement, little endian
-        //   Version:                           1 (current)
-        //   OS/ABI:                            UNIX - System V
-        //   ABI Version:                       0
-        //   Type:                              REL (Relocatable file)
-        //   Machine:                           Intel 80386
-        //   Version:                           0x1
-        //   Entry point address:               0x0
-        //   Start of program headers:          0 (bytes into file)
-        //   Start of section headers:          3003468 (bytes into file)
-        //   Flags:                             0x0
-        //   Size of this header:               52 (bytes)
-        //   Size of program headers:           0 (bytes)
-        //   Number of program headers:         0
-        //   Size of section headers:           40 (bytes)
-        //   Number of section headers:         0 (65298)
-        //   Section header string table index: 65535 (65297)
-        //
-        // $readelf -S y.o
-        // There are 65298 section headers, starting at offset 0x2dd44c:
-        // Section Headers:
-        //   [Nr]    Name              Type            Addr     Off    Size   ES Flg Lk Inf Al
-        //   [    0]                   NULL            00000000 000000 00ff12 00     65297   0  0
-        //   [    1] .text             PROGBITS        00000000 000034 000000 00  AX  0   0  1
-        //   [    2] .data             PROGBITS        00000000 000034 000000 00  WA  0   0  1
-        //   [    3] .bss              NOBITS          00000000 000034 000000 00  WA  0   0  1
-        //   [    4] section_0001      PROGBITS        00000000 000034 000004 00  WA  0   0  4
-        //   [    5] section_0002      PROGBITS        00000000 000038 000004 00  WA  0   0  4
-        //   [ section_0003 ~ section_ff06 truncated ]
-        //   [65290] section_ff07      PROGBITS        00000000 03fc4c 000004 00  WA  0   0  4
-        //   [65291] section_ff08      PROGBITS        00000000 03fc50 000004 00  WA  0   0  4
-        //   [65292] .comment          PROGBITS        00000000 03fc54 000027 01  MS  0   0  1
-        //   [65293] .note.GNU-stack   PROGBITS        00000000 03fc7b 000000 00      0   0  1
-        //   [65294] .symtab           SYMTAB          00000000 03fc7c 0ff0a0 10     65296   2  4
-        //   [65295] .symtab_shndx     SYMTAB SECTION  00000000 13ed1c 03fc28 04     65294   0  4
-        //   [65296] .strtab           STRTAB          00000000 17e944 08f74d 00      0   0  1
-        //   [65297] .shstrtab         STRTAB          00000000 20e091 0cf3bb 00      0   0  1
+public static void TestLargeNumberOfSections(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    // A file with >= 0xff00 sections is too big, so we will construct it on the
+    // fly. The original file "y.o" is generated by these commands:
+    // 1. generate "y.c":
+    //   for i in `seq 1 65288`; do
+    //     printf -v x "%04x" i;
+    //     echo "int var_$x __attribute__((section(\"section_$x\"))) = $i;"
+    //   done > y.c
+    // 2. compile: gcc -c y.c -m32
+    //
+    // $readelf -h y.o
+    // ELF Header:
+    //   Magic:   7f 45 4c 46 01 01 01 00 00 00 00 00 00 00 00 00
+    //   Class:                             ELF32
+    //   Data:                              2's complement, little endian
+    //   Version:                           1 (current)
+    //   OS/ABI:                            UNIX - System V
+    //   ABI Version:                       0
+    //   Type:                              REL (Relocatable file)
+    //   Machine:                           Intel 80386
+    //   Version:                           0x1
+    //   Entry point address:               0x0
+    //   Start of program headers:          0 (bytes into file)
+    //   Start of section headers:          3003468 (bytes into file)
+    //   Flags:                             0x0
+    //   Size of this header:               52 (bytes)
+    //   Size of program headers:           0 (bytes)
+    //   Number of program headers:         0
+    //   Size of section headers:           40 (bytes)
+    //   Number of section headers:         0 (65298)
+    //   Section header string table index: 65535 (65297)
+    //
+    // $readelf -S y.o
+    // There are 65298 section headers, starting at offset 0x2dd44c:
+    // Section Headers:
+    //   [Nr]    Name              Type            Addr     Off    Size   ES Flg Lk Inf Al
+    //   [    0]                   NULL            00000000 000000 00ff12 00     65297   0  0
+    //   [    1] .text             PROGBITS        00000000 000034 000000 00  AX  0   0  1
+    //   [    2] .data             PROGBITS        00000000 000034 000000 00  WA  0   0  1
+    //   [    3] .bss              NOBITS          00000000 000034 000000 00  WA  0   0  1
+    //   [    4] section_0001      PROGBITS        00000000 000034 000004 00  WA  0   0  4
+    //   [    5] section_0002      PROGBITS        00000000 000038 000004 00  WA  0   0  4
+    //   [ section_0003 ~ section_ff06 truncated ]
+    //   [65290] section_ff07      PROGBITS        00000000 03fc4c 000004 00  WA  0   0  4
+    //   [65291] section_ff08      PROGBITS        00000000 03fc50 000004 00  WA  0   0  4
+    //   [65292] .comment          PROGBITS        00000000 03fc54 000027 01  MS  0   0  1
+    //   [65293] .note.GNU-stack   PROGBITS        00000000 03fc7b 000000 00      0   0  1
+    //   [65294] .symtab           SYMTAB          00000000 03fc7c 0ff0a0 10     65296   2  4
+    //   [65295] .symtab_shndx     SYMTAB SECTION  00000000 13ed1c 03fc28 04     65294   0  4
+    //   [65296] .strtab           STRTAB          00000000 17e944 08f74d 00      0   0  1
+    //   [65297] .shstrtab         STRTAB          00000000 20e091 0cf3bb 00      0   0  1
 
-        ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
+    ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
 
-        {
-            buf.Grow(0x55AF1C); // 3003468 + 40 * 65298
+    {
+        buf.Grow(0x55AF1C); // 3003468 + 40 * 65298
 
-            var h = new Header32(
-                Ident: new byte[]{0x7F, (byte)'E', (byte)'L', (byte)'F', 0x01, 0x01, 0x01}.array(16),
-                Type: 1,
-                Machine: 3,
-                Version: 1,
-                Shoff: 0x2DD44C,
-                Ehsize: 0x34,
-                Shentsize: 0x28,
-                Shnum: 0,
-                Shstrndx: 0xFFFF
+        var h = new Header32(
+            Ident: array<byte>(16, [0x7F, (byte)'E', (byte)'L', (byte)'F', 0x01, 0x01, 0x01]),
+            Type: 1,
+            Machine: 3,
+            Version: 1,
+            Shoff: 0x2DD44C,
+            Ehsize: 0x34,
+            Shentsize: 0x28,
+            Shnum: 0,
+            Shstrndx: 0xFFFF
+        );
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, h.ΔClone());
+
+        // Zero out sections [1]~[65294].
+        buf.Write(bytes.Repeat([0], 0x13ED1C - binary.Size(h.ΔClone())));
+
+        // Write section [65295]. Section [65295] are all zeros except for the
+        // last 48 bytes.
+        buf.Write(bytes.Repeat([0], 0x03FC28 - 12 * 4));
+        for (nint i = 0; i < 12; i++) {
+            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, (uint32)(0xFF00 | i));
+        }
+
+        // Write section [65296].
+        buf.Write([0]);
+        buf.Write(slice<byte>("y.c\x00"u8));
+        for (nint i = 1; i <= 65288; i++) {
+            // var_0001 ~ var_ff08
+            @string name = fmt.Sprintf("var_%04x"u8, i);
+            buf.Write(slice<byte>(name));
+            buf.Write([0]);
+        }
+
+        // Write section [65297].
+        buf.Write([0]);
+        buf.Write(slice<byte>(".symtab\x00"u8));
+        buf.Write(slice<byte>(".strtab\x00"u8));
+        buf.Write(slice<byte>(".shstrtab\x00"u8));
+        buf.Write(slice<byte>(".text\x00"u8));
+        buf.Write(slice<byte>(".data\x00"u8));
+        buf.Write(slice<byte>(".bss\x00"u8));
+        for (nint i = 1; i <= 65288; i++) {
+            // s_0001 ~ s_ff08
+            @string name = fmt.Sprintf("section_%04x"u8, i);
+            buf.Write(slice<byte>(name));
+            buf.Write([0]);
+        }
+        buf.Write(slice<byte>(".comment\x00"u8));
+        buf.Write(slice<byte>(".note.GNU-stack\x00"u8));
+        buf.Write(slice<byte>(".symtab_shndx\x00"u8));
+
+        // Write section header table.
+        // NULL
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(Name: 0, Size: 0xFF12, Link: 0xFF11));
+        // .text
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
+            Name: 0x1B,
+            Type: (uint32)SHT_PROGBITS,
+            Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_ALLOC | SHF_EXECINSTR)),
+            Off: 0x34,
+            Addralign: 0x01
+        ));
+        // .data
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
+            Name: 0x21,
+            Type: (uint32)SHT_PROGBITS,
+            Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_WRITE | SHF_ALLOC)),
+            Off: 0x34,
+            Addralign: 0x01
+        ));
+        // .bss
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
+            Name: 0x27,
+            Type: (uint32)SHT_NOBITS,
+            Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_WRITE | SHF_ALLOC)),
+            Off: 0x34,
+            Addralign: 0x01
+        ));
+        // s_1 ~ s_65537
+        for (nint i = 0; i < 65288; i++) {
+            var s = new Section32(
+                Name: (uint32)(0x2C + i * 13),
+                Type: (uint32)SHT_PROGBITS,
+                Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_WRITE | SHF_ALLOC)),
+                Off: (uint32)(0x34 + i * 4),
+                Size: 0x04,
+                Addralign: 0x04
             );
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, h);
-
-            // Zero out sections [1]~[65294].
-            buf.Write(bytes.Repeat([0], 0x13ED1C - binary.Size(h)));
-
-            // Write section [65295]. Section [65295] are all zeros except for the
-            // last 48 bytes.
-            buf.Write(bytes.Repeat([0], 0x03FC28 - 12 * 4));
-            for (nint i = 0; i < 12; i++) {
-                binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, (uint32)(0xFF00 | i));
-            }
-
-            // Write section [65296].
-            buf.Write([0]);
-            buf.Write(slice<byte>("y.c\x00"u8));
-            for (nint i = 1; i <= 65288; i++) {
-                // var_0001 ~ var_ff08
-                @string name = fmt.Sprintf("var_%04x"u8, i);
-                buf.Write(slice<byte>(name));
-                buf.Write([0]);
-            }
-
-            // Write section [65297].
-            buf.Write([0]);
-            buf.Write(slice<byte>(".symtab\x00"u8));
-            buf.Write(slice<byte>(".strtab\x00"u8));
-            buf.Write(slice<byte>(".shstrtab\x00"u8));
-            buf.Write(slice<byte>(".text\x00"u8));
-            buf.Write(slice<byte>(".data\x00"u8));
-            buf.Write(slice<byte>(".bss\x00"u8));
-            for (nint i = 1; i <= 65288; i++) {
-                // s_0001 ~ s_ff08
-                @string name = fmt.Sprintf("section_%04x"u8, i);
-                buf.Write(slice<byte>(name));
-                buf.Write([0]);
-            }
-            buf.Write(slice<byte>(".comment\x00"u8));
-            buf.Write(slice<byte>(".note.GNU-stack\x00"u8));
-            buf.Write(slice<byte>(".symtab_shndx\x00"u8));
-
-            // Write section header table.
-            // NULL
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(Name: 0, Size: 0xFF12, Link: 0xFF11));
-            // .text
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
-                Name: 0x1B,
-                Type: (uint32)SHT_PROGBITS,
-                Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_ALLOC | SHF_EXECINSTR)),
-                Off: 0x34,
-                Addralign: 0x01
-            ));
-            // .data
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
-                Name: 0x21,
-                Type: (uint32)SHT_PROGBITS,
-                Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_WRITE | SHF_ALLOC)),
-                Off: 0x34,
-                Addralign: 0x01
-            ));
-            // .bss
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
-                Name: 0x27,
-                Type: (uint32)SHT_NOBITS,
-                Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_WRITE | SHF_ALLOC)),
-                Off: 0x34,
-                Addralign: 0x01
-            ));
-            // s_1 ~ s_65537
-            for (nint i = 0; i < 65288; i++) {
-                var s = new Section32(
-                    Name: (uint32)(0x2C + i * 13),
-                    Type: (uint32)SHT_PROGBITS,
-                    Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_WRITE | SHF_ALLOC)),
-                    Off: (uint32)(0x34 + i * 4),
-                    Size: 0x04,
-                    Addralign: 0x04
-                );
-                binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, s);
-            }
-            // .comment
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
-                Name: 0x0CF394,
-                Type: (uint32)SHT_PROGBITS,
-                Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_MERGE | SHF_STRINGS)),
-                Off: 0x03FC54,
-                Size: 0x27,
-                Addralign: 0x01,
-                Entsize: 0x01
-            ));
-            // .note.GNU-stack
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
-                Name: 0x0CF39D,
-                Type: (uint32)SHT_PROGBITS,
-                Off: 0x03FC7B,
-                Addralign: 0x01
-            ));
-            // .symtab
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
-                Name: 0x01,
-                Type: (uint32)SHT_SYMTAB,
-                Off: 0x03FC7C,
-                Size: 0x0FF0A0,
-                Link: 0xFF10,
-                Info: 0x02,
-                Addralign: 0x04,
-                Entsize: 0x10
-            ));
-            // .symtab_shndx
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
-                Name: 0x0CF3AD,
-                Type: (uint32)SHT_SYMTAB_SHNDX,
-                Off: 0x13ED1C,
-                Size: 0x03FC28,
-                Link: 0xFF0E,
-                Addralign: 0x04,
-                Entsize: 0x04
-            ));
-            // .strtab
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
-                Name: 0x09,
-                Type: (uint32)SHT_STRTAB,
-                Off: 0x17E944,
-                Size: 0x08F74D,
-                Addralign: 0x01
-            ));
-            // .shstrtab
-            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
-                Name: 0x11,
-                Type: (uint32)SHT_STRTAB,
-                Off: 0x20E091,
-                Size: 0x0CF3BB,
-                Addralign: 0x01
-            ));
+            binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, s);
         }
-
-        var data = buf.Bytes();
-
-        var (f, err) = NewFile(new elf_internal_test_package.bytes_ReaderжReaderAt(bytes.NewReader(data)));
-        if (err != nil) {
-            t.Errorf("cannot create file from data: %v", err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        var wantFileHeader = new FileHeader(
-            Class: ELFCLASS32,
-            Data: ELFDATA2LSB,
-            Version: EV_CURRENT,
-            OSABI: ELFOSABI_NONE,
-            ByteOrder: binary.LittleEndian,
-            Type: ET_REL,
-            Machine: EM_386
-        );
-        if (f.FileHeader != wantFileHeader) {
-            t.Errorf("\nhave %#v\nwant %#v\n", f.FileHeader, wantFileHeader);
-        }
-
-        nint wantSectionNum = 65298;
-        if (len(f.Sections) != wantSectionNum) {
-            t.Errorf("len(Sections) = %d, want %d", len(f.Sections), wantSectionNum);
-        }
-
-        var wantSectionHeader = new SectionHeader(
-            Name: "section_0007",
-            Type: SHT_PROGBITS,
-            Flags: SHF_WRITE + SHF_ALLOC,
-            Offset: 0x4c,
-            Size: 0x4,
-            Addralign: 0x4,
-            FileSize: 0x4
-        );
-        if (f.Sections[10].SectionHeader != wantSectionHeader) {
-            t.Errorf("\nhave %#v\nwant %#v\n", f.Sections[10].SectionHeader, wantSectionHeader);
-        }
+        // .comment
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
+            Name: 0x0CF394,
+            Type: (uint32)SHT_PROGBITS,
+            Flags: (uint32)((global::go.debug.elf_package.SectionFlag)(SHF_MERGE | SHF_STRINGS)),
+            Off: 0x03FC54,
+            Size: 0x27,
+            Addralign: 0x01,
+            Entsize: 0x01
+        ));
+        // .note.GNU-stack
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
+            Name: 0x0CF39D,
+            Type: (uint32)SHT_PROGBITS,
+            Off: 0x03FC7B,
+            Addralign: 0x01
+        ));
+        // .symtab
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
+            Name: 0x01,
+            Type: (uint32)SHT_SYMTAB,
+            Off: 0x03FC7C,
+            Size: 0x0FF0A0,
+            Link: 0xFF10,
+            Info: 0x02,
+            Addralign: 0x04,
+            Entsize: 0x10
+        ));
+        // .symtab_shndx
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
+            Name: 0x0CF3AD,
+            Type: (uint32)SHT_SYMTAB_SHNDX,
+            Off: 0x13ED1C,
+            Size: 0x03FC28,
+            Link: 0xFF0E,
+            Addralign: 0x04,
+            Entsize: 0x04
+        ));
+        // .strtab
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
+            Name: 0x09,
+            Type: (uint32)SHT_STRTAB,
+            Off: 0x17E944,
+            Size: 0x08F74D,
+            Addralign: 0x01
+        ));
+        // .shstrtab
+        binary.Write(new elf_internal_test_package.bytes_BufferжWriter(Ꮡbuf), binary.LittleEndian, new Section32(
+            Name: 0x11,
+            Type: (uint32)SHT_STRTAB,
+            Off: 0x20E091,
+            Size: 0x0CF3BB,
+            Addralign: 0x01
+        ));
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+
+    var data = buf.Bytes();
+
+    var (f, err) = NewFile(new elf_internal_test_package.bytes_ReaderжReaderAt(bytes.NewReader(data)));
+    if (err != nil) {
+        t.Errorf("cannot create file from data: %v", err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    var wantFileHeader = new FileHeader(
+        Class: ELFCLASS32,
+        Data: ELFDATA2LSB,
+        Version: EV_CURRENT,
+        OSABI: ELFOSABI_NONE,
+        ByteOrder: binary.LittleEndian,
+        Type: ET_REL,
+        Machine: EM_386
+    );
+    if (f.FileHeader != wantFileHeader) {
+        t.Errorf("\nhave %#v\nwant %#v\n", f.FileHeader, wantFileHeader);
+    }
+
+    nint wantSectionNum = 65298;
+    if (len(f.Sections) != wantSectionNum) {
+        t.Errorf("len(Sections) = %d, want %d", len(f.Sections), wantSectionNum);
+    }
+
+    var wantSectionHeader = new SectionHeader(
+        Name: "section_0007",
+        Type: SHT_PROGBITS,
+        Flags: SHF_WRITE + SHF_ALLOC,
+        Offset: 0x4c,
+        Size: 0x4,
+        Addralign: 0x4,
+        FileSize: 0x4
+    );
+    if (f.Sections[10].SectionHeader != wantSectionHeader) {
+        t.Errorf("\nhave %#v\nwant %#v\n", f.Sections[10].SectionHeader, wantSectionHeader);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestIssue10996(ж<testing.T> t) {
     var data = slice<byte>(((@string)(new byte[]{0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01, 0x01, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30})) + ((@string)(new byte[]{0x01, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30})) + ((@string)(new byte[]{0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x00, 0x00, 0x00, 0x00})) + "0000");
@@ -1611,29 +1589,24 @@ public static void TestIssue10996(ж<testing.T> t) {
 internal static ref readonly @string testdataᶜ1 => ref testdataᶜ1ᵇ;
 private static readonly @string testdataᶜ1ᵇ = "testdata/gcc-amd64-linux-exec"u8;
 
-public static void TestDynValue(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        @string testdata = testdataᶜ1;
-        var (f, err) = Open(testdata);
-        if (err != nil) {
-            t.Fatalf("could not read %s: %v", testdata, err);
-        }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (var vals, err) = f.DynValue(DT_VERNEEDNUM);
-        if (err != nil) {
-            t.Fatalf("DynValue(DT_VERNEEDNUM): got unexpected error %v", err);
-        }
-
-        if (len(vals) != 1 || vals[0] != 1) {
-            t.Errorf("DynValue(DT_VERNEEDNUM): got %v, want [1]", vals);
-        }
+public static void TestDynValue(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    @string testdata = testdataᶜ1;
+    var (f, err) = Open(testdata);
+    if (err != nil) {
+        t.Fatalf("could not read %s: %v", testdata, err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (var vals, err) = f.DynValue(DT_VERNEEDNUM);
+    if (err != nil) {
+        t.Fatalf("DynValue(DT_VERNEEDNUM): got unexpected error %v", err);
+    }
+
+    if (len(vals) != 1 || vals[0] != 1) {
+        t.Errorf("DynValue(DT_VERNEEDNUM): got %v, want [1]", vals);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string origᶜ => ref origᶜᵇ;
@@ -1691,62 +1664,52 @@ public static void TestIssue59208(ж<testing.T> t) {
 internal static ref readonly @string testdataᶜ2 => ref testdataᶜ2ᵇ;
 private static readonly @string testdataᶜ2ᵇ = "testdata/gcc-amd64-linux-exec"u8;
 
-public static void BenchmarkSymbols64(ж<testing.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+public static void BenchmarkSymbols64(ж<testing.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        @string testdata = testdataᶜ2;
-        var (f, err) = Open(testdata);
-        if (err != nil) {
-            Ꮡb.Fatalf("could not read %s: %v", testdata, err);
+    @string testdata = testdataᶜ2;
+    var (f, err) = Open(testdata);
+    if (err != nil) {
+        Ꮡb.Fatalf("could not read %s: %v", testdata, err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    b.ResetTimer();
+    for (nint i = 0; i < b.N; i++) {
+        var (symbols, errΔ1) = f.Symbols();
+        if (errΔ1 != nil) {
+            Ꮡb.Fatalf("Symbols(): got unexpected error %v", errΔ1);
         }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        b.ResetTimer();
-        for (nint i = 0; i < b.N; i++) {
-            var (symbols, errΔ1) = f.Symbols();
-            if (errΔ1 != nil) {
-                Ꮡb.Fatalf("Symbols(): got unexpected error %v", errΔ1);
-            }
-            if (len(symbols) != 73) {
-                Ꮡb.Errorf("\nhave %d symbols\nwant %d symbols\n", len(symbols), (nint)73);
-            }
+        if (len(symbols) != 73) {
+            Ꮡb.Errorf("\nhave %d symbols\nwant %d symbols\n", len(symbols), (nint)73);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted Go string constant (single allocation; Go keeps it in RODATA)
 internal static ref readonly @string testdataᶜ3 => ref testdataᶜ3ᵇ;
 private static readonly @string testdataᶜ3ᵇ = "testdata/gcc-386-freebsd-exec"u8;
 
-public static void BenchmarkSymbols32(ж<testing.B> Ꮡb) {
-    GoFrame ᒐ = default;
-    try {
-        ref var b = ref Ꮡb.DerefOrNull();
+public static void BenchmarkSymbols32(ж<testing.B> Ꮡb) { GoFrame ᒐ = default; try {
+    ref var b = ref Ꮡb.DerefOrNull();
 
-        @string testdata = testdataᶜ3;
-        var (f, err) = Open(testdata);
-        if (err != nil) {
-            Ꮡb.Fatalf("could not read %s: %v", testdata, err);
+    @string testdata = testdataᶜ3;
+    var (f, err) = Open(testdata);
+    if (err != nil) {
+        Ꮡb.Fatalf("could not read %s: %v", testdata, err);
+    }
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+    b.ResetTimer();
+    for (nint i = 0; i < b.N; i++) {
+        var (symbols, errΔ1) = f.Symbols();
+        if (errΔ1 != nil) {
+            Ꮡb.Fatalf("Symbols(): got unexpected error %v", errΔ1);
         }
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-        b.ResetTimer();
-        for (nint i = 0; i < b.N; i++) {
-            var (symbols, errΔ1) = f.Symbols();
-            if (errΔ1 != nil) {
-                Ꮡb.Fatalf("Symbols(): got unexpected error %v", errΔ1);
-            }
-            if (len(symbols) != 74) {
-                Ꮡb.Errorf("\nhave %d symbols\nwant %d symbols\n", len(symbols), (nint)74);
-            }
+        if (len(symbols) != 74) {
+            Ꮡb.Errorf("\nhave %d symbols\nwant %d symbols\n", len(symbols), (nint)74);
         }
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 } // end elf_internal_test_package

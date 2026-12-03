@@ -12,8 +12,7 @@ using time = time_package;
 using global::go.math;
 using static global::go.runtime_internal_test_package;
 using Δruntime = runtime_package;
-using ꓸꓸꓸfloat64Stream = Span<runtime_test_package.float64Stream>;
-using static runtime_test_package;
+using ꓸꓸꓸfloat64Stream = variadic<runtime_test_package.float64Stream>;
 
 partial class runtime_test_package {
 
@@ -31,7 +30,7 @@ public static void TestGcPacer(ж<testing.T> t) {
     t.Parallel();
 
     const int64 initialHeapBytes = /* 256 << 10 */ 262144;
-    foreach (var (_, e) in range(slice<ж<gcExecTest>>([
+    foreach (var (_, e) in range(new ж<gcExecTest>[]{
         Ꮡ(new gcExecTest(
             // The most basic test case: a steady-state heap.
             // Growth to an O(MiB) heap, then constant heap size, alloc/scan rates.
@@ -46,7 +45,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ1, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func1")] (ж<testing.T> tΔ1, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n >= 25) {
                     // At this alloc/scan rate, the pacer should be extremely close to the goal utilization.
@@ -70,7 +69,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(2048D).sum(ramp(128 << 20, 8)),
             length: 50,
-            checker: (ж<testing.T> tΔ2, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func2")] (ж<testing.T> tΔ2, slice<gcCycleResult> c) => {
                 // Check the same conditions as the steady-state case, except the old pacer can't
                 // really handle this well, so don't check the goal ratio for it.
                 nint n = len(c);
@@ -97,7 +96,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ3, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func3")] (ж<testing.T> tΔ3, slice<gcCycleResult> c) => {
                 // Check the same conditions as the steady-state case, except the old pacer can't
                 // really handle this well, so don't check the goal ratio for it.
                 nint n = len(c);
@@ -124,7 +123,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 100,
-            checker: (ж<testing.T> tΔ4, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func4")] (ж<testing.T> tΔ4, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if ((n >= 25 && n < 50) || n >= 75) {
                     // Make sure the pacer settles into a non-degenerate state in at least 25 GC cycles
@@ -146,7 +145,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 100,
-            checker: (ж<testing.T> tΔ5, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func5")] (ж<testing.T> tΔ5, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if ((n >= 25 && n < 50) || n >= 75) {
                     // Make sure the pacer settles into a non-degenerate state in at least 25 GC cycles
@@ -168,7 +167,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(0.2D).sum(unit(0.5D).delay(50)),
             stackBytes: constant(8192D),
             length: 100,
-            checker: (ж<testing.T> tΔ6, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func6")] (ж<testing.T> tΔ6, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if ((n >= 25 && n < 50) || n >= 75) {
                     // Make sure the pacer settles into a non-degenerate state in at least 25 GC cycles
@@ -192,7 +191,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ7, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func7")] (ж<testing.T> tΔ7, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n > 12) {
                     if (n == 26) {
@@ -232,7 +231,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ8, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func8")] (ж<testing.T> tΔ8, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n > 12) {
                     // After the 12th GC, the heap will stop growing. Now, just make sure that:
@@ -255,7 +254,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ9, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func9")] (ж<testing.T> tΔ9, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n > 12) {
                     // After the 12th GC, the heap will stop growing. Now, just make sure that:
@@ -279,7 +278,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ10, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func10")] (ж<testing.T> tΔ10, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n > 13) {
                     // After the 12th GC, the heap will stop growing. Now, just make sure that:
@@ -307,7 +306,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(0.01D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ11, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func11")] (ж<testing.T> tΔ11, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n > 4) {
                     // After the 4th GC, the heap will stop growing.
@@ -343,7 +342,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(0.01D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ12, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func12")] (ж<testing.T> tΔ12, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n > 9) {
                     // After the 4th GC, the heap will stop growing.
@@ -379,7 +378,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(0.01D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ13, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func13")] (ж<testing.T> tΔ13, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n > 13) {
                     // After the 4th GC, the heap will stop growing.
@@ -416,7 +415,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ14, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func14")] (ж<testing.T> tΔ14, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 var peak = c[n - 1].heapPeak; if (peak >= applyMemoryLimitHeapGoalHeadroom((uint64)512 << 20)) {
                     tΔ14.Errorf("peak heap size reaches heap limit: %d", peak);
@@ -444,7 +443,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ15, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func15")] (ж<testing.T> tΔ15, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 var goal = c[n - 1].heapGoal; if (goal != applyMemoryLimitHeapGoalHeadroom((uint64)512 << 20)) {
                     tΔ15.Errorf("heap goal is not the heap limit: %d", goal);
@@ -472,7 +471,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ16, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func16")] (ж<testing.T> tΔ16, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n > 12) {
                     // We're way over the memory limit, so we want to make sure our goal is set
@@ -505,7 +504,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ17, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func17")] (ж<testing.T> tΔ17, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n < 10) {
                     var goal = c[n - 1].heapGoal; if (goal != applyMemoryLimitHeapGoalHeadroom((uint64)512 << 20)) {
@@ -543,7 +542,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ18, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func18")] (ж<testing.T> tΔ18, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 if (n > 12) {
                     // We're trying to saturate the memory limit.
@@ -575,7 +574,7 @@ public static void TestGcPacer(ж<testing.T> t) {
             scannableFrac: constant(1.0D),
             stackBytes: constant(8192D),
             length: 50,
-            checker: (ж<testing.T> tΔ19, slice<gcCycleResult> c) => {
+            checker: [GoFunc("TestGcPacer.func19")] (ж<testing.T> tΔ19, slice<gcCycleResult> c) => {
                 nint n = len(c);
                 var goal = c[n - 1].heapGoal; if (goal != applyMemoryLimitHeapGoalHeadroom((uint64)512 << 20)) {
                     tΔ19.Errorf("heap goal is not the heap limit: %d", goal);
@@ -597,9 +596,9 @@ public static void TestGcPacer(ж<testing.T> t) {
         // to the runway for the case of the expected work.
         // However, it is still possible to trigger this case if something exceptional
         // happens between calls to revise; the framework just doesn't support this yet.
-    ]))) {
+    }.slice())) {
         var eʗ1 = e;
-        t.Run(e.name, (ж<testing.T> tΔ20) => {
+        t.Run(e.name, [GoFunc("TestGcPacer.func20")] (ж<testing.T> tΔ20) => {
             tΔ20.Parallel();
 
             var c = runtime_internal_test_package.NewGCController(eʗ1.gcPercent, eʗ1.memoryLimit);
@@ -621,7 +620,7 @@ public static void TestGcPacer(ж<testing.T> t) {
                 ref var globalsScanWorkLeft = ref heap<int64>((int64)eʗ1.globalsBytes, out var ᏑglobalsScanWorkLeft);
                 ref var stackScanWorkLeft = ref heap<int64>((int64)cycle.stackBytes, out var ᏑstackScanWorkLeft);
                 ref var heapScanWorkLeft = ref heap<int64>((int64)((float64)nextHeapMarked * cycle.scannableFrac), out var ᏑheapScanWorkLeft);
-                (int64, int64, int64) doWork(int64 work) {
+                [GoFunc("TestGcPacer.func20.1")] (int64, int64, int64) doWork(int64 work) {
                     array<int64> deltas = new(3);
 
                     // Do globals work first, then stacks, then heap.
@@ -767,9 +766,7 @@ partial struct gcExecTest {
 // These values just cannot be zero.
 internal static UntypedFloat minRate => 0.0001;
 
-} partial class runtime_testᴛgcExecTest {
-
-internal static gcCycle next(this ref gcExecTest e) {
+internal static gcCycle next⁔(/*this*/ ref gcExecTest e) {
     return new gcCycle(
         allocRate: e.allocRate.min(minRate)(),
         scanRate: e.scanRate.min(minRate)(),
@@ -787,7 +784,7 @@ internal static readonly object gcUtilizationNotWithinˢ = (@string)"GC utilizat
 internal static readonly object heapScannableIsNegativeˢ = (@string)"heapScannable is negative"u8;
 internal static readonly object testSpecificCheckerIsˢ = (@string)"test-specific checker is missing"u8;
 
-internal static void check(this ref gcExecTest e, ж<testing.T> t, slice<gcCycleResult> results) {
+internal static void check⁔(/*this*/ ref gcExecTest e, ж<testing.T> t, slice<gcCycleResult> results) {
     t.Helper();
 
     // Do some basic general checks first.
@@ -823,8 +820,6 @@ internal static void check(this ref gcExecTest e, ж<testing.T> t, slice<gcCycle
     e.checker(t, results);
 }
 
-} partial class runtime_test_package {
-
 partial struct gcCycle {
     internal float64 allocRate;
     internal float64 scanRate;
@@ -847,25 +842,21 @@ partial struct gcCycleResult {
     internal float64 gcUtilization;
 }
 
-} partial class runtime_testᴛgcCycleResult {
-
-internal static float64 goalRatio(this ref gcCycleResult r) {
+internal static float64 goalRatio⁔(/*this*/ ref gcCycleResult r) {
     return (float64)r.heapPeak / (float64)r.heapGoal;
 }
 
-internal static float64 runway(this ref gcCycleResult r) {
+internal static float64 runway⁔(/*this*/ ref gcCycleResult r) {
     return (float64)(r.heapGoal - r.heapTrigger);
 }
 
-internal static float64 triggerRatio(this ref gcCycleResult r) {
+internal static float64 triggerRatio⁔(/*this*/ ref gcCycleResult r) {
     return (float64)(r.heapTrigger - r.heapLive) / (float64)(r.heapGoal - r.heapLive);
 }
 
-internal static @string String(this ref gcCycleResult r) {
+internal static @string String⁔(/*this*/ ref gcCycleResult r) {
     return fmt.Sprintf("%d %2.1f%% %d->%d->%d (goal: %d)"u8, r.cycle, r.gcUtilization * 100D, r.heapLive, r.heapTrigger, r.heapPeak, r.heapGoal);
 }
-
-} partial class runtime_test_package {
 
 internal static partial void assertInEpsilon(ж<testing.T> t, @string name, float64 a, float64 b, float64 epsilon) {
     t.Helper();
@@ -885,7 +876,7 @@ internal delegate float64 float64Stream();
 
 // constant returns a stream that generates the value c.
 internal static float64Stream constant(float64 c) {
-    return () => c;
+    return [GoFunc("constant.func1")] () => c;
 }
 
 // unit returns a stream that generates a single peak with
@@ -894,7 +885,7 @@ internal static float64Stream constant(float64 c) {
 // In another manner of speaking, this is the Kronecker delta.
 internal static float64Stream unit(float64 amp) {
     var dropped = false;
-    return () => {
+    return [GoFunc("unit.func1")] () => {
         if (dropped) {
             return 0D;
         }
@@ -907,7 +898,7 @@ internal static float64Stream unit(float64 amp) {
 // with the given amplitude, phase, and period.
 internal static float64Stream oscillate(float64 amp, float64 phase, nint period) {
     nint cycle = default;
-    return () => {
+    return [GoFunc("oscillate.func1")] () => {
         var p = (float64)cycle / (float64)period * 2D * (float64)Δmath.Pi + phase;
         cycle++;
         if (cycle == period) {
@@ -921,7 +912,7 @@ internal static float64Stream oscillate(float64 amp, float64 phase, nint period)
 // over the course of length steps.
 internal static float64Stream ramp(float64 height, nint length) {
     nint cycle = default;
-    return () => {
+    return [GoFunc("ramp.func1")] () => {
         var h = height * (float64)cycle / (float64)length;
         if (cycle < length) {
             cycle++;
@@ -935,16 +926,14 @@ internal static float64Stream ramp(float64 height, nint length) {
 internal static float64Stream random(float64 amp, int64 seed) {
     var r = rand.New(rand.NewSource(seed));
     var rʗ1 = r;
-    return () => ((rʗ1.Float64() - 0.5D) * 2D) * amp;
+    return [GoFunc("random.func1")] () => ((rʗ1.Float64() - 0.5D) * 2D) * amp;
 }
-
-} partial class runtime_testᴛfloat64Stream {
 
 // delay returns a new stream which is a buffered version
 // of f: it returns zero for cycles steps, followed by f.
-internal static float64Stream delay(this float64Stream f, nint cycles) {
+internal static float64Stream delay⁔(/*this*/ float64Stream f, nint cycles) {
     nint zeroes = 0;
-    return () => {
+    return [GoFunc("float64Stream.delay.func1")] () => {
         if (zeroes < cycles) {
             zeroes++;
             return 0D;
@@ -955,14 +944,14 @@ internal static float64Stream delay(this float64Stream f, nint cycles) {
 
 // scale returns a new stream that is f, but attenuated by a
 // constant factor.
-internal static float64Stream scale(this float64Stream f, float64 amt) {
-    return () => f() * amt;
+internal static float64Stream scale⁔(/*this*/ float64Stream f, float64 amt) {
+    return [GoFunc("float64Stream.scale.func1")] () => f() * amt;
 }
 
 // offset returns a new stream that is f but offset by amt
 // at each step.
-internal static float64Stream offset(this float64Stream f, float64 amt) {
-    return () => {
+internal static float64Stream offset⁔(/*this*/ float64Stream f, float64 amt) {
+    return [GoFunc("float64Stream.offset.func1")] () => {
         var old = f();
         return old + amt;
     };
@@ -970,11 +959,11 @@ internal static float64Stream offset(this float64Stream f, float64 amt) {
 
 // sum returns a new stream that is the sum of all input streams
 // at each step.
-internal static float64Stream sum(this float64Stream f, params ꓸꓸꓸfloat64Stream fsʗp) {
+internal static float64Stream sum⁔(/*this*/ float64Stream f, params ꓸꓸꓸfloat64Stream fsʗp) {
     var fs = fsʗp.slice();
 
     var fsʗ1 = fs;
-    return () => {
+    return [GoFunc("float64Stream.sum.func1")] () => {
         var sum = f();
         foreach (var (_, s) in range(fsʗ1)) {
             sum += s();
@@ -985,8 +974,8 @@ internal static float64Stream sum(this float64Stream f, params ꓸꓸꓸfloat64S
 
 // quantize returns a new stream that rounds f to a multiple
 // of mult at each step.
-internal static float64Stream quantize(this float64Stream f, float64 mult) {
-    return () => {
+internal static float64Stream quantize⁔(/*this*/ float64Stream f, float64 mult) {
+    return [GoFunc("float64Stream.quantize.func1")] () => {
         var r = f() / mult;
         if (r < 0D) {
             return Δmath.Ceil(r) * mult;
@@ -997,20 +986,26 @@ internal static float64Stream quantize(this float64Stream f, float64 mult) {
 
 // min returns a new stream that replaces all values produced
 // by f lower than min with min.
-internal static float64Stream min(this float64Stream f, float64 min) {
-    return () => Δmath.Max(min, f());
+internal static float64Stream min⁔(/*this*/ float64Stream f, float64 min) {
+    return [GoFunc("float64Stream.min.func1")] () => {
+        var evalᴛ1 = f();
+        return Δmath.Max(min, evalᴛ1);
+    };
 }
 
 // max returns a new stream that replaces all values produced
 // by f higher than max with max.
-internal static float64Stream max(this float64Stream f, float64 max) {
-    return () => Δmath.Min(max, f());
+internal static float64Stream max⁔(/*this*/ float64Stream f, float64 max) {
+    return [GoFunc("float64Stream.max.func1")] () => {
+        var evalᴛ1 = f();
+        return Δmath.Min(max, evalᴛ1);
+    };
 }
 
 // limit returns a new stream that replaces all values produced
 // by f lower than min with min and higher than max with max.
-internal static float64Stream limit(this float64Stream f, float64 min, float64 max) {
-    return () => {
+internal static float64Stream limit⁔(/*this*/ float64Stream f, float64 min, float64 max) {
+    return [GoFunc("float64Stream.limit.func1")] () => {
         var v = f();
         if (v < min) {
             v = min;
@@ -1020,8 +1015,6 @@ internal static float64Stream limit(this float64Stream f, float64 min, float64 m
         return v;
     };
 }
-
-} partial class runtime_test_package {
 
 internal static uint64 applyMemoryLimitHeapGoalHeadroom(uint64 goal) {
     var headroom = goal / 100 * (uint64)runtime_internal_test_package.MemoryLimitHeapGoalHeadroomPercent;

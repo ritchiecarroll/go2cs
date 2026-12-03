@@ -10,6 +10,13 @@ global using static global::go.crypto.tls_internal_test_package;
 // <ImportedTypeAliases>
 global using cryptoꓸPrivateKey = object;
 global using cryptoꓸPublicKey = object;
+using crypto = go.crypto_package;
+using exec = go.os.exec_package;
+using io = go.io_package;
+using net = go.net_package;
+using reflect = go.reflect_package;
+using testing = go.testing_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;

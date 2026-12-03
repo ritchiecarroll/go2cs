@@ -48,7 +48,7 @@ using static global::go.go.ast_test_package;
 [assembly: GoPositionMap("go/ast/filter_test.go", "filter_test.cs", "AD9ylIKCgriCgoK4lpKClJSC")]
 [assembly: GoPositionMap("go/ast/import_test.go", "import_test.cs", "ADUcgoIAARCCgoKmpoKCuIK4ggABHoKCgqamgoKCyoIADgqCioKCgpQADQaCnoKCgpSCgriClII=", "15-42:1;44-80:2")]
 [assembly: GoPositionMap("go/ast/issues_test.go", "issues_test.cs", "AA4cgtyCgoKokoKClJSClIIACQySAGOiAYKCgqaCgg==", "29-32:1")]
-[assembly: GoPositionMap("go/ast/walk_test.go", "walk_test.cs", "ABYi3JSCgoKmgoIAGAqCAAASgpSYgoKSgoCCpICCgra47oK4goI=", "51-53:1;57-68:2")]
+[assembly: GoPositionMap("go/ast/walk_test.go", "walk_test.cs", "ABYi3JSCgoKmgICAgIKClJAAFgaCAAASgpSYgoKSkoCCpICCgsa47oK4goI=", "31-35:1;51-53:1;57-68:2")]
 // </GoSourcePositionMaps>
 
 namespace go.go;

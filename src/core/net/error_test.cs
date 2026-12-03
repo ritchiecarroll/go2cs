@@ -19,13 +19,10 @@ using @internal;
 using go.io;
 using net.@internal;
 using static go.net_package;
-using static net_internal_test_package;
 
 partial class net_internal_test_package {
 
-} partial class net_internal_testᴛOpError {
-
-internal static error isValid(this ж<global::go.net_package.OpError> Ꮡe) {
+internal static error isValid⁔(/*this*/ ж<global::go.net_package.OpError> Ꮡe) {
     ref var e = ref Ꮡe.DerefOrNull();
 
     if (e.Op == ""u8) {
@@ -91,8 +88,6 @@ internal static error isValid(this ж<global::go.net_package.OpError> Ꮡe) {
     }
     return default;
 }
-
-} partial class net_internal_test_package {
 
 internal partial interface parseDialError_type /*dyn*/ {
     void isAddrinfoErrno();
@@ -178,62 +173,57 @@ internal static slice<prohibitionaryDialArgTestsᴛ1> dialErrorTests = slice<pro
     new("unixpacket", "/path/to/somewhere")
 ]);
 
-public static void TestDialError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("%s does not have full support of socktest", Δruntime.GOOS);
-            break;
-        }}
+public static void TestDialError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("%s does not have full support of socktest", Δruntime.GOOS);
+        break;
+    }}
 
-        var origTestHookLookupIP = testHookLookupIP;
-        var origTestHookLookupIPʗ1 = origTestHookLookupIP;
-        defer(() => {
-            testHookLookupIP = origTestHookLookupIPʗ1;
-        }, ref ᒐ);
-        testHookLookupIP = (slice<global::go.net_package.IPAddr>, error) (context.Context ctx, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => (default, new global::go.net_package.DNSErrorжerror(Ꮡ(new DNSError(Err: "dial error test", Name: "name", Server: "server", IsTimeout: true))));
-        Ꮡsw.Set(socktest.FilterConnect, (ж<socktest.Status> so) => (default, errOpNotSupported));
-        defer(Ꮡsw.Set, socktest.FilterConnect, (socktest.Filter)(default), ref ᒐ);
+    var origTestHookLookupIP = testHookLookupIP;
+    var origTestHookLookupIPʗ1 = origTestHookLookupIP;
+    defer([GoFunc("TestDialError.func1")] () => {
+        testHookLookupIP = origTestHookLookupIPʗ1;
+    }, ref ᒐ);
+    testHookLookupIP = [GoFunc("TestDialError.func2")] (slice<global::go.net_package.IPAddr>, error) (context.Context ctx, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => (default, new global::go.net_package.DNSErrorжerror(Ꮡ(new DNSError(Err: "dial error test", Name: "name", Server: "server", IsTimeout: true))));
+    Ꮡsw.Set(socktest.FilterConnect, [GoFunc("TestDialError.func3")] (ж<socktest.Status> so) => (default, errOpNotSupported));
+    defer(Ꮡsw.Set, socktest.FilterConnect, (socktest.Filter)(default), ref ᒐ);
 
-        ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(Timeout: someTimeout), out var Ꮡd);
-        foreach (var (i, vᴛ1) in range(dialErrorTests)) {
-            ref var tt = ref heap(new prohibitionaryDialArgTestsᴛ1(), out var Ꮡtt);
-            tt = vᴛ1;
+    ref var d = ref heap<global::go.net_package.Dialer>(new Dialer(Timeout: someTimeout), out var Ꮡd);
+    foreach (var (i, vᴛ1) in range(dialErrorTests)) {
+        ref var tt = ref heap(new prohibitionaryDialArgTestsᴛ1(), out var Ꮡtt);
+        tt = vᴛ1;
 
-            var ttʗ1 = tt;
-            t.Run(fmt.Sprint(i), (ж<testing.T> tΔ1) => {
-                var (c, err) = Ꮡd.Dial(ttʗ1.network, ttʗ1.address);
-                if (err == nil) {
-                    tΔ1.Errorf("should fail; %s:%s->%s", c.LocalAddr().Network(), c.LocalAddr(), c.RemoteAddr());
-                    c.Close();
-                    return;
+        var ttʗ1 = tt;
+        t.Run(fmt.Sprint(i), [GoFunc("TestDialError.func4")] (ж<testing.T> tΔ1) => {
+            var (c, err) = Ꮡd.Dial(ttʗ1.network, ttʗ1.address);
+            if (err == nil) {
+                tΔ1.Errorf("should fail; %s:%s->%s", c.LocalAddr().Network(), c.LocalAddr(), c.RemoteAddr());
+                c.Close();
+                return;
+            }
+            if (ttʗ1.network == "tcp"u8 || ttʗ1.network == "udp"u8) {
+                var nerr = err;
+                if (nerr._<ж<global::go.net_package.OpError>>(out var op)) {
+                    nerr = op.Err;
                 }
-                if (ttʗ1.network == "tcp"u8 || ttʗ1.network == "udp"u8) {
-                    var nerr = err;
-                    if (nerr._<ж<global::go.net_package.OpError>>(out var op)) {
-                        nerr = op.Err;
-                    }
-                    if (nerr._<ж<Δos.SyscallError>>(out var sys)) {
-                        nerr = sys.Err;
-                    }
-                    if (AreEqual(nerr, errOpNotSupported)) {
-                        tΔ1.Fatalf("should fail without %v; %s:%s->", nerr, ttʗ1.network, ttʗ1.address);
-                    }
+                if (nerr._<ж<Δos.SyscallError>>(out var sys)) {
+                    nerr = sys.Err;
                 }
-                if (c != nil) {
-                    tΔ1.Errorf("Dial returned non-nil interface %T(%v) with err != nil", c, c);
+                if (AreEqual(nerr, errOpNotSupported)) {
+                    tΔ1.Fatalf("should fail without %v; %s:%s->", nerr, ttʗ1.network, ttʗ1.address);
                 }
-                err = parseDialError(err); if (err != nil) {
-                    tΔ1.Error(err);
-                }
-            });
-        }
+            }
+            if (c != nil) {
+                tΔ1.Errorf("Dial returned non-nil interface %T(%v) with err != nil", c, c);
+            }
+            err = parseDialError(err); if (err != nil) {
+                tΔ1.Error(err);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestProtocolDialError(ж<testing.T> t) {
     var exprᴛ1 = Δruntime.GOOS;
@@ -308,13 +298,14 @@ public static void TestDialAddrError(ж<testing.T> t) {
             desc = tt.addr.String();
         }
         var ttʗ1 = tt;
-        t.Run(fmt.Sprintf("%s/%s"u8, tt.network, desc), (ж<testing.T> tΔ1) => {
+        t.Run(fmt.Sprintf("%s/%s"u8, tt.network, desc), [GoFunc("TestDialAddrError.func1")] (ж<testing.T> tΔ1) => {
             error err = default;
             global::go.net_package.Conn c = default;
             @string op = default;
             if (ttʗ1.lit != ""u8) {
                 (c, err) = Dial(ttʗ1.network, JoinHostPort(ttʗ1.lit, "0"));
-                op = fmt.Sprintf("Dial(%q, %q)"u8, ttʗ1.network, JoinHostPort(ttʗ1.lit, "0"));
+                var evalᴛ1 = JoinHostPort(ttʗ1.lit, "0");
+                op = fmt.Sprintf("Dial(%q, %q)"u8, ttʗ1.network, evalᴛ1);
             } else {
                 var (ᴛ1, ᴛ2) = DialTCP(ttʗ1.network, nil, ttʗ1.addr);
                 (c, err) = (new global::go.net_package.TCPConnжConn(ᴛ1), ᴛ2);
@@ -359,61 +350,59 @@ internal static slice<prohibitionaryDialArgTestsᴛ1> listenErrorTests = slice<p
     new("unixpacket", "/path/to/somewhere")
 ]);
 
-public static void TestListenError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("%s does not have full support of socktest", Δruntime.GOOS);
-            break;
-        }}
+public static void TestListenError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("%s does not have full support of socktest", Δruntime.GOOS);
+        break;
+    }}
 
-        var origTestHookLookupIP = testHookLookupIP;
-        var origTestHookLookupIPʗ1 = origTestHookLookupIP;
-        defer(() => {
-            testHookLookupIP = origTestHookLookupIPʗ1;
-        }, ref ᒐ);
-        testHookLookupIP = (slice<global::go.net_package.IPAddr>, error) (context.Context _, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => (default, new global::go.net_package.DNSErrorжerror(Ꮡ(new DNSError(Err: "listen error test", Name: "name", Server: "server", IsTimeout: true))));
-        Ꮡsw.Set(socktest.FilterListen, (ж<socktest.Status> so) => (default, errOpNotSupported));
-        defer(Ꮡsw.Set, socktest.FilterListen, (socktest.Filter)(default), ref ᒐ);
+    var origTestHookLookupIP = testHookLookupIP;
+    var origTestHookLookupIPʗ1 = origTestHookLookupIP;
+    defer([GoFunc("TestListenError.func1")] () => {
+        testHookLookupIP = origTestHookLookupIPʗ1;
+    }, ref ᒐ);
+    testHookLookupIP = [GoFunc("TestListenError.func2")] (slice<global::go.net_package.IPAddr>, error) (context.Context _, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => (default, new global::go.net_package.DNSErrorжerror(Ꮡ(new DNSError(Err: "listen error test", Name: "name", Server: "server", IsTimeout: true))));
+    Ꮡsw.Set(socktest.FilterListen, [GoFunc("TestListenError.func3")] (ж<socktest.Status> so) => (default, errOpNotSupported));
+    defer(Ꮡsw.Set, socktest.FilterListen, (socktest.Filter)(default), ref ᒐ);
 
-        foreach (var (i, vᴛ1) in range(listenErrorTests)) {
-            ref var tt = ref heap(new prohibitionaryDialArgTestsᴛ1(), out var Ꮡtt);
-            tt = vᴛ1;
+    foreach (var (i, vᴛ1) in range(listenErrorTests)) {
+        ref var tt = ref heap(new prohibitionaryDialArgTestsᴛ1(), out var Ꮡtt);
+        tt = vᴛ1;
 
-            var ttʗ1 = tt;
-            t.Run(fmt.Sprintf("%s_%s"u8, tt.network, tt.address), (ж<testing.T> tΔ1) => {
-                var (ln, err) = Listen(ttʗ1.network, ttʗ1.address);
-                if (err == nil) {
-                    tΔ1.Errorf("#%d: should fail; %s:%s->", i, ln.Addr().Network(), ln.Addr());
-                    ln.Close();
-                    return;
+        var ttʗ1 = tt;
+        t.Run(fmt.Sprintf("%s_%s"u8, tt.network, tt.address), [GoFunc("TestListenError.func4")] (ж<testing.T> tΔ1) => {
+            var (ln, err) = Listen(ttʗ1.network, ttʗ1.address);
+            if (err == nil) {
+                var evalᴛ1 = ln.Addr();
+                var evalᴛ2 = evalᴛ1.Network();
+                var evalᴛ3 = ln.Addr();
+                tΔ1.Errorf("#%d: should fail; %s:%s->", i, evalᴛ2, evalᴛ3);
+                ln.Close();
+                return;
+            }
+            if (ttʗ1.network == "tcp"u8) {
+                var nerr = err;
+                if (nerr._<ж<global::go.net_package.OpError>>(out var op)) {
+                    nerr = op.Err;
                 }
-                if (ttʗ1.network == "tcp"u8) {
-                    var nerr = err;
-                    if (nerr._<ж<global::go.net_package.OpError>>(out var op)) {
-                        nerr = op.Err;
-                    }
-                    if (nerr._<ж<Δos.SyscallError>>(out var sys)) {
-                        nerr = sys.Err;
-                    }
-                    if (AreEqual(nerr, errOpNotSupported)) {
-                        tΔ1.Fatalf("#%d: should fail without %v; %s:%s->", i, nerr, ttʗ1.network, ttʗ1.address);
-                    }
+                if (nerr._<ж<Δos.SyscallError>>(out var sys)) {
+                    nerr = sys.Err;
                 }
-                if (ln != nil) {
-                    tΔ1.Errorf("Listen returned non-nil interface %T(%v) with err != nil", ln, ln);
+                if (AreEqual(nerr, errOpNotSupported)) {
+                    tΔ1.Fatalf("#%d: should fail without %v; %s:%s->", i, nerr, ttʗ1.network, ttʗ1.address);
                 }
-                err = parseDialError(err); if (err != nil) {
-                    tΔ1.Errorf("#%d: %v", i, err);
-                }
-            });
-        }
+            }
+            if (ln != nil) {
+                tΔ1.Errorf("Listen returned non-nil interface %T(%v) with err != nil", ln, ln);
+            }
+            err = parseDialError(err); if (err != nil) {
+                tΔ1.Errorf("#%d: %v", i, err);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static slice<prohibitionaryDialArgTestsᴛ1> listenPacketErrorTests = slice<prohibitionaryDialArgTestsᴛ1>([
     new("foo", ""),
@@ -427,47 +416,45 @@ internal static slice<prohibitionaryDialArgTestsᴛ1> listenPacketErrorTests = s
     new("udp", JoinHostPort("127.0.0.1", "123456789"))
 ]);
 
-public static void TestListenPacketError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var exprᴛ1 = Δruntime.GOOS;
-        switch (ᐧ) {
-        case {} when exprᴛ1 == "plan9"u8: {
-            t.Skipf("%s does not have full support of socktest", Δruntime.GOOS);
-            break;
-        }}
+public static void TestListenPacketError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var exprᴛ1 = Δruntime.GOOS;
+    switch (ᐧ) {
+    case {} when exprᴛ1 == "plan9"u8: {
+        t.Skipf("%s does not have full support of socktest", Δruntime.GOOS);
+        break;
+    }}
 
-        var origTestHookLookupIP = testHookLookupIP;
-        var origTestHookLookupIPʗ1 = origTestHookLookupIP;
-        defer(() => {
-            testHookLookupIP = origTestHookLookupIPʗ1;
-        }, ref ᒐ);
-        testHookLookupIP = (slice<global::go.net_package.IPAddr>, error) (context.Context _, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => (default, new global::go.net_package.DNSErrorжerror(Ꮡ(new DNSError(Err: "listen error test", Name: "name", Server: "server", IsTimeout: true))));
+    var origTestHookLookupIP = testHookLookupIP;
+    var origTestHookLookupIPʗ1 = origTestHookLookupIP;
+    defer([GoFunc("TestListenPacketError.func1")] () => {
+        testHookLookupIP = origTestHookLookupIPʗ1;
+    }, ref ᒐ);
+    testHookLookupIP = [GoFunc("TestListenPacketError.func2")] (slice<global::go.net_package.IPAddr>, error) (context.Context _, Func<context.Context, @string, @string, (slice<global::go.net_package.IPAddr>, error)> fn, @string network, @string host) => (default, new global::go.net_package.DNSErrorжerror(Ꮡ(new DNSError(Err: "listen error test", Name: "name", Server: "server", IsTimeout: true))));
 
-        foreach (var (i, vᴛ1) in range(listenPacketErrorTests)) {
-            ref var tt = ref heap(new prohibitionaryDialArgTestsᴛ1(), out var Ꮡtt);
-            tt = vᴛ1;
+    foreach (var (i, vᴛ1) in range(listenPacketErrorTests)) {
+        ref var tt = ref heap(new prohibitionaryDialArgTestsᴛ1(), out var Ꮡtt);
+        tt = vᴛ1;
 
-            var ttʗ1 = tt;
-            t.Run(fmt.Sprintf("%s_%s"u8, tt.network, tt.address), (ж<testing.T> tΔ1) => {
-                var (c, err) = ListenPacket(ttʗ1.network, ttʗ1.address);
-                if (err == nil) {
-                    tΔ1.Errorf("#%d: should fail; %s:%s->", i, c.LocalAddr().Network(), c.LocalAddr());
-                    c.Close();
-                    return;
-                }
-                if (c != nil) {
-                    tΔ1.Errorf("ListenPacket returned non-nil interface %T(%v) with err != nil", c, c);
-                }
-                err = parseDialError(err); if (err != nil) {
-                    tΔ1.Errorf("#%d: %v", i, err);
-                }
-            });
-        }
+        var ttʗ1 = tt;
+        t.Run(fmt.Sprintf("%s_%s"u8, tt.network, tt.address), [GoFunc("TestListenPacketError.func3")] (ж<testing.T> tΔ1) => {
+            var (c, err) = ListenPacket(ttʗ1.network, ttʗ1.address);
+            if (err == nil) {
+                var evalᴛ1 = c.LocalAddr();
+                var evalᴛ2 = evalᴛ1.Network();
+                var evalᴛ3 = c.LocalAddr();
+                tΔ1.Errorf("#%d: should fail; %s:%s->", i, evalᴛ2, evalᴛ3);
+                c.Close();
+                return;
+            }
+            if (c != nil) {
+                tΔ1.Errorf("ListenPacket returned non-nil interface %T(%v) with err != nil", c, c);
+            }
+            err = parseDialError(err); if (err != nil) {
+                tΔ1.Errorf("#%d: %v", i, err);
+            }
+        });
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 public static void TestProtocolListenError(ж<testing.T> t) {
     var exprᴛ1 = Δruntime.GOOS;
@@ -681,74 +668,64 @@ third:
 }
 
 public static void TestCloseError(ж<testing.T> t) {
-    t.Run(tcpˢ, (ж<testing.T> tΔ1) => {
-        GoFrame ᒐ = default;
-        try {
-            var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), tcpˢ);
-            var lnʗ1 = ln;
-            defer(() => lnʗ1.Close(), ref ᒐ);
-            var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
-            if (err != nil) {
-                tΔ1.Fatal(err);
-            }
-            var cʗ1 = c;
-            defer(() => cʗ1.Close(), ref ᒐ);
+    t.Run(tcpˢ, [GoFunc("TestCloseError.func1")] (ж<testing.T> tΔ1) => { GoFrame ᒐ = default; try {
+        var ln = newLocalListener(new net_test_package.testing_TжTB(tΔ1), tcpˢ);
+        var lnʗ1 = ln;
+        defer(() => lnʗ1.Close(), ref ᒐ);
+        var (c, err) = Dial(ln.Addr().Network(), ln.Addr().String());
+        if (err != nil) {
+            tΔ1.Fatal(err);
+        }
+        var cʗ1 = c;
+        defer(() => cʗ1.Close(), ref ᒐ);
 
-            for (nint i = 0; i < 3; i++) {
-                err = c._<ж<global::go.net_package.TCPConn>>().CloseRead();
-                var perr = parseCloseError(err, true); if (perr != nil) {
-                    tΔ1.Errorf("#%d: %v", i, perr);
-                }
-            }
-            for (nint i = 0; i < 3; i++) {
-                err = c._<ж<global::go.net_package.TCPConn>>().CloseWrite();
-                var perr = parseCloseError(err, true); if (perr != nil) {
-                    tΔ1.Errorf("#%d: %v", i, perr);
-                }
-            }
-            for (nint i = 0; i < 3; i++) {
-                err = c.Close();
-                {
-                    var perr = parseCloseError(err, false); if (perr != nil) {
-                        tΔ1.Errorf("#%d: %v", i, perr);
-                    }
-                }
-                err = ln.Close();
-                {
-                    var perr = parseCloseError(err, false); if (perr != nil) {
-                        tΔ1.Errorf("#%d: %v", i, perr);
-                    }
-                }
+        for (nint i = 0; i < 3; i++) {
+            err = c._<ж<global::go.net_package.TCPConn>>().CloseRead();
+            var perr = parseCloseError(err, true); if (perr != nil) {
+                tΔ1.Errorf("#%d: %v", i, perr);
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
-
-    t.Run(udpˢ, (ж<testing.T> tΔ2) => {
-        GoFrame ᒐ = default;
-        try {
-            if (!testableNetwork(udpˢ)) {
-                tΔ2.Skipf("skipping: udp not available");
+        for (nint i = 0; i < 3; i++) {
+            err = c._<ж<global::go.net_package.TCPConn>>().CloseWrite();
+            var perr = parseCloseError(err, true); if (perr != nil) {
+                tΔ1.Errorf("#%d: %v", i, perr);
             }
-
-            var (pc, err) = ListenPacket(udpˢ, "127.0.0.1:0");
-            if (err != nil) {
-                tΔ2.Fatal(err);
-            }
-            var pcʗ1 = pc;
-            defer(() => pcʗ1.Close(), ref ᒐ);
-
-            for (nint i = 0; i < 3; i++) {
-                err = pc.Close();
+        }
+        for (nint i = 0; i < 3; i++) {
+            err = c.Close();
+            {
                 var perr = parseCloseError(err, false); if (perr != nil) {
-                    tΔ2.Errorf("#%d: %v", i, perr);
+                    tΔ1.Errorf("#%d: %v", i, perr);
+                }
+            }
+            err = ln.Close();
+            {
+                var perr = parseCloseError(err, false); if (perr != nil) {
+                    tΔ1.Errorf("#%d: %v", i, perr);
                 }
             }
         }
-        catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-        finally { ᒐ.Run(); }
-    });
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
+
+    t.Run(udpˢ, [GoFunc("TestCloseError.func2")] (ж<testing.T> tΔ2) => { GoFrame ᒐ = default; try {
+        if (!testableNetwork(udpˢ)) {
+            tΔ2.Skipf("skipping: udp not available");
+        }
+
+        var (pc, err) = ListenPacket(udpˢ, "127.0.0.1:0");
+        if (err != nil) {
+            tΔ2.Fatal(err);
+        }
+        var pcʗ1 = pc;
+        defer(() => pcʗ1.Close(), ref ᒐ);
+
+        for (nint i = 0; i < 3; i++) {
+            err = pc.Close();
+            var perr = parseCloseError(err, false); if (perr != nil) {
+                tΔ2.Errorf("#%d: %v", i, perr);
+            }
+        }
+    } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 }
 
 // parseAcceptError parses nestedErr and reports whether it is a valid
@@ -799,7 +776,7 @@ third:
 }
 
 public static void TestAcceptError(ж<testing.T> t) {
-    var handler = (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => {
+    var handler = [GoFunc("TestAcceptError.func1")] (ж<localServer> lsΔ1, global::go.net_package.Listener ln) => {
         for (;;) {
             ln._<ж<global::go.net_package.TCPListener>>().SetDeadline(time.Now().Add(5 * time.Millisecond));
             var (c, err) = ln.Accept();
@@ -887,71 +864,66 @@ internal static ref readonly @string goNettestˢ => ref goNettestˢᵇ;
 private static readonly @string goNettestˢᵇ = "go-nettest"u8;
 internal static readonly object shouldFailˢ = (@string)"should fail"u8;
 
-public static void TestFileError(ж<testing.T> t) {
-    GoFrame ᒐ = default;
-    try {
-        var (f, err) = Δos.CreateTemp(""u8, goNettestˢ);
-        if (err != nil) {
-            t.Fatal(err);
-        }
-        defer(Δos.Remove, f.Name(), ref ᒐ);
-        var fʗ1 = f;
-        defer(() => fʗ1.Close(), ref ᒐ);
-
-        (var c, err) = FileConn(f);
-        if (err != nil) {
-            if (c != nil) {
-                t.Errorf("FileConn returned non-nil interface %T(%v) with err != nil", c, c);
-            }
-            var perr = parseCommonError(err); if (perr != nil) {
-                t.Error(perr);
-            }
-        } else {
-            c.Close();
-            t.Error(shouldFailˢ);
-        }
-        (var ln, err) = FileListener(f);
-        if (err != nil) {
-            if (ln != nil) {
-                t.Errorf("FileListener returned non-nil interface %T(%v) with err != nil", ln, ln);
-            }
-            var perr = parseCommonError(err); if (perr != nil) {
-                t.Error(perr);
-            }
-        } else {
-            ln.Close();
-            t.Error(shouldFailˢ);
-        }
-        (var pc, err) = FilePacketConn(f);
-        if (err != nil) {
-            if (pc != nil) {
-                t.Errorf("FilePacketConn returned non-nil interface %T(%v) with err != nil", pc, pc);
-            }
-            var perr = parseCommonError(err); if (perr != nil) {
-                t.Error(perr);
-            }
-        } else {
-            pc.Close();
-            t.Error(shouldFailˢ);
-        }
-
-        ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
-
-        for (nint i = 0; i < 3; i++) {
-            var (fΔ1, errΔ1) = ln._<ж<global::go.net_package.TCPListener>>().File();
-            if (errΔ1 != nil) {
-                var perr = parseCommonError(errΔ1); if (perr != nil) {
-                    t.Error(perr);
-                }
-            } else {
-                fΔ1.Close();
-            }
-            ln.Close();
-        }
+public static void TestFileError(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    var (f, err) = Δos.CreateTemp(""u8, goNettestˢ);
+    if (err != nil) {
+        t.Fatal(err);
     }
-    catch (Exception ᒐex) when (GoFrame.IsPanic(ᒐex, out PanicException? ᒐp)) { GoFrame.Capture(ᒐp); }
-    finally { ᒐ.Run(); }
-}
+    defer(Δos.Remove, f.Name(), ref ᒐ);
+    var fʗ1 = f;
+    defer(() => fʗ1.Close(), ref ᒐ);
+
+    (var c, err) = FileConn(f);
+    if (err != nil) {
+        if (c != nil) {
+            t.Errorf("FileConn returned non-nil interface %T(%v) with err != nil", c, c);
+        }
+        var perr = parseCommonError(err); if (perr != nil) {
+            t.Error(perr);
+        }
+    } else {
+        c.Close();
+        t.Error(shouldFailˢ);
+    }
+    (var ln, err) = FileListener(f);
+    if (err != nil) {
+        if (ln != nil) {
+            t.Errorf("FileListener returned non-nil interface %T(%v) with err != nil", ln, ln);
+        }
+        var perr = parseCommonError(err); if (perr != nil) {
+            t.Error(perr);
+        }
+    } else {
+        ln.Close();
+        t.Error(shouldFailˢ);
+    }
+    (var pc, err) = FilePacketConn(f);
+    if (err != nil) {
+        if (pc != nil) {
+            t.Errorf("FilePacketConn returned non-nil interface %T(%v) with err != nil", pc, pc);
+        }
+        var perr = parseCommonError(err); if (perr != nil) {
+            t.Error(perr);
+        }
+    } else {
+        pc.Close();
+        t.Error(shouldFailˢ);
+    }
+
+    ln = newLocalListener(new net_test_package.testing_TжTB(t), tcpˢ);
+
+    for (nint i = 0; i < 3; i++) {
+        var (fΔ1, errΔ1) = ln._<ж<global::go.net_package.TCPListener>>().File();
+        if (errΔ1 != nil) {
+            var perr = parseCommonError(errΔ1); if (perr != nil) {
+                t.Error(perr);
+            }
+        } else {
+            fΔ1.Close();
+        }
+        ln.Close();
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static error parseLookupPortError(error nestedErr) {
     if (nestedErr == nil) {
