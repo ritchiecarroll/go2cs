@@ -142,6 +142,50 @@ a type-set term, not an embeddable interface (an interface inheriting `ж<T>` is
 constraint interface carries its own `<T>` list, so the
 arity-0 `<ΔT>` marker list and its generated operator machinery are both suppressed for it.
 
+**An erased parameter crossing into an interface is the pointer.** Go's interface holds the `*T`, so
+every empty-interface boundary treats a `P` value exactly as a `*T` one: the box crosses under the
+pointer's typed-nil mark (`p.OrTypedNil()`), not the type-parameter arm (`OrTypedNilOf`), and with no
+use of the value alias left the parameter takes its Go name. That holds for an argument (variadic
+`...any` included), a return, an assignment or `var`, a conversion `any(p)`, a comparison with an
+interface, a slice element, a struct field, a map key or value, and a channel send. A LOCAL of type
+`P` (`q := p`) holds the box already, so it renders as itself, never `Ꮡq`:
+
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/main.go:91 -->
+```go
+func anyType[T any, P interface{ *T }](p P) string      { return typeOf(p) }
+```
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/main.cs.target:119-121 -->
+```csharp
+internal static @string anyType<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return typeOf(p.OrTypedNil()); }
+```
+<!-- source: src/tests/Behavioral/PointerCoreConstraints/main.cs.target:193-198 -->
+```csharp
+internal static @string viaLocal<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    var q = p;
+    return typeOf(q.OrTypedNil()) + " "u8 + typeOf(idP<T>(q).OrTypedNil());
+}
+```
+**Why.** The boundary sites asked whether the value's Go type was a `*types.Pointer`, and an erased
+`P` is a type parameter, so it took the type-parameter arm over the deref-aliased VALUE: the interface
+held the struct (`%T` read `main.ev` where Go reads `*main.ev`, an assertion back to the pointer
+failed, `fmt.Sprint` printed `{1}` where Go calls the pointer's `String`), and the alias the render
+forced dereferenced a nil `P` at entry. Each site now asks `paramPointerType`, which already answered
+for the deref alias and box naming. A plain `*T` parameter converted, `any(p)`, had the same fault
+in loud form: its operand rendered the value alias under the pointer mark (CS0411); the conversion
+now renders the box as an interface argument does. A method-carrying pointer constraint
+(`interface{ *T; fmt.Stringer }`) is not erased (GO2CS2005), so no non-empty interface is reached.
+(Guarded by `PointerCoreConstraints`, every site above and a nil `P`, and by
+`TestErasedPointerCoreIntoInterfaceIsTheBox`.)<!-- G, 2026-12-03, fable-reviewer's FOUND 2 on the IIFE seat
+(a4d8298ae5..2d0be40dbe). At a01a3c2624 the row's pin failed all 19 arms; the row failed CS0103 (an erased local
+passed to an erased parameter, `idP<T>(Ꮡq)`) and CS0411 (`any(p)`); without those two arms it compiled and printed
+`main.ev main.ev false {1}` where Go prints `*main.ev *main.ev true ev1`, then panicked on the nil P. Census over
+go1.26.11 std, five targets plus the windows tests: one erased declaration (go/types clone), no site into an
+interface. -->
+
 Erasure is deliberately gated to the identity case: **function** type parameters whose constraint
 type-set is a single non-tilde pointer term. Declined shapes warn instead of silently mis-emitting —
 an approximate `~*T` admits *named* pointer types, which emit as `/*ж<E>*/` wrapper classes

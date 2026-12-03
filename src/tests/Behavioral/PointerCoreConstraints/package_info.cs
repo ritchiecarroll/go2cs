@@ -53,7 +53,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoKmgoKCgpSCgoKUgpSClIKCloKWgoKWgpaWgoKCloKCgpaCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsWwoKowqjCqMKCqKKClKjCgpSCqqKCqMKCgpT+woKowoIABhCUlJSQgpCCkIKQgpCSoICioICAopCCkIKQwpCCkIKQgqKCgqTAgKKQkqCAppSCgoKClIKCgpSClIKUgoKWgpaCgpaClpaCgoKWgoKCloKChIKCgoKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,7 +69,9 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct ev {}
     internal partial struct thing {}
+    internal partial struct viaField_type {}
     public partial interface PtrOf<T> {}
     // </TypeAccessibility>
 

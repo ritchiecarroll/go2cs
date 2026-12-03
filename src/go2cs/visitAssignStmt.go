@@ -1852,7 +1852,8 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 				// The TYPE-PARAMETER twin, only for a REAL empty-interface LHS (lhsIsEmptyInterface also answers for
 				// an LHS of type-parameter type, where wrapping would turn E into object).
-				if typeParam, ok := v.getType(rhs, false).(*types.TypeParam); ok && isEmptyInterfaceTarget(v.getType(lhs, false)) {
+				// An ERASED pointer-core type parameter is its pointer's ж<T>: the pointer arm above boxes it.
+				if typeParam, ok := v.getType(rhs, false).(*types.TypeParam); ok && isEmptyInterfaceTarget(v.getType(lhs, false)) && !v.typeIsErasedPointerCore(typeParam) {
 					rhsExpr = applyTypedNilTypeParamBox(typeParam, rhsExpr)
 				}
 			}

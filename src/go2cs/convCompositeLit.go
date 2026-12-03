@@ -1733,7 +1733,7 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 		// typedNilInterfaceBoxing.go). `encoding/gob`'s TestNilPointerPanics table is the shape:
 		// `[]struct{ value any; mustPanic bool }{{nilStringPtr, true}, …}`, where every nil
 		// pointer row must reach gob as a TYPED nil for gob to panic on it as Go does.
-		if _, eltIsPtr := v.getType(elt, false).(*types.Pointer); eltIsPtr {
+		if _, eltIsPtr := v.paramPointerType(v.getType(elt, false)); eltIsPtr {
 			context.argTypeIsPtr[i] = true
 			context.anyBoxedPtrArgs[i] = true
 		}
@@ -1757,7 +1757,7 @@ func (v *Visitor) markAnyFieldLits(structType *types.Struct, elts []ast.Expr, co
 			}
 
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
-			if typeParam, isTypeParam := eltType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) {
+			if typeParam, isTypeParam := eltType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && !v.typeIsErasedPointerCore(typeParam) {
 				context.markAnyBoxedTypeParamArg(i)
 			}
 		}
@@ -1800,7 +1800,7 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 		// A POINTER element crosses into interface space as its BOX, carrying its Go
 		// type — the same boundary the call-argument arm applies (see
 		// typedNilInterfaceBoxing.go); both halves are consumed in convExprList.
-		if _, eltIsPtr := v.getType(elt, false).(*types.Pointer); eltIsPtr {
+		if _, eltIsPtr := v.paramPointerType(v.getType(elt, false)); eltIsPtr {
 			context.argTypeIsPtr[i] = true
 			context.anyBoxedPtrArgs[i] = true
 			marked = true
@@ -1830,7 +1830,7 @@ func (v *Visitor) markEmptyInterfaceElems(elts []ast.Expr, context *CallExprCont
 			}
 
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
-			if typeParam, isTypeParam := eltType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) {
+			if typeParam, isTypeParam := eltType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && !v.typeIsErasedPointerCore(typeParam) {
 				context.markAnyBoxedTypeParamArg(i)
 				marked = true
 			}

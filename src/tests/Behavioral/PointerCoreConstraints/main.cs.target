@@ -106,6 +106,99 @@ internal static ж<T> cloneEmbedded<T>(ж<T> Ꮡp)
     return Ꮡc;
 }
 
+partial struct ev {
+    internal nint n;
+}
+
+internal static @string String(this ref ev p) { return fmt.Sprint("ev", p.n); }
+
+internal static @string typeOf(any x) { return fmt.Sprintf("%T"u8, x); }
+
+internal static bool same(any x, any y) { return AreEqual(x, y); }
+
+internal static @string anyType<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return typeOf(p.OrTypedNil()); }
+internal static @string anyTypeBare<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return typeOf(p.OrTypedNil()); }
+internal static bool anySame<T>(ж<T> p, any w)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return same(p.OrTypedNil(), w); }
+internal static @string viaVariadic<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return fmt.Sprint(p.OrTypedNil()); }
+internal static any viaReturn<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return p.OrTypedNil(); }
+
+internal static @string viaAssign<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    any x = p.OrTypedNil();
+    return typeOf(x);
+}
+
+internal static @string viaAssign2<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    any x = default;
+    x = p.OrTypedNil();
+    return typeOf(x);
+}
+
+internal static @string viaConv<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return typeOf((any)p.OrTypedNil()); }
+internal static bool viaCmp<T>(ж<T> p, any w)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return AreEqual(p.OrTypedNil(), w); }
+internal static @string viaElt<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return typeOf(slice<any>([p.OrTypedNil()])[0]); }
+internal partial struct viaField_type /*dyn*/ {
+    internal any v;
+}
+
+internal static @string viaField<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return typeOf(new viaField_type(p.OrTypedNil()).v); }
+internal static @string viaMapVal<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return typeOf(new map<nint, any>{[1] = p.OrTypedNil()}[1]); }
+internal static nint viaKey<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return new map<any, nint>{[p.OrTypedNil()] = 1}[p.OrTypedNil()]; }
+internal static @string viaSend<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    var c = new channel<any>(1);
+    c.ᐸꟷ(p.OrTypedNil());
+    return typeOf(ᐸꟷ(c));
+}
+
+internal static @string viaDeref<T>(ж<T> Ꮡp)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    _ = p;
+    return typeOf(Ꮡp.OrTypedNil());
+}
+
+internal static ж<T> idP<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return p; }
+
+internal static @string viaLocal<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    var q = p;
+    return typeOf(q.OrTypedNil()) + " "u8 + typeOf(idP<T>(q).OrTypedNil());
+}
+
+internal static @string viaConvT(ж<ev> p) { return typeOf((any)p.OrTypedNil()); }
+
 internal static void main() {
     ref var t1 = ref heap<thing>(new thing(n: 1, s: "one"), out var Ꮡt1);
     var p1 = clone<thing>(Ꮡt1);
@@ -152,6 +245,13 @@ internal static void main() {
     var pn1 = cloneNamed<thing>(Ꮡt1);
     var pn2 = cloneEmbedded<thing>(Ꮡt1);
     fmt.Println(pn1.s, pn2.s);
+    var v = Ꮡ(new ev(n: 1));
+    fmt.Println("erased into interface", anyType<ev>(v), anyTypeBare<ev>(v), anySame<ev>(v, (any)v.OrTypedNil()), viaVariadic<ev>(v));
+    fmt.Println("erased return and assign", typeOf(viaReturn<ev>(v)), viaAssign<ev>(v), viaAssign2<ev>(v), viaConv<ev>(v));
+    fmt.Println("erased compare and element", viaCmp<ev>(v, (any)v.OrTypedNil()), viaElt<ev>(v), viaField<ev>(v), viaMapVal<ev>(v), viaKey<ev>(v));
+    fmt.Println("erased channel, deref and local", viaSend<ev>(v), viaDeref<ev>(v), viaLocal<ev>(v), viaConvT(v));
+    fmt.Println("erased nil into interface", anyType<ev>(nil), anyTypeBare<ev>(nil), typeOf(viaReturn<ev>(nil)));
+    fmt.Println("erased nil compared", viaCmp<ev>(nil, default));
 }
 
 } // end main_package

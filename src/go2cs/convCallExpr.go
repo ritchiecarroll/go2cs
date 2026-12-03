@@ -884,6 +884,20 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			convContexts = []ExprContext{convLambdaContext}
 		}
 
+		// A POINTER converted to the EMPTY interface, `any(p)`, boxes the pointer, so its operand renders as the box
+		// under the same rule as an implicit interface argument (markInterfaceParamArg's argTypeIsPtr): a deref-aliased
+		// pointer parameter is `Ꮡp`, not its value alias, which took the typed-nil mark and could not bind it (CS0411).
+		// paramPointerType includes an ERASED pointer-core type parameter, whose alias put the struct value in the box.
+		if isEmptyInterfaceTarget(v.info.TypeOf(callExpr)) {
+			if _, srcIsPtr := v.paramPointerType(v.getType(arg, false)); srcIsPtr {
+				if ident := getIdentifier(arg); !v.isPointer(ident) || v.identIsParameter(ident) || v.exprIsCurrentDirectBoxReceiver(arg) {
+					identContext := DefaultIdentContext()
+					identContext.isPointer = true
+					convContexts = append(convContexts, identContext)
+				}
+			}
+		}
+
 		expr := v.checkForImplicitConversion(funcType, arg, targetTypeName, convContexts)
 
 		// A conversion whose TARGET is a non-empty INTERFACE and whose SOURCE is a POINTER —
@@ -8300,12 +8314,14 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 				callExprContext.markAnyBoxedNamedPointerArg(j)
 			}
 
-			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
-			if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && isEmptyInterfaceTarget(paramType) {
+			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time. An ERASED
+			// pointer-core type parameter is not one: it renders as its pointer's ж<T> and takes the pointer arm below.
+			if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && isEmptyInterfaceTarget(paramType) && !v.typeIsErasedPointerCore(argType) {
 				callExprContext.markAnyBoxedTypeParamArg(j)
 			}
 
-			if _, argIsPtr := argType.(*types.Pointer); argIsPtr {
+			// A pointer, or an erased pointer-core type parameter (paramPointerType), crosses as its box.
+			if _, argIsPtr := v.paramPointerType(argType); argIsPtr {
 				ident := getIdentifier(callExpr.Args[j])
 
 				if !v.isPointer(ident) || v.identIsParameter(ident) || v.exprIsCurrentDirectBoxReceiver(callExpr.Args[j]) {
