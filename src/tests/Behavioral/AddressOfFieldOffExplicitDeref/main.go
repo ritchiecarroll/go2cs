@@ -122,6 +122,30 @@ func flParam(s *St) int     { p := &(*func(s *St) *St { return s }(s)).in.x; p.I
 func iifeArg(s *St) int     { func(q *St) { q.in.x.Inc() }(s); p := &s.in.x; p.Inc(); return s.in.x.n }
 func (r *St) iifeRecv() int { p := &r.c; func(q *St) { q.c.Inc() }(r); p.Inc(); return r.c.n }
 
+// The same arguments, given to a literal's interface parameter, cross as the pointer: the value alias put the
+// struct VALUE in the interface, so the assertion back to the pointer failed with no error. Beside them, the other
+// marks the ordinary interface arm carries: an untyped constant boxes as Go's int, and a nil pointer stays non-nil.
+type Sv struct{ n int }
+
+func (s *Sv) String() string { return fmt.Sprint("Sv", s.n) }
+
+func iifeAny(p *Sv) bool {
+	p.n++
+	return func(x any) bool { q, ok := x.(*Sv); return ok && q == p }(p)
+}
+
+func iifeStringer(p *Sv) string { p.n++; return func(x fmt.Stringer) string { return x.String() }(p) }
+
+func (r *Sv) iifeRecvAny() bool {
+	q := &r.n
+	*q++
+	return func(x any) bool { s, ok := x.(*Sv); return ok && s == r }(r)
+}
+
+func iifeConst() string { return func(x any) string { return fmt.Sprintf("%T", x) }(5) }
+
+func iifeNilPtr() bool { var p *Sv; return func(x any) bool { return x != nil }(p) }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -188,4 +212,5 @@ func main() {
 
 	fmt.Println("function literal bases", flCall(&St{}), flArg(&St{}), flIndex([]*St{{}}), flShadow(), flElem(&St{}))
 	fmt.Println("pointer parameter argument", flParam(&St{}), iifeArg(&St{}), (&St{}).iifeRecv())
+	fmt.Println("interface parameter argument", iifeAny(&Sv{}), iifeStringer(&Sv{}), (&Sv{}).iifeRecvAny(), iifeConst(), iifeNilPtr())
 }

@@ -10,7 +10,9 @@
 // deref-aliased pointer parameter, or the method's direct-ж receiver, receives the box `Ꮡs`, as an ordinary call
 // does. The literal's arguments took the default context, so they rendered the value alias `s`, which cannot bind the
 // literal's `ж<St>` parameter (CS1503), with or without a shadowing parameter and with or without an address taken
-// off the result.
+// off the result. An interface parameter takes the ordinary interface arm (markInterfaceParamArg): the pointer crosses
+// as its box with its typed-nil mark, a non-empty interface gets its adapter, and an untyped constant its Go type.
+// The value alias there compiled and put the struct VALUE in the interface, so an assertion back failed silently.
 
 package main
 
@@ -30,6 +32,8 @@ func TestIIFEPointerParamArgumentIsTheBox(t *testing.T) {
 	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/iifeptrarg\n\ngo 1.23\n")
 	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
 
+import "fmt"
+
 type C struct{ n int }
 
 func (c *C) Inc() { c.n++ }
@@ -46,9 +50,21 @@ func other(s *St) int   { p := &func(q *St) *St { return q }(s).in.x; p.Inc(); r
 func plain(s *St) int   { func(q *St) { q.in.x.Inc() }(s); p := &s.in.x; p.Inc(); return s.in.x.n }
 func (r *St) recv() int { p := &r.c; func(q *St) { q.c.Inc() }(r); p.Inc(); return r.c.n }
 
-// Controls: a named local function already received the box; a plain pointer local is the pointer itself.
+// Stability controls, not discriminators: a named local function already received the box, and a plain pointer
+// local is the pointer itself. Both render the same with or without the fix (and under an always-mark edit); they
+// pin that the fix leaves them alone.
 func named(s *St) int { f := func(q *St) *St { return q }; p := &f(s).in.x; p.Inc(); return s.in.x.n }
 func local() int      { s := &St{}; func(q *St) { q.in.x.Inc() }(s); return s.in.x.n }
+
+type Sv struct{ n int }
+
+func (s *Sv) String() string { return "Sv" }
+
+func anyArg(p *Sv) bool    { p.n++; return func(x any) bool { _, ok := x.(*Sv); return ok }(p) }
+func strArg(p *Sv) string  { p.n++; return func(x fmt.Stringer) string { return x.String() }(p) }
+func (r *Sv) recvAny() bool { q := &r.n; *q++; return func(x any) bool { _, ok := x.(*Sv); return ok }(r) }
+func constAny() string     { return func(x any) string { return fmt.Sprintf("%T", x) }(5) }
+func nilAny() bool         { var p *Sv; return func(x any) bool { return x != nil }(p) }
 
 func main() {
 	_ = shadow(&St{})
@@ -57,6 +73,11 @@ func main() {
 	_ = (&St{}).recv()
 	_ = named(&St{})
 	_ = local()
+	_ = anyArg(&Sv{})
+	_ = strArg(&Sv{})
+	_ = (&Sv{}).recvAny()
+	_ = constAny()
+	_ = nilAny()
 }
 `)
 
@@ -97,6 +118,11 @@ func main() {
 		{"recv", "})(Ꮡr);", "})(r);"},
 		{"named", "f(Ꮡs)", "f(s)"},
 		{"local", "})(s);", "})(Ꮡs);"},
+		{"anyArg", "})(Ꮡp.OrTypedNil());", "})(p);"},
+		{"strArg", "})(new SvжStringer(Ꮡp));", "})(p);"},
+		{"recvAny", "})(Ꮡr.OrTypedNil());", "})(r);"},
+		{"constAny", "})((nint)5);", "})(5);"},
+		{"nilAny", "})(p.OrTypedNil());", "})(p);"},
 	}
 
 	for _, arm := range arms {

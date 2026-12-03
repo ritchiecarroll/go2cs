@@ -287,6 +287,53 @@ internal static nint iifeRecv(this ж<St> Ꮡr) {
     return r.c.n;
 }
 
+partial struct Sv {
+    internal nint n;
+}
+
+public static @string String(this ref Sv s) { return fmt.Sprint("Sv", s.n); }
+
+internal static bool iifeAny(ж<Sv> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p.n++;
+    return func([GoFunc("iifeAny.func1")] bool (any x) => {
+        var (q, ok) = x._<ж<Sv>>(ᐧ);
+        return ok && q == Ꮡp;
+    })(Ꮡp.OrTypedNil());
+}
+
+internal static @string iifeStringer(ж<Sv> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p.n++;
+    return func([GoFunc("iifeStringer.func1")] @string (fmt.Stringer x) => {
+        return x.String();
+    })(new SvжStringer(Ꮡp));
+}
+
+internal static bool iifeRecvAny(this ж<Sv> Ꮡr) {
+    var q = Ꮡr.Ꮡn;
+    q.Value++;
+    return func([GoFunc("(*Sv).iifeRecvAny.func1")] bool (any x) => {
+        var (s, ok) = x._<ж<Sv>>(ᐧ);
+        return ok && s == Ꮡr;
+    })(Ꮡr.OrTypedNil());
+}
+
+internal static @string iifeConst() {
+    return func([GoFunc("iifeConst.func1")] @string (any x) => {
+        return fmt.Sprintf("%T"u8, x);
+    })((nint)5);
+}
+
+internal static bool iifeNilPtr() {
+    ж<Sv> p = default;
+    return func([GoFunc("iifeNilPtr.func1")] bool (any x) => {
+        return x != nil;
+    })(p.OrTypedNil());
+}
+
 internal static void main() {
     ref var s = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡs);
     s.rStar();
@@ -355,6 +402,7 @@ internal static void main() {
 
     fmt.Println("function literal bases", flCall(Ꮡ(new St())), flArg(Ꮡ(new St())), flIndex([Ꮡ(new St())]), flShadow(), flElem(Ꮡ(new St())));
     fmt.Println("pointer parameter argument", flParam(Ꮡ(new St())), iifeArg(Ꮡ(new St())), (Ꮡ(new St())).iifeRecv());
+    fmt.Println("interface parameter argument", iifeAny(Ꮡ(new Sv())), iifeStringer(Ꮡ(new Sv())), (Ꮡ(new Sv())).iifeRecvAny(), iifeConst(), iifeNilPtr());
 }
 
 } // end main_package

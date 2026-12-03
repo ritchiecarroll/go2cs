@@ -225,17 +225,26 @@ func (v *Visitor) variadicFuncLitCallee(callExpr *ast.CallExpr) *types.Signature
 	return sig
 }
 
-// iifeArgsContext is the argument context of an immediately invoked function literal: each argument its pointer
-// parameter receives is marked as the ordinary call path marks it (argTypeIsPtr, convCallExpr), so a deref-aliased
-// pointer parameter or the current method's direct-ж receiver passed whole renders as its box `Ꮡs`, not the value
-// alias `s`, which cannot bind the literal's `ж<T>` parameter (CS1503). The default context left every argument
-// unmarked.
+// iifeArgsContext is the argument context of an immediately invoked function literal, marked as the ordinary call
+// path (convCallExpr) marks an argument its pointer or interface parameter receives. The default context left every
+// argument unmarked, so a deref-aliased pointer parameter or the current method's direct-ж receiver rendered its
+// value alias `s`: a `ж<T>` parameter refused it (CS1503), and an interface parameter took the struct VALUE in
+// place of the pointer, so `x.(*S)` failed with no error. The interface arm is the ordinary loop's own
+// (markInterfaceParamArg): it also carries the adapter for a non-empty interface, an untyped constant's
+// default-type cast, and the typed-nil marks. A literal is never generic and never variadic here, so neither the
+// instantiated-pointer test nor the variadic fan-out applies; the erased-pointer guard is kept as written there.
 func (v *Visitor) iifeArgsContext(callExpr *ast.CallExpr, sig *types.Signature) *CallExprContext {
 	context := DefaultCallExprContext()
 	params := sig.Params()
 
 	for i := 0; i < params.Len() && i < len(callExpr.Args); i++ {
 		paramType := params.At(i).Type()
+
+		if needsInterfaceCast, isEmpty := isInterface(paramType); needsInterfaceCast && !signatureErasedParamPointerOk(sig, paramType) {
+			context.u8StringArgOK[i] = false
+			v.markInterfaceParamArg(context, callExpr, paramType, isEmpty, i)
+			continue
+		}
 
 		if !isPointer(paramType) {
 			continue
