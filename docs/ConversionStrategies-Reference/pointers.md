@@ -1575,7 +1575,7 @@ func boolFieldAddr(conf *Config, name string) *bool {
 
 which converts to
 
-<!-- source: src/core/go/types/check_test.cs:394-397 -->
+<!-- source: src/core/go/types/check_test.cs:385-388 -->
 ```csharp
 internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
     var v = reflect.Indirect(reflect.ValueOf(conf.OrTypedNil()));
@@ -1737,9 +1737,9 @@ change, and the decoder would return 0 for 23. So all three arms route through g
 reinterpret — `reinterpretManagedEmission`, the same emission this file produces for the identical
 conversion in a deref or raw-address context:
 
-<!-- source: src/core/encoding/gob/gobencdec_test.cs:131-134 -->
+<!-- source: src/core/encoding/gob/gobencdec_test.cs:118-121 -->
 ```csharp
-public static error GobDecode(this ж<Gobber> Ꮡg, slice<byte> data) {
+internal static error GobDecode⁔(/*this*/ ж<Gobber> Ꮡg, slice<byte> data) {
     var (_, err) = fmt.Sscanf((@string)data, "VALUE=%d"u8, Ꮡg.Reinterpret<Gobber, nint>().OrTypedNil());
     return err;
 }
@@ -2157,11 +2157,11 @@ mergeCancel := func(ctx, cancelCtx Context) (Context, CancelFunc) {
     return ctx, func() { stop(); cancel(Canceled) }
 }
 ```
-<!-- source: src/core/context/example_test.cs:329, 337-341 -->
+<!-- source: src/core/context/example_test.cs:293, 301-305 -->
 ```csharp
-(context.Context, Action) mergeCancel(context.Context ctx, context.Context cancelCtx) {
+[GoFunc("ExampleAfterFunc_merge.func1")] (context.Context, context.CancelFunc) mergeCancel(context.Context ctx, context.Context cancelCtx) {
     …
-    return (ctx, (Action)(() => {
+    return (ctx, (context.CancelFunc)([GoFunc("ExampleAfterFunc_merge.func1.2")] () => {
         stopʗ1();
         cancelʗ2(context.Canceled);
     }));
@@ -2754,7 +2754,7 @@ buf = (*windows.MountPointReparseBuffer)(unsafe.Pointer(&byteblob[0]))
 buf.SubstituteNameOffset = target.substituteName.offset   // … and three more
 ```
 
-<!-- source: src/core/os/os_windows_test.cs:268-270 -->
+<!-- source: src/core/os/os_windows_test.cs:258-260 -->
 ```csharp
 var byteblob = new slice<byte>(buflen);
 buf = Ꮡ(byteblob, 0).Reinterpret<byte, windows.MountPointReparseBuffer>();

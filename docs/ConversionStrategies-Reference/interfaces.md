@@ -2232,7 +2232,7 @@ class, which is also what the `go2cs-gen` generators host output in:
 
 In `package_info_internal_test.cs`, anchored at the internal test bridge class:
 
-<!-- source: src/core/encoding/gob/package_info_internal_test.cs:22-23 -->
+<!-- source: src/core/encoding/gob/package_info_internal_test.cs:25-26 -->
 ```csharp
 [assembly: GoImplement<go.encoding.gob_internal_test_package.Point, Squarer>]
 [assembly: GoImplement<go.encoding.gob_internal_test_package.Vector, Squarer>]
@@ -2240,7 +2240,7 @@ In `package_info_internal_test.cs`, anchored at the internal test bridge class:
 
 In `package_test_info.cs`, anchored at the external test class:
 
-<!-- source: src/core/encoding/gob/package_test_info.cs:24 -->
+<!-- source: src/core/encoding/gob/package_test_info.cs:27 -->
 ```csharp
 [assembly: GoImplement<go.encoding.gob_test_package.Point, Pythagoras>]
 ```

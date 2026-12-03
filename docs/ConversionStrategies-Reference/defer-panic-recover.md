@@ -346,9 +346,9 @@ family delegate and then invoked, exactly the `((<delegate>)(<lambda>))(<args>)`
 IIFE already uses, and the registration takes the temp-parameter form so there is something to invoke. For
 `defer func(dirs ...string) { for _, dir := range dirs { os.RemoveAll(dir) } }(dir1, dir2)`:
 
-<!-- source: src/core/html/template/examplefiles_test.cs:121-126 -->
+<!-- source: src/core/html/template/examplefiles_test.cs:109-114 -->
 ```csharp
-defer((ᴛ1, ᴛ2) => ((Actionꓸꓸꓸ<@string>)((params ꓸꓸꓸstring dirsʗp) => {
+defer((ᴛ1, ᴛ2) => ((Actionꓸꓸꓸ<@string>)([GoFunc("ExampleTemplate_parsefiles.func1")] (params ꓸꓸꓸstring dirsʗp) => {
     var dirs = dirsʗp.sslice();
     foreach (var (_, dir) in range(dirs)) {
         os.RemoveAll(dir);
@@ -746,7 +746,7 @@ defer panic(err)
 err = fmt.Errorf("second")     // Go recovers "first" — arguments evaluate at the defer
 ```
 
-<!-- source: src/core/go/types/check_test.cs:212 -->
+<!-- source: src/core/go/types/check_test.cs:208 -->
 ```csharp
 defer(ᴛ1 => throw panic(ᴛ1), err, ref ᒐ);
 ```
@@ -1341,18 +1341,18 @@ decls in at the statement's own start — it records that offset before conversi
 afterwards (`spliceOutput`, the positional twin of `replaceMarker`), because the `foreach` header is
 emitted much further down through a dozen different arms:
 
-<!-- source: src/core/context/x_test.cs:391-392, 396, 399, 426-435, 446 -->
+<!-- source: src/core/context/x_test.cs:381-382, 386, 389, 416-425, 436 -->
 ```csharp
     var bg = Background();
             var bgʗ1 = bg;
             …
             var bgʗ3 = bg;
     …
-    foreach (var (_, test) in range(slice<TestAllocs_type>([
+    foreach (var (_, test) in range(new TestAllocs_type[]{
         …
         new(
             desc: "WithCancel(bg)",
-            f: () => {
+            f: [GoFunc("TestAllocs.func4")] () => {
                 var (c, cancel) = WithCancel(bgʗ3);
                 cancel();
                 ᐸꟷ(c.Done());
@@ -1361,7 +1361,7 @@ emitted much further down through a dozen different arms:
             gccgoLimit: 8D
         ),
     …
-    ]))) {
+    }.slice())) {
 ```
 <!-- excerpt of src/core/context/x_test.cs (TestAllocs); the hoisted snapshots keep the splice's own indentation. -->
 
