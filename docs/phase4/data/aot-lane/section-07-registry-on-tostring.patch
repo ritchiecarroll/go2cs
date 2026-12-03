@@ -1,0 +1,56 @@
+diff --git a/src/gen/go2cs-gen/TypeGenerator.cs b/src/gen/go2cs-gen/TypeGenerator.cs
+index 92d0c634887e38eb3fe19605fc2f4a8bcd38c201..83f2f4d1715724225dad8d45e44ae2d8dc8d1d7a 100644
+--- a/src/gen/go2cs-gen/TypeGenerator.cs
++++ b/src/gen/go2cs-gen/TypeGenerator.cs
+@@ -643,6 +643,14 @@ public class TypeGenerator : ISourceGenerator
+                 // Trim: the type's Go methods stay visible to golib's method-set scan while it can be boxed (MethodSetKeep).
+                 generatedSource = MethodSetKeep.OnToString(generatedSource, semanticModel.GetDeclaredSymbol(targetSyntax) as INamedTypeSymbol);
+ 
++                // i9 AOT-lane EXPERIMENT (measurement only, not for landing): a struct's trimming registration rides on its
++                // generated ToString override, which Native AOT keeps only when the type is constructed (boxed), instead of
++                // on the package's module initializer, which keeps every Go type of every imported package.
++                bool registeredOnToString = false;
++
++                if (targetSyntax is StructDeclarationSyntax)
++                    (generatedSource, registeredOnToString) = RegistryOnToString(generatedSource, OpenGenericName(identifier), RegistryMembersFor(targetSyntax, typeDefinition));
++
+                 // Add the source code to the compilation
+                 context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageClassName}.{identifier}.g.cs")), generatedSource);
+ 
+@@ -651,7 +659,8 @@ public class TypeGenerator : ISourceGenerator
+                     if (!registrations.TryGetValue((packageNamespace, packageName), out List<(string typeOf, string members)>? entries))
+                         registrations[(packageNamespace, packageName)] = entries = [];
+ 
+-                    entries.Add((OpenGenericName(identifier), RegistryMembersFor(targetSyntax, typeDefinition)));
++                    if (!registeredOnToString)
++                        entries.Add((OpenGenericName(identifier), RegistryMembersFor(targetSyntax, typeDefinition)));
+ 
+                     // A generic value type's Go methods, closed over its own type parameters for golib (MethodSource).
+                     if (MethodSource.Source(packageNamespace, generatedType as INamedTypeSymbol) is { } methodSource)
+@@ -758,6 +767,26 @@ public class TypeGenerator : ISourceGenerator
+     // Which of golib's GoTypeRegistry member sets a generated-for type is registered with: an interface's methods; a
+     // plain struct's fields, constructors and properties (the struct template's case); a wrapper's, which adds its
+     // public methods (a nil-equality operator, NilInstance), for every other definition.
++    // i9 AOT-lane EXPERIMENT: the registry's [DynamicDependency] for typeOf on the source's single generated ToString
++    // override, at its indentation; unchanged (false) when there is not exactly one.
++    private static (string source, bool placed) RegistryOnToString(string generatedSource, string typeOf, string members)
++    {
++        const string ToStringDeclaration = "public override string ToString()";
++        int site = generatedSource.IndexOf(ToStringDeclaration, StringComparison.Ordinal);
++
++        if (site < 0 || generatedSource.IndexOf(ToStringDeclaration, site + ToStringDeclaration.Length, StringComparison.Ordinal) >= 0)
++            return (generatedSource, false);
++
++        int lineStart = generatedSource.LastIndexOf('\n', site) + 1;
++        string indent = generatedSource.Substring(lineStart, site - lineStart);
++
++        if (indent.Any(character => character is not (' ' or '\t')))
++            return (generatedSource, false);
++
++        string attribute = $"{indent}[global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::go.GoTypeRegistry.{members}, typeof({typeOf}))]\r\n";
++        return (generatedSource.Insert(lineStart, attribute), true);
++    }
++
+     private static string RegistryMembersFor(BaseTypeDeclarationSyntax targetSyntax, string typeDefinition) => targetSyntax switch
+     {
+         InterfaceDeclarationSyntax => "InterfaceMembers",

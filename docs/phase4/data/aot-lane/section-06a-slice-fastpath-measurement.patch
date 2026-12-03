@@ -1,0 +1,46 @@
+diff --git a/src/core/golib/slice.cs b/src/core/golib/slice.cs
+index 464382f180e8157c04a6943c324fe4717209b250..abef7ce6b3cbe448b18838341e45476813c2996f 100644
+--- a/src/core/golib/slice.cs
++++ b/src/core/golib/slice.cs
+@@ -833,6 +833,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
+     // through the sub-slice are visible through the original and vice versa. Go reslicing never copies.
+     public slice<T> this[Range range]
+     {
++        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+         get
+         {
+             nint low = range.Start.IsFromEnd ? m_length - range.Start.Value : range.Start.Value;
+@@ -855,6 +856,7 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
+     // against high, both unsigned, so a negative bound fails the first check that reads it (goPanicSliceAcap,
+     // goPanicSliceB). The capacity is kept. Every 2-index form reaches here: the Range indexer and the
+     // sentinel-free .slice(low) / .slice(low, high) (S-c R1-A).
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     internal slice<T> Reslice(nint low, nint high)
+     {
+         if ((nuint)high > (nuint)m_capacity || (nuint)low > (nuint)high)
+@@ -1639,8 +1641,25 @@ public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquata
+     // caller binds unchanged — and widening the EXISTING overload rather than adding one beside it
+     // is deliberate: two params-span overloads would put an ambiguity (CS0121) in front of every
+     // collection-expression call site in the corpus, which is a bad trade for a parameter type.
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     public static slice<T> Append(in slice<T> slice, params ReadOnlySpan<T> elems)
+     {
++        // i9 AOT-lane EXPERIMENT (not for landing as is): the within-capacity managed-backing arm inline, so a hot
++        // append needs no profile to avoid the call; every other arm is the full body's.
++        if (!GoZeroSizeFacts<T>.IsZeroSize && slice.m_nativeBase == 0 && slice.m_array is not null &&
++            elems.Length != 0 && elems.Length <= slice.Available)
++        {
++            T[] array = slice.m_array;
++            nint high = slice.High;
++
++            if (elems.Length == 1)
++                array[high] = elems[0];
++            else
++                elems.CopyTo(new Span<T>(array, (int)high, elems.Length));
++
++            return new slice<T>(array, slice.m_low, high + elems.Length, slice.m_low + slice.m_capacity, false);
++        }
++
+         return Append(slice, elems, elemsAreCopies: true);
+     }
+ 

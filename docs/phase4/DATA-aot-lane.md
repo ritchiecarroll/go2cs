@@ -379,3 +379,14 @@ that removing any one root frees a type. That design work is the trimmable go.* 
 
 Tool: `dgmlwhy`, a small reader over the scan dgml (`why`, `preds`, `find`, and `origin` added for this section, with
 `re:` regex patterns). It lives in the lane's work folder, not in the repository.
+
+## Amendment 2026-12-03: the measurement builds' diffs, saved
+
+The detached worktrees that carried two of this record's measurement builds were never committed, so the record
+depended on one box's working tree. Their diffs are now in `docs/phase4/data/aot-lane/`, as `git diff --full-index`
+output against master `4a56f17a3a`. Each one applies cleanly to a clean checkout of that commit, and neither applies
+reversed:
+- `section-06a-slice-fastpath-measurement.patch`: section 6's lever (a), golib `slice.cs` only (the measurement form,
+  not the landed `4431654999`);
+- `section-07-registry-on-tostring.patch`: section 7's registry A/B arm, go2cs-gen `TypeGenerator.cs` only, also the
+  experiment build of section 10.
