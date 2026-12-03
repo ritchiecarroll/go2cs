@@ -107,6 +107,14 @@ $env:GOTOOLCHAIN = 'local'   # PowerShell
 export GOTOOLCHAIN=local     # bash / zsh
 ```
 
+The setting lasts for this shell and applies to every Go build you run in it. With a Go older than a module asks
+for, `go build` there stops with `go.mod requires go >= …` instead of downloading that release (building go2cs
+itself from source needs Go 1.26.11), so clear it when you are done: `Remove-Item Env:GOTOOLCHAIN` or
+`unset GOTOOLCHAIN`.
+<!-- 2026-12-03 (H), .5 visitor pass (b), windows: with GOTOOLCHAIN=local kept and go1.26.10 on PATH, the README's
+     source build (`go install .` in src/go2cs) stopped with "go: go.mod requires go >= 1.26.11 (running go 1.26.10;
+     GOTOOLCHAIN=local)"; with it unset, Go fetched go1.26.11 and the install passed (COORD ruling F5). -->
+
 Then, in either shell:
 
 ```shell
@@ -139,8 +147,12 @@ package variable nothing writes), an `.editorconfig` beside that `.csproj` turns
 ([Conversion Strategies](ConversionStrategies.md#package-conversion)).
 
 On Linux, converting `golang.org/x/sys/unix` prints a run of `warning GO2CS2009` lines and one `unsafe.Sizeof`
-warning. They are expected: the program still builds and runs as Go's does
+warning; on Windows, `golang.org/x/sys/windows` prints a run of `warning GO2CS2009` lines and three `unsafe.Sizeof`
+warnings. They are expected: the program still builds and runs as Go's does
 ([diagnostic codes](DiagnosticCodes.md)).
+<!-- 2026-12-03 (H), .5 visitor pass (b), windows, go2cs 1.26.11.2 RC (199442ba5b), golang.org/x/sys v0.25.0: twelve
+     GO2CS2009 lines and three unsafe.Sizeof warnings (security_windows.go x2, types_windows.go); the converted app
+     built with 0 warnings and printed what `go run` prints (COORD ruling F3). -->
 
 _Code converted from `main.go` looks like the following in `main.cs`:_
 <!-- source (not checked): the walkthrough's colordemo converted by go2cs, csharp/src/example.com/colordemo/main.cs,

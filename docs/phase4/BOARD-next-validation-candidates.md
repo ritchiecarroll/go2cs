@@ -46331,4 +46331,28 @@ recorded comment must end in `;` to merge, so a comment the spec did not write a
   0 files on windows, linux, darwin, linux/arm64 and darwin/arm64. So no std spec reaches either case.
   — P1 (2026-12-01)
 
+## OPEN 2026-12-03 (H) `go2cs toolchain env` prints the release's GOVERSION beside a GOROOT of another release
+
+**What is measured.** .5 visitor pass (b), windows, the go2cs dotnet tool 1.26.11.2 (RC 199442ba5b), with `GOROOT`
+set in the user's environment to a go1.26.10 install:
+
+    GOROOT=<home>\sdk\go1.26.10
+    GOVERSION=go1.26.11
+    GO=<home>\sdk\go1.26.10\bin\go.exe
+
+`go2cs -version` in the same shell reads `go.toolchain=go1.26.10`, so the converter knows which Go it runs. With
+`GOROOT` unset, all three lines name the tool's own go1.26.11 copy and agree.
+
+**The rule it contradicts.** [DotnetTool.md](../DotnetTool.md), `go2cs toolchain`: `toolchain env` prints "GOROOT,
+GOVERSION and GO, the go command go2cs uses". Under the documented resolution rule 2 (`GOROOT`, when you set it), the
+go command it uses is go1.26.10, so GOVERSION should read go1.26.10 (or the command should say that it differs from
+the release the packages were converted from). A script that reads GOVERSION to check the Go it is about to run is
+told the wrong release.
+
+**Ruling.** COORD, 2026-12-03 (walk finding F2): a real misreport, not a showstopper; post-.5.
+
+**Owner.** Unassigned.
+
+— H (2026-12-03)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
