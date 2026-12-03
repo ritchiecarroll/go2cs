@@ -53,11 +53,11 @@
   </Suppression>
   <!--
     Template's promoted field accessors over the embedded *parse.Tree, the .5 release (ruled 2026-12-03, COORD: a
-    deliberate break). Each now returns the field's pointer, ж<T>, taken once through the embed (go2cs-gen, a
-    cross-package pointer embed takes its hop once where the inner type declares the accessor), where it returned a ref;
-    the engine reads the changed return type as the old member removed. Targets written by ApiCompat itself
-    (generate-suppression-file) against the published 1.26.11.1. Release notes: Upgrading. Delete with the rest of this
-    file once the .5 release is published.
+    deliberate break). Each now returns the field's pointer, ж<T>, taken once through the embed, where it returned a ref
+    (docs/ConversionStrategies-Reference/struct-embedding.md, "A field promoted through an embedded POINTER is rooted at
+    the POINTED-TO allocation", its cross-package rule); the engine reads the changed return type as the old member
+    removed. Targets written by ApiCompat itself, its generate-suppression-file option against the published 1.26.11.1.
+    Release notes: Upgrading. Delete with the rest of this file once the .5 release is published.
   -->
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
