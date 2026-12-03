@@ -259,10 +259,16 @@ func moduleDisclosurePreflight(root, moduleDir, claimedVersion string) error {
 }
 
 // moduleCacheVersion is the version a module-cache directory names (`…/<escaped path>@<version>`), or ""
-// when moduleDir is not one: a plain checkout of a module has no version this run can claim.
+// when moduleDir is not one: a plain checkout of a module has no version this run can claim. This run's own copy of a
+// module-cache release (enterModuleCacheReleaseCopy) reads as the release it was copied from: its leaf keeps only the
+// last path element, so the copy alone names no module, and -tests -recurse converts every cache release from one.
 func moduleCacheVersion(moduleDir, escapedPath string) string {
 	if moduleDir == "" {
 		return ""
+	}
+
+	if copiedModuleRoot != "" && filepath.Clean(moduleDir) == filepath.Clean(copiedModuleRoot) {
+		moduleDir = originalModuleRoot
 	}
 
 	dir := filepath.ToSlash(filepath.Clean(moduleDir))
