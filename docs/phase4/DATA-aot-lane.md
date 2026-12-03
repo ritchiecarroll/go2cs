@@ -534,3 +534,46 @@ condition reads `PublishAot` when the target runs, so by reading the file it sti
 
 **Noted.** At the start of the runs one build process (`dotnet`) was alive on the box. It was not identified before
 it exited, and the runs went ahead.
+
+### Amendment 2026-12-04: a correction, and the mask is not the axis
+
+**Correction to the 11-14 paragraph above.** The 11-14 image was built with `-p:TrimMode=full`, not partial trim (its
+build line, COORD inbox 20261114T223108Z: `-p:ArmAot=true -p:TrimMode=full -p:NativeDebugSymbols=false`, affinity
+0xF, SDK 10.0.403, ILCompiler 10.0.14). Its folding was the SDK default, `generic` (ILC took 2 h 22 m). So trim did
+NOT move between the two readings. These did:
+- the tree: `651c4ad147` plus lever E v2's golib, against `199442ba5b` plus the seat;
+- folding: `generic` against `none`;
+- ILCompiler: 10.0.14 against 10.0.15;
+- the native Go of the comparison: 1.26.10 against 1.26.11.
+
+The 11-14 post does not say whether its runs were masked. The paragraph's sentence naming four axes is superseded by
+this list and the reading below.
+
+**The mask, one axis (COORD's (a), 2026-12-03).** The kept 11-14 image was re-run, not rebuilt:
+`keep-aot\checkdemo.exe`, sha256 `70417787592c…`, 576,976,384 bytes. It ran under the same 4-core mask and
+`GOMAXPROCS=4`, through `bench_win.py` with 1 warm-up and 3 timed runs. Today's image ran next, in the same session,
+as the control. Every output hashed equal to native Go's.
+
+| Image | `check` wall / CPU | `startup` wall / CPU |
+|:--|--:|--:|
+| 11-14 (`70417787592c`), masked today | 54.93 s / 52.73 s | 0.871 s / 0.812 s |
+| 11-14, as read on 11-14 | 55.80 s / 52.84 s | 0.866 s / 0.859 s |
+| today (`8f918c6d3e02`), masked, same session | 153.45 s / 152.50 s | 1.797 s / 1.781 s |
+| today, as read in phase C | 153.12 s / 152.16 s | 1.809 s / 1.766 s |
+
+The three timed runs of each masked cell span under 1% (`check`) and under 6% (`startup`). Under the mask, the 11-14
+image reads what it read on 11-14. **The mask does not explain the change.** AOT's `check` went from 55 s to 153 s, and
+`startup` from 0.87 s to 1.80 s, inside the image: the tree, folding or ILCompiler.
+
+The CPU-equals-wall shape is in the 11-14 image too (52.7 s over 54.9 s, 0.96), so it predates this tree and is not
+what moved.
+
+**Runtime configuration of the two builds** (read, for COORD's question on the CPU shape). Neither build sets a GC
+mode: no `ServerGarbageCollector` or `ConcurrentGarbageCollection` setting in the JIT's `runtimeconfig.json` or among the
+AOT `.ilc.rsp`'s `--runtimeknob` lines. Both run the workstation GC with its concurrent default. They differ here:
+- the JIT runs tiered compilation (`TieredCompilation.CallCountingDelayMs=0`), so it has background compile work AOT
+  does not have;
+- the AOT image sets `ThreadPool.UseWindowsThreadPool=true`, `EventSource.IsSupported=false` and
+  `IsDynamicCodeSupported=false`.
+
+Nothing here explains the shape. It is recorded, and stays open.
