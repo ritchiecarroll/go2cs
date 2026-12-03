@@ -61,7 +61,7 @@ public static T Boxed<T, PTΔSetter>(@string s)
 {
     ref var v = ref heap(builtin.GoZero<T>(), out var Ꮡv);
     PTΔSetter.Set(Ꮡv, s);
-    any a = (Ꮡv).OrTypedNilOf();
+    any a = Ꮡv;
     return a._<ж<T>>().ValueSlot.ΔCopy();
 }
 

@@ -65,7 +65,7 @@ public static (bool, bool, bool, @string) Compare<T, PTΔSetGetter>()
     var q = Ꮡv;
     var r = Ꮡv;
     var other = Ꮡw;
-    any x = (q).OrTypedNilOf();
+    any x = q.OrTypedNil();
     var back = x._<ж<T>>();
     PTΔSetGetter.Set(back, "abc");
     return (AreEqual(q, r), AreEqual(q, other), x != nil, PTΔSetGetter.Get(q));
