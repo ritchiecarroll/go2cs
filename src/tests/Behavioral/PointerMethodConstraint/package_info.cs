@@ -54,7 +54,8 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("helpers.go", "helpers.cs", "AAoWggAIErKCguyClLKmoJaygoKCqLKSgoKCgoKCqLKClIKmsoKUgoIAChiyggAIBrimgoKCgoKCgpKSooKC", "73-73:1", "", "", "41:15")]
-[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoI=")]
+[assembly: GoPositionMap("ifaces.go", "ifaces.cs", "AAoY/pSygoKUgoKCgoKClJSCgoKC", "", "", "", "25:23")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwa2Pa4goKClAAIErKCguyUAAgS0oKCgpQADRaU0oIACQyygoKolrKClIKmgoKCgoKCgoKCgoKCgoKC")]
 [assembly: GoPositionMap("shapes.go", "shapes.cs", "AAgYsoKCqLKCgoKCqNKCgoKCgoKqsoKCkJKCqrKCgoKooJSygoKCgoKUgpQACQyygpSCqNKClrKCgoKCgoKCguyCAAkEuoKCgs6AgKSCopKSgoKCgoKCgg==", "43-43:1;95-98:1", "", "", "114:17")]
 // </GoSourcePositionMaps>
 
@@ -75,12 +76,14 @@ public static partial class main_package
     public partial interface AliasSetter<T> {}
     public partial interface Describe_PT<T> {}
     public partial interface FromStrings_PT<T> {}
+    public partial interface IntSetter<T> {}
     public partial interface ResetPtr<T> {}
     public partial interface Resetter {}
     public partial interface SetGetter<T> {}
     public partial interface Setter<T> {}
     public partial interface ViaInlineAlias_PT<T> {}
     public partial struct Box<T, PTΔSetter> {}
+    public partial struct Cell {}
     public partial struct Count {}
     public partial struct Holder<T, PTΔSetter> {}
     public partial struct Label {}
@@ -114,6 +117,7 @@ public static partial class main_package
     public interface AliasSetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
     public interface Describe_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); static abstract @string String(TΔself self); }
     public interface FromStrings_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+    public interface IntSetterΔshape<TΔself, T> { static abstract void Set(TΔself self, nint p0); }
     public interface ResetPtrΔshape<TΔself, T> : ResetterΔshape<TΔself> {  }
     public interface ResetterΔshape<T> { static abstract void Reset(T self); }
     public interface SetGetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
@@ -121,10 +125,12 @@ public static partial class main_package
     public interface ViaInlineAlias_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public readonly struct AdderΔshapeOf<TΔself, T> : AdderΔshape<TΔself, T> where TΔself : Adder<T> { public static void Add(TΔself self, nint p0) => self.Add(p0); public static nint Get(TΔself self) => self.Get(); }
     public readonly struct AliasSetterΔshapeOf<TΔself, T> : AliasSetterΔshape<TΔself, T> where TΔself : AliasSetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly struct CellжIntSetterΔshape : IntSetterΔshape<ж<Cell>, Cell> { public static void Set(ж<Cell> self, nint p0) => self.Set(p0); }
     public readonly struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }
     public readonly struct CountжResetPtrΔshape : ResetPtrΔshape<ж<Count>, Count> { public static void Reset(ж<Count> self) => self.Reset(); }
     public readonly struct Describe_PTΔshapeOf<TΔself, T> : Describe_PTΔshape<TΔself, T> where TΔself : Describe_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); public static @string String(TΔself self) => self.String(); }
     public readonly struct FromStrings_PTΔshapeOf<TΔself, T> : FromStrings_PTΔshape<TΔself, T> where TΔself : FromStrings_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly struct IntSetterΔshapeOf<TΔself, T> : IntSetterΔshape<TΔself, T> where TΔself : IntSetter<T> { public static void Set(TΔself self, nint p0) => self.Set(p0); }
     public readonly struct LabelжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
     public readonly struct LabelжSetterΔshape : SetterΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
     public readonly struct NamedжDescribe_PTΔshape : Describe_PTΔshape<ж<Named>, Named> { public static void Set(ж<Named> self, @string p0) => self.Set(p0); public static @string String(ж<Named> self) => self.String(); }
