@@ -390,3 +390,62 @@ reversed:
   not the landed `4431654999`);
 - `section-07-registry-on-tostring.patch`: section 7's registry A/B arm, go2cs-gen `TypeGenerator.cs` only, also the
   experiment build of section 10.
+
+## 11. The hot-helper survey: where AOT trails the JIT, and which gaps a golib fast path can close
+
+Written 2026-12-03 from the lane's survey of 2026-11-29 (posted to COORD that day). Measurement only; no golib code was
+seated from it. COORD ruled candidate A out of .5 (2026-11-29T23:45:37Z) and asked for this section.
+
+**Method.**
+- Tree: master `f015f9e960`, win-x64, the 4-core mask. Native Go, JIT and AOT are built from the same tree, AOT with
+  folding off (read back).
+- Timing: the section 6 launcher (stdout piped, arms alternated, 2 warm-ups), 11 runs for the gap table and 21 for
+  the arm A/Bs.
+- Every run of every arm printed native Go's stdout, with the `elapsed_ns:` line left out of the hash.
+- 17 Performance-suite programs. PerfTlsHandshake is left out under the box's no-TLS rule.
+
+**The AOT gap** (median ms), on the rows where AOT trails the JIT:
+
+| Program | JIT | AOT | Gap |
+|:--|--:|--:|--:|
+| PerfString | 176 | 681 | +505 |
+| PerfFieldView | 1,075 | 1,385 | +310 |
+| PerfIfaceShellChurn | 638 | 823 | +185 |
+| PerfStringMatch | 377 | 518 | +141 |
+| PerfIfaceShell | 305 | 433 | +128 |
+| PerfIface | 234 | 338 | +104 |
+| PerfIfaceCall | 218 | 262 | +44 |
+| PerfRefLower | 301 | 338 | +36 |
+| PerfFib | 63 | 82 | +19 |
+
+The rest are within 8% or AOT is faster: Map, Sort, Sieve, Channel, MatMul, StringView, DeferPanic, Startup.
+
+**Disassembly.** Every `main_package` method, the JIT's final tier (dynamic PGO) against ILC's code, call targets
+normalized (the JIT's indirection cell against AOT's direct call). For the eight rows after PerfString the table
+lists the calls AOT makes that the JIT's final code does not.
+
+| Candidate (golib unless said) | Where AOT calls it and the JIT does not | Measured AOT effect | Verdict |
+|:--|:--|:--|:--|
+| A. the comma-ok assertion entries `_<T>(object, ꟷ)` and `_<T>(object, out T)`: AOT runs the shared canonical body, so the `typeof(T)` tests in `AssertHit` do not fold | IfaceShell, IfaceShellChurn, Iface `run()` | Iface 335 -> 286 ms (-15%), Churn 801 -> 764 ms (-5%), Shell 417 -> 409 ms (-2%, noise); JIT unchanged on all three; executable slightly smaller | the one worth ruling (below) |
+| M. map `TryGetValue`, the indexer getter, and `GoZero<T>` | StringMatch `run()` (`TryGetValue` x4, `GoZero` x4) | Map 106 -> 100 ms (-6%), StringMatch 520 -> 542 ms (+4%, worse) | no: a wash |
+| PerfString's gap | section 6: the `string(buf)` allocation and copy | n/a | not a call, so no fast path |
+| PerfFieldView's gap | `step()`: the field-view lookups (`get_ElementViews`, `viewOfSlow`, `nativeFieldView`) are called by both | n/a | not located by disassembly; needs a profile |
+| interface dispatch (Iface, IfaceCall) | `Shape.Area` / `Perimeter` virtual under AOT; the JIT's guarded devirtualization from its profile | n/a | not golib: a profile or emission |
+| RefLower (a conditional move), Fib | converted functions AOT does not inline; Fib shows no call difference | n/a | not golib: emission |
+
+Each arm is one attribute set: `[MethodImpl(MethodImplOptions.AggressiveInlining)]` on the named members. Their diffs
+against `f015f9e960` are `data/aot-lane/section-11-candidate-a-assert-entries-inline.patch` and
+`data/aot-lane/section-11-candidate-m-map-gozero-inline.patch`. Each applies cleanly to a clean checkout of that
+commit, and neither applies reversed.
+
+**Candidate A's caveat.** The entries carry no `AggressiveInlining` on purpose. The comment beside `AssertHit` records
+that inlining them made a micro-benchmark faster and TypeScript's `checkdemo` 12 s (17%) slower under the JIT (a split
+measurement, 2026-11-21; ruled out at `29a075a00e`). The A/B above shows no JIT change on three Performance programs.
+That does not refute a whole-program cost.
+
+**Owed, post-.5 (COORD's ruling).** The whole-program arm: `checkdemo` under the JIT and under AOT, master against A.
+It is the evidence the A decision waits on, and it is not measured here.
+
+**Reading.** No large, safe golib fast path remains after the slice one that landed (section 9). The two largest
+gaps, String and FieldView, are not call-inlining misses. Interface dispatch is the JIT's profile, which is static
+PGO's question (section 6, lever (b)), not golib's.

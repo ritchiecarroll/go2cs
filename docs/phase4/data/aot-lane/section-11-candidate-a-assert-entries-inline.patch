@@ -1,0 +1,20 @@
+diff --git a/src/core/golib/builtin.cs b/src/core/golib/builtin.cs
+index 7c0dec071138bcfcf2af9186ac214d39a37f25ab..d1c18899a2877c057556da4736b7d69bd58726c5 100644
+--- a/src/core/golib/builtin.cs
++++ b/src/core/golib/builtin.cs
+@@ -3822,6 +3822,7 @@ public static partial class builtin
+     /// <param name="target">Source value to type assert.</param>
+     /// <param name="_">Overload discriminator for different return type, <see cref="ꟷ"/>.</param>
+     /// <returns>Tuple of <paramref name="target"/> value cast as <typeparamref name="T"/> and success boolean.</returns>
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     public static (T?, bool) _<[DynamicallyAccessedMembers(
+         DynamicallyAccessedMemberTypes.PublicMethods |
+         DynamicallyAccessedMemberTypes.PublicConstructors |
+@@ -3842,6 +3843,7 @@ public static partial class builtin
+     /// <param name="target">Source value to type assert.</param>
+     /// <param name="value">Value cast as <typeparamref name="T"/>, if successful; otherwise <c>default</c>.</param>
+     /// <returns><c>true</c> if type assertion was successful; otherwise, <c>false</c>.</returns>
++    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+     public static bool _<[DynamicallyAccessedMembers(
+         DynamicallyAccessedMemberTypes.PublicMethods |
+         DynamicallyAccessedMemberTypes.PublicConstructors |
