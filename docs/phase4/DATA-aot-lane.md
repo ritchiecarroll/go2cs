@@ -449,3 +449,88 @@ It is the evidence the A decision waits on, and it is not measured here.
 **Reading.** No large, safe golib fast path remains after the slice one that landed (section 9). The two largest
 gaps, String and FieldView, are not call-inlining misses. Interface dispatch is the JIT's profile, which is static
 PGO's question (section 6, lever (b)), not golib's.
+
+## 12. `checkdemo` with the landed defaults: the confirm arm, and its predictions scored as written
+
+Measured 2026-12-03 (COORD's GO of that day). One Native AOT publish of TypeScript's `checkdemo` with the two landed
+defaults (folding off, no native debug symbols), then run time against native Go and the JIT.
+
+**Method.**
+- Conversion: TypeScript at `ba29a56299`, converted `-recurse` by go2cs `199442ba5b` (139 of 143 packages; 4
+  refused, as at the gate). The JIT build of that conversion failed at `199442ba5b` itself: CS8785, then CS0103, in
+  every program package under a Go `internal/` directory. That is the InitImportsGenerator hint-name defect, fixed on
+  `claude/i9-initimports-hint` (`2b33c89dcf`, go2cs-gen only, the converter unchanged). Every build below binds
+  `go2csPath` to that seat tree, so the conversion stands and only the build moved.
+- JIT: `dotnet build checkdemo.csproj -c Release -m:4`, rc 0, 0 errors.
+- AOT: `dotnet publish checkdemo.csproj -c Release -r win-x64 -p:ArmAot=true -p:GoTargetOS=windows
+  -p:UseSharedCompilation=false -nodeReuse:false -p:TrimMode=full -m:4 -p:IlcVerboseLogging=true`. `ArmAot` is a
+  `PropertyGroup` in the converted root's `Directory.Build.targets` that sets `PublishAot=true` for `OutputType=Exe`
+  only, placed BEFORE the `go.lib.aot.targets` import. This is equivalent to a project that sets `PublishAot` in its
+  own csproj, and that is the case the defaults are written for (COORD-approved placement). A global
+  `-p:PublishAot=true` would reach the netstandard2.0 analyzer project too (NETSDK1207). Evaluation was read before
+  the publish: `checkdemo` resolves `PublishAot=true` and `IlcFoldIdenticalMethodBodies=false`, and `go2cs-gen`
+  resolves `PublishAot=false`.
+- Read back after the publish: the `.ilc.rsp` holds `--methodbodyfolding:none` and no `-g` line, and the publish has
+  no native `checkdemo.pdb`. The wrapper's in-flight readback did not fire, because a `-recurse` root puts `obj`
+  under `.artifacts\obj` and the wrapper searched only the project's own `obj`; its search now covers both. The
+  defaults are proven by the file, not by the guard.
+- Box: the 4-core mask, `GOMAXPROCS=4`, one heavy task at a time. Health (newest WHEA, newest crash event, boot) was
+  unchanged across the publish and the runs.
+- Run time: `bench_win.py`, the harness behind the 11-14 reading, with 1 warm-up and 3 timed runs per side, medians.
+  `check` type-checks the 101-unit slice in one process; `startup` checks `good.ts`. Every run's stdout hashes equal
+  to native Go's (check `3eb1134a0d5b`, startup `940d350f87fb`), with exit 0.
+
+**The publish.**
+
+| Publish | Before ILC | ILC wall | ILC CPU | ILC peak WS | ILC peak private | Executable |
+|--:|--:|--:|--:|--:|--:|--:|
+| 1,783 s (29.7 min) | 980 s | 742 s | 1,469 s | 25.29 GB | 25.85 GB | 481,022,976 bytes (481.0 MB) |
+
+There are 196 managed `.pdb` files (38 MB) in the publish directory and no native symbol file. ILC is 42% of the
+publish wall; the 980 s before it builds the converted closure under `-m:4`.
+
+**Run time** (median wall / CPU, seconds):
+
+| Case | Go | JIT | AOT | JIT / Go | AOT / Go | AOT / JIT |
+|:--|--:|--:|--:|--:|--:|--:|
+| `check` | 2.036 / 3.188 | 35.683 / 46.781 | 153.121 / 152.156 | 17.5x | 75.2x | **4.29x** |
+| `startup` | 0.051 / 0.062 | 2.655 / 4.500 | 1.809 / 1.766 | 52.1x | 35.5x | 0.68x |
+
+Spread of the three timed runs (max over min, wall): `check` Go 0.5%, JIT 5.1%, AOT 0.3%; `startup` Go 8.0% (50 to
+54 ms), JIT 3.0%, AOT 0.9%.
+
+**Predictions, as posted before the arm and scored as worded.** "MB" is decimal, as in DATA-ts-aot-b4.
+
+| Prediction | Measured | Score |
+|:--|:--|:--|
+| ILC 9 to 20 min | 12.4 min | MET |
+| ILC peak working set 22 to 34 GB | 25.29 GB | MET |
+| executable 350 to 480 MB | 481.0 MB | MISSED, high, by 1.0 MB |
+| whole publish under 60 min (point 25 to 40 min) | 29.7 min | MET, inside the point range |
+| AOT / JIT run time 5.0 to 6.5x | 4.29x | MISSED, low |
+| falsifier: ILC over 40 min or publish over 60 min | 12.4 min, 29.7 min | not tripped |
+| falsifier: AOT / JIT under 4x | 4.29x | not tripped |
+| output equal to native Go, or no time is quoted | equal on every run | held |
+
+So fold-off carries to `checkdemo` at full trim on the current tree. The publish (29.7 min) meets the lane's under-1-h
+build-time target on this box, against R's 7.2 h with folding `generic`.
+
+**The 11-14 reading, recorded beside it (context, not a control).** On 2026-11-14 (20261114T223143Z) the same harness
+read `checkdemo` AOT 55.8 s against JIT 57.5 s, about 1.0x. That tree was `651c4ad147` plus lever E v2, with partial
+trim, folding on, and no affinity mask. The 5.0 to 6.5x prediction was anchored on R's laptop reading and ignored that
+one. Between the two readings four things moved at once: the tree, the trim mode, folding, and the 4-core mask. So
+this arm cannot say which of them took AOT from 55.8 s to 153.1 s while the JIT went from 57.5 s to 35.7 s. Section 2
+found that folding moved no run time on PerfString.
+
+**One unexplained shape, stated and not chased.** AOT's `check` CPU equals its wall (152.2 s over 153.1 s, ratio 0.99),
+while the JIT's is 1.31x and native Go's 1.57x. Under AOT the run did almost no work off its main thread. That is
+recorded, not explained.
+
+**Where `PublishAot` is set matters.** `go.lib.aot.targets` reads `PublishAot` at import time for the fold default:
+its `IlcFoldIdenticalMethodBodies` line is a property, so a `PublishAot` set after the import (for example, appended to
+the end of `Directory.Build.targets`) skips that default. The no-symbols default is different. It is a target whose
+condition reads `PublishAot` when the target runs, so by reading the file it still applies after a late
+`PublishAot`. That half was read, not measured.
+
+**Noted.** At the start of the runs one build process (`dotnet`) was alive on the box. It was not identified before
+it exited, and the runs went ahead.
