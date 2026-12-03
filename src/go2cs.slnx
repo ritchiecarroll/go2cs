@@ -840,6 +840,10 @@
     <Project Path="tests/Behavioral/IndexExprCaseLabel/IndexExprCaseLabel.csproj" />
     <Project Path="tests/Behavioral/InferredForeignTypeNoImport/InferredForeignTypeNoImport.csproj" />
     <Project Path="tests/Behavioral/InitFrameNames/InitFrameNames.csproj" />
+    <Project Path="tests/Behavioral/InitImportsInternalPath/InitImportsInternalPath.csproj" />
+    <Project Path="tests/Behavioral/InitImportsInternalPath/internal/reader/InitImportsInternalPath.internal.reader.csproj" />
+    <Project Path="tests/Behavioral/InitImportsInternalPath/store/InitImportsInternalPath.store.csproj" />
+    <Project Path="tests/Behavioral/InitImportsInternalPath/writer/InitImportsInternalPath.writer.csproj" />
     <Project Path="tests/Behavioral/InitOrderTupleSpecs/InitOrderTupleSpecs.csproj" />
     <Project Path="tests/Behavioral/InitStatementScope/InitStatementScope.csproj" />
     <Project Path="tests/Behavioral/InterfaceAssertionMapKey/InterfaceAssertionMapKey.csproj" />

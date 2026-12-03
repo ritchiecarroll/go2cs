@@ -1303,6 +1303,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInitFrameNames() => CheckTarget("InitFrameNames");
 
     [TestMethod]
+    public void CheckInitImportsInternalPath() => CheckTarget("InitImportsInternalPath");
+
+    [TestMethod]
     public void CheckInitOrderNoInline() => CheckTarget("InitOrderNoInline");
 
     [TestMethod]

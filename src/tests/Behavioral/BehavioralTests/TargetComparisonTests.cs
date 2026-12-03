@@ -1306,6 +1306,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckInitFrameNames() => CheckTarget("InitFrameNames");
 
     [TestMethod]
+    public void CheckInitImportsInternalPath() => CheckTarget("InitImportsInternalPath");
+
+    [TestMethod]
     public void CheckInitOrderNoInline() => CheckTarget("InitOrderNoInline");
 
     [TestMethod]

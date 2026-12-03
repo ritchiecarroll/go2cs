@@ -4,11 +4,13 @@
 // Use of this source code is governed by an MIT-style license
 // that can be found in the LICENSE file.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using static go2cs.Common;
 
 namespace go2cs;
 
@@ -64,6 +66,7 @@ public class InitImportsGenerator : ISourceGenerator
             return;
 
         HashSet<INamedTypeSymbol> done = new(SymbolEqualityComparer.Default);
+        HashSet<string> emittedHintNames = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (MethodDeclarationSyntax methodSyntax in finder.Candidates)
         {
@@ -103,8 +106,10 @@ public class InitImportsGenerator : ISourceGenerator
 
             source.Append("    }\r\n}\r\n");
 
-            string hint = packageClass.ToDisplayString().Replace('<', '_').Replace('>', '_');
-            context.AddGeneratedSource($"{hint}.init-imports.g.cs", source.ToString());
+            // The display string keeps C#'s keyword escape (`go.app.@internal.reader_package` for a Go `internal/`
+            // directory) and Roslyn refuses an `@` in a hint name (CS8785), so the name goes through GetValidFileName,
+            // which also maps a generic's `<` and `>`, and GetUniqueHintName, as the other generators' names do.
+            context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageClass.ToDisplayString()}.init-imports.g.cs")), source.ToString());
         }
     }
 
