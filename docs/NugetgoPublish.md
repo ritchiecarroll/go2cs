@@ -80,6 +80,12 @@ Stop at the first one that fails.
    Then `VR/validation/M/MODULE.md` exists, every package row carries an
    `Input digest`, and its disclosed and excluded declarations are read. COORD reads MODULE.md: it is what the
    package ships as VALIDATION.md.
+   **Do not run step 2 as root** (measured 2026-12-03, cobra v1.10.2 in a root container). Root writes to a
+   read-only file, so `TestFailGenFishCompletionFile` gets no error and dereferences it. On the Go side that panic
+   ends the test binary, and every test after it reads `Go=""` against the C# side's pass, which looks like a
+   comparison defect. On a host where only root is available, drop the override:
+   `setpriv --bounding-set -dac_override --inh-caps -dac_override <step 2>`. Read as root: cobra did not validate.
+   Read with the override dropped: 405/0, Expect met.
 4. Convert the pack's input into another fresh root `PR`:
    `G -recurse=nuget -stack-append=on -platforms P -go2cspath <T>/src <SRC> <PR>`. For a module with a proof,
    `-stack-append=on` packs the emission step 2 validated: `-tests` turns the stack-append buffer on by default
