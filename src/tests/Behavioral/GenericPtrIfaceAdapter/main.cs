@@ -158,7 +158,7 @@ internal static void main() {
 
     drain("again", a);
     var (ᴛ1, ᴛ2) = a.Next();
-    fmt.Println(ᴛ1, ᴛ2);
+    fmt.Println(ᴛ1.OrTypedNil(), ᴛ2);
 }
 
 } // end main_package
