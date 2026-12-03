@@ -250,6 +250,40 @@ func (v *Visitor) applyTypedNilPointerBoxToType(valueType types.Type, rendered s
 	return rendered + "." + TypedNilBoxAccessor
 }
 
+// spreadResultForParam converts one result of a SOLE multi-value argument, `use(pair())`, into its parameter as the
+// same value written as a direct argument converts: an EMPTY interface takes the typed-nil boundary by type (a nil
+// pointer stays a typed nil), a non-empty interface takes convertToInterfaceType (a pointer's adapter), and a func
+// parameter of another func type takes funcValueForResult's delegate conversion. The spread passed its temps bare, so
+// a nil *T reached `any` as Go's nil interface (`%T` <nil>, `== nil` true) and a *T reached fmt.Stringer as the box
+// itself (CS1503). The result is a converter-minted temp with no AST to prove non-null, hence the by-type forms, as
+// visitReturnStmt's forwarded multi-value return uses them. A type-parameter slot is not an interface boundary.
+func (v *Visitor) spreadResultForParam(target types.Type, source types.Type, rendered string) string {
+	if target == nil || source == nil || types.Identical(target, source) {
+		return rendered
+	}
+
+	if _, isTypeParam := types.Unalias(target).(*types.TypeParam); !isTypeParam {
+		if isIface, isEmpty := isInterface(target); isIface {
+			if !isEmpty {
+				return v.convertToInterfaceType(target, source, rendered)
+			}
+
+			// An erased pointer-core result is its pointer's box already, so it takes the pointer's accessor.
+			if v.typeIsErasedPointerCore(source) {
+				return rendered + "." + TypedNilBoxAccessor
+			}
+
+			if typeParam, ok := types.Unalias(source).(*types.TypeParam); ok {
+				return applyTypedNilTypeParamBox(typeParam, rendered)
+			}
+
+			return v.applyTypedNilPointerBoxToType(source, rendered)
+		}
+	}
+
+	return v.funcValueForResult(target, source, rendered)
+}
+
 // applyVariadicFuncBoxCast casts an already-rendered VARIADIC func value to its Go func type's C#
 // delegate so the empty-interface box carries the type Go names rather than the anonymous delegate
 // C# synthesizes for a `params` method group or literal. A no-op for every other value shape, and

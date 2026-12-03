@@ -1606,6 +1606,39 @@ call has run. A func literal called at once takes the same path:
 Guarded by `FuncResultSpreadConversion` (a library func type, a named func type, a variadic tail, a nil result kept nil,
 and the called literal).
 
+An **interface** parameter takes the interface boundary the same way (`spreadResultForParam`). A pointer result
+reaching `any`, or the `...any` of the fmt family, takes the typed-nil accessor, so a nil `*tn` stays a typed nil
+(`%T` reads `*main.tn` and `== nil` is false, as in Go). A pointer result reaching `fmt.Stringer` takes its adapter:
+
+<!-- source: src/tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.go:93-94 -->
+```go
+	fmt.Println("spread into interface", nTwo(twoNil()), fmt.Sprint(twoNil()))
+	fmt.Println("spread into a Stringer", sTwo(twoNil()))
+```
+
+<!-- source: src/tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.cs.target:94-99 -->
+```csharp
+    var (ᴛ11, ᴛ12) = twoNil();
+    var evalᴛ1 = nTwo(ᴛ11.OrTypedNil(), ᴛ12.OrTypedNil());
+    var (ᴛ13, ᴛ14) = twoNil();
+    fmt.Println("spread into interface", evalᴛ1, fmt.Sprint(ᴛ13.OrTypedNil(), ᴛ14.OrTypedNil()));
+    var (ᴛ15, ᴛ16) = twoNil();
+    fmt.Println("spread into a Stringer", sTwo(new tnжStringer(ᴛ15), new tnжStringer(ᴛ16)));
+```
+
+A temp has no expression to prove non-null, so each result takes the by-type form the forwarded multi-value return
+uses. Inside a generic body, a type-parameter result takes `OrTypedNilOf` and an erased pointer-core result takes the
+pointer's accessor. A `defer` or `go` thunk converts each component when it runs:
+
+<!-- source: src/tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.cs.target:80 -->
+```csharp
+    defer(ᴛ1 => show(ᴛ1.Item1.OrTypedNil(), new tnжStringer(ᴛ1.Item2)), twoNil(), ref ᒐ);
+```
+
+<!-- history: before 2026-12-03 the spread passed its temps bare. A nil *T reached `any` as Go's nil interface, and a
+*T reaching fmt.Stringer was CS1503. Guarded by TupleSpreadIntoCall's interface arms and
+TestTupleSpreadIntoInterfaceConvertsEachResult. -->
+
 A **PACKAGE-LEVEL var initializer** has no statement sink at all — `var debug = template.Must(
 template.New("RPC debug").Parse(debugText))` (net/rpc debug.go; also internal/trace/traceviewer) passed the
 whole `(ж<Template>, error)` tuple as `Must`'s one argument (CS7036). There the spill becomes a hidden

@@ -36,6 +36,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<tn, fmt_package.Stringer>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -53,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("TupleSpreadIntoCall.go", "TupleSpreadIntoCall.cs", "AAoggqaCpoKogpKuggACEKSChJKUpA==")]
+[assembly: GoPositionMap("TupleSpreadIntoCall.go", "TupleSpreadIntoCall.cs", "AAoggqaCpoKogpKuggACEOyigpSmlJSYoKSAtJCUoLSUgoKClIKEkpSklLKSgoI=", "", "", "", "80:17")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -69,6 +70,7 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
+    internal partial struct tn {}
     public partial struct Node {}
     // </TypeAccessibility>
 

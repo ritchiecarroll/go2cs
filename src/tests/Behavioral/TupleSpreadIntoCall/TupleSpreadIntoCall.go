@@ -46,6 +46,40 @@ func record(a, b int) {
 // `var debug = template.Must(template.New("RPC debug").Parse(debugText))`, CS7036.
 var g = combine(parts())
 
+// A spread result landing in an interface parameter converts as a direct argument does: a nil pointer stays a
+// typed nil (`*main.tn`, not `<nil>`), and a non-empty interface gets the pointer's method set.
+type tn struct{ n int }
+
+func (p *tn) String() string {
+	if p == nil {
+		return "tn<nil>"
+	}
+	return fmt.Sprint("tn", p.n)
+}
+
+func twoNil() (*tn, *tn) { return nil, &tn{n: 2} }
+
+func nTwo(a, b any) string { return fmt.Sprintf("%T %v %v %v", a, a == nil, b, b == nil) }
+
+func sTwo(a, b fmt.Stringer) string { return a.String() + " " + b.String() }
+
+// The spread through a generic body: a type-parameter result and an erased pointer-core result into `any`, and a
+// deferred spread, whose thunk converts each component at invoke time.
+func pairU[U any](u U) (U, U) { return u, u }
+
+func spreadU[U any](u U) string { return nTwo(pairU(u)) }
+
+func pairP[T any, P interface{ *T }](p P) (P, P) { return p, nil }
+
+func spreadP[T any, P interface{ *T }](p P) string { return nTwo(pairP(p)) }
+
+func show(a any, b fmt.Stringer) { fmt.Println("deferred spread", nTwo(a, nil), b.String()) }
+
+func deferred() {
+	defer show(twoNil())
+	fmt.Println("before the deferred spread")
+}
+
 func main() {
 	n := build()
 	// s is a plain value local → the single-declare assignment branch.
@@ -55,4 +89,10 @@ func main() {
 	record(parts()) // statement-level spread → recorded: 3 4
 
 	fmt.Println(g) // 34 — the package-level spread, evaluated once at init
+
+	fmt.Println("spread into interface", nTwo(twoNil()), fmt.Sprint(twoNil()))
+	fmt.Println("spread into a Stringer", sTwo(twoNil()))
+	var ntn *tn
+	fmt.Println("spread through generics", spreadU(ntn), spreadP(&tn{n: 3}))
+	deferred()
 }

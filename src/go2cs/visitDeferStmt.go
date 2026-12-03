@@ -888,6 +888,7 @@ func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 // differs from the parameter it lands in converts there, as a plain call's spread does (convExprList, funcValueForResult):
 // `defer useNamed(two())` with `two` returning `func(error)` and the parameter a named `Stop` passes
 // `builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ1.Item2)`, where C# would refuse the bare delegate (CS1503).
+// An interface parameter takes the interface boundary the same way (spreadResultForParam).
 func (v *Visitor) spreadThunkComponent(index int, params []types.Type, tuple *types.Tuple) string {
 	component := fmt.Sprintf("%s1.Item%d", TempVarMarker, index+1)
 
@@ -895,7 +896,7 @@ func (v *Visitor) spreadThunkComponent(index int, params []types.Type, tuple *ty
 		return component
 	}
 
-	return v.funcValueForResult(params[index], tuple.At(index).Type(), component)
+	return v.spreadResultForParam(params[index], tuple.At(index).Type(), component)
 }
 
 // calleeIsLateValue reports whether a go or defer statement's callee is a function value that a thunk calling it
