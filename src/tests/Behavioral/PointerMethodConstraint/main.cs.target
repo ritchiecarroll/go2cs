@@ -147,6 +147,7 @@ internal static void main() {
     fmt.Println(SetOrSkip<Ref, RefжSetterΔshape>(none, "q"), SetOrSkip<Ref, RefжSetterΔshape>(Ꮡr, "qq"), r);
     shapes();
     helpers();
+    ifaces();
 }
 
 } // end main_package
