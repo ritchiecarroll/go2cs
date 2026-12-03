@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("TupleSpreadIntoCall.go", "TupleSpreadIntoCall.cs", "AAoggqaCpoKogpKuggACEOyigpSmlJSYoKSAtJCUoLSUgoKClIKEkpSklLKSgoI=", "", "", "", "80:17")]
+[assembly: GoPositionMap("TupleSpreadIntoCall.go", "TupleSpreadIntoCall.cs", "AAoggqaCpoKogpKuggACEKSChJKUpJSykoKC7qKClKaUlJigpIC0kJSgtJSCgoI=", "", "", "", "102:17")]
 // </GoSourcePositionMaps>
 
 namespace go;

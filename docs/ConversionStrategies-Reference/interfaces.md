@@ -1610,27 +1610,27 @@ An **interface** parameter takes the interface boundary the same way (`spreadRes
 reaching `any`, or the `...any` of the fmt family, takes the typed-nil accessor, so a nil `*tn` stays a typed nil
 (`%T` reads `*main.tn` and `== nil` is false, as in Go). A pointer result reaching `fmt.Stringer` takes its adapter:
 
-<!-- source: src/tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.go:93-94 -->
+<!-- source: src/tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.go:59-60 -->
 ```go
 	fmt.Println("spread into interface", nTwo(twoNil()), fmt.Sprint(twoNil()))
 	fmt.Println("spread into a Stringer", sTwo(twoNil()))
 ```
 
-<!-- source: src/tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.cs.target:94-99 -->
+<!-- source: src/tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.cs.target:47-52 -->
 ```csharp
+    var (ᴛ7, ᴛ8) = twoNil();
+    var evalᴛ1 = nTwo(ᴛ7.OrTypedNil(), ᴛ8.OrTypedNil());
+    var (ᴛ9, ᴛ10) = twoNil();
+    fmt.Println("spread into interface", evalᴛ1, fmt.Sprint(ᴛ9.OrTypedNil(), ᴛ10.OrTypedNil()));
     var (ᴛ11, ᴛ12) = twoNil();
-    var evalᴛ1 = nTwo(ᴛ11.OrTypedNil(), ᴛ12.OrTypedNil());
-    var (ᴛ13, ᴛ14) = twoNil();
-    fmt.Println("spread into interface", evalᴛ1, fmt.Sprint(ᴛ13.OrTypedNil(), ᴛ14.OrTypedNil()));
-    var (ᴛ15, ᴛ16) = twoNil();
-    fmt.Println("spread into a Stringer", sTwo(new tnжStringer(ᴛ15), new tnжStringer(ᴛ16)));
+    fmt.Println("spread into a Stringer", sTwo(new tnжStringer(ᴛ11), new tnжStringer(ᴛ12)));
 ```
 
 A temp has no expression to prove non-null, so each result takes the by-type form the forwarded multi-value return
 uses. Inside a generic body, a type-parameter result takes `OrTypedNilOf` and an erased pointer-core result takes the
 pointer's accessor. A `defer` or `go` thunk converts each component when it runs:
 
-<!-- source: src/tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.cs.target:80 -->
+<!-- source: src/tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.cs.target:102 -->
 ```csharp
     defer(ᴛ1 => show(ᴛ1.Item1.OrTypedNil(), new tnжStringer(ᴛ1.Item2)), twoNil(), ref ᒐ);
 ```
