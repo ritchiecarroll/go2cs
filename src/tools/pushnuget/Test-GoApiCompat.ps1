@@ -419,10 +419,22 @@ try {
     $capTotal = 0
     foreach ($cap in $retypeCaps.Values) { $capTotal += $cap }
     Check 'the caps are D''s 94 entries in 21 files' ($capTotal -eq 94 -and $retypeCaps.Count -eq 21) "$capTotal in $($retypeCaps.Count)"
+    # The promoted-pointer hop (docs/ConversionStrategies-Reference/struct-embedding.md, "A field promoted through an
+    # embedded POINTER is rooted at the POINTED-TO allocation", its cross-package rule): a field promoted through an
+    # embedded pointer to another package's struct takes its hop once, so its accessor returns the field's pointer where
+    # it returned a ref. Template over *parse.Tree is the one public type it reaches: H's pack at 199442ba5b read its four
+    # CP0002s against 1.26.11.1, COORD ruled them a .5 break (2026-12-03), and apicompat's generate-suppression-file
+    # option wrote the four entries. Its file goes once .5 is published, as the other .5 files do.
+    Write-Host 'the tree carries at most the promoted-pointer hop''s generated entries'
+    $hopCaps = [ordered]@{ 'go.text.template' = 4 }
+    $capTotal = 0
+    foreach ($cap in $hopCaps.Values) { $capTotal += $cap }
+    Check 'the caps are the hop''s 4 entries in 1 file' ($capTotal -eq 4 -and $hopCaps.Count -eq 1) "$capTotal in $($hopCaps.Count)"
     # Both breaks ship in .5 against 1.26.11.1, so a package both reach carries one file holding both generators'
     # entries, de-duplicated (a member both change is removed from the baseline once, and both name it alike): its
-    # cap is the two counts added, and it cites both rulings.
+    # cap is the two counts added, and it cites both rulings. The hop's one file is wall E's too, so its cap is the same sum.
     $known = @('go.lib') + @($variadicCaps.Keys) + @($retypeCaps.Keys | Where-Object { -not $variadicCaps.Contains($_) })
+    $known += @($hopCaps.Keys | Where-Object { $known -cnotcontains $_ })
     # The record rename (docs/ConversionStrategies-Reference/shadowing.md): a Go type named record is spelled Delta-record
     # (record begins a C# member as a record declaration), so net/http/fcgi's method holder lost its old name. One CP0001,
     # the one failure release-smoke read on the train 12 union (417fd87146, run 45583774592) against 1.26.11.1; it goes
@@ -483,10 +495,11 @@ try {
     Check 'no other package carries a suppression file' ($other.Count -eq 0) ($other -join ', ')
     $kinds = @('CP0002', 'CP0006')
     $over = New-Object System.Collections.Generic.List[string]
-    foreach ($id in @($real.Keys | Where-Object { $variadicCaps.Contains($_) -or $retypeCaps.Contains($_) } | Sort-Object)) {
+    foreach ($id in @($real.Keys | Where-Object { $variadicCaps.Contains($_) -or $retypeCaps.Contains($_) -or $hopCaps.Contains($_) } | Sort-Object)) {
         $cap = 0
         if ($variadicCaps.Contains($id)) { $cap += $variadicCaps[$id] }
         if ($retypeCaps.Contains($id)) { $cap += $retypeCaps[$id] }
+        if ($hopCaps.Contains($id)) { $cap += $hopCaps[$id] }
         if ($darwinArmCaps.Contains($id)) { $cap += $darwinArmCaps[$id] }
         $read = @(Read-GoApiCompatSuppressions $real[$id])
         if ($read.Count -gt $cap) { $over.Add("$id has $($read.Count) entries, over its $cap") }
@@ -495,6 +508,7 @@ try {
         $text = [System.IO.File]::ReadAllText($real[$id])
         if ($variadicCaps.Contains($id) -and -not ($text.Contains('2026-11-20T13:50:29Z') -and $text.Contains('New-GoApiCompatMoveSuppressions.ps1'))) { $over.Add("$id does not cite the wall E ruling and its generator") }
         if ($retypeCaps.Contains($id) -and -not ($text.Contains('struct-types.md') -and $text.Contains('generate-suppression-file option'))) { $over.Add("$id does not cite D's section and how it was generated") }
+        if ($hopCaps.Contains($id) -and -not ($text.Contains('struct-embedding.md') -and $text.Contains('ruled 2026-12-03') -and $text.Contains('generate-suppression-file option'))) { $over.Add("$id does not cite the hop's section, its ruling and how it was generated") }
     }
     Check 'each file holds at most its generated count (both counts where both breaks reach it), only CP0002 and CP0006, and cites each break that reaches it' ($over.Count -eq 0) ($over -join '; ')
 

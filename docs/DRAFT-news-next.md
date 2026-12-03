@@ -198,6 +198,19 @@ and match Go's test results. C# written by hand against converted code may need 
   initializers no longer run under `@new<T>()`. Box a constructed one with `Ꮡ(new MyStruct())`.
   <!-- 2026-11-29 (P2): the new<T> seat (COORD 151238Z item 2, option A; P3 read 004342Z NIT 3).
        docs/ConsumingGoFromCSharp.md, Pointers, says the same. -->
+- **[QUEUED claude/g-template-accessor-compat (train 24, tip in its READY post)]** **A package built against
+  1.26.11.1 that takes the address of a `text/template.Template` field it reaches through the embedded `*parse.Tree`
+  needs a rebuild.** `Template`'s promoted field accessors `ᏑName`, `ᏑParseName`, `ᏑRoot` and `ᏑMode` now return the
+  field's pointer, `ж<T>`, taken once through the embedded `*parse.Tree`, where they returned a `ref`. In Go,
+  `p := &t.Root` keeps pointing at the tree `t` held when the address was taken, even after `t.Parse` replaces that
+  tree; the `ref` form followed the new tree. A package built against the earlier accessors fails with
+  `MissingMethodException` when it takes such an address. Rebuild it with this release.
+  <!-- 2026-12-03 (G): COORD's ruling of the .5 release blocker (H's pack at 199442ba5b, the binary-compat guard's
+       CP0002 on the four). The change: go2cs-gen ba660e7292 (train 22, e3163c185d), a cross-package pointer embed
+       takes its hop once where the inner type declares the accessor; behavioral CrossPackagePointerEmbedHop. The
+       four entries: src/core/text/template/CompatibilitySuppressions.xml. text/template is in this release's
+       rebuild wave already, through the variadic retype. Go probe, go1.26.11: after `p := &t.Root; t.Parse("two")`,
+       t.Tree is a new tree, *p is the old tree's Root ("one") and t.Root is "two". -->
 
 **What changed.**
 
