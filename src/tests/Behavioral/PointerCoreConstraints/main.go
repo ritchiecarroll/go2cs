@@ -113,6 +113,20 @@ func viaLocal[T any, P interface{ *T }](p P) string { q := p; return typeOf(q) +
 // A plain pointer parameter converted, `any(p)`, rendered its value alias under the pointer's mark (CS0411).
 func viaConvT(p *ev) string { return typeOf(any(p)) }
 
+// A type-parameter slot is not an interface: P is the pointer itself there, passed as its box with no typed-nil mark.
+func byValU[U any](u U) U                           { return u }
+func tpAssign[T any, P interface{ *T }](p P) P      { q := p; var z P; z = q; return z }
+func tpAssignParam[T any, P interface{ *T }](p P) P { var z P; z = p; return z }
+func tpAppend[T any, P interface{ *T }](p P) []P {
+	q := p
+	var rp []P
+	rp = append(rp, p, q)
+	return rp
+}
+func tpByVal[T any, P interface{ *T }](p P) P        { q := p; return byValU(q) }
+func tpByValParam[T any, P interface{ *T }](p P) P   { return byValU(p) }
+func anyAppend[T any, P interface{ *T }](p P) string { return typeOf(append([]any{}, p)[0]) }
+
 func main() {
 	t1 := thing{n: 1, s: "one"}
 	p1 := clone(&t1)
@@ -174,4 +188,14 @@ func main() {
 	fmt.Println("erased channel, deref and local", viaSend(v), viaDeref(v), viaLocal(v), viaConvT(v))
 	fmt.Println("erased nil into interface", anyType[ev](nil), anyTypeBare[*ev](nil), typeOf(viaReturn[ev](nil)))
 	fmt.Println("erased nil compared", viaCmp[ev](nil, nil))
+
+	// an erased pointer-core value into a type-parameter slot, and append into []any
+	ap := tpAppend(v)
+	fmt.Println("erased into a type-parameter slot", tpAssign(v) == v, tpAssignParam(v) == v, ap[0] == v, ap[1] == v)
+	fmt.Println("erased into a type-parameter argument", tpByVal(v) == v, tpByValParam(v) == v, anyAppend(v))
+	var nv *ev
+	np := tpAppend(nv)
+	fmt.Println("erased nil, type-param slot", tpAssign(nv) == nil, tpAssignParam(nv) == nil, np[0] == nil, np[1] == nil)
+	fmt.Println("erased nil into a type-parameter argument", tpByVal(nv) == nil, tpByValParam(nv) == nil, anyAppend(nv))
+	fmt.Println("erased nil through a type-parameter slot", typeOf(tpByVal(nv)), typeOf(tpAssign(nv)), any(np[0]) == nil)
 }

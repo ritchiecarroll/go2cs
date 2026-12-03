@@ -62,12 +62,23 @@ func viaLocalPtr[T any, P interface{ *T }](p P) string  { q := p; return typeOf(
 func viaField[T any, P interface{ *T }](p P) string     { return typeOf(struct{ v any }{p}.v) }
 func viaMapVal[T any, P interface{ *T }](p P) string    { return typeOf(map[int]any{1: p}[1]) }
 func viaAssign2[T any, P interface{ *T }](p P) string   { var x any; x = p; return typeOf(x) }
+func anyAppend[T any, P interface{ *T }](p P) []any     { return append([]any{}, p) }
+
+// Type-parameter slots are not interfaces: P (or U) is the pointer itself there, with no typed-nil mark.
+func byVal[U any](u U) U                                { return u }
+func tpAssign[T any, P interface{ *T }](p P) P          { q := p; var z P; z = q; return z }
+func tpAppend[T any, P interface{ *T }](p P) []P        { q := p; var rp []P; rp = append(rp, p, q); return rp }
+func tpByVal[T any, P interface{ *T }](p P) P           { q := p; return byVal(q) }
+func tpByValParam[T any, P interface{ *T }](p P) P      { return byVal(p) }
+func tpAssignT(lp *ev) *ev                              { var z *ev; z = lp; return byVal(z) }
+func tpAssignParam[T any, P interface{ *T }](p P) P     { var z P; z = p; return z }
 
 func main() {
 	v := &ev{n: 1}
 	fmt.Println(anyType(v), anyTypeBare(v), anySame(v, any(v)), viaVariadic(v), typeOf(viaReturn(v)), viaAssign(v))
 	fmt.Println(viaConv(v), viaCmp(v, any(v)), viaElt(v), viaKey(v), viaSend(v), viaDeref(v), viaConvT(v))
-	fmt.Println(viaLocal(v), viaCall(v), viaLocalPtr(v), viaField(v), viaMapVal(v), viaAssign2(v))
+	fmt.Println(viaLocal(v), viaCall(v), viaLocalPtr(v), viaField(v), viaMapVal(v), viaAssign2(v), anyAppend(v))
+	fmt.Println(tpAssign(v), tpAppend(v), tpByVal(v), tpByValParam(v), tpAssignT(v), tpAssignParam(v))
 }
 `)
 
@@ -120,6 +131,7 @@ func main() {
 		{"viaField", "p.OrTypedNil()"},
 		{"viaMapVal", "[1] = p.OrTypedNil()"},
 		{"viaAssign2", "x = p.OrTypedNil();"},
+		{"anyAppend", "p.OrTypedNil())"},
 	}
 
 	for _, arm := range arms {
@@ -136,6 +148,35 @@ func main() {
 
 		if arm.function != "viaDeref" && strings.Contains(body, "DerefOrNull") {
 			t.Errorf("%s: a value alias in\n%s", arm.function, body)
+		}
+	}
+
+	// A type-parameter slot takes the pointer bare, as the plain `*T` twin does: no typed-nil mark of either kind.
+	slots := []struct {
+		function string
+		want     string
+	}{
+		{"tpAssign", "z = q;"},
+		{"tpAppend", "rp = append(rp, p, q);"},
+		{"tpByVal", "return byVal(q);"},
+		{"tpByValParam", "return byVal(p);"},
+		{"tpAssignT", "z = lp;"},
+		{"tpAssignParam", "z = p;"},
+	}
+
+	for _, slot := range slots {
+		body := erasedFunctionBody(t, mainCs, slot.function)
+
+		if !strings.Contains(body, slot.want) {
+			t.Errorf("%s: want %q in\n%s", slot.function, slot.want, body)
+		}
+
+		if strings.Contains(body, "DerefOrNull") {
+			t.Errorf("%s: a value alias in a type-parameter slot\n%s", slot.function, body)
+		}
+
+		if strings.Contains(body, "OrTypedNil") {
+			t.Errorf("%s: a typed-nil mark in a type-parameter slot\n%s", slot.function, body)
 		}
 	}
 }

@@ -143,12 +143,15 @@ constraint interface carries its own `<T>` list, so the
 arity-0 `<ΔT>` marker list and its generated operator machinery are both suppressed for it.
 
 **An erased parameter crossing into an interface is the pointer.** Go's interface holds the `*T`, so
-every empty-interface boundary treats a `P` value exactly as a `*T` one: the box crosses under the
+at a REAL empty-interface boundary a `P` value takes the `*T` treatment: the box crosses under the
 pointer's typed-nil mark (`p.OrTypedNil()`), not the type-parameter arm (`OrTypedNilOf`), and with no
 use of the value alias left the parameter takes its Go name. That holds for an argument (variadic
-`...any` included), a return, an assignment or `var`, a conversion `any(p)`, a comparison with an
-interface, a slice element, a struct field, a map key or value, and a channel send. A LOCAL of type
-`P` (`q := p`) holds the box already, so it renders as itself, never `Ꮡq`:
+`...any` and `append([]any{…}, p)` included), a return, an assignment or `var`, a conversion `any(p)`,
+a comparison with an interface, a slice element, a struct field, a map key or value, and a channel
+send. A TYPE-PARAMETER slot is not an interface, though go/types answers `IsInterface` for it: an
+assignment to a `P` variable, `append` into a `[]P` and an argument to `func f[U any](u U)` take
+the pointer itself, the box with no mark, as a `*T` value does there. A LOCAL of type `P` (`q := p`)
+holds the box already, so it renders as itself, never `Ꮡq`:
 
 <!-- source: src/tests/Behavioral/PointerCoreConstraints/main.go:91 -->
 ```go

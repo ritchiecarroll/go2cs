@@ -199,6 +199,48 @@ internal static @string viaLocal<T>(ж<T> p)
 
 internal static @string viaConvT(ж<ev> p) { return typeOf((any)p.OrTypedNil()); }
 
+internal static U byValU<U>(U u) { return u; }
+
+internal static ж<T> tpAssign<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    var q = p;
+    ж<T> z = builtin.GoZero<ж<T>>();
+    z = q;
+    return z;
+}
+
+internal static ж<T> tpAssignParam<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    ж<T> z = builtin.GoZero<ж<T>>();
+    z = p;
+    return z;
+}
+
+internal static slice<ж<T>> tpAppend<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    var q = p;
+    slice<ж<T>> rp = default;
+    rp = append(rp, p, q);
+    return rp;
+}
+
+internal static ж<T> tpByVal<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{
+    var q = p;
+    return byValU(q);
+}
+
+internal static ж<T> tpByValParam<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return byValU(p); }
+internal static @string anyAppend<T>(ж<T> p)
+    /* where P : *T (erased: P renders as ж<T>) */
+{ return typeOf(append(slice<any>([]), (any)(p.OrTypedNil()))[0]); }
+
 internal static void main() {
     ref var t1 = ref heap<thing>(new thing(n: 1, s: "one"), out var Ꮡt1);
     var p1 = clone<thing>(Ꮡt1);
@@ -252,6 +294,15 @@ internal static void main() {
     fmt.Println("erased channel, deref and local", viaSend<ev>(v), viaDeref<ev>(v), viaLocal<ev>(v), viaConvT(v));
     fmt.Println("erased nil into interface", anyType<ev>(nil), anyTypeBare<ev>(nil), typeOf(viaReturn<ev>(nil)));
     fmt.Println("erased nil compared", viaCmp<ev>(nil, default));
+
+    var ap = tpAppend<ev>(v);
+    fmt.Println("erased into a type-parameter slot", tpAssign<ev>(v) == v, tpAssignParam<ev>(v) == v, ap[0] == v, ap[1] == v);
+    fmt.Println("erased into a type-parameter argument", tpByVal<ev>(v) == v, tpByValParam<ev>(v) == v, anyAppend<ev>(v));
+    ж<ev> nv = default;
+    var np = tpAppend<ev>(nv);
+    fmt.Println("erased nil, type-param slot", tpAssign<ev>(nv) == nil, tpAssignParam<ev>(nv) == nil, np[0] == nil, np[1] == nil);
+    fmt.Println("erased nil into a type-parameter argument", tpByVal<ev>(nv) == nil, tpByValParam<ev>(nv) == nil, anyAppend<ev>(nv));
+    fmt.Println("erased nil through a type-parameter slot", typeOf(tpByVal<ev>(nv).OrTypedNil()), typeOf(tpAssign<ev>(nv).OrTypedNil()), ((any)np[0].OrTypedNil()) == nil);
 }
 
 } // end main_package

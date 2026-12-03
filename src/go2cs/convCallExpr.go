@@ -3334,12 +3334,13 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 								}
 
 								// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
-								if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) {
+								// An ERASED pointer-core type parameter is its pointer's ж<T> and takes the pointer arm below.
+								if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && !v.typeIsErasedPointerCore(typeParam) {
 									callExprContext.markAnyBoxedTypeParamArg(i)
 								}
 							}
 
-							if _, argIsPtr := v.getType(callExpr.Args[i], false).(*types.Pointer); argIsPtr {
+							if _, argIsPtr := v.paramPointerType(v.getType(callExpr.Args[i], false)); argIsPtr {
 								callExprContext.argTypeIsPtr[i] = true
 								callExprContext.anyBoxedPtrArgs[i] = true
 							}
@@ -8330,8 +8331,13 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 
 				// The OTHER half of the same boundary: the box that crosses must
 				// carry its Go type even when it is nil — see
-				// typedNilInterfaceBoxing.go (consumed in convExprList).
-				callExprContext.anyBoxedPtrArgs[j] = true
+				// typedNilInterfaceBoxing.go (consumed in convExprList). An ERASED value takes it
+				// only into a REAL empty interface: a type-parameter slot (`byVal[U any](u U)`,
+				// append's `...P`) also answers isInterface, and there P is the pointer itself,
+				// passed as its box with no mark, as a `*T` argument is.
+				if !v.typeIsErasedPointerCore(argType) || isEmptyInterfaceTarget(paramType) {
+					callExprContext.anyBoxedPtrArgs[j] = true
+				}
 			}
 		}
 	}
