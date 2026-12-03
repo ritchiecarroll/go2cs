@@ -94,6 +94,58 @@ func viaCallElem()            { p := &(*cur()).a[0]; p.Inc() }
 func viaAddr() int            { s := St{}; p := &(*&s).in.x; p.Inc(); return s.in.x.n }
 func viaAddrParen() int       { s := St{}; p := &(&s).in.x; p.Inc(); return s.in.x.n }
 
+// A base holding a function literal: a literal called (as an address and as an argument), one passed as an argument,
+// one in an index, one whose parameter shadows the enclosing one, and an element off a literal's call. The rewrite
+// declined such a base, so each boxed a copy and the write was lost (the review of 8894c5d336).
+func id(q *St, f func() int) *St { _ = f(); return q }
+
+func flCall(t *St) int {
+	p := &(*func() *St { return t }()).in.x
+	p.Inc()
+	bump(&(*func() *St { return t }()).in.x)
+	return t.in.x.n
+}
+
+func flArg(t *St) int      { p := &(*id(t, func() int { return 1 })).in.x; p.Inc(); return t.in.x.n }
+func flIndex(ts []*St) int { p := &(*ts[func() int { return 0 }()]).in.x; p.Inc(); return ts[0].in.x.n }
+func flElem(t *St) int     { p := &(*func() *St { return t }()).a[1]; p.Inc(); return t.a[1].n }
+
+// The literal's parameter shadows the package variable it is called with.
+var gsh = &St{}
+
+func flShadow() int { p := &(*func(gsh *St) *St { return gsh }(gsh)).in.x; p.Inc(); return gsh.in.x.n }
+
+// An immediately invoked literal given the enclosing function's deref-aliased pointer parameter, or the method's
+// direct-ж receiver, receives the box: the argument rendered the value alias, which cannot bind the literal's
+// pointer parameter (CS1503).
+func flParam(s *St) int     { p := &(*func(s *St) *St { return s }(s)).in.x; p.Inc(); return s.in.x.n }
+func iifeArg(s *St) int     { func(q *St) { q.in.x.Inc() }(s); p := &s.in.x; p.Inc(); return s.in.x.n }
+func (r *St) iifeRecv() int { p := &r.c; func(q *St) { q.c.Inc() }(r); p.Inc(); return r.c.n }
+
+// The same arguments, given to a literal's interface parameter, cross as the pointer: the value alias put the
+// struct VALUE in the interface, so the assertion back to the pointer failed with no error. Beside them, the other
+// marks the ordinary interface arm carries: an untyped constant boxes as Go's int, and a nil pointer stays non-nil.
+type Sv struct{ n int }
+
+func (s *Sv) String() string { return fmt.Sprint("Sv", s.n) }
+
+func iifeAny(p *Sv) bool {
+	p.n++
+	return func(x any) bool { q, ok := x.(*Sv); return ok && q == p }(p)
+}
+
+func iifeStringer(p *Sv) string { p.n++; return func(x fmt.Stringer) string { return x.String() }(p) }
+
+func (r *Sv) iifeRecvAny() bool {
+	q := &r.n
+	*q++
+	return func(x any) bool { s, ok := x.(*Sv); return ok && s == r }(r)
+}
+
+func iifeConst() string { return func(x any) string { return fmt.Sprintf("%T", x) }(5) }
+
+func iifeNilPtr() bool { var p *Sv; return func(x any) bool { return x != nil }(p) }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -157,4 +209,8 @@ func main() {
 	viaIndex(ps)
 	viaCallElem()
 	fmt.Println("other bases", ho.p.in.x.n, pps.in.x.n, cs.in.x.n, ps[0].in.x.n, cs.a[0].n, viaAddr(), viaAddrParen())
+
+	fmt.Println("function literal bases", flCall(&St{}), flArg(&St{}), flIndex([]*St{{}}), flShadow(), flElem(&St{}))
+	fmt.Println("pointer parameter argument", flParam(&St{}), iifeArg(&St{}), (&St{}).iifeRecv())
+	fmt.Println("interface parameter argument", iifeAny(&Sv{}), iifeStringer(&Sv{}), (&Sv{}).iifeRecvAny(), iifeConst(), iifeNilPtr())
 }

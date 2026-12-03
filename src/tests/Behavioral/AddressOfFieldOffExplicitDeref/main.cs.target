@@ -201,6 +201,139 @@ internal static nint viaAddrParen() {
     return s.@in.x.n;
 }
 
+internal static ж<St> id(ж<St> q, Func<nint> f) {
+    _ = f();
+    return q;
+}
+
+internal static nint flCall(ж<St> Ꮡt) {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    var p = func([GoFunc("flCall.func1")] ж<St> () => {
+        return Ꮡt;
+    })().Ꮡin.Ꮡx;
+    p.Inc();
+    bump(func([GoFunc("flCall.func2")] ж<St> () => {
+        return Ꮡt;
+    })().Ꮡin.Ꮡx);
+    return t.@in.x.n;
+}
+
+internal static nint flArg(ж<St> Ꮡt) {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    var p = id(Ꮡt, [GoFunc("flArg.func1")] () => 1).Ꮡin.Ꮡx;
+    p.Inc();
+    return t.@in.x.n;
+}
+
+internal static nint flIndex(slice<ж<St>> ts) {
+    var p = ts[func([GoFunc("flIndex.func1")] nint () => {
+        return 0;
+    })()].Ꮡin.Ꮡx;
+    p.Inc();
+    return ts[0].@in.x.n;
+}
+
+internal static nint flElem(ж<St> Ꮡt) {
+    ref var t = ref Ꮡt.DerefOrNull();
+
+    var p = func([GoFunc("flElem.func1")] ж<St> () => {
+        return Ꮡt;
+    })().at(St.Ꮡa, 1);
+    p.Inc();
+    return t.a[1].n;
+}
+
+internal static ж<St> gsh = Ꮡ(new St());
+
+internal static nint flShadow() {
+    var p = func([GoFunc("flShadow.func1")] ж<St> (ж<St> gshΔ1) => {
+        return gshΔ1;
+    })(gsh).Ꮡin.Ꮡx;
+    p.Inc();
+    return gsh.@in.x.n;
+}
+
+internal static nint flParam(ж<St> Ꮡs) {
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    var p = func([GoFunc("flParam.func1")] ж<St> (ж<St> sΔ1) => {
+        return sΔ1;
+    })(Ꮡs).Ꮡin.Ꮡx;
+    p.Inc();
+    return s.@in.x.n;
+}
+
+internal static nint iifeArg(ж<St> Ꮡs) {
+    ref var s = ref Ꮡs.DerefOrNull();
+
+    func([GoFunc("iifeArg.func1")] (ж<St> q) => {
+        q.Ꮡin.Ꮡx.Inc();
+    })(Ꮡs);
+    var p = Ꮡs.Ꮡin.Ꮡx;
+    p.Inc();
+    return s.@in.x.n;
+}
+
+internal static nint iifeRecv(this ж<St> Ꮡr) {
+    ref var r = ref Ꮡr.DerefOrNull();
+
+    var p = Ꮡr.Ꮡc;
+    func([GoFunc("(*St).iifeRecv.func1")] (ж<St> q) => {
+        q.Ꮡc.Inc();
+    })(Ꮡr);
+    p.Inc();
+    return r.c.n;
+}
+
+partial struct Sv {
+    internal nint n;
+}
+
+public static @string String(this ref Sv s) { return fmt.Sprint("Sv", s.n); }
+
+internal static bool iifeAny(ж<Sv> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p.n++;
+    return func([GoFunc("iifeAny.func1")] bool (any x) => {
+        var (q, ok) = x._<ж<Sv>>(ᐧ);
+        return ok && q == Ꮡp;
+    })(Ꮡp.OrTypedNil());
+}
+
+internal static @string iifeStringer(ж<Sv> Ꮡp) {
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p.n++;
+    return func([GoFunc("iifeStringer.func1")] @string (fmt.Stringer x) => {
+        return x.String();
+    })(new SvжStringer(Ꮡp));
+}
+
+internal static bool iifeRecvAny(this ж<Sv> Ꮡr) {
+    var q = Ꮡr.Ꮡn;
+    q.Value++;
+    return func([GoFunc("(*Sv).iifeRecvAny.func1")] bool (any x) => {
+        var (s, ok) = x._<ж<Sv>>(ᐧ);
+        return ok && s == Ꮡr;
+    })(Ꮡr.OrTypedNil());
+}
+
+internal static @string iifeConst() {
+    return func([GoFunc("iifeConst.func1")] @string (any x) => {
+        return fmt.Sprintf("%T"u8, x);
+    })((nint)5);
+}
+
+internal static bool iifeNilPtr() {
+    ж<Sv> p = default;
+    return func([GoFunc("iifeNilPtr.func1")] bool (any x) => {
+        return x != nil;
+    })(p.OrTypedNil());
+}
+
 internal static void main() {
     ref var s = ref heap<ж<St>>(Ꮡ(new St()), out var Ꮡs);
     s.rStar();
@@ -266,6 +399,10 @@ internal static void main() {
     var evalᴛ1 = viaAddr();
     var evalᴛ2 = viaAddrParen();
     fmt.Println("other bases", ho.p.@in.x.n, pps.@in.x.n, cs.@in.x.n, ps[0].@in.x.n, cs.a[0].n, evalᴛ1, evalᴛ2);
+
+    fmt.Println("function literal bases", flCall(Ꮡ(new St())), flArg(Ꮡ(new St())), flIndex([Ꮡ(new St())]), flShadow(), flElem(Ꮡ(new St())));
+    fmt.Println("pointer parameter argument", flParam(Ꮡ(new St())), iifeArg(Ꮡ(new St())), (Ꮡ(new St())).iifeRecv());
+    fmt.Println("interface parameter argument", iifeAny(Ꮡ(new Sv())), iifeStringer(Ꮡ(new Sv())), (Ꮡ(new Sv())).iifeRecvAny(), iifeConst(), iifeNilPtr());
 }
 
 } // end main_package

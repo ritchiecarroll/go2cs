@@ -76,6 +76,21 @@ func twinAddr()                { s := St{}; p := &s.in.x; p.Inc() }
 func viaAddrParen()            { s := St{}; p := &(&s).in.x; p.Inc() }
 func twinAddrParen()           { s := St{}; p := &s.in.x; p.Inc() }
 
+// Bases holding a function literal: a literal called, one passed as an argument, one in an index, one whose
+// parameter shadows the enclosing one, and an element off a literal's call.
+func id(q *St, f func() int) *St { _ = f(); return q }
+
+func viaFuncLitCall()            { p := &(*func() *St { return cs }()).in.x; p.Inc() }
+func twinFuncLitCall()           { p := &func() *St { return cs }().in.x; p.Inc() }
+func viaFuncLitArg()             { p := &(*id(cs, func() int { return 1 })).in.x; p.Inc() }
+func twinFuncLitArg()            { p := &id(cs, func() int { return 1 }).in.x; p.Inc() }
+func viaFuncLitIndex(ps []*St)   { p := &(*ps[func() int { return 0 }()]).in.x; p.Inc() }
+func twinFuncLitIndex(ps []*St)  { p := &ps[func() int { return 0 }()].in.x; p.Inc() }
+func viaFuncLitShadow()          { p := &(*func(cs *St) *St { return cs }(cs)).in.x; p.Inc() }
+func twinFuncLitShadow()         { p := &func(cs *St) *St { return cs }(cs).in.x; p.Inc() }
+func viaFuncLitElem()            { p := &(*func() *St { return cs }()).a[1]; p.Inc() }
+func twinFuncLitElem()           { p := &func() *St { return cs }().a[1]; p.Inc() }
+
 func main() {
 	s := &St{}
 	s.rStar()
@@ -100,6 +115,16 @@ func main() {
 	twinAddr()
 	viaAddrParen()
 	twinAddrParen()
+	viaFuncLitCall()
+	twinFuncLitCall()
+	viaFuncLitArg()
+	twinFuncLitArg()
+	viaFuncLitIndex([]*St{s})
+	twinFuncLitIndex([]*St{s})
+	viaFuncLitShadow()
+	twinFuncLitShadow()
+	viaFuncLitElem()
+	twinFuncLitElem()
 }
 `)
 
@@ -167,10 +192,15 @@ func main() {
 	// A base that is not a variable named by identifiers (the review of c7c20458cb, FOUND 1): a field reached through
 	// another dereference, a dereferenced double pointer, a call, an index, an element off a call, a dereferenced
 	// address, and an explicit address, `(&s).in.x`, whose implicit spelling boxed a copy too.
-	// Each converts to its implicit twin's line, never a box over a copy.
-	for _, base := range []string{"DerefField", "PtrPtr", "Call", "Index", "CallElem", "Addr", "AddrParen"} {
-		explicit := addressLine(t, emittedFunctionBody(t, mainCs, "via"+base))
-		implicit := addressLine(t, emittedFunctionBody(t, mainCs, "twin"+base))
+	// Each converts to its implicit twin's line, never a box over a copy. A base holding a function literal (the
+	// review of 8894c5d336) was declined, so it boxed a copy as well: its rewritten selector is now recorded from a
+	// check apart, never by checking the literal again in the load's information.
+	for _, base := range []string{"DerefField", "PtrPtr", "Call", "Index", "CallElem", "Addr", "AddrParen",
+		"FuncLitCall", "FuncLitArg", "FuncLitIndex", "FuncLitShadow", "FuncLitElem"} {
+		// A function literal is named for its enclosing function (`viaFuncLitCall.func1`), so each side's own name
+		// is read as one name.
+		explicit := strings.ReplaceAll(addressLine(t, emittedFunctionBody(t, mainCs, "via"+base)), "\"via"+base+".", "\"F.")
+		implicit := strings.ReplaceAll(addressLine(t, emittedFunctionBody(t, mainCs, "twin"+base)), "\"twin"+base+".", "\"F.")
 
 		if explicit != implicit || strings.Contains(explicit, "Ꮡ((") {
 			t.Errorf("via%s: the explicit form's address %q is not its implicit twin's %q", base, explicit, implicit)
@@ -178,13 +208,25 @@ func main() {
 	}
 }
 
-// addressLine returns the `var p = ...;` line of an emitted body.
+// addressLine returns the `var p = ...;` statement of an emitted body, its lines joined when it spans several (a
+// function literal's body), so the address taken off the literal's result is compared too.
 func addressLine(t *testing.T, body string) string {
 	t.Helper()
 
+	var statement []string
+
 	for _, line := range strings.Split(body, "\n") {
-		if line = strings.TrimSpace(line); strings.HasPrefix(line, "var p = ") || strings.HasPrefix(line, "ref var p = ") {
-			return line
+		line = strings.TrimSpace(line)
+
+		if statement == nil && !strings.HasPrefix(line, "var p = ") && !strings.HasPrefix(line, "ref var p = ") {
+			continue
+		}
+
+		statement = append(statement, line)
+		joined := strings.Join(statement, " ")
+
+		if strings.HasSuffix(line, ";") && strings.Count(joined, "{") == strings.Count(joined, "}") {
+			return joined
 		}
 	}
 

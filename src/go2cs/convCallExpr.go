@@ -448,7 +448,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 			// A sole multi-value argument spreads into the literal's parameters, so its results convert
 			// as they would at a named callee: `func(n int, s Stop){…}(two())`.
-			argsContext := DefaultCallExprContext()
+			argsContext := v.iifeArgsContext(callExpr, sig)
 			argsContext.tupleSpreadParams = v.soleTupleSpreadParams(callExpr)
 			args := v.convExprList(callExpr.Args, callExpr.Lparen, argsContext)
 
@@ -3012,139 +3012,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 
 				for j := i; j <= lastArg; j++ {
-					if !isEmpty {
-						callExprContext.interfaceTypes[j] = paramType
-					}
-
-					// Go copies the value into the interface, and no callee copies it on entry, as one with a value
-					// parameter does: an array, or a struct holding one, read out of existing storage takes the clone
-					// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). A type
-					// parameter reads as an interface here, but its callee copies on entry (paramNeedsEntryCopy). The fmt
-					// print family is the exception: it keeps no argument (fmtPrintCallKeepsNoArgument).
-					if _, toTypeParam := types.Unalias(paramType).(*types.TypeParam); !toTypeParam && j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !v.genericLocalMovesValue(callExpr.Args[j]) && !fmtKeepsNoArgument {
-						if callExprContext.cloneArrayArg == nil {
-							callExprContext.cloneArrayArg = make(map[int]bool)
-						}
-
-						callExprContext.cloneArrayArg[j] = true
-					}
-
-					// An inline array crosses as its deep array<T> copy (C1's review, M1).
-					if j < len(callExpr.Args) && v.isInlineArrayExpr(callExpr.Args[j]) {
-						if callExprContext.inlineArrayBoxArgs == nil {
-							callExprContext.inlineArrayBoxArgs = make(map[int]bool)
-						}
-
-						callExprContext.inlineArrayBoxArgs[j] = true
-					}
-
-					// An untyped constant boxed into the interface must be cast to Go's DEFAULT TYPE for
-					// its kind so its C# box matches Go's boxed dynamic type and a later `.(int)`
-					// (`._<nint>()`) assertion, `case int:`, or `==` succeeds — see untypedConstBoxCast.
-					// Reuses the per-argument castArgToType plumbing convExprList already applies as
-					// `(nint)(value)`. This includes the VARIADIC `...any` slot (the fmt/print/log
-					// family): a bare int literal there boxes as System.Int32, which formats the same
-					// under %d/%v but is NOT Go's `int` — `testEqual("… n = %d …", n, 0)` compared the
-					// two boxes and reported unequal (encoding/base32), so the cast is required there
-					// too and the former literal-only fast path is gone.
-					// isEmptyInterfaceTarget (not the outer isInterface) gates this to a REAL `any`
-					// parameter: a type parameter constrained by `any` also reads as an empty interface
-					// here, but its instantiation binds the argument to a concrete type (`T`=int → the
-					// nint parameter), where a bare int literal already converts implicitly — unlike
-					// the u8-span→@string case, no cast is needed and one would be spurious.
-					// A string LITERAL argument takes the tighter `(@string)"…"` rendering instead
-					// (the same either/or convCompositeLit and markAnyFieldLits apply to an `any`
-					// element/field): the flag-less path leaves a bare C# string, which boxes
-					// System.String where Go boxes `string`, so `eq(b.v, "seed")` compared false
-					// against a field the composite-literal path had already boxed as @string.
-					if isEmptyInterfaceTarget(paramType) && j < len(callExpr.Args) {
-						if isStringBasicLit(callExpr.Args[j]) {
-							callExprContext.u8StringArgOK[j] = true
-							callExprContext.useGoStringArg[j] = true
-						} else if castType := v.untypedConstBoxCast(callExpr.Args[j]); castType != "" {
-							if callExprContext.castArgToType == nil {
-								callExprContext.castArgToType = make(map[int]string)
-							}
-
-							callExprContext.castArgToType[j] = castType
-						}
-					}
-
-					// The EMPTY interface (`any`/`interface{}`) needs no wrapping adapter, but a
-					// POINTER argument must still render as the pointer VALUE — the box `Ꮡp`, not the
-					// deref'd value alias `p` — because Go boxes the *pointer* into the interface.
-					// A deref-aliased pointer (a `*T` parameter, or the current method's direct-ж
-					// receiver) whose box is dropped loses pointer identity: fmt's
-					// `func (p *pp) free() { … ppFree.Put(p) }` put the `pp` VALUE into the sync.Pool,
-					// so the next `Get().(*pp)` (rendered `._<ж<pp>>()`) failed the cast and panicked
-					// on the 2nd pool round-trip. This mirrors the pointer-parameter branch below: a
-					// pointer LOCAL already holds its box directly (`!v.isPointer`/param/direct-ж
-					// guard excludes it), and a variadic `...any` fans the treatment across every
-					// trailing argument (so it is NOT gated by variadicSlot, unlike the nint cast).
-					// Since the empty interface leaves `interfaceTypes` unset, the argument takes the
-					// identical convExpr path a `*T`-parameter argument does. Like the untyped-constant
-					// box cast above, a variadic `...any` fans the treatment across every trailing
-					// argument.
-					if isEmpty && j < len(callExpr.Args) {
-						// A func LITERAL into a real `any` slot is natural-typed by C# — mark it so
-						// convFuncLit states the Go result type explicitly (emptyInterfaceArgs note).
-						if isEmptyInterfaceTarget(paramType) {
-							if _, isFuncLit := callExpr.Args[j].(*ast.FuncLit); isFuncLit {
-								if callExprContext.emptyInterfaceArgs == nil {
-									callExprContext.emptyInterfaceArgs = make(map[int]bool)
-								}
-
-								callExprContext.emptyInterfaceArgs[j] = true
-							}
-						}
-
-						if argType := v.getType(callExpr.Args[j], false); argType != nil {
-							// The FUNC half of this boundary. A func value crossing into a real
-							// `any` parameter carries its Go type, and the delegate representing
-							// nil is a bare `null` that carries nothing once boxed — the same
-							// argument the pointer arm below makes for its box. Consumed in
-							// convExprList, which applies the predicate that exempts method groups
-							// and literals (they can never be null, and an extension method cannot
-							// be invoked on a method group at all).
-							//
-							// Gated to a REAL `any` parameter (isEmptyInterfaceTarget), as the type-parameter sibling below
-							// is: a TYPE PARAMETER constrained by `any` also reads as empty here, but Go instantiates it as
-							// the func type and boxes nothing. The carrier returns object, so `core.IfElse(c, g.f, nil)`
-							// inferred T = object (CS1503) and, where that still compiled, a nil func came back non-nil
-							// (TS C39; TypeParamFuncArgNoBox).
-							if _, argIsFunc := argType.Underlying().(*types.Signature); argIsFunc && isEmptyInterfaceTarget(paramType) {
-								callExprContext.anyBoxedFuncArgs[j] = true
-							}
-
-							// The unsafe.Pointer sibling: a nil one is a null CLASS reference.
-							if isExactUnsafePointer(argType) {
-								callExprContext.markAnyBoxedUnsafePointerArg(j)
-							}
-
-							// The named-pointer sibling: its wrapper class's zero value is a null reference.
-							if isNamedPointerType(argType) && isEmptyInterfaceTarget(paramType) {
-								callExprContext.markAnyBoxedNamedPointerArg(j)
-							}
-
-							// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
-							if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && isEmptyInterfaceTarget(paramType) {
-								callExprContext.markAnyBoxedTypeParamArg(j)
-							}
-
-							if _, argIsPtr := types.Unalias(argType).(*types.Pointer); argIsPtr {
-								ident := getIdentifier(callExpr.Args[j])
-
-								if !v.isPointer(ident) || v.identIsParameter(ident) || v.exprIsCurrentDirectBoxReceiver(callExpr.Args[j]) {
-									callExprContext.argTypeIsPtr[j] = true
-								}
-
-								// The OTHER half of the same boundary: the box that crosses must
-								// carry its Go type even when it is nil — see
-								// typedNilInterfaceBoxing.go (consumed in convExprList).
-								callExprContext.anyBoxedPtrArgs[j] = true
-							}
-						}
-					}
+					v.markInterfaceParamArg(callExprContext, callExpr, paramType, isEmpty, j, fmtKeepsNoArgument)
 				}
 			} else if paramHasArg && refLoweredPositions[i] && callExprContext.callArgs == nil && !(callExprContext.hasSpreadOperator && i == params.Len()-1) {
 				// ж-box A2: a Phase-A ref-lowered position takes a `ref` argument (the §3.3
@@ -8705,4 +8573,145 @@ func spreadParamTypes(sig *types.Signature, count int) []types.Type {
 	}
 
 	return result
+}
+
+// markInterfaceParamArg gives argument j, received by an interface-typed parameter (isEmpty: the empty interface),
+// its boundary treatment: the non-empty interface's adapter type, an inline array's deep copy, the untyped constant's
+// default-type cast and the string literal's @string, the func literal's stated result type, the typed-nil marks,
+// and a deref-aliased pointer's box. The ordinary per-argument loop calls it for each argument an interface
+// parameter receives, and iifeArgsContext calls it for an immediately invoked literal's, so the two cannot drift.
+func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callExpr *ast.CallExpr, paramType types.Type, isEmpty bool, j int, fmtKeepsNoArgument bool) {
+	if !isEmpty {
+		callExprContext.interfaceTypes[j] = paramType
+	}
+
+	// Go copies the value into the interface, and no callee copies it on entry, as one with a value
+	// parameter does: an array, or a struct holding one, read out of existing storage takes the clone
+	// (`take(a)` with `take(f F)` kept a's arrays, so a later write reached the interface). A type
+	// parameter reads as an interface here, but its callee copies on entry (paramNeedsEntryCopy). The fmt
+	// print family is the exception: it keeps no argument (fmtPrintCallKeepsNoArgument).
+	if _, toTypeParam := types.Unalias(paramType).(*types.TypeParam); !toTypeParam && j < len(callExpr.Args) && v.exprReadsValueNeedingClone(callExpr.Args[j]) && !v.genericLocalMovesValue(callExpr.Args[j]) && !fmtKeepsNoArgument {
+		if callExprContext.cloneArrayArg == nil {
+			callExprContext.cloneArrayArg = make(map[int]bool)
+		}
+
+		callExprContext.cloneArrayArg[j] = true
+	}
+
+	// An inline array crosses as its deep array<T> copy (C1's review, M1).
+	if j < len(callExpr.Args) && v.isInlineArrayExpr(callExpr.Args[j]) {
+		if callExprContext.inlineArrayBoxArgs == nil {
+			callExprContext.inlineArrayBoxArgs = make(map[int]bool)
+		}
+
+		callExprContext.inlineArrayBoxArgs[j] = true
+	}
+
+	// An untyped constant boxed into the interface must be cast to Go's DEFAULT TYPE for
+	// its kind so its C# box matches Go's boxed dynamic type and a later `.(int)`
+	// (`._<nint>()`) assertion, `case int:`, or `==` succeeds — see untypedConstBoxCast.
+	// Reuses the per-argument castArgToType plumbing convExprList already applies as
+	// `(nint)(value)`. This includes the VARIADIC `...any` slot (the fmt/print/log
+	// family): a bare int literal there boxes as System.Int32, which formats the same
+	// under %d/%v but is NOT Go's `int` — `testEqual("… n = %d …", n, 0)` compared the
+	// two boxes and reported unequal (encoding/base32), so the cast is required there
+	// too and the former literal-only fast path is gone.
+	// isEmptyInterfaceTarget (not the outer isInterface) gates this to a REAL `any`
+	// parameter: a type parameter constrained by `any` also reads as an empty interface
+	// here, but its instantiation binds the argument to a concrete type (`T`=int → the
+	// nint parameter), where a bare int literal already converts implicitly — unlike
+	// the u8-span→@string case, no cast is needed and one would be spurious.
+	// A string LITERAL argument takes the tighter `(@string)"…"` rendering instead
+	// (the same either/or convCompositeLit and markAnyFieldLits apply to an `any`
+	// element/field): the flag-less path leaves a bare C# string, which boxes
+	// System.String where Go boxes `string`, so `eq(b.v, "seed")` compared false
+	// against a field the composite-literal path had already boxed as @string.
+	if isEmptyInterfaceTarget(paramType) && j < len(callExpr.Args) {
+		if isStringBasicLit(callExpr.Args[j]) {
+			callExprContext.u8StringArgOK[j] = true
+			callExprContext.useGoStringArg[j] = true
+		} else if castType := v.untypedConstBoxCast(callExpr.Args[j]); castType != "" {
+			if callExprContext.castArgToType == nil {
+				callExprContext.castArgToType = make(map[int]string)
+			}
+
+			callExprContext.castArgToType[j] = castType
+		}
+	}
+
+	// The EMPTY interface (`any`/`interface{}`) needs no wrapping adapter, but a
+	// POINTER argument must still render as the pointer VALUE — the box `Ꮡp`, not the
+	// deref'd value alias `p` — because Go boxes the *pointer* into the interface.
+	// A deref-aliased pointer (a `*T` parameter, or the current method's direct-ж
+	// receiver) whose box is dropped loses pointer identity: fmt's
+	// `func (p *pp) free() { … ppFree.Put(p) }` put the `pp` VALUE into the sync.Pool,
+	// so the next `Get().(*pp)` (rendered `._<ж<pp>>()`) failed the cast and panicked
+	// on the 2nd pool round-trip. This mirrors convCallExpr's pointer-parameter branch: a
+	// pointer LOCAL already holds its box directly (`!v.isPointer`/param/direct-ж
+	// guard excludes it), and a variadic `...any` fans the treatment across every
+	// trailing argument (so it is NOT gated by variadicSlot, unlike the nint cast).
+	// Since the empty interface leaves `interfaceTypes` unset, the argument takes the
+	// identical convExpr path a `*T`-parameter argument does. Like the untyped-constant
+	// box cast above, a variadic `...any` fans the treatment across every trailing
+	// argument.
+	if isEmpty && j < len(callExpr.Args) {
+		// A func LITERAL into a real `any` slot is natural-typed by C# — mark it so
+		// convFuncLit states the Go result type explicitly (emptyInterfaceArgs note).
+		if isEmptyInterfaceTarget(paramType) {
+			if _, isFuncLit := callExpr.Args[j].(*ast.FuncLit); isFuncLit {
+				if callExprContext.emptyInterfaceArgs == nil {
+					callExprContext.emptyInterfaceArgs = make(map[int]bool)
+				}
+
+				callExprContext.emptyInterfaceArgs[j] = true
+			}
+		}
+
+		if argType := v.getType(callExpr.Args[j], false); argType != nil {
+			// The FUNC half of this boundary. A func value crossing into a real
+			// `any` parameter carries its Go type, and the delegate representing
+			// nil is a bare `null` that carries nothing once boxed — the same
+			// argument the pointer arm below makes for its box. Consumed in
+			// convExprList, which applies the predicate that exempts method groups
+			// and literals (they can never be null, and an extension method cannot
+			// be invoked on a method group at all).
+			//
+			// Gated to a REAL `any` parameter (isEmptyInterfaceTarget), as the type-parameter sibling below
+			// is: a TYPE PARAMETER constrained by `any` also reads as empty here, but Go instantiates it as
+			// the func type and boxes nothing. The carrier returns object, so `core.IfElse(c, g.f, nil)`
+			// inferred T = object (CS1503) and, where that still compiled, a nil func came back non-nil
+			// (TS C39; TypeParamFuncArgNoBox).
+			if _, argIsFunc := argType.Underlying().(*types.Signature); argIsFunc && isEmptyInterfaceTarget(paramType) {
+				callExprContext.anyBoxedFuncArgs[j] = true
+			}
+
+			// The unsafe.Pointer sibling: a nil one is a null CLASS reference.
+			if isExactUnsafePointer(argType) {
+				callExprContext.markAnyBoxedUnsafePointerArg(j)
+			}
+
+			// The named-pointer sibling: its wrapper class's zero value is a null reference.
+			if isNamedPointerType(argType) && isEmptyInterfaceTarget(paramType) {
+				callExprContext.markAnyBoxedNamedPointerArg(j)
+			}
+
+			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
+			if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && isEmptyInterfaceTarget(paramType) {
+				callExprContext.markAnyBoxedTypeParamArg(j)
+			}
+
+			if _, argIsPtr := types.Unalias(argType).(*types.Pointer); argIsPtr {
+				ident := getIdentifier(callExpr.Args[j])
+
+				if !v.isPointer(ident) || v.identIsParameter(ident) || v.exprIsCurrentDirectBoxReceiver(callExpr.Args[j]) {
+					callExprContext.argTypeIsPtr[j] = true
+				}
+
+				// The OTHER half of the same boundary: the box that crosses must
+				// carry its Go type even when it is nil — see
+				// typedNilInterfaceBoxing.go (consumed in convExprList).
+				callExprContext.anyBoxedPtrArgs[j] = true
+			}
+		}
+	}
 }

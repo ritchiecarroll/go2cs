@@ -9,6 +9,7 @@
 package main
 
 import (
+	"fmt"
 	"go/ast"
 	"go/token"
 	"go/types"
@@ -40,10 +41,11 @@ type derefFieldAddressSite struct {
 // either spelling, and the rewrite moves it, never copies it. A field selected off an explicit ADDRESS of a variable
 // is the variable's field too (`(&s).in.x` is `s.in.x`, and `(*&s).in.x` reaches it through both rewrites); a
 // composite literal's is not addressable, and keeps its arm. A double pointer itself (`&(*pprev).alllink` over a
-// `**m`) and a type parameter keep their dereference, and so does a base holding a function literal, which checking
-// again would declare anew. The rewritten selector is checked again in each package's information, so its Selection
-// reads as Go records `x.f` (Indirect), and a rewrite that would not check as the same field is not made. It returns
-// loaded, for the range-over-func lowering that follows it.
+// `**m`) and a type parameter keep their dereference. A base holding a function literal is rewritten as any other
+// (`(*func() *T { ... }()).in.x` is `func() *T { ... }().in.x`). The rewritten selector is checked apart and its
+// Selection brought into each package's information (recordImplicitSelector), so it reads as Go records `x.f`
+// (Indirect); a rewrite that would not check as the same field is not made. It returns loaded, for the
+// range-over-func lowering that follows it.
 func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*packages.Package {
 	sites := map[*ast.File][]derefFieldAddressSite{}
 
@@ -63,7 +65,13 @@ func normalizeDerefFieldAddressOperandsInLoad(loaded []*packages.Package) []*pac
 			// Another package of the load (a test variant) holds the same tree: its information is brought to the
 			// rewritten selectors too.
 			for _, site := range fileSites {
-				if err := types.CheckExpr(pkg.Fset, pkg.Types, site.selector.X.Pos(), site.selector, pkg.TypesInfo); err != nil {
+				var field types.Object
+
+				if selection, ok := pkg.TypesInfo.Selections[site.selector]; ok {
+					field = selection.Obj()
+				}
+
+				if err := recordImplicitSelector(pkg.Fset, pkg.Types, site.selector, pkg.TypesInfo, field); err != nil {
 					showWarning("Address operand `%s` at %s did not check in package %s after its dereference was made implicit: %v",
 						types.ExprString(site.selector), pkg.Fset.Position(site.selector.Pos()), pkg.PkgPath, err)
 				}
@@ -91,7 +99,7 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 			case *ast.SelectorExpr:
 				// Each rewrite removes one `*` or `&` from the base, so `(*&s).f` is `(&s).f` and then `s.f`.
 				for rewritten := false; ; {
-					base, ok := derefFieldAddressBase(path, fset, pkg, info)
+					base, ok := derefFieldAddressBase(path, info)
 
 					if !ok {
 						break
@@ -100,7 +108,7 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 					explicit := path.X
 					path.X = base
 
-					if err := types.CheckExpr(fset, pkg, base.Pos(), path, info); err != nil {
+					if err := recordImplicitSelector(fset, pkg, path, info, info.Selections[path].Obj()); err != nil {
 						path.X = explicit
 						break
 					}
@@ -129,8 +137,8 @@ func rewriteDerefFieldAddressOperands(file *ast.File, fset *token.FileSet, pkg *
 
 // derefFieldAddressBase returns x for a field selected off `(*x)` where x's type is a pointer to a struct, or off an
 // explicit address `(&x)` of a variable (`(&s).in` is `s.in`; never a composite literal, whose field is not
-// addressable), where x holds no function literal and the implicit `x.f` checks as the same field.
-func derefFieldAddressBase(selector *ast.SelectorExpr, fset *token.FileSet, pkg *types.Package, info *types.Info) (ast.Expr, bool) {
+// addressable). The caller checks that the implicit `x.f` names the same field.
+func derefFieldAddressBase(selector *ast.SelectorExpr, info *types.Info) (ast.Expr, bool) {
 	var base ast.Expr
 
 	switch prefix := ast.Unparen(selector.X).(type) {
@@ -165,24 +173,7 @@ func derefFieldAddressBase(selector *ast.SelectorExpr, fset *token.FileSet, pkg 
 		return nil, false
 	}
 
-	if holdsFuncLit(base) {
-		return nil, false
-	}
-
 	if selection, ok := info.Selections[selector]; !ok || selection.Kind() != types.FieldVal {
-		return nil, false
-	}
-
-	// The implicit form is checked apart first, in information of its own, so the load's is written only by a rewrite
-	// that names the same field.
-	implicit := &ast.SelectorExpr{X: base, Sel: selector.Sel}
-	scratch := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Selections: map[*ast.SelectorExpr]*types.Selection{}}
-
-	if err := types.CheckExpr(fset, pkg, base.Pos(), implicit, scratch); err != nil {
-		return nil, false
-	}
-
-	if checked, ok := scratch.Selections[implicit]; !ok || checked.Obj() != info.Selections[selector].Obj() {
 		return nil, false
 	}
 
@@ -196,18 +187,42 @@ func derefFieldAddressBase(selector *ast.SelectorExpr, fset *token.FileSet, pkg 
 	return base, true
 }
 
-// holdsFuncLit reports whether expr holds a function literal (`(*func() *T { ... }()).f`): checking it again would
-// declare the literal's parameters and locals anew in the load's information.
-func holdsFuncLit(expr ast.Expr) bool {
-	found := false
+// recordImplicitSelector checks the rewritten selector apart, in information of its own, and, when it names field
+// (any field, for a nil one), brings into info only what the rewrite changed: the selector's Selection (now Go's
+// record of `x.f`, Indirect) and Type, and the Type of a parenthesized base it introduced. The base's own nodes are
+// unchanged, so their information stands: checking them again in info would declare a function literal's parameters
+// and locals anew (`(*func() *T { ... }()).f`), which is why such a base was once declined (the review of
+// 8894c5d336), and would record anew every type the base constructs.
+func recordImplicitSelector(fset *token.FileSet, pkg *types.Package, selector *ast.SelectorExpr, info *types.Info, field types.Object) error {
+	scratch := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Selections: map[*ast.SelectorExpr]*types.Selection{}}
 
-	ast.Inspect(expr, func(node ast.Node) bool {
-		if _, ok := node.(*ast.FuncLit); ok {
-			found = true
+	if err := types.CheckExpr(fset, pkg, selector.X.Pos(), selector, scratch); err != nil {
+		return err
+	}
+
+	checked, ok := scratch.Selections[selector]
+
+	if !ok || checked.Kind() != types.FieldVal {
+		return fmt.Errorf("`%s` does not select a field", types.ExprString(selector))
+	}
+
+	if field != nil && checked.Obj() != field {
+		return fmt.Errorf("`%s` selects %s, not %s", types.ExprString(selector), checked.Obj(), field)
+	}
+
+	info.Selections[selector] = checked
+
+	if info.Types != nil {
+		if typeAndValue, ok := scratch.Types[selector]; ok {
+			info.Types[selector] = typeAndValue
 		}
 
-		return !found
-	})
+		if _, recorded := info.Types[selector.X]; !recorded {
+			if typeAndValue, ok := scratch.Types[selector.X]; ok {
+				info.Types[selector.X] = typeAndValue
+			}
+		}
+	}
 
-	return found
+	return nil
 }
