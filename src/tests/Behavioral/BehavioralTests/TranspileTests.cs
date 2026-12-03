@@ -1303,6 +1303,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInitFrameNames() => CheckTarget("InitFrameNames");
 
     [TestMethod]
+    public void CheckInitImportsInternalPath() => CheckTarget("InitImportsInternalPath");
+
+    [TestMethod]
     public void CheckInitOrderNoInline() => CheckTarget("InitOrderNoInline");
 
     [TestMethod]
