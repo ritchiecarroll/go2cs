@@ -8,6 +8,214 @@ their full text.
 
 ---
 
+## December XX, 2026 — Packages initialize in Go's order, deadlocks stop as in Go, and code that reads closer to Go
+
+<!-- Written ahead and HELD for release day (the .2 and .4 precedent, e665f4ea51 and 3f0edb682a): "December XX" is set
+     as the last change before the release tag, here, in the README block's first line and in both links to this
+     heading's anchor (README.md and news/release-1-26-11-2.md), per GoCorpusMigration.md, the release ritual, item 1.
+     Moved from docs/DRAFT-news-next.md by the .5 release docs seat (claude/g-dot5-release-docs, on master b84fd81611,
+     COORD dispatch 2026-12-04T07:49:25Z and its steers): the lead and the themed bullets are new, written for a reader
+     new to go2cs from a survey of every first-parent merge 97cca467a2..b84fd81611 (trains 8-24); the draft's full
+     bullets, each with its source comment, and a merge-by-merge list with SHAs are the companion page
+     news/release-1-26-11-2.md. Every upgrade note is in one section near the end (the owner, 2026-11-26: "assume
+     release will be first of a wider announcement, so any upgrade notes or warnings can go in their own section
+     towards the bottom"). The title is a proposal for the owner. -->
+
+**NuGet 1.26.11.2.** The fifth release on the Go 1.26 line makes converted programs behave more like Go's. A converted
+program now initializes its packages in Go's order before `main` runs, and a program whose goroutines are all blocked
+stops with Go's `all goroutines are asleep - deadlock!` instead of hanging. Many programs that compiled but computed
+something different from Go now compute what Go computes: copies of arrays, addresses of fields reached through
+pointers, constant arithmetic and the order Go evaluates a statement in. Generic code that Go programs commonly write
+converts, `go2cs -cgo` builds a package's own C code and converts with the rest of a module, and converted C# reads
+closer to the Go it came from. The full text, and every change merge by merge, is on the
+[companion page](news/release-1-26-11-2.md). Code compiled against an earlier release must be rebuilt: see
+*Upgrading from an earlier release*, near the end.
+
+**What changed.**
+
+- **Packages initialize in Go's order.** A converted program's entry point initializes every package it uses before
+  `main`, in the order Go does, where 1.26.11.1 initialized a package outside the standard library when .NET first
+  touched it. A package variable whose initializer starts a goroutine and waits for it no longer hangs. Some shapes
+  remain, each with a workaround
+  ([Known issues](KnownIssues.md#package-initialization-outside-the-standard-library)).
+  <!-- Train 22, merges 884cffe787 (claude/p5-package-var-init bbad7f0788, W1 and W2) and 9227361baa
+       (claude/p5-m17-goroutine-init 88d5e1c000, hunt m17). Companion page, "Package initialization". -->
+- **Deadlocks and fatal errors read as Go's.** When every goroutine is blocked, the program prints Go's
+  `fatal error: all goroutines are asleep - deadlock!` with its goroutines and exits with status 2, where it hung;
+  `GO2CS_DEADLOCK=0` turns the check off ([Tuning](Tuning.md)). Concurrent writes to a map, an unrecovered panic of a
+  struct or pointer, a reused `sync.WaitGroup` and an unhashable map key now end with Go's messages, and `==` on
+  arrays follows Go's rules.
+  <!-- Train 22, merges 343c922b00 (claude/g-deadlock-detect 22c86d540b) and 7bc52c8373 (claude/g-map-race-text
+       4438d2747f); train 20, merge 0a7d4ed97e (claude/p4-wg-reuse 2d4dee7c2f). Tuning.md's deadlock paragraph names
+       GO2CS_DEADLOCK and GO2CS_DEADLOCK_GRACE_MS; Limitations.md where detection is off. -->
+- **Programs that compiled but differed from Go now match it.** An array, or a struct that holds one, is copied
+  everywhere Go copies it, also in generic code. Taking the address of a field reached through a pointer
+  (`&r.e.f` through an embedded `*E`) addresses the field itself, so writes through it are kept. Constant arithmetic
+  is Go's: an untyped constant shifted into a named integer type, integer constants above `MaxInt64`, exact float
+  constants, `float32` rounding and complex division. A file written for Go before 1.22 gets one loop variable per
+  loop, as that Go gave it. A call of a pointer method on a captured struct, or on a parenthesized operand, works on
+  the variable, not on a copy.
+  <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each. -->
+- **Go's order of evaluation.** Where a call in a statement can change a variable read to its left, the statement's
+  calls run first and the plain operands are read after them, as Go's compiler does. Calls whose results spread into
+  another call (`f(g())`), and method values, keep Go's order with the calls around them. The forms this does not
+  reach are listed ([Known issues](KnownIssues.md#operand-order-limits)).
+  <!-- Train 17, merge 6ac2b1d71f (claude/p4-operand-order e3983a2d81); train 22, merges 10de31bba7
+       (claude/c2-spread-chain b50aaadec5) and 56dfefdb8b (claude/p1-typeswitch-defer-row 7d003e2ea2). -->
+- **Generic code that Go programs commonly write converts.** The pointer-method constraint idiom
+  (`func F[T any, PT interface{ *T; M() }]`), constraints built from named type sets (`interface{ Integer | Float }`),
+  `~string`, `~chan E` and `bool` in a type set, constraints that mix type terms and methods, and a type assertion
+  to an instantiated generic interface all convert and run. A site go2cs cannot yet convert is refused by name
+  ([Diagnostic codes](DiagnosticCodes.md): `GO2CS2013`, and `GO2CS2018` for a constant compared with a type
+  parameter that admits complex numbers). Within its own package, a generic whose constraint lists methods takes a
+  shape witness, where go2cs refused it with `GO2CS2005`.
+  <!-- Train 22, merges bcc8d85081, dc23d64667, d736e32520, e278c8ca71, a92536875c, e24bf2bb49, 3036fb7bb4,
+       dc8e5a33b1, fcd7945088, 4f1c748952 and the rows of the companion page's "Generic code"; the shape witness:
+       train 1, merge 5cd4536a09 (the draft's bullet, in full on the companion page). GO2CS2013 and GO2CS2018 read
+       from DiagnosticCodes.md at b84fd81611. -->
+- **Goroutines on a small pool of threads, as an experiment.** go2cs can run goroutines on a small pool of threads,
+  as Go does, instead of one operating-system thread each, through **async twins**: a second copy of each function
+  that waits by giving its thread back. It is off unless a program asks for it twice: its projects are built with
+  twins (the `GoTwinsFor` property, which works for a program converted anywhere) and it runs with `GO2CS_MN=1`.
+  The `go.*` packages carry their twins; a program that does not opt in runs each goroutine on its own thread, as
+  before ([Async twins](AsyncTwins.md),
+  [Known issues](KnownIssues.md#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them)).
+  <!-- The M:N rows: trains 3-7 (the draft's bullet, on the companion page), train 15 merge 22884b0d6e
+       (claude/r-twin-optin: the opt-in ships in go.lib), train 22 merge 05bf73402a (claude/g-row17-stdlib-twins-flip:
+       GoStdlibTwins defaults on), train 17 merge 30e537ff41 (thread ceiling, GoNativeCall), train 11 merge
+       639adf1cda (carrier stacks). -->
+- **cgo packages convert with their module and build their own C code.** `go2cs -cgo` combines with `-recurse`, so a
+  module's cgo packages convert with it. The C functions a cgo preamble defines and a package's own `.c` files are
+  compiled into a library beside the package (warning `GO2CS2017` names a file the go command links and go2cs does
+  not), C can call an `//export`ed Go function back on the same thread, `C.x` reads and writes a C global, and more of
+  C's memory reads as Go's. github.com/mattn/go-sqlite3 converts and compiles. For security, a package's `#cgo`
+  flags are held to the go command's list of allowed flags, and on Windows a C library's dependencies are never loaded
+  from the current directory or `PATH` ([Limitations](Limitations.md#cgo)).
+  <!-- Train 3, merges 8de0f7ece2, f74b4d7385, 640d45c9eb (-cgo with -recurse, the draft's bullet); train 19, merges
+       299d32d798 (claude/h-cgo-p4-sidebuild), ca3af91e62 (claude/h-cgo-p4b-own-sources, GO2CS2017), f72cb41c75
+       (claude/p1-cgo-resolve-dllsearch); train 20, merge 412d698677 (claude/h-cgo-p5-same-thread); train 12, merge
+       ca855400f3 (claude/p2-cgo-cvars); train 21, merge f5862b0ac1 (claude/h-cgo-sqlite-compile). The memory rows:
+       the companion page's "cgo". -->
+- **Converted C# reads closer to Go.** An array literal is `array<nint>([1, 2, 3])`. Package `main` keeps its methods
+  beside its functions. A library method's body sits in the package class as Go wrote it, behind a one-line
+  forwarder. A function with `defer` opens on its signature line and each `defer` keeps the Go statement as a
+  comment. `var c, python, java bool` is one declaration. `for v := range seq` over an iterator function is a direct
+  call of the iterator with the loop body as its `yield`, as Go's compiler lowers it. A blank import's comment says
+  what happens to the package's `init`.
+  <!-- Train 1, merges 07483fc78a (array literal), 098b83f9a1 (main's methods), c869fc13a7 (blank import); train 4,
+       merge 027073dd1f (method bodies); train 22, merges 29aa53015f (claude/p5-defer-layout) and e35b87f835
+       (claude/p1-tour-multiname-spec); train 21, merges fb2526882a and 356c633636 (range-over-func). -->
+- **Stack traces name functions as Go does.** Every function literal carries its Go name (`main.func1`), and a
+  stack trace, a panic's trace and `runtime.FuncForPC` print it, as they print a method's Go name.
+  <!-- Train 6, merge 4029e7f3d4; train 4, merge 027073dd1f (the draft's bullet, on the companion page). -->
+- **A defined func type is a delegate of its own.** A Go type such as `context.CancelFunc` is now a C# delegate named
+  for it, so `%T`, reflection and a type switch tell `type F func()` from `func()`, as Go does.
+  <!-- Train 10, merge d62a18c559 (claude/i9-d-union f79546187a, C2's D seat; the draft's bullet, on the companion
+       page). The break is in Upgrading. -->
+- **More of the runtime is Go's.** `sync.RWMutex` is Go's own code; `sync.Pool` ages its caches at every garbage
+  collection; `atomic.CompareAndSwapPointer` compares addresses; `%p` prints the number `unsafe.Pointer(p)` carries;
+  and `GOMAXPROCS` follows Go's rule, the cgroup's CPU limit on Linux included.
+  <!-- Trains 1, 2 and 6 (the draft's bullets, on the companion page): bfdb234ea5, cfab663076, bf262dff62,
+       a61eec7463, ebbb1c850f, 0f96e28773. -->
+- **Windows, macOS and Native AOT.** On Apple silicon the packages carry the `arm64` standard library, and
+  `-platforms darwin/arm64` is a conversion target. On Windows, `syscall.NewCallback` takes callbacks of up to 16
+  arguments, also under Native AOT; a system call returns a float result and passes up to 42 arguments, and Control
+  Flow Guard checks its target; a program that handles `SIGTERM` receives it when its console closes. A Native AOT
+  publish leaves identical-method folding and native debug symbols off by default, so it publishes faster; set
+  `IlcFoldIdenticalMethodBodies=true` or `NativeDebugSymbols=true` to have them back ([Tuning](Tuning.md)).
+  <!-- Train 19, merge 794356390d (D6); train 17, merge 195544727e (D2); train 20, merges 4385f03f0c
+       (claude/p1-syscall-stack-block, SECURITY: CFG and the stack-block check), 23be375b13, 9a55ccbd4f, 3d7aa8fbf1
+       (claude/i9-aot-fold-default); train 22, merges 787d62cafa (claude/i9-ctrl-close-grace) and d093136bab
+       (claude/i9-aot-nopdb-default). -->
+- **Faster.** Reslicing and `append` are faster under the JIT and ReadyToRun, a Native AOT publish of a large program
+  is smaller and needs less memory to build, and a program with many types starts faster.
+  <!-- Train 1, merges b72a8a405c, 61b23a9888, 2506d6d48f (the draft's bullet, with its measurements, on the companion
+       page); train 20, merge a226d2683b (claude/i9-slice-inline-fastpath). No figure is quoted here. -->
+
+**Converting and testing modules.**
+
+- **Modules whose tests use testify convert and match Go.** github.com/stretchr/objx, go.yaml.in/yaml/v3 and
+  github.com/pmezard/go-difflib are validated against Go's own test results
+  ([Validated modules](ValidatedModules.md)). `-tests` on a module converts a module-cache release from a copy, and a
+  converted test assembly is compiled without optimization, so the lines it reports match Go.
+  <!-- Train 6, merge bb6267d0e4; train 1, merges 1397c07b06, 19fd193789, 30a590a94f (the draft's bullets, on the
+       companion page). -->
+- **Two packages that spell one anonymous struct agree on its layout, and github.com/zeebo/xxh3 converts as is.**
+  A `go2cs -recurse` run of modernc.org/sqlite for Windows no longer needs `-inline-arrays` by hand, and plain xxh3
+  v1.1.0 converts with no `replace` and computes Go's hashes on every platform the packages ship.
+  <!-- Train 2, merge 00b0dc37dd; train 22, merges 4b5dd225ec and 6c470216a4 (the draft's bullets, on the companion
+       page). -->
+
+**The go2cs tool.**
+
+- **`go2cs -help` lists the options a first conversion needs**, `go2cs -help all` lists every one, and a mistyped
+  option names the nearest ([Command line](CommandLine.md)).
+- **`-stack-append` makes the stack-append buffer opt-in** outside `-stdlib` and `-tests`, so a plain conversion runs
+  no `go build` probe per package; a conversion keeps any probe cache apart from your own.
+- **A converted program runs on a newer .NET when .NET 10 is missing**, and a go2cs clone builds with a newer SDK.
+- **Fixes.** A `-recurse=nuget` conversion no longer reads an older local go2cs root. A conversion of a package with
+  several files no longer crashes at random. A converted output's build files name its target platform, so it builds
+  the right standard library on Linux and macOS. A go2cs built from source between releases says it is a development
+  build. Each published binary names its commit.
+  <!-- Train 12, merges 354da6fa52 (-help) and cfdaddaa02 (-stack-append); train 1, merges dcfc9c99a1 (probe cache),
+       69feb33d6b and d0659896d7 (roll-forward), 6379495c3b (local root); train 22, merges 1da6aaf25d (the converter's
+       map race), d1ae0957bc and 8e0b1bab73; train 15, merge 68d912305a; batches 321 and 323, 01693f142c and
+       47ce71a520. -->
+
+**Known issues.**
+
+- **Under Native AOT, code that often converts a function to a Go-defined func type is markedly slower.** Native AOT
+  builds of code that frequently converts functions to Go-defined func types (for example, an AST visitor passed to a
+  walk on every node) run markedly slower in this release than in earlier ones, because each such conversion goes
+  through reflection; JIT builds are unaffected, and the next release fixes it
+  ([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow)).
+  <!-- COORD's dispatch 2026-12-04T07:49:25Z, item 1d, the line accepted by the owner ("C is fine, fix it in .6"). The
+       conversion is golib builtin.NilSafeDelegateConversion (Delegate.CreateDelegate over the source's Method), which
+       every conversion to a defined func type takes since the defined-func-type delegates (train 10, d62a18c559). -->
+- **The standard library's async twins make a Native AOT executable larger**
+  ([Known issues](KnownIssues.md#native-aot-async-twins-size)).
+- **In optimized code, `runtime.Caller` can report an earlier line of the calling function**; converted tests are not
+  affected
+  ([Known issues](KnownIssues.md#in-optimized-code-runtimecaller-can-report-an-earlier-line-of-the-calling-function)).
+- **Fixed: under Native AOT, a type assertion to `error` that the method set decides answers as Go's does.**
+  <!-- Train 3, merges a9ee17b1eb, 82110652f9 (the draft's bullet, on the companion page). -->
+
+**Documentation.** A page answers [Did AI write this?](AIAssistance.md), [Async twins](AsyncTwins.md) explains the
+experimental scheduler, and [Command line](CommandLine.md) explains every option.
+
+**Upgrading from an earlier release.** Few projects compile against go2cs's packages yet, so most readers can skip
+this section. Each change below is described in full on the
+[companion page](news/release-1-26-11-2.md#upgrading-from-an-earlier-release).
+
+- **Rebuild what you compiled against 1.26.11.1 or earlier.** A Go variadic parameter is now golib's
+  `go.variadic<T>`, not `System.Span<T>`, and a defined func type is its own delegate. The break floor is 1.26.11.2,
+  so the build stops an assembly built against an earlier release with `GO2CS3002`, which names it.
+- **Signatures that changed:** `net/http/httptest`'s `ResponseRecorder.Result` loses its `ref` form;
+  `text/template`'s `Template.ᏑName`, `ᏑParseName`, `ᏑRoot` and `ᏑMode` return `ж<T>`; the internal
+  `internal/syscall/windows/registry` package's `Key` wraps `uintptr`; `net/http/fcgi`'s `record` type is `Δrecord`.
+- **On Apple silicon**, 24 `syscall` constants Go declares only for Intel Macs are gone from the `osx-arm64` assets.
+- **Names hand-written C# may have used:** a method of a type in package `main` is a member of `main_package`; a Go
+  method named like a member of golib's slice, array, channel, map or number wrappers (`Capacity`, `Length`) takes
+  that name, and the wrapper's member is reached through its interface; a generated name for an anonymous Go type can
+  change; with `using static go.builtin`, write `go.array<T>` and `go.slice<T>` for golib's types.
+- **Behavior a C# caller can see:** `@new<T>()` of a struct written in C# holds its `default`; golib's `GoFrame` is a
+  plain struct whose rules `GO2CS0016` checks; a package built by an older go2cs needs a rebuild to convert into a
+  named number through a type parameter.
+- **New diagnostics:** `GO2CS2015` refuses a Go name spelled with a letter go2cs uses in generated names;
+  `GO2CS2016` refuses another package's unexported interface method met through a struct embed; `GO2CS2019` warns
+  where a type parameter's zero value is an unnamed array, which now panics by name; `GO2CS0022` warns when C# names a
+  type of a Go `internal` package from outside it. Converted code calls golib's internal helpers as
+  `builtin.<name>`.
+  <!-- One line per change, the full text on the companion page (COORD steer 3: one or two lines each, prior use low).
+       U1 wall E 58124df9a9 + floor cb6def82a2; D d62a18c559; U2 fb2526882a; template 93ba8fd1a3; registry Key
+       b84fd81611; Δrecord c7cba87148; Apple silicon 794356390d; main_package 098b83f9a1; wrapper members 0f93005fbd,
+       11f0a5dde1; anonymous types 27edc19447; array literal 07483fc78a; @new b297ccaa5e; GoFrame 1c9c6a224e,
+       da3273f975; numeric caster 067cccd25e; GO2CS2015 e25362aedc, 528c057cfa; GO2CS2016 4a56f17a3a; U3 GO2CS2019
+       f22961960c; U4 GO2CS0022 9b71871b51; U5 builtin 8d1c616466. Every code read from DiagnosticCodes.md at
+       b84fd81611. -->
+
+---
+
 ## November 19, 2026 — Go 1.26.11, cgo conversion, linux-arm64 packages, and TypeScript's compiler and SQLite in C#
 
 <!-- Written ahead and HELD for release day (the .2 and .3 precedent, e665f4ea51 and 2ed9f54759): "November XX" becomes
@@ -1109,7 +1317,7 @@ goroutine, nor for the deadlock report: those went to stderr alone. They now rea
      twice); behavioral DeadlockGoroutineBlocks; golib + hand-owned runtime only, 0 corpus lines; no platform named.
      Limitations.md and GoFeatureSupport.md stated it at this release (fingerprints #ab9ea8, #21160f). Amended
      2026-12-01 (G, claude/g-deadlock-detect): a Go program now reports the ordinary waits too, and those pages say so
-     at Limitations.md:159-162#4a3145 and GoFeatureSupport.md:124#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
+     at Limitations.md:161-164#4a3145 and GoFeatureSupport.md:124#c14b8a. Crash output: merge 456b550a46 (b60eef7b07):
      builtin.WriteFatalReport; GolibTests BackstopCrashOutputTests red with the crash file empty, green, linux. -->
 
 **A profiled program no longer hangs.** With the block or mutex profiler on, the first event on a stack the profiler
@@ -1176,7 +1384,8 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:38-65#25f8b2 already describes the behaviour; NEWS 1.26.10.3 (line
+     634 validate per the merge subject); KnownIssues.md:1540-1544#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
+     the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the
      self-re-exec limitation is disclosed in the hand-own's header). recvfrom: merge 872df69010 (9d31496d45:

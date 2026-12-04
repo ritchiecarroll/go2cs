@@ -88,7 +88,8 @@ The check arrives with `go.*` 1.26.11.1; a project whose `go.lib` is 1.26.10.3 o
 release, the build checks each converted package it uses against the **break floor**: the newest `go.*` release that
 changed members that compiled code binds. The floor is `go.*` 1.26.11.2, which among other changes gives a Go variadic
 parameter the C# form `go.variadic<T>` and every defined func type a delegate of its own (see *Upgrading from
-1.26.11.1* in the release notes); the floor before it, 1.26.11.1, moved promoted-method forwarders into classes of their own and
+an earlier release* in the release notes)<!-- 2026-12-04 (G), the .5 release day pass: the release notes' section is
+"Upgrading from an earlier release" (NEWS.md, the 1.26.11.2 entry). -->; the floor before it, 1.26.11.1, moved promoted-method forwarders into classes of their own and
 renamed the standard-library assemblies. A package built below it, such as a `nugetgo.*` revision built against
 `go.*` 1.26.11.1, still restores
 beside the newer `go.*` packages, and then fails at run time with `MissingMethodException`. So the build stops before
