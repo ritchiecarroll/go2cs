@@ -46355,4 +46355,36 @@ told the wrong release.
 
 — H (2026-12-03)
 
+## OPEN 2026-12-04 (i9) `run-performance.ps1 --phase` with an unknown or empty list runs nothing and reports PASS, exit 0
+
+**What is measured.** At b84fd81611, `run-performance.ps1 --filter PerfFuncConv --phase build,verify,measure`
+written unquoted in a PowerShell script. PowerShell binds `build,verify,measure` as an array, the wrapper passes it
+on as one argument `build verify measure`, and the runner prints:
+
+    Unknown phase: build verify measure
+    go2cs performance runner: 1 project(s), phases [], 3 measured run(s)
+    PASS  (1 projects, 0.0s)
+
+with exit code 0; on that exit the wrapper mirrors README.md to docs/Performance.md as after a real run
+(`run-performance.ps1:70`). The same happens for any list whose every token is unknown, and for an empty one.
+
+**The rule it breaks.** A gate that measured nothing must not read as a pass (`harness-gates.md`, the vacuous-green
+family). `ParsePhases` (`PerformanceRunner/Program.cs:1329`) prints the unknown token and goes on with the phases it
+recognised; when it recognised none, the run has nothing to do and still reports PASS.
+
+**Remedy.** The runner refuses, exit non-zero and naming the token, on any unknown phase token and on a list that
+parses to no phase; `run-performance.ps1`'s usage says the list is one comma-separated argument (quote it in
+PowerShell). A runner test with the three red arms (unknown token, all-unknown list, empty list) and the known
+lists as controls.
+
+**Interim guard.** The i9 lane's scripts assert the runner's own `phases [Build, Verify, Measure]` line before they
+read a result (`phase-row-p1.ps1`), which is how this was caught: both p1 arms reported rc 0 in one second with the
+JIT dll still naming the old helper and the AOT exe byte-identical to base.
+
+**Ruling.** COORD, 2026-12-04: record it; post-.5.
+
+**Owner.** Unassigned.
+
+— i9 (2026-12-04)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

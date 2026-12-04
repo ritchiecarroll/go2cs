@@ -528,15 +528,15 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 			}
 		}
 
-		// A func value of a different delegate type, which may be nil at run time, converts through golib's nil-safe
-		// helper rather than the delegate-copy constructor (delegateArgWrap.go). A KEYED struct-literal element
-		// converts the VALUE only, as the constructor wrap above does.
+		// A func value of a different delegate type, which may be nil at run time, converts through the nil-safe
+		// delegate copy rather than the bare delegate-copy constructor (delegateArgWrap.go). A KEYED struct-literal
+		// element converts the VALUE only, as the constructor wrap above does.
 		if callContext != nil && callContext.nilSafeDelegateArgs != nil {
-			if typeArgs, ok := callContext.nilSafeDelegateArgs[i]; ok && len(typeArgs) > 0 {
+			if targetName, ok := callContext.nilSafeDelegateArgs[i]; ok && len(targetName) > 0 {
 				if label, value, found := strings.Cut(resultExpr, ": "); found && isSimpleIdentifierName(label) {
-					resultExpr = fmt.Sprintf("%s: builtin.NilSafeDelegateConversion<%s>(%s)", label, typeArgs, value)
+					resultExpr = fmt.Sprintf("%s: %s", label, v.nilSafeDelegateCopy(targetName, value))
 				} else {
-					resultExpr = fmt.Sprintf("builtin.NilSafeDelegateConversion<%s>(%s)", typeArgs, resultExpr)
+					resultExpr = v.nilSafeDelegateCopy(targetName, resultExpr)
 				}
 			}
 		}

@@ -215,7 +215,7 @@ internal static void main() {
     };
     var seqʗ1 = seq;
     @try("iter.Pull", [GoFunc("main.func13")] () => { GoFrame ᒐ = default; try {
-        var (next, stop) = iter.Pull(builtin.NilSafeDelegateConversion<iter.Seq<array<nint>>, Action<Func<array<nint>, bool>>>(seqʗ1));
+        var (next, stop) = iter.Pull((seqʗ1 is {} fnᴛ1 ? new iter.Seq<array<nint>>(fnᴛ1) : null));
         var stopʗ1 = stop;
         defer(stopʗ1, ref ᒐ);
         var (v, ok) = next();
@@ -223,7 +223,7 @@ internal static void main() {
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
     var seq2ʗ1 = seq2;
     @try("iter.Pull2", [GoFunc("main.func14")] () => { GoFrame ᒐ = default; try {
-        var (next, stop) = iter.Pull2(builtin.NilSafeDelegateConversion<iter.Seq2<@string, array<nint>>, Action<Func<@string, array<nint>, bool>>>(seq2ʗ1));
+        var (next, stop) = iter.Pull2((seq2ʗ1 is {} fnᴛ2 ? new iter.Seq2<@string, array<nint>>(fnᴛ2) : null));
         var stopʗ2 = stop;
         defer(stopʗ2, ref ᒐ);
         var (_, v, ok) = next();

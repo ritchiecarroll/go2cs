@@ -58,7 +58,7 @@ internal static void main() {
             }
         }
     };
-    var s = builtin.NilSafeDelegateConversion<SeqInt, Action<Func<nint, bool>>>(f);
+    var s = f is {} fnᴛ1 ? new SeqInt(fnᴛ1) : null;
     s([GoFunc("main.func2")] (nint i) => {
         fmt.Println("seq", i);
         return i < 1;

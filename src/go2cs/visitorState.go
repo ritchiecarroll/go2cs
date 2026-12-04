@@ -564,7 +564,7 @@ type Visitor struct {
 	funcLitRbrace token.Pos
 	// trailingCommentAnchor is where, in outputBuilder, the first line of the statement just written ends,
 	// when that statement emitted more lines after it: a tuple assignment's follow-up lines (`lhs =
-	// NilSafeDelegateConversion<…>(tmp);`). The statement's Go end-of-line comment belongs on that first
+	// (tmp is {} fnᴛ1 ? new T(fnᴛ1) : null);`). The statement's Go end-of-line comment belongs on that first
 	// line, beside the call it describes (writeTrailingComment); visitListStmt clears it.
 	trailingCommentAnchor commentAnchor
 	// manualConversion mirrors the file entry's flag: this file's destination `.cs` is a hand-owned

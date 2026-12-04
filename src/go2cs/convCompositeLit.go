@@ -1389,7 +1389,7 @@ func (v *Visitor) convCompositeLitAs(compositeLit *ast.CompositeLit, elidedType 
 
 // recordFuncElementConversions marks each positional element of a slice or array literal whose element type is a
 // func type the element is not: Go converts a defined func type and its unnamed signature implicitly (`[]F{plain}`),
-// and the element converts through golib's NilSafeDelegateConversion as an assignment does (funcValueForSlot). A
+// and the element converts through the nil-safe delegate copy as an assignment does (funcValueForSlot). A
 // func literal or method group converts natively and is not marked; a keyed element is not either.
 func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType types.Type, context *CallExprContext) {
 	if context == nil || elementType == nil {
@@ -1415,12 +1415,12 @@ func (v *Visitor) recordFuncElementConversions(elts []ast.Expr, elementType type
 			continue
 		}
 
-		if kind, source := v.delegateWrap(elementType, elt, eltType); kind == delegateWrapNilSafe {
+		if kind, _ := v.delegateWrap(elementType, elt, eltType); kind == delegateWrapNilSafe {
 			if context.nilSafeDelegateArgs == nil {
 				context.nilSafeDelegateArgs = make(map[int]string)
 			}
 
-			context.nilSafeDelegateArgs[i] = v.getCSharpTypeName(elementType) + ", " + source
+			context.nilSafeDelegateArgs[i] = v.getCSharpTypeName(elementType)
 		}
 	}
 }

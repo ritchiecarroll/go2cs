@@ -22,24 +22,24 @@ internal static @string describe(nint n, @string s) {
 
 internal static void main() {
     Handler h = describe;
-    fmt.Println(invoke(builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(h), 1, "a"));
+    fmt.Println(invoke((h is {} fnᴛ1 ? new Func<nint, @string, @string>(fnᴛ1) : null), 1, "a"));
     fmt.Println(h.tag());
 
     Plain p = describe;
-    fmt.Println(invoke(builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Plain>(p), 2, "b"));
+    fmt.Println(invoke((p is {} fnᴛ2 ? new Func<nint, @string, @string>(fnᴛ2) : null), 2, "b"));
 
     fmt.Println(invoke(describe, 3, "c"));
     fmt.Println(invoke([GoFunc("main.func1")] (nint n, @string s) => s + "!"u8, 4, "d"));
 
     Handler h2 = [GoFunc("main.func2")] (nint n, @string s) => fmt.Sprintf("%s/%d"u8, s, n);
-    fmt.Println(invoke(builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(h2), 5, "e"));
+    fmt.Println(invoke((h2 is {} fnᴛ3 ? new Func<nint, @string, @string>(fnᴛ3) : null), 5, "e"));
 
     var sc = Ꮡ(new screen(prefix: "#"));
     
     var scʗ1 = sc;
     var handler = (nint p1, @string p2) => scʗ1.render(p1, p2);
     fmt.Println(invoke(handler, 6, "f"));
-    handler = builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(makeHandler("T:"));
+    handler = ((makeHandler("T:")) is {} fnᴛ4 ? new Func<nint, @string, @string>(fnᴛ4) : null);
     fmt.Println(invoke(handler, 7, "g"));
 }
 

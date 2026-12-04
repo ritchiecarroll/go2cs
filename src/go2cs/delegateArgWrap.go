@@ -13,8 +13,8 @@
 //
 // C# has no implicit conversion between distinct delegate types, so a value of one delegate type reaching a slot of
 // another is re-wrapped. The .NET delegate-copy constructor `new D(x)` throws when x is null ("Delegate to an instance
-// method cannot have null 'this'"), where Go passes nil, so a wrapped VALUE goes through golib's
-// NilSafeDelegateConversion: null in, null out. A method group or a func literal is never null and keeps `new D(x)`.
+// method cannot have null 'this'"), where Go passes nil, so a wrapped VALUE takes the nil-safe delegate copy
+// (nilSafeDelegateCopy): null in, null out. A method group or a func literal is never null and keeps `new D(x)`.
 //
 // And where both sides render as the SAME C# delegate, there is nothing to wrap: two unnamed signatures that are
 // identical render as one structural delegate.
@@ -37,7 +37,7 @@ const (
 	// delegateWrapConstruct: a method group or func literal, never null, takes the delegate constructor `new D(x)`.
 	delegateWrapConstruct
 
-	// delegateWrapNilSafe: a value of a different delegate type, which may be nil, takes NilSafeDelegateConversion.
+	// delegateWrapNilSafe: a value of a different delegate type, which may be nil, takes the nil-safe delegate copy.
 	delegateWrapNilSafe
 )
 
@@ -97,7 +97,7 @@ func (v *Visitor) funcValueDelegateType(expr ast.Expr, t types.Type) string {
 // a slot of Go type target, a slot of a different Go type than arg's (the callers' gate): no wrap, the delegate
 // constructor, or the nil-safe conversion.
 func (v *Visitor) recordDelegateArgWrap(context *CallExprContext, index int, target types.Type, arg ast.Expr, argType types.Type) {
-	switch kind, source := v.delegateWrap(target, arg, argType); kind {
+	switch kind, _ := v.delegateWrap(target, arg, argType); kind {
 	case delegateWrapConstruct:
 		if context.wrapArgWithNew == nil {
 			context.wrapArgWithNew = make(map[int]string)
@@ -109,7 +109,7 @@ func (v *Visitor) recordDelegateArgWrap(context *CallExprContext, index int, tar
 			context.nilSafeDelegateArgs = make(map[int]string)
 		}
 
-		context.nilSafeDelegateArgs[index] = v.getCSharpTypeName(target) + ", " + source
+		context.nilSafeDelegateArgs[index] = v.getCSharpTypeName(target)
 	}
 }
 
@@ -117,7 +117,7 @@ func (v *Visitor) recordDelegateArgWrap(context *CallExprContext, index int, tar
 // DIFFERENT func types: a defined func type and its unnamed signature, either way round. Go's assignability makes
 // that implicit (the underlying types are identical and one side is unnamed); every defined func type renders as a
 // delegate of its own, and C# converts between two delegate types only through a new delegate, so the value takes
-// golib's NilSafeDelegateConversion (a nil value stays nil, as in Go). Every other value is returned as it was: the
+// the nil-safe delegate copy (a nil value stays nil, as in Go). Every other value is returned as it was: the
 // same Go type, a non-func slot or value (untyped nil included), a func literal or method group (each converts to
 // the target delegate natively), or two types that render as one delegate.
 //
@@ -151,13 +151,13 @@ func (v *Visitor) funcValueForTarget(targetExpr ast.Expr, target types.Type, exp
 		return rendered
 	}
 
-	targetName, sourceName, ok := v.funcConversion(targetExpr, target, expr, source)
+	targetName, ok := v.funcConversion(targetExpr, target, expr, source)
 
 	if !ok {
 		return rendered
 	}
 
-	return fmt.Sprintf("builtin.NilSafeDelegateConversion<%s, %s>(%s)", targetName, sourceName, rendered)
+	return v.nilSafeDelegateCopy(targetName, rendered)
 }
 
 // funcValueForResult is funcValueForSlot for a value with no expression of its own, a tuple element of Go type
@@ -167,13 +167,27 @@ func (v *Visitor) funcValueForResult(target types.Type, source types.Type, rende
 		return rendered
 	}
 
-	targetName, sourceName, ok := v.funcConversion(nil, target, nil, source)
+	targetName, ok := v.funcConversion(nil, target, nil, source)
 
 	if !ok {
 		return rendered
 	}
 
-	return fmt.Sprintf("builtin.NilSafeDelegateConversion<%s, %s>(%s)", targetName, sourceName, rendered)
+	return v.nilSafeDelegateCopy(targetName, rendered)
+}
+
+// nilSafeDelegateCopy renders Go's conversion of the func value rendered to the delegate targetName, the one form
+// every site that may see a nil func value emits: `(x is {} fnᴛ1 ? new T(fnᴛ1) : null)`. A nil value stays nil, as
+// Go's conversion never panics; a non-nil one is copied by the delegate constructor, which closes over the value's
+// own Invoke. The pattern variable holds the value, so it is evaluated once, and its name is a fresh temporary, since
+// a pattern variable in an expression statement is in scope for the rest of the enclosing block. Unlike golib's
+// NilSafeDelegateConversion, which converted code emitted until the 1.26.12 hop, the copy needs no reflection: the
+// helper's Delegate.CreateDelegate over source.Method cost about 220 ns per conversion under the JIT and read
+// reflection metadata on every call under Native AOT (the PerfFuncConv row).
+func (v *Visitor) nilSafeDelegateCopy(targetName string, rendered string) string {
+	temp := v.getTempVarName("fn")
+
+	return fmt.Sprintf("(%s is {} %s ? new %s(%s) : null)", parenthesizedOperand(rendered), temp, targetName, temp)
 }
 
 // funcSlotDelegateName is the delegate a slot of Go type target renders as, when a func value of Go type source
@@ -209,32 +223,32 @@ func (v *Visitor) funcSlotDelegateName(targetExpr ast.Expr, target types.Type, s
 }
 
 // funcConversion decides funcValueForTarget's nil-safe conversion of a func value of Go type source to a slot of Go
-// type target: the slot's and the value's delegate names, when they differ. expr is the value's expression, or nil
+// type target: the slot's delegate name, when it differs from the value's. expr is the value's expression, or nil
 // for a value with none of its own (a tuple element), which is never a func literal or a method group.
-func (v *Visitor) funcConversion(targetExpr ast.Expr, target types.Type, expr ast.Expr, source types.Type) (string, string, bool) {
+func (v *Visitor) funcConversion(targetExpr ast.Expr, target types.Type, expr ast.Expr, source types.Type) (string, bool) {
 	targetName, ok := v.funcSlotDelegateName(targetExpr, target, source)
 
 	if !ok {
-		return "", "", false
+		return "", false
 	}
 
 	if expr == nil {
 		if targetSig, ok := v.rendersAsStructuralDelegate(target, nil); ok {
 			if sourceSig, ok := v.rendersAsStructuralDelegate(source, nil); ok && types.Identical(targetSig, sourceSig) {
-				return "", "", false
+				return "", false
 			}
 		}
 
-		return targetName, v.getCSharpTypeName(source), true
+		return targetName, true
 	}
 
 	kind, sourceName := v.delegateWrap(target, expr, source)
 
 	if kind != delegateWrapNilSafe || targetName == sourceName {
-		return "", "", false
+		return "", false
 	}
 
-	return targetName, sourceName, true
+	return targetName, true
 }
 
 // isMethodExpression reports whether expr is a Go method expression, `T.m` or `(*T).m`: a selector whose operand is

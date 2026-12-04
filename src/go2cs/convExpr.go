@@ -140,9 +140,9 @@ type CallExprContext struct {
 	// wrapArgWithNew wraps the indexed argument in a constructor call (`new slice<E>(arg)`) — the
 	// S-where-[]E-expected materialization (see convExprList).
 	wrapArgWithNew map[int]string
-	// nilSafeDelegateArgs passes the indexed func-value argument to a slot of a DIFFERENT delegate type through
-	// `NilSafeDelegateConversion<Target, Source>(arg)`, whose value is the two type arguments: the delegate-copy
-	// constructor would throw for a nil value, where Go passes nil (delegateArgWrap.go).
+	// nilSafeDelegateArgs passes the indexed func-value argument to a slot of a DIFFERENT delegate type through the
+	// nil-safe delegate copy, whose value is the target delegate's name: the bare delegate-copy constructor would
+	// throw for a nil value, where Go passes nil (delegateArgWrap.go's nilSafeDelegateCopy).
 	nilSafeDelegateArgs map[int]string
 	// tupleSpreadParams is the parameter type each result of a SOLE multi-value argument lands in, `use(pair())`, so
 	// convExprList's tuple expansion converts a func result whose type differs from its parameter's, as it converts

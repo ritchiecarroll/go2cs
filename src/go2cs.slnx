@@ -581,6 +581,7 @@
     <Project Path="tests/Behavioral/DefinedElemStringConversion/DefinedElemStringConversion.csproj" />
     <Project Path="tests/Behavioral/DefinedForeignStructConvert/DefinedForeignStructConvert.csproj" />
     <Project Path="tests/Behavioral/DefinedForeignStructConvert/rec/DefinedForeignStructConvert.rec.csproj" />
+    <Project Path="tests/Behavioral/DefinedFuncTypeCopy/DefinedFuncTypeCopy.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/DefinedFuncTypeIdentity.csproj" />
     <Project Path="tests/Behavioral/DefinedFuncTypeIdentity/hooks/DefinedFuncTypeIdentity.hooks.csproj" />
     <Project Path="tests/Behavioral/DefinedInterfaceOverNamed/DefinedInterfaceOverNamed.csproj" />
@@ -1681,6 +1682,7 @@
     <Project Path="tests/Performance/PerfDeferPanic/PerfDeferPanic.csproj" />
     <Project Path="tests/Performance/PerfFieldView/PerfFieldView.csproj" />
     <Project Path="tests/Performance/PerfFib/PerfFib.csproj" />
+    <Project Path="tests/Performance/PerfFuncConv/PerfFuncConv.csproj" />
     <Project Path="tests/Performance/PerfIface/PerfIface.csproj" />
     <Project Path="tests/Performance/PerfIfaceCall/PerfIfaceCall.csproj" />
     <Project Path="tests/Performance/PerfIfaceShell/PerfIfaceShell.csproj" />
