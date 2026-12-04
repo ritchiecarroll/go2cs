@@ -187,12 +187,14 @@
        (46396121903). The 1.26.11.1 notes' replace: NEWS.md, "github.com/zeebo/xxh3 converts through a copy go2cs
        carries". The fork stays in the repository for .5 for ritchiecarroll/typescript-go-cs (COORD 084023Z). -->
 - **Faster reslicing, smaller Native AOT builds, faster start-up.**
-  Reslicing inlines again: a string-building benchmark that ran about twice as slow on 1.26.11.1 as on 1.26.10.2
+  Reslicing inlines again: a string-building benchmark that ran markedly slower on 1.26.11.1 than on 1.26.10.2
   under the JIT and ReadyToRun is back at the 1.26.10.2 speed (measured on win-x64). golib's pointer boxes keep their
   per-type tables in one shared holder, so a Native AOT publish of the converted TypeScript parser demo on win-x64 has
-  about 29% fewer symbol names and a 13% smaller image, and the AOT compiler's peak memory is about 25% lower. A
-  program with many types builds its method sets at start-up faster: about 0.3 s less for a large converted program,
-  measured on linux-x64.
+  fewer symbol names and a smaller image, and the AOT compiler needs less memory. A program with many types builds
+  its method sets at start-up faster, measured on linux-x64.
+  <!-- 2026-12-04 (G), the .5 release docs seat: the draft's figures ("about twice as slow", "about 29% fewer symbol
+       names and a 13% smaller image", "about 25% lower", "about 0.3 s less") moved into this comment, by the
+       dispatch's rule of no exact figures in durable docs; the measurements are the comment below. -->
   <!-- 2026-11-23 (P1). Reslicing: train 1, merge b72a8a405c (claude/r-window-inline ad1c7acf24; golib slice.cs Window
        and WindowRare), docs/phase4/DATA-pgo-window-inline.md sections 4 and 5: PerfString JIT median 588/582 ms at the
        cut against the .2 record's 606/610 and master's bimodal 1156/677; ReadyToRun 1114/1104 against .2's 1171/1199
