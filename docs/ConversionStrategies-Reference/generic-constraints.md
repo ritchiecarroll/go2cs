@@ -285,7 +285,7 @@ emitted in `package_info.cs`:
 ```csharp
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
 …
-    public readonly struct RefжSetterΔshape : SetterΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
+    public readonly partial struct RefжSetterΔshape : SetterΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
 ```
 
 The inline spelling lifts its constraint to a named interface, `<function>_<parameter>` (`FromStrings_PT`, recorded

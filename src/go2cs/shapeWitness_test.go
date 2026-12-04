@@ -462,6 +462,7 @@ func Labels() []Label { return FromStrings[Label]([]string{"a"}) }
 // go2cs-gen stopped the build on GO2CS0021 (PointerMethodConstraint, H's --mn run at master 826f66143c). Read at the
 // emission: the package_info.cs a module conversion writes.
 func TestShapeWitnessDeclarationsArePartial(t *testing.T) {
+	isolateConverterPathGlobals(t)
 	t.Cleanup(resetShapeWitnessState)
 
 	info := convertRootAttributeFixture(t, t.TempDir(), shapeWitnessPartialFixture)
