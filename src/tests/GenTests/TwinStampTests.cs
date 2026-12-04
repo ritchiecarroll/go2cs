@@ -410,6 +410,25 @@ public class TwinStampTests
         Assert.AreEqual(0, problems.Length, "a [GoTwinOf] stamp disagrees with the compiler:\n" + string.Join("\n", problems));
     }
 
+    /// <summary>
+    /// The await states of one twin's state machine in the compiler's numbering: the name of the call awaited at each,
+    /// beside the stamp's line and call entry for that state. Lines alone cannot show the order of a statement's awaits,
+    /// which share its line; the awaited call's name beside the stamp's call entry can (TwinPairStampTests).
+    /// </summary>
+    internal static (string Callee, int Site, int Call)[] AwaitOrder(Compilation output, string twin)
+    {
+        using Built? built = Load(output, out string errors);
+        Assert.IsNotNull(built, errors);
+        (Type machine, System.Reflection.MethodInfo kickoff) = built!.Twins().Single(pair => pair.Machine.Name.StartsWith("<" + twin + ">d__", StringComparison.Ordinal));
+        CustomAttributeData stamp = Stamp(kickoff)!;
+        int[] sites = [.. ((IEnumerable<CustomAttributeTypedArgument>)stamp.ConstructorArguments[3].Value!).Select(argument => (int)argument.Value!)];
+        int[] calls = [.. ((IEnumerable<CustomAttributeTypedArgument>)stamp.ConstructorArguments[4].Value!).Select(argument => (int)argument.Value!)];
+        Dictionary<int, string> callees = [];
+        Dictionary<int, int> lines = built.AwaitLines(machine, callees);
+
+        return [.. lines.Keys.Order().Select(state => (callees[state], state < sites.Length ? sites[state] : -1, state < calls.Length ? calls[state] : -1))];
+    }
+
     private sealed class Built : IDisposable
     {
         private readonly AssemblyLoadContext m_context = new("twinstamp", isCollectible: true);
@@ -444,7 +463,7 @@ public class TwinStampTests
         }
 
         // The compiler's await numbering for one machine: state -> the converted-file line of the call awaited there.
-        public Dictionary<int, int> AwaitLines(Type machine)
+        public Dictionary<int, int> AwaitLines(Type machine, Dictionary<int, string>? callees = null)
         {
             const BindingFlags members = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
             System.Reflection.MethodInfo moveNext = machine.GetMethod("MoveNext", members)!;
@@ -452,6 +471,7 @@ public class TwinStampTests
             Type[]? typeArguments = machine.IsGenericType ? machine.GetGenericArguments() : null;
             Dictionary<int, int> lines = [];
             int lastCall = -1, awaited = -1, constant = -1, constantAge = int.MaxValue, i = 0;
+            string? lastName = null, awaitedName = null;
 
             while (i < il.Length)
             {
@@ -472,15 +492,16 @@ public class TwinStampTests
                         MethodBase? target = machine.Module.ResolveMethod(BitConverter.ToInt32(il, i), typeArguments, null);
 
                         if (target?.Name == "GetAwaiter")
-                            awaited = lastCall;
+                            (awaited, awaitedName) = (lastCall, lastName);
                         else
-                            lastCall = start;
+                            (lastCall, lastName) = (start, target?.Name);
 
                         break;
                     case 0x7D when constantAge <= 3 && constant >= 0:
                         if (machine.Module.ResolveField(BitConverter.ToInt32(il, i), typeArguments, null)?.Name == "<>1__state")
                         {
                             Assert.IsTrue(awaited >= 0 && lines.TryAdd(constant, LineAt(moveNext, awaited)), $"{machine.Name}: state {constant} has no single awaited call");
+                            callees?.TryAdd(constant, awaitedName ?? "?");
                             awaited = -1;
                         }
 
