@@ -391,6 +391,16 @@
   <!-- 2026-11-24 (P4): the owner's CLI-help item, train 12; rulings: -stdlib and -cgo are common, the reference
        covers all options sorted common, advanced, experimental. -->
 
+- **A Native AOT publish in a `-recurse` program's own folder no longer stops on its libraries.** With .NET SDK
+  10.0.404, `dotnet publish -r <rid> -p:PublishAot=true` run in the program's folder, where `go2cs -recurse` writes a
+  solution, built each converted library without the runtime identifier and then stopped on it
+  (`The ResolvedILCompilerPack ItemGroup is required`), although the program itself was published. The output root's
+  build file now keeps `PublishAot` off for a converted library, as it already kept the library from being published
+  on its own ([Tuning](../Tuning.md#choosing-a-deployment)).
+  <!-- 2026-12-04 (COORD): found by the release-day linux-x64 Native AOT publish of the README walkthrough (hosted
+       run 47293573564, SDK 10.0.404, ILCompiler 10.0.15); reproduced on win-x64 with a plain exe + library solution
+       and no go2cs. claude/coord-dot5-aot-lib-publish; train 26. -->
+
 ## Known issues
 
 - **Newly described: under Native AOT, code that often converts a function to a Go-defined func type is markedly

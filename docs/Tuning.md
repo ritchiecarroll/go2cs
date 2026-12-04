@@ -44,6 +44,15 @@ file: the converted libraries are compiled into the program and are not publishe
      published no library. The README walkthrough's colordemo (fatih/color v1.18.0) published at master 0c1d295ea8 in
      1545 s with 0 'will always throw' lines and ran; at go.* 1.26.10.3 it fails in ILC at the object string table
      (StringTableBuilder.CreateIndex, 6,188 'will always throw' lines), the generic expansion batch 308 removed. -->
+<!-- 2026-12-04 (COORD): the in-folder route broke again on .NET SDK 10.0.404 with ILCompiler 10.0.15 (the release-day
+     linux-x64 walkthrough publish, hosted run 47293573564): the solution publish built each IsPublishable=false
+     library WITHOUT the runtime identifier while -p:PublishAot=true still reached it, so no ILCompiler pack resolved
+     and ImportRuntimeIlcPackageTarget (BeforeTargets="Publish", which runs even when Publish is skipped) stopped on an
+     empty ResolvedILCompilerPack -- the program itself was still published. Reproduced on win-x64 with a plain exe +
+     library .slnx and no go2cs; naming the program's project file was unaffected. The fix: the -recurse root's
+     Directory.Build.targets sets PublishAot false for a Library, with TreatAsLocalProperty="PublishAot" on its Project
+     element (without the attribute the command line wins and the error returns, measured both ways).
+     moduleConverter.go; TestRecurseGoFileFreeContainerDirsKeepDistinctProjectNames guards both halves. -->
 
 A Native AOT publish also needs the platform's native toolchain: on Linux, `clang` and `zlib1g-dev` (Debian and
 Ubuntu: `sudo apt install clang zlib1g-dev`; Fedora: `clang zlib-devel`); on Windows, the MSVC C++ build tools; on

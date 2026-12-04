@@ -1011,6 +1011,15 @@ func TestRecurseGoFileFreeContainerDirsKeepDistinctProjectNames(t *testing.T) {
 		!strings.Contains(targets, "<IsPublishable>false</IsPublishable>") {
 		t.Errorf("output-root Directory.Build.targets does not mark a converted library unpublishable:\n%s", targets)
 	}
+
+	// The same group turns PublishAot off for a library, and only TreatAsLocalProperty lets it beat the command line's
+	// -p:PublishAot=true. Without both, a solution publish on .NET SDK 10.0.404 builds the library without the runtime
+	// identifier, resolves no ILCompiler pack for it, and the ILCompiler's ImportRuntimeIlcPackageTarget (which runs
+	// before Publish even when Publish is skipped) stops on an empty ResolvedILCompilerPack.
+	if !strings.HasPrefix(targets, `<Project TreatAsLocalProperty="PublishAot">`) ||
+		!strings.Contains(targets, "<PublishAot>false</PublishAot>") {
+		t.Errorf("output-root Directory.Build.targets does not keep PublishAot off for a converted library:\n%s", targets)
+	}
 }
 
 // assertEmittedPathsInsideBudget fails if anything the conversion wrote under root exceeds
