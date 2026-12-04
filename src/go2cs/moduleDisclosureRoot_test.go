@@ -400,3 +400,35 @@ func TestModuleDisclosureRootWithGlobCharactersStillSeesOtherVersions(t *testing
 		t.Fatalf("a claimed v0.7.0 against a root holding v0.6.0 only must be refused, whatever the root's path; got %v", err)
 	}
 }
+
+// Arm 8: -tests -recurse converts and tests EVERY module-cache release from a copy (enterModuleCacheReleaseCopy), whose
+// leaf keeps only the last path element (go-cmp@v0.7.0), so the copy alone names no module version. The run made that
+// copy from the cache release itself, so the version is RESOLVED from the release, not claimed: the root applies with
+// no -module-version, and the proof records no claim. Before this, every runbook proof (SRC the module-cache directory,
+// NugetgoPublish.md section 1) refused at the disclosure step with "has no version (not a module-cache directory)".
+// The control: the same copy, not registered as this run's copy, is still refused.
+func TestModuleDisclosureRootThisRunsCacheCopyIsResolved(t *testing.T) {
+	moduleDir, _, outputDir, root := moduleRootFixture(t)
+	copyDir := filepath.Join(t.TempDir(), "go2cs-modcopy-1", "go-cmp@v0.7.0")
+	pkgDir := filepath.Join(copyDir, "cmp")
+	want := filepath.Join(root, "github.com", "google", "go-cmp@v0.7.0", "cmp")
+	writeModuleRootManifest(t, want, "TestDiff/Comparer/MapKeyPointer")
+
+	if _, _, err := resolveDisclosureManifestDir(outputDir, root, moduleRootTestModule, copyDir, "", pkgDir); err == nil {
+		t.Fatalf("control: a copy that is not this run's copy of a cache release has no version, and must be refused")
+	}
+
+	copiedModuleRoot, originalModuleRoot = copyDir, moduleDir
+	defer func() { copiedModuleRoot, originalModuleRoot = "", "" }()
+
+	dir, note, err := resolveDisclosureManifestDir(outputDir, root, moduleRootTestModule, copyDir, "", pkgDir)
+
+	if err != nil || dir != want || !strings.Contains(note, filepath.Join(want, testDisclosureFileName)) {
+		t.Fatalf("this run's copy of the cache release go-cmp@v0.7.0 must apply the v0.7.0 manifest; got dir %q, note %q, err %v", dir, note, err)
+	}
+
+	options := Options{testModuleDisclosures: root, testModuleVersion: "v0.7.0", mainModulePath: moduleRootTestModule, mainModuleDir: copyDir}
+	if claimed := moduleVersionClaimed(options); claimed != "" {
+		t.Fatalf("a version read from this run's copy of a cache release is resolved, not claimed; got claimed %q", claimed)
+	}
+}
