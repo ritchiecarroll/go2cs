@@ -191,6 +191,74 @@ public class TwinHostTests
         Assert.IsFalse(parking.Any(diagnostic => diagnostic.GetMessage().Contains("Park", StringComparison.Ordinal)), "the instance parker is not named");
     }
 
+    // The shape witness (shapeWitness.go), as package_info.cs carries it: a per-pair witness implementing a witness
+    // interface's static abstract member by forwarding to a pointer-receiver method that PARKS. PointerMethodConstraint's
+    // LabelжFromStrings_PTΔshape.Set forwards to Label.Set, which calls the twinned strings.ToUpper. The converter wrote
+    // `readonly struct`, and a build with twins stopped on GO2CS0021 (H's windows --mn run at master 826f66143c); it now
+    // writes `readonly partial struct` at both witness sites. The generic witness (IΔshapeOf) is the control: E1.
+    private const string WitnessSource = """
+        using System;
+        using static go.builtin;
+
+        namespace go;
+
+        public static partial class witness_package
+        {
+            internal static channel<nint> ch;
+
+            public partial struct Label { public @string L; }
+
+            public static void Set(this ж<Label> l, @string s) { ᐸꟷ(ch); }
+
+            public interface FromStrings_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
+
+            public readonly __PARTIAL__struct LabelжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
+
+            public static void Fill<T, PT>(ж<T> p, @string s) where PT : struct, FromStrings_PTΔshape<ж<T>, T> => PT.Set(p, s);
+
+            public static void run(ж<Label> l) { Fill<Label, LabelжFromStrings_PTΔshape>(l, "x"); }
+        }
+        """;
+
+    private static (Diagnostic[] Errors, Diagnostic[] Parking, string Twins) RunWitness(bool partial)
+    {
+        CSharpParseOptions options = new(LanguageVersion.CSharp13);
+        string source = WitnessSource.Replace("__PARTIAL__", partial ? "partial " : "");
+        CSharpCompilation compilation = CSharpCompilation.Create(partial ? "twinwitness" : "twinwitnessred",
+            [CSharpSyntaxTree.ParseText(source, options, path: @"C:\twinwitness\package_info.cs")],
+            References(), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+
+        Dictionary<string, string> properties = new() { ["build_property.GoTwins"] = "true" };
+
+        CSharpGeneratorDriver.Create([new TwinGenerator()], parseOptions: options, optionsProvider: new BuildProperties(properties))
+            .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out var generated);
+
+        string twins = string.Join("\n", output.SyntaxTrees.Skip(compilation.SyntaxTrees.Length).Select(tree => tree.ToString()));
+        Diagnostic[] errors = output.Emit(Stream.Null).Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
+
+        return (errors, generated.Where(diagnostic => diagnostic.Id == "GO2CS0021").ToArray(), twins);
+    }
+
+    [TestMethod]
+    public void AShapeWitnessThatParksIsNamedWhenNotPartial()
+    {
+        (_, Diagnostic[] parking, _) = RunWitness(partial: false);
+
+        Assert.AreEqual(1, parking.Length, string.Join("\n", parking.Select(diagnostic => diagnostic.ToString())));
+        StringAssert.Contains(parking[0].GetMessage(), "'LabelжFromStrings_PTΔshape' is not partial", "names the witness");
+    }
+
+    [TestMethod]
+    public void AShapeWitnessAsTheConverterWritesItCompilesWithTwins()
+    {
+        (Diagnostic[] errors, Diagnostic[] parking, string twins) = RunWitness(partial: true);
+
+        Assert.AreEqual(0, errors.Length, string.Join("\n", errors.Select(error => error.ToString())));
+        Assert.AreEqual(0, parking.Length, string.Join("\n", parking.Select(diagnostic => diagnostic.ToString())));
+        StringAssert.Contains(twins, "partial struct LabelжFromStrings_PTΔshape", "the twin reopens the readonly partial witness");
+        StringAssert.Contains(twins, "Setꞏtwin(", "the parking witness member is twinned");
+    }
+
     private static IEnumerable<MetadataReference> References()
     {
         string trusted = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;

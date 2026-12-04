@@ -1218,7 +1218,14 @@ func (v *Visitor) shapeWitnessInterfaceRefDecl(iface *types.Named, self string) 
 // shapeWitnessInterfaceDecl is the witness interface and the generic witness of interface I, one line each:
 //
 //	public interface ScriptΔshape<T> { static abstract @string Text(T self); }
-//	public readonly struct ScriptΔshapeOf<T> : ScriptΔshape<T> where T : Script { public static @string Text(T self) => self.Text(); }
+//	public readonly partial struct ScriptΔshapeOf<T> : ScriptΔshape<T> where T : Script { public static @string Text(T self) => self.Text(); }
+//
+// Both witnesses are `partial`, as every type converted code declares (DiagnosticCodes.md, GO2CS0021): in a build with
+// twins, go2cs-gen writes a member's twin into its type reopened as `partial`, and a witness member that forwards to a
+// method that parks was refused a twin and stopped the build (PointerMethodConstraint's LabelжFromStrings_PTΔshape.Set,
+// whose Label.Set calls strings.ToUpper; H's --mn run at master 826f66143c). The twin is unreached today: callers reach a
+// witness only through a constrained call to a static interface member, which gets no twin slot, from a generic method,
+// which gets no twin (E1). The lift of E1 is what would await it.
 func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string) {
 	access := shapeWitnessAccess(named.Obj())
 	base := v.shapeWitnessBaseName(named)
@@ -1286,7 +1293,7 @@ func (v *Visitor) shapeWitnessInterfaceDecl(named *types.Named) (string, string)
 	}
 
 	witnessInterface := fmt.Sprintf("%s interface %s%s<%s>%s { %s }", access, base, ShapeWitnessSuffix, paramList, inherits, strings.Join(abstracts, " "))
-	genericWitness := fmt.Sprintf("%s readonly struct %s%sOf<%s> : %s%s<%s> where %s : %s%s { %s }", access, base, ShapeWitnessSuffix, paramList,
+	genericWitness := fmt.Sprintf("%s readonly partial struct %s%sOf<%s> : %s%s<%s> where %s : %s%s { %s }", access, base, ShapeWitnessSuffix, paramList,
 		base, ShapeWitnessSuffix, paramList, selfName, constraintRef, interfaceClauses, strings.Join(forwarders, " "))
 
 	return witnessInterface, genericWitness
@@ -1322,7 +1329,9 @@ func shapeWitnessParams(selfType string, params string) string {
 // shapeWitnessPairDecl is one per-pair witness, one line in package_info.cs's <ShapeWitnesses> section (the line is its
 // identity, so a merging write unions the sections exactly as it does every other):
 //
-//	public readonly struct SourceFileжScriptΔshape : ScriptΔshape<ж<SourceFile>> { public static @string Text(ж<SourceFile> self) => self.Text(); }
+//	public readonly partial struct SourceFileжScriptΔshape : ScriptΔshape<ж<SourceFile>> { public static @string Text(ж<SourceFile> self) => self.Text(); }
+//
+// `partial` for the reason shapeWitnessInterfaceDecl gives.
 func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 	access := "internal"
 
@@ -1346,7 +1355,7 @@ func (v *Visitor) shapeWitnessPairDecl(pair shapeWitnessPair) string {
 			getSanitizedFunctionName(method.Name()), args))
 	}
 
-	return fmt.Sprintf("%s readonly struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
+	return fmt.Sprintf("%s readonly partial struct %s : %s { %s }", access, pair.name, v.shapeWitnessInterfaceRefDecl(pair.iface, self), strings.Join(members, " "))
 }
 
 // applyShapeWitnessSection writes the package's per-pair witnesses into package_info.cs, inside the package class after
@@ -1371,7 +1380,9 @@ func applyShapeWitnessSection(packageInfoLines []string, mergeExisting bool) []s
 	if mergeExisting && startLineIndex >= 0 && endLineIndex > startLineIndex {
 		for i := startLineIndex + 1; i < endLineIndex; i++ {
 			if line := strings.TrimSpace(packageInfoLines[i]); line != "" {
-				lines[line] = true
+				// A witness an earlier converter wrote without `partial` is the same type as this one's: kept as written
+				// beside the new line, the union would declare it twice (CS0101). Its line takes the current spelling.
+				lines[strings.Replace(line, " readonly struct ", " readonly partial struct ", 1)] = true
 			}
 		}
 	}

@@ -106,8 +106,8 @@ public static partial class main_package
 
     // <ShapeWitnesses>
     public interface StringerΔshape<T> { static abstract @string String(T self); }
-    public readonly struct RefжStringerΔshape : StringerΔshape<ж<Ref>> { public static @string String(ж<Ref> self) => self.String(); }
-    public readonly struct StringerΔshapeOf<T> : StringerΔshape<T> where T : Stringer { public static @string String(T self) => self.String(); }
+    public readonly partial struct RefжStringerΔshape : StringerΔshape<ж<Ref>> { public static @string String(ж<Ref> self) => self.String(); }
+    public readonly partial struct StringerΔshapeOf<T> : StringerΔshape<T> where T : Stringer { public static @string String(T self) => self.String(); }
     // </ShapeWitnesses>
 }
 
