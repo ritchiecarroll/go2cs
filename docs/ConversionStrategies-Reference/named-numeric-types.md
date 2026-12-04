@@ -183,6 +183,8 @@ partial struct dur /*num:int64*/;
 
 Why: wrapping the named base gave the wrapper exactly one conversion, to and from that base. The type was neither string- nor number-like, so `string(x)`, `len(x)`, `int64(x)` and `x+1` did not compile, and fmt printed it as a struct (`{sha256:abc}` where Go prints `sha256:abc`). One predicate, `flattensToBasicUnderlying` (`writtenUnderlyingOperations.go`), decides the representation for the declaration (`visitTypeSpec`, through `visitIdent`) and for every conversion route that asks whether a wrapper keeps its named base (`writtenRHSIsNamedType`, `foreignWrittenBase`, `namedNumericConvertsDirectly`), so the two cannot disagree.
 
+In the converted standard library this changes the public surface of one package: `internal/syscall/windows/registry`'s `type Key syscall.Handle` is now `partial struct Key /*num:uintptr*/;`, so it no longer has the constructor, the `Value` getter or the two implicit conversions over `syscall.Handle`. The package is internal, so no Go code outside the standard library imports it; converted code reaches the handle as `(syscall.Handle)(uintptr)k`.
+
 Limits: a base that is a generic instantiation, or a type over a COMPOSITE named type, keeps the named-base wrapper and the routes below.
 
 Guarded by: `NamedForeignBasicBase` (string, int64, float64 and bool bases from a nested library, a chain over a named type over a named type, and `time.Duration`; conversions both ways, fmt verbs, map keys and the method-set rule), `ForeignDefinedConversion`.

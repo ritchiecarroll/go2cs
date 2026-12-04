@@ -211,6 +211,16 @@ and match Go's test results. C# written by hand against converted code may need 
        four entries: src/core/text/template/CompatibilitySuppressions.xml. text/template is in this release's
        rebuild wave already, through the variadic retype. Go probe, go1.26.11: after `p := &t.Root; t.Parse("two")`,
        t.Tree is a new tree, *p is the old tree's Root ("one") and t.Root is "two". -->
+- **[QUEUED claude/h-registry-key-compat]** **A type written over another package's named string or number wraps the
+  basic type.** `type X pkg.N`, where `N` is a named string, integer, float or bool, converts to a wrapper of `N`'s basic
+  type, as a type over a same-package name already did, so `string(x)`, `int64(x)`, arithmetic and fmt behave as Go's
+  do. In the standard library this changes only the internal package `internal/syscall/windows/registry`: its `Key`
+  wraps `uintptr`, not `syscall.Handle`, and loses its constructor, `Value` and implicit conversions over `Handle`. No
+  Go code outside the standard library can import that package, so no action is needed. See
+  [Named numeric types](ConversionStrategies-Reference/named-numeric-types.md).
+  <!-- 2026-12-03 (H): the cure 730008ab2e (claude/h-named-foreign-basic, train 22 merge 80f1bfb249, regen
+       fb7cac1744); push-nuget's binary-compatibility guard read the eight CP0002 against 1.26.11.1 at 199442ba5b,
+       suppressed in src/core/internal/syscall/windows/registry/CompatibilitySuppressions.xml (COORD 2026-12-03). -->
 
 **What changed.**
 
