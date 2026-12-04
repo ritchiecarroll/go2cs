@@ -1103,7 +1103,8 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 	propsLines = append(propsLines, "", "</Project>", "")
 
 	targetsLines := []string{
-		"<Project>",
+		// TreatAsLocalProperty lets the library group below turn PublishAot off although the command line sets it.
+		"<Project TreatAsLocalProperty=\"PublishAot\">",
 		"",
 		"  " + generatedBuildFileMarker,
 		"",
@@ -1147,9 +1148,15 @@ func (m *ModuleConverter) generateRecurseBuildFiles() {
 		"",
 		"  <!-- A converted library is not an application. Publishing one is publishing the program that references",
 		"       it; a 'dotnet publish -r <rid> -p:PublishAot=true' that reaches a library through a solution would",
-		"       otherwise publish it as its own native library. The program's publish still carries the library. -->",
+		"       otherwise publish it as its own native library. The program's publish still carries the library.",
+		"       PublishAot is turned off for the library too (TreatAsLocalProperty on this file's Project element lets",
+		"       it beat the command line): a solution publish builds an unpublishable project without the runtime",
+		"       identifier, so no ILCompiler pack resolves for it, and the ILCompiler's ImportRuntimeIlcPackageTarget,",
+		"       which runs before Publish even when Publish is skipped, then stops the publish on an empty",
+		"       ResolvedILCompilerPack. -->",
 		"  <PropertyGroup Condition=\"'$(OutputType)' == 'Library'\">",
 		"    <IsPublishable>false</IsPublishable>",
+		"    <PublishAot>false</PublishAot>",
 		"  </PropertyGroup>",
 	}
 

@@ -391,13 +391,29 @@
   <!-- 2026-11-24 (P4): the owner's CLI-help item, train 12; rulings: -stdlib and -cgo are common, the reference
        covers all options sorted common, advanced, experimental. -->
 
+- **A Native AOT publish in a `-recurse=nuget` program's folder no longer stops on its libraries.** With current
+  .NET 10 SDKs, `dotnet publish -r <rid> -p:PublishAot=true` run in the program's folder, where `go2cs -recurse=nuget`
+  writes a solution, built each converted library without the runtime identifier and then stopped on it
+  (`The ResolvedILCompilerPack ItemGroup is required`), although the program itself was published. The output root's
+  build file now keeps `PublishAot` off for a converted library, as it already kept the library from being published
+  on its own ([Tuning](../Tuning.md#choosing-a-deployment)).
+  <!-- 2026-12-04 (COORD): found by the release-day linux-x64 Native AOT publish of the README walkthrough (hosted
+       run 47293573564, SDK 10.0.404, ILCompiler 10.0.15); reproduced on win-x64 with a plain exe + library solution
+       and no go2cs. claude/coord-dot5-aot-lib-publish; train 26.
+       2026-12-04 (G's read): it reproduces on SDK 10.0.400 with ILCompiler 10.0.11 too, so the visible text names no
+       SDK release; and only -recurse=nuget writes the per-project .slnx (generatePerProjectSolutions), so a
+       local-reference output's in-folder publish builds the .csproj and never met it. First text, replaced: "A Native
+       AOT publish in a `-recurse` program's own folder no longer stops on its libraries. With .NET SDK 10.0.404, ...
+       where `go2cs -recurse` writes a solution, ..." -->
+
 ## Known issues
 
 - **Newly described: under Native AOT, code that often converts a function to a Go-defined func type is markedly
   slower.** Native AOT builds of code that frequently converts functions to Go-defined func types (for example, an AST
   visitor passed to a walk on every node) run markedly slower in this release than in earlier ones, because each such
   conversion goes through reflection; JIT builds are unaffected, and the next release fixes it
-  ([Known issues](../KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow)).
+  ([Known issues](../KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow),
+  tracked in [issue #43](https://github.com/ritchiecarroll/go2cs/issues/43)).
   <!-- 2026-12-04 (G): COORD's dispatch 20261204T074925Z item 1d, the line the owner accepted ("C is fine, fix it in
        .6"), word for word. -->
 - **Newly described: the standard library's async twins make a Native AOT executable larger.** The `go.*` packages

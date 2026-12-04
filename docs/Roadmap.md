@@ -198,7 +198,8 @@ Compiling is not the same as running correctly, which is what Phase 4 is for.
 **In short.** 1.26.11.2, built from Go 1.26.11, is the published release. The main line of development carries
 the work for the release after it, which has no number or date yet. Its first item is a conversion to a Go-defined
 func type that is as fast under Native AOT as under the JIT
-([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow)).
+([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow),
+[issue #43](https://github.com/ritchiecarroll/go2cs/issues/43)).
 <!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
      20261204T074925Z item 4): 1.26.11.2 is the published release. The fix the owner placed in the next release ("C is
      fine, fix it in .6", relayed in the dispatch) leads its list; no number or date is ruled for it. -->

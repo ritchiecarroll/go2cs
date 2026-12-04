@@ -27,9 +27,10 @@ stops with Go's `all goroutines are asleep - deadlock!` instead of hanging. Many
 something different from Go now compute what Go computes: copies of arrays, addresses of fields reached through
 pointers, constant arithmetic and the order Go evaluates a statement in. Generic code that Go programs commonly write
 converts, `go2cs -cgo` builds a package's own C code and converts with the rest of a module, and converted C# reads
-closer to the Go it came from. The full text, and every change merge by merge, is on the
-[companion page](news/release-1-26-11-2.md). Code compiled against an earlier release must be rebuilt: see
-*Upgrading from an earlier release*, near the end.
+closer to the Go it came from. As an experiment, goroutines can also run on a small pool of threads, as Go runs them,
+through [async twins](AsyncTwins.md); it is off unless a program is built and run for it. The full text, and every
+change merge by merge, is on the [companion page](news/release-1-26-11-2.md). Code compiled against an earlier
+release must be rebuilt: see *Upgrading from an earlier release*, near the end.
 
 **What changed.**
 
@@ -156,7 +157,9 @@ closer to the Go it came from. The full text, and every change merge by merge, i
 - **Fixes.** A `-recurse=nuget` conversion no longer reads an older local go2cs root. A conversion of a package with
   several files no longer crashes at random. A converted output's build files name its target platform, so it builds
   the right standard library on Linux and macOS. A go2cs built from source between releases says it is a development
-  build. Each published binary names its commit.
+  build. Each published binary names its commit. A Native AOT publish run in the folder of a
+  `go2cs -recurse=nuget` program no longer stops on its converted libraries
+  ([Tuning](Tuning.md#choosing-a-deployment)).
   <!-- Train 12, merges 354da6fa52 (-help) and cfdaddaa02 (-stack-append); train 1, merges dcfc9c99a1 (probe cache),
        69feb33d6b and d0659896d7 (roll-forward), 6379495c3b (local root); train 22, merges 1da6aaf25d (the converter's
        map race), d1ae0957bc and 8e0b1bab73; train 15, merge 68d912305a; batches 321 and 323, 01693f142c and
@@ -168,7 +171,8 @@ closer to the Go it came from. The full text, and every change merge by merge, i
   builds of code that frequently converts functions to Go-defined func types (for example, an AST visitor passed to a
   walk on every node) run markedly slower in this release than in earlier ones, because each such conversion goes
   through reflection; JIT builds are unaffected, and the next release fixes it
-  ([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow)).
+  ([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow),
+  tracked in [issue #43](https://github.com/ritchiecarroll/go2cs/issues/43)).
   <!-- COORD's dispatch 2026-12-04T07:49:25Z, item 1d, the line accepted by the owner ("C is fine, fix it in .6"). The
        conversion is golib builtin.NilSafeDelegateConversion (Delegate.CreateDelegate over the source's Method), which
        every conversion to a defined func type takes since the defined-func-type delegates (train 10, d62a18c559). -->
@@ -1384,7 +1388,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:1540-1544#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
+     634 validate per the merge subject); KnownIssues.md:1541-1545#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the
