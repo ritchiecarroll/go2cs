@@ -27,9 +27,10 @@ stops with Go's `all goroutines are asleep - deadlock!` instead of hanging. Many
 something different from Go now compute what Go computes: copies of arrays, addresses of fields reached through
 pointers, constant arithmetic and the order Go evaluates a statement in. Generic code that Go programs commonly write
 converts, `go2cs -cgo` builds a package's own C code and converts with the rest of a module, and converted C# reads
-closer to the Go it came from. The full text, and every change merge by merge, is on the
-[companion page](news/release-1-26-11-2.md). Code compiled against an earlier release must be rebuilt: see
-*Upgrading from an earlier release*, near the end.
+closer to the Go it came from. As an experiment, goroutines can also run on a small pool of threads, as Go runs them,
+through [async twins](AsyncTwins.md); it is off unless a program is built and run for it. The full text, and every
+change merge by merge, is on the [companion page](news/release-1-26-11-2.md). Code compiled against an earlier
+release must be rebuilt: see *Upgrading from an earlier release*, near the end.
 
 **What changed.**
 

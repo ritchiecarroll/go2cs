@@ -33,8 +33,9 @@ on Windows, on Linux (x64 and Arm64) and on macOS (Intel and Apple silicon); the
 like Go's: packages initialize in Go's order before `main`, a program whose goroutines are all blocked stops with Go's
 deadlock error instead of hanging, and many programs that compiled but computed something different from Go now match
 it. Generic code that Go programs commonly write converts, `go2cs -cgo` builds a package's own C code with the rest of
-a module, and converted C# reads closer to the Go it came from. Assemblies built against an earlier release must be
-rebuilt, and the build says so by name.
+a module, and converted C# reads closer to the Go it came from. As an experiment, goroutines can also run on a small
+pool of threads, as Go runs them, through [async twins](AsyncTwins.md); it is off unless a program is built and run
+for it. Assemblies built against an earlier release must be rebuilt, and the build says so by name.
 [Full announcement](NEWS.md#december-xx-2026--packages-initialize-in-gos-order-deadlocks-stop-as-in-go-and-code-that-reads-closer-to-go).
 
 **➡ All announcements can be found in the [go2cs News Archive](NEWS.md).**
