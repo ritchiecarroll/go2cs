@@ -19,6 +19,14 @@ cobra requires `nugetgo.github.com.spf13.pflag` 1.0.9.5 and `nugetgo.github.com.
 which S1 publishes. Block 3 checks that its nuspec names exactly those versions and that nuget.org lists both, so this
 sheet cannot push cobra against an edge built on an earlier release (the plan's exact-pin rule).
 
+**Where this sheet sits (owner ruling, 2026-12-03: two sessions).** The owner's FIRST session signs and publishes
+go.* 1.26.11.2 and the tool; it uses neither wave sheet. The wave cannot be packed before that: the pack refuses any
+go.* package that is not the published release. C2 packs and stages the wave once 1.26.11.2 lists on nuget.org's
+flat container, then posts "staged". The owner's SECOND session is this wave: sheet S1 (six packages, one PIN),
+then sheet S2 (cobra, a second PIN). S2 needs S1's block 5 to list pflag 1.0.9.5 and mousetrap 1.1.0.4, which can
+take up to 90 minutes. Either wait for that in the same sitting, or run S2 in a later one; the sheet is the same
+either way. The API key section below applies to the second session.
+
 **Do not start it until COORD says so.** COORD says so only after: COORD has ruled sections 1-3 green for the kit;
 and the conversion commit and its `nuget-1.10.2.4` tag are pushed to cobra-cs (runbook 4.5).
 

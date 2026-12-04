@@ -23,6 +23,14 @@ commits, the work folder, block 6's lists, and block 7, which reports exceptions
 None of the six depends on another. cobra (session S2) depends on pflag 1.0.9.5 and mousetrap 1.1.0.4, which S1
 publishes, so S2 starts only after this sheet's block 5 lists both.
 
+**Where this sheet sits (owner ruling, 2026-12-03: two sessions).** The owner's FIRST session signs and publishes
+go.* 1.26.11.2 and the tool; it uses neither wave sheet. The wave cannot be packed before that: the pack refuses any
+go.* package that is not the published release. C2 packs and stages the wave once 1.26.11.2 lists on nuget.org's
+flat container, then posts "staged". The owner's SECOND session is this wave: sheet S1 (six packages, one PIN),
+then sheet S2 (cobra, a second PIN). S2 needs S1's block 5 to list pflag 1.0.9.5 and mousetrap 1.1.0.4, which can
+take up to 90 minutes. Either wait for that in the same sitting, or run S2 in a later one; the sheet is the same
+either way. The API key section below applies to the second session.
+
 **Do not start it until COORD says so.** COORD says so only after: COORD has ruled sections 1-3 green for every
 kit (for mousetrap, its five rows are in its release candidate, linux-arm64's measured or UNMEASURED); and the six
 conversion commits and their `nuget-<PV>` tags are pushed (runbook 4.5), mousetrap-cs's included.
