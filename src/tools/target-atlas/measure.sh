@@ -13,7 +13,8 @@
 # (go.opentelemetry.io/otel's ./metric). That directory belongs to the repository, not to the module zip the
 # module cache holds, so the row cannot be measured from a module-cache copy; it is not a converter failure, and
 # cs_codes carries the reason (local-replace:<replaced module>).
-# cs_errors counts DISTINCT (file, line, code) errors; cs_codes lists the distinct codes with their counts.
+# cs_errors counts DISTINCT (file, line, code) errors, plus (project, code) for an error with no source location
+# (a source generator that threw, CS8785); cs_codes lists the distinct codes with their counts.
 #
 # Build output goes to ONE shared OutDir for the whole run, not a copy of the closure per project; each
 # module's own outputs are deleted from it before the next module, and its conversion once its row is written. The run stops itself, between modules, when free disk falls under the
@@ -86,8 +87,15 @@ print(" ".join(r["Old"]["Path"] for r in json.load(sys.stdin).get("Replace") or 
     if [ -n "$an" ] && [ -f "$bin/$an.dll" ] && ! grep -F "[$p" "$m/build.log" | grep -q ' error '; then ok=$((ok+1)); fi
   done
   local errs codes
-  errs=$(grep -oE '[^ ]+\.cs\([0-9]+,[0-9]+\): error CS[0-9]+' "$m/build.log" | sort -u | wc -l)
-  codes=$(grep -oE '[^ ]+\.cs\([0-9]+,[0-9]+\): error CS[0-9]+' "$m/build.log" | sort -u | grep -oE 'CS[0-9]+' | sort | uniq -c | sort -rn | awk '{printf "%s%s:%s", (NR>1?",":""), $2, $1}')
+  # an error at a source line is keyed by (file, line, code); one with no location -- a source generator that
+  # threw (CSC : error CS8785), whose missing output is what the located errors after it report -- by
+  # (project, code), so it is counted rather than hidden behind the error it causes
+  local keys
+  keys=$( { grep -oE '[^ ]+\.cs\([0-9]+,[0-9]+\): error CS[0-9]+' "$m/build.log"
+            grep -E '^ *CSC : error CS[0-9]+' "$m/build.log" | sed -E 's/^ *CSC : error (CS[0-9]+).*\[([^]]+)\].*/\2: error \1/'
+          } | sort -u)
+  errs=$(printf '%s' "$keys" | grep -c 'error CS')
+  codes=$(printf '%s\n' "$keys" | grep -oE 'CS[0-9]+$' | sort | uniq -c | sort -rn | awk '{printf "%s%s:%s", (NR>1?",":""), $2, $1}')
   local status=compiled; [ "$ok" -lt "$total" ] && status=errors
   printf '%s\t%s\t%s\t%s\t%s\t%s' "$status" "$crc" "$ok" "$total" "$errs" "${codes:--}"
 }
