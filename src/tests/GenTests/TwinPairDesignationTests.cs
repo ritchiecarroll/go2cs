@@ -167,6 +167,10 @@ public class TwinPairDesignationTests
         StringAssert.Contains(body, "nint r = f(tryGet(k, out var v));", "the call stays plain, as written: " + body);
         Assert.IsFalse(body.Contains("var ᴛtwin", StringComparison.Ordinal), "nothing is spilled: " + body);
         Assert.IsFalse(body.Contains("ꞏd", StringComparison.Ordinal), "nothing is renamed: " + body);
+
+        // The twins report counts it and names it, so a corpus census can say how many calls the guard kept plain.
+        StringAssert.Contains(twins, "// pair-guard-plain=1\r\n", "the report counts the call the guard kept plain");
+        StringAssert.Contains(twins, "|keepPlain|f\r\n", "the report names it");
     }
 
     [TestMethod]
@@ -176,6 +180,7 @@ public class TwinPairDesignationTests
 
         Assert.AreEqual(0, errors.Length, Errors(errors));
         Assert.IsFalse(twins.Contains("ꞏd", StringComparison.Ordinal), "no rename where none is needed: " + twins);
+        Assert.IsFalse(twins.Contains("pair-guard-plain", StringComparison.Ordinal), "no guard line in a report with nothing kept plain");
         StringAssert.Contains(twins, "if (", "the void path keeps its if/else form");
         StringAssert.Contains(Spill(twins, "plainValueꞏtwin"), ".Twin)(v + 1) : ᴛfv", "a plain argument is written as it was, in both arms");
     }

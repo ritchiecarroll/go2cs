@@ -56,6 +56,10 @@ public sealed partial class TwinGenerator
         public List<string> RefBlockedRows { get; } = [];
         private string LastRefBlockWhy = "";
 
+        // A value call through a func value the designation scope guard left plain (PairDesignationsMovable): the twins
+        // report's pair-guard-plain count and G rows, written only where there is one.
+        public List<string> PairGuardPlainRows { get; } = [];
+
         // Row 7, inline re-derivation: whether the last RefLikeBefore's only reason was a ref read after the call, the
         // call it stopped at, the reads to rewrite (each to its re-derivation source), and how many calls were served.
         private bool LastOnlyReadAfter;
@@ -322,7 +326,12 @@ public sealed partial class TwinGenerator
                 // The spill writes the arguments into both arms of one statement: a variable an argument declares is
                 // renamed in the twin arm's copy, or, where its name is used anywhere else in the block, the call stays
                 // plain (PairDesignationsMovable).
-                if (pairMovable && PairDesignationsMovable(node))
+                if (pairMovable && !PairDesignationsMovable(node))
+                {
+                    PairGuardPlainRows.Add(System.IO.Path.GetFileName(node.SyntaxTree.FilePath) + "|" + (node.GetLocation().GetLineSpan().StartLinePosition.Line + 1) + "|" +
+                                           (m_method?.Name ?? "?") + "|" + node.Expression.WithoutTrivia().ToFullString());
+                }
+                else if (pairMovable)
                 {
                     (string test, string twin, string plain, string? read) = BuildPairCall(node, shape, renameDesignations: true);
                     string temp = "ᴛtwin" + ++m_temps;
@@ -1556,7 +1565,7 @@ public sealed partial class TwinGenerator
             int awaits = m_awaits, pairAwaits = m_pairAwaits, weakAwaits = m_weakAwaits, totalAwaits = Awaits, temps = m_temps, tests = m_run.PairTests;
             List<string> hoisted = [.. HoistedPairs];
             List<int> sites = m_sites, calls = m_calls;
-            int refBlocked = RefBlocked, refBlockedRows = RefBlockedRows.Count;
+            int refBlocked = RefBlocked, refBlockedRows = RefBlockedRows.Count, guardPlainRows = PairGuardPlainRows.Count;
             m_scopes = [];
             m_awaits = 0;
             m_pairAwaits = 0;
@@ -1583,6 +1592,7 @@ public sealed partial class TwinGenerator
                 Awaits = totalAwaits;
                 RefBlocked = refBlocked;
                 RefBlockedRows.RemoveRange(refBlockedRows, RefBlockedRows.Count - refBlockedRows);
+                PairGuardPlainRows.RemoveRange(guardPlainRows, PairGuardPlainRows.Count - guardPlainRows);
                 m_temps = temps;
                 m_run.PairTests = tests;
                 HoistedPairs.Clear();
