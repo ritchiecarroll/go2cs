@@ -23,20 +23,19 @@ on Windows, on Linux (x64 and Arm64) and on macOS (Intel and Apple silicon); the
      reading; every row but the two Windows-only ones (internal/syscall/windows and its registry child) carries a linux-arm64
      reading and a darwin reading, each chip shown where Intel and Apple silicon differ. -->
 
-## 📰 NEWS — Go 1.26.11, cgo conversion, linux-arm64 packages, and TypeScript's compiler and SQLite in C#
+## 📰 NEWS — Packages initialize in Go's order, deadlocks stop as in Go, and code that reads closer to Go
 
-<!-- HELD for release day with the NEWS.md entry (the .2 and .3 precedent): "November XX" and the anchor's "november-xx"
-     both become the publish date as the last change before the release tag. This block quotes no roster figure
-     (check-roster-format 2e). Written by the 1.26.11.1 release-controls batch (claude/p4-release-controls-12611). -->
-**November 19, 2026, NuGet 1.26.11.1.** The fourth release on the Go 1.26 line, converted from Go 1.26.11, a patch
-release with security fixes. `go2cs -cgo` converts a package that calls C, the packages ship a linux-arm64 build,
-Microsoft's TypeScript compiler, written in Go, converts, compiles and type-checks
-([typescript-go-cs](https://github.com/ritchiecarroll/typescript-go-cs)), and a modernc.org/sqlite program that writes
-and reads a database file prints exactly what native Go prints, on Windows and on Linux
-([sqlite-cs](https://github.com/ritchiecarroll/sqlite-cs)). Each Go method
-now lives in a class of its type's own, so assemblies built against 1.26.10.3 must be rebuilt, and the build now says
-so by name instead of failing at run time.
-[Full announcement](NEWS.md#november-19-2026--go-12611-cgo-conversion-linux-arm64-packages-and-typescripts-compiler-and-sqlite-in-c).
+<!-- HELD for release day with the NEWS.md entry (the .2 and .4 precedent): "December XX" and the anchor's
+     "december-xx" both become the publish date as the last change before the release tag. This block quotes no roster
+     figure (check-roster-format 2e). Written by the .5 release docs seat (claude/g-dot5-release-docs), from the
+     block docs/DRAFT-news-next.md held, rewritten for the entry's new lead; it replaces the 1.26.11.1 block. -->
+**December XX, 2026, NuGet 1.26.11.2.** The fifth release on the Go 1.26 line makes converted programs behave more
+like Go's: packages initialize in Go's order before `main`, a program whose goroutines are all blocked stops with Go's
+deadlock error instead of hanging, and many programs that compiled but computed something different from Go now match
+it. Generic code that Go programs commonly write converts, `go2cs -cgo` builds a package's own C code with the rest of
+a module, and converted C# reads closer to the Go it came from. Assemblies built against an earlier release must be
+rebuilt, and the build says so by name.
+[Full announcement](NEWS.md#december-xx-2026--packages-initialize-in-gos-order-deadlocks-stop-as-in-go-and-code-that-reads-closer-to-go).
 
 **➡ All announcements can be found in the [go2cs News Archive](NEWS.md).**
 

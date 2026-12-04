@@ -205,11 +205,12 @@ dotnet build example.com.colordemo.slnx -c Debug
 dotnet run -c Debug
 ```
 
-> **NOTE — only a newer .NET installed?** _The converted program targets .NET 10. Built against go.lib 1.26.11.1 or
-> earlier, it stops at launch on a machine with no .NET 10 runtime (Visual Studio 2026 brings the .NET 11 SDK alone):
-> "You must install or update .NET to run this application". Install the .NET 10 runtime, or set
-> `DOTNET_ROLL_FORWARD=Major` before `dotnet run`. Later go.lib releases let the program run on the newer .NET when
-> .NET 10 is absent, and on .NET 10 when it is present._
+> **NOTE — only a newer .NET installed?** _The converted program targets .NET 10, and it runs on a newer .NET when
+> no .NET 10 runtime is installed (Visual Studio 2026 brings the .NET 11 SDK alone), and on .NET 10 when it is. Built
+> against go.lib 1.26.11.1 or earlier, it instead stops at launch on such a machine: "You must install or update .NET
+> to run this application". Install the .NET 10 runtime, or set `DOTNET_ROLL_FORWARD=Major` before `dotnet run`._
+<!-- 2026-12-04 (G), the .5 release day pass (COORD's checklist, P6's ConvertingAModule items): the current behavior
+     first, go.lib 1.26.11.2's roll-forward (train 1, merge 69feb33d6b), and the older release's note after it. -->
 <!-- 2026-11-25 (P1): measured on linux-x64 with an isolated .NET 11.0.100 SDK as the only .NET: a converted program
      built 0/0 and exited 150 at launch; with RollForward=Major it ran and printed what `go run` prints. The default
      is go.lib's buildTransitive/go.lib.rollforward.targets (c6a1b0761e, split out 2026-11-25), not yet published.
@@ -359,9 +360,9 @@ and the standard library builds that flavor, so on that machine no flag is neede
 `-p:GoTargetOS` and `-p:GoTargetArch`. A deploy root staged by an earlier `deploy-core.ps1` records no platform: on
 Linux and macOS add `-p:GoTargetOS=linux` (or `darwin`) to `dotnet build` and `dotnet run`, and on Linux Arm64 also
 `-p:GoTargetArch=arm64`, or redeploy. Without them a local standard library builds its Windows flavor, and that
-program stops at start-up with a warning that says so. Conversions by go2cs 1.26.11.1 or earlier also need the .NET 10
-runtime (or `DOTNET_ROLL_FORWARD=Major`) on a machine with only a newer .NET; a later conversion lets the program roll
-forward as the go.lib package does. The converted C# is the same either way — only the reference style in the
+program stops at start-up with a warning that says so. The program rolls forward to a newer .NET when .NET 10 is
+missing, as the go.lib package does; a conversion by go2cs 1.26.11.1 or earlier needs the .NET 10 runtime (or
+`DOTNET_ROLL_FORWARD=Major`) on a machine with only a newer .NET. The converted C# is the same either way — only the reference style in the
 generated projects differs.
 <!-- 2026-11-25 (P1, COORD 231547Z): before this, a local-refs hello program converted and built on linux-x64
      compiled the windows runtime flavor and died at start on kernel32.dll; on a linux-arm64 runner the layout check

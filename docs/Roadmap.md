@@ -169,7 +169,7 @@ library moves to, the platforms it runs on, the real-world Go code it converts b
 library, and the runtime and converter work still ahead. The completed phases are in
 [Roadmap history](RoadmapHistory.md). Dates are month or quarter targets.
 
-**Where things stand.** The published release is 1.26.11.1, built from Go 1.26.11
+**Where things stand.** The published release is 1.26.11.2, built from Go 1.26.11
 ([News](NEWS.md)). Every implementable package of the converted standard library validates
 against Go's own tests on Windows, on Linux (x64 and Arm64) and on macOS (Intel and Apple silicon).
 `go2cs -tests -recurse` validates third-party modules against their own tests the same way,
@@ -190,21 +190,23 @@ Compiling is not the same as running correctly, which is what Phase 4 is for.
      c2591d5b95, read from the Phase 4 progress header of docs/ValidatedTestPackages.md, which carries
      the current figures. -->
 
-## 1.26.11.1, and the release after it {#the-next-two-releases}
+## 1.26.11.2, and the release after it {#the-next-two-releases}
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: rewritten from "The next two releases" (see the provenance
      block at the top). The old section planned 1.26.11.1 and listed the release after it; the 2026-11-14 owner
      rulings it cited are in the 2026-11-15 block above. -->
 
-**In short.** 1.26.11.1, built from Go 1.26.11, is the published release. The main line of development carries
-the work for the next release, 1.26.11.2, which has no date yet: goroutine scheduling, more of cgo,
-and Native AOT and start-up work.
+**In short.** 1.26.11.2, built from Go 1.26.11, is the published release. The main line of development carries
+the work for the release after it, which has no number or date yet. Its first item is a conversion to a Go-defined
+func type that is as fast under Native AOT as under the JIT
+([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow)).
+<!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
+     20261204T074925Z item 4): 1.26.11.2 is the published release. The fix the owner placed in the next release ("C is
+     fine, fix it in .6", relayed in the dispatch) leads its list; no number or date is ruled for it. -->
 
-**1.26.11.1** shipped on November 19, 2026, with both of the programs that gated it converting and running as Go
-runs them: a `modernc.org/sqlite` program prints exactly what native Go prints, on Windows and on Linux, and the
-converted TypeScript compiler (written in Go) emits what the Go build emits. It also brought `go2cs -cgo` and
-linux-arm64 packages. [News](NEWS.md) has the full list.
+**1.26.11.2** made converted programs behave more like Go's: packages initialize in Go's order before `main`, a
+program whose goroutines are all blocked stops with Go's deadlock error, many programs that compiled but computed
+something different from Go now match it, and generic code that Go programs commonly write converts. It also brought:
 
-**On the main line now**, for 1.26.11.2:
 - goroutine scheduling, many goroutines over a few threads, as an experimental mode that is off unless you build
   and run for it ([Known issues](KnownIssues.md#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them));
   work on it continues ([Performance](#performance));
@@ -218,13 +220,21 @@ linux-arm64 packages. [News](NEWS.md) has the full list.
 - a smaller Native AOT publish of a large program, a Native AOT publish several times faster because identical
   method bodies are no longer folded by default, and a type assertion to `error` that answers under Native AOT as
   it does under the JIT ([Native AOT and trimming](#native-aot-and-trimming));
-- among other changes: `GOMAXPROCS` follows Go's rule, `sync.RWMutex` is Go's own code, and more generics under
-  a method-set constraint convert.
+- among other changes: `GOMAXPROCS` follows Go's rule, and `sync.RWMutex` is Go's own code.
+
+[News](NEWS.md) has the full list.
   <!-- trains 1 to 7, git log --first-parent nuget-1.26.11.1..97cca467a2: M:N g-mn-* (trains 3-7); cgo 8de0f7ece2,
        f74b4d7385, ef9be9bd32, 1f2a9afdfc, 5f2f2d0aa3; door C 52d3547def; A1 2506d6d48f; lever E 61b23a9888; the AOT
        error shell a9ee17b1eb; GOMAXPROCS ebbb1c850f and 0f96e28773; RWMutex bfdb234ea5; the shape witness 5cd4536a09.
        Breaking changes for hand-written C# (array literals, package main's methods, named slice and array methods)
-       are listed in docs/DRAFT-news-next.md for the release notes. -->
+       are listed in the release notes' Upgrading section (NEWS.md, the 1.26.11.2 entry, and
+       docs/news/release-1-26-11-2.md). 2026-12-04 (G): the list now describes 1.26.11.2 as shipped; trains 8-24 are
+       in the release notes' merge-by-merge section. -->
+
+**1.26.11.1** shipped on November 19, 2026, with both of the programs that gated it converting and running as Go
+runs them: a `modernc.org/sqlite` program prints exactly what native Go prints, on Windows and on Linux, and the
+converted TypeScript compiler (written in Go) emits what the Go build emits. It also brought `go2cs -cgo` and
+linux-arm64 packages.
 
 **Not on the main line yet:** converting the `net` resolver with cgo is planned for a release after 1.26.11.2
 ([cgo](#cgo)).
@@ -262,8 +272,8 @@ Go hop re-validates every package against that release's own tests.
 **In short.** The converted standard library is on Go 1.26.11, a release Go supports. The next move is
 Go 1.27, before the 1.26 series leaves support.
 
-The published packages are 1.26.11.1, from Go 1.26.11
-([1.26.11.1, and the release after it](#the-next-two-releases)). The main line of development carries the current
+The published packages are 1.26.11.2, from Go 1.26.11
+([1.26.11.2, and the release after it](#the-next-two-releases)). The main line of development carries the current
 Go line, and the next Go minor is prepared separately until its packages ship. Older Go lines are under
 [Older versions](#older-versions).
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: 1.26.10.3 -> 1.26.11.1 as the published packages (NEWS.md,
@@ -286,7 +296,7 @@ supported until November 2028.
 
 **The C# language version is pinned.** Every project, the converter's template included, fixes
 `LangVersion`, so a newer SDK does not compile converted code under a newer C#. The repository's own
-`global.json` takes any .NET SDK from 10.0.400 up, newer majors included. On the main line, a converted program
+`global.json` takes any .NET SDK from 10.0.400 up, newer majors included. Since 1.26.11.2, a converted program
 also runs on a newer .NET runtime when no .NET 10 runtime is installed; the `go.*` packages are validated on
 .NET 10.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: "A repository global.json pins the SDK" was stale since
@@ -341,7 +351,7 @@ AOT. Done so far:
   the SDK's compressed composite image (`win-x64`).
   <!-- About 0.47 s against about 3.5 s for a small converted program, win-x64, one development machine
        (DATA-hop126-perf.md §11.8, batch 214). -->
-- On the main line since 1.26.11.1: the runtime library's pointer types share their per-type tables, so a Native
+- Since 1.26.11.2: the runtime library's pointer types share their per-type tables, so a Native
   AOT publish of a large program is smaller and the compiler needs less memory for it (`win-x64`). A type
   assertion to `error` that the method set decides answers as it does under the JIT
   ([Known issues](KnownIssues.md#under-native-aot-a-type-assertion-to-error-that-the-method-set-decides-can-answer-false)).
@@ -431,9 +441,12 @@ Windows record. A few Linux operational items remain open.
 
 **macOS (Intel and Apple silicon):** packages ship for both chips, the behavioral suite passes on both,
 and the standard library validates on both: each chip is compared with Go built for that chip, and where
-the two chips' counts differ the roster row shows both. The standard library for macOS is one build, for
-`darwin/amd64`, that serves both chips; on Apple silicon it runs as a native arm64 process
+the two chips' counts differ the roster row shows both. Since 1.26.11.2 each chip has its own build of the
+standard library: `osx-arm64` carries `darwin/arm64` and `osx-x64` carries `darwin/amd64`. Through 1.26.11.1 both
+chips used the `darwin/amd64` build
 ([Known issues](KnownIssues.md#on-apple-silicon-runtimegoarch-reports-amd64)).
+<!-- 2026-12-04 (G), the .5 release day pass: D6 (train 19, merge 794356390d) and D7 (train 20, merge 00e05ac55a);
+     KnownIssues.md's entry moved under Issues in older versions with its id. -->
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: "packages ship for both chips" read as two builds; KnownIssues.md
      ("On Apple silicon, the standard library is the amd64 build") and NugetgoPublish.md ("Cgo": osx-arm64 waits for
      true darwin/arm64 go.* assets) say there is one. --> The two Windows-only packages are the only rows
@@ -521,7 +534,7 @@ The standard library is converted with `CGO_ENABLED=0`.
      43638338397 win-x64, 43638346986 osx-arm64 and osx-x64, each 50 of 50 arms as Go does or refused as the arm's table
      says). The owner's scope ruling 4 (2026-11-14): 1.26.11.1 = Phases 1-2 + 3.1 + H's pin-extent fix. -->
 
-**On the main line since 1.26.11.1:**
+**Since 1.26.11.2:**
 - With `-recurse -cgo`, a module's cgo packages convert with the module, and with `-recurse=nuget -cgo` they build
   against the `go.*` packages. A conversion is for the machine's own operating system and architecture, or for
   another `-platforms` target when `CC` names that target's C compiler.
@@ -642,7 +655,7 @@ runtime settings to choose. It is the before picture for the .NET 11 measurement
 
 - **Start-up cost of a converted process** (in progress). A converted process pays .NET's process start
   and loads its converted packages each time; a converted `crypto/tls` helper takes many times Go's time to
-  start and run one handshake (`linux-x64`), most of it loading packages. On the main line, a method-set question
+  start and run one handshake (`linux-x64`), most of it loading packages. Since 1.26.11.2, a method-set question
   at start-up reads only the classes that can answer it, under the JIT; the same gain under Native AOT, and further
   steps in how converted types find their methods, are planned. This cost also keeps the `crypto/tls`
   [host-limit entry](#declared-host-limits-and-their-retirement-path) open.
@@ -652,7 +665,7 @@ runtime settings to choose. It is the before picture for the .NET 11 measurement
        BigAst about -0.3 s, K2 wide about -35 ms (paired medians). A3 and the AOT keys are not on master. -->
 - **Goroutine scheduling** (in progress): by default each live goroutine runs on its own OS thread, so a
   program can hold only as many goroutines alive at once as the system allows threads, a limit macOS reaches first
-  ([Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)). The main line has an
+  ([Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go)). Since 1.26.11.2 go2cs has an
   experimental scheduler that runs many goroutines over a few threads, as Go does. It is off unless you build and
   run for it
   ([Async twins](AsyncTwins.md), [Known issues](KnownIssues.md#goroutines-on-a-shared-pool-of-threads-mn-are-experimental-and-off-unless-you-build-and-run-for-them)),
@@ -751,8 +764,8 @@ something else finishing first.
 
 | When | Planned |
 |:--|:--|
-| Now | On the main line, for 1.26.11.2: goroutine scheduling, cgo packages built with their module and against the `go.*` packages, more of cgo (Go memory handed to C without a copy, a package's own C, C globals, callbacks through a function pointer), the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.11.1, and the release after it](#the-next-two-releases)). |
-| Next | Publishing cgo packages, once a `go.lib` with the load-time platform check is published. The `net` resolver converted with cgo. The .NET 11 measurement stage. The generic-methods design for Go 1.27. The decision on how often later hops run. |
+| Now | On the main line, after 1.26.11.2: a conversion to a Go-defined func type as fast under Native AOT as under the JIT, goroutine scheduling, the trimming work for Native AOT, and the start-up cost of a converted process ([1.26.11.2, and the release after it](#the-next-two-releases)). |
+| Next | Publishing cgo packages, against `go.lib` 1.26.11.2, which checks the platform when a package loads. The `net` resolver converted with cgo. The .NET 11 measurement stage. The generic-methods design for Go 1.27. The decision on how often later hops run. |
 | Q1 2027 | Go 1.27 hop, by about February. The Phase 4D design kickoff. The allocation work, whose design is written. |
 | Unscheduled | An `//export` C calls by name, and a callback on a thread C made. The Phase 5 stubs that no exported call reaches, each closed when a real use needs it. Interface-conversion performance work. The remaining stack-string increments. Open converter items. |
 

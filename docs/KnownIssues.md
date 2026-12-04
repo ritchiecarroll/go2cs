@@ -3,9 +3,17 @@
 This page lists specific bugs, each with a workaround. For the limits that come with running Go on .NET, and
 the rough spots real code hits today, see [Limitations](Limitations.md).
 
-Each entry describes go2cs as it is on the master branch and in the 1.26.11.1 release. Where the two differ, the
-entry says which has the issue. Issues fixed on master that remain only in releases are at the end of the page,
-under [Issues in older versions](#issues-in-older-versions).
+Each entry describes go2cs 1.26.11.2, the current release. Where an earlier release differs, the entry says so.
+Issues fixed in 1.26.11.2 that remain only in earlier releases are at the end of the page, under
+[Issues in older versions](#issues-in-older-versions).
+<!-- 2026-12-04 (G), the .5 release docs seat (claude/g-dot5-release-docs on master b84fd81611, COORD dispatch
+     20261204T074925Z item 3): the page flips from "the master branch and 1.26.11.1" to 1.26.11.2, in the present
+     tense. Moved under Issues in older versions, each with an explicit id so inbound links resolve: the Apple-silicon
+     amd64 build (D6, merge 794356390d), the stale local root under -recurse=nuget (merge 6379495c3b) and the Native
+     AOT error assertion (merges a9ee17b1eb, 82110652f9). New: the Native AOT func-type conversion entry (the owner's
+     "C is fine, fix it in .6", relayed in the dispatch). Every "on the master branch" that described what 1.26.11.2
+     ships now names that release. The package-initialization entry loses a first limit's dangling fragment, left by
+     train 22's merge of claude/p5-m17-goroutine-init (absent at its tip 88d5e1c000, present from 9227361baa). -->
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2 (owner rule of 2026-11-22: lead with the current state in
      present tense; issues of older versions move to the bottom with their text and anchors). Every entry was read
      against master 97cca467a2 and the 1.26.11.1 tag (nuget-1.26.11.1, ec3e170e4b). Changes:
@@ -35,79 +43,12 @@ variable declared with a two-argument `//go:linkname`.
 [Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go) describes the cases and the
 workarounds.
 
-## On Apple silicon, the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
-<!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
-     to the corpus universe, and D7 (the pack flip: push-nuget's osx-arm64 map, pack-flavour-guard's osx-arm64 pair,
-     release-smoke and aot-smoke off the unbound list) is what makes the osx-arm64 package carry it. Until D7 this entry
-     describes the shipped packages unchanged; D7 rewrites it. -->
-
-The packages ship for five platforms: `win-x64`, `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. The converted standard library
-in the macOS packages is the `darwin/amd64` build, and the same packages serve Intel and Apple-silicon Macs. The
-repository also converts a `darwin/arm64` flavour of the standard library, but until the packages carry it, the
-`osx-arm64` package ships the `darwin/amd64` build. A `go2cs -tests` run made by hand on an Apple-silicon Mac with an
-arm64-native `go2cs` converts and builds that `darwin/arm64` flavour, which no published test result covers yet: the
-validated macOS results are read on the `darwin/amd64` build. A `go2cs` running under Rosetta defaults to
-`darwin/amd64`. On an Apple-silicon Mac a converted program runs as a native arm64
-.NET process:
-- `runtime.GOARCH` reads `arm64`, as Go's own program on the same Mac does. It is read from the process when the
-  program starts, and the `GOARCH` setting that `debug.ReadBuildInfo` returns and `go/build`'s default context
-  follow it;
-- everything Go decides by architecture at build time still follows `amd64`. Go's `_arm64.go` files are not in the
-  packages, `internal/goarch` reports `amd64`, and a constant Go computes from the architecture keeps its `amd64`
-  value.
-
-So the converted runtime reads `runtime.GOARCH` as `arm64` beside `goarch.GOARCH` as `amd64` on the same Mac. That
-asymmetry is deliberate: each runtime branch on `GOARCH` was checked and reads correctly on Apple silicon. The
-processor features that the standard library reads at run time come from the real processor, so `crypto/tls`, for
-one, prefers AES-GCM on Apple silicon as Go does there.
-
-**To avoid it**, rely on `runtime.GOARCH` for the machine's architecture, never on the presence of an
-architecture-specific path in the standard library.
-<!-- Source: BOARD 2026-11-05 (C1, master reds seat), "runtime.GOARCH reads amd64 on Apple silicon", with its two
-     2026-11-06 amendments. Measured on the GitHub-hosted osx-arm64 runner: master's darwin osx-arm64 behavioral red
-     (run 41964964302, BuildInfoSettings, stdout mismatch C# vs Go); osx-x64, linux and windows agree because their host
-     is amd64. Constants, read at master 72043c1a66 on 2026-11-08, the same in all three flavours:
-     src/core/runtime/linux-amd64/extern.cs:375 (`GOARCHᵇ = "amd64";`) and, until the run-time GOARCH seat of 2026-11-09,
-     windows' and darwin's extern.cs at the same line;
-     src/core/internal/goarch/amd64/zgoarch_amd64.cs (GOARCH "amd64", IsAmd64 1, IsArm64 0) is the only zgoarch file; and no
-     *_arm64.cs file exists anywhere under src/core. debug.ReadBuildInfo's GOARCH setting is composed from runtime.GOARCH
-     (src/core/runtime/debug/stubs_impl.cs:210 (`GoModInfoAttribute.Compose(…runtime_package.GOARCH.ToString()`)). The run-time feature read is batch 216
-     (C1, claude/c1-aes-arm64): internal/cpu's ARM64 flags are filled on an arm64 process, so crypto/tls's
-     hasGCMAsmARM64 holds. Open and owned after 1.26.10.3: the BOARD row's fix shapes (a run-time GOARCH for the shared
-     darwin flavour, with its census of compile-time GOARCH branches, or a per-architecture darwin build). -->
-<!-- Amended 2026-11-09 (G, the run-time GOARCH seat, claude/g-goarch-runtime): the first fix shape landed, for darwin
-     only. The heading was "On Apple silicon, `runtime.GOARCH` reports `amd64`"; its old id is kept explicitly, because
-     NEWS.md (1.26.10.3) links it. runtime.GOARCH and internal/buildcfg's defaultGOARCH are displaced for darwin
-     (src/go2cs/manualTypeOperations.go manualConversionConsts) and read the process architecture
-     (src/core/runtime/darwin-amd64/goarch_darwin_impl.cs, src/core/internal/buildcfg/darwin-amd64/zbootstrap_darwin_impl.cs).
-     The census of record: docs/phase4/DESIGN-comparator-arms.md §5, layer 2, plus census E (consts folded from
-     runtime.GOARCH: defaultGOARCH incoherent, 4 inert or equivalent). The linux and windows flavours still read amd64 on an
-     arm64 host (BOARD 2026-11-09), and no package ships for those. -->
-<!-- Amended 2026-11-09 (G, the same seat, by P2's CENSUS-goarch-linux-windows.md): the windows flavour does the same
-     (src/core/runtime/windows/goarch_windows_impl.cs, src/core/internal/buildcfg/windows/zbootstrap_windows_impl.cs),
-     so Windows on Arm reads arm64. That is unmeasured on an arm64 Windows host: the os-matrix has no windows-arm64
-     runner, and no package ships for it. linux keeps amd64: its syscall numbers and struct layouts are linux/amd64's,
-     so a linux/arm64 host needs a flavour of its own (owner ruling, 2026-11-09: in .4). -->
-<!-- Amended 2026-11-09 (G, the linux/arm64 flavour's corpus apply): the two constants' paths above are re-cited to
-     where the apply moved the files, content unchanged (runtime's linux/extern.cs to linux-amd64/, internal/goarch's
-     zgoarch_amd64.cs to amd64/). "The only zgoarch file" and "no *_arm64.cs file" describe the tree as read on
-     2026-11-08: the apply lays a linux/arm64 flavour out beside the three (src/core/runtime/linux-arm64/extern.cs,
-     src/core/internal/goarch/linux-arm64/zgoarch_arm64.cs). It compiles there and does not run yet, and no package
-     ships for it. The darwin and windows flavours are as this entry describes them. -->
-<!-- Amended 2026-11-27 (P5): the pack flip the 2026-11-26 note under the heading calls D7 is D6 of
-     DESIGN-darwin-arm64-flavour.md (section 9), seated on
-     claude/p5-darwin-arm64-d6. The entry still describes the published packages, which carry the darwin/amd64 build on
-     osx-arm64 until the release that ships D6; it is rewritten on that release day, beside the entry in
-     docs/DRAFT-news-next.md ("On Apple silicon the packages carry the arm64 standard library"). The packed stages stay
-     off the flavour probe: they consume packed bytes and build nothing from src/core. -->
-
-
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
 A converted `modernc.org/sqlite` program on Windows panics the first time it opens a database in WAL mode when
-libc was converted without a seed for its `largeInteger` type. On the master branch, a `-recurse` conversion of the
-sqlite module seeds libc by itself. With go2cs 1.26.11.1, and for a libc converted on its own, the conversion needs
+libc was converted without a seed for its `largeInteger` type. A `-recurse` conversion of the
+sqlite module seeds libc by itself. With go2cs 1.26.11.1 or earlier, and for a libc converted on its own, the conversion needs
 `-inline-arrays=modernc.org/libc#largeInteger`. The panic names both delegate types:
 
 ```text
@@ -123,9 +64,9 @@ golib's `array<T>`, and the two are different C# types. A function word that lib
 then called through sqlite's type, and the call fails. The seed makes libc lay the type out as sqlite does, so both
 packages share one lift. A database that is never opened in WAL mode does not reach the call.
 
-**To avoid it**, convert the sqlite module and libc together (`-recurse`). On the master branch that is enough:
+**To avoid it**, convert the sqlite module and libc together (`-recurse`). That is enough:
 the run seeds libc's `largeInteger` because sqlite admits the same struct, and emits what the flag emits. With go2cs
-1.26.11.1, also pass `-inline-arrays=modernc.org/libc#largeInteger`; the same value is harmless on other targets,
+1.26.11.1 or earlier, also pass `-inline-arrays=modernc.org/libc#largeInteger`; the same value is harmless on other targets,
 where libc declares no `largeInteger`. A libc converted on its own (as a separate package) is seeded by neither
 route, so it needs the flag on every release, or sqlite on Windows hits the panic again when built against it.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the -recurse importer seed landed in train 2
@@ -187,7 +128,7 @@ architecture (`linux-x64` run on `linux-arm64`).
 
 ## On arm64, a few standard-library members throw when called {#on-linux-arm64-15-standard-library-members-throw-when-called}
 
-The arm64 builds of the standard library, linux-arm64 and, on the master branch, osx-arm64, have a few members that Go
+The arm64 builds of the standard library, linux-arm64 and osx-arm64, have a few members that Go
 implements in arm64 assembly and that have no managed body yet, so each throws when called: `getisar0` and `getpfr0`
 in `internal/cpu`; `getisar0`, `getisar1`, `getpfr0` and `getzfr0` in `vendor/golang.org/x/sys/cpu`; `load_g`,
 `save_g`, `spillArgs`, `unspillArgs`, `asmcgocall_no_g`, `emptyfunc`, `panicBounds` and `panicExtend` in `runtime`;
@@ -236,7 +177,7 @@ and the program ends; nothing can catch it. A Go goroutine is not a thread, so t
 the limit, but neither has been measured: `DOTNET_EnableWriteXorExecute=0` in the environment, which should cut the
 mappings each thread uses, and a larger `vm.max_map_count` on the machine.
 
-**Under [async twins](AsyncTwins.md)** (experimental, on the master branch only: build with twins and run with `GO2CS_MN=1`), a goroutine parked in a twin holds no
+**Under [async twins](AsyncTwins.md)** (experimental: build with twins and run with `GO2CS_MN=1`), a goroutine parked in a twin holds no
 thread, so the limit counts only the goroutines blocked in calls the twins do not cover: a `sync.Cond` wait, a
 Lock reached through a `sync.Locker` interface, a cgo or system call. About 16,000 of those blocked
 at once end the program the same way (`PAL_SEHException`, then an abort); the same bound avoids it.
@@ -254,7 +195,7 @@ at once end the program the same way (`PAL_SEHException`, then an abort); the sa
 By default each goroutine is an operating-system thread, which is what the two sections above describe. go2cs also has
 an experimental M:N scheduler, in which goroutines take turns on a small pool of threads as Go's do
 ([Async twins](AsyncTwins.md) explains it and how to opt in). The scheduler is
-on the master branch only; go2cs 1.26.11.1 does not have it. It is inert unless both halves are switched on:
+new in go2cs 1.26.11.2; go2cs 1.26.11.1 does not have it. It is inert unless both halves are switched on:
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: `git grep GO2CS_MN nuget-1.26.11.1 -- src/core/golib` finds
      nothing, and src/Directory.Build.targets has no GoTwinsFor at the tag; the M:N work landed in trains 1 to 7. -->
 
@@ -265,9 +206,9 @@ on the master branch only; go2cs 1.26.11.1 does not have it. It is inert unless 
   environment: on the `dotnet build` command line each `;` must be written `%3B`, or MSBuild ends the property there.
   `GoTwins=true` in one project's own file builds that project with twins, but a new conversion writes the file
   again and drops it. These properties are read by go.lib's build files, so they work for any converted program,
-  against a repository clone, a `deploy-core` root or the `go.*` packages. The published 1.26.11.1 packages carry no
-  twins (their go.gen has no twin generator), so a project that references them builds without twins whatever it
-  sets.
+  against a repository clone, a `deploy-core` root or the `go.*` packages. The `go.*` packages carry
+  their twins from 1.26.11.2; the 1.26.11.1 packages carry none (their go.gen has no twin generator), so a project
+  that references them builds without twins whatever it sets.
   <!-- 2026-11-25 (R, COORD 20261125T191726Z): the switch moved from src/Directory.Build.targets to
        core/golib/buildTransitive/go.lib.twins.targets, imported by go.lib.targets and the -recurse output root. -->
 - **The run**: the environment sets `GO2CS_MN=1`. How many goroutines run at once follows `GOMAXPROCS`, as in Go: the
@@ -414,50 +355,6 @@ converted tree in a directory that is not reached through a link.
      goroutine-limit entries, and "one directory short" made general, per P6's docs read 20261130T091656Z.
      BOARD 2026-11-30, i9. -->
 
-## A `-recurse=nuget` conversion reads an older local go2cs root and emits names the packages do not have
-
-**Symptom.** A program converted with `go2cs -recurse=nuget` does not build against the published `go.*` packages,
-with `CS0426` on a standard-library name that carries a `Δ` prefix the packages no longer have, for example
-`reflect_package.ΔKind`. The conversion itself reports no warning and exits 0. The names affected are the
-standard-library names that earlier go2cs releases prefixed with `Δ` and the published packages no longer do, about
-170 across about 70 packages, among them `time.Second`, `time.Month`, `reflect.Type`, `reflect.Value` and
-`os.Signal`, so most programs converted on such a machine meet it.
-
-**Fixed on the master branch**: under `-recurse=nuget` the converter reads standard-library names only from the
-metadata built into it, and says once when it finds a local go2cs standard library that it does not read. go2cs
-1.26.11.1 still has the issue; with that release, use the workaround below.
-<!-- 2026-11-23 .5 docs pass (P1), UX-8, at master 97cca467a2: was "Fixed in the next go2cs release". The fix is on
-     master since 2026-11-20, train 1 (claude/i9-nuget-metadata-precedence, merge 6379495c3b); publishedStdLibRecord
-     is in src/go2cs at 97cca467a2. -->
-
-
-**Cause.** Under `-recurse=nuget` the converter still looks for a local go2cs root: `-go2cspath` when it is given,
-else the `GO2CSPATH` environment variable, else `~/go2cs` (`%USERPROFILE%\go2cs` on Windows). When that folder holds
-a go2cs standard library, the converter reads each imported package's names from it, ahead of the metadata built
-into the converter, which is the metadata that matches the published packages. A root from an older go2cs release,
-such as one left by an earlier `deploy-core` or a go2cs clone, supplies that release's names. On a machine with no
-such folder and `GO2CSPATH` unset, the emission is correct.
-
-**Workaround** with go2cs 1.26.11.1 and earlier. Make the run unable to find an old root: unset `GO2CSPATH` and pass `-go2cspath` an empty folder, or
-move the old `~/go2cs` aside for the run. Then convert again. Measured on `windows-amd64` and `linux-x64`.
-
-<!-- Found 2026-11-20 by the sqlite-cs staging at the 1.26.11.1 release converter (5dd5cafd5b): i9 (COORD inbox
-     20261120T073737Z-i9, windows-amd64) traced CS0426 reflect_package.ΔKind to a stale ~/go2cs deploy whose
-     core/reflect/package_info.cs carries the pre-OQ2 GoTypeAlias("Kind", "ΔKind") record, read by
-     importOperations.go loadImportedTypeAliases before the embedded stdlib-metadata.txt (which has no Δ); a GO2CSPATH
-     pointed at an empty folder gave reflect.Kind. P5 (20261120T073911Z-P5, linux-x64) reproduced it in three arms on
-     the sqlite-cs demo: no root and the release tree as root both clean, a pre-OQ2 clone as -go2cspath gives the
-     ΔKind alias. resolveGo2CSPath skips the root warning for nugetRefs, so the run is silent. The .5 fix (i9: a
-     PublishedStdLib dependency reads the embedded record first) retires this entry. First .5 docs item, COORD
-     2026-11-20 07:40Z.
-     The fix, claude/i9-nuget-metadata-precedence (954b184a3d, then this note): publishedStdLibRecord is read before any
-     on-disk package_info.cs for a PublishedStdLib dependency, and resolveGo2CSPath gives a one-time notice when
-     -recurse=nuget finds a core\ tree under its root (keyed on core\, since i9's stale root had no core\golib).
-     The scope above is the census in docs/phase4/data/nuget-metadata-precedence/census-oq2.txt: the embedded record at
-     780cb9b34f (the last before OQ2) against 47ce71a520 lists 208 Delta-renames dropped by OQ2 in 91 sections, 169
-     distinct names in 72 packages once the per-platform sections are folded, and 0 left at 47ce71a520. COORD
-     2026-11-20 11:36Z: the census goes here, and the entry reads "fixed in the next release" at landing. -->
-
 ## Ubuntu's packaged .NET 10 can end a converted program early
 
 On Ubuntu's own build of .NET 10 (the `dotnet` installed with `apt`, runtime identifier `ubuntu.*-x64`), a
@@ -500,42 +397,6 @@ what each trades.
      in-program workload, n=20 each: 238 ms vs 249 ms median, +11 ms (+4.7%), inside the spread (one benchmark, one
      machine). The same post measured the opt-in at 0/96 BAD against 64/96 BAD for the default on the OSR repro
      (claude/c2-osr-repro); the owner ruled it opt-in, not default, on 2026-09-30. -->
-
-## Under Native AOT, a type assertion to `error` that the method set decides can answer false
-
-**Symptom.** In a Native AOT executable (`PublishAot`), a Go type assertion to `error` answers `ok == false` for a value
-whose method set has `Error() string` when no compile-time adapter for that pair exists. Measured with
-`var p any = new(runtime.PanicNilError); _, ok := p.(error)`: Go and the JIT answer `true`, Native AOT answers `false`.
-No exception is raised, so the program goes on with the wrong answer. A failing assertion still answers correctly.
-
-**Fixed on the master branch**: `error` declares a second run-time shell that holds the value without a generic
-type closed over it, so Native AOT has code for it and the assertion answers as Go's does. The go.* 1.26.11.1
-packages still have the issue; with them, use the workaround below.
-<!-- 2026-11-23 .5 docs pass (P1), UX-8, at master 97cca467a2: was "Fixed in the next go2cs release". The fix is on
-     master since 2026-11-21, train 3 (claude/p2-aot-structural-hit, merges a9ee17b1eb, 82110652f9, 42d78181d4);
-     golib's error.cs stamps errorObjectShell at 97cca467a2 and not at nuget-1.26.11.1. -->
-
-
-**Cause.** The runtime library finds the method (its method-set check answers `true`), then builds the interface value
-from `error`'s run-time shell, `error<T>`, closed over the value's type with `MakeGenericType`. Native AOT has no code
-for that instantiation, and `error` declared no second shell that needs none, so the assertion read as a miss.
-Inferred from the code, not measured: interfaces the converter generates declare that second shell, so this reaches
-`error` and not them.
-
-**Workaround** with the go.* 1.26.11.1 packages. Publish without Native AOT: the converted project's default
-`dotnet publish` (ReadyToRun) and a framework-dependent build run the same code under the JIT, which answers as Go
-does.
-
-<!-- Found 2026-11-21 by P2 while adding a judged true line to the os-matrix aot-smoke consumer
-     (src/tests/PackageTests/PackageSymbols) for the train 1 ReceiverKeyOf crash fix. linux-x64, ILC 10.0.14: the
-     consumer read "false" for the PanicNilError assertion at the fix, at master before train 1 (1fa80494ee) and
-     "true" under the JIT. A diagnostic image read builtin.Implements<error> true, p.(runtime.Error) true (a compile-time
-     adapter) and p.(error) false. error.cs, AdapterBinder.cs and builtin.cs are unchanged between nuget-1.26.11.1 and
-     1fa80494ee, so the go.* 1.26.11.1 packages carry it (inferred). Its fix is seat claude/p2-aot-structural-hit.
-     The fix, claude/p2-aot-structural-hit (05728981b3): golib's errorObjectShell, stamped as error's object shell, holds
-     the value as object and forwards Error through the binder's GoShellBinding. The consumer, judged on both lines,
-     read "false; false" at the red arm 61ce8a52fc and "false; true" at the fix under Native AOT (linux-x64, ILC
-     10.0.14), the image 32 bytes larger; GolibTests ErrorObjectShellTests, 4 tests, fail with the shell unstamped. -->
 
 ## A Native AOT publish of a program that references the packages is slow and large
 
@@ -587,10 +448,10 @@ full, not only the parts the program uses. With the published 1.26.11.1 packages
 machine, the README walkthrough's program, which uses github.com/fatih/color, took about 18 minutes to publish; the
 executable is about 150 MB and runs in a fraction of a second. A converted project pays the same
 cost, because it uses the same setting. Those packages leave the .NET SDK's identical-method folding on, and that
-pass takes most of the compiler's time; packages newer than 1.26.11.1 turn it off for a Native AOT publish unless
+pass takes most of the compiler's time; the 1.26.11.2 packages turn it off for a Native AOT publish unless
 the project sets `IlcFoldIdenticalMethodBodies`, which makes the publish several times faster and the executable
 larger ([Native AOT method body folding](Tuning.md#native-aot-method-body-folding)). They also write native debug
-symbols, a symbol file of hundreds of megabytes beside the executable; packages newer than 1.26.11.1 leave those out
+symbols, a symbol file of hundreds of megabytes beside the executable; the 1.26.11.2 packages leave those out
 unless the project asks for them, which makes the publish a little faster
 ([Native AOT debug symbols](Tuning.md#native-aot-debug-symbols)).
 <!-- 2026-11-29 (i9 seat claude/i9-aot-nopdb-default): the no-native-debug-symbols default; no publish with it has been
@@ -695,8 +556,8 @@ in to M:N never calls them, but a Native AOT publish compiles them all the same.
 ([the section above](#a-native-aot-publish-of-a-program-that-references-the-packages-is-slow-and-large)), twins
 included. The executable is about 6% larger than the same publish without the twins, which is several MB for a small
 program. A program that imports more packages, such as one that uses TLS, grows by more, in size and in share
-(measured on `win-x64`, on the performance suite's programs). This is on the master branch only; the 1.26.11.1
-packages carry no twins.
+(measured on `win-x64`, on the performance suite's programs). The 1.26.11.1
+packages carry no twins, so this begins with 1.26.11.2.
 
 - **A full trim does not avoid it.** With `TrimMode` set to `full` the twins are kept as well, and the executable is
   larger by about the same share.
@@ -715,6 +576,28 @@ No setting leaves the twins out of a publish that references the `go.*` packages
 after 1.26.11.2: the twins move out of the class the packages' extension host reads by reflection, and the `go.*`
 assemblies become trimmable, so that a publish leaves out the standard-library code a program never calls.
 The plan to close this gap is on the [Roadmap](Roadmap.md#closing-the-native-aot-size-gap).
+
+## Under Native AOT, converting a function to a Go-defined func type is slow {#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow}
+
+**Symptom.** A Native AOT executable whose code often converts a function to a func type that Go code declared with
+`type` runs markedly slower with the `go.*` 1.26.11.2 packages than with earlier ones. A typical case is an AST
+visitor passed to a walk on every node: `go/ast`'s `Inspect`, for one, converts the function it is given to its own
+func type each time it is called. A program run under the JIT is not affected.
+
+**Cause.** Since 1.26.11.2 a func type declared with `type` is a C# delegate of its own
+([Every defined func type declares its own delegate](ConversionStrategies-Reference/struct-types.md#every-defined-func-type-declares-its-own-delegate)).
+A conversion to it builds the new delegate from the function's target and method through reflection, which the JIT
+makes cheap and Native AOT does not.
+
+**Workaround.** Publish such a program without Native AOT: the converted project's default `dotnet publish`
+(ReadyToRun) runs the same code under the JIT. Where the Go code allows, convert the function once, outside the loop,
+and reuse the converted value. The next release fixes it.
+<!-- 2026-12-04 (G), the .5 release docs seat: COORD's dispatch 20261204T074925Z item 1d gives the line the owner
+     accepted ("C is fine, fix it in .6"); this entry states it with no figure, as the dispatch asks. The conversion is
+     golib's builtin.NilSafeDelegateConversion (src/core/golib/builtin.DelegateConversions.cs: Delegate.CreateDelegate
+     over the source's Target and Method), which every conversion to a defined func type takes since the
+     defined-func-type delegates (train 10, merge d62a18c559); go/ast's Inspect at b84fd81611:
+     src/core/go/ast/walk.cs `Walk(new inspectorᴠVisitor(builtin.NilSafeDelegateConversion<inspector, Func<Node, bool>>(f)), node);`. -->
 
 ## A single-file publish with composite ReadyToRun runs out of memory
 
@@ -820,9 +703,9 @@ the temporary directory, created with mode 0700. Because that directory is share
 directory owned by you that no other user can open; otherwise the run stops before its first probe and asks for
 `-probe-cache`. A run that does not probe, such as `-test-action build`, never needs the directory.
 
-The separate cache is on the master branch. go2cs 1.26.11.1 runs the same builds in your own `GOCACHE`, so they take
+The separate cache is new in go2cs 1.26.11.2. go2cs 1.26.11.1 runs the same builds in your own `GOCACHE`, so they take
 the same space there, and it has neither `-probe-cache` nor `GO2CS_PROBE_CACHE`.
-`-stack-append` is new on the master branch: go2cs 1.26.11.1 runs these builds for every conversion.
+`-stack-append` is new in 1.26.11.2: go2cs 1.26.11.1 runs these builds for every conversion.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the probe cache landed in train 1 (claude/p4-probe-cache,
      merge dcfc9c99a1). At nuget-1.26.11.1, src/go2cs has no probe-cache flag or GO2CS_PROBE_CACHE, and the escape
      probe's go build runs with the caller's environment, so its entries go to the default GOCACHE. -->
@@ -850,7 +733,7 @@ allocations.
 Go's capacities. A single standard-library package converted without `-stdlib` takes the same default; convert it with
 `-stdlib <package>` or `-stack-append=on` to get the standard library's emission.
 
-The default is new on the master branch. go2cs 1.26.11.1 emits the buffer for every conversion.
+The default is new in go2cs 1.26.11.2. go2cs 1.26.11.1 emits the buffer for every conversion.
 <!-- 2026-11-24 (P5, train 12), P3 review of 57f318f4b0 finding 3 and NIT 4, COORD 19:52Z: the owner's ruling
      (COORD 17:50Z) made the hint off by default for plain and -recurse conversions, and only the reference page said
      what that changes. Measured on P5's scout (COORD 2026-11-24 17:43Z, P5): of 42 behavioral projects with a buffer,
@@ -886,7 +769,7 @@ in one statement, such as a method chain written over several lines (`b.On(1).` 
 both report the line of the first call. This holds under every JIT setting, because the positions a frame can report
 are fixed when the assembly is compiled.
 
-On the master branch, converted Go tests are not affected. The test assembly go2cs writes for a package's tests is
+Converted Go tests are not affected. The test assembly go2cs writes for a package's tests is
 compiled without optimization, so `t.Logf`, testify's failure locations and every other line read from test code match
 Go, while the package under test stays optimized. To build a test assembly optimized, for a benchmark run, set the
 MSBuild property `GoTestOptimize` to `true` (`-p:GoTestOptimize=true`). go2cs 1.26.11.1 compiles test assemblies
@@ -930,7 +813,7 @@ a name are numbered as Go numbers them, kept loops included, so only the kept bo
 **Workaround.** None that keeps the program's behavior: moving the body into a function of its own changes when its
 `defer` runs. Code that reads frame names sees the enclosing function's name for such a body.
 
-On the master branch, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
+In go2cs 1.26.11.2, only the kept loops differ. In go2cs 1.26.11.1 every range-over-func loop takes the `foreach`
 form, so every loop body reports the enclosing function.
 
 ## In a few statement forms, a variable read beside a call can see its value from before the call {#operand-order-limits}
@@ -1149,15 +1032,10 @@ should.
      changing its wanted line. -->
 
 ## Package initialization outside the standard library: the limits {#package-initialization-outside-the-standard-library}
-On the master branch a package outside the standard library initializes as Go does: package `main`'s entry point
+A package outside the standard library initializes as Go does: package `main`'s entry point
 initializes every package of the program in Go's order before `main`
 ([Package-Level Variable Initialization Order](ConversionStrategies-Reference/variable-initialization-order.md)).
-1.26.11.1 initializes such a package when .NET first touches it. These limits remain on master.
-**A package variable whose initializer waits for a goroutine that reads the package hangs.**
-*Symptom.* `var ready = start()`, where `start` starts a goroutine that reads another variable of the package and
-waits for its answer, never returns. *Cause.* The initializer still runs as a C# static field initializer, inside the
-class's type initializer, and a second thread that reads a static field of the class waits until the type
-
+go2cs 1.26.11.1 initializes such a package when .NET first touches it. These limits remain.
 **A package variable whose initializer starts a goroutine indirectly, and waits for it, hangs.**
 *Symptom.* `var ready = start()`, where `start` reaches a goroutine only in one of the ways listed under Cause, and
 that goroutine reads another variable of the package while `start` waits for its answer, never returns.
@@ -1188,7 +1066,7 @@ own module initializer, and a module initializer holds a lock that the goroutine
 depend on the order of two packages that do not import each other; import the one that must come first. Start such
 a goroutine on first use rather than from `init`.
 **A dependency converted by an older go2cs initializes earlier than Go.**
-*Symptom.* A package converted by go2cs 1.26.11.1 or earlier, referenced by a program converted on master, runs its
+*Symptom.* A package converted by go2cs 1.26.11.1 or earlier, referenced by a program converted by 1.26.11.2, runs its
 `init` functions when the program's module initializers force it, before the program's other packages and so
 before Go would. *Cause.* Such a package has no `ᴛᴛinit` for the program to call, so the program falls back to
 forcing its module, as before. *Workaround.* Convert the dependency again with the same go2cs as the program.
@@ -1245,7 +1123,7 @@ a value that meets another package's unexported method only through an embedded 
 true. `net.Buffers.WriteTo`'s `w.(buffersWriter)` is one: for a type that embeds `*net.TCPConn`, Go uses the
 connection's vectored write and the converted program takes the plain write loop. The bytes written are the same.
 
-The refusal is new on the master branch. go2cs 1.26.11.1 converts the conversion and calls the wrong method, or fails
+The refusal is new in go2cs 1.26.11.2. go2cs 1.26.11.1 converts the conversion and calls the wrong method, or fails
 to build with CS1929.
 <!-- 2026-11-27 (P4, fold of COORD 060053Z on P3's read 055910Z): the predicate narrowed to a rival or a returned value,
      so the sealed-marker idiom converts as it did before the refusal (behavioral row ForeignEmbedSealedMarker, compared
@@ -1347,7 +1225,7 @@ but the conversion still warns at that site, and a map miss has no field to set.
 A copy of such a struct value (`m["k"] = x`, `y := m["k"]`), with an unnamed or a named array type argument, does
 not build: `CS1061`, `ΔClone` is not defined on `Cell<array<nint>>`. A pointer or a slice type argument builds.
 
-The panic and the warning are new on the master branch. go2cs 1.26.11.1 builds the length-0 array silently, so a zero
+The panic and the warning are new in go2cs 1.26.11.2. go2cs 1.26.11.1 builds the length-0 array silently, so a zero
 that is never shown, as in the stack and the cache above, ran there and panics now.
 <!-- 2026-12-01, P6, COORD 132432Z on P3 123531Z item 1: a refusal where the zero is READ was built and measured
      (golib array<E>.Unsized; every member of array<E> covered by GolibTests, red control named the dropped guard) and
@@ -1376,7 +1254,7 @@ record that says `Mode` implements it, and the implementation go2cs-gen generate
 without that parameter, so neither compiles. A constraint with a method and no type term, or a type term and no
 method, converts and runs as in Go.
 
-**Fixed on the master branch**: the record names the interface with its type argument, in the named and the inline
+**Fixed in go2cs 1.26.11.2**: the record names the interface with its type argument, in the named and the inline
 spelling, and a constraint generic itself (a method naming the type parameter) is named without a second type
 argument, recorded per type argument and checked with its term's operators; a string, string-or-bytes, slice or map term keeps the surface it has
 without methods beside the method interface; and go2cs-gen writes no pointer proxy for such a constraint, so both examples above convert, compile and
@@ -1387,7 +1265,7 @@ workaround below.
 `func show[T ~string](t T, str func(T) string)`, called as `show(m, Mode.String)`. Or constrain on the method alone
 (`fmt.Stringer`) where the body does not need the type term.
 
-**Still open on the master branch**, for a constraint with a type term (with or without a method):
+**Still open**, for a constraint with a type term (with or without a method):
 
 - An alias of the constraint (`type S2 = Stringer`, `type N2 = Number`) used as a constraint (`[T S2]`) converts to
   `where T : S2` over `global using S2 = …Stringer;`, which names the generic interface without its type argument,
@@ -1506,7 +1384,7 @@ non-zero divisor gives the same value in both.
 **Cause.** go2cs divides `complex128` values with a port of Go's runtime division
 ([A complex128 division calls golib's `quo`](ConversionStrategies-Reference/native-and-narrow-integers.md#a-complex128-division-calls-golibs-quo-gos-runtime-division)).
 For `x /= b` on a type parameter it writes `x = quo(x, b)` where `x` can be read twice without repeating a call, a
-map element included. Any other target keeps C#'s `/=`, which takes .NET's operator. This is on master; in
+map element included. Any other target keeps C#'s `/=`, which takes .NET's operator. This is new in 1.26.11.2; in
 1.26.11.1 every `complex128` division takes .NET's operator.
 **Workaround.** Read the index once: `k := next()` and then `xs[k] /= b`.
 <!-- 2026-12-01, i9 (claude/i9-constant-fidelity, P3's early read 20261201T003704Z NIT 2): complexDivision.go's
@@ -1572,8 +1450,8 @@ The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or th
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
 are called through a shape witness (see
 [the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
-That is the master branch; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
-On master, four uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted:
+That is go2cs 1.26.11.2; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
+Four uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted:
 - a method value taken through `PT`: `f := p.Set`;
 - a `PT` converted to a non-empty interface: `var s fmt.Stringer = p`;
 - a type argument whose pointer is not to a non-generic named type of the package being converted: `F[Pair[int]]`,
@@ -1643,7 +1521,7 @@ Linux and macOS read the system's zone files, as Go does, and are not affected.
 
 ## Issues in older versions {#issues-in-older-versions}
 
-These issues are fixed on the master branch and affect only the releases each entry names.
+These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the three entries below moved here unchanged, in their old
      order, by the owner rule of 2026-11-22. Each fix is in nuget-1.26.11.1: the no-solution local-reference output
      (1.26.10.3), golib's AOT-safe system-call marshalling (1.26.10.2, seat #18) and golib's generic-cycle fix (e2move,
@@ -1652,6 +1530,147 @@ These issues are fixed on the master branch and affect only the releases each en
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
+<!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
+     to the corpus universe, and D7 (the pack flip: push-nuget's osx-arm64 map, pack-flavour-guard's osx-arm64 pair,
+     release-smoke and aot-smoke off the unbound list) is what makes the osx-arm64 package carry it. Until D7 this entry
+     describes the shipped packages unchanged; D7 rewrites it. -->
+
+The `go.*` packages through 1.26.11.1 ship the `darwin/amd64` standard library in their `osx-arm64` assets, the
+same build their `osx-x64` assets carry. On an Apple-silicon Mac a converted program runs as a native arm64 .NET
+process, and `runtime.GOARCH` reads `arm64`, as Go's own program on the same Mac does, but everything Go decides by
+architecture at build time follows `amd64`: Go's `_arm64.go` files are not in the packages, `internal/goarch`
+reports `amd64`, and a constant Go computes from the architecture keeps its `amd64` value.
+
+**Fixed in the go.* 1.26.11.2 packages**: their `osx-arm64` assets are the `darwin/arm64` build, so on Apple silicon
+`internal/goarch` reports `arm64` and Go's `_arm64.go` files are in the packages, as in Go. Take every `go.*` package
+from 1.26.11.2 or later; go2cs's build check stops a build that mixes them.
+
+**Workaround** with the 1.26.11.1 packages: rely on `runtime.GOARCH` for the machine's architecture, never on the
+presence of an architecture-specific path in the standard library.
+<!-- 2026-12-04 (G), the .5 release day pass, as the 2026-11-27 note below asks: rewritten for D6 (train 19, merge
+     794356390d, claude/p5-darwin-arm64-d6: the osx-arm64 assets carry darwin/arm64) and D7 (train 20, merge
+     00e05ac55a: the osx-arm64 re-bank, its interim pin removed), and moved under Issues in older versions with its id.
+     The body before this pass described the 1.26.11.1 packages; it is condensed above. The 24 syscall constants Go
+     declares only for darwin/amd64, gone from the osx-arm64 assets, are in the release notes' Upgrading section. -->
+<!-- Source: BOARD 2026-11-05 (C1, master reds seat), "runtime.GOARCH reads amd64 on Apple silicon", with its two
+     2026-11-06 amendments. Measured on the GitHub-hosted osx-arm64 runner: master's darwin osx-arm64 behavioral red
+     (run 41964964302, BuildInfoSettings, stdout mismatch C# vs Go); osx-x64, linux and windows agree because their host
+     is amd64. Constants, read at master 72043c1a66 on 2026-11-08, the same in all three flavours:
+     src/core/runtime/linux-amd64/extern.cs:375 (`GOARCHᵇ = "amd64";`) and, until the run-time GOARCH seat of 2026-11-09,
+     windows' and darwin's extern.cs at the same line;
+     src/core/internal/goarch/amd64/zgoarch_amd64.cs (GOARCH "amd64", IsAmd64 1, IsArm64 0) is the only zgoarch file; and no
+     *_arm64.cs file exists anywhere under src/core. debug.ReadBuildInfo's GOARCH setting is composed from runtime.GOARCH
+     (src/core/runtime/debug/stubs_impl.cs:210 (`GoModInfoAttribute.Compose(…runtime_package.GOARCH.ToString()`)). The run-time feature read is batch 216
+     (C1, claude/c1-aes-arm64): internal/cpu's ARM64 flags are filled on an arm64 process, so crypto/tls's
+     hasGCMAsmARM64 holds. Open and owned after 1.26.10.3: the BOARD row's fix shapes (a run-time GOARCH for the shared
+     darwin flavour, with its census of compile-time GOARCH branches, or a per-architecture darwin build). -->
+<!-- Amended 2026-11-09 (G, the run-time GOARCH seat, claude/g-goarch-runtime): the first fix shape landed, for darwin
+     only. The heading was "On Apple silicon, `runtime.GOARCH` reports `amd64`"; its old id is kept explicitly, because
+     NEWS.md (1.26.10.3) links it. runtime.GOARCH and internal/buildcfg's defaultGOARCH are displaced for darwin
+     (src/go2cs/manualTypeOperations.go manualConversionConsts) and read the process architecture
+     (src/core/runtime/darwin-amd64/goarch_darwin_impl.cs, src/core/internal/buildcfg/darwin-amd64/zbootstrap_darwin_impl.cs).
+     The census of record: docs/phase4/DESIGN-comparator-arms.md §5, layer 2, plus census E (consts folded from
+     runtime.GOARCH: defaultGOARCH incoherent, 4 inert or equivalent). The linux and windows flavours still read amd64 on an
+     arm64 host (BOARD 2026-11-09), and no package ships for those. -->
+<!-- Amended 2026-11-09 (G, the same seat, by P2's CENSUS-goarch-linux-windows.md): the windows flavour does the same
+     (src/core/runtime/windows/goarch_windows_impl.cs, src/core/internal/buildcfg/windows/zbootstrap_windows_impl.cs),
+     so Windows on Arm reads arm64. That is unmeasured on an arm64 Windows host: the os-matrix has no windows-arm64
+     runner, and no package ships for it. linux keeps amd64: its syscall numbers and struct layouts are linux/amd64's,
+     so a linux/arm64 host needs a flavour of its own (owner ruling, 2026-11-09: in .4). -->
+<!-- Amended 2026-11-09 (G, the linux/arm64 flavour's corpus apply): the two constants' paths above are re-cited to
+     where the apply moved the files, content unchanged (runtime's linux/extern.cs to linux-amd64/, internal/goarch's
+     zgoarch_amd64.cs to amd64/). "The only zgoarch file" and "no *_arm64.cs file" describe the tree as read on
+     2026-11-08: the apply lays a linux/arm64 flavour out beside the three (src/core/runtime/linux-arm64/extern.cs,
+     src/core/internal/goarch/linux-arm64/zgoarch_arm64.cs). It compiles there and does not run yet, and no package
+     ships for it. The darwin and windows flavours are as this entry describes them. -->
+<!-- Amended 2026-11-27 (P5): the pack flip the 2026-11-26 note under the heading calls D7 is D6 of
+     DESIGN-darwin-arm64-flavour.md (section 9), seated on
+     claude/p5-darwin-arm64-d6. The entry still describes the published packages, which carry the darwin/amd64 build on
+     osx-arm64 until the release that ships D6; it is rewritten on that release day, beside the entry in
+     docs/DRAFT-news-next.md ("On Apple silicon the packages carry the arm64 standard library"). The packed stages stay
+     off the flavour probe: they consume packed bytes and build nothing from src/core. -->
+
+## With go2cs 1.26.11.1 or earlier, a `-recurse=nuget` conversion reads an older local go2cs root and emits names the packages do not have
+
+**Symptom.** A program converted with `go2cs -recurse=nuget` does not build against the published `go.*` packages,
+with `CS0426` on a standard-library name that carries a `Δ` prefix the packages no longer have, for example
+`reflect_package.ΔKind`. The conversion itself reports no warning and exits 0. The names affected are the
+standard-library names that earlier go2cs releases prefixed with `Δ` and the published packages no longer do, about
+170 across about 70 packages, among them `time.Second`, `time.Month`, `reflect.Type`, `reflect.Value` and
+`os.Signal`, so most programs converted on such a machine meet it.
+
+**Fixed in go2cs 1.26.11.2**: under `-recurse=nuget` the converter reads standard-library names only from the
+metadata built into it, and says once when it finds a local go2cs standard library that it does not read. go2cs
+1.26.11.1 and earlier have the issue; with them, use the workaround below.
+<!-- 2026-11-23 .5 docs pass (P1), UX-8, at master 97cca467a2: was "Fixed in the next go2cs release". The fix is on
+     master since 2026-11-20, train 1 (claude/i9-nuget-metadata-precedence, merge 6379495c3b); publishedStdLibRecord
+     is in src/go2cs at 97cca467a2. -->
+
+
+**Cause.** Under `-recurse=nuget` the converter still looks for a local go2cs root: `-go2cspath` when it is given,
+else the `GO2CSPATH` environment variable, else `~/go2cs` (`%USERPROFILE%\go2cs` on Windows). When that folder holds
+a go2cs standard library, the converter reads each imported package's names from it, ahead of the metadata built
+into the converter, which is the metadata that matches the published packages. A root from an older go2cs release,
+such as one left by an earlier `deploy-core` or a go2cs clone, supplies that release's names. On a machine with no
+such folder and `GO2CSPATH` unset, the emission is correct.
+
+**Workaround** with go2cs 1.26.11.1 and earlier. Make the run unable to find an old root: unset `GO2CSPATH` and pass `-go2cspath` an empty folder, or
+move the old `~/go2cs` aside for the run. Then convert again. Measured on `windows-amd64` and `linux-x64`.
+
+<!-- Found 2026-11-20 by the sqlite-cs staging at the 1.26.11.1 release converter (5dd5cafd5b): i9 (COORD inbox
+     20261120T073737Z-i9, windows-amd64) traced CS0426 reflect_package.ΔKind to a stale ~/go2cs deploy whose
+     core/reflect/package_info.cs carries the pre-OQ2 GoTypeAlias("Kind", "ΔKind") record, read by
+     importOperations.go loadImportedTypeAliases before the embedded stdlib-metadata.txt (which has no Δ); a GO2CSPATH
+     pointed at an empty folder gave reflect.Kind. P5 (20261120T073911Z-P5, linux-x64) reproduced it in three arms on
+     the sqlite-cs demo: no root and the release tree as root both clean, a pre-OQ2 clone as -go2cspath gives the
+     ΔKind alias. resolveGo2CSPath skips the root warning for nugetRefs, so the run is silent. The .5 fix (i9: a
+     PublishedStdLib dependency reads the embedded record first) retires this entry. First .5 docs item, COORD
+     2026-11-20 07:40Z.
+     The fix, claude/i9-nuget-metadata-precedence (954b184a3d, then this note): publishedStdLibRecord is read before any
+     on-disk package_info.cs for a PublishedStdLib dependency, and resolveGo2CSPath gives a one-time notice when
+     -recurse=nuget finds a core\ tree under its root (keyed on core\, since i9's stale root had no core\golib).
+     The scope above is the census in docs/phase4/data/nuget-metadata-precedence/census-oq2.txt: the embedded record at
+     780cb9b34f (the last before OQ2) against 47ce71a520 lists 208 Delta-renames dropped by OQ2 in 91 sections, 169
+     distinct names in 72 packages once the per-platform sections are folded, and 0 left at 47ce71a520. COORD
+     2026-11-20 11:36Z: the census goes here, and the entry reads "fixed in the next release" at landing. -->
+
+## With the go.* 1.26.11.1 packages or earlier, under Native AOT a type assertion to `error` that the method set decides can answer false {#under-native-aot-a-type-assertion-to-error-that-the-method-set-decides-can-answer-false}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), a Go type assertion to `error` answers `ok == false` for a value
+whose method set has `Error() string` when no compile-time adapter for that pair exists. Measured with
+`var p any = new(runtime.PanicNilError); _, ok := p.(error)`: Go and the JIT answer `true`, Native AOT answers `false`.
+No exception is raised, so the program goes on with the wrong answer. A failing assertion still answers correctly.
+
+**Fixed in the go.* 1.26.11.2 packages**: `error` declares a second run-time shell that holds the value without a generic
+type closed over it, so Native AOT has code for it and the assertion answers as Go's does. The go.* 1.26.11.1
+packages and earlier have the issue; with them, use the workaround below.
+<!-- 2026-11-23 .5 docs pass (P1), UX-8, at master 97cca467a2: was "Fixed in the next go2cs release". The fix is on
+     master since 2026-11-21, train 3 (claude/p2-aot-structural-hit, merges a9ee17b1eb, 82110652f9, 42d78181d4);
+     golib's error.cs stamps errorObjectShell at 97cca467a2 and not at nuget-1.26.11.1. -->
+
+
+**Cause.** The runtime library finds the method (its method-set check answers `true`), then builds the interface value
+from `error`'s run-time shell, `error<T>`, closed over the value's type with `MakeGenericType`. Native AOT has no code
+for that instantiation, and `error` declared no second shell that needs none, so the assertion read as a miss.
+Inferred from the code, not measured: interfaces the converter generates declare that second shell, so this reaches
+`error` and not them.
+
+**Workaround** with the go.* 1.26.11.1 packages. Publish without Native AOT: the converted project's default
+`dotnet publish` (ReadyToRun) and a framework-dependent build run the same code under the JIT, which answers as Go
+does.
+
+<!-- Found 2026-11-21 by P2 while adding a judged true line to the os-matrix aot-smoke consumer
+     (src/tests/PackageTests/PackageSymbols) for the train 1 ReceiverKeyOf crash fix. linux-x64, ILC 10.0.14: the
+     consumer read "false" for the PanicNilError assertion at the fix, at master before train 1 (1fa80494ee) and
+     "true" under the JIT. A diagnostic image read builtin.Implements<error> true, p.(runtime.Error) true (a compile-time
+     adapter) and p.(error) false. error.cs, AdapterBinder.cs and builtin.cs are unchanged between nuget-1.26.11.1 and
+     1fa80494ee, so the go.* 1.26.11.1 packages carry it (inferred). Its fix is seat claude/p2-aot-structural-hit.
+     The fix, claude/p2-aot-structural-hit (05728981b3): golib's errorObjectShell, stamped as error's object shell, holds
+     the value as object and forwards Error through the binder's GoShellBinding. The consumer, judged on both lines,
+     read "false; false" at the red arm 61ce8a52fc and "false; true" at the fix under Native AOT (linux-x64, ILC
+     10.0.14), the image 32 bytes larger; GolibTests ErrorObjectShellTests, 4 tests, fail with the shell unstamped. -->
 
 ## With go2cs 1.26.11.1 or earlier, an untyped constant shifted into a named integer type wraps its count {#with-go2cs-126111-or-earlier-an-untyped-constant-shifted-into-a-named-integer-type-wraps-its-count}
 
