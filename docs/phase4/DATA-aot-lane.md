@@ -577,3 +577,45 @@ AOT `.ilc.rsp`'s `--runtimeknob` lines. Both run the workstation GC with its con
   `IsDynamicCodeSupported=false`.
 
 Nothing here explains the shape. It is recorded, and stays open.
+
+### Amendment 2026-12-04: two more kept images, and folding is not the cost (COORD's (a2))
+
+**The question.** Train 20 ships method-body folding OFF as the AOT default in .5. If folding off had cost `checkdemo`
+the step from 55 s to 153 s, that would be a run-time price on the default. Two more kept images answer it. Neither was
+rebuilt; each image's SHA-256 was asserted before it ran. Same harness as the mask arm: 4-core mask, `GOMAXPROCS=4`,
+`bench_win.py`, 1 warm-up and 3 timed runs, every output hashed equal to native Go's (`check` `3eb1134a0d5b`, `startup`
+`940d350f87fb`). The 11-14 image ran last as the in-session control.
+
+| Image | SHA-256 | Tree | Folding | ILCompiler | `check` wall / CPU | `startup` wall |
+|:--|:--|:--|:--|:--|--:|--:|
+| `Galone-foldnone` | `9ab670dfa290` | `651c4ad147` + lever G alone | none | 10.0.14 | 54.91 s / 52.48 s | 0.834 s |
+| `recut-b2214e00e4` | `a7824f8274eb` | master `b2214e00e4` (11-15) | none | 10.0.14 | 54.71 s / 53.78 s | 0.757 s |
+| 11-14 (control) | `70417787592c` | `651c4ad147` + lever E v2 | generic | 10.0.14 | 55.17 s / 53.13 s | 0.884 s |
+| today (mask arm, above) | `8f918c6d3e02` | `199442ba5b` + the seat | none | 10.0.15 | 153.45 s / 152.50 s | 1.797 s |
+
+Provenance:
+- The recut image's ILCompiler and folding were read from its build's `checkdemo.ilc.rsp`: the `ilcompiler` and
+  `runtime.win-x64` package paths at 10.0.14, and `--methodbodyfolding:none`. Its bytes hash equal to that build's
+  output.
+- `Galone-foldnone`'s settings are as the B4 record states them; its `.ilc.rsp` was not kept.
+- The three timed runs of each new cell span 0.9-1.5% (`check`) and 0.6-3.2% (`startup`). Newest WHEA, newest crash
+  event and boot time were the same before and after every arm.
+
+**Reading.**
+- Folding off costs nothing measurable here. On the same tree family, fold none reads 54.9 s and fold generic 55.2 s.
+  `Galone-foldnone` also swaps lever E v2 for lever G, so it is not a pure folding axis, but nothing moved. **The .5
+  default is not implicated.**
+- Master `b2214e00e4`, with fold none, reads 54.7 s. So the step to 153 s, and `startup`'s from 0.76 s to 1.80 s,
+  arrived after `b2214e00e4`. Two candidates remain, and this arm cannot separate them:
+  - the tree: 513 first-parent commits `b2214e00e4..199442ba5b` (an ancestor), with a golib and gen diff of 209
+    files, +25,036/-1,491;
+  - ILCompiler and the AOT runtime pack, 10.0.14 to 10.0.15.
+- One more axis, recorded without a new run (COORD): over the same span the JIT's `check` went from 57.5 s (11-14) to
+  35.7 s (section 12), while AOT's went from 55 s to 153 s. Whatever moved helped the JIT and hurt AOT. That points at
+  code shape (generic virtual or interface dispatch, reflection or other dynamic paths) more than at a plain slowdown.
+- The CPU-equals-wall shape is in all three old images too.
+
+**Next (COORD's (c), ruled GO).** Today's conversion is republished with the runtime pack and ILCompiler pinned to
+10.0.14, and the pin is confirmed from `.ilc.rsp` before any timing. Same harness, mask and hashes.
+- About 55 s: the cause is upstream, at the servicing level.
+- About 153 s: it is the tree. Then a serial bisect on first-parent merges, so that each step names a seat.
