@@ -434,3 +434,80 @@ func TestValues(t *testing.T) { _ = values([]*item{{"x"}}) }
 		t.Fatalf("no divergence refusal named values at its production declaration:\n%v", refusal.sites)
 	}
 }
+
+// The pointer-method idiom with a pointer instantiation (PointerMethodConstraint's FromStrings): the package gets the
+// witness interface, the generic witness FromStrings_PTΔshapeOf and the per-pair witness LabelжFromStrings_PTΔshape.
+const shapeWitnessPartialFixture = `package stamp
+
+type Label struct{ L string }
+
+func (l *Label) Set(s string) { l.L = s }
+
+func FromStrings[T any, PT interface {
+	*T
+	Set(string)
+}](in []string) []T {
+	out := make([]T, len(in))
+	for i, s := range in {
+		PT(&out[i]).Set(s)
+	}
+	return out
+}
+
+func Labels() []Label { return FromStrings[Label]([]string{"a"}) }
+`
+
+// TestShapeWitnessDeclarationsArePartial: both witness sites write `readonly partial struct`, as every type converted
+// code declares. A build with twins writes a parking member's twin into its type reopened as partial; without it,
+// go2cs-gen stopped the build on GO2CS0021 (PointerMethodConstraint, H's --mn run at master 826f66143c). Read at the
+// emission: the package_info.cs a module conversion writes.
+func TestShapeWitnessDeclarationsArePartial(t *testing.T) {
+	t.Cleanup(resetShapeWitnessState)
+
+	info := convertRootAttributeFixture(t, t.TempDir(), shapeWitnessPartialFixture)
+
+	for _, want := range []string{
+		"public readonly partial struct LabelжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Label>, Label> {",
+		"public readonly partial struct FromStrings_PTΔshapeOf<",
+	} {
+		if !strings.Contains(info, want) {
+			t.Errorf("package_info.cs lacks %q:\n%s", want, info)
+		}
+	}
+
+	for _, line := range strings.Split(info, "\n") {
+		if strings.Contains(line, ShapeWitnessSuffix) && strings.Contains(line, " readonly struct ") {
+			t.Errorf("a witness is not partial: %s", strings.TrimSpace(line))
+		}
+	}
+}
+
+// TestShapeWitnessMergeTakesThePartialSpelling: a merging write (a single-file conversion, the -tests path) over a
+// package_info.cs an earlier converter wrote keeps that file's witness lines. Kept as written, the old line beside the
+// new one declared the witness twice (CS0101); the old line takes the current spelling, so the union holds it once.
+func TestShapeWitnessMergeTakesThePartialSpelling(t *testing.T) {
+	t.Cleanup(resetShapeWitnessState)
+
+	const members = " : SetterΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }"
+	current := "public readonly partial struct LabelжSetterΔshape" + members
+
+	shapeWitnessPairs["LabelжSetterΔshape"] = current
+
+	lines := applyShapeWitnessSection([]string{
+		typeAccessibilityIndent + "// <" + ShapeWitnessSection + ">",
+		typeAccessibilityIndent + "public readonly struct LabelжSetterΔshape" + members,
+		typeAccessibilityIndent + "// </" + ShapeWitnessSection + ">",
+	}, true)
+
+	var witnesses []string
+
+	for _, line := range lines {
+		if strings.Contains(line, "LabelжSetterΔshape") {
+			witnesses = append(witnesses, strings.TrimSpace(line))
+		}
+	}
+
+	if len(witnesses) != 1 || witnesses[0] != current {
+		t.Fatalf("the merged section holds %d witness line(s), want the current one once:\n%s", len(witnesses), strings.Join(witnesses, "\n"))
+	}
+}

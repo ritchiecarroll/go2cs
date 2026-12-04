@@ -107,10 +107,10 @@ public static partial class main_package
     // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
 
     // <ShapeWitnesses>
-    internal readonly struct countжTexterΔshape : TexterΔshape<ж<count>> { public static @string Text(ж<count> self) => self.Text(); }
-    internal readonly struct wordжTexterΔshape : TexterΔshape<ж<word>> { public static @string Text(ж<word> self) => self.Text(); }
+    internal readonly partial struct countжTexterΔshape : TexterΔshape<ж<count>> { public static @string Text(ж<count> self) => self.Text(); }
+    internal readonly partial struct wordжTexterΔshape : TexterΔshape<ж<word>> { public static @string Text(ж<word> self) => self.Text(); }
     public interface TexterΔshape<T> { static abstract @string Text(T self); }
-    public readonly struct TexterΔshapeOf<T> : TexterΔshape<T> where T : Texter { public static @string Text(T self) => self.Text(); }
+    public readonly partial struct TexterΔshapeOf<T> : TexterΔshape<T> where T : Texter { public static @string Text(T self) => self.Text(); }
     // </ShapeWitnesses>
 }
 

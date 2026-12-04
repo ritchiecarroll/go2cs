@@ -123,28 +123,28 @@ public static partial class main_package
     public interface SetGetterΔshape<TΔself, T> { static abstract @string Get(TΔself self); static abstract void Set(TΔself self, @string p0); }
     public interface SetterΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
     public interface ViaInlineAlias_PTΔshape<TΔself, T> { static abstract void Set(TΔself self, @string p0); }
-    public readonly struct AdderΔshapeOf<TΔself, T> : AdderΔshape<TΔself, T> where TΔself : Adder<T> { public static void Add(TΔself self, nint p0) => self.Add(p0); public static nint Get(TΔself self) => self.Get(); }
-    public readonly struct AliasSetterΔshapeOf<TΔself, T> : AliasSetterΔshape<TΔself, T> where TΔself : AliasSetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
-    public readonly struct CellжIntSetterΔshape : IntSetterΔshape<ж<Cell>, Cell> { public static void Set(ж<Cell> self, nint p0) => self.Set(p0); }
-    public readonly struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }
-    public readonly struct CountжResetPtrΔshape : ResetPtrΔshape<ж<Count>, Count> { public static void Reset(ж<Count> self) => self.Reset(); }
-    public readonly struct Describe_PTΔshapeOf<TΔself, T> : Describe_PTΔshape<TΔself, T> where TΔself : Describe_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); public static @string String(TΔself self) => self.String(); }
-    public readonly struct FromStrings_PTΔshapeOf<TΔself, T> : FromStrings_PTΔshape<TΔself, T> where TΔself : FromStrings_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
-    public readonly struct IntSetterΔshapeOf<TΔself, T> : IntSetterΔshape<TΔself, T> where TΔself : IntSetter<T> { public static void Set(TΔself self, nint p0) => self.Set(p0); }
-    public readonly struct LabelжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
-    public readonly struct LabelжSetterΔshape : SetterΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
-    public readonly struct NamedжDescribe_PTΔshape : Describe_PTΔshape<ж<Named>, Named> { public static void Set(ж<Named> self, @string p0) => self.Set(p0); public static @string String(ж<Named> self) => self.String(); }
-    public readonly struct NumжSetterΔshape : SetterΔshape<ж<Num>, Num> { public static void Set(ж<Num> self, @string p0) => self.Set(p0); }
-    public readonly struct RefжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
-    public readonly struct RefжSetterΔshape : SetterΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
-    public readonly struct ResetPtrΔshapeOf<TΔself, T> : ResetPtrΔshape<TΔself, T> where TΔself : ResetPtr<T> { public static void Reset(TΔself self) => self.Reset(); }
-    public readonly struct ResetterΔshapeOf<T> : ResetterΔshape<T> where T : Resetter { public static void Reset(T self) => self.Reset(); }
-    public readonly struct SetGetterΔshapeOf<TΔself, T> : SetGetterΔshape<TΔself, T> where TΔself : SetGetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
-    public readonly struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
-    public readonly struct SignalжSetGetterΔshape : SetGetterΔshape<ж<Signal>, Signal> { public static @string Get(ж<Signal> self) => self.Get(); public static void Set(ж<Signal> self, @string p0) => self.Set(p0); }
-    public readonly struct TallyжAliasSetterΔshape : AliasSetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
-    public readonly struct TallyжSetGetterΔshape : SetGetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
-    public readonly struct TallyжViaInlineAlias_PTΔshape : ViaInlineAlias_PTΔshape<ж<Tally>, Tally> { public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
-    public readonly struct ViaInlineAlias_PTΔshapeOf<TΔself, T> : ViaInlineAlias_PTΔshape<TΔself, T> where TΔself : ViaInlineAlias_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly partial struct AdderΔshapeOf<TΔself, T> : AdderΔshape<TΔself, T> where TΔself : Adder<T> { public static void Add(TΔself self, nint p0) => self.Add(p0); public static nint Get(TΔself self) => self.Get(); }
+    public readonly partial struct AliasSetterΔshapeOf<TΔself, T> : AliasSetterΔshape<TΔself, T> where TΔself : AliasSetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly partial struct CellжIntSetterΔshape : IntSetterΔshape<ж<Cell>, Cell> { public static void Set(ж<Cell> self, nint p0) => self.Set(p0); }
+    public readonly partial struct CountжAdderΔshape : AdderΔshape<ж<Count>, Count> { public static void Add(ж<Count> self, nint p0) => self.Add(p0); public static nint Get(ж<Count> self) => self.Get(); }
+    public readonly partial struct CountжResetPtrΔshape : ResetPtrΔshape<ж<Count>, Count> { public static void Reset(ж<Count> self) => self.Reset(); }
+    public readonly partial struct Describe_PTΔshapeOf<TΔself, T> : Describe_PTΔshape<TΔself, T> where TΔself : Describe_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); public static @string String(TΔself self) => self.String(); }
+    public readonly partial struct FromStrings_PTΔshapeOf<TΔself, T> : FromStrings_PTΔshape<TΔself, T> where TΔself : FromStrings_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly partial struct IntSetterΔshapeOf<TΔself, T> : IntSetterΔshape<TΔself, T> where TΔself : IntSetter<T> { public static void Set(TΔself self, nint p0) => self.Set(p0); }
+    public readonly partial struct LabelжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
+    public readonly partial struct LabelжSetterΔshape : SetterΔshape<ж<Label>, Label> { public static void Set(ж<Label> self, @string p0) => self.Set(p0); }
+    public readonly partial struct NamedжDescribe_PTΔshape : Describe_PTΔshape<ж<Named>, Named> { public static void Set(ж<Named> self, @string p0) => self.Set(p0); public static @string String(ж<Named> self) => self.String(); }
+    public readonly partial struct NumжSetterΔshape : SetterΔshape<ж<Num>, Num> { public static void Set(ж<Num> self, @string p0) => self.Set(p0); }
+    public readonly partial struct RefжFromStrings_PTΔshape : FromStrings_PTΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
+    public readonly partial struct RefжSetterΔshape : SetterΔshape<ж<Ref>, Ref> { public static void Set(ж<Ref> self, @string p0) => self.Set(p0); }
+    public readonly partial struct ResetPtrΔshapeOf<TΔself, T> : ResetPtrΔshape<TΔself, T> where TΔself : ResetPtr<T> { public static void Reset(TΔself self) => self.Reset(); }
+    public readonly partial struct ResetterΔshapeOf<T> : ResetterΔshape<T> where T : Resetter { public static void Reset(T self) => self.Reset(); }
+    public readonly partial struct SetGetterΔshapeOf<TΔself, T> : SetGetterΔshape<TΔself, T> where TΔself : SetGetter<T> { public static @string Get(TΔself self) => self.Get(); public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly partial struct SetterΔshapeOf<TΔself, T> : SetterΔshape<TΔself, T> where TΔself : Setter<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
+    public readonly partial struct SignalжSetGetterΔshape : SetGetterΔshape<ж<Signal>, Signal> { public static @string Get(ж<Signal> self) => self.Get(); public static void Set(ж<Signal> self, @string p0) => self.Set(p0); }
+    public readonly partial struct TallyжAliasSetterΔshape : AliasSetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
+    public readonly partial struct TallyжSetGetterΔshape : SetGetterΔshape<ж<Tally>, Tally> { public static @string Get(ж<Tally> self) => self.Get(); public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
+    public readonly partial struct TallyжViaInlineAlias_PTΔshape : ViaInlineAlias_PTΔshape<ж<Tally>, Tally> { public static void Set(ж<Tally> self, @string p0) => self.Set(p0); }
+    public readonly partial struct ViaInlineAlias_PTΔshapeOf<TΔself, T> : ViaInlineAlias_PTΔshape<TΔself, T> where TΔself : ViaInlineAlias_PT<T> { public static void Set(TΔself self, @string p0) => self.Set(p0); }
     // </ShapeWitnesses>
 }
