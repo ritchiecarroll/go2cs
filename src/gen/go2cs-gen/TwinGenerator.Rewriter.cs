@@ -315,9 +315,12 @@ public sealed partial class TwinGenerator
             {
                 RefLikeBefore(node, out bool pairMovable);
 
-                if (pairMovable)
+                // The spill writes the arguments into both arms of one statement: a variable an argument declares is
+                // renamed in the twin arm's copy, or, where its name is used anywhere else in the block, the call stays
+                // plain (PairDesignationsMovable).
+                if (pairMovable && PairDesignationsMovable(node))
                 {
-                    (string test, string twin, string plain, string? read) = BuildPairCall(node, shape);
+                    (string test, string twin, string plain, string? read) = BuildPairCall(node, shape, renameDesignations: true);
                     string temp = "ᴛtwin" + ++m_temps;
 
                     m_spilled.Add(node);
@@ -1400,7 +1403,13 @@ public sealed partial class TwinGenerator
         // The func-value fix: a FIELD or ELEMENT callee (t.run, fs[i], m[k]) is read once into a temp first (Read, a
         // statement the caller places ahead of the test), so the test and the call see one value and an index expression
         // runs once, in its own order before the arguments, as C# evaluates a delegate call's target first.
-        private (string Test, string Twin, string Plain, string? Read) BuildPairCall(InvocationExpressionSyntax node, (string TwinType, bool Void) shape)
+        // The VALUE path (renameDesignations) writes the arguments into both arms of ONE statement, `var ᴛtwinN = test ?
+        // await twin(ARGS) : plain(ARGS);`, so a variable an argument declares (a pattern designation, `out var`) would be
+        // declared twice in it (CS0128, CS0165 behind it). The twin arm's copy names each such variable `<name>ꞏd<N>`,
+        // there and wherever the argument list reads it; the plain arm keeps the arguments as written. The void path's
+        // arms are two statements, each its own scope, so it renames nothing.
+        private (string Test, string Twin, string Plain, string? Read) BuildPairCall(InvocationExpressionSyntax node, (string TwinType, bool Void) shape,
+            bool renameDesignations = false)
         {
             string twinType = shape.TwinType;
             string? read = null;
@@ -1416,8 +1425,10 @@ public sealed partial class TwinGenerator
                 read = "var " + name + " = " + ((ExpressionSyntax)Visit(node.Expression)!).WithoutTrivia().ToFullString() + ";";
             }
 
-            string arguments = ((ArgumentListSyntax)Visit(node.ArgumentList)!).WithoutTrivia().ToFullString();
-            bool hoisted = read is null && m_blockBody && m_model.GetSymbolInfo(node.Expression).Symbol is IParameterSymbol parameter &&
+            ArgumentListSyntax visited = ((ArgumentListSyntax)Visit(node.ArgumentList)!).WithoutTrivia();
+            string arguments = visited.ToFullString();
+            string twinArguments = renameDesignations ? RenameDesignations(visited) : arguments;
+            bool hoisted =read is null && m_blockBody && m_model.GetSymbolInfo(node.Expression).Symbol is IParameterSymbol parameter &&
                            SymbolEqualityComparer.Default.Equals(parameter.ContainingSymbol, m_method) && !m_aliases.Assigned(name);
 
             string pairName;
@@ -1442,7 +1453,54 @@ public sealed partial class TwinGenerator
             Awaits++;
             m_run.PairTests++;
 
-            return (test, "((" + twinType + ")" + pairName + ".Twin)" + arguments, name + arguments, read);
+            return (test, "((" + twinType + ")" + pairName + ".Twin)" + twinArguments, name + arguments, read);
+        }
+
+        // The twin arm's copy of a value call's arguments, each variable they declare renamed (BuildPairCall).
+        private string RenameDesignations(ArgumentListSyntax arguments)
+        {
+            Dictionary<string, string> names = [];
+
+            foreach (SingleVariableDesignationSyntax designation in arguments.DescendantNodes().OfType<SingleVariableDesignationSyntax>())
+            {
+                if (!names.ContainsKey(designation.Identifier.ValueText))
+                    names[designation.Identifier.ValueText] = designation.Identifier.ValueText + "ꞏd" + ++m_temps;
+            }
+
+            return names.Count == 0 ? arguments.ToFullString() : new DesignationRenamer(names).Visit(arguments)!.ToFullString();
+        }
+
+        // A value call whose argument declares a variable pairs only if that variable's NAME appears nowhere else in the
+        // enclosing block. The spill is a local declaration, so what it declares is in scope for the rest of the block: a
+        // later read of the name would be unassigned on the twin path (the twin arm declares the renamed variable), and
+        // a sibling statement declaring the same name would now collide with it. Such a call stays plain, as
+        // SpillableEarlier leaves a call that declares. By name, not symbol: conservative, and never unsafe.
+        private static bool PairDesignationsMovable(InvocationExpressionSyntax node)
+        {
+            HashSet<string> names = [.. node.ArgumentList.DescendantNodes().OfType<SingleVariableDesignationSyntax>().Select(designation => designation.Identifier.ValueText)];
+
+            if (names.Count == 0)
+                return true;
+
+            SyntaxNode scope = node.Ancestors().OfType<BlockSyntax>().FirstOrDefault() ?? node.Ancestors().Last();
+            TextSpan own = node.ArgumentList.Span;
+
+            return !scope.DescendantTokens().Any(token => token.IsKind(SyntaxKind.IdentifierToken) && names.Contains(token.ValueText) && !own.Contains(token.Span));
+        }
+
+        // Renames the declared variables of one argument list and their uses in it. A member name (`x.v`, `?.v`) and a
+        // named argument's label (`v: …`) are not uses.
+        private sealed class DesignationRenamer(Dictionary<string, string> names) : CSharpSyntaxRewriter
+        {
+            public override SyntaxNode? VisitSingleVariableDesignation(SingleVariableDesignationSyntax node) =>
+                names.TryGetValue(node.Identifier.ValueText, out string? name) ? node.WithIdentifier(Identifier(name).WithTriviaFrom(node.Identifier)) : node;
+
+            public override SyntaxNode? VisitIdentifierName(IdentifierNameSyntax node) =>
+                !names.TryGetValue(node.Identifier.ValueText, out string? name) ||
+                node.Parent is MemberAccessExpressionSyntax access && access.Name == node ||
+                node.Parent is MemberBindingExpressionSyntax or NameColonSyntax
+                    ? node
+                    : node.WithIdentifier(Identifier(name).WithTriviaFrom(node.Identifier));
         }
 
         // N3's D3 core, the PAIR: a literal in this twin body whose body can park -- awaits from pair tests do not count,
