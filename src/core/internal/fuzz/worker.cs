@@ -248,7 +248,7 @@ internal static (fuzzResult min, error err) minimize⁔(/*this*/ ж<worker> Ꮡw
     if (w.coordinator.opts.MinimizeTimeout != 0) {
         Action cancel = default;
         (ctx, var cancelᴛ1) = context.WithTimeout(ctx, w.coordinator.opts.MinimizeTimeout);
-        cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+        cancel = (cancelᴛ1 is {} fnᴛ1 ? new Action(fnᴛ1) : null);
         var cancelʗ1 = cancel;
         defer(cancelʗ1, ref ᒐ);
     }
@@ -765,7 +765,7 @@ internal static fuzzResponse /*resp*/ fuzz⁔(/*this*/ ж<workerServer> Ꮡws, c
     if (args.Timeout != 0) {
         Action cancel = default;
         (ctx, var cancelᴛ1) = context.WithTimeout(ctx, args.Timeout);
-        cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+        cancel = (cancelᴛ1 is {} fnᴛ1 ? new Action(fnᴛ1) : null);
         var cancelʗ1 = cancel;
         defer(cancelʗ1, ref ᒐ);
     }
@@ -883,7 +883,7 @@ internal static minimizeResponse /*resp*/ minimize⁔(/*this*/ ж<workerServer> 
     if (args.Timeout != 0) {
         Action cancel = default;
         (ctx, var cancelᴛ1) = context.WithTimeout(ctx, args.Timeout);
-        cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+        cancel = (cancelᴛ1 is {} fnᴛ1 ? new Action(fnᴛ1) : null);
         var cancelʗ1 = cancel;
         defer(cancelʗ1, ref ᒐ);
     }

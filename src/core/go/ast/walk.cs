@@ -436,7 +436,7 @@ internal static Visitor Visit⁔(/*this*/ inspector f, Node node) {
 // which (like [Inspect]) provides control over descent into subtrees,
 // but additionally reports the stack of enclosing nodes.
 public static void Inspect(Node node, Func<Node, bool> f) {
-    Walk(new inspectorᴠVisitor(builtin.NilSafeDelegateConversion<inspector, Func<Node, bool>>(f)), node);
+    Walk(new inspectorᴠVisitor((f is {} fnᴛ1 ? new inspector(fnᴛ1) : null)), node);
 }
 
 // Preorder returns an iterator over all the nodes of the syntax tree

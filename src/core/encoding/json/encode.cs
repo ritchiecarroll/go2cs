@@ -450,10 +450,10 @@ internal static encoderFunc newTypeEncoder(reflect.Type t, bool allowAddr) {
         return uintEncoder;
     }
     case var ᴛ when ᴛ == reflect.Float32: {
-        return builtin.NilSafeDelegateConversion<encoderFunc, Action<ж<encodeState>, reflect.Value, encOpts>>(float32Encoder);
+        return (float32Encoder is {} fnᴛ1 ? new encoderFunc(fnᴛ1) : null);
     }
     case var ᴛ when ᴛ == reflect.Float64: {
-        return builtin.NilSafeDelegateConversion<encoderFunc, Action<ж<encodeState>, reflect.Value, encOpts>>(float64Encoder);
+        return (float64Encoder is {} fnᴛ2 ? new encoderFunc(fnᴛ2) : null);
     }
     case var ᴛ when ᴛ == reflect.String: {
         return stringEncoder;
