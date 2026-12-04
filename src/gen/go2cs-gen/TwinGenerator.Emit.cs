@@ -25,6 +25,7 @@ public sealed partial class TwinGenerator
 
         // The ref-blocked census (row 7, DATA-mn-row7-refblock.md): the report's `// B` rows.
         private readonly List<string> m_refBlockedRows = [];
+        private readonly List<string> m_pairGuardPlainRows = [];
         private int m_inlineRederived;
 
         // One file of twins per source file: each twin sits in its function's own namespace and class, under a
@@ -198,6 +199,7 @@ public sealed partial class TwinGenerator
             m_spills += rewriter.Spills;
             m_refBlocked += rewriter.RefBlocked;
             m_refBlockedRows.AddRange(rewriter.RefBlockedRows);
+            m_pairGuardPlainRows.AddRange(rewriter.PairGuardPlainRows);
             m_inlineRederived += rewriter.InlineRederived;
 
             SyntaxToken first = method.Modifiers.Count > 0 ? method.Modifiers[0] : method.ReturnType.GetFirstToken();
@@ -389,6 +391,16 @@ public sealed partial class TwinGenerator
 
             foreach (string row in m_refBlockedRows)
                 report.Append("// B ").Append(row).Append("\r\n");
+
+            // The pair calls the designation scope guard left plain (TwinGenerator.Rewriter.cs, PairDesignationsMovable); no
+            // line where there is none, so a report without one is the report it was before the guard.
+            if (m_pairGuardPlainRows.Count > 0)
+            {
+                report.Append("// pair-guard-plain=").Append(m_pairGuardPlainRows.Count).Append("\r\n");
+
+                foreach (string row in m_pairGuardPlainRows)
+                    report.Append("// G ").Append(row).Append("\r\n");
+            }
 
             report.Append("// box: twins=").Append(twinned.Count(candidate => candidate.BoxReceiver is not null))
                 .Append(" calls=").Append(BoxCalls).Append(" plain=").Append(BoxPlain)

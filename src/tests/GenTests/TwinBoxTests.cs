@@ -758,6 +758,7 @@ public class TwinBoxTests
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out var generated);
 
         LastGeneratorDiagnostics = [.. generated];
+        LastOutput = output;
 
         global::go2cs.Tests.TwinStampTests.AssertStampsHold(output, libraryImage); // 7d: every stamp agrees with the compiler
 
@@ -782,6 +783,9 @@ public class TwinBoxTests
 
     // Extra build properties for a LibraryTwins build (N1-4b: the library's own GoTwinsWeak).
     [ThreadStatic] internal static Dictionary<string, string>? LibraryProperties;
+
+    // The compilation RunWith last generated on this thread, for a row that reads its stamps (TwinPairStampTests).
+    [ThreadStatic] internal static Compilation? LastOutput;
 
     // The diagnostics the generators of RunWith's last run reported (the guard's rows, TwinSurfaceTests F9 and F10).
     [ThreadStatic] internal static Diagnostic[]? LastGeneratorDiagnostics;

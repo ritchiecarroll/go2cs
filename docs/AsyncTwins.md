@@ -41,8 +41,8 @@ the converted program's entry point starts `main`'s twin when the program is bui
 - **The standard library.** Every converted package of the standard library is built with twins, so a
   standard-library call from a twinned program that waits on a channel, a `select`, a timer or another goroutine
   parks as your own code does. A call that waits in the operating system, such as a file read, still keeps its thread
-  (see [What stays on a thread](#what-you-get-and-what-it-costs)). This is on the master branch; the `go.*` packages
-  published as 1.26.11.1 carry no twins ([Limits](#limits)).
+  (see [What stays on a thread](#what-you-get-and-what-it-costs)). The `go.*` packages carry
+  their twins from 1.26.11.2; those published as 1.26.11.1 carry none ([Limits](#limits)).
   <!-- Row 17 (G, 2026-11-29; the owner's ruling of 2026-11-27, COORD's of 2026-11-29): GoStdlibTwins defaults to
        true in src/core/Directory.Build.props, so the build, and push-nuget.ps1's pack of it, twin every converted
        package but golib and the hand-owned ones (repoguard TestStdlibTwinsDefaultOn). The size this costs a Native
@@ -86,8 +86,10 @@ Opting in takes two switches: one when you build, one when you run.
 
 **The build.** Build the projects with twins. The properties that do this are read by go.lib's build files, so they
 work for any converted program: one built against a go2cs repository clone, against a `deploy-core` root, or against
-the `go.*` NuGet packages. On the master branch the standard library under them is built with twins; the published
+the `go.*` NuGet packages. From 1.26.11.2 the standard library under them is built with twins; the published
 1.26.11.1 packages carry no twins at all, and their go.gen has no twin generator.
+<!-- 2026-12-04 (G), the .5 release day pass (claude/g-dot5-release-docs, COORD dispatch 20261204T074925Z item 4):
+     "on the master branch" flipped to 1.26.11.2, the release that ships it. -->
 <!-- core/golib/buildTransitive/go.lib.twins.targets, imported by go.lib.targets (NuGet), by the Directory.Build.targets
      that `go2cs -recurse` writes (local references) and by the repository's src/Directory.Build.targets. Until
      2026-11-25 it lived only in the last, and a program converted outside the clone built without twins and said
@@ -162,10 +164,10 @@ nothing from twins.
 
 - **Experimental.** The scheduler and the twins are new. The scheduler is off, and no twin runs, unless you opt in.
   Report anything that behaves differently with them than without them.
-- **The published packages.** The `go.*` packages published as 1.26.11.1 carry no twins: their go.gen has no twin
-  generator, so a project that references them builds without twins whatever it sets. On the master branch the
-  standard library is built and packed with its twins, and a program built against a repository clone or a
-  `deploy-core` root has them now.
+- **The published packages.** From 1.26.11.2 the standard library in the `go.*` packages is built and packed with
+  its twins, as it is in a repository clone or a `deploy-core` root. The packages published as 1.26.11.1 carry no
+  twins: their go.gen has no twin generator, so a project that references them builds without twins whatever it
+  sets.
 - **Stack depth.** With the scheduler on, a goroutine started on a twin runs on one of the pool's threads, and so
   does `main`, unless an `init` function locked it to its thread. Every pool thread reserves 1 GiB, `main`'s usual
   reserve, or the goroutine reserve when that is larger, so `main` and every goroutine the scheduler runs keep at
