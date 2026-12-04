@@ -3420,7 +3420,10 @@ jobs:
           $size = ''
           if ($pubExit -ne 0) { $verdict = "FAIL: dotnet publish exited $pubExit" }
           else {
-              $exe = Join-Path $out ([IO.Path]::GetFileNameWithoutExtension($proj[0].Name))
+              # The executable is named for the project's AssemblyName (colordemo), not its file name.
+              $asm = @(([xml](Get-Content -LiteralPath $proj[0].FullName -Raw)).Project.PropertyGroup | ForEach-Object { $_.AssemblyName } | Where-Object { $_ }) | Select-Object -First 1
+              if (-not $asm) { $asm = [IO.Path]::GetFileNameWithoutExtension($proj[0].Name) }
+              $exe = Join-Path $out $asm
               if (-not (Test-Path -LiteralPath $exe)) { $verdict = "FAIL: no executable at $exe; published: $((Get-ChildItem $out -File | Select-Object -ExpandProperty Name) -join ', ')" }
               else {
                   $size = '{0:N1} MB' -f ((Get-Item -LiteralPath $exe).Length / 1MB)
