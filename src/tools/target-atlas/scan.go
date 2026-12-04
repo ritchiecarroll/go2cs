@@ -27,6 +27,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/ast"
+	"go/build/constraint"
 	"go/parser"
 	"go/token"
 	"io"
@@ -207,7 +208,7 @@ func scanModule(work, mod, ver string) (string, error) {
 			own[on.ImportPath] = true
 		}
 		// needs cgo: with cgo off the package does not load, or loads without the files cgo selects
-		if len(on.CgoFiles) > 0 && (off == nil || off.Error != nil || len(off.GoFiles) == 0) {
+		if needsCgo(on, off) {
 			fd.add("needs-cgo", risk, 1)
 			fd.add("cgo-cxx/objc/fortran", wall, len(on.CXXFiles)+len(on.MFiles)+len(on.FFiles))
 		}
@@ -470,4 +471,57 @@ func countRequires(gomod string) int {
 		}
 	}
 	return n
+}
+
+// needsCgo reports whether a package only builds with cgo: it has cgo files, and with cgo off it does not load,
+// loads without the files cgo selects, or loads a stub in their place. A stub is a file only the cgo-off load
+// selects whose build constraint names cgo (go-sqlite3's static_mock.go, `//go:build !cgo`, whose every method
+// returns "requires cgo"): that package compiles with cgo off and does nothing. The two loads differ only in
+// CGO_ENABLED, so a file only one of them selects is one cgo decides; naming cgo is what marks it as the stub
+// rather than as an ordinary file of the package.
+func needsCgo(on, off *pkg) bool {
+	if len(on.CgoFiles) == 0 {
+		return false
+	}
+	if off == nil || off.Error != nil || len(off.GoFiles) == 0 {
+		return true
+	}
+	onFiles := map[string]bool{}
+	for _, name := range on.GoFiles {
+		onFiles[name] = true
+	}
+	for _, name := range off.GoFiles {
+		if !onFiles[name] && constraintNamesCgo(filepath.Join(off.Dir, name)) {
+			return true
+		}
+	}
+	return false
+}
+
+// constraintNamesCgo reports whether the file's //go:build line names the cgo tag.
+func constraintNamesCgo(path string) bool {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(src), "\n") {
+		line = strings.TrimSpace(line)
+		if strings.HasPrefix(line, "package ") {
+			break
+		}
+		if !constraint.IsGoBuild(line) {
+			continue
+		}
+		expr, err := constraint.Parse(line)
+		if err != nil {
+			return false
+		}
+		named := false
+		expr.Eval(func(tag string) bool {
+			named = named || tag == "cgo"
+			return true
+		})
+		return named
+	}
+	return false
 }

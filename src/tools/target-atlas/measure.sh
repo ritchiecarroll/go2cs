@@ -5,7 +5,14 @@
 # One TSV row per module, appended as soon as that module finishes, so a stopped run keeps every finished row:
 #   rank module version status convert_rc pkgs_compiled pkgs_total cs_errors cs_codes seconds
 # status: compiled (every own package compiled), errors (some did not), convert-failed, no-packages,
-#         timed-out (the per-module cap), download-failed.
+#         timed-out (the per-module cap), download-failed, not-measurable (see below).
+# "compiled" means the module's packages COMPILE; nothing is run. A page that publishes these rows says so, and a
+# row the predicted arm grades D (a body-less function in the module's own code, which converts to a stub that
+# throws when called) that compiles is shown as "compiles; bodies missing", never as a plain pass.
+# not-measurable: the conversion failed and the module's go.mod replaces a module by a local directory
+# (go.opentelemetry.io/otel's ./metric). That directory belongs to the repository, not to the module zip the
+# module cache holds, so the row cannot be measured from a module-cache copy; it is not a converter failure, and
+# cs_codes carries the reason (local-replace:<replaced module>).
 # cs_errors counts DISTINCT (file, line, code) errors; cs_codes lists the distinct codes with their counts.
 #
 # Build output goes to ONE shared OutDir for the whole run, not a copy of the closure per project; each
@@ -14,11 +21,14 @@
 #
 # usage: measure.sh <modules.tsv> <first> <last> <go2cs-binary> <go2cs-src-root> <work-dir> <out.tsv>
 #   modules.tsv rows: rank<TAB>module<TAB>version (a header line starting with '#' is skipped)
-# env:  ATLAS_DISK_FLOOR_MB (default 3072), ATLAS_MODULE_CAP_S (default 1800), GOMODCACHE as usual.
+# env:  ATLAS_DISK_FLOOR_MB (default 3072), ATLAS_MODULE_CAP_S (default 1800), GOMODCACHE as usual;
+#       ATLAS_LONG_CAP_S (default 5400) for the modules in ATLAS_LONG_MODULES, by default the five whose
+#       conversion and build outrun 30 minutes (grpc, client-go, controller-runtime, google api, aws-sdk-go).
 set -u
 list=${1:?modules.tsv} first=${2:?first rank} last=${3:?last rank} conv=${4:?go2cs binary}
 root=${5:?go2cs src root} work=${6:?work dir} out=${7:?out.tsv}
-floor=${ATLAS_DISK_FLOOR_MB:-3072} cap=${ATLAS_MODULE_CAP_S:-1800}
+floor=${ATLAS_DISK_FLOOR_MB:-3072} cap=${ATLAS_MODULE_CAP_S:-1800} longcap=${ATLAS_LONG_CAP_S:-5400}
+long=${ATLAS_LONG_MODULES:-google.golang.org/grpc k8s.io/client-go sigs.k8s.io/controller-runtime google.golang.org/api github.com/aws/aws-sdk-go}
 export MSBUILDDISABLENODEREUSE=1 DOTNET_CLI_TELEMETRY_OPTOUT=1 GOFLAGS=-mod=mod
 mkdir -p "$work"
 [ -s "$out" ] || printf '#rank\tmodule\tversion\tstatus\tconvert_rc\tpkgs_compiled\tpkgs_total\tcs_errors\tcs_codes\tseconds\n' > "$out"
@@ -54,6 +64,9 @@ measure_one() { # rank module version -> prints the TSV row's fields after rank/
   mapfile -t projs < <(find "$srcdir" -name '*.csproj' 2>/dev/null | sort)
   local total=${#projs[@]}
   if [ "$total" -eq 0 ]; then
+    local lr; lr=$(go mod edit -json "$dir/go.mod" 2>/dev/null | python3 -I -c 'import json,sys
+print(" ".join(r["Old"]["Path"] for r in json.load(sys.stdin).get("Replace") or [] if not r["New"].get("Version")))' 2>/dev/null)
+    if [ $crc -ne 0 ] && [ -n "$lr" ]; then printf 'not-measurable\t%s\t0\t0\t0\tlocal-replace:%s' "$crc" "${lr// /,}"; return; fi
     if [ $crc -ne 0 ]; then printf 'convert-failed\t%s\t0\t0\t0\t-' "$crc"; else printf 'no-packages\t%s\t0\t0\t0\t-' "$crc"; fi
     return
   fi
@@ -88,7 +101,8 @@ while IFS=$'\t' read -r rank mod ver _; do
   if [ "$f" -lt "$floor" ]; then echo "STOP: free disk ${f} MB is under the ${floor} MB floor before rank $rank" >&2; exit 3; fi
   purge_bin
   t0=$(date +%s)
-  row=$(export -f measure_one; export work conv root; timeout --kill-after=60 "$cap" bash -c 'measure_one "$@"' _ "$rank" "$mod" "$ver")
+  c=$cap; case " $long " in *" $mod "*) c=$longcap;; esac
+  row=$(export -f measure_one; export work conv root; timeout --kill-after=60 "$c" bash -c 'measure_one "$@"' _ "$rank" "$mod" "$ver")
   rc=$?
   t1=$(date +%s)
   if [ $rc -eq 124 ] || [ $rc -eq 137 ]; then row=$(printf 'timed-out\t-\t0\t0\t0\t-'); fi
