@@ -177,7 +177,11 @@ public sealed partial class TwinGenerator
         {
             m_sites.Add(SequenceLine(original));
             m_calls.Add(CallOrdinal(original));
+            m_noting?.Add(original);
         }
+
+        // While a pair call's argument list is visited (BuildPairCall): every await site noted in it, in the order noted.
+        private List<SyntaxNode>? m_noting;
 
         // The [GoTwinOf] stamp of the function this twin is generated from, with the given await lines.
         public string Stamp() => m_method is IMethodSymbol origin ? StampFor(origin, m_sites, m_calls) : "";
@@ -324,7 +328,7 @@ public sealed partial class TwinGenerator
                     string temp = "ᴛtwin" + ++m_temps;
 
                     m_spilled.Add(node);
-                    NoteSite(node);
+                    NotePairSite(node);
 
                     // A field or element callee is read once, ahead of the test (the func-value fix).
                     if (read is not null)
@@ -1345,7 +1349,7 @@ public sealed partial class TwinGenerator
                 site is { Active: true, Delegate: true, Go: GoKind.None } && PairShape(call) is { } shape)
             {
                 (string test, string twin, string plain, string? read) = BuildPairCall(call, shape);
-                NoteSite(call);
+                NotePairSite(call);
                 string pairIf = "if (" + test + ") await " + twin + "; else " + plain + ";";
 
                 // A field or element callee is read once, into a temp the test and the call share (the func-value fix).
@@ -1425,7 +1429,12 @@ public sealed partial class TwinGenerator
                 read = "var " + name + " = " + ((ExpressionSyntax)Visit(node.Expression)!).WithoutTrivia().ToFullString() + ";";
             }
 
+            List<SyntaxNode>? outer = m_noting;
+            List<SyntaxNode> noted = m_noting = [];
             ArgumentListSyntax visited = ((ArgumentListSyntax)Visit(node.ArgumentList)!).WithoutTrivia();
+            m_noting = outer;
+            outer?.AddRange(noted);
+            m_argSites = InPlaceSites(node, noted);
             string arguments = visited.ToFullString();
             string twinArguments = renameDesignations ? RenameDesignations(visited) : arguments;
             bool hoisted =read is null && m_blockBody && m_model.GetSymbolInfo(node.Expression).Symbol is IParameterSymbol parameter &&
@@ -1454,6 +1463,30 @@ public sealed partial class TwinGenerator
             m_run.PairTests++;
 
             return (test, "((" + twinType + ")" + pairName + ".Twin)" + twinArguments, name + arguments, read);
+        }
+
+        // [GoTwinOf] stamp (7d): the arguments are written into BOTH arms, so an await left in place in them (an awaited
+        // call in an argument) is in the IL twice, numbered by the compiler in the twin arm, then the pair's own await,
+        // then the plain arm. Its site was noted once, while the argument list was visited, before the pair's own;
+        // NotePairSite notes the pair's await and then those sites again, in the order first noted. An await spilled
+        // ahead of the statement (in m_spilled, or inside a call that is) is written once, and one in a lambda belongs to
+        // that literal's own stamp; neither is copied.
+        private List<SyntaxNode> m_argSites = [];
+
+        private List<SyntaxNode> InPlaceSites(InvocationExpressionSyntax node, List<SyntaxNode> noted) =>
+        [
+            .. noted.Where(site => !site.AncestorsAndSelf().TakeWhile(ancestor => ancestor != node.ArgumentList).Any(ancestor =>
+                ancestor is LambdaExpressionSyntax or AnonymousMethodExpressionSyntax or LocalFunctionStatementSyntax || m_spilled.Contains(ancestor)))
+        ];
+
+        private void NotePairSite(InvocationExpressionSyntax node)
+        {
+            List<SyntaxNode> copies = m_argSites;
+            m_argSites = [];
+            NoteSite(node);
+
+            foreach (SyntaxNode site in copies)
+                NoteSite(site);
         }
 
         // The twin arm's copy of a value call's arguments, each variable they declare renamed (BuildPairCall).

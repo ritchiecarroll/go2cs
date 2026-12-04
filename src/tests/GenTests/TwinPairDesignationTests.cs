@@ -43,10 +43,8 @@ public class TwinPairDesignationTests
     // The converter-emitted arm: go2cs at master 826f66143c for the program
     //     func run(ch chan int, f func(bool) int, p *node) int { v := <-ch; x := f(p != nil && apply(p.Val)); return v + x }
     // (a method value in a short-circuit argument, lowered with the receiver copy `p is var recvʗ1`). Built with twins at
-    // master it is CS0128/CS0165 on recvʗ1 — the i9 probe of 2026-12-04 — and go run prints 41. `run` is verbatim; apply's
-    // body is reduced from `return f() > 0;` so that apply does not twin: as emitted, apply's twin is awaited INSIDE the
-    // argument, and an await there is written into both arms and stamped once — a separate [GoTwinOf] defect, present at
-    // master with no designation at all, that TwinStampTests' oracle reports before this arm can read its own property.
+    // master it is CS0128/CS0165 on recvʗ1 — the i9 probe of 2026-12-04 — and go run prints 41. Verbatim: apply twins, so
+    // its twin is awaited INSIDE the argument, in both arms, and the stamp counts it twice (TwinPairStampTests).
     private const string Emitted = """
             partial struct node {
                 internal nint kind;
@@ -54,7 +52,7 @@ public class TwinPairDesignationTests
 
             internal static nint Val(this node n) { return n.kind; }
 
-            internal static bool apply(Func<nint> f) { return f is not null; }
+            internal static bool apply(Func<nint> f) { return f() > 0; }
 
             internal static nint run(channel<nint> ch, Func<bool, nint> f, ж<node> Ꮡp) {
                 ref var p = ref Ꮡp.DerefOrNull();
