@@ -6902,8 +6902,8 @@ internal static nint sum(this reader f, nint extra) { return f() + extra; }
 
 **A named func type without methods declares a delegate too.** `Stringy` is a Go type of its own, so it is
 a C# delegate of its own, and `%T` prints `main.Stringy`. Go converts freely between a defined func type and
-its unnamed signature; C# converts a value of one delegate type to another through golib's
-`NilSafeDelegateConversion`, which keeps a nil value nil. A func literal converts natively, so
+its unnamed signature; C# copies a value of one delegate type into a new delegate of the other,
+`(x is {} fnᴛ1 ? new T(fnᴛ1) : null)`, which keeps a nil value nil. A func literal converts natively, so
 `returnsAFunction` returns its literal as it is ([Every defined func type declares its own delegate](ConversionStrategies-Reference/struct-types.md#every-defined-func-type-declares-its-own-delegate)).
 
 **A func literal used as a value becomes a lambda.** In the same example, `returnsAFunction` returns a

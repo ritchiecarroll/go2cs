@@ -688,7 +688,7 @@ func twoStop() (int, func(error)) { return 4, func(error) { fmt.Println("stop ca
 
 <!-- source: src/tests/Behavioral/GoDeferSpread/main.cs.target:415 -->
 ```csharp
-        defer(ᴛ1 => useStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop(), ref ᒐ);
+        defer(ᴛ1 => useStop(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ1 ? new stopper(fnᴛ1) : null)), twoStop(), ref ᒐ);
 ```
 
 A method callee and the `go` form render the same component, and a nil func result stays nil. Guarded by

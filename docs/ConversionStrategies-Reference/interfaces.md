@@ -1542,13 +1542,13 @@ covers those). Guarded by `CrossPkgUser` (`getReporter` forwarding `makeRelay`).
 The same deconstruction converts a **func** element whose type renders as a different delegate
 than the declared result: a defined func type and its unnamed signature, either way round. Two
 delegate types have no implicit conversion, so the tuple cannot convert as a whole (CS0029);
-the element takes golib's nil-safe delegate conversion, as an assignment between the two types
-does:
+the element takes the nil-safe delegate copy, as an assignment between the two types does
+([A wrapped func value is nil-safe](struct-types.md#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped)):
 
 <!-- source: src/tests/Behavioral/NamedFuncTupleResult/main.cs.target:17-18 -->
 ```csharp
 var (ᴛ1, ᴛ2) = named(parent);
-return (ᴛ1, builtin.NilSafeDelegateConversion<Action<error>, cancelFunc>(ᴛ2));
+return (ᴛ1, (ᴛ2 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
 ```
 
 <!-- 2026-11-27, P6: found by the M:N real-module scout; x/sync v0.11.0's errgroup/go120.go returns
@@ -1556,7 +1556,7 @@ return (ᴛ1, builtin.NilSafeDelegateConversion<Action<error>, cancelFunc>(ᴛ2)
      panjf2000/ants v2.12.1 requires in production. forwardedReturnNeedsConversion in visitReturnStmt.go. -->
 Guarded by `NamedFuncTupleResult` (a local named func type, the standard library's
 `context.CancelCauseFunc`, the unnamed-to-named direction, and a nil named func value that must
-arrive nil, which the conversion keeps and a delegate constructor would not, vs Go).
+arrive nil, which the copy's nil test keeps and a bare delegate constructor would not, vs Go).
 
 ## A multi-value call spread into a call's parameters in an assignment hoists into temps
 Go lets a MULTI-VALUE call fill the parameters of an enclosing call — `r := t.newRange(t.parseControl("range"))`,
@@ -1600,7 +1600,7 @@ call has run. A func literal called at once takes the same path:
     var (ᴛ12, ᴛ13) = two();
     func([GoFunc("main.func1")] (nint n, Stop s) => {
         fmt.Println("literal", n, s == nil);
-    })(ᴛ12, builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ13));
+    })(ᴛ12, (ᴛ13 is {} fnᴛ7 ? new Stop(fnᴛ7) : null));
 ```
 
 Guarded by `FuncResultSpreadConversion` (a library func type, a named func type, a variadic tail, a nil result kept nil,

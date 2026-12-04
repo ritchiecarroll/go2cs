@@ -225,13 +225,13 @@ I x = xᴛ1;
 I y = new BжI(yᴛ1);
 ```
 
-Each result goes through the conversion its own type needs. A pointer to an interface goes through its adapter (`BжI` above). A value of `any` takes the empty-interface boxing. A func value of another func type takes the nil-safe delegate conversion, so a nil func value stays nil:
+Each result goes through the conversion its own type needs. A pointer to an interface goes through its adapter (`BжI` above). A value of `any` takes the empty-interface boxing. A func value of another func type takes the nil-safe delegate copy ([A wrapped func value is nil-safe](struct-types.md#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped)), so a nil func value stays nil:
 
 <!-- source: src/tests/Behavioral/MultiVarDeclTuple/main.cs.target:108-110 -->
 ```csharp
 var (fᴛ1, gᴛ1) = funcs();
-Action<error> f = builtin.NilSafeDelegateConversion<Action<error>, cancelFunc>(fᴛ1);
-Action<error> g = builtin.NilSafeDelegateConversion<Action<error>, cancelFunc>(gᴛ1);
+Action<error> f = (fᴛ1 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null);
+Action<error> g = (gᴛ1 is {} fnᴛ2 ? new Action<error>(fnᴛ2) : null);
 ```
 
 Without this form, the declaration assigned the whole result tuple to the first name and the zero value to the rest. C# accepts that without complaint wherever the tuple converts to `T`, as it does for `any` and other interfaces, so `var a, b any = pair()` printed `{1 x} <nil>` where Go prints `1 x`. A func-typed `T` failed to compile (CS0029). <!-- 2026-11-27, P6 F6: found from the F2/F3 seat's review probe (`var a, b func(error) = pair()`), confirmed silent for `any` by COORD at 317b273e58; typedTupleElementConversion in visitValueSpec.go. -->
