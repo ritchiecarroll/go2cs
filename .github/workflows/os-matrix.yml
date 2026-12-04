@@ -3375,6 +3375,82 @@ jobs:
           if ($lib.Count -ne 1) { Write-Host "::error::expected exactly one go.lib nupkg in the feed; found $($lib.Count)"; exit 1 }
           $version = [regex]::Match($lib[0].Name, '^go\.lib\.(\d.*)\.nupkg$').Groups[1].Value
 
+          # ---- BRANCH-ONLY (claude/coord-dot5-walk-aot; never merged) -----------------------------------------
+          # The .5 release check of GoCorpusMigration.md, Release day, item 2: "one Native AOT publish, every
+          # release" -- the README walkthrough's program, converted with -recurse=nuget against this pack, published
+          # on linux-x64 with Tuning's Native AOT command in the program's folder, its output compared with go run.
+          # It replaces PackageSymbols on this branch; every other RID skips. The conversion is release-smoke.ps1's
+          # own arm D, run whole (arms A-H) so the tested path converts the program.
+          if ($rid -ne 'linux-x64') {
+              Write-Host "walk-aot: this branch runs the walkthrough AOT check on linux-x64 only; $rid skipped"
+              Set-Content -LiteralPath (Join-Path $art 'aot-smoke-ended.txt') -Value 'exit 0' -Encoding utf8
+              exit 0
+          }
+          Push-Location 'src/go2cs'
+          try { & go build -o 'bin/go2cs' . ; $goExit = $LASTEXITCODE } finally { Pop-Location }
+          if ($goExit -ne 0) { Write-Host "::error::walk-aot: converter go build failed with exit $goExit"; exit $goExit }
+          $work = Join-Path $art 'walk-aot'
+          $smokeLog = Join-Path $art 'walk-aot-release-smoke.log'
+          & ./src/tests/PackageTests/release-smoke.ps1 -Feed $feed -Converter (Join-Path $PWD 'src/go2cs/bin/go2cs') -WorkRoot $work -GateWalkthrough *>&1 |
+              Tee-Object -FilePath $smokeLog
+          $smokeExit = $LASTEXITCODE
+          $dVerdict = @(Get-Content -LiteralPath $smokeLog | Where-Object { $_ -match '\(D-walkthrough\)' } | Select-Object -Last 1)
+          Write-Host "walk-aot: release-smoke.ps1 exit $smokeExit; D: $dVerdict"
+          if (-not ($dVerdict -match '^\s*PASS')) { Write-Host "::error::walk-aot: arm D did not PASS, so there is no converted walkthrough to publish"; exit 1 }
+
+          $arm = Join-Path $work 'D-walkthrough'
+          $appDir = Join-Path $work 'D-walkthrough-src/csharp/src/example.com/colordemo'
+          $proj = @(Get-ChildItem -LiteralPath $appDir -Filter *.csproj -File -ErrorAction SilentlyContinue)
+          if ($proj.Count -ne 1) { Write-Host "::error::walk-aot: expected one .csproj under $appDir; found $($proj.Count)"; exit 1 }
+          $env:NUGET_PACKAGES = Join-Path $arm 'nuget-cache'
+          $out = Join-Path $work 'publish'
+          $pubLog = Join-Path $art 'walk-aot-publish.log'
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          Push-Location $appDir
+          try {
+              & dotnet publish -r linux-x64 -p:PublishAot=true "-p:GoStdLibVersion=$version" -o $out --nologo *>&1 | Tee-Object -FilePath $pubLog
+              $pubExit = $LASTEXITCODE
+          }
+          finally { Pop-Location }
+          $sw.Stop()
+          $wall = '{0:N1} min' -f $sw.Elapsed.TotalMinutes
+          $ilWarn = @(Select-String -LiteralPath $pubLog -Pattern 'warning (IL\d+)' -AllMatches | ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+
+          $verdict = ''
+          $size = ''
+          if ($pubExit -ne 0) { $verdict = "FAIL: dotnet publish exited $pubExit" }
+          else {
+              $exe = Join-Path $out ([IO.Path]::GetFileNameWithoutExtension($proj[0].Name))
+              if (-not (Test-Path -LiteralPath $exe)) { $verdict = "FAIL: no executable at $exe; published: $((Get-ChildItem $out -File | Select-Object -ExpandProperty Name) -join ', ')" }
+              else {
+                  $size = '{0:N1} MB' -f ((Get-Item -LiteralPath $exe).Length / 1MB)
+                  $csOut = Join-Path $work 'aot.stdout.txt'
+                  & $exe 1> $csOut 2> (Join-Path $work 'aot.stderr.txt')
+                  $runExit = $LASTEXITCODE
+                  $want = ([IO.File]::ReadAllText((Join-Path $arm 'go.stdout.txt'))) -replace "`r`n", "`n"
+                  $got = ([IO.File]::ReadAllText($csOut)) -replace "`r`n", "`n"
+                  if ($runExit -ne 0) { $verdict = "FAIL: the AOT executable exited $runExit" }
+                  elseif (-not $want.Trim()) { $verdict = 'FAIL: go run printed nothing, so the comparison proves nothing' }
+                  elseif ($want -ne $got) { $verdict = "FAIL: stdout differs from go run: go '$($want.Trim())' vs AOT '$($got.Trim())'" }
+                  else { $verdict = "PASS: the AOT executable printed '$($want.Trim())', identical to go run" }
+              }
+          }
+          $summary = @(
+              "## Walkthrough Native AOT -- linux-x64 (branch-only .5 release check)"
+              ''
+              '```'
+              "$verdict"
+              "publish exit $pubExit, wall $wall, exe $size, go.* $version from the pack"
+              "ILC/trim warning codes: $(if ($ilWarn.Count) { $ilWarn -join ' ' } else { 'none' })"
+              "release-smoke.ps1 exit $smokeExit; D: $dVerdict"
+              '```'
+          )
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value $summary
+          & ./.github/annotate-summary.ps1 -Title 'walk-aot linux-x64' -Lines $summary
+          Set-Content -LiteralPath (Join-Path $art 'aot-smoke-ended.txt') -Value "exit $(if ($verdict -match '^PASS') { 0 } else { 1 })" -Encoding utf8
+          if ($verdict -match '^PASS') { exit 0 } else { Write-Host "::error::walk-aot: $verdict"; exit 1 }
+          # ---- end BRANCH-ONLY --------------------------------------------------------------------------------
+
           $log = Join-Path $art "aot-smoke-$goos-$rid.log"
           & ./src/tests/PackageTests/PackageSymbols/test-package-symbols.ps1 -Version $version -Source $feed -AotOnly *>&1 |
               Tee-Object -FilePath $log
