@@ -591,7 +591,7 @@ makes cheap and Native AOT does not.
 
 **Workaround.** Publish such a program without Native AOT: the converted project's default `dotnet publish`
 (ReadyToRun) runs the same code under the JIT. Where the Go code allows, convert the function once, outside the loop,
-and reuse the converted value. The next release fixes it.
+and reuse the converted value. The next release fixes it; it is tracked in [issue #43](https://github.com/ritchiecarroll/go2cs/issues/43).
 <!-- 2026-12-04 (G), the .5 release docs seat: COORD's dispatch 20261204T074925Z item 1d gives the line the owner
      accepted ("C is fine, fix it in .6"); this entry states it with no figure, as the dispatch asks. The conversion is
      golib's builtin.NilSafeDelegateConversion (src/core/golib/builtin.DelegateConversions.cs: Delegate.CreateDelegate

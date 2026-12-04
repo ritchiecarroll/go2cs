@@ -170,7 +170,8 @@ closer to the Go it came from. The full text, and every change merge by merge, i
   builds of code that frequently converts functions to Go-defined func types (for example, an AST visitor passed to a
   walk on every node) run markedly slower in this release than in earlier ones, because each such conversion goes
   through reflection; JIT builds are unaffected, and the next release fixes it
-  ([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow)).
+  ([Known issues](KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow),
+  tracked in [issue #43](https://github.com/ritchiecarroll/go2cs/issues/43)).
   <!-- COORD's dispatch 2026-12-04T07:49:25Z, item 1d, the line accepted by the owner ("C is fine, fix it in .6"). The
        conversion is golib builtin.NilSafeDelegateConversion (Delegate.CreateDelegate over the source's Method), which
        every conversion to a defined func type takes since the defined-func-type delegates (train 10, d62a18c559). -->

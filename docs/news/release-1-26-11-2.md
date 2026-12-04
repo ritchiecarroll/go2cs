@@ -407,7 +407,8 @@
   slower.** Native AOT builds of code that frequently converts functions to Go-defined func types (for example, an AST
   visitor passed to a walk on every node) run markedly slower in this release than in earlier ones, because each such
   conversion goes through reflection; JIT builds are unaffected, and the next release fixes it
-  ([Known issues](../KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow)).
+  ([Known issues](../KnownIssues.md#under-native-aot-converting-a-function-to-a-go-defined-func-type-is-slow),
+  tracked in [issue #43](https://github.com/ritchiecarroll/go2cs/issues/43)).
   <!-- 2026-12-04 (G): COORD's dispatch 20261204T074925Z item 1d, the line the owner accepted ("C is fine, fix it in
        .6"), word for word. -->
 - **Newly described: the standard library's async twins make a Native AOT executable larger.** The `go.*` packages
