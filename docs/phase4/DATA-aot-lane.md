@@ -619,3 +619,32 @@ Provenance:
 10.0.14, and the pin is confirmed from `.ilc.rsp` before any timing. Same harness, mask and hashes.
 - About 55 s: the cause is upstream, at the servicing level.
 - About 153 s: it is the tree. Then a serial bisect on first-parent merges, so that each step names a seat.
+
+### Amendment 2026-12-04: ILCompiler 10.0.14 reads the same; the step is in the tree (COORD's (c))
+
+**One axis: ILCompiler and the AOT runtime pack.** Today's conversion was republished exactly as in phase B, with one
+addition: a targets file, loaded through `-p:CustomAfterMicrosoftCommonTargets`, pins three things to 10.0.14 on SDK
+10.0.404: `KnownILCompilerPack`'s `ILCompilerPackVersion`, the NativeAOT runtime pack, and `RuntimeFrameworkVersion`.
+The converted tree was not edited.
+- An evaluation probe of `ProcessFrameworkReferences` resolved every pack to 10.0.14 with the pin and to 10.0.15
+  without it.
+- The publish guard read `.ilc.rsp` back before ILC timed anything. It found every ILCompiler and NativeAOT package path
+  at 10.0.14, `--methodbodyfolding:none`, and no `-g` line.
+- The guard's version readback was controlled both ways first: the 11-15 rsp reads 10.0.14 and today's reads 10.0.15.
+
+The publish exited with rc 0 in 2,133 s, with an ILC window of 739 s and an ILC peak private of 26.56 GB. Its image is
+481,022,976 bytes, the same size as the 10.0.15 image, with different bytes. The bench used the same harness, mask and
+output hashes as (a) and (a2); today's image ran next as the control.
+
+| Image | SHA-256 | ILCompiler | `check` wall / CPU | `startup` wall |
+|:--|:--|:--|--:|--:|
+| pinned | `abac7b91992b` | 10.0.14 | 153.30 s / 152.30 s | 1.781 s |
+| today (control) | `8f918c6d3e02` | 10.0.15 | 153.31 s / 152.27 s | 1.808 s |
+
+The three `check` runs of the pinned image span 152.7-153.9 s. Newest WHEA, newest crash event and boot time were
+unchanged.
+
+**Reading.** ILCompiler and the runtime pack do not explain the step. The 55 s to 153 s step in AOT `check`, and the
+0.76 s to 1.80 s step in `startup`, are in the tree, inside `b2214e00e4..199442ba5b`. Over the same span the JIT's
+`check` went from 57.5 s to 35.7 s. A serial bisect on first-parent merges follows (444 in the range), stopping at the
+first bad merge.
