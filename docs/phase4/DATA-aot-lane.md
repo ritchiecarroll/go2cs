@@ -648,3 +648,97 @@ unchanged.
 0.76 s to 1.80 s step in `startup`, are in the tree, inside `b2214e00e4..199442ba5b`. Over the same span the JIT's
 `check` went from 57.5 s to 35.7 s. A serial bisect on first-parent merges follows (444 in the range), stopping at the
 first bad merge.
+
+### Amendment 2026-12-04: the step is one golib helper's reflection, and a golib-only cure reaches 30 s (COORD's profile-first ruling, then its probes)
+
+**No bisect (COORD).** COORD replaced the bisect with a profile: symbols first, then a sampled `check` of each image.
+
+**Symbols move nothing.** Both images were republished with native debug symbols:
+- `sym-old` at `b2214e00e4`, ILCompiler 10.0.14, fold none;
+- `sym-new` at today's tree, ILCompiler 10.0.15.
+
+They were timed unsampled on the same harness as (a)-(c).
+
+| Image | SHA-256 | `check` wall / CPU | `startup` wall |
+|:--|:--|--:|--:|
+| `sym-old` | `505cee5d1415` | 55.27 s / 53.44 s | 0.766 s |
+| `sym-new` | `ea6bd545f9f4` | 153.42 s / 152.45 s | 1.822 s |
+
+These match the kept images to within run-to-run spread.
+
+**The profile.**
+- The sampler is user-mode. It suspends the thread and walks the stack with the image's own unwind tables, every 2 ms, with the child on mask `0xF` and the sampler on `0xF0`.
+- It runs a PDB-less copy of the same bytes and symbolizes offline against the publish directory. A first version that loaded the PDB during the walk perturbed the run from 1.8 s to 32 s, so that load was moved offline.
+- Outputs were hashed against Go's in both sampled runs (`3eb1134a0d5b`).
+
+| Image | Samples | CPU | Inclusive in `builtin.NilSafeDelegateConversion` |
+|:--|--:|--:|--:|
+| `sym-old` | 10,376 | 56.7 s | 0.0 s |
+| `sym-new` | 38,991 | 154.8 s | 127.8 s |
+
+- **Almost all of it goes through one call site:** the binder's `bindEachChild`, which converts its stored bind function to the defined func type `ast.Visitor` on every node.
+- **Inside the helper,** `Delegate.CreateDelegate(typeof(TTarget), source.Target, source.Method)` resolves the target method's parameter types from reflection metadata on every call: 116.9 s inclusive. Metadata decoding alone is about 85 s exclusive. The old image has none of it. The JIT pays the same call cheaply, which is why it moved the other way.
+- **Today's tree without the helper** is about 27 s of CPU, against 56.7 s for the old image.
+- **One thread carries the work:** 451.6 G cycles, against 12 G for the GC thread. That is why CPU equals wall in every AOT `check` row.
+
+**Where the helper entered.** Train 10's merge `d62a18c559` (commit `41d8ea67c9`) made every defined func type declare its own delegate. From then on the converter emits `builtin.NilSafeDelegateConversion<TTarget, TSource>(x)` at every conversion from a func value to a defined func type.
+
+The converted standard library carries 68 such sites in 29 files, none on a per-element loop. The heaviest are `database/sql` with 13 and `net/http` with 11. `go/ast` pays once per `Inspect`.
+
+**The probes (COORD), measurement only, nothing seated.**
+- The golib probes swap one file in a scratch worktree at `2b33c89dcf` and publish today's conversion against it.
+- The converter-shape probe hand-patches 47 sites (43 in TypeScript, 4 in module dependencies) in a scratch copy of today's conversion to `(x is {} ᴛ ? new TTarget(ᴛ) : null)`.
+- Each publish is phase B's line. Each bench uses the same harness, mask `0xF`, `GOMAXPROCS=4`, 1 warm-up and 3 runs, with every output hashed against Go's. The 11-15 image was benched in session after each phase as the control.
+
+| Arm | What changes | SHA-256 | `check` wall / CPU | `startup` | IL2026 / IL2111 |
+|:--|:--|:--|--:|--:|--:|
+| control `sym-old` (three runs) | none | `505cee5d1415` | 54.79 / 54.33 / 55.32 s | 0.746-0.762 s | not counted |
+| `sym-new` | none | `ea6bd545f9f4` | 153.42 s | 1.822 s | 41 / 1 |
+| p3a | golib: `Invoke` cached per `TSource`; the target is bound over the source delegate; `[DynamicallyAccessedMembers(PublicMethods)]` on `TSource` | `21d72d96cc08` | 30.30 / 29.27 s | 0.578 s | 155 / 115 |
+| p3b (re-run) | p3a plus a `ConditionalWeakTable` memo per source instance | `9ef24d845a2d` | 29.81 / 28.69 s | 0.562 s | 155 / 115 (IL2091 +3) |
+| p1 | the converter shape, 47 sites hand-patched | `4c84ef976b4b` | 30.05 / 28.91 s | 0.566 s | 41 / 1 |
+| p3a' | golib: `Invoke` cached per **runtime** delegate type, no annotation on `TSource`, the trim suppression inside golib | `11fb45fc843d` | 30.32 / 29.39 s | 0.586 s | 41 / 1 |
+
+- Every row's outputs matched Go's: `check` `3eb1134a0d5b`, `startup` `940d350f87fb`.
+- Newest WHEA, newest crash event and boot time were unchanged across every phase.
+- The scratch worktree read clean after each restore.
+
+**A no-op caught.**
+- The first p3b publish ran 30 s and produced an image byte-identical to p3a's, `21d72d96cc08`.
+- Cause: `Copy-Item` keeps the source file's LastWriteTime. The swapped-in 3b file therefore looked older than the `golib.dll` built from 3a, and MSBuild skipped the compile.
+- Its bench, 30.55 s, is a second run of p3a and is not a 3b result.
+- The re-run sets the file's write time and publishes to a new directory. Before benching it checks two guards: `golib.dll` carries the variant's own type, and the image SHA differs from the previous arm's. The p3a' phase carries the same guards. The bad output is kept as evidence.
+
+**p3a's annotation cost.**
+- `DynamicallyAccessedMembers` on `TSource` spreads to every call site. ILC then keeps each source delegate type's public methods, including the inherited static `Delegate.CreateDelegate` overloads, and warns at each site. That is +114 IL2026 and +114 IL2111 on `checkdemo`.
+- No behavior changes. It is warning noise in every user's AOT publish, which p3a' removes.
+
+**p3a' safety under AOT: is `Invoke` guaranteed without the annotation?** Two independent checks agree.
+- **Source, dotnet/runtime `release/10.0`.**
+  - `src/coreclr/tools/aot/ILCompiler.Compiler/Compiler/UsageBasedMetadataManager.cs` L299-311: for every reflectable delegate type, ILC adds `ReflectedMethod(Invoke)`. The method is generated in full, body included ("Delegate invoke method is always reflectable"). The only exception is a reflection-blocked method.
+  - `NoMetadataBlockingPolicy.cs`, the policy whenever reflection is enabled, blocks only types the compiler itself makes. Every delegate type defined in user or converted code is an Ecma type.
+- **Empirical.**
+  - The app is published with `PublishAot` and `TrimMode=full`. The helper lives in its own `IsAotCompatible` library.
+  - Thirteen shapes go through the helper, each compared with the direct call:
+    - closure, static lambda, instance method group, nil;
+    - generic delegates over `int`, `string` and a struct;
+    - a four-argument struct return;
+    - a BCL `Func` source into a target type that only the helper creates;
+    - a delegate type from another trimmable assembly;
+    - `TSource` erased to `Delegate`, so only the runtime type knows `Invoke`;
+    - a `ref` parameter;
+    - a cache reuse.
+  - Result: p3a' read ALL OK with no warnings. The seat helper, as control, also read ALL OK. The two native images differ, and each was built from a clean `obj`.
+  - A first attempt failed to link in both arms because `vswhere.exe` was not on `PATH`. That is an environment fault, not a finding. It was re-run with phase B's environment.
+
+**Two side notes.**
+- The seat helper's `source.Method` depends on ILC making each delegate target reflectable, which ILC does only under narrower conditions. Under the seat helper, a multicast source also keeps only its last entry.
+- On `main`, an open dotnet/runtime change would keep delegate `Invoke` reflectable only where dataflow sees a lookup on an unknown delegate type. p3a' probably still qualifies, but that is unverified. Re-run the safety app on any SDK that carries the change.
+
+**Reading.**
+- The 55 s to 153 s step in AOT `check`, and the 0.76 s to 1.80 s step in `startup`, are `NilSafeDelegateConversion`'s per-call reflection under Native AOT.
+- A golib-only cure, p3a', takes `check` to 30.3 s. That is about 24 s faster than 11-15, within 1% of the converter-shape ceiling, and below the JIT's 35.7 s. It keeps `checkdemo`'s trim warnings exactly at the seat's 41 / 1.
+
+**Ruled (COORD).**
+- p3a' is the first `.6` seat. `.5` publishes without it, with a known-issue line.
+- The seat carries a regression test that reads red at its base, a GolibTests unit test, and the gates COORD named. Those gates include a JIT spot-check of the extra indirect call.
