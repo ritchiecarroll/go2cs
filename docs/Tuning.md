@@ -52,7 +52,10 @@ file: the converted libraries are compiled into the program and are not publishe
      library .slnx and no go2cs; naming the program's project file was unaffected. The fix: the -recurse root's
      Directory.Build.targets sets PublishAot false for a Library, with TreatAsLocalProperty="PublishAot" on its Project
      element (without the attribute the command line wins and the error returns, measured both ways).
-     moduleConverter.go; TestRecurseGoFileFreeContainerDirsKeepDistinctProjectNames guards both halves. -->
+     moduleConverter.go; TestRecurseGoFileFreeContainerDirsKeepDistinctProjectNames guards both halves.
+     2026-12-04 (G, independent read): reproduces on SDK 10.0.400 with ILCompiler 10.0.11 as well, and the fix publishes
+     a native program with rc 0 and no library in the output there; only -recurse=nuget writes the .slnx that the
+     in-folder command takes. -->
 
 A Native AOT publish also needs the platform's native toolchain: on Linux, `clang` and `zlib1g-dev` (Debian and
 Ubuntu: `sudo apt install clang zlib1g-dev`; Fedora: `clang zlib-devel`); on Windows, the MSVC C++ build tools; on

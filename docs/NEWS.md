@@ -156,8 +156,8 @@ closer to the Go it came from. The full text, and every change merge by merge, i
 - **Fixes.** A `-recurse=nuget` conversion no longer reads an older local go2cs root. A conversion of a package with
   several files no longer crashes at random. A converted output's build files name its target platform, so it builds
   the right standard library on Linux and macOS. A go2cs built from source between releases says it is a development
-  build. Each published binary names its commit. A Native AOT publish run in the program's own folder of a
-  `go2cs -recurse` output no longer stops on the converted libraries with .NET SDK 10.0.404
+  build. Each published binary names its commit. A Native AOT publish run in the folder of a
+  `go2cs -recurse=nuget` program no longer stops on its converted libraries
   ([Tuning](Tuning.md#choosing-a-deployment)).
   <!-- Train 12, merges 354da6fa52 (-help) and cfdaddaa02 (-stack-append); train 1, merges dcfc9c99a1 (probe cache),
        69feb33d6b and d0659896d7 (roll-forward), 6379495c3b (local root); train 22, merges 1da6aaf25d (the converter's
