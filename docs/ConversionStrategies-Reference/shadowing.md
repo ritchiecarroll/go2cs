@@ -491,7 +491,7 @@ import path has a slash, take the holders `iteratorsᴛIterator` and `iterators�
 its open generic type (`[GoMethodHost(typeof(iterators_package.Iterator<>))]`,
 `typeof(iterators_package.Window<,>)`):
 
-<!-- source: src/tests/Behavioral/GenericHolderForeignConstraint/iterators/package_info.cs:93-94, 102-103, 107-108 -->
+<!-- source: src/tests/Behavioral/GenericHolderForeignConstraint/iterators/package_info.cs:95-96, 104-105, 109-110 -->
 ```csharp
 [GoMethodHost(typeof(iterators_package.Iterator<>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iteratorsᴛIterator;
 [GoMethodHost(typeof(iterators_package.Window<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class iteratorsᴛWindow;
