@@ -717,6 +717,8 @@
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/ForeignPointerImplementSuppression.csproj" />
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/shade/ForeignPointerImplementSuppression.shade.csproj" />
     <Project Path="tests/Behavioral/ForeignPointerImplementSuppression/tone/ForeignPointerImplementSuppression.tone.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/ForeignUnexportedPtrEmbed.csproj" />
+    <Project Path="tests/Behavioral/ForeignUnexportedPtrEmbed/lib/ForeignUnexportedPtrEmbed.lib.csproj" />
     <Project Path="tests/Behavioral/ForeignValueImplementSuppression/ForeignValueImplementSuppression.csproj" />
     <Project Path="tests/Behavioral/ForeignValueImplementSuppression/hue/ForeignValueImplementSuppression.hue.csproj" />
     <Project Path="tests/Behavioral/ForeverWaitWorkersMainReturns/ForeverWaitWorkersMainReturns.csproj" />
