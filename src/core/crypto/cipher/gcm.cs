@@ -117,7 +117,7 @@ public static (AEAD, error) NewGCMWithRandomNonce(Block cipher) {
 }
 
 partial struct gcmWithRandomNonce {
-    /*embed*/ public ж<crypto.@internal.fips140.aes.gcm_package.GCM> GCM;
+    /*embed*/ public ж<go.crypto.@internal.fips140.aes.gcm_package.GCM> GCM;
 }
 
 internal static nint NonceSize⁔(/*this*/ gcmWithRandomNonce g) {
