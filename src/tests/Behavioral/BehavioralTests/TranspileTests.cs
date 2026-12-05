@@ -2050,6 +2050,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNativeViewPointerEquality() => CheckTarget("NativeViewPointerEquality");
 
     [TestMethod]
+    public void CheckNegativeConstCast() => CheckTarget("NegativeConstCast");
+
+    [TestMethod]
     public void CheckNegativeShiftCount() => CheckTarget("NegativeShiftCount");
 
     [TestMethod]
