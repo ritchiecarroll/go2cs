@@ -294,6 +294,7 @@
     <None Include="$(MSBuildThisFileDirectory)deferredSyscallFunnel_test.go" />
     <None Include="$(MSBuildThisFileDirectory)dependencyGraph.go" />
     <None Include="$(MSBuildThisFileDirectory)dependencyGraph_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)derefInterfaceAssign_test.go" />
     <None Include="$(MSBuildThisFileDirectory)diagnosticOutput.go" />
     <None Include="$(MSBuildThisFileDirectory)diagnosticProfiling.go" />
     <None Include="$(MSBuildThisFileDirectory)directiveOperations.go" />
