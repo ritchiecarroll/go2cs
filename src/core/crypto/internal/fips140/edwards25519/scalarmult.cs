@@ -56,7 +56,7 @@ internal static ж<Point> ScalarBaseMult⁔(/*this*/ ж<Point> Ꮡv, ж<Scalar> 
     // Accumulate the odd components first
     Ꮡv.Set(NewIdentityPoint());
     for (nint i = 1; i < 64; i += 2) {
-        basepointTableΔ1.Value[i / 2].SelectInto(multiple, digits[i]);
+        basepointTableΔ1.at<affineLookupTable>(i / 2).SelectInto(multiple, digits[i]);
         tmp1.AddAffine(Ꮡv, multiple);
         Ꮡv.fromP1xP1(tmp1);
     }
@@ -74,7 +74,7 @@ internal static ж<Point> ScalarBaseMult⁔(/*this*/ ж<Point> Ꮡv, ж<Scalar> 
 
     // Accumulate the even components
     for (nint i = 0; i < 64; i += 2) {
-        basepointTableΔ1.Value[i / 2].SelectInto(multiple, digits[i]);
+        basepointTableΔ1.at<affineLookupTable>(i / 2).SelectInto(multiple, digits[i]);
         tmp1.AddAffine(Ꮡv, multiple);
         Ꮡv.fromP1xP1(tmp1);
     }

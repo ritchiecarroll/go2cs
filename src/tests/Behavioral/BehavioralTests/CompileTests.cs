@@ -2515,6 +2515,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerUnionNilCompare() => CheckTarget("PointerUnionNilCompare");
 
     [TestMethod]
+    public void CheckPointerUnnamedArrayElemMethod() => CheckTarget("PointerUnnamedArrayElemMethod");
+
+    [TestMethod]
     public void CheckPointerValueToInterfaceArg() => CheckTarget("PointerValueToInterfaceArg");
 
     [TestMethod]
