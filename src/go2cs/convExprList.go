@@ -647,7 +647,16 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 				}
 			}
 
-			spreadSuffix = "." + EllipsisOperator
+			// A SLICED string literal — `append(dst, ".000000"[:decimals+1]...)` (go-sql-driver/mysql's
+			// appendMicrosecs) — renders as the `"…"u8` ReadOnlySpan<byte> sliced in place, which has no spread
+			// member (CS1061). golib's `append<T>(slice<T>, params ReadOnlySpan<T>)` binds that span as it is,
+			// so it goes across with no `.ꓸꓸꓸ` and no @string copy. A literal that renders otherwise (the
+			// byte-array @string of a raw-escape literal, a cast or plain literal) keeps the suffix.
+			if isSlicedU8StringLiteral(spreadExpr, arg.String()) {
+				spreadSuffix = ""
+			} else {
+				spreadSuffix = "." + EllipsisOperator
+			}
 		}
 
 		if callArgs == nil {
@@ -800,4 +809,41 @@ func (v *Visitor) spreadNilSlice(callExpr *ast.CallExpr) (string, bool) {
 	}
 
 	return v.getCSharpTypeName(paramType) + "(default)", true
+}
+
+// isSlicedU8StringLiteral reports whether a spread operand is a string LITERAL sliced in place that rendered
+// as a `"…"u8` ReadOnlySpan<byte> (`"lit"u8[1..]`, `"lit"u8.slice(0, n)`), the one span-typed operand the
+// append-spread arm sees. The rendering decides it, not the AST alone: the literal's form is context-dependent
+// (a raw-escape literal renders a byte-array @string, a cast or hoisted literal an @string), and every @string
+// form keeps its `.ꓸꓸꓸ`. Go admits a string spread only into append with a []byte core type, so the operand
+// is always a byte span there.
+func isSlicedU8StringLiteral(spreadExpr ast.Expr, rendered string) bool {
+	slice, ok := spreadExpr.(*ast.SliceExpr)
+
+	if !ok {
+		return false
+	}
+
+	x := slice.X
+
+	for {
+		if paren, ok := x.(*ast.ParenExpr); ok {
+			x = paren.X
+			continue
+		}
+
+		break
+	}
+
+	if lit, ok := x.(*ast.BasicLit); !ok || lit.Kind != token.STRING {
+		return false
+	}
+
+	rendered = strings.TrimLeft(rendered, "(")
+
+	if !strings.HasPrefix(rendered, `"`) && !strings.HasPrefix(rendered, `@"`) && !strings.HasPrefix(rendered, `"""`) {
+		return false
+	}
+
+	return strings.Contains(rendered, `"u8[`) || strings.Contains(rendered, `"u8.slice(`)
 }
