@@ -947,6 +947,7 @@
     <None Include="$(MSBuildThisFileDirectory)trailingCommentAlignment_test.go" />
     <None Include="$(MSBuildThisFileDirectory)trailingComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)transitiveAliasRename_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)transitiveInterfaceLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)tupleFollowUpTrailingComment_test.go" />
     <None Include="$(MSBuildThisFileDirectory)tupleSpreadIface_test.go" />
     <None Include="$(MSBuildThisFileDirectory)typeAccessibilityInterface_test.go" />

@@ -213,6 +213,12 @@ const (
 	// value, with an unnamed array type argument there: its zero value holds a length-0 array, since C# keeps an array's
 	// length in the value and not in its type (arrayTypeArgZero.go).
 	diagnosticArrayTypeArgStructZero = "GO2CS2019"
+
+	// diagnosticImportedLiftAmbiguous: an anonymous interface another package spells, with no lift of its own, has more
+	// than one public lift among that package's imports: two packages that do not import each other each declare and
+	// publish it. Either would compile and type the value as a type the spelling package's code may not use, so the
+	// conversion is refused, naming every lift (dynamicTypeOperations.go, transitiveInterfaceLift).
+	diagnosticImportedLiftAmbiguous = "GO2CS2020"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST
