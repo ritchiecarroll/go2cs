@@ -704,13 +704,36 @@ func rootQualified(ns string) string {
 func rootNamespaceShadowed() bool {
 	segs := strings.Split(packageNamespace, ".")
 
-	if len(segs) >= 2 && segs[0] == RootNamespace && segs[1] == RootNamespace {
-		return true
+	// A `go` member at ANY enclosing level is the nearer binder, not only one under the root. A module path with a later
+	// `go` element emits into a namespace that carries it (github.com/json-iterator/go in `go.github.com.json_iterator.go`,
+	// cloud.google.com/go/compute/metadata in `go.cloud.google.com.go.compute`), and C#'s inner-to-outer lookup meets
+	// that `go` before the root: `using big = go.math.big_package;` resolved `go.github.com.json_iterator.go.math`
+	// (CS0234, the top-module atlas). The own chain answers it directly, every level from segs[1] on.
+	for i := 1; i < len(segs); i++ {
+		if segs[i] == RootNamespace {
+			return true
+		}
 	}
 
-	// packageChildNamespaces mirrors the transitive import closure's namespace chains (populated
-	// by computeImportAliasRenames' pre-pass); a go/* import path contributes the `go.go` key.
-	return packageChildNamespaces[RootNamespace+"."+RootNamespace]
+	// packageChildNamespaces mirrors the transitive import closure's namespace chains (populated by
+	// computeImportAliasRenames' pre-pass): a go/* import path contributes the `go.go` key, and a closure package whose
+	// path has a `go` element below one of this namespace's levels (`go.github.com.x.go` beside `go.github.com.x.y`)
+	// puts a `go` member at that level.
+	for prefix := packageNamespace; prefix != ""; {
+		if packageChildNamespaces[prefix+"."+RootNamespace] {
+			return true
+		}
+
+		dot := strings.LastIndex(prefix, ".")
+
+		if dot == -1 {
+			break
+		}
+
+		prefix = prefix[:dot]
+	}
+
+	return false
 }
 
 // globalQualifyRooted forces `global::` onto an ALREADY-root-qualified namespace path (`go.…`)
