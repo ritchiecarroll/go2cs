@@ -883,9 +883,16 @@ namespace go;
     /// <c>null</c> when none is taken. A number names a container and its first element or field at once (G2), and
     /// only the caller knows which Go object it asked for. Adds and promotes nothing.
     /// </summary>
-    internal static object? ResolveWhere(nuint number, Func<object, object?> accept)
+    internal static object? ResolveWhere(nuint number, Func<object, object?> accept) =>
+        ResolveWhere(number, Resolve(number), accept);
+
+    /// <summary>
+    /// <see cref="ResolveWhere(nuint, Func{object, object?})"/> for a caller that already holds <see cref="Resolve"/>'s
+    /// answer for <paramref name="number"/> as <paramref name="latest"/>, so the number is not resolved twice (a
+    /// resolve evicts a dead entry, and the number conversion's census counts what one resolve saw).
+    /// </summary>
+    internal static object? ResolveWhere(nuint number, object? latest, Func<object, object?> accept)
     {
-        object? latest = Resolve(number);
 
         if (latest is not null && accept(latest) is { } taken)
             return taken;

@@ -90,9 +90,44 @@ func offsetIntoArrayField() {
 	fmt.Println("array field offset written:", p.Elem().Interface())
 }
 
+// The same shared address read through a typed conversion of the number rather than reflect.NewAt: Go's
+// (*T)(p) and (*T)(unsafe.Add(p, off)) after a reflect-minted pointer to field 0 or element 0.
+func typedConversions() {
+	typ := reflect.TypeOf(S{})
+	p := reflect.New(typ)
+	p.Elem().Set(reflect.ValueOf(S{A: 9, B: 10, C: "e"}))
+	tok := p.UnsafePointer()
+
+	_ = p.Elem().Field(0).Addr().UnsafePointer()
+
+	s := (*S)(tok)
+	fmt.Println("typed base read:", s.A, s.B, s.C)
+	s.C = "ee"
+
+	b := (*int16)(unsafe.Add(tok, unsafe.Offsetof(S{}.B)))
+	fmt.Println("typed offset read:", *b)
+	*b = 100
+
+	c := (*string)(unsafe.Pointer(uintptr(tok) + unsafe.Offsetof(S{}.C)))
+	fmt.Println("typed number read:", *c)
+	*c = "eee"
+	fmt.Println("typed written:", p.Elem().Interface())
+
+	atyp := reflect.TypeOf([4]bool{})
+	ap := reflect.New(atyp)
+	atok := ap.UnsafePointer()
+	_ = ap.Elem().Index(0).Addr().UnsafePointer()
+
+	*(*bool)(unsafe.Add(atok, 2)) = true
+	arr := (*[4]bool)(atok)
+	arr[3] = true
+	fmt.Println("typed array:", *arr, ap.Elem().Interface())
+}
+
 func main() {
 	arrayElements()
 	structFields()
 	fieldAtOffset()
 	offsetIntoArrayField()
+	typedConversions()
 }

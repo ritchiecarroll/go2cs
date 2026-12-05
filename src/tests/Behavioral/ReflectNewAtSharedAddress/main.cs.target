@@ -83,11 +83,46 @@ internal static void offsetIntoArrayField() {
     fmt.Println("array field offset written:", p.Elem().Interface());
 }
 
+internal static void typedConversions() {
+    var typ = reflect.TypeOf(new S());
+    var p = reflect.New(typ);
+    p.Elem().Set(reflect.ValueOf(new S(A: 9, B: 10, C: "e")));
+    @unsafe.Pointer tok = p.UnsafePointer();
+
+    _ = p.Elem().Field(0).Addr().UnsafePointer();
+
+    var s = @unsafe.Pointer.To<S>(tok);
+    fmt.Println("typed base read:", s.A, s.B, s.C);
+    s.C = "ee";
+
+    var b = @unsafe.Pointer.To<int16>(@unsafe.Add(tok, /* unsafe.Offsetof(S{}.B) */ (uintptr)2));
+    fmt.Println("typed offset read:", b.Value);
+    b.Value = 100;
+
+    var c = @unsafe.Pointer.To<@string>(@unsafe.Add(tok, /* unsafe.Offsetof(S{}.C) */ (uintptr)8));
+    fmt.Println("typed number read:", c.Value);
+    c.Value = "eee";
+    fmt.Println("typed written:", p.Elem().Interface());
+
+    var atyp = reflect.TypeOf(new bool[]{}.array(4));
+    var ap = reflect.New(atyp);
+    @unsafe.Pointer atok = ap.UnsafePointer();
+    _ = ap.Elem().Index(0).Addr().UnsafePointer();
+
+    (@unsafe.Pointer.To<bool>(@unsafe.Add(atok, 2))).Value = true;
+    var arr = @unsafe.Pointer.ToArray<bool>(atok, 4);
+    arr.ElementRef(3) = true;
+    var evalᴛ1 = ap.Elem();
+    var evalᴛ2 = evalᴛ1.Interface();
+    fmt.Println("typed array:", arr.Value.Clone(), evalᴛ2);
+}
+
 internal static void main() {
     arrayElements();
     structFields();
     fieldAtOffset();
     offsetIntoArrayField();
+    typedConversions();
 }
 
 } // end main_package
