@@ -796,6 +796,24 @@ internal class StructTypeTemplate : TemplateBase
                 return;
             }
 
+            // A defined type over a struct (`type Swapped Pair`) has that struct's fields, but its declaration,
+            // `partial struct Swapped /*Pair*/;`, declares none: the InheritedType template generates them as ref
+            // properties forwarding to the struct beneath. Walk the definition in its place, at the SAME depth, since in
+            // Go those fields are the defined type's own; NeedsConstruction follows the same definition, and TypeGenerator
+            // follows it to generate the forwarders the promoted accessor reaches (`ref Swapped.A`). The definition is
+            // written in this type's own parameters, so it is rewritten into the top embed's as an embedded member's type
+            // is. Same compilation only: a definition is a bare name relative to its own package. Without this, a struct
+            // embedding Swapped promoted nothing (CS1061 on `h.A`), and one embedding both Pair and Swapped promoted
+            // Pair's A as unique where Go finds it at one depth twice and promotes neither.
+            if (compilation == Context.Compilation && InheritedStructDefinition(structDecl) is { } definition)
+            {
+                string definedOver = SubstituteTypeParameters(definition, substitution);
+
+                collect(definedOver, seenTypes, depth, GetEmbedTypeArgumentMap(definedOver));
+
+                return;
+            }
+
             Dictionary<string, string> goNames = structDecl.GetGoNameMembers();
 
             foreach ((string declaredMemberType, string memberName, _, bool isEmbedded, _) in structDecl.GetStructMembers(compilation!, true))

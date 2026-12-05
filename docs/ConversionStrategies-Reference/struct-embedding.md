@@ -893,6 +893,42 @@ Everything else on the path was already faithful: `syscall.CancelIoEx` really di
 `go run`) and `EmbeddedPointerFieldIdentity` (depth-2 chain equality, `map[*T]V` keying, and both
 spellings of a field promoted through an embedded pointer).
 
+## A field promoted through an embedded DEFINED type is the defined type's own
+
+A defined type over a struct has that struct's fields, so a struct embedding it promotes them, exactly
+as if it embedded the struct:
+
+```go
+type Pair struct{ A, B int }
+type Swapped Pair
+
+type holder struct {
+    Swapped
+    Name string
+}
+
+h.A += 30
+```
+
+The converter emits the selection unchanged (`h.A += 30;`, and `Ꮡh.of(holder.ᏑA)` for `&h.A`). The
+accessor comes from go2cs-gen's promoted-field walk, which reads an embed's DECLARED members. A defined
+type declares none: it is `partial struct Swapped /*Pair*/;`, and its `A` and `B` are ref properties the
+wrapper template generates (`ref nint A => ref m_value.A`). The walk therefore follows the definition
+and collects `Pair`'s members in `Swapped`'s place, at the same depth, since in Go they are `Swapped`'s
+own fields. The accessor it emits, `ref Swapped.A`, binds the wrapper's forwarder. A chain of
+definitions (`type Again Swapped`) and a generic one (`type GBox[T any] Box[T]`, with the definition's
+arguments rewritten as an embedded member's type is) follow the same way.
+
+Counting the definition's members at the defined type's depth is also what keeps Go's ambiguity rule:
+a struct embedding both `Pair` and `Swapped` has `A` twice at one depth and promotes it from neither.
+Before the walk followed definitions it saw `Swapped` as memberless, so that struct promoted `Pair.A`
+as unique (reflect's `S5`, which embeds `S6` and `type S7 S6`).
+
+A defined type from ANOTHER package needed no change: the walk enumerates a metadata type's public ref
+properties, which are the same forwarders. Guarded by `DefinedTypeEmbedFields` (value and pointer
+embeds, a chain, generic definitions, a second level, the address of a promoted field, the ambiguity,
+and the cross-package embeds as the control).
+
 ---
 
 [← Struct Types](struct-types.md) · [Index](README.md) · [Interfaces →](interfaces.md)
