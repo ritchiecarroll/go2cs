@@ -18,10 +18,10 @@ public partial struct options {
     o.trace = append(o.trace, (@string)"early");
 }; }
 
-[GoLazy] partial class lazyᴛEarly { public static Option Early = early; }
+[GoLazy] partial class lazyᴛEarly { public static Option Early = (early is {} fnᴛ1 ? new Option(fnᴛ1) : null); }
 
-[GoLazy] partial class lazyᴛIgnoreCase { public static Option IgnoreCase = ignoreCase; }
-[GoLazy] partial class lazyᴛFoldWidth { public static Option FoldWidth = foldWidth; }
+[GoLazy] partial class lazyᴛIgnoreCase { public static Option IgnoreCase = (ignoreCase is {} fnᴛ2 ? new Option(fnᴛ2) : null); }
+[GoLazy] partial class lazyᴛFoldWidth { public static Option FoldWidth = (foldWidth is {} fnᴛ3 ? new Option(fnᴛ3) : null); }
 
 [GoLazy] partial class lazyᴛignoreCase { internal static Action<ж<options>> ignoreCase = [GoFunc("init.func2")] (ж<options> o) => {
     o.ignoreCase = true;
@@ -32,7 +32,7 @@ public partial struct options {
     o.trace = append(o.trace, (@string)"foldWidth");
 }; }
 
-public static Option Big = choose([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+public static Option Big = ((choose([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18])) is {} fnᴛ4 ? new Option(fnᴛ4) : null);
 
 internal static Action<ж<options>> choose(slice<nint> steps) {
     var stepsʗ1 = steps;
@@ -44,7 +44,7 @@ internal static Action<ж<options>> choose(slice<nint> steps) {
 
 internal static Action<ж<options>> none;
 
-public static Option Nothing = none;
+public static Option Nothing = (none is {} fnᴛ1 ? new Option(fnᴛ1) : null);
 
 [GoLazy] partial class lazyᴛLiteral { public static Option Literal = [GoFunc("init.func4")] (ж<options> o) => {
     o.n *= 2;
