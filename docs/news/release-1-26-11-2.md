@@ -279,6 +279,13 @@
     <!-- 2026-11-23 (P1): train 1, merge 224bbe2bf2 (claude/c1-promoted-unexported-embed e2a2e3a066: 1e98a50fb4,
          1855b4590a, 7dc112e959; board pp); train 2, merge fb8b8ec897 (claude/c2-1b-one-hop 402041735d, TS perf item
          1b). -->
+  - A generic type whose pointer-method type parameter gets its pointer from importers converts:
+    zap's `zap.ObjectValues` compiles. A `*T` stored as the parameter, and the parameter passed as
+    the interface its constraint names, nil included, do as Go does, under Native AOT too.
+    <!-- 2026-12-05 (G): claude/g-zap-ptcore-dynamic, COORD ruling (zap layer B, types only). Unit
+         TestUnerasedPointerCoreValuesConvert; behavioral PointerCoreTypeDynamic, also published Native AOT. The text:
+         ConversionStrategies-Reference/generic-constraints.md, "A generic type's pointer-core parameter that no
+         witness carries is cast through `object`". -->
   - A value of another package's anonymous interface that embeds named interfaces takes that
     package's type, and passes where each embedded interface is expected.
     <!-- 2026-11-23 (P1): train 1, merge 532d067c08 (claude/p4-anon-iface-embed 03db19b86a, 84442b47ed; board ii). The

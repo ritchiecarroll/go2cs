@@ -2390,6 +2390,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerCoreConstraints() => CheckTarget("PointerCoreConstraints");
 
     [TestMethod]
+    public void CheckPointerCoreTypeDynamic() => CheckTarget("PointerCoreTypeDynamic");
+
+    [TestMethod]
     public void CheckPointerElementAtUnsignedIndex() => CheckTarget("PointerElementAtUnsignedIndex");
 
     [TestMethod]
