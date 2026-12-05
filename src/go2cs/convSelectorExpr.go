@@ -1899,51 +1899,52 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		}
 	}
 
-	// A POINTER-RECEIVER method called on an ELEMENT of a pointer-to-NAMED-ARRAY —
+	// A POINTER-RECEIVER method called on an ELEMENT of a pointer-to-ARRAY, named or not —
 	// `bh[i].Load()` where bh is `*buckhashArray` (`[N]atomic.UnsafePointer`, runtime
-	// mprof.go). The wrapper's ref indexer yields `ref TElem`, which cannot bind a ж-form
-	// (direct-ж) extension method; route through the ELEMENT BOX — `bh.at<TElem>(i).Load()`
-	// — which binds both the ж form and a [GoRecv] ref form (via its generated ж overload),
-	// and whose array-index backing writes through to the real element storage.
+	// mprof.go), or `e[0].Set(&v.x)` where e is `*[4]field.Element`. The wrapper's ref indexer
+	// yields `ref TElem`, which cannot bind a ж-form (direct-ж) extension method; route through
+	// the ELEMENT BOX — `bh.at<TElem>(i).Load()` — which binds both the ж form and a [GoRecv]
+	// ref form (via its generated ж overload), and whose array-index backing writes through to
+	// the real element storage. The pointee is tested by its UNDERLYING type: an unnamed array
+	// (or an alias of one) took the value form until 2026-12-05 and failed CS1929 on every
+	// direct-ж method (filippo.io/edwards25519, go-sql-driver/mysql's dependency).
 	if sel, ok := v.info.Selections[selectorExpr]; ok && sel.Kind() == types.MethodVal {
 		if fn, ok := sel.Obj().(*types.Func); ok {
 			if sig, ok := fn.Type().(*types.Signature); ok && sig.Recv() != nil {
 				if _, recvIsPtr := types.Unalias(sig.Recv().Type()).(*types.Pointer); recvIsPtr {
 					if indexExpr, ok := selectorExpr.X.(*ast.IndexExpr); ok {
 						if ptr, ok := types.Unalias(v.info.TypeOf(indexExpr.X)).(*types.Pointer); ok {
-							if named, ok := types.Unalias(ptr.Elem()).(*types.Named); ok {
-								if arrayType, ok := named.Underlying().(*types.Array); ok {
-									elemTypeName := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
+							if arrayType, ok := ptr.Elem().Underlying().(*types.Array); ok {
+								elemTypeName := convertToCSTypeName(v.getScopeCheckedTypeName(arrayType.Elem()))
 
-									// The pointer RECEIVER itself has no box to call `at` on: it renders as
-									// `this ref T recv`, so `recv.at<E>(i)` named a member the value does not
-									// have (CS1061, the address-chain hunt's K5: `(*r[1].get()).Inc()`). Its
-									// element address is the `&recv[i]` arm's two-arg element alias, which
-									// binds the ж form and, through its generated ж overload, a [GoRecv] ref one.
-									// A parenthesized receiver, `(r)[1].Inc()`, is the receiver too. A direct-ж
-									// receiver (`this ж<T> Ꮡr`) HAS the box and keeps the `at` form below.
-									if baseIdent, isIdent := ast.Unparen(indexExpr.X).(*ast.Ident); isIdent && !v.exprIsCurrentDirectBoxReceiver(baseIdent) {
-										if isPtrRecv, recvName := v.isPointerReceiver(); isPtrRecv && v.identResolvesToReceiver(baseIdent, recvName) {
-											return fmt.Sprintf("%s.%s",
-												v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: indexExpr}, DefaultUnaryExprContext()),
-												v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
-										}
+								// The pointer RECEIVER itself has no box to call `at` on: it renders as
+								// `this ref T recv`, so `recv.at<E>(i)` named a member the value does not
+								// have (CS1061, the address-chain hunt's K5: `(*r[1].get()).Inc()`). Its
+								// element address is the `&recv[i]` arm's two-arg element alias, which
+								// binds the ж form and, through its generated ж overload, a [GoRecv] ref one.
+								// A parenthesized receiver, `(r)[1].Inc()`, is the receiver too. A direct-ж
+								// receiver (`this ж<T> Ꮡr`) HAS the box and keeps the `at` form below.
+								if baseIdent, isIdent := ast.Unparen(indexExpr.X).(*ast.Ident); isIdent && !v.exprIsCurrentDirectBoxReceiver(baseIdent) {
+									if isPtrRecv, recvName := v.isPointerReceiver(); isPtrRecv && v.identResolvesToReceiver(baseIdent, recvName) {
+										return fmt.Sprintf("%s.%s",
+											v.convUnaryExpr(&ast.UnaryExpr{Op: token.AND, X: indexExpr}, DefaultUnaryExprContext()),
+											v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 									}
-
-									// The base renders in POINTER context so it yields the BOX, exactly as the
-									// `&x[i]` arm in convUnaryExpr does: a deref-aliased pointer receiver or
-									// parameter (`ref var table = ref Ꮡtable.DerefOrNull();`) otherwise renders
-									// the value alias `table`, a `ref [N]E` wrapper with no `at` — CS1061 ×3 on
-									// crypto/internal/fips140/nistec's `func (table *p256Table) Compute`, new at
-									// 1.24 (`table[0].Set(q)`). A box-valued local is spelled the same either way.
-									boxIdentContext := DefaultIdentContext()
-									boxIdentContext.isPointer = true
-
-									return fmt.Sprintf("%s.at<%s>(%s).%s",
-										v.convExpr(indexExpr.X, []ExprContext{boxIdentContext}), elemTypeName,
-										v.convExpr(indexExpr.Index, nil),
-										v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 								}
+
+								// The base renders in POINTER context so it yields the BOX, exactly as the
+								// `&x[i]` arm in convUnaryExpr does: a deref-aliased pointer receiver or
+								// parameter (`ref var table = ref Ꮡtable.DerefOrNull();`) otherwise renders
+								// the value alias `table`, a `ref [N]E` wrapper with no `at` — CS1061 ×3 on
+								// crypto/internal/fips140/nistec's `func (table *p256Table) Compute`, new at
+								// 1.24 (`table[0].Set(q)`). A box-valued local is spelled the same either way.
+								boxIdentContext := DefaultIdentContext()
+								boxIdentContext.isPointer = true
+
+								return fmt.Sprintf("%s.at<%s>(%s).%s",
+									v.convExpr(indexExpr.X, []ExprContext{boxIdentContext}), elemTypeName,
+									v.convExpr(indexExpr.Index, nil),
+									v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr)))
 							}
 						}
 					}
