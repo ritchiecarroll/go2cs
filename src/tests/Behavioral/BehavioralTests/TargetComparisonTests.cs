@@ -2005,6 +2005,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedStringSliceConcatBoxing() => CheckTarget("NamedStringSliceConcatBoxing");
 
     [TestMethod]
+    public void CheckNamedStringSpread() => CheckTarget("NamedStringSpread");
+
+    [TestMethod]
     public void CheckNamedStringUntypedConstCompare() => CheckTarget("NamedStringUntypedConstCompare");
 
     [TestMethod]

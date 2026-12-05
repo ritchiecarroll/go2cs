@@ -1093,6 +1093,7 @@
     <Project Path="tests/Behavioral/NamedStringIndexCompare/NamedStringIndexCompare.csproj" />
     <Project Path="tests/Behavioral/NamedStringOps/NamedStringOps.csproj" />
     <Project Path="tests/Behavioral/NamedStringSliceConcatBoxing/NamedStringSliceConcatBoxing.csproj" />
+    <Project Path="tests/Behavioral/NamedStringSpread/NamedStringSpread.csproj" />
     <Project Path="tests/Behavioral/NamedStringUntypedConstCompare/NamedStringUntypedConstCompare.csproj" />
     <Project Path="tests/Behavioral/NamedStringUntypedConstCompare/strconst/NamedStringUntypedConstCompare.strconst.csproj" />
     <Project Path="tests/Behavioral/NamedStringZeroValue/NamedStringZeroValue.csproj" />

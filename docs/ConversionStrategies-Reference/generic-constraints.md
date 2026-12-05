@@ -1958,6 +1958,25 @@ Guarded by `StringByteUnionConstraint` — `trimHead`/`headSum` (assigned back, 
 ## Spreading a union-constrained value
 A union-constrained value may also be **spread** into a variadic — encoding/json's `appendString[Bytes []byte | string]` does `append(dst, src[lo:hi]...)` (and the open-ended `append(dst, src[lo:]...)`). The sub-slice is typed as the type parameter again (above), so the spread renders as `src[lo..hi].ꓸꓸꓸ`. A bare type-parameter value has no members of its own, so the spread `ꓸꓸꓸ` (which yields the `Span<byte>` the `append<T>(slice<T>, params Span<T>)` overload binds) must be declared on the **constraint interface** — a member access on a constrained type-parameter value resolves through its constraint. `IByteSeq<T>` therefore exposes `Span<T> ꓸꓸꓸ { get; }`; both implementers already satisfy it (`slice<T>` as `Span<T>`, `@string` as `Span<byte>`), so the interface member is implicit and adds no cast (CS1061 otherwise — the type parameter `Bytes` had no `ꓸꓸꓸ`). (Guarded by the `StringByteUnionConstraint` extension `appendRun` — a bounded and an open-ended sub-slice of the union value spread into `append`, both instantiations value-compared vs Go.)
 
+The same spread of a **defined string's own value**, outside any type parameter, renders as `p.ꓸꓸꓸ` on the go2cs-gen wrapper, so the wrapper declares that member **public**, as `@string` and a named slice's wrapper do; it still implements `IByteSeq<byte>`'s (CS1061 otherwise — an explicit-only member does not bind at the call site):
+```go
+type Path string
+
+func (p Path) appendTo(buf []byte) []byte {
+	return append(buf, p...)
+}
+```
+<!-- source: src/tests/Behavioral/NamedStringSpread/main.cs.target:7-13 -->
+```csharp
+partial struct Path /*@string*/;
+…
+internal static slice<byte> appendTo(this Path p, slice<byte> buf) {
+    return append(buf, p.ꓸꓸꓸ);
+}
+```
+<!-- The x/text census found it: internal/catmsg's `type Raw string` in `append(b, r...)`. -->
+(Guarded by the `NamedStringSpread` row — a defined string spread directly, through a method, a range variable, a zero value and a `~string` type parameter, output-compared vs `go run` — and by GenTests `NamedStringSpreadTests`.)
+
 ## An unnamed array type argument carries its length through an array-dims companion
 
 C# spells every Go `[N]E` as the one `array<E>`, so a type argument alone cannot say how long an

@@ -1958,6 +1958,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNamedStringSliceConcatBoxing() => CheckTarget("NamedStringSliceConcatBoxing");
 
     [TestMethod]
+    public void CheckNamedStringSpread() => CheckTarget("NamedStringSpread");
+
+    [TestMethod]
     public void CheckNamedStringUntypedConstCompare() => CheckTarget("NamedStringUntypedConstCompare");
 
     [TestMethod]
