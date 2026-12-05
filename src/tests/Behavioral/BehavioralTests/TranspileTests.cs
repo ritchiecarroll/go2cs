@@ -286,6 +286,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckBlankNamedReturn() => CheckTarget("BlankNamedReturn");
 
     [TestMethod]
+    public void CheckBlankReceiverTypeParam() => CheckTarget("BlankReceiverTypeParam");
+
+    [TestMethod]
     public void CheckBoxedMapFieldWrite() => CheckTarget("BoxedMapFieldWrite");
 
     [TestMethod]
