@@ -326,6 +326,65 @@ witness is emitted) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
 `pointerMethodConstraint_test.go`.
 
+### A generic type's pointer-core parameter that no witness carries is cast through `object`
+
+A generic NAMED type erases its pointer-core parameter only where a shape witness is placed, and stage 1 places one
+only where the type's own package instantiates it at a pointer. zap's `objectValues[T any, P ObjectMarshalerPtr[T]]`
+is the common shape that falls outside: the concrete pointer arrives from importers, through an exported constructor
+that returns an interface. Its `P` stays a C# type parameter, and its `where` clause is dropped with the pointer term,
+so in C# `P` reaches nothing. In Go its type set is exactly `{*T}`, so in every instantiation `P` is `ж<T>`, and the
+body's two value uses convert on that fact:
+
+<!-- source: src/tests/Behavioral/PointerCoreTypeDynamic/marsh/lib.go:38-46 -->
+```go
+func (os objectValues[T, P]) MarshalArray(enc *Encoder) error {
+	for i := range os {
+		var p P = &os[i]
+		if err := enc.AppendObject(p); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+```
+
+<!-- source: src/tests/Behavioral/PointerCoreTypeDynamic/marsh/lib.cs:45-53 -->
+```csharp
+internal static error MarshalArray⁔<T, P>(/*this*/ objectValues<T, P> os, ж<Encoder> enc) {
+    foreach (var i in range(len(os))) {
+        P p = (P)(object)(Ꮡ(os, i));
+        var err = enc.AppendObject(((any)(p).OrTypedNilOf())?._<Marshaler>()); if (err != nil) {
+            return err;
+        }
+    }
+    return default;
+}
+```
+
+- A `*T` bound for `P`, whether declared, assigned, returned, stored in a field or converted with `P(&x)`, is cast
+  through `object`. The cast cannot fail and changes no reference. It is applied once wherever two routes meet the same
+  value. A methodless `[P *T]` on a generic type takes the same cast.
+- A `P` bound for a non-empty interface takes the run-time conversion an assertion uses. It reads `ж<T>`'s method set
+  when it runs, so the importer's pointer-receiver methods are found there. Go's conversion cannot fail, since the
+  constraint names the interface.
+- The zero `P` is a nil `*T`. `OrTypedNilOf` gives it the canonical typed nil, so as the interface it is Go's non-nil
+  interface over a nil pointer, and its method runs with a nil receiver.
+
+The run-time conversion binds through the same shells a type assertion builds, and it holds under Native AOT: the row
+publishes AOT and prints Go's output. <!-- 2026-12-05 (G): zap layer B seat, PointerCoreTypeDynamic published with
+PublishAot (trimmed, self-contained, win-x64; a 142 MB native exe) and with the template-default publish; both matched
+Go line for line. Every IL trim warning named golib or converted-stdlib code, none the row's assemblies. -->
+
+A method CALL through such a `P` still needs a witness and is not converted. An importer can instantiate the type at
+a pointer when the constraint is spelled inline, as the row does. Through a named constraint, another package's pointer
+instantiation is `GO2CS2005`'s until stage 2 of the witness. zap's own package converts either way, since nothing in it
+instantiates at a pointer.
+
+Guarded by the `PointerCoreTypeDynamic` behavioral test (two packages: element pointers that alias the importer's
+slice, the interface argument, a `P` return, `P(&x)`, the typed-nil interface, `any`, and a `[P *T]` holder; values
+against Go) and by `TestUnerasedPointerCoreValuesConvert` in `pointerCoreTypeDynamic_test.go` (zap's named spelling,
+each value use's emission, and no double cast).
+
 ## An integer named-numeric wrapper implements the integer operator interfaces
 
 A `[GoType num:]` wrapper (`type stringID uint64`) declares the *common* numeric operator

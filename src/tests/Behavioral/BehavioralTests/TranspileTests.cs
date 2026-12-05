@@ -2452,6 +2452,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerCoreConstraints() => CheckTarget("PointerCoreConstraints");
 
     [TestMethod]
+    public void CheckPointerCoreTypeDynamic() => CheckTarget("PointerCoreTypeDynamic");
+
+    [TestMethod]
     public void CheckPointerElementAtUnsignedIndex() => CheckTarget("PointerElementAtUnsignedIndex");
 
     [TestMethod]

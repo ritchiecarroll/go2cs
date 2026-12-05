@@ -959,7 +959,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 					// (`CrossPkgLib.Labeled(sp).Label()`) cannot bind on the adapter class
 					// itself (CS1929) — the cast is an implicit reference conversion that
 					// exposes the interface view.
-					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, argPtrType, v.convExpr(arg, []ExprContext{identContext})))
+					converted := v.convertToInterfaceType(callTargetType, argPtrType, v.convExpr(arg, []ExprContext{identContext}))
+
+					// `P(&x)` for an UNERASED pointer-core P: convertToInterfaceType already cast it to P.
+					if isUnerasedPointerCoreCast(targetTypeName, converted) {
+						return fmt.Sprintf("(%s)", converted)
+					}
+
+					return fmt.Sprintf("((%s)%s)", targetTypeName, converted)
 				}
 
 				// The VALUE mirror, for a named non-interface VALUE source wherever it is
