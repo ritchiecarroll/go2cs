@@ -412,13 +412,13 @@ partial struct user {
 internal static void use(this user u, nint n, stopper s) { fmt.Println(u.tag, n, s == nil); }
 
 internal static partial void spreadConversions() { GoFrame ᒐ = default; try {
-    defer(ᴛ1 => useStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop(), ref ᒐ);
+    defer(ᴛ1 => useStop(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ1 ? new stopper(fnᴛ1) : null)), twoStop(), ref ᒐ);
     ref var u = ref heap<user>(new user("method"), out var Ꮡu);
     var uʗ1 = u;
-    defer(ᴛ1 => uʗ1.use(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStopNil(), ref ᒐ);
-    goǃ(ᴛ1 => sendStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStop());
+    defer(ᴛ1 => uʗ1.use(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ2 ? new stopper(fnᴛ2) : null)), twoStopNil(), ref ᒐ);
+    goǃ(ᴛ1 => sendStop(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ3 ? new stopper(fnᴛ3) : null)), twoStop());
     fmt.Println(ᐸꟷ(stopc));
-    goǃ(ᴛ1 => sendStop(ᴛ1.Item1, builtin.NilSafeDelegateConversion<stopper, Action<error>>(ᴛ1.Item2)), twoStopNil());
+    goǃ(ᴛ1 => sendStop(ᴛ1.Item1, (ᴛ1.Item2 is {} fnᴛ4 ? new stopper(fnᴛ4) : null)), twoStopNil());
     fmt.Println(ᐸꟷ(stopc));
     fmt.Println("spread conversions body done");
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -445,7 +445,7 @@ internal static void wide2(nint a1, nint a2, nint a3, nint a4, nint a5, nint a6,
 
 internal static partial void boxedCallees() { GoFrame ᒐ = default; try {
     ref var w = ref heap<wide>(new wide(wide1), out var Ꮡw);
-    defer(builtin.NilSafeDelegateConversion<Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>, wide>(Ꮡw.ValueSlot), (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16, ref ᒐ);
+    defer((Ꮡw.ValueSlot is {} fnᴛ1 ? new Action<nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint, nint>(fnᴛ1) : null), (nint)1, (nint)2, (nint)3, (nint)4, (nint)5, (nint)6, (nint)7, (nint)8, (nint)9, (nint)10, (nint)11, (nint)12, (nint)13, (nint)14, (nint)15, (nint)16, ref ᒐ);
     func([GoFunc("boxedCallees.func1")] () => {
         Ꮡw.ValueSlot = wide2;
     })();

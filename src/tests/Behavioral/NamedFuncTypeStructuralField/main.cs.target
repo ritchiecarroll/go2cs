@@ -12,7 +12,7 @@ public partial struct item {
 public delegate bool By(ж<item> a, ж<item> b);
 
 public static void Sort(this By by, slice<item> items) {
-    var s = Ꮡ(new sorter(items: items, by: builtin.NilSafeDelegateConversion<Func<ж<item>, ж<item>, bool>, By>(by)));
+    var s = Ꮡ(new sorter(items: items, by: (by is {} fnᴛ1 ? new Func<ж<item>, ж<item>, bool>(fnᴛ1) : null)));
     s.run();
 }
 

@@ -475,7 +475,7 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 			if funType := v.getType(deferStmt.Call.Fun, false); funType != nil {
 				if named, ok := types.Unalias(funType).(*types.Named); ok && named.TypeParams() == nil {
 					if sig, isSig := named.Underlying().(*types.Signature); isSig && !signatureMentionsTypeParams(sig) {
-						callExpr = fmt.Sprintf("builtin.NilSafeDelegateConversion<%s, %s>(%s)", v.getCSharpTypeName(sig), v.getCSharpTypeName(funType), callExpr)
+						callExpr = v.nilSafeDelegateCopy(v.getCSharpTypeName(sig), callExpr)
 					}
 				}
 			}
@@ -887,7 +887,7 @@ func (v *Visitor) thunkCallArgs(call *ast.CallExpr, paramCount int) string {
 // spreadThunkComponent is component index of a go or defer thunk's spread tuple, `ᴛ1.Item2`. A result whose func type
 // differs from the parameter it lands in converts there, as a plain call's spread does (convExprList, funcValueForResult):
 // `defer useNamed(two())` with `two` returning `func(error)` and the parameter a named `Stop` passes
-// `builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ1.Item2)`, where C# would refuse the bare delegate (CS1503).
+// `(ᴛ1.Item2 is {} fnᴛ1 ? new Stop(fnᴛ1) : null)`, where C# would refuse the bare delegate (CS1503).
 // An interface parameter takes the interface boundary the same way (spreadResultForParam).
 func (v *Visitor) spreadThunkComponent(index int, params []types.Type, tuple *types.Tuple) string {
 	component := fmt.Sprintf("%s1.Item%d", TempVarMarker, index+1)

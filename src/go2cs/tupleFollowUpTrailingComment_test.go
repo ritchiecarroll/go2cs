@@ -8,7 +8,7 @@
 
 // Guards where a Go end-of-line comment lands when a tuple assignment emits follow-up lines. A tuple
 // element whose target is a local of another func type is received into a temporary and converted on
-// the next line (`release = NilSafeDelegateConversion<…>(releaseᴛ1);`). The comment describes the call,
+// the next line (`release = (releaseᴛ1 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null);`). The comment describes the call,
 // so it stays on the deconstruction line; written after the whole emission it trailed the conversion
 // instead (database/sql's `grabConn`, "blocks, waiting for the connection").
 //
@@ -84,7 +84,7 @@ func main() {
 
 	output := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "tuplecomment", "main.cs"))
 
-	const conversion = "release = builtin.NilSafeDelegateConversion<Action<error>, releaseFunc>(releaseᴛ"
+	const conversion = "release = (releaseᴛ"
 
 	var calls, conversions []string
 

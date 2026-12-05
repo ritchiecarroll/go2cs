@@ -88,12 +88,12 @@ internal static void methodValueLocals() {
 
     Func<nint> f = tg;
     var fs = slice<Func<nint>>([tg]);
-    fmt.Println("method value local uses", tg(), f(), fs[0](), builtin.NilSafeDelegateConversion<NF, Func<nint>>(tg)(), builtin.NilSafeDelegateConversion<NF, Func<nint>>(tg).Peek(), useNF(builtin.NilSafeDelegateConversion<NF, Func<nint>>(tg)));
+    fmt.Println("method value local uses", tg(), f(), fs[0](), (tg is {} fnᴛ1 ? new NF(fnᴛ1) : null)(), (tg is {} fnᴛ2 ? new NF(fnᴛ2) : null).Peek(), useNF((tg is {} fnᴛ3 ? new NF(fnᴛ3) : null)));
 
     var sv = seven;
     fmt.Printf("func local: %%T=%T %d\n"u8, (sv).OrTypedNilFunc(), sv());
     Func<nint> g = sv;
-    fmt.Println("func local uses", g(), slice<Func<nint>>([sv])[0](), builtin.NilSafeDelegateConversion<NF, Func<nint>>(sv).Peek());
+    fmt.Println("func local uses", g(), slice<Func<nint>>([sv])[0](), (sv is {} fnᴛ4 ? new NF(fnᴛ4) : null).Peek());
 
     var l = Ꮡ(new lexer());
     stateFn st = lexStart;
@@ -116,7 +116,7 @@ internal static void methodValueLocals() {
 
     Func<innerHandler, innerHandler> wrap = mw;
     var wraps = slice<Func<innerHandler, innerHandler>>([mw]);
-    fmt.Println("middleware local uses", mw(new innerHandler(echo))(1), wrap(new innerHandler(echo))(2), wraps[0](new innerHandler(echo))(3), builtin.NilSafeDelegateConversion<Middleware, Func<innerHandler, innerHandler>>(mw).Name());
+    fmt.Println("middleware local uses", mw(new innerHandler(echo))(1), wrap(new innerHandler(echo))(2), wraps[0](new innerHandler(echo))(3), (mw is {} fnᴛ5 ? new Middleware(fnᴛ5) : null).Name());
 
     ping pp = pingStart;
     var nx = pp(l);

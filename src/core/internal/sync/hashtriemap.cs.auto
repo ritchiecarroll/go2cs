@@ -57,8 +57,8 @@ internal static partial void initSlow⁔<K, V>(/*this*/ ж<HashTrieMap<K, V>> �
     map<K, V> m = default;
     var mapType = abi.TypeOf(m).MapType();
     Ꮡht.of(HashTrieMap<K, V>.Ꮡroot).Store(newIndirectNode<K, V>(nil));
-    ht.keyHash = builtin.NilSafeDelegateConversion<hashFunc, Func<@unsafe.Pointer, uintptr, uintptr>>(mapType.Hasher);
-    ht.valEqual = builtin.NilSafeDelegateConversion<equalFunc, Func<@unsafe.Pointer, @unsafe.Pointer, bool>>(mapType.Value.Elem.Equal);
+    ht.keyHash = (mapType.Hasher is {} fnᴛ1 ? new hashFunc(fnᴛ1) : null);
+    ht.valEqual = (mapType.Value.Elem.Equal is {} fnᴛ2 ? new equalFunc(fnᴛ2) : null);
     ht.seed = (uintptr)runtime_rand();
 
     Ꮡht.of(HashTrieMap<K, V>.Ꮡinited).Store(1);

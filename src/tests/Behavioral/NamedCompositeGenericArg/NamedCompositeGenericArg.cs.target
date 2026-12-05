@@ -67,7 +67,7 @@ internal static void main() {
     fmt.Println("named chan:", drain<nint>(feed));
 
     Pred even = [GoFunc("main.func1")] (nint v) => v % 2 == 0;
-    fmt.Println("named func:", count(slice<nint>([1, 2, 4]), builtin.NilSafeDelegateConversion<Func<nint, bool>, Pred>(even)));
+    fmt.Println("named func:", count(slice<nint>([1, 2, 4]), (even is {} fnᴛ1 ? new Func<nint, bool>(fnᴛ1) : null)));
 
     var grid = new Grid(new nint[]{4, 5}.array());
     fmt.Println("named array:", first<nint>(grid));

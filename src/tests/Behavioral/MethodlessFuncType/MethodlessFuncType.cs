@@ -36,16 +36,16 @@ internal static void main() {
     ref var log = ref heap<slice<@string>>(out var Ꮡlog);
 
     var (n, rel, err) = grab("a", Ꮡlog);
-    consume(builtin.NilSafeDelegateConversion<Action<error>, releaser>(rel), default);
+    consume((rel is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), default);
     fmt.Println("n:", n, "err:", err == nil);
 
     var h = new holder(release: makeReleaser("field", Ꮡlog), name: "h");
     h.release(fmt.Errorf("boom"u8));
-    consume(builtin.NilSafeDelegateConversion<Action<error>, releaser>(h.release), default);
+    consume((h.release is {} fnᴛ2 ? new Action<error>(fnᴛ2) : null), default);
 
     releaser r = makeReleaser("direct", Ꮡlog);
     r(default);
-    consume(builtin.NilSafeDelegateConversion<Action<error>, releaser>(r), fmt.Errorf("late"u8));
+    consume((r is {} fnᴛ3 ? new Action<error>(fnᴛ3) : null), fmt.Errorf("late"u8));
 
     lookup find = default;
     find = [GoFunc("main.func1")] (@string s) => (s + "!", len(s) > 0);

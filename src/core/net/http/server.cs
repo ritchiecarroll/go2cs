@@ -3019,7 +3019,7 @@ internal static partial void HandleFunc⁔(/*this*/ ж<ServeMux> Ꮡmux, @string
     if (use121) {
         Ꮡmux.Ꮡmux121.handleFunc(pattern, handler);
     } else {
-        Ꮡmux.register(pattern, new HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<HandlerFunc, Action<ResponseWriter, ж<Request>>>(handler)));
+        Ꮡmux.register(pattern, new HandlerFuncᴠHandler((handler is {} fnᴛ1 ? new HandlerFunc(fnᴛ1) : null)));
     }
 }
 
@@ -3039,7 +3039,7 @@ public static partial void HandleFunc(@string pattern, Action<ResponseWriter, ж
     if (use121) {
         DefaultServeMux.Ꮡmux121.handleFunc(pattern, handler);
     } else {
-        DefaultServeMux.register(pattern, new HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<HandlerFunc, Action<ResponseWriter, ж<Request>>>(handler)));
+        DefaultServeMux.register(pattern, new HandlerFuncᴠHandler((handler is {} fnᴛ1 ? new HandlerFunc(fnᴛ1) : null)));
     }
 }
 

@@ -51,34 +51,34 @@ internal static (nint, Action<error>, @string) three() {
 }
 
 internal static (context.CancelCauseFunc, context.CancelCauseFunc) tupleᴛ1ʗ = pair();
-internal static Action<error> ga = builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(tupleᴛ1ʗ.Item1);
-internal static Action<error> gb = builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(tupleᴛ1ʗ.Item2);
+internal static Action<error> ga = (tupleᴛ1ʗ.Item1 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null);
+internal static Action<error> gb = (tupleᴛ1ʗ.Item2 is {} fnᴛ2 ? new Action<error>(fnᴛ2) : null);
 
 internal static void main() {
     var (ᴛ1, ᴛ2) = context.WithCancelCause(context.Background());
-    use(ᴛ1, builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(ᴛ2));
+    use(ᴛ1, (ᴛ2 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
     var (ᴛ3, ᴛ4) = pairS();
-    use(ᴛ3, builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(ᴛ4));
+    use(ᴛ3, (ᴛ4 is {} fnᴛ2 ? new Action<error>(fnᴛ2) : null));
     var (ᴛ5, ᴛ6) = two();
-    useNamed(ᴛ5, builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ6));
+    useNamed(ᴛ5, (ᴛ6 is {} fnᴛ3 ? new Stop(fnᴛ3) : null));
     var (ᴛ7, ᴛ8) = twoNil();
-    useNamed(ᴛ7, builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ8));
+    useNamed(ᴛ7, (ᴛ8 is {} fnᴛ4 ? new Stop(fnᴛ4) : null));
     var (ᴛ9, ᴛ10, ᴛ11) = labeled();
-    useMany(ᴛ9, builtin.NilSafeDelegateConversion<Action<error>, Stop>(ᴛ10), builtin.NilSafeDelegateConversion<Action<error>, Stop>(ᴛ11));
+    useMany(ᴛ9, (ᴛ10 is {} fnᴛ5 ? new Action<error>(fnᴛ5) : null), (ᴛ11 is {} fnᴛ6 ? new Action<error>(fnᴛ6) : null));
     var (ᴛ12, ᴛ13) = two();
     func([GoFunc("main.func1")] (nint n, Stop s) => {
         fmt.Println("literal", n, s == nil);
-    })(ᴛ12, builtin.NilSafeDelegateConversion<Stop, Action<error>>(ᴛ13));
+    })(ᴛ12, (ᴛ13 is {} fnᴛ7 ? new Stop(fnᴛ7) : null));
 
     var (aᴛ1, bᴛ1) = pair();
-    Action<error> a = builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(aᴛ1);
-    Action<error> b = builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(bᴛ1);
+    Action<error> a = (aᴛ1 is {} fnᴛ8 ? new Action<error>(fnᴛ8) : null);
+    Action<error> b = (bᴛ1 is {} fnᴛ9 ? new Action<error>(fnᴛ9) : null);
     fmt.Println(a != nil, b != nil, ga != nil, gb != nil);
     nint m = 0;
     Stop st = default(Stop)!;
     @string u = "";
     (m, var stᴛ1, u) = three();
-    st = builtin.NilSafeDelegateConversion<Stop, Action<error>>(stᴛ1);
+    st = (stᴛ1 is {} fnᴛ10 ? new Stop(fnᴛ10) : null);
     fmt.Println(m, st != nil, u);
 }
 

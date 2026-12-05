@@ -76,32 +76,32 @@ internal static void describe(this holder x, @string label) {
 internal static void main() {
     var r = Ꮡ(new relater());
 
-    check("ifelse-nil", builtin.NilSafeDelegateConversion<ErrorReporter, Actionꓸꓸꓸ<ж<Message>, any>>(IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(false, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default))));
-    check("ifelse-set", builtin.NilSafeDelegateConversion<ErrorReporter, Actionꓸꓸꓸ<ж<Message>, any>>(IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(true, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default))));
+    check("ifelse-nil", ((IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(false, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default))) is {} fnᴛ1 ? new ErrorReporter(fnᴛ1) : null));
+    check("ifelse-set", ((IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(true, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default))) is {} fnᴛ2 ? new ErrorReporter(fnᴛ2) : null));
     check("method", new ErrorReporter(r.reportError));
     check("literal", [GoFunc("main.func1")] (ж<Message> m, params ꓸꓸꓸany argsʗp) => {
         var args = argsʗp.sslice();
         fmt.Println("literal", m.text, len(args));
     });
     Actionꓸꓸꓸ<ж<Message>, any> unnamed = default;
-    check("unnamed-nil", builtin.NilSafeDelegateConversion<ErrorReporter, Actionꓸꓸꓸ<ж<Message>, any>>(unnamed));
+    check("unnamed-nil", (unnamed is {} fnᴛ3 ? new ErrorReporter(fnᴛ3) : null));
     ErrorReporter named = default;
     check("named-nil", named);
 
     Func<nint, @string> g = default;
-    serve("handler-nil", builtin.NilSafeDelegateConversion<Handler, Func<nint, @string>>(g));
+    serve("handler-nil", (g is {} fnᴛ4 ? new Handler(fnᴛ4) : null));
     serve("handler-func", new Handler(@double));
     serve("handler-literal", [GoFunc("main.func2")] (nint n) => fmt.Sprint(n + 1));
     g = @double;
-    serve("handler-set", builtin.NilSafeDelegateConversion<Handler, Func<nint, @string>>(g));
+    serve("handler-set", (g is {} fnᴛ5 ? new Handler(fnᴛ5) : null));
 
     Handler nilHandler = default;
-    plain("plain-nil", builtin.NilSafeDelegateConversion<Func<nint, @string>, Handler>(nilHandler));
-    plain("plain-set", builtin.NilSafeDelegateConversion<Func<nint, @string>, Handler>(new Handler(@double)));
+    plain("plain-nil", (nilHandler is {} fnᴛ6 ? new Func<nint, @string>(fnᴛ6) : null));
+    plain("plain-set", ((new Handler(@double)) is {} fnᴛ7 ? new Func<nint, @string>(fnᴛ7) : null));
 
     Func<nint, @string> nilFunc = default;
-    new holder(report: builtin.NilSafeDelegateConversion<ErrorReporter, Actionꓸꓸꓸ<ж<Message>, any>>(IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(false, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default))), h: builtin.NilSafeDelegateConversion<Handler, Func<nint, @string>>(nilFunc), f: builtin.NilSafeDelegateConversion<Func<nint, @string>, Handler>(nilHandler)).describe("fields-nil");
-    new holder(report: builtin.NilSafeDelegateConversion<ErrorReporter, Actionꓸꓸꓸ<ж<Message>, any>>(IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(true, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default))), h: new Handler(@double), f: builtin.NilSafeDelegateConversion<Func<nint, @string>, Handler>(new Handler(@double))).describe("fields-set");
+    new holder(report: ((IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(false, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default))) is {} fnᴛ8 ? new ErrorReporter(fnᴛ8) : null), h: (nilFunc is {} fnᴛ9 ? new Handler(fnᴛ9) : null), f: (nilHandler is {} fnᴛ10 ? new Func<nint, @string>(fnᴛ10) : null)).describe("fields-nil");
+    new holder(report: ((IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(true, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default))) is {} fnᴛ11 ? new ErrorReporter(fnᴛ11) : null), h: new Handler(@double), f: ((new Handler(@double)) is {} fnᴛ12 ? new Func<nint, @string>(fnᴛ12) : null)).describe("fields-set");
 
     fmt.Println("reports", r.count);
 }

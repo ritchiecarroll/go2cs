@@ -971,9 +971,9 @@ internal static context.CancelCauseFunc prepareTransportCancel⁔(/*this*/ ж<Tr
     if (t.reqCanceler == nil) {
         t.reqCanceler = new map<ж<Request>, context.CancelCauseFunc>();
     }
-    t.reqCanceler[req] = builtin.NilSafeDelegateConversion<context.CancelCauseFunc, Action<error>>(cancel);
+    t.reqCanceler[req] = (cancel is {} fnᴛ1 ? new context.CancelCauseFunc(fnᴛ1) : null);
     t.reqMu.Unlock();
-    return builtin.NilSafeDelegateConversion<context.CancelCauseFunc, Action<error>>(cancel);
+    return (cancel is {} fnᴛ2 ? new context.CancelCauseFunc(fnᴛ2) : null);
 }
 
 // CancelRequest cancels an in-flight request by closing its connection.

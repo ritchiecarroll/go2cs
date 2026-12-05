@@ -44,20 +44,20 @@ internal static partial void main() {
     fmt.Println(ᐸꟷ(@out));
 
     var f1ʗ1 = f1;
-    goǃ(builtin.NilSafeDelegateConversion<Action<nint>, one>(f1ʗ1), (nint)1);
+    goǃ((f1ʗ1 is {} fnᴛ1 ? new Action<nint>(fnᴛ1) : null), (nint)1);
     fmt.Println(ᐸꟷ(@out));
 
     var f2ʗ1 = f2;
-    goǃ(builtin.NilSafeDelegateConversion<Action<nint, @string>, two>(f2ʗ1), (nint)2, (@string)"b");
+    goǃ((f2ʗ1 is {} fnᴛ2 ? new Action<nint, @string>(fnᴛ2) : null), (nint)2, (@string)"b");
     fmt.Println(ᐸꟷ(@out));
 
     var fvʗ1 = fv;
-    goǃ(builtin.NilSafeDelegateConversion<Func<nint, nint>, valued>(fvʗ1), (nint)3);
+    goǃ((fvʗ1 is {} fnᴛ3 ? new Func<nint, nint>(fnᴛ3) : null), (nint)3);
     fmt.Println(ᐸꟷ(@out));
 
     nint n = 4;
     var f1ʗ2 = f1;
-    goǃ(builtin.NilSafeDelegateConversion<Action<nint>, one>(f1ʗ2), n);
+    goǃ((f1ʗ2 is {} fnᴛ4 ? new Action<nint>(fnᴛ4) : null), n);
     n = 40;
     fmt.Println(ᐸꟷ(@out), n);
 
@@ -70,7 +70,7 @@ internal static partial void main() {
         close(doneʗ1);
     });
     var cancelʗ1 = cancel;
-    goǃ(builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(cancelʗ1), errors.New("stopped"));
+    goǃ((cancelʗ1 is {} fnᴛ5 ? new Action<error>(fnᴛ5) : null), errors.New("stopped"));
     ᐸꟷ(done);
     fmt.Println("cause:", context.Cause(ctx));
 
@@ -84,7 +84,7 @@ internal static partial void main() {
         var f2ʗ3 = f2ʗ2;
         defer([MethodImpl(MethodImplOptions.NoInlining), GoFunc("main.func6.2")] () => {
             var f2ʗ4 = f2ʗ3;
-            goǃ(builtin.NilSafeDelegateConversion<Action<nint, @string>, two>(f2ʗ4), (nint)5, (@string)"e");
+            goǃ((f2ʗ4 is {} fnᴛ6 ? new Action<nint, @string>(fnᴛ6) : null), (nint)5, (@string)"e");
         }, ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
 }

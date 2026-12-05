@@ -10,29 +10,29 @@ internal delegate void cancelFunc(error _);
 
 internal static (context.Context, cancelFunc) named(context.Context parent) {
     var (ctx, cancel) = context.WithCancelCause(parent);
-    return (ctx, builtin.NilSafeDelegateConversion<cancelFunc, context.CancelCauseFunc>(cancel));
+    return (ctx, cancel is {} fnᴛ1 ? new cancelFunc(fnᴛ1) : null);
 }
 
 internal static (context.Context, Action<error>) unnamed(context.Context parent) {
     var (ᴛ1, ᴛ2) = named(parent);
-    return (ᴛ1, builtin.NilSafeDelegateConversion<Action<error>, cancelFunc>(ᴛ2));
+    return (ᴛ1, (ᴛ2 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
 }
 
 internal static (context.Context, Action<error>) stdlib(context.Context parent) {
     var (ᴛ1, ᴛ2) = context.WithCancelCause(parent);
-    return (ᴛ1, builtin.NilSafeDelegateConversion<Action<error>, context.CancelCauseFunc>(ᴛ2));
+    return (ᴛ1, (ᴛ2 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
 }
 
 internal static (context.Context, cancelFunc) back(context.Context parent) {
     var (ᴛ1, ᴛ2) = stdlib(parent);
-    return (ᴛ1, builtin.NilSafeDelegateConversion<cancelFunc, Action<error>>(ᴛ2));
+    return (ᴛ1, (ᴛ2 is {} fnᴛ1 ? new cancelFunc(fnᴛ1) : null));
 }
 
 internal static (nint, cancelFunc) none() { return (0, default); }
 
 internal static (nint, Action<error>) forwardNone() {
     var (ᴛ1, ᴛ2) = none();
-    return (ᴛ1, builtin.NilSafeDelegateConversion<Action<error>, cancelFunc>(ᴛ2));
+    return (ᴛ1, (ᴛ2 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
 }
 
 internal static void main() {

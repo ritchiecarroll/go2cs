@@ -12,7 +12,7 @@
 // local the wrong identity, and before every defined func type had its own delegate it named a type
 // that did not exist (CS0246 at Go 1.26's internal/runtime/gc/scan tests, `expR :=
 // scan.ExpandReference` beside `type expandFunc func(...)`). Passing the local to a parameter of the
-// named type converts it as Go does (NilSafeDelegateConversion).
+// named type converts it as Go does (the nil-safe delegate copy).
 //
 // Control: a SELF-REFERENTIAL func type (`type stateFn func(*lexer) stateFn`) does not collapse and
 // keeps its named delegate, which the state-machine reassignment `state = state(l)` needs.
@@ -128,7 +128,7 @@ func main() {
 	}
 
 	// The unnamed local reaches the named parameter through the nil-safe conversion.
-	if want := "useExpand(builtin.NilSafeDelegateConversion<expandFunc, Action<nint, ж<nint>>>(expR))"; !strings.Contains(output, want) {
+	if want := "useExpand((expR is {} fnᴛ1 ? new expandFunc(fnᴛ1) : null))"; !strings.Contains(output, want) {
 		t.Errorf("expected the unnamed local converted to the named parameter (%q):\n%s", want, output)
 	}
 
@@ -251,7 +251,7 @@ func main() {
 	}
 
 	// The unnamed local reaches NF, as a conversion and as an argument, through the nil-safe conversion.
-	if want := "useNF(builtin.NilSafeDelegateConversion<NF, Func<nint>>(tg))"; !strings.Contains(output, want) {
+	if want := "useNF((tg is {} fnᴛ2 ? new NF(fnᴛ2) : null))"; !strings.Contains(output, want) {
 		t.Errorf("expected the unnamed local converted to the named parameter (%q):\n%s", want, output)
 	}
 

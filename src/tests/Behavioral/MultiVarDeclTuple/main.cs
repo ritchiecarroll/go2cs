@@ -82,7 +82,7 @@ internal static void tpm<M>(M m)
 
 internal static (cancelFunc, cancelFunc) funcs() {
     var (_, cancel) = context.WithCancelCause(context.Background());
-    return (builtin.NilSafeDelegateConversion<cancelFunc, context.CancelCauseFunc>(cancel), default);
+    return (cancel is {} fnᴛ1 ? new cancelFunc(fnᴛ1) : null, default);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -106,8 +106,8 @@ internal static void main() {
     fmt.Println(p.Name(), q.Name());
 
     var (fᴛ1, gᴛ1) = funcs();
-    Action<error> f = builtin.NilSafeDelegateConversion<Action<error>, cancelFunc>(fᴛ1);
-    Action<error> g = builtin.NilSafeDelegateConversion<Action<error>, cancelFunc>(gᴛ1);
+    Action<error> f = (fᴛ1 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null);
+    Action<error> g = (gᴛ1 is {} fnᴛ2 ? new Action<error>(fnᴛ2) : null);
     f(errors.New("f"));
     fmt.Println(g == nil);
 

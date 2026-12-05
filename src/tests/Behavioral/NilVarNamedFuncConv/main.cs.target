@@ -15,7 +15,7 @@ partial interface Greetable {
 }
 
 internal static Greetable wrap(Action<@string> handler) {
-    return new GreeterᴠGreetable(builtin.NilSafeDelegateConversion<Greeter, Action<@string>>(handler));
+    return new GreeterᴠGreetable((handler is {} fnᴛ1 ? new Greeter(fnᴛ1) : null));
 }
 
 internal static void main() {

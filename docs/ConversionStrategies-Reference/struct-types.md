@@ -1128,8 +1128,11 @@ var (_, isPlain) = i._<Func<@string, error>>(ᐧ); // false, as in Go
 ```
 
 Go assigns a defined func type and its unnamed signature to each other implicitly. C# has no conversion
-between two delegate types, so the value is converted through golib's `NilSafeDelegateConversion<TTarget,
-TSource>`, which returns null for a nil value as Go's assignment does. Every assignment site takes it: an
+between two delegate types, so the value is copied into a new delegate of the target type, the nil-safe delegate
+copy `(x is {} fnᴛ1 ? new T(fnᴛ1) : null)`. It evaluates `x` once, returns null for a nil value as Go's assignment
+does, and otherwise builds a delegate over the same function (`fnᴛ1` is the pattern variable, a temporary named per
+function; see [A wrapped func value is nil-safe](#a-wrapped-func-value-is-nil-safe-and-a-same-delegate-value-is-not-wrapped)).
+Every assignment site takes it: an
 assignment (`a = plain`), a declaration with a type (`var a F = plain`), a result (`return plain`), a call
 argument, a struct-literal field, a slice or array literal element (`[]F{plain}`), a keyed map, array or slice
 element (`map[string]F{"a": plain}`), an `append` element, a channel send (`ch <- plain`), and a conversion either
@@ -1137,21 +1140,52 @@ way (`F(plain)`, `(func(string) error)(f)`). A func literal and a method group c
 are left as they are; a method expression, `(*node).add`, is a cast of its method group to the unnamed delegate, so
 it reaches a defined func type through that type's constructor, `new handler((Func<ж<node>, nint, nint>)(…))`.
 
-Two sites need more than a wrap. A multi-value call deconstructed into existing variables, `ctx, cancel =
-context.WithTimeout(ctx, d)` with `var cancel func()`, cannot convert inside a C# tuple deconstruction, so that
-element deconstructs into a temporary and is assigned, converted, after the statement. A deferred call through a
-defined-func-type value, `defer release(err)`, hands the value to golib's `defer`, whose overloads take `Action<…>`
-and `Func<…>`, so the value converts to its underlying signature's delegate:
+With `type Mapper func(int) int`, `m3` a `Mapper`, and `nilFn` and `fv` two `func(int) int` values (`nilFn` nil):
 
-<!-- illustration: not converter output -->
+<!-- source: src/tests/Behavioral/DefinedFuncTypeCopy/main.go:113-119 -->
+```go
+	var back func(int) int = m3
+	fmt.Println("assignment to the unnamed signature:", back(8), back != nil)
+
+	var mz Mapper = nilFn
+	fmt.Println("var declaration of nil:", mz == nil)
+
+	mz = fv
+```
+
+<!-- source: src/tests/Behavioral/DefinedFuncTypeCopy/main.cs.target:93-99 -->
 ```csharp
-F a = NilSafeDelegateConversion<F, Func<@string, error>>(plain);
-Func<@string, error> b = NilSafeDelegateConversion<Func<@string, error>, F>(f);
-ch.ᐸꟷ(NilSafeDelegateConversion<F, Func<@string, error>>(plain));
+    Func<nint, nint> back = (m3 is {} fnᴛ9 ? new Func<nint, nint>(fnᴛ9) : null);
+    fmt.Println("assignment to the unnamed signature:", back(8), back != nil);
 
-(n, var cancelᴛ1) = pairF();
-cancel = NilSafeDelegateConversion<Func<@string, error>, F>(cancelᴛ1);
-defer(NilSafeDelegateConversion<Func<@string, error>, F>(f), (@string)"deferred", ref ᒐ);
+    Mapper mz = (nilFn is {} fnᴛ10 ? new Mapper(fnᴛ10) : null);
+    fmt.Println("var declaration of nil:", mz == nil);
+
+    mz = (fv is {} fnᴛ11 ? new Mapper(fnᴛ11) : null);
+```
+
+Two sites need more than a wrap. A multi-value call deconstructed into existing variables, `t, ok = pair(double)`
+with `var t Mapper` and `pair` returning `(func(int) int, bool)`, cannot convert inside a C# tuple deconstruction,
+so that element deconstructs into a temporary and is assigned, converted, after the statement:
+
+<!-- source: src/tests/Behavioral/DefinedFuncTypeCopy/main.cs.target:105-108 -->
+```csharp
+    Mapper t = default;
+    bool ok = default;
+    (var tᴛ1, ok) = pair(@double);
+    t = (tᴛ1 is {} fnᴛ12 ? new Mapper(fnᴛ12) : null);
+```
+
+A deferred call through a defined-func-type value, `defer c("deferred")` with `c` a `Cleanup` (`type Cleanup
+func(string)`), hands the value to golib's `defer`, whose overloads take `Action<…>` and `Func<…>`, so the value
+converts to its underlying signature's delegate:
+
+<!-- source: src/tests/Behavioral/DefinedFuncTypeCopy/main.cs.target:52-55 -->
+```csharp
+internal static void deferred(Cleanup c) { GoFrame ᒐ = default; try {
+    defer((c is {} fnᴛ1 ? new Action<@string>(fnᴛ1) : null), (@string)"deferred", ref ᒐ);
+    fmt.Println("defer: body runs first");
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 ```
 
 At a generic callee's func parameter (`count[T any](p func(T) bool, v T)`) the value converts to the parameter
@@ -1473,9 +1507,9 @@ func invoke(f func(int, string) string, n int, s string) string { return f(n, s)
 var h Handler = describe
 invoke(h, 1, "a")
 ```
-<!-- illustration: not converter output -->
+<!-- source: src/tests/Behavioral/NamedDelegateStructuralParam/main.cs.target:25 -->
 ```csharp
-invoke(NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(h), 1, "a");
+    fmt.Println(invoke((h is {} fnᴛ1 ? new Func<nint, @string, @string>(fnᴛ1) : null), 1, "a"));
 ```
 
 A value whose **Go type** is a named func type (with or without methods) renders named and takes the
@@ -1490,7 +1524,7 @@ instead:
 ```csharp
     var handler = (nint p1, @string p2) => scʗ1.render(p1, p2);
     fmt.Println(invoke(handler, 6, "f"));
-    handler = builtin.NilSafeDelegateConversion<Func<nint, @string, @string>, Handler>(makeHandler("T:"));
+    handler = ((makeHandler("T:")) is {} fnᴛ4 ? new Func<nint, @string, @string>(fnᴛ4) : null);
 ```
 
 Method groups and func literals themselves convert natively. A generic structural parameter (unsubstituted type
@@ -1508,8 +1542,8 @@ direction, so GOROOT sort example_keys_test's `planetSorter{planets: planets, by
 value (named, with a `Sort` method) initializing the written structural field `by func(p1, p2
 *Planet) bool` — emitted the bare `by: by` against the `Func<ж<Planet>, ж<Planet>, bool>`
 constructor parameter (CS1503). <!-- 2026-07-17; the Phase-4 blocker-map row B10b. --> The structural-field arm
-applies the identical named-rendering test and wrap: `by: NilSafeDelegateConversion<Func<ж<Planet>,
-ж<Planet>, bool>, By>(by)`. Method groups, func literals, and nil stay bare, and generic fields stay native, as
+applies the identical named-rendering test and wrap: `by: (by is {} fnᴛ1 ? new Func<ж<Planet>, ж<Planet>,
+bool>(fnᴛ1) : null)`. Method groups, func literals, and nil stay bare, and generic fields stay native, as
 at call sites. (Guarded by the `NamedFuncTypeStructuralField` behavioral test — the By-with-method
 sorter pattern wrapped, a method-group field initializer control bare, values vs Go.)
 
@@ -1525,15 +1559,16 @@ instance method cannot have null 'this'" when `x` is null. So the classifier dis
   are identical render as one structural delegate. A defined func type is a delegate of its own
   ([Every defined func type declares its own delegate](#every-defined-func-type-declares-its-own-delegate)), so
   it never shares the target's C# type unless it IS the target type.
-- **Any other value** converts through golib's `NilSafeDelegateConversion<TTarget, TSource>`, the
-  helper the explicit `T(x)` conversion already uses
-  ([value-receiver-delegates.md](value-receiver-delegates.md)): null in, null out.
+- **Any other value** takes the nil-safe delegate copy, the form the explicit `T(x)` conversion also
+  takes ([value-receiver-delegates.md](value-receiver-delegates.md)): `(x is {} fnᴛ1 ? new D(fnᴛ1) : null)`.
+  The pattern evaluates `x` once and binds it to `fnᴛ1`, a temporary named per function; null in, null out.
+  The operand is parenthesized unless it is a plain name or a chain of selectors, and the whole form is
+  parenthesized wherever it is an operand. The copy is an ordinary delegate over the source's function,
+  with no reflection, and the source's closure state is shared rather than copied.
 
-<!-- illustration: not converter output -->
+<!-- source: src/tests/Behavioral/NilFuncNamedDelegateArg/main.cs.target:92 -->
 ```csharp
-check(IfElse<Actionꓸꓸꓸ<ж<Message>, any>>(false, r.reportError, (Actionꓸꓸꓸ<ж<Message>, any>)(default)));  // no wrapper
-check(new Actionꓸꓸꓸ<ж<Message>, any>(r.reportError));                    // a method group keeps the constructor
-serve(NilSafeDelegateConversion<Handler, Func<nint, @string>>(g));          // g may be nil
+    serve("handler-nil", (g is {} fnᴛ4 ? new Handler(fnᴛ4) : null));
 ```
 
 (Guarded by the `NilFuncNamedDelegateArg` behavioral test — the nil and non-nil `IfElse` results, a

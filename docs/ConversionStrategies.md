@@ -6902,8 +6902,8 @@ internal static nint sum(this reader f, nint extra) { return f() + extra; }
 
 **A named func type without methods declares a delegate too.** `Stringy` is a Go type of its own, so it is
 a C# delegate of its own, and `%T` prints `main.Stringy`. Go converts freely between a defined func type and
-its unnamed signature; C# converts a value of one delegate type to another through golib's
-`NilSafeDelegateConversion`, which keeps a nil value nil. A func literal converts natively, so
+its unnamed signature; C# copies a value of one delegate type into a new delegate of the other,
+`(x is {} fnᴛ1 ? new T(fnᴛ1) : null)`, which keeps a nil value nil. A func literal converts natively, so
 `returnsAFunction` returns its literal as it is ([Every defined func type declares its own delegate](ConversionStrategies-Reference/struct-types.md#every-defined-func-type-declares-its-own-delegate)).
 
 **A func literal used as a value becomes a lambda.** In the same example, `returnsAFunction` returns a
@@ -11590,7 +11590,7 @@ layout rules and writes the number into the C#. The Go expression stays beside i
 ([Struct Types](#struct-types)), and `default` is its zero value
 ([Nil and Zero Values](#nil-and-zero-values)). The operand is never evaluated, as in Go. The numbers are
 Go's for the target architecture, here amd64.
-<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4296-4317#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:151#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
+<!-- the fold reads go/types' constant (src/go2cs/convCallExpr.go:4293-4314#015084); packages load with the target platform's GOARCH, src/go2cs/conversionDriver.go:151#c8dfe1, and the emitted layout uses the same sizes, src/go2cs/zeroSizeFieldLayout.go:70-83#03aa04 (types.SizesFor("gc", arch), amd64 by default). UnsafeOperations' golden is converted for amd64. -->
 
 `Alignof` and `Offsetof` fold the same way: `unsafe.Offsetof(x.c)` becomes
 `/* unsafe.Offsetof(x.c) */ (uintptr)16`.

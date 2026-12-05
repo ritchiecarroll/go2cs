@@ -1636,16 +1636,16 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 			if tupleTemp == "" && lhsLen > 1 && rhsLen == 1 && tupleInPlaceOK {
 				if tuple, ok := v.info.TypeOf(assignStmt.Rhs[0]).(*types.Tuple); ok && i < tuple.Len() {
 					if lhsType := v.info.TypeOf(lhs); lhsType != nil {
-						if targetName, sourceName, ok := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type()); ok {
+						if targetName, ok := v.funcConversion(lhs, lhsType, nil, tuple.At(i).Type()); ok {
 							tupleTemp = v.getTempVarName(valueAssignTempRoot(lhs))
-							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = builtin.NilSafeDelegateConversion<%s, %s>(%s)", lhsExpr, targetName, sourceName, tupleTemp))
+							tupleInPlaceAssigns = append(tupleInPlaceAssigns, fmt.Sprintf("%s = %s", lhsExpr, v.nilSafeDelegateCopy(targetName, tupleTemp)))
 
 							if tupleInForPost {
 								if v.hoistedDecls.Len() == 0 {
 									v.hoistedDecls.WriteString(v.newline)
 								}
 
-								v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), sourceName, tupleTemp, v.newline))
+								v.hoistedDecls.WriteString(fmt.Sprintf("%s%s %s;%s", v.indent(v.indentLevel), v.getCSharpTypeName(tuple.At(i).Type()), tupleTemp, v.newline))
 							}
 						}
 					}

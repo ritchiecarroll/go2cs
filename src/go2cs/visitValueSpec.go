@@ -1889,8 +1889,8 @@ func (v *Visitor) typedTupleElementConversion(declared, actual types.Type, name 
 		return v.applyTypedNilPointerBoxToType(actual, name)
 	}
 
-	if targetName, sourceName, ok := v.funcConversion(nil, declared, nil, actual); ok {
-		return fmt.Sprintf("builtin.NilSafeDelegateConversion<%s, %s>(%s)", targetName, sourceName, name)
+	if targetName, ok := v.funcConversion(nil, declared, nil, actual); ok {
+		return v.nilSafeDelegateCopy(targetName, name)
 	}
 
 	return name

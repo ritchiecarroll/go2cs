@@ -903,7 +903,7 @@ public static partial ж<DB> OpenDB(driver.Connector c) {
         connector: c,
         openerCh: new channel<EmptyStruct>(connectionRequestQueueSize),
         lastPut: new map<ж<driverConn>, @string>(),
-        stop: builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancel)
+        stop: (cancel is {} fnᴛ1 ? new Action(fnᴛ1) : null)
     ));
 
     var dbʗ1 = db;
@@ -2100,7 +2100,7 @@ internal static partial (ж<Tx> tx, error err) beginDC⁔(/*this*/ ж<DB> Ꮡdb,
         dc: dc,
         releaseConn: release,
         txi: txi,
-        cancel: builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancel),
+        cancel: (cancel is {} fnᴛ1 ? new Action(fnᴛ1) : null),
         keepConnOnRollback: keepConnOnRollback,
         ctx: ctx
     ));
@@ -2198,7 +2198,7 @@ internal static error PingContext⁔(/*this*/ ж<Conn> Ꮡc, context.Context ctx
     if (err != nil) {
         return err;
     }
-    return c.db.pingDC(ctx, dc, builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(release));
+    return c.db.pingDC(ctx, dc, (release is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null));
 }
 
 // ExecContext executes a query without returning any rows.
@@ -2211,7 +2211,7 @@ internal static (Result, error) ExecContext⁔(/*this*/ ж<Conn> Ꮡc, context.C
     if (err != nil) {
         return (default, err);
     }
-    return c.db.execDC(ctx, dc, builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(release), query, args);
+    return c.db.execDC(ctx, dc, (release is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), query, args);
 }
 
 // QueryContext executes a query that returns rows, typically a SELECT.
@@ -2224,7 +2224,7 @@ internal static (ж<Rows>, error) QueryContext⁔(/*this*/ ж<Conn> Ꮡc, contex
     if (err != nil) {
         return (default, err);
     }
-    return c.db.queryDC(ctx, default, dc, builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(release), query, args);
+    return c.db.queryDC(ctx, default, dc, (release is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), query, args);
 }
 
 // QueryRowContext executes a query that is expected to return at most one row.
@@ -2255,7 +2255,7 @@ internal static (ж<Stmt>, error) PrepareContext⁔(/*this*/ ж<Conn> Ꮡc, cont
     if (err != nil) {
         return (default, err);
     }
-    return c.db.prepareDC(ctx, dc, builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(release), new ConnжstmtConnGrabber(Ꮡc), query);
+    return c.db.prepareDC(ctx, dc, (release is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), new ConnжstmtConnGrabber(Ꮡc), query);
 }
 
 // Raw executes f exposing the underlying driver connection for the
@@ -2308,7 +2308,7 @@ internal static (ж<Tx>, error) BeginTx⁔(/*this*/ ж<Conn> Ꮡc, context.Conte
     if (err != nil) {
         return (default, err);
     }
-    return c.db.beginDC(ctx, dc, builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(release), opts);
+    return c.db.beginDC(ctx, dc, (release is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), opts);
 }
 
 // closemuRUnlockCondReleaseConn read unlocks closemu
@@ -2585,7 +2585,7 @@ internal static (ж<Stmt>, error) PrepareContext⁔(/*this*/ ж<Tx> Ꮡtx, conte
         return (default, err);
     }
 
-    (var stmt, err) = tx.db.prepareDC(ctx, dc, builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(release), new TxжstmtConnGrabber(Ꮡtx), query);
+    (var stmt, err) = tx.db.prepareDC(ctx, dc, (release is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), new TxжstmtConnGrabber(Ꮡtx), query);
     if (err != nil) {
         return (default, err);
     }
@@ -2638,7 +2638,7 @@ internal static ж<Stmt> StmtContext⁔(/*this*/ ж<Tx> Ꮡtx, context.Context c
         return Ꮡ(new Stmt(stickyErr: err));
     }
     var releaseʗ1 = release;
-    defer(builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(releaseʗ1), (error)(default), ref ᒐ);
+    defer((releaseʗ1 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), (error)(default), ref ᒐ);
 
     if (tx.db != stmt.db) {
         return Ꮡ(new Stmt(stickyErr: errors.New(sqlTxStmtStatementFromˢ)));
@@ -2737,7 +2737,7 @@ internal static (Result, error) ExecContext⁔(/*this*/ ж<Tx> Ꮡtx, context.Co
     if (err != nil) {
         return (default, err);
     }
-    return tx.db.execDC(ctx, dc, builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(release), query, args);
+    return tx.db.execDC(ctx, dc, (release is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), query, args);
 }
 
 // Exec executes a query that doesn't return rows.
@@ -2761,7 +2761,7 @@ internal static (ж<Rows>, error) QueryContext⁔(/*this*/ ж<Tx> Ꮡtx, context
         return (default, err);
     }
 
-    return tx.db.queryDC(ctx, tx.ctx, dc, builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(release), query, args);
+    return tx.db.queryDC(ctx, tx.ctx, dc, (release is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null), query, args);
 }
 
 // Query executes a query that returns rows, typically a SELECT.
@@ -2976,7 +2976,7 @@ internal static (ж<driverConn> dc, Action<error> releaseConn, ж<driverStmt> ds
     if (s.cg != nil) {
         s.mu.Unlock();
         (dc, var releaseConnᴛ1, err) = s.cg.grabConn(ctx); // blocks, waiting for the connection.
-        releaseConn = builtin.NilSafeDelegateConversion<Action<error>, releaseConn>(releaseConnᴛ1);
+        releaseConn = (releaseConnᴛ1 is {} fnᴛ1 ? new Action<error>(fnᴛ1) : null);
         if (err != nil) {
             return (dc, releaseConn, ds, err);
         }
@@ -3254,7 +3254,7 @@ internal static partial void initContextClose⁔(/*this*/ ж<Rows> Ꮡrs, contex
         return;
     }
     var (closectx, cancel) = context.WithCancel(ctx);
-    rs.cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancel);
+    rs.cancel = (cancel is {} fnᴛ1 ? new Action(fnᴛ1) : null);
     goǃ(Ꮡrs.awaitDone, ctx, txctx, closectx);
 }
 

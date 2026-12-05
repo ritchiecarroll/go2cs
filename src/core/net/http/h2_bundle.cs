@@ -4589,7 +4589,7 @@ internal static (context.Context ctx, Action cancel) http2serverConnBaseContext(
     Action cancel = default;
 
     (ctx, var cancelᴛ1) = context.WithCancel(opts.context());
-    cancel = builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelᴛ1);
+    cancel = (cancelᴛ1 is {} fnᴛ1 ? new Action(fnᴛ1) : null);
     var evalᴛ1 = c.LocalAddr();
     ctx = context.WithValue(ctx, LocalAddrContextKey.OrTypedNil(), evalᴛ1);
     var hs = opts.baseConfig(); if (hs != nil) {
@@ -6399,7 +6399,7 @@ internal static error processHeaders⁔(/*this*/ ж<http2serverConn> Ꮡsc, ж<h
         // Their header list was too long. Send a 431 error.
         handler = http2handleHeaderListTooLong;
     } else if (http2checkValidHTTP2RequestHeaders(req.Header) is var errΔ2 && errΔ2 != nil) {
-        handler = builtin.NilSafeDelegateConversion<Action<ResponseWriter, ж<Request>>, HandlerFunc>(http2new400Handler(errΔ2));
+        handler = ((http2new400Handler(errΔ2)) is {} fnᴛ1 ? new Action<ResponseWriter, ж<Request>>(fnᴛ1) : null);
     }
 
     // The net/http package sets the read deadline from the
@@ -6527,7 +6527,7 @@ internal static ж<http2stream> newStream⁔(/*this*/ ж<http2serverConn> Ꮡsc,
         id: id,
         state: state,
         ctx: ctx,
-        cancelCtx: builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancelCtx)
+        cancelCtx: (cancelCtx is {} fnᴛ1 ? new Action(fnᴛ1) : null)
     ));
     st.Ꮡcw.Init();
     st.flow.conn = Ꮡsc.Ꮡflow; // link to conn-level counter

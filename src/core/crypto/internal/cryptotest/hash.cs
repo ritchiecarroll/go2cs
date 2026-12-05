@@ -23,10 +23,10 @@ public delegate hash.Hash MakeHash();
 // documented requirements of Write, Sum, Reset, Size, and BlockSize.
 public static void TestHash(ж<testing.T> t, MakeHash mh) {
     if (Δboring.Enabled || Δfips140.Version() == "v1.0.0"u8) {
-        testhash.TestHashWithoutClone(t, builtin.NilSafeDelegateConversion<testhash.MakeHash, MakeHash>(mh));
+        testhash.TestHashWithoutClone(t, mh is {} fnᴛ1 ? new testhash.MakeHash(fnᴛ1) : null);
         return;
     }
-    testhash.TestHash(t, builtin.NilSafeDelegateConversion<testhash.MakeHash, MakeHash>(mh));
+    testhash.TestHash(t, mh is {} fnᴛ2 ? new testhash.MakeHash(fnᴛ2) : null);
 }
 
 internal static partial io.Reader newRandReader(ж<testing.T> t) {

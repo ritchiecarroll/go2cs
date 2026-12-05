@@ -97,7 +97,7 @@ internal static void handleFunc⁔(/*this*/ ж<serveMux121> Ꮡmux, @string patt
     if (handler == nil) {
         throw panic("http: nil handler");
     }
-    Ꮡmux.handle(pattern, new HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<HandlerFunc, Action<ResponseWriter, ж<Request>>>(handler)));
+    Ꮡmux.handle(pattern, new HandlerFuncᴠHandler((handler is {} fnᴛ1 ? new HandlerFunc(fnᴛ1) : null)));
 }
 
 // Formerly ServeMux.Handler.
