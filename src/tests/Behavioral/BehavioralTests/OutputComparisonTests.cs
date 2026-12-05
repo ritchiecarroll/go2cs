@@ -2243,6 +2243,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPackageVarFuncLitTypeLift() => CheckTarget("PackageVarFuncLitTypeLift");
 
     [TestMethod]
+    public void CheckPackageVarFuncOption() => CheckTarget("PackageVarFuncOption");
+
+    [TestMethod]
     public void CheckPackageVarGoroutineForeignStart() => CheckTarget("PackageVarGoroutineForeignStart");
 
     [TestMethod]
