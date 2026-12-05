@@ -1639,6 +1639,8 @@
     <Project Path="tests/Behavioral/UntypedIntFloatLiteralFold/UntypedIntFloatLiteralFold.csproj" />
     <Project Path="tests/Behavioral/UntypedIntUnsignedArithmetic/UntypedIntUnsignedArithmetic.csproj" />
     <Project Path="tests/Behavioral/UntypedIntWideShift/UntypedIntWideShift.csproj" />
+    <Project Path="tests/Behavioral/UnwitnessedPointerMethodNearMiss/UnwitnessedPointerMethodNearMiss.csproj" />
+    <Project Path="tests/Behavioral/UnwitnessedPointerMethodNearMiss/upmlib/UnwitnessedPointerMethodNearMiss.upmlib.csproj" />
     <Project Path="tests/Behavioral/UsingStaticNamespaceAlias/UsingStaticNamespaceAlias.csproj" />
     <Project Path="tests/Behavioral/UsingStaticNamespaceAlias/aliaslib/UsingStaticNamespaceAlias.aliaslib.csproj" />
     <Project Path="tests/Behavioral/ValueAdapterDynamicType/ValueAdapterDynamicType.csproj" />

@@ -3544,6 +3544,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUntypedNestedSliceComposite() => CheckTarget("UntypedNestedSliceComposite");
 
     [TestMethod]
+    public void CheckUnwitnessedPointerMethodNearMiss() => CheckTarget("UnwitnessedPointerMethodNearMiss");
+
+    [TestMethod]
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");
 
     [TestMethod]

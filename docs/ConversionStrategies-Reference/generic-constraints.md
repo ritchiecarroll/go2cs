@@ -305,13 +305,24 @@ or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 Four uses need a witness go2cs cannot place yet, and each is refused by name with `GO2CS2013`: a method value
 taken through `PT` (`f := p.Set`), a `PT` converted to a non-empty interface, a pointer type argument that is not
 to a non-generic named type of the package (`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed on to
-a generic function whose constraint is neither `PT`'s own constraint nor one that constraint embeds. A deferred call
+a generic function whose constraint is neither `PT`'s own constraint nor one that constraint embeds. The interface
+conversion is refused in a function its own package never instantiates with a pointer too (`inspector.All` in
+golang.org/x/tools, instantiated only by its importers): no witness is emitted there, while `PT` is still erased to
+`ж<T>`, the box of a type parameter, which implements no interface in C#. So is a method called or taken as a value
+through `PT` there (`n.Pos()`): it is read off the dereferenced `T`, which has none of the constraint's methods in
+C#. Instantiating the function in its own package with a pointer to one of the package's non-generic named types
+gives it a witness for calls from that package; a call from another package is refused until a witness can cross the
+package boundary. A deferred call
 through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
 `ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
 
 Guarded by the `PointerMethodConstraint` behavioral test (both spellings and every shape above, values against Go),
-and by `TestPointerMethodCoreRecognizesTheIdiom`,
-`TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons) and
+the `UnwitnessedPointerMethodNearMiss` behavioral test (the shapes beside the unwitnessed refusals that do convert,
+from the declaring package and from an importing one, values against Go), and by
+`TestPointerMethodCoreRecognizesTheIdiom`,
+`TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons),
+`TestUnwitnessedPointerMethodToInterfaceIsRefused` (the conversion, the method call and the method value where no
+witness is emitted) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
 `pointerMethodConstraint_test.go`.
 

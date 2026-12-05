@@ -325,3 +325,121 @@ func main() {
 		t.Logf("main.cs:\n%s", main)
 	}
 }
+
+// The pointer-method idiom where nothing in the package instantiates the function (golang.org/x/tools'
+// inspector.All, instantiated only by its importers): THE PREDICATE does not keep it, so no witness is emitted, while
+// the parameter is still erased to its box.
+const unwitnessedPointerMethodFixture = `package upm
+
+type Node interface{ Pos() int }
+
+type Lit struct{ v int }
+
+func (l *Lit) Pos() int { return l.v }
+
+func kind(n Node) string {
+	if _, ok := n.(*Lit); ok {
+		return "lit"
+	}
+	return "other"
+}
+
+func KindOf[N interface {
+	*S
+	Node
+}, S any]() string {
+	var a any = (N)(nil) // ALLOWED empty interface
+	_ = a
+	return kind((N)(nil)) // REFUSED unwitnessed-argument
+}
+
+func AsNode[N interface {
+	*S
+	Node
+}, S any](n N) Node {
+	return n // REFUSED unwitnessed-return
+}
+
+func PosOf[N interface {
+	*S
+	Node
+}, S any](n N) int {
+	return n.Pos() // REFUSED method-call
+}
+
+func PosValue[N interface {
+	*S
+	Node
+}, S any](n N) int {
+	f := n.Pos // REFUSED method-value
+	return f()
+}
+
+func Witnessed[N interface {
+	*S
+	Node
+}, S any]() string {
+	return kind((N)(nil)) // REFUSED witnessed
+}
+
+func Methodless[P *S, S any](p P) any {
+	return p // ALLOWED methodless core
+}
+
+func Use() { _ = Witnessed[*Lit]() }
+`
+
+// TestUnwitnessedPointerMethodToInterfaceIsRefused: a value of an UNWITNESSED pointer-method parameter converted to a
+// non-empty interface is the box of an unknown T, which implements nothing in C# (CS1503 in the x/text census, through
+// x/tools' inspector.All), so it is refused by name (GO2CS2013) at each conversion, with its own reason. So is a method
+// called or taken as a value through one: it is read off the dereferenced T, which has no methods in C# (CS1929, found
+// by the UnwitnessedPointerMethodNearMiss row; this test had listed the call as allowed). The witnessed sibling keeps
+// the stage-1 reason, and a conversion to an empty interface and a methodless pointer core are not refused.
+func TestUnwitnessedPointerMethodToInterfaceIsRefused(t *testing.T) {
+	pkg := loadShapeWitnessFixture(t, "upm", unwitnessedPointerMethodFixture)
+	refusal := prepareShapeWitness(pkg)
+
+	var selected []string
+
+	for object := range shapeWitnessDecls {
+		selected = append(selected, object.Name())
+	}
+
+	sort.Strings(selected)
+
+	if fmt.Sprint(selected) != fmt.Sprint([]string{"Witnessed"}) {
+		t.Errorf("selected %v, want only the instantiated Witnessed", selected)
+	}
+
+	if refusal == nil {
+		t.Fatal("no site was refused; the fixture holds three conversions of an erased pointer-method value to Node and two methods through one")
+	}
+
+	reasons := map[string]string{
+		"REFUSED unwitnessed-argument": "no shape witness carries its methods",
+		"REFUSED unwitnessed-return":   "no shape witness carries its methods",
+		"REFUSED witnessed":            "of the witnessed type parameter N converts to the interface",
+		"REFUSED method-call":          "the method n.Pos through the type parameter N of PosOf reaches nothing",
+		"REFUSED method-value":         "the method n.Pos through the type parameter N of PosValue reaches nothing",
+	}
+
+	got := map[int]string{}
+
+	for _, site := range refusal.sites {
+		got[site.position.Line] += site.text + "\n"
+	}
+
+	for marker, reason := range reasons {
+		line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker)
+
+		if !strings.Contains(got[line], reason) {
+			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
+		}
+
+		delete(got, line)
+	}
+
+	for line, text := range got {
+		t.Errorf("unexpected refusal at line %d: %s", line, text)
+	}
+}
