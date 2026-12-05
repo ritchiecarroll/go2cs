@@ -239,10 +239,15 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 		// LOCAL var must not rewrite the field selector — compress/bzip2's `for i, length := range`
 		// renamed the loop var to `lengthΔ1`, and `pairs[i].length = length` then emitted the field
 		// access as `pairs[i].lengthΔ1` against the `length` field decl (CS1061).
+		//
+		// The Main→ΔMain reservation is a FUNCTION's only: a package-qualified constant or variable named Main
+		// (golang.org/x/net/html/atom's `atom.Main`) is declared unrenamed, so its read is too.
 		if context.isField {
 			name = getCoreSanitizedIdentifier(ident.Name)
-		} else {
+		} else if _, isFunc := v.info.ObjectOf(ident).(*types.Func); isFunc {
 			name = getSanitizedFunctionName(v.getIdentName(ident))
+		} else {
+			name = getCoreSanitizedIdentifier(v.getIdentName(ident))
 		}
 
 		// A field whose name equals its enclosing struct's type name is renamed with the

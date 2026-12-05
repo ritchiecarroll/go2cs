@@ -7,14 +7,14 @@ using global::go.go;
 
 partial class main_package {
 
-public static UntypedInt Main => 5;
+public static UntypedInt ΔMain => 5;
 
 internal static void main() {
-    fmt.Println(mnrlib.ΔMain, mnrlib.Body, mnrlib.Lookup["main"] == mnrlib.ΔMain);
+    fmt.Println(mnrlib.Main, mnrlib.Body, mnrlib.Lookup["main"] == mnrlib.Main);
 
     var a = (mnrlib.Atom)1;
     switch (a) {
-    case var ᴛ when ᴛ == mnrlib.ΔMain: {
+    case var ᴛ when ᴛ == mnrlib.Main: {
         fmt.Println("main atom");
         break;
     }
@@ -23,13 +23,13 @@ internal static void main() {
         break;
     }}
 
-    fmt.Println(mnrvar.ΔMain);
-    mnrvar.ΔMain = "w";
-    fmt.Println(mnrvar.ΔMain);
+    fmt.Println(mnrvar.Main);
+    mnrvar.Main = "w";
+    fmt.Println(mnrvar.Main);
     mnrvar.Set("x");
-    fmt.Println(mnrvar.ΔMain);
+    fmt.Println(mnrvar.Main);
 
-    fmt.Println((nint)(Main), (nint)(Main + 1));
+    fmt.Println((nint)(ΔMain), (nint)(ΔMain + 1));
 
     var t = new mnrlib.T(Main: 3);
     fmt.Println(t.Main, new mnrlib.U().ΔMain());

@@ -119,6 +119,16 @@ func packageNameCollisions(pkg *packages.Package) map[string]bool {
 		collisions[name] = true
 	}
 
+	// Package main's class holds the C# entry point go2cs-gen generates, `Main` (MainEntryGenerator), so a package-level
+	// type, constant or variable of package main named Main would be a second member of that name (CS0102): rename it
+	// package-wide, at its declaration and every use, as a function named Main is (getSanitizedFunctionName). No other
+	// package's class holds the entry point, so a constant named Main elsewhere keeps its name.
+	if pkg.Types != nil && pkg.Types.Name() == "main" {
+		if _, declared := namedElementNames["Main"]; declared {
+			collisions["Main"] = true
+		}
+	}
+
 	// A package-level type, constant or variable named like a METHOD of the package is no collision: a
 	// method is a member of its receiver type's holder, beside the package class, and never of the class
 	// that declares the element (methodHolder.go). Until 2026-11-11 both were members of the package
