@@ -304,13 +304,25 @@ public static class GeneratorExecutionContextExtensions
     /// <c>go</c> namespace — so a failed lookup is retried <c>go.</c>-rooted, the same normalization
     /// <c>StructTypeTemplate</c>'s metadata field scan performs.
     /// </remarks>
-    public static INamedTypeSymbol? FindUnderlyingStructSymbol(this GeneratorExecutionContext context, string typeName)
+    public static INamedTypeSymbol? FindUnderlyingStructSymbol(this GeneratorExecutionContext context, string typeName) =>
+        context.FindDefinedTypeSymbol(typeName) is { TypeKind: TypeKind.Struct } symbol ? symbol : null;
+
+    /// <summary>
+    /// Resolves an embed's type name to the DELEGATE a defined Go func type converts to, in this compilation or in
+    /// metadata; null for any other kind. Such an embed has no struct declaration, so its promoted methods are read
+    /// from the symbols of its package class, as a metadata struct's are.
+    /// </summary>
+    public static INamedTypeSymbol? FindEmbeddedDelegateSymbol(this GeneratorExecutionContext context, string typeName) =>
+        context.FindDefinedTypeSymbol(typeName) is { TypeKind: TypeKind.Delegate } symbol ? symbol : null;
+
+    // The lookup FindUnderlyingStructSymbol documents, with no filter on the kind of type found.
+    private static INamedTypeSymbol? FindDefinedTypeSymbol(this GeneratorExecutionContext context, string typeName)
     {
         INamedTypeSymbol? symbol = context.Compilation.FindTypeSymbol(typeName);
 
         if (symbol is null && !GetUnderlyingTypeName(typeName).Replace("global::", "").StartsWith("go.", StringComparison.Ordinal))
             symbol = context.Compilation.FindTypeSymbol($"go.{GetUnderlyingTypeName(typeName).Replace("global::", "")}");
 
-        return symbol is { TypeKind: TypeKind.Struct } ? symbol : null;
+        return symbol;
     }
 }

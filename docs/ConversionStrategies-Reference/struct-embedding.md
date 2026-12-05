@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2569 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1308 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2579 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1308 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -660,6 +660,64 @@ of TEST packages (`reflect_test` most of them).
 `ReflectFieldMetadata`'s root-4 rows: `struct{ int }` and `struct{ *int }` report Go's `Name`,
 `Anonymous` and `PkgPath`, beside a plain field of a named-int type (must NOT read embedded) and an
 embedded named int (Anonymous through the promotion shape already).
+
+## An embedded FUNC type is a nil delegate whose methods promote
+
+A defined func type converts to a C# delegate, and its methods are extension methods on that delegate. Go
+lets a struct embed one, and promotes its methods like any embed's: mongo-driver's `decodeAdapter` embeds
+`ValueDecoderFunc`, and go-redis's `Client` embeds `cmdable`, whose methods are the client's whole command
+set, called through `*Client`.
+
+```go
+type cmdable func(cmd string) string
+
+func (c cmdable) Ping() string { return c("ping") }
+
+func (c cmdable) Get(key string) string { return c("get " + key) }
+
+type Client struct {
+	cmdable
+	addr string
+}
+```
+<!-- source: src/tests/Behavioral/EmbeddedFuncTypePromotion/main.cs.target:30-39 -->
+```csharp
+internal delegate @string cmdable(@string cmd);
+
+internal static @string Ping(this cmdable c) { return c("ping"); }
+
+internal static @string Get(this cmdable c, @string key) { return c("get "u8 + key); }
+
+partial struct Client {
+    /*embed*/ internal cmdable cmdable;
+    internal @string addr;
+}
+```
+
+The embed is a delegate field, and **its Go zero is a nil func, which is a delegate's own default**, so the
+zero-value and field-wise constructors build nothing for it. They once built it as a struct embed's box is
+built, `new cmdable(nil)`, which C# reads as a delegate creation with no method (CS0149). An omitted
+argument stays null.
+
+The methods promote through the forwarders every embed takes (the value form, and the pointer twin that
+derefs and calls it), so `c.Ping()` on a `*Client` binds `Ping(this ж<Client>)`. A delegate has no struct
+declaration to harvest methods from, so its methods are read from its package class's symbols, the harvest a
+struct known only as compiled metadata takes. That one harvest serves a func type of the struct's own package
+and one of another package, whose forwarders are minted into the struct's public sibling class like any
+cross-package promotion. The uniqueness count that gates those forwarders reads the delegate's methods too;
+uncounted, a name it provides never read as unique, and another package's func type added nothing to the
+run-time method set that type assertions read. A pointer-receiver method on the func type promotes through the
+box-field descent shim, as any value embed's does.
+<!-- Increment 2026-12-05 (G, C2's embedded-func-type-promotion class). Before it: CS0149 at every
+     delegate-embed constructor, and CS1929 at every promoted call; C2's roots measured go-redis v8 at 2327
+     CS1929 (`ж<Client>` has no `Ping`) + 27 CS0149, mongo-driver 10 CS1929 + 8 CS0149, gomega 3 CS0149,
+     ginkgo/v2 3 CS0149. The behavioral row was red at the base with 11 CS0149 + 7 CS1929 and built clean after,
+     output identical to Go; without the count change its cross-package assertion panicked on a nil t2. -->
+Guarded by the `EmbeddedFuncTypePromotion` behavioral test (a local func type, go-redis's shape through a
+pointer and a copy, another package's func type, a pointer-receiver method, the nil zero value and an omitted
+embed, interface conversions and run-time assertions, output-compared against Go) and by
+`EmbeddedFuncTypePromotionTests` (the TypeGenerator over a local and a metadata delegate embed, against the real
+golib).
 
 ## An EMBEDDED field whose derived name equals the enclosing type is Δ-renamed
 

@@ -707,6 +707,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckEmbeddedArrayCopy() => CheckTarget("EmbeddedArrayCopy");
 
     [TestMethod]
+    public void CheckEmbeddedFuncTypePromotion() => CheckTarget("EmbeddedFuncTypePromotion");
+
+    [TestMethod]
     public void CheckEmbeddedIfaceSecondAssert() => CheckTarget("EmbeddedIfaceSecondAssert");
 
     [TestMethod]

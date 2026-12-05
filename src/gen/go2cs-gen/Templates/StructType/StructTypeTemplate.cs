@@ -1660,7 +1660,11 @@ internal class StructTypeTemplate : TemplateBase
         List<MethodInfo> valueMethods = [];
         List<MethodInfo> boxMethods = [];
 
-        INamedTypeSymbol? embedType = Context.FindUnderlyingStructSymbol(embedTypeName);
+        // An embedded defined FUNC type is a delegate, which has no struct declaration in any compilation, so its
+        // methods are always read here, from its package class's symbols: Go promotes them like any embed's
+        // (mongo-driver's decodeAdapter embeds ValueDecoderFunc; go-redis's Client embeds cmdable, whose methods are
+        // its whole command set). The type's own package or another's, the receiver split is the same.
+        INamedTypeSymbol? embedType = Context.FindUnderlyingStructSymbol(embedTypeName) ?? Context.FindEmbeddedDelegateSymbol(embedTypeName);
 
         if (embedType?.ContainingType is not INamedTypeSymbol packageClass)
             return (valueMethods, boxMethods);
@@ -1985,7 +1989,10 @@ internal class StructTypeTemplate : TemplateBase
                 return;
             }
 
-            INamedTypeSymbol? embed = Context.FindUnderlyingStructSymbol(typeName);
+            // An embedded func type's delegate counts its methods as a metadata struct does: it has no fields, and its
+            // surface is its receiver's methods. Uncounted, a name it provides was never unique, so another package's
+            // func type promoted nothing into the run-time method set.
+            INamedTypeSymbol? embed = Context.FindUnderlyingStructSymbol(typeName) ?? Context.FindEmbeddedDelegateSymbol(typeName);
 
             if (embed is null)
                 return;
@@ -2563,6 +2570,9 @@ internal class StructTypeTemplate : TemplateBase
 
             if (isPromotedStruct)
             {
+                if (IsDelegateEmbed(typeName))
+                    continue;
+
                 result.Append($"{TypeElemIndent}    ");
                 // A keyword-named embed composes a legacy backing field from the UNESCAPED member name
                 // ('@' is only valid leading an identifier - 'Ꮡʗ@base' is CS1002).
@@ -2798,7 +2808,8 @@ internal class StructTypeTemplate : TemplateBase
             // plain type, since a nullable one would change a public constructor's signature, so the omitted argument
             // is told apart by its bits: a constructed value of such a type holds the array's backing, never all zero
             // (GoOmittedEmbed.IsDefaultValue). An embed whose Go zero is all zero bytes rebuilds to the same bytes.
-            string memberValue = isPromotedStruct && isReferenceType ? $"{memberName} ?? new {PointerConstructedTypeName(typeName)}(nil)" :
+            string memberValue = isPromotedStruct && IsDelegateEmbed(typeName) ? memberName :
+                isPromotedStruct && isReferenceType ? $"{memberName} ?? new {PointerConstructedTypeName(typeName)}(nil)" :
                 isPromotedStruct ? $"global::go.golib.GoOmittedEmbed.IsDefaultValue({memberName}) ? new {PointerConstructedTypeName(typeName)}(nil) : {memberName}" :
                 memberName;
 
@@ -2870,6 +2881,11 @@ internal class StructTypeTemplate : TemplateBase
     // the correct Go zero), and not a fixed-array member (which self-heals via its own `= new(N)`
     // field initializer). Cross-package/golib types resolve false (no public NilType ctor to call),
     // matching StructTypeNeedsConstruction's conservatism, so no unconstructable `new T(nil)` is emitted.
+    // An embedded defined FUNC type is a delegate, and its Go zero is nil, which is a delegate's own default: the
+    // zero-value and constructor paths build nothing for it. Built as a promoted struct's box is, it was
+    // `new F(nil)`, a delegate creation with no method (CS0149: gomega, ginkgo, mongo-driver, go-redis).
+    private bool IsDelegateEmbed(string typeName) => Context.FindEmbeddedDelegateSymbol(typeName) is not null;
+
     private bool IsNeedyValueStructMember(string typeName, bool isReferenceType, bool isPromotedStruct) =>
         !isPromotedStruct && !isReferenceType &&
         !IsFixedArrayMember(typeName, isReferenceType) &&
