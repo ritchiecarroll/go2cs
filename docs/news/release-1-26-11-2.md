@@ -560,6 +560,13 @@
        targets (windows, linux, darwin amd64; linux arm64), 966-968 packages each: the only claiming types are net/http
        Header, net/textproto MIMEHeader and net/url Values (Add, Set: claimed before this seat), no named pointer or
        channel carries a listed name, and no site slices a named pointer to an array. -->
+- **A defined type over a struct with a field named `Value` converts.** `type Gt Eq`, where `Eq` has a field `Value`
+  (gorm's `clause` package), declared `Value` twice. The wrapper forwards the field as `Value`, as Go selects it, and
+  its own accessor for the underlying struct is now `Value‿`. C# source written by hand that read such a wrapper's
+  underlying struct through `.Value` reads `.Value‿`, or converts it: `Eq e = gt;`.
+  <!-- 2026-12-05 (G): claude/g-struct-wrapper-value-name, COORD dispatch (C2's root list, item 1: gorm "duplicate
+       member"). GenTests StructWrapperValueFieldTests; behavioral StructWrapperValueField. A go/types census of std
+       production files found no such type, so the corpus is unchanged. -->
 - **golib's `GoFrame` is a plain struct, not a `ref struct`.** `GoFrame` holds
   the deferred calls of one call of a converted function. The C# compiler no longer refuses a copy, a store, boxing or
   a capture of it; the source generator does, with error `GO2CS0016`, which names the site. A frame may only be a

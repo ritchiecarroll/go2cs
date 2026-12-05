@@ -3124,6 +3124,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckStructWithPointer() => CheckTarget("StructWithPointer");
 
     [TestMethod]
+    public void CheckStructWrapperValueField() => CheckTarget("StructWrapperValueField");
+
+    [TestMethod]
     public void CheckStructuralAssertFailSoftMiss() => CheckTarget("StructuralAssertFailSoftMiss");
 
     [TestMethod]

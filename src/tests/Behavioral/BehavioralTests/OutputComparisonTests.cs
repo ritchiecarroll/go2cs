@@ -3059,6 +3059,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckStructWithDelegate() => CheckTarget("StructWithDelegate");
 
     [TestMethod]
+    public void CheckStructWrapperValueField() => CheckTarget("StructWrapperValueField");
+
+    [TestMethod]
     public void CheckStructuralAssertFailSoftMiss() => CheckTarget("StructuralAssertFailSoftMiss");
 
     [TestMethod]

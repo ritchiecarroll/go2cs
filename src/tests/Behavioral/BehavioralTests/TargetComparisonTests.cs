@@ -3127,6 +3127,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckStructWithPointer() => CheckTarget("StructWithPointer");
 
     [TestMethod]
+    public void CheckStructWrapperValueField() => CheckTarget("StructWrapperValueField");
+
+    [TestMethod]
     public void CheckStructuralAssertFailSoftMiss() => CheckTarget("StructuralAssertFailSoftMiss");
 
     [TestMethod]

@@ -1488,6 +1488,7 @@
     <Project Path="tests/Behavioral/StructPromotion/StructPromotion.csproj" />
     <Project Path="tests/Behavioral/StructPromotionWithInterface/StructPromotionWithInterface.csproj" />
     <Project Path="tests/Behavioral/StructWithDelegate/StructWithDelegate.csproj" />
+    <Project Path="tests/Behavioral/StructWrapperValueField/StructWrapperValueField.csproj" />
     <Project Path="tests/Behavioral/StructWithPointer/StructWithPointer.csproj" />
     <Project Path="tests/Behavioral/SubpackageFuncTypeParam/SubpackageFuncTypeParam.csproj" />
     <Project Path="tests/Behavioral/SwitchBreakBeforeFallthrough/SwitchBreakBeforeFallthrough.csproj" />
