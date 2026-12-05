@@ -8,6 +8,15 @@ partial class main_package {
 
 partial struct Local /*global::go.go.dtpmlib_package.Outer*/;
 
+// Go method set entry for 'Local.Bump()', which Outer promotes from an embedded field; Local is defined over it.
+public static void Bump(this ref Local recvᴛ, @string s) => global::System.Runtime.CompilerServices.Unsafe.As<Local, dtpmlib.Outer>(ref recvᴛ).Bump(s);
+
+// Go method set entry for 'Local.Count()', which Outer promotes from an embedded field; Local is defined over it.
+public static nint Count(this Local recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Local, dtpmlib.Outer>(ref recvᴛ).Count();
+
+// Go method set entry for 'Local.Name()', which Outer promotes from an embedded field; Local is defined over it.
+public static @string Name(this ref Local recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<Local, dtpmlib.Outer>(ref recvᴛ).Name();
+
 partial interface bumper {
     void Bump(@string _);
     nint Count();
@@ -30,20 +39,20 @@ internal static void main() {
 
     ref var l = ref heap(new Local(), out var Ꮡl);
     l.Bump("local");
-    fmt.Println(l.inner.Count(), l.Name());
+    fmt.Println(l.Count(), l.Name());
 
     var f = Ꮡl.Bump;
     f("value");
-    fmt.Println(l.inner.Count());
+    fmt.Println(l.Count());
 
     func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
         defer(Ꮡl.Value.Bump, (@string)"defer", ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
-    fmt.Println(l.inner.Count());
+    fmt.Println(l.Count());
 
     bumper b = new Localжbumper(Ꮡl);
     b.Bump("iface");
-    fmt.Println(b.Count(), l.inner.Count());
+    fmt.Println(b.Count(), l.Count());
 
     any x = Ꮡd;
     var (_, isBumper) = x._<bumper>(ᐧ);

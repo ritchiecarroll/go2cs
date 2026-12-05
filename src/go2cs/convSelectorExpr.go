@@ -537,7 +537,11 @@ func crossPackageValuePromotion(sel *types.Selection) []*types.Var {
 			return nil
 		}
 
-		if ownerNamed.Obj().Pkg() != fieldNamed.Obj().Pkg() {
+		// A hop crosses where the struct DECLARING the field and the embedded type are in different packages. That is
+		// the field's own package, not the owner's: a defined type over another package's struct (`type Local
+		// lib.Outer`) shares its fields, and a promotion through lib's own embed is forwarded for it
+		// (emitDefinedTypePromotedForwarders) as it is for lib.Outer.
+		if field.Pkg() != fieldNamed.Obj().Pkg() {
 			crosses = true
 		}
 

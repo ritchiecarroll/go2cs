@@ -26,6 +26,12 @@ internal static @string Own⁔(/*this*/ ref Outer o) { return "Outer.Own"; }
 
 partial struct D /*Outer*/;
 
+// Go method set entry for 'D.Bump()', which Outer promotes from an embedded field; D is defined over it.
+internal static void Bump⁔(/*this*/ ref D recvᴛ, @string s) => global::System.Runtime.CompilerServices.Unsafe.As<D, Outer>(ref recvᴛ).Bump(s);
+
+// Go method set entry for 'D.Count()', which Outer promotes from an embedded field; D is defined over it.
+internal static nint Count⁔(/*this*/ D recvᴛ) => global::System.Runtime.CompilerServices.Unsafe.As<D, Outer>(ref recvᴛ).Count();
+
 internal static void BumpTwice⁔(/*this*/ ref D d, @string s) {
     d.inner.Bump(s);
     d.inner.Bump(s);

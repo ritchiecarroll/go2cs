@@ -1477,66 +1477,7 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 	}
 
 	for _, fwd := range v.promotedInterfaceForwarders[mark:] {
-		signature := fwd.method.Type().(*types.Signature)
-
-		var params, args strings.Builder
-
-		for i := range signature.Params().Len() {
-			param := signature.Params().At(i)
-			paramName := param.Name()
-
-			if paramName == "" || paramName == "_" {
-				paramName = fmt.Sprintf("arg%dᴛ", i+1)
-			}
-
-			paramName = getSanitizedIdentifier(paramName)
-
-			params.WriteString(", ")
-
-			if sliceType, ok := param.Type().(*types.Slice); ok && i == signature.Params().Len()-1 && signature.Variadic() {
-				// The interface declares the variadic tail as a params span (visitFuncDecl's
-				// signature builder); take it the same way and pass the span on unchanged.
-				paramName = getVariadicParamName(param)
-				params.WriteString("params ")
-				params.WriteString(v.variadicParamType(sliceType.Elem()))
-			} else {
-				params.WriteString(convertToCSTypeName(v.getAliasQualifiedTypeName(param.Type(), false)))
-			}
-
-			params.WriteRune(' ')
-			params.WriteString(paramName)
-
-			if i > 0 {
-				args.WriteString(", ")
-			}
-
-			args.WriteString(paramName)
-		}
-
-		var resultType string
-		results := signature.Results()
-
-		switch results.Len() {
-		case 0:
-			resultType = "void"
-		case 1:
-			resultType = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false))
-		default:
-			var tuple strings.Builder
-
-			tuple.WriteRune('(')
-
-			for i := range results.Len() {
-				if i > 0 {
-					tuple.WriteString(", ")
-				}
-
-				tuple.WriteString(convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(i).Type(), false)))
-			}
-
-			tuple.WriteRune(')')
-			resultType = tuple.String()
-		}
+		params, args, resultType := v.promotedForwarderSignature(fwd.method.Type().(*types.Signature))
 
 		// The METHOD's spelling, as the interface declares it (visitInterfaceType) and as call sites read it:
 		// a method that shares its name with a package type keeps its own name while the TYPE takes the Δ
@@ -1573,10 +1514,10 @@ func (v *Visitor) emitPromotedInterfaceForwarders(target *strings.Builder, mark 
 		}
 
 		if holder != "" {
-			v.writeStringLn(target, "internal static %s %s%s(/*this*/ %s%s)%s => recvᴛ.%s.%s(%s);", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params.String(), constraints, fwd.embedName, methodName, args.String())
-			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params.String(), constraints, fwd.method.Type().(*types.Signature), fwd.promotedFrom)
+			v.writeStringLn(target, "internal static %s %s%s(/*this*/ %s%s)%s => recvᴛ.%s.%s(%s);", resultType, suffixBodyName(methodName), typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
+			v.recordForwarderAttributed(receiver.Obj().Pos(), holder, access, false, resultType, methodName, fwd.method.Name(), typeParams, "this "+receiverParameter+params, constraints, fwd.method.Type().(*types.Signature), fwd.promotedFrom)
 		} else {
-			v.writeStringLn(target, "%s%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s.%s(%s);", fwd.promotedFrom, goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params.String(), constraints, fwd.embedName, methodName, args.String())
+			v.writeStringLn(target, "%s%s%s static %s %s%s(this %s%s)%s => recvᴛ.%s.%s(%s);", fwd.promotedFrom, goNameAttr(fwd.method.Name(), methodName), access, resultType, methodName, typeParams, receiverParameter, params, constraints, fwd.embedName, methodName, args)
 		}
 	}
 
@@ -1715,4 +1656,68 @@ func selfInstantiatedType(t types.Type) types.Type {
 	}
 
 	return t
+}
+
+// promotedForwarderSignature renders a promoted method's forwarder parameters (each led by ", ", to follow the
+// receiver), the arguments it passes on, and its result type.
+func (v *Visitor) promotedForwarderSignature(signature *types.Signature) (params, args, resultType string) {
+	var paramsText, argsText strings.Builder
+
+	for i := range signature.Params().Len() {
+		param := signature.Params().At(i)
+		paramName := param.Name()
+
+		if paramName == "" || paramName == "_" {
+			paramName = fmt.Sprintf("arg%dᴛ", i+1)
+		}
+
+		paramName = getSanitizedIdentifier(paramName)
+
+		paramsText.WriteString(", ")
+
+		if sliceType, ok := param.Type().(*types.Slice); ok && i == signature.Params().Len()-1 && signature.Variadic() {
+			// The interface declares the variadic tail as a params span (visitFuncDecl's
+			// signature builder); take it the same way and pass the span on unchanged.
+			paramName = getVariadicParamName(param)
+			paramsText.WriteString("params ")
+			paramsText.WriteString(v.variadicParamType(sliceType.Elem()))
+		} else {
+			paramsText.WriteString(convertToCSTypeName(v.getAliasQualifiedTypeName(param.Type(), false)))
+		}
+
+		paramsText.WriteRune(' ')
+		paramsText.WriteString(paramName)
+
+		if i > 0 {
+			argsText.WriteString(", ")
+		}
+
+		argsText.WriteString(paramName)
+	}
+
+	results := signature.Results()
+
+	switch results.Len() {
+	case 0:
+		resultType = "void"
+	case 1:
+		resultType = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false))
+	default:
+		var tuple strings.Builder
+
+		tuple.WriteRune('(')
+
+		for i := range results.Len() {
+			if i > 0 {
+				tuple.WriteString(", ")
+			}
+
+			tuple.WriteString(convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(i).Type(), false)))
+		}
+
+		tuple.WriteRune(')')
+		resultType = tuple.String()
+	}
+
+	return paramsText.String(), argsText.String(), resultType
 }
