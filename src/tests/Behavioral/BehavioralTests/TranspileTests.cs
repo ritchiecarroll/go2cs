@@ -1204,6 +1204,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGoOnlyFloatLiteralForms() => CheckTarget("GoOnlyFloatLiteralForms");
 
     [TestMethod]
+    public void CheckGoPrefixedModule() => CheckTarget("GoPrefixedModule");
+
+    [TestMethod]
     public void CheckGoShiftSemantics() => CheckTarget("GoShiftSemantics");
 
     [TestMethod]

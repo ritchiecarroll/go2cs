@@ -248,8 +248,12 @@ public record MethodInfo
             string typeParam = kvp.Key;
             string[] typeConstraints = kvp.Value;
 
+            // Every producer spells a constraint with the symbol's plain display string, which roots a converted
+            // type at `go.`. Under a module path that starts `go.` (go.uber.org) the namespace `go.go` exists, and a
+            // bare `go.X` inside any `go.*` namespace binds to `go.go.X` (CS0234). GlobalQualify roots it as every
+            // other type spelling in a generated signature is; it is idempotent, and a keyword constraint is untouched.
             if (typeConstraints.Length > 0)
-                constraints.Add($"where {typeParam} : {string.Join(", ", typeConstraints)}");
+                constraints.Add($"where {typeParam} : {string.Join(", ", typeConstraints.Select(GlobalQualify))}");
         }
 
         return $"\r\n{TypeElemIndent}{string.Join("\r\n        ", constraints)}";
