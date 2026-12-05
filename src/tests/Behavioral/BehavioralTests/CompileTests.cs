@@ -2461,6 +2461,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPointerEmbedBoxReceiver() => CheckTarget("PointerEmbedBoxReceiver");
 
     [TestMethod]
+    public void CheckPointerEmbedQualified() => CheckTarget("PointerEmbedQualified");
+
+    [TestMethod]
     public void CheckPointerEmbedValueChainPromotion() => CheckTarget("PointerEmbedValueChainPromotion");
 
     [TestMethod]

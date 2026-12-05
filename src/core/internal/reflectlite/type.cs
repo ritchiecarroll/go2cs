@@ -104,7 +104,7 @@ public static abi.Kind String => /* abi.String */ 24;
 public static abi.Kind Struct => /* abi.Struct */ 25;
 
 partial struct rtype {
-    /*embed*/ public ж<@internal.abi_package.Type> Type;
+    /*embed*/ public ж<go.@internal.abi_package.Type> Type;
 }
 
 // name is an encoded type name with optional extra data.

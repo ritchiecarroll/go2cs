@@ -587,6 +587,15 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 		// resolves and the key must stay stable).
 		csEmitTypeName := v.qualifyPackageReference(csFullTypeName)
 
+		// A POINTER embed's name is `ж<io.fs_package.PathError>`, whose leading segment reads `ж<io`, so neither capture
+		// guard above fires and the element stays relative: `io` then binds to `using io = io_package;` (CS0426,
+		// x/crypto/ssh's `*dsa.PrivateKey` under `using crypto = crypto_package;`) or to an enclosing namespace
+		// segment (CS0234/CS0426, x/crypto/sha3's `*sha3.SHAKE` inside `go.golang.org.x.crypto`). Qualify the ELEMENT,
+		// so the pointer embed is rooted exactly as its value-embed twin is.
+		if element, ok := strings.CutPrefix(csFullTypeName, PointerPrefix+"<"); ok && strings.HasSuffix(element, ">") {
+			csEmitTypeName = PointerPrefix + "<" + v.qualifyPackageReference(strings.TrimSuffix(element, ">")) + ">"
+		}
+
 		// For the actual NAMED-field declaration, prefer the readable file-local package alias
 		// (`atomic.Int32` over `sync.atomic_package.Int32`) when this file imports the type's
 		// package — keeping the emitted field visually close to the Go source. The fully-qualified

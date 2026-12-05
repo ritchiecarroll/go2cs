@@ -2414,6 +2414,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPointerEmbedBoxReceiver() => CheckTarget("PointerEmbedBoxReceiver");
 
     [TestMethod]
+    public void CheckPointerEmbedQualified() => CheckTarget("PointerEmbedQualified");
+
+    [TestMethod]
     public void CheckPointerEmbedValueChainPromotion() => CheckTarget("PointerEmbedValueChainPromotion");
 
     [TestMethod]
