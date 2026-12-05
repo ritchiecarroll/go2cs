@@ -1,0 +1,225 @@
+"""Target Atlas TEST classes: does a module that compiles also pass its own Go tests in C#?
+
+Input is one `go2cs -recurse -tests -test-action all <module-dir> <out>` run (testrun.sh): every package of the module
+that has tests leaves go2cs_test_comparison.json beside its converted sources, holding Go's verdict and the C#
+verdict for every test row, and the run log holds `go test -json` output (Go's side of a failure). The reference is
+always Go's own run on the same copy.
+
+A module's class is the first that applies:
+
+  not-measurable    the reference itself cannot be had here: conversion refused the module (cgo, ...), a package
+                    needs a testing capability the host lacks, Go's own test binary does not build, or Go's own tests
+                    fail on this box for 10% or more of the rows (a server, a network, a privilege the box lacks) --
+                    the reason is printed
+  tests-not-built   no package's converted test host ran (it did not compile, or produced no events)
+  tests-pass        every Go verdict row has an identical C# verdict, a skip matched by a skip, in every package
+  tests-close       90% or more of the rows match (rows where Go itself failed are set aside and counted)
+  tests-fail        fewer than 90% match, or a package's test host did not run while others did
+
+usage: python3 -I testclass.py <module> <out-root> <run-log> [--roots]
+  prints one TSV row: module class matched total go-fail not-built-pkgs detail
+  --roots also prints the failing rows grouped by their first line of C# output (the LoE root census)
+"""
+import collections, glob, json, os, re, sys
+
+GO_FAIL_LIMIT = 0.10
+CLOSE = 0.90
+
+
+def read(path):
+    try:
+        with open(path, encoding='utf-8', errors='replace') as f:
+            return f.read()
+    except OSError:
+        return ''
+
+
+def load(path):
+    try:
+        with open(path, encoding='utf-8', errors='replace') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def records(module, out):
+    root = os.path.join(out, 'src', *module.split('/'))
+    found = {}
+    for path in glob.glob(os.path.join(root, '**', 'go2cs_test_comparison.json'), recursive=True):
+        rel = os.path.relpath(os.path.dirname(path), root).replace(os.sep, '/')
+        found['.' if rel == '.' else rel] = path
+    return root, found
+
+
+def first_line(text):
+    for line in (text or '').splitlines():
+        line = line.strip()
+        if line and not line.startswith(('=== ', '--- ')):
+            return re.sub(r'\s+', ' ', line)[:160]
+    return ''
+
+
+def cs_failures(pkgdir):
+    """test name -> first line of the C# host's output for that test's failure."""
+    data = load(os.path.join(pkgdir, 'go2cs_test_results.json')) or {}
+    out = collections.defaultdict(str)
+    for ev in data.get('events', []):
+        if ev.get('test') and ev.get('output'):
+            out[ev['test']] += ev['output'] + '\n'
+    return {k: first_line(v) for k, v in out.items()}
+
+
+def go_outputs(log):
+    """test name -> first line of go test -json output, from the run log."""
+    out = collections.defaultdict(str)
+    try:
+        with open(log, encoding='utf-8', errors='replace') as f:
+            for line in f:
+                if '"Action":"output"' not in line:
+                    continue
+                start = line.find('{"Time"')
+                try:
+                    ev = json.loads(line[start:]) if start >= 0 else None
+                except ValueError:
+                    ev = None
+                if ev and ev.get('Test'):
+                    out[ev['Test']] += ev.get('Output', '')
+    except OSError:
+        pass
+    return {k: first_line(v) for k, v in out.items()}
+
+
+GO_NOT_BUILT = re.compile(r'the Go side did not build \((.*?)\);')
+FAILED_LINE = re.compile(r'^  (\S+): (.*)$')
+FIRST_ERROR = re.compile(r'error ((?:CS|GO2CS)\d{4}): (.*?)(?: \[/|$)')
+
+
+def failed_packages(text, module):
+    """rel package -> reason, from the driver's '-tests -recurse failed: ... N of M package(s) failed:' block. A package
+    whose test host never built leaves no comparison record, so this block is the only place it is named. The reason is
+    the package's first compiler error when one follows its line, else the driver's own text."""
+    at = text.find('-tests -recurse failed')
+    if at < 0:
+        return {}
+    found, cur = {}, None
+    for line in text[at:].splitlines()[1:]:
+        m = FAILED_LINE.match(line)
+        if m and '/' in m.group(1) and not (m.group(1) == module or m.group(1).startswith(module + '/')):
+            cur = None  # another module's package: its errors are not ours
+            continue
+        if m and (m.group(1) == module or m.group(1).startswith(module + '/')):
+            rel = '.' if m.group(1) == module else m.group(1)[len(module) + 1:]
+            cur = rel
+            found[rel] = m.group(2)[:140]
+            e = FIRST_ERROR.search(m.group(2))
+            if e:
+                found[rel] = '%s %s' % (e.group(1), e.group(2)[:120])
+            continue
+        e = FIRST_ERROR.search(line)
+        if cur and e and not found[cur].startswith(('CS', 'GO2CS')):
+            found[cur] = '%s %s' % (e.group(1), e.group(2)[:120])
+    return found
+
+
+def failure_reason(text, module=''):
+    """the first per-package reason in the driver's failed block, e.g. 'm: conversion: 2 unresolved dynamic type(s)'"""
+    for rel, why in failed_packages(text, module).items():
+        return '%s: %s' % (module if rel == '.' else module + '/' + rel, why)
+    return ''
+
+
+def classify(module, out, log):
+    text = read(log)
+    root, recs = records(module, out)
+    if re.search(r'error GO2CS2\d{3}', text) and not recs:
+        code = re.search(r'error (GO2CS2\d{3})', text).group(1)
+        return 'not-measurable', 0, 0, 0, [], 'conversion refused (%s)' % code, []
+
+    matched = total = gofail = 0
+    not_built, blocked, fails, gofail_why = [], [], [], []
+    for rel, path in sorted(recs.items()):
+        rec = load(path) or {}
+        status = rec.get('status', '')
+        go, cs = rec.get('go') or {}, rec.get('csharp') or {}
+        if status == 'not-applicable':
+            continue
+        if status == 'infrastructure-blocked':
+            blocked.append('%s: %s' % (rel, '; '.join(rec.get('errors') or [])[:120]))
+            continue
+        if status == 'conversion-blocked' or not cs:
+            not_built.append(rel)
+        csout = cs_failures(os.path.dirname(path))
+        for name, verdict in go.items():
+            if verdict == 'fail':
+                gofail += 1
+                gofail_why.append((name, csout.get(name, '')))
+                continue
+            total += 1
+            if cs.get(name) == verdict:
+                matched += 1
+            else:
+                fails.append((rel, name, verdict, cs.get(name, ''), csout.get(name, '')))
+
+    failed = failed_packages(text, module)
+    applicable = {r for r in recs if (load(recs[r]) or {}).get('status') != 'not-applicable'}
+    for rel in sorted(failed):
+        applicable.add(rel)
+        if rel not in not_built and (rel not in recs or not (load(recs[rel]) or {}).get('csharp')):
+            not_built.append(rel)
+    why_unbuilt = ['%s: %s' % (r, failed.get(r, 'no test host ran')) for r in not_built]
+
+    goout = go_outputs(log)
+    rows = total + gofail
+    if blocked:
+        return 'not-measurable', matched, total, gofail, not_built, 'capability: ' + ' | '.join(blocked), fails
+    if rows and gofail / rows >= GO_FAIL_LIMIT:
+        # Go's own output when the log has it (a failing package prints it); otherwise the C# host's line for the
+        # same test -- a row Go fails here is usually one both sides fail the same way (no server to dial).
+        why = collections.Counter(re.sub(r'\b\d+\b', 'N', goout.get(n) or line or '?') for n, line in gofail_why)
+        return 'not-measurable', matched, total, gofail, not_built, "Go's own tests fail here: " + '; '.join('%dx %s' % (c, w) for w, c in why.most_common(2)), fails
+    if not_built and len(not_built) == len(applicable):
+        return 'tests-not-built', matched, total, gofail, not_built, failure_reason(text, module) or 'no test host ran', fails
+    go_unbuilt = GO_NOT_BUILT.search(text)
+    if total == 0 and gofail == 0 and go_unbuilt:
+        return 'not-measurable', 0, 0, 0, not_built, "Go's own test binary did not build here: " + go_unbuilt.group(1)[:140], fails
+    if total == 0:
+        return 'tests-not-built', 0, 0, gofail, not_built, failure_reason(text, module) or ('no comparison records' if not recs else 'no Go verdicts'), fails
+    ratio = matched / total
+    detail = '%.1f%%' % (100 * ratio) + (' go-fail %d set aside' % gofail if gofail else '') + (' not-built: ' + ' | '.join(why_unbuilt) if not_built else '')
+    if ratio == 1 and not not_built:
+        return 'tests-pass', matched, total, gofail, not_built, detail, fails
+    if ratio >= CLOSE and not not_built:
+        return 'tests-close', matched, total, gofail, not_built, detail, fails
+    return 'tests-fail', matched, total, gofail, not_built, detail, fails
+
+
+def roots(fails):
+    """Group failing rows by the first line of C# output, a subtest falling under its parent's first line."""
+    by_test = {}
+    for rel, name, gov, csv, line in fails:
+        by_test[(rel, name)] = (gov, csv, line)
+    groups = collections.defaultdict(list)
+    for (rel, name), (gov, csv, line) in sorted(by_test.items()):
+        key = line
+        if not key:
+            parent = name.split('/')[0]
+            key = by_test.get((rel, parent), ('', '', ''))[2] or ('C# %s where Go %s' % (csv or 'no verdict', gov))
+        key = re.sub(r'0x[0-9a-f]+|\b\d+\b', 'N', key)
+        groups[key].append('%s %s' % (rel, name))
+    return sorted(groups.items(), key=lambda kv: -len(kv[1]))
+
+
+def main(argv):
+    module, out, log = argv[1], argv[2], argv[3]
+    cls, m, t, gf, nb, detail, fails = classify(module, out, log)
+    print('\t'.join([module, cls, str(m), str(t), str(gf), str(len(nb)), detail]))
+    if '--roots' in argv:
+        why = failed_packages(read(log), module)
+        for rel in nb:
+            print('  pkg  test host did not run: %s   e.g. %s' % (re.sub(r'0x[0-9a-f]+|\b\d+\b', 'N', why.get(rel, '?')), rel))
+        for key, tests in roots(fails):
+            print('  %3d  %s   e.g. %s' % (len(tests), key, tests[0]))
+
+
+if __name__ == '__main__':
+    main(sys.argv)
