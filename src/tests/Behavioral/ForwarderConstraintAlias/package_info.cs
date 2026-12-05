@@ -10,6 +10,10 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using cmp = go.cmp_package;
+using fmt = go.fmt_package;
+using strings = go.strings_package;
+using time = go.time_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -62,6 +66,10 @@ using System.Runtime.CompilerServices;
 namespace go;
 
 using static go.main_package;
+using cmp = go.cmp_package;
+using fmt = go.fmt_package;
+using strings = go.strings_package;
+using time = go.time_package;
 
 [GoPackage("main")]
 [GoTestMatchingConsoleOutput]

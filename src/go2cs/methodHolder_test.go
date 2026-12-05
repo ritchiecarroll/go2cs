@@ -1426,3 +1426,88 @@ func TestForwarderDirectivesUnderAShadowedRootTakeGlobal(t *testing.T) {
 		}
 	}
 }
+
+const forwarderConstraintSource = `package main
+
+import (
+	"cmp"
+	"fmt"
+)
+
+type label string
+
+func (l label) String() string { return string(l) }
+
+type box[T fmt.Stringer] struct{ v T }
+
+func (b box[T]) Show() string { return b.v.String() }
+
+func Show(s string) string { return s }
+
+type pair[T cmp.Ordered] struct{ a, b T }
+
+func (p pair[T]) Max() T { return max(p.a, p.b) }
+
+func Max(a, b int) int { return max(a, b) }
+
+func main() {
+	fmt.Println(box[label]{v: "a"}.Show(), Show("x"), pair[int]{1, 2}.Max(), Max(3, 4))
+}
+`
+
+// promotedForwarderConstraintSource constrains a struct's type parameter by an imported interface, and only the
+// promoted method's forwarder spells it.
+const promotedForwarderConstraintSource = `package main
+
+import "fmt"
+
+type label string
+
+func (l label) String() string { return string(l) }
+
+type Driver struct{ name string }
+
+type Connector interface {
+	Driver() Driver
+	Name() string
+}
+
+type base struct{}
+
+func (base) Driver() Driver { return Driver{name: "base"} }
+func (base) Name() string   { return "base" }
+
+type counting[T fmt.Stringer] struct {
+	Connector
+	v T
+}
+
+func (c *counting[T]) Name() string { return c.v.String() }
+
+func main() {
+	c := &counting[label]{Connector: base{}, v: "c"}
+	fmt.Println(c.Driver().name, c.Name())
+}
+`
+
+// A forwarder's constraint clause repeats the body's spelling (`where T : fmt.Stringer`), so package_info.cs declares
+// the import alias of each package a forwarder's constraints name, as it does for its signature's types: here a
+// method's forwarder, through its receiver's type parameters.
+func TestForwarderConstraintsDeclareTheirImportAliases(t *testing.T) {
+	emitted := convertMethodHolderFixture(t, map[string]string{"main.go": forwarderConstraintSource})
+
+	requireEmitted(t, "package_info.cs", emitted["package_info.cs"], []string{
+		"\nusing fmt = go.fmt_package;\n",
+		"Show<T>(this box<T> b) where T : fmt.Stringer => main_package.Show⁔<T>(b);\n",
+	}, nil)
+}
+
+// A promoted method's forwarder spells its struct's constraint clauses, so their import aliases are declared too.
+func TestPromotedForwarderConstraintsDeclareTheirImportAliases(t *testing.T) {
+	emitted := convertMethodHolderFixture(t, map[string]string{"main.go": promotedForwarderConstraintSource})
+
+	requireEmitted(t, "package_info.cs", emitted["package_info.cs"], []string{
+		"\nusing fmt = go.fmt_package;\n",
+		"Driver<T>(this counting<T> recvᴛ) where T : fmt.Stringer => main_package.Driver⁔<T>(recvᴛ);\n",
+	}, nil)
+}
