@@ -1391,6 +1391,29 @@ func collectSignatureTypes(t types.Type, pkg *types.Package) {
 		if obj.Pkg() == pkg && !obj.Exported() {
 			packagePublicizedTypes[obj] = true
 		}
+
+		// A generic instantiation names its type arguments in the signature too: `func (Clock) Pair() Pair[mile]`
+		// is a public method over `Pair<mile>` (CS0050), whether the generic is this package's or another's
+		// (iter.Seq[item]).
+		if args := t.TypeArgs(); args != nil {
+			for i := range args.Len() {
+				collectSignatureTypes(args.At(i), pkg)
+			}
+		}
+	case *types.Signature:
+		// A func-typed parameter or result names its own parameters and results: `func (Clock) On(f func(tick))` is a
+		// public method over `Action<tick>` (CS0051).
+		if params := t.Params(); params != nil {
+			for i := range params.Len() {
+				collectSignatureTypes(params.At(i).Type(), pkg)
+			}
+		}
+
+		if results := t.Results(); results != nil {
+			for i := range results.Len() {
+				collectSignatureTypes(results.At(i).Type(), pkg)
+			}
+		}
 	case *types.Alias:
 		// A type ALIAS in the signature (`type corpusEntry = struct{…}`). Strip the alias and route
 		// the underlying type back through the switch: an anonymous struct/interface target lifts and

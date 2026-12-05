@@ -337,3 +337,77 @@ func main() {
 		}
 	}
 }
+
+// A public signature names the types inside its generic instantiations and func types too. `func (Clock) Pair()
+// Pair[mile]` is a public method over `Pair<mile>`, so mile must be public (CS0050), and `func (Clock) On(f
+// func(tick))` a public method over `Action<tick>`, so tick must be (CS0051). The signature rule
+// (collectSignatureTypes) recorded a generic's origin but not its type arguments, and stopped at a func type. It now
+// walks both, at any depth, and through another package's generic (iter.Seq[item]).
+//
+// Controls: an unexported method's signature and an exported method of an unexported type nothing publicizes are not
+// public surfaces, so the types only they name stay internal.
+func TestAPublicSignaturesTypeArgumentsAndFuncTypesArePublicized(t *testing.T) {
+	_, info := convertPublicizeFixture(t, "sta", `package main
+
+import (
+	"fmt"
+	"iter"
+)
+
+type Pair[T any] struct{ V T }
+
+type mile struct{ d int }
+
+type tick struct{ n int }
+
+type span struct{ s int }
+
+type deep struct{ x int }
+
+type item struct{ i int }
+
+type quietA struct{ a int }
+
+type quietB struct{ b int }
+
+type Clock struct{}
+
+func (Clock) Pair() Pair[mile] { return Pair[mile]{} }
+
+func (Clock) On(f func(tick)) { f(tick{}) }
+
+func (Clock) Nest() Pair[[]Pair[deep]] { return Pair[[]Pair[deep]]{} }
+
+func (Clock) Items() iter.Seq[item] { return func(func(item) bool) {} }
+
+func Make() func() (span, error) { return func() (span, error) { return span{}, nil } }
+
+func (Clock) hidden(f func(quietA)) { f(quietA{}) }
+
+type quietT struct{}
+
+func (quietT) Show() Pair[quietB] { return Pair[quietB]{} }
+
+func main() {
+	var c Clock
+	c.hidden(func(quietA) {})
+	fmt.Println(c.Pair(), c.Nest(), quietT{}.Show())
+}
+`)
+
+	for _, arm := range []struct {
+		name, want string
+	}{
+		{"a generic result's type argument", "public partial struct mile {}"},
+		{"a func parameter's parameter", "public partial struct tick {}"},
+		{"a func result's result", "public partial struct span {}"},
+		{"a type argument nested in a slice in a type argument", "public partial struct deep {}"},
+		{"another package's generic", "public partial struct item {}"},
+		{"control: an unexported method's func parameter", "internal partial struct quietA {}"},
+		{"control: an exported method of an unpublicized unexported type", "internal partial struct quietB {}"},
+	} {
+		if !regexp.MustCompile(`(?m)^\s*(\[[^\]]*\] )?` + regexp.QuoteMeta(arm.want)).MatchString(info) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
+		}
+	}
+}
