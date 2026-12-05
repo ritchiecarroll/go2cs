@@ -2884,6 +2884,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSameNameImportAlias() => CheckTarget("SameNameImportAlias");
 
     [TestMethod]
+    public void CheckSameNameInterfaceEmbed() => CheckTarget("SameNameInterfaceEmbed");
+
+    [TestMethod]
     public void CheckSameNameOs() => CheckTarget("SameNameOs");
 
     [TestMethod]

@@ -1407,6 +1407,8 @@
     <Project Path="tests/Behavioral/SelfRefGenerics/SelfRefGenerics.csproj" />
     <Project Path="tests/Behavioral/SStringElision/SStringElision.csproj" />
     <Project Path="tests/Behavioral/SStringTwinPilot/SStringTwinPilot.csproj" />
+    <Project Path="tests/Behavioral/SameNameInterfaceEmbed/SameNameInterfaceEmbed.csproj" />
+    <Project Path="tests/Behavioral/SameNameInterfaceEmbed/shapes/SameNameInterfaceEmbed.shapes.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/SameNameOs.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/hooks/os/SameNameOs.hooks.os.csproj" />
     <Project Path="tests/Behavioral/SameNamedPackageAliases/SameNamedPackageAliases.csproj" />

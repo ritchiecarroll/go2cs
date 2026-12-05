@@ -709,6 +709,59 @@ rename must keep consistent — the explicit field selector `b.Buffer.Data` incl
 the promoted fields plus value- and pointer-receiver methods reached through it — with a composite
 literal keyed by the embedded field and a `new(T)` zero value, values vs Go).
 
+### An embedded interface named like its struct is reached through the renamed field
+The same rename applies when the embed is an INTERFACE of the struct's own simple name — the everyday
+wrapper `type Conn struct{ net.Conn }` — and both readers of an interface embed spell the declared
+`Δ` field. A promoted call hops through the field rather than binding a promoted forwarder (see
+[Promoted methods through embedded INTERFACE fields](pointers.md#promoted-methods-through-embedded-interface-fields-route-per-member-to-the-declaring-field)),
+so the hop names the field as declared:
+
+```go
+type Conn struct {
+	shapes.Conn
+	label string
+}
+
+pc := &Conn{Conn: shapes.NewPipe("p"), label: "ptr"}
+fmt.Println(pc.Conn.RemoteAddr(), pc.LocalAddr(), pc.RemoteAddr())
+
+w := Writer{Writer: &sb} // type Writer struct{ io.Writer }
+n, err := w.Write([]byte("direct"))
+```
+
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:13-16 -->
+```csharp
+partial struct Conn {
+    /*embed*/ public SameNameInterfaceEmbed.shapes_package.Conn ΔConn;
+    internal @string label;
+}
+```
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:71 -->
+```csharp
+    fmt.Println(pc.ΔConn.RemoteAddr(), (~pc).ΔConn.LocalAddr(), pc.RemoteAddr());
+```
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:77 -->
+```csharp
+    var (n, err) = w.ΔWriter.Write(slice<byte>("direct"u8));
+```
+
+go2cs-gen's interface adapters for such a struct (the value partial, its method-set entries and the
+`ж` pointer adapter) forward each promoted member through the same declared field —
+`ΔConn.Read(…)`, `recvᴛ.ΔConn.Read(…)`, `m_box.Value.ΔConn.Read(…)` — where the forwarding field was
+otherwise derived from the interface's simple name. Only the exact collision qualifies: the struct and
+the interface share a simple name and the struct declares the `Δ` field with the interface's type. A
+struct of any other name keeps the plain embed field.
+<!-- Both readers spelled the bare name before: the converter's promoted-call hop (CS1061 at every
+     promoted call through the embed) and the generator's forwarding field (CS0120 on the value
+     partial, CS1061 on the method-set entries and the pointer adapter). The explicit selector
+     `pc.Conn` already took the rename. Measured on golang.org/x/text's `type Encoding struct
+     { encoding.Encoding }` (encoding/internal) before the cut. -->
+Guarded by: `SameNameInterfaceEmbed` (net.Conn-, io.Writer- and context.Context-shaped wrappers cast to
+their interfaces by value and by pointer, a promoted call through each, an override, and the
+same-name STRUCT embeds `Builder` and `Reader` as controls; values vs Go) and GenTests'
+`SameNameInterfaceEmbedTests` (the generated forwards and their compile, with a differently named
+struct as the control).
+
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:
 <!-- source: src/tests/Behavioral/CrossPkgUser/main.cs.target:197 -->

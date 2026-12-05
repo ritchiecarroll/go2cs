@@ -2437,7 +2437,8 @@ public class ImplementGenerator : ISourceGenerator
             .Where(field => !field.IsStatic && field.Type.TypeKind == TypeKind.Interface &&
                             field.Type is INamedTypeSymbol &&
                             (field.Name == field.Type.Name || ShadowVarMarker + field.Name == field.Type.Name && GetGoNameStamp(field.Type) is null ||
-                             GetGoLocalName(field.Type) == field.Name))
+                             GetGoLocalName(field.Type) == field.Name ||
+                             field.Type.Name == structType.Name && field.Name == ShadowVarMarker + field.Type.Name))
             .Select(field => (field.Name, new HashSet<string>(((INamedTypeSymbol)field.Type).AllInterfaces
                 .Concat([(INamedTypeSymbol)field.Type])
                 .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
@@ -2460,7 +2461,7 @@ public class ImplementGenerator : ISourceGenerator
     {
         // An interface whose Go name starts with Δ is embedded under that name, which its [GoName] stamp carries:
         // dropping the marker as a rename's would address a field the struct does not declare.
-        string? localName = GetGoLocalName(interfaceType) ?? GetDeltaLedGoName(interfaceType);
+        string? localName = GetGoLocalName(interfaceType) ?? GetDeltaLedGoName(interfaceType) ?? SameNameEmbedFieldName(structType, interfaceType);
 
         if (string.IsNullOrEmpty(localName))
             return null;
@@ -2472,6 +2473,19 @@ public class ImplementGenerator : ISourceGenerator
 
         return declared ? localName : null;
     }
+
+    /// <summary>
+    /// The Δ-escaped embed field name for a struct named like the interface it embeds, or <c>null</c>.
+    /// </summary>
+    /// <remarks>
+    /// A C# member cannot share its enclosing type's name (CS0542), so the converter declares Go's
+    /// <c>type Encoding struct { encoding.Encoding }</c> (and the everyday <c>type Conn struct { net.Conn }</c>)
+    /// with the embed field <c>ΔEncoding</c>. Deriving the field from the interface's simple name spelled
+    /// <c>Encoding</c>, which inside <c>struct Encoding</c> binds the TYPE (CS0120) and is no member of it
+    /// (CS1061). Only the exact collision qualifies: the struct and the interface share a simple name.
+    /// </remarks>
+    private static string? SameNameEmbedFieldName(ITypeSymbol structType, ITypeSymbol interfaceType) =>
+        structType.Name == interfaceType.Name ? ShadowVarMarker + interfaceType.Name : null;
 
     /// <summary>
     /// The fully qualified package class (<c>global::go.….X_package</c>) declaring the type of the

@@ -2887,6 +2887,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSameNameImportAlias() => CheckTarget("SameNameImportAlias");
 
     [TestMethod]
+    public void CheckSameNameInterfaceEmbed() => CheckTarget("SameNameInterfaceEmbed");
+
+    [TestMethod]
     public void CheckSameNameOs() => CheckTarget("SameNameOs");
 
     [TestMethod]
