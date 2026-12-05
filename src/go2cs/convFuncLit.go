@@ -168,6 +168,18 @@ func (v *Visitor) funcLitReturnArmTypes(funcLit *ast.FuncLit) (armTypes []types.
 	return armTypes, hasSingleReturn, allArmsUntypedNil
 }
 
+// rendersAsValueArm reports whether a return arm's type is a concrete value, neither an interface nor a pointer, so
+// that it renders as a C# value type, which delegate covariance does not convert to an interface: a struct
+// (`canonical{…}`, a generic `wrap[T]{v}`) or a named non-struct type with methods.
+func rendersAsValueArm(armType types.Type) bool {
+	switch armType.Underlying().(type) {
+	case *types.Interface, *types.Pointer:
+		return false
+	}
+
+	return true
+}
+
 // rendersAsTypelessFuncValue reports whether a return-arm element renders as a C# lambda or a method group: a
 // func literal, a method value (`timer.Stop`), a named function used as a value (`time.Now`), or an instantiated
 // generic function used as a value (`id[int]`, `id<nint>`). Neither has a type of its own inside a C# tuple
@@ -1252,9 +1264,18 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 				// natural type to begin with. Assignment position only - an argument/return
 				// literal is target-typed by its delegate, where an explicit return type could
 				// only add an identity-match constraint against the target's own result type.
+				//
+				// A SINGLE-typed literal keeps the inferred form only where its one arm type converts
+				// to the interface through the delegate: a pointer arm renders as an adapter class and
+				// an interface arm as the interface, both reference types, so delegate covariance takes
+				// `Func<…, adapter>` as `Func<…, Interface>`. A VALUE arm does not: covariance does not
+				// apply to a value type, so gorilla/handlers' `fn := func(h http.Handler) http.Handler {
+				// return canonical{h, domain, code} }` inferred `Func<Handler, canonical>`, and its
+				// `return fn` failed (CS0029). A value arm states the declared result, in assignment
+				// position only, for the reason above.
 				armTypes, hasSingleReturn, allArmsUntypedNil := v.funcLitReturnArmTypes(funcLit)
 
-				if len(armTypes) > 1 || (context.isAssignment && hasSingleReturn && allArmsUntypedNil) {
+				if len(armTypes) > 1 || (context.isAssignment && hasSingleReturn && allArmsUntypedNil) || (context.isAssignment && len(armTypes) == 1 && rendersAsValueArm(armTypes[0])) {
 					returnTypePrefix = convertToCSTypeName(v.getAliasQualifiedTypeName(results.At(0).Type(), false)) + " "
 				}
 			} else if context.isAssignment && v.funcLitAllReturnArmsAreUntypedNil(funcLit) {

@@ -985,6 +985,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckFuncLitUntypedConstReturn() => CheckTarget("FuncLitUntypedConstReturn");
 
     [TestMethod]
+    public void CheckFuncLitValueInterfaceResult() => CheckTarget("FuncLitValueInterfaceResult");
+
+    [TestMethod]
     public void CheckFuncLiteralCallerNames() => CheckTarget("FuncLiteralCallerNames");
 
     [TestMethod]

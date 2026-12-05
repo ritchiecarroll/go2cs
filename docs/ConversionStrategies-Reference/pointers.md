@@ -2019,7 +2019,7 @@ construction; a literal in value position takes the lambda form `@unsafe.Pointer
 Guarded by `PointerCastSliceRange` (compile-shape).
 
 ## Interface-returning literals with distinct arm types state their return type too
-The same inference gap hits an interface result whose arms return DIFFERENT concrete types — net ipsock.go's `inetaddr := func(ip IPAddr) Addr` returns three pointer-adapter classes (`TCPAddrжΔAddr` / `UDPAddrжΔAddr` / `IPAddrжΔAddr`), which share only the interface (CS8917). When a single non-empty-interface result's return arms carry two or more distinct types, the lambda states the return type explicitly (`Addr (IPAddr ip) => …`); each arm then converts implicitly. Single-typed literals keep the inferred form (zero churn). (Guarded by the `InterfaceCasting` extension `makeAnimal` — an adapter arm plus a value arm, runtime-verified.)
+The same inference gap hits an interface result whose arms return DIFFERENT concrete types — net ipsock.go's `inetaddr := func(ip IPAddr) Addr` returns three pointer-adapter classes (`TCPAddrжΔAddr` / `UDPAddrжΔAddr` / `IPAddrжΔAddr`), which share only the interface (CS8917). When a single non-empty-interface result's return arms carry two or more distinct types, the lambda states the return type explicitly (`Addr (IPAddr ip) => …`); each arm then converts implicitly. A single-typed literal keeps the inferred form when its arm is a pointer adapter or the interface itself (a value arm is below). (Guarded by the `InterfaceCasting` extension `makeAnimal` — an adapter arm plus a value arm, runtime-verified.)
 
 **And the opposite end of the same gap: arms that are ALL untyped `nil`.** `client := func(*TCPConn)
 error { <-serverDone; return nil }` (net `net_test`) renders its only arm as `default`, which carries
@@ -2032,6 +2032,40 @@ touches is a site that did not compile. It is the single-result twin of the mult
 reason that one does — those literals are target-typed by their delegate, so nothing is inferred.
 (Guarded by the `FuncLitStringConcatReturn` extension: an all-`nil` literal in both `:=` and `var`
 form, plus a mixed-arm control that must KEEP inferring.)
+
+**A single VALUE arm states the return type too.** C# infers a `var` lambda's delegate from its one arm, and
+delegate covariance converts only a reference-type result: a pointer arm renders as an adapter class and an interface
+arm as the interface, so `Func<Handler, ptrOnlyжHandler>` passes as `Func<Handler, Handler>`. A struct, a generic
+struct or a named non-struct type renders as a C# value type, so `Func<Handler, canonical>` does not, and the local
+fails where it is passed on as the declared func type (CS0029). In assignment position, a literal whose one arm type
+is neither an interface nor a pointer states its declared result:
+
+<!-- source: src/tests/Behavioral/FuncLitValueInterfaceResult/FuncLitValueInterfaceResult.cs.target:48-52, 73-77 -->
+```csharp
+public static Func<Handler, Handler> Struct(@string host) {
+    var fn = [GoFunc("Struct.func1")] Handler (Handler h) => new canonical(h, host);
+
+    return fn;
+}
+…
+public static Func<Handler, Handler> Pointer(@string s) {
+    var fn = [GoFunc("Pointer.func1")] (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
+
+    return fn;
+}
+```
+
+A local that is only called is emitted as a C# local function, which states its result by construction, and Go's
+`var fn = func…` form declares the func type on the local, so neither is affected. (Guarded by the
+`FuncLitValueInterfaceResult` behavioral test: a struct, a generic struct and a named `int` returned through the
+interface, the pointer and interface controls, an only-called local and the `var` form, output-compared against
+`go run`; and by the converter test `TestFuncLitReturningAValueAsAnInterfaceStatesItsResult`.)
+<!-- 2026-12-05, i9 (claude/i9-funclit-value-result): gorilla/handlers v1.5.2 CanonicalHost, `fn := func(h
+     http.Handler) http.Handler { return canonical{h, domain, code} }; return fn`, failed CS0029 at canonical.cs(19)
+     (C2's target atlas, class func-literal-result-covariance). The base converter's emission of the behavioral
+     test fails CS0029 x3 (struct, generic struct, named int); the pointer and interface arms compiled. A scan of std
+     with tests, by the same predicate, found two sites, both in testing/match_test.go, which the corpus does not
+     convert. -->
 
 ## Multi-value literals with no fully-typed arm state their return type — named results included
 The single-result inference gaps above generalize to any MULTI-result literal where EVERY return arm carries a typeless element — `return nil, nil, nil, nil, err` on the error arms and `return dnsNames, ips, emails, uriDomains, nil` on the success arm (crypto/x509 `parseNameConstraintsExtension`'s `getValues := func(subtrees) (dnsNames []string, ips []*net.IPNet, emails, uriDomains []string, err error)`). A C# tuple literal with any untyped element has no natural type, so no arm fixes the lambda's return type and delegate-type inference fails (CS8917). The lambda states its tuple return type explicitly, and each `nil` then takes its target element type:
