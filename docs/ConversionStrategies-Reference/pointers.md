@@ -2231,6 +2231,27 @@ the value arm's `whiteboxProductionTarget` carve-out — note the pointer target
 `*types.Pointer`, so the shared `whiteboxProductionTarget` flag (computed from the unwrapped VALUE
 form) is structurally false there and the check must unwrap and ask directly.
 
+**A pair only the white-box test converts forwards as a FRIEND.** When production never makes the
+conversion itself, the test's record stands and go2cs-gen generates the adapter into the TEST assembly,
+over a production struct it knows only from metadata. go-sql-driver/mysql's driver_test.go is the
+shape: `_ driver.Pinger = &mysqlConn{}`, which database/sql only ever type-asserts. Every method of an
+unexported Go type is C# `internal`, and the adapter's foreign-struct scan admitted only PUBLIC
+extensions (the rule that keeps a consumer with no grant off an internal twin it cannot see), so each
+member fell to `m_box.Value.Ping(ctx)`. That binds a `this ref T` method (the ref-returning `Value`) but
+not a direct-ж one (`Ping(this ж<mysqlConn> …)`, the escaping-receiver form): CS1929 at every member.
+The scan now also admits an internal extension where the declaring assembly grants this one access
+(`ForeignExtensionBinds`; the test model's `InternalsVisibleTo`), so the adapter forwards `m_box.Ping(ctx)`.
+A consumer with no grant reads exactly the public forms it always did. The same arm's scans of the
+foreign struct's own embeds (`GetForeignBoxReceiverMethodNames`, `GetForeignValueReceiverMethods`) ask the
+same predicate. A LOCAL test struct embedding a production type does not: its internal method already
+binds through the promoted forwarder TypeGenerator writes on the test struct (`m_box.n()`).
+<!-- 2026-12-05: found by H running mysql's own tests through -tests (CS1929 x6). A std census of white-box
+test conversions (*T -> non-empty interface, T and a needed pointer method production-declared and internal, the
+pair never converted by production) left image/gif, internal/fuzz and net, all ref-form. Guarded by GenTests
+WhiteboxFriendBoxForwardTests (a friend binds the box and compiles; a non-friend keeps m_box.Value) and the
+ConvertedTestHarness -tests fixture (friend.go / friend_test.go: red CS1929 at the base generator, validated at
+the fix). -->
+
 ## A GoImplement record is gated on the method set actually satisfying the interface
 Every `[assembly: GoImplement<T, Iface>]` record makes the `ImplementGenerator` emit implementation glue whose members forward to T's like-named methods — so a record whose Go method set does NOT satisfy the interface generates a forwarder to a method that does not exist. The corpus case: net/http's `err = http2GoAwayError{LastStreamID: …, ErrCode: cc.goAway.ErrCode, …}` — the keyed composite's sparse-array `ident` context leaks the `error`-typed LHS onto each FIELD value, and the `ErrCode` field's value recorded `GoImplement<http2ErrCode, error>` even though `http2ErrCode` has only `String()`/`stringToken()` (its generated `Error() => this.Error()` was CS1929). `convertToInterfaceType` folds a `types.Implements` check over the recorded form's method set (T for a value record, `*T` for a `ж<T>` record) into `recordableBase`, which gates both the record and the matching adapter-wrapping emissions. A conversion the Go checker admitted always passes the check, so the gate can only drop pairs a caller composed from mismatched types; a type-param-carrying target skips the check (`types.Implements` is undefined for uninstantiated generics, and the open-generic conversion emission must stay). <!-- The full-stdlib A/B for this change was exactly one removed line — the false http2ErrCode record. --> (Guarded by the NEGATIVE `KeyedLiteralIfaceAssign` behavioral test: a keyed literal assigned to an `error` variable whose field-value type has `String()` but no `Error()` — a reintroduced record fails the compile phase.)
 
