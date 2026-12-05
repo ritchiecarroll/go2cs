@@ -1404,6 +1404,7 @@
     <Project Path="tests/Behavioral/SelectOperandOnceEval/SelectOperandOnceEval.csproj" />
     <Project Path="tests/Behavioral/SelectOperandSourceOrder/SelectOperandSourceOrder.csproj" />
     <Project Path="tests/Behavioral/SelectRandomFairness/SelectRandomFairness.csproj" />
+    <Project Path="tests/Behavioral/SelectRecvBodyRedeclare/SelectRecvBodyRedeclare.csproj" />
     <Project Path="tests/Behavioral/SelectRecvCommShadowRename/SelectRecvCommShadowRename.csproj" />
     <Project Path="tests/Behavioral/SelectRecvMapElement/SelectRecvMapElement.csproj" />
     <Project Path="tests/Behavioral/SelectSendDefault/SelectSendDefault.csproj" />
