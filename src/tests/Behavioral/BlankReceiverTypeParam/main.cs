@@ -8,9 +8,9 @@ partial struct Box<T> {
     internal T v;
 }
 
-public static @string Kind<_>(this Box<_> b, nint _) { return "box"; }
+public static @string Kind<_Δt0>(this Box<_Δt0> b, nint _) { return "box"; }
 
-public static nint Count<_>(this ref Box<_> b) {
+public static nint Count<_Δt0>(this ref Box<_Δt0> b) {
     nint n = 0;
     foreach (var _ᴛ1 in range(3)) {
         n++;
@@ -24,9 +24,9 @@ partial struct Pair<K, V> {
     internal V v;
 }
 
-public static @string Name<_, _>(this Pair<_, _> p) { return "pair"; }
+public static @string Name<_Δt0, _Δt1>(this Pair<_Δt0, _Δt1> p) { return "pair"; }
 
-public static V Value<_, V>(this Pair<_, V> p) { return p.v.ΔCopy(); }
+public static V Value<_Δt0, V>(this Pair<_Δt0, V> p) { return p.v.ΔCopy(); }
 
 internal static void main() {
     var b = new Box<@string>("x");

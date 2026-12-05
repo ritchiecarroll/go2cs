@@ -2228,6 +2228,40 @@ zero golib's map reads); `GenericArrayTypeArgZero` (an unexported generic functi
 assigned, and its blank named result, sized by its companion; non-generic blank results of an array and of a struct
 holding one; `maps.Equal` over array values on a miss and a hit; output-compared against `go run`).
 
+
+## A blank type parameter is named `_ΔtN`
+
+Go lets a type parameter be the blank identifier wherever one is declared: on a generic function, on a generic type,
+and on a method's receiver, which need not name the receiver type's arguments. C# has no blank type parameter. Emitted
+as `_`, the name collides with a blank value parameter beside it, repeats in an all-blank list, and turns every
+`_ = x` discard in the body into an assignment to a type. Each blank type parameter is therefore renamed `_ΔtN`,
+`N` being its position in its own list. A blank type parameter is never referenced, so the name only has to be
+distinct:
+
+```go
+func (b Box[_]) Kind(_ int) string { return "box" }
+func (p Pair[_, V]) Value() V      { return p.v }
+func pair[_, _ any]() string       { return "pair" }
+type Tag[_ any] struct{ name string }
+```
+
+```csharp
+public static @string Kind<_Δt0>(this Box<_Δt0> b, nint _) { return "box"; }
+public static V Value<_Δt0, V>(this Pair<_Δt0, V> p) { return p.v.ΔCopy(); }
+internal static @string pair<_Δt0, _Δt1>() { return "pair"; }
+partial struct Tag<_Δt0> {
+```
+
+The rename happens where the file is parsed, before go/types runs (`nameBlankTypeParams`, in the loader's
+`ParseFile` hook beside the address-of unparenthesizing), so every later pass sees an ordinary named type
+parameter. The name cannot collide with a Go identifier: one spelled `_ΔtN` is refused (GO2CS2015, the
+`deltaBlankTypeParamPattern` shape), and the identifiers the rename itself wrote are exempt from that refusal.
+(Guarded by `BlankReceiverTypeParam`: `Box[_]` with a blank value parameter, a pointer receiver whose body
+discards, `Pair[_, _]` and `Pair[_, V]`; and `BlankTypeParam`: a generic function with a blank and a named type
+parameter, an all-blank list, a generic struct and a generic func type; both output-compared against `go run`.
+Converter unit tests `TestBlankTypeParamsAreNamedWhereTheFileIsParsed` and
+`TestBlankTypeParamNamesAreRefusedOnlyInSource`.)
+
 ---
 
 [← Maps and Channels](maps-and-channels.md) · [Index](README.md) · [Type Aliasing →](type-aliasing.md)
