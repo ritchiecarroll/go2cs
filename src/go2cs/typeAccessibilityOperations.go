@@ -862,7 +862,7 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 			}
 
 			if obj.Exported() {
-				collectPromotedFieldTypes(structType, pkg, map[*types.Struct]bool{})
+				collectPromotedMemberTypes(structType, pkg, map[*types.Struct]bool{})
 			}
 		case *types.Var, *types.Const:
 			// An EXPORTED package-level var (or typed const) of an unexported type — Go's
@@ -907,7 +907,7 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 	collectSiblingTestPublicizedTypes(scope, pkg)
 }
 
-// collectPromotedFieldTypes publicizes the types of a public struct's promoted fields: an exported struct's, here,
+// collectPromotedMemberTypes publicizes the types of a public struct's promoted fields: an exported struct's, here,
 // and a publicized one's, in the cascade fixpoint (cascadePublicizedMethodTypes). go2cs-gen writes each
 // promoted field's accessor and its Ꮡ reference on the outer struct with the FIELD's accessibility (StructTypeTemplate),
 // so an exported field of an unexported embedded struct is a public member of the exported struct, as Go makes it
@@ -918,7 +918,15 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 // follows value and pointer embeds of this package's struct types to every depth; a promoted field's type takes
 // the signature rule (collectSignatureTypes), which publicizes an anonymous struct's lift and, through it, that
 // lift's own exported fields.
-func collectPromotedFieldTypes(st *types.Struct, pkg *types.Package, visited map[*types.Struct]bool) {
+//
+// An embedded INTERFACE is promoted the same way, through its members: go2cs-gen implements it on the struct that
+// embeds it and writes each member as a PUBLIC method of that struct (ImplementGenerator), so the types in every
+// member's signature must be public. x/net's websocket has exported Conn embedding the unexported frameHandler,
+// whose HandleFrame takes and returns the unexported frameReader (CS0050, CS0051). Every member counts, not only an
+// exported one, since the generated method is public whatever the Go method's case, and the members are those of the
+// INSTANTIATED interface, so a generic embed's type arguments are substituted. The interface may be another
+// package's: its members can still name this package's types through its type arguments.
+func collectPromotedMemberTypes(st *types.Struct, pkg *types.Package, visited map[*types.Struct]bool) {
 	if visited[st] {
 		return
 	}
@@ -940,7 +948,19 @@ func collectPromotedFieldTypes(st *types.Struct, pkg *types.Package, visited map
 
 		named, ok := embed.(*types.Named)
 
-		if !ok || named.Obj().Pkg() != pkg {
+		if !ok {
+			continue
+		}
+
+		if iface, ok := named.Underlying().(*types.Interface); ok {
+			for j := range iface.NumMethods() {
+				collectSignatureUnexportedTypes(iface.Method(j), pkg, true)
+			}
+
+			continue
+		}
+
+		if named.Obj().Pkg() != pkg {
 			continue
 		}
 
@@ -956,7 +976,7 @@ func collectPromotedFieldTypes(st *types.Struct, pkg *types.Package, visited map
 			}
 		}
 
-		collectPromotedFieldTypes(embedded, pkg, visited)
+		collectPromotedMemberTypes(embedded, pkg, visited)
 	}
 }
 
@@ -1085,8 +1105,9 @@ func cascadePublicizedMethodTypes() {
 					}
 				}
 
-				// Its promoted fields are public members too, as an exported struct's are.
-				collectPromotedFieldTypes(structType, obj.Pkg(), map[*types.Struct]bool{})
+				// Its promoted fields and embedded interfaces' members are public members too, as an exported
+				// struct's are.
+				collectPromotedMemberTypes(structType, obj.Pkg(), map[*types.Struct]bool{})
 			}
 
 			// A publicized WRAPPER (an unexported `type A b` reached here through the field/
