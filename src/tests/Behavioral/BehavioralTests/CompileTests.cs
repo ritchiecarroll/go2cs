@@ -925,6 +925,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckForwardAliasChainRecord() => CheckTarget("ForwardAliasChainRecord");
 
     [TestMethod]
+    public void CheckForwarderConstraintAlias() => CheckTarget("ForwarderConstraintAlias");
+
+    [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]

@@ -925,6 +925,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckForwardAliasChainRecord() => CheckTarget("ForwardAliasChainRecord");
 
     [TestMethod]
+    public void CheckForwarderConstraintAlias() => CheckTarget("ForwarderConstraintAlias");
+
+    [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
