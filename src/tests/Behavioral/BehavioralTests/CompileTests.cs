@@ -1210,6 +1210,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGoOnlyFloatLiteralForms() => CheckTarget("GoOnlyFloatLiteralForms");
 
     [TestMethod]
+    public void CheckGoPrefixedModule() => CheckTarget("GoPrefixedModule");
+
+    [TestMethod]
     public void CheckGoShiftSemantics() => CheckTarget("GoShiftSemantics");
 
     [TestMethod]

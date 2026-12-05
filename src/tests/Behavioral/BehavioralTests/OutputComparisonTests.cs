@@ -1172,6 +1172,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGoOnlyFloatLiteralForms() => CheckTarget("GoOnlyFloatLiteralForms");
 
     [TestMethod]
+    public void CheckGoPrefixedModule() => CheckTarget("GoPrefixedModule");
+
+    [TestMethod]
     public void CheckGoShiftSemantics() => CheckTarget("GoShiftSemantics");
 
     [TestMethod]

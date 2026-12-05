@@ -816,6 +816,8 @@
     <Project Path="tests/Behavioral/GoNamespaceShadow/GoNamespaceShadow.csproj" />
     <Project Path="tests/Behavioral/GoNamespaceShadow/nsshadowlib/go.nsshadow.csproj" />
     <Project Path="tests/Behavioral/GoOnlyFloatLiteralForms/GoOnlyFloatLiteralForms.csproj" />
+    <Project Path="tests/Behavioral/GoPrefixedModule/GoPrefixedModule.csproj" />
+    <Project Path="tests/Behavioral/GoPrefixedModule/lib/go.example.org.lib.csproj" />
     <Project Path="tests/Behavioral/GoroutinePanicAfterDeferredDone/GoroutinePanicAfterDeferredDone.csproj" />
     <Project Path="tests/Behavioral/GoroutinePanicExitCode/GoroutinePanicExitCode.csproj" />
     <Project Path="tests/Behavioral/GoroutineParkStorm/GoroutineParkStorm.csproj" />
