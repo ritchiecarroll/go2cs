@@ -767,11 +767,15 @@ public class ImplementGenerator : ISourceGenerator
                         if (!method.IsStatic || method.Parameters.Length == 0)
                             continue;
 
-                        // Only a PUBLIC zh-extension binds cross-assembly — the RecvGenerator
-                        // twins of unexported methods are internal, visible to this METADATA
-                        // scan but not to the consuming compilation (elf's zstd_ReaderzhReader
-                        // forwarded m_box.Read to zstd's internal twin, CS1929).
-                        if (method.DeclaredAccessibility == Accessibility.Public &&
+                        // A zh-extension binds cross-assembly only where this compilation can call it.
+                        // The RecvGenerator twins of unexported methods are internal, visible to this
+                        // METADATA scan but not to a consumer with no grant (elf's zstd_ReaderzhReader
+                        // forwarded m_box.Read to zstd's internal twin, CS1929). A white-box TEST
+                        // assembly holds production's InternalsVisibleTo grant, and an internal
+                        // direct-ж method is the only one its adapter can forward to: mysql's tests
+                        // assert `_ driver.Pinger = &mysqlConn{}`, and every member fell to
+                        // `m_box.Value.Ping(ctx)` (CS1929 x6). See ForeignExtensionBinds.
+                        if (StructDeclarationSyntaxExtensions.ForeignExtensionBinds(method, syntaxContext.SemanticModel.Compilation.Assembly) &&
                             method.Parameters[0].Type is INamedTypeSymbol recvType &&
                             recvType.Name == "ж" &&
                             recvType.TypeArguments.Length == 1 &&
@@ -781,7 +785,7 @@ public class ImplementGenerator : ISourceGenerator
                         }
 
                         // A pointer-receiver ref extension called STATICALLY needs the ref keyword.
-                        if (method.DeclaredAccessibility == Accessibility.Public &&
+                        if (StructDeclarationSyntaxExtensions.ForeignExtensionBinds(method, syntaxContext.SemanticModel.Compilation.Assembly) &&
                             method.Parameters[0].RefKind == RefKind.Ref &&
                             IsForeignReceiverOf(method.Parameters[0].Type, structType))
                         {
@@ -839,14 +843,14 @@ public class ImplementGenerator : ISourceGenerator
                     // (`parse_package.String(ref m_box.Value.BranchNode)`) — the embed's namespace is not
                     // imported here (only `using go;`), so the instance form cannot resolve the extension,
                     // exactly as the staticClass arm above handles the struct's own foreign extensions.
-                    Dictionary<string, RefKind> structOwnMethods = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods((INamedTypeSymbol)structType);
+                    Dictionary<string, RefKind> structOwnMethods = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods((INamedTypeSymbol)structType, syntaxContext.SemanticModel.Compilation.Assembly);
 
                     foreach ((string embedName, INamedTypeSymbol embedType) in StructDeclarationSyntaxExtensions.GetForeignValueEmbeds((INamedTypeSymbol)structType))
                     {
                         if (embedType.ContainingType is null)
                             continue;
 
-                        Dictionary<string, RefKind> embedMethods = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(embedType);
+                        Dictionary<string, RefKind> embedMethods = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(embedType, syntaxContext.SemanticModel.Compilation.Assembly);
 
                         foreach (MethodInfo method in methods)
                         {
@@ -893,7 +897,7 @@ public class ImplementGenerator : ISourceGenerator
                     if (foreignPointerEmbeds.Count > 0)
                     {
                         List<(string Name, INamedTypeSymbol Type, HashSet<string> BoxMethods)> embedBoxMethods = foreignPointerEmbeds
-                            .Select(embed => (embed.Name, embed.Type, StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(embed.Type)))
+                            .Select(embed => (embed.Name, embed.Type, StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(embed.Type, syntaxContext.SemanticModel.Compilation.Assembly)))
                             .ToList();
 
                         foreach (MethodInfo method in methods)
