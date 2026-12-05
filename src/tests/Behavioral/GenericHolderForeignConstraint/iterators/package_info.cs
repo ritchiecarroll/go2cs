@@ -10,6 +10,7 @@
 // importing type aliases at a namespace level.
 
 // <ImportedTypeAliases>
+using text = go.GenericHolderForeignConstraint.text_package;
 // </ImportedTypeAliases>
 
 using go;
@@ -58,6 +59,7 @@ using System.Runtime.CompilerServices;
 namespace go.GenericHolderForeignConstraint;
 
 using static go.GenericHolderForeignConstraint.iterators_package;
+using text = go.GenericHolderForeignConstraint.text_package;
 
 [GoPackage("iterators")]
 public static partial class iterators_package
