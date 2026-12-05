@@ -126,9 +126,10 @@ internal class InheritedTypeTemplate : TemplateBase
 
     private string ImplementedInterface => TypeClass switch
     {
-        // A named []byte also implements IByteSeq, Go's `~[]byte | ~string` union (ISliceTypeTemplate.ByteSeqMembers).
+        // A named []byte also implements IByteSeq, Go's `~[]byte | ~string` union, and IGoByteSliceWrapper, golib's
+        // conversion into a type parameter of that union (ISliceTypeTemplate.ByteSeqMembers).
         "Slice" => $" : ISlice<{TargetTypeName}>, ISupportMake<{ObjectName}>, ISliceWrap<{ObjectName}, {TargetTypeName}>" +
-            (ISliceTypeTemplate.IsByteSlice(TargetTypeName) ? $", IByteSeq<{ObjectName}, byte>" : ""),
+            (ISliceTypeTemplate.IsByteSlice(TargetTypeName) ? $", IByteSeq<{ObjectName}, byte>, global::go.golib.IGoByteSliceWrapper<{ObjectName}>" : ""),
         "Map" => $" : IMap<{TargetTypeName}, {TargetValueTypeName}>, ISupportMake<{ObjectName}>",
         // A Go method named GetEnumerator takes the public enumerator, so `foreach` reads IEnumerable<T> (IChannelTypeTemplate).
         "Channel" => $" : IChannel<{TargetTypeName}>, ISupportMake<{ObjectName}>" +

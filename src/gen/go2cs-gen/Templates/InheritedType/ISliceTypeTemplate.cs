@@ -30,9 +30,13 @@ internal static class ISliceTypeTemplate
     // golib's slice<T> declares them: the public indexer returns a ref and the public spread a writable span.
     // TryGetSlice hands out the wrapper's own window, so `[]byte(v)` and `Value(b)` share v's backing, as Go's do.
     // A Go method named Length takes the public Length away (ClaimableMembers), so IByteSeq's Length is then explicit too.
-    private static string ByteSeqMembers(string targetTypeName, ICollection<string> goMethods) => !IsByteSlice(targetTypeName) ? "" :
+    // IGoByteSliceWrapper is golib's way into the wrapper from a type parameter of that union (builtin.ByteSeqToType's
+    // `T(b)` with T a defined []byte): it wraps the given window, sharing its backing as ISliceWrap's Wrap does.
+    private static string ByteSeqMembers(string structName, string targetTypeName, ICollection<string> goMethods) => !IsByteSlice(targetTypeName) ? "" :
         $$"""
 
+
+                {{structName}} global::go.golib.IGoByteSliceWrapper<{{structName}}>.FromBytes(slice<byte> value) => new {{structName}}(value);
 
                 byte IByteSeq<byte>.this[nint index] => m_value[index];{{(goMethods.Contains("Length") ? "\r\n\r\n        nint IByteSeq.Length => ((IArray)m_value).Length;" : "")}}
 
@@ -173,7 +177,7 @@ internal static class ISliceTypeTemplate
 
                 public bool Equals(ISlice<{{targetTypeName}}>? other) => m_value.Equals(other);
 
-                {{CloneMember(goMethods)}}{{ByteSeqMembers(targetTypeName, goMethods)}}
+                {{CloneMember(goMethods)}}{{ByteSeqMembers(structName, targetTypeName, goMethods)}}
 
                 {{Claimable(goMethods, "Make",
                     $"public static {structName} Make(nint p1 = 0, nint p2 = -1) => new {structName}(p1, p2);",

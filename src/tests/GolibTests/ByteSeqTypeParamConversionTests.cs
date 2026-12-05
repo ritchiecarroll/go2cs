@@ -8,7 +8,7 @@ namespace GolibTests;
 // builtin.ByteSeqToType<T>: Go's T(s) and T(b) into a type parameter of the string-or-bytes union, `T string | []byte`
 // (charmbracelet/x/ansi's FirstGraphemeCluster, `return T(cluster)` from a string and from a []byte), which a C# cast
 // cannot express (CS0030). Each answer is Go's: a string to []byte copies, a []byte to string copies, a []byte to
-// []byte is the same slice, and a defined string type converts through its wrapper.
+// []byte is the same slice, and a defined string or []byte type converts through its wrapper.
 [TestClass]
 public class ByteSeqTypeParamConversionTests
 {
@@ -18,6 +18,14 @@ public class ByteSeqTypeParamConversionTests
         public @string Text;
 
         public Label FromString(@string value) => new() { Text = value };
+    }
+
+    // A defined []byte type's go2cs-gen wrapper, as far as the conversion reads it.
+    private struct Raw : IGoByteSliceWrapper<Raw>
+    {
+        public slice<byte> Bytes;
+
+        public Raw FromBytes(slice<byte> value) => new() { Bytes = value };
     }
 
     // A type with no wrapper surface: the conversion refuses it by name.
@@ -67,6 +75,30 @@ public class ByteSeqTypeParamConversionTests
 
         Assert.AreEqual("xy", (string)s);
         Assert.AreEqual("xy", (string)builtin.ByteSeqToType<Label>(new byte[] { (byte)'x', (byte)'y' }.slice()).Text);
+    }
+
+    [TestMethod]
+    public void AStringToADefinedByteSliceIsACopy()
+    {
+        @string s = "abc";
+        Raw raw = builtin.ByteSeqToType<Raw>(s);
+
+        raw.Bytes[0] = (byte)'z';
+
+        Assert.AreEqual("abc", (string)s);
+        Assert.AreEqual("zbc", (string)(@string)raw.Bytes);
+    }
+
+    [TestMethod]
+    public void BytesToADefinedByteSliceIsTheSameSlice()
+    {
+        slice<byte> b = new byte[] { 1, 2, 3 }.slice();
+        Raw raw = builtin.ByteSeqToType<Raw>(b);
+
+        raw.Bytes[1] = 9;
+
+        Assert.AreEqual((byte)9, b[1]);
+        Assert.AreEqual(b.Length, raw.Bytes.Length);
     }
 
     [TestMethod]
