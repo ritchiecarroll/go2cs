@@ -649,6 +649,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedStructConversionCopy() => CheckTarget("DefinedStructConversionCopy");
 
     [TestMethod]
+    public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
+
+    [TestMethod]
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]
