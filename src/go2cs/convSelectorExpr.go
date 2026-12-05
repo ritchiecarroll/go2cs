@@ -537,7 +537,11 @@ func crossPackageValuePromotion(sel *types.Selection) []*types.Var {
 			return nil
 		}
 
-		if ownerNamed.Obj().Pkg() != fieldNamed.Obj().Pkg() {
+		// A hop crosses where the struct DECLARING the field and the embedded type are in different packages. That is
+		// the field's own package, not the owner's: a defined type over another package's struct (`type Local
+		// lib.Outer`) shares its fields, and a promotion through lib's own embed is forwarded for it
+		// (emitDefinedTypePromotedForwarders) as it is for lib.Outer.
+		if field.Pkg() != fieldNamed.Obj().Pkg() {
 			crosses = true
 		}
 
@@ -1673,6 +1677,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 					return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, false), strings.Join(params, ", "), recv, methodName, strings.Join(args, ", "))
 				}
 			}
+		}
+
+		// A method a defined type over a named struct takes from that struct's embeds (`(*Local).Bump`, `type Local
+		// dtpmlib.Outer`) is an entry of the defined type's own (definedTypePromotedForwarders.go), so the expression names
+		// it there, as it names a method the type declares, and walks no embed: the walk would reach an unexported embed of
+		// another package, and go2cs-gen's promoted-method class of the type holds none of these entries.
+		if expr := v.definedTypePromotedMethodExpression(sel, delegateType, methodName); expr != "" {
+			return expr
 		}
 
 		// A VALUE-receiver method promoted through an embed hop that CROSSES packages (`Stamp.Add`, Stamp embedding

@@ -1,0 +1,72 @@
+// DefinedTypePromotedMethods guards the methods a defined type over a struct takes from that struct's embedded fields when
+// the embed is unexported and declared in another package (go-sql-driver/mysql's `type TB testing.B; tb.Fatal(err)`):
+// the call, the method value, the deferred call, the method expression, the interface conversion and the method set read
+// at run time.
+package main
+
+import (
+	"fmt"
+
+	"go/dtpmlib"
+)
+
+// Local is declared in this package over a struct of another, as mysql's TB is over testing.B.
+type Local dtpmlib.Outer
+
+type bumper interface {
+	Bump(string)
+	Count() int
+}
+
+type owner interface{ Own() string }
+
+func main() {
+	// A defined type of the other package, reached from this one.
+	var d dtpmlib.D
+	d.Tag = "t"
+	d.Bump("d")
+	d.BumpTwice("twice")
+	fmt.Println(d.Count(), d.Name(), d.Tag)
+
+	p := &d
+	p.Bump("ptr")
+	fmt.Println(p.Count(), d.Count())
+
+	// A defined type of this package.
+	var l Local
+	l.Bump("local")
+	fmt.Println(l.Count(), l.Name())
+
+	f := l.Bump
+	f("value")
+	fmt.Println(l.Count())
+
+	func() {
+		defer l.Bump("defer")
+	}()
+	fmt.Println(l.Count())
+
+	var b bumper = &l
+	b.Bump("iface")
+	fmt.Println(b.Count(), l.Count())
+
+	// Method expressions: the pointer type's pointer method, the value type's value method and the pointer type's value
+	// method, on this package's defined type and on the other package's.
+	bumpL := (*Local).Bump
+	bumpL(&l, "expr")
+	countL := Local.Count
+	countPL := (*Local).Count
+	fmt.Println(countL(l), countPL(&l))
+
+	bumpD := (*dtpmlib.D).Bump
+	bumpD(&d, "expr")
+	countD := dtpmlib.D.Count
+	countPD := (*dtpmlib.D).Count
+	fmt.Println(countD(d), countPD(&d))
+
+	// The method set at run time: the promoted methods are there, Outer's own Own is not.
+	var x any = &d
+	_, isBumper := x.(bumper)
+	_, isOwner := x.(owner)
+	fmt.Println(isBumper, isOwner)
+}
