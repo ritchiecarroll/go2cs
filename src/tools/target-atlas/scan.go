@@ -89,6 +89,11 @@ func main() {
 	first, _ := strconv.Atoi(os.Args[2])
 	last, _ := strconv.Atoi(os.Args[3])
 	work := os.Args[4]
+	// each module is copied into <work>/scan; a missing work dir would fail every row on the copy, not stop the run
+	if err := os.MkdirAll(work, 0o755); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	list, err := os.Open(os.Args[1])
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
