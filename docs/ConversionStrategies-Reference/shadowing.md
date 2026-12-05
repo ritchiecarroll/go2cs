@@ -1152,6 +1152,17 @@ declared C# name, and the converter's rule (`wrapperValueMember`) asks `nameColl
 no remaining rename produces.
 <!-- Until 2026-11-11 such a type was collision-renamed to `ΔValue`, no longer clashed, and kept the plain property. -->
 
+A defined type over a STRUCT takes the same door when the struct has a field named `Value`. Its wrapper forwards
+each of the struct's fields under its Go name, as ref properties, and in Go `gt.Value` is that field, so the field
+keeps the name and the underlying accessor reads `Value‿`. gorm's `clause` package is the shape: `type Gt Eq`, `Eq`
+holding `Column` and `Value`, was CS0102. No reader names a struct wrapper's accessor: the template reads its
+underlying through `m_value`, every `WrapperValueMember` reader above serves a non-struct wrapper, and golib reaches
+a wrapper's underlying through its `m_value` field. A wrapper over a struct with no `Value` field keeps `Value`.
+Guarded by the `StructWrapperValueField` behavioral test (three wrappers, two levels deep, read and written through
+value and pointer receivers, conversions both ways, `%+v`, reflect and a map key, against Go) and GenTests
+`StructWrapperValueFieldTests` (the emission, a compiling consumer, and the no-`Value` control).
+<!-- 2026-12-05 (G), claude/g-struct-wrapper-value-name: red at b087c7ef4d, CS0102 x3 in the behavioral row. -->
+
 Out of scope, and measured: a named POINTER type named `Value` (its `Value` is the ref accessor every dereference
 emits), and the interface-member names the wrappers also declare. `type Wrap []int` (ISliceWrap's static `Wrap`) and
 `type Length []byte` still fail CS0542. The slice wrapper declares 19 member names, the map 14 and the channel 15.

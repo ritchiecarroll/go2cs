@@ -276,7 +276,15 @@ internal class InheritedTypeTemplate : TemplateBase
 
     // The underlying-value property's name: `Value`, or NamedWrapperValue when this wrapper's own type is named
     // Value, since a member may not share its type's name (CS0542; Common.WrapperValueMember).
-    private string ValueMember => WrapperValueMember(ObjectName);
+    //
+    // A defined type over a struct with a field named Value takes NamedWrapperValue as well. The wrapper forwards
+    // that field under its Go name (`gt.Value` IS the field in Go), so the accessor named alike was a second
+    // `Value` member: gorm's `type Gt Eq`, Eq holding `Column, Value interface{}`, was CS0102. The wrapper reads its
+    // underlying through m_value, never this property, and no reader outside the template names a STRUCT
+    // wrapper's accessor (every WrapperValueMember reader is a numeric, slice, map, chan or array wrapper's).
+    private string ValueMember => ForwardedStructMembers?.Any(member => GetSimpleName(member.memberName) == "Value") is true
+        ? NamedWrapperValue
+        : WrapperValueMember(ObjectName);
 
     // The Pointer class supplies its own ref-returning Value (PointerTypeTemplate); emitting the
     // base value property too is a duplicate member (CS0102).

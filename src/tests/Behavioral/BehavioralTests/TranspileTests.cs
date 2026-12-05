@@ -3157,6 +3157,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckStructWithPointer() => CheckTarget("StructWithPointer");
 
     [TestMethod]
+    public void CheckStructWrapperValueField() => CheckTarget("StructWrapperValueField");
+
+    [TestMethod]
     public void CheckStructuralAssertFailSoftMiss() => CheckTarget("StructuralAssertFailSoftMiss");
 
     [TestMethod]
