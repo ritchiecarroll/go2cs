@@ -372,6 +372,8 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An exported func type publicizes the unexported types in its signature](interfaces.md#an-exported-func-type-publicizes-the-unexported-types-in-its-signature)
   - [A test-file exported helper over an unexported PRODUCTION type is emitted `internal` (the MIRROR)](interfaces.md#a-test-file-exported-helper-over-an-unexported-production-type-is-emitted-internal-the-mirror)
   - [A FUNCTION-LOCAL type is emitted `internal` — its Go name's case carries no export meaning](interfaces.md#a-function-local-type-is-emitted-internal--its-go-names-case-carries-no-export-meaning)
+  - [A struct's embedded interface publicizes the types its members name](interfaces.md#a-structs-embedded-interface-publicizes-the-types-its-members-name)
+  - [A public signature publicizes the types inside its type arguments and func types](interfaces.md#a-public-signature-publicizes-the-types-inside-its-type-arguments-and-func-types)
   - [A publicized unexported interface is emitted `public`](interfaces.md#a-publicized-unexported-interface-is-emitted-public)
   - [Publicized unexported types make their exported methods public](interfaces.md#publicized-unexported-types-make-their-exported-methods-public)
   - [A defined type over a named interface IS that interface: its conversions are the identity, through any chain](interfaces.md#a-defined-type-over-a-named-interface-is-that-interface-its-conversions-are-the-identity-through-any-chain)

@@ -1210,6 +1210,101 @@ than pre-emptively changed. Guarded by `TestFunctionLocalTypesShareOneAccessibil
 three shapes — the uppercase local, the lowercase local, and the anonymous lift reaching a
 package-level unexported production type — and fails without the rule.
 
+## A struct's embedded interface publicizes the types its members name
+Go promotes an embedded interface's methods onto the struct that embeds it, and go2cs-gen implements the
+interface on that struct by writing each member as a **public** method of the struct. Every type those
+members name must therefore be public, even when the interface itself is unexported:
+
+<!-- source: src/tests/Behavioral/PromotedMethodSignatureAccess/main.go:12-30 -->
+```go
+type reader interface{ Len() int }
+…
+type handler interface {
+	Handle(r reader) (reader, error)
+}
+…
+type Conn struct {
+	handler
+	N int
+}
+```
+
+<!-- source: src/tests/Behavioral/PromotedMethodSignatureAccess/main.cs.target:7-29 -->
+```csharp
+public partial interface reader {
+    nint Len();
+}
+…
+partial interface handler {
+    (reader, error) Handle(reader r);
+}
+…
+partial struct Conn {
+    /*embed*/ internal handler handler;
+    public nint N;
+}
+```
+
+The embedded `handler` stays `internal`; `reader` is publicized, because the generated
+`Conn.Handle(reader)` is a public method of the exported `Conn` and takes and returns it (an internal
+`reader` there is CS0050 on the result and CS0051 on the parameter). The rule runs in the
+type-accessibility pass's promoted-member walk (`collectPromotedMemberTypes`), which follows value and
+pointer embeds of the package's own structs to any depth, so an interface embedded in an unexported
+struct that an exported struct embeds counts too. Every member counts, exported or not, since the
+generated method is public whatever the Go method's case (the same reason an interface member is public,
+below). The members are those of the **instantiated** interface, so a generic embed such as
+`getter[int]` publicizes the types of `Get() cell[int]`. The cascade fixpoint applies the same walk to an
+unexported struct another rule publicizes.
+
+A method promoted from an embedded **struct** is not written as a public member of the outer struct, so
+it publicizes nothing, and an interface embedded only in an unexported struct exposes nothing either.
+
+Guarded by: the `PromotedMethodSignatureAccess` behavioral test (direct, generic, two-deep and
+unexported-member embeds, with embedded-struct controls, output-compared vs Go) and
+`TestAPublicStructsEmbeddedInterfaceCarriesItsMembersSignatureTypes` in `publicizedFieldLifts_test.go`.
+
+## A public signature publicizes the types inside its type arguments and func types
+A public method's signature can name an unexported type without naming it directly: as the type argument
+of a generic, or as a parameter or result of a func-typed parameter. Both make the C# signature name the
+type, so both publicize it:
+
+<!-- source: src/tests/Behavioral/PromotedMethodSignatureAccess/main.go:94-103 -->
+```go
+type Pair[T any] struct{ V T }
+
+type mile struct{ d int }
+
+func (Clock) Pair() Pair[mile] { return Pair[mile]{mile{6}} }
+
+// 9. An exported method taking a func whose parameter is an unexported type.
+type tick struct{ n int }
+
+func (Clock) On(f func(tick)) { f(tick{7}) }
+```
+
+<!-- source: src/tests/Behavioral/PromotedMethodSignatureAccess/main.cs.target:126-136 -->
+```csharp
+public partial struct mile {
+    internal nint d;
+}
+
+internal static Pair<mile> Pair⁔(/*this*/ Clock _) { return new Pair<mile>(new mile(6)); }
+
+public partial struct tick {
+    internal nint n;
+}
+
+internal static void On⁔(/*this*/ Clock _, Action<tick> f) { f(new tick(7)); }
+```
+
+The public forwarders `Pair(this Clock)` and `On(this Clock, Action<tick>)` in `package_info.cs` return
+`Pair<mile>` and take `Action<tick>`. The signature walk (`collectSignatureTypes`) follows a generic's
+type arguments, whether the generic is the package's own or another package's (`iter.Seq[item]`), and a
+func type's parameters and results, to any depth.
+
+Guarded by: the `PromotedMethodSignatureAccess` behavioral test and
+`TestAPublicSignaturesTypeArgumentsAndFuncTypesArePublicized` in `publicizedFieldLifts_test.go`.
+
 ## A publicized unexported interface is emitted `public`
 The accessibility pass records an unexported **interface** used in an exported surface exactly like a
 struct or func type — Go's testing declares the shape (go2cs's own `testing` is hand-written): `type
