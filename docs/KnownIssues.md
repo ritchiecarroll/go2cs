@@ -1454,7 +1454,8 @@ are called through a shape witness (see
 That is go2cs 1.26.11.2; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
 Four uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted:
 - a method value taken through `PT`: `f := p.Set`;
-- a `PT` converted to a non-empty interface: `var s fmt.Stringer = p`;
+- a `PT` converted to a non-empty interface: `var s fmt.Stringer = p`, also in a function its own package never
+  instantiates (`inspector.All` in golang.org/x/tools);
 - a type argument whose pointer is not to a non-generic named type of the package being converted: `F[Pair[int]]`,
   or `F[other.T]`;
 - `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
