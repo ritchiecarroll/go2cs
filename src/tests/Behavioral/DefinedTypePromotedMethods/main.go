@@ -1,6 +1,7 @@
 // DefinedTypePromotedMethods guards the methods a defined type over a struct takes from that struct's embedded fields when
 // the embed is unexported and declared in another package (go-sql-driver/mysql's `type TB testing.B; tb.Fatal(err)`):
-// the call, the method value, the deferred call, the interface conversion and the method set read at run time.
+// the call, the method value, the deferred call, the method expression, the interface conversion and the method set read
+// at run time.
 package main
 
 import (
@@ -48,6 +49,20 @@ func main() {
 	var b bumper = &l
 	b.Bump("iface")
 	fmt.Println(b.Count(), l.Count())
+
+	// Method expressions: the pointer type's pointer method, the value type's value method and the pointer type's value
+	// method, on this package's defined type and on the other package's.
+	bumpL := (*Local).Bump
+	bumpL(&l, "expr")
+	countL := Local.Count
+	countPL := (*Local).Count
+	fmt.Println(countL(l), countPL(&l))
+
+	bumpD := (*dtpmlib.D).Bump
+	bumpD(&d, "expr")
+	countD := dtpmlib.D.Count
+	countPD := (*dtpmlib.D).Count
+	fmt.Println(countD(d), countPD(&d))
 
 	// The method set at run time: the promoted methods are there, Outer's own Own is not.
 	var x any = &d
