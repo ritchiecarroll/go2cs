@@ -68,10 +68,6 @@ public static partial class main_package
     // via declarations below.
 
     // <TypeAccessibility>
-    internal partial interface holder<T> {}
-    internal partial interface isBase {}
-    internal partial interface isDescriptor {}
-    internal partial interface isMiddle {}
     internal partial interface number<ΔT> {}
     internal partial struct box {}
     internal partial struct desc {}
@@ -80,6 +76,10 @@ public static partial class main_package
     public partial interface Holder {}
     public partial interface Layered {}
     public partial interface Number<ΔT> {}
+    public partial interface holder<T> {}
+    public partial interface isBase {}
+    public partial interface isDescriptor {}
+    public partial interface isMiddle {}
     public partial struct secret {}
     // </TypeAccessibility>
 

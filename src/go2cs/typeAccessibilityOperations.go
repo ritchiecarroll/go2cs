@@ -816,6 +816,7 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 				// below then carries them through any further exported-method chains.
 				if named, ok := obj.Type().(*types.Named); ok {
 					collectMethodSignatureUnexportedTypes(named, pkg)
+					collectEmbeddedInterfaceTypes(named, pkg)
 
 					// An EXPORTED generic type's constraints are named in its public declaration's
 					// where clauses, and in those of the extension methods its methods become.
@@ -1018,6 +1019,7 @@ func cascadePublicizedMethodTypes() {
 			}
 
 			collectMethodSignatureUnexportedTypes(named, obj.Pkg())
+			collectEmbeddedInterfaceTypes(named, obj.Pkg())
 
 			if structType, ok := named.Underlying().(*types.Struct); ok {
 				for i := range structType.NumFields() {
@@ -1075,6 +1077,42 @@ func collectMethodSignatureUnexportedTypes(named *types.Named, pkg *types.Packag
 			// unexported `_Socklen` from a public interface — CS0050 on every unix flavor.
 			// (Windows spells the same method with `int32`, so the corpus never saw it.)
 			collectSignatureUnexportedTypes(iface.Method(i), pkg, true)
+		}
+	}
+}
+
+// collectEmbeddedInterfaceTypes publicizes the unexported interfaces a public interface embeds. Go
+// interface embedding becomes C# interface inheritance, and C# requires a base interface to be at
+// least as accessible as the interface deriving from it (CS0061). The sealed-interface idiom is the
+// archetype: google.golang.org/protobuf's exported `FileDescriptor` embeds the unexported marker
+// `isFileDescriptor interface{ ProtoType(FileDescriptor) }`, and the public interface inherited an
+// internal one. Go itself exposes the marker's methods through the exported interface, so widening
+// the marker is the faithful mapping. Only an embedded interface with methods is a C# base; a type-set
+// term renders as a constraint comment and exposes nothing. The cascade fixpoint carries a widened
+// marker's own embeddings and member signatures in turn.
+func collectEmbeddedInterfaceTypes(named *types.Named, pkg *types.Package) {
+	iface, ok := named.Underlying().(*types.Interface)
+
+	if !ok {
+		return
+	}
+
+	for i := range iface.NumEmbeddeds() {
+		embedded := types.Unalias(iface.EmbeddedType(i))
+		embeddedNamed, ok := embedded.(*types.Named)
+
+		if !ok {
+			continue
+		}
+
+		if embeddedIface, ok := embeddedNamed.Underlying().(*types.Interface); !ok || embeddedIface.NumMethods() == 0 {
+			continue
+		}
+
+		collectSignatureTypes(embeddedNamed, pkg)
+
+		for j := range embeddedNamed.TypeArgs().Len() {
+			collectSignatureTypes(embeddedNamed.TypeArgs().At(j), pkg)
 		}
 	}
 }

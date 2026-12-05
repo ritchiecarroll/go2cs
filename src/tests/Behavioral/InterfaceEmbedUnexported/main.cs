@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial interface isDescriptor {
+public partial interface isDescriptor {
     void ProtoType(Descriptor _);
 }
 
@@ -14,11 +14,11 @@ partial interface Descriptor :
     @string FullName();
 }
 
-partial interface isBase {
+public partial interface isBase {
     nint @base();
 }
 
-partial interface isMiddle :
+public partial interface isMiddle :
     isBase
 {
     nint middle();
@@ -34,7 +34,7 @@ public partial struct secret {
     internal nint v;
 }
 
-partial interface holder<T> {
+public partial interface holder<T> {
     T Hold();
 }
 
