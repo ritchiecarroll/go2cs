@@ -826,6 +826,8 @@
     <Project Path="tests/Behavioral/GoroutineRecoveringWhenMainReturns/GoroutineRecoveringWhenMainReturns.csproj" />
     <Project Path="tests/Behavioral/GoroutineStackReserve/GoroutineStackReserve.csproj" />
     <Project Path="tests/Behavioral/GoroutineWaitState/GoroutineWaitState.csproj" />
+    <Project Path="tests/Behavioral/GoSegmentRoot/GoSegmentRoot.csproj" />
+    <Project Path="tests/Behavioral/GoSegmentRoot/go/codec/GoSegmentRoot.go.codec.csproj" />
     <Project Path="tests/Behavioral/GoShiftSemantics/GoShiftSemantics.csproj" />
     <Project Path="tests/Behavioral/GoStmtReceiverBoxGroup/GoStmtReceiverBoxGroup.csproj" />
     <Project Path="tests/Behavioral/GoStmtReceiverLambda/GoStmtReceiverLambda.csproj" />

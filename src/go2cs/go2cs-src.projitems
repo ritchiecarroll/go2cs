@@ -384,6 +384,7 @@
     <None Include="$(MSBuildThisFileDirectory)goroutineStackAnalysis.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackAnalysis_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackRecords.go" />
+    <None Include="$(MSBuildThisFileDirectory)goSegmentRootShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goStmtReceiverBoxMethodGroup_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goTypeMarker_test.go" />
     <None Include="$(MSBuildThisFileDirectory)godebugDefault.go" />

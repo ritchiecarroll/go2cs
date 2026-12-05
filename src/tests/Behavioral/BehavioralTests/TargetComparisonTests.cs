@@ -1219,6 +1219,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGoPrefixedModule() => CheckTarget("GoPrefixedModule");
 
     [TestMethod]
+    public void CheckGoSegmentRoot() => CheckTarget("GoSegmentRoot");
+
+    [TestMethod]
     public void CheckGoShiftSemantics() => CheckTarget("GoShiftSemantics");
 
     [TestMethod]

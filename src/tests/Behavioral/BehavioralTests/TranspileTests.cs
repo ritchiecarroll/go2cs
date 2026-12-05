@@ -1216,6 +1216,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckGoPrefixedModule() => CheckTarget("GoPrefixedModule");
 
     [TestMethod]
+    public void CheckGoSegmentRoot() => CheckTarget("GoSegmentRoot");
+
+    [TestMethod]
     public void CheckGoShiftSemantics() => CheckTarget("GoShiftSemantics");
 
     [TestMethod]
