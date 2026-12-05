@@ -1086,6 +1086,18 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					}
 
 					addForwarders()
+				} else {
+					// PARTIAL promotion: neither T nor *T implements the embedded interface, because the struct declares
+					// a method that shadows one of the interface's with a different signature, so no record is owed
+					// (Go converts neither form to it). Promotion is per METHOD in Go, though: every method the
+					// struct does not shadow is still promoted through the embed, and an interface the struct
+					// implements THROUGH such a method needs its forwarder. modern-go/reflect2's
+					// `safeType struct{ reflect.Type; … }` declares `(*safeType) Elem() Type` (reflect2's Type, not
+					// reflect.Type), and its InterfaceType{ NumMethod() int } adapter forwarded to a NumMethod the
+					// struct never got: CS1929, the wall in front of json-iterator. addForwarders already takes
+					// exactly the methods whose provider IS this interface promotion; a shadowed one is skipped
+					// there, so the struct's own method answers it.
+					addForwarders()
 				}
 
 				// An embedded INTERFACE is emitted as a plain field named after its type, which nothing in
