@@ -175,6 +175,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAppendOfMake() => CheckTarget("AppendOfMake");
 
     [TestMethod]
+    public void CheckAppendSlicedStringLiteral() => CheckTarget("AppendSlicedStringLiteral");
+
+    [TestMethod]
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
