@@ -345,7 +345,7 @@ func TestTestBinaryDependenciesFollowGoTestMain(t *testing.T) {
 func TestTestHostCarriesModuleDependencies(t *testing.T) {
 	dir := t.TempDir()
 
-	if err := writeTestHost(dir, "go", "example.com/m", nil, nil, []string{"m_test.go"}, nil, nil, "example.com/m", []string{"golang.org/x/sync\tv0.24.0\th1:sync="}, ""); err != nil {
+	if err := writeTestHost(dir, "go", "example.com/m", nil, nil, []string{"m_test.go"}, nil, nil, "example.com/m", []string{"golang.org/x/sync\tv0.24.0\th1:sync="}, "", false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -366,7 +366,7 @@ func TestTestHostCarriesModuleDependencies(t *testing.T) {
 
 	bare := t.TempDir()
 
-	if err := writeTestHost(bare, "go", "example.com/m", nil, nil, []string{"m_test.go"}, nil, nil, "example.com/m", nil, ""); err != nil {
+	if err := writeTestHost(bare, "go", "example.com/m", nil, nil, []string{"m_test.go"}, nil, nil, "example.com/m", nil, "", false); err != nil {
 		t.Fatal(err)
 	}
 

@@ -173,3 +173,56 @@ func dependencyClosureContains(production, internal, external *packages.Package,
 
 	return false
 }
+
+// cobra v1.10.2's cobra/doc under the closure (lane H's measurement table, 2026-12-05): the test host failed CS0234,
+// "'testing_runtime' does not exist in the namespace 'go.go'". cobra/doc's PRODUCTION imports go.yaml.in/yaml/v3,
+// whose namespace is go.go.yaml.@in.yaml, so referencing it makes `go.go` a member of `go`, and the host's
+// `using go.testing_runtime;` (emitted inside `namespace go.github.com.spf13.cobra;`) bound its leading `go` there.
+// The test sources were already rooted (`global::go.…`); the host's gate read package state that no longer described
+// the test variants when it was written. It is now rooted from the dependency closure the project references.
+func TestDependencyClosureShadowsRoot(t *testing.T) {
+	for _, c := range []struct {
+		closure []string
+		want    bool
+	}{
+		{[]string{"go.yaml.in/yaml/v3", "fmt"}, true}, // a module whose first host label is `go`
+		{[]string{"go/format", "fmt"}, true},          // a go/* standard-library package
+		{[]string{"net", "syscall", "github.com/spf13/pflag"}, false},
+		{[]string{"golang.org/x/sync/errgroup"}, false}, // `golang` is not `go`
+		{nil, false},
+	} {
+		if got := dependencyClosureShadowsRoot(c.closure); got != c.want {
+			t.Errorf("dependencyClosureShadowsRoot(%v) = %v, want %v", c.closure, got, c.want)
+		}
+	}
+}
+
+func TestTestHostRootsItsRuntimeUsingWhenTheClosureShadowsRoot(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	resetPackageState(&packages.Package{})
+	packageNamespace = "go.github.com.spf13.cobra"
+
+	for _, shadowed := range []bool{false, true} {
+		dir := t.TempDir()
+
+		if err := writeTestHost(dir, packageNamespace, "github.com/spf13/cobra/doc", nil, nil, nil, nil, nil, "", nil, "", shadowed); err != nil {
+			t.Fatal(err)
+		}
+
+		body, err := os.ReadFile(filepath.Join(dir, testHostFileName))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		want := "using go.testing_runtime;"
+		if shadowed {
+			want = "using global::go.testing_runtime;"
+		}
+
+		if !strings.Contains(string(body), want+"\r\n") {
+			t.Errorf("shadowed=%v: host must carry %q:\n%s", shadowed, want, body)
+		}
+	}
+
+	resetPackageState(&packages.Package{})
+}
