@@ -1629,7 +1629,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:424 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:642 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:643 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
