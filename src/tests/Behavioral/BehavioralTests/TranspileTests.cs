@@ -724,6 +724,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckEmbedDirectiveForms() => CheckTarget("EmbedDirectiveForms");
 
     [TestMethod]
+    public void CheckEmbedKeywordFieldName() => CheckTarget("EmbedKeywordFieldName");
+
+    [TestMethod]
     public void CheckEmbedLayoutMatchesGo() => CheckTarget("EmbedLayoutMatchesGo");
 
     [TestMethod]
