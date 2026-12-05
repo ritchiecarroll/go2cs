@@ -98,6 +98,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAnonInterfaceSignatureAssert() => CheckTarget("AnonInterfaceSignatureAssert");
 
     [TestMethod]
+    public void CheckAnonInterfaceTransitiveLift() => CheckTarget("AnonInterfaceTransitiveLift");
+
+    [TestMethod]
     public void CheckAnonInterfaceVarWitness() => CheckTarget("AnonInterfaceVarWitness");
 
     [TestMethod]

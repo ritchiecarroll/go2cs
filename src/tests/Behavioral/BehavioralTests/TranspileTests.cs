@@ -100,6 +100,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAnonInterfaceSignatureAssert() => CheckTarget("AnonInterfaceSignatureAssert");
 
     [TestMethod]
+    public void CheckAnonInterfaceTransitiveLift() => CheckTarget("AnonInterfaceTransitiveLift");
+
+    [TestMethod]
     public void CheckAnonInterfaceVarWitness() => CheckTarget("AnonInterfaceVarWitness");
 
     [TestMethod]
