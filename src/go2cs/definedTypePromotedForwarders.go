@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"strings"
 )
 
 // emitDefinedTypePromotedForwarders writes the Go method set entries a defined type over a named struct takes from that
@@ -187,4 +188,95 @@ func (v *Visitor) promotedEntryReceiver(recvType types.Type, method *types.Func)
 	named, ok := types.Unalias(recvType).(*types.Named)
 
 	return ok && v.definedTypeHasPromotedEntry(named, method)
+}
+
+// definedTypePromotedMethodExpression renders a method expression that selects one of a defined type's promoted-method
+// entries, and "" for any other. The pointer type's pointer method and the value type's value method are the method
+// group over the type's holder, whose entries have the delegate's receiver (a pointer method's `ж<T>` form comes from
+// go2cs-gen beside its `ref` entry, as for a declared method). The pointer type's value method has no entry with a box
+// receiver, so it forwards through a lambda marked as Go's wrapper, which dereferences the box: a nil pointer faults
+// there, as Go's wrapper does.
+func (v *Visitor) definedTypePromotedMethodExpression(sel *types.Selection, delegateType string, methodName string) string {
+	if sel == nil || sel.Kind() != types.MethodExpr || len(sel.Index()) < 2 {
+		return ""
+	}
+
+	fn, ok := sel.Obj().(*types.Func)
+
+	if !ok {
+		return ""
+	}
+
+	named := promotionNamed(sel.Recv())
+
+	if !v.definedTypeHasPromotedEntry(named, fn) {
+		return ""
+	}
+
+	sig, ok := fn.Type().(*types.Signature)
+
+	if !ok {
+		return ""
+	}
+
+	holder := v.typeMethodHolderRef(named)
+
+	if holder == "" {
+		return ""
+	}
+
+	_, exprRecvIsPointer := types.Unalias(sel.Recv()).(*types.Pointer)
+	valueMethod := types.NewMethodSet(named).Lookup(fn.Pkg(), fn.Name()) != nil
+
+	if !exprRecvIsPointer || !valueMethod {
+		return fmt.Sprintf("((%s)(%s.%s))", delegateType, holder, methodName)
+	}
+
+	params := []string{"p0"}
+	args := []string{v.methodExpressionWrapperReceiver(sel) + ".Value"}
+
+	for i := 0; i < sig.Params().Len(); i++ {
+		name := fmt.Sprintf("p%d", i+1)
+		params = append(params, name)
+		args = append(args, name)
+	}
+
+	return fmt.Sprintf("((%s)(%s(%s) => %s.%s(%s)))", delegateType, v.methodExpressionWrapperMark(sel, true), strings.Join(params, ", "),
+		holder, methodName, strings.Join(args, ", "))
+}
+
+// typeMethodHolderRef is methodHolderRef for a method the converter writes beside named's declaration rather than one
+// Go declares: the class holding named's methods, spelled for the file being converted.
+func (v *Visitor) typeMethodHolderRef(named *types.Named) string {
+	obj := named.Obj()
+
+	if obj == nil || obj.Pkg() == nil {
+		return ""
+	}
+
+	stays := methodsStayInPackageClass(named)
+	bare := strings.TrimPrefix(v.holderTypeName(named), "@")
+
+	if bare == "" && !stays {
+		return ""
+	}
+
+	var packageClass string
+
+	switch {
+	case v.whiteboxProductionObject(obj):
+		packageClass = "global::" + packageNamespace + "." + getSanitizedImport(v.options.testProductionName+PackageSuffix)
+	case v.whiteboxBridgeObject(obj):
+		packageClass = "global::" + packageNamespace + "." + v.options.testInternalBridgeName
+	case obj.Pkg() != v.pkg:
+		packageClass = "global::" + packageClassNamespace(obj.Pkg()) + "." + getSanitizedImport(obj.Pkg().Name()+PackageSuffix)
+	default:
+		packageClass = v.packageScopeClassName(obj)
+	}
+
+	if stays {
+		return packageClass
+	}
+
+	return strings.TrimSuffix(packageClass, PackageSuffix) + TempVarMarker + bare
 }

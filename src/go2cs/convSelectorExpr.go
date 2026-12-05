@@ -1679,6 +1679,14 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 			}
 		}
 
+		// A method a defined type over a named struct takes from that struct's embeds (`(*Local).Bump`, `type Local
+		// dtpmlib.Outer`) is an entry of the defined type's own (definedTypePromotedForwarders.go), so the expression names
+		// it there, as it names a method the type declares, and walks no embed: the walk would reach an unexported embed of
+		// another package, and go2cs-gen's promoted-method class of the type holds none of these entries.
+		if expr := v.definedTypePromotedMethodExpression(sel, delegateType, methodName); expr != "" {
+			return expr
+		}
+
 		// A VALUE-receiver method promoted through an embed hop that CROSSES packages (`Stamp.Add`, Stamp embedding
 		// time.Time) has no static form on the receiver type to cast: go2cs-gen promotes no method across packages.
 		// Forward through a lambda that walks the embed path explicitly (crossPackageValuePromotion), before the

@@ -54,16 +54,16 @@ internal static void main() {
     b.Bump("iface");
     fmt.Println(b.Count(), l.Count());
 
-    var bumpL = ((Action<ж<Local>, @string>)([GoWrapper("(*Local).Bump")] (p0, p1) => builtin.wrapperRecv(p0).of(Local.Ꮡinner).Bump(p1)));
+    var bumpL = ((Action<ж<Local>, @string>)(main_package.Bump));
     bumpL(Ꮡl, "expr");
-    var countL = ((Func<Local, nint>)(global::go.go.dtpmlibᴛinner.Count));
-    var countPL = ((Func<ж<Local>, nint>)([GoWrapper("(*Local).Count")] (p0) => global::go.go.dtpmlibᴛinner.Count(builtin.wrapperRecv(p0).Value)));
+    var countL = ((Func<Local, nint>)(main_package.Count));
+    var countPL = ((Func<ж<Local>, nint>)([GoWrapper("(*Local).Count")] (p0) => main_package.Count(builtin.wrapperRecv(p0).Value)));
     fmt.Println(countL(l), countPL(Ꮡl));
 
-    var bumpD = ((Action<ж<dtpmlib.D>, @string>)(global::go.go.dtpmlibᴛDᴛpkg.Bump));
+    var bumpD = ((Action<ж<dtpmlib.D>, @string>)(global::go.go.dtpmlibᴛD.Bump));
     bumpD(Ꮡd, "expr");
-    var countD = ((Func<dtpmlib.D, nint>)(global::go.go.dtpmlibᴛDᴛpkg.Count));
-    var countPD = ((Func<ж<dtpmlib.D>, nint>)([GoWrapper("(*D).Count", "go/dtpmlib")] (p0) => builtin.wrapperRecv(p0).Count()));
+    var countD = ((Func<dtpmlib.D, nint>)(global::go.go.dtpmlibᴛD.Count));
+    var countPD = ((Func<ж<dtpmlib.D>, nint>)([GoWrapper("(*D).Count", "go/dtpmlib")] (p0) => global::go.go.dtpmlibᴛD.Count(builtin.wrapperRecv(p0).Value)));
     fmt.Println(countD(d), countPD(Ꮡd));
 
     any x = Ꮡd;
