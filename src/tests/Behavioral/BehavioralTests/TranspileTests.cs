@@ -2440,6 +2440,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPointerEmbedBoxReceiver() => CheckTarget("PointerEmbedBoxReceiver");
 
     [TestMethod]
+    public void CheckPointerEmbedQualified() => CheckTarget("PointerEmbedQualified");
+
+    [TestMethod]
     public void CheckPointerEmbedValueChainPromotion() => CheckTarget("PointerEmbedValueChainPromotion");
 
     [TestMethod]

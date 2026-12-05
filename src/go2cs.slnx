@@ -1239,6 +1239,9 @@
     <Project Path="tests/Behavioral/PlainSendOperandOrder/PlainSendOperandOrder.csproj" />
     <Project Path="tests/Behavioral/PointerAliasForms/PointerAliasForms.csproj" />
     <Project Path="tests/Behavioral/PointerArraySlice/PointerArraySlice.csproj" />
+    <Project Path="tests/Behavioral/PointerEmbedQualified/PointerEmbedQualified.csproj" />
+    <Project Path="tests/Behavioral/PointerEmbedQualified/io/fsx/PointerEmbedQualified.io.fsx.csproj" />
+    <Project Path="tests/Behavioral/PointerEmbedQualified/wrap/PointerEmbedQualified.wrap.csproj" />
     <Project Path="tests/Behavioral/PointerEmbedValueChainPromotion/PointerEmbedValueChainPromotion.csproj" />
     <Project Path="tests/Behavioral/PointerElementAtUnsignedIndex/PointerElementAtUnsignedIndex.csproj" />
     <Project Path="tests/Behavioral/PointerParamWalk/PointerParamWalk.csproj" />
