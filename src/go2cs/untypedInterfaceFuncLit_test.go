@@ -157,3 +157,81 @@ func main() {
 		t.Errorf("a concrete func-typed slot must keep its target-typed lambda unchanged: %s", mainCs)
 	}
 }
+
+// A literal assigned to a local, returning an interface, whose one return arm is a VALUE: C# infers the delegate
+// from the arm, `Func<Handler, canonical>`, and delegate covariance does not convert a value type, so the local
+// passed on as the declared func type failed (CS0029, gorilla/handlers' CanonicalHost). The declared result is
+// stated for a struct arm, a generic struct arm and a named non-struct arm. A pointer arm (an adapter class) and an
+// interface arm convert through covariance and keep the inferred form, and a local that is only called is a C#
+// local function, which states its result by construction.
+const funcLitValueResultSource = `package main
+
+import "fmt"
+
+type Handler interface{ Serve() string }
+
+type canonical struct{ s string }
+
+func (c canonical) Serve() string { return "canonical " + c.s }
+
+type wrap[T any] struct{ v T }
+
+func (w wrap[T]) Serve() string { return fmt.Sprint("wrap ", w.v) }
+
+type code int
+
+func (c code) Serve() string { return fmt.Sprint("code ", int(c)) }
+
+type ptrOnly struct{ s string }
+
+func (p *ptrOnly) Serve() string { return "ptr " + p.s }
+
+func Struct(s string) func(h Handler) Handler {
+	fn := func(h Handler) Handler { return canonical{s} }
+	return fn
+}
+
+func Generic[T any](v T) func(h Handler) Handler {
+	fn := func(h Handler) Handler { return wrap[T]{v} }
+	return fn
+}
+
+func Named() func(h Handler) Handler {
+	fn := func(h Handler) Handler { return code(7) }
+	return fn
+}
+
+func Called() string {
+	fn := func(s string) Handler { return canonical{s} }
+	return fn("d").Serve()
+}
+
+func Pointer(s string) func(h Handler) Handler {
+	fn := func(h Handler) Handler { return &ptrOnly{s} }
+	return fn
+}
+
+func Same() func(h Handler) Handler {
+	fn := func(h Handler) Handler { return h }
+	return fn
+}
+
+func main() {
+	fmt.Println(Struct("a")(nil).Serve(), Generic(1)(nil).Serve(), Named()(nil).Serve(), Called(), Pointer("p")(nil).Serve(), Same()(canonical{"s"}).Serve())
+}
+`
+
+func TestFuncLitReturningAValueAsAnInterfaceStatesItsResult(t *testing.T) {
+	mainCs := convertMethodHolderFixture(t, map[string]string{"main.go": funcLitValueResultSource})["main.cs"]
+
+	requireEmitted(t, "main.cs", mainCs, []string{
+		`var fn = [GoFunc("Struct.func1")] Handler (Handler h) =>`,
+		`var fn = [GoFunc("Generic[...].func1")] Handler (Handler h) =>`,
+		`var fn = [GoFunc("Named.func1")] Handler (Handler h) =>`,
+		// CONTROLS: a pointer arm and an interface arm convert through delegate covariance, and an only-called
+		// local is a local function.
+		`var fn = [GoFunc("Pointer.func1")] (Handler h) =>`,
+		`var fn = [GoFunc("Same.func1")] (Handler h) => h;`,
+		`[GoFunc("Called.func1")] Handler fn(@string s) =>`,
+	}, nil)
+}
