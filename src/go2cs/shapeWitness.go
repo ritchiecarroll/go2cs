@@ -1375,6 +1375,28 @@ func applyShapeWitnessSection(packageInfoLines []string, mergeExisting bool) []s
 		}
 	}
 
+	// A whole-package conversion rebuilds the section from this run alone, so a package with no witness left loses the
+	// section and the prose above it, as the init chain's does (applyPackageInitChainSection). Kept, it declares the
+	// witnesses of a generic the package no longer has, naming types that are gone, and the package does not build
+	// (CS0246). A merging write keeps it: it sees part of the package, and a witness another file needs must stay.
+	if !mergeExisting && len(shapeWitnessPairs) == 0 && startLineIndex >= 0 && endLineIndex > startLineIndex {
+		first := startLineIndex
+
+		if first > 0 && strings.TrimSpace(packageInfoLines[first-1]) == "" {
+			first--
+		}
+
+		for first > 0 && isPackageInitChainProse(packageInfoLines[first-1]) {
+			first--
+		}
+
+		if first > 0 && strings.TrimSpace(packageInfoLines[first-1]) == "" {
+			first--
+		}
+
+		return append(packageInfoLines[:first:first], packageInfoLines[endLineIndex+1:]...)
+	}
+
 	lines := map[string]bool{}
 
 	if mergeExisting && startLineIndex >= 0 && endLineIndex > startLineIndex {
