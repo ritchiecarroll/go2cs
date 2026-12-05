@@ -473,12 +473,12 @@ internal static (ж<P384Point>, error) ScalarBaseMult⁔(/*this*/ ж<P384Point> 
     nint tableIndex = 96 - 1;
     foreach (var (_, @byte) in range(scalar)) {
         var windowValue = (byte)((@byte >> 4));
-        tables.Value[tableIndex].Select(t, windowValue);
+        tables.at<p384Table>(tableIndex).Select(t, windowValue);
         Ꮡp.Add(Ꮡp, t);
         tableIndex--;
 
         windowValue = (byte)(@byte & 0b1111);
-        tables.Value[tableIndex].Select(t, windowValue);
+        tables.at<p384Table>(tableIndex).Select(t, windowValue);
         Ꮡp.Add(Ꮡp, t);
         tableIndex--;
     }
