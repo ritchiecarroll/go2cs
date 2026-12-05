@@ -58,7 +58,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AC9mAAgEuIKU6oKCgoKUgqaCpoKClKaCgoKUgoKmgpSClIKUlIKCgg==")]
+[assembly: GoPositionMap("main.go", "main.cs", "AC1mAAgEuIKU6oKCgoKUgqaCpoKClKaCgoKUgoKmgpSClIKUlIKCgg==")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -77,9 +77,9 @@ public static partial class main_package
     internal partial struct ext {}
     internal partial struct field {}
     public partial interface Box<T> {}
-    public partial interface Counter<ΔT> {}
-    public partial interface Deep<ΔT> {}
-    public partial interface ExtType<ΔT> {}
+    public partial interface Counter {}
+    public partial interface Deep {}
+    public partial interface ExtType {}
     public partial interface Field {}
     public partial interface Named {}
     public partial interface ValueOrDefault_T<P> {}

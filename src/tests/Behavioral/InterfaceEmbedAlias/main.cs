@@ -13,21 +13,19 @@ partial interface Field {
     @string Name();
 }
 
-partial interface ExtType<ΔT> {
-    //  Type constraints: Ext
-    // Derived operators: none
+partial interface ExtType :
+    Ext
+{
     nint New();
 }
 
-partial interface Deep<ΔT> {
-    //  Type constraints: Ext2
-    // Derived operators: none
+partial interface Deep :
+    Ext2
+{
     @string Kind();
 }
 
 partial interface Named {
-    //  Type constraints: any
-    // Derived operators: none
     @string Name();
 }
 
@@ -35,9 +33,9 @@ partial interface Box<T> {
     T Get();
 }
 
-partial interface Counter<ΔT> {
-    //  Type constraints: IntBox
-    // Derived operators: none
+partial interface Counter :
+    IntBox
+{
     nint Count();
 }
 
@@ -47,10 +45,10 @@ partial struct field {
 
 internal static @string Name(this ref field f) { return f.n; }
 
-public partial interface ValueOrDefault_T<P> /*dyn*/ {
+public partial interface ValueOrDefault_T<P> /*dyn*/ :
+    Msg
+{
     //  Type constraints: *P
-    // Derived operators: none
-    //  Type constraints: Msg
     // Derived operators: none
 }
 
