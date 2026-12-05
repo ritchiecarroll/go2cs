@@ -652,6 +652,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedTypeOverPkgType() => CheckTarget("DefinedTypeOverPkgType");
 
     [TestMethod]
+    public void CheckDefinedTypePromotedMethods() => CheckTarget("DefinedTypePromotedMethods");
+
+    [TestMethod]
     public void CheckDeltaNameEdgeCases() => CheckTarget("DeltaNameEdgeCases");
 
     [TestMethod]
