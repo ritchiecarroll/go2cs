@@ -1279,6 +1279,7 @@
     <Project Path="tests/Behavioral/PromotedEmbedLib/PromotedEmbedLib.csproj" />
     <Project Path="tests/Behavioral/PromotedEmbedUser/PromotedEmbedUser.csproj" />
     <Project Path="tests/Behavioral/PromotedEmbedZeroValueField/PromotedEmbedZeroValueField.csproj" />
+    <Project Path="tests/Behavioral/PromotedFieldAnonStructLift/PromotedFieldAnonStructLift.csproj" />
     <Project Path="tests/Behavioral/PromotedFieldNameIsType/PromotedFieldNameIsType.csproj" />
     <Project Path="tests/Behavioral/PromotedFieldPointerDeref/PromotedFieldPointerDeref.csproj" />
     <Project Path="tests/Behavioral/PromotedFieldProperties/PromotedFieldProperties.csproj" />

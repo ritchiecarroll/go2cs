@@ -2533,6 +2533,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPromotedEmbedZeroValueField() => CheckTarget("PromotedEmbedZeroValueField");
 
     [TestMethod]
+    public void CheckPromotedFieldAnonStructLift() => CheckTarget("PromotedFieldAnonStructLift");
+
+    [TestMethod]
     public void CheckPromotedFieldNameIsType() => CheckTarget("PromotedFieldNameIsType");
 
     [TestMethod]
