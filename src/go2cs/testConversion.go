@@ -1095,6 +1095,21 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 		foreignImplementBasesResolver(options),
 		testRecordInterfaces(testInfoPath, []*packages.Package{production, internal, external}))...)
 
+	// Close the reference set over the test packages' full DEPENDENCY closure — the packages `go list -deps` reports
+	// and Go links into the test binary — not only their imports. The C# compiler needs the assembly of every type
+	// that appears in a member it binds, and those types live anywhere in the closure: go-sql-driver/mysql's tests
+	// construct a net.Dialer, whose Control and ControlContext fields name syscall.RawConn, and no test imports
+	// syscall (CS0012 x3). The walks above find such edges one shape at a time; the closure is the set they all draw
+	// from, so it covers every sibling of the class without a per-type walk.
+	//
+	// DisableTransitiveProjectReferences stays on, so the list stays explicit and owned here: a production project in
+	// the test build graph still cannot read this project's project.assets.json (MSB4006), and the import-alias
+	// renames are already computed against the transitive closure (computeImportAliasRenames), so the collision the
+	// setting was introduced for (B2b: internal/testenv -> io/fs against `using io = io_package;`, CS0576) meets no
+	// view the alias machinery has not already accounted for.
+	referenceImports = append(referenceImports, testDependencyClosureImports(
+		[]*packages.Package{production, internal, external}, production.PkgPath)...)
+
 	testProjectName := projectFileBaseName(projectName) + ".tests.csproj"
 	if err := writeTestProject(filepath.Join(outputPath, testProjectName), projectName, projectNamespace, production.PkgPath, model, productionFiles, outputFiles, fixtures, referenceImports, options); err != nil {
 		return err
@@ -12396,4 +12411,47 @@ func disclosedClassList(disclosed []string, disclosures map[string]testDisclosur
 	classList := classes.Keys()
 	sort.Strings(classList)
 	return classList
+}
+
+// testDependencyClosureImports returns every import path in the union of the packages' transitive import graphs:
+// the dependency closure Go links into the test binary. The package under test, its external test package and
+// `testing` (a fixed reference) are left out, and so is cgo's pseudo-package "C", which has no project.
+func testDependencyClosureImports(pkgs []*packages.Package, productionPkgPath string) []string {
+	seen := map[string]bool{}
+
+	var walk func(p *packages.Package)
+
+	walk = func(p *packages.Package) {
+		for importPath, imported := range p.Imports {
+			if seen[importPath] {
+				continue
+			}
+
+			seen[importPath] = true
+
+			if imported != nil {
+				walk(imported)
+			}
+		}
+	}
+
+	for _, p := range pkgs {
+		if p != nil {
+			walk(p)
+		}
+	}
+
+	closure := make([]string, 0, len(seen))
+
+	for importPath := range seen {
+		if importPath == productionPkgPath || importPath == productionPkgPath+"_test" || importPath == "testing" || importPath == "C" {
+			continue
+		}
+
+		closure = append(closure, importPath)
+	}
+
+	sort.Strings(closure)
+
+	return closure
 }
