@@ -1461,10 +1461,16 @@ Four uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the pa
 - `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
   embeds: from `[T any, PT SetGetter[T]]` to `[T any, PT Setter[T]]`, where `SetGetter` lists `Set` without
   embedding `Setter`.
+
+A function its own package never instantiates with a pointer, one written only for its importers, is also refused
+([`GO2CS2013`](DiagnosticCodes.md)) wherever it calls a method through `PT`, because no witness is emitted for it;
+instantiating it in its own package over one of that package's non-generic named types makes it convert for calls
+from that package, while a call from another package is still refused.
 **Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; convert a concrete
 pointer rather than `PT`, inside a function that names the type; or instantiate over a non-generic named type of the
 package that declares the method itself; or make the wider constraint embed the narrower one
-(`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
+(`type SetGetter[T any] interface{ Setter[T]; Get() string }`); or declare a generic written for its importers in the
+package that instantiates it.
 ## A pointer type argument's zero value, or an explicit pointer instantiation, through a method constraint {#pointer-type-argument-zero-value-through-a-method-constraint}
 **Symptom.** Two shapes of a generic function whose type parameter is constrained by methods and instantiated with
 a pointer type:

@@ -364,7 +364,15 @@ func PosOf[N interface {
 	*S
 	Node
 }, S any](n N) int {
-	return n.Pos() // ALLOWED no conversion
+	return n.Pos() // REFUSED method-call
+}
+
+func PosValue[N interface {
+	*S
+	Node
+}, S any](n N) int {
+	f := n.Pos // REFUSED method-value
+	return f()
 }
 
 func Witnessed[N interface {
@@ -383,9 +391,10 @@ func Use() { _ = Witnessed[*Lit]() }
 
 // TestUnwitnessedPointerMethodToInterfaceIsRefused: a value of an UNWITNESSED pointer-method parameter converted to a
 // non-empty interface is the box of an unknown T, which implements nothing in C# (CS1503 in the x/text census, through
-// x/tools' inspector.All), so it is refused by name (GO2CS2013) at each conversion, with its own reason. The witnessed
-// sibling keeps the stage-1 reason, and a conversion to an empty interface, a method call with no conversion and a
-// methodless pointer core are not refused.
+// x/tools' inspector.All), so it is refused by name (GO2CS2013) at each conversion, with its own reason. So is a method
+// called or taken as a value through one: it is read off the dereferenced T, which has no methods in C# (CS1929, found
+// by the UnwitnessedPointerMethodNearMiss row; this test had listed the call as allowed). The witnessed sibling keeps
+// the stage-1 reason, and a conversion to an empty interface and a methodless pointer core are not refused.
 func TestUnwitnessedPointerMethodToInterfaceIsRefused(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "upm", unwitnessedPointerMethodFixture)
 	refusal := prepareShapeWitness(pkg)
@@ -403,13 +412,15 @@ func TestUnwitnessedPointerMethodToInterfaceIsRefused(t *testing.T) {
 	}
 
 	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds three conversions of an erased pointer-method value to Node")
+		t.Fatal("no site was refused; the fixture holds three conversions of an erased pointer-method value to Node and two methods through one")
 	}
 
 	reasons := map[string]string{
 		"REFUSED unwitnessed-argument": "no shape witness carries its methods",
 		"REFUSED unwitnessed-return":   "no shape witness carries its methods",
 		"REFUSED witnessed":            "of the witnessed type parameter N converts to the interface",
+		"REFUSED method-call":          "the method n.Pos through the type parameter N of PosOf reaches nothing",
+		"REFUSED method-value":         "the method n.Pos through the type parameter N of PosValue reaches nothing",
 	}
 
 	got := map[int]string{}

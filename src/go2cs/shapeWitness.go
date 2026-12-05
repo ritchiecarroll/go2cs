@@ -1683,7 +1683,7 @@ func shapeWitnessUnwitnessedPointerMethods(fn *types.Func, scope shapeWitnessSco
 				unwitnessed = shapeWitnessScope{}
 			}
 
-			unwitnessed[tp] = tp.Obj().Name()
+			unwitnessed[tp] = fn.Name() // the declaring function, which the refusals name
 		}
 	}
 
@@ -1847,7 +1847,8 @@ func shapeWitnessInstantiatedConstraint(tp *types.TypeParam, typeArgs *types.Typ
 //
 // The conversion check also reads the UNWITNESSED pointer-method parameters (shapeWitnessUnwitnessedPointerMethods):
 // erased to the box with no witness beside it, a value of one converted to a non-empty interface is the box of an
-// unknown T, which implements nothing in C# (CS1503), so it is refused by name too.
+// unknown T, which implements nothing in C# (CS1503), so it is refused by name too. So is any method selected through
+// one, called or not: the emission reads it off the dereferenced T, which has no methods in C# (CS1929).
 func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, results *types.Tuple, scope shapeWitnessScope, unwitnessed shapeWitnessScope, refuse func(token.Pos, string, ...any)) {
 	info := pkg.TypesInfo
 	called := map[*ast.SelectorExpr]bool{}
@@ -1923,6 +1924,15 @@ func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, result
 
 				return false
 			case *ast.SelectorExpr:
+				if tp, ok := inScope(x.X, unwitnessed); ok {
+					if selection, ok := info.Selections[x]; ok && selection.Kind() == types.MethodVal {
+						fn := unwitnessed[tp]
+						refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates %s with a pointer. Instantiating %s in this package with a pointer to one of its own named types witnesses it for calls from this package; a call from another package needs stage 2 of the narrow shape witness", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn, fn)
+					}
+
+					return true
+				}
+
 				if called[x] {
 					return true
 				}
