@@ -70,6 +70,8 @@ internal static void main() {
     ptr a = ptr.FromPinnedBox(c);
     fmt.Println((@unsafe.Pointer.To<cell>(q)).Value.n, (@unsafe.Pointer.To<cell>((@unsafe.Pointer)q)).Value.n, (@unsafe.Pointer.To<cell>(a)).Value.n);
     fmt.Println((uintptr)c == (uintptr)c, new stringptr(@unsafe.Pointer.FromPinnedBox(c)) == q);
+
+    importedArm();
 }
 
 } // end main_package

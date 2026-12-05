@@ -4445,13 +4445,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// @unsafe.Pointer, and a box has no conversion to it (CS1503 at `new stringptr(box)`). The pointer is
 			// minted through the retaining door `unsafe.Pointer(p)` takes, and the wrapper holds it:
 			// `new stringptr(@unsafe.Pointer.FromPinnedBox(box))`. Under a dead-wrapper `uintptr(…)` only the
-			// address is read, so neither wrapper is built. A file declaring such a type imports unsafe, which is
-			// what lets it spell `@unsafe.Pointer`.
+			// address is read, so neither wrapper is built. Go allows the conversion to ANOTHER package's such type
+			// from a file that does not import unsafe (`lib.SP(&c)`), so the file's use of `@unsafe` is recorded:
+			// visitFile supplies the `using` exactly as for a short-form type a file names without importing it.
 			pointer := v.unsafePointerBoxEmission(callExpr, callExpr.Args[0], expr, "@unsafe.Pointer")
 
 			if v.deadUnsafePointerBoxes[callExpr] {
 				result = pointer
 			} else {
+				v.referencedForeignPackages.Add("unsafe")
 				result = fmt.Sprintf("new %s(%s)", funcName, pointer)
 			}
 		} else {

@@ -190,6 +190,7 @@
     <ProjectReference Include="$(go2csPath)core/runtime/runtime.csproj" />
     <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
     <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
+    <ProjectReference Include="spllib/go.namedunsafeptr.csproj" />
   </ItemGroup>
 
   <ItemGroup>

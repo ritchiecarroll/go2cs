@@ -69,4 +69,6 @@ func main() {
 	var a ptr = ptr(c)
 	fmt.Println((*cell)(q).n, (*cell)(unsafe.Pointer(q)).n, (*cell)(a).n)
 	fmt.Println(uintptr(stringptr(c)) == uintptr(unsafe.Pointer(c)), stringptr(c) == q)
+
+	importedArm()
 }
