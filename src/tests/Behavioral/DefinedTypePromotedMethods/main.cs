@@ -46,7 +46,7 @@ internal static void main() {
     fmt.Println(l.Count());
 
     func([GoFunc("main.func1")] () => { GoFrame ᒐ = default; try {
-        defer(Ꮡl.Value.Bump, (@string)"defer", ref ᒐ);
+        defer(Ꮡl.Bump, (@string)"defer", ref ᒐ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })();
     fmt.Println(l.Count());
 

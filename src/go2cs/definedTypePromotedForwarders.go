@@ -110,3 +110,81 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 		v.recordForwarderAttributed(named.Obj().Pos(), holder, methodAccess, false, resultType, methodName, method.Name(), "", "this "+receiverParameter+params, "", signature, "")
 	}
 }
+
+// definedTypeHasPromotedEntry reports whether emitDefinedTypePromotedForwarders gives `named` an entry for the promoted
+// method `method`, so a call site may bind it on named itself (its box overload included) instead of walking the embed.
+// It decides from types alone, since a call site may sit in another package than the declaration: a defined type over
+// a named struct SHARES that struct's underlying *types.Struct, so named is defined over another type exactly when the
+// struct literal holding its fields belongs to a different declaration. That declaration is the type name in the
+// fields' package scope, in the fields' file, closest before the first field.
+func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.Func) bool {
+	if named == nil || method == nil || named.TypeParams().Len() > 0 || named.TypeArgs().Len() > 0 {
+		return false
+	}
+
+	if !method.Exported() && method.Pkg() != named.Obj().Pkg() {
+		return false
+	}
+
+	structType, ok := named.Underlying().(*types.Struct)
+
+	if !ok || structType.NumFields() == 0 || named.Obj().Parent() != named.Obj().Pkg().Scope() {
+		return false
+	}
+
+	first := structType.Field(0)
+
+	if first.Pkg() == nil {
+		return false
+	}
+
+	fset := v.fset
+
+	if fset == nil {
+		return false
+	}
+
+	fieldFile := fset.File(first.Pos())
+
+	if fieldFile == nil {
+		return false
+	}
+
+	var declaring *types.Named
+
+	scope := first.Pkg().Scope()
+
+	for _, name := range scope.Names() {
+		typeName, ok := scope.Lookup(name).(*types.TypeName)
+
+		if !ok || typeName.IsAlias() || fset.File(typeName.Pos()) != fieldFile || typeName.Pos() > first.Pos() {
+			continue
+		}
+
+		candidate, ok := typeName.Type().(*types.Named)
+
+		if !ok || candidate.Underlying() != named.Underlying() {
+			continue
+		}
+
+		if declaring == nil || typeName.Pos() > declaring.Obj().Pos() {
+			declaring = candidate
+		}
+	}
+
+	if declaring == nil || declaring == named || declaring.TypeParams().Len() > 0 {
+		return false
+	}
+
+	selection := types.NewMethodSet(types.NewPointer(named)).Lookup(method.Pkg(), method.Name())
+
+	return selection != nil && len(selection.Index()) >= 2
+}
+
+// promotedEntryReceiver reports whether a receiver of type recvType reaches method through an entry of its own
+// (definedTypeHasPromotedEntry), so its box binds the method like a method the type declares.
+func (v *Visitor) promotedEntryReceiver(recvType types.Type, method *types.Func) bool {
+	named, ok := types.Unalias(recvType).(*types.Named)
+
+	return ok && v.definedTypeHasPromotedEntry(named, method)
+}
