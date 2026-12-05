@@ -9,10 +9,10 @@ internal static (T, T) split<T>(T b)
 {
     switch (((any)b).type()) {
     case @string bΔ1: {
-        return ((T)(bΔ1[..1]), (T)(bΔ1[1..]));
+        return (builtin.ByteSeqToType<T>(bΔ1[..1]), builtin.ByteSeqToType<T>(bΔ1[1..]));
     }
     case slice<byte> bΔ1: {
-        return ((T)(bΔ1[..1]), (T)(bΔ1[1..]));
+        return (builtin.ByteSeqToType<T>(bΔ1[..1]), builtin.ByteSeqToType<T>(bΔ1[1..]));
     }}
     throw panic("unreachable");
 }
@@ -28,23 +28,23 @@ partial struct Raw /*[]byte*/;
 
 internal static T fromString<T>(@string s)
     where T : /* Text */ IByteSeq<T, byte>, new()
-{ return (T)s; }
+{ return builtin.ByteSeqToType<T>(s); }
 
 internal static T fromBytes<T>(slice<byte> b)
     where T : /* Text */ IByteSeq<T, byte>, new()
-{ return (T)b; }
+{ return builtin.ByteSeqToType<T>(b); }
 
 internal static T constant<T>()
     where T : /* Text */ IByteSeq<T, byte>, new()
-{ return (T)"const"u8; }
+{ return builtin.ByteSeqToType<T>((@string)("const"u8)); }
 
 internal static T fromLabel<T>(Label l)
     where T : /* Text */ IByteSeq<T, byte>, new()
-{ return (T)l; }
+{ return builtin.ByteSeqToType<T>((@string)(l)); }
 
 internal static T fromRaw<T>(Raw r)
     where T : /* string | []byte */ IByteSeq<T, byte>, new()
-{ return (T)r; }
+{ return builtin.ByteSeqToType<T>((slice<byte>)(r)); }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 private static readonly @string xyzˢ = "xyz"u8;
