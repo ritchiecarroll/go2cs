@@ -1090,6 +1090,33 @@ The caller writes the `WSABUF` bytes into the staged memory itself, exactly as i
 <!-- history: the receive first panicked `index out of range [0] with length 0` inside rawToSockaddrInet4. A 2026-08-23 correction noted that this read panic was not this family but `(ж<array<T>>)(uintptr)` reinterpreting native bytes as a managed array reference (measured in GolibTests with no kernel involved; 61 corpus sites, 35 in runtime), and that the WRITE direction (sockaddrInet4ToRaw) had been UNEXERCISED rather than working: its only callers are the WriteMsg family. -->
 
 
+## A defined type over `unsafe.Pointer` converts from a Go pointer through the same retaining mint
+
+Go converts any pointer to a type whose underlying type is `unsafe.Pointer`, so `type stringptr unsafe.Pointer` takes `stringptr(p)` directly. The go2cs-gen wrapper for such a type takes only its underlying `@unsafe.Pointer`, so the pointer is first minted exactly as `unsafe.Pointer(p)` mints it (the retaining `FromPinnedBox`, from the box a parameter or receiver passes), and the wrapper holds that:
+```go
+type stringptr unsafe.Pointer
+
+func pack(s string) stringptr { return stringptr(unsafe.StringData(s)) }
+
+func fromParam(c *cell) stringptr { return stringptr(c) }
+
+func (c *cell) self() stringptr { return stringptr(c) }
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerConversion/main.cs.target:12-24 -->
+```csharp
+partial struct stringptr /*global::go.unsafe_package.Pointer*/;
+…
+internal static stringptr pack(@string s) { return new stringptr(@unsafe.Pointer.FromPinnedBox(@unsafe.StringData(s))); }
+…
+internal static stringptr fromParam(ж<cell> c) { return new stringptr(@unsafe.Pointer.FromPinnedBox(c)); }
+…
+internal static stringptr self(this ж<cell> Ꮡc) { return new stringptr(@unsafe.Pointer.FromPinnedBox(Ꮡc)); }
+```
+The mint must retain: the `stringptr` is often the only reference to what it points at, and a pointer minted from the bare address loses its referent to the collector. Under an enclosing `uintptr(…)` only the address is read, so `uintptr(stringptr(c))` builds no wrapper, as `uintptr(unsafe.Pointer(c))` builds no `Pointer`. An operand that is already an `unsafe.Pointer` or a `uintptr` keeps the conversion it had. The emission spells `@unsafe.Pointer`, which the file declaring such a type can, since it imports `unsafe`.
+<!-- golang.org/x/tools' internal/event/label stores a string's data pointer this way; the x/text census found it as CS1503 at `new stringptr(box)`. Red-first: the base converter's emission of the row fails 7 x CS1503; the cut's emission with the retaining mint swapped for `new @unsafe.Pointer(box)` loses 62-63 of 64 cells after a GC, 3 runs of 3. -->
+
+Guarded by: `NamedUnsafePointerConversion` (a string's data pointer, a parameter, a receiver, a local and a fresh allocation; 64 pointers that are the only reference to their cells, read back after allocation churn and `runtime.GC()`; `unsafe.Pointer`, alias and defined-from-`unsafe.Pointer` controls), output-compared vs `go run`.
+
 ## Pointer-derived funnel arguments and bridged `unsafe.Pointer` arguments keep their box alive across the call — the statement-scoped `GC.KeepAlive` drain
 
 Go's `//go:uintptrkeepalive` contract (cmd/compile's `escape.rewriteArgument`, `cmd/compile/internal/escape/call.go`): an argument that is a `uintptr(<operand of type unsafe.Pointer>)` conversion to a syscall funnel keeps the pointed-to object alive for the duration of the call — the inline `uintptr(unsafe.Pointer(&x))`, the two-step `_p0 = unsafe.Pointer(&p[0]) … uintptr(_p0)` that mksyscall emits for every `[]byte` argument, and a pointer-typed variable passed as `uintptr(unsafe.Pointer(p))` alike. The funnel set is package-qualified through go/types (`syscallFunnelCall`, `syscallKeepAliveAnalysis.go`): `syscall.Syscall/Syscall6/9/12/15/18/SyscallN/RawSyscall/RawSyscall6`, `internal/runtime/syscall.Syscall6`, darwin's lowercase libc trampolines `syscall`, `syscall6`, `syscall6X`, `syscallX`, `syscallPtr`, `rawSyscall`, `rawSyscall6` (runtime linknames declared by package `syscall`), and `crypto/x509/internal/macos`'s own `syscall` (corefoundation.go). In C# the argument is a NUMBER over a pinned box, and nothing references the box once the argument is evaluated, so a collection during the call retires the pin the kernel is reading through. Emitted form: each pointer-derived argument is captured into a `ᴋN` temp declared before the statement, the call takes `(uintptr)ᴋN`, and `System.GC.KeepAlive(ᴋN);` follows the statement (`convSyscallFunnelCall`, drained by `visitStmt`):
