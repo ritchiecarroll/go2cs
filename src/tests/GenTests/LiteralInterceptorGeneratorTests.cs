@@ -96,6 +96,28 @@ public class LiteralInterceptorGeneratorTests
                 public string Put(object v) => main_package.Seen(v);
             }
 
+            // Two receivers whose methods share a name and a shape, as logr.Logger.Info and slog.Logger.Info do: as
+            // instance methods, and as extension methods of two static classes on pointer boxes.
+            public struct Alpha
+            {
+                public string Info(object v) => main_package.Seen(v) + "@Alpha";
+            }
+
+            public struct Beta
+            {
+                public string Info(object v) => main_package.Seen(v) + "@Beta";
+            }
+
+            public static class alphaᴛNote
+            {
+                public static string Note(this ж<Alpha> a, object v) => main_package.Seen(v) + "@alpha-note";
+            }
+
+            public static class betaᴛNote
+            {
+                public static string Note(this ж<Beta> b, object v) => main_package.Seen(v) + "@beta-note";
+            }
+
             public static partial class main_package
             {
                 public static string Seen(object? v) => v?.GetType().FullName ?? "null";
@@ -292,6 +314,36 @@ public class LiteralInterceptorGeneratorTests
         Assert.AreEqual(3, generated.Split(["InterceptsLocation(1,"], StringSplitOptions.None).Length - 1, generated);
         Assert.AreEqual(2, generated.Split(["internal static readonly object ˢ"], StringSplitOptions.None).Length - 1, generated);
         Assert.AreEqual("go.stringgo.stringgo.string", Execute(run.Updated));
+    }
+
+    // Two methods that share a name, a parameter count and the literals in their slots are still two methods: each gets
+    // its own interceptor, typed for its own receiver. RED before the key named the method's identity: the group key
+    // was the method's bare name, so the second site's InterceptsLocation landed on the first receiver's body and the
+    // build failed CS9144 (logr's examples/slog/main.go, logr.Logger.Info beside slog.Logger.Info with the same literals).
+    [TestMethod]
+    [DataRow("""var a = new Alpha(); var b = new Beta(); return a.Info("x") + "," + b.Info("x");""", "go.string@Alpha,go.string@Beta", DisplayName = "instance methods of two receivers")]
+    [DataRow("""return new ж<Alpha>().Note("x") + "," + new ж<Beta>().Note("x");""", "go.string@alpha-note,go.string@beta-note", DisplayName = "extension methods of two static classes")]
+    public void SameNamedMethodsOfTwoReceiversGetTwoInterceptors(string body, string expected)
+    {
+        Run run = Generate(body);
+
+        Assert.AreEqual(0, run.GeneratorDiagnostics.Length, string.Join("; ", run.GeneratorDiagnostics));
+        string generated = run.Sources.Single().SourceText.ToString();
+
+        Assert.AreEqual(2, generated.Split(["public static string ˢI"], StringSplitOptions.None).Length - 1, generated);
+        Assert.AreEqual(1, generated.Split(["internal static readonly object ˢ"], StringSplitOptions.None).Length - 1, generated);
+        Assert.AreEqual(expected, Execute(run.Updated));
+    }
+
+    // Under type arguments no key is formed: a method of a generic type is refused by name at each instantiation, so
+    // two instantiations of one method with the same literals cannot share, or mistype, an interceptor.
+    [TestMethod]
+    public void TwoInstantiationsOfAGenericTypesMethodAreEachRefused()
+    {
+        Run run = Generate("""return new Box<int>().Put("x") + new Box<string>().Put("x");""");
+
+        Assert.AreEqual(2, run.GeneratorDiagnostics.Count(diagnostic => diagnostic.Id == "GO2CS0005" && diagnostic.GetMessage().Contains("generic type")), string.Join("; ", run.GeneratorDiagnostics));
+        Assert.IsFalse(run.Sources.Any(source => source.SourceText.ToString().Contains("public static string ˢI")), "no interceptor for a refused site");
     }
 
     [TestMethod]

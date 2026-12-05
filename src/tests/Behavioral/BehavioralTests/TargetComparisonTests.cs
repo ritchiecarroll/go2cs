@@ -1495,6 +1495,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckLiteralFrameNames() => CheckTarget("LiteralFrameNames");
 
     [TestMethod]
+    public void CheckLiteralInterceptorSameNamedMethods() => CheckTarget("LiteralInterceptorSameNamedMethods");
+
+    [TestMethod]
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
 
     [TestMethod]

@@ -529,13 +529,16 @@ public sealed class LiteralInterceptorGenerator : IIncrementalGenerator
             }
         }
 
-        // Group sites by (method, slot pattern): one interceptor body per group.
+        // Group sites by (method, slot pattern): one interceptor body per group. The method is keyed by its identity, its
+        // documentation-comment id (containing type, name and parameter types): FullyQualifiedFormat displays a method
+        // by its bare name, so two receivers' same-named methods (logr.Logger.Info and slog.Logger.Info) shared one
+        // body typed for the first receiver, and the second's call failed CS9144.
         Dictionary<string, (IMethodSymbol method, List<Slot> slots, List<InterceptableLocation> locations)> groups = new(StringComparer.Ordinal);
         List<string> order = [];
 
         foreach ((InterceptableLocation location, IMethodSymbol method, List<Slot> slots) in sites)
         {
-            string key = method.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "|" +
+            string key = (method.GetDocumentationCommentId() ?? method.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat)) + "|" +
                          method.Parameters.Length.ToString(CultureInfo.InvariantCulture) + "|" +
                          string.Join(",", slots.Select(slot => $"{slot.Ordinal}:{slot.Element}:{cacheFields[slot.Value]}"));
 
