@@ -2152,9 +2152,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 	// A conversion to a NAMED POINTER type, `PP(v)` with `type PP *P`, constructs the wrapper here
 	// rather than in the conversion arm (isTypeConversion compares the operand's pointee), and the
 	// wrapper takes the POINTER: a deref-aliased pointer parameter operand passes its box `Ꮡv`, not
-	// its value alias (CS1503). See pointerOperandContexts for the conversion arm's twin.
+	// its value alias (CS1503). See pointerOperandContexts for the conversion arm's twin. A DEFINED type over
+	// unsafe.Pointer (`SP(p)` with `type SP unsafe.Pointer`) takes the same route and mints from the same box.
 	if constructType == "new " && len(callExpr.Args) == 1 {
-		if tv, ok := v.info.Types[callExpr.Fun]; ok && tv.IsType() && isNamedPointerType(tv.Type) {
+		if tv, ok := v.info.Types[callExpr.Fun]; ok && tv.IsType() && (isNamedPointerType(tv.Type) || isNamedUnsafePointerType(tv.Type)) {
 			if v.derefdPointerParamOperand(callExpr.Args[0]) != nil {
 				callExprContext.argTypeIsPtr[0] = true
 			}
@@ -4437,6 +4438,24 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			result = v.unsafePointerBoxEmission(callExpr, callExpr.Args[0], expr, funcName)
 		} else if constructType == "new " && v.isUnsafePointerAlias(callExpr.Fun) && len(callExpr.Args) == 1 {
 			result = v.unsafePointerBoxEmission(callExpr, callExpr.Args[0], expr, v.unsafePointerConversionName(callExpr.Fun))
+		} else if constructType == "new " && isNamedUnsafePointerType(v.info.TypeOf(callExpr.Fun)) && len(callExpr.Args) == 1 && isGoPointerType(v.info.TypeOf(callExpr.Args[0])) {
+			// A DEFINED type over unsafe.Pointer (`type stringptr unsafe.Pointer`, golang.org/x/tools'
+			// internal/event/label) from a Go pointer: `stringptr(unsafe.StringData(s))`. Go converts any pointer
+			// to a type whose underlying type is unsafe.Pointer, but the [GoType] wrapper takes only its underlying
+			// @unsafe.Pointer, and a box has no conversion to it (CS1503 at `new stringptr(box)`). The pointer is
+			// minted through the retaining door `unsafe.Pointer(p)` takes, and the wrapper holds it:
+			// `new stringptr(@unsafe.Pointer.FromPinnedBox(box))`. Under a dead-wrapper `uintptr(…)` only the
+			// address is read, so neither wrapper is built. Go allows the conversion to ANOTHER package's such type
+			// from a file that does not import unsafe (`lib.SP(&c)`), so the file's use of `@unsafe` is recorded:
+			// visitFile supplies the `using` exactly as for a short-form type a file names without importing it.
+			pointer := v.unsafePointerBoxEmission(callExpr, callExpr.Args[0], expr, "@unsafe.Pointer")
+
+			if v.deadUnsafePointerBoxes[callExpr] {
+				result = pointer
+			} else {
+				v.referencedForeignPackages.Add("unsafe")
+				result = fmt.Sprintf("new %s(%s)", funcName, pointer)
+			}
 		} else {
 			// Go's stack backing store: a variable's first qualifying append passes the buffer its function declared
 			// at entry (stackAppendHints.go).
@@ -8217,6 +8236,27 @@ func (v *Visitor) isUnsafePointerAlias(expr ast.Expr) bool {
 	basic, isBasic := types.Unalias(t).(*types.Basic)
 
 	return isBasic && basic.Kind() == types.UnsafePointer
+}
+
+// isNamedUnsafePointerType reports whether t is a DEFINED type over unsafe.Pointer (`type P unsafe.Pointer`), which keeps
+// its own name and renders as a [GoType] wrapper, unlike an alias of unsafe.Pointer (isUnsafePointerAlias).
+func isNamedUnsafePointerType(t types.Type) bool {
+	named, isNamed := types.Unalias(t).(*types.Named)
+
+	if !isNamed {
+		return false
+	}
+
+	basic, isBasic := named.Underlying().(*types.Basic)
+
+	return isBasic && basic.Kind() == types.UnsafePointer
+}
+
+// isGoPointerType reports whether t is a Go pointer type (`*T`), the operand a box renders.
+func isGoPointerType(t types.Type) bool {
+	_, isPointer := types.Unalias(t).(*types.Pointer)
+
+	return isPointer
 }
 
 // unsafePointerConversionName answers the name a conversion to unsafe.Pointer spells when fun denotes the target type:

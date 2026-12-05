@@ -2026,6 +2026,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedTypeOverStruct() => CheckTarget("NamedTypeOverStruct");
 
     [TestMethod]
+    public void CheckNamedUnsafePointerConversion() => CheckTarget("NamedUnsafePointerConversion");
+
+    [TestMethod]
     public void CheckNamedValueTypeClash() => CheckTarget("NamedValueTypeClash");
 
     [TestMethod]
