@@ -1,0 +1,141 @@
+package probeaddr
+
+import (
+	"reflect"
+	"testing"
+	"unsafe"
+)
+
+type S struct {
+	A int8
+	B int16
+	C string
+}
+
+// Element pointers minted from a reflect.New token re-opened with NewAt: the reflect2 fork's chain.
+func TestArrayElemViaNewAtToken(t *testing.T) {
+	typ := reflect.TypeOf([4]bool{})
+	p := reflect.New(typ)
+	tok := p.UnsafePointer()
+	for i := 0; i < 4; i++ {
+		ep := reflect.NewAt(typ, tok).Elem().Index(i).Addr().UnsafePointer()
+		*(*bool)(ep) = true
+	}
+	for i := 0; i < 4; i++ {
+		if !p.Elem().Index(i).Bool() {
+			t.Errorf("elem %d not written", i)
+		}
+	}
+}
+
+func TestArrayElemDirect(t *testing.T) {
+	a := new([4]bool)
+	v := reflect.ValueOf(a).Elem()
+	for i := 0; i < 4; i++ {
+		*(*bool)(v.Index(i).Addr().UnsafePointer()) = true
+	}
+	for i := 0; i < 4; i++ {
+		if !a[i] {
+			t.Errorf("elem %d not written", i)
+		}
+	}
+}
+
+func TestFieldViaNewAtToken(t *testing.T) {
+	typ := reflect.TypeOf(S{})
+	p := reflect.New(typ)
+	p.Elem().Set(reflect.ValueOf(S{A: 1, B: 2, C: "c"}))
+	tok := p.UnsafePointer()
+	f := func(i int) unsafe.Pointer {
+		return reflect.NewAt(typ, tok).Elem().Field(i).Addr().UnsafePointer()
+	}
+	if got := *(*int8)(f(0)); got != 1 {
+		t.Errorf("read A = %d", got)
+	}
+	if got := *(*int16)(f(1)); got != 2 {
+		t.Errorf("read B = %d", got)
+	}
+	if got := *(*string)(f(2)); got != "c" {
+		t.Errorf("read C = %q", got)
+	}
+	*(*int16)(f(1)) = 20
+	if got := p.Elem().Field(1).Int(); got != 20 {
+		t.Errorf("write B: field reads %d", got)
+	}
+}
+
+func TestFieldDirect(t *testing.T) {
+	s := &S{A: 1, B: 2, C: "c"}
+	v := reflect.ValueOf(s).Elem()
+	if got := *(*int16)(v.Field(1).Addr().UnsafePointer()); got != 2 {
+		t.Errorf("read B = %d", got)
+	}
+	*(*int16)(v.Field(1).Addr().UnsafePointer()) = 20
+	if s.B != 20 {
+		t.Errorf("write B: s.B = %d", s.B)
+	}
+}
+
+// A field pointer re-opened by NewAt (the fork's valueAt) rather than by a typed deref.
+func TestFieldTokenNewAt(t *testing.T) {
+	s := &S{A: 1, B: 2, C: "c"}
+	ep := reflect.ValueOf(s).Elem().Field(1).Addr().UnsafePointer()
+	if got := reflect.NewAt(reflect.TypeOf(int16(0)), ep).Elem().Int(); got != 2 {
+		t.Errorf("NewAt read B = %d", got)
+	}
+}
+
+// json-iterator's OptionalEncoder: read a pointer variable's word through *(*unsafe.Pointer)(p).
+func TestPtrWordDirect(t *testing.T) {
+	b := true
+	pp := &b
+	w := *(*unsafe.Pointer)(unsafe.Pointer(&pp))
+	if w == nil || !*(*bool)(w) {
+		t.Errorf("direct word read failed")
+	}
+}
+
+func TestPtrWordViaReflectElem(t *testing.T) {
+	b := true
+	a := [4]*bool{&b, &b, nil, &b}
+	ep := reflect.ValueOf(&a).Elem().Index(1).Addr().UnsafePointer()
+	w := *(*unsafe.Pointer)(ep)
+	if w == nil || !*(*bool)(w) {
+		t.Errorf("elem word read failed")
+	}
+}
+
+func TestPtrWordViaReflectNew(t *testing.T) {
+	b := true
+	p := reflect.New(reflect.TypeOf(&b))
+	p.Elem().Set(reflect.ValueOf(&b))
+	w := *(*unsafe.Pointer)(p.UnsafePointer())
+	if w == nil || !*(*bool)(w) {
+		t.Errorf("new-var word read failed")
+	}
+}
+
+// json-iterator's sortKeysMapEncoder: a map variable's word, nil test only.
+func TestMapWordDirect(t *testing.T) {
+	m := map[string]int{"a": 1}
+	if *(*unsafe.Pointer)(unsafe.Pointer(&m)) == nil {
+		t.Errorf("map word read nil")
+	}
+}
+
+func TestMapWordViaReflectNew(t *testing.T) {
+	p := reflect.New(reflect.TypeOf(map[string]int{}))
+	p.Elem().Set(reflect.ValueOf(map[string]int{"a": 1}))
+	if *(*unsafe.Pointer)(p.UnsafePointer()) == nil {
+		t.Errorf("map word read nil")
+	}
+}
+
+// [][]T: Addr().UnsafePointer() of a slice element that is itself a slice.
+func TestSliceOfSliceElemAddr(t *testing.T) {
+	s := [][]bool{{true}, {false, true}}
+	ep := reflect.ValueOf(s).Index(1).Addr().UnsafePointer()
+	if got := len(*(*[]bool)(ep)); got != 2 {
+		t.Errorf("len = %d", got)
+	}
+}

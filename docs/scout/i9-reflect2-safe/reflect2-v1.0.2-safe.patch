@@ -1,0 +1,747 @@
+diff -ruN reflect2-orig/go_above_118.go reflect2-fork/go_above_118.go
+--- reflect2-orig/go_above_118.go
++++ reflect2-fork/go_above_118.go
+@@ -2,22 +2,5 @@
+ 
+ package reflect2
+ 
+-import (
+-	"unsafe"
+-)
+-
+-// m escapes into the return value, but the caller of mapiterinit
+-// doesn't let the return value escape.
+-//go:noescape
+-//go:linkname mapiterinit reflect.mapiterinit
+-func mapiterinit(rtype unsafe.Pointer, m unsafe.Pointer, it *hiter)
+-
+-func (type2 *UnsafeMapType) UnsafeIterate(obj unsafe.Pointer) MapIterator {
+-	var it hiter
+-	mapiterinit(type2.rtype, *(*unsafe.Pointer)(obj), &it)
+-	return &UnsafeMapIterator{
+-		hiter:      &it,
+-		pKeyRType:  type2.pKeyRType,
+-		pElemRType: type2.pElemRType,
+-	}
+-}
+\ No newline at end of file
++// go2cs fork: the original linknames reflect.mapiterinit here and defines UnsafeMapType.UnsafeIterate over it.
++// UnsafeIterate is in unsafe_map.go, over reflect.MapIter, on every Go release.
+diff -ruN reflect2-orig/go_above_19.go reflect2-fork/go_above_19.go
+--- reflect2-orig/go_above_19.go
++++ reflect2-fork/go_above_19.go
+@@ -9,9 +9,4 @@
+ //go:linkname resolveTypeOff reflect.resolveTypeOff
+ func resolveTypeOff(rtype unsafe.Pointer, off int32) unsafe.Pointer
+ 
+-//go:linkname makemap reflect.makemap
+-func makemap(rtype unsafe.Pointer, cap int) (m unsafe.Pointer)
+-
+-func makeMapWithSize(rtype unsafe.Pointer, cap int) unsafe.Pointer {
+-	return makemap(rtype, cap)
+-}
++// go2cs fork: makemap and makeMapWithSize are gone; UnsafeMakeMap uses reflect.MakeMapWithSize.
+diff -ruN reflect2-orig/go_below_118.go reflect2-fork/go_below_118.go
+--- reflect2-orig/go_below_118.go
++++ reflect2-fork/go_below_118.go
+@@ -1,21 +0,0 @@
+-//+build !go1.18
+-
+-package reflect2
+-
+-import (
+-	"unsafe"
+-)
+-
+-// m escapes into the return value, but the caller of mapiterinit
+-// doesn't let the return value escape.
+-//go:noescape
+-//go:linkname mapiterinit reflect.mapiterinit
+-func mapiterinit(rtype unsafe.Pointer, m unsafe.Pointer) (val *hiter)
+-
+-func (type2 *UnsafeMapType) UnsafeIterate(obj unsafe.Pointer) MapIterator {
+-	return &UnsafeMapIterator{
+-		hiter:      mapiterinit(type2.rtype, *(*unsafe.Pointer)(obj)),
+-		pKeyRType:  type2.pKeyRType,
+-		pElemRType: type2.pElemRType,
+-	}
+-}
+\ No newline at end of file
+diff -ruN reflect2-orig/reflect2.go reflect2-fork/reflect2.go
+--- reflect2-orig/reflect2.go
++++ reflect2-fork/reflect2.go
+@@ -142,7 +142,7 @@
+ }
+ 
+ func (cfg *frozenConfig) TypeOf(obj interface{}) Type {
+-	cacheKey := uintptr(unpackEFace(obj).rtype)
++	cacheKey := uintptr(rtypeOf(reflect.TypeOf(obj)))
+ 	typeObj, found := cfg.cache.Load(cacheKey)
+ 	if found {
+ 		return typeObj.(Type)
+@@ -154,7 +154,7 @@
+ 	if type1 == nil {
+ 		return nil
+ 	}
+-	cacheKey := uintptr(unpackEFace(type1).data)
++	cacheKey := uintptr(rtypeOf(type1))
+ 	typeObj, found := cfg.cache.Load(cacheKey)
+ 	if found {
+ 		return typeObj.(Type)
+@@ -228,18 +228,15 @@
+ }
+ 
+ func PtrOf(obj interface{}) unsafe.Pointer {
+-	return unpackEFace(obj).data
++	return dataOf(obj)
+ }
+ 
+ func RTypeOf(obj interface{}) uintptr {
+-	return uintptr(unpackEFace(obj).rtype)
++	return uintptr(rtypeOf(reflect.TypeOf(obj)))
+ }
+ 
+ func IsNil(obj interface{}) bool {
+-	if obj == nil {
+-		return true
+-	}
+-	return unpackEFace(obj).data == nil
++	return dataIsNil(obj)
+ }
+ 
+ func IsNullable(kind reflect.Kind) bool {
+diff -ruN reflect2-orig/unsafe_array.go reflect2-fork/unsafe_array.go
+--- reflect2-orig/unsafe_array.go
++++ reflect2-fork/unsafe_array.go
+@@ -16,10 +16,9 @@
+ func newUnsafeArrayType(cfg *frozenConfig, type1 reflect.Type) *UnsafeArrayType {
+ 	return &UnsafeArrayType{
+ 		unsafeType: *newUnsafeType(cfg, type1),
+-		elemRType:  unpackEFace(type1.Elem()).data,
+-		pElemRType: unpackEFace(reflect.PtrTo(type1.Elem())).data,
+-		elemSize:   type1.Elem().Size(),
+-		likePtr:    likePtrType(type1),
++		elemRType:  rtypeOf(type1.Elem()),
++		pElemRType: rtypeOf(reflect.PtrTo(type1.Elem())),
++		likePtr:    false, // go2cs fork: every non-pointer data word points to a copy (unsafe_eface.go)
+ 	}
+ }
+ 
+@@ -49,8 +48,7 @@
+ }
+ 
+ func (type2 *UnsafeArrayType) UnsafeSetIndex(obj unsafe.Pointer, index int, elem unsafe.Pointer) {
+-	elemPtr := arrayAt(obj, index, type2.elemSize, "i < s.Len")
+-	typedmemmove(type2.elemRType, elemPtr, elem)
++	valueAt(type2.Type, obj).Index(index).Set(valueAt(type2.Type.Elem(), elem))
+ }
+ 
+ func (type2 *UnsafeArrayType) GetIndex(obj interface{}, index int) interface{} {
+@@ -61,5 +59,5 @@
+ }
+ 
+ func (type2 *UnsafeArrayType) UnsafeGetIndex(obj unsafe.Pointer, index int) unsafe.Pointer {
+-	return arrayAt(obj, index, type2.elemSize, "i < s.Len")
++	return addrOf(valueAt(type2.Type, obj).Index(index))
+ }
+diff -ruN reflect2-orig/unsafe_eface.go reflect2-fork/unsafe_eface.go
+--- reflect2-orig/unsafe_eface.go
++++ reflect2-fork/unsafe_eface.go
+@@ -2,24 +2,128 @@
+ 
+ import (
+ 	"reflect"
++	"sync"
+ 	"unsafe"
+ )
+ 
++// go2cs fork: an interface value's two words are not readable through unsafe.Pointer when the program is
++// converted to C#, so this file models them through package reflect instead.
++//
++// The type word is a pointer to a tag allocated once per reflect.Type and kept in a registry, so two values of
++// one dynamic type answer the same word, as Go's *rtype does, and the word maps back to its reflect.Type.
++//
++// The data word is the pointer itself for a pointer type, as in Go. For every other type it is a pointer to a
++// fresh variable holding a copy of the value. That is the only shape the rest of this fork produces and reads,
++// and LikePtr is true only for pointer types to match it.
++
+ type eface struct {
+ 	rtype unsafe.Pointer
+ 	data  unsafe.Pointer
+ }
+ 
++type rtypeTag struct {
++	t reflect.Type
++}
++
++var rtypes sync.Map // reflect.Type -> *rtypeTag
++
++func rtypeOf(t reflect.Type) unsafe.Pointer {
++	if t == nil {
++		return nil
++	}
++	if tag, ok := rtypes.Load(t); ok {
++		return unsafe.Pointer(tag.(*rtypeTag))
++	}
++	tag, _ := rtypes.LoadOrStore(t, &rtypeTag{t: t})
++	return unsafe.Pointer(tag.(*rtypeTag))
++}
++
++func typeOfRType(rtype unsafe.Pointer) reflect.Type {
++	if rtype == nil {
++		return nil
++	}
++	return (*rtypeTag)(rtype).t
++}
++
++func dataOf(obj interface{}) unsafe.Pointer {
++	if obj == nil {
++		return nil
++	}
++	v := reflect.ValueOf(obj)
++	if v.Kind() == reflect.Ptr {
++		if v.IsNil() {
++			return nil
++		}
++		return addrOf(v.Elem())
++	}
++	return newVar(v.Type(), v)
++}
++
++// dataIsNil answers Go's `data == nil` for an interface value: nil, or a nil value of a pointer-shaped kind.
++func dataIsNil(obj interface{}) bool {
++	if obj == nil {
++		return true
++	}
++	v := reflect.ValueOf(obj)
++	switch v.Kind() {
++	case reflect.Ptr, reflect.Map, reflect.Chan, reflect.Func, reflect.UnsafePointer:
++		return v.IsNil()
++	}
++	return false
++}
++
+ func unpackEFace(obj interface{}) *eface {
+-	return (*eface)(unsafe.Pointer(&obj))
++	if obj == nil {
++		return &eface{}
++	}
++	return &eface{rtype: rtypeOf(reflect.TypeOf(obj)), data: dataOf(obj)}
+ }
+ 
+ func packEFace(rtype unsafe.Pointer, data unsafe.Pointer) interface{} {
+-	var i interface{}
+-	e := (*eface)(unsafe.Pointer(&i))
+-	e.rtype = rtype
+-	e.data = data
+-	return i
++	t := typeOfRType(rtype)
++	if t == nil {
++		return nil
++	}
++	if t.Kind() == reflect.Ptr {
++		if data == nil {
++			return reflect.Zero(t).Interface()
++		}
++		return valueAt(t.Elem(), data).Addr().Interface()
++	}
++	return valueAt(t, data).Interface()
++}
++
++// views remembers, for every pointer this package hands out, the addressable reflect.Value it points to, keyed
++// by the pointer and the variable's type (a struct and its first field share an address). valueAt reopens that
++// Value, so a pointer to an element or a field reaches the same storage it was taken from. A pointer the
++// package did not mint (one json-iterator derives itself) falls back to reflect.NewAt.
++type viewKey struct {
++	p uintptr
++	t reflect.Type
++}
++
++var views sync.Map // viewKey -> reflect.Value
++
++// addrOf answers a pointer to the addressable variable v and remembers v for valueAt.
++func addrOf(v reflect.Value) unsafe.Pointer {
++	p := v.Addr().UnsafePointer()
++	views.Store(viewKey{uintptr(p), v.Type()}, v)
++	return p
++}
++
++// valueAt is the variable of type t that ptr points to.
++func valueAt(t reflect.Type, ptr unsafe.Pointer) reflect.Value {
++	if v, ok := views.Load(viewKey{uintptr(ptr), t}); ok {
++		return v.(reflect.Value)
++	}
++	return reflect.NewAt(t, ptr).Elem()
++}
++
++// newVar allocates a variable of type t holding v and answers a pointer to it.
++func newVar(t reflect.Type, v reflect.Value) unsafe.Pointer {
++	p := reflect.New(t)
++	p.Elem().Set(v)
++	return addrOf(p.Elem())
+ }
+ 
+ type UnsafeEFaceType struct {
+@@ -45,7 +149,7 @@
+ 	if ptr == nil {
+ 		return true
+ 	}
+-	return unpackEFace(*(*interface{})(ptr)).data == nil
++	return dataIsNil(*(*interface{})(ptr))
+ }
+ 
+ func (type2 *UnsafeEFaceType) Indirect(obj interface{}) interface{} {
+@@ -57,3 +161,7 @@
+ func (type2 *UnsafeEFaceType) UnsafeIndirect(ptr unsafe.Pointer) interface{} {
+ 	return *(*interface{})(ptr)
+ }
++
++func reflectZero(t reflect.Type) reflect.Value {
++	return reflect.Zero(t)
++}
+diff -ruN reflect2-orig/unsafe_field.go reflect2-fork/unsafe_field.go
+--- reflect2-orig/unsafe_field.go
++++ reflect2-fork/unsafe_field.go
+@@ -15,8 +15,8 @@
+ func newUnsafeStructField(structType *UnsafeStructType, structField reflect.StructField) *UnsafeStructField {
+ 	return &UnsafeStructField{
+ 		StructField: structField,
+-		rtype:       unpackEFace(structField.Type).data,
+-		ptrRType:    unpackEFace(reflect.PtrTo(structField.Type)).data,
++		rtype:       rtypeOf(structField.Type),
++		ptrRType:    rtypeOf(reflect.PtrTo(structField.Type)),
+ 		structType:  structType,
+ 	}
+ }
+@@ -58,7 +58,7 @@
+ }
+ 
+ func (field *UnsafeStructField) UnsafeSet(obj unsafe.Pointer, value unsafe.Pointer) {
+-	fieldPtr := add(obj, field.StructField.Offset, "same as non-reflect &v.field")
++	fieldPtr := field.UnsafeGet(obj)
+ 	typedmemmove(field.rtype, fieldPtr, value)
+ }
+ 
+@@ -70,5 +70,5 @@
+ }
+ 
+ func (field *UnsafeStructField) UnsafeGet(obj unsafe.Pointer) unsafe.Pointer {
+-	return add(obj, field.StructField.Offset, "same as non-reflect &v.field")
++	return addrOf(valueAt(field.structType.Type, obj).FieldByIndex(field.StructField.Index))
+ }
+diff -ruN reflect2-orig/unsafe_iface.go reflect2-fork/unsafe_iface.go
+--- reflect2-orig/unsafe_iface.go
++++ reflect2-fork/unsafe_iface.go
+@@ -40,7 +40,7 @@
+ }
+ 
+ func (type2 *UnsafeIFaceType) UnsafeIndirect(ptr unsafe.Pointer) interface{} {
+-	return IFaceToEFace(ptr)
++	return valueAt(type2.Type, ptr).Interface()
+ }
+ 
+ func (type2 *UnsafeIFaceType) IsNil(obj interface{}) bool {
+@@ -56,9 +56,5 @@
+ 	if ptr == nil {
+ 		return true
+ 	}
+-	iface := (*iface)(ptr)
+-	if iface.itab == nil {
+-		return true
+-	}
+-	return false
++	return valueAt(type2.Type, ptr).IsNil()
+ }
+diff -ruN reflect2-orig/unsafe_link.go reflect2-fork/unsafe_link.go
+--- reflect2-orig/unsafe_link.go
++++ reflect2-fork/unsafe_link.go
+@@ -2,55 +2,19 @@
+ 
+ import "unsafe"
+ 
+-//go:linkname unsafe_New reflect.unsafe_New
+-func unsafe_New(rtype unsafe.Pointer) unsafe.Pointer
+-
+-//go:linkname typedmemmove reflect.typedmemmove
+-func typedmemmove(rtype unsafe.Pointer, dst, src unsafe.Pointer)
+-
+-//go:linkname unsafe_NewArray reflect.unsafe_NewArray
+-func unsafe_NewArray(rtype unsafe.Pointer, length int) unsafe.Pointer
+-
+-// typedslicecopy copies a slice of elemType values from src to dst,
+-// returning the number of elements copied.
+-//go:linkname typedslicecopy reflect.typedslicecopy
+-//go:noescape
+-func typedslicecopy(elemType unsafe.Pointer, dst, src sliceHeader) int
+-
+-//go:linkname mapassign reflect.mapassign
+-//go:noescape
+-func mapassign(rtype unsafe.Pointer, m unsafe.Pointer, key unsafe.Pointer, val unsafe.Pointer)
+-
+-//go:linkname mapaccess reflect.mapaccess
+-//go:noescape
+-func mapaccess(rtype unsafe.Pointer, m unsafe.Pointer, key unsafe.Pointer) (val unsafe.Pointer)
+-
+-//go:noescape
+-//go:linkname mapiternext reflect.mapiternext
+-func mapiternext(it *hiter)
+-
+-//go:linkname ifaceE2I reflect.ifaceE2I
+-func ifaceE2I(rtype unsafe.Pointer, src interface{}, dst unsafe.Pointer)
++// go2cs fork: the original linknames reflect.unsafe_New, typedmemmove, unsafe_NewArray, typedslicecopy,
++// mapassign, mapaccess, mapiternext and ifaceE2I. A converted program has no such runtime entry points, so the two
++// the fork still calls are written over package reflect, and the callers of the rest now use package reflect
++// directly (unsafe_slice.go, unsafe_map.go).
++
++func unsafe_New(rtype unsafe.Pointer) unsafe.Pointer {
++	t := typeOfRType(rtype)
++	return newVar(t, reflectZero(t))
++}
+ 
+-// A hash iteration structure.
+-// If you modify hiter, also change cmd/internal/gc/reflect.go to indicate
+-// the layout of this structure.
+-type hiter struct {
+-	key         unsafe.Pointer
+-	value       unsafe.Pointer
+-	t           unsafe.Pointer
+-	h           unsafe.Pointer
+-	buckets     unsafe.Pointer
+-	bptr        unsafe.Pointer
+-	overflow    *[]unsafe.Pointer
+-	oldoverflow *[]unsafe.Pointer
+-	startBucket uintptr
+-	offset      uint8
+-	wrapped     bool
+-	B           uint8
+-	i           uint8
+-	bucket      uintptr
+-	checkBucket uintptr
++func typedmemmove(rtype unsafe.Pointer, dst, src unsafe.Pointer) {
++	t := typeOfRType(rtype)
++	valueAt(t, dst).Set(valueAt(t, src))
+ }
+ 
+ // add returns p+x.
+diff -ruN reflect2-orig/unsafe_map.go reflect2-fork/unsafe_map.go
+--- reflect2-orig/unsafe_map.go
++++ reflect2-fork/unsafe_map.go
+@@ -14,8 +14,8 @@
+ func newUnsafeMapType(cfg *frozenConfig, type1 reflect.Type) MapType {
+ 	return &UnsafeMapType{
+ 		unsafeType: *newUnsafeType(cfg, type1),
+-		pKeyRType:  unpackEFace(reflect.PtrTo(type1.Key())).data,
+-		pElemRType: unpackEFace(reflect.PtrTo(type1.Elem())).data,
++		pKeyRType:  rtypeOf(reflect.PtrTo(type1.Key())),
++		pElemRType: rtypeOf(reflect.PtrTo(type1.Elem())),
+ 	}
+ }
+ 
+@@ -32,11 +32,11 @@
+ 	if ptr == nil {
+ 		return true
+ 	}
+-	return *(*unsafe.Pointer)(ptr) == nil
++	return valueAt(type2.Type, ptr).IsNil()
+ }
+ 
+ func (type2 *UnsafeMapType) LikePtr() bool {
+-	return true
++	return false // go2cs fork: a map's data word points to a copy of the map (unsafe_eface.go)
+ }
+ 
+ func (type2 *UnsafeMapType) Indirect(obj interface{}) interface{} {
+@@ -46,7 +46,7 @@
+ }
+ 
+ func (type2 *UnsafeMapType) UnsafeIndirect(ptr unsafe.Pointer) interface{} {
+-	return packEFace(type2.rtype, *(*unsafe.Pointer)(ptr))
++	return valueAt(type2.Type, ptr).Interface()
+ }
+ 
+ func (type2 *UnsafeMapType) Key() Type {
+@@ -58,8 +58,7 @@
+ }
+ 
+ func (type2 *UnsafeMapType) UnsafeMakeMap(cap int) unsafe.Pointer {
+-	m := makeMapWithSize(type2.rtype, cap)
+-	return unsafe.Pointer(&m)
++	return newVar(type2.Type, reflect.MakeMapWithSize(type2.Type, cap))
+ }
+ 
+ func (type2 *UnsafeMapType) SetIndex(obj interface{}, key interface{}, elem interface{}) {
+@@ -73,7 +72,7 @@
+ }
+ 
+ func (type2 *UnsafeMapType) UnsafeSetIndex(obj unsafe.Pointer, key unsafe.Pointer, elem unsafe.Pointer) {
+-	mapassign(type2.rtype, *(*unsafe.Pointer)(obj), key, elem)
++	valueAt(type2.Type, obj).SetMapIndex(valueAt(type2.Type.Key(), key), valueAt(type2.Type.Elem(), elem))
+ }
+ 
+ func (type2 *UnsafeMapType) TryGetIndex(obj interface{}, key interface{}) (interface{}, bool) {
+@@ -98,7 +97,11 @@
+ }
+ 
+ func (type2 *UnsafeMapType) UnsafeGetIndex(obj unsafe.Pointer, key unsafe.Pointer) unsafe.Pointer {
+-	return mapaccess(type2.rtype, *(*unsafe.Pointer)(obj), key)
++	elem := valueAt(type2.Type, obj).MapIndex(valueAt(type2.Type.Key(), key))
++	if !elem.IsValid() {
++		return nil
++	}
++	return newVar(type2.Type.Elem(), elem)
+ }
+ 
+ func (type2 *UnsafeMapType) Iterate(obj interface{}) MapIterator {
+@@ -108,13 +111,28 @@
+ }
+ 
+ type UnsafeMapIterator struct {
+-	*hiter
++	it         *reflect.MapIter
++	more       bool
++	keyType    reflect.Type
++	elemType   reflect.Type
+ 	pKeyRType  unsafe.Pointer
+ 	pElemRType unsafe.Pointer
+ }
+ 
++func (type2 *UnsafeMapType) UnsafeIterate(obj unsafe.Pointer) MapIterator {
++	it := valueAt(type2.Type, obj).MapRange()
++	return &UnsafeMapIterator{
++		it:         it,
++		more:       it.Next(),
++		keyType:    type2.Type.Key(),
++		elemType:   type2.Type.Elem(),
++		pKeyRType:  type2.pKeyRType,
++		pElemRType: type2.pElemRType,
++	}
++}
++
+ func (iter *UnsafeMapIterator) HasNext() bool {
+-	return iter.key != nil
++	return iter.more
+ }
+ 
+ func (iter *UnsafeMapIterator) Next() (interface{}, interface{}) {
+@@ -123,8 +141,8 @@
+ }
+ 
+ func (iter *UnsafeMapIterator) UnsafeNext() (unsafe.Pointer, unsafe.Pointer) {
+-	key := iter.key
+-	elem := iter.value
+-	mapiternext(iter.hiter)
++	key := newVar(iter.keyType, iter.it.Key())
++	elem := newVar(iter.elemType, iter.it.Value())
++	iter.more = iter.it.Next()
+ 	return key, elem
+ }
+diff -ruN reflect2-orig/unsafe_ptr.go reflect2-fork/unsafe_ptr.go
+--- reflect2-orig/unsafe_ptr.go
++++ reflect2-fork/unsafe_ptr.go
+@@ -28,11 +28,11 @@
+ 	if ptr == nil {
+ 		return true
+ 	}
+-	return *(*unsafe.Pointer)(ptr) == nil
++	return valueAt(type2.Type, ptr).IsNil()
+ }
+ 
+ func (type2 *UnsafePtrType) LikePtr() bool {
+-	return true
++	return type2.Type.Kind() == reflect.Ptr // go2cs fork: chan and func data words point to a copy
+ }
+ 
+ func (type2 *UnsafePtrType) Indirect(obj interface{}) interface{} {
+@@ -42,5 +42,10 @@
+ }
+ 
+ func (type2 *UnsafePtrType) UnsafeIndirect(ptr unsafe.Pointer) interface{} {
++	if v, ok := views.Load(viewKey{uintptr(ptr), type2.Type}); ok {
++		return v.(reflect.Value).Interface()
++	}
++	// go2cs fork: a pointer variable this package did not mint (json-iterator's referenceDecoder passes the address
++	// of its own unsafe.Pointer parameter) is read as the original reads it: one pointer word.
+ 	return packEFace(type2.rtype, *(*unsafe.Pointer)(ptr))
+ }
+diff -ruN reflect2-orig/unsafe_slice.go reflect2-fork/unsafe_slice.go
+--- reflect2-orig/unsafe_slice.go
++++ reflect2-fork/unsafe_slice.go
+@@ -23,9 +23,8 @@
+ 	elemType := type1.Elem()
+ 	return &UnsafeSliceType{
+ 		unsafeType: *newUnsafeType(cfg, type1),
+-		pElemRType: unpackEFace(reflect.PtrTo(elemType)).data,
+-		elemRType:  unpackEFace(elemType).data,
+-		elemSize:   elemType.Size(),
++		pElemRType: rtypeOf(reflect.PtrTo(elemType)),
++		elemRType:  rtypeOf(elemType),
+ 	}
+ }
+ 
+@@ -38,7 +37,11 @@
+ }
+ 
+ func (type2 *UnsafeSliceType) UnsafeSet(ptr unsafe.Pointer, val unsafe.Pointer) {
+-	*(*sliceHeader)(ptr) = *(*sliceHeader)(val)
++	if type2 == nil {
++		*(*[]byte)(ptr) = *(*[]byte)(val) // go2cs fork: base64Codec's nil receiver, see UnsafeIsNil
++		return
++	}
++	valueAt(type2.Type, ptr).Set(valueAt(type2.Type, val))
+ }
+ 
+ func (type2 *UnsafeSliceType) IsNil(obj interface{}) bool {
+@@ -54,7 +57,12 @@
+ 	if ptr == nil {
+ 		return true
+ 	}
+-	return (*sliceHeader)(ptr).Data == nil
++	if type2 == nil {
++		// go2cs fork: json-iterator's base64Codec calls this on a nil *UnsafeSliceType, which the original allows
++		// because it never reads its receiver. Its slices are []byte (element kind uint8).
++		return *(*[]byte)(ptr) == nil
++	}
++	return valueAt(type2.Type, ptr).IsNil()
+ }
+ 
+ func (type2 *UnsafeSliceType) SetNil(obj interface{}) {
+@@ -64,10 +72,11 @@
+ }
+ 
+ func (type2 *UnsafeSliceType) UnsafeSetNil(ptr unsafe.Pointer) {
+-	header := (*sliceHeader)(ptr)
+-	header.Len = 0
+-	header.Cap = 0
+-	header.Data = nil
++	if type2 == nil {
++		*(*[]byte)(ptr) = nil // go2cs fork: base64Codec's nil receiver, see UnsafeIsNil
++		return
++	}
++	valueAt(type2.Type, ptr).Set(reflect.Zero(type2.Type))
+ }
+ 
+ func (type2 *UnsafeSliceType) MakeSlice(length int, cap int) interface{} {
+@@ -75,8 +84,7 @@
+ }
+ 
+ func (type2 *UnsafeSliceType) UnsafeMakeSlice(length int, cap int) unsafe.Pointer {
+-	header := &sliceHeader{unsafe_NewArray(type2.elemRType, cap), length, cap}
+-	return unsafe.Pointer(header)
++	return newVar(type2.Type, reflect.MakeSlice(type2.Type, length, cap))
+ }
+ 
+ func (type2 *UnsafeSliceType) LengthOf(obj interface{}) int {
+@@ -86,8 +94,7 @@
+ }
+ 
+ func (type2 *UnsafeSliceType) UnsafeLengthOf(obj unsafe.Pointer) int {
+-	header := (*sliceHeader)(obj)
+-	return header.Len
++	return valueAt(type2.Type, obj).Len()
+ }
+ 
+ func (type2 *UnsafeSliceType) SetIndex(obj interface{}, index int, elem interface{}) {
+@@ -99,9 +106,8 @@
+ }
+ 
+ func (type2 *UnsafeSliceType) UnsafeSetIndex(obj unsafe.Pointer, index int, elem unsafe.Pointer) {
+-	header := (*sliceHeader)(obj)
+-	elemPtr := arrayAt(header.Data, index, type2.elemSize, "i < s.Len")
+-	typedmemmove(type2.elemRType, elemPtr, elem)
++	elemType := type2.Type.Elem()
++	valueAt(type2.Type, obj).Index(index).Set(valueAt(elemType, elem))
+ }
+ 
+ func (type2 *UnsafeSliceType) GetIndex(obj interface{}, index int) interface{} {
+@@ -112,8 +118,7 @@
+ }
+ 
+ func (type2 *UnsafeSliceType) UnsafeGetIndex(obj unsafe.Pointer, index int) unsafe.Pointer {
+-	header := (*sliceHeader)(obj)
+-	return arrayAt(header.Data, index, type2.elemSize, "i < s.Len")
++	return addrOf(valueAt(type2.Type, obj).Index(index))
+ }
+ 
+ func (type2 *UnsafeSliceType) Append(obj interface{}, elem interface{}) {
+@@ -125,8 +130,7 @@
+ }
+ 
+ func (type2 *UnsafeSliceType) UnsafeAppend(obj unsafe.Pointer, elem unsafe.Pointer) {
+-	header := (*sliceHeader)(obj)
+-	oldLen := header.Len
++	oldLen := valueAt(type2.Type, obj).Len()
+ 	type2.UnsafeGrow(obj, oldLen+1)
+ 	type2.UnsafeSetIndex(obj, oldLen, elem)
+ }
+@@ -138,7 +142,7 @@
+ }
+ 
+ func (type2 *UnsafeSliceType) UnsafeCap(ptr unsafe.Pointer) int {
+-	return (*sliceHeader)(ptr).Cap
++	return valueAt(type2.Type, ptr).Cap()
+ }
+ 
+ func (type2 *UnsafeSliceType) Grow(obj interface{}, newLength int) {
+@@ -148,17 +152,15 @@
+ }
+ 
+ func (type2 *UnsafeSliceType) UnsafeGrow(obj unsafe.Pointer, newLength int) {
+-	header := (*sliceHeader)(obj)
+-	if newLength <= header.Cap {
+-		header.Len = newLength
++	s := valueAt(type2.Type, obj)
++	if newLength <= s.Cap() {
++		s.SetLen(newLength)
+ 		return
+ 	}
+-	newCap := calcNewCap(header.Cap, newLength)
+-	newHeader := (*sliceHeader)(type2.UnsafeMakeSlice(header.Len, newCap))
+-	typedslicecopy(type2.elemRType, *newHeader, *header)
+-	header.Data = newHeader.Data
+-	header.Cap = newHeader.Cap
+-	header.Len = newLength
++	newCap := calcNewCap(s.Cap(), newLength)
++	grown := reflect.MakeSlice(type2.Type, newLength, newCap)
++	reflect.Copy(grown, s)
++	s.Set(grown)
+ }
+ 
+ func calcNewCap(cap int, expectedCap int) int {
+diff -ruN reflect2-orig/unsafe_struct.go reflect2-fork/unsafe_struct.go
+--- reflect2-orig/unsafe_struct.go
++++ reflect2-fork/unsafe_struct.go
+@@ -13,7 +13,7 @@
+ func newUnsafeStructType(cfg *frozenConfig, type1 reflect.Type) *UnsafeStructType {
+ 	return &UnsafeStructType{
+ 		unsafeType: *newUnsafeType(cfg, type1),
+-		likePtr:    likePtrType(type1),
++		likePtr:    false, // go2cs fork: every non-pointer data word points to a copy (unsafe_eface.go)
+ 	}
+ }
+ 
+diff -ruN reflect2-orig/unsafe_type.go reflect2-fork/unsafe_type.go
+--- reflect2-orig/unsafe_type.go
++++ reflect2-fork/unsafe_type.go
+@@ -17,8 +17,8 @@
+ 			Type: type1,
+ 			cfg:  cfg,
+ 		},
+-		rtype:    unpackEFace(type1).data,
+-		ptrRType: unpackEFace(reflect.PtrTo(type1)).data,
++		rtype:    rtypeOf(type1),
++		ptrRType: rtypeOf(reflect.PtrTo(type1)),
+ 	}
+ }
+ 
+@@ -76,10 +76,6 @@
+ 
+ func assertType(where string, expectRType unsafe.Pointer, actualRType unsafe.Pointer) {
+ 	if expectRType != actualRType {
+-		expectType := reflect.TypeOf(0)
+-		(*iface)(unsafe.Pointer(&expectType)).data = expectRType
+-		actualType := reflect.TypeOf(0)
+-		(*iface)(unsafe.Pointer(&actualType)).data = actualRType
+-		panic(where + ": expect " + expectType.String() + ", actual " + actualType.String())
++		panic(where + ": expect " + typeOfRType(expectRType).String() + ", actual " + typeOfRType(actualRType).String())
+ 	}
+ }
