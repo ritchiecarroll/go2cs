@@ -628,9 +628,11 @@ internal class InheritedTypeTemplate : TemplateBase
 
                 {{StringClaimed("Length", $"public nint Length => {Value}.Length;", $"nint IByteSeq.Length => {Value}.Length;")}}
 
-                // The read-only spread of Go's `~[]byte | ~string` union (IByteSeq; see StringInterfaces). Length, the
-                // nint indexer, the Range indexer and the slice pair above implement the rest implicitly.
-                global::System.ReadOnlySpan<byte> IByteSeq<byte>.{{EllipsisOperator}} => {{Value}}.{{EllipsisOperator}};
+                // The read-only spread: Go's `append(buf, p...)` emits `append(buf, p.ꓸꓸꓸ)`, as @string's own does, so it is
+                // public like a named slice's (an explicit-only member bound nothing there, CS1061 - golang.org/x/text's
+                // catmsg.Raw). It, Length, the nint indexer, the Range indexer and the slice pair above implement the
+                // read-only half of Go's `~[]byte | ~string` union (IByteSeq; see StringInterfaces) implicitly.
+                public global::System.ReadOnlySpan<byte> {{EllipsisOperator}} => {{Value}}.{{EllipsisOperator}};
 
                 // A string member of the union: `string(b)` returns the wrapper's @string unchanged (free, as Go's is), and
                 // `[]byte(b)` copies its bytes (ByteSeqExtensions).
