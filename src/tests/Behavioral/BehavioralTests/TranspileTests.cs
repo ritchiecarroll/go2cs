@@ -664,6 +664,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDeltaNameProjection() => CheckTarget("DeltaNameProjection");
 
     [TestMethod]
+    public void CheckDerefInterfaceAssign() => CheckTarget("DerefInterfaceAssign");
+
+    [TestMethod]
     public void CheckDerefPointerToField() => CheckTarget("DerefPointerToField");
 
     [TestMethod]
