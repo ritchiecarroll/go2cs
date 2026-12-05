@@ -1342,6 +1342,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckInterfaceConversionOperands() => CheckTarget("InterfaceConversionOperands");
 
     [TestMethod]
+    public void CheckInterfaceEmbedUnexported() => CheckTarget("InterfaceEmbedUnexported");
+
+    [TestMethod]
     public void CheckInterfaceEqualityTyped() => CheckTarget("InterfaceEqualityTyped");
 
     [TestMethod]
