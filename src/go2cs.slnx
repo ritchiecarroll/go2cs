@@ -1671,6 +1671,7 @@
     <Project Path="tests/Behavioral/XpkgPromotedInnerLib/XpkgPromotedInnerLib.csproj" />
     <Project Path="tests/Behavioral/XpkgPromotedMethodSet/XpkgPromotedMethodSet.csproj" />
     <Project Path="tests/Behavioral/XpkgPromotedMidLib/XpkgPromotedMidLib.csproj" />
+    <Project Path="tests/Behavioral/ZeroSizeEmbedPtrMethods/ZeroSizeEmbedPtrMethods.csproj" />
     <Project Path="tests/Behavioral/ZeroSizeFieldLayout/ZeroSizeFieldLayout.csproj" />
     <Project Path="tests/Behavioral/ZeroValueArrayField/ZeroValueArrayField.csproj" />
     <Project Path="tests/Behavioral/ZeroValueArrayNamedResult/ZeroValueArrayNamedResult.csproj" />
