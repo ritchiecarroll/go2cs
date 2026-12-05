@@ -1046,6 +1046,12 @@ func main() {
 	// package, so this one check, after whichever driver ran (single package, -tests, -stdlib, -recurse,
 	// -platforms), covers them all. The files stay written; the run names every site and fails. The -tests path
 	// keeps its own earlier return of the same error (conversionDriver.go), which fails before its build step.
+	// An anonymous interface whose lift could not be chosen between two (GO2CS2020) is written as raw Go text too;
+	// checked first, so the summary names the lifts rather than only the raw text they leave behind.
+	if err := ambiguousImportedLiftError(); err != nil {
+		log.Fatalf("%v\n", err)
+	}
+
 	if err := unresolvedDynamicTypeError(); err != nil {
 		log.Fatalf("%v\n", err)
 	}

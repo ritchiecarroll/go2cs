@@ -37,6 +37,7 @@ using static go.main_package;
 // this way is what keeps startup free of reflection.
 
 // <InterfaceImplementations>
+[assembly: GoImplement<go.AnonInterfaceTransitiveLift.reg_package.Types, go.AnonInterfaceTransitiveLift.rf_package.unmarshalInputᴛ1_Resolver>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>

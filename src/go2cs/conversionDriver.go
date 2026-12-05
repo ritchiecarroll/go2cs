@@ -1021,6 +1021,11 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		//
 		// Riding the existing error return is deliberate: main.go already turns it into a nonzero
 		// exit, so no new call site can forget to check the gate.
+		// An ambiguous imported lift (GO2CS2020) first: its sites are among the unresolved ones, and this names why.
+		if err := ambiguousImportedLiftError(); err != nil {
+			return err
+		}
+
 		if err := unresolvedDynamicTypeError(); err != nil {
 			return err
 		}

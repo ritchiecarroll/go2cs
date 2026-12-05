@@ -12,11 +12,11 @@ partial class main_package {
 private static readonly @string abcdˢ = "abcd"u8;
 
 internal static void main() {
-    var @in = new ifaceꓸInput(Resolver: new reg_Typesжinterface{FindByName(name AnonInterfaceTransitiveLift/rf.FullName) (int, error)}(reg.Global), Depth: 1);
+    var @in = new ifaceꓸInput(Resolver: new reg_TypesжunmarshalInputᴛ1_Resolver(reg.Global), Depth: 1);
     var (v, err) = @in.Resolver.FindByName((@string)"ab");
     fmt.Println(v + @in.Depth, err == nil);
 
-    var other = new ifaceꓸInput(Resolver: new reg_Typesжinterface{FindByName(name AnonInterfaceTransitiveLift/rf.FullName) (int, error)}(Ꮡ(new reg.Types())), Depth: 2);
+    var other = new ifaceꓸInput(Resolver: new reg_TypesжunmarshalInputᴛ1_Resolver(Ꮡ(new reg.Types())), Depth: 2);
     var (w, _) = other.Resolver.FindByName(abcdˢ);
     fmt.Println(w + other.Depth);
 

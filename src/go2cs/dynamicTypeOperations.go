@@ -316,11 +316,163 @@ func (v *Visitor) importedDynamicInterfaceName(iface *types.Interface) string {
 	packageLock.Unlock()
 
 	if name == "" {
-		return ""
+		return v.transitiveInterfaceLift(pkg, iface)
 	}
 
 	// The qualified form a foreign named interface takes (getFullyQualifiedTypeName, then convertToCSTypeName).
 	return convertToCSTypeName(getSanitizedImport(packageClassPath(pkg.Path(), pkg.Name())+PackageSuffix) + "." + name)
+}
+
+// transitiveInterfaceLift returns the qualified C# name of the public lift that a transitive import of declarer
+// published for an anonymous interface with iface's signature, or "". declarer wrote the interface but published no
+// lift of its own for it, because the interface sits inside an anonymous struct declarer took from a package it
+// imports: google.golang.org/protobuf's protoiface declares `type UnmarshalInput = struct{ …; Resolver interface{…} }`,
+// identical to protoreflect's unmarshalInput, so protoiface names protoreflect's lift (importedStructLift) and the
+// Resolver field's C# type is protoreflect's unmarshalInputᴛ1_Resolver. A consumer importing protoiface alone
+// (internal/fuzz/wirefuzz's `piface.UnmarshalInput{Resolver: protoregistry.GlobalTypes}`) asked only protoiface,
+// found nothing, and adapted to the raw Go text of the interface. The search is breadth-first over declarer's
+// imports, each level in import-path order, and loads each import's lift records on demand (loadImportLiftRecords).
+// As in importedInterfaceLift, a signature that does not identify the interface is never matched.
+//
+// The whole closure is searched, and exactly one public lift is adapted to. Two packages that do not import each other
+// can each declare and publish an identical anonymous struct, and then the closure holds two lifts of one signature,
+// two distinct C# types. Taking either would compile and type the value as a type declarer's code may not use, so the
+// conversion is refused by name, naming both (GO2CS2020, recordAmbiguousImportedLift).
+func (v *Visitor) transitiveInterfaceLift(declarer *types.Package, iface *types.Interface) string {
+	if !interfaceSignatureIdentifiesIt(iface) {
+		return ""
+	}
+
+	signature := iface.String()
+	seen := map[*types.Package]bool{declarer: true, v.pkg: true}
+	level := []*types.Package{declarer}
+	var candidates []string
+
+	for len(level) > 0 {
+		var next []*types.Package
+
+		for _, p := range level {
+			for _, imported := range p.Imports() {
+				if seen[imported] {
+					continue
+				}
+
+				seen[imported] = true
+				next = append(next, imported)
+			}
+		}
+
+		slices.SortFunc(next, func(a, b *types.Package) int { return strings.Compare(a.Path(), b.Path()) })
+
+		for _, p := range next {
+			meta, ok := importPackageDirs[p.Path()]
+
+			if !ok || !v.loadImportLiftRecords(p, meta) {
+				continue
+			}
+
+			key := filepath.Clean(meta.Dir)
+
+			packageLock.Lock()
+			name := importedDynamicTypeNames[key][signature]
+			public := name != "" && importedPublicLiftNames[key][name]
+			packageLock.Unlock()
+
+			if public {
+				candidates = append(candidates, convertToCSTypeName(getSanitizedImport(packageClassPath(p.Path(), p.Name())+PackageSuffix)+"."+name))
+			}
+		}
+
+		level = next
+	}
+
+	switch len(candidates) {
+	case 0:
+		return ""
+	case 1:
+		return candidates[0]
+	}
+
+	v.recordAmbiguousImportedLift(declarer, iface, candidates)
+
+	return ""
+}
+
+// ambiguousImportedLift is one anonymous interface transitiveInterfaceLift found more than one public lift of
+// (GO2CS2020): the converting package, the package that spells the interface, its signature and every lift found.
+type ambiguousImportedLift struct {
+	pkgPath    string
+	declarer   string
+	signature  string
+	position   string
+	candidates []string
+}
+
+// ambiguousImportedLifts accumulates those records for the life of the process, as unresolvedDynamicTypes does, and
+// ambiguousImportedLiftError drains them.
+var ambiguousImportedLifts []ambiguousImportedLift
+
+// recordAmbiguousImportedLift reports one ambiguity as GO2CS2020, once per converting package and signature (each use
+// of the interface asks again), and keeps it for ambiguousImportedLiftError. The position is where declarer spells the
+// interface's first method, since the lookup knows the type and not the use.
+func (v *Visitor) recordAmbiguousImportedLift(declarer *types.Package, iface *types.Interface, candidates []string) {
+	record := ambiguousImportedLift{pkgPath: v.pkg.Path(), declarer: declarer.Path(), signature: iface.String(), candidates: candidates}
+
+	if v.fset != nil {
+		record.position = v.fset.Position(iface.ExplicitMethod(0).Pos()).String()
+	}
+
+	packageLock.Lock()
+
+	for _, existing := range ambiguousImportedLifts {
+		if existing.pkgPath == record.pkgPath && existing.signature == record.signature {
+			packageLock.Unlock()
+			return
+		}
+	}
+
+	ambiguousImportedLifts = append(ambiguousImportedLifts, record)
+	packageLock.Unlock()
+
+	reportDiagnostic(record.position, diagnosticImportedLiftAmbiguous, record.text())
+}
+
+// text is the diagnostic's message for one ambiguity.
+func (record ambiguousImportedLift) text() string {
+	return fmt.Sprintf("package %s uses the anonymous interface %s that %s spells, and %d packages it imports each publish a lift of it: %s. "+
+		"The C# type of a value of that interface cannot be chosen, so the conversion is refused rather than guessing one",
+		record.pkgPath, record.signature, record.declarer, len(record.candidates), strings.Join(record.candidates, ", "))
+}
+
+// ambiguousImportedLiftError fails the run after any ambiguity was recorded, and clears the record. Like
+// unresolvedDynamicTypeError, the -tests path returns it before its build step and main checks it at exit.
+func ambiguousImportedLiftError() error {
+	packageLock.Lock()
+	taken := ambiguousImportedLifts
+	ambiguousImportedLifts = nil
+	packageLock.Unlock()
+
+	if len(taken) == 0 {
+		return nil
+	}
+
+	sort.Slice(taken, func(i, j int) bool {
+		if taken[i].pkgPath != taken[j].pkgPath {
+			return taken[i].pkgPath < taken[j].pkgPath
+		}
+
+		return taken[i].signature < taken[j].signature
+	})
+
+	var summary strings.Builder
+
+	summary.WriteString(fmt.Sprintf("%d anonymous interface(s) have more than one lift among the packages that use them; see the %s diagnostics:", len(taken), diagnosticImportedLiftAmbiguous))
+
+	for _, record := range taken {
+		summary.WriteString(fmt.Sprintf("\n  %s: %s (%s)", record.pkgPath, record.signature, strings.Join(record.candidates, ", ")))
+	}
+
+	return fmt.Errorf("%s", summary.String())
 }
 
 // forwardImportedStructLift answers a reference to an anonymous struct that would otherwise defer to a marker:
