@@ -1051,7 +1051,7 @@ func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access
 		modifiers += " unsafe"
 	}
 
-	call := fmt.Sprintf("%s.%s%s(%s)", v.fileClassName, suffixBodyName(name), forwarderTypeArguments(typeParams), forwarderArguments(params))
+	call := fmt.Sprintf("%s.%s%s(%s)", v.fileClassName, suffixBodyName(name), forwarderTypeArguments(typeParams), forwarderArgumentsOf(name, params, signature))
 
 	if strings.HasPrefix(result, "ref ") {
 		call = "ref " + call
@@ -1378,6 +1378,33 @@ func flattenConstraints(constraints string) string {
 // The list is split at its top-level commas; a parameter's attributes, `this`, `scoped`, `params` and type are
 // not arguments.
 func forwarderArguments(params string) string {
+	return strings.Join(forwarderArgumentList(params), ", ")
+}
+
+// forwarderArgumentsOf is forwarderArguments for the forwarder of a method whose signature is known. The arguments
+// are read from the parameter list's text, so their count is held to the count of parameters the signature declares,
+// its receiver included: a list the reading splits into another count would call the body with an argument dropped
+// or invented (CS7036), and it stops the conversion here, by name.
+func forwarderArgumentsOf(name string, params string, signature *types.Signature) string {
+	args := forwarderArgumentList(params)
+
+	if signature != nil {
+		declared := signature.Params().Len()
+
+		if signature.Recv() != nil {
+			declared++
+		}
+
+		if len(args) != declared {
+			panic(fmt.Sprintf("@forwarderArgumentsOf - the forwarder of %s: %d arguments read from %q, where the method declares %d parameters", name, len(args), params, declared))
+		}
+	}
+
+	return strings.Join(args, ", ")
+}
+
+// forwarderArgumentList answers the arguments of forwarderArguments, one per parameter.
+func forwarderArgumentList(params string) []string {
 	var args []string
 
 	for _, param := range splitTopLevelParameters(params) {
@@ -1411,16 +1438,24 @@ func forwarderArguments(params string) string {
 		args = append(args, modifier+name)
 	}
 
-	return strings.Join(args, ", ")
+	return args
 }
 
-// splitTopLevelParameters splits a C# parameter list at the commas outside any bracket.
+// splitTopLevelParameters splits a C# parameter list at the commas outside any bracket. A comment is not read: the
+// converter spells a channel's direction in one (`channel/*<-*/<T>`, `/*<-*/channel<T>`), and its `<` is not a
+// bracket.
 func splitTopLevelParameters(params string) []string {
 	var parts []string
 	depth, start := 0, 0
 
-	for i, r := range params {
-		switch r {
+	for i := 0; i < len(params); i++ {
+		switch params[i] {
+		case '/':
+			if strings.HasPrefix(params[i:], "/*") {
+				if end := strings.Index(params[i+2:], "*/"); end >= 0 {
+					i += 2 + end + 1
+				}
+			}
 		case '<', '(', '[', '{':
 			depth++
 		case '>', ')', ']', '}':
