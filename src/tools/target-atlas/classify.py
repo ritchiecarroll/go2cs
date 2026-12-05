@@ -9,7 +9,12 @@ by itself. A row's class is the first that applies:
   needs-newer-go    the module requires a Go newer than the release go2cs tracks
   refused           go2cs refused one or more packages by name (any error GO2CS code); needs -cgo is GO2CS2001
   unfinished        the per-module cap expired before go2cs or the build finished, with no refusal seen
-  converter-defect  nothing was refused, and C# the converter emitted does not compile: a converter bug to fix
+  build-failed      packages failed to build with no C# error at all (an MSBuild node crash such as MSB4166, a
+                    restore failure): not a converter result, so the row is re-measured, never counted
+  converter-defect  nothing was refused, and C# the converter emitted does not compile in a package a dependent
+                    can import: a converter bug to fix
+  compiles; main or internal packages fail  every importable package compiles; C# in a main package or under an
+                    internal/ path does not, so no dependent is blocked (fsnotify's cmd/fsnotify)
   compiles; needs -cgo                   compiles, but only through a cgo-off stub (go-sqlite3's static_mock.go
                                          returns "requires cgo"): convert with -cgo for the real package
   compiles; bodies missing (own)         compiles, and the module's OWN code has functions with no Go body
@@ -32,6 +37,7 @@ LOCAL_REPLACE = re.compile(r'\(replaced by \.\.?/')
 NEWER_GO = re.compile(r'requires go >= ([\d.]+)')
 CS_LOCATED = re.compile(r'[^ ]+\.cs\(\d+,\d+\): error (CS\d+)')
 CS_UNLOCATED = re.compile(r'^\s*CSC : error (CS\d+)')
+MSB_ERROR = re.compile(r'error (MSB\d{4}|NETSDK\d{4}|NU\d{4})')
 
 
 def cache_dir_of(module):
@@ -78,6 +84,12 @@ def classify(module, status, cs_codes, logs, needs_cgo=False):
         cls = 'refused'
     elif status == 'timed-out':
         cls = 'unfinished'
+    elif status == 'build-failed' or (status == 'errors' and not cs and cs_codes in ('', '-')):
+        cls = 'build-failed'
+        msb = collections.Counter(MSB_ERROR.findall(build))
+        detail.append(('MSBuild ' + ','.join(f'{c}:{n}' for c, n in msb.most_common())) if msb else 'no error code')
+    elif status == 'errors-unimported':
+        cls = 'compiles; main or internal packages fail'
     elif status in ('errors', 'convert-failed', 'no-packages', 'download-failed'):
         cls = 'converter-defect' if status in ('errors', 'convert-failed') else status
     elif needs_cgo:

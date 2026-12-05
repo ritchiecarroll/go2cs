@@ -4,7 +4,9 @@
 #
 # One TSV row per module, appended as soon as that module finishes, so a stopped run keeps every finished row:
 #   rank module version status convert_rc pkgs_compiled pkgs_total cs_errors cs_codes seconds
-# status: compiled (every own package compiled), errors (some did not), convert-failed, no-packages,
+# status: compiled (every own package compiled), errors (an importable package did not), errors-unimported (only
+#         main or internal packages did not, which blocks no dependent), build-failed (packages failed with no
+#         C# error: an MSBuild crash, not a converter result), convert-failed, no-packages,
 #         timed-out (the per-module cap), download-failed, not-measurable (see below).
 # "compiled" means the module's packages COMPILE; nothing is run. A page that publishes these rows says so, and a
 # row the predicted arm grades D (a body-less function in the module's own code, which converts to a stub that
@@ -71,20 +73,44 @@ print(" ".join(r["Old"]["Path"] for r in json.load(sys.stdin).get("Replace") or 
     if [ $crc -ne 0 ]; then printf 'convert-failed\t%s\t0\t0\t0\t-' "$crc"; else printf 'no-packages\t%s\t0\t0\t0\t-' "$crc"; fi
     return
   fi
-  # one MSBuild invocation over every own project, so evaluation and the shared closure are paid once
+  # one MSBuild invocation over the own projects no other own project references, so evaluation and the shared
+  # closure are paid once and every other own project builds once, as a reference. Listing a project that is also
+  # referenced builds it twice in parallel (the listed call and the ProjectReference call differ in global
+  # properties), and the two race on its output (CopyRefAssembly "file in use").
+  mapfile -t tops < <(python3 -I -c '
+import os, re, sys
+projs = [os.path.realpath(p) for p in sys.argv[1:]]
+refd = set()
+for p in projs:
+    for r in re.findall(r"<ProjectReference\s+Include=\"([^\"]+)\"", open(p, encoding="utf-8", errors="replace").read()):
+        if "$(" not in r:
+            refd.add(os.path.realpath(os.path.join(os.path.dirname(p), r.replace("\\", "/"))))
+for p in projs:
+    if p not in refd: print(p)' "${projs[@]}")
+  [ "${#tops[@]}" -eq 0 ] && tops=("${projs[@]}")
   { echo '<Project><ItemGroup>'
-    for p in "${projs[@]}"; do printf '<P Include="%s" />\n' "$p"; done
+    for p in "${tops[@]}"; do printf '<P Include="%s" />\n' "$p"; done
     echo '</ItemGroup>'
     echo '<Target Name="Build"><MSBuild Projects="@(P)" Targets="Build" BuildInParallel="true" ContinueOnError="true" /></Target></Project>'
   } > "$m/all.proj"
   for p in "${projs[@]}"; do dotnet restore "$p" -nologo -v:q -p:GoTargetOS=linux >> "$m/restore.log" 2>&1; done
   dotnet build "$m/all.proj" --no-restore -c Debug -m -nologo -clp:ErrorsOnly \
     -p:GoTargetOS=linux -p:UseSharedCompilation=false -p:OutDir="$bin/" > "$m/build.log" 2>&1
-  local ok=0
+  local ok=0 blocking=0
+  : > "$m/projects.tsv"
   for p in "${projs[@]}"; do
-    local an; an=$(sed -n 's:.*<AssemblyName>\(.*\)</AssemblyName>.*:\1:p' "$p" | head -1)
+    local an c=0 kind=importable rel
+    an=$(sed -n 's:.*<AssemblyName>\(.*\)</AssemblyName>.*:\1:p' "$p" | head -1)
     # compiled = its assembly exists and no error line names its project
-    if [ -n "$an" ] && [ -f "$bin/$an.dll" ] && ! grep -F "[$p" "$m/build.log" | grep -q ' error '; then ok=$((ok+1)); fi
+    if [ -n "$an" ] && [ -f "$bin/$an.dll" ] && ! grep -F "[$p" "$m/build.log" | grep -q ' error '; then ok=$((ok+1)); c=1; fi
+    # what a dependent can import: not a main package, and no internal/ element in its import path below the
+    # module. A main or internal package that fails blocks no dependent; an importable package it breaks is
+    # itself counted as failed, since the build skips it.
+    rel=${p#"$srcdir"/}; rel=$(dirname "$rel")
+    if grep -q '<OutputType>Exe</OutputType>' "$p"; then kind=main
+    elif case "/$rel/" in */internal/*) true;; *) false;; esac; then kind=internal; fi
+    [ "$kind" = importable ] && [ "$c" -eq 0 ] && blocking=$((blocking+1))
+    printf '%s\t%s\t%s\n' "$kind" "$c" "$rel" >> "$m/projects.tsv"
   done
   local errs codes
   # an error at a source line is keyed by (file, line, code); one with no location -- a source generator that
@@ -96,7 +122,15 @@ print(" ".join(r["Old"]["Path"] for r in json.load(sys.stdin).get("Replace") or 
           } | sort -u)
   errs=$(printf '%s' "$keys" | grep -c 'error CS')
   codes=$(printf '%s\n' "$keys" | grep -oE 'CS[0-9]+$' | sort | uniq -c | sort -rn | awk '{printf "%s%s:%s", (NR>1?",":""), $2, $1}')
-  local status=compiled; [ "$ok" -lt "$total" ] && status=errors
+  # errors: an importable package failed. errors-unimported: only main or internal packages failed, so no
+  # dependent is blocked. build-failed: packages failed with no C# error at all (an MSBuild node crash such as
+  # MSB4166, a restore failure), which says nothing about the converter and is re-measured, not counted.
+  local status=compiled
+  if [ "$ok" -lt "$total" ]; then
+    if [ "$errs" -eq 0 ]; then status=build-failed
+    elif [ "$blocking" -gt 0 ]; then status=errors
+    else status=errors-unimported; fi
+  fi
   printf '%s\t%s\t%s\t%s\t%s\t%s' "$status" "$crc" "$ok" "$total" "$errs" "${codes:--}"
 }
 
@@ -115,7 +149,7 @@ while IFS=$'\t' read -r rank mod ver _; do
   t1=$(date +%s)
   if [ $rc -eq 124 ] || [ $rc -eq 137 ]; then row=$(printf 'timed-out\t-\t0\t0\t0\t-'); fi
   printf '%s\t%s\t%s\t%s\t%s\n' "$rank" "$mod" "$ver" "$row" "$((t1-t0))" >> "$out"
-  mkdir -p "$work/logs/$rank"; cp "$work/m/"*.log "$work/m/download.err" "$work/logs/$rank/" 2>/dev/null
+  mkdir -p "$work/logs/$rank"; cp "$work/m/"*.log "$work/m/projects.tsv" "$work/m/download.err" "$work/logs/$rank/" 2>/dev/null
   rm -rf "${work:?}/m"
   echo "$(date -u +%H:%M:%SZ) rank $rank $mod: $(tail -1 "$out" | cut -f4-10)" >&2
 done < "$list"

@@ -39,6 +39,20 @@ class ClassifyTest(unittest.TestCase):
         d = logs(build='x.csproj : CSC : error CS8785: Generator failed [p.csproj]\n')
         self.assertEqual(classify.classify('m', 'errors', 'CS0103:1', d)[0], 'converter-defect')
 
+    def test_a_failed_build_with_no_cs_error_is_not_a_converter_defect(self):
+        d = logs(build='MSBUILD : error MSB4166: Child node "3" exited prematurely. [all.proj]\n')
+        cls, detail = classify.classify('github.com/mattn/go-isatty', 'errors', '-', d)
+        self.assertEqual(cls, 'build-failed')
+        self.assertIn('MSB4166:1', detail)
+        self.assertEqual(classify.classify('m', 'build-failed', '-', logs())[0], 'build-failed')
+
+    def test_errors_only_in_main_or_internal_packages_block_no_dependent(self):
+        d = logs(build="cmd/x/dedup.cs(66,13): error CS0841: Cannot use local variable 'ok' before it is declared [x.csproj]\n")
+        self.assertEqual(classify.classify('github.com/fsnotify/fsnotify', 'errors-unimported', 'CS0841:1', d)[0],
+                         'compiles; main or internal packages fail')
+        # the same log under an importable failure stays a converter defect
+        self.assertEqual(classify.classify('github.com/fsnotify/fsnotify', 'errors', 'CS0841:1', d)[0], 'converter-defect')
+
     def test_a_cgo_off_stub_that_compiles_needs_cgo(self):
         self.assertEqual(classify.classify('github.com/mattn/go-sqlite3', 'compiled', '-', logs(), True)[0], 'compiles; needs -cgo')
         self.assertEqual(classify.classify('github.com/google/uuid', 'compiled', '-', logs())[0], 'compiles')
