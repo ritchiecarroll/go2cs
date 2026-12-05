@@ -9,7 +9,10 @@
 package main
 
 import (
+	"fmt"
 	"go/build"
+	"go/token"
+	"go/types"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -1499,6 +1502,84 @@ func TestForwarderConstraintsDeclareTheirImportAliases(t *testing.T) {
 	requireEmitted(t, "package_info.cs", emitted["package_info.cs"], []string{
 		"\nusing fmt = go.fmt_package;\n",
 		"Show<T>(this box<T> b) where T : fmt.Stringer => main_package.Show⁔<T>(b);\n",
+	}, nil)
+}
+
+// A forwarder passes its body one argument per parameter, read from the parameter list the converter wrote. A
+// channel's direction is spelled in a comment there (`channel/*<-*/<T>`, `/*<-*/channel<T>`), and the comment's `<`
+// is not a bracket: read as one, it swallowed the next parameter, and the forwarder called the body one argument
+// short (CS7036, go-redis's pool and moby/spdystream).
+func TestForwarderArgumentsReadPastAChannelDirectionComment(t *testing.T) {
+	for _, test := range []struct{ params, want string }{
+		// go-redis's waitForDrainer: a receive-only channel before another parameter.
+		{"this ref ConnPool p, context.Context ctx, /*<-*/channel<EmptyStruct> done, time.Time poolDeadline", "ref p, ctx, done, poolDeadline"},
+		// moby/spdystream's NotifyClose: a send-only channel before another parameter.
+		{"this ref Connection s, channel/*<-*/<ж<Stream>> c, time.Duration timeout", "ref s, c, timeout"},
+		// A send-only channel nested in a generic type, before another parameter.
+		{"this Pool p, map<@string, channel/*<-*/<nint>> m, nint n", "p, m, n"},
+		// The last parameter, the shape that was never short.
+		{"this Pool p, nint n, channel/*<-*/<nint> c", "p, n, c"},
+		// A dimension comment of an array parameter.
+		{"this Pool p, /*[4]*/array<nint> a, nint n", "p, a, n"},
+	} {
+		if got := forwarderArguments(test.params); got != test.want {
+			t.Errorf("forwarderArguments(%q) = %q, want %q", test.params, got, test.want)
+		}
+	}
+}
+
+// The count of the arguments read from the text is held to the count of parameters the method declares, so a list
+// the reading mis-splits stops the conversion by name rather than calling the body with an argument dropped.
+func TestForwarderArgumentsRefuseACountTheSignatureDoesNotDeclare(t *testing.T) {
+	recv := types.NewVar(token.NoPos, nil, "p", types.Typ[types.Int])
+	params := types.NewTuple(types.NewVar(token.NoPos, nil, "a", types.Typ[types.Int]), types.NewVar(token.NoPos, nil, "b", types.Typ[types.Int]))
+	signature := types.NewSignatureType(recv, nil, nil, params, nil, false)
+
+	if got := forwarderArgumentsOf("Two", "this nint p, nint a, nint b", signature); got != "p, a, b" {
+		t.Fatalf("forwarderArgumentsOf = %q, want %q", got, "p, a, b")
+	}
+
+	defer func() {
+		refusal := fmt.Sprint(recover())
+
+		if !strings.Contains(refusal, "Two") || !strings.Contains(refusal, "2 arguments") || !strings.Contains(refusal, "declares 3") {
+			t.Fatalf("a short parameter list is not refused by name: %q", refusal)
+		}
+	}()
+
+	forwarderArgumentsOf("Two", "this nint p, nint a", signature)
+}
+
+// Each method shares its name with a function, so Pool's methods take the suffix form and their holder's forwarders.
+const forwarderChannelSource = `package main
+
+import "fmt"
+
+type Pool struct{ name string }
+
+func Drain()  {}
+func Notify() {}
+func Merge()  {}
+
+func (p *Pool) Drain(done <-chan struct{}, deadline int) string { return fmt.Sprint(p.name, len(done), deadline) }
+
+func (p *Pool) Notify(c chan<- string, timeout int) { c <- fmt.Sprint(p.name, timeout) }
+
+func (p Pool) Merge(m map[string]chan<- int, n int) int { return len(m) + n }
+
+func main() {
+	p := &Pool{name: "p"}
+	fmt.Println(p.Drain(nil, 1), p.Merge(nil, 2))
+}
+`
+
+func TestForwarderPassesTheParameterAfterADirectionalChannel(t *testing.T) {
+	emitted := convertMethodHolderFixture(t, map[string]string{"main.go": forwarderChannelSource})
+
+	requireEmitted(t, "package_info.cs", emitted["package_info.cs"], []string{
+		"=> main_package.Drain⁔(ref p, done, deadline);\n",
+		"=> main_package.Notify⁔(ref p, c, timeout);\n",
+		"=> main_package.Merge⁔(p, m, n);\n",
 	}, nil)
 }
 

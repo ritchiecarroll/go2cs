@@ -914,6 +914,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForwarderConstraintAlias() => CheckTarget("ForwarderConstraintAlias");
 
     [TestMethod]
+    public void CheckForwarderDirectionalChannel() => CheckTarget("ForwarderDirectionalChannel");
+
+    [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]

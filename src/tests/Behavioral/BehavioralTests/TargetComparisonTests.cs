@@ -949,6 +949,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForwarderConstraintAlias() => CheckTarget("ForwarderConstraintAlias");
 
     [TestMethod]
+    public void CheckForwarderDirectionalChannel() => CheckTarget("ForwarderDirectionalChannel");
+
+    [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
