@@ -1471,6 +1471,22 @@ pointer rather than `PT`, inside a function that names the type; or instantiate 
 package that declares the method itself; or make the wider constraint embed the narrower one
 (`type SetGetter[T any] interface{ Setter[T]; Get() string }`); or declare a generic written for its importers in the
 package that instantiates it.
+A package that instantiates another package's generic at its own pointer type through a generic named pointer-method
+constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` does, is refused with
+[`GO2CS2005`](DiagnosticCodes.md); spelling the constraint inline in the declaring package
+(`P interface{ *T; ObjectMarshaler }`) converts where the generic only hands `P` on to a generic type, as
+`ObjectValues` does.
+<!-- 2026-12-05 (G, COORD on the zap layer B READY; claude/g-zap-ptcore-dynamic 049160dbff, seated train 29).
+     refusesPointerCorePlusMethods (src/go2cs/nonSelfConstraintProxyRefusals.go) refuses a pointer type argument
+     against a GENERIC named constraint whose type set holds a pointer to a type parameter beside methods, unless the
+     shape witness takes the site (an in-package instantiation). Probe at the seat converter, a library generic and
+     a main-package importer, go run printing the same line in each arm:
+     - named constraint `P MPtr[T]`, P passed as the interface: GO2CS2005 at the importer, not converted;
+     - inline constraint, P passed as the interface in a plain function body: converts, build CS1503;
+     - inline constraint, P's method called in a plain function body: converts, build CS1061.
+     The two plain-function arms are what train 29's function refusals name; the first of them is the ruled
+     follow-up. The working shape, a function that hands P to a generic type whose methods use P as a value, is the
+     behavioral row PointerCoreTypeDynamic, which lands with the seated branch. -->
 ## A pointer type argument's zero value, or an explicit pointer instantiation, through a method constraint {#pointer-type-argument-zero-value-through-a-method-constraint}
 **Symptom.** Two shapes of a generic function whose type parameter is constrained by methods and instantiated with
 a pointer type:
