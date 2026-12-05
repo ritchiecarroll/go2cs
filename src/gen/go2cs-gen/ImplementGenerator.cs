@@ -1513,6 +1513,33 @@ public class ImplementGenerator : ISourceGenerator
                 // list inside the adapter's identifier.
                 INamedTypeSymbol? genericValueTarget = structType is INamedTypeSymbol { IsGenericType: true } genericValueSymbol ? genericValueSymbol : null;
 
+                // A GENERIC DELEGATE's adapter is ONE generic class over the delegate's OPEN definition, so every
+                // instantiation shares it: go.uber.org/zap converts `anyFieldC[T]` to `interface{ Any(string, any) Field }`
+                // at dozens of type arguments, and a class per closed record composed `anyFieldCᴠAny_c` once for each
+                // (CS0102/CS0111/CS8646). A LOCAL one folds every closed record of the pair, as a generic struct's value
+                // partial does (emittedGenericValueImpls): the converter marks the one shape that needs a class per
+                // instantiation, an interface naming the delegate's type parameter, as a CLOSED CARRIER, which keeps
+                // the route below. A FOREIGN one takes the generic class only from the converter's DEFINITION record
+                // (`GoImplement(typeof(Handler<>), typeof(handler))`), which it writes when every required member is
+                // declared without the type parameters (foreignGenericAdapterIsOpen); a closed foreign record keeps the
+                // route below, where Go lets exactly one instantiation satisfy the interface.
+                INamedTypeSymbol? openDelegate = null;
+                string valueTypeParameters = "";
+                string valueConstraintClause = "";
+
+                if (genericValueTarget is not null && structType.TypeKind == TypeKind.Delegate && !closed &&
+                    (SymbolEqualityComparer.Default.Equals(structType.ContainingAssembly, syntaxContext.SemanticModel.Compilation.Assembly) ||
+                     SymbolEqualityComparer.Default.Equals(genericValueTarget, genericValueTarget.OriginalDefinition)))
+                {
+                    openDelegate = genericValueTarget.OriginalDefinition;
+
+                    if (!emittedGenericValueImpls.Add($"delegate|{openDelegate.ToDisplayString()}|{interfaceName}"))
+                        continue;
+
+                    valueTypeParameters = $"<{string.Join(", ", openDelegate.TypeParameters.Select(typeParameter => typeParameter.Name))}>";
+                    valueConstraintClause = GetGenericConstraintClause(openDelegate.TypeParameters);
+                }
+
                 // Symbol-OR-name on BOTH sides (mirrors the pointer arm): a public adapter
                 // whose ctor takes an INTERNAL wrapped type is CS0051 (flag's internal
                 // funcValue delegate under the public Value interface).
@@ -1572,8 +1599,10 @@ public class ImplementGenerator : ISourceGenerator
                     // FULLY-qualified: the bare name resolves to the LOCAL same-named type
                     // inside this package class (os's ΔSignal interface shadowed syscall's
                     // ΔSignal struct - the adapter field/ctor typed the wrong side).
-                    StructName = genericValueTarget?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? GlobalQualify(structType.GetFullTypeName(true)),
+                    StructName = (openDelegate ?? genericValueTarget)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? GlobalQualify(structType.GetFullTypeName(true)),
                     InterfaceName = interfaceName,
+                    TypeParameters = valueTypeParameters,
+                    ConstraintClause = valueConstraintClause,
                     // Composes with Symbols.ValueAdapterInfix - the value sibling of the
                     // PointerPrefix-composed pointer adapters. A FOREIGN struct's name is
                     // PACKAGE-QUALIFIED (syscall_ΔSignalᴠΔSignal), mirroring the pointer arm's
@@ -1588,7 +1617,8 @@ public class ImplementGenerator : ISourceGenerator
                 }
                 .Generate();
 
-                context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageClassName}.{structName}-{interfaceName}-val.g.cs")), valueAdapterSource);
+                // An open delegate's file is named from its DEFINITION, not from whichever closed record arrived first.
+                context.AddGeneratedSource(GetUniqueHintName(emittedHintNames, GetValidFileName($"{packageNamespace}.{packageClassName}.{openDelegate?.ToDisplayString() ?? structName}-{interfaceName}-val.g.cs")), valueAdapterSource);
                 continue;
             }
 

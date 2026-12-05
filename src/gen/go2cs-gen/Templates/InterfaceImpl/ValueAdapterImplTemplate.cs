@@ -36,6 +36,17 @@ internal class ValueAdapterImplTemplate : TemplateBase
     public bool ImplementsFormattable;
     public required List<MethodInfo> Methods;
 
+    // A GENERIC delegate's adapter is ONE generic class over the delegate's open type parameters (go.uber.org/zap's
+    // `anyFieldCᴠAny_c<T>` wrapping `anyFieldC<T>`), NOT a class per instantiation, as the pointer adapter of a generic
+    // struct is (AdapterImplTemplate). TypeParameters is the `<T>` list appended to the class NAME (the ctor keeps the
+    // bare AdapterName); ConstraintClause repeats the delegate's own constraints so the wrapped field satisfies them
+    // (CS0314). Both are empty for a non-generic adapter.
+    public string TypeParameters = "";
+    public string ConstraintClause = "";
+
+    // `<T>` as an open generic's `<>`, `<K, V>` as `<,>`: the adapter's own definition, for typeof.
+    private string OpenTypeParameters => TypeParameters.Length == 0 ? "" : $"<{new string(',', TypeParameters.Split(',').Length - 1)}>";
+
     /// <summary>
     /// Members the wrapped struct satisfies by PROMOTION through an embedded interface FIELD rather
     /// than by a method of its own, mapped to that field's name.
@@ -67,12 +78,12 @@ internal class ValueAdapterImplTemplate : TemplateBase
              /// '{{StructName}}' — wraps a COPY, exactly as Go's interface holds a value.
              /// </summary>
              [{{NonUserCodeAttribute}}, {{HiddenAttribute}}]
-             {{AdapterScope}} sealed class {{AdapterName}} : {{InterfaceName}}, IValueAdapter
+             {{AdapterScope}} sealed class {{AdapterName}}{{TypeParameters}} : {{InterfaceName}}, IValueAdapter{{ConstraintClause}}
              {
                  private readonly {{StructName}} m_value;
 
                  // The dependency registers this adapter for trimming (golib's GoTypeRegistry) whenever it is constructed.
-                 {{string.Format(AdapterRegistration, AdapterName)}}
+                 {{string.Format(AdapterRegistration, AdapterName + OpenTypeParameters)}}
                  public {{AdapterName}}({{StructName}} value) => m_value = value;
 
                  // The Go DYNAMIC TYPE of this interface value is the wrapped struct, never this
@@ -86,7 +97,7 @@ internal class ValueAdapterImplTemplate : TemplateBase
                  // Go value-interface equality compares the held values.
                  public override bool Equals(object? obj) => obj switch
                  {
-                     {{AdapterName}} adapter => m_value.Equals(adapter.m_value),
+                     {{AdapterName}}{{TypeParameters}} adapter => m_value.Equals(adapter.m_value),
                      {{StructName}} value => m_value.Equals(value),
                      _ => false
                  };

@@ -1021,6 +1021,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckGenericDefinedMapChan() => CheckTarget("GenericDefinedMapChan");
 
     [TestMethod]
+    public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]
