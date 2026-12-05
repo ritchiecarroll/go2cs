@@ -69,13 +69,13 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct hidden {}
-    internal partial struct hidden_Alias {}
-    internal partial struct hidden_Def {}
-    internal partial struct hidden_Pair {}
     public partial struct Calendar {}
     public partial struct Common {}
     public partial struct Deep {}
     public partial struct Era {}
+    public partial struct hidden_Alias {}
+    public partial struct hidden_Def {}
+    public partial struct hidden_Pair {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

@@ -4,17 +4,17 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-partial struct hidden_Alias /*dyn*/ {
+public partial struct hidden_Alias /*dyn*/ {
     /*embed*/ public Common Common;
     public @string Source;
 }
 
-partial struct hidden_Def /*dyn*/ {
+public partial struct hidden_Def /*dyn*/ {
     /*embed*/ public Common Common;
     public @string Choice;
 }
 
-partial struct hidden_Pair /*dyn*/ {
+public partial struct hidden_Pair /*dyn*/ {
     public nint A, B;
 }
 
