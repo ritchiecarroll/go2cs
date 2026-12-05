@@ -307,6 +307,14 @@
          one); behavioral EmbeddedIfaceSecondAssert depth-two arms. The text:
          ConversionStrategies-Reference/interfaces.md, "An interface embedded below a struct embed promotes its
          methods, as a Promoted pair or one forwarder each". -->
+  - A struct that embeds a defined func type converts, and the func type's methods are
+    its own, as in Go: go-redis's `Client` embeds `cmdable`, and `client.Ping()` through a `*Client` compiles. The embed
+    is a nil func in the zero value, where its constructor did not build, and a func type of another package promotes
+    its methods into the run-time method set that type assertions read.
+    <!-- 2026-12-05 (G): claude/g-embedded-func-promote, COORD dispatch (C2's root list, item 2: go-redis v8,
+         mongo-driver, gomega, ginkgo/v2). GenTests EmbeddedFuncTypePromotionTests; behavioral
+         EmbeddedFuncTypePromotion. The text: ConversionStrategies-Reference/struct-embedding.md, "An embedded FUNC
+         type is a nil delegate whose methods promote". -->
 
 ## Converting and testing modules
 
