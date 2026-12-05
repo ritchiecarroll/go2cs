@@ -1557,6 +1557,10 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 		return v.zeroSizeFieldStoreTarget(selectorExpr, accessor, plain)
 	}
 
+	// A POINTER-receiver method selected on a readonly zero-size field (`v.baseAny.Size()`) takes its `ref` receiver
+	// through the field's accessor, as a store target does (see markZeroSizeMethodReceiver).
+	v.markZeroSizeMethodReceiver(selectorExpr)
+
 	if base, ok := selectorExpr.X.(*ast.Ident); ok {
 		if _, isPackage := v.info.ObjectOf(base).(*types.PkgName); isPackage && v.whiteboxBridgeUse(selectorExpr.Sel) {
 			return v.whiteboxBridgeMember(selectorExpr.Sel)
@@ -2899,14 +2903,9 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 											v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 									}
 
-									hopPath := make([]string, 0, len(hopFields))
-
-									for _, hop := range hopFields {
-										hopPath = append(hopPath, v.structFieldBoxName(&ast.Ident{Name: hop.Name()}, selectorExpr.X))
-									}
-
-									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s.%s", v.convExpr(selectorExpr.X, nil),
-										strings.Join(hopPath, "."), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s",
+										v.promotedHopChain(v.convExpr(selectorExpr.X, nil), v.info.TypeOf(selectorExpr.X), hopFields, selectorExpr.X),
+										v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 								}
 							}
 
@@ -2916,14 +2915,9 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// hop accessor is an `[UnscopedRef] ref` property, so the member chain binds the promoted method's
 							// `[GoRecv] ref` overload in place, as the copy-box fallback below does. A boxed root keeps its path.
 							if !foreignUnexportedHop && !v.selectorTargetIsDirectBoxMethod(selectorExpr) && v.unboxedArrayElementReceiver(selectorExpr.X) {
-								hopPath := make([]string, 0, len(hopFields))
-
-								for _, hop := range hopFields {
-									hopPath = append(hopPath, v.structFieldBoxName(&ast.Ident{Name: hop.Name()}, selectorExpr.X))
-								}
-
-								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s.%s", v.convExpr(selectorExpr.X, nil),
-									strings.Join(hopPath, "."), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s",
+									v.promotedHopChain(v.convExpr(selectorExpr.X, nil), v.info.TypeOf(selectorExpr.X), hopFields, selectorExpr.X),
+									v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 							}
 
 							// First hop through the &-machinery (box-vs-param distinction), then one
@@ -3038,14 +3032,9 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 							// ref overload — a direct-ж method takes `ж<T>` and would not bind (CS1929),
 							// and for it the copy box remains the only available spelling.
 							if copyOrHop(fieldAddr) && !v.selectorTargetIsDirectBoxMethod(selectorExpr) {
-								hopPath := make([]string, 0, len(hopFields))
-
-								for _, hop := range hopFields {
-									hopPath = append(hopPath, v.structFieldBoxName(&ast.Ident{Name: hop.Name()}, selectorExpr.X))
-								}
-
-								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s.%s", v.convExpr(selectorExpr.X, nil),
-									strings.Join(hopPath, "."), v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s",
+									v.promotedHopChain(v.convExpr(selectorExpr.X, nil), v.info.TypeOf(selectorExpr.X), hopFields, selectorExpr.X),
+									v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 							}
 
 							// One view, not one per level (TS perf item 1b): the outer type's accessor for the promoted embed that

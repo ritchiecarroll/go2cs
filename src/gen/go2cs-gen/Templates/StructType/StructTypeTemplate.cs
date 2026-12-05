@@ -1517,7 +1517,18 @@ internal class StructTypeTemplate : TemplateBase
                     result.Append(typedParams);
                 }
 
-                result.Append($"){structConstraints} => {receiver}.{embedAccess}.{method.Name}(");
+                // A POINTER-receiver method promoted through an embed that is one of THIS struct's readonly zero-size
+                // fields (the zero-size layout arc stamps a zero-size embed readonly: its one C# byte overlays the
+                // neighbour) cannot take its `ref` receiver from the field (CS0192). It takes it from the embed's
+                // accessor, which answers the shared per-type zero-size slot: a zero-size value has no bytes, so a
+                // write through it changes nothing Go could observe, and Go leaves a zero-size value's address
+                // unspecified. json-iterator's `int32Any struct{ baseAny; val int32 }` with methods on *baseAny; the
+                // noCopy pattern. A deeper method reaches its own embed's forwarder, which applies this same rule.
+                string embedReceiver = method.IsRefRecv && ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
+                    ? $"{QualifiedStructName}.{AddressPrefix}{GetUnsanitizedIdentifier(promotedMemberName)}(ref {receiver})"
+                    : $"{receiver}.{embedAccess}";
+
+                result.Append($"){structConstraints} => {embedReceiver}.{method.Name}(");
                 result.Append(string.Join(", ", method.Parameters.Skip(1).Select(ArgumentName)));
                 result.Append(");");
 

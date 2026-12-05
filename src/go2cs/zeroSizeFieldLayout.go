@@ -333,6 +333,112 @@ func (v *Visitor) markZeroSizeFieldStores(assignStmt *ast.AssignStmt) {
 	}
 }
 
+// zeroSizeEmbedAccessor answers the generated accessor (`T.ᏑZ`) for an EMBED that this arc emits readonly: field is
+// one of owner's own fields, owner takes explicit layout, and field's type is zero-size. The arc admits declared
+// embeds, so a zero-size struct embedded beside a non-zero field is readonly like a named one, and a POINTER-receiver
+// method promoted through it cannot take its `ref` receiver from the field (CS0192): json-iterator's numeric Any types,
+// `int32Any struct{ baseAny; val int32 }` with every Any method on *baseAny, and the noCopy pattern. The accessor
+// answers golib's shared per-type zero-size slot, which a zero-size value's write cannot change.
+func (v *Visitor) zeroSizeEmbedAccessor(owner types.Type, field *types.Var, name string) (string, bool) {
+	owner = types.Unalias(owner)
+
+	if pointer, isPointer := owner.(*types.Pointer); isPointer {
+		owner = types.Unalias(pointer.Elem())
+	}
+
+	structType := v.underlyingStruct(owner)
+
+	if structType == nil {
+		return "", false
+	}
+
+	index := -1
+
+	for i := range structType.NumFields() {
+		if structType.Field(i) == field {
+			index = i
+			break
+		}
+	}
+
+	if index < 0 {
+		return "", false
+	}
+
+	layout, hasLayout := v.structZeroSizeLayout(structType, owner)
+
+	if !hasLayout || !layout.fieldIsZeroSize(index) {
+		return "", false
+	}
+
+	typeName := convertToCSTypeName(v.getAliasQualifiedTypeName(owner, false))
+	return fmt.Sprintf("%s.%s%s", v.boxAccessorType(typeName, "", owner), AddressPrefix, name), true
+}
+
+// markZeroSizeMethodReceiver records the receiver of a POINTER-receiver method selected directly on a readonly
+// zero-size layout field (`v.baseAny.Size()`, Go-legal and addressable), so that convSelectorExpr lowers that field
+// selector through its accessor exactly as it lowers a store target: the method's `ref` receiver cannot be a readonly
+// field (CS0192), and the accessor answers the shared zero-size slot.
+func (v *Visitor) markZeroSizeMethodReceiver(sel *ast.SelectorExpr) {
+	selection, ok := v.info.Selections[sel]
+
+	if !ok || selection.Kind() != types.MethodVal {
+		return
+	}
+
+	method, ok := selection.Obj().(*types.Func)
+
+	if !ok {
+		return
+	}
+
+	receiver := method.Type().(*types.Signature).Recv()
+
+	if receiver == nil {
+		return
+	}
+
+	if _, isPointer := types.Unalias(receiver.Type()).(*types.Pointer); !isPointer {
+		return
+	}
+
+	field, isSelector := ast.Unparen(sel.X).(*ast.SelectorExpr)
+
+	if !isSelector {
+		return
+	}
+
+	if accessor, ok := v.zeroSizeFieldStoreAccessor(field); ok {
+		if v.zeroSizeFieldStores == nil {
+			v.zeroSizeFieldStores = map[*ast.SelectorExpr]string{}
+		}
+
+		v.zeroSizeFieldStores[field] = accessor
+	}
+}
+
+// promotedHopChain renders the member chain a promoted POINTER-receiver call takes from a value base, `<base>.<hop>…`,
+// whose hops are `[UnscopedRef] ref` properties, so the chain is a ref into the base's own storage. A hop that is a
+// readonly zero-size embed (zeroSizeEmbedAccessor) renders through its accessor instead, `Owner.ᏑZ(ref <chain>)`.
+// Without one the rendering is exactly the dotted chain the callers always emitted.
+func (v *Visitor) promotedHopChain(base string, baseType types.Type, hopFields []*types.Var, x ast.Expr) string {
+	expr, owner := base, baseType
+
+	for _, hop := range hopFields {
+		name := v.structFieldBoxName(&ast.Ident{Name: hop.Name()}, x)
+
+		if accessor, ok := v.zeroSizeEmbedAccessor(owner, hop, name); ok {
+			expr = fmt.Sprintf("%s(ref %s)", accessor, expr)
+		} else {
+			expr += "." + name
+		}
+
+		owner = hop.Type()
+	}
+
+	return expr
+}
+
 // zeroSizeFieldStoreTarget rewrites a marked target's plain emission `<base>.Z` to
 // `T.ᏑZ(ref <base>)`. A plain emission that does not end in the field's own name is left untouched:
 // the store then stays a compile error rather than becoming a silent wrong write.
