@@ -628,6 +628,7 @@
     <Project Path="tests/Behavioral/ElidedStructInterfaceField/ElidedStructInterfaceField.csproj" />
     <Project Path="tests/Behavioral/EmbedDepthMethodPromotion/EmbedDepthMethodPromotion.csproj" />
     <Project Path="tests/Behavioral/EmbedDirectiveForms/EmbedDirectiveForms.csproj" />
+    <Project Path="tests/Behavioral/EmbedIfacePartialPromotion/EmbedIfacePartialPromotion.csproj" />
     <Project Path="tests/Behavioral/EmbeddedArrayCopy/EmbeddedArrayCopy.csproj" />
     <Project Path="tests/Behavioral/EmbeddedArrayCopy/lib/EmbeddedArrayCopy.lib.csproj" />
     <Project Path="tests/Behavioral/EmbeddedArrayCopy/other/EmbeddedArrayCopy.other.csproj" />
