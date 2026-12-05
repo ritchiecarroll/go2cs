@@ -1026,18 +1026,25 @@ func (v *Visitor) recordMethodForwarder(funcDecl *ast.FuncDecl, holder string, a
 		signature, _ = fn.Type().(*types.Signature)
 	}
 
-	v.recordForwarder(funcDecl.Pos(), holder, access, isUnsafe, result, name, funcDecl.Name.Name, typeParams, params, constraints, signature)
+	var constrained *types.TypeParamList
+
+	if signature != nil {
+		constrained = signature.RecvTypeParams()
+	}
+
+	v.recordForwarder(funcDecl.Pos(), holder, access, isUnsafe, result, name, funcDecl.Name.Name, typeParams, params, constraints, signature, constrained)
 }
 
 // recordForwarder records a forwarder for the holder from the pieces of its body's declaration; pos orders it among
 // the package's forwarders (its declaration's position), and signature, when known, is walked for the imported types
-// it spells (recordForwarderTypeQualifiers).
-func (v *Visitor) recordForwarder(pos token.Pos, holder string, access string, isUnsafe bool, result string, name string, goName string, typeParams string, params string, constraints string, signature *types.Signature) {
-	v.recordForwarderAttributed(pos, holder, access, isUnsafe, result, name, goName, typeParams, params, constraints, signature, "")
+// it spells, as are the constraints of constrained, the type parameters its clauses constrain
+// (recordForwarderTypeQualifiers).
+func (v *Visitor) recordForwarder(pos token.Pos, holder string, access string, isUnsafe bool, result string, name string, goName string, typeParams string, params string, constraints string, signature *types.Signature, constrained *types.TypeParamList) {
+	v.recordForwarderAttributed(pos, holder, access, isUnsafe, result, name, goName, typeParams, params, constraints, signature, constrained, "")
 }
 
 // recordForwarderAttributed is recordForwarder with further attributes written ahead of the forwarder's own.
-func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access string, isUnsafe bool, result string, name string, goName string, typeParams string, params string, constraints string, signature *types.Signature, attributes string) {
+func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access string, isUnsafe bool, result string, name string, goName string, typeParams string, params string, constraints string, signature *types.Signature, constrained *types.TypeParamList, attributes string) {
 	modifiers := access + " static"
 
 	if isUnsafe {
@@ -1060,12 +1067,15 @@ func (v *Visitor) recordForwarderAttributed(pos token.Pos, holder string, access
 
 	// A qualifier another file binds to a different package is spelled through this file's namespace for it
 	// (ambiguousQualifiers.go), since package_info.cs can bind the name only once.
-	line = v.spellAmbiguousQualifiers(line, signature)
+	// A clause spells a constraint as the body's file does (`where T : fmt.Stringer`): its types are walked as the
+	// signature's are.
+	constraintTypes := typeParamConstraints(constrained)
+	line = v.spellAmbiguousQualifiers(line, append([]types.Type{signature}, constraintTypes...)...)
 
 	position := v.fset.Position(pos)
 	key := fmt.Sprintf("%s\x00%010d\x00%s", filepath.Base(position.Filename), position.Offset, name)
 
-	v.recordForwarderTypeQualifiers(signature)
+	v.recordForwarderTypeQualifiers(signature, constraintTypes...)
 
 	packageLock.Lock()
 	packageMethodForwarders = append(packageMethodForwarders, methodForwarder{holder: holder, key: key, line: line, aliases: v.forwarderFileAliases(line)})
@@ -1259,12 +1269,9 @@ func inlineForwarderAliases(line string, aliases map[string]string, inline map[s
 // recordForwarderTypeQualifiers registers, for package_info.cs, the import qualifier of every other package's
 // named type the forwarder's signature spells (its receiver, parameters and results, through every wrapper and
 // type argument), so package_info.cs resolves it through a file-local `using` exactly as the converted file does
-// (conversionPackageUsings). No file's own usings are copied.
-func (v *Visitor) recordForwarderTypeQualifiers(signature *types.Signature) {
-	if signature == nil {
-		return
-	}
-
+// (conversionPackageUsings). No file's own usings are copied. The constraints, those its clauses spell, are walked
+// the same way, through their unions, embedded interfaces and method signatures.
+func (v *Visitor) recordForwarderTypeQualifiers(signature *types.Signature, constraints ...types.Type) {
 	visited := map[types.Type]bool{}
 	var walk func(t types.Type)
 
@@ -1294,15 +1301,44 @@ func (v *Visitor) recordForwarderTypeQualifiers(signature *types.Signature) {
 			walkTuple(t.Results(), walk)
 		case *types.Named:
 			v.recordConversionPackageUsing(t)
+		case *types.Interface:
+			for i := 0; i < t.NumEmbeddeds(); i++ {
+				walk(t.EmbeddedType(i))
+			}
+
+			for i := 0; i < t.NumExplicitMethods(); i++ {
+				walk(t.ExplicitMethod(i).Type())
+			}
+		case *types.Union:
+			for i := 0; i < t.Len(); i++ {
+				walk(t.Term(i).Type())
+			}
 		}
 	}
 
-	if recv := signature.Recv(); recv != nil {
-		walk(recv.Type())
+	if signature != nil {
+		if recv := signature.Recv(); recv != nil {
+			walk(recv.Type())
+		}
+
+		walkTuple(signature.Params(), walk)
+		walkTuple(signature.Results(), walk)
 	}
 
-	walkTuple(signature.Params(), walk)
-	walkTuple(signature.Results(), walk)
+	for _, constraint := range constraints {
+		walk(constraint)
+	}
+}
+
+// typeParamConstraints answers the constraint of each type parameter of list (none for a nil list).
+func typeParamConstraints(list *types.TypeParamList) []types.Type {
+	var constraints []types.Type
+
+	for i := 0; i < list.Len(); i++ {
+		constraints = append(constraints, list.At(i).Constraint())
+	}
+
+	return constraints
 }
 
 func walkTuple(tuple *types.Tuple, walk func(types.Type)) {
