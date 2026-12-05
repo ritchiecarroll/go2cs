@@ -331,6 +331,42 @@ records: `TypeAssertionSource` (`new strings_ReaderжReader(…)`) and `AliasStr
 library's own `CrossPkgLib.ProbeжSampler`, because the library records the pointer pairs it satisfies
 ([The POINTER method set records the same way](package-conversion.md#the-pointer-method-set-records-the-same-way-for-a-different-contract)).
 
+## A generic delegate takes one value adapter over its definition
+A GENERIC named func type with a method is a C# generic delegate, and its conversion to an interface goes through a
+value adapter like any delegate's. go2cs-gen writes **one adapter class generic over the delegate's open
+definition**, and each conversion site instantiates it at the conversion's own type arguments. go.uber.org/zap is
+the shape: `anyFieldC[T]` behind `interface{ Any(string, any) Field }`, converted at many type arguments.
+
+<!-- source: src/tests/Behavioral/GenericDelegateAdapter/main.cs.target:50-62 -->
+```csharp
+        c = new anyFieldCᴠAny_c<fnlib.Marshaler>(new anyFieldC<fnlib.Marshaler>(Object));
+…
+        c = new anyFieldCᴠAny_c<bool>(new anyFieldC<bool>(Bool));
+…
+        c = new anyFieldCᴠAny_c<slice<@string>>(new anyFieldC<slice<@string>>(Strings));
+```
+
+The class is `anyFieldCᴠAny_c<T>`, wrapping `anyFieldC<T>`, and it repeats the delegate's own constraints, or its
+wrapped field is CS0314. Each type argument is rendered as C# names it at the site, so a qualified or nested argument
+keeps its form. A class per closed instantiation composed the same bare name for each one (CS0102), and the
+instantiated spelling once landed inside the identifier itself (`anyFieldC<bool>ᴠAny_c`, CS1526).
+
+- A LOCAL delegate folds every closed record of the pair into the one class, as a generic struct's value partial
+  does. A conversion inside a generic function records the definition, `GoImplement(typeof(anyFieldC<>), …)`, and
+  instantiates the class at the function's own type parameter.
+- A FOREIGN delegate takes the generic class only from the converter's definition record,
+  `GoImplement(typeof(go.GenericDelegateAdapter.fnlib_package.Handler<>), typeof(handler))`, written when every
+  method the interface requires is declared without the type parameters (the rule the pointer arm's open foreign
+  generic uses). The class is package-qualified like every foreign adapter, `new fnlib_Handlerᴠhandler<nint>(…)`.
+- A pair whose interface names the type parameter keeps a class for its one instantiation, since Go lets only one
+  instantiation satisfy it: a local one is a closed carrier (`new counterᴠmain_next(…)`, recorded `Closed = true`),
+  a foreign one keeps its closed record (`new fnlib_Getterᴠmain_get(…)`).
+
+Guarded by `GenericDelegateAdapter`, output-compared against Go: the zap shape with an unqualified, a qualified and a
+composite type argument, a named interface, two constrained delegates, a conversion inside a generic function, a
+type assertion back to the delegate, a foreign delegate at two type arguments, and both closed shapes. GenTests'
+`GenericDelegateAdapterTests` reads the generated classes.
+
 ## A cross-package interface's unexported sealing marker is stubbed
 Go seals an interface to its defining package with an **unexported marker method** — `ast.Expr`'s
 `exprNode()`, `ast.Stmt`'s `stmtNode()`, `ast.Decl`'s `declNode()`, `text/template/parse.Node`'s

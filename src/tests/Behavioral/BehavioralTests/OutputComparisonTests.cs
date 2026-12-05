@@ -986,6 +986,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGenericDefinedMapChan() => CheckTarget("GenericDefinedMapChan");
 
     [TestMethod]
+    public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]

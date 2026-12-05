@@ -655,6 +655,18 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 		}
 	}
 
+	// A FOREIGN generic delegate whose every instantiation satisfies the interface the same way takes ONE generic value
+	// adapter over the definition, as the pointer arm's open foreign generic does (see foreignGenericAdapterIsOpen): the
+	// record names the DEFINITION and the cast site instantiates the adapter. On the closed route a second instantiation
+	// composed the same non-generic class again (CS0102).
+	openForeignGenericDelegate := false
+
+	if recordableValueForeign && !targetIsOpenGeneric && v.genericDelegateAdapterTypeArguments(targetType) != "" {
+		if named, ok := types.Unalias(targetType).(*types.Named); ok {
+			openForeignGenericDelegate = foreignGenericAdapterIsOpen(named, interfaceType)
+		}
+	}
+
 	if ((recordable && !productionPointerImplemented) || recordableValueForeign || recordableValueSameAssembly) && !targetIsOpenGeneric {
 		// A POINTER-sourced cast records the ж<T>-wrapped name; the attribute emission unwraps
 		// it to `GoImplement<T, Iface>(Pointer = true)`, which generates the IжAdapter wrapper
@@ -665,6 +677,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 
 		if pointerTarget {
 			recordName = PointerPrefix + "<" + targetTypeName + ">"
+		}
+
+		if openForeignGenericDelegate {
+			if openRecord, ok := openGenericImplementRecordName(targetType, targetTypeName); ok {
+				recordName = openRecord
+			} else {
+				openForeignGenericDelegate = false
+			}
 		}
 
 		packageLock.Lock()
@@ -842,7 +862,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			}
 		}
 
-		return fmt.Sprintf("new %s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, interfaceTypeName), targetTypeName, interfaceTypeName), exprResult)
+		// An open foreign generic delegate's adapter is generic over the definition (see openForeignGenericDelegate).
+		typeArgs := ""
+
+		if openForeignGenericDelegate {
+			typeArgs = v.genericDelegateAdapterTypeArguments(targetType)
+		}
+
+		return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(qualifiedTarget, interfaceTypeName), targetTypeName, interfaceTypeName), typeArgs, exprResult)
 	}
 
 	// A CLOSED CARRIER pair (closedCarrier.go) wraps at the conversion site in its closed adapter, named from the
@@ -860,10 +887,17 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// A LOCAL NAMED FUNC type with methods (flag's funcValue implementing Value): a C#
 	// delegate cannot be a partial struct, so the generator emits a VALUE adapter class —
 	// reference it at the conversion site (the record fires via the recordable arm above).
+	//
+	// A GENERIC one (go.uber.org/zap's `anyFieldC[T]`) has ONE adapter over its open definition, which go2cs-gen
+	// folds every closed record of the pair into: the reference is the BARE name instantiated at the conversion's
+	// type arguments, `new anyFieldCᴠAny_c<bool>(…)`. The instantiated spelling once went into the name whole,
+	// `anyFieldC<bool>ᴠAny_c` (CS1526), and a qualified argument was cut at its last dot, `Marshaler>ᴠAny_c`.
 	if recordable && !pointerTarget && exprResult != "" {
 		if named, ok := types.Unalias(targetType).(*types.Named); ok {
 			if _, isSig := named.Underlying().(*types.Signature); isSig {
-				return fmt.Sprintf("new %s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(targetTypeName, interfaceTypeName), targetTypeName, interfaceTypeName), exprResult)
+				typeArgs := v.genericDelegateAdapterTypeArguments(targetType)
+
+				return fmt.Sprintf("new %s%s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(closedCarrierBareName(targetTypeName), interfaceTypeName), targetTypeName, interfaceTypeName), typeArgs, exprResult)
 			}
 		}
 	}
@@ -1179,6 +1213,31 @@ func valueAdapterTypeRef(structTypeName string, interfaceTypeName string) string
 	}
 
 	return structSimple + ValueAdapterInfix + ifaceSimple
+}
+
+// genericDelegateAdapterTypeArguments renders the type-argument list that instantiates a GENERIC named func type's
+// value adapter at a conversion site (`<bool>` of `new anyFieldCᴠAny_c<bool>(…)`), or "" for any other target. Each
+// argument is rendered as C# names it where it is written, so a qualified or nested one keeps its form
+// (`<fnlib.Marshaler>`, `<slice<@string>>`); the target's own spelling cannot be cut for it, because that render keeps
+// Go's `string` inside a nested argument, which C# reads as System.String.
+func (v *Visitor) genericDelegateAdapterTypeArguments(targetType types.Type) string {
+	named, ok := types.Unalias(targetType).(*types.Named)
+
+	if !ok || named.TypeArgs().Len() == 0 {
+		return ""
+	}
+
+	if _, isSig := named.Underlying().(*types.Signature); !isSig {
+		return ""
+	}
+
+	args := make([]string, named.TypeArgs().Len())
+
+	for i := range named.TypeArgs().Len() {
+		args[i] = v.getCSharpTypeName(named.TypeArgs().At(i))
+	}
+
+	return "<" + strings.Join(args, ", ") + ">"
 }
 
 // wholeTypeAliasAdapterBase rebuilds a pointer-adapter class BASE whose alias-qualified render

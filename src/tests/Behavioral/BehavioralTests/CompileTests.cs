@@ -1018,6 +1018,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckGenericDefinedMapChan() => CheckTarget("GenericDefinedMapChan");
 
     [TestMethod]
+    public void CheckGenericDelegateAdapter() => CheckTarget("GenericDelegateAdapter");
+
+    [TestMethod]
     public void CheckGenericEmbedPromotion() => CheckTarget("GenericEmbedPromotion");
 
     [TestMethod]
