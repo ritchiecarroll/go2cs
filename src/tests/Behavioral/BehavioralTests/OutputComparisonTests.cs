@@ -296,6 +296,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckBuiltinShadowLocal() => CheckTarget("BuiltinShadowLocal");
 
     [TestMethod]
+    public void CheckByteSeqTypeParamConversion() => CheckTarget("ByteSeqTypeParamConversion");
+
+    [TestMethod]
     public void CheckByteSliceStringVerbs() => CheckTarget("ByteSliceStringVerbs");
 
     [TestMethod]

@@ -95,6 +95,7 @@
     <None Include="$(MSBuildThisFileDirectory)buildInfoStamp.go" />
     <None Include="$(MSBuildThisFileDirectory)buildInfoStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)byRefReceiverGuard_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)byteSeqTypeParamConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)callerInliningAnalysis.go" />
     <None Include="$(MSBuildThisFileDirectory)callerSkipWindowFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)candidateFixpoint_test.go" />
