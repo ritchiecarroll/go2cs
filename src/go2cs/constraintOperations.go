@@ -457,6 +457,14 @@ func (v *Visitor) typeIsTypeConstraint(typ types.Type) (bool, int) {
 		// For a named type, recursively check its underlying type
 		return v.typeIsTypeConstraint(t.Underlying())
 
+	case *types.Alias:
+		// An alias is what it denotes. Without this arm an embedded alias of an interface
+		// (google.golang.org/protobuf's `type ExtensionDescriptor = FieldDescriptor`, embedded in
+		// ExtensionTypeDescriptor) fell to the default arm, read as a type-set term, and turned the
+		// embedding interface into a constraint, `ExtensionTypeDescriptor<ΔT>`, that no plain use
+		// could name (CS0305).
+		return v.typeIsTypeConstraint(types.Unalias(t))
+
 	case *types.TypeParam:
 		// Type parameters themselves aren’t constraints
 		return false, 0
@@ -3227,6 +3235,16 @@ func (v *Visitor) callNeedsConstraintProxy(funIdent *ast.Ident, typeArgs *types.
 // isPredeclaredComparable reports whether t is Go's built-in `comparable` — the universe-scope
 // pseudo-interface, identified by having no package rather than by spelling alone, so a package's own
 // `type comparable interface{…}` is never mistaken for it.
+// isEmptyMethodSet reports whether t, seen through any alias, is an interface with no methods and no type set:
+// `any`, `interface{}`, or a name for either. Embedded in an interface it contributes nothing, and it has no C#
+// base to name: `any` is object, which no interface inherits (CS0527). Before the alias arm in
+// typeIsTypeConstraint, an embedded `any` was read as a type-set term and kept only as a comment.
+func isEmptyMethodSet(t types.Type) bool {
+	iface, ok := types.Unalias(t).Underlying().(*types.Interface)
+
+	return ok && iface.NumMethods() == 0 && iface.IsMethodSet()
+}
+
 func isPredeclaredComparable(t types.Type) bool {
 	named, ok := types.Unalias(t).(*types.Named)
 

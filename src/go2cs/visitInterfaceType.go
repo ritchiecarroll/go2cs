@@ -462,7 +462,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 				// argument: CS0305 on net/netip's `type netipTypeCmp interface{ comparable; netipType }`.
 				// It contributes no methods, so dropping it leaves the interface's C# surface exact —
 				// and leaves it a method set, which is the form the constraint side can express.
-				if embedType := v.getType(method.Type, false); embedType != nil && isPredeclaredComparable(embedType) {
+				if embedType := v.getType(method.Type, false); embedType != nil && (isPredeclaredComparable(embedType) || isEmptyMethodSet(embedType)) {
 					continue
 				}
 
