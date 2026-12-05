@@ -2758,6 +2758,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectNewAtField() => CheckTarget("ReflectNewAtField");
 
     [TestMethod]
+    public void CheckReflectNewAtSharedAddress() => CheckTarget("ReflectNewAtSharedAddress");
+
+    [TestMethod]
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]

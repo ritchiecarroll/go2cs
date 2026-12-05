@@ -2702,6 +2702,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectNewAtField() => CheckTarget("ReflectNewAtField");
 
     [TestMethod]
+    public void CheckReflectNewAtSharedAddress() => CheckTarget("ReflectNewAtSharedAddress");
+
+    [TestMethod]
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]
