@@ -74,6 +74,11 @@ internal static void main() {
 
     fmt.Println(fromString<Label>("label"), fromBytes<Label>(slice<byte>("bytes"u8)), constant<@string>(), (@string)constant<slice<byte>>());
     fmt.Println(fromLabel<@string>(namedˢ), (@string)fromLabel<slice<byte>>(namedˢ), fromRaw<@string>((Raw)slice<byte>((@string)"raw"u8)), (@string)fromRaw<slice<byte>>((Raw)slice<byte>((@string)"raw"u8)));
+
+    var rawSrc = slice<byte>("raw-b"u8);
+    var rawSame = fromBytes<Raw>(rawSrc);
+    rawSame[0] = (byte)'R';
+    fmt.Println((@string)(slice<byte>)fromString<Raw>("raw-s"), (@string)(slice<byte>)rawSame, (@string)rawSrc, (@string)(slice<byte>)constant<Raw>(), (@string)(slice<byte>)fromLabel<Raw>((@string)"lr"));
 }
 
 } // end main_package

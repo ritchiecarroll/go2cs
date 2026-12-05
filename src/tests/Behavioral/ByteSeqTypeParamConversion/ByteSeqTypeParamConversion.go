@@ -60,4 +60,10 @@ func main() {
 
 	fmt.Println(fromString[Label]("label"), fromBytes[Label]([]byte("bytes")), constant[string](), string(constant[[]byte]()))
 	fmt.Println(fromLabel[string]("named"), string(fromLabel[[]byte]("named")), fromRaw[string](Raw("raw")), string(fromRaw[[]byte](Raw("raw"))))
+
+	// A defined []byte type argument: a string converts into it as a copy, a []byte as the same slice.
+	rawSrc := []byte("raw-b")
+	rawSame := fromBytes[Raw](rawSrc)
+	rawSame[0] = 'R'
+	fmt.Println(string(fromString[Raw]("raw-s")), string(rawSame), string(rawSrc), string(constant[Raw]()), string(fromLabel[Raw]("lr")))
 }

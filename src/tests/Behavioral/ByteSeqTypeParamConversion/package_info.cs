@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("ByteSeqTypeParamConversion.go", "ByteSeqTypeParamConversion.cs", "AAYSopSklAALFJCUkJSQlJCUkNSCgpSCloKCgpaCgoKWgoKClII=")]
+[assembly: GoPositionMap("ByteSeqTypeParamConversion.go", "ByteSeqTypeParamConversion.cs", "AAYSopSklAALFJCUkJSQlJCUkNSCgpSCloKCgpaCgoKWgoKClIKWgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
