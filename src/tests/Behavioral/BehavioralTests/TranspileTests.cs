@@ -307,6 +307,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckBuiltinShadowLocal() => CheckTarget("BuiltinShadowLocal");
 
     [TestMethod]
+    public void CheckByteSeqTypeParamConversion() => CheckTarget("ByteSeqTypeParamConversion");
+
+    [TestMethod]
     public void CheckByteSliceStringVerbs() => CheckTarget("ByteSliceStringVerbs");
 
     [TestMethod]

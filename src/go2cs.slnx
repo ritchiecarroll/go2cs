@@ -444,6 +444,7 @@
     <Project Path="tests/Behavioral/BoxedMapFieldWrite/BoxedMapFieldWrite.csproj" />
     <Project Path="tests/Behavioral/BuildInfoSettings/BuildInfoSettings.csproj" />
     <Project Path="tests/Behavioral/BuiltinShadowLocal/BuiltinShadowLocal.csproj" />
+    <Project Path="tests/Behavioral/ByteSeqTypeParamConversion/ByteSeqTypeParamConversion.csproj" />
     <Project Path="tests/Behavioral/ByteSliceStringVerbs/ByteSliceStringVerbs.csproj" />
     <Project Path="tests/Behavioral/ByteTableStringConst/ByteTableStringConst.csproj" />
     <Project Path="tests/Behavioral/ByteTableStringVar/ByteTableStringVar.csproj" />

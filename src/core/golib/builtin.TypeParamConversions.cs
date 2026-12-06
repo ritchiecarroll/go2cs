@@ -382,6 +382,43 @@ public static partial class builtin
         return StringWrapper<T>("StringToType").FromString(value);
     }
 
+    /// <summary>
+    /// Go's <c>T(s)</c> of a string into a type parameter of the string-or-bytes union, <c>T string | []byte</c> with
+    /// or without <c>~</c> (charmbracelet/x/ansi's <c>FirstGraphemeCluster</c>: <c>return T(cluster)</c>). A
+    /// <c>@string</c> argument converts as itself; <c>slice&lt;byte&gt;</c> takes a copy of the bytes, as Go's
+    /// <c>[]byte(s)</c> does; a defined string type converts through its go2cs-gen wrapper, as
+    /// <see cref="StringToType{T}(@string)"/> converts it; a defined <c>[]byte</c> type converts through its go2cs-gen
+    /// wrapper's <see cref="IGoByteSliceWrapper{TSelf}"/>, over a copy of the bytes.
+    /// </summary>
+    public static T ByteSeqToType<T>(@string value) where T : new()
+    {
+        if (typeof(T) == typeof(@string)) return (T)(object)value;
+
+        if (typeof(T) == typeof(slice<byte>)) return (T)(object)(slice<byte>)value;
+
+        if (ByteSliceWrapperOf<T>.Instance is { } bytes) return bytes.FromBytes((slice<byte>)value);
+
+        return StringWrapper<T>("ByteSeqToType").FromString(value);
+    }
+
+    /// <summary>
+    /// Go's <c>T(b)</c> of a byte slice into a type parameter of the string-or-bytes union (see
+    /// <see cref="ByteSeqToType{T}(@string)"/>). A <c>slice&lt;byte&gt;</c> argument converts as itself, sharing its
+    /// backing array as Go's identity conversion does; <c>@string</c> takes a copy of the bytes, as Go's
+    /// <c>string(b)</c> does; a defined string type converts through its go2cs-gen wrapper, and a defined <c>[]byte</c>
+    /// type wraps the same backing array, as Go's conversion between two byte-slice types does.
+    /// </summary>
+    public static T ByteSeqToType<T>(slice<byte> value) where T : new()
+    {
+        if (typeof(T) == typeof(slice<byte>)) return (T)(object)value;
+
+        if (typeof(T) == typeof(@string)) return (T)(object)(@string)value;
+
+        if (ByteSliceWrapperOf<T>.Instance is { } bytes) return bytes.FromBytes(value);
+
+        return StringWrapper<T>("ByteSeqToType").FromString((@string)value);
+    }
+
     // The named-string counterpart of NumericWrapper, the same one boxed default(T) per type.
     private static IGoStringWrapper<T> StringWrapper<T>(string caller) =>
         StringWrapperOf<T>.Instance ?? throw new NotSupportedException($"{caller}: no string wrapper surface on {typeof(T)}");
@@ -389,6 +426,12 @@ public static partial class builtin
     private static class StringWrapperOf<T>
     {
         internal static readonly IGoStringWrapper<T>? Instance = default(T) as IGoStringWrapper<T>;
+    }
+
+    // A defined []byte's wrapper, read the same way; null for every other type argument.
+    private static class ByteSliceWrapperOf<T>
+    {
+        internal static readonly IGoByteSliceWrapper<T>? Instance = default(T) as IGoByteSliceWrapper<T>;
     }
 
     #endregion
