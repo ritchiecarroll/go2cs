@@ -1037,6 +1037,19 @@ func signatureErasedParamPointerOk(sig *types.Signature, t types.Type) bool {
 	return ok
 }
 
+// unerasedPointerCore reports whether a pointer-core type parameter is NOT erased where it is met: a generic NAMED
+// type's (its methods' receiver type parameters too) that no shape witness carries. It renders as itself, a C# type
+// parameter whose `where` clause was dropped with the pointer term, so in C# it reaches no interface its constraint
+// names, while its Go type set is exactly {*T}. zap's `objectValues[T any, P ObjectMarshalerPtr[T]]` is the shape.
+func (v *Visitor) unerasedPointerCore(typeParam *types.TypeParam) bool {
+	if _, core := pointerCoreConstraint(typeParam); !core {
+		return false
+	}
+
+	_, erased := v.typeParamErased(typeParam)
+	return !erased
+}
+
 // typeIsErasedPointerCore reports whether t is an ERASED pointer-core type parameter of the
 // current function (the boolean form of typeParamErased over a types.Type).
 func (v *Visitor) typeIsErasedPointerCore(t types.Type) bool {

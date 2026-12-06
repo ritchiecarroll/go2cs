@@ -553,6 +553,8 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 	default:
 		panic(fmt.Sprintf("@visitTypeSpec - Unexpected TypeSpec type: %#v", v.getPrintedNode(typeSpecType)))
 	}
+
+	v.emitDefinedTypePromotedForwarders(typeSpec, identType)
 }
 
 // writePendingTypeDoc writes the doc comment visitTypeSpec left for a forward-declaration type kind, once,

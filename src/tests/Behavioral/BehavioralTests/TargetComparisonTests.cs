@@ -178,6 +178,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAppendOfMake() => CheckTarget("AppendOfMake");
 
     [TestMethod]
+    public void CheckAppendSlicedStringLiteral() => CheckTarget("AppendSlicedStringLiteral");
+
+    [TestMethod]
     public void CheckAppendUntypedConst() => CheckTarget("AppendUntypedConst");
 
     [TestMethod]
@@ -661,6 +664,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeOverPkgType() => CheckTarget("DefinedTypeOverPkgType");
 
     [TestMethod]
+    public void CheckDefinedTypePromotedMethods() => CheckTarget("DefinedTypePromotedMethods");
+
+    [TestMethod]
     public void CheckDeltaNameEdgeCases() => CheckTarget("DeltaNameEdgeCases");
 
     [TestMethod]
@@ -730,7 +736,13 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEmbedLayoutMatchesGo() => CheckTarget("EmbedLayoutMatchesGo");
 
     [TestMethod]
+    public void CheckEmbedIfacePartialPromotion() => CheckTarget("EmbedIfacePartialPromotion");
+
+    [TestMethod]
     public void CheckEmbeddedArrayCopy() => CheckTarget("EmbeddedArrayCopy");
+
+    [TestMethod]
+    public void CheckEmbeddedFuncTypePromotion() => CheckTarget("EmbeddedFuncTypePromotion");
 
     [TestMethod]
     public void CheckEmbeddedIfaceSecondAssert() => CheckTarget("EmbeddedIfaceSecondAssert");
@@ -937,6 +949,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckForwarderConstraintAlias() => CheckTarget("ForwarderConstraintAlias");
 
     [TestMethod]
+    public void CheckForwarderDirectionalChannel() => CheckTarget("ForwarderDirectionalChannel");
+
+    [TestMethod]
     public void CheckFrameFuncIdentity() => CheckTarget("FrameFuncIdentity");
 
     [TestMethod]
@@ -968,6 +983,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckFuncLitUntypedConstReturn() => CheckTarget("FuncLitUntypedConstReturn");
+
+    [TestMethod]
+    public void CheckFuncLitValueInterfaceResult() => CheckTarget("FuncLitValueInterfaceResult");
 
     [TestMethod]
     public void CheckFuncLiteralCallerNames() => CheckTarget("FuncLiteralCallerNames");
@@ -1205,6 +1223,12 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckGoOnlyFloatLiteralForms() => CheckTarget("GoOnlyFloatLiteralForms");
+
+    [TestMethod]
+    public void CheckGoPrefixedModule() => CheckTarget("GoPrefixedModule");
+
+    [TestMethod]
+    public void CheckGoSegmentRoot() => CheckTarget("GoSegmentRoot");
 
     [TestMethod]
     public void CheckGoShiftSemantics() => CheckTarget("GoShiftSemantics");
@@ -2005,6 +2029,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedStringSliceConcatBoxing() => CheckTarget("NamedStringSliceConcatBoxing");
 
     [TestMethod]
+    public void CheckNamedStringSpread() => CheckTarget("NamedStringSpread");
+
+    [TestMethod]
     public void CheckNamedStringUntypedConstCompare() => CheckTarget("NamedStringUntypedConstCompare");
 
     [TestMethod]
@@ -2015,6 +2042,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNamedTypeOverStruct() => CheckTarget("NamedTypeOverStruct");
+
+    [TestMethod]
+    public void CheckNamedUnsafePointerConversion() => CheckTarget("NamedUnsafePointerConversion");
 
     [TestMethod]
     public void CheckNamedValueTypeClash() => CheckTarget("NamedValueTypeClash");
@@ -2440,10 +2470,16 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckPointerCoreConstraints() => CheckTarget("PointerCoreConstraints");
 
     [TestMethod]
+    public void CheckPointerCoreTypeDynamic() => CheckTarget("PointerCoreTypeDynamic");
+
+    [TestMethod]
     public void CheckPointerElementAtUnsignedIndex() => CheckTarget("PointerElementAtUnsignedIndex");
 
     [TestMethod]
     public void CheckPointerEmbedBoxReceiver() => CheckTarget("PointerEmbedBoxReceiver");
+
+    [TestMethod]
+    public void CheckPointerEmbedQualified() => CheckTarget("PointerEmbedQualified");
 
     [TestMethod]
     public void CheckPointerEmbedValueChainPromotion() => CheckTarget("PointerEmbedValueChainPromotion");
@@ -2555,6 +2591,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPromotedEmbedZeroValueField() => CheckTarget("PromotedEmbedZeroValueField");
+
+    [TestMethod]
+    public void CheckPromotedFieldAnonStructLift() => CheckTarget("PromotedFieldAnonStructLift");
 
     [TestMethod]
     public void CheckPromotedFieldNameIsType() => CheckTarget("PromotedFieldNameIsType");
@@ -2878,6 +2917,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSameNameImportAlias() => CheckTarget("SameNameImportAlias");
 
     [TestMethod]
+    public void CheckSameNameInterfaceEmbed() => CheckTarget("SameNameInterfaceEmbed");
+
+    [TestMethod]
     public void CheckSameNameOs() => CheckTarget("SameNameOs");
 
     [TestMethod]
@@ -3149,6 +3191,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckStructWithPointer() => CheckTarget("StructWithPointer");
+
+    [TestMethod]
+    public void CheckStructWrapperValueField() => CheckTarget("StructWrapperValueField");
 
     [TestMethod]
     public void CheckStructuralAssertFailSoftMiss() => CheckTarget("StructuralAssertFailSoftMiss");
@@ -3523,6 +3568,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUntypedNestedSliceComposite() => CheckTarget("UntypedNestedSliceComposite");
 
     [TestMethod]
+    public void CheckUnwitnessedPointerMethodNearMiss() => CheckTarget("UnwitnessedPointerMethodNearMiss");
+
+    [TestMethod]
     public void CheckUsingStaticNamespaceAlias() => CheckTarget("UsingStaticNamespaceAlias");
 
     [TestMethod]
@@ -3632,6 +3680,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckXpkgPromotedMidLib() => CheckTarget("XpkgPromotedMidLib");
+
+    [TestMethod]
+    public void CheckZeroSizeEmbedPtrMethods() => CheckTarget("ZeroSizeEmbedPtrMethods");
 
     [TestMethod]
     public void CheckZeroSizeFieldLayout() => CheckTarget("ZeroSizeFieldLayout");

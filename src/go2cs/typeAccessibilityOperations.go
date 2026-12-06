@@ -860,6 +860,10 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 
 				collectUnexportedNamedTypes(field.Type(), pkg)
 			}
+
+			if obj.Exported() {
+				collectPromotedFieldTypes(structType, pkg, map[*types.Struct]bool{})
+			}
 		case *types.Var, *types.Const:
 			// An EXPORTED package-level var (or typed const) of an unexported type — Go's
 			// `var ErrNetClosing = errNetClosing{}` (internal/poll) — emits a public static
@@ -901,6 +905,59 @@ func collectPublicizedTypes(pkg *types.Package, fset *token.FileSet) {
 	}
 
 	collectSiblingTestPublicizedTypes(scope, pkg)
+}
+
+// collectPromotedFieldTypes publicizes the types of a public struct's promoted fields: an exported struct's, here,
+// and a publicized one's, in the cascade fixpoint (cascadePublicizedMethodTypes). go2cs-gen writes each
+// promoted field's accessor and its Ꮡ reference on the outer struct with the FIELD's accessibility (StructTypeTemplate),
+// so an exported field of an unexported embedded struct is a public member of the exported struct, as Go makes it
+// selectable from any importer, and its type must be at least as accessible (CS0053, CS0050). The field's own
+// declaration may keep an internal type, since its struct is internal: x/text's unicode/cldr has exported Common
+// embedding unexported hidden, whose exported Alias and Def are anonymous structs lifted internal (hidden_Alias,
+// hidden_Def), and every exported type embedding Common promoted them as public members. The walk
+// follows value and pointer embeds of this package's struct types to every depth; a promoted field's type takes
+// the signature rule (collectSignatureTypes), which publicizes an anonymous struct's lift and, through it, that
+// lift's own exported fields.
+func collectPromotedFieldTypes(st *types.Struct, pkg *types.Package, visited map[*types.Struct]bool) {
+	if visited[st] {
+		return
+	}
+
+	visited[st] = true
+
+	for i := range st.NumFields() {
+		field := st.Field(i)
+
+		if !field.Embedded() {
+			continue
+		}
+
+		embed := types.Unalias(field.Type())
+
+		if pointer, ok := embed.(*types.Pointer); ok {
+			embed = types.Unalias(pointer.Elem())
+		}
+
+		named, ok := embed.(*types.Named)
+
+		if !ok || named.Obj().Pkg() != pkg {
+			continue
+		}
+
+		embedded, ok := named.Underlying().(*types.Struct)
+
+		if !ok {
+			continue
+		}
+
+		for j := range embedded.NumFields() {
+			if promoted := embedded.Field(j); promoted.Exported() {
+				collectSignatureTypes(promoted.Type(), pkg)
+			}
+		}
+
+		collectPromotedFieldTypes(embedded, pkg, visited)
+	}
 }
 
 // collectInlineConstraintLifts publicizes the lift of every anonymous inline constraint carrying
@@ -1027,6 +1084,9 @@ func cascadePublicizedMethodTypes() {
 						collectSignatureTypes(field.Type(), obj.Pkg())
 					}
 				}
+
+				// Its promoted fields are public members too, as an exported struct's are.
+				collectPromotedFieldTypes(structType, obj.Pkg(), map[*types.Struct]bool{})
 			}
 
 			// A publicized WRAPPER (an unexported `type A b` reached here through the field/

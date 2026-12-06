@@ -276,7 +276,15 @@ internal class InheritedTypeTemplate : TemplateBase
 
     // The underlying-value property's name: `Value`, or NamedWrapperValue when this wrapper's own type is named
     // Value, since a member may not share its type's name (CS0542; Common.WrapperValueMember).
-    private string ValueMember => WrapperValueMember(ObjectName);
+    //
+    // A defined type over a struct with a field named Value takes NamedWrapperValue as well. The wrapper forwards
+    // that field under its Go name (`gt.Value` IS the field in Go), so the accessor named alike was a second
+    // `Value` member: gorm's `type Gt Eq`, Eq holding `Column, Value interface{}`, was CS0102. The wrapper reads its
+    // underlying through m_value, never this property, and no reader outside the template names a STRUCT
+    // wrapper's accessor (every WrapperValueMember reader is a numeric, slice, map, chan or array wrapper's).
+    private string ValueMember => ForwardedStructMembers?.Any(member => GetSimpleName(member.memberName) == "Value") is true
+        ? NamedWrapperValue
+        : WrapperValueMember(ObjectName);
 
     // The Pointer class supplies its own ref-returning Value (PointerTypeTemplate); emitting the
     // base value property too is a duplicate member (CS0102).
@@ -620,9 +628,11 @@ internal class InheritedTypeTemplate : TemplateBase
 
                 {{StringClaimed("Length", $"public nint Length => {Value}.Length;", $"nint IByteSeq.Length => {Value}.Length;")}}
 
-                // The read-only spread of Go's `~[]byte | ~string` union (IByteSeq; see StringInterfaces). Length, the
-                // nint indexer, the Range indexer and the slice pair above implement the rest implicitly.
-                global::System.ReadOnlySpan<byte> IByteSeq<byte>.{{EllipsisOperator}} => {{Value}}.{{EllipsisOperator}};
+                // The read-only spread: Go's `append(buf, p...)` emits `append(buf, p.ꓸꓸꓸ)`, as @string's own does, so it is
+                // public like a named slice's (an explicit-only member bound nothing there, CS1061 - golang.org/x/text's
+                // catmsg.Raw). It, Length, the nint indexer, the Range indexer and the slice pair above implement the
+                // read-only half of Go's `~[]byte | ~string` union (IByteSeq; see StringInterfaces) implicitly.
+                public global::System.ReadOnlySpan<byte> {{EllipsisOperator}} => {{Value}}.{{EllipsisOperator}};
 
                 // A string member of the union: `string(b)` returns the wrapper's @string unchanged (free, as Go's is), and
                 // `[]byte(b)` copies its bytes (ByteSeqExtensions).

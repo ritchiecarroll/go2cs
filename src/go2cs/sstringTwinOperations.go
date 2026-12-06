@@ -376,27 +376,20 @@ func (v *Visitor) validateSStringTwin(funcDecl *ast.FuncDecl, fn *types.Func, in
 	})
 }
 
-// splitParameterSignature splits a rendered C# parameter list at its top-level commas.
+// splitParameterSignature splits a rendered C# parameter list at its top-level commas, as a forwarder's is read
+// (splitTopLevelParameters), and trims each entry; an empty list has no entry.
 func splitParameterSignature(signature string) []string {
 	var entries []string
-	depth, start := 0, 0
+	parts := splitTopLevelParameters(signature)
 
-	for i, r := range signature {
-		switch r {
-		case '<', '(', '[':
-			depth++
-		case '>', ')', ']':
-			depth--
-		case ',':
-			if depth == 0 {
-				entries = append(entries, strings.TrimSpace(signature[start:i]))
-				start = i + 1
-			}
+	for i, part := range parts {
+		entry := strings.TrimSpace(part)
+
+		if i == len(parts)-1 && entry == "" {
+			break
 		}
-	}
 
-	if tail := strings.TrimSpace(signature[start:]); tail != "" {
-		entries = append(entries, tail)
+		entries = append(entries, entry)
 	}
 
 	return entries

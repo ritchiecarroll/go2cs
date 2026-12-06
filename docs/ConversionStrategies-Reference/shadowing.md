@@ -358,6 +358,35 @@ internal static nint size(this gauge g, words w) { return cap(w) + bits.Len64((u
 
 (Guarded by the `MethodHolderNames` behavioral test, output-compared against `go run`, and by the `GO2CS0013` analyzer, which reports a name in a holder that binds another member than the package's ([Diagnostic Codes](../DiagnosticCodes.md)).)
 
+A forwarder passes its body one argument per parameter, each under its declared name with the `ref`, `in` or `out`
+its declaration carries. A parameter whose type spells a channel's direction in a comment (`channel/*<-*/<T>` for
+`chan<- T`, `/*<-*/channel<T>` for `<-chan T`) is one argument like any other, wherever it stands in the list:
+
+<!-- source: src/tests/Behavioral/ForwarderDirectionalChannel/package_info.cs:101-106 -->
+```csharp
+// <MethodForwarders>
+partial class mainᴛPool {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Drain(this ref Pool p, /*<-*/channel<EmptyStruct> done, nint deadline) => main_package.Drain⁔(ref p, done, deadline);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Notify(this ref Pool p, channel/*<-*/<@string> c, nint timeout) => main_package.Notify⁔(ref p, c, timeout);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Merge(this Pool p, map<@string, channel/*<-*/<nint>> m, nint n) => main_package.Merge⁔(p, m, n);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Last(this Pool p, nint n, channel/*<-*/<nint> c) => main_package.Last⁔(p, n, c);
+```
+
+The arguments are read from the parameter list the converter wrote, and their count is held to the count of
+parameters the method declares, its receiver included: a list that reads as another count stops the conversion and
+names the method, rather than calling the body with an argument dropped.
+(Guarded by the `ForwarderDirectionalChannel` behavioral test, output-compared against `go run`, and by the converter
+tests `TestForwarderArgumentsReadPastAChannelDirectionComment`,
+`TestForwarderArgumentsRefuseACountTheSignatureDoesNotDeclare` and
+`TestForwarderPassesTheParameterAfterADirectionalChannel`.)
+<!-- 2026-12-05, i9 (claude/i9-forwarder-chan-arg): the parameter-list splitter read the `<` inside the direction
+     comment as a bracket, so the parameter after a directional channel was swallowed and the forwarder called the
+     body one argument short: CS7036 in github.com/redis/go-redis/v9/internal/pool (waitForDrainer, `done <-chan
+     struct{}` before `poolDeadline`) and github.com/moby/spdystream (NotifyClose, `c chan<- *Stream` before
+     `timeout`). The splitter now skips a comment. The names are still read from the text, not from the signature,
+     because the C# names differ from the Go names (heap-box, shadow, blank, variadic and func-literal-proxy
+     renames, applied in four builders); the count guard holds the reading to the signature instead. -->
+
 The package-level rename that remains (`nameCollisions`) covers a type named as the emitter spells one of its own (`any`, `rune`, `nint`, `nuint`) and a type named after a C# 15 reserved type-position keyword (`closed`, `union`) or after `record`, which C# reads as a record declaration at the start of a member, with every package-level declaration that shares such a name. The rules below that speak of a "colliding" or "collision-renamed" name are about those renames.
 <!-- Until 2026-11-11 (OQ2, the method holders) every method was a member of the package class, beside the package's types, constants and variables. A type and a same-named method could not share that class (CS0102), so the converter Δ-prefixed the TYPE (`Δfoo`) and kept the method's name; the generators read the type name from the emitted syntax, so renaming the type kept them in agreement. For a golib reserved word, already Δ-prefixed on both sides, the converter appended the type marker to the type only: Go `type slice struct{…}` became `partial struct Δsliceᴛ` beside `internal static Δsliceᴛ Δslice(this ref builder b, …)`, the Go runtime's GC slice header beside `func (*userArena) slice(…)`. The rename is gone: src/go2cs/nameCollisionAnalysisOperations.go no longer records a name for a method, and getCollisionAvoidanceIdentifier's marker branch is reached only by a remaining rename. -->
 
@@ -1151,6 +1180,17 @@ receiver's holder, so the type is declared `Value` and takes `Value‿` like any
 declared C# name, and the converter's rule (`wrapperValueMember`) asks `nameCollisions` for a renamed `Value`, which
 no remaining rename produces.
 <!-- Until 2026-11-11 such a type was collision-renamed to `ΔValue`, no longer clashed, and kept the plain property. -->
+
+A defined type over a STRUCT takes the same door when the struct has a field named `Value`. Its wrapper forwards
+each of the struct's fields under its Go name, as ref properties, and in Go `gt.Value` is that field, so the field
+keeps the name and the underlying accessor reads `Value‿`. gorm's `clause` package is the shape: `type Gt Eq`, `Eq`
+holding `Column` and `Value`, was CS0102. No reader names a struct wrapper's accessor: the template reads its
+underlying through `m_value`, every `WrapperValueMember` reader above serves a non-struct wrapper, and golib reaches
+a wrapper's underlying through its `m_value` field. A wrapper over a struct with no `Value` field keeps `Value`.
+Guarded by the `StructWrapperValueField` behavioral test (three wrappers, two levels deep, read and written through
+value and pointer receivers, conversions both ways, `%+v`, reflect and a map key, against Go) and GenTests
+`StructWrapperValueFieldTests` (the emission, a compiling consumer, and the no-`Value` control).
+<!-- 2026-12-05 (G), claude/g-struct-wrapper-value-name: red at b087c7ef4d, CS0102 x3 in the behavioral row. -->
 
 Out of scope, and measured: a named POINTER type named `Value` (its `Value` is the ref accessor every dereference
 emits), and the interface-member names the wrappers also declare. `type Wrap []int` (ISliceWrap's static `Wrap`) and

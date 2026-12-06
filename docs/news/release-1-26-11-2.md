@@ -279,6 +279,13 @@
     <!-- 2026-11-23 (P1): train 1, merge 224bbe2bf2 (claude/c1-promoted-unexported-embed e2a2e3a066: 1e98a50fb4,
          1855b4590a, 7dc112e959; board pp); train 2, merge fb8b8ec897 (claude/c2-1b-one-hop 402041735d, TS perf item
          1b). -->
+  - A generic type whose pointer-method type parameter gets its pointer from importers converts:
+    zap's `zap.ObjectValues` compiles. A `*T` stored as the parameter, and the parameter passed as
+    the interface its constraint names, nil included, do as Go does, under Native AOT too.
+    <!-- 2026-12-05 (G): claude/g-zap-ptcore-dynamic, COORD ruling (zap layer B, types only). Unit
+         TestUnerasedPointerCoreValuesConvert; behavioral PointerCoreTypeDynamic, also published Native AOT. The text:
+         ConversionStrategies-Reference/generic-constraints.md, "A generic type's pointer-core parameter that no
+         witness carries is cast through `object`". -->
   - A value of another package's anonymous interface that embeds named interfaces takes that
     package's type, and passes where each embedded interface is expected.
     <!-- 2026-11-23 (P1): train 1, merge 532d067c08 (claude/p4-anon-iface-embed 03db19b86a, 84442b47ed; board ii). The
@@ -307,6 +314,14 @@
          one); behavioral EmbeddedIfaceSecondAssert depth-two arms. The text:
          ConversionStrategies-Reference/interfaces.md, "An interface embedded below a struct embed promotes its
          methods, as a Promoted pair or one forwarder each". -->
+  - A struct that embeds a defined func type converts, and the func type's methods are
+    its own, as in Go: go-redis's `Client` embeds `cmdable`, and `client.Ping()` through a `*Client` compiles. The embed
+    is a nil func in the zero value, where its constructor did not build, and a func type of another package promotes
+    its methods into the run-time method set that type assertions read.
+    <!-- 2026-12-05 (G): claude/g-embedded-func-promote, COORD dispatch (C2's root list, item 2: go-redis v8,
+         mongo-driver, gomega, ginkgo/v2). GenTests EmbeddedFuncTypePromotionTests; behavioral
+         EmbeddedFuncTypePromotion. The text: ConversionStrategies-Reference/struct-embedding.md, "An embedded FUNC
+         type is a nil delegate whose methods promote". -->
 
 ## Converting and testing modules
 
@@ -560,6 +575,13 @@
        targets (windows, linux, darwin amd64; linux arm64), 966-968 packages each: the only claiming types are net/http
        Header, net/textproto MIMEHeader and net/url Values (Add, Set: claimed before this seat), no named pointer or
        channel carries a listed name, and no site slices a named pointer to an array. -->
+- **A defined type over a struct with a field named `Value` converts.** `type Gt Eq`, where `Eq` has a field `Value`
+  (gorm's `clause` package), declared `Value` twice. The wrapper forwards the field as `Value`, as Go selects it, and
+  its own accessor for the underlying struct is now `Value‿`. C# source written by hand that read such a wrapper's
+  underlying struct through `.Value` reads `.Value‿`, or converts it: `Eq e = gt;`.
+  <!-- 2026-12-05 (G): claude/g-struct-wrapper-value-name, COORD dispatch (C2's root list, item 1: gorm "duplicate
+       member"). GenTests StructWrapperValueFieldTests; behavioral StructWrapperValueField. A go/types census of std
+       production files found no such type, so the corpus is unchanged. -->
 - **golib's `GoFrame` is a plain struct, not a `ref struct`.** `GoFrame` holds
   the deferred calls of one call of a converted function. The C# compiler no longer refuses a copy, a store, boxing or
   a capture of it; the source generator does, with error `GO2CS0016`, which names the site. A frame may only be a

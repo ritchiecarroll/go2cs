@@ -92,6 +92,14 @@ func (v *Visitor) convertExprToInterfaceType(interfaceExpr ast.Expr, targetExpr 
 func (v *Visitor) convertToInterfaceType(interfaceType types.Type, targetType types.Type, exprResult string) string {
 	if typeParam, ok := types.Unalias(interfaceType).(*types.TypeParam); ok {
 		v.convertToInterfaceTypeSlot(typeParam.Constraint(), typeParam.Constraint(), targetType, exprResult)
+
+		// A *T bound for an UNERASED pointer-core P (a declared `var p P = &os[i]`: P's underlying is its constraint
+		// interface, so the declaration takes this route) is cast through object, as at every other slot
+		// (pointerIntoUnerasedPointerCore).
+		if _, isPointer := types.Unalias(targetType).(*types.Pointer); isPointer && exprResult != "" && v.unerasedPointerCore(typeParam) {
+			return unerasedPointerCoreCast(v.getCSharpTypeName(interfaceType), exprResult)
+		}
+
 		return exprResult
 	}
 
@@ -269,9 +277,14 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// stays null (`?.`): an interface type argument holding nil is Go's nil interface after the conversion too,
 	// where the assert would panic on it. A TYPE-PARAMETER target (`U(v)`) is not an interface value at all and
 	// keeps its own route.
+	//
+	// An UNERASED pointer-core type parameter (unerasedPointerCore) takes the same route whatever its constraint
+	// embeds: its `where` clause was dropped with the pointer term, so it reaches nothing in C#. zap's objectValues
+	// passes `var p P = &os[i]` to AppendObject(ObjectMarshaler) under `P interface{ *T; ObjectMarshaler }` (CS1503).
+	// A nil P is the typed nil ж<T>, which OrTypedNilOf gives the assert as Go's non-nil interface over a nil pointer.
 	if tp, ok := targetType.(*types.TypeParam); ok && exprResult != "" {
 		if _, targetIsParam := interfaceType.(*types.TypeParam); !targetIsParam {
-			if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && !typeParamReachesInterface(tp, interfaceType) {
+			if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && (!typeParamReachesInterface(tp, interfaceType) || v.unerasedPointerCore(tp)) {
 				return fmt.Sprintf("((any)(%s).OrTypedNilOf())?._<%s>()", exprResult, v.getCSharpTypeName(interfaceType))
 			}
 		}

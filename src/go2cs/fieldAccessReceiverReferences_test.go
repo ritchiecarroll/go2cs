@@ -147,10 +147,9 @@ func TestWhiteboxTestProjectReferencesProductionFieldAccessReceivers(t *testing.
 			"without it the build is CS0012: %v", references)
 	}
 
-	if containsReferenceTo(references, "other") {
-		t.Errorf("the production package_info.cs is read for its field-access records only; its aliases are the "+
-			"production project's concern: %v", references)
-	}
+	// The NEGATIVE half this guard once carried (`other`, which the production package imports, must stay out) is retired:
+	// the test project now references the test packages' whole dependency closure (testDependencyClosureImports,
+	// COORD ruling 2026-12-05 after mysql's net.Dialer -> syscall CS0012), and `other` is in it by design.
 
 	resetPackageState(&packages.Package{})
 }
@@ -269,10 +268,9 @@ func TestWhiteboxTestProjectReferencesProductionFieldAccessFieldTypes(t *testing
 			"extension block's Issuer, of type name.Name, so without it the build is CS0012: %v", references)
 	}
 
-	if containsReferenceTo(references, "spare") {
-		t.Errorf("a receiver field no test selects by name (Certificate.Spare) is never a candidate; its package "+
-			"(example/foreignfield/spare) must stay out: %v", references)
-	}
+	// The NEGATIVE half this guard once carried (`spare`, a field no test selects, must stay out) is retired: the test
+	// project now references the test packages' whole dependency closure (testDependencyClosureImports, COORD ruling
+	// 2026-12-05 after mysql's net.Dialer -> syscall CS0012), and `spare` is in it by design.
 
 	resetPackageState(&packages.Package{})
 }

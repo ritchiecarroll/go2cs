@@ -11,6 +11,8 @@ package main
 import (
 	"fmt"
 	"go/types"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
@@ -510,5 +512,72 @@ func TestShapeWitnessMergeTakesThePartialSpelling(t *testing.T) {
 
 	if len(witnesses) != 1 || witnesses[0] != current {
 		t.Fatalf("the merged section holds %d witness line(s), want the current one once:\n%s", len(witnesses), strings.Join(witnesses, "\n"))
+	}
+}
+
+// TestShapeWitnessSectionLeavesWithTheLastWitness: a whole-package conversion rebuilds the section from its own
+// witnesses, so a package that had one and has none now loses the section and the prose above it, and the file reads
+// as it did before the section was first written. A merging write (a single-file conversion, the -tests path) keeps
+// the section as it stands: it sees part of the package, and a witness another file needs must stay.
+func TestShapeWitnessSectionLeavesWithTheLastWitness(t *testing.T) {
+	t.Cleanup(resetShapeWitnessState)
+
+	before := []string{
+		typeAccessibilityIndent + "// <" + ImportInitSection + ">",
+		typeAccessibilityIndent + "// </" + ImportInitSection + ">",
+		"}",
+	}
+
+	shapeWitnessPairs["LabelжSetterΔshape"] = "public readonly partial struct LabelжSetterΔshape : SetterΔshape<ж<Label>, Label> { }"
+	with := applyShapeWitnessSection(append([]string(nil), before...), false)
+
+	if !strings.Contains(strings.Join(with, "\n"), "LabelжSetterΔshape") {
+		t.Fatalf("the section was not written:\n%s", strings.Join(with, "\n"))
+	}
+
+	resetShapeWitnessState()
+
+	if merged := applyShapeWitnessSection(append([]string(nil), with...), true); strings.Join(merged, "\n") != strings.Join(with, "\n") {
+		t.Errorf("a merging write with no witness of its own changed the section:\n%s", strings.Join(merged, "\n"))
+	}
+
+	if rebuilt := applyShapeWitnessSection(append([]string(nil), with...), false); strings.Join(rebuilt, "\n") != strings.Join(before, "\n") {
+		t.Errorf("a whole-package write with no witness left kept the section, want the file as it was before it:\n%s", strings.Join(rebuilt, "\n"))
+	}
+}
+
+// TestShapeWitnessSectionGoesWhenAReconvertedPackageLosesItsWitness: the iterative loop a user runs. A package whose
+// last witnessed generic is removed is converted again over its own output. The package_info.cs that conversion writes
+// equals the one a conversion with no earlier output writes: no witness of the removed generic is left to name its
+// types (CS0246).
+func TestShapeWitnessSectionGoesWhenAReconvertedPackageLosesItsWitness(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	t.Cleanup(resetShapeWitnessState)
+
+	const gone = `package stamp
+
+type Label struct{ L string }
+
+func (l *Label) Set(s string) { l.L = s }
+`
+
+	root := t.TempDir()
+
+	if first := convertRootAttributeFixture(t, root, shapeWitnessPartialFixture); !strings.Contains(first, "<"+ShapeWitnessSection+">") {
+		t.Fatalf("the witnessed package wrote no <%s> section:\n%s", ShapeWitnessSection, first)
+	}
+
+	reconverted := convertRootAttributeFixture(t, root, gone)
+
+	if strings.Contains(reconverted, ShapeWitnessSection) || strings.Contains(reconverted, ShapeWitnessSuffix) || strings.Contains(reconverted, "SHAPE WITNESS") {
+		t.Errorf("the reconverted package_info.cs keeps the removed generic's witnesses:\n%s", reconverted)
+	}
+
+	if err := os.Remove(filepath.Join(root, "out", "src", "example.com", "stamp", "package_info.cs")); err != nil {
+		t.Fatal(err)
+	}
+
+	if fresh := convertRootAttributeFixture(t, root, gone); reconverted != fresh {
+		t.Errorf("the reconverted package_info.cs differs from a conversion with no earlier output:\n--- reconverted\n%s\n--- fresh\n%s", reconverted, fresh)
 	}
 }

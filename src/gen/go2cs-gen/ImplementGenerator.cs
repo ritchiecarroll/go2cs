@@ -767,11 +767,15 @@ public class ImplementGenerator : ISourceGenerator
                         if (!method.IsStatic || method.Parameters.Length == 0)
                             continue;
 
-                        // Only a PUBLIC zh-extension binds cross-assembly — the RecvGenerator
-                        // twins of unexported methods are internal, visible to this METADATA
-                        // scan but not to the consuming compilation (elf's zstd_ReaderzhReader
-                        // forwarded m_box.Read to zstd's internal twin, CS1929).
-                        if (method.DeclaredAccessibility == Accessibility.Public &&
+                        // A zh-extension binds cross-assembly only where this compilation can call it.
+                        // The RecvGenerator twins of unexported methods are internal, visible to this
+                        // METADATA scan but not to a consumer with no grant (elf's zstd_ReaderzhReader
+                        // forwarded m_box.Read to zstd's internal twin, CS1929). A white-box TEST
+                        // assembly holds production's InternalsVisibleTo grant, and an internal
+                        // direct-ж method is the only one its adapter can forward to: mysql's tests
+                        // assert `_ driver.Pinger = &mysqlConn{}`, and every member fell to
+                        // `m_box.Value.Ping(ctx)` (CS1929 x6). See ForeignExtensionBinds.
+                        if (StructDeclarationSyntaxExtensions.ForeignExtensionBinds(method, syntaxContext.SemanticModel.Compilation.Assembly) &&
                             method.Parameters[0].Type is INamedTypeSymbol recvType &&
                             recvType.Name == "ж" &&
                             recvType.TypeArguments.Length == 1 &&
@@ -781,7 +785,7 @@ public class ImplementGenerator : ISourceGenerator
                         }
 
                         // A pointer-receiver ref extension called STATICALLY needs the ref keyword.
-                        if (method.DeclaredAccessibility == Accessibility.Public &&
+                        if (StructDeclarationSyntaxExtensions.ForeignExtensionBinds(method, syntaxContext.SemanticModel.Compilation.Assembly) &&
                             method.Parameters[0].RefKind == RefKind.Ref &&
                             IsForeignReceiverOf(method.Parameters[0].Type, structType))
                         {
@@ -839,14 +843,14 @@ public class ImplementGenerator : ISourceGenerator
                     // (`parse_package.String(ref m_box.Value.BranchNode)`) — the embed's namespace is not
                     // imported here (only `using go;`), so the instance form cannot resolve the extension,
                     // exactly as the staticClass arm above handles the struct's own foreign extensions.
-                    Dictionary<string, RefKind> structOwnMethods = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods((INamedTypeSymbol)structType);
+                    Dictionary<string, RefKind> structOwnMethods = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods((INamedTypeSymbol)structType, syntaxContext.SemanticModel.Compilation.Assembly);
 
                     foreach ((string embedName, INamedTypeSymbol embedType) in StructDeclarationSyntaxExtensions.GetForeignValueEmbeds((INamedTypeSymbol)structType))
                     {
                         if (embedType.ContainingType is null)
                             continue;
 
-                        Dictionary<string, RefKind> embedMethods = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(embedType);
+                        Dictionary<string, RefKind> embedMethods = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(embedType, syntaxContext.SemanticModel.Compilation.Assembly);
 
                         foreach (MethodInfo method in methods)
                         {
@@ -893,7 +897,7 @@ public class ImplementGenerator : ISourceGenerator
                     if (foreignPointerEmbeds.Count > 0)
                     {
                         List<(string Name, INamedTypeSymbol Type, HashSet<string> BoxMethods)> embedBoxMethods = foreignPointerEmbeds
-                            .Select(embed => (embed.Name, embed.Type, StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(embed.Type)))
+                            .Select(embed => (embed.Name, embed.Type, StructDeclarationSyntaxExtensions.GetForeignBoxReceiverMethodNames(embed.Type, syntaxContext.SemanticModel.Compilation.Assembly)))
                             .ToList();
 
                         foreach (MethodInfo method in methods)
@@ -2433,7 +2437,8 @@ public class ImplementGenerator : ISourceGenerator
             .Where(field => !field.IsStatic && field.Type.TypeKind == TypeKind.Interface &&
                             field.Type is INamedTypeSymbol &&
                             (field.Name == field.Type.Name || ShadowVarMarker + field.Name == field.Type.Name && GetGoNameStamp(field.Type) is null ||
-                             GetGoLocalName(field.Type) == field.Name))
+                             GetGoLocalName(field.Type) == field.Name ||
+                             field.Type.Name == structType.Name && field.Name == ShadowVarMarker + field.Type.Name))
             .Select(field => (field.Name, new HashSet<string>(((INamedTypeSymbol)field.Type).AllInterfaces
                 .Concat([(INamedTypeSymbol)field.Type])
                 .SelectMany(iface => iface.GetMembers().OfType<IMethodSymbol>())
@@ -2456,7 +2461,7 @@ public class ImplementGenerator : ISourceGenerator
     {
         // An interface whose Go name starts with Δ is embedded under that name, which its [GoName] stamp carries:
         // dropping the marker as a rename's would address a field the struct does not declare.
-        string? localName = GetGoLocalName(interfaceType) ?? GetDeltaLedGoName(interfaceType);
+        string? localName = GetGoLocalName(interfaceType) ?? GetDeltaLedGoName(interfaceType) ?? SameNameEmbedFieldName(structType, interfaceType);
 
         if (string.IsNullOrEmpty(localName))
             return null;
@@ -2468,6 +2473,19 @@ public class ImplementGenerator : ISourceGenerator
 
         return declared ? localName : null;
     }
+
+    /// <summary>
+    /// The Δ-escaped embed field name for a struct named like the interface it embeds, or <c>null</c>.
+    /// </summary>
+    /// <remarks>
+    /// A C# member cannot share its enclosing type's name (CS0542), so the converter declares Go's
+    /// <c>type Encoding struct { encoding.Encoding }</c> (and the everyday <c>type Conn struct { net.Conn }</c>)
+    /// with the embed field <c>ΔEncoding</c>. Deriving the field from the interface's simple name spelled
+    /// <c>Encoding</c>, which inside <c>struct Encoding</c> binds the TYPE (CS0120) and is no member of it
+    /// (CS1061). Only the exact collision qualifies: the struct and the interface share a simple name.
+    /// </remarks>
+    private static string? SameNameEmbedFieldName(ITypeSymbol structType, ITypeSymbol interfaceType) =>
+        structType.Name == interfaceType.Name ? ShadowVarMarker + interfaceType.Name : null;
 
     /// <summary>
     /// The fully qualified package class (<c>global::go.….X_package</c>) declaring the type of the

@@ -372,6 +372,28 @@ a single-file behavioral test cannot express): the nested lib imports `math` + `
 own rooted using exercises the own-namespace branch, and the importing `main` package (namespace
 `go`, with `go.go` in its closure) exercises the closure branch.
 
+**go2cs-gen's own type spellings take the same root.** A module whose path starts `go.` (go.uber.org,
+go.etcd.io, go.yaml.in) converts into a namespace under `go.go` as a `go/*` path does, so the shadow
+reaches every program that imports one. The generators spell most types `global::`-rooted already,
+but two spellings were the symbol's plain display string: a generic method's constraint, which the
+ж-forwarder repeats (zap's `objects[T zapcore.ObjectMarshaler]` got `where T :
+go.go.uber.org.zap.zapcore_package.ObjectMarshaler`, CS0234 then CS0314), and the target of an
+implicit conversion between two named numerics (`new go.main_package.other(...)`). Both are rooted
+where they are written: `GetWhereConstraints` qualifies every constraint, and the implicit
+conversion's operand names and the two bodies its generator writes itself are qualified the same
+way. The keys, hint names and comparisons built from those spellings keep the plain form. Guarded by
+GenTests' `GoPrefixedModuleConstraintTests` and by the `GoPrefixedModule` behavioral test, whose
+`lib` is a nested module named `go.example.org/lib` (namespace `go.go.example.org`), so `main`, in
+namespace `go`, has `go.go` in scope.
+<!-- 2026-12-05 G: zap v1.28.0's next error layer after the generic delegate adapter seat
+     (claude/g-generic-delegate-adapter): objects[T] CS0234+CS0314 from MethodDeclarationSyntaxExtensions'
+     GetConstraintText (ToDisplayString()). Census of go2cs-gen's bare ToDisplayString() calls: the
+     TypeConstraints producers (ImplementGenerator's interface methods, MethodDeclarationSyntaxExtensions'
+     syntax and symbol readers) all flow into GetWhereConstraints; ImplicitConvGenerator's ValueType arm
+     names its target by GetFullTypeName(true). Every other spelling that reaches generated code is rooted
+     (GlobalQualify, or a FullyQualifiedFormat variant) or is a namespace declaration or a top-level using,
+     which resolve from the root. Red at b087c7ef4d: GoPrefixedModule CS0234 x4 + CS0314 x2. -->
+
 **Under `-tests` the shadow gate spans BOTH compilation halves, and the directly-composed using
 targets must go through it too.** The gate had two holes that only a test conversion can expose,
 and math/rand/v2 (whose `regress_test.go` imports `go/format`) hit both — 13 of the package's 22

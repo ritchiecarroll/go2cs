@@ -610,7 +610,7 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr) string {
 			return ""
 		}
 
-		if !types.Identical(recvPtr.Elem(), xPtr.Elem()) {
+		if !types.Identical(recvPtr.Elem(), xPtr.Elem()) && !v.promotedEntryReceiver(xPtr.Elem(), funcObj) {
 			return ""
 		}
 
@@ -628,8 +628,9 @@ func (v *Visitor) pointerReceiverBoxMethodGroup(fun ast.Expr) string {
 	// `Ꮡb.of(T.Ꮡdeck)`, an escaping value local gives its box `Ꮡx`, a plain value gives the
 	// `Ꮡ(value)` copy — then bind the method; the ж<T> overload forms a valid delegate captured at
 	// defer time. Restricted to a NAMED value type (its RecvGenerator box overload exists) matching
-	// the pointee exactly (a promoted/embedded method has no box extension on this type).
-	if !types.Identical(recvPtr.Elem(), recvType) {
+	// the pointee exactly (a promoted/embedded method has no box extension on this type) -- except a defined type over
+	// a named struct, whose promoted methods are entries of its own (definedTypePromotedForwarders.go).
+	if !types.Identical(recvPtr.Elem(), recvType) && !v.promotedEntryReceiver(recvType, funcObj) {
 		return ""
 	}
 
