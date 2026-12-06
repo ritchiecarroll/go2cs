@@ -1,0 +1,87 @@
+global using plain = go.array<byte>;
+
+namespace go;
+
+using fmt = fmt_package;
+
+partial class main_package {
+
+internal static UntypedInt tokenLen => 4;
+
+/* [tokenLen]byte */
+partial struct token /*[4]byte*/;
+
+internal static nint sum(this token t) {
+    t = t.Clone();
+
+    nint n = 0;
+    foreach (var (_, b) in range(t.ΔRangeSnapshot())) {
+        n += (nint)b;
+    }
+    return n;
+}
+
+internal static void set(this ref token t, nint i, byte b) { t.Value[i] = b; }
+
+partial struct elem /*num:int32*/;
+
+partial struct pair /*[2]elem*/;
+
+partial struct @params {
+    internal slice<byte> resetToken;
+}
+
+partial struct bytesT /*[]byte*/;
+
+internal static (token t, any err) valueOf(slice<byte> s) { token t = default; any err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("valueOf.func1")] () => {
+        err = recover();
+    }, ref ᒐ);
+    t.Assign((token)s);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (t, err); }
+
+internal static (ж<token> p, any err) pointerOf(slice<byte> s) { ж<token> p = default; any err = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("pointerOf.func1")] () => {
+        err = recover();
+    }, ref ᒐ);
+    p = (ж<token>)s;
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (p, err); }
+
+internal static void main() {
+    var s = slice<byte>([1, 2, 3, 4, 5]);
+    var t = (token)s;
+    s[0] = 9;
+    t[1] = 8;
+    fmt.Println("value:", t, s);
+
+    var p = new @params(resetToken: slice<byte>("abcd"u8));
+    var tok = (token)p.resetToken;
+    fmt.Println("field:", tok, (@string)(tok[..]));
+
+    var m = new map<token, nint>{[tok.Clone()] = 1};
+    fmt.Println("key:", m[((token)slice<byte>("abcd"u8))], ((token)s).sum());
+
+    fmt.Println("named source:", (token)new bytesT(new byte[]{5, 6, 7, 8}.slice()));
+    fmt.Println("named elem:", (pair)slice<elem>([10, 20, 30]));
+
+    var w = slice<byte>([1, 2, 3, 4, 5]);
+    var tp = (ж<token>)w;
+    tp.Value[1] = 7;
+    w[2] = 6;
+    tp.set(3, 5);
+    fmt.Println("pointer:", tp.Value, w);
+    fmt.Println("pointer named source:", ~(ж<token>)(uintptr)(((bytesT)(w[1..]))));
+
+    fmt.Println("unnamed:", new array<byte>(s, 4), new array<byte>(s, 4));
+
+    var (_, err) = valueOf([1, 2]);
+    fmt.Println("value short:", err);
+    (_, err) = valueOf(default);
+    fmt.Println("value nil:", err);
+    (_, err) = pointerOf([1, 2, 3]);
+    fmt.Println("pointer short:", err);
+    (_, err) = pointerOf(default);
+    fmt.Println("pointer nil:", err);
+}
+
+} // end main_package
