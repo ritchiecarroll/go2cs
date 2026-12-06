@@ -1,0 +1,86 @@
+//******************************************************************************************************
+//  InterfaceHeaders.cs - Gbtc
+//
+//  Copyright © 2026, Grid Protection Alliance.  All Rights Reserved.
+//
+//  Licensed to the Grid Protection Alliance (GPA) under one or more contributor license agreements. See
+//  the NOTICE file distributed with this work for additional information regarding copyright ownership.
+//  The GPA licenses this file to you under the MIT License (MIT), the "License"; you may not use this
+//  file except in compliance with the License. You may obtain a copy of the License at:
+//
+//      http://opensource.org/licenses/MIT
+//
+//  Unless agreed to in writing, the subject software distributed under the License is distributed on an
+//  "AS-IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. Refer to the
+//  License for the specific language governing permissions and limitations.
+//
+//  Code Modification History:
+//  ----------------------------------------------------------------------------------------------------
+//  12/06/2026 - G (go2cs fleet)
+//       Generated original version of source code.
+//
+//******************************************************************************************************
+
+using System;
+using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+
+namespace go.golib;
+
+/// <summary>
+/// The type-descriptor provider for <see cref="InterfaceHeaderBox{T, TDst}"/>'s Type word. golib sits below
+/// <c>internal/abi</c>, so abi registers the two directions when its package initializes, and golib starts that
+/// initialization on first use.
+/// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public static class InterfaceHeaders
+{
+    private sealed record Provider_(Func<object, object?> DescriptorOf, Func<object, Type?> SystemTypeOf);
+
+    private static Provider_? s_provider;
+
+    /// <summary>
+    /// Registers internal/abi's canonical descriptor of a value's dynamic type (its <c>abi.TypeOf</c>, the descriptor
+    /// reflect hands out) and the CLR type a descriptor stands for. The FIRST registration wins, so one process has one
+    /// Type word per type: internal/abi is the one registrant in a converted program, and a test that registers its own
+    /// provider keeps it, or finds abi's, whichever came first. Answers whether this registration took.
+    /// </summary>
+    public static bool Register(Func<object, object?> descriptorOf, Func<object, Type?> systemTypeOf) =>
+        System.Threading.Interlocked.CompareExchange(ref s_provider, new Provider_(descriptorOf, systemTypeOf), null) is null;
+
+    internal static object DescriptorOf(object value) =>
+        Provider().DescriptorOf(value) ?? throw new PanicException($"interface header: internal/abi has no descriptor for {value.GetType().Name}");
+
+    internal static Type? SystemTypeOf(object descriptor) => Provider().SystemTypeOf(descriptor);
+
+    // A Go pointer type: a ж<X> box, which an unsafe.Pointer carries as itself.
+    internal static bool IsGoPointer(Type type) =>
+        type.IsClass && typeof(IGoReflectBox).IsAssignableFrom(type) && !typeof(IUnsafePointer).IsAssignableFrom(type);
+
+    [DynamicDependency(DynamicallyAccessedMemberTypes.NonPublicFields | DynamicallyAccessedMemberTypes.PublicFields, "go.internal.abi_package", "go.internal.abi")]
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "abi_package is kept by the DynamicDependency above.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2057", Justification = "abi_package is kept by the DynamicDependency above.")]
+    private static Provider_ Provider()
+    {
+        if (s_provider is null && Type.GetType("go.internal.abi_package, go.internal.abi", throwOnError: false) is { } abi)
+            RuntimeHelpers.RunClassConstructor(abi.TypeHandle);
+
+        return s_provider ?? throw new PanicException("interface header: internal/abi is not loaded, so no type descriptor names an interface's Type word");
+    }
+}
+
+/// <summary>
+/// The converter's WHOLE store through a header reinterpretation, <c>*(*H)(unsafe.Pointer(&amp;x)) = h</c> with x an
+/// interface: the store, then <see cref="ж{T}.OnHeaderStore"/>, so a header box commits it (a no-op on every other box).
+/// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public static class HeaderStore
+{
+    /// <summary>Stores <paramref name="value"/> through <paramref name="box"/> and lets a header box commit it.</summary>
+    public static void Store<T>(ж<T> box, T value)
+    {
+        box.Value = value;
+        box.OnHeaderStore();
+    }
+}

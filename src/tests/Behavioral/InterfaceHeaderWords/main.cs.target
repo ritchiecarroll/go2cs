@@ -20,7 +20,7 @@ internal static ж<eface> unpackEFace(any objʗp) {
 internal static any /*i*/ packEFace(@unsafe.Pointer rtype, @unsafe.Pointer data) {
     ref var i = ref heap<any>(out var Ꮡi);
 
-    (Ꮡi.Reinterpret<any, eface>()).Value = new eface(rtype: rtype, data: data);
+    global::go.golib.HeaderStore.Store(Ꮡi.Reinterpret<any, eface>(), new eface(rtype: rtype, data: data));
     return i;
 }
 
@@ -51,7 +51,7 @@ internal static value valueOfIface(any vʗp) {
 internal static any /*x*/ getIface(this value v) {
     ref var x = ref heap<any>(out var Ꮡx);
 
-    (Ꮡx.Reinterpret<any, ifaceHeader>()).Value = new ifaceHeader(Type: v.typ, Data: v.ptr);
+    global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, ifaceHeader>(), new ifaceHeader(Type: v.typ, Data: v.ptr));
     return x;
 }
 

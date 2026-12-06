@@ -294,6 +294,16 @@
          961eca583c, 14 sites, CS1061/CS1929; behavioral DefinedTypePointerFields. The text:
          ConversionStrategies-Reference/pointers.md, "A DEFINED type over a struct takes the properties of the
          struct beneath". -->
+  - An interface read as Go's two words through `unsafe`, `(*eface)(unsafe.Pointer(&i))`, gives the type word
+    reflect hands out and the data word, and a header written back whole rebuilds the interface, as protobuf and
+    reflect2 do. A pointer cast to a defined type over its first field, `(*messageState)(unsafe.Pointer(m))`, views
+    that field, and casts back to the same pointer. [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits)
+    lists four limits.
+    <!-- 2026-12-06 (G): claude/g-iface-header-box, COORD ruling (protobuf option 1, golib intrinsics, plus one
+         converter arm for the whole store). Red at 00b3f3e93b: "cannot read native memory as main.eface", exit 2;
+         behavioral InterfaceHeaderWords; GolibTests InterfaceHeaderBoxTests, FirstFieldDefinitionViewTests. The
+         text: ConversionStrategies-Reference/pointers.md, the two sections after "Reinterpreting a pointer to a
+         defined type with identical underlying". -->
   - A value of another package's anonymous interface that embeds named interfaces takes that
     package's type, and passes where each embedded interface is expected.
     <!-- 2026-11-23 (P1): train 1, merge 532d067c08 (claude/p4-anon-iface-embed 03db19b86a, 84442b47ed; board ii). The
