@@ -602,6 +602,8 @@
     <Project Path="tests/Behavioral/DefinedTypeOverInstantiation/instlib/go.instlib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverInterface/DefinedTypeOverInterface.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverPkgType/DefinedTypeOverPkgType.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypePointerFields/DefinedTypePointerFields.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypePointerFields/dtpflib/DefinedTypePointerFields.dtpflib.csproj" />
     <Project Path="tests/Behavioral/DeltaNameEdgeCases/DeltaNameEdgeCases.csproj" />
     <Project Path="tests/Behavioral/DeltaNameProjection/DeltaNameProjection.csproj" />
     <Project Path="tests/Behavioral/DeltaNameProjection/lib/DeltaNameProjection.lib.csproj" />

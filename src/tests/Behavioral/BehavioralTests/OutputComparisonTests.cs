@@ -638,6 +638,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeOverPkgType() => CheckTarget("DefinedTypeOverPkgType");
 
     [TestMethod]
+    public void CheckDefinedTypePointerFields() => CheckTarget("DefinedTypePointerFields");
+
+    [TestMethod]
     public void CheckDefinedTypePromotedMethods() => CheckTarget("DefinedTypePromotedMethods");
 
     [TestMethod]
