@@ -709,7 +709,7 @@ internal static void main() {
 
     ref var ov = ref heap<array<nint>>(array<nint>([1, 2]), out var Ꮡov);
     var ovʗ1 = ov;
-    var once = Δsync.OnceValue([GoFunc("main.func3")] array<nint> () => ovʗ1.Clone());
+    var once = Δsync.OnceValue([GoFunc("main.func3")] [return: GoSigDims("func()([2])")] array<nint> () => ovʗ1.Clone());
     var o1 = once();
     o1[0] = 9;
     fmt.Println("sync.OnceValue:", once(), o1.Clone());

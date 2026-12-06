@@ -248,7 +248,8 @@ public static partial class GoReflect
 
     /// <summary>
     /// The <see cref="GoParamSigDimsAttribute"/>s go2cs-gen generated on <paramref name="type"/>, resolved as
-    /// <see cref="ParamDimsRecords"/> resolves its own: per method, one signature text per parameter, null where none.
+    /// <see cref="ParamDimsRecords"/> resolves its own: per method, one signature text per parameter, null where none,
+    /// then one more slot for the method's own results (the record at position -1, <c>func()(</c> slots <c>)</c>).
     /// </summary>
     /// <remarks>
     /// The same refusals by name, with the type check the signature's own: the recorded parameter must be a delegate,
@@ -283,26 +284,37 @@ public static partial class GoReflect
 
                 ParameterInfo[] parameters = target.GetParameters();
 
-                if (record.Position < 0 || record.Position >= parameters.Length)
+                // Position -1 is the method's own RESULTS (COORD ruling 2026-12-06T21:45Z): the record names no parameter, so
+                // the check is that the method returns something; its slot is the one after the last parameter.
+                if (record.Position == -1)
+                {
+                    if (target.ReturnType == typeof(void))
+                        throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} records result dims for '{record.Method}', which returns nothing");
+                }
+                else if (record.Position < 0 || record.Position >= parameters.Length)
+                {
                     throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} records signature dims for parameter {record.Position} of '{record.Method}', which has {parameters.Length} parameters");
+                }
+                else
+                {
+                    Type parameterType = parameters[record.Position].ParameterType;
 
-                Type parameterType = parameters[record.Position].ParameterType;
+                    if (parameterType.IsByRef)
+                        parameterType = parameterType.GetElementType()!;
 
-                if (parameterType.IsByRef)
-                    parameterType = parameterType.GetElementType()!;
-
-                if (!typeof(Delegate).IsAssignableFrom(parameterType))
-                    throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} records signature dims for parameter {record.Position} of '{record.Method}', whose type {parameterType.FullName} is not a func type");
+                    if (!typeof(Delegate).IsAssignableFrom(parameterType))
+                        throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} records signature dims for parameter {record.Position} of '{record.Method}', whose type {parameterType.FullName} is not a func type");
+                }
 
                 GoSigDims.Parse(record.Signature);
 
                 if (!resolved.TryGetValue(target, out string?[]? signatures))
                 {
-                    signatures = new string?[parameters.Length];
+                    signatures = new string?[parameters.Length + 1];
                     resolved[target] = signatures;
                 }
 
-                signatures[record.Position] = record.Signature;
+                signatures[record.Position == -1 ? parameters.Length : record.Position] = record.Signature;
             }
 
             return resolved;

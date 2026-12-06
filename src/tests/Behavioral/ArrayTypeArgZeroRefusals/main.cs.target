@@ -129,7 +129,7 @@ internal static slice<T> fill<T>(nint n) {
     return new slice<T>(n);
 }
 
-internal static array<T> pairOf<T>() {
+internal static /*[2]*/ array<T> pairOf<T>() {
     array<T> a = new(2);
     return a.Clone();
 }

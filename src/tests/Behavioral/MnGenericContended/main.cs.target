@@ -175,7 +175,7 @@ internal static void main() {
     fmt.Println("pipelines int:", pipelines(n, [GoFunc("main.func1")] nint (nint i) => i * 3));
     fmt.Println("pipelines string:", pipelines(n, [GoFunc("main.func2")] @string (nint i) => fmt.Sprint("s", i)));
     fmt.Println("pipelines struct:", pipelines(n, [GoFunc("main.func3")] point (nint i) => new point(i, -i)));
-    fmt.Println("pipelines array:", pipelines(n, [GoFunc("main.func4")] array<int64> (nint i) => array<int64>([(int64)i, 1, 2, 3])));
+    fmt.Println("pipelines array:", pipelines(n, [GoFunc("main.func4")] [return: GoSigDims("func()([4])")] array<int64> (nint i) => array<int64>([(int64)i, 1, 2, 3])));
     report("pipelines", began);
 
     began = time.Now();

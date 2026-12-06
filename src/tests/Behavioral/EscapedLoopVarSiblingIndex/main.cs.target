@@ -10,7 +10,7 @@ partial struct node {
 
 internal static partial void link(this ref node n, ж<node> m) { n.next = m; }
 
-internal static partial array<nint> process(nint n) {
+internal static partial /*[5]*/ array<nint> process(nint n) {
     array<nint> a = new(5);
     for (nint i = 0; i < n; i++) {
         a[i] = i * 10;

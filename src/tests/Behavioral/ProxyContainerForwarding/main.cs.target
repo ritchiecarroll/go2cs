@@ -57,7 +57,7 @@ public static void Rename<N>(N n, Func<N, N> rename)
 
 partial interface Stepper<N> {
     Func<N> Next();
-    array<N> Triple();
+    [return: GoSigDims("func()([3])")] array<N> Triple();
     iter.Seq<N> Path();
     @string Label();
 }
@@ -77,7 +77,7 @@ public static Func<ж<Node>> Next(this ж<Node> Ꮡn) {
     return [GoFunc("(*Node).Next.func1")] () => Ꮡn.Value.next;
 }
 
-public static array<ж<Node>> Triple(this ж<Node> Ꮡn) { return array<ж<Node>>([Ꮡn, Ꮡn, Ꮡn]); }
+public static /*[3]*/ array<ж<Node>> Triple(this ж<Node> Ꮡn) { return array<ж<Node>>([Ꮡn, Ꮡn, Ꮡn]); }
 
 public static iter.Seq<ж<Node>> Path(this ж<Node> Ꮡn) {
     return [GoFunc("(*Node).Path.func1")] (Func<ж<Node>, bool> yield) => {

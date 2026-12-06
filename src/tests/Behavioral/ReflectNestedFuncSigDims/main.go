@@ -4,9 +4,12 @@
 // signature's lengths reach reflect only if the parameter states them. reflect's TestReflectMakeFuncCallABI asks
 // exactly this (fnTyp := TypeOf(callFn).In(0), then quick.Value(fnTyp.In(i))), so each line below reads a length
 // through a nested func type, and the flow at the end replays that test's MakeFunc, Call and DeepEqual over one.
+// A signature's OWN results carry their lengths too (a declaration states them, a func literal and an interface
+// member carry them on the return value), and FuncOf composes the same lengths from the types it is given, so a FuncOf over arrays is the
+// type TypeOf reads off the matching declaration.
 //
-// Positions whose lengths are not carried yet (a signature's own results, a func-typed struct field, a func var
-// behind a pointer) refuse by name; lenOrRefusal prints "ok" for Go's answer or for that refusal, and WRONG for a
+// Positions whose lengths are not carried yet (a func-typed struct field, a func var behind a pointer) refuse by
+// name; lenOrRefusal prints "ok" for Go's answer or for that refusal, and WRONG for a
 // silent wrong length, so the output stays identical to go run while they refuse.
 package main
 
@@ -24,6 +27,8 @@ func (R) Meth(f func([6]byte)) {}
 
 type S struct{ F func([7]byte) }
 
+type IR interface{ Get() [4]int32 }
+
 func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
 
 func mixed(f func(int, [1]uint32, float64, M) (int, [1]uint32, float64), a0 int, a1 [1]uint32, a2 float64) (int, [1]uint32, float64) {
@@ -37,6 +42,8 @@ func ptrNested(load func(*[48]byte)) {}
 func multiDim(f func([2][3]uint16)) {}
 
 func retArr() [4]int32 { return [4]int32{} }
+
+func takesArr(a [3]uint8, p *[5]int16) [2]uintptr { return [2]uintptr{} }
 
 func show(name string, f func() any) {
 	defer func() {
@@ -126,11 +133,33 @@ func main() {
 	flow("flow nestedDecl", nestedDecl)
 	flow("flow mixed", mixed)
 
+	fmt.Println("A signature's own results:")
+	show("decl result Out(0).Len", func() any { return reflect.TypeOf(retArr).Out(0).Len() })
+	show("decl result Zero(Out(0)).Len", func() any { return reflect.Zero(reflect.TypeOf(retArr).Out(0)).Len() })
+	show("nestedDecl own Out(0).Len", func() any { return reflect.TypeOf(nestedDecl).Out(0).Len() })
+	show("mixed own Out(1).Len", func() any { return reflect.TypeOf(mixed).Out(1).Len() })
+	show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
+	show("iface method Out(0).Len", func() any { return reflect.TypeOf((*IR)(nil)).Elem().Method(0).Type.Out(0).Len() })
+
+	fmt.Println("FuncOf over arrays is the matching declaration's type:")
+	u2 := reflect.TypeOf([2]uintptr{})
+	fRet := reflect.FuncOf(nil, []reflect.Type{reflect.TypeOf([4]int32{})}, false)
+	show("FuncOf(retArr) == TypeOf(retArr)", func() any { return fRet == reflect.TypeOf(retArr) })
+	show("FuncOf(retArr) Out(0).Len", func() any { return fRet.Out(0).Len() })
+	fTakes := reflect.FuncOf([]reflect.Type{reflect.TypeOf([3]uint8{}), reflect.TypeOf(&[5]int16{})}, []reflect.Type{u2}, false)
+	show("FuncOf(takesArr) == TypeOf(takesArr)", func() any { return fTakes == reflect.TypeOf(takesArr) })
+	show("FuncOf(takesArr) In(0).Len", func() any { return fTakes.In(0).Len() })
+	show("TypeOf(takesArr) In(0).Len", func() any { return reflect.TypeOf(takesArr).In(0).Len() })
+	show("FuncOf(takesArr) In(1).Elem().Len", func() any { return fTakes.In(1).Elem().Len() })
+	show("TypeOf(takesArr) In(1).Elem().Len", func() any { return reflect.TypeOf(takesArr).In(1).Elem().Len() })
+	show("FuncOf(takesArr) Out(0).Len", func() any { return fTakes.Out(0).Len() })
+	show("TypeOf(takesArr) Out(0).Len", func() any { return reflect.TypeOf(takesArr).Out(0).Len() })
+	fNested := reflect.FuncOf([]reflect.Type{nested, u2}, []reflect.Type{u2}, false)
+	show("FuncOf(nestedDecl) == TypeOf(nestedDecl)", func() any { return fNested == reflect.TypeOf(nestedDecl) })
+	show("FuncOf(nestedDecl) In(0).Out(0).Len", func() any { return fNested.In(0).Out(0).Len() })
+	show("FuncOf(nestedDecl) Out(0).Len", func() any { return fNested.Out(0).Len() })
+
 	fmt.Println("Positions not carried yet (refuse by name):")
-	lenOrRefusal("decl result Out(0).Len", 4, func() int { return reflect.TypeOf(retArr).Out(0).Len() })
-	lenOrRefusal("decl result Zero(Out(0)).Len", 4, func() int { return reflect.Zero(reflect.TypeOf(retArr).Out(0)).Len() })
-	lenOrRefusal("nestedDecl own Out(0).Len", 2, func() int { return reflect.TypeOf(nestedDecl).Out(0).Len() })
-	lenOrRefusal("lambda result Out(0).Len", 3, func() int { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
 	lenOrRefusal("field Field(0).Type.In(0).Len", 7, func() int { return reflect.TypeOf(S{}).Field(0).Type.In(0).Len() })
 	var g func([8]byte)
 	lenOrRefusal("var TypeOf(&g).Elem().In(0).Len", 8, func() int { return reflect.TypeOf(&g).Elem().In(0).Len() })

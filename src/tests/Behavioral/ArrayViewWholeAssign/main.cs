@@ -22,9 +22,9 @@ partial struct named /*[8]uint64*/;
 internal static readonly ж<array<uint64>> Ꮡglobal = new StaticBox<array<uint64>>(new array<uint64>(8));
 internal static ref array<uint64> global => ref ((StaticBox<array<uint64>>)Ꮡglobal).ValueSlot;
 
-internal static array<uint64> mk() { return array<uint64>(8, [11, 12]); }
+internal static /*[8]*/ array<uint64> mk() { return array<uint64>(8, [11, 12]); }
 
-internal static (array<uint64>, error) pair() { return (array<uint64>(8, [17, 18]), default); }
+internal static (/*[8]*/ array<uint64>, error) pair() { return (array<uint64>(8, [17, 18]), default); }
 
 internal static void variable() {
     ref var a = ref heap(new array<uint64>(8), out var Ꮡa);
@@ -267,7 +267,7 @@ internal static void recvOk() {
     fmt.Println("recv ok :", a[0], f.ElementRef(2), ok);
 }
 
-internal static array<uint64> /*a*/ namedResultIndex() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
+internal static /*[8]*/ array<uint64> /*a*/ namedResultIndex() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
 
     var p = Ꮡa;
@@ -331,7 +331,7 @@ internal static holder /*h*/ namedStructResultIndex() { heap<holder>(out var Ꮡ
     p.x[1] = 404;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡh.Value; }
 
-internal static aliasArr /*a*/ aliasedResultIndex() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
+internal static /*[8]*/ aliasArr /*a*/ aliasedResultIndex() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
 
     var p = Ꮡa;
@@ -341,7 +341,7 @@ internal static aliasArr /*a*/ aliasedResultIndex() { heap(new array<uint64>(8),
     p.Value[1] = 303;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value; }
 
-internal static array<uint64> /*a*/ retSlice() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
+internal static /*[8]*/ array<uint64> /*a*/ retSlice() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
     var s = a[..];
     var sʗ1 = s;
     defer([GoFunc("retSlice.func1")] () => {
@@ -350,7 +350,7 @@ internal static array<uint64> /*a*/ retSlice() { array<uint64> a = new(8); GoFra
     a.Assign(array<uint64>(8, [1, 2]));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a; }
 
-internal static array<uint64> /*a*/ retElemPtr() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
+internal static /*[8]*/ array<uint64> /*a*/ retElemPtr() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
 
     var p = Ꮡa.at<uint64>(1);
@@ -361,7 +361,7 @@ internal static array<uint64> /*a*/ retElemPtr() { heap(new array<uint64>(8), ou
     a.Assign(array<uint64>(8, [1, 2]));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return Ꮡa.Value; }
 
-internal static array<uint64> /*a*/ retWindow() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
+internal static /*[8]*/ array<uint64> /*a*/ retWindow() { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
 
     var f = @unsafe.Pointer.ToArray<uint32>(@unsafe.Pointer.FromPinnedBox(Ꮡa), 16);
@@ -390,7 +390,7 @@ internal static named /*a*/ retNamed() { named a = default; GoFrame ᒐ = defaul
     a.Assign(new named(new uint64[]{1, 2}.array(8)));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a; }
 
-internal static (array<uint64> a, error err) retMulti() { array<uint64> a = new(8); error err = default; GoFrame ᒐ = default; try {
+internal static (/*[8]*/ array<uint64> a, error err) retMulti() { array<uint64> a = new(8); error err = default; GoFrame ᒐ = default; try {
     var s = a[..];
     var sʗ1 = s;
     defer([GoFunc("retMulti.func1")] () => {
@@ -399,7 +399,7 @@ internal static (array<uint64> a, error err) retMulti() { array<uint64> a = new(
     (var aᴛ1, err) = (mk(), default); a.Assign(aᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, err); }
 
-internal static (nint n, array<uint64> a) retSecond(bool early) { nint n = default; array<uint64> a = new(8); GoFrame ᒐ = default; try {
+internal static (nint n, /*[8]*/ array<uint64> a) retSecond(bool early) { nint n = default; array<uint64> a = new(8); GoFrame ᒐ = default; try {
     var s = a[..];
     var sʗ1 = s;
     defer([GoFunc("retSecond.func1")] () => {
@@ -411,7 +411,7 @@ internal static (nint n, array<uint64> a) retSecond(bool early) { nint n = defau
     (n, var aᴛ2) = (6, array<uint64>(8, [1, 2])); a.Assign(aᴛ2);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return (n, a); }
 
-internal static array<uint64> /*a*/ retRecover() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
+internal static /*[8]*/ array<uint64> /*a*/ retRecover() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
     var s = a[..];
     var sʗ1 = s;
     defer([GoFunc("retRecover.func1")] () => {
@@ -421,7 +421,7 @@ internal static array<uint64> /*a*/ retRecover() { array<uint64> a = new(8); GoF
     a.Assign(array<uint64>(8, [1, 2]));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a; }
 
-internal static array<uint64> /*a*/ retFromVar() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
+internal static /*[8]*/ array<uint64> /*a*/ retFromVar() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
     ref var v = ref heap<array<uint64>>(array<uint64>(8, [1, 2]), out var Ꮡv);
     var s = a[..];
     var sʗ1 = s;
@@ -432,7 +432,7 @@ internal static array<uint64> /*a*/ retFromVar() { array<uint64> a = new(8); GoF
     a.Assign(v);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return a; }
 
-[GoLazy] partial class lazyᴛretLit { internal static Func<array<uint64>> retLit = [GoFunc("init.func1")] () => { array<uint64> a = new(8); GoFrame ᒐ = default; try {
+[GoLazy] partial class lazyᴛretLit { internal static Func<array<uint64>> retLit = [GoFunc("init.func1")] [return: GoSigDims("func()([8])")] () => { array<uint64> a = new(8); GoFrame ᒐ = default; try {
     var s = a[..];
     var sʗ1 = s;
     defer([GoFunc("init.func1.1")] () => {
@@ -441,8 +441,8 @@ internal static array<uint64> /*a*/ retFromVar() { array<uint64> a = new(8); GoF
     a.Assign(array<uint64>(8, [1, 2])); goto ᒐdone;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return a; }; }
 
-internal static array<uint64> retLitCaptured() {
-    [GoFunc("retLitCaptured.func1")] array<uint64> /*a*/ f() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
+internal static /*[8]*/ array<uint64> retLitCaptured() {
+    [GoFunc("retLitCaptured.func1")] [return: GoSigDims("func()([8])")] array<uint64> /*a*/ f() { array<uint64> a = new(8); GoFrame ᒐ = default; try {
         defer([GoFunc("retLitCaptured.func1.1")] () => {
             a[0] += 10;
         }, ref ᒐ);
@@ -456,7 +456,7 @@ internal static array<uint64> retLitCaptured() {
     return f();
 }
 
-[GoLazy] partial class lazyᴛretLitIndex { internal static Func<array<uint64>> retLitIndex = [GoFunc("init.func2")] () => { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
+[GoLazy] partial class lazyᴛretLitIndex { internal static Func<array<uint64>> retLitIndex = [GoFunc("init.func2")] [return: GoSigDims("func()([8])")] () => { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
     var p = Ꮡa;
     defer([GoFunc("init.func2.1")] () => {
@@ -466,7 +466,7 @@ internal static array<uint64> retLitCaptured() {
     goto ᒐdone;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡa.Value; }; }
 
-[GoLazy] partial class lazyᴛretLitAddr { internal static Func<array<uint64>> retLitAddr = [GoFunc("init.func3")] () => { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
+[GoLazy] partial class lazyᴛretLitAddr { internal static Func<array<uint64>> retLitAddr = [GoFunc("init.func3")] [return: GoSigDims("func()([8])")] () => { heap(new array<uint64>(8), out var Ꮡa); GoFrame ᒐ = default; try {
     ref var a = ref Ꮡa.Value;
     var p = Ꮡa;
     var pʗ1 = p;
@@ -476,7 +476,7 @@ internal static array<uint64> retLitCaptured() {
     Ꮡa.Value.Assign(array<uint64>(8, [1, 2])); goto ᒐdone;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return Ꮡa.Value; }; }
 
-internal static (array<uint64> a, error err) retForward() { array<uint64> a = new(8); error err = default; GoFrame ᒐ = default; try {
+internal static (/*[8]*/ array<uint64> a, error err) retForward() { array<uint64> a = new(8); error err = default; GoFrame ᒐ = default; try {
     var s = a[..];
     var sʗ1 = s;
     defer([GoFunc("retForward.func1")] () => {
@@ -485,7 +485,7 @@ internal static (array<uint64> a, error err) retForward() { array<uint64> a = ne
     (var aᴛ1, err) = pair(); a.Assign(aᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a, err); }
 
-internal static (array<uint64> a, array<uint64> b) retCrossed() { array<uint64> a = new(8); array<uint64> b = new(8); GoFrame ᒐ = default; try {
+internal static (/*[8]*/ array<uint64> a, /*[8]*/ array<uint64> b) retCrossed() { array<uint64> a = new(8); array<uint64> b = new(8); GoFrame ᒐ = default; try {
     var (sa, sb) = (a[..], b[..]);
     var saʗ1 = sa;
     var sbʗ1 = sb;
@@ -499,7 +499,7 @@ internal static (array<uint64> a, array<uint64> b) retCrossed() { array<uint64> 
 
 internal static error boom() { throw panic("boom"); }
 
-internal static (array<uint64> a, error err) retPanicAfter() { array<uint64> a = new(8); error err = default; GoFrame ᒐ = default; try {
+internal static (/*[8]*/ array<uint64> a, error err) retPanicAfter() { array<uint64> a = new(8); error err = default; GoFrame ᒐ = default; try {
     var s = a[..];
     var sʗ1 = s;
     defer([GoFunc("retPanicAfter.func1")] () => {

@@ -835,7 +835,8 @@ func (v *Visitor) visitFuncDecl(funcDecl *ast.FuncDecl) {
 	blockContext.innerPrefix = functionBlockPrefixMarker
 	typeParams, constraints := v.getGenericDefinition(currentFuncType.Type())
 
-	resultSignature := v.generateResultSignature(signature)
+	// A declaration states its array results' dims as comments go2cs-gen records (emitParamDims, declaration form).
+	resultSignature := v.generateResultSignatureDims(signature, true)
 
 	// B′-S0 arm (a) — the R3 ruling (2026-09-02): a ref-return primary declares `ref T` where the
 	// Go signature says `*T`. The selection's bare-return precondition guarantees exactly one
@@ -2325,6 +2326,15 @@ func (v *Visitor) generateParametersSignature(signature *types.Signature, addRec
 }
 
 func (v *Visitor) generateResultSignature(signature *types.Signature) string {
+	return v.generateResultSignatureDims(signature, false)
+}
+
+// generateResultSignatureDims is generateResultSignature with, for a DECLARATION, each result's array dims (or a func-typed
+// result's signature dims) as the comment emitParamDims writes before a parameter's type: `/*[4]*/ array<int32> retArr()`,
+// `(nint, /*[1]*/ array<uint32>, float64)`. go2cs-gen records them as the method's own results ([GoParamSigDims] at
+// position -1), so reflect.TypeOf(retArr).Out(0) knows its length. Every other caller (a lambda, which carries
+// [return: GoSigDims] instead; a delegate declaration; an interface member) writes the bare signature.
+func (v *Visitor) generateResultSignatureDims(signature *types.Signature, declaration bool) string {
 	results := signature.Results()
 
 	if results == nil {
@@ -2335,6 +2345,10 @@ func (v *Visitor) generateResultSignature(signature *types.Signature) string {
 
 	if results.Len() == 1 {
 		param := results.At(0)
+
+		if declaration {
+			result.WriteString(emitParamDims(param.Type(), true))
+		}
 
 		result.WriteString(v.getCSharpTypeName(param.Type()))
 
@@ -2355,6 +2369,10 @@ func (v *Visitor) generateResultSignature(signature *types.Signature) string {
 		}
 
 		param := results.At(i)
+
+		if declaration {
+			result.WriteString(emitParamDims(param.Type(), true))
+		}
 
 		result.WriteString(v.getCSharpTypeName(param.Type()))
 

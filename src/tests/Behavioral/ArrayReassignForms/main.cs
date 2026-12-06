@@ -17,9 +17,9 @@ partial struct E {
     internal nint n;
 }
 
-internal static (array<nint>, array<nint>) pair() { return (array<nint>([1, 2, 3, 4]), array<nint>([5, 6, 7, 8])); }
+internal static (/*[4]*/ array<nint>, /*[4]*/ array<nint>) pair() { return (array<nint>([1, 2, 3, 4]), array<nint>([5, 6, 7, 8])); }
 
-internal static (array<nint>, error) withErr() { return (array<nint>([9, 9, 9, 9]), default); }
+internal static (/*[4]*/ array<nint>, error) withErr() { return (array<nint>([9, 9, 9, 9]), default); }
 
 internal static (S, error) structs() { return (new S(array<nint>([4, 3, 2, 1]), 7), default); }
 

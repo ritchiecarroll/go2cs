@@ -6,7 +6,7 @@ partial class main_package {
 
 partial struct Hash /*[4]byte*/;
 
-internal static array<byte> sum(slice<byte> b) {
+internal static /*[4]*/ array<byte> sum(slice<byte> b) {
     array<byte> @out = new(4);
     foreach (var (i, v) in range(b)) {
         @out[i % 4] += v;

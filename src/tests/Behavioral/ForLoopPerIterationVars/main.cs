@@ -155,7 +155,7 @@ internal static void g10() {
     slice<Func<array<nint>>> fs = default;
     for (var aᴛ1 = array<nint>([0, 5]); aᴛ1[0] < 3; aᴛ1[0]++) {
         var a = aᴛ1.Clone();
-        fs = append(fs, [GoFunc("g10.func1")] () => a.Clone());
+        fs = append(fs, [GoFunc("g10.func1")] [return: GoSigDims("func()([2])")] () => a.Clone());
         addTen(ref a[1]);
         aᴛ1 = a.Clone();
     }

@@ -172,6 +172,7 @@ go.GoShellBinding
 go.GoShift
 go.GoSigChanDirAttribute
 # Ruled 2026-12-06 (20:42Z, the nested func-signature dims repair): a converter-emitted attribute, as GoArrayDimsAttribute; [go-tier2] by ruling
+# Ruled 2026-12-06 (21:45Z, the signature's own results): its targets widen to AttributeTargets.ReturnValue, a function literal's array results; [go-tier2] by ruling
 go.GoSigDimsAttribute
 go.GoSizeClasses
 go.GoSliceLimit

@@ -28,7 +28,7 @@ internal static nint Len⁔(/*this*/ Sealed s) {
 
 internal static void Set⁔(/*this*/ ref Sealed s, nint i, nint v) { s.W[i] = v; }
 
-internal static array<nint> Array⁔(/*this*/ Sealed s) {
+internal static /*[3]*/ array<nint> Array⁔(/*this*/ Sealed s) {
     s = s.ΔClone();
 
     return s.W.Clone();

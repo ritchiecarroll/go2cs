@@ -13,7 +13,7 @@ partial struct holder {
 
 internal static nint takeArg(ж<Sigset> p) { return reflect.ValueOf(p.OrTypedNil()).Type().Elem().Len(); }
 
-internal static ж<array<byte>> ret() { return ж<array<byte>>.NilBoxOfDims(5L); }
+internal static /*[5]*/ ж<array<byte>> ret() { return ж<array<byte>>.NilBoxOfDims(5L); }
 
 internal static void main() {
     var a = Ꮡ(array<nint>([1, 2, 3]));
