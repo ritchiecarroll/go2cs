@@ -61,6 +61,18 @@ public class NestedNamespaceForwarderTests
                 public static int Code(this ExitError e) => e.N;
             }
         }
+
+        // A KEYWORD segment: internal/abi's namespace is go.@internal, and its using must keep the escape.
+        namespace go.@internal
+        {
+            [global::go.GoPackage("abi")]
+            public static partial class abi_package
+            {
+                public partial struct Type { public int N; }
+
+                public static int Size(this global::go.ж<Type> Ꮡt) => 0;
+            }
+        }
         """;
 
     // A package in the ROOT namespace: the control, whose methods every go.* namespace already sees.
@@ -95,6 +107,11 @@ public class NestedNamespaceForwarderTests
                 [GoType] partial struct ByValue
                 {
                     public partial ref global::go.os.exec_package.ExitError ExitError { get; }
+                }
+
+                [GoType] partial struct Keyword
+                {
+                    public partial ref ж<global::go.@internal.abi_package.Type> Type { get; }
                 }
 
                 [GoType] partial struct Control
@@ -180,6 +197,12 @@ public class NestedNamespaceForwarderTests
 
             StringAssert.Contains(generated, "using global::go.os;", $"{structName}'s forwarders bind go.os's extension methods");
         }
+
+        // A keyword segment keeps its escape: `using global::go.internal;` does not parse.
+        string keyword = GeneratedFor(sources, "lib_package.Keyword");
+
+        StringAssert.Contains(keyword, ".Size()", "Keyword forwards Size");
+        StringAssert.Contains(keyword, "using global::go.@internal;", $"the keyword segment is escaped:\n{keyword}");
 
         // Control: a method declared in the ROOT namespace is already in scope from go.example.
         string control = GeneratedFor(sources, "lib_package.Control");

@@ -113,6 +113,17 @@ public class NestedNamespaceAdapterTests
             }
         }
 
+        // A KEYWORD segment: internal/xcoff's namespace is go.@internal.
+        namespace go.@internal
+        {
+            public static partial class xcoff_package
+            {
+                public partial struct SectionHeader { }
+
+                public static long Offset(this global::go.ж<SectionHeader> Ꮡh) => 0;
+            }
+        }
+
         // net/http's: another nested namespace.
         namespace go.net
         {
@@ -133,6 +144,7 @@ public class NestedNamespaceAdapterTests
         [assembly: GoImplement<global::go.example.lib_package.ExitErrorWrapper, global::go.example.lib_package.Errorer>]
         [assembly: GoImplement<global::go.example.lib_package.ExitErrorWrapper, global::go.example.lib_package.Errorer>(Pointer = true)]
         [assembly: GoImplement<global::go.example.lib_package.RequestWrapper, global::go.example.lib_package.Requester>]
+        [assembly: GoImplement<global::go.example.lib_package.SectionWrapper, global::go.example.lib_package.Offsetter>]
         [assembly: GoImplement<global::go.example.lib_package.PlainWrapper, global::go.example.lib_package.Sizer>]
         [assembly: GoImplement<global::go.example.lib_package.ValueWrapper, global::go.example.lib_package.Coder>]
         [assembly: GoImplement<global::go.example.lib_package.RootValueWrapper, global::go.example.lib_package.Counter>]
@@ -146,6 +158,8 @@ public class NestedNamespaceAdapterTests
             public interface Requester { bool ProtoAtLeast(long major, long minor); }
 
             public interface Sizer { long Size(); }
+
+            public interface Offsetter { long Offset(); }
 
             public interface Coder { long ExitCode(); }
 
@@ -163,6 +177,11 @@ public class NestedNamespaceAdapterTests
             public partial struct RequestWrapper
             {
                 public partial ref ж<global::go.net.http_package.Request> Request { get; }
+            }
+
+            public partial struct SectionWrapper
+            {
+                public partial ref ж<global::go.@internal.xcoff_package.SectionHeader> SectionHeader { get; }
             }
 
             public partial struct PlainWrapper
@@ -269,7 +288,9 @@ public class NestedNamespaceAdapterTests
         foreach ((string structName, string call, string expectedUsing) in new[]
                  {
                      ("ExitErrorWrapper", "this.ExitError.Error()", "using go.os;"),
-                     ("RequestWrapper", ".ProtoAtLeast(major, minor)", "using go.net;")
+                     ("RequestWrapper", ".ProtoAtLeast(major, minor)", "using go.net;"),
+                     // A keyword segment keeps its escape: `using go.internal;` does not parse.
+                     ("SectionWrapper", ".Offset()", "using go.@internal;")
                  })
         {
             (string hintName, string implementation) = ValueImplementation(sources, structName);
