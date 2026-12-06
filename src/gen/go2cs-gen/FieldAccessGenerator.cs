@@ -384,6 +384,12 @@ public class FieldAccessGenerator : ISourceGenerator
 
             string accessor = $"{AddressPrefix}{name}";
 
+            // The struct's promoted member for a field named like the struct itself is `ΔName` (CS0542 forbids the bare
+            // one), while its accessor keeps the field's own spelling: x/net's ipv4/ipv6 `PacketConn` declares
+            // `ΔPacketConn` beside `ᏑPacketConn`, and the box's `p.ΔPacketConn` found no `ᏑΔPacketConn` to serve it.
+            if (name == ShadowVarMarker + type.Name && !type.GetMembers(accessor).Any())
+                accessor = $"{AddressPrefix}{type.Name}";
+
             if (foreign ? ContainsErrorType(property.Type) || !type.GetMembers(accessor).OfType<IMethodSymbol>().Any(method => method.IsStatic && method.ReturnsByRef)
                         : !HasGeneratedAccessor(compilation, type, property))
             {
@@ -406,24 +412,30 @@ public class FieldAccessGenerator : ISourceGenerator
         {
             string name = field.Name;
 
+            // A promoted field named like the struct itself is selected as `ΔName` (convSelectorExpr's typeCollidingFieldName,
+            // the spelling of the struct's own promoted member, since CS0542 forbids the bare one): x/net's ipv4/ipv6
+            // `p.PacketConn` over `payloadHandler{net.PacketConn}` reads `p.ΔPacketConn` through the box, so the box is
+            // given that name. The hops still read each embedded struct's own field by its own name.
+            string promotedName = name == type.Name ? ShadowVarMarker + name : name;
+
             // An unresolved type in a FOREIGN declaration is an assembly this compilation does not reference (seat #45); one
             // in this compilation's source is another generator's same-run type, rooted at the package class (TypeName), as
             // a generic embed's proxy argument substitutes into its field: GenericEmbedPromotion's `curve<p224жpoint>.seed`.
             bool unreachable = !hops[^1].Type.Locations.Any(location => location.IsInSource) && ContainsErrorType(field.OriginalDefinition.Type);
 
-            if (served.Contains(name) || declared.Contains(name) || s_collisionNames.Contains(name) || ShadowsPromotedMethod(type, name) ||
+            if (served.Contains(promotedName) || declared.Contains(promotedName) || s_collisionNames.Contains(name) || ShadowsPromotedMethod(type, name) ||
                 field.IsReadOnly || hops.Any(hop => hop.Field.IsReadOnly) || unreachable ||
                 !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) || !hops.All(hop => compilation.IsSymbolAccessibleWithin(hop.Field, compilation.Assembly)))
             {
                 continue;
             }
 
-            served.Add(name);
+            served.Add(promotedName);
 
             string managed = $"ref {receiver}.Value{string.Concat(hops.Select(hop => $".{PropertyName(hop.Field.Name)}{(hop.Pointer ? ".Value" : "")}"))}.{PropertyName(name)}";
             string? native = hops.Any(hop => hop.Pointer) ? null : NativeHops(compilation, receiver, type, typeName, hops, field);
 
-            properties.Add($"public ref {TypeName(field.Type, type)} {PropertyName(name)} {{ [{GetterAttributes}] get => " +
+            properties.Add($"public ref {TypeName(field.Type, type)} {PropertyName(promotedName)} {{ [{GetterAttributes}] get => " +
                 (native is null ? managed : $"ref {receiver} is global::go.NativeBox<{typeName}> ? ref {native} : {managed}") + "; }");
         }
 
