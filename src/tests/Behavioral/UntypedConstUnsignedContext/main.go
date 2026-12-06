@@ -18,6 +18,10 @@ type varint struct {
 
 func take(u uint64) uint64 { return u }
 
+func take32(u uint32) uint32 { return u }
+
+type mode uint32
+
 func main() {
 	// Out of int32, fits int64, uint64 target: struct field, var, call argument.
 	a := varint{inVal: 0x7ffffffff + 1, wantVal: 0x3ffffffffff + 1, wantCnt: 6}
@@ -40,6 +44,25 @@ func main() {
 	var h float64 = 0x7ffffffff + 1
 	var i uint64 = 0x7ffffffff
 	fmt.Println(b.inVal, e, h, i)
+
+	// Every operand fits int32 but the arithmetic does not: C# evaluates such a
+	// constant in int and rejects it at compile time (CS0220), where Go evaluates
+	// it exactly in the target type. Unsigned targets of every width, a call
+	// argument and a named type.
+	var f uint32 = 0x7fffffff + 1
+	var f2 uint32 = 65536 * 65535
+	var w uint64 = 0x7fffffff * 4
+	var p uintptr = 0x7fffffff + 1
+	var nm mode = 0x7fffffff + 1
+	n := take32(0x7fffffff + 1)
+	fmt.Println(f, f2, w, p, nm, n)
+
+	// Controls that already compile: trees whose overflowing subtree is untyped
+	// and already folded (f3, q), and a shift, which takes a width-cast operand.
+	var f3 uint32 = (0x7fffffff + 1) - 1
+	var q uint16 = 0x7fffffff + 1 - 0x7fff0001
+	var sh uint32 = 1 << 31
+	fmt.Println(f3, q, sh)
 
 	// The result still behaves as a uint64 at run time: wrapping arithmetic and
 	// comparison against a value computed from a variable.
