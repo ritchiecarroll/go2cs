@@ -1582,6 +1582,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckMainDeepRecursion() => CheckTarget("MainDeepRecursion");
 
     [TestMethod]
+    public void CheckMainNameReservation() => CheckTarget("MainNameReservation");
+
+    [TestMethod]
     public void CheckMainSelectForeverAfterFunc() => CheckTarget("MainSelectForeverAfterFunc");
 
     [TestMethod]
