@@ -686,6 +686,7 @@
     <None Include="$(MSBuildThisFileDirectory)negativeConstCast_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedArgScaling_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedMapPointerValue_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)nestedTypeSwitchTemps_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareCollections_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareOperands_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilParamBoxTwin_test.go" />

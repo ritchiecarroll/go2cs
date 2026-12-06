@@ -2161,6 +2161,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNestedSelectRecvTarget() => CheckTarget("NestedSelectRecvTarget");
 
     [TestMethod]
+    public void CheckNestedTypeSwitchTemps() => CheckTarget("NestedTypeSwitchTemps");
+
+    [TestMethod]
     public void CheckNestedUnhashableKey() => CheckTarget("NestedUnhashableKey");
 
     [TestMethod]

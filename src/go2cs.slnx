@@ -1178,6 +1178,7 @@
     <Project Path="tests/Behavioral/NestedNamespaceReach/x/sync/NestedNamespaceReach.x.sync.csproj" />
     <Project Path="tests/Behavioral/NestedPromotedEmbedInit/NestedPromotedEmbedInit.csproj" />
     <Project Path="tests/Behavioral/NestedSelectRecvTarget/NestedSelectRecvTarget.csproj" />
+    <Project Path="tests/Behavioral/NestedTypeSwitchTemps/NestedTypeSwitchTemps.csproj" />
     <Project Path="tests/Behavioral/NestedVarShadow/NestedVarShadow.csproj" />
     <Project Path="tests/Behavioral/NetDeadlineMatrix/NetDeadlineMatrix.csproj" />
     <Project Path="tests/Behavioral/NetListenSmoke/NetListenSmoke.csproj" />
