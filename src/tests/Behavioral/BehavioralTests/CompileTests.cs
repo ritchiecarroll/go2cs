@@ -2119,6 +2119,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNestedMapAssign() => CheckTarget("NestedMapAssign");
 
     [TestMethod]
+    public void CheckNestedNamespaceForwarder() => CheckTarget("NestedNamespaceForwarder");
+
+    [TestMethod]
     public void CheckNestedNamespaceReach() => CheckTarget("NestedNamespaceReach");
 
     [TestMethod]

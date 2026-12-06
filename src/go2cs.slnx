@@ -1150,6 +1150,8 @@
     <Project Path="tests/Behavioral/NestedGenericTypes/NestedGenericTypes.csproj" />
     <Project Path="tests/Behavioral/NestedLambdaReceiverField/NestedLambdaReceiverField.csproj" />
     <Project Path="tests/Behavioral/NestedMapAssign/NestedMapAssign.csproj" />
+    <Project Path="tests/Behavioral/NestedNamespaceForwarder/NestedNamespaceForwarder.csproj" />
+    <Project Path="tests/Behavioral/NestedNamespaceForwarder/lib/NestedNamespaceForwarder.lib.csproj" />
     <Project Path="tests/Behavioral/NestedNamespaceReach/NestedNamespaceReach.csproj" />
     <Project Path="tests/Behavioral/NestedNamespaceReach/a/deep/NestedNamespaceReach.a.deep.csproj" />
     <Project Path="tests/Behavioral/NestedNamespaceReach/b/outer/NestedNamespaceReach.b.outer.csproj" />
