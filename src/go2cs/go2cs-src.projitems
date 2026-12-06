@@ -905,6 +905,7 @@
     <None Include="$(MSBuildThisFileDirectory)structLoadCycleRefusal.go" />
     <None Include="$(MSBuildThisFileDirectory)structLoadCycleRefusal_test.go" />
     <None Include="$(MSBuildThisFileDirectory)structTwinEmission.go" />
+    <None Include="$(MSBuildThisFileDirectory)structTwinEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)subtreeLoadGoRoot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)suppressionCompanion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)symbols.go" />

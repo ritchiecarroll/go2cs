@@ -1141,25 +1141,26 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
-## A struct that reaches itself through another struct and a slice or map is refused {#struct-load-cycle-refused}
+## A struct that reaches itself through a named slice type or a generic struct is refused {#struct-load-cycle-refused}
 
 **Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes
-it. The package declares a struct that holds, by value, another struct (or a named slice, map, array or channel type)
-which holds the first one through a slice, array, map or channel:
+it. The package declares a struct that holds, by value, another struct, which holds the first one through a slice,
+array, map or channel, and the link that closes the cycle is one of these:
+
+- a named slice, map, array or channel type held by value (`kids Nodes` with `type Nodes []Node`);
+- a field of a generic struct (`type GB[T any] struct{ list []GA[T] }`);
+- a generic struct of the package's own (`B` holding a `Wrap[A]`, with `type Wrap[T any] struct{ items []T }`);
+- a field of an anonymous struct.
 
 ```go
 type Node struct{ kids Nodes }
 type Nodes []Node
-
-type Message struct{ L1 MessageL1 }
-type MessageL1 struct{ Messages Messages }
-type Messages struct{ List []Message }
 ```
 
-A generic struct of the package's own on the path counts like a slice (`B` holding a `Wrap[A]`, with
-`type Wrap[T any] struct{ items []T }`). Among widely used modules, protobuf's `internal/filedesc` declares the second
-shape, so `google.golang.org/protobuf`, and every module that imports it, is refused; `k8s.io/kube-openapi`'s
-`spec.Schema` and `spec.SchemaProps` declare one too.
+When the link is a field of a named, non-generic struct whose type is a slice, array, map or channel, the package
+converts: go2cs stores that field in a form .NET loads, and the field reads, writes, copies, compares and reflects
+as Go's does. So protobuf's descriptors (`type Messages struct{ List []Message }`, with `Message` holding a
+`MessageL1` that holds a `Messages`) and `k8s.io/kube-openapi`'s `spec.Schema` and `spec.SchemaProps` convert.
 
 **Cause.** Go allows the cycle, since a slice or map holds its elements by reference. go2cs emits each of those types
 as a C# struct, and a slice, array, map or channel as one of golib's generic structs. .NET's type loader refuses a
@@ -1173,9 +1174,18 @@ A struct that reaches only itself loads, so `type Node struct{ kids []Node }`, a
 and neither is a cycle through a pointer, an interface or a function. A named map whose value holds the map itself
 (`type M map[int]v` with `type v struct{ m M }`) is not affected either: go2cs already holds such a map by reference.
 
-**Workaround.** Make one link of the cycle a pointer (`kids *Nodes`, `List []*Message`), or hold the slice in the
-struct directly (`kids []Node` in place of a named slice type). A later release stores the closing field in a form
-.NET loads, and lifts the refusal.
+**Workaround.** Make one link of the cycle a pointer (`kids *Nodes`), or hold the slice in the struct directly
+(`kids []Node` in place of a named slice type). A later release stores a named slice type's value the way it stores a
+field, and lifts the refusal for that shape.
+
+<!-- 2026-12-06 (G, O2a, claude/g-clr-struct-twin-fields): a field of a non-generic named struct closing such a cycle is
+     stored as golib's layout twin (GoSliceCell, GoArrayCell, GoMapCell, GoChanCell: non-generic, the same fields in
+     the same order as slice<T>, array<T>, map<K,V>, channel<T>), reached as a get/set property of the Go name; the
+     refusal keeps only what a field twin cannot cure. Behavioral StructLoadCycleFieldTwins prints go run's output byte
+     for byte (writes through every addressable form, copies sharing the backing array, reflect, DeepEqual,
+     Comparable, %v and %+v, a JSON round trip, an array of slices, a channel). protobuf v1.36.12 converts with no
+     GO2CS2021 and passes package initialization; its next wall is ProtoReflect's message-state view (W10). Target
+     Atlas top 25: the 3 refused packages (7 types) are all field-cured; O2b takes the named-slice shape. -->
 
 <!-- 2026-12-06 (G, W9; OWNER ruled "Diagnose now + fix in .5", COORD dispatch 2026-12-06): the refusal is
      src/go2cs/structLoadCycleRefusal.go (GO2CS2021), pinned by TestStructLoadCycleRefused (8 refused shapes, 8

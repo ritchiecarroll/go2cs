@@ -467,12 +467,16 @@
 
 ## Known issues
 
-- **Newly described: a struct that reaches itself through another struct and a slice or map is refused.** Go allows
-  `type Node struct{ kids Nodes }` with `type Nodes []Node`, but .NET cannot load the C# such a cycle becomes, and the
-  converted package used to fail with a bare `TypeLoadException` before `main`. The conversion now stops with error
-  `GO2CS2021`, naming the cycle and the field that closes it; protobuf's `internal/filedesc` is one such package
+- **Newly described: a struct that reaches itself through a named slice type or a generic struct is refused.** Go
+  allows a struct cycle through a slice or map, but .NET cannot load the C# such a cycle becomes as plain structs, and
+  the converted package used to fail with a bare `TypeLoadException` before `main`. When the cycle closes through a
+  field of a named, non-generic struct (protobuf's `internal/filedesc` descriptors, `k8s.io/kube-openapi`'s
+  `spec.Schema`), go2cs now stores that field in a form .NET loads and the package converts. When it closes through a
+  named slice type (`type Node struct{ kids Nodes }` with `type Nodes []Node`) or a generic struct, the conversion
+  stops with error `GO2CS2021`, naming the cycle and the field that closes it
   ([Known issues](../KnownIssues.md#struct-load-cycle-refused)).
-  <!-- 2026-12-06 (G): claude/g-clr-struct-cycle-diagnose, the W9 diagnostic the owner ruled (O1). -->
+  <!-- 2026-12-06 (G): claude/g-clr-struct-cycle-diagnose (O1, the diagnostic) and claude/g-clr-struct-twin-fields
+       (O2a, field twins), the W9 seats the owner ruled. -->
 
 - **Newly described: under Native AOT, code that often converts a function to a Go-defined func type is markedly
   slower.** Native AOT builds of code that frequently converts functions to Go-defined func types (for example, an AST
