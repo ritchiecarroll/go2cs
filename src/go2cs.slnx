@@ -1135,6 +1135,7 @@
     <Project Path="tests/Behavioral/NativeIntConstMask/NativeIntConstMask.csproj" />
     <Project Path="tests/Behavioral/NativeIntWideConstAssign/NativeIntWideConstAssign.csproj" />
     <Project Path="tests/Behavioral/NativeIntWideConstElement/NativeIntWideConstElement.csproj" />
+    <Project Path="tests/Behavioral/NegativeConstCast/NegativeConstCast.csproj" />
     <Project Path="tests/Behavioral/NegativeShiftCount/NegativeShiftCount.csproj" />
     <Project Path="tests/Behavioral/NestedAliasUser/NestedAliasUser.csproj" />
     <Project Path="tests/Behavioral/NestedAliasUser/inner/NestedAliasUser.inner.csproj" />

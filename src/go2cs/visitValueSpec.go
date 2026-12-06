@@ -1428,8 +1428,13 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 					// value (a `ulong` literal in C#), which has no implicit conversion to the named
 					// `[GoType]` wrapper (CS0266). Narrow-unsigned underlyings (byte/uint16) fold to
 					// small values that the wrapper's int operator still accepts, so they are excluded.
+					//
+					// A named type over SIGNED `int` (C# nint) has the same gap from the other side: its wrapper
+					// converts implicitly from nint but not from `long`, so a beyond-int32 value, positive or
+					// negative, was CS0266 (`type Native int; const minNative = Native(-maxInt - 1)`). Named
+					// int64 types (C# long) bind the literal directly and stay out.
 					switch basic.Kind() {
-					case types.Uintptr, types.Uint, types.Uint64:
+					case types.Uintptr, types.Uint, types.Uint64, types.Int:
 						namedUintptrType = true
 					}
 				}
@@ -1544,11 +1549,11 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 							}
 						}
 
-						constValExpr = fmt.Sprintf("unchecked((%s)%s%s)", csTypeName, baseHop, constVal)
+						constValExpr = fmt.Sprintf("unchecked((%s)%s%s)", csTypeName, baseHop, castOperand(constVal))
 					}
 				} else if nativeIntConst {
 					constExpr = "static readonly"
-					constValExpr = fmt.Sprintf("unchecked((%s)%s)", csTypeName, constVal)
+					constValExpr = fmt.Sprintf("unchecked((%s)%s)", csTypeName, castOperand(constVal))
 				} else if uintptrConst || complexConst {
 					constExpr = "static readonly"
 				} else {
@@ -2143,4 +2148,16 @@ func (v *Visitor) mergeMultiNameDeclarations(guard string, starts []int, names [
 	v.outputBuilder.Reset()
 	v.outputBuilder.WriteString(text[:first])
 	v.outputBuilder.WriteString(merged.String())
+}
+
+// castOperand parenthesizes a NEGATIVE folded constant that follows a C# cast. `(nint)-9223372036854775808` is
+// CS0075 ("to cast a negative value, you must enclose the value in parentheses"): C# reads `(T)-x` as a subtraction
+// from a parenthesized name. json-iterator's `const minInt = -maxInt - 1` (extra/fuzzy_decoder.go) is the shape.
+// The literal keeps its spelling inside the parentheses; C# still types `-9223372036854775808` as long.MinValue.
+func castOperand(value string) string {
+	if strings.HasPrefix(value, "-") {
+		return "(" + value + ")"
+	}
+
+	return value
 }
