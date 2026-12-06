@@ -196,9 +196,15 @@ func resetPackageState(pkg *packages.Package) {
 
 	var captureImportDirs func(imports map[string]*packages.Package)
 
+	// The first writer of a key wins, with one exception that keeps the result independent of the walk order (Go
+	// randomizes it): the package whose own path IS the key outranks a GOROOT-VENDORED remap of the same spelling.
+	// Std's crypto/tls, crypto/x509 and net/http import golang.org/x/crypto/cryptobyte, …/chacha20poly1305 and
+	// golang.org/x/net/idna by the spelling a module's own copy of them has, resolved to GOROOT/src/vendor. When the
+	// std side was walked first, the module's package took the vendored dir: its reference fell through to a path
+	// nothing writes, and its namespace went unreferenced (CS0234), in some runs and not others.
 	captureImportDirs = func(imports map[string]*packages.Package) {
 		for importPath, importedPkg := range imports {
-			if _, exists := importPackageDirs[importPath]; exists {
+			if _, exists := importPackageDirs[importPath]; exists && !outranksVendoredRemap(importedPkg, importedPackages[importPath], importPath) {
 				continue
 			}
 
@@ -223,6 +229,13 @@ func resetPackageState(pkg *packages.Package) {
 	}
 
 	captureImportDirs(pkg.Imports)
+}
+
+// outranksVendoredRemap reports whether candidate, reached under importPath, takes the key from holder, which already
+// has it: only when candidate's own path is importPath and holder's is not (a GOROOT-vendored remap,
+// vendor/<importPath>). Between two packages of the same standing the first writer keeps the key.
+func outranksVendoredRemap(candidate, holder *packages.Package, importPath string) bool {
+	return candidate != nil && holder != nil && candidate.PkgPath == importPath && holder.PkgPath != importPath
 }
 
 // newFileEntry constructs a FileEntry with every per-file analysis map initialized — the escape
