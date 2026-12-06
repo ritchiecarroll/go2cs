@@ -726,6 +726,7 @@ type Visitor struct {
 	// (see wrappedContinueLoopLabel / prepareLoopContinueTarget).
 	continueTargetStack     []*continueTargetEntry
 	patternSwitchDepth      int // pattern switches open around the emission point; names the next one's `ᴛ`, `ᴛ2`, … (visitSwitchStmtCore)
+	typeSwitchTempBase      int // labels of the type-switch clauses enclosing the emission point; a nested clause's `ᴛ<n>` temps start past them (visitTypeSwitchStmtCore)
 	lastStatementWasReturn  bool
 	lastReturnIndentLevel   int
 	identEscapesHeap        map[types.Object]bool

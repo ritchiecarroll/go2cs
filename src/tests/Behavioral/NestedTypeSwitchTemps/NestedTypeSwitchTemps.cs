@@ -33,10 +33,10 @@ internal static @string nested(any x, any y) {
     switch (x.type()) {
     case {} ᴛ0 when ᴛ0._<A>(out var _): {
         switch (y.type()) {
-        case {} ᴛ0 when ᴛ0._<A>(out var _): {
+        case {} ᴛ1 when ᴛ1._<A>(out var _): {
             return "AA";
         }
-        case {} ᴛ0 when ᴛ0._<B>(out var _): {
+        case {} ᴛ1 when ᴛ1._<B>(out var _): {
             return "AB";
         }}
 
@@ -44,10 +44,10 @@ internal static @string nested(any x, any y) {
     }
     case {} ᴛ0 when ᴛ0._<B>(out var _): {
         switch (y.type()) {
-        case {} ᴛ0 when ᴛ0._<A>(out var _): {
+        case {} ᴛ1 when ᴛ1._<A>(out var _): {
             return "BA";
         }
-        case {} ᴛ0 when ᴛ0._<B>(out var _): {
+        case {} ᴛ1 when ᴛ1._<B>(out var _): {
             return "BB";
         }}
 
@@ -61,12 +61,12 @@ internal static @string deep(any x, any y, any z) {
     switch (x.type()) {
     case {} ᴛ0 when ᴛ0._<A>(out var _): {
         switch (y.type()) {
-        case {} ᴛ0 when ᴛ0._<B>(out var _): {
+        case {} ᴛ1 when ᴛ1._<B>(out var _): {
             switch (z.type()) {
-            case {} ᴛ0 when ᴛ0._<A>(out var _): {
+            case {} ᴛ2 when ᴛ2._<A>(out var _): {
                 return "ABA";
             }
-            case {} ᴛ0 when ᴛ0._<B>(out var _): {
+            case {} ᴛ2 when ᴛ2._<B>(out var _): {
                 return "ABB";
             }}
 
@@ -84,8 +84,8 @@ internal static @string multi(any x, any y) {
     case {} ᴛ0 when ᴛ0._<A>(out var _):
     case {} ᴛ1 when ᴛ1._<B>(out var _): {
         switch (y.type()) {
-        case {} ᴛ0 when ᴛ0._<A>(out var _):
-        case {} ᴛ1 when ᴛ1._<B>(out var _): {
+        case {} ᴛ2 when ᴛ2._<A>(out var _):
+        case {} ᴛ3 when ᴛ3._<B>(out var _): {
             return "m/m";
         }
         case nint: {
@@ -102,10 +102,10 @@ internal static @string arrays(any x, any y) {
     switch (x.type()) {
     case array<nint> ᴛ0 when ᴛ0.Length == 2: {
         switch (y.type()) {
-        case array<nint> ᴛ0 when ᴛ0.Length == 2: {
+        case array<nint> ᴛ1 when ᴛ1.Length == 2: {
             return "2/2";
         }
-        case array<nint> ᴛ0 when ᴛ0.Length == 3: {
+        case array<nint> ᴛ1 when ᴛ1.Length == 3: {
             return "2/3";
         }}
 
@@ -113,7 +113,7 @@ internal static @string arrays(any x, any y) {
     }
     case array<nint> ᴛ0 when ᴛ0.Length == 3: {
         switch (y.type()) {
-        case array<nint> ᴛ0 when ᴛ0.Length == 2: {
+        case array<nint> ᴛ1 when ᴛ1.Length == 2: {
             return "3/2";
         }}
 
@@ -127,10 +127,10 @@ internal static @string funcs(any x, any y) {
     switch (x.type()) {
     case {} ᴛ0 when ᴛ0._ᶠ<Func<nint>>(out var _): {
         switch (y.type()) {
-        case {} ᴛ0 when ᴛ0._ᶠ<Func<nint>>(out var _): {
+        case {} ᴛ1 when ᴛ1._ᶠ<Func<nint>>(out var _): {
             return "f/f";
         }
-        case {} ᴛ0 when ᴛ0._<A>(out var _): {
+        case {} ᴛ1 when ᴛ1._<A>(out var _): {
             return "f/A";
         }}
 
@@ -144,10 +144,10 @@ internal static @string generic<T>(any x, any y) {
     switch (x.type()) {
     case {} ᴛ0 when ᴛ0._<T>(out var _): {
         switch (y.type()) {
-        case {} ᴛ0 when ᴛ0._<T>(out var _): {
+        case {} ᴛ1 when ᴛ1._<T>(out var _): {
             return "T/T";
         }
-        case {} ᴛ0 when ᴛ0._<A>(out var _): {
+        case {} ᴛ1 when ᴛ1._<A>(out var _): {
             return "T/A";
         }}
 
@@ -162,10 +162,10 @@ internal static @string closure(any x, any y) {
     case {} ᴛ0 when ᴛ0._<A>(out var _): {
         [GoFunc("closure.func1")] @string f() {
             switch (y.type()) {
-            case {} ᴛ0 when ᴛ0._<A>(out var _): {
+            case {} ᴛ1 when ᴛ1._<A>(out var _): {
                 return "cA";
             }
-            case {} ᴛ0 when ᴛ0._<B>(out var _): {
+            case {} ᴛ1 when ᴛ1._<B>(out var _): {
                 return "cB";
             }}
 
@@ -181,7 +181,7 @@ internal static @string siblings(any x, any y) {
     switch (x.type()) {
     case {} ᴛ0 when ᴛ0._<A>(out var _): {
         switch (y.type()) {
-        case {} ᴛ0 when ᴛ0._<A>(out var _): {
+        case {} ᴛ1 when ᴛ1._<A>(out var _): {
             return "sAA";
         }}
 
@@ -189,7 +189,7 @@ internal static @string siblings(any x, any y) {
     }
     case {} ᴛ0 when ᴛ0._<B>(out var _): {
         switch (y.type()) {
-        case {} ᴛ0 when ᴛ0._<B>(out var _): {
+        case {} ᴛ1 when ᴛ1._<B>(out var _): {
             return "sBB";
         }}
 
@@ -212,7 +212,7 @@ internal static @string boundOuter(any x, any y) {
     case {} Δv when Δv._<A>(out var v): {
         v.a();
         switch (y.type()) {
-        case {} ᴛ0 when ᴛ0._<A>(out var _): {
+        case {} ᴛ1 when ᴛ1._<A>(out var _): {
             return "boA";
         }}
 

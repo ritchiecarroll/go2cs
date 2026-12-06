@@ -90,6 +90,13 @@ for a pure tag (nothing can mutate it between dispatch and entry), and an IMPURE
 a one-time temporary first (see *The type-switch tag evaluates exactly once* below). (Guarded by the `TypeSwitchMultiCase` behavioral test — bound multi-type
 cases over values and pointers with interface-dispatched body uses, `nil` stacked with a concrete type, an
 unbound multi-type clause, and an `int` stacked with other types, output-compared vs Go.)
+**A nested unbound type switch numbers its temps past the enclosing clauses.**<!-- 2026-12-06 --> An unbound
+interface, type-parameter, func or array label declares the pattern temp `ᴛn`, and a C# pattern variable is in scope
+for its whole switch section, so a `switch y.(type)` inside a clause of `switch x.(type)` cannot restart at `ᴛ0`
+(CS0136, google.golang.org/protobuf's `internal/filedesc` path walk). A clause's temps start past every label of the
+clauses enclosing it, closures included: the outer `case A:` is `ᴛ0` and the nested `case B:` is `ᴛ1`. An un-nested
+switch, and one nested only under a `default:` arm or a tagged `switch`, keeps `ᴛ0`. (Guarded by the
+`NestedTypeSwitchTemps` behavioral test, output-compared vs Go, and by `TestNestedTypeSwitchTempNames`.)
 **Runtime dispatch — `.type()` unwraps the interface adapters.** The case patterns match against
 whatever object the switch operand `.type()` returns, so it must surface the Go DYNAMIC value, not
 the C#-only wrapper classes the runtime uses to carry it. A non-empty interface value created from
