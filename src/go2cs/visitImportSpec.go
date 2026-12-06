@@ -926,6 +926,15 @@ func (v *Visitor) qualifyPackageReference(ns string) string {
 		firstSeg = ns[:dot]
 	}
 
+	// A sub-package reference (`os.exec_package`) whose leading segment is the alias of a package the
+	// file reaches only TRANSITIVELY: visitFile supplies `using os = os_package;` for a foreign type the
+	// file names without importing its package, and C# binds the leading `os` to that TYPE alias
+	// (CS0426, k8s.io/utils exec's `ж<os.exec_package.ExitError>`). packageImportLeadingSegments holds
+	// only the DIRECT imports' aliases, since it is package-wide and a transitive alias is per file.
+	if firstSeg != ns && v.transitiveAliases.Contains(firstSeg) {
+		return rootQualified(ns)
+	}
+
 	if !strings.HasSuffix(firstSeg, PackageSuffix) || packageQualifiedNamespaces[packageNamespace+"."+firstSeg] {
 		return ns
 	}
@@ -997,6 +1006,41 @@ func (v *Visitor) collectMethodNamespaceUsings(file *ast.File) {
 
 		return true
 	})
+}
+
+// collectTransitiveUsingAliases records, before a file's body is visited, the canonical alias of every
+// foreign package whose type the body can name: the aliases visitFile supplies once the body is done
+// (referencedForeignPackages), which are not known while the body's package references are spelled. It
+// reads the type of every expression and declared object in the file, the population collectTypePackages
+// sees a subset of. A superset is harmless, as for collectMethodNamespaceUsings: qualifyPackageReference
+// only spells a reference in full on a hit, which is always correct.
+func (v *Visitor) collectTransitiveUsingAliases(file *ast.File) {
+	v.transitiveAliases = hashset.HashSet[string]{}
+
+	paths := hashset.HashSet[string]{}
+	seen := map[types.Type]bool{}
+
+	ast.Inspect(file, func(node ast.Node) bool {
+		switch node := node.(type) {
+		case *ast.Ident:
+			if obj := v.info.Defs[node]; obj != nil {
+				v.walkTypePackages(obj.Type(), seen, paths.Add)
+			}
+
+			if obj := v.info.Uses[node]; obj != nil {
+				v.walkTypePackages(obj.Type(), seen, paths.Add)
+			}
+		case ast.Expr:
+			v.walkTypePackages(v.info.TypeOf(node), seen, paths.Add)
+		}
+
+		return true
+	})
+
+	for path := range paths {
+		alias, _ := packageUsingAlias(path)
+		v.transitiveAliases.Add(getSanitizedImport(importQualifier(alias)))
+	}
 }
 
 // packageUsingAlias returns the canonical C# using alias and target namespace for a Go import path,

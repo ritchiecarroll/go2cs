@@ -111,6 +111,12 @@ func (v *Visitor) getExpressionTypeName(expr ast.Expr, underlying bool) string {
 // fields belong to its own declaration and are not emitted inline, so the walk does not recurse into
 // Underlying (which also avoids cycles on recursive struct types).
 func (v *Visitor) collectTypePackages(t types.Type, seen map[types.Type]bool) {
+	v.walkTypePackages(t, seen, v.referencedForeignPackages.Add)
+}
+
+// walkTypePackages is collectTypePackages' walk with its destination passed in, so a pre-pass can ask which
+// packages a type reaches without registering them (collectTransitiveUsingAliases).
+func (v *Visitor) walkTypePackages(t types.Type, seen map[types.Type]bool, add func(string) bool) {
 	if t == nil {
 		return
 	}
@@ -128,41 +134,41 @@ func (v *Visitor) collectTypePackages(t types.Type, seen map[types.Type]bool) {
 	switch u := t.(type) {
 	case *types.Basic:
 		if u.Kind() == types.UnsafePointer {
-			v.referencedForeignPackages.Add("unsafe")
+			add("unsafe")
 		}
 	case *types.Named:
 		if obj := u.Obj(); obj != nil {
 			if pkg := obj.Pkg(); pkg != nil && pkg != v.pkg {
-				v.referencedForeignPackages.Add(pkg.Path())
+				add(pkg.Path())
 			}
 		}
 
 		if typeArgs := u.TypeArgs(); typeArgs != nil {
 			for i := range typeArgs.Len() {
-				v.collectTypePackages(typeArgs.At(i), seen)
+				v.walkTypePackages(typeArgs.At(i), seen, add)
 			}
 		}
 	case *types.Pointer:
-		v.collectTypePackages(u.Elem(), seen)
+		v.walkTypePackages(u.Elem(), seen, add)
 	case *types.Slice:
-		v.collectTypePackages(u.Elem(), seen)
+		v.walkTypePackages(u.Elem(), seen, add)
 	case *types.Array:
-		v.collectTypePackages(u.Elem(), seen)
+		v.walkTypePackages(u.Elem(), seen, add)
 	case *types.Map:
-		v.collectTypePackages(u.Key(), seen)
-		v.collectTypePackages(u.Elem(), seen)
+		v.walkTypePackages(u.Key(), seen, add)
+		v.walkTypePackages(u.Elem(), seen, add)
 	case *types.Chan:
-		v.collectTypePackages(u.Elem(), seen)
+		v.walkTypePackages(u.Elem(), seen, add)
 	case *types.Signature:
 		if params := u.Params(); params != nil {
 			for i := range params.Len() {
-				v.collectTypePackages(params.At(i).Type(), seen)
+				v.walkTypePackages(params.At(i).Type(), seen, add)
 			}
 		}
 
 		if results := u.Results(); results != nil {
 			for i := range results.Len() {
-				v.collectTypePackages(results.At(i).Type(), seen)
+				v.walkTypePackages(results.At(i).Type(), seen, add)
 			}
 		}
 	}

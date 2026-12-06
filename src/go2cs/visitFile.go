@@ -185,6 +185,7 @@ func (v *Visitor) visitFile(file *ast.File) {
 	v.writeOutputLn("partial class %s {", packageClassName)
 
 	v.collectMethodNamespaceUsings(file)
+	v.collectTransitiveUsingAliases(file)
 
 	// Each declaration's emission opens with a blank line; the separator removes it where Go writes the
 	// declaration directly under the previous one (class K1, topLevelSeparation.go).
