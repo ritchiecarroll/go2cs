@@ -2908,6 +2908,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSStringTwinPilot() => CheckTarget("SStringTwinPilot");
 
     [TestMethod]
+    public void CheckSameNameDeepGen() => CheckTarget("SameNameDeepGen");
+
+    [TestMethod]
     public void CheckSameNameDeepInterfaceEmbed() => CheckTarget("SameNameDeepInterfaceEmbed");
 
     [TestMethod]
