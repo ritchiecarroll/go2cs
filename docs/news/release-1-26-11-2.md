@@ -286,6 +286,13 @@
          TestUnerasedPointerCoreValuesConvert; behavioral PointerCoreTypeDynamic, also published Native AOT. The text:
          ConversionStrategies-Reference/generic-constraints.md, "A generic type's pointer-core parameter that no
          witness carries is cast through `object`". -->
+  - A generic function written for its importers, whose pointer-method type parameter converts to
+    a non-empty interface (`inspector.All` in golang.org/x/tools), converts instead of being refused,
+    and the interface holds the caller's pointer, nil included, under Native AOT too.
+    <!-- 2026-12-06 (G): claude/g-unwitnessed-ptr-iface-conv, COORD's follow-up (2) to train 29's GO2CS2013
+         unwitnessed refusal. Unit TestUnwitnessedPointerMethodConvertsToInterface; behavioral
+         UnwitnessedPointerMethodNearMiss, also published Native AOT. The text:
+         ConversionStrategies-Reference/generic-constraints.md, the pointer-method idiom section. -->
   - A value of another package's anonymous interface that embeds named interfaces takes that
     package's type, and passes where each embedded interface is expected.
     <!-- 2026-11-23 (P1): train 1, merge 532d067c08 (claude/p4-anon-iface-embed 03db19b86a, 84442b47ed; board ii). The

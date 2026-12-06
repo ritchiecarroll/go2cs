@@ -1638,6 +1638,8 @@ func (v *Visitor) convInterfaceDeclValue(value ast.Expr, ifaceDeclType types.Typ
 	}
 
 	// The interface holds a copy of the value, as the empty-interface arm above takes one.
+	contexts = v.erasedPointerCoreInterfaceContexts(ifaceDeclType, value, contexts)
+
 	return v.convertToInterfaceType(ifaceDeclType, rhsType, v.cloneValueCopy(nil, value, v.convExpr(value, contexts)))
 }
 

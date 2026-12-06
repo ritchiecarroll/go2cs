@@ -1012,7 +1012,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				_, targetIsParam := callTargetType.(*types.TypeParam)
 
 				if tp, ok := v.getType(arg, false).(*types.TypeParam); ok && !targetIsParam {
-					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.convExpr(arg, nil)))
+					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.convExpr(arg, v.erasedPointerCoreInterfaceContexts(callTargetType, arg, nil))))
 				}
 
 				if argType := v.getType(arg, false); argType != nil {

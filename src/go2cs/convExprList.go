@@ -418,7 +418,7 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 				contexts = []ExprContext{basicLitContext, identContext, keyValueContext, lambdaContext, callContext}
 			}
 
-			resultExpr = v.convertToInterfaceType(interfaceType, v.getType(expr, false), clonedElement(v.convExpr(expr, contexts)))
+			resultExpr = v.convertToInterfaceType(interfaceType, v.getType(expr, false), clonedElement(v.convExpr(expr, v.erasedPointerCoreInterfaceContexts(interfaceType, expr, contexts))))
 		} else {
 			resultExpr = clonedElement(v.convExpr(expr, contexts))
 		}
