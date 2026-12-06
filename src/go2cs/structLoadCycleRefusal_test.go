@@ -1,0 +1,89 @@
+// structLoadCycleRefusal_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+// TestStructLoadCycleRefused pins the refusal of a struct .NET cannot load: one that reaches itself through another
+// struct and a generic struct (golib's slice<T>, array<T>, map<K,V>, channel<T>, or a generic struct of the
+// package's own). Every refused shape below was measured to throw TypeLoadException once converted, and every
+// admitted one to load (.NET 10.0.11 and 11.0 RC3 alike): a struct reaching only ITSELF through generics loads, and a
+// pointer or interface anywhere on the path makes it a reference.
+func TestStructLoadCycleRefused(t *testing.T) {
+	cases := []struct {
+		name  string
+		body  string
+		names []string // the cycle's types and its closing field; nil when the package is admitted
+	}{
+		// Refused.
+		{"one hop", `type A struct{ b B }; type B struct{ list []A }`, []string{"A", "B", "B.list"}},
+		{"generic first", `type A struct{ list []B }; type B struct{ a A }`, []string{"A", "B", "A.list"}},
+		{"mutual, slice and map", `type A struct{ list []B }; type B struct{ m map[string]A }`, []string{"A", "B"}},
+		{"named slice: the ordinary tree", `type Node struct{ kids Nodes }; type Nodes []Node`, []string{"Node", "Nodes"}},
+		{"generic outer types", `type GA[T any] struct{ b GB[T] }; type GB[T any] struct{ list []GA[T] }`, []string{"GA", "GB", "GB.list"}},
+		{"through an array of slices", `type A struct{ b B }; type B struct{ arr [2][]A }`, []string{"A", "B", "B.arr"}},
+		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`, []string{"A", "B", "B.kids"}},
+		{"protobuf's descriptor shape", `type Message struct{ L1 MessageL1 }; type MessageL1 struct{ Messages Messages }; type Messages struct{ List []Message }`,
+			[]string{"Message", "MessageL1", "Messages", "Messages.List"}},
+
+		// Admitted.
+		{"direct", `type S struct{ kids []S }`, nil},
+		{"direct, nested generics", `type S struct{ kids [][]S }`, nil},
+		{"through a pointer", `type A struct{ b *B }; type B struct{ list []A }`, nil},
+		{"through an interface", `type A struct{ b any }; type B struct{ list []A }`, nil},
+		{"a named map the generator holds by reference", `type M map[int]v; type v struct{ m M }`, nil},
+		{"direct through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type S struct{ kids Wrap[S] }`, nil},
+		{"direct through a channel", `type S struct{ c chan S }`, nil},
+		{"a named map of itself", `type M map[int]M`, nil},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			source := "package main\n\n" + c.body + "\n\nfunc main() {}\n"
+
+			dir := t.TempDir()
+			writeModuleFiles(t, dir, map[string]string{"go.mod": "module example/cycle\n\ngo 1.24\n", "main.go": source})
+
+			refusal := refuseStructLoadCycles(loadProductionForDir(t, dir))
+
+			if c.names == nil {
+				if refusal != nil {
+					t.Fatalf("admitted shape refused: %v; %s", refusal, refusal.sites[0].text)
+				}
+
+				return
+			}
+
+			if refusal == nil {
+				t.Fatalf("shape not refused; want a %s naming %v", diagnosticStructLoadCycleRefused, c.names)
+			}
+
+			if len(refusal.sites) != 1 {
+				t.Fatalf("got %d refused cycles, want 1: %v", len(refusal.sites), refusal.sites)
+			}
+
+			text := refusal.sites[0].text
+
+			for _, name := range c.names {
+				if !strings.Contains(text, name) {
+					t.Errorf("diagnostic does not name %q: %s", name, text)
+				}
+			}
+
+			for _, want := range []string{"TypeLoadException", "dotnet/runtime#130068", "docs/KnownIssues.md#struct-load-cycle-refused"} {
+				if !strings.Contains(text, want) {
+					t.Errorf("diagnostic does not carry %q: %s", want, text)
+				}
+			}
+		})
+	}
+}

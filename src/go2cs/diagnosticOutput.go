@@ -219,6 +219,12 @@ const (
 	// publish it. Either would compile and type the value as a type the spelling package's code may not use, so the
 	// conversion is refused, naming every lift (dynamicTypeOperations.go, transitiveInterfaceLift).
 	diagnosticImportedLiftAmbiguous = "GO2CS2020"
+
+	// diagnosticStructLoadCycleRefused: a struct reaches itself by value through another struct and a generic struct
+	// (golib's slice, array, map or channel, or a generic struct of the package's own). .NET's type loader refuses such a
+	// value type with a TypeLoadException naming no reason, so the package would fail the first time it loads; the
+	// conversion is refused instead, naming the cycle and the field that closes it (structLoadCycleRefusal.go).
+	diagnosticStructLoadCycleRefused = "GO2CS2021"
 )
 
 // diagnosticPositionPattern splits "file:line[:col]". The file part is matched lazily up to the LAST
