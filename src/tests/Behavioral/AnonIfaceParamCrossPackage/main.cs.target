@@ -36,7 +36,7 @@ internal static void main() {
     fmt.Println(dbg.Fail((leaf)(@string)"v"));
 
     kinder k = new nodeжkinder(Ꮡ(new node(k: "i")));
-    fmt.Println(dbg.Fail(new kinderᴠFail_n(k)));
+    fmt.Println(dbg.Fail(kinderᴠFail_n.ᐧFrom(k)));
 
     fmt.Println(dbg.Describe((leaf)(@string)"d"));
 }

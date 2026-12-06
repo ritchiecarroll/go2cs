@@ -234,7 +234,7 @@ internal static void main() {
 
     fmt.Println("lower after Δ, direct:", lib.CallLower(new S2("S2")));
     main_lo lo = new S2("iface");
-    fmt.Println("lower after Δ, through an interface:", lib.CallLower(new main_loᴠLower(lo)), methodNames(reflect.TypeOf(new S2())));
+    fmt.Println("lower after Δ, through an interface:", lib.CallLower(main_loᴠLower.ᐧFrom(lo)), methodNames(reflect.TypeOf(new S2())));
     var ol = new OuterL(new lib.ΔEmbL(N: 40));
     var (_, olOK) = ((any)ol)._<main_type>(ᐧ);
     fmt.Println("promoted foreign Δm:", ol.ΔEmbL.Δm(), olOK, methodNames(reflect.TypeOf(ol)));

@@ -252,7 +252,7 @@ internal static void main() { GoFrame ᒐ = default; try {
     fmt.Println(st.Label(), st.Stamp(), CrossPkgLib.Describe(st), lb.Label());
 
     Labeled wide = new seal(name: "w");
-    fmt.Println(AreEqual(((CrossPkgLib.Labeled)wide), lb));
+    fmt.Println(AreEqual(LabeledᴠLabeled.ᐧFrom(wide), lb));
 
     var sp2 = Ꮡ(new CrossPkgLib.Sensor(Name: "porch", Temp: 40D));
     fmt.Println(((CrossPkgLib.Labeled)new CrossPkgLib.SensorжLabeled(sp2)).Label(), CrossPkgLib.LabeledOf(sp2).Label());

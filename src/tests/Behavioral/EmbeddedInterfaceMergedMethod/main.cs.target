@@ -146,25 +146,25 @@ internal partial interface main_local /*dyn*/ :
 
 internal static void main() {
     EmitHost h = new host();
-    fmt.Println(((PrinterHost)(h)).Ref(aTsˢ), emit(new EmitHostᴠMayBeEmittedHost(h), bTsˢ), h.Dir());
+    fmt.Println(((PrinterHost)(h)).Ref(aTsˢ), emit(EmitHostᴠMayBeEmittedHost.ᐧFrom(h), bTsˢ), h.Dir());
 
     shared s = new host();
-    fmt.Println(s.Ref(sharedˢ), emit(new sharedᴠMayBeEmittedHost(s), (@string)"s2"));
+    fmt.Println(s.Ref(sharedˢ), emit(sharedᴠMayBeEmittedHost.ᐧFrom(s), (@string)"s2"));
 
     LabeledHost lh = new host();
-    fmt.Println(((PrinterHost)(lh)).Ref(nestedˢ), lh.Label(), emit(new LabeledHostᴠMayBeEmittedHost(lh), (@string)"n2"), viaEmit(lh, (@string)"n3"));
+    fmt.Println(((PrinterHost)(lh)).Ref(nestedˢ), lh.Label(), emit(LabeledHostᴠMayBeEmittedHost.ᐧFrom(lh), (@string)"n2"), viaEmit(lh, (@string)"n3"));
 
     AliasedHost ah = new host();
-    fmt.Println(((PrinterHost)(ah)).Ref(aliasˢ), ah.Root(), emit(new AliasedHostᴠMayBeEmittedHost(ah), (@string)"a2"));
+    fmt.Println(((PrinterHost)(ah)).Ref(aliasˢ), ah.Root(), emit(AliasedHostᴠMayBeEmittedHost.ᐧFrom(ah), (@string)"a2"));
 
     OwnHost oh = new host();
-    fmt.Println(oh.Ref(ownˢ), emit(new OwnHostᴠMayBeEmittedHost(oh), (@string)"o2"), oh.Dir());
+    fmt.Println(oh.Ref(ownˢ), emit(OwnHostᴠMayBeEmittedHost.ᐧFrom(oh), (@string)"o2"), oh.Dir());
 
     Big b = new host();
-    fmt.Println(viaEmit(new BigᴠEmitHost(b), bigˢ), b.Extra());
+    fmt.Println(viaEmit(BigᴠEmitHost.ᐧFrom(b), bigˢ), b.Extra());
 
     EmitHost ph = new phostжEmitHost(Ꮡ(new phost()));
-    fmt.Println(((PrinterHost)(ph)).Ref((@string)"p1"), emit(new EmitHostᴠMayBeEmittedHost(ph), (@string)"p2"), ph.Blocked("q"));
+    fmt.Println(((PrinterHost)(ph)).Ref((@string)"p1"), emit(EmitHostᴠMayBeEmittedHost.ᐧFrom(ph), (@string)"p2"), ph.Blocked("q"));
 
     any a = new host();
     if (a._<EmitHost>(out var eh)) {
@@ -182,7 +182,7 @@ internal static void main() {
     main_local l = new host();
     fmt.Println(((PrinterHost)(l)).Ref(localˢ), l.Label());
 
-    fmt.Println(anon(new host()), anon(new EmitHostᴠanon_h(h)));
+    fmt.Println(anon(new host()), anon(EmitHostᴠanon_h.ᐧFrom(h)));
 }
 
 } // end main_package

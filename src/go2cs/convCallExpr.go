@@ -1003,8 +1003,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// signOpts = …` must type as the INTERFACE, not the adapter class — each tls site
 				// reassigns signOpts to a different adapter two lines later (CS0029 hazard).
 				//
-				// An INTERFACE source keeps its plain cast: interface→interface is the separate
-				// recordableInterface class, whose adapter-wrapping emission is a different arc.
+				// An INTERFACE source whose target its C# type does not inherit is the recordableInterface class, and
+				// `io.Reader(l)` is `var r io.Reader = l` in Go's other spelling: it routes the same way, to the
+				// adapter's ᐧFrom, which also finds the original value when l is itself an adapter over an io.Reader.
+				// The plain cast it had threw InvalidCastException exactly there (a value adapted on the way in and
+				// cast on the way back), and passed only for a dynamic value that implements both in C#. ᐧFrom returns
+				// the target interface, so no outer cast is needed. A pair C# inheritance covers, or an identical one,
+				// returns the operand unchanged and keeps its plain cast below.
+				//
 				// A TYPE-PARAMETER source takes the same route, so `namer(v)` and `var n namer = v` agree: where the
 				// constraint does not reach the interface in C#, convertToInterfaceType goes through golib's run-time
 				// assert, and the plain cast below it was an InvalidCastException at run time. A TYPE-PARAMETER target
@@ -1013,6 +1019,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 				if tp, ok := v.getType(arg, false).(*types.TypeParam); ok && !targetIsParam {
 					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.convExpr(arg, v.erasedPointerCoreInterfaceContexts(callTargetType, arg, nil))))
+				}
+
+				if argType := v.getType(arg, false); argType != nil && types.IsInterface(argType) && !targetIsParam {
+					// A source that EMBEDS the target (`io.Reader(rw)` over io.ReadWriter) IS the target in C# and keeps
+					// its cast. Asked of the Go type, not of convertToInterfaceType's inheritance table, which knows a
+					// foreign interface's embeds only once some earlier site registered them: unregistered, the pair
+					// read as uncovered and the working cast became an adapter call with a needless record.
+					srcIface, _ := argType.Underlying().(*types.Interface)
+					_, srcIsParam := argType.(*types.TypeParam)
+
+					if !srcIsParam && srcIface != nil && !interfaceEmbedsType(srcIface, types.Unalias(callTargetType), 0) {
+						if converted := v.convertToInterfaceType(callTargetType, argType, expr); strings.HasSuffix(converted, ".ᐧFrom("+expr+")") {
+							return converted
+						}
+					}
 				}
 
 				if argType := v.getType(arg, false); argType != nil {

@@ -121,7 +121,7 @@ internal static void main() {
     var (v, _) = ((any)(none).OrTypedNilFunc())._<main_type>(ᐧ);
     var (v2, _) = ((any)(none).OrTypedNilFunc())._<main_type>(ᐧ);
     var (w, _) = ((any)(seven).OrTypedNilFunc())._<main_type>(ᐧ);
-    fmt.Println("func through an asserted interface:", lenText(new main_typeᴠlener(v), new main_typeᴠlener(v2)), "|", lenText(new main_typeᴠlener(v), new main_typeᴠlener(w)));
+    fmt.Println("func through an asserted interface:", lenText(main_typeᴠlener.ᐧFrom(v), main_typeᴠlener.ᐧFrom(v2)), "|", lenText(main_typeᴠlener.ᐧFrom(v), main_typeᴠlener.ᐧFrom(w)));
 }
 
 } // end main_package

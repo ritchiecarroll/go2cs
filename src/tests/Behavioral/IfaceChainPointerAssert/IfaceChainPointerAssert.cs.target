@@ -30,7 +30,7 @@ internal static @string Close(this valConn v) { return "vclosed:"u8 + v.tag; }
 internal static void main() {
     readCloser rc = new connжreadCloser(Ꮡ(new conn(data: "init")));
 
-    reader r = new readCloserᴠreader(rc);
+    reader r = readCloserᴠreader.ᐧFrom(rc);
 
     if (r._<ж<conn>>(out var p)) {
         p.data = "mutated";
@@ -54,7 +54,7 @@ internal static void main() {
     }}
 
     readCloser vrc = new valConn(tag: "v1");
-    reader vr = new readCloserᴠreader(vrc);
+    reader vr = readCloserᴠreader.ᐧFrom(vrc);
 
     if (vr._<ж<conn>>(out _)) {
         fmt.Println("value chain WRONGLY asserted *conn");

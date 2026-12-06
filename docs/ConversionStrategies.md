@@ -10386,6 +10386,15 @@ Reading the C#, line by line:
 - `inc._<ж<Counter>>(ᐧ)` is the assertion `inc.(*Counter)`, described under *Calls, nil and assertions*
   below. It returns that same box, so `back == c` is true.
 
+**An interface goes into another interface through the adapter's `ᐧFrom`.** Go lets an interface value
+convert to any interface its method set satisfies, as `var l Reader1 = r` does with an `io.Reader` `r` when
+`Reader1` has the same methods without embedding `io.Reader`. C# interfaces convert only along declared
+inheritance, so the generator writes an adapter, `io_ReaderᴠReader1`, and the conversion becomes
+`io_ReaderᴠReader1.ᐧFrom(r)`. A nil `r` gives a nil `l`, and `io.Reader(l)` gives back `r`'s own value rather
+than a second adapter around the first. An interface that embeds the target needs no adapter: an
+`io.ReadWriter` already is an `io.Reader` in C#
+([Reference → interface-to-interface conversions](ConversionStrategies-Reference/interfaces.md#interfaces)).
+
 **Calls, nil and assertions read as ordinary C#.** A call through an interface is a plain C# interface
 call, such as `inc.Inc()`. A nil interface is `default`, a null reference, so `return nil` becomes
 `return default;` ([Nil and Zero Values](#nil-and-zero-values)). The assertion `x.(T)` becomes golib's
