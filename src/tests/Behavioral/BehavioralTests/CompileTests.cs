@@ -1393,6 +1393,12 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckIntegerToNamedString() => CheckTarget("IntegerToNamedString");
 
     [TestMethod]
+    public void CheckInterfaceAdapterNetChain() => CheckTarget("InterfaceAdapterNetChain");
+
+    [TestMethod]
+    public void CheckInterfaceAdapterNilRoundTrip() => CheckTarget("InterfaceAdapterNilRoundTrip");
+
+    [TestMethod]
     public void CheckInterfaceAssertionMapKey() => CheckTarget("InterfaceAssertionMapKey");
 
     [TestMethod]
