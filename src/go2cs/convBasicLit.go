@@ -561,7 +561,7 @@ func (v *Visitor) convBasicLit(basicLit *ast.BasicLit, context BasicLitContext) 
 				// A value outside int32 used in an unsigned context (e.g. 0x80000000
 				// passed to a uint32 parameter) must emit an unsigned C# literal — a
 				// signed (nint)…L does not convert to uint/uint32.
-				if intval >= 0 && v.isUnsignedType(basicLit) {
+				if intval >= 0 && v.literalTargetIsUnsigned(basicLit) {
 					if intval > math.MaxUint32 {
 						// Same native-width rule as the unsigned-parse branch below, and it is
 						// called rather than restated so the two cannot disagree again — they
@@ -893,6 +893,16 @@ func (v *Visitor) wideUnsignedLiteral(basicLit *ast.BasicLit, value string) stri
 func (v *Visitor) nativeWidthUnsignedPrefix(basicLit *ast.BasicLit) string {
 	basic, isBasic := v.getType(basicLit, true).(*types.Basic)
 
+	// An operand of a constant expression stays UNTYPED in go/types (only the outermost node is
+	// typed), so read the context markUntypedConstContexts propagated into it: inside
+	// `var j uint64 = 0xffffffffffffffff - 1` the literal's width is the uint64 target's, and the
+	// untyped kind would otherwise fall through to the native-width (nuint) prefix.
+	if isBasic && basic.Info()&types.IsUntyped != 0 {
+		if cc := v.untypedConstContext(basicLit); cc != nil {
+			basic = cc
+		}
+	}
+
 	if isBasic && basic.Kind() == types.Uint64 {
 		return ""
 	}
@@ -1040,4 +1050,24 @@ func (v *Visitor) brokenByteArrayConst(spec *ast.ValueSpec, value ast.Expr, fold
 	}
 
 	return builder.String(), tookSpecComment
+}
+
+// literalTargetIsUnsigned reports whether an integer literal lands in an unsigned type: the type
+// go/types recorded for the literal when it typed it, else the context markUntypedConstContexts
+// propagated into it. The second half matters for an OPERAND of a constant expression, which
+// go/types leaves untyped: in `inVal: 0x7ffffffff + 1` against a uint64 field the literal records
+// as `untyped int`, and reading the record alone emitted the signed `unchecked((nint)0x7ffffffffL)`,
+// which does not convert to ulong (CS1503 as an argument, CS0266 as an assignment: the
+// encoding/protowire test tables in google.golang.org/protobuf). With the context the literal takes
+// its target's signedness and the operator form stays readable: `0x7ffffffffUL + 1`.
+func (v *Visitor) literalTargetIsUnsigned(basicLit *ast.BasicLit) bool {
+	if v.isUnsignedType(basicLit) {
+		return true
+	}
+
+	if cc := v.untypedConstContext(basicLit); cc != nil {
+		return cc.Info()&types.IsUnsigned != 0
+	}
+
+	return false
 }

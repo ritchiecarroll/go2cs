@@ -13,14 +13,14 @@ partial struct varint {
 internal static uint64 take(uint64 u) { return u; }
 
 internal static void main() {
-    var a = new varint(inVal: unchecked((nint)0x7ffffffffL) + 1, wantVal: unchecked((nint)0x3ffffffffffL) + 1, wantCnt: 6);
-    uint64 d = unchecked((nint)0x7ffffffffL) + 1;
-    var g = take(unchecked((nint)0x7ffffffffL) * 2);
-    var m = new varint(inVal: unchecked((nint)0x7fffffffffffffffL) + 1);
+    var a = new varint(inVal: 0x7ffffffffUL + 1, wantVal: 0x3ffffffffffUL + 1, wantCnt: 6);
+    uint64 d = 0x7ffffffffUL + 1;
+    var g = take(0x7ffffffffUL * 2);
+    var m = new varint(inVal: 0x7fffffffffffffffUL + 1);
     fmt.Println(a.inVal, a.wantVal, a.wantCnt, d, g, m.inVal);
 
-    uint64 j = unchecked((nuint)0xffffffffffffffffUL) - 1;
-    var k = take(unchecked((nuint)0xfffffffffffffff0UL) + 1);
+    uint64 j = 0xffffffffffffffffUL - 1;
+    var k = take(0xfffffffffffffff0UL + 1);
     uintptr u = unchecked((nuint)0xfffffffffffffff0UL) + 1;
     fmt.Println(j, k, u);
 
