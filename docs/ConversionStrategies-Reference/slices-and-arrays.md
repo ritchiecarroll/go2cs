@@ -2027,7 +2027,18 @@ object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
 return makeTypedValue(made, st, arrayDimsOfReflectType(typ), default);
 ```
-<!-- source: src/core/reflect/value_impl.cs:1955-1957 -->
+<!-- source: src/core/reflect/value_impl.cs:1964-1966 -->
+
+Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,
+reallocates, `FillElementZeros` fills the new storage from the old length to the new capacity. The elements below
+the old length were copied from the source and are kept. So the spare elements `Grow` then `SetLen` exposes are
+zero arrays, as Go's are. The converted `append()` is a separate path: its growth of an `[N]T` element is not
+covered here.
+
+If an array with no storage is still reached, taking its address panics by name ("go2cs: address of a fixed-size
+array with no storage") and does not throw. Before this, `GCHandle` threw an `InvalidOperationException` that Go's
+`recover` cannot catch, which ended the process. Go never reaches that state, so the panic is a plain go2cs
+limitation, not a `runtime.Error`. (Guarded by `PinnedArrayNoStorageTests` in GolibTests.)
 
 The same fix carries the dims through reflect's slice accessors, which used to drop them. The result of
 `MakeSlice`, an element from `Index` on a slice, and a window from `Slice` or `Slice3` now carry their element's
@@ -2037,8 +2048,8 @@ array hands down its tail. Without this, those elements printed as the erased `[
 A named array element (`type B4 [4]bool`) keeps its lazy backing and an inline array keeps its inline storage, the
 same exclusions as `ZeroValueOf`. (Guarded by `ReflectMakeSliceElementZero`, which covers `[][4]bool`, a struct
 element with an array field, a nested `[2][3]int8` field, spare capacity past the length, a named-array control,
-`reflect.New([2]S)`, distinct element addresses, and the converted `make` control. It is output-compared against
-`go run`.)
+`reflect.New([2]S)`, distinct element addresses, `Grow` then `SetLen` over `[4]bool` and a struct element,
+`Append` past the capacity, and the converted `make` control. It is output-compared against `go run`.)
 
 ## `clear` rebuilds each element through golib's `GoZero` — the RUN-TIME half of zero-value construction
 

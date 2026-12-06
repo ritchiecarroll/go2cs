@@ -950,6 +950,11 @@ public static void Grow(this Value v, nint n) {
     if (ReferenceEquals(grown, live)) {
         return;
     }
+    // A reallocation's storage past the old length is fresh, and Go zeroes it: an element whose zero must be
+    // built (an unnamed array, or a struct holding one) gets it here, as MakeSlice's whole capacity does.
+    if (grown is not null && live is ISlice before) {
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), before.Length);
+    }
     if (grown is null || !GoReflect.TryConvertTo(grown, slotType, out object? converted)) {
         throw panic("reflect: Grow result is not assignable to the slice slot");
     }
@@ -994,11 +999,15 @@ internal static Value extendSlice(this Value v, nint n) {
     }
     nint want = source.Length + n;
     object grown = GoReflect.GrowSlice(live, elemType, n) ?? live;
+    // Grow's rule: storage a reallocation adds is filled with the element's Go zero from the old length on.
+    if (!ReferenceEquals(grown, live)) {
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), source.Length);
+    }
     object window = GoReflect.SliceWindow(grown, elemType, 0, want);
     if (st is not null && GoReflect.TryConvertTo(window, st, out object? named)) {
         window = named;
     }
-    return makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), null, (flag)(v.flag & flagRO));
+    return makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), v.typ_ == nil ? null : v.typ_.Value.arrayDims, (flag)(v.flag & flagRO));
 }
 
 // IsZero reports whether v is the zero value for its type.

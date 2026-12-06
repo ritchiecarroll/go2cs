@@ -853,15 +853,19 @@ public static partial class GoReflect
     /// </summary>
     /// <param name="slice">The slice <see cref="MakeContainer"/> just made (a named slice wrapper included).</param>
     /// <param name="elemDims">The element's array dims when it is an array, from the descriptor; null otherwise.</param>
-    public static void FillElementZeros(object slice, nint[]? elemDims)
+    /// <param name="from">
+    /// The first index to fill. A slice <see cref="GrowSlice"/> REALLOCATED passes its old length: the elements below
+    /// it were copied from the source and are kept, and everything from it to the new capacity is fresh storage.
+    /// </param>
+    public static void FillElementZeros(object slice, nint[]? elemDims, nint from = 0)
     {
-        if (slice is not ISlice { Capacity: > 0 } made || slice is not IGoReflectSequence sequence)
+        if (slice is not ISlice made || from >= made.Capacity || slice is not IGoReflectSequence sequence)
             return;
 
         if (ElementZeroFactory(sequence.ReflectElementType, elemDims) is not { } zero)
             return;
 
-        ((IGoReflectSequence)sequence.ReflectWindow(0, made.Capacity)).ReflectFill(zero);
+        ((IGoReflectSequence)sequence.ReflectWindow(from, made.Capacity)).ReflectFill(zero);
     }
 
     // -------- container construction (reflect.MakeSlice / MakeMap; named wrappers included) --------

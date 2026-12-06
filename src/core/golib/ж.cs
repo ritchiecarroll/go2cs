@@ -936,6 +936,16 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
             if (s_publishArrayBacking)
                 arr = publishArrayBacking(new AnyElementArrayViewCheck(), ref ValueSlot);
 
+            // An array with NO storage is a zero value someone built as default(T) rather than as its Go zero (a
+            // length-0 array<E> where Go holds [N]E). There is nothing to pin, and GCHandle would throw an
+            // InvalidOperationException that Go's recover cannot catch, ending the process. Go never reaches this, so
+            // it is refused BY NAME as a go2cs limitation: a plain panic carrying a Go string, not a runtime.Error.
+            if (arr.Source is null)
+            {
+                throw new PanicException((@string)"go2cs: address of a fixed-size array with no storage: " +
+                    "the array was built as default rather than as its Go zero value");
+            }
+
             m_pin ??= PinnedBuffer.Of(arr.Source, arr.Length);
         }
 

@@ -85,6 +85,36 @@ internal static void main() {
         m[1].A[2] = true;
         fmt.Printf("h make control: %+v %d\n"u8, m, len(GoReflect.WithElemDims(new slice<array<bool>>(2, () => new(4)), 4)[1]));
     });
+
+    section("i", [GoFunc("main.func9")] () => {
+        var pv = reflect.New(reflect.TypeOf(GoReflect.WithElemDims(new array<bool>[]{}.slice(), 4))).Elem();
+        pv.Set(reflect.MakeSlice(pv.Type(), 1, 1));
+        pv.Grow(3);
+        pv.SetLen(4);
+        describe("i elem3", pv.Index(3));
+        var pi = @unsafe.Pointer.ToArray<bool>(pv.Index(3).Addr().UnsafePointer(), 4);
+        pi.ElementRef(1) = true;
+        fmt.Println("i value:", pv.Interface());
+    });
+
+    section("j", [GoFunc("main.func10")] () => {
+        var sj = reflect.MakeSlice(reflect.TypeOf(slice<S4>([])), 1, 1);
+        sj = reflect.Append(sj, reflect.Zero(reflect.TypeOf(new S4())));
+        var last = sj.Index(1);
+        describe("j elem1.A", last.Field(1));
+        var pj = @unsafe.Pointer.ToArray<bool>(last.Field(1).Addr().UnsafePointer(), 4);
+        pj.ElementRef(3) = true;
+        fmt.Printf("j value: %+v\n"u8, sj.Interface());
+    });
+
+    section("k", [GoFunc("main.func11")] () => {
+        var pk = reflect.New(reflect.TypeOf(slice<S4>([]))).Elem();
+        pk.Grow(2);
+        pk.SetLen(2);
+        describe("k elem1.A", pk.Index(1).Field(1));
+        pk.Index(1).Field(1).Index(2).SetBool(true);
+        fmt.Printf("k value: %+v\n"u8, pk.Interface());
+    });
 }
 
 internal static void section(@string name, Action f) { GoFrame ᒐ = default; try {

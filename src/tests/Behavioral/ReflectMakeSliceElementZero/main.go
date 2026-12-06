@@ -1,6 +1,7 @@
 // ReflectMakeSliceElementZero guards the Go zero value of the ELEMENTS reflect builds without a
-// composite literal: reflect.MakeSlice's whole backing (length and spare capacity) and a sized
-// array's elements under reflect.New. An element whose zero value must be constructed -- an
+// composite literal: reflect.MakeSlice's whole backing (length and spare capacity), a sized
+// array's elements under reflect.New, and the storage reflect's Grow and Append add when they
+// reallocate. An element whose zero value must be constructed -- an
 // unnamed fixed-size array, or a struct holding one -- has to arrive with its length and its own
 // backing, exactly as `make([]T, n)` builds it. json-iterator's Test_symmetric reaches this through
 // gofuzz's MakeSlice of [][4]T and reflect2's UnsafeGetIndex (element address).
@@ -97,6 +98,39 @@ func main() {
 		m := make([]S4, 2)
 		m[1].A[2] = true
 		fmt.Printf("h make control: %+v %d\n", m, len(make([][4]bool, 2)[1]))
+	})
+
+	// (i) Grow past the capacity, then SetLen over the new storage: the grown elements are zero arrays.
+	section("i", func() {
+		pv := reflect.New(reflect.TypeOf([][4]bool{})).Elem()
+		pv.Set(reflect.MakeSlice(pv.Type(), 1, 1))
+		pv.Grow(3)
+		pv.SetLen(4)
+		describe("i elem3", pv.Index(3))
+		pi := (*[4]bool)(pv.Index(3).Addr().UnsafePointer())
+		pi[1] = true
+		fmt.Println("i value:", pv.Interface())
+	})
+
+	// (j) Append past the capacity with a struct element holding an array field.
+	section("j", func() {
+		sj := reflect.MakeSlice(reflect.TypeOf([]S4{}), 1, 1)
+		sj = reflect.Append(sj, reflect.Zero(reflect.TypeOf(S4{})))
+		last := sj.Index(1)
+		describe("j elem1.A", last.Field(1))
+		pj := (*[4]bool)(last.Field(1).Addr().UnsafePointer())
+		pj[3] = true
+		fmt.Printf("j value: %+v\n", sj.Interface())
+	})
+
+	// (k) Grow on a struct-element slice: the spare elements SetLen exposes carry their array field.
+	section("k", func() {
+		pk := reflect.New(reflect.TypeOf([]S4{})).Elem()
+		pk.Grow(2)
+		pk.SetLen(2)
+		describe("k elem1.A", pk.Index(1).Field(1))
+		pk.Index(1).Field(1).Index(2).SetBool(true)
+		fmt.Printf("k value: %+v\n", pk.Interface())
 	})
 }
 
