@@ -395,7 +395,11 @@ namespace go;
     {
         foreach (FieldInfo f in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
         {
-            if (!IsComparable(f.FieldType))
+            // A layout twin's cell is plain integers and a reference; the Go field is the slice, array, map or
+            // channel it stores (GoTwinFieldAttribute), and that decides.
+            Type goType = f.GetCustomAttribute<GoTwinFieldAttribute>(false)?.Logical ?? f.FieldType;
+
+            if (!IsComparable(goType))
                 return false;
         }
 

@@ -433,10 +433,13 @@ internal class StructTypeTemplate : TemplateBase
         {
             result.Append($"\r\n{TypeElemIndent}    this.{fieldName} = ownᴛ.{fieldName};");
 
+            // A layout twin is a value property: its storage is taken by reference through GoTwin's door (TwinFields).
+            string ownRef = TwinFields.RefTo("this", fieldName, OwnTwins);
+
             if (TypeParameterValueCloneFields.Contains(fieldName))
-                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.CopyInto(ref this.{fieldName}, fromᴛ.{fieldName});");
+                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.CopyInto(ref {ownRef}, fromᴛ.{fieldName});");
             else
-                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.Into(ref this.{fieldName}, fromᴛ.{fieldName});");
+                result.Append($"\r\n{TypeElemIndent}    global::go.golib.GoValueAssign.Into(ref {ownRef}, fromᴛ.{fieldName});");
         }
 
         result.Append($"\r\n{TypeElemIndent}}}");
@@ -583,7 +586,7 @@ internal class StructTypeTemplate : TemplateBase
                     // promoting deepTok through `struct{ deepTok }`).
                     string promotedTarget = depth == 1 && IsReadOnlyZeroSizeMemberOf(promotedStructType, memberName) || ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
                         ? ZeroSizeSlotRef(promotedType)
-                        : $"ref {EmbedHop(promotedStructType, promotedMemberName)}.{memberName}";
+                        : $"ref {TwinFields.RefTo(EmbedHop(promotedStructType, promotedMemberName), memberName, depth == 1 ? TwinsOf(promotedStructType) : null)}";
 
                     result.Append($"\r\n{TypeElemIndent}[global::System.Diagnostics.CodeAnalysis.UnscopedRef] {typeScope} ref {promotedType} {accessorName} => {promotedTarget};");
                 }
@@ -645,7 +648,7 @@ internal class StructTypeTemplate : TemplateBase
                     // Through a readonly zero-size embed of this struct too, as the accessor above.
                     string promotedRefTarget = depth == 1 && IsReadOnlyZeroSizeMemberOf(promotedStructType, memberName) || ReadOnlyZeroSizeMembers.Contains(promotedMemberName)
                         ? ZeroSizeSlotRef(promotedFieldType)
-                        : $"ref instance.{EmbedHop(promotedStructType, promotedMemberName)}.{memberName}";
+                        : $"ref {TwinFields.RefTo($"instance.{EmbedHop(promotedStructType, promotedMemberName)}", memberName, depth == 1 ? TwinsOf(promotedStructType) : null)}";
 
                     result.Append(pointerEmbedInnerType is null
                         ? $"\r\n{TypeElemIndent}{typeScope} static ref {promotedFieldType} {accessorRef}(ref {StructName} instance) => {promotedRefTarget};"
@@ -712,6 +715,25 @@ internal class StructTypeTemplate : TemplateBase
 
     // goName is the member's [GoName] stamp where it has one: a Go name that starts with Δ, which the emitted name cannot
     // tell from the converter's own Δ rename, so the promoted accessor's scope reads it (GetStampedScope).
+    // This struct's layout-twin fields, by Go name (TwinFields).
+    private IReadOnlyDictionary<string, (string door, string storage)> OwnTwins => m_ownTwins ??= TwinsOf(FullyQualifiedStructType);
+
+    private IReadOnlyDictionary<string, (string door, string storage)>? m_ownTwins;
+
+    // A struct's layout-twin fields, by Go name: read from its declaration when this compilation or a referenced
+    // source compilation holds it, else from its metadata.
+    private IReadOnlyDictionary<string, (string door, string storage)> TwinsOf(string structTypeName)
+    {
+        (StructDeclarationSyntax? declaration, Compilation? compilation) = Context.GetStructDeclaration(structTypeName);
+
+        if (declaration is not null && compilation is not null)
+            return TwinFields.Of(declaration, compilation.GetSemanticModel(declaration.SyntaxTree));
+
+        return Context.Compilation.FindTypeSymbol(structTypeName) is { } symbol ?
+            TwinFields.Of(symbol) :
+            new Dictionary<string, (string door, string storage)>();
+    }
+
     private IEnumerable<(string typeName, string memberName, int depth, string? goName)> GetPromotedStructMembers(string structTypeName)
     {
         // Collect the embedded struct's members TRANSITIVELY: a member promoted into the
@@ -2496,7 +2518,7 @@ internal class StructTypeTemplate : TemplateBase
                 string fieldScope = MemberScope(memberName);
 
                 // A readonly zero-size field answers the shared per-type slot (see ReadOnlyZeroSizeMembers).
-                string target = ReadOnlyZeroSizeMembers.Contains(memberName) ? ZeroSizeSlotRef(typeName) : $"ref instance.{memberName}";
+                string target = ReadOnlyZeroSizeMembers.Contains(memberName) ? ZeroSizeSlotRef(typeName) : $"ref {TwinFields.RefTo("instance", memberName, OwnTwins)}";
                 string accessor = $"{AddressPrefix}{GetUnsanitizedIdentifier(memberName)}";
                 result.Append($"{fieldScope} static ref {typeName} {accessor}(ref {StructName} instance) => {target};");
 

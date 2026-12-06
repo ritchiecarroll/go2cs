@@ -290,10 +290,17 @@ public static partial class GoReflect
         /// <summary>Whether the field is the readonly alignment carrier of a Go [0]T field (<see cref="GoAlignmentCarrierAttribute"/>).</summary>
         internal readonly bool IsAlignmentCarrier;
 
-        internal GoFieldInfo(string name, Type type, nint[]? arrayDims, FieldInfo[] path, bool[] boxHop, string tag = "", bool embedded = false, GoChanDir chanDir = GoChanDir.Unstamped, nint[]? keyDims = null, Type? descriptorSelf = null, ChanCargo? chanCargo = null, bool alignmentCarrier = false)
+        /// <summary>
+        /// Whether the field is stored as a layout twin (<see cref="GoTwinFieldAttribute"/>): its C# field holds golib's
+        /// non-generic cell of the generic struct <see cref="Type"/> names, and a read reboxes it as that type.
+        /// </summary>
+        internal readonly bool IsTwin;
+
+        internal GoFieldInfo(string name, Type type, nint[]? arrayDims, FieldInfo[] path, bool[] boxHop, string tag = "", bool embedded = false, GoChanDir chanDir = GoChanDir.Unstamped, nint[]? keyDims = null, Type? descriptorSelf = null, ChanCargo? chanCargo = null, bool alignmentCarrier = false, bool twin = false)
         {
             IsInlineArray = InlineArrayLength(type) > 0;
             IsAlignmentCarrier = alignmentCarrier;
+            IsTwin = twin;
             Name = name;
             Type = type;
             DescriptorSelf = descriptorSelf;
@@ -328,7 +335,8 @@ public static partial class GoReflect
                     current = ReadPointerSlot(current);
             }
 
-            return current;
+            // A twin's C# field holds the cell; the Go field is the generic struct it stores.
+            return IsTwin && current is not null ? GoTwin.Rebox(current, Type) : current;
         }
     }
 
@@ -396,6 +404,27 @@ public static partial class GoReflect
                 GoChanDir embedDir = KindOf(field.FieldType) == Chan ? FieldChanDir(t, field) : GoChanDir.Unstamped;
                 ChanCargo? embedCargo = KindOf(field.FieldType) == Chan ? FieldChanCargo(t, field) : null;
                 result.Add(new GoFieldInfo(goName, field.FieldType, embedDims, [.. prefixPath, field], [.. prefixHops, false], embedTagOf(t, field, goName), embedded: true, chanDir: embedDir, keyDims: FieldMapKeyDims(field), descriptorSelf: FieldDescriptorType(field), chanCargo: embedCargo));
+                continue;
+            }
+
+            // A field stored as a layout twin (a cell standing for the slice, array, map or channel that closes a struct
+            // cycle .NET cannot load) is the Go field it stores: its Go name and generic struct type. Its dims, direction
+            // and cargo are read off the declaring type's zero instance reboxed as that type, as for any other field.
+            if (field.GetCustomAttribute<GoTwinFieldAttribute>(false) is { } twin)
+            {
+                Type logical = twin.Logical;
+                object? zeroValue = null;
+
+                if (t.IsValueType && s_zeroInstances.GetOrAdd(t, static type => Activator.CreateInstance(type)) is { } zeroInstance &&
+                    field.GetValue(zeroInstance) is { } zeroCell)
+                {
+                    zeroValue = GoTwin.Rebox(zeroCell, logical);
+                }
+
+                nint[]? twinDims = KindOf(logical) == Array ? FieldStampedDims(field) ?? ArrayDimsOfValue(zeroValue) : FieldStampedDims(field);
+                GoChanDir twinDir = KindOf(logical) == Chan ? ChanDirOfValue(zeroValue) : GoChanDir.Unstamped;
+                ChanCargo? twinCargo = KindOf(logical) == Chan ? ChanCargoOfValue(zeroValue) : null;
+                result.Add(new GoFieldInfo(twin.GoName, logical, twinDims, [.. prefixPath, field], [.. prefixHops, false], goTagOf(field), chanDir: twinDir, keyDims: FieldMapKeyDims(field), chanCargo: twinCargo, twin: true));
                 continue;
             }
 

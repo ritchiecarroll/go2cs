@@ -137,6 +137,14 @@ public static class StructDeclarationSyntaxExtensions
 
                         break;
                     }
+                case FieldDeclarationSyntax fieldDeclaration when TwinFields.TryGet(fieldDeclaration, semanticModel, out ITypeSymbol? twinType, out string twinName):
+                    {
+                        // A layout twin is the Go field it stores: its Go name and generic struct type, never an embed
+                        // (TwinFields). Code generated into the struct reaches it by that name.
+                        members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), twinName, false, false, IsMemberTypePublic(twinType)));
+
+                        break;
+                    }
                 case FieldDeclarationSyntax fieldDeclaration:
                     {
                         TypeInfo typeInfo = semanticModel.GetTypeInfo(fieldDeclaration.Declaration.Type);
@@ -562,6 +570,16 @@ public static class StructDeclarationSyntaxExtensions
         {
             if (member.IsStatic || member.IsImplicitlyDeclared || Common.GetSimpleName(member.Name) == "_")
                 continue;
+
+            // A layout twin is the Go field it stores (TwinFields): its storage is internal, and its Go name is reached
+            // through the declaring assembly's extension property, public when the Go field is exported.
+            if (member is IFieldSymbol twinField && TwinFields.TryGet(twinField, out ITypeSymbol? twinType, out string twinName))
+            {
+                if (char.IsUpper(twinName[0]) || compilation.IsSymbolAccessibleWithin(member, compilation.Assembly))
+                    members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), Common.EscapeCsKeyword(twinName), false, false, IsMemberTypePublic(twinType)));
+
+                continue;
+            }
 
             if (!compilation.IsSymbolAccessibleWithin(member, compilation.Assembly))
                 continue;

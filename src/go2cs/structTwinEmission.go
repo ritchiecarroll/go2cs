@@ -1,0 +1,92 @@
+// structTwinEmission.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+// The emission of a struct field stored as a LAYOUT TWIN (structTwinFieldsOf chooses them). .NET refuses a struct that
+// reaches itself through another struct and a generic struct; a field of golib's slice<T>, array<T>, map<K,V> or
+// channel<T> that closes such a cycle is stored as golib's non-generic twin of the same layout (GoSliceCell and the
+// rest) and reinterpreted in place, so the cycle no longer passes through a generic struct and the type loads:
+//
+//	[global::go.GoTwinField(typeof(slice<Message>), "List")] internal global::go.GoSliceCell ᵂList;
+//	public slice<Message> List { readonly get => global::go.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.GoTwin.Slice<Message>(ref ᵂList) = value; }
+//
+// The Go field is a get/set VALUE property, not a ref-returning one. A property returning ref binds on a value that is
+// not a variable (a struct a call returned) and writes to a temporary copy, silently, where the plain field is CS1612;
+// a setter on such a value is CS1612 too, and taking it by ref is CS0206, so every write the plain field refused stays
+// refused. A read anywhere, `f().List[0] = v` included (the slice header copies, its backing array is shared), is the
+// plain field's. The code that needs the field BY REFERENCE (a field token, a pointer's field accessor, `&x.List`)
+// reaches the twin through GoTwin's typed door instead (TwinFields in go2cs-gen, structTwinRefExpression here).
+
+package main
+
+import (
+	"fmt"
+	"go/types"
+	"strings"
+)
+
+// twinCell names the golib twin storing a field of the given Go type, and the GoTwin door reinterpreting it.
+func twinCell(fieldType types.Type) (cell, door string, ok bool) {
+	switch types.Unalias(fieldType).(type) {
+	case *types.Slice:
+		return "GoSliceCell", "Slice", true
+	case *types.Array:
+		return "GoArrayCell", "Array", true
+	case *types.Map:
+		return "GoMapCell", "Map", true
+	case *types.Chan:
+		return "GoChanCell", "Chan", true
+	}
+
+	return "", "", false
+}
+
+// twinTypeArguments answers the type arguments of a golib generic struct's C# spelling: `Message` for
+// `slice<Message>`, `@string, Schema` for `map<@string, Schema>`.
+func twinTypeArguments(csTypeName string) (string, bool) {
+	open, end := strings.Index(csTypeName, "<"), strings.LastIndex(csTypeName, ">")
+
+	if open < 0 || end <= open {
+		return "", false
+	}
+
+	return csTypeName[open+1 : end], true
+}
+
+// structFieldTwin reports whether the Go field goName of the struct being declared is stored as a layout twin.
+func structFieldTwin(declaredStructType types.Type, lifted bool, goName string) bool {
+	if lifted || goName == "_" {
+		return false
+	}
+
+	owner, ok := types.Unalias(declaredStructType).(*types.Named)
+
+	return ok && isStructTwinField(owner, goName)
+}
+
+// writeTwinField writes a twin field's storage and its Go-named value property. fieldName is the field's C# name;
+// initializer is its ` = …` initializer, if any, which the twin takes through GoTwin's cell door.
+func (v *Visitor) writeTwinField(target *strings.Builder, fieldType types.Type, csTypeName, goName, fieldName, initializer, tagComment string) {
+	cell, door, ok := twinCell(fieldType)
+	arguments, hasArguments := twinTypeArguments(csTypeName)
+
+	if !ok || !hasArguments {
+		panic(fmt.Sprintf("go2cs: layout-twin field %s has no golib generic struct type (%s)", goName, csTypeName))
+	}
+
+	storage := TwinFieldMarker + goName
+
+	if initializer != "" {
+		value := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(initializer), "="))
+		initializer = fmt.Sprintf(" = global::go.GoTwin.%sCell<%s>(%s)", door, arguments, value)
+	}
+
+	v.writeString(target, "[global::go.GoTwinField(typeof(%s), \"%s\")] internal global::go.%s %s%s;%s", csTypeName, goName, cell, storage, initializer, tagComment)
+	target.WriteString(v.newline)
+	v.writeString(target, "%s %s %s { readonly get => global::go.GoTwin.%s<%s>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in %s)); set => global::go.GoTwin.%s<%s>(ref %s) = value; }",
+		getGoAccess(goName), csTypeName, fieldName, door, arguments, storage, door, arguments, storage)
+}

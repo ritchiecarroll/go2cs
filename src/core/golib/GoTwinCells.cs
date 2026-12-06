@@ -80,6 +80,21 @@ public static class GoTwin
     /// <summary>The <see cref="channel{T}"/> a <see cref="GoChanCell"/> stores, by reference.</summary>
     public static ref channel<T> Chan<T>(ref GoChanCell cell) => ref Unsafe.As<GoChanCell, channel<T>>(ref cell);
 
+    // The cell holding a value: a twin field's initializer (an array's `new(N)`, a channel's direction stamp).
+
+    /// <summary>The <see cref="GoSliceCell"/> holding <paramref name="value"/>.</summary>
+    public static GoSliceCell SliceCell<T>(slice<T> value) => Unsafe.As<slice<T>, GoSliceCell>(ref value);
+
+    /// <summary>The <see cref="GoArrayCell"/> holding <paramref name="value"/>.</summary>
+    public static GoArrayCell ArrayCell<T>(array<T> value) => Unsafe.As<array<T>, GoArrayCell>(ref value);
+
+    /// <summary>The <see cref="GoMapCell"/> holding <paramref name="value"/>.</summary>
+    public static GoMapCell MapCell<TKey, TValue>(map<TKey, TValue> value) where TKey : notnull =>
+        Unsafe.As<map<TKey, TValue>, GoMapCell>(ref value);
+
+    /// <summary>The <see cref="GoChanCell"/> holding <paramref name="value"/>.</summary>
+    public static GoChanCell ChanCell<T>(channel<T> value) => Unsafe.As<channel<T>, GoChanCell>(ref value);
+
     /// <summary>
     /// The value of a twin read through reflection (a boxed cell), boxed as the generic struct it stores:
     /// <paramref name="logical"/> is that struct's closed type (the <see cref="GoTwinFieldAttribute"/>'s). The

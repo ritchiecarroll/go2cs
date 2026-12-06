@@ -328,28 +328,46 @@ public class FieldAccessGenerator : ISourceGenerator
 
             string name = field.Name;
 
-            if (IsBlank(name) || s_collisionNames.Contains(name) || !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) ||
-                ShadowsPromotedMethod(type, name))
-            {
+            // A layout twin is the Go field it stores (TwinFields): its Go name and generic struct type. Its storage is
+            // internal; an exported Go field is reached from anywhere through its value property and Ꮡ accessor.
+            bool twin = TwinFields.TryGet(field, out ITypeSymbol? twinType, out string twinName);
+
+            if (twin)
+                name = twinName;
+
+            bool reachable = compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) || twin && char.IsUpper(name[0]);
+
+            if (IsBlank(name) || s_collisionNames.Contains(name) || !reachable || ShadowsPromotedMethod(type, name))
                 continue;
-            }
 
             string accessor = $"{AddressPrefix}{name}";
+            ITypeSymbol memberType = twin ? twinType! : field.Type;
 
             // A foreign type's accessors are visible in its metadata; a type of this package gets its accessors
             // from the TypeGenerator in this same run, for every field its target declaration declares. A foreign field
             // whose type does not resolve is typed from an assembly this compilation does not reference, and no spelling
-            // of it compiles here (see TypeName).
-            if (foreign ? ContainsErrorType(field.Type) || !type.GetMembers(accessor).OfType<IMethodSymbol>().Any(method => method.IsStatic && method.ReturnsByRef)
-                        : !HasGeneratedAccessor(compilation, type, field))
+            // of it compiles here (see TypeName). A twin's Ꮡ accessor is generated from its Go name.
+            if (foreign ? ContainsErrorType(memberType) || !type.GetMembers(accessor).OfType<IMethodSymbol>().Any(method => method.IsStatic && method.ReturnsByRef)
+                        : !twin && !HasGeneratedAccessor(compilation, type, field))
             {
                 continue;
             }
 
             served.Add(name);
 
-            string fieldType = TypeName(field.Type, type);
+            string fieldType = TypeName(memberType, type);
             string slot = $"{receiver}.field({typeName}.{accessor})";
+
+            // A twin's value property cannot be taken by reference: its pointer accessor reads through the Ꮡ accessor.
+            if (twin)
+            {
+                if (!declared.Contains(name))
+                    properties.Add($"public ref {fieldType} {PropertyName(name)} {{ [{GetterAttributes}] get => ref {slot}; }}");
+
+                AddAddress(properties, receiver, type, typeName, fieldType, accessor, foreign, declared);
+
+                continue;
+            }
 
             // A readonly field (a zero-size layout field) has no writable slot of its own: its accessor answers the
             // shared one, which only the accessor reaches.
@@ -404,6 +422,37 @@ public class FieldAccessGenerator : ISourceGenerator
         // promotions are among the ref properties above, which serve them through the struct's own promoted members.
         foreach ((IFieldSymbol field, List<EmbedHop> hops) in PromotedFields(compilation, type))
         {
+            // A promoted layout twin is the Go field it stores (TwinFields). Its value property cannot be taken by
+            // reference, so the property reaches it through the embeds' Ꮡ accessors, `ʗp.of(T.ᏑE).field(E.Ꮡf)`, which
+            // serves a managed box and a NativeBox alike. A promotion through a pointer embed is not served (the
+            // converter's selection then fails to compile, by name).
+            if (TwinFields.TryGet(field, out ITypeSymbol? twinType, out string twinName))
+            {
+                if (served.Contains(twinName) || declared.Contains(twinName) || s_collisionNames.Contains(twinName) || ShadowsPromotedMethod(type, twinName) ||
+                    hops.Any(hop => hop.Pointer || hop.Field.IsReadOnly) ||
+                    !char.IsUpper(twinName[0]) && !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) ||
+                    !hops.All(hop => compilation.IsSymbolAccessibleWithin(hop.Field, compilation.Assembly)))
+                {
+                    continue;
+                }
+
+                served.Add(twinName);
+
+                StringBuilder chain = new(receiver);
+                string ownerName = typeName;
+
+                foreach (EmbedHop hop in hops)
+                {
+                    chain.Append($".of({ownerName}.{AddressPrefix}{hop.Field.Name})");
+                    ownerName = hop.Type.ToDisplayString(s_typeFormat);
+                }
+
+                chain.Append($".field({ownerName}.{AddressPrefix}{twinName})");
+                properties.Add($"public ref {TypeName(twinType!, type)} {PropertyName(twinName)} {{ [{GetterAttributes}] get => ref {chain}; }}");
+
+                continue;
+            }
+
             string name = field.Name;
 
             // An unresolved type in a FOREIGN declaration is an assembly this compilation does not reference (seat #45); one
