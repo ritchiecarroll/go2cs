@@ -1549,6 +1549,8 @@
     <Project Path="tests/Behavioral/ThisRefReceiverTC0/ThisRefReceiverTC0.csproj" />
     <Project Path="tests/Behavioral/TlsClientSuiteOrder/TlsClientSuiteOrder.csproj" />
     <Project Path="tests/Behavioral/TraceUserAnnotations/TraceUserAnnotations.csproj" />
+    <Project Path="tests/Behavioral/TransitiveAliasCapture/TransitiveAliasCapture.csproj" />
+    <Project Path="tests/Behavioral/TransitiveAliasCapture/lib/TransitiveAliasCapture.lib.csproj" />
     <Project Path="tests/Behavioral/TransitiveAliasPreload/TransitiveAliasPreload.csproj" />
     <Project Path="tests/Behavioral/TupleDestructureEscapingLocal/TupleDestructureEscapingLocal.csproj" />
     <Project Path="tests/Behavioral/TupleMixedDeclareReassign/TupleMixedDeclareReassign.csproj" />

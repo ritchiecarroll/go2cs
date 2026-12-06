@@ -299,6 +299,7 @@ type Visitor struct {
 	importQueue           hashset.HashSet[string]
 	requiredUsings        hashset.HashSet[string]
 	methodNamespaceUsings hashset.HashSet[string] // see collectMethodNamespaceUsings
+	transitiveAliases     hashset.HashSet[string] // see collectTransitiveUsingAliases
 	typeAliasDeclarations *strings.Builder
 	// emittedClassName is the `partial class <name>` this FILE's declarations are emitted into —
 	// `<pkg>_package`, or the per-variant override under -tests (visitFile computes it; this is the
