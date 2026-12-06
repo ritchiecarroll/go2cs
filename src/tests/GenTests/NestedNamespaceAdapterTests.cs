@@ -41,6 +41,8 @@ public class NestedNamespaceAdapterTests
 
             public interface IжAdapter { object? Box { get; } }
 
+            public interface IValueAdapter { object? Value { get; } }
+
             public static class AdapterRegistry
             {
                 public static void Register(System.Type boxType, System.Type interfaceType, System.Func<object, object> factory) { }
@@ -148,6 +150,9 @@ public class NestedNamespaceAdapterTests
         [assembly: GoImplement<global::go.example.lib_package.PlainWrapper, global::go.example.lib_package.Sizer>]
         [assembly: GoImplement<global::go.example.lib_package.ValueWrapper, global::go.example.lib_package.Coder>]
         [assembly: GoImplement<global::go.example.lib_package.RootValueWrapper, global::go.example.lib_package.Counter>]
+        [assembly: GoImplement<global::go.os.exec_package.ExitError, global::go.example.lib_package.Coder>]
+        [assembly: GoImplement<global::go.rt_package.Inner, global::go.example.lib_package.Counter>]
+        [assembly: GoImplement<global::go.os.exec_package.ExitError, global::go.example.lib_package.Coder>(Pointer = true)]
 
         namespace go.example;
 
@@ -356,6 +361,41 @@ public class NestedNamespaceAdapterTests
 
         // Control: a method the embed's type DECLARES stays on its package class.
         StringAssert.Contains(ValueImplementation(sources, "RootValueWrapper").Source, "=> global::go.rt_package.Kind(this.Inner);");
+    }
+
+    private static (string HintName, string Source) ValueAdapter(Dictionary<string, string> sources, string wrapped)
+    {
+        List<KeyValuePair<string, string>> matches = sources.Where(entry => entry.Key.EndsWith("-val.g.cs") && entry.Value.Contains($"{wrapped} m_value;")).ToList();
+
+        Assert.AreEqual(1, matches.Count, $"one value adapter over {wrapped}, saw {matches.Count} of: {string.Join(" | ", sources.Keys)}");
+        return (matches[0].Key, matches[0].Value);
+    }
+
+    // The value ADAPTER (a class around a copy of a FOREIGN struct, `var c Coder = exec.ExitError{}`) forwards each method
+    // as a static call on the class that holds it. A method the wrapped type promotes from ANOTHER package is held by its
+    // cross-package class, which carries no host attribute, so the call named the package class (the mechanism of
+    // AValueEmbedsCrossPackagePromotionIsCalledOnItsForwarderClass, in the sibling emitter).
+    [TestMethod]
+    public void AValueAdapterCallsACrossPackagePromotionOnItsForwarderClass()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = RunImplementGenerator(ModuleSource);
+
+        foreach ((string wrapped, string call) in new[]
+                 {
+                     ("global::go.os.exec_package.ExitError", "=> global::go.os.execᴛExitErrorᴛxpkg.ExitCode(m_value);"),
+                     ("global::go.rt_package.Inner", "=> global::go.rtᴛInnerᴛxpkg.Count(m_value);")
+                 })
+        {
+            (string hintName, string adapter) = ValueAdapter(sources, wrapped);
+
+            StringAssert.Contains(adapter, call, $"{wrapped}: the promoted method is called on its forwarder class");
+
+            List<string> failures = BindFailures(updated, hintName);
+            Assert.AreEqual(0, failures.Count, $"{wrapped}: {string.Join("; ", failures)}\n{adapter}");
+        }
+
+        // Control: a method the wrapped type DECLARES stays on its package class.
+        StringAssert.Contains(ValueAdapter(sources, "global::go.rt_package.Inner").Source, "=> global::go.rt_package.Kind(m_value);");
     }
 
     [TestMethod]

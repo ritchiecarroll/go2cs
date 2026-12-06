@@ -1583,15 +1583,23 @@ public class ImplementGenerator : ISourceGenerator
                     }
                 }
 
-                // A method the wrapped type's holder (or its promoted-method class) declares is called on that class.
+                // A method the wrapped type's holder (or its promoted-method class) declares is called on that class, and
+                // one it promotes from ANOTHER package on its cross-package class (see ValueEmbedHolderClasses): the
+                // package class holds neither (`var c Coder = exec.ExitError{}`, ExitCode from os.ProcessState).
                 Dictionary<string, string> valueMethodClasses = new(StringComparer.Ordinal);
+                Dictionary<string, string>? valueForwarderClasses = structType is INamedTypeSymbol { TypeKind: TypeKind.Struct } wrappedStruct
+                    ? CrossPackageForwarderMethods(wrappedStruct)
+                    : null;
 
                 foreach (MethodInfo valueMethod in methods)
                 {
                     string valueSimpleName = GetSimpleName(valueMethod.Name);
+                    string valueMemberName = valueMethod.ForwardMemberName(valueSimpleName);
 
-                    if (GoMethodHosts.HostOf(structType, valueMethod.ForwardMemberName(valueSimpleName)) is INamedTypeSymbol valueMethodHost)
+                    if (GoMethodHosts.HostOf(structType, valueMemberName) is INamedTypeSymbol valueMethodHost)
                         valueMethodClasses[valueSimpleName] = valueMethodHost.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                    else if (valueForwarderClasses is not null && valueForwarderClasses.TryGetValue(valueMemberName.TrimStart('@'), out string? forwarderClass))
+                        valueMethodClasses[valueSimpleName] = forwarderClass;
                 }
 
                 string valueAdapterSource = new ValueAdapterImplTemplate
@@ -2546,10 +2554,6 @@ public class ImplementGenerator : ISourceGenerator
     private static Dictionary<string, string>? ValueEmbedHolderClasses(INamedTypeSymbol embedType)
     {
         IReadOnlyList<INamedTypeSymbol> holders = GoMethodHosts.MethodHolders(embedType);
-        INamedTypeSymbol? forwarders = CrossPackageForwarderClass(embedType);
-
-        if (holders.Count == 0 && forwarders is null)
-            return null;
 
         Dictionary<string, string> classes = new(StringComparer.Ordinal);
 
@@ -2564,18 +2568,32 @@ public class ImplementGenerator : ISourceGenerator
             }
         }
 
-        if (forwarders is not null)
+        foreach (KeyValuePair<string, string> forwarded in CrossPackageForwarderMethods(embedType) ?? [])
         {
-            string forwardersName = forwarders.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            if (!classes.ContainsKey(forwarded.Key))
+                classes[forwarded.Key] = forwarded.Value;
+        }
 
-            foreach (IMethodSymbol method in forwarders.GetMembers().OfType<IMethodSymbol>())
+        return classes.Count == 0 ? null : classes;
+    }
+
+    // The class of each value-receiver method a struct's cross-package class holds, by the method's name, or null. Only a
+    // VALUE receiver whose type IS the struct is taken: the static call passes the struct's value.
+    private static Dictionary<string, string>? CrossPackageForwarderMethods(INamedTypeSymbol structType)
+    {
+        if (CrossPackageForwarderClass(structType) is not INamedTypeSymbol forwarders)
+            return null;
+
+        string forwardersName = forwarders.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        Dictionary<string, string> classes = new(StringComparer.Ordinal);
+
+        foreach (IMethodSymbol method in forwarders.GetMembers().OfType<IMethodSymbol>())
+        {
+            if (method is { IsExtensionMethod: true, Parameters: [{ RefKind: RefKind.None } receiver, ..] } &&
+                SymbolEqualityComparer.Default.Equals(receiver.Type.OriginalDefinition, structType.OriginalDefinition))
             {
-                if (method is { IsExtensionMethod: true, Parameters: [{ RefKind: RefKind.None } receiver, ..] } &&
-                    SymbolEqualityComparer.Default.Equals(receiver.Type.OriginalDefinition, embedType.OriginalDefinition) &&
-                    !classes.ContainsKey(method.Name))
-                {
+                if (!classes.ContainsKey(method.Name))
                     classes[method.Name] = forwardersName;
-                }
             }
         }
 
