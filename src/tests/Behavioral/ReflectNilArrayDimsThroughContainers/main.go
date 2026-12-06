@@ -14,6 +14,10 @@
 // the type from its leaf with ArrayOf/SliceOf/MapOf/ChanOf/PointerTo and asserts it IS the same
 // reflect.Type. The named-array and struct rows are controls: their dims come from their own
 // declarations, not from the nil.
+//
+// The last section takes reflect.New and reflect.Zero of an array type named only as a type
+// argument. Go builds a [4]int32; the C# side cannot see that length and refuses by name, as Len
+// does. Either reads ok. The 0-length array New and Zero used to build silently does not.
 package main
 
 import (
@@ -93,6 +97,28 @@ func argChanArray(p *chan [5]byte) reflect.Type { return reflect.TypeOf(p) }
 
 func argSliceArray(p *[][4]int32) reflect.Type { return reflect.TypeOf(p) }
 
+// lenOrRefusal prints ok when f answers want, or when it refuses by name with a runtime error that
+// says the length is not known. Go answers; the C# side cannot see the length of an array type named
+// only as a type argument and refuses. A silent wrong length -- the 0-length array New and Zero used
+// to build -- prints the length it read.
+func lenOrRefusal(name string, want int, f func() int) {
+	defer func() {
+		if r := recover(); r != nil {
+			s := fmt.Sprint(r)
+			if strings.HasPrefix(s, "runtime error: ") && strings.Contains(s, "is not known") {
+				fmt.Printf("%-44s ok\n", name)
+				return
+			}
+			fmt.Printf("%-44s panic: %v\n", name, r)
+		}
+	}()
+	if n := f(); n != want {
+		fmt.Printf("%-44s WRONG: len %d, want %d\n", name, n, want)
+		return
+	}
+	fmt.Printf("%-44s ok\n", name)
+}
+
 func main() {
 	sliceA4 := reflect.PointerTo(reflect.SliceOf(a4))
 	mapA4 := reflect.PointerTo(reflect.MapOf(str, a4))
@@ -126,4 +152,12 @@ func main() {
 	show("(*[]quad)(nil)", reflect.TypeOf((*[]quad)(nil)), reflect.PointerTo(reflect.SliceOf(reflect.TypeOf(quad{}))))
 	show("(*[]box)(nil)", reflect.TypeOf((*[]box)(nil)), reflect.PointerTo(reflect.SliceOf(reflect.TypeOf(box{}))))
 	fmt.Println("box field:", chain(reflect.TypeOf((*[]box)(nil)).Elem().Elem().Field(0).Type))
+
+	fmt.Println("New and Zero of an array type:")
+	lenOrRefusal("New(TypeFor[[4]int32]()).Elem().Len()", 4, func() int { return reflect.New(reflect.TypeFor[[4]int32]()).Elem().Len() })
+	lenOrRefusal("Zero(TypeFor[[4]int32]()).Len()", 4, func() int { return reflect.Zero(reflect.TypeFor[[4]int32]()).Len() })
+	lenOrRefusal("Zero(TypeFor[[2][4]int32]()).Len()", 2, func() int { return reflect.Zero(reflect.TypeFor[[2][4]int32]()).Len() })
+	lenOrRefusal("New(ArrayOf(4, int32)).Elem().Len()", 4, func() int { return reflect.New(a4).Elem().Len() })
+	lenOrRefusal("Zero(TypeOf([4]int32{})).Len()", 4, func() int { return reflect.Zero(reflect.TypeOf([4]int32{})).Len() })
+	lenOrRefusal("Zero(TypeFor[quad]()).Len()", 4, func() int { return reflect.Zero(reflect.TypeFor[quad]()).Len() })
 }

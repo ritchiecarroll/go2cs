@@ -2787,14 +2787,14 @@ field), a return and a call argument.
 internal static ж<slice<array<int32>>> retSliceArray() { return ж<slice<array<int32>>>.NilBoxOfDims(4L); }
 ```
 
-<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:108,113 -->
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:126-131 -->
 ```csharp
     show("(*[][4]int32)(nil)", reflect.TypeOf(ж<slice<array<int32>>>.NilBoxOfDims(4L)), sliceA4);
 …
     show("(**[][2][4]int32)(nil)", reflect.TypeOf(ж<ж<slice<array<array<int32>>>>>.NilBoxOfDims(2L, 4L)), ptrPtrSlice);
 ```
 
-<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:116-117,125 -->
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:134-143 -->
 ```csharp
     holder h = default;
     h.m = ж<map<@string, array<int32>>>.NilBoxOfDims(4L);
@@ -2844,21 +2844,28 @@ Every caller of `Type.Len` refuses through it: `Value.CanConvert` and `Value.Con
 or to an array pointer, and package code such as `encoding/gob` and `encoding/binary`. `Value.Len`, type
 identity and assignability already read `abi.Type.Len`.
 
-`reflect.New` and `reflect.Zero` of such a type do not refuse: they build a 0-length array, which is the
-remaining wrong answer.
+`reflect.New` and `reflect.Zero` of such a type refuse the same way, by reading `Type.Len` before they build
+anything. A named array type and a type that carries its lengths build as before.
 
 Why: a length of 0 is a plausible answer and a wrong one. It made `CanConvert` from a slice to `[5]int`
-answer true for a slice of three, and `Convert` build a 0-length array.
+answer true for a slice of three, `Convert` build a 0-length array, and `New` and `Zero` build one too.
 
-Guarded by: `GolibTests.ReflectArrayLenRefusalTests` (a `TypeFor` array refuses and names `[?]string`; a live
-array still answers its length) and `GolibTests.AbiUnknownArrayLengthTests` one layer down.
+Guarded by: `GolibTests.ReflectArrayLenRefusalTests` (a `TypeFor` array's `Len`, `New` and `Zero` each refuse
+and name `[?]string`; a live array still answers its length, and `New` and `Zero` of its type build it) and
+`GolibTests.AbiUnknownArrayLengthTests` one layer down, and the last section of
+`ReflectNilArrayDimsThroughContainers` (output-compared with `go run`: `New` and `Zero` of a `TypeFor` array
+either answer Go's length or refuse by name, never a silent 0; controls for `ArrayOf`, a value's type and a named
+array).
 <!-- Seat claude/i9-g5-nil-array-dims, stacked on G3 (3edeca289b), COORD ruling G5 = A + B ("a silent 0 is worse
      than any refusal. Mirror abi exactly: carried dims, then declared dims, then UnknownGoSize by name"). The
      producer is nilPointeeDims (src/go2cs/arrayDimsNilCargo.go); before it nilArrayPtrDims returned dims only for a
      pointer whose pointee WAS an array. Red at base: 12 of the row's lines refused by name and (*[]quad)(nil)
      compared unequal. B's site readings, ruled uniform 2026-12-06 (a CanConvert true for N <= len was right only
      by coincidence, and the Convert behind it built a 0-length array). Measured by a converted probe, B on against B
-     off over one converter and core: 5 of 27 lines moved, all on a dims-less array. -->
+     off over one converter and core: 5 of 27 lines moved, all on a dims-less array. New and Zero folded in as B's
+     twin by COORD ruling 2026-12-06 ("reflect.New and reflect.Zero of a dims-less array type refuse by name,
+     exactly as Len now does"): with the guard removed, the row's three TypeFor lines read "WRONG: len 0" and the
+     two GolibTests refusal tests fail, the controls agreeing in both arms. -->
 
 ## The reflectlite MINI-BRIDGE mirrors reflect one layer down — and the closure that validated it landed five rules in SHARED machinery
 
@@ -4860,7 +4867,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:3745-3766 -->
+<!-- source: src/core/reflect/value_impl.cs:3762-3783 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {

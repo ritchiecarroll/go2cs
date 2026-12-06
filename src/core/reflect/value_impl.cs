@@ -1838,7 +1838,8 @@ public static void Set(this Value v, Value x) {
 // typed-nil box (one nil encoding system-wide); interface/func kinds a valid nil Value;
 // slice/map/chan kinds their nil container struct default; array kinds a dims-sized backing
 // when the descriptor carries dims. quick's sizedValue probes Zero(t).Interface().(Generator)
-// for EVERY generated type, so Zero must never throw for a representable kind.
+// for EVERY generated type, so Zero must never throw for a representable kind. An unnamed array
+// type whose length nothing carries is not representable: it refuses by name, as Len does.
 public static Value Zero(Type typ) {
     if (typ == default!) {
         throw panic("reflect: Zero(nil)");
@@ -1846,6 +1847,12 @@ public static Value Zero(Type typ) {
     System.Type? st = sysTypeOfReflectType(typ);
     if (st is null) {
         throw panic("reflect: Zero of non-synthesized type");
+    }
+    // An unnamed array type whose length nothing carries refuses by name, exactly as Len does: a
+    // 0-length backing is a wrong answer, not a zero value. typ.Len() reads the carried dims, then a
+    // named array's declared length, and otherwise throws UnknownGoSize naming the type ([?]T).
+    if (typ.Kind() == Array) {
+        typ.Len();
     }
     nint[]? dims = arrayDimsOfReflectType(typ);
     // The fabricated zero carries the descriptor's CHANNEL DIRECTION for the same reason it is
@@ -1866,6 +1873,12 @@ public static Value New(Type typ) {
     System.Type? st = sysTypeOfReflectType(typ);
     if (st is null) {
         throw panic("reflect: New of non-synthesized type");
+    }
+    // An unnamed array type whose length nothing carries refuses by name, exactly as Len does: a
+    // 0-length backing is a wrong answer, not a zero value. typ.Len() reads the carried dims, then a
+    // named array's declared length, and otherwise throws UnknownGoSize naming the type ([?]T).
+    if (typ.Kind() == Array) {
+        typ.Len();
     }
     nint[]? dims = arrayDimsOfReflectType(typ);
     GoChanDir chanDir = chanDirOfReflectType(typ);

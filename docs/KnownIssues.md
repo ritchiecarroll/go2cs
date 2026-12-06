@@ -1263,20 +1263,18 @@ rather than answer 0. These types carry no length:
 - the element of a slice of arrays reached through a pointer to a variable, `reflect.TypeOf(&s).Elem().Elem()`
   for `s` of type `[][4]int32`, however `s` was declared.
 
-`Type.Len`, `Type.Size`, and `Value.CanConvert` or `Value.Convert` from a slice to such an array type then panic,
-and so does package code that reads the length. In `encoding/gob`, decoding into a slice of arrays through its
+`Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
+such an array type then panic, and so does package code that reads the length. In `encoding/gob`, decoding into a slice of arrays through its
 address (`dec.Decode(&s)`) panics where Go fills it. go2cs 1.26.11.2 returns an error there instead,
 `gob: decoding into local type *[][]int32`, which a program could handle; the panic replaces it.
-
-`reflect.New` and `reflect.Zero` of such a type do not panic: they build a 0-length array.
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
 are not affected, and so does the pointee of a nil written as a conversion (`p := (*[4]int)(nil)`) or returned,
 passed or assigned. A named array type (`type A4 [4]int`) knows its length.
 
 In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
-array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert` builds a
-0-length array.
+array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
+and `reflect.Zero` build a 0-length array.
 
 **Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`), use a named array type, or write a nil
 pointer as a conversion (`p := (*[4]int)(nil)`). There is no workaround yet for `encoding/gob` decoding into a slice
@@ -1293,8 +1291,11 @@ of arrays.
      `s2 := [][4]int32{}`, and gob decoding into either panics. A struct field of [][4]int32 decodes empty data and
      panics on non-empty data ("reflect.Value.Set using unaddressable value", QUEUED HIGH as finding 3), so it is no
      workaround either. The var/zero-value position is queued after G5 (finding 1); the empty map literal and the
-     String() spelling ("[]int" for a dims-less array) fold into queued item C (finding 4). Guards:
-     GolibTests.ReflectArrayLenRefusalTests, GolibTests.AbiUnknownArrayLengthTests. -->
+     String() spelling ("[]int" for a dims-less array) fold into queued item C (finding 4). New and Zero answering
+     Len 0 was finding 5, folded into G5 by COORD ruling the same day ("reflect.New and reflect.Zero of a dims-less
+     array type refuse by name, exactly as Len now does ... KnownIssues then names no silent case in this family"):
+     they now refuse, so the entry names no silent case. Guards: GolibTests.ReflectArrayLenRefusalTests,
+     GolibTests.AbiUnknownArrayLengthTests, and the New and Zero section of ReflectNilArrayDimsThroughContainers. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

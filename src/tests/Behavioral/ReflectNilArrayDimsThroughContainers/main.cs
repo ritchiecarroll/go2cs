@@ -95,6 +95,24 @@ internal static reflect.Type argChanArray(ж<channel<array<byte>>> p) { return r
 
 internal static reflect.Type argSliceArray(ж<slice<array<int32>>> p) { return reflect.TypeOf(p.OrTypedNil()); }
 
+internal static void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFrame ᒐ = default; try {
+    defer([GoFunc("lenOrRefusal.func1")] () => {
+        var r = recover(); if (r != nil) {
+            @string s = fmt.Sprint(r);
+            if (strings.HasPrefix(s, "runtime error: ") && strings.Contains(s, "is not known")) {
+                fmt.Printf("%-44s ok\n"u8, name);
+                return;
+            }
+            fmt.Printf("%-44s panic: %v\n"u8, name, r);
+        }
+    }, ref ᒐ);
+    nint n = f(); if (n != want) {
+        fmt.Printf("%-44s WRONG: len %d, want %d\n"u8, name, n, want);
+        return;
+    }
+    fmt.Printf("%-44s ok\n"u8, name);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
 internal static void main() {
     var sliceA4 = reflect.PointerTo(reflect.SliceOf(a4));
     var mapA4 = reflect.PointerTo(reflect.MapOf(str, a4));
@@ -129,6 +147,14 @@ internal static void main() {
     show("(*[]quad)(nil)", reflect.TypeOf(ж<slice<quad>>.NilBoxOfDims(4L)), reflect.PointerTo(reflect.SliceOf(reflect.TypeOf(new quad(new int32[4].array())))));
     show("(*[]box)(nil)", reflect.TypeOf((ж<slice<box>>)nil), reflect.PointerTo(reflect.SliceOf(reflect.TypeOf(new box()))));
     fmt.Println("box field:", chain(reflect.TypeOf((ж<slice<box>>)nil).Elem().Elem().Field(0).Type));
+
+    fmt.Println("New and Zero of an array type:");
+    lenOrRefusal("New(TypeFor[[4]int32]()).Elem().Len()", 4, [GoFunc("main.func1")] () => reflect.New(reflect.TypeFor<array<int32>>()).Elem().Len());
+    lenOrRefusal("Zero(TypeFor[[4]int32]()).Len()", 4, [GoFunc("main.func2")] () => reflect.Zero(reflect.TypeFor<array<int32>>()).Len());
+    lenOrRefusal("Zero(TypeFor[[2][4]int32]()).Len()", 2, [GoFunc("main.func3")] () => reflect.Zero(reflect.TypeFor<array<array<int32>>>()).Len());
+    lenOrRefusal("New(ArrayOf(4, int32)).Elem().Len()", 4, [GoFunc("main.func4")] () => reflect.New(a4).Elem().Len());
+    lenOrRefusal("Zero(TypeOf([4]int32{})).Len()", 4, [GoFunc("main.func5")] () => reflect.Zero(reflect.TypeOf(new int32[]{}.array(4))).Len());
+    lenOrRefusal("Zero(TypeFor[quad]()).Len()", 4, [GoFunc("main.func6")] () => reflect.Zero(reflect.TypeFor<quad>()).Len());
 }
 
 } // end main_package
