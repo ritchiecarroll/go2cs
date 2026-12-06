@@ -113,6 +113,14 @@ func (v *Visitor) visitSharedVarRangeStmt(rangeStmt *ast.RangeStmt, target Label
 	v.writeOutput("{")
 	v.indentLevel++
 
+	// The declarations below are written BEFORE visitRangeStmt converts the range expression, and an anonymous
+	// struct written inline there (`for _, c := range []struct{…}{…}`) is lifted only by that conversion: the
+	// declaration found no lifted name, deferred to the package registry, which never holds a function-local lift,
+	// and emitted the raw Go type (testify assert's assertion_order_test, go 1.17). The lift the conversion performs
+	// is made here first, and the conversion then finds the type lifted. A go1.22 loop declares its box in the body,
+	// after the conversion, so it never met this.
+	v.liftInlineRangeOperandStruct(rangeStmt.X)
+
 	for _, ident := range idents {
 		decl := v.convertToHeapTypeDecl(ident, true)
 
@@ -134,6 +142,34 @@ func (v *Visitor) visitSharedVarRangeStmt(rangeStmt *ast.RangeStmt, target Label
 	v.indentLevel--
 	v.outputBuilder.WriteString(v.newline)
 	v.writeOutput("}")
+}
+
+// liftInlineRangeOperandStruct lifts the anonymous struct type of a range operand written as a composite literal,
+// exactly as convCompositeLit lifts it (same name, same indent offset), so a declaration written before the operand
+// is converted can name it. A type already lifted is left alone, which is also what makes the later conversion skip
+// its own lift.
+func (v *Visitor) liftInlineRangeOperandStruct(operand ast.Expr) {
+	compositeLit, ok := ast.Unparen(operand).(*ast.CompositeLit)
+
+	if !ok {
+		return
+	}
+
+	structType, exprType := v.extractStructType(compositeLit.Type)
+
+	if structType == nil || v.liftedTypeExists(structType) {
+		return
+	}
+
+	var indentOffset int
+
+	if v.inFunction {
+		indentOffset = 1
+	}
+
+	v.indentLevel += indentOffset
+	v.visitStructType(structType, exprType, "type", nil, true, nil)
+	v.indentLevel -= indentOffset
 }
 
 // forStmtSharesClauseVars reports whether a three-clause loop in a file before go1.22 declares a clause variable
