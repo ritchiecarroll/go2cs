@@ -350,14 +350,14 @@ func KindOf[N interface {
 }, S any]() string {
 	var a any = (N)(nil) // ALLOWED empty interface
 	_ = a
-	return kind((N)(nil)) // REFUSED unwitnessed-argument
+	return kind((N)(nil)) // CONVERTS unwitnessed-argument
 }
 
 func AsNode[N interface {
 	*S
 	Node
 }, S any](n N) Node {
-	return n // REFUSED unwitnessed-return
+	return n // CONVERTS unwitnessed-return
 }
 
 func PosOf[N interface {
@@ -389,13 +389,14 @@ func Methodless[P *S, S any](p P) any {
 func Use() { _ = Witnessed[*Lit]() }
 `
 
-// TestUnwitnessedPointerMethodToInterfaceIsRefused: a value of an UNWITNESSED pointer-method parameter converted to a
-// non-empty interface is the box of an unknown T, which implements nothing in C# (CS1503 in the x/text census, through
-// x/tools' inspector.All), so it is refused by name (GO2CS2013) at each conversion, with its own reason. So is a method
-// called or taken as a value through one: it is read off the dereferenced T, which has no methods in C# (CS1929, found
-// by the UnwitnessedPointerMethodNearMiss row; this test had listed the call as allowed). The witnessed sibling keeps
-// the stage-1 reason, and a conversion to an empty interface and a methodless pointer core are not refused.
-func TestUnwitnessedPointerMethodToInterfaceIsRefused(t *testing.T) {
+// TestUnwitnessedPointerMethodConvertsToInterface: a value of an UNWITNESSED pointer-method parameter converted to a
+// non-empty interface is the box of an unknown T, which implements nothing in C# statically (CS1503 in the x/text
+// census, through x/tools' inspector.All). It is not refused: it converts through the dynamic type at run time, and
+// the second half reads that emission. A method called or taken as a value through one IS refused by name (GO2CS2013):
+// it is read off the dereferenced T, which has no methods in C# (CS1929, found by the UnwitnessedPointerMethodNearMiss
+// row). The witnessed sibling keeps the stage-1 reason, and a conversion to an empty interface and a methodless pointer
+// core are not refused.
+func TestUnwitnessedPointerMethodConvertsToInterface(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "upm", unwitnessedPointerMethodFixture)
 	refusal := prepareShapeWitness(pkg)
 
@@ -412,15 +413,14 @@ func TestUnwitnessedPointerMethodToInterfaceIsRefused(t *testing.T) {
 	}
 
 	if refusal == nil {
-		t.Fatal("no site was refused; the fixture holds three conversions of an erased pointer-method value to Node and two methods through one")
+		t.Fatal("no site was refused; the fixture holds a witnessed conversion to Node and two methods through an unwitnessed parameter")
 	}
 
+	// The CONVERTS lines are in no reason: a refusal there is reported as unexpected below.
 	reasons := map[string]string{
-		"REFUSED unwitnessed-argument": "no shape witness carries its methods",
-		"REFUSED unwitnessed-return":   "no shape witness carries its methods",
-		"REFUSED witnessed":            "of the witnessed type parameter N converts to the interface",
-		"REFUSED method-call":          "the method n.Pos through the type parameter N of PosOf reaches nothing",
-		"REFUSED method-value":         "the method n.Pos through the type parameter N of PosValue reaches nothing",
+		"REFUSED witnessed":    "of the witnessed type parameter N converts to the interface",
+		"REFUSED method-call":  "the method n.Pos through the type parameter N of PosOf reaches nothing",
+		"REFUSED method-value": "the method n.Pos through the type parameter N of PosValue reaches nothing",
 	}
 
 	got := map[int]string{}
@@ -439,7 +439,170 @@ func TestUnwitnessedPointerMethodToInterfaceIsRefused(t *testing.T) {
 		delete(got, line)
 	}
 
+	for _, marker := range []string{"CONVERTS unwitnessed-argument", "CONVERTS unwitnessed-return"} {
+		if line := shapeWitnessFixtureLine(t, unwitnessedPointerMethodFixture, marker); got[line] != "" {
+			t.Errorf("line %d (%s): converts, but was refused: %s", line, marker, got[line])
+			delete(got, line)
+		}
+	}
+
 	for line, text := range got {
 		t.Errorf("unexpected refusal at line %d: %s", line, text)
+	}
+
+	// The emission: each conversion position of an unwitnessed parameter's value to Node goes through the dynamic type,
+	// never the static adapter route ([GoImplement] over the box of a type parameter, CS1503). Nothing here instantiates
+	// the functions, as in a library written for its importers.
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/upmconv\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type Node interface{ Pos() int }
+
+func kind(n Node) bool { return n != nil }
+
+func KindOf[N interface {
+	*S
+	Node
+}, S any]() bool {
+	return kind((N)(nil))
+}
+
+func AsNode[N interface {
+	*S
+	Node
+}, S any](n N) Node {
+	return n
+}
+
+func Total[N interface {
+	*S
+	Node
+}, S any](ns ...N) int {
+	total := 0
+	for _, n := range ns {
+		var p Node = n
+		total += p.Pos()
+	}
+	return total
+}
+
+func Pair[N interface {
+	*S
+	Node
+}, S any](a, b N) []Node {
+	return []Node{a, Node(b)}
+}
+
+func Arg[N interface {
+	*S
+	Node
+}, S any](n N) bool {
+	return kind(n)
+}
+
+func Decl[N interface {
+	*S
+	Node
+}, S any](n N) int {
+	var p Node = n
+	return p.Pos()
+}
+
+func Assign[N interface {
+	*S
+	Node
+}, S any](n N) int {
+	var p Node
+	p = n
+	return p.Pos()
+}
+
+type holder struct{ n Node }
+
+func Field[N interface {
+	*S
+	Node
+}, S any](n N) holder {
+	return holder{n: n}
+}
+
+func MapValue[N interface {
+	*S
+	Node
+}, S any](n N) map[int]Node {
+	return map[int]Node{0: n}
+}
+
+func Send[N interface {
+	*S
+	Node
+}, S any](n N, ch chan Node) {
+	ch <- n
+}
+
+func main() {}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	main := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "upmconv", "main.cs"))
+
+	for _, arm := range []struct{ name, want string }{
+		{"a nil value as an argument", "return kind(((any)(((ж<S>)default)).OrTypedNilOf())?._<Node>());"},
+		{"a return", "public static Node AsNode<S>(ж<S> n)"},
+		{"a return", "return ((any)(n).OrTypedNilOf())?._<Node>();"},
+		{"a parameter as an argument", "public static bool Arg<S>(ж<S> n)"},
+		{"a parameter as an argument", "return kind(((any)(n).OrTypedNilOf())?._<Node>());"},
+		{"a declaration", "public static nint Decl<S>(ж<S> n)"},
+		{"a declaration", "Node p = ((any)(n).OrTypedNilOf())?._<Node>();"},
+		{"an assignment", "p = ((any)(n).OrTypedNilOf())?._<Node>();"},
+		{"a composite-literal element and an explicit conversion", "public static slice<Node> Pair<S>(ж<S> a, ж<S> b)"},
+		{"a composite-literal element and an explicit conversion", "return [((any)(a).OrTypedNilOf())?._<Node>(), ((Node)((any)(b).OrTypedNilOf())?._<Node>())];"},
+		{"a struct field", "return new holder(n: ((any)(n).OrTypedNilOf())?._<Node>());"},
+		{"a map value", "return new map<nint, Node>{[0] = ((any)(n).OrTypedNilOf())?._<Node>()};"},
+		{"a channel send", "ch.ᐸꟷ(((any)(n).OrTypedNilOf())?._<Node>());"},
+	} {
+		if !strings.Contains(main, arm.want) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
+		}
+	}
+
+	// A parameter's value alias (`ref var a = ref Ꮡa.DerefOrNull()`) is the pointee, so a conversion that names it
+	// boxes S where Go's interface holds the pointer.
+	for _, wrong := range []string{"GoImplement", "ᴠNode", "жNode", "DerefOrNull"} {
+		if strings.Contains(main, wrong) {
+			t.Errorf("the emission still holds the static route %s", wrong)
+		}
+	}
+
+	if t.Failed() {
+		t.Logf("main.cs:\n%s", main)
 	}
 }

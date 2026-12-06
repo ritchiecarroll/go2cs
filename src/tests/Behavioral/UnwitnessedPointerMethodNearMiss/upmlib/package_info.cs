@@ -31,7 +31,11 @@ using System.Runtime.CompilerServices;
 
 // <ExportedTypeAliases>
 [assembly: GoInlineConstraintLift("AsAny", 0, "AsAny_N")]
+[assembly: GoInlineConstraintLift("AsPositioner", 0, "AsPositioner_N")]
 [assembly: GoInlineConstraintLift("Load", 0, "Load_N")]
+[assembly: GoInlineConstraintLift("NilKind", 0, "NilKind_N")]
+[assembly: GoInlineConstraintLift("Pair", 0, "Pair_N")]
+[assembly: GoInlineConstraintLift("Total", 0, "Total_N")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -55,7 +59,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "AAwcAAgGqIIACQio")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "AAwkAAgGqIIACQioAAkIqAAJCKimgoKUgoKUlAAJCMiCgoKUAAkIqA==")]
 // </GoSourcePositionMaps>
 
 namespace go.UnwitnessedPointerMethodNearMiss;
@@ -73,8 +77,12 @@ public static partial class upmlib_package
 
     // <TypeAccessibility>
     public partial interface AsAny_N<S> {}
+    public partial interface AsPositioner_N<S> {}
     public partial interface Load_N<S> {}
+    public partial interface NilKind_N<S> {}
+    public partial interface Pair_N<S> {}
     public partial interface Positioner {}
+    public partial interface Total_N<S> {}
     public partial struct Item {}
     // </TypeAccessibility>
 

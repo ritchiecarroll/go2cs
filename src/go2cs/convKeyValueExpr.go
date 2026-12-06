@@ -177,6 +177,7 @@ func (v *Visitor) convKeyValueExpr(keyValueExpr *ast.KeyValueExpr, context KeyVa
 	}
 
 	valueContexts = v.emptyInterfacePointerContexts(valueSlotType, keyValueExpr.Value, valueContexts)
+	valueContexts = v.erasedPointerCoreInterfaceContexts(valueSlotType, keyValueExpr.Value, valueContexts)
 
 	valueExpr := v.convExpr(keyValueExpr.Value, valueContexts)
 

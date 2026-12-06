@@ -1867,10 +1867,11 @@ func shapeWitnessInstantiatedConstraint(tp *types.TypeParam, typeArgs *types.Typ
 // declarations, returns, explicit conversions, composite-literal elements and channel sends. A comparison `x == iface`
 // cannot occur: a type parameter under a pure method-set constraint is not comparable, so Go rejects it.
 //
-// The conversion check also reads the UNWITNESSED pointer-method parameters (shapeWitnessUnwitnessedPointerMethods):
-// erased to the box with no witness beside it, a value of one converted to a non-empty interface is the box of an
-// unknown T, which implements nothing in C# (CS1503), so it is refused by name too. So is any method selected through
-// one, called or not: the emission reads it off the dereferenced T, which has no methods in C# (CS1929).
+// The UNWITNESSED pointer-method parameters (shapeWitnessUnwitnessedPointerMethods) are read too: any method selected
+// through one, called or not, is refused by name, since the emission reads it off the dereferenced T, which has no
+// methods in C# (CS1929). A value of one converted to a non-empty interface is NOT refused: it is the box of an
+// unknown T, which implements nothing in C# statically, so it takes the dynamic conversion at run time
+// (convertToInterfaceTypeSlot), where the box's dynamic type binds *T's methods from its own assembly.
 func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, results *types.Tuple, scope shapeWitnessScope, unwitnessed shapeWitnessScope, refuse func(token.Pos, string, ...any)) {
 	info := pkg.TypesInfo
 	called := map[*ast.SelectorExpr]bool{}
@@ -1914,8 +1915,6 @@ func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, result
 
 		if tp, ok := witnessed(e); ok {
 			refuse(e.Pos(), "the value %s of the witnessed type parameter %s converts to the interface %s, which stage 1 of the narrow shape witness does not emit", types.ExprString(e), tp.Obj().Name(), target)
-		} else if tp, ok := inScope(e, unwitnessed); ok {
-			refuse(e.Pos(), "the value %s of the type parameter %s converts to the interface %s; %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates its function with a pointer", types.ExprString(e), tp.Obj().Name(), target, tp.Obj().Name())
 		}
 	}
 
