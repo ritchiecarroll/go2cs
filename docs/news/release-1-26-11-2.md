@@ -369,6 +369,17 @@
        the fix 366fca939d, the tags on proof pages 8d9104967f, the go list reading ae9a2a8e55
        (docs/phase4/data/oracle-tags-1120/). -->
   <!-- 2026-11-23 (P1): landed by train 1, merge 30a590a94f (claude/c1-oracle-tags 3443259102). -->
+- **A module that imports golang.org/x/crypto or golang.org/x/net converts the same way every
+  run.** The standard library carries its own copies of a few of those packages (`cryptobyte`,
+  `chacha20poly1305`, `idna` among them) under the same import paths. A `-recurse` conversion could take the
+  module's package for the standard library's copy in some runs and not others, and then its build failed with
+  CS0234. A module's own package now always wins, so the converted tree is the same from run to run.
+  <!-- 2026-12-06 (G): claude/g-vendored-x-race off 961eca583c. Root: captureImportDirs keyed importPackageDirs by the
+       import path as written, first writer winning over a Go-map walk; std's crypto/x509, crypto/tls and net/http
+       import the vendored copies by the module's spelling. Reconverting 10 times each at the base, a GOPATH-shaped
+       reference appeared in 7 (x/crypto/ssh), 8 (labstack/echo v4.15.4) and 9 (quic-go) runs; with the fix 0 of 10
+       each, and two echo conversions byte-identical (242 files). Guard: TestModuleTwinOfVendoredPathWinsEveryWalk
+       (55-58 of 400 walks lost at the base). Atlas root "vendored-x-binding-in-module" (C2, Task 61). -->
 
 ## The go2cs tool
 
