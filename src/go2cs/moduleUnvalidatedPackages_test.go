@@ -20,6 +20,8 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -138,5 +140,46 @@ func TestTheConsoleSummaryNamesTheAggregateRollUp(t *testing.T) {
 
 	if got != "aggregate, runtime-capability" {
 		t.Errorf("classes: got %q, want %q (the roll-up's class is `aggregate`, as the proof page names it)", got, "aggregate, runtime-capability")
+	}
+}
+
+// TestPhaseBOutcomeNamesTheProjectAndItsCodes (D2): a tested package's outcome line, which phase B prints when the
+// package finishes and MODULE.md names it by, says which PROJECT did not build (the production project or the test
+// project) and its first error codes with counts. MSBuild repeats each error in its closing summary, and the repeat is
+// not counted twice. Before it the summary carried the whole error text and MODULE.md its first line, which named
+// neither the project nor a code: x/net's icmp, html and http2 read alike.
+func TestPhaseBOutcomeNamesTheProjectAndItsCodes(t *testing.T) {
+	prodLine := "/o/src/x/icmp/ipv4.cs(10,5): error CS1503: Argument 1: cannot convert [/o/src/x/icmp/example.x.icmp.csproj]"
+	testLine := "/o/src/x/icmp/a_test.cs(3,1): error CS0234: The type or namespace name 'http2' does not exist [/o/src/x/icmp/example.x.icmp.tests.csproj::TargetFramework=net10.0]"
+	buildOutput := strings.Join([]string{
+		"dotnet publish x failed: exit status 1",
+		prodLine,
+		strings.Replace(prodLine, "(10,5)", "(11,5)", 1),
+		prodLine, // MSBuild's closing summary repeats it
+		testLine,
+		"Build FAILED.",
+	}, "\n")
+
+	cases := []struct {
+		name   string
+		err    error
+		action string
+		want   string
+	}{
+		{"validated", nil, "all", "validated"},
+		{"converted", nil, "convert", "converted"},
+		{"refused", fmt.Errorf("conversion: %w", &packageRefusal{code: "GO2CS2013", err: errors.New("shape")}), "all", "not converted: refused (GO2CS2013)"},
+		{"not built", fmt.Errorf("test action %q: %w", "all", errors.New(buildOutput)), "all",
+			"not built: production project example.x.icmp.csproj: CS1503:2; test project example.x.icmp.tests.csproj: CS0234:1"},
+		{"conversion failed", errors.New("conversion: Failed to convert package tests in \"/m/a\": resolve test project dependency \"b\"\ndetail"), "all",
+			"conversion failed: Failed to convert package tests in \"/m/a\": resolve test project dependency \"b\""},
+		{"failing", errors.New("test action \"all\": Go/C# test comparison failed: TestX: Go=\"pass\" C#=\"fail\""), "all",
+			"failing: TestX: Go=\"pass\" C#=\"fail\""},
+	}
+
+	for _, c := range cases {
+		if got := phaseBOutcome(c.err, c.action); got != c.want {
+			t.Errorf("%s: phaseBOutcome = %q\nwant %q", c.name, got, c.want)
+		}
 	}
 }

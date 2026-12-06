@@ -1115,6 +1115,11 @@ func processTestConversion(inputPath, outputPath string, options Options) (err e
 	// reach is the host's, which is rooted from this same closure above.
 	referenceImports = append(referenceImports, dependencyClosure...)
 
+	// The references above are drawn from all three packages' closures, while the import map writeTestProject resolves
+	// them through holds the last converted variant's alone: complete it first (addMissingImportDirs). Placed after the
+	// reference walks, which read the map too, so the reference set they compute is unchanged.
+	addMissingImportDirs([]*packages.Package{production, internal, external})
+
 	testProjectName := projectFileBaseName(projectName) + ".tests.csproj"
 	if err := writeTestProject(filepath.Join(outputPath, testProjectName), projectName, projectNamespace, production.PkgPath, model, productionFiles, outputFiles, fixtures, referenceImports, options); err != nil {
 		return err

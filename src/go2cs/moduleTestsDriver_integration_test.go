@@ -540,3 +540,130 @@ func TestTestsRecurseDiscoversATaggedTestFilesImports(t *testing.T) {
 		t.Errorf("example.test/tagged/testdata, imported only by the tagged test file, was not converted\n%s", lastLines(output, 12))
 	}
 }
+
+// runTestsRecurseFrom is runTestsRecurseAction with the converter's working directory set to dir.
+func runTestsRecurseFrom(t *testing.T, dir string, moduleDir string, outRoot string) (string, error) {
+	t.Helper()
+
+	treeSrc, err := filepath.Abs("..")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cmd := exec.Command(driverBinary(t), "-tests", "-test-action", "convert", "-recurse", "-go2cspath", treeSrc, moduleDir, outRoot)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GOWORK=off", "GOFLAGS=")
+	output, err := cmd.CombinedOutput()
+
+	return string(output), err
+}
+
+// TestTestsRecurseResolvesEveryTestVariantsDependencies (D1a): a test project references the closure of all three
+// packages -- production, internal test, external test -- but its references were resolved through an import map
+// holding the LAST converted variant's closure alone. Here a's internal test imports b and its external test imports
+// nothing, so b missed the map: run from outside the module the resolution fell through to go/build there and failed
+// the whole run ("resolve test project dependency"), and b and c were never tested; run from inside the module it
+// resolved b to its SOURCE directory and referenced a project that does not exist. Both now reference the converted b.
+func TestTestsRecurseResolvesEveryTestVariantsDependencies(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "vartests")
+	pkgFile := func(pkg, body string) string { return "package " + pkg + "\n\n" + body + "\n" }
+
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/vartests\n\ngo 1.22\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "a", "a.go"), pkgFile("a", "func A() int { return 1 }"))
+	writeModuleFile(t, filepath.Join(moduleDir, "a", "in_test.go"),
+		pkgFile("a", "import (\n\t\"testing\"\n\n\t\"example.test/vartests/b\"\n)\n\nfunc TestIn(t *testing.T) { _ = b.B() }"))
+	writeModuleFile(t, filepath.Join(moduleDir, "a", "ex_test.go"), pkgFile("a_test", "import \"testing\"\n\nfunc TestEx(t *testing.T) {}"))
+	writeModuleFile(t, filepath.Join(moduleDir, "b", "b.go"), pkgFile("b", "func B() int { return 2 }"))
+	writeModuleFile(t, filepath.Join(moduleDir, "b", "b_test.go"), pkgFile("b", "import \"testing\"\n\nfunc TestB(t *testing.T) {}"))
+	writeModuleFile(t, filepath.Join(moduleDir, "c", "c.go"), pkgFile("c", "func C() int { return 3 }"))
+	writeModuleFile(t, filepath.Join(moduleDir, "c", "c_test.go"), pkgFile("c", "import \"testing\"\n\nfunc TestC(t *testing.T) {}"))
+
+	outside := filepath.Join(root, "elsewhere")
+
+	if err := os.MkdirAll(outside, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, run := range []struct{ name, dir string }{{"outside the module", outside}, {"inside the module", moduleDir}} {
+		outRoot := filepath.Join(root, "out-"+strings.ReplaceAll(run.name, " ", "-"))
+		output, err := runTestsRecurseFrom(t, run.dir, moduleDir, outRoot)
+
+		if err != nil {
+			t.Errorf("%s: %v; want exit 0\n%s", run.name, err, lastLines(output, 12))
+			continue
+		}
+
+		srcRoot := filepath.Join(outRoot, "src", "example.test", "vartests")
+
+		for _, pkg := range []string{"a", "b", "c"} {
+			if projects, _ := filepath.Glob(filepath.Join(srcRoot, pkg, "*.tests.csproj")); len(projects) != 1 {
+				t.Errorf("%s: %s/ has test projects %v; want one", run.name, pkg, projects)
+			}
+
+			if want := "-tests example.test/vartests/" + pkg + ": converted"; !strings.Contains(output, want) {
+				t.Errorf("%s: output does not contain %q\n%s", run.name, want, lastLines(output, 12))
+			}
+		}
+
+		testProject, err := os.ReadFile(filepath.Join(srcRoot, "a", "example.test.vartests.a.tests.csproj"))
+
+		if err != nil {
+			t.Errorf("%s: %v", run.name, err)
+			continue
+		}
+
+		if want := `<ProjectReference Include="../b/example.test.vartests.b.csproj" />`; !strings.Contains(string(testProject), want) {
+			t.Errorf("%s: a's test project does not reference the converted b (%s)", run.name, want)
+		}
+	}
+}
+
+// TestTestsRecurseRecordsAPackageFailureAndGoesOn (D1b, D2): a package whose test conversion fails sits before a healthy
+// one. Phase B used to end the process on it (log.Fatalf), so the healthy package was never tested and nothing named
+// either outcome. Now the failure is recorded with its outcome line, the next package converts and says so, and the run
+// still exits nonzero naming the failed package in the phase-B summary.
+func TestTestsRecurseRecordsAPackageFailureAndGoesOn(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: builds the converter and converts a module with its tests")
+	}
+
+	root := t.TempDir()
+	moduleDir := filepath.Join(root, "failgo")
+
+	writeModuleFile(t, filepath.Join(moduleDir, "go.mod"), "module example.test/failgo\n\ngo 1.22\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "aa", "aa.go"), "package aa\n\nfunc A() int { return 1 }\n")
+	// A test that does not type-check: its test variant fails to load, so its test conversion fails.
+	writeModuleFile(t, filepath.Join(moduleDir, "aa", "aa_test.go"),
+		"package aa\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { var s string = A(); _ = s }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "zz", "zz.go"), "package zz\n\nfunc Z() int { return 2 }\n")
+	writeModuleFile(t, filepath.Join(moduleDir, "zz", "zz_test.go"),
+		"package zz\n\nimport \"testing\"\n\nfunc TestZ(t *testing.T) { _ = Z() }\n")
+
+	outRoot := filepath.Join(root, "out")
+	output, err := runTestsRecurse(t, moduleDir, outRoot)
+
+	if err == nil {
+		t.Errorf("exit 0; want nonzero, since aa's tests failed to convert\n%s", output)
+	}
+
+	for _, want := range []string{
+		"-tests example.test/failgo/aa: conversion failed: Failed to convert package tests in",
+		"-tests example.test/failgo/zz: converted",
+		"phase B: 1 of 2 package(s) failed:",
+		"  example.test/failgo/aa: conversion failed: ",
+	} {
+		if !strings.Contains(output, want) {
+			t.Errorf("output does not contain %q\n%s", want, output)
+		}
+	}
+
+	if projects, _ := filepath.Glob(filepath.Join(outRoot, "src", "example.test", "failgo", "zz", "*.tests.csproj")); len(projects) != 1 {
+		t.Errorf("zz/ has test projects %v; want one: a failure in aa/ must not stop it\n%s", projects, output)
+	}
+}
