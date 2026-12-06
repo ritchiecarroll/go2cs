@@ -3271,6 +3271,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTupleDestructureEscapingLocal() => CheckTarget("TupleDestructureEscapingLocal");
 
     [TestMethod]
+    public void CheckTupleEmptyLiteralNamedString() => CheckTarget("TupleEmptyLiteralNamedString");
+
+    [TestMethod]
     public void CheckTupleMixedDeclareReassign() => CheckTarget("TupleMixedDeclareReassign");
 
     [TestMethod]

@@ -1549,6 +1549,8 @@
     <Project Path="tests/Behavioral/TraceUserAnnotations/TraceUserAnnotations.csproj" />
     <Project Path="tests/Behavioral/TransitiveAliasPreload/TransitiveAliasPreload.csproj" />
     <Project Path="tests/Behavioral/TupleDestructureEscapingLocal/TupleDestructureEscapingLocal.csproj" />
+    <Project Path="tests/Behavioral/TupleEmptyLiteralNamedString/TupleEmptyLiteralNamedString.csproj" />
+    <Project Path="tests/Behavioral/TupleEmptyLiteralNamedString/names/TupleEmptyLiteralNamedString.names.csproj" />
     <Project Path="tests/Behavioral/TupleMixedDeclareReassign/TupleMixedDeclareReassign.csproj" />
     <Project Path="tests/Behavioral/TupleSpreadIntoCall/TupleSpreadIntoCall.csproj" />
     <Project Path="tests/Behavioral/TwoLevelDefinedStruct/TwoLevelDefinedStruct.csproj" />
