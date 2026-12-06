@@ -191,9 +191,15 @@ internal class InterfaceImplTemplate : TemplateBase
             // OWN package and any other, so the class takes the struct's accessibility when it holds one; otherwise it
             // stays `internal`, as above.
             string pointerForms = PointerFormMethods;
-            string classAccess = pointerForms.Length > 0 && StructIsPublic ? "public" : "internal";
 
-            return $"\r\n\r\n{classAccess} static class {className}\r\n{{{twins}{pointerForms}\r\n}}";
+            if (pointerForms.Length == 0 || !StructIsPublic)
+                return $"\r\n\r\ninternal static class {className}\r\n{{{twins}{pointerForms}\r\n}}";
+
+            // A public class is a promoted method host, tier-2 generated plumbing (docs/PublicSurface.md), marked as the
+            // type generator marks its own promoted host (StructTypeTemplate): its NAME is hidden from IntelliSense, while
+            // the `ж<S>` forms it carries are contract members, the Go method's pointer form, and stay visible. The value
+            // twins beside them stay `internal`.
+            return $"\r\n\r\n[{GeneratedCodeAttribute}, {NonUserCodeAttribute}, {HiddenAttribute}]\r\npublic static class {className}\r\n{{{twins}{pointerForms}\r\n}}";
         }
     }
 

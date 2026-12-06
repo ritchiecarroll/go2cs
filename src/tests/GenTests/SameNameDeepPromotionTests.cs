@@ -99,6 +99,23 @@ public class SameNameDeepPromotionTests
         }
         """;
 
+    // Calls a C# consumer in the struct's own assembly writes, where the now-public twins' class is in scope beside the
+    // struct's members: the value call must bind the struct's instance member, the box call the pointer form.
+    private const string CallerPath = @"C:\go2cs\src\core\a\caller.cs";
+
+    private const string Caller =
+        """
+        namespace go;
+
+        public static class caller
+        {
+            public static @string EncodingByValue(a_package.Encoding e) => e.NewDecoder();
+            public static @string EncodingByPointer(ж<a_package.Encoding> p) => p.NewDecoder();
+            public static @string WrapperByValue(a_package.Wrapper w) => w.NewDecoder();
+            public static @string WrapperByPointer(ж<a_package.Wrapper> p) => p.NewDecoder();
+        }
+        """;
+
     private const string TemplateUsings =
         """
         global using static go.builtin;
@@ -130,7 +147,8 @@ public class SameNameDeepPromotionTests
         Assert.IsTrue(emitted.Success, "enc must emit clean: " + string.Join("; ", emitted.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)));
 
         CSharpCompilation compilation = CSharpCompilation.Create("a",
-            [CSharpSyntaxTree.ParseText(Package, options, path: Path), CSharpSyntaxTree.ParseText(TemplateUsings, options, path: @"C:\go2cs\src\core\a\obj\a.GlobalUsings.g.cs")],
+            [CSharpSyntaxTree.ParseText(Package, options, path: Path), CSharpSyntaxTree.ParseText(Caller, options, path: CallerPath),
+             CSharpSyntaxTree.ParseText(TemplateUsings, options, path: @"C:\go2cs\src\core\a\obj\a.GlobalUsings.g.cs")],
             References().Append(MetadataReference.CreateFromImage(image.ToArray())), library);
 
         CSharpGeneratorDriver.Create(new TypeGenerator(), new RecvGenerator(), new ImplementGenerator())
@@ -194,11 +212,44 @@ public class SameNameDeepPromotionTests
 
             StringAssert.Contains(value, $"public static global::go.@string NewDecoder(this global::go.ж<a_package.{structName}> Ꮡrecv) => Ꮡrecv.Value.NewDecoder();",
                 $"{structName}: a call through the box binds the form, which calls the struct's member");
-            StringAssert.Contains(value, $"public static class aᴛ{structName}ᴛEncodingᴛpromoted",
-                $"{structName}: the twins' class takes the public struct's accessibility, so another package binds the form");
+            StringAssert.Contains(value, "global::System.CodeDom.Compiler.GeneratedCode(",
+                $"{structName}: the public class is marked as the type generator marks its own promoted host");
+            StringAssert.Contains(value, "global::System.Diagnostics.DebuggerNonUserCode, global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]\r\n" +
+                                         $"public static class aᴛ{structName}ᴛEncodingᴛpromoted",
+                $"{structName}: the twins' class takes the public struct's accessibility, so another package binds the form, and its name is hidden (tier 2)");
             Assert.AreEqual(1, value.Split($"internal static global::go.@string NewDecoder(this a_package.{structName} recvᴛ)").Length - 1,
                 $"{structName}: the value twin it mirrors is still in the same class, once");
             Assert.AreEqual(0, errors.Length, $"{structName}: the generated parts compile:\n" + string.Join("\n", errors));
+        }
+    }
+
+    [TestMethod]
+    public void TheExposedTwinsNeitherShadowNorAmbiguateTheStructsMembers()
+    {
+        Run(out Compilation output);
+        SyntaxTree tree = output.SyntaxTrees.Single(syntaxTree => syntaxTree.FilePath == CallerPath);
+        SemanticModel model = output.GetSemanticModel(tree);
+
+        Diagnostic[] errors = [.. model.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)];
+        Assert.AreEqual(0, errors.Length, "the calls bind with no ambiguity (CS0121) or other error:\n" + string.Join("\n", errors));
+
+        foreach (Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax method in tree.GetRoot().DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MethodDeclarationSyntax>())
+        {
+            Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax call = method.DescendantNodes().OfType<Microsoft.CodeAnalysis.CSharp.Syntax.InvocationExpressionSyntax>().Single();
+            IMethodSymbol bound = (IMethodSymbol)model.GetSymbolInfo(call).Symbol!;
+            string name = method.Identifier.Text;
+
+            if (name.EndsWith("ByValue", StringComparison.Ordinal))
+            {
+                Assert.IsNull(bound.ReducedFrom, $"{name}: the value call binds the struct's instance member, never the twin");
+                Assert.AreEqual(name.StartsWith("Encoding", StringComparison.Ordinal) ? "Encoding" : "Wrapper", bound.ContainingType.Name, name);
+            }
+            else
+            {
+                Assert.IsNotNull(bound.ReducedFrom, $"{name}: the box call binds the pointer form");
+                StringAssert.EndsWith(bound.ContainingType.Name, "ᴛEncodingᴛpromoted", name);
+                Assert.AreEqual("ж", bound.ReducedFrom!.Parameters[0].Type.Name, $"{name}: the form on the box, not the value twin");
+            }
         }
     }
 
