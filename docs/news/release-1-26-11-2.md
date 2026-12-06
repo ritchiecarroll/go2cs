@@ -286,6 +286,14 @@
          TestUnerasedPointerCoreValuesConvert; behavioral PointerCoreTypeDynamic, also published Native AOT. The text:
          ConversionStrategies-Reference/generic-constraints.md, "A generic type's pointer-core parameter that no
          witness carries is cast through `object`". -->
+  - A field read through a pointer to a defined type over a struct, where the pointer comes from
+    `unsafe.Pointer`, compiles and reads and writes the struct beneath: `(*d)(unsafe.Pointer(&s)).x` for `type d s`,
+    through a chain of defined types, a generic one, or one over another package's struct.
+    <!-- 2026-12-06 (G): claude/g-defined-ptr-field-access, COORD ruling (the protobuf scope's converter wall:
+         impl's MessageStateOf reads ms.atomicMessageInfo through type messageState MessageState). Red at
+         961eca583c, 14 sites, CS1061/CS1929; behavioral DefinedTypePointerFields. The text:
+         ConversionStrategies-Reference/pointers.md, "A DEFINED type over a struct takes the properties of the
+         struct beneath". -->
   - A value of another package's anonymous interface that embeds named interfaces takes that
     package's type, and passes where each embedded interface is expected.
     <!-- 2026-11-23 (P1): train 1, merge 532d067c08 (claude/p4-anon-iface-embed 03db19b86a, 84442b47ed; board ii). The

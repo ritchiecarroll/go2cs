@@ -3108,6 +3108,28 @@ the refusal, zero bytes allocated per call).
      occurrences: 53 shadowed promoted methods (Elem 39, Len 12, Key 2) and 7 hand-owned runtime2.cs fields.
      The first round ran without those two arms and failed to compile internal/runtime/maps and runtime. -->
 
+### A DEFINED type over a struct takes the properties of the struct beneath
+
+`type d s` has `s`'s fields, so a reinterpreted `pd := (*d)(unsafe.Pointer(&sv))` reads `pd.x` exactly as a
+`*s` would, and the converter records `d`. In C# `d` is a wrapper, declared `partial struct d /*s*/;`, whose
+`ref` forwarders (`ref x => ref m_value.x`) and static `Ꮡx` accessors `TypeGenerator` writes in the same
+generator run, so `FieldAccessGenerator` reading `d`'s declared members finds none. It follows the definition
+instead (`InheritedStructDefinition`, through a chain such as `type e d`), bound where `d` is declared so a
+definition over a generic instance (`type gd g[string]`) or in the type's own parameters (`type gp[T any] g[T]`)
+types its fields, and reads the struct's fields. Each property is written on `ж<d>` and binds `d`'s forwarders:
+`ʗp is NativeBox<d> ? ref ʗp.field(d.Ꮡx) : ref ʗp.Value.x`. A defined type of this package over a FOREIGN struct
+reads the struct from metadata the same way. A wrapper has no field-token holder, so the address property names
+the forwarded accessor. An embedded field of the struct gets no property: the wrapper forwards it as a ref
+property with no `Ꮡ` accessor for the native arm to name, so `pd.E.f` through a defined type stays a CS1061.
+A defined type declared in ANOTHER package needs none of this: its forwarders are in metadata.
+
+Guarded by: `tests/Behavioral/DefinedTypePointerFields` (each shape against Go, the source value read back).
+<!-- 2026-12-06, claude/g-defined-ptr-field-access. Red at 961eca583c: 14 sites, CS1061 on ж<d>, ж<e>, ж<gd>,
+     ж<gp<nint>> and CS1929 on ж<ld>; the foreign dtpflib.D compiled. Census of every [GoFieldAccess] record
+     naming a same-package defined type over a struct: src/core 2296 records, 0; src/tests 590, 0 (controls:
+     1150 and 768 defined-type declarations, 4 of 4 found in a repro). Found by the protobuf scope: impl's
+     MessageStateOf reads ms.atomicMessageInfo through (*messageState)(p), type messageState MessageState. -->
+
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 
 `unsafe.Slice`'s last-resort arm *snapshots* the pointee — a `fixed` read copied into a fresh slice
