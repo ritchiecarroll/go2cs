@@ -2753,6 +2753,113 @@ prints `String()` and `Len()` at every level and asserts that rebuilding the typ
 allocation walk. Seat claude/i9-g3-dims-through-pointer, off master 961eca583c, COORD ruling G3 (2):
 before it, each producer walked nested arrays only, so every through-pointer Len read 0. -->
 
+### A typed nil pointer carries every array on its pointee's element chain — `(*[][4]T)(nil)` carries `[4]`
+
+A typed nil pointer is boxed with the lengths of every array its pointee reaches through slices, maps,
+channels and pointers, not only of an array it points at directly. The walk is the one `abi.Type.Elem`
+reads back: a slice, a map's value, a channel and a pointer hand the dims on unshifted, an array consumes
+one length, and a map's KEY is not walked. So `(*[][4]T)(nil)`, `(*map[K][4]T)(nil)` and
+`(*map[K]*[4]T)(nil)` each carry `[4]`, `(*chan [5]byte)(nil)` carries `[5]`, and `(**[][2][4]T)(nil)`
+carries `[2, 4]`.
+
+```go
+type holder struct{ m *map[string][4]int32 }
+
+func retSliceArray() *[][4]int32 { return nil }
+
+func argSliceArray(p *[][4]int32) reflect.Type { return reflect.TypeOf(p) }
+
+    show("(*[][4]int32)(nil)", reflect.TypeOf((*[][4]int32)(nil)), sliceA4)
+    …
+    show("(**[][2][4]int32)(nil)", reflect.TypeOf((**[][2][4]int32)(nil)), ptrPtrSlice)
+    …
+    var h holder
+    h.m = nil
+    …
+    show("argument *[][4]int32", argSliceArray(nil), sliceA4)
+```
+
+Every position that stamps a typed nil spells the chain: a conversion, an assignment (to a variable or a
+field), a return and a call argument.
+
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:90 -->
+```csharp
+internal static ж<slice<array<int32>>> retSliceArray() { return ж<slice<array<int32>>>.NilBoxOfDims(4L); }
+```
+
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:108,113 -->
+```csharp
+    show("(*[][4]int32)(nil)", reflect.TypeOf(ж<slice<array<int32>>>.NilBoxOfDims(4L)), sliceA4);
+…
+    show("(**[][2][4]int32)(nil)", reflect.TypeOf(ж<ж<slice<array<array<int32>>>>>.NilBoxOfDims(2L, 4L)), ptrPtrSlice);
+```
+
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:116-117,125 -->
+```csharp
+    holder h = default;
+    h.m = ж<map<@string, array<int32>>>.NilBoxOfDims(4L);
+…
+    show("argument *[][4]int32", argSliceArray(ж<slice<array<int32>>>.NilBoxOfDims(4L)), sliceA4);
+```
+
+`ж<T>.NilBoxOfDims` is the nil pointer box that carries array lengths as cargo (see
+[array dims chain THROUGH a pointer](#array-dims-chain-through-a-pointer--44t-carries-4-4)). A
+named array type on the chain is read through its underlying array, so `(*[]quad)(nil)` with
+`type quad [4]int32` carries `[4]` too. A named type that is not an array stops the walk, because its own
+descriptor carries its fields' lengths, and a named array that reaches itself is taken once.
+
+Why: C# spells every Go `[N]T` as `array<T>`, so a nil pointer has no value to measure. Without the
+cargo, `reflect.TypeOf((*[][4]int32)(nil)).Elem().Elem()` could not answer `Len()` or `Size()` and
+refused, and `(*[]quad)(nil)` compared unequal to the type `reflect.PointerTo` builds for it.
+
+Limits:
+
+- **A nil pointer that no position stamps carries no lengths**: a local declared with its zero value
+  (`var p *[][4]int32`, `var p *[][4]int32 = nil`), a comparison, a composite literal's element and a channel
+  send. Reflection on such a value refuses by name, as below.
+- **A DEFINED pointer type** (`type P *[4]int32`) converts to a wrapper class and takes no box.
+
+Guarded by: `ReflectNilArrayDimsThroughContainers` (output-compared with `go run`: each position above,
+each container, and controls for a direct `*[4]T`, a named array element and a struct element; every line
+asserts the type equals the one `PointerTo`/`SliceOf`/`MapOf`/`ChanOf`/`ArrayOf` build) and the converter
+unit test `TestNilArrayPtrDimsWalksTheElementChain`.
+
+### `reflect.Type.Len` refuses an array length it cannot see
+
+`reflect.Type.Len` reads exactly what `abi.Type.Len` reads one layer down: 0 for a type that is not an array,
+then the descriptor's carried dims, then the declared length of a named array type, and otherwise it panics
+with a runtime error that names the type with a `?` for each length it lacks:
+
+```
+runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+```
+
+The array types reflection cannot measure are the ones nothing carries a length for:
+`reflect.TypeFor[[4]int]()`, the element of an empty map literal of arrays
+(`reflect.TypeOf(map[string][4]int{}).Elem()`), a nil pointer no position stamps (above), and the element of
+a slice of arrays reached through a pointer to a variable (`reflect.TypeOf(&s).Elem().Elem()`). A type taken
+from an array value, a struct field, an `ArrayOf` or a stamped nil carries its lengths and answers.
+
+Every caller of `Type.Len` refuses through it: `Value.CanConvert` and `Value.Convert` from a slice to an array
+or to an array pointer, and package code such as `encoding/gob` and `encoding/binary`. `Value.Len`, type
+identity and assignability already read `abi.Type.Len`.
+
+`reflect.New` and `reflect.Zero` of such a type do not refuse: they build a 0-length array, which is the
+remaining wrong answer.
+
+Why: a length of 0 is a plausible answer and a wrong one. It made `CanConvert` from a slice to `[5]int`
+answer true for a slice of three, and `Convert` build a 0-length array.
+
+Guarded by: `GolibTests.ReflectArrayLenRefusalTests` (a `TypeFor` array refuses and names `[?]string`; a live
+array still answers its length) and `GolibTests.AbiUnknownArrayLengthTests` one layer down.
+<!-- Seat claude/i9-g5-nil-array-dims, stacked on G3 (3edeca289b), COORD ruling G5 = A + B ("a silent 0 is worse
+     than any refusal. Mirror abi exactly: carried dims, then declared dims, then UnknownGoSize by name"). The
+     producer is nilPointeeDims (src/go2cs/arrayDimsNilCargo.go); before it nilArrayPtrDims returned dims only for a
+     pointer whose pointee WAS an array. Red at base: 12 of the row's lines refused by name and (*[]quad)(nil)
+     compared unequal. B's site readings, ruled uniform 2026-12-06 (a CanConvert true for N <= len was right only
+     by coincidence, and the Convert behind it built a 0-length array). Measured by a converted probe, B on against B
+     off over one converter and core: 5 of 27 lines moved, all on a dims-less array. -->
+
 ## The reflectlite MINI-BRIDGE mirrors reflect one layer down — and the closure that validated it landed five rules in SHARED machinery
 
 `internal/reflectlite` is Go's reflect one layer down, and its bridge follows one rule:
