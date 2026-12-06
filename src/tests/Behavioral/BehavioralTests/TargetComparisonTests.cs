@@ -2911,6 +2911,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSStringTwinPilot() => CheckTarget("SStringTwinPilot");
 
     [TestMethod]
+    public void CheckSameNameDeepInterfaceEmbed() => CheckTarget("SameNameDeepInterfaceEmbed");
+
+    [TestMethod]
     public void CheckSameNameImportAlias() => CheckTarget("SameNameImportAlias");
 
     [TestMethod]
