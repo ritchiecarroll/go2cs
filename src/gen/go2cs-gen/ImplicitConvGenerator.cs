@@ -355,7 +355,9 @@ public class ImplicitConvGenerator : ISourceGenerator
 
                 if (goTypeTag == "num:uintptr")
                 {
-                    string lhName = inverted ? sourceTypeName : targetTypeName;
+                    // Rooted as the template roots its operand names: the ValueType arm names the target by its
+                    // plain display string, which binds under go.go in a module whose path starts `go.`.
+                    string lhName = GlobalQualify(inverted ? sourceTypeName : targetTypeName);
                     convExprOverride = $"new {lhName}(({valueType})(nuint)src.{WrapperValueMember(srcSide.Name)})";
                 }
             }
@@ -388,7 +390,7 @@ public class ImplicitConvGenerator : ISourceGenerator
                     if (constructedKeyword is not null && NumBasicToKeyword(srcBasic) is not null &&
                         !IsImplicitNumericConversion(srcBasic, constructedBasic))
                     {
-                        string lhName = inverted ? sourceTypeName : targetTypeName;
+                        string lhName = GlobalQualify(inverted ? sourceTypeName : targetTypeName);
                         convExprOverride = $"new {lhName}(({constructedKeyword})src.{WrapperValueMember(srcSideType.Name)})";
                     }
                 }

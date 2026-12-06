@@ -82,6 +82,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"strings"
 )
 
 // pointerBoxesIntoEmptyInterface reports whether `value` is a Go pointer being emitted into an
@@ -104,7 +105,14 @@ func (v *Visitor) pointerBoxesIntoEmptyInterface(target types.Type, value ast.Ex
 // gains the cast to its Go func type. A no-op for every other slot, for every other value shape, and
 // for a pointer whose rendering provably cannot be null. (The name predates the second treatment and
 // is kept so the ten call sites stay untouched; see the file header for both properties.)
+//
+// The same sites carry one more boundary, because they are every place a value meets a slot of known type: a *T value
+// bound for a slot of an UNERASED pointer-core type parameter (pointerIntoUnerasedPointerCore).
 func (v *Visitor) boxPointerIntoEmptyInterface(target types.Type, value ast.Expr, rendered string) string {
+	if converted, ok := v.pointerIntoUnerasedPointerCore(target, value, rendered); ok {
+		return converted
+	}
+
 	if !isEmptyInterfaceTarget(target) || value == nil {
 		return rendered
 	}
@@ -118,6 +126,48 @@ func (v *Visitor) boxPointerIntoEmptyInterface(target types.Type, value ast.Expr
 	}
 
 	return v.applyTypedNilPointerBox(value, rendered)
+}
+
+// pointerIntoUnerasedPointerCore converts a *T value bound for a slot of an UNERASED pointer-core type parameter P
+// (unerasedPointerCore): `var p P = &os[i]` in a method of zap's `objectValues[T, P]`. The value renders as the box
+// ж<T>, and P is an unconstrained C# type parameter, so the bare value is CS0029 and a direct cast CS0030. P's type
+// set is exactly {*T}, so P IS ж<T> in every instantiation: the cast through object cannot fail and changes no
+// reference.
+func (v *Visitor) pointerIntoUnerasedPointerCore(target types.Type, value ast.Expr, rendered string) (string, bool) {
+	if target == nil || value == nil || rendered == "" {
+		return "", false
+	}
+
+	typeParam, ok := types.Unalias(target).(*types.TypeParam)
+
+	if !ok || !v.unerasedPointerCore(typeParam) {
+		return "", false
+	}
+
+	if _, isPointer := types.Unalias(v.getType(value, false)).(*types.Pointer); !isPointer {
+		return "", false
+	}
+
+	return unerasedPointerCoreCast(v.getCSharpTypeName(target), rendered), true
+}
+
+// unerasedPointerCoreCast is the cast itself, `(P)(object)(x)`, applied once: the declaration, return and explicit
+// conversion routes can each meet the same value, and a value already cast is returned as it is.
+func unerasedPointerCoreCast(typeName string, rendered string) string {
+	if isUnerasedPointerCoreCast(typeName, rendered) {
+		return rendered
+	}
+
+	return unerasedPointerCoreCastPrefix(typeName) + rendered + ")"
+}
+
+// isUnerasedPointerCoreCast reports whether rendered is already unerasedPointerCoreCast's output for typeName.
+func isUnerasedPointerCoreCast(typeName string, rendered string) bool {
+	return strings.HasPrefix(rendered, unerasedPointerCoreCastPrefix(typeName)) && strings.HasSuffix(rendered, ")")
+}
+
+func unerasedPointerCoreCastPrefix(typeName string) string {
+	return "(" + typeName + ")(object)("
 }
 
 // applyTypedNilPointerBox is boxPointerIntoEmptyInterface for a caller that has already established

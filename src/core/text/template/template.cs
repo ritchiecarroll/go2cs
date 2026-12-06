@@ -29,7 +29,7 @@ partial struct common {
 // as unexported by all other clients.
 partial struct Template {
     internal @string name;
-    /*embed*/ public ж<text.template.parse_package.Tree> Tree;
+    /*embed*/ public ж<go.text.template.parse_package.Tree> Tree;
     /*embed*/ internal ж<common> common;
     internal @string leftDelim;
     internal @string rightDelim;

@@ -1025,10 +1025,11 @@ public static class StructDeclarationSyntaxExtensions
     /// through a VALUE-embedded foreign field: database/sql's <c>driverConn</c> value-embeds
     /// <c>sync.Mutex</c>, whose <c>Lock</c>/<c>Unlock</c> are <c>this ж&lt;Mutex&gt;</c> extensions in
     /// the compiled sync assembly, so the box hop must bind <c>m_box.of(driverConn.ᏑMutex).Lock()</c>
-    /// exactly as a local direct-ж primary would. Mirrors the foreignStruct arm's boxBound scan:
-    /// only a PUBLIC ж-extension binds cross-assembly (unexported RecvGenerator twins are internal).
+    /// exactly as a local direct-ж primary would. Mirrors the foreignStruct arm's boxBound scan: a
+    /// ж-extension binds cross-assembly when <see cref="ForeignExtensionBinds"/> says the code compiled
+    /// into <paramref name="current"/> can call it (unexported RecvGenerator twins are internal).
     /// </summary>
-    public static HashSet<string> GetForeignBoxReceiverMethodNames(INamedTypeSymbol embedType)
+    public static HashSet<string> GetForeignBoxReceiverMethodNames(INamedTypeSymbol embedType, IAssemblySymbol? current = null)
     {
         HashSet<string> boxMethods = new(StringComparer.Ordinal);
 
@@ -1038,7 +1039,7 @@ public static class StructDeclarationSyntaxExtensions
         foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, embedType))
         {
             if (!method.IsStatic ||
-                method.DeclaredAccessibility != Accessibility.Public ||
+                !ForeignExtensionBinds(method, current) ||
                 method.Parameters.Length == 0)
                 continue;
 
@@ -1053,6 +1054,26 @@ public static class StructDeclarationSyntaxExtensions
 
         return boxMethods;
     }
+
+    /// <summary>
+    /// Whether a FOREIGN package's extension method binds from code compiled into <paramref name="current"/>:
+    /// a public one always, an internal one only where its assembly grants <paramref name="current"/> access.
+    /// That grant is the white-box test model's InternalsVisibleTo, and it is what lets a test assembly's
+    /// pointer adapter forward to production's internal direct-ж method (go-sql-driver/mysql's
+    /// <c>Ping(this ж&lt;mysqlConn&gt;)</c>; every method of an unexported Go type is internal). A consumer with
+    /// no grant (elf reading zstd's reader) sees only the public forms, exactly as before. With no
+    /// <paramref name="current"/> the answer is the public rule alone, which is what the LOCAL-struct embed
+    /// scans keep asking: a test-declared struct embedding a production type binds the embed's internal
+    /// method through the promoted forwarder TypeGenerator writes on it (<c>m_box.n()</c>, guarded by
+    /// WhiteboxPromotedMarkerTests), so only ImplementGenerator's FOREIGN-struct pointer arm, whose struct
+    /// has no such forwarder in this assembly, passes the current assembly.
+    /// </summary>
+    public static bool ForeignExtensionBinds(IMethodSymbol method, IAssemblySymbol? current) =>
+        method.DeclaredAccessibility == Accessibility.Public ||
+        (current is not null &&
+         method.DeclaredAccessibility is Accessibility.Internal or Accessibility.ProtectedOrInternal &&
+         method.ContainingAssembly is { } declaring &&
+         (SymbolEqualityComparer.Default.Equals(declaring, current) || declaring.GivesAccessTo(current)));
 
     /// <summary>
     /// Gets the (field name, embedded type) pairs for a FOREIGN struct's VALUE-embedded struct fields,
@@ -1128,9 +1149,10 @@ public static class StructDeclarationSyntaxExtensions
     /// extension methods (<c>static M(this {ref|in} T)</c>) — the sibling of
     /// <see cref="GetForeignBoxReceiverMethodNames"/> for the non-box receiver forms. Maps each method
     /// name to its receiver <see cref="RefKind"/> so a promoted-embed forward can spell the static call's
-    /// receiver argument (<c>ref</c>/<c>in</c>/value). Only PUBLIC extensions bind cross-assembly.
+    /// receiver argument (<c>ref</c>/<c>in</c>/value). Only an extension <see cref="ForeignExtensionBinds"/>
+    /// admits for <paramref name="current"/> binds cross-assembly.
     /// </summary>
-    public static Dictionary<string, RefKind> GetForeignValueReceiverMethods(INamedTypeSymbol type)
+    public static Dictionary<string, RefKind> GetForeignValueReceiverMethods(INamedTypeSymbol type, IAssemblySymbol? current = null)
     {
         Dictionary<string, RefKind> methods = new(StringComparer.Ordinal);
 
@@ -1140,7 +1162,7 @@ public static class StructDeclarationSyntaxExtensions
         foreach (IMethodSymbol method in GoMethodHosts.PackageMethods(packageClass, type))
         {
             if (!method.IsStatic ||
-                method.DeclaredAccessibility != Accessibility.Public ||
+                !ForeignExtensionBinds(method, current) ||
                 method.Parameters.Length == 0)
                 continue;
 

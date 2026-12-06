@@ -1090,6 +1090,33 @@ The caller writes the `WSABUF` bytes into the staged memory itself, exactly as i
 <!-- history: the receive first panicked `index out of range [0] with length 0` inside rawToSockaddrInet4. A 2026-08-23 correction noted that this read panic was not this family but `(ж<array<T>>)(uintptr)` reinterpreting native bytes as a managed array reference (measured in GolibTests with no kernel involved; 61 corpus sites, 35 in runtime), and that the WRITE direction (sockaddrInet4ToRaw) had been UNEXERCISED rather than working: its only callers are the WriteMsg family. -->
 
 
+## A defined type over `unsafe.Pointer` converts from a Go pointer through the same retaining mint
+
+Go converts any pointer to a type whose underlying type is `unsafe.Pointer`, so `type stringptr unsafe.Pointer` takes `stringptr(p)` directly. The go2cs-gen wrapper for such a type takes only its underlying `@unsafe.Pointer`, so the pointer is first minted exactly as `unsafe.Pointer(p)` mints it (the retaining `FromPinnedBox`, from the box a parameter or receiver passes), and the wrapper holds that:
+```go
+type stringptr unsafe.Pointer
+
+func pack(s string) stringptr { return stringptr(unsafe.StringData(s)) }
+
+func fromParam(c *cell) stringptr { return stringptr(c) }
+
+func (c *cell) self() stringptr { return stringptr(c) }
+```
+<!-- source: src/tests/Behavioral/NamedUnsafePointerConversion/main.cs.target:12-24 -->
+```csharp
+partial struct stringptr /*global::go.unsafe_package.Pointer*/;
+…
+internal static stringptr pack(@string s) { return new stringptr(@unsafe.Pointer.FromPinnedBox(@unsafe.StringData(s))); }
+…
+internal static stringptr fromParam(ж<cell> c) { return new stringptr(@unsafe.Pointer.FromPinnedBox(c)); }
+…
+internal static stringptr self(this ж<cell> Ꮡc) { return new stringptr(@unsafe.Pointer.FromPinnedBox(Ꮡc)); }
+```
+The mint must retain: the `stringptr` is often the only reference to what it points at, and a pointer minted from the bare address loses its referent to the collector. Under an enclosing `uintptr(…)` only the address is read, so `uintptr(stringptr(c))` builds no wrapper, as `uintptr(unsafe.Pointer(c))` builds no `Pointer`. An operand that is already an `unsafe.Pointer` or a `uintptr` keeps the conversion it had. The emission spells `@unsafe.Pointer`, and Go allows the conversion to ANOTHER package's such type from a file that does not import `unsafe` (`spl.Ptr(&n)`), so the conversion records the file's use of `unsafe` and the file gets `using @unsafe = unsafe_package;`, exactly as for a short-form type it names without importing the package.
+<!-- golang.org/x/tools' internal/event/label stores a string's data pointer this way; the x/text census found it as CS1503 at `new stringptr(box)`. Red-first: the base converter's emission of the row fails 7 x CS1503; the cut's emission with the retaining mint swapped for `new @unsafe.Pointer(box)` loses 62-63 of 64 cells after a GC, 3 runs of 3. The imported arm, red-first: the converter at 3cf74ab3f7 emits imported.cs with no `using @unsafe` and the build fails 3 x CS0103 (`unsafe`). Before the fix only a file that ALSO passed such a value as some call's sole argument got the `using`, by coincidence, because that call renders its argument's underlying type; the arm's calls take two arguments so nothing else supplies it. -->
+
+Guarded by: `NamedUnsafePointerConversion` (a string's data pointer, a parameter, a receiver, a local and a fresh allocation; 64 pointers that are the only reference to their cells, read back after allocation churn and `runtime.GC()`; `unsafe.Pointer`, alias and defined-from-`unsafe.Pointer` controls; in `imported.go`, a file without an `unsafe` import converting to the `spllib` sub-library's such type as a call argument, as a `return`, and as a pointer the library retains), output-compared vs `go run`.
+
 ## Pointer-derived funnel arguments and bridged `unsafe.Pointer` arguments keep their box alive across the call — the statement-scoped `GC.KeepAlive` drain
 
 Go's `//go:uintptrkeepalive` contract (cmd/compile's `escape.rewriteArgument`, `cmd/compile/internal/escape/call.go`): an argument that is a `uintptr(<operand of type unsafe.Pointer>)` conversion to a syscall funnel keeps the pointed-to object alive for the duration of the call — the inline `uintptr(unsafe.Pointer(&x))`, the two-step `_p0 = unsafe.Pointer(&p[0]) … uintptr(_p0)` that mksyscall emits for every `[]byte` argument, and a pointer-typed variable passed as `uintptr(unsafe.Pointer(p))` alike. The funnel set is package-qualified through go/types (`syscallFunnelCall`, `syscallKeepAliveAnalysis.go`): `syscall.Syscall/Syscall6/9/12/15/18/SyscallN/RawSyscall/RawSyscall6`, `internal/runtime/syscall.Syscall6`, darwin's lowercase libc trampolines `syscall`, `syscall6`, `syscall6X`, `syscallX`, `syscallPtr`, `rawSyscall`, `rawSyscall6` (runtime linknames declared by package `syscall`), and `crypto/x509/internal/macos`'s own `syscall` (corefoundation.go). In C# the argument is a NUMBER over a pinned box, and nothing references the box once the argument is evaluated, so a collection during the call retires the pin the kernel is reading through. Emitted form: each pointer-derived argument is captured into a `ᴋN` temp declared before the statement, the call takes `(uintptr)ᴋN`, and `System.GC.KeepAlive(ᴋN);` follows the statement (`convSyscallFunnelCall`, drained by `visitStmt`):
@@ -1992,7 +2019,7 @@ construction; a literal in value position takes the lambda form `@unsafe.Pointer
 Guarded by `PointerCastSliceRange` (compile-shape).
 
 ## Interface-returning literals with distinct arm types state their return type too
-The same inference gap hits an interface result whose arms return DIFFERENT concrete types — net ipsock.go's `inetaddr := func(ip IPAddr) Addr` returns three pointer-adapter classes (`TCPAddrжΔAddr` / `UDPAddrжΔAddr` / `IPAddrжΔAddr`), which share only the interface (CS8917). When a single non-empty-interface result's return arms carry two or more distinct types, the lambda states the return type explicitly (`Addr (IPAddr ip) => …`); each arm then converts implicitly. Single-typed literals keep the inferred form (zero churn). (Guarded by the `InterfaceCasting` extension `makeAnimal` — an adapter arm plus a value arm, runtime-verified.)
+The same inference gap hits an interface result whose arms return DIFFERENT concrete types — net ipsock.go's `inetaddr := func(ip IPAddr) Addr` returns three pointer-adapter classes (`TCPAddrжΔAddr` / `UDPAddrжΔAddr` / `IPAddrжΔAddr`), which share only the interface (CS8917). When a single non-empty-interface result's return arms carry two or more distinct types, the lambda states the return type explicitly (`Addr (IPAddr ip) => …`); each arm then converts implicitly. A single-typed literal keeps the inferred form when its arm is a pointer adapter or the interface itself (a value arm is below). (Guarded by the `InterfaceCasting` extension `makeAnimal` — an adapter arm plus a value arm, runtime-verified.)
 
 **And the opposite end of the same gap: arms that are ALL untyped `nil`.** `client := func(*TCPConn)
 error { <-serverDone; return nil }` (net `net_test`) renders its only arm as `default`, which carries
@@ -2005,6 +2032,40 @@ touches is a site that did not compile. It is the single-result twin of the mult
 reason that one does — those literals are target-typed by their delegate, so nothing is inferred.
 (Guarded by the `FuncLitStringConcatReturn` extension: an all-`nil` literal in both `:=` and `var`
 form, plus a mixed-arm control that must KEEP inferring.)
+
+**A single VALUE arm states the return type too.** C# infers a `var` lambda's delegate from its one arm, and
+delegate covariance converts only a reference-type result: a pointer arm renders as an adapter class and an interface
+arm as the interface, so `Func<Handler, ptrOnlyжHandler>` passes as `Func<Handler, Handler>`. A struct, a generic
+struct or a named non-struct type renders as a C# value type, so `Func<Handler, canonical>` does not, and the local
+fails where it is passed on as the declared func type (CS0029). In assignment position, a literal whose one arm type
+is neither an interface nor a pointer states its declared result:
+
+<!-- source: src/tests/Behavioral/FuncLitValueInterfaceResult/FuncLitValueInterfaceResult.cs.target:48-52, 73-77 -->
+```csharp
+public static Func<Handler, Handler> Struct(@string host) {
+    var fn = [GoFunc("Struct.func1")] Handler (Handler h) => new canonical(h, host);
+
+    return fn;
+}
+…
+public static Func<Handler, Handler> Pointer(@string s) {
+    var fn = [GoFunc("Pointer.func1")] (Handler h) => new ptrOnlyжHandler(Ꮡ(new ptrOnly(s)));
+
+    return fn;
+}
+```
+
+A local that is only called is emitted as a C# local function, which states its result by construction, and Go's
+`var fn = func…` form declares the func type on the local, so neither is affected. (Guarded by the
+`FuncLitValueInterfaceResult` behavioral test: a struct, a generic struct and a named `int` returned through the
+interface, the pointer and interface controls, an only-called local and the `var` form, output-compared against
+`go run`; and by the converter test `TestFuncLitReturningAValueAsAnInterfaceStatesItsResult`.)
+<!-- 2026-12-05, i9 (claude/i9-funclit-value-result): gorilla/handlers v1.5.2 CanonicalHost, `fn := func(h
+     http.Handler) http.Handler { return canonical{h, domain, code} }; return fn`, failed CS0029 at canonical.cs(19)
+     (C2's target atlas, class func-literal-result-covariance). The base converter's emission of the behavioral
+     test fails CS0029 x3 (struct, generic struct, named int); the pointer and interface arms compiled. A scan of std
+     with tests, by the same predicate, found two sites, both in testing/match_test.go, which the corpus does not
+     convert. -->
 
 ## Multi-value literals with no fully-typed arm state their return type — named results included
 The single-result inference gaps above generalize to any MULTI-result literal where EVERY return arm carries a typeless element — `return nil, nil, nil, nil, err` on the error arms and `return dnsNames, ips, emails, uriDomains, nil` on the success arm (crypto/x509 `parseNameConstraintsExtension`'s `getValues := func(subtrees) (dnsNames []string, ips []*net.IPNet, emails, uriDomains []string, err error)`). A C# tuple literal with any untyped element has no natural type, so no arm fixes the lambda's return type and delegate-type inference fails (CS8917). The lambda states its tuple return type explicitly, and each `nil` then takes its target element type:
@@ -2230,6 +2291,27 @@ record's `http_package.ΔHandler`) both reduce to the record's spelling. This is
 the value arm's `whiteboxProductionTarget` carve-out — note the pointer target arrives as a
 `*types.Pointer`, so the shared `whiteboxProductionTarget` flag (computed from the unwrapped VALUE
 form) is structurally false there and the check must unwrap and ask directly.
+
+**A pair only the white-box test converts forwards as a FRIEND.** When production never makes the
+conversion itself, the test's record stands and go2cs-gen generates the adapter into the TEST assembly,
+over a production struct it knows only from metadata. go-sql-driver/mysql's driver_test.go is the
+shape: `_ driver.Pinger = &mysqlConn{}`, which database/sql only ever type-asserts. Every method of an
+unexported Go type is C# `internal`, and the adapter's foreign-struct scan admitted only PUBLIC
+extensions (the rule that keeps a consumer with no grant off an internal twin it cannot see), so each
+member fell to `m_box.Value.Ping(ctx)`. That binds a `this ref T` method (the ref-returning `Value`) but
+not a direct-ж one (`Ping(this ж<mysqlConn> …)`, the escaping-receiver form): CS1929 at every member.
+The scan now also admits an internal extension where the declaring assembly grants this one access
+(`ForeignExtensionBinds`; the test model's `InternalsVisibleTo`), so the adapter forwards `m_box.Ping(ctx)`.
+A consumer with no grant reads exactly the public forms it always did. The same arm's scans of the
+foreign struct's own embeds (`GetForeignBoxReceiverMethodNames`, `GetForeignValueReceiverMethods`) ask the
+same predicate. A LOCAL test struct embedding a production type does not: its internal method already
+binds through the promoted forwarder TypeGenerator writes on the test struct (`m_box.n()`).
+<!-- 2026-12-05: found by H running mysql's own tests through -tests (CS1929 x6). A std census of white-box
+test conversions (*T -> non-empty interface, T and a needed pointer method production-declared and internal, the
+pair never converted by production) left image/gif, internal/fuzz and net, all ref-form. Guarded by GenTests
+WhiteboxFriendBoxForwardTests (a friend binds the box and compiles; a non-friend keeps m_box.Value) and the
+ConvertedTestHarness -tests fixture (friend.go / friend_test.go: red CS1929 at the base generator, validated at
+the fix). -->
 
 ## A GoImplement record is gated on the method set actually satisfying the interface
 Every `[assembly: GoImplement<T, Iface>]` record makes the `ImplementGenerator` emit implementation glue whose members forward to T's like-named methods — so a record whose Go method set does NOT satisfy the interface generates a forwarder to a method that does not exist. The corpus case: net/http's `err = http2GoAwayError{LastStreamID: …, ErrCode: cc.goAway.ErrCode, …}` — the keyed composite's sparse-array `ident` context leaks the `error`-typed LHS onto each FIELD value, and the `ErrCode` field's value recorded `GoImplement<http2ErrCode, error>` even though `http2ErrCode` has only `String()`/`stringToken()` (its generated `Error() => this.Error()` was CS1929). `convertToInterfaceType` folds a `types.Implements` check over the recorded form's method set (T for a value record, `*T` for a `ж<T>` record) into `recordableBase`, which gates both the record and the matching adapter-wrapping emissions. A conversion the Go checker admitted always passes the check, so the gate can only drop pairs a caller composed from mismatched types; a type-param-carrying target skips the check (`types.Implements` is undefined for uninstantiated generics, and the open-generic conversion emission must stay). <!-- The full-stdlib A/B for this change was exactly one removed line — the false http2ErrCode record. --> (Guarded by the NEGATIVE `KeyedLiteralIfaceAssign` behavioral test: a keyed literal assigned to an `error` variable whose field-value type has `String()` but no `Error()` — a reintroduced record fails the compile phase.)

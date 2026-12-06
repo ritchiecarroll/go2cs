@@ -1947,7 +1947,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// already rendered it as the BOX rather than a deref alias. An ERASED pointer-core value takes it
 				// only for a REAL empty-interface LHS: into an LHS of type-parameter type (`z = q`, z of type P) it is
 				// the pointer itself, bare, as a `*T` one is.
-				if !v.typeIsErasedPointerCore(v.getType(rhs, false)) || isEmptyInterfaceTarget(v.getType(lhs, false)) {
+				// A *T into an LHS of an UNERASED pointer-core P (`h.p = v` under `[P *T]`, whose methodless constraint
+				// reads as the empty interface) is the pointer itself too, cast to P (pointerIntoUnerasedPointerCore).
+				if converted, ok := v.pointerIntoUnerasedPointerCore(v.getType(lhs, false), rhs, rhsExpr); ok {
+					rhsExpr = converted
+				} else if !v.typeIsErasedPointerCore(v.getType(rhs, false)) || isEmptyInterfaceTarget(v.getType(lhs, false)) {
 					rhsExpr = v.applyTypedNilPointerBox(rhs, rhsExpr)
 				}
 

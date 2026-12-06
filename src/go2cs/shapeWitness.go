@@ -1375,6 +1375,28 @@ func applyShapeWitnessSection(packageInfoLines []string, mergeExisting bool) []s
 		}
 	}
 
+	// A whole-package conversion rebuilds the section from this run alone, so a package with no witness left loses the
+	// section and the prose above it, as the init chain's does (applyPackageInitChainSection). Kept, it declares the
+	// witnesses of a generic the package no longer has, naming types that are gone, and the package does not build
+	// (CS0246). A merging write keeps it: it sees part of the package, and a witness another file needs must stay.
+	if !mergeExisting && len(shapeWitnessPairs) == 0 && startLineIndex >= 0 && endLineIndex > startLineIndex {
+		first := startLineIndex
+
+		if first > 0 && strings.TrimSpace(packageInfoLines[first-1]) == "" {
+			first--
+		}
+
+		for first > 0 && isPackageInitChainProse(packageInfoLines[first-1]) {
+			first--
+		}
+
+		if first > 0 && strings.TrimSpace(packageInfoLines[first-1]) == "" {
+			first--
+		}
+
+		return append(packageInfoLines[:first:first], packageInfoLines[endLineIndex+1:]...)
+	}
+
 	lines := map[string]bool{}
 
 	if mergeExisting && startLineIndex >= 0 && endLineIndex > startLineIndex {
@@ -1601,14 +1623,18 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 			return true
 		})
 
-		if funcDecl, ok := node.(*ast.FuncDecl); ok && funcDecl.Body != nil && len(scope) > 0 {
+		if funcDecl, ok := node.(*ast.FuncDecl); ok && funcDecl.Body != nil {
 			var results *types.Tuple
+			var unwitnessed shapeWitnessScope
 
 			if fn, ok := pkg.TypesInfo.Defs[funcDecl.Name].(*types.Func); ok {
 				results = fn.Signature().Results()
+				unwitnessed = shapeWitnessUnwitnessedPointerMethods(fn, scope)
 			}
 
-			shapeWitnessBodyRefusals(pkg, funcDecl.Body, results, scope, refuse)
+			if len(scope) > 0 || len(unwitnessed) > 0 {
+				shapeWitnessBodyRefusals(pkg, funcDecl.Body, results, scope, unwitnessed, refuse)
+			}
 		}
 	}
 
@@ -1652,6 +1678,38 @@ func refuseShapeWitnessSites(pkg *packages.Package, selection map[types.Object]*
 	})
 
 	return refusal
+}
+
+// shapeWitnessUnwitnessedPointerMethods is the pointer-method idiom's parameters (`[N interface{ *S; M() }, S any]`)
+// that a plain generic function declares and its witness scope lacks: THE PREDICATE did not keep the function, because
+// nothing in its package instantiates it with a pointer. Each is still erased to its box (pointerCoreConstraint, which
+// does not consult the selection), so with no witness its methods reach nothing (golang.org/x/tools' inspector.All).
+func shapeWitnessUnwitnessedPointerMethods(fn *types.Func, scope shapeWitnessScope) shapeWitnessScope {
+	sig := fn.Signature()
+
+	if sig.Recv() != nil || sig.TypeParams() == nil {
+		return nil
+	}
+
+	var unwitnessed shapeWitnessScope
+
+	for i := range sig.TypeParams().Len() {
+		tp := sig.TypeParams().At(i)
+
+		if _, in := scope[tp]; in {
+			continue
+		}
+
+		if _, pointerMethod := pointerMethodCore(tp); pointerMethod {
+			if unwitnessed == nil {
+				unwitnessed = shapeWitnessScope{}
+			}
+
+			unwitnessed[tp] = fn.Name() // the declaring function, which the refusals name
+		}
+	}
+
+	return unwitnessed
 }
 
 // shapeWitnessScopeOf is the witness scope a declaration's syntax sees, for the refusal pass: EVERY selected position of
@@ -1808,11 +1866,16 @@ func shapeWitnessInstantiatedConstraint(tp *types.TypeParam, typeArgs *types.Typ
 // each with its OWN results (finding 5), and reads every conversion position (finding 8): arguments, assignments,
 // declarations, returns, explicit conversions, composite-literal elements and channel sends. A comparison `x == iface`
 // cannot occur: a type parameter under a pure method-set constraint is not comparable, so Go rejects it.
-func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, results *types.Tuple, scope shapeWitnessScope, refuse func(token.Pos, string, ...any)) {
+//
+// The conversion check also reads the UNWITNESSED pointer-method parameters (shapeWitnessUnwitnessedPointerMethods):
+// erased to the box with no witness beside it, a value of one converted to a non-empty interface is the box of an
+// unknown T, which implements nothing in C# (CS1503), so it is refused by name too. So is any method selected through
+// one, called or not: the emission reads it off the dereferenced T, which has no methods in C# (CS1929).
+func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, results *types.Tuple, scope shapeWitnessScope, unwitnessed shapeWitnessScope, refuse func(token.Pos, string, ...any)) {
 	info := pkg.TypesInfo
 	called := map[*ast.SelectorExpr]bool{}
 
-	witnessed := func(e ast.Expr) (*types.TypeParam, bool) {
+	inScope := func(e ast.Expr, scope shapeWitnessScope) (*types.TypeParam, bool) {
 		tv, ok := info.Types[e]
 
 		if !ok {
@@ -1828,6 +1891,10 @@ func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, result
 		_, in := scope[tp]
 
 		return tp, in
+	}
+
+	witnessed := func(e ast.Expr) (*types.TypeParam, bool) {
+		return inScope(e, scope)
 	}
 
 	toInterface := func(e ast.Expr, target types.Type) {
@@ -1847,6 +1914,8 @@ func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, result
 
 		if tp, ok := witnessed(e); ok {
 			refuse(e.Pos(), "the value %s of the witnessed type parameter %s converts to the interface %s, which stage 1 of the narrow shape witness does not emit", types.ExprString(e), tp.Obj().Name(), target)
+		} else if tp, ok := inScope(e, unwitnessed); ok {
+			refuse(e.Pos(), "the value %s of the type parameter %s converts to the interface %s; %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates its function with a pointer", types.ExprString(e), tp.Obj().Name(), target, tp.Obj().Name())
 		}
 	}
 
@@ -1877,6 +1946,15 @@ func shapeWitnessBodyRefusals(pkg *packages.Package, body *ast.BlockStmt, result
 
 				return false
 			case *ast.SelectorExpr:
+				if tp, ok := inScope(x.X, unwitnessed); ok {
+					if selection, ok := info.Selections[x]; ok && selection.Kind() == types.MethodVal {
+						fn := unwitnessed[tp]
+						refuse(x.Pos(), "the method %s through the type parameter %s of %s reaches nothing: %s is erased to its pointer and no shape witness carries its methods, since nothing in this package instantiates %s with a pointer. Instantiating %s in this package with a pointer to one of its own named types witnesses it for calls from this package; a call from another package needs stage 2 of the narrow shape witness", types.ExprString(x), tp.Obj().Name(), fn, tp.Obj().Name(), fn, fn)
+					}
+
+					return true
+				}
+
 				if called[x] {
 					return true
 				}

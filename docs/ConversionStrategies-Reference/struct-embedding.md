@@ -19,7 +19,7 @@
 
 <!-- owner ruling (A), 2026-10-16: the converter declares every embed; before it, go2cs-gen declared the embed's
      storage (a `ʗT` field) and a `partial ref` accessor.
-     src/go2cs/visitStructType.go:1111 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
+     src/go2cs/visitStructType.go:1132 `An embed that PROMOTES (a defined type, or a pointer to one) is a FIELD`. -->
 
 Go structs use "[type embedding](https://go101.org/article/type-embedding.html)" instead of inheritance. Since converted structs are C# `struct`s (no inheritance), the `TypeGenerator` manages the equivalent: it adds a field for the embedded type and promotes the embedded type's fields and methods (selection shorthand). Both field and method promotion are **transitive through every embedding level**: when `top` embeds `mid` which embeds `inner`, `top` gets an accessor for `inner`'s field `n` (`top.n => ref mid.n`) and a forwarding receiver for `inner`'s method `describe` (`top.describe() => target.mid.describe()`), each resolving through `mid`'s own one-level promotion. The generator collects an embedded struct's members and methods recursively (following each field whose name equals its type's simple name — Go's embedding marker), with the closest declaration of a name winning, matching Go's promotion rules. **Pointer embeds promote too.** Go also embeds by pointer (`*traceBuf`), whose C# field type is `ж<traceBuf>`; its methods and fields are promoted exactly like a value embed (the embed field is dereferenced — `target.traceBuf.Value.method()` — which binds the pointer-receiver method via the `this ref` `ж<T>` overload). The embedding-marker comparison dereferences the field type first, because a pointer field's simple name carries a `.Value` suffix (`traceBuf.Value`) that would never match the bare embed field name. This matters most *transitively*: `traceExpWriter` embeds `traceWriter` (value) which embeds `*traceBuf` (pointer), and `traceBuf`'s `varint`/`byte` must promote all the way up — without the deref-aware marker the nested pointer embed is skipped and the upper struct silently loses the method (CS1929). (Guarded by the `NestedEmbeddingPromotion` behavioral test for value embeds and the `PointerEmbeddingPromotion` test for one-level and two-level-transitive pointer embeds; runtime relies on the field case for `stackWorkBuf` → `stackWorkBufHdr` → `workbufhdr.nobj` and the pointer case for the trace writers.) Because the promotion is performed at conversion time by the generator, methods added later in hand-written C# are not automatically promoted; keeping the source in Go and re-converting (or using explicit interfaces) is the maintainable path.
 
@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2569 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1308 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2590 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1329 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -59,7 +59,7 @@ Two refinements complete the cross-package pointer-embed story <!-- 2026-07-03, 
 
 **The pointer-interface ADAPTER projects through VALUE embeds the same way — chained.** A `GoImplement<T, Iface>(Pointer = true)` whose interface members are satisfied only by promotion through value embed(s) — dwarf's `type UintType struct { BasicType }`, `type BasicType struct { CommonType }`, `func (c *CommonType) Common()` — cannot forward `m_box.M()` (nothing binds on `ж<UintType>`, CS1929 ×18). The `ImplementGenerator` resolves each unbound interface member by walking the single-value-embed chain (syntax marker: the `/*embed*/ public X X;` field, or the legacy `partial ref X X` property, whose name equals its type's simple name — `GetEmbeddedValueHopNames`; bounded to 4 hops), composing the box projection hop by hop via the TypeGenerator's static ref accessors: `m_box.of(UintType.ᏑBasicType).of(BasicType.ᏑCommonType).Common()`. At each level a direct-ж method binds on the projected box and anything else binds through its deref'd `.Value` (ref extensions bind on the ref-returning `Value`) — the same dichotomy as the pointer-embed hop. Mutations write through (the projection field-refs the real embedded storage in the receiver box). (Guarded by `StructPointerPromotionWithInterface`'s `counterKind → kindBase → meta` chain: `st.Stamp()` twice through the interface, `Hits()` reading the count mutated through the same boxes, vs Go.)
 
-**A FOREIGN value embed's direct-ж method binds through METADATA.** When the embedded type lives in another assembly — database/sql's `driverConn` value-embeds `sync.Mutex`, cast `*driverConn → sync.Locker` — its direct-ж method (`Lock`/`Unlock`, emitted by the converter as `this ж<Mutex>` extensions) is visible only in the compiled sync assembly's METADATA, never this compilation's syntax trees. The syntax-based box scan (`GetBoxReceiverMethodNames`) therefore misses it and the chain-walk fell through to the unbindable `m_box.Lock()` (CS1929 ×2). The walk therefore also resolves the embed field's TYPE SYMBOL and probes its containing package class's static `this ж<T>` members via metadata (`GetForeignBoxReceiverMethodNames`, mirroring the foreignStruct arm's boxBound scan — only a PUBLIC ж-extension binds cross-assembly, since unexported `RecvGenerator` twins are internal); when found it forwards the box hop `m_box.of(driverConn.ᏑMutex).Lock()`, exactly the converter's own call-site form (`Ꮡdc.of(driverConn.ᏑMutex).Lock()`). The `.Lock()` resolves in the generated adapter because `sync_package` sits in the enclosing `go` namespace — the same reason the converter's own call sites bind without a `using static`. (No behavioral test covers this shape directly — it needs a foreign package's ж-method type value-embedded AND implementing that package's interface, the `sync.Mutex`+`sync.Locker` shape; it was verified by a minimal two-assembly reproduction of that exact shape.) <!-- GUARD OWED; the reproduction went 2×CS1929 → 0. -->
+**A FOREIGN value embed's direct-ж method binds through METADATA.** When the embedded type lives in another assembly — database/sql's `driverConn` value-embeds `sync.Mutex`, cast `*driverConn → sync.Locker` — its direct-ж method (`Lock`/`Unlock`, emitted by the converter as `this ж<Mutex>` extensions) is visible only in the compiled sync assembly's METADATA, never this compilation's syntax trees. The syntax-based box scan (`GetBoxReceiverMethodNames`) therefore misses it and the chain-walk fell through to the unbindable `m_box.Lock()` (CS1929 ×2). The walk therefore also resolves the embed field's TYPE SYMBOL and probes its containing package class's static `this ж<T>` members via metadata (`GetForeignBoxReceiverMethodNames`, mirroring the foreignStruct arm's boxBound scan — a ж-extension binds cross-assembly when it is PUBLIC, since unexported `RecvGenerator` twins are internal, or when the declaring assembly grants this one access, as production grants its white-box test assembly; see [pointers.md](pointers.md#a-white-box-productionproduction-pointer-pair-is-already-implemented--do-not-record-it-again)); when found it forwards the box hop `m_box.of(driverConn.ᏑMutex).Lock()`, exactly the converter's own call-site form (`Ꮡdc.of(driverConn.ᏑMutex).Lock()`). The `.Lock()` resolves in the generated adapter because `sync_package` sits in the enclosing `go` namespace — the same reason the converter's own call sites bind without a `using static`. (No behavioral test covers this shape directly — it needs a foreign package's ж-method type value-embedded AND implementing that package's interface, the `sync.Mutex`+`sync.Locker` shape; it was verified by a minimal two-assembly reproduction of that exact shape.) <!-- GUARD OWED; the reproduction went 2×CS1929 → 0. -->
 
 The **exception is the enclosing method's own `ref` receiver**: a non-direct-ж pointer-receiver method renders `this ref T recv` with **no box** (`Ꮡrecv` exists only for direct-ж), so the box descent referenced a nonexistent name (CS0103 — runtime `mgcscavenge.go`, `(*scavChunkData).alloc/free` calling the promoted `sc.setEmpty()`/`setNonEmpty()` from the embedded `scavChunkFlags`). No box is needed either: the embedded field of a `ref` receiver is *addressable*, so the promoted method's `ref` overload binds on the **explicit field call** — `sc.scavChunkFlags.setEmpty()` — with faithful write-through. (A *direct-ж* target on the bare receiver would have promoted the enclosing method via the capture-mode fixpoint, so this arm's target always has the `ref` overload.) The receiver name-match is guarded **rendered==raw**: an inner binding that shadows the receiver name is Δ-renamed by the shadow pass, declines the arm, and keeps the descent — the same hardening applied in `convUnaryExpr`'s `&recv.field` branch, where a pointer *local* shadowing the receiver name previously took the receiver arm and emitted `Ꮡ`+raw (a nonexistent box) instead of falling to the pointer-variable arm (`cΔ1.of(chunk.Ꮡflags)`). The fix also pre-cleared the same latent shape in `archive/zip` (`f.FileHeader.hasDataDescriptor()`), `go/internal/gcimporter`, `go/types`, and `image` (whole-stdlib reconvert diff: exactly those sites changed, nothing else). (Guarded by the `EmbeddedValuePointerMethod` behavioral test — value embed + mutating pointer-receiver methods called via a pointer local, a deref'd param, AND the enclosing `ref` receiver, plus a shadowing-pointer-local control, all with write-through verified against Go; runtime relies on it for `timeTimer`'s `modify`/`stop`/`reset` and `scavChunkData`'s `setEmpty`/`setNonEmpty`.)
 
@@ -497,7 +497,7 @@ build. The getter holds only the warm path, a null test and a load, and is marke
 touch, which allocates and publishes, is the out-of-line `materializeValue()`, so
 that an element loop over a named array inlines its reads as it does over `array<E>`.
 <!-- the warm/cold split landed 2026-10-22:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:394 `get => m_value is { } value ? value.Value`
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:402 `get => m_value is { } value ? value.Value`
 --> The CAS publish
 is unchanged by the split: `materializeValue()` publishes into the same `m_value` of the same wrapper.
 
@@ -661,6 +661,64 @@ of TEST packages (`reflect_test` most of them).
 `Anonymous` and `PkgPath`, beside a plain field of a named-int type (must NOT read embedded) and an
 embedded named int (Anonymous through the promotion shape already).
 
+## An embedded FUNC type is a nil delegate whose methods promote
+
+A defined func type converts to a C# delegate, and its methods are extension methods on that delegate. Go
+lets a struct embed one, and promotes its methods like any embed's: mongo-driver's `decodeAdapter` embeds
+`ValueDecoderFunc`, and go-redis's `Client` embeds `cmdable`, whose methods are the client's whole command
+set, called through `*Client`.
+
+```go
+type cmdable func(cmd string) string
+
+func (c cmdable) Ping() string { return c("ping") }
+
+func (c cmdable) Get(key string) string { return c("get " + key) }
+
+type Client struct {
+	cmdable
+	addr string
+}
+```
+<!-- source: src/tests/Behavioral/EmbeddedFuncTypePromotion/main.cs.target:30-39 -->
+```csharp
+internal delegate @string cmdable(@string cmd);
+
+internal static @string Ping(this cmdable c) { return c("ping"); }
+
+internal static @string Get(this cmdable c, @string key) { return c("get "u8 + key); }
+
+partial struct Client {
+    /*embed*/ internal cmdable cmdable;
+    internal @string addr;
+}
+```
+
+The embed is a delegate field, and **its Go zero is a nil func, which is a delegate's own default**, so the
+zero-value and field-wise constructors build nothing for it. They once built it as a struct embed's box is
+built, `new cmdable(nil)`, which C# reads as a delegate creation with no method (CS0149). An omitted
+argument stays null.
+
+The methods promote through the forwarders every embed takes (the value form, and the pointer twin that
+derefs and calls it), so `c.Ping()` on a `*Client` binds `Ping(this ж<Client>)`. A delegate has no struct
+declaration to harvest methods from, so its methods are read from its package class's symbols, the harvest a
+struct known only as compiled metadata takes. That one harvest serves a func type of the struct's own package
+and one of another package, whose forwarders are minted into the struct's public sibling class like any
+cross-package promotion. The uniqueness count that gates those forwarders reads the delegate's methods too;
+uncounted, a name it provides never read as unique, and another package's func type added nothing to the
+run-time method set that type assertions read. A pointer-receiver method on the func type promotes through the
+box-field descent shim, as any value embed's does.
+<!-- Increment 2026-12-05 (G, C2's embedded-func-type-promotion class). Before it: CS0149 at every
+     delegate-embed constructor, and CS1929 at every promoted call; C2's roots measured go-redis v8 at 2327
+     CS1929 (`ж<Client>` has no `Ping`) + 27 CS0149, mongo-driver 10 CS1929 + 8 CS0149, gomega 3 CS0149,
+     ginkgo/v2 3 CS0149. The behavioral row was red at the base with 11 CS0149 + 7 CS1929 and built clean after,
+     output identical to Go; without the count change its cross-package assertion panicked on a nil t2. -->
+Guarded by the `EmbeddedFuncTypePromotion` behavioral test (a local func type, go-redis's shape through a
+pointer and a copy, another package's func type, a pointer-receiver method, the nil zero value and an omitted
+embed, interface conversions and run-time assertions, output-compared against Go) and by
+`EmbeddedFuncTypePromotionTests` (the TypeGenerator over a local and a metadata delegate embed, against the real
+golib).
+
 ## An EMBEDDED field whose derived name equals the enclosing type is Δ-renamed
 
 The sibling of the case above, one layer earlier: an **embedded** field's member name is the
@@ -708,6 +766,59 @@ byte-identical apart from the new guard. <!-- [CNR](../Glossary.md#cnr) --> Clea
 rename must keep consistent — the explicit field selector `b.Buffer.Data` incl. a write-through, and
 the promoted fields plus value- and pointer-receiver methods reached through it — with a composite
 literal keyed by the embedded field and a `new(T)` zero value, values vs Go).
+
+### An embedded interface named like its struct is reached through the renamed field
+The same rename applies when the embed is an INTERFACE of the struct's own simple name — the everyday
+wrapper `type Conn struct{ net.Conn }` — and both readers of an interface embed spell the declared
+`Δ` field. A promoted call hops through the field rather than binding a promoted forwarder (see
+[Promoted methods through embedded INTERFACE fields](pointers.md#promoted-methods-through-embedded-interface-fields-route-per-member-to-the-declaring-field)),
+so the hop names the field as declared:
+
+```go
+type Conn struct {
+	shapes.Conn
+	label string
+}
+
+pc := &Conn{Conn: shapes.NewPipe("p"), label: "ptr"}
+fmt.Println(pc.Conn.RemoteAddr(), pc.LocalAddr(), pc.RemoteAddr())
+
+w := Writer{Writer: &sb} // type Writer struct{ io.Writer }
+n, err := w.Write([]byte("direct"))
+```
+
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:13-16 -->
+```csharp
+partial struct Conn {
+    /*embed*/ public SameNameInterfaceEmbed.shapes_package.Conn ΔConn;
+    internal @string label;
+}
+```
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:71 -->
+```csharp
+    fmt.Println(pc.ΔConn.RemoteAddr(), (~pc).ΔConn.LocalAddr(), pc.RemoteAddr());
+```
+<!-- source: src/tests/Behavioral/SameNameInterfaceEmbed/main.cs.target:77 -->
+```csharp
+    var (n, err) = w.ΔWriter.Write(slice<byte>("direct"u8));
+```
+
+go2cs-gen's interface adapters for such a struct (the value partial, its method-set entries and the
+`ж` pointer adapter) forward each promoted member through the same declared field —
+`ΔConn.Read(…)`, `recvᴛ.ΔConn.Read(…)`, `m_box.Value.ΔConn.Read(…)` — where the forwarding field was
+otherwise derived from the interface's simple name. Only the exact collision qualifies: the struct and
+the interface share a simple name and the struct declares the `Δ` field with the interface's type. A
+struct of any other name keeps the plain embed field.
+<!-- Both readers spelled the bare name before: the converter's promoted-call hop (CS1061 at every
+     promoted call through the embed) and the generator's forwarding field (CS0120 on the value
+     partial, CS1061 on the method-set entries and the pointer adapter). The explicit selector
+     `pc.Conn` already took the rename. Measured on golang.org/x/text's `type Encoding struct
+     { encoding.Encoding }` (encoding/internal) before the cut. -->
+Guarded by: `SameNameInterfaceEmbed` (net.Conn-, io.Writer- and context.Context-shaped wrappers cast to
+their interfaces by value and by pointer, a promoted call through each, an override, and the
+same-name STRUCT embeds `Builder` and `Reader` as controls; values vs Go) and GenTests'
+`SameNameInterfaceEmbedTests` (the generated forwards and their compile, with a differently named
+struct as the control).
 
 ## Promoted pointer methods descend multi-hop value-embed chains
 A pointer-receiver method promoted through two or more embedded VALUE structs descends hop by hop. Reached through a pointer, the first hop goes through the `&`-machinery (box-vs-parameter distinction), then one `.of(<Owner>.<field-box>)` view per additional hop -- the `ж<T>` field views compose onto the method's receiver box (reflect's `sliceType` embeds `abi.SliceType` embeds `abi.Type`, whose `Common()` extension binds `ж<abi.Type>` -- CS1929): `Ꮡp.of(rig.ᏑDevice).of(CrossPkgLib.Device.ᏑSensor).Calibrate(…)`. An addressable value (the enclosing `ref` receiver, or a local) takes the bare field path instead, which binds the `ref` overload directly -- `CrossPkgUser`'s local `rg`:

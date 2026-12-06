@@ -58,9 +58,13 @@ internal class ImplicitConvTemplate : TemplateBase
 
     private string HostTypeName => HostTypeNameOverride ?? SourceTypeName;
 
-    public string LHTypeName => LHTypeNameOverride ?? (Inverted ? SourceTypeName : TargetTypeName);
+    // The operand names are type REFERENCES (the host is the declaration), so they are rooted: the generator names a
+    // named-numeric target by its plain display string (`go.go.example.org.app_package.Other` under a module path
+    // that starts `go.`), which inside a `go.*` namespace binds under `go.go` (CS0234). GlobalQualify is idempotent
+    // and leaves a simple name as it is.
+    public string LHTypeName => GlobalQualify(LHTypeNameOverride ?? (Inverted ? SourceTypeName : TargetTypeName));
 
-    public string RHTypeName => RHTypeNameOverride ?? (Inverted ? TargetTypeName : SourceTypeName);
+    public string RHTypeName => GlobalQualify(RHTypeNameOverride ?? (Inverted ? TargetTypeName : SourceTypeName));
 
     private string ConvExprValue => ConvExprOverride ?? ConvExpr;
 

@@ -114,6 +114,7 @@
     <None Include="$(MSBuildThisFileDirectory)elidedAnyCompositeElems_test.go" />
     <None Include="$(MSBuildThisFileDirectory)embedDirective.go" />
     <None Include="$(MSBuildThisFileDirectory)embedDirective_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)embedIfacePartialPromotion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)embedMark_test.go" />
     <None Include="$(MSBuildThisFileDirectory)embedPromotedClosure_test.go" />
     <None Include="$(MSBuildThisFileDirectory)emptyStructLiteralCtor_test.go" />
@@ -291,6 +292,7 @@
     <None Include="$(MSBuildThisFileDirectory)deferReceiverCopy_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredMarkerOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredMarkers_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)definedTypePromotedForwarders.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredClosureSites_test.go" />
     <None Include="$(MSBuildThisFileDirectory)deferredSyscallFunnel_test.go" />
     <None Include="$(MSBuildThisFileDirectory)dependencyGraph.go" />
@@ -316,6 +318,7 @@
     <None Include="$(MSBuildThisFileDirectory)elementAddressCompare.go" />
     <None Include="$(MSBuildThisFileDirectory)embeddedArrayCopy_test.go" />
     <None Include="$(MSBuildThisFileDirectory)zeroLengthArrayClone_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)zeroSizeEmbedPtrMethods_test.go" />
     <None Include="$(MSBuildThisFileDirectory)embeddedAssets_test.go" />
     <None Include="$(MSBuildThisFileDirectory)embeddedTemplates.go" />
     <None Include="$(MSBuildThisFileDirectory)emptyInterfaceAssert_test.go" />
@@ -384,6 +387,7 @@
     <None Include="$(MSBuildThisFileDirectory)goroutineStackAnalysis.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackAnalysis_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goroutineStackRecords.go" />
+    <None Include="$(MSBuildThisFileDirectory)goSegmentRootShadow_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goStmtReceiverBoxMethodGroup_test.go" />
     <None Include="$(MSBuildThisFileDirectory)goTypeMarker_test.go" />
     <None Include="$(MSBuildThisFileDirectory)godebugDefault.go" />
@@ -763,6 +767,8 @@
     <None Include="$(MSBuildThisFileDirectory)platformScopedDisclosures_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerArithmetic.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerArithmetic_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)pointerCoreTypeDynamic_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)pointerEmbedQualification_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerMethodConstraint_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerNamedArraySlice_test.go" />
     <None Include="$(MSBuildThisFileDirectory)pointerParamNames_test.go" />
@@ -900,6 +906,7 @@
     <None Include="$(MSBuildThisFileDirectory)testConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)testConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testDeadline_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)testDepsClosureReferences_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testEntryNoOptimization_integration_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testBuildMaxCPU_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testHostGoTargetOS_test.go" />

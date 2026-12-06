@@ -305,15 +305,85 @@ or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 Four uses need a witness go2cs cannot place yet, and each is refused by name with `GO2CS2013`: a method value
 taken through `PT` (`f := p.Set`), a `PT` converted to a non-empty interface, a pointer type argument that is not
 to a non-generic named type of the package (`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed on to
-a generic function whose constraint is neither `PT`'s own constraint nor one that constraint embeds. A deferred call
+a generic function whose constraint is neither `PT`'s own constraint nor one that constraint embeds. The interface
+conversion is refused in a function its own package never instantiates with a pointer too (`inspector.All` in
+golang.org/x/tools, instantiated only by its importers): no witness is emitted there, while `PT` is still erased to
+`ж<T>`, the box of a type parameter, which implements no interface in C#. So is a method called or taken as a value
+through `PT` there (`n.Pos()`): it is read off the dereferenced `T`, which has none of the constraint's methods in
+C#. Instantiating the function in its own package with a pointer to one of the package's non-generic named types
+gives it a witness for calls from that package; a call from another package is refused until a witness can cross the
+package boundary. A deferred call
 through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
 `ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
 
 Guarded by the `PointerMethodConstraint` behavioral test (both spellings and every shape above, values against Go),
-and by `TestPointerMethodCoreRecognizesTheIdiom`,
-`TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons) and
+the `UnwitnessedPointerMethodNearMiss` behavioral test (the shapes beside the unwitnessed refusals that do convert,
+from the declaring package and from an importing one, values against Go), and by
+`TestPointerMethodCoreRecognizesTheIdiom`,
+`TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons),
+`TestUnwitnessedPointerMethodToInterfaceIsRefused` (the conversion, the method call and the method value where no
+witness is emitted) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
 `pointerMethodConstraint_test.go`.
+
+### A generic type's pointer-core parameter that no witness carries is cast through `object`
+
+A generic NAMED type erases its pointer-core parameter only where a shape witness is placed, and stage 1 places one
+only where the type's own package instantiates it at a pointer. zap's `objectValues[T any, P ObjectMarshalerPtr[T]]`
+is the common shape that falls outside: the concrete pointer arrives from importers, through an exported constructor
+that returns an interface. Its `P` stays a C# type parameter, and its `where` clause is dropped with the pointer term,
+so in C# `P` reaches nothing. In Go its type set is exactly `{*T}`, so in every instantiation `P` is `ж<T>`, and the
+body's two value uses convert on that fact:
+
+<!-- source: src/tests/Behavioral/PointerCoreTypeDynamic/marsh/lib.go:38-46 -->
+```go
+func (os objectValues[T, P]) MarshalArray(enc *Encoder) error {
+	for i := range os {
+		var p P = &os[i]
+		if err := enc.AppendObject(p); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+```
+
+<!-- source: src/tests/Behavioral/PointerCoreTypeDynamic/marsh/lib.cs:45-53 -->
+```csharp
+internal static error MarshalArray⁔<T, P>(/*this*/ objectValues<T, P> os, ж<Encoder> enc) {
+    foreach (var i in range(len(os))) {
+        P p = (P)(object)(Ꮡ(os, i));
+        var err = enc.AppendObject(((any)(p).OrTypedNilOf())?._<Marshaler>()); if (err != nil) {
+            return err;
+        }
+    }
+    return default;
+}
+```
+
+- A `*T` bound for `P`, whether declared, assigned, returned, stored in a field or converted with `P(&x)`, is cast
+  through `object`. The cast cannot fail and changes no reference. It is applied once wherever two routes meet the same
+  value. A methodless `[P *T]` on a generic type takes the same cast.
+- A `P` bound for a non-empty interface takes the run-time conversion an assertion uses. It reads `ж<T>`'s method set
+  when it runs, so the importer's pointer-receiver methods are found there. Go's conversion cannot fail, since the
+  constraint names the interface.
+- The zero `P` is a nil `*T`. `OrTypedNilOf` gives it the canonical typed nil, so as the interface it is Go's non-nil
+  interface over a nil pointer, and its method runs with a nil receiver.
+
+The run-time conversion binds through the same shells a type assertion builds, and it holds under Native AOT: the row
+publishes AOT and prints Go's output. <!-- 2026-12-05 (G): zap layer B seat, PointerCoreTypeDynamic published with
+PublishAot (trimmed, self-contained, win-x64; a 142 MB native exe) and with the template-default publish; both matched
+Go line for line. Every IL trim warning named golib or converted-stdlib code, none the row's assemblies. -->
+
+A method CALL through such a `P` still needs a witness and is not converted. An importer can instantiate the type at
+a pointer when the constraint is spelled inline, as the row does. Through a named constraint, another package's pointer
+instantiation is `GO2CS2005`'s until stage 2 of the witness. zap's own package converts either way, since nothing in it
+instantiates at a pointer.
+
+Guarded by the `PointerCoreTypeDynamic` behavioral test (two packages: element pointers that alias the importer's
+slice, the interface argument, a `P` return, `P(&x)`, the typed-nil interface, `any`, and a `[P *T]` holder; values
+against Go) and by `TestUnerasedPointerCoreValuesConvert` in `pointerCoreTypeDynamic_test.go` (zap's named spelling,
+each value use's emission, and no double cast).
 
 ## An integer named-numeric wrapper implements the integer operator interfaces
 
@@ -1629,7 +1699,7 @@ The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` r
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
 <!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:424 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:643 `.FromString(@string value) => new`.
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:653 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
@@ -1957,6 +2027,25 @@ Guarded by `StringByteUnionConstraint` — `trimHead`/`headSum` (assigned back, 
 
 ## Spreading a union-constrained value
 A union-constrained value may also be **spread** into a variadic — encoding/json's `appendString[Bytes []byte | string]` does `append(dst, src[lo:hi]...)` (and the open-ended `append(dst, src[lo:]...)`). The sub-slice is typed as the type parameter again (above), so the spread renders as `src[lo..hi].ꓸꓸꓸ`. A bare type-parameter value has no members of its own, so the spread `ꓸꓸꓸ` (which yields the `Span<byte>` the `append<T>(slice<T>, params Span<T>)` overload binds) must be declared on the **constraint interface** — a member access on a constrained type-parameter value resolves through its constraint. `IByteSeq<T>` therefore exposes `Span<T> ꓸꓸꓸ { get; }`; both implementers already satisfy it (`slice<T>` as `Span<T>`, `@string` as `Span<byte>`), so the interface member is implicit and adds no cast (CS1061 otherwise — the type parameter `Bytes` had no `ꓸꓸꓸ`). (Guarded by the `StringByteUnionConstraint` extension `appendRun` — a bounded and an open-ended sub-slice of the union value spread into `append`, both instantiations value-compared vs Go.)
+
+The same spread of a **defined string's own value**, outside any type parameter, renders as `p.ꓸꓸꓸ` on the go2cs-gen wrapper, so the wrapper declares that member **public**, as `@string` and a named slice's wrapper do; it still implements `IByteSeq<byte>`'s (CS1061 otherwise — an explicit-only member does not bind at the call site):
+```go
+type Path string
+
+func (p Path) appendTo(buf []byte) []byte {
+	return append(buf, p...)
+}
+```
+<!-- source: src/tests/Behavioral/NamedStringSpread/main.cs.target:7-13 -->
+```csharp
+partial struct Path /*@string*/;
+…
+internal static slice<byte> appendTo(this Path p, slice<byte> buf) {
+    return append(buf, p.ꓸꓸꓸ);
+}
+```
+<!-- The x/text census found it: internal/catmsg's `type Raw string` in `append(b, r...)`. -->
+(Guarded by the `NamedStringSpread` row — a defined string spread directly, through a method, a range variable, a zero value and a `~string` type parameter, output-compared vs `go run` — and by GenTests `NamedStringSpreadTests`.)
 
 ## An unnamed array type argument carries its length through an array-dims companion
 

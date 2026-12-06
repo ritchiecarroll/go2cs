@@ -251,3 +251,19 @@ func TestSStringTwinSectionAbsentWhenEmpty(t *testing.T) {
 		t.Errorf("no registered twin, so no section:\n%s", packageInfo)
 	}
 }
+
+// The twin's parameter list is split at its top-level commas, past a comment as the forwarder's is
+// (splitTopLevelParameters): a channel's direction is spelled in one (`/*<-*/channel<T>`), and its `<` is not a
+// bracket. Read as one, it swallowed the next parameter, and the twin's entry was not found.
+func TestSStringTwinSignatureReadsPastAChannelDirectionComment(t *testing.T) {
+	signature := "this ref Pool p, /*<-*/channel<EmptyStruct> done, @string s, channel/*<-*/<nint> c"
+	want := []string{"this ref Pool p", "/*<-*/channel<EmptyStruct> done", "@string s", "channel/*<-*/<nint> c"}
+
+	if got := splitParameterSignature(signature); strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("splitParameterSignature(%q) = %q, want %q", signature, got, want)
+	}
+
+	if got := sstringTwinSignature("twin.Pool.Wait", signature, []int{1}, true); got != "this ref Pool p, /*<-*/channel<EmptyStruct> done, sstring s, channel/*<-*/<nint> c" {
+		t.Fatalf("sstringTwinSignature = %q", got)
+	}
+}
