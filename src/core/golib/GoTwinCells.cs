@@ -8,7 +8,7 @@ using System;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace go;
+namespace go.golib;
 
 // Layout TWINS of golib's generic structs: a struct field that closes a cycle .NET cannot load is STORED as one of
 // these and read and written as the generic struct it twins.
@@ -20,10 +20,10 @@ namespace go;
 // array<T>, map<K,V> or channel<T> has a layout that depends on its type arguments (an array or a class reference,
 // then integers), so a non-generic struct with the same fields in the same order has the same layout, and the field
 // can be stored as it and reinterpreted in place (Unsafe.As) with no copy and no allocation. The converter declares
-// the field `[GoTwinField(typeof(slice<Message>), "List")] internal GoSliceCell ᵂList;` and its access as a C# 14
-// extension property with a REF receiver, so a use on a receiver that is not a variable is a compile error (CS1510),
-// never a write to a temporary. GolibTests pins every twin against its generic, field by field
-// (GoTwinCellsLayoutTests): a change to a generic struct's fields fails there by name.
+// the field `[GoTwinField(typeof(slice<Message>), "List")] internal GoSliceCell ᵂList;` and the Go field as a get/set
+// VALUE property of the same name in the struct, so a write through a struct that is not a variable stays the compile
+// error the plain field gives (CS1612), never a write to a temporary. GolibTests pins every twin against its generic,
+// field by field (GoTwinCellsLayoutTests): a change to a generic struct's fields fails there by name.
 
 /// <summary>The layout twin of <see cref="slice{T}"/>: its backing array, low, length, capacity and native base.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -127,10 +127,11 @@ public static class GoTwin
 /// <summary>
 /// Marks a struct field the converter stores as a layout twin (<see cref="GoSliceCell"/> and the rest): the Go
 /// field's name and the generic struct it stores. golib reads the field through this, so reflection, printing,
-/// equality and the rest see the Go field, never the twin. A generic struct's twin names the generic struct OPEN when
-/// it involves the struct's type parameters; golib closes it from the declaring type's arguments.
+/// equality and the rest see the Go field, never the twin. Only fields of non-generic structs are twinned, so the type
+/// it names is closed.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
+[EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class GoTwinFieldAttribute(Type logical, string goName) : Attribute
 {
     /// <summary>The generic struct the field stores (slice<T>, array<T>, map<K,V> or channel<T>).</summary>

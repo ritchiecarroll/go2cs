@@ -11,8 +11,8 @@
 // channel<T> that closes such a cycle is stored as golib's non-generic twin of the same layout (GoSliceCell and the
 // rest) and reinterpreted in place, so the cycle no longer passes through a generic struct and the type loads:
 //
-//	[global::go.GoTwinField(typeof(slice<Message>), "List")] internal global::go.GoSliceCell ᵂList;
-//	public slice<Message> List { readonly get => global::go.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.GoTwin.Slice<Message>(ref ᵂList) = value; }
+//	[global::go.golib.GoTwinField(typeof(slice<Message>), "List")] internal global::go.golib.GoSliceCell ᵂList;
+//	public slice<Message> List { readonly get => global::go.golib.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.golib.GoTwin.Slice<Message>(ref ᵂList) = value; }
 //
 // The Go field is a get/set VALUE property, not a ref-returning one. A property returning ref binds on a value that is
 // not a variable (a struct a call returned) and writes to a temporary copy, silently, where the plain field is CS1612;
@@ -82,11 +82,11 @@ func (v *Visitor) writeTwinField(target *strings.Builder, fieldType types.Type, 
 
 	if initializer != "" {
 		value := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(initializer), "="))
-		initializer = fmt.Sprintf(" = global::go.GoTwin.%sCell<%s>(%s)", door, arguments, value)
+		initializer = fmt.Sprintf(" = global::go.golib.GoTwin.%sCell<%s>(%s)", door, arguments, value)
 	}
 
-	v.writeString(target, "[global::go.GoTwinField(typeof(%s), \"%s\")] internal global::go.%s %s%s;%s", csTypeName, goName, cell, storage, initializer, tagComment)
+	v.writeString(target, "[global::go.golib.GoTwinField(typeof(%s), \"%s\")] internal global::go.golib.%s %s%s;%s", csTypeName, goName, cell, storage, initializer, tagComment)
 	target.WriteString(v.newline)
-	v.writeString(target, "%s %s %s { readonly get => global::go.GoTwin.%s<%s>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in %s)); set => global::go.GoTwin.%s<%s>(ref %s) = value; }",
+	v.writeString(target, "%s %s %s { readonly get => global::go.golib.GoTwin.%s<%s>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in %s)); set => global::go.golib.GoTwin.%s<%s>(ref %s) = value; }",
 		getGoAccess(goName), csTypeName, fieldName, door, arguments, storage, door, arguments, storage)
 }

@@ -15,11 +15,10 @@ namespace go2cs;
 /// <summary>
 /// A struct field the converter stores as a LAYOUT TWIN: golib's non-generic GoSliceCell (GoArrayCell, GoMapCell,
 /// GoChanCell) standing for the slice&lt;T&gt; (array, map, channel) a field closing a struct cycle .NET cannot load
-/// would be. The converter declares it <c>[global::go.GoTwinField(typeof(slice&lt;Message&gt;), "List")] internal
-/// global::go.GoSliceCell ᵂList;</c> and reaches it through extension properties named by the Go field, so every
-/// generator reads such a field as the Go field: its Go name and the generic struct type it stores. Code generated
-/// INTO the struct names it by that Go name, which binds the converter's ref-receiver extension (`this` is a ref
-/// there).
+/// would be. The converter declares it <c>[global::go.golib.GoTwinField(typeof(slice&lt;Message&gt;), "List")] internal
+/// global::go.golib.GoSliceCell ᵂList;</c> beside a get/set value property named by the Go field, so every generator
+/// reads such a field as the Go field: its Go name and the generic struct type it stores. A site that needs the field
+/// by reference goes through GoTwin's door on the storage (<see cref="RefTo"/>), since a property has no reference.
 /// </summary>
 public static class TwinFields
 {
@@ -67,7 +66,7 @@ public static class TwinFields
     }
 
     /// <summary>
-    /// The twin fields a struct declares, by Go name: the door that reinterprets each (<c>global::go.GoTwin.Slice&lt;…&gt;</c>)
+    /// The twin fields a struct declares, by Go name: the door that reinterprets each (<c>global::go.golib.GoTwin.Slice&lt;…&gt;</c>)
     /// and its storage field's name. Read from the declaring compilation's syntax.
     /// </summary>
     public static Dictionary<string, (string door, string storage)> Of(StructDeclarationSyntax structDeclaration, SemanticModel semanticModel)
@@ -110,7 +109,7 @@ public static class TwinFields
             $"{owner}.{memberName}";
     }
 
-    // The GoTwin door for a golib generic struct: `global::go.GoTwin.Slice<global::go.main_package.Message>`.
+    // The GoTwin door for a golib generic struct: `global::go.golib.GoTwin.Slice<global::go.main_package.Message>`.
     private static string? Door(ITypeSymbol? logicalType)
     {
         if (logicalType is not INamedTypeSymbol { IsGenericType: true } named)
@@ -130,7 +129,7 @@ public static class TwinFields
 
         string arguments = string.Join(", ", named.TypeArguments.Select(argument => argument.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)));
 
-        return $"global::go.GoTwin.{door}<{arguments}>";
+        return $"global::go.golib.GoTwin.{door}<{arguments}>";
     }
 
     private static bool IsTwinAttributeName(string name)

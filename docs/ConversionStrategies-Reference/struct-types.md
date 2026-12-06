@@ -2167,10 +2167,11 @@ channel, and stores each as golib's non-generic LAYOUT TWIN of its type (`GoSlic
 `GoChanCell`: the generic struct's own fields, in its own order, so the two layouts are one), reached under its Go name
 as a get/set property:
 
+<!-- source: src/tests/Behavioral/StructLoadCycleFieldTwins/main.cs.target:20-23 -->
 ```csharp
 partial struct Messages {
-    [global::go.GoTwinField(typeof(slice<Message>), "List")] internal global::go.GoSliceCell ᵂList;
-    public slice<Message> List { readonly get => global::go.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.GoTwin.Slice<Message>(ref ᵂList) = value; }
+    [global::go.golib.GoTwinField(typeof(slice<Message>), "List")] internal global::go.golib.GoSliceCell ᵂList;
+    public slice<Message> List { readonly get => global::go.golib.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.golib.GoTwin.Slice<Message>(ref ᵂList) = value; }
 }
 ```
 

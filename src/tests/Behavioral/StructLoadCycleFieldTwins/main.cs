@@ -18,16 +18,16 @@ partial struct MessageL1 {
 }
 
 partial struct Messages {
-    [global::go.GoTwinField(typeof(slice<Message>), "List")] internal global::go.GoSliceCell ᵂList;
-    public slice<Message> List { readonly get => global::go.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.GoTwin.Slice<Message>(ref ᵂList) = value; }
+    [global::go.golib.GoTwinField(typeof(slice<Message>), "List")] internal global::go.golib.GoSliceCell ᵂList;
+    public slice<Message> List { readonly get => global::go.golib.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.golib.GoTwin.Slice<Message>(ref ᵂList) = value; }
 }
 
 partial struct SchemaProps {
     public @string Type; /*`json:"type,omitempty"`*/
-    [global::go.GoTwinField(typeof(slice<Schema>), "AllOf")] internal global::go.GoSliceCell ᵂAllOf; /*`json:"allOf,omitempty"`*/
-    public slice<Schema> AllOf { readonly get => global::go.GoTwin.Slice<Schema>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂAllOf)); set => global::go.GoTwin.Slice<Schema>(ref ᵂAllOf) = value; }
-    [global::go.GoTwinField(typeof(map<@string, Schema>), "Properties")] internal global::go.GoMapCell ᵂProperties; /*`json:"properties,omitempty"`*/
-    public map<@string, Schema> Properties { readonly get => global::go.GoTwin.Map<@string, Schema>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂProperties)); set => global::go.GoTwin.Map<@string, Schema>(ref ᵂProperties) = value; }
+    [global::go.golib.GoTwinField(typeof(slice<Schema>), "AllOf")] internal global::go.golib.GoSliceCell ᵂAllOf; /*`json:"allOf,omitempty"`*/
+    public slice<Schema> AllOf { readonly get => global::go.golib.GoTwin.Slice<Schema>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂAllOf)); set => global::go.golib.GoTwin.Slice<Schema>(ref ᵂAllOf) = value; }
+    [global::go.golib.GoTwinField(typeof(map<@string, Schema>), "Properties")] internal global::go.golib.GoMapCell ᵂProperties; /*`json:"properties,omitempty"`*/
+    public map<@string, Schema> Properties { readonly get => global::go.golib.GoTwin.Map<@string, Schema>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂProperties)); set => global::go.golib.GoTwin.Map<@string, Schema>(ref ᵂProperties) = value; }
 }
 
 partial struct Schema {
@@ -41,8 +41,8 @@ partial struct ArrA {
 }
 
 partial struct ArrB {
-    [global::go.GoTwinField(typeof(array<slice<ArrA>>), "arr")] internal global::go.GoArrayCell ᵂarr = global::go.GoTwin.ArrayCell<slice<ArrA>>(new(2));
-    internal array<slice<ArrA>> arr { readonly get => global::go.GoTwin.Array<slice<ArrA>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂarr)); set => global::go.GoTwin.Array<slice<ArrA>>(ref ᵂarr) = value; }
+    [global::go.golib.GoTwinField(typeof(array<slice<ArrA>>), "arr")] internal global::go.golib.GoArrayCell ᵂarr = global::go.golib.GoTwin.ArrayCell<slice<ArrA>>(new(2));
+    internal array<slice<ArrA>> arr { readonly get => global::go.golib.GoTwin.Array<slice<ArrA>>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂarr)); set => global::go.golib.GoTwin.Array<slice<ArrA>>(ref ᵂarr) = value; }
 }
 
 partial struct ChanA {
@@ -50,8 +50,8 @@ partial struct ChanA {
 }
 
 partial struct ChanB {
-    [global::go.GoTwinField(typeof(channel<ChanA>), "c")] internal global::go.GoChanCell ᵂc;
-    internal channel<ChanA> c { readonly get => global::go.GoTwin.Chan<ChanA>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂc)); set => global::go.GoTwin.Chan<ChanA>(ref ᵂc) = value; }
+    [global::go.golib.GoTwinField(typeof(channel<ChanA>), "c")] internal global::go.golib.GoChanCell ᵂc;
+    internal channel<ChanA> c { readonly get => global::go.golib.GoTwin.Chan<ChanA>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂc)); set => global::go.golib.GoTwin.Chan<ChanA>(ref ᵂc) = value; }
 }
 
 internal static Message tree() {

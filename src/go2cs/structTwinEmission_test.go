@@ -76,9 +76,9 @@ func main() {
 	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "twinemit", "main.cs"))
 
 	for _, want := range []string{
-		`[global::go.GoTwinField(typeof(slice<Message>), "List")] internal global::go.GoSliceCell ᵂList;`,
-		`public slice<Message> List { readonly get => global::go.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.GoTwin.Slice<Message>(ref ᵂList) = value; }`,
-		`[global::go.GoTwinField(typeof(array<slice<ArrA>>), "arr")] internal global::go.GoArrayCell ᵂarr = global::go.GoTwin.ArrayCell<slice<ArrA>>(new(2));`,
+		`[global::go.golib.GoTwinField(typeof(slice<Message>), "List")] internal global::go.golib.GoSliceCell ᵂList;`,
+		`public slice<Message> List { readonly get => global::go.golib.GoTwin.Slice<Message>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.golib.GoTwin.Slice<Message>(ref ᵂList) = value; }`,
+		`[global::go.golib.GoTwinField(typeof(array<slice<ArrA>>), "arr")] internal global::go.golib.GoArrayCell ᵂarr = global::go.golib.GoTwin.ArrayCell<slice<ArrA>>(new(2));`,
 		`internal array<slice<ArrA>> arr { readonly get =>`,
 		`public slice<Direct> Kids;`,
 	} {
