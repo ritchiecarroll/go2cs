@@ -1017,7 +1017,15 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 
 				isInterface, isEmpty := v.isInterface(ident)
 				lhsTypeIsInterface[i] = isInterface && !isEmpty
-			} else if starExpr, ok := lhs.(*ast.StarExpr); ok && lhsLen > 1 {
+			} else if starExpr, ok := lhs.(*ast.StarExpr); ok {
+				// Interface-ness first, for EVERY lhsLen: the deref writes the POINTED-TO storage, so it comes from
+				// the deref'd expression's own type, as the ident arm below reads it (dwarf zeroArray's `*t = &tt`).
+				// A single-element deref whose operand has no plain ident (`*((*I)(p)) = C{}`, `*(p) = C{}`) reached
+				// no arm before this one, so the RHS skipped the interface conversion and its implement record was
+				// never minted: json-iterator's extension_tests `*((*MyInterface)(ptr)) = MyString(…)`, CS0029.
+				lhsIsIface, isEmpty := isInterface(v.getType(lhs, false))
+				lhsTypeIsInterface[i] = lhsIsIface && !isEmpty
+
 				// A STAR-DEREF LHS whose OPERAND has no plain-ident root — the deref of a CALL
 				// result (`*l.Ptr(i)`), of a paren, etc. — is a write to EXISTING storage, exactly
 				// like the plain-base `*v` form counted in the ident != nil arm below. getIdentifier
@@ -1040,11 +1048,10 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// holds this change's emission footprint to the ONE site in the Go tree that is
 				// genuinely a parallel deref assignment. (Measured: the single-element form emits
 				// identically on either path, so the scoping buys footprint, not correctness.)
-				ident = getIdentifier(starExpr.X)
-				reassignedCount++
-
-				isInterface, isEmpty := v.isInterface(ident)
-				lhsTypeIsInterface[i] = isInterface && !isEmpty
+				if lhsLen > 1 {
+					ident = getIdentifier(starExpr.X)
+					reassignedCount++
+				}
 			}
 		} else {
 			// A STAR-DEREF LHS (`*v = …`) writes through EXISTING storage — never a
