@@ -65,7 +65,7 @@ partial struct foreign {
 }
 
 partial struct pforeign {
-    /*embed*/ public ж<go.dteflib_package.Swapped> Swapped;
+    /*embed*/ public ж<global::go.go.dteflib_package.Swapped> Swapped;
 }
 
 internal static void main() {
