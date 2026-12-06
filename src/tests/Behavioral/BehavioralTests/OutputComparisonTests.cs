@@ -2585,6 +2585,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
+    public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
+
+    [TestMethod]
     public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
 
     [TestMethod]

@@ -205,3 +205,209 @@ func main() {
 		}
 	}
 }
+
+// convertPublicizeFixture converts a one-file main package and returns its main.cs and package_info.cs.
+func convertPublicizeFixture(t *testing.T, module string, source string) (string, string) {
+	t.Helper()
+	isolateConverterPathGlobals(t)
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/"+module+"\n\ngo 1.24\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), source)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	dir := filepath.Join(options.go2csPath, "src", "example.com", module)
+
+	return readGenerated(t, filepath.Join(dir, "main.cs")), readGenerated(t, filepath.Join(dir, "package_info.cs"))
+}
+
+// x/net's websocket (the atlas's CS0050 row): exported Conn embeds the unexported interface frameHandler, whose
+// HandleFrame takes and returns the unexported frameReader. go2cs-gen implements an embedded interface on the struct
+// that embeds it and writes each of its members as a PUBLIC method of that struct, so Conn.HandleFrame was public
+// over an internal frameReader: CS0050 on the result, CS0051 on the parameter. A public struct's embedded interfaces,
+// directly or through its embedded structs at any depth, now carry their members' signature types: every member,
+// since the generated method is public whatever the Go method's case, and of the INSTANTIATED interface, so a generic
+// embed's type arguments are substituted. The cascade fixpoint does the same for a struct another rule publicizes.
+//
+// Controls: an interface embedded only in an unexported struct exposes nothing, and a method promoted from an embedded
+// STRUCT is not written as a public member of the outer struct, so neither publicizes its signature's types.
+func TestAPublicStructsEmbeddedInterfaceCarriesItsMembersSignatureTypes(t *testing.T) {
+	_, info := convertPublicizeFixture(t, "eis", `package main
+
+import "fmt"
+
+type reader interface{ Len() int }
+
+type handler interface {
+	Handle(r reader) (reader, error)
+}
+
+type Conn struct {
+	handler
+}
+
+type cell[T any] struct{ v T }
+
+type getter[T any] interface{ Get() cell[T] }
+
+type Box struct{ getter[int] }
+
+type mark struct{ m int }
+
+type marker interface{ Mark() mark }
+
+type inner struct{ marker }
+
+type Outer struct{ *inner }
+
+type secret struct{ k int }
+
+type sealer interface{ seal() secret }
+
+type Sealed struct{ sealer }
+
+type note struct{ n int }
+
+type notifier interface{ Notify() note }
+
+type holder struct{ notifier }
+
+type Report struct {
+	Body holder
+}
+
+type quietValue struct{ q int }
+
+type quietIface interface{ Quiet() quietValue }
+
+type quiet struct{ quietIface }
+
+type token struct{ s string }
+
+type lexBase struct{}
+
+func (lexBase) Next() token { return token{"next"} }
+
+type Lexer struct{ lexBase }
+
+func main() {
+	var l Lexer
+	fmt.Println(Conn{}, Box{}, Outer{}, Sealed{}, Report{}, quiet{}, l.Next().s)
+}
+`)
+
+	for _, arm := range []struct {
+		name, want string
+	}{
+		{"Conn's embedded handler names reader", "public partial interface reader {}"},
+		{"a generic embed's member result, instantiated", "public partial struct cell<T> {}"},
+		{"through an embedded pointer to a struct that embeds the interface", "public partial struct mark {}"},
+		{"an unexported member is still a public method of the struct", "public partial struct secret {}"},
+		{"the fixpoint: Report's exported field publicizes holder, which embeds notifier", "public partial struct note {}"},
+		{"control: only an unexported struct embeds quietIface", "internal partial struct quietValue {}"},
+		{"control: a method promoted from an embedded struct", "internal partial struct token {}"},
+	} {
+		if !regexp.MustCompile(`(?m)^\s*(\[[^\]]*\] )?` + regexp.QuoteMeta(arm.want)).MatchString(info) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
+		}
+	}
+}
+
+// A public signature names the types inside its generic instantiations and func types too. `func (Clock) Pair()
+// Pair[mile]` is a public method over `Pair<mile>`, so mile must be public (CS0050), and `func (Clock) On(f
+// func(tick))` a public method over `Action<tick>`, so tick must be (CS0051). The signature rule
+// (collectSignatureTypes) recorded a generic's origin but not its type arguments, and stopped at a func type. It now
+// walks both, at any depth, and through another package's generic (iter.Seq[item]).
+//
+// Controls: an unexported method's signature and an exported method of an unexported type nothing publicizes are not
+// public surfaces, so the types only they name stay internal.
+func TestAPublicSignaturesTypeArgumentsAndFuncTypesArePublicized(t *testing.T) {
+	_, info := convertPublicizeFixture(t, "sta", `package main
+
+import (
+	"fmt"
+	"iter"
+)
+
+type Pair[T any] struct{ V T }
+
+type mile struct{ d int }
+
+type tick struct{ n int }
+
+type span struct{ s int }
+
+type deep struct{ x int }
+
+type item struct{ i int }
+
+type quietA struct{ a int }
+
+type quietB struct{ b int }
+
+type Clock struct{}
+
+func (Clock) Pair() Pair[mile] { return Pair[mile]{} }
+
+func (Clock) On(f func(tick)) { f(tick{}) }
+
+func (Clock) Nest() Pair[[]Pair[deep]] { return Pair[[]Pair[deep]]{} }
+
+func (Clock) Items() iter.Seq[item] { return func(func(item) bool) {} }
+
+func Make() func() (span, error) { return func() (span, error) { return span{}, nil } }
+
+func (Clock) hidden(f func(quietA)) { f(quietA{}) }
+
+type quietT struct{}
+
+func (quietT) Show() Pair[quietB] { return Pair[quietB]{} }
+
+func main() {
+	var c Clock
+	c.hidden(func(quietA) {})
+	fmt.Println(c.Pair(), c.Nest(), quietT{}.Show())
+}
+`)
+
+	for _, arm := range []struct {
+		name, want string
+	}{
+		{"a generic result's type argument", "public partial struct mile {}"},
+		{"a func parameter's parameter", "public partial struct tick {}"},
+		{"a func result's result", "public partial struct span {}"},
+		{"a type argument nested in a slice in a type argument", "public partial struct deep {}"},
+		{"another package's generic", "public partial struct item {}"},
+		{"control: an unexported method's func parameter", "internal partial struct quietA {}"},
+		{"control: an exported method of an unpublicized unexported type", "internal partial struct quietB {}"},
+	} {
+		if !regexp.MustCompile(`(?m)^\s*(\[[^\]]*\] )?` + regexp.QuoteMeta(arm.want)).MatchString(info) {
+			t.Errorf("%s: missing %s", arm.name, arm.want)
+		}
+	}
+}
