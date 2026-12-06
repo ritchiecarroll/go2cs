@@ -3265,6 +3265,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckTraceUserAnnotations() => CheckTarget("TraceUserAnnotations");
 
     [TestMethod]
+    public void CheckTransitiveAliasCapture() => CheckTarget("TransitiveAliasCapture");
+
+    [TestMethod]
     public void CheckTransitiveAliasPreload() => CheckTarget("TransitiveAliasPreload");
 
     [TestMethod]
