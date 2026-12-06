@@ -2535,11 +2535,20 @@ public class ImplementGenerator : ISourceGenerator
 
     // The class of each method the embed's type declares in a method holder, by the method's name. A type declares
     // a method once, so its holders (two where a test file adds methods) share no name.
+    //
+    // And of each method it promotes from ANOTHER package: those forwarders are in its cross-package class,
+    // `{pkg}ᴛ{Struct}ᴛxpkg` beside its package class, which carries no host attribute ([GoPromotedHost] marks only the
+    // same-package promotions), so it is found by the name StructTypeTemplate mints, as that template finds an
+    // embed's own. os/exec's ExitError promotes ExitCode and String from os.ProcessState: without this the call named
+    // exec_package, which holds neither (CS1501, `struct{ exec.ExitError }` satisfying an interface). A Go type does
+    // not declare a method it promotes, so the class shares no name with the holders. Only a VALUE receiver is
+    // taken: the static call passes the embed's value.
     private static Dictionary<string, string>? ValueEmbedHolderClasses(INamedTypeSymbol embedType)
     {
         IReadOnlyList<INamedTypeSymbol> holders = GoMethodHosts.MethodHolders(embedType);
+        INamedTypeSymbol? forwarders = CrossPackageForwarderClass(embedType);
 
-        if (holders.Count == 0)
+        if (holders.Count == 0 && forwarders is null)
             return null;
 
         Dictionary<string, string> classes = new(StringComparer.Ordinal);
@@ -2555,7 +2564,35 @@ public class ImplementGenerator : ISourceGenerator
             }
         }
 
-        return classes;
+        if (forwarders is not null)
+        {
+            string forwardersName = forwarders.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+
+            foreach (IMethodSymbol method in forwarders.GetMembers().OfType<IMethodSymbol>())
+            {
+                if (method is { IsExtensionMethod: true, Parameters: [{ RefKind: RefKind.None } receiver, ..] } &&
+                    SymbolEqualityComparer.Default.Equals(receiver.Type.OriginalDefinition, embedType.OriginalDefinition) &&
+                    !classes.ContainsKey(method.Name))
+                {
+                    classes[method.Name] = forwardersName;
+                }
+            }
+        }
+
+        return classes.Count == 0 ? null : classes;
+    }
+
+    // The cross-package forwarder class of a struct, beside its package class in the struct's own namespace, or null.
+    private static INamedTypeSymbol? CrossPackageForwarderClass(INamedTypeSymbol structType)
+    {
+        INamedTypeSymbol? packageClass = structType.ContainingType;
+
+        while (packageClass?.ContainingType is not null)
+            packageClass = packageClass.ContainingType;
+
+        return packageClass?.ContainingNamespace?
+            .GetTypeMembers(Templates.StructType.StructTypeTemplate.XpkgClassName(packageClass.Name, structType.Name))
+            .FirstOrDefault();
     }
 
     // Whether code compiled into current can reach an internal member of assembly: its own, or one granting it access.

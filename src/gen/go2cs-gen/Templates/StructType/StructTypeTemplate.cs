@@ -1894,7 +1894,7 @@ internal class StructTypeTemplate : TemplateBase
     // external-test `http_test` differ) and the EMITTED struct name, lifted locals included
     // (`sizeTestsᴛ1`). The struct name may hold `ᴛ`; a package stem never does, so the first `ᴛ`
     // is the stem boundary and two structs cannot share a name.
-    private static string XpkgClassName(string packageClassName, string structName)
+    internal static string XpkgClassName(string packageClassName, string structName)
     {
         string pkg = packageClassName.EndsWith("_package", StringComparison.Ordinal) ? packageClassName[..^"_package".Length] : packageClassName;
         return $"{pkg}{TempVarMarker}{structName.TrimStart('@')}{TempVarMarker}xpkg";

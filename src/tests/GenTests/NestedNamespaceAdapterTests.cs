@@ -78,6 +78,19 @@ public class NestedNamespaceAdapterTests
                 public partial struct Plain { }
 
                 public static long Size(this ж<Plain> Ꮡp) => 0;
+
+                // A root-namespace struct whose Count it PROMOTES from another package's embed, and Kind it declares.
+                public partial struct Inner { }
+
+                public static long Kind(this Inner i) => 0;
+            }
+
+            // Inner's cross-package forwarders: the sibling class StructTypeTemplate mints, with no host attribute.
+            public static class rtᴛInnerᴛxpkg
+            {
+                public static long Count(this rt_package.Inner target) => 0;
+
+                public static long Count(this ж<rt_package.Inner> Ꮡtarget) => 0;
             }
         }
 
@@ -89,6 +102,14 @@ public class NestedNamespaceAdapterTests
                 public partial struct ExitError { public long N; }
 
                 public static string Error(this global::go.ж<ExitError> Ꮡe) => "";
+            }
+
+            // ExitError's methods promoted from os.ProcessState (another package): its cross-package forwarders.
+            public static class execᴛExitErrorᴛxpkg
+            {
+                public static long ExitCode(this exec_package.ExitError target) => 0;
+
+                public static long ExitCode(this global::go.ж<exec_package.ExitError> Ꮡtarget) => 0;
             }
         }
 
@@ -113,6 +134,8 @@ public class NestedNamespaceAdapterTests
         [assembly: GoImplement<global::go.example.lib_package.ExitErrorWrapper, global::go.example.lib_package.Errorer>(Pointer = true)]
         [assembly: GoImplement<global::go.example.lib_package.RequestWrapper, global::go.example.lib_package.Requester>]
         [assembly: GoImplement<global::go.example.lib_package.PlainWrapper, global::go.example.lib_package.Sizer>]
+        [assembly: GoImplement<global::go.example.lib_package.ValueWrapper, global::go.example.lib_package.Coder>]
+        [assembly: GoImplement<global::go.example.lib_package.RootValueWrapper, global::go.example.lib_package.Counter>]
 
         namespace go.example;
 
@@ -123,6 +146,14 @@ public class NestedNamespaceAdapterTests
             public interface Requester { bool ProtoAtLeast(long major, long minor); }
 
             public interface Sizer { long Size(); }
+
+            public interface Coder { long ExitCode(); }
+
+            public interface Counter
+            {
+                long Count();
+                long Kind();
+            }
 
             public partial struct ExitErrorWrapper
             {
@@ -137,6 +168,16 @@ public class NestedNamespaceAdapterTests
             public partial struct PlainWrapper
             {
                 public partial ref ж<global::go.rt_package.Plain> Plain { get; }
+            }
+
+            public partial struct ValueWrapper
+            {
+                public partial ref global::go.os.exec_package.ExitError ExitError { get; }
+            }
+
+            public partial struct RootValueWrapper
+            {
+                public partial ref global::go.rt_package.Inner Inner { get; }
             }
         }
         """;
@@ -266,6 +307,34 @@ public class NestedNamespaceAdapterTests
 
         List<string> failures = BindFailures(updated, hintName);
         Assert.AreEqual(0, failures.Count, $"{string.Join("; ", failures)}\n{adapter}");
+    }
+
+    // A single FOREIGN value embed forwards in STATIC form, naming the class that holds the method. A method the embed's
+    // type promotes from ANOTHER package is held by its cross-package class, `{pkg}ᴛ{Struct}ᴛxpkg`, which carries no
+    // host attribute; the call named the package class, which holds no such method (CS1501 in the behavioral row
+    // NestedNamespaceForwarder, ValueWrapper's ExitCode and String). Not a namespace question: the root-namespace arm
+    // failed alike.
+    [TestMethod]
+    public void AValueEmbedsCrossPackagePromotionIsCalledOnItsForwarderClass()
+    {
+        (Dictionary<string, string> sources, Compilation updated) = RunImplementGenerator(ModuleSource);
+
+        foreach ((string structName, string call) in new[]
+                 {
+                     ("ValueWrapper", "=> global::go.os.execᴛExitErrorᴛxpkg.ExitCode(this.ExitError);"),
+                     ("RootValueWrapper", "=> global::go.rtᴛInnerᴛxpkg.Count(this.Inner);")
+                 })
+        {
+            (string hintName, string implementation) = ValueImplementation(sources, structName);
+
+            StringAssert.Contains(implementation, call, $"{structName}: the promoted method is called on its forwarder class");
+
+            List<string> failures = BindFailures(updated, hintName);
+            Assert.AreEqual(0, failures.Count, $"{structName}: {string.Join("; ", failures)}\n{implementation}");
+        }
+
+        // Control: a method the embed's type DECLARES stays on its package class.
+        StringAssert.Contains(ValueImplementation(sources, "RootValueWrapper").Source, "=> global::go.rt_package.Kind(this.Inner);");
     }
 
     [TestMethod]
