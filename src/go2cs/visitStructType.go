@@ -1257,6 +1257,16 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				continue
 			}
 
+			// The forwarder reaches the interface through the member go2cs-gen declares on THIS struct for the promoted
+			// field, which a C# struct cannot name after itself (CS0542): x/net's ipv4/ipv6 `PacketConn{…; payloadHandler}`
+			// over `payloadHandler{net.PacketConn; …}` has it as `ΔPacketConn`, and `recvᴛ.PacketConn` bound nothing
+			// (CS1929). The depth-1 embed above and the selector paths already take the same rename.
+			deepEmbedName := getCoreSanitizedIdentifier(deep.fieldName)
+
+			if structFieldDeclCollides(deep.fieldName, declaredStructType, structTypeName) {
+				deepEmbedName = typeCollidingFieldName(deepEmbedName)
+			}
+
 			for _, method := range deep.methods {
 				// A forwarder lives in the struct's method holder, whose Go package is the struct's. An unexported
 				// method of ANOTHER package is that package's, so its forwarder names the interface it comes from,
@@ -1271,7 +1281,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 				v.promotedInterfaceForwarders = append(v.promotedInterfaceForwarders, promotedInterfaceForwarder{
 					structName:    structTypeName,
 					structAccess:  structGoAccess(declaredStructType, structTypeName),
-					embedName:     getCoreSanitizedIdentifier(deep.fieldName),
+					embedName:     deepEmbedName,
 					method:        method,
 					valueReceiver: true,
 					promotedFrom:  promotedFrom,
