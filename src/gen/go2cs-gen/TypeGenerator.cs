@@ -357,6 +357,39 @@ public class TypeGenerator : ISourceGenerator
 
                         break;
 
+                    // The MAP twin of the case above: a defined type over another DEFINED map type is a map in
+                    // Go, ranged, indexed, assigned, deleted from and len()'d like its base. The base is most
+                    // often ANOTHER package's named map (`type Headers otherpkg.Header`; testing/fstest's own
+                    // `type shuffledFS MapFS`, net/http's `type headerOnlyResponseWriter Header`), reached as
+                    // metadata, where the plain named-base wrapper declared no map surface for it and each of
+                    // those forms failed to compile. Follow the chain to the `map[K]V` at its bottom.
+                    case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition) &&
+                                                      ResolveMapTypes(context, typeDefinition, []) is ({ } mapKey, { } mapValue):
+                        string mapKeyType = QualifySourceAliasReferences(mapKey, syntaxTree, semanticModel);
+                        string mapValueType = QualifySourceAliasReferences(mapValue, syntaxTree, semanticModel);
+
+                        generatedSource = new InheritedTypeTemplate
+                        {
+                            PackageNamespace = packageNamespace,
+                            EmitGoTypeAttribute = emitGoTypeAttribute,
+                            GoTypeDefinition = typeDefinition,
+                            PackageName = packageName,
+                            Scope = scope,
+                            ObjectName = identifier,
+                            TypeName = $"map<{mapKeyType}, {mapValueType}>",
+                            TargetTypeName = mapKeyType,
+                            TargetValueTypeName = mapValueType,
+                            TypeClass = "Map",
+                            HoldsMapInHolder = MapValueContainsSelf(semanticModel, targetSyntax, mapValueType),
+                            GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            NamedBaseTypeName = typeDefinition,
+                            NamedBaseIsPublic = NamedBaseIsPublic(context, typeDefinition),
+                            UsingStatements = usingStatements
+                        }
+                        .Generate();
+
+                        break;
+
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition):
                         typeName = typeDefinition;
 
@@ -1069,6 +1102,60 @@ public class TypeGenerator : ISourceGenerator
 
         return (mapTypes.Trim(), string.Empty);
     }
+
+    // The MAP twin of ResolveSliceElementType: walks a defined-type-over-defined-type chain to its
+    // `map[K]V` bottom and returns K and V, or null once the chain reaches anything else. A hop's SOURCE is
+    // read only in this compilation: its definition is a bare name relative to its own package. A hop
+    // reached as METADATA, another package's named map, is read from the map surface its own package's
+    // pass declared on it instead (ForeignMapTypes).
+    private static (string keyTypeName, string valueTypeName)? ResolveMapTypes(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
+    {
+        if (!seen.Add(typeName))
+            return null;
+
+        (StructDeclarationSyntax? structDecl, Compilation? structCompilation) = context.GetStructDeclaration(typeName);
+
+        if (structDecl is null)
+            return ForeignMapTypes(context, typeName);
+
+        if (structCompilation != context.Compilation || GetGoTypeDefinition(structDecl) is not { } definition)
+            return null;
+
+        if (definition.StartsWith("map["))
+            return SplitMapTypes(definition);
+
+        // Another named hop (`type A B`, `type B C`, `type C map[K]V`); anything else ends the walk.
+        return definition.StartsWith("[") || definition.StartsWith("chan ") || definition.Contains('(') ?
+            null : ResolveMapTypes(context, definition, seen);
+    }
+
+    // The key and value of another package's named map, reached as compiled METADATA. Its own package's
+    // TypeGenerator pass gave it the map template, the one template that declares IMap<K, V>, so K and V
+    // are read as symbols and written fully qualified: they bind here however the other package spells
+    // them. Null (the plain named-base wrapper, as before) for anything else: a type of this compilation,
+    // a type that is not a named map, or a GENERIC one, whose open definition names K and V in its own
+    // type parameters.
+    private static (string keyTypeName, string valueTypeName)? ForeignMapTypes(GeneratorExecutionContext context, string typeName)
+    {
+        if (context.FindUnderlyingStructSymbol(typeName) is not { IsGenericType: false } symbol ||
+            SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, context.Compilation.Assembly))
+            return null;
+
+        INamedTypeSymbol? map = symbol.Interfaces.FirstOrDefault(face =>
+            face is { Name: "IMap", Arity: 2, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } });
+
+        return map is null ? null :
+            (map.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+             map.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+    }
+
+    // Whether a defined type's named base is public, for the conversions to and from it: the base is this
+    // compilation's source, or another package's metadata (ForeignMapTypes).
+    private static bool NamedBaseIsPublic(GeneratorExecutionContext context, string typeDefinition) =>
+        (context.GetStructDeclaration(typeDefinition) is (StructDeclarationSyntax baseDeclaration, Compilation baseCompilation) ?
+            baseCompilation.GetSemanticModel(baseDeclaration.SyntaxTree).GetDeclaredSymbol(baseDeclaration) as ITypeSymbol :
+            context.FindUnderlyingStructSymbol(typeDefinition)) is { } baseSymbol &&
+        StructDeclarationSyntaxExtensions.IsMemberTypePublic(baseSymbol);
 
     private static string QualifySourceAliasReferences(string typeName, SyntaxTree syntaxTree, SemanticModel semanticModel)
     {

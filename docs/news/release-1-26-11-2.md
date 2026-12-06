@@ -288,6 +288,15 @@
     its own name.
     <!-- 2026-11-23 (P1): train 1, merge c57acd45e0 (claude/p4-alias-keyword c97ceeaf61, 1ac5ba4b23; CS9306; board qq).
          The text: ConversionStrategies-Reference/shadowing.md. -->
+  - A type defined over another package's named map is a map, as in Go: `type headers otherpkg.Header` is
+    ranged, indexed, assigned, deleted from and passed to `len`, with comma-ok reads and `make`. None of those forms
+    compiled.
+    <!-- 2026-12-06 (G): COORD's order after the x/text (c1) seat, its named-map twin. go2cs-gen's TypeGenerator
+         gave a defined type over a named map no map surface; it now follows a chain to its map[K]V in source, and
+         reads K and V from the IMap<K, V> a base reached as metadata had declared by its own pass. A generic foreign
+         base keeps the plain wrapper. In the emitted corpus: testing/fstest's and net/http's own tests (shuffledFS,
+         headerOnlyResponseWriter) and DefinedOverNamedComposite. GenTests ADefinedTypeOverAForeignNamedMapIsAMap
+         (red at the base) and behavioral DefinedOverForeignNamedMap. -->
   - A struct whose unexported methods come from an
     embedded interface asserts to another interface that asks for them, as in Go: `nv{worker}` to `namer{ name() }`,
     to an interface literal, through a type switch, and as `*nv` to either. The assertion read false.
