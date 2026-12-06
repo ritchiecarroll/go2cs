@@ -2614,6 +2614,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
+    public void CheckPromotedPointerEmbedForeignNamespace() => CheckTarget("PromotedPointerEmbedForeignNamespace");
+
+    [TestMethod]
     public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
 
     [TestMethod]
