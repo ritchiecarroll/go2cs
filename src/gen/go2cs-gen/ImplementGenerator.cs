@@ -1481,7 +1481,7 @@ public class ImplementGenerator : ISourceGenerator
                     InterfaceFieldForwards = interfaceFieldForwards,
                     ForwardResultWraps = forwardResultWraps,
                     ImplementsFormattable = implementsFormattable,
-                    UsingStatements = usingStatements
+                    UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
                 };
 
                 string adapterSource = adapterTemplate.Generate();
@@ -1726,7 +1726,7 @@ public class ImplementGenerator : ISourceGenerator
                                              ResolveValueEmbedType(structType, holderHop.Name) is INamedTypeSymbol holderHopType
                     ? ValueEmbedHolderClasses(holderHopType)
                     : null,
-                UsingStatements = usingStatements
+                UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
             }
             .Generate();
 
@@ -2486,6 +2486,42 @@ public class ImplementGenerator : ISourceGenerator
     /// </remarks>
     private static string? SameNameEmbedFieldName(ITypeSymbol structType, ITypeSymbol interfaceType) =>
         structType.Name == interfaceType.Name ? ShadowVarMarker + interfaceType.Name : null;
+
+    // The usings of an implementation or pointer adapter, with the namespace of each embed whose methods it may forward
+    // to. Those forwards are in EXTENSION form (`this.ExitError.Error()`), which binds only where the namespace of the
+    // class declaring the method is in scope: the file's own and enclosing namespaces, and its usings. The usings are
+    // the [GoImplement] record's file's (package_info.cs), which never name a NESTED namespace the package's does not
+    // enclose, so `struct{ *exec.ExitError }` (os/exec's methods are in go.os) satisfying an interface from a module
+    // package or package main was CS1929 on every member (k8s.io/utils exec's ExitErrorWrapper). The constraint proxy
+    // imports its element's namespace for the same reason (EmitConstraintProxy).
+    private static string[] WithEmbedNamespaces(string[] usingStatements, ITypeSymbol structType, string packageNamespace)
+    {
+        if (structType is not INamedTypeSymbol namedStruct)
+            return usingStatements;
+
+        List<string> usings = [.. usingStatements];
+
+        IEnumerable<INamedTypeSymbol> embeds = StructDeclarationSyntaxExtensions.GetPointerEmbeds(namedStruct).Select(embed => embed.Type)
+            .Concat(StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(namedStruct).Select(embed => embed.Type));
+
+        foreach (INamedTypeSymbol embed in embeds)
+        {
+            if (embed.ContainingNamespace is not { IsGlobalNamespace: false } embedNamespace)
+                continue;
+
+            string name = embedNamespace.ToDisplayString();
+
+            if (name == packageNamespace || packageNamespace.StartsWith(name + ".", StringComparison.Ordinal))
+                continue;
+
+            string @using = $"using {embedNamespace.ToDisplayString(s_namespaceUsingFormat)};";
+
+            if (!usings.Contains(@using))
+                usings.Add(@using);
+        }
+
+        return usings.Count == usingStatements.Length ? usingStatements : [.. usings];
+    }
 
     /// <summary>
     /// The fully qualified package class (<c>global::go.….X_package</c>) declaring the type of the
