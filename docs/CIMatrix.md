@@ -446,7 +446,7 @@ disclosure count is half of what makes a row honest.
 |:--|--:|--:|:--|
 | `census` | 150 min | 225 min | The full stdlib solution build `--no-incremental` on the project's slowest anchored machine, plus a **cold** NuGet restore of every project. |
 | `behavioral-smoke` | 90 min | 135 min | Converter `go build` plus a filtered four-phase run whose shared core closure is built from nothing. |
-| `behavioral-full` | 150 min | 225 min | The whole behavioral enumeration in slices, with a purge between. Provisional. |
+| `behavioral-full` | 210 min | 315 min | The whole behavioral enumeration in slices, with a purge between. Measured on windows: slices 1 to 3 took about 2 hours after a minute of setup, and the fourth is estimated at about 45 minutes more, about 170 minutes in all; linux takes about 79 minutes (47591271162). Every windows leg was cancelled at the old 150 with slice 4 unfinished (47570557756, 47581361311, 47591268792).<!-- Raised from 150 min (macOS 225) on 2026-12-05 by COORD's ruling on the i9's report. Slices 1-3 per run: 2,610/2,111/2,405 s (47591268792), 2,691/2,174/2,458 s (47581361311), 2,680/2,166/2,490 s (47570557756). --> |
 | `behavioral-stderr` | 60 min | 90 min | Converter `go build`, a transpile and compile of a handful of named projects, and one direct run of each. Provisional. |
 | `sweep-shard` | 210 min | 315 min | One convert/build/run/compare cycle per matched row; the sweep's own per-package floors are the reason this is the largest. |
 | `golib-tests` | 90 min | 135 min | One Release build of `GolibTests` and its core closure for the GOOS, from cold, then `dotnet test` (the whole suite, or a `--filter`). Provisional. |
