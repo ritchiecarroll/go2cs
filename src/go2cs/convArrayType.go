@@ -43,6 +43,44 @@ func goArrayDims(t types.Type) []int64 {
 	}
 }
 
+// arrayOfDims is the Go array dimensions t denotes as descriptor CARGO, spelled the way the
+// reflection bridge and reflect.ArrayOf spell them: each array's length, outermost first, walking
+// THROUGH any pointer that stands between one array and the next. A pointer has no length of its
+// own and hands its pointee's dims down unshifted, so `[4]*[4]int` is [4, 4], exactly what
+// ArrayOf(4, PointerTo(ArrayOf(4, int))) composes. Every cargo producer (the parameter attribute,
+// the field stamps, the nil-pointer box, the slice and channel element cargo and the array-dims
+// companion) calls this one walk. Stopping at the inner pointer spelled such a type [4] and gave one
+// Go type two descriptors: the inner Len read 0 and identity against ArrayOf failed.
+//
+// resolve is how the caller sees each array level: types.Unalias where a NAMED array must stop the
+// walk (its generated wrapper knows its own length), or underlyingOf where a named array is seen as
+// a literal one (Underlying sees through an alias too). goArrayDims stays the ALLOCATION walk -- nested arrays only -- because a
+// `new(N, () => new(M))` initializer must not build arrays behind a pointer.
+func arrayOfDims(t types.Type, resolve func(types.Type) types.Type) []int64 {
+	var dims []int64
+
+	for {
+		array, ok := resolve(t).(*types.Array)
+
+		if !ok {
+			return dims
+		}
+
+		dims = append(dims, array.Len())
+		t = array.Elem()
+
+		for {
+			pointer, isPointer := types.Unalias(t).(*types.Pointer)
+
+			if !isPointer {
+				break
+			}
+
+			t = pointer.Elem()
+		}
+	}
+}
+
 // emitGoArrayDimsAttribute renders the `[GoArrayDims(...)]` parameter attribute carrying the Go
 // array dimensions t DENOTES -- its own when t is an unnamed array type, its pointee's when t is a
 // pointer to one -- or "" when neither.
@@ -82,11 +120,11 @@ func emitGoArrayDimsAttribute(t types.Type) string {
 // paramArrayDims is the Go array dimensions t DENOTES at a parameter position: its own when t is an
 // unnamed array type, its pointee's when t is a pointer to one, or nil.
 func paramArrayDims(t types.Type) []int64 {
-	dims := goArrayDims(t)
+	dims := arrayOfDims(t, types.Unalias)
 
 	if len(dims) == 0 {
 		if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
-			dims = goArrayDims(pointer.Elem())
+			dims = arrayOfDims(pointer.Elem(), types.Unalias)
 		}
 	}
 

@@ -418,20 +418,7 @@ func sliceElemArrayDims(t types.Type) []int64 {
 		return nil
 	}
 
-	var dims []int64
-
-	for elem := slice.Elem(); ; {
-		array, ok := elem.Underlying().(*types.Array)
-
-		if !ok {
-			break
-		}
-
-		dims = append(dims, array.Len())
-		elem = array.Elem()
-	}
-
-	return dims
+	return arrayOfDims(slice.Elem(), underlyingOf)
 }
 
 // withSliceElemDims wraps a slice CREATION expression so its element array dimensions are recorded

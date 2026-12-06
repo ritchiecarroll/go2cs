@@ -90,13 +90,16 @@ func fieldCargoDims(t types.Type) (elemDims []int64, keyDims []int64) {
 		// length sits above an inner array. `new(0, () => new(1042))` builds no element, so the zero
 		// instance measures [0] and every length below it is lost (modernc libc's TBF_ctx.FPS,
 		// `[0][1042]TBF_word`, which left the struct's Go layout unproven). That field carries its
-		// own dims, and GoReflect.FieldArrayDims reads a stamp before it measures.
-		if dims := goArrayDims(core); behindPointer || zeroLengthAboveAnArray(dims) {
+		// own dims, and GoReflect.FieldArrayDims reads a stamp before it measures. A POINTER inside
+		// the chain is the same case one level over: `[4]*[4]int` builds four nil pointers, so the
+		// zero instance measures [4] and the length behind the pointer is lost. The initializer
+		// builds exactly goArrayDims's nested arrays, so a chain longer than that is stamped.
+		if dims := arrayOfDims(core, types.Unalias); behindPointer || zeroLengthAboveAnArray(dims) || len(dims) > len(goArrayDims(core)) {
 			elemDims = dims
 		}
 	case *types.Map:
-		elemDims = goArrayDims(core.Elem())
-		keyDims = goArrayDims(core.Key())
+		elemDims = arrayOfDims(core.Elem(), types.Unalias)
+		keyDims = arrayOfDims(core.Key(), types.Unalias)
 	case *types.Slice:
 		// The map ELEMENT's case again, for the same reason and with the same remedy: a slice's
 		// element is a TYPE-only position. An empty or nil `[][6]uint8` has no element to measure,
@@ -152,7 +155,7 @@ func elementArrayDims(elem types.Type) []int64 {
 	}
 
 	if array, isArray := resolved.(*types.Array); isArray {
-		return goArrayDims(array)
+		return arrayOfDims(array, types.Unalias)
 	}
 
 	return nil

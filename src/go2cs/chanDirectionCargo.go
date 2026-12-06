@@ -150,20 +150,7 @@ func chanElemArrayDims(t types.Type) []int64 {
 		return nil
 	}
 
-	var dims []int64
-
-	for elem := chanType.Elem(); ; {
-		array, ok := elem.Underlying().(*types.Array)
-
-		if !ok {
-			break
-		}
-
-		dims = append(dims, array.Len())
-		elem = array.Elem()
-	}
-
-	return dims
+	return arrayOfDims(chanType.Elem(), underlyingOf)
 }
 
 func goChanDirMember(dir types.ChanDir) string {
