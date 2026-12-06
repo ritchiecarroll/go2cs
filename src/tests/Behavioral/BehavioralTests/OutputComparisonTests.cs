@@ -902,6 +902,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckForeignPtrEmbedIfaceUser() => CheckTarget("ForeignPtrEmbedIfaceUser");
 
     [TestMethod]
+    public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
+
+    [TestMethod]
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
 
     [TestMethod]

@@ -1594,10 +1594,29 @@ public class ImplementGenerator : ISourceGenerator
                         valueMethodClasses[valueSimpleName] = valueMethodHost.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
                 }
 
+                // A method whose static form takes the struct BY REF: a promoted method reached through a POINTER embed
+                // is a VALUE-set method with a `[GoCopyBound] this ref T` forwarder (lib's `Outer{*obj}` promoting
+                // `(*obj).IncO`). The wrapped copy is a readonly field, which cannot pass as `ref` (CS1620).
+                HashSet<string> valueByRefReceivers = new(StringComparer.Ordinal);
+
+                if (structType is INamedTypeSymbol { TypeKind: TypeKind.Struct } byRefStructType)
+                {
+                    Dictionary<string, RefKind> receiverKinds = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(byRefStructType);
+
+                    foreach (MethodInfo valueMethod in methods)
+                    {
+                        string valueSimpleName = GetSimpleName(valueMethod.Name);
+
+                        if (receiverKinds.TryGetValue(valueMethod.ForwardMemberName(valueSimpleName).TrimStart('@'), out RefKind receiverKind) && receiverKind == RefKind.Ref)
+                            valueByRefReceivers.Add(valueSimpleName);
+                    }
+                }
+
                 string valueAdapterSource = new ValueAdapterImplTemplate
                 {
                     PromotedFieldForwards = valuePromotedFieldForwards,
                     MethodClasses = valueMethodClasses,
+                    ByRefReceivers = valueByRefReceivers,
                     PackageNamespace = packageNamespace,
                     PackageName = packageName,
                     // FULLY-qualified: the bare name resolves to the LOCAL same-named type

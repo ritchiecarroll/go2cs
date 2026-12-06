@@ -358,6 +358,7 @@
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignUnexportedPtrEmbed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignWrittenRHS_test.go" />
     <None Include="$(MSBuildThisFileDirectory)forwardAliasChainTestRecord_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcLitCollection_test.go" />

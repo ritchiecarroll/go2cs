@@ -2757,6 +2757,21 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 						// `[GoRecv] ref` extension binds addressably. A same-package pointer embed
 						// keeps its generated forwarder (no churn).
 						if named, ok := ptr.Elem().(*types.Named); ok {
+							// An UNEXPORTED pointer embed of a FOREIGN package whose embedded type is declared
+							// beside the outer struct: the hop below would name the field, which is `internal` to
+							// that package's assembly (CS0122: `o.obj.Value.IncO()` on lib's `Outer{base; *obj}`
+							// from main). The hop's premise, "no generated forwarder", is a property of the OUTER
+							// struct's package, not the caller's: the outer type's own generator saw the embedded
+							// type and emitted the public promoted forwarders (`IncO(this ref Outer)`,
+							// `IncO(this ж<Outer>)`), so the call goes to the outer value or box, as the
+							// value-embed foreignUnexportedHop arm below does.
+							if len(sel.Index()) == 2 && !embedField.Exported() && embedField.Pkg() != nil && embedField.Pkg() != v.pkg {
+								if outer, isNamed := types.Unalias(recvType).(*types.Named); isNamed && outer.Obj().Pkg() == named.Obj().Pkg() {
+									return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s", v.convExpr(selectorExpr.X, nil),
+										v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+								}
+							}
+
 							// The pointer-embed hop stays single-level (Index == [embed, method]);
 							// a deeper chain THROUGH a pointer embed falls through unchanged.
 							if len(sel.Index()) == 2 && named.Obj().Pkg() != nil && named.Obj().Pkg() != v.pkg {
