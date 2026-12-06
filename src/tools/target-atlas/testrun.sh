@@ -4,7 +4,7 @@
 # When Go's own test binary does not build, the run is repeated once with -test-oracle-vet-off: go test's vet is not
 # test behaviour (pkg/errors' test binary fails Go 1.26's printf check), go2cs records what vet said on the comparison
 # record, and go2cs itself refuses the option for a package whose vet passes -- so a non-vet build failure stays one.
-# The run drops CAP_DAC_OVERRIDE when capsh exists, so a root container cannot write a 0400 file that Go's own
+# Run as root, it drops CAP_DAC_OVERRIDE (via capsh), so a root container cannot write a 0400 file that Go's own
 # tests expect to be refused (cobra's TestFailGenFishCompletionFile panicked the oracle otherwise).
 # usage: testrun.sh <module@version> <go2cs> <go2cs-src-root> <out-root> [cap-seconds]
 # writes <out-root>.log; prints the classify row (testclass.py) when the run ends.
@@ -16,7 +16,7 @@ rm -rf "${out:?}"; log=$out.log
 run() {  # run <log> [extra converter flags...]
   local l=$1; shift
   local cmd=("$conv" -recurse -tests -test-action all "$@" -platforms linux/amd64 -go2cspath "$root" "$dir" "$out")
-  if command -v capsh >/dev/null; then
+  if [ "$(id -u)" = 0 ] && command -v capsh >/dev/null; then  # only root holds the capability to drop
     timeout --kill-after=60 "$cap" capsh --drop=cap_dac_override -- -c "$(printf '%q ' "${cmd[@]}")" > "$l" 2>&1
   else
     timeout --kill-after=60 "$cap" "${cmd[@]}" > "$l" 2>&1
