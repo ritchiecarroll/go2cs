@@ -169,6 +169,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [A NAMED array compared with the unnamed array it is written over casts the unnamed side](slices-and-arrays.md#a-named-array-compared-with-the-unnamed-array-it-is-written-over-casts-the-unnamed-side)
   - [A defined type over another DEFINED slice type is a slice wrapper too](slices-and-arrays.md#a-defined-type-over-another-defined-slice-type-is-a-slice-wrapper-too)
   - [`make([]E, n)` constructs its ELEMENTS by the same rule](slices-and-arrays.md#makee-n-constructs-its-elements-by-the-same-rule)
+  - [`reflect.MakeSlice` and a sized array under `reflect.New` construct their ELEMENTS by the same rule](slices-and-arrays.md#reflectmakeslice-and-a-sized-array-under-reflectnew-construct-their-elements-by-the-same-rule)
   - [`clear` rebuilds each element through golib's `GoZero` — the RUN-TIME half of zero-value construction](slices-and-arrays.md#clear-rebuilds-each-element-through-golibs-gozero--the-run-time-half-of-zero-value-construction)
   - [A map READ of a shape-carrying element supplies the zero from the CALL SITE](slices-and-arrays.md#a-map-read-of-a-shape-carrying-element-supplies-the-zero-from-the-call-site)
   - [A named slice wrapper's non-generic `ISlice.Append` is an EXPLICIT implementation](slices-and-arrays.md#a-named-slice-wrappers-non-generic-isliceappend-is-an-explicit-implementation)

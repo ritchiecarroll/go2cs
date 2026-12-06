@@ -805,8 +805,63 @@ public static partial class GoReflect
         // factory constructor the converter emits does, with the same one backing allocation.
         if (level < dims.Length - 1 && KindOf(elem) == Array)
             ((IGoReflectSequence)array).ReflectFill(() => MakeSizedArray(elem, dims, level + 1));
+        // The innermost level of a struct element whose zero must be built (`[2]S` with S holding a `[4]bool` field):
+        // each element is that struct's Go zero, as the converter's `new(2, () => new())` builds it. default(S) would
+        // leave the field a length-0 array with no storage, which reads Len 0 and cannot be pinned.
+        else if (ElementZeroFactory(elem, null) is { } zero)
+            ((IGoReflectSequence)array).ReflectFill(zero);
 
         return array;
+    }
+
+    /// <summary>
+    /// The Go zero of ONE ELEMENT of a sequence reflect builds, when <c>default</c> is not that zero; null when it is.
+    /// </summary>
+    /// <remarks>
+    /// The run-time form of the converter's element factory (visitArrayType.go's arrayElemFactory, the
+    /// <c>() =&gt; new(...)</c> of an array or a <c>make</c>): an unnamed fixed-size array element is built at its dims, and a
+    /// converted struct carrying go2cs-gen's construction hook (<see cref="IGoZeroConstructed"/>) through that hook. A
+    /// named array keeps its own lazy backing and an inline array its inline storage, so both stay default, as they do in
+    /// <see cref="ZeroValueOf"/>.
+    /// </remarks>
+    /// <param name="elem">The element's managed type.</param>
+    /// <param name="elemDims">The element's array dims when it is an array, from the descriptor; null otherwise.</param>
+    /// <returns>A factory building one element's Go zero, or null when <c>default</c> already is it.</returns>
+    internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
+    {
+        if (KindOf(elem) == Array)
+        {
+            return elemDims is { Length: > 0 } && elem.IsGenericType && InlineArrayLength(elem) <= 0
+                ? () => MakeSizedArray(elem, elemDims, 0)
+                : null;
+        }
+
+        if (elem.IsValueType && typeof(IGoZeroConstructed).IsAssignableFrom(elem))
+        {
+            IGoZeroConstructed template = (IGoZeroConstructed)DefaultValueOf(elem)!;
+            return template.GoZeroNew;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Fills a freshly made slice's WHOLE backing, its length and its spare capacity, with its element's Go zero when
+    /// <c>default</c> is not that zero: <c>reflect.MakeSlice</c>'s half of the element factory the converter hands
+    /// <c>make([]T, len, cap)</c>. Go zeroes the whole allocation, so the capacity a later re-slice exposes is valid
+    /// storage too. A slice whose element zero is <c>default</c> is left as made.
+    /// </summary>
+    /// <param name="slice">The slice <see cref="MakeContainer"/> just made (a named slice wrapper included).</param>
+    /// <param name="elemDims">The element's array dims when it is an array, from the descriptor; null otherwise.</param>
+    public static void FillElementZeros(object slice, nint[]? elemDims)
+    {
+        if (slice is not ISlice { Capacity: > 0 } made || slice is not IGoReflectSequence sequence)
+            return;
+
+        if (ElementZeroFactory(sequence.ReflectElementType, elemDims) is not { } zero)
+            return;
+
+        ((IGoReflectSequence)sequence.ReflectWindow(0, made.Capacity)).ReflectFill(zero);
     }
 
     // -------- container construction (reflect.MakeSlice / MakeMap; named wrappers included) --------

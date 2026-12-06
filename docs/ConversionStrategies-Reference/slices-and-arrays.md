@@ -1980,6 +1980,66 @@ var sorted = new SortedMap(new slice<KeyValue>(0, () => new(), n));
 by one package's run broke every later package downstream of fmt (the sweep read 41 pass / 20 fail at the
 time). It was the fourth zero-value-construction instance in a fourth emission path. -->
 
+## `reflect.MakeSlice` and a sized array under `reflect.New` construct their ELEMENTS by the same rule
+
+`make` gets its element factory from the converter, which knows the Go type at the call site. reflect builds the
+same containers at run time with no call site to emit a factory: `reflect.MakeSlice` goes through `ISupportMake`'s
+length constructor, which fills `default(T)`, and a sized array under `reflect.New` or `reflect.Zero` is built level
+by level with its innermost elements left at `default(T)`. So `reflect.MakeSlice(TypeOf([][4]bool{}), 2, 2)` held
+two **zero-length** arrays with no backing. `Index` then panicked "reflect: array index out of range", and taking an
+element's address (`Addr().UnsafePointer()`) failed with an uncatchable CLR `InvalidOperationException` ("Handle is
+not initialized"), because there was no array storage to pin. A struct element holding an array field
+(`[]struct{ A [4]bool }`) had the same gap one level in. json-iterator's `Test_symmetric` reaches it through
+gofuzz's `MakeSlice` and reflect2's `UnsafeGetIndex`.
+
+golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFactory`:
+
+- an unnamed, generic, non-inline array element whose dims the descriptor carries is built at those dims;
+- a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
+- every other element returns null, so `default(T)` stands.
+
+```csharp
+internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
+{
+    if (KindOf(elem) == Array)
+    {
+        return elemDims is { Length: > 0 } && elem.IsGenericType && InlineArrayLength(elem) <= 0
+            ? () => MakeSizedArray(elem, elemDims, 0)
+            : null;
+    }
+
+    if (elem.IsValueType && typeof(IGoZeroConstructed).IsAssignableFrom(elem))
+    {
+        IGoZeroConstructed template = (IGoZeroConstructed)DefaultValueOf(elem)!;
+        return template.GoZeroNew;
+    }
+
+    return null;
+}
+```
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:830-846 -->
+
+`MakeSlice` fills the **whole capacity** through `GoReflect.FillElementZeros`, as the `make` factory does, using the
+element dims from the slice descriptor. `MakeSizedArray` applies the same factory at its innermost level:
+
+```csharp
+object made = GoReflect.MakeContainer(st, len, cap);
+GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
+return makeTypedValue(made, st, arrayDimsOfReflectType(typ), default);
+```
+<!-- source: src/core/reflect/value_impl.cs:1955-1957 -->
+
+The same fix carries the dims through reflect's slice accessors, which used to drop them. The result of
+`MakeSlice`, an element from `Index` on a slice, and a window from `Slice` or `Slice3` now carry their element's
+dims as `Elem()` does: a slice hands its dims down **unshifted**, because a slice has no length of its own, and an
+array hands down its tail. Without this, those elements printed as the erased `[]bool` where Go prints `[4]bool`.
+
+A named array element (`type B4 [4]bool`) keeps its lazy backing and an inline array keeps its inline storage, the
+same exclusions as `ZeroValueOf`. (Guarded by `ReflectMakeSliceElementZero`, which covers `[][4]bool`, a struct
+element with an array field, a nested `[2][3]int8` field, spare capacity past the length, a named-array control,
+`reflect.New([2]S)`, distinct element addresses, and the converted `make` control. It is output-compared against
+`go run`.)
+
 ## `clear` rebuilds each element through golib's `GoZero` — the RUN-TIME half of zero-value construction
 
 `clear` is the run-time half of the same rule. Assigning `default` to every element would replace each
