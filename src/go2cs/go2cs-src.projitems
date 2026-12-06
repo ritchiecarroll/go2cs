@@ -737,6 +737,7 @@
     <None Include="$(MSBuildThisFileDirectory)packageInputDigest_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageInitTestHook_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageStateOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)packageVarFuncSlot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenFuncLitGoDeferCallee_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission_test.go" />
