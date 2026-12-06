@@ -1260,6 +1260,8 @@ rather than answer 0. These types carry no length:
 - `reflect.TypeFor[[4]int]()`, and any other array type named only as a type argument;
 - the element of an empty map literal of arrays, `reflect.TypeOf(map[string][4]int{}).Elem()`;
 - the pointee of a nil pointer declared with its zero value (`var p *[4]int`, `var p *[4]int = nil`);
+- the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number,
+  `(*[4]byte)(unsafe.Pointer(nil))` or `(*[4]byte)(unsafe.Pointer(u))` with `u` zero;
 - the element of a slice of arrays reached through a pointer to a variable, `reflect.TypeOf(&s).Elem().Elem()`
   for `s` of type `[][4]int32`, however `s` was declared.
 
@@ -1294,7 +1296,12 @@ of arrays.
      String() spelling ("[]int" for a dims-less array) fold into queued item C (finding 4). New and Zero answering
      Len 0 was finding 5, folded into G5 by COORD ruling the same day ("reflect.New and reflect.Zero of a dims-less
      array type refuse by name, exactly as Len now does ... KnownIssues then names no silent case in this family"):
-     they now refuse, so the entry names no silent case. Guards: GolibTests.ReflectArrayLenRefusalTests,
+     they now refuse, so the entry names no silent case. The unsafe.Pointer bullet is P5's BOARD row of 2026-11-14
+     ("a nil array pointer made from a number carries no length", OPEN, cure in door A), confirmed at the Go level by a
+     converted probe (g5nilnumprobe): unsafe.Pointer(nil), a nil unsafe.Pointer variable and a zero uintptr each read
+     Len 4 under go run and refuse by name converted, while a pointer to a live array and the language's nil answer 4;
+     its GolibTests pin (NativeArrayViewFloorTests) was re-pinned from 0 to the refusal by COORD ruling the same
+     day. Guards: GolibTests.ReflectArrayLenRefusalTests,
      GolibTests.AbiUnknownArrayLengthTests, and the New and Zero section of ReflectNilArrayDimsThroughContainers. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
