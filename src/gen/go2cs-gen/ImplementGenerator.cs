@@ -938,6 +938,11 @@ public class ImplementGenerator : ISourceGenerator
                 // hop, mirroring the value-form template (Go method promotion through `*abi.Type`).
                 if (embedHops.Count == 1)
                 {
+                    // The hop element's SYMBOL, so a member whose package class sits in a namespace this
+                    // adapter cannot see forwards through that class's STATIC (see RouteHiddenEmbedHost).
+                    INamedTypeSymbol? singleHopElement = StructDeclarationSyntaxExtensions.GetPointerEmbeds(structType)
+                        .FirstOrDefault(embed => embed.Name == embedHops[0].Name).Type;
+
                     foreach (MethodInfo method in methods)
                     {
                         string simpleName = GetSimpleName(method.Name);
@@ -950,9 +955,17 @@ public class ImplementGenerator : ISourceGenerator
                         if (!forwardReceivers.ContainsKey(simpleName))
                         {
                             if (embedHopDeepPaths.TryGetValue(simpleName, out string? deepPath))
+                            {
                                 forwardReceivers[simpleName] = $"m_box.Value.{embedHop}{deepPath}";
+                            }
                             else
-                                forwardReceivers[simpleName] = embedHopBoxMethods.Contains(simpleName) ? $"m_box.Value.{embedHop}" : $"m_box.Value.{embedHop}.Value";
+                            {
+                                bool boxMember = embedHopBoxMethods.Contains(simpleName);
+                                forwardReceivers[simpleName] = boxMember ? $"m_box.Value.{embedHop}" : $"m_box.Value.{embedHop}.Value";
+
+                                if (boxMember)
+                                    RouteHiddenEmbedHost(singleHopElement, simpleName, packageNamespace, forwardStaticCalls);
+                            }
                         }
                     }
                 }
@@ -962,12 +975,20 @@ public class ImplementGenerator : ISourceGenerator
                     // (see GetMultiEmbedHopPaths). One it cannot place stays unbound and falls to the
                     // template's `m_box` default exactly as before — a loud CS1929 naming the member,
                     // never a silent wrong receiver.
+                    List<(string Name, INamedTypeSymbol Type)> multiHopElements = StructDeclarationSyntaxExtensions.GetPointerEmbeds(structType);
+
                     foreach (MethodInfo method in methods)
                     {
                         string simpleName = GetSimpleName(method.Name);
 
                         if (!forwardReceivers.ContainsKey(simpleName) && multiEmbedHopPaths.TryGetValue(simpleName, out string? hopPath))
+                        {
                             forwardReceivers[simpleName] = $"m_box.Value.{hopPath}";
+
+                            // A box member's path is the embed name itself; a `<embed>.Value` path is a value member.
+                            if (!hopPath.EndsWith(".Value", StringComparison.Ordinal))
+                                RouteHiddenEmbedHost(multiHopElements.FirstOrDefault(embed => embed.Name == hopPath).Type, simpleName, packageNamespace, forwardStaticCalls);
+                        }
                     }
                 }
 
@@ -1747,6 +1768,39 @@ public class ImplementGenerator : ISourceGenerator
     /// in <paramref name="hostNamespace"/> without a using: the same namespace, the root <c>go</c> namespace, or
     /// an ancestor of the emitting one. A forwarder to a host it cannot see takes the host's static call instead.
     /// </summary>
+    /// <summary>
+    /// Routes a BOX member promoted through an embedded POINTER hop to the hop type's package-class STATIC when
+    /// that class's namespace is outside this adapter's extension-lookup reach.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// An adapter file carries only <c>using go;</c>, so the extension form
+    /// <c>m_box.Value.SHAKE.Reset()</c> binds only where the hop type's package class sits in the emitting
+    /// namespace, the shared root, or an enclosing segment (<see cref="HostNamespaceVisible"/>). x/crypto's
+    /// <c>shakeWrapper</c> embeds <c>*sha3.SHAKE</c> (namespace <c>go.crypto</c>) and its <c>hash.Hash</c>
+    /// adapter in <c>go.golang.org.x.crypto</c> failed CS1929 on Reset, BlockSize and Write. The static form
+    /// names the class and passes the embedded box as the receiver, as the FOREIGN-struct arm already does.
+    /// </para>
+    /// <para>
+    /// Callers route only box members. A value method of a converted type also has a public <c>ж&lt;T&gt;</c>
+    /// twin (RecvGenerator), so it is a box member here and the twin writes through the embedded value.
+    /// Only a hand-owned package's value method has no twin, and both hand-owned packages (<c>unsafe</c>,
+    /// <c>testing</c>) live in the root namespace, which is always visible. A value-path member reaching this
+    /// point therefore keeps the extension form and its loud CS1929, rather than a static call whose
+    /// receiver spelling nothing exercises.
+    /// </para>
+    /// </remarks>
+    private static void RouteHiddenEmbedHost(INamedTypeSymbol? hopElement, string simpleName, string packageNamespace, Dictionary<string, string> forwardStaticCalls)
+    {
+        if (hopElement is null)
+            return;
+
+        string hostNamespace = hopElement.ContainingType?.ContainingNamespace?.ToDisplayString() ?? "";
+
+        if (!HostNamespaceVisible(hostNamespace, packageNamespace))
+            forwardStaticCalls[simpleName] = $"{GoMethodHosts.StaticClass(hopElement, simpleName)}.{simpleName}";
+    }
+
     private static bool HostNamespaceVisible(string hostNamespace, string emittingNamespace) =>
         hostNamespace == emittingNamespace || hostNamespace == Namespace ||
         emittingNamespace.StartsWith($"{hostNamespace}.", StringComparison.Ordinal);
