@@ -59,13 +59,15 @@ public static partial class GoReflect
         if (number == 0)
             return null;
 
-        if (ManagedPointerTokens.Resolve(number) is { } box)
-            return ResolveInteriorAlias(box, 0, target, out _);
+        // Every live registrant of the number is asked, not only the latest (G2): a container and its first element
+        // or field share the number, and the one registered last need not be the one this NewAt names.
+        if (ManagedPointerTokens.Resolve(number) is not null)
+            return ManagedPointerTokens.ResolveWhere(number, box => ResolveInteriorAlias(box, 0, target, out _));
 
         if (ManagedPointerTokens.IsTokenArithmetic(number) &&
-            ManagedPointerTokens.ResolveArithmeticBase(number, out nuint offset) is { } baseBox)
+            ManagedPointerTokens.ResolveArithmeticBase(number, out nuint offset) is not null)
         {
-            return ResolveInteriorAlias(baseBox, offset, target, out _);
+            return ManagedPointerTokens.ResolveWhere(number - offset, box => ResolveInteriorAlias(box, offset, target, out _));
         }
 
         return null;

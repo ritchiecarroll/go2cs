@@ -519,10 +519,20 @@ namespace go;
         // allocate a WeakReference and take a bucket lock per iteration to store what is already
         // there.
         if (s_table.TryGetValue(token, out WeakReference<object>? existing) &&
-            existing.TryGetTarget(out object? remembered) &&
-            ReferenceEquals(remembered, box))
+            existing.TryGetTarget(out object? remembered))
         {
-            return;
+            if (ReferenceEquals(remembered, box))
+                return;
+
+            // ONE NUMBER, TWO GO OBJECTS (G2). A container and its first element or field share Go's address, and so
+            // share this number: `p.UnsafePointer()` of a `*[4]bool` and `p.Elem().Index(0).Addr().UnsafePointer()`
+            // are one key. Overwriting left the number naming only the element, so every later `reflect.NewAt` of the
+            // container's type at that number resolved a bool, refused, and answered a fresh ZERO box: elements 1-3
+            // were written into that copy and lost. A registrant of ANOTHER box type that still answers here is kept
+            // beside the latest, as RegisterPinned keeps one (KeepDisplaced), and ResolveWhere asks it. A re-mint of
+            // the same box type (a fresh FieldRefBox per call) still overwrites, which bounds the list by box types.
+            if (remembered.GetType() != box.GetType() && answersFor(remembered, token))
+                KeepDisplaced(token, existing);
         }
 
         // Count BEFORE the key is visible, and uncount an overwrite after: the count never reads below the
@@ -842,8 +852,17 @@ namespace go;
                 list.PrunedAtCollection = collections;
             }
 
-            if (list.Count > 0 && ReferenceEquals(list.Items[list.Count - 1], registrant))
-                return true;
+            // Kept once per BOX, not per weak reference: a number whose latest registrant alternates between a
+            // container and its first element mints a new weak reference to the same live box at each turn, and a
+            // list keyed on the reference would grow by one per turn with nothing for Prune to drop.
+            registrant.TryGetTarget(out object? keeping);
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (ReferenceEquals(list.Items[i], registrant) ||
+                    keeping is not null && list.Items[i].TryGetTarget(out object? kept) && ReferenceEquals(kept, keeping))
+                    return true;
+            }
 
             if (list.Count == list.Items.Length)
                 Array.Resize(ref list.Items, list.Count * 2);
@@ -853,8 +872,58 @@ namespace go;
         }
     }
 
+    // Resolve's validate-on-read for any registrant: the box still answers for `number`, by its ORDER TOKEN (a Register
+    // entry) or by being pinned there (a RegisterPinned entry).
+    private static bool answersFor(object box, nuint number) =>
+        CurrentToken(box) == number || box is INilPointer pinned && pinned.IsPinnedAt(number);
+
+    /// <summary>
+    /// The first answer <paramref name="accept"/> gives for a live registrant of <paramref name="number"/>: the one
+    /// <see cref="Resolve"/> answers first, then each displaced registrant that still answers there, newest first; or
+    /// <c>null</c> when none is taken. A number names a container and its first element or field at once (G2), and
+    /// only the caller knows which Go object it asked for. Adds and promotes nothing.
+    /// </summary>
+    internal static object? ResolveWhere(nuint number, Func<object, object?> accept) =>
+        ResolveWhere(number, Resolve(number), accept);
+
+    /// <summary>
+    /// <see cref="ResolveWhere(nuint, Func{object, object?})"/> for a caller that already holds <see cref="Resolve"/>'s
+    /// answer for <paramref name="number"/> as <paramref name="latest"/>, so the number is not resolved twice (a
+    /// resolve evicts a dead entry, and the number conversion's census counts what one resolve saw).
+    /// </summary>
+    internal static object? ResolveWhere(nuint number, object? latest, Func<object, object?> accept)
+    {
+
+        if (latest is not null && accept(latest) is { } taken)
+            return taken;
+
+        if (Volatile.Read(ref s_displacedCount) == 0 || !s_displaced.TryGetValue(number, out Registrants? list))
+            return null;
+
+        // Read under the list's lock, asked outside it: accept walks reflect's layout, and that may register.
+        System.Collections.Generic.List<object> candidates = [];
+
+        lock (list)
+        {
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                if (list.Items[i].TryGetTarget(out object? box) && !ReferenceEquals(box, latest) && answersFor(box, number))
+                    candidates.Add(box);
+            }
+        }
+
+        foreach (object candidate in candidates)
+        {
+            if (accept(candidate) is { } answer)
+                return answer;
+        }
+
+        return null;
+    }
+
     // The latest registrant of `address` no longer answers for it. Finds a displaced one that is alive and still
-    // pinned there, gives it the table's entry back (by compare against the entry that failed) and answers its box.
+    // answers there (pinned there, or by its order token), gives it the table's entry back (by compare against the
+    // entry that failed) and answers its box.
     private static object? Promote(nuint address, WeakReference<object> failed)
     {
         if (!s_displaced.TryGetValue(address, out Registrants? list))
@@ -866,7 +935,7 @@ namespace go;
             {
                 WeakReference<object> candidate = list.Items[i];
 
-                if (!candidate.TryGetTarget(out object? box) || box is not INilPointer pinned || !pinned.IsPinnedAt(address))
+                if (!candidate.TryGetTarget(out object? box) || !answersFor(box, address))
                     continue;
 
                 // Out of the list and back into the table. A registration that landed meanwhile keeps the entry, and

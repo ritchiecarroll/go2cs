@@ -1192,6 +1192,18 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
             return aliased;
         }
 
+        // ONE NUMBER, TWO GO OBJECTS (G2). A container and its field 0 or element 0 share the number, and the box
+        // registered there last may be the inner value's: `(*S)(p)` after a reflect-minted `&s.A` resolves the field
+        // box. A live registrant that the number still names and whose pointee type IS T is the alias, as above.
+        if (resolved is not null &&
+            ManagedPointerTokens.ResolveWhere((nuint)value.Value, resolved, static box => box as ж<T>) is ж<T> shared)
+        {
+            if (Q44RegistryCensus.Enabled)
+                Q44RegistryCensus.Arm1();
+
+            return shared;
+        }
+
         // The zerobase's address, read back as a pointer to a zero-size type: a zerobase pointer of
         // that type, exactly what converting one to a number and back is in Go. The box answers the
         // zerobase's identity (GoZeroBase), and a zero-size value has nothing to read or write.
@@ -1290,8 +1302,10 @@ public abstract partial class ж<T> : IPointer<T>, IEquatable<ж<T>>, INilPointe
             // The same interior-alias step, at the offset the arithmetic added. Before it this line
             // refused unconditionally; it still refuses, by the same name, for every offset that does
             // not land exactly on a T-typed node of the base's Go layout.
+            // The walk starts at every live Go object the base number names: the one registered there last may be
+            // the container's field 0 or element 0, from which no walk reaches the container's other fields (G2).
             if (ManagedPointerTokens.ResolveArithmeticBase((nuint)value.Value, out nuint offset) is { } arithmeticBase &&
-                resolveInterior(arithmeticBase, offset, fromArm3: true) is { } interior)
+                ManagedPointerTokens.ResolveWhere((nuint)value.Value - offset, arithmeticBase, box => resolveInterior(box, offset, fromArm3: true)) is ж<T> interior)
             {
                 return interior;
             }
