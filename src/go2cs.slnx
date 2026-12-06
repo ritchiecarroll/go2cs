@@ -594,6 +594,8 @@
     <Project Path="tests/Behavioral/DefinedInterfaceOverNamed/DefinedInterfaceOverNamed.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedSlice/DefinedOverForeignNamedSlice.csproj" />
     <Project Path="tests/Behavioral/DefinedOverForeignNamedSlice/lib/DefinedOverForeignNamedSlice.lib.csproj" />
+    <Project Path="tests/Behavioral/DefinedOverForeignNamedMap/DefinedOverForeignNamedMap.csproj" />
+    <Project Path="tests/Behavioral/DefinedOverForeignNamedMap/lib/DefinedOverForeignNamedMap.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverNamedComposite/DefinedOverNamedComposite.csproj" />
     <Project Path="tests/Behavioral/DefinedOverNamedComposite/fslike/DefinedOverNamedComposite.fslike.csproj" />
     <Project Path="tests/Behavioral/DefinedStructArrayFields/DefinedStructArrayFields.csproj" />
