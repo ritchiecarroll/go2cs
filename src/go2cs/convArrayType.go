@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"slices"
 	"strings"
 )
 
@@ -56,10 +57,26 @@ func goArrayDims(t types.Type) []int64 {
 // walk (its generated wrapper knows its own length), or underlyingOf where a named array is seen as
 // a literal one (Underlying sees through an alias too). goArrayDims stays the ALLOCATION walk -- nested arrays only -- because a
 // `new(N, () => new(M))` initializer must not build arrays behind a pointer.
+//
+// A NAMED array that reaches itself again (`type node [256]*node`, or `type C [2]*D; type D [3]*C`)
+// is taken once. Flat cargo cannot spell a cycle, and when resolve is underlyingOf the unguarded walk
+// never ends: the converter HUNG on `(*A)(nil)`, `make(chan A, 1)` and `[]A{{}}` for `type A [2]*A`.
+// The walk is a function of the type alone, so a walk that comes back to a type it has already seen
+// would never end. Every walk that ends today is therefore unchanged. The check is types.Identical,
+// not pointer equality, because two instances of one generic type need not share a *types.Named.
 func arrayOfDims(t types.Type, resolve func(types.Type) types.Type) []int64 {
 	var dims []int64
+	var seen []types.Type
 
 	for {
+		if named, isNamed := types.Unalias(t).(*types.Named); isNamed {
+			if slices.ContainsFunc(seen, func(prior types.Type) bool { return types.Identical(prior, named) }) {
+				return dims
+			}
+
+			seen = append(seen, named)
+		}
+
 		array, ok := resolve(t).(*types.Array)
 
 		if !ok {

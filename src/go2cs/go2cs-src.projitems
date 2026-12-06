@@ -74,6 +74,7 @@
     <None Include="$(MSBuildThisFileDirectory)arrayTypeArgZero.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayTypeArgZero_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayDimsCompanion_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)arrayOfDimsCycle_test.go" />
     <None Include="$(MSBuildThisFileDirectory)arrayLiteralBuiltin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)asmTrampolines.go" />
     <None Include="$(MSBuildThisFileDirectory)asmTrampolines_test.go" />
