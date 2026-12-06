@@ -30,17 +30,17 @@ files keep their upstream header.
 
 The converter (`src/go2cs`) is offered to the public under AGPL-3.0-only and to
 companies that cannot accept the AGPL under a separate commercial license from the
-copyright holder listed in [AUTHORS](AUTHORS). That second channel is what funds a
-one-maintainer project, and it only works if the copyright holder can relicense
-the whole converter.
+project's maintainer and copyright holder of record, named first in
+[AUTHORS](AUTHORS). That second channel is what funds a one-maintainer project,
+and it only works if the maintainer can relicense the whole converter.
 
 So a contribution to any file under `src/go2cs` is accepted only with this grant:
 
-> I grant the copyright holder listed in AUTHORS, and that holder's successors and
-> assigns, a perpetual, irrevocable, worldwide, non-exclusive, royalty-free and
-> transferable right to sublicense my contribution to the go2cs converter, in whole
-> or in part, under any license terms the holder chooses, including proprietary
-> commercial terms. I keep the copyright in my contribution and every right to use
+> I grant the go2cs maintainer and copyright holder of record, named first in
+> AUTHORS, and that holder's successors and assigns, a perpetual, irrevocable, worldwide,
+> non-exclusive, royalty-free and transferable right to sublicense my contribution
+> to the go2cs converter, in whole or in part, under any license terms they choose,
+> including proprietary commercial terms. I keep the copyright in my contribution and every right to use
 > it elsewhere. The public AGPL grant on the converter is not affected.
 
 You make the grant once, explicitly. On your first pull request that touches

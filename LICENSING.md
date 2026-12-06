@@ -25,7 +25,8 @@ reproduced in that output. Every converter source header refers to it, as
 section 7 requires.
 
 Alternative commercial licensing for the converter is available from the
-copyright holder listed in `AUTHORS`, at the contact address given there. No
+project's maintainer and copyright holder of record, the first entry in `AUTHORS`,
+at the contact address given there. No
 commercial contract or additional public commercial grant is supplied here, and
 `Commercial` is not an SPDX identifier used by this repository.
 
@@ -170,9 +171,13 @@ to user output.
 
 ## Ownership and contributions
 
-Copyright in original go2cs material is held by the authors listed in the
-repository's one authoritative `AUTHORS` file. Project-owned MIT notices link to
-that list on GitHub. Packages do not search for or require it; they include an
+Copyright in original go2cs material is held by its authors: the authors of
+record in the repository's one authoritative `AUTHORS` file, whose first entry is
+the maintainer and copyright holder of record, and the contributors who keep the
+copyright in their own contributions. Names are added to `AUTHORS` only at the
+maintainer's discretion; contributing does not add one, and contributors are
+credited by the git history and release notes. Project-owned MIT notices link to
+the `AUTHORS` list on GitHub. Packages do not search for or require it; they include an
 `AUTHORS` resource only if one exists beside the project file.
 
 Portions of go2cs are written with AI assistance (Claude, by Anthropic) working
@@ -184,8 +189,9 @@ in commit trailers as attribution, not as a claim of ownership.
 
 Contributions to the AGPL-licensed converter are accepted only with a Developer
 Certificate of Origin sign-off (`Signed-off-by`) and a perpetual, irrevocable,
-transferable grant letting the copyright holder, and the holder's successors and
-assigns, sublicense the contribution under any terms, made explicitly once as a
+transferable grant letting the maintainer and copyright holder of record (named first in
+`AUTHORS`), and that holder's successors and assigns, sublicense the
+contribution under any terms, made explicitly once as a
 pull-request comment that the `CLA Assistant` workflow records in
 `.github/cla-signatures.json`. Contributors keep the copyright in their own lines;
 the grant is what keeps alternative commercial licensing and an acquisition
