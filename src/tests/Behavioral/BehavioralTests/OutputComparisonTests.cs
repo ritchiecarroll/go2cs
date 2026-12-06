@@ -716,6 +716,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckEmbedDirectiveForms() => CheckTarget("EmbedDirectiveForms");
 
     [TestMethod]
+    public void CheckEmbedKeywordFieldName() => CheckTarget("EmbedKeywordFieldName");
+
+    [TestMethod]
     public void CheckEmbedLayoutMatchesGo() => CheckTarget("EmbedLayoutMatchesGo");
 
     [TestMethod]

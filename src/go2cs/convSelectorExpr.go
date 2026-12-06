@@ -403,13 +403,21 @@ func (v *Visitor) selectorTargetIsDirectBoxMethod(selectorExpr *ast.SelectorExpr
 // generated `Ꮡtrace` static (CS0117). The leading '@' keyword-escape is stripped (`Ꮡ@base` is
 // invalid — '@' only leads; the generator strips it the same way via GetUnsanitizedIdentifier).
 func (v *Visitor) structFieldBoxName(sel *ast.Ident, structExpr ast.Expr) string {
+	return removeLeadingSanitizationMarker(v.structFieldMemberName(sel, structExpr))
+}
+
+// structFieldMemberName returns a struct field's C# name as its declaration spells it, for a member access
+// (`x.<member>`): structFieldBoxName's name with the leading '@' keyword-escape KEPT. A field named after a C# keyword
+// (an embedded `base`, `object` or `string`) is declared `@base`, so `x.base` does not compile (CS1001); only the
+// `Ꮡ<member>` accessor, where '@' cannot stand mid-token, drops it.
+func (v *Visitor) structFieldMemberName(sel *ast.Ident, structExpr ast.Expr) string {
 	name := getCoreSanitizedIdentifier(sel.Name)
 
 	if v.fieldCollidesWithType(sel, structExpr) {
 		name = typeCollidingFieldName(name)
 	}
 
-	return removeLeadingSanitizationMarker(name)
+	return name
 }
 
 // overlappingInterfaceMethodOwner returns the interface a method selection must be called on when the receiver is an
@@ -680,7 +688,7 @@ func crossPackagePromotionHop(base string, baseIsBox bool, baseType types.Type, 
 			name = typeCollidingFieldName(name)
 		}
 
-		expr += "." + removeLeadingSanitizationMarker(name)
+		expr += "." + name
 
 		if _, isPtr := types.Unalias(field.Type()).(*types.Pointer); isPtr {
 			expr += ".Value"
@@ -768,13 +776,13 @@ func (v *Visitor) crossPackagePointerPromotionHop(base string, baseIsBox bool, b
 			name = typeCollidingFieldName(name)
 		}
 
-		name = removeLeadingSanitizationMarker(name)
 		_, isPtr := types.Unalias(field.Type()).(*types.Pointer)
 
 		switch {
 		case isBox && !isPtr:
 			ownerTypeName := convertToCSTypeName(v.getAliasQualifiedTypeName(owner, false))
-			expr = fmt.Sprintf("%s.of(%s.%s%s)", expr, v.boxAccessorType(ownerTypeName, "", owner), AddressPrefix, name)
+			expr = fmt.Sprintf("%s.of(%s.%s%s)", expr, v.boxAccessorType(ownerTypeName, "", owner), AddressPrefix,
+				removeLeadingSanitizationMarker(name))
 		case isBox && isPtr:
 			expr += ".Value." + name
 		default:
@@ -2800,7 +2808,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 								}
 
 								return v.aliasResolvedSelector(selectorExpr, fmt.Sprintf("%s.%s%s.%s", xExpr,
-									v.structFieldBoxName(&ast.Ident{Name: embedField.Name()}, selectorExpr.X), deref, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
+									v.structFieldMemberName(&ast.Ident{Name: embedField.Name()}, selectorExpr.X), deref, v.convIdent(selectorExpr.Sel, v.getSelIdentContext(selectorExpr))))
 							}
 						}
 
@@ -2859,7 +2867,7 @@ func (v *Visitor) convSelectorExpr(selectorExpr *ast.SelectorExpr, context Lambd
 									xExpr += ".Value"
 								}
 
-								hopExpr := fmt.Sprintf("%s.%s", xExpr, v.structFieldBoxName(&ast.Ident{Name: embedField.Name()}, selectorExpr.X))
+								hopExpr := fmt.Sprintf("%s.%s", xExpr, v.structFieldMemberName(&ast.Ident{Name: embedField.Name()}, selectorExpr.X))
 								owner := ptr.Elem()
 
 								for _, hop := range tailFields {
