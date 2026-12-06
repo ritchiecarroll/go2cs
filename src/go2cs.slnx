@@ -1356,6 +1356,7 @@
     <Project Path="tests/Behavioral/ReflectMethodTableWalk/ReflectMethodTableWalk.csproj" />
     <Project Path="tests/Behavioral/ReflectNewAtSharedAddress/ReflectNewAtSharedAddress.csproj" />
     <Project Path="tests/Behavioral/ReflectNilMapKey/ReflectNilMapKey.csproj" />
+    <Project Path="tests/Behavioral/ReflectPointerWordView/ReflectPointerWordView.csproj" />
     <Project Path="tests/Behavioral/ReflectShellAccessors/ReflectShellAccessors.csproj" />
     <Project Path="tests/Behavioral/ReflectShellAccessors/typelib/ReflectShellAccessors.typelib.csproj" />
     <Project Path="tests/Behavioral/ReflectStringWindow/ReflectStringWindow.csproj" />

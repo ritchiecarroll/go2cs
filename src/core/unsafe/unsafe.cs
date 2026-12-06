@@ -666,14 +666,19 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p.m_retainedSource is ж<T> itself && NamesAManagedSourceByAddress(p, out _))
             return itself;
 
-        return ж<T>.FromNumber(BaseOf(p), p.m_retainedSource);
+        uintptr number = BaseOf(p);
+
+        if (PointerVariableView<T>((nuint)number.Value) is { } view)
+            return view;
+
+        return ж<T>.FromNumber(number, p.m_retainedSource);
     }
 
     // The same conversion for an operand that is already a number: the number conversion, unchanged.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static ж<T> To<T>(uintptr number)
     {
-        return ж<T>.FromNumber(number, carried: null);
+        return PointerVariableView<T>((nuint)number.Value) ?? ж<T>.FromNumber(number, carried: null);
     }
 
     // ---- Go's `(*A)(p)[lo:hi]`, A an array type and p an unsafe.Pointer: the VIEW doors (door A) ----
@@ -1496,6 +1501,103 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             throw RuntimeErrorPanic.NilPointerDereference();
     }
 
+    // ---- G1: a word that IS a Go pointer-shaped variable ----
+    //
+    // `*(*unsafe.Pointer)(p)` where p names a variable whose type is a pointer, a map, a channel or a func: Go reads and
+    // writes the variable's one machine word. A managed variable of those types holds a CLR reference, so it has no
+    // address and no word of bytes; its pointer is an order token, and the word conversion over that token is a native
+    // box that holds nothing still (Unheld). The converter folds the form when it can see `&x` (FromPinnedBox); reflect
+    // hides it (`reflect.New(t).UnsafePointer()`, `Value.Addr().UnsafePointer()`), and json-iterator's OptionalEncoder
+    // and sortKeysMapEncoder take exactly that route.
+    //
+    // The answer is a view of the VARIABLE, minted by `(*unsafe.Pointer)(p)` (To) when p's number is the order token of a
+    // live box of such a type (a registry entry at that very number, so offset 0 by construction) and read by the word
+    // doors where they would otherwise refuse the slot as Unheld. A load reads
+    // the held value and projects it as the fold does: a held pointer is FromPinnedBox of that pointer, a held map,
+    // channel or func is nil or not, and carries the value. A store writes back the live Go object the stored pointer
+    // names whose type the variable accepts (To<X>(v) at offset 0: its retained source, or a live registrant at its
+    // number), and is refused by name otherwise. Not changed: a pointer variable reached at an offset, and the word's
+    // NUMBER for a held map, channel or func, which is an identity of the boxed value rather than Go's header address.
+
+    private const string VariableStoreText = "unsafe.Pointer store: the stored pointer names no live Go object the pointer-shaped variable can hold";
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> s_pointerShaped = new();
+
+    // Whether box is a live ж<X> with X a pointer, map, channel or func type: a variable whose Go value is one word.
+    private static bool IsPointerShapedVariable(object box) =>
+        box is IUntypedSlotAccess and INilPointer { IsNilPointer: false } && s_pointerShaped.GetOrAdd(box.GetType(), static type =>
+        {
+            for (Type? t = type; t is not null; t = t.BaseType)
+            {
+                if (!t.IsGenericType || t.GetGenericTypeDefinition() != typeof(ж<>))
+                    continue;
+
+                Type x = t.GetGenericArguments()[0];
+
+                if (typeof(Delegate).IsAssignableFrom(x))
+                    return true;
+
+                if (!x.IsGenericType)
+                    return false;
+
+                Type d = x.GetGenericTypeDefinition();
+                return d == typeof(ж<>) || d == typeof(map<,>) || d == typeof(channel<>);
+            }
+
+            return false;
+        });
+
+    // `(*unsafe.Pointer)(p)` over the order token of a live pointer-shaped variable: the view, a native box over the token
+    // that keeps the variable. Null for any other T or number, and where a live unsafe.Pointer variable is registered at
+    // the number, which is the conversion's own exact alias. Minted here, ahead of the number conversion, because a
+    // variable at element or field 0 shares its number with the container, whose interior walk refuses the conversion.
+    private static ж<T>? PointerVariableView<T>(nuint number)
+    {
+        if (typeof(T) != typeof(Pointer) || !ManagedPointerTokens.IsTaggedToken(number) ||
+            ManagedPointerTokens.ResolveWhere(number, static box => box as ж<Pointer>) is not null ||
+            ManagedPointerTokens.ResolveWhere(number, static box => IsPointerShapedVariable(box) ? box : null) is not { } variable)
+        {
+            return null;
+        }
+
+        return (ж<T>)(object)new NativeBox<Pointer>(number, retainedSource: variable, aliasesAnOrderToken: true);
+    }
+
+    // The variable a word slot is a view of, for a slot the word doors would refuse as Unheld.
+    private static bool TryPointerVariable(ж<Pointer> p, [NotNullWhen(true)] out IUntypedSlotAccess? variable)
+    {
+        variable = p is NativeBox<Pointer> { RetainedSource: { } source } && IsPointerShapedVariable(source) ? (IUntypedSlotAccess)source : null;
+        return variable is not null;
+    }
+
+    private static Pointer LoadVariable(IUntypedSlotAccess variable)
+    {
+        if (!variable.TryLoadThrough(out object? held) || go.GoReflect.IsNilGoValue(held))
+            return Nil;
+
+        // The fold's projection of `*(*unsafe.Pointer)(unsafe.Pointer(&pp))`: FromPinnedBox(pp).
+        if (held is INilPointer pointer)
+            return new Pointer((uintptr)pointer.StableAddress(), held);
+
+        return new Pointer((uintptr)ManagedPointerTokens.IdentityToken(held!), held);
+    }
+
+    private static void StoreVariable(IUntypedSlotAccess variable, Pointer? v)
+    {
+        if (v is null || v.IsNull)
+        {
+            if (variable.TryStoreThrough(null))
+                return;
+        }
+        else if (v.RetainedSource is { } referent && variable.TryStoreThrough(referent) ||
+                 ManagedPointerTokens.ResolveWhere((nuint)BaseOf(v).Value, box => variable.TryStoreThrough(box) ? box : null) is not null)
+        {
+            return;
+        }
+
+        throw RuntimeErrorPanic.RuntimeRaised(VariableStoreText);
+    }
+
     /// <summary>W1: Go's <c>*p</c> for <c>p</c> a <c>*unsafe.Pointer</c>.</summary>
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static Pointer LoadWord(ж<Pointer>? p)
@@ -1521,6 +1623,9 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             }
 
             case GoPointerWords.SlotKind.Unheld:
+                if (TryPointerVariable(p!, out IUntypedSlotAccess? variable))
+                    return LoadVariable(variable);
+
                 throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
 
             default:
@@ -1557,6 +1662,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             }
 
             case GoPointerWords.SlotKind.Unheld:
+                if (TryPointerVariable(p!, out IUntypedSlotAccess? variable))
+                {
+                    StoreVariable(variable, v);
+                    return;
+                }
+
                 throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
 
             default:
@@ -1592,6 +1703,16 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             }
 
             case GoPointerWords.SlotKind.Unheld:
+                if (TryPointerVariable(p, out IUntypedSlotAccess? variable))
+                {
+                    lock (variable)
+                    {
+                        Pointer previous = LoadVariable(variable);
+                        StoreVariable(variable, v);
+                        return previous;
+                    }
+                }
+
                 throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
 
             default:
@@ -1629,6 +1750,19 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
             }
 
             case GoPointerWords.SlotKind.Unheld:
+                if (TryPointerVariable(p, out IUntypedSlotAccess? variable))
+                {
+                    lock (variable)
+                    {
+                        // The words compared are the projections a load and a store take: the held pointer's and old's.
+                        if ((nuint)BaseOf(LoadVariable(variable)).Value != ((old is null || old.IsNull) ? 0 : (nuint)BaseOf(old).Value))
+                            return false;
+
+                        StoreVariable(variable, @new);
+                        return true;
+                    }
+                }
+
                 throw RuntimeErrorPanic.RuntimeRaised(UnheldSlotText);
 
             default:

@@ -2764,6 +2764,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]
+    public void CheckReflectPointerWordView() => CheckTarget("ReflectPointerWordView");
+
+    [TestMethod]
     public void CheckReflectShellAccessors() => CheckTarget("ReflectShellAccessors");
 
     [TestMethod]
