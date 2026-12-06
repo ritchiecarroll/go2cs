@@ -67,12 +67,19 @@ func Probe() []string {
 	builder.WriteString("gopher")
 	var b Lengther = builder
 
+	// os/exec's own struct converted to an interface: a value adapter and a pointer adapter over a FOREIGN struct whose
+	// ExitCode and String are promoted from another package (os.ProcessState).
+	var foreignValue ExitCoder = osexec.ExitError{}
+	var foreignPointer ExitCoder = &osexec.ExitError{}
+
 	return []string{
 		e.Error(), e.String(),
 		intText(e.ExitStatus()),
 		intText(v.ExitCode()), v.String(),
 		boolText(r.ProtoAtLeast(1, 1)), boolText(r.ProtoAtLeast(2, 0)),
 		intText(b.Len()), b.String(),
+		intText(foreignValue.ExitCode()), foreignValue.String(),
+		intText(foreignPointer.ExitCode()), foreignPointer.String(),
 	}
 }
 

@@ -60,12 +60,17 @@ public static slice<@string> Probe() {
     builder.Builder.WriteString("gopher");
     Lengther b = builder;
 
+    ExitCoder foreignValue = new exec_ExitErrorᴠExitCoder(new osexec.ExitError());
+    ExitCoder foreignPointer = new exec_ExitErrorжExitCoder(Ꮡ(new osexec.ExitError()));
+
     return slice<@string>([
         e.Error(), e.String(),
         intText(e.ExitStatus()),
         intText(v.ExitCode()), v.String(),
         boolText(r.ProtoAtLeast(1, 1)), boolText(r.ProtoAtLeast(2, 0)),
-        intText(b.Len()), b.String()
+        intText(b.Len()), b.String(),
+        intText(foreignValue.ExitCode()), foreignValue.String(),
+        intText(foreignPointer.ExitCode()), foreignPointer.String()
     ]);
 }
 

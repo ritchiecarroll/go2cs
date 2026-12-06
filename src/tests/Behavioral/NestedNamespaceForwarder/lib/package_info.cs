@@ -43,6 +43,8 @@ using System.Runtime.CompilerServices;
 [assembly: GoImplement<ExitErrorWrapper, ExitError>]
 [assembly: GoImplement<RequestWrapper, Requester>]
 [assembly: GoImplement<ValueWrapper, ExitCoder>]
+[assembly: GoImplement<go.os.exec_package.ExitError, ExitCoder>(Pointer = true)]
+[assembly: GoImplement<go.os.exec_package.ExitError, ExitCoder>]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -56,7 +58,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("lib.go", "lib.cs", "ABUuloIAHESCgoKCgoKClAAIEoKCpqaCgqaCpg==", "", "", "63=Error/1/1/1,String/1/3/1,ExitStatus/1/1/2,intText/1/3/2,ExitCode/1/1/3,intText/2/3/3,String/2/3/3,ProtoAtLeast/1/2/4,boolText/1/2/4,ProtoAtLeast/2/2/4,boolText/2/2/4,Len/1/1/5,intText/3/3/5,String/3/3/5")]
+[assembly: GoPositionMap("lib.go", "lib.cs", "ABUuloIAHESCgoKCgoKCmIKUAAoWgoKmpoKCpoKm", "", "", "66=Error/1/1/1,String/1/5/1,ExitStatus/1/1/2,intText/1/5/2,ExitCode/1/3/3,intText/2/5/3,String/2/5/3,ProtoAtLeast/1/2/4,boolText/1/2/4,ProtoAtLeast/2/2/4,boolText/2/2/4,Len/1/1/5,intText/3/5/5,String/3/5/5,ExitCode/2/3/6,intText/4/5/6,String/4/5/6,ExitCode/3/3/7,intText/5/5/7,String/5/5/7")]
 // </GoSourcePositionMaps>
 
 namespace go.NestedNamespaceForwarder;
