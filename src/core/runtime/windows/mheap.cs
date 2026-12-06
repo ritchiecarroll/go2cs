@@ -160,7 +160,7 @@ partial struct mheap {
     // platforms (even 64-bit), arenaL1Bits is 0, making this
     // effectively a single-level map. In this case, arenas[0]
     // will never be nil.
-    internal array<ж<array<ж<heapArena>>>> arenas = new((1 << (int)(arenaL1Bits)));
+    internal /*[64][1048576]*/ array<ж<array<ж<heapArena>>>> arenas = new((1 << (int)(arenaL1Bits)));
     // arenasHugePages indicates whether arenas' L2 entries are eligible
     // to be backed by huge pages.
     internal bool arenasHugePages;

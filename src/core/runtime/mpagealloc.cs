@@ -256,7 +256,7 @@ partial struct pageAlloc {
     // TODO(mknyszek): Consider changing the definition of the bitmap
     // such that 1 means free and 0 means in-use so that summaries and
     // the bitmaps align better on zero-values.
-    internal array<ж<array<pallocData>>> chunks = new((1 << (int)(pallocChunksL1Bits)));
+    internal /*[8192][8192]*/ array<ж<array<pallocData>>> chunks = new((1 << (int)(pallocChunksL1Bits)));
     // The address to start an allocation search with. It must never
     // point to any memory that is not contained in inUse, i.e.
     // inUse.contains(searchAddr.addr()) must always be true. The one
