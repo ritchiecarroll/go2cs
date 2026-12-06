@@ -2627,9 +2627,11 @@ must describe itself the way the descriptor does.**
 
 Four boundaries are deliberate:
 
-- **A field that IS an array is NOT stamped.** Its `= new(N)` initializer already carries the length,
-  through a route that also survives a value copy; stamping it would duplicate the datum and churn
-  every array-bearing struct in the corpus for nothing.
+- **A field that IS an array is NOT stamped** when its zero instance can measure the whole chain. Its
+  `= new(N)` initializer already carries the length, through a route that also survives a value copy;
+  stamping it would duplicate the datum and churn every array-bearing struct in the corpus for
+  nothing. It IS stamped when the zero instance cannot: a zero length above an inner array (`[0][4]int`),
+  or a pointer inside the chain (`[4]*[4]int`, see the next section).
 - **A DEFINED array or map type is not stamped** (`type Row [3]int` behind a pointer,
   `type Set map[[2]string]bool`) — the same one-sentence boundary the chan direction draws, for the
   same reason: its managed form is a go2cs-gen wrapper rather than `array<T>`/`map<K,V>`. An ALIAS
@@ -2654,6 +2656,102 @@ bridge's `Key()` and map-`Elem()` arms neutered the field type strings still ren
 the descriptor's own cargo, and only the accessor answers collapse; with `Value.Elem()`'s descriptor
 precedence neutered ONLY the `decIndirect` line moves, landing on `[0]int 0` — the zero-length array
 `growSlice` panics on.)
+
+### Array dims chain THROUGH a pointer — `[4]*[4]T` carries `[4, 4]`
+
+An array type whose element reaches another array through a pointer carries the lengths of BOTH
+arrays as its dims cargo. Each array consumes one length, and a pointer between two arrays hands the
+dims on unshifted, so `[4]*[4]T` is `[4, 4]` and `*[2]*[3]*[5]T` is `[2, 3, 5]`. That is the spelling
+`reflect.ArrayOf` composes (`ArrayOf(4, PointerTo(ArrayOf(4, T)))`), so a type the converter stamps and
+the same type built at run time are ONE descriptor.
+
+```go
+type holder struct {
+    A [4]*[4]int16
+    P *[4]*[4]int16
+    S []*[4]*[4]int16
+    C chan [2]*[3]int16
+}
+
+func take(p *[4]*[4]uint32, q [2]*[3]byte) {}
+
+    oracle := []any{
+        (*[4]*[4]bool)(nil),
+        …
+    }
+    s := make([][2]*[3]int64, 0)
+    ch := make(chan [2]*[3]int64)
+```
+
+Every position that stamps dims spells the whole chain: the struct field comment, the parameter
+comment, the nil pointer box, the slice element and the channel element.
+
+<!-- source: src/tests/Behavioral/ReflectArrayDimsThroughPointer/main.cs.target:56-63 -->
+```csharp
+partial struct holder {
+    public /*[4][4]*/ array<ж<array<int16>>> A = new(4);
+    public /*[4][4]*/ ж<array<ж<array<int16>>>> P;
+    public /*[4][4]*/ slice<ж<array<ж<array<int16>>>>> S;
+    public /*[2][3]*/ channel<array<ж<array<int16>>>> C = channel<array<ж<array<int16>>>>.Nil(ChanCargo.Of(null, new nint[] { 2, 3 }));
+}
+
+internal static void take(/*[4][4]*/ ж<array<ж<array<uint32>>>> p, /*[2][3]*/ array<ж<array<byte>>> q) { q = q.Clone(); }
+```
+
+<!-- source: src/tests/Behavioral/ReflectArrayDimsThroughPointer/main.cs.target:73-75 -->
+```csharp
+    var oracle = slice<any>([
+        ж<array<ж<array<bool>>>>.NilBoxOfDims(4L, 4L),
+        ж<array<ж<array<byte>>>>.NilBoxOfDims(4L, 4L),
+…
+```
+
+<!-- source: src/tests/Behavioral/ReflectArrayDimsThroughPointer/main.cs.target:108,112 -->
+```csharp
+    var s = GoReflect.WithElemDims(new slice<array<ж<array<int64>>>>(0, () => new(2)), 2, 3);
+…
+    var ch = new channel<array<ж<array<int64>>>>(0, ChanCargo.Of(null, new nint[] { 2, 3 }));
+```
+
+The allocation is unchanged: `A = new(4)` and the slice element's `() => new(2)` still build only the
+nested arrays, because an initializer must not build the arrays behind a pointer. The cargo walk and
+the allocation walk are two different walks over the same type.
+
+**Field `A` is stamped although it IS an array.** Its zero instance holds four nil pointers, so it can
+measure the outer `[4]` and nothing behind it. That is the reason a `[0][4]int` field is stamped, one
+level over.
+
+**A live value measures through its first element.** `GoReflect.ArrayDimsOfValue` reads a live
+`[4]*[4]T` as its own length plus the dims of the array its first element points at
+(`PointeeArrayDims`). `abi.TypeOf`'s one-dimension fast path, which interns any array whose element
+is not an array, excludes an element that is a pointer to an array through the same predicate
+(`GoReflect.ElementCarriesArrayDims`), so a live `[4]*[4]int` reaches that measurement; a `[6]byte`
+still takes the fast path.
+
+Why: the cargo is positional, so a producer that stopped its walk at the first inner pointer spelled
+`[4]*[4]T` as `[4]`. One Go type then had two descriptors. The inner `Len()` read 0, `String()` printed
+`[4]*[]T`, and the type was not equal to the one `ArrayOf`/`PointerTo` built.
+
+Limits:
+
+- **A live value whose FIRST element is nil, at a position nothing stamps, carries only its own
+  length.** There is nothing to measure behind a nil pointer, and the bridge does not invent a length
+  no source knows.
+- **A generic's own zero value of such a type parameter** (`var z T`, `new(T)` with `T = [4]*[4]int`) is
+  the same case: the array-dims companion spells the whole chain, but the zero value it builds holds
+  nil pointers. A generic that RECEIVES a value describes it from the value, which is what the guard
+  checks.
+- **A DEFINED array type stops the walk** where the producer stops at one today (its generated wrapper
+  knows its own length).
+
+Guarded by: `ReflectArrayDimsThroughPointer` (output-compared with `go run`: json-iterator's seven
+`(*[4]*[4]T)(nil)` types, a three-level chain, a live value and its pointer, the four struct fields, both
+parameters, the slice, `arr[:]` and channel elements, and a generic that receives the value; each line
+prints `String()` and `Len()` at every level and asserts that rebuilding the type with
+`ArrayOf`/`PointerTo` gives the same `reflect.Type`).
+<!-- The converter producers share arrayOfDims (src/go2cs/convArrayType.go); goArrayDims stays the
+allocation walk. Seat claude/i9-g3-dims-through-pointer, off master 961eca583c, COORD ruling G3 (2):
+before it, each producer walked nested arrays only, so every through-pointer Len read 0. -->
 
 ## The reflectlite MINI-BRIDGE mirrors reflect one layer down — and the closure that validated it landed five rules in SHARED machinery
 

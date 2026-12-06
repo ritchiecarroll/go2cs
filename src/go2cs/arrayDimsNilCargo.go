@@ -71,23 +71,10 @@ func nilArrayPtrDims(t types.Type) []int64 {
 		return nil
 	}
 
-	var dims []int64
-
 	// Underlying(), so a NAMED array is seen exactly as a literal one: its own emission carries the
 	// dimension in metadata but nothing reads that back for a nil pointer (see the header). Unalias
 	// first because an ALIAS for an array type IS that array type and has no declaration of its own.
-	for elem := types.Unalias(ptr.Elem()); ; {
-		arr, isArr := elem.Underlying().(*types.Array)
-
-		if !isArr {
-			break
-		}
-
-		dims = append(dims, arr.Len())
-		elem = types.Unalias(arr.Elem())
-	}
-
-	return dims
+	return arrayOfDims(ptr.Elem(), underlyingOf)
 }
 
 // nilArrayPtrValue renders the NIL pointer to an array carrying its dimensions — what

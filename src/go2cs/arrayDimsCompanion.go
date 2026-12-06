@@ -80,22 +80,7 @@ func arrayDimsTypeName(dims []int64) string {
 // else. A NAMED array type (`type row [4]byte`) has a generated wrapper that knows its own length, so it
 // takes no dims.
 func arrayDimsOf(t types.Type) []int64 {
-	var dims []int64
-
-	t = types.Unalias(t)
-
-	for {
-		arrayType, isArray := t.(*types.Array)
-
-		if !isArray {
-			break
-		}
-
-		dims = append(dims, arrayType.Len())
-		t = types.Unalias(arrayType.Elem())
-	}
-
-	return dims
+	return arrayOfDims(t, types.Unalias)
 }
 
 // arrayDimsPackageFacts is one package's answer: which type-parameter indices of which functions carry

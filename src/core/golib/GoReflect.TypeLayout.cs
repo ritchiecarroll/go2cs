@@ -752,6 +752,21 @@ public static partial class GoReflect
     private static readonly ConcurrentDictionary<Type, object?> s_zeroInstances = new();
 
     /// <summary>
+    /// Whether an array ELEMENT type has dims of its own to hand down: an array, or a pointer to one
+    /// (a pointer passes its pointee's dims through unshifted). An array whose element answers false
+    /// is fully described by its own length.
+    /// </summary>
+    public static bool ElementCarriesArrayDims(Type? elem)
+    {
+        if (elem is null)
+            return false;
+
+        int kind = KindOf(elem);
+
+        return kind == Array || kind == Pointer && TryPointerBoxElement(elem, out Type? pointee) && KindOf(pointee) == Array;
+    }
+
+    /// <summary>
     /// The array dims of a LIVE array value (nested dims walk the first element), or null when
     /// unknown (a null/zero-length backing cannot reveal nested dims).
     /// </summary>
@@ -768,6 +783,16 @@ public static partial class GoReflect
 
         nint length = arr.Length;
         Type? elem = ElementType(value.GetType());
+
+        // A POINTER element hands its pointee's dims down unshifted, so [4]*[4]int is [4, 4], the
+        // spelling reflect.ArrayOf composes and every converter producer stamps (arrayOfDims). The
+        // pointee is measured through the first element; a nil first element has nothing to measure
+        // and the outer length alone is known (the r39d rule: never invent what no source knows).
+        if (elem is not null && KindOf(elem) == Pointer && length > 0 && ElementCarriesArrayDims(elem))
+        {
+            nint[]? behind = PointeeArrayDims(firstArrayElement(value, elem));
+            return behind is null ? [length] : [length, .. behind];
+        }
 
         if (elem is null || KindOf(elem) != Array)
             return [length];

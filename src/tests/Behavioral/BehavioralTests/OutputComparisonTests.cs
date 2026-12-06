@@ -2690,6 +2690,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckRefPrimaryFieldReceiver() => CheckTarget("RefPrimaryFieldReceiver");
 
     [TestMethod]
+    public void CheckReflectArrayDimsThroughPointer() => CheckTarget("ReflectArrayDimsThroughPointer");
+
+    [TestMethod]
     public void CheckReflectArrayOf() => CheckTarget("ReflectArrayOf");
 
     [TestMethod]
