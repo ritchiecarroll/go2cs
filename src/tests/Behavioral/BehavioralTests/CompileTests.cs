@@ -1390,6 +1390,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInterfaceFieldNamedScalar() => CheckTarget("InterfaceFieldNamedScalar");
 
     [TestMethod]
+    public void CheckInterfaceHeaderWords() => CheckTarget("InterfaceHeaderWords");
+
+    [TestMethod]
     public void CheckInterfaceImplementation() => CheckTarget("InterfaceImplementation");
 
     [TestMethod]
