@@ -439,6 +439,8 @@
     <Project Path="tests/Behavioral/BlankImportSideEffects/registry/BlankImportSideEffects.registry.csproj" />
     <Project Path="tests/Behavioral/BlankMultiResult/BlankMultiResult.csproj" />
     <Project Path="tests/Behavioral/BlankNamedReturn/BlankNamedReturn.csproj" />
+    <Project Path="tests/Behavioral/BlankReceiverTypeParam/BlankReceiverTypeParam.csproj" />
+    <Project Path="tests/Behavioral/BlankTypeParam/BlankTypeParam.csproj" />
     <Project Path="tests/Behavioral/BoxedMapFieldWrite/BoxedMapFieldWrite.csproj" />
     <Project Path="tests/Behavioral/BuildInfoSettings/BuildInfoSettings.csproj" />
     <Project Path="tests/Behavioral/BuiltinShadowLocal/BuiltinShadowLocal.csproj" />

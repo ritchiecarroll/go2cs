@@ -155,8 +155,9 @@ func refuseMarkerGlyphIdentifiers(pkg *packages.Package) *markerGlyphRefusal {
 	}
 
 	for ident, obj := range pkg.TypesInfo.Defs {
-		// A temporary of the range-over-func lowering is a name go2cs generated, not one the package declares.
-		if ident != nil && !isRangeFuncDef(ident) {
+		// A temporary of the range-over-func lowering, or a blank type parameter named where the file was parsed, is a
+		// name go2cs generated, not one the package declares.
+		if ident != nil && !isRangeFuncDef(ident) && !isBlankTypeParamDef(ident) {
 			declared[ident] = obj
 		}
 	}
@@ -250,6 +251,7 @@ var (
 	deltaLiteralParamPattern   = regexp.MustCompile(`^(.+)Δp$`)     // xΔp (getConstraintProxyLitParamName)
 	deltaInlineLambdaParamPatt = regexp.MustCompile(`^Δe\d+$`)      // Δe0 (inlineArrayEmission.go)
 	deltaWitnessParamPattern   = regexp.MustCompile(`^(.+?)Δ(.+)$`) // TΔScript (shapeWitnessParamName)
+	deltaBlankTypeParamPattern = regexp.MustCompile(`^_Δt\d+$`)     // _Δt0 (nameBlankTypeParams, blankTypeParams.go)
 )
 
 // deltaMintedShapeOf says which generated local, parameter or type-parameter shape name has, or "" when none.
@@ -260,6 +262,10 @@ func deltaMintedShapeOf(name string, sets *deltaNameSets) string {
 
 	if deltaParamPattern.MatchString(name) {
 		return "is a parameter name go2cs generates (ΔpN)"
+	}
+
+	if deltaBlankTypeParamPattern.MatchString(name) {
+		return "is the name go2cs gives a blank type parameter (_ΔtN)"
 	}
 
 	if match := deltaLiteralParamPattern.FindStringSubmatch(name); match != nil && sets.names[match[1]] {
