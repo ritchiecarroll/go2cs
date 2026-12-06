@@ -45,6 +45,7 @@
 
 using go;
 using go.@internal;
+using GoSigDims = go.golib.GoSigDims;
 using System;
 using System.Collections;
 using System.Reflection;
@@ -2822,7 +2823,7 @@ internal static Type canonType(ж<abi.Type> Ꮡt) {
         return known;
     }
     string dimsKey = abi.descriptorDimsKey(Ꮡt.Value.arrayDims, Ꮡt.Value.funcParamDims, Ꮡt.Value.chanDirChain, Ꮡt.Value.keyDims,
-        Ꮡt.Value.funcInChanDirs, Ꮡt.Value.funcOutChanDirs);
+        Ꮡt.Value.funcInChanDirs, Ꮡt.Value.funcOutChanDirs, Ꮡt.Value.funcSig);
     // STATIC factory, captured state as GetOrAdd's TArg -- the twin of the descriptor cache at
     // abi/type_impl.cs and for the same reason: a capturing lambda allocates a display class and a
     // delegate on every call, cache HITS included. TypeOf crosses BOTH sites in sequence, which is
@@ -3030,11 +3031,13 @@ internal static Method Method(this ж<rtype> Ꮡt, nint i) {
 } partial class reflect_package {
 
 // methodFuncType is the func type Method(i) reports: the method TABLE's signature, with the per-parameter
-// array dims and the per-position channel directions that table carries ([GoArrayDims] on the method's
-// parameters; the [GoSigChanDir] go2cs-gen emits beside its declaring type).
+// array dims, the per-position channel directions and the func-typed parameters' signatures that table carries
+// ([GoArrayDims] or [GoParamDims] on the method's parameters; the [GoSigChanDir] and [GoParamSigDims] go2cs-gen emits
+// beside its declaring type).
 internal static ж<abi.Type> methodFuncType(System.Type? st, int i) {
     (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = GoReflect.MethodChanDirs(st, i);
-    return abi.synthType(GoReflect.GoMethodFuncType(st, i), null, GoReflect.MethodParamDims(st, i), null, null, inDirs, outDirs);
+    return abi.synthType(GoReflect.GoMethodFuncType(st, i), null, GoReflect.MethodParamDims(st, i), null, null, inDirs, outDirs,
+        GoReflect.MethodSigDims(st, i));
 }
 
 } partial class reflectᴛrtype {
@@ -4550,7 +4553,9 @@ internal static Type In(this ж<rtype> Ꮡt, nint i) {
     // Its channel DIRECTION rides funcInChanDirs the same way: `<-chan int` and `chan int` are one
     // managed channel<nint>, so the position's direction is the func descriptor's to carry.
     GoChanDir dir = abi.funcChanDirAt(Ꮡt.Value.t.funcInChanDirs, (int)i);
-    return toType(abi.synthType(funcShapeOf(Ꮡt, "In"u8).ins[(int)i], dims, null, dir));
+    // A func-typed parameter hands down its own signature (funcSig), so In(i).In(j) of `func(f func([2]uintptr))`
+    // knows its length.
+    return toType(abi.funcPositionType(funcShapeOf(Ꮡt, "In"u8).ins[(int)i], dims, dir, GoSigDims.InSigOf(Ꮡt.Value.t.funcSig, (int)i)));
 }
 
 internal static nint NumOut(this ж<rtype> Ꮡt) {
@@ -4559,7 +4564,9 @@ internal static nint NumOut(this ж<rtype> Ꮡt) {
 
 internal static Type Out(this ж<rtype> Ꮡt, nint i) {
     GoChanDir dir = abi.funcChanDirAt(Ꮡt.Value.t.funcOutChanDirs, (int)i);
-    return toType(abi.synthType(funcShapeOf(Ꮡt, "Out"u8).outs[(int)i], null, null, dir));
+    // A result's dims and a func-typed result's signature ride funcSig: carried for a nested func type's results.
+    return toType(abi.funcPositionType(funcShapeOf(Ꮡt, "Out"u8).outs[(int)i], GoSigDims.OutDimsOf(Ꮡt.Value.t.funcSig, (int)i), dir,
+        GoSigDims.OutSigOf(Ꮡt.Value.t.funcSig, (int)i)));
 }
 
 internal static bool IsVariadic(this ж<rtype> Ꮡt) {

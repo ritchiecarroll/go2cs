@@ -962,6 +962,55 @@ been silently unstamped all along, its function taking the rebuilt path because 
 one line each (four *[N]T parameters plus DeferTypelessReturns' first). Nothing else moved. The exact
 figure moved into this comment at the 2026-10-22 docs review (a corpus-wide count no guard re-measures). -->
 
+**The same datum one level deeper: a func-typed parameter's own signature.** A parameter whose
+type is itself an unnamed func type has no value to measure either. `func(f func([2]uintptr, M) [2]uintptr)`
+emits `f` as a bare `Func<array<uintptr>, M, array<uintptr>>` that every length shares, so
+`reflect.TypeOf(callFn).In(0).In(0)` had no length to hand out. `reflect`'s own
+`TestReflectMakeFuncCallABI` reads exactly that, and then builds each argument with `quick.Value(fnTyp.In(i))`.
+The converter therefore states the nested func type's signature at the parameter, in Go's own spelling
+with each type reduced to its dims. That is `func(` slots `)`, then `(` slots `)` when a result has any.
+A slot is empty, an array's dims outermost first (a pointer to an array gives its pointee's), or a
+nested signature, recursively. As with the dims above, a declaration carries it as a comment before
+the type, which go2cs-gen records on the declaring type (`GoParamSigDimsAttribute`), and a func
+literal or local function carries the attribute `[GoSigDims("func([5])")]`.
+
+```go
+func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:21-21 -->
+```csharp
+internal static array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
+```
+
+`GoReflect.FuncSigDims` (a func value) and `GoReflect.MethodSigDims` (a method's type) read it back
+as a parsed `go.golib.GoSigDims`, and `abi.synthType` carries it on the func descriptor as `funcSig`,
+so `In(i)` and `Out(i)` of the NESTED func type hand out arrays that know their length, at any depth.
+The cargo joins the interning key only by what it adds beyond `funcParamDims`, the nested signatures
+and the results, and adds nothing when it states nothing. So no key that existed before changes, and
+the value route and the nested route key one Go type the same way. A text that does not parse is
+refused by name, since it can only be a drift between the converter and the reader.
+
+Three positions are not carried yet and refuse by name, as
+[`reflect.Type.Len` refuses an array length it cannot see](#reflecttypelen-refuses-an-array-length-it-cannot-see).
+They are a signature's own array
+**results** (`reflect.TypeOf(f).Out(0)` for `func f() [4]int32`), a func-typed struct **field**'s
+signature, and a func variable's signature reached through a **pointer** (`reflect.TypeOf(&g).Elem()`).
+See [Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value).
+
+Guarded by: `tests/Behavioral/ReflectNestedFuncSigDims`, which is byte-identical to `go run`. It covers
+the nested `Len`, `String`, `Zero` and `New` lengths through a declaration, a mixed signature, two
+levels of nesting, a pointer to an array, a `[2][3]` element, a lambda and a method's type. It also
+replays `TestReflectMakeFuncCallABI`'s `MakeFunc`, `Call` and `DeepEqual` flow over a nested func type,
+and checks that the three uncarried positions refuse rather than answer a wrong length.
+`tests/Behavioral/ArrayTypeArgZeroRefusals` pins the attribute form on two lambdas.
+<!-- 2026-12-06, i9 P1 (claude/i9-g5-sig-dims-nested), COORD rulings that day: G5's reflect sweep read
+     TestReflectMakeFuncCallABI and its three subtests undisclosed (the B2 Zero refusal firing on In(0).In(0));
+     before B2, Zero built [0] silently. Census of array-in-signature sites (go/ast, parse-only, build
+     constraints per flavour): 7 nested sites in std on each of five flavours (reflect/abi_test.go 6,
+     crypto/internal/entropy Depleted 1), 2 in the behavioral tree (lambdas), 0 func-typed struct fields.
+     Corpus footprint: entropy.cs 1 line, the ArrayTypeArgZeroRefusals golden 2 lines. Results (P2) are
+     the next seat; the field (P3) and the pointer route (P4) stay refused. -->
+
 **The `reflect.DeepEqual` bridge (`reflect/deepequal_impl.cs`).**<!-- history: Phase-4, blocker-map R5 --> Go's
 `deepValueEqual` keys its cycle-detection `visited` map on the values' internal data words (`v.ptr` /
 `v.pointer()`) — eface addresses the managed bridge never populates — so the first slice/map/pointer
@@ -4868,7 +4917,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:3762-3783 -->
+<!-- source: src/core/reflect/value_impl.cs:3765-3786 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {

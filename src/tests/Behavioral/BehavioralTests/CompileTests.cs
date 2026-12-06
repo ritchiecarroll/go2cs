@@ -2797,6 +2797,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectNamedFuncAssign() => CheckTarget("ReflectNamedFuncAssign");
 
     [TestMethod]
+    public void CheckReflectNestedFuncSigDims() => CheckTarget("ReflectNestedFuncSigDims");
+
+    [TestMethod]
     public void CheckReflectNewAtField() => CheckTarget("ReflectNewAtField");
 
     [TestMethod]

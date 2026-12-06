@@ -2081,6 +2081,65 @@ public static partial class GoReflect
         return dims;
     }
 
+    /// <summary>
+    /// The signature dims of a converted func VALUE's func-typed parameters (<see cref="GoSigDims"/>, the nested half of
+    /// its signature), or null when none is carried — read off the delegate's target method under the arity guard
+    /// <see cref="FuncParamDims"/> applies.
+    /// </summary>
+    /// <remarks>
+    /// <c>func(f func([2]uintptr, M) [2]uintptr)</c>: <see cref="FuncParamDims"/> answers nothing for <c>f</c>, whose
+    /// type is a delegate, so <c>reflect.TypeOf(fn).In(0).In(0)</c> was a dims-less array. The converter states
+    /// <c>f</c>'s signature on the parameter and this hands it to the descriptor.
+    /// </remarks>
+    public static GoSigDims? FuncSigDims(object? funcValue)
+    {
+        if (funcValue is not Delegate d || GoFuncPair.Underlying(d).Method is not { } method)
+            return null;
+
+        ParameterInfo[] declared = method.GetParameters();
+
+        if (declared.Length == 0 || d.GetType().GetMethod("Invoke") is not { } invoke ||
+            invoke.GetParameters().Length != declared.Length)
+        {
+            return null;
+        }
+
+        return paramSigs(method, declared);
+    }
+
+    /// <summary>
+    /// The signature dims of the func-typed parameters of the <paramref name="index"/>'th method of
+    /// <paramref name="t"/>'s method set: <see cref="FuncSigDims"/> for the func type <c>Method(i).Type</c> reports.
+    /// </summary>
+    public static GoSigDims? MethodSigDims(Type? t, int index)
+    {
+        MethodInfo method = MethodAt(t, index).Method;
+        return paramSigs(method, method.GetParameters());
+    }
+
+    // A parameter's nested signature: its own [GoSigDims] (a lambda's or a local function's), or the
+    // [GoParamSigDims] record go2cs-gen wrote on the declaring type from the converter's `/*func(...)*/` comment.
+    private static GoSigDims? paramSigs(MethodInfo method, ParameterInfo[] declared)
+    {
+        GoSigDims?[]? nested = null;
+        string?[]? recorded = method.DeclaringType is { } declaring && ParamSigDimsRecords(declaring).TryGetValue(RecordedMethod(method), out string?[]? found) ? found : null;
+
+        for (int i = 0; i < declared.Length; i++)
+        {
+            string? text = declared[i].GetCustomAttributes(typeof(GoSigDimsAttribute), false) is [GoSigDimsAttribute attribute]
+                ? attribute.Signature
+                : recorded?[i];
+
+            if (text is null)
+                continue;
+
+            nested ??= new GoSigDims?[declared.Length];
+            nested[i] = GoSigDims.Parse(text);
+        }
+
+        return nested is null ? null : new GoSigDims(null, null, nested, null);
+    }
+
     // -------- func signature channel directions ([GoSigChanDir], NEW-1b) --------
 
     private static readonly ConcurrentDictionary<Type, GoSigChanDirAttribute[]> s_sigChanDirs = new();

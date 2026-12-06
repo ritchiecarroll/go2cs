@@ -153,6 +153,8 @@ go.GoModInfoAttribute
 go.GoNameAttribute
 go.GoPackageAttribute
 go.GoParamDimsAttribute
+# Ruled 2026-12-06 (20:42Z, the nested func-signature dims repair): a generator-emitted attribute, as GoParamDimsAttribute; [go-tier2] by ruling
+go.GoParamSigDimsAttribute
 go.GoPlatformExclusiveAttribute
 go.GoPositionMapAttribute
 go.GoPromotedAttribute
@@ -169,6 +171,8 @@ go.GoSStringTwinAttribute
 go.GoShellBinding
 go.GoShift
 go.GoSigChanDirAttribute
+# Ruled 2026-12-06 (20:42Z, the nested func-signature dims repair): a converter-emitted attribute, as GoArrayDimsAttribute; [go-tier2] by ruling
+go.GoSigDimsAttribute
 go.GoSizeClasses
 go.GoSliceLimit
 go.GoStack

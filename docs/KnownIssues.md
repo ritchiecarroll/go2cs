@@ -1263,7 +1263,12 @@ rather than answer 0. These types carry no length:
 - the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number,
   `(*[4]byte)(unsafe.Pointer(nil))` or `(*[4]byte)(unsafe.Pointer(u))` with `u` zero;
 - the element of a slice of arrays reached through a pointer to a variable, `reflect.TypeOf(&s).Elem().Elem()`
-  for `s` of type `[][4]int32`, however `s` was declared.
+  for `s` of type `[][4]int32`, however `s` was declared;
+- an array result of a func type, `reflect.TypeOf(f).Out(0)` for `func f() [4]int32`, at any depth;
+- an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
+  `F func([7]byte)`;
+- an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
+  `var g func([8]byte)`.
 
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
 such an array type then panic, and so does package code that reads the length. In `encoding/gob`, decoding into a slice of arrays through its
@@ -1272,7 +1277,8 @@ address (`dec.Decode(&s)`) panics where Go fills it. go2cs 1.26.11.2 returns an 
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
 are not affected, and so does the pointee of a nil written as a conversion (`p := (*[4]int)(nil)`) or returned,
-passed or assigned. A named array type (`type A4 [4]int`) knows its length.
+passed or assigned. A named array type (`type A4 [4]int`) knows its length. So does an array parameter of a
+function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`).
 
 In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
@@ -1303,6 +1309,12 @@ of arrays.
      its GolibTests pin (NativeArrayViewFloorTests) was re-pinned from 0 to the refusal by COORD ruling the same
      day. Guards: GolibTests.ReflectArrayLenRefusalTests,
      GolibTests.AbiUnknownArrayLengthTests, and the New and Zero section of ReflectNilArrayDimsThroughContainers. -->
+<!-- 2026-12-06, i9 P1 (claude/i9-g5-sig-dims-nested), COORD rulings that day: a func-typed parameter's own
+     signature is carried (ReflectNestedFuncSigDims, byte-identical to go run), so TestReflectMakeFuncCallABI's
+     In(0).In(i) answers Go's length. The three bullets added beside it are the positions still refused: results
+     (P2, the next seat, owed for .5), a func-typed struct field (P3) and a func var behind a pointer (P4, a separate
+     mechanism). Each refuses by name in the guard's last section; census: 0 func-typed struct fields with an
+     array in std on five flavours or in the behavioral tree. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

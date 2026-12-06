@@ -137,8 +137,15 @@ func paramArrayDims(t types.Type) []int64 {
 // of a function with no declared metadata name" (a lambda or a local function), a func type and an interface
 // member. A generic func or a method of a generic type is keyed (face lift D2): the key spells a type built
 // from a type parameter by its open definition.
+//
+// A parameter whose type is an UNNAMED func type carries that func type's signature dims instead (paramSigDims), as
+// the `/*func(...)*/` comment on a declaration and the `[GoSigDims("func(...)")]` attribute everywhere else.
 func emitParamDims(t types.Type, declaration bool) string {
 	if !declaration {
+		if sig := paramSigDims(t); sig != "" {
+			return fmt.Sprintf("[GoSigDims(\"%s\")] ", sig)
+		}
+
 		return emitGoArrayDimsAttribute(t)
 	}
 
@@ -146,7 +153,69 @@ func emitParamDims(t types.Type, declaration bool) string {
 		return dimsComment(dims)
 	}
 
+	if sig := paramSigDims(t); sig != "" {
+		return "/*" + sig + "*/ "
+	}
+
 	return ""
+}
+
+// paramSigDims is the signature dims text of a parameter whose type is an UNNAMED func type with a fixed-size array
+// somewhere in its signature, or "" (golib's GoSigDims reads it). The emitted delegate type
+// (`Func<array<uintptr>, M, array<uintptr>>`) is shared by every length, and a func-typed parameter has no value to
+// measure, so reflect.TypeOf(fn).In(i).In(j) of `func(f func([2]uintptr, M) [2]uintptr)` had no length to hand out
+// until the parameter stated it.
+//
+// The text is Go's signature with each type reduced to the dims it denotes: `func(` slots `)`, then `(` slots `)` when
+// a result has any; a slot is empty, an array's dims as paramArrayDims gives them (`[2]`, `[4][8]`), or a nested
+// signature. `func(f func([2]uintptr, M) [2]uintptr)` states `func([2],)([2])` on f. A NAMED func type is a delegate
+// declaration of its own and carries its dims there, so only an unnamed one is described here.
+func paramSigDims(t types.Type) string {
+	signature, ok := types.Unalias(t).(*types.Signature)
+
+	if !ok {
+		return ""
+	}
+
+	ins, anyIn := signatureDimsSlots(signature.Params())
+	outs, anyOut := signatureDimsSlots(signature.Results())
+
+	if !anyIn && !anyOut {
+		return ""
+	}
+
+	text := "func(" + strings.Join(ins, ",") + ")"
+
+	if anyOut {
+		text += "(" + strings.Join(outs, ",") + ")"
+	}
+
+	return text
+}
+
+func signatureDimsSlots(tuple *types.Tuple) ([]string, bool) {
+	slots := make([]string, tuple.Len())
+	stated := false
+
+	for i := range tuple.Len() {
+		t := tuple.At(i).Type()
+
+		if dims := paramArrayDims(t); len(dims) > 0 {
+			var slot strings.Builder
+
+			for _, dim := range dims {
+				fmt.Fprintf(&slot, "[%d]", dim)
+			}
+
+			slots[i] = slot.String()
+			stated = true
+		} else if nested := paramSigDims(t); nested != "" {
+			slots[i] = nested
+			stated = true
+		}
+	}
+
+	return slots, stated
 }
 
 func (v *Visitor) convArrayType(arrayType *ast.ArrayType, context ArrayTypeContext) string {

@@ -240,6 +240,38 @@ public static class MemberMarkers
     /// <summary>The dims comment before <paramref name="parameter"/>'s type.</summary>
     public static long[]? DimsOf(ParameterSyntax parameter) => parameter.Type is { } type ? DimsBefore(type.GetFirstToken()) : null;
 
+    /// <summary>
+    /// The signature dims text of the <c>/*func(...)*/</c> comment before <paramref name="parameter"/>'s type (a func-typed
+    /// parameter's, golib's GoSigDims), or null when there is none. It sits where a dims comment sits and is read the same
+    /// way; the text is recorded as written, and golib parses it.
+    /// </summary>
+    public static string? SigOf(ParameterSyntax parameter)
+    {
+        if (parameter.Type is not { } type)
+            return null;
+
+        SyntaxToken first = type.GetFirstToken();
+        SyntaxTriviaList leading = first.LeadingTrivia;
+        SyntaxTriviaList trivia = leading.Count > 0 && !leading.All(item => item.IsKind(SyntaxKind.WhitespaceTrivia) || item.IsKind(SyntaxKind.EndOfLineTrivia))
+            ? leading
+            : first.GetPreviousToken().TrailingTrivia;
+
+        if (trivia.Count < 2 || !trivia[trivia.Count - 1].IsKind(SyntaxKind.WhitespaceTrivia) || trivia[trivia.Count - 1].ToString() != " " ||
+            !trivia[trivia.Count - 2].IsKind(SyntaxKind.MultiLineCommentTrivia))
+        {
+            return null;
+        }
+
+        string comment = trivia[trivia.Count - 2].ToString();
+
+        if (!comment.StartsWith("/*func(", StringComparison.Ordinal) || !comment.EndsWith(")*/", StringComparison.Ordinal))
+            return null;
+
+        string text = comment.Substring(2, comment.Length - 4);
+
+        return text.All(character => character is '(' or ')' or ',' or '[' or ']' or 'f' or 'u' or 'n' or 'c' || char.IsDigit(character)) ? text : null;
+    }
+
     /// <summary>The dims comment before <paramref name="field"/>'s type.</summary>
     public static long[]? DimsOf(FieldDeclarationSyntax field) => DimsBefore(field.Declaration.Type.GetFirstToken());
 
@@ -314,7 +346,7 @@ public sealed class MemberMarkerFinder : ISyntaxReceiver
         {
             case FieldDeclarationSyntax field when MemberMarkers.HasEmbed(field) || MemberMarkers.TagOf(field) is not null || MemberMarkers.DimsOf(field) is not null || MemberMarkers.KeyDimsOf(field) is not null:
             case PropertyDeclarationSyntax property when MemberMarkers.TagOf(property) is not null:
-            case MethodDeclarationSyntax method when method.ParameterList.Parameters.Any(parameter => MemberMarkers.DimsOf(parameter) is not null):
+            case MethodDeclarationSyntax method when method.ParameterList.Parameters.Any(parameter => MemberMarkers.DimsOf(parameter) is not null || MemberMarkers.SigOf(parameter) is not null):
             case StructDeclarationSyntax or ClassDeclarationSyntax when MemberMarkers.DimsOf((BaseTypeDeclarationSyntax)syntaxNode) is not null:
                 Members.Add((MemberDeclarationSyntax)syntaxNode);
                 break;
@@ -480,6 +512,13 @@ public class MemberRecordGenerator : ISourceGenerator
                         {
                             add(method, methodSymbol.ContainingType, $"[global::go.GoParamDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
                                 $"new global::System.Type[] {{ {parameterTypes} }}, {position}, {MemberMarkers.DimsArguments(parameterDims)})]");
+                            recordedAny = true;
+                        }
+                        // A func-typed parameter's signature dims, keyed the same way (golib's GoParamSigDims).
+                        else if (MemberMarkers.SigOf(method.ParameterList.Parameters[position]) is { } parameterSig)
+                        {
+                            add(method, methodSymbol.ContainingType, $"[global::go.GoParamSigDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
+                                $"new global::System.Type[] {{ {parameterTypes} }}, {position}, {SymbolDisplay.FormatLiteral(parameterSig, true)})]");
                             recordedAny = true;
                         }
                     }
