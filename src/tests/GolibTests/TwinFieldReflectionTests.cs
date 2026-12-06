@@ -31,6 +31,50 @@ public class TwinFieldReflectionTests
         [GoTwinField(typeof(map<@string, int>), "Index")] internal GoMapCell ᵂIndex;
     }
 
+    // The same Go layout as TwinHolder, its slice a plain field: a struct no cycle needed twinned.
+    private struct PlainHolder
+    {
+        public int Tag;
+        public slice<int> List;
+    }
+
+    // The field walkers read and write a twin as the Go value it stores, and find it by its Go name.
+    [TestMethod]
+    public void TwinFieldHelpersReadWriteAndFindTheGoField()
+    {
+        System.Reflection.FieldInfo storage = typeof(TwinHolder).GetField("ᵂList", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+
+        Assert.AreEqual(typeof(slice<int>), GoReflect.GoFieldTypeOf(storage));
+        Assert.AreEqual("List", GoReflect.GoFieldNameOf(storage));
+        Assert.AreSame(storage, GoReflect.GoFieldNamed(typeof(TwinHolder), "List"));
+        Assert.AreEqual("Tag", GoReflect.GoFieldNamed(typeof(TwinHolder), "Tag")!.Name);
+        Assert.IsNull(GoReflect.GoFieldNamed(typeof(TwinHolder), "ᵂList"), "the storage name is not a Go name");
+
+        object boxed = new TwinHolder();
+        GoReflect.SetGoFieldValue(storage, boxed, new slice<int>(new[] { 4, 5 }));
+        object? read = GoReflect.GetGoFieldValue(storage, boxed);
+        Assert.IsInstanceOfType(read, typeof(slice<int>));
+        Assert.AreEqual(5, ((slice<int>)read!)[1]);
+        Assert.AreEqual((nint)2, ((TwinHolder)boxed).List.Length);
+    }
+
+    // A conversion between two structs of one Go layout copies field by field as the Go types, whichever side stores
+    // the field as a twin.
+    [TestMethod]
+    public void AFieldWiseConversionCopiesATwinAsItsGoValue()
+    {
+        TwinHolder twin = new() { Tag = 3 };
+        twin.List = new slice<int>(new[] { 7, 8, 9 });
+
+        Assert.IsTrue(GoReflect.TryReinterpretValue(twin, typeof(PlainHolder), out object? plain));
+        Assert.AreEqual(3, ((PlainHolder)plain!).Tag);
+        Assert.AreEqual(9, ((PlainHolder)plain).List[2]);
+
+        Assert.IsTrue(GoReflect.TryReinterpretValue(plain, typeof(TwinHolder), out object? back));
+        Assert.AreEqual((nint)3, ((TwinHolder)back!).List.Length);
+        Assert.AreEqual(8, ((TwinHolder)back).List[1]);
+    }
+
     // A struct holding a slice (or a map) is not comparable in Go, wherever the slice is stored.
     [TestMethod]
     public void AStructHoldingATwinSliceIsNotComparable()

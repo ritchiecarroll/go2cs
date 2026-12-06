@@ -864,8 +864,9 @@ internal static class ReinterpretAliasing
         FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
         Type[] fieldTypes = new Type[fields.Length];
 
+        // A layout-twin field counts as the generic struct it stores, not as its cell (GoReflect.TwinFields.cs).
         for (int i = 0; i < fields.Length; i++)
-            fieldTypes[i] = fields[i].FieldType;
+            fieldTypes[i] = GoReflect.GoFieldTypeOf(fields[i]);
 
         return fieldTypes;
     }

@@ -397,7 +397,7 @@ namespace go;
         {
             // A layout twin's cell is plain integers and a reference; the Go field is the slice, array, map or
             // channel it stores (GoTwinFieldAttribute), and that decides.
-            Type goType = f.GetCustomAttribute<GoTwinFieldAttribute>(false)?.Logical ?? f.FieldType;
+            Type goType = GoFieldTypeOf(f);
 
             if (!IsComparable(goType))
                 return false;

@@ -674,12 +674,14 @@ public static partial class GoReflect
             if (df.Name.Contains("k__BackingField", StringComparison.Ordinal))
                 continue;
 
-            FieldInfo? sf = srcType.GetField(df.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            // Matched by GO name and copied as the Go type: a layout-twin field on either side (GoReflect.TwinFields.cs)
+            // is stored under a marked name as its cell, so the C# names and types of the two sides can differ.
+            FieldInfo? sf = GoFieldNamed(srcType, GoFieldNameOf(df));
 
             if (sf is null)
                 return false;
 
-            df.SetValue(dst, sf.GetValue(src));
+            SetGoFieldValue(df, dst, GetGoFieldValue(sf, src));
         }
 
         marshalled = dst;
