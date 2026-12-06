@@ -2992,6 +2992,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckSelectRandomFairness() => CheckTarget("SelectRandomFairness");
 
     [TestMethod]
+    public void CheckSelectRecvBodyRedeclare() => CheckTarget("SelectRecvBodyRedeclare");
+
+    [TestMethod]
     public void CheckSelectRecvCommShadowRename() => CheckTarget("SelectRecvCommShadowRename");
 
     [TestMethod]

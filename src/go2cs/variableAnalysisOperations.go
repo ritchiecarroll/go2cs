@@ -1145,6 +1145,18 @@ func (v *Visitor) performVariableAnalysis(funcDecl *ast.FuncDecl, signature *typ
 						obj := v.info.Defs[ident]
 
 						if obj == nil {
+							// go/types records a name that `:=` REUSES as a use, not a definition. Here
+							// that variable lives in a scope this pass does not see as current: a select
+							// receive's `case e, ok := <-c:` declares in the select's scope while the
+							// clause body is its own scope, so a body `t, ok := m[e]` reuses that `ok`
+							// (fsnotify cmd/fsnotify dedup.go). Mark it reassigned, as Go reads it,
+							// instead of leaving it unmarked and emitted as a second declaration
+							// (CS0136 + CS0841).
+							if used, ok := v.info.Uses[ident].(*types.Var); ok && v.varNames[used] != "" {
+								v.identNames[ident] = getSanitizedIdentifier(v.varNames[used])
+								v.isReassigned[ident] = true
+							}
+
 							continue
 						}
 
