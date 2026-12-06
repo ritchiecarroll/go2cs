@@ -2117,9 +2117,16 @@ public static partial class GoReflect
         return paramSigs(method, method.GetParameters());
     }
 
+    // A method's parameter signatures depend on the method alone, and abi.TypeOf asks on every TypeOf of a func
+    // value (Method(i).Type on every call too), so the answer is cached per method: the walk below runs once per key.
+    private static readonly ConcurrentDictionary<MethodInfo, GoSigDims?> s_paramSigs = new();
+
     // A parameter's nested signature: its own [GoSigDims] (a lambda's or a local function's), or the
     // [GoParamSigDims] record go2cs-gen wrote on the declaring type from the converter's `/*func(...)*/` comment.
-    private static GoSigDims? paramSigs(MethodInfo method, ParameterInfo[] declared)
+    private static GoSigDims? paramSigs(MethodInfo method, ParameterInfo[] declared) =>
+        s_paramSigs.GetOrAdd(method, static (method, declared) => readParamSigs(method, declared), declared);
+
+    private static GoSigDims? readParamSigs(MethodInfo method, ParameterInfo[] declared)
     {
         GoSigDims?[]? nested = null;
         string?[]? recorded = method.DeclaringType is { } declaring && ParamSigDimsRecords(declaring).TryGetValue(RecordedMethod(method), out string?[]? found) ? found : null;
