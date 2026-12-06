@@ -1998,6 +1998,7 @@ golib carries the run-time form of `arrayElemFactory`, `GoReflect.ElementZeroFac
 - a converted struct that implements go2cs-gen's construction hook (`IGoZeroConstructed`) is built through that hook;
 - every other element returns null, so `default(T)` stands.
 
+<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:830-846 -->
 ```csharp
 internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 {
@@ -2017,17 +2018,16 @@ internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
     return null;
 }
 ```
-<!-- source: src/core/golib/GoReflect.ValueMarshalling.cs:830-846 -->
 
 `MakeSlice` fills the **whole capacity** through `GoReflect.FillElementZeros`, as the `make` factory does, using the
 element dims from the slice descriptor. `MakeSizedArray` applies the same factory at its innermost level:
 
+<!-- source: src/core/reflect/value_impl.cs:1964-1966 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
 return makeTypedValue(made, st, arrayDimsOfReflectType(typ), default);
 ```
-<!-- source: src/core/reflect/value_impl.cs:1964-1966 -->
 
 Growth takes the same rule. When `Value.Grow`, or the `extendSlice` under `reflect.Append` and `AppendSlice`,
 reallocates, `FillElementZeros` fills the new storage from the old length to the new capacity. The elements below
