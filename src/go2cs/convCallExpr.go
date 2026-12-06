@@ -862,17 +862,34 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		//     through `d := (*[4]byte)(dst)`, so a non-opaque RGBA source encoded as an all-zero
 		//     image (TestWriteRGBA).
 		//
-		// A NAMED-over-array target falls through unchanged (none in the corpus).
+		// A DEFINED array target — golang.org/x/net quic's `statelessResetToken(p.statelessResetToken)` over a
+		// [16]byte — takes the same golib entry and wraps its result in the defined type. That type's
+		// [GoType("[N]E")] wrapper converts only from array<E>, and WITHOUT a copy (ConversionCopy is empty for
+		// the Array class), so the value form still copies exactly once and the pointer form still shares the
+		// slice's storage in both directions. It was a plain `(T)s` cast, CS0030, and the pointer form `(ж<T>)s`.
+		// A type-parameter target's underlying is its constraint, never an array, so it keeps its own path.
 		if _, argIsSlice := v.getType(arg, false).Underlying().(*types.Slice); argIsSlice {
-			if resultArr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Array); ok {
+			if resultArr, ok := v.info.TypeOf(callExpr).Underlying().(*types.Array); ok {
 				elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
-				return fmt.Sprintf("new array<%s>(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
+				copied := fmt.Sprintf("new array<%s>(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
+
+				if definedName, ok := v.definedArrayTargetName(v.info.TypeOf(callExpr)); ok {
+					return fmt.Sprintf("((%s)%s)", definedName, copied)
+				}
+
+				return copied
 			}
 
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
-				if resultArr, ok := types.Unalias(resultPtr.Elem()).(*types.Array); ok {
+				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
 					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
-					return fmt.Sprintf("%s(array<%s>.Alias(%s, %d))", AddressPrefix, elemName, v.convExpr(arg, nil), resultArr.Len())
+					window := fmt.Sprintf("array<%s>.Alias(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
+
+					if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
+						window = fmt.Sprintf("(%s)%s", definedName, window)
+					}
+
+					return fmt.Sprintf("%s(%s)", AddressPrefix, window)
 				}
 			}
 		}
@@ -8768,4 +8785,19 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 			}
 		}
 	}
+}
+
+// definedArrayTargetName names a slice-to-array conversion's DEFINED array target, the C# type the golib
+// array<E> result is wrapped in, spelled as the general conversion path spells a target (a foreign renamed type
+// through its recorded alias). An unnamed array target, or an alias of one, has no wrapper: false.
+func (v *Visitor) definedArrayTargetName(target types.Type) (string, bool) {
+	if _, unnamed := types.Unalias(target).(*types.Array); unnamed {
+		return "", false
+	}
+
+	if aliased, ok := v.foreignAliasedTypeName(target); ok {
+		return aliased, true
+	}
+
+	return convertToCSTypeName(v.getAliasQualifiedTypeName(target, false)), true
 }

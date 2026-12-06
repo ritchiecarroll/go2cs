@@ -37,40 +37,40 @@ internal static (token t, any err) valueOf(slice<byte> s) { token t = default; a
     defer([GoFunc("valueOf.func1")] () => {
         err = recover();
     }, ref ᒐ);
-    t.Assign((token)s);
+    t.Assign((token)new array<byte>(s, 4));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (t, err); }
 
 internal static (ж<token> p, any err) pointerOf(slice<byte> s) { ж<token> p = default; any err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("pointerOf.func1")] () => {
         err = recover();
     }, ref ᒐ);
-    p = (ж<token>)s;
+    p = Ꮡ((token)array<byte>.Alias(s, 4));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (p, err); }
 
 internal static void main() {
     var s = slice<byte>([1, 2, 3, 4, 5]);
-    var t = (token)s;
+    var t = (token)new array<byte>(s, 4);
     s[0] = 9;
     t[1] = 8;
     fmt.Println("value:", t, s);
 
     var p = new @params(resetToken: slice<byte>("abcd"u8));
-    var tok = (token)p.resetToken;
+    var tok = (token)new array<byte>(p.resetToken, 4);
     fmt.Println("field:", tok, (@string)(tok[..]));
 
     var m = new map<token, nint>{[tok.Clone()] = 1};
-    fmt.Println("key:", m[((token)slice<byte>("abcd"u8))], ((token)s).sum());
+    fmt.Println("key:", m[((token)new array<byte>(slice<byte>("abcd"u8), 4))], ((token)new array<byte>(s, 4)).sum());
 
-    fmt.Println("named source:", (token)new bytesT(new byte[]{5, 6, 7, 8}.slice()));
-    fmt.Println("named elem:", (pair)slice<elem>([10, 20, 30]));
+    fmt.Println("named source:", (token)new array<byte>(new bytesT(new byte[]{5, 6, 7, 8}.slice()), 4));
+    fmt.Println("named elem:", (pair)new array<elem>(slice<elem>([10, 20, 30]), 2));
 
     var w = slice<byte>([1, 2, 3, 4, 5]);
-    var tp = (ж<token>)w;
+    var tp = Ꮡ((token)array<byte>.Alias(w, 4));
     tp.Value[1] = 7;
     w[2] = 6;
     tp.set(3, 5);
     fmt.Println("pointer:", tp.Value, w);
-    fmt.Println("pointer named source:", ~(ж<token>)(uintptr)(((bytesT)(w[1..]))));
+    fmt.Println("pointer named source:", ~Ꮡ((token)array<byte>.Alias(((bytesT)(w[1..])), 4)));
 
     fmt.Println("unnamed:", new array<byte>(s, 4), new array<byte>(s, 4));
 

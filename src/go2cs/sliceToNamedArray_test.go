@@ -97,11 +97,11 @@ func TestSliceToNamedArrayConversion(t *testing.T) {
 		want     string
 		reason   string
 	}{
-		{"value", "((token)new array<byte>(s, 4))", "the value form copies through golib's checked constructor, then wraps"},
-		{"field", "((token)new array<byte>(p.resetToken, 4))", "the quic shape: a []byte struct field"},
+		{"value", "(token)new array<byte>(s, 4)", "the value form copies through golib's checked constructor, then wraps"},
+		{"field", "(token)new array<byte>(p.resetToken, 4)", "the quic shape: a []byte struct field"},
 		{"receiver", "((token)new array<byte>(s, 4)).sum()", "the wrap stays parenthesized under a member access"},
-		{"namedSource", "((token)new array<byte>(b, 4))", "a defined slice type converts to slice<E> implicitly"},
-		{"namedElem", "((pair)new array<elem>(s, 2))", "a defined element type is the array's element"},
+		{"namedSource", "(token)new array<byte>(b, 4)", "a defined slice type converts to slice<E> implicitly"},
+		{"namedElem", "(pair)new array<elem>(s, 2)", "a defined element type is the array's element"},
 		{"pointer", "Ꮡ((token)array<byte>.Alias(s, 4))", "the pointer form wraps the ALIASING window, never a copy"},
 		{"pointerNamedSource", "Ꮡ((token)array<byte>.Alias(b, 4))", "a defined slice source reaches the slice arm, not the uintptr one"},
 		{"unnamedValue", "return new array<byte>(s, 4);", "control: an unnamed target is unchanged"},
