@@ -447,6 +447,13 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 			return refusePackage(options, diagnosticComplexConstantComparisonRefused, refusal)
 		}
 
+		// ...and a struct .NET cannot load, one reaching itself through another struct and a generic struct, which
+		// would throw TypeLoadException the first time the package loads (structLoadCycleRefusal.go).
+		if refusal := refuseStructLoadCycles(pkg); refusal != nil {
+			refusal.report()
+			return refusePackage(options, diagnosticStructLoadCycleRefused, refusal)
+		}
+
 		// ...and an assembly function go2cs forwards to a managed body, declared with another signature than
 		// that body answers (asmForwardBodies.go).
 		if refusal := refuseAsmForwardSignatures(pkg); refusal != nil {

@@ -1141,6 +1141,56 @@ to build with CS1929.
      emission (no adapter for the pair implements buffersWriter; the test package records only testMockTCPConn -> net.Conn),
      not from a run. -->
 
+## A struct that reaches itself through another struct and a slice or map is refused {#struct-load-cycle-refused}
+
+**Symptom.** Converting a package stops with error `GO2CS2021`, naming the types in a cycle and the field that closes
+it. The package declares a struct that holds, by value, another struct (or a named slice, map, array or channel type)
+which holds the first one through a slice, array, map or channel:
+
+```go
+type Node struct{ kids Nodes }
+type Nodes []Node
+
+type Message struct{ L1 MessageL1 }
+type MessageL1 struct{ Messages Messages }
+type Messages struct{ List []Message }
+```
+
+A generic struct of the package's own on the path counts like a slice (`B` holding a `Wrap[A]`, with
+`type Wrap[T any] struct{ items []T }`). Among widely used modules, protobuf's `internal/filedesc` declares the second
+shape, so `google.golang.org/protobuf`, and every module that imports it, is refused; `k8s.io/kube-openapi`'s
+`spec.Schema` and `spec.SchemaProps` declare one too.
+
+**Cause.** Go allows the cycle, since a slice or map holds its elements by reference. go2cs emits each of those types
+as a C# struct, and a slice, array, map or channel as one of golib's generic structs. .NET's type loader refuses a
+value type that reaches itself through another value type and a generic struct, whatever the generic struct holds,
+with a `TypeLoadException` that names no reason, the first time the type loads. For a converted package that is its
+first use, before `main` runs. go2cs refuses the conversion rather than write a package that cannot load. .NET 11
+behaves the same; the runtime's tracking issue is
+[dotnet/runtime#130068](https://github.com/dotnet/runtime/issues/130068).
+
+A struct that reaches only itself loads, so `type Node struct{ kids []Node }`, a slice held directly, is not affected,
+and neither is a cycle through a pointer, an interface or a function. A named map whose value holds the map itself
+(`type M map[int]v` with `type v struct{ m M }`) is not affected either: go2cs already holds such a map by reference.
+
+**Workaround.** Make one link of the cycle a pointer (`kids *Nodes`, `List []*Message`), or hold the slice in the
+struct directly (`kids []Node` in place of a named slice type). A later release stores the closing field in a form
+.NET loads, and lifts the refusal.
+
+<!-- 2026-12-06 (G, W9; OWNER ruled "Diagnose now + fix in .5", COORD dispatch 2026-12-06): the refusal is
+     src/go2cs/structLoadCycleRefusal.go (GO2CS2021), pinned by TestStructLoadCycleRefused (8 refused shapes, 8
+     admitted). The loader rule was measured one shape per process (19 shapes, .NET 10.0.11 and .NET 11.0 RC3
+     11.0.0, identical verdicts): an EMPTY generic struct Phantom<A> throws, so instantiation, not layout, is the
+     trigger; the direct form S{G<S>} was fixed in .NET 8 (dotnet/runtime#6924). Emission control: 6 one-case Go
+     programs through go2cs at 589366068f, the 3 predicted to throw threw TypeLoadException and the 3 predicted to
+     load loaded. Census (go/types, tests loaded, after the map-holder cure): std 0 on windows/amd64, linux/amd64 and
+     darwin/arm64 (32,671 named types); behavioral 0 of 1227 rows (SelfContainingMapHolder 3 raw, 0 cured); Target
+     Atlas top 25 @latest, 3 distinct cycles: protobuf v1.36.12 filedesc (reached by 7 of 25 modules),
+     kube-openapi spec.Schema|SchemaProps (via apimachinery v0.37.3 and client-go), and apimachinery's own
+     strategicpatch test types. protobuf's runtime wall: TypeLoadException on filedesc_package+Message in package
+     initialization. The cure (O2, a non-generic layout twin per closing field, exposed as ref slice<T>) is the .5
+     seat stacked on this one. -->
+
 ## A few generic shapes declared inside a function do not build {#a-few-generic-shapes-declared-inside-a-function-do-not-build}
 
 **Symptom.** The converted package fails to build (CS0246, CS0102, CS1503 or CS0029) at one of these Go shapes:
