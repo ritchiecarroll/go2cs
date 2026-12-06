@@ -2943,10 +2943,14 @@ internal static Type Key(this ж<rtype> Ꮡt) {
     return toType(abi.synthType(GoReflect.KeyType(Ꮡt.Value.t.sysType), Ꮡt.Value.t.keyDims));
 }
 
-// Len returns an array type's length — the descriptor's carried dims (non-identity cargo; 0
-// when no source knew the length, the recorded managed-type limitation).
+// Len returns an array type's length, and reads exactly what abi.Type.Len reads one layer down:
+// 0 for a non-array kind, then the descriptor's carried dims, then the declared dims of a defined
+// array type, and otherwise it REFUSES by name (UnknownGoSize). It used to read the carried dims
+// alone and answer 0 when they were missing. That is a plausible length and a wrong one:
+// reflect.TypeFor[T]().Len() for T = [4]int32 inside a generic read 0, measured against `go run`
+// in the G5 probe, and a 0 flows on silently into New, Convert and type identity.
 internal static nint Len(this ж<rtype> Ꮡt) {
-    return Ꮡt.Value.t.arrayDims is { Length: > 0 } dims ? dims[0] : 0;
+    return Ꮡt.common().Len();
 }
 
 // NumField returns the number of fields in a struct type (the projected Go fields — shared
