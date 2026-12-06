@@ -330,6 +330,15 @@
          mongo-driver, gomega, ginkgo/v2). GenTests EmbeddedFuncTypePromotionTests; behavioral
          EmbeddedFuncTypePromotion. The text: ConversionStrategies-Reference/struct-embedding.md, "An embedded FUNC
          type is a nil delegate whose methods promote". -->
+  - A type defined over another package's named slice is a slice, as in Go: x/text's
+    `type entrySort colltab.ContractTrieSet` takes `len`, indexing, slicing, `range`, `make` and `append`, so its
+    `sort.Interface` methods compile. They did not (CS0315, CS0021), which kept x/text's collate/build from building.
+    <!-- 2026-12-05 (G): COORD's Monday item 2, the target atlas's (c1) root, as R read it (inbox/COORD/
+         20261205T105158Z-R.md). go2cs-gen's TypeGenerator walked a defined-over-defined slice chain in source only, so
+         a base reached as metadata kept the plain named-base wrapper; it now reads the element from the
+         ISliceWrap<Self, E> the base's own pass declared. A generic foreign base keeps the plain wrapper. GenTests
+         ADefinedTypeOverAForeignNamedSliceIsASlice (red at the base: 14 errors) and behavioral
+         DefinedOverForeignNamedSlice. -->
 
 ## Converting and testing modules
 

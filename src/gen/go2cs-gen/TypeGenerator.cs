@@ -330,7 +330,9 @@ public class TypeGenerator : ISourceGenerator
                     // len()'d like its base. Its definition names the base, as the Go source does, and the
                     // base's own wrapper declares no slice surface for it, so follow the chain to the `[]elem`
                     // at its bottom and generate the slice wrapper, plus the conversions to and from the base
-                    // that Go's `fermat(n)` and `nat(f)` need.
+                    // that Go's `fermat(n)` and `nat(f)` need. The base may be ANOTHER package's named slice
+                    // (x/text's `type entrySort colltab.ContractTrieSet`); its wrapper is plain metadata there,
+                    // so len(), indexing and sort.Interface's methods over it did not compile (CS0315, CS0021).
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition) &&
                                                       ResolveSliceElementType(context, typeDefinition, []) is { } sliceElement:
                         typeName = QualifySourceAliasReferences(sliceElement, syntaxTree, semanticModel);
@@ -348,8 +350,10 @@ public class TypeGenerator : ISourceGenerator
                             TypeClass = "Slice",
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
                             NamedBaseTypeName = typeDefinition,
-                            NamedBaseIsPublic = context.GetStructDeclaration(typeDefinition) is (StructDeclarationSyntax baseDeclaration, Compilation baseCompilation) &&
-                                baseCompilation.GetSemanticModel(baseDeclaration.SyntaxTree).GetDeclaredSymbol(baseDeclaration) is ITypeSymbol baseSymbol &&
+                            // The base is this compilation's source, or another package's metadata (ForeignSliceElementType).
+                            NamedBaseIsPublic = (context.GetStructDeclaration(typeDefinition) is (StructDeclarationSyntax baseDeclaration, Compilation baseCompilation) ?
+                                    baseCompilation.GetSemanticModel(baseDeclaration.SyntaxTree).GetDeclaredSymbol(baseDeclaration) as ITypeSymbol :
+                                    context.FindUnderlyingStructSymbol(typeDefinition)) is { } baseSymbol &&
                                 StructDeclarationSyntaxExtensions.IsMemberTypePublic(baseSymbol),
                             ReadOnlyValue = false
                         }
@@ -1160,10 +1164,11 @@ public class TypeGenerator : ISourceGenerator
     }
 
     // The SLICE twin of ResolveArrayElementType: walks a defined-type-over-defined-type chain to its
-    // `[]elem` bottom and returns elem, or null once the chain reaches anything else. Same compilation
-    // only, as the struct walk in the named-definition case is: every hop's definition is a bare name
-    // relative to its own package, and an element spelled in another package's terms would not bind in
-    // this one, so a chain that leaves the compilation keeps the plain named-base wrapper.
+    // `[]elem` bottom and returns elem, or null once the chain reaches anything else. A hop's SOURCE is
+    // read only in this compilation: its definition is a bare name relative to its own package, and an
+    // element spelled in another package's terms would not bind in this one. A hop reached as METADATA
+    // (another package's named slice, `type entrySort colltab.ContractTrieSet` in x/text's collate/build)
+    // is read from the slice surface its own package's pass declared on it instead (ForeignSliceElementType).
     private static string? ResolveSliceElementType(GeneratorExecutionContext context, string typeName, HashSet<string> seen)
     {
         if (!seen.Add(typeName))
@@ -1171,7 +1176,10 @@ public class TypeGenerator : ISourceGenerator
 
         (StructDeclarationSyntax? structDecl, Compilation? structCompilation) = context.GetStructDeclaration(typeName);
 
-        if (structDecl is null || structCompilation != context.Compilation || GetGoTypeDefinition(structDecl) is not { } definition)
+        if (structDecl is null)
+            return ForeignSliceElementType(context, typeName);
+
+        if (structCompilation != context.Compilation || GetGoTypeDefinition(structDecl) is not { } definition)
             return null;
 
         if (definition.StartsWith("[]"))
@@ -1180,6 +1188,25 @@ public class TypeGenerator : ISourceGenerator
         // Another named hop (`type A B`, `type B C`, `type C []T`); anything else ends the walk.
         return definition.StartsWith("[") || definition.StartsWith("map[") || definition.StartsWith("chan ") || definition.Contains('(') ?
             null : ResolveSliceElementType(context, definition, seen);
+    }
+
+    // The element of another package's named slice, reached as compiled METADATA. Its own package's
+    // TypeGenerator pass gave it the slice template, whose ISliceWrap<Self, E> no other template declares,
+    // so E is read as a symbol and written fully qualified: it binds here however the other package
+    // spells it. Null (the plain named-base wrapper, as before) for anything else: a type of this
+    // compilation, a type that is not a named slice, or a GENERIC one, whose open definition names E in
+    // its own type parameters.
+    private static string? ForeignSliceElementType(GeneratorExecutionContext context, string typeName)
+    {
+        if (context.FindUnderlyingStructSymbol(typeName) is not { IsGenericType: false } symbol ||
+            SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, context.Compilation.Assembly))
+            return null;
+
+        INamedTypeSymbol? sliceWrap = symbol.AllInterfaces.FirstOrDefault(face =>
+            face is { Name: "ISliceWrap", Arity: 2, ContainingNamespace: { Name: "go", ContainingNamespace.IsGlobalNamespace: true } } &&
+            SymbolEqualityComparer.Default.Equals(face.TypeArguments[0], symbol));
+
+        return sliceWrap?.TypeArguments[1].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     }
 
     // Reads a struct declaration's own [GoType("…")] definition string (first constructor argument,
