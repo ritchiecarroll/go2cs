@@ -683,8 +683,19 @@ jobs:
                                          # NAMED projects (the first pulls the core closure from
                                          # cold) + one direct run per project under the runner's
                                          # own 120 s budget. PROVISIONAL until the first run.
-              'behavioral-full'  = 150   # the WHOLE enumeration in slices with a purge between.
-                                         # PROVISIONAL, and deliberately labelled so: the first
+              'behavioral-full'  = 210   # the WHOLE enumeration in slices with a purge between.
+                                         # MEASURED 2026-12-05 (i9, COORD ruling): 150 cancelled
+                                         # every windows leg at 2h30m with slices 1-3 passed and
+                                         # slice 4 unfinished -- runs 47570557756, 47581361311
+                                         # and 47591268792. Slices 1-3 took 7,126-7,336 s
+                                         # (about 2h) after ~1 min of setup, and slice 4 (299
+                                         # projects) was ~30 min in, still restoring, at the cut.
+                                         # A windows leg needs ~170 min, so 210 keeps ~24%
+                                         # headroom; the mac and arm 1.5x makes it 315, under
+                                         # 360. linux finishes in ~79 min (47591271162).
+                                         #
+                                         # The provisional reasoning that set 150 follows, kept
+                                         # as the record it was. The first
                                          # real run of this leg replaces it. What IS measured, on
                                          # a 4-core Linux host at GoTargetOS=linux: a 3-project
                                          # slice costs 274s COLD (bin/obj/Generated purged, so the
