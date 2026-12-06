@@ -3592,6 +3592,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUntypedConstTypeArg() => CheckTarget("UntypedConstTypeArg");
 
     [TestMethod]
+    public void CheckUntypedConstUnsignedContext() => CheckTarget("UntypedConstUnsignedContext");
+
+    [TestMethod]
     public void CheckUntypedConstWideMask() => CheckTarget("UntypedConstWideMask");
 
     [TestMethod]

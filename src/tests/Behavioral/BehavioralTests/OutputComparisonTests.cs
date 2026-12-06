@@ -3521,6 +3521,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUntypedConstTypeArg() => CheckTarget("UntypedConstTypeArg");
 
     [TestMethod]
+    public void CheckUntypedConstUnsignedContext() => CheckTarget("UntypedConstUnsignedContext");
+
+    [TestMethod]
     public void CheckUntypedConstWideMask() => CheckTarget("UntypedConstWideMask");
 
     [TestMethod]
