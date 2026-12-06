@@ -3229,6 +3229,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckStructFieldNamedOther() => CheckTarget("StructFieldNamedOther");
 
     [TestMethod]
+    public void CheckStructLoadCycleFieldTwins() => CheckTarget("StructLoadCycleFieldTwins");
+
+    [TestMethod]
     public void CheckStructPointerPromotionWithInterface() => CheckTarget("StructPointerPromotionWithInterface");
 
     [TestMethod]

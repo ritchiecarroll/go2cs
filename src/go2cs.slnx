@@ -1544,6 +1544,7 @@
     <Project Path="tests/Behavioral/StructConversionCopy/other/StructConversionCopy.other.csproj" />
     <Project Path="tests/Behavioral/StructuralAssertFailSoftMiss/StructuralAssertFailSoftMiss.csproj" />
     <Project Path="tests/Behavioral/StructFieldNamedOther/StructFieldNamedOther.csproj" />
+    <Project Path="tests/Behavioral/StructLoadCycleFieldTwins/StructLoadCycleFieldTwins.csproj" />
     <Project Path="tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.csproj" />
     <Project Path="tests/Behavioral/StructPromotion/StructPromotion.csproj" />
     <Project Path="tests/Behavioral/StructPromotionWithInterface/StructPromotionWithInterface.csproj" />
