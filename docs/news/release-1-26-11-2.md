@@ -295,6 +295,14 @@
     its own name.
     <!-- 2026-11-23 (P1): train 1, merge c57acd45e0 (claude/p4-alias-keyword c97ceeaf61, 1ac5ba4b23; CS9306; board qq).
          The text: ConversionStrategies-Reference/shadowing.md. -->
+  - Two methods or functions of another package that share a name and a parameter list, called with the same
+    string literals in one file, each reach their own callee: logr's `Logger.Info` beside slog's, and
+    `fmt.Println` beside `log.Println`. The file did not build (CS9144), which kept logr's examples from compiling.
+    <!-- 2026-12-05 (G): COORD's Monday item 1, the target atlas's interceptor-signature-mismatch root (go-logr/logr
+         examples/slog/main.go). go2cs-gen's LiteralInterceptorGenerator grouped call sites by the method's bare name,
+         so the second callee's site was attached to the first callee's interceptor; it now keys on the method's
+         documentation-comment id. GenTests SameNamedMethodsOfTwoReceiversGetTwoInterceptors (red at the base: one
+         body for two receivers) and behavioral LiteralInterceptorSameNamedMethods (red at the base: CS9144). -->
   - A struct whose unexported methods come from an
     embedded interface asserts to another interface that asks for them, as in Go: `nv{worker}` to `namer{ name() }`,
     to an interface literal, through a type switch, and as `*nv` to either. The assertion read false.
