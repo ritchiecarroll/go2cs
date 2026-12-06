@@ -161,6 +161,11 @@ public record MethodInfo
     // package class, and is minted only when its name is unique across the struct's whole tree.
     public bool IsCrossPackage { get; init; }
 
+    // The namespace of the class that declares a method harvested from METADATA (`go.os` for os/exec's
+    // ExitError.Error), or null. A cross-package forwarder calls it in extension form, which binds only where that
+    // class's namespace is in scope.
+    public string? HostNamespace { get; init; }
+
     // The name a FORWARDING call must spell on the receiver, when that differs from the interface
     // member's own name. The member being IMPLEMENTED always carries the interface's name — an
     // explicit implementation of `Stringer.String` is spelled `String` and may never be renamed —
