@@ -34,12 +34,12 @@ internal static void main() {
     uint64 i = 0x7ffffffffUL;
     fmt.Println(b.inVal, e, h, i);
 
-    uint32 f = 0x7fffffff + 1;
-    uint32 f2 = 65536 * 65535;
-    uint64 w = 0x7fffffff * 4;
-    uintptr p = 0x7fffffff + 1;
-    mode nm = 0x7fffffff + 1;
-    var n = take32(0x7fffffff + 1);
+    uint32 f = unchecked((uint32)(2147483648UL));
+    uint32 f2 = unchecked((uint32)(4294901760UL));
+    uint64 w = 8589934588UL;
+    uintptr p = (nuint)(2147483648UL);
+    mode nm = (mode)(2147483648UL);
+    var n = take32(unchecked((uint32)(2147483648UL)));
     fmt.Println(f, f2, w, p, nm, n);
 
     uint32 f3 = (uint32)((2147483648L) - 1);
