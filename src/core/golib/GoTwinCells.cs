@@ -1,0 +1,126 @@
+// GoTwinCells.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+
+namespace go;
+
+// Layout TWINS of golib's generic structs: a struct field that closes a cycle .NET cannot load is STORED as one of
+// these and read and written as the generic struct it twins.
+//
+// .NET's type loader refuses a value type that reaches itself through another value type and a generic struct
+// (dotnet/runtime#130068): Go's `type Messages struct{ List []Message }` beside `Message{ L1 MessageL1 }` and
+// `MessageL1{ Messages Messages }` throws TypeLoadException as C# structs. The trigger is the field's DECLARED type
+// naming a type being loaded through a generic struct's type argument; layout plays no part. None of slice<T>,
+// array<T>, map<K,V> or channel<T> has a layout that depends on its type arguments (an array or a class reference,
+// then integers), so a non-generic struct with the same fields in the same order has the same layout, and the field
+// can be stored as it and reinterpreted in place (Unsafe.As) with no copy and no allocation. The converter declares
+// the field `[GoTwinField(typeof(slice<Message>), "List")] internal GoSliceCell ᵂList;` and its access as a C# 14
+// extension property with a REF receiver, so a use on a receiver that is not a variable is a compile error (CS1510),
+// never a write to a temporary. GolibTests pins every twin against its generic, field by field
+// (GoTwinCellsLayoutTests): a change to a generic struct's fields fails there by name.
+
+/// <summary>The layout twin of <see cref="slice{T}"/>: its backing array, low, length, capacity and native base.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public struct GoSliceCell
+{
+    internal object? m_array;
+    internal nint m_low;
+    internal nint m_length;
+    internal nint m_capacity;
+    internal nuint m_nativeBase;
+}
+
+/// <summary>The layout twin of <see cref="array{T}"/>: its backing array and the window it occupies.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public struct GoArrayCell
+{
+    internal object? m_array;
+    internal int m_low;
+    internal int m_length;
+}
+
+/// <summary>The layout twin of <see cref="map{TKey, TValue}"/>: its one store reference.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public struct GoMapCell
+{
+    internal object? m_map;
+}
+
+/// <summary>The layout twin of <see cref="channel{T}"/>: its core and its direction cargo.</summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public struct GoChanCell
+{
+    internal object? m_core;
+    internal object? m_cargo;
+}
+
+/// <summary>
+/// The typed doors between a twin and the generic struct it twins. Each pairs a twin with its own generic only, so a
+/// mismatched pairing is a compile error rather than a reinterpretation of the wrong layout.
+/// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public static class GoTwin
+{
+    /// <summary>The <see cref="slice{T}"/> a <see cref="GoSliceCell"/> stores, by reference.</summary>
+    public static ref slice<T> Slice<T>(ref GoSliceCell cell) => ref Unsafe.As<GoSliceCell, slice<T>>(ref cell);
+
+    /// <summary>The <see cref="array{T}"/> a <see cref="GoArrayCell"/> stores, by reference.</summary>
+    public static ref array<T> Array<T>(ref GoArrayCell cell) => ref Unsafe.As<GoArrayCell, array<T>>(ref cell);
+
+    /// <summary>The <see cref="map{TKey, TValue}"/> a <see cref="GoMapCell"/> stores, by reference.</summary>
+    public static ref map<TKey, TValue> Map<TKey, TValue>(ref GoMapCell cell) where TKey : notnull =>
+        ref Unsafe.As<GoMapCell, map<TKey, TValue>>(ref cell);
+
+    /// <summary>The <see cref="channel{T}"/> a <see cref="GoChanCell"/> stores, by reference.</summary>
+    public static ref channel<T> Chan<T>(ref GoChanCell cell) => ref Unsafe.As<GoChanCell, channel<T>>(ref cell);
+
+    /// <summary>
+    /// The value of a twin read through reflection (a boxed cell), boxed as the generic struct it stores:
+    /// <paramref name="logical"/> is that struct's closed type (the <see cref="GoTwinFieldAttribute"/>'s). The
+    /// layouts are identical, so the cell's bytes are boxed as the logical type unchanged, with no generic method to
+    /// close at run time.
+    /// </summary>
+    internal static object Rebox(object cell, Type logical) => cell switch
+    {
+        GoSliceCell => RuntimeHelpers.Box(ref Unsafe.As<GoSliceCell, byte>(ref Unsafe.Unbox<GoSliceCell>(cell)), logical.TypeHandle)!,
+        GoArrayCell => RuntimeHelpers.Box(ref Unsafe.As<GoArrayCell, byte>(ref Unsafe.Unbox<GoArrayCell>(cell)), logical.TypeHandle)!,
+        GoMapCell => RuntimeHelpers.Box(ref Unsafe.As<GoMapCell, byte>(ref Unsafe.Unbox<GoMapCell>(cell)), logical.TypeHandle)!,
+        GoChanCell => RuntimeHelpers.Box(ref Unsafe.As<GoChanCell, byte>(ref Unsafe.Unbox<GoChanCell>(cell)), logical.TypeHandle)!,
+        _ => throw new ArgumentException($"go2cs: {cell.GetType().FullName} is not a layout twin", nameof(cell))
+    };
+
+    /// <summary>The twin of a boxed generic struct value (its inverse): what reflection stores into a twin field.</summary>
+    internal static object Unbox(object value, Type cell)
+    {
+        ref byte data = ref Unsafe.As<RawBox>(value).Data;
+        return RuntimeHelpers.Box(ref data, cell.TypeHandle)!;
+    }
+
+    // The first field of every boxed value starts right after the object header: a boxed struct's bytes.
+    private sealed class RawBox
+    {
+        public byte Data;
+    }
+}
+
+/// <summary>
+/// Marks a struct field the converter stores as a layout twin (<see cref="GoSliceCell"/> and the rest): the Go
+/// field's name and the generic struct it stores. golib reads the field through this, so reflection, printing,
+/// equality and the rest see the Go field, never the twin. A generic struct's twin names the generic struct OPEN when
+/// it involves the struct's type parameters; golib closes it from the declaring type's arguments.
+/// </summary>
+[AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
+public sealed class GoTwinFieldAttribute(Type logical, string goName) : Attribute
+{
+    /// <summary>The generic struct the field stores (slice<T>, array<T>, map<K,V> or channel<T>).</summary>
+    public Type Logical { get; } = logical;
+
+    /// <summary>The Go field's name.</summary>
+    public string GoName { get; } = goName;
+}
