@@ -173,6 +173,7 @@ var golibNamespaceTypes = nameSet(
 var golibFriendNamespaceTypes = nameSet(
 	"AnyElementArrayViewCheck",
 	"ChanCore",
+	"DefinitionIdentity",
 	"ElementWindow",
 	"EqualityFallbacks",
 	"ErrorBinding",
@@ -273,6 +274,7 @@ var golibGenericNamespaceTypes = nameSet(
 	"ISliceWrap",
 	"ISupportMake",
 	"InlineArrayShape",
+	"InterfaceHeaderBox",
 	"LinknameVar",
 	"MapKeySet",
 	"NativeArrayBox",
