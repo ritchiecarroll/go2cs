@@ -7,7 +7,10 @@ import testclass  # noqa: E402
 MOD = 'example.com/m'
 
 
-def make(records, log=''):
+def make(records, log='', finished=True):
+    """finished adds testrun's exit-0 line, as a run that reached phase B's end and passed would leave."""
+    if finished and 'testrun rc=' not in log and '-tests -recurse failed:' not in log:
+        log += '\ntestrun rc=0 1s\n'
     out = tempfile.mkdtemp()
     for rel, rec in records.items():
         d = os.path.join(out, 'src', 'example.com', 'm', *([] if rel == '.' else rel.split('/')))
@@ -25,10 +28,33 @@ def rec(go, cs, status='failing'):
 
 
 class TestClasses(unittest.TestCase):
-    def cls(self, records, log=''):
-        out, path = make(records, log)
+    def cls(self, records, log='', finished=True):
+        out, path = make(records, log, finished)
         self.addCleanup(shutil.rmtree, out, True)
         return testclass.classify(MOD, out, path)
+
+    def test_a_fatal_inside_one_package_is_unfinished_never_a_verdict(self):
+        # the records left behind read as a pass; the run stopped in its second package, so they are not a verdict
+        log = ('-tests example.com/m -> /o/m\n-tests example.com/m: validated\n-tests example.com/m/sub -> /o/sub\n'
+               '2026/12/06 20:00:00 Failed to convert package tests in "/m/sub": boom\ntestrun rc=1 9s\n')
+        r = self.cls({'.': rec({'A': 'pass'}, {'A': 'pass'}, 'validated')}, log)
+        self.assertEqual(r[0], 'unfinished')
+        self.assertIn('no phase-B summary (rc=1); stopped in example.com/m/sub: ', r[5])
+        self.assertIn('Failed to convert package tests', r[5])
+
+    def test_a_run_with_no_exit_line_is_unfinished(self):
+        r = self.cls({'.': rec({'A': 'pass'}, {'A': 'pass'}, 'validated')}, 'panic: runtime error\n', finished=False)
+        self.assertEqual(r[0], 'unfinished')
+        self.assertIn('testrun recorded no exit', r[5])
+
+    def test_the_driver_summary_finishes_a_failed_run(self):
+        log = ('2026/12/06 20:00:00 -tests -recurse failed: phase B: 1 of 2 package(s) failed:\n'
+               '  example.com/m/sub: not built: test project example.com.m.sub.tests.csproj: CS0234:1\n'
+               '    /o/x.cs(1,1): error CS0234: The type or namespace name does not exist [/o/sub/example.com.m.sub.tests.csproj]\n'
+               'testrun rc=1 9s\n')
+        r = self.cls({'.': rec({'A': 'pass'}, {'A': 'pass'}, 'validated')}, log)
+        self.assertEqual(r[0], 'tests-fail')
+        self.assertIn('sub: not built: test project example.com.m.sub.tests.csproj: CS0234:1', r[5])
 
     def test_pass_needs_skip_matched_by_skip(self):
         self.assertEqual(self.cls({'.': rec({'A': 'pass', 'B': 'skip'}, {'A': 'pass', 'B': 'skip'}, 'validated')})[0], 'tests-pass')

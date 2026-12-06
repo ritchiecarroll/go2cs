@@ -7,6 +7,9 @@ always Go's own run on the same copy.
 
 A module's class is the first that applies:
 
+  unfinished        the run never reached phase B's end, so nothing it left is a verdict: testrun recorded neither exit 0
+                    nor the driver's `-tests -recurse failed:` summary (a fatal inside one package, a panic, a kill);
+                    `unfinished(disk)` is testrun's own row when it stopped the run under the free-disk floor
   not-measurable    the reference itself cannot be had here: conversion refused the module (cgo, ...), a package
                     needs a testing capability the host lacks, Go's own test binary does not build, or Go's own tests
                     fail on this box for 10% or more of the rows (a server, a network, a privilege the box lacks) --
@@ -94,6 +97,10 @@ FAILED_LINE = re.compile(r'^  (\S+): (.*)$')
 FIRST_ERROR = re.compile(r'error ((?:CS|GO2CS)\d{4}): (.*?)(?: \[/|$)')
 
 
+# A driver with the per-package outcome line (D2) already names the project and its codes; that line is the reason.
+D2_OUTCOMES = ('not built: ', 'not converted: ', 'conversion failed: ', 'failing: ', 'failed: ')
+
+
 def failed_packages(text, module):
     """rel package -> reason, from the driver's '-tests -recurse failed: ... N of M package(s) failed:' block. A package
     whose test host never built leaves no comparison record, so this block is the only place it is named. The reason is
@@ -112,11 +119,11 @@ def failed_packages(text, module):
             cur = rel
             found[rel] = m.group(2)[:140]
             e = FIRST_ERROR.search(m.group(2))
-            if e:
+            if e and not m.group(2).startswith(D2_OUTCOMES):
                 found[rel] = '%s %s' % (e.group(1), e.group(2)[:120])
             continue
         e = FIRST_ERROR.search(line)
-        if cur and e and not found[cur].startswith(('CS', 'GO2CS')):
+        if cur and e and not found[cur].startswith(('CS', 'GO2CS') + D2_OUTCOMES):
             found[cur] = '%s %s' % (e.group(1), e.group(2)[:120])
     return found
 
@@ -128,9 +135,37 @@ def failure_reason(text, module=''):
     return ''
 
 
+TESTRUN_RC = re.compile(r'^testrun rc=(\d+) ', re.M)
+STARTED = re.compile(r'^-tests (\S+) -> ', re.M)
+OUTCOME = re.compile(r'^-tests (\S+): ', re.M)
+SUMMARY = '-tests -recurse failed:'
+
+
+def unfinished(text):
+    """'' when phase B reached its end, else why not. Phase B ends in one of two ways the log shows: the converter exits 0
+    (every package passed; the driver prints no summary then), or main prints the driver's `-tests -recurse failed:`
+    summary. Anything else -- a fatal inside one package, a panic, a kill, a log testrun never finished -- stopped the run
+    before every package was recorded, so what it left is not a verdict."""
+    rcs = TESTRUN_RC.findall(text)
+    if (rcs and rcs[-1] == '0') or SUMMARY in text:
+        return ''
+    why = 'no phase-B summary (%s)' % ('rc=' + rcs[-1] if rcs else 'testrun recorded no exit')
+    done = set(OUTCOME.findall(text))
+    open_ = [p for p in STARTED.findall(text) if p not in done]
+    if open_:
+        why += '; stopped in ' + open_[-1]
+    last = [l.strip() for l in text.splitlines() if l.strip() and not l.startswith('testrun')]
+    if last:
+        why += ': ' + re.sub(r'\s+', ' ', last[-1])[:140]
+    return why
+
+
 def classify(module, out, log):
     text = read(log)
     root, recs = records(module, out)
+    why = unfinished(text)
+    if why:
+        return 'unfinished', 0, 0, 0, [], why, []
     if re.search(r'error GO2CS2\d{3}', text) and not recs:
         code = re.search(r'error (GO2CS2\d{3})', text).group(1)
         return 'not-measurable', 0, 0, 0, [], 'conversion refused (%s)' % code, []
