@@ -204,6 +204,46 @@ public class NativeArrayViewFloorTests
     }
 
     /// <summary>
+    /// The cure for the BOARD row: a nil <c>*[N]T</c> made by the conversion the converter emits for
+    /// <c>(*[N]T)(unsafe.Pointer(p))</c> carries N, so reflect reads Go's length, as it does for the language's nil.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Go: <c>reflect.TypeOf((*[4]byte)(unsafe.Pointer(nil))).Elem().Len()</c> is 4, and so is the same conversion from a
+    /// nil <c>unsafe.Pointer</c> variable and from <c>unsafe.Pointer(u)</c> with <c>u</c> zero. For an unnamed array whose
+    /// element holds no reference, all three are emitted as <c>@unsafe.Pointer.ToArray&lt;E&gt;(p, N)</c> (keptArrayDoor.go),
+    /// which is handed N, so its nil arm answers <c>NilBoxOfDims(N)</c>: the same interned nil the language's own
+    /// <c>(*[4]byte)(nil)</c> is emitted as.
+    /// </para>
+    /// <para>
+    /// The forms that reach <c>To&lt;T&gt;</c> instead (a nested array, or an element that holds a reference) are not
+    /// handed N; the arm above pins them, and docs/KnownIssues.md discloses them.
+    /// </para>
+    /// </remarks>
+    [TestMethod]
+    public void ANilArrayPointerThroughTheArrayDoorCarriesItsLength()
+    {
+        ж<array<byte>> languageNil = go.ж<array<byte>>.NilBoxOfDims(4);
+        @unsafe.Pointer nilVariable = default;
+        uintptr zero = 0;
+
+        ж<array<byte>> fromNilLiteral = @unsafe.Pointer.ToArray<byte>((@unsafe.Pointer)default(NilType), 4);
+        ж<array<byte>> fromNilVariable = @unsafe.Pointer.ToArray<byte>(nilVariable, 4);
+        ж<array<byte>> fromZero = @unsafe.Pointer.ToArray<byte>((@unsafe.Pointer)zero, 4);
+
+        foreach (ж<array<byte>> pointer in new[] { fromNilLiteral, fromNilVariable, fromZero })
+        {
+            Assert.IsTrue(pointer == nil, "p == nil");
+            Assert.IsTrue(pointer == languageNil, "two nil pointers of one Go type are equal");
+            Assert.IsTrue(reflect.ValueOf(pointer).IsNil(), "reflect.ValueOf(p).IsNil()");
+            Assert.AreEqual(reflect.Array, reflect.TypeOf(pointer).Elem().Kind(), "reflect.TypeOf(p).Elem().Kind()");
+            Assert.AreEqual((nint)4, reflect.TypeOf(pointer).Elem().Len(), "reflect.TypeOf(p).Elem().Len(): Go reads 4");
+            Assert.AreEqual("*[4]uint8", reflect.TypeOf(pointer).String(), "reflect.TypeOf(p).String()");
+            CollectionAssert.AreEqual(new nint[] { 4 }, GoReflect.PointeeArrayDims(pointer), "the dims at the bridge");
+        }
+    }
+
+    /// <summary>
     /// <c>array&lt;T&gt;.AliasPointer</c> over a NATIVE element does not reach the floor: it answers the native
     /// array door at the element's address, a window onto the bytes, as Go's <c>(*[N]T)(unsafe.Pointer(p))</c> is.
     /// </summary>
