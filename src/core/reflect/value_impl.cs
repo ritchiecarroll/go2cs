@@ -1838,7 +1838,8 @@ public static void Set(this Value v, Value x) {
 // typed-nil box (one nil encoding system-wide); interface/func kinds a valid nil Value;
 // slice/map/chan kinds their nil container struct default; array kinds a dims-sized backing
 // when the descriptor carries dims. quick's sizedValue probes Zero(t).Interface().(Generator)
-// for EVERY generated type, so Zero must never throw for a representable kind.
+// for EVERY generated type, so Zero must never throw for a representable kind. An unnamed array
+// type whose length nothing carries is not representable: it refuses by name, as Len does.
 public static Value Zero(Type typ) {
     if (typ == default!) {
         throw panic("reflect: Zero(nil)");
@@ -1846,6 +1847,12 @@ public static Value Zero(Type typ) {
     System.Type? st = sysTypeOfReflectType(typ);
     if (st is null) {
         throw panic("reflect: Zero of non-synthesized type");
+    }
+    // An unnamed array type whose length nothing carries refuses by name, exactly as Len does: a
+    // 0-length backing is a wrong answer, not a zero value. typ.Len() reads the carried dims, then a
+    // named array's declared length, and otherwise throws UnknownGoSize naming the type ([?]T).
+    if (typ.Kind() == Array) {
+        typ.Len();
     }
     nint[]? dims = arrayDimsOfReflectType(typ);
     // The fabricated zero carries the descriptor's CHANNEL DIRECTION for the same reason it is
@@ -1866,6 +1873,12 @@ public static Value New(Type typ) {
     System.Type? st = sysTypeOfReflectType(typ);
     if (st is null) {
         throw panic("reflect: New of non-synthesized type");
+    }
+    // An unnamed array type whose length nothing carries refuses by name, exactly as Len does: a
+    // 0-length backing is a wrong answer, not a zero value. typ.Len() reads the carried dims, then a
+    // named array's declared length, and otherwise throws UnknownGoSize naming the type ([?]T).
+    if (typ.Kind() == Array) {
+        typ.Len();
     }
     nint[]? dims = arrayDimsOfReflectType(typ);
     GoChanDir chanDir = chanDirOfReflectType(typ);
@@ -2943,10 +2956,14 @@ internal static Type Key(this ж<rtype> Ꮡt) {
     return toType(abi.synthType(GoReflect.KeyType(Ꮡt.Value.t.sysType), Ꮡt.Value.t.keyDims));
 }
 
-// Len returns an array type's length — the descriptor's carried dims (non-identity cargo; 0
-// when no source knew the length, the recorded managed-type limitation).
+// Len returns an array type's length, and reads exactly what abi.Type.Len reads one layer down:
+// 0 for a non-array kind, then the descriptor's carried dims, then the declared dims of a defined
+// array type, and otherwise it REFUSES by name (UnknownGoSize). It used to read the carried dims
+// alone and answer 0 when they were missing. That is a plausible length and a wrong one:
+// reflect.TypeFor[T]().Len() for T = [4]int32 inside a generic read 0, measured against `go run`
+// in the G5 probe, and a 0 flows on silently into New, Convert and type identity.
 internal static nint Len(this ж<rtype> Ꮡt) {
-    return Ꮡt.Value.t.arrayDims is { Length: > 0 } dims ? dims[0] : 0;
+    return Ꮡt.common().Len();
 }
 
 // NumField returns the number of fields in a struct type (the projected Go fields — shared

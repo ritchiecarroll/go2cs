@@ -2848,6 +2848,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectNewAtSharedAddress() => CheckTarget("ReflectNewAtSharedAddress");
 
     [TestMethod]
+    public void CheckReflectNilArrayDimsThroughContainers() => CheckTarget("ReflectNilArrayDimsThroughContainers");
+
+    [TestMethod]
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]

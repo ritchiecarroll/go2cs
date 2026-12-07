@@ -2851,6 +2851,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectNewAtSharedAddress() => CheckTarget("ReflectNewAtSharedAddress");
 
     [TestMethod]
+    public void CheckReflectNilArrayDimsThroughContainers() => CheckTarget("ReflectNilArrayDimsThroughContainers");
+
+    [TestMethod]
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]

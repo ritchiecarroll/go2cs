@@ -1243,6 +1243,67 @@ that is never shown, as in the stack and the cache above, ran there and panics n
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
 
+## Reflection refuses the length of an unnamed array type built without a value {#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value}
+
+**Symptom.** A program panics with a runtime error such as
+
+```
+runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+```
+
+(or `the size of [?]int is not known`), where Go answers. The `?` marks each array length the type lacks.
+
+**Cause.** C# spells every Go `[N]E` as the one `array<E>`, so an unnamed array's length travels with a value or
+with what the conversion records beside it, never with the C# type. Reflection refuses a length it cannot see,
+rather than answer 0. These types carry no length:
+
+- `reflect.TypeFor[[4]int]()`, and any other array type named only as a type argument;
+- the element of an empty map literal of arrays, `reflect.TypeOf(map[string][4]int{}).Elem()`;
+- the pointee of a nil pointer declared with its zero value (`var p *[4]int`, `var p *[4]int = nil`);
+- the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number,
+  `(*[4]byte)(unsafe.Pointer(nil))` or `(*[4]byte)(unsafe.Pointer(u))` with `u` zero;
+- the element of a slice of arrays reached through a pointer to a variable, `reflect.TypeOf(&s).Elem().Elem()`
+  for `s` of type `[][4]int32`, however `s` was declared.
+
+`Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
+such an array type then panic, and so does package code that reads the length. In `encoding/gob`, decoding into a slice of arrays through its
+address (`dec.Decode(&s)`) panics where Go fills it. go2cs 1.26.11.2 returns an error there instead,
+`gob: decoding into local type *[][]int32`, which a program could handle; the panic replaces it.
+
+Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
+are not affected, and so does the pointee of a nil written as a conversion (`p := (*[4]int)(nil)`) or returned,
+passed or assigned. A named array type (`type A4 [4]int`) knows its length.
+
+In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
+array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
+and `reflect.Zero` build a 0-length array.
+
+**Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`), use a named array type, or write a nil
+pointer as a conversion (`p := (*[4]int)(nil)`). There is no workaround yet for `encoding/gob` decoding into a slice
+of arrays.
+<!-- 2026-12-06, i9 G5 (claude/i9-g5-nil-array-dims), COORD rulings G5 = A + B and the uniform refusal; the gob
+     error-to-panic sentence is COORD's request of the same day ("name this one explicitly in KnownIssues beside the
+     dims-less-array refusal, with what triggers it"). Two converted probes, Go 1.26.11 against the G5 converter and
+     core. g5lenprobe, B on against B off: TypeFor[[4]int]().Len() 0 -> refusal; TypeOf(map[string][4]int{}).Elem().Len()
+     0 -> refusal; an empty [][4]int32 gob round trip decoded into `var o [][4]int32` returned "dec err: gob: decoding
+     into local type *[][]int32, received remote type [][4]int" -> uncaught refusal; CanConvert from a len-3 slice to
+     TypeFor[[2]int] true -> refusal, and to TypeFor[[5]int] true (Go false) -> refusal. g5kiprobe, B on: TypeFor Size
+     refuses; New and Zero of TypeFor[[4]int] answer Len 0 (Go 4), no refusal; `var p *[4]int` and `var p2 *[4]int =
+     nil` refuse, `p3 := (*[4]int)(nil)` answers 4; TypeOf(&s).Elem().Elem() refuses for both `var s [][4]int32` and
+     `s2 := [][4]int32{}`, and gob decoding into either panics. A struct field of [][4]int32 decodes empty data and
+     panics on non-empty data ("reflect.Value.Set using unaddressable value", QUEUED HIGH as finding 3), so it is no
+     workaround either. The var/zero-value position is queued after G5 (finding 1); the empty map literal and the
+     String() spelling ("[]int" for a dims-less array) fold into queued item C (finding 4). New and Zero answering
+     Len 0 was finding 5, folded into G5 by COORD ruling the same day ("reflect.New and reflect.Zero of a dims-less
+     array type refuse by name, exactly as Len now does ... KnownIssues then names no silent case in this family"):
+     they now refuse, so the entry names no silent case. The unsafe.Pointer bullet is P5's BOARD row of 2026-11-14
+     ("a nil array pointer made from a number carries no length", OPEN, cure in door A), confirmed at the Go level by a
+     converted probe (g5nilnumprobe): unsafe.Pointer(nil), a nil unsafe.Pointer variable and a zero uintptr each read
+     Len 4 under go run and refuse by name converted, while a pointer to a live array and the language's nil answer 4;
+     its GolibTests pin (NativeArrayViewFloorTests) was re-pinned from 0 to the refusal by COORD ruling the same
+     day. Guards: GolibTests.ReflectArrayLenRefusalTests,
+     GolibTests.AbiUnknownArrayLengthTests, and the New and Zero section of ReflectNilArrayDimsThroughContainers. -->
+
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function

@@ -158,7 +158,7 @@ public class NativeArrayViewFloorTests
 
     /// <summary>
     /// OPEN, and this arm asserts the MEASURED answer, not Go's: a nil <c>*[N]T</c> reached through a number or
-    /// through <c>unsafe.Pointer(nil)</c> carries no length, so reflect reads 0 where Go reads N.
+    /// through <c>unsafe.Pointer(nil)</c> carries no length, so reflect refuses its length by name where Go reads N.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -174,6 +174,9 @@ public class NativeArrayViewFloorTests
     /// cures it turns the two MEASURED assertions below into Go's answer, 4. <c>len(p)</c> is not in this arm:
     /// the converter writes the constant N for len of an array pointer whose operand neither calls nor receives,
     /// so converted code already answers N for this pointer.
+    /// </para>
+    /// <para>
+    /// G5 (i9, 2026-12-06, COORD ruling): the silent 0 is now a named refusal; door A's cure still turns it into Go's 4.
     /// </para>
     /// </remarks>
     [TestMethod]
@@ -192,8 +195,10 @@ public class NativeArrayViewFloorTests
             Assert.IsTrue(reflect.ValueOf(pointer).IsNil(), "reflect.ValueOf(p).IsNil()");
             Assert.AreEqual(reflect.Array, reflect.TypeOf(pointer).Elem().Kind(), "reflect.TypeOf(p).Elem().Kind()");
 
-            // MEASURED. Go answers 4 and [4].
-            Assert.AreEqual((nint)0, reflect.TypeOf(pointer).Elem().Len(), "MEASURED: no length rides a nil made from a number (the BOARD row)");
+            // MEASURED. Go answers 4 and [4]. No length rides a nil made from a number (the BOARD row), so Len refuses by name.
+            PanicException refusal = Assert.ThrowsException<PanicException>(() => reflect.TypeOf(pointer).Elem().Len(), "MEASURED: Len answered instead of refusing a length no nil from a number carries (the BOARD row)");
+            StringAssert.StartsWith(refusal.Message, "runtime error: ", "MEASURED: the refusal is not a runtime error");
+            StringAssert.Contains(refusal.Message, "[?]uint8", "MEASURED: the refusal does not name the array type");
             Assert.IsNull(GoReflect.PointeeArrayDims(pointer), "MEASURED: the bridge has no dims to read");
         }
     }
