@@ -682,6 +682,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckDefinedTypePromotedMethods() => CheckTarget("DefinedTypePromotedMethods");
 
     [TestMethod]
+    public void CheckDefinedTypePromotedShadow() => CheckTarget("DefinedTypePromotedShadow");
+
+    [TestMethod]
     public void CheckDeltaNameEdgeCases() => CheckTarget("DeltaNameEdgeCases");
 
     [TestMethod]
