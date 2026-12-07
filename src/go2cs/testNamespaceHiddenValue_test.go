@@ -27,7 +27,9 @@ const nsHiddenProduction = `package main
 
 import "fmt"
 
-var example = struct{ N int }{N: 7}
+var example struct{ N int }
+
+func init() { example.N = 7 }
 
 var plain = 3
 
@@ -42,8 +44,10 @@ import (
 	"example/nshide/lib"
 )
 
+var exampleN = &example.N
+
 func TestHidden(t *testing.T) {
-	if example.N+plain != lib.Seven()+3 {
+	if example.N+plain != lib.Seven()+3 || *exampleN != example.N {
 		t.Fatal("mismatch")
 	}
 }
@@ -103,5 +107,5 @@ func TestTestClassQualifiesAProductionValueAChildNamespaceHides(t *testing.T) {
 		t.Fatalf("PRECONDITION: go.example is not a child namespace in view; the fixture no longer reproduces the collision")
 	}
 
-	requireEmitted(t, "main_test.cs", test, []string{"main_package.example.N", " plain "}, []string{"(example.N", "main_package.plain"})
+	requireEmitted(t, "main_test.cs", test, []string{"main_package.example.N", " plain ", "Ꮡexample.of("}, []string{"(example.N", "main_package.plain", "Ꮡmain_package"})
 }
