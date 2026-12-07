@@ -1,0 +1,75 @@
+namespace go.ShapeWitnessForeignElement;
+
+partial class shape_package {
+
+partial interface Named {
+    @string Name();
+    Named Rename(@string s);
+}
+
+partial struct Box<T, TΔNamed>
+    where TΔNamed : struct, NamedΔshape<T>
+{
+    public T V;
+}
+
+public static Box<T, TΔNamed> Wrap<T, TΔNamed>(T v)
+    where TΔNamed : struct, NamedΔshape<T>
+{ return new Box<T, TΔNamed>(V: v.ΔCopy()); }
+
+internal static @string Label⁔<T, TΔNamed>(/*this*/ Box<T, TΔNamed> b)
+    where TΔNamed : struct, NamedΔshape<T>
+{ return "box("u8 + TΔNamed.Name(b.V) + ")"u8; }
+
+public static @string Describe<T>(T v)
+    where T : Named
+{ return describe(v); }
+
+internal static @string describe<T>(T v)
+    where T : Named
+{ return "describe "u8 + v.Rename("~").Name(); }
+
+public partial interface IdentInline_P<S> /*dyn*/ {
+    //  Type constraints: *S
+    // Derived operators: none
+    @string Name();
+}
+
+public static @string IdentInline<S, PΔIdentInline_P>(S sʗp)
+    /* where P : IdentInline_P<S> (erased: P renders as ж<S>) */
+    where PΔIdentInline_P : struct, IdentInline_PΔshape<ж<S>, S>
+{
+    ref var s = ref heap(sʗp.ΔCopy(), out var Ꮡs);
+
+    return "inline "u8 + PΔIdentInline_P.Name(Ꮡs);
+}
+
+partial interface PtrTo<S> {
+    //  Type constraints: *S
+    // Derived operators: none
+    @string Name();
+}
+
+public static @string Ident<S, PΔPtrTo>(S sʗp)
+    /* where P : PtrTo[S] (erased: P renders as ж<S>) */
+    where PΔPtrTo : struct, PtrToΔshape<ж<S>, S>
+{
+    ref var s = ref heap(sʗp.ΔCopy(), out var Ꮡs);
+
+    return "ident "u8 + PΔPtrTo.Name(Ꮡs);
+}
+
+partial struct Own {
+    public @string N;
+}
+
+internal static @string Name⁔(/*this*/ ref Own o) { return "own:"u8 + o.N; }
+
+internal static Named Rename⁔(/*this*/ ж<Own> Ꮡo, @string s) {
+    ref var o = ref Ꮡo.DerefOrNull();
+
+    o.N += s;
+    return new OwnжNamed(Ꮡo);
+}
+
+} // end shape_package

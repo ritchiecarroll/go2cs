@@ -1447,31 +1447,27 @@ line that declares `t`. A loop variable of a basic type such as `int` in the sam
      build reads "error CS0841: Cannot use local variable 't' before it is declared". The int control emits no snapshot.
      The workaround form converted and ran as Go (0 10 20). Pin: TestClauseConditionLiteralStructSnapshotPin. -->
 ## Four uses of the pointer-method constraint idiom are refused {#four-uses-of-the-pointer-method-constraint-idiom-are-refused}
+<!-- 2026-12-07 (C1, shape witness stage 2, claude/c1-witness-foreign-elem): the heading and anchor are kept so
+     existing links resolve; three uses remain. The type-argument use and the importer-only function now convert. -->
 The idiom `func F[T any, PT interface{ *T; M() }]`, in its inline spelling or through a named constraint such as
 `type Setter[T any] interface{ *T; Set(string) }`, converts and runs as in Go: `PT` becomes `ж<T>` and its methods
 are called through a shape witness (see
 [the reference](ConversionStrategies-Reference/generic-constraints.md#the-pointer-method-idiom-t-any-pt-interface-t-m--erases-pt-and-calls-its-methods-through-a-shape-witness)).
 That is go2cs 1.26.11.2; go2cs 1.26.11.1 has no shape witness and does not convert the idiom to working C#.
-Four uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted:
+Three uses are refused by name with [`GO2CS2013`](DiagnosticCodes.md), and the package is not converted:
 - a method value taken through `PT`: `f := p.Set`;
 - a `PT` converted to a non-empty interface: `var s fmt.Stringer = p`, in a function its own package instantiates
   with a pointer (one its package never instantiates, such as `inspector.All` in golang.org/x/tools, converts it);
-- a type argument whose pointer is not to a non-generic named type of the package being converted: `F[Pair[int]]`,
-  or `F[other.T]`;
 - `PT` passed on to a generic function whose constraint is neither `PT`'s own constraint nor one that constraint
   embeds: from `[T any, PT SetGetter[T]]` to `[T any, PT Setter[T]]`, where `SetGetter` lists `Set` without
   embedding `Setter`.
 
-A function its own package never instantiates with a pointer, one written only for its importers, is also refused
-([`GO2CS2013`](DiagnosticCodes.md)) wherever it calls a method through `PT`, because no witness is emitted for it;
-instantiating it in its own package over one of that package's non-generic named types makes it convert for calls
-from that package, while a call from another package is still refused. Converting `PT` to the interface and calling
-the method on the interface value converts there: `var q Positioner = p; q.Pos()`.
+A type argument whose pointer is not to a non-generic named type of the constraint's package (`F[Pair[int]]`, or
+`F[other.T]`), and an exported function written only for its importers, convert: the constraint's package emits a
+dynamic witness (`SetterΔshapeDyn`) that calls the method through the value's run-time interface implementation.
 **Workaround**: call the method through a func literal, `f := func(s string) { p.Set(s) }`; convert a concrete
-pointer rather than `PT`, inside a function that names the type; or instantiate over a non-generic named type of the
-package that declares the method itself; or make the wider constraint embed the narrower one
-(`type SetGetter[T any] interface{ Setter[T]; Get() string }`); or declare a generic written for its importers in the
-package that instantiates it.
+pointer rather than `PT`, inside a function that names the type; or make the wider constraint embed the narrower one
+(`type SetGetter[T any] interface{ Setter[T]; Get() string }`).
 A package that instantiates another package's generic at its own pointer type through a generic named pointer-method
 constraint, as a caller of zap's `ObjectValues[T any, P ObjectMarshalerPtr[T]]` does, is refused with
 [`GO2CS2005`](DiagnosticCodes.md); spelling the constraint inline in the declaring package

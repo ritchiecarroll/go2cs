@@ -1,0 +1,35 @@
+namespace go.ShapeWitnessForeignElement;
+
+using elem = go.ShapeWitnessForeignElement.elem_package;
+using shape = go.ShapeWitnessForeignElement.shape_package;
+using go.ShapeWitnessForeignElement;
+
+partial class inst2_package {
+
+public static any Box(ж<elem.Item> p) { return shape.Wrap<ж<elem.Item>, shape.NamedΔshapeDyn<ж<elem.Item>>>(p); }
+
+public static any TagBox(elem.Tag t) { return shape.Wrap<elem.Tag, shape.NamedΔshapeDyn<elem.Tag>>(t); }
+
+public static any OwnBox(ж<shape.Own> o) { return shape.Wrap<ж<shape.Own>, shape.OwnжNamedΔshape>(o); }
+
+public static (@string, bool) Is(any x) {
+    switch (x.type()) {
+    case shape.Box<ж<elem.Item>, shape.NamedΔshapeDyn<ж<elem.Item>>> b: {
+        return (b.Label(), true);
+    }
+    case shape.Box<elem.Tag, shape.NamedΔshapeDyn<elem.Tag>> b: {
+        return (b.Label(), true);
+    }
+    case shape.Box<ж<shape.Own>, shape.OwnжNamedΔshape> b: {
+        return (b.Label(), true);
+    }}
+    return ("", false);
+}
+
+public static @string Describe(ж<elem.Item> p) { return shape.Describe<ItemжNamedᴾ>(p); }
+
+public static @string IdentInline(elem.Item i) { return shape.IdentInline<elem.Item, shape.IdentInline_PΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
+
+public static @string Ident(elem.Item i) { return shape.Ident<elem.Item, shape.PtrToΔshapeDyn<ж<elem.Item>, elem.Item>>(i); }
+
+} // end inst2_package

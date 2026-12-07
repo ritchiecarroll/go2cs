@@ -75,7 +75,7 @@ func onlyValue[T Script](s T) []T { s.Text(); return nil } // NOT only a nominal
 
 var _ = onlyValue(mem{})
 
-func ExportedNominal[T Script](s T) []T { s.Text(); return nil } // NOT exported, used only nominally
+func ExportedNominal[T Script](s T) []T { s.Text(); return nil } // SELECTED exported (stage 2, ii-all), used only nominally
 
 var _ = ExportedNominal(mem{})
 
@@ -100,7 +100,7 @@ type writer interface{ WriteString(string) (int, error) }
 
 func collect[T writer](x T) []T { x.WriteString("x"); return []T{x} }
 
-func foreignPair() []*strings.Builder { return collect(&strings.Builder{}) } // REFUSED foreign-pointer
+func foreignPair() []*strings.Builder { return collect(&strings.Builder{}) } // WITNESSED dynamic
 
 type Named interface{ Name() string }
 
@@ -203,9 +203,10 @@ func shapeWitnessFixtureLine(t *testing.T, fixture, marker string) int {
 
 // TestShapeWitnessSelection: the narrow selection takes exactly the SELECTED declarations -- an aliasing result, a
 // generic named type, the closure's forwarder, an unexported declaration a pointer instantiates, a helper a selected body
-// hands its T to (DOWNWARD) -- and none of the NOT
+// hands its T to (DOWNWARD), and (stage 2, ruling ii-all) an EXPORTED declaration instantiated only nominally, since an
+// importer may instantiate it with a pointer -- and none of the NOT
 // ones: a plain parameter, a self-referential, inline or foreign constraint (each EXPORTED, so P3's predicate keeps it
-// and only its own rule can exclude it), an unexported declaration instantiated only nominally, a helper whose clause is
+// and only its own rule can exclude it), an UNEXPORTED declaration instantiated only nominally, a helper whose clause is
 // elided (its T binds the box as it is). Each NOT line is a red arm of its own (safety floor 13): loosen its rule and its name joins the set.
 func TestShapeWitnessSelection(t *testing.T) {
 	pkg := loadShapeWitnessFixture(t, "sw", shapeWitnessSelectionFixture)
@@ -219,7 +220,7 @@ func TestShapeWitnessSelection(t *testing.T) {
 
 	sort.Strings(got)
 
-	want := []string{"GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Span carrier=false", "Spans carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true"}
+	want := []string{"ExportedNominal carrier=true", "GHolder carrier=false", "GIndex carrier=false", "Index carrier=true", "Span carrier=false", "Spans carrier=true", "forward carrier=true", "helperText carrier=true", "keptByPointer carrier=true"}
 
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("selected %v\nwant     %v", got, want)
@@ -237,14 +238,13 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 	}
 
 	reasons := map[string]string{
-		"REFUSED foreign-pointer": "is not to a non-generic named type of this package",
-		"REFUSED method-value":    "needs a witness delegate",
-		"REFUSED to-interface":    "converts to the interface",
-		"REFUSED onward":          "keeps its C# constraint",
-		"REFUSED non-carrier":     "converts to the interface",
-		"REFUSED funclit":         "converts to the interface",
-		"REFUSED composite":       "converts to the interface",
-		"REFUSED send":            "converts to the interface",
+		"REFUSED method-value": "needs a witness delegate",
+		"REFUSED to-interface": "converts to the interface",
+		"REFUSED onward":       "keeps its C# constraint",
+		"REFUSED non-carrier":  "converts to the interface",
+		"REFUSED funclit":      "converts to the interface",
+		"REFUSED composite":    "converts to the interface",
+		"REFUSED send":         "converts to the interface",
 	}
 
 	got := map[int]string{}
@@ -267,8 +267,11 @@ func TestShapeWitnessRefusalsFireBySite(t *testing.T) {
 		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 
-	if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, "// ALLOWED"); got[line] != "" {
-		t.Errorf("the witnessed site at line %d was refused", line)
+	// Stage 2: a pointer to another package's type takes the dynamic witness and is no longer refused.
+	for _, marker := range []string{"// ALLOWED", "// WITNESSED dynamic"} {
+		if line := shapeWitnessFixtureLine(t, shapeWitnessRefusalFixture, marker); got[line] != "" {
+			t.Errorf("the witnessed site at line %d (%s) was refused", line, marker)
+		}
 	}
 }
 
@@ -313,8 +316,9 @@ func TestShapeWitnessLiftsNonSelfRefusals(t *testing.T) {
 	}
 }
 
-// Package a witnesses Set (its own pointer instantiation); the importing package refuses, by name, both a written
-// instantiation of a.Set and a value of a carrier reaching it with no instantiating identifier (findings 7 and 9).
+// Package a witnesses Set (its own pointer instantiation). Stage 2: the importing package instantiates a.Set with its own
+// pointer through a's dynamic witness and takes a carrier value whose witness a owns; it still refuses, by name, a written
+// instantiation whose argument has no witness form and a carrier value whose witness cannot be placed (findings 7, 9).
 const shapeWitnessForeignA = `package a
 
 type Elem interface{ Name() string }
@@ -330,6 +334,10 @@ func (s *Set[T]) First() string { return s.all[0].Name() }
 var _ Set[*Item]
 
 func Default() Set[*Item] { return Set[*Item]{} }
+
+type Other interface{ Name() string }
+
+func Others() Set[Other] { return Set[Other]{} }
 `
 
 const shapeWitnessForeignRoot = `package swf
@@ -340,13 +348,20 @@ type mine struct{}
 
 func (*mine) Name() string { return "" }
 
-var _ a.Set[*mine] // REFUSED foreign-decl
+type local interface{ Name() string }
 
-var d = a.Default() // REFUSED foreign-flow
+var _ a.Set[*mine] // WITNESSED foreign-dynamic
+
+var d = a.Default() // WITNESSED foreign-owned
+
+var _ a.Set[local] // REFUSED foreign-decl
+
+var o = a.Others() // REFUSED foreign-flow
 `
 
-// TestShapeWitnessForeignRefusals: another package's witness declaration is refused by name where it is instantiated,
-// and where a value of one of its carriers arrives without an instantiating identifier.
+// TestShapeWitnessForeignRefusals: another package's witness declaration is witnessed where its argument has a witness
+// form (dynamic for this package's pointer, the owner's pair for the owner's), and refused by name where it is instantiated
+// with an argument that has none, or where a carrier value arrives whose witness cannot be placed.
 func TestShapeWitnessForeignRefusals(t *testing.T) {
 	dir := t.TempDir()
 
@@ -373,14 +388,28 @@ func TestShapeWitnessForeignRefusals(t *testing.T) {
 	}
 
 	for marker, reason := range map[string]string{
-		"REFUSED foreign-decl": "is a shape-witness declaration of package example/swf/a",
-		"REFUSED foreign-flow": "a shape-witness carrier of another package",
+		"REFUSED foreign-decl": "is declared outside the constraint's package example/swf/a",
+		"REFUSED foreign-flow": "a shape-witness carrier of another package, reaches this package and its witness cannot be placed",
 	} {
 		line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker)
 
 		if !strings.Contains(got[line], reason) {
 			t.Errorf("line %d (%s): want a refusal naming %q, got %q", line, marker, reason, got[line])
 		}
+
+		delete(got, line)
+	}
+
+	for _, marker := range []string{"WITNESSED foreign-dynamic", "WITNESSED foreign-owned"} {
+		if line := shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker); got[line] != "" {
+			t.Errorf("line %d (%s) was refused: %s", line, marker, got[line])
+		}
+
+		delete(got, shapeWitnessFixtureLine(t, shapeWitnessForeignRoot, marker))
+	}
+
+	for line, text := range got {
+		t.Errorf("unexpected refusal at line %d: %s", line, text)
 	}
 }
 

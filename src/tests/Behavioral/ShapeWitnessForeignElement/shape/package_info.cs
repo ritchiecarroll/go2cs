@@ -1,0 +1,134 @@
+// go2cs code converter defines `global using` statements here for imported type
+// aliases as package references are encountered via `import' statements. Exported
+// type aliases that need a `global using` declaration will be loaded from the
+// referenced package by parsing its 'package_info.cs' source file and reading its
+// defined `GoTypeAlias` attributes.
+
+// Package name separator "dot" used in imported type aliases is extended Unicode
+// character '\uA4F8' which is a valid character in a C# identifier name. This is
+// used to simulate Go's package level type aliases since C# does not yet support
+// importing type aliases at a namespace level.
+
+// <ImportedTypeAliases>
+// </ImportedTypeAliases>
+
+using go;
+using static go.ShapeWitnessForeignElement.shape_package;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+
+// For encountered type alias declarations, e.g., `type Table = map[string]int`,
+// go2cs code converter will generate a `global using` statement for the alias in
+// the converted source, e.g.: `global using Table = go.map<go.@string, nint>;`.
+// Although scope of `global using` is available to all files in the project, all
+// converted Go code for the project targets the same package, so `global using`
+// statements will effectively have package level scope.
+
+// Additionally, `GoTypeAlias` attributes will be generated here for exported type
+// aliases. This allows the type alias to be imported and used from other packages
+// when referenced.
+
+// <ExportedTypeAliases>
+[assembly: GoInlineConstraintLift("IdentInline", 1, "IdentInline_P")]
+// </ExportedTypeAliases>
+
+// As types are cast to interfaces in Go source code, the go2cs code converter
+// will generate an assembly level `GoImplement` attribute for each unique cast.
+// This allows the interface to be implemented in the C# source code using source
+// code generation (see go2cs-gen). Resolving each duck-typed cast at compile time
+// this way is what keeps startup free of reflection.
+
+// <InterfaceImplementations>
+[assembly: GoImplement<Own, Named>(Pointer = true)]
+// </InterfaceImplementations>
+
+// <ImplicitConversions>
+// </ImplicitConversions>
+
+// Go source positions are recorded here, one `GoPositionMap` attribute per converted
+// source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
+// can name the GO file and line a frame was converted from rather than the emitted C# one.
+// Each record carries the Go file's identity and an encoded C#-line to Go-line table
+// TOGETHER: a frame either has a record and reports a position that exists in the Go tree,
+// or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
+
+// <GoSourcePositionMaps>
+[assembly: GoPositionMap("shape.go", "shape.cs", "AA8gkJSQlpCUkPbYAAgS0OqUoIA=")]
+// </GoSourcePositionMaps>
+
+namespace go.ShapeWitnessForeignElement;
+
+using static go.ShapeWitnessForeignElement.shape_package;
+
+[GoPackage("shape")]
+public static partial class shape_package
+{
+    // C# nested types declared with no access modifier are always private, and the
+    // Go type declarations in this package's converted sources are deliberately
+    // bare so they read more like the original Go code. The real accessibility for
+    // the types - public for a Go-exported name, internal otherwise - are defined
+    // via declarations below.
+
+    // <TypeAccessibility>
+    public partial interface IdentInline_P<S> {}
+    public partial interface Named {}
+    public partial interface PtrTo<S> {}
+    [GoValueClone("V")] public partial struct Box<T, TΔNamed> {}
+    public partial struct Own {}
+    // </TypeAccessibility>
+
+    // Go initializes an imported package before the importing package, for every import
+    // form - not only the blank one. .NET would never load an assembly nothing has touched
+    // yet, so each import that initializes anything is forced below: once per assembly, and
+    // ahead of this package's own `init` functions, which this file being the first compile
+    // item of the project guarantees.
+
+    // <ImportInitializers>
+    // </ImportInitializers>
+
+    // A generic declaration under a non-self method-set constraint can take a SHAPE WITNESS: its type
+    // parameter stays the Go type itself, and a method call through it goes through a witness struct.
+    // Each constraint's witness interface, its generic witness for a type that implements it in C#, and
+    // one witness per (pointer, constraint) pair are declared once here, so every use names the same type.
+
+    // <ShapeWitnesses>
+    public interface IdentInline_PΔshape<T, S> { static abstract @string Name(T self); }
+    public interface NamedΔshape<T> { static abstract @string Name(T self); static abstract Named Rename(T self, @string s); }
+    public interface PtrToΔshape<T, S> { static abstract @string Name(T self); }
+    public readonly partial struct IdentInline_PΔshapeDyn<T, S> : IdentInline_PΔshape<T, S> { public static @string Name(T self) => self.OrTypedNilOf()!._<IdentInline_P<S>>().Name(); }
+    public readonly partial struct IdentInline_PΔshapeOf<T, S> : IdentInline_PΔshape<T, S> where T : IdentInline_P<S> { public static @string Name(T self) => self.Name(); }
+    public readonly partial struct NamedΔshapeDyn<T> : NamedΔshape<T> { public static @string Name(T self) => self.OrTypedNilOf()!._<Named>().Name(); public static Named Rename(T self, @string s) => self.OrTypedNilOf()!._<Named>().Rename(s); }
+    public readonly partial struct NamedΔshapeOf<T> : NamedΔshape<T> where T : Named { public static @string Name(T self) => self.Name(); public static Named Rename(T self, @string s) => self.Rename(s); }
+    public readonly partial struct OwnжIdentInline_PΔshape : IdentInline_PΔshape<ж<Own>, Own> { public static @string Name(ж<Own> self) => self.Name(); }
+    public readonly partial struct OwnжNamedΔshape : NamedΔshape<ж<Own>> { public static @string Name(ж<Own> self) => self.Name(); public static Named Rename(ж<Own> self, @string s) => self.Rename(s); }
+    public readonly partial struct OwnжPtrToΔshape : PtrToΔshape<ж<Own>, Own> { public static @string Name(ж<Own> self) => self.Name(); }
+    public readonly partial struct PtrToΔshapeDyn<T, S> : PtrToΔshape<T, S> { public static @string Name(T self) => self.OrTypedNilOf()!._<PtrTo<S>>().Name(); }
+    public readonly partial struct PtrToΔshapeOf<T, S> : PtrToΔshape<T, S> where T : PtrTo<S> { public static @string Name(T self) => self.Name(); }
+    // </ShapeWitnesses>
+}
+
+// A Go method is an extension method on its receiver type. The methods of one type are
+// in a class of their own beside the package class, so that a method and a package-level
+// type, constant or variable can share a name as they do in Go. Each class is declared
+// below with the type it holds the methods of; its blocks are in the converted sources,
+// in Go's declaration order.
+
+// <MethodHolders>
+[GoMethodHost(typeof(shape_package.Box<,>)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛBox;
+[GoMethodHost(typeof(shape_package.Own)), EditorBrowsable(EditorBrowsableState.Never)] public static partial class shapeᴛOwn;
+// </MethodHolders>
+
+// A Go method's body sits in its package class beside its type, named with a trailing U+2054 (`String⁔`),
+// which no Go identifier can spell. The Go-named extension method its holder declares is a one-line
+// forwarder to that body: every call, interface and method set reads the forwarder, and the runtime names
+// the body's frame as the Go method.
+// <MethodForwarders>
+partial class shapeᴛBox {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Label<T, TΔNamed>(this Box<T, TΔNamed> b) where TΔNamed : struct, NamedΔshape<T> => shape_package.Label⁔<T, TΔNamed>(b);
+}
+partial class shapeᴛOwn {
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string Name(this ref Own o) => shape_package.Name⁔(ref o);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static Named Rename(this ж<Own> Ꮡo, @string s) => shape_package.Rename⁔(Ꮡo, s);
+}
+// </MethodForwarders>
