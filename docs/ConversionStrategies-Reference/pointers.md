@@ -2040,6 +2040,15 @@ png-shaped windowed loop) and by `NamedPointerReinterpret` (`sliceToArray`). The
 sibling `(*[N]T)(unsafe.Pointer(p))` is
 [below](#an-element-pointer-reinterpreted-as-an-array-pointer-aliases-the-elements-storage).
 
+A **defined** array target takes the same two entries and wraps the result in its type:
+`statelessResetToken(p.statelessResetToken)` over a `[16]byte` (golang.org/x/net quic) emits
+`(statelessResetToken)new array<byte>(p.statelessResetToken, 16)`, and `(*T)(s)` emits
+`Ꮡ((T)array<byte>.Alias(s, N))`. The defined type's wrapper converts from `array<E>` without a copy,
+so the value form still copies exactly once and the pointer form still shares the slice's storage in
+both directions. Guarded by `SliceToNamedArray`.
+<!-- before 2026-12-06 a defined target fell through to a plain `(T)s` cast, CS0030 (x/net v0.58.0 quic/conn_id.go:248);
+     the arm and its definedArrayTargetName helper are in src/go2cs/convCallExpr.go. -->
+
 ## An element pointer reinterpreted as an array pointer ALIASES the element's storage
 `(*[N]T)(unsafe.Pointer(p))` with `p` a `*T` is the same conversion reached from a POINTER instead
 of a slice, and it emits the same kind of window — `array<T>.AliasPointer(p, N)`, which yields the

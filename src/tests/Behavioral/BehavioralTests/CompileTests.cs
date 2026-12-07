@@ -3166,6 +3166,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSliceToArrayPointerAlias() => CheckTarget("SliceToArrayPointerAlias");
 
     [TestMethod]
+    public void CheckSliceToNamedArray() => CheckTarget("SliceToNamedArray");
+
+    [TestMethod]
     public void CheckSliceTypeParamNil() => CheckTarget("SliceTypeParamNil");
 
     [TestMethod]
