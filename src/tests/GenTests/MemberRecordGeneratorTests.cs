@@ -43,6 +43,8 @@ public class MemberRecordGeneratorTests
         [System.AttributeUsage(System.AttributeTargets.Struct | System.AttributeTargets.Class, AllowMultiple = true)]
         public sealed class GoParamDimsAttribute(string method, System.Type[] parameterTypes, int position, params long[] dims) : System.Attribute { }
         public sealed class GoArrayDimsAttribute(params long[] dims) : System.Attribute { }
+        [System.AttributeUsage(System.AttributeTargets.Struct | System.AttributeTargets.Class, AllowMultiple = true)]
+        public sealed class GoParamSigDimsAttribute(string method, System.Type[] parameterTypes, int position, string signature) : System.Attribute { }
         public sealed class array<T> { }
         """;
 
@@ -299,6 +301,44 @@ public class MemberRecordGeneratorTests
 
         foreach (string refused in new[] { "/*[]*/", "/* [4]*/", "/*[4] */", "/*[a]*/", "/*[4]x*/", "/*[-1]*/", "/*[4][]*/", "/*embed*/" })
             Assert.IsNull(MemberMarkers.ParseDims(refused), refused);
+    }
+
+    [TestMethod]
+    public void EachSignatureCommentIsRecordedWhereGolibReadsIt()
+    {
+        // A func-typed parameter's own signature dims (golib's GoSigDims) ride a /*func(...)*/ comment before the
+        // parameter's type, recorded on the declaring class keyed as a [GoParamDims] record keys its method, with the
+        // position and the text as written. Go comments shaped like it, and texts with other characters, record nothing.
+        const string source = """
+            namespace go;
+
+            public partial class lib_package {
+                internal static array<nint> nested(/*func([2],)([2])*/ System.Func<array<nint>, int, array<nint>> f, /*[2]*/ array<nint> a0) => a0;
+                internal static void deeper(/*func(func([3])([4]))*/ System.Action<System.Func<array<int>, array<sbyte>>> g) { }
+                internal static void spaced(/* func([2])*/ System.Action<array<nint>> f) { }
+                internal static void foreign(/*func(x)*/ System.Action<array<nint>> f) { }
+                internal static void plain(System.Action<int> f) { }
+            }
+            """;
+
+        CSharpCompilation compilation = Compile(source);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new MemberRecordGenerator()).RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
+        string[] generated = driver.GetRunResult().GeneratedTrees.Select(tree => tree.ToString()).ToArray();
+
+        string[] signatures = Recorded(generated, "GoParamSigDims");
+        CollectionAssert.AreEqual(new[] { "deeper", "nested" }, signatures.Select(record => record.Split(' ')[0]).ToArray(), string.Join("\n", signatures));
+        StringAssert.EndsWith(signatures[0], "} 0 func(func([3])([4]))");
+        StringAssert.EndsWith(signatures[1], "} 0 func([2],)([2])");
+
+        string[] parameters = Recorded(generated, "GoParamDims");
+        Assert.AreEqual(1, parameters.Length, string.Join("\n", parameters));
+        StringAssert.EndsWith(parameters[0], "} 1 2", "a dims comment beside it is recorded as before");
+
+        // The record is read by GetMethods on the declaring type (GoReflect.ParamSigDimsRecords), so each recorded method
+        // is kept for trimming exactly as a [GoParamDims] record's is.
+        string keep = string.Join("\n", output.SyntaxTrees.Select(tree => tree.ToString()).Where(text => text.Contains("KeepParamDimsMethods")));
+        string[] kept = Regex.Matches(keep, @"DynamicDependency\(""([^""(`]+)").Select(match => match.Groups[1].Value).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToArray();
+        CollectionAssert.AreEqual(new[] { "deeper", "nested" }, kept, keep);
     }
 
     // Trim stage 3b (docs/PLAN-golib-full-trim.md, 9.6): golib finds a [GoParamDims] record's method by GetMethods on its

@@ -9,6 +9,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using go.golib;
 
 namespace go;
 
@@ -238,6 +239,70 @@ public static partial class GoReflect
                 }
 
                 dims[record.Position] = record.Dims;
+            }
+
+            return resolved;
+        });
+
+    private static readonly ConcurrentDictionary<Type, Dictionary<MethodInfo, string?[]>> s_paramSigDimsRecords = new();
+
+    /// <summary>
+    /// The <see cref="GoParamSigDimsAttribute"/>s go2cs-gen generated on <paramref name="type"/>, resolved as
+    /// <see cref="ParamDimsRecords"/> resolves its own: per method, one signature text per parameter, null where none.
+    /// </summary>
+    /// <remarks>
+    /// The same refusals by name, with the type check the signature's own: the recorded parameter must be a delegate,
+    /// the one C# shape an unnamed Go func type takes, and the text must parse.
+    /// </remarks>
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "Every method a [GoParamSigDims] record names is kept by go2cs-gen's MemberRecordGenerator exactly as a " +
+                        "[GoParamDims] method is (an empty module initializer carrying a DynamicDependency for each recorded method). " +
+                        "A method no record names is never looked up here.")]
+    internal static Dictionary<MethodInfo, string?[]> ParamSigDimsRecords(Type type) =>
+        s_paramSigDimsRecords.GetOrAdd(type, static declaring =>
+        {
+            Dictionary<MethodInfo, string?[]> resolved = new();
+
+            foreach (GoParamSigDimsAttribute record in (GoParamSigDimsAttribute[])declaring.GetCustomAttributes(typeof(GoParamSigDimsAttribute), false))
+            {
+                MethodInfo? target = null;
+
+                foreach (MethodInfo method in declaring.GetMethods(DeclaredMethods))
+                {
+                    if (!SignatureMatches(method, record.Method, record.ParameterTypes))
+                        continue;
+
+                    if (target is not null)
+                        throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} for '{record.Method}' matches more than one method of that name and signature");
+
+                    target = method;
+                }
+
+                if (target is null)
+                    throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} records signature dims for '{record.Method}', but {declaring.Name} declares no method of that name and signature");
+
+                ParameterInfo[] parameters = target.GetParameters();
+
+                if (record.Position < 0 || record.Position >= parameters.Length)
+                    throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} records signature dims for parameter {record.Position} of '{record.Method}', which has {parameters.Length} parameters");
+
+                Type parameterType = parameters[record.Position].ParameterType;
+
+                if (parameterType.IsByRef)
+                    parameterType = parameterType.GetElementType()!;
+
+                if (!typeof(Delegate).IsAssignableFrom(parameterType))
+                    throw new InvalidOperationException($"go2cs: [GoParamSigDims] on {declaring.FullName} records signature dims for parameter {record.Position} of '{record.Method}', whose type {parameterType.FullName} is not a func type");
+
+                GoSigDims.Parse(record.Signature);
+
+                if (!resolved.TryGetValue(target, out string?[]? signatures))
+                {
+                    signatures = new string?[parameters.Length];
+                    resolved[target] = signatures;
+                }
+
+                signatures[record.Position] = record.Signature;
             }
 
             return resolved;

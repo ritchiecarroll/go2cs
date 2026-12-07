@@ -28,7 +28,7 @@ partial class entropy_package {
 
 // Depleted notifies the entropy source that the entropy in the module is
 // "depleted" and provides the callback for the LOAD command.
-public static void Depleted(Action<ж<array<byte>>> LOAD) {
+public static void Depleted(/*func([48])*/ Action<ж<array<byte>>> LOAD) {
     ref var entropy = ref heap(new array<byte>(48), out var Ꮡentropy);
     sysrand.Read(entropy[..]);
     LOAD(Ꮡentropy);

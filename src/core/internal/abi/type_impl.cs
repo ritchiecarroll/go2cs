@@ -13,6 +13,7 @@
 // - synthType, synthesizeDescriptor and the other synthesize*, descriptorDimsKey and the chan-direction helpers:
 //   original go2cs code. The descriptor synthesis the accessors stand on.
 using go;
+using GoSigDims = go.golib.GoSigDims;
 
 // Hand-finished conversion (the reflection bridge — Phase 4).
 //
@@ -81,6 +82,13 @@ partial struct Type {
     // declaring type (GoReflect.FuncChanDirs / MethodChanDirs); null where nothing is carried.
     [GoReflectCompanion] public GoChanDir[]? funcInChanDirs;
     [GoReflectCompanion] public GoChanDir[]? funcOutChanDirs;
+    // funcSig: the part of a FUNC descriptor's signature funcParamDims cannot hold -- the signature of each func-typed
+    // position (GoSigDims), and the dims of a nested func type's results. `func(f func([2]uintptr, M) [2]uintptr)`
+    // carries f's signature here, so In(0) hands down a func descriptor whose own In(0) and Out(0) know their length;
+    // without it reflect_test's genValue asked reflect.Zero for a [?]uintptr and the refusal named it. The same
+    // non-identity cargo as funcParamDims, keyed only by what it adds (GoSigDims.KeyTail), so a descriptor without it
+    // keys exactly as before.
+    [GoReflectCompanion] public GoSigDims? funcSig;
 }
 
 // synthType builds a managed-backed abi.Type from a System.Type: Kind_ classified from it (GoReflect),
@@ -156,6 +164,13 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
 // the corpus already interned changes its key (descriptorDimsKey appends nothing for null).
 public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? funcParamDims, GoChanDir[]? chanDirChain, nint[]? keyDims,
     GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs) {
+    return synthType(st, arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs, null);
+}
+
+// The func SIGNATURE cargo joins last, on the same terms: every earlier overload forwards with none, and none keys as
+// nothing (an empty GoSigDims.KeyTail appends nothing), so no descriptor already interned changes its key.
+public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? funcParamDims, GoChanDir[]? chanDirChain, nint[]? keyDims,
+    GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs, GoSigDims? funcSig) {
     if (st is null) {
         return default!;
     }
@@ -198,7 +213,12 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     chanDirChain = normalizeChanDirChain(chanDirChain);
     funcInChanDirs = normalizeFuncChanDirs(funcInChanDirs);
     funcOutChanDirs = normalizeFuncChanDirs(funcOutChanDirs);
-    string dimsKey = descriptorDimsKey(arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs);
+    // A signature that adds nothing to the key adds nothing at all (its parameter dims are funcParamDims), and only a func
+    // type has one.
+    if (funcSig is { KeyTail.Length: 0 } || funcSig is not null && GoReflect.KindOf(st) != GoReflect.Func) {
+        funcSig = null;
+    }
+    string dimsKey = descriptorDimsKey(arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs, funcSig);
     // The factory is STATIC and the captured state travels as GetOrAdd's TArg. A lambda that closes
     // over locals cannot be cached by Roslyn, so the display class and its delegate were constructed
     // on EVERY call -- and because GetOrAdd's factory argument is built BEFORE the lookup, a cache
@@ -209,8 +229,8 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     // outside golib's allocation counter and inside the CLR's, which is the meter AllocsPerRun reads.
     // This is the idiom the other ~28 GetOrAdd sites in reflect/golib/internal-abi already use.
     return s_descriptors.GetOrAdd((st, dimsKey),
-        static (_, a) => synthesizeDescriptor(a.st, a.arrayDims, a.funcParamDims, a.chanDirChain, a.keyDims, a.funcInChanDirs, a.funcOutChanDirs),
-        (st, arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs));
+        static (_, a) => synthesizeDescriptor(a.st, a.arrayDims, a.funcParamDims, a.chanDirChain, a.keyDims, a.funcInChanDirs, a.funcOutChanDirs, a.funcSig),
+        (st, arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs, funcSig));
 }
 
 // A func's direction vector is ABSENT unless some position is stamped Recv or Send: Both and
@@ -269,6 +289,20 @@ public static string descriptorDimsKey(nint[]? arrayDims, nint[]?[]? funcParamDi
 // produced is unchanged and nothing already interned re-interns.
 public static string descriptorDimsKey(nint[]? arrayDims, nint[]?[]? funcParamDims, GoChanDir[]? chanDirChain, nint[]? keyDims,
     GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs) {
+    return descriptorDimsKey(arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs, null);
+}
+
+// A func's SIGNATURE cargo renders "~" + its key tail, after everything the 6-argument form renders and only when the
+// tail is not empty -- so every key that form produced is unchanged and nothing already interned re-interns.
+public static string descriptorDimsKey(nint[]? arrayDims, nint[]?[]? funcParamDims, GoChanDir[]? chanDirChain, nint[]? keyDims,
+    GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs, GoSigDims? funcSig) {
+    string key = descriptorDimsKeyWithDirs(arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs);
+    string tail = GoSigDims.KeyTailOf(funcSig);
+    return tail.Length == 0 ? key : key + "~" + tail;
+}
+
+private static string descriptorDimsKeyWithDirs(nint[]? arrayDims, nint[]?[]? funcParamDims, GoChanDir[]? chanDirChain, nint[]? keyDims,
+    GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs) {
     string key = descriptorDimsKeyCore(arrayDims, funcParamDims, chanDirChain, keyDims);
     funcInChanDirs = normalizeFuncChanDirs(funcInChanDirs);
     funcOutChanDirs = normalizeFuncChanDirs(funcOutChanDirs);
@@ -314,7 +348,7 @@ private static string descriptorDimsKeyCore(nint[]? arrayDims, nint[]?[]? funcPa
 // The single builder — synthType is its only caller, and it always has every cargo slot in hand.
 // (The shorter private forwarders this replaced went dead when keyDims joined the chain.)
 private static ж<Type> synthesizeDescriptor(System.Type st, nint[]? arrayDims, nint[]?[]? funcParamDims, GoChanDir[]? chanDirChain, nint[]? keyDims,
-    GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs) {
+    GoChanDir[]? funcInChanDirs, GoChanDir[]? funcOutChanDirs, GoSigDims? funcSig) {
     ref var t = ref heap<Type>(out var Ꮡt);
     t.Kind_ = (Kind)((uint8)GoReflect.KindOf(st));
     // TFlagNamed — the descriptor bit that says "this is a DEFINED type", carried because three
@@ -353,6 +387,7 @@ private static ж<Type> synthesizeDescriptor(System.Type st, nint[]? arrayDims, 
     t.keyDims = keyDims;
     t.funcInChanDirs = funcInChanDirs;
     t.funcOutChanDirs = funcOutChanDirs;
+    t.funcSig = funcSig;
     // Derivability is the question, not the sign: a Go size of 2^63 and up came back -1 from
     // the signed form and left Size_ UNSTAMPED on a type whose size was known exactly.
     if (GoReflect.TryGoSizeOf(st, arrayDims, out nuint size)) {
@@ -471,7 +506,9 @@ public static ж<Type> TypeOf(any a) {
     dims ??= chanCargo?.ElemDims;
     // A FUNC value's per-position channel directions, read off its target method's [GoSigChanDir].
     (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = kind == GoReflect.Func ? GoReflect.FuncChanDirs(a) : (null, null);
-    return synthType(dyn, dims, paramDims, chanCargo?.DirChain, keyDims, inDirs, outDirs);
+    // A FUNC value's func-typed parameters' signatures, read off its target method's [GoParamSigDims] or [GoSigDims].
+    GoSigDims? funcSig = kind == GoReflect.Func ? GoReflect.FuncSigDims(a) : null;
+    return synthType(dyn, dims, paramDims, chanCargo?.DirChain, keyDims, inDirs, outDirs, funcSig);
 }
 
 // ==== the descriptor SPECIALIZATIONS: StructType() / ArrayType() ====
@@ -730,17 +767,23 @@ internal static slice<ж<Type>> synthesizeFuncSide(ж<FuncType> Ꮡt, bool wantI
         return default!;
     }
     nint[]?[]? dims = Ꮡt.Value.Type.funcParamDims;
+    GoSigDims? sig = Ꮡt.Value.Type.funcSig;
     var descriptors = new ж<Type>[side.Length];
 
     for (int i = 0; i < side.Length; i++) {
-        // funcParamDims indexes the INPUTS; results carry no dims cargo today, which is a known
-        // narrowing rather than an oversight — an array RESULT's length is the same gap one step
-        // further out, and nothing measured reaches it yet.
-        nint[]? paramDims = wantIns && dims is not null && i < dims.Length ? dims[i] : null;
+        // funcParamDims indexes the INPUTS. A result's dims ride the signature cargo, which carries them for a NESTED
+        // func type (a func-typed parameter's own results); a declared func's own results are not carried yet.
+        nint[]? paramDims = wantIns ? (dims is not null && i < dims.Length ? dims[i] : null) : GoSigDims.OutDimsOf(sig, i);
         GoChanDir dir = funcChanDirAt(wantIns ? Ꮡt.Value.Type.funcInChanDirs : Ꮡt.Value.Type.funcOutChanDirs, i);
-        descriptors[i] = synthType(side[i], paramDims, null, dir);
+        descriptors[i] = funcPositionType(side[i], paramDims, dir, wantIns ? GoSigDims.InSigOf(sig, i) : GoSigDims.OutSigOf(sig, i));
     }
     return new slice<ж<Type>>(descriptors);
+}
+
+// The descriptor of one func position: an array's dims, a channel's direction, or -- for a func-typed position whose
+// signature the cargo carries -- that func type's own parameter dims and signature, handed down whole.
+public static ж<Type> funcPositionType(System.Type st, nint[]? dims, GoChanDir dir, GoSigDims? nested) {
+    return nested is null ? synthType(st, dims, null, dir) : synthType(st, null, nested.Ins, null, null, null, null, nested);
 }
 
 } partial class abiᴛFuncType {

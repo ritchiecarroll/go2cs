@@ -2786,6 +2786,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectNamedFuncAssign() => CheckTarget("ReflectNamedFuncAssign");
 
     [TestMethod]
+    public void CheckReflectNestedFuncSigDims() => CheckTarget("ReflectNestedFuncSigDims");
+
+    [TestMethod]
     public void CheckReflectNewAtField() => CheckTarget("ReflectNewAtField");
 
     [TestMethod]
