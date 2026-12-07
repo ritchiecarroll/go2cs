@@ -2022,7 +2022,7 @@ internal static Func<object>? ElementZeroFactory(Type elem, nint[]? elemDims)
 `MakeSlice` fills the **whole capacity** through `GoReflect.FillElementZeros`, as the `make` factory does, using the
 element dims from the slice descriptor. `MakeSizedArray` applies the same factory at its innermost level:
 
-<!-- source: src/core/reflect/value_impl.cs:1964-1966 -->
+<!-- source: src/core/reflect/value_impl.cs:1978-1980 -->
 ```csharp
 object made = GoReflect.MakeContainer(st, len, cap);
 GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
