@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using go2cs.Templates.StructType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static go2cs.Common;
@@ -311,6 +312,42 @@ public class FieldAccessGenerator : ISourceGenerator
         return names;
     }
 
+    /// <summary>
+    /// The struct whose fields a defined type of this compilation has, following a chain of defined types (`type e d`,
+    /// `type d s`) down to it, or null when <paramref name="type"/> is not defined over a struct. The definition is the
+    /// declaration's own text, bound where it is declared, so a generic one's arguments are its own parameters.
+    /// </summary>
+    private static INamedTypeSymbol? DefinedStructTarget(Compilation compilation, INamedTypeSymbol type)
+    {
+        HashSet<INamedTypeSymbol> seen = new(SymbolEqualityComparer.Default);
+        INamedTypeSymbol current = type;
+
+        while (seen.Add(current.OriginalDefinition))
+        {
+            (StructDeclarationSyntax declaration, string definition)? defined = current.DeclaringSyntaxReferences
+                .Select(reference => reference.GetSyntax())
+                .OfType<StructDeclarationSyntax>()
+                .Select(declaration => StructTypeTemplate.InheritedStructDefinition(declaration) is { } text ? (declaration, text) : ((StructDeclarationSyntax, string)?)null)
+                .FirstOrDefault(found => found is not null);
+
+            if (defined is not { } found)
+                return SymbolEqualityComparer.Default.Equals(current, type) ? null : current;
+
+            TypeSyntax syntax = Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ParseTypeName(found.definition);
+
+            if (compilation.GetSemanticModel(found.declaration.SyntaxTree)
+                    .GetSpeculativeTypeInfo(found.declaration.Span.End - 1, syntax, SpeculativeBindingOption.BindAsTypeOrNamespace).Type is not
+                INamedTypeSymbol { TypeKind: TypeKind.Struct } next)
+            {
+                return null;
+            }
+
+            current = next;
+        }
+
+        return null;
+    }
+
     // receiver is the box expression the bodies read: the extension receiver itself, or a named pointer wrapper's box.
     private static List<string> Properties(Compilation compilation, INamedTypeSymbol type, HashSet<string> declared, string receiver = ReceiverName)
     {
@@ -318,18 +355,28 @@ public class FieldAccessGenerator : ISourceGenerator
         HashSet<string> served = new(StringComparer.Ordinal);
         string typeName = type.ToDisplayString(s_typeFormat);
         bool foreign = !type.Locations.Any(location => location.IsInSource);
-        bool header = IsHeaderShaped(type);
-        bool cgo = IsCgoStruct(type);
 
-        foreach (IFieldSymbol field in type.GetMembers().OfType<IFieldSymbol>())
+        // A defined type of this compilation over a struct (`type d s`, declared `partial struct d /*s*/;`) declares no
+        // fields: TypeGenerator gives it, in this same run, a ref forwarder and a static Ꮡ accessor for each field of the
+        // struct beneath, which no generator sees. Its fields are read from that struct instead (DefinedStructTarget), and
+        // each property is written on the defined type's own box, binding those forwarders.
+        INamedTypeSymbol fieldOwner = !foreign && DefinedStructTarget(compilation, type) is { } target ? target : type;
+        bool defined = !SymbolEqualityComparer.Default.Equals(fieldOwner, type);
+        bool ownerForeign = !fieldOwner.Locations.Any(location => location.IsInSource);
+        bool header = IsHeaderShaped(fieldOwner);
+        bool cgo = IsCgoStruct(fieldOwner);
+
+        foreach (IFieldSymbol field in fieldOwner.GetMembers().OfType<IFieldSymbol>())
         {
-            if (field.IsStatic || field.IsConst || field.IsImplicitlyDeclared)
+            // A defined type forwards an embedded field as a ref property with no Ꮡ accessor (InheritedTypeTemplate), and a
+            // readonly one not at all, so neither has the accessor a property's native arm names.
+            if (field.IsStatic || field.IsConst || field.IsImplicitlyDeclared || defined && (field.IsReadOnly || MemberMarkers.IsGoEmbedded(field)))
                 continue;
 
             string name = field.Name;
 
             if (IsBlank(name) || s_collisionNames.Contains(name) || !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) ||
-                ShadowsPromotedMethod(type, name))
+                ShadowsPromotedMethod(fieldOwner, name))
             {
                 continue;
             }
@@ -340,8 +387,8 @@ public class FieldAccessGenerator : ISourceGenerator
             // from the TypeGenerator in this same run, for every field its target declaration declares. A foreign field
             // whose type does not resolve is typed from an assembly this compilation does not reference, and no spelling
             // of it compiles here (see TypeName).
-            if (foreign ? ContainsErrorType(field.Type) || !type.GetMembers(accessor).OfType<IMethodSymbol>().Any(method => method.IsStatic && method.ReturnsByRef)
-                        : !HasGeneratedAccessor(compilation, type, field))
+            if (ownerForeign ? ContainsErrorType(field.Type) || !fieldOwner.GetMembers(accessor).OfType<IMethodSymbol>().Any(method => method.IsStatic && method.ReturnsByRef)
+                             : !HasGeneratedAccessor(compilation, fieldOwner, field))
             {
                 continue;
             }
@@ -365,7 +412,8 @@ public class FieldAccessGenerator : ISourceGenerator
                     : $"public ref {fieldType} {PropertyName(name)} {{ [{GetterAttributes}] get => ref {(field.IsReadOnly ? slot : Specialized(receiver, typeName, accessor, name))}; }}"));
             }
 
-            AddAddress(properties, receiver, type, typeName, fieldType, accessor, foreign, declared);
+            // A defined type carries no field-token holder, so its address property names the forwarded accessor.
+            AddAddress(properties, receiver, type, typeName, fieldType, accessor, foreign || defined, declared);
         }
 
         // Embedded structs, by their ref accessors (see the remarks).
