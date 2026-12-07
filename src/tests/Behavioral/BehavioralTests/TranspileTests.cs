@@ -79,6 +79,12 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckAnonIfaceEmbedCrossPackage() => CheckTarget("AnonIfaceEmbedCrossPackage");
 
     [TestMethod]
+    public void CheckAnonIfaceIdentityLib() => CheckTarget("AnonIfaceIdentityLib");
+
+    [TestMethod]
+    public void CheckAnonIfaceIdentityUser() => CheckTarget("AnonIfaceIdentityUser");
+
+    [TestMethod]
     public void CheckAnonIfaceMethodSetWidening() => CheckTarget("AnonIfaceMethodSetWidening");
 
     [TestMethod]

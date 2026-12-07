@@ -313,6 +313,8 @@
     <Project Path="tests/Behavioral/AndNotAssignNarrow/AndNotAssignNarrow.csproj" />
     <Project Path="tests/Behavioral/AnonIfaceEmbedCrossPackage/AnonIfaceEmbedCrossPackage.csproj" />
     <Project Path="tests/Behavioral/AnonIfaceEmbedCrossPackage/embedlib/go.anonifaceembed.csproj" />
+    <Project Path="tests/Behavioral/AnonIfaceIdentityLib/AnonIfaceIdentityLib.csproj" />
+    <Project Path="tests/Behavioral/AnonIfaceIdentityUser/AnonIfaceIdentityUser.csproj" />
     <Project Path="tests/Behavioral/AnonIfaceMethodSetWidening/AnonIfaceMethodSetWidening.csproj" />
     <Project Path="tests/Behavioral/AnonIfaceParamCrossPackage/AnonIfaceParamCrossPackage.csproj" />
     <Project Path="tests/Behavioral/AnonIfaceParamCrossPackage/anonifacelib/go.anonifacedbg.csproj" />

@@ -77,6 +77,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAnonIfaceEmbedCrossPackage() => CheckTarget("AnonIfaceEmbedCrossPackage");
 
     [TestMethod]
+    public void CheckAnonIfaceIdentityUser() => CheckTarget("AnonIfaceIdentityUser");
+
+    [TestMethod]
     public void CheckAnonIfaceMethodSetWidening() => CheckTarget("AnonIfaceMethodSetWidening");
 
     [TestMethod]

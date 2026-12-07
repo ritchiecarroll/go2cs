@@ -219,6 +219,17 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 					(v.inFunction || !liftNameNeedsPublicType(name))
 			}
 
+			// An IMPORTED package's public lift of an identical interface (importedIdenticalInterfaceLift), the twin of
+			// visitStructType's imported arm: Go calls the two one type, so this package declares none of its own. The
+			// name is public in its own assembly, so no accessibility test of this package's applies.
+			if !admissible {
+				if iface, ok := signatureType.(*types.Interface); ok {
+					if imported := v.importedIdenticalInterfaceLift(iface); imported != "" {
+						existing, admissible = imported, true
+					}
+				}
+			}
+
 			if admissible {
 				if identType != nil {
 					v.liftedTypeMap[identType] = existing
