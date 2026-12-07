@@ -736,10 +736,10 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckEmbedDirectiveForms() => CheckTarget("EmbedDirectiveForms");
 
     [TestMethod]
-    public void CheckEmbedLayoutMatchesGo() => CheckTarget("EmbedLayoutMatchesGo");
+    public void CheckEmbedIfacePartialPromotion() => CheckTarget("EmbedIfacePartialPromotion");
 
     [TestMethod]
-    public void CheckEmbedIfacePartialPromotion() => CheckTarget("EmbedIfacePartialPromotion");
+    public void CheckEmbedLayoutMatchesGo() => CheckTarget("EmbedLayoutMatchesGo");
 
     [TestMethod]
     public void CheckEmbeddedArrayCopy() => CheckTarget("EmbeddedArrayCopy");
@@ -3497,6 +3497,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckUnsafePointerReinterpret() => CheckTarget("UnsafePointerReinterpret");
+
+    [TestMethod]
+    public void CheckUnsafePointerToFirstFieldDefinition() => CheckTarget("UnsafePointerToFirstFieldDefinition");
 
     [TestMethod]
     public void CheckUnsafePointerTypeAlias() => CheckTarget("UnsafePointerTypeAlias");
