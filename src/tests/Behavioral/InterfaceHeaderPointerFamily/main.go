@@ -105,4 +105,18 @@ func main() {
 		v := packEFace(unpackEFace(&p).rtype, nil)
 		return fmt.Sprint(reflect.TypeOf(v), v.(*pair) == nil)
 	})
+
+	// A type word is a pointer too: a reflect.Type's own Data word points at the type's descriptor, so a type word
+	// packed as the Data of a *rtype Type word is that type (reflect2 rebuilds a reflect.Type from its rtype this way).
+	rtypeWord := unpackEFace(reflect.TypeOf(0)).rtype
+	try("pack *rtype over int's type word", func() string {
+		return packEFace(rtypeWord, unpackEFace(42).rtype).(reflect.Type).String()
+	})
+	try("pack *rtype over *int's type word", func() string {
+		return packEFace(rtypeWord, unpackEFace(&n).rtype).(reflect.Type).String()
+	})
+	try("pack *rtype over a map's type word", func() string {
+		t := packEFace(rtypeWord, unpackEFace(m).rtype).(reflect.Type)
+		return fmt.Sprint(t.String(), " ", t.Kind(), " ", t.Key(), " ", t.Elem())
+	})
 }

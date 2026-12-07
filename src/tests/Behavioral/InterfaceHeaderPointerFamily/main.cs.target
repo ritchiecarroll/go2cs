@@ -143,6 +143,21 @@ internal static void main() {
         var v = packEFace(unpackEFace(Ꮡp).rtype, nil);
         return fmt.Sprint(reflect.TypeOf(v), v._<ж<pair>>() == nil);
     });
+
+    @unsafe.Pointer rtypeWord = unpackEFace(reflect.TypeOf((nint)0)).rtype;
+    @try("pack *rtype over int's type word", [GoFunc("main.func16")] () => {
+        var evalᴛ23 = unpackEFace((nint)42);
+        return packEFace(rtypeWord, evalᴛ23.rtype)._<reflect.Type>().String();
+    });
+    @try("pack *rtype over *int's type word", [GoFunc("main.func17")] () => {
+        var evalᴛ24 = unpackEFace(Ꮡn);
+        return packEFace(rtypeWord, evalᴛ24.rtype)._<reflect.Type>().String();
+    });
+    @try("pack *rtype over a map's type word", [GoFunc("main.func18")] () => {
+        var evalᴛ25 = unpackEFace(Ꮡm.ValueSlot);
+        var t = packEFace(rtypeWord, evalᴛ25.rtype)._<reflect.Type>();
+        return fmt.Sprint(t.String(), " ", t.Kind(), " ", t.Key(), " ", t.Elem());
+    });
 }
 
 } // end main_package

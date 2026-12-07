@@ -11,6 +11,7 @@ using go.golib;
 using static go.builtin;
 using reflect = go.reflect_package;
 using @unsafe = go.unsafe_package;
+using abi = go.@internal.abi_package;
 using Eface = GolibTests.InterfaceHeaderBoxTests.Eface;
 
 namespace GolibTests;
@@ -122,5 +123,27 @@ public class InterfaceHeaderPointerFamilyTests
         object? w = Pack(Header(p).rtype, default);
         Assert.AreEqual(reflect.TypeOf(p).String().ToString(), reflect.TypeOf(w).String().ToString(), "TypeOf the packed *Pair is TypeOf(&p)");
         Assert.IsTrue(w is ж<Pair> r && r == nil, "a nil *Pair");
+    }
+
+    [TestMethod]
+    public void ATypeWordPacksAsTheDataOfAReflectType()
+    {
+        // Row C reads REFLECT's words: a reflect.Type's Data points at the type's abi descriptor, which is the Type word of
+        // a value of that type. Under a stand-in descriptor provider those are not abi descriptors at all, so the relation
+        // is not this row's to assert there; it says so rather than passing.
+        if (Header((nint)42).rtype.RetainedSource is not ж<abi.Type>)
+            Assert.Inconclusive("a stand-in descriptor provider registered first (InterfaceHeaderBoxTests); row C reads internal/abi's descriptors");
+
+        @unsafe.Pointer rtypeWord = Header(reflect.TypeOf((nint)0)).rtype;
+
+        Assert.AreEqual("int", ((reflect.Type)Pack(rtypeWord, Header((nint)42).rtype)!).String().ToString());
+
+        heap((nint)7, out ж<nint> n);
+        Assert.AreEqual("*int", ((reflect.Type)Pack(rtypeWord, Header(n).rtype)!).String().ToString());
+
+        reflect.Type m = (reflect.Type)Pack(rtypeWord, Header(new map<@string, nint>()).rtype)!;
+        Assert.AreEqual("map[string]int", m.String().ToString());
+        Assert.AreEqual(reflect.Map, m.Kind(), "Kind");
+        Assert.AreEqual("string", m.Key().String().ToString(), "Key");
     }
 }
