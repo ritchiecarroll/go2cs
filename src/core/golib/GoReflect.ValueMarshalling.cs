@@ -798,6 +798,13 @@ public static partial class GoReflect
         if (elem is null)
             throw new InvalidOperationException($"MakeSizedArray: {arrayType} has no element type.");
 
+        // A DEFINED array type (`type quad [4]int32`, generic or not: `type pair[T any] [2]T`) is a go2cs-gen wrapper
+        // with no length constructor; it allocates its declared length itself the first time it is read, so its zero
+        // is its default. Only array<E> is built from the dims. reflect.Zero of a pair[int32] reached here through
+        // ZeroValueOf's generic-type guard and died with a MissingMethodException that recover() cannot see.
+        if (DefinedArrayDims(arrayType) is not null)
+            return DefaultValueOf(arrayType)!;
+
         object array = Activator.CreateInstance(arrayType, dims[level])!;
 
         // A nested level builds each element as its own sized array, through the OUTER array's own fill (trim stage 3c-2a:
