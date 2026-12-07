@@ -732,7 +732,7 @@ internal static void init⁔(/*this*/ ж<mheap> Ꮡh) {
     lockInit(ref builtin.nonnil(ref h).@lock, lockRankMheap);
     lockInit(ref builtin.nonnil(ref h).speciallock, lockRankMheapSpecial);
 
-    h.spanalloc.init(/* unsafe.Sizeof(mspan{}) */ (uintptr)160, recordspan, (uintptr)@unsafe.Pointer.FromRef(ref h), Ꮡmemstats.Ꮡmspan_sys);
+    h.spanalloc.init(/* unsafe.Sizeof(mspan{}) */ (uintptr)160, recordspan, @unsafe.Pointer.FromPinnedBox(Ꮡh), Ꮡmemstats.Ꮡmspan_sys);
     h.spanSPMCAlloc.init(/* unsafe.Sizeof(spanSPMC{}) */ (uintptr)56, default, nil, Ꮡmemstats.ᏑgcMiscSys);
     h.cachealloc.init(/* unsafe.Sizeof(mcache{}) */ (uintptr)2296, default, nil, Ꮡmemstats.Ꮡmcache_sys);
     h.specialfinalizeralloc.init(/* unsafe.Sizeof(specialfinalizer{}) */ (uintptr)56, default, nil, Ꮡmemstats.Ꮡother_sys);
