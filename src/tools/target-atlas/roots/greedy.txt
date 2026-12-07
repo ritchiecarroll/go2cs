@@ -1,0 +1,20 @@
+#modules 46 with roots: 4=3 6=2 9=10 10=2 11=10 12=1 14=3 15=15 18=2 25=9 26=1 29=7 30=1 31=1 32=5 33=3 38=1 39=1 40=1 52=4 53=3 54=1 60=1 62=1 64=2 66=4 68=2 69=1 71=6 72=1 73=2 74=2 75=1 76=3 77=1 81=3 82=1 85=1 87=2 89=2 90=2 93=1 94=4 95=1 99=1 100=2
+#greedy
+#  G:zap-generic-delegate-adapter	+78065	78065
+#  gorm-clause-defined-struct-dup-member	+54420	132485
+#  H:ptr-to-array-element	+64556	197041
+#  embedded-func-type-promotion	+47483	244524
+#  namespace-capture-needs-global-qualifier	+46878	291402
+#  concrete-to-typeparam-conversion	+33514	324916
+#  unsafe-ptr-uintptr-named	+32182	357098
+#  same-name-package-import-shadow	+29707	386805
+#  vendored-x-binding-in-module	+153652	540457
+#  blank-param-vs-method-type-param	+23210	563667
+#  promoted-iface-method-via-embedded-iface	+22105	585772
+#  R:xtext-promoted-anon-field	+103075	688847
+#  pkginfo-forwarder-missing-arg	+21512	710359
+#  interceptor-signature-mismatch	+18558	728917
+#  generic-constraint-iface-typearg	+16330	745247
+#  method-value-to-typed-delegate	+15187	760434
+#  func-literal-result-covariance	+14580	775014
+#  escaped-const-name-cross-pkg	+13653	788667

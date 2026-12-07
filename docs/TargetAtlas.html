@@ -473,6 +473,17 @@ LuisLSousa/shape-of-go (MIT) &middot; stdlib excluded by construction</footer>
   var n=document.createElement('div'); if(cls){n.className=cls;} n.textContent=text;
   parent.appendChild(n); return n;
  }
+ /* a table cell is as tall as its row, so anchoring to the cell opens the tooltip over the next row;
+    anchor to the box around the cell's own content instead, as an inline link already is */
+ function anchorBox(el){
+  if(el.tagName!=='TD'||!el.children.length){ return el.getBoundingClientRect(); }
+  var top=Infinity, left=Infinity, bottom=-Infinity;
+  [].forEach.call(el.children,function(c){
+   var b=c.getBoundingClientRect(); if(!b.width&&!b.height){return;}
+   top=Math.min(top,b.top); left=Math.min(left,b.left); bottom=Math.max(bottom,b.bottom);
+  });
+  return top===Infinity ? el.getBoundingClientRect() : {top:top,left:left,bottom:bottom};
+ }
  function show(el){
   var d=el.getAttribute('data-tip'); if(!d){return;}
   clearTimeout(timer); cur=el;
@@ -490,7 +501,7 @@ LuisLSousa/shape-of-go (MIT) &middot; stdlib excluded by construction</footer>
   /* park at a known spot first: measuring before placing reports the wrong box */
   tip.style.left='0px'; tip.style.top='0px';
   tip.classList.add('on');
-  var t=tip.getBoundingClientRect(), r=el.getBoundingClientRect();
+  var t=tip.getBoundingClientRect(), r=anchorBox(el);
   var x=Math.min(r.left, window.innerWidth-t.width-14);
   var y=r.bottom+9;
   if(y+t.height>window.innerHeight-10){ y=r.top-t.height-9; }      /* flip above */
