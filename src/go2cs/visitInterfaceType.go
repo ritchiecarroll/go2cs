@@ -315,6 +315,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	var canonicalStructuralBases []string
 	structuralCovered := map[string]string{}
 	var structuralSupplied map[string]bool
+	var structuralSplit map[string][2]types.Type
 
 	// Structural (non-embedded) satisfaction of an imported interface is emitted as C#
 	// interface inheritance: Go converts fs.File to io.Reader implicitly because the method
@@ -336,7 +337,7 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 		}
 
 		if !hasConstraint {
-			structuralBases, canonicalStructuralBases, structuralCovered, structuralSupplied = v.getStructuralInterfaceBases(interfaceType, identType)
+			structuralBases, canonicalStructuralBases, structuralCovered, structuralSupplied, structuralSplit = v.getStructuralInterfaceBases(interfaceType, identType)
 		}
 	}
 
@@ -538,6 +539,10 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 	// implementer fills it with the method that fills them.
 	v.writeMergedEmbeddedMethods(result, interfaceType, innerIndent)
 
+	// A member a declared embed and a structural base supply through different C# declarations is the same ambiguity
+	// (getStructuralInterfaceBases), re-declared the same way unless the interface already declares it.
+	v.writeStructuralSplitMethods(result, interfaceType, structuralSplit, innerIndent)
+
 	v.indentLevel--
 	result.WriteString(v.indent(v.indentLevel))
 	result.WriteRune('}')
@@ -705,17 +710,17 @@ func (v *Visitor) visitInterfaceType(interfaceType *ast.InterfaceType, identType
 // same type would be a duplicate-interface error). Returns the rendered base type names, the
 // covered method names (each supplied by exactly one base, so not re-declared), and every method
 // name any listed base supplies (a re-declared one of those hides the inherited slot: `new`).
-func (v *Visitor) getStructuralInterfaceBases(interfaceType *ast.InterfaceType, identType types.Type) ([]string, []string, map[string]string, map[string]bool) {
+func (v *Visitor) getStructuralInterfaceBases(interfaceType *ast.InterfaceType, identType types.Type) ([]string, []string, map[string]string, map[string]bool, map[string][2]types.Type) {
 	named, ok := identType.(*types.Named)
 
 	if !ok {
-		return nil, nil, nil, nil
+		return nil, nil, nil, nil, nil
 	}
 
 	iface, ok := named.Underlying().(*types.Interface)
 
 	if !ok || iface.NumMethods() == 0 {
-		return nil, nil, nil, nil
+		return nil, nil, nil, nil, nil
 	}
 
 	var embeddedTypes []types.Type
@@ -730,9 +735,126 @@ func (v *Visitor) getStructuralInterfaceBases(interfaceType *ast.InterfaceType, 
 		}
 	}
 
+	bases := structuralInterfaceBaseSet(named, v.pkg, embeddedTypes)
+
+	if len(bases) == 0 {
+		return nil, nil, nil, nil, nil
+	}
+
+	baseNames := make([]string, 0, len(bases))
+	canonicalBaseNames := make([]string, 0, len(bases))
+	coveredCounts := map[string]int{}
+	coveredBy := map[string]string{}
+
+	// A base as Go spells it from this package (`io.ReadWriteCloser`), for the line that names it in the body
+	goSpelling := func(p *types.Package) string {
+		if p == v.pkg {
+			return ""
+		}
+
+		return p.Name()
+	}
+
+	for _, candidate := range bases {
+		candidateIface := candidate.Underlying().(*types.Interface)
+
+		// Reference through the file-local package ALIAS (`CrossPkgLib.Labeled`, user-ruled
+		// style, mirroring the foreign-adapter references): getAliasQualifiedTypeName both yields the
+		// aliased form and registers the file-local using — needed because the declaring
+		// Go FILE may not import the candidate's package (fs.go declares File without
+		// importing io).
+		baseNames = append(baseNames, convertToCSTypeName(v.getAliasQualifiedTypeName(candidate, false)))
+
+		// The CANONICAL (full-name) render feeds the duplicate-implementation prune,
+		// which keys interfaceImplementations by getFullyQualifiedTypeName (see visit tracking).
+		canonicalBaseNames = append(canonicalBaseNames, convertToCSTypeName(v.getFullyQualifiedTypeName(candidate, false)))
+
+		// The base's FULL method set (embedded members included) is inherited
+		for k := 0; k < candidateIface.NumMethods(); k++ {
+			coveredCounts[candidateIface.Method(k).Name()]++
+			coveredBy[candidateIface.Method(k).Name()] = types.TypeString(candidate, goSpelling)
+		}
+	}
+
+	// A member covered by exactly ONE listed base is inherited and skipped. A member covered
+	// by TWO OR MORE bases (interfaces that share a method without subsuming each other) is
+	// RE-DECLARED instead: the redeclaration hides both inherited slots, so a call through
+	// this interface stays unambiguous (CS0121) — Go needs only one method to satisfy all.
+	//
+	// A member a declared EMBED and a structural base supply through DIFFERENT C# declarations is the same diamond
+	// one level over: ShakeHash embeds hash.Hash and inherits hash.XOF, and BlockSize and Reset are declared in both,
+	// so a call through ShakeHash binds two members (CS0121). It is re-declared too, from the method's own signature.
+	// A member both reach through ONE declaration (Write, declared once in io.Writer) is no diamond and stays inherited.
+	split := structuralEmbedSplitMembers(bases, embeddedTypes)
+	covered := map[string]string{}
+	supplied := map[string]bool{}
+
+	for name, count := range coveredCounts {
+		supplied[name] = true
+
+		if _, isSplit := split[name]; count == 1 && !isSplit {
+			covered[name] = coveredBy[name]
+		}
+	}
+
+	return baseNames, canonicalBaseNames, covered, supplied, split
+}
+
+// structuralEmbedSplitMembers returns each member a structural base and a declared embed supply through different C#
+// declarations, with the two declaring interfaces (the embed's first, then the base's).
+func structuralEmbedSplitMembers(bases []*types.Named, embeddedTypes []types.Type) map[string][2]types.Type {
+	split := map[string][2]types.Type{}
+
+	for _, base := range bases {
+		baseIface := base.Underlying().(*types.Interface)
+
+		for k := 0; k < baseIface.NumMethods(); k++ {
+			name := baseIface.Method(k).Name()
+
+			if _, found := split[name]; found {
+				continue
+			}
+
+			baseDeclarer := interfaceMemberCSDeclarer(base, name)
+
+			for _, embedType := range embeddedTypes {
+				embedNamed, isNamed := types.Unalias(embedType).(*types.Named)
+
+				if !isNamed {
+					continue
+				}
+
+				if obj, _, _ := types.LookupFieldOrMethod(embedNamed.Underlying(), false, nil, name); obj == nil {
+					continue
+				}
+
+				if embedDeclarer := interfaceMemberCSDeclarer(embedNamed, name); embedDeclarer != baseDeclarer {
+					split[name] = [2]types.Type{embedDeclarer, baseDeclarer}
+					break
+				}
+			}
+		}
+	}
+
+	return split
+}
+
+// structuralInterfaceBaseSet selects the structural C# bases of a named Go interface: the exported, non-generic method-set
+// interfaces of pkg's imports whose method sets are STRICT subsets of named's, that named implements and no declared
+// embed already implements, pruned to the minimal covering set (a base another chosen base implements is dropped:
+// fs.File satisfies io.Reader, io.Closer AND io.ReadCloser, and only ReadCloser is listed; equal-sized sets tie-break by
+// index so mutual implementers cannot drop each other both ways). It is the one definition both the declaration and
+// interfaceMemberCSDeclarer read, so the C# declaration a member resolves to is the one the emission wrote.
+func structuralInterfaceBaseSet(named *types.Named, pkg *types.Package, embeddedTypes []types.Type) []*types.Named {
+	iface, ok := named.Underlying().(*types.Interface)
+
+	if !ok || iface.NumMethods() == 0 || pkg == nil {
+		return nil
+	}
+
 	var bases []*types.Named
 
-	for _, imported := range v.pkg.Imports() {
+	for _, imported := range pkg.Imports() {
 		scope := imported.Scope()
 
 		for _, name := range scope.Names() {
@@ -774,27 +896,7 @@ func (v *Visitor) getStructuralInterfaceBases(interfaceType *ast.InterfaceType, 
 		}
 	}
 
-	if len(bases) == 0 {
-		return nil, nil, nil, nil
-	}
-
-	// Keep the minimal covering set: drop a base another chosen base already implements
-	// (fs.File satisfies io.Reader, io.Closer AND io.ReadCloser — only ReadCloser is
-	// listed; C# reaches the others through it). Equal-sized sets tie-break by index so
-	// mutual implementers cannot drop each other both ways.
-	baseNames := make([]string, 0, len(bases))
-	canonicalBaseNames := make([]string, 0, len(bases))
-	coveredCounts := map[string]int{}
-	coveredBy := map[string]string{}
-
-	// A base as Go spells it from this package (`io.ReadWriteCloser`), for the line that names it in the body
-	goSpelling := func(p *types.Package) string {
-		if p == v.pkg {
-			return ""
-		}
-
-		return p.Name()
-	}
+	var kept []*types.Named
 
 	for i, candidate := range bases {
 		candidateIface := candidate.Underlying().(*types.Interface)
@@ -815,44 +917,67 @@ func (v *Visitor) getStructuralInterfaceBases(interfaceType *ast.InterfaceType, 
 			}
 		}
 
-		if subsumed {
+		if !subsumed {
+			kept = append(kept, candidate)
+		}
+	}
+
+	return kept
+}
+
+// interfaceMemberCSDeclarer names the interface whose C# declaration holds member name as reached through named: an
+// explicit Go method that exactly one structural base covers is inherited from that base and not re-declared, any other
+// explicit method is declared in named, and a method an embed supplies resolves through the embed.
+func interfaceMemberCSDeclarer(named *types.Named, name string) types.Type {
+	iface, ok := named.Underlying().(*types.Interface)
+
+	if !ok {
+		return named
+	}
+
+	var embeddedTypes []types.Type
+
+	for e := 0; e < iface.NumEmbeddeds(); e++ {
+		if embedType := iface.EmbeddedType(e); types.IsInterface(embedType) {
+			embeddedTypes = append(embeddedTypes, embedType)
+		}
+	}
+
+	for k := 0; k < iface.NumExplicitMethods(); k++ {
+		if iface.ExplicitMethod(k).Name() != name {
 			continue
 		}
 
-		// Reference through the file-local package ALIAS (`CrossPkgLib.Labeled`, user-ruled
-		// style, mirroring the foreign-adapter references): getAliasQualifiedTypeName both yields the
-		// aliased form and registers the file-local using — needed because the declaring
-		// Go FILE may not import the candidate's package (fs.go declares File without
-		// importing io).
-		baseNames = append(baseNames, convertToCSTypeName(v.getAliasQualifiedTypeName(candidate, false)))
+		var cover []*types.Named
+		bases := structuralInterfaceBaseSet(named, named.Obj().Pkg(), embeddedTypes)
 
-		// The CANONICAL (full-name) render feeds the duplicate-implementation prune,
-		// which keys interfaceImplementations by getFullyQualifiedTypeName (see visit tracking).
-		canonicalBaseNames = append(canonicalBaseNames, convertToCSTypeName(v.getFullyQualifiedTypeName(candidate, false)))
+		for _, base := range bases {
+			if obj, _, _ := types.LookupFieldOrMethod(base.Underlying(), false, nil, name); obj != nil {
+				cover = append(cover, base)
+			}
+		}
 
-		// The base's FULL method set (embedded members included) is inherited
-		for k := 0; k < candidateIface.NumMethods(); k++ {
-			coveredCounts[candidateIface.Method(k).Name()]++
-			coveredBy[candidateIface.Method(k).Name()] = types.TypeString(candidate, goSpelling)
+		// A member an embed also supplies through another declaration is re-declared (structuralEmbedSplitMembers)
+		if _, isSplit := structuralEmbedSplitMembers(bases, embeddedTypes)[name]; len(cover) == 1 && !isSplit {
+			return interfaceMemberCSDeclarer(cover[0], name)
+		}
+
+		return named
+	}
+
+	for _, embedType := range embeddedTypes {
+		embedNamed, isNamed := types.Unalias(embedType).(*types.Named)
+
+		if !isNamed {
+			continue
+		}
+
+		if obj, _, _ := types.LookupFieldOrMethod(embedNamed.Underlying(), false, nil, name); obj != nil {
+			return interfaceMemberCSDeclarer(embedNamed, name)
 		}
 	}
 
-	// A member covered by exactly ONE listed base is inherited and skipped. A member covered
-	// by TWO OR MORE bases (interfaces that share a method without subsuming each other) is
-	// RE-DECLARED instead: the redeclaration hides both inherited slots, so a call through
-	// this interface stays unambiguous (CS0121) — Go needs only one method to satisfy all.
-	covered := map[string]string{}
-	supplied := map[string]bool{}
-
-	for name, count := range coveredCounts {
-		supplied[name] = true
-
-		if count == 1 {
-			covered[name] = coveredBy[name]
-		}
-	}
-
-	return baseNames, canonicalBaseNames, covered, supplied
+	return named
 }
 
 // embeddedInterfaceMethodNames returns the full method set of every method-set interface the
@@ -930,6 +1055,65 @@ func (v *Visitor) writeMergedEmbeddedMethods(result *strings.Builder, interfaceT
 			}
 
 			result.WriteString(fmt.Sprintf("%s// %s is declared by %s and %s%s", indent, method.Name(), strings.Join(names[:len(names)-1], ", "), names[len(names)-1], v.newline))
+		}
+
+		signature := method.Signature()
+		parameterSignature, _ := v.generateParametersSignature(signature, false)
+
+		result.WriteString(fmt.Sprintf("%s%snew %s %s(%s);%s", indent, goNameAttr(method.Name(), getSanitizedFunctionName(method.Name())), v.generateResultSignature(signature), getSanitizedFunctionName(method.Name()), parameterSignature, v.newline))
+	}
+}
+
+// writeStructuralSplitMethods redeclares, as `new` members, each member of split the interface neither declares itself
+// nor already redeclares through writeMergedEmbeddedMethods, in go/types' method order and from the method's own signature.
+func (v *Visitor) writeStructuralSplitMethods(result *strings.Builder, interfaceType *ast.InterfaceType, split map[string][2]types.Type, indent string) {
+	if len(split) == 0 {
+		return
+	}
+
+	ifaceType := v.getType(interfaceType, false)
+
+	if ifaceType == nil {
+		return
+	}
+
+	iface, isInterface := ifaceType.Underlying().(*types.Interface)
+
+	if !isInterface || !iface.IsMethodSet() {
+		return
+	}
+
+	goSpelling := func(p *types.Package) string {
+		if p == v.pkg {
+			return ""
+		}
+
+		return p.Name()
+	}
+
+	for i := 0; i < iface.NumMethods(); i++ {
+		method := iface.Method(i)
+		declarers, isSplit := split[method.Name()]
+
+		if !isSplit || len(interfaceMethodDeclarers(ifaceType, iface, method.Name())) != 1 {
+			continue
+		}
+
+		explicit := false
+
+		for k := 0; k < iface.NumExplicitMethods(); k++ {
+			if iface.ExplicitMethod(k).Name() == method.Name() {
+				explicit = true
+				break
+			}
+		}
+
+		if explicit {
+			continue
+		}
+
+		if v.options.includeComments {
+			result.WriteString(fmt.Sprintf("%s// %s is declared by %s and %s%s", indent, method.Name(), types.TypeString(declarers[0], goSpelling), types.TypeString(declarers[1], goSpelling), v.newline))
 		}
 
 		signature := method.Signature()

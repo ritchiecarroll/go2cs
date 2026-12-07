@@ -12,6 +12,8 @@ partial interface ShakeHash :
     hash.XOF
 {
     ShakeHash Clone();
+    new nint BlockSize();
+    new void Reset();
 }
 
 partial struct shake {
