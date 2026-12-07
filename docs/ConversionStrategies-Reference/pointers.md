@@ -3475,8 +3475,9 @@ rule: a conversion back to the pointer's own type slices the box; two array type
 a same-element view of an unnamed array is `array<T>.AliasPointer`; and a view of one field's bytes is
 [the field view](#the-bytes-of-one-field-through-ntunsafepointerpf-the-field-view),
 `@unsafe.ArrayPointer<T>.Of(field, N)`. One operand keeps the copying span: a `FromRef` mint, whose address
-is true for one statement only, so a window over it would outlive the statement that made it true
-(`internal/abi`'s `Methods` and `ExportedMethods`, which only read). A function whose spans all became doors
+is true for one statement only, so a window over it would outlive the statement that made it true. No Go
+operand reaches it today: a pointer receiver, the last one, mints from its own box (see *A pointer receiver
+inside its own method*), so `internal/abi`'s `Methods` and `ExportedMethods` take the view door. A function whose spans all became doors
 no longer needs the `unsafe` modifier and loses it.
 <!-- history: until 2026-11-15 every form here was `new slice<E>(new ReadOnlySpan<E>((E*)(uintptr)p + lo, n))`,
 a COPY: a write through the slice never reached the memory, the open form built nothing usable, and a named
@@ -4615,7 +4616,8 @@ by the scan described under *A pointer parameter used only through its box gets 
 and the entry deref disappears with it. This holds for every pointee shape, including a named-numeric
 pointee (`*Handle`) and a pointer-to-pointer (`**uint16`).
 
-A pointer **receiver** keeps the `FromRef` form — a `this ref T` receiver has no box to address.
+A pointer **receiver** with a box renders it the same way. Only a `this ref T` receiver keeps the `FromRef`
+form, because it has no box to address.
 Guarded by `NilPointerParamUnsafePointer` (nil and non-nil arguments across all three pointee shapes,
 plus a case where the value alias stays genuinely live so the box rendering must not drop it).
 
