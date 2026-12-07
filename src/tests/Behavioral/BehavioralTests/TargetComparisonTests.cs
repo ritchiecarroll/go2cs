@@ -685,6 +685,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDefinedTypePromotedMethods() => CheckTarget("DefinedTypePromotedMethods");
 
     [TestMethod]
+    public void CheckDefinedTypePromotedShadow() => CheckTarget("DefinedTypePromotedShadow");
+
+    [TestMethod]
     public void CheckDeltaNameEdgeCases() => CheckTarget("DeltaNameEdgeCases");
 
     [TestMethod]
