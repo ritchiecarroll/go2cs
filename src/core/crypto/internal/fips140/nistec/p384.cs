@@ -423,7 +423,7 @@ internal static (ж<P384Point>, error) ScalarMult⁔(/*this*/ ж<P384Point> Ꮡp
     return (Ꮡp, default);
 }
 
-internal static ж<array<p384Table>> p384GeneratorTable;
+internal static ж<array<p384Table>> p384GeneratorTable = ж<array<p384Table>>.NilBoxOfDims(96L, 15L);
 internal static readonly ж<sync.Once> Ꮡp384GeneratorTableOnce = new StaticBox<sync.Once>(default(sync.Once));
 internal static ref sync.Once p384GeneratorTableOnce => ref ((StaticBox<sync.Once>)Ꮡp384GeneratorTableOnce).ValueSlot;
 
