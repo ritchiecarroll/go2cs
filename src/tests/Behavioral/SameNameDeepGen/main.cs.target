@@ -9,7 +9,7 @@ using SameNameDeepGen;
 partial class main_package {
 
 internal static void main() {
-    var p = lib.NewPacketConn(shapes.NewPacketConn("10.0.0.1"));
+    var p = lib.NewPacketConn(shapes.NewPacketConn("127.0.0.1:1"));
     shapes.PacketConn pv = p.Value;
     shapes.PacketConn pp = new lib_PacketConnжPacketConn(p);
     fmt.Println("deep same-name:", pv.LocalAddr(), pp.Network(), p.ΔPacketConn.LocalAddr(), p.LocalAddr(), p.Network());
