@@ -57,6 +57,13 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   loop, as that Go gave it. A call of a pointer method on a captured struct, or on a parenthesized operand, works on
   the variable, not on a copy.
   <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each. -->
+- **`reflect.TypeFor` describes an array type with its length.** `reflect.TypeFor[[4]int32]()`, and the same array
+  reached through a pointer, slice, map value, channel or another array, now carries its length, so `Len`, `Size`,
+  `reflect.New` and `reflect.Zero` answer as Go does. An array used as a map key, as in
+  `reflect.TypeFor[map[[2]int]bool]()`, still has no length there, and reading one refuses by name.
+  <!-- Queue item D, claude/i9-typefor-dims, stacked on claude/i9-slice-array-addr-dims (COORD rulings 2026-12-07:
+       scope, base, and the map-key limitation disclosed here). Guard: src/tests/Behavioral/ReflectTypeForArrayDims;
+       the converter emits Go's own TypeFor body, TypeOf((*X)(nil)).Elem(), at the call site. -->
 - **Go's order of evaluation.** Where a call in a statement can change a variable read to its left, the statement's
   calls run first and the plain operands are read after them, as Go's compiler does. Calls whose results spread into
   another call (`f(g())`), and method values, keep Go's order with the calls around them. The forms this does not

@@ -149,9 +149,9 @@ internal static void main() {
     fmt.Println("box field:", chain(reflect.TypeOf((ж<slice<box>>)nil).Elem().Elem().Field(0).Type));
 
     fmt.Println("New and Zero of an array type:");
-    lenOrRefusal("New(TypeFor[[4]int32]()).Elem().Len()", 4, [GoFunc("main.func1")] () => reflect.New(reflect.TypeFor<array<int32>>()).Elem().Len());
-    lenOrRefusal("Zero(TypeFor[[4]int32]()).Len()", 4, [GoFunc("main.func2")] () => reflect.Zero(reflect.TypeFor<array<int32>>()).Len());
-    lenOrRefusal("Zero(TypeFor[[2][4]int32]()).Len()", 2, [GoFunc("main.func3")] () => reflect.Zero(reflect.TypeFor<array<array<int32>>>()).Len());
+    lenOrRefusal("New(TypeFor[[4]int32]()).Elem().Len()", 4, [GoFunc("main.func1")] () => reflect.New(reflect.TypeOf(ж<array<int32>>.NilBoxOfDims(4L)).Elem()).Elem().Len());
+    lenOrRefusal("Zero(TypeFor[[4]int32]()).Len()", 4, [GoFunc("main.func2")] () => reflect.Zero(reflect.TypeOf(ж<array<int32>>.NilBoxOfDims(4L)).Elem()).Len());
+    lenOrRefusal("Zero(TypeFor[[2][4]int32]()).Len()", 2, [GoFunc("main.func3")] () => reflect.Zero(reflect.TypeOf(ж<array<array<int32>>>.NilBoxOfDims(2L, 4L)).Elem()).Len());
     lenOrRefusal("New(ArrayOf(4, int32)).Elem().Len()", 4, [GoFunc("main.func4")] () => reflect.New(a4).Elem().Len());
     lenOrRefusal("Zero(TypeOf([4]int32{})).Len()", 4, [GoFunc("main.func5")] () => reflect.Zero(reflect.TypeOf(new int32[]{}.array(4))).Len());
     lenOrRefusal("Zero(TypeFor[quad]()).Len()", 4, [GoFunc("main.func6")] () => reflect.Zero(reflect.TypeFor<quad>()).Len());
