@@ -1455,6 +1455,9 @@
     <Project Path="tests/Behavioral/SelfRefGenerics/SelfRefGenerics.csproj" />
     <Project Path="tests/Behavioral/SStringElision/SStringElision.csproj" />
     <Project Path="tests/Behavioral/SStringTwinPilot/SStringTwinPilot.csproj" />
+    <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/SameNameDeepInterfaceEmbed.csproj" />
+    <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/lib/SameNameDeepInterfaceEmbed.lib.csproj" />
+    <Project Path="tests/Behavioral/SameNameDeepInterfaceEmbed/shapes/SameNameDeepInterfaceEmbed.shapes.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/SameNameInterfaceEmbed.csproj" />
     <Project Path="tests/Behavioral/SameNameInterfaceEmbed/shapes/SameNameInterfaceEmbed.shapes.csproj" />
     <Project Path="tests/Behavioral/SameNameOs/SameNameOs.csproj" />
