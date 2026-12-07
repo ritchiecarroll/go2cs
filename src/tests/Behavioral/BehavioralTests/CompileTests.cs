@@ -2668,6 +2668,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
 
     [TestMethod]
+    public void CheckPromotedPointerEmbedForeignNamespace() => CheckTarget("PromotedPointerEmbedForeignNamespace");
+
+    [TestMethod]
     public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
 
     [TestMethod]
