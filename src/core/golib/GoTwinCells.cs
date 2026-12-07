@@ -127,16 +127,29 @@ public static class GoTwin
 /// <summary>
 /// Marks a struct field the converter stores as a layout twin (<see cref="GoSliceCell"/> and the rest): the Go
 /// field's name and the generic struct it stores. golib reads the field through this, so reflection, printing,
-/// equality and the rest see the Go field, never the twin. Only fields of non-generic structs are twinned, so the type
-/// it names is closed.
+/// equality and the rest see the Go field, never the twin. A field of a GENERIC struct whose type mentions a type
+/// parameter names the unbound generic (<c>typeof(slice&lt;&gt;)</c>), since C# refuses a type parameter in an attribute
+/// argument (CS0416); its closed type is the type of the property named <see cref="GoName"/> beside it, which
+/// <c>GoReflect.TwinLogicalType</c> reads. A named slice or channel type's own value, twinned under
+/// <see cref="GoTwinValueAttribute"/>, is the field named <c>m_value</c>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class GoTwinFieldAttribute(Type logical, string goName) : Attribute
 {
-    /// <summary>The generic struct the field stores (slice<T>, array<T>, map<K,V> or channel<T>).</summary>
+    /// <summary>The generic struct the field stores (slice<T>, array<T>, map<K,V> or channel<T>), or its unbound form.</summary>
     public Type Logical { get; } = logical;
 
-    /// <summary>The Go field's name.</summary>
+    /// <summary>The Go field's name, or <c>m_value</c> for a named type's own value.</summary>
     public string GoName { get; } = goName;
 }
+
+/// <summary>
+/// Marks a named slice or channel type whose OWN value closes a struct cycle .NET cannot load (<c>type Nodes []Node</c>
+/// under <c>type Node struct{ Kids Nodes }</c>). go2cs-gen stores the wrapper's value as its layout twin,
+/// <c>[GoTwinField(typeof(slice&lt;Node&gt;), "m_value")] GoSliceCell ᵂm_value</c>, behind a private ref property named
+/// <c>m_value</c> that only the generated wrapper's own code names.
+/// </summary>
+[AttributeUsage(AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed class GoTwinValueAttribute : Attribute;

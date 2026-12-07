@@ -19,7 +19,10 @@
 // a setter on such a value is CS1612 too, and taking it by ref is CS0206, so every write the plain field refused stays
 // refused. A read anywhere, `f().List[0] = v` included (the slice header copies, its backing array is shared), is the
 // plain field's. The code that needs the field BY REFERENCE (a field token, a pointer's field accessor, `&x.List`)
-// reaches the twin through GoTwin's typed door instead (TwinFields in go2cs-gen, structTwinRefExpression here).
+// reaches the twin through GoTwin's typed door instead (TwinFields in go2cs-gen).
+//
+// A named slice or channel type whose OWN value closes such a cycle has no field the converter writes: the converter
+// stamps its declaration [GoTwinValue] (twinValueAttribute) and go2cs-gen stores the wrapper's m_value as the twin.
 
 package main
 
@@ -57,15 +60,42 @@ func twinTypeArguments(csTypeName string) (string, bool) {
 	return csTypeName[open+1 : end], true
 }
 
-// structFieldTwin reports whether the Go field goName of the struct being declared is stored as a layout twin.
-func structFieldTwin(declaredStructType types.Type, lifted bool, goName string) bool {
-	if lifted || goName == "_" {
-		return false
+// structFieldTwin reports whether the Go field goName of the struct being declared is stored as a layout twin. The
+// struct is a named one, generic or not, or the anonymous struct a lift declares.
+func (v *Visitor) structFieldTwin(declaredStructType types.Type, goName string) bool {
+	return goName != "_" && isStructTwinField(v.pkg, declaredStructType, goName)
+}
+
+// twinValueAttribute marks a named slice or channel type whose OWN value closes a struct cycle .NET cannot load
+// (`type Nodes []Node` under `type Node struct{ Kids Nodes }`). go2cs-gen then stores the wrapper's m_value as its
+// layout twin, `[GoTwinField(typeof(slice<Node>), "m_value")] GoSliceCell ᵂm_value`, behind a private ref property
+// named m_value that only the generated wrapper's own code names (InheritedTypeTemplate). It is "" for every other type.
+func (v *Visitor) twinValueAttribute(identType types.Type) string {
+	if isStructTwinField(v.pkg, identType, "") {
+		return "[global::go.golib.GoTwinValue] "
 	}
 
-	owner, ok := types.Unalias(declaredStructType).(*types.Named)
+	return ""
+}
 
-	return ok && isStructTwinField(owner, goName)
+// twinLogicalTypeOf is the type a twin's [GoTwinField] attribute names: the closed golib generic struct, or, when it
+// mentions a type parameter of a generic owner (which C# refuses in an attribute, CS0416), the unbound one (`slice<>`).
+// golib and go2cs-gen then read the closed type off the Go-named property beside the storage.
+func twinLogicalTypeOf(fieldType types.Type, csTypeName, door string) string {
+	if !mentionsTypeParam(fieldType, map[types.Type]bool{}) {
+		return csTypeName
+	}
+
+	switch door {
+	case "Map":
+		return "map<,>"
+	case "Chan":
+		return "channel<>"
+	case "Array":
+		return "array<>"
+	}
+
+	return "slice<>"
 }
 
 // writeTwinField writes a twin field's storage and its Go-named value property. fieldName is the field's C# name;
@@ -85,7 +115,7 @@ func (v *Visitor) writeTwinField(target *strings.Builder, fieldType types.Type, 
 		initializer = fmt.Sprintf(" = global::go.golib.GoTwin.%sCell<%s>(%s)", door, arguments, value)
 	}
 
-	v.writeString(target, "[global::go.golib.GoTwinField(typeof(%s), \"%s\")] internal global::go.golib.%s %s%s;%s", csTypeName, goName, cell, storage, initializer, tagComment)
+	v.writeString(target, "[global::go.golib.GoTwinField(typeof(%s), \"%s\")] internal global::go.golib.%s %s%s;%s", twinLogicalTypeOf(fieldType, csTypeName, door), goName, cell, storage, initializer, tagComment)
 	target.WriteString(v.newline)
 	v.writeString(target, "%s %s %s { readonly get => global::go.golib.GoTwin.%s<%s>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in %s)); set => global::go.golib.GoTwin.%s<%s>(ref %s) = value; }",
 		getGoAccess(goName), csTypeName, fieldName, door, arguments, storage, door, arguments, storage)

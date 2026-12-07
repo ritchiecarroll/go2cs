@@ -201,7 +201,7 @@ namespace go;
     internal static Type? ValueAdapterWrappedType(Type adapterType)
     {
         return s_valueAdapterFieldTypes.GetOrAdd(adapterType, static t =>
-            t.GetField("m_value", BindingFlags.Instance | BindingFlags.NonPublic)?.FieldType);
+            GoFieldNamed(t, "m_value") is { } valueField ? GoFieldTypeOf(valueField) : null);
     }
 
     /// <summary>

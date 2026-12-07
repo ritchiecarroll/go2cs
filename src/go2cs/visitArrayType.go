@@ -149,7 +149,7 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 	}
 
 	goTypeAttr, goTypeComment := goTypeMarker(definition)
-	v.writeString(target, "%s%s%s", localName, goTypeAttr, annotation)
+	v.writeString(target, "%s%s%s%s", localName, v.twinValueAttribute(identType), goTypeAttr, annotation)
 
 	// Append generic type parameters and constraints (e.g. `<K, V> where K : new()`) for a generic
 	// named array type so the forward declaration matches its uses, and the constraints propagate

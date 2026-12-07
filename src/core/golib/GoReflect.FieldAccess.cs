@@ -367,7 +367,7 @@ public static partial class GoReflect
 
         // A defined-type-over-struct wrapper ([GoType("<underlying name>")], single private
         // m_value) exposes the UNDERLYING struct's fields on the named type in Go.
-        if (fields is [{ Name: "m_value" } valueField] &&
+        if (fields is [var valueField] && GoFieldNameOf(valueField) == "m_value" &&
             t.GetCustomAttributes(typeof(GoTypeAttribute), false) is [GoTypeAttribute { Definition.Length: > 0 } def] &&
             def.Definition != "dyn" && valueField.FieldType.IsValueType && KindOf(valueField.FieldType) == Struct)
         {
@@ -412,7 +412,7 @@ public static partial class GoReflect
             // and cargo are read off the declaring type's zero instance reboxed as that type, as for any other field.
             if (field.GetCustomAttribute<GoTwinFieldAttribute>(false) is { } twin)
             {
-                Type logical = twin.Logical;
+                Type logical = TwinLogicalType(field, twin);
                 object? zeroValue = null;
 
                 if (t.IsValueType && s_zeroInstances.GetOrAdd(t, static type => Activator.CreateInstance(type)) is { } zeroInstance &&

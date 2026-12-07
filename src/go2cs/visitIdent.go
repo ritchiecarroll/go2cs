@@ -80,7 +80,7 @@ func (v *Visitor) visitIdent(ident *ast.Ident, identType types.Type, name string
 	}
 
 	goTypeAttr, goTypeComment := goTypeMarker(definition)
-	v.writeString(target, "%s%s", localName, goTypeAttr)
+	v.writeString(target, "%s%s%s", localName, v.twinValueAttribute(identType), goTypeAttr)
 
 	// Consume any pending publicized-type access modifier (an unexported type used as an
 	// exported field — CS0051/CS0052).

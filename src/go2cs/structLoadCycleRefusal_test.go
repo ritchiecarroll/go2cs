@@ -25,13 +25,24 @@ func TestStructLoadCycleRefused(t *testing.T) {
 		body  string
 		names []string // the cycle's types and its closing field; nil when the package is admitted
 	}{
-		// Refused: no field of a non-generic named struct closes the cycle, so no layout twin cures it.
-		{"named slice: the ordinary tree", `type Node struct{ kids Nodes }; type Nodes []Node`, []string{"Node", "Nodes"}},
-		{"generic outer types", `type GA[T any] struct{ b GB[T] }; type GB[T any] struct{ list []GA[T] }`, []string{"GA", "GB", "GB.list"}},
-		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`, []string{"A", "B", "B.kids"}},
+		// Refused: the closing field's declared type is a generic type of the package's own, whose instantiation the loader
+		// refuses whatever it stores, so no layout twin cures it (O2c). The diagnostic names the hop.
+		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`,
+			[]string{"A", "B", "B.kids", "Wrap[A], a generic type the package declares", "(O2c)"}},
+		{"through the package's own generic slice", `type List[T any] []T; type A struct{ b B }; type B struct{ kids List[A] }`,
+			[]string{"A", "B", "B.kids", "List[A], a generic type the package declares"}},
 
-		// Admitted: a field of a non-generic named struct closes the cycle and is stored as a layout twin
-		// (TestStructTwinFieldsChosen names which).
+		// Admitted: a value closing the cycle is stored as a layout twin (TestStructTwinFieldsChosen names which): a field
+		// of a struct, generic or anonymous too (O2a, O2b), or a named slice or channel type's own value (O2b).
+		{"named slice: the ordinary tree", `type Node struct{ kids Nodes }; type Nodes []Node`, nil},
+		{"named channel", `type Job struct{ next Queue }; type Queue chan Job`, nil},
+		{"generic named slice", `type Tree[T any] struct{ v T; kids Forest[T] }; type Forest[T any] []Tree[T]`, nil},
+		{"named slice of a named slice", `type Node struct{ kids Kids }; type Kids Nodes; type Nodes []Node`, nil},
+		{"generic outer types", `type GA[T any] struct{ b GB[T] }; type GB[T any] struct{ list []GA[T] }`, nil},
+		{"anonymous owner", `type A struct{ s struct{ list []B } }; type B struct{ a A }`, nil},
+
+		// Admitted: a named array holds its value in a class (go2cs-gen's StrongBox), so it is no by-value link.
+		{"named array", `type A struct{ b Arr }; type Arr [2][]A`, nil},
 		{"one hop", `type A struct{ b B }; type B struct{ list []A }`, nil},
 		{"generic first", `type A struct{ list []B }; type B struct{ a A }`, nil},
 		{"mutual, slice and map", `type A struct{ list []B }; type B struct{ m map[string]A }`, nil},
@@ -91,9 +102,10 @@ func TestStructLoadCycleRefused(t *testing.T) {
 	}
 }
 
-// TestStructTwinFieldsChosen pins which fields are stored as layout twins: exactly the fields of non-generic named
-// structs whose declared type is golib's slice, array, map or channel naming a cycle member through its type argument,
-// chosen until no refused cycle is left that such a field closes. A shape no twin cures chooses none.
+// TestStructTwinFieldsChosen pins which values are stored as layout twins: exactly the fields of structs (named,
+// generic or anonymous) whose declared type is golib's slice, array, map or channel naming a cycle member through its
+// type argument, and the own value of a named slice or channel type that does ("Nodes." below, the empty field name),
+// chosen until no refused cycle is left that such a value closes. A shape no twin cures chooses none.
 func TestStructTwinFieldsChosen(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -108,8 +120,14 @@ func TestStructTwinFieldsChosen(t *testing.T) {
 			[]string{"Messages.List"}},
 		{"a schema tree", `type Props struct{ AllOf []Schema; Properties map[string]Schema; Not *Schema; Type string }; type Schema struct{ Props; Title string }`,
 			[]string{"Props.AllOf", "Props.Properties"}},
-		{"named slice: the ordinary tree", `type Node struct{ kids Nodes }; type Nodes []Node`, nil},
-		{"generic outer types", `type GA[T any] struct{ b GB[T] }; type GB[T any] struct{ list []GA[T] }`, nil},
+		{"named slice: the ordinary tree", `type Node struct{ kids Nodes }; type Nodes []Node`, []string{"Nodes."}},
+		{"named channel", `type Job struct{ next Queue }; type Queue chan Job`, []string{"Queue."}},
+		{"generic named slice", `type Tree[T any] struct{ v T; kids Forest[T] }; type Forest[T any] []Tree[T]`, []string{"Forest."}},
+		{"named slice of a named slice", `type Node struct{ kids Kids }; type Kids Nodes; type Nodes []Node`, []string{"Kids."}},
+		{"generic outer types", `type GA[T any] struct{ b GB[T] }; type GB[T any] struct{ list []GA[T] }`, []string{"GB.list"}},
+		{"anonymous owner", `type A struct{ s struct{ list []B } }; type B struct{ a A }`, []string{"struct struct{list []example/twins.B}.list"}},
+		{"through the package's own generic struct", `type Wrap[T any] struct{ items []T }; type A struct{ b B }; type B struct{ kids Wrap[A] }`, nil},
+		{"named array", `type A struct{ b Arr }; type Arr [2][]A`, nil},
 		{"direct", `type S struct{ kids []S }`, nil},
 		{"through a pointer", `type A struct{ b *B }; type B struct{ list []A }`, nil},
 	}
@@ -125,7 +143,7 @@ func TestStructTwinFieldsChosen(t *testing.T) {
 			var got []string
 
 			for key := range structTwinFieldsOf(pkg.Types, pkg.TypesInfo) {
-				got = append(got, key.owner.Name()+"."+key.name)
+				got = append(got, key.ownerName()+"."+key.name)
 			}
 
 			sort.Strings(got)

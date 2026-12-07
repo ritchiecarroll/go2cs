@@ -44,6 +44,18 @@ public static class TwinFields
         logicalType = semanticModel.GetTypeInfo(typeOf.Type).Type;
         goName = literal.Token.ValueText;
 
+        // A generic struct's twin names the unbound generic (CS0416 refuses a type parameter there): its closed type is
+        // the type of the Go-named property declared beside the storage.
+        if (IsOpenGeneric(logicalType) && field.Parent is TypeDeclarationSyntax owner)
+        {
+            string name = goName;
+
+            logicalType = owner.Members.OfType<PropertyDeclarationSyntax>()
+                .FirstOrDefault(property => property.Identifier.ValueText == name) is { } property ?
+                semanticModel.GetTypeInfo(property.Type).Type :
+                null;
+        }
+
         return logicalType is not null && goName.Length > 0;
     }
 
@@ -61,6 +73,12 @@ public static class TwinFields
 
         logicalType = attribute.ConstructorArguments[0].Value as ITypeSymbol;
         goName = attribute.ConstructorArguments[1].Value as string ?? "";
+
+        // A generic struct's twin names the unbound generic: its closed type is the Go-named property's beside it.
+        if (IsOpenGeneric(logicalType))
+        {
+            logicalType = field.ContainingType.GetMembers(goName).OfType<IPropertySymbol>().FirstOrDefault()?.Type;
+        }
 
         return logicalType is not null && goName.Length > 0;
     }
@@ -131,6 +149,11 @@ public static class TwinFields
 
         return $"global::go.golib.GoTwin.{door}<{arguments}>";
     }
+
+    // An unbound generic (`typeof(slice<>)`), as source binds it or as metadata decodes it (its own definition).
+    private static bool IsOpenGeneric(ITypeSymbol? type) =>
+        type is INamedTypeSymbol { IsGenericType: true } named &&
+        (named.IsUnboundGenericType || SymbolEqualityComparer.Default.Equals(named, named.OriginalDefinition));
 
     private static bool IsTwinAttributeName(string name)
     {

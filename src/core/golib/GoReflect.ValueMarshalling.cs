@@ -1078,12 +1078,14 @@ public static partial class GoReflect
         if (goTypeMarkerOf(t) is not { Definition.Length: > 0 } def || def.Definition == "dyn")
             return false;
 
-        FieldInfo? valueField = t.GetField("m_value", BindingFlags.Instance | BindingFlags.NonPublic);
+        // A named slice or channel whose own value closes a struct load cycle stores it as a layout twin
+        // (GoTwinValueAttribute): GoFieldNamed finds that cell under its Go name and GetGoFieldValue reboxes it.
+        FieldInfo? valueField = GoFieldNamed(t, "m_value");
 
         if (valueField is null)
             return false;
 
-        underlying = valueField.GetValue(src);
+        underlying = GetGoFieldValue(valueField, src);
 
         // A named FIXED-SIZE ARRAY wrapper holds its `array<T>` inside a one-word publish holder, so
         // that the lazily-allocated backing can be installed with an interlocked CAS instead of a racy

@@ -222,6 +222,7 @@ public class TypeGenerator : ISourceGenerator
                             TypeClass = "Slice",
                             // A Go method named Clone takes ICloneable's member explicit (ISliceTypeTemplate).
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
                             ReadOnlyValue = false
                         }
                         .Generate();
@@ -270,6 +271,7 @@ public class TypeGenerator : ISourceGenerator
                             TargetTypeName = typeName,
                             TypeClass = "Channel",
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
                             UsingStatements = usingStatements
                         }
                         .Generate();
@@ -350,6 +352,7 @@ public class TypeGenerator : ISourceGenerator
                             TypeClass = "Slice",
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
                             NamedBaseTypeName = typeDefinition,
+                            TwinValue = HasTwinValueStamp(targetSyntax, semanticModel),
                             // The base is this compilation's source, or another package's metadata (ForeignSliceElementType).
                             NamedBaseIsPublic = (context.GetStructDeclaration(typeDefinition) is (StructDeclarationSyntax baseDeclaration, Compilation baseCompilation) ?
                                     baseCompilation.GetSemanticModel(baseDeclaration.SyntaxTree).GetDeclaredSymbol(baseDeclaration) as ITypeSymbol :
@@ -919,6 +922,25 @@ public class TypeGenerator : ISourceGenerator
         return inner is null ?
             $"new({dimension})" :
             $"new({dimension}, static () => {inner})";
+    }
+
+    // Whether the converter stamped a named slice or channel type [GoTwinValue]: its own value closes a struct cycle .NET
+    // cannot load, so the wrapper stores it as its layout twin (InheritedTypeTemplate.TwinValue).
+    private static bool HasTwinValueStamp(BaseTypeDeclarationSyntax targetSyntax, SemanticModel semanticModel)
+    {
+        foreach (BaseTypeDeclarationSyntax declaration in GetPartialDeclarations(targetSyntax, semanticModel))
+        {
+            foreach (AttributeListSyntax attributeList in declaration.AttributeLists)
+            {
+                foreach (AttributeSyntax attribute in attributeList.Attributes)
+                {
+                    if (GetSimpleName(attribute.Name.ToString()) is "GoTwinValue" or "GoTwinValueAttribute")
+                        return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // The array dims cargo on a type declaration, outermost first, or empty when absent: the converter's

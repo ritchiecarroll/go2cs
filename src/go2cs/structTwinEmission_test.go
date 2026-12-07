@@ -93,3 +93,96 @@ func main() {
 		}
 	}
 }
+
+// TestNamedWrapperTwinEmission pins O2b's emission. A named slice or channel type whose OWN value closes a struct
+// cycle is stamped [GoTwinValue], which go2cs-gen reads to store the wrapper's m_value as its layout twin; a generic or
+// anonymous struct's field closing one is a twin field, the generic one naming the unbound slice<> (CS0416 refuses a
+// type parameter in an attribute argument). A named array is no by-value link (its wrapper holds a class), so nothing
+// is stamped there, and a named slice in no cycle stays plain.
+func TestNamedWrapperTwinEmission(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/wraptwin\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+type Node struct{ Kids Nodes }
+type Nodes []Node
+
+type Job struct{ next Queue }
+type Queue chan Job
+
+type Tree[T any] struct{ kids Forest[T] }
+type Forest[T any] []Tree[T]
+
+type Branch struct{ kids Twigs }
+type Twigs Branches
+type Branches []Branch
+
+type GA[T any] struct{ b GB[T] }
+type GB[T any] struct{ list []GA[T] }
+
+type AnonA struct{ s struct{ list []AnonB } }
+type AnonB struct{ a AnonA }
+
+type ArrA struct{ b Arr }
+type Arr [2][]ArrA
+
+type Plain []int
+
+func main() {
+	_, _, _, _, _, _, _, _ = Node{}, Job{}, Tree[int]{}, Branch{}, GA[int]{}, AnonA{}, ArrA{}, Plain{}
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "wraptwin", "main.cs"))
+
+	for _, want := range []string{
+		`[global::go.golib.GoTwinValue] partial struct Nodes /*[]Node*/;`,
+		`[global::go.golib.GoTwinValue] partial struct Queue /*chan Job*/;`,
+		`[global::go.golib.GoTwinValue] partial struct Forest<T>`,
+		`[global::go.golib.GoTwinValue] partial struct Twigs /*Branches*/;`,
+		`[global::go.golib.GoTwinField(typeof(slice<>), "list")] internal global::go.golib.GoSliceCell ᵂlist;`,
+		`internal slice<GA<T>> list { readonly get => global::go.golib.GoTwin.Slice<GA<T>>(`,
+		`[global::go.golib.GoTwinField(typeof(slice<AnonB>), "list")] internal global::go.golib.GoSliceCell ᵂlist;`,
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("missing %q in:\n%s", want, mainCs)
+		}
+	}
+
+	for _, unwanted := range []string{"GoTwinValue] partial struct Branches", "GoTwinValue] partial struct Arr", "GoTwinValue] partial struct Plain", "ᵂb "} {
+		if strings.Contains(mainCs, unwanted) {
+			t.Errorf("unexpected %q in:\n%s", unwanted, mainCs)
+		}
+	}
+}

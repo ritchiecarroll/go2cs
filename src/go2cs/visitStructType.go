@@ -1162,7 +1162,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 
 					// A [GoName] stamp is per field, and one attribute list covers every name of a combined line.
 					if fieldName == "_" || structFieldDeclCollides(ident.Name, declaredStructType, structTypeName) || goNameAttr(ident.Name, fieldName) != "" || getGoAccess(ident.Name) != groupAccess ||
-						structFieldTwin(declaredStructType, lifted, ident.Name) {
+						v.structFieldTwin(declaredStructType, ident.Name) {
 						canCombine = false
 						break
 					}
@@ -1224,7 +1224,7 @@ func (v *Visitor) visitStructType(structType *ast.StructType, identType types.Ty
 					layoutFieldIndex++
 
 					// A field closing a struct cycle .NET cannot load is stored as its layout twin (structTwinEmission.go).
-					if structFieldTwin(declaredStructType, lifted, ident.Name) {
+					if v.structFieldTwin(declaredStructType, ident.Name) {
 						v.writeTwinField(target, fieldType, csDisplayTypeName, ident.Name, fieldName, fieldInitializer, tagComment)
 					} else {
 						v.writeString(target, "%s%s%s %s%s%s %s%s;%s", offsetAttr, carrierAttr+goNameAttr(ident.Name, fieldName), getGoAccess(ident.Name), readOnly, fieldDimsComment, csDisplayTypeName, fieldName, fieldInitializer, tagComment)

@@ -108,6 +108,16 @@ internal class InheritedTypeTemplate : TemplateBase
     // IStrongBox step), so the Go value seen through reflect is the map itself.
     public bool HoldsMapInHolder = false;
 
+    // A named slice or channel type whose OWN value closes a struct cycle .NET cannot load ([GoTwinValue], stamped by the
+    // converter's structTwinFieldsOf; `type Nodes []Node` under `type Node struct{ Kids Nodes }`). Holding the value in a
+    // class, as HoldsMapInHolder does, would share one slice header between two copies of the wrapper; instead the value
+    // is stored as golib's non-generic layout twin of the same layout (GoSliceCell, GoChanCell), reinterpreted in place,
+    // so the cycle no longer passes through a generic struct and copies stay copies. A PRIVATE [UnscopedRef] ref property
+    // named m_value stands for the field: only this template's own code names it, so every site below (`ref m_value`,
+    // `m_value = v`, `source.m_value`) is unchanged, and the write-to-a-temporary hazard of a ref property (the reason a
+    // twinned struct FIELD is a value property, structTwinEmission.go) needs a Go-visible name an rvalue can reach.
+    public bool TwinValue = false;
+
     // A defined type over a struct that contributes fields (`type CacheHashKey key`). Without its own
     // equality the wrapper falls back to ValueType.Equals and ValueType.GetHashCode, which box it and
     // read m_value by reflection (the inner struct overrides Equals, so the runtime cannot compare bits)
@@ -123,6 +133,14 @@ internal class InheritedTypeTemplate : TemplateBase
     public ICollection<string> GoMethodNames = [];
 
     private bool UsesHolder => TypeClass == "Array" || HoldsMapInHolder;
+
+    // The wrapper's one field (TwinValue above). A generic wrapper's [GoTwinField] names the unbound generic, which golib
+    // closes through the m_value property's type (CS0416 refuses a type parameter in an attribute argument). The
+    // property is readonly, so a readonly member reads the storage itself rather than a defensive copy.
+    private string ValueFieldDeclaration => TwinValue && TypeClass is "Slice" or "Channel" ?
+        $"[global::go.golib.GoTwinField(typeof({(ObjectName.Contains('<') ? (TypeClass == "Slice" ? "slice<>" : "channel<>") : TypeName)}), \"m_value\")] private global::go.golib.{(TypeClass == "Slice" ? "GoSliceCell" : "GoChanCell")} ᵂm_value;\r\n" +
+        $"        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] private readonly ref {TypeName} m_value => ref global::go.golib.GoTwin.{(TypeClass == "Slice" ? "Slice" : "Chan")}<{TargetTypeName}>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂm_value));" :
+        $"private {ReadOnly}{ValueFieldType}{Nullable} m_value;";
 
     private string ImplementedInterface => TypeClass switch
     {
@@ -959,7 +977,7 @@ internal class InheritedTypeTemplate : TemplateBase
             {{Scope}} partial {{ObjectKind}} {{ObjectName}}{{ImplementedInterface}}{{ValueCloneInterface}}{{ZeroConstructionInterface}}{{FieldBoxInterface}}{{TypeOpsSourceInterface}}
             {
                 // Value of the {{ObjectKind}} '{{ObjectName}}'
-                private {{ReadOnly}}{{ValueFieldType}}{{Nullable}} m_value;
+                {{ValueFieldDeclaration}}
                 {{InterfaceImplementation}}{{ForwardedMembers}}{{ValueCloneImplementation}}
 
                 {{MemberScope}} {{ConstructorName}}({{TypeName}} value) => m_value = {{ValueConstructorArgument}};
