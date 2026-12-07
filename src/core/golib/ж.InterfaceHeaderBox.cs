@@ -233,6 +233,14 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             {
                 value = carried;
             }
+            else if (GoReflect.TryConvertPointer(carried, dynamic, out object? viewed) && dynamic.IsInstanceOfType(viewed))
+            {
+                // Go's Data is any pointer: a box of another pointee is the same storage seen as the Type's pointer, through
+                // the reinterpret every unsafe.Pointer cast takes. reflect2 rebuilds a reflect.Type by packing a type word
+                // as the Data of reflect's *rtype Type word, and reflect's *rtype IS that view of the descriptor (toRType).
+                // A pointee the managed model cannot alias still refuses below.
+                value = viewed;
+            }
             else
             {
                 throw Refusal($"its Data word is a {carried.GetType().Name} where the Type names {dynamic.Name}");

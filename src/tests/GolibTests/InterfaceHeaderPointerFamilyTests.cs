@@ -128,6 +128,7 @@ public class InterfaceHeaderPointerFamilyTests
     [TestMethod]
     public void ATypeWordPacksAsTheDataOfAReflectType()
     {
+        // Asserted through golib's type assertion, as converted code does: reflect.Type holds a *rtype through its adapter.
         // Row C reads REFLECT's words: a reflect.Type's Data points at the type's abi descriptor, which is the Type word of
         // a value of that type. Under a stand-in descriptor provider those are not abi descriptors at all, so the relation
         // is not this row's to assert there; it says so rather than passing.
@@ -136,12 +137,12 @@ public class InterfaceHeaderPointerFamilyTests
 
         @unsafe.Pointer rtypeWord = Header(reflect.TypeOf((nint)0)).rtype;
 
-        Assert.AreEqual("int", ((reflect.Type)Pack(rtypeWord, Header((nint)42).rtype)!).String().ToString());
+        Assert.AreEqual("int", Pack(rtypeWord, Header((nint)42).rtype)._<reflect.Type>().String().ToString());
 
         heap((nint)7, out ж<nint> n);
-        Assert.AreEqual("*int", ((reflect.Type)Pack(rtypeWord, Header(n).rtype)!).String().ToString());
+        Assert.AreEqual("*int", Pack(rtypeWord, Header(n).rtype)._<reflect.Type>().String().ToString());
 
-        reflect.Type m = (reflect.Type)Pack(rtypeWord, Header(new map<@string, nint>()).rtype)!;
+        reflect.Type m = Pack(rtypeWord, Header(new map<@string, nint>()).rtype)._<reflect.Type>();
         Assert.AreEqual("map[string]int", m.String().ToString());
         Assert.AreEqual(reflect.Map, m.Kind(), "Kind");
         Assert.AreEqual("string", m.Key().String().ToString(), "Key");

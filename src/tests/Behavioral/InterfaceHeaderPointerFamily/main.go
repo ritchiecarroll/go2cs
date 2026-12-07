@@ -110,7 +110,8 @@ func main() {
 	// packed as the Data of a *rtype Type word is that type (reflect2 rebuilds a reflect.Type from its rtype this way).
 	rtypeWord := unpackEFace(reflect.TypeOf(0)).rtype
 	try("pack *rtype over int's type word", func() string {
-		return packEFace(rtypeWord, unpackEFace(42).rtype).(reflect.Type).String()
+		t := packEFace(rtypeWord, unpackEFace(42).rtype).(reflect.Type)
+		return fmt.Sprint(t.String(), " ", t == reflect.TypeOf(0), " ", map[reflect.Type]bool{reflect.TypeOf(0): true}[t])
 	})
 	try("pack *rtype over *int's type word", func() string {
 		return packEFace(rtypeWord, unpackEFace(&n).rtype).(reflect.Type).String()

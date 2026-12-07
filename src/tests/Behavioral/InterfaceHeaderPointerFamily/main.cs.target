@@ -147,7 +147,8 @@ internal static void main() {
     @unsafe.Pointer rtypeWord = unpackEFace(reflect.TypeOf((nint)0)).rtype;
     @try("pack *rtype over int's type word", [GoFunc("main.func16")] () => {
         var evalᴛ23 = unpackEFace((nint)42);
-        return packEFace(rtypeWord, evalᴛ23.rtype)._<reflect.Type>().String();
+        var t = packEFace(rtypeWord, evalᴛ23.rtype)._<reflect.Type>();
+        return fmt.Sprint(t.String(), " ", AreEqual(t, reflect.TypeOf((nint)0)), " ", new map<reflect.Type, bool>{[reflect.TypeOf((nint)0)] = true}[t]);
     });
     @try("pack *rtype over *int's type word", [GoFunc("main.func17")] () => {
         var evalᴛ24 = unpackEFace(Ꮡn);
