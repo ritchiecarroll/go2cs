@@ -1,0 +1,32 @@
+// Package inst2 instantiates shape's generics at elem's elements on its own.
+package inst2
+
+import (
+	"ShapeWitnessForeignElement/elem"
+	"ShapeWitnessForeignElement/shape"
+)
+
+func Box(p *elem.Item) any { return shape.Wrap(p) }
+
+func TagBox(t elem.Tag) any { return shape.Wrap(t) }
+
+func OwnBox(o *shape.Own) any { return shape.Wrap(o) }
+
+// Is reports whether x holds the same instantiated type this package mints.
+func Is(x any) (string, bool) {
+	switch b := x.(type) {
+	case shape.Box[*elem.Item]:
+		return b.Label(), true
+	case shape.Box[elem.Tag]:
+		return b.Label(), true
+	case shape.Box[*shape.Own]:
+		return b.Label(), true
+	}
+	return "", false
+}
+
+func Describe(p *elem.Item) string { return shape.Describe(p) }
+
+func Names(p, q *elem.Item) string { return shape.Names(p, q) }
+
+func Ident(i elem.Item) string { return shape.Ident(i) }

@@ -3011,6 +3011,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckShadowedVarMethodCallLHS() => CheckTarget("ShadowedVarMethodCallLHS");
 
     [TestMethod]
+    public void CheckShapeWitnessForeignElement() => CheckTarget("ShapeWitnessForeignElement");
+
+    [TestMethod]
     public void CheckShapeWitnessSamePackage() => CheckTarget("ShapeWitnessSamePackage");
 
     [TestMethod]

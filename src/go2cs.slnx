@@ -1493,6 +1493,11 @@
     <Project Path="tests/Behavioral/SharedEmbeddedInterfaceMember/SharedEmbeddedInterfaceMember.csproj" />
     <Project Path="tests/Behavioral/ShiftNegativeWideConst/ShiftNegativeWideConst.csproj" />
     <Project Path="tests/Behavioral/ShiftPrecedenceUnsigned/ShiftPrecedenceUnsigned.csproj" />
+    <Project Path="tests/Behavioral/ShapeWitnessForeignElement/ShapeWitnessForeignElement.csproj" />
+    <Project Path="tests/Behavioral/ShapeWitnessForeignElement/elem/ShapeWitnessForeignElement.elem.csproj" />
+    <Project Path="tests/Behavioral/ShapeWitnessForeignElement/inst1/ShapeWitnessForeignElement.inst1.csproj" />
+    <Project Path="tests/Behavioral/ShapeWitnessForeignElement/inst2/ShapeWitnessForeignElement.inst2.csproj" />
+    <Project Path="tests/Behavioral/ShapeWitnessForeignElement/shape/ShapeWitnessForeignElement.shape.csproj" />
     <Project Path="tests/Behavioral/ShapeWitnessSamePackage/ShapeWitnessSamePackage.csproj" />
     <Project Path="tests/Behavioral/ShellCacheMutation/ShellCacheMutation.csproj" />
     <Project Path="tests/Behavioral/ShellCacheNilFunc/ShellCacheNilFunc.csproj" />
