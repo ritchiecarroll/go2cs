@@ -159,6 +159,15 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     if (st is null) {
         return default!;
     }
+    // Cargo past a NAMED element is dropped first, before any stamp is compared, and from every chain the key holds:
+    // `[]quad` (type quad [4]int) arrives as [4] from a value or a builder and as nothing from TypeFor or a typed nil,
+    // and both are one Go type. quad answers its own length from its own marker when Elem() builds it, so the cut is
+    // the one spelling every route reaches (GoReflect.OwnArrayDims).
+    arrayDims = GoReflect.OwnArrayDims(st, arrayDims);
+    if (keyDims is not null && GoReflect.KeyType(st) is { } keyType) {
+        keyDims = GoReflect.ElementArrayDims(keyType, keyDims);
+    }
+    funcParamDims = ownFuncParamDims(st, funcParamDims);
     // A DEFINED type's cargo is TYPE-level (increment E3 follow-ups 7e-b / 7g): the converter stamps the
     // direction of `type R <-chan T` and the pointee's dims of `type P *[N]T` on the wrapper itself, beside
     // the [GoType] marker that cannot spell either, and every route -- a value, a slot, Elem() -- takes it
@@ -166,7 +175,7 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     // matrix held MyBytesArrayPtr0 twice). The STAMP DECIDES: a defined type's direction and its pointee's
     // length are fixed by its declaration, so cargo a caller measured must agree with it, and cargo that
     // disagrees is refused by name rather than averaged (COORD's condition at 27c307e3d).
-    if (GoReflect.TypeStampedDims(st) is { } stampedDims) {
+    if (GoReflect.OwnArrayDims(st, GoReflect.TypeStampedDims(st)) is { } stampedDims) {
         if (arrayDims is not null && !arrayDims.AsSpan().SequenceEqual(stampedDims)) {
             throw panic("reflect: descriptor cargo for " + GoReflect.GoTypeName(st) + " disagrees with its stamp: dims [" +
                         string.Join(",", arrayDims) + "] vs stamped [" + string.Join(",", stampedDims) + "]");
@@ -211,6 +220,25 @@ public static ж<Type> synthType(System.Type? st, nint[]? arrayDims, nint[]?[]? 
     return s_descriptors.GetOrAdd((st, dimsKey),
         static (_, a) => synthesizeDescriptor(a.st, a.arrayDims, a.funcParamDims, a.chanDirChain, a.keyDims, a.funcInChanDirs, a.funcOutChanDirs),
         (st, arrayDims, funcParamDims, chanDirChain, keyDims, funcInChanDirs, funcOutChanDirs));
+}
+
+// ownFuncParamDims cuts each parameter's dims past its first named element, as synthType cuts its own, and answers
+// null when no position keeps any: `func([]quad)` from FuncOf carries nothing, and from a value it carried [[4]].
+private static nint[]?[]? ownFuncParamDims(System.Type st, nint[]?[]? paramDims) {
+    if (paramDims is null || !GoReflect.TryFuncShape(st, out System.Type[]? ins, out _, out _)) {
+        return paramDims;
+    }
+    nint[]?[]? cut = null;
+    bool any = false;
+    for (int i = 0; i < paramDims.Length; i++) {
+        nint[]? dims = i < ins.Length ? GoReflect.ElementArrayDims(ins[i], paramDims[i]) : paramDims[i];
+        if (!ReferenceEquals(dims, paramDims[i])) {
+            cut ??= (nint[]?[])paramDims.Clone();
+            cut[i] = dims;
+        }
+        any |= dims is not null;
+    }
+    return any ? cut ?? paramDims : null;
 }
 
 // A func's direction vector is ABSENT unless some position is stamped Recv or Send: Both and
