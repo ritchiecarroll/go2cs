@@ -54,9 +54,9 @@ func (field *UnsafeStructField) Anonymous() bool {
 
 func (field *UnsafeStructField) Set(obj interface{}, value interface{}) {
 	objEFace := unpackEFace(obj)
-	assertType("StructField.SetIndex argument 1", field.structType.ptrRType, objEFace.rtype)
+	assertType("StructField.SetIndex argument 1", field.structType.ptrRType, objEFace)
 	valueEFace := unpackEFace(value)
-	assertType("StructField.SetIndex argument 2", field.ptrRType, valueEFace.rtype)
+	assertType("StructField.SetIndex argument 2", field.ptrRType, valueEFace)
 	field.UnsafeSet(objEFace.data, valueEFace.data)
 }
 
@@ -67,7 +67,7 @@ func (field *UnsafeStructField) UnsafeSet(obj unsafe.Pointer, value unsafe.Point
 
 func (field *UnsafeStructField) Get(obj interface{}) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("StructField.GetIndex argument 1", field.structType.ptrRType, objEFace.rtype)
+	assertType("StructField.GetIndex argument 1", field.structType.ptrRType, objEFace)
 	value := field.UnsafeGet(objEFace.data)
 	return packEFace(field.ptrRType, value)
 }

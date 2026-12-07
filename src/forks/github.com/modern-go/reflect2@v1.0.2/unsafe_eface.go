@@ -1,5 +1,6 @@
 // Changed by the go2cs authors in 2026 for the go2cs project, under the Apache License 2.0 (LICENSE):
-// interface type and data words are modeled through package reflect. See FORK.md.
+// the interface header is written whole, pointers are taken from interface data words, and type words are named
+// back to their reflect.Type. See FORK.md.
 
 package reflect2
 
@@ -9,60 +10,80 @@ import (
 	"unsafe"
 )
 
-// go2cs fork: an interface value's two words are not readable through unsafe.Pointer when the program is
-// converted to C#, so this file models them through package reflect instead.
+// go2cs fork: an interface value's two words are read as the original reads them, through (*eface)(unsafe.Pointer(&i)).
+// Under Go that is the runtime's own header. A program converted by go2cs serves the same view from golib's interface
+// header (docs/KnownIssues.md, "An interface's Type and Data words through unsafe have four limits"): the type word is
+// the dynamic type's canonical descriptor, the one reflect.TypeOf hands out, and the data word of a pointer is the
+// pointer. The data word of every other dynamic type points to a fresh copy of the value, including a map, chan, func
+// or one-pointer struct, whose Go data word is the value itself. directWords tells the two apart, and LikePtr follows it.
 //
-// The type word is a pointer to a tag allocated once per reflect.Type and kept in a registry, so two values of
-// one dynamic type answer the same word, as Go's *rtype does, and the word maps back to its reflect.Type.
+// Three things here differ from the original, each because golib's header asks for it, and each is the original's
+// behavior under Go:
 //
-// The data word is the pointer itself for a pointer type, as in Go. For every other type it is a pointer to a
-// fresh variable holding a copy of the value. That is the only shape the rest of this fork produces and reads,
-// and LikePtr is true only for pointer types to match it.
+//   - packEFace writes the header whole. A field store through a reinterpreted local is not committed under go2cs.
+//   - addrOf and newVar take a pointer from the data word of an interface holding it. golib's header refuses a data word
+//     that reflect.Value.UnsafePointer answers, and accepts the pointer an interface holds.
+//   - typeOfRType names a type word back through a map filled where this package takes the word from a reflect.Type.
+//     golib's header refuses to pack a type word as a reflect.Type's data word.
 
 type eface struct {
 	rtype unsafe.Pointer
 	data  unsafe.Pointer
 }
 
-type rtypeTag struct {
-	t reflect.Type
+func unpackEFace(obj interface{}) *eface {
+	return (*eface)(unsafe.Pointer(&obj))
 }
 
-var rtypes sync.Map // reflect.Type -> *rtypeTag
+func packEFace(rtype unsafe.Pointer, data unsafe.Pointer) interface{} {
+	var i interface{}
+	*(*eface)(unsafe.Pointer(&i)) = eface{rtype: rtype, data: data}
+	return i
+}
 
+// directWords is true when a map's data word is the map itself, as in Go. Under go2cs the data word of every value that
+// is not a pointer points to a copy, so it is false there.
+var directWords = unpackEFace(map[int]int(nil)).data == nil
+
+// typesByRType names each type word rtypeOf answers back to its reflect.Type. It mints no word. INTERIM: it retires
+// when golib's interface header accepts a type word as a reflect.Type's data word (the eface pointer-family seat's
+// row C), so that typeOfRType can be packEFace(rtypeOf(rtypeType), rtype).(reflect.Type) as under Go.
+var typesByRType sync.Map // unsafe.Pointer -> reflect.Type
+
+// rtypeOf is the type word of t, the original's unpackEFace(t).data.
 func rtypeOf(t reflect.Type) unsafe.Pointer {
 	if t == nil {
 		return nil
 	}
-	if tag, ok := rtypes.Load(t); ok {
-		return unsafe.Pointer(tag.(*rtypeTag))
-	}
-	tag, _ := rtypes.LoadOrStore(t, &rtypeTag{t: t})
-	return unsafe.Pointer(tag.(*rtypeTag))
+	rtype := unpackEFace(t).data
+	typesByRType.LoadOrStore(rtype, t)
+	return rtype
 }
 
+// typeOfRType is the reflect.Type of a type word rtypeOf answered.
 func typeOfRType(rtype unsafe.Pointer) reflect.Type {
-	if rtype == nil {
-		return nil
+	if t, ok := typesByRType.Load(rtype); ok {
+		return t.(reflect.Type)
 	}
-	return (*rtypeTag)(rtype).t
+	return nil
 }
 
-func dataOf(obj interface{}) unsafe.Pointer {
-	if obj == nil {
-		return nil
-	}
-	v := reflect.ValueOf(obj)
-	if v.Kind() == reflect.Ptr {
-		if v.IsNil() {
-			return nil
-		}
-		return addrOf(v.Elem())
-	}
-	return newVar(v.Type(), v)
+// typeOfEFace is the dynamic type of the interface the two words name.
+func typeOfEFace(e *eface) reflect.Type {
+	return reflect.TypeOf(packEFace(e.rtype, e.data))
 }
 
-// dataIsNil answers Go's `data == nil` for an interface value: nil, or a nil value of a pointer-shaped kind.
+// likePtr is LikePtr for t: the original's likePtrType where an interface's data word holds such a value itself, and
+// only a pointer where it points to a copy.
+func likePtr(t reflect.Type) bool {
+	if t.Kind() == reflect.Ptr {
+		return true
+	}
+	return directWords && likePtrType(t)
+}
+
+// dataIsNil answers Go's `data == nil` for an interface value: nil, or a nil value of a pointer-shaped kind. It reads
+// the value, because under go2cs the data word of a nil map, chan or func points to a copy and is not nil.
 func dataIsNil(obj interface{}) bool {
 	if obj == nil {
 		return true
@@ -75,30 +96,14 @@ func dataIsNil(obj interface{}) bool {
 	return false
 }
 
-func unpackEFace(obj interface{}) *eface {
-	if obj == nil {
-		return &eface{}
-	}
-	return &eface{rtype: rtypeOf(reflect.TypeOf(obj)), data: dataOf(obj)}
-}
-
-func packEFace(rtype unsafe.Pointer, data unsafe.Pointer) interface{} {
-	t := typeOfRType(rtype)
-	if t == nil {
-		return nil
-	}
-	if t.Kind() == reflect.Ptr {
-		if data == nil {
-			return reflect.Zero(t).Interface()
-		}
-		return valueAt(t.Elem(), data).Addr().Interface()
-	}
-	return valueAt(t, data).Interface()
-}
-
-// addrOf answers a pointer to the addressable variable v.
+// addrOf answers a pointer to the addressable variable v. A variable reached through an unexported field cannot hand
+// out its address as an interface, so reflect.NewAt re-types the same address first.
 func addrOf(v reflect.Value) unsafe.Pointer {
-	return v.Addr().UnsafePointer()
+	p := v.Addr()
+	if !p.CanInterface() {
+		p = reflect.NewAt(v.Type(), p.UnsafePointer())
+	}
+	return unpackEFace(p.Interface()).data
 }
 
 // valueAt is the variable of type t that ptr points to.
@@ -110,7 +115,7 @@ func valueAt(t reflect.Type, ptr unsafe.Pointer) reflect.Value {
 func newVar(t reflect.Type, v reflect.Value) unsafe.Pointer {
 	p := reflect.New(t)
 	p.Elem().Set(v)
-	return addrOf(p.Elem())
+	return unpackEFace(p.Interface()).data
 }
 
 type UnsafeEFaceType struct {
@@ -128,7 +133,7 @@ func (type2 *UnsafeEFaceType) IsNil(obj interface{}) bool {
 		return true
 	}
 	objEFace := unpackEFace(obj)
-	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIsNil(objEFace.data)
 }
 
@@ -141,7 +146,7 @@ func (type2 *UnsafeEFaceType) UnsafeIsNil(ptr unsafe.Pointer) bool {
 
 func (type2 *UnsafeEFaceType) Indirect(obj interface{}) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIndirect(objEFace.data)
 }
 

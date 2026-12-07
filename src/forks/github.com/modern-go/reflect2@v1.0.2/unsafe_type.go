@@ -1,5 +1,5 @@
 // Changed by the go2cs authors in 2026 for the go2cs project, under the Apache License 2.0 (LICENSE):
-// type words come from the interface model in unsafe_eface.go. See FORK.md.
+// type words are named back through unsafe_eface.go, and assertType reads the actual type from the value. See FORK.md.
 
 package reflect2
 
@@ -27,9 +27,9 @@ func newUnsafeType(cfg *frozenConfig, type1 reflect.Type) *unsafeType {
 
 func (type2 *unsafeType) Set(obj interface{}, val interface{}) {
 	objEFace := unpackEFace(obj)
-	assertType("Type.Set argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.Set argument 1", type2.ptrRType, objEFace)
 	valEFace := unpackEFace(val)
-	assertType("Type.Set argument 2", type2.ptrRType, valEFace.rtype)
+	assertType("Type.Set argument 2", type2.ptrRType, valEFace)
 	type2.UnsafeSet(objEFace.data, valEFace.data)
 }
 
@@ -39,7 +39,7 @@ func (type2 *unsafeType) UnsafeSet(ptr unsafe.Pointer, val unsafe.Pointer) {
 
 func (type2 *unsafeType) IsNil(obj interface{}) bool {
 	objEFace := unpackEFace(obj)
-	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIsNil(objEFace.data)
 }
 
@@ -65,7 +65,7 @@ func (type2 *unsafeType) RType() uintptr {
 
 func (type2 *unsafeType) Indirect(obj interface{}) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIndirect(objEFace.data)
 }
 
@@ -77,8 +77,9 @@ func (type2 *unsafeType) LikePtr() bool {
 	return false
 }
 
-func assertType(where string, expectRType unsafe.Pointer, actualRType unsafe.Pointer) {
-	if expectRType != actualRType {
-		panic(where + ": expect " + typeOfRType(expectRType).String() + ", actual " + typeOfRType(actualRType).String())
+// go2cs fork: the actual argument is its interface's two words, so the panic names its type from the value itself.
+func assertType(where string, expectRType unsafe.Pointer, actual *eface) {
+	if expectRType != actual.rtype {
+		panic(where + ": expect " + typeOfRType(expectRType).String() + ", actual " + typeOfEFace(actual).String())
 	}
 }

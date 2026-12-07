@@ -38,7 +38,7 @@ func newUnsafeIFaceType(cfg *frozenConfig, type1 reflect.Type) *UnsafeIFaceType 
 
 func (type2 *UnsafeIFaceType) Indirect(obj interface{}) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIndirect(objEFace.data)
 }
 
@@ -51,7 +51,7 @@ func (type2 *UnsafeIFaceType) IsNil(obj interface{}) bool {
 		return true
 	}
 	objEFace := unpackEFace(obj)
-	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIsNil(objEFace.data)
 }
 

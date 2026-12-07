@@ -1,5 +1,5 @@
 // Changed by the go2cs authors in 2026 for the go2cs project, under the Apache License 2.0 (LICENSE):
-// likePtr is false, to match the interface model in unsafe_eface.go. See FORK.md.
+// likePtr follows the interface data words, as unsafe_eface.go's likePtr answers. See FORK.md.
 
 package reflect2
 
@@ -16,7 +16,7 @@ type UnsafeStructType struct {
 func newUnsafeStructType(cfg *frozenConfig, type1 reflect.Type) *UnsafeStructType {
 	return &UnsafeStructType{
 		unsafeType: *newUnsafeType(cfg, type1),
-		likePtr:    false, // go2cs fork: every non-pointer data word points to a copy (unsafe_eface.go)
+		likePtr:    likePtr(type1), // go2cs fork: the original's likePtrType where data words are direct (unsafe_eface.go)
 	}
 }
 
@@ -26,7 +26,7 @@ func (type2 *UnsafeStructType) LikePtr() bool {
 
 func (type2 *UnsafeStructType) Indirect(obj interface{}) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIndirect(objEFace.data)
 }
 

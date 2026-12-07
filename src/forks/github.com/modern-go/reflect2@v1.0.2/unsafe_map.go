@@ -27,7 +27,7 @@ func (type2 *UnsafeMapType) IsNil(obj interface{}) bool {
 		return true
 	}
 	objEFace := unpackEFace(obj)
-	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIsNil(objEFace.data)
 }
 
@@ -39,12 +39,12 @@ func (type2 *UnsafeMapType) UnsafeIsNil(ptr unsafe.Pointer) bool {
 }
 
 func (type2 *UnsafeMapType) LikePtr() bool {
-	return false // go2cs fork: a map's data word points to a copy of the map (unsafe_eface.go)
+	return directWords // go2cs fork: under go2cs a map's data word points to a copy of the map (unsafe_eface.go)
 }
 
 func (type2 *UnsafeMapType) Indirect(obj interface{}) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("MapType.Indirect argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("MapType.Indirect argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIndirect(objEFace.data)
 }
 
@@ -66,11 +66,11 @@ func (type2 *UnsafeMapType) UnsafeMakeMap(cap int) unsafe.Pointer {
 
 func (type2 *UnsafeMapType) SetIndex(obj interface{}, key interface{}, elem interface{}) {
 	objEFace := unpackEFace(obj)
-	assertType("MapType.SetIndex argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("MapType.SetIndex argument 1", type2.ptrRType, objEFace)
 	keyEFace := unpackEFace(key)
-	assertType("MapType.SetIndex argument 2", type2.pKeyRType, keyEFace.rtype)
+	assertType("MapType.SetIndex argument 2", type2.pKeyRType, keyEFace)
 	elemEFace := unpackEFace(elem)
-	assertType("MapType.SetIndex argument 3", type2.pElemRType, elemEFace.rtype)
+	assertType("MapType.SetIndex argument 3", type2.pElemRType, elemEFace)
 	type2.UnsafeSetIndex(objEFace.data, keyEFace.data, elemEFace.data)
 }
 
@@ -80,9 +80,9 @@ func (type2 *UnsafeMapType) UnsafeSetIndex(obj unsafe.Pointer, key unsafe.Pointe
 
 func (type2 *UnsafeMapType) TryGetIndex(obj interface{}, key interface{}) (interface{}, bool) {
 	objEFace := unpackEFace(obj)
-	assertType("MapType.TryGetIndex argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("MapType.TryGetIndex argument 1", type2.ptrRType, objEFace)
 	keyEFace := unpackEFace(key)
-	assertType("MapType.TryGetIndex argument 2", type2.pKeyRType, keyEFace.rtype)
+	assertType("MapType.TryGetIndex argument 2", type2.pKeyRType, keyEFace)
 	elemPtr := type2.UnsafeGetIndex(objEFace.data, keyEFace.data)
 	if elemPtr == nil {
 		return nil, false
@@ -92,9 +92,9 @@ func (type2 *UnsafeMapType) TryGetIndex(obj interface{}, key interface{}) (inter
 
 func (type2 *UnsafeMapType) GetIndex(obj interface{}, key interface{}) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("MapType.GetIndex argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("MapType.GetIndex argument 1", type2.ptrRType, objEFace)
 	keyEFace := unpackEFace(key)
-	assertType("MapType.GetIndex argument 2", type2.pKeyRType, keyEFace.rtype)
+	assertType("MapType.GetIndex argument 2", type2.pKeyRType, keyEFace)
 	elemPtr := type2.UnsafeGetIndex(objEFace.data, keyEFace.data)
 	return packEFace(type2.pElemRType, elemPtr)
 }
@@ -109,7 +109,7 @@ func (type2 *UnsafeMapType) UnsafeGetIndex(obj unsafe.Pointer, key unsafe.Pointe
 
 func (type2 *UnsafeMapType) Iterate(obj interface{}) MapIterator {
 	objEFace := unpackEFace(obj)
-	assertType("MapType.Iterate argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("MapType.Iterate argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIterate(objEFace.data)
 }
 

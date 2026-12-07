@@ -1,5 +1,5 @@
 // Changed by the go2cs authors in 2026 for the go2cs project, under the Apache License 2.0 (LICENSE):
-// type caches, PtrOf, RTypeOf and IsNil use the interface model in unsafe_eface.go. See FORK.md.
+// IsNil reads the value, because under go2cs a non-pointer data word is never nil. See FORK.md.
 
 package reflect2
 
@@ -145,7 +145,7 @@ func (cfg Config) Froze() *frozenConfig {
 }
 
 func (cfg *frozenConfig) TypeOf(obj interface{}) Type {
-	cacheKey := uintptr(rtypeOf(reflect.TypeOf(obj)))
+	cacheKey := uintptr(unpackEFace(obj).rtype)
 	typeObj, found := cfg.cache.Load(cacheKey)
 	if found {
 		return typeObj.(Type)
@@ -157,7 +157,7 @@ func (cfg *frozenConfig) Type2(type1 reflect.Type) Type {
 	if type1 == nil {
 		return nil
 	}
-	cacheKey := uintptr(rtypeOf(type1))
+	cacheKey := uintptr(unpackEFace(type1).data)
 	typeObj, found := cfg.cache.Load(cacheKey)
 	if found {
 		return typeObj.(Type)
@@ -231,11 +231,11 @@ func PtrTo(typ Type) Type {
 }
 
 func PtrOf(obj interface{}) unsafe.Pointer {
-	return dataOf(obj)
+	return unpackEFace(obj).data
 }
 
 func RTypeOf(obj interface{}) uintptr {
-	return uintptr(rtypeOf(reflect.TypeOf(obj)))
+	return uintptr(unpackEFace(obj).rtype)
 }
 
 func IsNil(obj interface{}) bool {

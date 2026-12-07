@@ -21,7 +21,7 @@ func newUnsafeArrayType(cfg *frozenConfig, type1 reflect.Type) *UnsafeArrayType 
 		unsafeType: *newUnsafeType(cfg, type1),
 		elemRType:  rtypeOf(type1.Elem()),
 		pElemRType: rtypeOf(reflect.PtrTo(type1.Elem())),
-		likePtr:    false, // go2cs fork: every non-pointer data word points to a copy (unsafe_eface.go)
+		likePtr:    likePtr(type1), // go2cs fork: the original's likePtrType where data words are direct (unsafe_eface.go)
 	}
 }
 
@@ -31,7 +31,7 @@ func (type2 *UnsafeArrayType) LikePtr() bool {
 
 func (type2 *UnsafeArrayType) Indirect(obj interface{}) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIndirect(objEFace.data)
 }
 
@@ -44,9 +44,9 @@ func (type2 *UnsafeArrayType) UnsafeIndirect(ptr unsafe.Pointer) interface{} {
 
 func (type2 *UnsafeArrayType) SetIndex(obj interface{}, index int, elem interface{}) {
 	objEFace := unpackEFace(obj)
-	assertType("ArrayType.SetIndex argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("ArrayType.SetIndex argument 1", type2.ptrRType, objEFace)
 	elemEFace := unpackEFace(elem)
-	assertType("ArrayType.SetIndex argument 3", type2.pElemRType, elemEFace.rtype)
+	assertType("ArrayType.SetIndex argument 3", type2.pElemRType, elemEFace)
 	type2.UnsafeSetIndex(objEFace.data, index, elemEFace.data)
 }
 
@@ -56,7 +56,7 @@ func (type2 *UnsafeArrayType) UnsafeSetIndex(obj unsafe.Pointer, index int, elem
 
 func (type2 *UnsafeArrayType) GetIndex(obj interface{}, index int) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("ArrayType.GetIndex argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("ArrayType.GetIndex argument 1", type2.ptrRType, objEFace)
 	elemPtr := type2.UnsafeGetIndex(objEFace.data, index)
 	return packEFace(type2.pElemRType, elemPtr)
 }

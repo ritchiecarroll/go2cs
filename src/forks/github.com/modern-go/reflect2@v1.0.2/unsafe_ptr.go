@@ -23,7 +23,7 @@ func (type2 *UnsafePtrType) IsNil(obj interface{}) bool {
 		return true
 	}
 	objEFace := unpackEFace(obj)
-	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIsNil(objEFace.data)
 }
 
@@ -35,12 +35,12 @@ func (type2 *UnsafePtrType) UnsafeIsNil(ptr unsafe.Pointer) bool {
 }
 
 func (type2 *UnsafePtrType) LikePtr() bool {
-	return type2.Type.Kind() == reflect.Ptr // go2cs fork: chan and func data words point to a copy
+	return likePtr(type2.Type) // go2cs fork: under go2cs chan and func data words point to a copy
 }
 
 func (type2 *UnsafePtrType) Indirect(obj interface{}) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.Indirect argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIndirect(objEFace.data)
 }
 

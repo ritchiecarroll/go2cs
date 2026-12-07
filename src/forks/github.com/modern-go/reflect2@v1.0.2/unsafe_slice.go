@@ -33,9 +33,9 @@ func newUnsafeSliceType(cfg *frozenConfig, type1 reflect.Type) SliceType {
 
 func (type2 *UnsafeSliceType) Set(obj interface{}, val interface{}) {
 	objEFace := unpackEFace(obj)
-	assertType("Type.Set argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.Set argument 1", type2.ptrRType, objEFace)
 	valEFace := unpackEFace(val)
-	assertType("Type.Set argument 2", type2.ptrRType, valEFace.rtype)
+	assertType("Type.Set argument 2", type2.ptrRType, valEFace)
 	type2.UnsafeSet(objEFace.data, valEFace.data)
 }
 
@@ -52,7 +52,7 @@ func (type2 *UnsafeSliceType) IsNil(obj interface{}) bool {
 		return true
 	}
 	objEFace := unpackEFace(obj)
-	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("Type.IsNil argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeIsNil(objEFace.data)
 }
 
@@ -70,7 +70,7 @@ func (type2 *UnsafeSliceType) UnsafeIsNil(ptr unsafe.Pointer) bool {
 
 func (type2 *UnsafeSliceType) SetNil(obj interface{}) {
 	objEFace := unpackEFace(obj)
-	assertType("SliceType.SetNil argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("SliceType.SetNil argument 1", type2.ptrRType, objEFace)
 	type2.UnsafeSetNil(objEFace.data)
 }
 
@@ -92,7 +92,7 @@ func (type2 *UnsafeSliceType) UnsafeMakeSlice(length int, cap int) unsafe.Pointe
 
 func (type2 *UnsafeSliceType) LengthOf(obj interface{}) int {
 	objEFace := unpackEFace(obj)
-	assertType("SliceType.Len argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("SliceType.Len argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeLengthOf(objEFace.data)
 }
 
@@ -102,9 +102,9 @@ func (type2 *UnsafeSliceType) UnsafeLengthOf(obj unsafe.Pointer) int {
 
 func (type2 *UnsafeSliceType) SetIndex(obj interface{}, index int, elem interface{}) {
 	objEFace := unpackEFace(obj)
-	assertType("SliceType.SetIndex argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("SliceType.SetIndex argument 1", type2.ptrRType, objEFace)
 	elemEFace := unpackEFace(elem)
-	assertType("SliceType.SetIndex argument 3", type2.pElemRType, elemEFace.rtype)
+	assertType("SliceType.SetIndex argument 3", type2.pElemRType, elemEFace)
 	type2.UnsafeSetIndex(objEFace.data, index, elemEFace.data)
 }
 
@@ -115,7 +115,7 @@ func (type2 *UnsafeSliceType) UnsafeSetIndex(obj unsafe.Pointer, index int, elem
 
 func (type2 *UnsafeSliceType) GetIndex(obj interface{}, index int) interface{} {
 	objEFace := unpackEFace(obj)
-	assertType("SliceType.GetIndex argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("SliceType.GetIndex argument 1", type2.ptrRType, objEFace)
 	elemPtr := type2.UnsafeGetIndex(objEFace.data, index)
 	return packEFace(type2.pElemRType, elemPtr)
 }
@@ -126,9 +126,9 @@ func (type2 *UnsafeSliceType) UnsafeGetIndex(obj unsafe.Pointer, index int) unsa
 
 func (type2 *UnsafeSliceType) Append(obj interface{}, elem interface{}) {
 	objEFace := unpackEFace(obj)
-	assertType("SliceType.Append argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("SliceType.Append argument 1", type2.ptrRType, objEFace)
 	elemEFace := unpackEFace(elem)
-	assertType("SliceType.Append argument 2", type2.pElemRType, elemEFace.rtype)
+	assertType("SliceType.Append argument 2", type2.pElemRType, elemEFace)
 	type2.UnsafeAppend(objEFace.data, elemEFace.data)
 }
 
@@ -140,7 +140,7 @@ func (type2 *UnsafeSliceType) UnsafeAppend(obj unsafe.Pointer, elem unsafe.Point
 
 func (type2 *UnsafeSliceType) Cap(obj interface{}) int {
 	objEFace := unpackEFace(obj)
-	assertType("SliceType.Cap argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("SliceType.Cap argument 1", type2.ptrRType, objEFace)
 	return type2.UnsafeCap(objEFace.data)
 }
 
@@ -150,7 +150,7 @@ func (type2 *UnsafeSliceType) UnsafeCap(ptr unsafe.Pointer) int {
 
 func (type2 *UnsafeSliceType) Grow(obj interface{}, newLength int) {
 	objEFace := unpackEFace(obj)
-	assertType("SliceType.Grow argument 1", type2.ptrRType, objEFace.rtype)
+	assertType("SliceType.Grow argument 1", type2.ptrRType, objEFace)
 	type2.UnsafeGrow(objEFace.data, newLength)
 }
 
