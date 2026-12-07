@@ -244,6 +244,48 @@ A `var` initializer renders as an expression, so each literal piece of a concate
 
 `string([]rune)` writes U+FFFD for each invalid rune (a surrogate, or a value outside `0..0x10FFFF`), as Go does. golib's `builtin.ToUTF8Bytes` is the single encoder. The behavioral tests `DefinedElemStringConversion`, `NamedByteSliceFromStringLit` and `InvalidRuneString` cover these.
 
+## A named integer converted to `string` hops through its underlying integer
+
+Go's `string(x)` for an integer `x` yields the UTF-8 encoding of that code point. When `x` has a named integer type, its C# value is the type's wrapper struct, which converts implicitly only to its underlying integer, and C# never chains that conversion with `@string`'s. So the converter writes the underlying integer as an explicit step: `(@string)(byte)c`. A typed constant of the named type takes the same step, because it renders as the same wrapper.
+
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:19-25 -->
+```go
+type Character byte // named type over byte (goccy/go-yaml token.Character)
+…
+const (
+	SequenceEntryCharacter Character = '-'
+	SpaceCharacter         Character = ' '
+)
+```
+
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:51-66 -->
+```go
+	fmt.Println(string(SequenceEntryCharacter))                                // -
+…
+	fmt.Println(string(SequenceEntryCharacter + 1))                            // . (constant sum)
+…
+	var hi Character = 255
+	fmt.Printf("%q %q\n", string(hi+2), Label(hi+3)) // "\x01" "\x02"
+```
+
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.cs.target:11-54 -->
+```csharp
+partial struct Character /*num:byte*/;
+…
+public static Character SequenceEntryCharacter => /* '-' */ 45;
+…
+    fmt.Println((@string)(byte)SequenceEntryCharacter);
+…
+    fmt.Println((@string)((byte)(SequenceEntryCharacter + 1)));
+…
+    Character hi = 255;
+    fmt.Printf("%q %q\n"u8, (@string)((byte)(hi + 2)), (Label)((@string)(byte)(hi + 3)));
+```
+
+The step converts the whole operand. A sum is parenthesized before the cast, so it is computed in the named type and wraps there, as in Go: `string(hi+2)` with `hi` at 255 is `"\x01"`. A cast bound to `hi` alone would widen the sum to `int` and produce code point 257. A [named string target](#named-string-types) takes the same step, then `@string`, then its own cast.
+
+Guarded by: `StringConvNamedInt` (named byte, rune and int variables and typed constants, a constant sum, a variable sum that wraps, a struct field initializer, a named string target), `IntegerToNamedString`.
+
 ## A value-materializing string literal is HOISTED to a `static readonly` field beside its first use
 
 This is hoist mode: the standard library's form, and `-hoist-literals` gives it to any other package. It is a hybrid. A literal whose words name it, used as a value in a function body, takes a field; every other site takes the same [plain form](#a-literal-in-a-string-slot-is-a-plain-c-literal) or cached cast a default package uses. Elsewhere a literal in a `string` slot is plain, a literal in an interceptable `any` slot is [plain too](#a-literal-in-an-any-slot-is-a-plain-c-literal-too-and-go2cs-gen-boxes-it-as-a-go-string), and only a literal used solely in other `any` slots is hoisted (pre-boxed, below).

@@ -2013,25 +2013,44 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 
 		if basicTarget != nil && basicTarget.Kind() == types.String || namedStringTarget {
-			if tvArg, ok := v.info.Types[arg]; ok && tvArg.Value != nil {
-				if argBasic, ok := tvArg.Type.(*types.Basic); ok && argBasic.Info()&types.IsUntyped != 0 && !v.isCSharpConstantExpr(arg) {
-					expr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(types.Default(argBasic).(*types.Basic)), expr)
-				}
-			} else if argType := v.info.TypeOf(arg); argType != nil {
-				// A NAMED integer type (`type Delim rune`, encoding/json's `string(d)`) renders as a
-				// [GoType] wrapper struct with no direct @string conversion (CS0030). Go's string(intType)
-				// is a code-point → UTF-8 conversion; hop through the underlying integer so the wrapper's
-				// implicit operator yields it first, then @string converts the code point.
+			// A NAMED integer type (`type Delim rune`, encoding/json's `string(d)`) renders as a
+			// [GoType] wrapper struct with no direct @string conversion (CS0030). Go's string(intType)
+			// is a code-point → UTF-8 conversion; hop through the underlying integer so the wrapper's
+			// implicit operator yields it first, then @string converts the code point. A TYPED
+			// CONSTANT of that type (`const SequenceEntryCharacter Character = '-'`, goccy/go-yaml's
+			// `string(SequenceEntryCharacter)`) renders as the same wrapper and takes the same hop.
+			// The hop converts the WHOLE operand: `string(ch+2)` wraps in the named type before the
+			// code point is taken (`(byte)(ch + 2)`), where an unparenthesized cast would bind to `ch`
+			// alone and widen the sum to int past the wrap.
+			hopped := false
+
+			namedIntegerHop := func(argType types.Type) {
 				if named, ok := types.Unalias(argType).(*types.Named); ok {
 					if u, ok := named.Underlying().(*types.Basic); ok && u.Info()&types.IsInteger != 0 {
+						if v.needsParentheses(arg) {
+							expr = "(" + expr + ")"
+						}
+
 						expr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(u), expr)
+						hopped = true
 					}
 				}
 			}
 
+			if tvArg, ok := v.info.Types[arg]; ok && tvArg.Value != nil {
+				if argBasic, ok := tvArg.Type.(*types.Basic); ok && argBasic.Info()&types.IsUntyped != 0 && !v.isCSharpConstantExpr(arg) {
+					expr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(types.Default(argBasic).(*types.Basic)), expr)
+				} else {
+					namedIntegerHop(tvArg.Type)
+				}
+			} else if argType := v.info.TypeOf(arg); argType != nil {
+				namedIntegerHop(argType)
+			}
+
 			if namedStringTarget {
-				// A cast binds tighter than a binary operator: `literalErr(d+1)` converts the sum.
-				if v.needsParentheses(arg) {
+				// A cast binds tighter than a binary operator: `literalErr(d+1)` converts the sum. A
+				// hopped operand is already a whole cast expression.
+				if v.needsParentheses(arg) && !hopped {
 					expr = "(" + expr + ")"
 				}
 
