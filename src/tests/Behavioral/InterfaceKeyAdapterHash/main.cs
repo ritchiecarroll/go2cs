@@ -33,7 +33,7 @@ internal static void main() {
     var p = Ꮡ(new sq(2));
     area a = new sqжarea(p);
 
-    var ma = new map<array<any>, nint>{};
+    var ma = GoReflect.WithMapKeyDims(new map<array<any>, nint>{}, 1);
     ma[array<any>([s])] = 1;
     ma[array<any>([a])] = 2;
     fmt.Println("array element:", ma[array<any>([(time.Duration)5])], ma[array<any>([p.OrTypedNil()])], len(ma));

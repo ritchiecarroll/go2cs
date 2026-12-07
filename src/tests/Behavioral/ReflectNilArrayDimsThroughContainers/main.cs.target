@@ -91,9 +91,9 @@ internal static ж<slice<array<int32>>> retSliceArray() { return ж<slice<array<
 
 internal static ж<map<@string, ж<array<int32>>>> retMapPtrArray() { return ж<map<@string, ж<array<int32>>>>.NilBoxOfDims(4L); }
 
-internal static reflect.Type argChanArray(ж<channel<array<byte>>> p) { return reflect.TypeOf(p.OrTypedNil()); }
+internal static reflect.Type argChanArray(ж<channel<array<byte>>> p) { return reflect.TypeOf(p.OrTypedNil(5L)); }
 
-internal static reflect.Type argSliceArray(ж<slice<array<int32>>> p) { return reflect.TypeOf(p.OrTypedNil()); }
+internal static reflect.Type argSliceArray(ж<slice<array<int32>>> p) { return reflect.TypeOf(p.OrTypedNil(4L)); }
 
 internal static void lenOrRefusal(@string name, nint want, Func<nint> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("lenOrRefusal.func1")] () => {
@@ -133,12 +133,12 @@ internal static void main() {
     fmt.Println("assign, field, return, argument:");
     holder h = default;
     h.m = ж<map<@string, array<int32>>>.NilBoxOfDims(4L);
-    show("field assign", reflect.TypeOf(h.m.OrTypedNil()), mapA4);
+    show("field assign", reflect.TypeOf(h.m.OrTypedNil(4L)), mapA4);
     ж<slice<slice<array<int32>>>> w = ж<slice<slice<array<int32>>>>.NilBoxOfDims(4L);
     w = ж<slice<slice<array<int32>>>>.NilBoxOfDims(4L);
-    show("assign", reflect.TypeOf(w.OrTypedNil()), sliceSliceA4);
-    show("return *[][4]int32", reflect.TypeOf(retSliceArray().OrTypedNil()), sliceA4);
-    show("return *map[..]*[4]", reflect.TypeOf(retMapPtrArray().OrTypedNil()), mapPA4);
+    show("assign", reflect.TypeOf(w.OrTypedNil(4L)), sliceSliceA4);
+    show("return *[][4]int32", reflect.TypeOf(retSliceArray().OrTypedNil(4L)), sliceA4);
+    show("return *map[..]*[4]", reflect.TypeOf(retMapPtrArray().OrTypedNil(4L)), mapPA4);
     show("argument *chan [5]byte", argChanArray(ж<channel<array<byte>>>.NilBoxOfDims(5L)), chanA5);
     show("argument *[][4]int32", argSliceArray(ж<slice<array<int32>>>.NilBoxOfDims(4L)), sliceA4);
 

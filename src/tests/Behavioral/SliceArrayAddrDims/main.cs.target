@@ -60,10 +60,10 @@ internal static void main() {
     @try("&m nil map Elem.Elem", [GoFunc("main.func7")] () => lenOf(reflect.TypeOf(Ꮡm).Elem().Elem()));
     ж<slice<array<int32>>> pp = Ꮡs3;
     var ppʗ1 = pp;
-    @try("pp := &s3 Elem.Elem", [GoFunc("main.func8")] () => lenOf(reflect.TypeOf(ppʗ1.OrTypedNil()).Elem().Elem()));
+    @try("pp := &s3 Elem.Elem", [GoFunc("main.func8")] () => lenOf(reflect.TypeOf(ppʗ1.OrTypedNil(4L)).Elem().Elem()));
     var h = @newOfDims<slice<array<int32>>>(4L);
     var hʗ1 = h;
-    @try("new([][4]int32) Elem.Elem", [GoFunc("main.func9")] () => lenOf(reflect.TypeOf(hʗ1.OrTypedNil()).Elem().Elem()));
+    @try("new([][4]int32) Elem.Elem", [GoFunc("main.func9")] () => lenOf(reflect.TypeOf(hʗ1.OrTypedNil(4L)).Elem().Elem()));
     ref var n = ref heap<Named>(out var Ꮡn, 4L);
     @try("&n named Elem.Elem", [GoFunc("main.func10")] () => lenOf(reflect.TypeOf(Ꮡn).Elem().Elem()));
     @try("Holder field A Elem", [GoFunc("main.func11")] () => lenOf(reflect.TypeOf(new Holder()).Field(0).Type.Elem()));
@@ -92,7 +92,7 @@ internal static void main() {
     ref var g8 = ref heap(new array<int32>(4), out var Ꮡg8);
     @try("gob [4]int32 into var", [GoFunc("main.func19")] () => dec(enc(array<int32>([9, 8, 7, 6])), Ꮡg8));
     ref var g9 = ref heap<map<@string, array<int32>>>(out var Ꮡg9, 4L);
-    @try("gob map[string][4]int32 into var", [GoFunc("main.func20")] () => dec(enc(new map<@string, array<int32>>{["k"] = array<int32>([1, 2, 3, 4])}), Ꮡg9));
+    @try("gob map[string][4]int32 into var", [GoFunc("main.func20")] () => dec(enc(GoReflect.WithMapElemDims(new map<@string, array<int32>>{["k"] = array<int32>([1, 2, 3, 4])}, 4)), Ꮡg9));
 
     ref var r = ref heap(new Holder(), out var Ꮡr);
     var dataʗ6 = data;
