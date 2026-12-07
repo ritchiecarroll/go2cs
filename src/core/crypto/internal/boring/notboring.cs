@@ -40,11 +40,11 @@ public static hash.Hash NewSHA256() { throw panic("boringcrypto: not available")
 public static hash.Hash NewSHA384() { throw panic("boringcrypto: not available"); }
 public static hash.Hash NewSHA512() { throw panic("boringcrypto: not available"); }
 
-public static array<byte> SHA1(slice<byte> _) { throw panic("boringcrypto: not available"); }
-public static array<byte> SHA224(slice<byte> _) { throw panic("boringcrypto: not available"); }
-public static array<byte> SHA256(slice<byte> _) { throw panic("boringcrypto: not available"); }
-public static array<byte> SHA384(slice<byte> _) { throw panic("boringcrypto: not available"); }
-public static array<byte> SHA512(slice<byte> _) { throw panic("boringcrypto: not available"); }
+public static /*[20]*/ array<byte> SHA1(slice<byte> _) { throw panic("boringcrypto: not available"); }
+public static /*[28]*/ array<byte> SHA224(slice<byte> _) { throw panic("boringcrypto: not available"); }
+public static /*[32]*/ array<byte> SHA256(slice<byte> _) { throw panic("boringcrypto: not available"); }
+public static /*[48]*/ array<byte> SHA384(slice<byte> _) { throw panic("boringcrypto: not available"); }
+public static /*[64]*/ array<byte> SHA512(slice<byte> _) { throw panic("boringcrypto: not available"); }
 
 public static hash.Hash NewHMAC(Func<hash.Hash> h, slice<byte> key) { throw panic("boringcrypto: not available"); }
 

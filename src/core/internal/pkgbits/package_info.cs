@@ -237,7 +237,7 @@ partial class pkgbitsᴛPkgDecoder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool SyncMarkers(this ref PkgDecoder pr) => pkgbits_package.SyncMarkers⁔(ref pr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint NumElems(this ref PkgDecoder pr, SectionKind k) => pkgbits_package.NumElems⁔(ref pr, k);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint TotalElems(this ref PkgDecoder pr) => pkgbits_package.TotalElems⁔(ref pr);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<byte> Fingerprint(this ref PkgDecoder pr) => pkgbits_package.Fingerprint⁔(ref pr);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*[8]*/ array<byte> Fingerprint(this ref PkgDecoder pr) => pkgbits_package.Fingerprint⁔(ref pr);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint AbsIdx(this ref PkgDecoder pr, SectionKind k, RelElemIdx idx) => pkgbits_package.AbsIdx⁔(ref pr, k, idx);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string DataIdx(this ref PkgDecoder pr, SectionKind k, RelElemIdx idx) => pkgbits_package.DataIdx⁔(ref pr, k, idx);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static @string StringIdx(this ref PkgDecoder pr, RelElemIdx idx) => pkgbits_package.StringIdx⁔(ref pr, idx);
@@ -251,7 +251,7 @@ partial class pkgbitsᴛPkgDecoder {
 }
 partial class pkgbitsᴛPkgEncoder {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static bool SyncMarkers(this ref PkgEncoder pw) => pkgbits_package.SyncMarkers⁔(ref pw);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<byte> /*fingerprint*/ DumpTo(this ж<PkgEncoder> Ꮡpw, io.Writer out0) => pkgbits_package.DumpTo⁔(Ꮡpw, out0);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*[8]*/ array<byte> /*fingerprint*/ DumpTo(this ж<PkgEncoder> Ꮡpw, io.Writer out0) => pkgbits_package.DumpTo⁔(Ꮡpw, out0);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static RelElemIdx StringIdx(this ref PkgEncoder pw, @string s) => pkgbits_package.StringIdx⁔(ref pw, s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Encoder> NewEncoder(this ж<PkgEncoder> Ꮡpw, SectionKind k, SyncMarker marker) => pkgbits_package.NewEncoder⁔(Ꮡpw, k, marker);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<Encoder> NewEncoderRaw(this ж<PkgEncoder> Ꮡpw, SectionKind k) => pkgbits_package.NewEncoderRaw⁔(Ꮡpw, k);

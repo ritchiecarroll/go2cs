@@ -596,7 +596,7 @@ public static (nint nfd, Sockaddr sa, error err) Accept(nint fd) {
 
 // go2cs generated this placeholder — func Getsockname is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])
 
-public static (array<byte> value, error err) GetsockoptInet4Addr(nint fd, nint level, nint opt) {
+public static (/*[4]*/ array<byte> value, error err) GetsockoptInet4Addr(nint fd, nint level, nint opt) {
     ref var value = ref heap(new array<byte>(4), out var Ꮡvalue);
     error err = default;
 

@@ -218,7 +218,7 @@ internal static slice<byte> Sum⁔(/*this*/ ref Digest d, slice<byte> @in) {
     return appendꓸꓸꓸ(@in, hash[..]);
 }
 
-internal static array<byte> checkSum⁔(/*this*/ ж<Digest> Ꮡd) {
+internal static /*[32]*/ array<byte> checkSum⁔(/*this*/ ж<Digest> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     var len = d.len;

@@ -143,10 +143,10 @@ public static partial class gcm_package
 // <MethodForwarders>
 partial class gcmᴛCMAC {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void deriveSubkeys(this ж<CMAC> Ꮡc) => gcm_package.deriveSubkeys⁔(Ꮡc);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<byte> MAC(this ж<CMAC> Ꮡc, slice<byte> m) => gcm_package.MAC⁔(Ꮡc, m);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*[16]*/ array<byte> MAC(this ж<CMAC> Ꮡc, slice<byte> m) => gcm_package.MAC⁔(Ꮡc, m);
 }
 partial class gcmᴛCounterKDF {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<byte> DeriveKey(this ж<CounterKDF> Ꮡkdf, byte label, /*[12]*/ array<byte> context) => gcm_package.DeriveKey⁔(Ꮡkdf, label, context);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*[32]*/ array<byte> DeriveKey(this ж<CounterKDF> Ꮡkdf, byte label, /*[12]*/ array<byte> context) => gcm_package.DeriveKey⁔(Ꮡkdf, label, context);
 }
 partial class gcmᴛGCM {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint NonceSize(this ref GCM g) => gcm_package.NonceSize⁔(ref g);

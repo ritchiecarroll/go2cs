@@ -130,6 +130,6 @@ partial class sha512ᴛDigest {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint BlockSize(this ref Digest d) => sha512_package.BlockSize⁔(ref d);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (nint nn, error err) Write(this ж<Digest> Ꮡd, slice<byte> p) => sha512_package.Write⁔(Ꮡd, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<byte> Sum(this ref Digest d, slice<byte> @in) => sha512_package.Sum⁔(ref d, @in);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static array<byte> checkSum(this ж<Digest> Ꮡd) => sha512_package.checkSum⁔(Ꮡd);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[64]*/ array<byte> checkSum(this ж<Digest> Ꮡd) => sha512_package.checkSum⁔(Ꮡd);
 }
 // </MethodForwarders>

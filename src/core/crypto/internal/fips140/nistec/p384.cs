@@ -430,7 +430,7 @@ internal static ref sync.Once p384GeneratorTableOnce => ref ((StaticBox<sync.Onc
 // generatorTable returns a sequence of p384Tables. The first table contains
 // multiples of G. Each successive table is the previous table doubled four
 // times.
-internal static ж<array<p384Table>> generatorTable⁔(/*this*/ ref P384Point p) {
+internal static /*[96]*/ ж<array<p384Table>> generatorTable⁔(/*this*/ ref P384Point p) {
     Ꮡp384GeneratorTableOnce.Do([GoFunc("(*P384Point).generatorTable.func1")] () => {
         p384GeneratorTable = Ꮡ(new array<p384Table>(96));
         var @base = NewP384Point().SetGenerator();

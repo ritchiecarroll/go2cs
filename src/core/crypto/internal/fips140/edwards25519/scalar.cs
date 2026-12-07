@@ -313,7 +313,7 @@ internal static nint Equal⁔(/*this*/ ж<Scalar> Ꮡs, ж<Scalar> Ꮡt) {
 // nonAdjacentForm computes a width-w non-adjacent form for this scalar.
 //
 // w must be between 2 and 8, or nonAdjacentForm will panic.
-internal static array<int8> nonAdjacentForm⁔(/*this*/ ж<Scalar> Ꮡs, nuint w) {
+internal static /*[256]*/ array<int8> nonAdjacentForm⁔(/*this*/ ж<Scalar> Ꮡs, nuint w) {
     // This implementation is adapted from the one
     // in curve25519-dalek and is documented there:
     // https://github.com/dalek-cryptography/curve25519-dalek/blob/f630041af28e9a405255f98a8a93adca18e4315b/src/scalar.rs#L800-L871
@@ -378,7 +378,7 @@ internal static array<int8> nonAdjacentForm⁔(/*this*/ ж<Scalar> Ꮡs, nuint w
     return naf.Clone();
 }
 
-internal static array<int8> signedRadix16⁔(/*this*/ ж<Scalar> Ꮡs) {
+internal static /*[64]*/ array<int8> signedRadix16⁔(/*this*/ ж<Scalar> Ꮡs) {
     var b = Ꮡs.Bytes();
     if (b[31] > 127) {
         throw panic("scalar has high bit set illegally");

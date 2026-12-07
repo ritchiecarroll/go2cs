@@ -766,7 +766,7 @@ internal static ref array<uint64> staticuint64s => ref ((StaticBox<array<uint64>
 // to the read-only array.
 //
 //go:linkname getStaticuint64s
-internal static ж<array<uint64>> getStaticuint64s() {
+internal static /*[256]*/ ж<array<uint64>> getStaticuint64s() {
     return Ꮡstaticuint64s;
 }
 

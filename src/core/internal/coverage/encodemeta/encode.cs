@@ -132,7 +132,7 @@ internal static void wrUint32⁔(/*this*/ ref CoverageMetaDataBuilder b, io.Writ
 
 // Emit writes the meta-data accumulated so far in this builder to 'w'.
 // Returns a hash of the meta-data payload and an error.
-internal static (array<byte>, error) Emit⁔(/*this*/ ж<CoverageMetaDataBuilder> Ꮡb, io.WriteSeeker w) {
+internal static (/*[16]*/ array<byte>, error) Emit⁔(/*this*/ ж<CoverageMetaDataBuilder> Ꮡb, io.WriteSeeker w) {
     ref var b = ref Ꮡb.DerefOrNull();
 
     // Emit header.  Length will initially be zero, we'll
@@ -201,7 +201,7 @@ internal static (array<byte>, error) Emit⁔(/*this*/ ж<CoverageMetaDataBuilder
 
 // HashFuncDesc computes an md5 sum of a coverage.FuncDesc and returns
 // a digest for it.
-public static array<byte> HashFuncDesc(ж<coverage.FuncDesc> f) {
+public static /*[16]*/ array<byte> HashFuncDesc(ж<coverage.FuncDesc> f) {
     var h = fnv.New128a();
     var tmp = new slice<byte>(0, 32);
     hashFuncDesc(h, ref (f).DerefOrNull(), tmp);

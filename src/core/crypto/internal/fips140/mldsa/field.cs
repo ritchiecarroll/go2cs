@@ -485,7 +485,7 @@ internal static (uint16 hi, fieldElement lo) power2Round(fieldElement r) {
 }
 
 // highBits implements HighBits from FIPS 204.
-internal static array<byte> highBits(ringElement r, parameters p) {
+internal static /*[256]*/ array<byte> highBits(ringElement r, parameters p) {
     r = r.Clone();
 
     array<byte> w = new(256); /* n */
@@ -512,7 +512,7 @@ internal static array<byte> highBits(ringElement r, parameters p) {
 // useHint implements UseHint from FIPS 204.
 //
 // It is not constant-time.
-internal static array<byte> useHint(ringElement r, /*[256]*/ array<byte> h, parameters p) {
+internal static /*[256]*/ array<byte> useHint(ringElement r, /*[256]*/ array<byte> h, parameters p) {
     r = r.Clone();
     h = h.Clone();
 
@@ -538,7 +538,7 @@ internal static array<byte> useHint(ringElement r, /*[256]*/ array<byte> h, para
 }
 
 // makeHint implements MakeHint from FIPS 204.
-internal static (array<byte> h, nint count1s) makeHint(ringElement ct0, ringElement w, ringElement cs2, parameters p) {
+internal static (/*[256]*/ array<byte> h, nint count1s) makeHint(ringElement ct0, ringElement w, ringElement cs2, parameters p) {
     array<byte> h = new(256);
     nint count1s = default;
     ct0 = ct0.Clone();

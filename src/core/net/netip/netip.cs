@@ -717,7 +717,7 @@ internal static (Prefix, error) Prefix⁔(/*this*/ Addr ip, nint b) {
 // IPv6 addresses with zones are returned without their zone (use the
 // [Addr.Zone] method to get it).
 // The ip zero value returns all zeroes.
-internal static array<byte> /*a16*/ As16⁔(/*this*/ Addr ip) {
+internal static /*[16]*/ array<byte> /*a16*/ As16⁔(/*this*/ Addr ip) {
     array<byte> a16 = new(16);
 
     byteorder.BEPutUint64(a16[..8], ip.addr.hi);
@@ -728,7 +728,7 @@ internal static array<byte> /*a16*/ As16⁔(/*this*/ Addr ip) {
 // As4 returns an IPv4 or IPv4-in-IPv6 address in its 4-byte representation.
 // If ip is the zero [Addr] or an IPv6 address, As4 panics.
 // Note that 0.0.0.0 is not the zero Addr.
-internal static array<byte> /*a4*/ As4⁔(/*this*/ Addr ip) {
+internal static /*[4]*/ array<byte> /*a4*/ As4⁔(/*this*/ Addr ip) {
     array<byte> a4 = new(4);
 
     if (ip.z == z4 || ip.Is4In6()) {

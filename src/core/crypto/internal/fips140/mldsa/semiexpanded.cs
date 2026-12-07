@@ -154,7 +154,7 @@ public static slice<byte> TestingOnlyPrivateKeySemiExpandedBytes(ж<PrivateKey> 
     return sk;
 }
 
-internal static (array<byte> ρ, array<byte> K, array<byte> tr, slice<ringElement> s1, slice<ringElement> s2, slice<ringElement> t0, error err) skDecode(slice<byte> sk, parameters p) {
+internal static (/*[32]*/ array<byte> ρ, /*[32]*/ array<byte> K, /*[64]*/ array<byte> tr, slice<ringElement> s1, slice<ringElement> s2, slice<ringElement> t0, error err) skDecode(slice<byte> sk, parameters p) {
     array<byte> ρ = new(32);
     array<byte> K = new(32);
     array<byte> tr = new(64);

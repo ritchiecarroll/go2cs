@@ -23,7 +23,7 @@ internal static array<uint64> initState = array<uint64>([
     0x47b5481dbefa4fa4UL
 ]);
 
-public static array<byte> SHA384(/*[1024]*/ ж<array<byte>> Ꮡp) {
+public static /*[48]*/ array<byte> SHA384(/*[1024]*/ ж<array<byte>> Ꮡp) {
     ref var p = ref Ꮡp.DerefOrNull();
 
     var h = initState.Clone();
@@ -45,7 +45,7 @@ public static array<byte> SHA384(/*[1024]*/ ж<array<byte>> Ꮡp) {
     return digestBytes(ref h);
 }
 
-public static array<byte> TestingOnlySHA384(slice<byte> p) {
+public static /*[48]*/ array<byte> TestingOnlySHA384(slice<byte> p) {
     if (len(p) == 1024) {
         return SHA384(Ꮡ(array<byte>.Alias(p, 1024)));
     }
@@ -73,7 +73,7 @@ public static array<byte> TestingOnlySHA384(slice<byte> p) {
     return digestBytes(ref h);
 }
 
-internal static array<byte> digestBytes(ref array<uint64> h) {
+internal static /*[48]*/ array<byte> digestBytes(ref array<uint64> h) {
     array<byte> digest = new(48);
     bePutUint64(digest[0..], h[0]);
     bePutUint64(digest[8..], h[1]);

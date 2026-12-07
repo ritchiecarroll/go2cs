@@ -223,7 +223,7 @@ public static error Chtimes(@string name, time.Time atime, time.Time mtime) {
     return default;
 }
 
-internal static array<syscall.Timespec> chtimesUtimes(time.Time atime, time.Time mtime) {
+internal static /*[2]*/ array<syscall.Timespec> chtimesUtimes(time.Time atime, time.Time mtime) {
     ref var utimes = ref heap(new array<syscall.Timespec>(2), out var Ꮡutimes);
     [GoFunc("chtimesUtimes.func1")] void set(nint i, time.Time t) {
         if (t.IsZero()) {

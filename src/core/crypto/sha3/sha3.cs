@@ -22,7 +22,7 @@ partial class sha3_package {
 }
 
 // Sum224 returns the SHA3-224 hash of data.
-public static array<byte> Sum224(slice<byte> data) {
+public static /*[28]*/ array<byte> Sum224(slice<byte> data) {
     array<byte> @out = new(28);
     var h = sha3.New224();
     h.Write(data);
@@ -31,7 +31,7 @@ public static array<byte> Sum224(slice<byte> data) {
 }
 
 // Sum256 returns the SHA3-256 hash of data.
-public static array<byte> Sum256(slice<byte> data) {
+public static /*[32]*/ array<byte> Sum256(slice<byte> data) {
     array<byte> @out = new(32);
     var h = sha3.New256();
     h.Write(data);
@@ -40,7 +40,7 @@ public static array<byte> Sum256(slice<byte> data) {
 }
 
 // Sum384 returns the SHA3-384 hash of data.
-public static array<byte> Sum384(slice<byte> data) {
+public static /*[48]*/ array<byte> Sum384(slice<byte> data) {
     array<byte> @out = new(48);
     var h = sha3.New384();
     h.Write(data);
@@ -49,7 +49,7 @@ public static array<byte> Sum384(slice<byte> data) {
 }
 
 // Sum512 returns the SHA3-512 hash of data.
-public static array<byte> Sum512(slice<byte> data) {
+public static /*[64]*/ array<byte> Sum512(slice<byte> data) {
     array<byte> @out = new(64);
     var h = sha3.New512();
     h.Write(data);

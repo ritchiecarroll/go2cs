@@ -208,7 +208,7 @@ public static (byte value, error err) GetsockoptByte(nint fd, nint level, nint o
     return (n, err);
 }
 
-public static (array<byte> value, error err) GetsockoptInet4Addr(nint fd, nint level, nint opt) {
+public static (/*[4]*/ array<byte> value, error err) GetsockoptInet4Addr(nint fd, nint level, nint opt) {
     ref var value = ref heap(new array<byte>(4), out var Ꮡvalue);
     error err = default;
 
