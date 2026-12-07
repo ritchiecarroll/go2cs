@@ -2786,6 +2786,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectMethodTableWalk() => CheckTarget("ReflectMethodTableWalk");
 
     [TestMethod]
+    public void CheckReflectNamedArrayIdentity() => CheckTarget("ReflectNamedArrayIdentity");
+
+    [TestMethod]
     public void CheckReflectNamedFuncAssign() => CheckTarget("ReflectNamedFuncAssign");
 
     [TestMethod]
