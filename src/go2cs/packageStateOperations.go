@@ -231,6 +231,52 @@ func resetPackageState(pkg *packages.Package) {
 	captureImportDirs(pkg.Imports)
 }
 
+// addMissingImportDirs adds to importPackageDirs every package the given packages reach transitively that it does not
+// already hold. A key it holds keeps its entry, so nothing the conversion has already resolved through the map moves;
+// between two packages this walk adds under one key, the same vendored-remap rule as resetPackageState's decides.
+//
+// processTestConversion needs it: resetPackageState rebuilds the map for each test variant it converts, so after the
+// LAST variant the map holds that variant's closure alone, and writeTestProject then resolves the test project's
+// dependencies (the closure of ALL three packages: production, internal test, external test) through it. Under
+// -recurse a main-module package the last variant does not reach missed the map, fell through to go/build in the
+// process's working directory, and failed the whole conversion ("resolve test project dependency") whenever that
+// directory is outside the module: x/net's internal/http3, whose internal test imports a package its external test does
+// not, and the synthetic module in tests_recurse_driver_test.go.
+func addMissingImportDirs(pkgs []*packages.Package) {
+	held := make(map[string]bool, len(importPackageDirs))
+
+	for importPath := range importPackageDirs {
+		held[importPath] = true
+	}
+
+	added := make(map[string]*packages.Package)
+
+	var walk func(imports map[string]*packages.Package)
+
+	walk = func(imports map[string]*packages.Package) {
+		for importPath, importedPkg := range imports {
+			if held[importPath] {
+				continue
+			}
+
+			if holder, exists := added[importPath]; exists && !outranksVendoredRemap(importedPkg, holder, importPath) {
+				continue
+			}
+
+			added[importPath] = importedPkg
+			importPackageDirs[importPath] = importedPackageMeta{Dir: importedPkg.Dir, Name: importedPkg.Name}
+
+			walk(importedPkg.Imports)
+		}
+	}
+
+	for _, pkg := range pkgs {
+		if pkg != nil {
+			walk(pkg.Imports)
+		}
+	}
+}
+
 // outranksVendoredRemap reports whether candidate, reached under importPath, takes the key from holder, which already
 // has it: only when candidate's own path is importPath and holder's is not (a GOROOT-vendored remap,
 // vendor/<importPath>). Between two packages of the same standing the first writer keeps the key.

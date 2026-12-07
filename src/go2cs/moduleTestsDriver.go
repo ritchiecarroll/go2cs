@@ -14,6 +14,7 @@ import (
 	"go/version"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -344,12 +345,24 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 		pkgOptions.mainModuleDir = converter.options.mainModuleDir
 		pkgOptions.programDependencies = converter.sortedThirdPartyModules()
 
+		// A failure that belongs to this package alone is returned, recorded and passed, as `go test ./...` goes on past
+		// a package it cannot build; one that would fail every package after it stays fatal (packageFailuref). Phase B
+		// is the only caller that asks for it. (A refused package never gets here: phase A refused it, and the reason
+		// check above names it and skips it.)
+		pkgOptions.returnPackageFailures = true
+
 		outputDir := converter.outputDirFor(pkg.Path)
 		fmt.Printf("\n-tests %s -> %s\n", pkg.Path, outputDir)
 
-		if err := convertAndActOnPackageTests(pkg.Dir, outputDir, pkgOptions, pkg.Path); err != nil {
-			failed = append(failed, fmt.Sprintf("  %s: %v", pkg.Path, err))
-			unvalidated[pkg.Path] = err.Error()
+		err := convertAndActOnPackageTests(pkg.Dir, outputDir, pkgOptions, pkg.Path)
+		outcome := phaseBOutcome(err, pkgOptions.testAction)
+
+		// Said when the package finishes, so a run that stops later still records every package before it.
+		fmt.Printf("\n-tests %s: %s\n", pkg.Path, outcome)
+
+		if err != nil {
+			failed = append(failed, fmt.Sprintf("  %s: %s\n    %v", pkg.Path, outcome, err))
+			unvalidated[pkg.Path] = outcome
 		}
 	}
 
@@ -376,6 +389,131 @@ func runModuleTests(moduleDir string, outRoot string, options Options, corpusRel
 	}
 
 	return phaseB
+}
+
+// csBuildErrorPattern reads one MSBuild compiler error line: the code and the project the error belongs to (with or
+// without a ::TargetFramework=… suffix).
+var csBuildErrorPattern = regexp.MustCompile(`: error (CS\d{4}): .*\[([^\]]+?\.csproj)(?:::[^\]]*)?\]\s*$`)
+
+// phaseBOutcomeLimit is how many projects, and how many codes per project, a not-built outcome names.
+const phaseBOutcomeLimit = 3
+
+// phaseBOutcome is the one-line verdict phase B prints for a tested package when it finishes, and what MODULE.md and
+// the phase-B summary name it by: validated (or converted/built/ran, for the narrower actions), not converted (refused),
+// conversion failed, not built (naming the project, production or test, and its first error codes with counts),
+// failing (Go and C# disagree), or failed. Before it a package's result was printed only in the summary at the very end
+// of the run, as the whole error text, so a run that stopped early said nothing about the packages it had finished and
+// a build failure said which package but not which project or what error (x/net: icmp, html, http2).
+func phaseBOutcome(err error, action string) string {
+	if err == nil {
+		switch action {
+		case "convert":
+			return "converted"
+		case "build":
+			return "built"
+		case "run":
+			return "ran"
+		default:
+			return "validated"
+		}
+	}
+
+	var refusal *packageRefusal
+
+	if errors.As(err, &refusal) {
+		return fmt.Sprintf("not converted: refused (%s)", refusal.code)
+	}
+
+	text := err.Error()
+
+	if built := notBuiltOutcome(text); built != "" {
+		return built
+	}
+
+	if rest, ok := strings.CutPrefix(text, "conversion: "); ok {
+		return "conversion failed: " + unvalidatedReasonLine(rest)
+	}
+
+	if _, rest, ok := strings.Cut(text, "Go/C# test comparison failed: "); ok {
+		return "failing: " + unvalidatedReasonLine(rest)
+	}
+
+	return "failed: " + unvalidatedReasonLine(text)
+}
+
+// notBuiltOutcome names the projects whose C# build failed in text and each one's first error codes with counts, in
+// the order the build reported them; "" when text holds no compiler error. MSBuild repeats every error in its closing
+// summary, so a line is counted once.
+func notBuiltOutcome(text string) string {
+	type project struct {
+		name   string
+		codes  []string
+		counts map[string]int
+	}
+
+	var projects []*project
+
+	byPath := map[string]*project{}
+	seen := map[string]bool{}
+
+	for _, line := range strings.Split(strings.ReplaceAll(text, "\r", ""), "\n") {
+		line = strings.TrimSpace(line)
+		match := csBuildErrorPattern.FindStringSubmatch(line)
+
+		if match == nil || seen[line] {
+			continue
+		}
+
+		seen[line] = true
+		code, path := match[1], match[2]
+		p := byPath[path]
+
+		if p == nil {
+			p = &project{name: filepath.Base(strings.ReplaceAll(path, `\`, "/")), counts: map[string]int{}}
+			byPath[path] = p
+			projects = append(projects, p)
+		}
+
+		if p.counts[code] == 0 {
+			p.codes = append(p.codes, code)
+		}
+
+		p.counts[code]++
+	}
+
+	if len(projects) == 0 {
+		return ""
+	}
+
+	var parts []string
+
+	for i, p := range projects {
+		if i == phaseBOutcomeLimit {
+			parts = append(parts, fmt.Sprintf("+%d more project(s)", len(projects)-i))
+			break
+		}
+
+		kind := "production project"
+
+		if strings.HasSuffix(p.name, ".tests.csproj") {
+			kind = "test project"
+		}
+
+		var codes []string
+
+		for j, code := range p.codes {
+			if j == phaseBOutcomeLimit {
+				codes = append(codes, fmt.Sprintf("+%d more code(s)", len(p.codes)-j))
+				break
+			}
+
+			codes = append(codes, fmt.Sprintf("%s:%d", code, p.counts[code]))
+		}
+
+		parts = append(parts, fmt.Sprintf("%s %s: %s", kind, p.name, strings.Join(codes, ", ")))
+	}
+
+	return "not built: " + strings.Join(parts, "; ")
 }
 
 // recordsUnvalidatedPackages reports whether a -tests -recurse run names its failed packages in MODULE.md: a run that

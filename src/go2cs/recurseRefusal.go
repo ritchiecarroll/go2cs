@@ -47,6 +47,20 @@ func refusePackage(options Options, code string, err error) error {
 	return &packageRefusal{code: code, err: err}
 }
 
+// packageFailuref ends the conversion with a failure that belongs to ONE package, as processConversion always did, for
+// every caller but one. Under -tests -recurse phase B (options.returnPackageFailures) it returns the failure instead, so
+// the loop records that package and converts and tests the rest, as `go test ./...` goes on past a package it cannot
+// build. Before it, one package's test-conversion error ended the whole phase: x/net's internal/http3 failed to resolve
+// a test dependency, and the packages queued behind it, and the build failures already held for the summary, were
+// never printed. The message is the fatal's own, less its trailing newline.
+func packageFailuref(options Options, format string, args ...any) error {
+	if !options.returnPackageFailures {
+		log.Fatalf(format, args...)
+	}
+
+	return fmt.Errorf(strings.TrimSuffix(format, "\n"), args...)
+}
+
 // refusedPackage is one package a -recurse run refused.
 type refusedPackage struct {
 	path string
