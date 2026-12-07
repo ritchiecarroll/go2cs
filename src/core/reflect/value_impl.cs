@@ -619,7 +619,9 @@ public static Value Index(this Value v, nint i) {
         if (liveSlice is not IArray sliceArr || (nuint)i >= (nuint)sliceArr.Length) {
             throw panic("reflect: array index out of range");
         }
-        var elem = makeTypedValue(null, elemType, null, ro);
+        // A slice has no length of its own, so its carried dims ARE its element's and pass down
+        // unshifted (abi.Elem's rule): `[][4]bool`'s element reads `[4]bool`, not the erased `[]bool`.
+        var elem = makeTypedValue(null, elemType, v.typ_ == nil ? null : v.typ_.Value.arrayDims, ro);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.ElementAliasBoxOfValue(liveSlice, elemType, i);
         return elem;
@@ -749,6 +751,14 @@ public static nint Copy(Value dst, Value src) {
 
 } partial class reflectᴛValue {
 
+// windowElemDims is the dims a Slice/Slice3 result carries: its element's, since a slice has no
+// length of its own. A slice source hands its dims down unshifted and an array source its tail,
+// abi.Elem's rule; without them `[][4]int32`'s window reads its element as the erased `[]int32`.
+internal static nint[]? windowElemDims(Value v, Kind k) {
+    nint[]? dims = v.typ_ == nil ? null : v.typ_.Value.arrayDims;
+    return k == Array ? (dims is { Length: > 1 } ? dims[1..] : null) : dims;
+}
+
 public static Value Slice(this Value v, nint i, nint j) {
     v.mustBeKind("reflect.Value.Slice"u8, reflect_package.Slice, Array, reflect_package.String);
     Kind k = v.kind();
@@ -780,7 +790,7 @@ public static Value Slice(this Value v, nint i, nint j) {
         throw panic("reflect.Value.Slice: slice of nil container");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j);
-    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), null, v.flag.ro());
+    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, k), v.flag.ro());
 }
 
 // Slice3 is the 3-index form of the slice operation — v[i:j:k] — where k bounds the result's
@@ -820,7 +830,7 @@ public static Value Slice3(this Value v, nint i, nint j, nint k) {
         throw panic("reflect.Value.Slice3: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j, k);
-    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), null, v.flag.ro());
+    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, kind), v.flag.ro());
 }
 
 // Cap returns v's capacity (v must be an Array, Chan, or Slice) through the golib container
@@ -941,6 +951,11 @@ public static void Grow(this Value v, nint n) {
     if (ReferenceEquals(grown, live)) {
         return;
     }
+    // A reallocation's storage past the old length is fresh, and Go zeroes it: an element whose zero must be
+    // built (an unnamed array, or a struct holding one) gets it here, as MakeSlice's whole capacity does.
+    if (grown is not null && live is ISlice before) {
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), before.Length);
+    }
     if (grown is null || !GoReflect.TryConvertTo(grown, slotType, out object? converted)) {
         throw panic("reflect: Grow result is not assignable to the slice slot");
     }
@@ -985,11 +1000,15 @@ internal static Value extendSlice(this Value v, nint n) {
     }
     nint want = source.Length + n;
     object grown = GoReflect.GrowSlice(live, elemType, n) ?? live;
+    // Grow's rule: storage a reallocation adds is filled with the element's Go zero from the old length on.
+    if (!ReferenceEquals(grown, live)) {
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), source.Length);
+    }
     object window = GoReflect.SliceWindow(grown, elemType, 0, want);
     if (st is not null && GoReflect.TryConvertTo(window, st, out object? named)) {
         window = named;
     }
-    return makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), null, (flag)(v.flag & flagRO));
+    return makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), v.typ_ == nil ? null : v.typ_.Value.arrayDims, (flag)(v.flag & flagRO));
 }
 
 // IsZero reports whether v is the zero value for its type.
@@ -1952,7 +1971,13 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     if (len > cap) {
         throw panic("reflect.MakeSlice: len > cap");
     }
-    return makeTypedValue(GoReflect.MakeContainer(st, len, cap), st, null, default);
+    // The converter hands `make([]T, n)` an element factory when T's zero must be built (an unnamed
+    // array, or a struct holding one); ISupportMake's construction fills default(T), so the same
+    // factory runs here over the whole capacity, from the descriptor's carried element dims. The
+    // result carries the descriptor's dims as Zero's does, so an element reads `[4]bool`, not `[]bool`.
+    object made = GoReflect.MakeContainer(st, len, cap);
+    GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
+    return makeTypedValue(made, st, arrayDimsOfReflectType(typ), default);
 }
 
 // SliceAt returns a Value representing a slice whose underlying array starts at p and whose length

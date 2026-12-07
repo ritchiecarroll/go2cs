@@ -2833,6 +2833,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectMakeFunc() => CheckTarget("ReflectMakeFunc");
 
     [TestMethod]
+    public void CheckReflectMakeSliceElementZero() => CheckTarget("ReflectMakeSliceElementZero");
+
+    [TestMethod]
     public void CheckReflectMapRangeNilKey() => CheckTarget("ReflectMapRangeNilKey");
 
     [TestMethod]
