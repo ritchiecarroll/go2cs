@@ -1021,7 +1021,9 @@ public static partial class GoReflect
         return false;
     }
 
-    public static nint[]? PointeeArrayDims(object? value)
+    public static nint[]? PointeeArrayDims(object? value) => pointeeArrayDims(value, 0);
+
+    private static nint[]? pointeeArrayDims(object? value, int depth)
     {
         object? box = unwrapAdapters(value);
 
@@ -1035,13 +1037,26 @@ public static partial class GoReflect
 
         // A nil pointer has nothing to measure, and an opaque managed handle has no pointee at all
         // (the descent rule’s value-side twin — see TryPointerBoxElement).
-        if (box is null || box is INilPointer { IsNilPointer: true } ||
-            !TryPointerBoxElement(box.GetType(), out Type? pointee) || KindOf(pointee) != Array)
+        if (box is null || box is INilPointer { IsNilPointer: true } || depth > MaxLayoutDepth ||
+            !TryPointerBoxElement(box.GetType(), out Type? pointee))
         {
             return null;
         }
 
-        return ArrayDimsOfValue(ReadPointerSlot(box));
+        // A pointer hands its pointee's cargo down unshifted, and so do a slice, a map's value side and
+        // another pointer: only an array consumes the head of the list (the abi Elem rule). So a
+        // pointer to a slice, map or pointer answers with the dims its POINTEE's value carries, read by
+        // the same readers abi.TypeOf asks of that value directly. Before this, only an array pointee
+        // was measured: reflect.TypeOf(&s).Elem().Elem() of `s := make([][4]int32, 2)` refused the
+        // length while reflect.TypeOf(s).Elem() answered 4 (slice-array-addr-dims, M1, 2026-12-07).
+        return KindOf(pointee) switch
+        {
+            Array => ArrayDimsOfValue(ReadPointerSlot(box)),
+            Slice => SliceElemArrayDims(ReadPointerSlot(box)),
+            Map => MapElemArrayDims(ReadPointerSlot(box)),
+            Pointer => pointeeArrayDims(ReadPointerSlot(box), depth + 1),
+            _ => null
+        };
     }
 
     /// <summary>
