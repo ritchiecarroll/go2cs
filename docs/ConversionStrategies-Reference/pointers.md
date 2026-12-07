@@ -1846,6 +1846,70 @@ path it always covered, plus write-back through an argument-position reinterpret
 named→named struct reinterpret held in a local and written through a field selector, and a basic→named
 `(*namedString)(&s)`; verified to FAIL on stdout with the fix neutered.)
 
+## A prefix upcast to the first field's DEFINED type views that field — `(*messageState)(unsafe.Pointer(m))`
+
+protobuf's impl reaches every message's state through `(*messageState)(unsafe.Pointer(m))`, where the message's
+first field is a `MessageState` and `type messageState MessageState`; `(*message)(unsafe.Pointer(ms))` casts back.
+In Go both name the same bytes at offset 0. The message holds references, so the pair cannot alias, and the address
+route refused the first read ("its CLR layout is not its Go layout").
+
+golib serves it as the view `&m.state` is, re-viewed as the defined type, when the destination and the first
+field's type are the same struct BY DEFINITION: following go2cs-gen's defined-type wrapper (`type d s` is a struct
+holding one `m_value` of `s`, which the generator marks as defined over `s`) brings both to one struct, in either
+direction or through a chain (`DefinitionIdentity`). The view
+is found by the struct's field-box table, so a write through either pointer is the other's, and the reverse cast
+returns the ORIGINAL box (the first-field parent walk the prefix downcast already takes, `PrefixChain`, now crosses
+a definition hop). Layout alone relates nothing: a struct with the same fields, or a plain one-field struct over
+the first field, keeps today's refusal at the dereference. The first field's own type, with no definition between,
+is not served this way. (COORD ruling 2026-12-06, the keying ruled; `ж.PointerExtensions.cs`,
+`FirstFieldDefinition`.)
+
+Guarded by: GolibTests' `FirstFieldDefinitionViewTests` (both directions, a chain, the reverse identity, the two
+refused lookalikes, the relation itself) and the behavioral `InterfaceHeaderWords` (the message-state shape against
+Go).
+<!-- 2026-12-06, claude/g-iface-header-box. Census of std emission: of 188 Reinterpret pairs, 0 are first-field
+     definition pairs (the script found the probe's 2); the exact first-field upcasts are 2 (rtype -> Type, which
+     already aliases as a one-field wrapper, and runtime's specialPinCounter -> special, cold) and are not served.
+     Regressed: with the arm off, the three positive tests fail; restored sha-identical. -->
+
+## An interface's (Type, Data) header read through `unsafe` — `(*eface)(unsafe.Pointer(&i))`
+
+protobuf's protoreflect (`typeOf`, `valueOfIface`, `getIface`) and reflect2 (`unpackEFace`, `packEFace`) view an
+interface variable as Go's two words. An interface here is one object reference, so the address route refused the
+first read. golib's `InterfaceHeaderBox` serves `Reinterpret<I, H>` when `I` is an interface and `H` has exactly two
+non-blank fields, both `unsafe.Pointer`, with any blank an EMPTY array (protoreflect's `_ [0]any`), so the words sit
+at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
+their emission. It materializes the header from the live interface on each access:
+
+- **Type** is an `unsafe.Pointer` to the canonical `*abi.Type` of the dynamic type, the descriptor `reflect.TypeOf`
+  hands out, so one type has one word and `unpackEFace(x).rtype == unpackEFace(reflect.TypeOf(x)).data`, by `==`
+  and by `uintptr`. golib is below internal/abi, which registers the provider (`go.golib.InterfaceHeaders`, first
+  registrant wins) and which golib initializes on first use. A nil interface reads nil words.
+- **Data** of a Go pointer is the pointer, the box; reflect's `Type` holds its `*rtype` through an adapter, and the
+  word is the `*rtype`, not the adapter. Every other dynamic type reads a pointer to a fresh box holding a copy.
+
+A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
+`global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
+`OnHeaderStore`, because a store through `Value`'s `ref` is invisible to the box (the wall
+`nativeBackedArrayPointerStore` answers for another shape). The interface becomes nil for a nil Type, the pointer
+for a pointer type, otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
+golib's own assertion. A Type word this runtime did not mint, a Data of another type, and a value that does not
+implement the interface are refused by name. The limits are in
+[Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
+
+Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
+`TestInterfaceHeaderStoreCommitsOnlyTheWholeInterfaceHeader` (the two whole stores commit; a field store, a
+listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
+behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
+round trips; a pointer pack; against Go).
+<!-- 2026-12-06, claude/g-iface-header-box, COORD ruling (protobuf option 1, golib intrinsics; the converter arm
+     accepted at the correction). Red at 00b3f3e93b: the row's first read panicked "cannot read native memory as
+     main.eface" (exit 2, Go 0). Census of std emission: 3 interface-to-struct reinterprets, none of the shape and
+     none a whole store; the one two-unsafe.Pointer struct in std (runtime's listNode) is never reinterpreted from
+     an interface. The first build of the row read `reflect agrees false` for every kind: the Data word boxed
+     reflect.Type's adapter afresh on each read; it now reads the Go value the carrier stands for. Regressed:
+     with both arms off, the ten positive GolibTests fail; with the converter arm off, its test fails. -->
+
 <a id="the-club-41-mop-up-batch-flagflatebinarysyntax-roots"></a>
 ## Nine coupled rules from the flag, flate, binary and syntax packages
 <!-- history: landed together as the "club-41 mop-up batch" of the shallow-stack campaign. -->

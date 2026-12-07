@@ -470,6 +470,7 @@
     <None Include="$(MSBuildThisFileDirectory)interfaceConversion.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceInheritedMemberDoc_test.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceEmbedMergedMethod_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)interfaceHeaderStore_test.go" />
     <None Include="$(MSBuildThisFileDirectory)interfaceMethodDiamond_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\clihelp\clihelp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)internal\clihelp\options.go" />

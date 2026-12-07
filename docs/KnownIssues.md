@@ -43,6 +43,28 @@ variable declared with a two-argument `//go:linkname`.
 [Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go) describes the cases and the
 workarounds.
 
+## An interface's Type and Data words through `unsafe` have four limits {#an-interfaces-type-and-data-words-through-unsafe-have-four-limits}
+
+Reading an interface as Go's two words, `(*eface)(unsafe.Pointer(&i))`, and writing them back whole works as in
+Go, as protobuf and reflect2 use it. Four things differ:
+
+- **A field store is not committed.** `e.rtype = r; e.data = d` through a reinterpreted local writes a copy of the
+  header. The next access through that pointer panics by name ("interface header written through a
+  reinterpretation"), and if nothing touches it again the write is lost. Write the header whole:
+  `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
+- **A value's Data word is new on each read.** For any dynamic type other than a pointer, Data points to a fresh
+  copy of the value, so two reads of one interface give two different words, where Go gives one.
+- **A map, chan, func or one-pointer struct reads as a pointer to a copy.** In Go such a value is its own Data word.
+  Code that reads the word as the value itself, rather than handing it back through the header, reads a pointer to
+  a box.
+- **A non-empty interface's itab is not served.** `(*iface)(ptr).itab.rtype` (reflect2's `IFaceToEFace`) has no
+  view; read `reflect.NewAt(t, ptr).Elem().Interface()` instead.
+
+The rule and its guards are in
+[the conversion reference](ConversionStrategies-Reference/pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri).
+<!-- 2026-12-06, claude/g-iface-header-box: the four limits of golib's InterfaceHeaderBox (COORD ruling, protobuf
+     option 1; the field-store limit to be named here per COORD's acceptance of the converter arm). -->
+
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 

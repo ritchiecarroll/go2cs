@@ -458,6 +458,13 @@ private static ж<Type> synthesizeDescriptor(System.Type st, nint[]? arrayDims, 
 
 private static readonly System.Collections.Concurrent.ConcurrentDictionary<(System.Type type, nint length), ж<Type>> s_oneDimDescriptors = new();
 
+// golib's InterfaceHeaderBox reads an interface's Type word as an unsafe.Pointer to this descriptor, the one reflect hands
+// out, so `(*eface)(unsafe.Pointer(&x)).rtype` is reflect.TypeOf(x)'s *rtype as in Go. golib is below this package, so the
+// descriptor and the CLR type behind it are registered here, and golib runs this class's initialization on first use.
+private static readonly bool s_interfaceHeadersRegistered = global::go.golib.InterfaceHeaders.Register(
+    static value => TypeOf(value),
+    static descriptor => (descriptor as ж<Type>)?.Value.sysType);
+
 // TypeOf returns the abi.Type of some value. The descriptor stands for the value's GO dynamic
 // type: an interface-carrier wrapper (IжAdapter / IInterfaceAdapter chain) unwraps to the *T box
 // / original value it stands for (GoReflect.GoDynamicTypeOf, R10), so adapter-held and raw-box

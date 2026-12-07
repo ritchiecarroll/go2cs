@@ -432,6 +432,8 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [An OPAQUE `*struct{}` conversion mints a recoverable token — `syscall.Pointer(unsafe.Pointer(p))` keeps its referent](pointers.md#an-opaque-struct-conversion-mints-a-recoverable-token--syscallpointerunsafepointerp-keeps-its-referent)
   - [Pointer DISPLAY never dereferences out-of-range; `unsafe.StringData("")` is nil](pointers.md#pointer-display-never-dereferences-out-of-range-unsafestringdata-is-nil)
   - [Reinterpreting a pointer to a defined type with identical underlying — `(*Base)(p)`](pointers.md#reinterpreting-a-pointer-to-a-defined-type-with-identical-underlying--basep)
+  - [A prefix upcast to the first field's DEFINED type views that field — `(*messageState)(unsafe.Pointer(m))`](pointers.md#a-prefix-upcast-to-the-first-fields-defined-type-views-that-field--messagestateunsafepointerm)
+  - [An interface's (Type, Data) header read through `unsafe` — `(*eface)(unsafe.Pointer(&i))`](pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri)
   - [Nine coupled rules from the flag, flate, binary and syntax packages](pointers.md#nine-coupled-rules-from-the-flag-flate-binary-and-syntax-packages)
   - [Slice-to-array: the VALUE form copies, the POINTER form ALIASES](pointers.md#slice-to-array-the-value-form-copies-the-pointer-form-aliases)
   - [An element pointer reinterpreted as an array pointer ALIASES the element's storage](pointers.md#an-element-pointer-reinterpreted-as-an-array-pointer-aliases-the-elements-storage)
