@@ -2,21 +2,25 @@ namespace go;
 
 partial class main_package {
 
-partial struct bits /*[2]uint64*/;
+partial struct words /*[2]uint64*/;
 
-internal static void set(this ref bits b, nuint i) { b.Value[i / 64] |= (uint64)(((uint64)1 << (int)(i % 64))); }
-
-internal static nint count(this ref bits b) {
+internal static nint ones(this ref words w) {
     nint n = 0;
-    foreach (var (_, vᴛ1) in range(b.Value)) {
-        var w = vᴛ1;
+    foreach (var (_, vᴛ1) in range(w.Value)) {
+        var x = vᴛ1;
 
-        for (; w != 0; w &= (uint64)(w - 1)) {
+        for (; x != 0; x &= (uint64)(x - 1)) {
             n++;
         }
     }
     return n;
 }
+
+partial struct bits /*words*/;
+
+internal static void set(this ref bits b, nuint i) { b.Value[i / 64] |= (uint64)(((uint64)1 << (int)(i % 64))); }
+
+internal static nint count(this ж<bits> Ꮡb) { return (Ꮡb.Reinterpret<bits, words>()).ones(); }
 
 internal static uint64 first(this bits b) {
     b = b.Clone();

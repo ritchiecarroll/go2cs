@@ -1,19 +1,26 @@
 package main
 
-// bits is a defined array type with methods, embedded by value in data (runtime's pallocBits in pallocData).
-type bits [2]uint64
+// words is an array type with methods (runtime's pageBits).
+type words [2]uint64
 
-func (b *bits) set(i uint) { b[i/64] |= 1 << (i % 64) }
-
-func (b *bits) count() int {
+func (w *words) ones() int {
 	n := 0
-	for _, w := range b {
-		for ; w != 0; w &= w - 1 {
+	for _, x := range w {
+		for ; x != 0; x &= x - 1 {
 			n++
 		}
 	}
 	return n
 }
+
+// bits is a defined array type with methods, embedded by value in data (runtime's pallocBits in pallocData).
+type bits words
+
+func (b *bits) set(i uint) { b[i/64] |= 1 << (i % 64) }
+
+// count converts its receiver pointer, so it is emitted with the box as its receiver (runtime's pallocBits methods,
+// which convert to *pageBits, take ж<pallocBits> the same way).
+func (b *bits) count() int { return (*words)(b).ones() }
 
 func (b bits) first() uint64 { return b[0] }
 

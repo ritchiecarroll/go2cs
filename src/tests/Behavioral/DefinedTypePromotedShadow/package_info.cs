@@ -54,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("bits.go", "bits.cs", "7JSCgqKCpqag6gAHEoKC")]
+[assembly: GoPositionMap("bits.go", "bits.cs", "7IKCooKmzJiUoOoABxKCgg==")]
 [assembly: GoPositionMap("defined.go", "defined.cs", "ABIO")]
 [assembly: GoPositionMap("main.go", "main.cs", "AAwYgoKCgoKCgoKClKKCgpSC")]
 // </GoSourcePositionMaps>
@@ -75,6 +75,7 @@ public static partial class main_package
     internal partial interface counter {}
     internal partial struct bits {}
     internal partial struct tally {}
+    internal partial struct words {}
     [GoValueClone("Value")] public partial struct Data {}
     [GoValueClone("bits", "marks")] public partial struct data {}
     // </TypeAccessibility>

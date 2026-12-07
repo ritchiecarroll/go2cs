@@ -19,14 +19,14 @@ internal static void main() {
     Ꮡd.Set(5);
     c.bump();
     c.bump();
-    fmt.Println(c.count(), d.marks.count(), ((Func<Data, uint64>)(main_package.first))(d), t.hits);
+    fmt.Println(c.count(), Ꮡd.of(Data.Ꮡmarks).count(), ((Func<Data, uint64>)(main_package.first))(d), t.hits);
 
     var set = ((Action<ж<Data>, nuint>)(main_package.set));
     var count = ((Func<ж<Data>, nint>)(main_package.count));
     var bump = ((Action<ж<Data>>)([GoWrapper("(*Data).bump")] (p0) => main_package.bump(builtin.wrapperRecv(p0).Value)));
     set(Ꮡd, 64);
     bump(Ꮡd);
-    fmt.Println(count(Ꮡd), d.marks.count(), (Ꮡd.Reinterpret<Data, data>()).count(), t.hits);
+    fmt.Println(count(Ꮡd), Ꮡd.of(Data.Ꮡmarks).count(), (Ꮡd.Reinterpret<Data, data>()).count(), t.hits);
 
     set(Ꮡd, 1);
     fmt.Println(count(Ꮡd), d.bits.Clone());
