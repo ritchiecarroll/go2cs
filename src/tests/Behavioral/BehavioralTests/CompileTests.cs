@@ -2053,6 +2053,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNamedSliceReflectDims() => CheckTarget("NamedSliceReflectDims");
 
     [TestMethod]
+    public void CheckNamedSliceToNamedString() => CheckTarget("NamedSliceToNamedString");
+
+    [TestMethod]
     public void CheckNamedStringConcat() => CheckTarget("NamedStringConcat");
 
     [TestMethod]
