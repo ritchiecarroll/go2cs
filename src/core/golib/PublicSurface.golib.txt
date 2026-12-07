@@ -268,6 +268,7 @@ go.ᴀnone
 [builtin]
 _
 _ᶠ
+AdaptInterface
 append
 appendꓸꓸꓸ
 AreEqual
@@ -479,6 +480,7 @@ go.builtin :: field const System.IntPtr iota
 go.builtin :: field static readonly System.Boolean ᐧᐧ
 go.builtin :: field static readonly go.NilType nil
 go.builtin :: field static readonly go.NilType ꓸꓸꓸ
+go.builtin :: method static TTarget AdaptInterface<TSource, TTarget>(TSource, System.Func<TSource, TTarget>)
 # 2026-11-20, ruling of 13:50:29Z: append of a variadic pack, the variadic retype.
 go.builtin :: method static S append<S, T>(S, go.variadic<T>)
 go.builtin :: method static S append<S, T>(S, params System.ReadOnlySpan<T>)

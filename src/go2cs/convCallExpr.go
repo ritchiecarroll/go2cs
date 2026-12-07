@@ -2463,7 +2463,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						wrapped = v.convertToInterfaceType(tp.Constraint(), ptrElem, elemVar)
 					}
 
-					if strings.HasPrefix(wrapped, "new ") {
+					if isAdapterWrap(wrapped, elemVar) {
 						if replacementArgs == nil {
 							replacementArgs = make([]string, params.Len())
 						}
@@ -2488,7 +2488,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							elemVar := fmt.Sprintf("elem%s%d", TempVarMarker, i)
 							wrapped := v.convertToProjectedInterfaceType(constraint, checkConstraint, ptr, elemVar)
 
-							if strings.HasPrefix(wrapped, "new ") {
+							if isAdapterWrap(wrapped, elemVar) {
 								if replacementArgs == nil {
 									replacementArgs = make([]string, params.Len())
 								}
@@ -8820,4 +8820,12 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 			}
 		}
 	}
+}
+
+// isAdapterWrap reports whether a widen projection's element conversion actually adapts the element: a
+// constructed adapter (`new EжI(elem)`) for a value source, or the adapter's ᐧFrom for an INTERFACE source
+// (`FigureᴠShape.ᐧFrom(elem)`), which keeps a nil result nil. Anything else is a plain cast or the operand
+// itself, which needs no projection.
+func isAdapterWrap(wrapped, elemVar string) bool {
+	return strings.HasPrefix(wrapped, "new ") || strings.HasSuffix(wrapped, ".ᐧFrom("+elemVar+")")
 }
