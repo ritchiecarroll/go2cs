@@ -84,7 +84,6 @@ public static partial class elem_package
     // item of the project guarantees.
 
     // <ImportInitializers>
-    [GoInit] internal static void initᴛᴛimportꓸShapeWitnessForeignElementꓸshape() => builtin.initPackage(typeof(go.ShapeWitnessForeignElement.shape_package));
     // </ImportInitializers>
 }
 

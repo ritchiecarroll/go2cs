@@ -2,8 +2,6 @@
 // instantiated at below lives in another package or is reached from one.
 package shape
 
-import "strings"
-
 // Named is satisfied by a pointer (elem.Item, Own) or a value (elem.Tag).
 type Named interface {
 	Name() string
@@ -24,13 +22,12 @@ func Describe[T Named](v T) string { return describe(v) }
 
 func describe[T Named](v T) string { return "describe " + v.Rename("~").Name() }
 
-// Names carries an inline constraint.
-func Names[T interface{ Name() string }](xs ...T) string {
-	parts := make([]string, 0, len(xs))
-	for _, x := range xs {
-		parts = append(parts, x.Name())
-	}
-	return strings.Join(parts, ",")
+// IdentInline spells the pointer-method idiom inline: its witness names the lift.
+func IdentInline[S any, P interface {
+	*S
+	Name() string
+}](s S) string {
+	return "inline " + P(&s).Name()
 }
 
 // PtrTo is a generic constraint: the witness cannot be enumerated eagerly.

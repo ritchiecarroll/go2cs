@@ -31,7 +31,7 @@ func main() {
 	fmt.Println(inst1.Is(inst2.OwnBox(o)))
 
 	fmt.Println(inst1.Describe(p), p.N)
-	fmt.Println(inst2.Names(p, &elem.Item{N: "b"}))
+	fmt.Println(inst2.IdentInline(elem.Item{N: "b"}))
 	fmt.Println(inst1.Ident(elem.Item{N: "g"}))
 	fmt.Println(shape.Wrap(p).Label(), shape.Wrap(elem.Tag("y")).Label())
 }

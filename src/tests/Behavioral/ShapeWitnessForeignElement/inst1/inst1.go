@@ -27,6 +27,6 @@ func Is(x any) (string, bool) {
 
 func Describe(p *elem.Item) string { return shape.Describe(p) }
 
-func Names(p, q *elem.Item) string { return shape.Names(p, q) }
+func IdentInline(i elem.Item) string { return shape.IdentInline(i) }
 
 func Ident(i elem.Item) string { return shape.Ident(i) }

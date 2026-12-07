@@ -186,7 +186,6 @@
   <ItemGroup>
     <ProjectReference Include="$(go2csPath)core/golib/golib.csproj" />
 
-    <ProjectReference Include="$(go2csPath)core/strings/strings.csproj" />
   </ItemGroup>
 
 </Project>
