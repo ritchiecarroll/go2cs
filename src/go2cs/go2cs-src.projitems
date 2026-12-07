@@ -750,6 +750,7 @@
     <None Include="$(MSBuildThisFileDirectory)parityTrainPatternSwitch_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityTrainSmallFour_test.go" />
     <None Include="$(MSBuildThisFileDirectory)partialInstantiationAnonymousTypeArg_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)perLoopAnonRangeLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)perUnitAliasRenames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)plainLiteralAllocations_test.go" />
     <None Include="$(MSBuildThisFileDirectory)plainStringLiterals_test.go" />

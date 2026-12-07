@@ -394,6 +394,7 @@
     <Project Path="tests/Behavioral/PackageNameNotDirName/lib/PackageNameNotDirName.lib.csproj" />
     <Project Path="tests/Behavioral/PackageNameNotDirName/user/PackageNameNotDirName.user.csproj" />
     <Project Path="tests/Behavioral/PanicWhilePrintingPanic/PanicWhilePrintingPanic.csproj" />
+    <Project Path="tests/Behavioral/PerLoopAnonStructRangeLift/PerLoopAnonStructRangeLift.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/PromotedInterfacePointerRecord.csproj" />
     <Project Path="tests/Behavioral/PromotedInterfacePointerRecord/infoalias/PromotedInterfacePointerRecord.infoalias.csproj" />
     <Project Path="tests/Behavioral/PackageVarBlankImportInit/PackageVarBlankImportInit.csproj" />

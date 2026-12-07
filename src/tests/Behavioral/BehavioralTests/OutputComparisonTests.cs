@@ -2417,6 +2417,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPartialRedeclaration() => CheckTarget("PartialRedeclaration");
 
     [TestMethod]
+    public void CheckPerLoopAnonStructRangeLift() => CheckTarget("PerLoopAnonStructRangeLift");
+
+    [TestMethod]
     public void CheckPhase5Breakpoint() => CheckTarget("Phase5Breakpoint");
 
     [TestMethod]
