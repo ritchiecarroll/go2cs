@@ -22,22 +22,14 @@ internal static void q⁔(/*this*/ ref T h) { }
 
 internal static void poke(@unsafe.Pointer p, nint v) { (@unsafe.Pointer.To<nint>(p)).Value = v; }
 
-internal static void viaReceiver⁔(/*this*/ ж<T> Ꮡh) {
-    ref var h = ref Ꮡh.DerefOrNull();
-
-    poke((uintptr)@unsafe.Pointer.FromRef(ref h), 7);
-}
+internal static void viaReceiver⁔(/*this*/ ж<T> Ꮡh) { poke(@unsafe.Pointer.FromPinnedBox(Ꮡh), 7); }
 
 internal static void viaLocal⁔(/*this*/ ж<T> Ꮡh) {
     var p = Ꮡh;
     poke(@unsafe.Pointer.FromPinnedBox(p), 8);
 }
 
-internal static void viaParam⁔(/*this*/ ref T h, ж<T> Ꮡother) {
-    ref var other = ref Ꮡother.DerefOrNull();
-
-    poke((uintptr)@unsafe.Pointer.FromRef(ref other), 9);
-}
+internal static void viaParam⁔(/*this*/ ref T h, ж<T> other) { poke(@unsafe.Pointer.FromPinnedBox(other), 9); }
 
 internal static void viaFolded⁔(/*this*/ ж<T> Ꮡh) {
     var p = Ꮡh;
@@ -46,11 +38,7 @@ internal static void viaFolded⁔(/*this*/ ж<T> Ꮡh) {
 
 internal static void viaField⁔(/*this*/ ref T h) { poke(@unsafe.Pointer.FromPinnedBox(hold.p), 11); }
 
-internal static void viaRenamedReceiver⁔(/*this*/ ж<T> Ꮡq) {
-    ref var q = ref Ꮡq.DerefOrNull();
-
-    poke((uintptr)@unsafe.Pointer.FromRef(ref q), 12);
-}
+internal static void viaRenamedReceiver⁔(/*this*/ ж<T> Ꮡq) { poke(@unsafe.Pointer.FromPinnedBox(Ꮡq), 12); }
 
 internal static void viaLocalChain⁔(/*this*/ ж<T> Ꮡh) {
     var p = Ꮡh;

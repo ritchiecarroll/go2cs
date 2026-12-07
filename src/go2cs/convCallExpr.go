@@ -1206,9 +1206,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// (`ref var pc0 = ref Ꮡpc0.Value`) and has NO box to address — a value-ref receiver is
 				// `this ref T r` — so its address must come from the alias itself. This is the one
 				// mint that cannot retain (FromRef sees only the ref); a recorded residual, loud at
-				// the primitives if ever reached.
+				// the primitives if ever reached. A receiver whose box is in scope mints from it.
 				if v.exprIsDerefAliasedPointer(arg) {
-					if emission, ok := v.receiverPointerAtProvenUse(callExpr, pointerName); ok {
+					if emission, ok := v.receiverPointerFromBox(callExpr, pointerName); ok {
 						return emission
 					}
 
@@ -3931,9 +3931,9 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						// slot and the write never reached `h` (Go `7 8`, converted `7 0`). A local, a
 						// field or any other operand falls through to the box-carrying mint below.
 						//
-						// At a use known at this node, and with the receiver's box in scope, the box is
-						// emitted instead (receiverPointerAtProvenUse); every other use keeps FromRef.
-						if emission, ok := v.receiverPointerAtProvenUse(callExpr, pointerName); ok {
+						// With the receiver's box in scope, the box is emitted instead, at every use
+						// (receiverPointerFromBox); only a `[GoRecv] this ref T` receiver keeps FromRef.
+						if emission, ok := v.receiverPointerFromBox(callExpr, pointerName); ok {
 							return emission
 						}
 

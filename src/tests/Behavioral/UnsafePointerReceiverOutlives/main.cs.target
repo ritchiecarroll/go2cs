@@ -26,15 +26,11 @@ partial struct message {
 }
 
 internal static pointer pointer⁔(/*this*/ ж<message> Ꮡm) {
-    ref var m = ref Ꮡm.DerefOrNull();
-
-    return new pointer(p: (uintptr)@unsafe.Pointer.FromRef(ref m));
+    return new pointer(p: @unsafe.Pointer.FromPinnedBox(Ꮡm));
 }
 
 internal static @unsafe.Pointer raw⁔(/*this*/ ж<message> Ꮡm) {
-    ref var m = ref Ꮡm.DerefOrNull();
-
-    return (uintptr)@unsafe.Pointer.FromRef(ref m);
+    return @unsafe.Pointer.FromPinnedBox(Ꮡm);
 }
 
 internal static ж<message> use(@unsafe.Pointer p) {
@@ -42,9 +38,7 @@ internal static ж<message> use(@unsafe.Pointer p) {
 }
 
 internal static ж<message> handed⁔(/*this*/ ж<message> Ꮡm) {
-    ref var m = ref Ꮡm.DerefOrNull();
-
-    return use((uintptr)@unsafe.Pointer.FromRef(ref m));
+    return use(@unsafe.Pointer.FromPinnedBox(Ꮡm));
 }
 
 internal static pointer pointerOf(ж<message> m) {
