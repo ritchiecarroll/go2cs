@@ -1691,6 +1691,7 @@
     <Project Path="tests/Behavioral/UntypedConstArithmetic/UntypedConstArithmetic.csproj" />
     <Project Path="tests/Behavioral/UntypedConstDefine/UntypedConstDefine.csproj" />
     <Project Path="tests/Behavioral/UntypedConstFloatContext/UntypedConstFloatContext.csproj" />
+    <Project Path="tests/Behavioral/UntypedConstUnsignedContext/UntypedConstUnsignedContext.csproj" />
     <Project Path="tests/Behavioral/UntypedConstWideMask/UntypedConstWideMask.csproj" />
     <Project Path="tests/Behavioral/UntypedFloatConstExpr/UntypedFloatConstExpr.csproj" />
     <Project Path="tests/Behavioral/UntypedFloatDefault/UntypedFloatDefault.csproj" />

@@ -3622,6 +3622,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUntypedConstTypeArg() => CheckTarget("UntypedConstTypeArg");
 
     [TestMethod]
+    public void CheckUntypedConstUnsignedContext() => CheckTarget("UntypedConstUnsignedContext");
+
+    [TestMethod]
     public void CheckUntypedConstWideMask() => CheckTarget("UntypedConstWideMask");
 
     [TestMethod]
