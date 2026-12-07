@@ -1781,8 +1781,8 @@ nothing is boxed and the callee receives the slice itself rather than a copy, as
 does. `Value.Call` packs its loose arguments into a fresh array first (Go builds a new slice for them
 too); `Value.CallSlice` passes the caller's own slice through `GoReflect.InvokeVariadicSlice`, so a
 callee's element writes reach the caller's backing array, as Go's `CallSlice` does.
-<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:1940-1948#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
-     InvokeVariadicSlice: GoReflect.TypeLayout.cs:1848#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
+<!-- variadicTail: src/core/golib/GoReflect.TypeLayout.cs:1958-1966#1a17bc (a slice<TArg>, a named ISlice<TArg>, a TArg[] or null);
+     InvokeVariadicSlice: GoReflect.TypeLayout.cs:1866#e355fe. Wall E, COORD 2026-11-20T12:12:30Z. --> Two consequences worth
 stating: a panic inside the callee propagates natively (a direct call wraps nothing in a
 `TargetInvocationException`, unlike the fixed-arity `DynamicInvoke` path beside it), and a fixed
 prefix beyond the family's eight throws a named `NotImplementedException` rather than mis-indexing.

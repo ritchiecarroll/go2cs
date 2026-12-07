@@ -140,17 +140,45 @@ public class HeapInitRootingTests
         // inlined, a shared generic -- took that slot's address. The slot was address-exposed, reported live for
         // the whole frame, and rooted the key. heap must clear its parameter once the box holds the value.
         // `target = default!` over a generic T compiles to `ldarga.s 0; initobj !!T` (0F 00 FE 15).
-        MethodInfo heapInit = typeof(builtin).GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .Single(method => method.Name == "heap" && method.GetParameters().Length == 2);
-        byte[] il = heapInit.GetMethodBody()!.GetILAsByteArray()!;
+        //
+        // The promise is owed by every heap overload that takes a caller's VALUE of T, so each one is selected and
+        // checked, and an overload added later joins the set rather than slipping past a Single(). An overload that
+        // takes no value has nothing of the caller's to root: heap(out ж<T>) and heap(out ж<T>, params long[] dims)
+        // box a zero they make themselves (the dims overload is converter-emitted only for a zero-value local).
+        MethodInfo[] heapOverloads = typeof(builtin).GetMethods(BindingFlags.Public | BindingFlags.Static)
+            .Where(method => method.Name == "heap" && method.IsGenericMethodDefinition)
+            .ToArray();
 
-        bool clearsTarget = Enumerable.Range(0, il.Length - 3)
-            .Any(i => il[i] == 0x0F && il[i + 1] == 0x00 && il[i + 2] == 0xFE && il[i + 3] == 0x15);
+        MethodInfo[] valueTaking = heapOverloads.Where(TakesAValueOfT).ToArray();
+        MethodInfo[] zeroOnly = heapOverloads.Where(method => !TakesAValueOfT(method)).ToArray();
 
-        Assert.IsTrue(clearsTarget,
-            $"heap<T>(T, out ж<T>) leaves its parameter holding the initial value ({il.Length} IL bytes, no " +
-            "`ldarga.s 0; initobj`): inlined into a large frame, that parameter is an address-taken caller slot that " +
-            "roots the value for the whole frame");
+        // The selection is part of the claim: the one value-taking overload today, and both zero-value overloads
+        // (the dims one included) out of it.
+        Assert.AreEqual("heap(T, ж`1&)", string.Join(" | ", valueTaking.Select(Signature)));
+        CollectionAssert.AreEquivalent(new[] { "heap(ж`1&)", "heap(ж`1&, Int64[])" },
+            zeroOnly.Select(Signature).ToArray());
+
+        foreach (MethodInfo heapInit in valueTaking)
+        {
+            Assert.IsTrue(heapInit.GetParameters()[0].ParameterType == heapInit.GetGenericArguments()[0],
+                $"{Signature(heapInit)} takes its value somewhere other than argument 0, which the IL scan reads");
+
+            byte[] il = heapInit.GetMethodBody()!.GetILAsByteArray()!;
+
+            bool clearsTarget = Enumerable.Range(0, il.Length - 3)
+                .Any(i => il[i] == 0x0F && il[i + 1] == 0x00 && il[i + 2] == 0xFE && il[i + 3] == 0x15);
+
+            Assert.IsTrue(clearsTarget,
+                $"{Signature(heapInit)} leaves its parameter holding the initial value ({il.Length} IL bytes, no " +
+                "`ldarga.s 0; initobj`): inlined into a large frame, that parameter is an address-taken caller slot " +
+                "that roots the value for the whole frame");
+        }
+
+        static bool TakesAValueOfT(MethodInfo method) =>
+            method.GetParameters().Any(parameter => parameter.ParameterType == method.GetGenericArguments()[0]);
+
+        static string Signature(MethodInfo method) =>
+            $"{method.Name}({string.Join(", ", method.GetParameters().Select(parameter => parameter.ParameterType.Name))})";
     }
 
     private static void RequireNoInlining()
