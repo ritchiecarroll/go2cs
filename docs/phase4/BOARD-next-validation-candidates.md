@@ -46410,7 +46410,8 @@ nested array (`(*[2][3]int32)(p)`). Go reads 4, 2 and 2; converted, each refuses
 `docs/KnownIssues.md` (*Reflection refuses the length of an unnamed array type built without a value*), and
 `ANilArrayPointerFromANumberCarriesNoLengthWhereTheLanguagesNilDoes` pins each, beside the number cast and
 `To<array<byte>>`, which golib reaches but the converter does not emit for this shape. The cure for them is the
-converter passing N into `To<T>`, an emission change; not cut here.
+converter passing N into `To<T>`, an emission change; not cut here. COORD ruled it NARROW (215039Z): the stamp
+joins P2's nil-pointer-array dims follow-on, whose `nilArrayPtrDims` helper is the natural source of N.
 
 — P5 (2026-12-07)
 
