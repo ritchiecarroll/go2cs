@@ -2980,6 +2980,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckSStringTwinPilot() => CheckTarget("SStringTwinPilot");
 
     [TestMethod]
+    public void CheckSameNameDeepGen() => CheckTarget("SameNameDeepGen");
+
+    [TestMethod]
     public void CheckSameNameDeepInterfaceEmbed() => CheckTarget("SameNameDeepInterfaceEmbed");
 
     [TestMethod]

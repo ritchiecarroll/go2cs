@@ -1530,4 +1530,89 @@ public class FieldAccessGeneratorTests
         StringAssert.Contains(generated, PromotedRef("nint", "ID", $"{Inner}.Outer",
             $"ʗp.of({Inner}.Outer.ᏑBase).field({Inner}.Base.ᏑID)", "Base.ID"));
     }
+
+    // x/net's ipv4/ipv6 `PacketConn{…; payloadHandler}` over `payloadHandler{net.PacketConn; …}`: a promoted field named
+    // like the struct that promotes it. The converter selects it as `p.ΔPacketConn` (C# forbids a member named like its
+    // type, CS0542, so the struct's own promoted member carries the Δ), and a box property named `PacketConn` served
+    // nothing (CS1061). `Plain` is the control: the same depth, a field name that collides with nothing.
+    private const string SameNamePromoted = """
+        namespace go;
+
+        [GoFieldAccess(typeof(Conn), typeof(Plain))]
+        partial class main_package
+        {
+            public partial struct handler { public nint Conn; public nint n; }
+
+            public partial struct Conn
+            {
+                /*embed*/ public handler handler;
+                public nint t;
+            }
+
+            public partial struct plainHandler { public nint Inner; }
+
+            public partial struct Plain
+            {
+                /*embed*/ public plainHandler plainHandler;
+                public nint t;
+            }
+        }
+        """;
+
+    [TestMethod]
+    public void APromotedFieldNamedLikeItsStructTakesTheMarkedName()
+    {
+        string generated = Generate(SameNamePromoted);
+        const string Main = "global::go.main_package";
+
+        StringAssert.Contains(generated, PromotedRef("nint", "ΔConn", $"{Main}.Conn",
+            $"ʗp.of({Main}.Conn.Ꮡhandler).field({Main}.handler.ᏑConn)", "handler.Conn"), $"the selector's spelling, over the field's own path:\n{generated}");
+        Assert.IsFalse(generated.Contains("public ref nint Conn {"), "a property named like the struct serves no selector");
+        StringAssert.Contains(generated, PromotedRef("nint", "Inner", $"{Main}.Plain",
+            $"ʗp.of({Main}.Plain.ᏑplainHandler).field({Main}.plainHandler.ᏑInner)", "plainHandler.Inner"), "control: a plain name is unchanged");
+    }
+
+    // The same shape from ANOTHER package: the struct's own promoted member `ΔConn` sits beside the accessor that keeps
+    // the field's spelling, `ᏑConn`, as the type generator declares them.
+    private const string ForeignSameNamePromoted = """
+        namespace go;
+
+        public static partial class inner_package
+        {
+            public partial struct handler
+            {
+                public nint Conn;
+
+                public static ref nint ᏑConn(ref handler instance) => ref instance.Conn;
+            }
+
+            public partial struct Conn
+            {
+                [GoEmbedded] public handler handler;
+
+                [System.Diagnostics.CodeAnalysis.UnscopedRef] public ref nint ΔConn => ref handler.Conn;
+
+                public static ref handler Ꮡhandler(ref Conn instance) => ref instance.handler;
+                public static ref nint ᏑConn(ref Conn instance) => ref instance.handler.Conn;
+            }
+        }
+
+        public sealed class GoEmbeddedAttribute : System.Attribute { }
+        """;
+
+    [TestMethod]
+    public void AForeignPromotedMemberNamedLikeItsStructReadsTheFieldsAccessor()
+    {
+        string generated = Generate("""
+            namespace go;
+
+            [GoFieldAccess(typeof(inner_package.Conn))]
+            partial class main_package { }
+            """, ForeignReference(ForeignSameNamePromoted));
+
+        StringAssert.Contains(generated, "public ref nint ΔConn {", $"the box serves the selector's spelling:\n{generated}");
+        StringAssert.Contains(generated, "ᏑConn", "through the accessor the struct declares");
+        Assert.IsFalse(generated.Contains("ᏑΔConn"), "an accessor the struct does not declare");
+        Assert.IsFalse(generated.Contains("public ref nint Conn {"), "and once: no second property under the bare name");
+    }
 }

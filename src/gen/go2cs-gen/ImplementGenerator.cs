@@ -1170,7 +1170,11 @@ public class ImplementGenerator : ISourceGenerator
                 // was collision-renamed (`m_box.Value.ΔHandler` binds nothing, CS1061 — slogtest).
                 if (promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}"))
                 {
-                    string interfaceFieldName = GetDeltaLedGoName(interfaceType) ?? GetSimpleName(interfaceName, dropCollisionPrefix: true);
+                    // A same-name interface promoted from below a struct embed is the struct's `ΔName` member, which the
+                    // value form reads too (ResolveEmbedFieldName): x/net's ipv4/ipv6 PacketConn.
+                    string interfaceFieldName = GetDeltaLedGoName(interfaceType) ??
+                        (ResolveEmbedFieldName(structType, interfaceType) is { } resolved && PromotesFieldThroughStructEmbeds(structType, interfaceType) ? resolved : null) ??
+                        GetSimpleName(interfaceName, dropCollisionPrefix: true);
 
                     foreach (MethodInfo method in methods)
                     {
@@ -1719,6 +1723,12 @@ public class ImplementGenerator : ISourceGenerator
                 // the type out from under it.
                 EmbedFieldName = ResolveEmbedFieldName(structType, interfaceType),
                 Promoted = promoted || promotedPairs.Contains($"{structType.ToDisplayString()}|{interfaceType.ToDisplayString()}"),
+                // No field of the struct's own holds the interface: Go promotes it from below a struct embed, and a
+                // call through a pointer to the struct needs the twins' `ж<S>` forms (see PointerFormMethods).
+                PromotedThroughStructEmbed = !structType.GetMembers().OfType<IFieldSymbol>()
+                    .Any(field => !field.IsStatic && SymbolEqualityComparer.Default.Equals(field.Type, interfaceType)),
+                HolderDeclaredMethods = structType is INamedTypeSymbol holderStruct ?
+                    new HashSet<string>(GoMethodHosts.MethodHolders(holderStruct).SelectMany(holder => holder.MemberNames), StringComparer.Ordinal) : [],
                 StructTypeParameters = implTypeParameters,
                 StructConstraintClause = implConstraintClause,
                 Overrides = overrides,
@@ -2498,8 +2508,51 @@ public class ImplementGenerator : ISourceGenerator
             .Any(field => !field.IsStatic && field.Name == localName &&
                           SymbolEqualityComparer.Default.Equals(field.Type, interfaceType));
 
-        return declared ? localName : null;
+        if (declared)
+            return localName;
+
+        // The same-name interface embedded BELOW a struct embed (x/net's ipv4/ipv6 `PacketConn{…; payloadHandler}` over
+        // `payloadHandler{net.PacketConn; …}`) is no field of this struct: the field is the embedded struct's, under the
+        // interface's own name, and TypeGenerator declares its promoted accessor here as `ΔPacketConn` (CS0542 forbids the
+        // bare name). Deriving `PacketConn` named the TYPE: CS0120 on the members, CS1061 on the twins.
+        return localName == SameNameEmbedFieldName(structType, interfaceType) && PromotesFieldThroughStructEmbeds(structType, interfaceType) ? localName : null;
     }
+
+    /// <summary>
+    /// Reports whether Go's selector <c>s.&lt;interface name&gt;</c> on <paramref name="structType"/> selects an
+    /// <paramref name="interfaceType"/> field declared by a struct it embeds, at any depth below its own fields.
+    /// </summary>
+    /// <remarks>
+    /// Go's rule, walked over symbols: the shallowest depth holding a member of that name decides, and it selects only
+    /// when exactly one member there carries the name. Embeds are value struct fields named after their type (the
+    /// converter's `/*embed*/` fields, the Δ-escaped spelling included). A pointer embed is not walked: no case
+    /// needs it, and leaving it out can only keep today's derivation, never bind a wrong field.
+    /// </remarks>
+    private static bool PromotesFieldThroughStructEmbeds(ITypeSymbol structType, ITypeSymbol interfaceType)
+    {
+        string fieldName = interfaceType.Name;
+        List<INamedTypeSymbol> level = EmbeddedValueStructs(structType).ToList();
+        HashSet<ITypeSymbol> visited = new(SymbolEqualityComparer.Default) { structType };
+
+        while (level.Count > 0)
+        {
+            List<ISymbol> named = level.SelectMany(type => type.GetMembers(fieldName)).Where(member => !member.IsStatic).ToList();
+
+            if (named.Count > 0)
+                return named is [IFieldSymbol only] && SymbolEqualityComparer.Default.Equals(only.Type, interfaceType);
+
+            level = level.Where(visited.Add).SelectMany(EmbeddedValueStructs).Where(type => !visited.Contains(type)).ToList();
+        }
+
+        return false;
+    }
+
+    private static IEnumerable<INamedTypeSymbol> EmbeddedValueStructs(ITypeSymbol structType) =>
+        structType.GetMembers()
+            .OfType<IFieldSymbol>()
+            .Where(field => !field.IsStatic && field.Type is INamedTypeSymbol { TypeKind: TypeKind.Struct } &&
+                            (field.Name == field.Type.Name || field.Name == ShadowVarMarker + field.Type.Name))
+            .Select(field => (INamedTypeSymbol)field.Type);
 
     /// <summary>
     /// The Δ-escaped embed field name for a struct named like the interface it embeds, or <c>null</c>.
