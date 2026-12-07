@@ -1,8 +1,8 @@
 // Promoted-pointer-embed guard: an interface satisfied by methods promoted
 // through an embedded POINTER to a type whose package's C# namespace the
 // adapter cannot see (go.go for "go/ptrembedns", go.crypto for "crypto/sha3")
-// must forward through the package's static class, not extension syntax,
-// which does not bind with only `using go;` in scope (CS1929). Covers a single
+// needs that namespace imported (go2cs-gen WithEmbedNamespaces, train 30):
+// extension syntax does not bind with only `using go;` in scope (CS1929). Covers a single
 // pointer embed, several pointer embeds, value-receiver members that write
 // through the embedded value, and the two shapes that already worked: a value
 // embed and a pointer embed whose namespace is visible (bufio).
