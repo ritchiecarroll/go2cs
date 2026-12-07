@@ -2188,6 +2188,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNilPointerValueReceiverCall() => CheckTarget("NilPointerValueReceiverCall");
 
     [TestMethod]
+    public void CheckNilPtrArrayDimsProducers() => CheckTarget("NilPtrArrayDimsProducers");
+
+    [TestMethod]
     public void CheckNilPtrIdentity() => CheckTarget("NilPtrIdentity");
 
     [TestMethod]
