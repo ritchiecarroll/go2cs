@@ -146,6 +146,34 @@ func (v *Visitor) lhsIsEmptyInterface(lhs ast.Expr) bool {
 	return isIface && isEmpty
 }
 
+// emptyLiteralToDefinedString reports whether rhs is the untyped empty string literal and the target lhs has a
+// DEFINED string type: underlying string, not string itself (protobuf's `type nameSuffix string`, or a chain such as
+// `type A = string; type N A; type N2 N`). The literal pre-pass leaves the empty literal to render as `""u8`, so where
+// u8 is off it renders as a bare C# `""`, a System.String: golib converts that to @string, but nothing converts it to
+// a defined string type (CS0029). A type parameter's underlying type is its constraint interface, so it is not one of
+// these; its assignment already goes through builtin.StringToType<T>.
+func (v *Visitor) emptyLiteralToDefinedString(lhs, rhs ast.Expr) bool {
+	lit, ok := ast.Unparen(rhs).(*ast.BasicLit)
+
+	if !ok || lit.Kind != token.STRING {
+		return false
+	}
+
+	if tv, ok := v.info.Types[lit]; !ok || tv.Value == nil || tv.Value.Kind() != constant.String || constant.StringVal(tv.Value) != "" {
+		return false
+	}
+
+	lhsType := v.getType(lhs, false)
+
+	if lhsType == nil || types.Identical(lhsType, types.Typ[types.String]) {
+		return false
+	}
+
+	basic, ok := lhsType.Underlying().(*types.Basic)
+
+	return ok && basic.Kind() == types.String
+}
+
 // appendEmptyIfaceLitContext returns base with a boxed-@string literal context appended when
 // the assignment target is an EMPTY interface (see lhsIsEmptyInterface). Only string
 // basic-literals consult these flags (convBasicLit), so any other RHS is unaffected. A fresh
@@ -1949,7 +1977,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// arms compose. Only the BARE span is a ref struct, so the tuple arm alone
 				// (`field, env = env, ""`) keeps u8 off.
 				basicLitContext.u8StringOK = emptyIfaceTarget
-				basicLitContext.castToGoString = emptyIfaceTarget
+				// With u8 off, the empty literal (which the literal pre-pass leaves uncast) renders as a bare C# `""`,
+				// which reaches a `string` target but no DEFINED string type: protobuf's protoregistry
+				// `name, *s = protoreflect.Name(*s), ""` over `type nameSuffix string`, and protodesc's
+				// `scope, ref = "", ref[1:]` (CS0029). Such a target takes the `(@string)""` a return already writes.
+				basicLitContext.castToGoString = emptyIfaceTarget || rhsLen > 1 && v.emptyLiteralToDefinedString(lhs, rhs)
 				basicLitContext.spanTargetUnsupported = true
 				contexts = append(contexts, basicLitContext)
 			}

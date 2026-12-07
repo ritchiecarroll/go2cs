@@ -3352,6 +3352,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckTupleDestructureEscapingLocal() => CheckTarget("TupleDestructureEscapingLocal");
 
     [TestMethod]
+    public void CheckTupleEmptyLiteralNamedString() => CheckTarget("TupleEmptyLiteralNamedString");
+
+    [TestMethod]
     public void CheckTupleMixedDeclareReassign() => CheckTarget("TupleMixedDeclareReassign");
 
     [TestMethod]
