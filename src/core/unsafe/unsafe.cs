@@ -936,13 +936,13 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     // fall-through box. A window over storage the collector may move would read and write whatever lies at the old
     // address once it moves (measured 2026-11-20: a write through such a window after a collection was lost).
     //
-    // An E that holds a reference passes no opener, so it answers exactly what To<array<E>>(p) answers; the converter
-    // keeps such an E, a named array and a FromRef operand off this door.
+    // An E that holds a reference passes no opener and answers what To<array<E>>(p) answers; the converter keeps such
+    // an E, a named array and a FromRef operand off this door. A nil p is Go's nil of N, as (*[N]E)(nil) is.
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     public static ж<array<E>> ToArray<E>(Pointer? p, long length)
     {
         if (p is null || p.IsNull)
-            return ж<array<E>>.FromNumber(default, carried: null);
+            return ж<array<E>>.NilBoxOfDims(length);
 
         if (p.m_retainedSource is ж<array<E>> itself && NamesAManagedSourceByAddress(p, out _))
             return itself;

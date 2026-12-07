@@ -1332,8 +1332,8 @@ rather than answer 0. These types carry no length:
 - `reflect.TypeFor[[4]int]()`, and any other array type named only as a type argument;
 - the element of an empty map literal of arrays, `reflect.TypeOf(map[string][4]int{}).Elem()`;
 - the pointee of a nil pointer declared with its zero value (`var p *[4]int`, `var p *[4]int = nil`);
-- the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number,
-  `(*[4]byte)(unsafe.Pointer(nil))` or `(*[4]byte)(unsafe.Pointer(u))` with `u` zero;
+- the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number when the array's element is an
+  array or holds a reference, `(*[2][3]int32)(unsafe.Pointer(nil))` or `(*[2]string)(unsafe.Pointer(u))` with `u` zero;
 - the element of a slice of arrays reached through a pointer to a variable, `reflect.TypeOf(&s).Elem().Elem()`
   for `s` of type `[][4]int32`, however `s` was declared;
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
@@ -1348,7 +1348,8 @@ address (`dec.Decode(&s)`) panics where Go fills it. go2cs 1.26.11.2 returns an 
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
 are not affected, and so does the pointee of a nil written as a conversion (`p := (*[4]int)(nil)`) or returned,
-passed or assigned. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
+passed or assigned, or converted from a nil `unsafe.Pointer` or a zero number to any other unnamed array pointer
+(`(*[4]byte)(unsafe.Pointer(nil))`). A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
 of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
 of a func type built by `reflect.FuncOf`.
 
@@ -1387,6 +1388,12 @@ of arrays.
      (P2, the next seat, owed for .5), a func-typed struct field (P3) and a func var behind a pointer (P4, a separate
      mechanism). Each refuses by name in the guard's last section; census: 0 func-typed struct fields with an
      array in std on five flavours or in the behavioral tree. -->
+<!-- 2026-12-07, P5 door A (claude/p5-door-a-nil-dims), COORD order 211822Z: unsafe.Pointer.ToArray<E>(p, N), the
+     converter's emission for an unnamed array pointer whose element holds no reference (keptArrayDoor.go), answers a nil
+     p with NilBoxOfDims(N), so (*[4]byte)(unsafe.Pointer(nil)), a nil variable and a zero uintptr read Len 4 as under go
+     run (GolibTests ANilArrayPointerThroughTheArrayDoorCarriesItsLength, red at 235de739d3). The bullet keeps the forms
+     emitted as To<T>, which is not handed N, measured with go2cs at 235de739d3: (*[4]*int)(p), (*[2]string)(p) and
+     (*[2][3]int32)(p) refuse where go run reads 4, 2 and 2 (pinned in ANilArrayPointerFromANumberCarriesNoLength...). -->
 <!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: a signature's own array
      results are carried (a declaration's per-result comments recorded at position -1, a func literal's
      [return: GoSigDims]), and reflect.FuncOf composes parameter and result dims, so the results bullet is gone. The

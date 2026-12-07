@@ -46387,4 +46387,31 @@ JIT dll still naming the old helper and the AOT exe byte-identical to base.
 
 — i9 (2026-12-04)
 
+## 2026-12-07 — P5 (door A nil dims, COORD 211822Z): the 2026-11-14 row "a nil array pointer made from a number carries no length" is CURED for the converter's array door — CLOSED; the To<T> forms narrowed into KnownIssues, claude/p5-door-a-nil-dims
+
+**The cure.** `@unsafe.Pointer.ToArray<E>(p, N)`, which the converter emits for `(*[N]E)(unsafe.Pointer(p))` over an
+unnamed array whose element holds no reference (`keptArrayDoor.go`), answered a nil `p` with
+`FromNumber(default, carried: null)`, a nil with no length. It now answers `ж<array<E>>.NilBoxOfDims(N)`, the same
+interned nil the language's own `(*[N]E)(nil)` is emitted as (i9 named it as a one-liner in G5). Golib only; no
+emission moves.
+
+**The premise, measured at master `235de739d3`** (posted to COORD before building). One probe, converted by a
+master-built go2cs and run beside `go run` (Go 1.26.11): `(*[4]byte)(unsafe.Pointer(nil))`, the same from a nil
+`unsafe.Pointer` variable and from `unsafe.Pointer(u)` with `u` zero are all emitted as `ToArray<byte>(…, 4)`, and
+each refused Len by name ("the length of [?]uint8 is not known") where Go reads 4. A named array (`(*quad)(np)`)
+read 4 already, as did the controls (the language's nil, a live array).
+
+**Red first.** `GolibTests.NativeArrayViewFloorTests.ANilArrayPointerThroughTheArrayDoorCarriesItsLength`, the three
+spellings through `ToArray`: Failed 1, Passed 6 at `235de739d3`, on the Len assertion; green with the cure.
+
+**What stays open, narrowed.** A conversion emitted as `@unsafe.Pointer.To<T>(p)` is not handed N. With go2cs at
+`235de739d3`, three shapes take it: an element that holds a reference (`(*[4]*int)(p)`, `(*[2]string)(p)`) and a
+nested array (`(*[2][3]int32)(p)`). Go reads 4, 2 and 2; converted, each refuses by name. They stay in
+`docs/KnownIssues.md` (*Reflection refuses the length of an unnamed array type built without a value*), and
+`ANilArrayPointerFromANumberCarriesNoLengthWhereTheLanguagesNilDoes` pins each, beside the number cast and
+`To<array<byte>>`, which golib reaches but the converter does not emit for this shape. The cure for them is the
+converter passing N into `To<T>`, an emission change; not cut here.
+
+— P5 (2026-12-07)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
