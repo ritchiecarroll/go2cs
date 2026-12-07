@@ -18,9 +18,9 @@ internal static slice<nint> get(bool nilSlice) {
     return [];
 }
 
-internal static ж<array<nint>> ptrUnnamed(slice<nint> s) { return Ꮡ(array<nint>.Alias(s, 0)); }
+internal static ж<array<nint>> ptrUnnamed(slice<nint> s) { return array<nint>.AliasPointer(s, 0); }
 
-internal static ж<z0> ptrNamed(slice<nint> s) { return Ꮡ((z0)array<nint>.Alias(s, 0)); }
+internal static ж<z0> ptrNamed(slice<nint> s) { return array<nint>.AliasPointer(s, 0, static ᴛ => (z0)ᴛ); }
 
 internal static void main() {
     slice<nint> nilS = default;
@@ -30,8 +30,8 @@ internal static void main() {
     fmt.Println("unnamed:", ptrUnnamed(nilS) == nil, ptrUnnamed(empty) == nil, ptrUnnamed(backed) == nil);
     fmt.Println("named:", ptrNamed(nilS) == nil, ptrNamed(empty) == nil, ptrNamed(backed) == nil);
 
-    var p = Ꮡ(array<nint>.Alias(get(true), 0));
-    var q = Ꮡ(array<nint>.Alias(get(false), 0));
+    var p = array<nint>.AliasPointer(get(true), 0);
+    var q = array<nint>.AliasPointer(get(false), 0);
     fmt.Println("once:", p == nil, q == nil, calls);
 
     var r = ptrUnnamed(empty); if (r != nil) {

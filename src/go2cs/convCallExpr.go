@@ -883,6 +883,22 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
 				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
 					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
+
+					// A NIL slice converts to a NIL pointer ("if the slice is nil, the result is a nil pointer"), and
+					// only a zero-length target can meet one: a nil slice has length 0, so any longer target panics
+					// on the length check first. Boxing Alias's empty array made (*[0]T)(nilSlice) == nil read
+					// false, silently; golib's array<T>.AliasPointer(s, 0) returns nil for a nil slice and evaluates
+					// s once. A defined target passes its own conversion, which wraps without a copy as above.
+					if resultArr.Len() == 0 {
+						source := v.convExpr(arg, nil)
+
+						if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
+							return fmt.Sprintf("array<%s>.AliasPointer(%s, 0, static %s => (%s)%s)", elemName, source, TempVarMarker, definedName, TempVarMarker)
+						}
+
+						return fmt.Sprintf("array<%s>.AliasPointer(%s, 0)", elemName, source)
+					}
+
 					window := fmt.Sprintf("array<%s>.Alias(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
 
 					if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
