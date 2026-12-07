@@ -2080,6 +2080,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNamedValueTypeClash() => CheckTarget("NamedValueTypeClash");
 
     [TestMethod]
+    public void CheckNamedWrapperLoadCycle() => CheckTarget("NamedWrapperLoadCycle");
+
+    [TestMethod]
     public void CheckNarrowArithmeticArg() => CheckTarget("NarrowArithmeticArg");
 
     [TestMethod]

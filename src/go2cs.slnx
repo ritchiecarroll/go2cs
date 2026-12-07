@@ -1144,6 +1144,7 @@
     <Project Path="tests/Behavioral/NamedNumericSwitchLiteral/NamedNumericSwitchLiteral.csproj" />
     <Project Path="tests/Behavioral/NamedNumericShiftConv/NamedNumericShiftConv.csproj" />
     <Project Path="tests/Behavioral/NamedResultDeferCapture/NamedResultDeferCapture.csproj" />
+    <Project Path="tests/Behavioral/NamedWrapperLoadCycle/NamedWrapperLoadCycle.csproj" />
     <Project Path="tests/Behavioral/NarrowArithmeticArg/NarrowArithmeticArg.csproj" />
     <Project Path="tests/Behavioral/NarrowArithmeticCompileSinks/NarrowArithmeticCompileSinks.csproj" />
     <Project Path="tests/Behavioral/NarrowArithmeticSinks/NarrowArithmeticSinks.csproj" />

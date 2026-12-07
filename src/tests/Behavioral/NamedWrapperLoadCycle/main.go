@@ -38,6 +38,25 @@ type Job struct {
 
 type Queue chan Job
 
+// A GENERIC named slice closes it, and so does a named type over a named slice.
+type Tree[T any] struct {
+	v    T
+	kids Forest[T]
+}
+
+type Forest[T any] []Tree[T]
+
+func (f *Forest[T]) Plant(v T) { *f = append(*f, Tree[T]{v: v}) }
+
+type Branch struct {
+	label string
+	kids  Twigs
+}
+
+type Twigs Branches
+
+type Branches []Branch
+
 // A field of a GENERIC struct closes it.
 type GA[T any] struct {
 	v T
@@ -172,6 +191,30 @@ func generics() {
 	fmt.Printf("generic print: %v\n", g)
 }
 
+func genericWrappers() {
+	t := Tree[string]{v: "root"}
+	t.kids.Plant("a")
+	t.kids.Plant("b")
+	t.kids[1].kids.Plant("b1")
+	pt := &t
+	pt.kids[0].v = "a2"
+	c := t
+	c.kids = c.kids[:1]
+	fmt.Println("generic wrapper:", len(t.kids), t.kids[0].v, t.kids[1].kids[0].v, len(c.kids), reflect.DeepEqual(t, c))
+	k := reflect.ValueOf(t).FieldByName("kids")
+	fmt.Println("generic wrapper reflect:", k.Type(), k.Len(), k.Index(1).FieldByName("kids").Len())
+	fmt.Printf("generic wrapper print: %v\n", t)
+
+	b := Branch{label: "top"}
+	b.kids = append(b.kids, Branch{label: "x"}, Branch{label: "y"})
+	b.kids[0].kids = Twigs(Branches{{label: "x1"}})
+	bs := Branches(b.kids)
+	bs[1].label = "y2"
+	fmt.Println("named of named:", len(b.kids), b.kids[1].label, b.kids[0].kids[0].label, reflect.TypeOf(b.kids).Name(),
+		reflect.DeepEqual(b.kids, Twigs(bs)))
+	fmt.Printf("named of named print: %+v\n", b)
+}
+
 func anonymous() {
 	var a AnonA
 	a.s.tag = "t"
@@ -200,6 +243,7 @@ func main() {
 	printing()
 	channels()
 	generics()
+	genericWrappers()
 	anonymous()
 	arrays()
 }

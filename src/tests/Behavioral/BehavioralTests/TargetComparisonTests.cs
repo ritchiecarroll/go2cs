@@ -2083,6 +2083,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNamedValueTypeClash() => CheckTarget("NamedValueTypeClash");
 
     [TestMethod]
+    public void CheckNamedWrapperLoadCycle() => CheckTarget("NamedWrapperLoadCycle");
+
+    [TestMethod]
     public void CheckNarrowArithmeticArg() => CheckTarget("NarrowArithmeticArg");
 
     [TestMethod]
