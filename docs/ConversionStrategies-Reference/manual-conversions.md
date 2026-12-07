@@ -977,9 +977,9 @@ literal or local function carries the attribute `[GoSigDims("func([5])")]`.
 ```go
 func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
 ```
-<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:21-21 -->
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:25-25 -->
 ```csharp
-internal static array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
+internal static /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
 ```
 
 `GoReflect.FuncSigDims` (a func value) and `GoReflect.MethodSigDims` (a method's type) read it back
@@ -990,19 +990,75 @@ and the results, and adds nothing when it states nothing. So no key that existed
 the value route and the nested route key one Go type the same way. A text that does not parse is
 refused by name, since it can only be a drift between the converter and the reader.
 
-Three positions are not carried yet and refuse by name, as
+**A signature's own array results.** `reflect.TypeOf(f).Out(0)` for `func f() [4]int32` has the same
+problem: a result has no value to measure, and a multi-result func returns a `ValueTuple`, whose
+elements have no attribute position. So a declaration states each array result's dims as a comment
+before that result's type, a lone result or a tuple element, and go2cs-gen records the results as
+one `GoParamSigDimsAttribute` at position `-1`, "the method's own results", whose text is the
+results' signature with no parameters, `func()(` slots `)`. A func literal, a local function or an
+interface member carries the same text on its return value, `[return: GoSigDims("func()([3])")]`.
+
+```go
+func retArr() [4]int32 { return [4]int32{} }
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:43-43 -->
+```csharp
+internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
+```
+
+```go
+func mixed(f func(int, [1]uint32, float64, M) (int, [1]uint32, float64), a0 int, a1 [1]uint32, a2 float64) (int, [1]uint32, float64) {
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:31-31 -->
+```csharp
+internal static (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
+```
+
+```go
+show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154-154 -->
+```csharp
+    show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
+```
+
+```go
+type IR interface{ Get() [4]int32 }
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:21-23 -->
+```csharp
+partial interface IR {
+    [return: GoSigDims("func()([4])")] array<int32> Get();
+}
+```
+
+The reader stores the results one slot past the parameters, and `GoReflect.FuncSigDims` and
+`GoReflect.MethodSigDims` fold them into the same `GoSigDims` as the results' dims, so `Out(i)` of the
+top-level func type knows its length exactly as `Out(i)` of a nested one does. A `-1` record on a
+method that returns nothing is refused by name.
+
+`reflect.FuncOf` composes the same cargo from the types it is given, by the converter's own rule: an
+unnamed array (or an unnamed pointer to one) gives its dims, an unnamed func type gives its own
+signature, and a named type gives nothing. So `reflect.FuncOf(nil, []reflect.Type{reflect.TypeOf([4]int32{})}, false)`
+is the very type `reflect.TypeOf(retArr)` reads, as in Go, and its `Out(0).Len()` is 4.
+
+Two positions are not carried yet and refuse by name, as
 [`reflect.Type.Len` refuses an array length it cannot see](#reflecttypelen-refuses-an-array-length-it-cannot-see).
-They are a signature's own array
-**results** (`reflect.TypeOf(f).Out(0)` for `func f() [4]int32`), a func-typed struct **field**'s
-signature, and a func variable's signature reached through a **pointer** (`reflect.TypeOf(&g).Elem()`).
+They are a func-typed struct **field**'s signature, and a func variable's signature reached through a
+**pointer** (`reflect.TypeOf(&g).Elem()`).
 See [Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value).
 
 Guarded by: `tests/Behavioral/ReflectNestedFuncSigDims`, which is byte-identical to `go run`. It covers
 the nested `Len`, `String`, `Zero` and `New` lengths through a declaration, a mixed signature, two
 levels of nesting, a pointer to an array, a `[2][3]` element, a lambda and a method's type. It also
-replays `TestReflectMakeFuncCallABI`'s `MakeFunc`, `Call` and `DeepEqual` flow over a nested func type,
-and checks that the three uncarried positions refuse rather than answer a wrong length.
-`tests/Behavioral/ArrayTypeArgZeroRefusals` pins the attribute form on two lambdas.
+replays `TestReflectMakeFuncCallABI`'s `MakeFunc`, `Call` and `DeepEqual` flow over a nested func type.
+It reads a signature's own results through a declaration, a tuple, a nested declaration, a lambda and
+an interface method,
+checks that `FuncOf` over arrays, a pointer to an array and a func-typed parameter equals `TypeOf` of
+the matching declaration with the same lengths on both sides, and checks that the two uncarried
+positions refuse rather than answer a wrong length. `tests/Behavioral/ArrayTypeArgZeroRefusals` pins
+the attribute form on two lambdas. `GenTests.MemberRecordGeneratorTests` pins the `-1` record.
+
 <!-- 2026-12-06, i9 P1 (claude/i9-g5-sig-dims-nested), COORD rulings that day: G5's reflect sweep read
      TestReflectMakeFuncCallABI and its three subtests undisclosed (the B2 Zero refusal firing on In(0).In(0));
      before B2, Zero built [0] silently. Census of array-in-signature sites (go/ast, parse-only, build
@@ -1010,6 +1066,16 @@ and checks that the three uncarried positions refuse rather than answer a wrong 
      crypto/internal/entropy Depleted 1), 2 in the behavioral tree (lambdas), 0 func-typed struct fields.
      Corpus footprint: entropy.cs 1 line, the ArrayTypeArgZeroRefusals golden 2 lines. Results (P2) are
      the next seat; the field (P3) and the pointer route (P4) stay refused. -->
+<!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: A, the results ride
+     GoParamSigDims at position -1 with the text func()(slots), no new name; B, GoSigDimsAttribute's targets widen
+     to ReturnValue (a [go-tier2] ruling line in PublicSurface.golib.txt); FuncOf folds in the parameters' dims as
+     well as the results', closing the parity gap in which FuncOf built a dims-less func type unequal to TypeOf of
+     the matching declaration. Census of array results in signatures (go/ast, parse-only, per flavour): windows/amd64
+     49 value + 11 pointer, linux/amd64 52 + 10, darwin/amd64 51 + 10; 0 nested func types in a result position in
+     std or the behavioral tree. Interface-method results fold in because the reader route was free at the cut: golib
+     reads [return: GoSigDims] off whichever method Method(i) resolves, measured by hand-placing the attribute on the
+     row's interface member before the converter emitted it (0 such sites in std on any flavour, 1 in the behavioral
+     tree). The field (P3) and the pointer route (P4) stay refused, as KnownIssues. -->
 
 **The `reflect.DeepEqual` bridge (`reflect/deepequal_impl.cs`).**<!-- history: Phase-4, blocker-map R5 --> Go's
 `deepValueEqual` keys its cycle-detection `visited` map on the values' internal data words (`v.ptr` /

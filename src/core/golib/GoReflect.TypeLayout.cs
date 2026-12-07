@@ -2098,11 +2098,10 @@ public static partial class GoReflect
 
         ParameterInfo[] declared = method.GetParameters();
 
-        if (declared.Length == 0 || d.GetType().GetMethod("Invoke") is not { } invoke ||
-            invoke.GetParameters().Length != declared.Length)
-        {
+        // No zero-parameter early-out here, unlike FuncParamDims: a func with no parameters can still have array results
+        // (`func retArr() [4]int32`).
+        if (d.GetType().GetMethod("Invoke") is not { } invoke || invoke.GetParameters().Length != declared.Length)
             return null;
-        }
 
         return paramSigs(method, declared);
     }
@@ -2117,12 +2116,15 @@ public static partial class GoReflect
         return paramSigs(method, method.GetParameters());
     }
 
-    // A method's parameter signatures depend on the method alone, and abi.TypeOf asks on every TypeOf of a func
-    // value (Method(i).Type on every call too), so the answer is cached per method: the walk below runs once per key.
+    // A method's signature dims, its parameters' and its own results', depend on the method alone, and abi.TypeOf asks on
+    // every TypeOf of a func value (Method(i).Type on every call too), so the answer is cached per method: the walk below
+    // runs once per key.
     private static readonly ConcurrentDictionary<MethodInfo, GoSigDims?> s_paramSigs = new();
 
     // A parameter's nested signature: its own [GoSigDims] (a lambda's or a local function's), or the
-    // [GoParamSigDims] record go2cs-gen wrote on the declaring type from the converter's `/*func(...)*/` comment.
+    // [GoParamSigDims] record go2cs-gen wrote on the declaring type from the converter's `/*func(...)*/` comment. The
+    // method's own results the same way: [return: GoSigDims("func()(...)")] on a lambda or local function, or the record
+    // at position -1 from a declaration's result comments; only the out half of that text is read.
     private static GoSigDims? paramSigs(MethodInfo method, ParameterInfo[] declared) =>
         s_paramSigs.GetOrAdd(method, static (method, declared) => readParamSigs(method, declared), declared);
 
@@ -2130,6 +2132,10 @@ public static partial class GoReflect
     {
         GoSigDims?[]? nested = null;
         string?[]? recorded = method.DeclaringType is { } declaring && ParamSigDimsRecords(declaring).TryGetValue(RecordedMethod(method), out string?[]? found) ? found : null;
+        string? resultText = method.ReturnParameter.GetCustomAttributes(typeof(GoSigDimsAttribute), false) is [GoSigDimsAttribute returned]
+            ? returned.Signature
+            : recorded is not null && recorded.Length > declared.Length ? recorded[declared.Length] : null;
+        GoSigDims? results = resultText is null ? null : GoSigDims.Parse(resultText);
 
         for (int i = 0; i < declared.Length; i++)
         {
@@ -2144,7 +2150,7 @@ public static partial class GoReflect
             nested[i] = GoSigDims.Parse(text);
         }
 
-        return nested is null ? null : new GoSigDims(null, null, nested, null);
+        return nested is null && results is null ? null : new GoSigDims(null, results?.Outs, nested, results?.NestedOuts);
     }
 
     // -------- func signature channel directions ([GoSigChanDir], NEW-1b) --------

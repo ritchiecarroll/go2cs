@@ -4,7 +4,7 @@ using fmt = fmt_package;
 
 partial class main_package {
 
-internal static partial array<byte> encode(nint e) {
+internal static partial /*[3]*/ array<byte> encode(nint e) {
     array<byte> buf = new(3);
     buf[0] = (byte)((byte)(e / 100) + '0');
     buf[1] = (byte)((byte)(e / 10) % 10 + '0');

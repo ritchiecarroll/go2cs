@@ -3953,7 +3953,45 @@ public static Type FuncOf(slice<Type> @in, slice<Type> @out, bool variadic) {
         // delegate that would misdescribe it — the boundary MakeDelegateType already draws.
         throw panic("reflect.FuncOf: " + ex.Message);
     }
-    return toType(abi.synthType(ft));
+    // The cargo TypeOf reads off a declared func of this signature, composed from the given types so the two key one Go
+    // type the same way: each argument's array dims (funcParamDims) and, in funcSig, each result's dims and each
+    // func-typed position's own signature. Without it FuncOf([ArrayOf(4, int32)], …) was a dims-less func type unequal
+    // to TypeOf of the matching declaration (COORD ruling 2026-12-06T21:45Z: ins and outs both).
+    nint[]?[] inDims = new nint[]?[len(@in)];
+    GoSigDims?[] inSigs = new GoSigDims?[len(@in)];
+    nint[]?[] outDims = new nint[]?[len(@out)];
+    GoSigDims?[] outSigs = new GoSigDims?[len(@out)];
+    bool anyInDims = false;
+    for (nint i = 0; i < len(@in); i++) {
+        (inDims[i], inSigs[i]) = funcPositionCargo(@in[i]);
+        anyInDims |= inDims[i] is not null;
+    }
+    for (nint i = 0; i < len(@out); i++) {
+        (outDims[i], outSigs[i]) = funcPositionCargo(@out[i]);
+    }
+    return toType(abi.synthType(ft, null, anyInDims ? inDims : null, null, null, null, null, new GoSigDims(null, outDims, inSigs, outSigs)));
+}
+
+// funcPositionCargo is the cargo a func signature position of type t carries, by the converter's own rule for a
+// parameter or a result (paramArrayDims and paramSigDims): an UNNAMED array's dims, or an unnamed pointer to one its
+// pointee's; an UNNAMED func type's own signature. A named type states its own and carries nothing here.
+private static (nint[]? dims, GoSigDims? sig) funcPositionCargo(Type t) {
+    if (len(t.Name()) != 0) {
+        return (null, null);
+    }
+    var (rt, ok) = t._<ж<rtype>>(ᐧ);
+    if (!ok || rt == nil) {
+        return (null, null);
+    }
+    Kind kind = t.Kind();
+    if (kind == Array || kind == Pointer && t.Elem().Kind() == Array && len(t.Elem().Name()) == 0) {
+        return (rt.Value.t.arrayDims, null);
+    }
+    if (kind == Func) {
+        GoSigDims sig = new(rt.Value.t.funcParamDims, rt.Value.t.funcSig?.Outs, rt.Value.t.funcSig?.NestedIns, rt.Value.t.funcSig?.NestedOuts);
+        return (null, sig.IsEmpty ? null : sig);
+    }
+    return (null, null);
 }
 
 // ChanOf returns the channel type with the given direction and element type.

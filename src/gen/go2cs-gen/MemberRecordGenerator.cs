@@ -245,11 +245,14 @@ public static class MemberMarkers
     /// parameter's, golib's GoSigDims), or null when there is none. It sits where a dims comment sits and is read the same
     /// way; the text is recorded as written, and golib parses it.
     /// </summary>
-    public static string? SigOf(ParameterSyntax parameter)
-    {
-        if (parameter.Type is not { } type)
-            return null;
+    public static string? SigOf(ParameterSyntax parameter) => parameter.Type is { } type ? SigBefore(type) : null;
 
+    /// <summary>
+    /// The text of the <c>/*func(...)*/</c> comment directly before <paramref name="type"/> (a parameter's or a result's), or
+    /// null when there is none.
+    /// </summary>
+    public static string? SigBefore(TypeSyntax type)
+    {
         SyntaxToken first = type.GetFirstToken();
         SyntaxTriviaList leading = first.LeadingTrivia;
         SyntaxTriviaList trivia = leading.Count > 0 && !leading.All(item => item.IsKind(SyntaxKind.WhitespaceTrivia) || item.IsKind(SyntaxKind.EndOfLineTrivia))
@@ -270,6 +273,37 @@ public static class MemberMarkers
         string text = comment.Substring(2, comment.Length - 4);
 
         return text.All(character => character is '(' or ')' or ',' or '[' or ']' or 'f' or 'u' or 'n' or 'c' || char.IsDigit(character)) ? text : null;
+    }
+
+    /// <summary>
+    /// The dims text of a method's own RESULTS, read from the comment the converter writes before each result type (a
+    /// dims comment, or a func-typed result's <c>/*func(...)*/</c>), as <c>func()(</c> slots <c>)</c>, or null when no result
+    /// carries one. It is recorded as <c>[GoParamSigDims]</c> at position -1, the method's own results (COORD ruling
+    /// 2026-12-06T21:45Z); golib reads only its out half. A tuple's elements are read as ChanDirMarkers.ResultDirs reads them.
+    /// </summary>
+    public static string? ResultSig(MethodDeclarationSyntax method)
+    {
+        TypeSyntax[] results = method.ReturnType switch
+        {
+            PredefinedTypeSyntax { Keyword.Text: "void" } => [],
+            TupleTypeSyntax tuple => tuple.Elements.Select(element => element.Type).ToArray(),
+            TypeSyntax single => [single]
+        };
+
+        string[] slots = new string[results.Length];
+        bool stated = false;
+
+        for (int index = 0; index < results.Length; index++)
+        {
+            if (DimsBefore(results[index].GetFirstToken()) is { } dims)
+                slots[index] = string.Concat(dims.Select(dim => "[" + dim.ToString(CultureInfo.InvariantCulture) + "]"));
+            else
+                slots[index] = SigBefore(results[index]) ?? "";
+
+            stated |= slots[index].Length > 0;
+        }
+
+        return stated ? "func()(" + string.Join(",", slots) + ")" : null;
     }
 
     /// <summary>The dims comment before <paramref name="field"/>'s type.</summary>
@@ -346,7 +380,7 @@ public sealed class MemberMarkerFinder : ISyntaxReceiver
         {
             case FieldDeclarationSyntax field when MemberMarkers.HasEmbed(field) || MemberMarkers.TagOf(field) is not null || MemberMarkers.DimsOf(field) is not null || MemberMarkers.KeyDimsOf(field) is not null:
             case PropertyDeclarationSyntax property when MemberMarkers.TagOf(property) is not null:
-            case MethodDeclarationSyntax method when method.ParameterList.Parameters.Any(parameter => MemberMarkers.DimsOf(parameter) is not null || MemberMarkers.SigOf(parameter) is not null):
+            case MethodDeclarationSyntax method when method.ParameterList.Parameters.Any(parameter => MemberMarkers.DimsOf(parameter) is not null || MemberMarkers.SigOf(parameter) is not null) || MemberMarkers.ResultSig(method) is not null:
             case StructDeclarationSyntax or ClassDeclarationSyntax when MemberMarkers.DimsOf((BaseTypeDeclarationSyntax)syntaxNode) is not null:
                 Members.Add((MemberDeclarationSyntax)syntaxNode);
                 break;
@@ -521,6 +555,14 @@ public class MemberRecordGenerator : ISourceGenerator
                                 $"new global::System.Type[] {{ {parameterTypes} }}, {position}, {SymbolDisplay.FormatLiteral(parameterSig, true)})]");
                             recordedAny = true;
                         }
+                    }
+
+                    // The method's own results, at position -1: `func()(` slots `)` (golib's GoReflect.ParamSigDimsRecords).
+                    if (MemberMarkers.ResultSig(method) is { } resultSig)
+                    {
+                        add(method, methodSymbol.ContainingType, $"[global::go.GoParamSigDims({SymbolDisplay.FormatLiteral(methodSymbol.Name, true)}, " +
+                            $"new global::System.Type[] {{ {parameterTypes} }}, -1, {SymbolDisplay.FormatLiteral(resultSig, true)})]");
+                        recordedAny = true;
                     }
 
                     if (recordedAny)

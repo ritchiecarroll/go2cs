@@ -18,13 +18,17 @@ partial struct S {
     public Action<array<byte>> F;
 }
 
-internal static array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
+partial interface IR {
+    [return: GoSigDims("func()([4])")] array<int32> Get();
+}
+
+internal static /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
     a0 = a0.Clone();
 
     return f(a0, new M());
 }
 
-internal static (nint, array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
+internal static (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
     a1 = a1.Clone();
 
     return f(a0, a1, a2, new M());
@@ -36,7 +40,13 @@ internal static void ptrNested(/*func([48])*/ Action<ж<array<byte>>> load) { }
 
 internal static void multiDim(/*func([2][3])*/ Action<array<array<uint16>>> f) { }
 
-internal static array<int32> retArr() { return new int32[]{}.array(4); }
+internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
+
+internal static /*[2]*/ array<uintptr> takesArr(/*[3]*/ array<uint8> a, /*[5]*/ ж<array<int16>> p) {
+    a = a.Clone();
+
+    return new uintptr[]{}.array(2);
+}
 
 internal static void show(@string name, Func<any> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("show.func1")] () => {
@@ -136,14 +146,54 @@ internal static void main() {
     flow("flow nestedDecl", nestedDecl);
     flow("flow mixed", mixed);
 
+    fmt.Println("A signature's own results:");
+    show("decl result Out(0).Len", [GoFunc("main.func17")] () => reflect.TypeOf(retArr).Out(0).Len());
+    show("decl result Zero(Out(0)).Len", [GoFunc("main.func18")] () => reflect.Zero(reflect.TypeOf(retArr).Out(0)).Len());
+    show("nestedDecl own Out(0).Len", [GoFunc("main.func19")] () => reflect.TypeOf(nestedDecl).Out(0).Len());
+    show("mixed own Out(1).Len", [GoFunc("main.func20")] () => reflect.TypeOf(mixed).Out(1).Len());
+    show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
+    show("iface method Out(0).Len", [GoFunc("main.func22")] () => reflect.TypeOf((ж<IR>)nil).Elem().Method(0).Type.Out(0).Len());
+
+    fmt.Println("FuncOf over arrays is the matching declaration's type:");
+    var u2 = reflect.TypeOf(new uintptr[]{}.array(2));
+    var fRet = reflect.FuncOf(default, slice<reflect.Type>([reflect.TypeOf(new int32[]{}.array(4))]), false);
+    var fRetʗ1 = fRet;
+    show("FuncOf(retArr) == TypeOf(retArr)", [GoFunc("main.func23")] () => {
+        var evalᴛ1 = reflect.TypeOf(retArr);
+        return AreEqual(fRetʗ1, evalᴛ1);
+    });
+    var fRetʗ2 = fRet;
+    show("FuncOf(retArr) Out(0).Len", [GoFunc("main.func24")] () => fRetʗ2.Out(0).Len());
+    var fTakes = reflect.FuncOf(slice<reflect.Type>([reflect.TypeOf(new uint8[]{}.array(3)), reflect.TypeOf(Ꮡ(new int16[]{}.array(5)))]), [u2], false);
+    var fTakesʗ1 = fTakes;
+    show("FuncOf(takesArr) == TypeOf(takesArr)", [GoFunc("main.func25")] () => {
+        var evalᴛ2 = reflect.TypeOf(takesArr);
+        return AreEqual(fTakesʗ1, evalᴛ2);
+    });
+    var fTakesʗ2 = fTakes;
+    show("FuncOf(takesArr) In(0).Len", [GoFunc("main.func26")] () => fTakesʗ2.In(0).Len());
+    show("TypeOf(takesArr) In(0).Len", [GoFunc("main.func27")] () => reflect.TypeOf(takesArr).In(0).Len());
+    var fTakesʗ3 = fTakes;
+    show("FuncOf(takesArr) In(1).Elem().Len", [GoFunc("main.func28")] () => fTakesʗ3.In(1).Elem().Len());
+    show("TypeOf(takesArr) In(1).Elem().Len", [GoFunc("main.func29")] () => reflect.TypeOf(takesArr).In(1).Elem().Len());
+    var fTakesʗ4 = fTakes;
+    show("FuncOf(takesArr) Out(0).Len", [GoFunc("main.func30")] () => fTakesʗ4.Out(0).Len());
+    show("TypeOf(takesArr) Out(0).Len", [GoFunc("main.func31")] () => reflect.TypeOf(takesArr).Out(0).Len());
+    var fNested = reflect.FuncOf([nested, u2], [u2], false);
+    var fNestedʗ1 = fNested;
+    show("FuncOf(nestedDecl) == TypeOf(nestedDecl)", [GoFunc("main.func32")] () => {
+        var evalᴛ3 = reflect.TypeOf(nestedDecl);
+        return AreEqual(fNestedʗ1, evalᴛ3);
+    });
+    var fNestedʗ2 = fNested;
+    show("FuncOf(nestedDecl) In(0).Out(0).Len", [GoFunc("main.func33")] () => fNestedʗ2.In(0).Out(0).Len());
+    var fNestedʗ3 = fNested;
+    show("FuncOf(nestedDecl) Out(0).Len", [GoFunc("main.func34")] () => fNestedʗ3.Out(0).Len());
+
     fmt.Println("Positions not carried yet (refuse by name):");
-    lenOrRefusal("decl result Out(0).Len", 4, [GoFunc("main.func17")] () => reflect.TypeOf(retArr).Out(0).Len());
-    lenOrRefusal("decl result Zero(Out(0)).Len", 4, [GoFunc("main.func18")] () => reflect.Zero(reflect.TypeOf(retArr).Out(0)).Len());
-    lenOrRefusal("nestedDecl own Out(0).Len", 2, [GoFunc("main.func19")] () => reflect.TypeOf(nestedDecl).Out(0).Len());
-    lenOrRefusal("lambda result Out(0).Len", 3, [GoFunc("main.func20")] () => reflect.TypeOf([GoFunc("main.func20.1")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
-    lenOrRefusal("field Field(0).Type.In(0).Len", 7, [GoFunc("main.func21")] () => reflect.TypeOf(new S()).Field(0).Type.In(0).Len());
+    lenOrRefusal("field Field(0).Type.In(0).Len", 7, [GoFunc("main.func35")] () => reflect.TypeOf(new S()).Field(0).Type.In(0).Len());
     ref var g = ref heap<Action<array<byte>>>(out var Ꮡg);
-    lenOrRefusal("var TypeOf(&g).Elem().In(0).Len", 8, [GoFunc("main.func22")] () => reflect.TypeOf(Ꮡg).Elem().In(0).Len());
+    lenOrRefusal("var TypeOf(&g).Elem().In(0).Len", 8, [GoFunc("main.func36")] () => reflect.TypeOf(Ꮡg).Elem().In(0).Len());
 }
 
 } // end main_package

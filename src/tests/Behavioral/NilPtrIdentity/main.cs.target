@@ -46,7 +46,7 @@ internal static nint keyCount<K>(params variadic<K> keysʗp) {
     return len(m);
 }
 
-internal static array<T> one<T>(T v) {
+internal static /*[1]*/ array<T> one<T>(T v) {
     return array<T>([v.ΔCopy()]);
 }
 

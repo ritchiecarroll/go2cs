@@ -341,6 +341,56 @@ public class MemberRecordGeneratorTests
         CollectionAssert.AreEqual(new[] { "deeper", "nested" }, kept, keep);
     }
 
+    [TestMethod]
+    public void EachResultCommentIsRecordedAtPositionMinusOne()
+    {
+        // A method's own array results state their dims as comments before each result type, a lone result or a tuple
+        // element, recorded as one [GoParamSigDims] at position -1 whose text is the results' signature, func()(slots),
+        // since a ValueTuple element has no attribute position (COORD ruling 2026-12-06T21:45Z). A func-typed result
+        // states its own signature the same way. A method whose results state nothing, a void one included, and a
+        // comment spelled any other way record nothing.
+        const string source = """
+            namespace go;
+
+            public partial class lib_package {
+                internal static /*[4]*/ array<int> single() => default!;
+                internal static (nint, /*[1]*/ array<uint>, double) tuple() => default;
+                internal static /*[2][3]*/ array<array<ushort>> multi(/*[5]*/ array<byte> a) => default!;
+                internal static /*func([2])*/ System.Action<array<nint>> retFunc() => default!;
+                internal static /*[2]*/ array<nint> both(/*func([2],)([2])*/ System.Func<array<nint>, int, array<nint>> f) => default!;
+                internal static void none(/*[2]*/ array<nint> a) { }
+                internal static int plain() => 0;
+                internal static (int, array<uint>) bare() => default;
+                internal static /* [4]*/ array<int> spaced() => default!;
+            }
+            """;
+
+        CSharpCompilation compilation = Compile(source);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new MemberRecordGenerator()).RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out _);
+        string[] generated = driver.GetRunResult().GeneratedTrees.Select(tree => tree.ToString()).ToArray();
+
+        string[] results = Recorded(generated, "GoParamSigDims").Where(record => record.Contains("} -1 ")).ToArray();
+        CollectionAssert.AreEqual(new[] { "both", "multi", "retFunc", "single", "tuple" }, results.Select(record => record.Split(' ')[0]).ToArray(), string.Join("\n", results));
+        StringAssert.EndsWith(results[0], "} -1 func()([2])");
+        StringAssert.EndsWith(results[1], "} -1 func()([2][3])");
+        StringAssert.EndsWith(results[2], "} -1 func()(func([2]))");
+        StringAssert.EndsWith(results[3], "{  } -1 func()([4])", "a method with no parameters keys on an empty type list");
+        StringAssert.EndsWith(results[4], "} -1 func()(,[1],)");
+
+        string[] parameterSigs = Recorded(generated, "GoParamSigDims").Where(record => !record.Contains("} -1 ")).ToArray();
+        Assert.AreEqual(1, parameterSigs.Length, string.Join("\n", parameterSigs));
+        StringAssert.EndsWith(parameterSigs[0], "} 0 func([2],)([2])", "a parameter's signature beside a result's is recorded as before");
+
+        string[] parameters = Recorded(generated, "GoParamDims").Select(record => record.Split(' ')[0]).ToArray();
+        CollectionAssert.AreEqual(new[] { "multi", "none" }, parameters, "a parameter's dims beside a result's are recorded as before");
+
+        // golib finds the record by GetMethods on the declaring type, so a method recorded for its results alone is kept
+        // for trimming exactly as one recorded for a parameter.
+        string keep = string.Join("\n", output.SyntaxTrees.Select(tree => tree.ToString()).Where(text => text.Contains("KeepParamDimsMethods")));
+        string[] kept = Regex.Matches(keep, @"DynamicDependency\(""([^""(`]+)").Select(match => match.Groups[1].Value).Distinct().OrderBy(name => name, StringComparer.Ordinal).ToArray();
+        CollectionAssert.AreEqual(new[] { "both", "multi", "none", "retFunc", "single", "tuple" }, kept, keep);
+    }
+
     // Trim stage 3b (docs/PLAN-golib-full-trim.md, 9.6): golib finds a [GoParamDims] record's method by GetMethods on its
     // declaring type (GoReflect.ParamDimsRecords) and suppresses the trim warning there on the strength of this: every
     // recorded method, and only those, is kept by a DynamicDependency on an empty module initializer of its outermost

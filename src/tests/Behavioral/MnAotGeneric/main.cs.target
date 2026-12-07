@@ -79,7 +79,7 @@ internal static big retBig(nint n) {
     return new big(a: w, b: w * 2, c: w * 3, d: w * 4, s: fmt.Sprint("s", v), f: (float64)v + 0.5D, p: new point(v, v), arr: array<int32>([(int32)v, 2, 3, 4]));
 }
 
-internal static array<nint> retArr(nint n) {
+internal static /*[3]*/ array<nint> retArr(nint n) {
     nint v = park(n);
     return array<nint>([v, v + 1, v + 2]);
 }
@@ -137,7 +137,7 @@ internal static T total<T>(slice<T> xs, nint n)
     return t;
 }
 
-internal static array<T> twice<T>(T v, nint n) {
+internal static /*[2]*/ array<T> twice<T>(T v, nint n) {
     v = v.ΔCopy();
 
     var a = hold(v, n);

@@ -210,6 +210,30 @@ func paramSigDims(t types.Type) string {
 	return text
 }
 
+// resultSigDims is the dims text of a signature's own RESULTS, `func()(` slots `)`, or "" when no result has any: the
+// text a lambda or local function carries as [return: GoSigDims(...)] and go2cs-gen records for a declaration at position
+// -1. The in-slots are left empty because each parameter states its own; golib reads only the out half of this text.
+func resultSigDims(signature *types.Signature) string {
+	outs, anyOut := signatureDimsSlots(signature.Results())
+
+	if !anyOut {
+		return ""
+	}
+
+	return "func()(" + strings.Join(outs, ",") + ")"
+}
+
+// returnSigDimsAttribute is resultSigDims as the attribute list a member with no declaration record carries on its
+// RETURN value, `[return: GoSigDims("func()([3])")] ` (a lambda, a local function, an interface member), or "". A target
+// specifier applies to the whole list, so the list is its own. golib reads it off the method's return parameter.
+func returnSigDimsAttribute(signature *types.Signature) string {
+	if sig := resultSigDims(signature); sig != "" {
+		return "[return: GoSigDims(\"" + sig + "\")] "
+	}
+
+	return ""
+}
+
 func signatureDimsSlots(tuple *types.Tuple) ([]string, bool) {
 	slots := make([]string, tuple.Len())
 	stated := false

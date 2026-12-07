@@ -85,7 +85,7 @@ internal static slice<@string> through(/*[2]*/ array<byte> b) {
 
 internal static slice<nint> trace;
 
-internal static array<byte> at(nint i, /*[2]*/ array<byte> v) {
+internal static /*[2]*/ array<byte> at(nint i, /*[2]*/ array<byte> v) {
     v = v.Clone();
 
     trace = append(trace, i);

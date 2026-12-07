@@ -40,7 +40,7 @@ internal static Box bumpParamField(Box b) {
     return b;
 }
 
-internal static array<nint> bumpParamElem(/*[3]*/ array<nint> a) {
+internal static /*[3]*/ array<nint> bumpParamElem(/*[3]*/ array<nint> a) {
     a = a.Clone();
 
     bump(ref a[1]);

@@ -15,7 +15,7 @@ partial struct box {
     internal ticket t;
 }
 
-internal static partial array<byte> /*a16*/ as16(uint64 hi, uint64 lo) {
+internal static partial /*[16]*/ array<byte> /*a16*/ as16(uint64 hi, uint64 lo) {
     array<byte> a16 = new(16);
 
     putUint64(a16[..8], hi);
@@ -48,7 +48,7 @@ internal static partial box /*bx*/ makeBox() {
     return bx.ΔClone();
 }
 
-internal static partial (array<byte> a4, error err) withDefer() { array<byte> a4 = new(4); error err = default; GoFrame ᒐ = default; try {
+internal static partial (/*[4]*/ array<byte> a4, error err) withDefer() { array<byte> a4 = new(4); error err = default; GoFrame ᒐ = default; try {
     defer([GoFunc("withDefer.func1")] () => {
         a4[0]++;
     }, ref ᒐ);
@@ -56,7 +56,7 @@ internal static partial (array<byte> a4, error err) withDefer() { array<byte> a4
     (var a4ᴛ1, err) = (a4.Clone(), default); a4.Assign(a4ᴛ1);
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return (a4, err); }
 
-internal static Func<array<byte>> literalAs3 = [GoFunc("init.func1")] () => {
+internal static Func<array<byte>> literalAs3 = [GoFunc("init.func1")] [return: GoSigDims("func()([3])")] () => {
     array<byte> a3 = new(3);
     a3[2] = 5;
     return a3.Clone();

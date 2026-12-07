@@ -1336,7 +1336,6 @@ rather than answer 0. These types carry no length:
   `(*[4]byte)(unsafe.Pointer(nil))` or `(*[4]byte)(unsafe.Pointer(u))` with `u` zero;
 - the element of a slice of arrays reached through a pointer to a variable, `reflect.TypeOf(&s).Elem().Elem()`
   for `s` of type `[][4]int32`, however `s` was declared;
-- an array result of a func type, `reflect.TypeOf(f).Out(0)` for `func f() [4]int32`, at any depth;
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
   `F func([7]byte)`;
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
@@ -1349,8 +1348,9 @@ address (`dec.Decode(&s)`) panics where Go fills it. go2cs 1.26.11.2 returns an 
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
 are not affected, and so does the pointee of a nil written as a conversion (`p := (*[4]int)(nil)`) or returned,
-passed or assigned. A named array type (`type A4 [4]int`) knows its length. So does an array parameter of a
-function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`).
+passed or assigned. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
+of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
+of a func type built by `reflect.FuncOf`.
 
 In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
@@ -1387,6 +1387,10 @@ of arrays.
      (P2, the next seat, owed for .5), a func-typed struct field (P3) and a func var behind a pointer (P4, a separate
      mechanism). Each refuses by name in the guard's last section; census: 0 func-typed struct fields with an
      array in std on five flavours or in the behavioral tree. -->
+<!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: a signature's own array
+     results are carried (a declaration's per-result comments recorded at position -1, a func literal's
+     [return: GoSigDims]), and reflect.FuncOf composes parameter and result dims, so the results bullet is gone. The
+     field (P3) and the pointer route (P4) stay here, ruled KnownIssues rather than code. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

@@ -103,6 +103,6 @@ public static partial class lib_package
 partial class libᴛSealed {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint Len(this Sealed s) => lib_package.Len⁔(s);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static void Set(this ref Sealed s, nint i, nint v) => lib_package.Set⁔(ref s, i, v);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<nint> Array(this Sealed s) => lib_package.Array⁔(s);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*[3]*/ array<nint> Array(this Sealed s) => lib_package.Array⁔(s);
 }
 // </MethodForwarders>

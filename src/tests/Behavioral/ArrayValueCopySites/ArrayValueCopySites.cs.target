@@ -13,7 +13,7 @@ partial struct holder {
 internal static ж<array<nint>> leaked;
 internal static ж<Row> leakedRow;
 
-internal static array<nint> leakLocal() {
+internal static /*[3]*/ array<nint> leakLocal() {
     ref var l = ref heap<array<nint>>(array<nint>([1, 2, 3]), out var Ꮡl);
     leaked = Ꮡl;
     return l.Clone();
@@ -25,7 +25,7 @@ internal static Row leakRow() {
     return r.Clone();
 }
 
-internal static array<nint> get(this holder h) {
+internal static /*[3]*/ array<nint> get(this holder h) {
     h = h.ΔClone();
 
     return h.arr.Clone();

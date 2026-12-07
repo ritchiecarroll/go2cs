@@ -50,9 +50,9 @@ partial class abi_package {
 // `[32]byte` parameter has no value to measure and no field initializer to read, and the emitted
 // delegate type is a bare Func<array<byte>, bool> that func([32]byte) bool and func([64]byte) bool
 // share — so the converter stamps [GoArrayDims] on the parameter and GoReflect.FuncParamDims reads
-// it back off the delegate INSTANCE here. RESULT dims are deliberately not carried: a multi-result
-// Go func returns a ValueTuple, which has no per-element attribute position, and no measured
-// consumer reads Out(i).Len().
+// it back off the delegate INSTANCE here. RESULT dims ride funcSig below instead: a multi-result Go
+// func returns a ValueTuple, which has no per-element attribute position, so the results are stated
+// once for the method as a whole (GoReflect.FuncSigDims).
 // chanDir is the same NON-IDENTITY cargo for the one part of a CHANNEL type the managed emission
 // cannot hold: its direction. `chan T`, `chan<- T` and `<-chan T` are three distinct Go types over
 // one golib channel<T>, so the direction reaches the descriptor from whichever source knew it — a
