@@ -662,6 +662,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedTypePromotedMethods() => CheckTarget("DefinedTypePromotedMethods");
 
     [TestMethod]
+    public void CheckDefinedTypePromotedShadow() => CheckTarget("DefinedTypePromotedShadow");
+
+    [TestMethod]
     public void CheckDeltaNameEdgeCases() => CheckTarget("DeltaNameEdgeCases");
 
     [TestMethod]

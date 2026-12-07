@@ -23,8 +23,8 @@ import (
 // a value method was spelled through the embed's internal field (CS0122), and D's run-time method set lacked them all.
 //
 // Each entry calls the method on the receiver seen as the base struct: the wrapper's one instance field holds the base
-// value, so the two share a layout (golib's ReinterpretAliasing treats a single-field wrapper the same way), and the
-// call binds the base struct's own promoted forwarder, writing in place. The body stands in the package class and its
+// value, so the two share a layout (golib's ReinterpretAliasing treats a single-field wrapper the same way). From there
+// it walks the embed path Go's promotion walks, writing in place (definedTypeEntryPath). The body stands in the package class and its
 // Go-named extension is a forwarder in the type's method holder, as emitPromotedInterfaceForwarders does for a
 // struct's interface promotions. A method D declares itself is not promoted and has no entry, and an unexported method
 // of another package cannot be named from here, as for any cross-package promotion.
@@ -95,7 +95,31 @@ func (v *Visitor) emitDefinedTypePromotedForwarders(typeSpec *ast.TypeSpec, iden
 			receiverParameter = "ref " + receiverParameter
 		}
 
-		call := fmt.Sprintf("global::System.Runtime.CompilerServices.Unsafe.As<%s, %s>(ref recvᴛ).%s(%s)", typeName, baseName, methodName, args)
+		path, hasEntry := definedTypeEntryPath(named, base, method)
+
+		if !hasEntry {
+			continue
+		}
+
+		// The receiver seen as the base struct, then the embed path Go's promotion walks (definedTypeEntryPath)
+		receiver := crossPackagePromotionHop(fmt.Sprintf("global::System.Runtime.CompilerServices.Unsafe.As<%s, %s>(ref recvᴛ)", typeName, baseName), false, base, path)
+
+		// A method emitted with its BOX as the receiver (`this ж<T>`, packageDirectBoxReceiverMethods) binds only a box, and a
+		// ref to the receiver's storage is not one (runtime's `type PallocData pallocData`, whose pallocBits methods take
+		// `ж<pallocBits>`: CS1929). The walk then names each value embed's box through its accessor reference, as
+		// go2cs-gen's own shim for such a promotion does (`Ꮡt.of(T.Ꮡembed).M()`). Where a pointer embed lies on the path
+		// the walk starts from the receiver's storage, since that embed is a box itself; otherwise the entry takes the
+		// receiver's box, the shape the target has (`this ж<D>`), seen as the base through golib's aliasing Reinterpret.
+		if packageDirectBoxReceiverMethods[method.Origin()] {
+			if pathHasPointerEmbed(path) {
+				receiver = v.definedTypeBoxWalk(fmt.Sprintf("global::System.Runtime.CompilerServices.Unsafe.As<%s, %s>(ref recvᴛ)", typeName, baseName), false, base, path)
+			} else {
+				receiverParameter = fmt.Sprintf("%s<%s> %srecvᴛ", PointerPrefix, typeName, AddressPrefix)
+				receiver = v.definedTypeBoxWalk(fmt.Sprintf("%srecvᴛ.Reinterpret<%s, %s>()", AddressPrefix, typeName, baseName), true, base, path)
+			}
+		}
+
+		call := fmt.Sprintf("%s.%s(%s)", receiver, methodName, args)
 
 		v.outputBuilder.WriteString(v.newline)
 		v.writeStringLn(v.outputBuilder, "// Go method set entry for '%s.%s()', which %s promotes from an embedded field; %s is defined over it.", named.Obj().Name(), method.Name(), base.Obj().Name(), named.Obj().Name())
@@ -177,9 +201,110 @@ func (v *Visitor) definedTypeHasPromotedEntry(named *types.Named, method *types.
 		return false
 	}
 
+	_, hasEntry := definedTypeEntryPath(named, declaring, method)
+
+	return hasEntry
+}
+
+// definedTypeEntryPath decides how named's entry for the promoted method reaches it from the base struct, and whether
+// named has an entry at all. The entry walks the embedded fields Go's selection walks, returned as path, when named's
+// package can name every one of them: that is Go's promotion itself, and it is the only correct call where the base
+// declares a method of the same name, which shadows the promoted one on the base but not on named (runtime's
+// `type PallocData pallocData`, whose allocRange is pallocBits', not pallocData's own). It also needs no forwarder on the
+// base, which go2cs-gen does not write for every embed (pallocBits is a defined array). Where a field on the path is
+// another package's unexported field, the entry calls the base's own promoted forwarder instead (nil path: testing.B's
+// `common`, CS0122 by name). A base that shadows the method there would bind its own method silently, so named then has
+// no entry, and the call fails to compile rather than run the wrong method.
+func definedTypeEntryPath(named, base *types.Named, method *types.Func) ([]*types.Var, bool) {
 	selection := types.NewMethodSet(types.NewPointer(named)).Lookup(method.Pkg(), method.Name())
 
-	return selection != nil && len(selection.Index()) >= 2
+	if selection == nil || len(selection.Index()) < 2 {
+		return nil, false
+	}
+
+	var path []*types.Var
+	reachable := true
+	owner := named.Underlying()
+
+	for _, index := range selection.Index()[:len(selection.Index())-1] {
+		structType, isStruct := owner.(*types.Struct)
+
+		if !isStruct || index >= structType.NumFields() {
+			return nil, false
+		}
+
+		field := structType.Field(index)
+		path = append(path, field)
+
+		if !field.Exported() && field.Pkg() != named.Obj().Pkg() {
+			reachable = false
+		}
+
+		next := types.Unalias(field.Type())
+
+		if pointer, isPointer := next.Underlying().(*types.Pointer); isPointer {
+			next = types.Unalias(pointer.Elem())
+		}
+
+		owner = next.Underlying()
+	}
+
+	if reachable {
+		return path, true
+	}
+
+	baseSelection := types.NewMethodSet(types.NewPointer(base)).Lookup(method.Pkg(), method.Name())
+
+	if baseSelection == nil || baseSelection.Obj() != selection.Obj() {
+		return nil, false
+	}
+
+	return nil, true
+}
+
+// pathHasPointerEmbed reports whether an embed path holds a pointer embed.
+func pathHasPointerEmbed(path []*types.Var) bool {
+	for _, field := range path {
+		if _, isPointer := types.Unalias(field.Type()).Underlying().(*types.Pointer); isPointer {
+			return true
+		}
+	}
+
+	return false
+}
+
+// definedTypeBoxWalk renders an embed path walked so that it ends at the BOX of the last embed, for a method that binds
+// only a box: from a box, a value embed is named through its owner's accessor reference (`.of(Owner.Ꮡfield)`) and a
+// pointer embed through the dereferenced box (`.Value.field`, itself a box); from storage, a pointer embed is a box and
+// a value embed is storage again. The start is a box when isBox is set and the receiver's storage otherwise.
+func (v *Visitor) definedTypeBoxWalk(start string, isBox bool, base *types.Named, path []*types.Var) string {
+	expr := start
+	owner := types.Type(base)
+
+	for _, field := range path {
+		name := getCoreSanitizedIdentifier(field.Name())
+
+		if fieldCollidesWithOwnerType(field.Name(), owner) {
+			name = typeCollidingFieldName(name)
+		}
+
+		_, isPointer := types.Unalias(field.Type()).Underlying().(*types.Pointer)
+
+		switch {
+		case isBox && !isPointer:
+			ownerName := convertToCSTypeName(v.getAliasQualifiedTypeName(promotionNamed(owner), false))
+			expr = fmt.Sprintf("%s.of(%s.%s%s)", expr, ownerName, AddressPrefix, removeLeadingSanitizationMarker(name))
+		case isBox:
+			expr += ".Value." + name
+		default:
+			expr += "." + name
+			isBox = isPointer
+		}
+
+		owner = field.Type()
+	}
+
+	return expr
 }
 
 // promotedEntryReceiver reports whether a receiver of type recvType reaches method through an entry of its own
