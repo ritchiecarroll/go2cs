@@ -1367,6 +1367,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInterfaceEmbedAlias() => CheckTarget("InterfaceEmbedAlias");
 
     [TestMethod]
+    public void CheckInterfaceEmbedBaseDiamond() => CheckTarget("InterfaceEmbedBaseDiamond");
+
+    [TestMethod]
     public void CheckInterfaceEmbedUnexported() => CheckTarget("InterfaceEmbedUnexported");
 
     [TestMethod]

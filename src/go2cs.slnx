@@ -881,6 +881,7 @@
     <Project Path="tests/Behavioral/InterfaceCasting/InterfaceCasting.csproj" />
     <Project Path="tests/Behavioral/InterfaceConversionOperands/InterfaceConversionOperands.csproj" />
     <Project Path="tests/Behavioral/InterfaceEmbedAlias/InterfaceEmbedAlias.csproj" />
+    <Project Path="tests/Behavioral/InterfaceEmbedBaseDiamond/InterfaceEmbedBaseDiamond.csproj" />
     <Project Path="tests/Behavioral/InterfaceEmbedUnexported/InterfaceEmbedUnexported.csproj" />
     <Project Path="tests/Behavioral/InterfaceEqualityTyped/InterfaceEqualityTyped.csproj" />
     <Project Path="tests/Behavioral/InterfaceFieldNamedScalar/InterfaceFieldNamedScalar.csproj" />
