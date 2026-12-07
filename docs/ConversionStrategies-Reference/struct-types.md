@@ -2193,6 +2193,7 @@ Go-named property beside the storage. A field of an ANONYMOUS struct is twinned 
 A named slice or channel type whose OWN value closes a cycle (`type Node struct{ kids Nodes }` with
 `type Nodes []Node`) is stamped `[GoTwinValue]`, and go2cs-gen stores the wrapper's value as its twin:
 
+<!-- illustration: go2cs-gen's generated wrapper part for the NamedWrapperLoadCycle row, which no tracked file holds -->
 ```csharp
 [global::go.golib.GoTwinField(typeof(slice<Node>), "m_value")] private global::go.golib.GoSliceCell ᵂm_value;
 [global::System.Diagnostics.CodeAnalysis.UnscopedRef] private readonly ref slice<Node> m_value => ref global::go.golib.GoTwin.Slice<Node>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂm_value));
