@@ -32,6 +32,13 @@ namespace GolibTests;
 /// at base.
 /// </para>
 /// <para>
+/// typeOff is where the token mattered. reflect's rtype for a type is a view over the storage abi.TypeOf answers, so
+/// pinning the receiver made that view its root's current box, and <c>To&lt;T&gt;</c> over the registered token answered
+/// a view of the same storage instead of the registered box, unequal to it under golib's pointer equality (measured
+/// 2026-12-07 on the applied corpus). <c>To&lt;T&gt;</c> now answers the box a pointer carries wherever the pointer
+/// names it at offset 0, by its current token as by its address.
+/// </para>
+/// <para>
 /// The three methods are reached here directly, by reflection over reflect's own compiled members, because no program
 /// reaches them through the public API in go2cs: <c>Type.Method</c>, <c>Value.Method</c>, <c>Call</c>, a method value's
 /// <c>Type</c> and a method value called through <c>Interface</c> are answered by the managed bridge (measured
@@ -112,6 +119,9 @@ public class ReflectOffsetResolutionTests
         ж<abi.Type> descriptor = abi.TypeOf(default(time_package.Time));
         int id = Register(@unsafe.Pointer.FromPinnedBox(descriptor));
 
+        // reflect's rtype for time.Time is a view over the very storage abi.TypeOf answers, so the receiver and the
+        // target share one order token. Over the token the receiver's mint pins the view, and the answer must still be
+        // the registered box: a pointer answers the box it carries, not the box its token's root last pinned.
         object rtype = RTypeOf(default(time_package.Time));
         ж<abi.Type> resolved = (ж<abi.Type>)typeOff.Invoke(null, [rtype, Offset(typeOff, id)])!;
 

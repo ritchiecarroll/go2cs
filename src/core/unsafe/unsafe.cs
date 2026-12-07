@@ -656,7 +656,10 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
     //   THE ROOT. Where the conversion would mint a native box that keeps nothing, it keeps what p carried.
     //
     // A pointer whose source is itself a pointer to T is that pointer: it names its source at offset 0, which is
-    // what the registry answered for a pinned source and what nothing answered for one that was never pinned.
+    // what the registry answered for a pinned source and what nothing answered for one that was never pinned. That
+    // holds by the source's current order token as by its address: a view of the same storage pinned since (reflect's
+    // rtype over an abi.Type, pinned by W11's receiver mint) became the root's current box, and the registry then
+    // answered a view of the storage, not the box p carries (ReflectOffsetResolutionTests, 2026-12-07).
     //
     // A pointer whose source is a STRUCT whose first Go field is T BY DEFINITION is Go's prefix upcast through a
     // defined type, protobuf's MessageStateOf: `(*messageState)(unsafe.Pointer(p))`, p a protoimpl.Pointer to a
@@ -670,10 +673,12 @@ public class Pointer : StandardBox<uintptr>, IUnsafePointer {
         if (p is null || p.IsNull)
             return ж<T>.FromNumber(default, carried: null);
 
-        if (p.m_retainedSource is ж<T> itself && NamesAManagedSourceByAddress(p, out _))
+        bool atOffsetZero = NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source);
+
+        if (p.m_retainedSource is ж<T> itself && (atOffsetZero || NamesAManagedSourceByAddress(p, out _)))
             return itself;
 
-        if (NamesAManagedSourceAtOffsetZero(p, out IGoReflectBox? source) && PointerExtensions.FirstFieldDefinitionOf<T>(source) is { } definitionView)
+        if (atOffsetZero && PointerExtensions.FirstFieldDefinitionOf<T>(source!) is { } definitionView)
             return definitionView;
 
         return ж<T>.FromNumber(BaseOf(p), p.m_retainedSource);
