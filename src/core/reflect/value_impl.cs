@@ -1952,7 +1952,25 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     if (len > cap) {
         throw panic("reflect.MakeSlice: len > cap");
     }
-    return makeTypedValue(GoReflect.MakeContainer(st, len, cap), st, null, default);
+    object made = GoReflect.MakeContainer(st, len, cap);
+    // A slice type carries its element's array dims unshifted (the flat cargo rule), and Go's zero element of an
+    // unnamed array type is an array OF THAT LENGTH. The container's own fill is default(array<E>), length 0, so
+    // every element is built here from the dims, over the whole capacity as make() does, and the slice records
+    // them for a TypeOf with no element in hand -- what the converter's `make([][4]int32, n)` emission does with
+    // its element factory and GoReflect.WithElemDims. Without it encoding/gob decoded a [][4]int32 into
+    // zero-length elements and died in its own growSlice on an unaddressable Set (slice-array-addr-dims M3,
+    // 2026-12-07).
+    nint[]? dims = arrayDimsOfReflectType(typ);
+    if (dims is { Length: > 0 }) {
+        System.Type? elemType = GoReflect.ElementType(st);
+        if (elemType is not null && GoReflect.KindOf(elemType) == GoReflect.Array && cap > 0) {
+            ((IGoReflectSequence)GoReflect.SliceWindow(made, elemType, 0, cap)).ReflectFill(() => GoReflect.ZeroValueOf(elemType, dims)!);
+        }
+        if (made is IGoReflectSlice recordable) {
+            made = recordable.ReflectWithElemDims(dims);
+        }
+    }
+    return makeTypedValue(made, st, dims, default);
 }
 
 // SliceAt returns a Value representing a slice whose underlying array starts at p and whose length
