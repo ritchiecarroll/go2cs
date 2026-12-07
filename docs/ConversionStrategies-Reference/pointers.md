@@ -1814,9 +1814,25 @@ the first field, keeps today's refusal at the dereference. The first field's own
 is not served this way. (COORD ruling 2026-12-06, the keying ruled; `ж.PointerExtensions.cs`,
 `FirstFieldDefinition`.)
 
+The same upcast reaches the same view when the pointer is an `unsafe.Pointer` VALUE. impl's MessageStateOf is
+`(*messageState)(unsafe.Pointer(p))` with `p` a `protoimpl.Pointer`, which the converter emits as
+`unsafe.Pointer.To<messageState>(p)`, and there the message's type is known only at run time. When `p` names a
+managed struct box at offset 0, and that struct's first Go field is the destination by definition, `To` answers the
+view the typed form answers, so the two spellings are one pointer. Offset 0 means the box's own address, or, for a
+struct that holds a reference, the box's own order token (never a sum on it). The answer for each struct type is
+cached, and nothing in it is a generic virtual method, so Native AOT closes nothing new. Every other `To` keeps the
+number conversion. (`unsafe.cs`, `To<T>`; `ж.PointerExtensions.cs`, `FirstFieldDefinitionOf`.)
+
 Guarded by: GolibTests' `FirstFieldDefinitionViewTests` (both directions, a chain, the reverse identity, the two
-refused lookalikes, the relation itself) and the behavioral `InterfaceHeaderWords` (the message-state shape against
-Go).
+refused lookalikes, the relation itself; through `To`, the token and the address forms, `To` and the typed form as one
+pointer, a layout-only first field and a second field refused) and the behavioral `InterfaceHeaderWords` and
+`UnsafePointerToFirstFieldDefinition` (the message-state shape against Go, typed and through a pointer value).
+<!-- 2026-12-07, claude/g-unsafe-to-first-field-view, COORD W10 ruling (protobuf's runtime wall past TypeLoad:
+     ProtoReflect -> LoadMessageInfo -> atomic.LoadPointer(nil)). Red at f452b7c77e: the row exits 2 with a nil
+     dereference where Go exits 0; three of the To tests fail at the base, the two refusals pass. Census of the To
+     shape: protobuf 56 sites, 3 whose target is related by definition, 1 reached (MessageStateOf); std 718, 1
+     related (runtime getPinnerBits, whose source is already a *pinnerBits), 0 reached. The whole-struct definition
+     form (`type D S`, (*D)(p) over an *S) is not served: no live site reaches it. -->
 <!-- 2026-12-06, claude/g-iface-header-box. Census of std emission: of 188 Reinterpret pairs, 0 are first-field
      definition pairs (the script found the probe's 2); the exact first-field upcasts are 2 (rtype -> Type, which
      already aliases as a one-field wrapper, and runtime's specialPinCounter -> special, cold) and are not served.

@@ -297,13 +297,17 @@
   - An interface read as Go's two words through `unsafe`, `(*eface)(unsafe.Pointer(&i))`, gives the type word
     reflect hands out and the data word, and a header written back whole rebuilds the interface, as protobuf and
     reflect2 do. A pointer cast to a defined type over its first field, `(*messageState)(unsafe.Pointer(m))`, views
-    that field, and casts back to the same pointer. [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits)
+    that field, and casts back to the same pointer, whether `m` is a typed pointer or an `unsafe.Pointer` value
+    (impl's MessageStateOf). [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits)
     lists four limits.
     <!-- 2026-12-06 (G): claude/g-iface-header-box, COORD ruling (protobuf option 1, golib intrinsics, plus one
          converter arm for the whole store). Red at 00b3f3e93b: "cannot read native memory as main.eface", exit 2;
          behavioral InterfaceHeaderWords; GolibTests InterfaceHeaderBoxTests, FirstFieldDefinitionViewTests. The
          text: ConversionStrategies-Reference/pointers.md, the two sections after "Reinterpreting a pointer to a
          defined type with identical underlying". -->
+    <!-- 2026-12-07 (G): claude/g-unsafe-to-first-field-view, COORD W10 ruling (protobuf's next runtime wall:
+         ProtoReflect -> LoadMessageInfo -> atomic.LoadPointer(nil)). Red at f452b7c77e, exit 2 with a nil
+         dereference; behavioral UnsafePointerToFirstFieldDefinition; GolibTests FirstFieldDefinitionViewTests. -->
   - A value of another package's anonymous interface that embeds named interfaces takes that
     package's type, and passes where each embedded interface is expected.
     <!-- 2026-11-23 (P1): train 1, merge 532d067c08 (claude/p4-anon-iface-embed 03db19b86a, 84442b47ed; board ii). The

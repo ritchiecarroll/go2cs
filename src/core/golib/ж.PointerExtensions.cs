@@ -277,12 +277,12 @@ namespace go;
         // definition makes a single-field wrapper over the field's type, so the alias holds. The view's offset-0 chain
         // leads back to the box, so the reverse cast returns it (the PrefixChain arm below). Only the definition relation
         // qualifies (DefinitionIdentity): a destination merely LAYOUT-identical to the first field keeps the routes below.
-        // Gated on a static pair, so the JIT folds it out of every other reinterpret.
+        // Gated on a static pair, so the JIT folds it out of every other reinterpret. unsafe.Pointer.To<TDst> answers the
+        // same view through FirstFieldDefinitionOf, where the source's type is known only at run time.
         if (FirstFieldDefinition<T, TDst>.Field is { } firstField &&
-            FirstFieldDefinition<T, TDst>.Fields!.FieldBox(firstField, box) is IReinterpretSource fieldView &&
-            ReinterpretAliasing.HoldsForRoot(fieldView, typeof(TDst), Unsafe.SizeOf<TDst>(), RuntimeHelpers.IsReferenceOrContainsReferences<TDst>()))
+            FirstFieldDefinitionView<TDst>(firstField, FirstFieldDefinition<T, TDst>.Fields!, box) is { } definitionView)
         {
-            return new FieldRefBox<TDst>(fieldView, ж<TDst>.RootReinterpretRef);
+            return definitionView;
         }
 
         // Go's PREFIX-DOWNCAST over a FIRST-FIELD VIEW — unique's canonMap stores every node as `&e.node` or
@@ -521,6 +521,75 @@ namespace go;
 
             Field = first.Name;
             Fields = fields;
+        }
+    }
+
+    // The view a prefix upcast through a defined type names: the struct box's first field (`field`, found by the struct's
+    // field-box table `fields`) re-viewed as TDst, which the definition makes a single-field wrapper over the field's type,
+    // so the alias holds; null where it does not. The ONE body for both doors: Reinterpret<T, TDst>, with the struct's
+    // type known statically (FirstFieldDefinition), and unsafe.Pointer.To<TDst>, with it known only at run time
+    // (FirstFieldDefinitionOf).
+    private static ж<TDst>? FirstFieldDefinitionView<TDst>(string field, IGoFieldBoxSource fields, object box)
+    {
+        if (fields.FieldBox(field, box) is IReinterpretSource fieldView &&
+            ReinterpretAliasing.HoldsForRoot(fieldView, typeof(TDst), Unsafe.SizeOf<TDst>(), RuntimeHelpers.IsReferenceOrContainsReferences<TDst>()))
+        {
+            return new FieldRefBox<TDst>(fieldView, ж<TDst>.RootReinterpretRef);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Go's prefix upcast through a defined type for a pointer VALUE: <c>unsafe.Pointer.To&lt;TDst&gt;</c> over a pointer
+    /// that names the managed struct box <paramref name="box"/> at offset 0, protobuf's MessageStateOf,
+    /// <c>(*messageState)(unsafe.Pointer(p))</c> with p a protoimpl.Pointer. The view
+    /// <see cref="Reinterpret{T, TDst}"/> answers for the same pair, or null where the box's first Go field is not
+    /// <typeparamref name="TDst"/> by definition.
+    /// </summary>
+    /// <remarks>
+    /// To knows only TDst, so the struct's type is read off the box and the pair's answer is cached per type
+    /// (<see cref="FirstFieldDefinitionByType{TDst}"/>). Nothing here is a generic virtual method: under Native AOT the
+    /// only instantiation is over TDst, which the To call site already closed.
+    /// </remarks>
+    internal static ж<TDst>? FirstFieldDefinitionOf<TDst>(object box)
+    {
+        if (!FirstFieldDefinitionByType<TDst>.Possible || box is not IReinterpretSource source ||
+            FirstFieldDefinitionByType<TDst>.Of(source.PointeeType) is not { } entry)
+        {
+            return null;
+        }
+
+        return FirstFieldDefinitionView<TDst>(entry.Field, entry.Fields, box);
+    }
+
+    /// <summary>
+    /// <see cref="FirstFieldDefinition{T, TDst}"/> keyed by the struct's run-time type, for
+    /// <see cref="FirstFieldDefinitionOf{TDst}"/>. <see cref="Possible"/> is false for every TDst that is not a struct, so
+    /// the To calls over a number, a byte or a word never reach the cache.
+    /// </summary>
+    internal static class FirstFieldDefinitionByType<TDst>
+    {
+        internal sealed record Entry(string Field, IGoFieldBoxSource Fields);
+
+        internal static readonly bool Possible = typeof(TDst).IsValueType && !typeof(TDst).IsPrimitive && !typeof(TDst).IsEnum;
+
+        private static readonly ConcurrentDictionary<Type, Entry?> s_entries = new();
+
+        internal static Entry? Of(Type structType) => s_entries.GetOrAdd(structType, Compute);
+
+        // FirstFieldDefinition's test, read off the run-time type. The table is the struct's zero value, the source
+        // GoReflect's field-box lookup takes (GoTypeOps.Uninitialized): a struct's IGoFieldBoxSource answers from the parent
+        // box it is handed, never from the instance it is called on, and a zero value keeps nothing of any message alive.
+        private static Entry? Compute(Type structType)
+        {
+            if (!structType.IsValueType || structType == typeof(TDst))
+                return null;
+
+            if (GoReflect.GoFields(structType) is not [var first, ..] || first.Name == "_" || !DefinitionIdentity.Same(first.Type, typeof(TDst)))
+                return null;
+
+            return GoTypeOps.Uninitialized(structType) is IGoFieldBoxSource fields ? new Entry(first.Name, fields) : null;
         }
     }
 
