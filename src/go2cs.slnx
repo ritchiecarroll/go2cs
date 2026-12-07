@@ -515,6 +515,7 @@
     <Project Path="tests/Behavioral/CollisionRenamedGlobalReceiver/lib/CollisionRenamedGlobalReceiver.lib.csproj" />
     <Project Path="tests/Behavioral/CollisionRenamedLocalBox/CollisionRenamedLocalBox.csproj" />
     <Project Path="tests/Behavioral/ComparableMethodConstraintKey/ComparableMethodConstraintKey.csproj" />
+    <Project Path="tests/Behavioral/ComparableMethodPointerWitness/ComparableMethodPointerWitness.csproj" />
     <Project Path="tests/Behavioral/ComplexConstContext/ComplexConstContext.csproj" />
     <Project Path="tests/Behavioral/ComplexFormat/ComplexFormat.csproj" />
     <Project Path="tests/Behavioral/ComplexImaginaryShadow/ComplexImaginaryShadow.csproj" />

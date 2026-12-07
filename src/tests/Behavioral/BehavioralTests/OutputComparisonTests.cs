@@ -446,6 +446,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckComparableMethodConstraintKey() => CheckTarget("ComparableMethodConstraintKey");
 
     [TestMethod]
+    public void CheckComparableMethodPointerWitness() => CheckTarget("ComparableMethodPointerWitness");
+
+    [TestMethod]
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
 
     [TestMethod]
