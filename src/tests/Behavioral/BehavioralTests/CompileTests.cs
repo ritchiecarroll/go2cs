@@ -2206,6 +2206,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNilVarNamedFuncConv() => CheckTarget("NilVarNamedFuncConv");
 
     [TestMethod]
+    public void CheckNilZeroArrayPointer() => CheckTarget("NilZeroArrayPointer");
+
+    [TestMethod]
     public void CheckNoInlinePartial() => CheckTarget("NoInlinePartial");
 
     [TestMethod]

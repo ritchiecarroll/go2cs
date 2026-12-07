@@ -683,6 +683,7 @@
     <None Include="$(MSBuildThisFileDirectory)nilCompareCollections_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareOperands_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilParamBoxTwin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)nilZeroArrayPointer_test.go" />
     <None Include="$(MSBuildThisFileDirectory)noinlineDirective_test.go" />
     <None Include="$(MSBuildThisFileDirectory)noInliningPartialUsing_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nonAsciiPtrCastSlice_test.go" />

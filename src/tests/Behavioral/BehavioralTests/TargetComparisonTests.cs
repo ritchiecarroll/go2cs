@@ -2209,6 +2209,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNilVarNamedFuncConv() => CheckTarget("NilVarNamedFuncConv");
 
     [TestMethod]
+    public void CheckNilZeroArrayPointer() => CheckTarget("NilZeroArrayPointer");
+
+    [TestMethod]
     public void CheckNoInlinePartial() => CheckTarget("NoInlinePartial");
 
     [TestMethod]
