@@ -1339,6 +1339,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckIfaceLiteralStringConversion() => CheckTarget("IfaceLiteralStringConversion");
 
     [TestMethod]
+    public void CheckIfaceMapKeyCrossPackage() => CheckTarget("IfaceMapKeyCrossPackage");
+
+    [TestMethod]
     public void CheckIfaceToIfaceNarrow() => CheckTarget("IfaceToIfaceNarrow");
 
     [TestMethod]

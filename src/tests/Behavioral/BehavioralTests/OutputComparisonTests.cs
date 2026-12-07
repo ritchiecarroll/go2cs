@@ -1301,6 +1301,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckIfaceLiteralStringConversion() => CheckTarget("IfaceLiteralStringConversion");
 
     [TestMethod]
+    public void CheckIfaceMapKeyCrossPackage() => CheckTarget("IfaceMapKeyCrossPackage");
+
+    [TestMethod]
     public void CheckIfaceToIfaceNarrow() => CheckTarget("IfaceToIfaceNarrow");
 
     [TestMethod]
