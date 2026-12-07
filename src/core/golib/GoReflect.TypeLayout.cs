@@ -1030,10 +1030,13 @@ public static partial class GoReflect
         // A nil pointer minted by a `(*[N]E)(nil)` conversion CARRIES its dims, because the
         // construction is the only place they could ride: there is no pointee to measure and no
         // attribute slot at an expression position. Consulted ahead of the nil refusal below, and
-        // ONLY that shape answers here — a live pointer still measures its pointee, and a plain
-        // typed nil still answers "nothing to measure".
-        if (box is IGoNilArrayPointer { Dims.Length: > 0 } nilArray)
-            return toNintDims(nilArray.Dims);
+        // ONLY that shape answers here among nils — a plain typed nil still answers "nothing to
+        // measure". The one LIVE box that answers here is ArrayDimsBox, minted at a zero-value site
+        // (`var s [][4]int32` whose address is taken, `new([][4]int32)`): its dims are the pointee's
+        // STATIC type, so they hold whatever value the box later carries and are read before any
+        // measurement, which a nil slice could not answer (slice-array-addr-dims M2, 2026-12-07).
+        if (box is IGoArrayDimsPointer { Dims.Length: > 0 } carrier)
+            return toNintDims(carrier.Dims);
 
         // A nil pointer has nothing to measure, and an opaque managed handle has no pointee at all
         // (the descent rule’s value-side twin — see TryPointerBoxElement).

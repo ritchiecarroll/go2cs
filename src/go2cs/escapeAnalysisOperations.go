@@ -2364,19 +2364,31 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 		return fmt.Sprintf("ref %s %s = ref %s(%s, out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), zero, PointerPrefix, csTypeName, AddressPrefix, csIDName)
 	}
 
+	// A box holding the ZERO of a slice, map or channel with arrays on its element chain carries their
+	// lengths (zeroValueBoxDims): `heap<T>(out var Ꮡx, 4L)` binds golib's `heap<T>(out ж<T>, params
+	// long[])`. Only the zero-holding form: the other is folded into `heap<T>(value, out …)` by
+	// heapTypeDeclWithValue, which has no dims overload, and a value carries its own lengths anyway.
+	dimsArgs := ""
+
+	if holdsZero {
+		if dims := zeroValueBoxDims(identType); len(dims) > 0 {
+			dimsArgs = ", " + dimsLiteralArgs(dims)
+		}
+	}
+
 	if v.options.preferVarDecl {
 		if createNew {
 			return fmt.Sprintf("ref var %s = ref %s(new %s(), out var %s%s);", varName, v.heapIntrinsicName(), csTypeName, AddressPrefix, csIDName)
 		}
 
-		return fmt.Sprintf("ref var %s = ref %s<%s>(out var %s%s);", varName, v.heapIntrinsicName(), csTypeName, AddressPrefix, csIDName)
+		return fmt.Sprintf("ref var %s = ref %s<%s>(out var %s%s%s);", varName, v.heapIntrinsicName(), csTypeName, AddressPrefix, csIDName, dimsArgs)
 	}
 
 	if createNew {
 		return fmt.Sprintf("ref %s %s = ref %s(out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), PointerPrefix, csTypeName, AddressPrefix, csIDName)
 	}
 
-	return fmt.Sprintf("ref %s %s = ref %s<%s>(out %s%s);", csTypeName, varName, v.heapIntrinsicName(), csTypeName, AddressPrefix, csIDName)
+	return fmt.Sprintf("ref %s %s = ref %s<%s>(out %s%s%s);", csTypeName, varName, v.heapIntrinsicName(), csTypeName, AddressPrefix, csIDName, dimsArgs)
 }
 
 // isBoxedPointerLocal reports whether ident is a box-ref LOCAL of an inherently heap-allocated type

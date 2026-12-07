@@ -561,6 +561,12 @@ func (v *Visitor) visitValueSpec(valueSpec *ast.ValueSpec, doc, declDoc *ast.Com
 								// A TYPE-PARAMETER local (`var z T`): the zeroValueInitializer rung
 								// this ladder copies, for a type argument whose `default` is broken.
 								v.writeOutput("%s %s = %s;", csTypeName, csIDName, zero)
+							} else if nilArray := v.nilArrayPtrValueForTarget(def.Type()); nilArray != "" {
+								// A POINTER-TO-ARRAY local (`var p *[4]int32`): its zero is the typed nil, and
+								// `default` erases the length that `(*[4]int32)(nil)` carries everywhere else
+								// (arrayDimsNilCargo.go), so TypeOf(p).Elem().Len() refused. The same rung the
+								// directional channel takes, one cargo over (slice-array-addr-dims M2).
+								v.writeOutput("%s %s = %s;", csTypeName, csIDName, nilArray)
 							} else {
 								v.writeOutput("%s %s = default;", csTypeName, csIDName)
 								v.recordConstantInitializedLocal(def)

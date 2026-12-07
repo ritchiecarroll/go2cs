@@ -3424,6 +3424,12 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				return unsized
 			}
 
+			// `new([][4]int32)`: the zero it boxes is a nil slice with no element to measure, so the box carries the
+			// lengths (zeroValueBoxDims; golib's @newOfDims<T>(params long[]), slice-array-addr-dims M2).
+			if dims := zeroValueBoxDims(newType); len(dims) > 0 {
+				return fmt.Sprintf("@newOfDims<%s>(%s)", typeName, dimsLiteralArgs(dims))
+			}
+
 			return fmt.Sprintf("@new<%s>()", typeName)
 		}
 
