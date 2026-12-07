@@ -36,8 +36,8 @@ AGPL-3.0-only with the go2cs Converter Output Exception (src/go2cs/LICENSE-EXCEP
 an additional permission under AGPL section 7 covering everything the converter
 emits); original runtime/support components use MIT; the converted standard library
 and the project-owned additions inside it use BSD-3-Clause. Alternative commercial
-licensing for the converter is available from the copyright holder listed in the
-AUTHORS file, at the contact address given there. Existing third-party notices above remain applicable,
+licensing for the converter is available from the maintainer and copyright holder
+of record named first in the AUTHORS file, at the contact address given there. Existing third-party notices above remain applicable,
 including the Go gopher/icon attribution.
 
 "go2cs" and the go2cs logo identify this project. The licenses grant copyright
