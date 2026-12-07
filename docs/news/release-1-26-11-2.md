@@ -485,6 +485,13 @@
 
 ## Known issues
 
+- **Newly described: a struct that reaches itself through another struct and a slice or map is refused.** Go allows
+  `type Node struct{ kids Nodes }` with `type Nodes []Node`, but .NET cannot load the C# such a cycle becomes, and the
+  converted package used to fail with a bare `TypeLoadException` before `main`. The conversion now stops with error
+  `GO2CS2021`, naming the cycle and the field that closes it; protobuf's `internal/filedesc` is one such package
+  ([Known issues](../KnownIssues.md#struct-load-cycle-refused)).
+  <!-- 2026-12-06 (G): claude/g-clr-struct-cycle-diagnose, the W9 diagnostic the owner ruled (O1). -->
+
 - **Newly described: under Native AOT, code that often converts a function to a Go-defined func type is markedly
   slower.** Native AOT builds of code that frequently converts functions to Go-defined func types (for example, an AST
   visitor passed to a walk on every node) run markedly slower in this release than in earlier ones, because each such
