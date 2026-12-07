@@ -74,13 +74,13 @@ public static bool Verify(this ref DeepHash d, slice<byte> expected) {
     return acc == len(expected);
 }
 
-internal static array<byte> resetVia(ж<DeepHash> p) {
+internal static /*[4]*/ array<byte> resetVia(ж<DeepHash> p) {
     ref var acc = ref heap(new array<byte>(4), out var Ꮡacc);
     p.Ꮡdeep.of(deep.Ꮡinner).Store(Ꮡacc);
     return acc.Clone();
 }
 
-internal static array<byte> twinVia(ж<TwinHash> t) {
+internal static /*[4]*/ array<byte> twinVia(ж<TwinHash> t) {
     ref var acc = ref heap(new array<byte>(4), out var Ꮡacc);
     t.of(TwinHash.Ꮡacc).of(main_package.acc.Ꮡinner).Store(Ꮡacc);
     return acc.Clone();

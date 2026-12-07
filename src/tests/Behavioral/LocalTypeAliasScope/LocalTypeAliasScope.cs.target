@@ -86,10 +86,10 @@ partial interface namer {
 
 internal static void aliasedIfaceConv() {
     aliasedIfaceConv_S s = new Header(Name: "alias.txt", Size: 2);
-    namer n = new fmt_Stringerᴠnamer(s);
+    namer n = fmt_Stringerᴠnamer.ᐧFrom(s);
 
     fmt.Stringer direct = new Header(Name: "direct.txt", Size: 4);
-    namer d = new fmt_Stringerᴠnamer(direct);
+    namer d = fmt_Stringerᴠnamer.ᐧFrom(direct);
 
     fmt.Println("aliasedIfaceConv:", n.String(), d.String());
 }

@@ -36,7 +36,7 @@ partial struct holder {
     internal array<array<byte>> nest = new(namedLen, () => new(10));
 }
 
-internal static array<byte> roundTrip(/*[10]*/ array<byte> a) {
+internal static /*[10]*/ array<byte> roundTrip(/*[10]*/ array<byte> a) {
     a = a.Clone();
 
     a[0] = 7;

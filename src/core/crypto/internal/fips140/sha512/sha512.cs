@@ -302,7 +302,7 @@ internal static slice<byte> Sum⁔(/*this*/ ref Digest d, slice<byte> @in) {
     return appendꓸꓸꓸ(@in, hash.slice(0, d.size));
 }
 
-internal static array<byte> checkSum⁔(/*this*/ ж<Digest> Ꮡd) {
+internal static /*[64]*/ array<byte> checkSum⁔(/*this*/ ж<Digest> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     // Padding. Add a 1 bit and 0 bits until 112 bytes mod 128.

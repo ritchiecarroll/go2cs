@@ -184,7 +184,7 @@ internal static slice<byte> Sum⁔(/*this*/ ref digest d, slice<byte> @in) {
     return appendꓸꓸꓸ(@in, hash[..]);
 }
 
-internal static array<byte> checkSum⁔(/*this*/ ж<digest> Ꮡd) {
+internal static /*[16]*/ array<byte> checkSum⁔(/*this*/ ж<digest> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     if (fips140only.Enforced()) {
@@ -216,7 +216,7 @@ internal static array<byte> checkSum⁔(/*this*/ ж<digest> Ꮡd) {
 }
 
 // Sum returns the MD5 checksum of the data.
-public static array<byte> Sum(slice<byte> data) {
+public static /*[16]*/ array<byte> Sum(slice<byte> data) {
     ref var d = ref heap(new digest(), out var Ꮡd);
     d.Reset();
     Ꮡd.Write(data);

@@ -28,7 +28,7 @@ partial class drbg_package {
 internal static readonly ж<entropy.ScratchBuffer> Ꮡmemory = new StaticBox<entropy.ScratchBuffer>(default(entropy.ScratchBuffer));
 internal static ref entropy.ScratchBuffer memory => ref ((StaticBox<entropy.ScratchBuffer>)Ꮡmemory).ValueSlot;
 
-internal static ж<array<byte>> getEntropy() {
+internal static /*[48]*/ ж<array<byte>> getEntropy() {
     nint retries = default;
     ref var seed = ref heap<array<byte>>(out var Ꮡseed);
     (seed, var err) = entropy.Seed(Ꮡmemory);

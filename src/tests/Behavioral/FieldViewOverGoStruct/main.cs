@@ -93,16 +93,16 @@ internal static uint16 localPastTheField(ж<hdr> Ꮡh) {
     return h.tail;
 }
 
-internal static array<byte> wholeDirect(ж<hdr> h) {
+internal static /*[2]*/ array<byte> wholeDirect(ж<hdr> h) {
     return @unsafe.ArrayPointer<byte>.Load(@unsafe.ArrayPointer<byte>.Of(h.Ꮡport, 2));
 }
 
-internal static array<byte> wholeLocal(ж<hdr> h) {
+internal static /*[2]*/ array<byte> wholeLocal(ж<hdr> h) {
     var p = @unsafe.ArrayPointer<byte>.Of(h.Ꮡport, 2);
     return @unsafe.ArrayPointer<byte>.Load(p);
 }
 
-internal static array<uint32> wholeWord(ж<hdr> h) {
+internal static /*[2]*/ array<uint32> wholeWord(ж<hdr> h) {
     return @unsafe.ArrayPointer<uint32>.Load(@unsafe.ArrayPointer<uint32>.Of(h.Ꮡword, 2));
 }
 
@@ -219,7 +219,7 @@ internal static raw loadInLiteral(ж<hdr> h) {
     );
 }
 
-internal static array<byte> loadSent(ж<hdr> h) {
+internal static /*[2]*/ array<byte> loadSent(ж<hdr> h) {
     var p = @unsafe.ArrayPointer<byte>.Of(h.Ꮡport, 2);
     var ch = new channel<array<byte>>(1, ChanCargo.Of(null, new nint[] { 2 }));
     ch.ᐸꟷ((@unsafe.ArrayPointer<byte>.Load(p)));

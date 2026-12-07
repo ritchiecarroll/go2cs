@@ -2081,6 +2081,78 @@ public static partial class GoReflect
         return dims;
     }
 
+    /// <summary>
+    /// The signature dims of a converted func VALUE's func-typed parameters (<see cref="GoSigDims"/>, the nested half of
+    /// its signature), or null when none is carried — read off the delegate's target method under the arity guard
+    /// <see cref="FuncParamDims"/> applies.
+    /// </summary>
+    /// <remarks>
+    /// <c>func(f func([2]uintptr, M) [2]uintptr)</c>: <see cref="FuncParamDims"/> answers nothing for <c>f</c>, whose
+    /// type is a delegate, so <c>reflect.TypeOf(fn).In(0).In(0)</c> was a dims-less array. The converter states
+    /// <c>f</c>'s signature on the parameter and this hands it to the descriptor.
+    /// </remarks>
+    public static GoSigDims? FuncSigDims(object? funcValue)
+    {
+        if (funcValue is not Delegate d || GoFuncPair.Underlying(d).Method is not { } method)
+            return null;
+
+        ParameterInfo[] declared = method.GetParameters();
+
+        // No zero-parameter early-out here, unlike FuncParamDims: a func with no parameters can still have array results
+        // (`func retArr() [4]int32`).
+        if (d.GetType().GetMethod("Invoke") is not { } invoke || invoke.GetParameters().Length != declared.Length)
+            return null;
+
+        return paramSigs(method, declared);
+    }
+
+    /// <summary>
+    /// The signature dims of the func-typed parameters of the <paramref name="index"/>'th method of
+    /// <paramref name="t"/>'s method set: <see cref="FuncSigDims"/> for the func type <c>Method(i).Type</c> reports.
+    /// </summary>
+    public static GoSigDims? MethodSigDims(Type? t, int index)
+    {
+        MethodInfo method = MethodAt(t, index).Method;
+        return paramSigs(method, method.GetParameters());
+    }
+
+    // A method's signature dims, its parameters' and its own results', depend on the method alone, and abi.TypeOf asks on
+    // every TypeOf of a func value (Method(i).Type on every call too), so the answer is cached per method: the walk below
+    // runs once per key.
+    private static readonly ConcurrentDictionary<MethodInfo, GoSigDims?> s_paramSigs = new();
+
+    // A parameter's nested signature: its own [GoSigDims] (a lambda's or a local function's), or the
+    // [GoParamSigDims] record go2cs-gen wrote on the declaring type from the converter's `/*func(...)*/` comment. The
+    // method's own results the same way: [return: GoSigDims("func()(...)")] on a lambda or local function, or the record
+    // at position -1 from a declaration's result comments; only the out half of that text is read.
+    private static GoSigDims? paramSigs(MethodInfo method, ParameterInfo[] declared) =>
+        s_paramSigs.GetOrAdd(method, static (method, declared) => readParamSigs(method, declared), declared);
+
+    private static GoSigDims? readParamSigs(MethodInfo method, ParameterInfo[] declared)
+    {
+        GoSigDims?[]? nested = null;
+        string?[]? recorded = method.DeclaringType is { } declaring && ParamSigDimsRecords(declaring).TryGetValue(RecordedMethod(method), out string?[]? found) ? found : null;
+        string? resultText = method.ReturnParameter.GetCustomAttributes(typeof(GoSigDimsAttribute), false) is [GoSigDimsAttribute returned]
+            ? returned.Signature
+            : recorded is not null && recorded.Length > declared.Length ? recorded[declared.Length] : null;
+        GoSigDims? results = resultText is null ? null : GoSigDims.Parse(resultText);
+
+        for (int i = 0; i < declared.Length; i++)
+        {
+            string? text = declared[i].GetCustomAttributes(typeof(GoSigDimsAttribute), false) is [GoSigDimsAttribute attribute]
+                ? attribute.Signature
+                : recorded?[i];
+
+            if (text is null)
+                continue;
+
+            nested ??= new GoSigDims?[declared.Length];
+            nested[i] = GoSigDims.Parse(text);
+        }
+
+        return nested is null && results is null ? null : new GoSigDims(null, results?.Outs, nested, results?.NestedOuts);
+    }
+
     // -------- func signature channel directions ([GoSigChanDir], NEW-1b) --------
 
     private static readonly ConcurrentDictionary<Type, GoSigChanDirAttribute[]> s_sigChanDirs = new();

@@ -261,8 +261,17 @@ func (v *Visitor) litAttributePrefix(funcLit *ast.FuncLit) string {
 		attributes = append(attributes, "GoFunc("+csharpStringLiteral(name)+")")
 	}
 
+	// A literal's array results state their dims on its RETURN value: `[return: GoSigDims("func()([3])")] () => …`.
+	// golib reads it off the lambda's method (GoReflect.FuncSigDims), as a declaration's results are read off
+	// go2cs-gen's record.
+	returnList := ""
+
+	if signature, ok := v.info.TypeOf(funcLit).(*types.Signature); ok {
+		returnList = returnSigDimsAttribute(signature)
+	}
+
 	if len(attributes) == 0 {
-		return ""
+		return returnList
 	}
 
 	prefix := "["
@@ -275,7 +284,7 @@ func (v *Visitor) litAttributePrefix(funcLit *ast.FuncLit) string {
 		prefix += attribute
 	}
 
-	return prefix + "] "
+	return prefix + "] " + returnList
 }
 
 // attributedLiteralOpensCollection reports whether the elements of a C# collection expression (the text after its

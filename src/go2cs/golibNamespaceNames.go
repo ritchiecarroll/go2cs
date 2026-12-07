@@ -76,6 +76,7 @@ var golibNamespaceTypes = nameSet(
 	"GoNameAttribute",
 	"GoPackageAttribute",
 	"GoParamDimsAttribute",
+	"GoParamSigDimsAttribute",
 	"GoPlatformExclusiveAttribute",
 	"GoPositionMapAttribute",
 	"GoPromotedAttribute",
@@ -90,6 +91,7 @@ var golibNamespaceTypes = nameSet(
 	"GoShellBinding",
 	"GoShift",
 	"GoSigChanDirAttribute",
+	"GoSigDimsAttribute",
 	"GoSizeClasses",
 	"GoSliceLimit",
 	"GoStack",
@@ -173,6 +175,7 @@ var golibNamespaceTypes = nameSet(
 var golibFriendNamespaceTypes = nameSet(
 	"AnyElementArrayViewCheck",
 	"ChanCore",
+	"DefinitionIdentity",
 	"ElementWindow",
 	"EqualityFallbacks",
 	"ErrorBinding",
@@ -273,6 +276,7 @@ var golibGenericNamespaceTypes = nameSet(
 	"ISliceWrap",
 	"ISupportMake",
 	"InlineArrayShape",
+	"InterfaceHeaderBox",
 	"LinknameVar",
 	"MapKeySet",
 	"NativeArrayBox",
@@ -315,6 +319,7 @@ var golibChildNamespaces = nameSet(
 // methods, and public nested types. A method of package main named like one stays in a holder, since in the
 // package class it would hide the member from every file of the package (methodHolder.go).
 var golibBuiltinMembers = nameSet(
+	"AdaptInterface",
 	"AreEqual",
 	"ByteSeqToType",
 	"ConvertNumeric",

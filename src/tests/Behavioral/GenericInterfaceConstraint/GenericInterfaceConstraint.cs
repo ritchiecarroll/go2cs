@@ -118,9 +118,9 @@ internal static void main() {
 
     var fig = ((Figure)new CircleжFigure(Ꮡ(new Circle(R: 2D))));
 
-    fmt.Println(makeShape<Shape>(builtin.widen<Figure, Shape>(newFigure, elemᴛ0 => new FigureᴠShape(elemᴛ0))));
+    fmt.Println(makeShape<Shape>(builtin.widen<Figure, Shape>(newFigure, elemᴛ0 => FigureᴠShape.ᐧFrom(elemᴛ0))));
     var figʗ1 = fig;
-    fmt.Println(makeShape(builtin.widen<Figure, Shape>([GoFunc("main.func2")] Figure () => figʗ1, elemᴛ0 => new FigureᴠShape(elemᴛ0))));
+    fmt.Println(makeShape(builtin.widen<Figure, Shape>([GoFunc("main.func2")] Figure () => figʗ1, elemᴛ0 => FigureᴠShape.ᐧFrom(elemᴛ0))));
     fmt.Println(makeShape([GoFunc("main.func3")] Round () => new CircleжRound(Ꮡ(new Circle(R: 1D)))));
 }
 

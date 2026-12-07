@@ -37,7 +37,7 @@ internal static slice<ж<ring>> chain(this ж<ring> Ꮡr, nint n) {
     return nodes;
 }
 
-internal static array<ж<ring>> pair(this ж<ring> Ꮡr, ж<ring> other) {
+internal static /*[2]*/ array<ж<ring>> pair(this ж<ring> Ꮡr, ж<ring> other) {
     return array<ж<ring>>([Ꮡr, other]);
 }
 

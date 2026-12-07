@@ -38,7 +38,7 @@ partial struct ScratchBuffer /*[33554432]byte*/;
 //
 // Seed returns an error if the entropy source startup health tests fail, which
 // has a non-negligible chance of happening.
-public static (array<byte>, error) Seed(ж<ScratchBuffer> memory) {
+public static (/*[48]*/ array<byte>, error) Seed(ж<ScratchBuffer> memory) {
     // Collect w = 1024 samples, each certified to provide no less than h = 0.5
     // bits of entropy, for a total of hᵢₙ = w × h = 512 bits of entropy, over
     // nᵢₙ = w × n = 8192 bits of input data.

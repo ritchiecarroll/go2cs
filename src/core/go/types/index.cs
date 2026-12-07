@@ -304,7 +304,7 @@ internal static void sliceExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡ
                 if (at == nil) {
                     at = new ast.SliceExprжExpr(Ꮡe); // e.Index[2] should be present but be careful
                 }
-                Ꮡcheck.error(new ast_Exprᴠpositioner(at), InvalidSliceExpr, invalidOp + "3-index slice of string");
+                Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(at), InvalidSliceExpr, invalidOp + "3-index slice of string");
                 x.mode = invalid;
                 return;
             }
@@ -403,7 +403,7 @@ L:
                     // Because y >= 0, it must have been set from the expression
                     // when checking indices and thus e.Index[i+1+j] is not nil.
                     var at = slice<ast.Expr>([e.Low, e.High, e.Max])[i + 1 + j];
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(at), SwappedSliceIndices, "invalid slice indices: %d < %d", y, xΔ2);
+                    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(at), SwappedSliceIndices, "invalid slice indices: %d < %d", y, xΔ2);
                     goto break_L; // only report one error, ok to continue
                 }
             }
@@ -420,12 +420,12 @@ internal static ast.Expr singleIndex⁔(/*this*/ ж<Checker> Ꮡcheck, ж<indexe
     ref var expr = ref Ꮡexpr.DerefOrNull();
 
     if (len(expr.indices) == 0) {
-        Ꮡcheck.errorf(new ast_Exprᴠpositioner(expr.orig), InvalidSyntaxTree, "index expression %v with 0 indices", Ꮡexpr.OrTypedNil());
+        Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(expr.orig), InvalidSyntaxTree, "index expression %v with 0 indices", Ꮡexpr.OrTypedNil());
         return default;
     }
     if (len(expr.indices) > 1) {
         // TODO(rFindley) should this get a distinct error code?
-        Ꮡcheck.error(new ast_Exprᴠpositioner(expr.indices[1]), InvalidIndex, invalidOp + "more than one index");
+        Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(expr.indices[1]), InvalidIndex, invalidOp + "more than one index");
     }
     return expr.indices[0];
 }

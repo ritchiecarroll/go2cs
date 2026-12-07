@@ -30,7 +30,7 @@ public static ж<CounterKDF> NewCounterKDF(ж<aes.Block> b) {
 }
 
 // DeriveKey derives a key from the given label and context.
-internal static array<byte> DeriveKey⁔(/*this*/ ж<CounterKDF> Ꮡkdf, byte label, /*[12]*/ array<byte> context) {
+internal static /*[32]*/ array<byte> DeriveKey⁔(/*this*/ ж<CounterKDF> Ꮡkdf, byte label, /*[12]*/ array<byte> context) {
     context = context.Clone();
 
     fips140.RecordApproved();

@@ -188,7 +188,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 				v.writeRebindBinding(caseClause, guardIdent, targetIdent, typeVar, guardExpr)
 			}
 
-			v.visitStatementList(caseClause.Body, caseClause.Colon)
+			v.visitTypeSwitchClauseBody(caseClause)
 
 			v.outputBuilder.WriteString(v.newline)
 
@@ -319,7 +319,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var %s)", tempTarget, tempTarget, assertName, caseExpr, bindIdent)
 					} else {
 						// case {} t1 when t1._<caseType>(out _):
-						tempTarget := fmt.Sprintf("%s%d", TempVarMarker, i)
+						tempTarget := fmt.Sprintf("%s%d", TempVarMarker, v.typeSwitchTempBase+i)
 						caseExpr = fmt.Sprintf("{} %s when %s.%s<%s>(out var _)", tempTarget, tempTarget, assertName, caseExpr)
 					}
 				} else if arrayType, isArray := types.Unalias(v.info.TypeOf(expr)).(*types.Array); isArray && !isFuncCase {
@@ -330,7 +330,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					caseBinding := bindIdent
 
 					if len(caseBinding) == 0 || caseBinding == "_" {
-						caseBinding = fmt.Sprintf("%s%d", TempVarMarker, i)
+						caseBinding = fmt.Sprintf("%s%d", TempVarMarker, v.typeSwitchTempBase+i)
 					}
 
 					mergeKey = fmt.Sprintf("%s[%d]", resolveCaseType(caseExpr+" "), arrayType.Len())
@@ -415,7 +415,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					// inherit a STALE lastStatementWasReturn from the prior case (CS0163).
 					v.lastStatementWasReturn = false
 
-					v.visitStatementList(caseClause.Body, caseClause.Colon)
+					v.visitTypeSwitchClauseBody(caseClause)
 
 					v.outputBuilder.WriteString(v.newline)
 
@@ -490,7 +490,7 @@ func (v *Visitor) visitTypeSwitchStmtCore(typeSwitchStmt *ast.TypeSwitchStmt) {
 					// below — the empty C# case then falls through (CS0163).
 					v.lastStatementWasReturn = false
 
-					v.visitStatementList(caseClause.Body, caseClause.Colon)
+					v.visitTypeSwitchClauseBody(caseClause)
 
 					v.outputBuilder.WriteString(v.newline)
 
@@ -587,6 +587,22 @@ func (v *Visitor) funcCaseLabelKey(expr ast.Expr) (string, bool) {
 	}
 
 	return v.getCSharpTypeName(labelType), true
+}
+
+// visitTypeSwitchClauseBody visits a type-switch clause's body with typeSwitchTempBase advanced past the clause's
+// labels. A binding-less interface, type-parameter, func or array label declares its pattern temp `ᴛ<base+i>`, and a
+// C# pattern variable is in scope for its whole switch section, so a type switch nested in the body must number its
+// temps past every label of the clauses enclosing it: restarting at ᴛ0 re-declared the outer temp (CS0136,
+// google.golang.org/protobuf's internal/filedesc desc_list.go). Counting every label, temp or not, keeps the rule
+// local; an un-nested switch has base 0 and emits ᴛ0.. as before. The base is not reset at a closure: a lambda body
+// is still inside the section.
+func (v *Visitor) visitTypeSwitchClauseBody(caseClause *ast.CaseClause) {
+	savedBase := v.typeSwitchTempBase
+	v.typeSwitchTempBase += len(caseClause.List)
+
+	defer func() { v.typeSwitchTempBase = savedBase }()
+
+	v.visitStatementList(caseClause.Body, caseClause.Colon)
 }
 
 // collidingFuncCaseTypes returns the C# delegate types that two or more func-typed case labels of one

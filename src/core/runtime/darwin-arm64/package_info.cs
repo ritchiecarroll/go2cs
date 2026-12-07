@@ -2231,8 +2231,8 @@ partial class runtimeᴛwbBuf {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void reset(this ref wbBuf b) => runtime_package.reset⁔(ref b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void discard(this ref wbBuf b) => runtime_package.discard⁔(ref b);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static bool empty(this ref wbBuf b) => runtime_package.empty⁔(ref b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<array<uintptr>> get1(this ref wbBuf b) => runtime_package.get1⁔(ref b);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<array<uintptr>> get2(this ref wbBuf b) => runtime_package.get2⁔(ref b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[1]*/ ж<array<uintptr>> get1(this ref wbBuf b) => runtime_package.get1⁔(ref b);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[2]*/ ж<array<uintptr>> get2(this ref wbBuf b) => runtime_package.get2⁔(ref b);
 }
 partial class runtimeᴛworkbuf {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static void checknonempty(this ref workbuf b) => runtime_package.checknonempty⁔(ref b);

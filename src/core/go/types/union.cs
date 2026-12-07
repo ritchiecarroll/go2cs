@@ -76,7 +76,7 @@ internal static Type parseUnion(ж<Checker> Ꮡcheck, ast.Expr uexpr) {
         }
         if (len(terms) >= maxTermCount) {
             if (isValid(u)) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(x), InvalidUnion, "cannot handle more than %d union terms (implementation limitation)", (nint)(maxTermCount));
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(x), InvalidUnion, "cannot handle more than %d union terms (implementation limitation)", (nint)(maxTermCount));
                 u = new BasicжType(Typ[Invalid]);
             }
         } else {
@@ -108,12 +108,12 @@ internal static Type parseUnion(ж<Checker> Ꮡcheck, ast.Expr uexpr) {
             var (f, _) = uΔ1._<ж<Interface>>(ᐧ);
             if ((~t).tilde) {
                 if (f != nil) {
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(tlistʗ1[i]), InvalidUnion, "invalid use of ~ (%s is an interface)", (~t).typ);
+                    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(tlistʗ1[i]), InvalidUnion, "invalid use of ~ (%s is an interface)", (~t).typ);
                     continue; // don't report another error for t
                 }
 
                 if (!Identical(uΔ1, (~t).typ)) {
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(tlistʗ1[i]), InvalidUnion, "invalid use of ~ (underlying type of %s is %s)", (~t).typ, uΔ1);
+                    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(tlistʗ1[i]), InvalidUnion, "invalid use of ~ (underlying type of %s is %s)", (~t).typ, uΔ1);
                     continue;
                 }
             }
@@ -126,15 +126,15 @@ internal static Type parseUnion(ж<Checker> Ꮡcheck, ast.Expr uexpr) {
                 var tset = f.typeSet();
                 switch (ᐧ) {
                 case {} when tset.NumMethods() is not 0: {
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(tlistʗ1[i]), InvalidUnion, "cannot use %s in union (%s contains methods)", t.OrTypedNil(), t.OrTypedNil());
+                    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(tlistʗ1[i]), InvalidUnion, "cannot use %s in union (%s contains methods)", t.OrTypedNil(), t.OrTypedNil());
                     break;
                 }
                 case {} when AreEqual((~t).typ, universeComparable.Type()): {
-                    Ꮡcheck.error(new ast_Exprᴠpositioner(tlistʗ1[i]), InvalidUnion, cannotUseComparableInˢ);
+                    Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(tlistʗ1[i]), InvalidUnion, cannotUseComparableInˢ);
                     break;
                 }
                 case {} when tset.comparable: {
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(tlistʗ1[i]), InvalidUnion, "cannot use %s in union (%s embeds comparable)", t.OrTypedNil(), t.OrTypedNil());
+                    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(tlistʗ1[i]), InvalidUnion, "cannot use %s in union (%s embeds comparable)", t.OrTypedNil(), t.OrTypedNil());
                     break;
                 }}
                 continue; // terms with interface types are not subject to the no-overlap rule
@@ -143,10 +143,10 @@ internal static Type parseUnion(ж<Checker> Ꮡcheck, ast.Expr uexpr) {
             // Report overlapping (non-disjoint) terms such as
             // a|a, a|~a, ~a|~a, and ~a|A (where under(A) == a).
             nint j = overlappingTerm(termsʗ1.slice(0, i), t); if (j >= 0) {
-                Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(tlistʗ1[i]), InvalidUnion, "overlapping terms %s and %s", t.OrTypedNil(), termsʗ1[j].OrTypedNil());
+                Ꮡcheck.softErrorf(ast_Exprᴠpositioner.ᐧFrom(tlistʗ1[i]), InvalidUnion, "overlapping terms %s and %s", t.OrTypedNil(), termsʗ1[j].OrTypedNil());
             }
         }
-    }).describef(new ast_Exprᴠpositioner(uexpr), "check term validity %s", uexpr);
+    }).describef(ast_Exprᴠpositioner.ᐧFrom(uexpr), "check term validity %s", uexpr);
 
     return u;
 }
@@ -172,9 +172,9 @@ internal static ж<Term> parseTilde(ж<Checker> Ꮡcheck, ast.Expr tx) {
     // and since the underlying type is an interface the embedding is well defined.
     if (isTypeParam(typ)) {
         if (tilde) {
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(x), MisplacedTypeParam, "type in term %s cannot be a type parameter", tx);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(x), MisplacedTypeParam, "type in term %s cannot be a type parameter", tx);
         } else {
-            Ꮡcheck.error(new ast_Exprᴠpositioner(x), MisplacedTypeParam, termCannotBeATypeˢ);
+            Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(x), MisplacedTypeParam, termCannotBeATypeˢ);
         }
         typ = new BasicжType(Typ[Invalid]);
     }

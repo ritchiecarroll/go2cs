@@ -90,7 +90,7 @@ internal static byte structBytes(ж<Δrecord> r) {
     return p.ElementRef(3);
 }
 
-internal static array<byte> wholeLoad(ж<rawInet4> raw) {
+internal static /*[2]*/ array<byte> wholeLoad(ж<rawInet4> raw) {
     var p = @unsafe.ArrayPointer<byte>.Of(raw.Ꮡport, 2);
     var v = @unsafe.ArrayPointer<byte>.Load(p);
     p.ElementRef(0) = 0xAB;

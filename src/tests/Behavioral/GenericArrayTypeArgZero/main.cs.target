@@ -54,7 +54,7 @@ partial struct withArray {
     internal array<nint> a = new(2);
 }
 
-internal static (array<nint>, nint n) blankArray() {
+internal static (/*[2]*/ array<nint>, nint n) blankArray() {
     nint n = default;
 
     n = 1;

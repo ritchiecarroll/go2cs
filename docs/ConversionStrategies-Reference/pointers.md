@@ -1660,7 +1660,7 @@ internal static ж<bool> boolFieldAddr(ж<types.Config> conf, @string name) {
 }
 ```
 
-The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:674 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1153 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
+The conversion back, `@unsafe.Pointer.To<T>`, is the number conversion: it and `ж<T>`'s `explicit operator ж<T>(uintptr)` share one body, `ж<T>.FromNumber`. <!-- src/core/unsafe/unsafe.cs:674 `return ж<T>.FromNumber(number, p.m_retainedSource);` (To<T>(Pointer? p), after the pointer-variable view, which answers only for T = unsafe.Pointer); src/core/golib/ж.cs:1163 `return FromNumber(value, carried: null);` (the uintptr operator). The sample spelled the cast (ж<bool>)(uintptr)(…) until the interior-pointer cut (837a413fdc); the .4 -tests regen moved the cited test file to the new spelling. --> That body builds a **native-address** box over whatever number it is handed (`m_nativeAddr`), so the `.Value` store writes a `bool` at the numeric value of an order token — an access violation when that page is not mapped, and silent heap corruption when it is. Without the table below it kills `go/types`' converted test host outright at the first test that reaches the idiom, `TestCheck/blank.go`; the fault arrives as a bare `System.AccessViolationException` in `testFilesImpl` with no frame below it, because the faulting store is inlined at the call site. <!-- with 542 verdicts behind it, when measured -->
 
 The information needed to do better is never actually lost. `reflect.Value.Addr` surfaces the **real aliasing box** — an addressable Value already carries `addrBox`, minted by `GoReflect.FieldAliasBox` — and only the projection to a scalar discards it. So golib's `ManagedPointerTokens` (`golib/ж.PointerTokens.cs`) remembers the association the projection drops: the token that was handed out, and the box it named. `reflectPointerToken` registers on the way out, and the `uintptr → ж<T>` operator consults the table **first**, so a token that came from there recovers its own box and aliases the original storage exactly as Go's pointer would. Everything else keeps the native-address route.
 
@@ -1846,6 +1846,70 @@ path it always covered, plus write-back through an argument-position reinterpret
 named→named struct reinterpret held in a local and written through a field selector, and a basic→named
 `(*namedString)(&s)`; verified to FAIL on stdout with the fix neutered.)
 
+## A prefix upcast to the first field's DEFINED type views that field — `(*messageState)(unsafe.Pointer(m))`
+
+protobuf's impl reaches every message's state through `(*messageState)(unsafe.Pointer(m))`, where the message's
+first field is a `MessageState` and `type messageState MessageState`; `(*message)(unsafe.Pointer(ms))` casts back.
+In Go both name the same bytes at offset 0. The message holds references, so the pair cannot alias, and the address
+route refused the first read ("its CLR layout is not its Go layout").
+
+golib serves it as the view `&m.state` is, re-viewed as the defined type, when the destination and the first
+field's type are the same struct BY DEFINITION: following go2cs-gen's defined-type wrapper (`type d s` is a struct
+holding one `m_value` of `s`, which the generator marks as defined over `s`) brings both to one struct, in either
+direction or through a chain (`DefinitionIdentity`). The view
+is found by the struct's field-box table, so a write through either pointer is the other's, and the reverse cast
+returns the ORIGINAL box (the first-field parent walk the prefix downcast already takes, `PrefixChain`, now crosses
+a definition hop). Layout alone relates nothing: a struct with the same fields, or a plain one-field struct over
+the first field, keeps today's refusal at the dereference. The first field's own type, with no definition between,
+is not served this way. (COORD ruling 2026-12-06, the keying ruled; `ж.PointerExtensions.cs`,
+`FirstFieldDefinition`.)
+
+Guarded by: GolibTests' `FirstFieldDefinitionViewTests` (both directions, a chain, the reverse identity, the two
+refused lookalikes, the relation itself) and the behavioral `InterfaceHeaderWords` (the message-state shape against
+Go).
+<!-- 2026-12-06, claude/g-iface-header-box. Census of std emission: of 188 Reinterpret pairs, 0 are first-field
+     definition pairs (the script found the probe's 2); the exact first-field upcasts are 2 (rtype -> Type, which
+     already aliases as a one-field wrapper, and runtime's specialPinCounter -> special, cold) and are not served.
+     Regressed: with the arm off, the three positive tests fail; restored sha-identical. -->
+
+## An interface's (Type, Data) header read through `unsafe` — `(*eface)(unsafe.Pointer(&i))`
+
+protobuf's protoreflect (`typeOf`, `valueOfIface`, `getIface`) and reflect2 (`unpackEFace`, `packEFace`) view an
+interface variable as Go's two words. An interface here is one object reference, so the address route refused the
+first read. golib's `InterfaceHeaderBox` serves `Reinterpret<I, H>` when `I` is an interface and `H` has exactly two
+non-blank fields, both `unsafe.Pointer`, with any blank an EMPTY array (protoreflect's `_ [0]any`), so the words sit
+at offsets 0 and 8. Go's own typed shapes (`abi.EmptyInterface`, runtime's `eface`) are not that shape and keep
+their emission. It materializes the header from the live interface on each access:
+
+- **Type** is an `unsafe.Pointer` to the canonical `*abi.Type` of the dynamic type, the descriptor `reflect.TypeOf`
+  hands out, so one type has one word and `unpackEFace(x).rtype == unpackEFace(reflect.TypeOf(x)).data`, by `==`
+  and by `uintptr`. golib is below internal/abi, which registers the provider (`go.golib.InterfaceHeaders`, first
+  registrant wins) and which golib initializes on first use. A nil interface reads nil words.
+- **Data** of a Go pointer is the pointer, the box; reflect's `Type` holds its `*rtype` through an adapter, and the
+  word is the `*rtype`, not the adapter. Every other dynamic type reads a pointer to a fresh box holding a copy.
+
+A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
+`global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
+`OnHeaderStore`, because a store through `Value`'s `ref` is invisible to the box (the wall
+`nativeBackedArrayPointerStore` answers for another shape). The interface becomes nil for a nil Type, the pointer
+for a pointer type, otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
+golib's own assertion. A Type word this runtime did not mint, a Data of another type, and a value that does not
+implement the interface are refused by name. The limits are in
+[Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
+
+Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
+`TestInterfaceHeaderStoreCommitsOnlyTheWholeInterfaceHeader` (the two whole stores commit; a field store, a
+listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
+behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
+round trips; a pointer pack; against Go).
+<!-- 2026-12-06, claude/g-iface-header-box, COORD ruling (protobuf option 1, golib intrinsics; the converter arm
+     accepted at the correction). Red at 00b3f3e93b: the row's first read panicked "cannot read native memory as
+     main.eface" (exit 2, Go 0). Census of std emission: 3 interface-to-struct reinterprets, none of the shape and
+     none a whole store; the one two-unsafe.Pointer struct in std (runtime's listNode) is never reinterpreted from
+     an interface. The first build of the row read `reflect agrees false` for every kind: the Data word boxed
+     reflect.Type's adapter afresh on each read; it now reads the Go value the carrier stands for. Regressed:
+     with both arms off, the ten positive GolibTests fail; with the converter arm off, its test fails. -->
+
 <a id="the-club-41-mop-up-batch-flagflatebinarysyntax-roots"></a>
 ## Nine coupled rules from the flag, flate, binary and syntax packages
 <!-- history: landed together as the "club-41 mop-up batch" of the shallow-stack campaign. -->
@@ -1975,6 +2039,15 @@ value-conversion copy, deref copy, `p[:]` aliasing and `len`/`cap`, element iden
 png-shaped windowed loop) and by `NamedPointerReinterpret` (`sliceToArray`). The POINTER-sourced
 sibling `(*[N]T)(unsafe.Pointer(p))` is
 [below](#an-element-pointer-reinterpreted-as-an-array-pointer-aliases-the-elements-storage).
+
+A **defined** array target takes the same two entries and wraps the result in its type:
+`statelessResetToken(p.statelessResetToken)` over a `[16]byte` (golang.org/x/net quic) emits
+`(statelessResetToken)new array<byte>(p.statelessResetToken, 16)`, and `(*T)(s)` emits
+`Ꮡ((T)array<byte>.Alias(s, N))`. The defined type's wrapper converts from `array<E>` without a copy,
+so the value form still copies exactly once and the pointer form still shares the slice's storage in
+both directions. Guarded by `SliceToNamedArray`.
+<!-- before 2026-12-06 a defined target fell through to a plain `(T)s` cast, CS0030 (x/net v0.58.0 quic/conn_id.go:248);
+     the arm and its definedArrayTargetName helper are in src/go2cs/convCallExpr.go. -->
 
 ## An element pointer reinterpreted as an array pointer ALIASES the element's storage
 `(*[N]T)(unsafe.Pointer(p))` with `p` a `*T` is the same conversion reached from a POINTER instead
@@ -3157,6 +3230,28 @@ the refusal, zero bytes allocated per call).
      +526/-484, 402 changed site lines, 42 records, 2 ElementRef sites; 46 lines take the explicit form, 60
      occurrences: 53 shadowed promoted methods (Elem 39, Len 12, Key 2) and 7 hand-owned runtime2.cs fields.
      The first round ran without those two arms and failed to compile internal/runtime/maps and runtime. -->
+
+### A DEFINED type over a struct takes the properties of the struct beneath
+
+`type d s` has `s`'s fields, so a reinterpreted `pd := (*d)(unsafe.Pointer(&sv))` reads `pd.x` exactly as a
+`*s` would, and the converter records `d`. In C# `d` is a wrapper, declared `partial struct d /*s*/;`, whose
+`ref` forwarders (`ref x => ref m_value.x`) and static `Ꮡx` accessors `TypeGenerator` writes in the same
+generator run, so `FieldAccessGenerator` reading `d`'s declared members finds none. It follows the definition
+instead (`InheritedStructDefinition`, through a chain such as `type e d`), bound where `d` is declared so a
+definition over a generic instance (`type gd g[string]`) or in the type's own parameters (`type gp[T any] g[T]`)
+types its fields, and reads the struct's fields. Each property is written on `ж<d>` and binds `d`'s forwarders:
+`ʗp is NativeBox<d> ? ref ʗp.field(d.Ꮡx) : ref ʗp.Value.x`. A defined type of this package over a FOREIGN struct
+reads the struct from metadata the same way. A wrapper has no field-token holder, so the address property names
+the forwarded accessor. An embedded field of the struct gets no property: the wrapper forwards it as a ref
+property with no `Ꮡ` accessor for the native arm to name, so `pd.E.f` through a defined type stays a CS1061.
+A defined type declared in ANOTHER package needs none of this: its forwarders are in metadata.
+
+Guarded by: `tests/Behavioral/DefinedTypePointerFields` (each shape against Go, the source value read back).
+<!-- 2026-12-06, claude/g-defined-ptr-field-access. Red at 961eca583c: 14 sites, CS1061 on ж<d>, ж<e>, ж<gd>,
+     ж<gp<nint>> and CS1929 on ж<ld>; the foreign dtpflib.D compiled. Census of every [GoFieldAccess] record
+     naming a same-package defined type over a struct: src/core 2296 records, 0; src/tests 590, 0 (controls:
+     1150 and 768 defined-type declarations, 4 of 4 found in a repro). Found by the protobuf scope: impl's
+     MessageStateOf reads ms.atomicMessageInfo through (*messageState)(p), type messageState MessageState. -->
 
 ## `unsafe.Slice` over MANAGED element storage ALIASES it
 

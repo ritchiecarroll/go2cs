@@ -44,6 +44,7 @@ using System.Runtime.CompilerServices;
 
 // <InterfaceImplementations>
 [assembly: GoImplement<CrossPkgLib_package.Sensor, Labeled>(Pointer = true)]
+[assembly: GoImplement<Labeled, CrossPkgLib_package.Labeled>]
 [assembly: GoImplement<badge, CrossPkgLib_package.Labeled>]
 [assembly: GoImplement<badge, Labeled>]
 [assembly: GoImplement<cert, Labeled>]

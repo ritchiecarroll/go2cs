@@ -26,7 +26,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
         }
         var cʗ1 = cΔ1;
         defer(() => cʗ1.Close(), ref ᒐ);
-        var (gotΔ1, _) = Δio.ReadAll(new net_ConnᴠReader(cΔ1));
+        var (gotΔ1, _) = Δio.ReadAll(net_ConnᴠReader.ᐧFrom(cΔ1));
         doneʗ1.ᐸꟷ(gotΔ1);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
 
@@ -41,7 +41,7 @@ internal static partial void main() { GoFrame ᒐ = default; try {
         bufs = append(bufs, slice<byte>([(byte)i]));
     }
 
-    (var n, err) = Ꮡbufs.WriteTo(new net_ConnᴠWriter(c));
+    (var n, err) = Ꮡbufs.WriteTo(net_ConnᴠWriter.ᐧFrom(c));
     c._<ж<Δnet.TCPConn>>().CloseWrite();
     fmt.Println("wrote:", n, "err:", err);
 

@@ -102,7 +102,7 @@ internal static (nint, error) Read⁔(/*this*/ ref reader z, slice<byte> p) {
     }
 
     // Finished file; check checksum.
-    var (_, err) = io.ReadFull(new flate_ReaderᴠReader(z.r), z.scratch[0..4]); if (err != nil) {
+    var (_, err) = io.ReadFull(flate_ReaderᴠReader.ᐧFrom(z.r), z.scratch[0..4]); if (err != nil) {
         if (AreEqual(err, io.EOF)) {
             err = io.ErrUnexpectedEOF;
         }

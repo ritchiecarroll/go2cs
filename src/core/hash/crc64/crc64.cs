@@ -72,7 +72,7 @@ internal static ж<Table> makeTable(uint64 poly) {
     return t;
 }
 
-internal static ж<array<Table>> makeSlicingBy8Table(ref Table t) {
+internal static /*[8]*/ ж<array<Table>> makeSlicingBy8Table(ref Table t) {
     ref var helperTable = ref heap(new array<Table>(8), out var ᏑhelperTable);
     helperTable[0].Assign(t);
     for (nint i = 0; i < 256; i++) {

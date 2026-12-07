@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"slices"
 	"strings"
 )
 
@@ -56,10 +57,26 @@ func goArrayDims(t types.Type) []int64 {
 // walk (its generated wrapper knows its own length), or underlyingOf where a named array is seen as
 // a literal one (Underlying sees through an alias too). goArrayDims stays the ALLOCATION walk -- nested arrays only -- because a
 // `new(N, () => new(M))` initializer must not build arrays behind a pointer.
+//
+// A NAMED array that reaches itself again (`type node [256]*node`, or `type C [2]*D; type D [3]*C`)
+// is taken once. Flat cargo cannot spell a cycle, and when resolve is underlyingOf the unguarded walk
+// never ends: the converter HUNG on `(*A)(nil)`, `make(chan A, 1)` and `[]A{{}}` for `type A [2]*A`.
+// The walk is a function of the type alone, so a walk that comes back to a type it has already seen
+// would never end. Every walk that ends today is therefore unchanged. The check is types.Identical,
+// not pointer equality, because two instances of one generic type need not share a *types.Named.
 func arrayOfDims(t types.Type, resolve func(types.Type) types.Type) []int64 {
 	var dims []int64
+	var seen []types.Type
 
 	for {
+		if named, isNamed := types.Unalias(t).(*types.Named); isNamed {
+			if slices.ContainsFunc(seen, func(prior types.Type) bool { return types.Identical(prior, named) }) {
+				return dims
+			}
+
+			seen = append(seen, named)
+		}
+
 		array, ok := resolve(t).(*types.Array)
 
 		if !ok {
@@ -137,8 +154,15 @@ func paramArrayDims(t types.Type) []int64 {
 // of a function with no declared metadata name" (a lambda or a local function), a func type and an interface
 // member. A generic func or a method of a generic type is keyed (face lift D2): the key spells a type built
 // from a type parameter by its open definition.
+//
+// A parameter whose type is an UNNAMED func type carries that func type's signature dims instead (paramSigDims), as
+// the `/*func(...)*/` comment on a declaration and the `[GoSigDims("func(...)")]` attribute everywhere else.
 func emitParamDims(t types.Type, declaration bool) string {
 	if !declaration {
+		if sig := paramSigDims(t); sig != "" {
+			return fmt.Sprintf("[GoSigDims(\"%s\")] ", sig)
+		}
+
 		return emitGoArrayDimsAttribute(t)
 	}
 
@@ -146,7 +170,93 @@ func emitParamDims(t types.Type, declaration bool) string {
 		return dimsComment(dims)
 	}
 
+	if sig := paramSigDims(t); sig != "" {
+		return "/*" + sig + "*/ "
+	}
+
 	return ""
+}
+
+// paramSigDims is the signature dims text of a parameter whose type is an UNNAMED func type with a fixed-size array
+// somewhere in its signature, or "" (golib's GoSigDims reads it). The emitted delegate type
+// (`Func<array<uintptr>, M, array<uintptr>>`) is shared by every length, and a func-typed parameter has no value to
+// measure, so reflect.TypeOf(fn).In(i).In(j) of `func(f func([2]uintptr, M) [2]uintptr)` had no length to hand out
+// until the parameter stated it.
+//
+// The text is Go's signature with each type reduced to the dims it denotes: `func(` slots `)`, then `(` slots `)` when
+// a result has any; a slot is empty, an array's dims as paramArrayDims gives them (`[2]`, `[4][8]`), or a nested
+// signature. `func(f func([2]uintptr, M) [2]uintptr)` states `func([2],)([2])` on f. A NAMED func type is a delegate
+// declaration of its own and carries its dims there, so only an unnamed one is described here.
+func paramSigDims(t types.Type) string {
+	signature, ok := types.Unalias(t).(*types.Signature)
+
+	if !ok {
+		return ""
+	}
+
+	ins, anyIn := signatureDimsSlots(signature.Params())
+	outs, anyOut := signatureDimsSlots(signature.Results())
+
+	if !anyIn && !anyOut {
+		return ""
+	}
+
+	text := "func(" + strings.Join(ins, ",") + ")"
+
+	if anyOut {
+		text += "(" + strings.Join(outs, ",") + ")"
+	}
+
+	return text
+}
+
+// resultSigDims is the dims text of a signature's own RESULTS, `func()(` slots `)`, or "" when no result has any: the
+// text a lambda or local function carries as [return: GoSigDims(...)] and go2cs-gen records for a declaration at position
+// -1. The in-slots are left empty because each parameter states its own; golib reads only the out half of this text.
+func resultSigDims(signature *types.Signature) string {
+	outs, anyOut := signatureDimsSlots(signature.Results())
+
+	if !anyOut {
+		return ""
+	}
+
+	return "func()(" + strings.Join(outs, ",") + ")"
+}
+
+// returnSigDimsAttribute is resultSigDims as the attribute list a member with no declaration record carries on its
+// RETURN value, `[return: GoSigDims("func()([3])")] ` (a lambda, a local function, an interface member), or "". A target
+// specifier applies to the whole list, so the list is its own. golib reads it off the method's return parameter.
+func returnSigDimsAttribute(signature *types.Signature) string {
+	if sig := resultSigDims(signature); sig != "" {
+		return "[return: GoSigDims(\"" + sig + "\")] "
+	}
+
+	return ""
+}
+
+func signatureDimsSlots(tuple *types.Tuple) ([]string, bool) {
+	slots := make([]string, tuple.Len())
+	stated := false
+
+	for i := range tuple.Len() {
+		t := tuple.At(i).Type()
+
+		if dims := paramArrayDims(t); len(dims) > 0 {
+			var slot strings.Builder
+
+			for _, dim := range dims {
+				fmt.Fprintf(&slot, "[%d]", dim)
+			}
+
+			slots[i] = slot.String()
+			stated = true
+		} else if nested := paramSigDims(t); nested != "" {
+			slots[i] = nested
+			stated = true
+		}
+	}
+
+	return slots, stated
 }
 
 func (v *Visitor) convArrayType(arrayType *ast.ArrayType, context ArrayTypeContext) string {

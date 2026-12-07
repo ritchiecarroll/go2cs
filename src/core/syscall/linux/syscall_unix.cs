@@ -518,7 +518,7 @@ public static (nint fd, error err) Socket(nint domain, nint typ, nint proto) {
     return (fd, err);
 }
 
-public static (array<nint> fd, error err) Socketpair(nint domain, nint typ, nint proto) {
+public static (/*[2]*/ array<nint> fd, error err) Socketpair(nint domain, nint typ, nint proto) {
     array<nint> fd = new(2);
     error err = default;
 

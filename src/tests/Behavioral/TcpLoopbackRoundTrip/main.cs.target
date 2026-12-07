@@ -76,7 +76,7 @@ internal static partial void roundTrip(@string label, @string network, @string a
     var serverʗ2 = server;
     goǃ([GoFunc("roundTrip.func2")] () => {
         var buf = new slice<byte>(payloadSize);
-        var (n, errΔ2) = Δio.ReadFull(new net_ConnᴠReader(serverʗ2), buf);
+        var (n, errΔ2) = Δio.ReadFull(net_ConnᴠReader.ᐧFrom(serverʗ2), buf);
         if (errΔ2 != nil) {
             echoedʗ1.ᐸꟷ(-1);
             return;
@@ -96,7 +96,7 @@ internal static partial void roundTrip(@string label, @string network, @string a
     }
 
     var back = new slice<byte>(payloadSize);
-    (var read, err) = Δio.ReadFull(new net_ConnᴠReader(client), back);
+    (var read, err) = Δio.ReadFull(net_ConnᴠReader.ᐧFrom(client), back);
     if (err != nil) {
         fmt.Printf("%s: client read failed\n"u8, label);
         return;

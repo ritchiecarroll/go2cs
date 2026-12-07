@@ -430,7 +430,7 @@ internal static ref sync.Once p521GeneratorTableOnce => ref ((StaticBox<sync.Onc
 // generatorTable returns a sequence of p521Tables. The first table contains
 // multiples of G. Each successive table is the previous table doubled four
 // times.
-internal static ж<array<p521Table>> generatorTable⁔(/*this*/ ref P521Point p) {
+internal static /*[132]*/ ж<array<p521Table>> generatorTable⁔(/*this*/ ref P521Point p) {
     Ꮡp521GeneratorTableOnce.Do([GoFunc("(*P521Point).generatorTable.func1")] () => {
         p521GeneratorTable = Ꮡ(new array<p521Table>(132));
         var @base = NewP521Point().SetGenerator();

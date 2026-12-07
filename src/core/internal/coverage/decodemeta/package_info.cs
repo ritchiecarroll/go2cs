@@ -146,7 +146,7 @@ partial class decodemetaᴛCoverageMetaFileReader {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static uint64 NumPackages(this ref CoverageMetaFileReader r) => decodemeta_package.NumPackages⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static coverage.CounterMode CounterMode(this ref CoverageMetaFileReader r) => decodemeta_package.CounterMode⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static coverage.CounterGranularity CounterGranularity(this ref CoverageMetaFileReader r) => decodemeta_package.CounterGranularity⁔(ref r);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static array<byte> FileHash(this ref CoverageMetaFileReader r) => decodemeta_package.FileHash⁔(ref r);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static /*[16]*/ array<byte> FileHash(this ref CoverageMetaFileReader r) => decodemeta_package.FileHash⁔(ref r);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<CoverageMetaDataDecoder>, slice<byte>, error) GetPackageDecoder(this ref CoverageMetaFileReader r, uint32 pkIdx, slice<byte> payloadbuf) => decodemeta_package.GetPackageDecoder⁔(ref r, pkIdx, payloadbuf);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (slice<byte>, error) GetPackagePayload(this ref CoverageMetaFileReader r, uint32 pkIdx, slice<byte> payloadbuf) => decodemeta_package.GetPackagePayload⁔(ref r, pkIdx, payloadbuf);
 }

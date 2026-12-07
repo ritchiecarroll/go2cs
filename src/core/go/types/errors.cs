@@ -76,7 +76,7 @@ internal static void addAltDecl⁔(/*this*/ ref error_ err, Object obj) {
         // We use "other" rather than "previous" here because
         // the first declaration seen may not be textually
         // earlier in the source.
-        err.addf(new Objectᴠpositioner(obj), "other declaration of %s", obj.Name());
+        err.addf(Objectᴠpositioner.ᐧFrom(obj), "other declaration of %s", obj.Name());
     }
 }
 

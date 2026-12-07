@@ -389,6 +389,18 @@ func (v *Visitor) convIdent(ident *ast.Ident, context IdentContext) string {
 			"." + getSanitizedIdentifier(v.getIdentName(ident))
 	}
 
+	// A production package-level value read from a TEST class, where a child namespace of its name is in view. The
+	// test file emits into a class of its own and reaches the production class through `using static`, which C#
+	// consults only after the members of the enclosing namespace, so the namespace wins: runtime's export_test.go
+	// read its package var `debug` beside the go.debug namespace that debug/elf brings into the test host through
+	// go/importer, and `debug.clobberfree` was CS0234. The production class itself declares the value as a member,
+	// which outranks the namespace, so only a test class needs the qualifier. The predicate is the one a method
+	// holder reads for the same lookup (namespaceHides), over the child-namespace map that renames a colliding
+	// alias (computeImportAliasRenames).
+	if obj := v.info.Uses[ident]; name == "" && v.testClassValueHiddenByNamespace(obj) {
+		name = v.packageScopeClassName(obj) + "." + getSanitizedIdentifier(v.getIdentName(ident))
+	}
+
 	// A DOT-IMPORTED (`. "time"`) package member is referenced BARE, so there is no selector for
 	// the qualified-name resolver to rewrite — yet the member may be collision-renamed inside its
 	// own package, in which case the raw Go name binds nothing (CS0103).
@@ -552,4 +564,33 @@ func (v *Visitor) stmtCaptureCopyName(ident *ast.Ident) (string, bool) {
 	}
 
 	return getSanitizedFunctionName(v.getIdentName(ident)), true
+}
+
+// testClassValueHiddenByNamespace reports whether obj is a package-level variable, constant or function of the package
+// being converted, declared in a production file, that the file being converted reads from a test class where a
+// namespace member of its name hides it (namespaceHides).
+func (v *Visitor) testClassValueHiddenByNamespace(obj types.Object) bool {
+	if v.options.testClassNameOverride == "" || v.pkg == nil || obj == nil || obj.Parent() != v.pkg.Scope() {
+		return false
+	}
+
+	switch obj.(type) {
+	case *types.Var, *types.Const, *types.Func:
+	default:
+		return false
+	}
+
+	return !v.declaredInTestFile(obj) && v.namespaceHides(obj.Name())
+}
+
+// globalBoxOperand answers rendered, a package-level variable's rendering, as the operand its box companion's name is
+// composed from (`Ꮡ` + operand). The box of a value that a test class names through its production class
+// (testClassValueHiddenByNamespace) is spelled bare: `Ꮡdebug` is no namespace's name, so nothing hides it, and the
+// qualifier would land in front of the class (`Ꮡruntime_package.debug`, CS0103).
+func (v *Visitor) globalBoxOperand(ident *ast.Ident, rendered string) string {
+	if obj := v.info.Uses[ident]; v.testClassValueHiddenByNamespace(obj) {
+		return strings.TrimPrefix(rendered, v.packageScopeClassName(obj)+".")
+	}
+
+	return rendered
 }

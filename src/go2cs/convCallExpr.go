@@ -862,17 +862,34 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		//     through `d := (*[4]byte)(dst)`, so a non-opaque RGBA source encoded as an all-zero
 		//     image (TestWriteRGBA).
 		//
-		// A NAMED-over-array target falls through unchanged (none in the corpus).
+		// A DEFINED array target — golang.org/x/net quic's `statelessResetToken(p.statelessResetToken)` over a
+		// [16]byte — takes the same golib entry and wraps its result in the defined type. That type's
+		// [GoType("[N]E")] wrapper converts only from array<E>, and WITHOUT a copy (ConversionCopy is empty for
+		// the Array class), so the value form still copies exactly once and the pointer form still shares the
+		// slice's storage in both directions. It was a plain `(T)s` cast, CS0030, and the pointer form `(ж<T>)s`.
+		// A type-parameter target's underlying is its constraint, never an array, so it keeps its own path.
 		if _, argIsSlice := v.getType(arg, false).Underlying().(*types.Slice); argIsSlice {
-			if resultArr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Array); ok {
+			if resultArr, ok := v.info.TypeOf(callExpr).Underlying().(*types.Array); ok {
 				elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
-				return fmt.Sprintf("new array<%s>(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
+				copied := fmt.Sprintf("new array<%s>(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
+
+				if definedName, ok := v.definedArrayTargetName(v.info.TypeOf(callExpr)); ok {
+					return fmt.Sprintf("((%s)%s)", definedName, copied)
+				}
+
+				return copied
 			}
 
 			if resultPtr, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Pointer); ok {
-				if resultArr, ok := types.Unalias(resultPtr.Elem()).(*types.Array); ok {
+				if resultArr, ok := resultPtr.Elem().Underlying().(*types.Array); ok {
 					elemName := convertToCSTypeName(v.getAliasQualifiedTypeName(resultArr.Elem(), false))
-					return fmt.Sprintf("%s(array<%s>.Alias(%s, %d))", AddressPrefix, elemName, v.convExpr(arg, nil), resultArr.Len())
+					window := fmt.Sprintf("array<%s>.Alias(%s, %d)", elemName, v.convExpr(arg, nil), resultArr.Len())
+
+					if definedName, ok := v.definedArrayTargetName(resultPtr.Elem()); ok {
+						window = fmt.Sprintf("(%s)%s", definedName, window)
+					}
+
+					return fmt.Sprintf("%s(%s)", AddressPrefix, window)
 				}
 			}
 		}
@@ -1003,8 +1020,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				// signOpts = …` must type as the INTERFACE, not the adapter class — each tls site
 				// reassigns signOpts to a different adapter two lines later (CS0029 hazard).
 				//
-				// An INTERFACE source keeps its plain cast: interface→interface is the separate
-				// recordableInterface class, whose adapter-wrapping emission is a different arc.
+				// An INTERFACE source whose target its C# type does not inherit is the recordableInterface class, and
+				// `io.Reader(l)` is `var r io.Reader = l` in Go's other spelling: it routes the same way, to the
+				// adapter's ᐧFrom, which also finds the original value when l is itself an adapter over an io.Reader.
+				// The plain cast it had threw InvalidCastException exactly there (a value adapted on the way in and
+				// cast on the way back), and passed only for a dynamic value that implements both in C#. ᐧFrom returns
+				// the target interface, so no outer cast is needed. A pair C# inheritance covers, or an identical one,
+				// returns the operand unchanged and keeps its plain cast below.
+				//
 				// A TYPE-PARAMETER source takes the same route, so `namer(v)` and `var n namer = v` agree: where the
 				// constraint does not reach the interface in C#, convertToInterfaceType goes through golib's run-time
 				// assert, and the plain cast below it was an InvalidCastException at run time. A TYPE-PARAMETER target
@@ -1013,6 +1036,21 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 
 				if tp, ok := v.getType(arg, false).(*types.TypeParam); ok && !targetIsParam {
 					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.convExpr(arg, v.erasedPointerCoreInterfaceContexts(callTargetType, arg, nil))))
+				}
+
+				if argType := v.getType(arg, false); argType != nil && types.IsInterface(argType) && !targetIsParam {
+					// A source that EMBEDS the target (`io.Reader(rw)` over io.ReadWriter) IS the target in C# and keeps
+					// its cast. Asked of the Go type, not of convertToInterfaceType's inheritance table, which knows a
+					// foreign interface's embeds only once some earlier site registered them: unregistered, the pair
+					// read as uncovered and the working cast became an adapter call with a needless record.
+					srcIface, _ := argType.Underlying().(*types.Interface)
+					_, srcIsParam := argType.(*types.TypeParam)
+
+					if !srcIsParam && srcIface != nil && !interfaceEmbedsType(srcIface, types.Unalias(callTargetType), 0) {
+						if converted := v.convertToInterfaceType(callTargetType, argType, expr); strings.HasSuffix(converted, ".ᐧFrom("+expr+")") {
+							return converted
+						}
+					}
 				}
 
 				if argType := v.getType(arg, false); argType != nil {
@@ -2442,7 +2480,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 						wrapped = v.convertToInterfaceType(tp.Constraint(), ptrElem, elemVar)
 					}
 
-					if strings.HasPrefix(wrapped, "new ") {
+					if isAdapterWrap(wrapped, elemVar) {
 						if replacementArgs == nil {
 							replacementArgs = make([]string, params.Len())
 						}
@@ -2467,7 +2505,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 							elemVar := fmt.Sprintf("elem%s%d", TempVarMarker, i)
 							wrapped := v.convertToProjectedInterfaceType(constraint, checkConstraint, ptr, elemVar)
 
-							if strings.HasPrefix(wrapped, "new ") {
+							if isAdapterWrap(wrapped, elemVar) {
 								if replacementArgs == nil {
 									replacementArgs = make([]string, params.Len())
 								}
@@ -8799,4 +8837,27 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 			}
 		}
 	}
+}
+
+// definedArrayTargetName names a slice-to-array conversion's DEFINED array target, the C# type the golib
+// array<E> result is wrapped in, spelled as the general conversion path spells a target (a foreign renamed type
+// through its recorded alias). An unnamed array target, or an alias of one, has no wrapper: false.
+func (v *Visitor) definedArrayTargetName(target types.Type) (string, bool) {
+	if _, unnamed := types.Unalias(target).(*types.Array); unnamed {
+		return "", false
+	}
+
+	if aliased, ok := v.foreignAliasedTypeName(target); ok {
+		return aliased, true
+	}
+
+	return convertToCSTypeName(v.getAliasQualifiedTypeName(target, false)), true
+}
+
+// isAdapterWrap reports whether a widen projection's element conversion actually adapts the element: a
+// constructed adapter (`new EжI(elem)`) for a value source, or the adapter's ᐧFrom for an INTERFACE source
+// (`FigureᴠShape.ᐧFrom(elem)`), which keeps a nil result nil. Anything else is a plain cast or the operand
+// itself, which needs no projection.
+func isAdapterWrap(wrapped, elemVar string) bool {
+	return strings.HasPrefix(wrapped, "new ") || strings.HasSuffix(wrapped, ".ᐧFrom("+elemVar+")")
 }

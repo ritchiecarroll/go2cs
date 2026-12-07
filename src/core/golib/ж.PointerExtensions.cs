@@ -270,6 +270,21 @@ namespace go;
         if (PrefixProjection<T, TDst>.Project is { } project && project(box) is { } projected)
             return projected;
 
+        // Go's PREFIX UPCAST to a type that is its first field's type BY DEFINITION -- protobuf's
+        // `(*messageState)(unsafe.Pointer(m))` on every ProtoReflect(), where m's first field is a MessageState and
+        // `type messageState MessageState`. In Go both name the same bytes at offset 0. Here the first field is reached as
+        // the view Go's `&m.state` is (the struct's own field-box table), and that view is re-viewed as TDst, which the
+        // definition makes a single-field wrapper over the field's type, so the alias holds. The view's offset-0 chain
+        // leads back to the box, so the reverse cast returns it (the PrefixChain arm below). Only the definition relation
+        // qualifies (DefinitionIdentity): a destination merely LAYOUT-identical to the first field keeps the routes below.
+        // Gated on a static pair, so the JIT folds it out of every other reinterpret.
+        if (FirstFieldDefinition<T, TDst>.Field is { } firstField &&
+            FirstFieldDefinition<T, TDst>.Fields!.FieldBox(firstField, box) is IReinterpretSource fieldView &&
+            ReinterpretAliasing.HoldsForRoot(fieldView, typeof(TDst), Unsafe.SizeOf<TDst>(), RuntimeHelpers.IsReferenceOrContainsReferences<TDst>()))
+        {
+            return new FieldRefBox<TDst>(fieldView, ж<TDst>.RootReinterpretRef);
+        }
+
         // Go's PREFIX-DOWNCAST over a FIRST-FIELD VIEW — unique's canonMap stores every node as `&e.node` or
         // `&i.node` and casts it back, `(*entry[T])(unsafe.Pointer(n))`. In Go the larger object is behind the
         // pointer, and here it is too: the view's source is the parent box, at Go offset 0. Hand that box back
@@ -302,6 +317,12 @@ namespace go;
         // address route below refused by name. Gated on the static source type, so the JIT folds it out of every other pair.
         if (typeof(T) == typeof(@string) && StringHeaderBox<TDst>.Applies)
             return StringHeaderBox<TDst>.Mint((ж<@string>)(object)box);
+
+        // An INTERFACE's (Type, Data) header, `(*eface)(unsafe.Pointer(&i))` (protobuf's protoreflect, reflect2): one
+        // object reference here, so the address route refused it. Materialized from the live interface, and a whole store
+        // commits back (InterfaceHeaderBox). Gated on the static pair, so the JIT folds it out of every other reinterpret.
+        if (InterfaceHeaderBox<T, TDst>.Applies)
+            return InterfaceHeaderBox<T, TDst>.Mint(box);
 
         // A SLICE read through the string header's two words, `*(*str)(unsafe.Pointer(&b))` (zeebo/xxh3), and a []byte read AS
         // a string, `*(*string)(unsafe.Pointer(&b))`: Go's slice header begins with the string header, so both read the
@@ -465,13 +486,41 @@ namespace go;
                 if (GoReflect.GoFields(current) is not [var first, ..] || first.Type == current)
                     return false;
 
-                if (first.Type == source)
+                // The first field may be the source's type BY DEFINITION too, the reverse of the FirstFieldDefinition arm:
+                // `(*message)(unsafe.Pointer(ms))` where message's first field is a MessageState and ms a *messageState.
+                if (first.Type == source || DefinitionIdentity.Same(first.Type, source))
                     return true;
 
                 current = first.Type;
             }
 
             return false;
+        }
+    }
+
+    /// <summary>
+    /// For a struct <typeparamref name="T"/> whose FIRST Go field has a type that is <typeparamref name="TDst"/> by
+    /// DEFINITION (<see cref="DefinitionIdentity"/>), that field's Go name and the struct's field-box table; otherwise
+    /// null. Exactly the pairs Go reads as a prefix upcast through a defined type, protobuf's
+    /// <c>(*messageState)(unsafe.Pointer(m))</c>. The same type (no definition between them) is not such a pair.
+    /// </summary>
+    internal static class FirstFieldDefinition<T, TDst>
+    {
+        internal static readonly string? Field;
+
+        internal static readonly IGoFieldBoxSource? Fields;
+
+        static FirstFieldDefinition()
+        {
+            if (!typeof(T).IsValueType || !typeof(TDst).IsValueType || typeof(T) == typeof(TDst) || default(T) is not IGoFieldBoxSource fields)
+                return;
+
+            // A blank first field has no name the field-box table answers by (its Go name `_` repeats).
+            if (GoReflect.GoFields(typeof(T)) is not [var first, ..] || first.Name == "_" || !DefinitionIdentity.Same(first.Type, typeof(TDst)))
+                return;
+
+            Field = first.Name;
+            Fields = fields;
         }
     }
 
@@ -869,5 +918,50 @@ internal static class ReinterpretAliasing
             fieldTypes[i] = GoReflect.GoFieldTypeOf(fields[i]);
 
         return fieldTypes;
+    }
+}
+
+/// <summary>
+/// Go TYPE IDENTITY of two structs' underlying types, as the converter writes defined types: <c>type d s</c> is go2cs-gen's
+/// wrapper <c>[GoType("s")] struct d { s m_value; }</c>, so two types are the same struct by definition when following
+/// <c>m_value</c> through such wrappers brings both to one struct (<c>type d s</c> and <c>s</c>; <c>type e d</c>; two
+/// types defined over one struct). The relation the first-field reinterpret arms key on (COORD ruling, 2026-12-06):
+/// never a layout comparison, so a struct that merely has the same fields is not related.
+/// </summary>
+internal static class DefinitionIdentity
+{
+    private static readonly ConcurrentDictionary<(Type, Type), bool> s_same = new();
+
+    /// <summary>Whether <paramref name="left"/> and <paramref name="right"/> are DIFFERENT types over one struct by definition.</summary>
+    internal static bool Same(Type left, Type right) =>
+        left != right && left.IsValueType && right.IsValueType &&
+        s_same.GetOrAdd((left, right), static key => Underlying(key.Item1) == Underlying(key.Item2));
+
+    // The struct beneath a chain of defined-type wrappers, or the type itself. Bounded: each hop descends into a field's
+    // type, and a struct cannot contain itself.
+    private static Type Underlying(Type type)
+    {
+        for (int depth = 0; depth < 16 && DefinedOver(type) is { } next; depth++)
+            type = next;
+
+        return type;
+    }
+
+    // The type a defined-type wrapper is defined over, read exactly as GoReflect.GoFields reads it: a single private
+    // m_value under a [GoType("<definition>")] that names a type (not "dyn").
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "Reinterpreted Go struct surrogates are referenced by the converted code that reinterprets them.")]
+    internal static Type? DefinedOver(Type type)
+    {
+        if (!type.IsValueType || type.IsPrimitive || type.IsEnum)
+            return null;
+
+        FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+        return fields is [{ Name: "m_value" } valueField] && valueField.FieldType.IsValueType &&
+               type.GetCustomAttributes(typeof(GoTypeAttribute), false) is [GoTypeAttribute { Definition.Length: > 0 } definition] &&
+               definition.Definition != "dyn"
+            ? valueField.FieldType
+            : null;
     }
 }

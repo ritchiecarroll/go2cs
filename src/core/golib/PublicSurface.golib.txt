@@ -153,6 +153,8 @@ go.GoModInfoAttribute
 go.GoNameAttribute
 go.GoPackageAttribute
 go.GoParamDimsAttribute
+# Ruled 2026-12-06 (20:42Z, the nested func-signature dims repair): a generator-emitted attribute, as GoParamDimsAttribute; [go-tier2] by ruling
+go.GoParamSigDimsAttribute
 go.GoPlatformExclusiveAttribute
 go.GoPositionMapAttribute
 go.GoPromotedAttribute
@@ -169,6 +171,9 @@ go.GoSStringTwinAttribute
 go.GoShellBinding
 go.GoShift
 go.GoSigChanDirAttribute
+# Ruled 2026-12-06 (20:42Z, the nested func-signature dims repair): a converter-emitted attribute, as GoArrayDimsAttribute; [go-tier2] by ruling
+# Ruled 2026-12-06 (21:45Z, the signature's own results): its targets widen to AttributeTargets.ReturnValue, a function literal's array results; [go-tier2] by ruling
+go.GoSigDimsAttribute
 go.GoSizeClasses
 go.GoSliceLimit
 go.GoStack
@@ -268,6 +273,7 @@ go.ᴀnone
 [builtin]
 _
 _ᶠ
+AdaptInterface
 append
 appendꓸꓸꓸ
 AreEqual
@@ -479,6 +485,8 @@ go.builtin :: field const System.IntPtr iota
 go.builtin :: field static readonly System.Boolean ᐧᐧ
 go.builtin :: field static readonly go.NilType nil
 go.builtin :: field static readonly go.NilType ꓸꓸꓸ
+# Ruled 2026-12-07T06:50Z: called by go2cs-gen interface adapters (ᐧFrom), as widen.
+go.builtin :: method static TTarget AdaptInterface<TSource, TTarget>(TSource, System.Func<TSource, TTarget>)
 # 2026-11-20, ruling of 13:50:29Z: append of a variadic pack, the variadic retype.
 go.builtin :: method static S append<S, T>(S, go.variadic<T>)
 go.builtin :: method static S append<S, T>(S, params System.ReadOnlySpan<T>)

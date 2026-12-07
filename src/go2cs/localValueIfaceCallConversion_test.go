@@ -184,14 +184,12 @@ func main() {
 		t.Errorf("a named FUNC value source must convert through its generated value adapter:\n%s", mainCs)
 	}
 
-	// The UNTOUCHED position, asserted so a later widening of this arm cannot move it silently. An
-	// INTERFACE source still emits the plain cast — NOT because that emission is right (it is not:
-	// `((valued)d)` throws InvalidCastException at runtime where `var dv valued = d` builds the
-	// `describedᴠvalued` adapter, measured on master and recorded on the phase-4 board as the same
-	// call-syntax-skips-the-route family) but because routing it is the recordableInterface class
-	// and a wider emission change than this one. What this asserts is scope: the VALUE-source fix
-	// leaves the interface-source position exactly where it found it.
-	if !strings.Contains(mainCs, "((valued)d)") {
-		t.Errorf("an interface source must be left on its existing plain-cast route by this fix:\n%s", mainCs)
+	// The INTERFACE-source position, which this fix left on its plain cast and the recordableInterface arc then
+	// moved: `((valued)d)` threw InvalidCastException at run time where `var dv valued = d` built the
+	// `describedᴠvalued` adapter. Call syntax now takes the same route as the assignment, through the adapter's
+	// ᐧFrom (a nil d stays nil, and an adapter already over a valued is handed back). Asserted so neither
+	// position can drift back to the cast silently.
+	if !strings.Contains(mainCs, "describedᴠvalued.ᐧFrom(d)") || strings.Contains(mainCs, "((valued)d)") {
+		t.Errorf("an interface source must convert through its adapter's ᐧFrom, never the plain cast:\n%s", mainCs)
 	}
 }

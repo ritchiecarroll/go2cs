@@ -92,9 +92,9 @@ internal static void ServeHTTP⁔(/*this*/ debugHTTP server, Δhttp.ResponseWrit
         return true;
     });
     slices.SortFunc(services, [GoFunc("debugHTTP.ServeHTTP.func2")] (debugService a, debugService b) => strings.Compare(a.Name, b.Name));
-    var err = debug.Execute(new http_ResponseWriterᴠWriter(w), services);
+    var err = debug.Execute(http_ResponseWriterᴠWriter.ᐧFrom(w), services);
     if (err != nil) {
-        fmt.Fprintln(new http_ResponseWriterᴠWriter(w), rpcErrorExecutingˢ, err.Error());
+        fmt.Fprintln(http_ResponseWriterᴠWriter.ᐧFrom(w), rpcErrorExecutingˢ, err.Error());
     }
 }
 

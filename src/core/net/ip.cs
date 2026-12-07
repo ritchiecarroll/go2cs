@@ -549,7 +549,7 @@ public static IP ParseIP(@string s) {
     return default;
 }
 
-internal static (array<byte>, bool) parseIP(@string s) {
+internal static (/*[16]*/ array<byte>, bool) parseIP(@string s) {
     var (ip, err) = netip.ParseAddr(s);
     if (err != nil || ip.Zone() != ""u8) {
         return (new byte[]{}.array(16), false);

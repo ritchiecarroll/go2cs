@@ -322,7 +322,7 @@ internal static error /*err*/ clientHandshake⁔(/*this*/ ж<Conn> Ꮡc, context
         if (ech != nil) {
             transcriptHello = ech.innerHello;
         }
-        var errΔ3 = transcriptMsg(new clientHelloMsgжhandshakeMessage(transcriptHello), new hash_HashᴠtranscriptHash(transcript)); if (errΔ3 != nil) {
+        var errΔ3 = transcriptMsg(new clientHelloMsgжhandshakeMessage(transcriptHello), hash_HashᴠtranscriptHash.ᐧFrom(transcript)); if (errΔ3 != nil) {
             err = errΔ3; goto ᒐdone;
         }
         var earlyTrafficSecret = earlySecret.ClientEarlyTrafficSecret(transcript);

@@ -823,7 +823,7 @@ public static partial class GoReflect
     // A typed nil func in any of its interface-space shapes (NilFuncOf: the carrier, or a shell over
     // a null func) is the same null delegate, for the same reason: the carrier handed on as it was
     // died in that cast too ("Unable to cast object of type 'go.NilFuncValue' to type ...").
-    private static object? GoDynamicValueOf(object? value)
+    internal static object? GoDynamicValueOf(object? value)
     {
         while (value is IInterfaceAdapter { Value: not null } interfaceAdapter)
             value = interfaceAdapter.Value;

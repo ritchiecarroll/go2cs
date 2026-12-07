@@ -1081,7 +1081,7 @@ internal static StructField /*f*/ Field⁔(/*this*/ ref structType t, nint i) {
 // staticuint64s[0] == 0, staticuint64s[1] == 1, and so forth.
 //
 //go:linkname getStaticuint64s runtime.getStaticuint64s
-internal static partial ж<array<uint64>> getStaticuint64s();
+internal static partial /*[256]*/ ж<array<uint64>> getStaticuint64s();
 
 // TODO(gri): Should there be an error/bool indicator if the index
 // is wrong for FieldByIndex?

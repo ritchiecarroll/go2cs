@@ -124,6 +124,6 @@ partial class md5ᴛdigest {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static nint BlockSize(this ref digest d) => md5_package.BlockSize⁔(ref d);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static (nint nn, error err) Write(this ж<digest> Ꮡd, slice<byte> p) => md5_package.Write⁔(Ꮡd, p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static slice<byte> Sum(this ref digest d, slice<byte> @in) => md5_package.Sum⁔(ref d, @in);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static array<byte> checkSum(this ж<digest> Ꮡd) => md5_package.checkSum⁔(Ꮡd);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[16]*/ array<byte> checkSum(this ж<digest> Ꮡd) => md5_package.checkSum⁔(Ꮡd);
 }
 // </MethodForwarders>

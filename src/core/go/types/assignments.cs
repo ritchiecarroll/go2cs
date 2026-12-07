@@ -425,11 +425,11 @@ internal static void assignError⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Exp
 
     if (len(rhs) == 1) {
         var (call, _) = ast.Unparen(rhs0)._<ж<ast.CallExpr>>(ᐧ); if (call != nil) {
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(rhs0), WrongAssignCount, "assignment mismatch: %s but %s returns %s", vars, call.Fun, vals);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(rhs0), WrongAssignCount, "assignment mismatch: %s but %s returns %s", vars, call.Fun, vals);
             return;
         }
     }
-    Ꮡcheck.errorf(new ast_Exprᴠpositioner(rhs0), WrongAssignCount, "assignment mismatch: %s but %s", vars, vals);
+    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(rhs0), WrongAssignCount, "assignment mismatch: %s but %s", vars, vals);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -511,7 +511,7 @@ internal static void initVars⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<Var>> l
         if (Ꮡcheck.use(orig_rhs.ꓸꓸꓸ)) {
             if (returnStmt != nil) {
                 var rhsΔ1 = Ꮡcheck.exprList(orig_rhs);
-                Ꮡcheck.returnError(new ast_Stmtᴠpositioner(returnStmt), lhs, rhsΔ1);
+                Ꮡcheck.returnError(ast_Stmtᴠpositioner.ᐧFrom(returnStmt), lhs, rhsΔ1);
             } else {
                 Ꮡcheck.assignError(orig_rhs, l, r);
             }
@@ -543,7 +543,7 @@ internal static void initVars⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ж<Var>> l
     // Only report a mismatch error if there are no other errors on the rhs.
     if (rhs[0].mode != invalid) {
         if (returnStmt != nil) {
-            Ꮡcheck.returnError(new ast_Stmtᴠpositioner(returnStmt), lhs, rhs);
+            Ꮡcheck.returnError(ast_Stmtᴠpositioner.ᐧFrom(returnStmt), lhs, rhs);
         } else {
             Ꮡcheck.assignError(orig_rhs, l, r);
         }
@@ -632,7 +632,7 @@ internal static void shortVarDecl⁔(/*this*/ ж<Checker> Ꮡcheck, positioner p
         if (ident == nil) {
             Ꮡcheck.useLHS(lhsΔ1);
             // TODO(gri) This is redundant with a go/parser error. Consider omitting in go/types?
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(lhsΔ1), BadDecl, "non-name %s on left side of :=", lhsΔ1);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(lhsΔ1), BadDecl, "non-name %s on left side of :=", lhsΔ1);
             hasErr = true;
             continue;
         }
@@ -640,7 +640,7 @@ internal static void shortVarDecl⁔(/*this*/ ж<Checker> Ꮡcheck, positioner p
         @string name = ident.Name;
         if (name != "_"u8) {
             if (seen[name]) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(lhsΔ1), RepeatedDecl, "%s repeated on left side of :=", lhsΔ1);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(lhsΔ1), RepeatedDecl, "%s repeated on left side of :=", lhsΔ1);
                 hasErr = true;
                 continue;
             }
@@ -657,7 +657,7 @@ internal static void shortVarDecl⁔(/*this*/ ж<Checker> Ꮡcheck, positioner p
             var (objΔ1, _) = alt._<ж<Var>>(ᐧ); if (objΔ1 != nil) {
                 lhsVars[i] = objΔ1;
             } else {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(lhsΔ1), UnassignableOperand, "cannot assign to %s", lhsΔ1);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(lhsΔ1), UnassignableOperand, "cannot assign to %s", lhsΔ1);
                 hasErr = true;
             }
             continue;

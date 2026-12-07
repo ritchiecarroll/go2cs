@@ -173,7 +173,7 @@ internal static slice<byte> Sum⁔(/*this*/ ref digest d, slice<byte> @in) {
     return appendꓸꓸꓸ(@in, hash[..]);
 }
 
-internal static array<byte> checkSum⁔(/*this*/ ж<digest> Ꮡd) {
+internal static /*[20]*/ array<byte> checkSum⁔(/*this*/ ж<digest> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     if (fips140only.Enforced()) {
@@ -219,7 +219,7 @@ internal static slice<byte> ConstantTimeSum⁔(/*this*/ ref digest d, slice<byte
     return appendꓸꓸꓸ(@in, hash[..]);
 }
 
-internal static array<byte> constSum⁔(/*this*/ ж<digest> Ꮡd) {
+internal static /*[20]*/ array<byte> constSum⁔(/*this*/ ж<digest> Ꮡd) {
     ref var d = ref Ꮡd.DerefOrNull();
 
     if (fips140only.Enforced()) {
@@ -287,7 +287,7 @@ internal static array<byte> constSum⁔(/*this*/ ж<digest> Ꮡd) {
 }
 
 // Sum returns the SHA-1 checksum of the data.
-public static array<byte> Sum(slice<byte> data) {
+public static /*[20]*/ array<byte> Sum(slice<byte> data) {
     if (boring.Enabled) {
         return boring.SHA1(data);
     }

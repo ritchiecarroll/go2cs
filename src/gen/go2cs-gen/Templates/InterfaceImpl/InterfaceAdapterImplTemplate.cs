@@ -19,6 +19,12 @@ namespace go2cs.Templates.InterfaceImpl;
 /// of another interface can flow into the smaller interface even when the declarations live in
 /// different packages. C# only permits nominal interface conversion, so this adapter wraps the
 /// source interface value and forwards the target interface methods to it.
+/// <para>
+/// The converter emits a conversion site as <c>SᴠT.ᐧFrom(x)</c>, never <c>new SᴠT(x)</c>: <c>ᐧFrom</c> keeps a nil
+/// interface nil and hands back a level of the value's adapter chain that already is the target, which is how
+/// converting back to the source interface finds the original value (golib <c>builtin.AdaptInterface</c>). Its
+/// lambda is <c>static</c>, so the compiler caches the delegate once per adapter type: no allocation per call.
+/// </para>
 /// </remarks>
 internal class InterfaceAdapterImplTemplate : TemplateBase
 {
@@ -41,6 +47,8 @@ internal class InterfaceAdapterImplTemplate : TemplateBase
                  private readonly {{SourceInterfaceName}} m_value;
 
                  public {{AdapterName}}({{SourceInterfaceName}} value) => m_value = value;
+
+                 public static {{InterfaceName}}? ᐧFrom({{SourceInterfaceName}}? value) => global::go.builtin.AdaptInterface<{{SourceInterfaceName}}, {{InterfaceName}}>(value, static source => new {{AdapterName}}(source));
 
                  public object? Value => m_value;
 

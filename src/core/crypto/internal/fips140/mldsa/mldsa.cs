@@ -261,7 +261,7 @@ internal static void computeMatrixA(slice<nttElement> A, slice<byte> ρ, paramet
     }
 }
 
-internal static array<byte> computePublicKeyHash(slice<byte> pk) {
+internal static /*[64]*/ array<byte> computePublicKeyHash(slice<byte> pk) {
     var H = sha3.NewShake256();
     H.Write(pk);
     array<byte> tr = new(64);
@@ -440,7 +440,7 @@ public static (slice<byte>, error) TestingOnlySignExternalMuWithRandom(ж<Privat
     return (signInternal(ref (priv).DerefOrNull(), Ꮡ(array<byte>.Alias(μ, 64)), Ꮡ(array<byte>.Alias(random, 32))), default);
 }
 
-internal static (array<byte>, error) computeMessageHash(slice<byte> tr, slice<byte> msg, @string context) {
+internal static (/*[64]*/ array<byte>, error) computeMessageHash(slice<byte> tr, slice<byte> msg, @string context) {
     if (len(context) > 255) {
         return (new byte[]{}.array(64), errContextTooLong);
     }

@@ -1,14 +1,18 @@
-# This is the official list of go2cs authors for copyright purposes.
-# It is referenced by the copyright notice in the LICENSE and NOTICE files
-# and by the per-file headers, which read "The go2cs Authors" rather than
-# naming an individual so that attribution scales as contributors arrive.
+# This is the list of go2cs authors of record. It is referenced by the
+# copyright notices in the LICENSE and NOTICE files and by the per-file headers,
+# which read "The go2cs Authors" rather than naming an individual.
 #
-# This file lists copyright holders. Names are added on first substantive
-# contribution; entries are one per line, in the form:
+# The first entry is the project's maintainer and copyright holder of record: the
+# holder that alternative commercial licensing of the converter comes from, and
+# the grantee of the relicensing grant in CONTRIBUTING.md, section 2.
+#
+# Entries are added only at the maintainer's discretion; contributing does not
+# add a name here. Contributors keep the copyright in their own contributions and
+# are credited by the project's git history and release notes. "The go2cs
+# Authors" means the authors of record listed here together with those
+# contributors. Entries are one per line, in the form:
 #
 #     Name <email address>
-#
-# Please keep the list sorted by first appearance.
 
 J. Ritchie Carroll <ritchiecarroll@gmail.com>
 

@@ -1,0 +1,253 @@
+﻿// GoSigDims.cs - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// Use of this source code is governed by an MIT-style license
+// that can be found in the LICENSE file.
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Text;
+
+namespace go.golib;
+
+/// <summary>
+/// The Go array dims of a FUNC TYPE's signature: per parameter and per result, the dims an array (or a pointer to
+/// one) at that position denotes, and the signature of a func type at that position, recursively.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A func parameter's own dims ride <see cref="GoArrayDimsAttribute"/> (or the go2cs-gen record), read back off the
+/// delegate instance. A parameter whose type is itself an unnamed func type has nothing to measure: its emitted type is
+/// a bare <c>Func&lt;array&lt;uintptr&gt;, M, array&lt;uintptr&gt;&gt;</c>, shared by <c>func([2]uintptr, M) [2]uintptr</c>
+/// and every other length, and a nil or not-yet-made func value has no target method to read. So the converter states
+/// that func type's signature at the parameter, in Go's own spelling with each type reduced to its dims, and this is
+/// the parsed form <c>abi.synthType</c> carries as descriptor cargo so <c>In(i)</c> and <c>Out(i)</c> of the nested
+/// func type hand out arrays that know their length.
+/// </para>
+/// <para>
+/// The text: <c>func(</c> slots <c>)</c>, then <c>(</c> slots <c>)</c> when a result has any. A slot is empty, an
+/// array's dims outermost first (<c>[2]</c>, <c>[4][8]</c>; the pointee's for a pointer to an array), or a nested
+/// signature. <c>func([2],)([2])</c> is <c>func([2]uintptr, M) [2]uintptr</c>.
+/// </para>
+/// </remarks>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed class GoSigDims
+{
+    private static readonly ConcurrentDictionary<string, GoSigDims> s_parsed = new();
+
+    /// <summary>The parameters' array dims, one entry per parameter, null where none; null when no parameter has any.</summary>
+    public nint[]?[]? Ins { get; }
+
+    /// <summary>The results' array dims, one entry per result, null where none; null when no result has any.</summary>
+    public nint[]?[]? Outs { get; }
+
+    /// <summary>The signature of each func-typed parameter, null where none; null when no parameter has one.</summary>
+    public GoSigDims?[]? NestedIns { get; }
+
+    /// <summary>The signature of each func-typed result, null where none; null when no result has one.</summary>
+    public GoSigDims?[]? NestedOuts { get; }
+
+    /// <summary>The canonical text (see the remarks).</summary>
+    public string Text { get; }
+
+    /// <summary>
+    /// The part of the interning key this cargo adds: the nested signatures of the parameters and everything of the
+    /// results, never the parameters' own dims, which the descriptor's <c>funcParamDims</c> already renders. Empty when
+    /// it adds nothing, so a descriptor carrying such a value keys exactly as one carrying none.
+    /// </summary>
+    public string KeyTail { get; }
+
+    public GoSigDims(nint[]?[]? ins, nint[]?[]? outs, GoSigDims?[]? nestedIns, GoSigDims?[]? nestedOuts)
+    {
+        Ins = allNull(ins) ? null : ins;
+        Outs = allNull(outs) ? null : outs;
+        NestedIns = allNull(nestedIns) ? null : nestedIns;
+        NestedOuts = allNull(nestedOuts) ? null : nestedOuts;
+        Text = render(Ins, NestedIns, Outs, NestedOuts);
+        KeyTail = NestedIns is null && Outs is null && NestedOuts is null ? "" : render(null, NestedIns, Outs, NestedOuts);
+    }
+
+    /// <summary>Whether the value states nothing at all.</summary>
+    public bool IsEmpty => Ins is null && Outs is null && NestedIns is null && NestedOuts is null;
+
+    /// <summary>The array dims at input <paramref name="i"/>, or null.</summary>
+    public nint[]? InDims(int i) => at(Ins, i);
+
+    /// <summary>The array dims at result <paramref name="i"/>, or null.</summary>
+    public nint[]? OutDims(int i) => at(Outs, i);
+
+    /// <summary>The nested signature at input <paramref name="i"/>, or null.</summary>
+    public GoSigDims? InSig(int i) => at(NestedIns, i);
+
+    /// <summary>The nested signature at result <paramref name="i"/>, or null.</summary>
+    public GoSigDims? OutSig(int i) => at(NestedOuts, i);
+
+    /// <summary>
+    /// The signature <paramref name="text"/> spells, interned on the text. A text that does not parse is refused by name:
+    /// it is the converter's own emission, so a malformed one is a drift between the converter and this reader.
+    /// </summary>
+    public static GoSigDims Parse(string text) =>
+        s_parsed.GetOrAdd(text, static source =>
+        {
+            int position = 0;
+            GoSigDims parsed = parseSig(source, ref position);
+
+            if (position != source.Length)
+                throw malformed(source, position);
+
+            return parsed;
+        });
+
+    /// <summary>The nested signature of input <paramref name="i"/> of an optional value, or null.</summary>
+    public static GoSigDims? InSigOf(GoSigDims? sig, int i) => sig?.InSig(i);
+
+    /// <summary>The nested signature of result <paramref name="i"/> of an optional value, or null.</summary>
+    public static GoSigDims? OutSigOf(GoSigDims? sig, int i) => sig?.OutSig(i);
+
+    /// <summary>The array dims of result <paramref name="i"/> of an optional value, or null.</summary>
+    public static nint[]? OutDimsOf(GoSigDims? sig, int i) => sig?.OutDims(i);
+
+    /// <summary>The key tail of an optional value: empty for none.</summary>
+    public static string KeyTailOf(GoSigDims? sig) => sig?.KeyTail ?? "";
+
+    public override string ToString() => Text;
+
+    private static T? at<T>(T?[]? values, int i) where T : class => values is not null && i >= 0 && i < values.Length ? values[i] : null;
+
+    private static bool allNull<T>(T?[]? values) where T : class
+    {
+        if (values is null)
+            return true;
+
+        foreach (T? value in values)
+        {
+            if (value is not null)
+                return false;
+        }
+
+        return true;
+    }
+
+    private static string render(nint[]?[]? ins, GoSigDims?[]? nestedIns, nint[]?[]? outs, GoSigDims?[]? nestedOuts)
+    {
+        StringBuilder builder = new("func(");
+        renderSlots(builder, ins, nestedIns);
+        builder.Append(')');
+
+        if (outs is not null || nestedOuts is not null)
+        {
+            builder.Append('(');
+            renderSlots(builder, outs, nestedOuts);
+            builder.Append(')');
+        }
+
+        return builder.ToString();
+    }
+
+    private static void renderSlots(StringBuilder builder, nint[]?[]? dims, GoSigDims?[]? nested)
+    {
+        int count = Math.Max(dims?.Length ?? 0, nested?.Length ?? 0);
+
+        for (int i = 0; i < count; i++)
+        {
+            if (i > 0)
+                builder.Append(',');
+
+            if (at(nested, i) is { } sig)
+            {
+                builder.Append(sig.Text);
+            }
+            else if (at(dims, i) is { } slotDims)
+            {
+                foreach (nint dim in slotDims)
+                    builder.Append('[').Append(dim).Append(']');
+            }
+        }
+    }
+
+    private static GoSigDims parseSig(string text, ref int position)
+    {
+        if (string.CompareOrdinal(text, position, "func(", 0, 5) != 0)
+            throw malformed(text, position);
+
+        position += 5;
+        (List<nint[]?> ins, List<GoSigDims?> nestedIns) = parseSlots(text, ref position);
+        List<nint[]?>? outs = null;
+        List<GoSigDims?>? nestedOuts = null;
+
+        if (position < text.Length && text[position] == '(')
+        {
+            position++;
+            (outs, nestedOuts) = parseSlots(text, ref position);
+        }
+
+        return new GoSigDims(ins.ToArray(), outs?.ToArray(), nestedIns.ToArray(), nestedOuts?.ToArray());
+    }
+
+    // The slots up to and past the closing ')'.
+    private static (List<nint[]?> dims, List<GoSigDims?> nested) parseSlots(string text, ref int position)
+    {
+        List<nint[]?> dims = [];
+        List<GoSigDims?> nested = [];
+
+        if (position < text.Length && text[position] == ')')
+        {
+            position++;
+            return (dims, nested);
+        }
+
+        while (true)
+        {
+            if (position < text.Length && text[position] == 'f')
+            {
+                nested.Add(parseSig(text, ref position));
+                dims.Add(null);
+            }
+            else if (position < text.Length && text[position] == '[')
+            {
+                List<nint> slotDims = [];
+
+                while (position < text.Length && text[position] == '[')
+                {
+                    int close = text.IndexOf(']', position);
+
+                    if (close < 0 || !long.TryParse(text.AsSpan(position + 1, close - position - 1), out long dim) || dim < 0)
+                        throw malformed(text, position);
+
+                    slotDims.Add((nint)dim);
+                    position = close + 1;
+                }
+
+                dims.Add(slotDims.ToArray());
+                nested.Add(null);
+            }
+            else
+            {
+                dims.Add(null);
+                nested.Add(null);
+            }
+
+            if (position >= text.Length)
+                throw malformed(text, position);
+
+            if (text[position] == ',')
+            {
+                position++;
+                continue;
+            }
+
+            if (text[position] == ')')
+            {
+                position++;
+                return (dims, nested);
+            }
+
+            throw malformed(text, position);
+        }
+    }
+
+    private static InvalidOperationException malformed(string text, int position) =>
+        new($"go2cs: the func signature dims \"{text}\" do not parse at offset {position}");
+}

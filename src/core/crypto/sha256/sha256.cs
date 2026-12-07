@@ -52,7 +52,7 @@ public static hash.Hash New224() {
 }
 
 // Sum256 returns the SHA256 checksum of the data.
-public static array<byte> Sum256(slice<byte> data) {
+public static /*[32]*/ array<byte> Sum256(slice<byte> data) {
     if (boring.Enabled) {
         return boring.SHA256(data);
     }
@@ -64,7 +64,7 @@ public static array<byte> Sum256(slice<byte> data) {
 }
 
 // Sum224 returns the SHA224 checksum of the data.
-public static array<byte> Sum224(slice<byte> data) {
+public static /*[28]*/ array<byte> Sum224(slice<byte> data) {
     if (boring.Enabled) {
         return boring.SHA224(data);
     }

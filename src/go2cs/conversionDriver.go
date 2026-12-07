@@ -888,7 +888,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 		// than exit 0 with converted files that name C members nothing declares (cgoRoute.go). The verdict is THIS
 		// conversion's own write: a file on disk may be an earlier conversion's, which a failed write leaves standing.
 		if route != nil && !cgoBindingsWritten {
-			log.Fatalf("Refusing to convert: cgo: package %s's bindings file was not written by this conversion (%s); see the errors above\n", pkg.PkgPath, route.bindingsPath(packageOutputPath, packageName))
+			return packageFailuref(options, "Refusing to convert: cgo: package %s's bindings file was not written by this conversion (%s); see the errors above\n", pkg.PkgPath, route.bindingsPath(packageOutputPath, packageName))
 		}
 
 		// Record the [assembly: GoImplement] pairs this package SATISFIES but never WITNESSES —
@@ -1017,7 +1017,7 @@ func processConversion(inputFilePath string, isDir bool, outputFilePath string, 
 	// test metadata), convert the package's _test.go variants into the colocated test project.
 	if options.convertTests {
 		if err := processTestConversion(inputFilePath, outputFilePath, options); err != nil {
-			log.Fatalf("Failed to convert package tests in %q: %v\n", inputFilePath, err)
+			return packageFailuref(options, "Failed to convert package tests in %q: %v\n", inputFilePath, err)
 		}
 
 		// The W2b GATE, and the LAST thing a -tests conversion does: any dynamic-type marker that

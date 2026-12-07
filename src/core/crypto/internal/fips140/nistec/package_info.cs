@@ -160,7 +160,7 @@ partial class nistecᴛP224Point {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Point> Double(this ж<P224Point> Ꮡq, ж<P224Point> Ꮡp) => nistec_package.Double⁔(Ꮡq, Ꮡp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P224Point> Select(this ж<P224Point> Ꮡq, ж<P224Point> Ꮡp1, ж<P224Point> Ꮡp2, nint cond) => nistec_package.Select⁔(Ꮡq, Ꮡp1, Ꮡp2, cond);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P224Point>, error) ScalarMult(this ж<P224Point> Ꮡp, ж<P224Point> Ꮡq, slice<byte> scalar) => nistec_package.ScalarMult⁔(Ꮡp, Ꮡq, scalar);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<array<p224Table>> generatorTable(this ref P224Point p) => nistec_package.generatorTable⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[56]*/ ж<array<p224Table>> generatorTable(this ref P224Point p) => nistec_package.generatorTable⁔(ref p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P224Point>, error) ScalarBaseMult(this ж<P224Point> Ꮡp, slice<byte> scalar) => nistec_package.ScalarBaseMult⁔(Ꮡp, scalar);
 }
 partial class nistecᴛP256Point {
@@ -195,7 +195,7 @@ partial class nistecᴛP384Point {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Point> Double(this ж<P384Point> Ꮡq, ж<P384Point> Ꮡp) => nistec_package.Double⁔(Ꮡq, Ꮡp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P384Point> Select(this ж<P384Point> Ꮡq, ж<P384Point> Ꮡp1, ж<P384Point> Ꮡp2, nint cond) => nistec_package.Select⁔(Ꮡq, Ꮡp1, Ꮡp2, cond);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P384Point>, error) ScalarMult(this ж<P384Point> Ꮡp, ж<P384Point> Ꮡq, slice<byte> scalar) => nistec_package.ScalarMult⁔(Ꮡp, Ꮡq, scalar);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<array<p384Table>> generatorTable(this ref P384Point p) => nistec_package.generatorTable⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[96]*/ ж<array<p384Table>> generatorTable(this ref P384Point p) => nistec_package.generatorTable⁔(ref p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P384Point>, error) ScalarBaseMult(this ж<P384Point> Ꮡp, slice<byte> scalar) => nistec_package.ScalarBaseMult⁔(Ꮡp, scalar);
 }
 partial class nistecᴛP521Point {
@@ -212,7 +212,7 @@ partial class nistecᴛP521Point {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Point> Double(this ж<P521Point> Ꮡq, ж<P521Point> Ꮡp) => nistec_package.Double⁔(Ꮡq, Ꮡp);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static ж<P521Point> Select(this ж<P521Point> Ꮡq, ж<P521Point> Ꮡp1, ж<P521Point> Ꮡp2, nint cond) => nistec_package.Select⁔(Ꮡq, Ꮡp1, Ꮡp2, cond);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P521Point>, error) ScalarMult(this ж<P521Point> Ꮡp, ж<P521Point> Ꮡq, slice<byte> scalar) => nistec_package.ScalarMult⁔(Ꮡp, Ꮡq, scalar);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static ж<array<p521Table>> generatorTable(this ref P521Point p) => nistec_package.generatorTable⁔(ref p);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] internal static /*[132]*/ ж<array<p521Table>> generatorTable(this ref P521Point p) => nistec_package.generatorTable⁔(ref p);
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static (ж<P521Point>, error) ScalarBaseMult(this ж<P521Point> Ꮡp, slice<byte> scalar) => nistec_package.ScalarBaseMult⁔(Ꮡp, scalar);
 }
 partial class nistecᴛp224Table {

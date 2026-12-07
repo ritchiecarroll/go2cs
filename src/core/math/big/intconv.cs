@@ -93,12 +93,12 @@ internal static void Format⁔(/*this*/ ж<Int> Ꮡx, fmt.State s, rune ch) {
     }
     default: {
         // unknown format
-        fmt.Fprintf(new fmt_StateᴠWriter(s), "%%!%c(big.Int=%s)"u8, ch, Ꮡx.String());
+        fmt.Fprintf(fmt_StateᴠWriter.ᐧFrom(s), "%%!%c(big.Int=%s)"u8, ch, Ꮡx.String());
         return;
     }}
 
     if (Ꮡx == nil) {
-        fmt.Fprint(new fmt_StateᴠWriter(s), nilˢ);
+        fmt.Fprint(fmt_StateᴠWriter.ᐧFrom(s), nilˢ);
         return;
     }
 

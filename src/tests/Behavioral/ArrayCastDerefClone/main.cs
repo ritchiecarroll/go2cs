@@ -11,7 +11,7 @@ internal static Row typedCastDeref(ж<Row> p) {
     return (~p).Clone();
 }
 
-internal static array<uintptr> typedCastDerefDirect(/*[2]*/ ж<array<uintptr>> p) {
+internal static /*[2]*/ array<uintptr> typedCastDerefDirect(/*[2]*/ ж<array<uintptr>> p) {
     return (~p).Clone();
 }
 
@@ -31,7 +31,7 @@ internal static Row castDerefReturn(@unsafe.Pointer p) {
     return (Row)@unsafe.Pointer.LoadArray<nint>(p, 3);
 }
 
-internal static array<uintptr> castDerefReturnDirect(@unsafe.Pointer p) {
+internal static /*[2]*/ array<uintptr> castDerefReturnDirect(@unsafe.Pointer p) {
     return @unsafe.Pointer.LoadArray<uintptr>(p, 2);
 }
 

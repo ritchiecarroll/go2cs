@@ -63,9 +63,10 @@ func dimsComment(dims []int64) string {
 const linknameMarker = "/*linkname*/"
 
 // The bodies (the text after `/*`) of the comments go2cs-gen reads as facts: the embed marker, the two
-// openings of a tag comment, the opening of a dims comment and the linkname marker. A Go block comment
-// that opens with one of them is carried with a space after its `/*` (carriedComment).
-var memberMarkerOpenings = []string{strings.TrimPrefix(embedMarker, "/*"), "`", `"`, "[", "linkname"}
+// openings of a tag comment, the opening of a dims comment, the opening of a signature dims comment
+// (paramSigDims) and the linkname marker. A Go block comment that opens with one of them is carried with a
+// space after its `/*` (carriedComment).
+var memberMarkerOpenings = []string{strings.TrimPrefix(embedMarker, "/*"), "`", `"`, "[", "func(", "linkname"}
 
 // carriedComment is the text converted code carries for a comment from the Go source. The member facts
 // above are block comments the converter writes itself, and go2cs-gen reads one only as spelled here, so

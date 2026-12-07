@@ -174,9 +174,9 @@ internal static void dirList(ResponseWriter w, ж<Request> r, File f) {
     sort.Slice(dirs, [GoFunc("dirList.func1")] (nint i, nint j) => dirsʗ1.name(i) < dirsʗ1.name(j));
 
     w.Header().Set(contentTypeˢ, textHtmlCharsetUtf8ˢ);
-    fmt.Fprintf(new ResponseWriterᴠWriter(w), "<!doctype html>\n"u8);
-    fmt.Fprintf(new ResponseWriterᴠWriter(w), "<meta name=\"viewport\" content=\"width=device-width\">\n"u8);
-    fmt.Fprintf(new ResponseWriterᴠWriter(w), "<pre>\n"u8);
+    fmt.Fprintf(ResponseWriterᴠWriter.ᐧFrom(w), "<!doctype html>\n"u8);
+    fmt.Fprintf(ResponseWriterᴠWriter.ᐧFrom(w), "<meta name=\"viewport\" content=\"width=device-width\">\n"u8);
+    fmt.Fprintf(ResponseWriterᴠWriter.ᐧFrom(w), "<pre>\n"u8);
     for ((nint i, nint n) = (0, dirs.len()); i < n; i++) {
         @string name = dirs.name(i);
         if (dirs.isDir(i)) {
@@ -186,9 +186,9 @@ internal static void dirList(ResponseWriter w, ж<Request> r, File f) {
         // part of the URL path, and not indicate the start of a query
         // string or fragment.
         var urlΔ1 = new url.URL(Path: name);
-        fmt.Fprintf(new ResponseWriterᴠWriter(w), "<a href=\"%s\">%s</a>\n"u8, urlΔ1.String(), htmlReplacer.Replace(name));
+        fmt.Fprintf(ResponseWriterᴠWriter.ᐧFrom(w), "<a href=\"%s\">%s</a>\n"u8, urlΔ1.String(), htmlReplacer.Replace(name));
     }
-    fmt.Fprintf(new ResponseWriterᴠWriter(w), "</pre>\n"u8);
+    fmt.Fprintf(ResponseWriterᴠWriter.ᐧFrom(w), "</pre>\n"u8);
 }
 
 // GODEBUG=httpservecontentkeepheaders=1 restores the pre-1.23 behavior of not deleting
@@ -470,7 +470,7 @@ internal static partial void serveContent(ResponseWriter w, ref Request r, @stri
     w.WriteHeader(code);
 
     if (r.Method != "HEAD"u8) {
-        io.CopyN(new ResponseWriterᴠWriter(w), sendContent, sendSize);
+        io.CopyN(ResponseWriterᴠWriter.ᐧFrom(w), sendContent, sendSize);
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -851,7 +851,7 @@ internal static void serveFile(ResponseWriter w, ж<Request> Ꮡr, FileSystem fs
     // serveContent will check modification time
     var dʗ1 = d;
     var sizeFunc = [GoFunc("serveFile.func1")] (int64, error) () => (dʗ1.Size(), default);
-    serveContent(w, ref (Ꮡr).DerefOrNull(), d.Name(), d.ModTime(), sizeFunc, new FileᴠReadSeeker(f));
+    serveContent(w, ref (Ꮡr).DerefOrNull(), d.Name(), d.ModTime(), sizeFunc, FileᴠReadSeeker.ᐧFrom(f));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)

@@ -129,7 +129,7 @@ internal static slice<T> fill<T>(nint n) {
     return new slice<T>(n);
 }
 
-internal static array<T> pairOf<T>() {
+internal static /*[2]*/ array<T> pairOf<T>() {
     array<T> a = new(2);
     return a.Clone();
 }
@@ -207,10 +207,10 @@ internal static void main() {
         return fmt.Sprint(v, ok);
     });
 
-    var seq = [GoFunc("main.func11")] (Func<array<nint>, bool> yield) => {
+    var seq = [GoFunc("main.func11")] ([GoSigDims("func([2])")] Func<array<nint>, bool> yield) => {
         yield(array<nint>([1, 2]));
     };
-    var seq2 = [GoFunc("main.func12")] (Func<@string, array<nint>, bool> yield) => {
+    var seq2 = [GoFunc("main.func12")] ([GoSigDims("func(,[2])")] Func<@string, array<nint>, bool> yield) => {
         yield("a", array<nint>([1, 2]));
     };
     var seqʗ1 = seq;

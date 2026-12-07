@@ -1312,6 +1312,15 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 		// An ALIAS to a basic type counts as plain: `type _C_uid_t = uint32` has no distinct C#
 		// type to erase (it emits as the primitive itself), which is exactly the target shape the
 		// darwin census failed on. A NAMED type does have one, and keeps its own arm.
+		// Every LEAF an int32-range integer literal and the operators `+ - *` only, while the
+		// whole value lies outside int32: C# evaluates such a tree in `int` and rejects it at
+		// compile time (CS0220), where Go evaluates it exactly in the target type —
+		// `var f uint32 = 0x7fffffff + 1`, `var w uint64 = 0x7fffffff * 4`. No operand is
+		// widened (each leaf fits int), so neither the operand-overflow nor the beyond-int64
+		// condition sees it. The fold is the only form that computes the value, and a tree of
+		// bare literals has no names to lose.
+		smallLiteralOverflow := v.smallLiteralArithmeticOverflowsInt32(expr, val)
+
 		targetIsPlainBasic := false
 
 		switch target := tv.Type.(type) {
@@ -1344,18 +1353,32 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 			// bare `unchecked((uint32)(69206016UL))`, losing the FileMode). Measured, reverted, and
 			// narrowed to the shape that actually fails — the coordinator's "stop rather than widen
 			// silently" clause, applied to my own fix.
-			if !v.constExprOperandExceeds(expr, math.MaxUint32) {
+			if !v.constExprOperandExceeds(expr, math.MaxUint32) && !smallLiteralOverflow {
 				return ""
 			}
 
 			return "unchecked((" + csType + ")(" + strconv.FormatUint(u, 10) + "UL))"
 		}
 
+		// A NAMED narrow-unsigned target takes the same small-literal fold, carrying its type in the
+		// `(T)(…)` shape the signed named arm uses: `var nm mode = 0x7fffffff + 1` with
+		// `type mode uint32`. Only the small-literal shape reaches here; the operand-overflow fold
+		// above stays plain-basic-only, for the reasons given there.
+		if smallLiteralOverflow && (csType == "uint8" || csType == "uint16" || csType == "uint32") {
+			if named, isNamed := tv.Type.(*types.Named); isNamed {
+				if u, exact := constant.Uint64Val(val); exact {
+					return "(" + convertToCSTypeName(v.getScopeCheckedTypeName(named)) + ")(" + strconv.FormatUint(u, 10) + "UL)"
+				}
+			}
+
+			return ""
+		}
+
 		if csType != "uint64" && csType != "nuint" && csType != "uintptr" {
 			return ""
 		}
 
-		if !unrepresentable && !v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) {
+		if !unrepresentable && !v.constExprHasBeyondInt64UntypedOperatorSubexpr(expr) && !smallLiteralOverflow {
 			return ""
 		}
 
@@ -1432,6 +1455,53 @@ func (v *Visitor) overflowingConstLiteral(expr ast.Expr) string {
 	}
 
 	return lit
+}
+
+// smallLiteralArithmeticOverflowsInt32 reports whether a constant expression is built only of
+// int32-range integer literals joined by `+`, `-`, `*` (with parentheses and unary `+`/`-`) and its
+// value lies outside int32. That is exactly the set C# evaluates in `int` and refuses as a
+// compile-time overflow (CS0220). A shift, any other operator, a named constant or a conversion
+// anywhere in the tree answers false: each of those already has its own emission route.
+func (v *Visitor) smallLiteralArithmeticOverflowsInt32(expr ast.Expr, val constant.Value) bool {
+	if i, exact := constant.Int64Val(val); exact && i >= math.MinInt32 && i <= math.MaxInt32 {
+		return false
+	}
+
+	var onlySmallLiterals func(e ast.Expr) bool
+
+	onlySmallLiterals = func(e ast.Expr) bool {
+		switch node := e.(type) {
+		case *ast.ParenExpr:
+			return onlySmallLiterals(node.X)
+		case *ast.UnaryExpr:
+			return (node.Op == token.ADD || node.Op == token.SUB) && onlySmallLiterals(node.X)
+		case *ast.BinaryExpr:
+			return (node.Op == token.ADD || node.Op == token.SUB || node.Op == token.MUL) &&
+				onlySmallLiterals(node.X) && onlySmallLiterals(node.Y)
+		case *ast.BasicLit:
+			if node.Kind != token.INT {
+				return false
+			}
+
+			tv, ok := v.info.Types[node]
+
+			if !ok || tv.Value == nil {
+				return false
+			}
+
+			i, exact := constant.Int64Val(constant.ToInt(tv.Value))
+
+			return exact && i >= math.MinInt32 && i <= math.MaxInt32
+		}
+
+		return false
+	}
+
+	if _, isBinary := ast.Unparen(expr).(*ast.BinaryExpr); !isBinary {
+		return false
+	}
+
+	return onlySmallLiterals(expr)
 }
 
 // uncheckedIfBeyond32Bit renders a folded constant's narrowing cast to a native-width C# target

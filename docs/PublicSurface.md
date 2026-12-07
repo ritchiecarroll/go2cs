@@ -46,8 +46,12 @@ They may change when the [break floor](ConsumingGoFromCSharp.md#the-break-floor)
 not name them, and IntelliSense hides them: each carries `[EditorBrowsable(EditorBrowsableState.Never)]`.
 
 - **Generated plumbing**: the interface adapters (`SжI`, `SᴠI`), the `{pkg}_package_asserts` classes, the promoted
-  method hosts (`…ᴛpkg`, `…ᴛxpkg`), the field-access token classes, constraint proxies, the canonical delegate
-  fields (`Fᶠ`), and a named pointer type's `DerefOrNull`.
+  method hosts (`…ᴛpkg`, `…ᴛxpkg`, and `…ᴛpromoted` where it carries a promoted method's `ж<T>` form), the
+  field-access token classes, constraint proxies, the canonical delegate fields (`Fᶠ`), and a named pointer type's
+  `DerefOrNull`.<!-- 2026-12-06, claude/h-same-name-deep-gen: the `<pkg>ᴛ<struct>ᴛ<interface>ᴛpromoted` class turns public
+  only when it holds the `ж<S>` form of a method an interface promotes from below a struct embed, and then carries
+  [GeneratedCode, DebuggerNonUserCode, EditorBrowsable(Never)] as StructTypeTemplate's promoted host does; COORD's
+  condition on accepting the same-class placement. -->
 - **golib's emitted-code API**: the `Go…` attributes (`GoImplement`, `GoRecv`, `GoPromoted`, `GoType` and the rest),
   the adapter and type registries, `StandardBox<T>` and the other box classes, `GoFrame`, `sstring`, `UntypedInt`,
   and the runtime classes in namespace `go.golib`. Those that live in namespace `go` are listed in the baseline's

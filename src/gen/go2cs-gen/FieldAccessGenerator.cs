@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using go2cs.Templates.StructType;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using static go2cs.Common;
@@ -311,6 +312,42 @@ public class FieldAccessGenerator : ISourceGenerator
         return names;
     }
 
+    /// <summary>
+    /// The struct whose fields a defined type of this compilation has, following a chain of defined types (`type e d`,
+    /// `type d s`) down to it, or null when <paramref name="type"/> is not defined over a struct. The definition is the
+    /// declaration's own text, bound where it is declared, so a generic one's arguments are its own parameters.
+    /// </summary>
+    private static INamedTypeSymbol? DefinedStructTarget(Compilation compilation, INamedTypeSymbol type)
+    {
+        HashSet<INamedTypeSymbol> seen = new(SymbolEqualityComparer.Default);
+        INamedTypeSymbol current = type;
+
+        while (seen.Add(current.OriginalDefinition))
+        {
+            (StructDeclarationSyntax declaration, string definition)? defined = current.DeclaringSyntaxReferences
+                .Select(reference => reference.GetSyntax())
+                .OfType<StructDeclarationSyntax>()
+                .Select(declaration => StructTypeTemplate.InheritedStructDefinition(declaration) is { } text ? (declaration, text) : ((StructDeclarationSyntax, string)?)null)
+                .FirstOrDefault(found => found is not null);
+
+            if (defined is not { } found)
+                return SymbolEqualityComparer.Default.Equals(current, type) ? null : current;
+
+            TypeSyntax syntax = Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ParseTypeName(found.definition);
+
+            if (compilation.GetSemanticModel(found.declaration.SyntaxTree)
+                    .GetSpeculativeTypeInfo(found.declaration.Span.End - 1, syntax, SpeculativeBindingOption.BindAsTypeOrNamespace).Type is not
+                INamedTypeSymbol { TypeKind: TypeKind.Struct } next)
+            {
+                return null;
+            }
+
+            current = next;
+        }
+
+        return null;
+    }
+
     // receiver is the box expression the bodies read: the extension receiver itself, or a named pointer wrapper's box.
     private static List<string> Properties(Compilation compilation, INamedTypeSymbol type, HashSet<string> declared, string receiver = ReceiverName)
     {
@@ -318,12 +355,22 @@ public class FieldAccessGenerator : ISourceGenerator
         HashSet<string> served = new(StringComparer.Ordinal);
         string typeName = type.ToDisplayString(s_typeFormat);
         bool foreign = !type.Locations.Any(location => location.IsInSource);
-        bool header = IsHeaderShaped(type);
-        bool cgo = IsCgoStruct(type);
 
-        foreach (IFieldSymbol field in type.GetMembers().OfType<IFieldSymbol>())
+        // A defined type of this compilation over a struct (`type d s`, declared `partial struct d /*s*/;`) declares no
+        // fields: TypeGenerator gives it, in this same run, a ref forwarder and a static Ꮡ accessor for each field of the
+        // struct beneath, which no generator sees. Its fields are read from that struct instead (DefinedStructTarget), and
+        // each property is written on the defined type's own box, binding those forwarders.
+        INamedTypeSymbol fieldOwner = !foreign && DefinedStructTarget(compilation, type) is { } target ? target : type;
+        bool defined = !SymbolEqualityComparer.Default.Equals(fieldOwner, type);
+        bool ownerForeign = !fieldOwner.Locations.Any(location => location.IsInSource);
+        bool header = IsHeaderShaped(fieldOwner);
+        bool cgo = IsCgoStruct(fieldOwner);
+
+        foreach (IFieldSymbol field in fieldOwner.GetMembers().OfType<IFieldSymbol>())
         {
-            if (field.IsStatic || field.IsConst || field.IsImplicitlyDeclared)
+            // A defined type forwards an embedded field as a ref property with no Ꮡ accessor (InheritedTypeTemplate), and a
+            // readonly one not at all, so neither has the accessor a property's native arm names.
+            if (field.IsStatic || field.IsConst || field.IsImplicitlyDeclared || defined && (field.IsReadOnly || MemberMarkers.IsGoEmbedded(field)))
                 continue;
 
             string name = field.Name;
@@ -337,7 +384,7 @@ public class FieldAccessGenerator : ISourceGenerator
 
             bool reachable = compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) || twin && char.IsUpper(name[0]);
 
-            if (IsBlank(name) || s_collisionNames.Contains(name) || !reachable || ShadowsPromotedMethod(type, name))
+            if (IsBlank(name) || s_collisionNames.Contains(name) || !reachable || ShadowsPromotedMethod(fieldOwner, name))
                 continue;
 
             string accessor = $"{AddressPrefix}{name}";
@@ -347,8 +394,8 @@ public class FieldAccessGenerator : ISourceGenerator
             // from the TypeGenerator in this same run, for every field its target declaration declares. A foreign field
             // whose type does not resolve is typed from an assembly this compilation does not reference, and no spelling
             // of it compiles here (see TypeName). A twin's Ꮡ accessor is generated from its Go name.
-            if (foreign ? ContainsErrorType(memberType) || !type.GetMembers(accessor).OfType<IMethodSymbol>().Any(method => method.IsStatic && method.ReturnsByRef)
-                        : !twin && !HasGeneratedAccessor(compilation, type, field))
+            if (ownerForeign ? ContainsErrorType(memberType) || !fieldOwner.GetMembers(accessor).OfType<IMethodSymbol>().Any(method => method.IsStatic && method.ReturnsByRef)
+                             : !twin && !HasGeneratedAccessor(compilation, fieldOwner, field))
             {
                 continue;
             }
@@ -364,7 +411,7 @@ public class FieldAccessGenerator : ISourceGenerator
                 if (!declared.Contains(name))
                     properties.Add($"public ref {fieldType} {PropertyName(name)} {{ [{GetterAttributes}] get => ref {slot}; }}");
 
-                AddAddress(properties, receiver, type, typeName, fieldType, accessor, foreign, declared);
+                AddAddress(properties, receiver, type, typeName, fieldType, accessor, foreign || defined, declared);
 
                 continue;
             }
@@ -383,7 +430,8 @@ public class FieldAccessGenerator : ISourceGenerator
                     : $"public ref {fieldType} {PropertyName(name)} {{ [{GetterAttributes}] get => ref {(field.IsReadOnly ? slot : Specialized(receiver, typeName, accessor, name))}; }}"));
             }
 
-            AddAddress(properties, receiver, type, typeName, fieldType, accessor, foreign, declared);
+            // A defined type carries no field-token holder, so its address property names the forwarded accessor.
+            AddAddress(properties, receiver, type, typeName, fieldType, accessor, foreign || defined, declared);
         }
 
         // Embedded structs, by their ref accessors (see the remarks).
@@ -401,6 +449,12 @@ public class FieldAccessGenerator : ISourceGenerator
             }
 
             string accessor = $"{AddressPrefix}{name}";
+
+            // The struct's promoted member for a field named like the struct itself is `ΔName` (CS0542 forbids the bare
+            // one), while its accessor keeps the field's own spelling: x/net's ipv4/ipv6 `PacketConn` declares
+            // `ΔPacketConn` beside `ᏑPacketConn`, and the box's `p.ΔPacketConn` found no `ᏑΔPacketConn` to serve it.
+            if (name == ShadowVarMarker + type.Name && !type.GetMembers(accessor).Any())
+                accessor = $"{AddressPrefix}{type.Name}";
 
             if (foreign ? ContainsErrorType(property.Type) || !type.GetMembers(accessor).OfType<IMethodSymbol>().Any(method => method.IsStatic && method.ReturnsByRef)
                         : !HasGeneratedAccessor(compilation, type, property))
@@ -455,24 +509,30 @@ public class FieldAccessGenerator : ISourceGenerator
 
             string name = field.Name;
 
+            // A promoted field named like the struct itself is selected as `ΔName` (convSelectorExpr's typeCollidingFieldName,
+            // the spelling of the struct's own promoted member, since CS0542 forbids the bare one): x/net's ipv4/ipv6
+            // `p.PacketConn` over `payloadHandler{net.PacketConn}` reads `p.ΔPacketConn` through the box, so the box is
+            // given that name. The hops still read each embedded struct's own field by its own name.
+            string promotedName = name == type.Name ? ShadowVarMarker + name : name;
+
             // An unresolved type in a FOREIGN declaration is an assembly this compilation does not reference (seat #45); one
             // in this compilation's source is another generator's same-run type, rooted at the package class (TypeName), as
             // a generic embed's proxy argument substitutes into its field: GenericEmbedPromotion's `curve<p224жpoint>.seed`.
             bool unreachable = !hops[^1].Type.Locations.Any(location => location.IsInSource) && ContainsErrorType(field.OriginalDefinition.Type);
 
-            if (served.Contains(name) || declared.Contains(name) || s_collisionNames.Contains(name) || ShadowsPromotedMethod(type, name) ||
+            if (served.Contains(promotedName) || declared.Contains(promotedName) || s_collisionNames.Contains(name) || ShadowsPromotedMethod(type, name) ||
                 field.IsReadOnly || hops.Any(hop => hop.Field.IsReadOnly) || unreachable ||
                 !compilation.IsSymbolAccessibleWithin(field, compilation.Assembly) || !hops.All(hop => compilation.IsSymbolAccessibleWithin(hop.Field, compilation.Assembly)))
             {
                 continue;
             }
 
-            served.Add(name);
+            served.Add(promotedName);
 
             string managed = $"ref {receiver}.Value{string.Concat(hops.Select(hop => $".{PropertyName(hop.Field.Name)}{(hop.Pointer ? ".Value" : "")}"))}.{PropertyName(name)}";
             string? native = hops.Any(hop => hop.Pointer) ? null : NativeHops(compilation, receiver, type, typeName, hops, field);
 
-            properties.Add($"public ref {TypeName(field.Type, type)} {PropertyName(name)} {{ [{GetterAttributes}] get => " +
+            properties.Add($"public ref {TypeName(field.Type, type)} {PropertyName(promotedName)} {{ [{GetterAttributes}] get => " +
                 (native is null ? managed : $"ref {receiver} is global::go.NativeBox<{typeName}> ? ref {native} : {managed}") + "; }");
         }
 

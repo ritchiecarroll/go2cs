@@ -131,6 +131,35 @@ public class ExtensionHostListTests
         AssertEveryDeclaredHostIsListed([generated]);
     }
 
+    // InterfaceImplTemplate: the same class, public, when it holds the ж<S> form of a method an interface promotes from
+    // below a struct embed of an exported struct.
+    [TestMethod]
+    public void ThePublicPromotedTwinsClassIsListed()
+    {
+        string generated = new InterfaceImplTemplate
+        {
+            PackageNamespace = "go",
+            PackageName = "probe",
+            StructName = "Conn",
+            InterfaceName = "Reader",
+            Promoted = true,
+            PromotedThroughStructEmbed = true,
+            StructIsPublic = true,
+            InterfaceIsPublic = true,
+            Overrides = [],
+            Methods = [Method("Read", "nint")],
+            UsingStatements = []
+        }
+        .Generate();
+
+        string twins = $"go.probe{TempVarMarker}Conn{TempVarMarker}Reader{TempVarMarker}promoted";
+
+        StringAssert.Contains(generated, $"public static class probe{TempVarMarker}Conn{TempVarMarker}Reader{TempVarMarker}promoted", "the case reaches the public form");
+        CollectionAssert.Contains(ExtensionHostsDeclaredIn(generated), twins, "the case reaches the template's host");
+        CollectionAssert.Contains(ExtensionHostsListedIn(generated), twins);
+        AssertEveryDeclaredHostIsListed([generated]);
+    }
+
     // StructTypeTemplate: methods promoted through another package's embed are forwarded from `{pkg}ᴛ{Struct}ᴛxpkg`.
     [TestMethod]
     public void TheCrossPackageSiblingClassIsListed()
@@ -369,7 +398,7 @@ public class ExtensionHostListTests
     private static readonly Dictionary<string, (int count, string coveredBy)> s_sites = new()
     {
         ["InterfaceTypeTemplate:AssertSourceOverloadClass"] = (1, nameof(TheInterfaceAssertsClassIsListed)),
-        ["InterfaceImplTemplate:PromotedTwinsClass"] = (1, nameof(ThePromotedTwinsClassIsListed)),
+        ["InterfaceImplTemplate:PromotedTwinsClass"] = (2, nameof(ThePromotedTwinsClassIsListed) + "; " + nameof(ThePublicPromotedTwinsClassIsListed)),
         ["StructTypeTemplate:TemplateFooter"] = (2, nameof(ThePromotedMethodClassIsListed) + "; " + nameof(TheCrossPackageSiblingClassIsListed)),
         ["LiteralInterceptorGenerator:Emit"] = (2, nameof(TheInterceptorClassIsListedAndBinds) + "; ˢLiterals " + NoExtensionMethod),
         ["TemplateBase:TemplateHeader"] = (1, ListedByWriterOne + ": " + nameof(TheHostListGeneratorListsEveryStaticClassOfTheSources)),

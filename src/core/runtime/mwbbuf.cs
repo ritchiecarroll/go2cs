@@ -128,7 +128,7 @@ internal static bool empty⁔(/*this*/ ref wbBuf b) {
 //
 //go:nowritebarrierrec
 //go:nosplit
-internal static ж<array<uintptr>> get1⁔(/*this*/ ref wbBuf b) {
+internal static /*[1]*/ ж<array<uintptr>> get1⁔(/*this*/ ref wbBuf b) {
     if (b.next + (uintptr)goarch.PtrSize > b.end) {
         wbBufFlush();
     }
@@ -139,7 +139,7 @@ internal static ж<array<uintptr>> get1⁔(/*this*/ ref wbBuf b) {
 
 //go:nowritebarrierrec
 //go:nosplit
-internal static ж<array<uintptr>> get2⁔(/*this*/ ref wbBuf b) {
+internal static /*[2]*/ ж<array<uintptr>> get2⁔(/*this*/ ref wbBuf b) {
     if (b.next + (uintptr)(2 * goarch.PtrSize) > b.end) {
         wbBufFlush();
     }

@@ -177,16 +177,16 @@ internal static void reportCycle⁔(/*this*/ ж<Checker> Ꮡcheck, slice<Object>
 
     // report a more concise error for self references
     if (len(cycle) == 1) {
-        Ꮡcheck.errorf(new Objectᴠpositioner(obj), InvalidInitCycle, "initialization cycle: %s refers to itself", obj.Name());
+        Ꮡcheck.errorf(Objectᴠpositioner.ᐧFrom(obj), InvalidInitCycle, "initialization cycle: %s refers to itself", obj.Name());
         return;
     }
 
     var err = Ꮡcheck.newError(InvalidInitCycle);
-    err.addf(new Objectᴠpositioner(obj), "initialization cycle for %s", obj.Name());
+    err.addf(Objectᴠpositioner.ᐧFrom(obj), "initialization cycle for %s", obj.Name());
     // "cycle[i] refers to cycle[j]" for (i,j) = (0,n-1), (n-1,n-2), ..., (1,0) for len(cycle) = n.
     for (nint j = len(cycle) - 1; j >= 0; j--) {
         var next = cycle[j];
-        err.addf(new Objectᴠpositioner(obj), "%s refers to %s", obj.Name(), next.Name());
+        err.addf(Objectᴠpositioner.ᐧFrom(obj), "%s refers to %s", obj.Name(), next.Name());
         obj = next;
     }
     err.report();

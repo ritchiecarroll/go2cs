@@ -162,7 +162,7 @@ internal static coverage.CounterGranularity CounterGranularity⁔(/*this*/ ref C
 // FileHash returns the hash computed for all of the package meta-data
 // blobs. Coverage counter data files refer to this hash, and the
 // hash will be encoded into the meta-data file name.
-internal static array<byte> FileHash⁔(/*this*/ ref CoverageMetaFileReader r) {
+internal static /*[16]*/ array<byte> FileHash⁔(/*this*/ ref CoverageMetaFileReader r) {
     return r.hdr.MetaFileHash.Clone();
 }
 

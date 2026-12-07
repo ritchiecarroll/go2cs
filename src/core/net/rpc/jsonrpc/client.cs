@@ -36,9 +36,9 @@ partial struct clientCodec {
 // NewClientCodec returns a new [rpc.ClientCodec] using JSON-RPC on conn.
 public static rpc.ClientCodec NewClientCodec(io.ReadWriteCloser conn) {
     return new clientCodecжClientCodec(Ꮡ(new clientCodec(
-        dec: json.NewDecoder(new io_ReadWriteCloserᴠReader(conn)),
-        enc: json.NewEncoder(new io_ReadWriteCloserᴠWriter(conn)),
-        c: new io_ReadWriteCloserᴠCloser(conn),
+        dec: json.NewDecoder(io_ReadWriteCloserᴠReader.ᐧFrom(conn)),
+        enc: json.NewEncoder(io_ReadWriteCloserᴠWriter.ᐧFrom(conn)),
+        c: io_ReadWriteCloserᴠCloser.ᐧFrom(conn),
         pending: new map<uint64, @string>()
     )));
 }
@@ -130,7 +130,7 @@ public static (ж<rpc.Client>, error) Dial(@string network, @string address) {
     if (err != nil) {
         return (default, err);
     }
-    return (NewClient(new net_ConnᴠReadWriteCloser(conn)), default);
+    return (NewClient(net_ConnᴠReadWriteCloser.ᐧFrom(conn)), default);
 }
 
 } // end jsonrpc_package

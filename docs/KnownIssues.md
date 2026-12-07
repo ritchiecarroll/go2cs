@@ -43,6 +43,28 @@ variable declared with a two-argument `//go:linkname`.
 [Limitations](Limitations.md#what-converts-but-doesnt-behave-exactly-like-go) describes the cases and the
 workarounds.
 
+## An interface's Type and Data words through `unsafe` have four limits {#an-interfaces-type-and-data-words-through-unsafe-have-four-limits}
+
+Reading an interface as Go's two words, `(*eface)(unsafe.Pointer(&i))`, and writing them back whole works as in
+Go, as protobuf and reflect2 use it. Four things differ:
+
+- **A field store is not committed.** `e.rtype = r; e.data = d` through a reinterpreted local writes a copy of the
+  header. The next access through that pointer panics by name ("interface header written through a
+  reinterpretation"), and if nothing touches it again the write is lost. Write the header whole:
+  `*(*eface)(unsafe.Pointer(&i)) = eface{rtype: r, data: d}`.
+- **A value's Data word is new on each read.** For any dynamic type other than a pointer, Data points to a fresh
+  copy of the value, so two reads of one interface give two different words, where Go gives one.
+- **A map, chan, func or one-pointer struct reads as a pointer to a copy.** In Go such a value is its own Data word.
+  Code that reads the word as the value itself, rather than handing it back through the header, reads a pointer to
+  a box.
+- **A non-empty interface's itab is not served.** `(*iface)(ptr).itab.rtype` (reflect2's `IFaceToEFace`) has no
+  view; read `reflect.NewAt(t, ptr).Elem().Interface()` instead.
+
+The rule and its guards are in
+[the conversion reference](ConversionStrategies-Reference/pointers.md#an-interfaces-type-data-header-read-through-unsafe--efaceunsafepointeri).
+<!-- 2026-12-06, claude/g-iface-header-box: the four limits of golib's InterfaceHeaderBox (COORD ruling, protobuf
+     option 1; the field-store limit to be named here per COORD's acceptance of the converter arm). -->
+
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
@@ -1319,6 +1341,83 @@ that is never shown, as in the stack and the cache above, ran there and panics n
      COORD 042025Z: std + cmd 3095 packages, behavioral and performance 1151 module dirs, module cache 30 roots, 0
      (control: probe g27z reads 1; the same walk counts 59 non-zero array type arguments). Guards: ArrayTypeArgZeroRefusals, TestArrayTypeArgZero,
      GolibTests.GoZeroArrayRefusalTests. -->
+
+## Reflection refuses the length of an unnamed array type built without a value {#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value}
+
+**Symptom.** A program panics with a runtime error such as
+
+```
+runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+```
+
+(or `the size of [?]int is not known`), where Go answers. The `?` marks each array length the type lacks.
+
+**Cause.** C# spells every Go `[N]E` as the one `array<E>`, so an unnamed array's length travels with a value or
+with what the conversion records beside it, never with the C# type. Reflection refuses a length it cannot see,
+rather than answer 0. These types carry no length:
+
+- `reflect.TypeFor[[4]int]()`, and any other array type named only as a type argument;
+- the element of an empty map literal of arrays, `reflect.TypeOf(map[string][4]int{}).Elem()`;
+- the pointee of a nil pointer declared with its zero value (`var p *[4]int`, `var p *[4]int = nil`);
+- the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number,
+  `(*[4]byte)(unsafe.Pointer(nil))` or `(*[4]byte)(unsafe.Pointer(u))` with `u` zero;
+- the element of a slice of arrays reached through a pointer to a variable, `reflect.TypeOf(&s).Elem().Elem()`
+  for `s` of type `[][4]int32`, however `s` was declared;
+- an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
+  `F func([7]byte)`;
+- an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
+  `var g func([8]byte)`.
+
+`Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
+such an array type then panic, and so does package code that reads the length. In `encoding/gob`, decoding into a slice of arrays through its
+address (`dec.Decode(&s)`) panics where Go fills it. go2cs 1.26.11.2 returns an error there instead,
+`gob: decoding into local type *[][]int32`, which a program could handle; the panic replaces it.
+
+Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
+are not affected, and so does the pointee of a nil written as a conversion (`p := (*[4]int)(nil)`) or returned,
+passed or assigned. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
+of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
+of a func type built by `reflect.FuncOf`.
+
+In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. That answer is wrong for every
+array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
+and `reflect.Zero` build a 0-length array.
+
+**Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`), use a named array type, or write a nil
+pointer as a conversion (`p := (*[4]int)(nil)`). There is no workaround yet for `encoding/gob` decoding into a slice
+of arrays.
+<!-- 2026-12-06, i9 G5 (claude/i9-g5-nil-array-dims), COORD rulings G5 = A + B and the uniform refusal; the gob
+     error-to-panic sentence is COORD's request of the same day ("name this one explicitly in KnownIssues beside the
+     dims-less-array refusal, with what triggers it"). Two converted probes, Go 1.26.11 against the G5 converter and
+     core. g5lenprobe, B on against B off: TypeFor[[4]int]().Len() 0 -> refusal; TypeOf(map[string][4]int{}).Elem().Len()
+     0 -> refusal; an empty [][4]int32 gob round trip decoded into `var o [][4]int32` returned "dec err: gob: decoding
+     into local type *[][]int32, received remote type [][4]int" -> uncaught refusal; CanConvert from a len-3 slice to
+     TypeFor[[2]int] true -> refusal, and to TypeFor[[5]int] true (Go false) -> refusal. g5kiprobe, B on: TypeFor Size
+     refuses; New and Zero of TypeFor[[4]int] answer Len 0 (Go 4), no refusal; `var p *[4]int` and `var p2 *[4]int =
+     nil` refuse, `p3 := (*[4]int)(nil)` answers 4; TypeOf(&s).Elem().Elem() refuses for both `var s [][4]int32` and
+     `s2 := [][4]int32{}`, and gob decoding into either panics. A struct field of [][4]int32 decodes empty data and
+     panics on non-empty data ("reflect.Value.Set using unaddressable value", QUEUED HIGH as finding 3), so it is no
+     workaround either. The var/zero-value position is queued after G5 (finding 1); the empty map literal and the
+     String() spelling ("[]int" for a dims-less array) fold into queued item C (finding 4). New and Zero answering
+     Len 0 was finding 5, folded into G5 by COORD ruling the same day ("reflect.New and reflect.Zero of a dims-less
+     array type refuse by name, exactly as Len now does ... KnownIssues then names no silent case in this family"):
+     they now refuse, so the entry names no silent case. The unsafe.Pointer bullet is P5's BOARD row of 2026-11-14
+     ("a nil array pointer made from a number carries no length", OPEN, cure in door A), confirmed at the Go level by a
+     converted probe (g5nilnumprobe): unsafe.Pointer(nil), a nil unsafe.Pointer variable and a zero uintptr each read
+     Len 4 under go run and refuse by name converted, while a pointer to a live array and the language's nil answer 4;
+     its GolibTests pin (NativeArrayViewFloorTests) was re-pinned from 0 to the refusal by COORD ruling the same
+     day. Guards: GolibTests.ReflectArrayLenRefusalTests,
+     GolibTests.AbiUnknownArrayLengthTests, and the New and Zero section of ReflectNilArrayDimsThroughContainers. -->
+<!-- 2026-12-06, i9 P1 (claude/i9-g5-sig-dims-nested), COORD rulings that day: a func-typed parameter's own
+     signature is carried (ReflectNestedFuncSigDims, byte-identical to go run), so TestReflectMakeFuncCallABI's
+     In(0).In(i) answers Go's length. The three bullets added beside it are the positions still refused: results
+     (P2, the next seat, owed for .5), a func-typed struct field (P3) and a func var behind a pointer (P4, a separate
+     mechanism). Each refuses by name in the guard's last section; census: 0 func-typed struct fields with an
+     array in std on five flavours or in the behavioral tree. -->
+<!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: a signature's own array
+     results are carried (a declaration's per-result comments recorded at position -1, a func literal's
+     [return: GoSigDims]), and reflect.FuncOf composes parameter and result dims, so the results bullet is gone. The
+     field (P3) and the pointer route (P4) stay here, ruled KnownIssues rather than code. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

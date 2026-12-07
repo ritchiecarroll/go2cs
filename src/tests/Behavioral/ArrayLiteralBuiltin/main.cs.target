@@ -23,7 +23,7 @@ internal static nint next() {
     return calls;
 }
 
-internal static array<nint> fresh() {
+internal static /*[3]*/ array<nint> fresh() {
     return array<nint>([1, 2, 3]);
 }
 

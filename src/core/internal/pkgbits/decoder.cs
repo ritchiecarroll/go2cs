@@ -119,7 +119,7 @@ internal static nint TotalElems⁔(/*this*/ ref PkgDecoder pr) {
 }
 
 // Fingerprint returns the package fingerprint.
-internal static array<byte> Fingerprint⁔(/*this*/ ref PkgDecoder pr) {
+internal static /*[8]*/ array<byte> Fingerprint⁔(/*this*/ ref PkgDecoder pr) {
     array<byte> fp = new(8);
     copy(fp[..], pr.elemData.slice(len(pr.elemData) - 8));
     return fp.Clone();

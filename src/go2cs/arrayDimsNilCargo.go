@@ -52,8 +52,9 @@ import (
 // such site. Its length would have to live in the wrapper's own `[GoType]` metadata, which is a
 // generator change with its own gate ladder. Three of the thirteen sites are that shape.
 
-// nilArrayPtrDims returns the Go array dimensions a nil pointer-to-array conversion must carry,
-// outermost first, or nil when the target is not an UNDEFINED pointer to an array.
+// nilArrayPtrDims returns the Go array dimensions a typed nil pointer must carry, outermost first:
+// every array along its pointee's element chain (nilPointeeDims). It returns nil when the target is
+// not an UNDEFINED pointer, or when no array lies on that chain.
 func nilArrayPtrDims(t types.Type) []int64 {
 	if t == nil {
 		return nil
@@ -71,10 +72,65 @@ func nilArrayPtrDims(t types.Type) []int64 {
 		return nil
 	}
 
-	// Underlying(), so a NAMED array is seen exactly as a literal one: its own emission carries the
-	// dimension in metadata but nothing reads that back for a nil pointer (see the header). Unalias
-	// first because an ALIAS for an array type IS that array type and has no declaration of its own.
-	return arrayOfDims(ptr.Elem(), underlyingOf)
+	return nilPointeeDims(ptr.Elem())
+}
+
+// nilPointeeDims is the dims walk for a NIL pointer's pointee, and it is wider than arrayOfDims on
+// purpose. golib's abi Elem rule consumes ONE flat dims list: a slice, pointer, map or channel hands
+// the list down unshifted, and only an array consumes its head. A nil carries no value to measure at
+// any depth, so every array anywhere along the element chain must be in that list. arrayOfDims stops
+// at the first slice, map or channel: `(*[][4]int32)(nil)` carried nothing, and its Elem().Elem()
+// was a dims-less array. The G5 probe measured that shape, and the map and through-pointer
+// variants of it, against `go run`. The other five producers keep arrayOfDims: they have a
+// value or a declaration to read the rest from, and a census of every pointer-typed nil in std (five
+// targets) and in the behavioral tree found no emission that this widening moves.
+//
+// The walk passes through slice, pointer, map VALUE and channel element, and takes every array.
+// A NAMED array is seen through Underlying, because nothing reads back the length its own emission
+// carries (see the header). It stops at a named non-array, which brings its own descriptor, and at
+// anything else. A map KEY is not walked: Elem() of a map type is its value. A named array that
+// reaches itself again (`type A [2]*A`) is consumed once: flat cargo cannot spell a cycle, and the
+// unguarded walk never ends.
+func nilPointeeDims(t types.Type) []int64 {
+	var dims []int64
+	var seen map[*types.Named]bool
+
+	for {
+		t = types.Unalias(t)
+
+		if named, isNamed := t.(*types.Named); isNamed {
+			array, isArray := named.Underlying().(*types.Array)
+
+			if !isArray || seen[named] {
+				return dims
+			}
+
+			if seen == nil {
+				seen = make(map[*types.Named]bool)
+			}
+
+			seen[named] = true
+			dims = append(dims, array.Len())
+			t = array.Elem()
+			continue
+		}
+
+		switch elem := t.(type) {
+		case *types.Array:
+			dims = append(dims, elem.Len())
+			t = elem.Elem()
+		case *types.Slice:
+			t = elem.Elem()
+		case *types.Pointer:
+			t = elem.Elem()
+		case *types.Map:
+			t = elem.Elem()
+		case *types.Chan:
+			t = elem.Elem()
+		default:
+			return dims
+		}
+	}
 }
 
 // nilArrayPtrValue renders the NIL pointer to an array carrying its dimensions — what

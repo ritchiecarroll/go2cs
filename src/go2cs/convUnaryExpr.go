@@ -908,6 +908,8 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 						if baseIdent, ok := selectorExpr.X.(*ast.Ident); ok {
 							if obj := v.info.ObjectOf(baseIdent); obj != nil && (obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope()) {
 								boxExpr = v.boxBaseName(baseIdent)
+							} else {
+								boxExpr = v.globalBoxOperand(baseIdent, boxExpr)
 							}
 						}
 
@@ -1384,7 +1386,7 @@ func (v *Visitor) convUnaryExprCore(unaryExpr *ast.UnaryExpr, context UnaryExprC
 		// Strip a leading '@' keyword-escape: the box name is `Ꮡ`+raw (e.g. `Ꮡbase`), since
 		// `Ꮡ@base` is not a valid identifier (a '@' is only valid as a leading prefix).
 		if v.isAddressedGlobal(ident) {
-			return AddressPrefix + strings.TrimPrefix(v.convExpr(unaryExpr.X, nil), "@")
+			return AddressPrefix + strings.TrimPrefix(v.globalBoxOperand(ident, v.convExpr(unaryExpr.X, nil)), "@")
 		}
 
 		if hasHeapBox {

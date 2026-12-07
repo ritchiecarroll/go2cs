@@ -45,6 +45,7 @@
 
 using go;
 using go.@internal;
+using GoSigDims = go.golib.GoSigDims;
 using System;
 using System.Collections;
 using System.Reflection;
@@ -618,7 +619,9 @@ public static Value Index(this Value v, nint i) {
         if (liveSlice is not IArray sliceArr || (nuint)i >= (nuint)sliceArr.Length) {
             throw panic("reflect: array index out of range");
         }
-        var elem = makeTypedValue(null, elemType, null, ro);
+        // A slice has no length of its own, so its carried dims ARE its element's and pass down
+        // unshifted (abi.Elem's rule): `[][4]bool`'s element reads `[4]bool`, not the erased `[]bool`.
+        var elem = makeTypedValue(null, elemType, v.typ_ == nil ? null : v.typ_.Value.arrayDims, ro);
         elem.flag |= flagAddr | flagIndir;
         elem.addrBox = GoReflect.ElementAliasBoxOfValue(liveSlice, elemType, i);
         return elem;
@@ -748,6 +751,14 @@ public static nint Copy(Value dst, Value src) {
 
 } partial class reflectᴛValue {
 
+// windowElemDims is the dims a Slice/Slice3 result carries: its element's, since a slice has no
+// length of its own. A slice source hands its dims down unshifted and an array source its tail,
+// abi.Elem's rule; without them `[][4]int32`'s window reads its element as the erased `[]int32`.
+internal static nint[]? windowElemDims(Value v, Kind k) {
+    nint[]? dims = v.typ_ == nil ? null : v.typ_.Value.arrayDims;
+    return k == Array ? (dims is { Length: > 1 } ? dims[1..] : null) : dims;
+}
+
 public static Value Slice(this Value v, nint i, nint j) {
     v.mustBeKind("reflect.Value.Slice"u8, reflect_package.Slice, Array, reflect_package.String);
     Kind k = v.kind();
@@ -779,7 +790,7 @@ public static Value Slice(this Value v, nint i, nint j) {
         throw panic("reflect.Value.Slice: slice of nil container");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j);
-    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), null, v.flag.ro());
+    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, k), v.flag.ro());
 }
 
 // Slice3 is the 3-index form of the slice operation — v[i:j:k] — where k bounds the result's
@@ -819,7 +830,7 @@ public static Value Slice3(this Value v, nint i, nint j, nint k) {
         throw panic("reflect.Value.Slice3: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j, k);
-    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), null, v.flag.ro());
+    return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, kind), v.flag.ro());
 }
 
 // Cap returns v's capacity (v must be an Array, Chan, or Slice) through the golib container
@@ -940,6 +951,11 @@ public static void Grow(this Value v, nint n) {
     if (ReferenceEquals(grown, live)) {
         return;
     }
+    // A reallocation's storage past the old length is fresh, and Go zeroes it: an element whose zero must be
+    // built (an unnamed array, or a struct holding one) gets it here, as MakeSlice's whole capacity does.
+    if (grown is not null && live is ISlice before) {
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), before.Length);
+    }
     if (grown is null || !GoReflect.TryConvertTo(grown, slotType, out object? converted)) {
         throw panic("reflect: Grow result is not assignable to the slice slot");
     }
@@ -984,11 +1000,15 @@ internal static Value extendSlice(this Value v, nint n) {
     }
     nint want = source.Length + n;
     object grown = GoReflect.GrowSlice(live, elemType, n) ?? live;
+    // Grow's rule: storage a reallocation adds is filled with the element's Go zero from the old length on.
+    if (!ReferenceEquals(grown, live)) {
+        GoReflect.FillElementZeros(grown, arrayDimsOfReflectType(v.Type().Elem()), source.Length);
+    }
     object window = GoReflect.SliceWindow(grown, elemType, 0, want);
     if (st is not null && GoReflect.TryConvertTo(window, st, out object? named)) {
         window = named;
     }
-    return makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), null, (flag)(v.flag & flagRO));
+    return makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), v.typ_ == nil ? null : v.typ_.Value.arrayDims, (flag)(v.flag & flagRO));
 }
 
 // IsZero reports whether v is the zero value for its type.
@@ -1838,7 +1858,8 @@ public static void Set(this Value v, Value x) {
 // typed-nil box (one nil encoding system-wide); interface/func kinds a valid nil Value;
 // slice/map/chan kinds their nil container struct default; array kinds a dims-sized backing
 // when the descriptor carries dims. quick's sizedValue probes Zero(t).Interface().(Generator)
-// for EVERY generated type, so Zero must never throw for a representable kind.
+// for EVERY generated type, so Zero must never throw for a representable kind. An unnamed array
+// type whose length nothing carries is not representable: it refuses by name, as Len does.
 public static Value Zero(Type typ) {
     if (typ == default!) {
         throw panic("reflect: Zero(nil)");
@@ -1846,6 +1867,12 @@ public static Value Zero(Type typ) {
     System.Type? st = sysTypeOfReflectType(typ);
     if (st is null) {
         throw panic("reflect: Zero of non-synthesized type");
+    }
+    // An unnamed array type whose length nothing carries refuses by name, exactly as Len does: a
+    // 0-length backing is a wrong answer, not a zero value. typ.Len() reads the carried dims, then a
+    // named array's declared length, and otherwise throws UnknownGoSize naming the type ([?]T).
+    if (typ.Kind() == Array) {
+        typ.Len();
     }
     nint[]? dims = arrayDimsOfReflectType(typ);
     // The fabricated zero carries the descriptor's CHANNEL DIRECTION for the same reason it is
@@ -1866,6 +1893,12 @@ public static Value New(Type typ) {
     System.Type? st = sysTypeOfReflectType(typ);
     if (st is null) {
         throw panic("reflect: New of non-synthesized type");
+    }
+    // An unnamed array type whose length nothing carries refuses by name, exactly as Len does: a
+    // 0-length backing is a wrong answer, not a zero value. typ.Len() reads the carried dims, then a
+    // named array's declared length, and otherwise throws UnknownGoSize naming the type ([?]T).
+    if (typ.Kind() == Array) {
+        typ.Len();
     }
     nint[]? dims = arrayDimsOfReflectType(typ);
     GoChanDir chanDir = chanDirOfReflectType(typ);
@@ -1938,7 +1971,13 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     if (len > cap) {
         throw panic("reflect.MakeSlice: len > cap");
     }
-    return makeTypedValue(GoReflect.MakeContainer(st, len, cap), st, null, default);
+    // The converter hands `make([]T, n)` an element factory when T's zero must be built (an unnamed
+    // array, or a struct holding one); ISupportMake's construction fills default(T), so the same
+    // factory runs here over the whole capacity, from the descriptor's carried element dims. The
+    // result carries the descriptor's dims as Zero's does, so an element reads `[4]bool`, not `[]bool`.
+    object made = GoReflect.MakeContainer(st, len, cap);
+    GoReflect.FillElementZeros(made, arrayDimsOfReflectType(typ.Elem()));
+    return makeTypedValue(made, st, arrayDimsOfReflectType(typ), default);
 }
 
 // SliceAt returns a Value representing a slice whose underlying array starts at p and whose length
@@ -2809,7 +2848,7 @@ internal static Type canonType(ж<abi.Type> Ꮡt) {
         return known;
     }
     string dimsKey = abi.descriptorDimsKey(Ꮡt.Value.arrayDims, Ꮡt.Value.funcParamDims, Ꮡt.Value.chanDirChain, Ꮡt.Value.keyDims,
-        Ꮡt.Value.funcInChanDirs, Ꮡt.Value.funcOutChanDirs);
+        Ꮡt.Value.funcInChanDirs, Ꮡt.Value.funcOutChanDirs, Ꮡt.Value.funcSig);
     // STATIC factory, captured state as GetOrAdd's TArg -- the twin of the descriptor cache at
     // abi/type_impl.cs and for the same reason: a capturing lambda allocates a display class and a
     // delegate on every call, cache HITS included. TypeOf crosses BOTH sites in sequence, which is
@@ -2943,10 +2982,14 @@ internal static Type Key(this ж<rtype> Ꮡt) {
     return toType(abi.synthType(GoReflect.KeyType(Ꮡt.Value.t.sysType), Ꮡt.Value.t.keyDims));
 }
 
-// Len returns an array type's length — the descriptor's carried dims (non-identity cargo; 0
-// when no source knew the length, the recorded managed-type limitation).
+// Len returns an array type's length, and reads exactly what abi.Type.Len reads one layer down:
+// 0 for a non-array kind, then the descriptor's carried dims, then the declared dims of a defined
+// array type, and otherwise it REFUSES by name (UnknownGoSize). It used to read the carried dims
+// alone and answer 0 when they were missing. That is a plausible length and a wrong one:
+// reflect.TypeFor[T]().Len() for T = [4]int32 inside a generic read 0, measured against `go run`
+// in the G5 probe, and a 0 flows on silently into New, Convert and type identity.
 internal static nint Len(this ж<rtype> Ꮡt) {
-    return Ꮡt.Value.t.arrayDims is { Length: > 0 } dims ? dims[0] : 0;
+    return Ꮡt.common().Len();
 }
 
 // NumField returns the number of fields in a struct type (the projected Go fields — shared
@@ -3013,11 +3056,13 @@ internal static Method Method(this ж<rtype> Ꮡt, nint i) {
 } partial class reflect_package {
 
 // methodFuncType is the func type Method(i) reports: the method TABLE's signature, with the per-parameter
-// array dims and the per-position channel directions that table carries ([GoArrayDims] on the method's
-// parameters; the [GoSigChanDir] go2cs-gen emits beside its declaring type).
+// array dims, the per-position channel directions and the func-typed parameters' signatures that table carries
+// ([GoArrayDims] or [GoParamDims] on the method's parameters; the [GoSigChanDir] and [GoParamSigDims] go2cs-gen emits
+// beside its declaring type).
 internal static ж<abi.Type> methodFuncType(System.Type? st, int i) {
     (GoChanDir[]? inDirs, GoChanDir[]? outDirs) = GoReflect.MethodChanDirs(st, i);
-    return abi.synthType(GoReflect.GoMethodFuncType(st, i), null, GoReflect.MethodParamDims(st, i), null, null, inDirs, outDirs);
+    return abi.synthType(GoReflect.GoMethodFuncType(st, i), null, GoReflect.MethodParamDims(st, i), null, null, inDirs, outDirs,
+        GoReflect.MethodSigDims(st, i));
 }
 
 } partial class reflectᴛrtype {
@@ -3908,7 +3953,45 @@ public static Type FuncOf(slice<Type> @in, slice<Type> @out, bool variadic) {
         // delegate that would misdescribe it — the boundary MakeDelegateType already draws.
         throw panic("reflect.FuncOf: " + ex.Message);
     }
-    return toType(abi.synthType(ft));
+    // The cargo TypeOf reads off a declared func of this signature, composed from the given types so the two key one Go
+    // type the same way: each argument's array dims (funcParamDims) and, in funcSig, each result's dims and each
+    // func-typed position's own signature. Without it FuncOf([ArrayOf(4, int32)], …) was a dims-less func type unequal
+    // to TypeOf of the matching declaration (COORD ruling 2026-12-06T21:45Z: ins and outs both).
+    nint[]?[] inDims = new nint[]?[len(@in)];
+    GoSigDims?[] inSigs = new GoSigDims?[len(@in)];
+    nint[]?[] outDims = new nint[]?[len(@out)];
+    GoSigDims?[] outSigs = new GoSigDims?[len(@out)];
+    bool anyInDims = false;
+    for (nint i = 0; i < len(@in); i++) {
+        (inDims[i], inSigs[i]) = funcPositionCargo(@in[i]);
+        anyInDims |= inDims[i] is not null;
+    }
+    for (nint i = 0; i < len(@out); i++) {
+        (outDims[i], outSigs[i]) = funcPositionCargo(@out[i]);
+    }
+    return toType(abi.synthType(ft, null, anyInDims ? inDims : null, null, null, null, null, new GoSigDims(null, outDims, inSigs, outSigs)));
+}
+
+// funcPositionCargo is the cargo a func signature position of type t carries, by the converter's own rule for a
+// parameter or a result (paramArrayDims and paramSigDims): an UNNAMED array's dims, or an unnamed pointer to one its
+// pointee's; an UNNAMED func type's own signature. A named type states its own and carries nothing here.
+private static (nint[]? dims, GoSigDims? sig) funcPositionCargo(Type t) {
+    if (len(t.Name()) != 0) {
+        return (null, null);
+    }
+    var (rt, ok) = t._<ж<rtype>>(ᐧ);
+    if (!ok || rt == nil) {
+        return (null, null);
+    }
+    Kind kind = t.Kind();
+    if (kind == Array || kind == Pointer && t.Elem().Kind() == Array && len(t.Elem().Name()) == 0) {
+        return (rt.Value.t.arrayDims, null);
+    }
+    if (kind == Func) {
+        GoSigDims sig = new(rt.Value.t.funcParamDims, rt.Value.t.funcSig?.Outs, rt.Value.t.funcSig?.NestedIns, rt.Value.t.funcSig?.NestedOuts);
+        return (null, sig.IsEmpty ? null : sig);
+    }
+    return (null, null);
 }
 
 // ChanOf returns the channel type with the given direction and element type.
@@ -4533,7 +4616,9 @@ internal static Type In(this ж<rtype> Ꮡt, nint i) {
     // Its channel DIRECTION rides funcInChanDirs the same way: `<-chan int` and `chan int` are one
     // managed channel<nint>, so the position's direction is the func descriptor's to carry.
     GoChanDir dir = abi.funcChanDirAt(Ꮡt.Value.t.funcInChanDirs, (int)i);
-    return toType(abi.synthType(funcShapeOf(Ꮡt, "In"u8).ins[(int)i], dims, null, dir));
+    // A func-typed parameter hands down its own signature (funcSig), so In(i).In(j) of `func(f func([2]uintptr))`
+    // knows its length.
+    return toType(abi.funcPositionType(funcShapeOf(Ꮡt, "In"u8).ins[(int)i], dims, dir, GoSigDims.InSigOf(Ꮡt.Value.t.funcSig, (int)i)));
 }
 
 internal static nint NumOut(this ж<rtype> Ꮡt) {
@@ -4542,7 +4627,9 @@ internal static nint NumOut(this ж<rtype> Ꮡt) {
 
 internal static Type Out(this ж<rtype> Ꮡt, nint i) {
     GoChanDir dir = abi.funcChanDirAt(Ꮡt.Value.t.funcOutChanDirs, (int)i);
-    return toType(abi.synthType(funcShapeOf(Ꮡt, "Out"u8).outs[(int)i], null, null, dir));
+    // A result's dims and a func-typed result's signature ride funcSig: carried for a nested func type's results.
+    return toType(abi.funcPositionType(funcShapeOf(Ꮡt, "Out"u8).outs[(int)i], GoSigDims.OutDimsOf(Ꮡt.Value.t.funcSig, (int)i), dir,
+        GoSigDims.OutSigOf(Ꮡt.Value.t.funcSig, (int)i)));
 }
 
 internal static bool IsVariadic(this ж<rtype> Ꮡt) {

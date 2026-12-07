@@ -94,7 +94,7 @@ internal static partial (net.Addr, error ctxErr) connect⁔(/*this*/ ж<socksDia
         goto ᒐdone;
     }
 
-    (_, ctxErr) = io.ReadFull(new net_ConnᴠReader(c), b[..2]); if (ctxErr != nil) {
+    (_, ctxErr) = io.ReadFull(net_ConnᴠReader.ᐧFrom(c), b[..2]); if (ctxErr != nil) {
         goto ᒐdone;
     }
     if (b[0] != socksVersion5) {
@@ -105,7 +105,7 @@ internal static partial (net.Addr, error ctxErr) connect⁔(/*this*/ ж<socksDia
         (_ᴛ1, ctxErr) = (default, errors.New(noAcceptableˢ)); goto ᒐdone;
     }
     if (d.Authenticate != nil) {
-        ctxErr = d.Authenticate(ctx, new net_ConnᴠReadWriter(c), am); if (ctxErr != nil) {
+        ctxErr = d.Authenticate(ctx, net_ConnᴠReadWriter.ᐧFrom(c), am); if (ctxErr != nil) {
             goto ᒐdone;
         }
     }
@@ -135,7 +135,7 @@ internal static partial (net.Addr, error ctxErr) connect⁔(/*this*/ ж<socksDia
         goto ᒐdone;
     }
 
-    (_, ctxErr) = io.ReadFull(new net_ConnᴠReader(c), b[..4]); if (ctxErr != nil) {
+    (_, ctxErr) = io.ReadFull(net_ConnᴠReader.ᐧFrom(c), b[..4]); if (ctxErr != nil) {
         goto ᒐdone;
     }
     if (b[0] != socksVersion5) {
@@ -161,7 +161,7 @@ internal static partial (net.Addr, error ctxErr) connect⁔(/*this*/ ж<socksDia
         break;
     }
     case var ᴛ when ᴛ == socksAddrTypeFQDN: {
-        var (_, errΔ2) = io.ReadFull(new net_ConnᴠReader(c), b[..1]); if (errΔ2 != nil) {
+        var (_, errΔ2) = io.ReadFull(net_ConnᴠReader.ᐧFrom(c), b[..1]); if (errΔ2 != nil) {
             (_ᴛ1, ctxErr) = (default, errΔ2); goto ᒐdone;
         }
         l += (nint)b[0];
@@ -175,7 +175,7 @@ internal static partial (net.Addr, error ctxErr) connect⁔(/*this*/ ж<socksDia
     } else {
         b = b.slice(0, l);
     }
-    (_, ctxErr) = io.ReadFull(new net_ConnᴠReader(c), b); if (ctxErr != nil) {
+    (_, ctxErr) = io.ReadFull(net_ConnᴠReader.ᐧFrom(c), b); if (ctxErr != nil) {
         goto ᒐdone;
     }
     if (a.IP != nil) {

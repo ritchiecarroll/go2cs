@@ -81,7 +81,7 @@ public static hash.Hash New384() {
 }
 
 // Sum512 returns the SHA512 checksum of the data.
-public static array<byte> Sum512(slice<byte> data) {
+public static /*[64]*/ array<byte> Sum512(slice<byte> data) {
     if (boring.Enabled) {
         return boring.SHA512(data);
     }
@@ -93,7 +93,7 @@ public static array<byte> Sum512(slice<byte> data) {
 }
 
 // Sum384 returns the SHA384 checksum of the data.
-public static array<byte> Sum384(slice<byte> data) {
+public static /*[48]*/ array<byte> Sum384(slice<byte> data) {
     if (boring.Enabled) {
         return boring.SHA384(data);
     }
@@ -105,7 +105,7 @@ public static array<byte> Sum384(slice<byte> data) {
 }
 
 // Sum512_224 returns the Sum512/224 checksum of the data.
-public static array<byte> Sum512_224(slice<byte> data) {
+public static /*[28]*/ array<byte> Sum512_224(slice<byte> data) {
     var h = New512_224();
     h.Write(data);
     array<byte> sum = new(28); /* Size224 */
@@ -114,7 +114,7 @@ public static array<byte> Sum512_224(slice<byte> data) {
 }
 
 // Sum512_256 returns the Sum512/256 checksum of the data.
-public static array<byte> Sum512_256(slice<byte> data) {
+public static /*[32]*/ array<byte> Sum512_256(slice<byte> data) {
     var h = New512_256();
     h.Write(data);
     array<byte> sum = new(32); /* Size256 */

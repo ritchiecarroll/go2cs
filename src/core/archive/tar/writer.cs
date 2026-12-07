@@ -493,7 +493,7 @@ internal static error AddFS⁔(/*this*/ ж<Writer> Ꮡtw, fs.FS fsys) {
         }
         var fʗ1 = f;
         defer(() => fʗ1.Close(), ref ᒐ);
-        (_, err) = io.Copy(new WriterжWriter(Ꮡtw), new fs_FileᴠReader(f));
+        (_, err) = io.Copy(new WriterжWriter(Ꮡtw), fs_FileᴠReader.ᐧFrom(f));
         return err;
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); return default; } finally { ᒐ.Run(); } });
 }

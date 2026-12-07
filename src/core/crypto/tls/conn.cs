@@ -175,7 +175,7 @@ partial struct permanentError {
 }
 
 internal static @string Error⁔(/*this*/ ref permanentError e) { return e.err.Error(); }
-internal static error Unwrap⁔(/*this*/ ref permanentError e) { return new net_Errorᴠerror(e.err); }
+internal static error Unwrap⁔(/*this*/ ref permanentError e) { return net_Errorᴠerror.ᐧFrom(e.err); }
 internal static bool Timeout⁔(/*this*/ ref permanentError e) { return e.err.Timeout(); }
 internal static bool Temporary⁔(/*this*/ ref permanentError e) { return false; }
 
@@ -657,7 +657,7 @@ internal static error readRecordOrCCS⁔(/*this*/ ж<Conn> Ꮡc, bool expectChan
     }
 
     // Read header, payload.
-    var errΔ1 = c.readFromUntil(new net_ConnᴠReader(c.conn), recordHeaderLen); if (errΔ1 != nil) {
+    var errΔ1 = c.readFromUntil(net_ConnᴠReader.ᐧFrom(c.conn), recordHeaderLen); if (errΔ1 != nil) {
         // RFC 8446, Section 6.1 suggests that EOF without an alertCloseNotify
         // is an error, but popular web sites seem to do this, so we accept it
         // if and only if at the record boundary.
@@ -708,7 +708,7 @@ internal static error readRecordOrCCS⁔(/*this*/ ж<Conn> Ꮡc, bool expectChan
         @string msg = fmt.Sprintf("oversized record received with length %d"u8, n);
         return c.@in.setErrorLocked(c.newRecordHeaderError(default, msg));
     }
-    var errΔ2 = c.readFromUntil(new net_ConnᴠReader(c.conn), (nint)recordHeaderLen + n); if (errΔ2 != nil) {
+    var errΔ2 = c.readFromUntil(net_ConnᴠReader.ᐧFrom(c.conn), (nint)recordHeaderLen + n); if (errΔ2 != nil) {
         var (e, ok) = errΔ2._<net.Error>(ᐧ); if (!ok || !e.Temporary()) {
             c.@in.setErrorLocked(errΔ2);
         }

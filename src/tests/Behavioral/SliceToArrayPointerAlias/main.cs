@@ -12,7 +12,7 @@ internal static void writeThrough(slice<byte> dst) {
     d.Value[3] = 0x44;
 }
 
-internal static array<byte> valueCopy(slice<byte> src) {
+internal static /*[4]*/ array<byte> valueCopy(slice<byte> src) {
     var a = new array<byte>(src, 4);
     a[0] = 0xff;
     return a.Clone();

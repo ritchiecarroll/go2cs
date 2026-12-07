@@ -136,6 +136,13 @@ type Options struct {
 	// skipRefusedPackages makes a pre-emission refusal a returned *packageRefusal rather than fatal, so -recurse skips
 	// the package and goes on (recurseRefusal.go). Set per package by ModuleConverter.convertAll only.
 	skipRefusedPackages bool
+
+	// returnPackageFailures makes a PACKAGE-scoped failure inside processConversion (its own cgo bindings file not
+	// written, its test conversion failing) a returned error rather than fatal, so the -tests -recurse phase-B loop
+	// records the package and goes on to the next (packageFailuref, recurseRefusal.go). An ENVIRONMENT-scoped failure
+	// (an output-root write, the target platform, the C compiler) stays fatal: it would fail every package after it.
+	// Set by runModuleTests' phase B only; every other caller keeps the fatal it always had.
+	returnPackageFailures bool
 }
 
 // packageUnderTestPath returns the import path of the package under test, whichever field the

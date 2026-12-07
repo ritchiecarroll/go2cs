@@ -42,7 +42,7 @@ internal static void deriveSubkeys⁔(/*this*/ ж<CMAC> Ꮡc) {
     c.k2[len(c.k2) - 1] ^= (byte)(msb * 0b10000111);
 }
 
-internal static array<byte> MAC⁔(/*this*/ ж<CMAC> Ꮡc, slice<byte> m) {
+internal static /*[16]*/ array<byte> MAC⁔(/*this*/ ж<CMAC> Ꮡc, slice<byte> m) {
     ref var c = ref Ꮡc.DerefOrNull();
 
     fips140.RecordApproved();

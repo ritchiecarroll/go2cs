@@ -1,0 +1,292 @@
+//******************************************************************************************************
+//  ж.InterfaceHeaderBox.cs - Gbtc
+//
+//  Copyright © 2026, Grid Protection Alliance.  All Rights Reserved.
+//
+//  Licensed to the Grid Protection Alliance (GPA) under one or more contributor license agreements. See
+//  the NOTICE file distributed with this work for additional information regarding copyright ownership.
+//  The GPA licenses this file to you under the MIT License (MIT), the "License"; you may not use this
+//  file except in compliance with the License. You may obtain a copy of the License at:
+//
+//      http://opensource.org/licenses/MIT
+//
+//  Unless agreed to in writing, the subject software distributed under the License is distributed on an
+//  "AS-IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. Refer to the
+//  License for the specific language governing permissions and limitations.
+//
+//  Code Modification History:
+//  ----------------------------------------------------------------------------------------------------
+//  12/06/2026 - G (go2cs fleet)
+//       Generated original version of source code.
+//
+//******************************************************************************************************
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using go.golib;
+
+namespace go;
+
+/// <summary>
+/// The INTERFACE-HEADER reinterpretation: <c>(*eface)(unsafe.Pointer(&amp;i))</c> over an interface variable, Go's
+/// (Type, Data) view of it, emitted as <c>Ꮡi.Reinterpret&lt;any, eface&gt;()</c>. protobuf's protoreflect reads it
+/// (<c>typeOf</c>, <c>valueOfIface</c>) and writes it whole (<c>getIface</c>); reflect2 reads it, and its go2cs fork
+/// writes it whole (COORD ruling 2026-12-06, option 1).
+/// </summary>
+/// <remarks>
+/// <para>
+/// An interface here is one object reference, not Go's two words, so the address route refused the pair ("its CLR
+/// layout is not its Go layout"). This box MATERIALIZES the header from the live interface on every access, as the
+/// slice and string header boxes do:
+/// </para>
+/// <list type="bullet">
+/// <item>TYPE is an <c>unsafe.Pointer</c> to the canonical <c>*abi.Type</c> of the dynamic type, the descriptor
+/// <c>reflect.TypeOf</c> hands out, so one type has one word and reflect2's <c>unpackEFace(x).rtype ==
+/// unpackEFace(reflect.TypeOf(x)).data</c> holds. golib is below <c>internal/abi</c>, which registers the descriptor
+/// provider (<see cref="InterfaceHeaders.Register"/>); a nil interface reads nil.</item>
+/// <item>DATA of a Go POINTER is the pointer itself, the box. Every other dynamic type reads a pointer to a fresh box
+/// holding a copy of the value. That box is new on each read, so such a Data word has no stable identity, where Go's
+/// is stable per interface value. A map, chan, func or one-pointer struct, a DIRECT interface type in Go, reads this
+/// way too: its Go word is the value itself, which golib's reference types cannot be an unsafe.Pointer to.</item>
+/// </list>
+/// <para>
+/// WRITES commit through <see cref="OnHeaderStore"/>: a WHOLE store, <c>*(*eface)(unsafe.Pointer(&amp;i)) = h</c>,
+/// which the converter emits as <see cref="HeaderStore.Store{T}"/>. The interface becomes the value the two words name:
+/// nil for a nil Type; for a pointer type, the box Data carries (nil Data, that type's nil pointer); otherwise a copy of
+/// the value Data's box holds. A word this runtime did not mint, a Data whose value is not of the Type, and a value that
+/// does not implement a non-empty source interface are refused by name. A FIELD store through a reinterpreted local
+/// (<c>e.rtype = r</c>, upstream reflect2's packEFace) writes the materialized copy: the box refuses by name on its next
+/// access (the header family's L1), and the write is lost when the box is never touched again. Write the header whole.
+/// </para>
+/// <para>
+/// SCOPE. <typeparamref name="T"/> is <c>any</c> or an interface type. <typeparamref name="TDst"/> is a value type with
+/// exactly two non-blank instance fields, both the <c>unsafe.Pointer</c> class, in declaration order Type then Data;
+/// a blank field is admitted only when it is an EMPTY array (protobuf's <c>_ [0]any</c>), so the two words sit at Go
+/// offsets 0 and 8. Go's own typed shapes (abi.EmptyInterface, runtime's eface: a <c>*abi.Type</c> first word) are not
+/// admitted, and nothing in the standard library reaches this box.
+/// </para>
+/// </remarks>
+internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
+{
+    private static readonly FieldInfo? s_typeField;
+    private static readonly FieldInfo? s_dataField;
+    private static readonly MethodInfo? s_fromBox;
+
+    /// <summary>Whether <typeparamref name="T"/> and <typeparamref name="TDst"/> are an interface and its header.</summary>
+    internal static readonly bool Applies;
+
+    [DynamicDependency("FromBoxObject", "go.unsafe_package.Pointer", "go.unsafe")]
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "The word type is unsafe.Pointer, whose FromBoxObject the DynamicDependency on this constructor keeps.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2090",
+        Justification = "The header struct is referenced by the converted code that reinterprets to it.")]
+    static InterfaceHeaderBox()
+    {
+        Type source = typeof(T), header = typeof(TDst);
+
+        if (source != typeof(object) && !source.IsInterface)
+            return;
+
+        if (!header.IsValueType || header.IsPrimitive || header.IsEnum)
+            return;
+
+        FieldInfo[] fields = GoFieldMetadata.InstanceFields(header);
+        List<FieldInfo> words = [];
+        List<FieldInfo> blanks = [];
+
+        foreach (FieldInfo field in fields)
+        {
+            if (typeof(IUnsafePointer).IsAssignableFrom(field.FieldType) && field.FieldType.IsClass)
+                words.Add(field);
+            else if (field.Name.TrimStart('_').Length == 0 && typeof(IArray).IsAssignableFrom(field.FieldType))
+                blanks.Add(field);
+            else
+                return;
+        }
+
+        if (words.Count != 2 || words[0].FieldType != words[1].FieldType)
+            return;
+
+        // A blank array takes Go storage unless it is empty; the converter initializes it with its length.
+        if (blanks.Count > 0)
+        {
+            object zero = Activator.CreateInstance<TDst>()!;
+
+            foreach (FieldInfo blank in blanks)
+            {
+                if (blank.GetValue(zero) is IArray { Length: not 0 })
+                    return;
+            }
+        }
+
+        MethodInfo? fromBox = words[0].FieldType.GetMethod("FromBoxObject", BindingFlags.Public | BindingFlags.Static, [typeof(object)]);
+
+        if (fromBox is null || !words[0].FieldType.IsAssignableFrom(fromBox.ReturnType))
+            return;
+
+        s_typeField = words[0];
+        s_dataField = words[1];
+        s_fromBox = fromBox;
+        Applies = true;
+    }
+
+    internal static ж<TDst> Mint(ж<T> source) => new InterfaceHeaderBox<T, TDst>(source);
+
+    private readonly ж<T> m_source;
+    private TDst m_value = default!;
+    private TDst m_handedOut = default!;
+    private bool m_materialized;
+
+    private InterfaceHeaderBox(ж<T> source)
+    {
+        m_source = source;
+        AllocationCounter.Count();
+    }
+
+    public override ref TDst Value
+    {
+        get
+        {
+            Materialize();
+            return ref m_value;
+        }
+    }
+
+    public override ref TDst ValueSlot => ref Value;
+
+    public override bool IsNull => false;
+
+    public override object? PinnableStorage => null;
+
+    /// <inheritdoc/>
+    // Never an address: the value is materialized on demand, as the other header boxes' is.
+    public override PointerStorage StorageKind => PointerStorage.None;
+
+    /// <summary>The header is the interface variable seen through another type, so it orders and compares as that variable's box.</summary>
+    public override nuint PointerOrderToken => m_source.PointerOrderToken;
+
+    internal override ulong AllocationId => m_source.AllocationId;
+
+    public override bool Equals(ж<TDst>? other) => other is InterfaceHeaderBox<T, TDst> header && ReferenceEquals(header.m_source, m_source);
+
+    public override int GetHashCode() => m_source.GetHashCode();
+
+    /// <summary>
+    /// Commits the header's two words to the interface variable (see the remarks): nil for a nil Type; a pointer type's
+    /// box from Data; otherwise a copy of the value Data's box holds. Anything else is refused by name.
+    /// </summary>
+    public override void OnHeaderStore()
+    {
+        object boxed = m_value!;
+        object? typeWord = s_typeField!.GetValue(boxed);
+        object? dataWord = s_dataField!.GetValue(boxed);
+
+        // A word read off reflect, `unpackEFace(reflect.TypeOf(x)).data` (reflect2), carries reflect's *rtype, a reinterpret
+        // view of the descriptor: its root is the descriptor itself.
+        object? descriptor = (typeWord as IUnsafePointer)?.RetainedSource is { } carriedType ? ReinterpretAliasing.UltimateRoot(carriedType) : null;
+
+        if (descriptor is null)
+        {
+            if (IsNilWord(typeWord))
+            {
+                m_source.ValueSlot = default!;
+                m_handedOut = m_value;
+                return;
+            }
+
+            throw Refusal("its Type word is not a type descriptor this runtime minted");
+        }
+
+        Type dynamic = InterfaceHeaders.SystemTypeOf(descriptor) ??
+            throw Refusal("its Type word is not a type descriptor this runtime minted");
+
+        object? carried = (dataWord as IUnsafePointer)?.RetainedSource;
+        object? value;
+
+        if (InterfaceHeaders.IsGoPointer(dynamic))
+        {
+            // A Go pointer's Data is the pointer: the box itself, or that type's nil pointer.
+            if (carried is null)
+            {
+                if (!IsNilWord(dataWord))
+                    throw Refusal("its Data word names no box");
+
+                value = GoTypeOps.Of(dynamic).NilBox();
+            }
+            else if (dynamic.IsInstanceOfType(carried))
+            {
+                value = carried;
+            }
+            else
+            {
+                throw Refusal($"its Data word is a {carried.GetType().Name} where the Type names {dynamic.Name}");
+            }
+        }
+        else
+        {
+            if (carried is not IGoReflectPointer pointee)
+                throw Refusal("its Data word names no value");
+
+            value = pointee.ReadReflectSlot();
+
+            if (value is not null && !dynamic.IsInstanceOfType(value))
+                throw Refusal($"its Data word holds a {value.GetType().Name} where the Type names {dynamic.Name}");
+        }
+
+        // Into `any` the value goes as it is; into a non-empty interface through golib's own assertion, which wraps it as
+        // emitted code's conversions do (reflect.Type holds a *rtype through its adapter).
+        object? committed = value;
+
+        if (value is not null && typeof(T) != typeof(object) && !builtin.TryTypeAssert(value, typeof(T), out committed))
+            throw Refusal($"the value's type {dynamic.Name} does not implement {GoReflect.GoTypeName(typeof(T))}");
+
+        m_source.ValueSlot = (T)committed!;
+        m_handedOut = m_value;
+    }
+
+    private void Materialize()
+    {
+        if (m_materialized && !EqualityComparer<TDst>.Default.Equals(m_value, m_handedOut))
+            throw new PanicException($"interface header written through a reinterpretation: a {typeof(TDst).Name} built over an interface was assigned field by field, so the write landed on a detached copy and was never committed to the interface (write the header whole; see InterfaceHeaderBox, limit L1)");
+
+        // ValueSlot, not Value: an interface variable holding nil is a real slot, which Value refuses as a nil dereference.
+        object? value = m_source.ValueSlot;
+        object boxed = default(TDst)!;
+
+        if (value is not null)
+        {
+            // The Data word is the GO value the interface holds, not a carrier around it: reflect.Type holds its *rtype
+            // through an adapter, and boxing the adapter gave every read a new word where Go's is the *rtype itself.
+            object? dynamicValue = GoReflect.GoDynamicValueOf(value);
+
+            s_typeField!.SetValue(boxed, s_fromBox!.Invoke(null, [InterfaceHeaders.DescriptorOf(value)]));
+
+            object? dataBox = dynamicValue is null ? null :
+                InterfaceHeaders.IsGoPointer(dynamicValue.GetType()) ? dynamicValue : GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
+
+            s_dataField!.SetValue(boxed, s_fromBox.Invoke(null, [dataBox]));
+        }
+        else
+        {
+            s_typeField!.SetValue(boxed, s_fromBox!.Invoke(null, [null]));
+            s_dataField!.SetValue(boxed, s_fromBox.Invoke(null, [null]));
+        }
+
+        m_value = (TDst)boxed;
+        m_handedOut = m_value;
+        m_materialized = true;
+    }
+
+    // unsafe.Pointer is a box of its number (StringHeaderBox reads it the same way): nil is a null reference or number 0.
+    private static bool IsNilWord(object? word) => word is null || word is ж<uintptr> number && (number.IsNull || number.Value.Value == 0);
+
+    private PanicException Refusal(string reason)
+    {
+        m_materialized = false;
+
+        return new PanicException($"interface header not committed: a {typeof(TDst).Name} stored over a {GoReflect.GoTypeName(typeof(T))} names no interface value, because {reason}");
+    }
+}
+

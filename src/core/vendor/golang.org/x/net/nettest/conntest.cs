@@ -130,7 +130,7 @@ internal static partial void testBasicIO(ж<testing.T> t, net.Conn c1, net.Conn 
     goǃ([GoFunc("testBasicIO.func1")] () => {
         var rd = bytes.NewReader(wantʗ1);
         {
-            var err = chunkedCopy(new net_ConnᴠWriter(c1), new bytes_ReaderжReader(rd)); if (err != nil) {
+            var err = chunkedCopy(net_ConnᴠWriter.ᐧFrom(c1), new bytes_ReaderжReader(rd)); if (err != nil) {
                 t.Errorf("unexpected c1.Write error: %v", err);
             }
         }
@@ -145,7 +145,7 @@ internal static partial void testBasicIO(ж<testing.T> t, net.Conn c1, net.Conn 
     goǃ([GoFunc("testBasicIO.func2")] () => {
         var wr = @new<bytes.Buffer>();
         {
-            var err = chunkedCopy(new bytes_BufferжWriter(wr), new net_ConnᴠReader(c2)); if (err != nil) {
+            var err = chunkedCopy(new bytes_BufferжWriter(wr), net_ConnᴠReader.ᐧFrom(c2)); if (err != nil) {
                 t.Errorf("unexpected c2.Read error: %v", err);
             }
         }
@@ -175,7 +175,7 @@ internal static partial void testPingPong(ж<testing.T> t, net.Conn c1, net.Conn
         uint64 prev = default;
         for (;;) {
             {
-                var (_, err) = io.ReadFull(new net_ConnᴠReader(c), buf); if (err != nil) {
+                var (_, err) = io.ReadFull(net_ConnᴠReader.ᐧFrom(c), buf); if (err != nil) {
                     if (AreEqual(err, io.EOF)) {
                         break;
                     }
@@ -224,7 +224,7 @@ internal static partial void testPingPong(ж<testing.T> t, net.Conn c1, net.Conn
 // testRacyRead tests that it is safe to mutate the input Read buffer
 // immediately after cancellation has occurred.
 internal static partial void testRacyRead(ж<testing.T> t, net.Conn c1, net.Conn c2) { GoFrame ᒐ = default; try {
-    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new rand_RandжReader(rand.New(rand.NewSource(0))));
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), net_ConnᴠWriter.ᐧFrom(c2), new rand_RandжReader(rand.New(rand.NewSource(0))));
 
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     defer(Ꮡwg.Wait, ref ᒐ);
@@ -256,7 +256,7 @@ internal static partial void testRacyRead(ж<testing.T> t, net.Conn c1, net.Conn
 // testRacyWrite tests that it is safe to mutate the input Write buffer
 // immediately after cancellation has occurred.
 internal static partial void testRacyWrite(ж<testing.T> t, net.Conn c1, net.Conn c2) { GoFrame ᒐ = default; try {
-    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), io.Discard, new net_ConnᴠReader(c2));
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), io.Discard, net_ConnᴠReader.ᐧFrom(c2));
 
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     defer(Ꮡwg.Wait, ref ᒐ);
@@ -287,7 +287,7 @@ internal static partial void testRacyWrite(ж<testing.T> t, net.Conn c1, net.Con
 
 // testReadTimeout tests that Read timeouts do not affect Write.
 internal static partial void testReadTimeout(ж<testing.T> t, net.Conn c1, net.Conn c2) {
-    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), io.Discard, new net_ConnᴠReader(c2));
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), io.Discard, net_ConnᴠReader.ᐧFrom(c2));
 
     c1.SetReadDeadline(aLongTimeAgo);
     var (_, err) = c1.Read(new slice<byte>(1024));
@@ -299,7 +299,7 @@ internal static partial void testReadTimeout(ж<testing.T> t, net.Conn c1, net.C
 
 // testWriteTimeout tests that Write timeouts do not affect Read.
 internal static partial void testWriteTimeout(ж<testing.T> t, net.Conn c1, net.Conn c2) {
-    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new rand_RandжReader(rand.New(rand.NewSource(0))));
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), net_ConnᴠWriter.ᐧFrom(c2), new rand_RandжReader(rand.New(rand.NewSource(0))));
 
     c1.SetWriteDeadline(aLongTimeAgo);
     var (_, err) = c1.Write(new slice<byte>(1024));
@@ -312,7 +312,7 @@ internal static partial void testWriteTimeout(ж<testing.T> t, net.Conn c1, net.
 // testPastTimeout tests that a deadline set in the past immediately times out
 // Read and Write requests.
 internal static partial void testPastTimeout(ж<testing.T> t, net.Conn c1, net.Conn c2) {
-    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new net_ConnᴠReader(c2));
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), net_ConnᴠWriter.ᐧFrom(c2), net_ConnᴠReader.ᐧFrom(c2));
 
     testRoundtrip(t, c1);
 
@@ -401,7 +401,7 @@ internal static partial void testFutureTimeout(ж<testing.T> t, net.Conn c1, net
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
     Ꮡwg.Wait();
 
-    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new net_ConnᴠReader(c2));
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), net_ConnᴠWriter.ᐧFrom(c2), net_ConnᴠReader.ᐧFrom(c2));
     resyncConn(t, c1);
     testRoundtrip(t, c1);
 }
@@ -409,7 +409,7 @@ internal static partial void testFutureTimeout(ж<testing.T> t, net.Conn c1, net
 // testCloseTimeout tests that calling Close immediately times out pending
 // Read and Write operations.
 internal static partial void testCloseTimeout(ж<testing.T> t, net.Conn c1, net.Conn c2) { GoFrame ᒐ = default; try {
-    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new net_ConnᴠReader(c2));
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), net_ConnᴠWriter.ᐧFrom(c2), net_ConnᴠReader.ᐧFrom(c2));
 
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
     defer(Ꮡwg.Wait, ref ᒐ);
@@ -449,7 +449,7 @@ internal static partial void testConcurrentMethods(ж<testing.T> t, net.Conn c1,
     if (runtime.GOOS == "plan9"u8) {
         t.Skip(skippingOnPlan9SeeHttpsˢ);
     }
-    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), new net_ConnᴠWriter(c2), new net_ConnᴠReader(c2));
+    goǃ((ᴛ1, ᴛ2) => chunkedCopy(ᴛ1, ᴛ2), net_ConnᴠWriter.ᐧFrom(c2), net_ConnᴠReader.ᐧFrom(c2));
 
     // The results of the calls may be nonsensical, but this should
     // not trigger a race detector warning.
@@ -532,7 +532,7 @@ internal static void testRoundtrip(ж<testing.T> t, net.Conn c) {
         }
     }
     {
-        var (_, err) = io.ReadFull(new net_ConnᴠReader(c), buf); if (err != nil) {
+        var (_, err) = io.ReadFull(net_ConnᴠReader.ᐧFrom(c), buf); if (err != nil) {
             t.Errorf("roundtrip Read error: %v", err);
         }
     }

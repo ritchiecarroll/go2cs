@@ -962,6 +962,121 @@ been silently unstamped all along, its function taking the rebuilt path because 
 one line each (four *[N]T parameters plus DeferTypelessReturns' first). Nothing else moved. The exact
 figure moved into this comment at the 2026-10-22 docs review (a corpus-wide count no guard re-measures). -->
 
+**The same datum one level deeper: a func-typed parameter's own signature.** A parameter whose
+type is itself an unnamed func type has no value to measure either. `func(f func([2]uintptr, M) [2]uintptr)`
+emits `f` as a bare `Func<array<uintptr>, M, array<uintptr>>` that every length shares, so
+`reflect.TypeOf(callFn).In(0).In(0)` had no length to hand out. `reflect`'s own
+`TestReflectMakeFuncCallABI` reads exactly that, and then builds each argument with `quick.Value(fnTyp.In(i))`.
+The converter therefore states the nested func type's signature at the parameter, in Go's own spelling
+with each type reduced to its dims. That is `func(` slots `)`, then `(` slots `)` when a result has any.
+A slot is empty, an array's dims outermost first (a pointer to an array gives its pointee's), or a
+nested signature, recursively. As with the dims above, a declaration carries it as a comment before
+the type, which go2cs-gen records on the declaring type (`GoParamSigDimsAttribute`), and a func
+literal or local function carries the attribute `[GoSigDims("func([5])")]`.
+
+```go
+func nestedDecl(f func([2]uintptr, M) [2]uintptr, a0 [2]uintptr) [2]uintptr { return f(a0, M{}) }
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:25-25 -->
+```csharp
+internal static /*[2]*/ array<uintptr> nestedDecl(/*func([2],)([2])*/ Func<array<uintptr>, M, array<uintptr>> f, /*[2]*/ array<uintptr> a0) {
+```
+
+`GoReflect.FuncSigDims` (a func value) and `GoReflect.MethodSigDims` (a method's type) read it back
+as a parsed `go.golib.GoSigDims`, and `abi.synthType` carries it on the func descriptor as `funcSig`,
+so `In(i)` and `Out(i)` of the NESTED func type hand out arrays that know their length, at any depth.
+The cargo joins the interning key only by what it adds beyond `funcParamDims`, the nested signatures
+and the results, and adds nothing when it states nothing. So no key that existed before changes, and
+the value route and the nested route key one Go type the same way. A text that does not parse is
+refused by name, since it can only be a drift between the converter and the reader.
+
+**A signature's own array results.** `reflect.TypeOf(f).Out(0)` for `func f() [4]int32` has the same
+problem: a result has no value to measure, and a multi-result func returns a `ValueTuple`, whose
+elements have no attribute position. So a declaration states each array result's dims as a comment
+before that result's type, a lone result or a tuple element, and go2cs-gen records the results as
+one `GoParamSigDimsAttribute` at position `-1`, "the method's own results", whose text is the
+results' signature with no parameters, `func()(` slots `)`. A func literal, a local function or an
+interface member carries the same text on its return value, `[return: GoSigDims("func()([3])")]`.
+
+```go
+func retArr() [4]int32 { return [4]int32{} }
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:43-43 -->
+```csharp
+internal static /*[4]*/ array<int32> retArr() { return new int32[]{}.array(4); }
+```
+
+```go
+func mixed(f func(int, [1]uint32, float64, M) (int, [1]uint32, float64), a0 int, a1 [1]uint32, a2 float64) (int, [1]uint32, float64) {
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:31-31 -->
+```csharp
+internal static (nint, /*[1]*/ array<uint32>, float64) mixed(/*func(,[1],,)(,[1],)*/ Func<nint, array<uint32>, float64, M, (nint, array<uint32>, float64)> f, nint a0, /*[1]*/ array<uint32> a1, float64 a2) {
+```
+
+```go
+show("lambda result Out(0).Len", func() any { return reflect.TypeOf(func() [3]int { return [3]int{} }).Out(0).Len() })
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:154-154 -->
+```csharp
+    show("lambda result Out(0).Len", [GoFunc("main.func21")] () => reflect.TypeOf([GoFunc("main.func21.1")] [return: GoSigDims("func()([3])")] array<nint> () => new nint[]{}.array(3)).Out(0).Len());
+```
+
+```go
+type IR interface{ Get() [4]int32 }
+```
+<!-- source: src/tests/Behavioral/ReflectNestedFuncSigDims/main.cs.target:21-23 -->
+```csharp
+partial interface IR {
+    [return: GoSigDims("func()([4])")] array<int32> Get();
+}
+```
+
+The reader stores the results one slot past the parameters, and `GoReflect.FuncSigDims` and
+`GoReflect.MethodSigDims` fold them into the same `GoSigDims` as the results' dims, so `Out(i)` of the
+top-level func type knows its length exactly as `Out(i)` of a nested one does. A `-1` record on a
+method that returns nothing is refused by name.
+
+`reflect.FuncOf` composes the same cargo from the types it is given, by the converter's own rule: an
+unnamed array (or an unnamed pointer to one) gives its dims, an unnamed func type gives its own
+signature, and a named type gives nothing. So `reflect.FuncOf(nil, []reflect.Type{reflect.TypeOf([4]int32{})}, false)`
+is the very type `reflect.TypeOf(retArr)` reads, as in Go, and its `Out(0).Len()` is 4.
+
+Two positions are not carried yet and refuse by name, as
+[`reflect.Type.Len` refuses an array length it cannot see](#reflecttypelen-refuses-an-array-length-it-cannot-see).
+They are a func-typed struct **field**'s signature, and a func variable's signature reached through a
+**pointer** (`reflect.TypeOf(&g).Elem()`).
+See [Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value).
+
+Guarded by: `tests/Behavioral/ReflectNestedFuncSigDims`, which is byte-identical to `go run`. It covers
+the nested `Len`, `String`, `Zero` and `New` lengths through a declaration, a mixed signature, two
+levels of nesting, a pointer to an array, a `[2][3]` element, a lambda and a method's type. It also
+replays `TestReflectMakeFuncCallABI`'s `MakeFunc`, `Call` and `DeepEqual` flow over a nested func type.
+It reads a signature's own results through a declaration, a tuple, a nested declaration, a lambda and
+an interface method,
+checks that `FuncOf` over arrays, a pointer to an array and a func-typed parameter equals `TypeOf` of
+the matching declaration with the same lengths on both sides, and checks that the two uncarried
+positions refuse rather than answer a wrong length. `tests/Behavioral/ArrayTypeArgZeroRefusals` pins
+the attribute form on two lambdas. `GenTests.MemberRecordGeneratorTests` pins the `-1` record.
+
+<!-- 2026-12-06, i9 P1 (claude/i9-g5-sig-dims-nested), COORD rulings that day: G5's reflect sweep read
+     TestReflectMakeFuncCallABI and its three subtests undisclosed (the B2 Zero refusal firing on In(0).In(0));
+     before B2, Zero built [0] silently. Census of array-in-signature sites (go/ast, parse-only, build
+     constraints per flavour): 7 nested sites in std on each of five flavours (reflect/abi_test.go 6,
+     crypto/internal/entropy Depleted 1), 2 in the behavioral tree (lambdas), 0 func-typed struct fields.
+     Corpus footprint: entropy.cs 1 line, the ArrayTypeArgZeroRefusals golden 2 lines. Results (P2) are
+     the next seat; the field (P3) and the pointer route (P4) stay refused. -->
+<!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: A, the results ride
+     GoParamSigDims at position -1 with the text func()(slots), no new name; B, GoSigDimsAttribute's targets widen
+     to ReturnValue (a [go-tier2] ruling line in PublicSurface.golib.txt); FuncOf folds in the parameters' dims as
+     well as the results', closing the parity gap in which FuncOf built a dims-less func type unequal to TypeOf of
+     the matching declaration. Census of array results in signatures (go/ast, parse-only, per flavour): windows/amd64
+     49 value + 11 pointer, linux/amd64 52 + 10, darwin/amd64 51 + 10; 0 nested func types in a result position in
+     std or the behavioral tree. Interface-method results fold in because the reader route was free at the cut: golib
+     reads [return: GoSigDims] off whichever method Method(i) resolves, measured by hand-placing the attribute on the
+     row's interface member before the converter emitted it (0 such sites in std on any flavour, 1 in the behavioral
+     tree). The field (P3) and the pointer route (P4) stay refused, as KnownIssues. -->
+
 **The `reflect.DeepEqual` bridge (`reflect/deepequal_impl.cs`).**<!-- history: Phase-4, blocker-map R5 --> Go's
 `deepValueEqual` keys its cycle-detection `visited` map on the values' internal data words (`v.ptr` /
 `v.pointer()`) — eface addresses the managed bridge never populates — so the first slice/map/pointer
@@ -2752,6 +2867,121 @@ prints `String()` and `Len()` at every level and asserts that rebuilding the typ
 <!-- The converter producers share arrayOfDims (src/go2cs/convArrayType.go); goArrayDims stays the
 allocation walk. Seat claude/i9-g3-dims-through-pointer, off master 961eca583c, COORD ruling G3 (2):
 before it, each producer walked nested arrays only, so every through-pointer Len read 0. -->
+
+### A typed nil pointer carries every array on its pointee's element chain — `(*[][4]T)(nil)` carries `[4]`
+
+A typed nil pointer is boxed with the lengths of every array its pointee reaches through slices, maps,
+channels and pointers, not only of an array it points at directly. The walk is the one `abi.Type.Elem`
+reads back: a slice, a map's value, a channel and a pointer hand the dims on unshifted, an array consumes
+one length, and a map's KEY is not walked. So `(*[][4]T)(nil)`, `(*map[K][4]T)(nil)` and
+`(*map[K]*[4]T)(nil)` each carry `[4]`, `(*chan [5]byte)(nil)` carries `[5]`, and `(**[][2][4]T)(nil)`
+carries `[2, 4]`.
+
+```go
+type holder struct{ m *map[string][4]int32 }
+
+func retSliceArray() *[][4]int32 { return nil }
+
+func argSliceArray(p *[][4]int32) reflect.Type { return reflect.TypeOf(p) }
+
+    show("(*[][4]int32)(nil)", reflect.TypeOf((*[][4]int32)(nil)), sliceA4)
+    …
+    show("(**[][2][4]int32)(nil)", reflect.TypeOf((**[][2][4]int32)(nil)), ptrPtrSlice)
+    …
+    var h holder
+    h.m = nil
+    …
+    show("argument *[][4]int32", argSliceArray(nil), sliceA4)
+```
+
+Every position that stamps a typed nil spells the chain: a conversion, an assignment (to a variable or a
+field), a return and a call argument.
+
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:90 -->
+```csharp
+internal static ж<slice<array<int32>>> retSliceArray() { return ж<slice<array<int32>>>.NilBoxOfDims(4L); }
+```
+
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:126-131 -->
+```csharp
+    show("(*[][4]int32)(nil)", reflect.TypeOf(ж<slice<array<int32>>>.NilBoxOfDims(4L)), sliceA4);
+…
+    show("(**[][2][4]int32)(nil)", reflect.TypeOf(ж<ж<slice<array<array<int32>>>>>.NilBoxOfDims(2L, 4L)), ptrPtrSlice);
+```
+
+<!-- source: src/tests/Behavioral/ReflectNilArrayDimsThroughContainers/main.cs.target:134-143 -->
+```csharp
+    holder h = default;
+    h.m = ж<map<@string, array<int32>>>.NilBoxOfDims(4L);
+…
+    show("argument *[][4]int32", argSliceArray(ж<slice<array<int32>>>.NilBoxOfDims(4L)), sliceA4);
+```
+
+`ж<T>.NilBoxOfDims` is the nil pointer box that carries array lengths as cargo (see
+[array dims chain THROUGH a pointer](#array-dims-chain-through-a-pointer--44t-carries-4-4)). A
+named array type on the chain is read through its underlying array, so `(*[]quad)(nil)` with
+`type quad [4]int32` carries `[4]` too. A named type that is not an array stops the walk, because its own
+descriptor carries its fields' lengths, and a named array that reaches itself is taken once.
+
+Why: C# spells every Go `[N]T` as `array<T>`, so a nil pointer has no value to measure. Without the
+cargo, `reflect.TypeOf((*[][4]int32)(nil)).Elem().Elem()` could not answer `Len()` or `Size()` and
+refused, and `(*[]quad)(nil)` compared unequal to the type `reflect.PointerTo` builds for it.
+
+Limits:
+
+- **A nil pointer that no position stamps carries no lengths**: a local declared with its zero value
+  (`var p *[][4]int32`, `var p *[][4]int32 = nil`), a comparison, a composite literal's element and a channel
+  send. Reflection on such a value refuses by name, as below.
+- **A DEFINED pointer type** (`type P *[4]int32`) converts to a wrapper class and takes no box.
+
+Guarded by: `ReflectNilArrayDimsThroughContainers` (output-compared with `go run`: each position above,
+each container, and controls for a direct `*[4]T`, a named array element and a struct element; every line
+asserts the type equals the one `PointerTo`/`SliceOf`/`MapOf`/`ChanOf`/`ArrayOf` build) and the converter
+unit test `TestNilArrayPtrDimsWalksTheElementChain`.
+
+### `reflect.Type.Len` refuses an array length it cannot see
+
+`reflect.Type.Len` reads exactly what `abi.Type.Len` reads one layer down: 0 for a type that is not an array,
+then the descriptor's carried dims, then the declared length of a named array type, and otherwise it panics
+with a runtime error that names the type with a `?` for each length it lacks:
+
+```
+runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+```
+
+The array types reflection cannot measure are the ones nothing carries a length for:
+`reflect.TypeFor[[4]int]()`, the element of an empty map literal of arrays
+(`reflect.TypeOf(map[string][4]int{}).Elem()`), a nil pointer no position stamps (above), a nil array pointer
+converted from an `unsafe.Pointer` or a number (`(*[4]byte)(unsafe.Pointer(nil))`), and the element of a slice
+of arrays reached through a pointer to a variable (`reflect.TypeOf(&s).Elem().Elem()`). A type taken
+from an array value, a struct field, an `ArrayOf` or a stamped nil carries its lengths and answers.
+
+Every caller of `Type.Len` refuses through it: `Value.CanConvert` and `Value.Convert` from a slice to an array
+or to an array pointer, and package code such as `encoding/gob` and `encoding/binary`. `Value.Len`, type
+identity and assignability already read `abi.Type.Len`.
+
+`reflect.New` and `reflect.Zero` of such a type refuse the same way, by reading `Type.Len` before they build
+anything. A named array type and a type that carries its lengths build as before.
+
+Why: a length of 0 is a plausible answer and a wrong one. It made `CanConvert` from a slice to `[5]int`
+answer true for a slice of three, `Convert` build a 0-length array, and `New` and `Zero` build one too.
+
+Guarded by: `GolibTests.ReflectArrayLenRefusalTests` (a `TypeFor` array's `Len`, `New` and `Zero` each refuse
+and name `[?]string`; a live array still answers its length, and `New` and `Zero` of its type build it) and
+`GolibTests.AbiUnknownArrayLengthTests` one layer down, and the last section of
+`ReflectNilArrayDimsThroughContainers` (output-compared with `go run`: `New` and `Zero` of a `TypeFor` array
+either answer Go's length or refuse by name, never a silent 0; controls for `ArrayOf`, a value's type and a named
+array).
+<!-- Seat claude/i9-g5-nil-array-dims, stacked on G3 (3edeca289b), COORD ruling G5 = A + B ("a silent 0 is worse
+     than any refusal. Mirror abi exactly: carried dims, then declared dims, then UnknownGoSize by name"). The
+     producer is nilPointeeDims (src/go2cs/arrayDimsNilCargo.go); before it nilArrayPtrDims returned dims only for a
+     pointer whose pointee WAS an array. Red at base: 12 of the row's lines refused by name and (*[]quad)(nil)
+     compared unequal. B's site readings, ruled uniform 2026-12-06 (a CanConvert true for N <= len was right only
+     by coincidence, and the Convert behind it built a 0-length array). Measured by a converted probe, B on against B
+     off over one converter and core: 5 of 27 lines moved, all on a dims-less array. New and Zero folded in as B's
+     twin by COORD ruling 2026-12-06 ("reflect.New and reflect.Zero of a dims-less array type refuse by name,
+     exactly as Len now does"): with the guard removed, the row's three TypeFor lines read "WRONG: len 0" and the
+     two GolibTests refusal tests fail, the controls agreeing in both arms. -->
 
 ## The reflectlite MINI-BRIDGE mirrors reflect one layer down — and the closure that validated it landed five rules in SHARED machinery
 
@@ -4753,7 +4983,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:3745-3766 -->
+<!-- source: src/core/reflect/value_impl.cs:3790-3811 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {

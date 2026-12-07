@@ -691,7 +691,7 @@ internal static partial void Accept⁔(/*this*/ ж<Server> Ꮡserver, net.Listen
             log.Print(rpcServeAcceptˢ, err.Error());
             return;
         }
-        goǃ(Ꮡserver.ServeConn, new net_ConnᴠReadWriteCloser(conn));
+        goǃ(Ꮡserver.ServeConn, net_ConnᴠReadWriteCloser.ᐧFrom(conn));
     }
 }
 
@@ -768,7 +768,7 @@ internal static void ServeHTTP⁔(/*this*/ ж<Server> Ꮡserver, Δhttp.Response
     if (req.Method != "CONNECT"u8) {
         w.Header().Set(contentTypeˢ, textPlainCharsetUtf8ˢ);
         w.WriteHeader(Δhttp.StatusMethodNotAllowed);
-        io.WriteString(new http_ResponseWriterᴠWriter(w), mustConnectˢ);
+        io.WriteString(http_ResponseWriterᴠWriter.ᐧFrom(w), mustConnectˢ);
         return;
     }
     var (conn, _, err) = w._<Δhttp.Hijacker>().Hijack();
@@ -777,8 +777,8 @@ internal static void ServeHTTP⁔(/*this*/ ж<Server> Ꮡserver, Δhttp.Response
         log.Print(rpcHijackingˢ, req.RemoteAddr, ": ", evalᴛ1);
         return;
     }
-    io.WriteString(new net_ConnᴠWriter(conn), "HTTP/1.0 "u8 + connected + "\n\n"u8);
-    Ꮡserver.ServeConn(new net_ConnᴠReadWriteCloser(conn));
+    io.WriteString(net_ConnᴠWriter.ᐧFrom(conn), "HTTP/1.0 "u8 + connected + "\n\n"u8);
+    Ꮡserver.ServeConn(net_ConnᴠReadWriteCloser.ᐧFrom(conn));
 }
 
 // HandleHTTP registers an HTTP handler for RPC messages on rpcPath,

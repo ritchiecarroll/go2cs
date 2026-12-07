@@ -146,6 +146,34 @@ func (v *Visitor) lhsIsEmptyInterface(lhs ast.Expr) bool {
 	return isIface && isEmpty
 }
 
+// emptyLiteralToDefinedString reports whether rhs is the untyped empty string literal and the target lhs has a
+// DEFINED string type: underlying string, not string itself (protobuf's `type nameSuffix string`, or a chain such as
+// `type A = string; type N A; type N2 N`). The literal pre-pass leaves the empty literal to render as `""u8`, so where
+// u8 is off it renders as a bare C# `""`, a System.String: golib converts that to @string, but nothing converts it to
+// a defined string type (CS0029). A type parameter's underlying type is its constraint interface, so it is not one of
+// these; its assignment already goes through builtin.StringToType<T>.
+func (v *Visitor) emptyLiteralToDefinedString(lhs, rhs ast.Expr) bool {
+	lit, ok := ast.Unparen(rhs).(*ast.BasicLit)
+
+	if !ok || lit.Kind != token.STRING {
+		return false
+	}
+
+	if tv, ok := v.info.Types[lit]; !ok || tv.Value == nil || tv.Value.Kind() != constant.String || constant.StringVal(tv.Value) != "" {
+		return false
+	}
+
+	lhsType := v.getType(lhs, false)
+
+	if lhsType == nil || types.Identical(lhsType, types.Typ[types.String]) {
+		return false
+	}
+
+	basic, ok := lhsType.Underlying().(*types.Basic)
+
+	return ok && basic.Kind() == types.String
+}
+
 // appendEmptyIfaceLitContext returns base with a boxed-@string literal context appended when
 // the assignment target is an EMPTY interface (see lhsIsEmptyInterface). Only string
 // basic-literals consult these flags (convBasicLit), so any other RHS is unaffected. A fresh
@@ -613,6 +641,87 @@ func (v *Visitor) nativeBackedArrayPointerStore(lhs ast.Expr, rhs ast.Expr) (str
 		v.convExpr(unary, nil), elemType, v.convExpr(rhs, nil), destArray.Len()), true
 }
 
+// interfaceHeaderStore recognizes a WHOLE store of an interface's (Type, Data) header through the interface variable,
+// protobuf protoreflect's getIface:
+//
+//	*(*ifaceHeader)(unsafe.Pointer(&x)) = ifaceHeader{Type: v.typ, Data: v.ptr}
+//
+// and emits it through golib's committing store, `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);`.
+// The plain form, `(Ꮡx.Reinterpret<any, H>()).Value = h`, writes through the `ref` the box's Value property hands out,
+// which golib's interface-header box cannot observe (the same wall as nativeBackedArrayPointerStore's), so the header
+// never reached x. Store stores and then calls OnHeaderStore, which the header box commits and every other box ignores.
+// COORD ruling 2026-12-06 (protobuf option 1).
+//
+// SCOPE: x is an INTERFACE and H the interface-header shape (isInterfaceHeaderStruct). Every other store through a
+// pointer conversion keeps its emission; a field store (`e.rtype = r`) is not this shape and is not committed (golib's
+// box refuses it by name on its next access). The standard library has no such site.
+func (v *Visitor) interfaceHeaderStore(lhs ast.Expr, rhs ast.Expr) (string, bool) {
+	star, isStar := ast.Unparen(lhs).(*ast.StarExpr)
+
+	if !isStar {
+		return "", false
+	}
+
+	castPtr, isCastPtr := types.Unalias(v.info.TypeOf(star.X)).(*types.Pointer)
+
+	if !isCastPtr || !isInterfaceHeaderStruct(castPtr.Elem()) {
+		return "", false
+	}
+
+	cast, isCast := ast.Unparen(star.X).(*ast.CallExpr)
+
+	if !isCast || len(cast.Args) != 1 || !v.callExprIsTypeConversion(cast) {
+		return "", false
+	}
+
+	addressed := v.unwrapUnsafePointerConversion(cast.Args[0])
+
+	if addressed == nil {
+		return "", false
+	}
+
+	unary, isUnary := ast.Unparen(addressed).(*ast.UnaryExpr)
+
+	if !isUnary || unary.Op != token.AND || !types.IsInterface(v.info.TypeOf(unary.X)) {
+		return "", false
+	}
+
+	return fmt.Sprintf("global::go.golib.HeaderStore.Store(%s, %s);", v.convExpr(star.X, nil), v.convExpr(rhs, nil)), true
+}
+
+// isInterfaceHeaderStruct reports whether t is a struct laid out as Go's interface header: exactly two non-blank fields,
+// both unsafe.Pointer (Type, then Data), with any blank field an EMPTY array (protobuf's `_ [0]any`, which takes no
+// storage), so the two words sit at offsets 0 and 8. golib's InterfaceHeaderBox admits the same shape.
+func isInterfaceHeaderStruct(t types.Type) bool {
+	st, isStruct := t.Underlying().(*types.Struct)
+
+	if !isStruct {
+		return false
+	}
+
+	words := 0
+
+	for i := range st.NumFields() {
+		field := st.Field(i)
+
+		if field.Name() == "_" {
+			if array, isArray := types.Unalias(field.Type()).Underlying().(*types.Array); isArray && array.Len() == 0 {
+				continue
+			}
+
+			return false
+		}
+
+		if basic, isBasic := types.Unalias(field.Type()).(*types.Basic); !isBasic || basic.Kind() != types.UnsafePointer {
+			return false
+		}
+
+		words++
+	}
+
+	return words == 2
+}
+
 // mapSetMethod names the write a nested map assignment `m[k1][k2] = v` calls on the element `m[k1]`.
 // A Go method is emitted as an extension method, and C# binds any same-named instance member first,
 // so a named map's wrapper YIELDS its `Set` to a Go method named Set (value or pointer receiver,
@@ -779,6 +888,26 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
 		if mint, isMint := v.nativeBackedArrayPointerStore(lhsExprs[0], rhsExprs[0]); isMint {
 			result.WriteString(mint)
+
+			if hoistBuf != nil && hoistBuf.Len() > 0 {
+				v.outputBuilder.WriteString(hoistBuf.String())
+			} else if format.useNewLine {
+				v.outputBuilder.WriteString(v.newline)
+			}
+
+			if format.useIndent {
+				v.outputBuilder.WriteString(v.indent(v.indentLevel))
+			}
+
+			v.outputBuilder.WriteString(result.String())
+			return
+		}
+	}
+
+	// An interface's header stored whole through the interface variable commits to it (interfaceHeaderStore).
+	if lhsLen == 1 && rhsLen == 1 && assignStmt.Tok == token.ASSIGN {
+		if store, isStore := v.interfaceHeaderStore(lhsExprs[0], rhsExprs[0]); isStore {
+			result.WriteString(store)
 
 			if hoistBuf != nil && hoistBuf.Len() > 0 {
 				v.outputBuilder.WriteString(hoistBuf.String())
@@ -1848,7 +1977,11 @@ func (v *Visitor) visitAssignStmt(assignStmt *ast.AssignStmt, format FormattingC
 				// arms compose. Only the BARE span is a ref struct, so the tuple arm alone
 				// (`field, env = env, ""`) keeps u8 off.
 				basicLitContext.u8StringOK = emptyIfaceTarget
-				basicLitContext.castToGoString = emptyIfaceTarget
+				// With u8 off, the empty literal (which the literal pre-pass leaves uncast) renders as a bare C# `""`,
+				// which reaches a `string` target but no DEFINED string type: protobuf's protoregistry
+				// `name, *s = protoreflect.Name(*s), ""` over `type nameSuffix string`, and protodesc's
+				// `scope, ref = "", ref[1:]` (CS0029). Such a target takes the `(@string)""` a return already writes.
+				basicLitContext.castToGoString = emptyIfaceTarget || rhsLen > 1 && v.emptyLiteralToDefinedString(lhs, rhs)
 				basicLitContext.spanTargetUnsupported = true
 				contexts = append(contexts, basicLitContext)
 			}
