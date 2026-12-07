@@ -9,8 +9,10 @@
 // then asserts the result IS the reflect.Type rebuilt with ArrayOf/SliceOf/MapOf/ChanOf/PointerTo.
 //
 // The named-array, struct and plain rows are controls: their descriptor never needed the call
-// site. The map-KEY row is the one shape the typed nil cannot carry (the nil's walk follows a map's
-// value, not its key), so it either answers as Go does or refuses by name; either reads ok.
+// site. Two shapes keep today's TypeFor and either answer as Go does or refuse by name; either reads
+// ok. The map-KEY row is one the typed nil cannot carry (the nil's walk follows a map's value, not
+// its key). An array OF a named array ([2]quad) is the other: its typed nil would carry the named
+// element's length too, and golib's reflect.New and Zero follow that cargo into the named element.
 package main
 
 import (
@@ -60,6 +62,26 @@ func line(name string, f func() any) {
 	fmt.Printf("%-24s %v\n", name, f())
 }
 
+// answersOrRefuses reads ok when t is want with the chain wantChain, or when reading it refuses by
+// name. The chain is read first: a refusal comes from a length, never from the comparison.
+func answersOrRefuses(name string, f func() reflect.Type, want reflect.Type, wantChain string) {
+	defer func() {
+		if r := recover(); r != nil {
+			if s := fmt.Sprint(r); strings.HasPrefix(s, "runtime error: ") && strings.Contains(s, "is not known") {
+				fmt.Printf("%-24s ok\n", name)
+				return
+			}
+			fmt.Printf("%-24s panic: %v\n", name, r)
+		}
+	}()
+	t := f()
+	if c := chain(t); c != wantChain || t != want {
+		fmt.Printf("%-24s WRONG: %v %s\n", name, t, c)
+		return
+	}
+	fmt.Printf("%-24s ok\n", name)
+}
+
 func main() {
 	a4 := reflect.ArrayOf(4, i32)
 	b3 := reflect.ArrayOf(3, reflect.TypeOf(byte(0)))
@@ -73,7 +95,6 @@ func main() {
 	check("map[string][4]int32", func() reflect.Type { return reflect.TypeFor[map[string][4]int32]() }, reflect.MapOf(reflect.TypeOf(""), a4))
 	check("chan [3]byte", func() reflect.Type { return reflect.TypeFor[chan [3]byte]() }, reflect.ChanOf(reflect.BothDir, b3))
 	check("[2]*[3]byte", func() reflect.Type { return reflect.TypeFor[[2]*[3]byte]() }, reflect.ArrayOf(2, reflect.PointerTo(b3)))
-	check("[2]quad", func() reflect.Type { return reflect.TypeFor[[2]quad]() }, reflect.ArrayOf(2, reflect.TypeOf(quad{})))
 
 	fmt.Println("built from TypeFor:")
 	check("New([4]int32).Elem()", func() reflect.Type { return reflect.New(reflect.TypeFor[[4]int32]()).Elem().Type() }, a4)
@@ -86,22 +107,9 @@ func main() {
 	check("rec", func() reflect.Type { return reflect.TypeFor[rec]() }, reflect.TypeOf(rec{}))
 	check("int32", func() reflect.Type { return reflect.TypeFor[int32]() }, i32)
 
-	fmt.Println("map key (answers or refuses by name):")
-	func() {
-		defer func() {
-			if r := recover(); r != nil {
-				if s := fmt.Sprint(r); strings.HasPrefix(s, "runtime error: ") && strings.Contains(s, "is not known") {
-					fmt.Println("map[[2]int32]bool         ok")
-					return
-				}
-				fmt.Println("map[[2]int32]bool         panic:", r)
-			}
-		}()
-		t := reflect.TypeFor[map[[2]int32]bool]()
-		if want := reflect.MapOf(reflect.ArrayOf(2, i32), reflect.TypeOf(true)); t != want || chain(t) != "map[[2]int32]bool" {
-			fmt.Println("map[[2]int32]bool         WRONG:", t, chain(t))
-			return
-		}
-		fmt.Println("map[[2]int32]bool         ok")
-	}()
+	fmt.Println("kept TypeFor (answers or refuses by name):")
+	answersOrRefuses("map[[2]int32]bool", func() reflect.Type { return reflect.TypeFor[map[[2]int32]bool]() },
+		reflect.MapOf(reflect.ArrayOf(2, i32), reflect.TypeOf(true)), "map[[2]int32]bool")
+	answersOrRefuses("[2]quad", func() reflect.Type { return reflect.TypeFor[[2]quad]() },
+		reflect.ArrayOf(2, reflect.TypeOf(quad{})), "[2][4]int32")
 }

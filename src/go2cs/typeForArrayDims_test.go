@@ -33,19 +33,20 @@ type quad [4]int32
 type gen[T any] struct{ f [4]T }
 
 var (
-	unnamed    [4]int32
-	nested     [2][3]byte
-	pointer    *[4]int32
-	slice      [][4]int32
-	mapValue   map[string][4]int32
-	channel    chan [3]byte
-	viaNamed   [2]quad
-	named      quad
-	namedSlice []quad
-	mapKey     map[[2]int]bool
-	field      struct{ A [3]byte }
-	fieldSlice []struct{ A [3]byte }
-	scalar     int32
+	unnamed     [4]int32
+	nested      [2][3]byte
+	pointer     *[4]int32
+	slice       [][4]int32
+	mapValue    map[string][4]int32
+	channel     chan [3]byte
+	viaNamed    [2]quad
+	viaNamedPtr [2]*quad
+	named       quad
+	namedSlice  []quad
+	mapKey      map[[2]int]bool
+	field       struct{ A [3]byte }
+	fieldSlice  []struct{ A [3]byte }
+	scalar      int32
 )
 `
 
@@ -75,8 +76,10 @@ func TestTypeForCarriesArrayDimsPredicate(t *testing.T) {
 		{"slice", true},
 		{"mapValue", true},
 		{"channel", true},
-		// An unnamed array of a named one: the outer length needs the call site, the named one rides along.
-		{"viaNamed", true},
+		// An unnamed array of a named one stays out: its nil would carry the named element's length,
+		// which golib's reflect.New and Zero follow into the named element (COORD ruling (a)).
+		{"viaNamed", false},
+		{"viaNamedPtr", false},
 		// A named array brings its own length; so does every container of it, which holds no unnamed array.
 		{"named", false},
 		{"namedSlice", false},
@@ -183,7 +186,7 @@ func main() {
 		{"nested", "reflect.TypeOf(ж<array<array<byte>>>.NilBoxOfDims(2L, 3L)).Elem()"},
 		{"pointer", "reflect.TypeOf(ж<ж<array<int32>>>.NilBoxOfDims(4L)).Elem()"},
 		{"sliceOf", "reflect.TypeOf(ж<slice<array<int32>>>.NilBoxOfDims(4L)).Elem()"},
-		{"viaNamed", "reflect.TypeOf(ж<array<quad>>.NilBoxOfDims(2L, 4L)).Elem()"},
+		{"viaNamed", "reflect.TypeFor<array<quad>>()"},
 		{"named", "reflect.TypeFor<quad>()"},
 		{"mapKey", "reflect.TypeFor<map<array<nint>, bool>>()"},
 		{"scalar", "reflect.TypeFor<int32>()"},
