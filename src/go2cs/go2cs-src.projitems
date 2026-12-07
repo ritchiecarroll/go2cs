@@ -948,6 +948,7 @@
     <None Include="$(MSBuildThisFileDirectory)testdata\validationproof\expected.md" />
     <None Include="$(MSBuildThisFileDirectory)testingDecoratorFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testManifestEmbedDigest_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)testNamespaceHiddenValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testOnlyPackageEmission_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testOptimizedHosts_test.go" />
     <None Include="$(MSBuildThisFileDirectory)testProjectCandidateReferences_integration_test.go" />
