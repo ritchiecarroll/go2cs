@@ -548,14 +548,15 @@ namespace go;
     /// <typeparamref name="TDst"/> by definition.
     /// </summary>
     /// <remarks>
-    /// To knows only TDst, so the struct's type is read off the box and the pair's answer is cached per type
-    /// (<see cref="FirstFieldDefinitionByType{TDst}"/>). Nothing here is a generic virtual method: under Native AOT the
-    /// only instantiation is over TDst, which the To call site already closed.
+    /// To knows only TDst, so the struct's type is read off the box and the pair's answer is cached per type pair
+    /// (<see cref="FirstFieldDefinitionByType"/>). Nothing here is a generic virtual method: under Native AOT the
+    /// only instantiation is over TDst, which the To call site already closed. The test on TDst is the JIT's constant,
+    /// so the To calls over a number, a byte or a word never reach the cache.
     /// </remarks>
     internal static ж<TDst>? FirstFieldDefinitionOf<TDst>(object box)
     {
-        if (!FirstFieldDefinitionByType<TDst>.Possible || box is not IReinterpretSource source ||
-            FirstFieldDefinitionByType<TDst>.Of(source.PointeeType) is not { } entry)
+        if (!typeof(TDst).IsValueType || typeof(TDst).IsPrimitive || typeof(TDst).IsEnum || box is not IReinterpretSource source ||
+            FirstFieldDefinitionByType.Of(source.PointeeType, typeof(TDst)) is not { } entry)
         {
             return null;
         }
@@ -564,29 +565,28 @@ namespace go;
     }
 
     /// <summary>
-    /// <see cref="FirstFieldDefinition{T, TDst}"/> keyed by the struct's run-time type, for
-    /// <see cref="FirstFieldDefinitionOf{TDst}"/>. <see cref="Possible"/> is false for every TDst that is not a struct, so
-    /// the To calls over a number, a byte or a word never reach the cache.
+    /// <see cref="FirstFieldDefinition{T, TDst}"/> keyed by the struct's and the target's run-time types, for
+    /// <see cref="FirstFieldDefinitionOf{TDst}"/>. One non-generic table keyed by the pair, never a table per TDst: a
+    /// static table on a generic class is a new instantiation of its whole method set for every type argument a program
+    /// reaches, which Native AOT compiles under its own names (PointerBoxStaticTableTests).
     /// </summary>
-    internal static class FirstFieldDefinitionByType<TDst>
+    internal static class FirstFieldDefinitionByType
     {
         internal sealed record Entry(string Field, IGoFieldBoxSource Fields);
 
-        internal static readonly bool Possible = typeof(TDst).IsValueType && !typeof(TDst).IsPrimitive && !typeof(TDst).IsEnum;
+        private static readonly ConcurrentDictionary<(Type Struct, Type Dst), Entry?> s_entries = new();
 
-        private static readonly ConcurrentDictionary<Type, Entry?> s_entries = new();
+        internal static Entry? Of(Type structType, Type dst) => s_entries.GetOrAdd((structType, dst), static key => Compute(key.Struct, key.Dst));
 
-        internal static Entry? Of(Type structType) => s_entries.GetOrAdd(structType, Compute);
-
-        // FirstFieldDefinition's test, read off the run-time type. The table is the struct's zero value, the source
+        // FirstFieldDefinition's test, read off the run-time types. The table is the struct's zero value, the source
         // GoReflect's field-box lookup takes (GoTypeOps.Uninitialized): a struct's IGoFieldBoxSource answers from the parent
         // box it is handed, never from the instance it is called on, and a zero value keeps nothing of any message alive.
-        private static Entry? Compute(Type structType)
+        private static Entry? Compute(Type structType, Type dst)
         {
-            if (!structType.IsValueType || structType == typeof(TDst))
+            if (!structType.IsValueType || structType == dst)
                 return null;
 
-            if (GoReflect.GoFields(structType) is not [var first, ..] || first.Name == "_" || !DefinitionIdentity.Same(first.Type, typeof(TDst)))
+            if (GoReflect.GoFields(structType) is not [var first, ..] || first.Name == "_" || !DefinitionIdentity.Same(first.Type, dst))
                 return null;
 
             return GoTypeOps.Uninitialized(structType) is IGoFieldBoxSource fields ? new Entry(first.Name, fields) : null;
