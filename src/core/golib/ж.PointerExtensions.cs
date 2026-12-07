@@ -110,12 +110,32 @@ namespace go;
     /// lengths here, at the boundary every such nil reaches: <c>var h struct{ p *[2]int8 }; any(h.p)</c>
     /// reads <c>*[2]int8</c>, as Go does, not <c>*[]int8</c>. The plain <see cref="ж{T}.NilBox"/> is replaced
     /// too, as the same dims-less nil. A real box is returned as it is: its pointee measures itself, and a
-    /// box that already carries dims keeps them.
+    /// box that already carries dims keeps them. One and two lengths, every site in the standard library, take
+    /// the fixed-arity overloads, so a live pointer, the common case (<c>pool.Put(&amp;buf)</c> in
+    /// <c>net/http</c>), crosses without allocating; only a nil builds the lengths array.
     /// </remarks>
     public static ж<T> OrTypedNil<T>(this ж<T>? box, params long[] dims)
     {
         if (box is null || ReferenceEquals(box, ж<T>.NilBox))
             return ж<T>.NilBoxOfDims(dims);
+
+        return box;
+    }
+
+    /// <summary><see cref="OrTypedNil{T}(ж{T}?, long[])"/> for one array length, without allocating for a live pointer.</summary>
+    public static ж<T> OrTypedNil<T>(this ж<T>? box, long dim0)
+    {
+        if (box is null || ReferenceEquals(box, ж<T>.NilBox))
+            return ж<T>.NilBoxOfDims(dim0);
+
+        return box;
+    }
+
+    /// <summary><see cref="OrTypedNil{T}(ж{T}?, long[])"/> for two array lengths, without allocating for a live pointer.</summary>
+    public static ж<T> OrTypedNil<T>(this ж<T>? box, long dim0, long dim1)
+    {
+        if (box is null || ReferenceEquals(box, ж<T>.NilBox))
+            return ж<T>.NilBoxOfDims(dim0, dim1);
 
         return box;
     }

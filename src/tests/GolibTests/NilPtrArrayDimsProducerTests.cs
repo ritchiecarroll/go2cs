@@ -58,6 +58,32 @@ public class NilPtrArrayDimsProducerTests
     }
 
     /// <summary>
+    /// The boundary runs on every pointer that crosses into <c>any</c>, most of them live (net/http puts a pooled
+    /// <c>*[N]byte</c> back on every write), so passing the lengths must cost a live pointer nothing. The
+    /// <c>params long[]</c> form allocates an array per call; one and two lengths bind fixed-arity overloads.
+    /// </summary>
+    [TestMethod]
+    public void ALivePointerCrossesWithoutAllocating()
+    {
+        ж<array<byte>> live = new StandardBox<array<byte>>(new array<byte>(1024));
+        object? last = live.OrTypedNil(1024L);
+        last = live.OrTypedNil(32L, 32L);
+
+        long before = System.GC.GetAllocatedBytesForCurrentThread();
+
+        for (int i = 0; i < 1000; i++)
+        {
+            last = live.OrTypedNil(1024L);
+            last = live.OrTypedNil(32L, 32L);
+        }
+
+        long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.AreSame(live, last);
+        Assert.AreEqual(0L, allocated, "a live pointer crossing the boundary must not allocate");
+    }
+
+    /// <summary>
     /// An empty <c>map[string][4]int</c> has no entry to measure: the record made at creation answers 4.
     /// </summary>
     [TestMethod]
