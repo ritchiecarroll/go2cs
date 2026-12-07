@@ -141,7 +141,7 @@ internal static void structType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Struct> Ꮡ
             token.Pos pos = f.Type.Pos(); // position of type, for errors
             var name = embeddedFieldIdent(f.Type);
             if (name == nil) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(f.Type), InvalidSyntaxTree, "embedded field type %s has no name", f.Type);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(f.Type), InvalidSyntaxTree, "embedded field type %s has no name", f.Type);
                 name = ast.NewIdent("_");
                 name.NamePos = pos;
                 addInvalid(name);
@@ -170,12 +170,12 @@ internal static void structType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Struct> Ꮡ
                     }
                     // unsafe.Pointer is treated like a regular pointer
                     if (u.kind == UnsafePointer) {
-                        Ꮡcheck.error(new ast_Exprᴠpositioner(embeddedPosʗ1), InvalidPtrEmbed, embeddedFieldTypeCannotˢ);
+                        Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(embeddedPosʗ1), InvalidPtrEmbed, embeddedFieldTypeCannotˢ);
                     }
                     break;
                 }
                 case ж<Pointer> u: {
-                    Ꮡcheck.error(new ast_Exprᴠpositioner(embeddedPosʗ1), InvalidPtrEmbed, embeddedFieldTypeCannotˢ2);
+                    Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(embeddedPosʗ1), InvalidPtrEmbed, embeddedFieldTypeCannotˢ2);
                     break;
                 }
                 case ж<Interface> u: {
@@ -183,15 +183,15 @@ internal static void structType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Struct> Ꮡ
                         // The error code here is inconsistent with other error codes for
                         // invalid embedding, because this restriction may be relaxed in the
                         // future, and so it did not warrant a new error code.
-                        Ꮡcheck.error(new ast_Exprᴠpositioner(embeddedPosʗ1), MisplacedTypeParam, embeddedFieldTypeCannotˢ3);
+                        Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(embeddedPosʗ1), MisplacedTypeParam, embeddedFieldTypeCannotˢ3);
                         break;
                     }
                     if (isPtr) {
-                        Ꮡcheck.error(new ast_Exprᴠpositioner(embeddedPosʗ1), InvalidPtrEmbed, embeddedFieldTypeCannotˢ4);
+                        Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(embeddedPosʗ1), InvalidPtrEmbed, embeddedFieldTypeCannotˢ4);
                     }
                     break;
                 }}
-            }).describef(new ast_Exprᴠpositioner(embeddedPos), "check embedded type %s", embeddedTyp);
+            }).describef(ast_Exprᴠpositioner.ᐧFrom(embeddedPos), "check embedded type %s", embeddedTyp);
         }
     }
 

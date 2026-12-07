@@ -71,7 +71,7 @@ internal static slice<Type> funcInst⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target
     nint want = sig.TypeParams().Len();
     if (got > want) {
         // Providing too many type arguments is always an error.
-        Ꮡcheck.errorf(new ast_Exprᴠpositioner(ix.indices[got - 1]), WrongTypeArgCount, "got %d type arguments but want %d", got, want);
+        Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(ix.indices[got - 1]), WrongTypeArgCount, "got %d type arguments but want %d", got, want);
         x.mode = invalid;
         return default;
     }
@@ -236,7 +236,7 @@ internal static exprKind callExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> 
             Ꮡcheck.expr(nil, Ꮡx, call.Args[0]);
             if (x.mode != invalid) {
                 if (hasDots(ref (Ꮡcall).DerefOrNull())) {
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(call.Args[0]), BadDotDotDotSyntax, "invalid use of ... in conversion to %s", T);
+                    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(call.Args[0]), BadDotDotDotSyntax, "invalid use of ... in conversion to %s", T);
                     break;
                 }
                 var (t, _) = T.Underlying()._<ж<Interface>>(ᐧ); if (t != nil && !isTypeParam(T)) {
@@ -251,7 +251,7 @@ internal static exprKind callExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> 
         }
         default: {
             Ꮡcheck.use(call.Args.ꓸꓸꓸ);
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(call.Args[n - 1]), WrongArgCount, "too many arguments in conversion to %s", T);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(call.Args[n - 1]), WrongArgCount, "too many arguments in conversion to %s", T);
             break;
         }}
         x.expr = new ast.CallExprжExpr(Ꮡcall);
@@ -312,7 +312,7 @@ internal static exprKind callExpr⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> 
         nint got = len(targs);
         nint want = sig.TypeParams().Len();
         if (got > want) {
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(xlist[want]), WrongTypeArgCount, "got %d type arguments but want %d", got, want);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(xlist[want]), WrongTypeArgCount, "got %d type arguments but want %d", got, want);
             Ꮡcheck.use(call.Args.ꓸꓸꓸ);
             x.mode = invalid;
             x.expr = new ast.CallExprжExpr(Ꮡcall);
@@ -566,7 +566,7 @@ internal static ж<Signature> /*rsig*/ arguments⁔(/*this*/ ж<Checker> Ꮡchec
         positioner at = new ast_CallExprжpositioner(Ꮡcall);
         @string qualifier = notEnoughˢ;
         if (nargs > npars) {
-            at = new ast_Exprᴠpositioner(args[npars].expr); // report at first extra argument
+            at = ast_Exprᴠpositioner.ᐧFrom(args[npars].expr); // report at first extra argument
             qualifier = tooManyˢ;
         } else {
             at = ((atPos)(nint)call.Rparen); // report at closing )

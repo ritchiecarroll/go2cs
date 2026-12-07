@@ -124,7 +124,7 @@ private static readonly @string textPlainCharsetUtf8ˢᵇ = "text/plain; charset
 public static void Cmdline(http.ResponseWriter w, ж<http.Request> r) {
     w.Header().Set(xContentTypeOptionsˢ, nosniffˢ);
     w.Header().Set(contentTypeˢ, textPlainCharsetUtf8ˢ);
-    fmt.Fprint(new http_ResponseWriterᴠWriter(w), strings.Join(os.Args, "\x00"));
+    fmt.Fprint(http_ResponseWriterᴠWriter.ᐧFrom(w), strings.Join(os.Args, "\x00"));
 }
 
 internal static void sleep(ж<http.Request> Ꮡr, time.Duration d) {
@@ -164,7 +164,7 @@ internal static void serveError(http.ResponseWriter w, nint status, @string txt)
     w.Header().Set(xGoPprofˢ, "1");
     w.Header().Del(contentDispositionˢ);
     w.WriteHeader(status);
-    fmt.Fprintln(new http_ResponseWriterᴠWriter(w), txt);
+    fmt.Fprintln(http_ResponseWriterᴠWriter.ᐧFrom(w), txt);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -191,7 +191,7 @@ public static void Profile(http.ResponseWriter w, ж<http.Request> r) {
     // because if it does it starts writing.
     w.Header().Set(contentTypeˢ, applicationOctetStreamˢ);
     w.Header().Set(contentDispositionˢ, attachmentFilenameˢ);
-    var errΔ1 = pprof.StartCPUProfile(new http_ResponseWriterᴠWriter(w)); if (errΔ1 != nil) {
+    var errΔ1 = pprof.StartCPUProfile(http_ResponseWriterᴠWriter.ᐧFrom(w)); if (errΔ1 != nil) {
         // StartCPUProfile failed, so no writes yet.
         serveError(w, http.StatusInternalServerError,
             fmt.Sprintf("Could not enable CPU profiling: %s"u8, errΔ1));
@@ -221,7 +221,7 @@ public static void Trace(http.ResponseWriter w, ж<http.Request> r) {
     // because if it does it starts writing.
     w.Header().Set(contentTypeˢ, applicationOctetStreamˢ);
     w.Header().Set(contentDispositionˢ, attachmentFilenameTraceˢ);
-    var errΔ1 = trace.Start(new http_ResponseWriterᴠWriter(w)); if (errΔ1 != nil) {
+    var errΔ1 = trace.Start(http_ResponseWriterᴠWriter.ᐧFrom(w)); if (errΔ1 != nil) {
         // trace.Start failed, so no writes yet.
         serveError(w, http.StatusInternalServerError,
             fmt.Sprintf("Could not enable tracing: %s"u8, errΔ1));
@@ -251,7 +251,7 @@ public static void Symbol(http.ResponseWriter w, ж<http.Request> Ꮡr) {
 
     ж<bufio.Reader> b = default;
     if (r.Method == "POST"u8) {
-        b = bufio.NewReader(new io_ReadCloserᴠReader(r.Body));
+        b = bufio.NewReader(io_ReadCloserᴠReader.ᐧFrom(r.Body));
     } else {
         b = bufio.NewReader(new strings_ReaderжReader(strings.NewReader(r.URL.RawQuery)));
     }
@@ -318,7 +318,7 @@ internal static void ServeHTTP⁔(/*this*/ handler name, http.ResponseWriter w, 
         w.Header().Set(contentTypeˢ, applicationOctetStreamˢ);
         w.Header().Set(contentDispositionˢ, fmt.Sprintf(@"attachment; filename=""%s"""u8, name));
     }
-    p.WriteTo(new http_ResponseWriterᴠWriter(w), debug);
+    p.WriteTo(http_ResponseWriterᴠWriter.ᐧFrom(w), debug);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
@@ -401,7 +401,7 @@ internal static void serveDeltaProfile⁔(/*this*/ handler name, http.ResponseWr
 
     w.Header().Set(contentTypeˢ, applicationOctetStreamˢ);
     w.Header().Set(contentDispositionˢ, fmt.Sprintf(@"attachment; filename=""%s-delta"""u8, name));
-    p1.Write(new http_ResponseWriterᴠWriter(w));
+    p1.Write(http_ResponseWriterᴠWriter.ᐧFrom(w));
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 internal static (ж<profile.Profile>, error) collectProfile(ж<pprof.Profile> p) {
@@ -502,7 +502,7 @@ public static void Index(http.ResponseWriter w, ж<http.Request> Ꮡr) {
 
     slices.SortFunc(profiles, [GoFunc("Index.func1")] (profileEntry a, profileEntry b) => strings.Compare(a.Name, b.Name));
 
-    var err = indexTmplExecute(new http_ResponseWriterᴠWriter(w), profiles); if (err != nil) {
+    var err = indexTmplExecute(http_ResponseWriterᴠWriter.ᐧFrom(w), profiles); if (err != nil) {
         log.Print(err);
     }
 }

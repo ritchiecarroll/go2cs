@@ -15,9 +15,9 @@ internal static @string labelOf(localLabel l) {
 
 internal static void main() {
     CrossPkgLib.Labeled foreign = new CrossPkgLib.Sensor(Name: "adapter", Temp: 21D);
-    localLabel local = new CrossPkgLib_LabeledᴠlocalLabel(foreign);
+    localLabel local = CrossPkgLib_LabeledᴠlocalLabel.ᐧFrom(foreign);
 
-    fmt.Println(labelOf(new CrossPkgLib_LabeledᴠlocalLabel(foreign)));
+    fmt.Println(labelOf(CrossPkgLib_LabeledᴠlocalLabel.ᐧFrom(foreign)));
     fmt.Println(local.Label());
     fmt.Println(CrossPkgLib.Describe(foreign));
 }

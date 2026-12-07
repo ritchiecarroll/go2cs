@@ -36,7 +36,7 @@ internal static void main() {
     fmt.Println(o.Apply(), w.Name());
 
     fmt.Println(useRun(new local(8)));
-    runs rr = new useRun_rᴠruns(mkRun(9));
+    runs rr = useRun_rᴠruns.ᐧFrom(mkRun(9));
     fmt.Println(rr.run());
     _ = lib.Runner(9);
 }

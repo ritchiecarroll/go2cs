@@ -80,7 +80,7 @@ internal static error handshake⁔(/*this*/ ж<clientHandshakeStateTLS13> Ꮡhs)
     hs.transcript = hs.suite.hash.New();
 
     {
-        var err = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.hello), new hash_HashᴠtranscriptHash(hs.transcript)); if (err != nil) {
+        var err = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.hello), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (err != nil) {
             return err;
         }
     }
@@ -88,7 +88,7 @@ internal static error handshake⁔(/*this*/ ж<clientHandshakeStateTLS13> Ꮡhs)
     if (hs.echContext != nil) {
         var evalᴛ1 = hs.suite.hash.New();
         hs.echContext.innerTranscript = evalᴛ1;
-        var err = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.echContext.innerHello), new hash_HashᴠtranscriptHash(hs.echContext.innerTranscript)); if (err != nil) {
+        var err = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.echContext.innerHello), hash_HashᴠtranscriptHash.ᐧFrom(hs.echContext.innerTranscript)); if (err != nil) {
             return err;
         }
     }
@@ -140,7 +140,7 @@ internal static error handshake⁔(/*this*/ ж<clientHandshakeStateTLS13> Ꮡhs)
     }
 
     {
-        var err = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.serverHello), new hash_HashᴠtranscriptHash(hs.transcript)); if (err != nil) {
+        var err = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.serverHello), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (err != nil) {
             return err;
         }
     }
@@ -310,7 +310,7 @@ internal static error processHelloRetryRequest⁔(/*this*/ ref clientHandshakeSt
     hs.transcript.Reset();
     hs.transcript.Write(slice<byte>([typeMessageHash, 0, 0, (uint8)len(chHash)]));
     hs.transcript.Write(chHash);
-    var errΔ1 = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.serverHello), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ1 != nil) {
+    var errΔ1 = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.serverHello), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ1 != nil) {
         return errΔ1;
     }
 
@@ -349,7 +349,7 @@ internal static error processHelloRetryRequest⁔(/*this*/ ref clientHandshakeSt
             }
         }
 
-        var errΔ3 = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.serverHello), new hash_HashᴠtranscriptHash(hs.echContext.innerTranscript)); if (errΔ3 != nil) {
+        var errΔ3 = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.serverHello), hash_HashᴠtranscriptHash.ᐧFrom(hs.echContext.innerTranscript)); if (errΔ3 != nil) {
             return errΔ3;
         }
     } else if (hs.serverHello.encryptedClientHello != nil) {
@@ -416,7 +416,7 @@ internal static error processHelloRetryRequest⁔(/*this*/ ref clientHandshakeSt
             var transcript = hs.suite.hash.New();
             transcript.Write(slice<byte>([typeMessageHash, 0, 0, (uint8)len(chHash)]));
             transcript.Write(chHash);
-            var errΔ5 = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.serverHello), new hash_HashᴠtranscriptHash(transcript)); if (errΔ5 != nil) {
+            var errΔ5 = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.serverHello), hash_HashᴠtranscriptHash.ᐧFrom(transcript)); if (errΔ5 != nil) {
                 return errΔ5;
             }
 
@@ -444,7 +444,7 @@ internal static error processHelloRetryRequest⁔(/*this*/ ref clientHandshakeSt
         // extension which may have changed is keyShares.
         hs.hello.keyShares = hello.keyShares;
         hs.echContext.innerHello = hello;
-        var errΔ7 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.echContext.innerHello), new hash_HashᴠtranscriptHash(hs.echContext.innerTranscript)); if (errΔ7 != nil) {
+        var errΔ7 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.echContext.innerHello), hash_HashᴠtranscriptHash.ᐧFrom(hs.echContext.innerTranscript)); if (errΔ7 != nil) {
             return errΔ7;
         }
 
@@ -455,7 +455,7 @@ internal static error processHelloRetryRequest⁔(/*this*/ ref clientHandshakeSt
         hs.hello = hello;
     }
 
-    var (_, errΔ9) = hs.c.writeHandshakeRecord(new clientHelloMsgжhandshakeMessage(hs.hello), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ9 != nil) {
+    var (_, errΔ9) = hs.c.writeHandshakeRecord(new clientHelloMsgжhandshakeMessage(hs.hello), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ9 != nil) {
         return errΔ9;
     }
 
@@ -627,7 +627,7 @@ private static readonly @string tlsServerSentEncryptedˢᵇ = "tls: server sent 
 internal static error readServerParameters⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
-    var (msg, err) = c.readHandshake(new hash_HashᴠtranscriptHash(hs.transcript));
+    var (msg, err) = c.readHandshake(hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript));
     if (err != nil) {
         return err;
     }
@@ -716,7 +716,7 @@ internal static error readServerCertificate⁔(/*this*/ ref clientHandshakeState
         return default;
     }
 
-    var (msg, err) = c.readHandshake(new hash_HashᴠtranscriptHash(hs.transcript));
+    var (msg, err) = c.readHandshake(hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript));
     if (err != nil) {
         return err;
     }
@@ -725,7 +725,7 @@ internal static error readServerCertificate⁔(/*this*/ ref clientHandshakeState
     if (ok) {
         hs.certReq = certReq;
 
-        (msg, err) = c.readHandshake(new hash_HashᴠtranscriptHash(hs.transcript));
+        (msg, err) = c.readHandshake(hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript));
         if (err != nil) {
             return err;
         }
@@ -784,7 +784,7 @@ internal static error readServerCertificate⁔(/*this*/ ref clientHandshakeState
     }
     c.peerSigAlg = certVerify.signatureAlgorithm;
 
-    var errΔ4 = transcriptMsg(new certificateVerifyMsgжhandshakeMessage(certVerify), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ4 != nil) {
+    var errΔ4 = transcriptMsg(new certificateVerifyMsgжhandshakeMessage(certVerify), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ4 != nil) {
         return errΔ4;
     }
 
@@ -818,7 +818,7 @@ internal static error readServerFinished⁔(/*this*/ ref clientHandshakeStateTLS
         return errors.New(tlsInvalidServerFinishedˢ);
     }
 
-    var errΔ1 = transcriptMsg(new finishedMsgжhandshakeMessage(finished), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ1 != nil) {
+    var errΔ1 = transcriptMsg(new finishedMsgжhandshakeMessage(finished), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ1 != nil) {
         return errΔ1;
     }
 
@@ -854,7 +854,7 @@ internal static error sendClientCertificate⁔(/*this*/ ref clientHandshakeState
     }
 
     if (hs.echContext != nil && hs.echContext.echRejected) {
-        var (_, errΔ1) = hs.c.writeHandshakeRecord(new certificateMsgTLS13жhandshakeMessage(Ꮡ(new certificateMsgTLS13())), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ1 != nil) {
+        var (_, errΔ1) = hs.c.writeHandshakeRecord(new certificateMsgTLS13жhandshakeMessage(Ꮡ(new certificateMsgTLS13())), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ1 != nil) {
             return errΔ1;
         }
         return default;
@@ -876,7 +876,7 @@ internal static error sendClientCertificate⁔(/*this*/ ref clientHandshakeState
     certMsg.scts = hs.certReq.scts && len(cert.SignedCertificateTimestamps) > 0;
     certMsg.ocspStapling = hs.certReq.ocspStapling && len(cert.OCSPStaple) > 0;
 
-    var (_, errΔ2) = hs.c.writeHandshakeRecord(new certificateMsgTLS13жhandshakeMessage(certMsg), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ2 != nil) {
+    var (_, errΔ2) = hs.c.writeHandshakeRecord(new certificateMsgTLS13жhandshakeMessage(certMsg), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ2 != nil) {
         return errΔ2;
     }
 
@@ -914,7 +914,7 @@ internal static error sendClientCertificate⁔(/*this*/ ref clientHandshakeState
     }
     certVerifyMsg.signature = sig;
 
-    var (_, errΔ3) = hs.c.writeHandshakeRecord(new certificateVerifyMsgжhandshakeMessage(certVerifyMsg), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ3 != nil) {
+    var (_, errΔ3) = hs.c.writeHandshakeRecord(new certificateVerifyMsgжhandshakeMessage(certVerifyMsg), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ3 != nil) {
         return errΔ3;
     }
 
@@ -928,7 +928,7 @@ internal static error sendClientFinished⁔(/*this*/ ref clientHandshakeStateTLS
         verifyData: hs.suite.finishedHash(c.@out.trafficSecret, hs.transcript)
     ));
 
-    var (_, err) = hs.c.writeHandshakeRecord(new finishedMsgжhandshakeMessage(finished), new hash_HashᴠtranscriptHash(hs.transcript)); if (err != nil) {
+    var (_, err) = hs.c.writeHandshakeRecord(new finishedMsgжhandshakeMessage(finished), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (err != nil) {
         return err;
     }
 

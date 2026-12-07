@@ -303,13 +303,13 @@ internal static error writeString⁔(/*this*/ ref netConn n, Priority p, @string
         //	1. Use time.Stamp instead of time.RFC3339.
         //	2. Drop the hostname field from the Fprintf.
         @string timestampΔ1 = time.Now().Format(time.Stamp);
-        var (_, errΔ1) = fmt.Fprintf(new net_ConnᴠWriter(n.conn), "<%d>%s %s[%d]: %s%s"u8,
+        var (_, errΔ1) = fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(n.conn), "<%d>%s %s[%d]: %s%s"u8,
             p, timestampΔ1,
             tag, os.Getpid(), msg, nl);
         return errΔ1;
     }
     @string timestamp = time.Now().Format(time.RFC3339);
-    var (_, err) = fmt.Fprintf(new net_ConnᴠWriter(n.conn), "<%d>%s %s %s[%d]: %s%s"u8,
+    var (_, err) = fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(n.conn), "<%d>%s %s %s[%d]: %s%s"u8,
         p, timestamp, hostname,
         tag, os.Getpid(), msg, nl);
     return err;

@@ -25,7 +25,7 @@ internal static void declare⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Scope> scope, 
     if (obj.Name() != "_"u8) {
         var alt = scope.Insert(obj); if (alt != nil) {
             var err = Ꮡcheck.newError(DuplicateDecl);
-            err.addf(new Objectᴠpositioner(obj), "%s redeclared in this block", obj.Name());
+            err.addf(Objectᴠpositioner.ᐧFrom(obj), "%s redeclared in this block", obj.Name());
             err.addAltDecl(alt);
             err.report();
             return;
@@ -369,24 +369,24 @@ internal static void cycleError⁔(/*this*/ ж<Checker> Ꮡcheck, slice<Object> 
     if (len(cycle) == 1) {
         if (tname != nil) {
             var evalᴛ1 = name(obj);
-            Ꮡcheck.errorf(new Objectᴠpositioner(obj), InvalidDeclCycle, "invalid recursive type: %s refers to itself", evalᴛ1);
+            Ꮡcheck.errorf(Objectᴠpositioner.ᐧFrom(obj), InvalidDeclCycle, "invalid recursive type: %s refers to itself", evalᴛ1);
         } else {
             var evalᴛ2 = name(obj);
-            Ꮡcheck.errorf(new Objectᴠpositioner(obj), InvalidDeclCycle, "invalid cycle in declaration: %s refers to itself", evalᴛ2);
+            Ꮡcheck.errorf(Objectᴠpositioner.ᐧFrom(obj), InvalidDeclCycle, "invalid cycle in declaration: %s refers to itself", evalᴛ2);
         }
         return;
     }
 
     var err = Ꮡcheck.newError(InvalidDeclCycle);
     if (tname != nil) {
-        err.addf(new Objectᴠpositioner(obj), "invalid recursive type %s", name(obj));
+        err.addf(Objectᴠpositioner.ᐧFrom(obj), "invalid recursive type %s", name(obj));
     } else {
-        err.addf(new Objectᴠpositioner(obj), "invalid cycle in declaration of %s", name(obj));
+        err.addf(Objectᴠpositioner.ᐧFrom(obj), "invalid cycle in declaration of %s", name(obj));
     }
     // "cycle[i] refers to cycle[j]" for (i,j) = (s,s+1), (s+1,s+2), ..., (n-1,0), (0,1), ..., (s-1,s) for len(cycle) = n, s = start.
     foreach (var i in range(len(cycle))) {
         var next = cycle[(start + i + 1) % len(cycle)];
-        err.addf(new Objectᴠpositioner(obj), "%s refers to %s", name(obj), name(next));
+        err.addf(Objectᴠpositioner.ᐧFrom(obj), "%s refers to %s", name(obj), name(next));
         obj = next;
     }
     err.report();
@@ -496,7 +496,7 @@ internal static void walkDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Decl d, Acti
             }
             default: {
                 var sΔ1 = s;
-                Ꮡcheck.errorf(new ast_Specᴠpositioner(sΔ1), InvalidSyntaxTree, "unknown ast.Spec node %T", sΔ1);
+                Ꮡcheck.errorf(ast_Specᴠpositioner.ᐧFrom(sΔ1), InvalidSyntaxTree, "unknown ast.Spec node %T", sΔ1);
                 break;
             }}
         }
@@ -508,7 +508,7 @@ internal static void walkDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Decl d, Acti
     }
     default: {
         var dΔ1 = d;
-        Ꮡcheck.errorf(new ast_Declᴠpositioner(dΔ1), InvalidSyntaxTree, "unknown ast.Decl node %T", dΔ1);
+        Ꮡcheck.errorf(ast_Declᴠpositioner.ᐧFrom(dΔ1), InvalidSyntaxTree, "unknown ast.Decl node %T", dΔ1);
         break;
     }}
 }
@@ -537,7 +537,7 @@ internal static void constDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Const> Ꮡob
             // don't report an error if the type is an invalid C (defined) type
             // (go.dev/issue/22090)
             if (isValid(t.Underlying())) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(typ), InvalidConstType, "invalid constant type %s", t);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(typ), InvalidConstType, "invalid constant type %s", t);
             }
             obj.typ = new BasicжType(Typ[Invalid]);
             return;
@@ -657,7 +657,7 @@ internal static void typeDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡ
             Ꮡcheck.validType(t);
         }
         // If typ is local, an error was already reported where typ is specified/defined.
-        _ = !versionErr && Ꮡcheck.Value.isImportedConstraint(Ꮡrhs.ValueSlot) && Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(Ꮡtdecl.Value.Type), go1_18, "using type constraint %s", Ꮡrhs.ValueSlot);
+        _ = !versionErr && Ꮡcheck.Value.isImportedConstraint(Ꮡrhs.ValueSlot) && Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(Ꮡtdecl.Value.Type), go1_18, "using type constraint %s", Ꮡrhs.ValueSlot);
     });
     var evalᴛ2 = Ꮡobj.of(TypeName.Ꮡobject).Name();
     evalᴛ1.describef(new TypeNameжpositioner(Ꮡobj), "validType(%s)", evalᴛ2);
@@ -706,7 +706,7 @@ internal static void typeDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡ
             // spec: In an alias declaration the given type cannot be a type parameter declared in the same declaration."
             // (see also go.dev/issue/75884, go.dev/issue/#75885)
             var (tpar, ok) = rhs._<ж<TypeParam>>(ᐧ); if (ok && alias.tparams != nil && slices.Index(alias.tparams.list(), tpar) >= 0) {
-                Ꮡcheck.error(new ast_Exprᴠpositioner(tdecl.Type), MisplacedTypeParam, cannotUseTypeParameterˢ);
+                Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(tdecl.Type), MisplacedTypeParam, cannotUseTypeParameterˢ);
                 alias.fromRHS = new BasicжType(Typ[Invalid]);
             }
         } else {
@@ -764,7 +764,7 @@ internal static void typeDecl⁔(/*this*/ ж<Checker> Ꮡcheck, ж<TypeName> Ꮡ
     // spec: "In a type definition the given type cannot be a type parameter."
     // (See also go.dev/issue/45639.)
     if (isTypeParam(rhs)) {
-        Ꮡcheck.error(new ast_Exprᴠpositioner(tdecl.Type), MisplacedTypeParam, cannotUseATypeParameterˢ);
+        Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(tdecl.Type), MisplacedTypeParam, cannotUseATypeParameterˢ);
         named.fromRHS = new BasicжType(Typ[Invalid]);
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
@@ -819,7 +819,7 @@ internal static void collectTypeParams⁔(/*this*/ ж<Checker> Ꮡcheck, ж<ж<T
                 // the underlying type and thus type set of a type parameter is.
                 // But we may need some additional form of cycle detection within
                 // type parameter lists.
-                Ꮡcheck.error(new ast_Exprᴠpositioner(f.Type), MisplacedTypeParam, cannotUseATypeParameterˢ2);
+                Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(f.Type), MisplacedTypeParam, cannotUseATypeParameterˢ2);
                 bound = new BasicжType(Typ[Invalid]);
             }
         } else {
@@ -959,7 +959,7 @@ internal static void checkFieldUniqueness⁔(/*this*/ ж<Checker> Ꮡcheck, ж<N
                     // For historical consistency, we report the primary error on the
                     // method, and the alt decl on the field.
                     var err = Ꮡcheck.newError(DuplicateFieldAndMethod);
-                    err.addf(new Objectᴠpositioner(alt), "field and method with the same name %s", fld.name);
+                    err.addf(Objectᴠpositioner.ᐧFrom(alt), "field and method with the same name %s", fld.name);
                     err.addAltDecl(new VarжObject(fld));
                     err.report();
                 }
@@ -1120,7 +1120,7 @@ internal static void declStmt⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Decl d) {
             var dΔ2 = dΔ1;
             var evalᴛ3 = dΔ2.node();
             var evalᴛ4 = dΔ2.node();
-            Ꮡcheck.errorf(new ast_Nodeᴠpositioner(evalᴛ3), InvalidSyntaxTree, "unknown ast.Decl node %T", evalᴛ4);
+            Ꮡcheck.errorf(ast_Nodeᴠpositioner.ᐧFrom(evalᴛ3), InvalidSyntaxTree, "unknown ast.Decl node %T", evalᴛ4);
             break;
         }}
     });

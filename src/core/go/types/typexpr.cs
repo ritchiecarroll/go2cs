@@ -202,13 +202,13 @@ internal static void validVarType⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e, 
             var tset = computeInterfaceTypeSet(Ꮡcheck, evalᴛ1, t); // TODO(gri) is this the correct position?
             if (!tset.IsMethodSet()) {
                 if (tset.comparable) {
-                    Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(e), MisplacedConstraintIface, "cannot use type %s outside a type constraint: interface is (or embeds) comparable", typ);
+                    Ꮡcheck.softErrorf(ast_Exprᴠpositioner.ᐧFrom(e), MisplacedConstraintIface, "cannot use type %s outside a type constraint: interface is (or embeds) comparable", typ);
                 } else {
-                    Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(e), MisplacedConstraintIface, "cannot use type %s outside a type constraint: interface contains type constraints", typ);
+                    Ꮡcheck.softErrorf(ast_Exprᴠpositioner.ᐧFrom(e), MisplacedConstraintIface, "cannot use type %s outside a type constraint: interface contains type constraints", typ);
                 }
             }
         }
-    }).describef(new ast_Exprᴠpositioner(e), "check var type %s", typ);
+    }).describef(ast_Exprᴠpositioner.ᐧFrom(e), "check var type %s", typ);
 }
 
 // declaredType is like typ but also accepts a type name def.
@@ -221,7 +221,7 @@ internal static Type declaredType⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e, 
     var typ = Ꮡcheck.typInternal(e, def);
     assert(isTyped(typ));
     if (isGeneric(typ)) {
-        Ꮡcheck.errorf(new ast_Exprᴠpositioner(e), WrongTypeArgCount, "cannot use generic type %s without instantiation", typ);
+        Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(e), WrongTypeArgCount, "cannot use generic type %s without instantiation", typ);
         typ = new BasicжType(Typ[Invalid]);
     }
     check.recordTypeAndValue(e, typexpr, typ, default);
@@ -374,7 +374,7 @@ internal static Type /*T*/ typInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Exp
         // Provide a more specific error when encountering a [...] array
         // rather than leaving it to the handling of the ... expression.
         var (_, ok) = e.Len._<ж<ast.Ellipsis>>(ᐧ); if (ok) {
-            Ꮡcheck.error(new ast_Exprᴠpositioner(e.Len), BadDotDotDotSyntax, invalidUseOfArrayOutsideˢ);
+            Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(e.Len), BadDotDotDotSyntax, invalidUseOfArrayOutsideˢ);
             typΔ2.len = -1;
         } else {
             typΔ2.len = Ꮡcheck.arrayLength(e.Len);
@@ -439,9 +439,9 @@ internal static Type /*T*/ typInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Exp
                 if (isTypeParam(typʗ1.key)) {
                     why = missingComparableˢ;
                 }
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(e.Key), IncomparableMapKey, "invalid map key type %s%s", typʗ1.key, why);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(e.Key), IncomparableMapKey, "invalid map key type %s%s", typʗ1.key, why);
             }
-        }).describef(new ast_Exprᴠpositioner(e.Key), "check map key %s", typΔ7.key);
+        }).describef(ast_Exprᴠpositioner.ᐧFrom(e.Key), "check map key %s", typΔ7.key);
 
         T = new MapжType(typΔ7); goto ᒐdone;
     }
@@ -474,7 +474,7 @@ internal static Type /*T*/ typInternal⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Exp
     }
     default: {
         var e = e0;
-        Ꮡcheck.errorf(new ast_Exprᴠpositioner(e0), NotAType, "%s is not a type", e0);
+        Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(e0), NotAType, "%s is not a type", e0);
         Ꮡcheck.use(e0);
         break;
     }}
@@ -510,7 +510,7 @@ internal static Type /*res*/ instantiatedType⁔(/*this*/ ж<Checker> Ꮡcheck, 
     ref var cause = ref heap(new @string(), out var Ꮡcause);
     var typ = Ꮡcheck.genericType(ix.x, Ꮡcause);
     if (cause != ""u8) {
-        Ꮡcheck.errorf(new ast_Exprᴠpositioner(ix.orig), NotAGenericType, invalidOp + "%s (%s)", ix.orig, cause);
+        Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(ix.orig), NotAGenericType, invalidOp + "%s (%s)", ix.orig, cause);
     }
     if (!isValid(typ)) {
         res = typ; goto ᒐdone; // error already reported

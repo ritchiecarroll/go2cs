@@ -68,7 +68,7 @@ public static http.HandlerFunc SVGProfileHandlerFunc(ProfileFunc f) {
                 failf("failed to get records: %v", errΔ1);
                 return;
             }
-            var errΔ2 = BuildProfile(recordsΔ1).Write(new http_ResponseWriterᴠWriter(w)); if (errΔ2 != nil) {
+            var errΔ2 = BuildProfile(recordsΔ1).Write(http_ResponseWriterᴠWriter.ᐧFrom(w)); if (errΔ2 != nil) {
                 failf("failed to write profile: %v", errΔ2);
                 return;
             }

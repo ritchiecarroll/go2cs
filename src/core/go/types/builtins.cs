@@ -294,7 +294,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
     }
     case var ᴛ when ᴛ == _Clear: {
         // clear(m)
-        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_21, "clear");
+        Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(call.Fun), go1_21, "clear");
 
         if (!underIs(x.typ, [GoFunc("(*Checker).builtin.func3")] (Type u) => {
             switch (u.type()) {
@@ -647,7 +647,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         });
         if (err != nil) {
             var evalᴛ20 = err.format(Ꮡcheck);
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), InvalidMake, invalidArg + "cannot make %s: %s", arg0, evalᴛ20);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(arg0), InvalidMake, invalidArg + "cannot make %s: %s", arg0, evalᴛ20);
             return default;
         }
 
@@ -682,7 +682,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             }
         }
         if (len(sizes) == 2 && sizes[0] > sizes[1]) {
-            Ꮡcheck.error(new ast_Exprᴠpositioner(argList[1]), SwappedMakeArgs, invalidArg + "length and capacity swapped");
+            Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(argList[1]), SwappedMakeArgs, invalidArg + "length and capacity swapped");
             // safe to continue
         }
         x.mode = value;
@@ -696,7 +696,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
     case var ᴛ when ᴛ == _Max || ᴛ == _Min: {
         // max(x, ...)
         // min(x, ...)
-        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_21, "built-in %s", bin.name);
+        Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(call.Fun), go1_21, "built-in %s", bin.name);
 
         token.Token op = token.LSS;
         if (id == _Max) {
@@ -786,7 +786,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
                 assert(isTyped(x.typ));
             }
             // report version error only if there are no other errors
-            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_26, "new(%s)", arg);
+            Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(call.Fun), go1_26, "new(%s)", arg);
             break;
         }}
 
@@ -861,7 +861,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
     }
     case var ᴛ when ᴛ == _Add: {
         // unsafe.Add(ptr unsafe.Pointer, len IntegerType) unsafe.Pointer
-        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_17, "unsafe.Add");
+        Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(call.Fun), go1_17, "unsafe.Add");
 
         Ꮡcheck.assignment(Ꮡx, new BasicжType(Typ[UnsafePointer]), argumentToUnsafeAddˢ);
         if (x.mode == invalid) {
@@ -910,7 +910,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
         var arg0 = argList[0];
         var (selx, _) = ast.Unparen(arg0)._<ж<ast.SelectorExpr>>(ᐧ);
         if (selx == nil) {
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), BadOffsetofSyntax, invalidArg + "%s is not a selector expression", arg0);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(arg0), BadOffsetofSyntax, invalidArg + "%s is not a selector expression", arg0);
             Ꮡcheck.use(arg0);
             return default;
         }
@@ -933,7 +933,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
             // that don't actually exist. An error either way, but the error
             // message is confusing. See: https://play.golang.org/p/al75v23kUy ,
             // but go/types reports: "invalid argument: x.m is a method value".
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(arg0), InvalidOffsetof, invalidArg + "%s is a method value", arg0);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(arg0), InvalidOffsetof, invalidArg + "%s is a method value", arg0);
             return default;
         }}
         if (indirect) {
@@ -1008,7 +1008,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
     }
     case var ᴛ when ᴛ == _Slice: {
         // unsafe.Slice(ptr *T, len IntegerType) []T
-        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_17, "unsafe.Slice");
+        Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(call.Fun), go1_17, "unsafe.Slice");
 
         var (u, _) = commonUnder(x.typ, default);
         var (ptr, _) = u._<ж<Pointer>>(ᐧ);
@@ -1033,7 +1033,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
     }
     case var ᴛ when ᴛ == _SliceData: {
         // unsafe.SliceData(slice []T) *T
-        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.SliceData");
+        Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(call.Fun), go1_20, "unsafe.SliceData");
 
         var (u, _) = commonUnder(x.typ, default);
         var (Δslice, _) = u._<ж<Slice>>(ᐧ);
@@ -1053,7 +1053,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
     }
     case var ᴛ when ᴛ == _String: {
         // unsafe.String(ptr *byte, len IntegerType) string
-        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.String");
+        Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(call.Fun), go1_20, "unsafe.String");
 
         var evalᴛ42 = NewPointer(universeByte);
         Ꮡcheck.assignment(Ꮡx, new PointerжType(evalᴛ42), argumentToUnsafeStringˢ);
@@ -1077,7 +1077,7 @@ internal static bool /*_*/ Δbuiltin⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operan
     }
     case var ᴛ when ᴛ == _StringData: {
         // unsafe.StringData(str string) *byte
-        Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(call.Fun), go1_20, "unsafe.StringData");
+        Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(call.Fun), go1_20, "unsafe.StringData");
 
         Ꮡcheck.assignment(Ꮡx, new BasicжType(Typ[String]), argumentToUnsafeˢ);
         if (x.mode == invalid) {

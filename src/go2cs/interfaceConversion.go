@@ -850,7 +850,12 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 			}
 		}
 
-		return fmt.Sprintf("new %s(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterSource, interfaceTypeName), targetTypeName, interfaceTypeName), exprResult)
+		// The site calls the adapter's ᐧFrom, never its constructor: a nil source interface converts to a nil target
+		// (`new SᴠT(null)` was a non-nil adapter around nothing, so `l == nil` read false), and a value whose adapter
+		// chain already holds the target hands that level back, so converting back to the source interface finds the
+		// original value instead of nesting. Only this INTERFACE-sourced arm: a nil func or map converted to an
+		// interface is a typed non-nil in Go, and the value-adapter arms below keep their constructor.
+		return fmt.Sprintf("%s.ᐧFrom(%s)", v.testOwnedAdapterRef(valueAdapterTypeRef(adapterSource, interfaceTypeName), targetTypeName, interfaceTypeName), exprResult)
 	}
 
 	// A POINTER-sourced cast to a locally-implemented interface routes through the generated

@@ -89,15 +89,15 @@ internal static void rangeStmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext inn
             break;
         }
         case {} when k == nil && sKey != nil: {
-            Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(sKey), InvalidIterVar, "range over %s permits no iteration variables", Ꮡx);
+            Ꮡcheck.softErrorf(ast_Exprᴠpositioner.ᐧFrom(sKey), InvalidIterVar, "range over %s permits no iteration variables", Ꮡx);
             break;
         }
         case {} when v == nil && sValue != nil: {
-            Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(sValue), InvalidIterVar, "range over %s permits only one iteration variable", Ꮡx);
+            Ꮡcheck.softErrorf(ast_Exprᴠpositioner.ᐧFrom(sValue), InvalidIterVar, "range over %s permits only one iteration variable", Ꮡx);
             break;
         }
         case {} when sExtra != nil: {
-            Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(sExtra), InvalidIterVar, "range clause permits at most two iteration variables");
+            Ꮡcheck.softErrorf(ast_Exprᴠpositioner.ᐧFrom(sExtra), InvalidIterVar, "range clause permits at most two iteration variables");
             break;
         }}
         (key, val) = (k, v);
@@ -137,7 +137,7 @@ internal static void rangeStmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext inn
                     vars = append(varsᴷ, vars, obj);
                 }
             } else {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(lhsΔ1), InvalidSyntaxTree, "cannot declare %s", lhsΔ1);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(lhsΔ1), InvalidSyntaxTree, "cannot declare %s", lhsΔ1);
                 obj = newVar(LocalVar, lhsΔ1.Pos(), check.pkg, "_", default); // dummy variable
             }
             assert(obj.typ == nil);
@@ -195,7 +195,7 @@ internal static void rangeStmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext inn
                 // has a type inferred via the assignment. It must be an integer.
                 // (go.dev/issues/67027)
                 if (x.mode != invalid && !isInteger(x.typ)) {
-                    Ꮡcheck.softErrorf(new ast_Exprᴠpositioner(lhsΔ2), InvalidRangeExpr, "cannot use iteration variable of type %s", x.typ);
+                    Ꮡcheck.softErrorf(ast_Exprᴠpositioner.ᐧFrom(lhsΔ2), InvalidRangeExpr, "cannot use iteration variable of type %s", x.typ);
                 }
             } else {
                 ref var y = ref heap(new operand(), out var Ꮡy);

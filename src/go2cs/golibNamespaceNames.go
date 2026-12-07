@@ -319,6 +319,7 @@ var golibChildNamespaces = nameSet(
 // methods, and public nested types. A method of package main named like one stays in a holder, since in the
 // package class it would hide the member from every file of the package (methodHolder.go).
 var golibBuiltinMembers = nameSet(
+	"AdaptInterface",
 	"AreEqual",
 	"ByteSeqToType",
 	"ConvertNumeric",

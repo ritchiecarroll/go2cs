@@ -137,12 +137,19 @@ Cast sites emit the adapter around the box (`Incrementer inc = new CounterжIncr
 <!-- source: src/tests/Behavioral/InterfaceToInterfaceAdapter/InterfaceToInterfaceAdapter.cs:17-20 -->
 ```csharp
 CrossPkgLib.Labeled foreign = new CrossPkgLib.Sensor(Name: "adapter", Temp: 21D);
-localLabel local = new CrossPkgLib_LabeledᴠlocalLabel(foreign);
+localLabel local = CrossPkgLib_LabeledᴠlocalLabel.ᐧFrom(foreign);
 
-fmt.Println(labelOf(new CrossPkgLib_LabeledᴠlocalLabel(foreign)));
+fmt.Println(labelOf(CrossPkgLib_LabeledᴠlocalLabel.ᐧFrom(foreign)));
 ```
 
 `ImplementGenerator` emits a sealed adapter implementing the target interface and `IInterfaceAdapter`, stores the source interface value, and forwards each target member to that value. The golib assertion/equality helpers unwrap `IInterfaceAdapter.Value` before type assertions, `Implements<TInterface>`, and `AreEqual`, so the wrapper behaves as an interface view over the original Go interface value rather than a new concrete payload. Guarded by `InterfaceToInterfaceAdapter`, which imports `CrossPkgLib.Labeled`, assigns it to a local compatible interface, passes it as a parameter, and output-compares the forwarded calls.
+
+**A conversion site calls the adapter's `ᐧFrom`, never its constructor.** Two Go rules the constructor alone broke:
+
+* **A nil interface converts to a nil interface.** `new SᴠT(null)` was a non-nil adapter around nothing, so after `var l Reader1 = r` with a nil `r`, `l == nil` read false at every site — a `var`, an assignment, an argument, a return, a struct field and a slice element alike. Only a C# null is nil: a nil `*T` held in the source is a non-nil interface in Go, its carrier is a non-null box, and it is adapted like any other value.
+* **The dynamic value is unchanged by a conversion, so converting back must find it.** `io.Reader(l)` was emitted as the plain cast `((io.Reader)l)`, which threw `InvalidCastException` whenever `l`'s C# object was not itself an `io.Reader` — an adapter handed back, or a `*strings.Reader` whose `ж` adapter implements `io.Reader` but not `Reader1`. The explicit spelling now routes exactly as the assignment spelling does, and a pair C# inheritance covers (the source EMBEDS the target, asked of the Go type) keeps its plain cast.
+
+`ᐧFrom` is generated on every interface-sourced adapter and calls golib's `builtin.AdaptInterface`: nil returns nil; otherwise the value's `IInterfaceAdapter` chain is walked LEVEL BY LEVEL, outermost first, and the first level that already is the target is returned as it is — so `io.Reader(Reader1(r))` hands back `r`'s own object instead of nesting a second adapter — and anything else is wrapped once. First-match rather than innermost matters where a level IS the target while the value under it is not: a func value's `FᴠHandler` value adapter is the `http.Handler`, its delegate is not. Only interface adapters are walked; a value adapter is a Go dynamic value in its own right, and a shell over a nil func (a null `Value`) ends the walk at the shell. The lambda is `static`, so the delegate is cached once per adapter type: a round trip allocates nothing and a wrap allocates the adapter object alone, the 24 bytes the constructor did. Only this INTERFACE-sourced arm moved — a nil func or map converted to an interface is a typed non-nil in Go, so the value adapters (`new HandlerFuncᴠHandler(f)`) keep their constructor. Guarded by `InterfaceAdapterNilRoundTrip` (nil at all six implicit sites and the explicit one, typed nil at all of them, the func control, both ways back, `==`, the type switch, assertions and `%T`, run-verified vs Go) and `InterfaceAdapterNetChain` (`http.HandlerFunc` → `http.Handler` → a local interface → `http.Handler`, the uncomparable-func panic Go raises on `==`, and `io.Copy` over a `net.Pipe` conn held as a local interface).
 
 Two rules govern how concrete implementation records are emitted:
 
@@ -1838,7 +1845,7 @@ interface list). A pair whose implementation is a DISTINCT generated adapter cla
 each cast site references the adapter for the EXACT interface it targets — the ж<T> pointer form and
 the value-form adapter classes (`<src>ᴠ<iface>`) are both exempt: an **interface-sourced** conversion
 (net/http wraps `net.Conn` values as `io.Reader`/`io.Writer`; pruning both pairs under the also-recorded
-`Conn→ReadWriteCloser` would leave every `new net_ConnᴠWriter(…)` referencing a class the generator never
+`Conn→ReadWriteCloser` would leave every `net_ConnᴠWriter.ᐧFrom(…)` referencing a class the generator never
 emits, CS0246 in net/http, net/rpc and httputil) and a **foreign-struct value** conversion
 (`<pkg>_<T>ᴠ<iface>`) are marked at recording time (`adapterClassImplementations` in
 `convertToInterfaceType`) and skipped by the prune. (Guarded by `IfaceToIfaceNarrow` — one source

@@ -152,14 +152,14 @@ internal static (dnsmessage.Parser, dnsmessage.Header, error) dnsStreamRoundTrip
     }
 
     b = new slice<byte>(1280); // 1280 is a reasonable initial size for IP over Ethernet, see RFC 4035
-    var (_, errΔ2) = Δio.ReadFull(new ConnᴠReader(c), b[..2]); if (errΔ2 != nil) {
+    var (_, errΔ2) = Δio.ReadFull(ConnᴠReader.ᐧFrom(c), b[..2]); if (errΔ2 != nil) {
         return (new dnsmessage.Parser(), new dnsmessage.Header(), errΔ2);
     }
     nint l = (nint)b[0] << 8 | (nint)b[1];
     if (l > len(b)) {
         b = new slice<byte>(l);
     }
-    var (n, err) = Δio.ReadFull(new ConnᴠReader(c), b.slice(0, l));
+    var (n, err) = Δio.ReadFull(ConnᴠReader.ᐧFrom(c), b.slice(0, l));
     if (err != nil) {
         return (new dnsmessage.Parser(), new dnsmessage.Header(), err);
     }

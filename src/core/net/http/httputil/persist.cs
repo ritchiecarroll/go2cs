@@ -52,7 +52,7 @@ public static ж<ServerConn> NewServerConn(net.Conn c, ж<bufio.Reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (Ꮡr == nil) {
-        Ꮡr = bufio.NewReader(new net_ConnᴠReader(c)); r = ref Ꮡr.DerefOrNull();
+        Ꮡr = bufio.NewReader(net_ConnᴠReader.ᐧFrom(c)); r = ref Ꮡr.DerefOrNull();
     }
     return Ꮡ(new ServerConn(c: c, r: Ꮡr, pipereq: new map<ж<http.Request>, nuint>()));
 }
@@ -221,7 +221,7 @@ internal static error Write⁔(/*this*/ ж<ServerConn> Ꮡsc, ж<http.Request> r
     }
     sc.mu.Unlock();
 
-    var err = resp.Write(new net_ConnᴠWriter(c));
+    var err = resp.Write(net_ConnᴠWriter.ᐧFrom(c));
     sc.mu.Lock();
     defer(Ꮡsc.Ꮡmu.Unlock, ref ᒐ);
     if (err != nil) {
@@ -259,7 +259,7 @@ public static ж<ClientConn> NewClientConn(net.Conn c, ж<bufio.Reader> Ꮡr) {
     ref var r = ref Ꮡr.DerefOrNull();
 
     if (Ꮡr == nil) {
-        Ꮡr = bufio.NewReader(new net_ConnᴠReader(c)); r = ref Ꮡr.DerefOrNull();
+        Ꮡr = bufio.NewReader(net_ConnᴠReader.ᐧFrom(c)); r = ref Ꮡr.DerefOrNull();
     }
     return Ꮡ(new ClientConn(
         c: c,
@@ -352,7 +352,7 @@ internal static error Write⁔(/*this*/ ж<ClientConn> Ꮡcc, ж<http.Request> �
     }
     cc.mu.Unlock();
 
-    err = cc.writeReq(Ꮡreq, new net_ConnᴠWriter(c));
+    err = cc.writeReq(Ꮡreq, net_ConnᴠWriter.ᐧFrom(c));
     cc.mu.Lock();
     defer(Ꮡcc.Ꮡmu.Unlock, ref ᒐ);
     if (err != nil) {

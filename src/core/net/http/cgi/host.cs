@@ -370,7 +370,7 @@ internal static void ServeHTTP⁔(/*this*/ ж<Handler> Ꮡh, http.ResponseWriter
 
     rw.WriteHeader(statusCode);
 
-    (_, err) = io.Copy(new http_ResponseWriterᴠWriter(rw), new bufio_ReaderжReader(linebody));
+    (_, err) = io.Copy(http_ResponseWriterᴠWriter.ᐧFrom(rw), new bufio_ReaderжReader(linebody));
     if (err != nil) {
         h.printf("cgi: copy error: %v", err);
         // And kill the child CGI process so we don't hang on

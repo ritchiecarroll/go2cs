@@ -70,7 +70,7 @@ public static (ж<Client>, error) Dial(@string addr) {
 // NewClient returns a new [Client] using an existing connection and host as a
 // server name to be used when authenticating.
 public static (ж<Client>, error) NewClient(net.Conn conn, @string host) {
-    var text = textproto.NewConn(new net_ConnᴠReadWriteCloser(conn));
+    var text = textproto.NewConn(net_ConnᴠReadWriteCloser.ᐧFrom(conn));
     var (_, _, err) = text.of(textproto.Conn.ᏑReader).ReadResponse(220);
     if (err != nil) {
         text.Close();
@@ -199,7 +199,7 @@ internal static error StartTLS⁔(/*this*/ ж<Client> Ꮡc, ж<tls.Config> confi
         return err;
     }
     c.conn = new tls.ConnжConn(tls.Client(c.conn, config));
-    c.Text = textproto.NewConn(new net_ConnᴠReadWriteCloser(c.conn));
+    c.Text = textproto.NewConn(net_ConnᴠReadWriteCloser.ᐧFrom(c.conn));
     c.tls = true;
     return Ꮡc.ehlo();
 }

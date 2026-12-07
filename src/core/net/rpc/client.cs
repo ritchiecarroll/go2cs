@@ -212,8 +212,8 @@ internal static void done⁔(/*this*/ ж<Call> Ꮡcall) {
 // concurrently so the implementation of conn should protect against
 // concurrent reads or concurrent writes.
 public static ж<Client> NewClient(io.ReadWriteCloser conn) {
-    var encBuf = bufio.NewWriter(new io_ReadWriteCloserᴠWriter(conn));
-    var client = Ꮡ(new gobClientCodec(conn, gob.NewDecoder(new io_ReadWriteCloserᴠReader(conn)), gob.NewEncoder(new bufio_WriterжWriter(encBuf)), encBuf));
+    var encBuf = bufio.NewWriter(io_ReadWriteCloserᴠWriter.ᐧFrom(conn));
+    var client = Ꮡ(new gobClientCodec(conn, gob.NewDecoder(io_ReadWriteCloserᴠReader.ᐧFrom(conn)), gob.NewEncoder(new bufio_WriterжWriter(encBuf)), encBuf));
     return NewClientWithCodec(new gobClientCodecжClientCodec(client));
 }
 
@@ -273,13 +273,13 @@ public static (ж<Client>, error) DialHTTPPath(@string network, @string address,
     if (err != nil) {
         return (default, err);
     }
-    io.WriteString(new net_ConnᴠWriter(conn), "CONNECT "u8 + path + " HTTP/1.0\n\n"u8);
+    io.WriteString(net_ConnᴠWriter.ᐧFrom(conn), "CONNECT "u8 + path + " HTTP/1.0\n\n"u8);
 
     // Require successful HTTP response
     // before switching to RPC protocol.
-    (var resp, err) = Δhttp.ReadResponse(bufio.NewReader(new net_ConnᴠReader(conn)), Ꮡ(new Δhttp.Request(Method: "CONNECT")));
+    (var resp, err) = Δhttp.ReadResponse(bufio.NewReader(net_ConnᴠReader.ᐧFrom(conn)), Ꮡ(new Δhttp.Request(Method: "CONNECT")));
     if (err == nil && resp.Status == connected) {
-        return (NewClient(new net_ConnᴠReadWriteCloser(conn)), default);
+        return (NewClient(net_ConnᴠReadWriteCloser.ᐧFrom(conn)), default);
     }
     if (err == nil) {
         err = errors.New("unexpected HTTP response: "u8 + resp.Status);
@@ -299,7 +299,7 @@ public static (ж<Client>, error) Dial(@string network, @string address) {
     if (err != nil) {
         return (default, err);
     }
-    return (NewClient(new net_ConnᴠReadWriteCloser(conn)), default);
+    return (NewClient(net_ConnᴠReadWriteCloser.ᐧFrom(conn)), default);
 }
 
 // Close calls the underlying codec's Close method. If the connection is already

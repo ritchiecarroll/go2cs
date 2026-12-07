@@ -517,7 +517,7 @@ internal static void Format⁔(/*this*/ ж<Float> Ꮡx, fmt.State s, rune format
         }
     }
     else if (!matchᴛ1) { /* default: */
-        fmt.Fprintf(new fmt_StateᴠWriter(s), "%%!%c(*big.Float=%s)"u8, format, Ꮡx.String());
+        fmt.Fprintf(fmt_StateᴠWriter.ᐧFrom(s), "%%!%c(*big.Float=%s)"u8, format, Ꮡx.String());
         return;
     }
     slice<byte> buf = default;

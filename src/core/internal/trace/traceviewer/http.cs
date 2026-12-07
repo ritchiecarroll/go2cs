@@ -18,7 +18,7 @@ partial class traceviewer_package {
 public static http.Handler MainHandler(slice<View> views) {
     var viewsʗ1 = views;
     return new http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("MainHandler.func1")] (http.ResponseWriter w, ж<http.Request> _) => {
-        var err = templMain.Execute(new http_ResponseWriterᴠWriter(w), viewsʗ1); if (err != nil) {
+        var err = templMain.Execute(http_ResponseWriterᴠWriter.ᐧFrom(w), viewsʗ1); if (err != nil) {
             http.Error(w, err.Error(), http.StatusInternalServerError);
             return;
         }

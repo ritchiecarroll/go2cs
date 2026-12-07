@@ -300,7 +300,7 @@ public static (slice<byte>, error) DumpRequest(ж<http.Request> Ꮡreq, bool bod
     if (req.Body != nil) {
         io.Writer dest = new bytes_BufferжWriter(Ꮡb);
         if (chunked) {
-            dest = new io_WriteCloserᴠWriter(NewChunkedWriter(dest));
+            dest = io_WriteCloserᴠWriter.ᐧFrom(NewChunkedWriter(dest));
         }
         (_, err) = io.Copy(dest, req.Body);
         if (chunked) {
