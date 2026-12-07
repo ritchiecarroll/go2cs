@@ -3425,6 +3425,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckUnsafePointerReceiverCopy() => CheckTarget("UnsafePointerReceiverCopy");
 
     [TestMethod]
+    public void CheckUnsafePointerReceiverOutlives() => CheckTarget("UnsafePointerReceiverOutlives");
+
+    [TestMethod]
     public void CheckUnsafePointerReinterpret() => CheckTarget("UnsafePointerReinterpret");
 
     [TestMethod]

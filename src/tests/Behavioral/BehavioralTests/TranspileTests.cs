@@ -3493,6 +3493,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckUnsafePointerReceiverCopy() => CheckTarget("UnsafePointerReceiverCopy");
 
     [TestMethod]
+    public void CheckUnsafePointerReceiverOutlives() => CheckTarget("UnsafePointerReceiverOutlives");
+
+    [TestMethod]
     public void CheckUnsafePointerReinterpret() => CheckTarget("UnsafePointerReinterpret");
 
     [TestMethod]
