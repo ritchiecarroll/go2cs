@@ -2186,10 +2186,29 @@ accessors, its value-clone assignment and the pointer accessors on `ж<T>`. goli
 `[GoTwinField]`: reflection reports the Go name and type and reboxes the value, and comparability is decided by the
 type the field stores. The layout identity is pinned field by field by `GoTwinCellsLayoutTests`.
 
-What a field twin cannot cure stays refused at conversion (`GO2CS2021`, see
-[Known issues](../KnownIssues.md#struct-load-cycle-refused)): a named slice type held by value, a field of a generic or
-anonymous struct, a generic struct of the package's own. (Guarded by the `StructLoadCycleFieldTwins` behavioral test,
-Output compared with Go, and `TestStructTwinFieldsChosen`.)
+A field of a GENERIC struct is twinned the same way. C# refuses a type parameter in an attribute argument (CS0416),
+so its `[GoTwinField]` names the unbound generic, `typeof(slice<>)`, and golib and go2cs-gen close it through the
+Go-named property beside the storage. A field of an ANONYMOUS struct is twinned in the C# struct its lift declares.
+
+A named slice or channel type whose OWN value closes a cycle (`type Node struct{ kids Nodes }` with
+`type Nodes []Node`) is stamped `[GoTwinValue]`, and go2cs-gen stores the wrapper's value as its twin:
+
+```csharp
+[global::go.golib.GoTwinField(typeof(slice<Node>), "m_value")] private global::go.golib.GoSliceCell ᵂm_value;
+[global::System.Diagnostics.CodeAnalysis.UnscopedRef] private readonly ref slice<Node> m_value => ref global::go.golib.GoTwin.Slice<Node>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂm_value));
+```
+
+Here the property returns a reference, unlike a struct field's twin. It is private, and only the wrapper's own
+generated code names it, so no Go-visible name can bind it on a temporary, and every member of the wrapper reads and
+writes it as the field it replaces. golib's readers of a wrapper's value find the cell under the name `m_value`. A
+named map needs no twin: a cycle through it returns through its value, so go2cs-gen already holds that map by
+reference. A named array's wrapper always holds its value in a class, so it is no by-value link at all.
+
+What no twin can cure stays refused at conversion (`GO2CS2021`, see
+[Known issues](../KnownIssues.md#struct-load-cycle-refused)): a field whose type is a generic type of the package's own
+(`kids Wrap[A]`), since .NET refuses the field's declared instantiation itself. (Guarded by the
+`StructLoadCycleFieldTwins` and `NamedWrapperLoadCycle` behavioral tests, Output compared with Go,
+`TestStructTwinFieldsChosen` and `TestNamedWrapperTwinEmission`.)
 <!-- 2026-12-06 (G, O2a of W9, claude/g-clr-struct-twin-fields). The value-property choice was probed: an instance
      [UnscopedRef] ref property compiled a write, a ref local and a ref-receiver call on a struct a call returned (the
      plain field: CS1612 each); a C# 14 extension property with a ref receiver refused all three (CS1510) but also
