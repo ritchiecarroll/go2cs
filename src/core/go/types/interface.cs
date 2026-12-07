@@ -205,14 +205,14 @@ internal static void interfaceType⁔(/*this*/ ж<Checker> Ꮡcheck, ж<Interfac
         var (sig, _) = typ._<ж<Signature>>(ᐧ);
         if (sig == nil) {
             if (isValid(typ)) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(f.Type), InvalidSyntaxTree, "%s is not a method signature", typ);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(f.Type), InvalidSyntaxTree, "%s is not a method signature", typ);
             }
             continue; // ignore
         }
 
         // The go/parser doesn't accept method type parameters but an ast.FuncType may have them.
         if (sig.tparams != nil) {
-            positioner at = new ast_Exprᴠpositioner(f.Type);
+            positioner at = ast_Exprᴠpositioner.ᐧFrom(f.Type);
             var (ftyp, _) = f.Type._<ж<ast.FuncType>>(ᐧ); if (ftyp != nil && ftyp.TypeParams != nil) {
                 at = new ast_FieldListжpositioner(ftyp.TypeParams);
             }

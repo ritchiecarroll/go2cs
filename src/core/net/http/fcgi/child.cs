@@ -395,7 +395,7 @@ public static partial error Serve(net.Listener l, http.Handler handler) { GoFram
         if (err != nil) {
             return err;
         }
-        var c = newChild(new net_ConnᴠReadWriteCloser(rw), handler);
+        var c = newChild(net_ConnᴠReadWriteCloser.ᐧFrom(rw), handler);
         var cʗ1 = c;
         goǃ(cʗ1.serve);
     }

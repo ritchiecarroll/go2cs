@@ -387,7 +387,7 @@ internal static void updateExprType⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr x
         // We already know from the shift check that it is representable
         // as an integer if it is a constant.
         if (!allInteger(typ)) {
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(x), InvalidShiftOperand, invalidOp + "shifted operand %s (type %s) must be integer", x, typ);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(x), InvalidShiftOperand, invalidOp + "shifted operand %s (type %s) must be integer", x, typ);
             return;
         }
         // Even if we have an integer, if the value is a constant we
@@ -895,7 +895,7 @@ internal static void binary⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> Ꮡx, 
         if (isValid(x.typ) && isValid(y.typ)) {
             positioner posn = new operandжpositioner(Ꮡx);
             if (e != nil) {
-                posn = new ast_Exprᴠpositioner(e);
+                posn = ast_Exprᴠpositioner.ᐧFrom(e);
             }
             if (e != nil) {
                 Ꮡcheck.errorf(posn, MismatchedTypes, invalidOp + "%s (mismatched types %s and %s)", e, x.typ, y.typ);
@@ -1125,7 +1125,7 @@ internal static void nonGeneric⁔(/*this*/ ж<Checker> Ꮡcheck, ж<target> T, 
         break;
     }}
     if (what != ""u8) {
-        Ꮡcheck.errorf(new ast_Exprᴠpositioner(x.expr), WrongTypeArgCount, "cannot use generic %s %s without instantiation", what, x.expr);
+        Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(x.expr), WrongTypeArgCount, "cannot use generic %s %s without instantiation", what, x.expr);
         x.mode = invalid;
         x.typ = new BasicжType(Typ[Invalid]);
     }
@@ -1422,11 +1422,11 @@ internal static void typeAssertion⁔(/*this*/ ж<Checker> Ꮡcheck, ast.Expr e,
     }
 
     if (typeSwitch) {
-        Ꮡcheck.errorf(new ast_Exprᴠpositioner(e), ImpossibleAssert, "impossible type switch case: %s\n\t%s cannot have dynamic type %s %s", e, Ꮡx.OrTypedNil(), T, cause);
+        Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(e), ImpossibleAssert, "impossible type switch case: %s\n\t%s cannot have dynamic type %s %s", e, Ꮡx.OrTypedNil(), T, cause);
         return;
     }
 
-    Ꮡcheck.errorf(new ast_Exprᴠpositioner(e), ImpossibleAssert, "impossible type assertion: %s\n\t%s does not implement %s %s", e, T, x.typ, cause);
+    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(e), ImpossibleAssert, "impossible type assertion: %s\n\t%s does not implement %s %s", e, T, x.typ, cause);
 }
 
 // expr typechecks expression e and initializes x with the expression value.

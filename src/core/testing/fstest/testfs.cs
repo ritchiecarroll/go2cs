@@ -609,7 +609,7 @@ internal static void checkFile⁔(/*this*/ ж<fsTester> Ꮡt, @string @file) { G
         return;
     }
 
-    (var data, err) = io.ReadAll(new fs_FileᴠReader(f));
+    (var data, err) = io.ReadAll(fs_FileᴠReader.ᐧFrom(f));
     if (err != nil) {
         f.Close();
         t.errorf("%s: Open+ReadAll: %w", @file, err);
@@ -671,7 +671,7 @@ internal static void checkFile⁔(/*this*/ ж<fsTester> Ꮡt, @string @file) { G
     }
     var fʗ1 = f;
     defer(() => fʗ1.Close(), ref ᒐ);
-    var errΔ4 = iotest.TestReader(new fs_FileᴠReader(f), data); if (errΔ4 != nil) {
+    var errΔ4 = iotest.TestReader(fs_FileᴠReader.ᐧFrom(f), data); if (errΔ4 != nil) {
         t.errorf("%s: failed TestReader:\n\t%s", @file, strings.ReplaceAll(errΔ4.Error(), "\n", "\n\t"));
     }
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

@@ -786,11 +786,11 @@ internal static time.Duration flushInterval⁔(/*this*/ ref ReverseProxy p, ж<h
 internal static error copyResponse⁔(/*this*/ ж<ReverseProxy> Ꮡp, http.ResponseWriter dst, io.Reader src, time.Duration flushInterval) { GoFrame ᒐ = default; try {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    io.Writer w = new http_ResponseWriterᴠWriter(dst);
+    io.Writer w = http_ResponseWriterᴠWriter.ᐧFrom(dst);
 
     if (flushInterval != 0) {
         var mlw = Ꮡ(new maxLatencyWriter(
-            dst: new http_ResponseWriterᴠWriter(dst),
+            dst: http_ResponseWriterᴠWriter.ᐧFrom(dst),
             flush: http.NewResponseController(dst).Flush,
             latency: flushInterval
         ));
@@ -997,7 +997,7 @@ internal static partial void handleUpgradeResponse⁔(/*this*/ ж<ReverseProxy> 
         return;
     }
     var errc = new channel<error>(1);
-    ref var spc = ref heap<switchProtocolCopier>(new switchProtocolCopier(user: new net_ConnᴠReadWriter(conn), backend: new io_ReadWriteCloserᴠReadWriter(backConn)), out var Ꮡspc);
+    ref var spc = ref heap<switchProtocolCopier>(new switchProtocolCopier(user: net_ConnᴠReadWriter.ᐧFrom(conn), backend: io_ReadWriteCloserᴠReadWriter.ᐧFrom(backConn)), out var Ꮡspc);
     var spcʗ1 = spc;
     goǃ(ᴛ1 => spcʗ1.copyToBackend(ᴛ1), errc.AsSendOnly());
     var spcʗ2 = spc;

@@ -326,7 +326,7 @@ internal static (net.Conn rwc, ж<bufio.ReadWriter> buf, error err) hijackLocked
             return (default, default, fmt.Errorf("unexpected Peek failure reading buffered byte: %v"u8, errΔ1));
         }
     }
-    c.bufw.Reset(new net_ConnᴠWriter(rwc));
+    c.bufw.Reset(net_ConnᴠWriter.ᐧFrom(rwc));
     buf = bufio.NewReadWriter(c.bufr, c.bufw);
 
     Ꮡc.setState(rwc, StateHijacked, runHooks);
@@ -2046,7 +2046,7 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
             // 400 response on the TLS conn's underlying net.Conn.
             @string reason = default;
             var (re, okΔ1) = err._<tls.RecordHeaderError>(ᐧ); if (okΔ1 && re.Conn != nil && tlsRecordHeaderLooksLikeHTTP(re.RecordHeader)) {
-                io.WriteString(new net_ConnᴠWriter(re.Conn), http10400BadRequestˢ);
+                io.WriteString(net_ConnᴠWriter.ᐧFrom(re.Conn), http10400BadRequestˢ);
                 re.Conn.Close();
                 reason = clientSentAnHttpRequestˢ;
             } else {
@@ -2139,7 +2139,7 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
                 // while they're still writing their
                 // request. Undefined behavior.
                 @string publicErr = publicErrᶜ;
-                fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 " + publicErr + errorHeaders + publicErr);
+                fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(c.rwc), "HTTP/1.1 " + publicErr + errorHeaders + publicErr);
                 c.closeWriteAndWait();
                 return;
             }
@@ -2153,7 +2153,7 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
                 // We purposefully aren't echoing back the transfer-encoding's value,
                 // so as to mitigate the risk of cross side scripting by an attacker.
                 var evalᴛ12 = StatusText(code);
-                fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s%sUnsupported transfer encoding"u8, code, evalᴛ12, errorHeaders);
+                fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(c.rwc), "HTTP/1.1 %d %s%sUnsupported transfer encoding"u8, code, evalᴛ12, errorHeaders);
                 return;
             }
             case {} when isCommonNetReadError(err): {
@@ -2163,11 +2163,11 @@ internal static void serve⁔(/*this*/ ж<conn> Ꮡc, context.Context ctx) { GoF
                 var (v, ok) = err._<statusError>(ᐧ); if (ok) {
                     var evalᴛ13 = StatusText(v.code);
                     var evalᴛ14 = StatusText(v.code);
-                    fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 %d %s: %s%s%d %s: %s"u8, v.code, evalᴛ13, v.text, errorHeaders, v.code, evalᴛ14, v.text);
+                    fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(c.rwc), "HTTP/1.1 %d %s: %s%s%d %s: %s"u8, v.code, evalᴛ13, v.text, errorHeaders, v.code, evalᴛ14, v.text);
                     return;
                 }
                 @string publicErr = publicErrᶜ1;
-                fmt.Fprintf(new net_ConnᴠWriter(c.rwc), "HTTP/1.1 " + publicErr + errorHeaders + publicErr);
+                fmt.Fprintf(net_ConnᴠWriter.ᐧFrom(c.rwc), "HTTP/1.1 " + publicErr + errorHeaders + publicErr);
                 return;
             }}
         }

@@ -68,8 +68,8 @@ partial struct Conn {
 // NewConn returns a new [Conn] using conn for I/O.
 public static ж<Conn> NewConn(io.ReadWriteCloser conn) {
     return Ꮡ(new Conn(
-        Reader: new Reader(R: bufio.NewReader(new io_ReadWriteCloserᴠReader(conn))),
-        Writer: new Writer(W: bufio.NewWriter(new io_ReadWriteCloserᴠWriter(conn))),
+        Reader: new Reader(R: bufio.NewReader(io_ReadWriteCloserᴠReader.ᐧFrom(conn))),
+        Writer: new Writer(W: bufio.NewWriter(io_ReadWriteCloserᴠWriter.ᐧFrom(conn))),
         conn: conn
     ));
 }
@@ -86,7 +86,7 @@ public static (ж<Conn>, error) Dial(@string network, @string addr) {
     if (err != nil) {
         return (default, err);
     }
-    return (NewConn(new net_ConnᴠReadWriteCloser(c)), default);
+    return (NewConn(net_ConnᴠReadWriteCloser.ᐧFrom(c)), default);
 }
 
 // Cmd is a convenience method that sends a command after

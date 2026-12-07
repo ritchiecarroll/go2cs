@@ -467,7 +467,7 @@ internal static error checkForResumption⁔(/*this*/ ref serverHandshakeStateTLS
             hs.earlyData = true;
 
             var transcriptΔ1 = hs.suite.hash.New();
-            var errΔ1 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), new hash_HashᴠtranscriptHash(transcriptΔ1)); if (errΔ1 != nil) {
+            var errΔ1 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), hash_HashᴠtranscriptHash.ᐧFrom(transcriptΔ1)); if (errΔ1 != nil) {
                 return errΔ1;
             }
             var earlyTrafficSecret = hs.earlySecret.ClientEarlyTrafficSecret(transcriptΔ1);
@@ -610,7 +610,7 @@ internal static (ж<keyShare>, error) doHelloRetryRequest⁔(/*this*/ ref server
 
     // The first ClientHello gets double-hashed into the transcript upon a
     // HelloRetryRequest. See RFC 8446, Section 4.4.1.
-    var errΔ1 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ1 != nil) {
+    var errΔ1 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ1 != nil) {
         return (default, errΔ1);
     }
     var chHash = hs.transcript.Sum(default);
@@ -632,7 +632,7 @@ internal static (ж<keyShare>, error) doHelloRetryRequest⁔(/*this*/ ref server
         // Compute the acceptance message.
         helloRetryRequest.encryptedClientHello = new slice<byte>(8);
         var confTranscript = cloneHash(hs.transcript, hs.suite.hash);
-        var errΔ2 = transcriptMsg(new serverHelloMsgжhandshakeMessage(helloRetryRequest), new hash_HashᴠtranscriptHash(confTranscript)); if (errΔ2 != nil) {
+        var errΔ2 = transcriptMsg(new serverHelloMsgжhandshakeMessage(helloRetryRequest), hash_HashᴠtranscriptHash.ᐧFrom(confTranscript)); if (errΔ2 != nil) {
             return (default, errΔ2);
         }
         var recvʗ1 = hs.suite.hash;
@@ -646,7 +646,7 @@ internal static (ж<keyShare>, error) doHelloRetryRequest⁔(/*this*/ ref server
         helloRetryRequest.encryptedClientHello = acceptConfirmation;
     }
 
-    var (_, errΔ4) = hs.c.writeHandshakeRecord(new serverHelloMsgжhandshakeMessage(helloRetryRequest), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ4 != nil) {
+    var (_, errΔ4) = hs.c.writeHandshakeRecord(new serverHelloMsgжhandshakeMessage(helloRetryRequest), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ4 != nil) {
         return (default, errΔ4);
     }
 
@@ -778,7 +778,7 @@ internal static error sendServerParameters⁔(/*this*/ ref serverHandshakeStateT
         copy(hs.hello.random[(int)(32 - 8)..], new slice<byte>(8));
         var echTranscript = cloneHash(hs.transcript, hs.suite.hash);
         echTranscript.Write(hs.clientHello.original);
-        var errΔ1 = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.hello), new hash_HashᴠtranscriptHash(echTranscript)); if (errΔ1 != nil) {
+        var errΔ1 = transcriptMsg(new serverHelloMsgжhandshakeMessage(hs.hello), hash_HashᴠtranscriptHash.ᐧFrom(echTranscript)); if (errΔ1 != nil) {
             return errΔ1;
         }
         // compute the acceptance message
@@ -793,11 +793,11 @@ internal static error sendServerParameters⁔(/*this*/ ref serverHandshakeStateT
         copy(hs.hello.random[(int)(32 - 8)..], acceptConfirmation);
     }
 
-    var errΔ3 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ3 != nil) {
+    var errΔ3 = transcriptMsg(new clientHelloMsgжhandshakeMessage(hs.clientHello), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ3 != nil) {
         return errΔ3;
     }
 
-    var (_, errΔ4) = hs.c.writeHandshakeRecord(new serverHelloMsgжhandshakeMessage(hs.hello), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ4 != nil) {
+    var (_, errΔ4) = hs.c.writeHandshakeRecord(new serverHelloMsgжhandshakeMessage(hs.hello), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ4 != nil) {
         return errΔ4;
     }
 
@@ -871,7 +871,7 @@ internal static error sendServerParameters⁔(/*this*/ ref serverHandshakeStateT
         }
     }
 
-    var (_, errΔ9) = hs.c.writeHandshakeRecord(new encryptedExtensionsMsgжhandshakeMessage(encryptedExtensions), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ9 != nil) {
+    var (_, errΔ9) = hs.c.writeHandshakeRecord(new encryptedExtensionsMsgжhandshakeMessage(encryptedExtensions), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ9 != nil) {
         return errΔ9;
     }
 
@@ -901,7 +901,7 @@ internal static error sendServerCertificate⁔(/*this*/ ref serverHandshakeState
             certReq.certificateAuthorities = c.config.ClientCAs.Subjects();
         }
 
-        var (_, errΔ1) = hs.c.writeHandshakeRecord(new certificateRequestMsgTLS13жhandshakeMessage(certReq), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ1 != nil) {
+        var (_, errΔ1) = hs.c.writeHandshakeRecord(new certificateRequestMsgTLS13жhandshakeMessage(certReq), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ1 != nil) {
             return errΔ1;
         }
     }
@@ -912,7 +912,7 @@ internal static error sendServerCertificate⁔(/*this*/ ref serverHandshakeState
     certMsg.scts = hs.clientHello.scts && len(hs.cert.SignedCertificateTimestamps) > 0;
     certMsg.ocspStapling = hs.clientHello.ocspStapling && len(hs.cert.OCSPStaple) > 0;
 
-    var (_, errΔ2) = hs.c.writeHandshakeRecord(new certificateMsgTLS13жhandshakeMessage(certMsg), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ2 != nil) {
+    var (_, errΔ2) = hs.c.writeHandshakeRecord(new certificateMsgTLS13жhandshakeMessage(certMsg), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ2 != nil) {
         return errΔ2;
     }
 
@@ -943,7 +943,7 @@ internal static error sendServerCertificate⁔(/*this*/ ref serverHandshakeState
     }
     certVerifyMsg.signature = sig;
 
-    var (_, errΔ3) = hs.c.writeHandshakeRecord(new certificateVerifyMsgжhandshakeMessage(certVerifyMsg), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ3 != nil) {
+    var (_, errΔ3) = hs.c.writeHandshakeRecord(new certificateVerifyMsgжhandshakeMessage(certVerifyMsg), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ3 != nil) {
         return errΔ3;
     }
 
@@ -957,7 +957,7 @@ internal static error sendServerFinished⁔(/*this*/ ref serverHandshakeStateTLS
         verifyData: hs.suite.finishedHash(c.@out.trafficSecret, hs.transcript)
     ));
 
-    var (_, errΔ1) = hs.c.writeHandshakeRecord(new finishedMsgжhandshakeMessage(finished), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ1 != nil) {
+    var (_, errΔ1) = hs.c.writeHandshakeRecord(new finishedMsgжhandshakeMessage(finished), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ1 != nil) {
         return errΔ1;
     }
 
@@ -1019,7 +1019,7 @@ internal static error sendSessionTickets⁔(/*this*/ ref serverHandshakeStateTLS
     var finishedMsg = Ꮡ(new finishedMsg(
         verifyData: hs.clientFinished
     ));
-    var err = transcriptMsg(new finishedMsgжhandshakeMessage(finishedMsg), new hash_HashᴠtranscriptHash(hs.transcript)); if (err != nil) {
+    var err = transcriptMsg(new finishedMsgжhandshakeMessage(finishedMsg), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (err != nil) {
         return err;
     }
 
@@ -1118,7 +1118,7 @@ internal static error readClientCertificate⁔(/*this*/ ref serverHandshakeState
     // If we requested a client certificate, then the client must send a
     // certificate message. If it's empty, no CertificateVerify is sent.
 
-    var (msg, err) = c.readHandshake(new hash_HashᴠtranscriptHash(hs.transcript));
+    var (msg, err) = c.readHandshake(hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript));
     if (err != nil) {
         return err;
     }
@@ -1178,7 +1178,7 @@ internal static error readClientCertificate⁔(/*this*/ ref serverHandshakeState
         }
         c.peerSigAlg = certVerify.signatureAlgorithm;
 
-        var errΔ6 = transcriptMsg(new certificateVerifyMsgжhandshakeMessage(certVerify), new hash_HashᴠtranscriptHash(hs.transcript)); if (errΔ6 != nil) {
+        var errΔ6 = transcriptMsg(new certificateVerifyMsgжhandshakeMessage(certVerify), hash_HashᴠtranscriptHash.ᐧFrom(hs.transcript)); if (errΔ6 != nil) {
             return errΔ6;
         }
     }

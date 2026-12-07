@@ -2041,14 +2041,14 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
         var didReadResponseʗ1 = didReadResponse;
         goǃ([GoFunc("(*Transport).dialConn.func3")] () => { GoFrame ᒐ = default; try {
             defer(ᴛ1 => close(ᴛ1), didReadResponseʗ1, ref ᒐ);
-            ᏑerrΔ10.ValueSlot = connectReqʗ1.Write(new net_ConnᴠWriter(connʗ1));
+            ᏑerrΔ10.ValueSlot = connectReqʗ1.Write(net_ConnᴠWriter.ᐧFrom(connʗ1));
             if (ᏑerrΔ10.ValueSlot != nil) {
                 return;
             }
             // Okay to use and discard buffered reader here, because
             // TLS server will not speak until spoken to.
             var evalᴛ2 = Ꮡt.Value.maxHeaderResponseSize();
-            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: new net_ConnᴠReader(connʗ1), N: evalᴛ2))));
+            var br = bufio.NewReader(new io.LimitedReaderжReader(Ꮡ(new io.LimitedReader(R: net_ConnᴠReader.ᐧFrom(connʗ1), N: evalᴛ2))));
             (Ꮡresp.ValueSlot, ᏑerrΔ10.ValueSlot) = ReadResponse(br, connectReqʗ1);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         var selᴛ105 = connectCtx.Done();
@@ -2169,7 +2169,7 @@ internal static (int64 n, error err) ReadFrom⁔(/*this*/ persistConnWriter w, i
     int64 n = default;
     error err = default;
 
-    (n, err) = io.Copy(new net_ConnᴠWriter(w.pc.conn), r);
+    (n, err) = io.Copy(net_ConnᴠWriter.ᐧFrom(w.pc.conn), r);
     w.pc.nwrite += n;
     return (n, err);
 }
@@ -2744,7 +2744,7 @@ internal static (ж<Response> resp, error err) readResponse⁔(/*this*/ ref pers
         break;
     }
     if (resp.isProtocolSwitch()) {
-        resp.Body = new io_ReadWriteCloserᴠReadCloser(newReadWriteCloserBody(pc.br, new net_ConnᴠReadWriteCloser(pc.conn)));
+        resp.Body = io_ReadWriteCloserᴠReadCloser.ᐧFrom(newReadWriteCloserBody(pc.br, net_ConnᴠReadWriteCloser.ᐧFrom(pc.conn)));
     }
     if (continueCh != nil) {
         // We send an "Expect: 100-continue" header, but the server

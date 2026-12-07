@@ -160,13 +160,13 @@ internal static void multipleDefaults⁔(/*this*/ ж<Checker> Ꮡcheck, slice<as
         }
         default: {
             var c = s;
-            Ꮡcheck.error(new ast_Stmtᴠpositioner(s), InvalidSyntaxTree, caseCommunicationClauseˢ);
+            Ꮡcheck.error(ast_Stmtᴠpositioner.ᐧFrom(s), InvalidSyntaxTree, caseCommunicationClauseˢ);
             break;
         }}
         if (d != nil) {
             if (first != nil) {
                 var evalᴛ1 = first.Pos();
-                Ꮡcheck.errorf(new ast_Stmtᴠpositioner(d), DuplicateDefault, "multiple defaults (first at %s)", check.fset.Position(evalᴛ1));
+                Ꮡcheck.errorf(ast_Stmtᴠpositioner.ᐧFrom(d), DuplicateDefault, "multiple defaults (first at %s)", check.fset.Position(evalᴛ1));
             } else {
                 first = d;
             }
@@ -382,8 +382,8 @@ L:
                     Ts = TypeString(T, new Qualifier(Ꮡcheck.qualifier));
                 }
                 var err = Ꮡcheck.newError(DuplicateCase);
-                err.addf(new ast_Exprᴠpositioner(e), "duplicate case %s in type switch", Ts);
-                err.addf(new ast_Exprᴠpositioner(other), "previous case");
+                err.addf(ast_Exprᴠpositioner.ᐧFrom(e), "duplicate case %s in type switch", Ts);
+                err.addf(ast_Exprᴠpositioner.ᐧFrom(other), "previous case");
                 err.report();
                 goto continue_L;
             }
@@ -442,8 +442,8 @@ L:
                     Ts = TypeString(T, new Qualifier(Ꮡcheck.qualifier));
                 }
                 var err = Ꮡcheck.newError(DuplicateCase);
-                err.addf(new ast_Exprᴠpositioner(e), "duplicate case %s in type switch", Ts);
-                err.addf(new ast_Exprᴠpositioner(other), "previous case");
+                err.addf(ast_Exprᴠpositioner.ᐧFrom(e), "duplicate case %s in type switch", Ts);
+                err.addf(ast_Exprᴠpositioner.ᐧFrom(other), "previous case");
                 err.report();
                 goto continue_L;
             }
@@ -626,7 +626,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
             return;
         }
         if (!allNumeric(x.typ)) {
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(sΔ1.X), NonNumericIncDec, invalidOp + "%s%s (non-numeric type %s)", sΔ1.X, sΔ1.Tok, x.typ);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(sΔ1.X), NonNumericIncDec, invalidOp + "%s%s (non-numeric type %s)", sΔ1.X, sΔ1.Tok, x.typ);
             return;
         }
 
@@ -696,7 +696,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
                 var alt = Ꮡcheck.of(Checker.Ꮡenvironment).lookup(obj.name); if (alt != nil && !AreEqual(alt, obj)) {
                     var err = Ꮡcheck.newError(OutOfScopeResult);
                     err.addf(new ast_ReturnStmtжpositioner(sΔ1), "result parameter %s not in scope at return", obj.name);
-                    err.addf(new Objectᴠpositioner(alt), "inner declaration of %s", obj.OrTypedNil());
+                    err.addf(Objectᴠpositioner.ᐧFrom(alt), "inner declaration of %s", obj.OrTypedNil());
                     err.report();
                     // ok to continue
                 }
@@ -769,7 +769,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
         ref var x = ref heap(new operand(), out var Ꮡx);
         Ꮡcheck.expr(nil, Ꮡx, sΔ1.Cond);
         if (x.mode != invalid && !allBoolean(x.typ)) {
-            Ꮡcheck.error(new ast_Exprᴠpositioner(sΔ1.Cond), InvalidCond, nonBooleanConditionInIfˢ);
+            Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(sΔ1.Cond), InvalidCond, nonBooleanConditionInIfˢ);
         }
         Ꮡcheck.stmt(inner, new ast.BlockStmtжStmt(sΔ1.Body));
         // The parser produces a correct AST but if it was modified
@@ -786,7 +786,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
             break;
         }
         default: {
-            Ꮡcheck.error(new ast_Stmtᴠpositioner(sΔ1.Else), InvalidSyntaxTree, invalidElseBranchInIfˢ);
+            Ꮡcheck.error(ast_Stmtᴠpositioner.ᐧFrom(sΔ1.Else), InvalidSyntaxTree, invalidElseBranchInIfˢ);
             break;
         }}
         break;
@@ -822,7 +822,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
         foreach (var (i, c) in range(sΔ1.Body.List)) {
             var (clause, _) = c._<ж<ast.CaseClause>>(ᐧ);
             if (clause == nil) {
-                Ꮡcheck.error(new ast_Stmtᴠpositioner(c), InvalidSyntaxTree, incorrectExpressionˢ);
+                Ꮡcheck.error(ast_Stmtᴠpositioner.ᐧFrom(c), InvalidSyntaxTree, incorrectExpressionˢ);
                 continue;
             }
             Ꮡcheck.caseValues(Ꮡx, clause.List, seen);
@@ -918,7 +918,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
         foreach (var (_, sΔ2) in range(sΔ1.Body.List)) {
             var (clause, _) = sΔ2._<ж<ast.CaseClause>>(ᐧ);
             if (clause == nil) {
-                Ꮡcheck.error(new ast_Stmtᴠpositioner(sΔ2), InvalidSyntaxTree, incorrectTypeSwitchCaseˢ);
+                Ꮡcheck.error(ast_Stmtᴠpositioner.ᐧFrom(sΔ2), InvalidSyntaxTree, incorrectTypeSwitchCaseˢ);
                 continue;
             }
             // Check each type in this type switch case.
@@ -997,7 +997,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
             }
 
             if (!valid) {
-                Ꮡcheck.error(new ast_Stmtᴠpositioner(clause.Comm), InvalidSelectCase, selectCaseMustBeSendOrˢ);
+                Ꮡcheck.error(ast_Stmtᴠpositioner.ᐧFrom(clause.Comm), InvalidSelectCase, selectCaseMustBeSendOrˢ);
                 continue;
             }
 
@@ -1020,7 +1020,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
             ref var x = ref heap(new operand(), out var Ꮡx);
             Ꮡcheck.expr(nil, Ꮡx, sΔ1.Cond);
             if (x.mode != invalid && !allBoolean(x.typ)) {
-                Ꮡcheck.error(new ast_Exprᴠpositioner(sΔ1.Cond), InvalidCond, nonBooleanConditionInForˢ);
+                Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(sΔ1.Cond), InvalidCond, nonBooleanConditionInForˢ);
             }
         }
         Ꮡcheck.simpleStmt(sΔ1.Post);
@@ -1044,7 +1044,7 @@ internal static void stmt⁔(/*this*/ ж<Checker> Ꮡcheck, stmtContext ctxt, as
     }
     default: {
         var sΔ1 = s;
-        Ꮡcheck.error(new ast_Stmtᴠpositioner(sΔ1), InvalidSyntaxTree, invalidStatementˢ);
+        Ꮡcheck.error(ast_Stmtᴠpositioner.ᐧFrom(sΔ1), InvalidSyntaxTree, invalidStatementˢ);
         break;
     }}
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }

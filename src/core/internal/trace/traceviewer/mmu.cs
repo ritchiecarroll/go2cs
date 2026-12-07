@@ -197,7 +197,7 @@ internal static void HandlePlot⁔(/*this*/ ж<mmu> Ꮡm, http.ResponseWriter w,
     }
 
     // Create JSON response.
-    err = json.NewEncoder(new http_ResponseWriterᴠWriter(w)).Encode(new map<@string, any>{["xMin"] = (int64)xMin, ["xMax"] = (int64)xMax, ["quantiles"] = quantiles, ["curve"] = plot});
+    err = json.NewEncoder(http_ResponseWriterᴠWriter.ᐧFrom(w)).Encode(new map<@string, any>{["xMin"] = (int64)xMin, ["xMax"] = (int64)xMax, ["quantiles"] = quantiles, ["curve"] = plot});
     if (err != nil) {
         log.Printf("failed to serialize response: %v", err);
         return;
@@ -429,7 +429,7 @@ internal static void HandleDetails⁔(/*this*/ ж<mmu> Ꮡm, http.ResponseWriter
         links = append(links, m.newLinkedUtilWindow(ui, (time.Duration)(int64)window));
     }
 
-    err = json.NewEncoder(new http_ResponseWriterᴠWriter(w)).Encode(links);
+    err = json.NewEncoder(http_ResponseWriterᴠWriter.ᐧFrom(w)).Encode(links);
     if (err != nil) {
         log.Printf("failed to serialize trace: %v", err);
         return;

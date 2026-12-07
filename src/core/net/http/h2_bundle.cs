@@ -4502,7 +4502,7 @@ internal static void serveConn⁔(/*this*/ ж<http2Server> Ꮡs, net.Conn c, ж<
     sc.hpackEncoder = hpack.NewEncoder(new bytes_BufferжWriter(sc.ᏑheaderWriteBuf));
     sc.hpackEncoder.SetMaxDynamicTableSizeLimit(conf.MaxEncoderHeaderTableSize);
 
-    var fr = http2NewFramer(new http2bufferedWriterжWriter(sc.bw), new net_ConnᴠReader(c));
+    var fr = http2NewFramer(new http2bufferedWriterжWriter(sc.bw), net_ConnᴠReader.ᐧFrom(c));
     if (conf.CountError != nil) {
         fr.countError = conf.CountError;
     }
@@ -5237,7 +5237,7 @@ internal static partial error readPreface⁔(/*this*/ ж<http2serverConn> Ꮡsc)
     goǃ([GoFunc("(*http2serverConn).readPreface.func1")] () => {
         // Read the client preface
         var buf = new slice<byte>(len(http2ClientPreface));
-        var (_, err) = io.ReadFull(new net_ConnᴠReader(Ꮡsc.Value.conn), buf); if (err != nil) {
+        var (_, err) = io.ReadFull(net_ConnᴠReader.ᐧFrom(Ꮡsc.Value.conn), buf); if (err != nil) {
             errcʗ1.ᐸꟷ(err);
         } else if (!bytes.Equal(buf, http2clientPreface)) {
             var evalᴛ1 = fmt.Errorf("bogus greeting %q"u8, buf);
@@ -6812,7 +6812,7 @@ internal static void http2handleHeaderListTooLong(ResponseWriter w, ж<Request> 
     // Large) status code"
     const nint statusRequestHeaderFieldsTooLarge = 431; // only in Go 1.6+
     w.WriteHeader(statusRequestHeaderFieldsTooLarge);
-    io.WriteString(new ResponseWriterᴠWriter(w), h1HttpError431H1PRequestˢ);
+    io.WriteString(ResponseWriterᴠWriter.ᐧFrom(w), h1HttpError431H1PRequestˢ);
 }
 
 // called from handler goroutines.
@@ -8660,7 +8660,7 @@ internal static partial (ж<http2ClientConn>, error) newClientConn⁔(/*this*/ �
         timeout: conf.WriteByteTimeout,
         err: cc.Ꮡwerr
     ));
-    cc.br = bufio.NewReader(new net_ConnᴠReader(c));
+    cc.br = bufio.NewReader(net_ConnᴠReader.ᐧFrom(c));
     cc.fr = http2NewFramer(new bufio_WriterжWriter(cc.bw), new bufio_ReaderжReader(cc.br));
     cc.fr.SetMaxReadFrameSize(conf.MaxReadFrameSize);
     if (t.CountError != nil) {

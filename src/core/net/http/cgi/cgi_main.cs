@@ -145,7 +145,7 @@ internal static void childCGIProcess() {
     }}
     Serve(new http_HandlerFuncᴠHandler(new http.HandlerFunc([GoFunc("childCGIProcess.func1")] (http.ResponseWriter rw, ж<http.Request> req) => {
         if (req.FormValue(nilRequestBodyˢ) == "1"u8) {
-            fmt.Fprintf(new http_ResponseWriterᴠWriter(rw), "nil-request-body=%v\n"u8, req.Body == nil);
+            fmt.Fprintf(http_ResponseWriterᴠWriter.ᐧFrom(rw), "nil-request-body=%v\n"u8, req.Body == nil);
             return;
         }
         rw.Header().Set(xTestHeaderˢ, xTestValueˢ);
@@ -154,23 +154,23 @@ internal static void childCGIProcess() {
             return;
         }
         var (eb, ok) = req.Form[exactBodyˢ, ꟷ]; if (ok) {
-            io.WriteString(new http_ResponseWriterᴠWriter(rw), eb[0]);
+            io.WriteString(http_ResponseWriterᴠWriter.ᐧFrom(rw), eb[0]);
             return;
         }
         if (req.FormValue(writeForeverˢ) == "1"u8) {
-            io.Copy(new http_ResponseWriterᴠWriter(rw), (neverEnding)(rune)'a');
+            io.Copy(http_ResponseWriterᴠWriter.ᐧFrom(rw), (neverEnding)(rune)'a');
             for (;;) {
                 time.Sleep((time.Duration)(5000000000L)); // hang forever, until killed
             }
         }
-        fmt.Fprintf(new http_ResponseWriterᴠWriter(rw), "test=Hello CGI-in-CGI\n"u8);
+        fmt.Fprintf(http_ResponseWriterᴠWriter.ᐧFrom(rw), "test=Hello CGI-in-CGI\n"u8);
         foreach (var (k, vv) in req.Form) {
             foreach (var (_, v) in range(vv)) {
-                fmt.Fprintf(new http_ResponseWriterᴠWriter(rw), "param-%s=%s\n"u8, k, v);
+                fmt.Fprintf(http_ResponseWriterᴠWriter.ᐧFrom(rw), "param-%s=%s\n"u8, k, v);
             }
         }
         foreach (var (_, kv) in range(os.Environ())) {
-            fmt.Fprintf(new http_ResponseWriterᴠWriter(rw), "env-%s\n"u8, kv);
+            fmt.Fprintf(http_ResponseWriterᴠWriter.ᐧFrom(rw), "env-%s\n"u8, kv);
         }
     })));
     os.Exit(0);

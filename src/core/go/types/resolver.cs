@@ -80,7 +80,7 @@ internal static void arityMatch⁔(/*this*/ ж<Checker> Ꮡcheck, ж<ast.ValueSp
         if (l < len(s.Values)) {
             // init exprs from s
             var n = s.Values[l];
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(n), code, "extra init expr %s", n);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(n), code, "extra init expr %s", n);
             // TODO(gri) avoid declared and not used error here
         } else {
             // init exprs "inherited"
@@ -536,10 +536,10 @@ internal static void collectObjects⁔(/*this*/ ж<Checker> Ꮡcheck) {
                 obj = resolve(name, obj);
                 var err = Ꮡcheck.newError(DuplicateDecl);
                 var (pkgΔ1, ok) = obj._<ж<PkgName>>(ᐧ); if (ok) {
-                    err.addf(new Objectᴠpositioner(alt), "%s already declared through import of %s", alt.Name(), pkgΔ1.Imported().OrTypedNil());
+                    err.addf(Objectᴠpositioner.ᐧFrom(alt), "%s already declared through import of %s", alt.Name(), pkgΔ1.Imported().OrTypedNil());
                     err.addAltDecl(new PkgNameжObject(pkgΔ1));
                 } else {
-                    err.addf(new Objectᴠpositioner(alt), "%s already declared through dot-import of %s", alt.Name(), obj.Pkg().OrTypedNil());
+                    err.addf(Objectᴠpositioner.ᐧFrom(alt), "%s already declared through dot-import of %s", alt.Name(), obj.Pkg().OrTypedNil());
                     // TODO(gri) dot-imported objects don't have a position; addAltDecl won't print anything
                     err.addAltDecl(obj);
                 }
@@ -624,12 +624,12 @@ internal static (bool ptr, ast.Expr @base, slice<ж<ast.Ident>> tparams) unpackR
                     break;
                 }
                 case null: {
-                    Ꮡcheck.error(new ast_Exprᴠpositioner(ix.orig), InvalidSyntaxTree, parameterizedReceiverˢ);
+                    Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(ix.orig), InvalidSyntaxTree, parameterizedReceiverˢ);
                     break;
                 }
                 default: {
                     var argΔ1 = arg;
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(argΔ1), BadDecl, "receiver type parameter %s must be an identifier", argΔ1);
+                    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(argΔ1), BadDecl, "receiver type parameter %s must be an identifier", argΔ1);
                     break;
                 }}
                 if (par == nil) {

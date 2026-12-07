@@ -258,7 +258,7 @@ internal static (ж<Var>, ж<TypeParamList>) collectRecv⁔(/*this*/ ж<Checker>
         while (a != nil) {
             var baseType = unpointer(a.fromRHS);
             var (g, _) = baseType._<genericType>(ᐧ); if (g != nil && g.TypeParams() != nil) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(rbase), InvalidRecv, "cannot define new methods on instantiated type %s", g);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(rbase), InvalidRecv, "cannot define new methods on instantiated type %s", g);
                 recvType = new BasicжType(Typ[Invalid]); // avoid follow-on errors by Checker.validRecv
                 break;
             }
@@ -280,7 +280,7 @@ internal static (ж<Var>, ж<TypeParamList>) collectRecv⁔(/*this*/ ж<Checker>
                 // Methods on generic aliases are not permitted.
                 // Only report an error if the alias type is valid.
                 if (isValid(new AliasжType(tΔ1))) {
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(rbase), InvalidRecv, "cannot define new methods on generic alias type %s", tΔ1.OrTypedNil());
+                    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(rbase), InvalidRecv, "cannot define new methods on generic alias type %s", tΔ1.OrTypedNil());
                 }
                 // Ok to continue but do not set basetype in this case so that
                 // recvType remains invalid (was bug, see go.dev/issue/70417).
@@ -293,7 +293,7 @@ internal static (ж<Var>, ж<TypeParamList>) collectRecv⁔(/*this*/ ж<Checker>
             }}
         } else {
             if (cause != ""u8) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(rbase), InvalidRecv, "%s", cause);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(rbase), InvalidRecv, "%s", cause);
             }
             // Ok to continue but do not set baseType (see comment above).
         }
@@ -331,12 +331,12 @@ internal static (ж<Var>, ж<TypeParamList>) collectRecv⁔(/*this*/ ж<Checker>
                 }
             } else {
                 @string got = measure(len(recvTParams), typeParameterˢ);
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(rbase), BadRecv, "receiver declares %s, but receiver base type declares %d", got, len(baseTParams));
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(rbase), BadRecv, "receiver declares %s, but receiver base type declares %d", got, len(baseTParams));
             }
 
             // The type parameters declared by the receiver also serve as
             // type arguments for the receiver type. Instantiate the receiver.
-            Ꮡcheck.verifyVersionf(new ast_Exprᴠpositioner(rbase), go1_18, "type instantiation");
+            Ꮡcheck.verifyVersionf(ast_Exprᴠpositioner.ᐧFrom(rbase), go1_18, "type instantiation");
             var targs = new slice<Type>(len(recvTParams));
             foreach (var (i, targ) in range(recvTParams)) {
                 targs[i] = new TypeParamжType(targ);
@@ -384,7 +384,7 @@ internal static (ж<Var>, ж<TypeParamList>) collectRecv⁔(/*this*/ ж<Checker>
     var rbaseʗ1 = rbase;
     var recvʗ1 = recv;
     check.later([GoFunc("(*Checker).collectRecv.func1")] () => {
-        Ꮡcheck.validRecv(new ast_Exprᴠpositioner(rbaseʗ1), recvʗ1);
+        Ꮡcheck.validRecv(ast_Exprᴠpositioner.ᐧFrom(rbaseʗ1), recvʗ1);
     }).describef(new Varжpositioner(recv), "validRecv(%s)", recv.OrTypedNil());
 
     return (recv, recvTParamsList);

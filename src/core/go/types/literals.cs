@@ -209,7 +209,7 @@ internal static void compositeLit⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> 
                 foreach (var (_, eΔ1) in range(e.Elts)) {
                     var (kv, _) = eΔ1._<ж<ast.KeyValueExpr>>(ᐧ);
                     if (kv == nil) {
-                        Ꮡcheck.error(new ast_Exprᴠpositioner(eΔ1), MixedStructLit, mixtureOfFieldValueAndˢ);
+                        Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(eΔ1), MixedStructLit, mixtureOfFieldValueAndˢ);
                         continue;
                     }
                     var (key, _) = kv.Key._<ж<ast.Ident>>(ᐧ);
@@ -227,7 +227,7 @@ internal static void compositeLit⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> 
                             alt = new VarжObject(fields[j]);
                         }
                         @string msg = Ꮡcheck.lookupError(@base, key.Name, alt, true);
-                        Ꮡcheck.error(new ast_Exprᴠpositioner(kv.Key), MissingLitField, msg);
+                        Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(kv.Key), MissingLitField, msg);
                         continue;
                     }
                     var fld = fields[i];
@@ -304,7 +304,7 @@ internal static void compositeLit⁔(/*this*/ ж<Checker> Ꮡcheck, ж<operand> 
             foreach (var (_, eΔ3) in range(e.Elts)) {
                 var (kv, _) = eΔ3._<ж<ast.KeyValueExpr>>(ᐧ);
                 if (kv == nil) {
-                    Ꮡcheck.error(new ast_Exprᴠpositioner(eΔ3), MissingLitKey, missingKeyInMapLiteralˢ);
+                    Ꮡcheck.error(ast_Exprᴠpositioner.ᐧFrom(eΔ3), MissingLitKey, missingKeyInMapLiteralˢ);
                     continue;
                 }
                 Ꮡcheck.exprWithHint(Ꮡx, kv.Key, utyp.key);
@@ -395,12 +395,12 @@ internal static int64 indexedElts⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Ex
                     index = i;
                     validIndex = true;
                 } else {
-                    Ꮡcheck.errorf(new ast_Exprᴠpositioner(e), InvalidLitIndex, "index %s must be integer constant", kv.Key);
+                    Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(e), InvalidLitIndex, "index %s must be integer constant", kv.Key);
                 }
             }
             eval = kv.Value.Value;
         } else if (length >= 0 && index >= length) {
-            Ꮡcheck.errorf(new ast_Exprᴠpositioner(e), OversizeArrayLit, "index %d is out of bounds (>= %d)", index, length);
+            Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(e), OversizeArrayLit, "index %d is out of bounds (>= %d)", index, length);
         } else {
             validIndex = true;
         }
@@ -408,7 +408,7 @@ internal static int64 indexedElts⁔(/*this*/ ж<Checker> Ꮡcheck, slice<ast.Ex
         // if we have a valid index, check for duplicate entries
         if (validIndex) {
             if (visited[index]) {
-                Ꮡcheck.errorf(new ast_Exprᴠpositioner(e), DuplicateLitKey, "duplicate index %d in array or slice literal", index);
+                Ꮡcheck.errorf(ast_Exprᴠpositioner.ᐧFrom(e), DuplicateLitKey, "duplicate index %d in array or slice literal", index);
             }
             visited[index] = true;
         }
