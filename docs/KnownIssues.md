@@ -1258,13 +1258,12 @@ with what the conversion records beside it, never with the C# type. Reflection r
 rather than answer 0. These types carry no length:
 
 - `reflect.TypeFor[[4]int]()`, and any other array type named only as a type argument;
-- the element of an empty map literal of arrays, `reflect.TypeOf(map[string][4]int{}).Elem()`;
-- the pointee of a nil pointer written with `= nil` (`var p *[4]int = nil`), or declared at package level
-  (`var p *[4]int` outside a function);
 - the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number,
   `(*[4]byte)(unsafe.Pointer(nil))` or `(*[4]byte)(unsafe.Pointer(u))` with `u` zero;
 - the element of a nil slice of arrays taken from its value, `reflect.TypeOf(s).Elem()` for
   `var s [][4]int32`;
+- the key or element of a nil map of arrays taken from its value, `reflect.TypeOf(m).Elem()` for
+  `var m map[string][4]int`;
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
   `F func([7]byte)`;
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
@@ -1282,8 +1281,9 @@ named slice of arrays fills it as in Go. go2cs 1.26.11.2 returns an error there 
 
 Types taken from a value (`reflect.TypeOf([4]int{})`), a struct field or `reflect.ArrayOf` carry their lengths and
 are not affected, and so does the pointee of a nil written as a conversion (`p := (*[4]int)(nil)`) or returned,
-passed or assigned, or declared with its zero value inside a function (`var p *[4]int`). So does the element of
-a slice of arrays reached through a pointer to its variable, `reflect.TypeOf(&s).Elem().Elem()`, however `s`
+passed or assigned, declared with its zero value or with `= nil`, inside a function or at package level, or read
+from a struct field, an element or a channel into `any`. So does the key or element of a map of arrays made empty,
+`reflect.TypeOf(map[string][4]int{}).Elem()`, and the element of a slice of arrays reached through a pointer to its variable, `reflect.TypeOf(&s).Elem().Elem()`, however `s`
 was declared, and `new([][4]int)`. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
 of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
 of a func type built by `reflect.FuncOf`.
@@ -1292,10 +1292,9 @@ In go2cs 1.26.11.2, `Type.Len` reads these lengths as 0 instead of panicking. Th
 array that is not empty: `CanConvert` from a slice of three to `[5]int` answers true, and `Convert`, `reflect.New`
 and `reflect.Zero` build a 0-length array.
 
-**Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`), use a named array type, or write a nil
-pointer as a conversion (`p := (*[4]int)(nil)`) or, inside a function, without `= nil`. Take the element type of
-a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`). To send a nil slice of arrays
-with `encoding/gob`, encode an empty one (`[][4]int{}`), which decodes to the same nil slice.
+**Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
+element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`). To send a nil
+slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which decodes to the same nil slice.
 <!-- 2026-12-06, i9 G5 (claude/i9-g5-nil-array-dims), COORD rulings G5 = A + B and the uniform refusal; the gob
      error-to-panic sentence is COORD's request of the same day ("name this one explicitly in KnownIssues beside the
      dims-less-array refusal, with what triggers it"). Two converted probes, Go 1.26.11 against the G5 converter and
@@ -1342,6 +1341,14 @@ with `encoding/gob`, encode an empty one (`[][4]int{}`), which decodes to the sa
      equal to go run: `var p2 *[4]int32 = nil` and a package var still refuse (not M2's emission sites, kept in
      the first bullet); the nil slice value and the nil gob Encode refuse; gob Encode of an empty [][4]int32
      answers "0 true" exactly as Go's nil encode does, which is the workaround. -->
+
+<!-- 2026-12-07, P2 I9-NILPTR-DIMS (claude/p2-nilptr-dims on df695f89bd), COORD ruling 2026-12-07T21:50Z: a local or
+     package `var p *[N]T = nil` and a package `var p *[N]T` take NilBoxOfDims(N); the empty-interface boundary
+     names the lengths (OrTypedNil(dims)) for a nil read from a field, an element, a map miss or a receive; a map
+     literal or make records its key and value lengths on the store. So the empty-map and the `= nil`/package
+     bullets are gone. Guard: NilPtrArrayDimsProducers, 22 lines output-compared, 17 red at df695f89bd. Filed for
+     after the seat, still refusing: the nil element of a []*[N]T read as TypeOf(s).Elem().Elem() (a type, not a
+     value, so no boundary), a nil inside a non-empty interface, a defined pointer type, and a nil map. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

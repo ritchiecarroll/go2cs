@@ -271,6 +271,35 @@ func zeroValueBoxDims(t types.Type) []int64 {
 	}
 }
 
+// nilArrayPtrSpecValue reports whether the i-th value of a var spec is a bare `nil` bound for a declared
+// UNDEFINED pointer to an array. `var p *[N]T = nil` is the zero value spelled out, so visitValueSpec gives it
+// the zero-value emission, which carries the lengths, in place of the dims-less `default` a nil renders.
+func (v *Visitor) nilArrayPtrSpecValue(valueSpec *ast.ValueSpec, i int) bool {
+	if i >= len(valueSpec.Values) || len(valueSpec.Values) != len(valueSpec.Names) || !v.identIsUniverseNilExpr(ast.Unparen(valueSpec.Values[i])) {
+		return false
+	}
+
+	def := v.info.Defs[valueSpec.Names[i]]
+
+	return def != nil && v.nilArrayPtrValueForTarget(def.Type()) != ""
+}
+
+// typedNilBoxAccessorFor is TypedNilBoxAccessor for a pointer of static type t. A pointer whose pointee chain
+// holds an array passes those lengths, `OrTypedNil(4L)`, so a NULL box crosses into `any` as the typed nil that
+// carries them (ж<T>.NilBoxOfDims) rather than the dims-less one. The boundary is the one place every nil
+// pointer reaches whatever produced it: a struct field, a slice, array or map element, a map miss and a channel
+// receive are all `default` where they are minted, and no declaration can stamp them. Every other pointer keeps
+// the bare accessor, byte for byte.
+func typedNilBoxAccessorFor(t types.Type) string {
+	dims := nilArrayPtrDims(t)
+
+	if len(dims) == 0 {
+		return TypedNilBoxAccessor
+	}
+
+	return "OrTypedNil(" + dimsLiteralArgs(dims) + ")"
+}
+
 // dimsLiteralArgs renders dims as the C# `long` literal list the stamped forms take (`4L, 8L`), or
 // "" for none. `long` for the reason nilArrayPtrValue gives.
 func dimsLiteralArgs(dims []int64) string {

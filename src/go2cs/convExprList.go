@@ -429,7 +429,7 @@ func (v *Visitor) convExprList(exprs []ast.Expr, prevEndPos token.Pos, callConte
 		// box-vs-value-alias half of the same boundary is already applied above, through
 		// argTypeIsPtr's identContext.isPointer.
 		if callContext != nil && callContext.anyBoxedPtrArgs[i] && !spreadArg && !totalReplacement && !v.pointerExprNeverRendersNull(expr) {
-			resultExpr += "." + TypedNilBoxAccessor
+			resultExpr += "." + typedNilBoxAccessorFor(v.getType(expr, false))
 		}
 
 		// The FUNC twin of the boundary above. applyTypedNilFuncBox is a no-op for every non-func

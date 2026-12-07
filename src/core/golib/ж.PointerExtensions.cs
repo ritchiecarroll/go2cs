@@ -97,6 +97,30 @@ namespace go;
     }
 
     /// <summary>
+    /// <see cref="OrTypedNil{T}(ж{T}?)"/> for a pointer whose pointee chain holds an ARRAY: a nil one
+    /// crosses as the typed nil that carries the array lengths (<see cref="ж{T}.NilBoxOfDims"/>).
+    /// </summary>
+    /// <typeparam name="T">Pointee type of the pointer.</typeparam>
+    /// <param name="box">The pointer, which may be <c>null</c>.</param>
+    /// <param name="dims">The Go array dimensions of the pointer's STATIC type, outermost first.</param>
+    /// <remarks>
+    /// A Go array's length is part of its type and not of <c>array&lt;T&gt;</c>, and a nil pointer has no
+    /// pointee to measure it from. Where nil is produced (a struct field, a slice, array or map element, a
+    /// map miss, a channel receive) it is <c>default</c>, which carries nothing, so the converter passes the
+    /// lengths here, at the boundary every such nil reaches: <c>var h struct{ p *[2]int8 }; any(h.p)</c>
+    /// reads <c>*[2]int8</c>, as Go does, not <c>*[]int8</c>. The plain <see cref="ж{T}.NilBox"/> is replaced
+    /// too, as the same dims-less nil. A real box is returned as it is: its pointee measures itself, and a
+    /// box that already carries dims keeps them.
+    /// </remarks>
+    public static ж<T> OrTypedNil<T>(this ж<T>? box, params long[] dims)
+    {
+        if (box is null || ReferenceEquals(box, ж<T>.NilBox))
+            return ж<T>.NilBoxOfDims(dims);
+
+        return box;
+    }
+
+    /// <summary>
     /// The element <paramref name="index"/> of the array this pointer references — Go's <c>p[i]</c> on a
     /// <c>*[N]T</c>, emitted for a local bound by the native field-view door
     /// (<see cref="builtin.NativeFieldArrayPointer{T}"/>).
