@@ -1751,6 +1751,23 @@ assignment between the two work as in Go; only `==` on the types differs.
      (src/tests/GolibTests), which asserts today's false for ==, and true for AssignableTo both ways and for
      ConvertibleTo; made red once by flipping the == assertion. A cure turns it red and retires this entry. -->
 
+## A func type's array result reports length 0 through `reflect` {#a-func-types-array-result-reports-length-0-through-reflect}
+
+**Symptom.** For a func type whose result is an array, `reflect` reads the result's length as 0:
+`reflect.TypeFor[func() [3]int]().Out(0).Len()` prints `0` where Go prints `3`, and the same holds for a defined
+type such as `type FR func() [3]int` and for the type of a func value.
+
+**Cause.** C# spells every Go `[N]T` as one `array<T>`, so an array's length has to travel beside the type. go2cs
+carries it for a func's parameters, but not yet for its results.
+
+**Workaround.** Read the length from a value the func returns (`len(f())`), not from its type.
+<!-- 2026-12-08, P1 (R-NADIM-ELEM seat; COORD 20261208T071944Z files it as R-FUNCRESULT-DIMS). Measured in the seat's
+     probe at the G1 tip c6a8f377c5: `type FR func() [3]int`, TypeOf(FR(f)).Out(0).Len() and TypeFor[FR]().Out(0).Len()
+     both 0 (Go 3). The converter emits `public delegate array<nint> FR();` with no result dims, and golib's
+     FuncParamDims / DelegateTypeParamDims read parameters only. Pinned by TestDefinedContainersCarryTheirOwnArrayDims
+     (src/go2cs/definedContainerDims_test.go), which asserts that emission; a cure turns it red and retires this
+     entry. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
