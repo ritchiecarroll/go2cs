@@ -33,6 +33,9 @@ internal static void main() {
     var pairs = GoReflect.WithElemDims(new array<Type>[]{array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho), new localжType(Ꮡl)]), array<Type>([new localжType(Ꮡl), new proto_ICMPTypeᴠType(proto.TypeReply)])}.slice(), 2);
     fmt.Println("nested:", pairs[0][0].Protocol(), pairs[0][1].Protocol(), pairs[1][0].Protocol(), pairs[1][1].Protocol());
 
+    var rows = slice<slice<Type>>([[new proto_ICMPTypeᴠType(proto.TypeEcho), new localжType(Ꮡl)]]);
+    fmt.Println("slice:", len(rows[0]), rows[0][0].Protocol(), rows[0][1].Protocol());
+
     var grid = new array<Type>[]{array<Type>([new proto_ICMPTypeᴠType(proto.TypeReply)]), array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)])}.array();
     fmt.Println("grid:", grid[0][0].Protocol(), grid[1][0].Protocol());
 

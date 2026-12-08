@@ -48,6 +48,10 @@ func main() {
 	pairs := [][2]Type{{proto.TypeEcho, &l}, {&l, proto.TypeReply}}
 	fmt.Println("nested:", pairs[0][0].Protocol(), pairs[0][1].Protocol(), pairs[1][0].Protocol(), pairs[1][1].Protocol())
 
+	// Slice of slices: the same element context serves an elided inner slice.
+	rows := [][]Type{{proto.TypeEcho, &l}}
+	fmt.Println("slice:", len(rows[0]), rows[0][0].Protocol(), rows[0][1].Protocol())
+
 	// Array of arrays, elided at both levels.
 	grid := [2][1]Type{{proto.TypeReply}, {proto.TypeEcho}}
 	fmt.Println("grid:", grid[0][0].Protocol(), grid[1][0].Protocol())
