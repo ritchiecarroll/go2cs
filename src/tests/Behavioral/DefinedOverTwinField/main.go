@@ -167,10 +167,7 @@ func main() {
 	// Conversions share the backing array and the map.
 	b := B(d)
 	b.List[0].Tag = 11
-	// DODGE: Go writes this `b.M["a"] = A{Tag: 33}`. An element store through a twin map field read off a plain struct
-	// variable converts to CS1612; seat claude/g-twin-map-elem-store restores the direct store as its red line.
-	bm := b.M
-	bm["a"] = A{Tag: 33}
+	b.M["a"] = A{Tag: 33}
 	fmt.Println("convert:", tags(d.List), keys(d.M), b.V)
 	back := DB(b)
 	back.List = append(back.List[:1], A{Tag: 12})

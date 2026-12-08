@@ -649,10 +649,10 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
 
     [TestMethod]
-    public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
+    public void CheckDefinedOverForeignNamedMap() => CheckTarget("DefinedOverForeignNamedMap");
 
     [TestMethod]
-    public void CheckDefinedOverForeignNamedMap() => CheckTarget("DefinedOverForeignNamedMap");
+    public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
 
     [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
@@ -760,13 +760,13 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckEmbedDirectiveForms() => CheckTarget("EmbedDirectiveForms");
 
     [TestMethod]
+    public void CheckEmbedIfacePartialPromotion() => CheckTarget("EmbedIfacePartialPromotion");
+
+    [TestMethod]
     public void CheckEmbedKeywordFieldName() => CheckTarget("EmbedKeywordFieldName");
 
     [TestMethod]
     public void CheckEmbedLayoutMatchesGo() => CheckTarget("EmbedLayoutMatchesGo");
-
-    [TestMethod]
-    public void CheckEmbedIfacePartialPromotion() => CheckTarget("EmbedIfacePartialPromotion");
 
     [TestMethod]
     public void CheckEmbeddedArrayCopy() => CheckTarget("EmbeddedArrayCopy");
@@ -3386,6 +3386,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTupleSpreadIntoCall() => CheckTarget("TupleSpreadIntoCall");
+
+    [TestMethod]
+    public void CheckTwinMapElemStore() => CheckTarget("TwinMapElemStore");
 
     [TestMethod]
     public void CheckTwoLevelDefinedStruct() => CheckTarget("TwoLevelDefinedStruct");

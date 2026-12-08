@@ -150,8 +150,7 @@ internal static void main() {
 
     var b = (B)d;
     b.List[0].Tag = 11;
-    var bm = b.M;
-    bm["a"] = new A(Tag: 33);
+    b.M["a"] = new A(Tag: 33);
     fmt.Println("convert:", tags(d.List), keys(d.M), b.V);
     var back = (DB)b;
     back.List = append(back.List[..1], new A(Tag: 12));
