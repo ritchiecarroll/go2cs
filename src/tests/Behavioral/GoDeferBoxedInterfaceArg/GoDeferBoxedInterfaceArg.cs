@@ -84,10 +84,59 @@ internal static void invokeAndDone(ж<Δsync.WaitGroup> wg, Invoker invoker) { G
     invoker.Invoke();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
+internal static void invokeNow(Invoker invoker) { invoker.Invoke(); }
+
+partial struct count /*num:nint*/;
+
+internal static void deferApprox<T>(T t)
+    where T : /* ~int */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new() { GoFrame ᒐ = default; try
+{
+    defer(ᴛ1 => echo(ᴛ1), t, ref ᒐ);
+    t++;
+    fmt.Println("approx now", (nint)builtin.ConvertToUInt64<T>(t));
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void deferInvoker<S>(S s)
+    where S : Invoker { GoFrame ᒐ = default; try
+{
+    s = s.ΔCopy();
+
+    defer(ᴛ1 => invokeNow(ᴛ1), s.ΔCopy(), ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static void deferAny<T>(T t) { GoFrame ᒐ = default; try {
+    t = t.ΔCopy();
+
+    defer(ᴛ1 => echo(ᴛ1), (t).OrTypedNilOf().ΔCopy(), ref ᒐ);
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+internal static partial void goTypeParams<T, S>(T t, S s)
+    where T : /* ~int */ IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>, IDivisionOperators<T, T, T>, IIncrementOperators<T>, IDecrementOperators<T>, IUnaryNegationOperators<T, T>, IModulusOperators<T, T, T>, IBitwiseOperators<T, T, T>, IShiftOperators<T, int, T>, IEqualityOperators<T, T, bool>, IComparisonOperators<T, T, bool>, new()
+    where S : Invoker
+{
+    s = s.ΔCopy();
+
+    ref var wg = ref heap(new Δsync.WaitGroup(), out var Ꮡwg);
+    Ꮡwg.Add(1);
+    goǃ((ᴛ1, ᴛ2) => reportValue(ᴛ1, ᴛ2), Ꮡwg, t);
+    Ꮡwg.Wait();
+
+    Ꮡwg.Add(1);
+    goǃ((ᴛ1, ᴛ2) => invokeAndDone(ᴛ1, ᴛ2), Ꮡwg, s.ΔCopy());
+    Ꮡwg.Wait();
+}
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
+private static readonly @string genˢ = "gen"u8;
+
 internal static void main() {
     fmt.Println(run("tmp"));
     deferValues();
     goValues();
+    deferApprox((count)11);
+    deferInvoker(new point(1, 2));
+    deferAny(new point(13, 14));
+    goTypeParams((count)12, (removeAll)(@string)genˢ);
 }
 
 } // end main_package
