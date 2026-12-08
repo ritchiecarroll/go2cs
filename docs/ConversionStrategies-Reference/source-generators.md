@@ -268,7 +268,7 @@ becomes `array<byte>` and the length would be lost. The comment `/*[32]*/` keeps
 prefix, on a parameter, on a field, on a map's key type argument, and on a defined type whose inner lengths
 its definition does not spell. Nested arrays list each length in order.
 
-<!-- source: src/go2cs/testdata/markercomments/main.cs:68-83 -->
+<!-- source: src/go2cs/testdata/markercomments/main.cs:75-90 -->
 ```csharp
     internal /*[3]*/ ж<array<nint>> p;
 …
