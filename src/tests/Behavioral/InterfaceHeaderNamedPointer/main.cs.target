@@ -33,6 +33,8 @@ partial class P /*ж<pair>*/;
 
 partial class Q /*ж<nint>*/;
 
+/*[4]*/ partial class PA /*ж<array<nint>>*/;
+
 internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
@@ -113,6 +115,23 @@ internal static void main() {
     });
     var ipʗ2 = ip;
     @try("13 unpack Q(ip) Data is ip", [GoFunc("main.func13")] () => fmt.Sprint(unpackEFace(new Q(ipʗ2)).data == @unsafe.Pointer.FromPinnedBox(ipʗ2)));
+
+    ref var arr = ref heap<array<nint>>(array<nint>([1, 2, 3, 4]), out var Ꮡarr);
+    PA na = default;
+    @unsafe.Pointer paWord = unpackEFace((na ?? (PA)nil)).rtype;
+
+    @try("14 PA type word, nil Data", [GoFunc("main.func14")] () => {
+        var v = packEFace(paWord, nil);
+        var (q, ok) = v._<PA>(ᐧ);
+        return fmt.Sprint(reflect.TypeOf(v), " ", ok, " ", q == nil, " ", reflect.TypeOf(v).Elem().Len());
+    });
+    @try("15 PA type word, live Data", [GoFunc("main.func15")] () => {
+        var (q, ok) = packEFace(paWord, @unsafe.Pointer.FromPinnedBox(Ꮡarr))._<PA>(ᐧ);
+        q.Value[2] = 30;
+        var evalᴛ1 = (ж<array<nint>>)(q) == Ꮡarr;
+        var evalᴛ2 = unpackEFace(new PA(Ꮡarr));
+        return fmt.Sprint(ok, " ", evalᴛ1, " ", Ꮡarr.Value[2], " ", evalᴛ2.data == @unsafe.Pointer.FromPinnedBox(Ꮡarr));
+    });
 }
 
 } // end main_package

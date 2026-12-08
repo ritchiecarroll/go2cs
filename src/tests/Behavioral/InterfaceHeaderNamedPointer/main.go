@@ -33,6 +33,9 @@ type P *pair
 
 type Q *int
 
+// A named pointer to an array: reflect reads the array's length through it.
+type PA *[4]int
+
 func try(name string, f func() string) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -111,5 +114,21 @@ func main() {
 	})
 	try("13 unpack Q(ip) Data is ip", func() string {
 		return fmt.Sprint(unpackEFace(Q(ip)).data == unsafe.Pointer(ip))
+	})
+
+	// A named pointer to an array.
+	arr := [4]int{1, 2, 3, 4}
+	var na PA
+	paWord := unpackEFace(na).rtype
+
+	try("14 PA type word, nil Data", func() string {
+		v := packEFace(paWord, nil)
+		q, ok := v.(PA)
+		return fmt.Sprint(reflect.TypeOf(v), " ", ok, " ", q == nil, " ", reflect.TypeOf(v).Elem().Len())
+	})
+	try("15 PA type word, live Data", func() string {
+		q, ok := packEFace(paWord, unsafe.Pointer(&arr)).(PA)
+		q[2] = 30
+		return fmt.Sprint(ok, " ", (*[4]int)(q) == &arr, " ", arr[2], " ", unpackEFace(PA(&arr)).data == unsafe.Pointer(&arr))
 	})
 }

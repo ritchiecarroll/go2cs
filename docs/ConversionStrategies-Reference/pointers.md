@@ -1906,7 +1906,7 @@ Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
 listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
 round trips; a pointer pack; against Go). A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
-the behavioral `InterfaceHeaderNamedPointer` (`type P *pair` and `type Q *int` packed with nil and live Data words,
+the behavioral `InterfaceHeaderNamedPointer` (`type P *pair`, `type Q *int` and `type PA *[4]int` packed with nil and live Data words,
 type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).
 <!-- 2026-12-08, claude/p5-eface-namedptr (COORD dispatch, i9's probe). Red at 93f68bcabe: packs refused by name
      ("its Data word names no value", "holds a pair where the Type names P") and the unpack of P(p), P(nil) and
