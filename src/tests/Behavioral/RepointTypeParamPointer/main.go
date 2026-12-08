@@ -1,9 +1,12 @@
-// A pointer parameter that a func literal assigns keeps its box and takes no entry alias, so every
-// later read and write in the body goes through the new target (see PointerParamClosureRepoint).
-// The converter found those parameters by their Go type being a pointer, which left out a type
-// parameter whose core is a pointer (`[P *int]`). Such a parameter is erased to its box like a plain
-// pointer and took the entry alias, so the literal's `p = other` was written as a store through the
-// alias (`p.Value = other`) instead of a repoint. Each function's comment gives what Go prints.
+// A pointer parameter that a func literal assigns keeps its box and takes no entry alias, so every later read and
+// write in the body goes through the new target (see PointerParamClosureRepoint). The converter found those
+// parameters by their Go type being a pointer, which left out a type parameter whose core is a pointer
+// (`[P *int]`). Such a parameter is erased to its box like a plain pointer and took the entry alias, so the
+// literal's `p = other` was written as a store through the alias (`Ꮡp.Value = other`) instead of a repoint.
+// A repoint in the body itself (`p = other` with no literal) missed the same way: the repoint test asked whether
+// the right side was a pointer, and an erased type parameter's type is not, so the box was assigned into the
+// parameter's value alias: a compile error, or, for `p = nil`, a silent write of the zero value into the caller's
+// variable. Each function's comment gives what Go prints.
 package main
 
 import "fmt"
@@ -63,6 +66,25 @@ func idiom[T any, PT setter[T]](p PT, other PT) {
 	p.set(2)
 }
 
+// bodyMoved repoints the parameter in the body itself, with no func literal, and writes through it: 1 2.
+func bodyMoved[P *int](p P, other P) {
+	p = other
+	*p = 2
+}
+
+// fromParam repoints a plain *int parameter from a type parameter value and writes through it: 3, then 1 3.
+func fromParam[P *int](q *int, p P) int {
+	q = p
+	*q = 3
+	return *q
+}
+
+// toNil sets the parameter to nil, which moves it and leaves the target alone: true, then 1.
+func toNil[P *int](p P) bool {
+	p = nil
+	return p == nil
+}
+
 // shadowed assigns a literal's own p, which shadows the parameter, so the parameter does not move
 // and the write lands in its first target: 2 1.
 func shadowed[P *int](p P, other P) {
@@ -95,6 +117,16 @@ func main() {
 	x, y := &counter{1}, &counter{1}
 	idiom(x, y)
 	fmt.Println("idiom:", x.n, y.n)
+
+	a, b = 1, 1
+	bodyMoved(&a, &b)
+	fmt.Println("bodyMoved:", a, b)
+
+	a, b = 1, 1
+	fmt.Println("fromParam:", fromParam(&a, &b), a, b)
+
+	a = 1
+	fmt.Println("toNil:", toNil(&a), a)
 
 	a, b = 1, 1
 	shadowed(&a, &b)

@@ -92,6 +92,34 @@ internal static void idiom<T, PTΔsetter>(ж<T> p, ж<T> other)
     PTΔsetter.set(p, 2);
 }
 
+internal static void bodyMoved(ж<nint> Ꮡp, ж<nint> other)
+    /* where P : *int (erased: P renders as ж<nint>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p = other;
+    p = 2;
+}
+
+internal static nint fromParam(ж<nint> Ꮡq, ж<nint> p)
+    /* where P : *int (erased: P renders as ж<nint>) */
+{
+    ref var q = ref Ꮡq.DerefOrNull();
+
+    q = p;
+    q = 3;
+    return q;
+}
+
+internal static bool toNil(ж<nint> Ꮡp)
+    /* where P : *int (erased: P renders as ж<nint>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+
+    p = default;
+    return Ꮡp == nil;
+}
+
 internal static void shadowed(ж<nint> Ꮡp, ж<nint> other)
     /* where P : *int (erased: P renders as ж<nint>) */
 {
@@ -132,6 +160,16 @@ internal static void main() {
     var (x, y) = (Ꮡ(new counter(1)), Ꮡ(new counter(1)));
     idiom<counter, counterжsetterΔshape>(x, y);
     fmt.Println("idiom:", x.n, y.n);
+
+    (a, b) = (1, 1);
+    bodyMoved(Ꮡa, Ꮡb);
+    fmt.Println("bodyMoved:", a, b);
+
+    (a, b) = (1, 1);
+    fmt.Println("fromParam:", fromParam(Ꮡa, Ꮡb), a, b);
+
+    a = 1;
+    fmt.Println("toNil:", toNil(Ꮡa), a);
 
     (a, b) = (1, 1);
     shadowed(Ꮡa, Ꮡb);
