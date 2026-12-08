@@ -825,7 +825,7 @@ fmt.Println("map of arrays:", arrs[1], len(arrs))
 
 <!-- source: src/tests/Behavioral/SelectRecvMapElement/main.cs.target:110-119 -->
 ```csharp
-var arrs = new map<nint, array<nint>>{};
+var arrs = GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2);
 var ac = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
 ac.ᐸꟷ(array<nint>([8, 9]));
 var acᴛ1 = ac;
