@@ -1886,13 +1886,17 @@ their emission. It materializes the header from the live interface on each acces
   and by `uintptr`. golib is below internal/abi, which registers the provider (`go.golib.InterfaceHeaders`, first
   registrant wins) and which golib initializes on first use. A nil interface reads nil words.
 - **Data** of a Go pointer is the pointer, the box; reflect's `Type` holds its `*rtype` through an adapter, and the
-  word is the `*rtype`, not the adapter. Every other dynamic type reads a pointer to a fresh box holding a copy.
+  word is the `*rtype`, not the adapter. A named pointer type (`type P *T`) is a pointer too: it is emitted as a
+  generated wrapper class over the `ж<T>` box, and its Data is the box the wrapper holds, nil for P's nil, so
+  `unpackEFace(P(p)).data == unsafe.Pointer(p)` as in Go. Every other dynamic type reads a pointer to a fresh box
+  holding a copy.
 
 A WHOLE store, `*(*H)(unsafe.Pointer(&x)) = h` with `x` an interface, commits: the converter emits it as
 `global::go.golib.HeaderStore.Store(Ꮡx.Reinterpret<any, H>(), h);` (`interfaceHeaderStore`), which stores and calls
 `OnHeaderStore`, because a store through `Value`'s `ref` is invisible to the box (the wall
 `nativeBackedArrayPointerStore` answers for another shape). The interface becomes nil for a nil Type, the pointer
-for a pointer type, otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
+for a pointer type (for a named pointer type, the box wrapped into its class, and the type's canonical nil for a
+nil Data word), otherwise a copy of the value Data's box holds; into a non-empty interface it goes through
 golib's own assertion. A Type word this runtime did not mint, a Data of another type, and a value that does not
 implement the interface are refused by name. The limits are in
 [Known issues](../KnownIssues.md#an-interfaces-type-and-data-words-through-unsafe-have-four-limits).
@@ -1901,7 +1905,12 @@ Guarded by: GolibTests' `InterfaceHeaderBoxTests`, the converter's
 `TestInterfaceHeaderStoreCommitsOnlyTheWholeInterfaceHeader` (the two whole stores commit; a field store, a
 listNode-like struct, the header shape over a non-interface and a padded shape keep their emission), and the
 behavioral `InterfaceHeaderWords` (reflect agreement for int32, string, a struct, `*T`, a map and nil; typeOf;
-round trips; a pointer pack; against Go).
+round trips; a pointer pack; against Go). A named pointer type: GolibTests' `InterfaceHeaderNamedPointerTests` and
+the behavioral `InterfaceHeaderNamedPointer` (`type P *pair` and `type Q *int` packed with nil and live Data words,
+type assertions, a write through the result, reflect, and the unpacked Data word of P(p) and P(nil), against Go).
+<!-- 2026-12-08, claude/p5-eface-namedptr (COORD dispatch, i9's probe). Red at 93f68bcabe: packs refused by name
+     ("its Data word names no value", "holds a pair where the Type names P") and the unpack of P(p), P(nil) and
+     Q(p) read false where Go reads true, because IsGoPointer is false for the wrapper class. -->
 <!-- 2026-12-06, claude/g-iface-header-box, COORD ruling (protobuf option 1, golib intrinsics; the converter arm
      accepted at the correction). Red at 00b3f3e93b: the row's first read panicked "cannot read native memory as
      main.eface" (exit 2, Go 0). Census of std emission: 3 interface-to-struct reinterprets, none of the shape and
