@@ -112,6 +112,16 @@ internal static bool toNil(ж<nint> Ꮡp)
     return Ꮡp == nil;
 }
 
+internal static void swap(ж<nint> Ꮡp, ж<nint> Ꮡq)
+    /* where P : *int (erased: P renders as ж<nint>) */
+{
+    ref var p = ref Ꮡp.DerefOrNull();
+    ref var q = ref Ꮡq.DerefOrNull();
+
+    (Ꮡp, Ꮡq) = (Ꮡq, Ꮡp); p = ref Ꮡp.DerefOrNull(); q = ref Ꮡq.DerefOrNull();
+    p = 5;
+}
+
 internal static void shadowed(ж<nint> Ꮡp, ж<nint> other)
     /* where P : *int (erased: P renders as ж<nint>) */
 {
@@ -162,6 +172,10 @@ internal static void main() {
 
     a = 1;
     fmt.Println("toNil:", toNil(Ꮡa), a);
+
+    (a, b) = (1, 1);
+    swap(Ꮡa, Ꮡb);
+    fmt.Println("swap:", a, b);
 
     (a, b) = (1, 1);
     shadowed(Ꮡa, Ꮡb);

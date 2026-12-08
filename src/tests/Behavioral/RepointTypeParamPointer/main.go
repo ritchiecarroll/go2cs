@@ -85,6 +85,13 @@ func toNil[P *int](p P) bool {
 	return p == nil
 }
 
+// swap exchanges the two parameters in one tuple assignment, which moves both, then writes through p, which now
+// points at the second argument: 1 5.
+func swap[P *int](p, q P) {
+	p, q = q, p
+	*p = 5
+}
+
 // shadowed assigns a literal's own p, which shadows the parameter, so the parameter does not move
 // and the write lands in its first target: 2 1.
 func shadowed[P *int](p P, other P) {
@@ -127,6 +134,10 @@ func main() {
 
 	a = 1
 	fmt.Println("toNil:", toNil(&a), a)
+
+	a, b = 1, 1
+	swap(&a, &b)
+	fmt.Println("swap:", a, b)
 
 	a, b = 1, 1
 	shadowed(&a, &b)
