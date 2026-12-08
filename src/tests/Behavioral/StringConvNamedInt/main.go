@@ -20,6 +20,8 @@ type Character byte // named type over byte (goccy/go-yaml token.Character)
 
 type Label string // named string target
 
+type Rune rune // named type over rune
+
 const (
 	SequenceEntryCharacter Character = '-'
 	SpaceCharacter         Character = ' '
@@ -64,4 +66,10 @@ func main() {
 	// The hop converts the whole operand: the sum wraps in the named byte type first.
 	var hi Character = 255
 	fmt.Printf("%q %q\n", string(hi+2), Label(hi+3)) // "\x01" "\x02"
+
+	// A unary operand converts whole too: a cast bound to the operator would not parse as one.
+	r := Rune('a')
+	fmt.Printf("%q %q\n", string(-r), Label(-r)) // U+FFFD twice (a negative code point is invalid)
+	var cb Character = 0xBE
+	fmt.Printf("%q %q\n", string(^cb), Label(^cb)) // "A" "A" (^0xBE in a byte is 0x41)
 }

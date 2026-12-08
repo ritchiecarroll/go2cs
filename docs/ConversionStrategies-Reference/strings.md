@@ -241,14 +241,35 @@ A `var` initializer renders as an expression, so each literal piece of a concate
 | a defined string type to `[]byte` | `slice<byte>((@string)v)`: the explicit `@string` step leaves one implicit conversion |
 | to or from a slice of a defined byte type | `widen<byte, Uint8>(slice<byte>((@string)"hello"u8), elemᴛ0 => (Uint8)elemᴛ0)`: an element-wise copy, which is what Go's conversion costs anyway |
 | a literal to a named `[]byte` type | `((htmlSig)slice<byte>((@string)"<!DOCTYPE HTML"u8))` |
+| a named byte or rune slice to a defined string type | `(IPFamily)(@string)(slice<byte>)ip`: the steps `string(ip)` takes, then the target's own conversion |
 
 `string([]rune)` writes U+FFFD for each invalid rune (a surrogate, or a value outside `0..0x10FFFF`), as Go does. golib's `builtin.ToUTF8Bytes` is the single encoder. The behavioral tests `DefinedElemStringConversion`, `NamedByteSliceFromStringLit` and `InvalidRuneString` cover these.
+
+**A named slice converted to a defined string type takes two explicit steps.** k8s.io/utils/net converts a `net.IP` (`type IP []byte`) to its `type IPFamily string`. Each side is a wrapper struct: the slice converts only to its underlying `slice<byte>`, and the string type converts only from `@string`. C# never chains two user-defined conversions, so the converter writes both steps:
+
+<!-- source: src/tests/Behavioral/NamedSliceToNamedString/main.go:15-30 -->
+```go
+type IPFamily string
+…
+	ip := iplike.V4(65, 66)
+	f := IPFamily(ip) // foreign named byte slice
+```
+
+<!-- source: src/tests/Behavioral/NamedSliceToNamedString/main.cs.target:9-23 -->
+```csharp
+partial struct IPFamily /*@string*/;
+…
+    var ip = iplike.V4(65, 66);
+    IPFamily f = (IPFamily)(@string)(slice<byte>)ip;
+```
+
+A rune slice takes `(slice<rune>)` in the same place. A slice of a defined element type projects its elements back to the basic type first, as `string(x)` does. An unnamed `[]byte` or `[]rune` keeps the direct cast, which needs only one user-defined conversion. Guarded by: `NamedSliceToNamedString` (foreign and local named byte and rune slices, a defined element type, a sub-slice, map key, comparison, method call and copy semantics).
 
 ## A named integer converted to `string` hops through its underlying integer
 
 Go's `string(x)` for an integer `x` yields the UTF-8 encoding of that code point. When `x` has a named integer type, its C# value is the type's wrapper struct, which converts implicitly only to its underlying integer, and C# never chains that conversion with `@string`'s. So the converter writes the underlying integer as an explicit step: `(@string)(byte)c`. A typed constant of the named type takes the same step, because it renders as the same wrapper.
 
-<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:19-26 -->
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:19-28 -->
 ```go
 type Character byte // named type over byte (goccy/go-yaml token.Character)
 …
@@ -258,7 +279,7 @@ const (
 )
 ```
 
-<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:51-66 -->
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:53-68 -->
 ```go
 	fmt.Println(string(SequenceEntryCharacter))                                // -
 …
@@ -268,7 +289,7 @@ const (
 	fmt.Printf("%q %q\n", string(hi+2), Label(hi+3)) // "\x01" "\x02"
 ```
 
-<!-- source: src/tests/Behavioral/StringConvNamedInt/main.cs.target:11-54 -->
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.cs.target:11-56 -->
 ```csharp
 partial struct Character /*num:byte*/;
 …
@@ -282,9 +303,9 @@ public static Character SequenceEntryCharacter => /* '-' */ 45;
     fmt.Printf("%q %q\n"u8, (@string)((byte)(hi + 2)), (Label)((@string)(byte)(hi + 3)));
 ```
 
-The step converts the whole operand. A sum is parenthesized before the cast, so it is computed in the named type and wraps there, as in Go: `string(hi+2)` with `hi` at 255 is `"\x01"`. A cast bound to `hi` alone would widen the sum to `int` and produce code point 257. A [named string target](#named-string-types) takes the same step, then `@string`, then its own cast.
+The step converts the whole operand. A sum is parenthesized before the cast, so it is computed in the named type and wraps there, as in Go: `string(hi+2)` with `hi` at 255 is `"\x01"`. A cast bound to `hi` alone would widen the sum to `int` and produce code point 257. A unary operand is parenthesized the same way: `string(-r)` for a named rune `r` is `(@string)((rune)(-r))`, where `(rune)-r` would not compile, since C# requires a negative operand of a cast to be parenthesized. A [named string target](#named-string-types) takes the same step, then `@string`, then its own cast.
 
-Guarded by: `StringConvNamedInt` (named byte, rune and int variables and typed constants, a constant sum, a variable sum that wraps, a struct field initializer, a named string target), `IntegerToNamedString`.
+Guarded by: `StringConvNamedInt` (named byte, rune and int variables and typed constants, a constant sum, a variable sum that wraps, unary `-` and `^` operands, a struct field initializer, a named string target), `IntegerToNamedString`.
 
 ## A value-materializing string literal is HOISTED to a `static readonly` field beside its first use
 
