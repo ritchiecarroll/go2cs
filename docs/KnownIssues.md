@@ -1347,6 +1347,8 @@ rather than answer 0. These types carry no length:
 - `reflect.TypeFor[[4]int]()`, and any other array type named only as a type argument;
 - the element of an empty map literal of arrays, `reflect.TypeOf(map[string][4]int{}).Elem()`;
 - the pointee of a nil pointer declared with its zero value (`var p *[4]int`, `var p *[4]int = nil`);
+- the pointee of a nil value of a defined type over a named pointer-to-array type, `reflect.TypeOf(q).Elem()` for
+  `var q P2` with `type P *[4]int` and `type P2 P` (P itself carries its length);
 - the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number,
   `(*[4]byte)(unsafe.Pointer(nil))` or `(*[4]byte)(unsafe.Pointer(u))` with `u` zero;
 - the element of a slice of arrays reached through a pointer to a variable, `reflect.TypeOf(&s).Elem().Elem()`
@@ -1406,6 +1408,12 @@ of arrays.
      results are carried (a declaration's per-result comments recorded at position -1, a func literal's
      [return: GoSigDims]), and reflect.FuncOf composes parameter and result dims, so the results bullet is gone. The
      field (P3) and the pointer route (P4) stay here, ruled KnownIssues rather than code. -->
+<!-- 2026-12-08, P5 P5-DEFINED-NAMEDPTR (claude/p5-defined-namedptr), COORD 213938Z (the pin rule): `type P2 P` over
+     `type P *[4]int` is emitted as P's pointer class without P's `/*[4]*/` dims stamp. Converted probe at 78cd0aa80d
+     against Go 1.26.11: a nil P2's Elem().Len() refuses by name where Go prints 4, its Elem() prints `[]int` where Go
+     prints `[4]int`, and a live P2(&a) and a nil P answer 4. Census 0: no std package or test file and no atlas module
+     declares a defined type over a named pointer-to-array, so it is disclosed rather than cured. Pin:
+     TestDefinedTypeOverNamedPointerToArrayCarriesNoDims (a planted stamp in visitIdent turns it red). -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

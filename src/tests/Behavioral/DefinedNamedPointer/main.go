@@ -24,6 +24,11 @@ type P2 P
 // Depth 2: a defined type over P2.
 type P3 P2
 
+// A defined type over an alias of the unnamed pointer: X's underlying type is *pair as well.
+type AP = *pair
+
+type X AP
+
 // The cross-package arm: a defined type over another package's named pointer, named through a selector.
 type B lib.P
 
@@ -120,5 +125,12 @@ func main() {
 		q, ok := packEFace(word, unsafe.Pointer(pp)).(P2)
 		q.A = 9
 		return fmt.Sprint(ok, " ", (*pair)(q) == pp, " ", p.A, " ", unpackEFace(P2(pp)).data == unsafe.Pointer(pp))
+	})
+	try("12 X over an alias of *pair", func() string {
+		x := X(pp)
+		x.A = 10
+		back := AP(x)
+		var nx X
+		return fmt.Sprint(back == pp, " ", p.A, " ", nx == nil, " ", AP(nx) == nil, " ", X(AP(nx)) == nil)
 	})
 }

@@ -27,6 +27,7 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
+[assembly: GoTypeAlias("AP", "go.ж<go.main_package.pair>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -46,6 +47,7 @@ using static go.main_package;
 [assembly: GoFieldAccess(typeof(B))]
 [assembly: GoFieldAccess(typeof(P2))]
 [assembly: GoFieldAccess(typeof(P3))]
+[assembly: GoFieldAccess(typeof(X))]
 [assembly: GoFieldAccess(typeof(eface))]
 [assembly: GoFieldAccess(typeof(go.DefinedNamedPointer.lib_package.P))]
 
@@ -57,7 +59,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABxIoqaigqaCgoKmkpSCgpSCgoKClJKCgpSSgoKClJKCgoKClIKCgpSSgpSCgoKClJKCpJKCgoKUgoKCgoKCgoKUkoKCgoI=", "46-50:1;58-63:1;64-68:2;69-74:3;75-81:4;82-86:5;87-90:6;91-96:7;97-100:8;101-106:9;107-116:10;117-123:11", "", "", "", "43:39,44:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "ACBSoqaigqaCgoKmkpSCgpSCgoKClJKCgpSSgoKClJKCgoKClIKCgpSSgpSCgoKClJKCpJKCgoKUgoKCgoKCgoKUkoKCgoK0koKCgoI=", "51-55:1;63-68:1;69-73:2;74-79:3;80-86:4;87-91:5;92-95:6;96-101:7;102-105:8;106-111:9;112-121:10;122-128:11;129-135:12", "", "", "", "47:39,48:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -78,6 +80,7 @@ public static partial class main_package
     public partial class P {}
     public partial class P2 {}
     public partial class P3 {}
+    public partial class X {}
     public partial struct pair {}
     // </TypeAccessibility>
 

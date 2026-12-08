@@ -2763,7 +2763,7 @@ underlying type is `*pair`. It is nil-able, reaches `pair`'s fields, converts to
 no methods. The converter emits it in the named pointer's own form, a pointer class over the underlying pointer,
 at any depth and across packages:
 
-<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:16-22 -->
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:18-26 -->
 ```csharp
 partial class P /*ж<pair>*/;
 
@@ -2771,15 +2771,18 @@ partial class P2 /*ж<pair>*/;
 
 partial class P3 /*ж<pair>*/;
 
+partial class X /*ж<pair>*/;
+
 partial class B /*ж<global::go.DefinedNamedPointer.lib_package.T>*/;
 ```
 
-`P3` is `type P3 P2`, and `B` is `type B lib.P` over another package's `type P *T`. The classes are unrelated in
-C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes the box from one to the other. A nil wrapper
-can be a C# null (`P np = default;`), and its conversion to the box answers the nil box, so nil survives the round
-trip:
+`P3` is `type P3 P2`, `X` is `type X AP` over an alias of the unnamed pointer (`type AP = *pair`, so `X`'s
+underlying type is `*pair` too), and `B` is `type B lib.P` over another package's `type P *T`. The classes are
+unrelated in C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes the box from one to the other. A nil wrapper
+can be a C# null (`P np = default;`), and its conversion to the box answers a null box, which golib reads as nil,
+so nil survives the round trip:
 
-<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:94-97 -->
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:98-101 -->
 ```csharp
         P np = default;
         var q = new P2((ж<pair>)np);
@@ -2802,8 +2805,8 @@ named pointer types in production code; the 100-module atlas has none and 13. --
 
 (Guarded by the `DefinedNamedPointer` behavioral test, output-compared vs `go run`: P2 and P3 nil in an
 interface and compared nil, field writes through each, conversions between P and P2 both ways and P3 straight to
-P, a nil P converted to P2 and back, `%T` of each through an interface, the cross-package `B` over `lib.P`, and P2
-through the interface header; and by the converter test `TestGenericNamedPointerRefused`.)
+P, a nil P converted to P2 and back, `%T` of each through an interface, the cross-package `B` over `lib.P`, P2
+through the interface header, and `X` over an alias of `*pair` (a field write and a nil round trip); and by the converter test `TestGenericNamedPointerRefused`.)
 
 ## A pointer PARAMETER is nil-deferring for exactly the reason a receiver is
 Go's nil rule does not distinguish the two. Passing a nil `*T` to a function is as legal as calling a

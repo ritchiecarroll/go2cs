@@ -460,8 +460,8 @@ internal class InheritedTypeTemplate : TemplateBase
                 public static implicit operator {{TypeName}}({{ObjectName}} value) => value{{NullableValueAccess}}{{Value}}{{ConversionCopy}};
         """;
 
-    // A pointer wrapper is a class, and a nil one can be a C# null (`P np = default;`): its box is then the nil
-    // box, so `(*pair)(np)` and `P2(np)` read nil where `value.m_value` faulted.
+    // A pointer wrapper is a class, and a nil one can be a C# null (`P np = default;`): its box is then a null
+    // box, which golib reads as nil, so `(*pair)(np)` and `P2(np)` read nil where `value.m_value` faulted.
     private string NullableValueAccess => TypeClass == "Pointer" ? "?." : ".";
 
     // Go's conversion between a defined type and the struct it is defined over (`counts(c)`, `Counts(x)`)

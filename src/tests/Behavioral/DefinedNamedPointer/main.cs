@@ -1,3 +1,5 @@
+global using AP = go.ж<go.main_package.pair>;
+
 namespace go;
 
 using fmt = fmt_package;
@@ -18,6 +20,8 @@ partial class P /*ж<pair>*/;
 partial class P2 /*ж<pair>*/;
 
 partial class P3 /*ж<pair>*/;
+
+partial class X /*ж<pair>*/;
 
 partial class B /*ж<global::go.DefinedNamedPointer.lib_package.T>*/;
 
@@ -128,6 +132,14 @@ internal static void main() {
         var evalᴛ2 = (ж<pair>)(q) == ppʗ7;
         var evalᴛ3 = unpackEFace(new P2(ppʗ7));
         return fmt.Sprint(ok, " ", evalᴛ2, " ", Ꮡp.Value.A, " ", evalᴛ3.data == @unsafe.Pointer.FromPinnedBox(ppʗ7));
+    });
+    var ppʗ8 = pp;
+    @try("12 X over an alias of *pair", [GoFunc("main.func12")] () => {
+        var x = new X(ppʗ8);
+        x.A = 10;
+        var back = (AP)x;
+        X nx = default;
+        return fmt.Sprint(back == ppʗ8, " ", Ꮡp.Value.A, " ", nx == nil, " ", ((AP)nx) == nil, " ", new X((AP)nx) == nil);
     });
 }
 
