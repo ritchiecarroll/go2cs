@@ -43,6 +43,7 @@ public class MemberRecordGeneratorTests
         [System.AttributeUsage(System.AttributeTargets.Struct | System.AttributeTargets.Class, AllowMultiple = true)]
         public sealed class GoParamDimsAttribute(string method, System.Type[] parameterTypes, int position, params long[] dims) : System.Attribute { }
         public sealed class GoArrayDimsAttribute(params long[] dims) : System.Attribute { }
+        public sealed class GoMapKeyDimsAttribute(params long[] dims) : System.Attribute { }
         public sealed class array<T> { }
         """;
 
@@ -262,9 +263,17 @@ public class MemberRecordGeneratorTests
         CollectionAssert.AreEqual(new[] { "m global::go.GoMemberFact.KeyDims 2", "pm global::go.GoMemberFact.KeyDims 3" },
             Recorded(generated, "GoMemberRecord").Where(record => record.Contains(".KeyDims ")).ToArray());
 
-        CollectionAssert.AreEqual(new[] { "2 3", "4" }, Recorded(generated, "GoArrayDims"));
+        CollectionAssert.AreEqual(new[] { "2 3", "3", "4" }, Recorded(generated, "GoArrayDims"));
         StringAssert.Contains(generated.Single(source => source.Contains("GoArrayDims(2, 3)")), "partial struct nn\r\n");
         StringAssert.Contains(generated.Single(source => source.Contains("GoArrayDims(4)")), "partial class P\r\n");
+        StringAssert.Contains(generated.Single(source => source.Contains("GoArrayDims(3)")), "partial struct MKS\r\n");
+
+        // A defined map's key dims comment, before its declaration and ahead of its element's (R-NADIM-ELEM): the
+        // attribute on the type, where golib's TypeStampedKeyDims reads it. The Go comment `/*key[11]*/` is carried
+        // re-spelled and records nothing.
+        CollectionAssert.AreEqual(new[] { "2", "2" }, Recorded(generated, "GoMapKeyDims"), "a defined map's key dims record (MK, MKS)");
+        StringAssert.Contains(generated.Single(source => source.Contains("GoMapKeyDims(2)") && source.Contains("partial struct MK\r\n")), "partial struct MK\r\n");
+        StringAssert.Contains(generated.Single(source => source.Contains("GoMapKeyDims(2)") && source.Contains("partial struct MKS\r\n")), "GoArrayDims(3)");
     }
 
     [TestMethod]
@@ -299,6 +308,16 @@ public class MemberRecordGeneratorTests
 
         foreach (string refused in new[] { "/*[]*/", "/* [4]*/", "/*[4] */", "/*[a]*/", "/*[4]x*/", "/*[-1]*/", "/*[4][]*/", "/*embed*/" })
             Assert.IsNull(MemberMarkers.ParseDims(refused), refused);
+    }
+
+    [TestMethod]
+    public void ParseKeyDimsReadsTheKeyOpeningAndNothingElse()
+    {
+        CollectionAssert.AreEqual(new long[] { 2 }, MemberMarkers.ParseKeyDims("/*key[2]*/"));
+        CollectionAssert.AreEqual(new long[] { 4, 8 }, MemberMarkers.ParseKeyDims("/*key[4][8]*/"));
+
+        foreach (string refused in new[] { "/*[2]*/", "/* key[2]*/", "/*key [2]*/", "/*key[]*/", "/*key[a]*/", "/*keys[2]*/", "/*key*/" })
+            Assert.IsNull(MemberMarkers.ParseKeyDims(refused), refused);
     }
 
     // Trim stage 3b (docs/PLAN-golib-full-trim.md, 9.6): golib finds a [GoParamDims] record's method by GetMethods on its

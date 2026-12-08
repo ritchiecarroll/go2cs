@@ -56,6 +56,21 @@ func dimsComment(dims []int64) string {
 	return comment.String()
 }
 
+// keyDimsComment is the comment converted code carries for the array dims of a DEFINED map type's KEY, directly
+// before the declaration and ahead of any dims comment for its element: `/*key[2]*/ partial struct MK`,
+// `/*key[2]*/ /*[3]*/ partial struct MKS`. A map key's dims on a field or parameter are the dims comment before the
+// key type argument (section 11); a type declaration spells its own type only in a trailing comment, which cannot
+// hold another one, so the key's take this opening. go2cs-gen reads it (MemberMarkers.KeyDimsOf) and writes
+// [GoMapKeyDims] on a generated partial of the type, where golib's TypeStampedKeyDims reads it. "" when dims is
+// empty.
+func keyDimsComment(dims []int64) string {
+	if len(dims) == 0 {
+		return ""
+	}
+
+	return "/*key" + strings.TrimPrefix(dimsComment(dims), "/*")
+}
+
 // linknameMarker marks a linkname or assembly-trampoline FORWARDER, the first token of its declaration
 // line: `/*linkname*/ internal static partial slice<@string> runtime_args() {`. go2cs-gen's
 // NoInliningPartialGenerator reads it on a partial method with a body and writes [StackTraceHidden] on the
@@ -63,9 +78,9 @@ func dimsComment(dims []int64) string {
 const linknameMarker = "/*linkname*/"
 
 // The bodies (the text after `/*`) of the comments go2cs-gen reads as facts: the embed marker, the two
-// openings of a tag comment, the opening of a dims comment and the linkname marker. A Go block comment
-// that opens with one of them is carried with a space after its `/*` (carriedComment).
-var memberMarkerOpenings = []string{strings.TrimPrefix(embedMarker, "/*"), "`", `"`, "[", "linkname"}
+// openings of a tag comment, the opening of a dims comment, the opening of a key dims comment and the linkname
+// marker. A Go block comment that opens with one of them is carried with a space after its `/*` (carriedComment).
+var memberMarkerOpenings = []string{strings.TrimPrefix(embedMarker, "/*"), "`", `"`, "[", "key[", "linkname"}
 
 // carriedComment is the text converted code carries for a comment from the Go source. The member facts
 // above are block comments the converter writes itself, and go2cs-gen reads one only as spelled here, so
