@@ -221,26 +221,26 @@ partial struct UncommonType {
 internal static ref readonly @string tMcount0ˢ => ref tMcount0ˢᵇ;
 private static readonly @string tMcount0ˢᵇ = "t.mcount > 0"u8;
 
-internal static unsafe slice<Method> Methods⁔(/*this*/ ж<UncommonType> Ꮡt) {
+internal static slice<Method> Methods⁔(/*this*/ ж<UncommonType> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.Mcount == 0) {
         return default;
     }
-    return new slice<Method>(new ReadOnlySpan<Method>((Method*)(uintptr)(addChecked((uintptr)@unsafe.Pointer.FromRef(ref t), (uintptr)t.Moff, tMcount0ˢ)), (int)(t.Mcount)));
+    return @unsafe.Pointer.View<Method>(addChecked(@unsafe.Pointer.FromPinnedBox(Ꮡt), (uintptr)t.Moff, tMcount0ˢ), 0, t.Mcount, t.Mcount, 65536);
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string tXcount0ˢ => ref tXcount0ˢᵇ;
 private static readonly @string tXcount0ˢᵇ = "t.xcount > 0"u8;
 
-internal static unsafe slice<Method> ExportedMethods⁔(/*this*/ ж<UncommonType> Ꮡt) {
+internal static slice<Method> ExportedMethods⁔(/*this*/ ж<UncommonType> Ꮡt) {
     ref var t = ref Ꮡt.DerefOrNull();
 
     if (t.Xcount == 0) {
         return default;
     }
-    return new slice<Method>(new ReadOnlySpan<Method>((Method*)(uintptr)(addChecked((uintptr)@unsafe.Pointer.FromRef(ref t), (uintptr)t.Moff, tXcount0ˢ)), (int)(t.Xcount)));
+    return @unsafe.Pointer.View<Method>(addChecked(@unsafe.Pointer.FromPinnedBox(Ꮡt), (uintptr)t.Moff, tXcount0ˢ), 0, t.Xcount, t.Xcount, 65536);
 }
 
 // addChecked returns p+x.

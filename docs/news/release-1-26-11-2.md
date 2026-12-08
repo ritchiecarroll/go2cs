@@ -315,6 +315,14 @@
     <!-- 2026-12-07 (G): claude/g-unsafe-to-first-field-view, COORD W10 ruling (protobuf's next runtime wall:
          ProtoReflect -> LoadMessageInfo -> atomic.LoadPointer(nil)). Red at f452b7c77e, exit 2 with a nil
          dereference; behavioral UnsafePointerToFirstFieldDefinition; GolibTests FirstFieldDefinitionViewTests. -->
+  - `unsafe.Pointer(r)` of a pointer receiver keeps the receiver alive and names it for as long as the pointer lives,
+    as Go's does, when it is stored in a struct, returned or handed to a call: protobuf's
+    `pointer{p: unsafe.Pointer(ms)}` reads every field of the message through it after the method returns.
+    <!-- 2026-12-07 (G): claude/g-unsafe-receiver-pinned-box, COORD W11 ruling (protobuf's wall past W10: reflect get
+         read "" and Marshal panicked makeslice). Red at ea6a6e0a37, exit 2, "reflect: array index out of range";
+         behavioral UnsafePointerReceiverOutlives; unit TestReceiverPointerEmitsItsBoxAtEveryUse; GolibTests
+         ReflectOffsetResolutionTests. The text: ConversionStrategies-Reference/pointers.md, "A pointer receiver
+         inside its own method"; DESIGN-interior-pointer-root.md 10.12's dated line. -->
   - A value of another package's anonymous interface that embeds named interfaces takes that
     package's type, and passes where each embedded interface is expected.
     <!-- 2026-11-23 (P1): train 1, merge 532d067c08 (claude/p4-anon-iface-embed 03db19b86a, 84442b47ed; board ii). The

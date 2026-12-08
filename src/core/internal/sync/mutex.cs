@@ -59,12 +59,10 @@ internal static UntypedFloat starvationThresholdNs => 1e6;
 //
 // See package [sync.Mutex] documentation.
 internal static void Lock⁔(/*this*/ ж<Mutex> Ꮡm) {
-    ref var m = ref Ꮡm.DerefOrNull();
-
     // Fast path: grab unlocked mutex.
     if (atomic.CompareAndSwapInt32(Ꮡm.Ꮡstate, 0, mutexLocked)) {
         if (race.Enabled) {
-            race.Acquire((uintptr)@unsafe.Pointer.FromRef(ref m));
+            race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡm));
         }
         return;
     }
@@ -91,7 +89,7 @@ internal static bool TryLock⁔(/*this*/ ж<Mutex> Ꮡm) {
     }
 
     if (race.Enabled) {
-        race.Acquire((uintptr)@unsafe.Pointer.FromRef(ref m));
+        race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡm));
     }
     return true;
 }
@@ -186,7 +184,7 @@ internal static void lockSlow⁔(/*this*/ ж<Mutex> Ꮡm) {
     }
 
     if (race.Enabled) {
-        race.Acquire((uintptr)@unsafe.Pointer.FromRef(ref m));
+        race.Acquire(@unsafe.Pointer.FromPinnedBox(Ꮡm));
     }
 }
 
@@ -198,7 +196,7 @@ internal static void Unlock⁔(/*this*/ ж<Mutex> Ꮡm) {
 
     if (race.Enabled) {
         _ = m.state;
-        race.Release((uintptr)@unsafe.Pointer.FromRef(ref m));
+        race.Release(@unsafe.Pointer.FromPinnedBox(Ꮡm));
     }
 
     // Fast path: drop lock bit.

@@ -237,7 +237,7 @@ partial class abiᴛType {
     [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static nint NumMethod(this ж<Type> Ꮡt) => abi_package.NumMethod⁔(Ꮡt);
 }
 partial class abiᴛUncommonType {
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static unsafe slice<Method> Methods(this ж<UncommonType> Ꮡt) => abi_package.Methods⁔(Ꮡt);
-    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static unsafe slice<Method> ExportedMethods(this ж<UncommonType> Ꮡt) => abi_package.ExportedMethods⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<Method> Methods(this ж<UncommonType> Ꮡt) => abi_package.Methods⁔(Ꮡt);
+    [MethodImpl(MethodImplOptions.AggressiveInlining), StackTraceHidden, DebuggerStepThrough] public static slice<Method> ExportedMethods(this ж<UncommonType> Ꮡt) => abi_package.ExportedMethods⁔(Ꮡt);
 }
 // </MethodForwarders>

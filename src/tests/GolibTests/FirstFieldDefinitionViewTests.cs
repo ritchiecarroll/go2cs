@@ -88,6 +88,21 @@ public class FirstFieldDefinitionViewTests
         internal State s;
     }
 
+    // reflect's `type rtype struct { t abi.Type }`: a one-field record over a reference-bearing struct, with its
+    // field-box table, whose view over a State box names the same storage under the same order token.
+    public struct StateRecord : IGoFieldBoxSource
+    {
+        internal State st;
+
+        internal static ref State Ꮡst(ref StateRecord instance) => ref instance.st;
+
+        object? IGoFieldBoxSource.FieldBox(string field, object parentBox) => field switch
+        {
+            "st" => ((ж<StateRecord>)parentBox).of(Ꮡst),
+            _ => null
+        };
+    }
+
     [TestMethod]
     public void AnUpcastToTheFirstFieldsDefinedTypeAliasesIt_BothWays()
     {
@@ -247,6 +262,21 @@ public class FirstFieldDefinitionViewTests
 
         builtin.heap(new SecondMsg(), out ж<SecondMsg> second);
         AssertRefusedAtDereference(@unsafe.Pointer.To<StateView>(@unsafe.Pointer.FromPinnedBox(second)), "State as the second field is not at offset 0");
+    }
+
+    // reflect's typeOff over W11's receiver mint (ReflectOffsetResolutionTests): a pointer to a box answers that box,
+    // even after a view of the same storage was pinned and so became its root's current box.
+    [TestMethod]
+    public void ToOverATokenAnswersTheBoxThePointerCarriesNotTheRootsLastPinnedView()
+    {
+        builtin.heap(new State { tag = 8 }, out ж<State> state);
+        @unsafe.Pointer p = @unsafe.Pointer.FromPinnedBox(state);
+
+        ж<StateRecord> record = state.Reinterpret<State, StateRecord>();
+        @unsafe.Pointer viaRecord = @unsafe.Pointer.FromPinnedBox(record);
+
+        Assert.AreEqual((uintptr)p, (uintptr)viaRecord, "the record's view does not share the state's order token: the shape is not reflect's");
+        Assert.AreSame(state, @unsafe.Pointer.To<State>(p), "(*State)(p) is not the box p carries once a view of its storage was pinned");
     }
 
     private static void AssertRefusedAtDereference<T>(ж<T> derived, string what)
