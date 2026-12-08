@@ -1405,6 +1405,7 @@
     <Project Path="tests/Behavioral/ReflectNestedFuncSigDims/ReflectNestedFuncSigDims.csproj" />
     <Project Path="tests/Behavioral/ReflectNewAtField/ReflectNewAtField.csproj" />
     <Project Path="tests/Behavioral/RefusalDowngradeProxy/RefusalDowngradeProxy.csproj" />
+    <Project Path="tests/Behavioral/ReflectArrayDimsCarriers/ReflectArrayDimsCarriers.csproj" />
     <Project Path="tests/Behavioral/ReflectArrayDimsThroughPointer/ReflectArrayDimsThroughPointer.csproj" />
     <Project Path="tests/Behavioral/ReflectArrayOf/ReflectArrayOf.csproj" />
     <Project Path="tests/Behavioral/ReflectArrayStoreCopies/ReflectArrayStoreCopies.csproj" />

@@ -2848,6 +2848,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckRefPrimaryFieldReceiver() => CheckTarget("RefPrimaryFieldReceiver");
 
     [TestMethod]
+    public void CheckReflectArrayDimsCarriers() => CheckTarget("ReflectArrayDimsCarriers");
+
+    [TestMethod]
     public void CheckReflectArrayDimsThroughPointer() => CheckTarget("ReflectArrayDimsThroughPointer");
 
     [TestMethod]
