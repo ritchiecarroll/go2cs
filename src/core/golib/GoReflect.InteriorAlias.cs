@@ -115,32 +115,18 @@ public static partial class GoReflect
     /// <see cref="ResolveNewAtPointee"/>), so a container and its first field sharing a number still answer the
     /// container (COORD ruling 2026-12-07, I9-NEWAT-CROSS). A struct's first field starts the struct, so a pointer to
     /// it read as the struct answers the struct even when no pointer to the struct was taken (COORD 2026-12-08,
-    /// I9-NEWAT-FIRSTFIELD), in this order: a first-field container of exactly the target type; the field itself viewed
-    /// as the target; the nearest container, outward, that can be viewed as it. A pointer that carries no source (a number round-tripped
-    /// through <c>uintptr</c>) is not reached here and keeps NewAt's zero box (docs/KnownIssues.md).
+    /// I9-NEWAT-FIRSTFIELD). The view is <see cref="TryConvertPointer"/>'s, which reaches what go2cs's own cast aliases
+    /// (a first-field container, the cast's aliasing arms, each container outward) and nothing more. A pointer that
+    /// carries no source (a number round-tripped through <c>uintptr</c>) is not reached here and keeps NewAt's zero box (docs/KnownIssues.md).
     /// </remarks>
     public static object? ReinterpretNewAtSource(object? source, nuint number, Type target, Type pointerType)
     {
         if (!sourceNamesOffsetZero(source, number))
             return null;
 
-        // A first field and every struct it starts share the address: a container of exactly the target type is the
-        // answer itself, ahead of any view.
-        for (object? parent = (source as IFirstFieldView)?.FirstFieldParent; parent is not null; parent = (parent as IFirstFieldView)?.FirstFieldParent)
-        {
-            if (pointerType.IsInstanceOfType(parent))
-                return parent;
-        }
-
+        // The view door an interface header's store takes too, so the two read one pointer family (COORD 2026-12-08).
         if (TryConvertPointer(source, pointerType, out object? viewed) && pointerType.IsInstanceOfType(viewed))
             return viewed;
-
-        // The field's own storage cannot be read as the target: the nearest container that can be is, outward.
-        for (object? parent = (source as IFirstFieldView)?.FirstFieldParent; parent is not null; parent = (parent as IFirstFieldView)?.FirstFieldParent)
-        {
-            if (TryConvertPointer(parent, pointerType, out viewed) && pointerType.IsInstanceOfType(viewed))
-                return viewed;
-        }
 
         throw new PanicException($"go2cs: reflect.NewAt: a pointer to {GoTypeName(boxPointeeType(source!.GetType()))} read as *{GoTypeName(target)}: the two types have no one representation in managed storage, so the read is refused rather than answered with a zero value");
     }

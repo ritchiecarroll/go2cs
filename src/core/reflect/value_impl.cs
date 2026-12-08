@@ -4446,7 +4446,7 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
             result.flag |= v.flag.ro();
             return true;
         }
-        if (GoReflect.TryConvertPointer(v.live, dstType, out object? convertedPointer) && convertedPointer is not null) {
+        if (GoReflect.TryConvertTypedPointer(v.live, dstType, out object? convertedPointer) && convertedPointer is not null) {
             result = makeTypedValue(convertedPointer, dstType, arrayDimsOfReflectType(t), v.flag.ro());
             return true;
         }
