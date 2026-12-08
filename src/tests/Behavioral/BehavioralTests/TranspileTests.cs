@@ -751,6 +751,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckElidedAnyCompositeElems() => CheckTarget("ElidedAnyCompositeElems");
 
     [TestMethod]
+    public void CheckElidedArrayIfaceCrossPackage() => CheckTarget("ElidedArrayIfaceCrossPackage");
+
+    [TestMethod]
     public void CheckElidedNestedPtrComposite() => CheckTarget("ElidedNestedPtrComposite");
 
     [TestMethod]

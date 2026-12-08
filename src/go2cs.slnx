@@ -641,6 +641,8 @@
     <Project Path="tests/Behavioral/ElementAddressCompare/ElementAddressCompare.csproj" />
     <Project Path="tests/Behavioral/ElementAddressUnsignedIndex/ElementAddressUnsignedIndex.csproj" />
     <Project Path="tests/Behavioral/ElidedAnyCompositeElems/ElidedAnyCompositeElems.csproj" />
+    <Project Path="tests/Behavioral/ElidedArrayIfaceCrossPackage/ElidedArrayIfaceCrossPackage.csproj" />
+    <Project Path="tests/Behavioral/ElidedArrayIfaceCrossPackage/proto/ElidedArrayIfaceCrossPackage.proto.csproj" />
     <Project Path="tests/Behavioral/ElidedNestedPtrComposite/ElidedNestedPtrComposite.csproj" />
     <Project Path="tests/Behavioral/ElidedPtrElemIfaceAssign/ElidedPtrElemIfaceAssign.csproj" />
     <Project Path="tests/Behavioral/ElidedStructInterfaceField/ElidedStructInterfaceField.csproj" />
