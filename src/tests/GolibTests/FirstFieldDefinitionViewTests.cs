@@ -6,8 +6,10 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
+using go.golib;
 
 namespace GolibTests;
 
@@ -141,6 +143,99 @@ public class FirstFieldDefinitionViewTests
         Assert.IsFalse(DefinitionIdentity.Same(typeof(State), typeof(State)), "the same type is no definition hop");
         Assert.IsFalse(DefinitionIdentity.Same(typeof(State), typeof(Lookalike)), "layout alone relates nothing");
         Assert.IsFalse(DefinitionIdentity.Same(typeof(State), typeof(Holder)), "nor does a one-field struct");
+    }
+
+    // A CYCLE-CLOSING named slice (O2b): `type Node struct{ Kids Nodes; size int }` with `type Nodes []Node`. .NET cannot
+    // load Node through slice<Node>, so go2cs-gen stores Nodes' own value as a layout twin: the wrapper keeps its
+    // [GoType("[]Node")], its one field is the cell ᵂm_value under [GoTwinField], and m_value is a private ref property.
+    [GoType("[]TwinNode")]
+    public struct TwinNodes
+    {
+        [GoTwinField(typeof(slice<TwinNode>), "m_value")] private GoSliceCell ᵂm_value;
+
+        [UnscopedRef] private readonly ref slice<TwinNode> m_value => ref GoTwin.Slice<TwinNode>(ref Unsafe.AsRef(in ᵂm_value));
+
+        public TwinNodes(slice<TwinNode> value) => m_value = value;
+    }
+
+    public struct TwinNode : IGoFieldBoxSource
+    {
+        internal TwinNodes Kids;
+        internal long size;
+
+        internal static ref TwinNodes ᏑKids(ref TwinNode instance) => ref instance.Kids;
+
+        internal static ref long Ꮡsize(ref TwinNode instance) => ref instance.size;
+
+        object? IGoFieldBoxSource.FieldBox(string field, object parentBox) => field switch
+        {
+            "Kids" => ((ж<TwinNode>)parentBox).of(ᏑKids),
+            "size" => ((ж<TwinNode>)parentBox).of(Ꮡsize),
+            _ => null
+        };
+    }
+
+    // `type Branches []Node`: a second type over the same slice. No cycle runs through it, so its m_value is the plain field.
+    [GoType("[]TwinNode")]
+    public struct Branches
+    {
+        private slice<TwinNode> m_value;
+
+        public Branches(slice<TwinNode> value) => m_value = value;
+
+        internal readonly slice<TwinNode> Value => m_value;
+    }
+
+    // The same through a named channel: `type Job struct{ Next Queue }` with `type Queue chan Job`, and `type Pipe chan Job`.
+    [GoType("chan TwinJob")]
+    public struct TwinQueue
+    {
+        [GoTwinField(typeof(channel<TwinJob>), "m_value")] private GoChanCell ᵂm_value;
+
+        [UnscopedRef] private readonly ref channel<TwinJob> m_value => ref GoTwin.Chan<TwinJob>(ref Unsafe.AsRef(in ᵂm_value));
+
+        public TwinQueue(channel<TwinJob> value) => m_value = value;
+    }
+
+    public struct TwinJob
+    {
+        internal TwinQueue Next;
+    }
+
+    [GoType("chan TwinJob")]
+    public struct Pipe
+    {
+        private channel<TwinJob> m_value;
+
+        public Pipe(channel<TwinJob> value) => m_value = value;
+
+        internal readonly channel<TwinJob> Value => m_value;
+    }
+
+    // DefinedOver reads a wrapper's m_value under its Go name, so a twin wrapper is defined over the type its cell
+    // stores, as the plain wrapper is over its field's. Read by the field's C# name, the cell hides it.
+    [TestMethod]
+    public void ACycleClosingNamedSliceOrChanIsDefinedOverWhatItsTwinStores()
+    {
+        Assert.AreEqual(typeof(slice<TwinNode>), DefinitionIdentity.DefinedOver(typeof(TwinNodes)), "`type Nodes []Node`, its value a twin");
+        Assert.AreEqual(typeof(channel<TwinJob>), DefinitionIdentity.DefinedOver(typeof(TwinQueue)), "`type Queue chan Job`, its value a twin");
+        Assert.AreEqual(typeof(slice<TwinNode>), DefinitionIdentity.DefinedOver(typeof(Branches)), "control: the plain wrapper over the same slice");
+    }
+
+    // The prefix-upcast walk keys on DefinitionIdentity.Same, which follows DefinedOver: two types over one slice (or
+    // channel) are the same by definition whether or not a cycle made either one a twin.
+    [TestMethod]
+    public void TheFirstFieldWalkRelatesATwinWrapperByDefinition()
+    {
+        Assert.IsTrue(DefinitionIdentity.Same(typeof(TwinNodes), typeof(Branches)), "`type Nodes []Node` and `type Branches []Node`");
+        Assert.IsTrue(DefinitionIdentity.Same(typeof(Pipe), typeof(TwinQueue)), "either direction, through a channel");
+        Assert.IsTrue(PointerExtensions.PrefixChain<Branches, TwinNode>.Value, "(*Node)(unsafe.Pointer(&branches)): Node's first field reaches Branches");
+        Assert.AreEqual("Kids", PointerExtensions.FirstFieldDefinition<TwinNode, Branches>.Field, "(*Branches)(unsafe.Pointer(&node)) upcasts to Kids");
+
+        // Controls, the same before and after: no definition hop from a type to itself, and a struct holding the slice is
+        // not over it.
+        Assert.IsFalse(DefinitionIdentity.Same(typeof(TwinNodes), typeof(TwinNodes)));
+        Assert.IsFalse(DefinitionIdentity.Same(typeof(TwinNodes), typeof(TwinNode)));
     }
 
     private static void AssertRefusedAtDereference<T>(ж<T> derived, string what)
