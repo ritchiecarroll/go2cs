@@ -269,7 +269,7 @@ A rune slice takes `(slice<rune>)` in the same place. A slice of a defined eleme
 
 Go's `string(x)` for an integer `x` yields the UTF-8 encoding of that code point. When `x` has a named integer type, its C# value is the type's wrapper struct, which converts implicitly only to its underlying integer, and C# never chains that conversion with `@string`'s. So the converter writes the underlying integer as an explicit step: `(@string)(byte)c`. A typed constant of the named type takes the same step, because it renders as the same wrapper.
 
-<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:19-26 -->
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:19-28 -->
 ```go
 type Character byte // named type over byte (goccy/go-yaml token.Character)
 …
@@ -279,7 +279,7 @@ const (
 )
 ```
 
-<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:51-66 -->
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:53-68 -->
 ```go
 	fmt.Println(string(SequenceEntryCharacter))                                // -
 …
@@ -289,7 +289,7 @@ const (
 	fmt.Printf("%q %q\n", string(hi+2), Label(hi+3)) // "\x01" "\x02"
 ```
 
-<!-- source: src/tests/Behavioral/StringConvNamedInt/main.cs.target:11-54 -->
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.cs.target:11-56 -->
 ```csharp
 partial struct Character /*num:byte*/;
 …
@@ -303,9 +303,9 @@ public static Character SequenceEntryCharacter => /* '-' */ 45;
     fmt.Printf("%q %q\n"u8, (@string)((byte)(hi + 2)), (Label)((@string)(byte)(hi + 3)));
 ```
 
-The step converts the whole operand. A sum is parenthesized before the cast, so it is computed in the named type and wraps there, as in Go: `string(hi+2)` with `hi` at 255 is `"\x01"`. A cast bound to `hi` alone would widen the sum to `int` and produce code point 257. A [named string target](#named-string-types) takes the same step, then `@string`, then its own cast.
+The step converts the whole operand. A sum is parenthesized before the cast, so it is computed in the named type and wraps there, as in Go: `string(hi+2)` with `hi` at 255 is `"\x01"`. A cast bound to `hi` alone would widen the sum to `int` and produce code point 257. A unary operand is parenthesized the same way: `string(-r)` for a named rune `r` is `(@string)((rune)(-r))`, where `(rune)-r` would not compile, since C# requires a negative operand of a cast to be parenthesized. A [named string target](#named-string-types) takes the same step, then `@string`, then its own cast.
 
-Guarded by: `StringConvNamedInt` (named byte, rune and int variables and typed constants, a constant sum, a variable sum that wraps, a struct field initializer, a named string target), `IntegerToNamedString`.
+Guarded by: `StringConvNamedInt` (named byte, rune and int variables and typed constants, a constant sum, a variable sum that wraps, unary `-` and `^` operands, a struct field initializer, a named string target), `IntegerToNamedString`.
 
 ## A value-materializing string literal is HOISTED to a `static readonly` field beside its first use
 

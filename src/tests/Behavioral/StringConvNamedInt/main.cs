@@ -12,6 +12,8 @@ partial struct Character /*num:byte*/;
 
 partial struct Label /*@string*/;
 
+partial struct Rune /*num:rune*/;
+
 public static Character SequenceEntryCharacter => /* '-' */ 45;
 public static Character SpaceCharacter => /* ' ' */ 32;
 
@@ -52,6 +54,11 @@ internal static void main() {
 
     Character hi = 255;
     fmt.Printf("%q %q\n"u8, (@string)((byte)(hi + 2)), (Label)((@string)(byte)(hi + 3)));
+
+    var r = (Rune)(rune)'a';
+    fmt.Printf("%q %q\n"u8, (@string)((rune)(-r)), (Label)((@string)(rune)(-r)));
+    Character cb = 0xBE;
+    fmt.Printf("%q %q\n"u8, (@string)((byte)(~cb)), (Label)((@string)(byte)(~cb)));
 }
 
 } // end main_package
