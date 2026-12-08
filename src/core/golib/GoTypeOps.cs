@@ -78,7 +78,7 @@ public interface IGoTypeOps
 /// self-nesting a face over a generic container would cause (trim stage 3c, section 9's hazard rule).
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class GoTypeOps<T> : IGoTypeOps
+public sealed class GoTypeOps<T> : IGoTypeOps, GoTypeOps.IDimsBox
 {
     /// <summary>The one instance.</summary>
     public static readonly GoTypeOps<T> Instance = new();
@@ -90,6 +90,10 @@ public sealed class GoTypeOps<T> : IGoTypeOps
 
     /// <inheritdoc/>
     public object NewBox(object? value) => value is null ? new StandardBox<T>(default(T)!) : new StandardBox<T>((T)value);
+
+    // A slotted box keeps its shape and carries no stamp, as builtin's dimsBoxOf rules for the zero-value site.
+    object GoTypeOps.IDimsBox.NewBoxOfDims(object? value, long[] dims, long[]? keyDims) =>
+        BoxShape<T>.Slotted ? NewBox(value) : new ArrayDimsBox<T>(value is null ? default(T)! : (T)value, dims, keyDims);
 
     /// <inheritdoc/>
     public object NilBox() => ж<T>.NilBox;
@@ -187,6 +191,17 @@ public interface IGoMethodSet
 /// <summary>Finds the <see cref="IGoTypeOps"/> of a type known only at run time (trim stage 3c-2b).</summary>
 [EditorBrowsable(EditorBrowsableState.Never)] public static class GoTypeOps
 {
+    /// <summary>
+    /// reflect.New's box for a pointee whose own value cannot say the lengths of the arrays its type reaches (a nil slice,
+    /// map, pointer or channel): an <see cref="ArrayDimsBox{T}"/> carrying them, read by abi.TypeOf of
+    /// <c>Value.Interface()</c>. Internal, so the public <see cref="IGoTypeOps"/> keeps its members.
+    /// </summary>
+    internal interface IDimsBox
+    {
+        /// <summary>A fresh heap box holding <paramref name="value"/> that carries <paramref name="dims"/> and <paramref name="keyDims"/>.</summary>
+        object NewBoxOfDims(object? value, long[] dims, long[]? keyDims);
+    }
+
     private static readonly ConcurrentDictionary<Type, IGoTypeOps> s_ops = new();
 
     static GoTypeOps()

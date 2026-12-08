@@ -3156,13 +3156,20 @@ live pointer asks the map it points at, which recorded its key's lengths when `m
 Why: a pointer descriptor already hands its key cargo down to the map in `Elem()`; nothing filled it from a
 nil or a live pointer.
 
+`reflect.New` fills the same slots. A type whose zero value cannot say its array lengths (a nil slice, map,
+pointer or channel) gets a box that carries them, the descriptor's dims and a map key's dims, so the box
+`Interface()` hands out answers what the `reflect.Type` that made it answers:
+`reflect.New(reflect.TypeOf([][2]byte{})).Interface()` reads `*[][2]uint8`, and the key of a map in such a box
+keeps its length. An array pointee keeps the plain box, because its own value says its length.
+
 Limits:
 
 - **A map under a slice, an array, a channel or another map's value** keeps the old answer
   (`reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()` refuses by name): those descriptors carry no key cargo,
   and giving them one would make `TypeFor` and `TypeOf` of the same slice type two descriptors.
-- **A nil map behind a pointer** has no store to record on: the map in a box `reflect.New` made, the address of a
-  nil map (`&m` for `var m map[[2]int]bool`) and `new(map[[2]int]bool)` refuse by name.
+- **A nil map behind a pointer the program made** has no store to record on: the address of a nil map (`&m` for
+  `var m map[[2]int]bool`) and `new(map[[2]int]bool)` refuse by name. A box `reflect.New` made carries the key's
+  lengths itself, as above.
 - **A defined map type** (`type M map[[2]int32]bool`) carries no key lengths on its declaration, so
   `reflect.TypeFor[*M]().Elem().Key()`, and even `reflect.TypeOf(M{}).Key()`, refuse by name.
 
@@ -5222,7 +5229,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:3783-3804 -->
+<!-- source: src/core/reflect/value_impl.cs:3790-3811 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
