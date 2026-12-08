@@ -1428,6 +1428,7 @@
     <Project Path="tests/Behavioral/ReflectNewAtSharedAddress/ReflectNewAtSharedAddress.csproj" />
     <Project Path="tests/Behavioral/ReflectNilArrayDimsThroughContainers/ReflectNilArrayDimsThroughContainers.csproj" />
     <Project Path="tests/Behavioral/ReflectNilMapKey/ReflectNilMapKey.csproj" />
+    <Project Path="tests/Behavioral/ReflectNilSliceDims/ReflectNilSliceDims.csproj" />
     <Project Path="tests/Behavioral/ReflectPointerWordView/ReflectPointerWordView.csproj" />
     <Project Path="tests/Behavioral/ReflectShellAccessors/ReflectShellAccessors.csproj" />
     <Project Path="tests/Behavioral/ReflectShellAccessors/typelib/ReflectShellAccessors.typelib.csproj" />

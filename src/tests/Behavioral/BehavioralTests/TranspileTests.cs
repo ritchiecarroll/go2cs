@@ -2926,6 +2926,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]
+    public void CheckReflectNilSliceDims() => CheckTarget("ReflectNilSliceDims");
+
+    [TestMethod]
     public void CheckReflectPointerWordView() => CheckTarget("ReflectPointerWordView");
 
     [TestMethod]
