@@ -1695,6 +1695,26 @@ type), and give an explicit pointer instantiation a parameter of the type parame
      (docs/phase4/DESIGN-constraint-proxy-nonself.md, section 9's rulings), so widening it is a ruling, not a fix.
      Both pinned by TestTypeParamProxyZeroValueKnownIssuesArePinned (src/go2cs/typeParamInterfaceConversion_test.go). -->
 
+## A defined type over a named pointer type does not compile {#a-defined-type-over-a-named-pointer-type-does-not-compile}
+
+**Symptom.** A program that declares a named pointer type and a defined type over it, `type P *pair` and
+`type P2 P`, fails to build where it uses a `P2` value in ordinary ways: passing it to an `any` parameter (CS0019,
+`??` on `P2`), reading or writing a field through it, `q.A` (CS1929), and converting it to the pointer type,
+`(*pair)(q)` (CS0030).
+
+**Cause.** go2cs emits a named pointer type as a class over the pointer, and a defined type over that one as a struct
+that holds the class. The struct has none of the pointer's nil handling, field access or conversions.
+
+**Workaround.** Declare the second type over the pointer type itself, `type P2 *pair`. It then converts as a named
+pointer type, the same shape as `P`, and builds and runs as Go.
+<!-- 2026-12-08, P5 (COORD ruling 20261208T133642Z item 2a, P3 130806Z SHOULD-FIX 1). Measured with the
+     InterfaceHeaderNamedPointer row at the converter of claude/p5-eface-namedptr a22c4de073 plus three `type P2 P` lines:
+     the converter emits `partial struct P2 /*P*/;` beside `partial class P /*ж<pair>*/;`, and the build reads CS0019 at
+     `unpackEFace((n2 ?? (P2)nil))` (x2), CS1929 at `q.A = 4` (the field extension is generated for P only) and CS0030 at
+     `(*pair)(q)`. Go 1.26.11 prints `main.P2 true true`, `true true 4` and `true true` for those lines. The workaround
+     is the shape of `P` and `Q` in that row. `type P2 *pair` itself was built once at 5a71c64c89, as three rows added to a scratch copy of that row: it emits `partial class P2 /*ж<pair>*/;`, and the C# prints Go's `main.P2 true true`, `true true 4` and `true true` (all 18 lines identical). The cure is the seat P5-DEFINED-NAMEDPTR, whose
+     red row is those three lines; it retires this entry. Not measured at the 1.26.11.2 tag. -->
+
 ## On Windows, `time.LoadLocation` finds no time zone unless the program brings the zone data {#on-windows-timeloadlocation-finds-no-time-zone-unless-the-program-brings-the-zone-data}
 
 **Symptom.** On Windows, `time.LoadLocation("Europe/Berlin")` returns the error
