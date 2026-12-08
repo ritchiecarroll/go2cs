@@ -124,6 +124,25 @@ public class NewAtCrossPointeeTests
     }
 
     [TestMethod]
+    public void ABareNumberReadAsAnotherTypeIsTheKnownIssuesZeroValue()
+    {
+        // The pin of docs/KnownIssues.md's NewAt entry (I9-NEWAT-BARE): a pointer rebuilt from a uintptr carries no
+        // source, so its own type still resolves through the token table and another type reads a zero value. A cure
+        // flips the second half.
+        heap(1.5, out ж<double> f);
+        @unsafe.Pointer bare = (uintptr)@unsafe.Pointer.FromPinnedBox(f);
+
+        Assert.IsNull(bare.RetainedSource, "the premise: a pointer rebuilt from a number carries no source");
+        Assert.AreEqual(1.5, reflect.NewAt(reflect.TypeOf(0.0), bare).Elem().Float(), "its own type: the variable");
+
+        reflect.Value v = reflect.NewAt(reflect.TypeOf((ulong)0), bare).Elem();
+        Assert.AreEqual(0UL, v.Uint(), "another type: a zero value, not the bits of 1.5");
+
+        v.SetUint(7);
+        Assert.AreEqual(1.5, f.Value, "and a write through it does not reach the variable");
+    }
+
+    [TestMethod]
     public void AFirstFieldPointerStillResolvesToItsContainerThroughTheTokenTable()
     {
         // G2: a struct and its first field share the number. The pointer carries the FIELD's box, whose type is not the

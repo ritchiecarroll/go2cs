@@ -1948,12 +1948,16 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     // E no compilation spells (G's ruling, 2026-10-19; GoReflect.OpenNewAtPointerArray). Every other
     // miss keeps the zero box, so gcbits' path is unchanged: its p is a tagged storage token.
     // A pointer that carries its source (an interface header's Data word, a FromBox mint) names that source first: its
-    // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource).
+    // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource). A carried source of ANOTHER
+    // pointee type is read as this type through Go's own pointer conversion, after the number's registrants have been
+    // asked, and refused by name where the two have no one representation (GoReflect.ReinterpretNewAtSource).
+    System.Type pt = typeof(ж<>).MakeGenericType(st);
     object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
+                 GoReflect.ReinterpretNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st, pt) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDir);
+    return makeTypedValue(box, pt, null, default, chanDir);
 }
 
 // MakeSlice creates a new zero-initialized slice value for the specified slice type, length,

@@ -65,6 +65,21 @@ The rule and its guards are in
 <!-- 2026-12-06, claude/g-iface-header-box: the four limits of golib's InterfaceHeaderBox (COORD ruling, protobuf
      option 1; the field-store limit to be named here per COORD's acceptance of the converter arm). -->
 
+## `reflect.NewAt` over a pointer rebuilt from a `uintptr` reads another type as a zero value {#reflect-newat-over-a-pointer-rebuilt-from-a-uintptr-reads-another-type-as-a-zero-value}
+
+`reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or
+an interface's Data word: float64 bits as `uint64`, a struct as another struct with the same fields, and a write
+through the result lands in `x`. Where the two types have no one representation, such as a string read as an `int`,
+NewAt panics by name.
+
+A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, no longer carries the variable it
+came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
+other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`. Keep
+the `unsafe.Pointer` rather than going through a `uintptr`.
+<!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
+     through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
+     box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it. -->
+
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 
