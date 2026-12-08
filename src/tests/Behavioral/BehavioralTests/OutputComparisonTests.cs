@@ -2819,6 +2819,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectSizedArrayNamedElem() => CheckTarget("ReflectSizedArrayNamedElem");
 
     [TestMethod]
+    public void CheckReflectSliceArrayPtrDims() => CheckTarget("ReflectSliceArrayPtrDims");
+
+    [TestMethod]
     public void CheckReflectStringWindow() => CheckTarget("ReflectStringWindow");
 
     [TestMethod]
