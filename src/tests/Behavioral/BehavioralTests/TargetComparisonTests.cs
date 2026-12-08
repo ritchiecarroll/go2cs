@@ -2866,6 +2866,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]
+    public void CheckReflectNilSliceDims() => CheckTarget("ReflectNilSliceDims");
+
+    [TestMethod]
     public void CheckReflectPointerWordView() => CheckTarget("ReflectPointerWordView");
 
     [TestMethod]

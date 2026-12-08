@@ -2863,6 +2863,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]
+    public void CheckReflectNilSliceDims() => CheckTarget("ReflectNilSliceDims");
+
+    [TestMethod]
     public void CheckReflectPointerWordView() => CheckTarget("ReflectPointerWordView");
 
     [TestMethod]
