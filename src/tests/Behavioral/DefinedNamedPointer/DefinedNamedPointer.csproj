@@ -188,6 +188,8 @@
 
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/reflect/reflect.csproj" />
+    <ProjectReference Include="$(go2csPath)core/unsafe/unsafe.csproj" />
+    <ProjectReference Include="lib/DefinedNamedPointer.lib.csproj" />
   </ItemGroup>
 
   <ItemGroup>

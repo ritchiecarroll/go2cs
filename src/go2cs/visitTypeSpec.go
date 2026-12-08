@@ -442,6 +442,35 @@ func (v *Visitor) visitTypeSpec(typeSpec *ast.TypeSpec, doc *ast.CommentGroup) {
 				rhsType = named
 			}
 
+			// Over another package's named POINTER type (`type B lib.P`, with `type P *T` in lib) the defined type is
+			// a pointer type too, and takes the same-package arm's form (visitIdent): a pointer class over the
+			// underlying pointer, never a struct wrapping lib.P's class. A generic named pointer was refused before
+			// this (genericNamedPointerRefusal.go).
+			if pointer, ok := rhsType.Underlying().(*types.Pointer); ok {
+				access := v.consumePendingTypeAccess()
+				name, target, finish := v.liftLocalTypeDecl(name, identType)
+
+				pointerTypeName := convertToCSTypeName(v.getFullyQualifiedTypeName(pointer, false))
+				pointerTypeName = canonicalizeQualifierRename(strings.ReplaceAll(pointerTypeName, "@unsafe.", "unsafe_package."))
+
+				if !v.inFunction {
+					target.WriteString(v.newline)
+				}
+				v.writePendingTypeDoc(target)
+
+				localName, localNameRecord := v.recordedLocalName(identType, getSanitizedIdentifier(name))
+				v.recordTypeAccessibility("class", getSanitizedIdentifier(name), "", access, localNameRecord)
+
+				goTypeAttr, goTypeComment := goTypeMarker(rootGoTypeDescriptor(pointerTypeName))
+				v.writeString(target, "%s%s%spartial class %s%s;", localName, goTypeAttr, access, getSanitizedIdentifier(name), goTypeComment)
+				v.writePendingTypeComment(target, identType)
+				target.WriteString(v.newline)
+				usesUnsafeCode = true
+				finish()
+
+				break
+			}
+
 			csName := convertToCSTypeName(v.getFullyQualifiedTypeName(rhsType, false))
 
 			// The GoType attribute is consumed by the generated `<X>.g.cs`, which has no file-local

@@ -457,8 +457,12 @@ internal class InheritedTypeTemplate : TemplateBase
                 // Handle implicit conversions between '{{TypeName}}' and {{ObjectKind}} '{{ObjectName}}'
                 public static implicit operator {{ObjectName}}({{TypeName}} value) => new {{ObjectName}}(value{{ConversionCopy}});
 
-                public static implicit operator {{TypeName}}({{ObjectName}} value) => value.{{Value}}{{ConversionCopy}};
+                public static implicit operator {{TypeName}}({{ObjectName}} value) => value{{NullableValueAccess}}{{Value}}{{ConversionCopy}};
         """;
+
+    // A pointer wrapper is a class, and a nil one can be a C# null (`P np = default;`): its box is then the nil
+    // box, so `(*pair)(np)` and `P2(np)` read nil where `value.m_value` faulted.
+    private string NullableValueAccess => TypeClass == "Pointer" ? "?." : ".";
 
     // Go's conversion between a defined type and the struct it is defined over (`counts(c)`, `Counts(x)`)
     // yields a COPY. A wrapper the converter stamped [GoValueClone("Value")] holds reference-backed array

@@ -2757,6 +2757,54 @@ parameter's constraint, and the frame names of literals in two methods declared 
 the converter tests `TestPointerAliasEmitsAsPointer`, which converts the
 source as written and with `*Node` and requires one emission, and `TestPointerTypeReadsResolveAliases`.)
 
+## A defined type over a named pointer type is a pointer class over the same box
+A defined type over a named pointer type is a pointer type in Go: under `type P *pair` and `type P2 P`, `P2`'s
+underlying type is `*pair`. It is nil-able, reaches `pair`'s fields, converts to and from `*pair` and `P`, and has
+no methods. The converter emits it in the named pointer's own form, a pointer class over the underlying pointer,
+at any depth and across packages:
+
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:16-22 -->
+```csharp
+partial class P /*ж<pair>*/;
+
+partial class P2 /*ж<pair>*/;
+
+partial class P3 /*ж<pair>*/;
+
+partial class B /*ж<global::go.DefinedNamedPointer.lib_package.T>*/;
+```
+
+`P3` is `type P3 P2`, and `B` is `type B lib.P` over another package's `type P *T`. The classes are unrelated in
+C#, so a conversion between two of them, `P2(np)` or `P(q)`, passes the box from one to the other. A nil wrapper
+can be a C# null (`P np = default;`), and its conversion to the box answers the nil box, so nil survives the round
+trip:
+
+<!-- source: src/tests/Behavioral/DefinedNamedPointer/main.cs:94-97 -->
+```csharp
+        P np = default;
+        var q = new P2((ж<pair>)np);
+        var back = new P((ж<pair>)q);
+        return fmt.Sprint(q == nil, " ", back == nil, " ", (ж<pair>)(back) == nil, " ", (ж<pair>)(q) == nil);
+```
+
+**The rule in the converter**: `visitIdent` and `visitTypeSpec`'s selector arm emit a defined type whose
+underlying type is a pointer as the pointer class the StarExpr arm emits for `type P *pair`;
+`namedPointerToNamedPointer` (convCallExpr.go) renders a conversion between two named pointer types over one
+pointer type as `new Target((ж<T>)operand)`; and go2cs-gen's pointer class converts to its box with `value?.m_value`.
+A GENERIC named pointer type (`type G[T any] *T`) is refused by name, `GO2CS2022`, because its class takes no type
+parameters ([known issue](../KnownIssues.md#generic-named-pointer-refused)). <!-- history: P5-DEFINED-NAMEDPTR,
+2026-12-08 (COORD ruling 20261208T153623Z, option A, the class wrapper of the underlying pointer's shape). Before
+it the converter emitted `partial struct P2 /*P*/;`, a struct holding P's class, and the build read CS0019 (`??` on
+P2), CS1061 (field A on P2) and CS0030 (P2 to ж<pair>, and between P and P2). The nil-safe outbound operator was
+proved by its negative control: with `value.m_value` restored, the row's lines 5, 7 and 10 panic with a nil
+dereference where Go prints the nil comparisons. Census: std has no defined type over a named pointer type and 8
+named pointer types in production code; the 100-module atlas has none and 13. -->
+
+(Guarded by the `DefinedNamedPointer` behavioral test, output-compared vs `go run`: P2 and P3 nil in an
+interface and compared nil, field writes through each, conversions between P and P2 both ways and P3 straight to
+P, a nil P converted to P2 and back, `%T` of each through an interface, the cross-package `B` over `lib.P`, and P2
+through the interface header; and by the converter test `TestGenericNamedPointerRefused`.)
+
 ## A pointer PARAMETER is nil-deferring for exactly the reason a receiver is
 Go's nil rule does not distinguish the two. Passing a nil `*T` to a function is as legal as calling a
 method through one: the body RUNS, and the nil-pointer panic happens only where the body actually
