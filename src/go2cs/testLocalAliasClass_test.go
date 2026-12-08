@@ -37,6 +37,7 @@ func TestATestLocalAliasNamesTheTestClass(t *testing.T) {
 		"go.mod": "module example/lat\n\ngo 1.23\n",
 		"lib.go": "package lat\n\ntype Prod int\n",
 		"lib_test.go": "package lat\n\nimport \"testing\"\n\n" +
+			"type T2 int\n\ntype A2 = T2\n\n" +
 			"func TestAlias(t *testing.T) {\n" +
 			"\ttype S string\n" +
 			"\ttype O S\n" +
@@ -86,6 +87,12 @@ func TestATestLocalAliasNamesTheTestClass(t *testing.T) {
 
 	if !strings.Contains(testCs, "lat_internal_test_package.TestAlias_O;") || strings.Contains(testCs, "lat_package.TestAlias_O") {
 		t.Errorf("the alias to a test-local type must name the internal test class:\n%s", testCs)
+	}
+
+	// A PACKAGE-LEVEL alias in a _test.go file to a type declared beside it (P3 nit, 2026-12-08): T2 is emitted in
+	// the internal test class too, so the alias names that class.
+	if !strings.Contains(testCs, "lat_internal_test_package.T2;") || strings.Contains(testCs, "lat_package.T2;") {
+		t.Errorf("the package-level alias to a test-declared type must name the internal test class:\n%s", testCs)
 	}
 
 	// CONTROL: an alias to a production type keeps the production class.
