@@ -821,6 +821,8 @@ public static partial class GoReflect
         // The innermost level of a struct element whose zero must be built (`[2]S` with S holding a `[4]bool` field):
         // each element is that struct's Go zero, as the converter's `new(2, () => new())` builds it. default(S) would
         // leave the field a length-0 array with no storage, which reads Len 0 and cannot be pinned.
+        // This arm also takes a NAMED array element at a non-final level (the case the walk above stops at): its
+        // factory answers null, so there is no fill and the elements keep the named type's own zero, as intended.
         else if (ElementZeroFactory(elem, null) is { } zero)
             ((IGoReflectSequence)array).ReflectFill(zero);
 
