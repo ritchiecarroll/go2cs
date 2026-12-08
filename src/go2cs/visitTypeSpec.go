@@ -749,8 +749,14 @@ func liftedTypeDeclaredBy(t types.Type, declared types.Object) bool {
 // declaration so the two always agree. A top-level package's namespace is exactly RootNamespace,
 // leaving no prefix segments, so the name stays `<pkg>_package/…`.
 func samePackageTypeQualifier() string {
+	return samePackageTypeQualifierIn(getSanitizedImport(fmt.Sprintf("%s%s", packageName, PackageSuffix)))
+}
+
+// samePackageTypeQualifierIn is samePackageTypeQualifier for a named emission class. Under the white-box test
+// model a type declared in a _test.go file (a function-local type inside a Test func, lifted to `TestF_T`) lives
+// in the test variant's class, not `<pkg>_package`, so its alias RHS names that class (packageScopeClassName).
+func samePackageTypeQualifierIn(classQualifier string) string {
 	nsSegments := strings.TrimPrefix(strings.TrimPrefix(packageNamespace, RootNamespace), ".")
-	classQualifier := getSanitizedImport(fmt.Sprintf("%s%s", packageName, PackageSuffix))
 
 	if nsSegments == "" {
 		return classQualifier + "/"

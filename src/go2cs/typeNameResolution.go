@@ -954,11 +954,17 @@ func (v *Visitor) usingAliasTypeQualifier(t types.Type) string {
 	}
 
 	if named, ok := t.(*types.Named); ok {
-		if obj := named.Obj(); obj == nil || obj.Pkg() == nil || obj.Pkg() != v.pkg {
+		obj := named.Obj()
+
+		if obj == nil || obj.Pkg() == nil || obj.Pkg() != v.pkg {
 			return ""
 		} else if _, isCgo := cgoPseudoPackageNames[obj.Name()]; isCgo {
 			return cgoPseudoPackageQualifier()
 		}
+
+		// A type declared in a _test.go file lives in the test variant's class, not the production one
+		// (spf13/cast's TestAlias: `global using TestAlias_A = …cast_package.TestAlias_O` was CS0426).
+		return samePackageTypeQualifierIn(v.packageScopeClassName(obj))
 	}
 
 	return samePackageTypeQualifier()
