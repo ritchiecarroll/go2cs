@@ -1636,6 +1636,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckManualConversionSiblingState() => CheckTarget("ManualConversionSiblingState");
 
     [TestMethod]
+    public void CheckMapAliasElementNames() => CheckTarget("MapAliasElementNames");
+
+    [TestMethod]
     public void CheckMapAnonStructValue() => CheckTarget("MapAnonStructValue");
 
     [TestMethod]

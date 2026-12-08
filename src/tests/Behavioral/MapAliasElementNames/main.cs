@@ -1,9 +1,9 @@
-global using signals = go.map<go.@string, go.os.Signal>;
-global using keyed = go.map<go.os.Signal, go.main_package.Local>;
-global using anon = go.map<go.@string, go.struct{n int}>;
-global using pointers = go.atomic.Pointer<go.main_package.Local>;
-global using nested = go.slice<go.map<go.@string, go.os.Signal>>;
-global using deep = go.map<go.@string, go.map<go.@string, go.struct{label string}>>;
+global using signals = go.map<go.@string, go.os_package.Signal>;
+global using keyed = go.map<go.os_package.Signal, go.main_package.Local>;
+global using anon = go.map<go.@string, go.main_package.anonᴛ1>;
+global using pointers = go.map<go.@string, go.ж<go.sync.atomic_package.Pointer<go.main_package.Local>>>;
+global using nested = go.slice<go.map<go.@string, go.os_package.Signal>>;
+global using deep = go.map<go.@string, go.map<go.@string, go.main_package.deepᴛ1>>;
 global using locals = go.map<go.@string, go.main_package.Local>;
 
 namespace go;
