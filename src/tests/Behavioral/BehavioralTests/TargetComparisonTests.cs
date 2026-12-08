@@ -745,6 +745,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckElidedAnyCompositeElems() => CheckTarget("ElidedAnyCompositeElems");
 
     [TestMethod]
+    public void CheckElidedArrayIfaceCrossPackage() => CheckTarget("ElidedArrayIfaceCrossPackage");
+
+    [TestMethod]
     public void CheckElidedNestedPtrComposite() => CheckTarget("ElidedNestedPtrComposite");
 
     [TestMethod]

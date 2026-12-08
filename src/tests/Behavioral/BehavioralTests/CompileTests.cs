@@ -742,6 +742,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckElidedAnyCompositeElems() => CheckTarget("ElidedAnyCompositeElems");
 
     [TestMethod]
+    public void CheckElidedArrayIfaceCrossPackage() => CheckTarget("ElidedArrayIfaceCrossPackage");
+
+    [TestMethod]
     public void CheckElidedNestedPtrComposite() => CheckTarget("ElidedNestedPtrComposite");
 
     [TestMethod]
