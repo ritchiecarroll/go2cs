@@ -27,7 +27,6 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoDynamicTypeLift("696e746572666163657b4b696e64537472696e67282920737472696e677d", "local_n")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
@@ -42,7 +41,6 @@ using static go.main_package;
 [assembly: GoImplement<leaf, go.go.anonifacedbg_package.Fail_n>]
 [assembly: GoImplement<node, go.go.anonifacedbg_package.Fail_n>(Pointer = true)]
 [assembly: GoImplement<node, kinder>(Pointer = true)]
-[assembly: GoImplement<node, local_n>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -56,7 +54,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAwcuIKCAAkKlIKUgoKUgpQ=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAwcuIKC2pSClIKClIKU")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,7 +71,6 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface kinder {}
-    internal partial interface local_n {}
     internal partial struct leaf {}
     internal partial struct node {}
     // </TypeAccessibility>
