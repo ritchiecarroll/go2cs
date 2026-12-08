@@ -118,4 +118,28 @@ public class NamedArrayIdentityTests
         Assert.AreEqual((nuint)32, size, "2 x quad (4 x int32)");
         Assert.AreEqual((nint)32, (nint)reflect.ArrayOf(2, reflect.TypeFor<GenQuad>()).Size(), "ArrayOf(2, quad).Size()");
     }
+
+    // A converter-lifted `struct{ F int }`, mirrored exactly as the converter emits one.
+    [GoType("dyn")]
+#pragma warning disable CS0649
+    private struct DynF
+    {
+        public nint F;
+    }
+#pragma warning restore CS0649
+
+    [TestMethod]
+    public void StructOfIsNotYetTheProgramsOwnStructTypeKnownIssue()
+    {
+        // PIN, known issue R-STRUCTOF-EQ (disclosed as its own group in the ReflectNamedArrayIdentity row, and recorded
+        // at reflect.StructOf in value_impl.cs): StructOf interns its own struct types, and a converter-lifted struct of
+        // the same shape is a different CLR type, so == answers false where Go answers true. The underlying types still
+        // match, so assignment and conversion behave. The R-STRUCTOF-EQ fix flips the first assertion.
+        reflect.Type minted = reflect.StructOf(slice<reflect.StructField>([new reflect.StructField { Name = "F", Type = reflect.TypeFor<nint>() }]));
+        reflect.Type declared = reflect.TypeOf(new DynF());
+
+        Assert.IsFalse(builtin.AreEqual(minted, declared), "R-STRUCTOF-EQ: StructOf([F int]) == TypeOf(struct{ F int }{}) (Go: true)");
+        Assert.IsTrue(minted.AssignableTo(declared), "StructOf([F int]) is assignable to struct{ F int }");
+        Assert.IsTrue(minted.ConvertibleTo(declared), "StructOf([F int]) converts to struct{ F int }");
+    }
 }
