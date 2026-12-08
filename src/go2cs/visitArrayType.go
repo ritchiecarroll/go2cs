@@ -157,7 +157,7 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 	typeParams, constraints := v.getGenericDefinition(identType)
 
 	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord)
-	v.writeString(target, "%s%spartial struct %s%s%s%s;", namedArrayElemDimsAttr(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
+	v.writeString(target, "%s%s%spartial struct %s%s%s%s;", namedArrayElemDimsAttr(identType), definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	v.writeCommentString(target, comment, arrayType.Elt.End()+typeLenDeviation)
 	target.WriteString(v.newline)
 	finish()
@@ -241,6 +241,94 @@ func namedArrayElemDimsAttr(namedType types.Type) string {
 	}
 
 	return ""
+}
+
+// definedContainerDimsComment renders the dims comment (dimsComment) a DEFINED slice, map or channel type
+// carries when its element chain reaches an unnamed fixed array (`type S [][3]int` -> `/*[3]*/`), or "" for
+// every other shape. go2cs-gen re-emits it as `[GoArrayDims(...)]` on a generated partial, where golib's
+// TypeStampedDims reads it as the type's own descriptor cargo -- the stamp a defined POINTER to an array
+// already carries (visitTypeSpec, 7g).
+//
+// The wrapper's descriptor spells `[]array<nint>`, and an `array<T>`'s length is instance state, so a route
+// with no value to measure (TypeFor, a nil S, Elem() of []S, a struct field of type S) read every length
+// as 0, while a value's WithElemDims cargo built a second descriptor for the same Go type. The stamp holds
+// the lengths the type spells itself: the walk passes through slices, pointers, channels and map values
+// (golib hands the cargo down unshifted at each, abi.Elem) and counts array levels, and it stops at a
+// named type, which answers for its own lengths (a named array its marker, a defined container its own
+// stamp). A chain that ends at a type parameter stamps nothing: the type argument's arrays would be
+// cargo the declaration cannot spell for every instantiation.
+func definedContainerDimsComment(namedType types.Type) string {
+	if dims := definedContainerDims(namedType); len(dims) > 0 {
+		return dimsComment(dims)
+	}
+
+	return ""
+}
+
+// definedContainerDims answers the dims definedContainerDimsComment renders, outermost first, or nil.
+func definedContainerDims(namedType types.Type) []int64 {
+	if namedType == nil {
+		return nil
+	}
+
+	var elem types.Type
+
+	switch container := namedType.Underlying().(type) {
+	case *types.Slice:
+		elem = container.Elem()
+	case *types.Map:
+		elem = container.Elem()
+	case *types.Chan:
+		elem = container.Elem()
+	default:
+		return nil
+	}
+
+	return elementChainArrayDims(elem)
+}
+
+// definedMapKeyDims answers the array dims a DEFINED map type's KEY spells (`type MK map[[2]int]int` -> [2]),
+// walked as definedContainerDims walks an element, or nil. It is what Key() hands down, which the element
+// stamp has no slot for.
+func definedMapKeyDims(namedType types.Type) []int64 {
+	if namedType == nil {
+		return nil
+	}
+
+	if container, isMap := namedType.Underlying().(*types.Map); isMap {
+		return elementChainArrayDims(container.Key())
+	}
+
+	return nil
+}
+
+// elementChainArrayDims walks t through slices, pointers, channels, map values and unnamed arrays, collecting
+// each array's length, and stops at the first named type or anything else. It answers nil when the chain
+// ends at a type parameter.
+func elementChainArrayDims(t types.Type) []int64 {
+	var dims []int64
+
+	for range 64 {
+		switch e := types.Unalias(t).(type) {
+		case *types.Array:
+			dims = append(dims, e.Len())
+			t = e.Elem()
+		case *types.Slice:
+			t = e.Elem()
+		case *types.Pointer:
+			t = e.Elem()
+		case *types.Chan:
+			t = e.Elem()
+		case *types.Map:
+			t = e.Elem()
+		case *types.TypeParam:
+			return nil
+		default:
+			return dims
+		}
+	}
+
+	return nil
 }
 
 // arrayZeroValueArgs renders the constructor arguments for a fixed-size array's zero value: the

@@ -1372,6 +1372,41 @@ public static partial class GoReflect
                 : null);
     }
 
+    private static readonly ConcurrentDictionary<Type, nint[]?> s_typeStampedKeyDims = new();
+
+    /// <summary>
+    /// The map KEY dims a DEFINED map type carries on itself -- <c>[GoMapKeyDims(2)]</c> on the wrapper of
+    /// <c>type MK map[[2]int]int</c> -- or null when the type carries none. The key twin of
+    /// <see cref="TypeStampedDims"/>.
+    /// </summary>
+    public static nint[]? TypeStampedKeyDims(Type t)
+    {
+        return s_typeStampedKeyDims.GetOrAdd(t, static type =>
+            type.GetCustomAttributes(typeof(GoMapKeyDimsAttribute), false) is [GoMapKeyDimsAttribute { Dims.Length: > 0 } stamped]
+                ? toNintDims(stamped.Dims)
+                : null);
+    }
+
+    private static readonly ConcurrentDictionary<Type, nint[]?[]?> s_delegateTypeParamDims = new();
+
+    /// <summary>
+    /// The per-parameter array dims a converted DELEGATE TYPE declares on its own <c>Invoke</c> -- the
+    /// <c>[GoArrayDims(3)]</c> the converter writes on <c>public delegate void F([GoArrayDims(3)] array&lt;nint&gt; _)</c>
+    /// for <c>type F func([3]int)</c> -- or null when it declares none (every <c>Func&lt;&gt;</c> and <c>Action&lt;&gt;</c>).
+    /// </summary>
+    /// <remarks>
+    /// <see cref="FuncParamDims"/> reads the same cargo off a func VALUE's target method; a route with no value
+    /// (TypeFor, a nil F) reads it here, so both intern to one descriptor and <c>In(0).Len()</c> answers 3.
+    /// </remarks>
+    public static nint[]?[]? DelegateTypeParamDims(Type t)
+    {
+        return s_delegateTypeParamDims.GetOrAdd(t, static type =>
+            typeof(Delegate).IsAssignableFrom(type) && type != typeof(Delegate) && type != typeof(MulticastDelegate) &&
+            type.GetMethod("Invoke") is { } invoke && invoke.GetParameters() is { Length: > 0 } parameters
+                ? paramDims(invoke, parameters)
+                : null);
+    }
+
     private static readonly ConcurrentDictionary<Type, nint[]?> s_definedArrayDims = new();
 
     /// <summary>
