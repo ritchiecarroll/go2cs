@@ -240,3 +240,46 @@ func firstLine(body string) string {
 
 	return line
 }
+
+// PINNED, out of scope (KnownIssues, "Reflection refuses the length of an unnamed array type built without a value";
+// P3's step-1 FOUND 3, COORD ruling 2026-12-08T13:36:56Z): a DEFINED map type with an array key carries no key
+// lengths. Its declaration has no stamp, its literal records nothing on the store, and TypeFor of a pointer to it keeps
+// the plain call, so reflect.TypeFor[*M]().Elem().Key().Len() and reflect.TypeOf(M{}).Key().Len() refuse where Go reads
+// 2. The control is the same key on an unnamed map, whose literal records its key length. The cure, a declaration
+// stamp like namedArrayElemDimsAttr's, flips these asserts and goes with them.
+func TestDefinedMapTypeCarriesNoKeyLengthsYet(t *testing.T) {
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	cs := convertInlineArrayFixture(t, "definedmap", `package definedmap
+
+import "reflect"
+
+type M map[[2]int32]bool
+
+func Lens() (any, any, any) {
+	unnamed := map[[2]int32]bool{}
+	defined := M{}
+	return reflect.TypeOf(unnamed), reflect.TypeOf(defined), reflect.TypeFor[*M]()
+}
+`)
+
+	if !strings.Contains(cs, "GoReflect.WithMapKeyDims(new map<array<int32>, bool>{}, 2)") {
+		t.Fatalf("the control: an unnamed map literal must record its key length; emitted:\n%s", cs)
+	}
+
+	for _, pinned := range []string{
+		"partial struct M /*map[array<int32>, bool]*/;",
+		"var defined = new M(new map<array<int32>, bool>{});",
+		"reflect.TypeFor<ж<M>>()",
+	} {
+		if !strings.Contains(cs, pinned) {
+			t.Errorf("pinned: today's emission %q carries no key length; a change here may be the cure, so flip this pin; emitted:\n%s", pinned, cs)
+		}
+	}
+
+	if strings.Count(cs, "WithMapKeyDims") != 1 || strings.Contains(cs, "NilBoxOfKeyDims") {
+		t.Errorf("pinned: only the unnamed literal carries a key length today; emitted:\n%s", cs)
+	}
+}

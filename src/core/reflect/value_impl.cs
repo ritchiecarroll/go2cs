@@ -1149,8 +1149,8 @@ public static Value Elem(this Value v) {
         // A CHANNEL pointee reveals its direction the same way — off the value behind the box,
         // which for `new(chan<- string)` is the direction-carrying nil the converter seeded.
         GoChanDir pointeeDir = GoReflect.KindOf(pointee) == GoReflect.Chan ? GoReflect.ChanDirOfValue(GoReflect.ReadPointerSlot(cur)) : GoChanDir.Unstamped;
-        // A MAP pointee's KEY dims have no live source at all — a map value cannot carry them — so
-        // they descend from the descriptor or not at all.
+        // A MAP pointee's KEY dims descend from the descriptor: abi.TypeOf filled them from the carrier
+        // or, for a live pointer, from the map itself (GoReflect.PointeeMapKeyDims).
         nint[]? pointeeKeyDims = v.typ_ == nil ? null : v.typ_.Value.keyDims;
         var t = abi.synthType(pointee, dims, null, pointeeDir, pointeeKeyDims);
         var elem = new Value(t, default!, ((flag)(uintptr)(uint8)GoReflect.KindOf(pointee)) | flagAddr | flagIndir | ((flag)(v.flag & flagRO)));
