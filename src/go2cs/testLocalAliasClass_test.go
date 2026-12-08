@@ -37,12 +37,16 @@ func TestATestLocalAliasNamesTheTestClass(t *testing.T) {
 		"go.mod": "module example/lat\n\ngo 1.23\n",
 		"lib.go": "package lat\n\ntype Prod int\n",
 		"lib_test.go": "package lat\n\nimport \"testing\"\n\n" +
-			"type T2 int\n\ntype A2 = T2\n\n" +
+			"type T2 int\n\ntype A2 = T2\n\ntype M2 = map[string]T2\n\n" +
 			"func TestAlias(t *testing.T) {\n" +
 			"\ttype S string\n" +
 			"\ttype O S\n" +
 			"\ttype A = O\n" +
 			"\ttype P = Prod\n" +
+			"\ttype MA = map[string]O\n" +
+			"\ttype MP = map[string]Prod\n" +
+			"\tvar _ MA\n" +
+			"\tvar _ MP\n" +
 			"\tvar a A = \"x\"\n" +
 			"\tvar p P = 3\n" +
 			"\tif string(a) != \"x\" || p != 3 {\n\t\tt.Fatal(\"alias\")\n\t}\n}\n",
@@ -95,8 +99,17 @@ func TestATestLocalAliasNamesTheTestClass(t *testing.T) {
 		t.Errorf("the package-level alias to a test-declared type must name the internal test class:\n%s", testCs)
 	}
 
+	// A MAP target renders its key and value per depth like a slice target (P3 FOUND, seat 3b): the local O keeps
+	// its lift name and the test class, and so does the package-level T2.
+	for _, want := range []string{"go.map<go.@string, go.lat_internal_test_package.TestAlias_O>;",
+		"go.map<go.@string, go.lat_internal_test_package.T2>;"} {
+		if !strings.Contains(testCs, want) {
+			t.Errorf("the map alias must name its value by the test class (%s):\n%s", want, testCs)
+		}
+	}
+
 	// CONTROL: an alias to a production type keeps the production class.
-	if !strings.Contains(testCs, "lat_package.Prod;") {
+	if !strings.Contains(testCs, "lat_package.Prod;") || !strings.Contains(testCs, "lat_package.Prod>;") {
 		t.Errorf("control: the alias to a production type must keep the production class:\n%s", testCs)
 	}
 }

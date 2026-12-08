@@ -975,6 +975,7 @@
     <Project Path="tests/Behavioral/MakeSliceUintptrLen/MakeSliceUintptrLen.csproj" />
     <Project Path="tests/Behavioral/ManagedAtomicPointer/ManagedAtomicPointer.csproj" />
     <Project Path="tests/Behavioral/ManualConversionSiblingState/ManualConversionSiblingState.csproj" />
+    <Project Path="tests/Behavioral/MapAliasElementNames/MapAliasElementNames.csproj" />
     <Project Path="tests/Behavioral/MapAnonStructValue/MapAnonStructValue.csproj" />
     <Project Path="tests/Behavioral/MapArrayValueZero/MapArrayValueZero.csproj" />
     <Project Path="tests/Behavioral/MapCloneLinkname/MapCloneLinkname.csproj" />
