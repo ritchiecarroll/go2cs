@@ -63,7 +63,7 @@ using System.Runtime.CompilerServices;
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("mime/encodedword.go", "encodedword.cs", "ABo6nLKClKaCgoKmqJK4lIKClJSUAAkYlpKmgoKCpoKmlIKUgoKCgqaCqrSCgqaCgoaigpSCpoKClIK6koKktLSCgtySgoKCgqiSqJKCguaCABAitoKUpoKClIKCpoKCpoKClKq0goKmlIKUgoKCgpSUgoKUgpSClIKUgpSUgoKUgpSCgoKCgsqCpoKmgqaCpqaClKSkAAsIgpS0gsaCgpTYgpSCgpSCtqqiguqmqJKCgoKktIKUgoKUgrS0lKaokoKCgpSClKaClKS2lA==")]
 [assembly: GoPositionMap("mime/grammar.go", "grammar.cs", "AAsSAAISABgg7AACEAAcKqyigpSCgqY=")]
-[assembly: GoPositionMap("mime/mediatype.go", "mediatype.cs", "ABMq0oKCgpSUgpSCgqaCgoKCgpSUgpSUlIKUgoKmiIKUgoKmgqaCgqaCgoKCgoKCpoKUpoKCgpSClIKClIKClIKUqIKCgswAARgADgKClIKCpprEgoKCgpSCgqampoKCgpSCgqaUlIKqooKCgoKUpoKCgoKCgoKUgoKClIKCgqaCpoK4ppSCgoLKgoKUgtiUrsKCgqYAAhAACAKClIK4goKCggALGIKCgpSClKamwoKCgqaCgoKCpoKClIKCgpSCppSCgoKClIKClJSCpoKCgpSCgrSCgramgpSkpJSmgpSkpJQ=", "", "", "65=isTSpecial/1/1/2")]
+[assembly: GoPositionMap("mime/mediatype.go", "mediatype.cs", "ABMq0oKCgpSUgpSCgqaCgoKCgpSUgpSUlIKUgoKmiIKUgoKmgqaCgqaCgoKCgoKCpoKU3AABGAAOAoKCpprEgoKCgpSCpoKCgpSCgqaUlIKqooKCgoKUpoKCgoKCgoKUgoKClIKCgqaCpoK4pg==", "", "", "65=isTSpecial/1/1/2")]
 [assembly: GoPositionMap("mime/type.go", "type.cs", "ABo0koKClIKUgqaCgoKCgpSCgpSUAAwaAEeOAYKClIIAAzAAFgKmgqyygoKCgpSCgpSClKaCggACKAARAoKCpoKCgpSCgqyygpSCAAgGgoKClIKClJSClIKCgoKUgoKmgg==")]
 [assembly: GoPositionMap("mime/type_windows.go", "type_windows.cs", "AAoWguaCgoKUgoKUgoKUgoKCAAgSgqa4gg==")]
 // </GoSourcePositionMaps>
@@ -98,6 +98,7 @@ public static partial class mime_package
     [GoInit] internal static void initᴛᴛimportꓸencodingꓸbase64() => builtin.initPackage(typeof(encoding.base64_package));
     [GoInit] internal static void initᴛᴛimportꓸerrors() => builtin.initPackage(typeof(errors_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸinternalꓸmediatype() => builtin.initPackage(typeof(@internal.mediatype_package));
     [GoInit] internal static void initᴛᴛimportꓸinternalꓸsyscallꓸwindowsꓸregistry() => builtin.initPackage(typeof(@internal.syscall.windows.registry_package));
     [GoInit] internal static void initᴛᴛimportꓸio() => builtin.initPackage(typeof(io_package));
     [GoInit] internal static void initᴛᴛimportꓸmaps() => builtin.initPackage(typeof(maps_package));

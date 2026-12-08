@@ -608,6 +608,9 @@
   <Folder Name="/internal/lazytemplate/" Id="0adfdb43-dc57-59b0-bba9-8f54ed45804e">
     <Project Path="core/internal/lazytemplate/internal.lazytemplate.csproj" />
   </Folder>
+  <Folder Name="/internal/mediatype/" Id="c86907df-7aaa-556e-929b-417b6eb9cc3b">
+    <Project Path="core/internal/mediatype/internal.mediatype.csproj" />
+  </Folder>
   <Folder Name="/internal/msan/" Id="c1058349-8d58-510f-be3d-48d8d68f5cc6">
     <Project Path="core/internal/msan/internal.msan.csproj" />
   </Folder>

@@ -1812,7 +1812,7 @@ internal static void decConnsPerHost⁔(/*this*/ ж<Transport> Ꮡt, connectMeth
 // Add TLS to a persistent connection, i.e. negotiate a TLS session. If pconn is already a TLS
 // tunnel, this function establishes a nested TLS session inside the encrypted channel.
 // The remote endpoint's name may be overridden by TLSClientConfig.ServerName.
-internal static partial error addTLS⁔(/*this*/ ref persistConn pconn, context.Context ctx, @string name, ж<httptrace.ClientTrace> Ꮡtrace) {
+internal static partial error addTLS⁔(/*this*/ ref persistConn pconn, context.Context ctx, @string name, bool onlyH1, ж<httptrace.ClientTrace> Ꮡtrace) {
     ref var trace = ref Ꮡtrace.DerefOrNull();
 
     // Initiate TLS and check remote host name against certificate.
@@ -1820,7 +1820,7 @@ internal static partial error addTLS⁔(/*this*/ ref persistConn pconn, context.
     if (cfg.ServerName == ""u8) {
         cfg.ServerName = name;
     }
-    if (pconn.cacheKey.onlyH1) {
+    if (pconn.cacheKey.onlyH1 || onlyH1) {
         cfg.NextProtos = default;
     }
     var plainConn = pconn.conn;
@@ -1950,7 +1950,8 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
             (firstTLSHost, _, errΔ4) = net.SplitHostPort(cm.addr()); if (errΔ4 != nil) {
                 (pconn, err) = (default, wrapErr(errΔ4)); goto ᒐdone;
             }
-            errΔ4 = pconn.addTLS(ctx, firstTLSHost, trace); if (errΔ4 != nil) {
+            var onlyH1 = cm.proxyURL != nil; // don't negotiate HTTP/2 with a proxy
+            errΔ4 = pconn.addTLS(ctx, firstTLSHost, onlyH1, trace); if (errΔ4 != nil) {
                 (pconn, err) = (default, wrapErr(errΔ4)); goto ᒐdone;
             }
         }
@@ -2088,50 +2089,53 @@ internal static partial (ж<persistConn> pconn, error err) dialConn⁔(/*this*/ 
     }}
 
     if (cm.proxyURL != nil && cm.targetScheme == "https"u8) {
-        var errΔ11 = pconn.addTLS(ctx, cm.tlsHost(), trace); if (errΔ11 != nil) {
+        const bool onlyH1 = false; // HTTP/2 tunneled through a proxy is fine
+        var errΔ11 = pconn.addTLS(ctx, cm.tlsHost(), onlyH1, trace); if (errΔ11 != nil) {
             (pconn, err) = (default, errΔ11); goto ᒐdone;
         }
     }
 
-    // Possible unencrypted HTTP/2 with prior knowledge.
-    var unencryptedHTTP2 = pconn.tlsState == nil && t.Protocols != nil && t.Protocols.UnencryptedHTTP2() && !t.Protocols.HTTP1();
+    if (!pconn.isProxy) {
+        // Possible unencrypted HTTP/2 with prior knowledge.
+        var unencryptedHTTP2 = pconn.tlsState == nil && t.Protocols != nil && t.Protocols.UnencryptedHTTP2() && !t.Protocols.HTTP1();
 
-    if (isClientConn && (unencryptedHTTP2 || (pconn.tlsState != nil && pconn.tlsState.NegotiatedProtocol == "h2"u8))) {
-        var (altProto, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
-        var (h2, ok) = altProto[httpsˢ]._<newClientConner>(ᐧ);
-        if (!ok) {
-            (pconn, err) = (default, errors.New(httpHttp2Implementationˢ)); goto ᒐdone;
+        if (isClientConn && (unencryptedHTTP2 || (pconn.tlsState != nil && pconn.tlsState.NegotiatedProtocol == "h2"u8))) {
+            var (altProto, _) = Ꮡt.ᏑaltProto.Load()._<map<@string, RoundTripper>>(ᐧ);
+            var (h2, ok) = altProto[httpsˢ]._<newClientConner>(ᐧ);
+            if (!ok) {
+                (pconn, err) = (default, errors.New(httpHttp2Implementationˢ)); goto ᒐdone;
+            }
+            var (alt, errΔ12) = h2.NewClientConn(pconn.conn, internalStateHook);
+            if (errΔ12 != nil) {
+                pconn.conn.Close();
+                (pconn, err) = (default, errΔ12); goto ᒐdone;
+            }
+            (pconn, err) = (Ꮡ(new persistConn(t: Ꮡt, cacheKey: pconn.cacheKey, alt: alt, isClientConn: true)), default); goto ᒐdone;
         }
-        var (alt, errΔ12) = h2.NewClientConn(pconn.conn, internalStateHook);
-        if (errΔ12 != nil) {
-            pconn.conn.Close();
-            (pconn, err) = (default, errΔ12); goto ᒐdone;
-        }
-        (pconn, err) = (Ꮡ(new persistConn(t: Ꮡt, cacheKey: pconn.cacheKey, alt: alt, isClientConn: true)), default); goto ᒐdone;
-    }
 
-    if (unencryptedHTTP2) {
-        var (next, ok) = t.TLSNextProto[nextProtoUnencryptedHTTP2, ꟷ];
-        if (!ok) {
-            (pconn, err) = (default, errors.New(httpTransportDoesNotˢ)); goto ᒐdone;
-        }
-        var evalᴛ3 = unencryptedTLSConn(pconn.conn);
-        var alt = next(cm.targetAddr, evalᴛ3);
-        var (e, okΔ1) = alt._<erringRoundTripper>(ᐧ); if (okΔ1) {
-            // pconn.conn was closed by next (http2configureTransports.upgradeFn).
-            (pconn, err) = (default, e.RoundTripErr()); goto ᒐdone;
-        }
-        (pconn, err) = (Ꮡ(new persistConn(t: Ꮡt, cacheKey: pconn.cacheKey, alt: alt)), default); goto ᒐdone;
-    }
-
-    var s = pconn.tlsState; if (s != nil && s.NegotiatedProtocolIsMutual && s.NegotiatedProtocol != ""u8) {
-        var (next, ok) = t.TLSNextProto[s.NegotiatedProtocol, ꟷ]; if (ok) {
-            var alt = next(cm.targetAddr, pconn.conn._<ж<tls.Conn>>());
+        if (unencryptedHTTP2) {
+            var (next, ok) = t.TLSNextProto[nextProtoUnencryptedHTTP2, ꟷ];
+            if (!ok) {
+                (pconn, err) = (default, errors.New(httpTransportDoesNotˢ)); goto ᒐdone;
+            }
+            var evalᴛ3 = unencryptedTLSConn(pconn.conn);
+            var alt = next(cm.targetAddr, evalᴛ3);
             var (e, okΔ1) = alt._<erringRoundTripper>(ᐧ); if (okΔ1) {
                 // pconn.conn was closed by next (http2configureTransports.upgradeFn).
                 (pconn, err) = (default, e.RoundTripErr()); goto ᒐdone;
             }
             (pconn, err) = (Ꮡ(new persistConn(t: Ꮡt, cacheKey: pconn.cacheKey, alt: alt)), default); goto ᒐdone;
+        }
+
+        var s = pconn.tlsState; if (s != nil && s.NegotiatedProtocolIsMutual && s.NegotiatedProtocol != ""u8) {
+            var (next, ok) = t.TLSNextProto[s.NegotiatedProtocol, ꟷ]; if (ok) {
+                var alt = next(cm.targetAddr, pconn.conn._<ж<tls.Conn>>());
+                var (e, okΔ1) = alt._<erringRoundTripper>(ᐧ); if (okΔ1) {
+                    // pconn.conn was closed by next (http2configureTransports.upgradeFn).
+                    (pconn, err) = (default, e.RoundTripErr()); goto ᒐdone;
+                }
+                (pconn, err) = (Ꮡ(new persistConn(t: Ꮡt, cacheKey: pconn.cacheKey, alt: alt)), default); goto ᒐdone;
+            }
         }
     }
 
