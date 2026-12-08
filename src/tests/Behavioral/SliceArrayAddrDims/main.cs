@@ -14,7 +14,7 @@ partial struct Holder {
     public nint N;
 }
 
-partial struct Named /*[]array<int32>*/;
+/*[4]*/ partial struct Named /*[]array<int32>*/;
 
 internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {

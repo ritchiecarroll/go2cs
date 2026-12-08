@@ -9,7 +9,7 @@ partial struct pair {
     internal nint n;
 }
 
-partial struct grid /*[]array<nint>*/;
+/*[2]*/ partial struct grid /*[]array<nint>*/;
 
 internal static void main() {
     copyArms();

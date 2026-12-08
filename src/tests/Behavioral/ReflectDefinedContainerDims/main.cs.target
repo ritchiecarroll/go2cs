@@ -61,7 +61,7 @@ internal static void main() {
     row("SQ", reflect.TypeOf(new SQ(GoReflect.WithElemDims(new quad[]{new int32[]{}.array(4)}.slice(), 4))), reflect.TypeFor<SQ>(), elem);
     row("SQ2", reflect.TypeOf(new SQ2(GoReflect.WithElemDims(new array<quad>[]{new quad[]{}.array(2)}.slice(), 2, 4))), reflect.TypeFor<SQ2>(), [GoFunc("main.func9")] (reflect.Type t) => t.Elem().Elem());
     fmt.Println("SQ2 outer", l(reflect.TypeFor<SQ2>().Elem()));
-    row("SM", reflect.TypeOf(new SM(new map<array<nint>, bool>[]{new map<array<nint>, bool>{[array<nint>([1, 2])] = true}}.slice())), reflect.TypeFor<SM>(), elemKey);
+    row("SM", reflect.TypeOf(new SM(new map<array<nint>, bool>[]{GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)}.slice())), reflect.TypeFor<SM>(), elemKey);
     row("SM nil", reflect.TypeOf((SM)default), reflect.TypeFor<SM>(), elemKey);
     row("SA", reflect.TypeOf(new SA(GoReflect.WithElemDims(new array<map<array<nint>, bool>>[]{new map<array<nint>, bool>[]{}.array(2)}.slice(), 2))), reflect.TypeFor<SA>(), [GoFunc("main.func10")] (reflect.Type t) => t.Elem().Elem().Key());
     row("AM", reflect.TypeOf(new AM(new map<array<nint>, bool>[2].array())), reflect.TypeFor<AM>(), elemKey);
