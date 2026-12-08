@@ -2200,6 +2200,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNilAdapterOpsClosure() => CheckTarget("NilAdapterOpsClosure");
 
     [TestMethod]
+    public void CheckNilArrayPointerFromUnsafePointer() => CheckTarget("NilArrayPointerFromUnsafePointer");
+
+    [TestMethod]
     public void CheckNilChannelInSelect() => CheckTarget("NilChannelInSelect");
 
     [TestMethod]

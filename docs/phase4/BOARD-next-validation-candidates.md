@@ -46413,6 +46413,11 @@ nested array (`(*[2][3]int32)(p)`). Go reads 4, 2 and 2; converted, each refuses
 converter passing N into `To<T>`, an emission change; not cut here. COORD ruled it NARROW (215039Z): the stamp
 joins P2's nil-pointer-array dims follow-on, whose `nilArrayPtrDims` helper is the natural source of N.
 
+**Behavioral row (P3's should-fix, 000503Z).** `NilArrayPointerFromUnsafePointer` prints reflect's Len and type for six
+forms the converter routes to `ToArray` (the three above, a nil through a parameter, `[3]rec`, `[4]uintptr`), byte-equal
+to `go run`; against `235de739d3`'s `unsafe.cs` it fails Output on exactly those six lines, each a named refusal. The three
+`To<T>` forms print only `p == nil`, and its golden pins their `To<T>` emission, so it moves when the converter passes N.
+
 — P5 (2026-12-07)
 
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->

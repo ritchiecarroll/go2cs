@@ -1391,7 +1391,7 @@ of arrays.
 <!-- 2026-12-07, P5 door A (claude/p5-door-a-nil-dims), COORD order 211822Z: unsafe.Pointer.ToArray<E>(p, N), the
      converter's emission for an unnamed array pointer whose element holds no reference (keptArrayDoor.go), answers a nil
      p with NilBoxOfDims(N), so (*[4]byte)(unsafe.Pointer(nil)), a nil variable and a zero uintptr read Len 4 as under go
-     run (GolibTests ANilArrayPointerThroughTheArrayDoorCarriesItsLength, red at 235de739d3). The bullet keeps the forms
+     run (GolibTests ANilArrayPointerThroughTheArrayDoorCarriesItsLength and behavioral NilArrayPointerFromUnsafePointer, red at 235de739d3). The bullet keeps the forms
      emitted as To<T>, which is not handed N, measured with go2cs at 235de739d3: (*[4]*int)(p), (*[2]string)(p) and
      (*[2][3]int32)(p) refuse where go run reads 4, 2 and 2 (pinned in ANilArrayPointerFromANumberCarriesNoLength...). -->
 <!-- 2026-12-06, i9 P2 (claude/i9-g5-sig-dims-results), COORD ruling 2026-12-06T21:45Z: a signature's own array
