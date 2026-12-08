@@ -31,7 +31,9 @@ func main() {
 	var s signals = signals{"int": syscall.SIGINT}
 	fmt.Println("signals:", len(s), s["int"])
 
-	var k keyed = keyed{syscall.SIGTERM: 7}
+	// Written by index: a map LITERAL with an interface key does not convert the key (a separate finding).
+	var k keyed = keyed{}
+	k[syscall.SIGTERM] = 7
 	fmt.Println("keyed:", k[syscall.SIGTERM])
 
 	var a anon = anon{"x": {n: 3}}

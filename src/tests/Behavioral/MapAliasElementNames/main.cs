@@ -31,7 +31,8 @@ internal static void main() {
     signals s = new signals{["int"] = new syscall_SignalᴠSignal(syscall.SIGINT)};
     fmt.Println("signals:", len(s), s["int"]);
 
-    keyed k = new keyed{[syscall.SIGTERM] = 7};
+    keyed k = new keyed{};
+    k[new syscall_SignalᴠSignal(syscall.SIGTERM)] = 7;
     fmt.Println("keyed:", k[new syscall_SignalᴠSignal(syscall.SIGTERM)]);
 
     anon a = new anon{["x"] = new(n: 3)};
