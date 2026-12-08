@@ -45,6 +45,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(A))]
 [assembly: GoFieldAccess(typeof(B))]
+[assembly: GoFieldAccess(typeof(DB))]
 
 // Go source positions are recorded here, one `GoPositionMap` attribute per converted
 // source file in this compilation, so that `runtime.Caller` and the tracebacks built on it
@@ -54,7 +55,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "ABc8lIKClKaCgoKUgpQACxyUgoKClKaCgoKUgoKClKaCgoKUpoSCgoKCgpSCgoKWgoKCgoKWgoKCloKCgoKCgpaCgoKWgoKCgoKCgoKCgoKCgoKWgoKCgoKCgoKCloKWgoKCgoKCgoKCgoKCgoKCgoKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "ABpElIKClKaCgoKUgpQACxyUgoKClKaCgoKUgoKClKaCgoKUpoSCgoKCgpSCgoKWgoKCgoKWgoKCgoKCgoKCgpiCgoKCgoKCgoKCgoKCgpaCgoKCgoKCgqiCgoKWgoaCgoKCgpaCgoKWgoKCgoKCgoKCgoKCgoKWgoKCgoKCgoKCloKWgoKCgoKCgoKCgoKCgoKCgoKC", "", "", "143=DeepEqual/1/1/1")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -73,6 +74,7 @@ public static partial class main_package
     public partial struct A {}
     public partial struct B {}
     public partial struct DB {}
+    public partial struct DD {}
     public partial struct DS {}
     public partial struct Nodes {}
     public partial struct S {}

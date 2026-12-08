@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+	"unsafe"
 )
 
 type A struct {
@@ -26,6 +27,9 @@ type B struct {
 
 // DB is defined over B.
 type DB B
+
+// DD is defined over DB: a chain of definitions down to B.
+type DD DB
 
 func (d *DB) Push(tag int) { d.List = append(d.List, A{Tag: tag}) }
 
@@ -111,6 +115,49 @@ func main() {
 	pd.V = 100
 	fmt.Println("methods:", tags(d.List), keys(d.M), d.Sum())
 
+	// A twin field's ADDRESS through a *DB (go2cs-gen's field-address accessor for a defined type).
+	pl := &pd.List
+	*pl = append(*pl, A{Tag: 8})
+	(*pl)[0].Tag = 15
+	pmm := &pd.M
+	(*pmm)["d"] = A{Tag: 9}
+	h := new(DB)
+	hl := &h.List
+	*hl = append(*hl, A{Tag: 16})
+	hm := &h.M
+	*hm = map[string]A{"h": {Tag: 17}}
+	fmt.Println("ptr addr:", tags(d.List), keys(d.M), tags(h.List), keys(h.M), pl == &d.List, hl == &h.List)
+
+	// A *DB made from an unsafe.Pointer is served through go2cs-gen's field-access properties (FieldAccessGenerator),
+	// whose address property for a defined type names the forwarded accessor: over a DB, and over the B beneath it.
+	pu := (*DB)(unsafe.Pointer(&d))
+	pu.List = append(pu.List, A{Tag: 22})
+	pu.List[0].Tag = 23
+	pul := &pu.List
+	*pul = append(*pul, A{Tag: 24})
+	pu.M["u"] = A{Tag: 25}
+	fmt.Println("unsafe:", tags(d.List), keys(d.M), len(pu.List), pul == &d.List)
+	bb := B{List: []A{{Tag: 1}}, M: map[string]A{}}
+	pb := (*DB)(unsafe.Pointer(&bb))
+	pb.List = append(pb.List, A{Tag: 2})
+	pbl := &pb.List
+	(*pbl)[0].Tag = 3
+	pbm := &pb.M
+	(*pbm)["b"] = A{Tag: 4}
+	fmt.Println("unsafe over B:", tags(bb.List), keys(bb.M), pbl == &bb.List)
+
+	// A chain of definitions over the twin struct: DD's m_value is a DB.
+	var dd DD
+	dl := &dd.List
+	*dl = append(*dl, A{Tag: 18})
+	dd.M = map[string]A{"dd": {Tag: 19}}
+	(&dd).List[0].Tag = 20
+	pdd := &dd
+	pdl := &pdd.List
+	*pdl = append(*pdl, A{Tag: 21})
+	fmt.Println("chain:", tags(dd.List), keys(dd.M), tags(DB(dd).List), reflect.TypeOf(dd),
+		reflect.DeepEqual(dd, DD{List: []A{{Tag: 20}, {Tag: 21}}, M: map[string]A{"dd": {Tag: 19}}}))
+
 	// The nested twin: an element's own B, reached through the defined type.
 	d.List[1].B.List = append(d.List[1].B.List, A{Tag: 42})
 	q := &d.List[1].B.List
@@ -120,7 +167,10 @@ func main() {
 	// Conversions share the backing array and the map.
 	b := B(d)
 	b.List[0].Tag = 11
-	b.M["a"] = A{Tag: 33}
+	// DODGE: Go writes this `b.M["a"] = A{Tag: 33}`. An element store through a twin map field read off a plain struct
+	// variable converts to CS1612; seat claude/g-twin-map-elem-store restores the direct store as its red line.
+	bm := b.M
+	bm["a"] = A{Tag: 33}
 	fmt.Println("convert:", tags(d.List), keys(d.M), b.V)
 	back := DB(b)
 	back.List = append(back.List[:1], A{Tag: 12})

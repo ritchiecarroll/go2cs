@@ -409,6 +409,7 @@ public class TypeGenerator : ISourceGenerator
                         List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)>? forwardedMembers = null;
                         string? underlyingArrayElem = null;
                         bool mutableValue = false;
+                        Dictionary<string, (string door, string storage)>? forwardedTwins = null;
 
                         (StructDeclarationSyntax? underlyingStruct, Compilation? underlyingCompilation) = context.GetStructDeclaration(typeDefinition);
 
@@ -467,6 +468,20 @@ public class TypeGenerator : ISourceGenerator
                             {
                                 forwardedMembers = members;
                                 mutableValue = true;
+
+                                // A twin field of the struct m_value holds DIRECTLY is forwarded through its storage
+                                // (TwinFields.RefTo), read at the instantiation's types like the members. Over a chain
+                                // of definitions, m_value is the next wrapper, whose own forward is a ref already.
+                                if (followedDefinitions.Count == 1 && underlyingCompilation == context.Compilation)
+                                {
+                                    string[] structParameters = TypeArgumentSubstitution.TypeParameters(underlyingStruct);
+
+                                    forwardedTwins = TwinFields.Of(underlyingStruct, underlyingCompilation.GetSemanticModel(underlyingStruct.SyntaxTree))
+                                        .ToDictionary(
+                                            twin => twin.Key,
+                                            twin => (structParameters.Length == 0 ? twin.Value.door : TypeArgumentSubstitution.Substitute(twin.Value.door, structParameters, typeArguments), twin.Value.storage),
+                                            StringComparer.Ordinal);
+                                }
                             }
                             else
                             {
@@ -567,6 +582,7 @@ public class TypeGenerator : ISourceGenerator
                             TargetTypeName = typeName,
                             TypeClass = NamedUnderlyingTypeClass(typeDefinition),
                             ForwardedStructMembers = forwardedMembers,
+                            ForwardedTwins = forwardedTwins is { Count: > 0 } ? forwardedTwins : null,
                             GoNameMembers = underlyingStruct is not null ? underlyingStruct.GetGoNameMembers() :
                                 foreignUnderlyingSymbol is not null ? StructDeclarationSyntaxExtensions.GetGoNameMembers(foreignUnderlyingSymbol) : [],
                             StructEquality = forwardedMembers is { Count: > 0 },

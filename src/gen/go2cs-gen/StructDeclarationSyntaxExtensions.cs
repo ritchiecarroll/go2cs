@@ -113,6 +113,11 @@ public static class StructDeclarationSyntaxExtensions
         SemanticModel semanticModel = compilation.GetSemanticModel(structDeclaration.SyntaxTree);
         List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)> members = [];
 
+        // A layout twin's Go field is listed once, as the twin (below). The converter also declares a by-value property
+        // under the Go name beside the twin's storage; that property IS the twin, so it is not listed a second time
+        // (a defined type over the struct forwarded it twice, CS0102). A ref-only listing never sees it.
+        Dictionary<string, (string door, string storage)>? twins = filterToRefProperties ? null : TwinFields.Of(structDeclaration, semanticModel);
+
         foreach (MemberDeclarationSyntax member in structDeclaration.Members)
         {
             if (member.Modifiers.Any(SyntaxKind.StaticKeyword))
@@ -123,6 +128,9 @@ public static class StructDeclarationSyntaxExtensions
                 case PropertyDeclarationSyntax propertyDeclaration:
                     {
                         if (filterToRefProperties && propertyDeclaration.Type.Kind() != SyntaxKind.RefType)
+                            continue;
+
+                        if (twins is not null && twins.ContainsKey(propertyDeclaration.Identifier.ValueText))
                             continue;
 
                         TypeSyntax propertyType = propertyDeclaration.Type is RefTypeSyntax refType ? refType.Type : propertyDeclaration.Type;

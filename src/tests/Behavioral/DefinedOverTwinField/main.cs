@@ -3,6 +3,7 @@ namespace go;
 using fmt = fmt_package;
 using reflect = reflect_package;
 using sort = sort_package;
+using @unsafe = unsafe_package;
 
 partial class main_package {
 
@@ -20,6 +21,8 @@ partial struct B {
 }
 
 partial struct DB /*B*/;
+
+partial struct DD /*DB*/;
 
 public static void Push(this ref DB d, nint tag) { d.List = append(d.List, new A(Tag: tag)); }
 
@@ -101,6 +104,45 @@ internal static void main() {
     pd.Value.V = 100;
     fmt.Println("methods:", tags(d.List), keys(d.M), d.Sum());
 
+    var pl = pd.of(DB.ᏑList);
+    pl.ValueSlot = append(pl.ValueSlot, new A(Tag: 8));
+    (pl.ValueSlot)[0].Tag = 15;
+    var pmm = pd.of(DB.ᏑM);
+    (pmm.ValueSlot)["d"] = new A(Tag: 9);
+    var h = @new<DB>();
+    var hl = h.of(DB.ᏑList);
+    hl.ValueSlot = append(hl.ValueSlot, new A(Tag: 16));
+    var hm = h.of(DB.ᏑM);
+    hm.ValueSlot = new map<@string, A>{["h"] = new(Tag: 17)};
+    fmt.Println("ptr addr:", tags(d.List), keys(d.M), tags((~h).List), keys((~h).M), pl == Ꮡd.of(DB.ᏑList), hl == h.of(DB.ᏑList));
+
+    var pu = Ꮡd;
+    pu.List = append(pu.List, new A(Tag: 22));
+    pu.List[0].Tag = 23;
+    var pul = pu.of(DB.ᏑList);
+    pul.ValueSlot = append(pul.ValueSlot, new A(Tag: 24));
+    pu.M["u"] = new A(Tag: 25);
+    fmt.Println("unsafe:", tags(d.List), keys(d.M), len(pu.List), pul == Ꮡd.of(DB.ᏑList));
+    ref var bb = ref heap<B>(new B(List: [new(Tag: 1)], M: new map<@string, A>{}), out var Ꮡbb);
+    var pb = Ꮡbb.Reinterpret<B, DB>();
+    pb.List = append(pb.List, new A(Tag: 2));
+    var pbl = pb.of(DB.ᏑList);
+    (pbl.ValueSlot)[0].Tag = 3;
+    var pbm = pb.of(DB.ᏑM);
+    (pbm.ValueSlot)["b"] = new A(Tag: 4);
+    fmt.Println("unsafe over B:", tags(bb.List), keys(bb.M), pbl == Ꮡbb.ᏑList);
+
+    ref var dd = ref heap(new DD(), out var Ꮡdd);
+    var dl = Ꮡdd.of(DD.ᏑList);
+    dl.ValueSlot = append(dl.ValueSlot, new A(Tag: 18));
+    dd.M = new map<@string, A>{["dd"] = new(Tag: 19)};
+    (~(Ꮡdd)).List[0].Tag = 20;
+    var pdd = Ꮡdd;
+    var pdl = pdd.of(DD.ᏑList);
+    pdl.ValueSlot = append(pdl.ValueSlot, new A(Tag: 21));
+    fmt.Println("chain:", tags(dd.List), keys(dd.M), tags(((DB)dd).List), reflect.TypeOf(dd),
+        reflect.DeepEqual(dd, new DD(new B(List: [new(Tag: 20), new(Tag: 21)], M: new map<@string, A>{["dd"] = new(Tag: 19)}))));
+
     d.List[1].B.List = append(d.List[1].B.List, new A(Tag: 42));
     var q = Ꮡ(d.List, 1).ᏑB.ᏑList;
     (q.ValueSlot)[0].Tag = 43;
@@ -108,7 +150,8 @@ internal static void main() {
 
     var b = (B)d;
     b.List[0].Tag = 11;
-    b.M["a"] = new A(Tag: 33);
+    var bm = b.M;
+    bm["a"] = new A(Tag: 33);
     fmt.Println("convert:", tags(d.List), keys(d.M), b.V);
     var back = (DB)b;
     back.List = append(back.List[..1], new A(Tag: 12));

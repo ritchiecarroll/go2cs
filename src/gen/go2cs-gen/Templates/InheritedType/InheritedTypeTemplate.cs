@@ -71,6 +71,11 @@ internal class InheritedTypeTemplate : TemplateBase
     // (mutable) `m_value`. Null/empty for every other inherited kind (slice/map/array/numeric/…).
     public List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)>? ForwardedStructMembers = null;
 
+    // The layout twins (TwinFields) of the struct `m_value` holds DIRECTLY, by Go name: a twin's Go field is a by-value
+    // property, which has no reference, so its forward reaches the storage through GoTwin's door instead
+    // (TwinFields.RefTo). Null when m_value is another defined type: that wrapper's own forward is already a ref.
+    public IReadOnlyDictionary<string, (string door, string storage)>? ForwardedTwins = null;
+
     // The forwarded fields carrying a [GoName] stamp on the underlying struct, by unescaped C# name: the Go name
     // (StructDeclarationSyntaxExtensions.GetGoNameMembers), which keys the field-box table.
     public Dictionary<string, string> GoNameMembers = new(StringComparer.Ordinal);
@@ -854,7 +859,7 @@ internal class InheritedTypeTemplate : TemplateBase
 
             IEnumerable<string> props = ForwardedStructMembers
                 .Where(member => GetSimpleName(member.memberName) != "_")
-                .Select(member => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(member)} ref {member.typeName} {member.memberName} => ref m_value.{member.memberName};");
+                .Select(member => $"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {MemberScope(member)} ref {member.typeName} {member.memberName} => ref {TwinFields.RefTo("m_value", member.memberName, ForwardedTwins)};");
 
             // The field-box accessors (`Ꮡfield`) that a plain struct's partial generates (used by the
             // converter's `receiver.of(Type.Ꮡfield)` field-address form — `&p.x` on a *pinnerBits, where
@@ -866,7 +871,7 @@ internal class InheritedTypeTemplate : TemplateBase
             // accessor (matching the plain-struct template, which only emits them for fields).
             IEnumerable<string> fieldRefs = ForwardedStructMembers
                 .Where(member => GetSimpleName(member.memberName) != "_" && !member.isProperty)
-                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{GetUnsanitizedIdentifier(member.memberName)}(ref {ObjectName} instance) => ref instance.m_value.{member.memberName};");
+                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{GetUnsanitizedIdentifier(member.memberName)}(ref {ObjectName} instance) => ref {TwinFields.RefTo("instance.m_value", member.memberName, ForwardedTwins)};");
 
             return $"\r\n\r\n        // Forwarded fields of the underlying '{TypeName}'{string.Concat(props)}{string.Concat(fieldRefs)}";
         }
