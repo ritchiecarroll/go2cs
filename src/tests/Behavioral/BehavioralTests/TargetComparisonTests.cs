@@ -3622,6 +3622,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckUnsafePointerReinterpret() => CheckTarget("UnsafePointerReinterpret");
 
     [TestMethod]
+    public void CheckUnsafePointerToFirstFieldDefinition() => CheckTarget("UnsafePointerToFirstFieldDefinition");
+
+    [TestMethod]
     public void CheckUnsafePointerTypeAlias() => CheckTarget("UnsafePointerTypeAlias");
 
     [TestMethod]
