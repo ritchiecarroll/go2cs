@@ -454,6 +454,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckComparableMethodConstraintKey() => CheckTarget("ComparableMethodConstraintKey");
 
     [TestMethod]
+    public void CheckComparableMethodPointerWitness() => CheckTarget("ComparableMethodPointerWitness");
+
+    [TestMethod]
     public void CheckComplexConstContext() => CheckTarget("ComplexConstContext");
 
     [TestMethod]
