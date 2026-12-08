@@ -773,10 +773,10 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		// per-depth qualifier and a lifted local's name: the t.String() fall-through spelled the key and value by
 		// their Go names and the production class (`type MA = map[string]O` inside a Test func emitted
 		// `go.map<go.@string, go.lat_package.O>` where O is `TestAlias_O` in the internal test class, CS0426).
-		// Other contexts keep the fall-through, and so does a map that nests a directional channel: the string
-		// renderer mangles `chan<- `/`<-chan ` one constructor deep (`[]chan<- T` emits `go.chan<_ …`, already so
-		// at 235de739d3), where the fall-through still renders the map's channel.
-		if v.inUsingAliasTarget && !nestsDirectionalChan(composite) {
+		// Other contexts keep the fall-through. A map that nests a directional channel takes this arm too: the string
+		// renderer keeps a channel's arrow out of the import-path sanitizer and out of the generic bracket count
+		// (renderCSFullTypeNameAs), so `map[string][]chan<- T` and `map[string]Box[chan<- T]` render per depth.
+		if v.inUsingAliasTarget {
 			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
 		}
 	}
@@ -947,40 +947,17 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 	return typeName
 }
 
-// nestsDirectionalChan reports whether t contains a send-only or receive-only channel anywhere a type name is
-// rendered from: a pointer, slice or array element, a map key or value, a channel element, a generic argument, or
-// a signature's parameters and results. getFullyQualifiedTypeName's map arm declines such a map.
-func nestsDirectionalChan(t types.Type) bool {
-	switch u := types.Unalias(t).(type) {
-	case *types.Chan:
-		return u.Dir() != types.SendRecv || nestsDirectionalChan(u.Elem())
-	case *types.Pointer:
-		return nestsDirectionalChan(u.Elem())
-	case *types.Slice:
-		return nestsDirectionalChan(u.Elem())
-	case *types.Array:
-		return nestsDirectionalChan(u.Elem())
-	case *types.Map:
-		return nestsDirectionalChan(u.Key()) || nestsDirectionalChan(u.Elem())
-	case *types.Named:
-		if args := u.TypeArgs(); args != nil {
-			for i := range args.Len() {
-				if nestsDirectionalChan(args.At(i)) {
-					return true
-				}
-			}
-		}
-	case *types.Signature:
-		for _, tuple := range []*types.Tuple{u.Params(), u.Results()} {
-			for i := range tuple.Len() {
-				if nestsDirectionalChan(tuple.At(i).Type()) {
-					return true
-				}
-			}
-		}
+// keepingChanArrows applies sanitize, an identifier or import-path sanitizer that maps `-` to `_`, to text that may
+// still carry a channel arrow `<-` (`chan<- `, `<-chan `, or the `/*<-*/` comment of a rendered channel), holding
+// each arrow out of it. `<-` cannot occur in an identifier or an import path, so nothing else is held.
+func keepingChanArrows(text string, sanitize func(string) string) string {
+	const arrowMask = "<\x00"
+
+	if !strings.Contains(text, "<-") {
+		return sanitize(text)
 	}
 
-	return false
+	return strings.ReplaceAll(sanitize(strings.ReplaceAll(text, "<-", arrowMask)), arrowMask, "<-")
 }
 
 // usingAliasTypeQualifier returns the `<ns>.<pkg>_package/` prefix a SAME-PACKAGE type name needs
@@ -1775,9 +1752,16 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 			// The scan is bounded by scanEnd, not by the whole string: past it lie the generic
 			// ARGUMENTS, whose `,`/space/`]` are not constructor text and would strand the scan at
 			// the tail of the string, leaving the path in front of them unconverted.
+			//
+			// When the scan region is empty (a leading `[]`/`[N]`, or a generic argument list right after the type
+			// name), the converted text still holds constructors, and a directional channel's arrow among them must
+			// not reach the sanitizer, which maps the `-` of `chan<-`/`<-chan` to `_` like a path hyphen
+			// (`[]chan<- T` emitted `go.slice<go.chan<_ T>`). `<-` cannot occur inside an import path.
 			pathStart := importPathStart(typeName[:scanEnd])
 
-			typeName = typeName[:pathStart] + convertImportPathToNamespace(typeName[pathStart:], "")
+			typeName = typeName[:pathStart] + keepingChanArrows(typeName[pathStart:], func(text string) string {
+				return convertImportPathToNamespace(text, "")
+			})
 		}
 	}
 
@@ -1926,6 +1910,12 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 
 		for i := start; i < len(typeName); i++ {
 			if typeName[i] == '<' {
+				// A channel arrow's '<' (`chan<-`, `<-chan`, `/*<-*/`) is not a bracket, as in splitMapKeyValue;
+				// counting it left `Box<chan<- T>` unbalanced, so the arguments were never rendered.
+				if i+1 < len(typeName) && typeName[i+1] == '-' {
+					continue
+				}
+
 				depth++
 			} else if typeName[i] == '>' {
 				depth--
@@ -2067,7 +2057,9 @@ func renderCSFullTypeNameAs(typeName string, rootNested bool, declared bool) str
 			}
 		}
 
-		return fmt.Sprintf("%s.%s", RootNamespace, getSanitizedIdentifier(getAliasedTypeName(typeName)))
+		// A generic name reaches here with its arguments already rendered, and a directional channel argument
+		// carries its arrow in the `/*<-*/` comment, which the sanitizer would turn into `/*<_*/`.
+		return fmt.Sprintf("%s.%s", RootNamespace, keepingChanArrows(getAliasedTypeName(typeName), getSanitizedIdentifier))
 	}
 }
 
