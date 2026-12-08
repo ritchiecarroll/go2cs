@@ -309,6 +309,7 @@ var names = map[Type]string{
     local(3):            "local",                // a local type implements Type directly
 }
 ```
+<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:18-22 -->
 ```csharp
 internal static map<Type, @string> names = new map<Type, @string>{
     [new proto_ICMPTypeᴠType(proto.TypeEcho)] = "echo",
