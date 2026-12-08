@@ -3151,6 +3151,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckSliceAliasing() => CheckTarget("SliceAliasing");
 
     [TestMethod]
+    public void CheckSliceArrayAddrDims() => CheckTarget("SliceArrayAddrDims");
+
+    [TestMethod]
     public void CheckSliceArrayElementCopies() => CheckTarget("SliceArrayElementCopies");
 
     [TestMethod]

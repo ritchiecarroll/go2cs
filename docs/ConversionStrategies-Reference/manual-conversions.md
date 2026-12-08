@@ -216,7 +216,7 @@ is a golib slice-model capability rather than a per-GOOS hand-own (`src/core/gol
      landed
      in the copy. The native-backed arm that retires it: src/core/unsafe/unsafe.cs:2234
      (`A pointer that ALIASES a GENUINELY NATIVE address yields a NATIVE-BACKED slice over that`); the door:
-     src/core/golib/slice.cs:376 (`The single creation door for a native-backed slice`). -->
+     src/core/golib/slice.cs:411 (`The single creation door for a native-backed slice`). -->
 
 ## The CryptoAPI chain seam — when a native record must be READ as a struct and HANDED BACK as a pointer
 
@@ -2929,15 +2929,122 @@ refused, and `(*[]quad)(nil)` compared unequal to the type `reflect.PointerTo` b
 
 Limits:
 
-- **A nil pointer that no position stamps carries no lengths**: a local declared with its zero value
-  (`var p *[][4]int32`, `var p *[][4]int32 = nil`), a comparison, a composite literal's element and a channel
-  send. Reflection on such a value refuses by name, as below.
+- **A nil pointer that no position stamps carries no lengths**: a local written with `= nil`
+  (`var p *[][4]int32 = nil`), a package-level variable, a comparison, a composite literal's element and a
+  channel send. Reflection on such a value refuses by name, as below. A local or named result declared with
+  its zero value takes the box a typed nil takes (see
+  [the next rule](#a-variables-own-box-carries-the-arrays-its-zero-value-reaches--var-s-4t-answers-through-s)).
 - **A DEFINED pointer type** (`type P *[4]int32`) converts to a wrapper class and takes no box.
 
 Guarded by: `ReflectNilArrayDimsThroughContainers` (output-compared with `go run`: each position above,
 each container, and controls for a direct `*[4]T`, a named array element and a struct element; every line
 asserts the type equals the one `PointerTo`/`SliceOf`/`MapOf`/`ChanOf`/`ArrayOf` build) and the converter
 unit test `TestNilArrayPtrDimsWalksTheElementChain`.
+
+### A variable's own box carries the arrays its zero value reaches — `var s [][4]T` answers through `&s`
+
+A variable declared with its zero value, whose type reaches an array through a slice, a map's value, a
+channel or a pointer, is created carrying that array's length. A nil slice or map holds no element to
+measure, so the length rides the variable's heap box instead: `heap` and `new` take the lengths as
+trailing arguments and build an `ArrayDimsBox<T>`, a `ж<T>` box that also reports them. So
+`reflect.TypeOf(&s).Elem().Elem()` answers `Len` 4 for `var s [][4]int32` before anything is
+assigned, and so do `encoding/gob` and `reflect.Value.Set` when they fill `s` through its address.
+
+```go
+	var s [][4]int32
+	try("&s nil var Elem.Elem", func() string { return lenOf(reflect.TypeOf(&s).Elem().Elem()) })
+	…
+	var m map[string][4]int32
+	…
+	h := new([][4]int32)
+	…
+	var n Named
+```
+
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:47-48 -->
+```csharp
+    ref var s = ref heap<slice<array<int32>>>(out var Ꮡs, 4L);
+    @try("&s nil var Elem.Elem", [GoFunc("main.func1")] () => lenOf(reflect.TypeOf(Ꮡs).Elem().Elem()));
+```
+
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:59 -->
+```csharp
+    ref var m = ref heap<map<@string, array<int32>>>(out var Ꮡm, 4L);
+```
+
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:64 -->
+```csharp
+    var h = @newOfDims<slice<array<int32>>>(4L);
+```
+
+<!-- source: src/tests/Behavioral/SliceArrayAddrDims/main.cs.target:67 -->
+```csharp
+    ref var n = ref heap<Named>(out var Ꮡn, 4L);
+```
+
+`Ꮡs` is the variable's box, and `ref var s` is its value (see
+[array dims chain THROUGH a pointer](#array-dims-chain-through-a-pointer--44t-carries-4-4)). The walk is
+the one a typed nil uses: a slice, a map's value, a channel and a pointer hand the lengths on unshifted,
+an array takes one, and a named type is read through its underlying type (`type Named [][4]int32` above).
+A variable initialized with a value takes the value's lengths rather than a stamp.
+
+A nil pointer to an array declared with its zero value, in a function body or as a named result, takes the
+nil box a typed nil takes:
+
+```go
+	var nilp *[3]int
+	…
+	var nilg *grid
+```
+
+<!-- source: src/tests/Behavioral/PointerArraySlice/main.cs.target:53 -->
+```csharp
+    ж<array<nint>> nilp = ж<array<nint>>.NilBoxOfDims(3L);
+```
+
+<!-- source: src/tests/Behavioral/PointerArraySlice/main.cs.target:59 -->
+```csharp
+    ж<grid> nilg = ж<grid>.NilBoxOfDims(4L);
+```
+
+and in the converted standard library, `var helperTable *[8]Table` (with `type Table [256]uint64`) in
+`hash/crc64`:
+
+<!-- source: src/core/hash/crc64/crc64.cs:154 -->
+```csharp
+        ж<array<Table>> helperTable = ж<array<Table>>.NilBoxOfDims(8L, 256L);
+```
+
+Why: C# spells every Go `[N]T` as `array<T>`, and a zero value has no element to measure, so without
+the box's cargo `Len` and `Size` refused and `encoding/gob` could not decode into `&s`.
+
+Limits:
+
+- **The type of a nil slice VALUE carries no length**: `reflect.TypeOf(s).Elem()` for `var s [][4]int32`
+  has no box and no record to read, and refuses by name, and so does `encoding/gob` encoding such a slice.
+  Go answers both ([Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
+  Taken through the variable's address, the same type answers.
+- **A pointer written with `= nil` or declared at package level is not stamped**, and refuses by name.
+- **A variable that is never addressed is not boxed**, so it carries only what its value carries.
+
+Guarded by: `SliceArrayAddrDims` (output-compared with `go run`: a nil, empty, made, literal and appended
+slice of arrays, a nil map, `new`, a named slice and a struct field, each through its address; the
+`encoding/gob` round trips into each; `reflect` `Set`, `MakeSlice` and `Index` into a field and a
+variable), `PointerArraySlice` (a nil `*[N]T` and a nil pointer to a named array), the GolibTests
+`ZeroValueDimsStampTests`, and the converter unit tests `TestZeroValueBoxDimsWalksContainerPointees`,
+`TestZeroValueBoxesCarryTheirArrayDims` and `TestZeroValueDimsStampBindsGolibsDimsOverloads` (the last
+reads `builtin.cs` and asserts the emission binds the dims overload of `heap`).
+<!-- Seat claude/i9-slice-array-addr-dims, M2 of three, stacked on P2 0cfecfb64c; COORD ruling
+     2026-12-07T07:20Z: "M2 (a) APPROVED: a static-type stamp on a dims-carrying StandardBox subclass, minted only at
+     the two emission sites", plus the zero-value `var p *[N]T` -> NilBoxOfDims(N) half in the same seat. The
+     producer is zeroValueBoxDims (src/go2cs/arrayDimsNilCargo.go), used by convertToHeapTypeDecl and the @new
+     emission only when the box holds the zero value; the pointer half is nilArrayPtrValueForTarget in
+     visitValueSpec's local zero ladder and in zeroValueInitializer (named results). Measured: the converted
+     G5SadProbe read 23 of 24 lines equal to go run, the 24th the nil slice value refusing by name, as ruled. The
+     boundary probe g5sadprobe3 read 7 of 11 equal, written before its run: `var p2 *[4]int32 = nil` and a package
+     var refuse (not M2 sites), the nil slice value and gob Encode of a nil [][4]int32 refuse (the ruled
+     boundary); gob Encode of an empty [][4]int32 answers. Red control: the guard converted by the base converter
+     (29d36b0fac) against the M2 core reads 9 of its 23 lines refusing, exactly the zero-value lines. -->
 
 ### `reflect.Type.Len` refuses an array length it cannot see
 
@@ -2952,9 +3059,10 @@ runtime error: the length of [?]int is not known (the length of [?]int is not ca
 The array types reflection cannot measure are the ones nothing carries a length for:
 `reflect.TypeFor[[4]int]()`, the element of an empty map literal of arrays
 (`reflect.TypeOf(map[string][4]int{}).Elem()`), a nil pointer no position stamps (above), a nil array pointer
-converted from an `unsafe.Pointer` or a number (`(*[4]byte)(unsafe.Pointer(nil))`), and the element of a slice
-of arrays reached through a pointer to a variable (`reflect.TypeOf(&s).Elem().Elem()`). A type taken
-from an array value, a struct field, an `ArrayOf` or a stamped nil carries its lengths and answers.
+converted from an `unsafe.Pointer` or a number (`(*[4]byte)(unsafe.Pointer(nil))`), and the element of a nil
+slice of arrays taken from its value (`reflect.TypeOf(s).Elem()` for `var s [][4]int32`). A type taken
+from an array value, a struct field, an `ArrayOf`, a stamped nil or a variable's box carries its lengths and
+answers.
 
 Every caller of `Type.Len` refuses through it: `Value.CanConvert` and `Value.Convert` from a slice to an array
 or to an array pointer, and package code such as `encoding/gob` and `encoding/binary`. `Value.Len`, type
@@ -3314,7 +3422,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1592 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1610 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until

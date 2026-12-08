@@ -1080,6 +1080,7 @@
     <None Include="$(MSBuildThisFileDirectory)writtenUnderlyingOperations.go" />
     <None Include="$(MSBuildThisFileDirectory)zeroSizeFieldLayout.go" />
     <None Include="$(MSBuildThisFileDirectory)zeroSizeFieldStore_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)zeroValueDimsStamp_test.go" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="$(MSBuildThisFileDirectory)corpus-release.txt" />

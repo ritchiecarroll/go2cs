@@ -1021,27 +1021,45 @@ public static partial class GoReflect
         return false;
     }
 
-    public static nint[]? PointeeArrayDims(object? value)
+    public static nint[]? PointeeArrayDims(object? value) => pointeeArrayDims(value, 0);
+
+    private static nint[]? pointeeArrayDims(object? value, int depth)
     {
         object? box = unwrapAdapters(value);
 
         // A nil pointer minted by a `(*[N]E)(nil)` conversion CARRIES its dims, because the
         // construction is the only place they could ride: there is no pointee to measure and no
         // attribute slot at an expression position. Consulted ahead of the nil refusal below, and
-        // ONLY that shape answers here — a live pointer still measures its pointee, and a plain
-        // typed nil still answers "nothing to measure".
-        if (box is IGoNilArrayPointer { Dims.Length: > 0 } nilArray)
-            return toNintDims(nilArray.Dims);
+        // ONLY that shape answers here among nils — a plain typed nil still answers "nothing to
+        // measure". The one LIVE box that answers here is ArrayDimsBox, minted at a zero-value site
+        // (`var s [][4]int32` whose address is taken, `new([][4]int32)`): its dims are the pointee's
+        // STATIC type, so they hold whatever value the box later carries and are read before any
+        // measurement, which a nil slice could not answer (slice-array-addr-dims M2, 2026-12-07).
+        if (box is IGoArrayDimsPointer { Dims.Length: > 0 } carrier)
+            return toNintDims(carrier.Dims);
 
         // A nil pointer has nothing to measure, and an opaque managed handle has no pointee at all
         // (the descent rule’s value-side twin — see TryPointerBoxElement).
-        if (box is null || box is INilPointer { IsNilPointer: true } ||
-            !TryPointerBoxElement(box.GetType(), out Type? pointee) || KindOf(pointee) != Array)
+        if (box is null || box is INilPointer { IsNilPointer: true } || depth > MaxLayoutDepth ||
+            !TryPointerBoxElement(box.GetType(), out Type? pointee))
         {
             return null;
         }
 
-        return ArrayDimsOfValue(ReadPointerSlot(box));
+        // A pointer hands its pointee's cargo down unshifted, and so do a slice, a map's value side and
+        // another pointer: only an array consumes the head of the list (the abi Elem rule). So a
+        // pointer to a slice, map or pointer answers with the dims its POINTEE's value carries, read by
+        // the same readers abi.TypeOf asks of that value directly. Before this, only an array pointee
+        // was measured: reflect.TypeOf(&s).Elem().Elem() of `s := make([][4]int32, 2)` refused the
+        // length while reflect.TypeOf(s).Elem() answered 4 (slice-array-addr-dims, M1, 2026-12-07).
+        return KindOf(pointee) switch
+        {
+            Array => ArrayDimsOfValue(ReadPointerSlot(box)),
+            Slice => SliceElemArrayDims(ReadPointerSlot(box)),
+            Map => MapElemArrayDims(ReadPointerSlot(box)),
+            Pointer => pointeeArrayDims(ReadPointerSlot(box), depth + 1),
+            _ => null
+        };
     }
 
     /// <summary>

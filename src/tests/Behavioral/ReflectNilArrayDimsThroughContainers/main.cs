@@ -134,7 +134,7 @@ internal static void main() {
     holder h = default;
     h.m = ж<map<@string, array<int32>>>.NilBoxOfDims(4L);
     show("field assign", reflect.TypeOf(h.m.OrTypedNil()), mapA4);
-    ж<slice<slice<array<int32>>>> w = default;
+    ж<slice<slice<array<int32>>>> w = ж<slice<slice<array<int32>>>>.NilBoxOfDims(4L);
     w = ж<slice<slice<array<int32>>>>.NilBoxOfDims(4L);
     show("assign", reflect.TypeOf(w.OrTypedNil()), sliceSliceA4);
     show("return *[][4]int32", reflect.TypeOf(retSliceArray().OrTypedNil()), sliceA4);

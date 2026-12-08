@@ -151,7 +151,7 @@ internal static uint64 update(uint64 crc, ref Table tab, slice<byte> p) {
     crc = ~crc;
     // Table comparison is somewhat expensive, so avoid it for small sizes
     while (len(p) >= 64) {
-        ж<array<Table>> helperTable = default;
+        ж<array<Table>> helperTable = ж<array<Table>>.NilBoxOfDims(8L, 256L);
         if (tab == slicing8TableECMA.Value[0]) {
             helperTable = slicing8TableECMA;
         } else if (tab == slicing8TableISO.Value[0]) {
