@@ -46,15 +46,18 @@ namespace go;
 /// <c>reflect.TypeOf</c> hands out, so one type has one word and reflect2's <c>unpackEFace(x).rtype ==
 /// unpackEFace(reflect.TypeOf(x)).data</c> holds. golib is below <c>internal/abi</c>, which registers the descriptor
 /// provider (<see cref="InterfaceHeaders.Register"/>); a nil interface reads nil.</item>
-/// <item>DATA of a Go POINTER is the pointer itself, the box. Every other dynamic type reads a pointer to a fresh box
-/// holding a copy of the value. That box is new on each read, so such a Data word has no stable identity, where Go's
+/// <item>DATA of a Go POINTER is the pointer itself, the box. A named pointer type (<c>type P *T</c>), which go2cs emits
+/// as a generated wrapper class over the <c>ж&lt;T&gt;</c>, is a pointer too: its Data is the box the wrapper holds, nil
+/// for P's nil, so <c>unpackEFace(P(p)).data == unsafe.Pointer(p)</c> as in Go (COORD 2026-12-08). Every other dynamic
+/// type reads a pointer to a fresh box holding a copy of the value. That box is new on each read, so such a Data word has no stable identity, where Go's
 /// is stable per interface value. A map, chan, func or one-pointer struct, a DIRECT interface type in Go, reads this
 /// way too: its Go word is the value itself, which golib's reference types cannot be an unsafe.Pointer to.</item>
 /// </list>
 /// <para>
 /// WRITES commit through <see cref="OnHeaderStore"/>: a WHOLE store, <c>*(*eface)(unsafe.Pointer(&amp;i)) = h</c>,
 /// which the converter emits as <see cref="HeaderStore.Store{T}"/>. The interface becomes the value the two words name:
-/// nil for a nil Type; for a pointer type, the box Data carries (nil Data, that type's nil pointer); otherwise a copy of
+/// nil for a nil Type; for a pointer type, the box Data carries (nil Data, that type's nil pointer), wrapped into the
+/// class of a named pointer type, whose nil is that type's canonical nil instance; otherwise a copy of
 /// the value Data's box holds. A Data word that carries no box, the number reflect hands out (<c>Value.UnsafePointer</c>),
 /// names the box that number resolves to, as reflect.NewAt resolves it, so the header and reflect are one pointer family
 /// (COORD 2026-12-07). A word this runtime did not mint, a Data whose value is not of the Type, and a value that
@@ -177,7 +180,8 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
     /// <summary>
     /// Commits the header's two words to the interface variable (see the remarks): nil for a nil Type; a pointer type's
-    /// box from Data; otherwise a copy of the value Data's box holds. Anything else is refused by name.
+    /// box from Data, wrapped for a named pointer type; otherwise a copy of the value Data's box holds. Anything else is
+    /// refused by name.
     /// </summary>
     public override void OnHeaderStore()
     {
@@ -204,8 +208,19 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
         Type dynamic = InterfaceHeaders.SystemTypeOf(descriptor) ??
             throw Refusal("its Type word is not a type descriptor this runtime minted");
 
+        // A named pointer type (`type P *T`) is a pointer too: go2cs emits it as a wrapper class over the ж<T> box, so
+        // its Data word is decided as for a *T, against the box type, and the box is then wrapped into the class.
         bool isPointer = InterfaceHeaders.IsGoPointer(dynamic);
-        Type? pointeeType = isPointer ? PointeeOf(dynamic) : dynamic;
+        Type pointerType = dynamic;
+        ConstructorInfo? wrapNamedPointer = null;
+
+        if (!isPointer && GoReflect.TryNamedPointerWrapper(dynamic, out Type? wrappedBox, out wrapNamedPointer))
+        {
+            isPointer = true;
+            pointerType = wrappedBox;
+        }
+
+        Type? pointeeType = isPointer ? PointeeOf(pointerType) : dynamic;
 
         // A Data word reflect handed out (`Value.UnsafePointer()`, reflect2's PackEFace over reflect.New) carries no box,
         // only a number its token table registered: it names the box that number resolves to, exactly as reflect.NewAt
@@ -229,11 +244,11 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
                 // nil box. The nil of ж<E> would be a `**E`.
                 value = pointeeType is null ? throw Refusal($"its Type names {dynamic.Name}, a pointer with no pointee type") : GoTypeOps.Of(pointeeType).NilBox();
             }
-            else if (dynamic.IsInstanceOfType(carried))
+            else if (pointerType.IsInstanceOfType(carried))
             {
                 value = carried;
             }
-            else if (GoReflect.TryConvertPointer(carried, dynamic, out object? viewed) && dynamic.IsInstanceOfType(viewed))
+            else if (GoReflect.TryConvertPointer(carried, pointerType, out object? viewed) && pointerType.IsInstanceOfType(viewed))
             {
                 // Go's Data is any pointer: a box of another pointee is the same storage seen as the Type's pointer, through
                 // the reinterpret every unsafe.Pointer cast takes. reflect2 rebuilds a reflect.Type by packing a type word
@@ -245,6 +260,10 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             {
                 throw Refusal($"its Data word is a {carried.GetType().Name} where the Type names {dynamic.Name}");
             }
+
+            // P's nil is the type's canonical nil instance, as a converted `P(nil)` is; a live box goes in as `P(box)`.
+            if (wrapNamedPointer is not null)
+                value = value is INilPointer { IsNilPointer: true } ? GoReflect.CanonicalNilPointer(dynamic) : wrapNamedPointer.Invoke([value]);
         }
         else
         {
@@ -285,8 +304,13 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
             s_typeField!.SetValue(boxed, s_fromBox!.Invoke(null, [InterfaceHeaders.DescriptorOf(value)]));
 
+            // A named pointer's Data is the pointer it IS, the ж<T> box its wrapper holds (nil for P's nil), never a box
+            // around the wrapper: Go's unpackEFace(P(p)).data == unsafe.Pointer(p).
             object? dataBox = dynamicValue is null ? null :
-                InterfaceHeaders.IsGoPointer(dynamicValue.GetType()) ? dynamicValue : GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
+                InterfaceHeaders.IsGoPointer(dynamicValue.GetType()) ? dynamicValue :
+                GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _) ?
+                    (GoReflect.TryUnwrapWrapperValue(dynamicValue, out object? wrapped) ? wrapped : null) :
+                GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
 
             s_dataField!.SetValue(boxed, s_fromBox.Invoke(null, [dataBox]));
         }

@@ -305,6 +305,24 @@ public static partial class GoReflect
         return wrapperConstructorOf(pointerType)?.GetParameters()[0].ParameterType ?? pointerType;
     }
 
+    /// <summary>
+    /// A generated named-pointer wrapper (<c>type P *T</c>, a class over a <c>ж&lt;T&gt;</c>): the box type it wraps and
+    /// its constructor over that box. A plain <c>ж&lt;T&gt;</c> and <c>unsafe.Pointer</c> are not wrappers.
+    /// </summary>
+    internal static bool TryNamedPointerWrapper(Type type, [NotNullWhen(true)] out Type? boxType, [NotNullWhen(true)] out ConstructorInfo? constructor)
+    {
+        boxType = null;
+        constructor = null;
+
+        if (!type.IsClass || typeof(IGoReflectBox).IsAssignableFrom(type) || ContainerInterfaceArguments(type, typeof(IPointer<>)) is null)
+            return false;
+
+        constructor = wrapperConstructorOf(type);
+        boxType = constructor?.GetParameters()[0].ParameterType;
+
+        return boxType is not null && boxPointeeType(boxType) is not null;
+    }
+
     // The single field a generated named-type wrapper carries (`type MyBytesArray0 [0]byte` ->
     // array<byte>), or null for a type that is not a wrapper.
     private static Type? wrapperUnderlyingType(Type t)
