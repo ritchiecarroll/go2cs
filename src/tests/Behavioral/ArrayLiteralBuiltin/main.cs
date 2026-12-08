@@ -55,7 +55,7 @@ internal static void main() {
     fmt.Println(grid, len(grid[1]));
 
     var rows = GoReflect.WithElemDims(new array<@string>[]{array<@string>(["x", "y"]), array<@string>(2, ["z"])}.slice(), 2);
-    var ptrs = slice<ж<array<byte>>>([Ꮡ(array<byte>(4, [1])), Ꮡ(array<byte>(4, [2, 3]))]);
+    var ptrs = GoReflect.WithElemDims(slice<ж<array<byte>>>([Ꮡ(array<byte>(4, [1])), Ꮡ(array<byte>(4, [2, 3]))]), 4);
     fmt.Println(rows, len(rows[1]), ptrs[0].Value, ptrs[1].Value);
 
     var cells = new cell[]{new(marks: array<bool>([true, false]))}.array(3, () => new());

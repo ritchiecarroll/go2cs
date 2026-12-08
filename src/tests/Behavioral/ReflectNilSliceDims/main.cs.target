@@ -93,7 +93,7 @@ internal static void main() {
     map<array<byte>, @string> mb = default;
     row("b7 var mb map[[3]byte]string", mb, reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, @string>{}, 3)));
     slice<ж<array<nint>>> sp = default;
-    row("c4 var sp []*[4]int", sp, reflect.TypeOf(slice<ж<array<nint>>>([Ꮡ(new array<nint>(4))])));
+    row("c4 var sp []*[4]int", sp, reflect.TypeOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(new array<nint>(4))]), 4)));
 }
 
 } // end main_package

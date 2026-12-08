@@ -90,6 +90,15 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   with nothing to measure and read `*[][]uint8`.
   <!-- P2-DIMS-FOLLOWON E1 (COORD rulings 2026-12-08T08:55Z and 09:42Z). Guard: src/tests/Behavioral/ReflectNilSliceDims
        rows 7, 8 and 7m, red at 43232038925. -->
+- **A slice of array pointers keeps the array's length.** `reflect.TypeOf([]*[4]int{nil}).Elem().Elem()` reads
+  `[4]int` and its `Len()` answers 4, for a slice made by a literal, `make` or a reslice, a named slice type of them,
+  and the element `reflect.ValueOf(s).Index(i)` hands out, nil elements included. Before, a slice with no live
+  element printed `[]*[]int`, refused the length by name, and was a different type from the same slice holding a
+  live pointer. A nil slice of array pointers, a backing a growing `append` replaced, and an array of nil array
+  pointers still refuse by name
+  ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
+  <!-- P2-DIMS-FOLLOWON c type level (COORD ruling 2026-12-08T08:55Z, item iv). Guard:
+       src/tests/Behavioral/ReflectSliceArrayPtrDims, 22 lines output-compared, 16 red at 914ef0eabc. -->
 - **Go's order of evaluation.** Where a call in a statement can change a variable read to its left, the statement's
   calls run first and the plain operands are read after them, as Go's compiler does. Calls whose results spread into
   another call (`f(g())`), and method values, keep Go's order with the calls around them. The forms this does not

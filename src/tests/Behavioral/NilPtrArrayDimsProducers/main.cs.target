@@ -46,7 +46,7 @@ internal static void main() {
 
     holder h = default;
     show("struct field:", reflect.TypeOf(h.p.OrTypedNil(2L)).Elem());
-    var elems = slice<ж<array<nint>>>([default]);
+    var elems = GoReflect.WithElemDims(slice<ж<array<nint>>>([default]), 4);
     show("slice element:", reflect.TypeOf(elems[0].OrTypedNil(4L)).Elem());
     array<ж<array<nint>>> arr = new(2);
     show("array element:", reflect.TypeOf(arr[1].OrTypedNil(4L)).Elem());

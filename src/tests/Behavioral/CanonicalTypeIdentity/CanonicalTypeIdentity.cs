@@ -24,7 +24,7 @@ internal static void main() {
     var nested = GoReflect.WithElemDims(new array<array<nint>>[]{new array<nint>[]{array<nint>([1, 2, 3]), array<nint>([4, 5, 6])}.array()}.slice(), 2, 3);
     fmt.Println("7 TypeOf([][2][3]int).Elem().Elem().Len() == 3:   ", reflect.TypeOf(nested).Elem().Elem().Len() == 3);
 
-    var ptrs = slice<ж<array<byte>>>([Ꮡ(new byte[]{}.array(4))]);
+    var ptrs = GoReflect.WithElemDims(slice<ж<array<byte>>>([Ꮡ(new byte[]{}.array(4))]), 4);
     fmt.Println("8 TypeOf([]*[4]byte).Elem().Elem().Len() == 4:    ", reflect.TypeOf(ptrs).Elem().Elem().Len() == 4);
 
     fmt.Println("9 DeepEqual([][6]uint8, [][8]uint8) == false:     ", !reflect.DeepEqual(sixes, eights));

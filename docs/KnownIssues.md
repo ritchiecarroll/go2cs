@@ -1333,7 +1333,11 @@ rather than answer 0. These types carry no length:
 - the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number when the array's element is an
   array or holds a reference, `(*[2][3]int32)(unsafe.Pointer(nil))` or `(*[2]string)(unsafe.Pointer(u))` with `u` zero;
 - the element of a nil slice of arrays taken from its value, `reflect.TypeOf(s).Elem()` for
-  `var s [][4]int32`;
+  `var s [][4]int32`, and the pointee of a nil slice of array pointers, `reflect.TypeOf(sp).Elem().Elem()` for
+  `var sp []*[4]int`;
+- the pointee of a slice of array pointers whose backing a growing `append` replaced, with no live element,
+  `reflect.TypeOf(append([]*[4]int{}, nil)).Elem().Elem()`, and of an array of array pointers with no live
+  element, `reflect.TypeOf([2]*[4]int{}).Elem().Elem()`;
 - the key or element of a nil map of arrays taken from its value, `reflect.TypeOf(m).Elem()` for
   `var m map[string][4]int`;
 - the key of a map with an array key reached through a slice, an array, a channel or another map's value,
@@ -1364,7 +1368,9 @@ from a struct field, an element or a channel into `any`, or converted from a nil
 any other unnamed array pointer (`(*[4]byte)(unsafe.Pointer(nil))`). So does the key or element of a map of arrays
 made empty, `reflect.TypeOf(map[string][4]int{}).Elem()`, and the element of a slice of arrays reached through a
 pointer to its variable, `reflect.TypeOf(&s).Elem().Elem()`, however `s`
-was declared, and `new([][4]int)`. So does the key of a map reached through pointers alone, whether the type is
+was declared, and `new([][4]int)`. So does the pointee of a slice of array pointers made by a literal, `make` or a
+reslice, nil elements included (`reflect.TypeOf([]*[4]int{nil}).Elem().Elem()`, a named slice type of them, and
+`reflect.ValueOf(s).Index(i)`). So does the key of a map reached through pointers alone, whether the type is
 named as a type argument (`reflect.TypeFor[map[[2]int]bool]().Key()`), written as a nil pointer
 (`(*map[[2]int]bool)(nil)`, declared, or read from a field into `any`) or read through a pointer to a live map
 made by `make` or a literal (`reflect.TypeOf(&m).Elem().Key()`). A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
@@ -1468,6 +1474,16 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      a box reflect.New made keeps its length: that clause left the bullet above, and its GolibTests pin flipped to a
      green arm (MapKeyDimsCarrierTests.TheKeyOfANilMapInAReflectNewBoxKeepsItsLength). Guard: ReflectNilSliceDims rows
      7, 8 and 7m, red at 43232038925. An array pointee keeps the plain box: its own value says its length. -->
+<!-- P2-DIMS-FOLLOWON c type level, 2026-12-08 (COORD ruling 2026-12-08T08:55Z, item iv): a slice whose element is a
+     pointer reaching an unnamed array records the flat pointer-through lengths where it is made (the converter's
+     sliceElemArrayDims takes nilPointeeDims for a pointer element; a literal, make or reslice gets the
+     GoReflect.WithElemDims wrap), a named slice type's wrapper hands its record to TypeOf at any length when its
+     element is such a pointer, and Value.Index's slice arm passes the slice's dims to the element. A pointee reached
+     only through named arrays needs no record and takes none. So the carry paragraph gains the slice of array
+     pointers. Still refused, a new bullet: a growing append's fresh backing (GoReflect.TypeLayout.cs's recorded
+     boundary) and an array of array pointers with no live element; a NIL slice of array pointers joins the nil-slice
+     bullet (E2). Guard: ReflectSliceArrayPtrDims, 22 lines output-compared, 16 red at 914ef0eabc. Each shape still
+     refused is pinned (COORD 2026-12-08T20:14Z): GolibTests SliceArrayPointerDimsTests, three Pinned arms. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

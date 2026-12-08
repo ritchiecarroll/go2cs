@@ -3184,6 +3184,70 @@ tests `TestNilArrayPtrKeyDimsReachesTheFirstMapThroughPointers` and `TestTypeFor
      new row plus ReflectTypeForArrayDims main.cs 1 line. CNR met it. The non-empty-interface and defined-pointer
      shapes filed by the seat above read go run on every probed line at the merge; they are guards here. -->
 
+### A slice of array pointers records its pointee's lengths where it is made — `[]*[4]T{nil}`
+
+A slice whose element is a pointer that reaches an unnamed array has nothing to measure when no element is live:
+`[]*[4]int{nil}` holds one nil pointer, and its CLR type, `slice<ж<array<nint>>>`, names no length. So the
+converter records the lengths where the slice is made, as it already does for a slice of arrays: a literal, a
+`make` and a reslice of such a type get the `GoReflect.WithElemDims` wrap, with the lengths read through the
+pointer (`[]*[2][3]T` records `2, 3`; `[]**[4]T` records `4`).
+
+```go
+type PS []*[4]int
+
+    sl := []*[4]int{nil}
+    mk := make([]*[4]int, 2)
+    ps := PS{nil}
+```
+
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:33,45 -->
+```csharp
+    var sl = GoReflect.WithElemDims(slice<ж<array<nint>>>([default]), 4);
+…
+    var mk = GoReflect.WithElemDims(new slice<ж<array<nint>>>(2), 4);
+```
+
+<!-- source: src/tests/Behavioral/ReflectSliceArrayPtrDims/main.cs.target:56 -->
+```csharp
+    var ps = new PS(GoReflect.WithElemDims(new ж<array<nint>>[]{default}.slice(), 4));
+```
+
+`reflect.TypeOf(sl).Elem().Elem()` then reads `[4]int` with `Len()` 4, and the slice is the same `reflect.Type`
+as one holding a live pointer. A named slice type's wrapper hands its record to `TypeOf` at any length when its
+element is such a pointer (a named slice of arrays hands it on only when empty, because a live element measures
+itself). `reflect.Value.Index` passes the slice's dims to the element it hands out, so
+`reflect.ValueOf(sl).Index(0).Type().Elem().Len()` answers 4 for a nil element too.
+
+A literal that records lengths is never written as a bare collection expression (`[default]`): the wrap's generic
+parameter gives C# no target type, so it would not compile (CS0411). It is written `slice<T>([...])` inside the
+wrap, which is why a field value `S: [default]` and a `return [default]` change shape.
+
+A pointer that reaches only named arrays (`[]*quad` for `type quad [4]int32`) records nothing: the named array's
+wrapper knows its length, and the hot paths that slice such pointers (`crypto/internal/nistec`'s
+`[]*p256OrdElement`) stay unwrapped.
+
+Why: before, `reflect.TypeOf([]*[4]int{nil})` printed `[]*[]int`, refused `Len()` by name, and was a different
+type from the same slice holding a live pointer.
+
+Limits:
+
+- **A nil slice of array pointers** (`var sp []*[4]int`) has no backing to record on; it is the nil-slice case
+  the E2 step of this seat takes.
+- **A growing `append`** hands out a fresh backing that carries no record (`append([]*[4]int{}, nil)`), the
+  boundary `GoReflect.TypeLayout.cs` records for a slice of arrays too. An `append` within capacity keeps the
+  record.
+- **An array of array pointers with no live element** (`[2]*[4]int{}`) measures only its own length.
+
+Guarded by: `ReflectSliceArrayPtrDims` (22 lines output-compared with `go run`: a literal, `make`, a reslice, a
+nested pointee, a pointer to a pointer, a named slice type, a struct field, an `any`, an assigned and a returned
+literal, `Index` on each, `%T` and identity; controls for a live element, a named array, a named slice of arrays
+and appends onto a slice of arrays).
+<!-- P2-DIMS-FOLLOWON c type level (COORD ruling 2026-12-08T08:55Z, item iv), claude/p2-dims-followon. The converter's
+     sliceElemArrayDims (src/go2cs/convSliceExpr.go) takes nilPointeeDims for a pointer element that
+     reachesUnnamedArray; sliceLiteralIsTargeted refuses a recording literal. Red control: the row at 914ef0eabc reads
+     16 of its 22 lines wrong. Footprint predicted before the cut: std 0 files on 5 targets, CNR the row plus seven
+     goldens (13 sites). -->
+
 ### `reflect.Type.Len` refuses an array length it cannot see
 
 `reflect.Type.Len` reads exactly what `abi.Type.Len` reads one layer down: 0 for a type that is not an array,

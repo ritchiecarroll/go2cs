@@ -894,10 +894,13 @@ public static partial class GoReflect
         // one private `m_value` -- not itself an ISliceBacking, so the record the converter makes on the
         // inner slice<T> it wraps and SHARES was unreachable through it: TypeOf(UUIDs{}).Elem().Len()
         // read 0 where Go reads 16. Project through `m_value`, the defined-type-over-struct precedent in
-        // GoReflect.FieldAccess.cs. Only an EMPTY one needs it (observation below answers the rest) and
-        // only one whose element is an array can hold a record (the per-type cached field is null for
-        // any other), so the one box GetValue costs lands only on values that had no answer before.
-        if (box is ISlice { Length: 0 } && box is not ISliceBacking && namedSliceValueField(box.GetType()) is { } valueField &&
+        // GoReflect.FieldAccess.cs. Only one whose element is an array, or a pointer that reaches one, can
+        // hold a record (the per-type cached field is null for any other). An array element needs it only
+        // when EMPTY (observation below answers the rest); a pointer element at any length, since its
+        // element may be nil (`type PS []*[4]int` and `PS{nil}`). So the one box GetValue costs lands only
+        // on values that had no answer before.
+        if (box is ISlice sliceBox && (sliceBox.Length == 0 || KindOf(ElementType(box.GetType())) == Pointer) && box is not ISliceBacking &&
+            namedSliceValueField(box.GetType()) is { } valueField &&
             valueField.GetValue(box) is ISliceBacking { Backing: { } innerBacking } &&
             s_sliceElemDims.TryGetValue(innerBacking, out nint[]? innerRecorded))
             return innerRecorded;
@@ -921,8 +924,18 @@ public static partial class GoReflect
 
     private static readonly ConcurrentDictionary<Type, FieldInfo?> s_namedSliceValueFields = new();
 
-    // The `m_value` of a named slice-of-ARRAY wrapper, or null for every other type: a single instance
-    // field of that name whose type is a slice<E> (the only ISliceBacking) with an array element.
+    // The type a chain of pointers reaches: array<T> for ж<ж<array<T>>>, the type itself for a non-pointer.
+    private static Type throughPointers(Type type)
+    {
+        while (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ж<>))
+            type = type.GetGenericArguments()[0];
+
+        return type;
+    }
+
+    // The `m_value` of a named slice-of-ARRAY wrapper, or of a slice whose element is a pointer that reaches
+    // an array through pointers alone, or null for every other type: a single instance field of that name
+    // whose type is a slice<E> (the only ISliceBacking) with such an element.
     [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2070", Justification = GoTypeRegistry.RegisteredTypeJustification)]
     private static FieldInfo? namedSliceValueField(Type type)
     {
@@ -933,7 +946,7 @@ public static partial class GoReflect
             return fields is [{ Name: "m_value" } valueField] &&
                    typeof(ISliceBacking).IsAssignableFrom(valueField.FieldType) &&
                    valueField.FieldType.IsGenericType &&
-                   KindOf(valueField.FieldType.GetGenericArguments()[0]) == Array
+                   KindOf(throughPointers(valueField.FieldType.GetGenericArguments()[0])) == Array
                 ? valueField
                 : null;
         });

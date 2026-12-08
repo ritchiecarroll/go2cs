@@ -400,7 +400,7 @@ func (v *Visitor) anonymousArrayBoxSlice(ident string, sliceExpr *ast.SliceExpr)
 }
 
 // sliceElemArrayDims answers the element ARRAY dimensions of a slice type, outermost first, or nil
-// when the type is not a slice whose element is an array.
+// when the type is not a slice whose element is an array, or a pointer that reaches an unnamed one.
 //
 // This is the static fact the emission used to drop. Go's `[][3]uint8` and `[][4]uint8` are one
 // managed type, `slice<array<byte>>` -- an array's length is a constructor argument in the runtime,
@@ -418,7 +418,59 @@ func sliceElemArrayDims(t types.Type) []int64 {
 		return nil
 	}
 
+	// A POINTER element records the flat list a typed nil pointer carries (nilPointeeDims), the list golib's Elem rule
+	// hands down and observation answers for a live element: `[]*[4]int{nil}` cannot be observed. Only where the walk
+	// reaches an UNNAMED array, since a named one says its own length and needs no record (`[]*quad{nil}` answers 4).
+	if _, isPointer := types.Unalias(slice.Elem()).(*types.Pointer); isPointer {
+		if !reachesUnnamedArray(slice.Elem()) {
+			return nil
+		}
+
+		return nilPointeeDims(slice.Elem())
+	}
+
 	return arrayOfDims(slice.Elem(), underlyingOf)
+}
+
+// reachesUnnamedArray reports whether nilPointeeDims's walk of t meets an unnamed array before it stops: through
+// pointers, slices, maps, channels and named arrays, as that walk goes.
+func reachesUnnamedArray(t types.Type) bool {
+	var seen map[*types.Named]bool
+
+	for {
+		t = types.Unalias(t)
+
+		if named, isNamed := t.(*types.Named); isNamed {
+			array, isArray := named.Underlying().(*types.Array)
+
+			if !isArray || seen[named] {
+				return false
+			}
+
+			if seen == nil {
+				seen = make(map[*types.Named]bool)
+			}
+
+			seen[named] = true
+			t = array.Elem()
+			continue
+		}
+
+		switch elem := t.(type) {
+		case *types.Array:
+			return true
+		case *types.Slice:
+			t = elem.Elem()
+		case *types.Pointer:
+			t = elem.Elem()
+		case *types.Map:
+			t = elem.Elem()
+		case *types.Chan:
+			t = elem.Elem()
+		default:
+			return false
+		}
+	}
 }
 
 // withSliceElemDims wraps a slice CREATION expression so its element array dimensions are recorded
