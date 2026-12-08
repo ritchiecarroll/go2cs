@@ -83,8 +83,39 @@ func invokeAndDone(wg *sync.WaitGroup, invoker Invoker) {
 	invoker.Invoke()
 }
 
+func invokeNow(invoker Invoker) { invoker.Invoke() }
+
+type count int
+
+// A type parameter is a value at the CLR: a constrained one passes the T itself, so its method group fails the same
+// way. The unconstrained deferAny is already converted to object at base and is kept as the control.
+func deferApprox[T ~int](t T) {
+	defer echo(t)
+	t++
+	fmt.Println("approx now", int(t))
+}
+
+func deferInvoker[S Invoker](s S) { defer invokeNow(s) }
+
+func deferAny[T any](t T) { defer echo(t) }
+
+func goTypeParams[T ~int, S Invoker](t T, s S) {
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go reportValue(&wg, t)
+	wg.Wait()
+
+	wg.Add(1)
+	go invokeAndDone(&wg, s)
+	wg.Wait()
+}
+
 func main() {
 	fmt.Println(run("tmp"))
 	deferValues()
 	goValues()
+	deferApprox(count(11))
+	deferInvoker(point{1, 2})
+	deferAny(point{13, 14})
+	goTypeParams(count(12), removeAll("gen"))
 }
