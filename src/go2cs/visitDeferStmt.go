@@ -568,9 +568,12 @@ func (v *Visitor) getFunctionParamCount(expr ast.Expr) int {
 // ExampleAppendInvoke; the non-constant case C2 seat #33 left open). The temp-param form keeps the argument
 // eager and converts it at the call, as an ordinary call does. A pointer, func or interface argument is a
 // reference type (a pointer to an interface parameter arrives already wrapped in its adapter class), so it is
-// not counted. A constant argument is counted like any value: a package function with one already takes the
-// thunk form (goDeferInlineForm), and a method now takes it too, its constants moving into the thunk. Only a
-// method group is counted: a func literal or a func value is a delegate whose own type converts the argument.
+// not counted. A type parameter is a value at the CLR (no reference conversion to object), so it counts: a
+// constrained T is passed as the T itself (Action<T>), and an unconstrained one takes the same form for one rule
+// rather than leaning on which conversion the argument renderer chose. A constant argument is counted like any
+// value: a package function with one already takes the thunk form (goDeferInlineForm), and a method now takes it
+// too, its constants moving into the thunk. Only a method group is counted: a func literal or a func value is a
+// delegate whose own type converts the argument.
 func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
 	// Only a METHOD GROUP is affected: a function or a method named directly (possibly instantiated). A func
 	// VALUE (a variable, a field, a call result) is already a delegate, whose own type fixes the parameter
@@ -620,6 +623,11 @@ func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
 
 		if argType == nil || types.Identical(argType, paramType) {
 			continue
+		}
+
+		// A type parameter's Underlying is its constraint interface, which the switch below would skip.
+		if _, isTypeParam := types.Unalias(argType).(*types.TypeParam); isTypeParam {
+			return true
 		}
 
 		switch t := argType.Underlying().(type) {
