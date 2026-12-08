@@ -2200,6 +2200,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckNewAtCrossPointee() => CheckTarget("NewAtCrossPointee");
 
     [TestMethod]
+    public void CheckNewAtFirstField() => CheckTarget("NewAtFirstField");
+
+    [TestMethod]
     public void CheckNewExpr() => CheckTarget("NewExpr");
 
     [TestMethod]

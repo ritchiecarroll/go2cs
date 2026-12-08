@@ -2156,6 +2156,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNewAtCrossPointee() => CheckTarget("NewAtCrossPointee");
 
     [TestMethod]
+    public void CheckNewAtFirstField() => CheckTarget("NewAtFirstField");
+
+    [TestMethod]
     public void CheckNewExpr() => CheckTarget("NewExpr");
 
     [TestMethod]

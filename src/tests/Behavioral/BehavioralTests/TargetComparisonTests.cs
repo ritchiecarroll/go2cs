@@ -2203,6 +2203,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNewAtCrossPointee() => CheckTarget("NewAtCrossPointee");
 
     [TestMethod]
+    public void CheckNewAtFirstField() => CheckTarget("NewAtFirstField");
+
+    [TestMethod]
     public void CheckNewExpr() => CheckTarget("NewExpr");
 
     [TestMethod]
