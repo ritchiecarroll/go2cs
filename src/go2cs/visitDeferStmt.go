@@ -569,10 +569,31 @@ func (v *Visitor) getFunctionParamCount(expr ast.Expr) int {
 // eager and converts it at the call, as an ordinary call does. A pointer, func or interface argument is a
 // reference type (a pointer to an interface parameter arrives already wrapped in its adapter class), so it is
 // not counted. A constant argument is counted like any value: a package function with one already takes the
-// thunk form (goDeferInlineForm), and a method now takes it too, its constants moving into the thunk. A
-// func-literal callee is not a method group: its lambda declares the parameter types, so it is left as it is.
+// thunk form (goDeferInlineForm), and a method now takes it too, its constants moving into the thunk. Only a
+// method group is counted: a func literal or a func value is a delegate whose own type converts the argument.
 func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
-	if _, isLit := ast.Unparen(call.Fun).(*ast.FuncLit); isLit {
+	// Only a METHOD GROUP is affected: a function or a method named directly (possibly instantiated). A func
+	// VALUE (a variable, a field, a call result) is already a delegate, whose own type fixes the parameter
+	// types, so `goǃ(fʗ1, (@string)"via func value")` converts the argument at the call and keeps its form.
+	fun := ast.Unparen(call.Fun)
+
+	switch index := fun.(type) {
+	case *ast.IndexExpr:
+		fun = ast.Unparen(index.X)
+	case *ast.IndexListExpr:
+		fun = ast.Unparen(index.X)
+	}
+
+	var callee types.Object
+
+	switch name := fun.(type) {
+	case *ast.Ident:
+		callee = v.info.Uses[name]
+	case *ast.SelectorExpr:
+		callee = v.info.Uses[name.Sel]
+	}
+
+	if _, isFunc := callee.(*types.Func); !isFunc {
 		return false
 	}
 
