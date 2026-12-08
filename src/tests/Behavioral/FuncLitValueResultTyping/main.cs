@@ -119,17 +119,17 @@ internal static readonly @string untypedS = "s"u8;
 internal const bool untypedT = true;
 
 internal static void untypedConstArms() {
-    var i = [GoFunc("untypedConstArms.func1")] () => (untypedC, errE);
-    var n = [GoFunc("untypedConstArms.func2")] () => (-untypedC, errE);
-    var q = [GoFunc("untypedConstArms.func3")] () => (Δmath.MaxInt8, errE);
-    var x = [GoFunc("untypedConstArms.func4")] () => (untypedF, errE);
-    var k = [GoFunc("untypedConstArms.func5")] () => (untypedC, errE);
+    var i = [GoFunc("untypedConstArms.func1")] (nint, error) () => (untypedC, errE);
+    var n = [GoFunc("untypedConstArms.func2")] (nint, error) () => (-untypedC, errE);
+    var q = [GoFunc("untypedConstArms.func3")] (int8, error) () => (Δmath.MaxInt8, errE);
+    var x = [GoFunc("untypedConstArms.func4")] (float64, error) () => (untypedF, errE);
+    var k = [GoFunc("untypedConstArms.func5")] (Kind, error) () => (untypedC, errE);
     takeConsts(i, n, q, x, k);
 }
 
 internal static void untypedNamedConstArms() {
-    var l = [GoFunc("untypedNamedConstArms.func1")] () => (untypedS, errE);
-    var f = [GoFunc("untypedNamedConstArms.func2")] () => (untypedT, errE);
+    var l = [GoFunc("untypedNamedConstArms.func1")] (Label, error) () => (untypedS, errE);
+    var f = [GoFunc("untypedNamedConstArms.func2")] (Flag, error) () => (untypedT, errE);
     takeNamedConsts(l, f);
 }
 

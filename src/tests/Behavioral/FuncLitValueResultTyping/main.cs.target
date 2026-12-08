@@ -2,6 +2,7 @@ namespace go;
 
 using errors = errors_package;
 using fmt = fmt_package;
+using Δmath = math_package;
 
 partial class main_package {
 
@@ -41,6 +42,26 @@ internal static void takeNamed(Func<(Kind, error)> k, Func<(Flag, error)> f, Fun
     fmt.Println("takeNamed:", kv, fv, lv, err);
 }
 
+internal static void takeConsts(Func<(nint, error)> i, Func<(nint, error)> n, Func<(int8, error)> q, Func<(float64, error)> x, Func<(Kind, error)> k) {
+    var (iv, _) = i();
+    var (nv, _) = n();
+    var (qv, _) = q();
+    var (xv, _) = x();
+    var (kv, err) = k();
+    fmt.Println("takeConsts:", iv, nv, qv, xv, kv, err);
+}
+
+internal static void takeNamedConsts(Func<(Label, error)> l, Func<(Flag, error)> f) {
+    var (lv, _) = l();
+    var (fv, err) = f();
+    fmt.Println("takeNamedConsts:", lv, fv, err);
+}
+
+internal static void takePair(Func<(nint, nint)> f) {
+    var (ᴛ1, ᴛ2) = f();
+    fmt.Println(ᴛ1, ᴛ2);
+}
+
 internal static void takeChan(Func<(/*<-*/channel<nint>, error)> f) {
     var (c, err) = f();
     fmt.Println("takeChan:", ᐸꟷ(c), err);
@@ -55,8 +76,8 @@ internal static void backoffShape(nint n) {
         }
         return (1, errors.New("e"));
     };
-    var (ᴛ1, ᴛ2) = Retry((f is {} fnᴛ1 ? new Op<nint>(fnᴛ1) : null));
-    fmt.Println(ᴛ1, ᴛ2);
+    var (ᴛ3, ᴛ4) = Retry((f is {} fnᴛ1 ? new Op<nint>(fnᴛ1) : null));
+    fmt.Println(ᴛ3, ᴛ4);
 }
 
 internal static void literalOnlyArm() {
@@ -87,6 +108,37 @@ internal static void chanDirectionControl() {
         return (c.AsRecvOnly(), errE);
     };
     takeChan(ch);
+}
+
+internal static UntypedInt untypedC => 5;
+
+internal static UntypedFloat untypedF => 2.5;
+
+internal static readonly @string untypedS = "s"u8;
+
+internal const bool untypedT = true;
+
+internal static void untypedConstArms() {
+    var i = [GoFunc("untypedConstArms.func1")] (nint, error) () => (untypedC, errE);
+    var n = [GoFunc("untypedConstArms.func2")] (nint, error) () => (-untypedC, errE);
+    var q = [GoFunc("untypedConstArms.func3")] (int8, error) () => (Δmath.MaxInt8, errE);
+    var x = [GoFunc("untypedConstArms.func4")] (float64, error) () => (untypedF, errE);
+    var k = [GoFunc("untypedConstArms.func5")] (Kind, error) () => (untypedC, errE);
+    takeConsts(i, n, q, x, k);
+}
+
+internal static void untypedNamedConstArms() {
+    var l = [GoFunc("untypedNamedConstArms.func1")] (Label, error) () => (untypedS, errE);
+    var f = [GoFunc("untypedNamedConstArms.func2")] (Flag, error) () => (untypedT, errE);
+    takeNamedConsts(l, f);
+}
+
+internal static void pairShape() {
+    var p = [GoFunc("pairShape.func1")] (nint, nint) () => {
+        nint x = 3;
+        return (x, 4);
+    };
+    takePair(p);
 }
 
 internal static void invokedControl(nint n) {
@@ -131,6 +183,9 @@ internal static void main() {
     sqlmockShape();
     namedLiteralArms();
     chanDirectionControl();
+    untypedConstArms();
+    untypedNamedConstArms();
+    pairShape();
     invokedControl(1);
     invokedControl(0);
     exactArmControl(3);

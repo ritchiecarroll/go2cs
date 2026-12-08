@@ -1436,8 +1436,11 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			// A fully typed arm still infers the WRONG tuple when one of its elements has a natural C#
 			// type other than the declared element's: an INT literal at a Go `int` position (C# `int`,
 			// not `nint` — the exemption above), any untyped literal at a NAMED declared element (the
-			// literal emits as its basic type), or a value of a different Go type that Go assigns to a
-			// non-interface result (a `type Raw []byte` value returned as `[]byte`). Beside one EXACTLY
+			// literal emits as its basic type), an untyped named constant (a numeric one emits as
+			// UntypedInt or UntypedFloat, also inside a constant expression such as `-c`; a string or
+			// bool one as its basic type, which is wrong at a NAMED element), or a value of a different
+			// Go type that Go assigns to a non-interface result (a `type Raw []byte` value returned as
+			// `[]byte`). Beside one EXACTLY
 			// typed arm that is harmless — C# picks the declared type as the arms' best common type and
 			// the narrower arms convert to it, which is the pervasive `return 0, err` / `return n, nil`
 			// shape — but when no fully typed arm is exact, the lambda's inferred delegate carries the
@@ -1650,6 +1653,18 @@ func (v *Visitor) returnArmInfersDeclaredTuple(values []ast.Expr, results *types
 			continue // the converter converts the element to the declared interface
 		}
 
+		if readsUntyped, numeric := v.readsUntypedConstant(value); readsUntyped {
+			if numeric {
+				return false
+			}
+
+			if _, named := types.Unalias(declared).(*types.Named); named {
+				return false
+			}
+
+			continue
+		}
+
 		if lit, isNumeric := numericBasicLit(value); isNumeric && lit.Kind == token.INT {
 			if basic, ok := types.Unalias(declared).(*types.Basic); ok && basic.Kind() == types.Int {
 				return false
@@ -1690,6 +1705,47 @@ func (v *Visitor) isUntypedLiteral(expr ast.Expr) bool {
 	}
 
 	return false
+}
+
+// readsUntypedConstant reports whether a constant-valued expr reads an untyped named constant, and
+// whether one it reads is NUMERIC. The converter emits an untyped numeric constant (`const c = 5`,
+// `math.MaxInt8`) as golib's UntypedInt or UntypedFloat, never as the type Go gives the expression,
+// and an untyped string or bool constant as @string or bool, which is not a NAMED declared type. A
+// call or conversion around the constant (`int(c)`) yields a typed value and is not looked into.
+func (v *Visitor) readsUntypedConstant(expr ast.Expr) (readsUntyped bool, numeric bool) {
+	if tv, ok := v.info.Types[expr]; !ok || tv.Value == nil {
+		return false, false
+	}
+
+	ast.Inspect(expr, func(node ast.Node) bool {
+		if numeric {
+			return false
+		}
+
+		var ident *ast.Ident
+
+		switch n := node.(type) {
+		case *ast.CallExpr:
+			return false
+		case *ast.SelectorExpr:
+			ident = n.Sel
+		case *ast.Ident:
+			ident = n
+		default:
+			return true
+		}
+
+		if constant, ok := v.info.Uses[ident].(*types.Const); ok {
+			if basic, ok := constant.Type().(*types.Basic); ok && basic.Info()&types.IsUntyped != 0 {
+				readsUntyped = true
+				numeric = basic.Info()&types.IsNumeric != 0
+			}
+		}
+
+		return true
+	})
+
+	return readsUntyped, numeric
 }
 
 // sameChannelElement reports whether two unnamed channel types differ only in direction, which C#
