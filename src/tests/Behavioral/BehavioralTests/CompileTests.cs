@@ -2902,6 +2902,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectTypeAssertMarshal() => CheckTarget("ReflectTypeAssertMarshal");
 
     [TestMethod]
+    public void CheckReflectTypeForArrayDims() => CheckTarget("ReflectTypeForArrayDims");
+
+    [TestMethod]
     public void CheckReflectTypeIdentity() => CheckTarget("ReflectTypeIdentity");
 
     [TestMethod]

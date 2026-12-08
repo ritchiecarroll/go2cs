@@ -363,6 +363,14 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 		}
 	}
 
+	// reflect.TypeFor[X]() at a concrete X holding an unnamed array emits Go's own body, whose typed nil
+	// carries X's array lengths (typeForArrayDims.go). A deferred or spawned call keeps the general path.
+	if context.callArgs == nil {
+		if emission := v.typeForArrayDims(callExpr); emission != "" {
+			return emission
+		}
+	}
+
 	// A call into the syscall funnel (Syscall/Syscall6/…/SyscallN) — see
 	// syscallKeepAliveAnalysis.go for why this reproduces Go's own uintptrkeepalive contract
 	// rather than every other call's ordinary argument rendering. Intercepted before anything
