@@ -15,11 +15,20 @@ partial struct local /*num:nint*/;
 
 internal static nint Protocol(this local _) { return 2; }
 
-internal static map<Type, @string> names = new map<Type, @string>{
+partial struct lptr {
+    internal nint n;
+}
+
+internal static nint Protocol(this ref lptr p) { return 3; }
+
+internal static ж<lptr> lp = Ꮡ(new lptr(n: 7));
+
+[GoLazy] partial class lazyᴛnames { internal static map<Type, @string> names = new map<Type, @string>{
     [new proto_ICMPTypeᴠType(proto.TypeEcho)] = "echo",
     [new proto_ICMPTypeᴠType(proto.TypeEchoReply)] = "echo reply",
-    [((local)3)] = "local"
-};
+    [((local)3)] = "local",
+    [new lptrжType(lp)] = "local pointer"
+}; }
 
 internal static map<@string, Type> byName = new map<@string, Type>{["echo"] = new proto_ICMPTypeᴠType(proto.TypeEcho), ["local"] = ((local)4)
 };
@@ -37,6 +46,7 @@ internal static void main() {
     fmt.Println("key:", names[new proto_ICMPTypeᴠType(((proto.ICMPType)8))], names[new proto_ICMPTypeᴠType(proto.TypeEchoReply)], names[((local)3)], len(names));
     var (_, missing) = names[new proto_ICMPTypeᴠType(((proto.ICMPType)9)), ꟷ];
     fmt.Println("missing:", missing);
+    fmt.Println("pointer key:", names[new lptrжType(lp)], names[new lptrжType(Ꮡ(new lptr(n: 7)))] == "");
 
     var keys = new slice<@string>(0, len(names));
     foreach (var (k, v) in names) {

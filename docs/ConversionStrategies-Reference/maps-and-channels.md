@@ -307,16 +307,23 @@ var names = map[Type]string{
     proto.TypeEcho:      "echo",                 // proto.ICMPType, a named int in another package
     proto.TypeEchoReply: "echo reply",
     local(3):            "local",                // a local type implements Type directly
+    lp:                  "local pointer",        // lp is a *lptr; only the pointer has Protocol
 }
 ```
-<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:18-22 -->
+<!-- source: src/tests/Behavioral/IfaceMapKeyCrossPackage/main.cs:26-31 -->
 ```csharp
-internal static map<Type, @string> names = new map<Type, @string>{
+[GoLazy] partial class lazyᴛnames { internal static map<Type, @string> names = new map<Type, @string>{
     [new proto_ICMPTypeᴠType(proto.TypeEcho)] = "echo",
     [new proto_ICMPTypeᴠType(proto.TypeEchoReply)] = "echo reply",
-    [((local)3)] = "local"
-};
+    [((local)3)] = "local",
+    [new lptrжType(lp)] = "local pointer"
+}; }
 ```
+
+A key of THIS package's types converts as well: a pointer key whose method set alone satisfies `I` takes the
+pointer adapter (`lptrжType`), which a bare `[lp]` lacked (CS1503) just as the foreign keys did. A key whose
+value type implements `I` itself (`local(3)`) needs no adapter and emits unchanged. (`names` reads `lp`, so the
+map is a lazily initialized package variable; that is the ordinary init-order emission.)
 
 The same value in a map VALUE, a slice element, a struct field, an index expression, an assignment or a
 call argument was already converted. Only the literal's key slot was left to "the map-index adapter
@@ -326,7 +333,7 @@ above), so the entry is found. golang.org/x/net/icmp's `parseFns`, a `map[Type]f
 `ipv4.ICMPType` and `ipv6.ICMPType` constants, failed with CS1503 ×30 on its 15 keys.<!-- history: measured 2026-12-07 in
 the x/net module-root run at 272b346768, where the production project golang.org.x.net.icmp.csproj failed to build with
 exactly these 30 errors in message.cs; the base converter's emission of the guard row fails with the same CS1503 on its two
-foreign keys. --> (Guarded by the `IfaceMapKeyCrossPackage` behavioral test: foreign and local keys, lookup by a
+foreign keys. --> (Guarded by the `IfaceMapKeyCrossPackage` behavioral test: foreign, local and local-pointer keys, lookup by a
 freshly converted key, a missing key, iteration, and the value, slice, field, assignment and argument controls.)
 
 ## Named map types and constrained map access

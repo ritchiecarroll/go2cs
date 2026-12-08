@@ -38,6 +38,7 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<go.IfaceMapKeyCrossPackage.proto_package.ICMPType, go.main_package.Type>]
 [assembly: GoImplement<local, go.main_package.Type>]
+[assembly: GoImplement<lptr, go.main_package.Type>(Pointer = true)]
 // </InterfaceImplementations>
 
 // <ImplicitConversions>
@@ -51,7 +52,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA8qlNyq7pSCgoKUgoKUgpSigqaClIKC")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA8q2pSU7qrulIKCgoKUgoKUgpSigqaClIKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,6 +69,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial struct local {}
+    internal partial struct lptr {}
     internal partial struct message {}
     public partial interface Type {}
     // </TypeAccessibility>

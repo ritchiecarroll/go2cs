@@ -20,10 +20,18 @@ type local int
 
 func (local) Protocol() int { return 2 }
 
+// lptr satisfies Type through its POINTER method set: a local pointer key converts to the interface too.
+type lptr struct{ n int }
+
+func (p *lptr) Protocol() int { return 3 }
+
+var lp = &lptr{n: 7}
+
 var names = map[Type]string{
 	proto.TypeEcho:      "echo",
 	proto.TypeEchoReply: "echo reply",
 	local(3):            "local",
+	lp:                  "local pointer",
 }
 
 var byName = map[string]Type{
@@ -44,6 +52,7 @@ func main() {
 	fmt.Println("key:", names[proto.ICMPType(8)], names[proto.TypeEchoReply], names[local(3)], len(names))
 	_, missing := names[proto.ICMPType(9)]
 	fmt.Println("missing:", missing)
+	fmt.Println("pointer key:", names[lp], names[&lptr{n: 7}] == "")
 
 	keys := make([]string, 0, len(names))
 	for k, v := range names {
