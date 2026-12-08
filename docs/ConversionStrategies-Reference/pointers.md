@@ -2066,6 +2066,17 @@ both directions. Guarded by `SliceToNamedArray`.
 <!-- before 2026-12-06 a defined target fell through to a plain `(T)s` cast, CS0030 (x/net v0.58.0 quic/conn_id.go:248);
      the arm and its definedArrayTargetName helper are in src/go2cs/convCallExpr.go. -->
 
+**A nil slice converts to a nil pointer.** Go's spec: "if the slice is nil, the result is a nil
+pointer". Only a ZERO-length target can meet a nil slice, since its length is 0 and any longer target
+panics on the length check first, so `(*[0]T)(s)` emits `array<T>.AliasPointer(s, 0)`, which returns
+nil for a nil slice and the boxed (empty) window otherwise, evaluating `s` once. A defined target
+passes its own conversion: `(*z0)(s)` emits `array<T>.AliasPointer(s, 0, static ᴛ => (z0)ᴛ)`. Every
+other length keeps `Ꮡ(array<T>.Alias(s, N))`. Guarded by `NilZeroArrayPointer`.
+<!-- 2026-12-07: before this, the zero-length pointer form boxed Alias's empty array, so (*[0]T)(nilSlice) == nil read
+     false, silently. Census (go/types) the same day: 0 zero-length sites in std on four targets and in every behavioral
+     row. Ruled 2026-12-07T06:50Z (golib surface: PublicSurface.golib.txt). A NAMED POINTER type target,
+     `type p0 *[0]int; p0(s)`, is a separate latent CS0030 (a plain `(p0)s` cast), logged and out of scope. -->
+
 ## An element pointer reinterpreted as an array pointer ALIASES the element's storage
 `(*[N]T)(unsafe.Pointer(p))` with `p` a `*T` is the same conversion reached from a POINTER instead
 of a slice, and it emits the same kind of window — `array<T>.AliasPointer(p, N)`, which yields the

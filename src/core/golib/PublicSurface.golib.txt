@@ -469,6 +469,10 @@ go.array<T> :: method static go.array<T> op_Implicit(System.Span<T>)
 go.array<T> :: method static go.array<T> op_Implicit(T[])
 go.array<T> :: method static go.array<T> op_Implicit(go.NilType)
 go.array<T> :: method static go.ж<go.array<T>> AliasPointer(go.ж<T>, System.IntPtr)
+# Ruled 2026-12-07T06:50Z: converter-emitted, (*[0]T)(nil) == nil. The zero-length slice-to-array-pointer conversion
+# (src/go2cs/convCallExpr.go) returns nil for a nil slice; the generic overload takes a defined array type's conversion.
+go.array<T> :: method static go.ж<TArray> AliasPointer<TArray>(go.slice<T>, System.IntPtr, System.Func<go.array<T>, TArray>)
+go.array<T> :: method static go.ж<go.array<T>> AliasPointer(go.slice<T>, System.IntPtr)
 go.array<T> :: property System.IntPtr Length { get; }
 go.array<T> :: property System.IntPtr Low { get; }
 go.array<T> :: property System.Span<T> ꓸꓸꓸ { get; }
