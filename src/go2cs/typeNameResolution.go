@@ -768,6 +768,17 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 		default:
 			return "chan " + elem
 		}
+	case *types.Map:
+		// Structural inside a `global using` target, like the arms above, so a map key or value takes the
+		// per-depth qualifier and a lifted local's name: the t.String() fall-through spelled the key and value by
+		// their Go names and the production class (`type MA = map[string]O` inside a Test func emitted
+		// `go.map<go.@string, go.lat_package.O>` where O is `TestAlias_O` in the internal test class, CS0426).
+		// Other contexts keep the fall-through, and so does a map that nests a directional channel: the string
+		// renderer mangles `chan<- `/`<-chan ` one constructor deep (`[]chan<- T` emits `go.chan<_ …`, already so
+		// at 235de739d3), where the fall-through still renders the map's channel.
+		if v.inUsingAliasTarget && !nestsDirectionalChan(composite) {
+			return fmt.Sprintf("map[%s]%s", v.getFullyQualifiedTypeName(composite.Key(), isUnderlying), v.getFullyQualifiedTypeName(composite.Elem(), isUnderlying))
+		}
 	}
 
 	if named, ok := t.(*types.Named); ok {
@@ -934,6 +945,42 @@ func (v *Visitor) getFullyQualifiedTypeName(t types.Type, isUnderlying bool) str
 	}
 
 	return typeName
+}
+
+// nestsDirectionalChan reports whether t contains a send-only or receive-only channel anywhere a type name is
+// rendered from: a pointer, slice or array element, a map key or value, a channel element, a generic argument, or
+// a signature's parameters and results. getFullyQualifiedTypeName's map arm declines such a map.
+func nestsDirectionalChan(t types.Type) bool {
+	switch u := types.Unalias(t).(type) {
+	case *types.Chan:
+		return u.Dir() != types.SendRecv || nestsDirectionalChan(u.Elem())
+	case *types.Pointer:
+		return nestsDirectionalChan(u.Elem())
+	case *types.Slice:
+		return nestsDirectionalChan(u.Elem())
+	case *types.Array:
+		return nestsDirectionalChan(u.Elem())
+	case *types.Map:
+		return nestsDirectionalChan(u.Key()) || nestsDirectionalChan(u.Elem())
+	case *types.Named:
+		if args := u.TypeArgs(); args != nil {
+			for i := range args.Len() {
+				if nestsDirectionalChan(args.At(i)) {
+					return true
+				}
+			}
+		}
+	case *types.Signature:
+		for _, tuple := range []*types.Tuple{u.Params(), u.Results()} {
+			for i := range tuple.Len() {
+				if nestsDirectionalChan(tuple.At(i).Type()) {
+					return true
+				}
+			}
+		}
+	}
+
+	return false
 }
 
 // usingAliasTypeQualifier returns the `<ns>.<pkg>_package/` prefix a SAME-PACKAGE type name needs
