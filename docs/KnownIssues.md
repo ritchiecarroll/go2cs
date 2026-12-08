@@ -89,15 +89,6 @@ the `unsafe.Pointer` rather than going through a `uintptr`.
      which the interface header's store takes too, and it reaches every pair go2cs's own cast aliases (a struct read as
      its first field's defined type, a narrow view read at its root's type, a first-field view read as its container). -->
 
-## `reflect.Value.Convert` between two pointer types converts some pairs Go refuses {#reflect-value-convert-between-two-pointer-types-converts-some-pairs-go-refuses}
-
-`reflect.Value.Convert` from one pointer type to another, such as `*int` to `*float64`, returns a pointer to the same
-variable whenever the two pointee types share one representation, where Go panics "cannot be converted" unless the
-pointee types have the same underlying type. Do not rely on the conversion succeeding.
-<!-- 2026-12-08, COORD (I9-VALUECONVERT-PTR-OVERREACH): pinned by GolibTests NewAtReinterpretArmTests'
-     AValueConvertBetweenPointersOfOneStorageStillSucceedsWhereGoRefuses. The cure, its own seat, narrows
-     GoReflect.TryConvertTypedPointer to Go's identical-underlying-type rule. -->
-
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 

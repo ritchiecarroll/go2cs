@@ -4440,7 +4440,16 @@ internal static bool tryConvertOnlyShape(Value v, Type t, System.Type dstType, o
     // destination's nil. A pointee the model cannot alias -- a defined pointer TYPE as the pointee,
     // `**uintptr` as `*T` -- is refused below with Go's own text rather than answered with a copy
     // (TestPtrToGC stays on that boundary, recorded in the mailbox).
+    //
+    // Go's own convertOp decides the PAIR first, before the nil branch and before the managed door: identical
+    // underlying types, or two unnamed pointers whose pointees have identical underlying types (struct tags ignored).
+    // The door aliases any pair of one storage (`*int` as `*float64`), so asked alone it converts pairs Go refuses, nil
+    // included, and Convert would answer where CanConvert and ConvertibleTo, which run convertOp, say no. One predicate
+    // for all three (I9-VALUECONVERT-PTR-OVERREACH, COORD 2026-12-08).
     if (srcKind == Pointer && dstKind == Pointer) {
+        if (convertOp(t.common(), v.typ()) is null) {
+            throw panic("reflect.Value.Convert: value of type " + v.Type().String() + " cannot be converted to type " + t.String());
+        }
         if (v.IsNil()) {
             result = Zero(t);
             result.flag |= v.flag.ro();

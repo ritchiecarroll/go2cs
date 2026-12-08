@@ -206,17 +206,17 @@ public class NewAtReinterpretArmTests
     }
 
     [TestMethod]
-    public void AValueConvertBetweenPointersOfOneStorageStillSucceedsWhereGoRefuses()
+    public void AValueConvertBetweenPointersOfOneStorageIsRefusedAsInGo()
     {
-        // PIN, not a contract (COORD 2026-12-08): Go panics "reflect.Value.Convert: value of type *int cannot be converted
-        // to type *float64" -- the pointee types have different underlying types -- while go2cs's typed-pointer door
-        // aliases any pair of one storage. The cure (I9-VALUECONVERT-PTR-OVERREACH, its own seat) flips this arm.
+        // Go: reflect.Value.Convert panics "value of type *int cannot be converted to type *float64" -- the pointee types
+        // have different underlying types, so convertOp has no rule for the pair. go2cs's typed-pointer door aliases any
+        // pair of one storage; reflect asks convertOp first (I9-VALUECONVERT-PTR-OVERREACH, COORD 2026-12-08).
         heap((nint)1, out ж<nint> n);
         heap(0.0, out ж<double> typeOf);
 
-        object converted = reflect.ValueOf(n).Convert(reflect.TypeOf(typeOf)).Interface();
+        PanicException panic = Assert.ThrowsException<PanicException>(
+            () => reflect.ValueOf(n).Convert(reflect.TypeOf(typeOf)), "Convert(*int -> *float64)");
 
-        Assert.IsInstanceOfType(converted, typeof(ж<double>),
-            "I9-VALUECONVERT-PTR-OVERREACH: today's answer is a *float64 over n's storage; Go panics \"cannot be converted\"");
+        StringAssert.Contains(panic.Message, "cannot be converted", "Go's text");
     }
 }

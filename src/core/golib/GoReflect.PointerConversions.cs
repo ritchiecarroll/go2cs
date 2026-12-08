@@ -107,8 +107,8 @@ public static partial class GoReflect
     /// false, and the caller refuses rather than copying.
     /// </summary>
     /// <remarks>
-    /// Wider than Go today: any pair of one storage converts (`*int` as `*float64`), where Go's convertibility asks for one
-    /// underlying pointee type (I9-VALUECONVERT-PTR-OVERREACH, docs/KnownIssues.md).
+    /// Wider than Go on its own: any pair of one storage converts (`*int` as `*float64`). Value.Convert asks Go's convertOp
+    /// first, so it reaches this door only for a pair Go converts (I9-VALUECONVERT-PTR-OVERREACH, COORD 2026-12-08).
     /// </remarks>
     public static bool TryConvertTypedPointer(object? box, Type dstPointerType, out object? result) => tryConvertPointer(box, dstPointerType, view: false, out result);
 
