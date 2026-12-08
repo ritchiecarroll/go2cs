@@ -41,6 +41,7 @@ func parseFileUnparenAddressOperands(fset *token.FileSet, filename string, src [
 
 	if file != nil {
 		unparenAddressOperands(file)
+		nameBlankTypeParams(file)
 	}
 
 	return file, err

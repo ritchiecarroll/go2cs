@@ -163,6 +163,7 @@ func (v *Visitor) convSendValueExpr(sendStmt *ast.SendStmt) string {
 	// arm above covers the NON-empty interface and the pointer element only. See
 	// typedNilInterfaceBoxing.go.
 	contexts = v.emptyInterfacePointerContexts(elemType, sendStmt.Value, contexts)
+	contexts = v.erasedPointerCoreInterfaceContexts(elemType, sendStmt.Value, contexts)
 
 	sendExpr := v.convExpr(sendStmt.Value, contexts)
 

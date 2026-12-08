@@ -290,6 +290,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckBlankNamedReturn() => CheckTarget("BlankNamedReturn");
 
     [TestMethod]
+    public void CheckBlankReceiverTypeParam() => CheckTarget("BlankReceiverTypeParam");
+
+    [TestMethod]
+    public void CheckBlankTypeParam() => CheckTarget("BlankTypeParam");
+
+    [TestMethod]
     public void CheckBoxedMapFieldWrite() => CheckTarget("BoxedMapFieldWrite");
 
     [TestMethod]
@@ -297,6 +303,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckBuiltinShadowLocal() => CheckTarget("BuiltinShadowLocal");
+
+    [TestMethod]
+    public void CheckByteSeqTypeParamConversion() => CheckTarget("ByteSeqTypeParamConversion");
 
     [TestMethod]
     public void CheckByteSliceStringVerbs() => CheckTarget("ByteSliceStringVerbs");
@@ -617,6 +626,12 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
 
     [TestMethod]
+    public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
+
+    [TestMethod]
+    public void CheckDefinedOverForeignNamedMap() => CheckTarget("DefinedOverForeignNamedMap");
+
+    [TestMethod]
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
@@ -624,6 +639,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDefinedStructConversionCopy() => CheckTarget("DefinedStructConversionCopy");
+
+    [TestMethod]
+    public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
 
     [TestMethod]
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
@@ -645,6 +663,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckDeltaNameProjection() => CheckTarget("DeltaNameProjection");
+
+    [TestMethod]
+    public void CheckDerefInterfaceAssign() => CheckTarget("DerefInterfaceAssign");
 
     [TestMethod]
     public void CheckDerefPointerToField() => CheckTarget("DerefPointerToField");
@@ -705,6 +726,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckEmbedDirectiveForms() => CheckTarget("EmbedDirectiveForms");
+
+    [TestMethod]
+    public void CheckEmbedKeywordFieldName() => CheckTarget("EmbedKeywordFieldName");
 
     [TestMethod]
     public void CheckEmbedLayoutMatchesGo() => CheckTarget("EmbedLayoutMatchesGo");
@@ -897,6 +921,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckForeignPtrEmbedIfaceUser() => CheckTarget("ForeignPtrEmbedIfaceUser");
+
+    [TestMethod]
+    public void CheckForeignUnexportedPtrEmbed() => CheckTarget("ForeignUnexportedPtrEmbed");
 
     [TestMethod]
     public void CheckForeignValueImplementSuppression() => CheckTarget("ForeignValueImplementSuppression");
@@ -1472,6 +1499,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckLiteralFrameNames() => CheckTarget("LiteralFrameNames");
 
     [TestMethod]
+    public void CheckLiteralInterceptorSameNamedMethods() => CheckTarget("LiteralInterceptorSameNamedMethods");
+
+    [TestMethod]
     public void CheckLocalFunctionEmission() => CheckTarget("LocalFunctionEmission");
 
     [TestMethod]
@@ -1518,6 +1548,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckMainDeepRecursion() => CheckTarget("MainDeepRecursion");
+
+    [TestMethod]
+    public void CheckMainNameReservation() => CheckTarget("MainNameReservation");
 
     [TestMethod]
     public void CheckMainSelectForeverAfterFunc() => CheckTarget("MainSelectForeverAfterFunc");
@@ -2036,6 +2069,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckNativeViewPointerEquality() => CheckTarget("NativeViewPointerEquality");
 
     [TestMethod]
+    public void CheckNegativeConstCast() => CheckTarget("NegativeConstCast");
+
+    [TestMethod]
     public void CheckNegativeShiftCount() => CheckTarget("NegativeShiftCount");
 
     [TestMethod]
@@ -2064,6 +2100,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckNestedMapAssign() => CheckTarget("NestedMapAssign");
+
+    [TestMethod]
+    public void CheckNestedNamespaceForwarder() => CheckTarget("NestedNamespaceForwarder");
 
     [TestMethod]
     public void CheckNestedNamespaceReach() => CheckTarget("NestedNamespaceReach");
@@ -2274,6 +2313,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckPackageVarFuncLitTypeLift() => CheckTarget("PackageVarFuncLitTypeLift");
+
+    [TestMethod]
+    public void CheckPackageVarFuncOption() => CheckTarget("PackageVarFuncOption");
 
     [TestMethod]
     public void CheckPackageVarGoroutineForeignStart() => CheckTarget("PackageVarGoroutineForeignStart");
@@ -2567,6 +2609,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckPromotedMethodGenericElement() => CheckTarget("PromotedMethodGenericElement");
 
     [TestMethod]
+    public void CheckPromotedMethodSignatureAccess() => CheckTarget("PromotedMethodSignatureAccess");
+
+    [TestMethod]
     public void CheckPromotedPtrMethodArrayElement() => CheckTarget("PromotedPtrMethodArrayElement");
 
     [TestMethod]
@@ -2750,13 +2795,22 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckReflectNewAtField() => CheckTarget("ReflectNewAtField");
 
     [TestMethod]
+    public void CheckReflectNewAtSharedAddress() => CheckTarget("ReflectNewAtSharedAddress");
+
+    [TestMethod]
     public void CheckReflectNilArrayDimsThroughContainers() => CheckTarget("ReflectNilArrayDimsThroughContainers");
 
     [TestMethod]
     public void CheckReflectNilMapKey() => CheckTarget("ReflectNilMapKey");
 
     [TestMethod]
+    public void CheckReflectPointerWordView() => CheckTarget("ReflectPointerWordView");
+
+    [TestMethod]
     public void CheckReflectShellAccessors() => CheckTarget("ReflectShellAccessors");
+
+    [TestMethod]
+    public void CheckReflectSizedArrayNamedElem() => CheckTarget("ReflectSizedArrayNamedElem");
 
     [TestMethod]
     public void CheckReflectStringWindow() => CheckTarget("ReflectStringWindow");
@@ -2898,6 +2952,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckSelectRandomFairness() => CheckTarget("SelectRandomFairness");
+
+    [TestMethod]
+    public void CheckSelectRecvBodyRedeclare() => CheckTarget("SelectRecvBodyRedeclare");
 
     [TestMethod]
     public void CheckSelectRecvCommShadowRename() => CheckTarget("SelectRecvCommShadowRename");
@@ -3213,6 +3270,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckTraceUserAnnotations() => CheckTarget("TraceUserAnnotations");
+
+    [TestMethod]
+    public void CheckTransitiveAliasCapture() => CheckTarget("TransitiveAliasCapture");
 
     [TestMethod]
     public void CheckTransitiveAliasPreload() => CheckTarget("TransitiveAliasPreload");

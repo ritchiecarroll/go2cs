@@ -518,9 +518,7 @@ func (v *Visitor) fieldAccessSelector(selectorExpr *ast.SelectorExpr, pointee ty
 			name = typeCollidingFieldName(name)
 		}
 
-		name = removeLeadingSanitizationMarker(name)
-
-		if i == 0 && fieldAccessCollisions[name] || shadowsPromotedMethod(owner, field.Name()) {
+		if i == 0 && fieldAccessCollisions[removeLeadingSanitizationMarker(name)] || shadowsPromotedMethod(owner, field.Name()) {
 			return "", false
 		}
 

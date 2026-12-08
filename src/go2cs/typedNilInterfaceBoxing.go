@@ -382,6 +382,32 @@ func (v *Visitor) emptyInterfacePointerContexts(target types.Type, value ast.Exp
 		return contexts
 	}
 
+	return withPointerIdentContext(contexts)
+}
+
+// erasedPointerCoreInterfaceContexts is emptyInterfacePointerContexts' twin for a NON-empty interface slot: a value of an
+// ERASED pointer-core type parameter is the box ж<S>, which the dynamic conversion asserts to the interface
+// (convertToInterfaceTypeSlot). A deref-aliased PARAMETER of that type renders its value alias, the pointee, unless it
+// is asked for its box, and then the interface held a copy of *n where Go's holds n. A value of any other type is left
+// as it was, and so is a TYPE-PARAMETER slot, which is not an interface value.
+func (v *Visitor) erasedPointerCoreInterfaceContexts(target types.Type, value ast.Expr, contexts []ExprContext) []ExprContext {
+	if target == nil || value == nil {
+		return contexts
+	}
+
+	if _, isTypeParam := types.Unalias(target).(*types.TypeParam); isTypeParam {
+		return contexts
+	}
+
+	if isIface, isEmpty := isInterface(target); !isIface || isEmpty || !v.typeIsErasedPointerCore(v.getType(value, false)) {
+		return contexts
+	}
+
+	return withPointerIdentContext(contexts)
+}
+
+// withPointerIdentContext returns `contexts` with the ident context's isPointer set, adding one when there is none.
+func withPointerIdentContext(contexts []ExprContext) []ExprContext {
 	result := make([]ExprContext, 0, len(contexts)+1)
 	found := false
 

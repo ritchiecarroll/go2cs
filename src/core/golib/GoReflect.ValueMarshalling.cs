@@ -803,7 +803,13 @@ public static partial class GoReflect
         // A nested level builds each element as its own sized array, through the OUTER array's own fill (trim stage 3c-2a:
         // IArray<T>'s default member, compiled for every array type the program has), in index order -- what the
         // factory constructor the converter emits does, with the same one backing allocation.
-        if (level < dims.Length - 1 && KindOf(elem) == Array)
+        //
+        // Only an UNNAMED element (array<E>) takes its length from the dims. A NAMED array element (`type quad [4]int32`
+        // in a [2]quad) is its own type: the dims still carry its 4, but its go2cs-gen wrapper has no length constructor
+        // and allocates its declared length itself the first time it is read, so the walk stops there and the elements
+        // stay quad's zero values -- what the converter's own `new quad[]{}.array(2)` emits. Walking on into it asked
+        // the wrapper for an (nint) constructor and died with a MissingMethodException recover() cannot see.
+        if (level < dims.Length - 1 && elem.IsGenericType && elem.GetGenericTypeDefinition() == typeof(array<>))
             ((IGoReflectSequence)array).ReflectFill(() => MakeSizedArray(elem, dims, level + 1));
 
         return array;

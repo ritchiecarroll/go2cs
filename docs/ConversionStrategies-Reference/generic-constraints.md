@@ -305,24 +305,28 @@ or `[P Ptr[T]]`): it is the pointer, and converts exactly as `*T` does.
 Four uses need a witness go2cs cannot place yet, and each is refused by name with `GO2CS2013`: a method value
 taken through `PT` (`f := p.Set`), a `PT` converted to a non-empty interface, a pointer type argument that is not
 to a non-generic named type of the package (`New[Pair[int]]`, whose pointer is `*Pair[int]`), and `PT` passed on to
-a generic function whose constraint is neither `PT`'s own constraint nor one that constraint embeds. The interface
-conversion is refused in a function its own package never instantiates with a pointer too (`inspector.All` in
-golang.org/x/tools, instantiated only by its importers): no witness is emitted there, while `PT` is still erased to
-`ж<T>`, the box of a type parameter, which implements no interface in C#. So is a method called or taken as a value
-through `PT` there (`n.Pos()`): it is read off the dereferenced `T`, which has none of the constraint's methods in
-C#. Instantiating the function in its own package with a pointer to one of the package's non-generic named types
-gives it a witness for calls from that package; a call from another package is refused until a witness can cross the
-package boundary. A deferred call
+a generic function whose constraint is neither `PT`'s own constraint nor one that constraint embeds.
+
+A function its own package never instantiates with a pointer (`inspector.All` in golang.org/x/tools, instantiated
+only by its importers) has no witness, while `PT` is still erased to `ж<T>`, the box of a type parameter, which
+implements no interface in C#. A `PT` converted to a non-empty interface there converts at run time, as
+`((any)(p).OrTypedNilOf())?._<Positioner>()`: the box's dynamic type is the caller's `ж<Item>`, whose methods the
+assertion binds from its own assembly, and a nil `PT` is Go's non-nil interface over a nil pointer. A method called or
+taken as a value through `PT` there (`n.Pos()`) is refused: it is read off the dereferenced `T`, which has none of the
+constraint's methods in C#. Converting `PT` to the interface and calling the method on the interface value is the
+form that converts. Instantiating the function in its own package with a pointer to one of the package's non-generic
+named types gives it a witness for calls from that package; a call from another package is refused until a witness
+can cross the package boundary. A deferred call
 through `PT` evaluates its receiver when the deferred call runs, not at the `defer` statement; the receiver is the
 `ж<T>` the body built, so the two agree unless the body reassigns that variable after the `defer`.
 
 Guarded by the `PointerMethodConstraint` behavioral test (both spellings and every shape above, values against Go),
 the `UnwitnessedPointerMethodNearMiss` behavioral test (the shapes beside the unwitnessed refusals that do convert,
-from the declaring package and from an importing one, values against Go), and by
+the interface conversions among them, from the declaring package and from an importing one, values against Go), and by
 `TestPointerMethodCoreRecognizesTheIdiom`,
 `TestPointerMethodIdiomIsSelectedAndRefusedOnlyWhereStageOneStops` (the four refusals, by their reasons),
-`TestUnwitnessedPointerMethodToInterfaceIsRefused` (the conversion, the method call and the method value where no
-witness is emitted) and
+`TestUnwitnessedPointerMethodConvertsToInterface` (the conversion's emission, and the method call and the method value
+refused, where no witness is emitted) and
 `TestPointerMethodIdiomHelperShapesEmitTheBox` (each helper shape's emitted box) in
 `pointerMethodConstraint_test.go`.
 
@@ -1698,8 +1702,8 @@ internal static @string toStr<T>(T t)
 The same conversion covers Go's `T(s)` and `var s T = "a"`, which declares `T` rather than `any`, and a switch over `T`: a label that meets `T` is a call, never a C# constant, so it takes a `when` guard (`case var ᴛ when AreEqual(ᴛ, builtin.StringToType<T>("off"u8))`, and in a tagless switch `case {} when t > builtin.StringToType<T>("m")`). A numeric type parameter's labels take the same guard over `ConvertToType<T>`. Conversions out of `T` read it through the byte sequence: `[]byte(t)` is `t.ToSlice()`, `[]rune(t)` is `slice<rune>(t.ToGoString())`, `Mode(t)` is `((Mode)t.ToGoString())` and `copy(b, t)` is `copy(b, t.ToGoString())`. A `min` or `max` of three or more arguments over any type parameter nests as two-argument calls, `min(min(a, b), builtin.StringToType<T>("m"u8))`: golib's many-argument overload asks `IComparable<T>`, which the emitted constraint does not carry, and Go's rule over n values is its pair rule applied left to right (NaN and signed zero included). The comparison is the reason the conversion is not optional: without it `t == c` compared a `Mode` with an `@string` through `AreEqual`'s object overload and answered false where Go answers true.
 
 `StringToType<T>` throws `NotSupportedException` only for a type argument that lacks the `IGoStringWrapper<T>` member, and go2cs-gen gives that member to every defined string type, hand-owned files included; the one type that could lack it is a hand-written struct that does not pass through go2cs-gen, and no string-only constraint in std is instantiated with one.
-<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:387 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:652 `.FromString(@string value) => new`.
+<!-- the throw: src/core/golib/builtin.TypeParamConversions.cs:424 `StringWrapperOf<T>.Instance ?? throw new NotSupportedException`; the member:
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:653 `.FromString(@string value) => new`.
      Census of string-only constraints in std instantiated with a hand-written struct: 0 (C1, the CS0315 ~string seat). -->
 
 The conversion is a separate method rather than a `ConvertToType<T>(@string)` overload: `@string` converts implicitly from a rune, so an `@string` overload would make the numeric `ConvertToType<T>(int literal)` calls ambiguous.
@@ -2316,6 +2320,41 @@ two unnamed-array sites) and `TestUnsizedNewStore` (the paired box, and the shap
 zero golib's map reads); `GenericArrayTypeArgZero` (an unexported generic function's named result, read unassigned and
 assigned, and its blank named result, sized by its companion; non-generic blank results of an array and of a struct
 holding one; `maps.Equal` over array values on a miss and a hit; output-compared against `go run`).
+
+
+## A blank type parameter is named `_ΔtN`
+
+Go lets a type parameter be the blank identifier wherever one is declared: on a generic function, on a generic type,
+and on a method's receiver, which need not name the receiver type's arguments. C# has no blank type parameter. Emitted
+as `_`, the name collides with a blank value parameter beside it, repeats in an all-blank list, and turns every
+`_ = x` discard in the body into an assignment to a type. Each blank type parameter is therefore renamed `_ΔtN`,
+`N` being its position in its own list. A blank type parameter is never referenced, so the name only has to be
+distinct:
+
+```go
+func (b Box[_]) Kind(_ int) string { return "box" }
+func (p Pair[_, V]) Value() V      { return p.v }
+func pair[_, _ any]() string       { return "pair" }
+type Tag[_ any] struct{ name string }
+```
+
+<!-- illustration: four lines gathered from two rows, the BlankReceiverTypeParam and BlankTypeParam emissions -->
+```csharp
+public static @string Kind<_Δt0>(this Box<_Δt0> b, nint _) { return "box"; }
+public static V Value<_Δt0, V>(this Pair<_Δt0, V> p) { return p.v.ΔCopy(); }
+internal static @string pair<_Δt0, _Δt1>() { return "pair"; }
+partial struct Tag<_Δt0> {
+```
+
+The rename happens where the file is parsed, before go/types runs (`nameBlankTypeParams`, in the loader's
+`ParseFile` hook beside the address-of unparenthesizing), so every later pass sees an ordinary named type
+parameter. The name cannot collide with a Go identifier: one spelled `_ΔtN` is refused (GO2CS2015, the
+`deltaBlankTypeParamPattern` shape), and the identifiers the rename itself wrote are exempt from that refusal.
+(Guarded by `BlankReceiverTypeParam`: `Box[_]` with a blank value parameter, a pointer receiver whose body
+discards, `Pair[_, _]` and `Pair[_, V]`; and `BlankTypeParam`: a generic function with a blank and a named type
+parameter, an all-blank list, a generic struct and a generic func type; both output-compared against `go run`.
+Converter unit tests `TestBlankTypeParamsAreNamedWhereTheFileIsParsed` and
+`TestBlankTypeParamNamesAreRefusedOnlyInSource`.)
 
 ---
 

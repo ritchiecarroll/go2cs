@@ -1020,7 +1020,7 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				_, targetIsParam := callTargetType.(*types.TypeParam)
 
 				if tp, ok := v.getType(arg, false).(*types.TypeParam); ok && !targetIsParam {
-					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.convExpr(arg, nil)))
+					return fmt.Sprintf("((%s)%s)", targetTypeName, v.convertToInterfaceType(callTargetType, tp, v.convExpr(arg, v.erasedPointerCoreInterfaceContexts(callTargetType, arg, nil))))
 				}
 
 				if argType := v.getType(arg, false); argType != nil {
@@ -1332,6 +1332,37 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			}
 
 			return fmt.Sprintf("builtin.StringToType<%s>(%s)", targetTypeName, expr)
+		}
+
+		// A conversion whose TARGET is a string-or-bytes union TYPE PARAMETER, `T(s)` or `T(b)` with
+		// T string | []byte (charmbracelet/x/ansi's FirstGraphemeCluster: `return T(cluster)` from a string and from
+		// a []byte), cannot be a C# cast either (CS0030): it goes through golib's ByteSeqToType<T>, whose two
+		// overloads take the argument as @string or as slice<byte>. A defined string or []byte argument passes as its
+		// underlying first, and a constant as @string, so the overload is never ambiguous.
+		if targetTP, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.TypeParam); ok && typeParamIsStringByteUnion(targetTP) {
+			argType := v.info.TypeOf(arg)
+
+			switch under := argType.Underlying().(type) {
+			case *types.Basic:
+				if under.Info()&types.IsString != 0 {
+					// A constant renders as a `"…"u8` span, which converts implicitly to both overloads' types (CS0121).
+					_, named := types.Unalias(argType).(*types.Named)
+
+					if tv, ok := v.info.Types[arg]; named || ok && tv.Value != nil {
+						expr = fmt.Sprintf("(@string)(%s)", expr)
+					}
+
+					return fmt.Sprintf("builtin.ByteSeqToType<%s>(%s)", targetTypeName, expr)
+				}
+			case *types.Slice:
+				if elem, ok := types.Unalias(under.Elem()).(*types.Basic); ok && elem.Kind() == types.Byte {
+					if _, named := types.Unalias(argType).(*types.Named); named {
+						expr = fmt.Sprintf("(slice<byte>)(%s)", expr)
+					}
+
+					return fmt.Sprintf("builtin.ByteSeqToType<%s>(%s)", targetTypeName, expr)
+				}
+			}
 		}
 
 		// A CONSTANT converted to a type parameter whose set admits a float, `T(9)` or `T(0.5)` with

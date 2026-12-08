@@ -88,6 +88,8 @@
     <None Include="$(MSBuildThisFileDirectory)behavioralPackageInfoAttributes_test.go" />
     <None Include="$(MSBuildThisFileDirectory)bestEffortTranspile_test.go" />
     <None Include="$(MSBuildThisFileDirectory)blankImportTrailingComment_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)blankTypeParams.go" />
+    <None Include="$(MSBuildThisFileDirectory)blankTypeParams_test.go" />
     <None Include="$(MSBuildThisFileDirectory)blockEventFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)bodyBlankLines_test.go" />
     <None Include="$(MSBuildThisFileDirectory)boolTypeParamNotPin_test.go" />
@@ -96,6 +98,7 @@
     <None Include="$(MSBuildThisFileDirectory)buildInfoStamp.go" />
     <None Include="$(MSBuildThisFileDirectory)buildInfoStamp_test.go" />
     <None Include="$(MSBuildThisFileDirectory)byRefReceiverGuard_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)byteSeqTypeParamConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)callerInliningAnalysis.go" />
     <None Include="$(MSBuildThisFileDirectory)callerSkipWindowFrames_test.go" />
     <None Include="$(MSBuildThisFileDirectory)candidateFixpoint_test.go" />
@@ -299,6 +302,7 @@
     <None Include="$(MSBuildThisFileDirectory)deferredSyscallFunnel_test.go" />
     <None Include="$(MSBuildThisFileDirectory)dependencyGraph.go" />
     <None Include="$(MSBuildThisFileDirectory)dependencyGraph_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)derefInterfaceAssign_test.go" />
     <None Include="$(MSBuildThisFileDirectory)diagnosticOutput.go" />
     <None Include="$(MSBuildThisFileDirectory)diagnosticProfiling.go" />
     <None Include="$(MSBuildThisFileDirectory)directiveOperations.go" />
@@ -360,6 +364,7 @@
     <None Include="$(MSBuildThisFileDirectory)foreignPairStructConversion_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignTypeAliases_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)foreignUnexportedPtrEmbed_test.go" />
     <None Include="$(MSBuildThisFileDirectory)foreignWrittenRHS_test.go" />
     <None Include="$(MSBuildThisFileDirectory)forwardAliasChainTestRecord_test.go" />
     <None Include="$(MSBuildThisFileDirectory)funcLitCollection_test.go" />
@@ -681,6 +686,7 @@
     <None Include="$(MSBuildThisFileDirectory)nativeFieldArrayView.go" />
     <None Include="$(MSBuildThisFileDirectory)nativeFieldArrayView_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nativeIntConstWidth_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)negativeConstCast_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedArgScaling_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nestedMapPointerValue_test.go" />
     <None Include="$(MSBuildThisFileDirectory)nilCompareCollections_test.go" />
@@ -735,6 +741,7 @@
     <None Include="$(MSBuildThisFileDirectory)packageInputDigest_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageInitTestHook_test.go" />
     <None Include="$(MSBuildThisFileDirectory)packageStateOperations.go" />
+    <None Include="$(MSBuildThisFileDirectory)packageVarFuncSlot_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parenFuncLitGoDeferCallee_test.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission.go" />
     <None Include="$(MSBuildThisFileDirectory)parityOperatorEmission_test.go" />
@@ -956,6 +963,7 @@
     <None Include="$(MSBuildThisFileDirectory)trailingCommentAlignment.go" />
     <None Include="$(MSBuildThisFileDirectory)trailingCommentAlignment_test.go" />
     <None Include="$(MSBuildThisFileDirectory)trailingComments_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)transitiveAliasCapture_test.go" />
     <None Include="$(MSBuildThisFileDirectory)transitiveAliasRename_test.go" />
     <None Include="$(MSBuildThisFileDirectory)transitiveInterfaceLift_test.go" />
     <None Include="$(MSBuildThisFileDirectory)tupleFollowUpTrailingComment_test.go" />
@@ -1001,6 +1009,7 @@
     <None Include="$(MSBuildThisFileDirectory)variadicGlobalAliasElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)variadicLiftedElement_test.go" />
     <None Include="$(MSBuildThisFileDirectory)variadicPackView_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)vendoredRemapRace_test.go" />
     <None Include="$(MSBuildThisFileDirectory)versionReport.go" />
     <None Include="$(MSBuildThisFileDirectory)versionReport_test.go" />
     <None Include="$(MSBuildThisFileDirectory)visitArrayType.go" />

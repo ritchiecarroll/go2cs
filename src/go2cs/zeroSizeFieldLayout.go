@@ -425,12 +425,14 @@ func (v *Visitor) promotedHopChain(base string, baseType types.Type, hopFields [
 	expr, owner := base, baseType
 
 	for _, hop := range hopFields {
-		name := v.structFieldBoxName(&ast.Ident{Name: hop.Name()}, x)
+		// The member access keeps a keyword-named embed's '@' escape (`x.@base`); the `Ꮡ` accessor drops it.
+		member := v.structFieldMemberName(&ast.Ident{Name: hop.Name()}, x)
+		name := removeLeadingSanitizationMarker(member)
 
 		if accessor, ok := v.zeroSizeEmbedAccessor(owner, hop, name); ok {
 			expr = fmt.Sprintf("%s(ref %s)", accessor, expr)
 		} else {
-			expr += "." + name
+			expr += "." + member
 		}
 
 		owner = hop.Type()

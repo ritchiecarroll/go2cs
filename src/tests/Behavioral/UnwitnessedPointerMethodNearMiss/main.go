@@ -1,14 +1,15 @@
 // The near-misses of the unwitnessed pointer-method refusal: shapes beside it that the converter lets through,
-// converted and run against Go.
+// converted and run against Go. Among them, upmlib converts a value of an UNWITNESSED pointer-method type parameter
+// to a non-empty interface (a return, an argument holding a nil value, a declaration, a composite-literal element and
+// an explicit conversion), which goes through the dynamic type at run time.
 //
 // The refused shapes are not here, because they do not convert (GO2CS2013), and both are pinned by
-// TestUnwitnessedPointerMethodToInterfaceIsRefused in src/go2cs/pointerMethodConstraint_test.go:
-//   - a value of a pointer-method type parameter (`N interface{ *S; Node }`) converted to a NON-EMPTY interface, as an
-//     argument (`kind((N)(nil))`) or a return (`return n` as Node), whether or not this package instantiates the
-//     function with a pointer;
+// TestUnwitnessedPointerMethodConvertsToInterface in src/go2cs/pointerMethodConstraint_test.go:
 //   - a method called or taken as a value through such a parameter (`a.Pos()`) in a function its own package never
 //     instantiates with a pointer, as upmlib's callers would need for a `Sum(a, b N) int { return a.Pos() + b.Pos() }`.
-//     Instantiating it in upmlib witnesses it, but only for calls from upmlib; a call from here then needs stage 2.
+//     Instantiating it in upmlib witnesses it, but only for calls from upmlib; a call from here then needs stage 2;
+//   - a value of a WITNESSED pointer-method type parameter (one this package instantiates with a pointer) converted to
+//     a non-empty interface, which stage 1 of the narrow shape witness does not emit.
 package main
 
 import (
@@ -100,4 +101,14 @@ func main() {
 	_, libIsLit := upmlib.AsAny(m).(*Lit)
 	item, libIsItem := upmlib.AsAny(&upmlib.Item{ID: 8}).(*upmlib.Item)
 	fmt.Println("lib any", libIsLit, libIsItem, item.ID)
+
+	// upmlib's generics convert the value to its non-empty Positioner, with this package's pointer type (which
+	// nothing here converts to Positioner) and with upmlib's own.
+	fmt.Println("lib positioner", upmlib.AsPositioner(m).Pos(), upmlib.AsPositioner(&upmlib.Item{ID: 9}).Pos())
+	back, backIsLit := upmlib.AsPositioner(m).(*Lit)
+	fmt.Println("lib back", backIsLit, back == m)
+	fmt.Println("lib nil box", upmlib.AsPositioner((*Lit)(nil)) == nil, upmlib.NilKind[*Lit](), upmlib.NilKind[*upmlib.Item]())
+	fmt.Println("lib total", upmlib.Total(m, &Lit{v: 5}), upmlib.Total[*upmlib.Item]())
+	ps := upmlib.Pair(&upmlib.Item{ID: 1}, &upmlib.Item{ID: 2})
+	fmt.Println("lib pair", len(ps), ps[0].Pos()+ps[1].Pos())
 }

@@ -47,7 +47,7 @@ freshly `make`d slice's elements) runs no constructor, so a value embed whose ty
 null backing and a pointer embed holds a null reference rather than a nil box; golib cannot run a constructor
 generically there. (Guarded by the `NamedTypeOverStruct` behavioral test — `var s shadowed` with explicit
 `s.ctxt.fn` and promoted `s.fn` access, plus `new(shadowed)`, vs Go.)
-<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2590 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1329 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
+<!-- The declared embed fields: src/tests/Behavioral/UnsafeOperations/UnsafeOperations.cs.target:40 `/*embed*/ public Padded Padded;`; src/tests/Behavioral/StructPointerPromotionWithInterface/StructPointerPromotionWithInterface.cs.target:20 `/*embed*/ public ж<MyError> MyError;`. The generator reads them: src/gen/go2cs-gen/Templates/StructType/StructTypeTemplate.cs:72 `private HashSet<string> DeclaredEmbedFields => m_declaredEmbedFields ??=`, and builds each in both zero-value constructors: :2615 `result.Append($"{EmbedStorage(memberName)} = new {PointerConstructedTypeName(typeName)}(nil);\r\n");` (a pointer type maps to `new StandardBox<T>(nil)`, the nil box). The declaration: src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:94 `shadowed z = new(nil);`. Detection: src/go2cs/visitStructType.go:1329 `func (v *Visitor) structHasPromotedEmbeds(t types.Type) bool {`. -->
 
 **A C#-keyword-named embed composes generated names from the unescaped member name.** A Go struct named for a C# keyword (`type base struct{…}`) is emitted with the `@` escape (`@base`), and embedding it makes `@base` the member name. Standalone identifier positions keep the escape (the declared embed field `/*embed*/ internal @base @base;`, the constructor parameter, member accesses like `instance.@base.id`), but every *composed* generated name must strip it, because `@` is only valid leading an identifier: the `Ꮡ`-prefixed field-reference statics, the converter's `structFieldBoxName`, and the generator-owned backing field of the property form that hand-owned files may still spell (`ʗbase`; `ʗ@base` is CS1002). <!-- src/tests/Behavioral/NamedTypeOverStruct/NamedTypeOverStruct.cs.target:44 `/*embed*/ internal @base @base;` --> (Guarded by the `NamedTypeOverStruct` extension — a keyword-named embed with promoted field/method access, a keyword-keyed composite literal, and a write through `&p.id` promoted through the embed, all vs Go.)
 
@@ -497,7 +497,7 @@ build. The getter holds only the warm path, a null test and a load, and is marke
 touch, which allocates and publishes, is the out-of-line `materializeValue()`, so
 that an element loop over a named array inlines its reads as it does over `array<E>`.
 <!-- the warm/cold split landed 2026-10-22:
-     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:401 `get => m_value is { } value ? value.Value`
+     src/gen/go2cs-gen/Templates/InheritedType/InheritedTypeTemplate.cs:402 `get => m_value is { } value ? value.Value`
 --> The CAS publish
 is unchanged by the split: `materializeValue()` publishes into the same `m_value` of the same wrapper.
 
@@ -1003,6 +1003,42 @@ Everything else on the path was already faithful: `syscall.CancelIoEx` really di
 `PipeCloseUnblocksRead` (a goroutine blocked on a pipe read, a closer, output-compared against
 `go run`) and `EmbeddedPointerFieldIdentity` (depth-2 chain equality, `map[*T]V` keying, and both
 spellings of a field promoted through an embedded pointer).
+
+## A field promoted through an embedded DEFINED type is the defined type's own
+
+A defined type over a struct has that struct's fields, so a struct embedding it promotes them, exactly
+as if it embedded the struct:
+
+```go
+type Pair struct{ A, B int }
+type Swapped Pair
+
+type holder struct {
+    Swapped
+    Name string
+}
+
+h.A += 30
+```
+
+The converter emits the selection unchanged (`h.A += 30;`, and `Ꮡh.of(holder.ᏑA)` for `&h.A`). The
+accessor comes from go2cs-gen's promoted-field walk, which reads an embed's DECLARED members. A defined
+type declares none: it is `partial struct Swapped /*Pair*/;`, and its `A` and `B` are ref properties the
+wrapper template generates (`ref nint A => ref m_value.A`). The walk therefore follows the definition
+and collects `Pair`'s members in `Swapped`'s place, at the same depth, since in Go they are `Swapped`'s
+own fields. The accessor it emits, `ref Swapped.A`, binds the wrapper's forwarder. A chain of
+definitions (`type Again Swapped`) and a generic one (`type GBox[T any] Box[T]`, with the definition's
+arguments rewritten as an embedded member's type is) follow the same way.
+
+Counting the definition's members at the defined type's depth is also what keeps Go's ambiguity rule:
+a struct embedding both `Pair` and `Swapped` has `A` twice at one depth and promotes it from neither.
+Before the walk followed definitions it saw `Swapped` as memberless, so that struct promoted `Pair.A`
+as unique (reflect's `S5`, which embeds `S6` and `type S7 S6`).
+
+A defined type from ANOTHER package needed no change: the walk enumerates a metadata type's public ref
+properties, which are the same forwarders. Guarded by `DefinedTypeEmbedFields` (value and pointer
+embeds, a chain, generic definitions, a second level, the address of a promoted field, the ambiguity,
+and the cross-package embeds as the control).
 
 ---
 

@@ -329,6 +329,9 @@ type TΔshape struct{}
 // The generated local shapes: a shadowed x is renamed xΔ1, and a type switch binds t through a temporary Δt.
 var xΔ1, Δt int
 
+// A blank type parameter is named _ΔtN where the file is parsed.
+var _Δt3 int
+
 func k(v any) any {
 	x := 1
 	{
@@ -428,6 +431,7 @@ func TestMarkerGlyphIdentifiersAreRefused(t *testing.T) {
 		"Δm":            "is the name go2cs gives the import or package alias m when it renames it",
 		"SΔScript":      "is the witness type parameter go2cs generates for a type parameter S constrained by Script",
 		"ΔT":            "is the name go2cs generates for the interface type parameter",
+		"_Δt3":          "is the name go2cs gives a blank type parameter (_ΔtN)",
 	}
 
 	// The package variable Δslice is refused; the field Δslice of S, the same spelling one scope in, converts.

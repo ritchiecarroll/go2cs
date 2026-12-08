@@ -286,6 +286,13 @@
          TestUnerasedPointerCoreValuesConvert; behavioral PointerCoreTypeDynamic, also published Native AOT. The text:
          ConversionStrategies-Reference/generic-constraints.md, "A generic type's pointer-core parameter that no
          witness carries is cast through `object`". -->
+  - A generic function written for its importers, whose pointer-method type parameter converts to
+    a non-empty interface (`inspector.All` in golang.org/x/tools), converts instead of being refused,
+    and the interface holds the caller's pointer, nil included, under Native AOT too.
+    <!-- 2026-12-06 (G): claude/g-unwitnessed-ptr-iface-conv, COORD's follow-up (2) to train 29's GO2CS2013
+         unwitnessed refusal. Unit TestUnwitnessedPointerMethodConvertsToInterface; behavioral
+         UnwitnessedPointerMethodNearMiss, also published Native AOT. The text:
+         ConversionStrategies-Reference/generic-constraints.md, the pointer-method idiom section. -->
   - A value of another package's anonymous interface that embeds named interfaces takes that
     package's type, and passes where each embedded interface is expected.
     <!-- 2026-11-23 (P1): train 1, merge 532d067c08 (claude/p4-anon-iface-embed 03db19b86a, 84442b47ed; board ii). The
@@ -295,6 +302,23 @@
     its own name.
     <!-- 2026-11-23 (P1): train 1, merge c57acd45e0 (claude/p4-alias-keyword c97ceeaf61, 1ac5ba4b23; CS9306; board qq).
          The text: ConversionStrategies-Reference/shadowing.md. -->
+  - Two methods or functions of another package that share a name and a parameter list, called with the same
+    string literals in one file, each reach their own callee: logr's `Logger.Info` beside slog's, and
+    `fmt.Println` beside `log.Println`. The file did not build (CS9144), which kept logr's examples from compiling.
+    <!-- 2026-12-05 (G): COORD's Monday item 1, the target atlas's interceptor-signature-mismatch root (go-logr/logr
+         examples/slog/main.go). go2cs-gen's LiteralInterceptorGenerator grouped call sites by the method's bare name,
+         so the second callee's site was attached to the first callee's interceptor; it now keys on the method's
+         documentation-comment id. GenTests SameNamedMethodsOfTwoReceiversGetTwoInterceptors (red at the base: one
+         body for two receivers) and behavioral LiteralInterceptorSameNamedMethods (red at the base: CS9144). -->
+  - A type defined over another package's named map is a map, as in Go: `type headers otherpkg.Header` is
+    ranged, indexed, assigned, deleted from and passed to `len`, with comma-ok reads and `make`. None of those forms
+    compiled.
+    <!-- 2026-12-06 (G): COORD's order after the x/text (c1) seat, its named-map twin. go2cs-gen's TypeGenerator
+         gave a defined type over a named map no map surface; it now follows a chain to its map[K]V in source, and
+         reads K and V from the IMap<K, V> a base reached as metadata had declared by its own pass. A generic foreign
+         base keeps the plain wrapper. In the emitted corpus: testing/fstest's and net/http's own tests (shuffledFS,
+         headerOnlyResponseWriter) and DefinedOverNamedComposite. GenTests ADefinedTypeOverAForeignNamedMapIsAMap
+         (red at the base) and behavioral DefinedOverForeignNamedMap. -->
   - A struct whose unexported methods come from an
     embedded interface asserts to another interface that asks for them, as in Go: `nv{worker}` to `namer{ name() }`,
     to an interface literal, through a type switch, and as `*nv` to either. The assertion read false.
@@ -322,6 +346,15 @@
          mongo-driver, gomega, ginkgo/v2). GenTests EmbeddedFuncTypePromotionTests; behavioral
          EmbeddedFuncTypePromotion. The text: ConversionStrategies-Reference/struct-embedding.md, "An embedded FUNC
          type is a nil delegate whose methods promote". -->
+  - A type defined over another package's named slice is a slice, as in Go: x/text's
+    `type entrySort colltab.ContractTrieSet` takes `len`, indexing, slicing, `range`, `make` and `append`, so its
+    `sort.Interface` methods compile. They did not (CS0315, CS0021), which kept x/text's collate/build from building.
+    <!-- 2026-12-05 (G): COORD's Monday item 2, the target atlas's (c1) root, as R read it (inbox/COORD/
+         20261205T105158Z-R.md). go2cs-gen's TypeGenerator walked a defined-over-defined slice chain in source only, so
+         a base reached as metadata kept the plain named-base wrapper; it now reads the element from the
+         ISliceWrap<Self, E> the base's own pass declared. A generic foreign base keeps the plain wrapper. GenTests
+         ADefinedTypeOverAForeignNamedSliceIsASlice (red at the base: 14 errors) and behavioral
+         DefinedOverForeignNamedSlice. -->
 
 ## Converting and testing modules
 
@@ -369,6 +402,17 @@
        the fix 366fca939d, the tags on proof pages 8d9104967f, the go list reading ae9a2a8e55
        (docs/phase4/data/oracle-tags-1120/). -->
   <!-- 2026-11-23 (P1): landed by train 1, merge 30a590a94f (claude/c1-oracle-tags 3443259102). -->
+- **A module that imports golang.org/x/crypto or golang.org/x/net converts the same way every
+  run.** The standard library carries its own copies of a few of those packages (`cryptobyte`,
+  `chacha20poly1305`, `idna` among them) under the same import paths. A `-recurse` conversion could take the
+  module's package for the standard library's copy in some runs and not others, and then its build failed with
+  CS0234. A module's own package now always wins, so the converted tree is the same from run to run.
+  <!-- 2026-12-06 (G): claude/g-vendored-x-race off 961eca583c. Root: captureImportDirs keyed importPackageDirs by the
+       import path as written, first writer winning over a Go-map walk; std's crypto/x509, crypto/tls and net/http
+       import the vendored copies by the module's spelling. Reconverting 10 times each at the base, a GOPATH-shaped
+       reference appeared in 7 (x/crypto/ssh), 8 (labstack/echo v4.15.4) and 9 (quic-go) runs; with the fix 0 of 10
+       each, and two echo conversions byte-identical (242 files). Guard: TestModuleTwinOfVendoredPathWinsEveryWalk
+       (55-58 of 400 walks lost at the base). Atlas root "vendored-x-binding-in-module" (C2, Task 61). -->
 
 ## The go2cs tool
 

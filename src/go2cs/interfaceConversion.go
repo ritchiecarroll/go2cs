@@ -282,9 +282,18 @@ func (v *Visitor) convertToInterfaceTypeSlot(interfaceType types.Type, checkType
 	// embeds: its `where` clause was dropped with the pointer term, so it reaches nothing in C#. zap's objectValues
 	// passes `var p P = &os[i]` to AppendObject(ObjectMarshaler) under `P interface{ *T; ObjectMarshaler }` (CS1503).
 	// A nil P is the typed nil ж<T>, which OrTypedNilOf gives the assert as Go's non-nil interface over a nil pointer.
+	//
+	// So does an ERASED one with no shape witness beside it (shapeWitnessUnwitnessedPointerMethods): it renders as the
+	// box ж<S> of an unknown S, which implements nothing in C# statically, and the dynamic type binds *S's methods at
+	// run time. x/tools' inspector.All, which only its importers instantiate, is the shape (CS1503 in the x/text
+	// census, before the conversion was refused). A WITNESSED
+	// one converted to a non-empty interface is refused before it reaches here (shapeWitnessBodyRefusals), so every
+	// pointer core that does reach here takes this route.
 	if tp, ok := targetType.(*types.TypeParam); ok && exprResult != "" {
 		if _, targetIsParam := interfaceType.(*types.TypeParam); !targetIsParam {
-			if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && (!typeParamReachesInterface(tp, interfaceType) || v.unerasedPointerCore(tp)) {
+			_, pointerCore := pointerCoreConstraint(tp)
+
+			if iface, isIface := interfaceType.Underlying().(*types.Interface); isIface && !iface.Empty() && (!typeParamReachesInterface(tp, interfaceType) || pointerCore) {
 				return fmt.Sprintf("((any)(%s).OrTypedNilOf())?._<%s>()", exprResult, v.getCSharpTypeName(interfaceType))
 			}
 		}

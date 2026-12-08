@@ -278,6 +278,7 @@ appendꓸꓸꓸ
 AreEqual
 array
 bitcast
+ByteSeqToType
 cap
 clear
 close
@@ -748,6 +749,8 @@ go.builtin :: method static System.Void goǃ<T>(System.Action<T>, T, go.GoStack,
 go.builtin :: method static System.Void initPackage(System.Type)
 go.builtin :: method static System.Void print(params System.Object[])
 go.builtin :: method static System.Void println(params System.Object[])
+go.builtin :: method static T ByteSeqToType<T>(go.slice<System.Byte>)
+go.builtin :: method static T ByteSeqToType<T>(go.string)
 go.builtin :: method static T ConvertToType<T>(System.Double)
 go.builtin :: method static T ConvertToType<T>(System.Int64)
 go.builtin :: method static T ConvertToType<T>(System.UInt64)

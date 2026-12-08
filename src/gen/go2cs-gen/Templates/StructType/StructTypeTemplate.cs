@@ -796,6 +796,24 @@ internal class StructTypeTemplate : TemplateBase
                 return;
             }
 
+            // A defined type over a struct (`type Swapped Pair`) has that struct's fields, but its declaration,
+            // `partial struct Swapped /*Pair*/;`, declares none: the InheritedType template generates them as ref
+            // properties forwarding to the struct beneath. Walk the definition in its place, at the SAME depth, since in
+            // Go those fields are the defined type's own; NeedsConstruction follows the same definition, and TypeGenerator
+            // follows it to generate the forwarders the promoted accessor reaches (`ref Swapped.A`). The definition is
+            // written in this type's own parameters, so it is rewritten into the top embed's as an embedded member's type
+            // is. Same compilation only: a definition is a bare name relative to its own package. Without this, a struct
+            // embedding Swapped promoted nothing (CS1061 on `h.A`), and one embedding both Pair and Swapped promoted
+            // Pair's A as unique where Go finds it at one depth twice and promotes neither.
+            if (compilation == Context.Compilation && InheritedStructDefinition(structDecl) is { } definition)
+            {
+                string definedOver = SubstituteTypeParameters(definition, substitution);
+
+                collect(definedOver, seenTypes, depth, GetEmbedTypeArgumentMap(definedOver));
+
+                return;
+            }
+
             Dictionary<string, string> goNames = structDecl.GetGoNameMembers();
 
             foreach ((string declaredMemberType, string memberName, _, bool isEmbedded, _) in structDecl.GetStructMembers(compilation!, true))
@@ -1822,7 +1840,7 @@ internal class StructTypeTemplate : TemplateBase
                 info.Parameters[i] = (type, name);
             }
 
-            (isBoxReceiver ? boxMethods : valueMethods).Add(info with { IsCrossPackage = isCross });
+            (isBoxReceiver ? boxMethods : valueMethods).Add(info with { IsCrossPackage = isCross, HostNamespace = method.ContainingType?.ContainingNamespace?.ToDisplayString() });
         }
 
         // ONE Go method, TWO metadata members: a pointer-receiver method's `this ref T` form is
@@ -1894,7 +1912,7 @@ internal class StructTypeTemplate : TemplateBase
     // external-test `http_test` differ) and the EMITTED struct name, lifted locals included
     // (`sizeTestsᴛ1`). The struct name may hold `ᴛ`; a package stem never does, so the first `ᴛ`
     // is the stem boundary and two structs cannot share a name.
-    private static string XpkgClassName(string packageClassName, string structName)
+    internal static string XpkgClassName(string packageClassName, string structName)
     {
         string pkg = packageClassName.EndsWith("_package", StringComparison.Ordinal) ? packageClassName[..^"_package".Length] : packageClassName;
         return $"{pkg}{TempVarMarker}{structName.TrimStart('@')}{TempVarMarker}xpkg";
@@ -2155,6 +2173,13 @@ internal class StructTypeTemplate : TemplateBase
         // XpkgClassName's uniqueness premise (see GeneratorDiagnostics.XpkgStemMarker).
         if (m_xpkg.Length == 0 && PackageName.Contains(TempVarMarker))
             Context.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.XpkgStemMarker,Location.None, PackageName, XpkgClassName($"{PackageName}_package", NonGenericStructName)));
+
+        // The forwarder calls the promoted method in EXTENSION form, which C# finds only in the classes of the
+        // forwarder's own and enclosing namespaces and of the file's usings. A method declared in a NESTED namespace the
+        // struct's does not enclose (os/exec's methods in go.os, embedded by `struct{ *exec.ExitError }` from a module
+        // package or package main) needs that namespace's using, or every forwarder is CS1929.
+        if (method.HostNamespace is { Length: > 0 } hostNamespace && hostNamespace != PackageNamespace && !PackageNamespace.StartsWith(hostNamespace + ".", StringComparison.Ordinal))
+            AddUsing($"using global::{hostNamespace};");
 
         string scope = Scope ?? "public";
         string qualified = $"global::{PackageNamespace}.{PackageName}_package.{StructName}";

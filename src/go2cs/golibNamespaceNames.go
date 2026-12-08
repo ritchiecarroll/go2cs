@@ -319,6 +319,7 @@ var golibChildNamespaces = nameSet(
 // package class it would hide the member from every file of the package (methodHolder.go).
 var golibBuiltinMembers = nameSet(
 	"AreEqual",
+	"ByteSeqToType",
 	"ConvertNumeric",
 	"ConvertToFloat32",
 	"ConvertToFloat64",

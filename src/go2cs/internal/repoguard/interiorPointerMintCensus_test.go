@@ -170,6 +170,8 @@ var nativeMints = map[string]interiorMintRow{
 	mintUnsafe + "unsafe.cs|StructWindow": {1, "carries: the anchor for NativeDerivation.Kept of p, which the arm requires to be C memory alone (HeldSource null, " +
 		"no Go memory named): the view and element doors' native struct window (array-pointer doors, 23.8)"},
 	mintUnsafe + "unsafe.cs|Aliased": {1, "carries: the anchor for NativeDerivation.Kept of the typed pointer the view or element door resolved (array-pointer doors, 4.3 and section 16)"},
+	mintUnsafe + "unsafe.cs|PointerVariableView": {1, "token: the word view of a pointer-, map-, channel- or func-typed variable (G1): the number is the variable's own " +
+		"registered order token, never an address, and the box carries the live variable registered at that exact number as its retainedSource"},
 }
 
 // ---- arm 2: two-word pointers
@@ -236,6 +238,9 @@ var pointerMints = map[string]interiorMintRow{
 		"stored pointer: a pinned address (YES, pinned by the slot's bag entry for as long as the word is stored) or an order token " +
 		"(token; the referent is the entry's), never FromBox's transient number; a number with no referent is read from a slot of C " +
 		"memory, and from a word of Go memory with NO entry (a raw uintptr store, or entries cleared by a copy from untabled storage)"},
+	mintUnsafe + "unsafe.cs|LoadVariable": {2, "the LOADED word of a pointer-shaped variable (G1), the fold's projection of the held value: a held pointer's " +
+		"StableAddress, YES (FromPinnedBox's answer: its own number conversion, the pin moment), with the held pointer carried; a held map, channel or " +
+		"func, token (its identity token, the held value carried as the referent)"},
 }
 
 // ---- arm 3: hand-owned casts

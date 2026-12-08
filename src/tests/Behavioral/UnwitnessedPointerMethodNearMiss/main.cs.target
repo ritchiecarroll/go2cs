@@ -103,6 +103,14 @@ internal static void main() {
     var (_, libIsLit) = upmlib.AsAny<Lit>(m)._<ж<Lit>>(ᐧ);
     var (item, libIsItem) = upmlib.AsAny<upmlib.Item>(Ꮡ(new upmlib.Item(ID: 8)))._<ж<upmlib.Item>>(ᐧ);
     fmt.Println("lib any", libIsLit, libIsItem, item.ID);
+
+    fmt.Println("lib positioner", upmlib.AsPositioner<Lit>(m).Pos(), upmlib.AsPositioner<upmlib.Item>(Ꮡ(new upmlib.Item(ID: 9))).Pos());
+    var (back, backIsLit) = upmlib.AsPositioner<Lit>(m)._<ж<Lit>>(ᐧ);
+    fmt.Println("lib back", backIsLit, back == m);
+    fmt.Println("lib nil box", upmlib.AsPositioner<Lit>((ж<Lit>)nil) == nil, upmlib.NilKind<Lit>(), upmlib.NilKind<upmlib.Item>());
+    fmt.Println("lib total", upmlib.Total<Lit>(m, Ꮡ(new Lit(v: 5))), upmlib.Total<upmlib.Item>());
+    var ps = upmlib.Pair<upmlib.Item>(Ꮡ(new upmlib.Item(ID: 1)), Ꮡ(new upmlib.Item(ID: 2)));
+    fmt.Println("lib pair", len(ps), ps[0].Pos() + ps[1].Pos());
 }
 
 } // end main_package

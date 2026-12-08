@@ -1481,7 +1481,7 @@ public class ImplementGenerator : ISourceGenerator
                     InterfaceFieldForwards = interfaceFieldForwards,
                     ForwardResultWraps = forwardResultWraps,
                     ImplementsFormattable = implementsFormattable,
-                    UsingStatements = usingStatements
+                    UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
                 };
 
                 string adapterSource = adapterTemplate.Generate();
@@ -1583,21 +1583,48 @@ public class ImplementGenerator : ISourceGenerator
                     }
                 }
 
-                // A method the wrapped type's holder (or its promoted-method class) declares is called on that class.
+                // A method the wrapped type's holder (or its promoted-method class) declares is called on that class, and
+                // one it promotes from ANOTHER package on its cross-package class (see ValueEmbedHolderClasses): the
+                // package class holds neither (`var c Coder = exec.ExitError{}`, ExitCode from os.ProcessState).
                 Dictionary<string, string> valueMethodClasses = new(StringComparer.Ordinal);
+                Dictionary<string, string>? valueForwarderClasses = structType is INamedTypeSymbol { TypeKind: TypeKind.Struct } wrappedStruct
+                    ? CrossPackageForwarderMethods(wrappedStruct)
+                    : null;
 
                 foreach (MethodInfo valueMethod in methods)
                 {
                     string valueSimpleName = GetSimpleName(valueMethod.Name);
+                    string valueMemberName = valueMethod.ForwardMemberName(valueSimpleName);
 
-                    if (GoMethodHosts.HostOf(structType, valueMethod.ForwardMemberName(valueSimpleName)) is INamedTypeSymbol valueMethodHost)
+                    if (GoMethodHosts.HostOf(structType, valueMemberName) is INamedTypeSymbol valueMethodHost)
                         valueMethodClasses[valueSimpleName] = valueMethodHost.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                    else if (valueForwarderClasses is not null && valueForwarderClasses.TryGetValue(valueMemberName.TrimStart('@'), out string? forwarderClass))
+                        valueMethodClasses[valueSimpleName] = forwarderClass;
+                }
+
+                // A method whose static form takes the struct BY REF: a promoted method reached through a POINTER embed
+                // is a VALUE-set method with a `[GoCopyBound] this ref T` forwarder (lib's `Outer{*obj}` promoting
+                // `(*obj).IncO`). The wrapped copy is a readonly field, which cannot pass as `ref` (CS1620).
+                HashSet<string> valueByRefReceivers = new(StringComparer.Ordinal);
+
+                if (structType is INamedTypeSymbol { TypeKind: TypeKind.Struct } byRefStructType)
+                {
+                    Dictionary<string, RefKind> receiverKinds = StructDeclarationSyntaxExtensions.GetForeignValueReceiverMethods(byRefStructType);
+
+                    foreach (MethodInfo valueMethod in methods)
+                    {
+                        string valueSimpleName = GetSimpleName(valueMethod.Name);
+
+                        if (receiverKinds.TryGetValue(valueMethod.ForwardMemberName(valueSimpleName).TrimStart('@'), out RefKind receiverKind) && receiverKind == RefKind.Ref)
+                            valueByRefReceivers.Add(valueSimpleName);
+                    }
                 }
 
                 string valueAdapterSource = new ValueAdapterImplTemplate
                 {
                     PromotedFieldForwards = valuePromotedFieldForwards,
                     MethodClasses = valueMethodClasses,
+                    ByRefReceivers = valueByRefReceivers,
                     PackageNamespace = packageNamespace,
                     PackageName = packageName,
                     // FULLY-qualified: the bare name resolves to the LOCAL same-named type
@@ -1726,7 +1753,7 @@ public class ImplementGenerator : ISourceGenerator
                                              ResolveValueEmbedType(structType, holderHop.Name) is INamedTypeSymbol holderHopType
                     ? ValueEmbedHolderClasses(holderHopType)
                     : null,
-                UsingStatements = usingStatements
+                UsingStatements = WithEmbedNamespaces(usingStatements, structType, packageNamespace)
             }
             .Generate();
 
@@ -2487,6 +2514,42 @@ public class ImplementGenerator : ISourceGenerator
     private static string? SameNameEmbedFieldName(ITypeSymbol structType, ITypeSymbol interfaceType) =>
         structType.Name == interfaceType.Name ? ShadowVarMarker + interfaceType.Name : null;
 
+    // The usings of an implementation or pointer adapter, with the namespace of each embed whose methods it may forward
+    // to. Those forwards are in EXTENSION form (`this.ExitError.Error()`), which binds only where the namespace of the
+    // class declaring the method is in scope: the file's own and enclosing namespaces, and its usings. The usings are
+    // the [GoImplement] record's file's (package_info.cs), which never name a NESTED namespace the package's does not
+    // enclose, so `struct{ *exec.ExitError }` (os/exec's methods are in go.os) satisfying an interface from a module
+    // package or package main was CS1929 on every member (k8s.io/utils exec's ExitErrorWrapper). The constraint proxy
+    // imports its element's namespace for the same reason (EmitConstraintProxy).
+    private static string[] WithEmbedNamespaces(string[] usingStatements, ITypeSymbol structType, string packageNamespace)
+    {
+        if (structType is not INamedTypeSymbol namedStruct)
+            return usingStatements;
+
+        List<string> usings = [.. usingStatements];
+
+        IEnumerable<INamedTypeSymbol> embeds = StructDeclarationSyntaxExtensions.GetPointerEmbeds(namedStruct).Select(embed => embed.Type)
+            .Concat(StructDeclarationSyntaxExtensions.GetForeignValueEmbeds(namedStruct).Select(embed => embed.Type));
+
+        foreach (INamedTypeSymbol embed in embeds)
+        {
+            if (embed.ContainingNamespace is not { IsGlobalNamespace: false } embedNamespace)
+                continue;
+
+            string name = embedNamespace.ToDisplayString();
+
+            if (name == packageNamespace || packageNamespace.StartsWith(name + ".", StringComparison.Ordinal))
+                continue;
+
+            string @using = $"using {embedNamespace.ToDisplayString(s_namespaceUsingFormat)};";
+
+            if (!usings.Contains(@using))
+                usings.Add(@using);
+        }
+
+        return usings.Count == usingStatements.Length ? usingStatements : [.. usings];
+    }
+
     /// <summary>
     /// The fully qualified package class (<c>global::go.….X_package</c>) declaring the type of the
     /// struct's VALUE embed <paramref name="embedName"/>, or <c>null</c> when the embed member does
@@ -2499,12 +2562,17 @@ public class ImplementGenerator : ISourceGenerator
 
     // The class of each method the embed's type declares in a method holder, by the method's name. A type declares
     // a method once, so its holders (two where a test file adds methods) share no name.
+    //
+    // And of each method it promotes from ANOTHER package: those forwarders are in its cross-package class,
+    // `{pkg}ᴛ{Struct}ᴛxpkg` beside its package class, which carries no host attribute ([GoPromotedHost] marks only the
+    // same-package promotions), so it is found by the name StructTypeTemplate mints, as that template finds an
+    // embed's own. os/exec's ExitError promotes ExitCode and String from os.ProcessState: without this the call named
+    // exec_package, which holds neither (CS1501, `struct{ exec.ExitError }` satisfying an interface). A Go type does
+    // not declare a method it promotes, so the class shares no name with the holders. Only a VALUE receiver is
+    // taken: the static call passes the embed's value.
     private static Dictionary<string, string>? ValueEmbedHolderClasses(INamedTypeSymbol embedType)
     {
         IReadOnlyList<INamedTypeSymbol> holders = GoMethodHosts.MethodHolders(embedType);
-
-        if (holders.Count == 0)
-            return null;
 
         Dictionary<string, string> classes = new(StringComparer.Ordinal);
 
@@ -2519,7 +2587,49 @@ public class ImplementGenerator : ISourceGenerator
             }
         }
 
-        return classes;
+        foreach (KeyValuePair<string, string> forwarded in CrossPackageForwarderMethods(embedType) ?? [])
+        {
+            if (!classes.ContainsKey(forwarded.Key))
+                classes[forwarded.Key] = forwarded.Value;
+        }
+
+        return classes.Count == 0 ? null : classes;
+    }
+
+    // The class of each value-receiver method a struct's cross-package class holds, by the method's name, or null. Only a
+    // VALUE receiver whose type IS the struct is taken: the static call passes the struct's value.
+    private static Dictionary<string, string>? CrossPackageForwarderMethods(INamedTypeSymbol structType)
+    {
+        if (CrossPackageForwarderClass(structType) is not INamedTypeSymbol forwarders)
+            return null;
+
+        string forwardersName = forwarders.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        Dictionary<string, string> classes = new(StringComparer.Ordinal);
+
+        foreach (IMethodSymbol method in forwarders.GetMembers().OfType<IMethodSymbol>())
+        {
+            if (method is { IsExtensionMethod: true, Parameters: [{ RefKind: RefKind.None } receiver, ..] } &&
+                SymbolEqualityComparer.Default.Equals(receiver.Type.OriginalDefinition, structType.OriginalDefinition))
+            {
+                if (!classes.ContainsKey(method.Name))
+                    classes[method.Name] = forwardersName;
+            }
+        }
+
+        return classes.Count == 0 ? null : classes;
+    }
+
+    // The cross-package forwarder class of a struct, beside its package class in the struct's own namespace, or null.
+    private static INamedTypeSymbol? CrossPackageForwarderClass(INamedTypeSymbol structType)
+    {
+        INamedTypeSymbol? packageClass = structType.ContainingType;
+
+        while (packageClass?.ContainingType is not null)
+            packageClass = packageClass.ContainingType;
+
+        return packageClass?.ContainingNamespace?
+            .GetTypeMembers(Templates.StructType.StructTypeTemplate.XpkgClassName(packageClass.Name, structType.Name))
+            .FirstOrDefault();
     }
 
     // Whether code compiled into current can reach an internal member of assembly: its own, or one granting it access.

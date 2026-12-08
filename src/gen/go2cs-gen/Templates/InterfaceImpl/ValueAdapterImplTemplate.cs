@@ -71,6 +71,18 @@ internal class ValueAdapterImplTemplate : TemplateBase
     /// </remarks>
     public Dictionary<string, string>? MethodClasses;
 
+    /// <summary>
+    /// The simple names of the methods whose static form takes the wrapped struct BY REF.
+    /// </summary>
+    /// <remarks>
+    /// A method promoted through a POINTER embed is in the struct's VALUE method set, and its forwarder is
+    /// <c>[GoCopyBound] this ref T</c>: lib's <c>Outer{base; *obj}</c> promoting <c>(*obj).IncO</c>. The wrapped copy
+    /// is a readonly field, which cannot be passed <c>ref</c> (CS1620), so the call goes through a local copy of it.
+    /// That is Go's own semantics: a value interface calls the method on a copy, the copy carries the same pointer,
+    /// and the write lands beyond it, where the original's and every other copy's reads see it.
+    /// </remarks>
+    public HashSet<string>? ByRefReceivers;
+
     public override string TemplateBody =>
         $$"""
              /// <summary>
@@ -177,9 +189,15 @@ internal class ValueAdapterImplTemplate : TemplateBase
                 if (methodContainer.Length > 0)
                 {
                     string callParameters = method.CallParameters;
-                    string forwardedParameters = callParameters.Length > 0 ? $"m_value, {callParameters}" : "m_value";
+                    bool byRef = ByRefReceivers is not null && ByRefReceivers.Contains(simpleMethodName);
+                    string receiver = byRef ? "ref copy‿" : "m_value";
+                    string forwardedParameters = callParameters.Length > 0 ? $"{receiver}, {callParameters}" : receiver;
+                    string call = $"{methodContainer}.{forwardName}{method.GetGenericSignature()}({forwardedParameters});";
 
-                    result.Append($"{method.ReturnType} {method.GetSignature()} => {methodContainer}.{forwardName}{method.GetGenericSignature()}({forwardedParameters});");
+                    if (byRef)
+                        result.Append($"{method.ReturnType} {method.GetSignature()}\r\n        {{\r\n            var copy‿ = m_value;\r\n            {(method.ReturnType == "void" ? "" : "return ")}{call}\r\n        }}");
+                    else
+                        result.Append($"{method.ReturnType} {method.GetSignature()} => {call}");
                 }
                 else
                 {
