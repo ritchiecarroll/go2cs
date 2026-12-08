@@ -3058,11 +3058,11 @@ runtime error: the length of [?]int is not known (the length of [?]int is not ca
 
 The array types reflection cannot measure are the ones nothing carries a length for:
 `reflect.TypeFor[[4]int]()`, the element of an empty map literal of arrays
-(`reflect.TypeOf(map[string][4]int{}).Elem()`), a nil pointer no position stamps (above), a nil array pointer
-converted from an `unsafe.Pointer` or a number (`(*[4]byte)(unsafe.Pointer(nil))`), and the element of a nil
-slice of arrays taken from its value (`reflect.TypeOf(s).Elem()` for `var s [][4]int32`). A type taken
-from an array value, a struct field, an `ArrayOf`, a stamped nil or a variable's box carries its lengths and
-answers.
+(`reflect.TypeOf(map[string][4]int{}).Elem()`), a nil pointer no position stamps (above), a nil `*[N]E` converted
+from an `unsafe.Pointer` or a number when `E` is an array or holds a reference (`(*[2]string)(p)`), and the element
+of a nil slice of arrays taken from its value (`reflect.TypeOf(s).Elem()` for `var s [][4]int32`). A type taken
+from an array value, a struct field, an `ArrayOf`, a stamped nil, a variable's box or another nil `*[N]E` from a
+pointer carries its lengths and answers.
 
 Every caller of `Type.Len` refuses through it: `Value.CanConvert` and `Value.Convert` from a slice to an array
 or to an array pointer, and package code such as `encoding/gob` and `encoding/binary`. `Value.Len`, type
