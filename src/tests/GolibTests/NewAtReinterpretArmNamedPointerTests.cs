@@ -168,6 +168,9 @@ public class NewAtReinterpretArmNamedPointerTests
     [TestMethod]
     public void AHeaderStoredOverAStringHoldingStructAtANamedPointerToAShorterOneIsStillRefusedByName()
     {
+        // PIN (COORD 2026-12-08): Go reads "go". This flips only with a cure for the "no one representation" limit in
+        // the reflect.NewAt KnownIssues entry, which would let the shorter struct share this one's representation. No seat
+        // is filed. NewAtReinterpretArmTests' two P4 arms flip with it: the doors are one family.
         heap(new Named { Name = "go", N = 5 }, out ж<Named> s);
 
         PanicException panic = Assert.ThrowsException<PanicException>(
@@ -179,6 +182,9 @@ public class NewAtReinterpretArmNamedPointerTests
     [TestMethod]
     public void AViewWhosePrefixChainReachesNoContainerIsRefusedByNameAtANamedPointer()
     {
+        // PIN (COORD 2026-12-08): both doors follow go2cs's own cast, so this flips only if (*Outer)(unsafe.Pointer(&p.A))
+        // stops panicking InvalidPrefixDowncast. In Go that pointer runs past p's allocation (unsafe.Pointer rule 1), the
+        // case pointers.md keeps out of scope, so no cure is proposed; the pin shows any change to the cast in all three doors.
         heap(new Point { A = 3, B = 4 }, out ж<Point> p);
         ж<nint> a = p.of(Point.ᏑA);
 
