@@ -11,6 +11,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"strings"
@@ -1435,23 +1436,23 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 
 			// A fully typed arm still infers the WRONG tuple when one of its elements has a natural C#
 			// type other than the declared element's: an INT literal at a Go `int` position (C# `int`,
-			// not `nint` — the exemption above), any untyped literal at a NAMED declared element (the
-			// literal emits as its basic type), an untyped named constant (a numeric one emits as
-			// UntypedInt or UntypedFloat, also inside a constant expression such as `-c`; a string or
-			// bool one as its basic type, which is wrong at a NAMED element), or a value of a different
-			// Go type that Go assigns to a non-interface result (a `type Raw []byte` value returned as
-			// `[]byte`). Beside one EXACTLY
-			// typed arm that is harmless — C# picks the declared type as the arms' best common type and
-			// the narrower arms convert to it, which is the pervasive `return 0, err` / `return n, nil`
-			// shape — but when no fully typed arm is exact, the lambda's inferred delegate carries the
-			// wrong tuple. The delegate is only observable where the literal is used as a value: a
-			// literal bound to a name that is only ever called is a local function with an explicit
-			// result type (localFunctionDefine) and never reaches this arm. So stating the declared
-			// tuple here changes exactly the value uses, where the wrong delegate is rejected:
-			// backoff's `f := func() (int, error) { if n > 0 { return 42, nil }; return 1, err }`
-			// passed to `Retry[T any](o Op[T])` (CS0407 at `new Op<nint>(f)`), go-sqlmock's
-			// `scan := func() ([]byte, error) { var raw Raw; return raw, fill(&raw) }` passed to a
-			// `func() ([]byte, error)` parameter (CS1503).
+			// not `nint` — the exemption above); any untyped literal at a NAMED declared element (the
+			// literal emits as its basic type); an untyped constant expression other than a lone literal
+			// (a numeric one never has the declared type: an untyped named constant emits as UntypedInt
+			// or UntypedFloat, also as `-c`, and `1 << 3` emits as written, C# `int`; a string or bool
+			// one has its basic type, which is wrong at a NAMED element); or a value of a different Go
+			// type that Go assigns to a non-interface result (a `type Raw []byte` value returned as
+			// `[]byte`). Beside one EXACTLY typed arm that is harmless — C# picks the declared type as
+			// the arms' best common type and the narrower arms convert to it, which is the pervasive
+			// `return 0, err` / `return n, nil` shape — but when no fully typed arm is exact, the
+			// lambda's inferred delegate carries the wrong tuple. The delegate is only observable where
+			// the literal is used as a value: a literal bound to a name that is only ever called is a
+			// local function with an explicit result type (localFunctionDefine) and never reaches this
+			// arm. So stating the declared tuple here changes exactly the value uses, where the wrong
+			// delegate is rejected: backoff's `f := func() (int, error) { if n > 0 { return 42, nil };
+			// return 1, err }` passed to `Retry[T any](o Op[T])` (CS0407 at `new Op<nint>(f)`),
+			// go-sqlmock's `scan := func() ([]byte, error) { var raw Raw; return raw, fill(&raw) }`
+			// passed to a `func() ([]byte, error)` parameter (CS1503).
 			hasExactFullyTypedArm := false
 
 			ast.Inspect(funcLit.Body, func(n ast.Node) bool {
@@ -1653,7 +1654,7 @@ func (v *Visitor) returnArmInfersDeclaredTuple(values []ast.Expr, results *types
 			continue // the converter converts the element to the declared interface
 		}
 
-		if readsUntyped, numeric := v.readsUntypedConstant(value); readsUntyped {
+		if untyped, numeric := v.untypedConstantExpr(value); untyped {
 			if numeric {
 				return false
 			}
@@ -1707,18 +1708,25 @@ func (v *Visitor) isUntypedLiteral(expr ast.Expr) bool {
 	return false
 }
 
-// readsUntypedConstant reports whether a constant-valued expr reads an untyped named constant, and
-// whether one it reads is NUMERIC. The converter emits an untyped numeric constant (`const c = 5`,
-// `math.MaxInt8`) as golib's UntypedInt or UntypedFloat, never as the type Go gives the expression,
-// and an untyped string or bool constant as @string or bool, which is not a NAMED declared type. A
-// call or conversion around the constant (`int(c)`) yields a typed value and is not looked into.
-func (v *Visitor) readsUntypedConstant(expr ast.Expr) (readsUntyped bool, numeric bool) {
-	if tv, ok := v.info.Types[expr]; !ok || tv.Value == nil {
+// untypedConstantExpr reports whether a constant-valued expr, other than a lone literal (handled by the
+// literal checks), is UNTYPED as the converter emits it, and whether its value is numeric. That is a
+// constant expression with no call or conversion inside (`int(c)` yields a typed value) and no TYPED
+// named constant: it reads only literals and untyped named constants. Such an expression never has the
+// type Go gives it: an untyped numeric named constant (`const c = 5`, `math.MaxInt8`, `-c`) emits as
+// golib's UntypedInt or UntypedFloat, an expression of literals (`1 << 3`, `2 * 3`) emits as written
+// and takes the literals' C# type (int, double), and a string or bool one emits as @string or bool,
+// which is not a NAMED declared type.
+func (v *Visitor) untypedConstantExpr(expr ast.Expr) (untyped bool, numeric bool) {
+	tv, ok := v.info.Types[expr]
+
+	if !ok || tv.Value == nil || v.isUntypedLiteral(expr) {
 		return false, false
 	}
 
+	typed := false
+
 	ast.Inspect(expr, func(node ast.Node) bool {
-		if numeric {
+		if typed {
 			return false
 		}
 
@@ -1726,6 +1734,7 @@ func (v *Visitor) readsUntypedConstant(expr ast.Expr) (readsUntyped bool, numeri
 
 		switch n := node.(type) {
 		case *ast.CallExpr:
+			typed = true
 			return false
 		case *ast.SelectorExpr:
 			ident = n.Sel
@@ -1735,17 +1744,25 @@ func (v *Visitor) readsUntypedConstant(expr ast.Expr) (readsUntyped bool, numeri
 			return true
 		}
 
-		if constant, ok := v.info.Uses[ident].(*types.Const); ok {
-			if basic, ok := constant.Type().(*types.Basic); ok && basic.Info()&types.IsUntyped != 0 {
-				readsUntyped = true
-				numeric = basic.Info()&types.IsNumeric != 0
+		if named, ok := v.info.Uses[ident].(*types.Const); ok {
+			if basic, ok := named.Type().(*types.Basic); !ok || basic.Info()&types.IsUntyped == 0 {
+				typed = true
 			}
 		}
 
 		return true
 	})
 
-	return readsUntyped, numeric
+	if typed {
+		return false, false
+	}
+
+	switch tv.Value.Kind() {
+	case constant.Int, constant.Float, constant.Complex:
+		return true, true
+	}
+
+	return true, false
 }
 
 // sameChannelElement reports whether two unnamed channel types differ only in direction, which C#

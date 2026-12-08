@@ -141,9 +141,9 @@ internal static void untypedNamedConstArms() {
 }
 
 internal static void literalExprArms() {
-    var i = [GoFunc("literalExprArms.func1")] () => (1 << 3, errE);
-    var k = [GoFunc("literalExprArms.func2")] () => (2 * 3, errE);
-    var x = [GoFunc("literalExprArms.func3")] () => (1.5D * 2D, errE);
+    var i = [GoFunc("literalExprArms.func1")] (nint, error) () => (1 << 3, errE);
+    var k = [GoFunc("literalExprArms.func2")] (Kind, error) () => (2 * 3, errE);
+    var x = [GoFunc("literalExprArms.func3")] (float64, error) () => (1.5D * 2D, errE);
     takeExprs(i, k, x);
 }
 
