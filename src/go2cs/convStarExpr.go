@@ -105,16 +105,19 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 			// closureRepointedPointerParams): it takes the box form in the body too, with the
 			// nil-deferring accessor its alias was declared with (as convIdent reads it).
 			//
-			// The box is named for the GO parameter name (boxBaseName), as the signature declares it,
-			// never for the rendered value name: a parameter whose name is escaped (`slice` renders
-			// `Δslice`) or shadow-renamed keeps its box `Ꮡslice`, and `ᏑΔslice` is a name nothing
-			// declares (CS0103, robfig/cron's chain_test).
+			// The box is named for the GO parameter name, as the signature declares it
+			// (AddressPrefix + param.Name()), never for the rendered value name: a parameter whose
+			// name is escaped (`slice` renders `Δslice`) or shadow-renamed (`rand` renders `randΔ1`)
+			// keeps its box `Ꮡslice` / `Ꮡrand`, and `ᏑΔslice` is a name nothing declares (CS0103,
+			// robfig/cron's chain_test). boxBaseName is not used here: it keys the raw name on a
+			// *types.Pointer parameter type, and an erased pointer-core type parameter
+			// (`[P *rand.Rand](rand P)`) reaches this shortcut too.
 			if v.paramReadsThroughBox(v.info.ObjectOf(ident)) {
-				return AddressPrefix + v.boxBaseName(ident) + "." + NilDeferringDerefAccessor
+				return AddressPrefix + ident.Name + "." + NilDeferringDerefAccessor
 			}
 
 			if v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda {
-				return AddressPrefix + v.boxBaseName(ident) + derefAccessor
+				return AddressPrefix + ident.Name + derefAccessor
 			}
 
 			// Prefer to use local reference instead of dereferencing a pointer
