@@ -142,7 +142,7 @@ internal static void main() {
 
         var qʗ4 = q;
     show("map[[2]quad]int", new route[]{
-        new("TypeOf", [GoFunc("main.func12")] () => reflect.TypeOf(new map<array<quad>, nint>{[new quad[]{}.array(2)] = 1})),
+        new("TypeOf", [GoFunc("main.func12")] () => reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<quad>, nint>{[new quad[]{}.array(2)] = 1}, 2, 4))),
         new("MapOf", [GoFunc("main.func13")] () => reflect.MapOf(reflect.ArrayOf(2, qʗ4), reflect.TypeFor<nint>()))
     }.slice());
 
@@ -151,7 +151,7 @@ internal static void main() {
         var qʗ5 = q;
     show("map[string]quad", new route[]{
         new("TypeFor", [GoFunc("main.func14")] () => reflect.TypeFor<map<@string, quad>>()),
-        new("TypeOf", [GoFunc("main.func15")] () => reflect.TypeOf(new map<@string, quad>{["a"] = new nint[]{}.array(4)})),
+        new("TypeOf", [GoFunc("main.func15")] () => reflect.TypeOf(GoReflect.WithMapElemDims(new map<@string, quad>{["a"] = new nint[]{}.array(4)}, 4))),
         new("typednil", [GoFunc("main.func16")] () => reflect.TypeOf((map<@string, quad>)default)),
         new("MapOf", [GoFunc("main.func17")] () => reflect.MapOf(reflect.TypeFor<@string>(), qʗ5))
     }.slice());
@@ -232,7 +232,7 @@ internal static void main() {
         new("ArrayOf", [GoFunc("main.func46")] () => reflect.ArrayOf(2, pʗ2))
     }.slice());
 
-    ref var dst = ref heap<slice<quad>>(out var Ꮡdst);
+    ref var dst = ref heap<slice<quad>>(out var Ꮡdst, 4L);
     var qʗ10 = q;
     fmt.Println("set:", cell([GoFunc("main.func47")] () => {
         reflect.ValueOf(Ꮡdst).Elem().Set(reflect.MakeSlice(reflect.SliceOf(qʗ10), 1, 1));

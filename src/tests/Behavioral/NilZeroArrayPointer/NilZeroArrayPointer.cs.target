@@ -18,7 +18,7 @@ internal static slice<nint> get(bool nilSlice) {
     return [];
 }
 
-internal static ж<array<nint>> ptrUnnamed(slice<nint> s) { return array<nint>.AliasPointer(s, 0); }
+internal static /*[0]*/ ж<array<nint>> ptrUnnamed(slice<nint> s) { return array<nint>.AliasPointer(s, 0); }
 
 internal static ж<z0> ptrNamed(slice<nint> s) { return array<nint>.AliasPointer(s, 0, static ᴛ => (z0)ᴛ); }
 

@@ -21,10 +21,10 @@ partial struct holder {
 internal static void main() {
     ref var l = ref heap<local>((local)3, out var Ꮡl);
 
-    var keys = new map<array<Type>, nint>{[array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)])] = 1, [array<Type>([new localжType(Ꮡl)])] = 2};
+    var keys = GoReflect.WithMapKeyDims(new map<array<Type>, nint>{[array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)])] = 1, [array<Type>([new localжType(Ꮡl)])] = 2}, 1);
     fmt.Println("key:", len(keys), keys[array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)])], keys[array<Type>([new localжType(Ꮡl)])], keys[array<Type>([new proto_ICMPTypeᴠType(proto.TypeReply)])]);
 
-    var vals = new map<nint, array<Type>>{[1] = array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)]), [2] = array<Type>([new localжType(Ꮡl)])};
+    var vals = GoReflect.WithMapElemDims(new map<nint, array<Type>>{[1] = array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)]), [2] = array<Type>([new localжType(Ꮡl)])}, 1);
     fmt.Println("value:", vals[1, () => new array<Type>(1)][0].Protocol(), vals[2, () => new array<Type>(1)][0].Protocol());
 
     var elems = GoReflect.WithElemDims(new array<Type>[]{array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)]), array<Type>([new localжType(Ꮡl)])}.slice(), 1);

@@ -45,13 +45,13 @@ internal static void main() {
     var words = @unsafe.Pointer.ToArray<uintptr>(np, 4);
     var language = ж<array<byte>>.NilBoxOfDims(4L);
 
-    show("unsafe.Pointer(nil)", literal.OrTypedNil(), literal == nil);
-    show("nil variable", variable.OrTypedNil(), variable == nil);
-    show("zero uintptr", number.OrTypedNil(), number == nil);
-    show("through a parameter", parameter.OrTypedNil(), parameter == nil);
-    show("[3]rec", records.OrTypedNil(), records == nil);
-    show("[4]uintptr", words.OrTypedNil(), words == nil);
-    show("language nil", language.OrTypedNil(), language == nil);
+    show("unsafe.Pointer(nil)", literal.OrTypedNil(4L), literal == nil);
+    show("nil variable", variable.OrTypedNil(4L), variable == nil);
+    show("zero uintptr", number.OrTypedNil(4L), number == nil);
+    show("through a parameter", parameter.OrTypedNil(4L), parameter == nil);
+    show("[3]rec", records.OrTypedNil(3L), records == nil);
+    show("[4]uintptr", words.OrTypedNil(4L), words == nil);
+    show("language nil", language.OrTypedNil(4L), language == nil);
 
     fmt.Println("equal to the language's nil:", literal == language, variable == language, number == language);
     fmt.Println("len:", 4, 3, 4);
