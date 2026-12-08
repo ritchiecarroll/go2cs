@@ -177,20 +177,27 @@ public class NewAtReinterpretArmNamedPointerTests
             () => Pack(Header(nameOnlyPtr.NilInstance).rtype, @unsafe.Pointer.FromPinnedBox(s)), "no representation as a shorter one");
 
         StringAssert.Contains(panic.Message, "interface header not committed", "the header's own refusal");
+        StringAssert.Contains(panic.Message, "its Data word is a ", "the pointer arm's refusal, not the value arm's");
+        StringAssert.Contains(panic.Message, "where the Type names " + nameof(nameOnlyPtr), "reached through the named pointer");
     }
 
     [TestMethod]
     public void AViewWhosePrefixChainReachesNoContainerIsRefusedByNameAtANamedPointer()
     {
         // PIN (COORD 2026-12-08): both doors follow go2cs's own cast, so this flips only if (*Outer)(unsafe.Pointer(&p.A))
-        // stops panicking InvalidPrefixDowncast. In Go that pointer runs past p's allocation (unsafe.Pointer rule 1), the
-        // case pointers.md keeps out of scope, so no cure is proposed; the pin shows any change to the cast in all three doors.
+        // stops panicking InvalidPrefixDowncast. Go's own rule for the cast asks that TDst be no larger than T
+        // (pointers.md:3348-3349), and Outer is larger than p.A's nint, so no cure is proposed; the pin shows any change to
+        // the cast in all three doors.
         heap(new Point { A = 3, B = 4 }, out ж<Point> p);
         ж<nint> a = p.of(Point.ᏑA);
+
+        Assert.ThrowsException<PanicException>(() => a.Reinterpret<nint, Outer>(), "the premise: go2cs's own cast refuses");
 
         PanicException panic = Assert.ThrowsException<PanicException>(
             () => Pack(Header(outerPtr.NilInstance).rtype, @unsafe.Pointer.FromPinnedBox(a)), "the header store");
 
         StringAssert.Contains(panic.Message, "interface header not committed", "the header's own refusal");
+        StringAssert.Contains(panic.Message, "its Data word is a ", "the pointer arm's refusal, not the value arm's");
+        StringAssert.Contains(panic.Message, "where the Type names " + nameof(outerPtr), "reached through the named pointer");
     }
 }
