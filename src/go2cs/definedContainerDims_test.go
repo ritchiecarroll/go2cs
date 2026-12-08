@@ -56,10 +56,14 @@ type Plain []int
 type FR func() [3]int
 type SM []map[[2]int]bool
 type SF []func([2]int)
+type SA [][2]map[[3]int]bool
+type AM [2]map[[3]int]bool
+type CK chan []*map[[2]int]bool
+type MV map[string]map[[2]int]bool
 
 func main() {
 	fmt.Println(len(S{}), len(SP{}), len(MS{}), len(MK{}), len(MKS{}), cap(make(C)), len(SQ2{}), len(GL[int]{}))
-	fmt.Println(len(S2{}), len(SQ{}), len(GS[int]{}), len(Plain{}), FR(nil) == nil, len(SM{}), len(SF{}))
+	fmt.Println(len(S2{}), len(SQ{}), len(GS[int]{}), len(Plain{}), FR(nil) == nil, len(SM{}), len(SF{}), len(SA{}), len(AM{}), cap(make(CK)), len(MV{}))
 }
 `)
 
@@ -100,6 +104,12 @@ func main() {
 		`/*[2]*/ partial struct SQ2 /*[]array<quad>*/;`,
 		// A generic declaration whose chain is concrete spells the same lengths for every instantiation.
 		`/*[3]*/ partial struct GL<T> /*[]array<nint>*/;`,
+		// A slice, array or channel carries the KEY dims of the first map its element chain reaches, ahead of
+		// its element dims: golib hands both down to that map (abi.Elem).
+		`/*key[2]*/ partial struct SM /*[]map<array<nint>, bool>*/;`,
+		`/*key[3]*/ /*[2]*/ partial struct SA /*[]array<map<array<nint>, bool>>*/;`,
+		`/*key[3]*/ partial struct AM /*[2]map<array<nint>, bool>*/;`,
+		`/*key[2]*/ partial struct CK /*chan slice<ж<map<array<nint>, bool>>>*/;`,
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("want %q in main.cs:\n%s", want, mainCs)
@@ -119,15 +129,16 @@ func main() {
 	}
 
 	// PINS, known issue "A defined container's inner array reports length 0 through reflect when a type parameter,
-	// a map key or a func holds it" (docs/KnownIssues.md). A chain that ends at a TYPE PARAMETER stamps nothing,
+	// a func or another map holds it" (docs/KnownIssues.md). A chain that ends at a TYPE PARAMETER stamps nothing,
 	// because GS[[2]int] would need [3, 2] and the declaration can only spell [3], so TypeFor[GS[int]]().Elem().Len()
-	// reads 0 (Go 3). The walk enters no map KEY and no func inside the chain, and one type-level stamp could not
-	// carry their lengths, so TypeFor[SM]().Elem().Key().Len() and TypeFor[SF]().Elem().In(0).Len() read 0 (Go 2).
-	// A cure turns the matching line red.
+	// reads 0 (Go 3). A func inside the chain has no type-level slot for its parameters' lengths, so
+	// TypeFor[SF]().Elem().In(0).Len() reads 0 (Go 2). A map reached through another map's VALUE has no key slot
+	// (the outer map's is its own key's), so TypeFor[MV]().Elem().Key().Len() reads 0 (Go 2). A cure turns the
+	// matching line red.
 	for _, want := range []string{
 		"\npartial struct GS<T> /*[]array<T>*/;",
-		"\npartial struct SM /*[]map<array<nint>, bool>*/;",
 		"\npartial struct SF /*[]Action<array<nint>>*/;",
+		"\npartial struct MV /*map[@string, map<array<nint>, bool>]*/;",
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("pin: want %q declared with no dims (see the KnownIssues entry):\n%s", want, mainCs)

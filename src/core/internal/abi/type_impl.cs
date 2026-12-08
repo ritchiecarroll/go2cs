@@ -888,7 +888,10 @@ public static ж<Type> Elem(this ж<Type> Ꮡt) {
     GoChanDir[]? elemChanDirChain = kind == Pointer ? chain
                                   : kind == Chan && chain is { Length: > 1 } ? chain[1..]
                                   : null;
-    nint[]? elemKeyDims = kind == Pointer ? Ꮡt.Value.keyDims : null;
+    // The key dims descend every hop that is not a map's own: a pointer, and a slice, array or channel, whose
+    // key cargo can only be the key of the map its element chain reaches (a defined `type SM []map[[2]int]bool`
+    // is stamped [2], reflect.SliceOf carries its element's). A MAP consumes them as its own key's.
+    nint[]? elemKeyDims = kind == Pointer || kind == Slice || kind == Array || kind == Chan ? Ꮡt.Value.keyDims : null;
     return synthType(elem, elemDims, null, elemChanDirChain, elemKeyDims);
 }
 

@@ -157,7 +157,7 @@ func (v *Visitor) visitArrayType(arrayType *ast.ArrayType, identType types.Type,
 	typeParams, constraints := v.getGenericDefinition(identType)
 
 	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord)
-	v.writeString(target, "%s%s%spartial struct %s%s%s%s;", namedArrayElemDimsAttr(identType), definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
+	v.writeString(target, "%s%s%s%spartial struct %s%s%s%s;", keyDimsComment(definedContainerKeyDims(identType)), namedArrayElemDimsAttr(identType), definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	v.writeCommentString(target, comment, arrayType.Elt.End()+typeLenDeviation)
 	target.WriteString(v.newline)
 	finish()
@@ -287,16 +287,47 @@ func definedContainerDims(namedType types.Type) []int64 {
 	return elementChainArrayDims(elem)
 }
 
-// definedMapKeyDims answers the array dims a DEFINED map type's KEY spells (`type MK map[[2]int]int` -> [2]),
-// walked as definedContainerDims walks an element, or nil. It is what Key() hands down, which the element
-// stamp has no slot for.
-func definedMapKeyDims(namedType types.Type) []int64 {
+// definedContainerKeyDims answers the map KEY dims a DEFINED container carries as its own key cargo, walked as
+// definedContainerDims walks an element, or nil: a defined map's own key (`type MK map[[2]int]int` -> [2]), and
+// for a defined slice, array or channel the key of the first map its element chain reaches through slices,
+// arrays, pointers and channels (`type SM []map[[2]int]bool` -> [2]). golib hands the key cargo down each of
+// those hops unshifted (abi.Elem), so it arrives at that map; a map consumes it as its own, so a map reached
+// through another map's value has no slot and stamps nothing.
+func definedContainerKeyDims(namedType types.Type) []int64 {
 	if namedType == nil {
 		return nil
 	}
 
-	if container, isMap := namedType.Underlying().(*types.Map); isMap {
+	var t types.Type
+
+	switch container := namedType.Underlying().(type) {
+	case *types.Map:
 		return elementChainArrayDims(container.Key())
+	case *types.Slice:
+		t = container.Elem()
+	case *types.Array:
+		t = container.Elem()
+	case *types.Chan:
+		t = container.Elem()
+	default:
+		return nil
+	}
+
+	for range 64 {
+		switch e := types.Unalias(t).(type) {
+		case *types.Array:
+			t = e.Elem()
+		case *types.Slice:
+			t = e.Elem()
+		case *types.Pointer:
+			t = e.Elem()
+		case *types.Chan:
+			t = e.Elem()
+		case *types.Map:
+			return elementChainArrayDims(e.Key())
+		default:
+			return nil
+		}
 	}
 
 	return nil

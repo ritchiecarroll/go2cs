@@ -1751,26 +1751,31 @@ assignment between the two work as in Go; only `==` on the types differs.
      (src/tests/GolibTests), which asserts today's false for ==, and true for AssignableTo both ways and for
      ConvertibleTo; made red once by flipping the == assertion. A cure turns it red and retires this entry. -->
 
-## A defined container's inner array reports length 0 through `reflect` when a type parameter, a map key or a func holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-map-key-or-a-func-holds-it}
+## A defined container's inner array reports length 0 through `reflect` when a type parameter, a func or another map holds it {#a-defined-containers-inner-array-reports-length-0-through-reflect-when-a-type-parameter-a-func-or-another-map-holds-it}
 
 **Symptom.** A defined slice, map or channel type reports the length of an array inside it as 0 in three shapes:
 when the array's element is a type parameter (`type GS[T any] [][3]T`: `reflect.TypeFor[GS[int]]().Elem().Len()`
-prints `0` where Go prints `3`), when the array is a map key inside the element (`type SM []map[[2]int]bool`:
-`reflect.TypeFor[SM]().Elem().Key().Len()` prints `0`, Go `2`), and when it is a func parameter inside the element
-(`type SF []func([2]int)`: `reflect.TypeFor[SF]().Elem().In(0).Len()` prints `0`, Go `2`).
+prints `0` where Go prints `3`), when the array is a func parameter inside the element (`type SF []func([2]int)`:
+`reflect.TypeFor[SF]().Elem().In(0).Len()` prints `0`, Go `2`), and when it is the key of a map reached through
+another map's value (`type MV map[string]map[[2]int]bool`: `reflect.TypeFor[MV]().Elem().Key().Len()` prints `0`,
+Go `2`).
 
 **Cause.** C# spells every Go `[N]T` as one `array<T>`, so the length travels beside the type. A defined container
-carries the lengths of its element chain on its own declaration, but that one record cannot spell a length that
-depends on the type argument, nor the lengths of a map key or a func parameter nested inside the element.
+carries the lengths of its element chain, and the key lengths of the first map that chain reaches, on its own
+declaration. That record cannot spell a length that depends on the type argument, has no place for a func
+parameter's lengths, and a map's key slot holds its own key's lengths, not those of a map in its value.
 
 **Workaround.** Read the type from a value (`reflect.TypeOf(GS[int]{})` answers `3`), or name the inner type
 (`type Pair [2]int`), whose length its own declaration carries.
-<!-- 2026-12-08, P1 (R-NADIM-ELEM seat). P3's review of 9d911bb779 named the map-key and func shapes (finding 3) and
-     the missing entry for the type-parameter shape (finding 2). Measured in a scratch probe at 9d911bb779: GS TypeFor 0
-     (Go 3), GS TypeOf 3, SM Key 0 (Go 2), SF In(0) 0 (Go 2). The converter emits all three with no dims comment.
-     Pinned by TestDefinedContainersCarryTheirOwnArrayDims (src/go2cs/definedContainerDims_test.go), which asserts those
-     emissions and was made red once by expecting a stamp on SM and SF; a cure turns the matching line red and
-     retires this entry. -->
+<!-- 2026-12-08, P1 (R-NADIM-ELEM seat). P3's review of 9d911bb779: finding 2 (no entry for the type-parameter
+     shape) and finding 3 (a map key or a func inside the element chain). COORD 175851Z ruled finding 3 in-seat:
+     the map-key shape is fixed (a defined slice, array or channel carries the key dims of the first map its chain
+     reaches, and golib hands them down, abi.Elem and reflect's Elem; row ReflectDefinedContainerDims, SM lines).
+     The func shape needs a type-level slot for a nested func's parameter lengths, which the walk alone cannot
+     give, so it is pinned here as COORD allowed. Measured at 9d911bb779: GS TypeFor 0 (Go 3), GS TypeOf 3, SF In(0)
+     0 (Go 2). Pinned by TestDefinedContainersCarryTheirOwnArrayDims (src/go2cs/definedContainerDims_test.go), which
+     asserts the GS, SF and MV emissions with no dims comment (made red once by expecting a stamp on SF, and on MV);
+     a cure turns the matching line red and retires this entry. -->
 
 ## A func type's array result reports length 0 through `reflect` {#a-func-types-array-result-reports-length-0-through-reflect}
 

@@ -280,8 +280,9 @@ internal static void fill(nint n, ref array<int32> p, /*[4][8]*/ array<array<byt
 **A defined map's key lengths are the same prefix, opened with `key`.** A declaration such as
 `type MK map[[2]int]int` spells its own type only in the comment after its name, which cannot hold a second
 comment, so the key's lengths go before the declaration as `/*key[2]*/`, ahead of the element's dims comment
-when the element has lengths of its own. The generator writes `[GoMapKeyDims]` on the type from it, where
-reflection reads the key's lengths back.
+when the element has lengths of its own. A defined slice, array or channel carries the same comment for the
+key of the first map its element reaches (`type SM []map[[2]int]bool`). The generator writes `[GoMapKeyDims]`
+on the type from it, where reflection reads the key's lengths back.
 
 <!-- source: src/go2cs/testdata/markercomments/main.cs:67-69 -->
 ```csharp

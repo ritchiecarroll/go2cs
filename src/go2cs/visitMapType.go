@@ -69,7 +69,7 @@ func (v *Visitor) visitMapType(mapType *ast.MapType, identType types.Type, name 
 	// before the declaration: the KEY's as keyDimsComment (`/*key[2]*/`), then the element's as the dims comment
 	// (definedContainerDimsComment). go2cs-gen records both on the type (MemberMarkers.KeyDimsOf, DimsOf). Both are
 	// "" for a map whose key and element reach no unnamed array.
-	keyDims := keyDimsComment(definedMapKeyDims(identType))
+	keyDims := keyDimsComment(definedContainerKeyDims(identType))
 
 	v.writeString(target, "%s%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, keyDims, definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	v.writePendingTypeComment(target, identType)

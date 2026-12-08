@@ -2982,7 +2982,11 @@ internal static Type Elem(this ж<rtype> Ꮡt) {
     GoChanDir[]? elemChanDirChain = throughPointer ? chain
                                  : kind == GoReflect.Chan && chain is { Length: > 1 } ? chain[1..]
                                  : null;
-    nint[]? elemKeyDims = throughPointer ? Ꮡt.Value.t.keyDims : null;
+    // The key dims descend through a slice, an array and a channel too, as abi.Elem hands them down: on those
+    // kinds the cargo can only be the key of the map the element chain reaches (SliceOf carries its
+    // element's; a defined `type SM []map[[2]int]bool` is stamped [2]).
+    nint[]? elemKeyDims = throughPointer || kind == GoReflect.Slice || kind == GoReflect.Array || kind == GoReflect.Chan
+        ? Ꮡt.Value.t.keyDims : null;
     return toType(abi.synthType(GoReflect.ElementType(st), elemDims, null, elemChanDirChain, elemKeyDims));
 }
 
