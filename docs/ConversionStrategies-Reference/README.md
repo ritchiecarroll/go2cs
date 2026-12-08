@@ -514,6 +514,7 @@ Each topic is its own page. The summary, [Conversion Strategies](../ConversionSt
   - [Marker comments: what converted code carries instead of an attribute](source-generators.md#marker-comments-what-converted-code-carries-instead-of-an-attribute)
   - [The no-inline mark rides a generated declaring part](source-generators.md#the-no-inline-mark-rides-a-generated-declaring-part)
   - [Run-time registrations wait for the first lookup that misses](source-generators.md#run-time-registrations-wait-for-the-first-lookup-that-misses)
+  - [A wrapper spells an element from another package class in full](source-generators.md#a-wrapper-spells-an-element-from-another-package-class-in-full)
 - **[The standard-library conversion applies `-tags purego`](purego.md)**
   - [Under purego the P256 scalar inverse is a stub, and its one caller steps around it](purego.md#under-purego-the-p256-scalar-inverse-is-a-stub-and-its-one-caller-steps-around-it)
 - **[Manually-Converted Declarations](manual-conversions.md)**

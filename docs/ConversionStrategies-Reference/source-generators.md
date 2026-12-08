@@ -527,6 +527,40 @@ run.
      corpus build. TypeAccessibility hand-owned exclusion: 19 marked files across the 302-package corpus,
      12 declaring converted types (~48 declarations), exactly one interface (sync.Locker). -->
 
+## A wrapper spells an element from another package class in full
+
+A named slice, array, map, channel or pointer type gets its surface from a part the TypeGenerator writes, and that
+part names the element as the converter's definition comment spells it: `public partial struct decimalSlice
+/*[]Decimal*/;`. The generated part reaches the name through usings alone. When the element is a type of the
+declaring package class, the name binds by nesting, which no using can tie, and the part keeps the comment's
+spelling.
+
+When the element is a type of ANOTHER package class, the declaring file reached it through a `using static`: an
+internal test file's class (`<pkg>_internal_test_package`) reads its production class through
+package_test_info.cs's `global using static <pkg>_package`, and a dot import adds one of its own. That using sits
+at the same level as the converted project's `global using System;` and `global using System.Numerics;`, so a Go
+type named like one of their types (`Decimal`, `Complex`, `Attribute`, `Stack`) would be ambiguous at every
+mention. The generator looks each bare, non-generic name up at the type's declaration and, when it resolves to a
+type nested in another package class, spells that type in full: `global::go.convertedtestharness_package.Decimal`,
+the type the bare name meant in the declaring file. Builtins (`@string`, `nint`), aliases and type parameters are
+nested in no package class and keep their spelling. A generic name from another class (`Box<T>`) is not
+respelled.
+
+The rule keys on where a name binds, not on a list of System names, so a type a later .NET release adds to one of
+those namespaces is covered without a change.
+
+Guarded by: GenTests `TestClassSystemNameElementTests` (a slice, an array, a channel, a map and a pointer over
+production types named `Decimal` and `Complex`, compiled in a test assembly that carries both global usings; the
+controls keep a test-local element and `@string` bare), and the ConvertedTestHarness fixture's `systemname_test.go`
+(`TestSystemNamedElement`, compared against `go test`).
+<!-- P4 seat 5 (P4-GEN-SYSTEM-NAME-CLASH), 2026-12-08: shopspring/decimal v1.6.0's decimal_bench_test.go
+     `type DecimalSlice []Decimal` was CS0104 x30 in its test project; the fixture's decimalSlice read the same 30
+     at the base generator and the GenTests vehicle 190 across its five arms. Census at Go 1.26.11 (internal
+     _test.go named composite types naming a production type bare): std 2 (internal/routebsd, BSD-only), 0 named
+     like a type of System, System.Numerics, System.Collections, System.Collections.Generic or
+     System.CodeDom.Compiler; module cache 36, 4 clashing (shopspring/decimal, goleak's []Stack, x/net html's
+     []Attribute at two versions). -->
+
 ---
 
 [← The `go.golib` support namespace](golib-namespace.md) · [Index](README.md) · [The standard-library conversion applies `-tags purego` →](purego.md)
