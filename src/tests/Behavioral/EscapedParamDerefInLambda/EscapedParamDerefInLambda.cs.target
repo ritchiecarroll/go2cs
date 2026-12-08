@@ -38,6 +38,15 @@ internal static Func<nint> drawLater(ж<rand.Rand> randΔ1) {
     };
 }
 
+internal static Func<nint> setRandLater(ж<rand.Rand> randΔ1)
+    /* where P : *rand.Rand (erased: P renders as ж<rand.Rand>) */
+{
+    return [GoFunc("setRandLater[...].func1")] () => {
+        var r = randΔ1.Value;
+        return r.Intn(1);
+    };
+}
+
 internal static void main() {
     ref var nums = ref heap<slice<nint>>(out var Ꮡnums);
     appendLater(Ꮡnums, 1)();
@@ -48,6 +57,7 @@ internal static void main() {
     fmt.Println(nums, evalᴛ2);
 
     fmt.Println(drawLater(rand.New(rand.NewSource(1)))(), lengthLater(Ꮡnums)() == 4);
+    fmt.Println(setRandLater(rand.New(rand.NewSource(2)))() + 5);
 }
 
 } // end main_package
