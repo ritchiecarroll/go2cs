@@ -131,6 +131,12 @@ func (v *Visitor) visitDeferStmt(deferStmt *ast.DeferStmt) {
 		if paramCount > 0 && v.callSStringTwinCallee(deferStmt.Call) != nil {
 			renderLambdaParams = true
 		}
+
+		// A VALUE argument to an INTERFACE parameter (`defer AppendInvoke(&err, RemoveAll(dir))`): the
+		// method group cannot convert, so take the temp-param lambda form (goDeferValueToInterfaceArg).
+		if paramCount > 0 && v.goDeferValueToInterfaceArg(deferStmt.Call) {
+			renderLambdaParams = true
+		}
 	}
 
 	// A VALUE-receiver method callee has no C# method group to pass: every Go named type emits a C#
@@ -551,6 +557,63 @@ func (v *Visitor) getFunctionParamCount(expr ast.Expr) int {
 	}
 
 	return sig.Params().Len()
+}
+
+// goDeferValueToInterfaceArg reports whether a go or defer call passes a VALUE argument to an INTERFACE
+// parameter: a non-interface argument whose C# form is a value type (a named or basic number, a string, a
+// struct, an array, a slice, a map, a channel) where the parameter is an interface or `any`. The method-group
+// form infers its delegate from the ARGUMENT types (`defer(AppendInvoke, Ꮡerr, (RemoveAll)dir, ref ᒐ)` asks for
+// `Action<ж<error>, RemoveAll>`), and C# converts a method group only through identity or reference
+// conversions, never a boxing one, so the group does not match (CS0123, go.uber.org/multierr's
+// ExampleAppendInvoke; the non-constant case C2 seat #33 left open). The temp-param form keeps the argument
+// eager and converts it at the call, as an ordinary call does. A pointer, func or interface argument is a
+// reference type (a pointer to an interface parameter arrives already wrapped in its adapter class), so it is
+// not counted. A constant argument is counted like any value: a package function with one already takes the
+// thunk form (goDeferInlineForm), and a method now takes it too, its constants moving into the thunk. A
+// func-literal callee is not a method group: its lambda declares the parameter types, so it is left as it is.
+func (v *Visitor) goDeferValueToInterfaceArg(call *ast.CallExpr) bool {
+	if _, isLit := ast.Unparen(call.Fun).(*ast.FuncLit); isLit {
+		return false
+	}
+
+	sig, ok := v.getType(call.Fun, false).(*types.Signature)
+
+	if !ok {
+		if t := v.getType(call.Fun, false); t != nil {
+			sig, ok = t.Underlying().(*types.Signature)
+		}
+	}
+
+	if !ok || sig == nil || sig.Variadic() || sig.Params().Len() != len(call.Args) {
+		return false
+	}
+
+	for i, arg := range call.Args {
+		paramType := sig.Params().At(i).Type()
+
+		if _, isIface := paramType.Underlying().(*types.Interface); !isIface {
+			continue
+		}
+
+		argType := v.info.TypeOf(arg)
+
+		if argType == nil || types.Identical(argType, paramType) {
+			continue
+		}
+
+		switch t := argType.Underlying().(type) {
+		case *types.Interface, *types.Pointer, *types.Signature:
+			continue
+		case *types.Basic:
+			if t.Info()&types.IsUntyped != 0 || t.Kind() == types.UnsafePointer {
+				continue
+			}
+		}
+
+		return true
+	}
+
+	return false
 }
 
 // pointerReceiverBoxMethodGroup renders `X.M` as a BOX-bound method group for a nullary

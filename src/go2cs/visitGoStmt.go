@@ -171,6 +171,12 @@ func (v *Visitor) visitGoStmt(goStmt *ast.GoStmt) {
 		renderLambdaParams = true
 	}
 
+	// A VALUE argument to an INTERFACE parameter cannot pass through the method group (CS0123): take the
+	// lambda form. Exact mirror of the arm in visitDeferStmt (goDeferValueToInterfaceArg).
+	if paramCount > 0 && v.goDeferValueToInterfaceArg(goStmt.Call) {
+		renderLambdaParams = true
+	}
+
 	// A MULTI-VALUE call as the SOLE argument (`go f(g())`) always takes the temp-parameter form —
 	// exact mirror of the arm in visitDeferStmt. Go evaluates `g()` on the CURRENT goroutine at the
 	// `go` statement and only `f` runs on the new one, so the whole tuple is the eager argument and
