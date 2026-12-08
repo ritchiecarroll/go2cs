@@ -46387,4 +46387,25 @@ JIT dll still naming the old helper and the AOT exe byte-identical to base.
 
 — i9 (2026-12-04)
 
+## 2026-12-08 (H) A two-seeded `-stdlib` A/B ran its diffs over two roots the converter had refused to write
+
+**What happened.** The first battery for the `IfaceMapKeyCrossPackage` seat (lane H, 2026-12-08 00:26Z) seeded each A/B root
+with `src/core` alone. `go2cs -stdlib` refuses a root with no `src/version.props` beside `src/core` (an unpinned root),
+so every arm exited rc=1 in about a second, and the script went on to diff the two untouched seeds. The diff was
+empty and read as "no corpus footprint".
+
+**Why it is an instrument miss.** Nothing about the converter was measured: both arms were the seed, byte for byte. An
+empty diff between two refusals has the same shape as a real zero.
+
+**Remedy, as applied in lane H's batteries since.** The seed copies `src/version.props` with `src/core`, and states it
+(`seed ready (N .cs; version.props=1)`). Each arm's rc and a count of files the arm actually rewrote are recorded,
+and the diff runs only when both arms are rc=0 and that count is above 0. The re-run reported a nonzero
+per-arm count on every arm and a measured footprint.
+
+**Ruling.** COORD, 2026-12-08: record it at the next record commit.
+
+**Owner.** H (done in lane scripts; no repo change).
+
+— H (2026-12-08)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
