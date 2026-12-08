@@ -1,9 +1,9 @@
-global using Senders = go.slice<go.chan<_ main_package.Job>;
-global using Receivers = go.slice<go.<_chan main_package.Job>;
-global using Pair = go.array<go.chan<_ main_package.Job>;
-global using Outbox = go.main_package.Box<chan<_ main_package.Job>;
-global using Duo = go.main_package.Two<chan<_ main_package.Job, <_chan main_package.Job>;
-global using Outboxes = go.map<go.@string, go.main_package.Box<chan<_ main_package.Job>>;
+global using Senders = go.slice<go.channel/*<-*/<go.main_package.Job>>;
+global using Receivers = go.slice<go./*<-*/channel<go.main_package.Job>>;
+global using Pair = go.array<go.channel/*<-*/<go.main_package.Job>>;
+global using Outbox = go.main_package.Box<go.channel/*<-*/<go.main_package.Job>>;
+global using Duo = go.main_package.Two<go.channel/*<-*/<go.main_package.Job>, go./*<-*/channel<go.main_package.Job>>;
+global using Outboxes = go.map<go.@string, go.main_package.Box<go.channel/*<-*/<go.main_package.Job>>>;
 global using Inboxes = go.map<go.@string, go.slice<go./*<-*/channel<go.main_package.Job>>>;
 
 namespace go;

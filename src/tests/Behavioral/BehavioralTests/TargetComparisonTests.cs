@@ -46,6 +46,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckAddressThroughPointerHop() => CheckTarget("AddressThroughPointerHop");
 
     [TestMethod]
+    public void CheckAliasDirectionalChanTargets() => CheckTarget("AliasDirectionalChanTargets");
+
+    [TestMethod]
     public void CheckAliasImport() => CheckTarget("AliasImport");
 
     [TestMethod]

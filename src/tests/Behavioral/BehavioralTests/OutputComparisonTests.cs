@@ -47,6 +47,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckAddressThroughPointerHop() => CheckTarget("AddressThroughPointerHop");
 
     [TestMethod]
+    public void CheckAliasDirectionalChanTargets() => CheckTarget("AliasDirectionalChanTargets");
+
+    [TestMethod]
     public void CheckAliasImport() => CheckTarget("AliasImport");
 
     [TestMethod]

@@ -27,13 +27,13 @@ using static go.main_package;
 // when referenced.
 
 // <ExportedTypeAliases>
-[assembly: GoTypeAlias("Duo", "go.main_package.Two<chan<_ main_package.Job, <_chan main_package.Job>")]
+[assembly: GoTypeAlias("Duo", "go.main_package.Two<go.channel/*<-*/<go.main_package.Job>, go./*<-*/channel<go.main_package.Job>>")]
 [assembly: GoTypeAlias("Inboxes", "go.map<go.@string, go.slice<go./*<-*/channel<go.main_package.Job>>>")]
-[assembly: GoTypeAlias("Outbox", "go.main_package.Box<chan<_ main_package.Job>")]
-[assembly: GoTypeAlias("Outboxes", "go.map<go.@string, go.main_package.Box<chan<_ main_package.Job>>")]
-[assembly: GoTypeAlias("Pair", "go.array<go.chan<_ main_package.Job>")]
-[assembly: GoTypeAlias("Receivers", "go.slice<go.<_chan main_package.Job>")]
-[assembly: GoTypeAlias("Senders", "go.slice<go.chan<_ main_package.Job>")]
+[assembly: GoTypeAlias("Outbox", "go.main_package.Box<go.channel/*<-*/<go.main_package.Job>>")]
+[assembly: GoTypeAlias("Outboxes", "go.map<go.@string, go.main_package.Box<go.channel/*<-*/<go.main_package.Job>>>")]
+[assembly: GoTypeAlias("Pair", "go.array<go.channel/*<-*/<go.main_package.Job>>")]
+[assembly: GoTypeAlias("Receivers", "go.slice<go./*<-*/channel<go.main_package.Job>>")]
+[assembly: GoTypeAlias("Senders", "go.slice<go.channel/*<-*/<go.main_package.Job>>")]
 // </ExportedTypeAliases>
 
 // As types are cast to interfaces in Go source code, the go2cs code converter
