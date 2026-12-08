@@ -78,8 +78,9 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
        "interface with methods" clause it carried is gone: P2-DIMS-FOLLOWON measured those shapes equal to go run. -->
 - **A map's array key keeps its length through a pointer.** `reflect.TypeFor[map[[2]int]bool]().Key().Len()` answers
   2, and so does the key read through a nil pointer to the map (a conversion, a declared nil, a nil field crossing
-  into `any`) or through a pointer to a live map, `reflect.TypeOf(&m).Elem().Key()`. A map reached through a slice,
-  an array, a channel or another map's value still refuses by name
+  into `any`) or through a pointer to a live map made by `make` or a literal, `reflect.TypeOf(&m).Elem().Key()`. A
+  map reached through a slice, an array, a channel or another map's value still refuses by name, and so do a nil map
+  behind a pointer and a defined map type
   ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
   <!-- P2-DIMS-FOLLOWON step 1, claude/p2-dims-followon (COORD rulings 2026-12-08T05:45Z and 06:32Z). Guard:
        src/tests/Behavioral/ReflectArrayDimsCarriers, 34 lines output-compared, 13 red at 6983c808c9. -->
@@ -1414,7 +1415,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:1690-1694#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
+     634 validate per the merge subject); KnownIssues.md:1704-1708#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

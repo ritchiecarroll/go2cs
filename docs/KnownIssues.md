@@ -1265,8 +1265,11 @@ rather than answer 0. These types carry no length:
 - the key or element of a nil map of arrays taken from its value, `reflect.TypeOf(m).Elem()` for
   `var m map[string][4]int`;
 - the key of a map with an array key reached through a slice, an array, a channel or another map's value,
-  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of a map held by a box `reflect.New` made,
-  `reflect.New(reflect.TypeFor[map[[3]byte]string]()).Elem().Type().Key()`;
+  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of a NIL map behind a pointer: the map in a box
+  `reflect.New` made, `reflect.New(reflect.TypeFor[map[[3]byte]string]()).Elem().Type().Key()`, the address of a
+  nil map, `reflect.TypeOf(&m).Elem().Key()` for `var m map[[2]int]bool`, and `new(map[[2]int]bool)`;
+- the key of a defined map type with an array key, `reflect.TypeFor[*M]().Elem().Key()` or `reflect.TypeOf(M{}).Key()`
+  for `type M map[[2]int32]bool`, and the key under a defined pointer to such a map, `type PM *map[[2]int32]bool`;
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
   `F func([7]byte)`;
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
@@ -1290,7 +1293,7 @@ from a struct field, an element or a channel into `any`. So does the key or elem
 was declared, and `new([][4]int)`. So does the key of a map reached through pointers alone, whether the type is
 named as a type argument (`reflect.TypeFor[map[[2]int]bool]().Key()`), written as a nil pointer
 (`(*map[[2]int]bool)(nil)`, declared, or read from a field into `any`) or read through a pointer to a live map
-(`reflect.TypeOf(&m).Elem().Key()`). A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
+made by `make` or a literal (`reflect.TypeOf(&m).Elem().Key()`). A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
 of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
 of a func type built by `reflect.FuncOf`.
 
@@ -1367,6 +1370,17 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      type") read go run on all 11 lines, so they are no longer open; they are guarded now. Guard:
      ReflectArrayDimsCarriers, 34 lines output-compared, 13 red at 6983c808c9; GolibTests MapKeyDimsCarrierTests,
      whose two Pinned arms hold the new bullet's two shapes refusing by name. -->
+<!-- 2026-12-08, P2 P2-DIMS-FOLLOWON step-1 fold, COORD ruling 2026-12-08T13:36:56Z on P3's verdict (125655Z, CLEAR WITH
+     NITS): a live pointer asks the map it points at, and only a map made by make or a literal recorded its key lengths,
+     so the carry paragraph says "a live map made by make or a literal". The address of a NIL map (`&m` for
+     `var m map[[2]int]bool`) and `new(map[[2]int]bool)` refuse like the reflect.New box (no store to record on), so the
+     bullet names all three; GolibTests MapKeyDimsCarrierTests pins the two new shapes refusing by name. FOUND 3,
+     pre-existing: a defined map type with an array key carries no key lengths on its declaration, so
+     `reflect.TypeFor[*M]().Elem().Key().Len()` (Go 2) refuses, and so do `reflect.TypeOf(M{}).Key()`,
+     `reflect.TypeOf(&dm).Elem().Key()` for `var dm M`, and a nil `type PM *map[[2]int32]bool`; measured with probe
+     fold-probe, 7 of 8 lines red against go run (the control, `&m2` of a live unnamed map literal, reads 2). Its cure
+     is a declaration stamp, a later step of this seat after E2; the converter unit test
+     TestDefinedMapTypeCarriesNoKeyLengthsYet pins today's emission. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

@@ -149,4 +149,37 @@ public class MapKeyDimsCarrierTests
         Assert.IsNotNull(refusal, "the shape is disclosed as refused; an answer means the pin is stale");
         StringAssert.Contains(refusal, "is not known", "the refusal must name the missing length");
     }
+    /// <summary>
+    /// PINNED, out of scope (the nil-map design call; P3's step-1 SHOULD-FIX, COORD ruling 2026-12-08T13:36:56Z): the
+    /// address of a NIL map, <c>&amp;m</c> for <c>var m map[[2]int32]bool</c>, is a live pointer whose map has no store
+    /// to record on, so <c>reflect.TypeOf(&amp;m).Elem().Key().Len()</c> refuses by name where Go reads 2. The converter
+    /// moves <c>m</c> to the heap as <c>heap&lt;T&gt;(out var Ꮡm)</c>; this is that box. A live map made by a literal is
+    /// the control.
+    /// </summary>
+    [TestMethod]
+    public void PinnedTheKeyOfANilMapBehindItsAddressRefusesByName()
+    {
+        _ = builtin.heap<map<array<int32>, bool>>(out ж<map<array<int32>, bool>> address);
+        string? refusal = RefusalOf(() => reflect.TypeOf(address).Elem().Key().Len());
+
+        Assert.IsNotNull(refusal, "the shape is disclosed as refused; an answer means the pin is stale");
+        StringAssert.Contains(refusal, "is not known", "the refusal must name the missing length");
+
+        _ = builtin.heap(GoReflect.WithMapKeyDims(new map<array<int32>, bool>(), 2), out ж<map<array<int32>, bool>> live);
+        Assert.AreEqual((nint)2, reflect.TypeOf(live).Elem().Key().Len(), "the control: a recorded live map answers");
+    }
+
+    /// <summary>
+    /// PINNED, out of scope (the nil-map design call, as above): <c>new(map[[2]int32]bool)</c> points at a nil map, so
+    /// <c>reflect.TypeOf(q).Elem().Key().Len()</c> refuses by name where Go reads 2.
+    /// </summary>
+    [TestMethod]
+    public void PinnedTheKeyOfANilMapMadeByNewRefusesByName()
+    {
+        ж<map<array<int32>, bool>> q = builtin.@new<map<array<int32>, bool>>();
+        string? refusal = RefusalOf(() => reflect.TypeOf(q.OrTypedNil()).Elem().Key().Len());
+
+        Assert.IsNotNull(refusal, "the shape is disclosed as refused; an answer means the pin is stale");
+        StringAssert.Contains(refusal, "is not known", "the refusal must name the missing length");
+    }
 }

@@ -3127,8 +3127,8 @@ The flat list of lengths a typed nil carries follows a map's value, so `(*map[[2
 `(*map[[3]int32]bool)(nil)` were the same C# value, and `reflect.TypeFor[map[[3]byte]string]().Key().Len()`
 refused. A pointer that reaches a map through pointers alone now carries the key's lengths in a slot of their
 own: `NilBoxOfKeyDims(keyDims, dims)` for a nil, `OrTypedNilKeyDims` at the empty-interface boundary, and a
-live pointer asks the map it points at. `reflect.TypeFor` of such a map takes the same rewrite as an array type
-argument.
+live pointer asks the map it points at, which recorded its key's lengths when `make` or a literal made it.
+`reflect.TypeFor` of such a map takes the same rewrite as an array type argument.
 
 ```go
 	line("TypeFor[map[[3]byte]string]", func() any { return keyOf(reflect.TypeFor[map[[3]byte]string]()) })
@@ -3161,12 +3161,15 @@ Limits:
 - **A map under a slice, an array, a channel or another map's value** keeps the old answer
   (`reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()` refuses by name): those descriptors carry no key cargo,
   and giving them one would make `TypeFor` and `TypeOf` of the same slice type two descriptors.
-- **A nil map in a box `reflect.New` made** has no store to record on, as above.
+- **A nil map behind a pointer** has no store to record on: the map in a box `reflect.New` made, the address of a
+  nil map (`&m` for `var m map[[2]int]bool`) and `new(map[[2]int]bool)` refuse by name.
+- **A defined map type** (`type M map[[2]int32]bool`) carries no key lengths on its declaration, so
+  `reflect.TypeFor[*M]().Elem().Key()`, and even `reflect.TypeOf(M{}).Key()`, refuse by name.
 
 Guarded by: `ReflectArrayDimsCarriers` (output-compared with `go run`: TypeFor, a conversion, a declared nil, a
 nil and a live field, `TypeOf(&m)`, identity against `TypeOf(make(…))` and `MapOf`, and guard sections for a
 non-empty interface over an array, a defined pointer type `type P *[4]int` and pointers to arrays converted from
-`unsafe.Pointer`), the GolibTests `MapKeyDimsCarrierTests` (with two pinned arms for the limits), and the unit
+`unsafe.Pointer`), the GolibTests `MapKeyDimsCarrierTests` (with pinned arms for the nil-map limits), and the unit
 tests `TestNilArrayPtrKeyDimsReachesTheFirstMapThroughPointers` and `TestTypeForCarriesArrayDimsPredicate`.
 <!-- Seat claude/p2-dims-followon (P2-DIMS-FOLLOWON step 1), on b53e211ee3 + i9 G2 d3cd00b55d. COORD ruling
      2026-12-08T05:45Z (plan) and 06:32Z (design approved). Red control: the row converted at 6983c808c9 reads 13
