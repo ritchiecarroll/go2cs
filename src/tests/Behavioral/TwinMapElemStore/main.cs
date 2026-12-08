@@ -45,6 +45,45 @@ internal static void pointerRecv(this ref B b) {
     b.M["p"] = new A(Tag: 2);
 }
 
+internal static void ptrParam(ref B p) {
+    p.M["q"] = new A(Tag: 15);
+    p.N[k] += 2;
+}
+
+internal static void ptrRepointed(ж<B> p) {
+    var q = p;
+    var qʗ1 = q;
+    [GoFunc("ptrRepointed.func1")] void f() {
+        p = qʗ1;
+    }
+    p.DerefOrNull().M["r"] = new A(Tag: 16);
+    f();
+}
+
+internal static void ptrCaptured(ж<B> p) {
+    [GoFunc("ptrCaptured.func1")] void f() {
+        p.Value.M["s"] = new A(Tag: 17);
+        p.Value.N[k]++;
+    }
+    f();
+}
+
+internal static ж<B> /*p*/ ptrResult(ж<B> src) {
+    ж<B> p = default;
+
+    p = src;
+    p.M["t"] = new A(Tag: 18);
+    return p;
+}
+
+internal static void ptrAddressed(ж<B> pʗp) {
+    ref var p = ref heap(pʗp, out var Ꮡp);
+
+    var pp = Ꮡp;
+    (pp.ValueSlot).M["u"] = new A(Tag: 19);
+    p.N[k]--;
+}
+
 internal static void show(@string label, B b) {
     var keys = new slice<@string>(0, len(b.M));
     foreach (var (kΔ1, _) in b.M) {
@@ -134,6 +173,20 @@ internal static void main() {
     pd.Value.M["n"] = new A(Tag: 14);
     pd.Value.N[k]--;
     show("defined:", (B)d);
+
+    ref var pb = ref heap<B>(newB(), out var Ꮡpb);
+    ptrParam(ref pb);
+    ptrRepointed(Ꮡpb);
+    ptrCaptured(Ꮡpb);
+    ptrResult(Ꮡpb);
+    ptrAddressed(Ꮡpb);
+    func([GoFunc("main.func2")] (ж<B> q) => {
+        q.M["v"] = new A(Tag: 20);
+        q.N[k] += 3;
+    })(Ꮡpb);
+    [GoFunc("main.func3")] ж<B> getp() => Ꮡpb;
+    getp().M["w"] = new A(Tag: 21);
+    show("params:", pb);
 }
 
 } // end main_package

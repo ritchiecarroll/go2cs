@@ -1,8 +1,8 @@
 // A WRITE to an element of a map field go2cs stores as a LAYOUT TWIN (O2a): an element store, a compound assignment
 // and ++/-- on an element, over each base Go allows: a local, a pointer (implicit and explicit), a nested field, a
-// range variable, a function result, an array and a slice element, value and pointer receivers, a package variable and
-// a map of pointers. The twin field is a by-value property over a struct map, so each write binds to the field's ref
-// door. Section 9 holds the must-not-fire controls, which keep their emission.
+// range variable, a function result, an array and a slice element, value and pointer receivers, a package variable, a
+// map of pointers and pointer parameters. The twin field is a by-value property over a struct map, so each write binds
+// to the field's ref door. Sections 9 and 10 hold the must-not-fire controls, which keep their emission.
 package main
 
 import (
@@ -43,6 +43,35 @@ var gb = newB()
 
 func (b B) valueRecv()    { b.N[k]++; b.M["v"] = A{Tag: 1} }
 func (b *B) pointerRecv() { b.N[k] += 2; b.M["p"] = A{Tag: 2} }
+
+// Pointer parameters: an entry alias, a read through the box (a func literal repoints the parameter), and a capture
+// by a closure.
+func ptrParam(p *B) { p.M["q"] = A{Tag: 15}; p.N[k] += 2 }
+
+func ptrRepointed(p *B) {
+	q := p
+	f := func() { p = q }
+	p.M["r"] = A{Tag: 16}
+	f()
+}
+
+func ptrCaptured(p *B) {
+	f := func() { p.M["s"] = A{Tag: 17}; p.N[k]++ }
+	f()
+}
+
+// Must not fire: a named pointer result, and a parameter whose own address is taken (both stay boxes).
+func ptrResult(src *B) (p *B) {
+	p = src
+	p.M["t"] = A{Tag: 18}
+	return
+}
+
+func ptrAddressed(p *B) {
+	pp := &p
+	(*pp).M["u"] = A{Tag: 19}
+	p.N[k]--
+}
 
 func show(label string, b B) {
 	keys := make([]string, 0, len(b.M))
@@ -144,4 +173,17 @@ func main() {
 	pd.M["n"] = A{Tag: 14}
 	pd.N[k]--
 	show("defined:", B(d))
+
+	// 10. pointer parameters (functions above), then two more must-not-fire controls: a func literal's own pointer
+	// parameter and a call returning a pointer (both boxes).
+	pb := newB()
+	ptrParam(&pb)
+	ptrRepointed(&pb)
+	ptrCaptured(&pb)
+	ptrResult(&pb)
+	ptrAddressed(&pb)
+	func(q *B) { q.M["v"] = A{Tag: 20}; q.N[k] += 3 }(&pb)
+	getp := func() *B { return &pb }
+	getp().M["w"] = A{Tag: 21}
+	show("params:", pb)
 }
