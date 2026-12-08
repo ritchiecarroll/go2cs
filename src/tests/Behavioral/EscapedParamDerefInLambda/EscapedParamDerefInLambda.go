@@ -41,6 +41,14 @@ func drawLater(rand *rand.Rand) func() int {
 	}
 }
 
+// The same through an erased pointer-core type parameter: its box is declared under the Go name too.
+func setRandLater[P *rand.Rand](rand P) func() int {
+	return func() int {
+		r := *rand
+		return r.Intn(1)
+	}
+}
+
 func main() {
 	var nums []int
 	appendLater(&nums, 1)()
@@ -49,4 +57,5 @@ func main() {
 	fmt.Println(nums, lengthLater(&nums)())
 
 	fmt.Println(drawLater(rand.New(rand.NewSource(1)))(), lengthLater(&nums)() == 4)
+	fmt.Println(setRandLater(rand.New(rand.NewSource(2)))() + 5)
 }
