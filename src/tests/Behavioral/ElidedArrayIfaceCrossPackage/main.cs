@@ -21,19 +21,19 @@ partial struct holder {
 internal static void main() {
     ref var l = ref heap<local>((local)3, out var Ꮡl);
 
-    var keys = new map<array<Type>, nint>{[array<Type>([proto.TypeEcho])] = 1, [array<Type>([Ꮡl])] = 2};
+    var keys = new map<array<Type>, nint>{[array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)])] = 1, [array<Type>([new localжType(Ꮡl)])] = 2};
     fmt.Println("key:", len(keys), keys[array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)])], keys[array<Type>([new localжType(Ꮡl)])], keys[array<Type>([new proto_ICMPTypeᴠType(proto.TypeReply)])]);
 
-    var vals = new map<nint, array<Type>>{[1] = array<Type>([proto.TypeEcho]), [2] = array<Type>([Ꮡl])};
+    var vals = new map<nint, array<Type>>{[1] = array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)]), [2] = array<Type>([new localжType(Ꮡl)])};
     fmt.Println("value:", vals[1, () => new array<Type>(1)][0].Protocol(), vals[2, () => new array<Type>(1)][0].Protocol());
 
-    var elems = GoReflect.WithElemDims(new array<Type>[]{array<Type>([proto.TypeEcho]), array<Type>([Ꮡl])}.slice(), 1);
+    var elems = GoReflect.WithElemDims(new array<Type>[]{array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)]), array<Type>([new localжType(Ꮡl)])}.slice(), 1);
     fmt.Println("element:", len(elems), elems[0][0].Protocol(), elems[1][0].Protocol());
 
-    var pairs = GoReflect.WithElemDims(new array<Type>[]{array<Type>([proto.TypeEcho, Ꮡl]), array<Type>([Ꮡl, proto.TypeReply])}.slice(), 2);
+    var pairs = GoReflect.WithElemDims(new array<Type>[]{array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho), new localжType(Ꮡl)]), array<Type>([new localжType(Ꮡl), new proto_ICMPTypeᴠType(proto.TypeReply)])}.slice(), 2);
     fmt.Println("nested:", pairs[0][0].Protocol(), pairs[0][1].Protocol(), pairs[1][0].Protocol(), pairs[1][1].Protocol());
 
-    var grid = new array<Type>[]{array<Type>([proto.TypeReply]), array<Type>([proto.TypeEcho])}.array();
+    var grid = new array<Type>[]{array<Type>([new proto_ICMPTypeᴠType(proto.TypeReply)]), array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)])}.array();
     fmt.Println("grid:", grid[0][0].Protocol(), grid[1][0].Protocol());
 
     var held = slice<holder>([new(arr: array<Type>([new proto_ICMPTypeᴠType(proto.TypeEcho)])), new(arr: array<Type>([new localжType(Ꮡl)]))]);
