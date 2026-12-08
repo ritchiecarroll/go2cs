@@ -1311,23 +1311,25 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 			// to @string at all — and the elements are projected back to their underlying
 			// basic first. See stringSliceConversions.go for both ends of this family.
 			if argType := v.info.TypeOf(arg); argType != nil {
-				if sliceType, ok := argType.Underlying().(*types.Slice); ok && isByteOrRuneSlice(sliceType) {
-					sliceExpr := expr
-					_, argIsNamed := types.Unalias(argType).(*types.Named)
+				if converted, ok := v.byteOrRuneSliceToString(argType, expr); ok {
+					return converted
+				}
+			}
+		}
 
-					if argIsNamed {
-						sliceExpr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(sliceType), expr)
-					}
-
-					if projected, ok := v.byteSliceToStringConversion(sliceType, sliceExpr); ok {
-						return projected
-					}
-
-					// A plain element over an UNNAMED slice needs no interception —
-					// `slice<byte>`→@string is a single conversion — so it keeps falling
-					// through to the general cast below, byte-identically.
-					if argIsNamed {
-						return fmt.Sprintf("((@string)%s)", sliceExpr)
+		// A byte or rune slice converted to a DEFINED string type — k8s.io/utils/net's `IPFamily(ip)`
+		// over a net.IP, with `type IPFamily string` — takes the steps `string(ip)` takes above, then the
+		// target's own conversion: `((IPFamily)(@string)(slice<byte>)ip)`. The target's [GoType] wrapper
+		// converts only from @string, and the slice's wrapper only to its underlying slice, so the
+		// direct cast is two user conversions C# will not chain (CS0030). An unnamed slice of a plain
+		// element keeps the direct cast, which compiles: the wrapper's conversion from @string accepts
+		// it through slice<byte>'s single conversion.
+		if targetNamed, ok := types.Unalias(v.info.TypeOf(callExpr)).(*types.Named); ok {
+			if u, ok := targetNamed.Underlying().(*types.Basic); ok && u.Kind() == types.String {
+				if argType := v.info.TypeOf(arg); argType != nil {
+					if converted, ok := v.byteOrRuneSliceToString(argType, expr); ok {
+						// `((@string)X)` becomes `((Target)(@string)X)`.
+						return fmt.Sprintf("((%s)%s)", targetTypeName, converted[1:len(converted)-1])
 					}
 				}
 			}
@@ -6846,6 +6848,44 @@ func (v *Visitor) isTypeConversion(callExpr *ast.CallExpr) (bool, string) {
 	}
 
 	return convertible, typeName
+}
+
+// byteOrRuneSliceToString renders `string(x)` for an operand whose type is a byte or rune slice that
+// a plain cast cannot convert: a NAMED slice — `string(buf)` where `type appendSliceWriter []byte`
+// (strings replace.go) — hops through the written underlying, because the [GoType] wrapper converts
+// only to slice<byte>, and slice<byte>→@string is a SECOND user conversion C# won't chain (CS0030).
+//
+// When the ELEMENT is itself a defined type (`string(b)` over `[]myByte`, named slice or not) the hop
+// is not enough either — `slice<myByte>` has no conversion to @string at all — and the elements are
+// projected back to their underlying basic first. See stringSliceConversions.go for both ends of this
+// family.
+//
+// The result is always `((@string)X)`. A plain element over an UNNAMED slice needs no interception —
+// `slice<byte>`→@string is a single conversion — so it reports false and the caller keeps its
+// general cast, byte-identically.
+func (v *Visitor) byteOrRuneSliceToString(argType types.Type, expr string) (string, bool) {
+	sliceType, ok := argType.Underlying().(*types.Slice)
+
+	if !ok || !isByteOrRuneSlice(sliceType) {
+		return "", false
+	}
+
+	sliceExpr := expr
+	_, argIsNamed := types.Unalias(argType).(*types.Named)
+
+	if argIsNamed {
+		sliceExpr = fmt.Sprintf("(%s)%s", v.getCSharpTypeName(sliceType), expr)
+	}
+
+	if projected, ok := v.byteSliceToStringConversion(sliceType, sliceExpr); ok {
+		return projected, true
+	}
+
+	if argIsNamed {
+		return fmt.Sprintf("((@string)%s)", sliceExpr), true
+	}
+
+	return "", false
 }
 
 func (v *Visitor) needsParentheses(expr ast.Expr) bool {

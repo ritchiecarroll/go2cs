@@ -241,8 +241,29 @@ A `var` initializer renders as an expression, so each literal piece of a concate
 | a defined string type to `[]byte` | `slice<byte>((@string)v)`: the explicit `@string` step leaves one implicit conversion |
 | to or from a slice of a defined byte type | `widen<byte, Uint8>(slice<byte>((@string)"hello"u8), elemᴛ0 => (Uint8)elemᴛ0)`: an element-wise copy, which is what Go's conversion costs anyway |
 | a literal to a named `[]byte` type | `((htmlSig)slice<byte>((@string)"<!DOCTYPE HTML"u8))` |
+| a named byte or rune slice to a defined string type | `(IPFamily)(@string)(slice<byte>)ip`: the steps `string(ip)` takes, then the target's own conversion |
 
 `string([]rune)` writes U+FFFD for each invalid rune (a surrogate, or a value outside `0..0x10FFFF`), as Go does. golib's `builtin.ToUTF8Bytes` is the single encoder. The behavioral tests `DefinedElemStringConversion`, `NamedByteSliceFromStringLit` and `InvalidRuneString` cover these.
+
+**A named slice converted to a defined string type takes two explicit steps.** k8s.io/utils/net converts a `net.IP` (`type IP []byte`) to its `type IPFamily string`. Each side is a wrapper struct: the slice converts only to its underlying `slice<byte>`, and the string type converts only from `@string`. C# never chains two user-defined conversions, so the converter writes both steps:
+
+<!-- source: src/tests/Behavioral/NamedSliceToNamedString/main.go:15-30 -->
+```go
+type IPFamily string
+…
+	ip := iplike.V4(65, 66)
+	f := IPFamily(ip) // foreign named byte slice
+```
+
+<!-- source: src/tests/Behavioral/NamedSliceToNamedString/main.cs.target:9-23 -->
+```csharp
+partial struct IPFamily /*@string*/;
+…
+    var ip = iplike.V4(65, 66);
+    IPFamily f = (IPFamily)(@string)(slice<byte>)ip;
+```
+
+A rune slice takes `(slice<rune>)` in the same place. A slice of a defined element type projects its elements back to the basic type first, as `string(x)` does. An unnamed `[]byte` or `[]rune` keeps the direct cast, which needs only one user-defined conversion. Guarded by: `NamedSliceToNamedString` (foreign and local named byte and rune slices, a defined element type, a sub-slice, map key, comparison, method call and copy semantics).
 
 ## A named integer converted to `string` hops through its underlying integer
 

@@ -3,7 +3,7 @@
 // [GoType] wrappers: the slice wrapper converts only to its underlying slice<byte>, and the
 // string wrapper converts only from @string, so the direct `(IPFamily)ip` was CS0030. The
 // converter now takes the same steps `string(ip)` takes, then the target's own conversion:
-// `((IPFamily)(@string)(slice<byte>)ip)`.
+// `(IPFamily)(@string)(slice<byte>)ip`.
 package main
 
 import (
