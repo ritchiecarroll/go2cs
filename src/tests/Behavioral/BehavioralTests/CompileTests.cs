@@ -2815,6 +2815,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectConvertAssignable() => CheckTarget("ReflectConvertAssignable");
 
     [TestMethod]
+    public void CheckReflectDefinedContainerDims() => CheckTarget("ReflectDefinedContainerDims");
+
+    [TestMethod]
     public void CheckReflectEmptyContainerIdentity() => CheckTarget("ReflectEmptyContainerIdentity");
 
     [TestMethod]
