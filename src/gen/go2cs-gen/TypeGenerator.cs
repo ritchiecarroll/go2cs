@@ -201,7 +201,7 @@ public class TypeGenerator : ISourceGenerator
                         break;
                     
                     case StructDeclarationSyntax when typeDefinition.StartsWith("[]"): // slice
-                        typeName = QualifySourceAliasReferences(typeDefinition[2..].Trim(), syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(typeDefinition[2..].Trim(), syntaxTree, semanticModel, targetSyntax);
 
                         // m_value stays MUTABLE for a named-slice wrapper: a Go pointer-reinterpret to
                         // the underlying slice — `(*[][]byte)(buf)` with `buf *Buffers`, net
@@ -230,8 +230,8 @@ public class TypeGenerator : ISourceGenerator
 
                     case StructDeclarationSyntax when typeDefinition.StartsWith("map["):
                         (string keyTypeName, string valueTypeName) = SplitMapTypes(typeDefinition);
-                        keyTypeName = QualifySourceAliasReferences(keyTypeName, syntaxTree, semanticModel);
-                        valueTypeName = QualifySourceAliasReferences(valueTypeName, syntaxTree, semanticModel);
+                        keyTypeName = QualifySourceAliasReferences(keyTypeName, syntaxTree, semanticModel, targetSyntax);
+                        valueTypeName = QualifySourceAliasReferences(valueTypeName, syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -255,7 +255,7 @@ public class TypeGenerator : ISourceGenerator
                         break;
 
                     case StructDeclarationSyntax when typeDefinition.StartsWith("chan "):
-                        typeName = QualifySourceAliasReferences(typeDefinition[5..].Trim(), syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(typeDefinition[5..].Trim(), syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -280,7 +280,7 @@ public class TypeGenerator : ISourceGenerator
                         int sizeStart = typeDefinition.IndexOf('[') + 1;
                         int sizeEnd = typeDefinition.IndexOf(']');
                         string arraySize = typeDefinition[sizeStart..sizeEnd].Trim();
-                        typeName = QualifySourceAliasReferences(typeDefinition[(sizeEnd + 1)..].Trim(), syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(typeDefinition[(sizeEnd + 1)..].Trim(), syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -335,7 +335,7 @@ public class TypeGenerator : ISourceGenerator
                     // so len(), indexing and sort.Interface's methods over it did not compile (CS0315, CS0021).
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition) &&
                                                       ResolveSliceElementType(context, typeDefinition, []) is { } sliceElement:
-                        typeName = QualifySourceAliasReferences(sliceElement, syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(sliceElement, syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -369,8 +369,8 @@ public class TypeGenerator : ISourceGenerator
                     // those forms failed to compile. Follow the chain to the `map[K]V` at its bottom.
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition) &&
                                                       ResolveMapTypes(context, typeDefinition, []) is ({ } mapKey, { } mapValue):
-                        string mapKeyType = QualifySourceAliasReferences(mapKey, syntaxTree, semanticModel);
-                        string mapValueType = QualifySourceAliasReferences(mapValue, syntaxTree, semanticModel);
+                        string mapKeyType = QualifySourceAliasReferences(mapKey, syntaxTree, semanticModel, targetSyntax);
+                        string mapValueType = QualifySourceAliasReferences(mapValue, syntaxTree, semanticModel, targetSyntax);
 
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -658,7 +658,7 @@ public class TypeGenerator : ISourceGenerator
                     case ClassDeclarationSyntax when typeDefinition.StartsWith($"{PointerPrefix}<"): // pointer
                         // The pointee may be spelled through the file's alias of its package (log/slog's
                         // `ж<time.Location>`), which this generated part has no using for.
-                        typeName = QualifySourceAliasReferences(typeDefinition[2..^1], syntaxTree, semanticModel);
+                        typeName = QualifySourceAliasReferences(typeDefinition[2..^1], syntaxTree, semanticModel, targetSyntax);
                         
                         generatedSource = new InheritedTypeTemplate
                         {
@@ -1161,7 +1161,7 @@ public class TypeGenerator : ISourceGenerator
             context.FindUnderlyingStructSymbol(typeDefinition)) is { } baseSymbol &&
         StructDeclarationSyntaxExtensions.IsMemberTypePublic(baseSymbol);
 
-    private static string QualifySourceAliasReferences(string typeName, SyntaxTree syntaxTree, SemanticModel semanticModel)
+    private static string QualifySourceAliasReferences(string typeName, SyntaxTree syntaxTree, SemanticModel semanticModel, SyntaxNode site)
     {
         if (string.IsNullOrWhiteSpace(typeName))
             return typeName;
@@ -1194,8 +1194,46 @@ public class TypeGenerator : ISourceGenerator
             result = Regex.Replace(result, $@"(^|[<,\s\(\[]){Regex.Escape(alias)}\.(?![^.<>,\s\(\)\[\]]*{Regex.Escape(PackageSuffix)}\.)", $"$1{target}.");
         }
 
-        return GlobalQualify(result);
+        return GlobalQualify(QualifyOtherPackageClassNames(result, semanticModel, site));
     }
+
+    // A bare, non-generic name in a definition comment: not after a `.`, `::` or another name character, and not
+    // followed by `<`, `.` or `::`.
+    private static readonly Regex s_bareTypeNameRegex = new(@"(?<![\p{L}\p{N}_.:@])@?[\p{L}_][\p{L}\p{N}_]*(?![\p{L}\p{N}_]|\s*[<.:])", RegexOptions.Compiled);
+
+    // Spells in full each bare name in an element, key, value or pointee that binds to a type of ANOTHER Go package
+    // class. The definition comment spells a name as the declaring file sees it, and the generated part reaches it
+    // through usings alone: an internal test file's class is not its production class, so a production type arrives
+    // through package_test_info.cs's `global using static <pkg>_package`, at the same level as the converted csproj's
+    // `global using System;` and `System.Numerics` (and this part's own System.Collections usings) -- a name both
+    // declare, shopspring/decimal's `type DecimalSlice []Decimal`, was CS0104 at every mention. A dot import reaches
+    // another package's class the same way. A name nested in the declaring class binds by nesting, which no using
+    // can tie, so it stays as written, as do builtins, aliases and type parameters (none is nested in a package
+    // class). At the declaration both usings are in scope, so the lookup can answer with both: the package class's
+    // type is the one Go means. GenTests: TestClassSystemNameElementTests.
+    private static string QualifyOtherPackageClassNames(string typeName, SemanticModel semanticModel, SyntaxNode site)
+    {
+        if (semanticModel.GetDeclaredSymbol(site) is not INamedTypeSymbol { ContainingType: { } declaringClass })
+            return typeName;
+
+        return s_bareTypeNameRegex.Replace(typeName, match =>
+        {
+            INamedTypeSymbol[] candidates = semanticModel.LookupNamespacesAndTypes(site.SpanStart, name: match.Value.TrimStart('@'))
+                .OfType<INamedTypeSymbol>()
+                .Where(type => type.Arity == 0)
+                .ToArray();
+
+            if (candidates.Any(type => SymbolEqualityComparer.Default.Equals(type.ContainingType, declaringClass)))
+                return match.Value;
+
+            INamedTypeSymbol[] packageTypes = candidates
+                .Where(type => type.ContainingType?.Name.EndsWith(PackageSuffix, StringComparison.Ordinal) == true)
+                .ToArray();
+
+            return packageTypes.Length == 1 ? packageTypes[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : match.Value;
+        });
+    }
+
     // Walks a defined-type-over-defined-type chain to its ARRAY-backed bottom, recursively — Go
     // permits arbitrary depth (`type pallocBits pageBits`, `type pageBits [8]uint64`: pallocBits's
     // OWN [GoType] spells the plain name "pageBits", not an array literal; only pageBits's does,
