@@ -1426,6 +1426,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckInterfaceEmbedAlias() => CheckTarget("InterfaceEmbedAlias");
 
     [TestMethod]
+    public void CheckInterfaceEmbedBaseDiamond() => CheckTarget("InterfaceEmbedBaseDiamond");
+
+    [TestMethod]
     public void CheckInterfaceEmbedUnexported() => CheckTarget("InterfaceEmbedUnexported");
 
     [TestMethod]

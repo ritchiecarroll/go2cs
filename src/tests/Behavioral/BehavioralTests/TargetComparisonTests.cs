@@ -1429,6 +1429,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckInterfaceEmbedAlias() => CheckTarget("InterfaceEmbedAlias");
 
     [TestMethod]
+    public void CheckInterfaceEmbedBaseDiamond() => CheckTarget("InterfaceEmbedBaseDiamond");
+
+    [TestMethod]
     public void CheckInterfaceEmbedUnexported() => CheckTarget("InterfaceEmbedUnexported");
 
     [TestMethod]
