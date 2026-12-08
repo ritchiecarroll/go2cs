@@ -20,7 +20,7 @@
     <None Include="$(MSBuildThisFileDirectory)addressOfParenOperand_test.go" />
     <None Include="$(MSBuildThisFileDirectory)addressTakenPredicates_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasArrayFieldZero_test.go" />
-    <None Include="$(MSBuildThisFileDirectory)aliasDirectionalChanPin_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)aliasDirectionalChan_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasDocComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasKeywordName_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasPublicization_test.go" />
