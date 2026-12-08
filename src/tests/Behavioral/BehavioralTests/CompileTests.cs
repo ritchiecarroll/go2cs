@@ -658,6 +658,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedOverNamedComposite() => CheckTarget("DefinedOverNamedComposite");
 
     [TestMethod]
+    public void CheckDefinedOverTwinField() => CheckTarget("DefinedOverTwinField");
+
+    [TestMethod]
     public void CheckDefinedStructArrayFields() => CheckTarget("DefinedStructArrayFields");
 
     [TestMethod]

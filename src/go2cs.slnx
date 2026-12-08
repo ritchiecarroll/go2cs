@@ -602,6 +602,7 @@
     <Project Path="tests/Behavioral/DefinedOverForeignNamedMap/lib/DefinedOverForeignNamedMap.lib.csproj" />
     <Project Path="tests/Behavioral/DefinedOverNamedComposite/DefinedOverNamedComposite.csproj" />
     <Project Path="tests/Behavioral/DefinedOverNamedComposite/fslike/DefinedOverNamedComposite.fslike.csproj" />
+    <Project Path="tests/Behavioral/DefinedOverTwinField/DefinedOverTwinField.csproj" />
     <Project Path="tests/Behavioral/DefinedStructArrayFields/DefinedStructArrayFields.csproj" />
     <Project Path="tests/Behavioral/DefinedStructConversionCopy/DefinedStructConversionCopy.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeEmbedFields/DefinedTypeEmbedFields.csproj" />
