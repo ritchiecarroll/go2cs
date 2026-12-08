@@ -2197,6 +2197,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckNewAnonStructIfaceEmbed() => CheckTarget("NewAnonStructIfaceEmbed");
 
     [TestMethod]
+    public void CheckNewAtCrossPointee() => CheckTarget("NewAtCrossPointee");
+
+    [TestMethod]
     public void CheckNewExpr() => CheckTarget("NewExpr");
 
     [TestMethod]
