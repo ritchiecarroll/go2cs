@@ -1,0 +1,70 @@
+namespace go;
+
+using fmt = fmt_package;
+using reflect = reflect_package;
+
+partial class main_package {
+
+public partial struct quad /*[4]int32*/;
+
+partial struct S /*[]array<nint>*/;
+partial struct SP /*[]ж<array<array<nint>>>*/;
+partial struct MS /*map[@string, slice<ж<array<nint>>>]*/;
+partial struct MK /*map[array<nint>, nint]*/;
+partial struct C /*chan array<nint>*/;
+public delegate void F([GoArrayDims(3)] array<nint> _);
+partial struct S2 /*[]S*/;
+partial struct T {
+    public S X;
+}
+partial struct SQ /*[]quad*/;
+partial struct SQ2 /*[]array<quad>*/;
+
+internal static @string /*s*/ l(reflect.Type t) { @string s = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("l.func1")] () => {
+        if (recover() != nil) {
+            s = "PANIC";
+        }
+    }, ref ᒐ);
+    s = fmt.Sprint(t.Len());
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
+
+internal static void row(@string name, reflect.Type v, reflect.Type ty, Func<reflect.Type, reflect.Type> walk) {
+    fmt.Println(name, "eq", AreEqual(v, ty), "len", l(walk(v)), l(walk(ty)), v.String());
+}
+
+internal static void main() {
+    var elem = [GoFunc("main.func1")] (reflect.Type t) => t.Elem();
+    var elem3 = [GoFunc("main.func2")] (reflect.Type t) => t.Elem().Elem().Elem();
+    var key = [GoFunc("main.func3")] (reflect.Type t) => t.Key();
+    var in0 = [GoFunc("main.func4")] (reflect.Type t) => t.In(0);
+
+    row("S", reflect.TypeOf(new S(GoReflect.WithElemDims(new array<nint>[]{array<nint>([1, 2, 3])}.slice(), 3))), reflect.TypeFor<S>(), elem);
+    row("S nil", reflect.TypeOf((S)default), reflect.TypeFor<S>(), elem);
+    row("SP", reflect.TypeOf(new SP(new ж<array<array<nint>>>[]{default}.slice())), reflect.TypeFor<SP>(), elem3);
+    row("MS", reflect.TypeOf(new MS(new map<@string, slice<ж<array<nint>>>>{["a"] = default})), reflect.TypeFor<MS>(), elem3);
+    row("MK", reflect.TypeOf(new MK(new map<array<nint>, nint>{[array<nint>([1, 2])] = 3})), reflect.TypeFor<MK>(), key);
+    row("MK nil", reflect.TypeOf((MK)default), reflect.TypeFor<MK>(), key);
+    row("C", reflect.TypeOf(new C(0)), reflect.TypeFor<C>(), elem);
+    row("F", reflect.TypeOf(new F([GoFunc("main.func5")] ([GoArrayDims(3)] array<nint> _) => {
+    })), reflect.TypeFor<F>(), in0);
+    row("F nil", reflect.TypeOf((default(F)!).OrTypedNilFunc()), reflect.TypeFor<F>(), in0);
+    row("S2", reflect.TypeOf(new S2(new S[]{new array<nint>[]{array<nint>([1, 2, 3])}.slice()}.slice())), reflect.TypeFor<S2>(), [GoFunc("main.func6")] (reflect.Type t) => t.Elem().Elem());
+    row("T.X", reflect.TypeOf(new T()).Field(0).Type, reflect.TypeFor<S>(), elem);
+    row("[]S elem", reflect.TypeOf(slice<S>([default])).Elem(), reflect.TypeFor<S>(), elem);
+    row("SliceOf(S)", reflect.SliceOf(reflect.TypeFor<S>()), reflect.TypeOf(slice<S>([new array<nint>[]{array<nint>([1, 2, 3])}.slice()])), [GoFunc("main.func7")] (reflect.Type t) => t.Elem().Elem());
+    row("SQ", reflect.TypeOf(new SQ(GoReflect.WithElemDims(new quad[]{new int32[]{}.array(4)}.slice(), 4))), reflect.TypeFor<SQ>(), elem);
+    row("SQ2", reflect.TypeOf(new SQ2(GoReflect.WithElemDims(new array<quad>[]{new quad[]{}.array(2)}.slice(), 2, 4))), reflect.TypeFor<SQ2>(), [GoFunc("main.func8")] (reflect.Type t) => t.Elem().Elem());
+    fmt.Println("SQ2 outer", l(reflect.TypeFor<SQ2>().Elem()));
+
+    fmt.Println("New(S elem)", reflect.New(reflect.TypeFor<S>().Elem()).Elem().Len());
+    var s = reflect.MakeSlice(reflect.TypeFor<S>(), 2, 2);
+    s.Index(1).Index(2).SetInt(7);
+    fmt.Println("MakeSlice(S)", s.Index(0).Len(), s.Interface());
+    var m = reflect.MakeMap(reflect.TypeFor<MS>());
+    m.SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf(slice<ж<array<nint>>>([Ꮡ(array<nint>([4, 5, 6]))])));
+    fmt.Println("MakeMap(MS)", m.Len(), m.Interface()._<MS>()["k"][0].Value.Clone());
+    fmt.Println("Zero(T)", reflect.Zero(reflect.TypeFor<T>()).Interface());
+}
+
+} // end main_package

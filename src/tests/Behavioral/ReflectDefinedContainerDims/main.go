@@ -1,0 +1,70 @@
+// ReflectDefinedContainerDims: a DEFINED slice, map, chan or func type whose element chain reaches an
+// unnamed array carries that array's length in its own type. go2cs spells every [N]E as one array<E>,
+// so the length has to ride the defined type itself; read from a value and from the type alone, each
+// route must answer Go's length and one descriptor per Go type.
+package main
+
+import (
+	"fmt"
+	"reflect"
+)
+
+type quad [4]int32
+
+type S [][3]int
+type SP []*[2][3]int
+type MS map[string][]*[3]int
+type MK map[[2]int]int
+type C chan [3]int
+type F func([3]int)
+type S2 []S
+type T struct{ X S }
+type SQ []quad
+type SQ2 [][2]quad
+
+func l(t reflect.Type) (s string) {
+	defer func() {
+		if recover() != nil {
+			s = "PANIC"
+		}
+	}()
+	return fmt.Sprint(t.Len())
+}
+
+func row(name string, v, ty reflect.Type, walk func(reflect.Type) reflect.Type) {
+	fmt.Println(name, "eq", v == ty, "len", l(walk(v)), l(walk(ty)), v.String())
+}
+
+func main() {
+	elem := func(t reflect.Type) reflect.Type { return t.Elem() }
+	elem3 := func(t reflect.Type) reflect.Type { return t.Elem().Elem().Elem() }
+	key := func(t reflect.Type) reflect.Type { return t.Key() }
+	in0 := func(t reflect.Type) reflect.Type { return t.In(0) }
+
+	row("S", reflect.TypeOf(S{{1, 2, 3}}), reflect.TypeFor[S](), elem)
+	row("S nil", reflect.TypeOf(S(nil)), reflect.TypeFor[S](), elem)
+	row("SP", reflect.TypeOf(SP{nil}), reflect.TypeFor[SP](), elem3)
+	row("MS", reflect.TypeOf(MS{"a": nil}), reflect.TypeFor[MS](), elem3)
+	row("MK", reflect.TypeOf(MK{{1, 2}: 3}), reflect.TypeFor[MK](), key)
+	row("MK nil", reflect.TypeOf(MK(nil)), reflect.TypeFor[MK](), key)
+	row("C", reflect.TypeOf(make(C)), reflect.TypeFor[C](), elem)
+	row("F", reflect.TypeOf(F(func([3]int) {})), reflect.TypeFor[F](), in0)
+	row("F nil", reflect.TypeOf(F(nil)), reflect.TypeFor[F](), in0)
+	row("S2", reflect.TypeOf(S2{{{1, 2, 3}}}), reflect.TypeFor[S2](), func(t reflect.Type) reflect.Type { return t.Elem().Elem() })
+	row("T.X", reflect.TypeOf(T{}).Field(0).Type, reflect.TypeFor[S](), elem)
+	row("[]S elem", reflect.TypeOf([]S{nil}).Elem(), reflect.TypeFor[S](), elem)
+	row("SliceOf(S)", reflect.SliceOf(reflect.TypeFor[S]()), reflect.TypeOf([]S{{{1, 2, 3}}}), func(t reflect.Type) reflect.Type { return t.Elem().Elem() })
+	row("SQ", reflect.TypeOf(SQ{{}}), reflect.TypeFor[SQ](), elem)
+	row("SQ2", reflect.TypeOf(SQ2{{}}), reflect.TypeFor[SQ2](), func(t reflect.Type) reflect.Type { return t.Elem().Elem() })
+	fmt.Println("SQ2 outer", l(reflect.TypeFor[SQ2]().Elem()))
+
+	// Values built from the type alone.
+	fmt.Println("New(S elem)", reflect.New(reflect.TypeFor[S]().Elem()).Elem().Len())
+	s := reflect.MakeSlice(reflect.TypeFor[S](), 2, 2)
+	s.Index(1).Index(2).SetInt(7)
+	fmt.Println("MakeSlice(S)", s.Index(0).Len(), s.Interface())
+	m := reflect.MakeMap(reflect.TypeFor[MS]())
+	m.SetMapIndex(reflect.ValueOf("k"), reflect.ValueOf([]*[3]int{{4, 5, 6}}))
+	fmt.Println("MakeMap(MS)", m.Len(), *m.Interface().(MS)["k"][0])
+	fmt.Println("Zero(T)", reflect.Zero(reflect.TypeFor[T]()).Interface())
+}
