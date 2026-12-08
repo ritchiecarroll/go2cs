@@ -948,7 +948,9 @@ internal static class DefinitionIdentity
     }
 
     // The type a defined-type wrapper is defined over, read exactly as GoReflect.GoFields reads it: a single private
-    // m_value under a [GoType("<definition>")] that names a type (not "dyn").
+    // m_value under a [GoType("<definition>")] that names a type (not "dyn"). The field is read by its Go name and type
+    // through GoReflect's one door, so a cycle-closing named slice or chan, whose m_value is a layout twin (the cell
+    // ᵂm_value), is defined over the slice or channel the cell stores, as the plain wrapper is over its field's type.
     [UnconditionalSuppressMessage("Trimming", "IL2070",
         Justification = "Reinterpreted Go struct surrogates are referenced by the converted code that reinterprets them.")]
     internal static Type? DefinedOver(Type type)
@@ -958,10 +960,11 @@ internal static class DefinitionIdentity
 
         FieldInfo[] fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
 
-        return fields is [{ Name: "m_value" } valueField] && valueField.FieldType.IsValueType &&
+        return fields is [var valueField] && GoReflect.GoFieldNameOf(valueField) == "m_value" &&
+               GoReflect.GoFieldTypeOf(valueField) is { IsValueType: true } valueType &&
                type.GetCustomAttributes(typeof(GoTypeAttribute), false) is [GoTypeAttribute { Definition.Length: > 0 } definition] &&
                definition.Definition != "dyn"
-            ? valueField.FieldType
+            ? valueType
             : null;
     }
 }
