@@ -20,6 +20,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math"
 )
 
 type Op[T any] func() (T, error)
@@ -56,6 +57,25 @@ func takeNamed(k func() (Kind, error), f func() (Flag, error), l func() (Label, 
 	fv, _ := f()
 	lv, err := l()
 	fmt.Println("takeNamed:", kv, fv, lv, err)
+}
+
+func takeConsts(i func() (int, error), n func() (int, error), q func() (int8, error), x func() (float64, error), k func() (Kind, error)) {
+	iv, _ := i()
+	nv, _ := n()
+	qv, _ := q()
+	xv, _ := x()
+	kv, err := k()
+	fmt.Println("takeConsts:", iv, nv, qv, xv, kv, err)
+}
+
+func takeNamedConsts(l func() (Label, error), f func() (Flag, error)) {
+	lv, _ := l()
+	fv, err := f()
+	fmt.Println("takeNamedConsts:", lv, fv, err)
+}
+
+func takePair(f func() (int, int)) {
+	fmt.Println(f())
 }
 
 func takeChan(f func() (<-chan int, error)) {
@@ -119,6 +139,58 @@ func chanDirectionControl() {
 	takeChan(ch)
 }
 
+const untypedC = 5
+
+const untypedF = 2.5
+
+const untypedS = "s"
+
+const untypedT = true
+
+// untypedConstArms: an untyped numeric named constant emits as golib's UntypedInt or UntypedFloat,
+// so the arm's natural element is neither nint nor the declared named type. Local, negated,
+// package-qualified and float constants, and one at a named Kind element.
+func untypedConstArms() {
+	i := func() (int, error) {
+		return untypedC, errE
+	}
+	n := func() (int, error) {
+		return -untypedC, errE
+	}
+	q := func() (int8, error) {
+		return math.MaxInt8, errE
+	}
+	x := func() (float64, error) {
+		return untypedF, errE
+	}
+	k := func() (Kind, error) {
+		return untypedC, errE
+	}
+	takeConsts(i, n, q, x, k)
+}
+
+// untypedNamedConstArms: an untyped string or bool constant emits as @string or bool, which is not
+// the NAMED result element, the same as a literal there.
+func untypedNamedConstArms() {
+	l := func() (Label, error) {
+		return untypedS, errE
+	}
+	f := func() (Flag, error) {
+		return untypedT, errE
+	}
+	takeNamedConsts(l, f)
+}
+
+// pairShape: the single arm pairs a Go int variable with a literal at a Go int position, so it is
+// not exact and the (int, int) tuple is stated.
+func pairShape() {
+	p := func() (int, int) {
+		x := 3
+		return x, 4
+	}
+	takePair(p)
+}
+
 // invokedControl: the backoff body, only ever called; it stays a local function.
 func invokedControl(n int) {
 	h := func() (int, error) {
@@ -167,6 +239,9 @@ func main() {
 	sqlmockShape()
 	namedLiteralArms()
 	chanDirectionControl()
+	untypedConstArms()
+	untypedNamedConstArms()
+	pairShape()
 	invokedControl(1)
 	invokedControl(0)
 	exactArmControl(3)

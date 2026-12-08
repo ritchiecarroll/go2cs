@@ -188,6 +188,7 @@
 
     <ProjectReference Include="$(go2csPath)core/errors/errors.csproj" />
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
+    <ProjectReference Include="$(go2csPath)core/math/math.csproj" />
   </ItemGroup>
 
   <ItemGroup>
