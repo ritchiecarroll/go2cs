@@ -140,6 +140,7 @@ public class NamedArrayIdentityTests
 
         Assert.IsFalse(builtin.AreEqual(minted, declared), "R-STRUCTOF-EQ: StructOf([F int]) == TypeOf(struct{ F int }{}) (Go: true)");
         Assert.IsTrue(minted.AssignableTo(declared), "StructOf([F int]) is assignable to struct{ F int }");
+        Assert.IsTrue(declared.AssignableTo(minted), "struct{ F int } is assignable to StructOf([F int])");
         Assert.IsTrue(minted.ConvertibleTo(declared), "StructOf([F int]) converts to struct{ F int }");
     }
 }
