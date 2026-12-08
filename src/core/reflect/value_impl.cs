@@ -1938,7 +1938,22 @@ public static Value MakeSlice(Type typ, nint len, nint cap) {
     if (len > cap) {
         throw panic("reflect.MakeSlice: len > cap");
     }
-    return makeTypedValue(GoReflect.MakeContainer(st, len, cap), st, null, default);
+    // The slice keeps the descriptor's element dims, as Zero and New keep theirs, so made.Type() is typ.
+    nint[]? dims = arrayDimsOfReflectType(typ);
+    Value made = makeTypedValue(GoReflect.MakeContainer(st, len, cap), st, dims, default);
+    // An UNNAMED array element ([][3]int, type S [][3]int) has its length only in the descriptor: the new backing
+    // holds default(array<T>), a length-0 array, where Go holds cap zeroed [3]int. Each slot up to cap takes the
+    // element type's sized zero. A NAMED array element sizes its own backing lazily, and an inline array is sized by its
+    // type, so neither needs it.
+    if (cap > 0 && dims is { Length: > 0 } && typ.Elem() is var elemType && elemType.Kind() == Array &&
+        sysTypeOfReflectType(elemType) is { } elemSt && !GoReflect.HasGoName(elemSt) && GoReflect.InlineArrayLength(elemSt) <= 0) {
+        Value whole = made.Slice(0, cap);
+        Value zero = Zero(elemType);
+        for (nint i = 0; i < cap; i++) {
+            whole.Index(i).Set(zero);
+        }
+    }
+    return made;
 }
 
 // SliceAt returns a Value representing a slice whose underlying array starts at p and whose length

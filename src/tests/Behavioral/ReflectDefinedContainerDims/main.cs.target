@@ -7,18 +7,18 @@ partial class main_package {
 
 public partial struct quad /*[4]int32*/;
 
-partial struct S /*[]array<nint>*/;
-partial struct SP /*[]ж<array<array<nint>>>*/;
-partial struct MS /*map[@string, slice<ж<array<nint>>>]*/;
-partial struct MK /*map[array<nint>, nint]*/;
-partial struct C /*chan array<nint>*/;
+/*[3]*/ partial struct S /*[]array<nint>*/;
+/*[2][3]*/ partial struct SP /*[]ж<array<array<nint>>>*/;
+/*[3]*/ partial struct MS /*map[@string, slice<ж<array<nint>>>]*/;
+[GoMapKeyDims(2)] partial struct MK /*map[array<nint>, nint]*/;
+/*[3]*/ partial struct C /*chan array<nint>*/;
 public delegate void F([GoArrayDims(3)] array<nint> _);
 partial struct S2 /*[]S*/;
 partial struct T {
     public S X;
 }
 partial struct SQ /*[]quad*/;
-partial struct SQ2 /*[]array<quad>*/;
+/*[2]*/ partial struct SQ2 /*[]array<quad>*/;
 
 internal static @string /*s*/ l(reflect.Type t) { @string s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("l.func1")] () => {

@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
+	"strconv"
+	"strings"
 )
 
 // Handles map types in context of a TypeSpec
@@ -65,7 +67,22 @@ func (v *Visitor) visitMapType(mapType *ast.MapType, identType types.Type, name 
 
 	v.recordTypeAccessibility("struct", getSanitizedIdentifier(name), typeParams, access, localNameRecord)
 	goTypeAttr, goTypeComment := goTypeMarker(fmt.Sprintf("map[%s, %s]", rootGoTypeDescriptor(keyType), rootGoTypeDescriptor(valueType)))
-	v.writeString(target, "%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
+	// The map's own array lengths ride the wrapper as type-level descriptor cargo: the element's as the dims
+	// comment (definedContainerDimsComment) and the KEY's as `[GoMapKeyDims(...)]`, which has no comment
+	// spelling on a declaration. Both are "" for a map whose key and element reach no unnamed array.
+	keyDimsAttr := ""
+
+	if keyDims := definedMapKeyDims(identType); len(keyDims) > 0 {
+		rendered := make([]string, len(keyDims))
+
+		for i, dim := range keyDims {
+			rendered[i] = strconv.FormatInt(dim, 10)
+		}
+
+		keyDimsAttr = "[GoMapKeyDims(" + strings.Join(rendered, ", ") + ")] "
+	}
+
+	v.writeString(target, "%s%s%s%s%spartial struct %s%s%s%s;", localName, goTypeAttr, keyDimsAttr, definedContainerDimsComment(identType), access, getSanitizedIdentifier(name), typeParams, goTypeComment, constraints)
 	v.writePendingTypeComment(target, identType)
 	target.WriteString(v.newline)
 	finish()
