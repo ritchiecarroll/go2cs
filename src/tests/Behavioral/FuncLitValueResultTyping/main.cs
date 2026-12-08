@@ -57,6 +57,13 @@ internal static void takeNamedConsts(Func<(Label, error)> l, Func<(Flag, error)>
     fmt.Println("takeNamedConsts:", lv, fv, err);
 }
 
+internal static void takeExprs(Func<(nint, error)> i, Func<(Kind, error)> k, Func<(float64, error)> x) {
+    var (iv, _) = i();
+    var (kv, _) = k();
+    var (xv, err) = x();
+    fmt.Println("takeExprs:", iv, kv, xv, err);
+}
+
 internal static void takePair(Func<(nint, nint)> f) {
     var (ᴛ1, ᴛ2) = f();
     fmt.Println(ᴛ1, ᴛ2);
@@ -133,6 +140,13 @@ internal static void untypedNamedConstArms() {
     takeNamedConsts(l, f);
 }
 
+internal static void literalExprArms() {
+    var i = [GoFunc("literalExprArms.func1")] () => (1 << 3, errE);
+    var k = [GoFunc("literalExprArms.func2")] () => (2 * 3, errE);
+    var x = [GoFunc("literalExprArms.func3")] () => (1.5D * 2D, errE);
+    takeExprs(i, k, x);
+}
+
 internal static void pairShape() {
     var p = [GoFunc("pairShape.func1")] (nint, nint) () => {
         nint x = 3;
@@ -185,6 +199,7 @@ internal static void main() {
     chanDirectionControl();
     untypedConstArms();
     untypedNamedConstArms();
+    literalExprArms();
     pairShape();
     invokedControl(1);
     invokedControl(0);

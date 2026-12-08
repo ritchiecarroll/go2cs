@@ -74,6 +74,13 @@ func takeNamedConsts(l func() (Label, error), f func() (Flag, error)) {
 	fmt.Println("takeNamedConsts:", lv, fv, err)
 }
 
+func takeExprs(i func() (int, error), k func() (Kind, error), x func() (float64, error)) {
+	iv, _ := i()
+	kv, _ := k()
+	xv, err := x()
+	fmt.Println("takeExprs:", iv, kv, xv, err)
+}
+
 func takePair(f func() (int, int)) {
 	fmt.Println(f())
 }
@@ -181,6 +188,22 @@ func untypedNamedConstArms() {
 	takeNamedConsts(l, f)
 }
 
+// literalExprArms: a constant expression built only from literals emits as written, so its natural
+// C# type is the literals' (int), not nint or the named Kind. The float expression's natural double
+// already matches float64; it is a control that must keep compiling either way.
+func literalExprArms() {
+	i := func() (int, error) {
+		return 1 << 3, errE
+	}
+	k := func() (Kind, error) {
+		return 2 * 3, errE
+	}
+	x := func() (float64, error) {
+		return 1.5 * 2, errE
+	}
+	takeExprs(i, k, x)
+}
+
 // pairShape: the single arm pairs a Go int variable with a literal at a Go int position, so it is
 // not exact and the (int, int) tuple is stated.
 func pairShape() {
@@ -241,6 +264,7 @@ func main() {
 	chanDirectionControl()
 	untypedConstArms()
 	untypedNamedConstArms()
+	literalExprArms()
 	pairShape()
 	invokedControl(1)
 	invokedControl(0)
