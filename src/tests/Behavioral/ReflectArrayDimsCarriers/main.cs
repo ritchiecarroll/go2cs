@@ -66,31 +66,31 @@ internal static @string keyOf(reflect.Type t) {
 
 internal static void main() {
     fmt.Println("map key, through a typed nil or a pointer:");
-    line("TypeFor[map[[2]quad]int]", [GoFunc("main.func1")] () => keyOf(reflect.TypeFor<map<array<quad>, nint>>()));
-    line("TypeFor[map[[2]quad]int] key elem len", [GoFunc("main.func2")] () => reflect.TypeFor<map<array<quad>, nint>>().Key().Elem().Len());
-    line("TypeFor[map[[3]byte]string]", [GoFunc("main.func3")] () => keyOf(reflect.TypeFor<map<array<byte>, @string>>()));
-    line("TypeFor[map[[2]int32][3]byte] elem len", [GoFunc("main.func4")] () => reflect.TypeFor<map<array<int32>, array<byte>>>().Elem().Len());
-    line("TypeFor[map[[2]int32][3]byte]", [GoFunc("main.func5")] () => keyOf(reflect.TypeFor<map<array<int32>, array<byte>>>()));
-    line("TypeFor[*map[[2]int32]bool].Elem()", [GoFunc("main.func6")] () => keyOf(reflect.TypeFor<ж<map<array<int32>, bool>>>().Elem()));
-    line("TypeFor == TypeOf(make)", [GoFunc("main.func7")] () => AreEqual(reflect.TypeFor<map<array<byte>, @string>>(), reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, @string>(), 3))));
-    line("MapOf(TypeFor key) == TypeFor", [GoFunc("main.func8")] () => AreEqual(reflect.MapOf(reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(3L)).Elem(), reflect.TypeFor<@string>()), reflect.TypeFor<map<array<byte>, @string>>()));
+    line("TypeFor[map[[2]quad]int]", [GoFunc("main.func1")] () => keyOf(reflect.TypeOf(ж<map<array<quad>, nint>>.NilBoxOfKeyDims([2L, 4L])).Elem()));
+    line("TypeFor[map[[2]quad]int] key elem len", [GoFunc("main.func2")] () => reflect.TypeOf(ж<map<array<quad>, nint>>.NilBoxOfKeyDims([2L, 4L])).Elem().Key().Elem().Len());
+    line("TypeFor[map[[3]byte]string]", [GoFunc("main.func3")] () => keyOf(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem()));
+    line("TypeFor[map[[2]int32][3]byte] elem len", [GoFunc("main.func4")] () => reflect.TypeOf(ж<map<array<int32>, array<byte>>>.NilBoxOfKeyDims([2L], 3L)).Elem().Elem().Len());
+    line("TypeFor[map[[2]int32][3]byte]", [GoFunc("main.func5")] () => keyOf(reflect.TypeOf(ж<map<array<int32>, array<byte>>>.NilBoxOfKeyDims([2L], 3L)).Elem()));
+    line("TypeFor[*map[[2]int32]bool].Elem()", [GoFunc("main.func6")] () => keyOf(reflect.TypeOf(ж<ж<map<array<int32>, bool>>>.NilBoxOfKeyDims([2L])).Elem().Elem()));
+    line("TypeFor == TypeOf(make)", [GoFunc("main.func7")] () => AreEqual(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem(), reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, @string>(), 3))));
+    line("MapOf(TypeFor key) == TypeFor", [GoFunc("main.func8")] () => AreEqual(reflect.MapOf(reflect.TypeOf(ж<array<byte>>.NilBoxOfDims(3L)).Elem(), reflect.TypeFor<@string>()), reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem()));
     line("MakeMap(TypeFor) SetMapIndex", [GoFunc("main.func9")] () => {
-        var v = reflect.MakeMap(reflect.TypeFor<map<array<byte>, @string>>());
+        var v = reflect.MakeMap(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem());
         v.SetMapIndex(reflect.ValueOf(array<byte>([1, 2, 3])), reflect.ValueOf("x"));
         return v.Len();
     });
-    line("(*map[[2]int32]bool)(nil)", [GoFunc("main.func10")] () => keyOf(reflect.TypeOf((ж<map<array<int32>, bool>>)nil).Elem()));
-    ж<map<array<int32>, bool>> pm = default;
+    line("(*map[[2]int32]bool)(nil)", [GoFunc("main.func10")] () => keyOf(reflect.TypeOf(ж<map<array<int32>, bool>>.NilBoxOfKeyDims([2L])).Elem()));
+    ж<map<array<int32>, bool>> pm = ж<map<array<int32>, bool>>.NilBoxOfKeyDims([2L]);
     var pmʗ1 = pm;
-    line("var pm *map[[2]int32]bool", [GoFunc("main.func11")] () => keyOf(reflect.TypeOf(pmʗ1.OrTypedNil()).Elem()));
+    line("var pm *map[[2]int32]bool", [GoFunc("main.func11")] () => keyOf(reflect.TypeOf(pmʗ1.OrTypedNilKeyDims([2L])).Elem()));
     ref var h = ref heap(new holder(), out var Ꮡh);
-    line("field pm into any", [GoFunc("main.func12")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNil()).Elem()));
+    line("field pm into any", [GoFunc("main.func12")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNilKeyDims([2L])).Elem()));
     ref var m = ref heap<map<array<int32>, bool>>(GoReflect.WithMapKeyDims(new map<array<int32>, bool>(), 2), out var Ꮡm);
     line("TypeOf(&m).Elem()", [GoFunc("main.func13")] () => keyOf(reflect.TypeOf(Ꮡm).Elem()));
     ref var pp = ref heap<ж<map<array<int32>, bool>>>(Ꮡm, out var Ꮡpp);
     line("TypeOf(&pp).Elem().Elem()", [GoFunc("main.func14")] () => keyOf(reflect.TypeOf(Ꮡpp).Elem().Elem()));
     h.pm = Ꮡm;
-    line("live field pm into any", [GoFunc("main.func15")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNil()).Elem()));
+    line("live field pm into any", [GoFunc("main.func15")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNilKeyDims([2L])).Elem()));
 
     fmt.Println("non-empty interface:");
     ref var i = ref heap<I>(out var Ꮡi);

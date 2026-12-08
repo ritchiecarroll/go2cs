@@ -493,7 +493,11 @@ public static ж<Type> TypeOf(any a) {
     if (kind == GoReflect.Slice && dims is [nint elemLength]) {
         return s_oneDimDescriptors.GetOrAdd((dyn, elemLength), static key => synthType(key.type, [key.length], null, null, null, null, null));
     }
-    nint[]? keyDims = kind == GoReflect.Map ? GoReflect.MapKeyArrayDims(a) : null;
+    // A POINTER carries the key dims of the map it reaches, as it carries its pointee's array dims: Elem()
+    // hands them down to the map descriptor (PointeeMapKeyDims).
+    nint[]? keyDims = kind == GoReflect.Map ? GoReflect.MapKeyArrayDims(a)
+                    : kind == GoReflect.Pointer ? GoReflect.PointeeMapKeyDims(a)
+                    : null;
     nint[]?[]? paramDims = kind == GoReflect.Func ? GoReflect.FuncParamDims(a) : null;
     // A CHANNEL value carries the direction of the type it was made with, and a POINTER carries its
     // pointee's unshifted — the same two positions the array dims occupy, for the same reason.
