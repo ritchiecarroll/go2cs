@@ -1,0 +1,22 @@
+package convertedtestharness
+
+import "testing"
+
+// A function-local alias inside a Test func whose target is another function-local named type (spf13/cast's
+// TestAlias shape). Both local types lift into the internal test class, so the alias's `global using` must name
+// that class, not the production one. The alias to the production interface Pinger is the control: it keeps
+// the production class.
+func TestLocalAliasOfLocalType(t *testing.T) {
+	type myString string
+	type myOtherString myString
+	type myAliasString = myOtherString
+	type pingerAlias = Pinger
+
+	var s myAliasString = "x"
+	var other myOtherString = s
+	var p pingerAlias = &pinger{count: 1}
+
+	if string(s) != "x" || string(other) != "x" || p.Ping() != 2 {
+		t.Fatalf("got %q %q %d", string(s), string(other), p.Ping())
+	}
+}
