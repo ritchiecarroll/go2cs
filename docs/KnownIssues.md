@@ -1693,40 +1693,6 @@ Linux and macOS read the system's zone files, as Go does, and are not affected.
      which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
      error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
 
-## An alias of a slice or array of send-only or receive-only channels does not compile {#an-alias-of-a-slice-or-array-of-directional-channels-does-not-compile}
-
-**Symptom.** A converted package fails to build (CS1003, CS1001, then CS1529 on the `global using` lines after it)
-when it declares a type alias whose target is a slice or array of directional channels, such as
-`type Senders = []chan<- Job`, `type Receivers = []<-chan Job` or `type Pair = [2]chan<- Job`. The same happens when a
-directional channel is a type argument of a generic type, alone or inside a map, such as `type Outbox = Box[chan<- Job]`
-or `type Outboxes = map[string]Box[chan<- Job]`. For a receive-only element the converter also warns that it cannot
-render a C# type name.
-
-**Cause.** go2cs writes the alias as a `global using` whose target is built from the type's Go spelling. The step
-that turns `chan<- ` and `<-chan ` into C# handles a channel at the top of the target, behind a pointer or inside a
-map, but not as the element of a slice or array at the top or as a type argument, so the target keeps Go's channel
-syntax and does not parse. A map that holds a directional channel at any depth is written from its Go spelling as a
-whole, so it builds only when the channel sits where that step handles it. A directional channel alias with no slice,
-array or generic type around it (`type R = <-chan Job`), one behind a pointer, and a map whose value is a directional
-channel or a slice of them (`map[string][]chan<- Job`) convert and run as in Go.
-
-**Workaround.** Declare a defined type instead of an alias (`type Senders []chan<- Job`), or write the slice type
-where it is used (`[]chan<- Job`) without the alias. Both convert and run as in Go.
-
-<!-- 2026-12-08 (P4, seat 3b P4-ALIAS-COMPOSITE-LIFT, COORD 20261208T171151Z): found while giving map alias targets a
-     per-depth rendering; the new map arm declines any map that nests a directional channel (nestsDirectionalChan,
-     typeNameResolution.go), so the two map shapes above keep the Go-string path they had. Measured with the seat 3b
-     converter (747752f37a3) and the base converter alike: the targets read `go.slice<go.chan<_ ...>`,
-     `go.slice<go.<_chan ...>` and `go.array<go.chan<_ ...>`. A probe program built for linux failed at those lines; with
-     them removed, the map, pointer and top-level aliases and both workarounds built and printed what go run prints.
-     Pin: TestAliasOfNestedDirectionalChanPinned (src/go2cs/aliasDirectionalChanPin_test.go). The cure is queued as
-     P4-ALIAS-DIRCHAN, which retires this entry. -->
-<!-- 2026-12-08 (P4, seat 3b fold; P3 review 20261208T193229Z, COORD 20261208T201418Z): P3's probe found the type
-     argument shape: `Box[chan<- int]` keeps `chan<_` alone and inside a declined map, so the symptom, the cause and
-     the pin now carry it. Because the decline sends a whole map back to the Go-string path, a TEST variant's map with
-     a test-local key or value that also nests a directional channel still names the production class (the defect
-     seat 3 cured for the other maps). P4-ALIAS-DIRCHAN retires all three shapes together. -->
-
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
