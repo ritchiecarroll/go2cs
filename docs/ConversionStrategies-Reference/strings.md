@@ -248,7 +248,7 @@ A `var` initializer renders as an expression, so each literal piece of a concate
 
 Go's `string(x)` for an integer `x` yields the UTF-8 encoding of that code point. When `x` has a named integer type, its C# value is the type's wrapper struct, which converts implicitly only to its underlying integer, and C# never chains that conversion with `@string`'s. So the converter writes the underlying integer as an explicit step: `(@string)(byte)c`. A typed constant of the named type takes the same step, because it renders as the same wrapper.
 
-<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:19-25 -->
+<!-- source: src/tests/Behavioral/StringConvNamedInt/main.go:19-26 -->
 ```go
 type Character byte // named type over byte (goccy/go-yaml token.Character)
 …
