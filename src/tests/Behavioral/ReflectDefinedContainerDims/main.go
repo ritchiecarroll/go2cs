@@ -1,7 +1,7 @@
 // ReflectDefinedContainerDims: a DEFINED slice, map, chan or func type whose element chain reaches an
-// unnamed array carries that array's length in its own type. go2cs spells every [N]E as one array<E>,
-// so the length has to ride the defined type itself; read from a value and from the type alone, each
-// route must answer Go's length and one descriptor per Go type.
+// unnamed array (as an element, a map key or a func parameter) carries that array's length in its own
+// type. go2cs spells every [N]E as one array<E>, so the length has to ride the defined type itself; read
+// from a value and from the type alone, each route must answer Go's length and one descriptor per Go type.
 package main
 
 import (
@@ -21,6 +21,8 @@ type S2 []S
 type T struct{ X S }
 type SQ []quad
 type SQ2 [][2]quad
+type SM []map[[2]int]bool
+type SF []func([2]int)
 
 func l(t reflect.Type) (s string) {
 	defer func() {
@@ -40,6 +42,8 @@ func main() {
 	elem3 := func(t reflect.Type) reflect.Type { return t.Elem().Elem().Elem() }
 	key := func(t reflect.Type) reflect.Type { return t.Key() }
 	in0 := func(t reflect.Type) reflect.Type { return t.In(0) }
+	elemKey := func(t reflect.Type) reflect.Type { return t.Elem().Key() }
+	elemIn0 := func(t reflect.Type) reflect.Type { return t.Elem().In(0) }
 
 	row("S", reflect.TypeOf(S{{1, 2, 3}}), reflect.TypeFor[S](), elem)
 	row("S nil", reflect.TypeOf(S(nil)), reflect.TypeFor[S](), elem)
@@ -57,6 +61,10 @@ func main() {
 	row("SQ", reflect.TypeOf(SQ{{}}), reflect.TypeFor[SQ](), elem)
 	row("SQ2", reflect.TypeOf(SQ2{{}}), reflect.TypeFor[SQ2](), func(t reflect.Type) reflect.Type { return t.Elem().Elem() })
 	fmt.Println("SQ2 outer", l(reflect.TypeFor[SQ2]().Elem()))
+	// A map key or a func parameter inside the element chain.
+	row("SM", reflect.TypeOf(SM{{{1, 2}: true}}), reflect.TypeFor[SM](), elemKey)
+	row("SM nil", reflect.TypeOf(SM(nil)), reflect.TypeFor[SM](), elemKey)
+	row("SF", reflect.TypeOf(SF{func([2]int) {}}), reflect.TypeFor[SF](), elemIn0)
 
 	// Values built from the type alone.
 	fmt.Println("New(S elem)", reflect.New(reflect.TypeFor[S]().Elem()).Elem().Len())
