@@ -1547,8 +1547,8 @@ Linux and macOS read the system's zone files, as Go does, and are not affected.
 ## `reflect.StructOf` never returns the program's own struct type {#reflect-structof-never-returns-the-programs-own-struct-type}
 
 **Symptom.** The type `reflect.StructOf` builds is never equal to an unnamed struct type written in the program,
-even with the same fields: `reflect.StructOf([]reflect.StructField{{Name: "F", Type: reflect.TypeFor[int]()}}) ==
-reflect.TypeOf(struct{ F int }{})` is false, where Go answers true.
+even with the same fields. With `f := reflect.StructField{Name: "F", Type: reflect.TypeFor[int]()}`, the comparison
+`reflect.StructOf([]reflect.StructField{f}) == reflect.TypeOf(struct{ F int }{})` is false, where Go answers true.
 
 **Cause.** `reflect.StructOf` creates a .NET type for each field list it is given, and returns that same type when
 given the same list again. A struct type written in the program is a different .NET type, so the two
