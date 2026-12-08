@@ -1417,6 +1417,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckInterfaceEmbedAlias() => CheckTarget("InterfaceEmbedAlias");
 
     [TestMethod]
+    public void CheckInterfaceEmbedCoverageOrder() => CheckTarget("InterfaceEmbedCoverageOrder");
+
+    [TestMethod]
     public void CheckInterfaceEmbedUnexported() => CheckTarget("InterfaceEmbedUnexported");
 
     [TestMethod]
