@@ -1397,6 +1397,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckInterfaceFieldNamedScalar() => CheckTarget("InterfaceFieldNamedScalar");
 
     [TestMethod]
+    public void CheckInterfaceHeaderPointerFamily() => CheckTarget("InterfaceHeaderPointerFamily");
+
+    [TestMethod]
     public void CheckInterfaceHeaderWords() => CheckTarget("InterfaceHeaderWords");
 
     [TestMethod]

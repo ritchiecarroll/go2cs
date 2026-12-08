@@ -5091,7 +5091,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:3790-3811 -->
+<!-- source: src/core/reflect/value_impl.cs:3793-3814 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {

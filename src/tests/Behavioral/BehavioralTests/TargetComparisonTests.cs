@@ -1441,6 +1441,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckInterfaceFieldNamedScalar() => CheckTarget("InterfaceFieldNamedScalar");
 
     [TestMethod]
+    public void CheckInterfaceHeaderPointerFamily() => CheckTarget("InterfaceHeaderPointerFamily");
+
+    [TestMethod]
     public void CheckInterfaceHeaderWords() => CheckTarget("InterfaceHeaderWords");
 
     [TestMethod]

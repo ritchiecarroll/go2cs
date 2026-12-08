@@ -1947,7 +1947,10 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
     // allocate reads the foreign words it holds, through E's registered opener, and refuses by name an
     // E no compilation spells (G's ruling, 2026-10-19; GoReflect.OpenNewAtPointerArray). Every other
     // miss keeps the zero box, so gcbits' path is unchanged: its p is a tagged storage token.
-    object box = GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
+    // A pointer that carries its source (an interface header's Data word, a FromBox mint) names that source first: its
+    // number is a transient slot address no table resolves (GoReflect.ResolveNewAtSource).
+    object box = GoReflect.ResolveNewAtSource(p?.RetainedSource, (nuint)(uintptr)p, st) ??
+                 GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
     return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDir);
