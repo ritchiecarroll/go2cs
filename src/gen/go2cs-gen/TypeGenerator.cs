@@ -471,7 +471,10 @@ public class TypeGenerator : ISourceGenerator
 
                                 // A twin field of the struct m_value holds DIRECTLY is forwarded through its storage
                                 // (TwinFields.RefTo), read at the instantiation's types like the members. Over a chain
-                                // of definitions, m_value is the next wrapper, whose own forward is a ref already.
+                                // of definitions, m_value is the next wrapper, whose own forward is a ref already. Same
+                                // compilation only: over a struct in a CompilationReference (GenTests, the IDE) the storage
+                                // is internal to the other assembly, so the forward reads the by-value property by name,
+                                // CS8156 if reached (pinned by GenTests DefinedOverTwinFieldForwardTests).
                                 if (followedDefinitions.Count == 1 && underlyingCompilation == context.Compilation)
                                 {
                                     string[] structParameters = TypeArgumentSubstitution.TypeParameters(underlyingStruct);

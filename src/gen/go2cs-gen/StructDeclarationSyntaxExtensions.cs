@@ -149,7 +149,7 @@ public static class StructDeclarationSyntaxExtensions
                     {
                         // A layout twin is the Go field it stores: its Go name and generic struct type, never an embed
                         // (TwinFields). Code generated into the struct reaches it by that name.
-                        members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), twinName, false, false, IsMemberTypePublic(twinType)));
+                        members.Add((twinType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), Common.EscapeCsKeyword(twinName), false, false, IsMemberTypePublic(twinType)));
 
                         break;
                     }

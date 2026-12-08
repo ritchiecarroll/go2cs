@@ -90,15 +90,20 @@ public class DefinedOverTwinFieldForwardTests
             .ToList();
     }
 
-    private static (Dictionary<string, string> generated, Diagnostic[] errors) Run()
-    {
-        CSharpParseOptions options = new(LanguageVersion.Preview);
-        CSharpCompilationOptions compilationOptions = new(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true);
+    private static readonly CSharpParseOptions s_options = new(LanguageVersion.Preview);
 
-        CSharpCompilation compilation = CSharpCompilation.Create("tdf",
-            [CSharpSyntaxTree.ParseText(Package, options, path: Path), CSharpSyntaxTree.ParseText(TemplateUsings, options, path: @"C:\go2cs\src\core\tdf\obj\tdf.GlobalUsings.g.cs")],
-            References(),
-            compilationOptions);
+    private static CSharpCompilation Compile(string package, string path, string assembly, MetadataReference[]? extra = null)
+    {
+        return CSharpCompilation.Create(assembly,
+            [CSharpSyntaxTree.ParseText(package, s_options, path: path), CSharpSyntaxTree.ParseText(TemplateUsings, s_options, path: System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, "obj", assembly + ".GlobalUsings.g.cs"))],
+            [.. References(), .. extra ?? []],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: true));
+    }
+
+    private static (Dictionary<string, string> generated, Diagnostic[] errors) Run(string package = Package, string path = Path, string assembly = "tdf", MetadataReference[]? extra = null)
+    {
+        CSharpParseOptions options = s_options;
+        CSharpCompilation compilation = Compile(package, path, assembly, extra);
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new TypeGenerator())
             .WithUpdatedParseOptions(options)
@@ -146,5 +151,116 @@ public class DefinedOverTwinFieldForwardTests
         StringAssert.Contains(dd, "public ref global::go.slice<global::go.tdf_package.A> List => ref m_value.List;");
         StringAssert.Contains(dd, "public static ref global::go.slice<global::go.tdf_package.A> ᏑList(ref DD instance) => ref instance.m_value.List;");
         Assert.AreEqual(1, Count(dd, " List => "), "forwarded once");
+    }
+
+    // A twin whose Go name is a C# keyword, as the converter writes it: storage ᵂbase, property @base, attribute "base".
+    private const string KeywordPackage =
+        """
+        using go;
+
+        namespace go;
+
+        [GoPackage("kw")]
+        public static partial class kw_package
+        {
+            public partial struct A {
+                public B B;
+            }
+
+            public partial struct B {
+                [global::go.golib.GoTwinField(typeof(slice<A>), "base")] internal global::go.golib.GoSliceCell ᵂbase;
+                internal slice<A> @base { readonly get => global::go.golib.GoTwin.Slice<A>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂbase)); set => global::go.golib.GoTwin.Slice<A>(ref ᵂbase) = value; }
+                [global::go.golib.GoTwinField(typeof(map<@string, A>), "object")] internal global::go.golib.GoMapCell ᵂobject;
+                internal map<@string, A> @object { readonly get => global::go.golib.GoTwin.Map<@string, A>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂobject)); set => global::go.golib.GoTwin.Map<@string, A>(ref ᵂobject) = value; }
+            }
+
+            public partial struct DB /*B*/;
+
+            public static nint Probe()
+            {
+                var d = new DB();
+                d.@base = append(d.@base, new A());
+                DB.Ꮡobject(ref d) = new map<@string, A>();
+                return len(d.@base) + len(d.@object);
+            }
+        }
+        """;
+
+    [TestMethod]
+    public void ATwinNamedByACSharpKeywordIsForwardedEscaped()
+    {
+        // P3's probe (twin-forward review): `type B struct{ base []A; object map[string]A }`, `type DB B`. The member list
+        // carried a twin's Go name unescaped, so DB's forward read `ref ... base => ...`, which does not parse.
+        (Dictionary<string, string> generated, Diagnostic[] errors) = Run(KeywordPackage, @"C:\go2cs\src\core\kw\kw.cs", "kw");
+        string db = GeneratedFor(generated, "kw_package.DB.g.cs");
+
+        StringAssert.Contains(db, " @base => ref global::go.golib.GoTwin.Slice<global::go.kw_package.A>(ref m_value.ᵂbase);");
+        StringAssert.Contains(db, " @object => ref global::go.golib.GoTwin.Map<global::go.@string, global::go.kw_package.A>(ref m_value.ᵂobject);");
+        StringAssert.Contains(db, " Ꮡobject(ref DB instance) => ref global::go.golib.GoTwin.Map<global::go.@string, global::go.kw_package.A>(ref instance.m_value.ᵂobject);");
+        Assert.AreEqual(0, errors.Length, "the package compiles: " + string.Join("; ", errors.Take(5)));
+    }
+
+    [TestMethod]
+    public void OverASourceReferencedStructTheTwinIsForwardedByNameToday()
+    {
+        // TODAY'S BEHAVIOR, pinned (P3's NIT on the twin-forward seat): the storage forward is same-compilation only. Over a
+        // struct in a CompilationReference (GenTests, the IDE; a converted build references compiled metadata, which
+        // GetForeignStructMembers serves), the twin's storage is internal to the other assembly, so the forward names the
+        // Go name and reads `ref m_value.List`, a by-value property: CS8156 at the forward and at its Ꮡ accessor. A cure
+        // flips this arm.
+        string lib =
+            """
+            using go;
+
+            namespace go;
+
+            [GoPackage("tdflib")]
+            public static partial class tdflib_package
+            {
+                public partial struct A {
+                    public B B;
+                    public nint Tag;
+                }
+
+                public partial struct B {
+                    [global::go.golib.GoTwinField(typeof(slice<A>), "List")] internal global::go.golib.GoSliceCell ᵂList;
+                    public slice<A> List { readonly get => global::go.golib.GoTwin.Slice<A>(ref global::System.Runtime.CompilerServices.Unsafe.AsRef(in ᵂList)); set => global::go.golib.GoTwin.Slice<A>(ref ᵂList) = value; }
+                    public nint V;
+
+                    public B(NilType _) { }
+                }
+            }
+            """;
+        string main =
+            """
+            using go;
+
+            namespace go;
+
+            [GoPackage("tdfmain")]
+            public static partial class tdfmain_package
+            {
+                public partial struct DB /*global::go.tdflib_package.B*/;
+
+                public static nint Probe()
+                {
+                    var d = new DB();
+                    d.List = append(d.List, new tdflib_package.A());
+                    return len(d.List) + d.V;
+                }
+            }
+            """;
+
+        CSharpCompilation library = Compile(lib, @"C:\go2cs\src\core\tdflib\tdflib.cs", "tdflib");
+        (Dictionary<string, string> generated, Diagnostic[] errors) = Run(main, @"C:\go2cs\src\core\tdfmain\tdfmain.cs", "tdfmain", [library.ToMetadataReference()]);
+        string db = GeneratedFor(generated, "tdfmain_package.DB.g.cs");
+
+        StringAssert.Contains(db, "public ref global::go.slice<global::go.tdflib_package.A> List => ref m_value.List;");
+        StringAssert.Contains(db, "public static ref global::go.slice<global::go.tdflib_package.A> ᏑList(ref DB instance) => ref instance.m_value.List;");
+        StringAssert.Contains(db, "public ref nint V => ref m_value.V;", "a plain field forwards as ever");
+
+        string[] codes = errors.Select(error => error.Id).ToArray();
+        CollectionAssert.AreEqual(new[] { "CS8156", "CS8156" }, codes, "exactly the two by-name forwards: " + string.Join("; ", errors.Take(5)));
+        Assert.IsTrue(errors.All(error => error.Location.GetLineSpan().Path.EndsWith("tdfmain_package.DB.g.cs", StringComparison.Ordinal)), "both in DB's forward");
     }
 }
