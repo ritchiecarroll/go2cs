@@ -2797,6 +2797,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRefPrimaryFieldReceiver() => CheckTarget("RefPrimaryFieldReceiver");
 
     [TestMethod]
+    public void CheckReflectArrayDimsCarriers() => CheckTarget("ReflectArrayDimsCarriers");
+
+    [TestMethod]
     public void CheckReflectArrayDimsThroughPointer() => CheckTarget("ReflectArrayDimsThroughPointer");
 
     [TestMethod]
