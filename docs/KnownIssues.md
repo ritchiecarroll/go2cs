@@ -1336,6 +1336,9 @@ rather than answer 0. These types carry no length:
   `var s [][4]int32`;
 - the key or element of a nil map of arrays taken from its value, `reflect.TypeOf(m).Elem()` for
   `var m map[string][4]int`;
+- the key of a map with an array key reached through a slice, an array, a channel or another map's value,
+  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of a map held by a box `reflect.New` made,
+  `reflect.New(reflect.TypeFor[map[[3]byte]string]()).Elem().Type().Key()`;
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
   `F func([7]byte)`;
 - an array parameter of a func type reached through a pointer, `reflect.TypeOf(&g).Elem().In(0)` for
@@ -1358,7 +1361,10 @@ from a struct field, an element or a channel into `any`, or converted from a nil
 any other unnamed array pointer (`(*[4]byte)(unsafe.Pointer(nil))`). So does the key or element of a map of arrays
 made empty, `reflect.TypeOf(map[string][4]int{}).Elem()`, and the element of a slice of arrays reached through a
 pointer to its variable, `reflect.TypeOf(&s).Elem().Elem()`, however `s`
-was declared, and `new([][4]int)`. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
+was declared, and `new([][4]int)`. So does the key of a map reached through pointers alone, whether the type is
+named as a type argument (`reflect.TypeFor[map[[2]int]bool]().Key()`), written as a nil pointer
+(`(*map[[2]int]bool)(nil)`, declared, or read from a field into `any`) or read through a pointer to a live map
+(`reflect.TypeOf(&m).Elem().Key()`). A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
 of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
 of a func type built by `reflect.FuncOf`.
 
@@ -1429,6 +1435,18 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      bullets are gone. Guard: NilPtrArrayDimsProducers, 22 lines output-compared, 17 red at df695f89bd. Filed for
      after the seat, still refusing: the nil element of a []*[N]T read as TypeOf(s).Elem().Elem() (a type, not a
      value, so no boundary), a nil inside a non-empty interface, a defined pointer type, and a nil map. -->
+<!-- 2026-12-08, P2 P2-DIMS-FOLLOWON step 1 (claude/p2-dims-followon on b53e211ee3 + i9 G2 d3cd00b55d), COORD ruling
+     2026-12-08T05:45Z: a map KEY's lengths ride a typed nil pointer to the map in their own slot
+     (ж<T>.NilBoxOfKeyDims, OrTypedNilKeyDims at the boundary), and a live pointer asks the map it points at
+     (GoReflect.PointeeMapKeyDims); abi.TypeOf fills a pointer descriptor's key cargo, which Elem() hands down through
+     pointers only. So the TypeFor, nil-pointer and live-pointer routes to a map key are in the carry paragraph. The new
+     bullet names what stays refused: a map under a slice, array, channel or map value (no key cargo on those
+     descriptors; adding it would split TypeFor from TypeOf identity) and the key of a nil map in a box reflect.New made
+     (the nil-map design call, step 2). Measured at the merge before the fix, probe fo-probe: the non-empty-interface
+     and defined-pointer shapes the I9-NILPTR-DIMS block filed ("a nil inside a non-empty interface, a defined pointer
+     type") read go run on all 11 lines, so they are no longer open; they are guarded now. Guard:
+     ReflectArrayDimsCarriers, 34 lines output-compared, 13 red at 6983c808c9; GolibTests MapKeyDimsCarrierTests,
+     whose two Pinned arms hold the new bullet's two shapes refusing by name. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

@@ -27,6 +27,13 @@ internal interface IGoArrayDimsPointer
 {
     /// <summary>The Go array dimensions, outermost first.</summary>
     long[] Dims { get; }
+
+    /// <summary>
+    /// The Go array dimensions of the KEY of the map the pointer reaches through pointers alone, outermost
+    /// first, or null. The flat <see cref="Dims"/> list follows a map's VALUE, so a key's lengths need their
+    /// own slot: <c>(*map[[2]int32]bool)(nil)</c> carries <c>{2}</c> here and nothing in <see cref="Dims"/>.
+    /// </summary>
+    long[]? KeyDims { get; }
 }
 
 /// <summary>
@@ -62,14 +69,19 @@ internal interface IGoArrayDimsPointer
 internal sealed class NilArrayBox<T> : StandardBox<T>, IGoArrayDimsPointer
 {
     private readonly long[] m_dims;
+    private readonly long[]? m_keyDims;
 
-    internal NilArrayBox(long[] dims) : base(nil)
+    internal NilArrayBox(long[] dims, long[]? keyDims = null) : base(nil)
     {
         m_dims = dims;
+        m_keyDims = keyDims;
     }
 
     /// <summary>The Go array dimensions, outermost first — <c>[4][8]byte</c> ⇒ <c>{4, 8}</c>.</summary>
     public long[] Dims => m_dims;
+
+    /// <summary>The Go array dimensions of the reached map's key — <c>*map[[2]int32]bool</c> ⇒ <c>{2}</c>.</summary>
+    public long[]? KeyDims => m_keyDims;
 }
 
 /// <summary>
@@ -106,6 +118,9 @@ internal sealed class ArrayDimsBox<T> : StandardBox<T>, IGoArrayDimsPointer
 
     /// <summary>The Go array dimensions along the pointee's element chain, outermost first.</summary>
     public long[] Dims => m_dims;
+
+    /// <summary>None: a zero-value site stamps its pointee's element chain only.</summary>
+    public long[]? KeyDims => null;
 }
 
 /// <summary>
@@ -199,5 +214,26 @@ public abstract partial class ж<T>
             return NilBox;
 
         return (ж<T>)GoBoxTables.NilArrayBoxes.GetOrAdd((typeof(T), new GoArrayDimsKey(dims)), static key => new NilArrayBox<T>(key.Item2.Dims));
+    }
+
+    /// <summary>
+    /// The canonical typed nil for a pointer whose pointee reaches a MAP through pointers alone, carrying the
+    /// Go array dimensions of that map's KEY and, as <see cref="NilBoxOfDims"/> does, every array along the
+    /// pointee's element chain — what <c>(*map[[2]int32]bool)(nil)</c> is.
+    /// </summary>
+    /// <param name="keyDims">The key's Go array dimensions, outermost first.</param>
+    /// <param name="dims">The element chain's Go array dimensions, outermost first (none for a scalar value).</param>
+    /// <remarks>
+    /// The flat dims list follows a map's value, so <c>map[[2]int32]bool</c> and <c>map[[3]int32]bool</c> had
+    /// identical nils and <c>reflect.TypeFor[map[[2]int32]bool]().Key().Len()</c> refused. Interned per
+    /// <c>(T, keyDims, dims)</c> for <see cref="NilBoxOfDims"/>'s reason: one Go type, one typed nil.
+    /// </remarks>
+    public static ж<T> NilBoxOfKeyDims(long[] keyDims, params long[] dims)
+    {
+        if (keyDims is not { Length: > 0 })
+            return NilBoxOfDims(dims);
+
+        return (ж<T>)GoBoxTables.NilKeyDimsBoxes.GetOrAdd((typeof(T), new GoArrayDimsKey(keyDims), new GoArrayDimsKey(dims ?? [])),
+            static key => new NilArrayBox<T>(key.Item3.Dims, key.Item2.Dims));
     }
 }

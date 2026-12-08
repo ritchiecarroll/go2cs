@@ -3106,9 +3106,8 @@ Without the cargo `reflect.TypeOf(p).Elem()` read `[]int` where Go reads `[6]int
 
 Limits:
 
-- **A non-empty interface does not carry the lengths**: the boundary is the empty interface only, so a nil
-  `*[N]T` boxed into an interface with methods, a nil element of a slice of pointers read as
-  `reflect.TypeOf(s).Elem().Elem()`, and a DEFINED pointer type keep the old answer.
+- **A nil element of a slice of pointers read as a type** (`reflect.TypeOf(s).Elem().Elem()` for
+  `s := []*[4]int{nil}`) keeps the old answer: it is a type, not a value, so no boundary sees it.
 - **A nil map** has no store to record on, and keeps the observation-only answer a nil slice keeps.
 
 Guarded by: `NilPtrArrayDimsProducers` (output-compared with `go run`: every producer above, the addresses
@@ -3121,6 +3120,59 @@ of the stamped variables, the map literal, `make` and a nested map value), the G
      producer stamps for local and package nil and zero, and the map store dims at creation. Red control: the
      row converted by df695f89bd reads 17 of its 22 lines wrong. Filed for after this seat: a nil element of
      []*[N]T, non-empty-interface adapters, defined pointer types. -->
+
+### A map key's lengths ride a pointer to the map
+
+The flat list of lengths a typed nil carries follows a map's value, so `(*map[[2]int32]bool)(nil)` and
+`(*map[[3]int32]bool)(nil)` were the same C# value, and `reflect.TypeFor[map[[3]byte]string]().Key().Len()`
+refused. A pointer that reaches a map through pointers alone now carries the key's lengths in a slot of their
+own: `NilBoxOfKeyDims(keyDims, dims)` for a nil, `OrTypedNilKeyDims` at the empty-interface boundary, and a
+live pointer asks the map it points at. `reflect.TypeFor` of such a map takes the same rewrite as an array type
+argument.
+
+```go
+	line("TypeFor[map[[3]byte]string]", func() any { return keyOf(reflect.TypeFor[map[[3]byte]string]()) })
+…
+	var pm *map[[2]int32]bool
+…
+	line("field pm into any", func() any { return keyOf(reflect.TypeOf(h.pm).Elem()) })
+```
+
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:71 -->
+```csharp
+    line("TypeFor[map[[3]byte]string]", [GoFunc("main.func3")] () => keyOf(reflect.TypeOf(ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem()));
+```
+
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:83 -->
+```csharp
+    ж<map<array<int32>, bool>> pm = ж<map<array<int32>, bool>>.NilBoxOfKeyDims([2L]);
+```
+
+<!-- source: src/tests/Behavioral/ReflectArrayDimsCarriers/main.cs.target:87 -->
+```csharp
+    line("field pm into any", [GoFunc("main.func12")] () => keyOf(reflect.TypeOf(Ꮡh.Value.pm.OrTypedNilKeyDims([2L])).Elem()));
+```
+
+Why: a pointer descriptor already hands its key cargo down to the map in `Elem()`; nothing filled it from a
+nil or a live pointer.
+
+Limits:
+
+- **A map under a slice, an array, a channel or another map's value** keeps the old answer
+  (`reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()` refuses by name): those descriptors carry no key cargo,
+  and giving them one would make `TypeFor` and `TypeOf` of the same slice type two descriptors.
+- **A nil map in a box `reflect.New` made** has no store to record on, as above.
+
+Guarded by: `ReflectArrayDimsCarriers` (output-compared with `go run`: TypeFor, a conversion, a declared nil, a
+nil and a live field, `TypeOf(&m)`, identity against `TypeOf(make(…))` and `MapOf`, and guard sections for a
+non-empty interface over an array, a defined pointer type `type P *[4]int` and pointers to arrays converted from
+`unsafe.Pointer`), the GolibTests `MapKeyDimsCarrierTests` (with two pinned arms for the limits), and the unit
+tests `TestNilArrayPtrKeyDimsReachesTheFirstMapThroughPointers` and `TestTypeForCarriesArrayDimsPredicate`.
+<!-- Seat claude/p2-dims-followon (P2-DIMS-FOLLOWON step 1), on b53e211ee3 + i9 G2 d3cd00b55d. COORD ruling
+     2026-12-08T05:45Z (plan) and 06:32Z (design approved). Red control: the row converted at 6983c808c9 reads 13
+     of its 34 lines wrong, all in the map key section. Footprint predicted before the fix: std 0 files, CNR the
+     new row plus ReflectTypeForArrayDims main.cs 1 line. CNR met it. The non-empty-interface and defined-pointer
+     shapes filed by the seat above read go run on every probed line at the merge; they are guards here. -->
 
 ### `reflect.Type.Len` refuses an array length it cannot see
 

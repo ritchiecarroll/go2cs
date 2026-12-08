@@ -1114,6 +1114,39 @@ public static partial class GoReflect
     }
 
     /// <summary>
+    /// The array dims of the KEY of the map a pointer reaches through pointers alone, or null: the key twin of
+    /// <see cref="PointeeArrayDims"/>, read into a pointer descriptor's key cargo, which Elem() hands down.
+    /// </summary>
+    /// <remarks>
+    /// A typed nil minted as <c>ж&lt;T&gt;.NilBoxOfKeyDims</c> carries them, because there is no map to ask;
+    /// a live pointer asks the map it points at, as <see cref="MapKeyArrayDims"/> asks a map value. Before this
+    /// a pointer descriptor's key cargo was never filled, so <c>reflect.TypeOf(&amp;m).Elem().Key().Len()</c> of
+    /// <c>m := make(map[[2]int32]bool)</c> refused where Go reads 2.
+    /// </remarks>
+    public static nint[]? PointeeMapKeyDims(object? value) => pointeeMapKeyDims(value, 0);
+
+    private static nint[]? pointeeMapKeyDims(object? value, int depth)
+    {
+        object? box = unwrapAdapters(value);
+
+        if (box is IGoArrayDimsPointer { KeyDims.Length: > 0 } carrier)
+            return toNintDims(carrier.KeyDims!);
+
+        if (box is null || box is INilPointer { IsNilPointer: true } || depth > MaxLayoutDepth ||
+            !TryPointerBoxElement(box.GetType(), out Type? pointee))
+        {
+            return null;
+        }
+
+        return KindOf(pointee) switch
+        {
+            Map => MapKeyArrayDims(ReadPointerSlot(box)),
+            Pointer => pointeeMapKeyDims(ReadPointerSlot(box), depth + 1),
+            _ => null
+        };
+    }
+
+    /// <summary>
     /// The POINTEE type of a boxed Go pointer value — the managed answer to <c>(*T)</c>'s
     /// <c>T</c> — or null when <paramref name="value"/> is not a Go pointer at all.
     /// </summary>

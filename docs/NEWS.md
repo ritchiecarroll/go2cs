@@ -59,9 +59,9 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   <!-- Train 22 and train 20, about twenty merges; the companion page, "Silent wrong results, now Go's", lists each. -->
 - **`reflect.TypeFor` describes an array type with its length.** `reflect.TypeFor[[4]int32]()`, and the same array
   reached through a pointer, slice, map value, channel or another array, now carries its length, so `Len`, `Size`,
-  `reflect.New` and `reflect.Zero` answer as Go does. Two shapes still have no length and refuse by name when one
-  is read: an array used as a map key, as in `reflect.TypeFor[map[[2]int]bool]()`, and an array of a named array
-  type, as in `reflect.TypeFor[[2]quad]()` where `type quad [4]int32`.
+  `reflect.New` and `reflect.Zero` answer as Go does, and so does an array used as a map key (see below). An array
+  of a named array type, as in `reflect.TypeFor[[2]quad]()` where `type quad [4]int32`, still has no length and
+  refuses by name when one is read.
   <!-- Queue item D, claude/i9-typefor-dims, stacked on claude/i9-slice-array-addr-dims (COORD rulings 2026-12-07:
        scope, base, and the map-key limitation disclosed here). Guard: src/tests/Behavioral/ReflectTypeForArrayDims;
        the converter emits Go's own TypeFor body, TypeOf((*X)(nil)).Elem(), at the call site. The array-of-named
@@ -71,11 +71,18 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
 - **A nil pointer to an array, and an empty map of arrays, keep the array's length.** `reflect.TypeOf(p).Elem()`
   for a nil `*[4]int` answers `[4]int` wherever the nil came from: a variable declared `= nil` or at package level,
   a struct field, a slice, array or map element, or a channel receive. An empty map whose key or value is an array,
-  `map[string][4]int{}` or `make(map[[8]byte]bool)`, answers the length too. A nil map, and a nil pointer held in an
-  interface with methods, still refuse by name
+  `map[string][4]int{}` or `make(map[[8]byte]bool)`, answers the length too. A nil map still refuses by name
   ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
   <!-- I9-NILPTR-DIMS, claude/p2-nilptr-dims on claude/i9-typefor-dims df695f89bd (COORD ruling 2026-12-07T21:50Z).
-       Guard: src/tests/Behavioral/NilPtrArrayDimsProducers, 22 lines output-compared, 17 red at df695f89bd. -->
+       Guard: src/tests/Behavioral/NilPtrArrayDimsProducers, 22 lines output-compared, 17 red at df695f89bd. The
+       "interface with methods" clause it carried is gone: P2-DIMS-FOLLOWON measured those shapes equal to go run. -->
+- **A map's array key keeps its length through a pointer.** `reflect.TypeFor[map[[2]int]bool]().Key().Len()` answers
+  2, and so does the key read through a nil pointer to the map (a conversion, a declared nil, a nil field crossing
+  into `any`) or through a pointer to a live map, `reflect.TypeOf(&m).Elem().Key()`. A map reached through a slice,
+  an array, a channel or another map's value still refuses by name
+  ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
+  <!-- P2-DIMS-FOLLOWON step 1, claude/p2-dims-followon (COORD rulings 2026-12-08T05:45Z and 06:32Z). Guard:
+       src/tests/Behavioral/ReflectArrayDimsCarriers, 34 lines output-compared, 13 red at 6983c808c9. -->
 - **Go's order of evaluation.** Where a call in a statement can change a variable read to its left, the statement's
   calls run first and the plain operands are read after them, as Go's compiler does. Calls whose results spread into
   another call (`f(g())`), and method values, keep Go's order with the calls around them. The forms this does not

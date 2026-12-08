@@ -44,6 +44,12 @@ var (
 	named       quad
 	namedSlice  []quad
 	mapKey      map[[2]int]bool
+	mapKeyPtr   *map[[3]byte]string
+	mapKeyBoth  map[[2]int][3]byte
+	mapKeyQuad  map[[2]quad]int
+	mapKeySlice []map[[2]int]bool
+	mapKeyField map[struct{ A [3]byte }]bool
+	mapKeyInner map[string]map[[2]int]bool
 	field       struct{ A [3]byte }
 	fieldSlice  []struct{ A [3]byte }
 	scalar      int32
@@ -83,8 +89,17 @@ func TestTypeForCarriesArrayDimsPredicate(t *testing.T) {
 		// A named array brings its own length; so does every container of it, which holds no unnamed array.
 		{"named", false},
 		{"namedSlice", false},
-		// A map KEY is off the nil's walk (Elem of a map is its value), so it keeps the refusal by name.
-		{"mapKey", false},
+		// A map KEY reached through pointers alone rides the nil's key slot (nilArrayPtrKeyDims), whole arrays,
+		// named elements included, with or without value lengths beside it.
+		{"mapKey", true},
+		{"mapKeyPtr", true},
+		{"mapKeyBoth", true},
+		{"mapKeyQuad", true},
+		// A map reached through a slice or another map's value has no key slot to ride, and a key whose array is
+		// a struct field is off the key's own walk: all three keep the refusal by name.
+		{"mapKeySlice", false},
+		{"mapKeyField", false},
+		{"mapKeyInner", false},
 		// A struct field is off the walk too.
 		{"field", false},
 		{"fieldSlice", false},
@@ -140,16 +155,20 @@ func sliceOf() reflect.Type   { return reflect.TypeFor[[][4]int32]() }
 func viaNamed() reflect.Type  { return reflect.TypeFor[[2]quad]() }
 func aliased() reflect.Type   { return r.TypeFor[[4]int32]() }
 
-// CONTROLS: a named array, a map key, a struct field, a type parameter, no array.
-func named() reflect.Type     { return reflect.TypeFor[quad]() }
 func mapKey() reflect.Type    { return reflect.TypeFor[map[[2]int]bool]() }
+func mapKeyBoth() reflect.Type { return reflect.TypeFor[map[[2]int][3]byte]() }
+
+// CONTROLS: a named array, a map under a slice, a struct field, a type parameter, no array.
+func named() reflect.Type     { return reflect.TypeFor[quad]() }
+func mapKeySlice() reflect.Type { return reflect.TypeFor[[]map[[2]int]bool]() }
 func field() reflect.Type     { return reflect.TypeFor[struct{ A [3]byte }]() }
 func generic[T any]() reflect.Type { return reflect.TypeFor[[4]T]() }
 func scalar() reflect.Type    { return reflect.TypeFor[int32]() }
 
 func main() {
 	fmt.Println(unnamed(), nested(), pointer(), sliceOf(), viaNamed(), aliased())
-	fmt.Println(named(), mapKey(), field(), generic[int](), scalar())
+	fmt.Println(mapKey(), mapKeyBoth())
+	fmt.Println(named(), mapKeySlice(), field(), generic[int](), scalar())
 }
 `)
 
@@ -188,7 +207,9 @@ func main() {
 		{"sliceOf", "reflect.TypeOf(ж<slice<array<int32>>>.NilBoxOfDims(4L)).Elem()"},
 		{"viaNamed", "reflect.TypeFor<array<quad>>()"},
 		{"named", "reflect.TypeFor<quad>()"},
-		{"mapKey", "reflect.TypeFor<map<array<nint>, bool>>()"},
+		{"mapKey", "reflect.TypeOf(ж<map<array<nint>, bool>>.NilBoxOfKeyDims([2L])).Elem()"},
+		{"mapKeyBoth", "reflect.TypeOf(ж<map<array<nint>, array<byte>>>.NilBoxOfKeyDims([2L], 3L)).Elem()"},
+		{"mapKeySlice", "reflect.TypeFor<slice<map<array<nint>, bool>>>()"},
 		{"scalar", "reflect.TypeFor<int32>()"},
 	} {
 		if body := firstLine(emittedFunction(t, mainCs, arm.function)); !strings.Contains(body, arm.want) {
