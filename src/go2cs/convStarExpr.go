@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"go/ast"
 	"go/types"
-	"strings"
 )
 
 func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) string {
@@ -105,12 +104,17 @@ func (v *Visitor) convStarExpr(starExpr *ast.StarExpr, context StarExprContext) 
 			// A parameter a func literal repoints has no alias anywhere (see
 			// closureRepointedPointerParams): it takes the box form in the body too, with the
 			// nil-deferring accessor its alias was declared with (as convIdent reads it).
+			//
+			// The box is named for the GO parameter name (boxBaseName), as the signature declares it,
+			// never for the rendered value name: a parameter whose name is escaped (`slice` renders
+			// `Δslice`) or shadow-renamed keeps its box `Ꮡslice`, and `ᏑΔslice` is a name nothing
+			// declares (CS0103, robfig/cron's chain_test).
 			if v.paramReadsThroughBox(v.info.ObjectOf(ident)) {
-				return AddressPrefix + strings.TrimPrefix(v.getIdentName(ident), "@") + "." + NilDeferringDerefAccessor
+				return AddressPrefix + v.boxBaseName(ident) + "." + NilDeferringDerefAccessor
 			}
 
 			if v.lambdaCapture != nil && v.lambdaCapture.conversionInLambda {
-				return AddressPrefix + strings.TrimPrefix(v.getIdentName(ident), "@") + derefAccessor
+				return AddressPrefix + v.boxBaseName(ident) + derefAccessor
 			}
 
 			// Prefer to use local reference instead of dereferencing a pointer
