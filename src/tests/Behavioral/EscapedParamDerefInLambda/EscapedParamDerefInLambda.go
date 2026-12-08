@@ -32,9 +32,13 @@ func lengthLater(slice *[]int) func() int {
 	return func() int { return len(*slice) }
 }
 
-// A parameter that shadows an import of its file (testing/quick's `rand`) is renamed as well.
-func bumpLater(rand *int) func() {
-	return func() { *rand += 10 }
+// A parameter that shadows a package its own type names (testing/quick's `rand *rand.Rand`) is renamed, so its
+// box is too: the literal must name the renamed box.
+func drawLater(rand *rand.Rand) func() int {
+	return func() int {
+		r := *rand
+		return r.Intn(1)
+	}
 }
 
 func main() {
@@ -44,7 +48,5 @@ func main() {
 	wrapper(&nums, 3)()()
 	fmt.Println(nums, lengthLater(&nums)())
 
-	n := 5
-	bumpLater(&n)()
-	fmt.Println(n, rand.New(rand.NewSource(1)).Intn(1) == 0)
+	fmt.Println(drawLater(rand.New(rand.NewSource(1)))(), lengthLater(&nums)() == 4)
 }

@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("EscapedParamDerefInLambda.go", "EscapedParamDerefInLambda.cs", "AAgagoC4ooKAuILMgqiCgLaCgoKCgrSCgg==", "14-14:1;20-20:1;25-27:1;26-26:1.1;32-32:1;37-37:1")]
+[assembly: GoPositionMap("EscapedParamDerefInLambda.go", "EscapedParamDerefInLambda.cs", "AAgagoC4ooKAuILMgqqCgoK4goKCgoK0", "14-14:1;20-20:1;25-27:1;26-26:1.1;32-32:1;38-41:1")]
 // </GoSourcePositionMaps>
 
 namespace go;

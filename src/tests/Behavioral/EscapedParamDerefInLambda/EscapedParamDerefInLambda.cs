@@ -31,9 +31,10 @@ internal static Func<nint> lengthLater(ж<slice<nint>> Δslice) {
     return [GoFunc("lengthLater.func1")] () => len(Δslice.ValueSlot);
 }
 
-internal static Action bumpLater(ж<nint> rand) {
-    return [GoFunc("bumpLater.func1")] () => {
-        rand.Value += 10;
+internal static Func<nint> drawLater(ж<rand.Rand> randΔ1) {
+    return [GoFunc("drawLater.func1")] () => {
+        var r = randΔ1.Value;
+        return r.Intn(1);
     };
 }
 
@@ -46,12 +47,7 @@ internal static void main() {
     var evalᴛ2 = evalᴛ1();
     fmt.Println(nums, evalᴛ2);
 
-    ref var n = ref heap<nint>(5, out var Ꮡn);
-    bumpLater(Ꮡn)();
-    var evalᴛ3 = rand.NewSource(1);
-    var evalᴛ4 = rand.New(evalᴛ3);
-    var evalᴛ5 = evalᴛ4.Intn(1);
-    fmt.Println(n, evalᴛ5 == 0);
+    fmt.Println(drawLater(rand.New(rand.NewSource(1)))(), lengthLater(Ꮡnums)() == 4);
 }
 
 } // end main_package
