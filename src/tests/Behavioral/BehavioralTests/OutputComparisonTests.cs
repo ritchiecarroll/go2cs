@@ -1199,6 +1199,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckGoCallNamedFuncType() => CheckTarget("GoCallNamedFuncType");
 
     [TestMethod]
+    public void CheckGoDeferBoxedInterfaceArg() => CheckTarget("GoDeferBoxedInterfaceArg");
+
+    [TestMethod]
     public void CheckGoDeferConstArgs() => CheckTarget("GoDeferConstArgs");
 
     [TestMethod]
