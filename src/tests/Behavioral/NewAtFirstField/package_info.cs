@@ -45,6 +45,7 @@ using static go.main_package;
 // go2cs-gen emits a field property on the pointer for each of their fields.
 [assembly: GoFieldAccess(typeof(eface))]
 [assembly: GoFieldAccess(typeof(fpair))]
+[assembly: GoFieldAccess(typeof(named))]
 [assembly: GoFieldAccess(typeof(outer))]
 [assembly: GoFieldAccess(typeof(point))]
 
@@ -56,7 +57,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA0ooqaCABEkgoKCppKUgoKCgpSWkqSWkoKUkoKUkoKUkoKClIY=", "44-48:1;58-60:1;61-63:2;64-66:3;67-70:4;71-74:5;75-78:6;79-83:7;84-86:8;87-89:9", "", "", "", "40:39,41:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA0qoqaCACVMgoKCppKUgoKCgoKClJaSpJaSgpSSgpSSgpSSgoKUhpaSgoKUkoKClJKClJKCgg==", "65-69:1;81-83:1;84-86:2;87-89:3;90-93:4;94-97:5;98-101:6;102-106:7;107-109:8;110-112:9;113-117:10;118-122:11;123-126:12;127-131:13", "", "", "", "60:39,61:9")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -74,8 +75,12 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial struct eface {}
     internal partial struct fpair {}
+    internal partial struct label {}
+    internal partial struct named {}
     internal partial struct outer {}
+    internal partial struct ovec {}
     public partial struct point {}
+    public partial struct vec {}
     // </TypeAccessibility>
 
     // Go initializes an imported package before the importing package, for every import

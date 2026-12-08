@@ -36,6 +36,26 @@ partial struct fpair {
     public float64 G;
 }
 
+public partial struct vec {
+    public nint X;
+    public nint Y;
+}
+
+partial struct ovec {
+    public vec V;
+    public nint W;
+}
+
+partial struct named {
+    public @string Name;
+    public nint N;
+}
+
+partial struct label {
+    public @string Text;
+    public nint Count;
+}
+
 internal static void @try(@string name, Func<@string> f) { GoFrame ᒐ = default; try {
     defer([GoFunc("try.func1")] () => {
         var r = recover(); if (r != nil) {
@@ -50,7 +70,9 @@ internal static void main() {
     ref var p = ref heap<point>(new point(A: 3, B: 4), out var Ꮡp);
     ref var o = ref heap<outer>(new outer(In: new point(A: 5, B: 6), Z: 7), out var Ꮡo);
     ref var s = ref heap<fpair>(new fpair(F: 1.5D, G: 2D), out var Ꮡs);
-    var (pt, ot, st) = (reflect.TypeOf(p), reflect.TypeOf(o), reflect.TypeOf(s));
+    ref var n = ref heap<named>(new named(Name: "go", N: 5), out var Ꮡn);
+    var (pt, ot, st, nt) = (reflect.TypeOf(p), reflect.TypeOf(o), reflect.TypeOf(s), reflect.TypeOf(n));
+    var (vt, ovt, lt) = (reflect.TypeOf(new vec()), reflect.TypeOf(new ovec()), reflect.TypeOf(new label()));
 
     var ptʗ1 = pt;
     @try("first field as its struct", [GoFunc("main.func1")] () => fmt.Sprint(reflect.NewAt(ptʗ1, @unsafe.Pointer.FromPinnedBox(Ꮡp.ᏑA)).Elem().Interface()));
@@ -85,6 +107,29 @@ internal static void main() {
     @try("float first field as uint64 is the field", [GoFunc("main.func8")] () => fmt.Sprintf("%#x"u8, reflect.NewAt(reflect.TypeOf((uint64)0), @unsafe.Pointer.FromPinnedBox(Ꮡs.ᏑF)).Elem().Uint()));
     var stʗ1 = st;
     @try("float first field as its struct", [GoFunc("main.func9")] () => fmt.Sprint(reflect.NewAt(stʗ1, @unsafe.Pointer.FromPinnedBox(Ꮡs.ᏑF)).Elem().Interface()));
+    var vtʗ1 = vt;
+    @try("first field as a struct of the same fields", [GoFunc("main.func10")] () => {
+        var v = reflect.NewAt(vtʗ1, @unsafe.Pointer.FromPinnedBox(Ꮡp.ᏑA)).Elem();
+        v.Field(1).SetInt(4);
+        return fmt.Sprint(v.Interface(), " ", Ꮡp.Value);
+    });
+    var ovtʗ1 = ovt;
+    @try("nested first field as an outer of the same fields", [GoFunc("main.func11")] () => {
+        var v = reflect.NewAt(ovtʗ1, @unsafe.Pointer.FromPinnedBox(Ꮡo.ᏑIn.ᏑA)).Elem();
+        v.Field(1).SetInt(7);
+        return fmt.Sprint(v.Interface(), " ", Ꮡo.Value);
+    });
+    var ntʗ1 = nt;
+    @try("string first field as its struct", [GoFunc("main.func12")] () => {
+        var v = reflect.NewAt(ntʗ1, @unsafe.Pointer.FromPinnedBox(Ꮡn.ᏑName));
+        return fmt.Sprint(v.Elem().Interface(), " ", v.Interface()._<ж<named>>() == Ꮡn);
+    });
+    var ltʗ1 = lt;
+    @try("string first field as a struct of the same fields", [GoFunc("main.func13")] () => {
+        var v = reflect.NewAt(ltʗ1, @unsafe.Pointer.FromPinnedBox(Ꮡn.ᏑName)).Elem();
+        v.Field(1).SetInt(6);
+        return fmt.Sprint(v.Interface(), " ", Ꮡn.Value);
+    });
 }
 
 } // end main_package
