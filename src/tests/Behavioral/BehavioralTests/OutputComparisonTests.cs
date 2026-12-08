@@ -626,6 +626,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedInterfaceOverNamed() => CheckTarget("DefinedInterfaceOverNamed");
 
     [TestMethod]
+    public void CheckDefinedNamedPointer() => CheckTarget("DefinedNamedPointer");
+
+    [TestMethod]
     public void CheckDefinedOverForeignNamedSlice() => CheckTarget("DefinedOverForeignNamedSlice");
 
     [TestMethod]
