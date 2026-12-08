@@ -28,7 +28,7 @@ internal static void main() {
     nint n = 0x4e16;
     uint16 u = 'é';
     digit d = (rune)'3';
-    fmt.Println((literalErr)(@string)r, (literalErr)(@string)n, (literalErr)(@string)u, (literalErr)(@string)(byte)d, (literalErr)((@string)((byte)d + 1)));
+    fmt.Println((literalErr)(@string)r, (literalErr)(@string)n, (literalErr)(@string)u, (literalErr)(@string)(byte)d, (literalErr)((@string)(byte)(d + 1)));
     fmt.Println((literalErr)(@string)(rune)star, ((literalErr)(@string)(rune)utf8.RuneError) == "�"u8, len((literalErr)(@string)n), (((literalErr)(@string)(rune)'A'))[0]);
 }
 
