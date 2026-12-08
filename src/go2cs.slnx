@@ -1433,6 +1433,7 @@
     <Project Path="tests/Behavioral/ReflectShellAccessors/ReflectShellAccessors.csproj" />
     <Project Path="tests/Behavioral/ReflectShellAccessors/typelib/ReflectShellAccessors.typelib.csproj" />
     <Project Path="tests/Behavioral/ReflectSizedArrayNamedElem/ReflectSizedArrayNamedElem.csproj" />
+    <Project Path="tests/Behavioral/ReflectSliceArrayPtrDims/ReflectSliceArrayPtrDims.csproj" />
     <Project Path="tests/Behavioral/ReflectStringWindow/ReflectStringWindow.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOf/ReflectStructOf.csproj" />
     <Project Path="tests/Behavioral/ReflectStructTagCopy/ReflectStructTagCopy.csproj" />

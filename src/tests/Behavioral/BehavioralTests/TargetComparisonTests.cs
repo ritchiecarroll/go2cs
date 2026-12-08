@@ -2941,6 +2941,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckReflectSizedArrayNamedElem() => CheckTarget("ReflectSizedArrayNamedElem");
 
     [TestMethod]
+    public void CheckReflectSliceArrayPtrDims() => CheckTarget("ReflectSliceArrayPtrDims");
+
+    [TestMethod]
     public void CheckReflectStringWindow() => CheckTarget("ReflectStringWindow");
 
     [TestMethod]
