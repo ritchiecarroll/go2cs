@@ -36,18 +36,18 @@ internal static B newB() { return new B(M: new map<@string, A>{}, N: new map<cha
 internal static B gb = newB();
 
 internal static void valueRecv(this B b) {
-    b.N[k]++;
-    b.M["v"] = new A(Tag: 1);
+    B.ᏑN(ref b)[k]++;
+    B.ᏑM(ref b)["v"] = new A(Tag: 1);
 }
 
 internal static void pointerRecv(this ref B b) {
-    b.N[k] += 2;
-    b.M["p"] = new A(Tag: 2);
+    B.ᏑN(ref b)[k] += 2;
+    B.ᏑM(ref b)["p"] = new A(Tag: 2);
 }
 
 internal static void ptrParam(ref B p) {
-    p.M["q"] = new A(Tag: 15);
-    p.N[k] += 2;
+    B.ᏑM(ref p)["q"] = new A(Tag: 15);
+    B.ᏑN(ref p)[k] += 2;
 }
 
 internal static void ptrRepointed(ж<B> p) {
@@ -56,14 +56,14 @@ internal static void ptrRepointed(ж<B> p) {
     [GoFunc("ptrRepointed.func1")] void f() {
         p = qʗ1;
     }
-    p.DerefOrNull().M["r"] = new A(Tag: 16);
+    B.ᏑM(ref p.DerefOrNull())["r"] = new A(Tag: 16);
     f();
 }
 
 internal static void ptrCaptured(ж<B> p) {
     [GoFunc("ptrCaptured.func1")] void f() {
-        p.Value.M["s"] = new A(Tag: 17);
-        p.Value.N[k]++;
+        B.ᏑM(ref p.Value)["s"] = new A(Tag: 17);
+        B.ᏑN(ref p.Value)[k]++;
     }
     f();
 }
@@ -95,57 +95,57 @@ internal static void show(@string label, B b) {
 
 internal static void main() {
     ref var b = ref heap<B>(newB(), out var Ꮡb);
-    b.M["a"] = new A(Tag: 1);
-    b.N[k] += 5;
-    b.N[k]++;
-    b.N[k] -= 2;
-    b.N[k]--;
-    b.N[k] *= 3;
+    B.ᏑM(ref b)["a"] = new A(Tag: 1);
+    B.ᏑN(ref b)[k] += 5;
+    B.ᏑN(ref b)[k]++;
+    B.ᏑN(ref b)[k] -= 2;
+    B.ᏑN(ref b)[k]--;
+    B.ᏑN(ref b)[k] *= 3;
     show("local:", b);
 
     var p = Ꮡb;
     p.M["b"] = new A(Tag: 2);
     p.N[k] += 1;
     p.N[k]++;
-    (p.Value).M["c"] = new A(Tag: 3);
-    (p.Value).N[k]--;
+    B.ᏑM(ref (p.Value))["c"] = new A(Tag: 3);
+    B.ᏑN(ref (p.Value))[k]--;
     show("pointer:", b);
 
     ref var h = ref heap(new H(), out var Ꮡh);
     h.B = newB();
-    h.B.M["d"] = new A(Tag: 4);
-    h.B.N[k] += 7;
-    h.B.N[k]++;
+    B.ᏑM(ref h.B)["d"] = new A(Tag: 4);
+    B.ᏑN(ref h.B)[k] += 7;
+    B.ᏑN(ref h.B)[k]++;
     var ph = Ꮡh;
-    ph.B.M["e"] = new A(Tag: 5);
-    ph.B.N[k]--;
+    B.ᏑM(ref ph.B)["e"] = new A(Tag: 5);
+    B.ᏑN(ref ph.B)[k]--;
     show("nested:", h.B);
 
     var list = slice<B>([newB(), newB()]);
     foreach (var (_, eΔ1) in range(list)) {
-        eΔ1.M["f"] = new A(Tag: 6);
-        eΔ1.N[k] += 1;
-        eΔ1.N[k]++;
+        B.ᏑM(ref heap(eΔ1, out _))["f"] = new A(Tag: 6);
+        B.ᏑN(ref heap(eΔ1, out _))[k] += 1;
+        B.ᏑN(ref heap(eΔ1, out _))[k]++;
     }
     show("range:", list[1]);
     fmt.Println("range read back:", list[0].M["f"].Tag, list[1].M["f"].Tag, list[0].N[k], list[1].N[k]);
 
-    newB().M["g"] = new A(Tag: 7);
-    newB().N[k]++;
+    B.ᏑM(ref heap(newB(), out _))["g"] = new A(Tag: 7);
+    B.ᏑN(ref heap(newB(), out _))[k]++;
     [GoFunc("main.func1")] B get() => gb;
-    get().M["g"] = new A(Tag: 7);
-    get().N[k] += 4;
-    get().N[k]++;
+    B.ᏑM(ref heap(get(), out _))["g"] = new A(Tag: 7);
+    B.ᏑN(ref heap(get(), out _))[k] += 4;
+    B.ᏑN(ref heap(get(), out _))[k]++;
     show("result:", gb);
 
     array<B> arr = new(2);
     arr[0] = newB();
-    arr[0].M["h"] = new A(Tag: 8);
-    arr[0].N[k] += 2;
-    arr[0].N[k]++;
+    B.ᏑM(ref arr[0])["h"] = new A(Tag: 8);
+    B.ᏑN(ref arr[0])[k] += 2;
+    B.ᏑN(ref arr[0])[k]++;
     show("array:", arr[0]);
-    list[0].M["i"] = new A(Tag: 9);
-    list[0].N[k]--;
+    B.ᏑM(ref list[0])["i"] = new A(Tag: 9);
+    B.ᏑN(ref list[0])[k]--;
     show("slice:", list[0]);
 
     var r = newB();
@@ -153,8 +153,8 @@ internal static void main() {
     r.pointerRecv();
     show("recv:", r);
 
-    gb.M["j"] = new A(Tag: 10);
-    gb.N[k]--;
+    B.ᏑM(ref gb)["j"] = new A(Tag: 10);
+    B.ᏑN(ref gb)[k]--;
     show("global:", gb);
     var byName = new map<@string, ж<B>>{["x"] = Ꮡb};
     byName["x"].M["k"] = new A(Tag: 11);
