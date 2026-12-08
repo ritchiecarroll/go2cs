@@ -74,11 +74,12 @@ func takeNamedConsts(l func() (Label, error), f func() (Flag, error)) {
 	fmt.Println("takeNamedConsts:", lv, fv, err)
 }
 
-func takeExprs(i func() (int, error), k func() (Kind, error), x func() (float64, error)) {
+func takeExprs(i func() (int, error), k func() (Kind, error), x func() (float64, error), t func() (Kind, error)) {
 	iv, _ := i()
 	kv, _ := k()
-	xv, err := x()
-	fmt.Println("takeExprs:", iv, kv, xv, err)
+	xv, _ := x()
+	tv, err := t()
+	fmt.Println("takeExprs:", iv, kv, xv, tv, err)
 }
 
 func takePair(f func() (int, int)) {
@@ -154,6 +155,8 @@ const untypedS = "s"
 
 const untypedT = true
 
+const typedK Kind = 3
+
 // untypedConstArms: an untyped numeric named constant emits as golib's UntypedInt or UntypedFloat,
 // so the arm's natural element is neither nint nor the declared named type. Local, negated,
 // package-qualified and float constants, and one at a named Kind element.
@@ -190,7 +193,8 @@ func untypedNamedConstArms() {
 
 // literalExprArms: a constant expression built only from literals emits as written, so its natural
 // C# type is the literals' (int), not nint or the named Kind. The float expression's natural double
-// already matches float64; it is a control that must keep compiling either way.
+// already matches float64; it is a control that must keep compiling either way. A TYPED named
+// constant in the expression (`typedK * 2`) makes it typed, so that arm stays exact and inferred.
 func literalExprArms() {
 	i := func() (int, error) {
 		return 1 << 3, errE
@@ -201,7 +205,10 @@ func literalExprArms() {
 	x := func() (float64, error) {
 		return 1.5 * 2, errE
 	}
-	takeExprs(i, k, x)
+	t := func() (Kind, error) {
+		return typedK * 2, errE
+	}
+	takeExprs(i, k, x, t)
 }
 
 // pairShape: the single arm pairs a Go int variable with a literal at a Go int position, so it is

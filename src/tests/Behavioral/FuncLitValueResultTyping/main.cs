@@ -57,11 +57,12 @@ internal static void takeNamedConsts(Func<(Label, error)> l, Func<(Flag, error)>
     fmt.Println("takeNamedConsts:", lv, fv, err);
 }
 
-internal static void takeExprs(Func<(nint, error)> i, Func<(Kind, error)> k, Func<(float64, error)> x) {
+internal static void takeExprs(Func<(nint, error)> i, Func<(Kind, error)> k, Func<(float64, error)> x, Func<(Kind, error)> t) {
     var (iv, _) = i();
     var (kv, _) = k();
-    var (xv, err) = x();
-    fmt.Println("takeExprs:", iv, kv, xv, err);
+    var (xv, _) = x();
+    var (tv, err) = t();
+    fmt.Println("takeExprs:", iv, kv, xv, tv, err);
 }
 
 internal static void takePair(Func<(nint, nint)> f) {
@@ -125,6 +126,8 @@ internal static readonly @string untypedS = "s"u8;
 
 internal const bool untypedT = true;
 
+internal static Kind typedK => 3;
+
 internal static void untypedConstArms() {
     var i = [GoFunc("untypedConstArms.func1")] (nint, error) () => (untypedC, errE);
     var n = [GoFunc("untypedConstArms.func2")] (nint, error) () => (-untypedC, errE);
@@ -144,7 +147,8 @@ internal static void literalExprArms() {
     var i = [GoFunc("literalExprArms.func1")] (nint, error) () => (1 << 3, errE);
     var k = [GoFunc("literalExprArms.func2")] (Kind, error) () => (2 * 3, errE);
     var x = [GoFunc("literalExprArms.func3")] (float64, error) () => (1.5D * 2D, errE);
-    takeExprs(i, k, x);
+    var t = [GoFunc("literalExprArms.func4")] () => (typedK * 2, errE);
+    takeExprs(i, k, x, t);
 }
 
 internal static void pairShape() {
