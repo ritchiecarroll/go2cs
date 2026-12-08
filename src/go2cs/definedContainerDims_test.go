@@ -54,10 +54,12 @@ type SQ []quad
 type GS[T any] [][3]T
 type Plain []int
 type FR func() [3]int
+type SM []map[[2]int]bool
+type SF []func([2]int)
 
 func main() {
 	fmt.Println(len(S{}), len(SP{}), len(MS{}), len(MK{}), len(MKS{}), cap(make(C)), len(SQ2{}), len(GL[int]{}))
-	fmt.Println(len(S2{}), len(SQ{}), len(GS[int]{}), len(Plain{}), FR(nil) == nil)
+	fmt.Println(len(S2{}), len(SQ{}), len(GS[int]{}), len(Plain{}), FR(nil) == nil, len(SM{}), len(SF{}))
 }
 `)
 
@@ -116,11 +118,20 @@ func main() {
 		}
 	}
 
-	// PIN, a disclosed gap: a chain that ends at a TYPE PARAMETER stamps nothing, because GS[[2]int] would need
-	// [3, 2] and the declaration can only spell [3]. So GS[int]'s TypeFor route still reads its element length
-	// as 0. A cure (per-instantiation cargo) turns this red.
-	if !strings.Contains(mainCs, "\npartial struct GS<T> /*[]array<T>*/;") {
-		t.Errorf("pin: want GS<T> declared with no dims (a type-parameter chain stamps nothing):\n%s", mainCs)
+	// PINS, known issue "A defined container's inner array reports length 0 through reflect when a type parameter,
+	// a map key or a func holds it" (docs/KnownIssues.md). A chain that ends at a TYPE PARAMETER stamps nothing,
+	// because GS[[2]int] would need [3, 2] and the declaration can only spell [3], so TypeFor[GS[int]]().Elem().Len()
+	// reads 0 (Go 3). The walk enters no map KEY and no func inside the chain, and one type-level stamp could not
+	// carry their lengths, so TypeFor[SM]().Elem().Key().Len() and TypeFor[SF]().Elem().In(0).Len() read 0 (Go 2).
+	// A cure turns the matching line red.
+	for _, want := range []string{
+		"\npartial struct GS<T> /*[]array<T>*/;",
+		"\npartial struct SM /*[]map<array<nint>, bool>*/;",
+		"\npartial struct SF /*[]Action<array<nint>>*/;",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("pin: want %q declared with no dims (see the KnownIssues entry):\n%s", want, mainCs)
+		}
 	}
 
 	// PIN, known issue R-FUNCRESULT-DIMS (docs/KnownIssues.md): no func RESULT carries array dims, so
