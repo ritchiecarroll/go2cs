@@ -986,6 +986,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckFuncLitValueInterfaceResult() => CheckTarget("FuncLitValueInterfaceResult");
 
     [TestMethod]
+    public void CheckFuncLitValueResultTyping() => CheckTarget("FuncLitValueResultTyping");
+
+    [TestMethod]
     public void CheckFuncLiteralCallerNames() => CheckTarget("FuncLiteralCallerNames");
 
     [TestMethod]
