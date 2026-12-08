@@ -86,7 +86,7 @@ func (v *Visitor) twinMapElemDoor(indexExpr *ast.IndexExpr, xContexts []ExprCont
 // alias (`ref var p = ref Ꮡp.DerefOrNull()`) and a read through the box (`p.DerefOrNull().M`). Each such value is a
 // variable, so it takes `ref` as it is. The selection is rendered once, as the caller would have rendered it.
 func (v *Visitor) twinMapElemDoorThroughPointer(indexExpr *ast.IndexExpr, sel *ast.SelectorExpr, xContexts []ExprContext) (string, bool) {
-	pointer, ok := v.getType(sel.X, true).(*types.Pointer)
+	pointer, ok := types.Unalias(v.getType(sel.X, true)).(*types.Pointer)
 
 	if !ok {
 		return "", false
