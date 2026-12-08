@@ -1548,7 +1548,9 @@ sites that took the redundant adapter included net/rpc and net/textproto (io.Rea
 compress/zlib (flate.Reader -> io.Reader), debug/elf (io.ReadSeeker -> io.Reader) and crypto/tls (net.Error -> error). -->
 (Guarded by the `InterfaceEmbedCoverageOrder` behavioral test. Its use sites sit in `a_use.go`, visited before
 `b_decl.go` declares the local interfaces and converts a value to `io.ReadWriteCloser`. It covers a foreign
-embed, a local one, a two-level embed and the lookalike control.)
+embed, a local one, a two-level embed, both in-file orders (a
+site before and after the local declaration, and before and after the first conversion TO `io.ReadCloser`)
+and the lookalike control.)
 
 ## An interface redeclares a method two embedded interfaces declare
 Go merges a method that two or more embedded interfaces declare into ONE method of the embedding

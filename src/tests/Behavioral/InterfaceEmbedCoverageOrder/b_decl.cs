@@ -35,6 +35,22 @@ internal static @string Name(this nopRWC n) { return n.name; }
 
 internal static Δio.ReadWriteCloser asRWC(nopRWC c) { return c; }
 
+internal static Δio.Closer lateAsCloser(lateRC l) { return l; }
+
+partial interface lateRC :
+    Δio.Reader,
+    Δio.Closer
+{
+}
+
+internal static Δio.Reader lateAsReader(lateRC l) { return l; }
+
+internal static Δio.Reader rcAsReader(Δio.ReadCloser rc) { return rc; }
+
+internal static Δio.ReadCloser asRC(nopRWC c) { return c; }
+
+internal static Δio.Closer rcAsCloser(Δio.ReadCloser rc) { return rc; }
+
 internal static @string read(Δio.Reader r) {
     var (b, _) = Δio.ReadAll(r);
     return (@string)b;
@@ -46,6 +62,11 @@ internal static void main() {
     var d = new nopRWC(strings.NewReader("deep"), "d");
     fmt.Println(read(deepAsReader(d)), deepAsCloser(d).Close() == nil);
     fmt.Println(read(lookalikeAsReader(new nopRWC(strings.NewReader("lookalike"), "k"))));
+
+    var late = new nopRWC(strings.NewReader("late"), "t");
+    fmt.Println(read(lateAsReader(late)), lateAsCloser(late).Close() == nil);
+    var rc = asRC(new nopRWC(strings.NewReader("read closer"), "c"));
+    fmt.Println(read(rcAsReader(rc)), rcAsCloser(rc).Close() == nil);
 
     Δio.Reader r = localAsReader(d);
     var (_, same) = r._<nopRWC>(ᐧ);

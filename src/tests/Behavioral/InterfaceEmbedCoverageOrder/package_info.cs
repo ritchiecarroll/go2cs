@@ -38,7 +38,9 @@ using static go.main_package;
 // <InterfaceImplementations>
 [assembly: GoImplement<lookalike, io_package.Reader>]
 [assembly: GoImplement<nopRWC, deepRC>]
+[assembly: GoImplement<nopRWC, io_package.ReadCloser>]
 [assembly: GoImplement<nopRWC, io_package.ReadWriteCloser>]
+[assembly: GoImplement<nopRWC, lateRC>]
 [assembly: GoImplement<nopRWC, lookalike>]
 // </InterfaceImplementations>
 
@@ -54,7 +56,7 @@ using static go.main_package;
 
 // <GoSourcePositionMaps>
 [assembly: GoPositionMap("a_use.go", "a_use.cs", "AAYWlJSUlA==")]
-[assembly: GoPositionMap("b_decl.go", "b_decl.cs", "AB86goKUlIKCpoKCgoKClIKC")]
+[assembly: GoPositionMap("b_decl.go", "b_decl.cs", "AB86goKUmP6UlJSUgoKmgoKCgoKUgoKClIKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -71,6 +73,7 @@ public static partial class main_package
 
     // <TypeAccessibility>
     internal partial interface deepRC {}
+    internal partial interface lateRC {}
     internal partial interface localRC {}
     internal partial interface lookalike {}
     internal partial struct nopRWC {}
