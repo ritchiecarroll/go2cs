@@ -141,6 +141,13 @@ internal static void main() {
         X nx = default;
         return fmt.Sprint(back == ppʗ8, " ", Ꮡp.Value.A, " ", nx == nil, " ", ((AP)nx) == nil, " ", new X((AP)nx) == nil);
     });
+    var ppʗ9 = pp;
+    @try("13 nil P and P2 through unsafe.Pointer and uintptr", [GoFunc("main.func13")] () => {
+        P np = default;
+        P2 n2 = default;
+        return fmt.Sprint((uintptr)((@unsafe.Pointer)(uintptr)(np)), " ", ((@unsafe.Pointer)(uintptr)(np)) == nil, " ",
+            (uintptr)((@unsafe.Pointer)(uintptr)(n2)), " ", ((@unsafe.Pointer)(uintptr)(n2)) == nil, " ", ((@unsafe.Pointer)(uintptr)(new P2(ppʗ9))) == @unsafe.Pointer.FromPinnedBox(ppʗ9));
+    });
 }
 
 } // end main_package

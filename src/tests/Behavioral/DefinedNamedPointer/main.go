@@ -133,4 +133,10 @@ func main() {
 		var nx X
 		return fmt.Sprint(back == pp, " ", p.A, " ", nx == nil, " ", AP(nx) == nil, " ", X(AP(nx)) == nil)
 	})
+	try("13 nil P and P2 through unsafe.Pointer and uintptr", func() string {
+		var np P
+		var n2 P2
+		return fmt.Sprint(uintptr(unsafe.Pointer(np)), " ", unsafe.Pointer(np) == nil, " ",
+			uintptr(unsafe.Pointer(n2)), " ", unsafe.Pointer(n2) == nil, " ", unsafe.Pointer(P2(pp)) == unsafe.Pointer(pp))
+	})
 }
