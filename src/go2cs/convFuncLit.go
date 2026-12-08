@@ -1375,7 +1375,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			// uriDomains []string, err error)` returns `nil,nil,nil,nil,err` on every error
 			// arm and `…, nil` on the success arm — no fully-typed arm, CS8917. A bare `return`
 			// (len 0) never matches results.Len(), so it neither sets hasReturn nor a false
-			// hasFullyTypedArm; a named literal that DOES have a fully-typed explicit arm keeps
+			// hasFullyTypedArm; a named literal that DOES have an exactly typed explicit arm keeps
 			// inferred typing (no return-type prefix, no churn).
 			//
 			// A basic-STRING literal element is ALSO inference-defeating — worse than typeless,
@@ -1433,6 +1433,24 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 			// windows syscall.Handle position, CS8917. See numericLiteralConvertsTo.
 			hasUnconvertibleLiteral := false
 
+			// A fully typed arm still infers the WRONG tuple when one of its elements has a natural C#
+			// type other than the declared element's: an INT literal at a Go `int` position (C# `int`,
+			// not `nint` — the exemption above), any untyped literal at a NAMED declared element (the
+			// literal emits as its basic type), or a value of a different Go type that Go assigns to a
+			// non-interface result (a `type Raw []byte` value returned as `[]byte`). Beside one EXACTLY
+			// typed arm that is harmless — C# picks the declared type as the arms' best common type and
+			// the narrower arms convert to it, which is the pervasive `return 0, err` / `return n, nil`
+			// shape — but when no fully typed arm is exact, the lambda's inferred delegate carries the
+			// wrong tuple. The delegate is only observable where the literal is used as a value: a
+			// literal bound to a name that is only ever called is a local function with an explicit
+			// result type (localFunctionDefine) and never reaches this arm. So stating the declared
+			// tuple here changes exactly the value uses, where the wrong delegate is rejected:
+			// backoff's `f := func() (int, error) { if n > 0 { return 42, nil }; return 1, err }`
+			// passed to `Retry[T any](o Op[T])` (CS0407 at `new Op<nint>(f)`), go-sqlmock's
+			// `scan := func() ([]byte, error) { var raw Raw; return raw, fill(&raw) }` passed to a
+			// `func() ([]byte, error)` parameter (CS1503).
+			hasExactFullyTypedArm := false
+
 			ast.Inspect(funcLit.Body, func(n ast.Node) bool {
 				if _, isLit := n.(*ast.FuncLit); isLit && n != funcLit.Body {
 					return false // a nested literal's returns belong to it
@@ -1487,6 +1505,10 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 
 					if fullyTyped {
 						hasFullyTypedArm = true
+
+						if v.returnArmInfersDeclaredTuple(ret.Results, results) {
+							hasExactFullyTypedArm = true
+						}
 					}
 
 					// Record int-literal vs nint-expression occupancy per declared-`int` position
@@ -1526,7 +1548,7 @@ func (v *Visitor) convFuncLit(funcLit *ast.FuncLit, context LambdaContext) strin
 				}
 			}
 
-			if hasReturn && (!hasFullyTypedArm || mixedIntConflict || hasConvertedForward || hasUnconvertibleLiteral) {
+			if hasReturn && (!hasFullyTypedArm || !hasExactFullyTypedArm || mixedIntConflict || hasConvertedForward || hasUnconvertibleLiteral) {
 				returnTypePrefix = v.generateResultSignature(litSig) + " "
 			}
 		}
@@ -1615,6 +1637,68 @@ func numericLiteralConvertsTo(lit *ast.BasicLit, declared types.Type) bool {
 	}
 
 	return true
+}
+
+// returnArmInfersDeclaredTuple reports whether a fully typed multi-value return arm's elements all
+// have the declared result element as their natural C# type, so the arm alone infers the declared
+// tuple. See hasExactFullyTypedArm in convFuncLit for the elements that do not.
+func (v *Visitor) returnArmInfersDeclaredTuple(values []ast.Expr, results *types.Tuple) bool {
+	for i, value := range values {
+		declared := results.At(i).Type()
+
+		if isInterfaceType(declared) {
+			continue // the converter converts the element to the declared interface
+		}
+
+		if lit, isNumeric := numericBasicLit(value); isNumeric && lit.Kind == token.INT {
+			if basic, ok := types.Unalias(declared).(*types.Basic); ok && basic.Kind() == types.Int {
+				return false
+			}
+		}
+
+		if v.isUntypedLiteral(value) {
+			if _, named := types.Unalias(declared).(*types.Named); named {
+				return false
+			}
+
+			continue
+		}
+
+		if actual := v.getType(value, false); actual != nil && !types.Identical(actual, declared) && !sameChannelElement(actual, declared) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// isUntypedLiteral reports whether expr is a basic literal or the predeclared true or false,
+// optionally signed: the elements that emit as their own basic C# type.
+func (v *Visitor) isUntypedLiteral(expr ast.Expr) bool {
+	expr = ast.Unparen(expr)
+
+	if unary, ok := expr.(*ast.UnaryExpr); ok && (unary.Op == token.SUB || unary.Op == token.ADD) {
+		expr = ast.Unparen(unary.X)
+	}
+
+	switch e := expr.(type) {
+	case *ast.BasicLit:
+		return true
+	case *ast.Ident:
+		obj := v.info.Uses[e]
+		return obj != nil && (obj == types.Universe.Lookup("true") || obj == types.Universe.Lookup("false"))
+	}
+
+	return false
+}
+
+// sameChannelElement reports whether two unnamed channel types differ only in direction, which C#
+// does not carry: both emit as channel<T>.
+func sameChannelElement(a, b types.Type) bool {
+	chanA, okA := types.Unalias(a).(*types.Chan)
+	chanB, okB := types.Unalias(b).(*types.Chan)
+
+	return okA && okB && types.Identical(chanA.Elem(), chanB.Elem())
 }
 
 // afterOperandHoist drops the leading newline of capture declarations written straight after an operand-order hoist

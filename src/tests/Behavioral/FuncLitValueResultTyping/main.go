@@ -143,7 +143,7 @@ func exactArmControl(n int) {
 	takeInt(k)
 }
 
-// assignedControl: a literal assigned to a declared func variable is typed by that variable.
+// assignedControl: target-typed by the declared func variable; the stated tuple is redundant.
 func assignedControl() {
 	var a func() (int, error)
 	a = func() (int, error) {

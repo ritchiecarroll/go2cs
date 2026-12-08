@@ -49,7 +49,7 @@ internal static void takeChan(Func<(/*<-*/channel<nint>, error)> f) {
 internal static error errE = errors.New("e");
 
 internal static void backoffShape(nint n) {
-    var f = [GoFunc("backoffShape.func1")] () => {
+    var f = [GoFunc("backoffShape.func1")] (nint, error) () => {
         if (n > 0) {
             return (42, default);
         }
@@ -60,12 +60,12 @@ internal static void backoffShape(nint n) {
 }
 
 internal static void literalOnlyArm() {
-    var g = [GoFunc("literalOnlyArm.func1")] () => (7, errE);
+    var g = [GoFunc("literalOnlyArm.func1")] (nint, error) () => (7, errE);
     takeInt(g);
 }
 
 internal static void sqlmockShape() {
-    var scan = [GoFunc("sqlmockShape.func1")] () => {
+    var scan = [GoFunc("sqlmockShape.func1")] (slice<byte>, error) () => {
         ref var raw = ref heap<Raw>(out var Ꮡraw);
         var evalᴛ1 = fill(ref (Ꮡraw).DerefOrNull());
         return (raw, evalᴛ1);
@@ -74,9 +74,9 @@ internal static void sqlmockShape() {
 }
 
 internal static void namedLiteralArms() {
-    var k = [GoFunc("namedLiteralArms.func1")] () => (3, errE);
-    var f = [GoFunc("namedLiteralArms.func2")] () => (true, errE);
-    var l = [GoFunc("namedLiteralArms.func3")] () => ((@string)"x", errE);
+    var k = [GoFunc("namedLiteralArms.func1")] (Kind, error) () => (3, errE);
+    var f = [GoFunc("namedLiteralArms.func2")] (Flag, error) () => (true, errE);
+    var l = [GoFunc("namedLiteralArms.func3")] (Label, error) () => ((@string)"x", errE);
     takeNamed(k, f, l);
 }
 
@@ -112,7 +112,7 @@ internal static void exactArmControl(nint n) {
 
 internal static void assignedControl() {
     Func<(nint, error)> a = default;
-    a = [GoFunc("assignedControl.func1")] () => (5, errE);
+    a = [GoFunc("assignedControl.func1")] (nint, error) () => (5, errE);
     takeInt(a);
 }
 
