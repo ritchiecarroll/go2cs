@@ -3445,9 +3445,15 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 				}
 
 				// `make([][3]uint8, n)` is a slice CREATION site: the element array's length is
-				// statically known here and, once the made slice is empty, nowhere else.
+				// statically known here and, once the made slice is empty, nowhere else. A map's
+				// key and value lengths are the same fact (withMapDims), and recording them needs the
+				// map's type named, so such a map takes the explicitly typed form.
 				if v.options.preferVarDecl {
-					return v.withSliceElemDims(fmt.Sprintf("new %s(%s)", typeName, remainingArgs), typeParam)
+					return v.withMapDims(v.withSliceElemDims(fmt.Sprintf("new %s(%s)", typeName, remainingArgs), typeParam), typeParam)
+				}
+
+				if wrapped := v.withMapDims(fmt.Sprintf("new %s(%s)", typeName, remainingArgs), typeParam); strings.HasPrefix(wrapped, "GoReflect.") {
+					return wrapped
 				}
 
 				return v.withSliceElemDims(fmt.Sprintf("new(%s)", remainingArgs), typeParam)

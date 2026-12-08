@@ -61,7 +61,7 @@ partial struct lazyCert {
 public static ж<CertPool> NewCertPool() {
     return Ꮡ(new CertPool(
         byName: new map<@string, slice<nint>>(),
-        haveSum: new map<sum224, bool>()
+        haveSum: GoReflect.WithMapKeyDims(new map<sum224, bool>(), 28)
     ));
 }
 
@@ -87,7 +87,7 @@ internal static ж<CertPool> Clone⁔(/*this*/ ref CertPool s) {
     var p = Ꮡ(new CertPool(
         byName: new map<@string, slice<nint>>(len(s.byName)),
         lazyCerts: new slice<lazyCert>(len(s.lazyCerts)),
-        haveSum: new map<sum224, bool>(len(s.haveSum)),
+        haveSum: GoReflect.WithMapKeyDims(new map<sum224, bool>(len(s.haveSum)), 28),
         systemPool: s.systemPool
     ));
     foreach (var (k, v) in s.byName) {

@@ -107,7 +107,7 @@ internal static void main() {
     }
     fmt.Println("other targets:", strs[1], b.n, arr, p.Value);
 
-    var arrs = new map<nint, array<nint>>{};
+    var arrs = GoReflect.WithMapElemDims(new map<nint, array<nint>>{}, 2);
     var ac = new channel<array<nint>>(1, ChanCargo.Of(null, new nint[] { 2 }));
     ac.ᐸꟷ(array<nint>([8, 9]));
     var acᴛ1 = ac;

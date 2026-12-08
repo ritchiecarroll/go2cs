@@ -669,7 +669,7 @@ internal static (ж<coordinator>, error) newCoordinator(CoordinateFuzzingOpts op
         minimizeC: new channel<fuzzMinimizeInput>(0),
         resultC: new channel<fuzzResult>(0),
         timeLastLog: time.Now(),
-        corpus: new corpus(hashes: new map<array<byte>, bool>())
+        corpus: new corpus(hashes: GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 32))
     ));
     var err = c.readCache(); if (err != nil) {
         return (default, err);

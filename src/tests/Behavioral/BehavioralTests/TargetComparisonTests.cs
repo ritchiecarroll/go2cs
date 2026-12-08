@@ -2269,6 +2269,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckNilPointerValueReceiverCall() => CheckTarget("NilPointerValueReceiverCall");
 
     [TestMethod]
+    public void CheckNilPtrArrayDimsProducers() => CheckTarget("NilPtrArrayDimsProducers");
+
+    [TestMethod]
     public void CheckNilPtrIdentity() => CheckTarget("NilPtrIdentity");
 
     [TestMethod]

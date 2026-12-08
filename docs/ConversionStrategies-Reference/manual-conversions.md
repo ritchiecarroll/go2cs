@@ -2929,11 +2929,11 @@ refused, and `(*[]quad)(nil)` compared unequal to the type `reflect.PointerTo` b
 
 Limits:
 
-- **A nil pointer that no position stamps carries no lengths**: a local written with `= nil`
-  (`var p *[][4]int32 = nil`), a package-level variable, a comparison, a composite literal's element and a
-  channel send. Reflection on such a value refuses by name, as below. A local or named result declared with
-  its zero value takes the box a typed nil takes (see
-  [the next rule](#a-variables-own-box-carries-the-arrays-its-zero-value-reaches--var-s-4t-answers-through-s)).
+- **A nil pointer that no position stamps carries no lengths** until it reaches an empty interface: a
+  comparison, a composite literal's element and a channel send. Reflection on such a value inside a
+  non-empty interface refuses by name, as below. A local or package variable declared with its zero value or
+  with `= nil` takes the box a typed nil takes, and the empty-interface boundary hands the lengths to any
+  other nil (see [a nil pointer to an array carries its lengths into `any`](#a-nil-pointer-to-an-array-carries-its-lengths-into-any--an-empty-map-records-them-where-it-is-made)).
 - **A DEFINED pointer type** (`type P *[4]int32`) converts to a wrapper class and takes no box.
 
 Guarded by: `ReflectNilArrayDimsThroughContainers` (output-compared with `go run`: each position above,
@@ -3024,7 +3024,6 @@ Limits:
   has no box and no record to read, and refuses by name, and so does `encoding/gob` encoding such a slice.
   Go answers both ([Known issues](../KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
   Taken through the variable's address, the same type answers.
-- **A pointer written with `= nil` or declared at package level is not stamped**, and refuses by name.
 - **A variable that is never addressed is not boxed**, so it carries only what its value carries.
 
 Guarded by: `SliceArrayAddrDims` (output-compared with `go run`: a nil, empty, made, literal and appended
@@ -3045,6 +3044,83 @@ reads `builtin.cs` and asserts the emission binds the dims overload of `heap`).
      var refuse (not M2 sites), the nil slice value and gob Encode of a nil [][4]int32 refuse (the ruled
      boundary); gob Encode of an empty [][4]int32 answers. Red control: the guard converted by the base converter
      (29d36b0fac) against the M2 core reads 9 of its 23 lines refusing, exactly the zero-value lines. -->
+
+### A nil pointer to an array carries its lengths into `any` — an empty map records them where it is made
+
+Every producer of a nil `*[N]T` now hands N to reflection. A variable declared `= nil`, and a package-level
+variable declared with its zero value or `= nil`, take the typed nil a local zero takes. A nil that no
+declaration produces (a struct field, a slice or array element, a map miss, a channel receive) is a plain
+C# null, so the empty-interface boundary names the lengths: `OrTypedNil(dims)` turns a null, or the
+undimensioned nil box, into `NilBoxOfDims(dims)` and passes a live pointer through unchanged.
+
+```go
+var pkgZero *[5]uint16
+var pkgNil *[6]int = nil
+var pkgNamed *grid
+…
+	var localNil *[3]int = nil
+…
+	var h holder
+	show("struct field:", reflect.TypeOf(h.p).Elem())
+```
+
+<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:16-17 -->
+```csharp
+internal static ж<array<nint>> pkgNil = ж<array<nint>>.NilBoxOfDims(6L);
+internal static ж<grid> pkgNamed = ж<grid>.NilBoxOfDims(3L, 2L);
+```
+
+<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:38 -->
+```csharp
+    ref var localNil = ref heap(ж<array<nint>>.NilBoxOfDims(3L), out var ᏑlocalNil);
+```
+
+<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:48 -->
+```csharp
+    show("struct field:", reflect.TypeOf(h.p.OrTypedNil(2L)).Elem());
+```
+
+A map whose key or value reaches an array has the same problem when it is empty: there is no entry to
+measure. Its creation, a literal or `make`, records the lengths on the map's store, which every copy of the
+map shares, so the record follows assignment and passing. `WithMapElemDims` records the value side and
+`WithMapKeyDims` the key side; the walk is the one a typed nil uses.
+
+```go
+	values := map[string][4]int{}
+…
+	keys := make(map[[8]byte]bool)
+```
+
+<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:61 -->
+```csharp
+    var values = GoReflect.WithMapElemDims(new map<@string, array<nint>>{}, 4);
+```
+
+<!-- source: src/tests/Behavioral/NilPtrArrayDimsProducers/main.cs.target:65 -->
+```csharp
+    var keys = GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 8);
+```
+
+Why: C# spells every Go `[N]T` as `array<T>`, so a nil pointer and an empty map have no value to measure.
+Without the cargo `reflect.TypeOf(p).Elem()` read `[]int` where Go reads `[6]int`, and `Len` refused.
+
+Limits:
+
+- **A non-empty interface does not carry the lengths**: the boundary is the empty interface only, so a nil
+  `*[N]T` boxed into an interface with methods, a nil element of a slice of pointers read as
+  `reflect.TypeOf(s).Elem().Elem()`, and a DEFINED pointer type keep the old answer.
+- **A nil map** has no store to record on, and keeps the observation-only answer a nil slice keeps.
+
+Guarded by: `NilPtrArrayDimsProducers` (output-compared with `go run`: every producer above, the addresses
+of the stamped variables, the map literal, `make` and a nested map value), the GolibTests
+`NilPtrArrayDimsProducerTests` (each carrier against an uncarried control), and the arms `assignedNil`,
+`fieldNil`, `mapLiteral`, `mapMake` and the package variables of the converter unit test
+`TestZeroValueBoxesCarryTheirArrayDims`.
+<!-- Seat claude/p2-nilptr-dims (I9-NILPTR-DIMS), on claude/i9-typefor-dims df695f89bd. COORD ruling
+     2026-12-07T21:50Z approved the design: OrTypedNil(box, params dims) at every empty-interface boundary, the
+     producer stamps for local and package nil and zero, and the map store dims at creation. Red control: the
+     row converted by df695f89bd reads 17 of its 22 lines wrong. Filed for after this seat: a nil element of
+     []*[N]T, non-empty-interface adapters, defined pointer types. -->
 
 ### `reflect.Type.Len` refuses an array length it cannot see
 
@@ -3422,7 +3498,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1610 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1661 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until

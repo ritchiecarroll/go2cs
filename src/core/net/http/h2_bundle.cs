@@ -988,23 +988,23 @@ internal static slice<byte> http2getDataBufferChunk(int64 size) {
 internal static void http2putDataBufferChunk(slice<byte> p) {
     switch (len(p)) {
     case var ᴛ when ᴛ == (1 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(0).Put(Ꮡ(array<byte>.Alias(p, 1024)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(0).Put(Ꮡ(array<byte>.Alias(p, 1024)).OrTypedNil(1024L));
         break;
     }
     case var ᴛ when ᴛ == (2 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(1).Put(Ꮡ(array<byte>.Alias(p, 2048)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(1).Put(Ꮡ(array<byte>.Alias(p, 2048)).OrTypedNil(2048L));
         break;
     }
     case var ᴛ when ᴛ == (4 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(2).Put(Ꮡ(array<byte>.Alias(p, 4096)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(2).Put(Ꮡ(array<byte>.Alias(p, 4096)).OrTypedNil(4096L));
         break;
     }
     case var ᴛ when ᴛ == (8 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(3).Put(Ꮡ(array<byte>.Alias(p, 8192)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(3).Put(Ꮡ(array<byte>.Alias(p, 8192)).OrTypedNil(8192L));
         break;
     }
     case var ᴛ when ᴛ == (16 << 10): {
-        Ꮡhttp2dataChunkPools.at<sync.Pool>(4).Put(Ꮡ(array<byte>.Alias(p, 16384)).OrTypedNil());
+        Ꮡhttp2dataChunkPools.at<sync.Pool>(4).Put(Ꮡ(array<byte>.Alias(p, 16384)).OrTypedNil(16384L));
         break;
     }
     default: {
@@ -8637,7 +8637,7 @@ internal static partial (ж<http2ClientConn>, error) newClientConn⁔(/*this*/ �
         wantSettingsAck: true,
         readIdleTimeout: conf.SendPingTimeout,
         pingTimeout: conf.PingTimeout,
-        pings: new map<array<byte>, channel<EmptyStruct>>(),
+        pings: GoReflect.WithMapKeyDims(new map<array<byte>, channel<EmptyStruct>>(), 8),
         reqHeaderMu: new channel<EmptyStruct>(1),
         lastActive: time.Now(),
         internalStateHook: internalStateHook

@@ -939,9 +939,56 @@ public static partial class GoReflect
         });
     }
 
+    // A map's array lengths, recorded where the map is CREATED, keyed on its store: the WithElemDims shape for a
+    // map. The static type of `map[string][4]int{}` or `make(map[[8]byte]bool)` names the lengths, and an EMPTY
+    // map has no entry to measure them from, so TypeOf read `map[string][]int`. The store is the identity every
+    // copy of the map shares, so the record follows assignment, passing and ranging for free, and survives a
+    // map emptied by delete. Weak, so recording never keeps a store alive. A NIL map has no store: it keeps the
+    // observation-only answer, the boundary a nil slice keeps (s_sliceElemDims).
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, nint[]> s_mapElemDims = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, nint[]> s_mapKeyDims = new();
+
+    /// <summary>
+    /// Records the array lengths a freshly created map's VALUE type reaches, outermost first, and answers the map.
+    /// The converter wraps a map creation (literal or <c>make</c>) whose value side holds an array:
+    /// <c>GoReflect.WithMapElemDims(new map&lt;@string, array&lt;nint&gt;&gt;{}, 4)</c>.
+    /// </summary>
+    public static map<K, V> WithMapElemDims<K, V>(map<K, V> m, params nint[] dims) where K : notnull
+    {
+        if (dims is { Length: > 0 } && m.Store is { } store)
+            s_mapElemDims.AddOrUpdate(store, dims);
+
+        return m;
+    }
+
+    /// <summary>
+    /// Records the array lengths a freshly created map's KEY type reaches, outermost first, and answers the map:
+    /// <c>GoReflect.WithMapKeyDims(new map&lt;array&lt;byte&gt;, bool&gt;(), 8)</c>.
+    /// </summary>
+    public static map<K, V> WithMapKeyDims<K, V>(map<K, V> m, params nint[] dims) where K : notnull
+    {
+        if (dims is { Length: > 0 } && m.Store is { } store)
+            s_mapKeyDims.AddOrUpdate(store, dims);
+
+        return m;
+    }
+
+    // The recorded lengths for one side of a map, or null. Asked only for a side whose type can hand lengths down
+    // (an array, pointer, slice, map or channel): a scalar or interface side was never recorded, so it pays nothing.
+    private static nint[]? recordedMapDims(object? box, Type? side, System.Runtime.CompilerServices.ConditionalWeakTable<object, nint[]> records)
+    {
+        if (side is null || KindOf(side) is not (Array or Pointer or Slice or Map or Chan))
+            return null;
+
+        return box is IGoReflectMapFirstEntry { ReflectStore: { } store } && records.TryGetValue(store, out nint[]? recorded) ? recorded : null;
+    }
+
     public static nint[]? MapKeyArrayDims(object? value)
     {
         object? box = unwrapAdapters(value);
+
+        if (recordedMapDims(box, KeyType(box?.GetType()), s_mapKeyDims) is { } recordedKey)
+            return recordedKey;
 
         if (mapSideCannotCarryDims(KeyType(box?.GetType())))
             return null;
@@ -952,6 +999,10 @@ public static partial class GoReflect
     public static nint[]? MapElemArrayDims(object? value)
     {
         object? box = unwrapAdapters(value);
+
+        // The recorded lengths first, observation as the fallback, as SliceElemArrayDims orders them.
+        if (recordedMapDims(box, ElementType(box?.GetType()), s_mapElemDims) is { } recordedElem)
+            return recordedElem;
 
         if (mapSideCannotCarryDims(ElementType(box?.GetType())))
             return null;

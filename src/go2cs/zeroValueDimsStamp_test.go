@@ -135,6 +135,21 @@ type L []L
 
 func sink(args ...any) { fmt.Println(len(args)) }
 
+// I9-NILPTR-DIMS: an explicit nil is the same zero; a nil read from a field reaches the interface boundary
+// with its lengths; a map made empty records its array lengths on its store. Controls: a plain pointer field,
+// a map with no array on either side. Declared first: emittedFunction reads a body to the end of the class.
+type holder struct{ p *[2]int8; q *int32 }
+
+var pkgNil *[6]int32 = nil
+var pkgZero *[5]uint16
+
+func assignedNil() { var p *[4]int32 = nil; sink(p) }
+func fieldNil()    { var h holder; sink(h.p) }
+func mapLiteral()  { sink(map[string][4]int32{}) }
+func mapMake()     { sink(make(map[[8]byte]bool)) }
+func plainField()  { var h holder; sink(h.q) }
+func plainMap()    { sink(map[string]int32{}) }
+
 // STAMPED: the zero-holding heap box of a slice, a map, a named slice and a nested chain.
 func heapSlice()  { var s [][4]int32; sink(&s) }
 func heapMap()    { var m map[string][4]int32; sink(&m) }
@@ -161,6 +176,7 @@ func plainPtr()    { var p *int32; sink(p) }
 func main() {
 	heapSlice(); heapMap(); heapNamed(); heapNested(); newSlice(); nilArrayPtr()
 	heapPlain(); heapCycle(); heapValued(); newPlain(); plainPtr(); namedArrayPtr()
+	assignedNil(); fieldNil(); mapLiteral(); mapMake(); plainField(); plainMap(); sink(pkgNil, pkgZero)
 }
 `)
 
@@ -214,9 +230,27 @@ func TestZeroValueBoxesCarryTheirArrayDims(t *testing.T) {
 		{"heapCycle", "ref var l = ref heap<L>(out var Ꮡl);"},
 		{"newPlain", "@new<slice<int32>>()"},
 		{"plainPtr", "ж<int32> p = default;"},
+		{"assignedNil", "ж<array<int32>> p = ж<array<int32>>.NilBoxOfDims(4L);"},
+		{"fieldNil", "h.p.OrTypedNil(2L)"},
+		{"mapLiteral", "GoReflect.WithMapElemDims(new map<@string, array<int32>>{}, 4)"},
+		{"mapMake", "GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 8)"},
+		{"plainField", "h.q.OrTypedNil()"},
 	} {
 		if body := emittedFunction(t, mainCs, arm.function); !strings.Contains(body, arm.want) {
 			t.Errorf("%s: want %q in:\n%s", arm.function, arm.want, body)
+		}
+	}
+
+	if body := emittedFunction(t, mainCs, "plainMap"); strings.Contains(body, "WithMap") {
+		t.Errorf("plainMap: a map with no array on either side records nothing, got:\n%s", body)
+	}
+
+	for _, want := range []string{
+		"ж<array<int32>> pkgNil = ж<array<int32>>.NilBoxOfDims(6L);",
+		"ж<array<uint16>> pkgZero = ж<array<uint16>>.NilBoxOfDims(5L);",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("package variable: want %q in main.cs", want)
 		}
 	}
 

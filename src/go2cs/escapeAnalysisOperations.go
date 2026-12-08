@@ -2364,6 +2364,17 @@ func (v *Visitor) convertToHeapTypeDecl(ident *ast.Ident, createNew bool) string
 		return fmt.Sprintf("ref %s %s = ref %s(%s, out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), zero, PointerPrefix, csTypeName, AddressPrefix, csIDName)
 	}
 
+	// A box holding the nil POINTER to an array holds the typed nil that carries the lengths, as the unboxed local does
+	// (visitArrayType's zero ladder): `heap(ж<array<int32>>.NilBoxOfDims(4L), out var Ꮡp)`, so
+	// `reflect.TypeOf(&p).Elem().Elem()` reads the length. `heap<T>(out …)` would box the dims-less null.
+	if nilArray := v.nilArrayPtrValueForTarget(identType); holdsZero && nilArray != "" {
+		if v.options.preferVarDecl {
+			return fmt.Sprintf("ref var %s = ref %s(%s, out var %s%s);", varName, v.heapIntrinsicName(), nilArray, AddressPrefix, csIDName)
+		}
+
+		return fmt.Sprintf("ref %s %s = ref %s(%s, out %s<%s> %s%s);", csTypeName, varName, v.heapIntrinsicName(), nilArray, PointerPrefix, csTypeName, AddressPrefix, csIDName)
+	}
+
 	// A box holding the ZERO of a slice, map or channel with arrays on its element chain carries their
 	// lengths (zeroValueBoxDims): `heap<T>(out var Ꮡx, 4L)` binds golib's `heap<T>(out ж<T>, params
 	// long[])`. Only the zero-holding form: the other is folded into `heap<T>(value, out …)` by

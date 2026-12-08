@@ -169,7 +169,7 @@ internal static void main() {
     fmt.Println("new(T) is nil:", ps.ValueSlot == nil, pm.ValueSlot == nil, len(ps.ValueSlot), len(pm.ValueSlot));
 
     var pa = Ꮡ(new array<nint>(5));
-    var at = reflect.TypeOf(pa.OrTypedNil()).Elem();
+    var at = reflect.TypeOf(pa.OrTypedNil(5L)).Elem();
     fmt.Println("array type through a pointer:", at.String(), at.Len(), reflect.New(at).Elem().Len());
 
     var nan = nanValue();
