@@ -17,18 +17,24 @@ import (
 
 // docs/KnownIssues.md, "An alias of a slice or array of send-only or receive-only channels does not compile": the
 // `global using` target of such an alias is written from the type's Go string, and the renderer that turns `chan<- `
-// and `<-chan ` into C# reaches only one constructor deep, so `[]chan<- T` and `[2]chan<- T` keep `chan<_` and
-// `[]<-chan T` keeps `<_chan`. This pin asserts the forms written today and fails when they change: build the shapes,
+// and `<-chan ` into C# reaches only one constructor deep, so `[]chan<- T` and `[2]chan<- T` keep `chan<_`,
+// `[]<-chan T` keeps `<_chan`, and a type argument (`Box[chan<- T]`, alone or inside a declined map) keeps `chan<_`. This pin asserts the forms written today and fails when they change: build the shapes,
 // compare them with go run, retire the entry and turn this test around. The cure is queued as its own seat
 // (P4-ALIAS-DIRCHAN). The controls hold the forms that build, including the two map targets the map arm declines.
 const aliasDirectionalChanFixture = `package main
 
 type Local struct{ n int }
 
+type Box[T any] struct{ v T }
+
 // Pinned: a slice or an array whose element is a send-only or receive-only channel.
 type C2 = []chan<- Local
 type C3 = []<-chan Local
 type A2 = [2]chan<- Local
+
+// Pinned: a directional channel as a generic type argument, alone and inside a map the map arm declines.
+type AB = Box[chan<- Local]
+type MN = map[string]Box[chan<- Local]
 
 // Controls. A directional channel at the top, as a map's value or behind a pointer converts. A map that nests a
 // directional channel deeper is declined by the map arm (nestsDirectionalChan) and keeps the Go-string path, which
@@ -48,7 +54,9 @@ func main() {
 	var p2 P2
 	var m5 M5
 	var m6 M6
-	println(len(c2), len(c3), len(a2), c1 == nil, len(c4), p2 == nil, len(m5), len(m6))
+	var ab AB
+	var mn MN
+	println(len(c2), len(c3), len(a2), c1 == nil, len(c4), p2 == nil, len(m5), len(m6), ab.v == nil, len(mn))
 }
 `
 
@@ -76,6 +84,8 @@ func TestAliasOfNestedDirectionalChanPinned(t *testing.T) {
 		"C2": "global using C2 = go.slice<go.chan<_ %[1]s>;",
 		"C3": "global using C3 = go.slice<go.<_chan %[1]s>;",
 		"A2": "global using A2 = go.array<go.chan<_ %[1]s>;",
+		"AB": "global using AB = go.example.com.main_package.Box<chan<_ %[1]s>;",
+		"MN": "global using MN = go.map<go.@string, go.example.com.main_package.Box<chan<_ %[1]s>>;",
 	}
 
 	for name, want := range pinned {
