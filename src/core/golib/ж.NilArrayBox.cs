@@ -109,18 +109,20 @@ internal sealed class NilArrayBox<T> : StandardBox<T>, IGoArrayDimsPointer
 internal sealed class ArrayDimsBox<T> : StandardBox<T>, IGoArrayDimsPointer
 {
     private readonly long[] m_dims;
+    private readonly long[]? m_keyDims;
 
     // By value, as StandardBox's constructor documents.
-    internal ArrayDimsBox(T value, long[] dims) : base(value)
+    internal ArrayDimsBox(T value, long[] dims, long[]? keyDims = null) : base(value)
     {
         m_dims = dims;
+        m_keyDims = keyDims;
     }
 
     /// <summary>The Go array dimensions along the pointee's element chain, outermost first.</summary>
     public long[] Dims => m_dims;
 
-    /// <summary>None: a zero-value site stamps its pointee's element chain only.</summary>
-    public long[]? KeyDims => null;
+    /// <summary>A map key's dims when reflect.New made the box (GoReflect.NewPointerBox); a zero-value site stamps none.</summary>
+    public long[]? KeyDims => m_keyDims;
 }
 
 /// <summary>

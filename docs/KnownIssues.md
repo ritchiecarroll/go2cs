@@ -1337,9 +1337,9 @@ rather than answer 0. These types carry no length:
 - the key or element of a nil map of arrays taken from its value, `reflect.TypeOf(m).Elem()` for
   `var m map[string][4]int`;
 - the key of a map with an array key reached through a slice, an array, a channel or another map's value,
-  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of a NIL map behind a pointer: the map in a box
-  `reflect.New` made, `reflect.New(reflect.TypeFor[map[[3]byte]string]()).Elem().Type().Key()`, the address of a
-  nil map, `reflect.TypeOf(&m).Elem().Key()` for `var m map[[2]int]bool`, and `new(map[[2]int]bool)`;
+  `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of a NIL map behind a pointer the program made:
+  the address of a nil map, `reflect.TypeOf(&m).Elem().Key()` for `var m map[[2]int]bool`, and
+  `new(map[[2]int]bool)`;
 - the key of a defined map type with an array key, `reflect.TypeFor[*M]().Elem().Key()` or `reflect.TypeOf(M{}).Key()`
   for `type M map[[2]int32]bool`, and the key under a defined pointer to such a map, `type PM *map[[2]int32]bool`;
 - an array parameter of a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.In(0)` for a field
@@ -1461,6 +1461,13 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      fold-probe, 7 of 8 lines red against go run (the control, `&m2` of a live unnamed map literal, reads 2). Its cure
      is a declaration stamp, a later step of this seat after E2; the converter unit test
      TestDefinedMapTypeCarriesNoKeyLengthsYet pins today's emission. -->
+<!-- P2-DIMS-FOLLOWON E1, 2026-12-08 (COORD rulings 2026-12-08T08:55Z and 09:42Z, i9's reflect2 probe table relayed
+     08:38Z): reflect.New of a type whose zero value cannot say its array lengths -- a nil slice, map, pointer or
+     channel -- mints a box that carries them (GoReflect.NewPointerBox with dims, an ArrayDimsBox with key dims), and the
+     Value it answers takes the key dims too. So `reflect.New(sa).Interface()` reads *[][2]uint8, and the key of a map in
+     a box reflect.New made keeps its length: that clause left the bullet above, and its GolibTests pin flipped to a
+     green arm (MapKeyDimsCarrierTests.TheKeyOfANilMapInAReflectNewBoxKeepsItsLength). Guard: ReflectNilSliceDims rows
+     7, 8 and 7m, red at 43232038925. An array pointee keeps the plain box: its own value says its length. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

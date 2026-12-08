@@ -134,20 +134,19 @@ public class MapKeyDimsCarrierTests
     }
 
     /// <summary>
-    /// PINNED, out of scope (the nil-map design call): <c>reflect.New</c> of a map type makes a box holding a NIL
-    /// map, which has no store to record on, so the box's own type has no key length even when the type it was
-    /// made from had one.
+    /// <c>reflect.New</c> of a map type makes a box holding a NIL map, which has no store to record on, so the box
+    /// carries the key's lengths itself (E1): the Value New answers, and the box its <c>Interface()</c> hands out,
+    /// both keep the key length of the type New was given. This arm was step 1's pin; E1 flipped it.
     /// </summary>
     [TestMethod]
-    public void PinnedTheKeyOfANilMapInAReflectNewBoxRefusesByName()
+    public void TheKeyOfANilMapInAReflectNewBoxKeepsItsLength()
     {
         reflect.Type mapType = reflect.TypeOf(go.ж<map<array<byte>, @string>>.NilBoxOfKeyDims([3L])).Elem();
 
         Assert.AreEqual((nint)3, mapType.Key().Len(), "the control: the type New is given carries the key length");
-        string? refusal = RefusalOf(() => reflect.New(mapType).Elem().Type().Key().Len());
-
-        Assert.IsNotNull(refusal, "the shape is disclosed as refused; an answer means the pin is stale");
-        StringAssert.Contains(refusal, "is not known", "the refusal must name the missing length");
+        Assert.AreEqual((nint)3, reflect.New(mapType).Elem().Type().Key().Len(), "the Value New answers keeps the key length");
+        Assert.AreEqual((nint)3, reflect.TypeOf(reflect.New(mapType).Interface()).Elem().Key().Len(),
+            "the box Interface() hands out keeps the key length");
     }
 
     /// <summary>

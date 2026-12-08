@@ -1902,12 +1902,19 @@ public static Value New(Type typ) {
     }
     nint[]? dims = arrayDimsOfReflectType(typ);
     GoChanDir chanDir = chanDirOfReflectType(typ);
-    object box = GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
+    // The box carries the type's array lengths whenever its zero value cannot: a nil slice, map, pointer or channel
+    // has no element to measure, so Interface() would hand out a box whose CLR type names no length (*[][]uint8 for
+    // New([][2]byte)). An array pointee says its own length, so it keeps the plain box.
+    nint[]? keyDims = keyDimsOfReflectType(typ);
+    object? zero = GoReflect.ZeroValueOf(st, dims, chanDir);
+    object box = typ.Kind() == Array
+        ? GoReflect.NewPointerBox(st, zero)
+        : GoReflect.NewPointerBox(st, zero, dims, keyDims);
     // The POINTER descriptor carries its pointee's direction AND dims unshifted, so Elem() hands
     // them back: New(t).Elem().Type() is t for a pointer-to-array t (TestConvert's Set rows read
     // `New(t2).Elem().Type() != tt.out.Type()` -- true with a dims-less pointer, the descriptor
     // spelled *[]uint8 beside the box's own *[0]uint8).
-    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir);
+    return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir, keyDims);
 }
 
 // NewAt returns a Value representing a pointer to a value of the specified type, using p as that

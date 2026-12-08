@@ -84,6 +84,12 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
   <!-- P2-DIMS-FOLLOWON step 1, claude/p2-dims-followon (COORD rulings 2026-12-08T05:45Z and 06:32Z). Guard:
        src/tests/Behavioral/ReflectArrayDimsCarriers, 34 lines output-compared, 13 red at 6983c808c9. -->
+- **`reflect.New` keeps the array lengths a slice, map or pointer type reaches.** `reflect.New(t).Interface()` of
+  `t = reflect.TypeOf([][2]byte{})` reads `*[][2]uint8`, and asserting it to `*[][2]byte` and boxing it again keeps
+  that; the key of a map type handed to `reflect.New` keeps its length too. Before, the box held a nil slice or map
+  with nothing to measure and read `*[][]uint8`.
+  <!-- P2-DIMS-FOLLOWON E1 (COORD rulings 2026-12-08T08:55Z and 09:42Z). Guard: src/tests/Behavioral/ReflectNilSliceDims
+       rows 7, 8 and 7m, red at 43232038925. -->
 - **Go's order of evaluation.** Where a call in a statement can change a variable read to its left, the statement's
   calls run first and the plain operands are read after them, as Go's compiler does. Calls whose results spread into
   another call (`f(g())`), and method values, keep Go's order with the calls around them. The forms this does not
