@@ -309,18 +309,31 @@ public static partial class GoReflect
     /// A generated named-pointer wrapper (<c>type P *T</c>, a class over a <c>ж&lt;T&gt;</c>): the box type it wraps and
     /// its constructor over that box. A plain <c>ж&lt;T&gt;</c> and <c>unsafe.Pointer</c> are not wrappers.
     /// </summary>
+    /// <remarks>
+    /// Cached per type: the interface header asks this of every non-pointer class it materializes (a delegate, a
+    /// channel), and the interface walk behind the answer allocates on each call.
+    /// </remarks>
     internal static bool TryNamedPointerWrapper(Type type, [NotNullWhen(true)] out Type? boxType, [NotNullWhen(true)] out ConstructorInfo? constructor)
     {
-        boxType = null;
-        constructor = null;
+        (Type BoxType, ConstructorInfo Constructor)? wrapper = s_namedPointerWrappers.GetOrAdd(type, static t => namedPointerWrapperOf(t));
 
+        boxType = wrapper?.BoxType;
+        constructor = wrapper?.Constructor;
+
+        return wrapper is not null;
+    }
+
+    private static readonly ConcurrentDictionary<Type, (Type BoxType, ConstructorInfo Constructor)?> s_namedPointerWrappers = new();
+
+    private static (Type BoxType, ConstructorInfo Constructor)? namedPointerWrapperOf(Type type)
+    {
         if (!type.IsClass || typeof(IGoReflectBox).IsAssignableFrom(type) || ContainerInterfaceArguments(type, typeof(IPointer<>)) is null)
-            return false;
+            return null;
 
-        constructor = wrapperConstructorOf(type);
-        boxType = constructor?.GetParameters()[0].ParameterType;
+        ConstructorInfo? constructor = wrapperConstructorOf(type);
+        Type? boxType = constructor?.GetParameters()[0].ParameterType;
 
-        return boxType is not null && boxPointeeType(boxType) is not null;
+        return boxType is not null && boxPointeeType(boxType) is not null ? (boxType, constructor!) : null;
     }
 
     // The single field a generated named-type wrapper carries (`type MyBytesArray0 [0]byte` ->

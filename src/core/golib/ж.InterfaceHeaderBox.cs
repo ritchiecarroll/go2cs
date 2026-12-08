@@ -308,8 +308,7 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
             // around the wrapper: Go's unpackEFace(P(p)).data == unsafe.Pointer(p).
             object? dataBox = dynamicValue is null ? null :
                 InterfaceHeaders.IsGoPointer(dynamicValue.GetType()) ? dynamicValue :
-                GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _) ?
-                    (GoReflect.TryUnwrapWrapperValue(dynamicValue, out object? wrapped) ? wrapped : null) :
+                GoReflect.TryNamedPointerWrapper(dynamicValue.GetType(), out _, out _) ? NamedPointerDataBox(dynamicValue) :
                 GoTypeOps.Of(dynamicValue.GetType()).NewBox(dynamicValue);
 
             s_dataField!.SetValue(boxed, s_fromBox.Invoke(null, [dataBox]));
@@ -339,6 +338,20 @@ internal sealed class InterfaceHeaderBox<T, TDst> : ж<TDst>
 
     // unsafe.Pointer is a box of its number (StringHeaderBox reads it the same way): nil is a null reference or number 0.
     private static bool IsNilWord(object? word) => word is null || word is ж<uintptr> number && (number.IsNull || number.Value.Value == 0);
+
+    // The box a named pointer value wraps, or null for that type's nil. A live value whose wrapper hands out no box is
+    // refused by name: reading it as nil would answer Data 0 for a pointer that points somewhere. Every go2cs-gen
+    // wrapper carries its box in m_value, so only a hand-written type can reach the refusal.
+    private static object? NamedPointerDataBox(object namedPointer)
+    {
+        if (namedPointer is INilPointer { IsNilPointer: true })
+            return null;
+
+        if (GoReflect.TryUnwrapWrapperValue(namedPointer, out object? box))
+            return box;
+
+        throw new PanicException($"interface header not read: a {typeof(TDst).Name} over a {GoReflect.GoTypeName(typeof(T))} holds the named pointer type {namedPointer.GetType().Name}, whose wrapper hands out no pointer box, so its Data word cannot be the pointer it holds");
+    }
 
     private PanicException Refusal(string reason)
     {

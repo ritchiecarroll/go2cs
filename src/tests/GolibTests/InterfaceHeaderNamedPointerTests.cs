@@ -56,6 +56,28 @@ public class InterfaceHeaderNamedPointerTests
         static Pair IPointer<Pair>.operator ~(IPointer<Pair> value) => value.Value;
     }
 
+    // A named-pointer wrapper that hands out no box: no `m_value` field, so the wrapper unwrap finds nothing. No go2cs-gen
+    // wrapper has this shape; it stands for a hand-written type the header must refuse rather than read as nil.
+    [GoType("ж<Pair>")]
+    private sealed class boxlessPairPtr : IPointer<Pair>, INilPointer
+    {
+        private readonly ж<Pair> m_box;
+
+        public boxlessPairPtr(ж<Pair> value) => m_box = value;
+
+        public boxlessPairPtr(NilType _) => m_box = default!;
+
+        internal static boxlessPairPtr NilInstance { get; } = new(nil);
+
+        public ref Pair Value => ref m_box.Value;
+
+        public bool IsNull => m_box is null || m_box.IsNull;
+
+        public bool IsNilPointer => m_box is null || m_box.IsNilPointer;
+
+        static Pair IPointer<Pair>.operator ~(IPointer<Pair> value) => value.Value;
+    }
+
     private static Eface Header(object? value)
     {
         heap(value, out ж<object?> box);
@@ -104,5 +126,18 @@ public class InterfaceHeaderNamedPointerTests
         Assert.IsTrue(live.data == Header(p).data, "unpackEFace(P(&p)).data == unsafe.Pointer(&p)");
 
         Assert.IsTrue(Header(pairPtr.NilInstance).data == nil, "unpackEFace(P(nil)).data == nil");
+    }
+
+    [TestMethod]
+    public void ALiveNamedPointerWhoseWrapperHandsOutNoBoxIsRefusedByName()
+    {
+        heap(new Pair { A = 3, b = "x" }, out ж<Pair> p);
+
+        PanicException refusal = Assert.ThrowsException<PanicException>(() => Header(new boxlessPairPtr(p)),
+            "a live named pointer whose box cannot be read must not unpack as Data nil");
+        StringAssert.Contains(refusal.Message, nameof(boxlessPairPtr), "the refusal names the type");
+        StringAssert.Contains(refusal.Message, "hands out no pointer box", "the refusal names the reason");
+
+        Assert.IsTrue(Header(boxlessPairPtr.NilInstance).data == nil, "that type's nil still unpacks as Data nil");
     }
 }
