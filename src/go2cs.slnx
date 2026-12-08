@@ -1386,6 +1386,7 @@
     <Project Path="tests/Behavioral/ReexecArgv0Token/ReexecArgv0Token.csproj" />
     <Project Path="tests/Behavioral/RefLoweredDeferChain/RefLoweredDeferChain.csproj" />
     <Project Path="tests/Behavioral/RefPrimaryFieldReceiver/RefPrimaryFieldReceiver.csproj" />
+    <Project Path="tests/Behavioral/ReflectNamedArrayIdentity/ReflectNamedArrayIdentity.csproj" />
     <Project Path="tests/Behavioral/ReflectNamedFuncAssign/ReflectNamedFuncAssign.csproj" />
     <Project Path="tests/Behavioral/ReflectNestedFuncSigDims/ReflectNestedFuncSigDims.csproj" />
     <Project Path="tests/Behavioral/ReflectNewAtField/ReflectNewAtField.csproj" />
@@ -1404,6 +1405,7 @@
     <Project Path="tests/Behavioral/ReflectFieldMetadata/fieldlib/ReflectFieldMetadata.fieldlib.csproj" />
     <Project Path="tests/Behavioral/ReflectFuncArrayParamDims/ReflectFuncArrayParamDims.csproj" />
     <Project Path="tests/Behavioral/ReflectFuncChanDir/ReflectFuncChanDir.csproj" />
+    <Project Path="tests/Behavioral/ReflectGenericNamedArrayZero/ReflectGenericNamedArrayZero.csproj" />
     <Project Path="tests/Behavioral/ReflectMakeFunc/ReflectMakeFunc.csproj" />
     <Project Path="tests/Behavioral/ReflectMakeSliceElementZero/ReflectMakeSliceElementZero.csproj" />
     <Project Path="tests/Behavioral/ReflectMapRangeNilKey/ReflectMapRangeNilKey.csproj" />

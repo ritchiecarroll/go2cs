@@ -2854,6 +2854,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckReflectFuncChanDir() => CheckTarget("ReflectFuncChanDir");
 
     [TestMethod]
+    public void CheckReflectGenericNamedArrayZero() => CheckTarget("ReflectGenericNamedArrayZero");
+
+    [TestMethod]
     public void CheckReflectMakeFunc() => CheckTarget("ReflectMakeFunc");
 
     [TestMethod]
@@ -2864,6 +2867,9 @@ public class B2_CompileTests : BehavioralTestBase
 
     [TestMethod]
     public void CheckReflectMethodTableWalk() => CheckTarget("ReflectMethodTableWalk");
+
+    [TestMethod]
+    public void CheckReflectNamedArrayIdentity() => CheckTarget("ReflectNamedArrayIdentity");
 
     [TestMethod]
     public void CheckReflectNamedFuncAssign() => CheckTarget("ReflectNamedFuncAssign");

@@ -1376,6 +1376,83 @@ public static partial class GoReflect
             InlineArrayLength(type) is > 0 and int inline ? inlineArrayDims(type, inline) : TypeStampedDims(type) ?? DefinedArrayDims(type));
     }
 
+    private static readonly ConcurrentDictionary<Type, int> s_ownedArrayDepths = new();
+    private static readonly ConcurrentDictionary<Type, int> s_elementArrayDepths = new();
+
+    /// <summary>
+    /// The dims cargo <paramref name="dims"/> cut to the positions the type <paramref name="t"/> spells itself: the
+    /// array levels its chain reaches, through pointers, slices, channels and map elements, before the first element
+    /// that declares its own dims (a NAMED array). Null when it spells none; <paramref name="dims"/> itself when
+    /// nothing is cut.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A container of a named array (<c>[]quad</c>, <c>type quad [4]int</c>) is one Go type, but its cargo arrives in
+    /// two spellings: a builder or a value hands quad's own length down ([4]), while <c>TypeFor</c> and a typed nil
+    /// carry none. The descriptor interns on its dims, so the two spellings made two descriptors and
+    /// <c>TypeOf(x) == TypeOf(y)</c> was false for one type. A named element answers its own length from its own
+    /// marker when <c>Elem()</c> builds it (<see cref="DefinedArrayDims"/>), as Go's element type carries its own, so
+    /// the positions past it say nothing the type does not, and dropping them is the one spelling every route reaches.
+    /// </para>
+    /// <para>
+    /// The descriptor's OWN type is walked from itself whatever its name: a defined container (<c>type S [][3]int</c>)
+    /// still spells the unnamed levels under it. <see cref="ElementArrayDims"/> walks a type reached as an element,
+    /// a map key or a func parameter, which stops at once when that type is a named array.
+    /// </para>
+    /// </remarks>
+    public static nint[]? OwnArrayDims(Type t, nint[]? dims)
+    {
+        return dims is { Length: > 0 } ? cutArrayDims(dims, s_ownedArrayDepths.GetOrAdd(t, static type => unnamedArrayDepth(type, false))) : dims;
+    }
+
+    /// <summary>
+    /// <see cref="OwnArrayDims"/> for a type reached as an element, a map key or a func parameter: a NAMED array there
+    /// answers its own dims, so cargo for it is dropped whole.
+    /// </summary>
+    public static nint[]? ElementArrayDims(Type t, nint[]? dims)
+    {
+        return dims is { Length: > 0 } ? cutArrayDims(dims, s_elementArrayDepths.GetOrAdd(t, static type => unnamedArrayDepth(type, true))) : dims;
+    }
+
+    private static nint[]? cutArrayDims(nint[] dims, int depth)
+    {
+        return dims.Length <= depth ? dims : depth == 0 ? null : dims[..depth];
+    }
+
+    // The count of array levels from t down to the first element that declares its own array dims (a named array, or a
+    // type stamped with [GoArrayDims]), or int.MaxValue when the walk reaches none: then every position is the
+    // container's to spell, and nothing is cut. A NAMED container that declares no dims of its own (`type S [][3]int`)
+    // is walked through, not stopped at: its descriptor cannot answer the 3 itself, so the cargo is the only place the
+    // length lives, and dropping it would lose it.
+    private static int unnamedArrayDepth(Type t, bool element)
+    {
+        int depth = 0;
+
+        for (int level = 0; level <= MaxLayoutDepth; level++)
+        {
+            if ((element || level > 0) && InlineArrayLength(t) <= 0 && DeclaredArrayDims(t) is not null)
+                return depth;
+
+            switch (KindOf(t))
+            {
+                case Array:
+                    depth++;
+                    break;
+                case Slice or Pointer or Chan or Map:
+                    break;
+                default:
+                    return int.MaxValue;
+            }
+
+            if (ElementType(t) is not { } elem)
+                return int.MaxValue;
+
+            t = elem;
+        }
+
+        return int.MaxValue;
+    }
+
     private static readonly ConcurrentDictionary<Type, GoChanDir[]?> s_typeStampedChanDirChains = new();
 
     /// <summary>

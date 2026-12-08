@@ -1716,6 +1716,26 @@ Linux and macOS read the system's zone files, as Go does, and are not affected.
      which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
      error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
 
+## `reflect.StructOf` never returns the program's own struct type {#reflect-structof-never-returns-the-programs-own-struct-type}
+
+**Symptom.** The type `reflect.StructOf` builds is never equal to an unnamed struct type written in the program,
+even with the same fields. With `f := reflect.StructField{Name: "F", Type: reflect.TypeFor[int]()}`, the comparison
+`reflect.StructOf([]reflect.StructField{f}) == reflect.TypeOf(struct{ F int }{})` is false, where Go answers true.
+
+**Cause.** `reflect.StructOf` creates a .NET type for each field list it is given, and returns that same type when
+given the same list again. A struct type written in the program is a different .NET type, so the two
+`reflect.Type` values differ. Their fields and layout agree, so `AssignableTo`, `ConvertibleTo`, `Convert` and
+assignment between the two work as in Go; only `==` on the types differs.
+
+**Workaround.** Where code compares a built struct type with a declared one, test assignability both ways instead:
+`a.AssignableTo(b) && b.AssignableTo(a)` is true for two unnamed struct types with the same fields.
+<!-- 2026-12-08, P1 (R-NADIM G1 seat, P3's NIT on 66e48d53e5; COORD 20261208T063206Z). Tracking id R-STRUCTOF-EQ.
+     Recorded at reflect.StructOf in src/core/reflect/value_impl.cs ("this interning is StructOf-LOCAL"), present at
+     nuget-1.26.11.1 and on the seat's base d3cd00b55d. The ReflectNamedArrayIdentity behavioral row keeps StructOf in
+     its own group for this reason. Pinned by NamedArrayIdentityTests.StructOfIsNotYetTheProgramsOwnStructTypeKnownIssue
+     (src/tests/GolibTests), which asserts today's false for ==, and true for AssignableTo both ways and for
+     ConvertibleTo; made red once by flipping the == assertion. A cure turns it red and retires this entry. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
