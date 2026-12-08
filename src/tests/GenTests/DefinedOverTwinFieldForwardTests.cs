@@ -176,12 +176,20 @@ public class DefinedOverTwinFieldForwardTests
 
             public partial struct DB /*B*/;
 
+            // C embeds B: its twins are PROMOTED, through StructTypeTemplate's RefTo over the embed hop.
+            public partial struct C {
+                /*embed*/ public B B;
+            }
+
             public static nint Probe()
             {
                 var d = new DB();
                 d.@base = append(d.@base, new A());
                 DB.Ꮡobject(ref d) = new map<@string, A>();
-                return len(d.@base) + len(d.@object);
+                var c = new C();
+                c.@base = append(c.@base, new A());
+                C.Ꮡbase(ref c) = append(C.Ꮡbase(ref c), new A());
+                return len(d.@base) + len(d.@object) + len(c.@base);
             }
         }
         """;
@@ -197,6 +205,19 @@ public class DefinedOverTwinFieldForwardTests
         StringAssert.Contains(db, " @base => ref global::go.golib.GoTwin.Slice<global::go.kw_package.A>(ref m_value.ᵂbase);");
         StringAssert.Contains(db, " @object => ref global::go.golib.GoTwin.Map<global::go.@string, global::go.kw_package.A>(ref m_value.ᵂobject);");
         StringAssert.Contains(db, " Ꮡobject(ref DB instance) => ref global::go.golib.GoTwin.Map<global::go.@string, global::go.kw_package.A>(ref instance.m_value.ᵂobject);");
+        Assert.AreEqual(0, errors.Length, "the package compiles: " + string.Join("; ", errors.Take(5)));
+    }
+
+    [TestMethod]
+    public void AKeywordTwinPromotedThroughAnEmbedIsReachedByItsStorage()
+    {
+        // P3's NIT (twin-forward fold): the same keyword twin reached by PROMOTION, `type C struct{ B }`. RefTo trims the
+        // '@' before it looks the twin up, so c.@base and C.Ꮡbase(ref c) go through the storage, ᵂbase.
+        (Dictionary<string, string> generated, Diagnostic[] errors) = Run(KeywordPackage, @"C:\go2cs\src\core\kw\kw.cs", "kw");
+        string c = GeneratedFor(generated, "kw_package.C.g.cs");
+
+        StringAssert.Contains(c, "global::go.golib.GoTwin.Slice<global::go.kw_package.A>(ref B.ᵂbase)", "promoted @base reads the storage:\n" + c);
+        StringAssert.Contains(c, "global::go.golib.GoTwin.Slice<global::go.kw_package.A>(ref instance.B.ᵂbase)", "promoted Ꮡbase reads the storage:\n" + c);
         Assert.AreEqual(0, errors.Length, "the package compiles: " + string.Join("; ", errors.Take(5)));
     }
 
