@@ -10,7 +10,7 @@ public partial struct quad /*[4]int32*/;
 /*[3]*/ partial struct S /*[]array<nint>*/;
 /*[2][3]*/ partial struct SP /*[]ж<array<array<nint>>>*/;
 /*[3]*/ partial struct MS /*map[@string, slice<ж<array<nint>>>]*/;
-[GoMapKeyDims(2)] partial struct MK /*map[array<nint>, nint]*/;
+/*key[2]*/ partial struct MK /*map[array<nint>, nint]*/;
 /*[3]*/ partial struct C /*chan array<nint>*/;
 public delegate void F([GoArrayDims(3)] array<nint> _);
 partial struct S2 /*[]S*/;

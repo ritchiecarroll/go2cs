@@ -8,9 +8,10 @@
 
 // Guards R-NADIM-ELEM's converter half: a DEFINED slice, map or channel type whose element chain reaches an
 // unnamed array carries the array lengths on its own declaration (the dims comment, re-emitted by go2cs-gen
-// as [GoArrayDims]), and a defined map whose KEY reaches one carries `[GoMapKeyDims(...)]`. golib's synthType
-// reads both as the type's own descriptor cargo; the ReflectDefinedContainerDims behavioral row is the
-// end-to-end proof. The controls hold every shape that answers its own lengths byte-identical.
+// as [GoArrayDims]), and a defined map whose KEY reaches one carries the key dims comment (`/*key[2]*/`,
+// re-emitted as [GoMapKeyDims]). golib's synthType reads both as the type's own descriptor cargo; the
+// ReflectDefinedContainerDims behavioral row is the end-to-end proof. The controls hold every shape that
+// answers its own lengths byte-identical.
 
 package main
 
@@ -90,8 +91,8 @@ func main() {
 		`/*[3]*/ partial struct S /*[]array<nint>*/;`,
 		`/*[2][3]*/ partial struct SP /*[]ж<array<array<nint>>>*/;`,
 		`/*[3]*/ partial struct MS /*map[@string, slice<ж<array<nint>>>]*/;`,
-		`[GoMapKeyDims(2)] partial struct MK /*map[array<nint>, nint]*/;`,
-		`[GoMapKeyDims(2)] /*[3]*/ partial struct MKS /*map[array<nint>, array<nint>]*/;`,
+		`/*key[2]*/ partial struct MK /*map[array<nint>, nint]*/;`,
+		`/*key[2]*/ /*[3]*/ partial struct MKS /*map[array<nint>, array<nint>]*/;`,
 		`/*[3]*/ partial struct C /*chan array<nint>*/;`,
 		// The walk stops at the named element: [2] is SQ2's own, quad's 4 is quad's.
 		`/*[2]*/ partial struct SQ2 /*[]array<quad>*/;`,

@@ -331,6 +331,41 @@ public static class MemberMarkers
     public static long[]? DimsOf(BaseTypeDeclarationSyntax declaration) =>
         DimsBefore(declaration.Modifiers.Count > 0 ? declaration.Modifiers[0] : declaration.GetFirstToken());
 
+    /// <summary>
+    /// The KEY dims comment of a defined map type's declaration (<c>/*key[2]*/ partial struct MK</c>), or null when
+    /// there is none. The converter writes it directly before the declaration's first modifier, ahead of the
+    /// element's dims comment when there is one (<c>/*key[2]*/ /*[3]*/ partial struct MKS</c>): a declaration spells
+    /// its own type only in a trailing comment, which cannot hold another (docs/PLAN-marker-comment-parity.md,
+    /// section 11). Read from the same trivia <see cref="DimsBefore"/> reads.
+    /// </summary>
+    public static long[]? KeyDimsOf(BaseTypeDeclarationSyntax declaration)
+    {
+        SyntaxToken first = declaration.Modifiers.Count > 0 ? declaration.Modifiers[0] : declaration.GetFirstToken();
+        SyntaxTriviaList leading = first.LeadingTrivia;
+
+        SyntaxTriviaList trivia = leading.Count > 0 && !leading.All(item => item.IsKind(SyntaxKind.WhitespaceTrivia) || item.IsKind(SyntaxKind.EndOfLineTrivia))
+            ? leading
+            : first.GetPreviousToken().TrailingTrivia;
+
+        // Step over the element's dims comment, with the one space after it, when it is there.
+        int end = trivia.Count;
+
+        if (DimsAtEnd(trivia) is not null)
+            end -= 2;
+
+        if (end < 2 || !trivia[end - 1].IsKind(SyntaxKind.WhitespaceTrivia) || trivia[end - 1].ToString() != " " ||
+            !trivia[end - 2].IsKind(SyntaxKind.MultiLineCommentTrivia))
+        {
+            return null;
+        }
+
+        return ParseKeyDims(trivia[end - 2].ToString());
+    }
+
+    /// <summary>The dims of a <c>/*key[N]...*/</c> comment, outermost first, or null when it is not one.</summary>
+    public static long[]? ParseKeyDims(string comment) =>
+        comment.StartsWith("/*key[", StringComparison.Ordinal) ? ParseDims("/*" + comment.Substring(5)) : null;
+
     private static long[]? DimsAtEnd(SyntaxTriviaList trivia)
     {
         if (trivia.Count < 2 || !trivia[trivia.Count - 1].IsKind(SyntaxKind.WhitespaceTrivia) || trivia[trivia.Count - 1].ToString() != " " ||
@@ -381,7 +416,7 @@ public sealed class MemberMarkerFinder : ISyntaxReceiver
             case FieldDeclarationSyntax field when MemberMarkers.HasEmbed(field) || MemberMarkers.TagOf(field) is not null || MemberMarkers.DimsOf(field) is not null || MemberMarkers.KeyDimsOf(field) is not null:
             case PropertyDeclarationSyntax property when MemberMarkers.TagOf(property) is not null:
             case MethodDeclarationSyntax method when method.ParameterList.Parameters.Any(parameter => MemberMarkers.DimsOf(parameter) is not null || MemberMarkers.SigOf(parameter) is not null) || MemberMarkers.ResultSig(method) is not null:
-            case StructDeclarationSyntax or ClassDeclarationSyntax when MemberMarkers.DimsOf((BaseTypeDeclarationSyntax)syntaxNode) is not null:
+            case StructDeclarationSyntax or ClassDeclarationSyntax when MemberMarkers.DimsOf((BaseTypeDeclarationSyntax)syntaxNode) is not null || MemberMarkers.KeyDimsOf((BaseTypeDeclarationSyntax)syntaxNode) is not null:
                 Members.Add((MemberDeclarationSyntax)syntaxNode);
                 break;
         }
@@ -571,9 +606,14 @@ public class MemberRecordGenerator : ISourceGenerator
                     break;
 
                 // A type's dims ride a generated partial as the attribute itself, where golib's TypeStampedDims and
-                // TypeGenerator read them.
-                case BaseTypeDeclarationSyntax typeDeclaration when MemberMarkers.DimsOf(typeDeclaration) is { } typeDims:
-                    add(typeDeclaration, semanticModel.GetDeclaredSymbol(typeDeclaration), $"[global::go.GoArrayDims({MemberMarkers.DimsArguments(typeDims)})]");
+                // TypeGenerator read them; a defined map's key dims likewise, where TypeStampedKeyDims reads them.
+                case BaseTypeDeclarationSyntax typeDeclaration:
+                    if (MemberMarkers.DimsOf(typeDeclaration) is { } typeDims)
+                        add(typeDeclaration, semanticModel.GetDeclaredSymbol(typeDeclaration), $"[global::go.GoArrayDims({MemberMarkers.DimsArguments(typeDims)})]");
+
+                    if (MemberMarkers.KeyDimsOf(typeDeclaration) is { } typeKeyDims)
+                        add(typeDeclaration, semanticModel.GetDeclaredSymbol(typeDeclaration), $"[global::go.GoMapKeyDims({MemberMarkers.DimsArguments(typeKeyDims)})]");
+
                     break;
             }
         }

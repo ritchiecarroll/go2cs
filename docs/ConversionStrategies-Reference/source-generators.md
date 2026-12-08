@@ -277,6 +277,19 @@ internal static nint hash(/*[32]*/ array<byte> b) {
 internal static void fill(nint n, ref array<int32> p, /*[4][8]*/ array<array<byte>> grid) { grid = grid.Clone(); }
 ```
 
+**A defined map's key lengths are the same prefix, opened with `key`.** A declaration such as
+`type MK map[[2]int]int` spells its own type only in the comment after its name, which cannot hold a second
+comment, so the key's lengths go before the declaration as `/*key[2]*/`, ahead of the element's dims comment
+when the element has lengths of its own. The generator writes `[GoMapKeyDims]` on the type from it, where
+reflection reads the key's lengths back.
+
+<!-- source: src/go2cs/testdata/markercomments/main.cs:67-69 -->
+```csharp
+/*key[2]*/ partial struct MK /*map[array<nint>, nint]*/;
+
+/*key[2]*/ /*[3]*/ partial struct MKS /*map[array<nint>, array<nint>]*/;
+```
+
 **A string twin is the function that takes an `sstring`.** A few registered functions exist twice, so that a
 string literal passed to one binds a view and is not copied (see
 [An sstring twin](strings.md#an-sstring-twin-a-registered-function-gains-an-sstring-overload-that-calls-bind)).
