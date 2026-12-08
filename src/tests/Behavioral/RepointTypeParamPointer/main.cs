@@ -33,52 +33,44 @@ internal static void plain(ж<nint> p, ж<nint> other) {
     p.DerefOrNull() = 2;
 }
 
-internal static void generic(ж<nint> Ꮡp, ж<nint> other)
+internal static void generic(ж<nint> p, ж<nint> other)
     /* where P : *int (erased: P renders as ж<nint>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
-
     [GoFunc("generic[...].func1")] void f() {
-        Ꮡp.Value = other;
+        p = other;
     }
     f();
-    p = 2;
+    p.DerefOrNull() = 2;
 }
 
-internal static void named(ж<nint> Ꮡp, ж<nint> other)
+internal static void named(ж<nint> p, ж<nint> other)
     /* where P : *int (erased: P renders as ж<nint>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
-
     [GoFunc("named[...].func1")] void f() {
-        Ꮡp.Value = other;
+        p = other;
     }
     f();
-    p = 2;
+    p.DerefOrNull() = 2;
 }
 
-internal static nint readAfter(ж<nint> Ꮡp, ж<nint> other)
+internal static nint readAfter(ж<nint> p, ж<nint> other)
     /* where P : *int (erased: P renders as ж<nint>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
-
     [GoFunc("readAfter[...].func1")] void f() {
-        Ꮡp.Value = other;
+        p = other;
     }
     f();
-    return p;
+    return p.DerefOrNull();
 }
 
-internal static nint field(ж<pair> Ꮡp, ж<pair> other)
+internal static nint field(ж<pair> p, ж<pair> other)
     /* where P : *pair (erased: P renders as ж<pair>) */
 {
-    ref var p = ref Ꮡp.DerefOrNull();
-
     [GoFunc("field[...].func1")] void f() {
-        Ꮡp.Value = other;
+        p = other;
     }
     f();
-    return (p).x;
+    return (p.DerefOrNull()).x;
 }
 
 internal static void idiom<T, PTΔsetter>(ж<T> p, ж<T> other)
@@ -86,7 +78,7 @@ internal static void idiom<T, PTΔsetter>(ж<T> p, ж<T> other)
     where PTΔsetter : struct, setterΔshape<ж<T>, T>
 {
     [GoFunc("idiom[...].func1")] void f() {
-        p.Value = other;
+        p = other;
     }
     f();
     PTΔsetter.set(p, 2);
@@ -97,7 +89,7 @@ internal static void bodyMoved(ж<nint> Ꮡp, ж<nint> other)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    p = other;
+    Ꮡp = other; p = ref Ꮡp.DerefOrNull();
     p = 2;
 }
 
@@ -106,7 +98,7 @@ internal static nint fromParam(ж<nint> Ꮡq, ж<nint> p)
 {
     ref var q = ref Ꮡq.DerefOrNull();
 
-    q = p;
+    Ꮡq = p; q = ref Ꮡq.DerefOrNull();
     q = 3;
     return q;
 }
@@ -116,7 +108,7 @@ internal static bool toNil(ж<nint> Ꮡp)
 {
     ref var p = ref Ꮡp.DerefOrNull();
 
-    p = default;
+    Ꮡp = default; p = ref Ꮡp.DerefOrNull();
     return Ꮡp == nil;
 }
 

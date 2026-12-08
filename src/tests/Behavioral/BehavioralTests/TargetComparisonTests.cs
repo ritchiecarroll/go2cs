@@ -2959,6 +2959,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckRenamedTypeAliasReexportRecords() => CheckTarget("RenamedTypeAliasReexportRecords");
 
     [TestMethod]
+    public void CheckRepointTypeParamPointer() => CheckTarget("RepointTypeParamPointer");
+
+    [TestMethod]
     public void CheckReservedNameShadows() => CheckTarget("ReservedNameShadows");
 
     [TestMethod]
