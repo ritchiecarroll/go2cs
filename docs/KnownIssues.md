@@ -70,7 +70,10 @@ The rule and its guards are in
 `reflect.NewAt(t, p)` reads the variable `p` was taken from as `t`, as in Go, when `p` is `unsafe.Pointer(&x)` or
 an interface's Data word: float64 bits as `uint64`, a struct as another struct with the same fields, and a write
 through the result lands in `x`. Where the two types have no one representation, such as a string read as an `int`,
-NewAt panics by name.
+NewAt panics, naming both types, where Go reads the string header's first word as the `int`.
+
+A pointer to a struct's first field, read as the struct, finds the struct only after `unsafe.Pointer(&s)` has been
+taken for the struct itself. Otherwise NewAt panics, naming the field's type and the struct's, where Go reads the struct.
 
 A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, no longer carries the variable it
 came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
@@ -78,7 +81,9 @@ other type it returns a pointer to a new zero value, with no panic, and a write 
 the `unsafe.Pointer` rather than going through a `uintptr`.
 <!-- 2026-12-07, claude/i9-newat-cross (I9-NEWAT-CROSS, COORD ruling): the reinterpret arm reads a carried source
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
-     box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it. -->
+     box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
+     2026-12-08, P3's read of 2a1c007880: the first-field shape is I9-NEWAT-FIRSTFIELD, measured both through an
+     interface's Data word and through unsafe.Pointer(&p.A) (Go {3 4}, converted panic); the G2 arm is the found case. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
