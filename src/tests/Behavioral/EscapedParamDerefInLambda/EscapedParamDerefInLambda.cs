@@ -8,7 +8,7 @@ partial class main_package {
 
 internal static Action appendLater(ж<slice<nint>> Δslice, nint v) {
     return [GoFunc("appendLater.func1")] () => {
-        ᏑΔslice.ValueSlot = append(Δslice.ValueSlot, v);
+        Δslice.ValueSlot = append(Δslice.ValueSlot, v);
     };
 }
 
@@ -17,13 +17,13 @@ internal static Action appendNowAndLater(ж<slice<nint>> Ꮡslice, nint v) {
 
     Δslice = append(Δslice, -v);
     return [GoFunc("appendNowAndLater.func1")] () => {
-        ᏑΔslice.ValueSlot = append(Ꮡslice.ValueSlot, v);
+        Ꮡslice.ValueSlot = append(Ꮡslice.ValueSlot, v);
     };
 }
 
 internal static Func<Action> wrapper(ж<slice<nint>> Δslice, nint v) {
     return [GoFunc("wrapper.func1")] () => [GoFunc("wrapper.func1.1")] () => {
-            ᏑΔslice.ValueSlot = append(Δslice.ValueSlot, v);
+            Δslice.ValueSlot = append(Δslice.ValueSlot, v);
         };
 }
 
