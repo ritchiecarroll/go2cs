@@ -72,9 +72,6 @@ an interface's Data word: float64 bits as `uint64`, a struct as another struct w
 through the result lands in `x`. Where the two types have no one representation, such as a string read as an `int`,
 NewAt panics, naming both types, where Go reads the string header's first word as the `int`.
 
-A pointer to a struct's first field, read as the struct, finds the struct only after `unsafe.Pointer(&s)` has been
-taken for the struct itself. Otherwise NewAt panics, naming the field's type and the struct's, where Go reads the struct.
-
 A pointer rebuilt from a number, `unsafe.Pointer(uintptr(unsafe.Pointer(&x)))`, no longer carries the variable it
 came from. NewAt over it still finds `x` when `t` is `x`'s own type. With any
 other type it returns a pointer to a new zero value, with no panic, and a write through it does not reach `x`. Keep
@@ -83,7 +80,11 @@ the `unsafe.Pointer` rather than going through a `uintptr`.
      through GoReflect.TryConvertPointer; a bare number has no source to view, so NewAt's last arm is still the zero
      box. Filed by COORD as I9-NEWAT-BARE; the coordinator opens its issue on the release day that publishes it.
      2026-12-08, P3's read of 2a1c007880: the first-field shape is I9-NEWAT-FIRSTFIELD, measured both through an
-     interface's Data word and through unsafe.Pointer(&p.A) (Go {3 4}, converted panic); the G2 arm is the found case. -->
+     interface's Data word and through unsafe.Pointer(&p.A) (Go {3 4}, converted panic); the G2 arm is the found case.
+     Cured before publishing, claude/i9-newat-firstfield (T33, COORD 2026-12-08): ReinterpretNewAtSource walks the
+     field's first-field containers, exact type first, then the field viewed, then the nearest container viewed. Its
+     visible paragraph read "A pointer to a struct's first field, read as the struct, finds the struct only after
+     unsafe.Pointer(&s) has been taken for the struct itself." -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
