@@ -46420,4 +46420,23 @@ to `go run`; against `235de739d3`'s `unsafe.cs` it fails Output on exactly those
 
 — P5 (2026-12-07)
 
+## 2026-12-09 — P4 (COORD 20261209T191815Z, claude/p4-structof-eq): reflect's TestStructOf and TestStructOfAnonymous disclosures RETIRED
+
+- **Reading.** At the seat tip `96f6506eca5` every hosted flavour read reflect at 448 matched + 18 disclosed, 0
+  undisclosed, 0 other errors, against the row's expectation of 446 + 20, so the sweep word was DISC: windows run
+  48344567010, linux-x64 and linux-arm64 run 48344586535, osx-arm64 and osx-x64 run 48344605630. The 18 divergent
+  names are the same on all five flavours, and the two StructOf tests are not among them.
+- **What made them pass.** This seat: `reflect.StructOf` returns the program's own struct type when one with those
+  fields exists (`e550caed5c2`), indexes the program's reference closure first (`63a1873917b`) and marks an
+  assembly indexed only after its scan (`ebab2473356`). Both tests compare a type built by StructOf with a declared
+  one, which the old pointer-number answer could not satisfy.
+- **Change.** The two runtime-capability entries removed on the branch (`9ba810e071d`); proof page and README badge
+  from the windows run's render; roster row 448 + 18, linux and darwin segments 448 + 18, the three host headers and
+  the runtime-capability count re-derived (`ce24d59a4f5`). Re-read at `ce24d59a4f5`, filter `reflect`, all PASS 448:
+  linux both run 48384144403 (evidence `rebank-1.26.10.4/linux-arm64/evidence/h10-go1.26.11/P2-RFX-L1b.tsv`), darwin
+  both run 48384161653 (`rebank-1.26.10.3/darwin/reread/P2-RFXb.tsv` with a README section). Each file is named as a
+  re-dispatch of the 11-28 read (`P2-RFX-L1`, `P2-RFX`), so the roster guard reads it as superseding that one.
+
+— P4 (2026-12-09)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
