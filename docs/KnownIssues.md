@@ -1839,6 +1839,42 @@ AOT is required, compare such slices with `slices.Equal`, or with a loop, instea
      Release named 1.26.12.1 by COORD 20261209T134736Z (the release ships on the Go 1.26.12 hop); the section's first
      sentence moved from 1.26.11.2 to 1.26.12.1 with it. -->
 
+## With the go.* 1.26.11.1 packages or earlier, under Native AOT a slice of `complex128` exits with status 2 {#under-native-aot-a-slice-of-complex128-exits-with-status-2}
+
+**Symptom.** In a Native AOT executable (`PublishAot`), the first operation that makes or reads a `[]complex128`
+(`make`, `copy`, `append`, printing it) ends the program with exit status 2 and a `System.InvalidOperationException`:
+"go2cs: System.Numerics.Complex occupies 16 bytes and reports no instance fields". Go and the JIT run it. A single
+`complex128` value, a map or channel of them, and a struct holding one ran in the same program.
+
+**Fixed in the go.* 1.26.12.1 packages**: golib keeps the field metadata of `System.Numerics.Complex`, the .NET type
+of `complex128`, in a Native AOT image. The go.* 1.24.13.4 through 1.24.13.7 packages and the go.* 1.26.10.1 through
+1.26.11.1 packages have the issue; with them, use the workaround below.
+
+**Cause.** golib decides whether an element type occupies storage from the type's fields, and refuses by name a
+struct that occupies storage but reports no fields. `complex128` is the one Go basic type whose .NET type is in the
+.NET framework rather than in golib, and the template's `TrimMode=partial` trims the framework: the Native AOT image
+kept `Complex`'s layout but not its field metadata.
+
+**Workaround** with those packages. Publish without Native AOT: the converted project's default `dotnet publish`
+(ReadyToRun) and a framework-dependent build run the same code under the JIT.
+<!-- 2026-12-09, P5 (seat P5-AOT-DEEPEQUAL; COORD 20261209T143348Z ruled the fix in-seat). Unmasked by the DeepEqual fix:
+     the row DeepEqualScalarSlices, published Native AOT linux-x64 at 872d4d8149, printed lines 1-3 and exited 2 at line 4
+     ([]complex128) in GoFieldMetadata.InstanceFields <- GoZeroSizeFacts.Classify <- GoZeroSizeFacts`1[Complex] <- slice`1.
+     An 8-case probe at the same golib (linux-x64, ILC from the .NET 10.0.400 SDK, partial trim, one case per process,
+     every case equal to go run on the JIT) exited 2 on copy into make([]complex128, 2) (slice`1 ctor), append, and
+     Println of a []complex128 (reflect Value.Index -> ElemRefBox), and passed on a struct with a complex128 field (printed,
+     and a []struct copied: Classify stops at the struct's first, non-zero-size field), map[complex128]int, chan complex128,
+     and DeepEqual of such a struct. The refusal is 459336259c6 (2026-10-02); `git show <tag>:src/core/golib/GoFieldMetadata.cs`
+     carries it from nuget-1.24.13.4 through nuget-1.26.11.1 and not at nuget-1.24.13.3. Before it the same Classify read
+     GetFields directly, so an image without Complex's field metadata would have classified Complex as zero-size: read
+     from the code, NOT measured, and not stated above. Fixed by a DynamicDependency on Complex's fields at
+     GoFieldMetadata.InstanceFields (src/core/golib/GoFieldMetadata.cs). Census of the other basic types: golib.csproj's
+     aliases map every Go basic type to a C# primitive or a golib struct except complex128 (System.Numerics.Complex);
+     its one other framework struct, GoBigConst (System.Numerics.BigInteger), carries untyped constant arithmetic and is
+     never the type of a Go value. At the fix (f974d6b211's tree plus this change, same SDK and trim), the row exits 0
+     with 0 lines differing from go run and no IL3050 warning in deepequal_impl.cs, and the probe answers 8 of 8 as go run.
+     Guarded by the AOT row (line 4) and the probe; a JIT test cannot see it. -->
+
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
      to the corpus universe, and D7 (the pack flip: push-nuget's osx-arm64 map, pack-flavour-guard's osx-arm64 pair,
