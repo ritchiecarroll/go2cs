@@ -4258,7 +4258,14 @@ public static Type StructOf(slice<StructField> fields) {
 // applies to its argument (synthFieldOf), so the two keys agree exactly when Go's two types are identical.
 //
 // The index is built lazily, only on a StructOf call that misses the intern, and at most once per loaded assembly
-// that references golib; an assembly loaded later is indexed at the next miss. Where the program lifts one shape twice
+// that references golib; an assembly loaded later is indexed at the next miss. Before indexing, loadProgramClosure loads
+// every assembly that a loaded golib-referencing assembly references, transitively: go2cs loads an imported package's
+// assembly at startup only when the package initializes something, so a package with no init and no variables loads
+// when the JIT first compiles a method that calls into it, which can be after StructOf has answered (the
+// ReflectStructOfLateAssembly behavioral test). Loading an assembly runs none of its code, so it runs no module
+// initializer and Go's init order is unchanged; the assemblies only this walk loads belong to packages with no init.
+// Framework assemblies (System*, Microsoft*, netstandard, mscorlib) never reference golib and are not loaded for it.
+// Where the program lifts one shape twice
 // (in two packages, the board's cross-context lift split), the ordinal-least assembly-qualified name is taken, so the
 // answer does not depend on load order; == between the two lifts already splits.
 //
@@ -4271,11 +4278,13 @@ public static Type StructOf(slice<StructField> fields) {
 private static readonly object s_programStructsLock = new();
 private static readonly System.Collections.Generic.Dictionary<string, System.Type> s_programStructs = new(StringComparer.Ordinal);
 private static readonly System.Collections.Generic.HashSet<System.Reflection.Assembly> s_programStructsIndexed = [];
+private static readonly System.Collections.Generic.HashSet<System.Reflection.Assembly> s_programStructsWalked = [];
 
 private static System.Type? programStructOfShape(string shape) {
     lock (s_programStructsLock) {
         System.Reflection.Assembly golib = typeof(GoStructSynthesis).Assembly;
         string? golibName = golib.GetName().Name;
+        loadProgramClosure(golib, golibName);
         foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies()) {
             if (!s_programStructsIndexed.Add(assembly) || assembly.IsDynamic) {
                 continue;
@@ -4288,10 +4297,18 @@ private static System.Type? programStructOfShape(string shape) {
                 types = assembly.GetTypes();
             } catch (ReflectionTypeLoadException e) {
                 types = e.Types;
+            } catch (Exception) {
+                continue;
             }
             foreach (System.Type? candidate in types) {
-                if (candidate is null || !candidate.IsValueType || candidate.IsGenericType || candidate == typeof(EmptyStruct) ||
-                    candidate.GetCustomAttribute<GoTypeAttribute>(false) is not { Definition: "dyn" } || GoReflect.HasGoName(candidate)) {
+                // A type whose metadata does not load (an attribute, a field type) is not a candidate; it never takes
+                // the rest of its assembly, or StructOf, down with it.
+                try {
+                    if (candidate is null || !candidate.IsValueType || candidate.IsGenericType || candidate == typeof(EmptyStruct) ||
+                        candidate.GetCustomAttribute<GoTypeAttribute>(false) is not { Definition: "dyn" } || GoReflect.HasGoName(candidate)) {
+                        continue;
+                    }
+                } catch (Exception) {
                     continue;
                 }
                 string? key = programStructShapeKey(candidate);
@@ -4307,6 +4324,41 @@ private static System.Type? programStructOfShape(string shape) {
         return s_programStructs.TryGetValue(shape, out System.Type? declared) ? declared : null;
     }
 }
+
+// Loads the references of every loaded assembly that is golib or references it, transitively, so a lift in a package
+// whose code has not run yet is indexed (see programStructOfShape). Each assembly is walked once. A reference that does
+// not load, or an assembly whose references are not available (Native AOT, where the program is one image), is skipped.
+private static void loadProgramClosure(System.Reflection.Assembly golib, string? golibName) {
+    var pending = new System.Collections.Generic.Stack<System.Reflection.Assembly>(AppDomain.CurrentDomain.GetAssemblies());
+    while (pending.Count > 0) {
+        System.Reflection.Assembly assembly = pending.Pop();
+        if (assembly.IsDynamic || !s_programStructsWalked.Add(assembly)) {
+            continue;
+        }
+        System.Reflection.AssemblyName[] references;
+        try {
+            references = assembly.GetReferencedAssemblies();
+        } catch (Exception) {
+            continue;
+        }
+        if (assembly != golib && System.Array.FindIndex(references, name => name.Name == golibName) < 0) {
+            continue;
+        }
+        foreach (System.Reflection.AssemblyName reference in references) {
+            if (isFrameworkAssemblyName(reference.Name)) {
+                continue;
+            }
+            try {
+                pending.Push(System.Reflection.Assembly.Load(reference));
+            } catch (Exception) {
+            }
+        }
+    }
+}
+
+private static bool isFrameworkAssemblyName(string? name) =>
+    name is null || name is "System" or "mscorlib" or "netstandard" ||
+    name.StartsWith("System.", StringComparison.Ordinal) || name.StartsWith("Microsoft.", StringComparison.Ordinal);
 
 private static bool referencesGolib(System.Reflection.Assembly assembly, string? golibName) {
     try {

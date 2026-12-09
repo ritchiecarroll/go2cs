@@ -1771,7 +1771,9 @@ declares an unnamed struct with the same fields, as Go does, and builds a new ty
      before it mints (src/core/reflect/value_impl.cs, the GoStructSynthesis resolver overload in golib). Held by
      NamedArrayIdentityTests.StructOfReturnsTheProgramsOwnStructType (the pin above, flipped; red at base 1053fcf9ce)
      and the structof rows of the ReflectNamedArrayIdentity behavioral test, plain and embedded, both equal to go run.
-     The workaround still holds on both sides of the fix. -->
+     The workaround still holds on both sides of the fix. P3's review (20261209T091312Z) added the case of a type declared
+     only in a package whose assembly has not loaded yet: the lookup loads the program's reference closure first, held
+     by the ReflectStructOfLateAssembly behavioral test (red at 58c16d7e0c6). -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64

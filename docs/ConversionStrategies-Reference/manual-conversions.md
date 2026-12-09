@@ -5298,8 +5298,12 @@ when Go's two types are identical. Only a shape the program does not declare is 
 answered before either is `struct{}`, whose managed form golib already declares (`EmptyStruct` *is* Go's
 empty struct).
 
-The lookup indexes each loaded assembly that references golib once, on the first `StructOf` call that
-misses the intern; a program that never calls `StructOf` never builds it. Where a program lifts one shape
+The lookup indexes each assembly that references golib once, on the first `StructOf` call that misses
+the intern; a program that never calls `StructOf` never builds it. Before indexing, it loads the program's
+reference closure (every assembly a golib-referencing assembly references, framework assemblies aside),
+because go2cs loads an imported package's assembly at startup only when the package initializes something:
+a package with no init can still be unloaded when `StructOf` first sees its struct type. Loading runs none
+of the assembly's code, so Go's init order is unchanged. Where a program lifts one shape
 twice, in two contexts, the lift with the ordinal-least assembly-qualified name is the answer, so the
 result does not depend on load order; `==` between those two lifts already splits (the cross-context
 anonymous-lift identity split). Under trimming the index roots nothing: a lift the trimmer removed has no
@@ -5327,7 +5331,8 @@ values and is not a candidate, so minting is the right answer for it.
 
 Guarded by the **`ReflectStructOf`** behavioral test — the only gate that checks the answer against
 Go rather than against our own expectation — by the `structof` rows of **`ReflectNamedArrayIdentity`**
-(the program's own type, plain and embedded), by `GolibTests`' `NamedArrayIdentityTests` (the declared
+(the program's own type, plain and embedded), by **`ReflectStructOfLateAssembly`** (a type declared only
+in a package whose assembly has not loaded yet), by `GolibTests`' `NamedArrayIdentityTests` (the declared
 type found, and a shape the program does not declare minted), and by `GolibTests`' `GoStructSynthesisTests`, which
 pins the three mechanisms that fail *silently*: the constructor, the shape key, and the `ʗ` prefix.
 The last of those is asserted on `.Anonymous` and never on `Type.String()` on purpose: an embedded
