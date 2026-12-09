@@ -61,9 +61,15 @@ type AM [2]map[[3]int]bool
 type CK chan []*map[[2]int]bool
 type MV map[string]map[[2]int]bool
 
+type PF struct {
+	M map[[3]int]bool
+	F []map[[2]int]bool
+	A [2]map[[4]int]bool
+}
+
 func main() {
 	fmt.Println(len(S{}), len(SP{}), len(MS{}), len(MK{}), len(MKS{}), cap(make(C)), len(SQ2{}), len(GL[int]{}))
-	fmt.Println(len(S2{}), len(SQ{}), len(GS[int]{}), len(Plain{}), FR(nil) == nil, len(SM{}), len(SF{}), len(SA{}), len(AM{}), cap(make(CK)), len(MV{}))
+	fmt.Println(len(S2{}), len(SQ{}), len(GS[int]{}), len(Plain{}), FR(nil) == nil, len(SM{}), len(SF{}), len(SA{}), len(AM{}), cap(make(CK)), len(MV{}), PF{}.M == nil)
 }
 `)
 
@@ -142,6 +148,21 @@ func main() {
 	} {
 		if !strings.Contains(mainCs, want) {
 			t.Errorf("pin: want %q declared with no dims (see the KnownIssues entry):\n%s", want, mainCs)
+		}
+	}
+
+	// PINS, known issue "A struct field's map reports key length 0, or panics, through reflect when the field's slice
+	// or array element holds it" (docs/KnownIssues.md). A map FIELD carries its key dims as a comment before the key
+	// type argument (M, the control), but a map reached through the field's slice or array element gets none, so
+	// TypeFor[PF]().Field(1).Type.Elem().Key().Len() panics where Go reads 2 (and Field(2)'s, Go 4). A cure writes
+	// the key comment inside the element type argument and turns the matching line red.
+	for _, want := range []string{
+		"public map</*[3]*/ array<nint>, bool> M;",
+		"public slice<map<array<nint>, bool>> F;",
+		"public array<map<array<nint>, bool>> A = new(2);",
+	} {
+		if !strings.Contains(mainCs, want) {
+			t.Errorf("pin: want %q (M: the control; F, A: no key dims, see the KnownIssues entry):\n%s", want, mainCs)
 		}
 	}
 
