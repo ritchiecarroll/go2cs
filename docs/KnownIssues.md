@@ -1795,7 +1795,7 @@ somewhere in the program (`new(T)`, `make(chan T)`, `map[K]V{}`), so the compile
 
 ## Issues in older versions {#issues-in-older-versions}
 
-These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
+These issues are fixed in go2cs 1.26.12.1 or earlier and affect only the releases each entry names.
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the three entries below moved here unchanged, in their old
      order, by the owner rule of 2026-11-22. Each fix is in nuget-1.26.11.1: the no-solution local-reference output
      (1.26.10.3), golib's AOT-safe system-call marshalling (1.26.10.2, seat #18) and golib's generic-cycle fix (e2move,
@@ -1813,7 +1813,7 @@ a boolean, an integer, a float, a complex number or a string: `[]string`, `[]int
 level down (`[][]byte`, `[][2]int`) and inside a map or struct (`map[string][]string`). Go and the JIT answer the
 comparison. A slice of a defined element type (`type MyInt int`) and every other shape are not affected.
 
-**Fixed in the next go2cs release**: `DeepEqual` takes its comparer for each of those element types from a table written
+**Fixed in the go.* 1.26.12.1 packages**: `DeepEqual` takes its comparer for each of those element types from a table written
 in the source, so Native AOT has code for every one of them. The go.* 1.24.13.4 through 1.24.13.7 packages and the go.*
 1.26.10.1 through 1.26.11.1 packages have the issue; with them, use the workaround below.
 
@@ -1835,7 +1835,9 @@ AOT is required, compare such slices with `slices.Equal`, or with a loop, instea
      src/core/reflect/deepequal_impl.cs with scalarComparerOf, a switch over the 17 element types that names each
      instantiation. Guarded by the behavioral row DeepEqualScalarSlices (published Native AOT linux-x64: exit 2 at its
      red commit, every line equal to go run at the fix) and GolibTests DeepEqualAllocationTests.EveryScalarKindAnswersAsGoDoes
-     (the JIT half: Go's answer and zero allocations for each kind; the JIT cannot show the AOT defect). -->
+     (the JIT half: Go's answer and zero allocations for each kind; the JIT cannot show the AOT defect).
+     Release named 1.26.12.1 by COORD 20261209T134736Z (the release ships on the Go 1.26.12 hop); the section's first
+     sentence moved from 1.26.11.2 to 1.26.12.1 with it. -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
