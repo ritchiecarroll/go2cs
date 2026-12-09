@@ -63,7 +63,7 @@ namespace go;
 /// <summary>
 /// Extension methods for <see cref="ж{T}"/> pointer references.
 /// </summary>
-[EditorBrowsable(EditorBrowsableState.Never)] public static class PointerExtensions
+[EditorBrowsable(EditorBrowsableState.Never)] public static partial class PointerExtensions
 {
     /// <summary>
     /// Yields this pointer in the form that carries its Go TYPE into interface space — itself when

@@ -886,7 +886,7 @@ public static partial class GoReflect
     // A nil slice<T> or map<K, V> has no backing or store to record its lengths against (the boundary the two tables
     // above state), so reflect.TypeOf of a nil [][2]byte read [][?]uint8. Every such nil reaches an interface at a
     // conversion the converter writes, where its static type still names the lengths, so the converter passes them
-    // there (NilContainerExtensions.OrTypedNil) and the nil crosses as ONE interned box per (CLR type, lengths). The
+    // there (PointerExtensions.OrTypedNil on a slice or map) and the nil crosses as ONE interned box per (CLR type, lengths). The
     // box IS a boxed default slice<T> or map<K, V>: a type assertion, a type switch and `x == nil` read it exactly as
     // before, and nothing in golib unboxes in place, so sharing it is safe. The lengths are recorded against the box
     // object, and only a nil slice or map ever looks them up, so a non-nil value pays nothing on TypeOf.
@@ -914,6 +914,41 @@ public static partial class GoReflect
             s_nilContainerDims.AddOrUpdate(arg.box, new NilContainerDims(arg.elem, arg.key));
             return arg.box;
         }, (box: nilBox, elem: elemDims is { Length: > 0 } ? elemDims : null, key: keyDims is { Length: > 0 } ? keyDims : null));
+    }
+
+    /// <summary>
+    /// <see cref="NilContainerBoxOfDims(object, nint[], nint[])"/> for the lengths the converter writes, which it spells
+    /// as <c>long</c>: the same intern table, and the lengths become the box's record only when it is first interned.
+    /// </summary>
+    /// <param name="nilBox">A boxed nil <c>slice&lt;T&gt;</c> or <c>map&lt;K, V&gt;</c>.</param>
+    /// <param name="elemDims">The element's (a map's value's) array lengths, outermost first, or <c>null</c>.</param>
+    /// <param name="keyDims">A map key's array lengths, outermost first, or <c>null</c>.</param>
+    public static object NilContainerBoxOfDims(object nilBox, long[]? elemDims, long[]? keyDims)
+    {
+        if (elemDims is not { Length: > 0 } && keyDims is not { Length: > 0 })
+            return nilBox;
+
+        string key = (elemDims is null ? "" : string.Join(",", elemDims)) + "|" + (keyDims is null ? "" : string.Join(",", keyDims));
+
+        return s_nilContainerBoxes.GetOrAdd((nilBox.GetType(), key), static (_, arg) =>
+        {
+            s_nilContainerDims.AddOrUpdate(arg.box, new NilContainerDims(nilContainerLengths(arg.elem), nilContainerLengths(arg.key)));
+            return arg.box;
+        }, (box: nilBox, elem: elemDims, key: keyDims));
+    }
+
+    // A nil container box's lengths record, made once per interned (type, lengths) pair.
+    private static nint[]? nilContainerLengths(long[]? dims)
+    {
+        if (dims is not { Length: > 0 })
+            return null;
+
+        nint[] lengths = new nint[dims.Length];
+
+        for (int i = 0; i < dims.Length; i++)
+            lengths[i] = (nint)dims[i];
+
+        return lengths;
     }
 
     // The lengths an interned nil container box carries, or null: asked only for a NIL slice or map.

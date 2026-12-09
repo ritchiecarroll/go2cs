@@ -742,7 +742,8 @@ func (v *Visitor) funcExprNeverRendersNull(expr ast.Expr) bool {
 // [][2]uint8. Here, at the conversion into an interface, the static type still names them: a slice passes its
 // element's lengths, `OrTypedNil(2L)`, the list a creation site records (sliceElemArrayDims); a map passes its value's,
 // and its key's first when the key holds an array, `OrTypedNilKeyDims([2L])`, the lists withMapDims records. golib
-// boxes a non-nil value as before and a nil one as ONE interned box that carries them (NilContainerExtensions).
+// boxes a non-nil value as before and a nil one as ONE interned box that carries them (golib PointerExtensions, in
+// ж.PointerExtensions.NilContainers.cs).
 //
 // A NAMED slice or map type is left alone: it is a go2cs-gen wrapper, not slice<T> or map<K, V>, and its creation sites
 // record against the inner value it wraps. A side that reaches only a NAMED array needs nothing, since a named array

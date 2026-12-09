@@ -1886,7 +1886,9 @@ public static Value Zero(Type typ) {
     // sized from its array dims: the value must describe itself the way the type does, or the
     // cargo dies the moment it is boxed and re-described.
     GoChanDir chanDir = chanDirOfReflectType(typ);
-    return makeTypedValue(GoReflect.ZeroValueOf(st, dims, chanDir), st, dims, default, chanDir);
+    // And a MAP zero carries the descriptor's KEY lengths, as New's does: a nil map has no store to measure, so
+    // Interface() reads them off the Value (packInterfaceValue) and its type is typ, not map[[?]T]V.
+    return makeTypedValue(GoReflect.ZeroValueOf(st, dims, chanDir), st, dims, default, chanDir, keyDimsOfReflectType(typ));
 }
 
 // New returns a Value representing a pointer to a new zero value for the specified type —

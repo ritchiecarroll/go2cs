@@ -6,7 +6,7 @@ namespace GolibTests;
 
 /// <summary>
 /// P2-DIMS-FOLLOWON E2: a NIL slice or map whose element, key or value reaches an unnamed array crosses into an
-/// interface carrying the lengths its static type names (<c>NilContainerExtensions.OrTypedNil</c>, emitted by the
+/// interface carrying the lengths its static type names (<c>PointerExtensions.OrTypedNil</c> on a slice or map, emitted by the
 /// converter at the conversion), as ONE interned box per (CLR type, lengths). Each arm builds the value as the
 /// converter's emission does and reads what Go reads; the controls are a recorded empty value of the same Go type.
 /// </summary>
@@ -100,5 +100,23 @@ public class NilContainerBoxTests
 
         Assert.IsTrue(((slice<array<byte>>)x).IsNil);
         Assert.AreEqual("[][2]uint8", (string)reflect.TypeOf(x).String());
+    }
+
+    /// <summary>
+    /// The reflect side for a map KEY: <c>reflect.Zero(t).Interface()</c> for <c>t</c> a <c>map[[2]byte]bool</c> keeps
+    /// the key's length, so it is DeepEqual to <c>reflect.New(t).Elem().Interface()</c>, as in Go. Zero dropped the
+    /// descriptor's key lengths while New kept them, which ReflectNamedArrayIdentity's <c>zero=</c> column caught.
+    /// </summary>
+    [TestMethod]
+    public void ANilMapValueInterfaceFromZeroKeepsItsKeyLength()
+    {
+        reflect.Type t = reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, bool>(), 2));
+        object zero = reflect.Zero(t).Interface();
+        object fresh = reflect.New(t).Elem().Interface();
+
+        Assert.IsTrue(((map<array<byte>, bool>)zero).IsNil);
+        Assert.AreEqual("map[[2]uint8]bool", (string)reflect.TypeOf(zero).String());
+        Assert.AreEqual((nint)2, (nint)reflect.TypeOf(zero).Key().Len());
+        Assert.IsTrue(reflect.DeepEqual(zero, fresh));
     }
 }
