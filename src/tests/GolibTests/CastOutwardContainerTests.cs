@@ -8,10 +8,12 @@ using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using go;
 using go.golib;
+using go.@internal;
 using static go.builtin;
 using reflect = go.reflect_package;
 using @unsafe = go.unsafe_package;
 using Eface = GolibTests.InterfaceHeaderBoxTests.Eface;
+using abi = go.@internal.abi_package;
 
 namespace GolibTests;
 
@@ -87,6 +89,12 @@ public class CastOutwardContainerTests
     {
         public double X;
         public double Y;
+    }
+
+    // &t.Size_ for an abi.Type t: the token resolves its field by name, as a converted Ꮡ accessor does.
+    private static class AbiTypeFields
+    {
+        internal static ref uintptr ᏑSize_(ref abi.Type instance) => ref instance.Size_;
     }
 
     // The box a view reads: IFirstFieldView is internal to golib, so its property is read through the interface type.
@@ -239,5 +247,26 @@ public class CastOutwardContainerTests
         PanicException newAt = Assert.ThrowsException<PanicException>(
             () => reflect.NewAt(reflect.TypeOf(new Mixed()), @unsafe.Pointer.FromPinnedBox(a)), "NewAt");
         StringAssert.Contains(newAt.Message, "reflect.NewAt", "NewAt's own refusal");
+    }
+
+    [TestMethod]
+    public void ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers()
+    {
+        // Disclosed (docs/KnownIssues.md), never reached by a real idiom: no Go source takes &t.Size_ to read it as the
+        // map descriptor. In Go, (*abi.MapType)(unsafe.Pointer(&t.Size_)) is t's MapType. The package's projection is keyed
+        // on abi.Type, so NewAt, which steps out to t first, answers t.MapType(); the cast is keyed on the field's uintptr,
+        // finds no container that holds a MapType, and panics by name. Pinned as today's answer.
+        ж<abi.Type> t = abi.TypeFor<map<nint, nint>>();
+        ж<abi.MapType> mt = t.MapType();
+        Assert.IsNotNull(mt, "t.MapType() answers for a map descriptor");
+
+        ж<uintptr> size = t.of(AbiTypeFields.ᏑSize_);
+
+        PanicException cast = Assert.ThrowsException<PanicException>(() => size.Reinterpret<uintptr, abi.MapType>(),
+            "PINNED, Go answers t's MapType: (*abi.MapType)(unsafe.Pointer(&t.Size_))");
+        StringAssert.Contains(cast.Message, "invalid prefix downcast", "the cast's own refusal");
+
+        reflect.Value newAt = reflect.NewAt(reflect.TypeOf(new abi.MapType()), @unsafe.Pointer.FromPinnedBox(size));
+        Assert.AreEqual(mt, newAt.Interface(), "the door's answer: t's own MapType, as in Go");
     }
 }

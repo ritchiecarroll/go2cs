@@ -97,14 +97,23 @@ the `unsafe.Pointer` rather than going through a `uintptr`.
 pointer differs from Go's: it compares unequal to `(*FPair)(unsafe.Pointer(p))` and to `reflect.NewAt` over `&p.A`,
 where Go compares all three equal. When `T` starts with `f`'s type, such as a `Vec{X, Y int}`, the three are one
 pointer, as in Go. Where code compares the result, convert from the struct's own pointer,
-`(*FPair)(unsafe.Pointer(p))`, which is equal to NewAt's.
+`(*FPair)(unsafe.Pointer(p))`, which is equal to NewAt's. One such read panics where Go works:
+`(*abi.MapType)(unsafe.Pointer(&t.Size_))`, for an `internal/abi` type descriptor `t` of a map, panics with
+`invalid prefix downcast`, where Go and `reflect.NewAt` over `&t.Size_` give `t`'s map descriptor; no Go source takes
+this address.
 <!-- 2026-12-09, claude/i9-cast-outward-container (I9-CAST-OUTWARD-CONTAINER, COORD's ask on the seat's scope note): the
      cast walks a first-field view's containers outward only on its PREFIX-DOWNCAST miss; a pair that is not a prefix
      downcast keeps the cast's address route, which aliases the box's memory, while NewAt and the header store view the
      container. Measured against go run (go1.26.11) with a converted probe: Go prints equal for both comparisons, the
      converted program prints false for both, the bits and the write agree; the same at c89cb8d786 with the seat's golib
      change reverted, so it predates the seat. Pinned by CastOutwardContainerTests
-     .AFirstFieldReadAsALargerTypeOfAnotherLayoutAliasesTheContainerButIsNotItsPointer, whose equality line reds at a cure. -->
+     .AFirstFieldReadAsALargerTypeOfAnotherLayoutAliasesTheContainerButIsNotItsPointer, whose equality line reds at a cure.
+     The abi.MapType sentence: G's review of a465e253b9 (NIT 1, COORD ruling 2026-12-09) found the projection arm reachable
+     from a descriptor's first-field address; the cast's walk takes only the chain-root re-view and the storage alias, and
+     the package's projection is keyed on abi.Type, which NewAt reaches by stepping out first. Predicted and measured at
+     a465e253b9 (GolibTests filtered, Release and Debug 8/8): the cast panics, NewAt answers t.MapType(). Pinned by
+     CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers, whose panic assertion reds
+     at a cure. -->
 
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}

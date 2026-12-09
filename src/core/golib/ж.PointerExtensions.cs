@@ -227,7 +227,8 @@ namespace go;
         // The arms that ALIAS the source -- a chain-root re-view, the storage alias, a prefix projection, a first-field
         // definition, a prefix downcast to a first-field parent -- in this order, shared with reflect.NewAt and an interface
         // header's store (AliasOnlyReinterpret). On the prefix downcast's miss below, the cast and both doors then take
-        // FIRSTFIELD's outward step, each first-field container read as the destination (I9-CAST-OUTWARD-CONTAINER).
+        // FIRSTFIELD's outward step, each first-field container read as the destination (I9-CAST-OUTWARD-CONTAINER). The
+        // cast's step takes only the first two arms; the others are never reached by a real idiom (see OutwardContainerOf).
         if (AliasingReinterpret<T, TDst>(box) is { } aliased)
             return aliased;
 
@@ -510,7 +511,10 @@ namespace go;
     // which Native AOT cannot close over a value type. null when no container qualifies, and the cast then panics by name.
     // Out of line, so the cast's body carries only the call, on the branch that panicked before (I9-CAST-OUTWARD-CONTAINER,
     // COORD 2026-12-08). GoReflect.TryConvertPointer, the door reflect.NewAt and an interface header's store take, walks the
-    // same chain.
+    // same chain. The walk does not mirror the arms after those two. No real idiom reaches them from a first field, but a
+    // projection can be reached: `&t.Size_` of an abi.Type read as *abi.MapType, where the door steps out to t and answers
+    // t.MapType() while the cast, keyed on the field's uintptr, panics. No Go source takes that address (docs/KnownIssues.md;
+    // CastOutwardContainerTests.ADescriptorsFirstFieldReadAsItsMapTypePanicsWhereNewAtAnswers).
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static ж<TDst>? OutwardContainerOf<TDst>(IFirstFieldView view)
     {
