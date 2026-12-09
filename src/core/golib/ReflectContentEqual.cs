@@ -41,35 +41,23 @@ public partial interface IArray<T>
             return null;
 
         if (elementsAreSequences)
-        {
-            IGoNestedEquality<T>? nested = NestedElements<T>.Equality;
-
-            if (nested is null)
-                return null;
-
-            bool equal = nested.ElementsEqual(this, that, out bool answered);
-            return answered ? equal : null;
-        }
+            return NestedElements<T>.Equality?.SpanEqual(ToSpan(), that.ToSpan());
 
         return GoContentEquality<T>.IsScalar ? ArrayElementEquality<T>.Equal(ToSpan(), that.ToSpan()) : null;
     }
 }
 
-public readonly partial struct slice<T> : IGoNestedEquality<slice<T>>
+public readonly partial struct slice<T> : IGoNestedSpanEquality<slice<T>>
 {
     // DeepEqual over spans whose element is this slice type (a [][]E or an [N][]E), each pair decided as DeepEqual decides
     // two slices: nil-ness, then length, then the same initial entry of the same backing (&x[0] == &y[0], which Go takes
     // before reading any content, so a shared []float64{NaN} is equal to itself), then content. Null unless E is a
-    // scalar kind.
-    bool IGoNestedEquality<slice<T>>.ElementsEqual(IArray<slice<T>> outerX, IArray<slice<T>> outerY, out bool answered)
+    // scalar kind. The parameters are spans and must not name IArray<slice<T>> or any other generic interface over this
+    // type: see IGoNestedSpanEquality for the Native AOT compiler overflow that form causes.
+    bool? IGoNestedSpanEquality<slice<T>>.SpanEqual(ReadOnlySpan<slice<T>> x, ReadOnlySpan<slice<T>> y)
     {
-        answered = GoContentEquality<T>.IsScalar;
-
-        if (!answered)
-            return false;
-
-        ReadOnlySpan<slice<T>> x = outerX.ToSpan();
-        ReadOnlySpan<slice<T>> y = outerY.ToSpan();
+        if (!GoContentEquality<T>.IsScalar)
+            return null;
 
         if (x.Length != y.Length)
             return false;
@@ -93,19 +81,15 @@ public readonly partial struct slice<T> : IGoNestedEquality<slice<T>>
     }
 }
 
-public readonly partial struct array<T> : IGoNestedEquality<array<T>>
+public readonly partial struct array<T> : IGoNestedSpanEquality<array<T>>
 {
     // DeepEqual over spans whose element is this array type (a [][N]E or an [M][N]E): Go's Array arm has no nil and no
-    // identity shortcut, so each pair is decided by content alone. Null unless E is a scalar kind.
-    bool IGoNestedEquality<array<T>>.ElementsEqual(IArray<array<T>> outerX, IArray<array<T>> outerY, out bool answered)
+    // identity shortcut, so each pair is decided by content alone. Null unless E is a scalar kind. The parameters are
+    // spans and must not name IArray<array<T>> or any other generic interface over this type: see IGoNestedSpanEquality.
+    bool? IGoNestedSpanEquality<array<T>>.SpanEqual(ReadOnlySpan<array<T>> x, ReadOnlySpan<array<T>> y)
     {
-        answered = GoContentEquality<T>.IsScalar;
-
-        if (!answered)
-            return false;
-
-        ReadOnlySpan<array<T>> x = outerX.ToSpan();
-        ReadOnlySpan<array<T>> y = outerY.ToSpan();
+        if (!GoContentEquality<T>.IsScalar)
+            return null;
 
         if (x.Length != y.Length)
             return false;

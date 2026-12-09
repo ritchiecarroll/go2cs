@@ -46,29 +46,37 @@ internal static class GoContentEquality<T>
 }
 
 /// <summary>
-/// reflect.DeepEqual over the elements of two equal-type sequences whose element is this sequence type, implemented by
-/// <see cref="slice{T}"/> and <see cref="array{T}"/>, which know their own element type: an outer sequence knows only
-/// that its element is one of them. Internal, so it adds no public surface.
+/// reflect.DeepEqual over two equal-type spans of this sequence type, implemented by <see cref="slice{T}"/> and
+/// <see cref="array{T}"/>, which know their own element type: an outer sequence knows only that its element is one of
+/// them. Internal, so it adds no public surface.
 /// </summary>
 /// <remarks>
-/// ⚠ NATIVE AOT SIZE: the parameters are the outer sequences and the answer is a plain bool with an out flag, not two
-/// <c>ReadOnlySpan&lt;T&gt;</c> parameters and a <c>bool?</c>. In that first form the image carried, for every slice and
-/// array type the program holds, a <c>ReadOnlySpan</c> ToString, a boxed <c>ReadOnlySpan</c> type and a compiler
-/// thunk: about 245 KB of a 469 KB increase on i9's win-x64 control (mstat attribution, COORD 20261209T191918Z).
+/// <para>
+/// ⚠ NATIVE AOT: the parameters must not name <see cref="IArray{T}"/>, or any other generic interface, over the OUTER
+/// sequence type. With <c>ElementsEqual(IArray&lt;slice&lt;E&gt;&gt;, IArray&lt;slice&lt;E&gt;&gt;, out bool)</c> on
+/// slice&lt;E&gt; (and the array twin), every sequence type X the program held made the compiler build
+/// IArray&lt;slice&lt;X&gt;&gt; and IArray&lt;array&lt;X&gt;&gt;, whose default ReflectContentEqual reaches this interface
+/// again one layer deeper: two new types per layer, until ILC's scanner failed with an OverflowException in
+/// LockFreeReaderHashtable.Expand on types eight sequence layers deep (i9, win-x64, c311a50961, COORD
+/// 20261209T220158Z; out of memory in ILC on a 15 GB linux-x64 box). Spans of the outer element name no new generic type.
+/// </para>
+/// <para>
+/// The span form costs size: for every slice and array type the program holds, the image carries a ReadOnlySpan
+/// ToString, a boxed ReadOnlySpan type and a compiler thunk, about 245 KB of a 469 KB increase on i9's win-x64 control
+/// (mstat attribution, COORD 20261209T191918Z). A smaller form must keep the constraint above.
+/// </para>
 /// </remarks>
-internal interface IGoNestedEquality<T>
+internal interface IGoNestedSpanEquality<T>
 {
     /// <summary>
-    /// Whether the elements of <paramref name="outerX"/> and <paramref name="outerY"/> are deeply equal;
-    /// <paramref name="answered"/> is false, and the result meaningless, when this sequence's element is not a
-    /// <see cref="GoContentEquality{T}.IsScalar"/> kind.
+    /// The answer, or null when this sequence's element is not a <see cref="GoContentEquality{T}.IsScalar"/> kind.
     /// </summary>
-    bool ElementsEqual(IArray<T> outerX, IArray<T> outerY, out bool answered);
+    bool? SpanEqual(ReadOnlySpan<T> x, ReadOnlySpan<T> y);
 }
 
-// An element type's IGoNestedEquality, read once per element type from a boxed default value, so no call boxes. Null
-// for every element type that does not implement it.
+// An element type's IGoNestedSpanEquality, read once per element type from a boxed default value, so no call boxes.
+// Null for every element type that does not implement it.
 internal static class NestedElements<T>
 {
-    internal static readonly IGoNestedEquality<T>? Equality = default(T) as IGoNestedEquality<T>;
+    internal static readonly IGoNestedSpanEquality<T>? Equality = default(T) as IGoNestedSpanEquality<T>;
 }
