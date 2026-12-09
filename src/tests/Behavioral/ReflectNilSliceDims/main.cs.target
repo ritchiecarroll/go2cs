@@ -5,6 +5,8 @@ using reflect = reflect_package;
 
 partial class main_package {
 
+partial struct quad /*[4]nint*/;
+
 internal static void row(@string name, any v, reflect.Type want) { GoFrame ᒐ = default; try {
     defer([GoFunc("row.func1")] () => {
         var r = recover(); if (r != nil) {
@@ -61,8 +63,12 @@ internal static void main() {
     var mkʗ1 = mk;
     line("7m reflect.New(map[[2]int32]bool) key len", [GoFunc("main.func1")] () => reflect.TypeOf(reflect.New(mkʗ1).Interface()).Elem().Key().Len());
 
-    fmt.Println("-- a nil slice into an interface");
+    fmt.Println("-- a nil slice or map into an interface");
+    row("1c [][2]byte(nil)", slice<array<byte>>(default), sa);
     slice<array<byte>> sn = default;
+    row("1d var sn [][2]byte", sn, sa);
+    var snʗ1 = sn;
+    line("14 %T", [GoFunc("main.func2")] () => fmt.Sprintf("%T %T"u8, snʗ1, @newOfDims<slice<array<byte>>>(2L)));
     any x = sn;
     switch (x.type()) {
     case slice<array<byte>>: {
@@ -75,10 +81,19 @@ internal static void main() {
     }}
 
     var xʗ1 = x;
-    line("15b assert back, len and nil", [GoFunc("main.func2")] () => {
+    line("15b assert back, len and nil", [GoFunc("main.func3")] () => {
         var s = xʗ1._<slice<array<byte>>>();
         return fmt.Sprint(len(s), " ", s == nil);
     });
+    map<array<quad>, nint> mn = default;
+    var evalᴛ1 = reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<quad>, nint>{}, 2, 4));
+    row("b3 var mn map[[2]quad]int", mn, evalᴛ1);
+    var mnʗ1 = mn;
+    line("b4 nil map key len", [GoFunc("main.func4")] () => reflect.TypeOf(mnʗ1).Key().Len());
+    map<array<byte>, @string> mb = default;
+    row("b7 var mb map[[3]byte]string", mb, reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, @string>{}, 3)));
+    slice<ж<array<nint>>> sp = default;
+    row("c4 var sp []*[4]int", sp, reflect.TypeOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(new array<nint>(4))]), 4)));
 }
 
 } // end main_package
