@@ -2339,6 +2339,7 @@ internal static slice<Value> callVariadic(Delegate del, slice<Value> @in, System
     // ins[^1] is the Go tail type `[]T`; its element is what each trailing argument marshals to.
     System.Type tailElem = ins[^1].GetGenericArguments()[0];
     // `Array` alone is reflect.Array (a Kind constant is in scope here), so this one is qualified.
+    // AOT-CONSTRUCT: closed-set -- tailElem is the T of the callee's own emitted `params variadic<T>` signature, which roots variadic<T> and slice<T>; i9 measured H's repro 6/6 PASS under win-x64 Native AOT on 85f14bbaf4 (COORD ruling 2026-12-09). Unmeasured residual: a func type built at run time (reflect.FuncOf over a StructOf element, through MakeFunc)
     System.Array tail = System.Array.CreateInstance(tailElem, (int)(len(@in) - fixedCount));
     for (nint i = fixedCount; i < len(@in); i++) {
         tail.SetValue(marshalCallArg(@in[i], tailElem), (int)(i - fixedCount));

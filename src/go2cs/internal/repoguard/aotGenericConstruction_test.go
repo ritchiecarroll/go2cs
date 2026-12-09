@@ -27,7 +27,9 @@ import (
 // that analyzer's rule applied by text.
 //
 // The rule: every such call in CODE in a .cs file under src/core outside golib carries a classification marker on its
-// line or on the line above:
+// line or on the line above. A marker on a line that holds a call covers the NEXT line only when that line's code does
+// not end in `;` (the call continues there, as TestFlagBridge's two-line CreateDelegate does); a trailing marker on a
+// complete statement never silently covers a different call below it (P3's review, 2026-12-09):
 //
 //	// AOT-CONSTRUCT: <class> -- <why, with its evidence>
 //
@@ -50,9 +52,15 @@ import (
 // two are the same 8 files, and the wider scope also catches a construction a converter emission ever produces.
 // Excluded by design: Activator.CreateInstance (IL2072, a trim warning, not IL3050), MakeByRefType and
 // MakePointerType (a type, no code), and the generic Marshal.SizeOf<T>() (closed at compile time).
+//
+// The predicate also takes the other non-generic [RequiresDynamicCode] spellings: Enum.GetValues(Type),
+// Marshal.GetDelegateForFunctionPointer(IntPtr, Type), and Marshal.PtrToStructure / DestroyStructure / StructureToPtr
+// (P3's review). Their explicit generic forms (`GetValues<T>(`, `PtrToStructure<T>(`) are spelled differently and stay
+// silent. An INFERRED generic call reads exactly like the non-generic one -- `Marshal.StructureToPtr(si, p, false)` over
+// a struct local binds StructureToPtr<T> -- so it is matched too, and its marker says which overload binds.
 
 // aotConstructionCall matches a construction call in code (comments and strings removed first).
-var aotConstructionCall = regexp.MustCompile(`\b(?:MakeGenericType|MakeGenericMethod|CreateDelegate|MakeArrayType|GetFunctionPointerForDelegate)\b|\bArray\.CreateInstance\b|\bMarshal\.SizeOf\s*\(`)
+var aotConstructionCall = regexp.MustCompile(`\b(?:MakeGenericType|MakeGenericMethod|CreateDelegate|MakeArrayType|GetFunctionPointerForDelegate)\b|\bArray\.CreateInstance\b|\bMarshal\.SizeOf\s*\(|\bEnum\.GetValues\s*\(|\bGetDelegateForFunctionPointer\s*\(|\b(?:PtrToStructure|DestroyStructure|StructureToPtr)\s*\(`)
 
 // aotConstructionMarkerAny finds a marker attempt; aotConstructionMarker parses a well-formed one.
 var aotConstructionMarkerAny = regexp.MustCompile(`//.*\bAOT-CONSTRUCT\b`)
@@ -68,7 +76,6 @@ var aotConstructionPending = map[string]string{
 	"reflect/deepequal_impl.cs: .MakeGenericMethod(elemType, spanEquality).CreateDelegate<Func<object, object, bool>>();":        "P5 AOT-DEEPEQUAL (claude/p5-aot-deepequal) removes it",
 	"reflect/value_impl.cs: .MakeGenericMethod(et).CreateDelegate<System.Func<uintptr, nint, object>>())(addr, n);":              "P5 AOT-SLICEAT (claude/p5-aot-sliceat): reflect.SliceAt",
 	"reflect/value_impl.cs: return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), dims, default, chanDir);":                "P6 AOT-TYPEOPS (claude/p6-aot-typeops) and P5's KnownIssues line: reflect.New",
-	"reflect/value_impl.cs: System.Array tail = System.Array.CreateInstance(tailElem, (int)(len(@in) - fixedCount));":            "FINDING H 2026-12-09, awaiting AOT measurement (i9, win-x64 Native AOT, H's repro): a crash makes it a reflect fix in P5's SliceAt seat; a pass marks it with the class the measurement supports",
 	"runtime/arena_impl.cs: .MakeGenericMethod(elem).CreateDelegate<Func<object, object?>>())(value);":                           "unreachable in shipped builds (arena experiment off: GOEXPERIMENT=arenas; no `arena` package ships). COORD ruling 2026-12-09: no fix and no KnownIssues line; if arenas ever ship, this row names the site",
 }
 
@@ -82,13 +89,18 @@ func aotConstructionFindings(files map[string]string, anchors map[string]bool, p
 		scanned++
 		lines := strings.Split(strings.ReplaceAll(files[rel], "\r\n", "\n"), "\n")
 		isCall := make([]bool, len(lines))
+
+		// continues[i]: line i runs on into line i+1 -- it holds no call, or its code does not end in `;`.
+		continues := make([]bool, len(lines))
 		inBlock := false
 
 		for i, line := range lines {
-			isCall[i] = aotConstructionCall.MatchString(handOwnCodeOf(line, &inBlock))
+			code := handOwnCodeOf(line, &inBlock)
+			isCall[i] = aotConstructionCall.MatchString(code)
+			continues[i] = !isCall[i] || !strings.HasSuffix(strings.TrimSpace(code), ";")
 		}
 
-		// marked[i]: a well-formed marker on line i covers lines i and i+1.
+		// marked[i]: a well-formed marker on line i covers line i, and line i+1 when continues[i].
 		marked := make([]bool, len(lines))
 
 		for i, line := range lines {
@@ -125,7 +137,7 @@ func aotConstructionFindings(files map[string]string, anchors map[string]bool, p
 			}
 
 			calls++
-			covered := marked[i] || (i > 0 && marked[i-1])
+			covered := marked[i] || (i > 0 && marked[i-1] && continues[i-1])
 			key := rel + ": " + strings.TrimSpace(lines[i])
 
 			if _, ok := pending[key]; ok {
@@ -244,6 +256,16 @@ func TestAotGenericConstructionFires(t *testing.T) {
 		"a/orphan.cs":        "        // AOT-CONSTRUCT: closed-set -- planted\n        var x = 1;\n",                        // fires: covers no call
 		"a/pending.cs":       call,                                                                                           // silent: pending
 		"a/pendingmarked.cs": "        // AOT-CONSTRUCT: guarded -- planted\n" + call,                                        // fires: pending row on a marked line
+		// P3's probe: a trailing marker on a complete statement must not cover a different call on the next line.
+		"a/trailnext.cs":   "        var t = typeof(slice<>).MakeGenericType(e); // AOT-CONSTRUCT: type-only -- planted\n" + "        var u = typeof(map<,>).MakeGenericType(e, e);\n", // fires on line 2 only
+		"a/enumvalues.cs":  "        var v = Enum.GetValues(e);\n",                                                                                                                     // fires
+		"a/enumvaluesT.cs": "        var v = Enum.GetValues<K>();\n",                                                                                                                   // silent: generic
+		"a/delegatefp.cs":  "        var d = Marshal.GetDelegateForFunctionPointer(p, e);\n",                                                                                           // fires
+		"a/delegatefpT.cs": "        var d = Marshal.GetDelegateForFunctionPointer<F>(p);\n",                                                                                           // silent: generic
+		"a/ptrstruct.cs":   "        var o = Marshal.PtrToStructure(p, e);\n",                                                                                                          // fires
+		"a/ptrstructT.cs":  "        var o = Marshal.PtrToStructure<S>(p);\n",                                                                                                          // silent: generic
+		"a/destroy.cs":     "        Marshal.DestroyStructure(p, e);\n",                                                                                                                // fires
+		"a/tostruct.cs":    "        Marshal.StructureToPtr(o, p, false);\n",                                                                                                           // fires (an inferred generic reads the same)
 	}
 
 	pending := map[string]string{
@@ -261,6 +283,8 @@ func TestAotGenericConstructionFires(t *testing.T) {
 		"MALFORMED: src/core/a/noreason.cs:1", "UNCLASSIFIED AOT CONSTRUCTION: src/core/a/noreason.cs:2",
 		"NAMES NO KNOWN ISSUE: src/core/a/unknown.cs:1", "UNCLASSIFIED AOT CONSTRUCTION: src/core/a/unknown.cs:2",
 		"COVERS NO CALL: src/core/a/orphan.cs:1", "MARKED line: remove the row: a/pendingmarked.cs", "remove it: a/gone.cs",
+		"src/core/a/trailnext.cs:2", "src/core/a/enumvalues.cs:1", "src/core/a/delegatefp.cs:1", "src/core/a/ptrstruct.cs:1",
+		"src/core/a/destroy.cs:1", "src/core/a/tostruct.cs:1",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("no finding containing %q; got:\n%s", want, joined)
@@ -268,14 +292,14 @@ func TestAotGenericConstructionFires(t *testing.T) {
 	}
 
 	for _, quiet := range []string{"sameline.cs", "a/above.cs", "twoline.cs:2", "twolinetail.cs", "comment.cs", "block.cs", "string.cs",
-		"sizeofT.cs", "activator.cs", "a/known.cs", "a/pending.cs"} {
+		"sizeofT.cs", "activator.cs", "a/known.cs", "a/pending.cs", "trailnext.cs:1", "enumvaluesT.cs", "delegatefpT.cs", "ptrstructT.cs"} {
 		if strings.Contains(joined, quiet) {
 			t.Errorf("a finding names %q, which must be silent; got:\n%s", quiet, joined)
 		}
 	}
 
-	if len(findings) != 13 {
-		t.Errorf("%d findings, want 13; got:\n%s", len(findings), joined)
+	if len(findings) != 19 {
+		t.Errorf("%d findings, want 19; got:\n%s", len(findings), joined)
 	}
 
 	if scanned != len(files) {
@@ -283,8 +307,8 @@ func TestAotGenericConstructionFires(t *testing.T) {
 	}
 
 	// Call lines: unmarked, sameline, above, twoline x2, twolinetail x2, array, sizeof, badclass, noreason, known,
-	// unknown, pending, pendingmarked.
-	if calls != 15 {
-		t.Errorf("saw %d call lines, want 15", calls)
+	// unknown, pending, pendingmarked, trailnext x2, enumvalues, delegatefp, ptrstruct, destroy, tostruct.
+	if calls != 22 {
+		t.Errorf("saw %d call lines, want 22", calls)
 	}
 }
