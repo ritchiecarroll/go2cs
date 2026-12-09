@@ -1753,7 +1753,10 @@ assignment between the two work as in Go; only `==` on the types differs.
 
 ## Issues in older versions {#issues-in-older-versions}
 
-These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
+These issues are fixed and affect only the releases each entry names.
+<!-- 2026-12-09 (G, W12, claude/g-w12-retire-fromref-span; P3's CHANGES item 2): the first sentence read "fixed in go2cs
+     1.26.11.2 or earlier". The array-view entry below is in 1.26.11.2 itself and fixed after it, so the sentence again
+     says only what every entry here shares. -->
 <!-- 2026-11-23 .5 docs pass (P1), at master 97cca467a2: the three entries below moved here unchanged, in their old
      order, by the owner rule of 2026-11-22. Each fix is in nuget-1.26.11.1: the no-solution local-reference output
      (1.26.10.3), golib's AOT-safe system-call marshalling (1.26.10.2, seat #18) and golib's generic-cycle fix (e2move,
@@ -1762,6 +1765,48 @@ These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the release
      releases before 1.26.11.1". The named-context shift entry below is in 1.26.11.1 itself (its Limitations bullet is
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
+
+## With go2cs 1.26.11.2 or earlier, three views of an array through a defined pointer type do not follow Go {#with-go2cs-126112-or-earlier-array-views-through-a-defined-pointer-type}
+
+**Symptom.** A view of memory as an array, `(*[N]T)(p)`, where `p` has a defined type, fails in three shapes:
+
+- With `type P unsafe.Pointer`, a slice of the view with a high bound, `(*[8]byte)(p)[:n]` (also `[lo:hi]` and
+  `[lo:hi:max]`), does not compile (CS0030).
+- With `type P unsafe.Pointer` and a named array type, `type words [4]uint16`, an open slice of the view over memory of
+  another type, `(*words)(p)[:]`, panics at run time: `cannot view native memory as words`.
+- With a defined pointer type, `type BP *[8]byte`, a slice of the view with a high bound, `(*[8]byte)(bp)[2:5]` (also
+  `[lo:hi:max]`), compiles and runs, but it is a copy: a write through it does not reach the array, and without a max
+  bound its capacity is its length, where Go's runs to the end of the array.
+
+Indexing such a view, storing through its dereference, copying into it, and an open slice of an unnamed array type
+follow Go.
+
+**Cause.** The converter's aliasing views of memory took only a plain `unsafe.Pointer`. Every other operand of a slice
+with a high bound was lowered to a span that copied the memory, and a defined `unsafe.Pointer` type could not even be
+cast to it.
+
+**Fix.** Re-convert with a go2cs release after 1.26.11.2. A defined `unsafe.Pointer` type takes the same aliasing views
+as a plain one, a defined pointer type's view is a slice of the array it points to, and the copying span is gone: a
+view the converter cannot make alias is refused by name at run time instead of copying.
+
+**Workaround.** Convert to a plain `unsafe.Pointer` first, `(*[8]byte)(unsafe.Pointer(p))[:n]`. Over memory of another
+type, view it as an unnamed array, `(*[4]uint16)(p)[:]`. For a defined pointer type, slice a variable of the unnamed
+pointer type, `var a *[8]byte = bp` and then `a[2:5]`.
+
+<!-- 2026-12-09 (G, W12, claude/g-w12-retire-fromref-span; COORD's W12 dispatch and P3's CHANGES on d01ea42f70, items 2
+     and 3). Measured with a probe module converted by the converter at master 1053fcf9ce and run against go run's
+     output: CS0030 on every high-bound slice through `type P unsafe.Pointer` (plain, resliced, three-index); the
+     To<T> refusal panic for `(*words)(p)[:]` over a [8]byte; a lost write for `(*[8]byte)(bp)[2:5]` and `[1:3:6]` with
+     `type BP *[8]byte`, and cap 3 where Go has 6 for the two-index form (P3 had read BP as loud both ways; at master it
+     compiles, runs and copies). Correct at
+     master: index load and store, store through the dereference, copy into an open slice, an open slice of an unnamed
+     array. Each workaround was run at master and matches go run. Cured by
+     claude/g-w12-retire-fromref-span: arrayPointerViewDoor.go admits an operand whose underlying type is
+     unsafe.Pointer (conversionOperandIsUnsafePointer); convSliceExpr.go retires the copying span and refuses, by name,
+     only an unsafe.Pointer view the doors decline, so any other operand (a slice, Go 1.17's slice-to-array-pointer
+     conversion; a defined pointer type) slices as ordinary Go. Held by src/tests/Behavioral/NamedUnsafePointerArrayView
+     (CS0030 at its red base; its slice-operand arm red against the cut without the operand gate, naming that row's line 51)
+     and by arrayPointerViewDoor_test.go and managedSliceViewRefusal_test.go. -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64

@@ -4,6 +4,10 @@
 // unsafe.Pointer, so the slice with a high bound fell to the old copying span, whose `(uintptr)` cast of the named
 // wrapper did not compile (CS0030). Each write is read back through the original array, so a view that copied
 // instead of aliasing would print a different line.
+//
+// Two operands that are NOT unsafe.Pointer share the conversion's shape and must keep ordinary Go meaning: a slice,
+// `(*[8]byte)(b)[2:6]` (Go 1.17's slice-to-array-pointer conversion, which aliases b), and a defined pointer type,
+// `type BP *[8]byte`, whose view took the copying span too and lost its write (and its capacity).
 package main
 
 import (
@@ -15,6 +19,9 @@ import (
 type P unsafe.Pointer
 
 type words [4]uint16
+
+// BP is a defined pointer type over an array, converted back to the unnamed pointer before it is sliced.
+type BP *[8]byte
 
 func main() {
 	var x [8]byte
@@ -39,4 +46,16 @@ func main() {
 	f := (*[8]byte)(p)
 	f[4] = 4
 	fmt.Println("kept:", x[4], (*[8]byte)(p)[4])
+
+	b := make([]byte, 8)
+	(*[8]byte)(b)[2:6][0] = 99
+	v := (*[8]byte)(b)[:4]
+	v[1] = 7
+	fmt.Println("slice operand:", b[1], b[2], len(v), cap(v))
+
+	var y [8]byte
+	var bp BP = &y
+	q := (*[8]byte)(bp)[1:3:6]
+	q[1] = 8
+	fmt.Println("defined pointer:", y[2], len(q), cap(q))
 }

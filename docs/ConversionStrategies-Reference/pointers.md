@@ -3543,16 +3543,22 @@ rule: a conversion back to the pointer's own type slices the box; two array type
 [the managed reinterpret](#a-reinterpret-of-a-managed-pointer-aliases-the-box--it-never-round-trips-through-the-address);
 a same-element view of an unnamed array is `array<T>.AliasPointer`; and a view of one field's bytes is
 [the field view](#the-bytes-of-one-field-through-ntunsafepointerpf-the-field-view),
-`@unsafe.ArrayPointer<T>.Of(field, N)`. No operand keeps the copying span; the span is retired. A slice that no door
-takes and no other rule renders is refused by name at the site: an element that holds a reference with "over a
-managed element has no managed aliasing pair", and any other operand with "has no aliasing door for its operand".
-The other operand is a `FromRef` mint, whose address is true for one statement only, so a window over it would
+`@unsafe.ArrayPointer<T>.Of(field, N)`. No operand keeps the copying span; the span is retired. A slice over an
+`unsafe.Pointer` operand (its underlying type, so a defined `type P unsafe.Pointer` too) that no door takes and no
+other rule renders is refused by name at the site: an element that holds a reference with "over a managed element has
+no managed aliasing pair", and any other with "has no aliasing door for its operand". Any other operand is not a view
+of raw memory and slices as ordinary Go: a slice, `(*[8]byte)(s)[2:6]` (Go 1.17's slice-to-array-pointer conversion,
+which aliases `s`), or a defined pointer type, `type BP *[8]byte`, whose `(*[8]byte)(bp)[lo:hi]` slices the array
+`bp` points to. The refused operand is a `FromRef` mint, whose address is true for one statement only, so a window over it would
 outlive the statement that made it true. No Go operand reaches that refusal today: a pointer receiver, the last one, mints from its own box (see *A pointer receiver
 inside its own method*), so `internal/abi`'s `Methods` and `ExportedMethods` take the view door. A function whose spans all became doors
 no longer needs the `unsafe` modifier and loses it.
 <!-- history: until W12 (2026-12-09) a FromRef operand kept the copying span, and the doors admitted only the
 basic unsafe.Pointer, so a slice with a high bound over a defined pointer type took the span and did not build
-(CS0030: no conversion from the wrapper to uintptr). Behavioral row: NamedUnsafePointerArrayView. -->
+(CS0030: no conversion from the wrapper to uintptr). A defined pointer type's view, `(*[8]byte)(bp)[lo:hi]` with
+`type BP *[8]byte`, took the span too, compiled, and copied (a lost write). Behavioral row:
+NamedUnsafePointerArrayView, which also holds the slice operand `(*[8]byte)(b)[2:6]` (P3's review of the first W12
+cut found it refused there). -->
 <!-- history: until 2026-11-15 every form here was `new slice<E>(new ReadOnlySpan<E>((E*)(uintptr)p + lo, n))`,
 a COPY: a write through the slice never reached the memory, the open form built nothing usable, and a named
 array was read as a managed wrapper out of C memory. Design and measurements:

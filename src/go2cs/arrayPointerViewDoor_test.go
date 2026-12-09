@@ -121,6 +121,20 @@ func namedThree(p P) []byte {
 	return (*[8]byte)(p)[1:3:5]
 }
 
+// CONTROL 11: a slice operand is Go 1.17's slice-to-array-pointer conversion, which aliases s; it is no view of raw
+// memory, so neither a door nor the refusal behind them touches it (P3's review of the first W12 cut: it was refused).
+func sliceOperand(s []byte) []byte {
+	return (*[8]byte)(s)[2:6]
+}
+
+// CONTROL 12: a defined pointer type over the array slices the array it points to. It took the copying span, which
+// compiled and lost the write.
+type BP *[8]byte
+
+func definedPointer(bp BP) []byte {
+	return (*[8]byte)(bp)[1:3:6]
+}
+
 // CONTROL 1: the open form over a field of another type, one hop off a pointer, keeps the native field view.
 func fieldOpen(h *hdr) []byte {
 	return (*[2]byte)(unsafe.Pointer(&h.n))[:]
@@ -201,6 +215,8 @@ func main() {
 	_ = goImage
 	_ = namedTwo
 	_ = namedThree
+	_ = sliceOperand
+	_ = definedPointer
 }
 `)
 
@@ -286,6 +302,8 @@ func TestArrayPointerViewDoorReplacesTheCopyingSpan(t *testing.T) {
 		{"sibling", "return a.Reinterpret<array<byte>, small>().Value[..4];", "two array types of one shape keep the reinterpret"},
 		{"field", "return @unsafe.ArrayPointer<byte>.Of(h.Ꮡn, 2).slice(0, 2);", "a field of another type keeps the native field view"},
 		{"goImage", "return copy(@unsafe.GoImage(r).slice(), src);", "a byte view over a reference-bearing struct under copy keeps the Go-image route"},
+		{"sliceOperand", "return Ꮡ(array<byte>.Alias(s, 8)).slice(2, 6);", "a slice operand aliases the slice, as Go's slice-to-array-pointer conversion does"},
+		{"definedPointer", "return ((ж<array<byte>>)(bp)).slice(1, 3, 6);", "a defined pointer type slices the array it points to"},
 	} {
 		body := emittedFunctionBody(t, mainCs, arm.function)
 

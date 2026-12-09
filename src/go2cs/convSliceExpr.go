@@ -60,14 +60,17 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 
 	// An unsafe.Pointer operand, basic or defined, takes the view door, which receives the pointer itself
 	// (arrayPointerViewDoor.go). A conversion another route renders whole keeps that route and is sliced below.
-	// What the doors decline, sliced with a high bound inside a function, is refused by name: it was lowered to a
-	// span that COPIED the memory, so a write through it never reached the original (W12 retired that lowering).
+	// What the doors decline over an unsafe.Pointer operand, sliced with a high bound inside a function, is refused
+	// by name: it was lowered to a span that COPIED the memory, so a write through it never reached the original (W12
+	// retired that lowering). Any other operand is not a raw-memory view and falls through: `(*[8]byte)(s)[2:6]`, Go
+	// 1.17's slice-to-array-pointer conversion, aliases s like any slice (NamedUnsafePointerArrayView pins the write).
 	if viewConv != nil {
 		if door, ok := v.arrayPointerViewDoor(sliceExpr); ok {
 			return door
 		}
 
-		if v.inFunction && sliceExpr.High != nil && !v.arrayPointerConversionKeepsItsRoute(viewConv) {
+		if v.inFunction && sliceExpr.High != nil && v.conversionOperandIsUnsafePointer(viewConv) &&
+			!v.arrayPointerConversionKeepsItsRoute(viewConv) {
 			if refusal, ok := v.managedSliceViewRefusal(sliceExpr, viewConv); ok {
 				return refusal
 			}

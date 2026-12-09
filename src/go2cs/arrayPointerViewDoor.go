@@ -60,6 +60,24 @@ func (v *Visitor) arrayPointerViewOf(sliceExpr *ast.SliceExpr) (arrayPointerView
 	return v.arrayPointerViewOfBase(sliceExpr.X)
 }
 
+// conversionOperandIsUnsafePointer reports whether the conversion `(*A)(p)` converts an unsafe.Pointer: p's
+// underlying type is unsafe.Pointer, basic or defined (`type P unsafe.Pointer` is a wrapper struct that converts to
+// golib's unsafe.Pointer implicitly, so it takes the doors as it already takes ToArray and To). Only such a view
+// reads raw memory. Every other operand is ordinary Go: a slice (`(*[8]byte)(s)`, Go 1.17's slice-to-array-pointer
+// conversion, which aliases s) or a typed pointer (the alias conversion, which has its own door), and neither the
+// doors nor the refusal that stands behind them (convSliceExpr.go) may touch it.
+func (v *Visitor) conversionOperandIsUnsafePointer(conversion *ast.CallExpr) bool {
+	operandType := v.info.TypeOf(conversion.Args[0])
+
+	if operandType == nil {
+		return false
+	}
+
+	basic, ok := operandType.Underlying().(*types.Basic)
+
+	return ok && basic.Kind() == types.UnsafePointer
+}
+
 // arrayPointerViewOfBase reads base as `(*A)(p)` with the same rule: the operand of a slice (the view doors) or
 // of an index or a dereference (the element doors, arrayPointerElementDoor.go).
 func (v *Visitor) arrayPointerViewOfBase(base ast.Expr) (arrayPointerView, bool) {
@@ -73,16 +91,7 @@ func (v *Visitor) arrayPointerViewOfBase(base ast.Expr) (arrayPointerView, bool)
 		return arrayPointerView{}, false
 	}
 
-	operandType := v.info.TypeOf(conversion.Args[0])
-
-	if operandType == nil {
-		return arrayPointerView{}, false
-	}
-
-	// The doors take golib's unsafe.Pointer. A defined type over it (`type P unsafe.Pointer`) is a wrapper struct
-	// that converts to it implicitly, so it takes the doors too, as it already takes ToArray and To. A typed pointer
-	// operand is the alias conversion, which has its own door.
-	if basic, ok := operandType.Underlying().(*types.Basic); !ok || basic.Kind() != types.UnsafePointer {
+	if !v.conversionOperandIsUnsafePointer(conversion) {
 		return arrayPointerView{}, false
 	}
 

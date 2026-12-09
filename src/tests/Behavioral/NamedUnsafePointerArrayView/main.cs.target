@@ -9,6 +9,8 @@ partial struct P /*global::go.unsafe_package.Pointer*/;
 
 partial struct words /*[4]uint16*/;
 
+/*[8]*/ partial class BP /*ж<array<byte>>*/;
+
 internal static void main() {
     ref var x = ref heap(new array<byte>(8), out var Ꮡx);
     P p = (P)@unsafe.Pointer.FromPinnedBox(Ꮡx);
@@ -32,6 +34,18 @@ internal static void main() {
     var f = @unsafe.Pointer.ToArray<byte>(p, 8);
     f.ElementRef(4) = 4;
     fmt.Println("kept:", x[4], @unsafe.Pointer.ElementRef<byte>(p, 4, 8));
+
+    var b = new slice<byte>(8);
+    Ꮡ(array<byte>.Alias(b, 8)).slice(2, 6)[0] = 99;
+    var v = Ꮡ(array<byte>.Alias(b, 8)).slice(0, 4);
+    v[1] = 7;
+    fmt.Println("slice operand:", b[1], b[2], len(v), cap(v));
+
+    ref var y = ref heap(new array<byte>(8), out var Ꮡy);
+    BP bp = Ꮡy;
+    var q = ((ж<array<byte>>)(bp)).slice(1, 3, 6);
+    q[1] = 8;
+    fmt.Println("defined pointer:", y[2], len(q), cap(q));
 }
 
 } // end main_package
