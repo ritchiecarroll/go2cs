@@ -59,6 +59,7 @@ public class NoUncountedBackingAllocationsTests
     private static readonly (string Site, string Reason)[] ByDesign =
     [
         ("GoMemProfile.cs|internal static slice<T> PersistentSlice<T>(nint length) => new(new T[length]);", "the profilers' own stack storage: Go takes a bucket's stack from persistentalloc (runtime/mprof.go, newBucket) and reads an event's stack into the M's profStack (saveblockevent), both outside mallocgc, so neither is a malloc, and a counted or sampled one under profInsertLock re-enters the profiler"),
+        ("GoReflect.ElemKeyDims.cs|s = new slice<T>(new T[0]);", "a zero-length backing: Go's mallocgc answers size 0 with &zerobase and no malloc (runtime/malloc.go); the fresh object exists only as the key-dims table's identity key, as in WithElemDims"),
         ("GoReflect.TypeLayout.cs|s = new slice<T>(new T[0]);", "a zero-length backing: Go's mallocgc answers size 0 with &zerobase and no malloc (runtime/malloc.go); the fresh object exists only as the dims table's identity key"),
         ("builtin.cs|return (slice<T>)slice.Append(elems.Cast<object>().ToArray())!;", "the ISlice bridge's staging array: Go's append is a builtin that writes the elements in place, with no staging array"),
         ("channel.cs|ChanCore[] lockOrder = cores.ToArray();", "select scratch: Go's select statement keeps its lock/poll order in a compiler stack temp (cmd/compile/internal/walk/select.go, order TempAt)"),
