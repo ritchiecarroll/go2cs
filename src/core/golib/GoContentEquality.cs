@@ -5,102 +5,8 @@
 // that can be found in the LICENSE file.
 
 using System;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using go.golib;
 
-namespace go;
-
-// reflect.DeepEqual's span arms (src/core/reflect/deepequal_impl.cs, tryScalarSliceEqual and tryNestedSequenceEqual):
-// a slice of one scalar element kind, and one level down, a sequence whose element is a raw slice<E> or array<E> of
-// one, compared by content without a reflect.Value per element. Kept in this file, as parts of the partial types they
-// extend, so the long files those types live in keep their line numbers.
-
-public partial interface IGoReflectSequence
-{
-    /// <summary>
-    /// reflect.DeepEqual over this sequence and <paramref name="other"/>, a sequence of the same Go type whose length,
-    /// nil-ness and backing the caller has already compared, decided by content alone: true or false when the elements
-    /// are of a scalar kind (or, with <paramref name="elementsAreSequences"/>, are raw slices or arrays of one), and null
-    /// for any other element type, which DeepEqual then walks.
-    /// </summary>
-    /// <remarks>
-    /// A default member, so an implementer outside golib keeps compiling and answers null, the walk it always had.
-    /// <see cref="IArray{T}"/> answers for every array, slice and named wrapper.
-    /// </remarks>
-    bool? ReflectContentEqual(object other, bool elementsAreSequences) => null;
-}
-
-public partial interface IArray<T>
-{
-    // Decided here, on the value's own type, so Native AOT has code for every sequence type the program holds and roots
-    // no other (see GoContentEquality). A null leaves the decision to DeepEqual's walk.
-    bool? IGoReflectSequence.ReflectContentEqual(object other, bool elementsAreSequences)
-    {
-        if (other is not IArray<T> that)
-            return null;
-
-        if (elementsAreSequences)
-            return NestedElements<T>.Equality?.SpanEqual(ToSpan(), that.ToSpan());
-
-        return GoContentEquality<T>.IsScalar ? ArrayElementEquality<T>.Equal(ToSpan(), that.ToSpan()) : null;
-    }
-}
-
-public readonly partial struct slice<T> : IGoNestedSpanEquality<slice<T>>
-{
-    // DeepEqual over spans whose element is this slice type (a [][]E or an [N][]E), each pair decided as DeepEqual decides
-    // two slices: nil-ness, then length, then the same initial entry of the same backing (&x[0] == &y[0], which Go takes
-    // before reading any content, so a shared []float64{NaN} is equal to itself), then content. Null unless E is a
-    // scalar kind.
-    bool? IGoNestedSpanEquality<slice<T>>.SpanEqual(ReadOnlySpan<slice<T>> x, ReadOnlySpan<slice<T>> y)
-    {
-        if (!GoContentEquality<T>.IsScalar)
-            return null;
-
-        if (x.Length != y.Length)
-            return false;
-
-        for (int i = 0; i < x.Length; i++)
-        {
-            if (x[i].IsNil != y[i].IsNil || x[i].Length != y[i].Length)
-                return false;
-
-            ReadOnlySpan<T> xs = x[i].ToSpan();
-            ReadOnlySpan<T> ys = y[i].ToSpan();
-
-            if (xs.IsEmpty || Unsafe.AreSame(ref MemoryMarshal.GetReference(xs), ref MemoryMarshal.GetReference(ys)))
-                continue;
-
-            if (!ArrayElementEquality<T>.Equal(xs, ys))
-                return false;
-        }
-
-        return true;
-    }
-}
-
-public readonly partial struct array<T> : IGoNestedSpanEquality<array<T>>
-{
-    // DeepEqual over spans whose element is this array type (a [][N]E or an [M][N]E): Go's Array arm has no nil and no
-    // identity shortcut, so each pair is decided by content alone. Null unless E is a scalar kind.
-    bool? IGoNestedSpanEquality<array<T>>.SpanEqual(ReadOnlySpan<array<T>> x, ReadOnlySpan<array<T>> y)
-    {
-        if (!GoContentEquality<T>.IsScalar)
-            return null;
-
-        if (x.Length != y.Length)
-            return false;
-
-        for (int i = 0; i < x.Length; i++)
-        {
-            if (!ArrayElementEquality<T>.Equal(x[i].ToSpan(), y[i].ToSpan()))
-                return false;
-        }
-
-        return true;
-    }
-}
+namespace go.golib;
 
 /// <summary>
 /// The element kinds reflect.DeepEqual compares a sequence of by content alone, with Go's <c>==</c>
@@ -140,21 +46,29 @@ internal static class GoContentEquality<T>
 }
 
 /// <summary>
-/// reflect.DeepEqual over two equal-type spans of this sequence type, implemented by <see cref="slice{T}"/> and
-/// <see cref="array{T}"/>, which know their own element type: an outer sequence knows only that its element is one of
-/// them. Internal, so it adds no public surface.
+/// reflect.DeepEqual over the elements of two equal-type sequences whose element is this sequence type, implemented by
+/// <see cref="slice{T}"/> and <see cref="array{T}"/>, which know their own element type: an outer sequence knows only
+/// that its element is one of them. Internal, so it adds no public surface.
 /// </summary>
-internal interface IGoNestedSpanEquality<T>
+/// <remarks>
+/// ⚠ NATIVE AOT SIZE: the parameters are the outer sequences and the answer is a plain bool with an out flag, not two
+/// <c>ReadOnlySpan&lt;T&gt;</c> parameters and a <c>bool?</c>. In that first form the image carried, for every slice and
+/// array type the program holds, a <c>ReadOnlySpan</c> ToString, a boxed <c>ReadOnlySpan</c> type and a compiler
+/// thunk: about 245 KB of a 469 KB increase on i9's win-x64 control (mstat attribution, COORD 20261209T191918Z).
+/// </remarks>
+internal interface IGoNestedEquality<T>
 {
     /// <summary>
-    /// The answer, or null when this sequence's element is not a <see cref="GoContentEquality{T}.IsScalar"/> kind.
+    /// Whether the elements of <paramref name="outerX"/> and <paramref name="outerY"/> are deeply equal;
+    /// <paramref name="answered"/> is false, and the result meaningless, when this sequence's element is not a
+    /// <see cref="GoContentEquality{T}.IsScalar"/> kind.
     /// </summary>
-    bool? SpanEqual(ReadOnlySpan<T> x, ReadOnlySpan<T> y);
+    bool ElementsEqual(IArray<T> outerX, IArray<T> outerY, out bool answered);
 }
 
-// An element type's IGoNestedSpanEquality, read once per element type from a boxed default value, so no call boxes.
-// Null for every element type that does not implement it.
+// An element type's IGoNestedEquality, read once per element type from a boxed default value, so no call boxes. Null
+// for every element type that does not implement it.
 internal static class NestedElements<T>
 {
-    internal static readonly IGoNestedSpanEquality<T>? Equality = default(T) as IGoNestedSpanEquality<T>;
+    internal static readonly IGoNestedEquality<T>? Equality = default(T) as IGoNestedEquality<T>;
 }

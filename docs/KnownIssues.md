@@ -1833,8 +1833,8 @@ AOT is required, compare such slices with `slices.Equal`, or with a loop, instea
      exits 2 at line 12 with i9's stack, and a 21-case probe exits 2 on 8 of 9 DeepEqual shapes (every admitted element
      kind it reached; only []MyInt passed). The fix replaces spanEqualityOf/genericComparer in
      src/core/reflect/deepequal_impl.cs with a call on the value: IGoReflectSequence.ReflectContentEqual, a default
-     member of golib's IArray<T> (src/core/golib/array.cs) that compares by GoContentEquality<T>.IsScalar and
-     ArrayElementEquality<T>.Equal, and one level down through IGoNestedSpanEquality on slice<T> and array<T>. The
+     member of golib's IArray<T> (src/core/golib/ReflectContentEqual.cs) that compares by GoContentEquality<T>.IsScalar and
+     ArrayElementEquality<T>.Equal, and one level down through IGoNestedEquality on slice<T> and array<T>. The
      first cut (872d4d8149, scalarComparerOf, a switch naming each of 17 instantiations in 3 shapes) answered as Go
      does and cost +6,067,712 B of exe on i9's win-x64 control (COORD 20261209T150130Z: half the nested shapes, 45%
      single-level shapes of unused kinds); COORD 20261209T154706Z ruled the dispatch through the value.
