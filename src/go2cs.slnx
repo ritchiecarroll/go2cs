@@ -609,6 +609,8 @@
     <Project Path="tests/Behavioral/DefinedStructConversionCopy/DefinedStructConversionCopy.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeEmbedFields/DefinedTypeEmbedFields.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeEmbedFields/dteflib/go.dteflib.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeOverEmbed/DefinedTypeOverEmbed.csproj" />
+    <Project Path="tests/Behavioral/DefinedTypeOverEmbed/doelib/DefinedTypeOverEmbed.doelib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverForeignStruct/DefinedTypeOverForeignStruct.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverForeignStruct/ptlike/DefinedTypeOverForeignStruct.ptlike.csproj" />
     <Project Path="tests/Behavioral/DefinedTypeOverInstantiation/DefinedTypeOverInstantiation.csproj" />

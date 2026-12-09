@@ -598,6 +598,44 @@ public static class StructDeclarationSyntaxExtensions
         return members;
     }
 
+    /// <summary>
+    /// The field-box references (<c>Ꮡfield(ref S instance)</c> statics) a FOREIGN struct's generated part declares, read
+    /// from metadata: its own fields', its embeds' and its PROMOTED fields', each with the shape it was generated with —
+    /// a ref into the struct, or a <c>ж&lt;T&gt;</c> box rooted in the allocation a pointer embed points to. A defined
+    /// type over the struct forwards them (<c>InheritedTypeTemplate.PromotedForwards</c>), since a Go <c>&amp;d.f</c>
+    /// lowers to one, and <see cref="GetForeignStructMembers"/> reads instance members only.
+    /// </summary>
+    public static List<(string typeName, string referenceName, string scope, bool returnsBox)> GetForeignFieldReferences(
+        INamedTypeSymbol structType,
+        Compilation compilation)
+    {
+        List<(string typeName, string referenceName, string scope, bool returnsBox)> references = [];
+
+        foreach (IMethodSymbol method in structType.GetMembers().OfType<IMethodSymbol>())
+        {
+            if (!method.IsStatic || method.MethodKind != MethodKind.Ordinary || !method.Name.StartsWith(AddressPrefix, StringComparison.Ordinal) ||
+                method.Parameters.Length != 1 || method.Parameters[0].RefKind != RefKind.Ref || method.IsGenericMethod ||
+                !SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type.OriginalDefinition, structType.OriginalDefinition) ||
+                !compilation.IsSymbolAccessibleWithin(method, compilation.Assembly))
+            {
+                continue;
+            }
+
+            string scope = method.DeclaredAccessibility == Accessibility.Public ? "public" : "internal";
+
+            if (method.ReturnsByRef)
+            {
+                references.Add((method.ReturnType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), method.Name, scope, false));
+            }
+            else if (method.ReturnType is INamedTypeSymbol { Name: PointerPrefix, TypeArguments.Length: 1 } box)
+            {
+                references.Add((box.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), method.Name, scope, true));
+            }
+        }
+
+        return references;
+    }
+
     // Determine if type is a reference type or unconstrained generic type parameter
     private static bool IsReferenceTypeOrUnconstrainedGeneric(ITypeSymbol? typeSymbol)
     {

@@ -650,6 +650,9 @@ public class D4_OutputComparisonTests : BehavioralTestBase
     public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
 
     [TestMethod]
+    public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
+
+    [TestMethod]
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]

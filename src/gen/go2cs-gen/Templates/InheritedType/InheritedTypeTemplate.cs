@@ -71,6 +71,20 @@ internal class InheritedTypeTemplate : TemplateBase
     // (mutable) `m_value`. Null/empty for every other inherited kind (slice/map/array/numeric/…).
     public List<(string typeName, string memberName, bool isReferenceType, bool isProperty, bool isPublic)>? ForwardedStructMembers = null;
 
+    // The EMBEDS among ForwardedStructMembers, by C# name. Both an embed and a by-value property report isProperty, and
+    // only the embed is a field Go can take the address of (`&d.T`, and the `Ꮡd.of(D.ᏑT)` a promoted pointer method
+    // through it lowers to), so only the embed gains a field-box accessor beside the plain fields.
+    public HashSet<string> EmbedMembers = new(StringComparer.Ordinal);
+
+    // The underlying struct's PROMOTED fields (`type D S`, S embedding T{n} and *U{hits}: Go's `d.n`, `d.hits`), which
+    // the underlying's own template GENERATES, so a syntax read of its declaration never sees them: the accessors
+    // (`n`) and their field-box references (`Ꮡn`), already in this wrapper's type arguments. A same-package underlying
+    // supplies both from its StructTypeTemplate (PromotedFieldAccessors / PromotedFieldReferences); a foreign one
+    // supplies the references from metadata, where its accessors already arrive among ForwardedStructMembers.
+    public List<(string typeName, string accessorName, string scope)> PromotedFieldAccessors = [];
+
+    public List<(string typeName, string referenceName, string scope, bool returnsBox)> PromotedFieldReferences = [];
+
     // The forwarded fields carrying a [GoName] stamp on the underlying struct, by unescaped C# name: the Go name
     // (StructDeclarationSyntaxExtensions.GetGoNameMembers), which keys the field-box table.
     public Dictionary<string, string> GoNameMembers = new(StringComparer.Ordinal);
@@ -846,12 +860,50 @@ internal class InheritedTypeTemplate : TemplateBase
             // the wrapper's own storage (no copy, so writes through the resulting box persist; `m_value`
             // is mutable whenever members are forwarded). Property members cannot be ref'd and get no
             // accessor (matching the plain-struct template, which only emits them for fields).
-            IEnumerable<string> fieldRefs = ForwardedStructMembers
-                .Where(member => GetSimpleName(member.memberName) != "_" && !member.isProperty)
-                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{GetUnsanitizedIdentifier(member.memberName)}(ref {ObjectName} instance) => ref instance.m_value.{member.memberName};");
+            // An EMBED is a field too (`&d.T`), so it takes an accessor as well; a by-value property does not.
+            HashSet<string> referenceNames = new(StringComparer.Ordinal);
 
-            return $"\r\n\r\n        // Forwarded fields of the underlying '{TypeName}'{string.Concat(props)}{string.Concat(fieldRefs)}";
+            IEnumerable<string> fieldRefs = ForwardedStructMembers
+                .Where(member => GetSimpleName(member.memberName) != "_" && (!member.isProperty || EmbedMembers.Contains(member.memberName)))
+                .Where(member => referenceNames.Add($"{AddressPrefix}{GetUnsanitizedIdentifier(member.memberName)}"))
+                .Select(member => $"\r\n        {MemberScope(member)} static ref {member.typeName} {AddressPrefix}{GetUnsanitizedIdentifier(member.memberName)}(ref {ObjectName} instance) => ref instance.m_value.{member.memberName};")
+                .ToList();
+
+            return $"\r\n\r\n        // Forwarded fields of the underlying '{TypeName}'{string.Concat(props)}{string.Concat(fieldRefs)}{PromotedForwards(referenceNames)}";
         }
+    }
+
+    // The underlying struct's PROMOTED fields, forwarded through `m_value` to the underlying's own generated members, so
+    // the promotion rules (depth, ambiguity, own-field shadowing, a path through a pointer embed) are decided once, by
+    // the template that generates them. A name this wrapper declares a Go method with is skipped: the method is at
+    // depth 0 and shadows the promoted field in Go, and a C# instance property would bind ahead of the extension method
+    // the converter emits for it. A reference keeps the underlying's shape — a ref into this wrapper's own storage, or a
+    // box rooted in the pointed-to allocation for a path through a pointer embed (StructTypeTemplate explains why).
+    private string PromotedForwards(HashSet<string> referenceNames)
+    {
+        StringBuilder result = new();
+
+        string ForwardScope(string scope) => Scope == "public" && scope == "public" ? "public" : "internal";
+
+        foreach ((string typeName, string accessorName, string scope) in PromotedFieldAccessors)
+        {
+            if (GoMethodNames.Contains(GetSimpleName(accessorName)))
+                continue;
+
+            result.Append($"\r\n        [global::System.Diagnostics.CodeAnalysis.UnscopedRef] {ForwardScope(scope)} ref {typeName} {accessorName} => ref m_value.{accessorName};");
+        }
+
+        foreach ((string typeName, string referenceName, string scope, bool returnsBox) in PromotedFieldReferences)
+        {
+            if (GoMethodNames.Contains(referenceName.Substring(AddressPrefix.Length)) || !referenceNames.Add(referenceName))
+                continue;
+
+            result.Append(returnsBox
+                ? $"\r\n        {ForwardScope(scope)} static {PointerPrefix}<{typeName}> {referenceName}(ref {ObjectName} instance) => {TypeName}.{referenceName}(ref instance.m_value);"
+                : $"\r\n        {ForwardScope(scope)} static ref {typeName} {referenceName}(ref {ObjectName} instance) => ref {TypeName}.{referenceName}(ref instance.m_value);");
+        }
+
+        return result.Length == 0 ? "" : $"\r\n\r\n        // Promoted fields of the underlying '{TypeName}'{result}";
     }
 
     // The nil-constructed value of a defined-type-over-STRUCT wrapper must construct the wrapped

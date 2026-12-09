@@ -676,6 +676,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckDefinedTypeEmbedFields() => CheckTarget("DefinedTypeEmbedFields");
 
     [TestMethod]
+    public void CheckDefinedTypeOverEmbed() => CheckTarget("DefinedTypeOverEmbed");
+
+    [TestMethod]
     public void CheckDefinedTypeOverForeignStruct() => CheckTarget("DefinedTypeOverForeignStruct");
 
     [TestMethod]

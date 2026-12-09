@@ -451,10 +451,25 @@ internal class StructTypeTemplate : TemplateBase
         return result.ToString();
     }
 
+    // The promoted FIELD surface PromotedStructDeclarations emits, recorded AS it emits it, so a defined type over this
+    // struct (`type D S`, InheritedTypeTemplate) forwards exactly that surface and never a second derivation of Go's
+    // promotion rules: in Go `type D S` has S's promoted fields, so `d.n` and `&d.n` select what `s.n` and `&s.n` do.
+    // Accessors are the ref properties (`n`); references are the `Ꮡn` statics, whose shape is a ref into this struct
+    // (a value-embed path) or a box rooted in the pointed-to allocation (a path through a pointer embed).
+    internal readonly List<(string typeName, string accessorName, string scope)> PromotedFieldAccessors = [];
+
+    internal readonly List<(string typeName, string referenceName, string scope, bool returnsBox)> PromotedFieldReferences = [];
+
+    // Fills the two lists above without generating the whole type, for a defined type over this struct.
+    internal void CollectPromotedFieldSurface() => _ = PromotedStructDeclarations;
+
     private string PromotedStructDeclarations
     {
         get
         {
+            PromotedFieldAccessors.Clear();
+            PromotedFieldReferences.Clear();
+
             (string typeName, string memberName, bool isReferenceType, bool isPromotedStruct, bool isPublic)[] promotedStructs = StructMembers.Where(item => item.isPromotedStruct).ToArray();
 
             if (promotedStructs.Length == 0)
@@ -586,6 +601,7 @@ internal class StructTypeTemplate : TemplateBase
                         : $"ref {EmbedHop(promotedStructType, promotedMemberName)}.{memberName}";
 
                     result.Append($"\r\n{TypeElemIndent}[global::System.Diagnostics.CodeAnalysis.UnscopedRef] {typeScope} ref {promotedType} {accessorName} => {promotedTarget};");
+                    PromotedFieldAccessors.Add((promotedType, accessorName, typeScope));
                 }
             }
 
@@ -650,6 +666,7 @@ internal class StructTypeTemplate : TemplateBase
                     result.Append(pointerEmbedInnerType is null
                         ? $"\r\n{TypeElemIndent}{typeScope} static ref {promotedFieldType} {accessorRef}(ref {StructName} instance) => {promotedRefTarget};"
                         : $"\r\n{TypeElemIndent}{typeScope} static {PointerPrefix}<{promotedFieldType}> {accessorRef}(ref {StructName} instance) => instance.{promotedMemberName}.of({pointerEmbedInnerType}.{accessorRef});");
+                    PromotedFieldReferences.Add((promotedFieldType, accessorRef, typeScope, pointerEmbedInnerType is not null));
                 }
             }
 
