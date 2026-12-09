@@ -77,7 +77,7 @@ of them in a project.
 **A converted project takes the newest `go.*` release of its Go minor.** `-recurse=nuget` sets `GoStdLibVersion` to
 the converting toolchain's minor with a float, for example `1.26.*`, so a restore picks up later go2cs releases and
 patch releases of that minor without a reconversion. To pin one exact version, set `GoStdLibVersion` yourself, for
-example `dotnet build -p:GoStdLibVersion=1.26.11.2`.
+example `dotnet build -p:GoStdLibVersion=1.26.12.1`.
 
 If you convert and publish a module of your own, its nuget.org page is covered in
 [Publishing your conversion: the package page](ConvertingAModule.md#publishing-your-conversion-the-package-page).
@@ -86,7 +86,7 @@ If you convert and publish a module of your own, its nuget.org page is covered i
 
 The check arrives with `go.*` 1.26.11.1; a project whose `go.lib` is 1.26.10.3 or older is not checked. From that
 release, the build checks each converted package it uses against the **break floor**: the newest `go.*` release that
-changed members that compiled code binds. The floor is `go.*` 1.26.11.2, which among other changes gives a Go variadic
+changed members that compiled code binds. The floor is `go.*` 1.26.12.1, which among other changes gives a Go variadic
 parameter the C# form `go.variadic<T>` and every defined func type a delegate of its own (see *Upgrading from
 an earlier release* in the release notes)<!-- 2026-12-04 (G), the .5 release day pass: the release notes' section is
 "Upgrading from an earlier release" (NEWS.md, the 1.26.11.2 entry). -->; the floor before it, 1.26.11.1, moved promoted-method forwarders into classes of their own and
@@ -246,7 +246,7 @@ method: the two-result form reads false and the one-result form panics with `int
 build time. Give it the same version as your other `go.*` packages, for example:
 
 ```xml
-<PackageReference Include="go.gen" Version="1.26.11.2" PrivateAssets="all" />
+<PackageReference Include="go.gen" Version="1.26.12.1" PrivateAssets="all" />
 ```
 <!-- 2026-11-30, P2's consumer check (COORD 15:33Z), JIT, against the go.* 1.26.11.2-ci.46397764043 feed: one value
      with every method and two interfaces the consumer declares (Namer, and generic Source[T]). Without go.gen:
