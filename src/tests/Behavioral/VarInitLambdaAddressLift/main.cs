@@ -49,28 +49,28 @@ partial struct casesᴛ1 /*dyn*/ {
 }
 [GoLazy] partial class lazyᴛcases { internal static slice<casesᴛ1> cases = new casesᴛ1[]{
     new("any", [GoFunc("init.func1")] () => {
-        any v = default;
-        setAny(ref (Ꮡ(v)).DerefOrNull());
+        ref var v = ref heap<any>(out var Ꮡv);
+        setAny(ref (Ꮡv).DerefOrNull());
         return fmt.Sprint(v);
     }),
     new("ptr", [GoFunc("init.func2")] () => {
-        ж<nint> p = default;
-        setPtr(ref (Ꮡ(p)).DerefOrNull());
+        ref var p = ref heap<ж<nint>>(out var Ꮡp);
+        setPtr(ref (Ꮡp).DerefOrNull());
         return fmt.Sprint(p.Value);
     }),
     new("namedptr", [GoFunc("init.func3")] () => {
-        namedPtr q = default;
-        setNamedPtr(ref (Ꮡ(q)).DerefOrNull());
+        ref var q = ref heap<namedPtr>(out var Ꮡq);
+        setNamedPtr(ref (Ꮡq).DerefOrNull());
         return fmt.Sprint(q.Value);
     }),
     new("error", [GoFunc("init.func4")] () => {
-        error err = default;
-        setErr(ref (Ꮡ(err)).DerefOrNull());
+        ref var err = ref heap<error>(out var Ꮡerr);
+        setErr(ref (Ꮡerr).DerefOrNull());
         return fmt.Sprint(err);
     }),
     new("json", [GoFunc("init.func5")] () => {
-        any v = default;
-        var err = json.Unmarshal(slice<byte>(@"{""a"":1}"u8), Ꮡ(v)); if (err != nil) {
+        ref var v = ref heap<any>(out var Ꮡv);
+        var err = json.Unmarshal(slice<byte>(@"{""a"":1}"u8), Ꮡv); if (err != nil) {
             return err.Error();
         }
         return fmt.Sprint(v);
@@ -84,35 +84,35 @@ partial struct casesᴛ1 /*dyn*/ {
         return fmt.Sprint(Ꮡv.ValueSlot);
     }),
     new("slice", [GoFunc("init.func7")] () => {
-        slice<nint> s = default;
-        grow(ref (Ꮡ(s)).DerefOrNull());
+        ref var s = ref heap<slice<nint>>(out var Ꮡs);
+        grow(ref (Ꮡs).DerefOrNull());
         return fmt.Sprint(s);
     }),
     new("map", [GoFunc("init.func8")] () => {
-        map<@string, nint> m = default;
-        makeMap(ref (Ꮡ(m)).DerefOrNull());
+        ref var m = ref heap<map<@string, nint>>(out var Ꮡm);
+        makeMap(ref (Ꮡm).DerefOrNull());
         return fmt.Sprint(m);
     }),
     new("func", [GoFunc("init.func9")] () => {
-        Func<nint> f = default;
-        setFunc(ref (Ꮡ(f)).DerefOrNull());
+        ref var f = ref heap<Func<nint>>(out var Ꮡf);
+        setFunc(ref (Ꮡf).DerefOrNull());
         return fmt.Sprint(f());
     }),
     new("chan", [GoFunc("init.func10")] () => {
-        channel<nint> c = default;
-        makeChan(ref (Ꮡ(c)).DerefOrNull());
+        ref var c = ref heap<channel<nint>>(out var Ꮡc);
+        makeChan(ref (Ꮡc).DerefOrNull());
         return fmt.Sprint(cap(c));
     }),
     new("methodvalue", [GoFunc("init.func11")] () => {
-        any v = default;
+        ref var v = ref heap<any>(out var Ꮡv);
         var f = (ж<any> p1) => new setter((@string)"mv").put(p1);
-        f(Ꮡ(v));
+        f(Ꮡv);
         return fmt.Sprint(v);
     }),
     new("methodexpr", [GoFunc("init.func12")] () => {
-        any v = default;
+        ref var v = ref heap<any>(out var Ꮡv);
         var g = ((Action<setter, ж<any>>)(main_package.put));
-        g(new setter((@string)"me"), Ꮡ(v));
+        g(new setter((@string)"me"), Ꮡv);
         return fmt.Sprint(v);
     }),
     new("int", [GoFunc("init.func13")] () => {
@@ -128,10 +128,10 @@ partial struct casesᴛ1 /*dyn*/ {
 }.slice(); }
 
 [GoLazy] partial class lazyᴛsingle { internal static Func<@string> single = [GoFunc("init.func15")] () => {
-    any v = default;
-    ж<nint> p = default;
-    setAny(ref (Ꮡ(v)).DerefOrNull());
-    setPtr(ref (Ꮡ(p)).DerefOrNull());
+    ref var v = ref heap<any>(out var Ꮡv);
+    ref var p = ref heap<ж<nint>>(out var Ꮡp);
+    setAny(ref (Ꮡv).DerefOrNull());
+    setPtr(ref (Ꮡp).DerefOrNull());
     return fmt.Sprint(v, " ", p.Value);
 }; }
 
@@ -141,8 +141,8 @@ internal static @string computed = func([GoFunc("init.func16")] @string () => { 
             s = fmt.Sprint("panic: ", r);
         }
     }, ref ᒐ);
-    error err = default;
-    setErr(ref (Ꮡ(err)).DerefOrNull());
+    ref var err = ref heap<error>(out var Ꮡerr);
+    setErr(ref (Ꮡerr).DerefOrNull());
     s = err.Error(); goto ᒐdone;
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } ᒐdone: return s; })();
 
