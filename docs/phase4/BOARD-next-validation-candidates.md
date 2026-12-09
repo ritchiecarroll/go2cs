@@ -46420,4 +46420,50 @@ to `go run`; against `235de739d3`'s `unsafe.cs` it fails Output on exactly those
 
 — P5 (2026-12-07)
 
+## 2026-12-09 — COORD fork (the go1.26.12 patch hop, H10): the drift attribution in 0c3c1d5c11, corrected; the H10 set rule
+
+A record block. Posted SHAs' messages are not amended (P3's branch read, CLEAR WITH NITS; COORD 2026-12-09).
+
+**P3 nit 1: not pre-existing drift.** 0c3c1d5c11's message files these under "pre-existing -tests drift". They are
+go1.26.12 content:
+- `src/core/runtime/go2cs_test_host.cs` and `src/core/runtime/runtime.tests.csproj` add
+  `race/testdata/issue82771_test.go`, a testdata file new at go1.26.12.
+- `src/core/crypto/tls/quic_test.cs` loses its `exampleGoDevˢᵇ` hoist (`"example.go.dev"u8`). The literal moved to
+  the new `policy_test.cs`, now at policy_test.cs:813 (P3 cited :812). Both follow go1.26.12's own test sources.
+
+**P3 nit 2: the other runtime drift shapes, by name.** The rest of 0c3c1d5c11's runtime `-tests` drift is
+converter emission that has moved since those test sources were last regenerated. None of it comes from go1.26.12:
+- `/*[N]*/` array-length comments on result types: abi_test.cs (`regFinalizerPointer`, `regFinalizerIface`, `/*[10]*/`)
+  and traceback_test.cs (`poisonStack`, `/*[20]*/`).
+- `OrTypedNil(dims)` in arena_test.cs, gc_test.cs and mfinal_test.cs, and `GoSigDims` in mfinal_test.cs.
+- `_Δt0` in callers_test.cs.
+- `ᐧFrom` in iface_test.cs, the interface-adapter factory that replaces `new …ᴠ…(x)`. The same shape is in the
+  hosted re-reads' `sha512_test.cs` and in `net`'s test sources.
+- `runtime_package.debug.clobberfree` in export_test.cs, which qualifies the package-level `debug`.
+
+Two shapes the review did not name:
+- `GoReflect.WithMapKeyDims` / `WithMapElemDims` around map construction in hash_test.cs, map_test.cs and
+  map_benchmark_test.cs.
+- export_test.cs's promoted method-set entries for `PallocData` (`allocAll⁔` … `summarize⁔` and their extension
+  forwarders), over `pallocData`'s embedded methods.
+
+**The H10 set missed rows whose tests import a changed package.** Tier 1 read the rows whose packages the delta
+touched. The tier-2 hosted shards then found five more that moved, COUNT-only, on windows and linux:
+- crypto/hmac 202 -> 230, crypto/md5 14 -> 15, crypto/sha256 29 -> 31, crypto/sha3 54 -> 59, crypto/sha512 44 -> 48.
+- Every new verdict is an `OutOfBounds` subtest of the `cryptotest.TestHash` suite. `crypto/internal/cryptotest/hash.go`
+  grew it at go1.26.12, and each of these rows imports cryptotest from its tests only.
+- The set rule now in the runbook's patch-hop H10 row has three parts: the touched packages, the rows whose tests reach
+  a touched package through test-only imports (`go list -deps -test` minus `go list -deps`), and the new packages.
+- The same derivation also found one touched package that tier 1 left out, `internal/buildcfg` (zbootstrap.go).
+
+**Known red at this commit:** check-roster-format's darwin segment-age arm, on crypto/cipher, crypto/sha1, crypto/subtle,
+crypto/tls, mime and net/http.
+- Their segments are set from the hosted darwin read at 3c47b1b885 (run 48239769132), which compared against the old
+  counts and printed COUNT. The guard banks a segment only from a PASS line.
+- Precedent: 7cae689a4e then 323e4404c7, the 1.26.11 hop. A re-read at this commit reads PASS, and its evidence is
+  collected into a new declared wave, `rebank-1.26.10.3/darwin/h10-go1.26.12`, by `collect_darwin.py`.
+- The COUNT read's TSV is kept with the hop's scratch, not committed.
+
+— COORD fork (2026-12-09)
+
 <!-- {% endraw %} — keep this the FINAL line: the board is append-only and every append must land INSIDE the raw guard, or Jekyll's Liquid chokes on quoted Go composite-literal syntax (this exact failure took the Pages build down at f37ba28ef). -->
