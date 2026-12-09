@@ -1433,6 +1433,8 @@
     <Project Path="tests/Behavioral/ReflectSizedArrayNamedElem/ReflectSizedArrayNamedElem.csproj" />
     <Project Path="tests/Behavioral/ReflectStringWindow/ReflectStringWindow.csproj" />
     <Project Path="tests/Behavioral/ReflectStructOf/ReflectStructOf.csproj" />
+    <Project Path="tests/Behavioral/ReflectStructOfLateAssembly/ReflectStructOfLateAssembly.csproj" />
+    <Project Path="tests/Behavioral/ReflectStructOfLateAssembly/lateshapes/go.lateshapes.csproj" />
     <Project Path="tests/Behavioral/ReflectStructTagCopy/ReflectStructTagCopy.csproj" />
     <Project Path="tests/Behavioral/ReflectTypeAssertMarshal/ReflectTypeAssertMarshal.csproj" />
     <Project Path="tests/Behavioral/ReflectTypeForArrayDims/ReflectTypeForArrayDims.csproj" />

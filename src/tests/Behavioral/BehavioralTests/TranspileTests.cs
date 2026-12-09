@@ -2938,6 +2938,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectStructOf() => CheckTarget("ReflectStructOf");
 
     [TestMethod]
+    public void CheckReflectStructOfLateAssembly() => CheckTarget("ReflectStructOfLateAssembly");
+
+    [TestMethod]
     public void CheckReflectStructTagCopy() => CheckTarget("ReflectStructTagCopy");
 
     [TestMethod]
