@@ -1332,14 +1332,15 @@ rather than answer 0. These types carry no length:
 - `reflect.TypeFor[[4]int]()`, and any other array type named only as a type argument;
 - the pointee of a nil array pointer converted from an `unsafe.Pointer` or a number when the array's element is an
   array or holds a reference, `(*[2][3]int32)(unsafe.Pointer(nil))` or `(*[2]string)(unsafe.Pointer(u))` with `u` zero;
-- the element of a nil slice of arrays taken from its value, `reflect.TypeOf(s).Elem()` for
-  `var s [][4]int32`, and the pointee of a nil slice of array pointers, `reflect.TypeOf(sp).Elem().Elem()` for
-  `var sp []*[4]int`;
+- the element of a nil slice of arrays taken from its value when the slice reaches `any` through a type
+  parameter, `reflect.TypeOf(v).Elem()` inside `func f[T any](v T)` called with a nil `[][4]int32`, or by a
+  route with no conversion to an interface written in the program, and the pointee of a nil slice of array
+  pointers (`[]*[4]int`) reached the same ways;
 - the pointee of a slice of array pointers whose backing a growing `append` replaced, with no live element,
   `reflect.TypeOf(append([]*[4]int{}, nil)).Elem().Elem()`, and of an array of array pointers with no live
   element, `reflect.TypeOf([2]*[4]int{}).Elem().Elem()`;
-- the key or element of a nil map of arrays taken from its value, `reflect.TypeOf(m).Elem()` for
-  `var m map[string][4]int`;
+- the key or element of a nil map of arrays taken from its value by the same routes, `reflect.TypeOf(v).Elem()`
+  for a nil `map[string][4]int` passed as `v T`;
 - the key of a map with an array key reached through a slice, an array, a channel or another map's value,
   `reflect.TypeFor[[]map[[2]int]bool]().Elem().Key()`, and the key of a NIL map behind a pointer the program made:
   the address of a nil map, `reflect.TypeOf(&m).Elem().Key()` for `var m map[[2]int]bool`, and
@@ -1353,14 +1354,12 @@ rather than answer 0. These types carry no length:
 
 `Type.Len`, `Type.Size`, `reflect.New`, `reflect.Zero`, and `Value.CanConvert` or `Value.Convert` from a slice to
 such an array type then panic, and so does package code that reads the length. In `encoding/gob`, encoding a
-nil slice of arrays (`enc.Encode(s)` for `var s [][4]int32`) panics where Go encodes it. A nil slice has no
-element and no box to carry the length, and carrying it in every slice value is a cost every program would pay,
-so that case waits on a design decision.
+nil slice of arrays that reaches `Encode` through a type parameter panics where Go encodes it; passed directly
+(`enc.Encode(s)` for `var s [][4]int32`) it encodes as in Go.
 
 The name of such a type prints `?` for each length it lacks, where Go prints the length: `reflect.TypeFor[[4]int]()`
-prints `[?]int`, and `reflect.TypeOf(s).String()` and `%T` of a nil `var s [][4]byte` print `[][?]uint8` where Go
-prints `[][4]uint8`. Every shape listed above prints that way, and so does a nil slice of arrays that reaches `any`
-through a type parameter or by any route with no conversion written in the program. Printing the name never panics.
+prints `[?]int`, and `%T` of a nil `[][4]byte` that reaches `any` through a type parameter prints `[][?]uint8`
+where Go prints `[][4]uint8`. Every shape listed above prints that way. Printing the name never panics.
 In go2cs 1.26.11.2 the name dropped the length and printed `[]int` and `[][]uint8`, the names of slice types.
 
 Decoding into a slice of arrays through its address (`dec.Decode(&s)`), into a struct field of one, or into a
@@ -1379,7 +1378,9 @@ reslice, nil elements included (`reflect.TypeOf([]*[4]int{nil}).Elem().Elem()`, 
 `reflect.ValueOf(s).Index(i)`). So does the key of a map reached through pointers alone, whether the type is
 named as a type argument (`reflect.TypeFor[map[[2]int]bool]().Key()`), written as a nil pointer
 (`(*map[[2]int]bool)(nil)`, declared, or read from a field into `any`) or read through a pointer to a live map
-made by `make` or a literal (`reflect.TypeOf(&m).Elem().Key()`). A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
+made by `make` or a literal (`reflect.TypeOf(&m).Elem().Key()`). So does a nil slice or map of arrays the program
+converts to an interface itself: passed as an `any` argument (`reflect.TypeOf(s)`, `fmt.Printf("%T", s)`,
+`enc.Encode(s)`), assigned, declared, returned or sent as `any`, or written as an `any` field or element. A named array type (`type A4 [4]int`) knows its length. So does an array parameter or result
 of a function, and of a func-typed parameter at any depth (`reflect.TypeOf(f).In(0).In(0)`), and the same position
 of a func type built by `reflect.FuncOf`.
 
@@ -1388,8 +1389,9 @@ array that is not empty: `CanConvert` from a slice of three to `[5]int` answers 
 and `reflect.Zero` build a 0-length array.
 
 **Workaround.** Take the type from a value (`reflect.TypeOf([4]int{})`) or use a named array type. Take the
-element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`). To send a nil
-slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which decodes to the same nil slice.
+element type of a nil slice of arrays through its address (`reflect.TypeOf(&s).Elem().Elem()`), or pass the slice
+to `any` itself rather than through a type parameter. To send a nil slice of arrays through a type parameter with
+`encoding/gob`, encode an empty one (`[][4]int{}`), which decodes to the same nil slice.
 <!-- 2026-12-06, i9 G5 (claude/i9-g5-nil-array-dims), COORD rulings G5 = A + B and the uniform refusal; the gob
      error-to-panic sentence is COORD's request of the same day ("name this one explicitly in KnownIssues beside the
      dims-less-array refusal, with what triggers it"). Two converted probes, Go 1.26.11 against the G5 converter and
@@ -1494,6 +1496,15 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      14, b3, b4, b7, c4) left its compared output until E2 lands, so the row is green; each shape is pinned instead,
      GolibTests NilSliceAndMapDimsPinTests (a nil slice of arrays, a nil map with an array key) and
      SliceArrayPointerDimsTests (a nil slice of array pointers). -->
+<!-- 2026-12-09, P2-DIMS-FOLLOWON E2 (COORD 2026-12-09T08:46Z GO, 09:35Z prediction accepted), branch
+     claude/p2-dims-e2: those seven lines are back in ReflectNilSliceDims and equal go run (red at 20d027bbff,
+     red row 5a8b25a3c6). The converter appends OrTypedNil(dims) / OrTypedNilKeyDims(keyDims, dims) where a nil-able
+     slice or map of arrays reaches an empty-interface slot, and the interned box carries the lengths (golib
+     NilContainerBoxOfDims). Converted probe at the E2 converter and core, linux, against go run: gob Encode of a nil
+     [][4]int32 passed directly encodes and decodes as Go; %T of a nil [][4]byte prints [][4]uint8; a nil map's
+     element and key lengths read 4 and 3; assignment, var spec, return, send, keyed field and map value all read 4;
+     through a type parameter TypeOf(v).String() prints [][?]int32 (Go [][4]int32) and gob Encode panics with the
+     refusal (Go encodes). The pins stay as E2's limit: a nil boxed with no conversion written in the program. -->
 
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 

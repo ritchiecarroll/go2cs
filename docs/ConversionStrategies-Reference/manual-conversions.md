@@ -3108,7 +3108,8 @@ Limits:
 
 - **A nil element of a slice of pointers read as a type** (`reflect.TypeOf(s).Elem().Elem()` for
   `s := []*[4]int{nil}`) keeps the old answer: it is a type, not a value, so no boundary sees it.
-- **A nil map** has no store to record on, and keeps the observation-only answer a nil slice keeps.
+- **A nil map** has no store to record on; it carries its lengths into `any` the way a nil slice does (next
+  section).
 
 Guarded by: `NilPtrArrayDimsProducers` (output-compared with `go run`: every producer above, the addresses
 of the stamped variables, the map literal, `make` and a nested map value), the GolibTests
@@ -3120,6 +3121,59 @@ of the stamped variables, the map literal, `make` and a nested map value), the G
      producer stamps for local and package nil and zero, and the map store dims at creation. Red control: the
      row converted by df695f89bd reads 17 of its 22 lines wrong. Filed for after this seat: a nil element of
      []*[N]T, non-empty-interface adapters, defined pointer types. -->
+
+### A nil slice or map of arrays carries its lengths into `any` — `sn.OrTypedNil(2L)`
+
+A nil slice has no backing and a nil map has no store, so neither has anywhere to record the lengths of the
+arrays its element, key or value reaches, and the plain C# value that crosses into an interface carries none.
+Where the converter writes such a value into an empty-interface slot, the same boundary that names a nil
+pointer's lengths names the container's: `OrTypedNil(dims)` for a slice or a map value, `OrTypedNilKeyDims(keyDims,
+dims)` for a map key. A live value crosses as itself; a nil one crosses as an interned box, one per type and
+lengths, that reflection reads the lengths from. The slots are the ones the pointer arm already covers: a
+declared `any` parameter, a `...any` element, an `append` into `[]any`, an assignment, a declaration, a `return`,
+a channel send, and an `any` field or element of a composite literal.
+
+```go
+	var sn [][2]byte
+	row("1d var sn [][2]byte", sn, sa)
+…
+	var mn map[[2]quad]int
+	row("b3 var mn map[[2]quad]int", mn, reflect.TypeOf(map[[2]quad]int{}))
+…
+	var sp []*[4]int
+	row("c4 var sp []*[4]int", sp, reflect.TypeOf([]*[4]int{new([4]int)}))
+```
+
+<!-- source: src/tests/Behavioral/ReflectNilSliceDims/main.cs.target:69, 90, 96 -->
+```csharp
+    row("1d var sn [][2]byte", sn.OrTypedNil(2L), sa);
+…
+    row("b3 var mn map[[2]quad]int", mn.OrTypedNilKeyDims([2L, 4L]), evalᴛ1);
+…
+    row("c4 var sp []*[4]int", sp.OrTypedNil(4L), reflect.TypeOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(new array<nint>(4))]), 4)));
+```
+
+A composite literal, a builtin `make`, and a slice over an array or a pointer to an array never render nil, so
+they cross bare. On the reflection side, a nil slice or map `reflect.Value` whose descriptor carries the lengths
+(`reflect.Zero(t)`, a nil field read through `Field`) hands the same interned box to `Interface()`.
+
+Why: C# spells every Go `[N]T` as `array<T>`. Without the box `reflect.TypeOf(sn).Elem()` named `[?]uint8` where
+Go reads `[2]uint8`, `Len` refused, and `%T` printed `[][?]uint8`.
+
+Limits:
+
+- **A nil container that reaches `any` through a type parameter** (`func f[T any](v T) any { return v }` with
+  `T` a `[][4]int32`) crosses through the type parameter's arm, which knows no lengths, and keeps the refusal.
+- **A nil container boxed with no conversion written in the program**, such as one built and boxed in C#, has no
+  boundary to name it.
+
+Guarded by: `ReflectNilSliceDims` lines 1c, 1d, 14, b3, b4, b7 and c4 (output-compared with `go run`), and the
+GolibTests `NilContainerBoxTests` (a nil slice, a nested slice, a live slice, a nil map's key and value,
+`reflect.Zero`), with the remaining refusals pinned in `NilSliceAndMapDimsPinTests` and
+`SliceArrayPointerDimsTests`.
+<!-- P2-DIMS-FOLLOWON E2, branch claude/p2-dims-e2 on 20d027bbff; COORD rulings 2026-12-09T08:46Z (GO) and
+     09:35Z (prediction accepted). Red row 5a8b25a3c6 (7 lines red at 20d027bbff), golib 6a9e94553b, converter
+     dae3320ce0. CNR: 20 behavioral packages, 113 wraps, each line differing only by the appended call. -->
 
 ### A map key's lengths ride a pointer to the map
 
@@ -3630,7 +3684,7 @@ no marker — so it reported non-variadic and `In(1)` handed back the raw tail t
 ``func(string, Span`1)`` in the releases whose tail was a `Span<T>`. A `variadic<T>` parameter cannot
 arise any other way in converted code (Go has no such type, and the converter emits one only for a
 variadic tail), so testing for it subsumes the name test rather than widening it.
-<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1784 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
+<!-- the shape test: src/core/golib/GoReflect.TypeLayout.cs:1842 `tail.GetGenericTypeDefinition() == typeof(variadic<>);` (wall E moved it from Span<>). -->
 
 Every defined func type, with or without methods, is its own delegate and keeps its name: `%T`,
 `Name()` and `String()` answer `main.F`, `"F"` and `"main.F"` for `type F func(string) error`. Until
@@ -5299,7 +5353,7 @@ exactly what the descriptor's **dims cargo** already carries for every declared 
 construction is the `(managed type, dims)` pair `abi.TypeOf` reaches from a live `[n]T` value. The hand-own
 `reflect/value_impl.cs` builds it, beside its sibling constructor `PointerTo`:
 
-<!-- source: src/core/reflect/value_impl.cs:3807-3828 -->
+<!-- source: src/core/reflect/value_impl.cs:3814-3835 -->
 ```csharp
 public static Type ArrayOf(nint length, Type elem) {
     if (length < 0) {
