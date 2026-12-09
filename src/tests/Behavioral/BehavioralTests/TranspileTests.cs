@@ -3742,6 +3742,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckValueReceiverPointerMethodCall() => CheckTarget("ValueReceiverPointerMethodCall");
 
     [TestMethod]
+    public void CheckVarInitLambdaAddressLift() => CheckTarget("VarInitLambdaAddressLift");
+
+    [TestMethod]
     public void CheckVarNamedAsType() => CheckTarget("VarNamedAsType");
 
     [TestMethod]

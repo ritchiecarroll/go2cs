@@ -1736,6 +1736,7 @@
     <Project Path="tests/Behavioral/DefinedTypePromotedMethods/DefinedTypePromotedMethods.csproj" />
     <Project Path="tests/Behavioral/DefinedTypePromotedMethods/dtpmlib/go.dtpmlib.csproj" />
     <Project Path="tests/Behavioral/DefinedTypePromotedShadow/DefinedTypePromotedShadow.csproj" />
+    <Project Path="tests/Behavioral/VarInitLambdaAddressLift/VarInitLambdaAddressLift.csproj" />
     <Project Path="tests/Behavioral/VarNamedAsType/VarNamedAsType.csproj" />
     <Project Path="tests/Behavioral/VariadicBoxReceiver/VariadicBoxReceiver.csproj" />
     <Project Path="tests/Behavioral/VariadicClosureArgument/VariadicClosureArgument.csproj" />
