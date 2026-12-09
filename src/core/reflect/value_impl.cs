@@ -4265,9 +4265,15 @@ public static Type StructOf(slice<StructField> fields) {
 // ReflectStructOfLateAssembly behavioral test). Loading an assembly runs none of its code, so it runs no module
 // initializer and Go's init order is unchanged; the assemblies only this walk loads belong to packages with no init.
 // Framework assemblies (System*, Microsoft*, netstandard, mscorlib) never reference golib and are not loaded for it.
-// Where the program lifts one shape twice
-// (in two packages, the board's cross-context lift split), the ordinal-least assembly-qualified name is taken, so the
-// answer does not depend on load order; == between the two lifts already splits.
+// Under Native AOT the program is one image whose assemblies are all loaded, so the walk finds nothing to load. A
+// converted package's init functions and variable initializers run from its importer's initialization chain (ᴛᴛinit),
+// not from a module initializer, so loading an assembly or describing a lift runs none of them. The
+// ReflectStructOfLateAssembly test calls StructOf from one package's init for a type only a later-initialized package
+// declares, and the two inits print in Go's order.
+//
+// Where the program lifts one shape twice (in two packages, the board's cross-context lift split), the ordinal-least
+// assembly-qualified name is taken, so the answer does not depend on load order; == between the two lifts already
+// splits.
 //
 // Trimming and Native AOT: the index roots nothing new. It holds System.Type values of types the program compiled,
 // never an instance, for the life of the process as every Type-keyed cache in this bridge does, and it adds no
@@ -4279,6 +4285,8 @@ private static readonly object s_programStructsLock = new();
 private static readonly System.Collections.Generic.Dictionary<string, System.Type> s_programStructs = new(StringComparer.Ordinal);
 private static readonly System.Collections.Generic.HashSet<System.Reflection.Assembly> s_programStructsIndexed = [];
 private static readonly System.Collections.Generic.HashSet<System.Reflection.Assembly> s_programStructsWalked = [];
+// An assembly whose types could not be listed at all, with the reason; it is not retried.
+private static readonly System.Collections.Generic.Dictionary<System.Reflection.Assembly, string> s_programStructsFailed = [];
 
 private static System.Type? programStructOfShape(string shape) {
     lock (s_programStructsLock) {
@@ -4286,10 +4294,11 @@ private static System.Type? programStructOfShape(string shape) {
         string? golibName = golib.GetName().Name;
         loadProgramClosure(golib, golibName);
         foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies()) {
-            if (!s_programStructsIndexed.Add(assembly) || assembly.IsDynamic) {
+            if (assembly.IsDynamic || s_programStructsIndexed.Contains(assembly) || s_programStructsFailed.ContainsKey(assembly)) {
                 continue;
             }
             if (assembly != golib && !referencesGolib(assembly, golibName)) {
+                s_programStructsIndexed.Add(assembly);
                 continue;
             }
             System.Type?[] types;
@@ -4297,7 +4306,8 @@ private static System.Type? programStructOfShape(string shape) {
                 types = assembly.GetTypes();
             } catch (ReflectionTypeLoadException e) {
                 types = e.Types;
-            } catch (Exception) {
+            } catch (Exception e) {
+                s_programStructsFailed[assembly] = e.GetType().Name + ": " + e.Message;
                 continue;
             }
             foreach (System.Type? candidate in types) {
@@ -4320,6 +4330,7 @@ private static System.Type? programStructOfShape(string shape) {
                     s_programStructs[key] = candidate;
                 }
             }
+            s_programStructsIndexed.Add(assembly);
         }
         return s_programStructs.TryGetValue(shape, out System.Type? declared) ? declared : null;
     }
