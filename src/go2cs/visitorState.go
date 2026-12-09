@@ -406,8 +406,15 @@ type Visitor struct {
 	// golibCallScope is the function declaration, or package-level function literal, whose
 	// declarations golibCall consults (setGolibCallScope); golibCallScopeNames caches the names it
 	// declares, collected on first use.
-	golibCallScope       ast.Node
-	golibCallScopeNames  hashset.HashSet[string]
+	golibCallScope      ast.Node
+	golibCallScopeNames hashset.HashSet[string]
+	// currentFuncSignature is the signature of the function being converted. Invariant: while
+	// inFunction is true it is non-nil. Each place that sets inFunction also sets it: visitFuncDecl
+	// and manualSignatureLiftPrefix from the declaration's own *types.Func, and convFuncLit with the
+	// literal's signature when there is no enclosing declaration (funcSignatureIsLiteralSeed, below).
+	// leaveFuncDecl clears it when the declaration ends. Two readers rely on the invariant and call
+	// Recv() without a nil check, guarded by inFunction alone: the receiver test in convSelectorExpr
+	// and isPointerReceiver. A new route that sets inFunction must set this field as well.
 	currentFuncSignature *types.Signature
 	// funcSignatureIsLiteralSeed records that currentFuncSignature is a func LITERAL's own signature,
 	// seeded by convFuncLit because there was no enclosing declaration to take it from — the state a
