@@ -199,6 +199,9 @@ public class B2_CompileTests : BehavioralTestBase
     public void CheckApproxStringMethodConstraintImport() => CheckTarget("ApproxStringMethodConstraintImport");
 
     [TestMethod]
+    public void CheckArrayAliasScalarField() => CheckTarget("ArrayAliasScalarField");
+
+    [TestMethod]
     public void CheckArrayCastDerefClone() => CheckTarget("ArrayCastDerefClone");
 
     [TestMethod]
