@@ -352,6 +352,9 @@
     <Project Path="tests/Behavioral/AnyStringLitAssign/AnyStringLitAssign.csproj" />
     <Project Path="tests/Behavioral/AnyStringLitChanSend/AnyStringLitChanSend.csproj" />
     <Project Path="tests/Behavioral/AnyStringLitComposite/AnyStringLitComposite.csproj" />
+    <Project Path="tests/Behavioral/AotDecodeStructValues/AotDecodeStructValues.csproj" />
+    <Project Path="tests/Behavioral/AotDecodeStructValues/deep/AotDecodeStructValues.deep.csproj" />
+    <Project Path="tests/Behavioral/AotDecodeStructValues/lib/AotDecodeStructValues.lib.csproj" />
     <Project Path="tests/Behavioral/AotReflectGaps/AotReflectGaps.csproj" />
     <Project Path="tests/Behavioral/AotReflectGaps/lib/AotReflectGaps.lib.csproj" />
     <Project Path="tests/Behavioral/AppendNamedSliceElement/AppendNamedSliceElement.csproj" />

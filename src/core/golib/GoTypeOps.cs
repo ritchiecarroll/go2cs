@@ -23,8 +23,8 @@ namespace go;
 /// <para>
 /// Trim stage 3c-2b (docs/PLAN-golib-full-trim.md, section 9): the bridge closed a generic helper over the type with
 /// MakeGenericMethod, which Native AOT cannot do for a VALUE-type instantiation it never compiled. <see cref="GoTypeOps{T}"/>
-/// is compiled for every value type whose ops some compiled code names: go2cs-gen names a struct's on its generated part
-/// (<see cref="IGoTypeOpsSource"/>) when the compilation spells a pointer to it, and the builtins are named here.
+/// is compiled for every value type whose ops some compiled code names: go2cs-gen names every converted struct's (and every
+/// struct-kind named type's) on its generated part (<see cref="IGoTypeOpsSource"/>), and the builtins are named here.
 /// <see cref="GoTypeOps.Of"/> finds them.
 /// </para>
 /// <para>
@@ -46,6 +46,12 @@ namespace go;
 /// only for a struct whose pointer the compilation spells halved that, and dropping the container faces halved it again
 /// (row G: worst program +10.8% over master under a full trim). Size is reported, never a gate: the owner's ruling
 /// (2026-10-10) puts Go behavioural parity first.
+/// </para>
+/// <para>
+/// The pointer-spelled rule was a showstopper and is gone (2026-12-09): encoding/json and encoding/gob build every map value
+/// and key with reflect.New, and a struct that is only a map value is never pointed to in source, so a Native AOT decoder
+/// exited 2 at the fallback (behavioral AotDecodeStructValues). Every converted struct and struct-kind named type now
+/// carries the face; golib's containers still carry none.
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -102,8 +108,9 @@ public sealed class GoTypeOps<T> : IGoTypeOps
 }
 
 /// <summary>
-/// Names a Go VALUE type's operations: implemented by go2cs-gen on the generated part of a struct (or struct-kind named
-/// type) whose pointer the compilation spells, <c>ж&lt;S&gt;</c> or <c>@new&lt;S&gt;</c> (trim stage 3c-2b).
+/// Names a Go VALUE type's operations: implemented by go2cs-gen on the generated part of every converted struct and every
+/// struct-kind named type (trim stage 3c-2b; on every one since 2026-12-09, when the face had been limited to a type whose
+/// pointer the compilation spells).
 /// </summary>
 /// <remarks>
 /// Only a value type carries it: its zero value is how golib reaches the member, and a reference type's operations are an
