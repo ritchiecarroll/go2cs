@@ -1777,22 +1777,56 @@ parameter's lengths, and a map's key slot holds its own key's lengths, not those
      asserts the GS, SF and MV emissions with no dims comment (made red once by expecting a stamp on SF, and on MV);
      a cure turns the matching line red and retires this entry. -->
 
-## A func type's array result reports length 0 through `reflect` {#a-func-types-array-result-reports-length-0-through-reflect}
+## Reflection refuses the length of a func type's array result without a func value {#reflection-refuses-the-length-of-a-func-types-array-result-without-a-func-value}
 
-**Symptom.** For a func type whose result is an array, `reflect` reads the result's length as 0:
-`reflect.TypeFor[func() [3]int]().Out(0).Len()` prints `0` where Go prints `3`, and the same holds for a defined
-type such as `type FR func() [3]int` and for the type of a func value.
+**Symptom.** For a func type whose result is an array, `reflect` reads the result's length only from a func value.
+Reached any other way, the length panics with a runtime error such as
 
-**Cause.** C# spells every Go `[N]T` as one `array<T>`, so an array's length has to travel beside the type. go2cs
-carries it for a func's parameters, but not yet for its results.
+```
+runtime error: the length of [?]int is not known (the length of [?]int is not carried for an unnamed array type argument)
+```
 
-**Workaround.** Read the length from a value the func returns (`len(f())`), not from its type.
+where Go answers. `reflect.TypeOf(f).Out(0).Len()` gives `3` for `f := func() [3]int { … }`, as Go does, and so does
+a defined type reached through a value, `reflect.TypeOf(FR(f))` for `type FR func() [3]int`. These panic:
+
+- `reflect.TypeFor[func() [3]int]().Out(0).Len()`, `reflect.TypeFor[FR]().Out(0).Len()`, and any other func type
+  named only as a type argument;
+- the type of a nil func value, `reflect.TypeOf(g).Out(0)` for `var g func() [3]int`;
+- a func-typed struct field, `reflect.TypeOf(S{}).Field(0).Type.Out(0)` for a field `F func() [4]int16`;
+- the element of a slice, map or pointer of funcs, `reflect.TypeOf(s).Elem().Out(0)` for `s []func() [2]int`;
+- a func result that is itself a func, `reflect.TypeFor[func() func() [2]int]().Out(0).Out(0)`;
+- the result a `reflect.MakeFunc` function builds from such a type with `reflect.Zero(t.Out(0))`.
+
+The parameter side has the same cause: `reflect.TypeFor[func([3]int)]().In(0).Len()` panics the same way, for an
+unnamed func type named only as a type argument.
+
+The type's name also drops the length, with no panic: `fmt.Sprintf("%T", f)` and `reflect.TypeOf(f).String()`
+print `func() []int` where Go prints `func() [3]int`, and a func-typed struct field's `Type.String()` does the same.
+
+**Cause.** C# spells every Go `[N]T` as one `array<T>`, so an array's length has to travel beside the type. A func
+value carries its result lengths in what the conversion records on the func itself; a func type named only as a
+type has nowhere to carry them, so `reflect` refuses the length rather than answer 0, and the type's name is spelled
+from the C# type.
+
+**Workaround.** Take the type from a func value (`reflect.TypeOf(f)`), or read the length from a value the func
+returns (`len(f())`).
 <!-- 2026-12-08, P1 (R-NADIM-ELEM seat; COORD 20261208T071944Z files it as R-FUNCRESULT-DIMS). Measured in the seat's
      probe at the G1 tip c6a8f377c5: `type FR func() [3]int`, TypeOf(FR(f)).Out(0).Len() and TypeFor[FR]().Out(0).Len()
      both 0 (Go 3). The converter emits `public delegate array<nint> FR();` with no result dims, and golib's
      FuncParamDims / DelegateTypeParamDims read parameters only. Pinned by TestDefinedContainersCarryTheirOwnArrayDims
      (src/go2cs/definedContainerDims_test.go), which asserts that emission; a cure turns it red and retires this
      entry. -->
+<!-- 2026-12-09, P6 (R-FUNCRESULT-DIMS, COORD 20261209T084617Z: no cut before .5, every disclosed shape pinned; this
+     amends P1's entry above). Re-measured with probe row ReflectFuncResultTypeDims (21 shapes) at master 1053fcf9ce
+     and at P1's tip d722efebc1, byte-identical output: no shape prints 0. TypeOf(FR(f)) and every func-value route read
+     Go's length (the value carries [return: GoSigDims]); every route with no value panics by name, the refusal of
+     the unknown-length entry above; %T and String print func() []int. At P2's 3b tip 20d027bbff, TypeNaming's array
+     arm spells an unknown length "[?]", so the name there reads func() [?]int; whichever lands second updates the
+     spelling pin. Census of reachers: std production 0 sites on five targets; std tests on linux/amd64 12 result
+     sites, all value-stamped; module atlas 1-25 0 sites. Pinned by GolibTests FuncResultDimsPinTests (result and
+     parameter refusals by name, the value route's length, and the spelling) beside the converter pin above. The cure
+     ([return: GoSigDims] read through the delegate's Invoke.ReturnParameter for a defined type) is post-.5 work with
+     array<T, N>. -->
 
 ## Issues in older versions {#issues-in-older-versions}
 
