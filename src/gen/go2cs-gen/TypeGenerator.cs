@@ -349,7 +349,7 @@ public class TypeGenerator : ISourceGenerator
                             TargetTypeName = typeName,
                             TypeClass = "Slice",
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
-                            NamedBaseTypeName = typeDefinition,
+                            NamedBaseTypeName = QualifySourceAliasReferences(typeDefinition, syntaxTree, semanticModel, targetSyntax),
                             // The base is this compilation's source, or another package's metadata (ForeignSliceElementType).
                             NamedBaseIsPublic = (context.GetStructDeclaration(typeDefinition) is (StructDeclarationSyntax baseDeclaration, Compilation baseCompilation) ?
                                     baseCompilation.GetSemanticModel(baseDeclaration.SyntaxTree).GetDeclaredSymbol(baseDeclaration) as ITypeSymbol :
@@ -386,7 +386,7 @@ public class TypeGenerator : ISourceGenerator
                             TypeClass = "Map",
                             HoldsMapInHolder = MapValueContainsSelf(semanticModel, targetSyntax, mapValueType),
                             GoMethodNames = GoMethodNames(semanticModel, targetSyntax),
-                            NamedBaseTypeName = typeDefinition,
+                            NamedBaseTypeName = QualifySourceAliasReferences(typeDefinition, syntaxTree, semanticModel, targetSyntax),
                             NamedBaseIsPublic = NamedBaseIsPublic(context, typeDefinition),
                             UsingStatements = usingStatements
                         }
@@ -395,7 +395,10 @@ public class TypeGenerator : ISourceGenerator
                         break;
 
                     case StructDeclarationSyntax when !string.IsNullOrWhiteSpace(typeDefinition):
-                        typeName = typeDefinition;
+                        // The emitted spelling goes through the same qualification as the composite arms' elements: a
+                        // bare production name from another package class ties with System (TestClassSystemNameElementTests).
+                        // The raw definition stays the key for every lookup below.
+                        typeName = QualifySourceAliasReferences(typeDefinition, syntaxTree, semanticModel, targetSyntax);
 
                         // A defined type whose underlying is a STRUCT (`type winlibcall libcall`) exposes
                         // the underlying struct's fields in Go (`w.fn`). Resolve the underlying struct
@@ -1208,16 +1211,21 @@ public class TypeGenerator : ISourceGenerator
     // `global using System;` and `System.Numerics` (and this part's own System.Collections usings) -- a name both
     // declare, shopspring/decimal's `type DecimalSlice []Decimal`, was CS0104 at every mention. A dot import reaches
     // another package's class the same way. A name nested in the declaring class binds by nesting, which no using
-    // can tie, so it stays as written, as do builtins, aliases and type parameters (none is nested in a package
-    // class). At the declaration both usings are in scope, so the lookup can answer with both: the package class's
-    // type is the one Go means. GenTests: TestClassSystemNameElementTests.
+    // can tie, so it stays as written, as do builtins and aliases (neither is nested in a package class) and the
+    // declaration's own type parameters: the lookup runs at the declaration's first token, where they are not yet in
+    // scope, so `Stack<T> /*[]T*/` over a package that declares a type T would otherwise name that type. At the
+    // declaration both usings are in scope, so the lookup can answer with both: the package class's type is the one Go
+    // means. GenTests: TestClassSystemNameElementTests.
     private static string QualifyOtherPackageClassNames(string typeName, SemanticModel semanticModel, SyntaxNode site)
     {
-        if (semanticModel.GetDeclaredSymbol(site) is not INamedTypeSymbol { ContainingType: { } declaringClass })
+        if (semanticModel.GetDeclaredSymbol(site) is not INamedTypeSymbol { ContainingType: { } declaringClass } declared)
             return typeName;
 
         return s_bareTypeNameRegex.Replace(typeName, match =>
         {
+            if (declared.TypeParameters.Any(parameter => parameter.Name == match.Value.TrimStart('@')))
+                return match.Value;
+
             INamedTypeSymbol[] candidates = semanticModel.LookupNamespacesAndTypes(site.SpanStart, name: match.Value.TrimStart('@'))
                 .OfType<INamedTypeSymbol>()
                 .Where(type => type.Arity == 0)
