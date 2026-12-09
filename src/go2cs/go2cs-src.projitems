@@ -19,6 +19,7 @@
     <None Include="$(MSBuildThisFileDirectory)addressOfParenOperand.go" />
     <None Include="$(MSBuildThisFileDirectory)addressOfParenOperand_test.go" />
     <None Include="$(MSBuildThisFileDirectory)addressTakenPredicates_test.go" />
+    <None Include="$(MSBuildThisFileDirectory)aliasAnonStructArgPin_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasArrayFieldZero_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasDocComments_test.go" />
     <None Include="$(MSBuildThisFileDirectory)aliasKeywordName_test.go" />

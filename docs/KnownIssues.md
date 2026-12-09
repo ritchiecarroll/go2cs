@@ -1693,6 +1693,28 @@ Linux and macOS read the system's zone files, as Go does, and are not affected.
      which runtime.GOROOT() falls back to); `go build -trimpath` records none and prints the converted program's
      error, `UTC unknown time zone Europe/Berlin`. That control is the cause: the fallback, not the zone lookup. -->
 
+## An alias of a generic type instantiated with an anonymous struct is refused {#alias-anonymous-struct-type-argument}
+
+**Symptom.** Converting a package that declares an alias whose target instantiates a generic type with an anonymous
+struct, such as `type BS = Box[struct{ X int }]`, fails: the converter reports that unresolved dynamic types were
+emitted as raw Go source (`struct{X int}`), names each file and line, and stops before the build.
+
+**Cause.** The alias becomes a `global using` whose target is rendered from Go's type text, and that rendering keeps
+the anonymous struct's Go text in place of the C# type the converter would lift for it. The converter's
+dynamic-type gate catches the raw text and refuses the package by name, so nothing builds silently wrong.
+
+**Workaround.** Name the struct and instantiate with the name: `type point struct{ X int }` and
+`type BS = Box[point]`. An anonymous struct as a type argument outside an alias target converts.
+
+<!-- 2026-12-09, P4-ALIAS-ANONSTRUCT-ARG (P3 FOUND 2 on seat 3c, COORD 20261209T000001Z item 3 and 004613Z item 2: a
+     census of 0 takes a Known issue plus a pin over the refusal). Measured at master 235de739d3: the refusal names
+     two sites, main.cs and package_info.cs, both `struct{X int}`; the named-struct form converts with no refusal.
+     Census at Go 1.26.11 (go/parser; a generic instantiation any of whose type arguments holds an anonymous struct,
+     inside an alias target): std 0 alias sites (894 dirs; 14 outside alias targets), module cache 0 (3570 dirs,
+     toolchain copies skipped; 13 outside alias targets). Pinned by
+     TestKnownIssueAliasAnonStructTypeArgumentRefusedPinned (aliasAnonStructArgPin_test.go), which asserts the refusal
+     and its control; a cure turns it red and retires this entry. -->
+
 ## Issues in older versions {#issues-in-older-versions}
 
 These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the releases each entry names.
