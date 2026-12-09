@@ -48,10 +48,11 @@ namespace go;
 /// (2026-10-10) puts Go behavioural parity first.
 /// </para>
 /// <para>
-/// The pointer-spelled rule was a showstopper and is gone (2026-12-09): encoding/json and encoding/gob build every map value
-/// and key with reflect.New, and a struct that is only a map value is never pointed to in source, so a Native AOT decoder
-/// exited 2 at the fallback (behavioral AotDecodeStructValues). Every converted struct and struct-kind named type now
-/// carries the face; golib's containers still carry none.
+/// The pointer-spelled rule was a showstopper and is gone (2026-12-09): encoding/json and gob build every map value and key
+/// with reflect.New, and a struct that is only a map value is never pointed to, so a Native AOT decoder exited 2 at the
+/// fallback (behavioral AotDecodeStructValues). Every converted struct and struct-kind named type now carries the face, and
+/// golib's containers none. Row G's +10.8% describes the retired shape; this shape's full-trim cost is unmeasured, and the
+/// 2026-10-09 data predict about double row G's.
 /// </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]

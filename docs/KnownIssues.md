@@ -1772,7 +1772,7 @@ named type over a number, string or slice, exits with code 2 and a .NET `NotSupp
 published without Native AOT, prints what Go prints. A struct reached only as a slice or array element decodes,
 because both decoders fill elements in place.
 
-**Fixed in the go.* 1.26.11.2 packages**: every converted struct, and every named type the converter emits as a
+**Fixed in the go.* 1.26.12.1 packages**: every converted struct, and every named type the converter emits as a
 C# struct, now names its own operations for reflection in compiled code, so Native AOT has the code `reflect.New`
 needs for it whichever package reaches it. Inferred from the code, not measured on each release: the go.* 1.24.13.6
 through 1.26.11.1 packages have the issue; with them, use the workaround below.
@@ -1794,10 +1794,14 @@ time for a value type it never compiled, and a type that only appears as a map v
      pointer field, a struct from a package main does not import, a generic decode, named number, string and slice map
      values); slice elements, array elements, a json chan field, a gob pointer map key with a chan field, and xml pass.
      At the fix all 17 pass and print what go run prints; the executable is 3.4% larger (203,743,648 to 210,736,192
-     bytes). GolibTests TrimStage3c2bTests.ATypeItsPackageNeverPointsToNamesItsOwnOps fails at master. Range: the trim
-     stage that made the face conditional, a134891aec, is in nuget-1.24.13.6, 1.24.13.7, 1.26.10.1, 1.26.10.2,
-     1.26.10.3 and 1.26.11.1 (git tag --contains); TypeOpsScope.cs and the MakeGenericType fallback are at
-     nuget-1.24.13.6 and nuget-1.26.11.1. -->
+     bytes). GolibTests TrimStage3c2bTests.ATypeItsPackageNeverPointsToNamesItsOwnOps fails at master. The AOT red and green
+     were read by hand: the hosted legs run the row under the JIT, where master is green too. The standing regression
+     guards are GenTests GoTypeOpsSourceTests.ANeverPointedToStructCarriesItsFace (the generator's emission) and that
+     TrimStage3c2b FromSource pin (the runtime's choice). Range: the trim stage that made the face conditional,
+     a134891aec, is an ancestor of the tag commits nuget-1.24.13.6, 1.24.13.7, 1.26.10.1, 1.26.10.2, 1.26.10.3 and
+     1.26.11.1 (git tag --contains, and git merge-base --is-ancestor per tag); src/gen/go2cs-gen/TypeOpsScope.cs is
+     present at each of those six tags and absent at nuget-1.24.13.5. The fix ships in .5, released as 1.26.12.1 (COORD
+     20261209T200606Z). -->
 
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
