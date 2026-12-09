@@ -1763,6 +1763,42 @@ These issues are fixed in go2cs 1.26.11.2 or earlier and affect only the release
      at nuget-1.26.11.1, line 236 of that tag's Limitations page) and cured on master, so the sentence now says what every entry here
      shares. -->
 
+## With the go.* 1.26.11.1 packages or earlier, under Native AOT, decoding a map whose values are structs can exit 2 {#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2}
+
+**Symptom.** A Native AOT executable (`PublishAot`) that decodes into a map whose value or key type is a struct, or a
+named type over a number, string or slice, exits with code 2 and a .NET `NotSupportedException` saying
+``'go.GoTypeOps`1[...]' is missing native code or metadata``. This is measured with `encoding/json`'s `Unmarshal` into a
+`map[string]T` field and with `encoding/gob`'s `Decode` of the same shape. The same program run under the JIT, or
+published without Native AOT, prints what Go prints. A struct reached only as a slice or array element decodes,
+because both decoders fill elements in place.
+
+**Fixed in the go.* 1.26.11.2 packages**: every converted struct, and every named type the converter emits as a
+C# struct, now names its own operations for reflection in compiled code, so Native AOT has the code `reflect.New`
+needs for it whichever package reaches it. Inferred from the code, not measured on each release: the go.* 1.24.13.6
+through 1.26.11.1 packages have the issue; with them, use the workaround below.
+
+**Cause.** The decoders build each map value and key with `reflect.New`. The runtime library answers `reflect.New`
+from the type's own operations, which go2cs's source generator emitted only for a type whose pointer its package
+spells (`*T`), and otherwise builds them at run time with `MakeGenericType`. Native AOT cannot build them at run
+time for a value type it never compiled, and a type that only appears as a map value is never pointed to in source.
+
+**Workaround** with the go.* 1.26.11.1 packages. Publish without Native AOT: the converted project's default
+`dotnet publish` (ReadyToRun) and a framework-dependent build run the same code under the JIT.
+
+<!-- Found 2026-12-09 (COORD's .5 showstopper dispatch 20261209T124004Z): a Native AOT consumer decoding JSON into a
+     struct whose field is a map with struct values exited 2 from golib's GoTypeOps.dynamicOps. Fix: seat
+     claude/p6-aot-typeops, which retires go2cs-gen's TypeOpsScope (the face only on a type whose pointer its compilation
+     spells) and gives every struct, and every struct-kind named type, its IGoTypeOpsSource face. Measured on linux-x64
+     (TrimMode partial) with the behavioral row AotDecodeStructValues, one group per decoder route: at master 85f14bbaf4
+     groups 1, 4, 5, 7, 10, 11, 14, 15, 16 and 17 exit 2 (json and gob map values and struct map keys, a map under a
+     pointer field, a struct from a package main does not import, a generic decode, named number, string and slice map
+     values); slice elements, array elements, a json chan field, a gob pointer map key with a chan field, and xml pass.
+     At the fix all 17 pass and print what go run prints; the executable is 3.4% larger (203,743,648 to 210,736,192
+     bytes). GolibTests TrimStage3c2bTests.ATypeItsPackageNeverPointsToNamesItsOwnOps fails at master. Range: the trim
+     stage that made the face conditional, a134891aec, is in nuget-1.24.13.6, 1.24.13.7, 1.26.10.1, 1.26.10.2,
+     1.26.10.3 and 1.26.11.1 (git tag --contains); TypeOpsScope.cs and the MakeGenericType fallback are at
+     nuget-1.24.13.6 and nuget-1.26.11.1. -->
+
 ## With the go.* 1.26.11.1 packages or earlier, on Apple silicon the standard library is the `amd64` build {#on-apple-silicon-runtimegoarch-reports-amd64}
 <!-- 2026-11-26 (P5, D2 of DESIGN-darwin-arm64-flavour.md; COORD 20261126T214931Z, G's pack NOTE): D2 adds darwin/arm64
      to the corpus universe, and D7 (the pack flip: push-nuget's osx-arm64 map, pack-flavour-guard's osx-arm64 pair,

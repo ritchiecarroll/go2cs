@@ -525,6 +525,13 @@
   <!-- 2026-11-23 (P1): train 3, merge a9ee17b1eb (claude/p2-aot-structural-hit 24fcc0026b: golib 05728981b3,
        KnownIssues 782e563b50 "reads fixed in the next release"), re-seated at 82110652f9 and 42d78181d4. Measured on
        linux-x64 (KnownIssues.md source comment). -->
+- **Fixed: under Native AOT, decoding a map whose values are structs works as in Go.** With the go.* 1.26.11.1
+  packages, a Native AOT executable that decoded JSON or gob into a map whose values or keys are structs, or named
+  types over a number, string or slice, exited with code 2. Every converted struct, and every named type emitted as a
+  C# struct, now carries its own operations for reflection, so Native AOT has the code `reflect.New` needs for it
+  ([Known issues](../KnownIssues.md#with-the-go-126111-packages-or-earlier-under-native-aot-decoding-a-map-whose-values-are-structs-can-exit-2)).
+  <!-- 2026-12-09 (P6): claude/p6-aot-typeops, COORD's .5 showstopper dispatch 20261209T124004Z. Measured on linux-x64
+       with the behavioral row AotDecodeStructValues (KnownIssues.md source comment). -->
 - **Newly described: in optimized code, `runtime.Caller` can report an earlier line of the
   calling function.** A program reports Go's lines in a `Debug` build, or at a large cost with the JIT settings the
   entry names; converted tests are not affected
