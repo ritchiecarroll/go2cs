@@ -38,10 +38,16 @@ type C2 = []chan<- Local
 type C3 = []<-chan Local
 type A2 = [2]chan<- Local
 
+// A slice of send-only channels of receive-only channels: two arrows nested in one element.
+type NC = []chan<- <-chan Local
+
 // A directional channel as a generic type argument, alone, beside another argument and inside a map.
 type AB = Box[chan<- Local]
 type TW = Two[chan<- Local, <-chan Local]
 type MN = map[string]Box[chan<- Local]
+
+// A generic type whose argument is a slice of directional channels.
+type BL = Box[[]chan<- Local]
 
 // Controls: a directional channel at the top, as a map's value, behind a pointer, and a map of slices of them.
 type C1 = <-chan Local
@@ -54,15 +60,17 @@ func main() {
 	var c2 C2
 	var c3 C3
 	var a2 A2
+	var nc NC
 	var ab AB
 	var tw TW
 	var mn MN
+	var bl BL
 	var c1 C1
 	var c4 C4
 	var p2 P2
 	var m5 M5
 	var m6 M6
-	println(len(c2), len(c3), len(a2), ab.v == nil, tw.a == nil, len(mn), c1 == nil, len(c4), p2 == nil, len(m5), len(m6))
+	println(len(c2), len(c3), len(a2), len(nc), ab.v == nil, tw.a == nil, len(mn), bl.v == nil, c1 == nil, len(c4), p2 == nil, len(m5), len(m6))
 }
 `
 
@@ -92,6 +100,8 @@ func TestAliasOfNestedDirectionalChan(t *testing.T) {
 		"A2": "global using A2 = go.array<go.channel/*<-*/<go.%[1]s>>;",
 		"AB": "global using AB = go.example.com.main_package.Box<go.channel/*<-*/<go.%[1]s>>;",
 		"TW": "global using TW = go.example.com.main_package.Two<go.channel/*<-*/<go.%[1]s>, go./*<-*/channel<go.%[1]s>>;",
+		"NC": "global using NC = go.slice<go.channel/*<-*/<go./*<-*/channel<go.%[1]s>>>;",
+		"BL": "global using BL = go.example.com.main_package.Box<go.slice<go.channel/*<-*/<go.%[1]s>>>;",
 		"MN": "global using MN = go.map<go.@string, go.example.com.main_package.Box<go.channel/*<-*/<go.%[1]s>>>;",
 		"C1": "global using C1 = go./*<-*/channel<go.%[1]s>;",
 		"C4": "global using C4 = go.map<go.@string, go./*<-*/channel<go.%[1]s>>;",
