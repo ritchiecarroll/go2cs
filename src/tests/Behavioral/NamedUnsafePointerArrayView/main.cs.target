@@ -11,6 +11,10 @@ partial struct words /*[4]uint16*/;
 
 /*[8]*/ partial class BP /*ж<array<byte>>*/;
 
+partial struct A8 /*[8]byte*/;
+
+/*[8]*/ partial class BPA /*ж<A8>*/;
+
 internal static void main() {
     ref var x = ref heap(new array<byte>(8), out var Ꮡx);
     P p = (P)@unsafe.Pointer.FromPinnedBox(Ꮡx);
@@ -46,6 +50,15 @@ internal static void main() {
     var q = ((ж<array<byte>>)(bp)).slice(1, 3, 6);
     q[1] = 8;
     fmt.Println("defined pointer:", y[2], len(q), cap(q));
+
+    ref var z = ref heap(new A8(), out var Ꮡz);
+    BPA bpa = Ꮡz;
+    var r = ((ж<A8>)(bpa)).Value[1..4];
+    r[1] = 2;
+    var o = ((ж<A8>)(bpa)).Value[..];
+    o[3] = 4;
+    fmt.Println("bpa:", z[2], len(r), cap(r));
+    fmt.Println("bpa open:", z[3], len(o), cap(o));
 }
 
 } // end main_package

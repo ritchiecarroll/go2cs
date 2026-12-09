@@ -7,7 +7,8 @@
 //
 // Two operands that are NOT unsafe.Pointer share the conversion's shape and must keep ordinary Go meaning: a slice,
 // `(*[8]byte)(b)[2:6]` (Go 1.17's slice-to-array-pointer conversion, which aliases b), and a defined pointer type,
-// `type BP *[8]byte`, whose view took the copying span too and lost its write (and its capacity).
+// `type BP *[8]byte`, whose view took the copying span too and lost its write (and its capacity). A defined pointer to
+// a NAMED array, `type BPA *A8`, lost its write the same way, and its open slice did not compile (CS0030).
 package main
 
 import (
@@ -22,6 +23,11 @@ type words [4]uint16
 
 // BP is a defined pointer type over an array, converted back to the unnamed pointer before it is sliced.
 type BP *[8]byte
+
+type A8 [8]byte
+
+// BPA is a defined pointer type over a named array, converted back to the unnamed pointer before it is sliced.
+type BPA *A8
 
 func main() {
 	var x [8]byte
@@ -58,4 +64,13 @@ func main() {
 	q := (*[8]byte)(bp)[1:3:6]
 	q[1] = 8
 	fmt.Println("defined pointer:", y[2], len(q), cap(q))
+
+	var z A8
+	var bpa BPA = &z
+	r := (*A8)(bpa)[1:4]
+	r[1] = 2
+	o := (*A8)(bpa)[:]
+	o[3] = 4
+	fmt.Println("bpa:", z[2], len(r), cap(r))
+	fmt.Println("bpa open:", z[3], len(o), cap(o))
 }

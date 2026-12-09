@@ -135,6 +135,18 @@ func definedPointer(bp BP) []byte {
 	return (*[8]byte)(bp)[1:3:6]
 }
 
+// CONTROL 13: a defined pointer to a NAMED array slices through the named array's wrapper. The conversion is a C#
+// cast, so it is parenthesized before the wrapper member: unparenthesized, .Value bound to the operand (CS0030).
+type BPA *small
+
+func definedNamedPointer(bpa BPA) []byte {
+	return (*small)(bpa)[1:4]
+}
+
+func definedNamedPointerOpen(bpa BPA) []byte {
+	return (*small)(bpa)[:]
+}
+
 // CONTROL 1: the open form over a field of another type, one hop off a pointer, keeps the native field view.
 func fieldOpen(h *hdr) []byte {
 	return (*[2]byte)(unsafe.Pointer(&h.n))[:]
@@ -217,6 +229,8 @@ func main() {
 	_ = namedThree
 	_ = sliceOperand
 	_ = definedPointer
+	_ = definedNamedPointer
+	_ = definedNamedPointerOpen
 }
 `)
 
@@ -304,6 +318,8 @@ func TestArrayPointerViewDoorReplacesTheCopyingSpan(t *testing.T) {
 		{"goImage", "return copy(@unsafe.GoImage(r).slice(), src);", "a byte view over a reference-bearing struct under copy keeps the Go-image route"},
 		{"sliceOperand", "return Ꮡ(array<byte>.Alias(s, 8)).slice(2, 6);", "a slice operand aliases the slice, as Go's slice-to-array-pointer conversion does"},
 		{"definedPointer", "return ((ж<array<byte>>)(bp)).slice(1, 3, 6);", "a defined pointer type slices the array it points to"},
+		{"definedNamedPointer", "return ((ж<small>)(bpa)).Value[1..4];", "a defined pointer to a named array slices its wrapper"},
+		{"definedNamedPointerOpen", "return ((ж<small>)(bpa)).Value[..];", "the open form of a defined pointer to a named array slices its wrapper"},
 	} {
 		body := emittedFunctionBody(t, mainCs, arm.function)
 

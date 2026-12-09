@@ -3549,7 +3549,8 @@ other rule renders is refused by name at the site: an element that holds a refer
 no managed aliasing pair", and any other with "has no aliasing door for its operand". Any other operand is not a view
 of raw memory and slices as ordinary Go: a slice, `(*[8]byte)(s)[2:6]` (Go 1.17's slice-to-array-pointer conversion,
 which aliases `s`), or a defined pointer type, `type BP *[8]byte`, whose `(*[8]byte)(bp)[lo:hi]` slices the array
-`bp` points to. The refused operand is a `FromRef` mint, whose address is true for one statement only, so a window over it would
+`bp` points to (over a named array, `type BPA *A8`, `(*A8)(bpa)[lo:hi]` is `((ж<A8>)(bpa)).Value[lo..hi]`, the cast
+parenthesized before the wrapper member). The refused operand is a `FromRef` mint, whose address is true for one statement only, so a window over it would
 outlive the statement that made it true. No Go operand reaches that refusal today: a pointer receiver, the last one, mints from its own box (see *A pointer receiver
 inside its own method*), so `internal/abi`'s `Methods` and `ExportedMethods` take the view door. A function whose spans all became doors
 no longer needs the `unsafe` modifier and loses it.
@@ -3558,7 +3559,11 @@ basic unsafe.Pointer, so a slice with a high bound over a defined pointer type t
 (CS0030: no conversion from the wrapper to uintptr). A defined pointer type's view, `(*[8]byte)(bp)[lo:hi]` with
 `type BP *[8]byte`, took the span too, compiled, and copied (a lost write). Behavioral row:
 NamedUnsafePointerArrayView, which also holds the slice operand `(*[8]byte)(b)[2:6]` (P3's review of the first W12
-cut found it refused there). -->
+cut found it refused there). A defined pointer to a named array, `type BPA *A8`, copied the same way, and its open
+slice `(*A8)(bpa)[:]` did not build: `.Value` bound to the operand inside the cast (CS0030). The first W12 fold cured
+the copy but left the cast unparenthesized; P3's NIT asked for the pin, and the C# compile found it. -->
+<!-- Guard of the parentheses: arrayPointerViewDoor_test.go controls 13 (`definedNamedPointer`, both forms) and
+NamedUnsafePointerArrayView's bpa arms; the helper is convSliceExpr.go sliceReceiver. -->
 <!-- history: until 2026-11-15 every form here was `new slice<E>(new ReadOnlySpan<E>((E*)(uintptr)p + lo, n))`,
 a COPY: a write through the slice never reached the memory, the open form built nothing usable, and a named
 array was read as a managed wrapper out of C memory. Design and measurements:

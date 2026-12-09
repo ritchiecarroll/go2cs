@@ -197,10 +197,12 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 					// A NAMED pointer type (`type P *[3]int`) is go2cs-gen's wrapper class, not the box, so golib's
 					// box slice methods do not bind on it (CS1929): it is sliced through its own deref, `p.Value`, as
 					// the named array is, its member spelled through pointerWrapperMember (a type named Value; R7).
+					// A receiver that is not a primary expression is parenthesized first: `(*A)(bpa)[1:4]`, bpa
+					// of a defined `type BPA *A`, is the cast `(ж<A>)(bpa)`, and `.Value` would bind to `(bpa)`.
 					_, isNamedPointer := types.Unalias(xType).(*types.Named)
 
 					if _, isNamed := ptr.Elem().(*types.Named); isNamed || isNamedPointer {
-						ident += "." + v.pointerWrapperMember(xType, "Value")
+						ident = v.sliceReceiver(ident, sliceExpr) + "." + v.pointerWrapperMember(xType, "Value")
 					} else {
 						return v.anonymousArrayBoxSlice(ident, sliceExpr)
 					}
@@ -274,16 +276,9 @@ func (v *Visitor) convSliceExpr(sliceExpr *ast.SliceExpr) string {
 // other box is dereferenced exactly as before. Each bound is nint at its full value, as the
 // sentinel-free slice methods take it (castWideIntegerToNint), so a constant bound no longer travels
 // as an int Range. A receiver that is not a primary expression (a C# cast, a unary or binary operand)
-// is parenthesized, which the `(~p)` wrapper used to do for it.
+// is parenthesized, which the `(~p)` wrapper used to do for it (sliceReceiver).
 func (v *Visitor) anonymousArrayBoxSlice(ident string, sliceExpr *ast.SliceExpr) string {
-	// A type assertion renders as a postfix call, `x._<ж<array<T>>>()`, already a primary expression.
-	x := ast.Unparen(sliceExpr.X)
-	_, isTypeAssert := x.(*ast.TypeAssertExpr)
-
-	if !isTypeAssert && v.needsParentheses(x) || strings.HasPrefix(ident, "(") && !isFullyParenthesized(ident) {
-		ident = "(" + ident + ")"
-	}
-
+	ident = v.sliceReceiver(ident, sliceExpr)
 	low := "0"
 
 	if sliceExpr.Low != nil {
@@ -300,6 +295,20 @@ func (v *Visitor) anonymousArrayBoxSlice(ident string, sliceExpr *ast.SliceExpr)
 	default:
 		return ident + ".slice()"
 	}
+}
+
+// sliceReceiver parenthesizes a pointer-to-array box receiver that is not a primary expression (a C# cast, a unary or
+// binary operand), so that the member a slice appends to it, `.slice(…)` or a named array's `.Value`, binds to the
+// whole receiver. A type assertion renders as a postfix call, `x._<ж<array<T>>>()`, already a primary expression.
+func (v *Visitor) sliceReceiver(ident string, sliceExpr *ast.SliceExpr) string {
+	x := ast.Unparen(sliceExpr.X)
+	_, isTypeAssert := x.(*ast.TypeAssertExpr)
+
+	if !isTypeAssert && v.needsParentheses(x) || strings.HasPrefix(ident, "(") && !isFullyParenthesized(ident) {
+		return "(" + ident + ")"
+	}
+
+	return ident
 }
 
 // sliceElemArrayDims answers the element ARRAY dimensions of a slice type, outermost first, or nil
