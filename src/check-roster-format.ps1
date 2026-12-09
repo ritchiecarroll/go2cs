@@ -2749,7 +2749,11 @@ function Get-DarwinSegmentRefusal {
 # dispatch after their segments were set (run 43591880062, net with ;dns=1.1.1.1,8.8.8.8). The TSV is collected from the
 # run's artifacts by docs/phase4/la64-s7/collect_darwin.py (collect.py's darwin twin), controlled first against run
 # 43588192951, whose log it reproduced on every row and RID.
-$DarwinEvidenceWaves = @('', 'dw2', 'e1', 'reread', 'native-oracle', 'h10-go1.26.11')
+# 'h10-go1.26.12' (the go1.26.12 patch hop's H10, COORD 2026-12-09): the seven rows whose darwin segments 4418a5b0c5 set
+# from the COUNT read at 3c47b1b885 (run 48239769132), re-read on both mac RIDs at 4418a5b0c5 and every row PASS
+# (run 48278092142): crypto/sha1, crypto/subtle, crypto/tls, mime, net/http, crypto/cipher and internal/mediatype, new at
+# go1.26.12. Collected from the run's artifacts by docs/phase4/la64-s7/collect_darwin.py, as the 'h10-go1.26.11' wave was.
+$DarwinEvidenceWaves = @('', 'dw2', 'e1', 'reread', 'native-oracle', 'h10-go1.26.11', 'h10-go1.26.12')
 
 # THE EVIDENCE DIRECTORY (COORD, 2026-10-27, PLAN-release-1-26-10-2.md, Rulings 1). The ONE place the darwin evidence
 # is named: relative to the repository root, with `{pin}` standing for the corpus pin (src/version.props'
