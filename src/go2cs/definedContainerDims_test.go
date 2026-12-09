@@ -164,8 +164,10 @@ func main() {
 		}
 	}
 
-	// PIN, known issue R-FUNCRESULT-DIMS (docs/KnownIssues.md): no func RESULT carries array dims, so
-	// reflect.TypeFor[FR]().Out(0).Len() reads 0 where Go reads 3. A cure stamps the result and turns this red.
+	// PIN, known issue R-FUNCRESULT-DIMS (docs/KnownIssues.md): a func TYPE's array result carries no dims, so
+	// reflect.TypeFor[FR]().Out(0).Len() refuses the length by name ("the length of [?]int is not known") where Go
+	// reads 3; a func VALUE reads Go's length (reflect.TypeOf(FR(f)) is 3). A cure stamps the result and turns this
+	// red, with GolibTests FuncResultDimsPinTests.
 	if !strings.Contains(mainCs, "public delegate array<nint> FR();") {
 		t.Errorf("pin R-FUNCRESULT-DIMS: want FR's result emitted with no dims:\n%s", mainCs)
 	}
