@@ -89,6 +89,23 @@ the `unsafe.Pointer` rather than going through a `uintptr`.
      which the interface header's store takes too, and it reaches every pair go2cs's own cast aliases (a struct read as
      its first field's defined type, a narrow view read at its root's type, a first-field view read as its container). -->
 
+## A pointer to a struct's first field, read as a larger type of another layout, is not the struct's pointer {#a-pointer-to-a-structs-first-field-read-as-a-larger-type-of-another-layout-is-not-the-structs-pointer}
+
+`(*T)(unsafe.Pointer(&s.f))`, where `f` is the first field of `s` and `T` is larger than `f` but does not start with
+`f`'s type, reads and writes `s` as in Go. For `p` a `Point{A, B int}` and `FPair` two `float64` fields,
+`(*FPair)(unsafe.Pointer(&p.A))` reads `A` and `B` as the floats' bits, and a write to its `Y` lands in `p.B`. The
+pointer differs from Go's: it compares unequal to `(*FPair)(unsafe.Pointer(p))` and to `reflect.NewAt` over `&p.A`,
+where Go compares all three equal. When `T` starts with `f`'s type, such as a `Vec{X, Y int}`, the three are one
+pointer, as in Go. Where code compares the result, convert from the struct's own pointer,
+`(*FPair)(unsafe.Pointer(p))`, which is equal to NewAt's.
+<!-- 2026-12-09, claude/i9-cast-outward-container (I9-CAST-OUTWARD-CONTAINER, COORD's ask on the seat's scope note): the
+     cast walks a first-field view's containers outward only on its PREFIX-DOWNCAST miss; a pair that is not a prefix
+     downcast keeps the cast's address route, which aliases the box's memory, while NewAt and the header store view the
+     container. Measured against go run (go1.26.11) with a converted probe: Go prints equal for both comparisons, the
+     converted program prints false for both, the bits and the write agree; the same at c89cb8d786 with the seat's golib
+     change reverted, so it predates the seat. Pinned by CastOutwardContainerTests
+     .AFirstFieldReadAsALargerTypeOfAnotherLayoutAliasesTheContainerButIsNotItsPointer, whose equality line reds at a cure. -->
+
 <a id="the-packages-do-not-ship-linux-arm64"></a>
 ## Converting modernc sqlite for Windows needs a seed for libc's `largeInteger` {#converting-modernc-sqlite-for-windows-needs-a-seed-for-libcs-largeinteger}
 

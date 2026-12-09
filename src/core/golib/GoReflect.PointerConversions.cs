@@ -84,9 +84,10 @@ public static partial class GoReflect
 
     /// <summary>
     /// Go's <c>(*B)(unsafe.Pointer(p))</c> as a VIEW: the pointer reflect.NewAt and an interface header's store read a box
-    /// of another pointee through, answering what go2cs's own cast ALIASES and nothing more (COORD 2026-12-08, one pointer
-    /// family). In order: the same pointee; a first-field container of exactly the destination type, outward (a struct's
-    /// first field starts the struct); the cast's aliasing arms (<see cref="PointerExtensions.Reinterpret{T,TDst}"/>: the
+    /// of another pointee through, answering what go2cs's own cast ALIASES (COORD 2026-12-08, one pointer family), FIRSTFIELD's
+    /// outward step included: the cast takes that step on its prefix downcast's miss (I9-CAST-OUTWARD-CONTAINER). In order:
+    /// the same pointee; a first-field container of exactly the destination type, outward (a struct's first field starts the
+    /// struct); the cast's aliasing arms (<see cref="PointerExtensions.Reinterpret{T,TDst}"/>: the
     /// storage alias, a chain-root re-view, a prefix projection, a first-field definition, a prefix downcast to a parent);
     /// an ARRAY pointee re-typed through its header; and each first-field container, outward, viewed the same way. A
     /// defined pointer type's wrap or unwrap of the box rides every arm. Anything else answers false and the caller refuses

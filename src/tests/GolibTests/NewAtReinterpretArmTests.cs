@@ -16,8 +16,9 @@ using F = GolibTests.FirstFieldDefinitionViewTests;
 namespace GolibTests;
 
 /// <summary>
-/// reflect.NewAt and an interface header's store read what go2cs's own <c>(*T2)(p)</c> aliases, and nothing more (COORD
-/// 2026-12-08, from G's review of I9-NEWAT-CROSS): the pairs a PointerExtensions.Reinterpret arm represents beyond the
+/// reflect.NewAt and an interface header's store read what go2cs's own <c>(*T2)(p)</c> aliases (COORD 2026-12-08, from G's
+/// review of I9-NEWAT-CROSS), FIRSTFIELD's outward step included, which the cast takes on its prefix downcast's miss
+/// (I9-CAST-OUTWARD-CONTAINER, CastOutwardContainerTests): the pairs a PointerExtensions.Reinterpret arm represents beyond the
 /// plain storage alias read the variable, as in Go, through BOTH doors, which are one pointer family (COORD 2026-12-07).
 /// A pair with no one representation stays the named refusal in both.
 /// </summary>

@@ -115,8 +115,9 @@ public static partial class GoReflect
     /// <see cref="ResolveNewAtPointee"/>), so a container and its first field sharing a number still answer the
     /// container (COORD ruling 2026-12-07, I9-NEWAT-CROSS). A struct's first field starts the struct, so a pointer to
     /// it read as the struct answers the struct even when no pointer to the struct was taken (COORD 2026-12-08,
-    /// I9-NEWAT-FIRSTFIELD). The view is <see cref="TryConvertPointer"/>'s, which reaches what go2cs's own cast aliases
-    /// (a first-field container, the cast's aliasing arms, each container outward) and nothing more. A pointer that
+    /// I9-NEWAT-FIRSTFIELD). The view is <see cref="TryConvertPointer"/>'s, which reaches what go2cs's own cast aliases: a
+    /// first-field container, the cast's aliasing arms, and each container outward, FIRSTFIELD's outward step, which the cast
+    /// takes on its prefix downcast's miss (I9-CAST-OUTWARD-CONTAINER). A pointer that
     /// carries no source (a number round-tripped through <c>uintptr</c>) is not reached here and keeps NewAt's zero box (docs/KnownIssues.md).
     /// </remarks>
     public static object? ReinterpretNewAtSource(object? source, nuint number, Type target, Type pointerType)

@@ -226,14 +226,19 @@ namespace go;
 
         // The arms that ALIAS the source -- a chain-root re-view, the storage alias, a prefix projection, a first-field
         // definition, a prefix downcast to a first-field parent -- in this order, shared with reflect.NewAt and an interface
-        // header's store (AliasOnlyReinterpret), so those doors reach exactly what this cast aliases.
+        // header's store (AliasOnlyReinterpret). On the prefix downcast's miss below, the cast and both doors then take
+        // FIRSTFIELD's outward step, each first-field container read as the destination (I9-CAST-OUTWARD-CONTAINER).
         if (AliasingReinterpret<T, TDst>(box) is { } aliased)
             return aliased;
 
-        // The prefix downcast's MISS: a first-field view whose offset-0 chain reaches no box of the destination type has no
-        // such object behind it, and the address route below would read past the header, so it panics by name.
-        if (PrefixChain<T, TDst>.Value && box is IFirstFieldView)
-            throw RuntimeErrorPanic.InvalidPrefixDowncast(GoReflect.GoTypeName(typeof(TDst)), GoReflect.GoTypeName(typeof(T)));
+        // The prefix downcast's MISS: a first-field view whose offset-0 chain reaches no box of the destination type. A
+        // container on the chain that can be READ as the destination is Go's answer -- `(*Vec)(unsafe.Pointer(&p.A))` with p a
+        // Point{A, B} is p read as a Vec -- so the nearest one, outward, answers, as reflect.NewAt and an interface header's
+        // store answer. With none, there is no such object behind the view, and the address route below would read past the
+        // header, so it panics by name.
+        if (PrefixChain<T, TDst>.Value && box is IFirstFieldView missed)
+            return OutwardContainerOf<TDst>(missed) ??
+                throw RuntimeErrorPanic.InvalidPrefixDowncast(GoReflect.GoTypeName(typeof(TDst)), GoReflect.GoTypeName(typeof(T)));
 
         // A Go slice HEADER read over a golib slice<X> — `(*slice)(unsafe.Pointer(&b))`, emitted as
         // Reinterpret<slice<X>, Δsliceᴛ>(). Not an aliasing pair (five fields and a T[] against a pointer
@@ -494,6 +499,37 @@ namespace go;
         {
             if (parent is ж<TDst> found)
                 return found;
+        }
+
+        return null;
+    }
+
+    // The prefix downcast's OUTWARD step, taken on its miss: the nearest first-field container, outward, that can be read as
+    // the destination, by the two arms AliasingReinterpret takes for a box -- its chain's root re-viewed, or its own storage
+    // aliased. Asked through IReinterpretSource, because a container's type is known only at run time: no MakeGenericMethod,
+    // which Native AOT cannot close over a value type. null when no container qualifies, and the cast then panics by name.
+    // Out of line, so the cast's body carries only the call, on the branch that panicked before (I9-CAST-OUTWARD-CONTAINER,
+    // COORD 2026-12-08). GoReflect.TryConvertPointer, the door reflect.NewAt and an interface header's store take, walks the
+    // same chain.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static ж<TDst>? OutwardContainerOf<TDst>(IFirstFieldView view)
+    {
+        Type dst = typeof(TDst);
+        int dstSize = Unsafe.SizeOf<TDst>();
+        bool dstRefs = RuntimeHelpers.IsReferenceOrContainsReferences<TDst>();
+
+        for (object? container = view.FirstFieldParent; container is not null; container = (container as IFirstFieldView)?.FirstFieldParent)
+        {
+            object root = ReinterpretAliasing.UltimateRoot(container);
+
+            if (root is ж<TDst> same)
+                return same;
+
+            if (root is IReinterpretSource rootSource && ReinterpretAliasing.HoldsForRoot(rootSource, dst, dstSize, dstRefs))
+                return new FieldRefBox<TDst>(root, ж<TDst>.RootReinterpretRef);
+
+            if (!ReferenceEquals(root, container) && container is IReinterpretSource source && ReinterpretAliasing.HoldsForRoot(source, dst, dstSize, dstRefs))
+                return new FieldRefBox<TDst>(container, ж<TDst>.RootReinterpretRef);
         }
 
         return null;
