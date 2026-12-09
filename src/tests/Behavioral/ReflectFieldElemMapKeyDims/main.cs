@@ -76,6 +76,7 @@ internal static void identity() {
         new("F lit", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)]), 2)),
         new("F make", 1, GoReflect.WithElemKeyDims(new slice<map<array<nint>, bool>>(2), 2)),
         new("A lit", 2, array<map<array<nint>, bool>>(2, [GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3, 4])] = true}, 4)])),
+        new("A second", 2, array<map<array<nint>, bool>>([default, GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3, 4])] = true}, 4)])),
         new("N lit", 3, GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, bool>>>([GoReflect.WithElemKeyDims([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(5, [5])] = true}, 5)], 5)]), 5)),
         new("P empty", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 6))),
         new("P lit", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(6, [6])] = true}, 6)]), 6))),

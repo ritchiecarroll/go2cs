@@ -70,7 +70,8 @@ func try(f func() string) (s string) {
 }
 
 // identity: a field's type is the same type a value of it has, and a value of it assigns to the field. A nil slice,
-// an array of nil maps and a nil map carry no key length (the KnownIssues entry), so they are not here.
+// an array of nil maps, a nil map and a grown slice of nil maps carry no key length (the KnownIssues entry), so they
+// are not here.
 func identity() {
 	ft := reflect.TypeFor[PF]()
 	cases := []struct {
@@ -83,6 +84,7 @@ func identity() {
 		{"F lit", 1, []map[[2]int]bool{{{1, 2}: true}}},
 		{"F make", 1, make([]map[[2]int]bool, 2)},
 		{"A lit", 2, [2]map[[4]int]bool{{{1, 2, 3, 4}: true}}},
+		{"A second", 2, [2]map[[4]int]bool{nil, {{1, 2, 3, 4}: true}}},
 		{"N lit", 3, [][]map[[5]int]bool{{{{5}: true}}}},
 		{"P empty", 4, &[]map[[6]int]bool{}},
 		{"P lit", 4, &[]map[[6]int]bool{{{6}: true}}},
