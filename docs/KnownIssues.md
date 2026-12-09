@@ -1777,7 +1777,7 @@ parameter's lengths, and a map's key slot holds its own key's lengths, not those
      asserts the GS, SF and MV emissions with no dims comment (made red once by expecting a stamp on SF, and on MV);
      a cure turns the matching line red and retires this entry. -->
 
-## A struct field's map reports key length 0, or panics, through `reflect` when the field's slice or array holds it {#a-struct-fields-map-reports-key-length-0-or-panics-through-reflect-when-the-fields-slice-or-array-holds-it}
+## A struct field's map key panics through `reflect` when the field's slice or array holds the map {#a-struct-fields-map-key-panics-through-reflect-when-the-fields-slice-or-array-holds-the-map}
 
 **Symptom.** For a struct field whose slice or array element is a map with an array key, `reflect` cannot read
 the key's length. With `type PF struct { F []map[[2]int]bool; A [2]map[[4]int]bool }`,
@@ -1789,7 +1789,8 @@ carries its key's lengths beside the key type, but go2cs does not yet carry them
 slice or array element.
 
 **Workaround.** Name the field's type (`type FM []map[[2]int]bool`): a defined slice, array or channel carries
-the key lengths of the map its element holds.
+the key lengths of the map its element holds (measured: `struct{ F FM }` answers `2` for
+`Field(0).Type.Elem().Key().Len()`, as Go does).
 <!-- 2026-12-09, P1 (R-NADIM-ELEM seat r2). P3's review of 430c52da2f, FOUND 2 (pre-existing, outside the seat):
      the struct-field twin of the defined-container key walk. Measured at 430c52da2f by a temporary probe in the
      ReflectDefinedContainerDims row (removed before f91f7c8881): Go prints 3 2 4 for Field(0).Type.Key().Len(),
@@ -1798,7 +1799,8 @@ the key lengths of the map its element holds.
      hand-off in reflect's value_impl.cs to the kinds abi.Elem descends. Pinned by
      TestDefinedContainersCarryTheirOwnArrayDims (src/go2cs/definedContainerDims_test.go), which asserts the F and A
      field emissions with no key dims and M's with them (made red once by expecting the key comment on F and A);
-     a cure turns those lines red and retires this entry. -->
+     a cure turns those lines red and retires this entry. The workaround is measured by the row's
+     PFM.F line (P3 nit, COORD 2026-12-09T02:18Z). -->
 
 ## A func type's array result reports length 0 through `reflect` {#a-func-types-array-result-reports-length-0-through-reflect}
 

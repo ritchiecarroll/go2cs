@@ -26,6 +26,11 @@ partial struct SQ /*[]quad*/;
 /*key[4]*/ /*[2][3]*/ partial struct AM2 /*[2]array<map<array<nint>, bool>>*/;
 /*key[2]*/ partial struct CR /*<-chan map<array<nint>, bool>*/;
 
+/*key[2]*/ partial struct FM /*[]map<array<nint>, bool>*/;
+partial struct PFM {
+    public FM F;
+}
+
 internal static @string /*s*/ l(reflect.Type t) { @string s = default; GoFrame ᒐ = default; try {
     defer([GoFunc("l.func1")] () => {
         if (recover() != nil) {
@@ -70,6 +75,7 @@ internal static void main() {
     row("CK", reflect.TypeOf(new CK(0)), reflect.TypeFor<CK>(), [GoFunc("main.func11")] (reflect.Type t) => t.Elem().Elem().Elem().Key());
     row("AM2", reflect.TypeOf(new AM2(new array<array<map<array<nint>, bool>>>(2, () => new(3)))), reflect.TypeFor<AM2>(), [GoFunc("main.func12")] (reflect.Type t) => t.Elem().Elem().Key());
     row("CR", reflect.TypeOf((CR)default), reflect.TypeFor<CR>(), elemKey);
+    row("PFM.F", reflect.TypeFor<PFM>().Field(0).Type, reflect.TypeFor<FM>(), elemKey);
 
     fmt.Println("New(S elem)", reflect.New(reflect.TypeFor<S>().Elem()).Elem().Len());
     var s = reflect.MakeSlice(reflect.TypeFor<S>(), 2, 2);

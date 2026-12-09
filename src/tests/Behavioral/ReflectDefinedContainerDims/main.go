@@ -28,6 +28,10 @@ type CK chan []*map[[2]int]bool
 type AM2 [2][3]map[[4]int]bool
 type CR <-chan map[[2]int]bool
 
+// A struct field of a defined type carries the key dims its declaration states.
+type FM []map[[2]int]bool
+type PFM struct{ F FM }
+
 func l(t reflect.Type) (s string) {
 	defer func() {
 		if recover() != nil {
@@ -72,6 +76,7 @@ func main() {
 	row("CK", reflect.TypeOf(make(CK)), reflect.TypeFor[CK](), func(t reflect.Type) reflect.Type { return t.Elem().Elem().Elem().Key() })
 	row("AM2", reflect.TypeOf(AM2{}), reflect.TypeFor[AM2](), func(t reflect.Type) reflect.Type { return t.Elem().Elem().Key() })
 	row("CR", reflect.TypeOf(CR(nil)), reflect.TypeFor[CR](), elemKey)
+	row("PFM.F", reflect.TypeFor[PFM]().Field(0).Type, reflect.TypeFor[FM](), elemKey)
 
 	// Values built from the type alone.
 	fmt.Println("New(S elem)", reflect.New(reflect.TypeFor[S]().Elem()).Elem().Len())

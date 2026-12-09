@@ -151,8 +151,8 @@ func main() {
 		}
 	}
 
-	// PINS, known issue "A struct field's map reports key length 0, or panics, through reflect when the field's slice
-	// or array element holds it" (docs/KnownIssues.md). A map FIELD carries its key dims as a comment before the key
+	// PINS, known issue "A struct field's map key panics through reflect when the field's slice or array holds the
+	// map" (docs/KnownIssues.md). A map FIELD carries its key dims as a comment before the key
 	// type argument (M, the control), but a map reached through the field's slice or array element gets none, so
 	// TypeFor[PF]().Field(1).Type.Elem().Key().Len() panics where Go reads 2 (and Field(2)'s, Go 4). A cure writes
 	// the key comment inside the element type argument and turns the matching line red.
