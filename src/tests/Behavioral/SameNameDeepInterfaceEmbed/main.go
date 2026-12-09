@@ -13,7 +13,7 @@ import (
 )
 
 func main() {
-	p := lib.NewPacketConn(shapes.NewPacketConn("10.0.0.1"))
+	p := lib.NewPacketConn(shapes.NewPacketConn("127.0.0.1:1"))
 	buf := make([]byte, 16)
 	n, from, err := p.ReadFrom(buf)
 	fmt.Println("deep:", p.LocalAddr(), p.Network(), p.TTL(), n, string(buf[:n]), from, err)
@@ -22,11 +22,11 @@ func main() {
 	var v lib.PacketConn = *p
 	fmt.Println("deep value:", v.LocalAddr())
 
-	c := lib.NewConn(shapes.NewConn("10.0.0.2", "10.0.0.3"))
+	c := lib.NewConn(shapes.NewConn("127.0.0.1:2", "127.0.0.1:3"))
 	var ci shapes.Conn = c
 	fmt.Println("dual:", c.LocalAddr(), ci.RemoteAddr(), c.Tag(), ci.Close())
 
-	w := lib.NewWrapper(shapes.NewPacketConn("10.0.0.4"))
+	w := lib.NewWrapper(shapes.NewPacketConn("127.0.0.1:4"))
 	var wi shapes.PacketConn = w
 	wv := *w
 	fmt.Println("control:", wv.LocalAddr(), wi.LocalAddr())

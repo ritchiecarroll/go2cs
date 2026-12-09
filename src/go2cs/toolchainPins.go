@@ -18,7 +18,7 @@
 
 package main
 
-const pinnedGoVersion = "go1.26.11"
+const pinnedGoVersion = "go1.26.12"
 
 type goArchivePin struct {
 	file   string
@@ -26,19 +26,19 @@ type goArchivePin struct {
 }
 
 var pinnedGoArchives = map[string]goArchivePin{
-	"darwin-amd64":  {"go1.26.11.darwin-amd64.tar.gz", "394baae971332f2bc783d6e2004ae57101479bd3b06ed8209a3fe3570d4ce498"},
-	"darwin-arm64":  {"go1.26.11.darwin-arm64.tar.gz", "e3a42e67a7a8acf450ebada2b074c7ca863000ca514907b7185b45e8f5cdff57"},
-	"linux-amd64":   {"go1.26.11.linux-amd64.tar.gz", "9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec"},
-	"linux-arm64":   {"go1.26.11.linux-arm64.tar.gz", "6c2f29b458b5add0835f18b776f69c8881a6d88428f1484a6da55755e620757e"},
-	"windows-amd64": {"go1.26.11.windows-amd64.zip", "71ae086f0137e665f855a811cc119152b6a783e0bbc1b906e709f46d80141eb0"},
-	"windows-arm64": {"go1.26.11.windows-arm64.zip", "a4c7e96d431ad186392a25e00db525839c6ee3840e80385e3c187e41e4f1f8d2"},
+	"darwin-amd64":  {"go1.26.12.darwin-amd64.tar.gz", "2fe7122cfcb50fd1e41e804402900c9ff142bd00aa9e4ffaa0de4f0340b0b5e6"},
+	"darwin-arm64":  {"go1.26.12.darwin-arm64.tar.gz", "8b4ad658d0e26c675a8ea1577dd19720e0abaa71d1b74745fb780e271889674d"},
+	"linux-amd64":   {"go1.26.12.linux-amd64.tar.gz", "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f"},
+	"linux-arm64":   {"go1.26.12.linux-arm64.tar.gz", "f9d17b1a3568a74cf5ff519f43de64dd6b90460fb0fc875324b3df8aba991428"},
+	"windows-amd64": {"go1.26.12.windows-amd64.zip", "9c7ccefaccc9865cc5493fb02f6eddc053d45acbc6e86f30ab6c400613d7fcf4"},
+	"windows-arm64": {"go1.26.12.windows-arm64.zip", "c197d382c02a4f74f1d693fd055d8901d485457f8509c3ddd07a445635d86ef3"},
 }
 
 var pinnedGoModules = map[string]string{
-	"darwin-amd64":  "h1:ydidkBD90rrbnDbAJQcL+jVHdCj0S3OMfLntC/we3fw=",
-	"darwin-arm64":  "h1:cGxzEKi4mhhQFd6Cz/2NSL4Y9nfIBCirzU1yn2rnOY8=",
-	"linux-amd64":   "h1:KyINmJ/FQdKRmDYGuTAAXkumyeR2DyUlSNHZj7XaLFg=",
-	"linux-arm64":   "h1:GFS9FmglLJxMwOSuun3qb8tBjpr8ibzOkt8tBrRLrnk=",
-	"windows-amd64": "h1:p3eip8fM6XzNkBf73c8nCUET3+wTI5uMdqVN4tYv32c=",
-	"windows-arm64": "h1:JWMJ+95jL52+2b456+vvcEtSWpO4TzjD2ZBZo/62E2Y=",
+	"darwin-amd64":  "h1:ujVxrlOy6AstSqs0T7rXH4+kPtoQVNVHRQjPiWe1Mgg=",
+	"darwin-arm64":  "h1:N1m7fTjS0UoOdL+ET4lSdnoLoZLMWpDwY/BqAjypXko=",
+	"linux-amd64":   "h1:DGj9VgRtxSoBNckjJQmoctYbmusXkz8GuaKZn0ZfnNo=",
+	"linux-arm64":   "h1:DIDTFwAR4kL7baUTQREhcsf1QBeQIqe74G0Y21WEph0=",
+	"windows-amd64": "h1:o33qG31t5WXnuM/ddJQYNffAdXQ6uSxiPW1NP5p3j8U=",
+	"windows-arm64": "h1:u4Fd7jO40baL+vQ1J0n2BN0KevK0REbIxLLYA81URBw=",
 }

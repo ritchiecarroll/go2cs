@@ -119,6 +119,19 @@ internal interface ISliceBacking
         // new one share no inner array.
         GoElementCopy.CloneInto<T>(s.ToSpan(), backing.AsSpan(0, (int)length));
 
+        // The new tail is Go's zero value of the element, which for an unnamed array is an array OF ITS LENGTH:
+        // default(array<E>) has length 0, and SetLen or extendSlice exposes the tail. encoding/gob's decodeArrayHelper
+        // grows, SetLens to the capacity and decodes into Index(i), where a [4]int32 element of length 0 decodes nothing
+        // and its own growth path panics on an unaddressable Set (slice-array-addr-dims M3, 2026-12-07). The grown slice
+        // keeps the record too, for a slice grown from empty, which has no element to observe.
+        if (elemDims is { Length: > 0 })
+        {
+            for (nint i = length; i < capacity; i++)
+                backing[i] = (T)GoReflect.MakeSizedArray(typeof(T), elemDims, 0);
+
+            return GoReflect.WithElemDims(new slice<T>(backing, 0, length), elemDims);
+        }
+
         return new slice<T>(backing, 0, length);
     }
 
@@ -137,6 +150,21 @@ internal interface ISliceBacking
 
     // Go's (*[N]T)(s) (GoReflect.AliasSliceAsArrayPointer; trim stage 3c-1): an array<T> of length N over this slice's
     // backing store.
+    // The record behind reflect.MakeSlice (IGoReflectSlice.ReflectWithElemDims). A raw slice records through
+    // GoReflect.WithElemDims, which substitutes a fresh backing for the shared empty one, so the answer can be a NEW slice.
+    // A named wrapper SHARES its inner slice<T>'s backing, and SliceElemArrayDims reads a wrapper's record through that
+    // inner slice, so the record goes on the shared backing and the wrapper itself is answered. An empty wrapper over the
+    // shared empty backing cannot take a record without being rebuilt: WithElemDims then records on a substitute nothing
+    // holds, and that wrapper stays unrecorded, as before.
+    object IGoReflectSlice.ReflectWithElemDims(nint[] dims)
+    {
+        if (this is slice<T> raw)
+            return GoReflect.WithElemDims(raw, dims);
+
+        GoReflect.WithElemDims(new slice<T>(this), dims);
+        return this;
+    }
+
     object IGoReflectSlice.ReflectAliasAsArray(nint length) => array<T>.Alias(this is slice<T> raw ? raw : new slice<T>(this), length);
 
     // reflect.Value.SetBytes's re-spelling (GoReflect.TryByteSliceAs; trim stage 3c-2a): `bytes` as a slice of this slice
@@ -229,6 +257,13 @@ public interface IGoReflectSlice
 
     /// <summary>A slice of this slice type's element over <paramref name="backing"/>[low:high:max], sharing it; null when the backing is not this element's array.</summary>
     object? ReflectRebase(Array backing, nint low, nint high, nint max);
+
+    /// <summary>This slice with its element array dims recorded (<c>GoReflect.WithElemDims</c>); this value where no record can be made.</summary>
+    // reflect.MakeSlice's record of the element length its type carries (slice-array-addr-dims M3, 2026-12-07), so a slice
+    // made with no element in hand still answers TypeOf(s).Elem().Len(). A member with a default body, as
+    // ReflectOverNativeMemory's four-argument form: a published go.lib carries this interface without it, and the default is
+    // what an implementer compiled before it existed does: it records nothing. ISlice<T> implements it.
+    object ReflectWithElemDims(nint[] dims) => this;
 }
 
 // A ref struct option exists for slices that would be restricted to stack-only usage, however, this prevents

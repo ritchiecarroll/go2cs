@@ -1,0 +1,221 @@
+// typeForArrayDims_test.go - Gbtc
+// Copyright © 2026 The go2cs Authors. All rights reserved.
+//
+// SPDX-License-Identifier: AGPL-3.0-only
+// Use of this source code is governed by the GNU Affero General Public License
+// version 3 only, which can be found in the LICENSE file.
+// Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
+
+// Guards queue item D (COORD ruling 2026-12-07): reflect.TypeFor[X]() at a concrete X holding an unnamed array
+// the typed nil's walk reaches emits Go's own body, TypeOf((*X)(nil)).Elem(), with the nil carrying X's array
+// lengths. Every other X keeps reflect.TypeFor<X>() byte for byte: a named array, a type parameter, an array in
+// a map key or a struct field, and an X with no array at all. ReflectTypeForArrayDims is the run-time half.
+
+package main
+
+import (
+	"go/ast"
+	"go/build"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+const typeForArrayDimsFixture = `package dims
+
+type quad [4]int32
+
+type gen[T any] struct{ f [4]T }
+
+var (
+	unnamed     [4]int32
+	nested      [2][3]byte
+	pointer     *[4]int32
+	slice       [][4]int32
+	mapValue    map[string][4]int32
+	channel     chan [3]byte
+	viaNamed    [2]quad
+	viaNamedPtr [2]*quad
+	named       quad
+	namedSlice  []quad
+	mapKey      map[[2]int]bool
+	field       struct{ A [3]byte }
+	fieldSlice  []struct{ A [3]byte }
+	scalar      int32
+)
+`
+
+func TestTypeForCarriesArrayDimsPredicate(t *testing.T) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "dims.go", typeForArrayDimsFixture, 0)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	config := types.Config{Importer: importer.Default()}
+	pkg, err := config.Check("dims", fset, []*ast.File{file}, nil)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cases := []struct {
+		name string
+		want bool
+	}{
+		{"unnamed", true},
+		{"nested", true},
+		// The pointer-to-unnamed case: the nil walk goes through the pointer.
+		{"pointer", true},
+		{"slice", true},
+		{"mapValue", true},
+		{"channel", true},
+		// An unnamed array of a named one stays out: its nil would carry the named element's length,
+		// which golib's reflect.New and Zero follow into the named element (COORD ruling (a)).
+		{"viaNamed", false},
+		{"viaNamedPtr", false},
+		// A named array brings its own length; so does every container of it, which holds no unnamed array.
+		{"named", false},
+		{"namedSlice", false},
+		// A map KEY is off the nil's walk (Elem of a map is its value), so it keeps the refusal by name.
+		{"mapKey", false},
+		// A struct field is off the walk too.
+		{"field", false},
+		{"fieldSlice", false},
+		{"scalar", false},
+	}
+
+	for _, tc := range cases {
+		obj := pkg.Scope().Lookup(tc.name)
+
+		if obj == nil {
+			t.Fatalf("fixture has no %s", tc.name)
+		}
+
+		if got := typeForCarriesArrayDims(obj.Type()); got != tc.want {
+			t.Errorf("%s (%s): got %v, want %v", tc.name, obj.Type(), got, tc.want)
+		}
+	}
+
+	// A type parameter's dims are generic forwarding's (E), not the call site's: [4]T is out even though its
+	// outer array is unnamed.
+	genType := pkg.Scope().Lookup("gen").Type().(*types.Named).Underlying().(*types.Struct).Field(0).Type()
+
+	if typeForCarriesArrayDims(genType) {
+		t.Errorf("type parameter (%s): got true, want false", genType)
+	}
+}
+
+func TestTypeForArrayDimsEmitsGoBody(t *testing.T) {
+	isolateConverterPathGlobals(t)
+
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/typefor\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+
+import (
+	"fmt"
+	"reflect"
+	r "reflect"
+)
+
+type quad [4]int32
+
+func unnamed() reflect.Type   { return reflect.TypeFor[[4]int32]() }
+func nested() reflect.Type    { return reflect.TypeFor[[2][3]byte]() }
+func pointer() reflect.Type   { return reflect.TypeFor[*[4]int32]() }
+func sliceOf() reflect.Type   { return reflect.TypeFor[[][4]int32]() }
+func viaNamed() reflect.Type  { return reflect.TypeFor[[2]quad]() }
+func aliased() reflect.Type   { return r.TypeFor[[4]int32]() }
+
+// CONTROLS: a named array, a map key, a struct field, a type parameter, no array.
+func named() reflect.Type     { return reflect.TypeFor[quad]() }
+func mapKey() reflect.Type    { return reflect.TypeFor[map[[2]int]bool]() }
+func field() reflect.Type     { return reflect.TypeFor[struct{ A [3]byte }]() }
+func generic[T any]() reflect.Type { return reflect.TypeFor[[4]T]() }
+func scalar() reflect.Type    { return reflect.TypeFor[int32]() }
+
+func main() {
+	fmt.Println(unnamed(), nested(), pointer(), sliceOf(), viaNamed(), aliased())
+	fmt.Println(named(), mapKey(), field(), generic[int](), scalar())
+}
+`)
+
+	goRoot := build.Default.GOROOT
+
+	if goRoot == "" {
+		goRoot = runtime.GOROOT()
+	}
+
+	options := Options{
+		goRoot:              goRoot,
+		goPath:              build.Default.GOPATH,
+		go2csPath:           filepath.Join(root, "out"),
+		recurse:             true,
+		targetPlatform:      runtime.GOOS + "/" + runtime.GOARCH,
+		indentSpaces:        4,
+		preferVarDecl:       true,
+		useChannelOperators: true,
+	}
+
+	build.Default.GOROOT = options.goRoot
+	build.Default.GOPATH = options.goPath
+
+	if err := NewModuleConverter(options).ConvertModule(appDir); err != nil {
+		t.Fatalf("ConvertModule: %v", err)
+	}
+
+	mainCs := readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "typefor", "main.cs"))
+
+	for _, arm := range []struct {
+		function, want string
+	}{
+		{"unnamed", "reflect.TypeOf(ж<array<int32>>.NilBoxOfDims(4L)).Elem()"},
+		{"nested", "reflect.TypeOf(ж<array<array<byte>>>.NilBoxOfDims(2L, 3L)).Elem()"},
+		{"pointer", "reflect.TypeOf(ж<ж<array<int32>>>.NilBoxOfDims(4L)).Elem()"},
+		{"sliceOf", "reflect.TypeOf(ж<slice<array<int32>>>.NilBoxOfDims(4L)).Elem()"},
+		{"viaNamed", "reflect.TypeFor<array<quad>>()"},
+		{"named", "reflect.TypeFor<quad>()"},
+		{"mapKey", "reflect.TypeFor<map<array<nint>, bool>>()"},
+		{"scalar", "reflect.TypeFor<int32>()"},
+	} {
+		if body := firstLine(emittedFunction(t, mainCs, arm.function)); !strings.Contains(body, arm.want) {
+			t.Errorf("%s: want %q in:\n%s", arm.function, arm.want, body)
+		}
+	}
+
+	// A generic's own declaration is not found by name (its C# name carries <T>), so read the whole file.
+	if !strings.Contains(mainCs, "generic<T>() { return reflect.TypeFor<array<T>>(); }") {
+		t.Errorf("generic: want today's TypeFor<array<T>> call in:\n%s", mainCs)
+	}
+
+	// The aliased import spells TypeOf with the callee's own qualifier, whatever the converter renders it as.
+	if body := firstLine(emittedFunction(t, mainCs, "aliased")); !strings.Contains(body, ".TypeOf(ж<array<int32>>.NilBoxOfDims(4L)).Elem()") || strings.Contains(body, "TypeFor") {
+		t.Errorf("aliased: want the Go body under the alias's qualifier, got:\n%s", body)
+	}
+
+	// The struct field keeps today's call, whatever the converter names the lifted struct.
+	if body := firstLine(emittedFunction(t, mainCs, "field")); !strings.Contains(body, "reflect.TypeFor<") || strings.Contains(body, "NilBoxOfDims") {
+		t.Errorf("field: want today's TypeFor call, got:\n%s", body)
+	}
+}
+
+// firstLine is a one-line declaration's own line: emittedFunction reads a body that ends in `}` on to the
+// next line that is exactly `}`, which for an indented one-liner is the rest of the file.
+func firstLine(body string) string {
+	line, _, _ := strings.Cut(body, "\n")
+
+	return line
+}

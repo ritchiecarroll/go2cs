@@ -596,7 +596,7 @@ internal static void Select⁔(/*this*/ ref p256AffineTable table, ж<p256Affine
 // sliding window used in ScalarBaseMult, and having each table already
 // pre-doubled lets us avoid the doublings between windows entirely. This table
 // aliases into p256PrecomputedEmbed.
-internal static readonly ж<ж<array<p256AffineTable>>> Ꮡp256GeneratorTables = new StaticBox<ж<array<p256AffineTable>>>(default(ж<array<p256AffineTable>>));
+internal static readonly ж<ж<array<p256AffineTable>>> Ꮡp256GeneratorTables = new StaticBox<ж<array<p256AffineTable>>>(ж<array<p256AffineTable>>.NilBoxOfDims(43L, 32L));
 internal static ref ж<array<p256AffineTable>> p256GeneratorTables => ref ((StaticBox<ж<array<p256AffineTable>>>)Ꮡp256GeneratorTables).ValueSlot;
 
 // go2cs generated this placeholder — func init is hand-converted with managed semantics in the package's *_impl.cs ([module: GoManualConversion])

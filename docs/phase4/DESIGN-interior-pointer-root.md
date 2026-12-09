@@ -723,6 +723,22 @@ Dated lines, so the design and the cut agree. Nothing above is rewritten.
 - **4.7's kept list and the regen** (ruled 09:36Z). The guard arm reads the committed corpus, which holds the old
   lines until the regen. The list names the 13 kept sites with the ruled reason and names the sites the converter no
   longer emits as "leaves at the regen", so the arm is green before the regen and after it.
+- **2026-12-07: the node rule's kept uses take the box too** (COORD's W11 ruling, protobuf's W11 wall). The use walk
+  is not needed. In Go, every use of `unsafe.Pointer(recv)` is an `unsafe.Pointer` value except the operand of an
+  explicit `uintptr(...)`, which the node rule already serves. A call argument, a return and a store are pointers as
+  much as `unsafe.Add`'s first argument is. So wherever the receiver's box is in scope, the converter emits
+  `@unsafe.Pointer.FromPinnedBox(Ꮡrecv)` at all of them, with no cast. That is the pointer that keeps the receiver
+  alive and names it for as long as it lives, as Go's does. protobuf's `messageState.pointer()` stores
+  `unsafe.Pointer(ms)` in a struct and reads every field of the message through it after the method returns, and the
+  number `FromRef` answered was a transient address by then. Only a `[GoRecv] this ref T recv` receiver has no box,
+  and it still emits `FromRef`. The kept list is empty after the corpus apply, and 4.7's guard names any site that
+  comes back. Pinned by the converter test over a call argument, a return and a struct field's store, and by the
+  behavioral row `UnsafePointerReceiverOutlives`, with `ReflectOffsetResolutionTests` showing reflect's three kept
+  sites answer the same offset targets on the token as on the address. Where the conversion was the method's only
+  use of the receiver's value alias, the alias line goes with it.
+  <!-- 2026-12-07 W11: the node rule's 16 kept rows (13 sites per target) leave with the corpus apply. Behavioral:
+  UnsafePointerReceiverCopy's viaReceiver, viaParam and viaRenamedReceiver each collapse to one line (the dead
+  alias drops), output = go run. The corpus footprint is measured by the two-seeded -stdlib A/B in the apply. -->
 
 ### 10.13 As cut: B0 as it shipped, 10.5 corrected, B2 moved after the release (COORD, 2026-11-14 12:20Z)
 

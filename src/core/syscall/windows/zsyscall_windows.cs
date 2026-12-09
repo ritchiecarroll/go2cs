@@ -1649,7 +1649,7 @@ public static error /*err*/ TranslateName(ж<uint16> accName, uint32 accNameForm
 }
 
 public static (/*[8192][8192]*/ ж<array<ж<array<uint16>>>> argv, error err) CommandLineToArgv(ж<uint16> cmd, ж<int32> argc) {
-    ж<array<ж<array<uint16>>>> argv = default;
+    ж<array<ж<array<uint16>>>> argv = ж<array<ж<array<uint16>>>>.NilBoxOfDims(8192L, 8192L);
     error err = default;
 
     var ᴋ159 = cmd;

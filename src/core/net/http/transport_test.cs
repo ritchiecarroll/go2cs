@@ -77,7 +77,7 @@ internal static Δhttp.HandlerFunc hostPortHandler = new Δhttp.HandlerFunc([GoF
     // Include the address of the net.Conn in addition to the RemoteAddr,
     // in case kernels reuse source ports quickly (see Issue 52450)
     var (c, ok) = http_internal_test_package.ResponseWriterConnForTesting(w); if (ok) {
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), ", %T %p"u8, c, c);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), ", %T %p"u8, c, c);
     }
 });
 
@@ -915,7 +915,7 @@ internal static void testTransportMaxConnsPerHostDialCancellation(ж<testing.T> 
     var (ctx, cancel) = context.WithCancel(context.Background());
     var cancelʗ1 = cancel;
     defer(() => cancelʗ1(), ref ᒐ);
-    http_internal_test_package.SetPendingDialHooks(builtin.NilSafeDelegateConversion<Action, context.CancelFunc>(cancel), default);
+    http_internal_test_package.SetPendingDialHooks((cancel is {} fnᴛ1 ? new Action(fnᴛ1) : null), default);
     defer(http_internal_test_package.SetPendingDialHooks, (Action)(default), (Action)(default), ref ᒐ);
 
     var (req, _) = NewRequestWithContext(ctx, getˢ2, ts.URL, default);
@@ -950,7 +950,7 @@ private static readonly @string secondˢ2ᵇ = "second"u8;
 
 internal static void testTransportRemovesDeadIdleConnections(ж<testing.T> t, testMode mode) {
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportRemovesDeadIdleConnections.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), r.RemoteAddr);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), r.RemoteAddr);
     }))).ts;
 
     var c = ts.Client();
@@ -1239,7 +1239,7 @@ internal static void testRoundTripGzip(ж<testing.T> t, testMode mode) {
         }
         if (accept == "gzip"u8) {
             rw.Header().Set(contentEncodingˢ, gzipˢ);
-            var gz = gzip.NewWriter(new http_test_package.http_ResponseWriterᴠWriter(rw));
+            var gz = gzip.NewWriter(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(rw));
             gz.Write(slice<byte>(responseBody));
             gz.Close();
         } else {
@@ -1327,11 +1327,11 @@ internal static void testTransportGzip(ж<testing.T> t, testMode mode) {
         }
         rw.Header().Set(contentEncodingˢ, gzipˢ);
 
-        io.Writer w = new http_test_package.http_ResponseWriterᴠWriter(rw);
+        io.Writer w = http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(rw);
         ref var buf = ref heap(new bytes.Buffer(), out var Ꮡbuf);
         if (req.FormValue(chunkedˢ) == "0"u8) {
             w = new http_test_package.bytes_BufferжWriter(Ꮡbuf);
-            defer(io.Copy, new http_test_package.http_ResponseWriterᴠWriter(rw), new http_test_package.bytes_BufferжReader(Ꮡbuf), ref ᒐ);
+            defer(io.Copy, http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(rw), new http_test_package.bytes_BufferжReader(Ꮡbuf), ref ᒐ);
             defer([GoFunc("testTransportGzip.func1.1")] () => {
                 rw.Header().Set(contentLengthˢ, strconv.Itoa(Ꮡbuf.Value.Len()));
             }, ref ᒐ);
@@ -1463,7 +1463,7 @@ internal static partial ж<transport100ContinueTest> newTransport100ContinueTest
     t.Cleanup([GoFunc("newTransport100ContinueTest.func2")] () => {
         cʗ1.Close();
     });
-    var br = bufio.NewReader(new http_test_package.net_ConnᴠReader(c));
+    var br = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(c));
     (_, err) = ReadRequest(br);
     if (err != nil) {
         t.Fatalf("ReadRequest: %v", err);
@@ -1596,7 +1596,7 @@ internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) { GoFrame �
         var sʗ1 = s;
         defer(() => sʗ1.Close(), ref ᒐ);
         array<byte> buf = new(22);
-        var (_, errΔ2) = io.ReadFull(new http_test_package.net_ConnᴠReader(s), buf[..3]); if (errΔ2 != nil) {
+        var (_, errΔ2) = io.ReadFull(http_test_package.net_ConnᴠReader.ᐧFrom(s), buf[..3]); if (errΔ2 != nil) {
             tΔ1.Errorf("socks5 proxy initial read: %v", errΔ2);
             return;
         }
@@ -1610,7 +1610,7 @@ internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) { GoFrame �
             tΔ1.Errorf("socks5 proxy initial write: %v", errΔ3);
             return;
         }
-        var (_, errΔ4) = io.ReadFull(new http_test_package.net_ConnᴠReader(s), buf[..4]); if (errΔ4 != nil) {
+        var (_, errΔ4) = io.ReadFull(http_test_package.net_ConnᴠReader.ᐧFrom(s), buf[..4]); if (errΔ4 != nil) {
             tΔ1.Errorf("socks5 proxy second read: %v", errΔ4);
             return;
         }
@@ -1634,7 +1634,7 @@ internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) { GoFrame �
             tΔ1.Errorf("socks5 proxy second read: unexpected address type %v", buf[4]);
             return;
         }}
-        var (_, errΔ5) = io.ReadFull(new http_test_package.net_ConnᴠReader(s), buf.slice(4, ipLen + 6)); if (errΔ5 != nil) {
+        var (_, errΔ5) = io.ReadFull(http_test_package.net_ConnᴠReader.ᐧFrom(s), buf.slice(4, ipLen + 6)); if (errΔ5 != nil) {
             tΔ1.Errorf("socks5 proxy address read: %v", errΔ5);
             return;
         }
@@ -1655,8 +1655,8 @@ internal static void testSOCKS5Proxy(ж<testing.T> t, testMode mode) { GoFrame �
             tΔ1.Errorf("net.Dial failed");
             return;
         }
-        goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new http_test_package.net_ConnᴠWriter(targetConn), new http_test_package.net_ConnᴠReader(s));
-        io.Copy(new http_test_package.net_ConnᴠWriter(s), new http_test_package.net_ConnᴠReader(targetConn)); // Wait for the client to close the socket.
+        goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), http_test_package.net_ConnᴠWriter.ᐧFrom(targetConn), http_test_package.net_ConnᴠReader.ᐧFrom(s));
+        io.Copy(http_test_package.net_ConnᴠWriter.ᐧFrom(s), http_test_package.net_ConnᴠReader.ᐧFrom(targetConn)); // Wait for the client to close the socket.
         targetConn.Close();
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
@@ -1756,16 +1756,16 @@ public static void TestTransportProxy(ж<testing.T> t) { GoFrame ᒐ = default; 
                         return;
                     }
 
-                    var errΔ2 = res.Write(new http_test_package.net_ConnᴠWriter(clientConn)); if (errΔ2 != nil) {
+                    var errΔ2 = res.Write(http_test_package.net_ConnᴠWriter.ᐧFrom(clientConn)); if (errΔ2 != nil) {
                         tΔ1.Errorf("Writing 200 OK failed: %v", errΔ2);
                         return;
                     }
 
-                    goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new http_test_package.net_ConnᴠWriter(targetConn), new http_test_package.net_ConnᴠReader(clientConn));
+                    goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), http_test_package.net_ConnᴠWriter.ᐧFrom(targetConn), http_test_package.net_ConnᴠReader.ᐧFrom(clientConn));
                     var clientConnʗ1 = clientConn;
                     var targetConnʗ1 = targetConn;
                     goǃ([GoFunc("TestTransportProxy.func1.2.1")] () => {
-                        io.Copy(new http_test_package.net_ConnᴠWriter(clientConnʗ1), new http_test_package.net_ConnᴠReader(targetConnʗ1));
+                        io.Copy(http_test_package.net_ConnᴠWriter.ᐧFrom(clientConnʗ1), http_test_package.net_ConnᴠReader.ᐧFrom(targetConnʗ1));
                         targetConnʗ1.Close();
                     });
                 }
@@ -1833,6 +1833,72 @@ public static void TestTransportProxy(ж<testing.T> t) { GoFrame ᒐ = default; 
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
+internal static ref readonly @string httpTargetInvalid443ˢ => ref httpTargetInvalid443ˢᵇ;
+private static readonly @string httpTargetInvalid443ˢᵇ = "http://target.invalid:443/plain"u8;
+internal static ref readonly @string httpsTargetInvalidSecretˢ => ref httpsTargetInvalidSecretˢᵇ;
+private static readonly @string httpsTargetInvalidSecretˢᵇ = "https://target.invalid/secret"u8;
+internal static ref readonly @string bearerSecretTokenˢ => ref bearerSecretTokenˢᵇ;
+private static readonly @string bearerSecretTokenˢᵇ = "Bearer secret-token"u8;
+
+public static void TestTransportHTTPSProxyHTTP2PoolPoisoning(ж<testing.T> t) { GoFrame ᒐ = default; try {
+    defer(afterTest, new http_test_package.testing_TжTB(t), ref ᒐ);
+
+    ref var gotConnect = ref heap(new atomic.Bool(), out var ᏑgotConnect);
+    var proxy = newClientServerTest(new http_test_package.testing_TжTB(t), http2Mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("TestTransportHTTPSProxyHTTP2PoolPoisoning.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
+        if (r.Method == "CONNECT"u8) {
+            ᏑgotConnect.Store(true);
+            w.WriteHeader(StatusForbidden);
+            return;
+        }
+        if (r.URL.Path == "/secret"u8) {
+            var evalᴛ1 = r.Header.Get(authorizationˢ);
+            t.Errorf("proxy received HTTPS request %s %s directly (Authorization=%q)", r.Method, r.URL.OrTypedNil(), evalᴛ1);
+            w.WriteHeader(StatusOK);
+            w.Write(slice<byte>("forged by proxy"u8));
+            return;
+        }
+        w.WriteHeader(StatusOK);
+        w.Write(slice<byte>("plain from proxy"u8));
+    })), optFakeNet.OrTypedNil());
+    var proxyʗ1 = proxy;
+    defer(proxyʗ1.close, ref ᒐ);
+
+    var (proxyURL, err) = url.Parse(proxy.ts.URL);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    var evalᴛ2 = ProxyURL(proxyURL);
+    proxy.tr.Proxy = evalᴛ2;
+
+    // Make a plain HTTP request to target.invalid:443 through the HTTPS proxy.
+    // If the client negotiates h2 with the proxy and pools the proxy's TLS
+    // connection under target.invalid:443, the subsequent HTTPS request will
+    // reuse it and send the HTTPS request directly to the proxy.
+    (var resp, err) = proxy.c.Get(httpTargetInvalid443ˢ);
+    if (err != nil) {
+        t.Errorf("GET http://target.invalid:443/plain failed: %v", err);
+    } else {
+        io.ReadAll(resp.Body);
+        resp.Body.Close();
+    }
+
+    (var req, err) = NewRequest(getˢ2, httpsTargetInvalidSecretˢ, default);
+    if (err != nil) {
+        t.Fatal(err);
+    }
+    req.Header.Set(authorizationˢ, bearerSecretTokenˢ);
+    (resp, err) = proxy.c.Do(req);
+    if (err == nil) {
+        var (body, _) = io.ReadAll(resp.Body);
+        resp.Body.Close();
+        t.Fatalf("GET https://target.invalid/secret unexpectedly succeeded: status=%v body=%q", resp.Status, body);
+    }
+    if (!ᏑgotConnect.Load()) {
+        t.Errorf("expected proxy to receive CONNECT for https://target.invalid/secret, got err=%v", err);
+    }
+} catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } }
+
+// Hoisted @string literals (single allocation; Go keeps these in RODATA)
 internal static ref readonly @string httpsGolangFakeTldˢ => ref httpsGolangFakeTldˢᵇ;
 private static readonly @string httpsGolangFakeTldˢᵇ = "https://golang.fake.tld/"u8;
 
@@ -1861,7 +1927,7 @@ public static partial void TestProxyWithInfiniteHeader(ж<testing.T> t) { GoFram
         var cʗ1 = cΔ1;
         defer(() => cʗ1.Close(), ref ᒐ);
         // Read the CONNECT request
-        var br = bufio.NewReader(new http_test_package.net_ConnᴠReader(cΔ1));
+        var br = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(cΔ1));
         (var cr, errΔ1) = ReadRequest(br);
         if (errΔ1 != nil) {
             t.Errorf("proxy server failed to read CONNECT request");
@@ -1963,16 +2029,16 @@ public static void TestOnProxyConnectResponse(ж<testing.T> t) {
                     return;
                 }
 
-                var errΔ2 = res.Write(new http_test_package.net_ConnᴠWriter(clientConn)); if (errΔ2 != nil) {
+                var errΔ2 = res.Write(http_test_package.net_ConnᴠWriter.ᐧFrom(clientConn)); if (errΔ2 != nil) {
                     t.Errorf("Writing 200 OK failed: %v", errΔ2);
                     return;
                 }
 
-                goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), new http_test_package.net_ConnᴠWriter(targetConn), new http_test_package.net_ConnᴠReader(clientConn));
+                goǃ((ᴛ1, ᴛ2) => io.Copy(ᴛ1, ᴛ2), http_test_package.net_ConnᴠWriter.ᐧFrom(targetConn), http_test_package.net_ConnᴠReader.ᐧFrom(clientConn));
                 var clientConnʗ1 = clientConn;
                 var targetConnʗ1 = targetConn;
                 goǃ([GoFunc("TestOnProxyConnectResponse.func2.1")] () => {
-                    io.Copy(new http_test_package.net_ConnᴠWriter(clientConnʗ1), new http_test_package.net_ConnᴠReader(targetConnʗ1));
+                    io.Copy(http_test_package.net_ConnᴠWriter.ᐧFrom(clientConnʗ1), http_test_package.net_ConnᴠReader.ᐧFrom(targetConnʗ1));
                     targetConnʗ1.Close();
                 });
             }
@@ -2088,7 +2154,7 @@ public static partial void TestTransportProxyHTTPSConnectLeak(ж<testing.T> t) {
         var cʗ1 = cΔ1;
         defer(() => cʗ1.Close(), ref ᒐ);
         // Read the CONNECT request
-        var br = bufio.NewReader(new http_test_package.net_ConnᴠReader(cΔ1));
+        var br = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(cΔ1));
         (var cr, errΔ1) = ReadRequest(br);
         if (errΔ1 != nil) {
             t.Errorf("proxy server failed to read CONNECT request");
@@ -2789,7 +2855,7 @@ internal static partial void testTransportConcurrency(ж<testing.T> t, testMode 
     }
     defer(runtime.GOMAXPROCS, runtime.GOMAXPROCS(maxProcs), ref ᒐ);
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportConcurrency.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "%v"u8, r.FormValue(echoˢ));
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "%v"u8, r.FormValue(echoˢ));
     }))).ts;
 
     ref var wg = ref heap(new sync.WaitGroup(), out var Ꮡwg);
@@ -2855,7 +2921,7 @@ private static readonly @string getˢ6ᵇ = "/get"u8;
 internal static void testIssue4191_InfiniteGetTimeout(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var mux = NewServeMux();
     mux.HandleFunc(getˢ6, [GoFunc("testIssue4191_InfiniteGetTimeout.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), (neverEnding)(rune)'a');
+        io.Copy(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), (neverEnding)(rune)'a');
     });
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new Δhttp.ServeMuxжHandler(mux)).ts;
 
@@ -2906,7 +2972,7 @@ internal static void testIssue4191_InfiniteGetToPutTimeout(ж<testing.T> t, test
     const bool debug = false;
     var mux = NewServeMux();
     mux.HandleFunc(getˢ6, [GoFunc("testIssue4191_InfiniteGetToPutTimeout.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), (neverEnding)(rune)'a');
+        io.Copy(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), (neverEnding)(rune)'a');
     });
     mux.HandleFunc(putˢ2, [GoFunc("testIssue4191_InfiniteGetToPutTimeout.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => { GoFrame ᒐ = default; try {
         defer(ᴛ0 => ᴛ0.Close(), r.Body, ref ᒐ);
@@ -3186,7 +3252,7 @@ internal static void testTransportCancelRequest(ж<testing.T> t, cancelTest test
     var unblockc = new channel<bool>(0);
     var unblockcʗ1 = unblockc;
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportCancelRequest.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), msg);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), msg);
         w._<Flusher>().Flush(); // send headers and some body
         ᐸꟷ(unblockcʗ1);
     }))).ts;
@@ -3400,7 +3466,7 @@ internal static void testTransportCancelRequestWithBody(ж<testing.T> t, cancelT
     var unblockc = new channel<EmptyStruct>(0);
     var unblockcʗ1 = unblockc;
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), test.mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportCancelRequestWithBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), msg);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), msg);
         w._<Flusher>().Flush(); // send headers and some body
         ᐸꟷ(unblockcʗ1);
     }))).ts;
@@ -3510,7 +3576,7 @@ internal static partial void testTransportCancelRequestBeforeResponseHeaders(ж<
 
     var sc = ᐸꟷ(serverConnCh);
     var verb = new slice<byte>(3);
-    var (_, errΔ2) = io.ReadFull(new http_test_package.net_ConnᴠReader(sc), verb); if (errΔ2 != nil) {
+    var (_, errΔ2) = io.ReadFull(http_test_package.net_ConnᴠReader.ᐧFrom(sc), verb); if (errΔ2 != nil) {
         t.Errorf("Error reading HTTP verb from server: %v", errΔ2);
     }
     if (((sstring)verb) != "GET"u8) {
@@ -4332,7 +4398,7 @@ internal static void testTLSServerClosesConnection(ж<testing.T> t, testMode mod
             closedcʗ1.ᐸꟷ(true);
             return;
         }
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "hello"u8);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "hello"u8);
     }))).ts;
 
     var c = ts.Client();
@@ -4441,7 +4507,7 @@ internal static void testTransportNoReuseAfterEarlyResponse(ж<testing.T> t, tes
 
     var ts = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([MethodImpl(MethodImplOptions.NoInlining), GoFunc("testTransportNoReuseAfterEarlyResponse.func4")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         if (r.Method == "GET"u8) {
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), barˢ);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), barˢ);
             return;
         }
         var (conn, _, _) = w._<Hijacker>().Hijack();
@@ -4453,7 +4519,7 @@ internal static void testTransportNoReuseAfterEarlyResponse(ж<testing.T> t, tes
         Ꮡcopying.Add(1);
         var connʗ1 = conn;
         goǃ([GoFunc("testTransportNoReuseAfterEarlyResponse.func4.1")] () => {
-            io.Copy(io.Discard, new http_test_package.net_ConnᴠReader(connʗ1));
+            io.Copy(io.Discard, http_test_package.net_ConnᴠReader.ᐧFrom(connʗ1));
             Ꮡcopying.Done();
         });
     }))).ts;
@@ -5301,7 +5367,7 @@ internal static void testTransportContentEncodingCaseInsensitive(ж<testing.T> t
             @string encodedString = encodedStringᶜ;
             var ts = newClientServerTest(new http_test_package.testing_TжTB(tΔ1), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportContentEncodingCaseInsensitive.func1.1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
                 w.Header().Set(contentEncodingˢ, ce);
-                var gz = gzip.NewWriter(new http_test_package.http_ResponseWriterᴠWriter(w));
+                var gz = gzip.NewWriter(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w));
                 gz.Write(slice<byte>(encodedString));
                 gz.Close();
             }))).ts;
@@ -6003,7 +6069,7 @@ internal static void testTransportEventTrace(ж<testing.T> t, testMode mode, boo
         if (!noHooks) {
             ᐸꟷ(gotWroteReqEventʗ1);
         }
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), resBody);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), resBody);
     })), [GoFunc("testTransportEventTrace.func2")] (ж<Δhttp.Transport> tr) => {
         if (tr.TLSClientConfig != nil) {
             tr.TLSClientConfig.InsecureSkipVerify = true;
@@ -7070,8 +7136,8 @@ public static partial void TestMissingStatusNoPanic(ж<testing.T> t) {
 
         var (conn, _) = lnʗ1.Accept();
         if (conn != nil) {
-            io.WriteString(new http_test_package.net_ConnᴠWriter(conn), raw);
-            io.ReadAll(new http_test_package.net_ConnᴠReader(conn));
+            io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(conn), raw);
+            io.ReadAll(http_test_package.net_ConnᴠReader.ᐧFrom(conn));
             conn.Close();
         }
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
@@ -7364,10 +7430,10 @@ internal static void testTransportResponseBodyWritableOnProtocolSwitch(ж<testin
         }
         var connʗ1 = conn;
         defer(() => connʗ1.Close(), ref ᒐ);
-        io.WriteString(new http_test_package.net_ConnᴠWriter(conn), http11101Switchingˢ);
-        var bsΔ1 = bufio.NewScanner(new http_test_package.net_ConnᴠReader(conn));
+        io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(conn), http11101Switchingˢ);
+        var bsΔ1 = bufio.NewScanner(http_test_package.net_ConnᴠReader.ᐧFrom(conn));
         bsΔ1.Scan();
-        fmt.Fprintf(new http_test_package.net_ConnᴠWriter(conn), "%s\n"u8, strings.ToUpper(bsΔ1.Text()));
+        fmt.Fprintf(http_test_package.net_ConnᴠWriter.ᐧFrom(conn), "%s\n"u8, strings.ToUpper(bsΔ1.Text()));
         ᐸꟷ(doneʗ1);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
 
@@ -7534,7 +7600,7 @@ internal static partial void testTransportCONNECTRejected(ж<testing.T> t, testM
     var srvConnʗ1 = srvConn;
     defer(() => srvConnʗ1.Close(), ref ᒐ);
 
-    var bufr = bufio.NewReader(new http_test_package.net_ConnᴠReader(srvConn));
+    var bufr = bufio.NewReader(http_test_package.net_ConnᴠReader.ᐧFrom(srvConn));
     (var recvReq, err) = ReadRequest(bufr);
     if (err != nil) {
         t.Fatal(err);
@@ -7546,7 +7612,7 @@ internal static partial void testTransportCONNECTRejected(ж<testing.T> t, testM
         }
     }
 
-    io.WriteString(new http_test_package.net_ConnᴠWriter(srvConn), http11405WeHaveNoˢ);
+    io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(srvConn), http11405WeHaveNoˢ);
 
     synctest.Wait();
     var res = ᐸꟷ(respc);
@@ -8715,11 +8781,11 @@ public static partial void TestTransportReqCancelerCleanupOnRequestBodyWriteErro
         }
         // Start reading request before sending response to avoid
         // "Unsolicited response received on idle HTTP channel" RoundTrip error.
-        var (_, errΔ2) = io.ReadFull(new http_test_package.net_ConnᴠReader(conn), new slice<byte>(1)); if (errΔ2 != nil) {
+        var (_, errΔ2) = io.ReadFull(http_test_package.net_ConnᴠReader.ᐧFrom(conn), new slice<byte>(1)); if (errΔ2 != nil) {
             t.Errorf("conn.Read: %v", errΔ2);
             return;
         }
-        io.WriteString(new http_test_package.net_ConnᴠWriter(conn), http11200ContentLength3ˢ);
+        io.WriteString(http_test_package.net_ConnᴠWriter.ᐧFrom(conn), http11200ContentLength3ˢ);
         ᐸꟷ(doneʗ1);
         conn.Close();
     });

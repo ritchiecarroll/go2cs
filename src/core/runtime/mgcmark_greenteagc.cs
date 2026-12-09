@@ -141,7 +141,7 @@ internal static void init⁔(/*this*/ ж<spanInlineMarkBits> Ꮡimb, spanClass @
         // decision. We know that imb is both aligned and a nice power-of-two
         // size that works well for wider SIMD instructions. The compiler likely
         // has no idea that imb is aligned to 128 bytes.
-        memclrNoHeapPointers((uintptr)@unsafe.Pointer.FromRef(ref imb), /* unsafe.Sizeof(spanInlineMarkBits{}) */ (uintptr)128);
+        memclrNoHeapPointers(@unsafe.Pointer.FromPinnedBox(Ꮡimb), /* unsafe.Sizeof(spanInlineMarkBits{}) */ (uintptr)128);
     }
     imb.@class = @class;
 }

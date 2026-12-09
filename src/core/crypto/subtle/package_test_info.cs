@@ -37,7 +37,7 @@ using static global::go.crypto.subtle_test_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("crypto/subtle/xor_test.go", "xor_test.cs", "AA8egoKClIKCgoKCgpSUgpSClIKCpoCCgoKkgoCCgoKkgIKCgraAgoKCpICCgoIADhCCgpSClIKClIKCuIKCgoKCgrKCgoKC3IKCgoKCgpKygoKCgoLugoKCgqS0gta2gg==", "75-77:1;78-80:2;81-84:3;85-88:4;97-104:1;115-123:1;130-142:1", "", "", "", "154:45,155:9")]
+[assembly: GoPositionMap("crypto/subtle/xor_test.go", "xor_test.cs", "ABEggoKClIKCgoKCgpSUgpSClIKCpoCCgoKkgoCCgoKkgIKCgraAgoKCpICCgoIADhCCgpSClIKClIKCuIKCgoKCgoKCgoKCuIKCgoKCgrKCgoKC3IKCgoKCgpKygoKCgoLugoKCgqS0gta2gg==", "76-78:1;79-81:2;82-85:3;86-89:4;113-120:1;131-139:1;146-158:1", "", "", "", "171:45,172:9")]
 // </GoSourcePositionMaps>
 
 namespace go.crypto;
@@ -62,6 +62,7 @@ public static partial class subtle_test_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸbytes() => builtin.initPackage(typeof(bytes_package));
+    [GoInit] internal static void initᴛᴛimportꓸcryptoꓸinternalꓸcryptotest() => builtin.initPackage(typeof(go.crypto.@internal.cryptotest_package));
     [GoInit] internal static void initᴛᴛimportꓸcryptoꓸrand() => builtin.initPackage(typeof(go.crypto.rand_package));
     [GoInit] internal static void initᴛᴛimportꓸcryptoꓸsubtle() => builtin.initPackage(typeof(go.crypto.subtle_package));
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));

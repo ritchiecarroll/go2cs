@@ -28,7 +28,7 @@ partial struct clientHandshakeStateTLS13 {
     internal context.Context ctx;
     internal ж<serverHelloMsg> serverHello;
     internal ж<clientHelloMsg> hello;
-    internal ж<keySharePrivateKeys> keyShareKeys;
+    internal map<CurveID, ж<keySharePrivateKeys>> keyShareKeys;
     internal ж<SessionState> session;
     internal ж<tls13.EarlySecret> earlySecret;
     internal slice<byte> binderKey;
@@ -54,9 +54,7 @@ private static readonly @string tlsUnexpectedServerNameˢᵇ = "tls: unexpected 
 
 // handshake requires hs.c, hs.hello, hs.serverHello, hs.keyShareKeys, and,
 // optionally, hs.session, hs.earlySecret and hs.binderKey to be set.
-internal static error handshake⁔(/*this*/ ж<clientHandshakeStateTLS13> Ꮡhs) {
-    ref var hs = ref Ꮡhs.DerefOrNull();
-
+internal static error handshake⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     // The server must not select TLS 1.3 in a renegotiation. See RFC 8446,
@@ -67,7 +65,7 @@ internal static error handshake⁔(/*this*/ ж<clientHandshakeStateTLS13> Ꮡhs)
     }
 
     // Consistency check on the presence of a keyShare and its parameters.
-    if (hs.keyShareKeys == nil || hs.keyShareKeys.ecdhe == nil || len(hs.hello.keyShares) == 0) {
+    if (len(hs.keyShareKeys) == 0 || len(hs.keyShareKeys) != len(hs.hello.keyShares)) {
         return c.sendAlert(alertInternalError);
     }
 
@@ -147,7 +145,7 @@ internal static error handshake⁔(/*this*/ ж<clientHandshakeStateTLS13> Ꮡhs)
 
     c.buffering = true;
     {
-        var err = Ꮡhs.processServerHello(); if (err != nil) {
+        var err = hs.processServerHello(); if (err != nil) {
             return err;
         }
     }
@@ -378,29 +376,28 @@ internal static error processHelloRetryRequest⁔(/*this*/ ref clientHandshakeSt
     // If the server sent a key_share extension selecting a group, ensure it's
     // a group we advertised but did not send a key share for, and send a key
     // share for it this time.
-    {
-        var curveID = hs.serverHello.selectedGroup; if (curveID != 0) {
-            if (!slices.Contains(hello.supportedCurves, curveID)) {
-                c.sendAlert(alertIllegalParameter);
-                return errors.New(tlsServerSelectedˢ3);
-            }
-            if (slices.ContainsFunc(hs.hello.keyShares, [GoFunc("(*clientHandshakeStateTLS13).processHelloRetryRequest.func1")] (keyShare ks) => ks.group == curveID)) {
-                c.sendAlert(alertIllegalParameter);
-                return errors.New(tlsServerSentAnˢ2);
-            }
-            var (ke, errΔ4) = keyExchangeForCurveID(curveID);
-            if (errΔ4 != nil) {
-                c.sendAlert(alertInternalError);
-                return errors.New(tlsCurvePreferencesˢ);
-            }
-            (hs.keyShareKeys, hello.keyShares, errΔ4) = ke.keyShares(c.config.rand());
-            if (errΔ4 != nil) {
-                c.sendAlert(alertInternalError);
-                return errΔ4;
-            }
-            // Do not send the fallback ECDH key share in a HRR response.
-            hello.keyShares = hello.keyShares[..1];
+    var curveID = hs.serverHello.selectedGroup; if (curveID != 0) {
+        if (!slices.Contains(hello.supportedCurves, curveID)) {
+            c.sendAlert(alertIllegalParameter);
+            return errors.New(tlsServerSelectedˢ3);
         }
+        if (hs.keyShareKeys[curveID] != nil) {
+            c.sendAlert(alertIllegalParameter);
+            return errors.New(tlsServerSentAnˢ2);
+        }
+        var (ke, errΔ4) = keyExchangeForCurveID(curveID);
+        if (errΔ4 != nil) {
+            c.sendAlert(alertInternalError);
+            return errors.New(tlsCurvePreferencesˢ);
+        }
+        (var priv, var shares, errΔ4) = ke.keyShares(c.config.rand());
+        if (errΔ4 != nil) {
+            c.sendAlert(alertInternalError);
+            return errΔ4;
+        }
+        // Do not send the fallback ECDH key share in a HRR response.
+        hello.keyShares = shares[..1];
+        hs.keyShareKeys = new map<CurveID, ж<keySharePrivateKeys>>{[curveID] = priv};
     }
 
     if (len(hello.pskIdentities) > 0) {
@@ -494,9 +491,7 @@ private static readonly @string tlsServerSelectedAnˢ2ᵇ = "tls: server selecte
 internal static ref readonly @string tlsServerSelectedAnˢ3 => ref tlsServerSelectedAnˢ3ᵇ;
 private static readonly @string tlsServerSelectedAnˢ3ᵇ = "tls: server selected an invalid PSK and cipher suite pair"u8;
 
-internal static error processServerHello⁔(/*this*/ ж<clientHandshakeStateTLS13> Ꮡhs) {
-    ref var hs = ref Ꮡhs.DerefOrNull();
-
+internal static error processServerHello⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
     if (bytes.Equal(hs.serverHello.random, helloRetryRequestRandom)) {
@@ -518,7 +513,7 @@ internal static error processServerHello⁔(/*this*/ ж<clientHandshakeStateTLS1
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsServerDidNotSendAKeyˢ);
     }
-    if (!slices.ContainsFunc(hs.hello.keyShares, [GoFunc("(*clientHandshakeStateTLS13).processServerHello.func1")] (keyShare ks) => ks.group == Ꮡhs.Value.serverHello.serverShare.group)) {
+    if (hs.keyShareKeys[hs.serverHello.serverShare.group] == nil) {
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsServerSelectedˢ3);
     }
@@ -560,17 +555,18 @@ private static readonly @string tlsInvalidServerKeyShareˢᵇ = "tls: invalid se
 internal static error establishHandshakeKeys⁔(/*this*/ ref clientHandshakeStateTLS13 hs) {
     var c = hs.c;
 
-    var (ke, err) = keyExchangeForCurveID(hs.serverHello.serverShare.group);
+    var serverShare = hs.serverHello.serverShare;
+    var (ke, err) = keyExchangeForCurveID(serverShare.group);
     if (err != nil) {
         c.sendAlert(alertInternalError);
         return err;
     }
-    (var sharedKey, err) = ke.clientSharedSecret(hs.keyShareKeys, hs.serverHello.serverShare.data);
+    (var sharedKey, err) = ke.clientSharedSecret(hs.keyShareKeys[serverShare.group], serverShare.data);
     if (err != nil) {
         c.sendAlert(alertIllegalParameter);
         return errors.New(tlsInvalidServerKeyShareˢ);
     }
-    c.curveID = hs.serverHello.serverShare.group;
+    c.curveID = serverShare.group;
 
     var earlySecret = hs.earlySecret;
     if (!hs.usingPSK) {

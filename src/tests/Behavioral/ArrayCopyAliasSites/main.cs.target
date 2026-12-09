@@ -325,7 +325,7 @@ internal static partial void deferGoReceivers() { GoFrame ᒐ = default; try {
     goǃ((ᴛ0, ᴛ1) => ᴛ0.Send(ᴛ1), pvʗ2.Value.A.ΔClone(), ch);
     s.Arr[0] = 9;
     pv.Arr[0] = 9;
-    var got = new map<array<nint>, bool>{};
+    var got = GoReflect.WithMapKeyDims(new map<array<nint>, bool>{}, 2);
     foreach (var _ᴛ1 in range(3)) {
         got[ᐸꟷ(ch)] = true;
     }

@@ -4,6 +4,7 @@
 namespace go;
 
 using abi = @internal.abi_package;
+using sys = @internal.runtime.sys_package;
 using windows = @internal.runtime.syscall.windows_package;
 using @unsafe = unsafe_package;
 using @internal;
@@ -143,6 +144,8 @@ internal static ж<g> sigFetchG() {
 }
 
 // Hoisted @string literals (single allocation; Go keeps these in RODATA)
+internal static ref readonly @string exceptionDispatchedBelowˢ => ref exceptionDispatchedBelowˢᵇ;
+private static readonly @string exceptionDispatchedBelowˢᵇ = "exception dispatched below goroutine stack bottom"u8;
 internal static ref readonly @string unknownSigtrampCallbackˢ => ref unknownSigtrampCallbackˢᵇ;
 private static readonly @string unknownSigtrampCallbackˢᵇ = "unknown sigtramp callback"u8;
 
@@ -160,6 +163,13 @@ internal static int32 sigtrampgo(ж<windows.ExceptionPointers> Ꮡep, nint kind)
     var gp = sigFetchG();
     if (gp == nil) {
         return windows.EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    // Windows delivers exceptions on the faulting goroutine's own stack. If the
+    // OS wrote past the bottom of that stack, the neighboring goroutine's stack
+    // is already corrupted, so crash now instead of running on bad memory.
+    if (gp != (~(~gp).m).g0 && (~gp).stack.lo != 0 && sys.GetCallerSP() < (~gp).stack.lo) {
+        @throw(exceptionDispatchedBelowˢ);
     }
 
     Func<ж<windows.ExceptionRecord>, ж<windows.Context>, ж<g>, int32> fn = default;

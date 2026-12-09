@@ -6,12 +6,12 @@ library, run under the Go-semantics test host, and compared verdict for verdict 
 comparison — it is the evidence behind the `crypto/subtle` row in
 [Validated Test Packages](../../ValidatedTestPackages.md).
 
-*Validated 2026-10-25 · converter `b5fc1294d`*
+*Validated 2026-12-09 · converter `cad88751a`*
 
-**10 matched · 0 disclosed** — Go 1.26.10, `windows/amd64`, converted package
+**11 matched · 0 disclosed** — Go 1.26.12, `windows/amd64`, converted package
 [`src/core/crypto/subtle`](https://github.com/ritchiecarroll/go2cs/tree/master/src/core/crypto/subtle).
 
-Measured at `Release` (tiered JIT off), oracle `go version go1.26.10 windows/amd64`.
+Measured at `Release` (tiered JIT off), oracle `go version go1.26.12 windows/amd64`.
 
 Both runtimes skip 3 of the matched tests identically.
 
@@ -28,6 +28,7 @@ Both runtimes skip 3 of the matched tests identically.
 | `TestDITPanic` | skip | skip |
 | `TestWithDataIndependentTiming` | skip | skip |
 | `TestXORBytes` | pass | pass |
+| `TestXORBytesBoundary` | pass | pass |
 | `TestXorBytesPanic` | pass | pass |
 
 ## Excluded declarations

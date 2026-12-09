@@ -251,6 +251,9 @@ internal static (ж<serverKeyExchangeMsg>, error) generateServerKeyExchange⁔(/
             return (default, errors.New("tls: failed to sign ECDHE parameters: "u8 + errΔ1.Error()));
         }
     } else {
+        if (!authPolicyAllowsPublicKey(priv.Public())) {
+            return (default, new policyErrorжerror(Ꮡ(new policyError(setting: "tlsauth", value: authPolicy, msg: "tls: certificate"))));
+        }
         var (sigType, sigHash, errΔ2) = legacyTypeAndHashFromPublicKey(priv.Public());
         if (errΔ2 != nil) {
             return (default, errΔ2);

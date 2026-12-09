@@ -56,7 +56,7 @@ using System.Runtime.CompilerServices;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAcyggAGEIKClK6CggAGEqKmhIKWgpaCgpaCloI=")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAcyggAGEIKClK6CggAGEoKmhIKWgpaCgpaCloI=")]
 // </GoSourcePositionMaps>
 
 namespace go;

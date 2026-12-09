@@ -69,7 +69,7 @@ internal static void main() {
     var pnnExplicit = slice<ж<nn>>([Ꮡ(new nn(new array<array<nint>>(2, () => new(3))))]);
     fmt.Println("pnnExplicit:", len(pnnExplicit[0].Value), len((pnnExplicit[0].Value)[0]), pnnExplicit[0].Value);
 
-    var mpn = new map<@string, ж<nb>>{["a"] = Ꮡ(new nb(new byte[4].array()))};
+    var mpn = GoReflect.WithMapElemDims(new map<@string, ж<nb>>{["a"] = Ꮡ(new nb(new byte[4].array()))}, 4);
     fmt.Println("mpn:", len(mpn), len(mpn["a"].Value), mpn["a"].Value);
     var apn = array<ж<nb>>([Ꮡ(new nb(new byte[4].array())), Ꮡ(new nb(new byte[4].array()))]);
     fmt.Println("apn:", len(apn), len(apn[0].Value), apn[0].Value, apn[1].Value);
@@ -88,7 +88,7 @@ internal static void main() {
     var pm = slice<ж<map<@string, nint>>>([Ꮡ(new map<@string, nint>{})]);
     fmt.Println("pm:", len(pm), len(pm[0].ValueSlot), pm[0].ValueSlot == nil, pm[0].ValueSlot);
 
-    var mp = new map<@string, ж<array<nint>>>{["a"] = Ꮡ(new nint[]{}.array(2))};
+    var mp = GoReflect.WithMapElemDims(new map<@string, ж<array<nint>>>{["a"] = Ꮡ(new nint[]{}.array(2))}, 2);
     fmt.Println("mp:", len(mp), len(mp["a"].Value), mp["a"].Value);
 
     var ap = array<ж<array<nint>>>([Ꮡ(new nint[]{}.array(3)), Ꮡ(new nint[]{}.array(3))]);
@@ -114,7 +114,7 @@ internal static void main() {
     var arrNested = new array<array<nint>>[]{new array<nint>[]{}.array(2, () => new(3))}.array(2, () => new(2, () => new(3)));
     fmt.Println("arrNested:", len(arrNested), len(arrNested[0]), len(arrNested[0][0]), len(arrNested[1][0]), arrNested);
 
-    var mapNested = new map<@string, array<array<nint>>>{["k"] = new array<nint>[]{}.array(2, () => new(3))};
+    var mapNested = GoReflect.WithMapElemDims(new map<@string, array<array<nint>>>{["k"] = new array<nint>[]{}.array(2, () => new(3))}, 2, 3);
     fmt.Println("mapNested:", len(mapNested["k", () => new array<array<nint>>(2, () => new(3))]), len(mapNested["k", () => new array<array<nint>>(2, () => new(3))][0]), mapNested["k", () => new array<array<nint>>(2, () => new(3))]);
 
     var sa = slice<main_sa>([new()]);

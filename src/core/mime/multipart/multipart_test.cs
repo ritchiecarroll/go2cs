@@ -65,7 +65,16 @@ public static void TestNameAccessors(ж<testing.T> t) {
         array<@string>([@" FORM-DATA ; name=""foo""", "foo", ""]),
         array<@string>([@" FORM-DATA ; name=foo", "foo", ""]),
         array<@string>([@" FORM-DATA ; filename=""foo.txt""; name=foo; baz=quux", "foo", "foo.txt"]),
-        array<@string>([@" not-form-data ; filename=""bar.txt""; name=foo; baz=quux", "", "bar.txt"])
+        array<@string>([@" not-form-data ; filename=""bar.txt""; name=foo; baz=quux", "", "bar.txt"]),
+        array<@string>([@" form-data ; name=""foo""; filename*=UTF-8''bar-%c3%a4.txt", "foo", "bar-ä.txt"]),
+        array<@string>([@" form-data ; name=""foo""; filename=""fallback.txt""; filename*=UTF-8''bar-%c3%a4.txt", "foo", "bar-ä.txt"]),
+        array<@string>([@" form-data ; name=""foo""; filename=""fallback.txt""; filename*=ISO-8859-1''bar.txt", "foo", "fallback.txt"]),
+        array<@string>([@" form-data ; name=""foo""; filename*0=""bar""; filename*1="".txt""", "foo", ""]),
+        array<@string>([@" form-data ; name=""foo""; name=""bar""", "", ""]),
+        array<@string>([@" form-data ; name=""foo""; name=""foo""", "foo", ""]),
+        array<@string>([@" attachment ; filename*=UTF-8''foo-%c3%a4.txt", "", "foo-ä.txt"]),
+        array<@string>([@" attachment ; filename*0=""foo""; filename*1="".txt""", "", ""]),
+        array<@string>([@" form-data ; filename=""foo.txt""; bogus", "", ""])
     }.array();
     foreach (var (i, vᴛ1) in range(tests.ΔRangeSnapshot())) {
         var test = vᴛ1.Clone();
@@ -165,6 +174,8 @@ internal static ref readonly @string valueOfFirstPartˢ => ref valueOfFirstPart�
 private static readonly @string valueOfFirstPartˢᵇ = "Value of first part"u8;
 internal static ref readonly @string bigsectionˢ => ref bigsectionˢᵇ;
 private static readonly @string bigsectionˢᵇ = "bigsection"u8;
+internal static ref readonly @string nameˢ => ref nameˢᵇ;
+private static readonly @string nameˢᵇ = "name"u8;
 internal static readonly object expectedPart3ˢ = (@string)"Expected part3"u8;
 internal static readonly object expectedFooBarBazbˢ = (@string)"Expected foo-bar: bazb"u8;
 internal static ref readonly @string line1Line2Line3EndsInAˢ => ref line1Line2Line3EndsInAˢᵇ;

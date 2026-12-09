@@ -442,7 +442,7 @@ internal static void testChunkedResponseHeaders(ж<testing.T> t, testMode mode) 
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testChunkedResponseHeaders.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(contentLengthˢ, intentionalGibberishˢ); // we check that this is deleted
         w._<Flusher>().Flush();
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "I am a chunked response."u8);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "I am a chunked response."u8);
     })));
 
     var (res, err) = cst.c.Get(cst.ts.URL);
@@ -487,10 +487,10 @@ internal static reqFunc reqFunc⁔(/*this*/ h12Compare tt) {
 
 internal static void run⁔(/*this*/ h12Compare tt, ж<testing.T> t) { GoFrame ᒐ = default; try {
     setParallel(t);
-    var cst1 = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, new http_test_package.http_HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(tt.Handler)), tt.Opts.ꓸꓸꓸ);
+    var cst1 = newClientServerTest(new http_test_package.testing_TжTB(t), http1Mode, new http_test_package.http_HandlerFuncᴠHandler((tt.Handler is {} fnᴛ1 ? new Δhttp.HandlerFunc(fnᴛ1) : null)), tt.Opts.ꓸꓸꓸ);
     var cst1ʗ1 = cst1;
     defer(cst1ʗ1.close, ref ᒐ);
-    var cst2 = newClientServerTest(new http_test_package.testing_TжTB(t), http2Mode, new http_test_package.http_HandlerFuncᴠHandler(builtin.NilSafeDelegateConversion<Δhttp.HandlerFunc, Action<Δhttp.ResponseWriter, ж<Δhttp.Request>>>(tt.Handler)), tt.Opts.ꓸꓸꓸ);
+    var cst2 = newClientServerTest(new http_test_package.testing_TжTB(t), http2Mode, new http_test_package.http_HandlerFuncᴠHandler((tt.Handler is {} fnᴛ2 ? new Δhttp.HandlerFunc(fnᴛ2) : null)), tt.Opts.ꓸꓸꓸ);
     var cst2ʗ1 = cst2;
     defer(cst2ʗ1.close, ref ᒐ);
 
@@ -603,7 +603,7 @@ public static void TestH12_HeadContentLengthSmallBody(ж<testing.T> t) {
     new h12Compare(
         ReqFunc: new reqFunc(((Func<ж<Δhttp.Client>, @string, (ж<Δhttp.Response>, error)>)(global::go.net.httpᴛClient.Head))),
         Handler: [GoFunc("TestH12_HeadContentLengthSmallBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), smallˢ);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), smallˢ);
         }
     ).run(t);
 }
@@ -614,7 +614,7 @@ public static void TestH12_HeadContentLengthLargeBody(ж<testing.T> t) {
         Handler: [GoFunc("TestH12_HeadContentLengthLargeBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             @string chunk = strings.Repeat("x", 512 << 10);
             for (nint i = 0; i < 10; i++) {
-                io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), chunk);
+                io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), chunk);
             }
         }
     ).run(t);
@@ -642,7 +642,7 @@ private static readonly @string smallBodyˢᵇ = "small body"u8;
 
 public static void TestH12_SmallBody(ж<testing.T> t) {
     new h12Compare(Handler: [GoFunc("TestH12_SmallBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), smallBodyˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), smallBodyˢ);
     }
     ).run(t);
 }
@@ -650,7 +650,7 @@ public static void TestH12_SmallBody(ж<testing.T> t) {
 public static void TestH12_ExplicitContentLength(ж<testing.T> t) {
     new h12Compare(Handler: [GoFunc("TestH12_ExplicitContentLength.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w.Header().Set(contentLengthˢ, "3");
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), fooˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), fooˢ);
     }
     ).run(t);
 }
@@ -658,16 +658,16 @@ public static void TestH12_ExplicitContentLength(ж<testing.T> t) {
 public static void TestH12_FlushBeforeBody(ж<testing.T> t) {
     new h12Compare(Handler: [GoFunc("TestH12_FlushBeforeBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         w._<Flusher>().Flush();
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), fooˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), fooˢ);
     }
     ).run(t);
 }
 
 public static void TestH12_FlushMidBody(ж<testing.T> t) {
     new h12Compare(Handler: [GoFunc("TestH12_FlushMidBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), fooˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), fooˢ);
         w._<Flusher>().Flush();
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), barˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), barˢ);
     }
     ).run(t);
 }
@@ -691,7 +691,7 @@ public static void TestH12_Head_ImplicitLen(ж<testing.T> t) {
             if (r.Method != "HEAD"u8) {
                 t.Errorf("unexpected method %q", r.Method);
             }
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), fooˢ);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), fooˢ);
         }
     ).run(t);
 }
@@ -700,7 +700,7 @@ public static void TestH12_HandlerWritesTooLittle(ж<testing.T> t) {
     new h12Compare(
         Handler: [GoFunc("TestH12_HandlerWritesTooLittle.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             w.Header().Set(contentLengthˢ, "3");
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), "12"); // one byte short
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "12"); // one byte short
         },
         CheckResponse: [GoFunc("TestH12_HandlerWritesTooLittle.func2")] (@string proto, ж<Δhttp.Response> res) => {
             var (sr, ok) = res.Body._<slurpResult>(ᐧ);
@@ -734,7 +734,7 @@ internal static void testHandlerWritesTooMuch(ж<testing.T> t, testMode mode) { 
         rc.Flush();
         w.Write(wantBodyʗ1);
         rc.Flush();
-        var (n, errΔ1) = io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), "x"); // too many
+        var (n, errΔ1) = io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "x"); // too many
         if (errΔ1 == nil) {
             errΔ1 = rc.Flush();
         }
@@ -774,7 +774,7 @@ public static void TestH12_AutoGzip(ж<testing.T> t) {
                 t.Errorf("%s Accept-Encoding = %q; want gzip", r.Proto, ae);
             }
             w.Header().Set(contentEncodingˢ, gzipˢ);
-            var gz = gzip.NewWriter(new http_test_package.http_ResponseWriterᴠWriter(w));
+            var gz = gzip.NewWriter(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w));
             io.WriteString(new http_test_package.gzip_WriterжWriter(gz), iAmSomeGzippedContentGoˢ);
             gz.Close();
         }
@@ -789,7 +789,7 @@ public static void TestH12_AutoGzip_Disabled(ж<testing.T> t) {
             }
         }.slice(),
         Handler: [GoFunc("TestH12_AutoGzip_Disabled.func2")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-            fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "%q"u8, r.Header[acceptEncodingˢ]);
+            fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "%q"u8, r.Header[acceptEncodingˢ]);
             @string ae = r.Header.Get(acceptEncodingˢ); if (ae != ""u8) {
                 t.Errorf("%s Accept-Encoding = %q; want empty", r.Proto, ae);
             }
@@ -835,7 +835,7 @@ public static void TestH12_ServerEmptyContentLength(ж<testing.T> t) {
     new h12Compare(
         Handler: [GoFunc("TestH12_ServerEmptyContentLength.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             w.Header()[contentTypeˢ] = [""];
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), htmlBodyHiBodyHtmlˢ);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), htmlBodyHiBodyHtmlˢ);
         }
     ).run(t);
 }
@@ -872,7 +872,7 @@ internal static void h12requestContentLength(ж<testing.T> t, Func<io.Reader> bo
     new h12Compare(
         Handler: [GoFunc("h12requestContentLength.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
             w.Header().Set(gotLengthˢ, fmt.Sprint(r.ContentLength));
-            fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "Req.ContentLength=%v"u8, r.ContentLength);
+            fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "Req.ContentLength=%v"u8, r.ContentLength);
         },
         ReqFunc: [GoFunc("h12requestContentLength.func2")] (ж<Δhttp.Client> c, @string url) => c.Post(url, textPlainˢ, bodyfn()),
         CheckResponse: [GoFunc("h12requestContentLength.func3")] (@string proto, ж<Δhttp.Response> res) => {
@@ -899,11 +899,11 @@ internal static void testCancelRequestMidBody(ж<testing.T> t, testMode mode) { 
     var didFlushʗ1 = didFlush;
     var unblockʗ1 = unblock;
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testCancelRequestMidBody.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloˢ2);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), helloˢ2);
         w._<Flusher>().Flush();
         didFlushʗ1.ᐸꟷ(true);
         ᐸꟷ(unblockʗ1);
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), worldˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), worldˢ);
     })));
     defer(ᴛ1 => close(ᴛ1), unblock, ref ᒐ);
 
@@ -962,10 +962,10 @@ internal static void testTrailersClientToServer(ж<testing.T> t, testMode mode) 
             t.Errorf("Server read request body %q; want foo", slurp);
         }
         if (r.Trailer == nil) {
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), nilTrailerˢ);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), nilTrailerˢ);
         } else {
             var decl = slices.Sorted(maps.Keys<Δhttp.Header, @string, slice<@string>>(r.Trailer));
-            fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "decl: %v, vals: %s, %s"u8,
+            fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "decl: %v, vals: %s, %s"u8,
                 decl,
                 r.Trailer.Get(clientTrailerAˢ),
                 r.Trailer.Get(clientTrailerBˢ));
@@ -1037,7 +1037,7 @@ internal static void testTrailersServerToClient(ж<testing.T> t, testMode mode, 
         w.Header().Set(trailerˢ, serverTrailerAServerˢ);
         w.Header().Add(trailerˢ, serverTrailerCˢ);
 
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), body);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), body);
         if (flush) {
             w._<Flusher>().Flush();
         }
@@ -1112,7 +1112,7 @@ private static readonly @string bodyᶜ2ᵇ = "Some body"u8;
 internal static void testResponseBodyReadAfterClose(ж<testing.T> t, testMode mode) {
     @string body = bodyᶜ2;
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testResponseBodyReadAfterClose.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), body);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), body);
     })));
     var (res, err) = cst.c.Get(cst.ts.URL);
     if (err != nil) {
@@ -1171,7 +1171,7 @@ internal static void testConcurrentReadWriteReqBody(ж<testing.T> t, testMode mo
                 // relaxed, change this.
                 ᐸꟷ(didReadʗ2);
             }
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), resBody);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), resBody);
         } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } });
         Ꮡwg.Wait();
     })));
@@ -1266,7 +1266,7 @@ internal partial struct testTransportUserAgent_tests /*dyn*/ {
 
 internal static void testTransportUserAgent(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportUserAgent.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "%q"u8, r.Header[userAgentˢ2]);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "%q"u8, r.Header[userAgentˢ2]);
     })));
 
     [GoFunc("testTransportUserAgent.func2")] @string either(@string a, @string b) {
@@ -1411,7 +1411,7 @@ public static void TestTransportDiscardsUnneededConns(ж<testing.T> t) {
 }
 internal static partial void testTransportDiscardsUnneededConns(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportDiscardsUnneededConns.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "Hello, %v"u8, r.RemoteAddr);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "Hello, %v"u8, r.RemoteAddr);
     })));
     var cstʗ1 = cst;
     defer(cstʗ1.close, ref ᒐ);
@@ -1531,7 +1531,7 @@ internal static void testTransportGCRequest(ж<testing.T> t, testMode mode, bool
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportGCRequest.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
         io.ReadAll(r.Body);
         if (body) {
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), helloˢ3);
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), helloˢ3);
         }
     })));
 
@@ -1577,7 +1577,7 @@ internal partial struct testTransportRejectsInvalidHeaders_tests /*dyn*/ {
 
 internal static void testTransportRejectsInvalidHeaders(ж<testing.T> t, testMode mode) {
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testTransportRejectsInvalidHeaders.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        fmt.Fprintf(new http_test_package.http_ResponseWriterᴠWriter(w), "Handler saw headers: %q"u8, r.Header);
+        fmt.Fprintf(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), "Handler saw headers: %q"u8, r.Header);
     })), (optQuietLog).OrTypedNilFunc());
     cst.tr.DisableKeepAlives = true;
 
@@ -1673,7 +1673,7 @@ internal static void testInterruptWithPanic(ж<testing.T> t, testMode mode, any 
     var testDoneʗ1 = testDone;
 
     var cst = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testInterruptWithPanic.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), msg);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), msg);
         w._<Flusher>().Flush();
 
         var gotHeadersᴛ1 = gotHeadersʗ1;
@@ -1762,7 +1762,7 @@ public static void TestH12_AutoGzipWithDumpResponse(ж<testing.T> t) {
             var h = w.Header();
             h.Set(contentEncodingˢ, gzipˢ);
             h.Set(contentLengthˢ, "23");
-            io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), ((@string)(new byte[]{0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x73, 0xf3, 0xf7, 0x07, 0x00, 0xab, 0x27, 0xd4, 0x1a, 0x03, 0x00, 0x00, 0x00})));
+            io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), ((@string)(new byte[]{0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x73, 0xf3, 0xf7, 0x07, 0x00, 0xab, 0x27, 0xd4, 0x1a, 0x03, 0x00, 0x00, 0x00})));
         },
         EarlyCheckResponse: [GoFunc("TestH12_AutoGzipWithDumpResponse.func2")] (@string proto, ж<Δhttp.Response> res) => {
             if (!res.Uncompressed) {
@@ -1926,7 +1926,7 @@ internal static void testBadResponseAfterReadingBody(ж<testing.T> t, testMode m
         }
         var cʗ1 = c;
         defer(() => cʗ1.Close(), ref ᒐ);
-        fmt.Fprintln(new http_test_package.net_ConnᴠWriter(c), someBogusCrapˢ);
+        fmt.Fprintln(http_test_package.net_ConnᴠWriter.ᐧFrom(c), someBogusCrapˢ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })));
 
     ref var closes = ref heap<nint>(0, out var Ꮡcloses);
@@ -2012,10 +2012,10 @@ internal static void testWriteHeaderAfterWrite(ж<testing.T> t, testMode mode, b
             conn.Write(slice<byte>("bar"u8));
             return;
         }
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), fooˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), fooˢ);
         w._<Flusher>().Flush();
         w.WriteHeader(0); // verify this doesn't panic if there's already output; Issue 23010
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), barˢ);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), barˢ);
     } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } })), [GoFunc("testWriteHeaderAfterWrite.func2")] (ж<httptest.Server> ts) => {
         var evalᴛ1 = log.New(new http_test_package.lockedBytesBufferжWriter(ᏑerrorLog), ""u8, 0);
         ts.Config.ErrorLog = evalᴛ1;
@@ -2062,7 +2062,7 @@ private static readonly @string timeoutˢᵇ = "timeout"u8;
 
 internal static partial void testBidiStreamReverseProxy(ж<testing.T> t, testMode mode) { GoFrame ᒐ = default; try {
     var backend = newClientServerTest(new http_test_package.testing_TжTB(t), mode, new http_test_package.http_HandlerFuncᴠHandler(new Δhttp.HandlerFunc([GoFunc("testBidiStreamReverseProxy.func1")] (Δhttp.ResponseWriter w, ж<Δhttp.Request> r) => {
-        var (_, errΔ1) = io.Copy(new http_test_package.http_ResponseWriterᴠWriter(w), r.Body); if (errΔ1 != nil) {
+        var (_, errΔ1) = io.Copy(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), r.Body); if (errΔ1 != nil) {
             log.Printf("bidi backend copy: %v", errΔ1);
         }
     })));
@@ -2186,7 +2186,7 @@ internal static void testIdentityTransferEncoding(ж<testing.T> t, testMode mode
         w.Header().Set(transferEncodingˢ, identityˢ);
         w.WriteHeader(StatusOK);
         w._<Flusher>().Flush();
-        io.WriteString(new http_test_package.http_ResponseWriterᴠWriter(w), body);
+        io.WriteString(http_test_package.http_ResponseWriterᴠWriter.ᐧFrom(w), body);
     })));
     var (req, _) = NewRequest(getˢ2, cst.ts.URL, new http_test_package.strings_ReaderжReader(strings.NewReader(body)));
     var (res, err) = cst.c.Do(req);

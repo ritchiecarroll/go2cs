@@ -782,7 +782,7 @@ public static void TestArrayHash(ж<testing.T> t) {
     // (There is always 1 allocation of the bucket array. The map
     // header is allocated on the stack.)
     var f = [GoFunc("TestArrayHash.func1")] () => {
-        var m = new map<TestArrayHash_key, bool>(70);
+        var m = GoReflect.WithMapKeyDims(new map<TestArrayHash_key, bool>(70), 8);
 
         // fill m with keys that have 4 "foo"s and 4 ""s.
         for (nint i = 0; i < 256; i++) {

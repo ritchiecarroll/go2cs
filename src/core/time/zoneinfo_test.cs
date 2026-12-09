@@ -329,6 +329,8 @@ public static void TestTzset(ж<Δtesting.T> t) {
         new("PST8PDT,M3.2.0,M11.1.0", 0, 2172733199L, "PDT", -7 * 60 * 60, 2152173600L, 2172733200L, true, true),
         new("PST8PDT,M3.2.0,M11.1.0", 0, 2172733200L, "PST", -8 * 60 * 60, 2172733200L, 2177452800L, false, true),
         new("PST8PDT,M3.2.0,M11.1.0", 0, 2172733201L, "PST", -8 * 60 * 60, 2172733200L, 2177452800L, false, true),
+        new("PST8PDT,M3.2.0,M11.1.0", 0, 2235632400L, "PST", -8 * 60 * 60, 2235632400L, 2240611200L, false, true),
+        new("PST8PDT,M3.2.0,M11.1.0", 0, 2240568000L, "PST", -8 * 60 * 60, 2235632400L, 2240611200L, false, true),
         new("KST-9", 592333200, 1677246697, "KST", 9 * 60 * 60, 592333200, 9223372036854775807L, false, true)
     ]))) {
         var (name, off, start, end, isDST, ok) = time_internal_test_package.Tzset(test.inStr, test.inEnd, test.inSec);

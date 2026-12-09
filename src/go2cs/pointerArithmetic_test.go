@@ -12,10 +12,10 @@
 //     forms the emission does not take, which stay numbers: the pointer on the right of the sum, a masked
 //     sum, and a sum over a number held in a variable.
 //
-//   - THE RECEIVER AT A PROVEN USE: `unsafe.Pointer(recv)` emits the receiver's box as unsafe.Add's first
-//     argument, as the P of an arithmetic form and under Go's own `uintptr(...)`. Its controls are the uses
-//     not known at the node, which keep `(uintptr)@unsafe.Pointer.FromRef(ref recv)`: a call argument and a
-//     return.
+//   - THE RECEIVER FROM ITS BOX: `unsafe.Pointer(recv)` emits the receiver's box at every use: uncast as
+//     unsafe.Add's first argument, as the P of an arithmetic form, as a call argument, as a return and as a
+//     struct field's store, and bare under Go's own `uintptr(...)`. No use renders it through
+//     `@unsafe.Pointer.FromRef(ref recv)`, the number that keeps nothing (10.12).
 
 package main
 
@@ -98,14 +98,23 @@ func (h *hdr) number() uintptr {
 	return uintptr(unsafe.Pointer(h))
 }
 
-// RECEIVER CONTROL 1 — a call argument: what the callee does with it is not known here.
+// RECEIVER 4 — a call argument.
 func (h *hdr) handed() uintptr {
 	return sink(unsafe.Pointer(h))
 }
 
-// RECEIVER CONTROL 2 — a return.
+// RECEIVER 5 — a return.
 func (h *hdr) returned() unsafe.Pointer {
 	return unsafe.Pointer(h)
+}
+
+type holder struct {
+	p unsafe.Pointer
+}
+
+// RECEIVER 6 — a store into a struct field that outlives the method (protobuf's messageState.pointer).
+func (h *hdr) stored() holder {
+	return holder{p: unsafe.Pointer(h)}
 }
 
 func main() {
@@ -114,7 +123,7 @@ func main() {
 	h := (*hdr)(p)
 	*h.level() = 5
 	fmt.Println(h.Level, sum(p, 8) != nil, chain(p, 1) != nil, back(p, 0) == p, reversed(p, 8) != nil, masked(p, 8) != nil, held(p, 8) != nil)
-	fmt.Println(h.data(0) != nil, h.number() != 0, h.handed() != 0, h.returned() != nil)
+	fmt.Println(h.data(0) != nil, h.number() != 0, h.handed() != 0, h.returned() != nil, h.stored().p != nil)
 }
 `)
 
@@ -182,7 +191,7 @@ func TestPointerArithmeticFormEmitsUnsafeAdd(t *testing.T) {
 	}
 }
 
-func TestReceiverPointerEmitsItsBoxAtAProvenUse(t *testing.T) {
+func TestReceiverPointerEmitsItsBoxAtEveryUse(t *testing.T) {
 	isolateConverterPathGlobals(t)
 	if testing.Short() {
 		t.Skip("integration test: runs the real converter over a module fixture")
@@ -190,13 +199,19 @@ func TestReceiverPointerEmitsItsBoxAtAProvenUse(t *testing.T) {
 
 	mainCs := convertPointerArithmeticFixture(t)
 
-	// The positives: the box, uncast where golib receives a pointer, bare under Go's own uintptr conversion.
+	// The box at every use: uncast wherever the conversion is an unsafe.Pointer value (golib's argument, the
+	// callee's argument, the return, the stored field), bare under Go's own uintptr conversion. A call argument,
+	// a return and a store outlive the statement, so a number there (FromRef's, cast or not) keeps nothing of the
+	// receiver while the pointer is still in use (10.12).
 	for _, arm := range []struct {
 		function, want string
 	}{
 		{"level", "@unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh), 8)"},
 		{"data", "return @unsafe.Add(@unsafe.Pointer.FromPinnedBox(Ꮡh), "},
 		{"number", "return (uintptr)Ꮡh;"},
+		{"handed", "return sink(@unsafe.Pointer.FromPinnedBox(Ꮡh));"},
+		{"returned", "return @unsafe.Pointer.FromPinnedBox(Ꮡh);"},
+		{"stored", "return new holder(p: @unsafe.Pointer.FromPinnedBox(Ꮡh));"},
 	} {
 		body := emittedFunctionBody(t, mainCs, arm.function)
 
@@ -205,19 +220,11 @@ func TestReceiverPointerEmitsItsBoxAtAProvenUse(t *testing.T) {
 		}
 
 		if strings.Contains(body, "FromRef(") {
-			t.Errorf("%s: a use known at the node must not render the receiver through FromRef, got:\n%s", arm.function, body)
+			t.Errorf("%s: a receiver whose box is in scope must not be rendered through FromRef, got:\n%s", arm.function, body)
 		}
-	}
 
-	// The controls: a use not known at the node keeps FromRef and its cast.
-	for _, arm := range []struct {
-		function, want string
-	}{
-		{"handed", "return sink((uintptr)@unsafe.Pointer.FromRef(ref h));"},
-		{"returned", "return (uintptr)@unsafe.Pointer.FromRef(ref h);"},
-	} {
-		if body := emittedFunctionBody(t, mainCs, arm.function); !strings.Contains(body, arm.want) {
-			t.Errorf("%s: a use not known at the node must keep FromRef (%q), got:\n%s", arm.function, arm.want, body)
+		if strings.Contains(body, "(uintptr)@unsafe.Pointer.FromPinnedBox(") {
+			t.Errorf("%s: the box's mint is an unsafe.Pointer and takes no number cast, got:\n%s", arm.function, body)
 		}
 	}
 }

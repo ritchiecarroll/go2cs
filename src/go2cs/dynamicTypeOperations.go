@@ -538,6 +538,233 @@ func (v *Visitor) importedInterfaceLift(iface *types.Interface) string {
 	return ""
 }
 
+// importedIdenticalInterfaceLift returns the qualified C# name of the public lift that a package this one imports
+// directly declared for an anonymous interface IDENTICAL to iface (types.Identical), or "": the interface twin of
+// importedStructLift, asked where this package spells the interface, so that this package declares no lift of its own.
+// Go calls two anonymous interfaces with one method set one type, whichever package spells them and however (a method
+// list, or an embedding of a named interface), and a value moves between them unconverted; two C# lifts made that move
+// CS1503 (W1, protobuf v1.36.12: proto's UnmarshalOptions.Resolver given to protoiface's UnmarshalInput.Resolver,
+// filedesc's `interface{ protoregistry.ExtensionTypeResolver }` given to proto's, and impl's in both directions).
+//
+// The import's lift record is keyed by the DECLARING package's spelling, which can differ from this package's in text
+// while the types are identical (an embedding against a method list, or other parameter names), so each identical
+// interface the import declares is tried by its own spelling (packageIdenticalInterfaces), in the import's scope order.
+// When two imports qualify, the lexically smallest import path wins, as for importedStructLift. An interface whose
+// methods name an anonymous struct or interface is never matched: the reused lift's method signatures would carry the
+// import's lifts of those, not this package's (the struct twin checks the same thing in nestedLiftsMatch).
+func (v *Visitor) importedIdenticalInterfaceLift(iface *types.Interface) string {
+	if iface == nil || iface.Empty() || v.pkg == nil || !iface.IsMethodSet() || interfaceMethodsNameAnonymousTypes(iface) {
+		return ""
+	}
+
+	imports := slices.Clone(v.pkg.Imports())
+	slices.SortFunc(imports, func(a, b *types.Package) int { return strings.Compare(a.Path(), b.Path()) })
+
+	for _, pkg := range imports {
+		meta, ok := importPackageDirs[pkg.Path()]
+
+		if !ok {
+			continue
+		}
+
+		key := filepath.Clean(meta.Dir)
+
+		for _, identical := range packageIdenticalInterfaces(pkg, iface) {
+			packageLock.Lock()
+			name := importedDynamicTypeNames[key][identical.String()]
+			public := name != "" && importedPublicLiftNames[key][name]
+			packageLock.Unlock()
+
+			if public {
+				return convertToCSTypeName(getSanitizedImport(packageClassPath(pkg.Path(), pkg.Name())+PackageSuffix) + "." + name)
+			}
+		}
+	}
+
+	return ""
+}
+
+// interfaceMethodsNameAnonymousTypes reports whether a method of iface takes or returns an anonymous struct or a
+// non-empty anonymous interface, directly or through pointers, slices, arrays, maps, channels and func types.
+func interfaceMethodsNameAnonymousTypes(iface *types.Interface) bool {
+	var names func(t types.Type, depth int) bool
+
+	names = func(t types.Type, depth int) bool {
+		if t == nil || depth > 8 {
+			return false
+		}
+
+		switch x := types.Unalias(t).(type) {
+		case *types.Struct:
+			return !isEmptyStructType(x)
+		case *types.Interface:
+			return !x.Empty()
+		case *types.Pointer:
+			return names(x.Elem(), depth+1)
+		case *types.Slice:
+			return names(x.Elem(), depth+1)
+		case *types.Array:
+			return names(x.Elem(), depth+1)
+		case *types.Map:
+			return names(x.Key(), depth+1) || names(x.Elem(), depth+1)
+		case *types.Chan:
+			return names(x.Elem(), depth+1)
+		case *types.Signature:
+			for i := range x.Params().Len() {
+				if names(x.Params().At(i).Type(), depth+1) {
+					return true
+				}
+			}
+
+			for i := range x.Results().Len() {
+				if names(x.Results().At(i).Type(), depth+1) {
+					return true
+				}
+			}
+		}
+
+		return false
+	}
+
+	for i := range iface.NumMethods() {
+		if names(iface.Method(i).Type(), 0) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// packageIdenticalInterfaces returns the anonymous interfaces identical to iface that pkg's package-level declarations
+// spell (packageDeclaredInterfaces), one per distinct types.Interface.String() spelling, in the order the declarations
+// are walked: the keys pkg's lift records can be found under.
+func packageIdenticalInterfaces(pkg *types.Package, iface *types.Interface) []*types.Interface {
+	var identical []*types.Interface
+	spellings := map[string]bool{}
+
+	for _, declared := range packageDeclaredInterfaces(pkg) {
+		if !types.Identical(declared, iface) {
+			continue
+		}
+
+		if spelling := declared.String(); !spellings[spelling] {
+			spellings[spelling] = true
+			identical = append(identical, declared)
+		}
+	}
+
+	return identical
+}
+
+var (
+	declaredInterfacesLock      sync.Mutex
+	declaredInterfacesByPackage = map[*types.Package][]*types.Interface{}
+)
+
+// packageDeclaredInterfaces returns every non-empty anonymous interface that appears in pkg's package-level
+// declarations, in scope order, the way packageDeclaredStructs walks for structs: an alias target, a variable, a
+// function signature, a field of a defined struct, or a method of an interface, through pointers, slices, arrays, maps
+// and channels. A defined interface's own method list is not anonymous and is not collected. Walked once per package.
+func packageDeclaredInterfaces(pkg *types.Package) []*types.Interface {
+	declaredInterfacesLock.Lock()
+	cached, ok := declaredInterfacesByPackage[pkg]
+	declaredInterfacesLock.Unlock()
+
+	if ok {
+		return cached
+	}
+
+	seen := map[types.Type]bool{}
+	var interfaces []*types.Interface
+	var walk func(t types.Type, depth int)
+	var walkSignature func(sig *types.Signature, depth int)
+
+	walkSignature = func(sig *types.Signature, depth int) {
+		for i := range sig.Params().Len() {
+			walk(sig.Params().At(i).Type(), depth+1)
+		}
+
+		for i := range sig.Results().Len() {
+			walk(sig.Results().At(i).Type(), depth+1)
+		}
+	}
+
+	walk = func(t types.Type, depth int) {
+		if t == nil || depth > 8 || seen[t] {
+			return
+		}
+
+		seen[t] = true
+
+		switch x := t.(type) {
+		case *types.Alias:
+			walk(types.Unalias(x), depth)
+		case *types.Interface:
+			if !x.Empty() {
+				interfaces = append(interfaces, x)
+			}
+
+			for i := range x.NumExplicitMethods() {
+				walkSignature(x.ExplicitMethod(i).Type().(*types.Signature), depth+1)
+			}
+		case *types.Struct:
+			for i := range x.NumFields() {
+				walk(x.Field(i).Type(), depth+1)
+			}
+		case *types.Pointer:
+			walk(x.Elem(), depth+1)
+		case *types.Slice:
+			walk(x.Elem(), depth+1)
+		case *types.Array:
+			walk(x.Elem(), depth+1)
+		case *types.Map:
+			walk(x.Key(), depth+1)
+			walk(x.Elem(), depth+1)
+		case *types.Chan:
+			walk(x.Elem(), depth+1)
+		case *types.Signature:
+			walkSignature(x, depth)
+		}
+	}
+
+	scope := pkg.Scope()
+
+	for _, name := range scope.Names() {
+		switch obj := scope.Lookup(name).(type) {
+		case *types.TypeName:
+			named, ok := obj.Type().(*types.Named)
+
+			if !ok {
+				walk(obj.Type(), 0)
+				continue
+			}
+
+			if under, isIface := named.Underlying().(*types.Interface); isIface {
+				// A defined interface's methods can take anonymous ones; its own method list is not a lift.
+				for i := range under.NumExplicitMethods() {
+					walkSignature(under.ExplicitMethod(i).Type().(*types.Signature), 0)
+				}
+
+				continue
+			}
+
+			walk(named.Underlying(), 0)
+
+			for i := range named.NumMethods() {
+				walkSignature(named.Method(i).Type().(*types.Signature), 0)
+			}
+		case *types.Var, *types.Func:
+			walk(obj.Type(), 0)
+		}
+	}
+
+	declaredInterfacesLock.Lock()
+	declaredInterfacesByPackage[pkg] = interfaces
+	declaredInterfacesLock.Unlock()
+
+	return interfaces
+}
+
 // importedStructLift returns the qualified C# name of an anonymous struct that a package this one
 // imports directly has already lifted, when that struct is IDENTICAL to st (types.Identical) and its
 // lift is public; otherwise "". Go calls the two one type, so C# must too: sqlite's TLARGE_INTEGER and
