@@ -438,18 +438,7 @@ func (v *Visitor) withSliceElemDims(exprResult string, t types.Type) string {
 	}
 
 	prefix, suffix := sliceElemDimsWrap(t)
-
-	// A slice whose element chain reaches a map with an unnamed array key also records that key's lengths
-	// (GoReflect.WithElemKeyDims), so an empty one names the descriptor a struct field of its type carries
-	// (P1-FIELD-ELEM-MAPKEY-DIMS). A named slice answers its key off its own stamp and was answered above.
-	if sliceType, isSlice := types.Unalias(t).(*types.Slice); isSlice {
-		if keyDims := elementChainMapKeyDims(sliceType.Elem()); len(keyDims) > 0 {
-			prefix = "GoReflect.WithElemKeyDims(" + prefix
-			suffix += ", " + nintLiteralArgs(keyDims) + ")"
-		}
-	}
-
-	return prefix + exprResult + suffix
+	return withSliceKeyDims(prefix+exprResult+suffix, t)
 }
 
 // withMapDims wraps a map CREATION expression -- a literal or `make` -- so the array lengths its key and value

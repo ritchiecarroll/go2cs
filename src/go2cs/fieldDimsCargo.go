@@ -261,3 +261,22 @@ func renderDimsList(dims []int64) string {
 
 	return strings.Join(values, ", ")
 }
+
+// withSliceKeyDims wraps an unnamed slice CREATION whose element chain reaches a map with an unnamed array key in
+// GoReflect.WithElemKeyDims, recording that key's lengths on the new backing (withSliceElemDims calls it, outside any
+// WithElemDims wrap), so an empty slice names the descriptor a struct field of its type carries
+// (P1-FIELD-ELEM-MAPKEY-DIMS). Every other expression is answered unchanged. A named slice answers its key off its
+// own stamp and never reaches here.
+func withSliceKeyDims(exprResult string, t types.Type) string {
+	sliceType, isSlice := types.Unalias(t).(*types.Slice)
+
+	if !isSlice {
+		return exprResult
+	}
+
+	if keyDims := elementChainMapKeyDims(sliceType.Elem()); len(keyDims) > 0 {
+		return "GoReflect.WithElemKeyDims(" + exprResult + ", " + nintLiteralArgs(keyDims) + ")"
+	}
+
+	return exprResult
+}
