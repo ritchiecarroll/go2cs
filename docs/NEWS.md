@@ -32,7 +32,7 @@ through [async twins](AsyncTwins.md); it is off unless a program is built and ru
 change merge by merge, is on the [companion page](news/release-1-26-12-1.md). Code compiled against an earlier
 release must be rebuilt: see *Upgrading from an earlier release*, near the end.
 This release ships as 1.26.12.1 because its standard library is converted from Go 1.26.12, Go's December 2026
-security release, with fixes in `mime`, `mime/multipart` and `net/http`.
+security release.
 
 **What changed.**
 
