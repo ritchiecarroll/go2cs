@@ -556,6 +556,9 @@ public class C3_TargetComparisonTests : BehavioralTestBase
     public void CheckDeepEqual() => CheckTarget("DeepEqual");
 
     [TestMethod]
+    public void CheckDeepEqualScalarSlices() => CheckTarget("DeepEqualScalarSlices");
+
+    [TestMethod]
     public void CheckDeepSelectRecursion() => CheckTarget("DeepSelectRecursion");
 
     [TestMethod]
