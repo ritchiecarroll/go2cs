@@ -7,13 +7,14 @@
 // Additional permission for emitted output: see LICENSE-EXCEPTION (AGPL section 7).
 
 // Guards the VIEW DOOR emission (docs/phase4/DESIGN-array-pointer-doors.md, door A; arrayPointerViewDoor.go): a
-// slice of `(*A)(p)`, A an array type and p an unsafe.Pointer, emits one of golib's doors with the pointer
-// itself, the bounds at their full value and the array's length as a constant. The form it replaces built the
-// slice from a span, which copies, so a write through the slice never reached the memory.
+// slice of `(*A)(p)`, A an array type and p an unsafe.Pointer (basic, or defined over it: W12), emits one of golib's
+// doors with the pointer itself, the bounds at their full value and the array's length as a constant. The form it
+// replaces built the slice from a span, which copies, so a write through the slice never reached the memory; W12
+// retired it, and what the doors decline is refused by name.
 //
 // Each form has an arm, the open form of an UNNAMED array among them (decision D4, taken in section 16.10: its box
 // route answered length 0 over memory that is no Go array of that type, and in a copy it could end the process).
-// The CONTROLS carry the scope: an element that holds references takes no door; an operand that holds a FromRef mint keeps the span; a BOUNDED view
+// The CONTROLS carry the scope: an element that holds references takes no door; a BOUNDED view
 // under copy stays builtin copy over the view door, because only the open form needs the copy doors; and a
 // conversion that another route renders whole keeps that route when it is sliced (controls 5 to 10: the
 // same-element alias, the identity conversion in its bounded and open forms, the reinterpret between two array
@@ -108,6 +109,18 @@ func fromUnnamed(dst []byte, p unsafe.Pointer) int {
 	return copy(dst, (*[8]byte)(p)[2:])
 }
 
+// POSITIVE 13 and 14: a defined type over unsafe.Pointer takes the door with the pointer itself. It took the copying
+// span, which did not build (CS0030: no conversion from the wrapper to uintptr).
+type P unsafe.Pointer
+
+func namedTwo(p P, n int) []byte {
+	return (*[8]byte)(p)[:n]
+}
+
+func namedThree(p P) []byte {
+	return (*[8]byte)(p)[1:3:5]
+}
+
 // CONTROL 1: the open form over a field of another type, one hop off a pointer, keeps the native field view.
 func fieldOpen(h *hdr) []byte {
 	return (*[2]byte)(unsafe.Pointer(&h.n))[:]
@@ -186,6 +199,8 @@ func main() {
 	_ = scalar
 	_ = elemOfNamed
 	_ = goImage
+	_ = namedTwo
+	_ = namedThree
 }
 `)
 
@@ -243,6 +258,8 @@ func TestArrayPointerViewDoorReplacesTheCopyingSpan(t *testing.T) {
 		{"intoUnnamed", "return @unsafe.Pointer.CopyInto<byte>(@unsafe.Pointer.FromPinnedBox(n), 0, 4, src);"},
 		{"fromUnnamed", "return @unsafe.Pointer.CopyFrom<byte>(dst, p, 2, 8);"},
 		{"bytes", "return @unsafe.Pointer.View<byte>(@unsafe.Pointer.FromPinnedBox(Ꮡh), 0, 4, 12);"},
+		{"namedTwo", "return @unsafe.Pointer.View<byte>(p, 0, n, 8);"},
+		{"namedThree", "return @unsafe.Pointer.View<byte>(p, 1, 3, 5, 8);"},
 	} {
 		body := emittedFunctionBody(t, mainCs, arm.function)
 

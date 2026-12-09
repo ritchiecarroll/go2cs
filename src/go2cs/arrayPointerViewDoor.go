@@ -39,8 +39,10 @@ import (
 // run on them. The open form takes the doors for a named and an unnamed array alike (the design's decision D4, taken
 // in section 16.10): an unnamed array's box route read the array as a value, so over memory that is no Go array of
 // that type it answered length 0, and in a copy (reflect's `nameOff`) it could end the process. And an operand that
-// holds a `FromRef` mint keeps the span: that number is an address read under `fixed` for one statement, and a
-// window that aliases it would outlive the statement that made the address true (design 4.6).
+// holds a `FromRef` mint takes no door: that number is an address read under `fixed` for one statement, and a
+// window that aliases it would outlive the statement that made the address true (design 4.6). No Go operand mints
+// FromRef into a view since W11, so the copying span that once served it is retired, and convSliceExpr refuses such
+// an operand by name (unaliasedSliceViewRefusal).
 
 // arrayPointerView is what a door emission needs of `(*A)(p)`.
 type arrayPointerView struct {
@@ -77,9 +79,10 @@ func (v *Visitor) arrayPointerViewOfBase(base ast.Expr) (arrayPointerView, bool)
 		return arrayPointerView{}, false
 	}
 
-	// The doors take golib's unsafe.Pointer. A named type over it is a wrapper struct, and a typed pointer operand
-	// is the alias conversion, which has its own door.
-	if basic, ok := types.Unalias(operandType).(*types.Basic); !ok || basic.Kind() != types.UnsafePointer {
+	// The doors take golib's unsafe.Pointer. A defined type over it (`type P unsafe.Pointer`) is a wrapper struct
+	// that converts to it implicitly, so it takes the doors too, as it already takes ToArray and To. A typed pointer
+	// operand is the alias conversion, which has its own door.
+	if basic, ok := operandType.Underlying().(*types.Basic); !ok || basic.Kind() != types.UnsafePointer {
 		return arrayPointerView{}, false
 	}
 
@@ -152,8 +155,8 @@ func (v *Visitor) arrayPointerConversionKeepsItsRoute(conversion *ast.CallExpr) 
 	return fieldView
 }
 
-// arrayPointerViewOperand renders p, or reports false where the operand holds a FromRef mint and the site keeps
-// the span emission and its warning.
+// arrayPointerViewOperand renders p, or reports false where the operand holds a FromRef mint: no door may alias
+// that address, and the slice site refuses it by name (unaliasedSliceViewRefusal).
 func (v *Visitor) arrayPointerViewOperand(view arrayPointerView) (string, bool) {
 	operand := v.convExpr(view.operand, nil)
 
