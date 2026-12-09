@@ -3274,6 +3274,11 @@ identity and assignability already read `abi.Type.Len`.
 `reflect.New` and `reflect.Zero` of such a type refuse the same way, by reading `Type.Len` before they build
 anything. A named array type and a type that carries its lengths build as before.
 
+The type's name follows the same rule and never refuses: `GoReflect.GoTypeName` prints each length it cannot see as
+`?`, so `Type.String`, `%T` and the refusal message all read `[?]int`, or `[][?]uint8` for the element of a nil
+slice of arrays. Go never prints `[?]`, so the name is still wrong against Go, but it no longer reads as a slice
+type: the managed `array<T>` used to print `[]T`, which is a different Go type.
+
 Why: a length of 0 is a plausible answer and a wrong one. It made `CanConvert` from a slice to `[5]int`
 answer true for a slice of three, `Convert` build a 0-length array, and `New` and `Zero` build one too.
 

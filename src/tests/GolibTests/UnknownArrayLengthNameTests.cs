@@ -60,7 +60,9 @@ public class UnknownArrayLengthNameTests
         slice<array<byte>> s = default;
 
         Assert.AreEqual("[][?]uint8", (string)reflect.TypeOf(s).String(), "reflect.Type.String");
-        Assert.AreEqual("[][?]uint8", builtin.GetGoTypeName(s), "%T");
+        // %T is reflect.TypeOf(arg).String() in the converted fmt (print.cs, printArg); builtin.GetGoTypeName is a
+        // different helper that prints a bare container's managed name, so the arm goes through fmt itself.
+        Assert.AreEqual("[][?]uint8", (string)go.fmt_package.Sprintf("%T", s), "%T");
     }
 
     /// <summary>The controls: a carried length prints, a slice stays a slice, and nothing else moves.</summary>

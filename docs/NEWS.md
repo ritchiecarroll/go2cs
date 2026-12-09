@@ -99,6 +99,12 @@ release must be rebuilt: see *Upgrading from an earlier release*, near the end.
   ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
   <!-- P2-DIMS-FOLLOWON c type level (COORD ruling 2026-12-08T08:55Z, item iv). Guard:
        src/tests/Behavioral/ReflectSliceArrayPtrDims, 22 lines output-compared, 16 red at 914ef0eabc. -->
+- **An array type whose length reflection cannot see no longer prints as a slice.** Its name prints `?` for the
+  length, `[?]int` or `[][?]uint8` for the element of a nil slice of arrays, where it used to print `[]int` and
+  `[][]uint8`, the names of slice types. Go prints the length; the shapes that still lack it are listed
+  ([Known issues](KnownIssues.md#reflection-refuses-the-length-of-an-unnamed-array-type-built-without-a-value)).
+  <!-- P2-DIMS-FOLLOWON 3b (COORD ruling 2026-12-08T08:55Z, item v). Guard:
+       src/tests/GolibTests/UnknownArrayLengthNameTests.cs, 4 arms red at ba33430786. -->
 - **Go's order of evaluation.** Where a call in a statement can change a variable read to its left, the statement's
   calls run first and the plain operands are read after them, as Go's compiler does. Calls whose results spread into
   another call (`f(g())`), and method values, keep Go's order with the calls around them. The forms this does not
@@ -1430,7 +1436,7 @@ reported it abandoned instead of its own result. `t.Deadline()` now reports the 
      time"; GolibTests ProfilerOwnAllocationTests, child-process bound; found as an 84-minute hang of GolibTests Debug in
      batch 283's battery; no platform named). GOARCH: merge 26186c1739 (28cfcf657e darwin, 030725e30e windows: Windows on
      Arm UNMEASURED, no package ships for it; osx-arm64 debug/buildinfo 211, net/http/pprof 15, go/build 57, gcimporter
-     634 validate per the merge subject); KnownIssues.md:1831-1835#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
+     634 validate per the merge subject); KnownIssues.md:1837-1841#432991 already describes the behaviour (re-cited 2026-12-04 at the 1.26.11.2 release, where
      the entry, condensed, moved under Issues in older versions); NEWS 1.26.10.3 (line
      229) called it planned work. FuncForPC: merge 40b021f8c4 (b20b20c5db; rows read as master on linux, darwin both
      RIDs and windows). os.Args: merge 813f55b5e8 (6a87a161f4: GolibTests WindowsCommandLineTests, windows/amd64; the

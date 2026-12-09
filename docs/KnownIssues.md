@@ -1357,6 +1357,12 @@ nil slice of arrays (`enc.Encode(s)` for `var s [][4]int32`) panics where Go enc
 element and no box to carry the length, and carrying it in every slice value is a cost every program would pay,
 so that case waits on a design decision.
 
+The name of such a type prints `?` for each length it lacks, where Go prints the length: `reflect.TypeFor[[4]int]()`
+prints `[?]int`, and `reflect.TypeOf(s).String()` and `%T` of a nil `var s [][4]byte` print `[][?]uint8` where Go
+prints `[][4]uint8`. Every shape listed above prints that way, and so does a nil slice of arrays that reaches `any`
+through a type parameter or by any route with no conversion written in the program. Printing the name never panics.
+In go2cs 1.26.11.2 the name dropped the length and printed `[]int` and `[][]uint8`, the names of slice types.
+
 Decoding into a slice of arrays through its address (`dec.Decode(&s)`), into a struct field of one, or into a
 named slice of arrays fills it as in Go. go2cs 1.26.11.2 returns an error there instead,
 `gob: decoding into local type *[][]int32`.

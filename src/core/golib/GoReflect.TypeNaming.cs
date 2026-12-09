@@ -91,8 +91,8 @@ public static partial class GoReflect
 
     /// <summary>
     /// The Go source type string with ARRAY DIMS threaded (a dims-carrying array descriptor
-    /// renders Go's <c>[4]uint8</c>; without dims the managed type cannot distinguish
-    /// <c>[N]T</c> from <c>[]T</c> — the recorded limitation).
+    /// renders Go's <c>[4]uint8</c>; without dims the managed type has no length to print,
+    /// so it renders <c>[?]T</c> — the recorded limitation).
     /// </summary>
     public static string GoTypeName(Type? t, nint[]? arrayDims)
     {
@@ -222,7 +222,10 @@ public static partial class GoReflect
             // length was applied at the position that owned it and dropped on the way in.
             // See docs/phase4/DESIGN-descriptor-cargo.md.
             if (gd == typeof(slice<>)) return "[]" + GoTypeName(a[0], arrayDims, chanDirChain, keyDims);
-            if (gd == typeof(array<>)) return "[]" + GoTypeName(a[0]);   // length is not carried on the managed type
+            // An array whose length nothing carried names it unknown, [?]T: the managed array<T> has no length, and
+            // the old "[]T" was a slice's name, a different Go type (P2-DIMS-FOLLOWON 3b). Go never prints [?], so
+            // the name is still wrong against Go; it is never confusable with a slice, and it never throws.
+            if (gd == typeof(array<>)) return "[?]" + GoTypeName(a[0]);
             // A MAP descriptor's positional dims are its ELEMENT's and its key dims are its KEY's —
             // the two accessors, each fed from the slot that reaches it, so
             // `map[[2]string][2]*float64` renders both lengths instead of neither.
