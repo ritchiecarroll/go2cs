@@ -4089,14 +4089,13 @@ public static Type MapOf(Type key, Type elem) {
 // descriptor and canonType intern on — because a System.Type alone cannot separate them: `[1]int`
 // and `[2]int` are one array<nint>, and `chan<- T` and `chan T` are one channel<T>.
 //
-// Recorded, not worked around: this interning is StructOf-LOCAL. A converter-lifted anonymous
-// struct of the same shape is a different CLR type, so `StructOf(f) == TypeOf(struct{F int}{})` is
-// false here and true in Go — the same class as the board's cross-context anonymous-lift identity
-// split. haveIdenticalUnderlyingType still answers TRUE for the pair, so AssignableTo,
-// ConvertibleTo, Convert and assignment all behave; only `==` on the Type splits, and no measured
-// consumer compares the two. The one shape exempt from it is `struct{}`, whose managed form golib
-// already declares (EmptyStruct IS Go's empty struct, and GoTypeName/HasGoName both special-case
-// it), so the degenerate call reaches the type a declaration produces rather than a twin of it.
+// The program's own type first: before minting, the intern asks programStructOfShape for a
+// converter-lifted anonymous struct of the same shape, so `StructOf(f) == TypeOf(struct{F int}{})`
+// is true here as in Go and a value StructOf builds asserts to the program's type (reflect's
+// TestStructOf "type already in binary is found" and TestStructOfAnonymous). Only a shape the
+// program does not declare is minted. `struct{}` is answered before either, by the managed form
+// golib already declares (EmptyStruct IS Go's empty struct, and GoTypeName/HasGoName both
+// special-case it).
 //
 // Also recorded: a directional-channel FIELD keeps its identity (the direction is in the shape key)
 // but not its description — the minted field is a plain channel<T>, so Field(i).Type.ChanDir()
@@ -4230,10 +4229,7 @@ public static Type StructOf(slice<StructField> fields) {
                 lastzero = size;
             }
         }
-        // The dims rendering comes from abi.descriptorDimsKey and is not restated, so a shape key
-        // and the descriptor it stands for can never separate the same two types differently.
-        string dimsKey = abi.descriptorDimsKey(dims, null, chanDirOfReflectType(field.Type), keyDims);
-        synth[(int)i] = new GoSynthField(name, ft, (@string)field.Tag, field.Anonymous, dims, keyDims, dimsKey);
+        synth[(int)i] = synthFieldOf(field, ft);
     }
     // Go's trailing byte for a non-zero struct ending in a zero-sized field, so that a pointer
     // past the last field cannot escape the object -- and its own wrap test, which is the third
@@ -4251,7 +4247,110 @@ public static Type StructOf(slice<StructField> fields) {
         throw panic("reflect.StructOf: struct size would exceed virtual address space");
     }
 
-    return toType(abi.synthType(GoStructSynthesis.SynthesizeStructType(synth, pkgpath)));
+    return toType(abi.synthType(GoStructSynthesis.SynthesizeStructType(synth, pkgpath, programStructOfShape)));
+}
+
+// The program's own unnamed struct types, by shape: Go's StructOf answers the binary's type when the program declares
+// one with the same fields (typesByString over typelinks), so `StructOf([F int]) == TypeOf(struct{ F int }{})` and a
+// value built from it asserts to `struct{ F int }`. A converter-lifted anonymous struct is a value type marked
+// [GoType("dyn")] with no [GoLocalName], the same test GoReflect.HasGoName answers "unnamed" on. Each one is described
+// through the same reflect machinery as any struct and its shape key computed from the same field rendering StructOf
+// applies to its argument (synthFieldOf), so the two keys agree exactly when Go's two types are identical.
+//
+// The index is built lazily, only on a StructOf call that misses the intern, and at most once per loaded assembly
+// that references golib; an assembly loaded later is indexed at the next miss. Where the program lifts one shape twice
+// (in two packages, the board's cross-context lift split), the ordinal-least assembly-qualified name is taken, so the
+// answer does not depend on load order; == between the two lifts already splits.
+//
+// Trimming and Native AOT: the index roots nothing new. It holds System.Type values of types the program compiled,
+// never an instance, for the life of the process as every Type-keyed cache in this bridge does, and it adds no
+// reflection requirement a trimmer must keep. A lift the trimmer removed is not returned by GetTypes, so it is not a
+// candidate: no value of that type exists, and minting is the correct answer. A lift kept without its [GoType]
+// metadata is answered as before this lookup existed, with a mint. Where assembly references are not available
+// (Native AOT), the assembly is scanned rather than skipped.
+private static readonly object s_programStructsLock = new();
+private static readonly System.Collections.Generic.Dictionary<string, System.Type> s_programStructs = new(StringComparer.Ordinal);
+private static readonly System.Collections.Generic.HashSet<System.Reflection.Assembly> s_programStructsIndexed = [];
+
+private static System.Type? programStructOfShape(string shape) {
+    lock (s_programStructsLock) {
+        System.Reflection.Assembly golib = typeof(GoStructSynthesis).Assembly;
+        string? golibName = golib.GetName().Name;
+        foreach (System.Reflection.Assembly assembly in AppDomain.CurrentDomain.GetAssemblies()) {
+            if (!s_programStructsIndexed.Add(assembly) || assembly.IsDynamic) {
+                continue;
+            }
+            if (assembly != golib && !referencesGolib(assembly, golibName)) {
+                continue;
+            }
+            System.Type?[] types;
+            try {
+                types = assembly.GetTypes();
+            } catch (ReflectionTypeLoadException e) {
+                types = e.Types;
+            }
+            foreach (System.Type? candidate in types) {
+                if (candidate is null || !candidate.IsValueType || candidate.IsGenericType || candidate == typeof(EmptyStruct) ||
+                    candidate.GetCustomAttribute<GoTypeAttribute>(false) is not { Definition: "dyn" } || GoReflect.HasGoName(candidate)) {
+                    continue;
+                }
+                string? key = programStructShapeKey(candidate);
+                if (key is null) {
+                    continue;
+                }
+                if (!s_programStructs.TryGetValue(key, out System.Type? held) ||
+                    string.CompareOrdinal(candidate.AssemblyQualifiedName, held.AssemblyQualifiedName) < 0) {
+                    s_programStructs[key] = candidate;
+                }
+            }
+        }
+        return s_programStructs.TryGetValue(shape, out System.Type? declared) ? declared : null;
+    }
+}
+
+private static bool referencesGolib(System.Reflection.Assembly assembly, string? golibName) {
+    try {
+        return System.Array.FindIndex(assembly.GetReferencedAssemblies(), name => name.Name == golibName) >= 0;
+    } catch (Exception) {
+        return true;
+    }
+}
+
+// A lifted struct's shape key, or null when it cannot be described as a StructOf argument could (no fields, a field
+// whose type has no synthesized form) or the description throws: such a type is simply not a candidate.
+private static string? programStructShapeKey(System.Type lifted) {
+    try {
+        Type rt = toType(abi.synthType(lifted));
+        nint n = rt.NumField();
+        if (n == 0) {
+            return null;
+        }
+        var synth = new GoSynthField[(int)n];
+        @string pkgpath = ""u8;
+        for (nint i = 0; i < n; i++) {
+            StructField field = rt.Field((nint)i);
+            if (!field.IsExported() && pkgpath == ""u8) {
+                pkgpath = field.PkgPath;
+            }
+            System.Type? ft = sysTypeOfReflectType(field.Type);
+            if (ft is null) {
+                return null;
+            }
+            synth[(int)i] = synthFieldOf(field, ft);
+        }
+        return GoStructSynthesis.ShapeKey(synth, pkgpath);
+    } catch (Exception) {
+        return null;
+    }
+}
+
+// One field as GoStructSynthesis keys and mints it. The dims rendering comes from abi.descriptorDimsKey and is not
+// restated, so a shape key and the descriptor it stands for can never separate the same two types differently.
+private static GoSynthField synthFieldOf(StructField field, System.Type ft) {
+    nint[]? dims = arrayDimsOfReflectType(field.Type);
+    nint[]? keyDims = keyDimsOfReflectType(field.Type);
+    string dimsKey = abi.descriptorDimsKey(dims, null, chanDirOfReflectType(field.Type), keyDims);
+    return new GoSynthField(field.Name, ft, (@string)field.Tag, field.Anonymous, dims, keyDims, dimsKey);
 }
 
 } partial class reflectᴛValue {
