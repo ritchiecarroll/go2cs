@@ -2881,6 +2881,9 @@ public class A1_TranspileTests : BehavioralTestBase
     public void CheckReflectFieldAddrWrite() => CheckTarget("ReflectFieldAddrWrite");
 
     [TestMethod]
+    public void CheckReflectFieldElemMapKeyDims() => CheckTarget("ReflectFieldElemMapKeyDims");
+
+    [TestMethod]
     public void CheckReflectFieldMetadata() => CheckTarget("ReflectFieldMetadata");
 
     [TestMethod]
