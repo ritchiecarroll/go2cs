@@ -2224,14 +2224,14 @@ func (v *Visitor) identHasHeapBox(obj types.Object, identType types.Type) bool {
 // an earlier function can never be consulted while converting a later one. That is why the cache is
 // only lazily created and never cleared.
 func (v *Visitor) identAddressTaken(obj types.Object) bool {
+	if taken, found := v.identAddressTakenCache[obj]; found {
+		return taken
+	}
+
 	scope := v.addressTakenScope(obj)
 
 	if scope == nil {
 		return false
-	}
-
-	if taken, found := v.identAddressTakenCache[obj]; found {
-		return taken
 	}
 
 	taken := v.objectAddressTaken(obj, scope, true)

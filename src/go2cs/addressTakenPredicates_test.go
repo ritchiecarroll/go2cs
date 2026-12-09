@@ -157,11 +157,23 @@ func TestIdentAddressTakenMemoizesPerObject(t *testing.T) {
 	}
 
 	// With neither a current function declaration nor a file a fresh call cannot walk anything, so a
-	// second true answer can only have come from the cache.
+	// second true answer can only have come from the cache: the lookup comes before addressTakenScope.
 	visitor.currentFuncDecl = nil
+	visitor.astFile = nil
+
+	if !visitor.identAddressTaken(obj) {
+		t.Fatal("a memoized answer must be served from the cache before any scope is computed")
+	}
+
+	// Uncached, the same call has nothing to walk: it answers false and does not memoize the miss.
+	delete(visitor.identAddressTakenCache, obj)
 
 	if visitor.identAddressTaken(obj) {
-		t.Fatal("identAddressTaken must return false with nothing to walk, cache or not")
+		t.Fatal("identAddressTaken must return false with nothing to walk")
+	}
+
+	if _, found := visitor.identAddressTakenCache[obj]; found {
+		t.Fatal("a nil scope must not be memoized")
 	}
 }
 
