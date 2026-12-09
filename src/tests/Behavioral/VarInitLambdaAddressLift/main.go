@@ -69,6 +69,11 @@ var single = func() string {
 	return fmt.Sprint(v, " ", *p)
 }
 
+// A struct literal whose keyed field is the literal.
+type holder struct{ f func() string }
+
+var field = holder{f: func() string { var v any; var p *int; setAny(&v); setPtr(&p); return fmt.Sprint(v, " ", *p) }}
+
 // A var whose initializer CALLS the literal: the value is computed during package initialization. The recover
 // keeps a lost write from ending the program before main reports the other arms.
 var computed = func() (s string) {
@@ -97,5 +102,7 @@ func main() {
 		run(c.name, c.f)
 	}
 	run("single", single)
+	run("second", second)
+	run("field", field.f)
 	fmt.Println("computed:", computed)
 }

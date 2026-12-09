@@ -50,7 +50,8 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AA4gkoCAooCAooKCgoKCgtig9piAgKKAgKKAgKKAgKSCgpSmgoCSgqSAgKKAgKKAgKKAgKKAgICigICAooCAooCAuIKCgoKCqoKCgqaCgqiCgoKmkpSCgpSC", "22-22:1;87-91:1", "", "138=Invoke/1/1/9", "", "139:43,140:9,150:39,151:9")]
+[assembly: GoPositionMap("main.go", "main.cs", "AA4gkoCAooCAooKCgoKCgtig9piAgKKAgKKAgKKAgKSCgpSmgoCSgqSAgKKAgKKAgKKAgKKAgICigICAooCAooCAuIKCgoKC7ICAgICAqIKCgqaCgqiCgoKmkpSCgpSCgoI=", "22-22:1;92-96:1", "", "150=Invoke/1/1/9", "", "151:43,152:9,162:39,163:9")]
+[assembly: GoPositionMap("second.go", "second.cs", "7oKCgoKC")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -68,6 +69,7 @@ public static partial class main_package
     // <TypeAccessibility>
     internal partial class namedPtr {}
     internal partial struct casesᴛ1 {}
+    internal partial struct holder {}
     internal partial struct named {}
     internal partial struct setter {}
     // </TypeAccessibility>

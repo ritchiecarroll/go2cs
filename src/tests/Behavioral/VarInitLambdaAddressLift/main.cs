@@ -135,8 +135,20 @@ partial struct casesᴛ1 /*dyn*/ {
     return fmt.Sprint(v, " ", p.Value);
 }; }
 
-internal static @string computed = func([GoFunc("init.func16")] @string () => { @string s = default; GoFrame ᒐ = default; try {
-    defer([GoFunc("init.func16.1")] () => {
+partial struct holder {
+    internal Func<@string> f;
+}
+
+[GoLazy] partial class lazyᴛfield { internal static holder field = new holder(f: [GoFunc("init.func16")] () => {
+    ref var v = ref heap<any>(out var Ꮡv);
+    ref var p = ref heap<ж<nint>>(out var Ꮡp);
+    setAny(ref (Ꮡv).DerefOrNull());
+    setPtr(ref (Ꮡp).DerefOrNull());
+    return fmt.Sprint(v, " ", p.Value);
+}); }
+
+internal static @string computed = func([GoFunc("init.func17")] @string () => { @string s = default; GoFrame ᒐ = default; try {
+    defer([GoFunc("init.func17.1")] () => {
         var r = recover(); if (r != nil) {
             s = fmt.Sprint("panic: ", r);
         }
@@ -161,6 +173,8 @@ internal static void main() {
         run(c.name, c.f);
     }
     run("single", single);
+    run("second", second);
+    run("field", field.f);
     fmt.Println("computed:", computed);
 }
 
