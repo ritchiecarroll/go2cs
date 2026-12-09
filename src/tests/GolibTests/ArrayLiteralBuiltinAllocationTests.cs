@@ -25,11 +25,13 @@ namespace GolibTests;
 /// turns <see cref="FullLengthLiteralAllocatesWhatTheProjectionDid"/> red.
 /// <para>
 /// Each side is the least of <see cref="Windows"/> equal windows of <see cref="LoopCount"/> literals after the
-/// warm-up. A per-literal regression lands in every window at <see cref="LoopCount"/> times its size, and a
-/// one-time event cannot land in all five. The smallest per-literal regression the minimum still catches is 1 B
-/// per literal, 1000 B per window. A single window once read 24 B over on the short builtin in a full Release
-/// run and never reproduced in isolation, neither with tier-up forced inside the window nor with the thread's
-/// allocations shifted before it; the mechanism is unmeasured.
+/// warm-up, and the two are compared for equality. Any cost that lands in every window fails the equality, however
+/// small; a per-literal one moves each window by <see cref="LoopCount"/> times its size. A one-time event cannot land
+/// in all five. What the minimum gives up is a cost that lands in some windows but not all: a one-time allocation
+/// after the warm-up, or amortized growth whose period is longer than <see cref="LoopCount"/> literals. A single
+/// window would have read either one; the minimum does not. A single window once read 24 B over on the short
+/// builtin in a full Release run and never reproduced in isolation, neither with tier-up forced inside the window
+/// nor with the thread's allocations shifted before it; the mechanism is unmeasured.
 /// </para>
 /// </remarks>
 [TestClass]
