@@ -3112,12 +3112,12 @@ third argument of its cargo. A slice or array that holds a map reads them from i
 		{"C make", 5, make(chan map[[7]int]bool)},
 ```
 
-<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:75 -->
+<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:80 -->
 ```csharp
         new("F empty", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2)),
 ```
 
-<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:83 -->
+<!-- source: src/tests/Behavioral/ReflectFieldElemMapKeyDims/main.cs.target:89 -->
 ```csharp
         new("C make", 5, new channel<map<array<nint>, bool>>(0, ChanCargo.Of(null, null, new nint[] { 7 }))),
 ```
