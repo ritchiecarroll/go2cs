@@ -23,11 +23,20 @@ namespace GolibTests;
 /// <c>TotalAlloc</c>. The short form, <see cref="builtin.array{T}(nint, T[])"/>, pads as
 /// <c>.array(length)</c> does, and is held to the same parity. A deliberate copy in the full-length builtin
 /// turns <see cref="FullLengthLiteralAllocatesWhatTheProjectionDid"/> red.
+/// <para>
+/// Each side is the least of <see cref="Windows"/> equal windows of <see cref="LoopCount"/> literals after the
+/// warm-up. A per-literal regression lands in every window at <see cref="LoopCount"/> times its size, and a
+/// one-time event cannot land in all five. The smallest per-literal regression the minimum still catches is 1 B
+/// per literal, 1000 B per window. A single window once read 24 B over on the short builtin in a full Release
+/// run and never reproduced in isolation, neither with tier-up forced inside the window nor with the thread's
+/// allocations shifted before it; the mechanism is unmeasured.
+/// </para>
 /// </remarks>
 [TestClass]
 public class ArrayLiteralBuiltinAllocationTests
 {
     private const int LoopCount = 1000;
+    private const int Windows = 5;
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static long MeasureProjection()
@@ -35,12 +44,19 @@ public class ArrayLiteralBuiltinAllocationTests
         for (int warm = 0; warm < 32; warm++)
             AllocationProbe.Escape(new nint[] { 1, 2, 3 }.array());
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        long least = long.MaxValue;
 
-        for (int i = 0; i < LoopCount; i++)
-            AllocationProbe.Escape(new nint[] { 1, 2, 3 }.array());
+        for (int window = 0; window < Windows; window++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
 
-        return GC.GetAllocatedBytesForCurrentThread() - before;
+            for (int i = 0; i < LoopCount; i++)
+                AllocationProbe.Escape(new nint[] { 1, 2, 3 }.array());
+
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        return least;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -49,12 +65,19 @@ public class ArrayLiteralBuiltinAllocationTests
         for (int warm = 0; warm < 32; warm++)
             AllocationProbe.Escape(builtin.array<nint>([1, 2, 3]));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        long least = long.MaxValue;
 
-        for (int i = 0; i < LoopCount; i++)
-            AllocationProbe.Escape(builtin.array<nint>([1, 2, 3]));
+        for (int window = 0; window < Windows; window++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
 
-        return GC.GetAllocatedBytesForCurrentThread() - before;
+            for (int i = 0; i < LoopCount; i++)
+                AllocationProbe.Escape(builtin.array<nint>([1, 2, 3]));
+
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        return least;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -63,12 +86,19 @@ public class ArrayLiteralBuiltinAllocationTests
         for (int warm = 0; warm < 32; warm++)
             AllocationProbe.Escape(new byte[] { 1, 2 }.array(8));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        long least = long.MaxValue;
 
-        for (int i = 0; i < LoopCount; i++)
-            AllocationProbe.Escape(new byte[] { 1, 2 }.array(8));
+        for (int window = 0; window < Windows; window++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
 
-        return GC.GetAllocatedBytesForCurrentThread() - before;
+            for (int i = 0; i < LoopCount; i++)
+                AllocationProbe.Escape(new byte[] { 1, 2 }.array(8));
+
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        return least;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -77,12 +107,19 @@ public class ArrayLiteralBuiltinAllocationTests
         for (int warm = 0; warm < 32; warm++)
             AllocationProbe.Escape(builtin.array<byte>(8, [1, 2]));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        long least = long.MaxValue;
 
-        for (int i = 0; i < LoopCount; i++)
-            AllocationProbe.Escape(builtin.array<byte>(8, [1, 2]));
+        for (int window = 0; window < Windows; window++)
+        {
+            long before = GC.GetAllocatedBytesForCurrentThread();
 
-        return GC.GetAllocatedBytesForCurrentThread() - before;
+            for (int i = 0; i < LoopCount; i++)
+                AllocationProbe.Escape(builtin.array<byte>(8, [1, 2]));
+
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
+        }
+
+        return least;
     }
 
     [TestMethod]
@@ -93,7 +130,7 @@ public class ArrayLiteralBuiltinAllocationTests
 
         // Self-control: the meter sees the literal's own array, so an equal pair is not two blind zeros.
         Assert.IsTrue(projection >= LoopCount * 3 * IntPtr.Size, $"the projection read {projection} B: the meter is blind");
-        Assert.AreEqual(projection, builtinForm, $"array<nint>([1, 2, 3]) allocated {builtinForm} B against the projection's {projection} B over {LoopCount} literals");
+        Assert.AreEqual(projection, builtinForm, $"array<nint>([1, 2, 3]) allocated {builtinForm} B against the projection's {projection} B over {LoopCount} literals, the least of {Windows} windows");
     }
 
     [TestMethod]
@@ -103,7 +140,7 @@ public class ArrayLiteralBuiltinAllocationTests
         long builtinForm = MeasureShortBuiltin();
 
         Assert.IsTrue(projection >= LoopCount * 8, $"the short projection read {projection} B: the meter is blind");
-        Assert.AreEqual(projection, builtinForm, $"array<byte>(8, [1, 2]) allocated {builtinForm} B against the projection's {projection} B over {LoopCount} literals");
+        Assert.AreEqual(projection, builtinForm, $"array<byte>(8, [1, 2]) allocated {builtinForm} B against the projection's {projection} B over {LoopCount} literals, the least of {Windows} windows");
     }
 
     [TestMethod]
