@@ -381,173 +381,55 @@ private static System.Type? elementTypeOf(Value v) {
     return v.typ_ == nil ? null : GoReflect.ElementType(v.typ_.Value.sysType);
 }
 
-// The comparers DeepEqual uses for a sequence of one scalar element kind, or null for any other kind.
+// The span arms: a slice of one scalar element kind, and one level down, a sequence whose element is a
+// RAW slice<E> or array<E> of one. Each is answered by the VALUE's own IGoReflectSequence member, which
+// returns null for any other element type, and the walk then decides as before.
 //
-// ⚠ NATIVE AOT: every arm names its instantiations at compile time, so a Native AOT image carries their
-// code. This table replaced a run-time MakeGenericType / MakeGenericMethod / CreateDelegate over the
-// element's System.Type, which the JIT can do and a Native AOT image cannot: there DeepEqual over a slice
-// of ANY of these kinds exited 2 with NotSupportedException ("operatorSpanEquality`1[go.string] is
-// missing native code"), measured on linux-x64 and win-x64 (seat P5-AOT-DEEPEQUAL). So nothing here
-// may build a generic from a run-time Type, and the table IS the admitted set: a kind with no arm takes
-// the elementwise walk, which needs no generated code.
+// ⚠ NATIVE AOT: nothing here builds a generic from a run-time Type. The member is a default member of
+// golib's IArray<T>, compiled for exactly the sequence types the program already has, so a Native AOT
+// image carries the code for every value that can reach this arm and roots nothing more. Two earlier
+// forms are why: a run-time MakeGenericType / MakeGenericMethod / CreateDelegate over the element's
+// System.Type, which exited 2 under Native AOT on a slice of ANY admitted kind (NotSupportedException,
+// "missing native code", measured on linux-x64 and win-x64, seat P5-AOT-DEEPEQUAL); and the closed
+// table of instantiations that fixed it, which rooted a slice and an array of every admitted kind, the
+// nested shapes included, in every Native AOT program that references reflect (about 6 MB on a win-x64
+// control).
 //
-// The BITWISE kinds (one vectorised span compare) are those whose bitwise equality is exactly Go's `==`:
-// the integers and bool. golib's uintptr is a STRUCT, not a BCL primitive, and is admitted on a READ
-// rather than an assumption: `Equals(uintptr other) => Value == other.Value` (uintptr.cs:65) is an
-// integer comparison of the nuint backing, and its float operators are explicit CONVERSIONS, not
-// equality. Aliases are golib's: int8 = SByte, uint8 = Byte, int/uint = nint/nuint (golib.csproj).
+// The admitted set is golib's GoContentEquality<T>.IsScalar: the integers, bool and golib's uintptr,
+// compared bitwise; and float32, float64, complex64, complex128 and strings, compared with their own
+// `==`, which is Go's. ⚠ float32/float64 are NOT bitwise ON PURPOSE and the omission is load-bearing:
+// under Go's `==` NaN != NaN, while Double.Equals(NaN, NaN) -- which a bitwise span compare dispatches
+// to -- is TRUE. Admitting them to the bitwise set inverts a real answer on a shape the alloc suite
+// cannot see (arm5 control B: exactly 3 NaN rows red). A DEFINED element type (`type MyInt int`) is not
+// admitted: it is its own wrapper type and takes the elementwise walk -- correct, merely unaccelerated.
+// A defined SLICE type over an admitted element IS admitted, as the []byte arm admits one.
 //
-// ⚠ float32/float64 are NOT bitwise ON PURPOSE and the omission is load-bearing: Go compares floats with
-// `==`, under which NaN != NaN, while Double.Equals(NaN, NaN) -- which SequenceEqual dispatches to -- is
-// TRUE. Admitting them inverts a real answer on a shape the alloc suite cannot see (arm5 control B:
-// exactly 3 NaN rows red). They, complex64 (golib's struct), complex128 (the BCL's Complex; both compare
-// part by part with float `==`) and strings (whose `==` compares the bytes) are the OPERATOR kinds,
-// compared element by element with the type's own `==` operator, which is Go's.
-//
-// A DEFINED ELEMENT type (`type MyInt int`) has no arm: it arrives as its own wrapper System.Type and
-// takes the elementwise walk -- correct, merely unaccelerated. A defined SLICE type over a listed
-// element DOES take this path, through the shared-backing view ctor, exactly as the []byte arm does.
-private static Func<object, object, bool>? scalarComparerOf(System.Type elemType, sequenceShape shape) =>
-    elemType == typeof(bool) ? comparerOf<bool, bitwiseSpanEquality<bool>>(shape)
-    : elemType == typeof(sbyte) ? comparerOf<sbyte, bitwiseSpanEquality<sbyte>>(shape)
-    : elemType == typeof(byte) ? comparerOf<byte, bitwiseSpanEquality<byte>>(shape)
-    : elemType == typeof(short) ? comparerOf<short, bitwiseSpanEquality<short>>(shape)
-    : elemType == typeof(ushort) ? comparerOf<ushort, bitwiseSpanEquality<ushort>>(shape)
-    : elemType == typeof(int) ? comparerOf<int, bitwiseSpanEquality<int>>(shape)
-    : elemType == typeof(uint) ? comparerOf<uint, bitwiseSpanEquality<uint>>(shape)
-    : elemType == typeof(long) ? comparerOf<long, bitwiseSpanEquality<long>>(shape)
-    : elemType == typeof(ulong) ? comparerOf<ulong, bitwiseSpanEquality<ulong>>(shape)
-    : elemType == typeof(nint) ? comparerOf<nint, bitwiseSpanEquality<nint>>(shape)
-    : elemType == typeof(nuint) ? comparerOf<nuint, bitwiseSpanEquality<nuint>>(shape)
-    : elemType == typeof(uintptr) ? comparerOf<uintptr, bitwiseSpanEquality<uintptr>>(shape)
-    : elemType == typeof(float) ? comparerOf<float, operatorSpanEquality<float>>(shape)
-    : elemType == typeof(double) ? comparerOf<double, operatorSpanEquality<double>>(shape)
-    : elemType == typeof(complex64) ? comparerOf<complex64, operatorSpanEquality<complex64>>(shape)
-    : elemType == typeof(System.Numerics.Complex) ? comparerOf<System.Numerics.Complex, operatorSpanEquality<System.Numerics.Complex>>(shape)
-    : elemType == typeof(@string) ? comparerOf<@string, operatorSpanEquality<@string>>(shape)
-    : null;
-
-// Which sequence a comparer walks: a slice of E, or a sequence whose element is a slice<E> or an array<E>.
-private enum sequenceShape { Slice, SliceElements, ArrayElements }
-
-private static Func<object, object, bool> comparerOf<E, C>(sequenceShape shape) where C : ISpanEquality<E> => shape switch {
-    sequenceShape.Slice => scalarSliceEqualOf<E, C>,
-    sequenceShape.SliceElements => sliceElementsEqualOf<E, C>,
-    _ => arrayElementsEqualOf<E, C>
-};
-
-// One cached delegate per element type; a null memoises a REFUSAL so an inadmissible kind is rejected
-// without re-deciding. The factory is STATIC -- the key IS the state -- so a cache hit allocates no
-// display-class closure, which is the cost the descriptor caches were carrying until train 33.
-private static readonly ConcurrentDictionary<System.Type, Func<object, object, bool>?> s_scalarSliceEq = new();
-
+// Both sides are the same Go type (the caller's AreEqual check); the Slice arm has settled nil-ness,
+// length and the same initial entry of the same backing, so only content remains. elemType is null for
+// a synthetic descriptor with no managed type, which keeps the walk it always had.
 private static bool tryScalarSliceEqual(object? a, object? b, System.Type? elemType, out bool equal) {
-    equal = false;
-    if (a is null || b is null || elemType is null) {
-        return false;
-    }
-    Func<object, object, bool>? cmp = s_scalarSliceEq.GetOrAdd(elemType, static et => scalarComparerOf(et, sequenceShape.Slice));
-    if (cmp is null) {
-        return false;
-    }
-    equal = cmp(a, b);
-    return true;
+    return trySequenceContentEqual(a, b, elemType, elementsAreSequences: false, out equal);
 }
 
-// A raw slice<E> unboxes; a DEFINED slice type over E reaches its window through the same shared
-// backing view ctor GoReflect.byteSliceViewOf uses, so both shapes alias rather than copy.
-private static bool scalarSliceEqualOf<E, C>(object a, object b) where C : ISpanEquality<E> {
-    slice<E> x = a is slice<E> rawA ? rawA : new slice<E>((ISlice<E>)a);
-    slice<E> y = b is slice<E> rawB ? rawB : new slice<E>((ISlice<E>)b);
-    return C.Equal(x.ToSpan(), y.ToSpan());
-}
-
-// Content equality over two equal-length spans of one element kind, as Go's `==` decides it.
-private interface ISpanEquality<E> {
-    static abstract bool Equal(ReadOnlySpan<E> x, ReadOnlySpan<E> y);
-}
-
-// The bitwise kinds: one vectorised span compare.
-private readonly struct bitwiseSpanEquality<E> : ISpanEquality<E> where E : IEquatable<E> {
-    public static bool Equal(ReadOnlySpan<E> x, ReadOnlySpan<E> y) => x.SequenceEqual(y);
-}
-
-// The operator kinds, compared with E's `==`: NaN != NaN, as in Go.
-private readonly struct operatorSpanEquality<E> : ISpanEquality<E> where E : System.Numerics.IEqualityOperators<E, E, bool> {
-    public static bool Equal(ReadOnlySpan<E> x, ReadOnlySpan<E> y) {
-        for (int i = 0; i < x.Length; i++) {
-            if (x[i] != y[i]) {
-                return false;
-            }
-        }
-        return true;
-    }
-}
-
-// A sequence (slice or array, raw or defined) whose element is a RAW slice<E> or array<E> of a kind
-// scalarComparerOf admits. Keyed by the outer sequence's element type; a null memoises a refusal.
-private static readonly ConcurrentDictionary<System.Type, Func<object, object, bool>?> s_nestedSequenceEq = new();
-
-// Both sides are the same Go type (the caller's AreEqual check) and the outer lengths are equal (the
-// Slice arm checked them; an array's length is its type), so only the elements remain.
+// Each inner slice pair is decided as deepValueEqual decides two slices: nil-ness, then length, then the
+// same initial entry of the same backing (&x[0] == &y[0], which Go takes before reading any content, so
+// a shared []float64{NaN} is equal to itself), then content; an inner array pair by content alone. Go
+// also marks each inner pair visited; that changes no answer here, because an element of a scalar kind
+// cannot lead back to the pair, and a later re-encounter of a pair only short-circuits a comparison that
+// already returned true. The outer lengths are equal: the Slice arm checked them, and an array's length
+// is its type.
 private static bool tryNestedSequenceEqual(object? a, object? b, System.Type? elemType, out bool equal) {
+    return trySequenceContentEqual(a, b, elemType, elementsAreSequences: true, out equal);
+}
+
+private static bool trySequenceContentEqual(object? a, object? b, System.Type? elemType, bool elementsAreSequences, out bool equal) {
     equal = false;
-    if (a is null || b is null || elemType is null) {
+    if (a is not IGoReflectSequence sequence || b is null || elemType is null) {
         return false;
     }
-    Func<object, object, bool>? cmp = s_nestedSequenceEq.GetOrAdd(elemType, static et => nestedSequenceComparer(et));
-    if (cmp is null) {
-        return false;
-    }
-    equal = cmp(a, b);
-    return true;
-}
-
-private static Func<object, object, bool>? nestedSequenceComparer(System.Type elemType) {
-    if (!elemType.IsGenericType) {
-        return null;
-    }
-    System.Type definition = elemType.GetGenericTypeDefinition();
-    sequenceShape? shape = definition == typeof(slice<>) ? sequenceShape.SliceElements
-        : definition == typeof(array<>) ? sequenceShape.ArrayElements
-        : null;
-    return shape is sequenceShape known ? scalarComparerOf(elemType.GetGenericArguments()[0], known) : null;
-}
-
-// Each element pair is decided as deepValueEqual decides two slices: nil-ness, then length, then the
-// same initial entry of the same backing (&x[0] == &y[0], which Go takes before reading any content,
-// so a shared []float64{NaN} is equal to itself), then content. Go also marks each inner pair visited;
-// that changes no answer here, because an element of a scalar kind cannot lead back to the pair, and a
-// later re-encounter of a pair only short-circuits a comparison that already returned true.
-private static bool sliceElementsEqualOf<E, C>(object a, object b) where C : ISpanEquality<E> {
-    ReadOnlySpan<slice<E>> x = ((IArray<slice<E>>)a).ToSpan();
-    ReadOnlySpan<slice<E>> y = ((IArray<slice<E>>)b).ToSpan();
-    for (int i = 0; i < x.Length; i++) {
-        if (x[i].IsNil != y[i].IsNil || x[i].Length != y[i].Length) {
-            return false;
-        }
-        ReadOnlySpan<E> xs = x[i].ToSpan();
-        ReadOnlySpan<E> ys = y[i].ToSpan();
-        if (xs.IsEmpty || Unsafe.AreSame(ref MemoryMarshal.GetReference(xs), ref MemoryMarshal.GetReference(ys))) {
-            continue;
-        }
-        if (!C.Equal(xs, ys)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-// An array element has no nil and no identity shortcut in Go's Array arm: content only.
-private static bool arrayElementsEqualOf<E, C>(object a, object b) where C : ISpanEquality<E> {
-    ReadOnlySpan<array<E>> x = ((IArray<array<E>>)a).ToSpan();
-    ReadOnlySpan<array<E>> y = ((IArray<array<E>>)b).ToSpan();
-    for (int i = 0; i < x.Length; i++) {
-        if (!C.Equal(x[i].ToSpan(), y[i].ToSpan())) {
-            return false;
-        }
-    }
-    return true;
+    bool? answer = sequence.ReflectContentEqual(b, elementsAreSequences);
+    equal = answer.GetValueOrDefault();
+    return answer.HasValue;
 }
 
 // mapElemValue builds the Value for one map entry, typed by the map's declared element type — the

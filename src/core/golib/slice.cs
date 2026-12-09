@@ -279,7 +279,7 @@ public interface IGoReflectSlice
 [System.Diagnostics.DebuggerDisplay("len = {Length}, cap = {Capacity}")]
 [System.Diagnostics.DebuggerTypeProxy(typeof(slice<>.DebugView))]
 [CollectionBuilder(typeof(SliceBuilder), nameof(SliceBuilder.Create))]
-public readonly struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquatable<ISlice>, IEquatable<IArray>, ISupportMake<slice<T>>, ISliceWrap<slice<T>, T>, IByteSeq<slice<T>, T>, ISliceBacking
+public readonly partial struct slice<T> : ISlice<T>, IList<T>, IReadOnlyList<T>, IEquatable<ISlice>, IEquatable<IArray>, ISupportMake<slice<T>>, ISliceWrap<slice<T>, T>, IByteSeq<slice<T>, T>, ISliceBacking
 {
     // The debugger's view (DebuggerTypeProxy): Go's len and cap, and the elements of the len window --
     // never the backing array around it. Built only when a debugger expands a slice.

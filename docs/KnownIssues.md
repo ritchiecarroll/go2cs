@@ -1813,8 +1813,8 @@ a boolean, an integer, a float, a complex number or a string: `[]string`, `[]int
 level down (`[][]byte`, `[][2]int`) and inside a map or struct (`map[string][]string`). Go and the JIT answer the
 comparison. A slice of a defined element type (`type MyInt int`) and every other shape are not affected.
 
-**Fixed in the go.* 1.26.12.1 packages**: `DeepEqual` takes its comparer for each of those element types from a table written
-in the source, so Native AOT has code for every one of them. The go.* 1.24.13.4 through 1.24.13.7 packages and the go.*
+**Fixed in the go.* 1.26.12.1 packages**: `DeepEqual` asks the slice value itself to compare its elements, so Native AOT
+has code for every slice type the program holds, and for no other. The go.* 1.24.13.4 through 1.24.13.7 packages and the go.*
 1.26.10.1 through 1.26.11.1 packages have the issue; with them, use the workaround below.
 
 **Cause.** To compare such a slice without a `reflect.Value` per element, `DeepEqual` built its comparer at run time
@@ -1832,10 +1832,20 @@ AOT is required, compare such slices with `slices.Equal`, or with a loop, instea
      and nuget-1.26.10.1 through nuget-1.26.11.1. Reproduced on linux-x64 (ILC from the .NET 10.0.400 SDK): the row
      exits 2 at line 12 with i9's stack, and a 21-case probe exits 2 on 8 of 9 DeepEqual shapes (every admitted element
      kind it reached; only []MyInt passed). The fix replaces spanEqualityOf/genericComparer in
-     src/core/reflect/deepequal_impl.cs with scalarComparerOf, a switch over the 17 element types that names each
-     instantiation. Guarded by the behavioral row DeepEqualScalarSlices (published Native AOT linux-x64: exit 2 at its
+     src/core/reflect/deepequal_impl.cs with a call on the value: IGoReflectSequence.ReflectContentEqual, a default
+     member of golib's IArray<T> (src/core/golib/array.cs) that compares by GoContentEquality<T>.IsScalar and
+     ArrayElementEquality<T>.Equal, and one level down through IGoNestedSpanEquality on slice<T> and array<T>. The
+     first cut (872d4d8149, scalarComparerOf, a switch naming each of 17 instantiations in 3 shapes) answered as Go
+     does and cost +6,067,712 B of exe on i9's win-x64 control (COORD 20261209T150130Z: half the nested shapes, 45%
+     single-level shapes of unused kinds); COORD 20261209T154706Z ruled the dispatch through the value.
+     On the row (linux-x64
+     Native AOT, one publish each, the same tree with master's deepequal_impl.cs as the baseline): exe 145,781,120 B
+     against 145,436,160 (+344,960 B: the row holds all 17 kinds in all 3 shapes, so this is the code for its own
+     values), IlcCompile 1,943 s against 1,862 s; the baseline exits 2, the fix prints every line as go run.
+     Guarded by the behavioral row DeepEqualScalarSlices (published Native AOT linux-x64: exit 2 at its
      red commit, every line equal to go run at the fix) and GolibTests DeepEqualAllocationTests.EveryScalarKindAnswersAsGoDoes
-     (the JIT half: Go's answer and zero allocations for each kind; the JIT cannot show the AOT defect).
+     (the JIT half: Go's answer and zero allocations for each kind; the JIT cannot show the AOT defect) and
+     ContentEqualAnswersOnlyForScalarKinds (the member answers for the scalar kinds and null for every other).
      Release named 1.26.12.1 by COORD 20261209T134736Z (the release ships on the Go 1.26.12 hop); the section's first
      sentence moved from 1.26.11.2 to 1.26.12.1 with it. -->
 
