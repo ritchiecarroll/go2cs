@@ -501,7 +501,9 @@ public class FieldArrayViewOverGoStructTests
     /// <summary>
     /// PIN, disclosed (the same KnownIssues entry): a struct that holds a reference has no address, so the view is
     /// over the field's own bytes, and a view wider than the field is refused in words that are true. Go reads A and
-    /// B. When such a view reads the field after it, this arm fails and the disclosure retires with it.
+    /// B. A one-element view is indexed in place; its slice (which a range over its values also takes) and an
+    /// element's address are refused by name, where Go answers both. When any of these reads as Go does, this arm
+    /// fails and the disclosure retires with it.
     /// </summary>
     [TestMethod]
     public void PinASameTypeViewOfAStructThatHoldsAReferenceEndsWithTheField()
@@ -510,6 +512,17 @@ public class FieldArrayViewOverGoStructTests
         ж<array<nint>> one = @unsafe.ArrayPointer<nint>.Of(named.of(NamedPair.ᏑA), 1);
 
         Assert.AreEqual((nint)1, one.ElementRef(0));
+
+        // Go's `(*[1]int)(unsafe.Pointer(&n.A))[:]` and `for _, v := range` over it: the converter emits `.slice()`.
+        string sliced = PanicText(() => one.slice());
+
+        StringAssert.Contains(sliced, "has no array<T> to dereference");
+        StringAssert.Contains(sliced, "a slice of it, a range over its values and the address of an element");
+
+        // Go's `&v[0]`: the converter emits `at<T>(0)`.
+        string address = PanicText(() => one.at<nint>(0));
+
+        StringAssert.Contains(address, "has no array<T> to dereference");
 
         string text = PanicText(() => @unsafe.ArrayPointer<nint>.Of(named.of(NamedPair.ᏑA), 2));
 
