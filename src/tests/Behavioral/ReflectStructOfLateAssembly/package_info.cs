@@ -49,7 +49,7 @@ using static go.main_package;
 // or has none - golib, the BCL and hand-written conversions - and reports its own C# position.
 
 // <GoSourcePositionMaps>
-[assembly: GoPositionMap("main.go", "main.cs", "AAkagoK4goKqgoKmgoI=", "", "", "12=TypeOf/1/2/1,TypeOf/2/2/2")]
+[assembly: GoPositionMap("main.go", "main.cs", "AAsigoKCuIKCgqqCgqaCgg==", "", "", "15=TypeOf/1/2/1,TypeOf/2/2/2")]
 // </GoSourcePositionMaps>
 
 namespace go;
@@ -67,6 +67,14 @@ public static partial class main_package
     // <TypeAccessibility>
     // </TypeAccessibility>
 
+    // Go initializes the packages of a program, then runs main. This program's packages initialize from
+    // ᴛᴛinit (package_init.cs), which the entry point runs before main, outside every
+    // module initializer. Registering it here, first, tells the imported packages that it will.
+
+    // <PackageInitializers>
+    [GoInit] internal static void initᴛᴛprogram() => builtin.initProgram(ᴛᴛinit);
+    // </PackageInitializers>
+
     // Go initializes an imported package before the importing package, for every import
     // form - not only the blank one. .NET would never load an assembly nothing has touched
     // yet, so each import that initializes anything is forced below: once per assembly, and
@@ -75,6 +83,8 @@ public static partial class main_package
 
     // <ImportInitializers>
     [GoInit] internal static void initᴛᴛimportꓸfmt() => builtin.initPackage(typeof(fmt_package));
+    [GoInit] internal static void initᴛᴛimportꓸgoꓸstructofinit() => builtin.initPackage(typeof(global::go.go.structofinit_package));
+    [GoInit] internal static void initᴛᴛimportꓸgoꓸzinit() => builtin.initPackage(typeof(global::go.go.zinit_package));
     [GoInit] internal static void initᴛᴛimportꓸreflect() => builtin.initPackage(typeof(reflect_package));
     // </ImportInitializers>
 }

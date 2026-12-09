@@ -1,6 +1,8 @@
 // ReflectStructOfLateAssembly guards reflect.StructOf's answer for a struct type declared only in a package whose code
 // has not run yet. Go's StructOf returns the binary's own type when the program declares one with the same fields, so
 // the type StructOf builds here equals the type of lateshapes.Make()'s result, even though StructOf is called first.
+// structofinit's init calls StructOf for a type only zinit declares, before zinit's init runs: the output's first two
+// lines show the two inits in Go's order, so finding zinit's type must not run zinit's init early.
 package main
 
 import (
@@ -8,9 +10,12 @@ import (
 	"reflect"
 
 	"go/lateshapes"
+	"go/structofinit"
+	"go/zinit"
 )
 
 func main() {
+	fmt.Println("main")
 	st := reflect.StructOf([]reflect.StructField{{Name: "LateField7", Type: reflect.TypeOf(0)}})
 	pt := reflect.StructOf([]reflect.StructField{
 		{Name: "A", Type: reflect.TypeOf(""), Tag: `json:"a"`},
@@ -19,6 +24,7 @@ func main() {
 	fmt.Println("before the call:", st.String())
 	fmt.Println("make:", late(st))
 	fmt.Println("pair:", latePair(pt))
+	fmt.Println("init order:", reflect.TypeOf(zinit.Make()) == structofinit.Built)
 }
 
 // late is a separate function, so the library's code runs only after StructOf has answered. main writes neither

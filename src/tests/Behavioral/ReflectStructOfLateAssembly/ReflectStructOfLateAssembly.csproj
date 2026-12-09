@@ -189,6 +189,8 @@
     <ProjectReference Include="$(go2csPath)core/fmt/fmt.csproj" />
     <ProjectReference Include="$(go2csPath)core/reflect/reflect.csproj" />
     <ProjectReference Include="lateshapes/go.lateshapes.csproj" />
+    <ProjectReference Include="structofinit/go.structofinit.csproj" />
+    <ProjectReference Include="zinit/go.zinit.csproj" />
   </ItemGroup>
 
   <ItemGroup>
