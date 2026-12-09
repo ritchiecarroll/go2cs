@@ -18,7 +18,8 @@
 // carrying an array<> field, and Value refuses a native array by design. The CONTROLS carry the scope:
 //
 //   - a re-pointed local keeps `.Value[i]` — after `q = other` the local may name a managed array;
-//   - a SAME-element view keeps array<T>.AliasPointer, the half that already windows real storage;
+//   - a SAME-element view of an array ELEMENT keeps array<T>.AliasPointer, the half that already windows real
+//     storage (a same-type view of a FIELD takes the helper, TestNativeFieldArrayViewTakesASameTypeField);
 //   - a field reached through a PROMOTION, an index or a call keeps the raw route. The raw route is spelled as
 //     the typed door, `@unsafe.Pointer.To<array<T>>(…)`, since the interior-pointer root
 //     (typedPointerDoor_test.go); it was the cast `(ж<array<T>>)(uintptr)(…)`.
@@ -36,15 +37,11 @@ import (
 	"testing"
 )
 
-// convertNativeFieldArrayViewFixture converts the one fixture every arm below reads.
+// convertNativeFieldArrayViewFixture converts the one fixture every arm below reads, except the same-type arm's.
 func convertNativeFieldArrayViewFixture(t *testing.T) string {
 	t.Helper()
 
-	root := t.TempDir()
-	appDir := filepath.Join(root, "app")
-
-	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/nativefieldview\n\ngo 1.23\n")
-	writeModuleFile(t, filepath.Join(appDir, "main.go"), `package main
+	return convertFieldViewModule(t, "nativefieldview", `package main
 
 import (
 	"fmt"
@@ -259,6 +256,17 @@ func main() {
 	fmt.Println(variable(), promoted(&embeds{}), elementRoot(make([]sockaddr, 2)), callRoot(&outer{}))
 }
 `)
+}
+
+// convertFieldViewModule converts a one-file module, example.com/<name>, and returns its main.cs.
+func convertFieldViewModule(t *testing.T, name string, source string) string {
+	t.Helper()
+
+	root := t.TempDir()
+	appDir := filepath.Join(root, "app")
+
+	writeModuleFile(t, filepath.Join(appDir, "go.mod"), "module example.com/"+name+"\n\ngo 1.23\n")
+	writeModuleFile(t, filepath.Join(appDir, "main.go"), source)
 
 	goRoot := build.Default.GOROOT
 
@@ -284,7 +292,7 @@ func main() {
 		t.Fatalf("ConvertModule: %v", err)
 	}
 
-	return readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", "nativefieldview", "main.cs"))
+	return readGenerated(t, filepath.Join(options.go2csPath, "src", "example.com", name, "main.cs"))
 }
 
 // emittedFunctionBody returns the emitted body of the named function — from its declaration to the
@@ -414,6 +422,169 @@ func TestNativeFieldArrayViewTakesAChainOfFieldSelections(t *testing.T) {
 
 		if strings.Contains(body, ".Value[") || strings.Contains(body, "@unsafe.Pointer.To<array<byte>>(") {
 			t.Errorf("%s: the raw route's pointer has no array behind its Value; neither may be emitted, got:\n%s", arm.function, body)
+		}
+	}
+}
+
+// A same-type view of a field, `(*[2]int)(unsafe.Pointer(&p.A))` over `struct{ A, B int }`, takes the helper as a
+// view of another element type does (the ARRAY-ALIAS-SCALAR-FIELD seat). It took array<T>.AliasPointer, whose
+// window opens only over element storage; a field is none, so the raw route answered and the first index panicked
+// with length 0 where Go reads A and B. The controls hold the scope: an array element keeps AliasPointer, and so do a
+// non-numeric element type, a promoted field and a field of an element (KnownIssues, "A same-type array view of a
+// struct field ..."). The behavioral row is ArrayAliasScalarField; the run-time arms are GolibTests
+// FieldArrayViewOverGoStructTests.
+func TestNativeFieldArrayViewTakesASameTypeField(t *testing.T) {
+	isolateConverterPathGlobals(t)
+	if testing.Short() {
+		t.Skip("integration test: runs the real converter over a module fixture")
+	}
+
+	mainCs := convertFieldViewModule(t, "sametypefieldview", `package main
+
+import (
+	"fmt"
+	"unsafe"
+)
+
+type pair struct{ A, B int }
+
+type quad struct {
+	H    uint8
+	X, Y uint16
+	Tail uint32
+}
+
+type inner struct{ U, V uint32 }
+
+type outer struct {
+	In inner
+	W  int
+}
+
+type myInt int
+
+type named struct{ M, M2 myInt }
+
+type pt struct{ X, Y int }
+
+type pts struct{ U, V pt }
+
+type flags struct{ A, B bool }
+
+type base struct{ E, F int }
+
+type embeds struct {
+	base
+	Z int
+}
+
+var shared pair
+
+func first(p *pair) int {
+	ar := (*[2]int)(unsafe.Pointer(&p.A))
+	ar[1] = 9
+	return ar[0]
+}
+
+func later(q *quad) uint16 {
+	y := (*[2]uint16)(unsafe.Pointer(&q.Y))
+	return y[1]
+}
+
+func twoDeep(o *outer) uint32 {
+	v := (*[2]uint32)(unsafe.Pointer(&o.In.U))
+	return v[1]
+}
+
+func namedElem(n *named) myInt {
+	v := (*[2]myInt)(unsafe.Pointer(&n.M))
+	return v[1]
+}
+
+func local() int {
+	var s pair
+	v := (*[2]int)(unsafe.Pointer(&s.A))
+	v[1] = 5
+	g := (*[2]int)(unsafe.Pointer(&shared.A))
+	g[0] = 1
+	return s.B
+}
+
+func whole(p *pair) [2]int {
+	return *(*[2]int)(unsafe.Pointer(&p.A))
+}
+
+func element(xs *[4]int) int {
+	a := (*[2]int)(unsafe.Pointer(&xs[0]))
+	return a[1]
+}
+
+func structElem(r *pts) int {
+	v := (*[2]pt)(unsafe.Pointer(&r.U))
+	return v[1].X
+}
+
+func boolElem(f *flags) bool {
+	v := (*[2]bool)(unsafe.Pointer(&f.A))
+	return v[1]
+}
+
+func promotedSame(e *embeds) int {
+	v := (*[2]int)(unsafe.Pointer(&e.E))
+	return v[1]
+}
+
+func elementField(ps []pair) int {
+	v := (*[2]int)(unsafe.Pointer(&ps[0].A))
+	return v[1]
+}
+
+func main() {
+	fmt.Println(first(&pair{}), later(&quad{}), twoDeep(&outer{}), namedElem(&named{}), local(), whole(&pair{}))
+	fmt.Println(element(&[4]int{}), structElem(&pts{}), boolElem(&flags{}), promotedSame(&embeds{}), elementField(make([]pair, 1)))
+}
+`)
+
+	for _, arm := range []struct {
+		function string
+		expected []string
+	}{
+		{"first", []string{"var ar = @unsafe.ArrayPointer<nint>.Of(p.ᏑA, 2);", "ar.ElementRef(1) = 9;", "return ar.ElementRef(0);"}},
+		{"later", []string{"var y = @unsafe.ArrayPointer<uint16>.Of(q.ᏑY, 2);", "return y.ElementRef(1);"}},
+		{"twoDeep", []string{"var v = @unsafe.ArrayPointer<uint32>.Of(o.ᏑIn.ᏑU, 2);"}},
+		{"namedElem", []string{"var v = @unsafe.ArrayPointer<myInt>.Of(n.ᏑM, 2);"}},
+		{"local", []string{"var v = @unsafe.ArrayPointer<nint>.Of(Ꮡs.ᏑA, 2);", "var g = @unsafe.ArrayPointer<nint>.Of(Ꮡshared.ᏑA, 2);"}},
+		{"whole", []string{"@unsafe.ArrayPointer<nint>.Load(@unsafe.ArrayPointer<nint>.Of(p.ᏑA, 2))"}},
+	} {
+		body := emittedFunctionBody(t, mainCs, arm.function)
+
+		for _, expected := range arm.expected {
+			if !strings.Contains(body, expected) {
+				t.Errorf("%s: expected %q, got:\n%s", arm.function, expected, body)
+			}
+		}
+
+		if strings.Contains(body, "AliasPointer(") || strings.Contains(body, ".Value") {
+			t.Errorf("%s: a field is no element storage, so the alias window must not be emitted for it, got:\n%s", arm.function, body)
+		}
+	}
+
+	// CONTROLS — each keeps array<T>.AliasPointer and takes no helper: an array element (the window exists), a
+	// non-numeric element type, a promoted field and a field of an element (the last three disclosed).
+	for _, control := range []struct {
+		function string
+		expected string
+	}{
+		{"element", "array<nint>.AliasPointer(xs.at<nint>(0), 2)"},
+		{"structElem", "array<pt>.AliasPointer(r.ᏑU, 2)"},
+		{"boolElem", "array<bool>.AliasPointer(f.ᏑA, 2)"},
+		{"promotedSame", "array<nint>.AliasPointer(e.of(embeds.ᏑE), 2)"},
+		{"elementField", "array<nint>.AliasPointer(Ꮡ(ps, 0).ᏑA, 2)"},
+	} {
+		body := emittedFunctionBody(t, mainCs, control.function)
+
+		if !strings.Contains(body, control.expected) || strings.Contains(body, "@unsafe.ArrayPointer<") {
+			t.Errorf("%s: expected %q and no helper, got:\n%s", control.function, control.expected, body)
 		}
 	}
 }

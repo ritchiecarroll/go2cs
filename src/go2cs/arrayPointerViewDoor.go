@@ -129,7 +129,7 @@ func (v *Visitor) arrayPointerViewOfBase(base ast.Expr) (arrayPointerView, bool)
 //	p is already a `*A`                      the box itself                   pointerReinterpretIdentitySource
 //	p is a `*B`, B and A one array shape     p.Reinterpret<B, A>()            pointerReinterpretManagedSource
 //	p is a `*T`, A an unnamed `[N]T`         array<T>.AliasPointer(p, N)      arrayPointerAliasSource
-//	p is `&q.f`, f not a T                   @unsafe.ArrayPointer<T>.Of(…)    nativeFieldArrayViewOf
+//	p is `&q.f`, T numeric                   @unsafe.ArrayPointer<T>.Of(…)    nativeFieldArrayViewOf
 //
 // A slice of any of them slices that route's result, as it did before the doors.
 func (v *Visitor) arrayPointerConversionKeepsItsRoute(conversion *ast.CallExpr) bool {

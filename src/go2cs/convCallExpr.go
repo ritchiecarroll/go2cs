@@ -6454,6 +6454,12 @@ func (v *Visitor) arrayPointerAliasSource(callExpr *ast.CallExpr, arg ast.Expr) 
 		return nil, nil, false
 	}
 
+	// A field's address is no element storage, so the alias window never opens over it: the field view serves that
+	// shape, and this route declines it through the view's own predicate (nativeFieldArrayView.go).
+	if _, fieldView := v.nativeFieldArrayViewOf(callExpr, arg); fieldView {
+		return nil, nil, false
+	}
+
 	return p, targetArr, true
 }
 

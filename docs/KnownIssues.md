@@ -1430,6 +1430,38 @@ slice of arrays with `encoding/gob`, encode an empty one (`[][4]int{}`), which d
      after the seat, still refusing: the nil element of a []*[N]T read as TypeOf(s).Elem().Elem() (a type, not a
      value, so no boundary), a nil inside a non-empty interface, a defined pointer type, and a nil map. -->
 
+## A same-type array view of a struct field has three limits {#a-same-type-array-view-of-a-struct-field-has-three-limits}
+
+Reading struct fields as an array of their own type, `(*[2]int)(unsafe.Pointer(&p.A))` for a
+`p *struct{ A, B int }`, works as in Go when the element type is a number: the view reads `A` and `B`, a write
+through `ar[1]` lands in `B`, it equals `(*[2]int)(unsafe.Pointer(p))`, a range and a whole-array read or write
+work, and a view that would pass the end of the struct panics by name. Three things differ:
+
+- **An element's address is not the field's.** `&ar[1] == &p.B` is false, and so is the same comparison through
+  `unsafe.Pointer`, where Go answers true. The two pointers name the same word: a write through either reads back
+  through the other.
+- **A struct that holds a reference ends the view at the field.** For `struct{ A, B int; Name string }`,
+  `(*[2]int)(unsafe.Pointer(&s.A))` panics ("the view is 16 bytes and the field holds 8"), where Go reads `A` and
+  `B`. A one-element view of the field works.
+- **A non-numeric element, a promoted field, or a field of a slice element or of a call's result keeps the old
+  route**, `(*[2]bool)(unsafe.Pointer(&f.A))`, `(*[2]int)(unsafe.Pointer(&e.Promoted))` or
+  `(*[2]int)(unsafe.Pointer(&ps[0].A))`, and an index of it panics (`index out of range [1] with length 0`, or
+  a nil dereference for the `bool` element).
+
+**Workaround.** Read and write the fields by name, or keep the struct free of references and take the view from
+the struct itself, `(*[2]int)(unsafe.Pointer(p))`.
+
+The rule and its guards are in
+[the conversion reference](ConversionStrategies-Reference/pointers.md#a-same-type-array-view-of-a-struct-field).
+<!-- 2026-12-09, P5 ARRAY-ALIAS-SCALAR-FIELD (claude/p5-array-alias-scalar-field on master 1053fcf9ce), COORD
+     dispatch 012941Z, from i9's probe. The same-type numeric field view moved from array<T>.AliasPointer (no window
+     over a field: length 0) to the field-view door, @unsafe.ArrayPointer<T>.Of. Census before the cut: std 0 on
+     windows/amd64, linux/amd64, darwin/amd64 and linux/arm64, golang.org/x/sys 1 (linux), the rest of the atlas 0,
+     behavioral goldens 0. Guards: behavioral ArrayAliasScalarField (8 lines output-compared, red at 919b6afe6a);
+     converter TestNativeFieldArrayViewTakesASameTypeField (its controls are the third bullet's shapes); GolibTests
+     FieldArrayViewOverGoStructTests ASameTypeViewPastTheStructsEndIsRefusedByName and the two pins
+     PinAnElementOfTheViewIsNotTheFieldsPointer and PinASameTypeViewOfAStructThatHoldsAReferenceEndsWithTheField. -->
+
 ## A constraint with a method and a type term does not compile {#a-constraint-with-a-method-and-a-type-term-does-not-compile}
 
 **Symptom.** A converted package fails to build (CS0305, CS0246, CS0535 in generated files) when a generic function
