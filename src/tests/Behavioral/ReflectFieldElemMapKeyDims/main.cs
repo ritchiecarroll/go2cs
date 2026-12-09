@@ -11,7 +11,7 @@ partial struct PF {
     public array<map</*[4]*/ array<nint>, bool>> A = new(2);
     public slice<slice<map</*[5]*/ array<nint>, bool>>> N;
     public ж<slice<map</*[6]*/ array<nint>, bool>>> P;
-    public channel<map</*[7]*/ array<nint>, bool>> C;
+    public channel<map</*[7]*/ array<nint>, bool>> C = channel<map<array<nint>, bool>>.Nil(ChanCargo.Of(null, null, new nint[] { 7 }));
     public /*[2][3]*/ slice<array<array<map</*[2][5]*/ array<array<nint>>, @string>>>> Q;
     public map<@string, slice<map<array<nint>, bool>>> V;
     public slice<map<pair, bool>> K;
@@ -37,7 +37,7 @@ internal static reflect.Type key(reflect.Type t) {
 
 internal static void main() {
     var byType = reflect.TypeFor<PF>();
-    var byValue = reflect.ValueOf(new PF(F: [GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)]));
+    var byValue = reflect.ValueOf(new PF(F: GoReflect.WithElemKeyDims([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)], 2)));
     for (nint i = 0; i < byType.NumField(); i++) {
         var f = byType.Field(i);
         if (f.Name == "V"u8) {
@@ -72,15 +72,15 @@ internal static void identity() {
     var ft = reflect.TypeFor<PF>();
     var cases = slice<identity_cases>([
         new("M lit", 0, GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3])] = true}, 3)),
-        new("F empty", 1, slice<map<array<nint>, bool>>([])),
-        new("F lit", 1, slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)])),
-        new("F make", 1, new slice<map<array<nint>, bool>>(2)),
+        new("F empty", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2)),
+        new("F lit", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)]), 2)),
+        new("F make", 1, GoReflect.WithElemKeyDims(new slice<map<array<nint>, bool>>(2), 2)),
         new("A lit", 2, array<map<array<nint>, bool>>(2, [GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3, 4])] = true}, 4)])),
-        new("N lit", 3, slice<slice<map<array<nint>, bool>>>([[GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(5, [5])] = true}, 5)]])),
-        new("P empty", 4, Ꮡ(slice<map<array<nint>, bool>>([]))),
-        new("P lit", 4, Ꮡ(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(6, [6])] = true}, 6)]))),
-        new("C make", 5, new channel<map<array<nint>, bool>>(0)),
-        new("Q empty", 6, GoReflect.WithElemDims(new array<array<map<array<array<nint>>, @string>>>[]{}.slice(), 2, 3))
+        new("N lit", 3, GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, bool>>>([GoReflect.WithElemKeyDims([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(5, [5])] = true}, 5)], 5)]), 5)),
+        new("P empty", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 6))),
+        new("P lit", 4, Ꮡ(GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(6, [6])] = true}, 6)]), 6))),
+        new("C make", 5, new channel<map<array<nint>, bool>>(0, ChanCargo.Of(null, null, new nint[] { 7 }))),
+        new("Q empty", 6, GoReflect.WithElemKeyDims(GoReflect.WithElemDims(new array<array<map<array<array<nint>>, @string>>>[]{}.slice(), 2, 3), 2, 5))
     ]);
     foreach (var (_, vᴛ1) in range(cases)) {
         ref var cΔ1 = ref heap(new identity_cases(), out var ᏑcΔ1);
