@@ -62,6 +62,11 @@ internal static @string /*s*/ @try(Func<@string> f) { @string s = default; GoFra
     s = f();
 } catch (Exception ᒐe) when (ᒐ.Is(ᒐe)) { ᒐ.Capture(); } finally { ᒐ.Run(); } return s; }
 
+internal static slice<map<array<nint>, bool>> grown() {
+    var s = GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2);
+    return append(s, (map<array<nint>, bool>)(default), GoReflect.WithMapKeyDims(new map<array<nint>, bool>{}, 2));
+}
+
 internal partial struct identity_cases /*dyn*/ {
     internal @string name;
     internal nint i;
@@ -75,6 +80,7 @@ internal static void identity() {
         new("F empty", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([]), 2)),
         new("F lit", 1, GoReflect.WithElemKeyDims(slice<map<array<nint>, bool>>([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2])] = true}, 2)]), 2)),
         new("F make", 1, GoReflect.WithElemKeyDims(new slice<map<array<nint>, bool>>(2), 2)),
+        new("F grown", 1, grown()),
         new("A lit", 2, array<map<array<nint>, bool>>(2, [GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3, 4])] = true}, 4)])),
         new("A second", 2, array<map<array<nint>, bool>>([default, GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>([1, 2, 3, 4])] = true}, 4)])),
         new("N lit", 3, GoReflect.WithElemKeyDims(slice<slice<map<array<nint>, bool>>>([GoReflect.WithElemKeyDims([GoReflect.WithMapKeyDims(new map<array<nint>, bool>{[array<nint>(5, [5])] = true}, 5)], 5)]), 5)),

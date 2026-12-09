@@ -69,6 +69,13 @@ func try(f func() string) (s string) {
 	return f()
 }
 
+// grown: a slice append regrew past its capacity, whose first map is nil and second is made. The new storage
+// carries no creation record, so the made map answers.
+func grown() []map[[2]int]bool {
+	s := []map[[2]int]bool{}
+	return append(s, nil, map[[2]int]bool{})
+}
+
 // identity: a field's type is the same type a value of it has, and a value of it assigns to the field. A nil slice,
 // an array of nil maps, a nil map and a grown slice of nil maps carry no key length (the KnownIssues entry), so they
 // are not here.
@@ -83,6 +90,7 @@ func identity() {
 		{"F empty", 1, []map[[2]int]bool{}},
 		{"F lit", 1, []map[[2]int]bool{{{1, 2}: true}}},
 		{"F make", 1, make([]map[[2]int]bool, 2)},
+		{"F grown", 1, grown()},
 		{"A lit", 2, [2]map[[4]int]bool{{{1, 2, 3, 4}: true}}},
 		{"A second", 2, [2]map[[4]int]bool{nil, {{1, 2, 3, 4}: true}}},
 		{"N lit", 3, [][]map[[5]int]bool{{{{5}: true}}}},
