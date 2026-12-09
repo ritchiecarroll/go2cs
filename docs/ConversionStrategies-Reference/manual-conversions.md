@@ -5287,6 +5287,7 @@ field is minted **inside** a synthesized container class `<pkg>_package` in name
 `go.encoding.gob.gob_package` is measurably wrong and yields `"encoding/gob/gob"`. The container is
 minted only when a field actually carries a `PkgPath`, so the common all-exported case pays nothing.
 
+<!-- attribute-shown: go2cs-gen re-emits it on a lift's generated part, where reflect reads it at run time -->
 **`StructOf` answers the program's own struct type when the program declares one.** Go's `StructOf`
 looks the new type up among the binary's own types first, so `StructOf(f) == TypeOf(struct{F int}{})` is
 `true` and a value it builds asserts to `struct{ F int }`. The intern does the same before it mints: on a
