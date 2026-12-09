@@ -14,7 +14,7 @@ internal static void main() {
     var (_, isFloat) = b[0][0]._<float64>(ᐧ);
     var (_, isRune) = b[0][1]._<rune>(ᐧ);
     var (s, isString) = a[1][0]._<@string>(ᐧ);
-    fmt.Println(a, b.Clone(), c[0].Value.Clone(), isInt, isFloat, isRune, s, isString, d[0][0] != nil);
+    fmt.Println(a.OrTypedNil(2L), b.Clone(), c[0].Value.Clone(), isInt, isFloat, isRune, s, isString, d[0][0] != nil);
 }
 
 } // end main_package

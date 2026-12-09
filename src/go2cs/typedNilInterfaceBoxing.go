@@ -189,6 +189,10 @@ func (v *Visitor) applyTypedNilPointerBox(value ast.Expr, rendered string) strin
 		return v.applyTypedNilNamedPointerBox(valueType, v.namedPointerExprNeverRendersNull(value), rendered)
 	}
 
+	if typedNilContainerAccessorFor(valueType) != "" {
+		return v.applyTypedNilContainerBox(value, rendered)
+	}
+
 	if _, isPointer := v.paramPointerType(valueType); !isPointer {
 		// The sibling treatments this file owns, at the same boundary and mutually exclusive
 		// with the pointer one: a VARIADIC func value must carry its Go func type, or C#'s
@@ -290,6 +294,10 @@ func (v *Visitor) applyTypedNilPointerBoxToType(valueType types.Type, rendered s
 
 	if isNamedPointerType(valueType) {
 		return v.applyTypedNilNamedPointerBox(valueType, false, rendered)
+	}
+
+	if accessor := typedNilContainerAccessorFor(valueType); accessor != "" {
+		return parenthesizedOperand(rendered) + "." + accessor
 	}
 
 	if _, isPointer := v.paramPointerType(valueType); !isPointer {
@@ -723,6 +731,109 @@ func (v *Visitor) funcExprNeverRendersNull(expr ast.Expr) bool {
 		}
 
 		return false
+	}
+
+	return false
+}
+
+// typedNilContainerAccessorFor is the boundary accessor for a value of an UNNAMED slice or map type whose element, key
+// or value reaches an unnamed array, or "" for every other type (P2-DIMS-FOLLOWON E2). A NIL slice or map has no backing
+// or store to record the lengths against, so reflect.TypeOf of a nil [][2]byte read [][?]uint8 where Go reads
+// [][2]uint8. Here, at the conversion into an interface, the static type still names them: a slice passes its
+// element's lengths, `OrTypedNil(2L)`, the list a creation site records (sliceElemArrayDims); a map passes its value's,
+// and its key's first when the key holds an array, `OrTypedNilKeyDims([2L])`, the lists withMapDims records. golib
+// boxes a non-nil value as before and a nil one as ONE interned box that carries them (NilContainerExtensions).
+//
+// A NAMED slice or map type is left alone: it is a go2cs-gen wrapper, not slice<T> or map<K, V>, and its creation sites
+// record against the inner value it wraps. A side that reaches only a NAMED array needs nothing, since a named array
+// says its own length. A value of type-parameter type is not one of these, so a nil slice reaching `any` through a
+// type parameter keeps the [?] floor (KnownIssues).
+func typedNilContainerAccessorFor(t types.Type) string {
+	if t == nil {
+		return ""
+	}
+
+	switch container := types.Unalias(t).(type) {
+	case *types.Slice:
+		if !reachesUnnamedArray(container.Elem()) {
+			return ""
+		}
+
+		if dims := sliceElemArrayDims(container); len(dims) > 0 {
+			return "OrTypedNil(" + dimsLiteralArgs(dims) + ")"
+		}
+	case *types.Map:
+		var keyDims, dims []int64
+
+		if reachesUnnamedArray(container.Key()) {
+			keyDims = nilPointeeDims(container.Key())
+		}
+
+		if reachesUnnamedArray(container.Elem()) {
+			dims = nilPointeeDims(container.Elem())
+		}
+
+		if len(keyDims) > 0 {
+			args := "[" + dimsLiteralArgs(keyDims) + "]"
+
+			if len(dims) > 0 {
+				args += ", " + dimsLiteralArgs(dims)
+			}
+
+			return "OrTypedNilKeyDims(" + args + ")"
+		}
+
+		if len(dims) > 0 {
+			return "OrTypedNil(" + dimsLiteralArgs(dims) + ")"
+		}
+	}
+
+	return ""
+}
+
+// applyTypedNilContainerBox applies the container accessor to a value bound for an EMPTY-interface slot, unless the
+// value provably cannot be nil: a composite literal, a `make`, or a slice of an array, whose backing or store
+// already records the lengths. A no-op for every other value shape.
+func (v *Visitor) applyTypedNilContainerBox(value ast.Expr, rendered string) string {
+	if rendered == "" || value == nil {
+		return rendered
+	}
+
+	accessor := typedNilContainerAccessorFor(v.getType(value, false))
+
+	// Applied once: a slot reached by two of the boundary's routes keeps the first application.
+	if accessor == "" || strings.HasSuffix(rendered, "."+accessor) || v.containerExprNeverRendersNil(value) {
+		return rendered
+	}
+
+	return parenthesizedOperand(rendered) + "." + accessor
+}
+
+// containerExprNeverRendersNil reports whether a slice- or map-typed expression is provably non-nil: a composite
+// literal (even an empty one), a call of the built-in make, or a slice expression over an array or a pointer to one
+// (slicing a nil *[N]T panics before it can yield a nil slice).
+func (v *Visitor) containerExprNeverRendersNil(value ast.Expr) bool {
+	switch expr := ast.Unparen(value).(type) {
+	case *ast.CompositeLit:
+		return true
+	case *ast.CallExpr:
+		if ident, isIdent := ast.Unparen(expr.Fun).(*ast.Ident); isIdent && ident.Name == "make" {
+			_, isBuiltin := v.info.Uses[ident].(*types.Builtin)
+			return isBuiltin
+		}
+	case *ast.SliceExpr:
+		operandType := v.getType(expr.X, false)
+
+		if operandType == nil {
+			return false
+		}
+
+		if pointer, isPointer := operandType.Underlying().(*types.Pointer); isPointer {
+			operandType = pointer.Elem()
+		}
+
+		_, isArray := operandType.Underlying().(*types.Array)
+		return isArray
 	}
 
 	return false

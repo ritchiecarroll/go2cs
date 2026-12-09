@@ -3682,6 +3682,10 @@ func (v *Visitor) convCallExpr(callExpr *ast.CallExpr, context LambdaContext) st
 									callExprContext.markAnyBoxedNamedPointerArg(i)
 								}
 
+								if typedNilContainerAccessorFor(argType) != "" {
+									callExprContext.markAnyBoxedContainerArg(i)
+								}
+
 								// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time.
 								// An ERASED pointer-core type parameter is its pointer's ж<T> and takes the pointer arm below.
 								if typeParam, isTypeParam := argType.(*types.TypeParam); isTypeParam && typeParamCanHoldNilReference(typeParam) && !v.typeIsErasedPointerCore(typeParam) {
@@ -8904,6 +8908,11 @@ func (v *Visitor) markInterfaceParamArg(callExprContext *CallExprContext, callEx
 			// The named-pointer sibling: its wrapper class's zero value is a null reference.
 			if isNamedPointerType(argType) && isEmptyInterfaceTarget(paramType) {
 				callExprContext.markAnyBoxedNamedPointerArg(j)
+			}
+
+			// The container sibling: a nil slice or map of arrays has nothing to carry its lengths.
+			if typedNilContainerAccessorFor(argType) != "" && isEmptyInterfaceTarget(paramType) {
+				callExprContext.markAnyBoxedContainerArg(j)
 			}
 
 			// The type-parameter sibling: a value of type E that may be a nil pointer or func at run time. An ERASED

@@ -56,7 +56,7 @@ internal static void main() {
 
     var rows = GoReflect.WithElemDims(new array<@string>[]{array<@string>(["x", "y"]), array<@string>(2, ["z"])}.slice(), 2);
     var ptrs = GoReflect.WithElemDims(slice<ж<array<byte>>>([Ꮡ(array<byte>(4, [1])), Ꮡ(array<byte>(4, [2, 3]))]), 4);
-    fmt.Println(rows, len(rows[1]), ptrs[0].Value, ptrs[1].Value);
+    fmt.Println(rows.OrTypedNil(2L), len(rows[1]), ptrs[0].Value, ptrs[1].Value);
 
     var cells = new cell[]{new(marks: array<bool>([true, false]))}.array(3, () => new());
     fmt.Println(cells[0].marks, cells[2].marks, len(cells[2].marks));

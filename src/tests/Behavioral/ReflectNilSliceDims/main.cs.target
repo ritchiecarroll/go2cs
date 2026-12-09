@@ -64,12 +64,12 @@ internal static void main() {
     line("7m reflect.New(map[[2]int32]bool) key len", [GoFunc("main.func1")] () => reflect.TypeOf(reflect.New(mkʗ1).Interface()).Elem().Key().Len());
 
     fmt.Println("-- a nil slice or map into an interface");
-    row("1c [][2]byte(nil)", slice<array<byte>>(default), sa);
+    row("1c [][2]byte(nil)", (slice<array<byte>>(default)).OrTypedNil(2L), sa);
     slice<array<byte>> sn = default;
-    row("1d var sn [][2]byte", sn, sa);
+    row("1d var sn [][2]byte", sn.OrTypedNil(2L), sa);
     var snʗ1 = sn;
-    line("14 %T", [GoFunc("main.func2")] () => fmt.Sprintf("%T %T"u8, snʗ1, @newOfDims<slice<array<byte>>>(2L)));
-    any x = sn;
+    line("14 %T", [GoFunc("main.func2")] () => fmt.Sprintf("%T %T"u8, snʗ1.OrTypedNil(2L), @newOfDims<slice<array<byte>>>(2L)));
+    any x = sn.OrTypedNil(2L);
     switch (x.type()) {
     case slice<array<byte>>: {
         fmt.Println("15 type switch [][2]byte");
@@ -87,13 +87,13 @@ internal static void main() {
     });
     map<array<quad>, nint> mn = default;
     var evalᴛ1 = reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<quad>, nint>{}, 2, 4));
-    row("b3 var mn map[[2]quad]int", mn, evalᴛ1);
+    row("b3 var mn map[[2]quad]int", mn.OrTypedNilKeyDims([2L, 4L]), evalᴛ1);
     var mnʗ1 = mn;
-    line("b4 nil map key len", [GoFunc("main.func4")] () => reflect.TypeOf(mnʗ1).Key().Len());
+    line("b4 nil map key len", [GoFunc("main.func4")] () => reflect.TypeOf(mnʗ1.OrTypedNilKeyDims([2L, 4L])).Key().Len());
     map<array<byte>, @string> mb = default;
-    row("b7 var mb map[[3]byte]string", mb, reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, @string>{}, 3)));
+    row("b7 var mb map[[3]byte]string", mb.OrTypedNilKeyDims([3L]), reflect.TypeOf(GoReflect.WithMapKeyDims(new map<array<byte>, @string>{}, 3)));
     slice<ж<array<nint>>> sp = default;
-    row("c4 var sp []*[4]int", sp, reflect.TypeOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(new array<nint>(4))]), 4)));
+    row("c4 var sp []*[4]int", sp.OrTypedNil(4L), reflect.TypeOf(GoReflect.WithElemDims(slice<ж<array<nint>>>([Ꮡ(new array<nint>(4))]), 4)));
 }
 
 } // end main_package
