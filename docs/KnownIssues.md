@@ -1780,8 +1780,10 @@ parameter's lengths, and a map's key slot holds its own key's lengths, not those
 ## A nil slice of maps, or an array of nil maps, names a different type through `reflect` than its struct field {#a-nil-slice-of-maps-or-an-array-of-nil-maps-names-a-different-type-through-reflect-than-its-struct-field}
 
 **Symptom.** For a slice or array whose element, at any depth, is a map with an array key, the type `reflect` takes
-from a nil slice (`var s []map[[2]int]bool`), from a pointer to one (`reflect.New(t).Interface()`), or from an
-array whose maps are all nil (`[2]map[[4]int]bool{}`) is not the type a struct field of the same Go type has.
+from a nil slice (`var s []map[[2]int]bool`), from a pointer to one (`reflect.New(t).Interface()`), from an
+array whose maps are all nil (`[2]map[[4]int]bool{}`), or from a slice whose maps are all nil and whose storage the
+slice's own creation did not make (grown by `append`, as in `s = append(s, nil)` on an empty slice, or sliced from
+an array) is not the type a struct field of the same Go type has.
 With `type PF struct { F []map[[2]int]bool }`, `reflect.TypeOf(s) == reflect.TypeOf(PF{}).Field(0).Type` is
 false where Go reports true, `reflect.TypeOf(s).String()` reads `[]map[[]int]bool` where Go reads
 `[]map[[2]int]bool`, and `reflect.TypeOf(s).Elem().Key().Len()` panics where Go prints `2`. Assigning the value
@@ -1789,22 +1791,25 @@ to the field through `reflect` still works.
 
 **Cause.** C# spells every Go `[N]T` as one `array<T>`, so an array's length travels with a value or with what
 the conversion records beside it, never with the C# type. A slice records its map's key lengths where it is
-created, an array reads them from its first map, and a channel carries them, but a nil slice has no storage to
-record on and a nil map has none either. Carrying the length in the C# type itself (`array<T, N>`) is planned
+created, an array or slice reads them from its first non-nil map, and a channel carries them, but a nil slice has
+no storage to record on, storage `append` or slicing made carries no record, and a nil map has nothing to read. Carrying the length in the C# type itself (`array<T, N>`) is planned
 work, not part of this release.
 
 **Workaround.** Take the type from the struct field (`reflect.TypeOf(PF{}).Field(0).Type`) or from an empty
 slice (`[]map[[2]int]bool{}`), which carry the lengths, or name the type (`type FM []map[[2]int]bool`).
 <!-- 2026-12-09, P1 (P1-FIELD-ELEM-MAPKEY-DIMS), P3's CHANGES on d722efebc1 item 1 and COORD's ruling of 08:46Z:
      the cure gives a slice, array or channel FIELD the key dims of the map its element chain reaches, and the value
-     route reads them back (a slice's creation record, a channel's cargo, element 0 of an array or slice, a pointer's
-     pointee). Measured at the tip by the ReflectFieldElemMapKeyDims row: the empty, made and literal slices, the
+     route reads them back (a slice's creation record, a channel's cargo, the first element of an array or slice
+     that answers, a pointer's pointee). Measured at the tip by the ReflectFieldElemMapKeyDims row: the empty, made and literal slices, the
      literal array, the nested slice, the pointers, the made channel and reflect's Zero, New, MakeSlice, MakeMap and
      MakeChan all name the field's type, as Go does; the nil slice, the array of nil maps, the [][2][3] nil slice and
      reflect.New(t).Interface() of a slice type read false (the four lines kept out of the row). Pinned by
      ANilSliceAndAnArrayOfNilMapsCarryNoKeyDims (src/tests/GolibTests/FieldElemMapKeyDimsTests.cs), made red once by
      answering key dims for a nil slice; a cure turns it red and retires this entry. The named-type workaround is
-     the R-NADIM-ELEM row's PFM.F line. -->
+     the R-NADIM-ELEM row's PFM.F line.
+     P3's re-review of 59736aa59c (14:37Z) found two near-misses: an array whose FIRST map is nil (cured, the walk
+     takes the first element that answers; row line "A second", Go-equal) and a slice append grew past capacity
+     whose maps are nil (append's new storage carries no creation record; added to this entry and to the pin). -->
 
 ## A func type's array result reports length 0 through `reflect` {#a-func-types-array-result-reports-length-0-through-reflect}
 

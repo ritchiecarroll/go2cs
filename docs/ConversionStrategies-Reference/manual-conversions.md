@@ -3104,7 +3104,7 @@ map shares, so the record follows assignment and passing. `WithMapElemDims` reco
 A slice or channel whose element reaches such a map, at any depth (`[]map[[2]int]bool`, `chan map[[7]int]bool`),
 records that map's KEY lengths the same way, so an empty slice or a made channel names the type a struct field
 of the same Go type has. `WithElemKeyDims` records on the slice's backing, and a channel carries them as the
-third argument of its cargo. A slice or array that holds a map reads them from that map as well.
+third argument of its cargo. A slice or array that holds a map reads them from its first non-nil map as well.
 
 ```go
 		{"F empty", 1, []map[[2]int]bool{}},
@@ -3131,7 +3131,8 @@ Limits:
   `*[N]T` boxed into an interface with methods, a nil element of a slice of pointers read as
   `reflect.TypeOf(s).Elem().Elem()`, and a DEFINED pointer type keep the old answer.
 - **A nil map** has no store to record on, and keeps the observation-only answer a nil slice keeps.
-- **A nil slice of maps, or an array whose maps are nil,** has nothing to read the key lengths from
+- **A nil slice of maps, an array whose maps are nil, or a slice `append` grew whose maps are nil,** has nothing
+  to read the key lengths from
   ([Known issues](../KnownIssues.md#a-nil-slice-of-maps-or-an-array-of-nil-maps-names-a-different-type-through-reflect-than-its-struct-field)).
 
 Guarded by: `NilPtrArrayDimsProducers` (output-compared with `go run`: every producer above, the addresses

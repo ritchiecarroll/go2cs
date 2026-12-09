@@ -91,9 +91,10 @@ public static partial class GoReflect
 
     /// <summary>
     /// The key lengths of the first map a live slice, array, channel or pointer value's element chain reaches, or
-    /// <c>null</c>: a slice's record first, a channel's cargo, then element 0 (a pointer's pointee) down to that map's
-    /// own record or entry. Asked only for a type <see cref="ElemChainReachesArrayKeyedMap"/> accepts. A nil value,
-    /// an empty array or slice with no record, and an element that is a nil map have nothing to read.
+    /// <c>null</c>: a slice's record first, a channel's cargo, then the first element that answers (a pointer's
+    /// pointee) down to that map's own record or entry. Asked only for a type
+    /// <see cref="ElemChainReachesArrayKeyedMap"/> accepts. A nil value, an empty array or slice with no record, and
+    /// one whose maps are all nil have nothing to read.
     /// </summary>
     public static nint[]? ElemChainKeyDims(object? value) => elemChainKeyDims(value, 0);
 
@@ -119,8 +120,18 @@ public static partial class GoReflect
         if (box is IChannel channel)
             return channel.Cargo?.KeyDims;
 
-        if (box is IArray { Length: > 0 } sequence)
-            return elemChainKeyDims(sequence[0], depth + 1);
+        // The first element that answers, not element 0 alone: a nil map in front of a made one has nothing to read,
+        // and Go names the same type whichever element is nil.
+        if (box is IArray sequence)
+        {
+            for (nint i = 0; i < sequence.Length; i++)
+            {
+                if (elemChainKeyDims(sequence[i], depth + 1) is { } found)
+                    return found;
+            }
+
+            return null;
+        }
 
         if (box is INilPointer { IsNilPointer: true } || !TryPointerBoxElement(box.GetType(), out _))
             return null;

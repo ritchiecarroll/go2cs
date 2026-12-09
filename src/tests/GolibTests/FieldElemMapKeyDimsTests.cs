@@ -64,6 +64,10 @@ public class FieldElemMapKeyDimsTests
         array<map<array<nint>, bool>> held = new(new[] { keyed, keyed });
         Assert.AreSame(Stamped(typeof(array<map<array<nint>, bool>>), new nint[] { 2 }, 4), abi.TypeOf(held), "array observed through element 0");
 
+        // A nil map in front of a made one: the first element that answers, as Go names the type whichever map is nil.
+        array<map<array<nint>, bool>> second = new(new[] { default, keyed });
+        Assert.AreSame(Stamped(typeof(array<map<array<nint>, bool>>), new nint[] { 2 }, 4), abi.TypeOf(second), "array observed through its first answering element");
+
         channel<map<array<nint>, bool>> made = new(0, ChanCargo.Of(null, null, new nint[] { 7 }));
         Assert.AreSame(Stamped(typeof(channel<map<array<nint>, bool>>), null, 7), abi.TypeOf(made), "channel cargo");
 
@@ -71,16 +75,20 @@ public class FieldElemMapKeyDimsTests
         Assert.AreSame(Stamped(typeof(ж<slice<map<array<nint>, bool>>>), null, 6), abi.TypeOf(builtin.Ꮡ(six)), "pointer to a recorded slice");
     }
 
-    // PIN, known issue "A slice, array or channel of maps taken from a nil value has no key length through reflect"
-    // (docs/KnownIssues.md): a nil slice and an array whose maps are nil carry nothing to read the key length from,
-    // so the value names the key-less descriptor, not the field's, and its key refuses its length. A cure turns this red.
+    // PIN, known issue "A nil slice of maps, or an array of nil maps, names a different type through reflect than its
+    // struct field" (docs/KnownIssues.md): a nil slice, an array whose maps are nil, and a slice append grew whose maps
+    // are nil carry nothing to read the key length from, so the value names the key-less descriptor, not the field's,
+    // and its key refuses its length. A cure turns this red.
     [TestMethod]
     public void ANilSliceAndAnArrayOfNilMapsCarryNoKeyDims()
     {
         foreach ((object value, ж<abi.Type> field) in new (object, ж<abi.Type>)[]
                  {
                      (default(slice<map<array<nint>, bool>>), Stamped(typeof(slice<map<array<nint>, bool>>), null, 2)),
-                     (new array<map<array<nint>, bool>>(2), Stamped(typeof(array<map<array<nint>, bool>>), new nint[] { 2 }, 4))
+                     (new array<map<array<nint>, bool>>(2), Stamped(typeof(array<map<array<nint>, bool>>), new nint[] { 2 }, 4)),
+                     // append past capacity moves the elements to new storage the creation record is not on.
+                     (builtin.append(GoReflect.WithElemKeyDims(new slice<map<array<nint>, bool>>(new map<array<nint>, bool>[0]), 2), (map<array<nint>, bool>)default!),
+                      Stamped(typeof(slice<map<array<nint>, bool>>), null, 2))
                  })
         {
             ж<abi.Type> t = abi.TypeOf(value);
