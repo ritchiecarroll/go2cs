@@ -790,6 +790,7 @@ public static Value Slice(this Value v, nint i, nint j) {
         throw panic("reflect.Value.Slice: slice of nil container");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j);
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice over a value-type struct nothing else instantiates
     return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, k), v.flag.ro());
 }
 
@@ -830,6 +831,7 @@ public static Value Slice3(this Value v, nint i, nint j, nint k) {
         throw panic("reflect.Value.Slice3: slice index out of bounds");
     }
     object window = GoReflect.SliceWindow(liveContainer, elemType, i, j, k);
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed Value.Slice3 over a value-type struct nothing else instantiates
     return makeTypedValue(window, typeof(slice<>).MakeGenericType(elemType), windowElemDims(v, kind), v.flag.ro());
 }
 
@@ -1008,6 +1010,7 @@ internal static Value extendSlice(this Value v, nint n) {
     if (st is not null && GoReflect.TryConvertTo(window, st, out object? named)) {
         window = named;
     }
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed reflect.Append (extendSlice) over a value-type struct nothing else instantiates
     return makeTypedValue(window, st ?? typeof(slice<>).MakeGenericType(elemType), v.typ_ == nil ? null : v.typ_.Value.arrayDims, (flag)(v.flag & flagRO));
 }
 
@@ -1953,6 +1956,7 @@ public static Value NewAt(Type typ, @unsafe.Pointer p) {
                  GoReflect.ResolveNewAtPointee((nuint)(uintptr)p, st) ??
                  GoReflect.OpenNewAtPointerArray((nuint)(uintptr)p, st, dims) ??
                  GoReflect.NewPointerBox(st, GoReflect.ZeroValueOf(st, dims, chanDir));
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed NewAt over a value-type struct nothing else instantiates
     return makeTypedValue(box, typeof(ж<>).MakeGenericType(st), null, default, chanDir);
 }
 
@@ -3765,6 +3769,7 @@ public static Type PointerTo(Type t) {
     if (st is null) {
         throw panic("reflect: PointerTo of non-synthesized type");
     }
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed PointerTo over a value-type struct nothing else instantiates
     return toType(abi.synthType(typeof(ж<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)));
 }
 
@@ -3817,6 +3822,7 @@ public static Type ArrayOf(nint length, Type elem) {
         (nuint)length > nuint.MaxValue / elemSize) {
         throw panic("reflect.ArrayOf: array size would exceed virtual address space");
     }
+    // AOT-CONSTRUCT: type-only -- COORD ruling 2026-12-09: the type builds under AOT (P5's probe reached the later New); that instance is its own site
     return toType(abi.synthType(typeof(array<>).MakeGenericType(st), dims));
 }
 
@@ -3842,6 +3848,7 @@ public static Type SliceOf(Type t) {
     if (st is null) {
         throw panic("reflect: SliceOf of non-synthesized type");
     }
+    // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed SliceOf over a value-type struct nothing else instantiates
     return toType(abi.synthType(typeof(slice<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chanDirOfReflectType(t), keyDimsOfReflectType(t)));
 }
 
@@ -4022,6 +4029,7 @@ public static Type ChanOf(ChanDir dir, Type t) {
     GoChanDir head = (GoChanDir)(byte)(nint)dir;
     GoChanDir[]? elemChain = chanDirChainOfReflectType(t);
     GoChanDir[] chain = elemChain is { Length: > 0 } ? [head, .. elemChain] : [head];
+    // AOT-CONSTRUCT: type-only -- COORD ruling 2026-12-09: the type builds under AOT (P5's probe reached the later MakeChan); that instance is its own site
     return toType(abi.synthType(typeof(channel<>).MakeGenericType(st), arrayDimsOfReflectType(t), null, chain, keyDimsOfReflectType(t)));
 }
 
@@ -4055,6 +4063,7 @@ public static Type MapOf(Type key, Type elem) {
     }
     // An ARRAY key carries its dimensions as keyDims — the cargo slot a map descriptor already
     // keeps, and what rtype.Key() hands back down.
+    // AOT-CONSTRUCT: type-only -- COORD ruling 2026-12-09: the type builds under AOT (P5's probe reached the later MakeMap); that instance is its own site
     return toType(abi.synthType(typeof(map<,>).MakeGenericType(kst, est), arrayDimsOfReflectType(elem), null,
         GoChanDir.Unstamped, arrayDimsOfReflectType(key)));
 }

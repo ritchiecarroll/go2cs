@@ -1124,6 +1124,7 @@ internal static ж<ArrayType> synthesizeArrayType(ж<Type> Ꮡt) {
     return new StandardBox<ArrayType>(new ArrayType(
         Type: Ꮡt.Value,
         Elem: synthType(elem, elemDims),
+        // AOT-CONSTRUCT: type-only -- P5's linux-x64 Native AOT probe (2026-12-09) passed ArrayType.Slice over a value-type struct nothing else instantiates
         Slice: synthType(typeof(slice<>).MakeGenericType(elem)),
         Len: (uintptr)(nuint)dims[0]
     ));
